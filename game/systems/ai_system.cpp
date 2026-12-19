@@ -518,13 +518,17 @@ void AISystem::restore_state(const QJsonObject& state) {
 }
 
 void AISystem::update(Engine::Core::World* world, float delta_time) {
-  if (world == nullptr || Game::Session::session_for(*world).log_follower()) {
+  if (world == nullptr) {
+    return;
+  }
+  auto& session = Game::Session::session_for(*world);
+  if (session.log_follower() || session.rules().economy_only()) {
     return;
   }
 
   sync_new_ai_owners();
 
-  m_alliance = &Game::Session::session_for(*world).alliance();
+  m_alliance = &session.alliance();
   m_total_game_time += delta_time;
   ++m_update_count;
 

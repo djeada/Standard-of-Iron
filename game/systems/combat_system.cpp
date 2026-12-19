@@ -4,6 +4,7 @@
 
 #include <utility>
 
+#include "../core/ambient_session.h"
 #include "../core/world.h"
 #include "../util/checkpoint_values.h"
 #include "combat_system/attack_processor.h"
@@ -41,6 +42,9 @@ auto CombatSystem::restore_checkpoint(const QJsonObject& state) -> bool {
 }
 
 void CombatSystem::update(Engine::Core::World* world, float delta_time) {
+  if (world == nullptr || Game::Session::match_rules_for(world).economy_only()) {
+    return;
+  }
   Combat::rebuild_combat_query_context(world, m_query_context);
 
   m_target_commitment.update(world, delta_time);

@@ -70,30 +70,26 @@ Design.IronPlate {
             "short_label": qsTr("Mercenaries"),
             "description": qsTr("Hire Gauls, Iberians, Balearic slingers and Numidian horse for gold\nEvery band is paid each minute; also takes in gathered goods"),
             "tooltip": qsTr("Build Mercenary Camp\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 12,
-            "nation_building": true
+            "default_build_time": 12
         }, {
             "item_type": "elephant_stables",
             "label": qsTr("Elephant Stables"),
             "short_label": qsTr("Stables"),
             "description": qsTr("The only place war elephants come from\nEach costs gold and food, at most eight alive"),
             "tooltip": qsTr("Build Elephant Stables\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 16,
-            "nation_building": true
+            "default_build_time": 16
         }, {
             "item_type": "fabrica",
             "label": qsTr("Fabrica"),
             "description": qsTr("The legion's armoury\nInfantry cost a third less iron; triarii need one"),
             "tooltip": qsTr("Build Fabrica\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 12,
-            "nation_building": true
+            "default_build_time": 12
         }, {
             "item_type": "castra",
             "label": qsTr("Castra"),
             "description": qsTr("A marching camp\nTakes in gathered goods and heals troops resting inside"),
             "tooltip": qsTr("Build Castra\n%1\nCost: %2\nBuild time: %3s"),
-            "default_build_time": 14,
-            "nation_building": true
+            "default_build_time": 14
         }, {
             "item_type": "catapult",
             "label": qsTr("Catapult"),
@@ -122,24 +118,9 @@ Design.IronPlate {
         }]
     property bool has_builder: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("builder")))
 
-    function visible_specs(nationBuildings) {
-        var allowed = nationBuildings || [];
-        var out = [];
-        for (var i = 0; i < builderSection.card_specs.length; ++i) {
-            var spec = builderSection.card_specs[i];
-            if (spec.nation_building !== true || allowed.indexOf(spec.item_type) >= 0)
-                out.push(spec);
-        }
-        return out;
-    }
-
-    function hotkey_for_item(itemType, nationBuildings, buildModeActive) {
-        var list = builderSection.visible_specs(nationBuildings);
-        for (var i = 0; i < list.length && i < 9; ++i) {
-            if (list[i].item_type === itemType)
-                return buildModeActive ? String(i + 1) : ("Alt+" + (i + 1));
-        }
-        return "";
+    readonly property var visible_items: {
+        const allowed = builderProductionContent.builder_prod.buildable_items || [];
+        return card_specs.map(spec => spec.item_type).filter(type => allowed.includes(type));
     }
 
     width: parent.width
@@ -270,10 +251,11 @@ Design.IronPlate {
                     builder_prod: builderProductionContent.builder_prod
                     spec: modelData
 
-                    visible: modelData.nation_building !== true || (builderProductionContent.builder_prod.nation_buildings || []).indexOf(modelData.item_type) >= 0
+                    readonly property int slot: builderSection.visible_items.indexOf(modelData.item_type)
+                    visible: slot >= 0
                     cardWidth: builderCardGrid.cardWidth
                     height: builderCardGrid.cardHeight
-                    hotkey_text: builderSection.hotkey_for_item(modelData.item_type, builderProductionContent.builder_prod.nation_buildings, builderSection.panel ? builderSection.panel.build_mode_active === true : false)
+                    hotkey_text: slot >= 0 && slot < 9 ? (panel.build_mode_active ? "" : "Alt+") + (slot + 1) : ""
                 }
             }
         }

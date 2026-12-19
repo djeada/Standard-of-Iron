@@ -10,8 +10,9 @@ Item {
 
     readonly property bool short_screen: height < Design.A11y.scaled(820)
     readonly property bool narrow: width < Design.A11y.scaled(1210)
-    readonly property bool stack_seat_controls: width < Design.A11y.scaled(950)
+    readonly property bool stack_seat_controls: !economy_only && width < Design.A11y.scaled(950)
     readonly property int seat_height: Design.A11y.scaled(stack_seat_controls ? 116 : short_screen ? 68 : 78)
+    readonly property int roster_height: seat_height * (economy_only ? 1 : 2)
     property var maps_model: (typeof game !== "undefined" && game.setup.maps) ? game.setup.maps : []
     property bool maps_loading: (typeof game !== "undefined" && game.setup.maps_loading) ? game.setup.maps_loading : false
     property int selected_map_index: -1
@@ -20,26 +21,24 @@ Item {
     property var map_slots: []
     property var map_bases: []
     property int focused_player_index: 0
-    property string validation_error: ""
+    property alias economy_only: economy_check.checked
+    readonly property var player_configs: get_player_configs()
+    readonly property string validation_error: validate_roster()
+    onEconomy_onlyChanged: ensure_focus_is_seated()
     property var available_nations: []
     readonly property var nation_colors: ({
             "roman_republic": [0, 5],
             "carthage": [1, 7],
             "iron_sepulcher": [6, 2]
         })
-    property int roster_revision: 0
-    property string human_nation_name: ""
-    property string human_commander_name: ""
-    property string human_commander_role: ""
-    property string human_commander_bonus: ""
-    property string human_commander_aura: ""
-    property string human_commander_rally: ""
+    // The local seat is always first, even when it moves to another base.
+    readonly property var human_seat: players_model.count ? players_model.get(0) : null
 
     readonly property bool has_selection: selected_map_data !== null
     property alias roster: players_model
     property var difficulty_presets: (typeof game !== "undefined" && game.setup) ? game.setup.difficulty_presets : []
 
-    signal map_chosen(string map_path, var player_configs)
+    signal map_chosen(string map_path, var player_configs, var options)
 
     readonly property int starting_gold: (typeof game !== 'undefined' && game.setup) ? game.setup.starting_gold : 500
     signal observe_requested(string map_path)
@@ -188,8 +187,6 @@ Item {
                 }
             }
             enforce_city_nations();
-            update_validation_error();
-            refresh_map_preview();
             return;
         }
     }
@@ -200,39 +197,16 @@ Item {
         apply_human_preference();
     }
 
-    function refresh_commander_dossier() {
-        for (let i = 0; i < players_model.count; i++) {
-            let p = players_model.get(i);
-            if (!p.isHuman)
-                continue;
-            human_nation_name = p.nationName || "";
-            human_commander_name = p.commanderName || "";
-            human_commander_role = p.commanderRole || "";
-            human_commander_bonus = p.commanderBonus || "";
-            human_commander_aura = p.commanderAura || "";
-            human_commander_rally = p.commanderRally || "";
-            return;
-        }
-        human_nation_name = "";
-        human_commander_name = "";
-        human_commander_role = "";
-        human_commander_bonus = "";
-        human_commander_aura = "";
-        human_commander_rally = "";
+    // Retain the battle roster while showing only the human settlement.
+    function in_play(seat) {
+        return !!(seat && (economy_only ? seat.isHuman : seat.isEnabled));
     }
 
     function distinct_team_count() {
         let teams = new Set();
-        for (let i = 0; i < players_model.count; i++) {
-            let p = players_model.get(i);
-            if (p.isEnabled)
-                teams.add(p.team_id);
-        }
+        for (let seat of player_configs)
+            teams.add(seat.team_id);
         return teams.size;
-    }
-
-    function has_minimum_distinct_teams() {
-        return enabled_player_count() >= 2 && distinct_team_count() >= 2;
     }
 
     function map_is_solo_playable(mapData) {
@@ -241,42 +215,30 @@ Item {
     }
 
     function enabled_player_count() {
-        let enabledCount = 0;
-        for (let i = 0; i < players_model.count; i++) {
-            if (players_model.get(i).isEnabled)
-                enabledCount++;
-        }
-        return enabledCount;
+        return player_configs.length;
     }
 
     function can_start() {
-        let enabledCount = enabled_player_count();
-        if (enabledCount < 1)
-            return false;
-        if (map_bases.length > 0 && !every_seat_has_a_base())
-            return false;
-        if (enabledCount < 2)
-            return map_is_solo_playable(selected_map_data);
-        return has_minimum_distinct_teams();
+        return has_selection && selected_map_path !== "" && validation_error === "";
     }
 
-    function update_validation_error() {
-        roster_revision++;
-        refresh_commander_dossier();
+    function validate_roster() {
         let enabledCount = enabled_player_count();
-        let soloPlayable = map_is_solo_playable(selected_map_data);
         if (enabledCount < 1)
-            validation_error = qsTr("Need at least 1 enabled player to start");
-        else if (enabledCount < 2 && !soloPlayable)
-            validation_error = qsTr("Need at least 2 enabled players to start");
-        else if (enabledCount >= 2 && !has_minimum_distinct_teams())
-            validation_error = qsTr("At least two teams must be selected to start a match");
-        else if (map_bases.length > 0 && enabledCount > map_bases.length)
-            validation_error = qsTr("This battlefield only has %1 starting bases").arg(map_bases.length);
-        else if (map_bases.length > 0 && !every_seat_has_a_base())
-            validation_error = qsTr("Every player in play needs a starting base");
-        else
-            validation_error = "";
+            return qsTr("Need at least 1 enabled player to start");
+        if (!economy_only && enabledCount < 2 && !map_is_solo_playable(selected_map_data))
+            return qsTr("Need at least 2 enabled players to start");
+        if (enabledCount >= 2 && distinct_team_count() < 2)
+            return qsTr("At least two teams must be selected to start a match");
+        if (map_bases.length > 0) {
+            if (enabledCount > map_bases.length)
+                return qsTr("This battlefield only has %1 starting bases").arg(map_bases.length);
+            for (let seat of player_configs) {
+                if (!seat.baseKey)
+                    return qsTr("Every player in play needs a starting base");
+            }
+        }
+        return "";
     }
 
     function field(obj, key) {
@@ -399,7 +361,7 @@ Item {
             let enemyBases = [];
             let allyBases = [];
             for (let s = 0; s < players_model.count; s++) {
-                if (s === exceptIndex || !players_model.get(s).isEnabled)
+                if (s === exceptIndex || !in_play(players_model.get(s)))
                     continue;
                 let claimed = base_entry(players_model.get(s).baseKey);
                 if (!claimed)
@@ -463,8 +425,6 @@ Item {
         apply_base(index, wanted);
         if (holder >= 0)
             apply_base(holder, previous);
-        update_validation_error();
-        refresh_map_preview();
     }
 
     function cycle_player_base(index) {
@@ -480,7 +440,7 @@ Item {
         }
         for (let step = 1; step <= map_bases.length; step++) {
             let candidate = map_bases[(start + step) % map_bases.length];
-            if (roster_index_for_base(candidate.key, index) === -1) {
+            if (economy_only || roster_index_for_base(candidate.key, index) === -1) {
                 set_player_base(index, String(candidate.key));
                 return;
             }
@@ -510,7 +470,7 @@ Item {
         for (let i = 0; i < players_model.count; i++) {
             let p = players_model.get(i);
             let key = String(p.baseKey || "");
-            if (key === "" || !p.isEnabled)
+            if (key === "" || !in_play(p))
                 continue;
             owners[key] = {
                 "colorHex": p.colorHex,
@@ -526,7 +486,7 @@ Item {
         if (focused_player_index < 0 || focused_player_index >= players_model.count)
             return "";
         let seat = players_model.get(focused_player_index);
-        if (!seat.isEnabled)
+        if (!in_play(seat))
             return "";
         return String(seat.baseKey || "");
     }
@@ -535,7 +495,7 @@ Item {
         if (focused_player_index < 0 || focused_player_index >= players_model.count)
             return null;
         let seat = players_model.get(focused_player_index);
-        if (!seat.isEnabled)
+        if (!in_play(seat))
             return null;
         return {
             "colorHex": seat.colorHex,
@@ -548,22 +508,21 @@ Item {
     function focus_player(index) {
         if (index < 0 || index >= players_model.count)
             return;
-        if (!players_model.get(index).isEnabled)
+        if (!in_play(players_model.get(index)))
             return;
         focused_player_index = index;
-        roster_revision++;
     }
 
     function first_enabled_seat() {
         for (let i = 0; i < players_model.count; i++) {
-            if (players_model.get(i).isEnabled)
+            if (in_play(players_model.get(i)))
                 return i;
         }
         return -1;
     }
 
     function ensure_focus_is_seated() {
-        if (focused_player_index >= 0 && focused_player_index < players_model.count && players_model.get(focused_player_index).isEnabled)
+        if (focused_player_index >= 0 && focused_player_index < players_model.count && in_play(players_model.get(focused_player_index)))
             return;
         focused_player_index = Math.max(0, first_enabled_seat());
     }
@@ -572,28 +531,9 @@ Item {
         ensure_focus_is_seated();
         if (focused_player_index < 0 || focused_player_index >= players_model.count)
             return;
-        if (!players_model.get(focused_player_index).isEnabled)
+        if (!in_play(players_model.get(focused_player_index)))
             return;
         set_player_base(focused_player_index, key);
-    }
-
-    function every_seat_has_a_base() {
-        for (let i = 0; i < players_model.count; i++) {
-            let p = players_model.get(i);
-            if (p.isEnabled && String(p.baseKey || "") === "")
-                return false;
-        }
-        return true;
-    }
-
-    function refresh_map_preview() {
-        roster_revision++;
-        Qt.callLater(root.push_preview_configs);
-    }
-
-    function push_preview_configs() {
-        if (map_preview && map_preview.refresh_preview)
-            map_preview.player_configs = get_player_configs();
     }
 
     function select_map(index) {
@@ -604,7 +544,6 @@ Item {
             map_slots = [];
             map_bases = [];
             players_model.clear();
-            update_validation_error();
             return;
         }
         selected_map_index = index;
@@ -693,10 +632,6 @@ Item {
         enforce_city_nations();
         ensure_focus_is_seated();
         reseat_bases();
-        refresh_commander_dossier();
-        roster_revision++;
-        update_validation_error();
-        refresh_map_preview();
     }
 
     function initialize_players(mapData) {
@@ -704,8 +639,6 @@ Item {
         focused_player_index = 0;
         let playerIds = map_slots;
         if (!mapData || playerIds.length === 0) {
-            update_validation_error();
-            refresh_map_preview();
             return;
         }
         let requestedPlayerId = (typeof game !== "undefined") ? Number(game.selected_player_id) : Number(playerIds[0]);
@@ -742,8 +675,6 @@ Item {
             add_cpu();
         enforce_city_nations();
         reseat_bases();
-        update_validation_error();
-        refresh_map_preview();
     }
 
     function add_cpu() {
@@ -806,8 +737,6 @@ Item {
             });
         enforce_city_nations();
         reseat_bases();
-        update_validation_error();
-        refresh_map_preview();
     }
 
     function remove_player(index) {
@@ -819,8 +748,6 @@ Item {
         players_model.remove(index);
         ensure_focus_is_seated();
         reseat_bases();
-        update_validation_error();
-        refresh_map_preview();
     }
 
     function used_player_colors(exceptIndex) {
@@ -863,8 +790,6 @@ Item {
         players_model.setProperty(index, "colorIndex", colorIdx);
         players_model.setProperty(index, "colorHex", color.hex);
         players_model.setProperty(index, "colorName", color.name);
-        roster_revision++;
-        refresh_map_preview();
     }
 
     function preferred_color_index(nationId, usedColors) {
@@ -900,7 +825,6 @@ Item {
         }
         let next = entries[(at + 1) % entries.length].id;
         players_model.setProperty(index, "difficulty", next);
-        roster_revision++;
         if (typeof game !== "undefined" && game.setup)
             game.setup.preferred_difficulty = next;
     }
@@ -913,8 +837,6 @@ Item {
         let newTeamId = (p.team_id + 1) % teamCount;
         players_model.setProperty(index, "team_id", newTeamId);
         players_model.setProperty(index, "teamIcon", Theme.teamIcons[newTeamId + 1]);
-        update_validation_error();
-        refresh_map_preview();
     }
 
     function city_nation_for(playerId) {
@@ -969,7 +891,6 @@ Item {
         let usedColors = used_player_colors(index);
         if (usedColors.indexOf(p.colorIndex) !== -1)
             set_player_color(index, preferred_color_index(nextNation.id, usedColors));
-        refresh_map_preview();
     }
 
     function apply_commander(index, entry) {
@@ -979,7 +900,6 @@ Item {
         players_model.setProperty(index, "commanderBonus", commander_field(entry, "bonus_summary"));
         players_model.setProperty(index, "commanderAura", commander_field(entry, "passive_aura"));
         players_model.setProperty(index, "commanderRally", commander_field(entry, "rally_ability"));
-        refresh_commander_dossier();
     }
 
     function cycle_player_commander(index) {
@@ -998,7 +918,6 @@ Item {
             }
         }
         apply_commander(index, commanders[nextIndex]);
-        refresh_map_preview();
     }
 
     function cycle_human_slot() {
@@ -1037,8 +956,6 @@ Item {
         if (typeof game !== "undefined")
             game.selected_player_id = nextId;
         enforce_city_nations();
-        update_validation_error();
-        refresh_map_preview();
     }
 
     function toggle_player_enabled(index) {
@@ -1047,8 +964,6 @@ Item {
         let p = players_model.get(index);
         players_model.setProperty(index, "isEnabled", !p.isEnabled);
         ensure_focus_is_seated();
-        update_validation_error();
-        refresh_map_preview();
     }
 
     function treasury_label(gold) {
@@ -1072,14 +987,14 @@ Item {
         let configs = [];
         for (let i = 0; i < players_model.count; i++) {
             let p = players_model.get(i);
-            if (!p.isEnabled)
+            if (!in_play(p))
                 continue;
             configs.push({
                     "player_id": p.player_id,
                     "colorHex": p.colorHex,
                     "team_id": p.team_id + 1,
                     "nationId": p.nationId,
-                    "commanderTroop": p.commanderTroop,
+                    "commanderTroop": economy_only ? "" : p.commanderTroop,
                     "isHuman": p.isHuman,
                     "difficulty": p.isHuman ? "" : String(p.difficulty || DifficultyCatalog.defaultId),
                     "baseKey": p.baseKey || ""
@@ -1089,25 +1004,21 @@ Item {
     }
 
     function accept_selection() {
-        if (selected_map_index < 0 || !selected_map_path)
-            return;
-        if (!can_start()) {
-            update_validation_error();
-            return;
-        }
-        validation_error = "";
-        root.map_chosen(selected_map_path, get_player_configs());
+        if (can_start())
+            root.map_chosen(selected_map_path, player_configs, {
+                    "economy_only": economy_only,
+                    "record_replay": record_replay,
+                    "record_view": record_replay_view
+                });
     }
 
     function can_observe() {
-        return root.has_selection && map_slots.length >= 2;
+        return !economy_only && has_selection && map_slots.length >= 2;
     }
 
     function observe_selection() {
-        if (!can_observe())
-            return;
-        validation_error = "";
-        root.observe_requested(selected_map_path);
+        if (can_observe())
+            root.observe_requested(selected_map_path);
     }
 
     Component.onCompleted: refresh_available_nations()
@@ -1167,7 +1078,7 @@ Item {
                 Layout.fillWidth: true
                 title: qsTr("Skirmish")
                 compact: root.height < Design.A11y.scaled(700)
-                subtitle: qsTr("Pick a battlefield, then set the colours, nations and commanders that take the field.")
+                subtitle: root.economy_only ? qsTr("Choose a map, a starting base and a nation for your settlement.") : qsTr("Pick a battlefield, then set the colours, nations and commanders that take the field.")
 
                 StyledButton {
                     button_style: "secondary"
@@ -1441,7 +1352,7 @@ Item {
                         id: briefing_panel
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.min(Design.A11y.scaled(320), Math.max(Design.A11y.scaled(168), right_column.height - root.seat_height * 2 - Design.A11y.scaled(108)))
+                        Layout.preferredHeight: Math.min(Design.A11y.scaled(320), Math.max(Design.A11y.scaled(168), right_column.height - root.roster_height - Design.A11y.scaled(108)))
 
                         RowLayout {
                             anchors.fill: parent
@@ -1454,12 +1365,12 @@ Item {
                                 Layout.preferredWidth: Math.min(320, briefing_panel.width * 0.35, Math.max(192, briefing_panel.height))
                                 Layout.fillHeight: true
                                 map_path: selected_map_path
-                                player_configs: get_player_configs()
+                                player_configs: root.player_configs
                                 bases: root.map_bases
                                 bases_interactive: root.map_bases.length > 1
-                                base_owners: roster_revision >= 0 ? root.base_owner_map() : ({})
-                                focused_base_key: roster_revision >= 0 ? root.focused_seat_base() : ""
-                                placing: roster_revision >= 0 ? root.focused_seat_summary() : null
+                                base_owners: root.base_owner_map()
+                                focused_base_key: root.focused_seat_base()
+                                placing: root.focused_seat_summary()
                                 onBase_activated: key => root.claim_base(key)
                             }
 
@@ -1506,13 +1417,14 @@ Item {
                                         Layout.preferredWidth: 58
                                         Layout.fillWidth: true
                                         caption: qsTr("In play")
-                                        value: Design.Numerals.grouped(roster_revision >= 0 ? enabled_player_count() : 0)
+                                        value: Design.Numerals.grouped(enabled_player_count())
                                         outline: validation_error === "" ? Design.Theme.borderStrong : Design.Theme.danger
                                         tooltip_text: qsTr("Players that will take the field")
                                     }
 
                                     SkirmishChip {
-                                        readonly property int sides: roster_revision >= 0 ? distinct_team_count() : 0
+                                        readonly property int sides: distinct_team_count()
+                                        visible: !root.economy_only
 
                                         Layout.preferredWidth: 58
                                         Layout.fillWidth: true
@@ -1525,6 +1437,7 @@ Item {
                                     SkirmishChip {
                                         Layout.preferredWidth: 110
                                         Layout.fillWidth: true
+                                        visible: !root.economy_only
                                         caption: qsTr("Opposition")
                                         value: map_is_solo_playable(selected_map_data) ? qsTr("Built-in foes") : qsTr("Needs a rival")
                                         tooltip_text: map_is_solo_playable(selected_map_data) ? qsTr("This battlefield brings its own enemies, so you can start alone") : qsTr("This battlefield needs at least two opposing players")
@@ -1575,7 +1488,7 @@ Item {
 
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.preferredHeight: root.seat_height * 2 + Design.A11y.scaled(60)
+                        Layout.preferredHeight: root.roster_height + Design.A11y.scaled(60)
 
                         ColumnLayout {
                             visible: root.has_selection
@@ -1587,7 +1500,7 @@ Item {
                                 spacing: Theme.spacingSmall
 
                                 Label {
-                                    text: qsTr("Order of Battle")
+                                    text: root.economy_only ? qsTr("Settlement") : qsTr("Order of Battle")
                                     color: Design.Theme.textPrimary
                                     font.pixelSize: Design.Typography.subheading
                                     font.bold: true
@@ -1595,7 +1508,7 @@ Item {
                                 }
 
                                 Label {
-                                    text: root.map_bases.length > 1 ? qsTr("Click any chip to change it • pick a base on the map for the highlighted seat") : qsTr("Click any chip to change it")
+                                    text: root.economy_only ? economy_check.description : root.map_bases.length > 1 ? qsTr("Click any chip to change it • pick a base on the map for the highlighted seat") : qsTr("Click any chip to change it")
                                     color: Design.Theme.textSecondary
                                     font.pixelSize: Design.Typography.caption
                                     font.italic: true
@@ -1603,8 +1516,21 @@ Item {
                                     elide: Text.ElideRight
                                 }
 
+                                Design.IronCheckBox {
+                                    id: economy_check
+
+                                    objectName: "economyOnly"
+                                    text: qsTr("Economy only")
+                                    description: qsTr("No enemies or victory conditions.")
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: description
+                                    ToolTip.delay: Design.Metrics.tooltipDelay
+                                }
+
                                 StyledButton {
                                     id: add_cpu_button
+
+                                    visible: !root.economy_only
 
                                     readonly property bool allowed: players_model.count < map_slots.length
 
@@ -1626,7 +1552,7 @@ Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 model: players_model
-                                spacing: Theme.spacingSmall
+                                spacing: root.economy_only ? 0 : Theme.spacingSmall
                                 clip: true
                                 boundsBehavior: Flickable.StopAtBounds
 
@@ -1637,14 +1563,15 @@ Item {
                                 delegate: Rectangle {
                                     id: player_card
 
-                                    readonly property bool focused: (roster_revision >= 0) && root.focused_player_index === index && model.isEnabled
+                                    readonly property bool seated: root.in_play(model)
+                                    readonly property bool focused: root.focused_player_index === index && seated
 
                                     objectName: "rosterSeatCard"
                                     width: players_list.width - (roster_scroll.overflowing ? roster_scroll.thickness + Theme.spacingTiny : 0)
-                                    height: root.seat_height
+                                    height: !root.economy_only || model.isHuman ? root.seat_height : 0
+                                    visible: height > 0
                                     color: "transparent"
-                                    opacity: model.isEnabled ? 1 : 0.55
-                                    enabled: true
+                                    opacity: seated ? 1 : 0.55
 
                                     Design.IronRowFace {
                                         objectName: "rosterSeatFace"
@@ -1664,6 +1591,7 @@ Item {
                                         spacing: root.narrow ? Design.Metrics.space4 : Theme.spacingSmall
 
                                         Design.IronCheckBox {
+                                            visible: !root.economy_only
                                             checked: model.isEnabled
                                             ToolTip.visible: hovered
                                             ToolTip.text: model.isEnabled ? qsTr("Leave this slot empty") : qsTr("Bring this slot into the battle")
@@ -1779,6 +1707,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 Layout.preferredWidth: 204
                                                 Layout.minimumWidth: root.narrow ? 86 : 116
+                                                visible: !root.economy_only
                                                 caption: qsTr("Commander")
                                                 value: model.commanderName || qsTr("Commander")
                                                 interactive: true
@@ -1805,6 +1734,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 Layout.preferredWidth: 86
                                                 Layout.minimumWidth: root.narrow ? 52 : 66
+                                                visible: !root.economy_only
                                                 objectName: "skirmishTeam"
                                                 caption: model.teamIcon || Theme.teamIcons[1]
                                                 value: qsTr("Team %1").arg(Design.Numerals.roman(model.team_id + 1))
@@ -1836,7 +1766,7 @@ Item {
 
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: dossier_column.implicitHeight + Theme.spacingMedium * 2
-                                visible: human_commander_name !== "" && roster_panel.height >= Layout.preferredHeight + root.seat_height * 2 + Design.A11y.scaled(96)
+                                visible: !root.economy_only && root.field(root.human_seat, "commanderName") !== "" && roster_panel.height >= Layout.preferredHeight + root.roster_height + Design.A11y.scaled(96)
 
                                 ColumnLayout {
                                     id: dossier_column
@@ -1852,7 +1782,7 @@ Item {
                                         spacing: Theme.spacingSmall
 
                                         Label {
-                                            text: Design.Icons.commander + " " + human_commander_name
+                                            text: Design.Icons.commander + " " + root.field(root.human_seat, "commanderName")
                                             color: Design.Theme.focus
                                             font.pixelSize: Design.Typography.body
                                             font.bold: true
@@ -1860,9 +1790,9 @@ Item {
                                         }
 
                                         Design.IronBadge {
-                                            text: human_nation_name
+                                            text: root.field(root.human_seat, "nationName")
                                             tone: Design.Theme.textSecondary
-                                            visible: human_nation_name !== ""
+                                            visible: root.field(root.human_seat, "nationName") !== ""
                                         }
 
                                         Item {
@@ -1871,8 +1801,8 @@ Item {
                                     }
 
                                     Label {
-                                        text: human_commander_role
-                                        visible: human_commander_role !== ""
+                                        text: root.field(root.human_seat, "commanderRole")
+                                        visible: root.field(root.human_seat, "commanderRole") !== ""
                                         color: Design.Theme.textSecondary
                                         font.pixelSize: Design.Typography.caption
                                         font.italic: true
@@ -1881,8 +1811,8 @@ Item {
                                     }
 
                                     Label {
-                                        text: human_commander_bonus
-                                        visible: human_commander_bonus !== ""
+                                        text: root.field(root.human_seat, "commanderBonus")
+                                        visible: root.field(root.human_seat, "commanderBonus") !== ""
                                         color: Design.Theme.textSecondary
                                         font.pixelSize: Design.Typography.caption
                                         wrapMode: Text.WordWrap
@@ -1890,8 +1820,8 @@ Item {
                                     }
 
                                     Label {
-                                        text: human_commander_aura !== "" ? Design.Icons.aura + " " + human_commander_aura : ""
-                                        visible: human_commander_aura !== ""
+                                        text: root.field(root.human_seat, "commanderAura") !== "" ? Design.Icons.aura + " " + root.field(root.human_seat, "commanderAura") : ""
+                                        visible: root.field(root.human_seat, "commanderAura") !== ""
                                         color: Design.Theme.textSecondary
                                         font.pixelSize: Design.Typography.caption
                                         wrapMode: Text.WordWrap
@@ -1899,8 +1829,8 @@ Item {
                                     }
 
                                     Label {
-                                        text: human_commander_rally !== "" ? Design.Icons.rally + " " + human_commander_rally : ""
-                                        visible: human_commander_rally !== ""
+                                        text: root.field(root.human_seat, "commanderRally") !== "" ? Design.Icons.rally + " " + root.field(root.human_seat, "commanderRally") : ""
+                                        visible: root.field(root.human_seat, "commanderRally") !== ""
                                         color: Design.Theme.textSecondary
                                         font.pixelSize: Design.Typography.caption
                                         wrapMode: Text.WordWrap
@@ -1969,6 +1899,7 @@ Item {
                     id: observe_button
 
                     objectName: "observeButton"
+                    visible: !root.economy_only
                     readonly property bool allowed: root.can_observe()
 
                     text: qsTr("Observe")
@@ -1986,7 +1917,7 @@ Item {
                 StyledButton {
                     id: play_button
 
-                    readonly property bool allowed: root.has_selection && players_model.count > 0 && validation_error === ""
+                    readonly property bool allowed: root.can_start()
 
                     text: qsTr("Play ▶")
                     button_style: "primary"
@@ -1995,7 +1926,7 @@ Item {
                     blocked: !allowed
                     disabledReason: validation_error !== "" ? validation_error : qsTr("Select a battlefield to continue")
                     ToolTip.visible: hovered && allowed
-                    ToolTip.text: qsTr("Start the battle (Enter)")
+                    ToolTip.text: root.economy_only ? qsTr("Start the settlement (Enter)") : qsTr("Start the battle (Enter)")
                     ToolTip.delay: Design.Metrics.tooltipDelay
                     onClicked: accept_selection()
                 }

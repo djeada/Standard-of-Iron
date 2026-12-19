@@ -288,8 +288,11 @@ auto ProductionService::toggle_repeat(Engine::Core::World& world,
                                       Game::Units::TroopType unit_type) -> bool {
   auto* p = world.try_get<Engine::Core::ProductionComponent>(building_id);
   const auto* unit = world.try_get<Engine::Core::UnitComponent>(building_id);
-  if (p == nullptr || unit == nullptr ||
-      unit->spawn_type != quote_recruit(world, unit->owner_id, unit_type).building) {
+  if (p == nullptr || unit == nullptr) {
+    return false;
+  }
+  const auto quote = quote_recruit(world, unit->owner_id, unit_type);
+  if (!quote.offered || unit->spawn_type != quote.building) {
     return false;
   }
   if (p->repeat_active && p->repeat_product == unit_type) {

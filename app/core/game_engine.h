@@ -493,9 +493,7 @@ private:
   void apply_runtime_snapshot(const Game::Systems::RuntimeSnapshot& snapshot);
   [[nodiscard]] AppSceneContext scene_context() const;
 
-  void start_skirmish_internal(const QString& map_path,
-                               const QVariantList& player_configs,
-                               bool set_skirmish_context);
+  void start_skirmish_internal(const App::Core::MatchLaunch& launch);
   void reset_match_outcome();
   [[nodiscard]] auto begin_match_loading(const QString& map_path) -> quint64;
   void preload_mission_audio();

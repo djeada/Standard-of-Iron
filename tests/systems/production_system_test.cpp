@@ -1332,7 +1332,7 @@ TEST_F(BuilderQueueTest, AFinishedCrewGoesBackToTheGatherJobItLeft) {
 TEST_F(BuilderQueueTest, AnIdleCrewStartsGatheringWhatItsOwnerHasLeastOf) {
   Game::Session::SessionContext session;
   const Game::Session::ScopedSession scope(session);
-  session.set_idle_builders_gather(true);
+  session.set_match_mode(Game::Session::MatchMode::Skirmish);
   auto& resources = Game::Systems::PlayerResourceRegistry::instance();
   resources.set(1, Game::Systems::ResourceType::Wood, 50);
   resources.set(1, Game::Systems::ResourceType::Stone, 5);

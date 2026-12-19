@@ -196,6 +196,7 @@ TestCase {
         id: builderProduction
 
         property string nation: "roman_republic"
+        property var allowed: null
 
         function has_selected_type(type) {
             return type === "builder";
@@ -206,7 +207,7 @@ TestCase {
                 "in_progress": true,
                 "gathering": true,
                 "nation_id": nation,
-                "nation_buildings": nation === "carthage" ? ["mercenary_camp", "elephant_stables"] : ["fabrica", "castra"],
+                "buildable_items": allowed || Array.from(placementCatalogItems).filter(type => !(nation === "carthage" ? ["fabrica", "castra"] : ["mercenary_camp", "elephant_stables"]).includes(type)),
                 "build_time": 10,
                 "time_remaining": 4,
                 "product_type": "collect_iron_ore"
@@ -314,6 +315,23 @@ TestCase {
             }
             return {};
         }
+    }
+
+    function test_builder_hotkeys_follow_the_available_cards() {
+        builderProduction.allowed = ["home", "farm", "barracks", "marketplace", "temple"];
+        var panel = makePanel(builderProduction, buildCosts, fundedPlayer);
+        var started = "";
+        panel.builder_construction.connect(key => started = key);
+        var tower = findChild(panel, "constructionCard_defense_tower");
+        verify(!tower || !tower.visible);
+        var temple = findChild(panel, "constructionCard_temple");
+        verify(temple.visible);
+        compare(temple.hotkey_text, "Alt+5");
+        verify(panel.trigger_hotkey_slot(4, false));
+        compare(started, "temple");
+        verify(!panel.trigger_hotkey_slot(5, false));
+        panel.destroy();
+        builderProduction.allowed = null;
     }
 
     function test_mixed_construction_costs_keep_the_same_card_size() {

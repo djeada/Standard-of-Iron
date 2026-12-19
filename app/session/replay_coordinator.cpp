@@ -61,7 +61,8 @@ auto ReplayCoordinator::begin_playback(const QString& path,
   } else {
     starters.skirmish(
         header.reference,
-        header.launch.value(QLatin1String("player_configs")).toArray().toVariantList());
+        header.launch.value(QLatin1String("player_configs")).toArray().toVariantList(),
+        header.launch.value("economy_only").toBool());
   }
   return {};
 }
@@ -122,6 +123,9 @@ auto ReplayCoordinator::arm_for_started_match(
   header.kind = m_launch.kind;
   header.reference = m_launch.reference;
   header.launch = metadata;
+  if (session->rules().economy_only()) {
+    header.launch["economy_only"] = true;
+  }
   header.launch["player_configs"] =
       QJsonArray::fromVariantList(m_launch.player_configs);
   header.launch["difficulty"] = m_launch.difficulty;

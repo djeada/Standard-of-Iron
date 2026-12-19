@@ -97,6 +97,7 @@
 #include "game/render_bridge/camera_service.h"
 #include "game/render_bridge/picking_service.h"
 #include "game/render_bridge/selection_controller.h"
+#include "game/session/map_session.h"
 #include "game/session/selection_service.h"
 #include "game/session/selection_utils.h"
 #include "game/session/session_context.h"
@@ -993,7 +994,8 @@ void GameEngine::publish_presentation_frame() {
 }
 
 void GameEngine::announce_player_defeats(float dt) {
-  if (m_world == nullptr || m_level.is_spectator_mode) {
+  if (m_world == nullptr || m_level.is_spectator_mode ||
+      m_session->rules().economy_only()) {
     return;
   }
 
@@ -1453,14 +1455,12 @@ void GameEngine::launch_match(const App::Core::MatchLaunch& launch) {
                          .difficulty = launch.difficulty,
                          .record_match = launch.record_replay,
                          .record_view = launch.record_replay_view});
-  start_skirmish_internal(
-      launch.map_path, launch.player_configs, launch.set_skirmish_context);
+  start_skirmish_internal(launch);
 }
 
-void GameEngine::start_skirmish_internal(const QString& map_path,
-                                         const QVariantList& player_configs,
-                                         bool set_skirmish_context) {
-
+void GameEngine::start_skirmish_internal(const App::Core::MatchLaunch& launch) {
+  const auto& map_path = launch.map_path;
+  const auto& player_configs = launch.player_configs;
   auto world_freeze = std::make_shared<WorldFreeze>(*this);
   if (!world_freeze->acquired()) {
     set_error(world_freeze_refused_message());
@@ -1474,8 +1474,13 @@ void GameEngine::start_skirmish_internal(const QString& map_path,
   m_level.map_path = map_path;
   m_level.map_name = map_path;
 
-  if (m_campaign_manager && set_skirmish_context) {
-    m_campaign_manager->set_skirmish_context(map_path);
+  if (launch.kind == QLatin1String("skirmish")) {
+    m_session->set_match_mode(Game::Session::skirmish_mode(launch.economy_only));
+    if (m_campaign_manager) {
+      m_campaign_manager->set_skirmish_context(map_path);
+    }
+  } else {
+    m_session->set_match_mode(Game::Session::MatchMode::Mission);
   }
 
   reset_match_outcome();
@@ -1633,9 +1638,7 @@ void GameEngine::complete_match_load(const QString& map_path,
 auto GameEngine::load_match_world(const QString& map_path,
                                   const QVariantList& player_configs)
     -> App::Core::PerformSkirmishLoadEffects {
-  const bool is_campaign_mission =
-      m_campaign_manager && m_campaign_manager->current_mission_context().has_mission();
-  const bool allow_default_player_barracks = !is_campaign_mission;
+  const auto rules = m_session->rules();
   const auto* replay_header = m_replay->pending_header();
   const int selected_player_id =
       replay_header != nullptr
@@ -1653,8 +1656,8 @@ auto GameEngine::load_match_world(const QString& map_path,
        m_victory_service.get(),
        m_minimap_manager.get(),
        m_visibility_coordinator.get(),
-       allow_default_player_barracks,
-       is_campaign_mission || m_replay->playback_pending(),
+       rules.is_skirmish(),
+       rules.mode != Game::Session::MatchMode::Skirmish || m_replay->playback_pending(),
        m_loading_progress_tracker.get(),
        [this]() {
          emit owner_info_changed();
@@ -1913,11 +1916,15 @@ void GameEngine::configure_mission_victory_conditions() {
   } else {
     const Game::Map::MapContext map_context =
         Game::Map::MapContextStore::acquire(m_level.map_path);
-    m_victory_service->configure(map_context.valid() ? map_context.definition()->victory
-                                                     : Game::Map::VictoryConfig(),
-                                 m_runtime.local_owner_id);
+    Game::Session::configure_map_victory(*m_session,
+                                         *m_victory_service,
+                                         map_context.valid()
+                                             ? map_context.definition()->victory
+                                             : Game::Map::VictoryConfig{},
+                                         m_runtime.local_owner_id,
+                                         m_level.is_spectator_mode);
+    return;
   }
-
   m_victory_service->set_spectator_mode(m_level.is_spectator_mode);
 }
 

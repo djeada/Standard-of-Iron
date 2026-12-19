@@ -138,7 +138,9 @@ auto GameEngine::start_replay_at(const QString& path,
                  Utils::Resources::resolve_resource_path(reference), difficulty, false);
            },
        .skirmish =
-           [this, setup](const QString& reference, const QVariantList& player_configs) {
+           [this, setup](const QString& reference,
+                         const QVariantList& player_configs,
+                         bool economy_only) {
              const auto map = Utils::Resources::resolve_resource_path(reference);
              if (!QFileInfo(map).isFile()) {
                set_error(
@@ -146,7 +148,8 @@ auto GameEngine::start_replay_at(const QString& path,
                        .arg(QFileInfo(reference).fileName()));
                return;
              }
-             setup->start_skirmish(map, player_configs);
+             setup->start_skirmish(
+                 map, player_configs, {{"economy_only", economy_only}});
            }},
       tick);
   switch (result.failure) {

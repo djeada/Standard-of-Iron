@@ -44,6 +44,7 @@ struct Calls {
   QString mission_reference;
   QString skirmish_reference;
   QVariantList skirmish_configs;
+  bool economy_only = false;
   QString difficulty;
   int total = 0;
 };
@@ -62,7 +63,10 @@ auto recording_starters(Calls& calls) -> ReplayStarters {
                 ++calls.total;
               },
           .skirmish =
-              [&calls](const QString& reference, const QVariantList& configs) {
+              [&calls](const QString& reference,
+                       const QVariantList& configs,
+                       bool economy_only) {
+                calls.economy_only = economy_only;
                 calls.skirmish_reference = reference;
                 calls.skirmish_configs = configs;
                 ++calls.total;
@@ -81,6 +85,24 @@ auto record_launch(const QString& path, const ReplayLaunch& launch) -> bool {
   }
   recorder->finish();
   return true;
+}
+
+TEST(ReplayCoordinatorTest, EconomyOnlyIsRecordedEvenOnMapsWithScriptedOpposition) {
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+  const QString path = dir.filePath(QStringLiteral("settlement.replay"));
+  Game::Session::SessionContext session;
+  session.set_match_mode(Game::Session::MatchMode::EconomyOnly);
+  ReplayCoordinator coordinator;
+  coordinator.set_record_path(path);
+  coordinator.note_launch({.kind = QStringLiteral("skirmish"),
+                           .reference = QStringLiteral("maps/forest.json")});
+  ASSERT_TRUE(coordinator.arm_for_started_match(&session).isEmpty());
+  ASSERT_NE(session.replay_recorder(), nullptr);
+  session.replay_recorder()->finish();
+  Calls calls;
+  ASSERT_TRUE(coordinator.begin_playback(path, recording_starters(calls)).ok());
+  EXPECT_TRUE(calls.economy_only);
 }
 
 TEST(ReplayCoordinatorTest, ArmingWithNothingRequestedLeavesTheSessionAlone) {
@@ -121,6 +143,7 @@ TEST(ReplayCoordinatorTest, ARecordedSkirmishIsReplayedThroughItsOwnStarter) {
   ASSERT_TRUE(result.ok());
   EXPECT_EQ(calls.total, 1);
   EXPECT_EQ(calls.skirmish_reference, QStringLiteral("maps/arena.json"));
+  EXPECT_FALSE(calls.economy_only);
   ASSERT_EQ(calls.skirmish_configs.size(), 1);
   EXPECT_EQ(calls.skirmish_configs.front().toMap().value("player_id").toInt(), 2);
 

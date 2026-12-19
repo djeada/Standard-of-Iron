@@ -8,11 +8,7 @@
 
 #include <optional>
 
-namespace App::Core {
-struct ClientContext;
-class ClientHost;
-struct MatchLaunch;
-} // namespace App::Core
+#include "app/core/client_context.h"
 
 namespace App::ViewModels {
 
@@ -99,8 +95,7 @@ public:
 
   Q_INVOKABLE void start_skirmish(const QString& map_path,
                                   const QVariantList& player_configs = QVariantList(),
-                                  bool record_replay = false,
-                                  bool record_view = false);
+                                  const QVariantMap& options = {});
   Q_INVOKABLE bool start_observed_skirmish(const QString& map_path,
                                            bool record_replay = false,
                                            bool record_view = false);
@@ -150,14 +145,6 @@ signals:
   void failed(const QString& message);
 
 private:
-  struct LastLaunch {
-    QString kind;
-    QString reference;
-    QString map_path;
-    QVariantList player_configs;
-    QString difficulty;
-  };
-
   void launch_current_mission(const QString& kind,
                               const QString& reference,
                               bool record_replay,
@@ -171,7 +158,7 @@ private:
   MapList m_maps;
   QVariantList m_missions;
   bool m_maps_loading = false;
-  std::optional<LastLaunch> m_last_launch;
+  std::optional<App::Core::MatchLaunch> m_last_launch;
 };
 
 } // namespace App::ViewModels

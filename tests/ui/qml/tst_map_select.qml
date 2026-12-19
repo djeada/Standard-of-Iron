@@ -170,7 +170,6 @@ TestCase {
         var screen = make_screen(two_slot_map);
         screen.map_bases = four_bases;
         screen.reseat_bases();
-        screen.update_validation_error();
         return screen;
     }
 
@@ -237,7 +236,6 @@ TestCase {
     function test_a_seat_without_a_base_cannot_start_the_match() {
         var screen = seated_screen();
         screen.apply_base(0, "");
-        screen.update_validation_error();
         verify(!screen.can_start(), "a match started with a player who has no camp");
         verify(screen.validation_error !== "", "the reason must be shown to the player");
         screen.destroy();
@@ -294,6 +292,60 @@ TestCase {
         compare(watched[0], two_slot_map[0].path);
         compare(screen.roster.count, 2, "observing must not disturb the roster");
         verify(screen.roster.get(0).isHuman, "observing must not unseat the player");
+        screen.destroy();
+    }
+
+    function test_economy_only_uses_the_human_seat_without_losing_the_battle_roster() {
+        var screen = seated_screen();
+        screen.cycle_player_difficulty(1);
+        var opponent = screen.roster.get(1).difficulty;
+        screen.focus_player(1);
+        var toggle = findChild(screen, "economyOnly");
+        verify(toggle && toggle.visible);
+        mouseClick(toggle);
+        verify(screen.economy_only);
+        verify(screen.can_start());
+        verify(!screen.can_observe());
+        compare(screen.focused_player_index, 0);
+        compare(screen.enabled_player_count(), 1);
+        compare(Object.keys(screen.base_owner_map()).length, 1);
+        screen.claim_base("p2_barracks");
+        var launches = [];
+        screen.map_chosen.connect(function (path, configs, options) {
+                launches.push({
+                        "path": path,
+                        "configs": configs,
+                        "options": options
+                    });
+            });
+        screen.accept_selection();
+        compare(launches.length, 1);
+        verify(launches[0].options.economy_only);
+        compare(launches[0].configs.length, 1);
+        verify(launches[0].configs[0].isHuman);
+        compare(launches[0].configs[0].baseKey, "p2_barracks");
+        compare(launches[0].configs[0].commanderTroop, "");
+        mouseClick(toggle);
+        verify(screen.can_observe());
+        verify(screen.can_start());
+        compare(screen.player_configs.length, 2);
+        compare(screen.player_configs[1].difficulty, opponent);
+        compare(screen.player_configs[1].baseKey, "p1_barracks");
+        screen.destroy();
+    }
+
+    function test_economy_only_uses_a_human_even_if_dropped_and_still_requires_a_base() {
+        var screen = seated_screen();
+        screen.toggle_player_enabled(0);
+        verify(!screen.can_start());
+        screen.economy_only = true;
+        verify(screen.can_start());
+        verify(screen.player_configs[0].isHuman);
+        screen.apply_base(0, "");
+        verify(!screen.can_start());
+        screen.economy_only = false;
+        verify(!screen.can_start());
+        verify(!screen.roster.get(0).isEnabled);
         screen.destroy();
     }
 
@@ -505,9 +557,9 @@ TestCase {
         screen.set_player_color(0, 3);
         screen.set_player_color(1, 4);
         screen.focus_player(0);
-        var before = screen.roster_revision;
+        compare(screen.player_configs[0].nationId, "carthage");
         screen.cycle_player_nation(0);
-        verify(screen.roster_revision > before, "the map is not told the nation changed");
+        compare(screen.player_configs[0].nationId, "roman_republic");
         compare(screen.focused_seat_summary().nationId, "roman_republic");
         screen.destroy();
     }
