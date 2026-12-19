@@ -48,8 +48,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
             ninja-build libgl1-mesa-dev libegl1
 
       - name: ccache
@@ -65,8 +65,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/_deps
-          key: deps-ubuntu-24.04-${{ hashFiles('CMakeLists.txt', '**/CMakeLists.txt') }}
-          restore-keys: deps-ubuntu-24.04-
+          key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
 
       - name: Configure
         run: |
@@ -76,10 +75,16 @@ jobs:
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
       - name: Build benchmark
-        run: cmake --build build --parallel --target sim_benchmark
+        run: python scripts/ci-run.py build cmake --build build --parallel --target sim_benchmark
 
       - name: Simulation budgets
         run: python scripts/check-sim-budgets.py --binary build/bin/sim_benchmark
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: simulation
 
       - name: Upload benchmark JSON
         if: always()
@@ -115,8 +120,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
             ninja-build libgl1-mesa-dev libegl1 mold
 
       - name: ccache
@@ -132,8 +137,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/_deps
-          key: deps-ubuntu-24.04-${{ hashFiles('CMakeLists.txt', '**/CMakeLists.txt') }}
-          restore-keys: deps-ubuntu-24.04-
+          key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
 
       - name: Configure
         run: |
@@ -145,10 +149,16 @@ jobs:
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
       - name: Build terrain probe
-        run: cmake --build build --parallel --target terrain_probe
+        run: python scripts/ci-run.py terrain cmake --build build --parallel --target terrain_probe
 
       - name: Authored placement audit
         run: python scripts/fix-map-prop-overlaps.py --check --surface require
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: terrain
 
   # ---------------------------------------------------------------------
   # The tests a pull request does not run: everything in
@@ -168,7 +178,7 @@ jobs:
   # the suites the split protects had not run in the full profile for three
   # weeks, and nothing said so -- the lane simply reported a timeout. ai_tests
   # carries the headless AI matches and gets the long budget; "rest" runs the
-  # remaining seven suites and, because it is the whole-set job in
+  # remaining eight suites and, because it is the whole-set job in
   # scripts/run-tests.sh terms, also the acceptance binaries.
   # ---------------------------------------------------------------------
   full-tests:
@@ -181,8 +191,11 @@ jobs:
         include:
           - group: ai_tests
             suites: ai_tests
+            # simulation_main.cpp loads the baked clips even for AI matches.
+            targets: ai_tests bake_creature_assets translations_qm
             timeout: 300
           - group: rest
+            targets: soi_test_binaries
             suites: >-
               simulation_tests combat_balance_tests campaign_tests
               persistence_tests render_tests app_tests arena_tests tools_tests
@@ -212,8 +225,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
             ninja-build libgl1-mesa-dev libegl1 ffmpeg
 
       - name: ccache
@@ -227,8 +240,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/_deps
-          key: deps-ubuntu-24.04-${{ hashFiles('CMakeLists.txt', '**/CMakeLists.txt') }}
-          restore-keys: deps-ubuntu-24.04-
+          key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
 
       - name: Configure
         run: |
@@ -238,14 +250,22 @@ jobs:
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
       - name: Build the test binaries
-        run: cmake --build build --parallel --target soi_test_binaries
+        run: python scripts/ci-run.py build cmake --build build --parallel --target ${{ matrix.targets }}
 
       - name: Full test profile
         env:
           QT_QPA_PLATFORM: offscreen
           SOI_TEST_SUITES: ${{ matrix.suites }}
           SOI_RUN_ACCEPTANCE: ${{ matrix.acceptance }}
-        run: bash scripts/run-tests.sh build --gtest_brief=1 ${{ matrix.gtest_filter }}
+        run: >-
+          python scripts/ci-run.py tests bash scripts/run-tests.sh build
+          --gtest_brief=1 ${{ matrix.gtest_filter }}
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: full-${{ matrix.group }}
 
   # ---------------------------------------------------------------------
   # CampaignPlaythroughTest plays the campaign missions to a 25-minute
@@ -280,8 +300,8 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
             ninja-build libgl1-mesa-dev libegl1
 
       - name: ccache
@@ -295,8 +315,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/_deps
-          key: deps-ubuntu-24.04-${{ hashFiles('CMakeLists.txt', '**/CMakeLists.txt') }}
-          restore-keys: deps-ubuntu-24.04-
+          key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
 
       - name: Configure
         run: |
@@ -306,11 +325,17 @@ jobs:
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
       - name: Build app_tests
-        run: |
-          cmake --build build --parallel --target translations_qm
-          cmake --build build --parallel --target app_tests
+        run: python scripts/ci-run.py build cmake --build build --parallel --target app_tests
 
       - name: Campaign playthroughs
         env:
           QT_QPA_PLATFORM: offscreen
-        run: build/bin/app_tests --gtest_brief=1 --gtest_filter='CampaignPlaythroughTest.*'
+        run: >-
+          python scripts/ci-run.py playthroughs build/bin/app_tests
+          --gtest_brief=1 --gtest_filter='CampaignPlaythroughTest.*'
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: playthroughs

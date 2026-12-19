@@ -7,15 +7,11 @@ if(TARGET Qt${QT_VERSION_MAJOR}::QuickTest)
     # qt_add_executable, not add_executable: it runs the finalizer that imports
     # the static QML plugins the app modules ship, which is what lets this binary
     # resolve StandardOfIron.Core, .Game and .Views the way the game does.
-    qt_add_executable(
-        design_system_qml_tests
-        ui/design_system_qml_test.cpp
-        ${CMAKE_SOURCE_DIR}/design_resources.qrc
-        ${CMAKE_SOURCE_DIR}/assets.qrc
-    )
+    qt_add_executable(design_system_qml_tests ui/design_system_qml_test.cpp)
     target_link_libraries(
         design_system_qml_tests
         PRIVATE
+            soi_resources
             Qt${QT_VERSION_MAJOR}::Core
             Qt${QT_VERSION_MAJOR}::Gui
             Qt${QT_VERSION_MAJOR}::Qml

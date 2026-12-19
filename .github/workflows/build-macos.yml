@@ -85,7 +85,7 @@ jobs:
           ffmpeg_bin="$(brew --prefix ffmpeg-full)/bin"
           echo "${ffmpeg_bin}" >> "${GITHUB_PATH}"
           export PATH="${ffmpeg_bin}:${PATH}"
-          ffmpeg -hide_banner -encoders | grep -q 'libvorbis'
+          ffmpeg -hide_banner -encoders | grep 'libvorbis' > /dev/null
 
       - uses: jurplel/install-qt-action@48d3ad6db93f3627c8ee7a0454bc6f3744f7e730 # v4.3.1
         with:
@@ -147,13 +147,6 @@ jobs:
           # evicts main's from the repository's 10 GB. Tags restore main's.
           save: ${{ github.ref_type != 'tag' }}
 
-      - name: Cache CMake FetchContent dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/_deps
-          key: deps-macos-${{ hashFiles('CMakeLists.txt', '**/CMakeLists.txt') }}
-          restore-keys: deps-macos-
-
       - name: Cache campaign map source datasets
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -162,7 +155,7 @@ jobs:
 
       - name: Generate campaign map runtime assets
         run: |
-          python -m pip install -r tools/map_pipeline/requirements.txt
+          python -m pip install -q -r tools/map_pipeline/requirements.txt
           python scripts/generate-campaign-map.py
 
       - name: Configure
@@ -172,7 +165,7 @@ jobs:
         # does not.
         run: |
           cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
+            -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \
             -DDEFAULT_LANG=en \
             -DCMAKE_OSX_ARCHITECTURES="${SOI_MACOS_ARCHS}" \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=ON \
@@ -181,7 +174,7 @@ jobs:
             -DBUILD_TESTING=OFF
 
       - name: Build
-        run: cmake --build build --config ${BUILD_TYPE} --target standard_of_iron
+        run: python scripts/ci-run.py build cmake --build build --config "${BUILD_TYPE}" --target standard_of_iron
 
       # The dSYM is gathered from the freshly linked binary. The binary's debug
       # map is then stripped, before anything is deployed or signed.
@@ -273,31 +266,31 @@ jobs:
           binary="${APP_DIR}/${APP_NAME}.app/Contents/MacOS/${APP_NAME}"
           echo "Running the ${SOI_ARCH_TAG} build natively as $(uname -m)"
 
-          "${binary}" --release-self-test 2>&1 | tee renderer_self_test.log
-          grep -q "SOI_RENDERER_SELF_TEST: PASS" renderer_self_test.log
-          grep -q "SOI_MISSION_SELF_TEST: PASS" renderer_self_test.log
-          grep -q "SOI_GRAPHICS_DEFAULT_SELF_TEST: PASS" renderer_self_test.log
-          grep -q "SOI_CAMPAIGN_MAP_SELF_TEST: PASS" renderer_self_test.log
-          grep -q "SOI_CREATURE_ASSET_SELF_TEST: PASS" renderer_self_test.log
+          python scripts/ci-run.py renderer_self_test "${binary}" --release-self-test
+          grep -q "SOI_RENDERER_SELF_TEST: PASS" ci-logs/renderer_self_test.log
+          grep -q "SOI_MISSION_SELF_TEST: PASS" ci-logs/renderer_self_test.log
+          grep -q "SOI_GRAPHICS_DEFAULT_SELF_TEST: PASS" ci-logs/renderer_self_test.log
+          grep -q "SOI_CAMPAIGN_MAP_SELF_TEST: PASS" ci-logs/renderer_self_test.log
+          grep -q "SOI_CREATURE_ASSET_SELF_TEST: PASS" ci-logs/renderer_self_test.log
 
           # Music and ambience are read from assets/ rather than embedded in
           # the binary, so a package that loses that directory renders fine and
           # is simply mute. The self-test reports on it; fail the release here.
-          grep -q "SOI_AUDIO_SELF_TEST: PASS" renderer_self_test.log
+          grep -q "SOI_AUDIO_SELF_TEST: PASS" ci-logs/renderer_self_test.log
           # Apple caps OpenGL at 4.1 and deprecated it; if a driver ever hands
           # back a 2.1 compatibility context the renderer must say so loudly
           # rather than draw nothing.
-          grep -q "SOI_GL_FLOOR: PASS" renderer_self_test.log
-          grep -q "SOI_GL_TIER_41: PASS" renderer_self_test.log
+          grep -q "SOI_GL_FLOOR: PASS" ci-logs/renderer_self_test.log
+          grep -q "SOI_GL_TIER_41: PASS" ci-logs/renderer_self_test.log
 
           # Apple's driver reports the context it actually gave us. Record it:
           # a release that quietly dropped to a 2.1 compatibility context would
           # otherwise only show up as missing geometry on a player's machine.
           grep -E "Version:|Renderer:|Context Version:|Profile:" \
-            renderer_self_test.log || true
+            ci-logs/renderer_self_test.log || true
           {
             echo "| Ran natively as | \`$(uname -m)\` |"
-            context_version=$(grep -m1 'Context Version:' renderer_self_test.log \
+            context_version=$(grep -m1 'Context Version:' ci-logs/renderer_self_test.log \
               | sed 's/.*Context Version: *//' || echo unknown)
             echo "| GL context | \`$context_version\` |"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -311,8 +304,8 @@ jobs:
         run: |
           set -o pipefail
           binary="${APP_DIR}/${APP_NAME}.app/Contents/MacOS/${APP_NAME}"
-          "${binary}" --renderer-self-test 2>&1 | tee renderer_fallback.log
-          grep -q "SOI_RENDERER_SELF_TEST: PASS" renderer_fallback.log
+          python scripts/ci-run.py renderer_fallback "${binary}" --renderer-self-test
+          grep -q "SOI_RENDERER_SELF_TEST: PASS" ci-logs/renderer_fallback.log
 
       # ---- Production signing, in the only order that proves anything ----
       #
@@ -347,8 +340,8 @@ jobs:
           signer="$(codesign -dvv "${bundle}" 2>&1 | sed -n 's/^Authority=//p' | head -1)"
           echo "Signed by: ${signer:-ad-hoc}"
 
-          "${binary}" --renderer-self-test 2>&1 | tee final_self_test.log
-          grep -q "SOI_RENDERER_SELF_TEST: PASS" final_self_test.log
+          python scripts/ci-run.py final_self_test "${binary}" --renderer-self-test
+          grep -q "SOI_RENDERER_SELF_TEST: PASS" ci-logs/final_self_test.log
 
           "${binary}" --print-data-paths | tee data_paths.txt
           grep -qx "SOI_SAVES_DIR=${HOME}/Library/Application Support/standard_of_iron/saves" \
@@ -431,7 +424,15 @@ jobs:
           test -s "${DMG_NAME}"
           hdiutil verify "${DMG_NAME}"
           size=$(stat -f%z "${DMG_NAME}")
+          binary_size=$(stat -f%z "${APP_DIR}/${APP_NAME}.app/Contents/MacOS/${APP_NAME}")
           echo "DMG size: $size bytes"
+          {
+            echo
+            echo "| File | Bytes |"
+            echo "| --- | ---: |"
+            echo "| Game executable | $binary_size |"
+            echo "| DMG | $size |"
+          } >> "$GITHUB_STEP_SUMMARY"
           test "$size" -gt 20000000
           shasum -a 256 "${DMG_NAME}" | tee "${DMG_NAME}.sha256"
 
@@ -439,6 +440,7 @@ jobs:
         if: inputs.upload-artifacts
         with:
           name: ${{ inputs.artifact-name }}
+          compression-level: 0
           path: |
             ${{ env.DMG_NAME }}
             ${{ env.DMG_NAME }}.sha256
@@ -449,6 +451,7 @@ jobs:
         if: inputs.upload-artifacts && inputs.bundle-artifact-name != ''
         with:
           name: ${{ inputs.bundle-artifact-name }}
+          compression-level: 0
           path: |
             ${{ env.BUNDLE_TAR }}
             ${{ env.BUNDLE_TAR }}.sha256
@@ -462,3 +465,9 @@ jobs:
           path: symbols-macos/
           retention-days: 90
           if-no-files-found: error
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: build-macos
