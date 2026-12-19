@@ -189,6 +189,24 @@ auto formation_navigation_speed(const Engine::Core::Entity& entity,
 
 namespace {
 
+auto needs_ground_recovery(const Engine::Core::Entity& entity) -> bool {
+  auto const* transform = entity.get_component<Engine::Core::TransformComponent>();
+  auto const* movement = entity.get_component<Engine::Core::MovementComponent>();
+  if (transform == nullptr || movement == nullptr ||
+      entity.has_component<Engine::Core::BuildingComponent>()) {
+    return false;
+  }
+  QVector3D const here(transform->position.x, 0.0F, transform->position.z);
+  if (is_movement_point_allowed(here, entity)) {
+    return false;
+  }
+  // A planned escape may cross a building footprint, never a lost bridge.
+  auto const* grid = NavGrid::get_pathfinder();
+  auto const cell = NavGrid::world_to_grid(here.x(), here.z());
+  return !movement->get_escape_active() || grid == nullptr ||
+         !grid->is_terrain_walkable(cell.x, cell.y);
+}
+
 // A lone man in the middle of a blow a player can see is drawn throwing it,
 // with the clip the blow is traced from. If he walked through it the blow
 // would land from a man drawn walking.
@@ -226,14 +244,18 @@ auto classify_movement_gate(const Engine::Core::Entity& entity) -> MovementGate 
     return MovementGate::DirectControl;
   }
 
-  auto const* hold_mode = entity.get_component<Engine::Core::HoldModeComponent>();
-  if (hold_mode != nullptr && (hold_mode->active || hold_mode->exit_cooldown > 0.0F)) {
-    return MovementGate::HoldMode;
-  }
-
   if (auto const* walker = entity.get_component<Engine::Core::WallWalkerComponent>();
       walker != nullptr && walker->aloft()) {
     return MovementGate::OnWall;
+  }
+
+  if (needs_ground_recovery(entity)) {
+    return MovementGate::InvalidGround;
+  }
+
+  auto const* hold_mode = entity.get_component<Engine::Core::HoldModeComponent>();
+  if (hold_mode != nullptr && (hold_mode->active || hold_mode->exit_cooldown > 0.0F)) {
+    return MovementGate::HoldMode;
   }
 
   auto const* attack = entity.get_component<Engine::Core::AttackComponent>();

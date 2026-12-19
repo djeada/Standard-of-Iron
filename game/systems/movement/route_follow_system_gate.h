@@ -19,7 +19,8 @@ enum class MovementGate : std::uint8_t {
   MidBlow,
   BuilderBypass,
   OnWall,
-  OnRaft
+  OnRaft,
+  InvalidGround
 };
 
 [[nodiscard]] auto

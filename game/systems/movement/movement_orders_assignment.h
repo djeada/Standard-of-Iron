@@ -37,9 +37,13 @@ public:
                           const QVector3D& target) -> bool;
 
   [[nodiscard]] static auto
-  assign_local_recovery_move(const QVector3D& current_position,
+  skip_blocked_waypoint(const QVector3D& here,
+                        Engine::Core::MovementComponent& movement) -> bool;
+
+  [[nodiscard]] static auto
+  assign_local_recovery_move(const QVector3D& here,
                              const QVector3D& goal,
-                             Engine::Core::MovementComponent* movement) -> bool;
+                             Engine::Core::MovementComponent& movement) -> bool;
 
   static auto retarget_unit(Engine::Core::World& world,
                             Engine::Core::EntityID entity_id,
@@ -48,6 +52,8 @@ public:
   static void stamp_route_revision(Engine::Core::MovementComponent& movement);
 
 private:
+  static void prepend_waypoint(Engine::Core::MovementComponent& movement,
+                               const QVector3D& point);
   static auto keep_route_toward(Pathfinding* pathfinder,
                                 const Engine::Core::TransformComponent& transform,
                                 Engine::Core::MovementComponent& movement,

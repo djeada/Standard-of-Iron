@@ -4,7 +4,7 @@ namespace Engine::Core {
 
 class World;
 
-void begin_motion_presentation_frame(World& world, float delta_time);
+void begin_motion_presentation_frame(World& world);
 
 void finalize_motion_presentation_frame(World& world, float delta_time);
 

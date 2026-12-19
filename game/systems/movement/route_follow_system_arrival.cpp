@@ -2,7 +2,6 @@
 
 #include <algorithm>
 
-#include "movement_orders_assignment.h"
 #include "route_follow_system_gate.h"
 #include "route_follow_system_progress.h"
 #include "systems/navigation/nav_grid.h"
@@ -12,6 +11,7 @@
 namespace Game::Systems::RouteArrival {
 
 using RouteProgress::order_goal_of;
+using RouteProgress::repath_to;
 using RouteProgress::settle_arrival;
 
 namespace {
@@ -55,16 +55,6 @@ auto route_now_reaches(const Engine::Core::MovementComponent& movement,
   auto const path = pathfinder->find_path(
       start, end, passability, movement.get_navigation_clearance());
   return !path.empty() && path.back() == end;
-}
-
-void repath_to(FollowFrame& frame,
-               const QVector3D& goal,
-               Engine::Core::MovementRepathReason reason) {
-  MovementSystem::Assignment::retarget_unit(frame.world, frame.entity.get_id(), goal);
-  auto& progress = frame.facts.progress;
-  ++progress.repath_count;
-  progress.repath_reason = reason;
-  progress.state = Engine::Core::MovementOrderState::Repathing;
 }
 
 void handle_stopped_short(FollowFrame& frame, MovementRoute& route) {

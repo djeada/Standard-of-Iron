@@ -6,11 +6,15 @@
 #include <cmath>
 #include <numbers>
 
+#include "core/ambient_session.h"
+#include "core/event_manager.h"
 #include "movement_system_heading.h"
 #include "route_follow_system.h"
+#include "systems/navigation/gate_service.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "systems/navigation/walkability.h"
+#include "systems/owner_registry.h"
 #include "units/spawn_type.h"
 #include "util/planar_math.h"
 
@@ -23,6 +27,78 @@ namespace {
 
 constexpr float k_motor_ramp_seconds = 0.12F;
 constexpr float k_heading_locked_idle_speed = 0.05F;
+
+constexpr float k_correction_window = 1.0F;
+constexpr float k_max_ejection_metres = 8.0F;
+constexpr float k_combat_radius = 4.0F;
+
+auto ground_exit(const Mover& mover,
+                 const QVector3D& here) -> std::optional<QVector3D> {
+  auto const* grid = NavGrid::get_pathfinder();
+  if (grid == nullptr) {
+    return std::nullopt;
+  }
+  auto const origin = grid->world_to_grid(here.x(), here.z());
+  bool const on_land = grid->is_terrain_walkable(origin.x, origin.y);
+  float const extent =
+      static_cast<float>(std::max(grid->grid_width(), grid->grid_height())) *
+      grid->grid_cell_size();
+  return Walkability::nearest_standable(
+      here,
+      body_profile_for(mover.entity),
+      extent,
+      std::nullopt,
+      [&](const QVector3D& point) {
+        return !GateService::blocks_move(here, point) &&
+               !GateService::blocks_line(here, point) &&
+               (!on_land || grid->is_terrain_segment_walkable(here, point));
+      });
+}
+
+// The route clock is suspended while the motor owns correction. Sample
+// the root, so a push that undoes every accepted step also counts as stuck.
+auto correction_stalled(Engine::Core::MovementStallFacts& window,
+                        const QVector3D& here,
+                        const QVector3D& exit,
+                        float dt) -> bool {
+  bool const due = window.window_valid && window.window_seconds >= k_correction_window;
+  bool const stalled = due && planar_length(exit.x() - window.window_reference_x,
+                                            exit.z() - window.window_reference_z) <
+                                  (exit - here).length() + 0.01F;
+  if (!window.window_valid || due) {
+    window.window_valid = true;
+    window.window_reference_x = here.x();
+    window.window_reference_z = here.z();
+    window.window_seconds = 0.0F;
+  }
+  window.window_seconds += dt;
+  return stalled;
+}
+
+auto safe_to_eject(Mover& mover, const QVector3D& here, const QVector3D& exit) -> bool {
+  using namespace Engine::Core;
+  if (auto const* hit = mover.entity.get_component<HitFeedbackComponent>();
+      hit != nullptr && hit->recent_damage_remaining > 0.0F) {
+    return false;
+  }
+  auto& index = mover.world.spatial_index();
+  index.refresh(mover.world);
+  auto const& owners = *Game::Session::services_for(mover.world).owners;
+  auto const middle = (here + exit) * 0.5F;
+  bool threatened = false;
+  index.for_each_in_radius(
+      middle.x(),
+      middle.z(),
+      k_combat_radius + (exit - here).length() * 0.5F,
+      [&](const WorldSpatialIndex::Entry& entry) {
+        if (entry.is(WorldSpatialIndex::k_alive) &&
+            !entry.is(WorldSpatialIndex::k_pending_removal) &&
+            owners.are_enemies(mover.unit.owner_id, entry.owner_id)) {
+          threatened = true;
+        }
+      });
+  return !threatened;
+}
 
 } // namespace
 
@@ -243,12 +319,66 @@ void MovementSystem::Motor::record_motion(Mover& mover,
           : Walkability::penetration(settled_pos,
                                      MotorCollision::body_profile(mover.entity));
 
-  if (sweep.blocked) {
-    ++facts.progress.blocked_steps;
-  } else if (facts.motor.accepted_fraction > 0.5F) {
-    facts.progress.blocked_steps = 0;
+  auto& blocked = facts.progress.blocked_steps;
+  bool const attempted = movement.get_has_target() && facts.desired.valid;
+  blocked = attempted && sweep.blocked ? blocked + 1U : 0U;
+}
+
+void MovementSystem::Motor::recover_ground(Mover& mover) {
+  using namespace Engine::Core;
+  auto& facts = mover.facts;
+  auto& progress = facts.progress;
+  auto& position = mover.transform.position;
+  QVector3D const here(position.x, 0.0F, position.z);
+  mover.movement.end_escape();
+  mover.movement.set_manual_velocity(0.0F, 0.0F);
+  facts.motor = {.valid = true};
+  facts.last_accepted_speed = 0.0F;
+  progress.state = MovementOrderState::Recovering;
+  progress.blocked_steps = 0;
+  if (mover.delta_time <= 0.0F) {
+    return;
+  }
+
+  auto& window = progress.stall;
+  bool const first = progress.invalid_ground_seconds == 0.0F;
+  bool const tried_correction = progress.invalid_ground_seconds >= k_correction_window;
+  progress.invalid_ground_seconds += mover.delta_time;
+  // A sealed map has no exit. Retry the full search once per window.
+  if (!first && !window.window_valid && window.window_seconds < k_correction_window) {
+    window.window_seconds += mover.delta_time;
+    return;
+  }
+  auto const exit = ground_exit(mover, here);
+  if (!exit) {
+    window.window_valid = false;
+    window.window_seconds = mover.delta_time;
+    return;
+  }
+
+  float const distance = (*exit - here).length();
+  bool const stalled = correction_stalled(window, here, *exit, mover.delta_time);
+  if (stalled && distance <= k_max_ejection_metres &&
+      safe_to_eject(mover, here, *exit)) {
+    position.x = exit->x();
+    position.z = exit->z();
+    progress.repath_reason = MovementRepathReason::InvalidCellEjection;
+    EventManager::instance().publish(
+        InvalidCellEjectedEvent(mover.entity.get_id(), here, *exit));
+  } else {
+    // Even an immobile unit can be eased out of a large obstacle or fight.
+    float const speed = std::max(tried_correction ? 0.5F : 0.0F, mover.unit.speed);
+    auto const step =
+        (*exit - here).normalized() * std::min(distance, speed * mover.delta_time);
+    position.x += step.x();
+    position.z += step.z();
+    record_motion(mover, here.x(), here.z(), {});
+  }
+  if (!mover.movement.get_has_target()) {
+    mover.movement.set_rest_position(position.x, position.z);
   }
 }
+
 void MovementSystem::Motor::publish_displacement(
     Engine::Core::MovementFactsComponent& facts,
     const Engine::Core::TransformComponent& transform,

@@ -215,45 +215,64 @@ refuses them, and the movement system keeps his facing on his opponent. See
 
 ## When a unit gets stuck
 
-Units can still end up somewhere they should not be, after a building finishes
-on top of them, a save from an older build, or a bug. Two separate recoveries
-deal with it.
+### Standing on invalid ground
 
-**Standing on bad ground.** Each tick the movement system checks the cell under
-each unit. A unit on a blocked cell is sent to the nearest walkable one, and
-that is all; recovery is kept narrow on purpose.
+A building can finish on top of a troop, or a bridge can disappear under one.
+The movement gate suspends route following while the **motor** corrects the
+position. An idle unit stays idle and an ordered unit keeps the player's
+objective. Once clear, the follower plans from the new position. A planned
+escape from a sealed pocket can still cross building cells. Direct control,
+wall walking and raft riding keep their own movement rules.
 
-**Going nowhere.** A unit can animate forever without progressing: its next
-step reverted every tick, or a replan every second that never brings it closer.
-Two clocks watch for this, and neither can be reset by repathing:
+The motor checks the nearest standable cell for this body each tick, using
+grid order to break ties. It excludes routes through a closed gate or from
+land across unwalkable terrain. The troop moves towards the exit at its
+normal speed. Every second the motor checks whether the root got at least
+one centimetre closer. Steady progress allows a long walk out of a large
+footprint.
 
-| Clock               | Measures                            | Catches         |
-| ------------------- | ----------------------------------- | --------------- |
-| `stalled_seconds`   | net movement over a rolling second  | wedged in place |
-| `no_closer_seconds` | best-ever distance to the objective | walking laps    |
+Only a failed window permits a snap, and only within 8 m. Recent damage or
+an enemy within 4 m of the correction path rules it out. After the first
+window even an immobile unit can be eased out at 0.5 m/s. If no safe cell
+exists the motor retries once per second. A snap publishes `InvalidCellEjectedEvent`
+with the unit and both positions and marks the movement trace
+`InvalidCellEjection`. It adds no walking distance.
 
-The objective is the goal the player _asked_ for, never the resolved goal. A new
-order forgets the old one's, so a troop handed a fresh order cannot mistake its
-arrival for an order that fell short and walk back. As the clocks climb, recovery
-escalates one rung at a time:
+### Following a blocked route
 
-1. **Replan** the route to the requested goal.
-2. **Sidestep** to a nearby free cell, then continue.
-3. **Relax the formation** to 35% of its width and replan, so a block can pass a
-   gate as a column.
-4. **Abandon**: stop and report the objective unreachable.
+A step counts against the retry budget when the motor tries to move a body
+on an active route and contact rejects the whole step. A partial slide, an
+idle tick, a new order, a new route or reaching the next waypoint clears
+the streak. The motor reports the result. Only `ObjectiveStall` decides when
+to change the route.
 
-Each rung costs 2.5 seconds of standing still or 9 seconds without getting
-closer, so a unit that starts moving again calms down without acting.
-Reachability is checked again at the relaxed width before anything is given up;
-a gate too narrow for a block is still a gate. The AI sees the same clocks: a
-unit going nowhere counts as idle, not busy, so the opponent gives it something
-else to do instead of leaving a wedged formation out of the match.
+Twelve consecutive reverts advance the existing recovery ladder by one
+rung. A unit that moves but makes too little progress along its route climbs
+the same ladder on the ordinary clock.
 
-`tests/headless/stuck_recovery_test.cpp` and the nine `stuck_*` Arena scenarios
-reproduce the classic traps (a sealed pen, an objective seen from outside, a gate
-narrower than the frontage), and `hill_containment_test` samples every soldier
-on and around a hill each tick.
+1. **Replan** after 1.5 seconds. For a blocked turn, first try a later
+   waypoint with a clear approach and keep the remaining formation lane.
+   Otherwise plan again to the requested objective.
+2. **Sidestep** after 4 seconds. Try a clear step to either side and resume
+   the order from there. A troop queued behind friends keeps its place.
+3. **Abandon** after 12 seconds. Report an unreachable objective once.
+   Waiting for traffic alone cannot abandon an order.
+
+A replan preserves the time already spent pinned. Real route progress resets
+the ladder. The separate one-second displacement sample feeds diagnostics
+and the AI. Formation width and compression still belong to traversal layout.
+
+### Showing movement
+
+The walking and running states require accepted motion and a translating
+root in the current simulation tick. A chase order, builder target or stale
+velocity cannot animate a stationary body. The directly controlled commander
+uses the displacement accepted by the commander motor, which can run before
+the world records its initial pose.
+
+The headless recovery, tight-gap and motion presentation tests cover these
+rules. The eleven `stuck_*` Arena scenarios include a blocked spawn, a house
+placed across an active march, a sealed objective and a narrow gate.
 
 ## The commander on foot
 

@@ -44,6 +44,7 @@ void RouteFollowSystem::Steering::aim_on_route(FollowFrame& frame,
   std::size_t const target_index = route.waypoint_index_at(s);
   while (movement->get_path_index() < target_index && movement->has_waypoints()) {
     movement->advance_waypoint();
+    facts->progress.blocked_steps = 0;
   }
   auto const final_point = route.final_point();
   result.endpoint_x = final_point.first;
@@ -67,7 +68,9 @@ void RouteFollowSystem::Steering::aim_on_route(FollowFrame& frame,
       transform->position.x,
       transform->position.z,
       lookahead,
-      lookahead * k_minimum_aim_fraction,
+      facts->progress.state == Engine::Core::MovementOrderState::Recovering
+          ? 0.0F
+          : lookahead * k_minimum_aim_fraction,
       [pathfinder,
        aim_passability](float from_x, float from_z, float to_x, float to_z) {
         return pathfinder == nullptr ||

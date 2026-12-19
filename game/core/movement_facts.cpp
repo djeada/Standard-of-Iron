@@ -119,6 +119,8 @@ auto movement_repath_reason_name(MovementRepathReason reason) noexcept -> const 
     return "ObstructionReleased";
   case MovementRepathReason::RecoveryEscalation:
     return "RecoveryEscalation";
+  case MovementRepathReason::InvalidCellEjection:
+    return "InvalidCellEjection";
   }
   return "Unknown";
 }

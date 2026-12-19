@@ -44,7 +44,7 @@ private:
 
   void follow_route(FollowFrame& frame);
 
-  void refresh_clearance(FollowFrame& frame);
+  void refresh_route(FollowFrame& frame);
 
   [[nodiscard]] auto check_goal(FollowFrame& frame,
                                 bool current_position_allowed) -> GoalCheck;

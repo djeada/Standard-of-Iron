@@ -1,5 +1,3 @@
-
-
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -8,6 +6,7 @@
 #include <vector>
 
 #include "game/core/component.h"
+#include "game/core/event_manager.h"
 #include "game/core/movement_facts.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
@@ -17,6 +16,8 @@
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/default_content.h"
 #include "game/systems/movement/command_service.h"
+#include "game/systems/movement/movement_pipeline.h"
+#include "game/systems/movement/movement_system.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
@@ -25,6 +26,7 @@
 #include "game/systems/runtime_system_registry.h"
 #include "game/units/factory.h"
 #include "game/units/spawn_type.h"
+#include "tests/support/movement_test_access.h"
 
 namespace {
 
@@ -430,6 +432,153 @@ TEST_F(StuckRecoveryTest, StandingOnTheResolvedGoalIsArrivedNotBlocked) {
   EXPECT_EQ(facts->progress.stall.rung, MovementRecoveryRung::None);
   EXPECT_LT((position_of(id) - world_of(k_here_x, k_z)).length(), 0.6F)
       << "the unit wandered off a goal it was already standing on";
+}
+
+TEST_F(StuckRecoveryTest, AnImmobileUnitIsEjectedOnceAfterAFullCorrectionWindow) {
+  using Engine::Core::InvalidCellEjectedEvent;
+  const auto here = world_of(20, 24) + QVector3D(0.25F, 0.0F, 0.0F);
+  const auto id = spawn(here);
+  ASSERT_NE(id, 0U);
+  auto& world = m_session->world();
+  world.try_get<UnitComponent>(id)->speed = 0.0F;
+  block_cell(20, 24);
+  refresh_grid();
+  ASSERT_FALSE(NavGrid::is_world_position_walkable(here));
+
+  std::vector<InvalidCellEjectedEvent> events;
+  const Engine::Core::ScopedEventSubscription<InvalidCellEjectedEvent> subscription(
+      [&](const auto& event) { events.push_back(event); });
+  Game::Systems::MovementPipeline pipeline;
+  for (int tick = 0; tick < 10; ++tick) {
+    pipeline.update(&world, 0.1F);
+    ASSERT_EQ(position_of(id), here);
+    ASSERT_TRUE(events.empty());
+    EXPECT_FALSE(movement_of(id)->get_has_target());
+  }
+  pipeline.update(&world, 0.1F);
+  ASSERT_EQ(events.size(), 1U);
+  EXPECT_EQ(events.front().unit_id, id);
+  EXPECT_EQ(events.front().from, here);
+  EXPECT_EQ(events.front().to, world_of(21, 24));
+  EXPECT_EQ(position_of(id), events.front().to);
+  EXPECT_EQ(facts_of(id)->progress.repath_reason,
+            Engine::Core::MovementRepathReason::InvalidCellEjection);
+  EXPECT_EQ(facts_of(id)->progress.state, MovementOrderState::Recovering);
+  EXPECT_TRUE(facts_of(id)->motor.valid);
+  EXPECT_FLOAT_EQ(facts_of(id)->motor.accepted_dx, 0.0F);
+  EXPECT_FLOAT_EQ(facts_of(id)->motor.accepted_dz, 0.0F);
+  EXPECT_FLOAT_EQ(movement_of(id)->get_travelled(), 0.0F);
+  for (int tick = 0; tick < 20; ++tick) {
+    pipeline.update(&world, 0.1F);
+  }
+  EXPECT_EQ(events.size(), 1U);
+  EXPECT_EQ(position_of(id), events.front().to);
+  EXPECT_EQ(facts_of(id)->progress.state, MovementOrderState::Idle);
+}
+
+TEST_F(StuckRecoveryTest, DirectControlAndCombatPreventEmergencyJumps) {
+  auto& world = m_session->world();
+  const auto here = world_of(20, 24);
+  const auto id = spawn(here);
+  ASSERT_NE(id, 0U);
+  auto* entity = world.get_entity(id);
+  auto* commander = entity->add_component<Engine::Core::CommanderComponent>();
+  commander->fpv_controlled = true;
+  auto* grid = NavGrid::get_pathfinder();
+  grid->set_obstacle(20, 24, true);
+  Game::Systems::MovementSystem motor;
+  for (int tick = 0; tick < 20; ++tick) {
+    motor.update(&world, 0.1F);
+  }
+  EXPECT_EQ(position_of(id), here);
+
+  commander->fpv_controlled = false;
+  world.try_get<UnitComponent>(id)->speed = 0.0F;
+  auto* hit =
+      Engine::Core::get_or_add_component<Engine::Core::HitFeedbackComponent>(entity);
+  hit->recent_damage_remaining = 2.0F;
+  for (int tick = 0; tick < 12; ++tick) {
+    motor.update(&world, 0.1F);
+  }
+  EXPECT_LT((position_of(id) - here).length(), 0.2F);
+  EXPECT_FALSE(NavGrid::is_world_position_walkable(position_of(id)));
+  hit->recent_damage_remaining = 0.0F;
+
+  m_session->owners().register_owner_with_id(2, Game::Systems::OwnerType::AI, "rome");
+  m_session->owners().set_owner_team(2, 2);
+  // Start a fresh correction window so proximity alone vetoes a snap.
+  const auto threatened = spawn(world_of(30, 24));
+  const auto enemy = spawn(world_of(32, 24));
+  ASSERT_NE(threatened, 0U);
+  ASSERT_NE(enemy, 0U);
+  world.try_get<UnitComponent>(threatened)->speed = 0.0F;
+  world.try_get<UnitComponent>(enemy)->owner_id = 2;
+  grid->set_obstacle(30, 24, true);
+  ASSERT_FALSE(NavGrid::is_world_position_walkable(position_of(threatened)));
+  for (int tick = 0; tick < 25; ++tick) {
+    auto const previous = position_of(threatened);
+    motor.update(&world, 0.1F);
+    EXPECT_LE((position_of(threatened) - previous).length(), 0.051F);
+  }
+  EXPECT_TRUE(NavGrid::is_world_position_walkable(position_of(id)));
+  EXPECT_TRUE(NavGrid::is_world_position_walkable(position_of(threatened)));
+}
+
+TEST_F(StuckRecoveryTest, ANewWallInvalidatesARepeatedlyRejectedFirstWaypoint) {
+  auto& world = m_session->world();
+  const auto here = world_of(12, 24);
+  const auto goal = world_of(36, 24);
+  const auto id = spawn(here);
+  ASSERT_NE(id, 0U);
+  CommandService::move_unit(world, id, goal);
+  auto* movement = world.try_get<MovementComponent>(id);
+  const auto turn = world_of(18, 24);
+  MovementTestAccess::set_path(*movement, {{turn.x(), turn.z()}, {goal.x(), goal.z()}});
+  MovementTestAccess::set_target_x(*movement, turn.x());
+  MovementTestAccess::set_target_y(*movement, turn.z());
+  const auto order = movement->get_order_sequence();
+  const auto revision = movement->get_route_revision();
+  block_cell(13, 24);
+  refresh_grid();
+
+  const auto step = m_session->clock().tick_seconds();
+  std::uint32_t rejected = 0;
+  for (double t = 0.0; t < 1.25 && movement->get_route_revision() == revision;
+       t += step) {
+    run_for(step);
+    rejected = std::max(rejected, facts_of(id)->progress.blocked_steps);
+  }
+  EXPECT_GT(rejected, 1U);
+  EXPECT_GT(movement->get_route_revision(), revision);
+  EXPECT_EQ(facts_of(id)->progress.repath_reason,
+            Engine::Core::MovementRepathReason::Blocked);
+  EXPECT_EQ(facts_of(id)->progress.stall.recovery_attempts, 1U);
+  EXPECT_EQ(movement->get_order_sequence(), order);
+  run_for(20.0);
+  EXPECT_LT((position_of(id) - goal).length(), 2.0F);
+  EXPECT_FALSE(facts_of(id)->progress.stall.objective_abandoned);
+}
+
+TEST_F(StuckRecoveryTest, AReplacementOrderDoesNotInheritRejectedSteps) {
+  const auto id = spawn(world_of(12, 24));
+  ASSERT_NE(id, 0U);
+  auto& world = m_session->world();
+  CommandService::move_unit(world, id, world_of(30, 24));
+  block_cell(13, 24);
+  refresh_grid();
+  const auto step = m_session->clock().tick_seconds();
+  for (double t = 0.0; t < 1.0; t += step) {
+    run_for(step);
+    if (facts_of(id)->progress.blocked_steps >= 5U) {
+      break;
+    }
+  }
+  ASSERT_GE(facts_of(id)->progress.blocked_steps, 5U);
+  CommandService::move_unit(world, id, world_of(5, 24));
+  run_for(step);
+  EXPECT_EQ(facts_of(id)->progress.blocked_steps, 0U);
+  EXPECT_EQ(facts_of(id)->progress.stall.rung, MovementRecoveryRung::None);
+  EXPECT_EQ(facts_of(id)->progress.repath_count, 0U);
 }
 
 TEST_F(StuckRecoveryTest, AUnitSetDownOnAFootprintStepsOffOnceAndStandsThere) {

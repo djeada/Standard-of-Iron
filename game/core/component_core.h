@@ -491,17 +491,11 @@ public:
   float movement_target_x{0.0F}, movement_target_z{0.0F};
   MotionPresentationSource source{MotionPresentationSource::None};
   MotionPresentationState state{MotionPresentationState::Idle};
-  MotionPresentationState previous_state{MotionPresentationState::Idle};
   bool state_changed{false};
-  float state_time{0.0F};
-  float seconds_since_motion{0.0F};
-  float stalled_seconds{0.0F};
-  float tick_delta_time{0.0F};
 
   void set_state(MotionPresentationState next_state) noexcept {
-    previous_state = state;
+    state_changed = state != next_state;
     state = next_state;
-    state_changed = state != previous_state;
   }
 
   [[nodiscard]] auto is_idle_state() const noexcept -> bool {

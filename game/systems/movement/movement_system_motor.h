@@ -10,6 +10,7 @@ namespace Game::Systems {
 class MovementSystem::Motor {
 public:
   static void drive(Mover& mover);
+  static void recover_ground(Mover& mover);
 
   static void publish_displacement(Engine::Core::MovementFactsComponent& facts,
                                    const Engine::Core::TransformComponent& transform,

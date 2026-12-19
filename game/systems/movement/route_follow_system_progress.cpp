@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "movement_orders_assignment.h"
 #include "order_service.h"
 
 namespace Game::Systems::RouteProgress {
@@ -22,6 +23,21 @@ auto order_goal_of(const Engine::Core::MovementComponent& movement) -> QVector3D
   return {movement.get_goal_x(), 0.0F, movement.get_goal_y()};
 }
 
+void record_repath(Engine::Core::MovementProgressFacts& progress,
+                   Engine::Core::MovementRepathReason reason) {
+  progress.blocked_steps = 0;
+  ++progress.repath_count;
+  progress.repath_reason = reason;
+  progress.state = Engine::Core::MovementOrderState::Repathing;
+}
+
+void repath_to(FollowFrame& frame,
+               const QVector3D& goal,
+               Engine::Core::MovementRepathReason reason) {
+  MovementSystem::Assignment::retarget_unit(frame.world, frame.entity.get_id(), goal);
+  record_repath(frame.facts.progress, reason);
+}
+
 void settle_arrival(Engine::Core::Entity& entity,
                     Engine::Core::MovementComponent& movement,
                     Engine::Core::MovementFactsComponent& facts,
@@ -39,22 +55,6 @@ void settle_arrival(Engine::Core::Entity& entity,
 }
 
 namespace {
-
-void begin_order_progress(Engine::Core::MovementProgressFacts& progress,
-                          const Engine::Core::MovementComponent& movement) {
-  if (progress.tracked_order == movement.get_order_sequence()) {
-    return;
-  }
-  progress.tracked_order = movement.get_order_sequence();
-  progress.order_seconds = 0.0F;
-  progress.no_progress_seconds = 0.0F;
-  progress.no_progress_advance = 0.0F;
-  progress.repath_attempts = 0;
-  progress.repath_count = 0;
-  progress.arrived_short = false;
-  progress.short_route_replans = 0;
-  progress.holding_at_obstruction = false;
-}
 
 void advance_state(Engine::Core::MovementProgressFacts& progress,
                    bool yielding_to_traffic) {
@@ -108,7 +108,6 @@ auto update_progress(Engine::Core::MovementComponent& movement,
   progress.route_advance = advance;
   progress.remaining_arclength = remaining;
 
-  begin_order_progress(progress, movement);
   progress.order_seconds += delta_time;
 
   bool const yielding_to_traffic =
@@ -123,10 +122,8 @@ auto update_progress(Engine::Core::MovementComponent& movement,
     progress.no_progress_seconds = 0.0F;
     progress.no_progress_advance = 0.0F;
 
-    if (covered_ground) {
-      progress.repath_attempts = 0;
-    }
-    if (progress.state != MovementOrderState::Yielding) {
+    if (progress.state != MovementOrderState::Yielding &&
+        (covered_ground || progress.state != MovementOrderState::Recovering)) {
       progress.state = MovementOrderState::Following;
     }
   }

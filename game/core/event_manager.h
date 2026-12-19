@@ -201,6 +201,22 @@ public:
   }
 };
 
+class InvalidCellEjectedEvent : public Event {
+public:
+  InvalidCellEjectedEvent(EntityID id, const QVector3D& origin, const QVector3D& exit)
+      : unit_id(id)
+      , from(origin)
+      , to(exit) {}
+
+  EntityID unit_id;
+  QVector3D from;
+  QVector3D to;
+
+  [[nodiscard]] auto get_type_name() const -> const char* override {
+    return "INVALID_CELL_EJECTED";
+  }
+};
+
 class UnitDiedEvent : public Event {
 public:
   UnitDiedEvent(EntityID unit_id,

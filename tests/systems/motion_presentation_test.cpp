@@ -109,6 +109,83 @@ TEST(MotionPresentationTest, AcceptedMotorFactsOwnPresentedVelocityAndDisplaceme
             Engine::Core::MovementDirectionSource::AcceptedVelocity);
 }
 
+TEST(MotionPresentationTest, RevertedStepsStopTheRunUntilTheBodyAdvancesAgain) {
+  Engine::Core::World world;
+  auto glide = std::make_unique<ScriptedGlide>();
+  auto* glide_ref = glide.get();
+  world.add_system(std::move(glide));
+  auto* walker = add_walker(world);
+  auto* movement = walker->get_component<Engine::Core::MovementComponent>();
+  movement->engage_manual_move(40.0F, 0.0F);
+  auto* facts = walker->add_component<Engine::Core::MovementFactsComponent>();
+  auto* stamina = walker->add_component<Engine::Core::StaminaComponent>();
+  stamina->is_running = true;
+  facts->motor.valid = true;
+  facts->motor.accepted_dx = 3.0F * k_step;
+  facts->motor.accepted_vx = 3.0F;
+  glide_ref->speed = 3.0F;
+  world.update(k_step);
+  auto const* motion =
+      walker->get_component<Engine::Core::MotionPresentationComponent>();
+  ASSERT_TRUE(motion->is_run_state());
+
+  // A later correction cancelled the motor's translation.
+  glide_ref->speed = 0.0F;
+  facts->progress.state = Engine::Core::MovementOrderState::LocallyBlocked;
+  world.update(k_step);
+  EXPECT_EQ(motion->state, Engine::Core::MotionPresentationState::Yielding);
+  EXPECT_TRUE(motion->has_movement_target);
+  EXPECT_FALSE(motion->has_velocity);
+  EXPECT_FLOAT_EQ(motion->speed, 0.0F);
+
+  // A recovery snap moves the root without an accepted stride.
+  glide_ref->speed = 120.0F;
+  facts->motor.accepted_dx = 0.0F;
+  facts->progress.state = Engine::Core::MovementOrderState::Recovering;
+  world.update(k_step);
+  EXPECT_EQ(motion->state, Engine::Core::MotionPresentationState::Recovering);
+  EXPECT_FALSE(motion->has_locomotion());
+  EXPECT_FLOAT_EQ(motion->velocity_x, 0.0F);
+
+  glide_ref->speed = 3.0F;
+  facts->motor.accepted_dx = 3.0F * k_step;
+  facts->progress.state = Engine::Core::MovementOrderState::Following;
+  world.update(k_step);
+  EXPECT_TRUE(motion->is_run_state());
+}
+
+TEST(MotionPresentationTest, BuilderBypassNeedsAnAcceptedStep) {
+  Engine::Core::World world;
+  auto* walker = add_walker(world);
+  auto* builder = walker->add_component<Engine::Core::BuilderProductionComponent>();
+  builder->bypass_movement_active = true;
+  builder->bypass_target_x = 5.0F;
+  world.update(k_step);
+  auto const* motion =
+      walker->get_component<Engine::Core::MotionPresentationComponent>();
+  EXPECT_TRUE(motion->has_movement_target);
+  EXPECT_FALSE(motion->has_locomotion());
+  EXPECT_EQ(motion->source, Engine::Core::MotionPresentationSource::BuilderBypass);
+}
+
+TEST(MotionPresentationTest, CommanderGaitUsesItsOwnMotorInsteadOfRequestedInput) {
+  Engine::Core::World world;
+  auto* walker = add_walker(world);
+  auto* commander = walker->add_component<Engine::Core::CommanderComponent>();
+  commander->fpv_controlled = true;
+  commander->fpv_motion_requested = true;
+  world.update(k_step);
+  auto const* motion =
+      walker->get_component<Engine::Core::MotionPresentationComponent>();
+  EXPECT_FALSE(motion->has_locomotion());
+
+  commander->fpv_motion_vx = 1.5F;
+  world.update(k_step);
+  EXPECT_EQ(motion->source, Engine::Core::MotionPresentationSource::DirectControl);
+  EXPECT_TRUE(motion->is_walk_state());
+  EXPECT_FLOAT_EQ(motion->velocity_x, commander->fpv_motion_vx);
+}
+
 TEST(MotionPresentationTest, NonTranslatingOrderStatesRemainDistinct) {
   Engine::Core::World world;
   auto* walker = add_walker(world);

@@ -21,49 +21,44 @@ constexpr float k_stall_abandon_seconds = 12.0F;
 constexpr float k_stall_objective_change_metres = 1.5F;
 constexpr float k_stall_same_goal_metres = 6.0F;
 constexpr float k_queue_patience_seconds = 6.0F;
+constexpr std::uint32_t k_blocked_step_budget = 12U;
 
 void forget_stall_window(Engine::Core::MovementStallFacts& stall) {
   stall.window_valid = false;
   stall.window_seconds = 0.0F;
 }
 
-void restart_stall_ladder(Engine::Core::MovementStallFacts& stall) {
+[[nodiscard]] auto rung_for(const Engine::Core::MovementProgressFacts& progress)
+    -> Engine::Core::MovementRecoveryRung {
+  using Rung = Engine::Core::MovementRecoveryRung;
+  auto const& stall = progress.stall;
+  float const seconds = stall.no_closer_seconds;
+  // A run of completely rejected steps is stronger evidence than slow
+  // progress. Spend one rung per failed route, never one per tick.
+  bool const exhausted = progress.blocked_steps >= k_blocked_step_budget;
+  if (seconds >= k_stall_abandon_seconds ||
+      (exhausted && stall.rung == Rung::Sidestep)) {
+    return Rung::Abandoned;
+  }
+  if (seconds >= k_stall_sidestep_seconds ||
+      (exhausted && stall.rung == Rung::Replan)) {
+    return Rung::Sidestep;
+  }
+  if (exhausted || seconds >= k_stall_replan_seconds) {
+    return std::max(stall.rung, Rung::Replan);
+  }
+  return seconds > 0.0F ? stall.rung : Rung::None;
+}
+
+} // namespace
+
+void reset(Engine::Core::MovementStallFacts& stall) {
   stall.stalled_seconds = 0.0F;
   stall.no_closer_seconds = 0.0F;
   stall.queued_seconds = 0.0F;
   stall.rung = Engine::Core::MovementRecoveryRung::None;
   forget_stall_window(stall);
 }
-
-[[nodiscard]] auto ladder_rung(float seconds,
-                               float replan_at,
-                               float sidestep_at,
-                               float abandon_at) -> Engine::Core::MovementRecoveryRung {
-  using Rung = Engine::Core::MovementRecoveryRung;
-  if (seconds >= abandon_at) {
-    return Rung::Abandoned;
-  }
-  if (seconds >= sidestep_at) {
-    return Rung::Sidestep;
-  }
-  if (seconds >= replan_at) {
-    return Rung::Replan;
-  }
-  return Rung::None;
-}
-
-[[nodiscard]] auto rung_for(const Engine::Core::MovementStallFacts& stall)
-    -> Engine::Core::MovementRecoveryRung {
-  // The ladder climbs on route progress alone. A company held to its group's
-  // pace over a hill covers less ground than its own speed promises without
-  // being stuck, and counting that as a stall gave its order up half way.
-  return ladder_rung(stall.no_closer_seconds,
-                     k_stall_replan_seconds,
-                     k_stall_sidestep_seconds,
-                     k_stall_abandon_seconds);
-}
-
-} // namespace
 
 void abandon(Engine::Core::Entity& entity,
              Engine::Core::MovementComponent& movement,
@@ -75,6 +70,7 @@ void abandon(Engine::Core::Entity& entity,
   auto& progress = facts.progress;
   progress.state = Engine::Core::MovementOrderState::Unreachable;
 
+  progress.blocked_steps = 0;
   progress.holding_at_obstruction = false;
   progress.no_progress_seconds = 0.0F;
   progress.no_progress_advance = 0.0F;
@@ -93,9 +89,11 @@ void abandon(Engine::Core::Entity& entity,
 
 namespace {
 
-void note_objective(Engine::Core::MovementStallFacts& stall,
+void note_objective(Engine::Core::MovementProgressFacts& progress,
                     const Engine::Core::MovementComponent& movement,
                     const QVector3D& objective) {
+  auto& stall = progress.stall;
+  bool const new_order = progress.tracked_order != movement.get_order_sequence();
   float const moved =
       stall.objective_valid
           ? Game::Systems::planar_length(objective.x() - stall.objective_x,
@@ -103,37 +101,41 @@ void note_objective(Engine::Core::MovementStallFacts& stall,
           : 0.0F;
   bool const objective_moved =
       !stall.objective_valid || moved > k_stall_objective_change_metres;
-  // An escort's post or an army's march point is re-issued every few seconds
-  // a metre or two from the last one. Restarting the ladder each time held a
-  // company pinned against a cliff edge below its sidestep for good. The rung
-  // starts again for the new order; the time it has already spent getting no
-  // closer to much the same place does not.
+  if (!new_order && !objective_moved) {
+    return;
+  }
+
+  // An escort's post can be re-issued a metre away every few seconds.
+  // Keep the time already spent pinned, up to (but never past) a sidestep.
   bool const same_place = stall.objective_valid && moved <= k_stall_same_goal_metres;
   float const pinned_for = stall.no_closer_seconds;
-  bool restarted = false;
-
+  reset(stall);
+  stall.objective_abandoned = false;
+  if (same_place) {
+    stall.no_closer_seconds = std::min(
+        pinned_for, 0.5F * (k_stall_sidestep_seconds + k_stall_abandon_seconds));
+  }
   if (objective_moved) {
     stall.objective_valid = true;
     stall.objective_x = objective.x();
     stall.objective_z = objective.z();
     stall.recovery_attempts = 0;
     stall.abandon_count = 0;
-    stall.objective_abandoned = false;
-    restart_stall_ladder(stall);
-    restarted = true;
   }
-
-  if (stall.tracked_order != movement.get_order_sequence()) {
-    stall.tracked_order = movement.get_order_sequence();
-    stall.objective_abandoned = false;
-    restart_stall_ladder(stall);
-    restarted = true;
+  progress.blocked_steps = 0;
+  if (!new_order) {
+    return;
   }
-  if (restarted && same_place) {
-    // Carried over as far as the sidestep, never to giving the order up.
-    stall.no_closer_seconds = std::min(
-        pinned_for, 0.5F * (k_stall_sidestep_seconds + k_stall_abandon_seconds));
-  }
+  progress.tracked_order = movement.get_order_sequence();
+  progress.order_seconds = 0.0F;
+  progress.no_progress_seconds = 0.0F;
+  progress.no_progress_advance = 0.0F;
+  progress.route_advance = 0.0F;
+  progress.repath_reason = Engine::Core::MovementRepathReason::None;
+  progress.repath_count = 0;
+  progress.arrived_short = false;
+  progress.short_route_replans = 0;
+  progress.holding_at_obstruction = false;
 }
 
 auto advance_stall_clocks(Engine::Core::MovementFactsComponent& facts,
@@ -201,54 +203,32 @@ auto apply_rung(FollowFrame& frame,
   auto& facts = frame.facts;
   auto& stall = facts.progress.stall;
 
-  switch (wanted) {
-  case MovementRecoveryRung::None:
-    break;
-
-  case MovementRecoveryRung::Replan:
-    MovementSystem::Assignment::retarget_unit(
-        frame.world, frame.entity.get_id(), objective);
-    ++facts.progress.repath_count;
-    facts.progress.repath_reason = MovementRepathReason::Blocked;
-    facts.progress.state = MovementOrderState::Repathing;
-    break;
-
-  case MovementRecoveryRung::Sidestep:
-    // A unit waiting its turn behind others has nothing to step round: it
-    // asks for a fresh route and keeps its place in the queue.
+  if (wanted == MovementRecoveryRung::Abandoned) {
+    // A company waiting for traffic on a ramp still has a reachable goal.
     if (queued_behind_traffic) {
-      MovementSystem::Assignment::retarget_unit(
-          frame.world, frame.entity.get_id(), objective);
-      ++facts.progress.repath_count;
-      facts.progress.repath_reason = MovementRepathReason::Blocked;
-      break;
-    }
-    if (MovementSystem::Assignment::assign_local_recovery_move(
-            here, QVector3D(objective.x(), 0.0F, objective.z()), &frame.movement)) {
-      facts.progress.state = MovementOrderState::Recovering;
-      facts.progress.repath_reason = MovementRepathReason::RecoveryEscalation;
-    } else {
-      MovementSystem::Assignment::retarget_unit(
-          frame.world, frame.entity.get_id(), objective);
-      ++facts.progress.repath_count;
-      facts.progress.repath_reason = MovementRepathReason::RecoveryEscalation;
-    }
-    break;
-
-  case MovementRecoveryRung::Abandoned:
-    // The last company through a hill ramp stands a long time behind the
-    // others. That is a queue, not an unreachable goal: giving the order up
-    // left it standing short of the hill for good.
-    if (queued_behind_traffic) {
-      stall.stalled_seconds = 0.0F;
-      stall.no_closer_seconds = 0.0F;
-      stall.rung = MovementRecoveryRung::None;
-      forget_stall_window(stall);
-      break;
+      reset(stall);
+      return false;
     }
     abandon(frame.entity, frame.movement, facts, objective);
     return true;
   }
+
+  if (wanted == MovementRecoveryRung::Replan && !queued_behind_traffic &&
+      facts.progress.blocked_steps >= k_blocked_step_budget &&
+      MovementSystem::Assignment::skip_blocked_waypoint(here, frame.movement)) {
+    RouteProgress::record_repath(facts.progress, MovementRepathReason::Blocked);
+    return false;
+  }
+  if (wanted == MovementRecoveryRung::Sidestep && !queued_behind_traffic &&
+      MovementSystem::Assignment::assign_local_recovery_move(
+          here, objective, frame.movement)) {
+    facts.progress.blocked_steps = 0;
+    facts.progress.state = MovementOrderState::Recovering;
+    facts.progress.repath_reason = MovementRepathReason::RecoveryEscalation;
+    return false;
+  }
+
+  RouteProgress::repath_to(frame, objective, MovementRepathReason::Blocked);
   return false;
 }
 
@@ -275,7 +255,7 @@ auto track(FollowFrame& frame, float max_speed) -> bool {
   QVector3D const objective = RouteProgress::order_goal_of(movement);
   QVector3D const here(frame.transform.position.x, 0.0F, frame.transform.position.z);
 
-  note_objective(stall, movement, objective);
+  note_objective(facts.progress, movement, objective);
   bool const queued_behind_traffic =
       advance_stall_clocks(facts, here, max_speed, frame.delta_time);
 
@@ -283,17 +263,14 @@ auto track(FollowFrame& frame, float max_speed) -> bool {
     return false;
   }
 
-  auto const wanted = rung_for(stall);
+  auto const wanted = rung_for(facts.progress);
 
   if (facts.progress.holding_at_obstruction &&
       wanted != MovementRecoveryRung::Abandoned) {
     return false;
   }
-  if (wanted < stall.rung) {
+  if (wanted <= stall.rung) {
     stall.rung = wanted;
-    return false;
-  }
-  if (wanted == stall.rung) {
     return false;
   }
   stall.rung = wanted;

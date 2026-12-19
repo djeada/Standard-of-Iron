@@ -15,10 +15,8 @@ namespace Engine::Core {
 
 namespace {
 
-constexpr float k_motion_velocity_epsilon_sq = 1.0e-4F;
-constexpr float k_motion_stall_speed = 0.15F;
+constexpr float k_gait_floor_speed = 0.15F;
 
-constexpr float k_motion_stall_gait_seconds = 0.4F;
 [[nodiscard]] auto
 forward_xz_from_yaw(float yaw_degrees) noexcept -> std::pair<float, float> {
   float const yaw_rad = yaw_degrees * std::numbers::pi_v<float> / 180.0F;
@@ -77,44 +75,20 @@ attack_target_is_in_range(World& world,
   return dist_sq <= effective_range * effective_range;
 }
 
-struct MotionPresentationSample {
-  bool displaced{false};
-  bool has_component_velocity{false};
-
-  bool direct_control_velocity{false};
-
-  bool wants_locomotion{false};
-  bool is_running{false};
-  bool forced_displacement{false};
-  MovementOrderState order_state{MovementOrderState::Idle};
-};
-
-[[nodiscard]] auto resolve_motion_presentation_state(
-    const MotionPresentationSample& sample) noexcept -> MotionPresentationState {
-  if (!sample.displaced && !sample.has_component_velocity &&
-      !sample.direct_control_velocity) {
-    switch (sample.order_state) {
-    case MovementOrderState::Turning:
-      return MotionPresentationState::Turning;
-    case MovementOrderState::LocallyBlocked:
-    case MovementOrderState::Yielding:
-      return MotionPresentationState::Yielding;
-    case MovementOrderState::Repathing:
-    case MovementOrderState::Recovering:
-      return MotionPresentationState::Recovering;
-    default:
-
-      if (!sample.wants_locomotion) {
-        return MotionPresentationState::Idle;
-      }
-      break;
-    }
+[[nodiscard]] auto
+stationary_state(MovementOrderState order) noexcept -> MotionPresentationState {
+  switch (order) {
+  case MovementOrderState::Turning:
+    return MotionPresentationState::Turning;
+  case MovementOrderState::LocallyBlocked:
+  case MovementOrderState::Yielding:
+    return MotionPresentationState::Yielding;
+  case MovementOrderState::Repathing:
+  case MovementOrderState::Recovering:
+    return MotionPresentationState::Recovering;
+  default:
+    return MotionPresentationState::Idle;
   }
-  if (sample.forced_displacement) {
-    return MotionPresentationState::ForcedDisplacement;
-  }
-  return sample.is_running ? MotionPresentationState::Run
-                           : MotionPresentationState::Walk;
 }
 
 struct MotionParts {
@@ -124,28 +98,10 @@ struct MotionParts {
   MovementComponent* movement{nullptr};
   AttackComponent* attack{nullptr};
   AttackTargetComponent* attack_target{nullptr};
-  CommanderComponent* commander{nullptr};
-  BuilderProductionComponent* builder_prod{nullptr};
+  CommanderComponent* direct_control{nullptr};
+  BuilderProductionComponent* bypass{nullptr};
   StaminaComponent* stamina{nullptr};
   MovementFactsComponent* facts{nullptr};
-};
-
-struct MotionObservation {
-  bool motor_published{false};
-  float displacement_x{0.0F};
-  float displacement_z{0.0F};
-  float displacement_sq{0.0F};
-  float motion_vx{0.0F};
-  float motion_vz{0.0F};
-  float movement_speed_sq{0.0F};
-  bool has_component_velocity{false};
-  bool has_active_navigation_segment{false};
-  bool displaced{false};
-  bool has_navigation_intent{false};
-  float direct_control_speed_sq{0.0F};
-  bool direct_control_velocity{false};
-  bool direct_control_moving{false};
-  bool builder_bypass{false};
 };
 
 [[nodiscard]] auto
@@ -159,78 +115,17 @@ gather_motion_parts(Entity& entity,
   parts.movement = entity.get_component<MovementComponent>();
   parts.attack = entity.get_component<AttackComponent>();
   parts.attack_target = entity.get_component<AttackTargetComponent>();
-  parts.commander = entity.get_component<CommanderComponent>();
-  parts.builder_prod = entity.get_component<BuilderProductionComponent>();
+  if (auto* commander = entity.get_component<CommanderComponent>();
+      commander != nullptr && commander->fpv_controlled) {
+    parts.direct_control = commander;
+  }
+  if (auto* builder = entity.get_component<BuilderProductionComponent>();
+      builder != nullptr && builder->bypass_movement_active) {
+    parts.bypass = builder;
+  }
   parts.stamina = entity.get_component<StaminaComponent>();
   parts.facts = entity.get_component<MovementFactsComponent>();
   return parts;
-}
-
-[[nodiscard]] auto observe_motion(const MotionParts& parts,
-                                  float safe_dt) -> MotionObservation {
-  MotionObservation obs;
-  auto const* motion = parts.motion;
-  auto const* transform = parts.transform;
-  auto const* facts = parts.facts;
-  auto const* commander = parts.commander;
-  auto const* movement = parts.movement;
-
-  float const observed_displacement_x = transform->position.x - motion->previous_x;
-  float const observed_displacement_z = transform->position.z - motion->previous_z;
-
-  obs.motor_published = facts != nullptr && facts->motor.valid;
-  obs.displacement_x =
-      obs.motor_published ? facts->motor.accepted_dx : observed_displacement_x;
-  obs.displacement_z =
-      obs.motor_published ? facts->motor.accepted_dz : observed_displacement_z;
-  obs.displacement_sq =
-      obs.displacement_x * obs.displacement_x + obs.displacement_z * obs.displacement_z;
-  obs.motion_vx = obs.motor_published ? facts->motor.accepted_vx : 0.0F;
-  obs.motion_vz = obs.motor_published ? facts->motor.accepted_vz : 0.0F;
-  obs.movement_speed_sq = obs.motion_vx * obs.motion_vx + obs.motion_vz * obs.motion_vz;
-  bool const direct_control_commander =
-      commander != nullptr && commander->fpv_controlled;
-  obs.has_component_velocity =
-      direct_control_commander
-          ? obs.movement_speed_sq >=
-                CommanderComponent::k_direct_control_gait_floor_speed *
-                    CommanderComponent::k_direct_control_gait_floor_speed
-          : obs.movement_speed_sq > k_motion_velocity_epsilon_sq;
-
-  obs.has_active_navigation_segment =
-      movement != nullptr && (movement->get_has_target() || movement->has_waypoints());
-
-  bool const melee_footwork = parts.attack != nullptr && parts.attack->in_melee_lock &&
-                              !obs.has_active_navigation_segment &&
-                              !obs.has_component_velocity;
-
-  float const gait_displacement_floor =
-      (direct_control_commander ? CommanderComponent::k_direct_control_gait_floor_speed
-                                : k_motion_stall_speed) *
-      safe_dt;
-  obs.displaced =
-      obs.displacement_sq > (gait_displacement_floor * gait_displacement_floor) &&
-      !melee_footwork;
-  obs.has_navigation_intent =
-      obs.has_active_navigation_segment || obs.has_component_velocity;
-
-  obs.direct_control_speed_sq =
-      commander != nullptr && commander->fpv_controlled
-          ? (commander->fpv_motion_vx * commander->fpv_motion_vx) +
-                (commander->fpv_motion_vz * commander->fpv_motion_vz)
-          : 0.0F;
-  obs.direct_control_velocity =
-      obs.direct_control_speed_sq > k_motion_velocity_epsilon_sq;
-  bool const direct_control_gait =
-      obs.direct_control_speed_sq >=
-      CommanderComponent::k_direct_control_gait_floor_speed *
-          CommanderComponent::k_direct_control_gait_floor_speed;
-  obs.direct_control_moving = commander != nullptr && commander->fpv_controlled &&
-                              (direct_control_gait || obs.has_component_velocity ||
-                               commander->fpv_motion_requested);
-  obs.builder_bypass =
-      parts.builder_prod != nullptr && parts.builder_prod->bypass_movement_active;
-  return obs;
 }
 
 void update_chase_intent(World& world, const MotionParts& parts) {
@@ -242,166 +137,141 @@ void update_chase_intent(World& world, const MotionParts& parts) {
       parts.attack_target->should_chase && !motion->attack_target_in_range;
 }
 
-[[nodiscard]] auto classify_motion_state(const MotionParts& parts,
-                                         const MotionObservation& obs,
-                                         float delta_time,
-                                         float safe_dt) -> MotionPresentationState {
-  auto* motion = parts.motion;
-  bool const wants_locomotion =
-      obs.has_component_velocity || obs.direct_control_moving || obs.builder_bypass ||
-      (motion->has_chase_intent && obs.has_active_navigation_segment);
-  bool const making_progress =
-      obs.displacement_sq >=
-          (k_motion_stall_speed * safe_dt) * (k_motion_stall_speed * safe_dt) ||
-      obs.direct_control_speed_sq >= k_motion_stall_speed * k_motion_stall_speed;
-  if (!wants_locomotion || making_progress) {
-    motion->stalled_seconds = 0.0F;
-  } else {
-    motion->stalled_seconds += std::max(0.0F, delta_time);
+[[nodiscard]] auto accepted_displacement(const MotionParts& parts,
+                                         float dt) -> std::pair<float, float> {
+  // The commander motor can run before the world takes its initial snapshot.
+  // It publishes the velocity of the accepted step, even when RTS is idle.
+  if (auto const* direct = parts.direct_control) {
+    return {direct->fpv_motion_vx * dt, direct->fpv_motion_vz * dt};
   }
-  MotionPresentationSample sample{};
-  sample.displaced = obs.displaced;
-  sample.has_component_velocity = obs.has_component_velocity;
 
-  sample.direct_control_velocity =
-      obs.direct_control_moving && obs.direct_control_velocity;
-  sample.wants_locomotion = wants_locomotion;
-  sample.is_running = parts.stamina != nullptr && parts.stamina->is_running;
-  sample.forced_displacement = obs.displaced && !obs.motor_published;
-  sample.order_state =
-      parts.facts != nullptr ? parts.facts->progress.state : MovementOrderState::Idle;
-
-  MotionPresentationState next_state = resolve_motion_presentation_state(sample);
-  if (motion->stalled_seconds > k_motion_stall_gait_seconds &&
-      (next_state == MotionPresentationState::Walk ||
-       next_state == MotionPresentationState::Run)) {
-    next_state = MotionPresentationState::Yielding;
+  auto const& motion = *parts.motion;
+  float const dx = parts.transform->position.x - motion.previous_x;
+  float const dz = parts.transform->position.z - motion.previous_z;
+  // A later position correction can undo the entire motor step.
+  float const min_step = k_gait_floor_speed * dt;
+  if (dx * dx + dz * dz < min_step * min_step) {
+    return {};
   }
-  return next_state;
+  if (parts.facts != nullptr && parts.facts->motor.valid) {
+    return {parts.facts->motor.accepted_dx, parts.facts->motor.accepted_dz};
+  }
+  if (parts.attack != nullptr && parts.attack->in_melee_lock &&
+      !motion.has_navigation_intent) {
+    return {};
+  }
+  return {dx, dz};
 }
 
-void apply_motion_state(const MotionParts& parts,
-                        const MotionObservation& obs,
-                        MotionPresentationState next_state,
-                        float delta_time) {
-  auto* motion = parts.motion;
-  motion->set_state(next_state);
-  motion->state_time =
-      motion->state_changed ? 0.0F : motion->state_time + std::max(0.0F, delta_time);
-  motion->has_velocity =
-      obs.displaced || obs.has_component_velocity || obs.direct_control_velocity;
-  motion->has_navigation_intent =
-      obs.has_navigation_intent || obs.builder_bypass || obs.direct_control_moving;
+void observe_motion(const MotionParts& parts, float dt) {
+  auto& motion = *parts.motion;
+  auto const [dx, dz] = accepted_displacement(parts, dt);
+  float const floor = parts.direct_control != nullptr
+                          ? CommanderComponent::k_direct_control_gait_floor_speed
+                          : k_gait_floor_speed;
+  float const distance_sq = dx * dx + dz * dz;
+  float const min_step = floor * dt;
+  motion.displacement_x = dx;
+  motion.displacement_z = dz;
+  motion.has_velocity = distance_sq >= min_step * min_step;
+  motion.velocity_x = motion.has_velocity ? dx / dt : 0.0F;
+  motion.velocity_z = motion.has_velocity ? dz / dt : 0.0F;
+  motion.speed = motion.has_velocity ? std::sqrt(distance_sq) / dt : 0.0F;
 }
 
-void apply_motion_velocity(const MotionParts& parts,
-                           const MotionObservation& obs,
-                           float safe_dt) {
-  auto* motion = parts.motion;
-  motion->displacement_x = obs.displacement_x;
-  motion->displacement_z = obs.displacement_z;
-  if (obs.has_component_velocity) {
-    motion->velocity_x = obs.motion_vx;
-    motion->velocity_z = obs.motion_vz;
-    motion->speed = std::sqrt(obs.movement_speed_sq);
-
-    if (obs.displaced) {
-      motion->speed = std::min(motion->speed, std::sqrt(obs.displacement_sq) / safe_dt);
-    }
-  } else if (obs.displaced) {
-    motion->velocity_x = obs.displacement_x / safe_dt;
-    motion->velocity_z = obs.displacement_z / safe_dt;
-    motion->speed = std::sqrt(obs.displacement_sq) / safe_dt;
-  } else if (obs.direct_control_velocity) {
-    motion->velocity_x = parts.commander->fpv_motion_vx;
-    motion->velocity_z = parts.commander->fpv_motion_vz;
-    motion->speed = std::sqrt(obs.direct_control_speed_sq);
-  } else {
-    motion->velocity_x = 0.0F;
-    motion->velocity_z = 0.0F;
-    motion->speed = 0.0F;
+[[nodiscard]] auto motion_source(const MotionParts& parts) -> MotionPresentationSource {
+  auto const& motion = *parts.motion;
+  if (parts.direct_control != nullptr) {
+    return MotionPresentationSource::DirectControl;
   }
+  if (parts.bypass != nullptr) {
+    return MotionPresentationSource::BuilderBypass;
+  }
+  if (motion.has_velocity && (parts.facts == nullptr || !parts.facts->motor.valid)) {
+    return MotionPresentationSource::ForcedDisplacement;
+  }
+  if (motion.has_chase_intent) {
+    return MotionPresentationSource::Chase;
+  }
+  return motion.has_navigation_intent || motion.has_velocity
+             ? MotionPresentationSource::Navigation
+             : MotionPresentationSource::None;
 }
 
-void apply_motion_target(World& world,
-                         const MotionParts& parts,
-                         const MotionObservation& obs) {
-  auto* motion = parts.motion;
+[[nodiscard]] auto
+classify_motion_state(const MotionParts& parts) -> MotionPresentationState {
+  auto const& motion = *parts.motion;
+  if (!motion.has_velocity) {
+    return stationary_state(parts.facts != nullptr ? parts.facts->progress.state
+                                                   : MovementOrderState::Idle);
+  }
+  if (motion.source == MotionPresentationSource::ForcedDisplacement) {
+    return MotionPresentationState::ForcedDisplacement;
+  }
+  return parts.stamina != nullptr && parts.stamina->is_running
+             ? MotionPresentationState::Run
+             : MotionPresentationState::Walk;
+}
+
+void apply_motion_target(World& world, const MotionParts& parts) {
+  auto& motion = *parts.motion;
   auto const* movement = parts.movement;
-  motion->has_movement_target = false;
-  if (obs.builder_bypass) {
-    motion->movement_target_x = parts.builder_prod->bypass_target_x;
-    motion->movement_target_z = parts.builder_prod->bypass_target_z;
-    motion->has_movement_target = true;
-  } else if (movement != nullptr && movement->has_waypoints()) {
+  if (auto const* direct = parts.direct_control) {
+    motion.has_movement_target = false;
+    motion.has_navigation_intent = direct->fpv_motion_requested;
+    return;
+  }
+  motion.has_movement_target = true;
+  motion.has_navigation_intent = true;
+  if (parts.bypass != nullptr) {
+    motion.movement_target_x = parts.bypass->bypass_target_x;
+    motion.movement_target_z = parts.bypass->bypass_target_z;
+    return;
+  }
+  if (movement != nullptr && movement->has_waypoints()) {
     auto const& waypoint = movement->current_waypoint();
-    motion->movement_target_x = waypoint.first;
-    motion->movement_target_z = waypoint.second;
-    motion->has_movement_target = true;
-  } else if (movement != nullptr && movement->get_has_target()) {
-    motion->movement_target_x = movement->get_target_x();
-    motion->movement_target_z = movement->get_target_y();
-    motion->has_movement_target = true;
-  } else if (motion->has_chase_intent && parts.attack_target != nullptr) {
-    if (auto* target = world.get_entity(parts.attack_target->target_id)) {
-      if (auto* target_transform = target->get_component<TransformComponent>()) {
-        motion->movement_target_x = target_transform->position.x;
-        motion->movement_target_z = target_transform->position.z;
-        motion->has_movement_target = true;
-      }
-    }
+    motion.movement_target_x = waypoint.first;
+    motion.movement_target_z = waypoint.second;
+    return;
+  }
+  if (movement != nullptr && movement->get_has_target()) {
+    motion.movement_target_x = movement->get_target_x();
+    motion.movement_target_z = movement->get_target_y();
+    return;
+  }
+  motion.has_navigation_intent = false;
+  auto const* target =
+      motion.has_chase_intent
+          ? world.try_get<TransformComponent>(parts.attack_target->target_id)
+          : nullptr;
+  motion.has_movement_target = target != nullptr;
+  if (target != nullptr) {
+    motion.movement_target_x = target->position.x;
+    motion.movement_target_z = target->position.z;
   }
 }
 
-void apply_motion_direction(const MotionParts& parts,
-                            const MotionObservation& obs,
-                            MotionPresentationState next_state) {
-  auto* motion = parts.motion;
+void apply_motion_direction(const MotionParts& parts) {
+  auto& motion = *parts.motion;
   auto* facts = parts.facts;
-  MovementDirectionSource direction_source = MovementDirectionSource::None;
-  if (obs.has_component_velocity) {
-    motion->direction_x = obs.motion_vx;
-    motion->direction_z = obs.motion_vz;
-    direction_source = obs.motor_published ? MovementDirectionSource::AcceptedVelocity
-                                           : MovementDirectionSource::DesiredVelocity;
-  } else if (obs.displaced) {
-    motion->direction_x = obs.displacement_x;
-    motion->direction_z = obs.displacement_z;
-  } else if (obs.direct_control_velocity) {
-    motion->direction_x = parts.commander->fpv_motion_vx;
-    motion->direction_z = parts.commander->fpv_motion_vz;
-    direction_source = MovementDirectionSource::AcceptedVelocity;
-  } else if (next_state == MotionPresentationState::Turning && facts != nullptr &&
+  MovementDirectionSource source = MovementDirectionSource::BodyForward;
+  if (motion.has_velocity) {
+    motion.direction_x = motion.velocity_x;
+    motion.direction_z = motion.velocity_z;
+    source = MovementDirectionSource::AcceptedVelocity;
+  } else if (motion.state == MotionPresentationState::Turning && facts != nullptr &&
              facts->desired.valid) {
-    motion->direction_x = facts->desired.tangent_x;
-    motion->direction_z = facts->desired.tangent_z;
-    direction_source = MovementDirectionSource::RouteTangent;
+    motion.direction_x = facts->desired.tangent_x;
+    motion.direction_z = facts->desired.tangent_z;
+    source = MovementDirectionSource::RouteTangent;
   } else {
     auto [forward_x, forward_z] = forward_xz_from_yaw(parts.transform->rotation.y);
-    motion->direction_x = forward_x;
-    motion->direction_z = forward_z;
-    direction_source = MovementDirectionSource::BodyForward;
+    motion.direction_x = forward_x;
+    motion.direction_z = forward_z;
   }
-  normalize_xz(motion->direction_x, motion->direction_z);
+  normalize_xz(motion.direction_x, motion.direction_z);
   if (facts != nullptr) {
-    facts->direction_source = direction_source;
-  }
-}
-
-void apply_motion_source(const MotionParts& parts, const MotionObservation& obs) {
-  auto* motion = parts.motion;
-  if (obs.direct_control_moving) {
-    motion->source = MotionPresentationSource::DirectControl;
-  } else if (obs.builder_bypass) {
-    motion->source = MotionPresentationSource::BuilderBypass;
-  } else if (obs.displaced && !obs.motor_published) {
-    motion->source = MotionPresentationSource::ForcedDisplacement;
-  } else if (motion->has_chase_intent) {
-    motion->source = MotionPresentationSource::Chase;
-  } else if (obs.has_navigation_intent) {
-    motion->source = MotionPresentationSource::Navigation;
-  } else {
-    motion->source = MotionPresentationSource::None;
+    facts->direction_source = source;
   }
 }
 
@@ -417,20 +287,12 @@ void finalize_motion_entity(World& world,
     return;
   }
   MotionParts const parts = gather_motion_parts(entity, transform, motion);
-  MotionObservation const obs = observe_motion(parts, safe_dt);
   update_chase_intent(world, parts);
-  MotionPresentationState const next_state =
-      classify_motion_state(parts, obs, delta_time, safe_dt);
-  apply_motion_state(parts, obs, next_state, delta_time);
-  apply_motion_velocity(parts, obs, safe_dt);
-  apply_motion_target(world, parts, obs);
-  apply_motion_direction(parts, obs, next_state);
-  apply_motion_source(parts, obs);
-
-  motion.seconds_since_motion =
-      motion.has_locomotion()
-          ? 0.0F
-          : motion.seconds_since_motion + std::max(0.0F, delta_time);
+  apply_motion_target(world, parts);
+  observe_motion(parts, safe_dt);
+  motion.source = motion_source(parts);
+  motion.set_state(classify_motion_state(parts));
+  apply_motion_direction(parts);
   motion.classified = motion.classified || delta_time > 0.0F;
   motion.snapshot_valid = true;
 }
@@ -555,7 +417,7 @@ void publish_movement_trace_sample(World& world,
 
 } // namespace
 
-void begin_motion_presentation_frame(World& world, float delta_time) {
+void begin_motion_presentation_frame(World& world) {
   auto const unit_ids = world.entities_with<UnitComponent>();
   for (EntityID const id : unit_ids) {
     Entity* entity = world.get_entity(id);
@@ -574,7 +436,6 @@ void begin_motion_presentation_frame(World& world, float delta_time) {
     motion->previous_y = transform->position.y;
     motion->previous_z = transform->position.z;
     motion->previous_rotation_y = transform->rotation.y;
-    motion->tick_delta_time = std::max(0.0F, delta_time);
     motion->snapshot_valid = false;
     motion->initialized = true;
   }

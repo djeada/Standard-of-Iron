@@ -388,7 +388,7 @@ void World::update(float delta_time, const std::function<void()>& before_publish
   const auto lock_acquired = std::chrono::steady_clock::now();
   ++m_tick_id;
   if (m_presentation_enabled) {
-    begin_motion_presentation_frame(*this, delta_time);
+    begin_motion_presentation_frame(*this);
   }
 
   const NavTickScope nav_tick;
