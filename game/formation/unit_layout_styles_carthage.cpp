@@ -25,19 +25,17 @@ void register_carthage_styles(std::vector<UnitLayoutStyle>& out) {
   }
   {
     auto style = make_style("carthage.shield_wall", UnitLayoutShape::Arc);
-    style.lateral_spacing_scale = 0.96F;
-    style.depth_spacing_scale = 0.88F;
-    style.rank_stagger = 0.20F;
-    style.rank_echelon = 0.0F;
-    style.rank_arc = 0.40F;
-    style.front_rank_tightening = 0.10F;
-    style.file_grouping = 2.0F;
-    style.group_gap = 0.20F;
-    style.group_depth_stagger = 0.10F;
-    style.lateral_jitter = 0.045F;
-    style.depth_jitter = 0.04F;
-    style.facing_jitter_degrees = 3.0F;
-    style.min_separation_scale = 0.62F;
+    // Stagger the ranks behind a close, slightly curved face. The round
+    // shields overlap the gaps in the preceding rank.
+    style.lateral_spacing_scale = 0.59F;
+    style.depth_spacing_scale = 0.64F;
+    style.rank_stagger = 0.40F;
+    style.rank_arc = 0.62F;
+    style.front_rank_tightening = 0.045F;
+    style.lateral_jitter = 0.008F;
+    style.depth_jitter = 0.012F;
+    style.facing_jitter_degrees = 1.5F;
+    style.min_separation_scale = 0.46F;
     out.push_back(style);
   }
   {

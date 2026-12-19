@@ -27,6 +27,7 @@
 #include "render/entity/civilian_actor.h"
 #include "render/entity/elephant_stables_layout.h"
 #include "render/entity/entity_presentation.h"
+#include "render/equipment/material_palette.h"
 #include "render/frame/draw_context.h"
 #include "render/frame/entity_appearance.h"
 #include "render/frame/submitter.h"
@@ -148,8 +149,8 @@ struct HerdHistory {
 };
 
 void bake_herd(StablesHerd& herd, std::uint32_t owner) {
-  const QVector3D fabric(0.45F, 0.18F, 0.55F);
-  const QVector3D metal(0.70F, 0.50F, 0.28F);
+  auto const& fabric = Nation::k_carthage_materials.cloth;
+  auto const& metal = Nation::k_carthage_materials.metal;
   for (std::size_t i = 0; i < herd.elephants.size(); ++i) {
     StableElephant& elephant = herd.elephants[i];
     elephant.seed =

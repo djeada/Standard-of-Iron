@@ -1,3 +1,4 @@
+#include <QJsonArray>
 #include <QVector3D>
 
 #include <cmath>
@@ -6,11 +7,14 @@
 #include <set>
 
 #include "core/component_combat.h"
+#include "core/component_presentation.h"
 #include "core/entity.h"
 #include "core/world.h"
 #include "game/map/terrain_service.h"
+#include "game/save/entity_codec.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/combat_system/melee_exchange.h"
+#include "game/systems/combat_system/rts_melee_contact.h"
 #include "game/systems/default_content.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/nav_grid.h"
@@ -185,6 +189,119 @@ protected:
 
   std::shared_ptr<Game::Units::UnitFactoryRegistry> registry;
 };
+
+TEST(MeleeExchange, RepeatedBlowsReplaceOnlyTheStruckSoldiersReaction) {
+  Engine::Core::FormationHitPresentationComponent hits;
+  for (std::uint16_t i = 0; i < hits.k_max_slot_hits; ++i) {
+    hits.record({.soldier_slot = i, .remaining = 0.1F * (1 + i)});
+  }
+  hits.record(
+      {.soldier_slot = 3, .remaining = 0.4F, .reaction_kind = HitReactionKind::Block});
+  ASSERT_NE(hits.for_slot(3), nullptr);
+  EXPECT_EQ(hits.for_slot(3)->reaction_kind, HitReactionKind::Block);
+  EXPECT_NE(hits.for_slot(0), nullptr);
+  hits.record({.soldier_slot = 25, .remaining = 0.5F});
+  EXPECT_EQ(hits.for_slot(0), nullptr);
+  EXPECT_NE(hits.for_slot(25), nullptr);
+  EXPECT_NE(hits.for_slot(3), nullptr);
+}
+
+TEST(MeleeExchange, CheckpointsKeepSimultaneousHitsAndReadOlderSingleHits) {
+  using namespace Engine::Core;
+  World world;
+  auto* unit = world.create_entity();
+  auto* hits = unit->add_component<FormationHitPresentationComponent>();
+  hits->record(
+      {.attacker_id = 1, .soldier_slot = 2, .remaining = 0.22F, .duration = 0.30F});
+  hits->record({.attacker_id = 3,
+                .soldier_slot = 6,
+                .remaining = 0.14F,
+                .duration = 0.34F,
+                .reaction_kind = HitReactionKind::Block});
+  QJsonObject snapshot;
+  EntityCodec::write_checkpoint_components(*unit, snapshot);
+  auto* loaded = world.create_entity();
+  ASSERT_TRUE(EntityCodec::read_checkpoint_components(*loaded, snapshot));
+  auto const* restored = loaded->get_component<FormationHitPresentationComponent>();
+  ASSERT_NE(restored, nullptr);
+  ASSERT_NE(restored->for_slot(2), nullptr);
+  ASSERT_NE(restored->for_slot(6), nullptr);
+  EXPECT_FLOAT_EQ(restored->for_slot(2)->remaining, 0.22F);
+  EXPECT_EQ(restored->for_slot(6)->reaction_kind, HitReactionKind::Block);
+  EXPECT_EQ(restored->revision, 2U);
+
+  QJsonArray const single{QStringLiteral("1"), 4, 0.23, 0.30, 0.85, 0, 0.0, 1.0, 7};
+  auto* legacy = world.create_entity();
+  snapshot["checkpoint_components"] = QJsonObject{{"formation_hit", single}};
+  ASSERT_TRUE(EntityCodec::read_checkpoint_components(*legacy, snapshot));
+  auto const* earlier = legacy->get_component<FormationHitPresentationComponent>();
+  ASSERT_NE(earlier, nullptr);
+  ASSERT_NE(earlier->for_slot(4), nullptr);
+  EXPECT_FLOAT_EQ(earlier->for_slot(4)->remaining, 0.23F);
+  EXPECT_EQ(earlier->revision, 7U);
+}
+
+TEST_F(MeleeExchangeDuelTest, ContactAndReactionStayWithTheStruckBody) {
+  using namespace Engine::Core;
+  namespace Actions = Game::Systems::CombatActions;
+  auto const* sword =
+      Actions::find_combat_action_definition(Actions::CombatActionId::RtsSwordStrike);
+  ASSERT_NE(sword, nullptr);
+  for (auto const beat : {MeleeExchangeOutcome::Clean,
+                          MeleeExchangeOutcome::Blocked,
+                          MeleeExchangeOutcome::Heavy,
+                          MeleeExchangeOutcome::Evaded}) {
+    SCOPED_TRACE(static_cast<int>(beat));
+    World world;
+    auto* attacker = spawn(world,
+                           Game::Units::SpawnType::Swordsman,
+                           1,
+                           {7.0F, 0.0F, -1.0F},
+                           Game::Systems::NationID::RomanRepublic);
+    auto* target = spawn(world,
+                         Game::Units::SpawnType::Swordsman,
+                         2,
+                         {0.0F, 0.0F, 0.0F},
+                         Game::Systems::NationID::Carthage);
+    target->get_component<UnitComponent>()->render_individuals_per_unit_override = 4;
+    auto* action = get_or_add_component<RpgCommanderActionComponent>(attacker);
+    action->requested_damage = 10;
+    action->exchange_outcome = beat;
+    auto const original = target->get_component<UnitComponent>()->health;
+    QVector3D const point(7.0F, 2.4F, 0.0F);
+    Game::Systems::Combat::resolve_rts_melee_contact(
+        world,
+        *attacker,
+        *action,
+        *sword,
+        *target,
+        {.contact_point = point, .soldier_slot = 1});
+    auto const* bursts = target->get_component<RpgContactPresentationComponent>();
+    ASSERT_NE(bursts, nullptr);
+    ASSERT_EQ(bursts->entries.size(), 1U);
+    auto const& burst = bursts->entries.front();
+    EXPECT_EQ(QVector3D(burst.x, burst.y, burst.z), point);
+    auto const* hit = target->get_component<FormationHitPresentationComponent>();
+    ASSERT_NE(hit, nullptr);
+    ASSERT_NE(hit->for_slot(1), nullptr);
+    EXPECT_EQ(
+        hit->for_slot(1)->reaction_kind,
+        Game::Systems::Combat::melee_exchange_beat_for_outcome(beat).target_reaction);
+    EXPECT_EQ(action->last_hit_soldier_slot, 1U);
+    EXPECT_EQ(original - target->get_component<UnitComponent>()->health,
+              action->last_damage);
+    if (beat == MeleeExchangeOutcome::Blocked) {
+      EXPECT_EQ(burst.outcome, RpgContactOutcome::Block);
+      EXPECT_EQ(attacker->get_component<HitFeedbackComponent>()->reaction_kind,
+                HitReactionKind::Recoil);
+    } else if (beat == MeleeExchangeOutcome::Evaded) {
+      EXPECT_EQ(burst.outcome, RpgContactOutcome::Dodge);
+      EXPECT_EQ(action->last_damage, 0);
+    } else {
+      EXPECT_EQ(burst.outcome, RpgContactOutcome::Damage);
+    }
+  }
+}
 
 TEST_F(MeleeExchangeDuelTest, ASwordDuelKeepsItsDamageRateAndShowsEveryReaction) {
   Engine::Core::World world;

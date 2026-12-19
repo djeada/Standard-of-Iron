@@ -225,44 +225,14 @@ void publish_formation_hit(Engine::Core::Entity& target,
     }
   }
 
-  hit->attacker_id = attacker_id;
-  hit->soldier_slot = *slot;
-  hit->duration = duration;
-  hit->remaining = duration;
-  hit->intensity = intensity;
-  hit->reaction_kind = kind;
-  hit->hit_direction_x = dir_x;
-  hit->hit_direction_z = dir_z;
-
-  std::size_t write_idx = hit->slot_hit_count;
-  for (std::size_t i = 0; i < hit->slot_hit_count; ++i) {
-    if (hit->slot_hits[i].soldier_slot == *slot) {
-      write_idx = i;
-      break;
-    }
-  }
-  if (write_idx >= Engine::Core::FormationHitPresentationComponent::k_max_slot_hits) {
-    write_idx = 0U;
-    float shortest = hit->slot_hits[0].remaining;
-    for (std::size_t i = 1; i < hit->slot_hits.size(); ++i) {
-      if (hit->slot_hits[i].remaining < shortest) {
-        shortest = hit->slot_hits[i].remaining;
-        write_idx = i;
-      }
-    }
-  } else if (write_idx == hit->slot_hit_count) {
-    ++hit->slot_hit_count;
-  }
-  hit->slot_hits[write_idx] = {
-      .soldier_slot = *slot,
-      .remaining = duration,
-      .duration = duration,
-      .intensity = intensity,
-      .reaction_kind = kind,
-      .hit_direction_x = dir_x,
-      .hit_direction_z = dir_z,
-  };
-  ++hit->revision;
+  hit->record({.attacker_id = attacker_id,
+               .soldier_slot = *slot,
+               .remaining = duration,
+               .duration = duration,
+               .intensity = intensity,
+               .reaction_kind = kind,
+               .hit_direction_x = dir_x,
+               .hit_direction_z = dir_z});
 }
 
 auto begin_soldier_casualties(Engine::Core::Entity* target,

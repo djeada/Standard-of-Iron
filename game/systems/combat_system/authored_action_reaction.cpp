@@ -36,12 +36,12 @@ void stagger_target(
     float contact_speed) {
   add_or_extend_stagger(
       &target, definition.reaction.stagger_seconds, definition.reaction.stagger_tier);
-  apply_hit_feedback(
-      &target,
-      attacker.get_id(),
-      &world,
-      Engine::Core::HitReactionKind::Stagger,
-      {.contact_point = contact_point, .weapon_speed = std::max(0.0F, contact_speed)});
+  apply_hit_feedback(&target,
+                     attacker.get_id(),
+                     &world,
+                     {.contact_point = contact_point,
+                      .weapon_speed = std::max(0.0F, contact_speed),
+                      .reaction = Engine::Core::HitReactionKind::Stagger});
   if (auto* feedback = target.get_component<Engine::Core::HitFeedbackComponent>()) {
     feedback->stagger_tier = definition.reaction.stagger_tier;
   }

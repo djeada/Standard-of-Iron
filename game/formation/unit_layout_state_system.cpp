@@ -5,7 +5,7 @@
 #include "../core/component_gameplay.h"
 #include "../core/entity.h"
 #include "../core/world.h"
-#include "../systems/nation_registry.h"
+#include "../systems/defensive_unit_layout_service.h"
 #include "../units/spawn_type.h"
 #include "unit_layout_resolver.h"
 
@@ -27,31 +27,18 @@ auto to_phase(std::uint8_t raw) -> LayoutPhase {
              : LayoutPhase::Formed;
 }
 
-[[nodiscard]] auto holds_defensive_layout(const Engine::Core::Entity& entity,
-                                          const Engine::Core::UnitComponent& unit,
-                                          Game::Units::TroopType troop) -> bool {
+[[nodiscard]] auto holds_defensive_layout(const Engine::Core::Entity& entity) -> bool {
   const auto* guard = entity.get_component<Engine::Core::GuardModeComponent>();
   if (guard == nullptr || !guard->active) {
     return false;
   }
-  // The shell holds its facing, so a guard walking back to its post, or keeping
-  // pace with the wagon it escorts, would crab sideways at half speed. It forms
-  // the shell again once it stands at its post.
-  auto const* registry = entity.registry();
-  if (const auto* movement =
-          registry != nullptr
-              ? registry->try_get<Engine::Core::MovementComponent>(entity.get_id())
-              : nullptr;
-      guard->returning_to_guard_position && movement != nullptr &&
+  // An escort catching up to its charge needs to be free to run.
+  const auto* movement = entity.get_component<Engine::Core::MovementComponent>();
+  if (guard->returning_to_guard_position && movement != nullptr &&
       movement->get_has_target()) {
     return false;
   }
-  const auto* nation =
-      Game::Systems::NationRegistry::instance().get_nation(unit.nation_id);
-  if (nation == nullptr || !nation->defensive_unit_layout.has_value()) {
-    return false;
-  }
-  return nation->defensive_unit_layout->is_eligible_troop(troop);
+  return Game::Systems::DefensiveUnitLayoutService::profile_for(entity) != nullptr;
 }
 
 [[nodiscard]] auto is_working_on_site(const Engine::Core::Entity& entity) -> bool {
@@ -64,23 +51,29 @@ auto to_phase(std::uint8_t raw) -> LayoutPhase {
   return builder->in_progress && builder->at_construction_site;
 }
 
-[[nodiscard]] auto transition_seconds_for(const Engine::Core::UnitComponent* unit,
+[[nodiscard]] auto transition_seconds_for(const Engine::Core::Entity& entity,
                                           UnitLayoutState from,
                                           UnitLayoutState to) -> float {
-  const auto* nation =
-      unit != nullptr
-          ? Game::Systems::NationRegistry::instance().get_nation(unit->nation_id)
-          : nullptr;
-  const auto* profile = nation != nullptr && nation->defensive_unit_layout.has_value()
-                            ? &nation->defensive_unit_layout.value()
-                            : nullptr;
-  if (to == UnitLayoutState::Defensive && profile != nullptr) {
-    return profile->form_seconds;
+  if (from != UnitLayoutState::Defensive && to != UnitLayoutState::Defensive) {
+    return UnitLayoutStateSystem::transition_seconds_for(from, to);
   }
-  if (from == UnitLayoutState::Defensive && profile != nullptr) {
-    return profile->break_seconds;
+  const auto* profile = Game::Systems::DefensiveUnitLayoutService::profile_for(entity);
+  if (!profile) {
+    return UnitLayoutStateSystem::transition_seconds_for(from, to);
   }
-  return UnitLayoutStateSystem::transition_seconds_for(from, to);
+  return to == UnitLayoutState::Defensive ? profile->form_seconds
+                                          : profile->break_seconds;
+}
+
+void hold_stationary_facing(Engine::Core::Entity& entity) {
+  const auto* movement = entity.get_component<Engine::Core::MovementComponent>();
+  auto* transform = entity.get_component<Engine::Core::TransformComponent>();
+  if (transform == nullptr || transform->has_desired_yaw ||
+      (movement != nullptr && movement->get_has_target())) {
+    return;
+  }
+  transform->desired_yaw = transform->rotation.y;
+  transform->has_desired_yaw = true;
 }
 
 auto doctrine_for(const Engine::Core::UnitComponent& unit) -> FormationDoctrineId {
@@ -105,12 +98,8 @@ auto UnitLayoutStateSystem::desired_state(const Engine::Core::Entity& entity)
     return UnitLayoutState::Working;
   }
 
-  if (const auto* unit = entity.get_component<Engine::Core::UnitComponent>();
-      unit != nullptr) {
-    if (auto const troop = Game::Units::spawn_typeToTroopType(unit->spawn_type);
-        troop.has_value() && holds_defensive_layout(entity, *unit, *troop)) {
-      return UnitLayoutState::Defensive;
-    }
+  if (holds_defensive_layout(entity)) {
+    return UnitLayoutState::Defensive;
   }
 
   if (const auto* attack = entity.get_component<Engine::Core::AttackComponent>();
@@ -215,60 +204,45 @@ void UnitLayoutStateSystem::update(Engine::Core::World* world, float delta_time)
 
     auto const doctrine = doctrine_for(*unit);
     auto const wanted = desired_state(entity);
-    auto const current = static_cast<UnitLayoutState>(layout->state);
     auto const wanted_layout = select_unit_layout(doctrine, *troop, wanted);
-
     if (wanted == UnitLayoutState::Defensive) {
-      if (auto* transform = entity.get_component<Engine::Core::TransformComponent>()) {
-        if (current != UnitLayoutState::Defensive || !transform->has_desired_yaw) {
-          transform->desired_yaw = transform->rotation.y;
-          transform->has_desired_yaw = true;
-        }
-      }
+      hold_stationary_facing(entity);
     }
 
     if (layout->layout_id == k_invalid_layout) {
-      if (wanted != UnitLayoutState::Defensive) {
-        layout->state = static_cast<std::uint8_t>(wanted);
-        layout->layout_id = wanted_layout;
-        layout->requested_layout_id = wanted_layout;
-        layout->previous_layout_id = wanted_layout;
-        layout->phase = static_cast<std::uint8_t>(LayoutPhase::Formed);
-        layout->transition_progress = 1.0F;
-        layout->transition_seconds = 0.0F;
-        return;
-      }
-
-      auto const normal_layout =
-          select_unit_layout(doctrine, *troop, UnitLayoutState::Normal);
-      layout->state = static_cast<std::uint8_t>(UnitLayoutState::Normal);
-      layout->layout_id = normal_layout;
-      layout->requested_layout_id = normal_layout;
-      layout->previous_layout_id = normal_layout;
-      layout->phase = static_cast<std::uint8_t>(LayoutPhase::Formed);
-      layout->transition_progress = 1.0F;
-      layout->transition_seconds = 0.0F;
+      // A troop spawned guarding still has to close ranks.
+      auto const initial =
+          wanted == UnitLayoutState::Defensive ? UnitLayoutState::Normal : wanted;
+      layout->state = static_cast<std::uint8_t>(initial);
+      layout->layout_id = select_unit_layout(doctrine, *troop, initial);
+      layout->requested_layout_id = layout->layout_id;
+      layout->previous_layout_id = layout->layout_id;
     }
 
+    auto const current = static_cast<UnitLayoutState>(layout->state);
+    layout->state = static_cast<std::uint8_t>(wanted);
     if (wanted_layout != layout->requested_layout_id) {
-      layout->previous_layout_id = layout->layout_id;
+      bool const reversing =
+          !layout->is_formed() && wanted_layout == layout->previous_layout_id;
+      layout->previous_layout_id = layout->requested_layout_id;
       layout->requested_layout_id = wanted_layout;
       layout->transition_seconds =
-          Game::Formation::transition_seconds_for(unit, current, wanted);
-      layout->transition_progress = 0.0F;
-      layout->state = static_cast<std::uint8_t>(wanted);
-      if (layout->transition_seconds <= 0.0F) {
+          Game::Formation::transition_seconds_for(entity, current, wanted);
+      layout->transition_progress =
+          reversing ? 1.0F - layout->transition_progress : 0.0F;
+      // The men close up before lifting shields and lower them before opening out.
+      bool const breaking = (current == UnitLayoutState::Defensive ||
+                             current == UnitLayoutState::Braced) &&
+                            wanted != UnitLayoutState::Defensive;
+      layout->phase = static_cast<std::uint8_t>(breaking ? LayoutPhase::Breaking
+                                                         : LayoutPhase::Forming);
+      if (!breaking) {
         layout->layout_id = wanted_layout;
-        layout->phase = static_cast<std::uint8_t>(LayoutPhase::Formed);
-        layout->transition_progress = 1.0F;
-      } else if (current == UnitLayoutState::Defensive ||
-                 current == UnitLayoutState::Braced) {
-        layout->phase = static_cast<std::uint8_t>(LayoutPhase::Breaking);
-      } else {
-        layout->layout_id = wanted_layout;
-        layout->phase = static_cast<std::uint8_t>(LayoutPhase::Forming);
       }
-      return;
+      if (layout->transition_seconds > 0.0F && layout->transition_progress < 1.0F) {
+        return;
+      }
+      layout->transition_progress = 1.0F;
     }
 
     auto const phase = to_phase(layout->phase);

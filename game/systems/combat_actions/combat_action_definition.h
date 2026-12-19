@@ -5,55 +5,9 @@
 
 #include "../../../animation/clip_manifest.h"
 #include "../../core/component_combat.h"
+#include "combat_action_id.h"
 
 namespace Game::Systems::CombatActions {
-
-enum class CombatActionId : std::uint8_t {
-  None = 0,
-  RpgSwordSlashLeft,
-  RpgSwordSlashRight,
-  RpgSwordOverhead,
-  RpgSwordThrust,
-  RpgSwordFinisher,
-  CommanderSwordSpin,
-  CommanderSwordLauncher,
-  CommanderSwordGapCloser,
-  CommanderSwordAirLight,
-  CommanderSwordAirReverse,
-  CommanderSwordDive,
-  RpgSpearThrust,
-  CommanderSpearStepThrust,
-  RpgSpearSweep,
-  RpgSpearFinisher,
-  CommanderSpearLauncher,
-  CommanderSpearGapCloser,
-  CommanderSpearAirThrust,
-  CommanderSpearDive,
-  RpgBowShot,
-  CommanderBowPowerShot,
-  CommanderBowEvasiveShot,
-  MountedSwordSlash,
-  MountedSpearThrust,
-  MountedChargeImpact,
-  RtsSwordStrike,
-  RtsSpearThrust,
-  RtsBowShot,
-  RtsElephantStomp,
-
-  RtsCommanderThrust,
-  RtsCommanderCut,
-  RtsCommanderShot,
-
-  RtsHeavyOverhead,
-};
-
-// Only the action timeline owns the current strike. Recovery, cancellation
-// and player handoff all end the effect without a separate timer or flag.
-[[nodiscard]] constexpr auto is_commander_signature(CombatActionId id) -> bool {
-  return id == CombatActionId::RtsCommanderThrust ||
-         id == CombatActionId::RtsCommanderCut ||
-         id == CombatActionId::RtsCommanderShot;
-}
 
 [[nodiscard]] inline auto
 running_signature(const Engine::Core::RpgCommanderActionComponent* action) -> bool {
@@ -210,6 +164,34 @@ drawn_clip(const CombatActionDefinition& definition) -> std::uint16_t;
 action_event_normalized_time(const CombatActionDefinition& definition,
                              CombatActionEventType type,
                              float fallback) -> float;
+
+struct ActionPhaseWindow {
+  Engine::Core::CombatAnimationState state;
+  float start;
+  float end;
+
+  [[nodiscard]] auto progress(float normalized_time) const noexcept -> float;
+};
+
+// Derived from the authored events. Combat, interruption rules and pose
+// sampling must agree on which side of a contact boundary a frame lies.
+struct CombatActionTiming {
+  float windup;
+  float active;
+  float strike;
+  float strike_end;
+  float recovery;
+  float exit_safe;
+
+  [[nodiscard]] auto has_trace() const noexcept -> bool { return strike_end > strike; }
+  [[nodiscard]] auto
+  phase_at(float normalized_time) const noexcept -> ActionPhaseWindow;
+  [[nodiscard]] auto
+  window(Engine::Core::CombatAnimationState state) const noexcept -> ActionPhaseWindow;
+};
+
+[[nodiscard]] auto
+action_timing(const CombatActionDefinition& definition) noexcept -> CombatActionTiming;
 
 [[nodiscard]] auto
 authored_phase_duration(const CombatActionDefinition& definition,

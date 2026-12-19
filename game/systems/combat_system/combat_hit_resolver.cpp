@@ -10,6 +10,7 @@
 #include "../../core/world.h"
 #include "../../units/spawn_type.h"
 #include "../combat_rules.h"
+#include "../defensive_unit_layout_service.h"
 #include "../formation_combat_geometry.h"
 #include "../rpg_combat_system/body_wounds.h"
 #include "../rpg_combat_system/rpg_commander_damage.h"
@@ -153,6 +154,18 @@ void launch_casualties_along(
     it->launch_roll_speed =
         side * (95.0F + 17.0F * static_cast<float>(it->slot_index % 4U));
   }
+}
+
+// A shot is judged from where it was loosed. Its shooter can be dead,
+// elsewhere or fighting hand to hand by the time the shot arrives.
+[[nodiscard]] auto projectile_multiplier(const Engine::Core::Entity& target,
+                                         const CombatHitContact& contact) -> float {
+  if (contact.unaimed || !contact.projectile_origin ||
+      !is_shieldable_missile(contact.projectile_kind)) {
+    return 1.0F;
+  }
+  return DefensiveUnitLayoutService::damage_multiplier(
+      target, {.is_missile = true, .attack_origin = *contact.projectile_origin});
 }
 
 [[nodiscard]] auto unit_damage_result(const DamageApplicationResult& application)
@@ -681,41 +694,31 @@ void queue_melee_contact_burst(Engine::Core::Entity& target,
   }
 
   QVector3D point = contact_point;
-  if (auto const* target_transform =
-          target.get_component<Engine::Core::TransformComponent>()) {
-    constexpr float k_max_contact_offset = 4.0F;
-    constexpr float k_chest_height = 1.05F;
-    constexpr float k_min_impact_height = 0.35F;
-    constexpr float k_max_impact_height = 1.55F;
-    QVector3D const body(target_transform->position.x,
-                         target_transform->position.y,
-                         target_transform->position.z);
-
-    QVector3D const planar_offset(point.x() - body.x(), 0.0F, point.z() - body.z());
-    if (planar_offset.lengthSquared() > k_max_contact_offset * k_max_contact_offset) {
-      point = body + QVector3D(0.0F, k_chest_height, 0.0F);
+  // A traced weapon can be higher than its victim during an overhand
+  // cut. Only a lone foot soldier has the unit origin as a reliable floor.
+  if (auto const* body = target.get_component<Engine::Core::TransformComponent>()) {
+    float const floor = body->position.y;
+    float const scale = body->scale.y;
+    if (point.isNull()) {
+      point = {body->position.x,
+               floor + scale * RpgCombat::k_hurt_body_chest_height,
+               body->position.z};
+    } else if (!is_mounted_target(target) &&
+               !FormationCombat::has_formation_slots(target)) {
+      point.setY(std::clamp(point.y(), floor + 0.35F * scale, floor + 1.55F * scale));
     }
-
-    point.setY(std::clamp(
-        point.y(), body.y() + k_min_impact_height, body.y() + k_max_impact_height));
   }
   if (presentation->entries.size() >=
       Engine::Core::RpgContactPresentationComponent::k_max_entries) {
     presentation->entries.erase(presentation->entries.begin());
   }
-  float const weight = outcome == RpgContactOutcome::PerfectGuard
-                           ? 1.35F
-                           : (outcome == RpgContactOutcome::Damage ||
-                                      outcome == RpgContactOutcome::GuardBreak
-                                  ? 1.0F
-                                  : 0.85F);
   presentation->entries.push_back({
       .x = point.x(),
       .y = point.y(),
       .z = point.z(),
       .age = 0.0F,
       .lifetime = outcome == RpgContactOutcome::Dodge ? 0.16F : 0.24F,
-      .intensity = weight * std::max(0.1F, intensity),
+      .intensity = std::max(0.1F, intensity),
       .outcome = outcome,
   });
 }
@@ -856,7 +859,14 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
   }
 
   std::optional<std::uint16_t> hit_slot;
-  auto const point = reported_contact_point(request.contact);
+  float const multiplier = projectile_multiplier(*target, request.contact);
+  bool const blocked = multiplier < 1.0F;
+  auto point = reported_contact_point(request.contact);
+  if (blocked && point) {
+    point->setY(
+        DefensiveUnitLayoutService::shield_surface_y(*target).value_or(point->y()));
+    result.contact.contact_point = *point;
+  }
   if (point && FormationCombat::has_formation_slots(*target)) {
     auto const bodies = RpgCombat::live_soldier_targets(*target);
     float nearest = std::numeric_limits<float>::max();
@@ -868,18 +878,27 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
       }
     }
   }
-  auto const application = apply_unit_damage(world,
-                                             target,
-                                             result.raw_damage,
-                                             request.contact.attacker_id,
-                                             point,
-                                             hit_slot,
-                                             result.contact.relative_speed,
-                                             {.direct_attack = aimed_shot});
+  auto const application =
+      apply_unit_damage(world,
+                        target,
+                        result.raw_damage,
+                        request.contact.attacker_id,
+                        {.contact_point = point,
+                         .projectile_multiplier = multiplier,
+                         .soldier_slot = hit_slot,
+                         .weapon_speed = result.contact.relative_speed,
+                         .reaction = blocked ? Engine::Core::HitReactionKind::Block
+                                             : Engine::Core::HitReactionKind::Flinch,
+                         .direct_attack = aimed_shot});
   if (hit_slot) {
     result.contact.target_soldier_slot = *hit_slot;
   }
   result.damage = unit_damage_result(application);
+  if (blocked && result.applied()) {
+    result.damage.contact = Engine::Core::RpgContactOutcome::Block;
+    queue_melee_contact_burst(
+        *target, result.contact.contact_point, result.damage.contact, 0.72F);
+  }
   auto const* attacker_unit =
       attacker != nullptr ? attacker->get_component<Engine::Core::UnitComponent>()
                           : nullptr;

@@ -217,7 +217,7 @@
       "id": "sepulcher_restless",
       "nation": "iron_sepulcher",
       "faction": "iron_sepulcher",
-      "color": "black",
+      "color": "cyan",
       "difficulty": "normal",
       "difficulty_scaling": false,
       "team_id": 99,

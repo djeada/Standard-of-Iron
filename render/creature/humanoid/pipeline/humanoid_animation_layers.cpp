@@ -82,7 +82,7 @@ auto apply_hold_step_crossfade(HumanoidAnimationSelection& selection,
   if (!in.is_in_hold_mode || in.is_exiting_hold || in.is_mounted || in.is_attacking ||
       in.is_casting || in.is_hit_reacting || in.is_healing || in.is_constructing ||
       in.is_dying || in.is_dead || in.has_showcase_clip ||
-      in.is_defensive_layout_locked ||
+      Render::GL::in_defensive_shell(in) ||
       Render::GL::hold_transition_amount(in) < 0.999F) {
     return false;
   }
@@ -328,7 +328,7 @@ void keep_weapon_ready_while_stepping(HumanoidAnimationSelection& selection,
       anim.inputs.is_hit_reacting || anim.inputs.is_dying || anim.inputs.is_dead ||
       anim.inputs.is_constructing || anim.inputs.is_healing || anim.inputs.is_casting ||
       anim.inputs.has_showcase_clip || anim.inputs.is_in_hold_mode ||
-      anim.inputs.is_exiting_hold || anim.inputs.is_defensive_layout_locked) {
+      anim.inputs.is_exiting_hold || Render::GL::in_defensive_shell(anim.inputs)) {
     return;
   }
   HumanoidAnimationSelection ready = selection;
@@ -388,15 +388,14 @@ void apply_hit_reaction_while_moving_or_mounted(
     const Render::GL::HumanoidAnimationContext& anim) noexcept {
   if (!anim.inputs.is_hit_reacting || anim.inputs.is_attacking ||
       anim.inputs.is_dying || anim.inputs.is_dead || anim.inputs.is_in_hold_mode ||
-      anim.inputs.is_exiting_hold || anim.inputs.is_defensive_layout_locked ||
+      anim.inputs.is_exiting_hold || Render::GL::in_defensive_shell(anim.inputs) ||
       anim.inputs.has_showcase_clip) {
     return;
   }
   if (!anim.inputs.is_mounted && !steps_over_ground(anim)) {
     return;
   }
-  auto const clip = Animation::humanoid_reaction_clip(
-      static_cast<std::uint8_t>(anim.inputs.hit_reaction_kind));
+  auto const clip = Animation::humanoid_reaction_clip(anim.inputs.hit_reaction_kind);
   if (clip == Animation::k_unmapped_clip || selection.clip_id == clip) {
     return;
   }
@@ -444,19 +443,31 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
   HumanoidAnimationSelection selection = build_selection_for_pose(
       spec, anim, Render::Creature::resolve_pose(anim.inputs), seed, variant);
 
+  // A man takes his place in the shell by degrees: the amount is how far he has
+  // raised his shield, so the shell goes up and comes down rank by rank instead
+  // of appearing in one frame.
+  float const shell_amount =
+      std::clamp(anim.inputs.defensive_layout_amount, 0.0F, 1.0F);
   auto const defensive_clip =
-      anim.inputs.is_defensive_layout_locked
-          ? defensive_layout_clip_for(anim.inputs.shield_formation_pose)
-          : Animation::k_unmapped_clip;
+      shell_amount > 0.0F ? defensive_layout_clip_for(anim.inputs.shield_formation_pose)
+                          : Animation::k_unmapped_clip;
   auto const apply_defensive_overlay = [&](HumanoidAnimationSelection& target) {
     if (defensive_clip == Animation::k_unmapped_clip) {
+      return;
+    }
+    // Still closing up, he keeps his guard as he steps; with his shield mostly
+    // raised the shell pose carries his arms. Stepping out, it eases away.
+    constexpr float k_shell_carries_arms = 0.5F;
+    if (anim.inputs.is_guarding && shell_amount < k_shell_carries_arms) {
       return;
     }
     HumanoidAnimationSelection defensive = target;
     defensive.clip_id = defensive_clip;
     defensive.clip_variant = 0U;
     target.upper_body_overlay = playback_layer_from_selection(
-        defensive, 1.0F, Render::Creature::PlaybackLayerMode::UpperBodyOverlay);
+        defensive,
+        anim.inputs.is_guarding ? 1.0F : shell_amount,
+        Render::Creature::PlaybackLayerMode::UpperBodyOverlay);
   };
   auto const apply_resource_carry_overlay = [&](HumanoidAnimationSelection& target) {
     if (!anim.inputs.is_carrying_load || anim.inputs.is_attacking ||
@@ -484,7 +495,7 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
         anim.inputs.has_showcase_clip || anim.inputs.has_authored_action_clip ||
         anim.inputs.is_guarding || anim.inputs.is_exiting_guard ||
         anim.inputs.is_in_hold_mode || anim.inputs.is_exiting_hold ||
-        anim.inputs.is_defensive_layout_locked ||
+        Render::GL::in_defensive_shell(anim.inputs) ||
         anim.ambient_idle_type != Render::GL::AmbientIdleType::None ||
         anim.inputs.is_hit_reacting || anim.inputs.is_healing ||
         anim.inputs.is_constructing || anim.inputs.is_dying || anim.inputs.is_dead) {
@@ -529,13 +540,19 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
         (selection.state == Render::Creature::AnimationStateId::Idle ||
          selection.state == Render::Creature::AnimationStateId::Hold) &&
         !Render::Creature::is_moving_animation(anim.inputs.movement_state) &&
-        !anim.inputs.is_attacking && !anim.inputs.is_hit_reacting &&
-        !anim.inputs.is_dying && !anim.inputs.is_dead;
+        !anim.inputs.is_attacking && !anim.inputs.is_dying && !anim.inputs.is_dead;
     if (holding_still) {
-      selection.clip_id = defensive_clip;
-      selection.clip_variant = 0U;
-      selection.phase = k_formed_shield_hold_phase;
-      selection.full_body_blend = {};
+      HumanoidAnimationSelection defensive = selection;
+      defensive.clip_id = defensive_clip;
+      defensive.clip_variant = 0U;
+      defensive.phase = k_formed_shield_hold_phase;
+      defensive.full_body_blend = {};
+      defensive.upper_body_overlay = {};
+      if (shell_amount >= 0.999F) {
+        return defensive;
+      }
+      selection.full_body_blend = playback_layer_from_selection(
+          defensive, shell_amount, Render::Creature::PlaybackLayerMode::FullBodyBlend);
       selection.upper_body_overlay = {};
       return selection;
     }
@@ -564,10 +581,10 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
 
   bool const action_owns_the_body = anim.inputs.action_owns_the_body();
   if (action_owns_the_body && selection.clip_id == anim.inputs.authored_action_clip) {
+    // The traced edge already returns to guard at the end of the clip.
+    // Blending to a second guard pose between cuts rolls the wrist twice.
     selection.upper_body_overlay = combat_stride(selection, anim);
-    if (selection.upper_body_overlay.active()) {
-      return selection;
-    }
+    return selection;
   }
 
   auto const base_anim = locomotion_only_context(anim);
@@ -606,6 +623,8 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
       .action_state_differs_from_base = action_selection.state != base_selection.state,
       .selection_state_differs_from_base = selection.state != base_selection.state,
       .action_state_differs_from_selection = action_selection.state != selection.state,
+      .melee_gesture_phase =
+          anim.inputs.timed_melee_gesture() ? anim.inputs.authored_action_phase : -1.0F,
   });
 
   if (policy.use_base_selection) {

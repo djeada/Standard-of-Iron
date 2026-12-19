@@ -8,6 +8,7 @@
 #include "../../animation/clip_manifest.h"
 #include "../formation/unit_layout_state.h"
 #include "../systems/builder_product_types.h"
+#include "../systems/combat_actions/combat_action_id.h"
 #include "../systems/combat_rules.h"
 #include "../systems/unit_activity.h"
 #include "component.h"
@@ -38,21 +39,6 @@ to_animation_phase(CombatAnimationState phase) noexcept -> Animation::CombatPhas
     return Animation::CombatPhase::Reposition;
   }
   return Animation::CombatPhase::Idle;
-}
-
-[[nodiscard]] constexpr auto to_animation_family(CombatAttackFamily family) noexcept
-    -> Animation::CombatAttackFamily {
-  switch (family) {
-  case CombatAttackFamily::Sword:
-    return Animation::CombatAttackFamily::Sword;
-  case CombatAttackFamily::Spear:
-    return Animation::CombatAttackFamily::Spear;
-  case CombatAttackFamily::Bow:
-    return Animation::CombatAttackFamily::Bow;
-  case CombatAttackFamily::None:
-    return Animation::CombatAttackFamily::None;
-  }
-  return Animation::CombatAttackFamily::None;
 }
 
 auto builder_work_job(std::string_view product_type) -> std::uint8_t {
@@ -152,7 +138,7 @@ void add_combat_inputs(Animation::HumanoidActionSampleInputs& inputs,
       .phase = to_animation_phase(combat->animation_state),
       .phase_time = combat->state_time,
       .phase_duration = combat->state_duration,
-      .attack_family = to_animation_family(combat->attack_family),
+      .attack_family = combat->attack_family,
       .attack_variant = combat->attack_variant,
       .finisher_attack = combat->finisher_attack,
       .attack_offset = combat->attack_offset,
@@ -174,10 +160,10 @@ void add_melee_lock_inputs(Animation::HumanoidActionSampleInputs& inputs,
       .in_lock = attack->in_melee_lock,
       .participates = !rpg_rules,
       .fallback_attack_family =
-          unit != nullptr
-              ? to_animation_family(equipped_attack_family(
-                    equipment, unit->spawn_type, AttackComponent::CombatMode::Melee))
-              : Animation::CombatAttackFamily::None,
+          unit != nullptr ? equipped_attack_family(equipment,
+                                                   unit->spawn_type,
+                                                   AttackComponent::CombatMode::Melee)
+                          : Animation::CombatAttackFamily::None,
   };
 }
 
@@ -322,6 +308,22 @@ void apply_commander(CreaturePresentationComponent& next, const Entity& entity) 
   }
 }
 
+// How far a defensive shell is raised, from 0 to 1. It starts slowly, while the
+// men are still closing up, and most of it goes up once they stand together.
+[[nodiscard]] auto
+defensive_shell_amount(const UnitLayoutStateComponent* layout) -> float {
+  if (layout == nullptr ||
+      layout->state !=
+          static_cast<std::uint8_t>(Game::Formation::UnitLayoutState::Defensive)) {
+    return 0.0F;
+  }
+  if (!layout->is_forming()) {
+    return 1.0F;
+  }
+  float const progress = std::clamp(layout->transition_progress, 0.0F, 1.0F);
+  return progress * progress;
+}
+
 void apply_guard_and_layout(CreaturePresentationComponent& next,
                             const Entity& entity,
                             const UnitComponent* unit) {
@@ -338,6 +340,7 @@ void apply_guard_and_layout(CreaturePresentationComponent& next,
       unit_layout->state ==
           static_cast<std::uint8_t>(Game::Formation::UnitLayoutState::Defensive) &&
       unit_layout->is_formed();
+  next.defensive_layout_amount = defensive_shell_amount(unit_layout);
   next.guard_requested =
       (next.fpv_controlled && commander_guard != nullptr && commander_guard->active) ||
       (unit != nullptr && unit->spawn_type == Game::Units::SpawnType::Swordsman &&
@@ -366,17 +369,26 @@ void apply_hold_showcase_authored(CreaturePresentationComponent& next,
     next.showcase_phase = showcase->phase;
   }
   auto const* authored = entity.get_component<RpgCommanderActionComponent>();
-  if (authored != nullptr) {
-    next.authored_action_id = authored->combat_action_id;
-    next.authored_action_running = authored->action_running;
-    next.authored_action_completed = authored->action_completed;
-    next.authored_action_phase = authored->normalized_action_time;
-    next.authored_action_seen_from_the_ground =
-        authored->action_running &&
-        Game::Systems::CombatRules::blow_is_seen_from_the_ground(
-            &entity,
-            world != nullptr ? world->get_entity(authored->active_target_id) : nullptr);
-    next.authored_action_exchange_outcome = authored->exchange_outcome;
+  if (authored == nullptr ||
+      (!authored->action_running && !authored->action_completed &&
+       authored->phase == RpgCommanderActionPhase::None)) {
+    return;
+  }
+  namespace Actions = Game::Systems::CombatActions;
+  auto const id = static_cast<Actions::CombatActionId>(authored->combat_action_id);
+  next.authored_action_id = authored->combat_action_id;
+  next.authored_action_running = authored->action_running;
+  next.authored_action_phase = authored->normalized_action_time;
+  next.authored_action_seen_from_the_ground =
+      authored->action_running &&
+      Game::Systems::CombatRules::blow_is_seen_from_the_ground(
+          &entity,
+          world != nullptr ? world->get_entity(authored->active_target_id) : nullptr);
+  next.authored_action_exchange_outcome = authored->exchange_outcome;
+  if (Actions::is_army_weapon_action(id) &&
+      !next.authored_action_seen_from_the_ground) {
+    next.attack_variant =
+        Animation::swing_variant(next.attack_variant, authored->melee_attack_sequence);
   }
 }
 
@@ -396,6 +408,7 @@ presentation_changed(const CreaturePresentationComponent& current,
          current.is_dying != next.is_dying || current.is_dead != next.is_dead ||
          current.guard_requested != next.guard_requested ||
          current.defensive_layout_locked != next.defensive_layout_locked ||
+         current.defensive_layout_amount != next.defensive_layout_amount ||
          current.hold_requested != next.hold_requested ||
          current.dodge_active != next.dodge_active ||
          current.dodge_phase != next.dodge_phase ||
@@ -404,6 +417,9 @@ presentation_changed(const CreaturePresentationComponent& current,
          current.showcase_active != next.showcase_active ||
          current.showcase_move != next.showcase_move ||
          current.showcase_phase != next.showcase_phase ||
+         current.authored_action_id != next.authored_action_id ||
+         current.authored_action_running != next.authored_action_running ||
+         current.attack_variant != next.attack_variant ||
          current.authored_action_seen_from_the_ground !=
              next.authored_action_seen_from_the_ground;
 }

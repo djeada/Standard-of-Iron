@@ -77,6 +77,9 @@ public:
   auto get_enemies_of(int owner_id) const -> std::vector<int>;
 
   void set_owner_color(int owner_id, float r, float g, float b);
+  // Automatic dyes follow the live colour-vision setting. Explicit choices
+  // keep their exact RGB across palette changes and saves.
+  void set_default_owner_color(int owner_id, const Game::Accessibility::TeamColor& rgb);
   auto get_owner_color(int owner_id) const -> std::array<float, 3>;
 
   auto get_owner_pattern(int owner_id) const -> Game::Accessibility::TeamPattern;

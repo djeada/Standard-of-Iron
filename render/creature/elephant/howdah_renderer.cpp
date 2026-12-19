@@ -18,6 +18,7 @@
 #include "render/frame/draw_context.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/entity_appearance.h"
+#include "render/frame/nation_materials.h"
 #include "render/frame/render_archetype.h"
 #include "render/geom/primitives.h"
 #include "render/geom/sheet_mesh.h"
@@ -32,7 +33,8 @@ enum HowdahSlot : std::uint8_t {
   k_howdah_wood = 2,
   k_howdah_wood_dark = 3,
   k_howdah_bronze = 4,
-  k_howdah_slot_count = 5,
+  k_howdah_ivory = 5,
+  k_howdah_slot_count = 6,
 };
 
 constexpr float k_howdah_half_width = 0.30F;
@@ -123,7 +125,7 @@ auto howdah_archetype() -> const Render::GL::RenderArchetype& {
             cube, motif * box_local_model({}, {0.013F, 0.072F, 0.072F}), k_howdah_trim);
         builder.add_palette_mesh(cube,
                                  motif * box_local_model({}, {0.016F, 0.043F, 0.043F}),
-                                 k_howdah_cloth);
+                                 k_howdah_ivory);
       }
     }
 
@@ -212,11 +214,12 @@ void submit_howdah(const Render::GL::DrawContext& ctx,
     team = Render::entity_color(*ctx.entity);
   }
   std::array<QVector3D, k_howdah_slot_count> const palette{
-      team * 0.68F + QVector3D(0.028F, 0.018F, 0.016F),
-      QVector3D(0.84F, 0.68F, 0.30F),
+      team * 0.40F + profile.variant.howdah_fabric_color * 0.13F,
+      Render::GL::Nation::k_carthage_materials.accent,
       profile.variant.howdah_wood_color * 0.78F,
       profile.variant.howdah_wood_color * 0.42F,
       profile.variant.howdah_metal_color,
+      Render::GL::Nation::k_punic_ivory,
   };
   Render::GL::RenderInstance instance;
   instance.archetype = &howdah_archetype();

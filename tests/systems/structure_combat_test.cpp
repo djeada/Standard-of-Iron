@@ -206,7 +206,11 @@ TEST_F(StructureCombatTest, ArrowHitLeavesStructureHealthAndDamageCuesUntouched)
   auto* structure = add_structure(world, Game::Units::SpawnType::Home, 5.0F, 0.0F);
 
   auto const result = Game::Systems::Combat::apply_unit_damage(
-      &world, structure, 80, archer->get_id(), QVector3D(3.5F, 1.0F, 0.0F));
+      &world,
+      structure,
+      80,
+      archer->get_id(),
+      {.contact_point = QVector3D(3.5F, 1.0F, 0.0F)});
 
   EXPECT_EQ(result.applied_damage, 0);
   EXPECT_EQ(result.previous_health, 1000);

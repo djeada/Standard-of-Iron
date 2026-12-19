@@ -466,8 +466,7 @@ void reserve_slot(const SlotWalk& walk,
     return;
   }
   auto& reserved = *walk.reserved_destinations;
-  float const taken =
-      std::max(0.28F, std::min(walk.spacing * 0.5F, walk.body_radius * 1.25F));
+  float const taken = soldier_place_gap(walk.spacing, walk.body_radius);
   auto available = [&](const QVector3D& p, float gap) {
     if ((pathfinder && !walk.on_open_terrain(p.x(), p.z()) &&
          !soldier_may_stand(*pathfinder, walk.footing, p.x(), p.z())) ||
@@ -1067,9 +1066,7 @@ auto plan_steering(const SlotWalk& walk,
                             ? std::atan2(steering.desired_x, steering.desired_z) *
                                   180.0F / std::numbers::pi_v<float>
                             : timing.desired_facing;
-  steering.facing_target = !walk.engaged && steering.desired_magnitude > facing_speed
-                               ? steering.travel_yaw
-                               : timing.desired_facing;
+  steering.facing_target = walk.engaged ? timing.desired_facing : steering.travel_yaw;
   steering.responding = soldier.turn_response_remaining <= 0.0F;
   steering.acceleration_step = std::max(timing.max_speed, steering.desired_magnitude) /
                                (walk.mounted ? 0.45F : 0.28F) * timing.dt;
@@ -1081,14 +1078,14 @@ void steer_mounted(Soldier& soldier,
                    const Steering& steering,
                    const WalkTiming& timing) {
   float const dt = timing.dt;
+  // Back onto a nearby slot behind the horse without wheeling around.
+  bool const backs_up =
+      steering.responding && aim.distance < k_mounted_slot_behind_distance &&
+      std::abs(signed_yaw_delta(timing.desired_facing, steering.travel_yaw)) >
+          k_mounted_slot_behind_degrees;
   if (steering.responding) {
-    bool const slot_behind =
-        steering.desired_magnitude > 0.25F &&
-        std::abs(signed_yaw_delta(timing.desired_facing, steering.travel_yaw)) >
-            k_mounted_slot_behind_degrees &&
-        aim.distance < k_mounted_slot_behind_distance;
     float const heading_target =
-        slot_behind ? timing.desired_facing : steering.facing_target;
+        backs_up ? timing.desired_facing : steering.facing_target;
     float const ground_speed = Game::Systems::planar_length(soldier.world_velocity_x,
                                                             soldier.world_velocity_z);
     float const arc_rate =
@@ -1104,12 +1101,6 @@ void steer_mounted(Soldier& soldier,
   float const forward_z = std::cos(yaw_radians);
   float const side_x = forward_z;
   float const side_z = -forward_x;
-  // A horse does not ride round to a place just behind it: it backs onto it.
-  bool const backs_up =
-      steering.responding && steering.desired_magnitude > 1.0e-3F &&
-      std::abs(signed_yaw_delta(timing.desired_facing, steering.travel_yaw)) >
-          k_mounted_slot_behind_degrees &&
-      aim.distance < k_mounted_slot_behind_distance;
   float const reverse = backs_up ? -k_mounted_sidestep_speed : 0.0F;
   float forward_speed = std::max(reverse,
                                  soldier.world_velocity_x * forward_x +
@@ -1142,16 +1133,18 @@ void steer_on_foot(const SlotWalk& walk,
                    Steering steering,
                    const WalkTiming& timing) {
   if (steering.responding) {
-    // He turns fast to a new heading and eases onto it. At one fixed rate the
-    // last degree was taken at full speed, so a heading that wavered by a
-    // degree or two had him twitching after it every tick.
+    // Ease into a heading at the same rate on short and long ticks. A
+    // linear gain can take the entire correction on a single hillside step
+    // and make the soldier turn back and forth after every small detour.
     float const off =
         std::abs(signed_yaw_delta(soldier.world_yaw, steering.facing_target));
-    float const rate =
-        std::min((walk.mounted ? 125.0F : 185.0F) * (0.85F + timing.variation * 0.30F),
-                 std::max(k_facing_ease_floor, off * k_facing_ease_gain));
+    float const turn_limit =
+        (walk.mounted ? 125.0F : 185.0F) * (0.85F + timing.variation * 0.30F);
+    float const eased = off * (1.0F - std::exp(-timing.dt * k_facing_ease_gain));
+    float const turn =
+        std::clamp(eased, k_facing_ease_floor * timing.dt, turn_limit * timing.dt);
     soldier.world_yaw =
-        turn_yaw_toward(soldier.world_yaw, steering.facing_target, rate * timing.dt);
+        turn_yaw_toward(soldier.world_yaw, steering.facing_target, turn);
   }
   float const alignment =
       std::cos(signed_yaw_delta(soldier.world_yaw, steering.travel_yaw) *

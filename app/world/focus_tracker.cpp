@@ -130,17 +130,21 @@ auto FocusTracker::describe(const FocusInputs& inputs,
           : 0.0;
   if (auto* entity = world->get_entity(id);
       entity != nullptr && !described.is_building) {
-    const float formation =
+    using Guard = Game::Systems::DefensiveUnitLayoutService;
+    auto percent = [](float value) {
+      return static_cast<int>(std::lround(100.0F * value));
+    };
+    float const formation =
         Game::Formation::ArmyFormationRuntime::damage_taken_multiplier(*entity);
-    const auto guard_percent = [&](bool missile) {
-      const float taken =
-          Game::Systems::DefensiveUnitLayoutService::frontal_damage_multiplier(
-              *entity, missile) *
-          formation;
-      return std::clamp(static_cast<int>(std::lround((1.0F - taken) * 100.0F)), 0, 100);
+    auto guard_percent = [&](bool missile) {
+      float const taken =
+          Guard::frontal_damage_multiplier(*entity, missile) * formation;
+      return std::clamp(percent(1.0F - taken), 0, 100);
     };
     info.melee_guard_percent = guard_percent(false);
     info.missile_guard_percent = guard_percent(true);
+    info.guard_speed_percent = percent(Guard::move_speed_multiplier(*entity));
+    info.guard_attack_percent = percent(Guard::attack_output_multiplier(*entity));
   }
   if (described.is_building) {
     info.defenders = count_defenders(*world, id, unit->owner_id);

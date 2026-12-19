@@ -42,6 +42,9 @@ public:
   void melee_strike(float strike_phase);
   void unarmed_strike(float strike_phase, std::uint8_t variant);
   void grasp_two_handed(const QVector3D& grip_center, float hand_separation);
+  void place_spear_grip(const QVector3D& right_hand,
+                        const QVector3D& direction,
+                        float offhand_along);
   void spear_thrust(float attack_phase);
   void spear_thrust_from_hold(float attack_phase, float hold_depth);
   void construction_saw(float work_phase);
@@ -78,7 +81,11 @@ public:
   void carry_bow();
   void guard_sword_and_shield_for_defense();
   void carry_sword_and_shield();
-  void guard_sword_and_shield_formation(ShieldFormationPose pose, float amount);
+  // kneel_drop is how far the shoulders have sunk for a man kneeling into a
+  // shell; a standing guard leaves it at zero.
+  void guard_sword_and_shield_formation(ShieldFormationPose pose,
+                                        float amount,
+                                        float kneel_drop = 0.0F);
   void look_at(const QVector3D& target);
   void hit_flinch(float intensity);
   void tilt_torso(float side_tilt, float forward_tilt);
@@ -91,7 +98,7 @@ public:
                            Animation::HumanoidReadyWeapon weapon,
                            float reach_scale = 1.0F);
 
-  void melee_reaction(Animation::HumanoidReactionKind kind,
+  void melee_reaction(Animation::HitReactionKind kind,
                       float phase,
                       Animation::HumanoidReadyWeapon weapon,
                       float reach_scale = 1.0F);

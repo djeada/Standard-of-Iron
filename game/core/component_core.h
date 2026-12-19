@@ -49,6 +49,8 @@ inline constexpr float k_hold_kneel_duration = 1.5F;
 
 inline constexpr float k_guard_enter_duration = 1.8F;
 inline constexpr float k_guard_exit_duration = 1.4F;
+inline constexpr float k_shell_raise_duration = 1.0F;
+inline constexpr float k_shell_lower_duration = 0.9F;
 
 inline constexpr float k_guard_default_radius = 10.0F;
 inline constexpr float k_guard_return_threshold = 1.0F;

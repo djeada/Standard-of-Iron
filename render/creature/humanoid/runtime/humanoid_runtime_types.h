@@ -33,7 +33,7 @@ auto shared_guard_shield_pose(
     const Render::Creature::Pipeline::UnitVisualSpec& visual_spec,
     bool formation_active,
     bool guard_mode_active,
-    bool defensive_layout_locked,
+    bool defensive_layout_raised,
     int row,
     int col,
     int rows,

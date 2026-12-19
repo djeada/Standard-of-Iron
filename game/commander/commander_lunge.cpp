@@ -16,6 +16,8 @@ namespace Game::Commander {
 
 namespace {
 
+namespace Actions = Game::Systems::CombatActions;
+
 constexpr float k_strike_body_overlap_radius = 0.16F;
 constexpr float k_strike_recoil_share = 0.45F;
 constexpr float k_strike_circle_share = 0.85F;
@@ -72,57 +74,27 @@ auto resolve_strike_target(Engine::Core::World& world,
           .stop_distance = stop_distance};
 }
 
-auto strike_commit_time(
-    const Game::Systems::CombatActions::CombatActionDefinition& definition) -> float {
-  using Game::Systems::CombatActions::CombatActionEventType;
-  float const active = Game::Systems::CombatActions::action_event_normalized_time(
-      definition, CombatActionEventType::ActiveStart, 0.35F);
-  return Game::Systems::CombatActions::action_event_normalized_time(
-      definition, CombatActionEventType::WeaponTraceStart, active);
-}
-
 auto target_yaw_of(const StrikeTarget& target) -> float {
   return std::atan2(target.dir_x, target.dir_z) * k_radians_to_degrees;
 }
 
-auto inside_cone(const Game::Systems::CombatActions::CombatActionDefinition& definition,
-                 float facing_yaw,
-                 const StrikeTarget& target) -> bool {
-  float const cone = definition.target_assist.cone_degrees;
-  if (cone <= 0.0F) {
-    return true;
-  }
-  return std::abs(signed_angle_delta(target_yaw_of(target), facing_yaw)) <= cone * 0.5F;
+auto inside_cone(const Actions::TargetAssistProfile& assist, float angle) -> bool {
+  return assist.cone_degrees <= 0.0F || std::abs(angle) <= assist.cone_degrees * 0.5F;
 }
 
-struct StrikeCarryWindow {
-  float start{0.0F};
-  float end{0.0F};
-  float recovery_start{0.0F};
-  float exit_safe{0.0F};
-};
-
-auto strike_carry_window(const Game::Systems::CombatActions::CombatActionDefinition&
-                             definition) -> StrikeCarryWindow {
-  using Game::Systems::CombatActions::CombatActionEventType;
-  auto const at = [&](CombatActionEventType type, float fallback) {
-    return Game::Systems::CombatActions::action_event_normalized_time(
-        definition, type, fallback);
-  };
-  bool const authored =
-      definition.movement.end_normalized > definition.movement.start_normalized;
-  float const start = authored ? definition.movement.start_normalized
-                               : at(CombatActionEventType::WindupStart, 0.08F);
-  float const end = authored ? definition.movement.end_normalized
-                             : at(CombatActionEventType::WeaponTraceEnd, 0.60F);
-  return {.start = start,
-          .end = end,
-          .recovery_start = at(CombatActionEventType::RecoveryStart, 0.75F),
-          .exit_safe = at(CombatActionEventType::ExitSafe, 0.92F)};
-}
-
-auto span_fraction(float normalized, float start, float end) -> float {
-  return std::clamp((normalized - start) / std::max(1.0e-4F, end - start), 0.0F, 1.0F);
+void steer_windup(StrikeCarry& carry,
+                  const StrikeTarget& target,
+                  const Actions::TargetAssistProfile& assist,
+                  float view_yaw,
+                  float windup_seconds,
+                  float dt) {
+  float const offset =
+      target.valid ? signed_angle_delta(target_yaw_of(target), view_yaw) : 0.0F;
+  float const limit = assist.maximum_turn_degrees;
+  float const desired =
+      inside_cone(assist, offset) ? std::clamp(offset, -limit, limit) : 0.0F;
+  float const step = limit * dt / std::max(0.08F, windup_seconds);
+  carry.aim_offset += std::clamp(desired - carry.aim_offset, -step, step);
 }
 
 auto strike_drive(float u) -> float {
@@ -136,22 +108,21 @@ struct LungeProgress {
 };
 
 auto lunge_progress(const Engine::Core::RpgCommanderActionComponent& action,
-                    const StrikeCarryWindow& window) -> LungeProgress {
-  float const previous_time =
-      std::min(action.previous_normalized_action_time, action.normalized_action_time);
-  float const before =
-      strike_drive(span_fraction(previous_time, window.start, window.end));
-  float const advanced = strike_drive(span_fraction(
-                             action.normalized_action_time, window.start, window.end)) -
-                         before;
-  float const recoil_advanced =
-      window.exit_safe > window.recovery_start
-          ? span_fraction(action.normalized_action_time,
-                          window.recovery_start,
-                          window.exit_safe) -
-                span_fraction(previous_time, window.recovery_start, window.exit_safe)
-          : 0.0F;
-  return {.before = before, .advanced = advanced, .recoil_advanced = recoil_advanced};
+                    const Actions::MovementProfile& movement,
+                    const Actions::CombatActionTiming& timing) -> LungeProgress {
+  using State = Engine::Core::CombatAnimationState;
+  bool const authored = movement.end_normalized > movement.start_normalized;
+  Actions::ActionPhaseWindow const drive{
+      State::Advance,
+      authored ? movement.start_normalized : timing.windup,
+      authored ? movement.end_normalized : timing.strike_end};
+  auto const recoil = timing.window(State::Recover);
+  float const now = action.normalized_action_time;
+  float const previous = std::min(action.previous_normalized_action_time, now);
+  float const before = strike_drive(drive.progress(previous));
+  return {.before = before,
+          .advanced = strike_drive(drive.progress(now)) - before,
+          .recoil_advanced = recoil.progress(now) - recoil.progress(previous)};
 }
 
 struct LungeMover {
@@ -247,12 +218,12 @@ auto CommanderLunge::apply(Engine::Core::World& world,
                            Engine::Core::Entity& commander,
                            Engine::Core::TransformComponent& transform,
                            CommanderMotor& motor,
-                           bool dodging,
+                           bool rolling,
                            bool airborne,
                            float view_yaw,
                            float dt) -> float {
-  if (dodging) {
-    m_aim_offset = 0.0F;
+  if (rolling) {
+    reset();
     return 0.0F;
   }
   if (dt <= 0.0F) {
@@ -274,14 +245,13 @@ void CommanderLunge::advance(Engine::Core::World& world,
   auto const* action =
       commander.get_component<Engine::Core::RpgCommanderActionComponent>();
   if (action == nullptr || !action->action_running) {
-    m_aim_offset = 0.0F;
+    reset();
     return;
   }
-  auto const* definition = Game::Systems::CombatActions::find_combat_action_definition(
-      static_cast<Game::Systems::CombatActions::CombatActionId>(
-          action->combat_action_id));
+  auto const* definition = Actions::find_combat_action_definition(
+      static_cast<Actions::CombatActionId>(action->combat_action_id));
   if (definition == nullptr) {
-    m_aim_offset = 0.0F;
+    reset();
     return;
   }
 
@@ -292,38 +262,25 @@ void CommanderLunge::advance(Engine::Core::World& world,
       commander,
       *action,
       transform,
-      thrust && definition->role !=
-                    Game::Systems::CombatActions::CommanderActionRole::GapCloser);
-  if (m_aim_sequence != action->melee_attack_sequence) {
-    m_aim_sequence = action->melee_attack_sequence;
-    m_aim_offset = 0.0F;
-  }
-  auto const& assist = definition->target_assist;
-  float const commit = strike_commit_time(*definition);
-  if (assist.maximum_turn_degrees > 0.0F && action->normalized_action_time < commit) {
-    float desired = 0.0F;
-    if (target.valid) {
-      float const off_view = signed_angle_delta(target_yaw_of(target), view_yaw);
-      if (assist.cone_degrees <= 0.0F ||
-          std::abs(off_view) <= assist.cone_degrees * 0.5F) {
-        desired = std::clamp(
-            off_view, -assist.maximum_turn_degrees, assist.maximum_turn_degrees);
-      }
-    }
-    float const windup_seconds = std::max(0.08F, action->action_duration * commit);
-    float const step = assist.maximum_turn_degrees / windup_seconds * dt;
-    m_aim_offset += std::clamp(desired - m_aim_offset, -step, step);
-  }
-
+      thrust && definition->role != Actions::CommanderActionRole::GapCloser);
   if (m_carry.sequence != action->melee_attack_sequence) {
     m_carry = {.sequence = action->melee_attack_sequence};
   }
+  auto const& assist = definition->target_assist;
+  auto const timing = Actions::action_timing(*definition);
+  if (assist.maximum_turn_degrees > 0.0F &&
+      action->normalized_action_time < timing.strike) {
+    steer_windup(
+        m_carry, target, assist, view_yaw, action->action_duration * timing.strike, dt);
+  }
+
   // The cone decides whether a lunge sets off at a man. Once it has, it stays
   // on him: closing at a slant swings him out of the cone in the last step,
   // and letting go there spends the rest of the travel carrying the body
   // straight through him.
   if (target.valid && !m_carry.on_target &&
-      !inside_cone(*definition, transform.rotation.y, target)) {
+      !inside_cone(assist,
+                   signed_angle_delta(target_yaw_of(target), transform.rotation.y))) {
     if (thrust && target.distance <= target.stop_distance) {
       return;
     }
@@ -334,12 +291,7 @@ void CommanderLunge::advance(Engine::Core::World& world,
   if (std::abs(authored_distance) <= 0.01F) {
     return;
   }
-  auto const window = strike_carry_window(*definition);
-  if (window.end <= window.start) {
-    return;
-  }
-
-  auto const progress = lunge_progress(*action, window);
+  auto const progress = lunge_progress(*action, definition->movement, timing);
   if (progress.advanced <= 0.0F && progress.recoil_advanced <= 0.0F) {
     return;
   }

@@ -12,28 +12,10 @@
 #include "../map/map_context.h"
 #include "../systems/nation_id.h"
 #include "../units/spawn_type.h"
+#include "../visuals/skirmish_colors.h"
 #include "utils/resource_utils.h"
 
 namespace Game::Net {
-namespace {
-
-// The colours a nation's sides wear first, as the skirmish screen hands them out.
-auto opening_color(const QString& nation_id, const std::set<int>& used) -> int {
-  const auto preferred =
-      nation_id == QStringLiteral("carthage") ? std::array{1, 7} : std::array{0, 5};
-  for (const int color : preferred) {
-    if (!used.contains(color)) {
-      return color;
-    }
-  }
-  int color = 0;
-  while (used.contains(color)) {
-    ++color;
-  }
-  return color;
-}
-
-} // namespace
 
 auto portable_map_path(const QString& path) -> QString {
   const QString name = QFileInfo(path).fileName();
@@ -118,7 +100,7 @@ auto lobby_for_map(const QString& map_path,
         seat.nation_locked = true;
       }
     }
-    seat.color = opening_color(seat.nation_id, colors);
+    seat.color = Game::Visuals::preferred_player_color_index(seat.nation_id, colors);
     colors.insert(seat.color);
     if (const auto home = home_bases.find(owner); home != home_bases.end()) {
       seat.base_key = home->second;

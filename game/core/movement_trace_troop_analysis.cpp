@@ -57,11 +57,9 @@ void record_summary(MovementEntitySummary& summary, const MovementTroopSample& s
 
 void finish_entity(MovementEntitySummary& summary,
                    const MovementGateThresholds& thresholds,
+                   const StallDetector& stall,
                    FindingSink& sink) {
-  bool const ended_while_stalled =
-      summary.max_stall_seconds > thresholds.progress_stall_window_seconds;
-  if (thresholds.require_terminal_outcomes &&
-      is_active_movement_state(summary.final_state) && ended_while_stalled) {
+  if (thresholds.require_terminal_outcomes && stall.stalled()) {
     sink.add(MovementFindingKind::MissingTerminalOutcome,
              summary.entity_id,
              0,
@@ -87,38 +85,35 @@ void walk_entity(EntityID entity_id,
 
   DetectorEnv const env{thresholds, sink, summary, step};
   EntityDetectors detectors;
-  bool has_previous = false;
-  std::uint64_t previous_tick = 0;
-  std::uint64_t command_sequence = 0;
+  const MovementTroopSample* previous = nullptr;
 
   for (auto const* sample_ptr : samples) {
     auto const& sample = *sample_ptr;
     float const dt =
-        has_previous
-            ? std::max(step, static_cast<float>(sample.tick - previous_tick) * step)
+        previous != nullptr
+            ? std::max(step, static_cast<float>(sample.tick - previous->tick) * step)
             : step;
     record_summary(summary, sample);
 
-    bool const new_order = sample.command_sequence != command_sequence;
+    bool const new_order =
+        previous == nullptr || sample.command_sequence != previous->command_sequence;
     if (new_order) {
-      command_sequence = sample.command_sequence;
       detectors.begin_order();
     }
 
     SampleFrame const frame{sample,
                             dt,
                             accepted_speed(sample),
-                            has_previous,
+                            previous,
                             new_order,
                             is_active_movement_state(sample.state),
                             state_claims_travel(sample.presentation_state)};
     detectors.observe(frame, env);
 
-    previous_tick = sample.tick;
-    has_previous = true;
+    previous = sample_ptr;
   }
 
-  finish_entity(summary, thresholds, sink);
+  finish_entity(summary, thresholds, detectors.stall, sink);
   summary.findings = static_cast<std::uint32_t>(sink.finding_count() - findings_before);
   analysis.entities.push_back(summary);
 }

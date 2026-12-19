@@ -5440,24 +5440,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Охват</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>Они бьются с тем, что войдёт в %1 от точки, и бросают цель, которая её покинет.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>Потом</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>После боя они возвращаются на свою точку.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>Отпустить</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>Нажмите «Охрана» ещё раз или отдайте приказ идти либо атаковать. «Стоп» этого не снимает.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5470,10 +5454,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>vs Hold</source>
         <translation>против «Держать»</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>Охраняющие выходят навстречу врагу; «Держать» не двигается никогда.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -5706,10 +5686,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Guard</source>
         <translation>Охрана</translation>
-    </message>
-    <message>
-        <source>Anchor troops to a spot. They step out to meet what comes near, then walk back.</source>
-        <translation>Закрепите отряды на точке. Они выходят навстречу тому, что подойдёт, и возвращаются.</translation>
     </message>
     <message>
         <source>Guard is not available for the current selection</source>
@@ -6222,6 +6198,26 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Select at least two fighting units to form up</source>
         <translation>Выберите хотя бы два боевых отряда для построения</translation>
+    </message>
+    <message>
+        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
+        <translation>Удерживать позицию. Римские и карфагенские мечники поднимают щиты. Они могут идти вперёд, но движутся медленнее и наносят меньше урона в ближнем бою.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>Большинство стражей преследуют врагов в радиусе %1 от поста, затем возвращаются.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>Римские и карфагенские мечники держат строй. Щёлкните по земле правой кнопкой мыши, чтобы идти с поднятыми щитами.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Снова нажмите «Охрана» или прикажите атаковать. Отрядам без строя щитов достаточно приказа двигаться.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>По команде «Держать» лучники и копейщики остаются на месте.</translation>
     </message>
 </context>
 <context>
@@ -6791,10 +6787,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Охрана — держать точку</translation>
     </message>
     <message>
-        <source>Press Guard, then left-click the ground the troops should hold. They fight anything that comes within about 10 m of that spot, let go of anything that runs past it, and walk back once the fight is over. Press Guard again, or give a move or attack order, to release them; Stop alone will not lift it. Any soldier can guard.</source>
-        <translation>Нажмите «Охрана», затем щёлкните левой по земле, которую отряды должны держать. Они бьются со всем, что подойдёт примерно на 10 м к точке, отпускают то, что пробежало мимо, и возвращаются, когда бой окончен. Нажмите «Охрана» ещё раз или отдайте приказ идти либо атаковать, чтобы их отпустить; один лишь «Стоп» этого не снимет. Охранять может любой воин.</translation>
-    </message>
-    <message>
         <source>Hold - stand fast</source>
         <translation>Держать — ни шагу назад</translation>
     </message>
@@ -7037,6 +7029,10 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Hide tutorial card</source>
         <translation>Скрыть карточку обучения</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
+        <translation>Выберите «Охрана» и щёлкните по месту, которое нужно защитить. Большинство отрядов преследуют врагов поблизости и возвращаются на пост. Римские мечники образуют «черепаху», смыкая щиты над головой. Карфагеняне строятся в более подвижную стену щитов без защиты сверху. Повернитесь к лучникам и щёлкните правой кнопкой мыши, чтобы идти с поднятыми щитами. Оба строя движутся медленнее и наносят меньше урона в ближнем бою. Снова выберите «Охрана», чтобы разомкнуть ряды.</translation>
     </message>
 </context>
 <context>
@@ -7372,10 +7368,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Защита фронта: нет – открыт для лобовой атаки</translation>
     </message>
     <message>
-        <source>Front guard: -%1% melee, -%2% arrows</source>
-        <translation>Защита фронта: -%1% ближний бой, -%2% стрелы</translation>
-    </message>
-    <message>
         <source>Strong: %1</source>
         <translation>Силён: %1</translation>
     </message>
@@ -7394,6 +7386,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>%1 units, %2 types</source>
         <translation>Бойцов: %1, типов: %2</translation>
+    </message>
+    <message>
+        <source>Front guard reduces melee by %1% and arrows by %2%</source>
+        <translation>Защита спереди снижает урон в ближнем бою на %1%, а от стрел на %2%</translation>
+    </message>
+    <message>
+        <source>Speed %1%  ·  Melee damage %2%</source>
+        <translation>Скорость %1%  ·  Урон в ближнем бою %2%</translation>
     </message>
 </context>
 <context>

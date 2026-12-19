@@ -16,6 +16,7 @@
 #include "commander_signature_effects.h"
 #include "damage_application.h"
 #include "damage_processor.h"
+#include "formation_casualties.h"
 #include "game/util/planar_math.h"
 #include "melee_exchange.h"
 
@@ -23,54 +24,78 @@ namespace Game::Systems::Combat {
 
 namespace {
 
+// Army blows resolve once at the contact event. Keep the wound, sound and
+// hit reaction on the same pair of soldiers even if a casualty closes the rank.
+[[nodiscard]] auto exchange_contact(Engine::Core::Entity& attacker,
+                                    Engine::Core::Entity& target,
+                                    const Engine::Core::TransformComponent& from,
+                                    const Engine::Core::TransformComponent& to,
+                                    std::optional<std::uint16_t> slot,
+                                    bool on_shield) -> QVector3D {
+  auto const* unit = target.get_component<Engine::Core::UnitComponent>();
+  bool const mounted = unit != nullptr && Game::Units::is_cavalry(unit->spawn_type);
+  float const scale = std::max(0.05F, to.scale.y);
+  float const height = mounted ? 1.58F : (on_shield ? 1.24F : 1.12F);
+  QVector3D point(to.position.x, to.position.y + scale * height, to.position.z);
+  auto const* formation =
+      target.get_component<Engine::Core::FormationPresentationComponent>();
+  if (slot && formation && *slot < formation->soldiers.size() &&
+      formation->soldiers[*slot].world_motion_valid) {
+    auto const& soldier = formation->soldiers[*slot];
+    point = {soldier.world_x, point.y() + soldier.elevation, soldier.world_z};
+  } else if (slot) {
+    auto const body = RpgCombat::resolve_soldier_target(target, *slot);
+    if (body && body->soldier_slot == *slot) {
+      point.setX(body->position.x());
+      point.setZ(body->position.z());
+    }
+  }
+
+  QVector3D origin(from.position.x, point.y(), from.position.z);
+  if (auto const carrier =
+          RpgCombat::resolve_damage_carrier(attacker, target.get_id())) {
+    origin.setX(carrier->position.x());
+    origin.setZ(carrier->position.z());
+  }
+  auto const toward_blade = origin - point;
+  float const depth = scale * (on_shield ? 0.41F : 0.22F);
+  return point + toward_blade.normalized() * std::min(depth, toward_blade.length());
+}
+
 void present_melee_exchange(Engine::Core::World& world,
                             Engine::Core::Entity& attacker,
                             Engine::Core::Entity& target,
-                            const Engine::Core::TransformComponent& attacker_transform,
-                            const Engine::Core::TransformComponent& target_transform,
                             const MeleeExchangeBeat& beat,
-                            float reach) {
-  auto const* target_unit = target.get_component<Engine::Core::UnitComponent>();
-  if (target_unit == nullptr || target_unit->health <= 0) {
+                            const HitManner& hit) {
+  using Outcome = Engine::Core::RpgContactOutcome;
+  if (!hit.contact_point) {
     return;
   }
-  if (beat.outcome == MeleeExchangeOutcome::Clean ||
-      beat.outcome == MeleeExchangeOutcome::Plain) {
-
-    return;
-  }
-  apply_melee_reaction_feedback(
-      &world, &target, attacker.get_id(), beat.target_reaction);
-
-  float const dx = target_transform.position.x - attacker_transform.position.x;
-  float const dz = target_transform.position.z - attacker_transform.position.z;
-  float const distance = std::max(0.001F, Game::Systems::planar_length(dx, dz));
-  float const contact_reach =
-      std::min(distance * 0.72F, std::max(0.35F, reach * 0.55F));
-  QVector3D const contact_point(
-      attacker_transform.position.x + dx / distance * contact_reach,
-      attacker_transform.position.y + 1.05F,
-      attacker_transform.position.z + dz / distance * contact_reach);
+  auto const& point = *hit.contact_point;
   switch (beat.outcome) {
   case MeleeExchangeOutcome::Blocked:
-    queue_melee_contact_burst(
-        target, contact_point, Engine::Core::RpgContactOutcome::Block, 0.9F);
+    queue_melee_contact_burst(target, point, Outcome::Block, 0.90F);
     break;
   case MeleeExchangeOutcome::Evaded:
-    queue_melee_contact_burst(
-        target, contact_point, Engine::Core::RpgContactOutcome::Dodge, 0.6F);
+    // An evasion is the one beat with no damage to drive the reaction.
+    apply_hit_feedback(&target, attacker.get_id(), &world, hit);
+    publish_formation_hit(
+        target, attacker.get_id(), hit.soldier_slot, hit.reaction, &world, point);
+    queue_melee_contact_burst(target, point, Outcome::Dodge, 0.60F);
     break;
   case MeleeExchangeOutcome::Heavy:
-    queue_melee_contact_burst(
-        target, contact_point, Engine::Core::RpgContactOutcome::Damage, 1.1F);
+    queue_melee_contact_burst(target, point, Outcome::Damage, 1.25F);
     break;
   case MeleeExchangeOutcome::Clean:
   case MeleeExchangeOutcome::Plain:
+    queue_melee_contact_burst(target, point, Outcome::Damage, 0.72F);
     break;
   }
   if (beat.attacker_recoils) {
-    apply_hit_feedback(
-        &attacker, target.get_id(), &world, Engine::Core::HitReactionKind::Recoil);
+    apply_hit_feedback(&attacker,
+                       target.get_id(),
+                       &world,
+                       {.reaction = Engine::Core::HitReactionKind::Recoil});
   }
 }
 
@@ -219,7 +244,8 @@ void resolve_rts_melee_contact(
     Engine::Core::Entity& attacker,
     Engine::Core::RpgCommanderActionComponent& action,
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
-    Engine::Core::Entity& target) {
+    Engine::Core::Entity& target,
+    HitManner hit) {
   auto* attacker_transform = attacker.get_component<Engine::Core::TransformComponent>();
   auto* target_transform = target.get_component<Engine::Core::TransformComponent>();
   if (attacker_transform == nullptr || target_transform == nullptr) {
@@ -238,23 +264,33 @@ void resolve_rts_melee_contact(
     return;
   }
 
-  auto const beat =
-      signature_strike
-          ? MeleeExchangeBeat{}
-          : melee_exchange_beat_for_outcome(
-                static_cast<MeleeExchangeOutcome>(action.exchange_outcome));
+  auto const beat = signature_strike
+                        ? MeleeExchangeBeat{}
+                        : melee_exchange_beat_for_outcome(action.exchange_outcome);
   int const base_damage = std::max(1, action.requested_damage);
   int const strike_damage =
       signature_strike ? base_damage : melee_exchange_damage(base_damage, beat);
   int const damage = melee_damage_against(target, strike_damage);
+  hit.reaction = beat.target_reaction;
+  if (!hit.contact_point && !is_building(&target)) {
+    hit.soldier_slot = preferred_formation_hit_slot(&target, &attacker);
+    hit.contact_point =
+        exchange_contact(attacker,
+                         target,
+                         *attacker_transform,
+                         *target_transform,
+                         hit.soldier_slot,
+                         hit.reaction == Engine::Core::HitReactionKind::Block);
+  }
   if (damage > 0) {
-    deal_damage(&world, &target, damage, attacker.get_id());
+    deal_damage(&world, &target, damage, attacker.get_id(), hit);
   }
   record_melee_hit_on_action(action, target.get_id(), damage);
+  action.last_hit_soldier_slot = hit.soldier_slot.value_or(
+      Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot);
 
   if (!signature_strike) {
-    present_melee_exchange(
-        world, attacker, target, *attacker_transform, *target_transform, beat, reach);
+    present_melee_exchange(world, attacker, target, beat, hit);
     return;
   }
   apply_commander_signature_effects(

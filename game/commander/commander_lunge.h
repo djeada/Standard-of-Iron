@@ -18,6 +18,7 @@ struct StrikeCarry {
   float delivered = 0.0F;
   // The lunge has already been driven at its man this strike.
   bool on_target = false;
+  float aim_offset = 0.0F;
 };
 
 class CommanderLunge {
@@ -26,18 +27,14 @@ public:
                            Engine::Core::Entity& commander,
                            Engine::Core::TransformComponent& transform,
                            CommanderMotor& motor,
-                           bool dodging,
+                           bool rolling,
                            bool airborne,
                            float view_yaw,
                            float dt) -> float;
 
-  [[nodiscard]] auto aim_offset() const -> float { return m_aim_offset; }
+  [[nodiscard]] auto aim_offset() const -> float { return m_carry.aim_offset; }
 
-  void reset() {
-    m_carry = {};
-    m_aim_offset = 0.0F;
-    m_aim_sequence = 0xFFU;
-  }
+  void reset() { m_carry = {}; }
 
 private:
   friend class CommanderRuntime;
@@ -51,8 +48,6 @@ private:
                float dt);
 
   StrikeCarry m_carry;
-  float m_aim_offset = 0.0F;
-  std::uint8_t m_aim_sequence = 0xFFU;
 };
 
 } // namespace Game::Commander

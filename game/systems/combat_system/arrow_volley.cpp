@@ -12,6 +12,7 @@
 #include "../../visuals/team_colors.h"
 #include "../combat_actions/combat_action_definition.h"
 #include "../combat_rules.h"
+#include "../defensive_unit_layout_service.h"
 #include "../projectile_system.h"
 #include "../rpg_combat_system/rpg_commander_damage.h"
 #include "../rpg_combat_system/rpg_targeting.h"
@@ -37,6 +38,7 @@ struct VolleyGeometry {
   QVector3D target_pos;
   QVector3D direction;
   QVector3D color;
+  std::optional<float> shield_y;
   bool target_is_structure = false;
   StructureAttackProfile structure_profile;
 };
@@ -226,7 +228,7 @@ void spawn_volley_arrow(Engine::Core::Entity* attacker,
   QVector3D const start = a_pos +
                           QVector3D(0.0F, Constants::k_arrow_start_height, 0.0F) +
                           dir * Constants::k_arrow_start_offset + start_offset;
-  QVector3D const end =
+  QVector3D end =
       geometry.target_is_structure
           ? structure_impact_point(*target,
                                    a_pos,
@@ -235,6 +237,10 @@ void spawn_volley_arrow(Engine::Core::Entity* attacker,
                                        target_height * 0.35F)
           : t_pos + dir * Constants::k_arrow_target_offset +
                 QVector3D(0.0F, Constants::k_arrow_target_offset, 0.0F) + end_offset;
+
+  if (geometry.shield_y) {
+    end.setY(*geometry.shield_y);
+  }
 
   bool const damage_carrier = i == volley.arrow_count / 2;
   auto const missile = missile_profile(*attacker, volley.style);
@@ -305,6 +311,7 @@ void spawn_rts_arrow_volley(Engine::Core::Entity* attacker,
     return;
   }
 
+  geometry.shield_y = DefensiveUnitLayoutService::shield_surface_y(*target);
   geometry.structure_profile = structure_attack_profile(attacker);
   QVector3D const central_aim =
       geometry.target_is_structure

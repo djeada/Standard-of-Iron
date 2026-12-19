@@ -300,33 +300,15 @@ void main() {
     color = dust_color * mix(0.88, 1.08, age);
     frag_color = vec4(color, alpha);
   } else if (u_effect_type == 5) {
-    float along = clamp(v_texcoord.x, 0.0, 1.0);
+    float along = v_texcoord.x;
     float across = abs(v_texcoord.y * 2.0 - 1.0);
-    float spark_age = clamp(effect_time * 3.0, 0.0, 1.0);
-
-    vec3 accent = max(dust_color, vec3(0.02));
-
-    vec3 white_hot = mix(accent * 2.6, vec3(3.0, 2.8, 2.4), 0.42);
-    vec3 hot_accent = accent * 2.4;
-    vec3 cool_accent = accent * 0.85;
-
-    float core_heat = pow(max(0.0, 1.0 - along), 2.0);
-    color = mix(hot_accent, white_hot, core_heat * (1.0 - spark_age * 0.6));
-    color = mix(color, cool_accent, along * spark_age);
-
-    float glint = pow(max(0.0,
-                          sin(v_texcoord.x * 40.0 + effect_time * 25.0) *
-                              sin(v_texcoord.y * 30.0 - effect_time * 18.0)),
-                      8.0);
-    color += mix(vec3(2.0, 1.8, 1.2), accent * 3.2, 0.5) * glint * (1.0 - spark_age);
-
-    color *= v_intensity * 1.4;
-    color = clamp(color, 0.0, 4.0);
-
-    float edge_fade = 1.0 - smoothstep(0.55, 1.0, across);
-    float tip_fade = 1.0 - smoothstep(0.72, 1.0, along);
-    float spark_alpha = v_alpha * edge_fade * (0.72 + 0.28 * tip_fade);
-    frag_color = vec4(color, clamp(spark_alpha, 0.0, 1.0));
+    float hot = 1.0 - smoothstep(0.0, 0.115, effect_time);
+    vec3 core = mix(dust_color * 2.30, vec3(3.2, 2.95, 2.44), hot * 0.52);
+    vec3 radiance = mix(dust_color, core, smoothstep(0.05, 0.82, along));
+    float edge = 1.0 - smoothstep(0.34, 1.0, across);
+    float energy = v_alpha * edge * mix(0.35 + hot * 0.45, 1.0, along);
+    // This pass uses GL_ONE for the source, so RGB must fade with coverage.
+    frag_color = vec4(radiance * energy, clamp(energy * 0.45, 0.0, 0.8));
   } else if (u_effect_type == 6) {
     float t = clamp(effect_time, 0.0, 1.0);
     float across = clamp(v_texcoord.y, 0.0, 1.0);

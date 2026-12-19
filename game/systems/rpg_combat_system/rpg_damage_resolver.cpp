@@ -15,9 +15,7 @@ RpgDamageResult resolve_rpg_damage(Engine::Core::World* world,
                                    int raw_damage,
                                    Engine::Core::EntityID attacker_id,
                                    Engine::Core::BodyRegion struck,
-                                   std::optional<QVector3D> contact_point,
-                                   float impact_speed,
-                                   Combat::HitManner manner) {
+                                   const Combat::HitManner& manner) {
   RpgDamageResult result;
   if (target == nullptr || raw_damage <= 0) {
     return result;
@@ -63,14 +61,8 @@ RpgDamageResult resolve_rpg_damage(Engine::Core::World* world,
                        static_cast<int>(std::lround(static_cast<float>(effective) *
                                                     region_damage_scale(struck))));
 
-  auto const application = Game::Systems::Combat::apply_unit_damage(world,
-                                                                    target,
-                                                                    effective,
-                                                                    attacker_id,
-                                                                    contact_point,
-                                                                    std::nullopt,
-                                                                    impact_speed,
-                                                                    manner);
+  auto const application = Game::Systems::Combat::apply_unit_damage(
+      world, target, effective, attacker_id, manner);
   result.effective_damage = application.applied_damage;
   result.killed = application.killed;
   rpg->region_damage[static_cast<std::size_t>(struck)] +=

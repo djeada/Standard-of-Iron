@@ -14,6 +14,7 @@
 #include "../map/terrain_service.h"
 #include "arrow_projectile.h"
 #include "combat_system/combat_hit_resolver.h"
+#include "defensive_unit_layout_service.h"
 #include "stone_projectile.h"
 
 namespace Game::Systems {
@@ -74,7 +75,7 @@ auto impact_cue_for(ProjectileKind kind,
 constexpr float k_projectile_escape_radius = 1.5F;
 
 auto target_escaped_impact(const Engine::Core::Entity* target,
-                           Projectile* projectile) -> bool {
+                           const Projectile* projectile) -> bool {
   if (target == nullptr || projectile == nullptr) {
     return true;
   }
@@ -215,7 +216,7 @@ void confirm_commander_hit(Engine::Core::World& world,
 
 [[nodiscard]] auto
 valid_direct_target(Engine::Core::World* world,
-                    Projectile* projectile) -> Engine::Core::Entity* {
+                    const Projectile* projectile) -> Engine::Core::Entity* {
   if (world == nullptr || projectile == nullptr || projectile->get_target_id() == 0) {
     return nullptr;
   }
@@ -236,6 +237,24 @@ valid_direct_target(Engine::Core::World* world,
 
 ProjectileSystem::ProjectileSystem()
     : m_arrow_config(GameConfig::instance().arrow()) {
+}
+
+void ProjectileSystem::discard_effects() {
+  m_impacts.clear();
+  m_spent.clear();
+  m_pending_launch_cues.clear();
+}
+
+void ProjectileSystem::clear_for_world(Engine::Core::World& world) {
+  auto* system = world.get_system<ProjectileSystem>();
+  if (system == nullptr) {
+    return;
+  }
+  system->m_projectiles.clear();
+  system->m_arrow_spawn_sequence = 0;
+  system->m_impact_sequence = 0;
+  system->discard_effects();
+  system->publish_render_views(&world);
 }
 
 void ProjectileSystem::spawn_arrow(const QVector3D& start,
@@ -410,8 +429,7 @@ void ProjectileSystem::update(Engine::Core::World* world, float delta_time) {
     }
     projectile->update(delta_time);
     if (projectile->get_progress() >= k_min_progress_for_impact) {
-      auto const resolution = resolve_impact(world, projectile.get());
-      publish_impact(world, *projectile, resolution);
+      publish_impact(world, *projectile);
       projectile->deactivate();
     }
   }
@@ -484,81 +502,95 @@ void ProjectileSystem::publish_render_views(Engine::Core::World* world) {
 
   frame.spent_projectiles = m_spent;
 
-  frame.projectile_impacts = m_impacts;
+  frame.projectile_impacts.clear();
+  frame.projectile_impacts.reserve(m_impacts.size());
   frame.impact_attacker_owners.clear();
   frame.impact_target_owners.clear();
   frame.impact_attacker_owners.reserve(m_impacts.size());
   frame.impact_target_owners.reserve(m_impacts.size());
   for (const auto& impact : m_impacts) {
+    // The combat contact already supplies the flash at the shield.
+    if (impact.shield_contact) {
+      continue;
+    }
+    frame.projectile_impacts.push_back(impact);
     frame.impact_attacker_owners.push_back(owner_of(impact.attacker_id));
     frame.impact_target_owners.push_back(owner_of(impact.target_id));
   }
 }
 
-auto ProjectileSystem::resolve_impact(Engine::Core::World* world,
-                                      Projectile* projectile) -> ImpactResolution {
-  ImpactResolution resolution;
-  if (projectile == nullptr || world == nullptr) {
-    return resolution;
+namespace {
+void resolve_impact(Engine::Core::World* world,
+                    const Projectile& projectile,
+                    const ArrowProjectile* arrow_projectile,
+                    ProjectileImpactEvent& impact) {
+  if (world == nullptr) {
+    return;
+  }
+  if (arrow_projectile != nullptr &&
+      arrow_projectile->get_kind() == ProjectileKind::Fireball) {
+    impact.hit_target = valid_direct_target(world, &projectile) != nullptr;
+    if (projectile.should_apply_damage()) {
+      auto const area_result =
+          Game::Systems::Combat::resolve_projectile_area_impact_hit(
+              world,
+              {.attacker_id = projectile.get_attacker_id(),
+               .primary_target_id = projectile.get_target_id(),
+               .impact_point = projectile.get_end(),
+               .projectile_kind = arrow_projectile->get_kind(),
+               .explicit_raw_damage = projectile.get_damage(),
+               .radius = arrow_projectile->impact_radius(),
+               .splash_damage_multiplier = arrow_projectile->splash_damage_multiplier(),
+               .friendly_fire = arrow_projectile->friendly_fire()});
+      impact.damage_applied =
+          area_result.applied_hits > 0 || area_result.fire_patch_spawned;
+    }
+    return;
   }
 
-  auto* arrow_projectile = dynamic_cast<ArrowProjectile*>(projectile);
-  if (arrow_projectile != nullptr) {
-    if (arrow_projectile->get_kind() == ProjectileKind::Fireball) {
-      resolution.hit_target = valid_direct_target(world, projectile) != nullptr;
-      if (projectile->should_apply_damage()) {
-        auto const area_result =
-            Game::Systems::Combat::resolve_projectile_area_impact_hit(
-                world,
-                {.attacker_id = projectile->get_attacker_id(),
-                 .primary_target_id = projectile->get_target_id(),
-                 .impact_point = projectile->get_end(),
-                 .projectile_kind = arrow_projectile->get_kind(),
-                 .explicit_raw_damage = projectile->get_damage(),
-                 .radius = arrow_projectile->impact_radius(),
-                 .splash_damage_multiplier =
-                     arrow_projectile->splash_damage_multiplier(),
-                 .friendly_fire = arrow_projectile->friendly_fire()});
-        resolution.damage_applied =
-            area_result.applied_hits > 0 || area_result.fire_patch_spawned;
-      }
-      return resolution;
-    }
+  auto* target = valid_direct_target(world, &projectile);
+  impact.hit_target = target != nullptr;
+  if (target == nullptr) {
+    return;
   }
-
-  auto* target = valid_direct_target(world, projectile);
-  resolution.hit_target = target != nullptr;
-  if (target != nullptr && projectile->should_apply_damage()) {
-    const bool aimed = arrow_projectile != nullptr &&
-                       arrow_projectile->visual_style() == ArrowVisualStyle::Aimed;
-    auto const hit = apply_projectile_damage(world,
-                                             target,
-                                             projectile->get_damage(),
-                                             projectile->get_attacker_id(),
-                                             projectile->get_start(),
-                                             projectile->get_end(),
-                                             projectile->get_kind(),
-                                             projectile->get_speed(),
-                                             aimed);
-    resolution.damage_applied = hit.applied();
-    resolution.hit_target = !hit.damage.dodged();
-    resolution.shield_contact = hit.damage.blocked();
-    if (resolution.damage_applied || resolution.shield_contact) {
-      confirm_commander_hit(*world, hit);
-    }
+  if (!projectile.should_apply_damage()) {
+    // The other arrows in a volley are visual companions to one hit.
+    // They, too, should stop at the roof instead of sticking in the ground.
+    impact.shield_contact =
+        is_shieldable_missile(projectile.get_kind()) &&
+        DefensiveUnitLayoutService::damage_multiplier(
+            *target, {.is_missile = true, .attack_origin = projectile.get_start()}) <
+            1.0F;
+    return;
   }
-  return resolution;
+  auto const hit = apply_projectile_damage(world,
+                                           target,
+                                           projectile.get_damage(),
+                                           projectile.get_attacker_id(),
+                                           projectile.get_start(),
+                                           projectile.get_end(),
+                                           projectile.get_kind(),
+                                           projectile.get_speed(),
+                                           impact.aimed_shot);
+  impact.damage_applied = hit.applied();
+  impact.hit_target = !hit.damage.dodged();
+  impact.shield_contact = hit.damage.blocked();
+  if (impact.shield_contact) {
+    impact.position = hit.contact.contact_point;
+  }
+  if (impact.damage_applied || impact.shield_contact) {
+    confirm_commander_hit(*world, hit);
+  }
 }
 
+} // namespace
+
 void ProjectileSystem::publish_impact(Engine::Core::World* world,
-                                      const Projectile& projectile,
-                                      const ImpactResolution& resolution) {
-  bool ballista_bolt = false;
-  bool aimed_shot = false;
-  if (auto const* arrow = dynamic_cast<const ArrowProjectile*>(&projectile)) {
-    ballista_bolt = arrow->is_ballista_bolt();
-    aimed_shot = arrow->visual_style() == ArrowVisualStyle::Aimed;
-  }
+                                      const Projectile& projectile) {
+  auto const* arrow = dynamic_cast<const ArrowProjectile*>(&projectile);
+  bool const ballista_bolt = arrow != nullptr && arrow->is_ballista_bolt();
+  bool const aimed_shot =
+      arrow != nullptr && arrow->visual_style() == ArrowVisualStyle::Aimed;
   QVector3D incoming_direction = projectile.get_end() - projectile.get_start();
   // Tangent to the rendered parabola at t=1.
   incoming_direction.setY(incoming_direction.y() - 4.0F * projectile.get_arc_height());
@@ -567,7 +599,7 @@ void ProjectileSystem::publish_impact(Engine::Core::World* world,
   } else {
     incoming_direction = QVector3D(0.0F, -1.0F, 0.0F);
   }
-  m_impacts.push_back({
+  ProjectileImpactEvent impact{
       .sequence = ++m_impact_sequence,
       .position = projectile.get_end(),
       .incoming_direction = incoming_direction,
@@ -579,19 +611,21 @@ void ProjectileSystem::publish_impact(Engine::Core::World* world,
       .scale = projectile.get_scale(),
       .ballista_bolt = ballista_bolt,
       .aimed_shot = aimed_shot,
-      .hit_target = resolution.hit_target,
-      .damage_applied = resolution.damage_applied,
       .attacker_id = projectile.get_attacker_id(),
       .target_id = projectile.get_target_id(),
-  });
+  };
 
-  if (const char* impact_cue = resolution.shield_contact
-                                   ? nullptr
-                                   : impact_cue_for(projectile.get_kind(),
-                                                    ballista_bolt,
-                                                    aimed_shot,
-                                                    resolution.hit_target,
-                                                    resolution.damage_applied)) {
+  resolve_impact(world, projectile, arrow, impact);
+  m_impacts.push_back(impact);
+  if (impact.shield_contact) {
+    return;
+  }
+
+  if (const char* impact_cue = impact_cue_for(projectile.get_kind(),
+                                              ballista_bolt,
+                                              aimed_shot,
+                                              impact.hit_target,
+                                              impact.damage_applied)) {
     Engine::Core::AudioCueEvent cue(impact_cue);
     QVector3D const where = projectile.get_end();
     cue.at(where.x(), where.y(), where.z());

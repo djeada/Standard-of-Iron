@@ -2675,7 +2675,7 @@ TEST(AnimationCoreGuardManifest, RomanInteriorFormationUsesTopShield) {
       .has_left_hand_shield = true,
       .infantry_formation_unit = true,
       .formation_active = true,
-      .defensive_layout_locked = true,
+      .defensive_layout_raised = true,
       .shield_family = Animation::GuardShieldFamily::Roman,
       .row = 1,
       .col = 1,
@@ -2686,14 +2686,14 @@ TEST(AnimationCoreGuardManifest, RomanInteriorFormationUsesTopShield) {
   EXPECT_EQ(pose, Animation::ShieldFormationPose::RomanTop);
 }
 
-TEST(AnimationCoreGuardManifest, TheShieldRoofWaitsForTheTestudoToLockIn) {
-  auto const inputs_for = [](bool locked) {
+TEST(AnimationCoreGuardManifest, TheShieldRoofBelongsToTheShellNotToTheGuardOrder) {
+  auto const inputs_for = [](bool guarding, bool raised) {
     return Animation::HumanoidGuardShieldPoseInputs{
         .has_left_hand_shield = true,
         .infantry_formation_unit = true,
-        .formation_active = true,
-        .guard_mode_active = true,
-        .defensive_layout_locked = locked,
+        .formation_active = guarding,
+        .guard_mode_active = guarding,
+        .defensive_layout_raised = raised,
         .shield_family = Animation::GuardShieldFamily::Roman,
         .row = 1,
         .col = 1,
@@ -2702,11 +2702,49 @@ TEST(AnimationCoreGuardManifest, TheShieldRoofWaitsForTheTestudoToLockIn) {
     };
   };
 
-  EXPECT_EQ(Animation::resolve_humanoid_guard_shield_pose(inputs_for(false)),
+  EXPECT_EQ(Animation::resolve_humanoid_guard_shield_pose(inputs_for(true, false)),
             Animation::ShieldFormationPose::RomanFront)
       << "guard mode alone must not raise shields overhead";
-  EXPECT_EQ(Animation::resolve_humanoid_guard_shield_pose(inputs_for(true)),
+  EXPECT_EQ(Animation::resolve_humanoid_guard_shield_pose(inputs_for(true, true)),
             Animation::ShieldFormationPose::RomanTop);
+  EXPECT_EQ(Animation::resolve_humanoid_guard_shield_pose(inputs_for(false, true)),
+            Animation::ShieldFormationPose::RomanTop)
+      << "a man keeps his place in the roof while the shell comes down, after the "
+         "guard order that raised it has ended; dropping to the front pose there "
+         "snapped every roof shield in one frame";
+}
+
+TEST(AnimationCoreGuardManifest, TheShellGoesUpFromTheFrontRankBack) {
+  using Animation::formation_shell_rank_amount;
+  constexpr int k_rows = 4;
+  constexpr int k_front = k_rows - 1;
+  constexpr int k_rear = 0;
+
+  for (int row = 0; row < k_rows; ++row) {
+    EXPECT_FLOAT_EQ(formation_shell_rank_amount(0.0F, row, k_rows), 0.0F);
+    EXPECT_FLOAT_EQ(formation_shell_rank_amount(1.0F, row, k_rows), 1.0F)
+        << "a formed shell is whole in every rank";
+  }
+
+  EXPECT_GT(formation_shell_rank_amount(0.3F, k_front, k_rows), 0.1F);
+  EXPECT_FLOAT_EQ(formation_shell_rank_amount(0.3F, k_rear, k_rows), 0.0F)
+      << "the rear rank waits while the front rank plants its shields";
+  for (float amount = 0.05F; amount < 1.0F; amount += 0.05F) {
+    float previous_rank = 2.0F;
+    for (int row = k_front; row >= k_rear; --row) {
+      float const here = formation_shell_rank_amount(amount, row, k_rows);
+      EXPECT_LE(here, previous_rank + 1.0e-6F)
+          << "no rank is further up than the rank in front of it";
+      EXPECT_GE(here,
+                formation_shell_rank_amount(amount - 0.05F, row, k_rows) - 1.0e-6F)
+          << "and no rank goes backwards while the shell rises";
+      previous_rank = here;
+    }
+  }
+
+  EXPECT_FLOAT_EQ(formation_shell_rank_amount(0.5F, 0, 1),
+                  formation_shell_rank_amount(0.5F, k_front, k_rows))
+      << "a single rank moves like a front rank";
 }
 
 TEST(AnimationCoreGuardManifest, GuardFallbackUsesNationFrontShield) {
@@ -2742,15 +2780,32 @@ TEST(AnimationCoreGuardManifest, AttachmentProfilesExposeShieldTurns) {
 
   EXPECT_FLOAT_EQ(roman_front.base_yaw_degrees, -90.0F);
   EXPECT_FLOAT_EQ(roman_front.yaw_degrees, 180.0F);
-  EXPECT_FLOAT_EQ(roman_top.yaw_degrees, 180.0F);
-
   EXPECT_GT(roman_front.pitch_degrees, -25.0F);
-  EXPECT_LT(roman_top.pitch_degrees, -60.0F);
-  EXPECT_LT(roman_top.pitch_degrees, carthage.pitch_degrees);
   EXPECT_LT(carthage.pitch_degrees, roman_front.pitch_degrees);
-
-  EXPECT_GT(roman_top.translate_y, roman_front.translate_y);
   EXPECT_GT(roman_front.translate_z, 0.0F);
+
+  EXPECT_FLOAT_EQ(roman_top.yaw_degrees, roman_front.yaw_degrees);
+  EXPECT_FLOAT_EQ(roman_top.pitch_degrees, roman_front.pitch_degrees);
+  EXPECT_FLOAT_EQ(roman_top.translate_y, roman_front.translate_y);
+  EXPECT_FLOAT_EQ(roman_top.translate_z, roman_front.translate_z);
+}
+
+TEST(AnimationCoreGuardManifest, EveryPlaceInARomanShellSharesOneShieldAttachment) {
+  using Pose = Animation::ShieldFormationPose;
+  for (auto const pose :
+       {Pose::RomanTop, Pose::RomanLeft, Pose::RomanRight, Pose::RomanRear}) {
+    EXPECT_EQ(Animation::guard_shield_attachment_pose(pose), Pose::RomanFront)
+        << "the hand turns a scutum into the roof; an attachment that changed "
+           "between poses made the shield jump while the shell went up";
+  }
+  for (auto const pose : {Pose::None,
+                          Pose::GuardDefault,
+                          Pose::RomanFront,
+                          Pose::CarthageFront,
+                          Pose::CarthageLeft,
+                          Pose::CarthageRight}) {
+    EXPECT_EQ(Animation::guard_shield_attachment_pose(pose), pose);
+  }
 }
 
 namespace {
@@ -2781,7 +2836,7 @@ TEST(WeaponPoseContinuity, InfantryCutsAndThrustsJoinWithoutHandOrBodyPops) {
   for (auto kind : {Kind::SwordSlash,
                     Kind::CombatSwordSlash,
                     Kind::SpearThrust,
-                    Kind::SpearThrustClassic}) {
+                    Kind::SpearThrustFromHold}) {
     for (std::uint8_t variant = 0; variant < 3; ++variant) {
       SCOPED_TRACE(static_cast<int>(kind));
       SCOPED_TRACE(static_cast<int>(variant));
@@ -2998,15 +3053,17 @@ TEST(AnimationCoreAttackPoseManifest, SpearVariantExposesOffhandGripPolicy) {
       .waist_y = 0.75F,
   });
 
-  EXPECT_TRUE(thrust.use_offhand_spear_grip);
+  EXPECT_TRUE(thrust.spear_grip.active());
 
   EXPECT_GT(thrust.right_hand.y, 0.75F);
   EXPECT_LT(thrust.right_hand.y, 1.20F);
   EXPECT_GT(thrust.right_hand.z, 0.40F);
   EXPECT_LT(thrust.right_hand.z, 0.55F);
   EXPECT_GT(thrust.foot_r_z_delta, 0.0F);
-  EXPECT_GT(thrust.offhand_along_offset, 0.25F);
-  EXPECT_FLOAT_EQ(thrust.offhand_lateral_offset, 0.0F);
+  EXPECT_GT(thrust.spear_grip.spacing, 0.25F);
+  EXPECT_NEAR(thrust.left_hand.x - thrust.right_hand.x,
+              thrust.spear_grip.direction.x * thrust.spear_grip.spacing,
+              1e-5F);
 }
 
 TEST(AnimationCoreAttackPoseManifest, ArcherMeleeUsesTwoHandedBowDrive) {
@@ -3027,7 +3084,7 @@ TEST(AnimationCoreAttackPoseManifest, ArcherMeleeUsesTwoHandedBowDrive) {
   EXPECT_GT(contact.left_hand.z, chamber.left_hand.z + 0.35F);
   EXPECT_LT(std::abs(contact.right_hand.x - contact.left_hand.x), 0.45F);
   EXPECT_GT(contact.foot_r_z_delta, 0.0F);
-  EXPECT_FALSE(contact.use_offhand_spear_grip);
+  EXPECT_FALSE(contact.spear_grip.active());
 }
 
 TEST(AnimationCoreClipManifest, InfantryAndMountedSpearClipsAreNotCrossWired) {
@@ -3051,9 +3108,9 @@ TEST(AnimationCoreAttackPoseManifest, SpearVariantOwnsOffhandDirectionDuringStri
       .waist_y = 0.75F,
   });
 
-  EXPECT_TRUE(sample.use_offhand_spear_grip);
-  EXPECT_LT(std::abs(sample.offhand_spear_direction.y), 0.20F);
-  EXPECT_GT(sample.offhand_spear_direction.z, 0.98F);
+  EXPECT_TRUE(sample.spear_grip.active());
+  EXPECT_LT(std::abs(sample.spear_grip.direction.y), 0.20F);
+  EXPECT_GT(sample.spear_grip.direction.z, 0.98F);
 }
 
 TEST(AnimationCoreAttackPoseManifest, SpearDirectionBlendsHoldAndStrikePolicy) {
@@ -3130,26 +3187,28 @@ TEST(AnimationCoreAttackPoseManifest, InfantryAndMountedSpearsUseDifferentHeight
 
 TEST(AnimationCoreAttackPoseManifest, ClassicSpearThrustOwnsBodyDrive) {
   auto const sample = Animation::resolve_humanoid_weapon_attack_pose({
-      .kind = Animation::HumanoidWeaponAttackKind::SpearThrustClassic,
+      .kind = Animation::HumanoidWeaponAttackKind::SpearThrust,
       .attack_phase = 0.52F,
       .shoulder_y = 1.20F,
       .waist_y = 0.75F,
   });
 
-  EXPECT_TRUE(sample.use_offhand_spear_grip);
+  EXPECT_TRUE(sample.spear_grip.active());
   EXPECT_GT(sample.right_hand.z, 0.40F);
   EXPECT_LT(sample.right_hand.z, 0.55F);
   EXPECT_GT(sample.shoulder_r_z_delta, 0.0F);
   EXPECT_GT(sample.foot_r_z_delta, 0.0F);
-  EXPECT_GT(sample.offhand_along_offset, 0.25F);
-  EXPECT_FLOAT_EQ(sample.offhand_lateral_offset, 0.0F);
-  EXPECT_GT(sample.offhand_spear_direction.z, 0.98F);
+  EXPECT_GT(sample.spear_grip.spacing, 0.25F);
+  EXPECT_NEAR(sample.left_hand.y - sample.right_hand.y,
+              sample.spear_grip.direction.y * sample.spear_grip.spacing,
+              1e-5F);
+  EXPECT_GT(sample.spear_grip.direction.z, 0.98F);
 }
 
 TEST(AnimationCoreAttackPoseManifest, InfantrySpearChambersAtTheHipThenDrivesThrough) {
   auto sample_at = [](float phase) {
     return Animation::resolve_humanoid_weapon_attack_pose({
-        .kind = Animation::HumanoidWeaponAttackKind::SpearThrustClassic,
+        .kind = Animation::HumanoidWeaponAttackKind::SpearThrust,
         .attack_phase = phase,
         .shoulder_y = 1.20F,
         .waist_y = 0.75F,
@@ -3169,10 +3228,9 @@ TEST(AnimationCoreAttackPoseManifest, InfantrySpearChambersAtTheHipThenDrivesThr
   EXPECT_LT(recovery.right_hand.z, contact.right_hand.z);
   EXPECT_LT(recovery.left_hand.z, contact.left_hand.z);
   EXPECT_GT(contact.foot_r_z_delta, chamber.foot_r_z_delta);
-  EXPECT_GT(contact.offhand_spear_direction.y, 0.05F);
-  EXPECT_LT(
-      std::abs(contact.offhand_spear_direction.y - guard.offhand_spear_direction.y),
-      0.001F);
+  EXPECT_GT(contact.spear_grip.direction.y, 0.05F);
+  EXPECT_LT(std::abs(contact.spear_grip.direction.y - guard.spear_grip.direction.y),
+            0.001F);
 }
 
 TEST(AnimationCoreAttackPoseManifest, SpearVariantsShareTheInfantryThrustContract) {
@@ -3186,7 +3244,7 @@ TEST(AnimationCoreAttackPoseManifest, SpearVariantsShareTheInfantryThrustContrac
     });
     EXPECT_GT(sample.right_hand.z, 0.40F);
     EXPECT_GT(sample.left_hand.z, sample.right_hand.z);
-    EXPECT_GT(sample.offhand_spear_direction.y, 0.05F);
+    EXPECT_GT(sample.spear_grip.direction.y, 0.05F);
   }
 }
 
@@ -3206,12 +3264,13 @@ TEST(AnimationCoreAttackPoseManifest, HoldSpearThrustAppliesHoldDepth) {
       .waist_y = 0.75F,
   });
 
-  EXPECT_TRUE(crouched.use_offhand_spear_grip);
+  EXPECT_TRUE(crouched.spear_grip.active());
   EXPECT_LT(crouched.right_hand.y, upright.right_hand.y);
   EXPECT_GT(crouched.right_hand.z, 0.55F);
   EXPECT_LT(crouched.right_hand.z, 0.70F);
   EXPECT_GT(crouched.shoulder_r_z_delta, 0.0F);
-  EXPECT_FLOAT_EQ(crouched.offhand_lateral_offset, -0.05F);
+  EXPECT_LT(crouched.spear_grip.spacing, -0.20F);
+  EXPECT_LT(crouched.left_hand.z, crouched.right_hand.z);
 }
 
 TEST(HumanoidPoseController, SpearAttackStaysWithinReachAndKeepsBodyPlanted) {
@@ -3398,7 +3457,7 @@ TEST(AnimationCoreAttackPoseManifest, ArcherMeleeVariantsAreDistinctBowStrikes) 
   for (std::uint8_t variant = 0U; variant < 3U; ++variant) {
     auto const strike = sample(variant, 0.50F);
     EXPECT_TRUE(strike.has_blade_direction) << int(variant);
-    EXPECT_FALSE(strike.use_offhand_spear_grip) << int(variant);
+    EXPECT_FALSE(strike.spear_grip.active()) << int(variant);
   }
 
   auto const sweep_chamber = sample(1U, 0.30F);
@@ -3502,21 +3561,21 @@ TEST(AnimationCoreHoldPoseManifest, SpearIdleExposesOffhandGripContract) {
       .shoulder_y = 1.20F,
   });
 
-  EXPECT_TRUE(sample.use_offhand_spear_grip);
+  EXPECT_TRUE(sample.spear_grip.active());
 
   EXPECT_FLOAT_EQ(sample.right_hand.x, 0.26F);
   EXPECT_FLOAT_EQ(sample.right_hand.y, 0.84F);
   EXPECT_FLOAT_EQ(sample.right_hand.z, 0.10F);
-  EXPECT_FLOAT_EQ(sample.offhand_along_offset, 0.44F);
-  EXPECT_FLOAT_EQ(sample.offhand_y_drop, 0.0F);
-  EXPECT_FLOAT_EQ(sample.offhand_lateral_offset, -0.04F);
-  EXPECT_NEAR(sample.offhand_spear_direction.x, 0.040F, 0.0001F);
-  EXPECT_NEAR(sample.offhand_spear_direction.y, 0.616F, 0.0001F);
-  EXPECT_NEAR(sample.offhand_spear_direction.z, 0.787F, 0.0001F);
-  EXPECT_TRUE(sample.clamp_left_hand_x_min);
-  EXPECT_FLOAT_EQ(sample.left_hand_x_min, 0.10F);
-  EXPECT_TRUE(sample.clamp_left_hand_y_max);
-  EXPECT_FLOAT_EQ(sample.left_hand_y_max, 1.32F);
+  EXPECT_FLOAT_EQ(sample.spear_grip.spacing, 0.44F);
+  EXPECT_NEAR(sample.spear_grip.direction.x, 0.040F, 0.0001F);
+  EXPECT_NEAR(sample.spear_grip.direction.y, 0.616F, 0.0001F);
+  EXPECT_NEAR(sample.spear_grip.direction.z, 0.787F, 0.0001F);
+  EXPECT_GT(sample.right_hand.x +
+                sample.spear_grip.spacing * sample.spear_grip.direction.x,
+            0.10F);
+  EXPECT_LT(sample.right_hand.y +
+                sample.spear_grip.spacing * sample.spear_grip.direction.y,
+            1.32F);
   EXPECT_FLOAT_EQ(sample.shoulder_r_x_delta, 0.025F);
   EXPECT_FLOAT_EQ(sample.shoulder_l_z_delta, 0.020F);
 }
@@ -3527,17 +3586,17 @@ TEST(AnimationCoreHoldPoseManifest, SpearBraceOwnsBodyReadinessDeltas) {
       .shoulder_y = 1.20F,
   });
 
-  EXPECT_TRUE(sample.use_offhand_spear_grip);
+  EXPECT_TRUE(sample.spear_grip.active());
   EXPECT_FLOAT_EQ(sample.right_hand.x, 0.30F);
   EXPECT_FLOAT_EQ(sample.right_hand.y, 0.90F);
   EXPECT_FLOAT_EQ(sample.right_hand.z, 0.46F);
-  EXPECT_FLOAT_EQ(sample.offhand_along_offset, -0.24F);
-  EXPECT_NEAR(sample.offhand_spear_direction.x, 0.0453777F, 0.0001F);
-  EXPECT_NEAR(sample.offhand_spear_direction.y, 0.4174751F, 0.0001F);
-  EXPECT_NEAR(sample.offhand_spear_direction.z, 0.9075546F, 0.0001F);
-  EXPECT_GT(sample.offhand_spear_direction.y, 0.30F);
-  EXPECT_LT(sample.offhand_spear_direction.y, 0.55F);
-  EXPECT_FLOAT_EQ(sample.left_hand_z_delta, 0.03F);
+  EXPECT_FLOAT_EQ(sample.spear_grip.spacing, -0.24F);
+  EXPECT_NEAR(sample.spear_grip.direction.x, 0.0453777F, 0.0001F);
+  EXPECT_NEAR(sample.spear_grip.direction.y, 0.4174751F, 0.0001F);
+  EXPECT_NEAR(sample.spear_grip.direction.z, 0.9075546F, 0.0001F);
+  EXPECT_GT(sample.spear_grip.direction.y, 0.30F);
+  EXPECT_LT(sample.spear_grip.direction.y, 0.55F);
+  EXPECT_LT(sample.spear_grip.spacing, 0.0F);
   EXPECT_FLOAT_EQ(sample.shoulder_r_y_delta, -0.05F);
   EXPECT_FLOAT_EQ(sample.shoulder_r_z_delta, 0.08F);
   EXPECT_FLOAT_EQ(sample.neck_z_delta, 0.07F);
@@ -3561,7 +3620,7 @@ TEST(AnimationCoreHoldPoseManifest, BowReadyAndSwordShieldCarryExposeStableTarge
       .running = true,
   });
 
-  EXPECT_FALSE(bow.use_offhand_spear_grip);
+  EXPECT_FALSE(bow.spear_grip.active());
   EXPECT_FLOAT_EQ(bow.right_hand.z, 0.62F);
   EXPECT_FLOAT_EQ(bow.left_hand.y, 1.17F);
   EXPECT_FLOAT_EQ(bow.shoulder_r_z_delta, 0.11F);
@@ -5893,6 +5952,68 @@ TEST(AnimationCoreStateManifest, PersistentGuardBlendsInAndOut) {
   EXPECT_NEAR(exiting.guard_pose_progress, 0.5F, 1.0e-6F);
 }
 
+TEST(AnimationCoreStateManifest, TheShellRisesAndFallsAtItsOwnPace) {
+  auto const shell_targets = Animation::resolve_humanoid_stance_targets({
+      .defensive_layout_amount = 1.4F,
+  });
+  EXPECT_FLOAT_EQ(shell_targets.shell, 1.0F);
+  EXPECT_FLOAT_EQ(
+      Animation::resolve_humanoid_stance_targets({
+                                                     .defensive_layout_amount = 1.0F,
+                                                     .action = {.is_dying = true},
+                                                 })
+          .shell,
+      0.0F)
+      << "a dying man lets his shield go";
+
+  auto const first_seen = Animation::resolve_humanoid_persistent_stance_state({
+      .sample_time = 3.0F,
+      .previous_initialized = false,
+      .stance = {.shell = 1.0F},
+      .shell_raise_duration = 1.0F,
+      .shell_lower_duration = 1.0F,
+  });
+  EXPECT_FLOAT_EQ(first_seen.shell_pose_progress, 1.0F)
+      << "a shell that already stands is shown standing, not rising again each "
+         "time the camera finds it";
+
+  auto const rising = Animation::resolve_humanoid_persistent_stance_state({
+      .sample_time = 1.25F,
+      .previous_initialized = true,
+      .previous_sample_time = 1.0F,
+      .previous_shell_pose_progress = 0.2F,
+      .stance = {.shell = 1.0F},
+      .shell_raise_duration = 1.0F,
+      .shell_lower_duration = 0.5F,
+  });
+  EXPECT_NEAR(rising.shell_pose_progress, 0.45F, 1.0e-6F)
+      << "a layout that locks in one tick still takes its time on screen";
+
+  auto const following = Animation::resolve_humanoid_persistent_stance_state({
+      .sample_time = 1.25F,
+      .previous_initialized = true,
+      .previous_sample_time = 1.0F,
+      .previous_shell_pose_progress = 0.2F,
+      .stance = {.shell = 0.3F},
+      .shell_raise_duration = 1.0F,
+      .shell_lower_duration = 0.5F,
+  });
+  EXPECT_NEAR(following.shell_pose_progress, 0.3F, 1.0e-6F)
+      << "while the men are still closing up the shields follow them, no faster";
+
+  auto const falling = Animation::resolve_humanoid_persistent_stance_state({
+      .sample_time = 1.25F,
+      .previous_initialized = true,
+      .previous_sample_time = 1.0F,
+      .previous_shell_pose_progress = 1.0F,
+      .stance = {.shell = 0.0F},
+      .shell_raise_duration = 1.0F,
+      .shell_lower_duration = 0.5F,
+  });
+  EXPECT_NEAR(falling.shell_pose_progress, 0.5F, 1.0e-6F)
+      << "a released shell comes down over its own time instead of vanishing";
+}
+
 TEST(AnimationCoreStateManifest, PersistentHoldUsesGameplayAndVisualLimits) {
   auto const entering = Animation::resolve_humanoid_persistent_stance_state({
       .sample_time = 1.75F,
@@ -6469,7 +6590,7 @@ TEST(HumanoidPrepare, BothDefensiveDoctrinesUseBakedUpperBodyPosesWhileWalking) 
     anim.inputs.movement_state = Render::Creature::MovementAnimationState::Walk;
     anim.inputs.is_guarding = true;
     anim.inputs.guard_pose_progress = 1.0F;
-    anim.inputs.is_defensive_layout_locked = true;
+    anim.inputs.defensive_layout_amount = 1.0F;
     anim.inputs.shield_formation_pose = pose;
     anim.gait.cycle_phase = 0.35F;
     auto const selection = resolve_humanoid_animation_selection(spec, anim, 29U);
@@ -6486,6 +6607,80 @@ TEST(HumanoidPrepare, BothDefensiveDoctrinesUseBakedUpperBodyPosesWhileWalking) 
   EXPECT_EQ(*roman, Animation::k_humanoid_testudo_top_clip);
   EXPECT_EQ(*carthage, Animation::k_humanoid_carthage_shield_wall_front_clip);
   EXPECT_NE(*roman, *carthage);
+}
+
+TEST(HumanoidPrepare, AManStruckUnderHisShieldStaysInTheShell) {
+  using Render::Creature::ArchetypeRegistry;
+  using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
+  using Render::Creature::Pipeline::UnitVisualSpec;
+
+  UnitVisualSpec spec{};
+  spec.kind = Render::Creature::Pipeline::CreatureKind::Humanoid;
+  spec.debug_name = "tests/defensive_layout_hit";
+  spec.archetype_id = ArchetypeRegistry::k_humanoid_base;
+
+  Render::GL::HumanoidAnimationContext anim{};
+  anim.inputs.is_guarding = true;
+  anim.inputs.guard_pose_progress = 1.0F;
+  anim.inputs.defensive_layout_amount = 1.0F;
+  anim.inputs.shield_formation_pose = Render::GL::ShieldFormationPose::RomanTop;
+  auto const steady = resolve_humanoid_animation_selection(spec, anim, 29U);
+  ASSERT_TRUE(steady.clip_id.has_value());
+  EXPECT_EQ(*steady.clip_id, Animation::k_humanoid_testudo_top_clip);
+  EXPECT_FALSE(steady.upper_body_overlay.active());
+  EXPECT_FALSE(steady.full_body_blend.active());
+
+  anim.inputs.is_hit_reacting = true;
+  anim.inputs.hit_reaction_intensity = 0.8F;
+  anim.inputs.hit_reaction_progress = 0.3F;
+  auto const struck = resolve_humanoid_animation_selection(spec, anim, 29U);
+  ASSERT_TRUE(struck.clip_id.has_value());
+  EXPECT_EQ(*struck.clip_id, Animation::k_humanoid_testudo_top_clip)
+      << "an arrow on the roof used to drop the man to his standing idle for the "
+         "length of the flinch, so men kept popping up out of the testudo";
+  EXPECT_FALSE(struck.upper_body_overlay.active());
+  EXPECT_FALSE(struck.full_body_blend.active());
+}
+
+TEST(HumanoidPrepare, AHalfRaisedShellBlendsTowardItsPoseInsteadOfSnapping) {
+  using Render::Creature::ArchetypeRegistry;
+  using Render::Creature::PlaybackLayerMode;
+  using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
+  using Render::Creature::Pipeline::UnitVisualSpec;
+
+  UnitVisualSpec spec{};
+  spec.kind = Render::Creature::Pipeline::CreatureKind::Humanoid;
+  spec.debug_name = "tests/defensive_layout_rise";
+  spec.archetype_id = ArchetypeRegistry::k_humanoid_base;
+
+  auto const standing_at = [&](float amount) {
+    Render::GL::HumanoidAnimationContext anim{};
+    anim.inputs.is_guarding = true;
+    anim.inputs.guard_pose_progress = 1.0F;
+    anim.inputs.defensive_layout_amount = amount;
+    anim.inputs.shield_formation_pose = Render::GL::ShieldFormationPose::RomanTop;
+    return resolve_humanoid_animation_selection(spec, anim, 29U);
+  };
+
+  auto const rising = standing_at(0.4F);
+  ASSERT_TRUE(rising.clip_id.has_value());
+  EXPECT_NE(*rising.clip_id, Animation::k_humanoid_testudo_top_clip)
+      << "he still stands in his guard underneath";
+  ASSERT_TRUE(rising.full_body_blend.active());
+  EXPECT_EQ(rising.full_body_blend.mode, PlaybackLayerMode::FullBodyBlend);
+  ASSERT_TRUE(rising.full_body_blend.clip_id.has_value());
+  EXPECT_EQ(*rising.full_body_blend.clip_id, Animation::k_humanoid_testudo_top_clip);
+  EXPECT_NEAR(rising.full_body_blend.weight, 0.4F, 1.0e-5F)
+      << "the shell pose arrives with the amount, so ranks can go up in turn";
+
+  auto const formed = standing_at(1.0F);
+  ASSERT_TRUE(formed.clip_id.has_value());
+  EXPECT_EQ(*formed.clip_id, Animation::k_humanoid_testudo_top_clip);
+  EXPECT_FALSE(formed.full_body_blend.active());
+
+  auto const at_ease = standing_at(0.0F);
+  EXPECT_FALSE(at_ease.full_body_blend.active())
+      << "no shell, no shell pose: a guard without one is only a guard";
 }
 
 TEST(HumanoidPrepare, HeldSpearCombatPlaysTheKneelingThrustClip) {
@@ -9996,6 +10191,7 @@ TEST(HumanoidPrepare, FormationUsesRomanTopInteriorAndDistinctCarthageFrontShiel
     Render::GL::AnimationInputs guard_anim{};
     guard_anim.is_guarding = true;
     guard_anim.guard_pose_progress = 1.0F;
+    guard_anim.defensive_layout_amount = 1.0F;
     Render::Humanoid::HumanoidPreparation prep;
     Render::Humanoid::prepare_humanoid_instances(
         owner, ctx, guard_anim, test_runtime(0U), prep);
@@ -10012,8 +10208,9 @@ TEST(HumanoidPrepare, FormationUsesRomanTopInteriorAndDistinctCarthageFrontShiel
   auto const carthage_archetypes =
       collect_archetypes(Game::Systems::NationID::Carthage);
 
-  EXPECT_EQ(roman_archetypes.size(), 5U)
-      << "a locked testudo faces shields front, left, right, rear and overhead";
+  EXPECT_EQ(roman_archetypes.size(), 1U)
+      << "every man of a testudo holds his scutum by the same grip and turns it "
+         "with his hand, so the shell needs one shield archetype, not one a pose";
   EXPECT_EQ(carthage_archetypes.size(), 3U)
       << "the shield wall faces front and to both flanks, and never roofs over";
   EXPECT_EQ(roman_archetypes.count(base_archetype), 0U);
@@ -10073,7 +10270,7 @@ TEST(AnimationCoreGuardManifest, TheShellFacesShieldsOutwardOnEverySide) {
         .has_left_hand_shield = true,
         .infantry_formation_unit = true,
         .formation_active = true,
-        .defensive_layout_locked = true,
+        .defensive_layout_raised = true,
         .shield_family = family,
         .row = row,
         .col = col,
@@ -10109,13 +10306,11 @@ TEST(AnimationCoreGuardManifest, ShieldFacingsTurnTheShieldToDifferentQuarters) 
     return Animation::guard_shield_attachment_profile(pose).pitch_degrees;
   };
 
-  EXPECT_NE(yaw(Pose::RomanLeft), yaw(Pose::RomanFront));
-  EXPECT_NE(yaw(Pose::RomanRight), yaw(Pose::RomanFront));
-  EXPECT_NE(yaw(Pose::RomanRight), yaw(Pose::RomanLeft));
-  EXPECT_NE(yaw(Pose::RomanRear), yaw(Pose::RomanFront));
-  EXPECT_LT(pitch(Pose::RomanTop), pitch(Pose::RomanFront))
-      << "only the roof lays the shield toward horizontal";
   EXPECT_NE(yaw(Pose::CarthageLeft), yaw(Pose::CarthageRight));
+  EXPECT_NE(yaw(Pose::CarthageLeft), yaw(Pose::CarthageFront));
+  EXPECT_FLOAT_EQ(yaw(Pose::RomanLeft), yaw(Pose::RomanRight))
+      << "a Roman turns the shield with his hand, not with its attachment";
+  EXPECT_FLOAT_EQ(pitch(Pose::RomanTop), pitch(Pose::RomanFront));
 }
 
 TEST(HumanoidPrepare, RomanFormationFrontShieldMatchesDefaultRomanGuardFallback) {
@@ -12488,6 +12683,8 @@ struct GuardShieldFacingCase {
   Render::GL::ShieldFormationPose pose;
   std::string_view clip;
   QVector3D threat;
+  // Which way a roof shield tips off level, when it does.
+  QVector3D tips{};
 };
 
 constexpr auto k_guard_shield_hand_bone =
@@ -12553,9 +12750,9 @@ TEST(HumanoidGuardShield, ShieldFrontFacesTheThreatInEveryGuardPose) {
       {Pose::CarthageFront, "hold", k_forward},
       {Pose::RomanFront, "testudo_front", k_forward},
       {Pose::RomanTop, "testudo_top", k_up},
-      {Pose::RomanLeft, "testudo_left", k_left},
-      {Pose::RomanRight, "testudo_right", k_right},
-      {Pose::RomanRear, "testudo_rear", -k_forward},
+      {Pose::RomanLeft, "testudo_left", k_up, k_left},
+      {Pose::RomanRight, "testudo_right", k_up, k_right},
+      {Pose::RomanRear, "testudo_rear", k_up, -k_forward},
       {Pose::CarthageFront, "carthage_shield_wall_front", k_forward},
       {Pose::CarthageLeft, "carthage_shield_wall_left", k_left},
       {Pose::CarthageRight, "carthage_shield_wall_right", k_right},
@@ -12597,6 +12794,12 @@ TEST(HumanoidGuardShield, ShieldFrontFacesTheThreatInEveryGuardPose) {
             << " profile " << static_cast<int>(profile)
             << ": the painted face must look at the threat, front (" << front.x()
             << ", " << front.y() << ", " << front.z() << ")";
+        if (!c.tips.isNull()) {
+          EXPECT_GT(QVector3D::dotProduct(front, c.tips), 0.08F)
+              << shield.name << " " << c.clip
+              << ": the roof domes, so this tile sheds outward; front (" << front.x()
+              << ", " << front.y() << ", " << front.z() << ")";
+        }
 
         QVector3D const hand =
             (*hand_skin *

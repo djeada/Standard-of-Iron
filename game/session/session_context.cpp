@@ -19,6 +19,7 @@
 #include "../systems/navigation/navigation_service.h"
 #include "../systems/owner_registry.h"
 #include "../systems/player_resource_registry.h"
+#include "../systems/projectile_system.h"
 #include "../systems/troop_count_registry.h"
 #include "../wildlife/bird_flock.h"
 #include "deterministic_rng.h"
@@ -100,6 +101,7 @@ SessionContext::SessionContext(const Config& config)
 
   m_state->building_collision.bind_navigation(&m_state->navigation);
   m_state->world.add_world_cleared_observer([state = m_state.get()]() {
+    Game::Systems::ProjectileSystem::clear_for_world(state->world);
     if (auto* commands = state->world.get_system<Game::Command::CommandSystem>()) {
       commands->clear_commander_controls();
     }

@@ -16,16 +16,14 @@ auto shortest_angle(float from_degrees, float to_degrees) -> float {
 
 void HeadingDetector::observe(const SampleFrame& frame, const DetectorEnv& env) {
   auto const& sample = frame.sample;
-  if (m_has_previous_yaw) {
+  if (frame.previous != nullptr) {
     float const frame_flip =
-        sample.about_faced != m_previous_about_faced ? 180.0F : 0.0F;
-    float const delta = shortest_angle(m_previous_yaw + frame_flip, sample.root_yaw);
+        sample.about_faced != frame.previous->about_faced ? 180.0F : 0.0F;
+    float const delta =
+        shortest_angle(frame.previous->root_yaw + frame_flip, sample.root_yaw);
     observe_angular_rates(frame, env, delta);
     observe_oscillation(frame, env, delta);
   }
-  m_previous_yaw = sample.root_yaw;
-  m_previous_about_faced = sample.about_faced;
-  m_has_previous_yaw = true;
 }
 
 void HeadingDetector::observe_angular_rates(const SampleFrame& frame,
@@ -176,52 +174,63 @@ void ArrivalDetector::observe(const SampleFrame& frame, const DetectorEnv& env) 
   auto const& sample = frame.sample;
   auto const& thresholds = env.thresholds;
 
+  auto const* previous = frame.previous;
+  bool const was_arrived =
+      previous != nullptr && previous->state == MovementOrderState::Arrived;
   if (sample.state == MovementOrderState::Arrived) {
-    if (!m_pending && m_previous_state != MovementOrderState::Arrived) {
+    if (!was_arrived) {
       m_pending = true;
       m_seconds = 0.0F;
     }
-    if (m_pending) {
-      m_seconds += frame.dt;
-      bool const settled =
-          frame.speed < thresholds.arrival_settle_speed && !frame.locomotion;
-      if (settled) {
-        m_pending = false;
-      } else if (m_seconds > thresholds.arrival_settle_seconds) {
-        env.report(MovementFindingKind::ArrivalNotSettled,
-                   sample,
-                   frame.speed,
-                   text("%.2fs after arrival still %.3f m/s, locomotion %u",
-                        static_cast<double>(m_seconds),
-                        static_cast<double>(frame.speed),
-                        static_cast<unsigned>(sample.presentation_state)));
-        m_pending = false;
-      }
+    bool const settled =
+        frame.speed < thresholds.arrival_settle_speed && !frame.locomotion;
+    if (settled || !m_pending) {
+      m_pending = false;
+      return;
     }
-  } else if (m_previous_state == MovementOrderState::Arrived && frame.active &&
-             !frame.new_order) {
-    env.report(MovementFindingKind::ArrivalRestart,
-               sample,
-               0.0F,
-               text("order restarted into %s without a new command",
-                    movement_state_name(sample.state)));
+    m_seconds += frame.dt;
+    if (m_seconds > thresholds.arrival_settle_seconds) {
+      env.report(MovementFindingKind::ArrivalNotSettled,
+                 sample,
+                 frame.speed,
+                 text("%.2fs after arrival still %.3f m/s, locomotion %u",
+                      static_cast<double>(m_seconds),
+                      static_cast<double>(frame.speed),
+                      static_cast<unsigned>(sample.presentation_state)));
+      m_pending = false;
+    }
+    return;
   }
-  m_previous_state = sample.state;
+  if (!was_arrived || !frame.active || frame.new_order) {
+    return;
+  }
+
+  // A rank can reach its slot and then get a new destination as the
+  // formation turns. Only flag a restart toward the same destination.
+  if (sample.route_revision != previous->route_revision &&
+      std::hypot(sample.resolved_goal_x - previous->resolved_goal_x,
+                 sample.resolved_goal_z - previous->resolved_goal_z) >
+          thresholds.progress_stall_advance_metres) {
+    return;
+  }
+  env.report(MovementFindingKind::ArrivalRestart,
+             sample,
+             0.0F,
+             text("order restarted into %s without a new command",
+                  movement_state_name(sample.state)));
 }
 
 void LayoutDetector::observe(const SampleFrame& frame, const DetectorEnv& env) {
   auto const& sample = frame.sample;
-  if (m_has_previous_mode && sample.traversal_mode != m_previous_mode) {
+  if (frame.previous != nullptr &&
+      sample.traversal_mode != frame.previous->traversal_mode) {
     observe_mode_change(frame, env);
   } else {
     m_mode_seconds += frame.dt;
   }
-  if (sample.portal_id != m_previous_portal) {
+  if (frame.previous != nullptr && sample.portal_id != frame.previous->portal_id) {
     m_mode_changes = 0;
   }
-  m_previous_mode = sample.traversal_mode;
-  m_has_previous_mode = true;
-  m_previous_portal = sample.portal_id;
 
   observe_aspect_ratio(frame, env);
 }
@@ -237,12 +246,12 @@ void LayoutDetector::observe_mode_change(const SampleFrame& frame,
                sample,
                m_mode_seconds,
                text("%s held only %.2fs before %s",
-                    traversal_layout_mode_name(m_previous_mode),
+                    traversal_layout_mode_name(frame.previous->traversal_mode),
                     static_cast<double>(m_mode_seconds),
                     traversal_layout_mode_name(sample.traversal_mode)));
   }
   m_mode_seconds = 0.0F;
-  if (sample.portal_id == m_previous_portal &&
+  if (sample.portal_id == frame.previous->portal_id &&
       static_cast<int>(m_mode_changes) > thresholds.layout_toggle_allowance) {
     env.report(MovementFindingKind::LayoutModeToggle,
                sample,

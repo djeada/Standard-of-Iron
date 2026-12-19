@@ -5613,24 +5613,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Alcance</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>Combatem o que entrar a %1 desse ponto e largam o alvo que se afasta.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>Depois</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>Voltam ao ponto quando o combate termina.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>Liberar</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>Pressione Guarda novamente, ou ordene mover ou atacar. Parar não cancela.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5643,10 +5627,6 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>vs Hold</source>
         <translation>vs Manter</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>Guarda sai ao encontro do inimigo; Manter nunca se move.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -5795,10 +5775,6 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>Every fighting unit; healers and builders sit it out.</source>
         <translation>Toda unidade de combate; curandeiros e construtores ficam de fora.</translation>
-    </message>
-    <message>
-        <source>Anchor troops to a spot. They step out to meet what comes near, then walk back.</source>
-        <translation>Ancora as tropas em um ponto. Elas saem ao encontro do que se aproxima e depois voltam.</translation>
     </message>
     <message>
         <source>March a beat between two points and fight whatever crosses it.</source>
@@ -6219,6 +6195,26 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>Select at least two fighting units to form up</source>
         <translation>Selecione ao menos duas unidades de combate para formar</translation>
+    </message>
+    <message>
+        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
+        <translation>Defenda uma posição. Espadachins romanos e cartagineses erguem os escudos. Eles marcham mais devagar e causam menos dano corpo a corpo.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>A maioria dos guardas persegue inimigos em um raio de %1 do posto e depois retorna.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>Os espadachins romanos e cartagineses mantêm as fileiras. Clique com o botão direito no chão para marchar com os escudos erguidos.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Pressione Guarda novamente ou ataque. Uma ordem de movimento libera as tropas fora de uma formação de escudos.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>Manter faz os arqueiros e lanceiros permanecerem no lugar.</translation>
     </message>
 </context>
 <context>
@@ -6912,10 +6908,6 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
         <translation>Guarda — manter um ponto</translation>
     </message>
     <message>
-        <source>Press Guard, then left-click the ground the troops should hold. They fight anything that comes within about 10 m of that spot, let go of anything that runs past it, and walk back once the fight is over. Press Guard again, or give a move or attack order, to release them; Stop alone will not lift it. Any soldier can guard.</source>
-        <translation>Pressione Guarda e clique com o botão esquerdo no chão que as tropas devem manter. Elas combatem tudo que chegar a cerca de 10 m desse ponto, largam o que passar direto e voltam quando o combate acaba. Pressione Guarda novamente, ou dê uma ordem de mover ou atacar, para liberá-las; Parar sozinho não cancela. Qualquer soldado pode guardar.</translation>
-    </message>
-    <message>
         <source>Hold - stand fast</source>
         <translation>Manter — resistir</translation>
     </message>
@@ -7034,6 +7026,10 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
     <message>
         <source>Hide tutorial card</source>
         <translation>Ocultar o cartão do tutorial</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
+        <translation>Escolha Guarda e clique no ponto a defender. A maioria das tropas persegue inimigos próximos e volta ao posto. Os espadachins romanos formam uma tartaruga com os escudos sobre a cabeça. Os cartagineses formam uma muralha de escudos mais rápida e aberta em cima. Vire a formação para os arqueiros e clique com o botão direito para marchar com os escudos erguidos. Ambas as formações se movem mais devagar e causam menos dano corpo a corpo. Pressione Guarda novamente para abrir as fileiras.</translation>
     </message>
 </context>
 <context>
@@ -7366,10 +7362,6 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
         <translation>Guarda frontal: nenhuma – exposto a uma carga frontal</translation>
     </message>
     <message>
-        <source>Front guard: -%1% melee, -%2% arrows</source>
-        <translation>Guarda frontal: -%1% corpo a corpo, -%2% flechas</translation>
-    </message>
-    <message>
         <source>Strong: %1</source>
         <translation>Forte: %1</translation>
     </message>
@@ -7388,6 +7380,14 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
     <message>
         <source>%1 units, %2 types</source>
         <translation>%1 unidades, %2 tipos</translation>
+    </message>
+    <message>
+        <source>Front guard reduces melee by %1% and arrows by %2%</source>
+        <translation>A guarda frontal reduz o dano corpo a corpo em %1% e o de flechas em %2%</translation>
+    </message>
+    <message>
+        <source>Speed %1%  ·  Melee damage %2%</source>
+        <translation>Velocidade %1%  ·  Dano corpo a corpo %2%</translation>
     </message>
 </context>
 <context>

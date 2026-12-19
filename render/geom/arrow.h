@@ -43,19 +43,12 @@ public:
   static constexpr float k_head_glow_alpha = 0.10F;
 
   static auto shaft_color(const QVector3D& team_color) -> QVector3D {
-    constexpr float k_wood_r = 0.640F;
-    constexpr float k_wood_g = 0.502F;
-    constexpr float k_wood_b = 0.318F;
-    constexpr float k_team_tint = 0.12F;
-    return {std::clamp(k_wood_r + team_color.x() * k_team_tint, 0.0F, 1.0F),
-            std::clamp(k_wood_g + team_color.y() * k_team_tint, 0.0F, 1.0F),
-            std::clamp(k_wood_b + team_color.z() * k_team_tint, 0.0F, 1.0F)};
+    // Keep the shafts readable against the sky. The feathers carry the dye.
+    return QVector3D(0.39F, 0.235F, 0.116F) + team_color * 0.05F;
   }
 
   static auto fletch_color(const QVector3D& team_color) -> QVector3D {
-    return {std::clamp(team_color.x() * 0.82F + 0.13F, 0.0F, 1.0F),
-            std::clamp(team_color.y() * 0.82F + 0.13F, 0.0F, 1.0F),
-            std::clamp(team_color.z() * 0.82F + 0.12F, 0.0F, 1.0F)};
+    return team_color * 0.74F + QVector3D(0.088F, 0.065F, 0.052F);
   }
 
   static auto glow_color(const QVector3D& team_color) -> QVector3D {

@@ -12,7 +12,6 @@ enum class HumanoidWeaponAttackKind : std::uint8_t {
   BowMeleeStrike,
   SwordSlash,
   CombatSwordSlash,
-  SpearThrustClassic,
   SpearThrustFromHold,
   SpearThrust,
 };
@@ -58,6 +57,14 @@ struct HumanoidSpearDirectionInputs {
   float authored_phase{0.0F};
 };
 
+struct SpearGripSample {
+  PoseVec3 direction{};
+  // Signed distance to the supporting hand. A braced grip is behind the wrist.
+  float spacing{0.0F};
+
+  [[nodiscard]] auto active() const noexcept -> bool { return spacing != 0.0F; }
+};
+
 struct HumanoidWeaponAttackPoseSample {
   PoseVec3 right_hand{};
   PoseVec3 left_hand{};
@@ -65,11 +72,7 @@ struct HumanoidWeaponAttackPoseSample {
   bool has_blade_direction{false};
   PoseVec3 blade_direction{0.12F, 0.86F, 0.50F};
 
-  bool use_offhand_spear_grip{false};
-  PoseVec3 offhand_spear_direction{0.05F, 0.55F, 0.85F};
-  float offhand_along_offset{0.0F};
-  float offhand_y_drop{0.0F};
-  float offhand_lateral_offset{0.0F};
+  SpearGripSample spear_grip{};
 
   float shoulder_l_x_delta{0.0F};
   float shoulder_r_x_delta{0.0F};

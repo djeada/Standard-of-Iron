@@ -1,0 +1,196 @@
+#include <QMatrix4x4>
+#include <QVector3D>
+
+#include <cmath>
+#include <cstdint>
+#include <gtest/gtest.h>
+#include <string>
+#include <vector>
+
+#include "animation/rig/issue_weapons.h"
+#include "animation/selection_manifest.h"
+#include "game/core/component.h"
+#include "game/core/entity.h"
+#include "game/core/world.h"
+#include "game/session/session_context.h"
+#include "game/systems/combat_actions/combat_action_definition.h"
+#include "render/creature/humanoid/animation/animation_inputs.h"
+#include "render/creature/humanoid/asset/humanoid_manifest.h"
+#include "render/creature/humanoid/asset/humanoid_spec.h"
+#include "render/creature/humanoid/schema/skeleton_schema.h"
+#include "render/creature/pipeline/humanoid_transition_continuity.h"
+#include "render/equipment/weapons/spear_renderer.h"
+#include "render/equipment/weapons/sword_renderer.h"
+#include "render/frame/draw_context.h"
+#include "render/frame/world_view.h"
+
+namespace {
+
+namespace Actions = Game::Systems::CombatActions;
+using Id = Actions::CombatActionId;
+using Render::Humanoid::BakeProfile;
+using Render::Humanoid::HumanoidBone;
+
+TEST(WeaponHandling, ArmyBlowsMakeContactAndRepeatWithoutHoldingTheOldSwing) {
+  Engine::Core::World world;
+  auto* fighter = world.create_entity();
+  auto* action = fighter->add_component<Engine::Core::RpgCommanderActionComponent>();
+  ASSERT_NE(action, nullptr);
+  action->action_running = true;
+  fighter->add_component<Engine::Core::UnitComponent>();
+  auto* commander = fighter->add_component<Engine::Core::CommanderComponent>();
+  Render::GL::DrawContext ctx{};
+  ctx.world = &world;
+  ctx.entity = fighter;
+  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+  auto sample = [&](float phase) {
+    action->normalized_action_time = phase;
+    Engine::Core::publish_creature_presentation(fighter, &world);
+    return Render::GL::sample_anim_state(ctx);
+  };
+  using Event = Actions::CombatActionEventType;
+  for (auto const id : {Id::RtsSwordStrike, Id::RtsSpearThrust, Id::RtsHeavyOverhead}) {
+    action->combat_action_id = static_cast<std::uint8_t>(id);
+    auto const* def = Actions::find_combat_action_definition(id);
+    ASSERT_NE(def, nullptr);
+    float const hit =
+        Actions::action_event_normalized_time(*def, Event::ActiveStart, -1.0F);
+    float const end =
+        Actions::action_event_normalized_time(*def, Event::WeaponTraceEnd, -1.0F);
+    commander->fpv_controlled = false;
+    action->melee_attack_sequence = 1U;
+    auto const contact = sample(hit);
+    ASSERT_TRUE(contact.timed_melee_gesture());
+    EXPECT_NEAR(contact.authored_action_phase, 0.5F, 0.025F);
+    EXPECT_LT(sample(hit * 0.7F).authored_action_phase, 0.32F);
+    EXPECT_GT(sample(end).authored_action_phase, 0.9F);
+    float previous = 0.0F;
+    for (int i = 0; i <= 100; ++i) {
+      auto const pose = sample(i / 100.0F);
+      EXPECT_GE(pose.authored_action_phase, previous);
+      EXPECT_EQ(pose.attack_variant, contact.attack_variant);
+      previous = pose.authored_action_phase;
+    }
+    ++action->melee_attack_sequence;
+    auto const second = sample(0.0F);
+    EXPECT_FLOAT_EQ(second.authored_action_phase, 0.0F);
+    EXPECT_NE(second.attack_variant, contact.attack_variant);
+
+    commander->fpv_controlled = true;
+    auto const traced = sample(hit);
+    EXPECT_TRUE(traced.action_owns_the_body());
+    EXPECT_FLOAT_EQ(traced.authored_action_phase, hit);
+    EXPECT_EQ(traced.authored_action_clip, Actions::drawn_clip(*def));
+  }
+}
+
+TEST(WeaponHandling, ANewTimedCutOwnsTheHandsEvenWhenHitPauseCutRecoveryShort) {
+  using namespace Render::Creature;
+  using namespace Render::Creature::Pipeline;
+  for (int hz : {24, 30, 60, 120}) {
+    SCOPED_TRACE(hz);
+    HumanoidOverlayMemory memory{};
+    PlaybackLayerRequest attack{.archetype = 1U,
+                                .state = AnimationStateId::AttackSword,
+                                .phase = 0.56F,
+                                .weight = 1.0F,
+                                .clip_id = Animation::k_humanoid_attack_sword_a_clip,
+                                .mode = PlaybackLayerMode::UpperBodyAndLegsOverlay};
+    (void)advance_humanoid_overlay(
+        attack,
+        memory,
+        {.time = 0.0F, .combat_pose = true, .timed_melee_gesture = true});
+    attack.clip_id = Animation::k_humanoid_attack_sword_b_clip;
+    for (int frame = 1; frame <= hz / 2; ++frame) {
+      float const t = static_cast<float>(frame) / static_cast<float>(hz);
+      attack.phase = t;
+      auto const policy = Animation::resolve_combat_playback_layer_policy({
+          .has_authoritative_combat = true,
+          .phase = t < 0.35F ? Animation::CombatTransactionPhase::Anticipation
+                             : Animation::CombatTransactionPhase::Strike,
+          .rooted_action = true,
+          .action_state_differs_from_base = true,
+          .melee_gesture_phase = t,
+      });
+      attack.weight = policy.upper_body_weight;
+      auto const shown = advance_humanoid_overlay(
+          attack,
+          memory,
+          {.time = t, .combat_pose = true, .timed_melee_gesture = true});
+      if (t >= 0.3F) {
+        EXPECT_FLOAT_EQ(shown.weight, 1.0F);
+        EXPECT_FLOAT_EQ(shown.phase, t);
+        EXPECT_EQ(shown.clip_id, attack.clip_id);
+      }
+    }
+  }
+}
+
+TEST(WeaponHandling, BakedTraceFollowsTheEquippedMeshThroughEveryFrame) {
+  namespace Weapon = Animation::Rig::IssueWeapon;
+  auto const sword = Render::GL::sword_make_static_attachment({}, 0U);
+  auto const spear = Render::GL::spear_make_static_attachments({}, 0U);
+  auto const hand = static_cast<std::size_t>(HumanoidBone::HandR);
+  auto const bind_inverse = Render::Humanoid::humanoid_bind_palette()[hand].inverted();
+  for (auto const profile : {BakeProfile::SwordReady, BakeProfile::SpearReady}) {
+    bool const is_spear = profile == BakeProfile::SpearReady;
+    auto const& recipe = Render::Humanoid::humanoid_bake_recipe(profile);
+    int clips = 0;
+    for (std::size_t c = 0; c < recipe.clips.size(); ++c) {
+      auto const& clip = recipe.clips[c];
+      bool const carriage =
+          clip.name == "combat_ready" || clip.name.starts_with("react_");
+      if (!carriage &&
+          clip.name.find(is_spear ? "spear" : "sword") == std::string_view::npos) {
+        continue;
+      }
+      SCOPED_TRACE(std::string(clip.name));
+      ++clips;
+      for (std::uint32_t f = 0; f < clip.frame_count; ++f) {
+        SCOPED_TRACE(f);
+        std::vector<QMatrix4x4> palette;
+        std::vector<QMatrix4x4> sockets;
+        recipe.bake_clip_frame(c, f, palette, &sockets);
+        ASSERT_EQ(sockets.size(), recipe.sockets.size());
+        ASSERT_GE(palette.size(), Render::Humanoid::k_bone_count);
+        auto const transform = palette[hand] * bind_inverse;
+        auto check = [&](std::string_view name, const QVector3D& mesh_point) {
+          for (std::size_t i = 0; i < sockets.size(); ++i) {
+            if (recipe.sockets[i].name == name) {
+              EXPECT_LT((sockets[i].column(3).toVector3D() - mesh_point).length(),
+                        1.0e-4F)
+                  << name;
+              return;
+            }
+          }
+          FAIL() << "Missing trace socket " << name;
+        };
+        if (is_spear) {
+          auto const butt = transform * spear[0].local_offset;
+          auto const head = transform * spear[2].local_offset;
+          check("spear_shaft_base_r", butt.map(QVector3D{}));
+          check("spear_shaft_tip_r", head.map(QVector3D{}));
+          check("spear_head_tip_r", head.map(QVector3D{0.0F, 1.0F, 0.0F}));
+          if (carriage || clip.name.starts_with("attack_spear") ||
+              clip.name.starts_with("rpg_spear")) {
+            auto const lead = palette[static_cast<std::size_t>(HumanoidBone::HandL)]
+                                  .column(3)
+                                  .toVector3D();
+            auto const between = lead - palette[hand].column(3).toVector3D();
+            auto const shaft = head.column(1).toVector3D().normalized();
+            EXPECT_LT(QVector3D::crossProduct(between, shaft).length(), 0.035F);
+            EXPECT_GT(QVector3D::dotProduct(between, shaft), 0.13F);
+          }
+        } else {
+          auto const blade = transform * sword.local_offset;
+          check("sword_blade_base_r", blade.map(QVector3D{}));
+          check("sword_blade_tip_r",
+                blade.map(QVector3D{0.0F, Weapon::sword_blade_length, 0.0F}));
+        }
+      }
+    }
+    EXPECT_GE(clips, 6);
+  }
+}
+
+} // namespace

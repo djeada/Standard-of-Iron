@@ -16,6 +16,7 @@
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/material_palette.h"
 #include "render/equipment/weapons/shield_anchor.h"
+#include "render/equipment/weapons/shield_inlay.h"
 #include "render/frame/render_archetype.h"
 #include "render/geom/mesh.h"
 #include "render/geom/primitives.h"
@@ -24,16 +25,14 @@
 
 namespace Render::GL {
 
-using Render::Geom::cone_from_to;
 using Render::Geom::cylinder_between;
-using Render::Geom::sphere_at;
 
 namespace {
 
 enum CarthageShieldPaletteSlot : std::uint8_t {
   k_shield_slot = 0U,
   k_trim_slot = 1U,
-  k_metal_slot = 2U,
+  k_ivory_slot = 2U,
   k_grip_slot = 3U,
 };
 
@@ -70,10 +69,10 @@ auto create_unit_hemisphere_mesh(int lat_segments = 12,
       int const d = (lat + 1) * row + lon;
 
       indices.push_back(a);
-      indices.push_back(b);
-      indices.push_back(c);
-      indices.push_back(c);
       indices.push_back(d);
+      indices.push_back(c);
+      indices.push_back(c);
+      indices.push_back(b);
       indices.push_back(a);
     }
   }
@@ -87,10 +86,54 @@ auto get_unit_hemisphere_mesh() -> Mesh* {
       [] { return create_unit_hemisphere_mesh(); });
 }
 
-constexpr float k_base_shield_diameter = 1.08F;
-auto shield_center_local(float shield_radius) -> QVector3D {
-  static_cast<void>(shield_radius);
-  return {};
+constexpr float k_base_shield_diameter = 1.105F;
+// Coordinates on the unit dome. The same transform fits a foot or cavalry shield.
+auto dome_point(float x, float y) -> QVector3D {
+  return {x, y, std::sqrt(std::max(0.0F, 1.0F - x * x - y * y)) + 0.018F};
+}
+
+void add_ring(ShieldInlay& inlay, float inner, float outer) {
+  inlay.strip(48, [=](float t) {
+    float const angle = 2.0F * std::numbers::pi_v<float> * t;
+    QVector2D const ray(std::cos(angle), std::sin(angle));
+    return ShieldInlay::Edge{inner * ray, outer * ray};
+  });
+}
+
+auto bronze_rim() -> std::unique_ptr<Mesh> {
+  ShieldInlay rim(dome_point);
+  add_ring(rim, 0.766F, 0.811F);
+  add_ring(rim, 0.905F, 0.952F);
+  add_ring(rim, 0.952F, 0.978F);
+  add_ring(rim, 0.978F, 0.991F);
+  for (int i = 0; i < 12; ++i) {
+    float const angle = std::numbers::pi_v<float> * static_cast<float>(i) / 6.0F;
+    QVector2D const ray(std::cos(angle), std::sin(angle));
+    QVector2D const tangent(-ray.y(), ray.x());
+    rim.strip(2, [&](float t) {
+      QVector2D const c = (0.826F + 0.064F * t) * ray;
+      QVector2D const width = (0.052F * (1.0F - std::abs(2.0F * t - 1.0F))) * tangent;
+      return ShieldInlay::Edge{c - width, c + width};
+    });
+  }
+  return rim.mesh();
+}
+
+auto ivory_crescent() -> std::unique_ptr<Mesh> {
+  ShieldInlay crescent(dome_point);
+  crescent.strip(32, [](float t) {
+    float const angle = (2.0F * t - 1.0F) * std::numbers::pi_v<float> * 0.5F;
+    float const x = 0.625F * std::sin(angle);
+    float const arc = std::cos(angle);
+    return ShieldInlay::Edge{QVector2D(x, 0.30F - 0.89F * arc),
+                             QVector2D(x, 0.30F - 0.60F * arc)};
+  });
+  crescent.strip(2, [](float t) {
+    float const half_width = 0.096F * (1.0F - std::abs(2.0F * t - 1.0F));
+    return ShieldInlay::Edge{QVector2D(-half_width, 0.38F + t * 0.27F),
+                             QVector2D(half_width, 0.38F + t * 0.27F)};
+  });
+  return crescent.mesh();
 }
 
 auto carthage_shield_archetype(float scale_multiplier) -> const RenderArchetype& {
@@ -109,96 +152,44 @@ auto carthage_shield_archetype(float scale_multiplier) -> const RenderArchetype&
 
   float const shield_radius = (k_base_shield_diameter * 0.5F) * scale_multiplier;
   float const dome_depth = shield_radius * 0.48F;
-  QVector3D const shield_center = shield_center_local(shield_radius);
-
   RenderArchetypeBuilder builder{"carthage_shield_" + std::to_string(scale_key)};
 
   QMatrix4x4 dome;
-  dome.translate(shield_center);
   dome.scale(shield_radius, shield_radius, dome_depth);
   builder.add_palette_mesh(
       get_unit_hemisphere_mesh(), dome, k_shield_slot, nullptr, 1.0F, 4);
 
-  constexpr int rim_segments = 24;
-  for (int i = 0; i < rim_segments; ++i) {
-    float const a0 = (static_cast<float>(i) / static_cast<float>(rim_segments)) * 2.0F *
-                     std::numbers::pi_v<float>;
-    float const a1 = (static_cast<float>(i + 1) / static_cast<float>(rim_segments)) *
-                     2.0F * std::numbers::pi_v<float>;
-
-    QVector3D const p0 =
-        shield_center +
-        QVector3D(shield_radius * std::cos(a0), shield_radius * std::sin(a0), 0.0F);
-    QVector3D const p1 =
-        shield_center +
-        QVector3D(shield_radius * std::cos(a1), shield_radius * std::sin(a1), 0.0F);
-    builder.add_palette_mesh(get_unit_cylinder(),
-                             cylinder_between(p0, p1, 0.012F),
-                             k_trim_slot,
-                             nullptr,
-                             1.0F,
-                             4);
-  }
-
-  QVector3D const emblem_plane =
-      shield_center + QVector3D(0.0F, 0.0F, dome_depth * 0.92F);
-  QMatrix4x4 emblem_disc;
-  emblem_disc.translate(emblem_plane);
-  emblem_disc.scale(
-      shield_radius * 0.34F, shield_radius * 0.34F, shield_radius * 0.08F);
+  auto& cache_geometry = SharedGeometryCache::instance();
   builder.add_palette_mesh(
-      get_unit_cylinder(), emblem_disc, k_trim_slot, nullptr, 1.0F, 4);
-
-  QVector3D const emblem_body_top =
-      emblem_plane + QVector3D(0.0F, shield_radius * 0.14F, 0.0F);
-  QVector3D const emblem_body_bot =
-      emblem_plane - QVector3D(0.0F, shield_radius * 0.08F, 0.0F);
-  float const emblem_radius = shield_radius * 0.028F;
-
-  builder.add_palette_mesh(
-      get_unit_cylinder(),
-      cylinder_between(emblem_body_bot, emblem_body_top, emblem_radius),
-      k_metal_slot,
+      cache_geometry.get_or_build(geometry_key("equipment/carthage_shield/rim"),
+                                  bronze_rim),
+      dome,
+      k_trim_slot,
       nullptr,
       1.0F,
       4);
   builder.add_palette_mesh(
-      get_unit_cylinder(),
-      cylinder_between(
-          emblem_plane + QVector3D(-shield_radius * 0.22F, shield_radius * 0.02F, 0.0F),
-          emblem_plane + QVector3D(shield_radius * 0.22F, shield_radius * 0.02F, 0.0F),
-          emblem_radius * 0.75F),
-      k_metal_slot,
-      nullptr,
-      1.0F,
-      4);
-  builder.add_palette_mesh(
-      get_unit_sphere(),
-      sphere_at(emblem_body_top + QVector3D(0.0F, shield_radius * 0.05F, 0.0F),
-                emblem_radius * 1.4F),
-      k_metal_slot,
-      nullptr,
-      1.0F,
-      4);
-  builder.add_palette_mesh(
-      get_unit_cone(),
-      cone_from_to(emblem_body_bot - QVector3D(0.0F, shield_radius * 0.04F, 0.0F),
-                   emblem_plane - QVector3D(0.0F, shield_radius * 0.22F, 0.0F),
-                   emblem_radius * 1.6F),
-      k_metal_slot,
+      cache_geometry.get_or_build(geometry_key("equipment/carthage_shield/crescent"),
+                                  ivory_crescent),
+      dome,
+      k_ivory_slot,
       nullptr,
       1.0F,
       4);
 
+  QMatrix4x4 sun;
+  sun.translate(0.0F, shield_radius * 0.055F, dome_depth * 0.962F);
+  sun.scale(shield_radius * 0.228F, shield_radius * 0.228F, shield_radius * 0.116F);
   builder.add_palette_mesh(
-      get_unit_cylinder(),
-      cylinder_between(shield_center + QVector3D(-0.035F, 0.0F, -0.030F),
-                       shield_center + QVector3D(0.035F, 0.0F, -0.030F),
-                       0.010F),
-      k_grip_slot,
-      nullptr,
-      1.0F,
-      4);
+      get_unit_hemisphere_mesh(), sun, k_trim_slot, nullptr, 1.0F, 4);
+  builder.add_palette_mesh(get_unit_cylinder(),
+                           cylinder_between(QVector3D(-0.035F, 0.0F, -0.030F),
+                                            QVector3D(0.035F, 0.0F, -0.030F),
+                                            0.010F),
+                           k_grip_slot,
+                           nullptr,
+                           1.0F,
+                           4);
 
   cache.push_back({scale_key, std::move(builder).build()});
   return cache.back().archetype;
@@ -209,13 +200,9 @@ auto shield_basis_transform(const QMatrix4x4& parent,
   return parent * attachment_frame_transform(shield_frame);
 }
 
-auto carthage_shield_local_pose(float scale_multiplier) -> QMatrix4x4 {
-  float const shield_radius = (k_base_shield_diameter * 0.5F) * scale_multiplier;
-  QVector3D const shield_center = shield_center_local(shield_radius);
+auto carthage_shield_local_pose() -> QMatrix4x4 {
   QMatrix4x4 pose;
-  pose.translate(shield_center);
   pose.rotate(90.0F, 0.0F, 1.0F, 0.0F);
-  pose.translate(-shield_center);
   return pose;
 }
 
@@ -260,8 +247,7 @@ void CarthageShieldRenderer::submit(const CarthageShieldConfig& config,
   append_equipment_archetype(batch,
                              carthage_shield_archetype(config.scale_multiplier),
                              shield_basis_transform(ctx.model, shield_frame) *
-                                 pose_adjustment *
-                                 carthage_shield_local_pose(config.scale_multiplier),
+                                 pose_adjustment * carthage_shield_local_pose(),
                              palette_slots);
 }
 
@@ -272,9 +258,9 @@ auto carthage_shield_fill_role_colors(const HumanoidPalette& palette,
     return 0;
   }
   out[k_shield_slot] =
-      palette.team_cloth * 0.82F + Nation::k_carthage_materials.cloth * 0.18F;
+      palette.team_cloth * 0.66F + Nation::k_carthage_materials.cloth * 0.15F;
   out[k_trim_slot] = Nation::k_carthage_materials.accent;
-  out[k_metal_slot] = Nation::k_carthage_materials.metal;
+  out[k_ivory_slot] = Nation::k_punic_ivory;
   out[k_grip_slot] = palette.leather;
   return k_carthage_shield_role_count;
 }
@@ -292,12 +278,12 @@ auto carthage_shield_make_static_attachment(const CarthageShieldConfig& config,
       .socket_bone_index = static_cast<std::uint16_t>(k_bone),
       .bind_bone_transform = bind_bone,
       .bind_socket_transform = bind_socket,
-      .mesh_from_socket = bind_left_shield_pose_calibration() *
-                          carthage_shield_local_pose(config.scale_multiplier),
+      .mesh_from_socket =
+          bind_left_shield_pose_calibration() * carthage_shield_local_pose(),
   });
   spec.palette_role_remap[k_shield_slot] = base_role_byte;
   spec.palette_role_remap[k_trim_slot] = static_cast<std::uint8_t>(base_role_byte + 1U);
-  spec.palette_role_remap[k_metal_slot] =
+  spec.palette_role_remap[k_ivory_slot] =
       static_cast<std::uint8_t>(base_role_byte + 2U);
   spec.palette_role_remap[k_grip_slot] = static_cast<std::uint8_t>(base_role_byte + 3U);
   return spec;

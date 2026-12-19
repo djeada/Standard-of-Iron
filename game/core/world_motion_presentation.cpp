@@ -516,7 +516,15 @@ void publish_movement_trace_sample(World& world,
   sample.rejected_dz = facts.motor.rejected_dz;
   sample.penetration_depth = facts.motor.penetration_depth;
   sample.remaining_arclength = facts.progress.remaining_arclength;
-  sample.route_advance = facts.progress.route_advance;
+  // A moving slot can stay the same distance ahead for the entire march.
+  // Measure the soldier's forward step in the trace, keeping the route
+  // follower's distance-to-goal measurement intact for stall recovery.
+  bool const moving_slot = movement != nullptr &&
+                           movement->get_following_formation_slot() &&
+                           facts.desired.valid;
+  sample.route_advance = moving_slot ? sample.accepted_dx * sample.tangent_x +
+                                           sample.accepted_dz * sample.tangent_z
+                                     : facts.progress.route_advance;
   sample.lateral_route_error = facts.progress.lateral_route_error;
   sample.no_progress_seconds = facts.progress.no_progress_seconds;
   sample.order_seconds = facts.progress.order_seconds;

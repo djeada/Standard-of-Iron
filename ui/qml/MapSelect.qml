@@ -26,11 +26,6 @@ Item {
     readonly property string validation_error: validate_roster()
     onEconomy_onlyChanged: ensure_focus_is_seated()
     property var available_nations: []
-    readonly property var nation_colors: ({
-            "roman_republic": [0, 5],
-            "carthage": [1, 7],
-            "iron_sepulcher": [6, 2]
-        })
     // The local seat is always first, even when it moves to another base.
     readonly property var human_seat: players_model.count ? players_model.get(0) : null
 
@@ -169,8 +164,7 @@ Item {
             let commander = commander_entry_by_troop(nation.id, root.preferred_human_commander);
             if (commander)
                 apply_commander(i, commander);
-            let usedColors = used_player_colors(i);
-            set_player_color(i, preferred_color_index(nation.id, usedColors));
+            apply_nation_color(i);
             let humanTeam = players_model.get(i).team_id;
             for (let r = 0; r < players_model.count; r++) {
                 if (r === i || players_model.get(r).isHuman)
@@ -182,8 +176,7 @@ Item {
                     let rivalCmd = least_used_commander_entry(rival.id, r);
                     if (rivalCmd)
                         apply_commander(r, rivalCmd);
-                    if (!players_model.get(r).colorPicked)
-                        set_player_color(r, preferred_color_index(rival.id, used_player_colors(r)));
+                    apply_nation_color(r);
                 }
             }
             enforce_city_nations();
@@ -645,7 +638,7 @@ Item {
         let humanPlayerId = playerIds.indexOf(requestedPlayerId) !== -1 ? requestedPlayerId : Number(playerIds[0]);
         let defaultNation = nation_entry_at(0);
         let defaultCommander = default_commander_entry(defaultNation.id);
-        let humanColorIdx = preferred_color_index(defaultNation.id, []);
+        let humanColorIdx = Theme.preferredPlayerColor(defaultNation.id, []);
         let humanColor = player_color(humanColorIdx);
         players_model.append({
                 "player_id": humanPlayerId,
@@ -709,7 +702,7 @@ Item {
             }
         }
         let defaultNation = rivalNationId !== "" ? opposing_nation_entry(rivalNationId, players_model.count) : nation_entry_at(players_model.count);
-        let colorIdx = preferred_color_index(defaultNation.id, used_player_colors(-1));
+        let colorIdx = Theme.preferredPlayerColor(defaultNation.id, used_player_colors(-1));
         let color = player_color(colorIdx);
         let defaultCommander = least_used_commander_entry(defaultNation.id, -1);
         players_model.append({
@@ -778,30 +771,25 @@ Item {
         let newIdx = (players_model.get(index).colorIndex + 1) % count;
         while (usedColors.includes(newIdx))
             newIdx = (newIdx + 1) % count;
-        players_model.setProperty(index, "colorPicked", true);
         set_player_color(index, newIdx);
     }
 
-    function set_player_color(index, colorIdx) {
+    function apply_nation_color(index) {
+        let seat = players_model.get(index);
+        let used = used_player_colors(index);
+        if (!seat.colorPicked || used.includes(seat.colorIndex))
+            set_player_color(index, Theme.preferredPlayerColor(seat.nationId, used), false);
+    }
+
+    function set_player_color(index, colorIdx, picked = true) {
         let count = Math.max(Theme.playerColors.length, players_model.count);
         if (index < 0 || index >= players_model.count || !Number.isInteger(colorIdx) || colorIdx < 0 || colorIdx >= count || used_player_colors(index).includes(colorIdx))
             return;
         let color = player_color(colorIdx);
+        players_model.setProperty(index, "colorPicked", picked);
         players_model.setProperty(index, "colorIndex", colorIdx);
         players_model.setProperty(index, "colorHex", color.hex);
         players_model.setProperty(index, "colorName", color.name);
-    }
-
-    function preferred_color_index(nationId, usedColors) {
-        let preferred = nation_colors[nationId] || [];
-        for (let i = 0; i < preferred.length; i++) {
-            if (usedColors.indexOf(preferred[i]) === -1)
-                return preferred[i];
-        }
-        let colorIdx = 0;
-        while (usedColors.includes(colorIdx))
-            colorIdx++;
-        return colorIdx;
     }
 
     function default_difficulty() {
@@ -861,9 +849,7 @@ Item {
             players_model.setProperty(i, "nationId", nation.id);
             players_model.setProperty(i, "nationName", nation.name);
             apply_commander(i, least_used_commander_entry(nation.id, i));
-            let usedColors = used_player_colors(i);
-            if (usedColors.indexOf(p.colorIndex) !== -1)
-                set_player_color(i, preferred_color_index(nation.id, usedColors));
+            apply_nation_color(i);
         }
     }
 
@@ -888,9 +874,7 @@ Item {
         players_model.setProperty(index, "nationId", nextNation.id);
         players_model.setProperty(index, "nationName", nextNation.name);
         apply_commander(index, nextCommander);
-        let usedColors = used_player_colors(index);
-        if (usedColors.indexOf(p.colorIndex) !== -1)
-            set_player_color(index, preferred_color_index(nextNation.id, usedColors));
+        apply_nation_color(index);
     }
 
     function apply_commander(index, entry) {
@@ -992,6 +976,7 @@ Item {
             configs.push({
                     "player_id": p.player_id,
                     "colorHex": p.colorHex,
+                    "colorPicked": p.colorPicked,
                     "team_id": p.team_id + 1,
                     "nationId": p.nationId,
                     "commanderTroop": economy_only ? "" : p.commanderTroop,

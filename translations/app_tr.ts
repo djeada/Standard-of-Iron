@@ -5436,24 +5436,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Erim</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>O noktanın %1 yakınına gireni vururlar ve oradan ayrılan hedefi bırakırlar.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>Sonrasında</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>Çarpışma bitince noktaya geri yürürler.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>Bırakma</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>Yeniden Nöbet&apos;e bas ya da hareket veya saldırı emri ver. Dur bunu kaldırmaz.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5466,10 +5450,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>vs Hold</source>
         <translation>Mevzi ile farkı</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>Nöbetçiler düşmanı karşılamaya çıkar; Mevzi hiç kımıldamaz.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -5702,10 +5682,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Guard</source>
         <translation>Nöbet</translation>
-    </message>
-    <message>
-        <source>Anchor troops to a spot. They step out to meet what comes near, then walk back.</source>
-        <translation>Birlikleri bir noktaya bağlar. Yaklaşanı karşılamak için çıkar, sonra geri dönerler.</translation>
     </message>
     <message>
         <source>Guard is not available for the current selection</source>
@@ -6216,6 +6192,26 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Select at least two fighting units to form up</source>
         <translation>Düzene sokmak için en az iki savaşan birlik seç</translation>
+    </message>
+    <message>
+        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
+        <translation>Bir mevziyi savun. Roma ve Kartaca kılıçlıları kalkanlarını kaldırır. Daha yavaş yürür ve yakın dövüşte daha az hasar verirler.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>Çoğu nöbetçi, mevzinin %1 çevresindeki düşmanları kovalar, ardından mevziye döner.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>Romalı ve Kartacalı kılıçlılar saflarını korur. Kalkanlar yukarıda yürümek için yere sağ tıklayın.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Nöbet düğmesine yeniden basın veya saldırın. Kalkan düzeni dışındaki birliklere hareket emri vermek de nöbeti sonlandırır.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>Mevzi emri okçuları ve mızrakçıları yerlerinde tutar.</translation>
     </message>
 </context>
 <context>
@@ -6785,10 +6781,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Nöbet - bir noktayı tutma</translation>
     </message>
     <message>
-        <source>Press Guard, then left-click the ground the troops should hold. They fight anything that comes within about 10 m of that spot, let go of anything that runs past it, and walk back once the fight is over. Press Guard again, or give a move or attack order, to release them; Stop alone will not lift it. Any soldier can guard.</source>
-        <translation>Nöbet&apos;e bas, sonra birliklerin tutacağı zemine sol tıkla. O noktanın yaklaşık 10 m yakınına gelen her şeyle çarpışır, yanından koşup geçeni bırakır ve çarpışma bitince geri yürürler. Onları çözmek için yeniden Nöbet&apos;e bas ya da hareket veya saldırı emri ver; tek başına Dur bunu kaldırmaz. Her asker nöbet tutabilir.</translation>
-    </message>
-    <message>
         <source>Hold - stand fast</source>
         <translation>Mevzi - sıkı durma</translation>
     </message>
@@ -7031,6 +7023,10 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Hide tutorial card</source>
         <translation>Eğitim kartını gizle</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
+        <translation>Nöbet emrini seçip savunmak istediğin noktaya tıkla. Çoğu birlik yakındaki düşmanları kovalar ve mevzisine döner. Roma kılıçlıları kalkanlarını başlarının üstünde birleştirerek kaplumbağa düzenine girer. Kartacalılar üstü açık, daha hızlı bir kalkan duvarı oluşturur. Birlikleri okçulara döndür ve kalkanlar havadayken yürümek için sağ tıkla. Her iki düzen de daha yavaş ilerler ve yakın dövüşte daha az hasar verir. Safları açmak için tekrar Nöbet emri ver.</translation>
     </message>
 </context>
 <context>
@@ -7360,10 +7356,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Ön koruma: yok - cepheden hücuma açık</translation>
     </message>
     <message>
-        <source>Front guard: -%1% melee, -%2% arrows</source>
-        <translation>Ön koruma: -%1% yakın dövüş, -%2% ok</translation>
-    </message>
-    <message>
         <source>Strong: %1</source>
         <translation>Güçlü: %1</translation>
     </message>
@@ -7382,6 +7374,14 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>%1 units, %2 types</source>
         <translation>%1 birlik, %2 tür</translation>
+    </message>
+    <message>
+        <source>Front guard reduces melee by %1% and arrows by %2%</source>
+        <translation>Ön koruma yakın dövüş hasarını %%1, ok hasarını %%2 azaltır</translation>
+    </message>
+    <message>
+        <source>Speed %1%  ·  Melee damage %2%</source>
+        <translation>Hız %%1  ·  Yakın dövüş hasarı %%2</translation>
     </message>
 </context>
 <context>

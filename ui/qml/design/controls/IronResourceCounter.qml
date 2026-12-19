@@ -29,7 +29,7 @@ Row {
     readonly property string effectiveTooltip: root.tooltipText !== "" ? root.tooltipText : (root.label !== "" ? root.label + ": " + root.displayText : "")
 
     readonly property string displayText: amountText !== "" ? amountText : amount.toString()
-    readonly property color valueColor: root.status === "default" ? Design.Theme.textPrimary : Design.Theme.statusColor(root.status)
+    readonly property color valueColor: root.status === "default" ? Design.Theme.accent : Design.Theme.statusColor(root.status)
 
     spacing: Design.Metrics.space4
 

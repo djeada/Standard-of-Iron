@@ -5613,24 +5613,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Reichweite</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>Sie bekämpfen alles im Umkreis von %1 um diesen Punkt und lassen ein Ziel los, das ihn verlässt.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>Danach</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>Nach dem Kampf kehren sie zum Punkt zurück.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>Lösen</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>Erneut Bewachen drücken oder einen Bewegungs- oder Angriffsbefehl geben. Stopp hebt es nicht auf.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5643,10 +5627,6 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>vs Hold</source>
         <translation>gegen Halten</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>Bewachende treten dem Feind entgegen; Halten bewegt sich nie.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -5795,10 +5775,6 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>Every fighting unit; healers and builders sit it out.</source>
         <translation>Jede kämpfende Einheit; Heiler und Baumeister bleiben außen vor.</translation>
-    </message>
-    <message>
-        <source>Anchor troops to a spot. They step out to meet what comes near, then walk back.</source>
-        <translation>Verankert Truppen an einem Punkt. Sie treten heraus, um Nahendem zu begegnen, und kehren zurück.</translation>
     </message>
     <message>
         <source>March a beat between two points and fight whatever crosses it.</source>
@@ -6219,6 +6195,26 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>Select at least two fighting units to form up</source>
         <translation>Wählen Sie mindestens zwei Kampfeinheiten, um eine Formation zu bilden</translation>
+    </message>
+    <message>
+        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
+        <translation>Eine Stellung halten. Römische und karthagische Schwertkämpfer heben ihre Schilde. Sie marschieren langsamer und verursachen weniger Nahkampfschaden.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>Die meisten Wachen verfolgen Gegner im Umkreis von %1 und kehren dann zum Posten zurück.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>Römische und karthagische Schwertkämpfer halten die Reihen. Mit einem Rechtsklick auf den Boden marschieren sie mit erhobenen Schilden.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Erneut „Bewachen“ drücken oder angreifen. Bei Truppen ohne Schildformation genügt ein Marschbefehl.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>Mit „Halten“ bleiben Bogenschützen und Speerträger an Ort und Stelle.</translation>
     </message>
 </context>
 <context>
@@ -6912,10 +6908,6 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
         <translation>Bewachen – einen Punkt halten</translation>
     </message>
     <message>
-        <source>Press Guard, then left-click the ground the troops should hold. They fight anything that comes within about 10 m of that spot, let go of anything that runs past it, and walk back once the fight is over. Press Guard again, or give a move or attack order, to release them; Stop alone will not lift it. Any soldier can guard.</source>
-        <translation>Bewachen drücken, dann mit Linksklick den Boden wählen, den die Truppen halten sollen. Sie bekämpfen alles, was auf etwa 10 m an diesen Punkt herankommt, lassen alles ziehen, was daran vorbeiläuft, und kehren nach dem Kampf zurück. Erneut Bewachen drücken oder einen Bewegungs- oder Angriffsbefehl geben, um sie zu lösen; Stopp allein hebt es nicht auf. Jeder Soldat kann bewachen.</translation>
-    </message>
-    <message>
         <source>Hold - stand fast</source>
         <translation>Halten – standhalten</translation>
     </message>
@@ -7034,6 +7026,10 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
     <message>
         <source>Hide tutorial card</source>
         <translation>Tutorial-Karte ausblenden</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
+        <translation>Wähle „Bewachen“ und klicke auf die zu verteidigende Stelle. Die meisten Truppen verfolgen nahe Gegner und kehren dann zurück. Römische Schwertkämpfer bilden mit ihren Schilden ein Dach, die Testudo. Karthagische Schwertkämpfer bilden einen schnelleren Schildwall, der nach oben offen ist. Richte die Front auf die Bogenschützen aus und marschiere per Rechtsklick mit erhobenen Schilden. Beide Formationen bewegen sich langsamer und verursachen weniger Nahkampfschaden. Drücke erneut auf „Bewachen“, um die Reihen zu öffnen.</translation>
     </message>
 </context>
 <context>
@@ -7366,10 +7362,6 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
         <translation>Frontschutz: keiner – offen für einen Frontalangriff</translation>
     </message>
     <message>
-        <source>Front guard: -%1% melee, -%2% arrows</source>
-        <translation>Frontschutz: -%1% Nahkampf, -%2% Pfeile</translation>
-    </message>
-    <message>
         <source>Strong: %1</source>
         <translation>Stark: %1</translation>
     </message>
@@ -7388,6 +7380,14 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
     <message>
         <source>%1 units, %2 types</source>
         <translation>%1 Einheiten, %2 Typen</translation>
+    </message>
+    <message>
+        <source>Front guard reduces melee by %1% and arrows by %2%</source>
+        <translation>Frontschutz mindert Nahkampfschaden um %1% und Pfeilschaden um %2%</translation>
+    </message>
+    <message>
+        <source>Speed %1%  ·  Melee damage %2%</source>
+        <translation>Tempo %1%  ·  Nahkampfschaden %2%</translation>
     </message>
 </context>
 <context>

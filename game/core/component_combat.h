@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "../../animation/combat_contact.h"
 #include "../../animation/combat_manifest.h"
 #include "../systems/nation_id.h"
 #include "../systems/projectile_kind.h"
@@ -277,7 +278,8 @@ public:
   RpgCommanderActionPhase phase{RpgCommanderActionPhase::None};
   std::uint8_t combat_action_id{0};
   std::uint8_t melee_attack_sequence{0};
-  std::uint8_t exchange_outcome{0};
+  Animation::MeleeExchangeOutcome exchange_outcome{
+      Animation::MeleeExchangeOutcome::Clean};
   EntityID active_target_id{0};
   std::uint16_t active_target_soldier_slot{
       RpgCommanderTargetComponent::k_no_soldier_slot};
@@ -491,12 +493,7 @@ public:
   std::vector<Entry> entries;
 };
 
-enum class CombatAttackFamily : std::uint8_t {
-  None = 0,
-  Sword = 1,
-  Spear = 2,
-  Bow = 3
-};
+using Animation::CombatAttackFamily;
 
 [[nodiscard]] inline auto resolve_combat_attack_family(
     Game::Units::SpawnType spawn_type,
@@ -650,7 +647,8 @@ public:
   static constexpr float k_recover_duration = 0.40F;
   static constexpr float k_reposition_duration = 0.28F;
 
-  static constexpr std::uint8_t k_attack_variant_seed_slots = 8;
+  static constexpr auto k_attack_variant_seed_slots =
+      Animation::k_attack_variant_seed_slots;
 
   static constexpr float k_stamina_cost_light_attack = 30.0F;
   static constexpr float k_stamina_cost_heavy_attack = 50.0F;
@@ -676,30 +674,8 @@ enum class StaggerTier : std::uint8_t {
   GuardBreak = 4
 };
 
-enum class HitReactionKind : std::uint8_t {
-  Flinch = 0,
-  Block = 1,
-  Evade = 2,
-  Stagger = 3,
-  Recoil = 4,
-};
-
-[[nodiscard]] constexpr auto
-hit_reaction_duration(HitReactionKind kind) noexcept -> float {
-  switch (kind) {
-  case HitReactionKind::Flinch:
-    return 0.30F;
-  case HitReactionKind::Block:
-    return 0.34F;
-  case HitReactionKind::Evade:
-    return 0.36F;
-  case HitReactionKind::Stagger:
-    return 0.60F;
-  case HitReactionKind::Recoil:
-    return 0.26F;
-  }
-  return 0.30F;
-}
+using Animation::hit_reaction_duration;
+using Animation::HitReactionKind;
 
 class HitFeedbackComponent {
 public:

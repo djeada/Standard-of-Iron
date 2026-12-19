@@ -406,7 +406,7 @@ auto CombatDustPipeline::create_metal_spark_geometry() -> bool {
     float const unit_seed = seed < 0.0F ? seed + 1.0F : seed;
     float const angle =
         (static_cast<float>(ray) + unit_seed * 0.42F) * (2.0F * pi / ray_count);
-    float const elevation = 0.10F + unit_seed * 0.58F;
+    float const elevation = -0.44F + unit_seed * 1.48F;
     QVector3D direction(std::cos(angle) * std::cos(elevation),
                         std::sin(elevation),
                         std::sin(angle) * std::cos(elevation));

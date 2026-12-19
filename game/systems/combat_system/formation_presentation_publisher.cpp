@@ -76,17 +76,12 @@ void tick_formation_hit(Engine::Core::Entity& entity, float delta_time) {
     return;
   }
   float const dt = std::max(0.0F, delta_time);
-  hit->remaining = std::max(0.0F, hit->remaining - dt);
-  std::uint8_t write_idx = 0;
-  for (std::uint8_t i = 0; i < hit->slot_hit_count; ++i) {
-    auto entry = hit->slot_hits[i];
+  bool active = false;
+  for (auto& entry : hit->slot_hits) {
     entry.remaining = std::max(0.0F, entry.remaining - dt);
-    if (entry.remaining > 0.0F) {
-      hit->slot_hits[write_idx++] = entry;
-    }
+    active |= entry.remaining > 0.0F;
   }
-  hit->slot_hit_count = write_idx;
-  if (hit->remaining <= 0.0F && hit->slot_hit_count == 0U) {
+  if (!active) {
     entity.remove_component<Engine::Core::FormationHitPresentationComponent>();
     return;
   }

@@ -70,10 +70,6 @@ void apply_weapon_attack_sample(
     HumanoidPose& pose,
     const Animation::HumanoidWeaponAttackPoseSample& sample);
 
-void apply_spear_attack_sample(HumanoidPoseController& controller,
-                               HumanoidPose& pose,
-                               const Animation::HumanoidWeaponAttackPoseSample& sample);
-
 void apply_held_pose_sample(HumanoidPoseController& controller,
                             HumanoidPose& pose,
                             const Animation::HumanoidHeldPoseSample& sample);

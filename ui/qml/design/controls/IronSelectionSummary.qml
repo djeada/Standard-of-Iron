@@ -98,7 +98,10 @@ Design.IronPanel {
         var missile = Number(info.missileGuardPercent || 0);
         if (melee <= 0 && missile <= 0)
             return qsTr("Front guard: none - open to a frontal charge");
-        return qsTr("Front guard: -%1% melee, -%2% arrows").arg(melee).arg(missile);
+        var protection = qsTr("Front guard reduces melee by %1% and arrows by %2%").arg(melee).arg(missile);
+        if (info.guardSpeedPercent < 100 || info.guardAttackPercent < 100)
+            return protection + "\n" + qsTr("Speed %1%  ·  Melee damage %2%").arg(info.guardSpeedPercent).arg(info.guardAttackPercent);
+        return protection;
     }
 
     function countersSummary(profile) {
@@ -604,7 +607,9 @@ Design.IronPanel {
                     width: parent.width
                     visible: text !== ""
                     text: root.guardSummary(root.inspected)
-                    color: Design.Theme.textSecondary
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 3
+                    color: root.inspected.guardSpeedPercent < 100 ? Design.Theme.accent : Design.Theme.textSecondary
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                     elide: Text.ElideRight

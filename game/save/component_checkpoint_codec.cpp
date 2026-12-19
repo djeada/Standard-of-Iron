@@ -422,7 +422,8 @@ auto fields(Component& component) {
     return std::tie(component.entity_id, component.started_at);
   } else if constexpr (std::is_same_v<Type, ThreatAlertComponent>) {
     return std::tie(component.aggressor_id, component.kind, component.cooldown);
-  } else if constexpr (std::is_same_v<Type, FormationHitPresentationComponent>) {
+  } else if constexpr (std::is_same_v<Type,
+                                      FormationHitPresentationComponent::SlotHit>) {
     return std::tie(component.attacker_id,
                     component.soldier_slot,
                     component.remaining,
@@ -430,8 +431,7 @@ auto fields(Component& component) {
                     component.intensity,
                     component.reaction_kind,
                     component.hit_direction_x,
-                    component.hit_direction_z,
-                    component.revision);
+                    component.hit_direction_z);
   } else if constexpr (std::is_same_v<Type, MotionPresentationComponent>) {
     return std::tie(component.snapshot_valid,
                     component.initialized,
@@ -829,6 +829,16 @@ void write_formation(const Entity& entity, QJsonObject& out) {
     out["formation_roster"] =
         QJsonObject{{"state", write_tuple(fields(*roster))}, {"alive", alive}};
   }
+  if (auto const* hits = entity.get_component<FormationHitPresentationComponent>()) {
+    QJsonArray rows;
+    for (auto const& hit : hits->slot_hits) {
+      if (hit.remaining > 0.0F) {
+        rows.append(write_tuple(fields(hit)));
+      }
+    }
+    out["formation_hit"] =
+        QJsonObject{{"revision", static_cast<qint64>(hits->revision)}, {"hits", rows}};
+  }
   if (const auto* casualties =
           entity.registry()->try_get<const SoldierCasualtyAnimationComponent>(
               entity.get_id())) {
@@ -839,6 +849,35 @@ void write_formation(const Entity& entity, QJsonObject& out) {
     out["squad_reform"] = QJsonObject{{"state", write_tuple(fields(*reform))},
                                       {"soldiers", write_list(reform->soldiers)}};
   }
+}
+
+auto read_formation_hits(Entity& entity, const QJsonValue& value) -> bool {
+  FormationHitPresentationComponent hits;
+  if (value.isArray()) {
+    // Earlier checkpoints stored just the latest blow and a revision.
+    auto row = value.toArray();
+    if (row.size() != 9 ||
+        !Game::CheckpointValues::decode(row.takeAt(8), hits.revision) ||
+        !read_tuple(row, fields(hits.slot_hits.front()))) {
+      return false;
+    }
+  } else {
+    auto const data = value.toObject();
+    auto const rows = data.value("hits").toArray();
+    if (!data.value("hits").isArray() ||
+        !Game::CheckpointValues::decode(data.value("revision"), hits.revision) ||
+        rows.size() > static_cast<qsizetype>(hits.slot_hits.size())) {
+      return false;
+    }
+    std::size_t index = 0;
+    for (auto const row : rows) {
+      if (!read_tuple(row, fields(hits.slot_hits[index++]))) {
+        return false;
+      }
+    }
+  }
+  entity.registry()->emplace<FormationHitPresentationComponent>(entity.get_id(), hits);
+  return true;
 }
 
 auto read_formation(Entity& entity, const QJsonObject& in) -> bool {
@@ -876,6 +915,10 @@ auto read_formation(Entity& entity, const QJsonObject& in) -> bool {
     }
     entity.registry()->emplace<FormationRosterPresentationComponent>(entity.get_id(),
                                                                      std::move(roster));
+  }
+  if (in.contains("formation_hit") &&
+      !read_formation_hits(entity, in.value("formation_hit"))) {
+    return false;
   }
   if (in.contains("soldier_casualties")) {
     SoldierCasualtyAnimationComponent casualties;
@@ -950,8 +993,6 @@ void write_checkpoint_components(const Entity& entity, QJsonObject& out) {
   write_component<WallSegmentComponent>(entity, components, "wall_links");
   write_component<AssaultWaveComponent>(entity, components, "assault_wave");
   write_component<ThreatAlertComponent>(entity, components, "threat_alert");
-  write_component<FormationHitPresentationComponent>(
-      entity, components, "formation_hit");
   write_component<MotionPresentationComponent>(entity, components, "motion");
   write_component<UnitComponent>(entity, components, "unit_layout_override");
   write_component<UnitLayoutStateComponent>(
@@ -999,8 +1040,6 @@ auto read_checkpoint_components(Entity& entity, const QJsonObject& snapshot) -> 
          read_component<WallSegmentComponent>(entity, components, "wall_links") &&
          read_component<AssaultWaveComponent>(entity, components, "assault_wave") &&
          read_component<ThreatAlertComponent>(entity, components, "threat_alert") &&
-         read_component<FormationHitPresentationComponent>(
-             entity, components, "formation_hit") &&
          read_component<MotionPresentationComponent>(entity, components, "motion") &&
          read_component<UnitComponent>(entity, components, "unit_layout_override") &&
          read_component<UnitLayoutStateComponent>(

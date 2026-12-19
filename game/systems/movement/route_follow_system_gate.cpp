@@ -156,8 +156,8 @@ auto formation_navigation_speed(const Engine::Core::Entity& entity,
                                 const Engine::Core::StaminaComponent* stamina)
     -> float {
 
-  float speed = max_navigation_speed(unit, nullptr) *
-                DefensiveUnitLayoutService::move_speed_multiplier(entity);
+  float const layout_speed = DefensiveUnitLayoutService::move_speed_multiplier(entity);
+  float speed = max_navigation_speed(unit, nullptr) * layout_speed;
   const auto* movement = entity.get_component<Engine::Core::MovementComponent>();
   if (movement != nullptr && movement->get_declared_group_pace() > 0.0F) {
     speed = std::min(speed, movement->get_declared_group_pace());
@@ -180,7 +180,8 @@ auto formation_navigation_speed(const Engine::Core::Entity& entity,
           ? registry->try_get<Engine::Core::WadingComponent>(entity.get_id())
           : nullptr;
   speed *= FordRules::speed_multiplier(wading);
-  if (stamina != nullptr && stamina->is_running && FordRules::can_run(wading)) {
+  if (layout_speed >= 1.0F && stamina != nullptr && stamina->is_running &&
+      FordRules::can_run(wading)) {
     speed *= Engine::Core::StaminaComponent::k_run_speed_multiplier;
   }
   return speed;

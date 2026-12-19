@@ -17,7 +17,6 @@ enum class CommanderSpearMove : std::uint8_t {
 struct CommanderSpearPoseKey {
   float phase{0.0F};
   PoseVec3 right_hand{};
-  PoseVec3 left_hand{};
   PoseVec3 spear_dir{0.05F, 0.55F, 0.85F};
   PoseVec3 pelvis_delta{};
   PoseVec3 shoulder_r_delta{};

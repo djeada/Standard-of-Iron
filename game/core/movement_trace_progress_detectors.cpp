@@ -61,12 +61,12 @@ void RouteRegressionDetector::observe(const SampleFrame& frame,
   auto const& sample = frame.sample;
   auto const& thresholds = env.thresholds;
 
-  if (sample.route_revision != m_previous_revision) {
+  if (frame.previous != nullptr &&
+      sample.route_revision != frame.previous->route_revision) {
     m_has_min_remaining = false;
     m_regression_seconds = 0.0F;
     FindingSink::close(m_run);
   }
-  m_previous_revision = sample.route_revision;
 
   if (!frame.active) {
     m_has_min_remaining = false;
@@ -226,8 +226,8 @@ void RouteChurnDetector::observe(const SampleFrame& frame, const DetectorEnv& en
     }
   }
 
-  if (frame.has_previous && sample.route_id == m_previous_route_id &&
-      sample.waypoint_index < m_previous_waypoint_index) {
+  if (frame.previous != nullptr && sample.route_id == frame.previous->route_id &&
+      sample.waypoint_index < frame.previous->waypoint_index) {
     ++m_waypoint_regressions;
     if (static_cast<int>(m_waypoint_regressions) >
         thresholds.waypoint_regression_allowance) {
@@ -235,13 +235,11 @@ void RouteChurnDetector::observe(const SampleFrame& frame, const DetectorEnv& en
                  sample,
                  static_cast<float>(m_waypoint_regressions),
                  text("waypoint index fell %u -> %u on route %llu",
-                      m_previous_waypoint_index,
+                      frame.previous->waypoint_index,
                       sample.waypoint_index,
                       static_cast<unsigned long long>(sample.route_id)));
     }
   }
-  m_previous_waypoint_index = sample.waypoint_index;
-  m_previous_route_id = sample.route_id;
 }
 
 void StarvationDetector::observe(const SampleFrame& frame, const DetectorEnv& env) {

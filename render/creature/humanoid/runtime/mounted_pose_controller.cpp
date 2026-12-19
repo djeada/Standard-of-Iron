@@ -29,7 +29,7 @@ void aim_mounted_spear(HumanoidPose& pose,
   if (wanted.lengthSquared() < 1.0e-6F) {
     return;
   }
-  pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
+  pose.weapon_grip = Render::Humanoid::grip_for_weapon_direction(
       wanted.normalized(), resolve_spear_direction(AnimationInputs{}), true);
 }
 
@@ -512,7 +512,7 @@ void MountedPoseController::apply_sword_idle_pose(const MountedAttachmentFrame& 
   QVector3D const blade_wanted =
       mount.seat_up * 0.85F + mount.seat_forward * 0.48F + mount.seat_right * 0.20F;
   if (blade_wanted.lengthSquared() > 1.0e-6F) {
-    m_pose.grip_axis_r = Render::Humanoid::hand_axis_for_weapon_direction(
+    m_pose.weapon_grip = Render::Humanoid::grip_for_weapon_direction(
         blade_wanted.normalized(), baked_sword_direction(), true);
   }
 
