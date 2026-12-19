@@ -14,6 +14,7 @@
 #include "../systems/alliance_board.h"
 #include "../systems/building_collision_registry.h"
 #include "../systems/economy/marketplace_system.h"
+#include "../systems/economy/nation_economy_system.h"
 #include "../systems/global_stats_registry.h"
 #include "../systems/nation_registry.h"
 #include "../systems/navigation/navigation_service.h"
@@ -104,6 +105,11 @@ SessionContext::SessionContext(const Config& config)
     Game::Systems::ProjectileSystem::clear_for_world(state->world);
     if (auto* commands = state->world.get_system<Game::Command::CommandSystem>()) {
       commands->clear_commander_controls();
+    }
+    if (auto* economy = state->world.get_system<Game::Systems::NationEconomySystem>()) {
+      // The world retains its systems across maps. A loaded match restores
+      // its own projects after the entities have been read.
+      economy->research().restore({});
     }
     state->alliance.clear();
     state->marketplace.clear_ally_exchange();

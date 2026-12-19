@@ -11,6 +11,7 @@
 #include "../core/ambient_session.h"
 #include "systems/nation_loader.h"
 #include "systems/troop_profile_service.h"
+#include "units/combat_role.h"
 #include "units/troop_catalog.h"
 #include "units/troop_type.h"
 
@@ -20,6 +21,12 @@ auto NationRegistry::instance() -> NationRegistry& {
   return *Game::Session::ambient_services().nations;
 }
 namespace {
+
+auto is_ranged_troop(const TroopType& troop) -> bool {
+  const auto spawn = Game::Units::spawn_typeFromTroopType(troop.unit_type);
+  return !troop.is_melee &&
+         Game::Units::combat_role(spawn) != Game::Units::CombatRole::Noncombatant;
+}
 
 auto choose_default_nation_id(const std::vector<Nation>& nations) -> NationID {
   const auto roman =
@@ -56,7 +63,7 @@ auto Nation::get_melee_troops() const -> std::vector<const TroopType*> {
 auto Nation::get_ranged_troops() const -> std::vector<const TroopType*> {
   std::vector<const TroopType*> result;
   for (const auto& troop : available_troops) {
-    if (!troop.is_melee) {
+    if (is_ranged_troop(troop)) {
       result.push_back(&troop);
     }
   }
@@ -135,7 +142,7 @@ auto Nation::is_melee_unit(Game::Units::TroopType unit_type) const -> bool {
 
 auto Nation::is_ranged_unit(Game::Units::TroopType unit_type) const -> bool {
   const auto* troop = get_troop(unit_type);
-  return troop != nullptr && !troop->is_melee;
+  return troop != nullptr && is_ranged_troop(*troop);
 }
 
 void NationRegistry::register_nation(Nation nation) {

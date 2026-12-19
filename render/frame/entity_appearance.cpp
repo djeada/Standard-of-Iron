@@ -4,8 +4,22 @@
 #include "game/core/component_gameplay.h"
 #include "game/core/entity.h"
 #include "game/visuals/team_colors.h"
+#include "render/frame/upgrade_transition.h"
 
 namespace Render {
+
+auto equipment_progress(const Engine::Core::Entity* entity) -> float {
+  auto const* registry = entity != nullptr ? entity->registry() : nullptr;
+  auto const* unit =
+      registry != nullptr
+          ? registry->try_get<Engine::Core::UnitComponent>(entity->get_id())
+          : nullptr;
+  if (unit == nullptr || !unit->is_veteran()) {
+    return 0.0F;
+  }
+  const float t = std::clamp(Render::upgrade_progress(entity) * 2.0F, 0.0F, 1.0F);
+  return t * t * (3.0F - 2.0F * t);
+}
 
 auto team_color(int owner_id) -> QVector3D {
 

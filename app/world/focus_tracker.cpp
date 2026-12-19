@@ -94,6 +94,7 @@ auto FocusTracker::describe(const FocusInputs& inputs,
   (void)App::World::unit_type_key(world, id, info.type_key);
   info.owner_id = unit->owner_id;
   info.is_building = described.is_building;
+  info.building_upgraded = unit->building_upgraded;
   info.is_own = unit->owner_id == local;
   info.is_enemy =
       !info.is_own &&

@@ -66,6 +66,8 @@ auto every_payload() -> std::vector<Payload> {
   all.emplace_back(SetGateMode{
       .units = {12}, .mode = Engine::Core::GateComponent::ManualMode::ForcedOpen});
   all.emplace_back(SetHomeReporting{.units = {12}, .active = false});
+  all.emplace_back(Research{.philosopher = 9007199254740993ULL,
+                            .topic = Game::Systems::ResearchTopic::Masonry});
   all.emplace_back(SetAutoGather{
       .units = {13}, .active = false, .priority_product_type = "cut_tree"});
   all.emplace_back(Produce{.building = 14,

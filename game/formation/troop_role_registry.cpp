@@ -138,7 +138,10 @@ auto default_troop_formation_profile(TroopType troop) -> TroopFormationProfile {
     break;
 
   case TroopType::Healer:
-    profile.roles = mask({RoleTag::Support, RoleTag::Caster});
+  case TroopType::Philosopher:
+    profile.roles = troop == TroopType::Healer
+                        ? mask({RoleTag::Support, RoleTag::Caster})
+                        : mask({RoleTag::Support});
     profile.army_roles = {ArmyRole::Reserve};
     profile.unit_layout = "support_cluster";
     profile.defensive_layout = "support_cluster";
@@ -203,8 +206,7 @@ auto TroopRoleRegistry::instance() -> TroopRoleRegistry& {
 void TroopRoleRegistry::reset_to_defaults() {
   m_profiles.clear();
 
-  constexpr int k_last_troop = static_cast<int>(TroopType::Velites);
-  for (int i = 0; i <= k_last_troop; ++i) {
+  for (int i = 0; i < Game::Units::k_troop_type_count; ++i) {
     auto const troop = static_cast<TroopType>(i);
     m_profiles[troop] = default_troop_formation_profile(troop);
   }

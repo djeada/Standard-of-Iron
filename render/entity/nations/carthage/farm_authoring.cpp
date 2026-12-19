@@ -115,7 +115,7 @@ void add_storehouse(BuildingArchetypeDesc& desc, const CarthageFarmPalette& c) {
                k_building_state_mask_intact);
   desc.add_box(centre + QVector3D(0.0F, 0.09F + k_wall_h - 0.05F, 0.0F),
                QVector3D(k_half_x + 0.004F, 0.022F, k_half_z + 0.004F),
-               c.indigo,
+               BuildingPalette::k_teal,
                k_building_state_mask_intact);
   desc.add_box(centre + QVector3D(0.0F, 0.09F + k_wall_h - 0.095F, 0.0F),
                QVector3D(k_half_x + 0.003F, 0.012F, k_half_z + 0.003F),
@@ -379,7 +379,7 @@ auto build_farm_desc_impl(BuildingState state, int stage) -> BuildingArchetypeDe
   add_threshing_floor(desc, c);
   add_well(desc, c, k_well);
   add_grain_sacks(desc, c);
-  add_farm_scarecrow(desc, k_scarecrow, c.palm_dark, c.indigo, c.straw);
+  add_farm_scarecrow(desc, k_scarecrow, c.palm_dark, BuildingPalette::k_teal, c.straw);
 
   add_scorch_patch(desc,
                    ScorchPatch{.center = QVector3D(-0.08F, 0.0F, -0.2F),

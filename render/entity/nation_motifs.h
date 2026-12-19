@@ -19,7 +19,7 @@ namespace Render::GL::Motif {
 namespace Rome {
 inline constexpr QVector3D k_tufa{0.40F, 0.36F, 0.31F};
 inline constexpr QVector3D k_tufa_dark{0.29F, 0.26F, 0.23F};
-inline constexpr QVector3D k_oxblood{0.50F, 0.15F, 0.12F};
+inline constexpr QVector3D k_oxblood{0.598F, 0.063F, 0.104F};
 inline constexpr QVector3D k_bronze{0.46F, 0.38F, 0.22F};
 inline constexpr QVector3D k_verdigris{0.30F, 0.44F, 0.38F};
 inline constexpr QVector3D k_ember{0.96F, 0.44F, 0.10F};
@@ -33,7 +33,7 @@ inline constexpr QVector3D k_travertine{0.90F, 0.86F, 0.76F};
 namespace Carthage {
 inline constexpr QVector3D k_basalt{0.21F, 0.20F, 0.21F};
 inline constexpr QVector3D k_basalt_light{0.31F, 0.29F, 0.30F};
-inline constexpr QVector3D k_blue{0.17F, 0.31F, 0.56F};
+inline constexpr QVector3D k_blue{0.036F, 0.405F, 0.394F};
 inline constexpr QVector3D k_purple{0.40F, 0.14F, 0.38F};
 inline constexpr QVector3D k_bronze{0.62F, 0.46F, 0.21F};
 inline constexpr QVector3D k_ghost_fire{0.36F, 0.88F, 0.78F};
@@ -415,11 +415,8 @@ inline void add_roman_bucranium(BuildingArchetypeDesc& desc,
 inline void dress_roman_barracks(BuildingArchetypeDesc& desc, BuildingState state) {
   const Setter set(desc, state);
   for (const float side : {-1.0F, 1.0F}) {
-    add_roman_trophy(
-        desc, set.at(side * 0.95F, 1.70F, 0.4F), 1.45F, side > 0.0F ? 1 : 2);
     add_roman_tripod_fire(desc, set.at(side * 0.42F, 1.74F, 0.4F), 1.05F);
   }
-  add_roman_raven(desc, set.highest(-1.6F, 1.6F, -1.6F, 1.4F), -30.0F, 1.5F);
 }
 
 inline void add_punic_horns(BuildingArchetypeDesc& desc,
@@ -432,19 +429,17 @@ inline void add_punic_horns(BuildingArchetypeDesc& desc,
                QVector3D(0.085F, 0.035F, 0.085F) * s,
                wash,
                k_intact);
-  for (const float sx : {-1.0F, 1.0F}) {
-    for (const float sz : {-1.0F, 1.0F}) {
-      desc.add_cone(base + QVector3D(sx * 0.052F * s, 0.068F * s, sz * 0.052F * s),
-                    base + QVector3D(sx * 0.088F * s, 0.215F * s, sz * 0.088F * s),
-                    0.034F * s,
-                    wash * 0.97F,
-                    k_intact);
-    }
-  }
-  desc.add_box(base + QVector3D(0.0F, 0.074F * s, 0.0F),
-               QVector3D(0.090F, 0.008F, 0.090F) * s,
+  desc.add_box(base + QVector3D(0.0F, 0.083F * s, 0.0F),
+               QVector3D(0.094F, 0.016F, 0.094F) * s,
                Carthage::k_blue,
                k_intact);
+  // Two tapered shoulders, seated on one continuous glazed cornice.
+  for (const float side : {-1.0F, 1.0F}) {
+    desc.add_box(base + QVector3D(side * 0.064F * s, 0.126F * s, 0),
+                 QVector3D(0.024F, 0.03F, 0.072F) * s,
+                 wash,
+                 k_intact);
+  }
 }
 
 inline void add_punic_standard(BuildingArchetypeDesc& desc,

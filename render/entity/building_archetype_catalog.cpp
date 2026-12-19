@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "game/visuals/building_asset_key.h"
+#include "render/entity/building_upgrade.h"
 #include "render/entity/dock_authoring.h"
 #include "render/entity/farm_field.h"
 #include "render/entity/home_yard.h"
@@ -82,8 +83,9 @@ void add_nation_walls(std::vector<BuildingArchetypeCatalogEntry>& out,
                       const std::string& nation,
                       const WallPalette& palette,
                       const WallGeometry& geometry,
-                      const WallPalette* leaf_palette = nullptr) {
-  const WallPalette& leaf = leaf_palette != nullptr ? *leaf_palette : palette;
+                      const WallPalette* timber_palette = nullptr) {
+  // Masonry walls still use timber for doors, decking and ladders.
+  const WallPalette& timber = timber_palette != nullptr ? *timber_palette : palette;
   const std::string prefix = nation + "_wall_variant";
 
   std::vector<std::string> segment_kinds;
@@ -105,28 +107,28 @@ void add_nation_walls(std::vector<BuildingArchetypeCatalogEntry>& out,
                  },
                  {kind_of(nation, "wall_gate")}});
   out.push_back({prefix + "_gate_leaf",
-                 [prefix, &leaf, &geometry](BuildingState) {
-                   return build_wall_gate_leaf_desc(prefix, leaf, geometry);
+                 [prefix, &timber, &geometry](BuildingState) {
+                   return build_wall_gate_leaf_desc(prefix, timber, geometry);
                  },
                  {kind_of(nation, "wall_gate")}});
   out.push_back({prefix + "_walk_span",
-                 [prefix, &palette](BuildingState) {
-                   return build_wall_walk_span_desc(prefix, palette);
+                 [prefix, &timber](BuildingState) {
+                   return build_wall_walk_span_desc(prefix, timber);
                  },
                  segment_kinds});
   out.push_back({prefix + "_walk_landing",
-                 [prefix, &palette](BuildingState) {
-                   return build_wall_walk_landing_desc(prefix, palette);
+                 [prefix, &timber](BuildingState) {
+                   return build_wall_walk_landing_desc(prefix, timber);
                  },
                  segment_kinds});
   out.push_back({prefix + "_walk_stair",
-                 [prefix, &palette](BuildingState) {
-                   return build_wall_walk_stair_desc(prefix, palette);
+                 [prefix, &timber](BuildingState) {
+                   return build_wall_walk_stair_desc(prefix, timber);
                  },
                  segment_kinds});
   out.push_back({prefix + "_ladder",
-                 [prefix, &palette](BuildingState) {
-                   return build_wall_ladder_desc(prefix, palette);
+                 [prefix, &timber](BuildingState) {
+                   return build_wall_ladder_desc(prefix, timber);
                  },
                  {kind_of(nation, "wall_ladder")}});
 }
@@ -242,6 +244,7 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
         out, std::string(look->slug), *look->palette, *look->geometry, look->timber);
   }
 
+  add_building_upgrade_descriptions(out);
   return out;
 }
 

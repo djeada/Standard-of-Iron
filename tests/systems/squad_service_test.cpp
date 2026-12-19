@@ -13,6 +13,7 @@
 #include "game/session/session_context.h"
 #include "game/systems/combat_system/formation_contact_processor.h"
 #include "game/systems/default_content.h"
+#include "game/systems/economy/nation_economy_system.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/squad_service.h"
 #include "game/systems/troop_count_registry.h"
@@ -163,6 +164,40 @@ TEST_F(SquadServiceTest, DividingASquadHalvesItsMenAndItsHealthPool) {
       << "the two halves must share one establishment's worth of health";
   EXPECT_GT(parent->health, 0);
   EXPECT_GT(detachment->health, 0);
+}
+
+TEST_F(SquadServiceTest, DetachmentsKeepTheirExperienceAndVeteranRank) {
+  const auto id = spawn(SpawnType::Swordsman, 10.0F, 10.0F);
+  ASSERT_NE(unit_of(id), nullptr);
+  auto* unit = unit_of(id);
+  unit->combat_xp = UnitComponent::k_veteran_xp;
+  unit->battles_survived = 1;
+  ASSERT_TRUE(Game::Systems::NationEconomySystem::promote(*unit, 1));
+  const auto division = SquadService::divide(m_session->world(), id);
+  auto* detachment = unit_of(division.detachment);
+  ASSERT_NE(detachment, nullptr);
+  EXPECT_EQ(detachment->rank, 1);
+  EXPECT_EQ(detachment->combat_xp, UnitComponent::k_veteran_xp);
+  EXPECT_EQ(detachment->battles_survived, 1);
+  EXPECT_FALSE(Game::Systems::NationEconomySystem::promote(*detachment, 1));
+}
+
+TEST_F(SquadServiceTest, JoiningVeteransAndRecruitsKeepsEachSurvivingRanksHealth) {
+  const auto veterans = spawn(SpawnType::Swordsman, 10.0F, 10.0F);
+  const auto recruits = spawn(SpawnType::Swordsman, 11.0F, 10.0F);
+  auto& world = m_session->world();
+  const int full = Game::Units::squad_establishment(SpawnType::Swordsman);
+  ASSERT_GE(full, 6);
+  ASSERT_NE(unit_of(veterans), nullptr);
+  ASSERT_NE(unit_of(recruits), nullptr);
+  const int base_health = unit_of(recruits)->max_health;
+  ASSERT_TRUE(Game::Systems::NationEconomySystem::promote(*unit_of(veterans), 1));
+  SquadService::apply_strength(world, veterans, full - 1);
+  SquadService::apply_strength(world, recruits, 4);
+  ASSERT_TRUE(SquadService::merge(world, veterans, recruits));
+  ASSERT_NE(unit_of(recruits), nullptr);
+  EXPECT_FALSE(unit_of(recruits)->is_veteran());
+  EXPECT_NEAR(unit_of(recruits)->max_health, base_health * 3.0 / full, 1.0);
 }
 
 TEST_F(SquadServiceTest, ASquadTooSmallToHalveIsLeftAlone) {

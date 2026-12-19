@@ -13,6 +13,7 @@
 #include "game/systems/nation_id.h"
 #include "game/visuals/building_asset_key.h"
 #include "render/entity/building_torches.h"
+#include "render/entity/building_upgrade.h"
 #include "render/frame/draw_resources.h"
 #include "render/geom/primitives.h"
 #include "render/geom/transforms.h"
@@ -251,8 +252,27 @@ void register_building_renderer(EntityRendererRegistry& registry,
   PresentationSystems presentation{building_state_presentation()};
   presentation.insert(presentation.end(), extra.begin(), extra.end());
   const std::string canonical_key = building_renderer_key(nation_slug, building_type);
+  // Captured buildings retain their original architecture after changing owner.
+  const UpgradeArchitecture style{
+      .carthage = nation_slug.starts_with("carthage") || nation_slug == "iberians",
+      .stone_wall = nation_slug.ends_with("_masonry") || nation_slug == "iberians",
+      .tenement = building_type == "home_tenement"};
   registry.register_presented_renderer(
-      canonical_key, std::move(presentation), std::move(submit));
+      canonical_key,
+      std::move(presentation),
+      [submit = std::move(submit), style](
+          const DrawContext& ctx, const EntityPresentation& shown, ISubmitter& out) {
+        submit(ctx, shown, out);
+        // Dress each building once, even when it submits several meshes
+        // (a gate and its moving leaves, for example).
+        if (shown.building_state == BuildingState::Destroyed) {
+          return;
+        }
+        if (auto* unit = building_unit(ctx);
+            unit != nullptr && unit->building_upgraded) {
+          submit_building_upgrade(ctx, *unit, shown.building_state, style, out);
+        }
+      });
 }
 
 void register_building_renderer(EntityRendererRegistry& registry,

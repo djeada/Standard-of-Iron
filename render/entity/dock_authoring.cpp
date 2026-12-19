@@ -12,6 +12,8 @@
 #include "render/entity/lot_parts.h"
 #include "render/entity/market_goods.h"
 #include "render/entity/nation_motifs.h"
+#include "render/entity/nations/carthage/building_palette.h"
+#include "render/entity/nations/roman/building_palette.h"
 #include "render/entity/town_roof.h"
 
 namespace Render::GL {
@@ -463,43 +465,45 @@ private:
 } // namespace
 
 auto roman_dock_look() -> const DockLook& {
+  namespace Palette = Roman::BuildingPalette;
   static const DockLook k_look{
       .name_prefix = "roman_dock_variant_",
       .tiled_roof = true,
       .horse_prow = false,
-      .stone = QVector3D(0.74F, 0.72F, 0.66F),
-      .stone_shade = QVector3D(0.62F, 0.60F, 0.55F),
-      .stone_dark = QVector3D(0.46F, 0.45F, 0.42F),
-      .timber = QVector3D(0.45F, 0.34F, 0.24F),
-      .timber_light = QVector3D(0.60F, 0.48F, 0.33F),
-      .timber_dark = QVector3D(0.29F, 0.24F, 0.20F),
-      .hull = QVector3D(0.33F, 0.24F, 0.17F),
-      .tile = QVector3D(0.68F, 0.32F, 0.20F),
-      .tile_light = QVector3D(0.81F, 0.43F, 0.26F),
-      .tile_dark = QVector3D(0.43F, 0.27F, 0.21F),
-      .deck = QVector3D(0.66F, 0.47F, 0.38F),
-      .clay = QVector3D(0.72F, 0.38F, 0.24F),
+      .stone = Palette::k_limestone,
+      .stone_shade = Palette::k_limestone_shade,
+      .stone_dark = Palette::k_limestone_dark,
+      .timber = Palette::k_cedar,
+      .timber_light = Palette::k_cedar_light,
+      .timber_dark = Palette::k_cedar_dark,
+      .hull = Palette::k_terracotta_dark,
+      .tile = Palette::k_terracotta,
+      .tile_light = Palette::k_terracotta_light,
+      .tile_dark = Palette::k_terracotta_dark,
+      .deck = Palette::k_cedar_light,
+      .clay = Palette::k_terracotta,
   };
   return k_look;
 }
 
 auto carthage_dock_look() -> const DockLook& {
+  namespace Palette = Carthage::BuildingPalette;
   static const DockLook k_look{
       .name_prefix = "carthage_dock_variant_",
       .tiled_roof = false,
       .horse_prow = true,
-      .stone = QVector3D(0.82F, 0.75F, 0.61F),
-      .stone_shade = QVector3D(0.70F, 0.62F, 0.49F),
-      .stone_dark = QVector3D(0.48F, 0.42F, 0.34F),
-      .timber = QVector3D(0.42F, 0.33F, 0.24F),
-      .timber_light = QVector3D(0.57F, 0.46F, 0.32F),
-      .timber_dark = QVector3D(0.26F, 0.21F, 0.17F),
-      .hull = QVector3D(0.24F, 0.18F, 0.15F),
-      .tile = QVector3D(0.60F, 0.41F, 0.30F),
-      .tile_light = QVector3D(0.70F, 0.50F, 0.36F),
-      .tile_dark = QVector3D(0.40F, 0.28F, 0.21F),
-      .deck = QVector3D(0.74F, 0.66F, 0.52F),
-      .clay = QVector3D(0.66F, 0.42F, 0.29F),
+      .stone = Palette::k_sandstone,
+      .stone_shade = Palette::k_sandstone_shade,
+      .stone_dark = Palette::k_sandstone_dark,
+      .timber = Palette::k_wood,
+      .timber_light = Palette::k_wood_light,
+      .timber_dark = Palette::k_wood_dark,
+      .hull = Palette::k_wood_dark,
+      .tile = Palette::k_brick,
+      .tile_light = Palette::k_sandstone,
+      .tile_dark = Palette::k_brick_dark,
+      .deck = Palette::k_plaster_shade,
+      .clay = Palette::k_tile_red,
   };
   return k_look;
 }
@@ -514,8 +518,6 @@ auto build_dock_desc(const DockLook& look,
   const QVector3D corner = set.at(-1.24F, 1.14F, 0.5F);
   if (look.tiled_roof) {
     Motif::add_roman_tripod_fire(desc, corner, 1.25F);
-    Motif::add_roman_raven(
-        desc, set.highest(-0.9F, -0.5F, -k_half, k_shed_front), 70.0F, 1.0F);
   } else {
     Motif::add_punic_incense_stand(desc, corner, 1.25F);
     for (const float side : {-1.0F, 1.0F}) {

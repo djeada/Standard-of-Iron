@@ -24,7 +24,6 @@ struct HomeYardStyle {
   QVector3D chimney{0.58F, 0.54F, 0.49F};
   int seed{1};
 
-  int variant{0};
   float wall_foot_y{0.16F};
   float wall_face{0.96F};
   float wall_foot_door_gap{0.30F};

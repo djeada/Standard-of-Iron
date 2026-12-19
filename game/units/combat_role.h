@@ -48,6 +48,7 @@ enum class CombatRole : std::uint8_t {
   case SpawnType::Healer:
     return CombatRole::Support;
 
+  case SpawnType::Philosopher:
   case SpawnType::Civilian:
   case SpawnType::Builder:
   case SpawnType::SupplyWagon:

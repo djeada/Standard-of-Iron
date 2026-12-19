@@ -20,6 +20,7 @@
 #include "game/systems/builder_product_types.h"
 #include "game/systems/economy/civilian_delivery_system.h"
 #include "game/systems/economy/construction_cost_catalog.h"
+#include "game/systems/economy/nation_economy_system.h"
 #include "game/systems/economy/nation_recruitment.h"
 #include "game/systems/harvest_yields.h"
 #include "game/systems/nation_registry.h"
@@ -39,9 +40,6 @@ namespace {
 using Game::Systems::ResourceAmounts;
 using Game::Systems::ResourceType;
 
-constexpr int k_home_reserve_bonus =
-    3 * Game::Systems::k_civilian_delivery_reserve_grant;
-
 struct OwnerScan {
   int builder_count = 0;
   int idle_builder_count = 0;
@@ -52,6 +50,7 @@ struct OwnerScan {
   int home_count = 0;
   int marketplace_count = 0;
   int temple_count = 0;
+  int temple_manpower = 0;
   int farm_count = 0;
   int ripe_farm_count = 0;
   int building_count = 0;
@@ -93,7 +92,7 @@ auto scan_owner(Engine::Core::World* world, int owner_id) -> OwnerScan {
       case Game::Units::SpawnType::Barracks: {
         ++scan.barracks_count;
         if (const auto* production =
-                entity->get_component<Engine::Core::ProductionComponent>()) {
+                world->try_get<Engine::Core::ProductionComponent>(entity->get_id())) {
           scan.barracks_manpower += production->manpower_available;
           scan.barracks_producing = scan.barracks_producing || production->in_progress;
         }
@@ -107,6 +106,11 @@ auto scan_owner(Engine::Core::World* world, int owner_id) -> OwnerScan {
         break;
       case Game::Units::SpawnType::Temple:
         ++scan.temple_count;
+        if (const auto* production =
+                world->try_get<Engine::Core::ProductionComponent>(entity->get_id())) {
+          scan.temple_manpower =
+              std::max(scan.temple_manpower, production->manpower_available);
+        }
         break;
       case Game::Units::SpawnType::Farm:
         ++scan.farm_count;
@@ -200,7 +204,7 @@ auto building_items(const EconomyOverviewRequest& request) -> std::vector<Costed
   return items;
 }
 
-auto is_barracks_recruit(Game::Units::TroopType type) -> bool {
+auto is_roster_recruit(Game::Units::TroopType type) -> bool {
   return type != Game::Units::TroopType::Civilian &&
          !Game::Units::is_commander_troop(type) &&
          !Game::Units::is_siege_engine_spawn(
@@ -209,6 +213,7 @@ auto is_barracks_recruit(Game::Units::TroopType type) -> bool {
 
 struct UnitItem {
   CostedItem item;
+  bool temple_recruit = false;
   int manpower_cost = 0;
   int army_cap_weight = 0;
   float build_time = 0.0F;
@@ -242,11 +247,12 @@ auto unit_items(const EconomyOverviewRequest& request) -> std::vector<UnitItem> 
   const auto rules = Game::Session::match_rules_for(request.world);
   auto& profiles = Game::Systems::TroopProfileService::instance();
   for (const auto& troop : nation->available_troops) {
-    if (!rules.allows(troop.unit_type) || !is_barracks_recruit(troop.unit_type)) {
+    if (!rules.allows(troop.unit_type) || !is_roster_recruit(troop.unit_type)) {
       continue;
     }
     const auto profile = profiles.get_profile(nation_id, troop.unit_type);
     UnitItem entry;
+    entry.temple_recruit = Game::Systems::is_temple_recruit(troop.unit_type);
     entry.item.key =
         QString::fromStdString(Game::Units::troop_typeToString(troop.unit_type));
     entry.item.display_name =
@@ -440,9 +446,13 @@ auto build_production_help(const EconomyOverviewRequest& request) -> QVariantMap
     const QVariantMap missing = missing_to_map(unit.item.costs, available);
     entry["missing"] = missing;
     entry["affordable"] = missing.isEmpty();
-    entry["prerequisite"] = QStringLiteral("barracks");
-    entry["prerequisite_met"] = scan.barracks_count > 0;
-    entry["reserve_met"] = scan.barracks_manpower >= unit.manpower_cost;
+    entry["prerequisite"] =
+        unit.temple_recruit ? QStringLiteral("temple") : QStringLiteral("barracks");
+    entry["prerequisite_met"] =
+        unit.temple_recruit ? scan.temple_count > 0 : scan.barracks_count > 0;
+    entry["reserve_met"] =
+        (unit.temple_recruit ? scan.temple_manpower : scan.barracks_manpower) >=
+        unit.manpower_cost;
     entry["manpower_met"] = request.manpower_cap <= 0 ||
                             troop_count + unit.army_cap_weight <= request.manpower_cap;
     units.push_back(entry);
@@ -501,8 +511,25 @@ auto build_production_help(const EconomyOverviewRequest& request) -> QVariantMap
   help["manpower_map_cap"] = manpower.map_cap;
   help["manpower_reserve"] = manpower.reserve;
   help["manpower_tooltip"] = manpower_tooltip(manpower);
-  help["home_reserve_bonus"] = k_home_reserve_bonus;
-  help["civilian_delivery_grant"] = Game::Systems::k_civilian_delivery_reserve_grant;
+  const auto* economy =
+      request.world != nullptr
+          ? request.world->get_system<Game::Systems::NationEconomySystem>()
+          : nullptr;
+  const bool housing =
+      economy != nullptr &&
+      economy->research()
+          .project(request.owner_id, Game::Systems::ResearchTopic::Housing)
+          .completed();
+  const int capacity = housing
+                           ? Game::Systems::BuildingResearch::k_upgraded_home_civilians
+                           : Game::Systems::k_home_lifetime_civilians;
+  const int grant =
+      request.world != nullptr
+          ? Game::Systems::civilian_reserve_grant(*request.world, request.owner_id)
+          : Game::Systems::k_civilian_delivery_reserve_grant;
+  help["home_capacity"] = capacity;
+  help["home_reserve_bonus"] = capacity * grant;
+  help["civilian_delivery_grant"] = grant;
   return help;
 }
 

@@ -7,6 +7,9 @@ class UnitComponent;
 
 namespace Game::Systems::Combat {
 
+[[nodiscard]] auto
+rank_damage_multiplier(const Engine::Core::UnitComponent* unit) -> float;
+
 void apply_hold_mode_bonuses(Engine::Core::Entity* attacker,
                              Engine::Core::UnitComponent* unit_comp,
                              float& range,

@@ -8,6 +8,7 @@
 #include "game/core/component_core.h"
 #include "game/core/component_structures.h"
 #include "game/core/world.h"
+#include "game/systems/economy/building_research.h"
 #include "game/systems/nation_id.h"
 
 namespace App::Core {
@@ -201,6 +202,14 @@ auto focus_target_to_variant(const FocusTargetInfo& info) -> QVariantMap {
   map[QStringLiteral("typeKey")] = info.type_key;
   map[QStringLiteral("ownerId")] = info.owner_id;
   map[QStringLiteral("isBuilding")] = info.is_building;
+  if (info.is_building) {
+    using Game::Systems::BuildingResearch;
+    map[QStringLiteral("buildingUpgraded")] = info.building_upgraded;
+    map[QStringLiteral("upgradedHomeCivilians")] =
+        BuildingResearch::k_upgraded_home_civilians;
+    map[QStringLiteral("masonryHealthPercent")] =
+        BuildingResearch::k_masonry_health_percent;
+  }
   map[QStringLiteral("isEnemy")] = info.is_enemy;
   map[QStringLiteral("isOwn")] = info.is_own;
   map[QStringLiteral("isAlly")] = info.is_ally;

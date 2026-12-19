@@ -54,6 +54,7 @@ add_executable(
     systems/troop_catalog_loader_test.cpp
     systems/showcase_routine_system_test.cpp
     systems/home_manpower_system_test.cpp
+    systems/building_research_test.cpp
     systems/town_growth_system_test.cpp
     systems/farm_hedgerow_test.cpp
     systems/building_collision_test.cpp

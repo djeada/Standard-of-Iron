@@ -21,6 +21,7 @@
 #include "../units/spawn_type.h"
 #include "ai_system/ai_command_applier.h"
 #include "ai_system/ai_doctrine_catalog.h"
+#include "ai_system/ai_doctrine_rules.h"
 #include "ai_system/ai_snapshot_builder.h"
 #include "ai_system/ai_strategy.h"
 #include "ai_system/ai_tribute.h"
@@ -46,6 +47,7 @@
 #include "core/event_manager.h"
 #include "economy/marketplace_system.h"
 #include "economy/nation_recruitment.h"
+#include "economy/production_service.h"
 #include "nation_registry.h"
 #include "owner_registry.h"
 #include "player_resource_registry.h"
@@ -153,6 +155,60 @@ void submit_effect(Engine::Core::World& world,
   Game::Command::submit(world, Game::Command::Source::AI, owner, std::move(payload));
 }
 
+// Use one scholar for both projects in succession. A second scholar already
+// in the field can begin the remaining project on the next decision.
+void plan_temple_study(Engine::Core::World& world,
+                       const AI::AISnapshot& snapshot,
+                       const BuildingResearch& research) {
+  using Game::Units::SpawnType;
+  constexpr auto scholar = Game::Units::TroopType::Philosopher;
+  const int owner = snapshot.player_id;
+  const auto housing = research.project(owner, ResearchTopic::Housing);
+  const auto masonry = research.project(owner, ResearchTopic::Masonry);
+  const bool need_housing = !housing.completed() && !housing.active();
+  const bool need_masonry = !masonry.completed() && !masonry.active();
+  if (!need_housing && !need_masonry) {
+    return;
+  }
+
+  Engine::Core::EntityID temple = 0;
+  Engine::Core::EntityID idle = 0;
+  bool has_scholar = false;
+  bool has_home = false;
+  for (const auto& unit : snapshot.friendly_units) {
+    if (unit.owner_id != owner || unit.health <= 0) {
+      continue;
+    }
+    if (unit.spawn_type == SpawnType::Home) {
+      has_home = true;
+    } else if (unit.spawn_type == SpawnType::Philosopher) {
+      has_scholar = true;
+      if (!research.busy(unit.id)) {
+        idle = unit.id;
+      }
+    } else if (unit.spawn_type == SpawnType::Temple && unit.production.has_component) {
+      const auto& prod = unit.production;
+      has_scholar |= (prod.in_progress && prod.product_type == scholar) ||
+                     std::ranges::find(prod.queued, scholar) != prod.queued.end();
+      if (!prod.in_progress && prod.manpower_available > 0) {
+        temple = unit.id;
+      }
+    }
+  }
+  if (idle != 0) {
+    const auto topic = need_housing && (has_home || !need_masonry)
+                           ? ResearchTopic::Housing
+                           : ResearchTopic::Masonry;
+    submit_effect(
+        world, owner, Game::Command::Research{.philosopher = idle, .topic = topic});
+  } else if (!has_scholar && temple != 0 &&
+             ProductionService::can_start_production(world, temple, scholar) ==
+                 ProductionResult::Success) {
+    submit_effect(
+        world, owner, Game::Command::Produce{.building = temple, .product = scholar});
+  }
+}
+
 } // namespace
 
 auto AISystem::submit_decision_job(AIInstance& ai,
@@ -164,6 +220,11 @@ auto AISystem::submit_decision_job(AIInstance& ai,
   if (const auto* levy = world.get_system<NationEconomySystem>()) {
     snapshot.seconds_to_next_levy =
         levy->seconds_to_next_levy(world, ai.context.player_id);
+    if (Game::Session::session_for(world).rules().mode ==
+            Game::Session::MatchMode::Skirmish &&
+        !AI::is_no_economy_nation(ai.context)) {
+      plan_temple_study(world, snapshot, levy->research());
+    }
   }
   snapshot.pledges = ai.pledges;
   if (ai.context.strategy_config.posture == AI::AIPosture::Garrison) {

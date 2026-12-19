@@ -36,6 +36,7 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_asset_key.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_asset_prewarmer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_beard_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/veteran_regalia.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_capabilities.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_derived_meshes.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_face_mesh.cpp

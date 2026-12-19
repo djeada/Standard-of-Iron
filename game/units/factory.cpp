@@ -21,6 +21,7 @@
 #include "horse_swordsman.h"
 #include "marketplace.h"
 #include "nation_building.h"
+#include "philosopher.h"
 #include "ram.h"
 #include "sheep.h"
 #include "siege_tower.h"
@@ -183,6 +184,11 @@ void register_built_in_units(UnitFactoryRegistry& reg) {
   reg.register_factory(SpawnType::Healer,
                        [](Engine::Core::World& world, const SpawnParams& params) {
                          return Healer::Create(world, params);
+                       });
+
+  reg.register_factory(SpawnType::Philosopher,
+                       [](Engine::Core::World& world, const SpawnParams& params) {
+                         return Philosopher::Create(world, params);
                        });
 
   reg.register_factory(SpawnType::Catapult,

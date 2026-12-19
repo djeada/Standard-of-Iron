@@ -85,6 +85,26 @@ Damage passes through independent modifiers that multiply together:
 - **army cohesion**: a formed army takes less damage than a disrupted one;
 - **forest cover** against missiles.
 
+### Veteran troops
+
+Fighting troops earn one experience point for each health point they take
+from an enemy combatant. A blow against an enemy with 15 HP left can earn at
+most 15 XP. Hits on allies, civilians, healers, philosophers, wildlife or
+buildings give no XP. Rams and siege towers only attack buildings. Commanders
+follow their own skill progression.
+
+At **500 XP** a squad becomes **Veteran**. Its maximum health rises by 15%
+and its regular attacks deal 10% more damage. Its current health scales by
+the same proportion, so a half-wounded squad stays half wounded. Splitting
+a squad preserves its experience and rank in both halves. Roman swordsmen
+can also earn their first rank by surviving two battles and a second rank by
+surviving four. Earning the first rank both ways gives the bonus only once.
+
+A gold double chevron rises over a newly promoted squad. Once it fades,
+look for the new equipment. Roman infantry wear red crests and Carthaginian
+infantry wear turquoise plumes. Select a squad to see its experience or
+veteran rank.
+
 ### Specials
 
 - **Siege engines** batter structures from range and take triple damage from

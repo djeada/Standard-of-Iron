@@ -17,13 +17,16 @@
 #include "../building_collision_registry.h"
 #include "../combat_rules.h"
 #include "../defensive_unit_layout_service.h"
+#include "../economy/nation_economy_system.h"
 #include "../formation_combat_geometry.h"
 #include "../movement/order_service.h"
 #include "../navigation/wall_network_service.h"
 #include "../owner_registry.h"
+#include "../spawn_flare.h"
 #include "../troop_count_registry.h"
 #include "combat_utils.h"
 #include "formation_casualties.h"
+#include "game/audio/cue_ids.h"
 #include "game/core/presentation_coverage.h"
 #include "structure_combat.h"
 #include "threat_alert.h"
@@ -330,25 +333,50 @@ void present_formation_hit(const HitContext& hit,
   }
 }
 
-// This is the one place that knows the health actually lost to either a
-// swing or an arrow. Count the men lost, not the death of the formation too.
-void award_experience(const HitContext& hit) {
-  if (!hit.manner.direct_attack || hit.manner.on_shield() ||
-      hit.attacker.entity == nullptr || hit.structure ||
-      !Game::Units::is_combatant_spawn(hit.unit->spawn_type)) {
-    return;
-  }
-  auto* commander =
-      hit.world->try_get<Engine::Core::CommanderComponent>(hit.attacker_id);
-  if (commander == nullptr || !commander->fpv_controlled ||
+// Commander actions count soldiers felled. Troop experience is based on
+// health lost to any unblocked hit, including volleys and charges.
+void award_experience(const HitContext& hit, int health_lost) {
+  if (hit.manner.on_shield() || hit.attacker.entity == nullptr || hit.structure ||
+      !Game::Units::is_combatant_spawn(hit.unit->spawn_type) ||
       !Game::Session::services_for(*hit.world)
            .owners->are_enemies(hit.attacker.owner_id, hit.unit->owner_id)) {
     return;
   }
-  const bool rival =
-      hit.world->has<Engine::Core::CommanderComponent>(hit.target->get_id());
-  const int bonus = rival ? (hit.killing_blow ? 36 : 0) : 16 * hit.men_felled;
-  commander->progression.earn(4 + bonus);
+  if (auto* commander =
+          hit.world->try_get<Engine::Core::CommanderComponent>(hit.attacker_id)) {
+    if (hit.manner.direct_attack && commander->fpv_controlled) {
+      const bool rival =
+          hit.world->has<Engine::Core::CommanderComponent>(hit.target->get_id());
+      const int bonus = rival ? (hit.killing_blow ? 36 : 0) : 16 * hit.men_felled;
+      commander->progression.earn(4 + bonus);
+    }
+    return;
+  }
+
+  // Count actual health lost, including ordinary volleys and charges. A
+  // projectile landing after its crew died cannot bring them back to life.
+  auto* attacker = hit.world->try_get<Engine::Core::UnitComponent>(hit.attacker_id);
+  if (attacker == nullptr || attacker->health <= 0 || attacker->is_veteran() ||
+      !attacker->can_earn_veterancy()) {
+    return;
+  }
+  constexpr int threshold = Engine::Core::UnitComponent::k_veteran_xp;
+  attacker->combat_xp += std::min(health_lost, threshold - attacker->combat_xp);
+  if (attacker->combat_xp == threshold && NationEconomySystem::promote(*attacker, 1) &&
+      hit.world->presentation_enabled()) {
+    attach_spawn_flare(*hit.world,
+                       hit.attacker_id,
+                       attacker->spawn_type,
+                       Engine::Core::SpawnFlareStyle::Upgrade);
+    auto bell = Engine::Core::AudioCueEvent::for_owner(
+        attacker->owner_id, Game::Audio::Cue::k_build_unit_ready, 0.65F);
+    if (const auto* transform =
+            hit.world->try_get<Engine::Core::TransformComponent>(hit.attacker_id)) {
+      const auto& position = transform->position;
+      bell.at(position.x, position.y, position.z);
+    }
+    Engine::Core::EventManager::instance().publish(bell);
+  }
 }
 
 void publish_hit_event(const HitContext& hit) {
@@ -474,7 +502,7 @@ DamageApplicationResult apply_unit_damage(Engine::Core::World* world,
   }
 
   present_formation_hit(hit, result, previous_layout);
-  award_experience(hit);
+  award_experience(hit, result.previous_health - result.new_health);
   publish_hit_event(hit);
   if (hit.structure) {
     queue_structure_impact(*target, hit.attacker.entity, manner.contact_point);

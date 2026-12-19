@@ -152,7 +152,8 @@ auto unit_profile(const Game::Systems::NationRegistry& nations,
   if (const auto* nation = nations.get_nation(resolved_nation)) {
     if (const auto* troop = nation->get_troop(*troop_type)) {
       recruitable = troop->recruitable;
-      info["max_squads"] = troop->max_squads;
+      info["max_squads"] =
+          Game::Systems::recruit_squad_limit(*troop_type, troop->max_squads);
     }
     recruited_at = QString::fromStdString(
         Game::Units::spawn_typeToString(nation->recruiting_building(*troop_type)));

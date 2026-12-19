@@ -327,6 +327,7 @@ TEST_F(FocusTargetTest, VariantExposesTheFieldsTheHudBinds) {
   info.id = 9;
   info.name = QStringLiteral("Barracks");
   info.is_building = true;
+  info.building_upgraded = true;
   info.is_enemy = true;
   info.health = 40;
   info.max_health = 80;
@@ -336,6 +337,7 @@ TEST_F(FocusTargetTest, VariantExposesTheFieldsTheHudBinds) {
   EXPECT_TRUE(map.value("valid").toBool());
   EXPECT_EQ(map.value("name").toString(), QStringLiteral("Barracks"));
   EXPECT_TRUE(map.value("isBuilding").toBool());
+  EXPECT_TRUE(map.value("buildingUpgraded").toBool());
   EXPECT_TRUE(map.value("isEnemy").toBool());
   EXPECT_DOUBLE_EQ(map.value("healthRatio").toDouble(), 0.5);
   EXPECT_EQ(map.value("attackedByLocal").toInt(), 4);

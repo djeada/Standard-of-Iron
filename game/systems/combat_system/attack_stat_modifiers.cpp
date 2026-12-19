@@ -1,13 +1,16 @@
 #include "attack_stat_modifiers.h"
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 
 #include "../../core/component.h"
 #include "../../units/spawn_type.h"
+#include "../../units/squad.h"
 #include "../../units/troop_config.h"
 #include "../attack_range.h"
 #include "../combat_rules.h"
+#include "../economy/nation_economy_system.h"
 #include "../troop_profile_service.h"
 #include "combat_types.h"
 #include "combat_utils.h"
@@ -28,7 +31,12 @@ auto get_base_max_health(const Engine::Core::UnitComponent* unit)
   }
   auto const& profile = Game::Systems::TroopProfileService::instance().get_profile_ref(
       unit->nation_id, *troop_type_opt);
-  return profile.combat.max_health;
+  // Hold and high ground must give the same bonus before or after promotion.
+  const float rank_scale = 1.0F + NationEconomySystem::k_rank_health_bonus * unit->rank;
+  const float fraction =
+      unit->squad_strength > 0 ? Game::Units::squad_fraction(*unit) : 1.0F;
+  return static_cast<int>(std::lround(static_cast<float>(profile.combat.max_health) *
+                                      rank_scale * fraction));
 }
 
 auto wall_walker_of(const Engine::Core::Entity* entity)
@@ -67,9 +75,9 @@ void raise_max_health_keeping_ratio(Engine::Core::UnitComponent& unit,
     return;
   }
   int const safe_max_health = std::max(1, unit.max_health);
-  int const health_percentage = (unit.health * 100) / safe_max_health;
+  const double fraction = static_cast<double>(unit.health) / safe_max_health;
   unit.max_health = max_health_bonus;
-  unit.health = (max_health_bonus * health_percentage) / 100;
+  unit.health = static_cast<int>(std::lround(max_health_bonus * fraction));
 }
 
 void apply_health_bonus(Engine::Core::UnitComponent* unit_comp) {
@@ -139,6 +147,10 @@ void apply_high_ground_defense_bonuses(Engine::Core::Entity* attacker,
                        Constants::k_high_ground_health_multiplier));
 }
 
+auto rank_damage_multiplier(const Engine::Core::UnitComponent* unit) -> float {
+  return unit != nullptr ? 1.0F + Constants::k_rank_damage_bonus * unit->rank : 1.0F;
+}
+
 auto calculate_tactical_damage_multiplier(Engine::Core::Entity* attacker,
                                           Engine::Core::Entity* target,
                                           Engine::Core::UnitComponent* attacker_unit,
@@ -184,10 +196,7 @@ auto calculate_tactical_damage_multiplier(Engine::Core::Entity* attacker,
     multiplier *= Constants::k_afloat_exposure_multiplier;
   }
 
-  if (attacker_unit->rank > 0) {
-    multiplier *=
-        1.0F + Constants::k_rank_damage_bonus * static_cast<float>(attacker_unit->rank);
-  }
+  multiplier *= rank_damage_multiplier(attacker_unit);
 
   auto const* attacker_registry = attacker->registry();
 

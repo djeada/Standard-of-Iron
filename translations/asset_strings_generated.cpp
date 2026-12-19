@@ -13,7 +13,7 @@ namespace {
 
 // clang-format off
 [[maybe_unused]] const char* const k_asset_strings[] = {
-    // 1426 strings across 10 contexts.
+    // 1431 strings across 10 contexts.
     // ---- Missions (620) ----
     QT_TRANSLATE_NOOP("Missions", "202 BC, near Zama in Africa: Publius Cornelius Scipio - son of the consul of 218, soon to be called Africanus - drew up his maniples one behind another instead of in the usual chequer, leaving straight lanes held by velites through which Hannibal's eighty elephants could be driven or let pass. Masinissa's Numidian horse on the right and Laelius's Italian cavalry on the left drove Hannibal's cavalry off the field. Hannibal's three lines - Ligurian, Gallic, Balearic and Moorish mercenaries; Carthaginian and African levies; his veterans of Italy held back in the third - fought the legions to a standstill until the Roman and Numidian cavalry returned and struck the third line from behind. The Iron Sepulcher's intervention is the campaign's deliberate dark-fantasy break from history."),
     QT_TRANSLATE_NOOP("Missions", "203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold."),
@@ -711,7 +711,7 @@ namespace {
     QT_TRANSLATE_NOOP("Nations", "Testudo"),
     QT_TRANSLATE_NOOP("Nations", "The Iron Sepulcher"),
 
-    // ---- Units (148) ----
+    // ---- Units (153) ----
     QT_TRANSLATE_NOOP("Units", "A tower rolled up to the curtain turned a wall from a barrier into a road."),
     QT_TRANSLATE_NOOP("Units", "African War Elephant"),
     QT_TRANSLATE_NOOP("Units", "An ancient army marched with its own carpenters and masons, raising and fortifying a camp every night."),
@@ -731,6 +731,7 @@ namespace {
     QT_TRANSLATE_NOOP("Units", "Bows decided few ancient battles outright, but a volley loosed before contact could break a formation's nerve."),
     QT_TRANSLATE_NOOP("Units", "Breaks on a braced spear line, which cuts mounted troops down at more than twice the usual rate."),
     QT_TRANSLATE_NOOP("Units", "Builder"),
+    QT_TRANSLATE_NOOP("Units", "Building research"),
     QT_TRANSLATE_NOOP("Units", "Cannot fight. Left unguarded it dies to anything that reaches it."),
     QT_TRANSLATE_NOOP("Units", "Carries a section of infantry up to the wall-top and lets them off beside the defenders."),
     QT_TRANSLATE_NOOP("Units", "Carries more health than any squad on the field, and its reach breaks a line that stands to receive it."),
@@ -760,6 +761,7 @@ namespace {
     QT_TRANSLATE_NOOP("Units", "Fast enough to choose its own fight, and it rides down archers left without a screen."),
     QT_TRANSLATE_NOOP("Units", "Field surgeon"),
     QT_TRANSLATE_NOOP("Units", "Fireball"),
+    QT_TRANSLATE_NOOP("Units", "For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself."),
     QT_TRANSLATE_NOOP("Units", "Fragile once contacted. Cavalry overruns it whenever it has no melee screen."),
     QT_TRANSLATE_NOOP("Units", "Gallic Cavalry"),
     QT_TRANSLATE_NOOP("Units", "Gallic Swordsmen"),
@@ -805,6 +807,7 @@ namespace {
     QT_TRANSLATE_NOOP("Units", "Out-trades everything at range, and massed bows are the answer to a war elephant."),
     QT_TRANSLATE_NOOP("Units", "Outranges troops on foot and can withdraw from any fight it cannot win."),
     QT_TRANSLATE_NOOP("Units", "Overrun in seconds by any infantry that reaches it, and far too slow to withdraw."),
+    QT_TRANSLATE_NOOP("Units", "Philosopher"),
     QT_TRANSLATE_NOOP("Units", "Phoenician Craftsman"),
     QT_TRANSLATE_NOOP("Units", "Phoenician craftsmen raised the harbours and walls that made Carthage the richest city in the western sea."),
     QT_TRANSLATE_NOOP("Units", "Publius Cornelius Scipio"),
@@ -817,6 +820,7 @@ namespace {
     QT_TRANSLATE_NOOP("Units", "Rome raised few archers of its own and drew them from Crete and the eastern allies instead."),
     QT_TRANSLATE_NOOP("Units", "Rome standardised the bolt thrower until every legion carried its own, mounted on carts and served by trained crews."),
     QT_TRANSLATE_NOOP("Units", "Sacred Band Healer"),
+    QT_TRANSLATE_NOOP("Units", "Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time."),
     QT_TRANSLATE_NOOP("Units", "Settlement population"),
     QT_TRANSLATE_NOOP("Units", "Shock cavalry"),
     QT_TRANSLATE_NOOP("Units", "Shrugs off arrows beneath its roof and splinters gates and walls far faster than any infantry."),
@@ -854,6 +858,7 @@ namespace {
     QT_TRANSLATE_NOOP("Units", "Towers taller than the wall were pushed against the curtain so a drawbridge could drop onto the parapet."),
     QT_TRANSLATE_NOOP("Units", "Triarius"),
     QT_TRANSLATE_NOOP("Units", "Turris"),
+    QT_TRANSLATE_NOOP("Units", "Unarmed. Keep scholars behind your lines while they work."),
     QT_TRANSLATE_NOOP("Units", "Velites"),
     QT_TRANSLATE_NOOP("Units", "Very slow, and a tall target that fire and stone-throwers bring down."),
     QT_TRANSLATE_NOOP("Units", "Vulnerable to cavalry and sustained melee."),

@@ -30,11 +30,11 @@ using namespace home_detail;
 namespace {
 
 constexpr std::array<QVector3D, 5> k_wall_washes{
-    QVector3D(0.91F, 0.86F, 0.73F),
+    BuildingPalette::k_plaster,
     QVector3D(0.90F, 0.69F, 0.43F),
     QVector3D(0.88F, 0.62F, 0.49F),
-    QVector3D(0.94F, 0.92F, 0.85F),
-    QVector3D(0.79F, 0.71F, 0.54F),
+    BuildingPalette::k_marble,
+    BuildingPalette::k_limestone,
 };
 
 auto home_palette_slots(const QVector3D& team, std::uint32_t seed, BuildingState state)

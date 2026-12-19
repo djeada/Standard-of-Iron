@@ -32,8 +32,8 @@ const QVector3D k_stall_floor{0.30F, 0.24F, 0.17F};
 const QVector3D k_sand{0.80F, 0.71F, 0.53F};
 const QVector3D k_sand_dark{0.62F, 0.53F, 0.38F};
 const QVector3D k_water{0.20F, 0.36F, 0.42F};
-const QVector3D k_leaf{0.27F, 0.42F, 0.18F};
-const QVector3D k_leaf_dark{0.18F, 0.30F, 0.12F};
+const QVector3D k_leaf{0.199F, 0.49F, 0.116F};
+const QVector3D k_leaf_dark{0.076F, 0.328F, 0.123F};
 const QVector3D k_iron{0.22F, 0.21F, 0.20F};
 
 class Author {
@@ -226,7 +226,7 @@ void add_hall(Author& a, BuildingState state) {
              k_bay_top - 0.24F,
              k_hall_front_z - 0.08F,
              k_hall_front_z + 0.07F,
-             Motif::Carthage::k_blue,
+             Pal::k_teal,
              k_intact);
     }
   }
@@ -340,7 +340,7 @@ void add_hall(Author& a, BuildingState state) {
   a.rod(QVector3D(-k_hall_half_x - 0.06F, k_wall_top + 0.03F, cornice_z + 0.04F),
         QVector3D(k_hall_half_x + 0.06F, k_wall_top + 0.03F, cornice_z + 0.04F),
         0.045F,
-        Motif::Carthage::k_blue,
+        Pal::k_teal,
         k_intact);
   for (const float side : {-1.0F, 1.0F}) {
     a.turned(QVector3D(side * (k_hall_half_x + 0.13F),
@@ -608,7 +608,7 @@ void add_fence(Author& a, BuildingState state) {
                top - 0.22F,
                k_front_z - 0.27F,
                k_front_z + 0.27F,
-               Motif::Carthage::k_blue,
+               Pal::k_teal,
                k_intact);
         Motif::add_punic_horns(a.desc(), QVector3D(x, top + 0.10F, k_front_z), 2.6F);
       }

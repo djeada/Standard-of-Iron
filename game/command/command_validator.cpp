@@ -9,9 +9,11 @@
 #include "../systems/combat_system/combat_utils.h"
 #include "../systems/combat_system/target_rules.h"
 #include "../systems/economy/marketplace_system.h"
+#include "../systems/economy/nation_economy_system.h"
 #include "../systems/economy/nation_recruitment.h"
 #include "../systems/economy/production_system_shared_site.h"
 #include "../systems/owner_registry.h"
+#include "../systems/recruitment_rules.h"
 #include "../units/spawn_type.h"
 
 namespace Game::Command {
@@ -250,11 +252,18 @@ auto validate(Engine::Core::World& world, const Command& command) -> Validation 
             return Rejection::NotPermittedForSource;
           }
           if (payload.cancel &&
-              (payload.product != Game::Units::TroopType::Healer ||
+              (!Game::Systems::is_temple_recruit(payload.product) ||
                payload.count != 1 || payload.toggle_repeat || payload.band_nation)) {
             return Rejection::MalformedPayload;
           }
           return validate_building_order(world, owner_id, payload.building);
+        } else if constexpr (std::is_same_v<T, Research>) {
+          const auto* economy = world.get_system<Game::Systems::NationEconomySystem>();
+          return economy != nullptr &&
+                         economy->research().can_start(
+                             world, owner_id, payload.philosopher, payload.topic)
+                     ? Rejection::None
+                     : Rejection::NoSubjects;
         } else if constexpr (std::is_same_v<T, SetRallyPoint>) {
           return validate_building_order(world, owner_id, payload.building);
         } else if constexpr (std::is_same_v<T, DeliverCivilians>) {

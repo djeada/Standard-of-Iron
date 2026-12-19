@@ -16,6 +16,7 @@
 #include "nation_registry.h"
 #include "owner_registry.h"
 #include "troop_count_registry.h"
+#include "units/combat_role.h"
 #include "units/spawn_type.h"
 
 namespace Game::Systems {
@@ -26,8 +27,8 @@ auto counts_as_troop(Game::Units::SpawnType spawn_type) -> bool {
 }
 
 auto is_soldier(Game::Units::SpawnType spawn_type) -> bool {
-  return counts_as_troop(spawn_type) && spawn_type != Game::Units::SpawnType::Builder &&
-         spawn_type != Game::Units::SpawnType::Civilian;
+  return counts_as_troop(spawn_type) &&
+         Game::Units::combat_role(spawn_type) != Game::Units::CombatRole::Noncombatant;
 }
 
 auto men_of(Engine::Core::EntityID unit_id, Game::Units::SpawnType spawn_type) -> int {
@@ -91,6 +92,7 @@ auto troop_class_of(Game::Units::SpawnType spawn_type) -> TroopClass {
   case SpawnType::SiegeTower:
     return TroopClass::Siege;
   case SpawnType::Healer:
+  case SpawnType::Philosopher:
   case SpawnType::GravePriest:
     return TroopClass::Support;
   case SpawnType::RomanLegionOrganizer:

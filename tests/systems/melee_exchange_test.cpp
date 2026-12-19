@@ -9,6 +9,7 @@
 #include "core/component_combat.h"
 #include "core/component_presentation.h"
 #include "core/entity.h"
+#include "core/event_manager.h"
 #include "core/world.h"
 #include "game/map/terrain_service.h"
 #include "game/save/entity_codec.h"
@@ -335,7 +336,15 @@ TEST_F(MeleeExchangeDuelTest, ASwordDuelKeepsItsDamageRateAndShowsEveryReaction)
   for (int tick = 0; tick < k_warmup_ticks; ++tick) {
     world.update(k_dt);
   }
-  int const red_start = red_unit->health;
+  // Both duelists promote during this long exchange. Count the blows landed,
+  // since the rise in maximum health masks damage on the health bar.
+  int dealt = 0;
+  const Engine::Core::ScopedEventSubscription<Engine::Core::CombatHitEvent> hits(
+      [&](const Engine::Core::CombatHitEvent& event) {
+        if (event.attacker_id == blue->get_id() && event.target_id == red->get_id()) {
+          dealt += event.damage;
+        }
+      });
 
   std::set<HitReactionKind> red_reactions;
   float min_separation = 1000.0F;
@@ -359,7 +368,6 @@ TEST_F(MeleeExchangeDuelTest, ASwordDuelKeepsItsDamageRateAndShowsEveryReaction)
   float const measured_seconds = k_measured_ticks * k_dt;
   float const expected_swings = measured_seconds / blue_attack->melee_cooldown;
   float const expected_damage = expected_swings * blue_attack->melee_damage;
-  float const dealt = static_cast<float>(red_start - red_unit->health);
   EXPECT_GT(dealt, expected_damage * 0.70F)
       << "exchange outcomes must not starve the damage rate";
   EXPECT_LT(dealt, expected_damage * 1.10F)
