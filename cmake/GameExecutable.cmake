@@ -98,6 +98,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/RpgFpvOverlay.qml
             ui/qml/RpgMeter.qml
             ui/qml/RpgEquipmentPanel.qml
+            ui/qml/RpgSkillsAndMarket.qml
             ui/qml/WeaponIcon.qml
             ui/qml/FloatingNumbers.qml
             ui/qml/CommanderCombatMarks.qml

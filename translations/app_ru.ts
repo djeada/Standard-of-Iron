@@ -1105,6 +1105,70 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Not their favoured weapon: no %1% mastery bonus.</source>
         <translation>Не излюбленное оружие: без бонуса мастерства %1 %.</translation>
     </message>
+    <message>
+        <source>Close combat</source>
+        <translation>Ближний бой</translation>
+    </message>
+    <message>
+        <source>Shield drill</source>
+        <translation>Владение щитом</translation>
+    </message>
+    <message>
+        <source>Archery</source>
+        <translation>Стрельба из лука</translation>
+    </message>
+    <message>
+        <source>Riposte</source>
+        <translation>Рипост</translation>
+    </message>
+    <message>
+        <source>Endurance</source>
+        <translation>Выносливость</translation>
+    </message>
+    <message>
+        <source>Steady aim</source>
+        <translation>Твёрдая рука</translation>
+    </message>
+    <message>
+        <source>Melee strikes deal 10% more damage.</source>
+        <translation>Удары в ближнем бою наносят на 10% больше урона.</translation>
+    </message>
+    <message>
+        <source>Blocking adds 20% less posture.</source>
+        <translation>При блоке шкала стойки заполняется на 20% медленнее.</translation>
+    </message>
+    <message>
+        <source>Aimed arrows deal 10% more damage.</source>
+        <translation>Прицельные выстрелы наносят на 10% больше урона.</translation>
+    </message>
+    <message>
+        <source>After a perfect guard, gain 0.5 s to counter.</source>
+        <translation>После идеального блока у вас на 0,5 с больше для контрудара.</translation>
+    </message>
+    <message>
+        <source>Second Wind restores 20 extra stamina.</source>
+        <translation>«Второе дыхание» восстанавливает на 20 ед. выносливости больше.</translation>
+    </message>
+    <message>
+        <source>Reduce arrow spread by 35%.</source>
+        <translation>Разброс стрел уменьшается на 35%.</translation>
+    </message>
+    <message>
+        <source>Hanno the outfitter</source>
+        <translation>Ганнон, торговец снаряжением</translation>
+    </message>
+    <message>
+        <source>Lucius the armourer</source>
+        <translation>Луций, оружейник</translation>
+    </message>
+    <message>
+        <source>The last ship from Iberia brought these blades. Feel the weight at the tip.</source>
+        <translation>Эти клинки привезли на последнем корабле из Иберии. Чувствуешь, как перевешивает остриё?</translation>
+    </message>
+    <message>
+        <source>Try the balance, commander. The Gauls put their reach to good use.</source>
+        <translation>Проверь баланс, полководец. Галлы умеют пользоваться длиной клинка.</translation>
+    </message>
 </context>
 <context>
     <name>CommanderInputLayer</name>
@@ -15088,6 +15152,134 @@ Right-click to cancel.</source>
         <source>Objective</source>
         <translation>Цель</translation>
     </message>
+    <message>
+        <source>Emporium quay</source>
+        <translation>Пристань Эмпория</translation>
+    </message>
+    <message>
+        <source>Porta Navalis</source>
+        <translation>Порта Навалис</translation>
+    </message>
+    <message>
+        <source>Forum Boarium</source>
+        <translation>Бычий форум</translation>
+    </message>
+    <message>
+        <source>Forum Romanum</source>
+        <translation>Римский форум</translation>
+    </message>
+    <message>
+        <source>Imperial Fora</source>
+        <translation>Императорские форумы</translation>
+    </message>
+    <message>
+        <source>Colosseum · West tunnel</source>
+        <translation>Колизей · Западный туннель</translation>
+    </message>
+    <message>
+        <source>Colosseum · East tunnel</source>
+        <translation>Колизей · Восточный туннель</translation>
+    </message>
+    <message>
+        <source>Colosseum · North tunnel</source>
+        <translation>Колизей · Северный туннель</translation>
+    </message>
+    <message>
+        <source>Colosseum · South tunnel</source>
+        <translation>Колизей · Южный туннель</translation>
+    </message>
+    <message>
+        <source>Colosseum</source>
+        <translation>Колизей</translation>
+    </message>
+    <message>
+        <source>Capitoline precinct</source>
+        <translation>Капитолийский холм</translation>
+    </message>
+    <message>
+        <source>Circus drill ground</source>
+        <translation>Плац у цирка</translation>
+    </message>
+    <message>
+        <source>Legion camp</source>
+        <translation>Лагерь легиона</translation>
+    </message>
+    <message>
+        <source>Castra garrison</source>
+        <translation>Гарнизон Кастры</translation>
+    </message>
+    <message>
+        <source>Gardens of Sallust</source>
+        <translation>Сады Саллюстия</translation>
+    </message>
+    <message>
+        <source>Gardens of Maecenas</source>
+        <translation>Сады Мецената</translation>
+    </message>
+    <message>
+        <source>Gardens of Lucullus</source>
+        <translation>Сады Лукулла</translation>
+    </message>
+    <message>
+        <source>Palatine gardens</source>
+        <translation>Палатинские сады</translation>
+    </message>
+    <message>
+        <source>Gardens of Caesar</source>
+        <translation>Сады Цезаря</translation>
+    </message>
+    <message>
+        <source>Port of Ostia</source>
+        <translation>Порт Остии</translation>
+    </message>
+    <message>
+        <source>Merchant harbour</source>
+        <translation>Торговая гавань</translation>
+    </message>
+    <message>
+        <source>Cothon harbour</source>
+        <translation>Гавань Котон</translation>
+    </message>
+    <message>
+        <source>Agora of Carthage</source>
+        <translation>Агора Карфагена</translation>
+    </message>
+    <message>
+        <source>Bazaar of Carthage</source>
+        <translation>Базар Карфагена</translation>
+    </message>
+    <message>
+        <source>Elephant yard</source>
+        <translation>Загон для слонов</translation>
+    </message>
+    <message>
+        <source>Byrsa</source>
+        <translation>Бирса</translation>
+    </message>
+    <message>
+        <source>Tophet</source>
+        <translation>Тофет</translation>
+    </message>
+    <message>
+        <source>Megara oasis</source>
+        <translation>Оазис Мегары</translation>
+    </message>
+    <message>
+        <source>Garden of Tanit</source>
+        <translation>Сад Танит</translation>
+    </message>
+    <message>
+        <source>Water gardens of Megara</source>
+        <translation>Водные сады Мегары</translation>
+    </message>
+    <message>
+        <source>Isthmus garrison</source>
+        <translation>Гарнизон на перешейке</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>Торговец</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>
@@ -15102,10 +15294,6 @@ Right-click to cancel.</source>
     <message>
         <source>Left on the ground: %1</source>
         <translation>Оставлено на земле: %1</translation>
-    </message>
-    <message>
-        <source>EQUIPMENT</source>
-        <translation>СНАРЯЖЕНИЕ</translation>
     </message>
     <message>
         <source>Pack full %1 / %2</source>
@@ -15178,6 +15366,38 @@ Right-click to cancel.</source>
     <message>
         <source>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</source>
         <translation>Enter — взять в руки · Del, правый клик или ✕ — выбросить · [%1] — поднять с земли</translation>
+    </message>
+    <message>
+        <source>Added to pack · %1</source>
+        <translation>Добавлено в рюкзак · %1</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Снаряжение</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>Торговец</translation>
+    </message>
+    <message>
+        <source>Skills +%1</source>
+        <translation>Навыки +%1</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation>Навыки</translation>
+    </message>
+    <message>
+        <source>PgUp / PgDn switch pages</source>
+        <translation>PgUp / PgDn листают страницы</translation>
+    </message>
+    <message>
+        <source>Arrows select · Enter spends one skill point</source>
+        <translation>Стрелки — выбор · Enter — изучить за 1 очко</translation>
+    </message>
+    <message>
+        <source>Arrows select · Enter buys a weapon for your pack</source>
+        <translation>Стрелки — выбор · Enter — купить оружие в рюкзак</translation>
     </message>
 </context>
 <context>
@@ -15416,6 +15636,93 @@ Right-click to cancel.</source>
     <message>
         <source>Ready</source>
         <translation>Готово</translation>
+    </message>
+    <message>
+        <source>[%1] Merchant  ·  %2</source>
+        <translation>[%1] Торговец  ·  %2</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation>Уровень %1</translation>
+    </message>
+    <message>
+        <source>[%1] Skills +%2</source>
+        <translation>[%1] Навыки +%2</translation>
+    </message>
+    <message>
+        <source>LEVEL %1  ·  SKILL POINT EARNED</source>
+        <translation>УРОВЕНЬ %1  ·  ПОЛУЧЕНО ОЧКО НАВЫКОВ</translation>
+    </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 опыта</translation>
+    </message>
+</context>
+<context>
+    <name>RpgSkillsAndMarket</name>
+    <message>
+        <source>Learned</source>
+        <translation>Изучено</translation>
+    </message>
+    <message>
+        <source>Learn · 1 point</source>
+        <translation>Изучить · 1 очко</translation>
+    </message>
+    <message>
+        <source>Requires %1</source>
+        <translation>Требуется %1</translation>
+    </message>
+    <message>
+        <source>Need 1 point</source>
+        <translation>Нужно 1 очко</translation>
+    </message>
+    <message>
+        <source>Claimed</source>
+        <translation>Получено</translation>
+    </message>
+    <message>
+        <source>Pack full · %1 gold</source>
+        <translation>Рюкзак полон · %1 золота</translation>
+    </message>
+    <message>
+        <source>Buy · %1 gold</source>
+        <translation>Купить · %1 золота</translation>
+    </message>
+    <message>
+        <source>Need %1 gold</source>
+        <translation>Нужно %1 золота</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>Торговец</translation>
+    </message>
+    <message>
+        <source>Level %1  ·  %2 / %3 XP</source>
+        <translation>Уровень %1  ·  %2 / %3 опыта</translation>
+    </message>
+    <message>
+        <source>Level %1  ·  Mastery</source>
+        <translation>Уровень %1  ·  Мастерство</translation>
+    </message>
+    <message>
+        <source>Treasury  ·  %1 gold</source>
+        <translation>Казна  ·  %1 золота</translation>
+    </message>
+    <message>
+        <source>Skill points  ·  %1</source>
+        <translation>Очки навыков  ·  %1</translation>
+    </message>
+    <message>
+        <source>Earn XP in combat. Each level gives one point. Learn the first skill in a branch to unlock the second.</source>
+        <translation>Получайте опыт в бою. Каждый уровень даёт одно очко. Изучите первый навык в ветви, чтобы открыть второй.</translation>
+    </message>
+    <message>
+        <source>Walk closer to trade  ·  %1 m away</source>
+        <translation>Подойдите ближе для торговли  ·  До торговца %1 м</translation>
+    </message>
+    <message>
+        <source>You need a marketplace on your side to trade.</source>
+        <translation>Для торговли нужен свой рынок.</translation>
     </message>
 </context>
 <context>
@@ -15914,6 +16221,18 @@ Right-click to cancel.</source>
     <message>
         <source>Failed to remove a weapon from the campaign armoury</source>
         <translation>Не удалось убрать оружие из арсенала кампании</translation>
+    </message>
+    <message>
+        <source>Failed to read commander training</source>
+        <translation>Не удалось прочитать данные об обучении полководца</translation>
+    </message>
+    <message>
+        <source>Failed to bank commander training</source>
+        <translation>Не удалось сохранить прогресс обучения полководца</translation>
+    </message>
+    <message>
+        <source>Failed to add commander training</source>
+        <translation>Не удалось добавить данные об обучении полководца</translation>
     </message>
 </context>
 <context>

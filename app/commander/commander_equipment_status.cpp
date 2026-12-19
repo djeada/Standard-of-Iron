@@ -8,11 +8,13 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <string_view>
 
 #include "game/core/component_commander.h"
 #include "game/core/world.h"
 #include "game/systems/commander_equipment.h"
 #include "game/systems/commander_loot_system.h"
+#include "game/systems/commander_market.h"
 #include "game/units/commander_weapon_catalog.h"
 #include "game/util/asset_text.h"
 #include "render/equipment/weapons/commander_weapon_looks.h"
@@ -222,6 +224,14 @@ void compare(Stat& stat,
   stat.trend = (difference > 0) == higher_is_better ? 1 : -1;
 }
 
+struct Context {
+  const Game::Commander::Progression* training = nullptr;
+  const Engine::Core::UnitComponent* unit = nullptr;
+  const Engine::Core::CommanderEquipmentComponent* equipment = nullptr;
+  std::string_view commander_id;
+  std::uint32_t seen_serial = 0;
+};
+
 struct Numbers {
   int damage = 0;
   float range = 0.0F;
@@ -231,17 +241,18 @@ struct Numbers {
 };
 
 // The numbers a weapon would give this body, in the hand its family uses.
-auto numbers_for(const Engine::Core::UnitComponent* unit,
-                 const Engine::Core::CommanderEquipmentComponent* equipment,
-                 std::string_view commander_id,
+auto numbers_for(const Context& context,
                  const WeaponDefinition& weapon,
                  bool wieldable) -> Numbers {
   Numbers numbers;
+  const auto* unit = context.unit;
+  const auto* equipment = context.equipment;
   if (unit == nullptr || !wieldable) {
     numbers.effect = Equipment::relative_effect(weapon.stats, nullptr);
     return numbers;
   }
-  numbers.effect = Equipment::effect_for(commander_id, unit->spawn_type, weapon);
+  numbers.effect =
+      Equipment::effect_for(context.commander_id, unit->spawn_type, weapon);
   numbers.absolute = true;
   const bool ranged = weapon.family == WeaponFamily::Bow;
   const EquippedWeaponEffect* melee = nullptr;
@@ -257,6 +268,16 @@ auto numbers_for(const Engine::Core::UnitComponent* unit,
   }
   const auto attack = Equipment::attack_numbers(*unit, melee, bow);
   numbers.damage = ranged ? attack.ranged_damage : attack.melee_damage;
+  // Base swing or aimed arrow, before situational modifiers such as combos.
+  if (const auto* training = context.training) {
+    const float multiplier =
+        ranged ? training->archery_multiplier() : training->melee_multiplier();
+    numbers.damage =
+        static_cast<int>(std::lround(static_cast<float>(numbers.damage) * multiplier));
+    if (ranged) {
+      numbers.effect.steadiness = training->bow_spread(numbers.effect.steadiness);
+    }
+  }
   numbers.range = ranged ? attack.ranged_range : attack.melee_range;
   numbers.cooldown = ranged ? attack.ranged_cooldown : attack.melee_cooldown;
   return numbers;
@@ -388,14 +409,6 @@ auto stats_of(const WeaponDefinition& weapon,
   return out;
 }
 
-struct Context {
-  Engine::Core::World* world = nullptr;
-  const Engine::Core::UnitComponent* unit = nullptr;
-  const Engine::Core::CommanderEquipmentComponent* equipment = nullptr;
-  std::string commander_id;
-  std::uint32_t seen_serial = 0;
-};
-
 auto held_numbers(const Context& context,
                   WeaponFamily family) -> std::optional<Numbers> {
   if (context.equipment == nullptr || context.unit == nullptr) {
@@ -410,8 +423,7 @@ auto held_numbers(const Context& context,
   if (weapon == nullptr || !Equipment::can_wield(context.unit->spawn_type, *weapon)) {
     return std::nullopt;
   }
-  return numbers_for(
-      context.unit, context.equipment, context.commander_id, *weapon, true);
+  return numbers_for(context, *weapon, true);
 }
 
 auto describe(const Context& context,
@@ -421,8 +433,7 @@ auto describe(const Context& context,
               std::uint32_t serial) -> QVariantMap {
   const bool wieldable =
       context.unit != nullptr && Equipment::can_wield(context.unit->spawn_type, weapon);
-  const auto mine = numbers_for(
-      context.unit, context.equipment, context.commander_id, weapon, wieldable);
+  const auto mine = numbers_for(context, weapon, wieldable);
   const auto held =
       equipped ? std::optional<Numbers>{} : held_numbers(context, weapon.family);
 
@@ -467,6 +478,112 @@ auto describe(const Context& context,
   return item;
 }
 
+using Game::Commander::Skill;
+
+auto technique_name(Skill skill) -> QString {
+  switch (skill) {
+  case Skill::Blade:
+    return EquipmentText::tr("Close combat");
+  case Skill::Guard:
+    return EquipmentText::tr("Shield drill");
+  case Skill::Archery:
+    return EquipmentText::tr("Archery");
+  case Skill::Riposte:
+    return EquipmentText::tr("Riposte");
+  case Skill::Endurance:
+    return EquipmentText::tr("Endurance");
+  case Skill::Precision:
+    return EquipmentText::tr("Steady aim");
+  }
+  return {};
+}
+
+auto technique_description(Skill skill) -> QString {
+  switch (skill) {
+  case Skill::Blade:
+    return EquipmentText::tr("Melee strikes deal 10% more damage.");
+  case Skill::Guard:
+    return EquipmentText::tr("Blocking adds 20% less posture.");
+  case Skill::Archery:
+    return EquipmentText::tr("Aimed arrows deal 10% more damage.");
+  case Skill::Riposte:
+    return EquipmentText::tr("After a perfect guard, gain 0.5 s to counter.");
+  case Skill::Endurance:
+    return EquipmentText::tr("Second Wind restores 20 extra stamina.");
+  case Skill::Precision:
+    return EquipmentText::tr("Reduce arrow spread by 35%.");
+  }
+  return {};
+}
+
+auto progress_status(const Game::Commander::Progression& progress,
+                     bool panel_open) -> QVariantMap {
+  QVariantList skills;
+  if (panel_open) {
+    for (const auto& technique : Game::Commander::k_techniques) {
+      skills.push_back(QVariantMap{
+          {"id", QString::fromUtf8(technique.id)},
+          {"name", technique_name(technique.skill)},
+          {"description", technique_description(technique.skill)},
+          {"learned", progress.knows(technique.skill)},
+          {"available", progress.can_learn(technique)},
+          {"requires",
+           progress.unlocked(technique) ? QString()
+                                        : technique_name(technique.prerequisite)}});
+    }
+  }
+  return {{"level", progress.level()},
+          {"xp", progress.level_xp()},
+          {"total_xp", progress.experience()},
+          {"next_xp", progress.level_cost()},
+          {"points", progress.points()},
+          {"skills", skills}};
+}
+
+auto market_status(const CommanderEquipmentStatusInput& input,
+                   const Context& context) -> QVariantMap {
+  namespace Market = Game::Systems::CommanderMarket;
+  auto& world = *input.world;
+  const auto market = Market::nearest(world,
+                                      input.commander_id,
+                                      input.panel_open ? Market::Detail::Trade
+                                                       : Market::Detail::Bearing);
+  if (!market) {
+    return {};
+  }
+  QVariantList stock;
+  if (input.panel_open && market->in_reach) {
+    const auto& catalog = Game::Units::CommanderWeaponCatalog::instance();
+    for (const auto& offer : market->offers) {
+      const auto* weapon = catalog.find(offer.item);
+      if (weapon == nullptr) {
+        continue;
+      }
+      auto item = describe(context, *weapon, {}, false, 0);
+      item["price"] = offer.price;
+      item["owned"] = offer.owned;
+      item["available"] = offer.available;
+      stock.push_back(item);
+    }
+  }
+  return {
+      {"name",
+       market->carthaginian ? EquipmentText::tr("Hanno the outfitter")
+                            : EquipmentText::tr("Lucius the armourer")},
+      {"greeting",
+       market->carthaginian
+           ? EquipmentText::tr("The last ship from Iberia brought these blades. Feel "
+                               "the weight at the tip.")
+           : EquipmentText::tr(
+                 "Try the balance, commander. The Gauls put their reach to good use.")},
+      {"x", market->x},
+      {"z", market->z},
+      {"dist", market->distance},
+      {"in_reach", market->in_reach},
+      {"gold", market->gold},
+      {"offers", stock}};
+}
+
 auto empty_slot(const QString& slot, const QString& label, bool usable) -> QVariantMap {
   return {{"slot", slot},
           {"slot_label", label},
@@ -475,41 +592,9 @@ auto empty_slot(const QString& slot, const QString& label, bool usable) -> QVari
           {"item", QVariantMap{}}};
 }
 
-} // namespace
-
-auto build_commander_equipment_status(const CommanderEquipmentStatusInput& input)
-    -> QVariantMap {
-  QVariantMap result;
-  result["available"] = false;
-  result["capacity"] = 0;
-  result["count"] = 0;
-  result["full"] = false;
-  result["slots"] = QVariantList{};
-  result["bag"] = QVariantList{};
-  result["unseen"] = 0;
-  result["newest_serial"] = 0;
-  result["nearby"] = QVariantMap{};
-
-  if (input.world == nullptr || input.commander_id == 0) {
-    return result;
-  }
-  auto& world = *input.world;
-  Context context;
-  context.world = input.world;
-  context.unit = world.try_get<Engine::Core::UnitComponent>(input.commander_id);
-  context.equipment =
-      world.try_get<Engine::Core::CommanderEquipmentComponent>(input.commander_id);
-  const auto* data =
-      world.try_get<Engine::Core::CommanderComponent>(input.commander_id);
-  if (context.unit == nullptr || data == nullptr) {
-    return result;
-  }
-  context.commander_id = data->commander_id;
-  context.seen_serial = input.seen_serial;
-  const auto body = Equipment::body_weapons(context.unit->spawn_type);
+auto hand_slots(const Context& context) -> QVariantList {
   const auto& catalog = Game::Units::CommanderWeaponCatalog::instance();
-  const int owner = context.unit->owner_id;
-
+  const auto body = Equipment::body_weapons(context.unit->spawn_type);
   QVariantList hands;
   auto add_slot = [&](const Engine::Core::CommanderEquipmentComponent::Slot* slot,
                       const QString& name,
@@ -541,27 +626,73 @@ auto build_commander_equipment_status(const CommanderEquipmentStatusInput& input
            true);
   add_slot(
       ranged, QStringLiteral("ranged"), EquipmentText::tr("Bow"), body.has_value());
-  result["slots"] = hands;
+  return hands;
+}
+
+} // namespace
+
+auto build_commander_equipment_status(const CommanderEquipmentStatusInput& input)
+    -> QVariantMap {
+  QVariantMap result;
+  result["available"] = false;
+  result["capacity"] = 0;
+  result["count"] = 0;
+  result["full"] = false;
+  result["slots"] = QVariantList{};
+  result["bag"] = QVariantList{};
+  result["unseen"] = 0;
+  result["newest_serial"] = 0;
+  result["nearby"] = QVariantMap{};
+  result["progress"] = QVariantMap{};
+  result["market"] = QVariantMap{};
+
+  if (input.world == nullptr || input.commander_id == 0) {
+    return result;
+  }
+  auto& world = *input.world;
+  Context context;
+  context.unit = world.try_get<Engine::Core::UnitComponent>(input.commander_id);
+  context.equipment =
+      world.try_get<Engine::Core::CommanderEquipmentComponent>(input.commander_id);
+  const auto* data =
+      world.try_get<Engine::Core::CommanderComponent>(input.commander_id);
+  if (context.unit == nullptr || data == nullptr) {
+    return result;
+  }
+  context.commander_id = data->commander_id;
+  context.training = &data->progression;
+  context.seen_serial = input.seen_serial;
+  const auto& catalog = Game::Units::CommanderWeaponCatalog::instance();
+  const int owner = context.unit->owner_id;
+  result["progress"] = progress_status(data->progression, input.panel_open);
+
+  if (input.panel_open) {
+    result["slots"] = hand_slots(context);
+  }
   result["available"] = true;
 
   auto* loot = world.get_system<Game::Systems::CommanderLootSystem>();
   if (loot == nullptr) {
     return result;
   }
+  result["market"] = market_status(input, context);
   const auto& pack = loot->bag(owner);
   QVariantList bag;
   int unseen = 0;
   for (const auto& carried : pack) {
-    const auto* weapon = catalog.find(carried.item);
-    if (weapon == nullptr) {
-      continue;
-    }
-    auto item = describe(
-        context, *weapon, QString::fromStdString(carried.key), false, carried.serial);
-    if (item.value("is_new").toBool()) {
+    if (carried.serial > context.seen_serial) {
       ++unseen;
     }
-    bag.push_back(item);
+    if (!input.panel_open) {
+      continue;
+    }
+    if (const auto* weapon = catalog.find(carried.item)) {
+      bag.push_back(describe(context,
+                             *weapon,
+                             QString::fromStdString(carried.key),
+                             false,
+                             carried.serial));
+    }
   }
   result["bag"] = bag;
   result["capacity"] = catalog.bag_capacity();
@@ -574,7 +705,8 @@ auto build_commander_equipment_status(const CommanderEquipmentStatusInput& input
           world.try_get<Engine::Core::TransformComponent>(input.commander_id)) {
     const QVector3D here(
         transform->position.x, transform->position.y, transform->position.z);
-    if (const auto* drop = loot->nearest_drop(here, catalog.pickup_radius() * 3.0F)) {
+    if (const auto* drop =
+            loot->nearest_drop(here, catalog.pickup_radius() * 3.0F, owner)) {
       if (const auto* weapon = catalog.find(drop->item)) {
         QVariantMap nearby;
         nearby["name"] = Equipment::display_name(*weapon);
@@ -587,14 +719,12 @@ auto build_commander_equipment_status(const CommanderEquipmentStatusInput& input
                 : QString();
         nearby["family_label"] = family_label(weapon->family);
         const QVector3D offset = drop->position - here;
-        nearby["distance"] = static_cast<double>(std::hypot(offset.x(), offset.z()));
+        const float distance = std::hypot(offset.x(), offset.z());
+        nearby["distance"] = static_cast<double>(distance);
         nearby["x"] = static_cast<double>(drop->position.x());
         nearby["z"] = static_cast<double>(drop->position.z());
-        nearby["in_reach"] =
-            std::hypot(offset.x(), offset.z()) <= catalog.pickup_radius();
-        nearby["reserved"] = drop->reserved_owner > 0 &&
-                             drop->reserved_owner != owner &&
-                             drop->reserved_remaining > 0.0F;
+        nearby["in_reach"] = distance <= catalog.pickup_radius();
+        nearby["reserved"] = drop->reserved_for_other(owner);
         nearby["icon"] = icon_of(*weapon);
         result["nearby"] = nearby;
       }

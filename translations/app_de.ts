@@ -1105,6 +1105,70 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <source>Not their favoured weapon: no %1% mastery bonus.</source>
         <translation>Nicht die bevorzugte Waffe: ohne %1 % Meisterschaftsbonus.</translation>
     </message>
+    <message>
+        <source>Close combat</source>
+        <translation>Nahkampf</translation>
+    </message>
+    <message>
+        <source>Shield drill</source>
+        <translation>Schildtraining</translation>
+    </message>
+    <message>
+        <source>Archery</source>
+        <translation>Bogenschießen</translation>
+    </message>
+    <message>
+        <source>Riposte</source>
+        <translation>Riposte</translation>
+    </message>
+    <message>
+        <source>Endurance</source>
+        <translation>Ausdauer</translation>
+    </message>
+    <message>
+        <source>Steady aim</source>
+        <translation>Ruhige Hand</translation>
+    </message>
+    <message>
+        <source>Melee strikes deal 10% more damage.</source>
+        <translation>Nahkampftreffer verursachen 10 % mehr Schaden.</translation>
+    </message>
+    <message>
+        <source>Blocking adds 20% less posture.</source>
+        <translation>Beim Blocken steigt die Haltungsleiste um 20 % weniger.</translation>
+    </message>
+    <message>
+        <source>Aimed arrows deal 10% more damage.</source>
+        <translation>Gezielte Pfeile verursachen 10 % mehr Schaden.</translation>
+    </message>
+    <message>
+        <source>After a perfect guard, gain 0.5 s to counter.</source>
+        <translation>Nach einem perfekten Block hast du 0,5 s länger Zeit zum Kontern.</translation>
+    </message>
+    <message>
+        <source>Second Wind restores 20 extra stamina.</source>
+        <translation>Zweiter Atem stellt 20 Ausdauerpunkte mehr wieder her.</translation>
+    </message>
+    <message>
+        <source>Reduce arrow spread by 35%.</source>
+        <translation>Die Pfeilstreuung sinkt um 35 %.</translation>
+    </message>
+    <message>
+        <source>Hanno the outfitter</source>
+        <translation>Hanno der Ausstatter</translation>
+    </message>
+    <message>
+        <source>Lucius the armourer</source>
+        <translation>Lucius der Waffenschmied</translation>
+    </message>
+    <message>
+        <source>The last ship from Iberia brought these blades. Feel the weight at the tip.</source>
+        <translation>Diese Klingen kamen mit dem letzten Schiff aus Iberien. Spürt Ihr das Gewicht an der Spitze?</translation>
+    </message>
+    <message>
+        <source>Try the balance, commander. The Gauls put their reach to good use.</source>
+        <translation>Prüft die Balance, Feldherr. Die Gallier wissen ihre Reichweite zu nutzen.</translation>
+    </message>
 </context>
 <context>
     <name>CommanderInputLayer</name>
@@ -15081,6 +15145,134 @@ Rechtsklick zum Abbrechen.</translation>
         <source>Objective</source>
         <translation>Ziel</translation>
     </message>
+    <message>
+        <source>Emporium quay</source>
+        <translation>Kai am Emporium</translation>
+    </message>
+    <message>
+        <source>Porta Navalis</source>
+        <translation>Porta Navalis</translation>
+    </message>
+    <message>
+        <source>Forum Boarium</source>
+        <translation>Forum Boarium</translation>
+    </message>
+    <message>
+        <source>Forum Romanum</source>
+        <translation>Forum Romanum</translation>
+    </message>
+    <message>
+        <source>Imperial Fora</source>
+        <translation>Kaiserforen</translation>
+    </message>
+    <message>
+        <source>Colosseum · West tunnel</source>
+        <translation>Kolosseum · Westtunnel</translation>
+    </message>
+    <message>
+        <source>Colosseum · East tunnel</source>
+        <translation>Kolosseum · Osttunnel</translation>
+    </message>
+    <message>
+        <source>Colosseum · North tunnel</source>
+        <translation>Kolosseum · Nordtunnel</translation>
+    </message>
+    <message>
+        <source>Colosseum · South tunnel</source>
+        <translation>Kolosseum · Südtunnel</translation>
+    </message>
+    <message>
+        <source>Colosseum</source>
+        <translation>Kolosseum</translation>
+    </message>
+    <message>
+        <source>Capitoline precinct</source>
+        <translation>Kapitolsbezirk</translation>
+    </message>
+    <message>
+        <source>Circus drill ground</source>
+        <translation>Übungsplatz am Circus</translation>
+    </message>
+    <message>
+        <source>Legion camp</source>
+        <translation>Legionslager</translation>
+    </message>
+    <message>
+        <source>Castra garrison</source>
+        <translation>Garnison der Castra</translation>
+    </message>
+    <message>
+        <source>Gardens of Sallust</source>
+        <translation>Gärten des Sallust</translation>
+    </message>
+    <message>
+        <source>Gardens of Maecenas</source>
+        <translation>Gärten des Maecenas</translation>
+    </message>
+    <message>
+        <source>Gardens of Lucullus</source>
+        <translation>Gärten des Lucullus</translation>
+    </message>
+    <message>
+        <source>Palatine gardens</source>
+        <translation>Gärten auf dem Palatin</translation>
+    </message>
+    <message>
+        <source>Gardens of Caesar</source>
+        <translation>Gärten Caesars</translation>
+    </message>
+    <message>
+        <source>Port of Ostia</source>
+        <translation>Hafen von Ostia</translation>
+    </message>
+    <message>
+        <source>Merchant harbour</source>
+        <translation>Handelshafen</translation>
+    </message>
+    <message>
+        <source>Cothon harbour</source>
+        <translation>Kothon-Hafen</translation>
+    </message>
+    <message>
+        <source>Agora of Carthage</source>
+        <translation>Agora von Karthago</translation>
+    </message>
+    <message>
+        <source>Bazaar of Carthage</source>
+        <translation>Basar von Karthago</translation>
+    </message>
+    <message>
+        <source>Elephant yard</source>
+        <translation>Elefantengehege</translation>
+    </message>
+    <message>
+        <source>Byrsa</source>
+        <translation>Byrsa</translation>
+    </message>
+    <message>
+        <source>Tophet</source>
+        <translation>Tophet</translation>
+    </message>
+    <message>
+        <source>Megara oasis</source>
+        <translation>Oase von Megara</translation>
+    </message>
+    <message>
+        <source>Garden of Tanit</source>
+        <translation>Garten der Tanit</translation>
+    </message>
+    <message>
+        <source>Water gardens of Megara</source>
+        <translation>Wassergärten von Megara</translation>
+    </message>
+    <message>
+        <source>Isthmus garrison</source>
+        <translation>Garnison am Isthmus</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>Händler</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>
@@ -15095,10 +15287,6 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>Left on the ground: %1</source>
         <translation>Auf dem Boden gelassen: %1</translation>
-    </message>
-    <message>
-        <source>EQUIPMENT</source>
-        <translation>AUSRÜSTUNG</translation>
     </message>
     <message>
         <source>Pack full %1 / %2</source>
@@ -15171,6 +15359,38 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</source>
         <translation>Eingabe rüstet aus · Entf, Rechtsklick oder ✕ legt ab · [%1] hebt vom Boden auf</translation>
+    </message>
+    <message>
+        <source>Added to pack · %1</source>
+        <translation>Jetzt im Gepäck · %1</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Ausrüstung</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>Händler</translation>
+    </message>
+    <message>
+        <source>Skills +%1</source>
+        <translation>Fertigkeiten +%1</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation>Fertigkeiten</translation>
+    </message>
+    <message>
+        <source>PgUp / PgDn switch pages</source>
+        <translation>Bild auf / Bild ab zum Umblättern</translation>
+    </message>
+    <message>
+        <source>Arrows select · Enter spends one skill point</source>
+        <translation>Pfeiltasten zur Auswahl · Eingabe setzt 1 Fertigkeitspunkt ein</translation>
+    </message>
+    <message>
+        <source>Arrows select · Enter buys a weapon for your pack</source>
+        <translation>Pfeiltasten zur Auswahl · Eingabe kauft die Waffe fürs Gepäck</translation>
     </message>
 </context>
 <context>
@@ -15409,6 +15629,93 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>Ready</source>
         <translation>Bereit</translation>
+    </message>
+    <message>
+        <source>[%1] Merchant  ·  %2</source>
+        <translation>[%1] Händler  ·  %2</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation>Stufe %1</translation>
+    </message>
+    <message>
+        <source>[%1] Skills +%2</source>
+        <translation>[%1] Fertigkeiten +%2</translation>
+    </message>
+    <message>
+        <source>LEVEL %1  ·  SKILL POINT EARNED</source>
+        <translation>STUFE %1  ·  FERTIGKEITSPUNKT ERHALTEN</translation>
+    </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 EP</translation>
+    </message>
+</context>
+<context>
+    <name>RpgSkillsAndMarket</name>
+    <message>
+        <source>Learned</source>
+        <translation>Erlernt</translation>
+    </message>
+    <message>
+        <source>Learn · 1 point</source>
+        <translation>Lernen · 1 Punkt</translation>
+    </message>
+    <message>
+        <source>Requires %1</source>
+        <translation>Erfordert %1</translation>
+    </message>
+    <message>
+        <source>Need 1 point</source>
+        <translation>1 Punkt benötigt</translation>
+    </message>
+    <message>
+        <source>Claimed</source>
+        <translation>Bereits erhalten</translation>
+    </message>
+    <message>
+        <source>Pack full · %1 gold</source>
+        <translation>Gepäck voll · %1 Gold</translation>
+    </message>
+    <message>
+        <source>Buy · %1 gold</source>
+        <translation>Kaufen · %1 Gold</translation>
+    </message>
+    <message>
+        <source>Need %1 gold</source>
+        <translation>%1 Gold benötigt</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>Händler</translation>
+    </message>
+    <message>
+        <source>Level %1  ·  %2 / %3 XP</source>
+        <translation>Stufe %1  ·  %2 / %3 EP</translation>
+    </message>
+    <message>
+        <source>Level %1  ·  Mastery</source>
+        <translation>Stufe %1  ·  Meisterschaft</translation>
+    </message>
+    <message>
+        <source>Treasury  ·  %1 gold</source>
+        <translation>Schatzkammer  ·  %1 Gold</translation>
+    </message>
+    <message>
+        <source>Skill points  ·  %1</source>
+        <translation>Fertigkeitspunkte  ·  %1</translation>
+    </message>
+    <message>
+        <source>Earn XP in combat. Each level gives one point. Learn the first skill in a branch to unlock the second.</source>
+        <translation>Sammle im Kampf EP. Jede Stufe bringt einen Punkt. Lerne die erste Fertigkeit eines Zweigs, um die zweite freizuschalten.</translation>
+    </message>
+    <message>
+        <source>Walk closer to trade  ·  %1 m away</source>
+        <translation>Geh zum Handeln näher heran  ·  %1 m entfernt</translation>
+    </message>
+    <message>
+        <source>You need a marketplace on your side to trade.</source>
+        <translation>Zum Handeln brauchst du einen eigenen Marktplatz.</translation>
     </message>
 </context>
 <context>
@@ -15906,6 +16213,18 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>Failed to remove a weapon from the campaign armoury</source>
         <translation>Eine Waffe konnte nicht aus der Rüstkammer des Feldzugs entfernt werden</translation>
+    </message>
+    <message>
+        <source>Failed to read commander training</source>
+        <translation>Die Ausbildung des Feldherrn konnte nicht gelesen werden</translation>
+    </message>
+    <message>
+        <source>Failed to bank commander training</source>
+        <translation>Die Ausbildung des Feldherrn konnte nicht gespeichert werden</translation>
+    </message>
+    <message>
+        <source>Failed to add commander training</source>
+        <translation>Die Ausbildung des Feldherrn konnte nicht hinzugefügt werden</translation>
     </message>
 </context>
 <context>

@@ -1105,6 +1105,70 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Not their favoured weapon: no %1% mastery bonus.</source>
         <translation>Not their favoured weapon: no %1% mastery bonus.</translation>
     </message>
+    <message>
+        <source>Close combat</source>
+        <translation>Close combat</translation>
+    </message>
+    <message>
+        <source>Shield drill</source>
+        <translation>Shield drill</translation>
+    </message>
+    <message>
+        <source>Archery</source>
+        <translation>Archery</translation>
+    </message>
+    <message>
+        <source>Riposte</source>
+        <translation>Riposte</translation>
+    </message>
+    <message>
+        <source>Endurance</source>
+        <translation>Endurance</translation>
+    </message>
+    <message>
+        <source>Steady aim</source>
+        <translation>Steady aim</translation>
+    </message>
+    <message>
+        <source>Melee strikes deal 10% more damage.</source>
+        <translation>Melee strikes deal 10% more damage.</translation>
+    </message>
+    <message>
+        <source>Blocking adds 20% less posture.</source>
+        <translation>Blocking adds 20% less posture.</translation>
+    </message>
+    <message>
+        <source>Aimed arrows deal 10% more damage.</source>
+        <translation>Aimed arrows deal 10% more damage.</translation>
+    </message>
+    <message>
+        <source>After a perfect guard, gain 0.5 s to counter.</source>
+        <translation>After a perfect guard, gain 0.5 s to counter.</translation>
+    </message>
+    <message>
+        <source>Second Wind restores 20 extra stamina.</source>
+        <translation>Second Wind restores 20 extra stamina.</translation>
+    </message>
+    <message>
+        <source>Reduce arrow spread by 35%.</source>
+        <translation>Reduce arrow spread by 35%.</translation>
+    </message>
+    <message>
+        <source>Hanno the outfitter</source>
+        <translation>Hanno the outfitter</translation>
+    </message>
+    <message>
+        <source>Lucius the armourer</source>
+        <translation>Lucius the armourer</translation>
+    </message>
+    <message>
+        <source>The last ship from Iberia brought these blades. Feel the weight at the tip.</source>
+        <translation>The last ship from Iberia brought these blades. Feel the weight at the tip.</translation>
+    </message>
+    <message>
+        <source>Try the balance, commander. The Gauls put their reach to good use.</source>
+        <translation>Try the balance, commander. The Gauls put their reach to good use.</translation>
+    </message>
 </context>
 <context>
     <name>CommanderInputLayer</name>
@@ -15081,6 +15145,134 @@ Right-click to cancel.</translation>
         <source>Objective</source>
         <translation>Objective</translation>
     </message>
+    <message>
+        <source>Emporium quay</source>
+        <translation>Emporium quay</translation>
+    </message>
+    <message>
+        <source>Porta Navalis</source>
+        <translation>Porta Navalis</translation>
+    </message>
+    <message>
+        <source>Forum Boarium</source>
+        <translation>Forum Boarium</translation>
+    </message>
+    <message>
+        <source>Forum Romanum</source>
+        <translation>Forum Romanum</translation>
+    </message>
+    <message>
+        <source>Imperial Fora</source>
+        <translation>Imperial Fora</translation>
+    </message>
+    <message>
+        <source>Colosseum · West tunnel</source>
+        <translation>Colosseum · West tunnel</translation>
+    </message>
+    <message>
+        <source>Colosseum · East tunnel</source>
+        <translation>Colosseum · East tunnel</translation>
+    </message>
+    <message>
+        <source>Colosseum · North tunnel</source>
+        <translation>Colosseum · North tunnel</translation>
+    </message>
+    <message>
+        <source>Colosseum · South tunnel</source>
+        <translation>Colosseum · South tunnel</translation>
+    </message>
+    <message>
+        <source>Colosseum</source>
+        <translation>Colosseum</translation>
+    </message>
+    <message>
+        <source>Capitoline precinct</source>
+        <translation>Capitoline precinct</translation>
+    </message>
+    <message>
+        <source>Circus drill ground</source>
+        <translation>Circus drill ground</translation>
+    </message>
+    <message>
+        <source>Legion camp</source>
+        <translation>Legion camp</translation>
+    </message>
+    <message>
+        <source>Castra garrison</source>
+        <translation>Castra garrison</translation>
+    </message>
+    <message>
+        <source>Gardens of Sallust</source>
+        <translation>Gardens of Sallust</translation>
+    </message>
+    <message>
+        <source>Gardens of Maecenas</source>
+        <translation>Gardens of Maecenas</translation>
+    </message>
+    <message>
+        <source>Gardens of Lucullus</source>
+        <translation>Gardens of Lucullus</translation>
+    </message>
+    <message>
+        <source>Palatine gardens</source>
+        <translation>Palatine gardens</translation>
+    </message>
+    <message>
+        <source>Gardens of Caesar</source>
+        <translation>Gardens of Caesar</translation>
+    </message>
+    <message>
+        <source>Port of Ostia</source>
+        <translation>Port of Ostia</translation>
+    </message>
+    <message>
+        <source>Merchant harbour</source>
+        <translation>Merchant harbour</translation>
+    </message>
+    <message>
+        <source>Cothon harbour</source>
+        <translation>Cothon harbour</translation>
+    </message>
+    <message>
+        <source>Agora of Carthage</source>
+        <translation>Agora of Carthage</translation>
+    </message>
+    <message>
+        <source>Bazaar of Carthage</source>
+        <translation>Bazaar of Carthage</translation>
+    </message>
+    <message>
+        <source>Elephant yard</source>
+        <translation>Elephant yard</translation>
+    </message>
+    <message>
+        <source>Byrsa</source>
+        <translation>Byrsa</translation>
+    </message>
+    <message>
+        <source>Tophet</source>
+        <translation>Tophet</translation>
+    </message>
+    <message>
+        <source>Megara oasis</source>
+        <translation>Megara oasis</translation>
+    </message>
+    <message>
+        <source>Garden of Tanit</source>
+        <translation>Garden of Tanit</translation>
+    </message>
+    <message>
+        <source>Water gardens of Megara</source>
+        <translation>Water gardens of Megara</translation>
+    </message>
+    <message>
+        <source>Isthmus garrison</source>
+        <translation>Isthmus garrison</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>Merchant</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>
@@ -15095,10 +15287,6 @@ Right-click to cancel.</translation>
     <message>
         <source>Left on the ground: %1</source>
         <translation>Left on the ground: %1</translation>
-    </message>
-    <message>
-        <source>EQUIPMENT</source>
-        <translation>EQUIPMENT</translation>
     </message>
     <message>
         <source>Pack full %1 / %2</source>
@@ -15171,6 +15359,38 @@ Right-click to cancel.</translation>
     <message>
         <source>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</source>
         <translation>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</translation>
+    </message>
+    <message>
+        <source>Added to pack · %1</source>
+        <translation>Added to pack · %1</translation>
+    </message>
+    <message>
+        <source>Equipment</source>
+        <translation>Equipment</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>Merchant</translation>
+    </message>
+    <message>
+        <source>Skills +%1</source>
+        <translation>Skills +%1</translation>
+    </message>
+    <message>
+        <source>Skills</source>
+        <translation>Skills</translation>
+    </message>
+    <message>
+        <source>PgUp / PgDn switch pages</source>
+        <translation>PgUp / PgDn switch pages</translation>
+    </message>
+    <message>
+        <source>Arrows select · Enter spends one skill point</source>
+        <translation>Arrows select · Enter spends one skill point</translation>
+    </message>
+    <message>
+        <source>Arrows select · Enter buys a weapon for your pack</source>
+        <translation>Arrows select · Enter buys a weapon for your pack</translation>
     </message>
 </context>
 <context>
@@ -15409,6 +15629,93 @@ Right-click to cancel.</translation>
     <message>
         <source>Ready</source>
         <translation>Ready</translation>
+    </message>
+    <message>
+        <source>[%1] Merchant  ·  %2</source>
+        <translation>[%1] Merchant  ·  %2</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation>Level %1</translation>
+    </message>
+    <message>
+        <source>[%1] Skills +%2</source>
+        <translation>[%1] Skills +%2</translation>
+    </message>
+    <message>
+        <source>LEVEL %1  ·  SKILL POINT EARNED</source>
+        <translation>LEVEL %1  ·  SKILL POINT EARNED</translation>
+    </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 XP</translation>
+    </message>
+</context>
+<context>
+    <name>RpgSkillsAndMarket</name>
+    <message>
+        <source>Learned</source>
+        <translation>Learned</translation>
+    </message>
+    <message>
+        <source>Learn · 1 point</source>
+        <translation>Learn · 1 point</translation>
+    </message>
+    <message>
+        <source>Requires %1</source>
+        <translation>Requires %1</translation>
+    </message>
+    <message>
+        <source>Need 1 point</source>
+        <translation>Need 1 point</translation>
+    </message>
+    <message>
+        <source>Claimed</source>
+        <translation>Claimed</translation>
+    </message>
+    <message>
+        <source>Pack full · %1 gold</source>
+        <translation>Pack full · %1 gold</translation>
+    </message>
+    <message>
+        <source>Buy · %1 gold</source>
+        <translation>Buy · %1 gold</translation>
+    </message>
+    <message>
+        <source>Need %1 gold</source>
+        <translation>Need %1 gold</translation>
+    </message>
+    <message>
+        <source>Merchant</source>
+        <translation>Merchant</translation>
+    </message>
+    <message>
+        <source>Level %1  ·  %2 / %3 XP</source>
+        <translation>Level %1  ·  %2 / %3 XP</translation>
+    </message>
+    <message>
+        <source>Level %1  ·  Mastery</source>
+        <translation>Level %1  ·  Mastery</translation>
+    </message>
+    <message>
+        <source>Treasury  ·  %1 gold</source>
+        <translation>Treasury  ·  %1 gold</translation>
+    </message>
+    <message>
+        <source>Skill points  ·  %1</source>
+        <translation>Skill points  ·  %1</translation>
+    </message>
+    <message>
+        <source>Earn XP in combat. Each level gives one point. Learn the first skill in a branch to unlock the second.</source>
+        <translation>Earn XP in combat. Each level gives one point. Learn the first skill in a branch to unlock the second.</translation>
+    </message>
+    <message>
+        <source>Walk closer to trade  ·  %1 m away</source>
+        <translation>Walk closer to trade  ·  %1 m away</translation>
+    </message>
+    <message>
+        <source>You need a marketplace on your side to trade.</source>
+        <translation>You need a marketplace on your side to trade.</translation>
     </message>
 </context>
 <context>
@@ -15906,6 +16213,18 @@ Right-click to cancel.</translation>
     <message>
         <source>Failed to remove a weapon from the campaign armoury</source>
         <translation>Failed to remove a weapon from the campaign armoury</translation>
+    </message>
+    <message>
+        <source>Failed to read commander training</source>
+        <translation>Failed to read commander training</translation>
+    </message>
+    <message>
+        <source>Failed to bank commander training</source>
+        <translation>Failed to bank commander training</translation>
+    </message>
+    <message>
+        <source>Failed to add commander training</source>
+        <translation>Failed to add commander training</translation>
     </message>
 </context>
 <context>

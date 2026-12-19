@@ -1693,13 +1693,18 @@ void GameEngine::configure_loaded_match(const QString& map_path,
     apply_mission_setup();
   }
   {
-    // A campaign mission starts with the weapons the campaign has won. A
-    // replay starts with the ones its recording started with, whatever the
-    // armoury holds today.
+    // A campaign mission carries weapons and training forward. Playback
+    // takes both from the recording, regardless of later campaign victories.
     const Engine::Core::ScopedStartupPhase phase("mission.equipment");
     const auto& context = m_campaign_manager->current_mission_context();
     const auto* header = m_replay->pending_header();
     const bool recorded = header != nullptr && header->launch.contains("loot_origin");
+    App::Mission::CampaignArmoury::restore_training(*m_world,
+                                                    m_runtime.local_owner_id,
+                                                    context,
+                                                    m_save_load_service,
+                                                    header != nullptr ? &header->launch
+                                                                      : nullptr);
     App::Mission::CampaignArmoury::bring(
         *m_world,
         m_runtime.local_owner_id,

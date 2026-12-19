@@ -18,6 +18,11 @@ struct CampaignDefinition;
 
 namespace Game::Systems {
 
+struct CampaignTraining {
+  int experience = 0;
+  int learned_mask = 0;
+};
+
 // A weapon a campaign has won and keeps between missions.
 struct CampaignWeapon {
   // Where it came from; unique within the campaign.
@@ -119,17 +124,23 @@ public:
   auto load_campaign_armoury(const QString& campaign_id, QString* out_error = nullptr)
       const -> std::vector<CampaignWeapon>;
 
+  // An unplayed campaign starts with no training. Only a read error returns nullopt.
+  auto load_campaign_training(const QString& campaign_id, QString* out_error = nullptr)
+      const -> std::optional<CampaignTraining>;
+
   // Adds weapons to the campaign's armoury and records which ones the
   // commander is holding. A key the armoury already has keeps the weapon it
   // was first banked with, so a mission won twice adds nothing and changes
   // nothing. `held` lists every armoury key whose slot should change; an empty
   // slot puts the weapon back in the pack. `dropped` lists keys the player
-  // threw away, which the armoury forgets.
+  // threw away, which the armoury forgets. Training is banked with the weapons,
+  // keeping whichever victory earned more experience, then more skills.
   auto bank_campaign_weapons(const QString& campaign_id,
                              const std::vector<CampaignWeapon>& won,
                              const std::vector<CampaignWeapon>& held,
                              QString* out_error = nullptr,
-                             const QStringList& dropped = {}) -> bool;
+                             const QStringList& dropped = {},
+                             CampaignTraining training = {}) -> bool;
 
   auto
   ensure_campaign_missions_in_db(const Game::Campaign::CampaignDefinition& campaign,

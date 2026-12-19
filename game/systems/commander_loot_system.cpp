@@ -358,18 +358,45 @@ auto CommanderLootSystem::award_shrine_loot(Engine::Core::World& world,
   return weapon;
 }
 
-auto CommanderLootSystem::nearest_drop(const QVector3D& position,
-                                       float radius) const -> const Drop* {
-  const Drop* nearest = nullptr;
+namespace {
+
+// Use exactly the same choice for the prompt and the logged take action.
+// A named request must never silently pick up a different weapon.
+template <typename Drops>
+auto select_drop(Drops& drops,
+                 const QVector3D& position,
+                 float radius,
+                 int owner,
+                 std::string_view key = {}) {
+  const float reach = CommanderWeaponCatalog::instance().pickup_radius();
+  auto nearest = drops.end();
+  auto available = drops.end();
   float best = radius * radius;
-  for (const auto& drop : m_drops) {
-    float const distance = flat_distance_squared(position, drop.position);
+  float best_available = std::min(best, reach * reach);
+  for (auto drop = drops.begin(); drop != drops.end(); ++drop) {
+    if (!key.empty() && drop->key != key) {
+      continue;
+    }
+    const float distance = flat_distance_squared(position, drop->position);
     if (distance <= best) {
       best = distance;
-      nearest = &drop;
+      nearest = drop;
+    }
+    if (owner > 0 && distance <= best_available && !drop->reserved_for_other(owner)) {
+      best_available = distance;
+      available = drop;
     }
   }
-  return nearest;
+  return available != drops.end() ? available : nearest;
+}
+
+} // namespace
+
+auto CommanderLootSystem::nearest_drop(const QVector3D& position,
+                                       float radius,
+                                       int owner_id) const -> const Drop* {
+  const auto found = select_drop(m_drops, position, radius, owner_id);
+  return found == m_drops.end() ? nullptr : &*found;
 }
 
 void CommanderLootSystem::drop_fallen(Engine::Core::World& world) {
@@ -451,16 +478,18 @@ void CommanderLootSystem::collect(Engine::Core::World& world, float delta_time) 
     Engine::Core::Entity* entity;
     QVector3D position;
     int owner;
+    bool controlled;
   };
   std::vector<Commander> commanders;
   for (auto [entity, commander, unit, transform] :
        world.entity_view<const Engine::Core::CommanderComponent,
                          const Engine::Core::UnitComponent,
                          const Engine::Core::TransformComponent>()) {
-    // A commander the player rides with takes a weapon only when told to:
-    // walking over one is not choosing it.
-    if (unit.health > 0 && !commander.fpv_controlled) {
-      commanders.push_back({&entity, position_of(transform), unit.owner_id});
+    // Even in direct control we must track whether the commander has
+    // actually walked away from a weapon he just put down.
+    if (unit.health > 0) {
+      commanders.push_back(
+          {&entity, position_of(transform), unit.owner_id, commander.fpv_controlled});
     }
   }
   std::sort(commanders.begin(), commanders.end(), [](const auto& a, const auto& b) {
@@ -484,8 +513,7 @@ void CommanderLootSystem::collect(Engine::Core::World& world, float delta_time) 
         barred_still_near = true;
         continue;
       }
-      if (drop->reserved_owner > 0 && drop->reserved_remaining > 0.0F &&
-          candidate.owner != drop->reserved_owner) {
+      if (candidate.controlled || drop->reserved_for_other(candidate.owner)) {
         continue;
       }
       if (m_services.owners.is_ai(candidate.owner) &&
@@ -569,18 +597,7 @@ auto CommanderLootSystem::take(Engine::Core::World& world,
   }
   float const radius = CommanderWeaponCatalog::instance().pickup_radius();
   QVector3D const here = position_of(*transform);
-  auto chosen = m_drops.end();
-  float best = radius * radius;
-  for (auto drop = m_drops.begin(); drop != m_drops.end(); ++drop) {
-    if (!key.empty() && drop->key != key) {
-      continue;
-    }
-    float const distance = flat_distance_squared(here, drop->position);
-    if (distance <= best) {
-      best = distance;
-      chosen = drop;
-    }
-  }
+  const auto chosen = select_drop(m_drops, here, radius, unit->owner_id, key);
   if (chosen == m_drops.end()) {
     announce(unit->owner_id,
              QCoreApplication::translate("CommanderLootSystem",
@@ -588,8 +605,7 @@ auto CommanderLootSystem::take(Engine::Core::World& world,
              Game::Audio::Cue::k_ui_error);
     return TakeOutcome::NothingInReach;
   }
-  if (chosen->reserved_owner > 0 && chosen->reserved_remaining > 0.0F &&
-      chosen->reserved_owner != unit->owner_id) {
+  if (chosen->reserved_for_other(unit->owner_id)) {
     announce(unit->owner_id,
              QCoreApplication::translate(
                  "CommanderLootSystem",

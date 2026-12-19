@@ -6,10 +6,12 @@
 #include "../commander/commander_heading.h"
 #include "../commander/commander_runtime.h"
 #include "../core/component_commander.h"
+#include "../core/component_gameplay.h"
 #include "../core/world.h"
 #include "../session/session_context.h"
 #include "../session/simulation_clock.h"
 #include "../systems/commander_loot_system.h"
+#include "../systems/commander_market.h"
 #include "../systems/owner_registry.h"
 #include "command_queue.h"
 #include "json_u64.h"
@@ -92,31 +94,40 @@ void CommandSystem::apply_action(Engine::Core::World& world,
     control.entity = 0;
     runtime->reset();
     return;
-  case CommanderAction::TakeItem: {
-    // Only the commander the player rides with reaches down for a weapon; the
-    // others take one by walking over it.
-    auto* loot = world.get_system<Game::Systems::CommanderLootSystem>();
-    auto* commander = control.entity != 0 ? world.get_entity(control.entity) : nullptr;
-    if (loot != nullptr && commander != nullptr) {
-      (void)loot->take(world, *commander, record.item_key);
-    }
-    return;
-  }
   case CommanderAction::EquipItem:
-  case CommanderAction::DropItem: {
-    // The pack belongs to the side, so its commander can be re-armed whether
-    // or not the player is riding along with him.
-    auto* loot = world.get_system<Game::Systems::CommanderLootSystem>();
-    auto* commander = control.entity != 0
-                          ? world.get_entity(control.entity)
-                          : Game::Commander::find_commander(world, owner);
-    if (loot == nullptr || commander == nullptr) {
+  case CommanderAction::DropItem:
+  case CommanderAction::TakeItem:
+  case CommanderAction::LearnSkill:
+  case CommanderAction::BuyWeapon: {
+    // Revalidate ownership at execution time. Only re-arming from the
+    // side's pack is possible without direct control.
+    const bool pack_order = record.action == CommanderAction::EquipItem ||
+                            record.action == CommanderAction::DropItem;
+    auto* body =
+        control.entity != 0
+            ? Game::Commander::CommanderRuntime::controlled_commander(
+                  world, control.entity, owner)
+            : (pack_order ? Game::Commander::find_commander(world, owner) : nullptr);
+    if (body == nullptr ||
+        world.has<Engine::Core::PendingRemovalComponent>(body->get_id())) {
       return;
     }
-    if (record.action == CommanderAction::EquipItem) {
-      (void)loot->equip(world, *commander, record.item_key);
-    } else {
-      (void)loot->discard(world, *commander, record.item_key);
+    auto* commander = world.try_get<Engine::Core::CommanderComponent>(body->get_id());
+    if (commander == nullptr || (!pack_order && !commander->fpv_controlled)) {
+      return;
+    }
+    if (record.action == CommanderAction::LearnSkill) {
+      commander->progression.learn(record.item_key);
+    } else if (record.action == CommanderAction::BuyWeapon) {
+      (void)Game::Systems::CommanderMarket::buy(world, *body, record.item_key);
+    } else if (auto* loot = world.get_system<Game::Systems::CommanderLootSystem>()) {
+      if (record.action == CommanderAction::TakeItem) {
+        (void)loot->take(world, *body, record.item_key);
+      } else if (record.action == CommanderAction::EquipItem) {
+        (void)loot->equip(world, *body, record.item_key);
+      } else {
+        (void)loot->discard(world, *body, record.item_key);
+      }
     }
     return;
   }

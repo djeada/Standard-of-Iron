@@ -240,4 +240,43 @@ TestCase {
         verify(input.perform_action("commander.move_forward", repeat));
         compare(commanderStub.down, 2);
     }
+
+    function test_page_keys_switch_equipment_tabs_without_taking_the_close_key() {
+        var page = {
+            "key": Qt.Key_PageDown,
+            "modifiers": Qt.NoModifier,
+            "isAutoRepeat": false
+        };
+        verify(!input.handle_bag_key(page));
+        commanderStub.equipment_open = true;
+        var commands = [];
+        var record = function (command, dx, dy) {
+            commands.push([command, dx]);
+        };
+        input.equipmentKey.connect(record);
+        verify(input.handle_bag_key(page));
+        page.key = Qt.Key_PageUp;
+        verify(input.handle_bag_key(page));
+        page.key = Qt.Key_Tab;
+        verify(!input.handle_bag_key(page));
+        input.equipmentKey.disconnect(record);
+        compare(commands, [["tab", 1], ["tab", -1]]);
+    }
+
+    function test_rebound_bag_key_never_discards_the_selected_item() {
+        var action = "commander.equipment_bag";
+        var original = InputBindings.shortcut_for(action);
+        var press = {
+            "key": Qt.Key_Delete,
+            "modifiers": Qt.NoModifier,
+            "isAutoRepeat": false
+        };
+        commanderStub.equipment_open = true;
+        try {
+            verify(InputBindings.assign(action, "Delete", 0));
+            verify(!input.handle_bag_key(press));
+        } finally {
+            InputBindings.assign(action, original, 0);
+        }
+    }
 }

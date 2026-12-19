@@ -47,6 +47,9 @@ public:
                                                       float world_z) -> FootstepSurface;
 
   [[nodiscard]] auto active_bed_ids() const -> std::vector<std::string>;
+  // The authored district under the commander's feet. Ignore crossfade
+  // fringes and the sound beds inferred from individual buildings.
+  [[nodiscard]] auto district_at(float x, float z) const -> QString;
   [[nodiscard]] auto zone_count() const noexcept -> std::size_t {
     return m_zones.size();
   }
@@ -119,6 +122,7 @@ private:
   std::string m_base_night_bed;
 
   std::vector<ZoneRuntime> m_zones;
+  std::size_t m_authored_zones = 0;
   std::vector<Game::Map::RiverSegment> m_rivers;
   std::vector<Game::Map::Lake> m_wilderness_lakes;
   std::vector<std::pair<float, float>> m_gate_positions;
