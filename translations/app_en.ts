@@ -250,8 +250,16 @@
         <translation>Automatic</translation>
     </message>
     <message>
-        <source>%1 of %2 positions do not fit on this ground.</source>
-        <translation>%1 of %2 positions do not fit on this ground.</translation>
+        <source>Select troops to place a formation.</source>
+        <translation>Select troops to place a formation.</translation>
+    </message>
+    <message>
+        <source>Could not submit the formation order.</source>
+        <translation>Could not submit the formation order.</translation>
+    </message>
+    <message>
+        <source>Blocked positions (X) · %1 of %2. Try more open ground.</source>
+        <translation>Blocked positions (X) · %1 of %2. Try more open ground.</translation>
     </message>
 </context>
 <context>
@@ -4358,6 +4366,14 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>RESERVE</source>
         <translation>RESERVE</translation>
     </message>
+    <message>
+        <source>Shielded</source>
+        <translation>Shielded</translation>
+    </message>
+    <message>
+        <source>Exposed</source>
+        <translation>Exposed</translation>
+    </message>
 </context>
 <context>
     <name>FocusTarget</name>
@@ -4556,34 +4572,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
 <context>
     <name>FormationPanel</name>
     <message>
-        <source>The deployment this faction fights in by default. No setup needed.</source>
-        <translation>The deployment this faction fights in by default. No setup needed.</translation>
-    </message>
-    <message>
-        <source>Widest frontage. Best for meeting an advance head on.</source>
-        <translation>Widest frontage. Best for meeting an advance head on.</translation>
-    </message>
-    <message>
-        <source>Narrow and deep. Best for moving through gates and passes.</source>
-        <translation>Narrow and deep. Best for moving through gates and passes.</translation>
-    </message>
-    <message>
-        <source>A closed square facing out on every side, archers inside. Best for holding ground.</source>
-        <translation>A closed square facing out on every side, archers inside. Best for holding ground.</translation>
-    </message>
-    <message>
-        <source>A wedge that drives its point into the enemy. Best for breaking a line.</source>
-        <translation>A wedge that drives its point into the enemy. Best for breaking a line.</translation>
-    </message>
-    <message>
-        <source>Wide flanks that close around a target. Needs cavalry.</source>
-        <translation>Wide flanks that close around a target. Needs cavalry.</translation>
-    </message>
-    <message>
-        <source>Engines protected behind infantry. Needs a siege engine.</source>
-        <translation>Engines protected behind infantry. Needs a siege engine.</translation>
-    </message>
-    <message>
         <source>Frontage</source>
         <translation>Frontage</translation>
     </message>
@@ -4676,10 +4664,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>%1 m</translation>
     </message>
     <message>
-        <source>Choose a formation</source>
-        <translation>Choose a formation</translation>
-    </message>
-    <message>
         <source>%1 · %2 units</source>
         <translation>%1 · %2 units</translation>
     </message>
@@ -4690,22 +4674,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>%1 × %2</source>
         <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <source>In place</source>
-        <translation>In place</translation>
-    </message>
-    <message>
-        <source>%1 position(s) nudged to fit the ground.</source>
-        <translation>%1 position(s) nudged to fit the ground.</translation>
-    </message>
-    <message>
-        <source>Drag on the ground to set width and facing.</source>
-        <translation>Drag on the ground to set width and facing.</translation>
-    </message>
-    <message>
-        <source>Click to deploy · Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</source>
-        <translation>Click to deploy · Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</translation>
     </message>
     <message>
         <source>Hide fine tuning</source>
@@ -4720,24 +4688,12 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>How wide the deployment spreads before it starts adding ranks behind.</translation>
     </message>
     <message>
-        <source>How many ranks stand behind the front. Deeper hits harder but covers less ground.</source>
-        <translation>How many ranks stand behind the front. Deeper hits harder but covers less ground.</translation>
-    </message>
-    <message>
-        <source>The gap between units. Tight holds shape better; loose loses less to area attacks.</source>
-        <translation>The gap between units. Tight holds shape better; loose loses less to area attacks.</translation>
-    </message>
-    <message>
         <source>Which wing the cavalry weights. Split puts an equal body on each wing.</source>
         <translation>Which wing the cavalry weights. Split puts an equal body on each wing.</translation>
     </message>
     <message>
         <source>Cavalry wing</source>
         <translation>Cavalry wing</translation>
-    </message>
-    <message>
-        <source>Where archers and slingers stand. Skirmish sends them out ahead and pulls them back on contact.</source>
-        <translation>Where archers and slingers stand. Skirmish sends them out ahead and pulls them back on contact.</translation>
     </message>
     <message>
         <source>Missile troops</source>
@@ -4812,16 +4768,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Wheel to turn · Esc to cancel</translation>
     </message>
     <message>
-        <source>Drag to face the formation · Release to deploy</source>
-        <translation>Drag to face the formation · Release to deploy</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</source>
         <translation>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</translation>
-    </message>
-    <message>
-        <source>Drag on the ground to set facing · Click to move</source>
-        <translation>Drag on the ground to set facing · Click to move</translation>
     </message>
     <message>
         <source>Wheel to turn · Right-click or Esc to cancel</source>
@@ -4844,16 +4792,124 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Facing (auto)</translation>
     </message>
     <message>
-        <source>Three lines of maniples with open lanes: principes cover the gaps of the hastati, triarii stand at the rear. Against elephants the lanes open straight through.</source>
-        <translation>Three lines of maniples with open lanes: principes cover the gaps of the hastati, triarii stand at the rear. Against elephants the lanes open straight through.</translation>
+        <source>Blocked</source>
+        <translation>Blocked</translation>
     </message>
     <message>
-        <source>The centre bows toward the enemy and gives ground under pressure while the wings hold, then the wings wheel in on the enemy&apos;s flanks.</source>
-        <translation>The centre bows toward the enemy and gives ground under pressure while the wings hold, then the wings wheel in on the enemy&apos;s flanks.</translation>
+        <source>Partial fit</source>
+        <translation>Partial fit</translation>
     </message>
     <message>
-        <source>War elephants spread out ahead of the main line. Needs elephants.</source>
-        <translation>War elephants spread out ahead of the main line. Needs elephants.</translation>
+        <source>Adjusted</source>
+        <translation>Adjusted</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Ready</translation>
+    </message>
+    <message>
+        <source>Choose another position or formation.</source>
+        <translation>Choose another position or formation.</translation>
+    </message>
+    <message>
+        <source>A diamond marks the position moved to fit the ground.</source>
+        <translation>A diamond marks the position moved to fit the ground.</translation>
+    </message>
+    <message>
+        <source>Diamonds mark %1 positions moved to fit the ground.</source>
+        <translation>Diamonds mark %1 positions moved to fit the ground.</translation>
+    </message>
+    <message>
+        <source>The line narrowed to fit the ground.</source>
+        <translation>The line narrowed to fit the ground.</translation>
+    </message>
+    <message>
+        <source>The centre shifted to nearby open ground.</source>
+        <translation>The centre shifted to nearby open ground.</translation>
+    </message>
+    <message>
+        <source>The arrow shows where this unit will face.</source>
+        <translation>The arrow shows where this unit will face.</translation>
+    </message>
+    <message>
+        <source>Chevrons mark the front of each unit.</source>
+        <translation>Chevrons mark the front of each unit.</translation>
+    </message>
+    <message>
+        <source>1–0 to choose · Drag to face · Release to deploy</source>
+        <translation>1–0 to choose · Drag to face · Release to deploy</translation>
+    </message>
+    <message>
+        <source>Click to move or drag to set facing</source>
+        <translation>Click to move or drag to set facing</translation>
+    </message>
+    <message>
+        <source>Click to deploy or drag to set width and facing</source>
+        <translation>Click to deploy or drag to set width and facing</translation>
+    </message>
+    <message>
+        <source>Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</source>
+        <translation>Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</translation>
+    </message>
+    <message>
+        <source>Arrange units by role using the selected doctrine.</source>
+        <translation>Arrange units by role using the selected doctrine.</translation>
+    </message>
+    <message>
+        <source>Cover a broad front with fewer ranks behind it.</source>
+        <translation>Cover a broad front with fewer ranks behind it.</translation>
+    </message>
+    <message>
+        <source>Fit through narrow passes with fewer units abreast.</source>
+        <translation>Fit through narrow passes with fewer units abreast.</translation>
+    </message>
+    <message>
+        <source>Face out around support units. Guard raises shields on eligible troops.</source>
+        <translation>Face out around support units. Guard raises shields on eligible troops.</translation>
+    </message>
+    <message>
+        <source>Lead with a wedge. A narrow point puts fewer units in the front rank.</source>
+        <translation>Lead with a wedge. A narrow point puts fewer units in the front rank.</translation>
+    </message>
+    <message>
+        <source>Curve the wings forward and place cavalry on the flanks.</source>
+        <translation>Curve the wings forward and place cavalry on the flanks.</translation>
+    </message>
+    <message>
+        <source>Place siege engines behind an infantry screen.</source>
+        <translation>Place siege engines behind an infantry screen.</translation>
+    </message>
+    <message>
+        <source>Deploy three staggered lines that open lanes for approaching elephants.</source>
+        <translation>Deploy three staggered lines that open lanes for approaching elephants.</translation>
+    </message>
+    <message>
+        <source>The centre gives ground under pressure, then the wings turn inward.</source>
+        <translation>The centre gives ground under pressure, then the wings turn inward.</translation>
+    </message>
+    <message>
+        <source>Spread war elephants ahead of the main line.</source>
+        <translation>Spread war elephants ahead of the main line.</translation>
+    </message>
+    <message>
+        <source>Army order · %1</source>
+        <translation>Army order · %1</translation>
+    </message>
+    <message>
+        <source>Slots fit</source>
+        <translation>Slots fit</translation>
+    </message>
+    <message>
+        <source>Change the depth of the formation where the chosen order allows it.</source>
+        <translation>Change the depth of the formation where the chosen order allows it.</translation>
+    </message>
+    <message>
+        <source>Loose spacing leaves wider gaps between units and needs more ground.</source>
+        <translation>Loose spacing leaves wider gaps between units and needs more ground.</translation>
+    </message>
+    <message>
+        <source>Place archers and slingers in front of or behind the fighting line.</source>
+        <translation>Place archers and slingers in front of or behind the fighting line.</translation>
     </message>
 </context>
 <context>
@@ -4887,16 +4943,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>%1 units</translation>
     </message>
     <message>
-        <source>Selection spans several formations.</source>
-        <translation>Selection spans several formations.</translation>
-    </message>
-    <message>
         <source>%1 slot(s) blocked by terrain.</source>
         <translation>%1 slot(s) blocked by terrain.</translation>
-    </message>
-    <message>
-        <source>Formation</source>
-        <translation>Formation</translation>
     </message>
     <message>
         <source>Hide this readout</source>
@@ -4913,6 +4961,26 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>The line is marching as one body.</source>
         <translation>The line is marching as one body.</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Mixed army orders</translation>
+    </message>
+    <message>
+        <source>Army order  ·  %1</source>
+        <translation>Army order  ·  %1</translation>
+    </message>
+    <message>
+        <source>Army formation</source>
+        <translation>Army formation</translation>
+    </message>
+    <message>
+        <source>Select one formation to see its cohesion.</source>
+        <translation>Select one formation to see its cohesion.</translation>
+    </message>
+    <message>
+        <source>%1 · %2% cohesion · %3</source>
+        <translation>%1 · %2% cohesion · %3</translation>
     </message>
 </context>
 <context>
@@ -6177,24 +6245,12 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Form</translation>
     </message>
     <message>
-        <source>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</source>
-        <translation>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</translation>
-    </message>
-    <message>
-        <source>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</source>
-        <translation>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</translation>
-    </message>
-    <message>
         <source>Mixed groups</source>
         <translation>Mixed groups</translation>
     </message>
     <message>
         <source>Works even when builders or commanders are selected alongside your troops.</source>
         <translation>Works even when builders or commanders are selected alongside your troops.</translation>
-    </message>
-    <message>
-        <source>Select at least two fighting units to form up</source>
-        <translation>Select at least two fighting units to form up</translation>
     </message>
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
@@ -6205,16 +6261,36 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Most guards pursue enemies within %1 of the post, then return.</translation>
     </message>
     <message>
-        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
-        <translation>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</translation>
-    </message>
-    <message>
         <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
         <translation>Press Guard again or attack. A move releases troops outside shield formations.</translation>
     </message>
     <message>
         <source>Hold keeps archers and spearmen in place.</source>
         <translation>Hold keeps archers and spearmen in place.</translation>
+    </message>
+    <message>
+        <source>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</source>
+        <translation>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</translation>
+    </message>
+    <message>
+        <source>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</source>
+        <translation>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</translation>
+    </message>
+    <message>
+        <source>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</source>
+        <translation>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</translation>
+    </message>
+    <message>
+        <source>Select a troop to set its facing or several to form an army</source>
+        <translation>Select a troop to set its facing or several to form an army</translation>
+    </message>
+    <message>
+        <source>Face troop</source>
+        <translation>Face troop</translation>
+    </message>
+    <message>
+        <source>Face</source>
+        <translation>Face</translation>
     </message>
 </context>
 <context>
@@ -7028,8 +7104,16 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Hide tutorial card</translation>
     </message>
     <message>
-        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
-        <translation>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</translation>
+        <source>Layouts, stances and army orders</source>
+        <translation>Layouts, stances and army orders</translation>
+    </message>
+    <message>
+        <source>A troop’s layout arranges its soldiers. Mounted swordsmen lead with a wedge, while loose order spreads soldiers apart. Choose Face troop to set a single troop’s direction. With several troops, choose Formation and drag a front line. The arrow points forward, a diamond marks a shifted position and a cross marks blocked ground. Guard and Hold change how troops fight. Only a locked shield formation gives cover.</source>
+        <translation>A troop’s layout arranges its soldiers. Mounted swordsmen lead with a wedge, while loose order spreads soldiers apart. Choose Face troop to set a single troop’s direction. With several troops, choose Formation and drag a front line. The arrow points forward, a diamond marks a shifted position and a cross marks blocked ground. Guard and Hold change how troops fight. Only a locked shield formation gives cover.</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</source>
+        <translation>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</translation>
     </message>
 </context>
 <context>
@@ -7388,6 +7472,134 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Speed %1%  ·  Melee damage %2%</source>
         <translation>Speed %1%  ·  Melee damage %2%</translation>
+    </message>
+    <message>
+        <source>Testudo</source>
+        <translation>Testudo</translation>
+    </message>
+    <message>
+        <source>Shield Wall</source>
+        <translation>Shield Wall</translation>
+    </message>
+    <message>
+        <source>Wedge</source>
+        <translation>Wedge</translation>
+    </message>
+    <message>
+        <source>Loose order</source>
+        <translation>Loose order</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Column</translation>
+    </message>
+    <message>
+        <source>Arc</source>
+        <translation>Arc</translation>
+    </message>
+    <message>
+        <source>Shell</source>
+        <translation>Shell</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Circle</translation>
+    </message>
+    <message>
+        <source>Cluster</source>
+        <translation>Cluster</translation>
+    </message>
+    <message>
+        <source>Ranks</source>
+        <translation>Ranks</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation>Mixed</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Guard</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Hold</translation>
+    </message>
+    <message>
+        <source>Free</source>
+        <translation>Free</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Mixed army orders</translation>
+    </message>
+    <message>
+        <source>Army order  %1  ·  %2% cohesion</source>
+        <translation>Army order  %1  ·  %2% cohesion</translation>
+    </message>
+    <message>
+        <source>Mixed orders</source>
+        <translation>Mixed orders</translation>
+    </message>
+    <message>
+        <source>Order  Moving on guard</source>
+        <translation>Order  Moving on guard</translation>
+    </message>
+    <message>
+        <source>Order  %1</source>
+        <translation>Order  %1</translation>
+    </message>
+    <message>
+        <source>Opening ranks %1%</source>
+        <translation>Opening ranks %1%</translation>
+    </message>
+    <message>
+        <source>Disrupted · Regrouping %1%</source>
+        <translation>Disrupted · Regrouping %1%</translation>
+    </message>
+    <message>
+        <source>Troops are changing layouts</source>
+        <translation>Troops are changing layouts</translation>
+    </message>
+    <message>
+        <source>Raising shields %1% · Cover pending</source>
+        <translation>Raising shields %1% · Cover pending</translation>
+    </message>
+    <message>
+        <source>Forming up %1%</source>
+        <translation>Forming up %1%</translation>
+    </message>
+    <message>
+        <source>Narrowing ranks to pass an obstacle</source>
+        <translation>Narrowing ranks to pass an obstacle</translation>
+    </message>
+    <message>
+        <source>Shields locked · All-round missile cover, slower march and weaker attacks</source>
+        <translation>Shields locked · All-round missile cover, slower march and weaker attacks</translation>
+    </message>
+    <message>
+        <source>Shields locked · Strong front, exposed flanks and rear</source>
+        <translation>Shields locked · Strong front, exposed flanks and rear</translation>
+    </message>
+    <message>
+        <source>Narrow leading point, wider ranks behind</source>
+        <translation>Narrow leading point, wider ranks behind</translation>
+    </message>
+    <message>
+        <source>Wider gaps between soldiers take more ground</source>
+        <translation>Wider gaps between soldiers take more ground</translation>
+    </message>
+    <message>
+        <source>Guard forms a Testudo against volleys</source>
+        <translation>Guard forms a Testudo against volleys</translation>
+    </message>
+    <message>
+        <source>Guard forms a Shield Wall · Face incoming fire</source>
+        <translation>Guard forms a Shield Wall · Face incoming fire</translation>
+    </message>
+    <message>
+        <source>Layout  %1  ·  Stance  %2</source>
+        <translation>Layout  %1  ·  Stance  %2</translation>
     </message>
 </context>
 <context>

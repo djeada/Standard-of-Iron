@@ -250,8 +250,16 @@
         <translation>تلقائي</translation>
     </message>
     <message>
-        <source>%1 of %2 positions do not fit on this ground.</source>
-        <translation>%1 من %2 من المواضع لا تتسع على هذه الأرض.</translation>
+        <source>Select troops to place a formation.</source>
+        <translation>حدّد وحدات لوضعها في تشكيل.</translation>
+    </message>
+    <message>
+        <source>Could not submit the formation order.</source>
+        <translation>تعذّر إرسال أمر التشكيل.</translation>
+    </message>
+    <message>
+        <source>Blocked positions (X) · %1 of %2. Try more open ground.</source>
+        <translation>المواضع المحجوبة (X) · %1 من %2. جرّب أرضًا أكثر اتساعًا.</translation>
     </message>
 </context>
 <context>
@@ -4362,6 +4370,14 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>RESERVE</source>
         <translation>احتياط</translation>
     </message>
+    <message>
+        <source>Shielded</source>
+        <translation>مُتترّس</translation>
+    </message>
+    <message>
+        <source>Exposed</source>
+        <translation>مكشوف</translation>
+    </message>
 </context>
 <context>
     <name>FocusTarget</name>
@@ -4560,34 +4576,6 @@ This may be a skirmish, or objectives have not been configured.</source>
 <context>
     <name>FormationPanel</name>
     <message>
-        <source>The deployment this faction fights in by default. No setup needed.</source>
-        <translation>الانتشار الذي يقاتل به هذا الفصيل افتراضياً. لا يحتاج إعداداً.</translation>
-    </message>
-    <message>
-        <source>Widest frontage. Best for meeting an advance head on.</source>
-        <translation>أوسع جبهة. الأفضل لملاقاة تقدّم وجهاً لوجه.</translation>
-    </message>
-    <message>
-        <source>Narrow and deep. Best for moving through gates and passes.</source>
-        <translation>ضيق وعميق. الأفضل للعبور من البوابات والممرات.</translation>
-    </message>
-    <message>
-        <source>A closed square facing out on every side, archers inside. Best for holding ground.</source>
-        <translation>مربع مغلق يواجه الخارج من كل جانب، والرماة في داخله. الأفضل للثبات على الأرض.</translation>
-    </message>
-    <message>
-        <source>A wedge that drives its point into the enemy. Best for breaking a line.</source>
-        <translation>إسفين يدفع رأسه في صفوف العدو. الأفضل لكسر خط.</translation>
-    </message>
-    <message>
-        <source>Wide flanks that close around a target. Needs cavalry.</source>
-        <translation>أجنحة واسعة تُطبق على هدف. يحتاج فرساناً.</translation>
-    </message>
-    <message>
-        <source>Engines protected behind infantry. Needs a siege engine.</source>
-        <translation>آلات محميّة خلف المشاة. يحتاج آلة حصار.</translation>
-    </message>
-    <message>
         <source>Frontage</source>
         <translation>عرض الجبهة</translation>
     </message>
@@ -4680,10 +4668,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>%1 م</translation>
     </message>
     <message>
-        <source>Choose a formation</source>
-        <translation>اختر تشكيلاً</translation>
-    </message>
-    <message>
         <source>%1 · %2 units</source>
         <translation>%1 · %2 وحدة</translation>
     </message>
@@ -4694,22 +4678,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>%1 × %2</source>
         <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <source>In place</source>
-        <translation>في موضعه</translation>
-    </message>
-    <message>
-        <source>%1 position(s) nudged to fit the ground.</source>
-        <translation>أُزيح %1 من المواضع لتناسب الأرض.</translation>
-    </message>
-    <message>
-        <source>Drag on the ground to set width and facing.</source>
-        <translation>اسحب على الأرض لتحديد العرض والاتجاه.</translation>
-    </message>
-    <message>
-        <source>Click to deploy · Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</source>
-        <translation>انقر للنشر · العجلة للدوران · Ctrl+العجلة للعمق · النقر الأيمن أو Esc للإلغاء</translation>
     </message>
     <message>
         <source>Hide fine tuning</source>
@@ -4724,24 +4692,12 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>إلى أي عرض ينتشر التشكيل قبل أن يبدأ بإضافة صفوف خلفه.</translation>
     </message>
     <message>
-        <source>How many ranks stand behind the front. Deeper hits harder but covers less ground.</source>
-        <translation>كم صفاً يقف خلف الجبهة. الأعمق يضرب أقوى لكنه يغطي أرضاً أقل.</translation>
-    </message>
-    <message>
-        <source>The gap between units. Tight holds shape better; loose loses less to area attacks.</source>
-        <translation>الفجوة بين الوحدات. المتقارب يحفظ الشكل أفضل؛ والمتباعد يخسر أقل أمام الهجمات المساحية.</translation>
-    </message>
-    <message>
         <source>Which wing the cavalry weights. Split puts an equal body on each wing.</source>
         <translation>أي جناح تثقله الفرسان. المقسوم يضع قوة متساوية على كل جناح.</translation>
     </message>
     <message>
         <source>Cavalry wing</source>
         <translation>جناح الفرسان</translation>
-    </message>
-    <message>
-        <source>Where archers and slingers stand. Skirmish sends them out ahead and pulls them back on contact.</source>
-        <translation>أين يقف الرماة والمقلاعيون. المناوشة ترسلهم إلى الأمام وتسحبهم عند الاشتباك.</translation>
     </message>
     <message>
         <source>Missile troops</source>
@@ -4816,16 +4772,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>العجلة للدوران · Esc للإلغاء</translation>
     </message>
     <message>
-        <source>Drag to face the formation · Release to deploy</source>
-        <translation>اسحب لتوجيه التشكيل · أفلت للنشر</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</source>
         <translation>العجلة للدوران · Ctrl+العجلة للعمق · Esc للإلغاء</translation>
-    </message>
-    <message>
-        <source>Drag on the ground to set facing · Click to move</source>
-        <translation>اسحب على الأرض لتحديد الاتجاه · انقر للتحريك</translation>
     </message>
     <message>
         <source>Wheel to turn · Right-click or Esc to cancel</source>
@@ -4848,16 +4796,124 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>الاتجاه (تلقائي)</translation>
     </message>
     <message>
-        <source>Three lines of maniples with open lanes: principes cover the gaps of the hastati, triarii stand at the rear. Against elephants the lanes open straight through.</source>
-        <translation>ثلاثة صفوف من الكتائب بينها ممرات مفتوحة: يغطي الصف الثاني فجوات الصف الأول ويقف المخضرمون في المؤخرة. أمام الفيلة تنفتح الممرات على استقامتها.</translation>
+        <source>Blocked</source>
+        <translation>محجوب</translation>
     </message>
     <message>
-        <source>The centre bows toward the enemy and gives ground under pressure while the wings hold, then the wings wheel in on the enemy&apos;s flanks.</source>
-        <translation>يتقوّس القلب نحو العدو ويتراجع تحت الضغط بينما تثبت الأجنحة، ثم تلتف الأجنحة على جانبي العدو.</translation>
+        <source>Partial fit</source>
+        <translation>ملاءمة جزئية</translation>
     </message>
     <message>
-        <source>War elephants spread out ahead of the main line. Needs elephants.</source>
-        <translation>فيلة حرب منتشرة أمام الخط الرئيسي. يتطلب فيلة.</translation>
+        <source>Adjusted</source>
+        <translation>معدّل</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>جاهز</translation>
+    </message>
+    <message>
+        <source>Choose another position or formation.</source>
+        <translation>اختر موضعًا أو تشكيلًا آخر.</translation>
+    </message>
+    <message>
+        <source>A diamond marks the position moved to fit the ground.</source>
+        <translation>تدلّ علامة المعيّن على الموضع الذي نُقل ليلائم التضاريس.</translation>
+    </message>
+    <message>
+        <source>Diamonds mark %1 positions moved to fit the ground.</source>
+        <translation>تدلّ علامات المعيّن على %1 من المواضع التي نُقلت لتلائم التضاريس.</translation>
+    </message>
+    <message>
+        <source>The line narrowed to fit the ground.</source>
+        <translation>ضاق الخط ليلائم التضاريس.</translation>
+    </message>
+    <message>
+        <source>The centre shifted to nearby open ground.</source>
+        <translation>انتقل المركز إلى أرض مفتوحة قريبة.</translation>
+    </message>
+    <message>
+        <source>The arrow shows where this unit will face.</source>
+        <translation>يُظهر السهم الاتجاه الذي ستواجهه هذه الوحدة.</translation>
+    </message>
+    <message>
+        <source>Chevrons mark the front of each unit.</source>
+        <translation>تحدّد العلامات الزاويّة مقدّمة كل وحدة.</translation>
+    </message>
+    <message>
+        <source>1–0 to choose · Drag to face · Release to deploy</source>
+        <translation>1–0 للاختيار · اسحب للتوجيه · أفلت للنشر</translation>
+    </message>
+    <message>
+        <source>Click to move or drag to set facing</source>
+        <translation>انقر للتحرّك أو اسحب لتحديد الاتجاه</translation>
+    </message>
+    <message>
+        <source>Click to deploy or drag to set width and facing</source>
+        <translation>انقر للنشر أو اسحب لتحديد العرض والاتجاه</translation>
+    </message>
+    <message>
+        <source>Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</source>
+        <translation>العجلة للدوران · Ctrl+العجلة للعمق · النقر الأيمن أو Esc للإلغاء</translation>
+    </message>
+    <message>
+        <source>Arrange units by role using the selected doctrine.</source>
+        <translation>رتّب الوحدات حسب دورها وفق المذهب المختار.</translation>
+    </message>
+    <message>
+        <source>Cover a broad front with fewer ranks behind it.</source>
+        <translation>غطِّ جبهة عريضة بصفوف أقلّ خلفها.</translation>
+    </message>
+    <message>
+        <source>Fit through narrow passes with fewer units abreast.</source>
+        <translation>اعبر الممرّات الضيّقة بعدد أقلّ من الوحدات المتجاورة.</translation>
+    </message>
+    <message>
+        <source>Face out around support units. Guard raises shields on eligible troops.</source>
+        <translation>أحِط وحدات الدعم وواجه الخارج. عند اختيار «حراسة» ترفع الوحدات المؤهّلة تروسها.</translation>
+    </message>
+    <message>
+        <source>Lead with a wedge. A narrow point puts fewer units in the front rank.</source>
+        <translation>تقدّم بتشكيل إسفينيّ. كلّما ضاقت المقدّمة قلّ عدد الوحدات في الصف الأول.</translation>
+    </message>
+    <message>
+        <source>Curve the wings forward and place cavalry on the flanks.</source>
+        <translation>قوّس الجناحين إلى الأمام وضع الفرسان على الخاصرتين.</translation>
+    </message>
+    <message>
+        <source>Place siege engines behind an infantry screen.</source>
+        <translation>ضع آلات الحصار خلف ستار من المشاة.</translation>
+    </message>
+    <message>
+        <source>Deploy three staggered lines that open lanes for approaching elephants.</source>
+        <translation>انشر ثلاثة خطوط متعاقبة تتناوب فيها مواضع الوحدات لتفتح ممرّات للفيلة القادمة.</translation>
+    </message>
+    <message>
+        <source>The centre gives ground under pressure, then the wings turn inward.</source>
+        <translation>يتراجع القلب تحت الضغط، ثم ينعطف الجناحان إلى الداخل.</translation>
+    </message>
+    <message>
+        <source>Spread war elephants ahead of the main line.</source>
+        <translation>انشر فيلة الحرب أمام الخط الرئيسي.</translation>
+    </message>
+    <message>
+        <source>Army order · %1</source>
+        <translation>نسق الجيش · %1</translation>
+    </message>
+    <message>
+        <source>Slots fit</source>
+        <translation>كل المواضع متاحة</translation>
+    </message>
+    <message>
+        <source>Change the depth of the formation where the chosen order allows it.</source>
+        <translation>غيّر عمق التشكيل إذا سمح النسق المختار بذلك.</translation>
+    </message>
+    <message>
+        <source>Loose spacing leaves wider gaps between units and needs more ground.</source>
+        <translation>يترك التباعد الواسع فجوات أكبر بين الوحدات ويتطلّب مساحة أكبر.</translation>
+    </message>
+    <message>
+        <source>Place archers and slingers in front of or behind the fighting line.</source>
+        <translation>ضع الرماة والمقلاعيّين أمام خط القتال أو خلفه.</translation>
     </message>
 </context>
 <context>
@@ -4891,16 +4947,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>%1 وحدة</translation>
     </message>
     <message>
-        <source>Selection spans several formations.</source>
-        <translation>التحديد يشمل عدة تشكيلات.</translation>
-    </message>
-    <message>
         <source>%1 slot(s) blocked by terrain.</source>
         <translation>%1 من المواضع تحجبها التضاريس.</translation>
-    </message>
-    <message>
-        <source>Formation</source>
-        <translation>التشكيل</translation>
     </message>
     <message>
         <source>Hide this readout</source>
@@ -4917,6 +4965,26 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>The line is marching as one body.</source>
         <translation>الخط يسير كجسد واحد.</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>أنساق جيش مختلفة</translation>
+    </message>
+    <message>
+        <source>Army order  ·  %1</source>
+        <translation>نسق الجيش  ·  %1</translation>
+    </message>
+    <message>
+        <source>Army formation</source>
+        <translation>تشكيل الجيش</translation>
+    </message>
+    <message>
+        <source>Select one formation to see its cohesion.</source>
+        <translation>حدّد تشكيلًا واحدًا لعرض تماسكه.</translation>
+    </message>
+    <message>
+        <source>%1 · %2% cohesion · %3</source>
+        <translation>%1 · التماسك %2% · %3</translation>
     </message>
 </context>
 <context>
@@ -6189,24 +6257,12 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>تشكيل</translation>
     </message>
     <message>
-        <source>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</source>
-        <translation>يرتّب القوات المقاتلة المختارة في خط أو رتل أو إسفين أو مربع أو تشكيلات خاصة بالفصيل.</translation>
-    </message>
-    <message>
-        <source>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</source>
-        <translation>اضغط التشكيل (أو اسحب بالزر الأيمن على الأرض) لاختيار الشكل والعرض والاتجاه.</translation>
-    </message>
-    <message>
         <source>Mixed groups</source>
         <translation>مجموعات مختلطة</translation>
     </message>
     <message>
         <source>Works even when builders or commanders are selected alongside your troops.</source>
         <translation>يعمل حتى عند اختيار البنّائين أو القادة مع قواتك.</translation>
-    </message>
-    <message>
-        <source>Select at least two fighting units to form up</source>
-        <translation>اختر وحدتين مقاتلتين على الأقل للتشكيل</translation>
     </message>
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
@@ -6217,16 +6273,36 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>يطارد معظم الحراس الأعداء على مسافة %1 من الموقع ثم يعودون إليه.</translation>
     </message>
     <message>
-        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
-        <translation>يحافظ حملة السيوف الرومان والقرطاجيون على صفوفهم. انقر بزر الفأرة الأيمن على الأرض للتقدم والتروس مرفوعة.</translation>
-    </message>
-    <message>
         <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
         <translation>اختر «حراسة» مجددًا أو أصدر أمرًا بالهجوم. يكفي أمر التحرك لإنهاء حراسة الوحدات خارج تشكيلات التروس.</translation>
     </message>
     <message>
         <source>Hold keeps archers and spearmen in place.</source>
         <translation>يُبقي أمر «اثبت» الرماة وحملة الرماح في مواقعهم.</translation>
+    </message>
+    <message>
+        <source>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</source>
+        <translation>يتّخذ السيّافون الرومان تشكيل السلحفاة لصدّ السهام من كل الجهات. ويشكّل السيّافون القرطاجيّون جدار التروس لصدّ الهجمات الأمامية. تبدأ الحماية حين تتشابك التروس.</translation>
+    </message>
+    <message>
+        <source>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</source>
+        <translation>وجّه وحدة واحدة أو رتّب عدّة وحدات في تشكيل جيش. يُضبط وضعها القتالي على حدة بأمرَي «حراسة» و«اثبت».</translation>
+    </message>
+    <message>
+        <source>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</source>
+        <translation>اسحب خطًّا لتحديد عرض الجبهة. يشير السهم إلى المقدّمة. عند تحديد وحدة واحدة، اسحب في الاتجاه الذي تريد أن تواجهه.</translation>
+    </message>
+    <message>
+        <source>Select a troop to set its facing or several to form an army</source>
+        <translation>حدّد وحدة لتوجيهها أو عدّة وحدات لتشكيل جيش</translation>
+    </message>
+    <message>
+        <source>Face troop</source>
+        <translation>وجّه الوحدة</translation>
+    </message>
+    <message>
+        <source>Face</source>
+        <translation>وجّه</translation>
     </message>
 </context>
 <context>
@@ -7040,8 +7116,16 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>أخفِ بطاقة الدليل</translation>
     </message>
     <message>
-        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
-        <translation>اختر «حراسة» وانقر على النقطة التي تريد الدفاع عنها. تطارد معظم القوات الأعداء القريبين ثم تعود إلى مواقعها. يشكّل حملة السيوف الرومان تشكيل السلحفاة بضم التروس فوق رؤوسهم. ويشكّل القرطاجيون جدار تروس أسرع ومكشوفًا من الأعلى. وجّه القوات نحو الرماة وانقر بزر الفأرة الأيمن للتقدم بالتروس المرفوعة. يتحرك كلا التشكيلين ببطء أكبر ويُلحقان ضررًا أقل في القتال القريب. اختر «حراسة» مرة أخرى لفتح الصفوف.</translation>
+        <source>Layouts, stances and army orders</source>
+        <translation>ترتيب الجنود والأوضاع القتالية وأنساق الجيش</translation>
+    </message>
+    <message>
+        <source>A troop’s layout arranges its soldiers. Mounted swordsmen lead with a wedge, while loose order spreads soldiers apart. Choose Face troop to set a single troop’s direction. With several troops, choose Formation and drag a front line. The arrow points forward, a diamond marks a shifted position and a cross marks blocked ground. Guard and Hold change how troops fight. Only a locked shield formation gives cover.</source>
+        <translation>يحدّد ترتيب الوحدة مواقع جنودها. يتقدّم الفرسان السيّافون في تشكيل إسفينيّ، بينما يترك التشكيل المتباعد فجوات بين الجنود. اختر «وجّه الوحدة» لتحديد اتجاه وحدة واحدة. عند تحديد عدّة وحدات، اختر «التشكيل» واسحب لرسم خط الجبهة. يشير السهم إلى الأمام، ويدلّ المعيّن على موضع نُقل، وتشير علامة التقاطع إلى أرض محجوبة. يغيّر أمرا «حراسة» و«اثبت» طريقة قتال الوحدات. لا تبدأ الحماية إلا عند تشابك التروس.</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</source>
+        <translation>اختر «حراسة» وانقر على موضع للدفاع عنه. تطارد معظم الوحدات الأعداء القريبين ثم تعود إلى مواقعها. يتّخذ السيّافون الرومان تشكيل السلحفاة فتتشابك التروس فوق رؤوسهم. ويشكّل السيّافون القرطاجيّون جدار تروس أسرع حركةً ومفتوحًا من الأعلى. واجه الرماة وانقر بالزر الأيمن للسير والتروس مرفوعة. يُبطئ التشكيلان المسير ويقلّلان الضرر الذي تُلحقه الوحدات في القتال القريب. اضغط «حراسة» مجدّدًا لفتح الصفوف. تعني كلمة «مُتترّس» بجوار رقم الضرر أنّ التشكيل خفّف أثر الضربة، وتعني «مكشوف» أنّه زاد ضررها.</translation>
     </message>
 </context>
 <context>
@@ -7412,6 +7496,134 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Speed %1%  ·  Melee damage %2%</source>
         <translation>السرعة %1%  ·  ضرر القتال القريب %2%</translation>
+    </message>
+    <message>
+        <source>Testudo</source>
+        <translation>السلحفاة</translation>
+    </message>
+    <message>
+        <source>Shield Wall</source>
+        <translation>جدار التروس</translation>
+    </message>
+    <message>
+        <source>Wedge</source>
+        <translation>إسفين</translation>
+    </message>
+    <message>
+        <source>Loose order</source>
+        <translation>تشكيل متباعد</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>رتل</translation>
+    </message>
+    <message>
+        <source>Arc</source>
+        <translation>قوس</translation>
+    </message>
+    <message>
+        <source>Shell</source>
+        <translation>قوقعة</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>دائرة</translation>
+    </message>
+    <message>
+        <source>Cluster</source>
+        <translation>تجمّع</translation>
+    </message>
+    <message>
+        <source>Ranks</source>
+        <translation>صفوف</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation>مختلط</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>حراسة</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>ثبات</translation>
+    </message>
+    <message>
+        <source>Free</source>
+        <translation>حرّ</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>أنساق جيش مختلفة</translation>
+    </message>
+    <message>
+        <source>Army order  %1  ·  %2% cohesion</source>
+        <translation>نسق الجيش  %1  ·  التماسك %2%</translation>
+    </message>
+    <message>
+        <source>Mixed orders</source>
+        <translation>أوامر مختلفة</translation>
+    </message>
+    <message>
+        <source>Order  Moving on guard</source>
+        <translation>الأمر  تحرّك مع الحراسة</translation>
+    </message>
+    <message>
+        <source>Order  %1</source>
+        <translation>الأمر  %1</translation>
+    </message>
+    <message>
+        <source>Opening ranks %1%</source>
+        <translation>فتح الصفوف %1%</translation>
+    </message>
+    <message>
+        <source>Disrupted · Regrouping %1%</source>
+        <translation>مضطرب · إعادة التجمّع %1%</translation>
+    </message>
+    <message>
+        <source>Troops are changing layouts</source>
+        <translation>تُغيّر الوحدات ترتيب جنودها</translation>
+    </message>
+    <message>
+        <source>Raising shields %1% · Cover pending</source>
+        <translation>رفع التروس %1% · لم تبدأ الحماية بعد</translation>
+    </message>
+    <message>
+        <source>Forming up %1%</source>
+        <translation>تشكيل الصفوف %1%</translation>
+    </message>
+    <message>
+        <source>Narrowing ranks to pass an obstacle</source>
+        <translation>تضييق الصفوف لتجاوز عائق</translation>
+    </message>
+    <message>
+        <source>Shields locked · All-round missile cover, slower march and weaker attacks</source>
+        <translation>التروس متشابكة · حماية من المقذوفات من كل الجهات، ومسير أبطأ وهجمات أضعف</translation>
+    </message>
+    <message>
+        <source>Shields locked · Strong front, exposed flanks and rear</source>
+        <translation>التروس متشابكة · جبهة قوية مع انكشاف الجناحين والمؤخّرة</translation>
+    </message>
+    <message>
+        <source>Narrow leading point, wider ranks behind</source>
+        <translation>مقدّمة ضيّقة وصفوف أعرض خلفها</translation>
+    </message>
+    <message>
+        <source>Wider gaps between soldiers take more ground</source>
+        <translation>يتطلّب اتّساع الفجوات بين الجنود مساحة أكبر</translation>
+    </message>
+    <message>
+        <source>Guard forms a Testudo against volleys</source>
+        <translation>تتّخذ الوحدة عند الحراسة تشكيل السلحفاة لصدّ وابل السهام</translation>
+    </message>
+    <message>
+        <source>Guard forms a Shield Wall · Face incoming fire</source>
+        <translation>تشكّل الوحدة عند الحراسة جدار التروس · واجه مصدر الرمي</translation>
+    </message>
+    <message>
+        <source>Layout  %1  ·  Stance  %2</source>
+        <translation>الترتيب  %1  ·  الوضع القتالي  %2</translation>
     </message>
 </context>
 <context>

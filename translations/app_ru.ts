@@ -250,8 +250,16 @@
         <translation>Автоматически</translation>
     </message>
     <message>
-        <source>%1 of %2 positions do not fit on this ground.</source>
-        <translation>%1 из %2 позиций не помещается на этой местности.</translation>
+        <source>Select troops to place a formation.</source>
+        <translation>Выделите отряды, чтобы выстроить их.</translation>
+    </message>
+    <message>
+        <source>Could not submit the formation order.</source>
+        <translation>Не удалось отдать приказ о построении.</translation>
+    </message>
+    <message>
+        <source>Blocked positions (X) · %1 of %2. Try more open ground.</source>
+        <translation>Недоступные позиции (X) · %1 из %2. Найдите более открытый участок.</translation>
     </message>
 </context>
 <context>
@@ -4359,6 +4367,14 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>RESERVE</source>
         <translation>РЕЗЕРВ</translation>
     </message>
+    <message>
+        <source>Shielded</source>
+        <translation>Защита</translation>
+    </message>
+    <message>
+        <source>Exposed</source>
+        <translation>Уязвимость</translation>
+    </message>
 </context>
 <context>
     <name>FocusTarget</name>
@@ -4569,56 +4585,12 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Колесо поворачивает · Esc отменяет</translation>
     </message>
     <message>
-        <source>Drag to face the formation · Release to deploy</source>
-        <translation>Тяните, чтобы развернуть строй · Отпустите, чтобы его выставить</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</source>
         <translation>Колесо поворачивает · Ctrl+колесо меняет глубину · Esc отменяет</translation>
     </message>
     <message>
-        <source>Drag on the ground to set facing · Click to move</source>
-        <translation>Тяните по земле, чтобы задать направление · Щёлкните, чтобы переместить</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Right-click or Esc to cancel</source>
         <translation>Колесо поворачивает · Правая кнопка или Esc отменяет</translation>
-    </message>
-    <message>
-        <source>Drag on the ground to set width and facing.</source>
-        <translation>Тяните по земле, чтобы задать ширину и направление.</translation>
-    </message>
-    <message>
-        <source>Click to deploy · Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</source>
-        <translation>Щёлкните, чтобы выставить · Колесо поворачивает · Ctrl+колесо меняет глубину · Правая кнопка или Esc отменяет</translation>
-    </message>
-    <message>
-        <source>The deployment this faction fights in by default. No setup needed.</source>
-        <translation>Строй, в котором эта фракция сражается по умолчанию. Настраивать нечего.</translation>
-    </message>
-    <message>
-        <source>Widest frontage. Best for meeting an advance head on.</source>
-        <translation>Самый широкий фронт. Лучше всего встречать наступление в лоб.</translation>
-    </message>
-    <message>
-        <source>Narrow and deep. Best for moving through gates and passes.</source>
-        <translation>Узкая и глубокая. Лучше всего для проходов через ворота и теснины.</translation>
-    </message>
-    <message>
-        <source>A closed square facing out on every side, archers inside. Best for holding ground.</source>
-        <translation>Замкнутое каре, обращённое наружу со всех сторон, стрелки внутри. Лучше всего держать землю.</translation>
-    </message>
-    <message>
-        <source>A wedge that drives its point into the enemy. Best for breaking a line.</source>
-        <translation>Клин, вбивающий острие во врага. Лучше всего для прорыва строя.</translation>
-    </message>
-    <message>
-        <source>Wide flanks that close around a target. Needs cavalry.</source>
-        <translation>Широкие крылья, что смыкаются вокруг цели. Нужна конница.</translation>
-    </message>
-    <message>
-        <source>Engines protected behind infantry. Needs a siege engine.</source>
-        <translation>Машины укрыты за пехотой. Нужна осадная машина.</translation>
     </message>
     <message>
         <source>%1 m</source>
@@ -4631,10 +4603,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Position unit</source>
         <translation>Разместить отряд</translation>
-    </message>
-    <message>
-        <source>Choose a formation</source>
-        <translation>Выберите строй</translation>
     </message>
     <message>
         <source>%1 · %2 units</source>
@@ -4665,14 +4633,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Направление (авто)</translation>
     </message>
     <message>
-        <source>In place</source>
-        <translation>На месте</translation>
-    </message>
-    <message>
-        <source>%1 position(s) nudged to fit the ground.</source>
-        <translation>Позиций сдвинуто под местность: %1.</translation>
-    </message>
-    <message>
         <source>Hide fine tuning</source>
         <translation>Скрыть тонкую настройку</translation>
     </message>
@@ -4697,20 +4657,12 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Широко</translation>
     </message>
     <message>
-        <source>How many ranks stand behind the front. Deeper hits harder but covers less ground.</source>
-        <translation>Сколько шеренг стоит за челом. Глубже бьёт сильнее, но занимает меньше земли.</translation>
-    </message>
-    <message>
         <source>Shallow</source>
         <translation>Мелко</translation>
     </message>
     <message>
         <source>Deep</source>
         <translation>Глубоко</translation>
-    </message>
-    <message>
-        <source>The gap between units. Tight holds shape better; loose loses less to area attacks.</source>
-        <translation>Промежуток между отрядами. Плотный лучше держит форму, свободный меньше теряет от ударов по площади.</translation>
     </message>
     <message>
         <source>Spacing</source>
@@ -4747,10 +4699,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Split</source>
         <translation>Поровну</translation>
-    </message>
-    <message>
-        <source>Where archers and slingers stand. Skirmish sends them out ahead and pulls them back on contact.</source>
-        <translation>Где стоят лучники и пращники. «Застрельщики» высылают их вперёд и отводят при столкновении.</translation>
     </message>
     <message>
         <source>Missile troops</source>
@@ -4845,16 +4793,124 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Вернуть к умолчанию фракции</translation>
     </message>
     <message>
-        <source>Three lines of maniples with open lanes: principes cover the gaps of the hastati, triarii stand at the rear. Against elephants the lanes open straight through.</source>
-        <translation>Три линии манипул с открытыми проходами: принципы прикрывают промежутки гастатов, триарии стоят позади. Против слонов проходы открываются насквозь.</translation>
+        <source>Blocked</source>
+        <translation>Недоступно</translation>
     </message>
     <message>
-        <source>The centre bows toward the enemy and gives ground under pressure while the wings hold, then the wings wheel in on the enemy&apos;s flanks.</source>
-        <translation>Центр выгибается навстречу врагу и под натиском отходит, пока крылья держатся; затем крылья заходят врагу во фланги.</translation>
+        <source>Partial fit</source>
+        <translation>Частично</translation>
     </message>
     <message>
-        <source>War elephants spread out ahead of the main line. Needs elephants.</source>
-        <translation>Боевые слоны, расставленные перед главной линией. Нужны слоны.</translation>
+        <source>Adjusted</source>
+        <translation>С поправкой</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Готово</translation>
+    </message>
+    <message>
+        <source>Choose another position or formation.</source>
+        <translation>Выберите другое место или другой строй.</translation>
+    </message>
+    <message>
+        <source>A diamond marks the position moved to fit the ground.</source>
+        <translation>Ромб отмечает позицию, смещённую из-за рельефа.</translation>
+    </message>
+    <message>
+        <source>Diamonds mark %1 positions moved to fit the ground.</source>
+        <translation>Из-за рельефа смещено позиций: %1. Они отмечены ромбами.</translation>
+    </message>
+    <message>
+        <source>The line narrowed to fit the ground.</source>
+        <translation>Строй сужен, чтобы поместиться на участке.</translation>
+    </message>
+    <message>
+        <source>The centre shifted to nearby open ground.</source>
+        <translation>Центр строя смещён на ближайший свободный участок.</translation>
+    </message>
+    <message>
+        <source>The arrow shows where this unit will face.</source>
+        <translation>Стрелка показывает, куда повернётся отряд.</translation>
+    </message>
+    <message>
+        <source>Chevrons mark the front of each unit.</source>
+        <translation>Уголки отмечают передний край каждого отряда.</translation>
+    </message>
+    <message>
+        <source>1–0 to choose · Drag to face · Release to deploy</source>
+        <translation>1–0 — выбор · Потяните для поворота · Отпустите для построения</translation>
+    </message>
+    <message>
+        <source>Click to move or drag to set facing</source>
+        <translation>Щёлкните для перемещения или потяните, чтобы задать направление</translation>
+    </message>
+    <message>
+        <source>Click to deploy or drag to set width and facing</source>
+        <translation>Щёлкните для построения или потяните, чтобы задать ширину и направление</translation>
+    </message>
+    <message>
+        <source>Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</source>
+        <translation>Колесо — поворот · Ctrl+колесо — глубина · Правая кнопка или Esc — отмена</translation>
+    </message>
+    <message>
+        <source>Arrange units by role using the selected doctrine.</source>
+        <translation>Расставьте отряды по ролям согласно выбранной доктрине.</translation>
+    </message>
+    <message>
+        <source>Cover a broad front with fewer ranks behind it.</source>
+        <translation>Прикройте широкий фронт ценой меньшей глубины строя.</translation>
+    </message>
+    <message>
+        <source>Fit through narrow passes with fewer units abreast.</source>
+        <translation>Для прохода через теснину поставьте меньше отрядов в ряд.</translation>
+    </message>
+    <message>
+        <source>Face out around support units. Guard raises shields on eligible troops.</source>
+        <translation>Встаньте вокруг отрядов поддержки лицом наружу. По команде «Охрана» те, кто может, поднимут щиты.</translation>
+    </message>
+    <message>
+        <source>Lead with a wedge. A narrow point puts fewer units in the front rank.</source>
+        <translation>Выстройтесь клином. Чем уже остриё, тем меньше отрядов в первой шеренге.</translation>
+    </message>
+    <message>
+        <source>Curve the wings forward and place cavalry on the flanks.</source>
+        <translation>Выдвиньте крылья вперёд по дуге, а конницу поставьте на флангах.</translation>
+    </message>
+    <message>
+        <source>Place siege engines behind an infantry screen.</source>
+        <translation>Разместите осадные машины за заслоном из пехоты.</translation>
+    </message>
+    <message>
+        <source>Deploy three staggered lines that open lanes for approaching elephants.</source>
+        <translation>Выстройте три линии в шахматном порядке. При приближении слонов они откроют проходы.</translation>
+    </message>
+    <message>
+        <source>The centre gives ground under pressure, then the wings turn inward.</source>
+        <translation>Под натиском врага центр отступает, затем крылья поворачивают внутрь.</translation>
+    </message>
+    <message>
+        <source>Spread war elephants ahead of the main line.</source>
+        <translation>Рассредоточьте боевых слонов перед основной линией.</translation>
+    </message>
+    <message>
+        <source>Army order · %1</source>
+        <translation>Боевой порядок · %1</translation>
+    </message>
+    <message>
+        <source>Slots fit</source>
+        <translation>Вместится</translation>
+    </message>
+    <message>
+        <source>Change the depth of the formation where the chosen order allows it.</source>
+        <translation>Измените глубину строя, если выбранный боевой порядок это позволяет.</translation>
+    </message>
+    <message>
+        <source>Loose spacing leaves wider gaps between units and needs more ground.</source>
+        <translation>Чем шире промежутки между отрядами, тем больше места нужно для строя.</translation>
+    </message>
+    <message>
+        <source>Place archers and slingers in front of or behind the fighting line.</source>
+        <translation>Поставьте лучников и пращников перед боевой линией или позади неё.</translation>
     </message>
 </context>
 <context>
@@ -4880,10 +4936,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Отряды ещё занимают свои места.</translation>
     </message>
     <message>
-        <source>Formation</source>
-        <translation>Строй</translation>
-    </message>
-    <message>
         <source>Hide this readout</source>
         <translation>Скрыть эту сводку</translation>
     </message>
@@ -4894,10 +4946,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>%1 units</source>
         <translation>отрядов: %1</translation>
-    </message>
-    <message>
-        <source>Selection spans several formations.</source>
-        <translation>Выделение охватывает несколько строёв.</translation>
     </message>
     <message>
         <source>%1 slot(s) blocked by terrain.</source>
@@ -4914,6 +4962,26 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>The line is marching as one body.</source>
         <translation>Линия идёт как единое целое.</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Разные боевые порядки</translation>
+    </message>
+    <message>
+        <source>Army order  ·  %1</source>
+        <translation>Боевой порядок  ·  %1</translation>
+    </message>
+    <message>
+        <source>Army formation</source>
+        <translation>Строй армии</translation>
+    </message>
+    <message>
+        <source>Select one formation to see its cohesion.</source>
+        <translation>Выберите один строй, чтобы увидеть его слаженность.</translation>
+    </message>
+    <message>
+        <source>%1 · %2% cohesion · %3</source>
+        <translation>%1 · Слаженность %2% · %3</translation>
     </message>
 </context>
 <context>
@@ -6180,24 +6248,12 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Строй</translation>
     </message>
     <message>
-        <source>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</source>
-        <translation>Выстраивает выбранные боевые отряды линией, колонной, клином, каре или строем своей фракции.</translation>
-    </message>
-    <message>
-        <source>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</source>
-        <translation>Нажмите «Строй» (или протяните правой кнопкой по земле), чтобы выбрать форму, ширину и направление.</translation>
-    </message>
-    <message>
         <source>Mixed groups</source>
         <translation>Смешанные группы</translation>
     </message>
     <message>
         <source>Works even when builders or commanders are selected alongside your troops.</source>
         <translation>Работает, даже если вместе с войсками выбраны строители или полководцы.</translation>
-    </message>
-    <message>
-        <source>Select at least two fighting units to form up</source>
-        <translation>Выберите хотя бы два боевых отряда для построения</translation>
     </message>
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
@@ -6208,16 +6264,36 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Большинство стражей преследуют врагов в радиусе %1 от поста, затем возвращаются.</translation>
     </message>
     <message>
-        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
-        <translation>Римские и карфагенские мечники держат строй. Щёлкните по земле правой кнопкой мыши, чтобы идти с поднятыми щитами.</translation>
-    </message>
-    <message>
         <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
         <translation>Снова нажмите «Охрана» или прикажите атаковать. Отрядам без строя щитов достаточно приказа двигаться.</translation>
     </message>
     <message>
         <source>Hold keeps archers and spearmen in place.</source>
         <translation>По команде «Держать» лучники и копейщики остаются на месте.</translation>
+    </message>
+    <message>
+        <source>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</source>
+        <translation>Римские мечники строятся «черепахой» для защиты от стрел со всех сторон. Карфагенские мечники образуют стену щитов против лобовых атак. Защита действует с момента смыкания щитов.</translation>
+    </message>
+    <message>
+        <source>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</source>
+        <translation>Разверните один отряд или выстройте несколько в боевой порядок. Стойку задают отдельно командами «Охрана» и «Держать».</translation>
+    </message>
+    <message>
+        <source>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</source>
+        <translation>Проведите линию, чтобы задать ширину фронта. Стрелка укажет передний край. Для поворота одного отряда потяните в нужную сторону.</translation>
+    </message>
+    <message>
+        <source>Select a troop to set its facing or several to form an army</source>
+        <translation>Выделите один отряд для поворота или несколько для построения</translation>
+    </message>
+    <message>
+        <source>Face troop</source>
+        <translation>Развернуть отряд</translation>
+    </message>
+    <message>
+        <source>Face</source>
+        <translation>Поворот</translation>
     </message>
 </context>
 <context>
@@ -7031,8 +7107,16 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Скрыть карточку обучения</translation>
     </message>
     <message>
-        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
-        <translation>Выберите «Охрана» и щёлкните по месту, которое нужно защитить. Большинство отрядов преследуют врагов поблизости и возвращаются на пост. Римские мечники образуют «черепаху», смыкая щиты над головой. Карфагеняне строятся в более подвижную стену щитов без защиты сверху. Повернитесь к лучникам и щёлкните правой кнопкой мыши, чтобы идти с поднятыми щитами. Оба строя движутся медленнее и наносят меньше урона в ближнем бою. Снова выберите «Охрана», чтобы разомкнуть ряды.</translation>
+        <source>Layouts, stances and army orders</source>
+        <translation>Строй отряда, стойки и боевые порядки</translation>
+    </message>
+    <message>
+        <source>A troop’s layout arranges its soldiers. Mounted swordsmen lead with a wedge, while loose order spreads soldiers apart. Choose Face troop to set a single troop’s direction. With several troops, choose Formation and drag a front line. The arrow points forward, a diamond marks a shifted position and a cross marks blocked ground. Guard and Hold change how troops fight. Only a locked shield formation gives cover.</source>
+        <translation>Строй отряда определяет, как стоят его воины. Конные мечники идут клином, а в рассыпном строю воины стоят дальше друг от друга. Чтобы задать направление одному отряду, выберите «Развернуть отряд». Для нескольких отрядов выберите «Строй» и проведите линию фронта. Стрелка указывает вперёд, ромб отмечает смещённую позицию, а крест — недоступный участок. Команды «Охрана» и «Держать» меняют поведение отрядов в бою. Щиты дают защиту только после смыкания.</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</source>
+        <translation>Выберите «Охрана» и щёлкните по месту, которое нужно защищать. Большинство отрядов преследует ближайших врагов, затем возвращается на пост. Римские мечники строятся «черепахой», подняв щиты над головой. Карфагенские мечники быстрее выстраивают стену щитов, но остаются открытыми сверху. Разверните отряд к лучникам и щёлкните правой кнопкой мыши, чтобы идти с поднятыми щитами. В обоих строях мечники движутся медленнее и наносят меньше урона в ближнем бою. Чтобы разомкнуть строй, снова нажмите «Охрана». Рядом с числом урона «Защита» означает, что благодаря строю отряд получил меньше урона, а «Уязвимость» — больше.</translation>
     </message>
 </context>
 <context>
@@ -7394,6 +7478,134 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Speed %1%  ·  Melee damage %2%</source>
         <translation>Скорость %1%  ·  Урон в ближнем бою %2%</translation>
+    </message>
+    <message>
+        <source>Testudo</source>
+        <translation>Черепаха</translation>
+    </message>
+    <message>
+        <source>Shield Wall</source>
+        <translation>Стена щитов</translation>
+    </message>
+    <message>
+        <source>Wedge</source>
+        <translation>Клин</translation>
+    </message>
+    <message>
+        <source>Loose order</source>
+        <translation>Рассыпной строй</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Колонна</translation>
+    </message>
+    <message>
+        <source>Arc</source>
+        <translation>Дуга</translation>
+    </message>
+    <message>
+        <source>Shell</source>
+        <translation>Панцирь</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Круг</translation>
+    </message>
+    <message>
+        <source>Cluster</source>
+        <translation>Группа</translation>
+    </message>
+    <message>
+        <source>Ranks</source>
+        <translation>Шеренги</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation>Разные</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Охрана</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Держать</translation>
+    </message>
+    <message>
+        <source>Free</source>
+        <translation>Свободная</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Разные боевые порядки</translation>
+    </message>
+    <message>
+        <source>Army order  %1  ·  %2% cohesion</source>
+        <translation>Боевой порядок  %1  ·  Слаженность %2%</translation>
+    </message>
+    <message>
+        <source>Mixed orders</source>
+        <translation>Разные приказы</translation>
+    </message>
+    <message>
+        <source>Order  Moving on guard</source>
+        <translation>Приказ  Марш в режиме охраны</translation>
+    </message>
+    <message>
+        <source>Order  %1</source>
+        <translation>Приказ  %1</translation>
+    </message>
+    <message>
+        <source>Opening ranks %1%</source>
+        <translation>Размыкание строя %1%</translation>
+    </message>
+    <message>
+        <source>Disrupted · Regrouping %1%</source>
+        <translation>Строй нарушен · Перестроение %1%</translation>
+    </message>
+    <message>
+        <source>Troops are changing layouts</source>
+        <translation>Отряды меняют строй</translation>
+    </message>
+    <message>
+        <source>Raising shields %1% · Cover pending</source>
+        <translation>Подъём щитов %1% · Защиты ещё нет</translation>
+    </message>
+    <message>
+        <source>Forming up %1%</source>
+        <translation>Построение %1%</translation>
+    </message>
+    <message>
+        <source>Narrowing ranks to pass an obstacle</source>
+        <translation>Отряд сужает строй, чтобы обойти препятствие</translation>
+    </message>
+    <message>
+        <source>Shields locked · All-round missile cover, slower march and weaker attacks</source>
+        <translation>Щиты сомкнуты · Защита от обстрела со всех сторон, шаг медленнее, удары слабее</translation>
+    </message>
+    <message>
+        <source>Shields locked · Strong front, exposed flanks and rear</source>
+        <translation>Щиты сомкнуты · Фронт защищён, фланги и тыл открыты</translation>
+    </message>
+    <message>
+        <source>Narrow leading point, wider ranks behind</source>
+        <translation>Узкое остриё впереди, широкие шеренги позади</translation>
+    </message>
+    <message>
+        <source>Wider gaps between soldiers take more ground</source>
+        <translation>Чем шире интервалы между воинами, тем больше нужно места</translation>
+    </message>
+    <message>
+        <source>Guard forms a Testudo against volleys</source>
+        <translation>По команде «Охрана» — «черепаха» против залпов</translation>
+    </message>
+    <message>
+        <source>Guard forms a Shield Wall · Face incoming fire</source>
+        <translation>По команде «Охрана» — стена щитов · Повернитесь к стрелкам</translation>
+    </message>
+    <message>
+        <source>Layout  %1  ·  Stance  %2</source>
+        <translation>Строй  %1  ·  Стойка  %2</translation>
     </message>
 </context>
 <context>

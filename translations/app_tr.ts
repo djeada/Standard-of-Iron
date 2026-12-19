@@ -250,8 +250,16 @@
         <translation>Otomatik</translation>
     </message>
     <message>
-        <source>%1 of %2 positions do not fit on this ground.</source>
-        <translation>%1 / %2 mevzi bu zemine sığmıyor.</translation>
+        <source>Select troops to place a formation.</source>
+        <translation>Düzeni yerleştirmek için birlik seç.</translation>
+    </message>
+    <message>
+        <source>Could not submit the formation order.</source>
+        <translation>Düzen emri iletilemedi.</translation>
+    </message>
+    <message>
+        <source>Blocked positions (X) · %1 of %2. Try more open ground.</source>
+        <translation>Kapalı mevziler (X) · %1 / %2. Daha açık bir alan dene.</translation>
     </message>
 </context>
 <context>
@@ -4357,6 +4365,14 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>RESERVE</source>
         <translation>YEDEK</translation>
     </message>
+    <message>
+        <source>Shielded</source>
+        <translation>Korundu</translation>
+    </message>
+    <message>
+        <source>Exposed</source>
+        <translation>Açıkta</translation>
+    </message>
 </context>
 <context>
     <name>FocusTarget</name>
@@ -4567,56 +4583,12 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Döndürmek için tekerlek · İptal için Esc</translation>
     </message>
     <message>
-        <source>Drag to face the formation · Release to deploy</source>
-        <translation>Düzeni yöneltmek için sürükle · Yerleştirmek için bırak</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</source>
         <translation>Döndürmek için tekerlek · Derinlik için Ctrl+tekerlek · İptal için Esc</translation>
     </message>
     <message>
-        <source>Drag on the ground to set facing · Click to move</source>
-        <translation>Yönü belirlemek için zeminde sürükle · Taşımak için tıkla</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Right-click or Esc to cancel</source>
         <translation>Döndürmek için tekerlek · İptal için sağ tık ya da Esc</translation>
-    </message>
-    <message>
-        <source>Drag on the ground to set width and facing.</source>
-        <translation>Genişliği ve yönü belirlemek için zeminde sürükle.</translation>
-    </message>
-    <message>
-        <source>Click to deploy · Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</source>
-        <translation>Yerleştirmek için tıkla · Döndürmek için tekerlek · Derinlik için Ctrl+tekerlek · İptal için sağ tık ya da Esc</translation>
-    </message>
-    <message>
-        <source>The deployment this faction fights in by default. No setup needed.</source>
-        <translation>Bu tarafın varsayılan savaş düzeni. Ayar gerektirmez.</translation>
-    </message>
-    <message>
-        <source>Widest frontage. Best for meeting an advance head on.</source>
-        <translation>En geniş cephe. Bir ilerleyişi cepheden karşılamak için en iyisi.</translation>
-    </message>
-    <message>
-        <source>Narrow and deep. Best for moving through gates and passes.</source>
-        <translation>Dar ve derin. Kapılardan ve geçitlerden geçmek için en iyisi.</translation>
-    </message>
-    <message>
-        <source>A closed square facing out on every side, archers inside. Best for holding ground.</source>
-        <translation>Her yana dışa dönük kapalı bir kare, okçular içeride. Mevzi tutmak için en iyisi.</translation>
-    </message>
-    <message>
-        <source>A wedge that drives its point into the enemy. Best for breaking a line.</source>
-        <translation>Ucunu düşmana saplayan bir kama. Bir hattı yarmak için en iyisi.</translation>
-    </message>
-    <message>
-        <source>Wide flanks that close around a target. Needs cavalry.</source>
-        <translation>Hedefin çevresini saran geniş kanatlar. Süvari ister.</translation>
-    </message>
-    <message>
-        <source>Engines protected behind infantry. Needs a siege engine.</source>
-        <translation>Piyadenin ardında korunan makineler. Kuşatma makinesi ister.</translation>
     </message>
     <message>
         <source>%1 m</source>
@@ -4629,10 +4601,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Position unit</source>
         <translation>Birimi yerleştir</translation>
-    </message>
-    <message>
-        <source>Choose a formation</source>
-        <translation>Bir düzen seç</translation>
     </message>
     <message>
         <source>%1 · %2 units</source>
@@ -4663,14 +4631,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Yön (otomatik)</translation>
     </message>
     <message>
-        <source>In place</source>
-        <translation>Yerinde</translation>
-    </message>
-    <message>
-        <source>%1 position(s) nudged to fit the ground.</source>
-        <translation>%1 mevzi zemine uyması için kaydırıldı.</translation>
-    </message>
-    <message>
         <source>Hide fine tuning</source>
         <translation>İnce ayarı gizle</translation>
     </message>
@@ -4695,20 +4655,12 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Geniş</translation>
     </message>
     <message>
-        <source>How many ranks stand behind the front. Deeper hits harder but covers less ground.</source>
-        <translation>Cephenin arkasında kaç saf durur. Derin olan daha sert vurur ama daha az alan kaplar.</translation>
-    </message>
-    <message>
         <source>Shallow</source>
         <translation>Sığ</translation>
     </message>
     <message>
         <source>Deep</source>
         <translation>Derin</translation>
-    </message>
-    <message>
-        <source>The gap between units. Tight holds shape better; loose loses less to area attacks.</source>
-        <translation>Birimler arasındaki aralık. Sıkı olan biçimi daha iyi korur; gevşek olan alan saldırılarında daha az kaybeder.</translation>
     </message>
     <message>
         <source>Spacing</source>
@@ -4745,10 +4697,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Split</source>
         <translation>Bölünmüş</translation>
-    </message>
-    <message>
-        <source>Where archers and slingers stand. Skirmish sends them out ahead and pulls them back on contact.</source>
-        <translation>Okçular ve sapancıların nerede duracağı. Avcı düzeni onları öne yollar ve temasta geri çeker.</translation>
     </message>
     <message>
         <source>Missile troops</source>
@@ -4843,16 +4791,124 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Taraf varsayılanına sıfırla</translation>
     </message>
     <message>
-        <source>Three lines of maniples with open lanes: principes cover the gaps of the hastati, triarii stand at the rear. Against elephants the lanes open straight through.</source>
-        <translation>Aralarında açık koridorlar olan üç sıra manipül: principes hastati boşluklarını kapatır, triarii arkada durur. Fillere karşı koridorlar boydan boya açılır.</translation>
+        <source>Blocked</source>
+        <translation>Engellendi</translation>
     </message>
     <message>
-        <source>The centre bows toward the enemy and gives ground under pressure while the wings hold, then the wings wheel in on the enemy&apos;s flanks.</source>
-        <translation>Merkez düşmana doğru kavis yapar ve baskı altında geri çekilirken kanatlar yerini korur; ardından kanatlar düşmanın yanlarına döner.</translation>
+        <source>Partial fit</source>
+        <translation>Kısmen sığıyor</translation>
     </message>
     <message>
-        <source>War elephants spread out ahead of the main line. Needs elephants.</source>
-        <translation>Ana hattın önüne dağıtılmış savaş filleri. Fil gerekir.</translation>
+        <source>Adjusted</source>
+        <translation>Uyarlandı</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Hazır</translation>
+    </message>
+    <message>
+        <source>Choose another position or formation.</source>
+        <translation>Başka bir konum veya düzen seç.</translation>
+    </message>
+    <message>
+        <source>A diamond marks the position moved to fit the ground.</source>
+        <translation>Araziye sığması için kaydırılan mevziyi eşkenar dörtgen gösterir.</translation>
+    </message>
+    <message>
+        <source>Diamonds mark %1 positions moved to fit the ground.</source>
+        <translation>Araziye sığması için kaydırılan %1 mevzi eşkenar dörtgenle işaretli.</translation>
+    </message>
+    <message>
+        <source>The line narrowed to fit the ground.</source>
+        <translation>Hat araziye sığacak şekilde daraldı.</translation>
+    </message>
+    <message>
+        <source>The centre shifted to nearby open ground.</source>
+        <translation>Merkez yakındaki açık alana kaydı.</translation>
+    </message>
+    <message>
+        <source>The arrow shows where this unit will face.</source>
+        <translation>Ok, birimin bakacağı yönü gösterir.</translation>
+    </message>
+    <message>
+        <source>Chevrons mark the front of each unit.</source>
+        <translation>Her birimin önü V işaretiyle belirtilir.</translation>
+    </message>
+    <message>
+        <source>1–0 to choose · Drag to face · Release to deploy</source>
+        <translation>1–0 ile seç · Yön vermek için sürükle · Yerleştirmek için bırak</translation>
+    </message>
+    <message>
+        <source>Click to move or drag to set facing</source>
+        <translation>Taşımak için tıkla veya yön vermek için sürükle</translation>
+    </message>
+    <message>
+        <source>Click to deploy or drag to set width and facing</source>
+        <translation>Yerleştirmek için tıkla veya genişliği ve yönü ayarlamak için sürükle</translation>
+    </message>
+    <message>
+        <source>Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</source>
+        <translation>Döndürmek için tekerlek · Derinlik için Ctrl+tekerlek · İptal için sağ tık ya da Esc</translation>
+    </message>
+    <message>
+        <source>Arrange units by role using the selected doctrine.</source>
+        <translation>Birimleri seçilen doktrine göre görevlerine uygun şekilde yerleştir.</translation>
+    </message>
+    <message>
+        <source>Cover a broad front with fewer ranks behind it.</source>
+        <translation>Arkada daha az safla geniş bir cepheyi tut.</translation>
+    </message>
+    <message>
+        <source>Fit through narrow passes with fewer units abreast.</source>
+        <translation>Dar geçitlerden yan yana daha az birimle geç.</translation>
+    </message>
+    <message>
+        <source>Face out around support units. Guard raises shields on eligible troops.</source>
+        <translation>Destek birimlerinin çevresinde dışa dön. Nöbet emriyle uygun birlikler kalkan kaldırır.</translation>
+    </message>
+    <message>
+        <source>Lead with a wedge. A narrow point puts fewer units in the front rank.</source>
+        <translation>Kama düzeninde ilerle. Uç dar olduğundan ön safta daha az birim yer alır.</translation>
+    </message>
+    <message>
+        <source>Curve the wings forward and place cavalry on the flanks.</source>
+        <translation>Kanatları öne doğru kıvır ve süvarileri yanlara yerleştir.</translation>
+    </message>
+    <message>
+        <source>Place siege engines behind an infantry screen.</source>
+        <translation>Kuşatma makinelerini piyade hattının arkasına yerleştir.</translation>
+    </message>
+    <message>
+        <source>Deploy three staggered lines that open lanes for approaching elephants.</source>
+        <translation>Yaklaşan fillere geçit açan üç şaşırtmalı hat oluştur.</translation>
+    </message>
+    <message>
+        <source>The centre gives ground under pressure, then the wings turn inward.</source>
+        <translation>Merkez baskı altında geri çekilir, ardından kanatlar içe döner.</translation>
+    </message>
+    <message>
+        <source>Spread war elephants ahead of the main line.</source>
+        <translation>Savaş fillerini ana hattın önüne yay.</translation>
+    </message>
+    <message>
+        <source>Army order · %1</source>
+        <translation>Ordu emri · %1</translation>
+    </message>
+    <message>
+        <source>Slots fit</source>
+        <translation>Sığan mevziler</translation>
+    </message>
+    <message>
+        <source>Change the depth of the formation where the chosen order allows it.</source>
+        <translation>Seçilen emir izin veriyorsa düzenin derinliğini değiştir.</translation>
+    </message>
+    <message>
+        <source>Loose spacing leaves wider gaps between units and needs more ground.</source>
+        <translation>Geniş aralık, birimler arasında daha çok boşluk bırakır ve daha fazla alan gerektirir.</translation>
+    </message>
+    <message>
+        <source>Place archers and slingers in front of or behind the fighting line.</source>
+        <translation>Okçuları ve sapancıları savaş hattının önüne veya arkasına yerleştir.</translation>
     </message>
 </context>
 <context>
@@ -4878,10 +4934,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Birimler hâlâ yuvalarına yürüyor.</translation>
     </message>
     <message>
-        <source>Formation</source>
-        <translation>Düzen</translation>
-    </message>
-    <message>
         <source>Hide this readout</source>
         <translation>Bu göstergeyi gizle</translation>
     </message>
@@ -4892,10 +4944,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>%1 units</source>
         <translation>%1 birim</translation>
-    </message>
-    <message>
-        <source>Selection spans several formations.</source>
-        <translation>Seçim birkaç düzene yayılıyor.</translation>
     </message>
     <message>
         <source>%1 slot(s) blocked by terrain.</source>
@@ -4912,6 +4960,26 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>The line is marching as one body.</source>
         <translation>Hat tek vücut halinde yürüyor.</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Farklı ordu emirleri</translation>
+    </message>
+    <message>
+        <source>Army order  ·  %1</source>
+        <translation>Ordu emri  ·  %1</translation>
+    </message>
+    <message>
+        <source>Army formation</source>
+        <translation>Ordu düzeni</translation>
+    </message>
+    <message>
+        <source>Select one formation to see its cohesion.</source>
+        <translation>Bütünlüğünü görmek için tek bir düzen seç.</translation>
+    </message>
+    <message>
+        <source>%1 · %2% cohesion · %3</source>
+        <translation>%1 · Bütünlük %%2 · %3</translation>
     </message>
 </context>
 <context>
@@ -6174,24 +6242,12 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Düzen</translation>
     </message>
     <message>
-        <source>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</source>
-        <translation>Seçili savaşan birlikleri hat, kol, kama, kare veya ulusa özgü düzenlere sokar.</translation>
-    </message>
-    <message>
-        <source>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</source>
-        <translation>Biçim, genişlik ve yön seçmek için Düzen&apos;e bas (veya zeminde sağ tıkla sürükle).</translation>
-    </message>
-    <message>
         <source>Mixed groups</source>
         <translation>Karma gruplar</translation>
     </message>
     <message>
         <source>Works even when builders or commanders are selected alongside your troops.</source>
         <translation>Birliklerinle birlikte inşaatçı veya komutan seçili olsa da çalışır.</translation>
-    </message>
-    <message>
-        <source>Select at least two fighting units to form up</source>
-        <translation>Düzene sokmak için en az iki savaşan birlik seç</translation>
     </message>
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
@@ -6202,16 +6258,36 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Çoğu nöbetçi, mevzinin %1 çevresindeki düşmanları kovalar, ardından mevziye döner.</translation>
     </message>
     <message>
-        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
-        <translation>Romalı ve Kartacalı kılıçlılar saflarını korur. Kalkanlar yukarıda yürümek için yere sağ tıklayın.</translation>
-    </message>
-    <message>
         <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
         <translation>Nöbet düğmesine yeniden basın veya saldırın. Kalkan düzeni dışındaki birliklere hareket emri vermek de nöbeti sonlandırır.</translation>
     </message>
     <message>
         <source>Hold keeps archers and spearmen in place.</source>
         <translation>Mevzi emri okçuları ve mızrakçıları yerlerinde tutar.</translation>
+    </message>
+    <message>
+        <source>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</source>
+        <translation>Roma kılıçlıları her yönden gelen oklara karşı Testudo, Kartaca kılıçlıları ise cepheden gelen saldırılara karşı Kalkan Duvarı oluşturur. Koruma, kalkanlar birleşince başlar.</translation>
+    </message>
+    <message>
+        <source>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</source>
+        <translation>Tek bir birliğe yön ver veya birkaç birliği ordu düzenine sok. Duruşu ayrıca Nöbet ve Mevzi emirleriyle belirle.</translation>
+    </message>
+    <message>
+        <source>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</source>
+        <translation>Cephe genişliğini belirlemek için sürükleyerek bir hat çiz. Ok, ön tarafı gösterir. Tek bir birlik seçtiysen bakmasını istediğin yöne sürükle.</translation>
+    </message>
+    <message>
+        <source>Select a troop to set its facing or several to form an army</source>
+        <translation>Yön vermek için tek bir birlik, ordu kurmak için birkaç birlik seç</translation>
+    </message>
+    <message>
+        <source>Face troop</source>
+        <translation>Birliğe yön ver</translation>
+    </message>
+    <message>
+        <source>Face</source>
+        <translation>Yön ver</translation>
     </message>
 </context>
 <context>
@@ -7025,8 +7101,16 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Eğitim kartını gizle</translation>
     </message>
     <message>
-        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
-        <translation>Nöbet emrini seçip savunmak istediğin noktaya tıkla. Çoğu birlik yakındaki düşmanları kovalar ve mevzisine döner. Roma kılıçlıları kalkanlarını başlarının üstünde birleştirerek kaplumbağa düzenine girer. Kartacalılar üstü açık, daha hızlı bir kalkan duvarı oluşturur. Birlikleri okçulara döndür ve kalkanlar havadayken yürümek için sağ tıkla. Her iki düzen de daha yavaş ilerler ve yakın dövüşte daha az hasar verir. Safları açmak için tekrar Nöbet emri ver.</translation>
+        <source>Layouts, stances and army orders</source>
+        <translation>Dizilişler, duruşlar ve ordu emirleri</translation>
+    </message>
+    <message>
+        <source>A troop’s layout arranges its soldiers. Mounted swordsmen lead with a wedge, while loose order spreads soldiers apart. Choose Face troop to set a single troop’s direction. With several troops, choose Formation and drag a front line. The arrow points forward, a diamond marks a shifted position and a cross marks blocked ground. Guard and Hold change how troops fight. Only a locked shield formation gives cover.</source>
+        <translation>Diziliş, birliğin içindeki askerlerin yerini belirler. Atlı kılıçlılar kama biçiminde ilerlerken seyrek düzende askerler birbirinden uzak durur. Tek bir birliğin yönünü ayarlamak için Birliğe yön ver komutunu seç. Birkaç birlik seçtiysen Düzen komutunu seçip sürükleyerek bir cephe hattı çiz. Ok ileri yönü, eşkenar dörtgen kaydırılan mevziyi, çarpı ise kapalı alanı gösterir. Nöbet ve Mevzi emirleri birliklerin nasıl savaştığını değiştirir. Kalkan düzeni ancak kalkanlar birleşince koruma sağlar.</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</source>
+        <translation>Nöbet emrini seçip savunmak istediğin noktaya tıkla. Çoğu birlik yakındaki düşmanları kovalar ve mevzisine döner. Roma kılıçlıları kalkanlarını başlarının üstünde birleştirerek Testudo düzenine girer. Kartaca kılıçlıları üstü açık, daha hızlı bir Kalkan Duvarı oluşturur. Birlikleri okçulara döndür ve kalkanlar havadayken yürümek için sağ tıkla. Her iki düzen de daha yavaş ilerler ve yakın dövüşte daha az hasar verir. Safları açmak için tekrar Nöbet emri ver. Hasar sayısının yanındaki Korundu ifadesi düzenin alınan hasarı azalttığını, Açıkta ise artırdığını gösterir.</translation>
     </message>
 </context>
 <context>
@@ -7382,6 +7466,134 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Speed %1%  ·  Melee damage %2%</source>
         <translation>Hız %%1  ·  Yakın dövüş hasarı %%2</translation>
+    </message>
+    <message>
+        <source>Testudo</source>
+        <translation>Testudo</translation>
+    </message>
+    <message>
+        <source>Shield Wall</source>
+        <translation>Kalkan Duvarı</translation>
+    </message>
+    <message>
+        <source>Wedge</source>
+        <translation>Kama</translation>
+    </message>
+    <message>
+        <source>Loose order</source>
+        <translation>Seyrek düzen</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Kol</translation>
+    </message>
+    <message>
+        <source>Arc</source>
+        <translation>Yay</translation>
+    </message>
+    <message>
+        <source>Shell</source>
+        <translation>Kabuk</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Çember</translation>
+    </message>
+    <message>
+        <source>Cluster</source>
+        <translation>Küme</translation>
+    </message>
+    <message>
+        <source>Ranks</source>
+        <translation>Saflar</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation>Karma</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Nöbet</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Mevzi</translation>
+    </message>
+    <message>
+        <source>Free</source>
+        <translation>Serbest</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Farklı ordu emirleri</translation>
+    </message>
+    <message>
+        <source>Army order  %1  ·  %2% cohesion</source>
+        <translation>Ordu emri  %1  ·  Bütünlük %%2</translation>
+    </message>
+    <message>
+        <source>Mixed orders</source>
+        <translation>Farklı emirler</translation>
+    </message>
+    <message>
+        <source>Order  Moving on guard</source>
+        <translation>Emir  Nöbette ilerliyor</translation>
+    </message>
+    <message>
+        <source>Order  %1</source>
+        <translation>Emir  %1</translation>
+    </message>
+    <message>
+        <source>Opening ranks %1%</source>
+        <translation>Saflar açılıyor %%1</translation>
+    </message>
+    <message>
+        <source>Disrupted · Regrouping %1%</source>
+        <translation>Düzen bozuldu · Yeniden toplanıyor %%1</translation>
+    </message>
+    <message>
+        <source>Troops are changing layouts</source>
+        <translation>Birlikler diziliş değiştiriyor</translation>
+    </message>
+    <message>
+        <source>Raising shields %1% · Cover pending</source>
+        <translation>Kalkanlar kalkıyor %%1 · Koruma henüz yok</translation>
+    </message>
+    <message>
+        <source>Forming up %1%</source>
+        <translation>Diziliyor %%1</translation>
+    </message>
+    <message>
+        <source>Narrowing ranks to pass an obstacle</source>
+        <translation>Engeli aşmak için saflar daralıyor</translation>
+    </message>
+    <message>
+        <source>Shields locked · All-round missile cover, slower march and weaker attacks</source>
+        <translation>Kalkanlar birleşti · Her yönden atışlara karşı koruma, daha yavaş yürüyüş ve daha zayıf saldırılar</translation>
+    </message>
+    <message>
+        <source>Shields locked · Strong front, exposed flanks and rear</source>
+        <translation>Kalkanlar birleşti · Cephe güçlü, yanlar ve arka açıkta</translation>
+    </message>
+    <message>
+        <source>Narrow leading point, wider ranks behind</source>
+        <translation>Önde dar bir uç, arkada daha geniş saflar</translation>
+    </message>
+    <message>
+        <source>Wider gaps between soldiers take more ground</source>
+        <translation>Askerler arasındaki geniş boşluklar daha fazla alan gerektirir</translation>
+    </message>
+    <message>
+        <source>Guard forms a Testudo against volleys</source>
+        <translation>Nöbet emriyle yaylım ateşine karşı Testudo oluşur</translation>
+    </message>
+    <message>
+        <source>Guard forms a Shield Wall · Face incoming fire</source>
+        <translation>Nöbet emriyle Kalkan Duvarı oluşur · Ateşin geldiği yöne dön</translation>
+    </message>
+    <message>
+        <source>Layout  %1  ·  Stance  %2</source>
+        <translation>Diziliş  %1  ·  Duruş  %2</translation>
     </message>
 </context>
 <context>
