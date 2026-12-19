@@ -493,6 +493,19 @@ TEST(SaveStorageSafetyTest, UpgradingFromTheOldSchemaKeepsSavesAndCampaignProgre
   ASSERT_EQ(missions.size(), 2) << "the upgrade dropped campaign progress";
   EXPECT_TRUE(missions.at(0).toMap()[QStringLiteral("completed")].toBool());
 
+  const QString campaign = QStringLiteral("second_punic_war");
+  const auto initial = storage.load_campaign_training(campaign, &error);
+  ASSERT_TRUE(initial.has_value()) << error.toStdString();
+  EXPECT_EQ(initial->experience, 0);
+  EXPECT_EQ(initial->learned_mask, 0);
+  ASSERT_TRUE(storage.bank_campaign_weapons(campaign, {}, {}, &error, {}, {40, 1}))
+      << error.toStdString();
+  const auto trained =
+      SaveStorage(database_path).load_campaign_training(campaign, &error);
+  ASSERT_TRUE(trained.has_value()) << error.toStdString();
+  EXPECT_EQ(trained->experience, 40);
+  EXPECT_EQ(trained->learned_mask, 1);
+
   const QVariantList listing = storage.list_slots(&error);
   ASSERT_EQ(listing.size(), 1);
   EXPECT_EQ(listing.at(0).toMap()[QStringLiteral("snapshot_version")].toInt(), 2)
@@ -716,6 +729,28 @@ TEST(SaveStorageSafetyTest, UpgradingKeepsAWinsDifficultyAndNeverInventsOne) {
       << "a win with nothing recorded must stay unknown, not become Normal";
   EXPECT_EQ(rank_of(QStringLiteral("cannae")), -1)
       << "a mission that was never won has no difficulty";
+}
+
+TEST_F(SaveStorageTest, VictoryBanksOneTrainingProfileWithoutCombiningBranches) {
+  const QString campaign = QStringLiteral("second_punic_war");
+  QString error;
+  const auto bank = [&](int experience, int learned_mask) {
+    return storage->bank_campaign_weapons(
+        campaign, {}, {}, &error, {}, {experience, learned_mask});
+  };
+  ASSERT_TRUE(bank(40, 1)) << error.toStdString();
+  ASSERT_TRUE(bank(100, 2)) << error.toStdString();
+  ASSERT_TRUE(bank(100, 3)) << error.toStdString();
+  ASSERT_TRUE(bank(100, 9)) << error.toStdString();
+  ASSERT_TRUE(bank(40, 4)) << error.toStdString();
+  const auto kept = storage->load_campaign_training(campaign, &error);
+  ASSERT_TRUE(kept.has_value()) << error.toStdString();
+  EXPECT_EQ(kept->experience, 100);
+  EXPECT_EQ(kept->learned_mask, 3);
+  const auto other = storage->load_campaign_training(QStringLiteral("other"), &error);
+  ASSERT_TRUE(other.has_value()) << error.toStdString();
+  EXPECT_EQ(other->experience, 0);
+  EXPECT_EQ(other->learned_mask, 0);
 }
 
 TEST_F(SaveStorageTest, AWeaponThrownAwayLeavesTheCampaignArmoury) {

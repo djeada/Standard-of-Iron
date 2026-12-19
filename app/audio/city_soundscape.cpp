@@ -175,6 +175,7 @@ void CitySoundscape::configure(const Game::Map::MapDefinition* map_def,
                                const QString& faction_tag) {
   stop();
   m_zones.clear();
+  m_authored_zones = 0;
   m_rivers.clear();
   m_wilderness_lakes.clear();
   m_gate_positions.clear();
@@ -223,6 +224,7 @@ void CitySoundscape::configure(const Game::Map::MapDefinition* map_def,
       z.garden_or_sand = is_garden_or_sand_bed(z.day_bed);
       m_zones.push_back(std::move(z));
     }
+    m_authored_zones = m_zones.size();
     build_derived_zones(*map_def);
     build_static_emitters(*map_def);
   }
@@ -946,6 +948,22 @@ void CitySoundscape::update_emitters(float dt,
   } else {
     m_global_emitter_cooldown = 0.5F;
   }
+}
+
+auto CitySoundscape::district_at(float x, float z) const -> QString {
+  if (!m_configured) {
+    return {};
+  }
+  for (std::size_t i = 0; i < m_authored_zones; ++i) {
+    const auto& zone = m_zones[i];
+    const bool inside = zone.polygon.empty()
+                            ? std::hypot(x - zone.x, z - zone.z) <= zone.radius
+                            : point_in_polygon(zone.polygon, x, z);
+    if (inside) {
+      return QString::fromStdString(zone.id);
+    }
+  }
+  return {};
 }
 
 auto CitySoundscape::classify_footstep_surface(const Engine::Core::World& world,

@@ -127,6 +127,8 @@ public:
   // goes into the pack in its place. Throws one down on the ground.
   Q_INVOKABLE void equip_item(const QString& key);
   Q_INVOKABLE void drop_item(const QString& key);
+  Q_INVOKABLE void learn_skill(const QString& id);
+  Q_INVOKABLE void buy_weapon(const QString& id);
   // Takes up the weapon lying nearest, within reach.
   Q_INVOKABLE void take_weapon();
 

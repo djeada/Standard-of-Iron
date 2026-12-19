@@ -270,6 +270,51 @@ TEST_F(RpgBlowRulesTest, OrdinaryBlowsCannotHoldAFighterStaggered) {
   EXPECT_LE(staggers, 3) << "but every blow breaking the swing is a stun-lock";
 }
 
+TEST_F(RpgBlowRulesTest, TrainingRewardsOnlyTheControlledCommanderAgainstEnemies) {
+  using Game::Units::SpawnType;
+  Engine::Core::World world;
+  auto* hero = make_fighter(world);
+  auto* enemy = make_unit(world, 0.0F, 1.5F, 2, SpawnType::Archer);
+  auto* friendly = make_unit(world, 0.0F, 1.5F, 1, SpawnType::Archer);
+  auto* civilian = make_unit(world, 0.0F, 1.5F, 2, SpawnType::Civilian);
+  auto* data = hero->get_component<Engine::Core::CommanderComponent>();
+  const auto strike = [&](Engine::Core::Entity* target) {
+    return deal_commander_attack_damage(
+        &world,
+        target,
+        100,
+        hero->get_id(),
+        {.swing = Engine::Core::AttackDirection::LeftSlash});
+  };
+  EXPECT_EQ(strike(enemy).effective_damage, 100);
+  data->fpv_controlled = true;
+  (void)strike(friendly);
+  (void)strike(civilian);
+  EXPECT_EQ(data->progression.experience(), 0);
+  EXPECT_EQ(strike(enemy).effective_damage, 100);
+  EXPECT_GT(data->progression.experience(), 0);
+  data->progression.earn(40);
+  ASSERT_TRUE(data->progression.learn("blade"));
+  EXPECT_EQ(strike(enemy).effective_damage, 110);
+  data->fpv_controlled = false;
+  EXPECT_EQ(strike(enemy).effective_damage, 100);
+}
+
+TEST_F(RpgBlowRulesTest, ShieldDrillLetsThePlayerHoldAgainstMorePressure) {
+  Engine::Core::World world;
+  auto* hero = make_fighter(world);
+  auto* enemy = make_unit(world, 0.0F, 1.5F, 2, Game::Units::SpawnType::Swordsman);
+  auto* data = hero->get_component<Engine::Core::CommanderComponent>();
+  data->fpv_controlled = true;
+  data->progression.earn(40);
+  ASSERT_TRUE(data->progression.learn("guard"));
+  hero->add_component<Engine::Core::CommanderGuardComponent>()->active = true;
+  const auto hit = deal_damage_to_rpg_commander(
+      &world, hero, 30, enemy->get_id(), {.guard_pressure = 25.0F});
+  EXPECT_TRUE(hit.blocked());
+  EXPECT_FLOAT_EQ(data->posture, 20.0F);
+}
+
 TEST_F(RpgBlowRulesTest, AShieldTurnsAnOrdinaryBlowFromTheFront) {
   struct Case {
     const char* name;

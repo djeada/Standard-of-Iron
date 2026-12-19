@@ -578,6 +578,7 @@ add_library(
     systems/cursed_gold_vein_system.cpp
     systems/rockfall_system.cpp
     systems/commander_loot_system.cpp
+    systems/commander_market.cpp
     systems/raft_system.cpp
     systems/undead_awakening_system.cpp
     systems/undead_guardians.cpp

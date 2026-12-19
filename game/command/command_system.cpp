@@ -6,10 +6,12 @@
 #include "../commander/commander_heading.h"
 #include "../commander/commander_runtime.h"
 #include "../core/component_commander.h"
+#include "../core/component_gameplay.h"
 #include "../core/world.h"
 #include "../session/session_context.h"
 #include "../session/simulation_clock.h"
 #include "../systems/commander_loot_system.h"
+#include "../systems/commander_market.h"
 #include "../systems/owner_registry.h"
 #include "command_queue.h"
 #include "json_u64.h"
@@ -127,6 +129,22 @@ void CommandSystem::apply_action(Engine::Core::World& world,
     return;
   }
   switch (record.action) {
+  case CommanderAction::LearnSkill:
+  case CommanderAction::BuyWeapon: {
+    auto* body = Game::Commander::CommanderRuntime::controlled_commander(
+        world, control.entity, owner);
+    auto* commander = world.try_get<Engine::Core::CommanderComponent>(control.entity);
+    if (body == nullptr || commander == nullptr || !commander->fpv_controlled ||
+        world.has<Engine::Core::PendingRemovalComponent>(control.entity)) {
+      return;
+    }
+    if (record.action == CommanderAction::LearnSkill) {
+      commander->progression.learn(record.item_key);
+    } else {
+      (void)Game::Systems::CommanderMarket::buy(world, *body, record.item_key);
+    }
+    break;
+  }
   case CommanderAction::CycleLockOn:
     runtime->set_view(record.view_yaw, record.view_pitch);
     runtime->cycle_lock_on_target(world, control.entity, owner);

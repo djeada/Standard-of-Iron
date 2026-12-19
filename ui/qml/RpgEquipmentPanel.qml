@@ -12,12 +12,18 @@ Item {
     property var host: null
     property var equipment: ({})
     property bool open: false
+    property int tab: 0
+    readonly property var progress: equipment && equipment.progress ? equipment.progress : ({})
+    readonly property var market: equipment && equipment.market ? equipment.market : ({})
+    readonly property int tabCount: progress.level > 0 ? 3 : 1
     property string selectedKey: ""
     property string feedback: ""
     property color feedbackColor: Design.Theme.parchment
 
     signal equipRequested(string key)
     signal dropRequested(string key)
+    signal learnRequested(string key)
+    signal buyRequested(string key)
     signal closeRequested
 
     // The HUD polls the status every 100 ms and every poll is a new object.
@@ -124,9 +130,21 @@ Item {
         panel.selectedKey = "";
     }
 
+    function switch_tab(step) {
+        tab = (tab + tabCount + step) % tabCount;
+    }
+
+    onTabChanged: {
+        feedback = "";
+        if (open)
+            Design.UiSound.tabSwitch();
+    }
+
     // Keyboard: the arrows (or the movement keys) walk the selection over
     // the hand slots and the pack grid, as the eye reads them.
     function navigate(dx, dy) {
+        if (tab !== 0)
+            return choices.navigate(dx, dy);
         var filledHands = [];
         for (var i = 0; i < hands.length; ++i) {
             if (hands[i].filled)
@@ -169,11 +187,15 @@ Item {
     }
 
     function equip_selected() {
-        try_equip(selectedItem);
+        if (tab === 0)
+            try_equip(selectedItem);
+        else
+            choices.activate();
     }
 
     function drop_selected() {
-        try_drop(selectedItem);
+        if (tab === 0)
+            try_drop(selectedItem);
     }
 
     function show_feedback(text, color) {
@@ -185,8 +207,10 @@ Item {
     onOpenChanged: {
         if (open && find_item(selectedKey) === null)
             selectedKey = first_selection();
-        if (!open)
+        if (!open) {
             feedback = "";
+            tab = 0;
+        }
     }
     function refresh_models() {
         var nextHands = equipment && equipment.slots ? equipment.slots : [];
@@ -198,6 +222,12 @@ Item {
         }
         var bagKey = JSON.stringify(nextBag);
         if (bagKey !== panel.bagSignature) {
+            // A purchase is confirmed by the pack, not by pressing Buy.
+            if (panel.open && panel.tab === 2 && nextBag.length > panel.bag.length) {
+                var latest = nextBag[nextBag.length - 1];
+                panel.selectedKey = latest.key;
+                panel.show_feedback(qsTr("Added to pack · %1").arg(latest.name), Design.Theme.success);
+            }
             panel.bagSignature = bagKey;
             panel.bag = nextBag;
         }
@@ -312,24 +342,32 @@ Item {
         anchors.margins: s(18)
         height: s(40)
 
-        Text {
-            id: title
+        Row {
+            id: tabs
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("EQUIPMENT")
-            color: panel.bronzeBright
-            font.family: Design.Typography.titleFamily
-            font.pixelSize: panel.fs(Design.Typography.heading)
-            font.weight: Design.Typography.bold
-            font.letterSpacing: Design.Typography.trackingTitle
-            font.capitalization: Font.AllUppercase
-            font.hintingPreference: Design.Typography.titleHinting
-            font.kerning: true
+            spacing: s(6)
+
+            Repeater {
+                model: panel.tabCount
+                delegate: Design.IronButton {
+                    required property int index
+                    objectName: "rpgBagTab_" + index
+                    focusPolicy: Qt.NoFocus
+                    width: Math.min(panel.s(176), header.width * 0.19)
+                    height: header.height
+                    flat: true
+                    lit: panel.tab === index
+                    uiSound: "none"
+                    text: index === 0 ? qsTr("Equipment") : index === 2 ? qsTr("Merchant") : panel.progress.points > 0 ? qsTr("Skills +%1").arg(panel.progress.points) : qsTr("Skills")
+                    onClicked: panel.tab = index
+                }
+            }
         }
 
         Design.IronBadge {
             objectName: "rpgEquipmentCapacity"
-            anchors.left: title.right
+            anchors.left: tabs.right
             anchors.leftMargin: s(18)
             anchors.verticalCenter: parent.verticalCenter
             text: panel.full ? qsTr("Pack full %1 / %2").arg(panel.count).arg(panel.capacity) : qsTr("Pack %1 / %2").arg(panel.count).arg(panel.capacity)
@@ -338,6 +376,7 @@ Item {
         }
 
         Text {
+            visible: !panel.narrow
             anchors.right: closeButton.left
             anchors.rightMargin: s(12)
             anchors.verticalCenter: parent.verticalCenter
@@ -392,6 +431,7 @@ Item {
     // ── Hands ────────────────────────────────────────────────────────────
     Column {
         id: handsColumn
+        visible: panel.tab === 0
         objectName: "rpgEquipmentHands"
         anchors.left: parent.left
         anchors.leftMargin: s(18)
@@ -518,6 +558,7 @@ Item {
     // ── Details ──────────────────────────────────────────────────────────
     Design.IronWell {
         id: details
+        visible: panel.tab === 0
         objectName: "rpgEquipmentDetails"
         readonly property var item: panel.selectedItem
         readonly property color tierColor: item !== null ? panel.tier_color(item.tier) : panel.bronze
@@ -860,6 +901,7 @@ Item {
     // ── Pack ─────────────────────────────────────────────────────────────
     Item {
         id: packArea
+        visible: panel.tab === 0
         anchors.left: handsColumn.right
         anchors.leftMargin: s(16)
         anchors.right: details.left
@@ -1066,6 +1108,17 @@ Item {
         }
     }
 
+    RpgSkillsAndMarket {
+        id: choices
+        anchors.top: headerRule.bottom
+        anchors.bottom: footer.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.margins: panel.s(14)
+        visible: panel.tab !== 0
+        bagPanel: panel
+    }
+
     // ── Footer ───────────────────────────────────────────────────────────
     Item {
         id: footer
@@ -1082,8 +1135,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width * 0.38
             elide: Text.ElideRight
-            text: panel.feedback
-            color: panel.feedbackColor
+            text: panel.feedback || (panel.tabCount > 1 ? qsTr("PgUp / PgDn switch pages") : "")
+            color: panel.feedback ? panel.feedbackColor : alpha(panel.bone, 0.65)
             font.family: Design.Typography.family
             font.pixelSize: panel.fs(Design.Typography.caption)
             font.weight: Design.Typography.bold
@@ -1097,7 +1150,7 @@ Item {
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
-            text: qsTr("Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground").arg(panel.key_for("commander.take_weapon"))
+            text: panel.tab === 0 ? qsTr("Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground").arg(panel.key_for("commander.take_weapon")) : panel.tab === 1 ? qsTr("Arrows select · Enter spends one skill point") : qsTr("Arrows select · Enter buys a weapon for your pack")
             color: alpha(panel.bone, 0.5)
             font.family: Design.Typography.family
             font.pixelSize: panel.fs(Design.Typography.caption)

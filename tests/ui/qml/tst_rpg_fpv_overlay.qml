@@ -981,6 +981,160 @@ TestCase {
         host.destroy();
     }
 
+    function careerStatus(open) {
+        var status = equipmentStatus(open);
+        status.equipment.unseen = 0;
+        var skills = [];
+        for (var i = 0; i < 6; ++i)
+            skills.push({
+                    "id": "skill-" + i,
+                    "name": "Skill " + i,
+                    "description": "Stronger attacks.",
+                    "learned": false,
+                    "available": i < 3,
+                    "requires": i < 3 ? "" : "Skill " + (i - 3)
+                });
+        status.equipment.progress = {
+            "level": 2,
+            "xp": 15,
+            "next_xp": 60,
+            "points": 1,
+            "skills": open ? skills : []
+        };
+        status.equipment.market = {
+            "name": "Emporium",
+            "greeting": "A sword for the road?",
+            "gold": 150,
+            "x": 0,
+            "z": 4,
+            "dist": 4,
+            "in_reach": true,
+            "offers": open ? [{
+                    "id": "sword",
+                    "name": "Gladius",
+                    "icon": weaponIcon("sword", ""),
+                    "price": 100,
+                    "owned": false,
+                    "available": true
+                }] : []
+        };
+        return status;
+    }
+
+    function test_level_and_market_feedback() {
+        var host = makeOverlay(1280, 720, careerStatus(false));
+        var overlay = host.overlay;
+        var toast = findChild(overlay, "rpgModeToast");
+        verify(!toast.visible);
+        compare(findChild(overlay, "rpgExperience").value, 0.25);
+        var prompt = findChild(overlay, "rpgMerchantPrompt");
+        verify(prompt.visible);
+        var status = careerStatus(false);
+        status.equipment.progress.level++;
+        status.equipment.market.in_reach = false;
+        overlay.status = status;
+        verify(!prompt.visible);
+        tryVerify(function () {
+                return toast.visible && toast.text.indexOf("LEVEL 3") >= 0;
+            });
+        host.destroy();
+    }
+
+    function test_market_bearing_gives_way_to_trade_and_district_on_arrival() {
+        var status = careerStatus(false);
+        status.self_valid = true;
+        status.self_x = 0;
+        status.self_z = 0;
+        status.view_yaw = 0;
+        status.equipment.market.in_reach = false;
+        status.equipment.market.z = 15;
+        status.equipment.market.dist = 15;
+        var host = makeOverlay(1280, 720, status);
+        var overlay = host.overlay;
+        var strip = findChild(overlay, "rpgBearingStrip");
+        var label = findChild(overlay, "rpgBearingCaptionLabel");
+        compare(strip.bearings.length, 1);
+        compare(strip.bearings[0].kind, "market");
+        compare(strip.bearings[0].bearing, 0);
+        compare(strip.bearings[0].distance, 15);
+        verify(label.text.indexOf("Merchant") >= 0);
+        var arrived = careerStatus(false);
+        arrived.self_valid = true;
+        arrived.district = "emporium_quay";
+        overlay.status = arrived;
+        compare(strip.bearings.length, 0);
+        verify(findChild(overlay, "rpgMerchantPrompt").visible);
+        tryVerify(function () {
+                return label.visible && label.text === "Emporium quay";
+            });
+        host.destroy();
+    }
+
+    function test_skill_tree_requires_a_parent_and_waits_for_the_order() {
+        var host = makeOverlay(1280, 720, careerStatus(true));
+        var overlay = host.overlay;
+        var learned = [];
+        var dropped = [];
+        overlay.commander = {
+            "learn_skill": key => learned.push(key),
+            "drop_item": key => dropped.push(key)
+        };
+        overlay.equipment_key("tab", 1, 0);
+        var child = findChild(overlay, "rpgOrder_4");
+        verify(child.blocked);
+        compare(child.text, "Requires Skill 1");
+        overlay.equipment_key("navigate", 1, 0);
+        overlay.equipment_key("navigate", 0, 1);
+        overlay.equipment_key("equip", 0, 0);
+        overlay.equipment_key("drop", 0, 0);
+        compare(learned.length, 0);
+        compare(dropped.length, 0);
+        overlay.equipment_key("navigate", 0, -1);
+        overlay.equipment_key("equip", 0, 0);
+        compare(learned, ["skill-1"]);
+        verify(child.blocked);
+        var status = careerStatus(true);
+        status.equipment.progress.skills[1].learned = true;
+        status.equipment.progress.skills[1].available = false;
+        status.equipment.progress.skills[4].available = true;
+        overlay.status = status;
+        verify(!child.blocked);
+        compare(findChild(overlay, "rpgOrder_1").text, "Learned");
+        host.destroy();
+    }
+
+    function test_merchant_buys_only_an_available_offer_in_reach() {
+        var host = makeOverlay(1280, 720, careerStatus(true));
+        var overlay = host.overlay;
+        var bought = [];
+        overlay.commander = {
+            "buy_weapon": key => bought.push(key)
+        };
+        mouseClick(findChild(overlay, "rpgBagTab_2"));
+        verify(findChild(overlay, "rpgBalance").text.indexOf("150 gold") >= 0);
+        var buy = findChild(overlay, "rpgOrder_0");
+        compare(buy.text, "Buy · 100 gold");
+        overlay.status = careerStatus(true);
+        verify(findChild(overlay, "rpgOrder_0") === buy);
+        mouseClick(buy);
+        compare(bought, ["sword"]);
+        var sold = careerStatus(true);
+        sold.equipment.market.offers[0].owned = true;
+        sold.equipment.market.offers[0].available = false;
+        sold.equipment.bag.push(weapon("market/1/sword", "Gladius", {}));
+        overlay.status = sold;
+        compare(buy.text, "Claimed");
+        compare(findChild(overlay, "rpgEquipmentBag").selectedKey, "market/1/sword");
+        overlay.equipment_key("equip", 0, 0);
+        var away = careerStatus(true);
+        away.equipment.market.in_reach = false;
+        overlay.status = away;
+        verify(findChild(overlay, "rpgMerchantDistance").visible);
+        overlay.equipment_key("equip", 0, 0);
+        compare(bought.length, 1);
+        host.destroy();
+    }
+
     function bearingStatus(bearings) {
         var status = quietStatus();
         status["has_commander"] = true;

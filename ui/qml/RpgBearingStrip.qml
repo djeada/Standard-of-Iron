@@ -6,6 +6,55 @@ Item {
 
     property var bearings: []
     property string focusName: ""
+    property string district: ""
+    readonly property var districtNames: ({
+            "emporium_quay": qsTr("Emporium quay"),
+            "porta_navalis_vault": qsTr("Porta Navalis"),
+            "forum_boarium": qsTr("Forum Boarium"),
+            "forum_romanum": qsTr("Forum Romanum"),
+            "imperial_fora": qsTr("Imperial Fora"),
+            "colosseum_west_tunnel": qsTr("Colosseum · West tunnel"),
+            "colosseum_east_tunnel": qsTr("Colosseum · East tunnel"),
+            "colosseum_north_tunnel": qsTr("Colosseum · North tunnel"),
+            "colosseum_south_tunnel": qsTr("Colosseum · South tunnel"),
+            "colosseum_bowl": qsTr("Colosseum"),
+            "capitoline_precinct": qsTr("Capitoline precinct"),
+            "circus_drill": qsTr("Circus drill ground"),
+            "legion_camp": qsTr("Legion camp"),
+            "castra_garrison": qsTr("Castra garrison"),
+            "sallust_garden": qsTr("Gardens of Sallust"),
+            "maecenas_garden": qsTr("Gardens of Maecenas"),
+            "lucullus_garden": qsTr("Gardens of Lucullus"),
+            "palatine_garden": qsTr("Palatine gardens"),
+            "caesar_garden": qsTr("Gardens of Caesar"),
+            "ostia_portus": qsTr("Port of Ostia"),
+            "merchant_harbour": qsTr("Merchant harbour"),
+            "cothon_harbour": qsTr("Cothon harbour"),
+            "carthage_agora": qsTr("Agora of Carthage"),
+            "carthage_bazaar": qsTr("Bazaar of Carthage"),
+            "elephant_yard": qsTr("Elephant yard"),
+            "byrsa_precinct": qsTr("Byrsa"),
+            "tophet_precinct": qsTr("Tophet"),
+            "megara_oasis": qsTr("Megara oasis"),
+            "garden_of_tanit": qsTr("Garden of Tanit"),
+            "megara_water_gardens": qsTr("Water gardens of Megara"),
+            "isthmus_garrison": qsTr("Isthmus garrison")
+        })
+    readonly property string districtName: districtNames[district] || ""
+
+    // Announce a district once on arrival. A target directly ahead keeps
+    // priority over the street name.
+    onDistrictNameChanged: {
+        if (districtName.length > 0)
+            arrival.restart();
+        else
+            arrival.stop();
+    }
+
+    Timer {
+        id: arrival
+        interval: 4500
+    }
 
     property real viewYaw: 0
     property real unit: 1.0
@@ -52,6 +101,8 @@ Item {
             return Design.Icons.rally;
         case "convoy":
             return Design.Icons.deliver;
+        case "market":
+            return Design.Icons.unitGlyph("marketplace");
         case "objective":
             return Design.Icons.objective;
         default:
@@ -64,6 +115,8 @@ Item {
         case "enemy_commander":
         case "enemy":
             return root.ember;
+        case "market":
+            return Design.Theme.focus;
         case "army":
         case "convoy":
         case "objective":
@@ -84,6 +137,8 @@ Item {
             return qsTr("Rally flag") + "  ·  " + metres;
         case "convoy":
             return qsTr("Supply convoy") + "  ·  " + metres;
+        case "market":
+            return qsTr("Merchant") + "  ·  " + metres;
         case "objective":
             return (entry.label || qsTr("Objective")) + "  ·  " + metres;
         default:
@@ -219,7 +274,7 @@ Item {
         anchors.topMargin: Math.round(6 * root.unit)
         width: Math.min(root.width, captionLabel.implicitWidth + Math.round(18 * root.unit))
         height: captionLabel.implicitHeight + Math.round(6 * root.unit)
-        opacity: entry !== null && (!root.focusName || root.focusName !== entry.label) ? 1.0 : 0.0
+        opacity: entry !== null ? (!root.focusName || root.focusName !== entry.label ? 1.0 : 0.0) : (arrival.running ? 1.0 : 0.0)
         visible: opacity > 0.0
 
         Behavior on opacity  {
@@ -244,7 +299,7 @@ Item {
             width: parent.width - Math.round(18 * root.unit)
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
-            text: caption.entry !== null ? root.caption_for(caption.entry) : ""
+            text: caption.entry !== null ? root.caption_for(caption.entry) : root.districtName
             color: caption.entry !== null ? Qt.lighter(root.color_for(caption.entry.kind), 1.25) : root.bone
             font.family: Design.Typography.family
             font.pixelSize: root.fontPixels

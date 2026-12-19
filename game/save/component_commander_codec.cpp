@@ -24,6 +24,10 @@ namespace {
 void write_commander_profile(const Entity* entity, QJsonObject& entity_obj) {
   if (const auto* commander = entity->get_component<CommanderComponent>()) {
     QJsonObject commander_obj;
+    if (commander->progression.experience() > 0) {
+      commander_obj["experience"] = commander->progression.experience();
+      commander_obj["learned_skills"] = commander->progression.learned_mask();
+    }
     commander_obj["commander_id"] = QString::fromStdString(commander->commander_id);
     commander_obj["display_name"] = QString::fromStdString(commander->display_name);
     commander_obj["strategic_identity"] =
@@ -76,6 +80,8 @@ void write_commander_profile(const Entity* entity, QJsonObject& entity_obj) {
 
 void read_commander_identity(CommanderComponent* commander,
                              const QJsonObject& commander_obj) {
+  commander->progression.restore(commander_obj["experience"].toInt(),
+                                 commander_obj["learned_skills"].toInt());
   commander->commander_id = commander_obj["commander_id"].toString().toStdString();
   commander->display_name = commander_obj["display_name"].toString().toStdString();
   commander->strategic_identity =

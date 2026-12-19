@@ -677,6 +677,30 @@ TEST_F(RpgBowTest, AnArrowFliesEvenWhenTheShotHitsNothing) {
   EXPECT_GT(aimed_shot.damage, 0);
 }
 
+TEST_F(RpgBowTest, ArcheryAppliesToAimedArrowsWithoutChangingBaseDamage) {
+  world.add_system(std::make_unique<Game::Systems::ProjectileSystem>());
+  auto* commander = make_archer_commander(world, 0.0F, 0.0F);
+  auto* aim = Game::Systems::RpgCombat::sync_commander_aim(*commander, {});
+  ASSERT_NE(aim, nullptr);
+  aim->spread_degrees = 0.0F;
+  aim->shot_power = 1.0F;
+  make_enemy(world, 0.0F, 6.0F);
+  const auto shoot = [&]() {
+    return Game::Systems::RpgCombat::loose_aimed_arrow(
+               world, *commander, bow_definition())
+        .damage;
+  };
+  const int base = shoot();
+  ASSERT_GT(base, 0);
+  auto& training = commander->get_component<CommanderComponent>()->progression;
+  training.earn(40);
+  ASSERT_TRUE(training.learn("archery"));
+  const int trained = shoot();
+  EXPECT_GT(trained, base);
+  EXPECT_EQ(shoot(), trained);
+  EXPECT_EQ(commander->get_component<AttackComponent>()->damage, 40);
+}
+
 TEST_F(RpgBowTest, TheShotWaitsOnTheHeldButtonAndLeavesOnTheRelease) {
   world.add_system(std::make_unique<Game::Systems::ProjectileSystem>());
   auto* projectiles = world.get_system<Game::Systems::ProjectileSystem>();

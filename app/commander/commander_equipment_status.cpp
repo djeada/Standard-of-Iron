@@ -13,6 +13,7 @@
 #include "game/core/world.h"
 #include "game/systems/commander_equipment.h"
 #include "game/systems/commander_loot_system.h"
+#include "game/systems/commander_market.h"
 #include "game/units/commander_weapon_catalog.h"
 #include "game/util/asset_text.h"
 #include "render/equipment/weapons/commander_weapon_looks.h"
@@ -467,6 +468,112 @@ auto describe(const Context& context,
   return item;
 }
 
+using Game::Commander::Skill;
+
+auto technique_name(Skill skill) -> QString {
+  switch (skill) {
+  case Skill::Blade:
+    return EquipmentText::tr("Close combat");
+  case Skill::Guard:
+    return EquipmentText::tr("Shield drill");
+  case Skill::Archery:
+    return EquipmentText::tr("Archery");
+  case Skill::Riposte:
+    return EquipmentText::tr("Riposte");
+  case Skill::Endurance:
+    return EquipmentText::tr("Endurance");
+  case Skill::Precision:
+    return EquipmentText::tr("Steady aim");
+  }
+  return {};
+}
+
+auto technique_description(Skill skill) -> QString {
+  switch (skill) {
+  case Skill::Blade:
+    return EquipmentText::tr("Melee strikes deal 10% more damage.");
+  case Skill::Guard:
+    return EquipmentText::tr("Blocking adds 20% less posture.");
+  case Skill::Archery:
+    return EquipmentText::tr("Aimed arrows deal 10% more damage.");
+  case Skill::Riposte:
+    return EquipmentText::tr("After a perfect guard, gain 0.5 s to counter.");
+  case Skill::Endurance:
+    return EquipmentText::tr("Second Wind restores 20 extra stamina.");
+  case Skill::Precision:
+    return EquipmentText::tr("Reduce arrow spread by 35%.");
+  }
+  return {};
+}
+
+auto progress_status(const Game::Commander::Progression& progress,
+                     bool panel_open) -> QVariantMap {
+  QVariantList skills;
+  if (panel_open) {
+    for (const auto& technique : Game::Commander::k_techniques) {
+      skills.push_back(QVariantMap{
+          {"id", QString::fromUtf8(technique.id)},
+          {"name", technique_name(technique.skill)},
+          {"description", technique_description(technique.skill)},
+          {"learned", progress.knows(technique.skill)},
+          {"available", progress.can_learn(technique)},
+          {"requires",
+           progress.unlocked(technique) ? QString()
+                                        : technique_name(technique.prerequisite)}});
+    }
+  }
+  return {{"level", progress.level()},
+          {"xp", progress.level_xp()},
+          {"next_xp", progress.level_cost()},
+          {"points", progress.points()},
+          {"skills", skills}};
+}
+
+auto market_status(const CommanderEquipmentStatusInput& input,
+                   int owner) -> QVariantMap {
+  namespace Market = Game::Systems::CommanderMarket;
+  auto& world = *input.world;
+  const auto market = Market::nearest(world, input.commander_id);
+  if (!market) {
+    return {};
+  }
+  QVariantList stock;
+  if (input.panel_open && market->in_reach) {
+    const auto& catalog = Game::Units::CommanderWeaponCatalog::instance();
+    for (const auto& offer : Market::offers(world, input.commander_id)) {
+      const auto* weapon = catalog.find(offer.item);
+      if (weapon == nullptr) {
+        continue;
+      }
+      stock.push_back(QVariantMap{
+          {"id", QString::fromStdString(weapon->id)},
+          {"name", Equipment::display_name(*weapon)},
+          {"description",
+           Game::Util::tr_asset(Game::Util::k_weapons_context, weapon->description)},
+          {"icon", icon_of(*weapon)},
+          {"price", offer.price},
+          {"owned", offer.owned},
+          {"available", offer.available}});
+    }
+  }
+  return {
+      {"name",
+       market->carthaginian ? EquipmentText::tr("Hanno the outfitter")
+                            : EquipmentText::tr("Lucius the armourer")},
+      {"greeting",
+       market->carthaginian
+           ? EquipmentText::tr("The last ship from Iberia brought these blades. Feel "
+                               "the weight at the tip.")
+           : EquipmentText::tr(
+                 "Try the balance, commander. The Gauls put their reach to good use.")},
+      {"x", market->x},
+      {"z", market->z},
+      {"dist", market->distance},
+      {"in_reach", market->in_reach},
+      {"gold", Market::gold(world, owner)},
+      {"offers", stock}};
+}
+
 auto empty_slot(const QString& slot, const QString& label, bool usable) -> QVariantMap {
   return {{"slot", slot},
           {"slot_label", label},
@@ -489,6 +596,8 @@ auto build_commander_equipment_status(const CommanderEquipmentStatusInput& input
   result["unseen"] = 0;
   result["newest_serial"] = 0;
   result["nearby"] = QVariantMap{};
+  result["progress"] = QVariantMap{};
+  result["market"] = QVariantMap{};
 
   if (input.world == nullptr || input.commander_id == 0) {
     return result;
@@ -509,6 +618,7 @@ auto build_commander_equipment_status(const CommanderEquipmentStatusInput& input
   const auto body = Equipment::body_weapons(context.unit->spawn_type);
   const auto& catalog = Game::Units::CommanderWeaponCatalog::instance();
   const int owner = context.unit->owner_id;
+  result["progress"] = progress_status(data->progression, input.panel_open);
 
   QVariantList hands;
   auto add_slot = [&](const Engine::Core::CommanderEquipmentComponent::Slot* slot,
@@ -548,6 +658,7 @@ auto build_commander_equipment_status(const CommanderEquipmentStatusInput& input
   if (loot == nullptr) {
     return result;
   }
+  result["market"] = market_status(input, owner);
   const auto& pack = loot->bag(owner);
   QVariantList bag;
   int unseen = 0;

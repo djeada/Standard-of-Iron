@@ -138,11 +138,15 @@ public:
   [[nodiscard]] auto load_campaign_armoury(const QString& campaign_id,
                                            QString* out_error = nullptr) const
       -> std::vector<CampaignWeapon>;
+  [[nodiscard]] auto load_campaign_training(const QString& campaign_id,
+                                            QString* out_error = nullptr) const
+      -> std::optional<CampaignTraining>;
   auto bank_campaign_weapons(const QString& campaign_id,
                              const std::vector<CampaignWeapon>& won,
                              const std::vector<CampaignWeapon>& held,
                              QString* out_error = nullptr,
-                             const QStringList& dropped = {}) -> bool;
+                             const QStringList& dropped = {},
+                             CampaignTraining training = {}) -> bool;
 
 signals:
   void save_progress(quint64 job_id,

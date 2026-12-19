@@ -17,6 +17,8 @@ Item {
     // tools that only show the overlay.
     property var commander: null
     readonly property var equipment: status_value("equipment", ({}))
+    readonly property var progress: equipment.progress || ({})
+    readonly property var market: equipment.market || ({})
     readonly property bool equipmentOpen: equipmentBag.open
 
     readonly property real reservedBottom: hudBand.height + hudBand.anchors.bottomMargin + root.scaled(12)
@@ -24,31 +26,37 @@ Item {
     function compass_bearings() {
         var found = root.status_value("bearings", []);
         var mission = (typeof game !== 'undefined' && game) ? game.mission : null;
-        if (!mission || root.status_value("self_valid", false) !== true)
+        var showMarket = root.market && root.market.name && !root.market.in_reach;
+        if ((!mission && !showMarket) || root.status_value("self_valid", false) !== true)
             return found;
-        var stages = root.missionTarget ? [root.missionTarget] : (mission.stages || []);
+        var stages = !mission ? [] : root.missionTarget ? [root.missionTarget] : (mission.stages || []);
         var selfX = Number(root.status_value("self_x", 0));
         var selfZ = Number(root.status_value("self_z", 0));
         var yaw = Number(root.status_value("view_yaw", 0));
         var marked = [];
         for (var i = 0; i < found.length; ++i)
             marked.push(found[i]);
+        function mark(kind, x, z, label) {
+            var dx = Number(x) - selfX;
+            var dz = Number(z) - selfZ;
+            var turn = Math.atan2(dx, dz) * 180 / Math.PI - yaw;
+            turn = ((turn + 180) % 360 + 360) % 360 - 180;
+            marked.push({
+                    "kind": kind,
+                    "bearing": -turn,
+                    "distance": Math.sqrt(dx * dx + dz * dz),
+                    "label": label
+                });
+        }
+        if (showMarket)
+            mark("market", root.market.x, root.market.z, root.market.name);
         for (var s = 0; s < stages.length; ++s) {
             var stage = stages[s];
             if (!stage || stage.complete || (!root.missionTarget && !stage.has_target))
                 continue;
             if (!root.missionTarget && !mission.stages_mirror_victory_conditions && s !== mission.active_index)
                 continue;
-            var dx = Number(stage.world_x) - selfX;
-            var dz = Number(stage.world_z) - selfZ;
-            var turn = Math.atan2(dx, dz) * 180 / Math.PI - yaw;
-            turn = ((turn + 180) % 360 + 360) % 360 - 180;
-            marked.push({
-                    "kind": "objective",
-                    "bearing": -turn,
-                    "distance": Math.sqrt(dx * dx + dz * dz),
-                    "label": root.missionTarget ? stage.name : ""
-                });
+            mark("objective", stage.world_x, stage.world_z, root.missionTarget ? stage.name : "");
         }
         return marked;
     }
@@ -137,7 +145,9 @@ Item {
     function equipment_key(command, dx, dy) {
         if (!equipmentBag.open)
             return false;
-        if (command === "navigate")
+        if (command === "tab")
+            equipmentBag.switch_tab(dx);
+        else if (command === "navigate")
             equipmentBag.navigate(dx, dy);
         else if (command === "equip")
             equipmentBag.equip_selected();
@@ -1036,6 +1046,14 @@ Item {
             if (root.commander !== null && root.commander.drop_item)
                 root.commander.drop_item(key);
         }
+        onLearnRequested: function (key) {
+            if (root.commander !== null && root.commander.learn_skill)
+                root.commander.learn_skill(key);
+        }
+        onBuyRequested: function (key) {
+            if (root.commander !== null && root.commander.buy_weapon)
+                root.commander.buy_weapon(key);
+        }
         onCloseRequested: {
             if (root.commander !== null && root.commander.close_equipment_bag)
                 root.commander.close_equipment_bag();
@@ -1191,6 +1209,33 @@ Item {
         }
     }
 
+    Item {
+        objectName: "rpgMerchantPrompt"
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: newWeaponBadge.visible ? newWeaponBadge.top : takePrompt.visible ? takePrompt.top : hudBand.top
+        anchors.bottomMargin: root.scaled(newWeaponBadge.visible || takePrompt.visible ? 6 : 18)
+        width: Math.min(root.width - root.scaled(36), tradeHint.implicitWidth + root.scaled(28))
+        height: tradeHint.implicitHeight + root.scaled(14)
+        visible: root.market.in_reach === true && !root.equipmentOpen && !comboIndicator.visible && !controlsStrip.inCombat
+
+        Slip {
+            tone: root.bronze
+        }
+
+        Text {
+            id: tradeHint
+            anchors.centerIn: parent
+            width: parent.width - root.scaled(28)
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideRight
+            text: qsTr("[%1] Merchant  ·  %2").arg(root.key_for("commander.equipment_bag")).arg(root.market.name || "")
+            color: root.bronzeBright
+            font.family: Design.Typography.family
+            font.pixelSize: root.fontSize(Design.Typography.label)
+            font.weight: Design.Typography.bold
+        }
+    }
+
     RpgBearingStrip {
         id: bearingStrip
         objectName: "rpgBearingStrip"
@@ -1203,6 +1248,7 @@ Item {
         unit: root.uiScale
         fontPixels: root.fontSize(Design.Typography.caption)
         bearings: root.compass_bearings()
+        district: root.status_value("district", "")
         focusName: targetPlate.visible ? String(root.status_value("focus_target_name", "")) : ""
         viewYaw: Number(root.status_value("view_yaw", 0))
         visible: width >= root.scaled(120) && root.status_value("has_commander", false) === true
@@ -1550,6 +1596,38 @@ Item {
                         font.weight: Design.Typography.bold
                     }
                 }
+
+                RowLayout {
+                    visible: root.progress.level > 0
+                    Layout.fillWidth: true
+                    spacing: root.scaled(6)
+
+                    Text {
+                        objectName: "rpgLevel"
+                        text: qsTr("Level %1").arg(root.progress.level || 1)
+                        color: root.bronzeBright
+                        font.family: Design.Typography.family
+                        font.pixelSize: root.fontSize(Design.Typography.caption)
+                        font.weight: Design.Typography.bold
+                    }
+
+                    RpgMeter {
+                        objectName: "rpgExperience"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.scaled(10)
+                        value: root.progress.next_xp > 0 ? root.progress.xp / root.progress.next_xp : 1
+                        fillColor: root.bronze
+                        crest: false
+                    }
+
+                    Text {
+                        visible: root.progress.points > 0
+                        text: qsTr("[%1] Skills +%2").arg(root.key_for("commander.equipment_bag")).arg(root.progress.points || 0)
+                        color: root.bronzeBright
+                        font.family: Design.Typography.family
+                        font.pixelSize: root.fontSize(Design.Typography.caption)
+                    }
+                }
             }
         }
 
@@ -1892,6 +1970,7 @@ Item {
     }
 
     property int _prevCommanderId: -1
+    property int _prevLevel: 0
     property string _prevCameraMode: ""
     property string _prevWeaponStance: ""
     property real _prevOutcomeAge: -1.0
@@ -1944,6 +2023,8 @@ Item {
         // Read a single snapshot. Derived properties may still refer to the
         // previous poll when this signal runs.
         var commanderId = Number(status_value("id", 0));
+        var training = status_value("equipment", ({})).progress;
+        var level = training ? Number(training.level) : 0;
         var hp = Number(status_value("health_ratio", 1));
         var blow = Number(status_value("blow_sequence", 0));
         var hit = Number(status_value("hit_confirm_sequence", 0));
@@ -1975,8 +2056,11 @@ Item {
                 staminaDeniedFade.restart();
             if (_prevRefusalSequence >= 0 && refusalSequence >= 0 && refusalSequence !== _prevRefusalSequence)
                 deny(String(status_value("refusal_action", "")));
+            if (_prevLevel > 0 && level > _prevLevel)
+                modeToast.show(qsTr("LEVEL %1  ·  SKILL POINT EARNED").arg(level));
         }
         _prevCommanderId = visible ? commanderId : -1;
+        _prevLevel = level;
         _prevHealth = hp;
         _prevBlowSequence = blow;
         _prevHitSequence = hit;

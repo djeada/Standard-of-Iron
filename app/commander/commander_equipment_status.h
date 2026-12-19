@@ -16,6 +16,9 @@ struct CommanderEquipmentStatusInput {
   Engine::Core::EntityID commander_id = 0;
   // Weapons taken after this number are marked new.
   std::uint32_t seen_serial = 0;
+  // Descriptions and icons for the training and trade pages are only needed
+  // while the player can act on them.
+  bool panel_open = false;
 };
 
 // What the equipment panel shows: the two hands, the pack, a weapon lying

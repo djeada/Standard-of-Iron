@@ -335,7 +335,11 @@ auto CommanderAbilities::try_second_wind(const CommanderAbilityContext& context)
 
   cmd_comp->posture = std::max(0.0F, cmd_comp->posture - k_second_wind_posture_restore);
   if (auto* stamina = commander.get_component<Engine::Core::StaminaComponent>()) {
-    stamina->refund(k_second_wind_stamina_restore);
+    const float extra =
+        cmd_comp->fpv_controlled && cmd_comp->progression.knows(Skill::Endurance)
+            ? 20.0F
+            : 0.0F;
+    stamina->refund(k_second_wind_stamina_restore + extra);
   }
   auto* guard = commander.get_component<Engine::Core::CommanderGuardComponent>();
   if (guard == nullptr) {

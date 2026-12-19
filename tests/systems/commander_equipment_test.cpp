@@ -13,17 +13,21 @@
 
 #include "core/component_combat.h"
 #include "core/component_commander.h"
+#include "core/component_gameplay.h"
 #include "core/entity.h"
 #include "core/event_manager.h"
 #include "core/world.h"
 #include "game/audio/cue_ids.h"
 #include "game/map/terrain_service.h"
+#include "game/session/session_context.h"
 #include "game/systems/commander_equipment.h"
 #include "game/systems/commander_loot_system.h"
+#include "game/systems/commander_market.h"
 #include "game/systems/default_content.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/owner_registry.h"
+#include "game/systems/player_resource_registry.h"
 #include "units/commander_weapon_catalog.h"
 #include "units/factory.h"
 #include "units/unit.h"
@@ -39,6 +43,7 @@ using Game::Units::CommanderWeaponCatalog;
 using Game::Units::WeaponFamily;
 using Game::Units::WeaponTier;
 namespace Equipment = Game::Systems::CommanderEquipment;
+namespace Market = Game::Systems::CommanderMarket;
 
 constexpr int k_player = 1;
 constexpr int k_enemy = 2;
@@ -461,6 +466,117 @@ TEST_F(CommanderEquipmentTest, ADroppedWeaponStaysDroppedUntilTakenAgain) {
       &world, QJsonDocument::fromJson(QJsonDocument(saved).toJson()).object());
   EXPECT_TRUE(restored.discarded_keys().contains("test/bow"))
       << "a reload does not hand the armoury back a weapon thrown away";
+}
+
+class CommanderMarketTest : public ::testing::Test {
+protected:
+  void SetUp() override {
+    world.add_system(std::make_unique<CommanderLootSystem>(
+        CommanderLootSystem::Services{.owners = session.owners(), .match_seed = {}}));
+    loot = world.get_system<CommanderLootSystem>();
+    session.economy().set(k_player, Game::Systems::ResourceType::Gold, 600);
+
+    hero = world.create_entity();
+    auto* buyer = hero->add_component<UnitComponent>();
+    buyer->owner_id = k_player;
+    buyer->spawn_type = Game::Units::SpawnType::RomanVeteranConsul;
+    hero->add_component<TransformComponent>();
+    hero->add_component<CommanderComponent>()->fpv_controlled = true;
+
+    stall = world.create_entity();
+    auto* seller = stall->add_component<UnitComponent>();
+    seller->owner_id = k_player;
+    seller->spawn_type = Game::Units::SpawnType::Marketplace;
+    stall->add_component<Engine::Core::BuildingComponent>();
+    stall->add_component<TransformComponent>(6.0F, 0.0F, 0.0F);
+  }
+
+  Game::Session::SessionContext session;
+  Game::Session::ScopedSession active{session};
+  Engine::Core::World& world = session.world();
+  Engine::Core::Entity* hero = nullptr;
+  Engine::Core::Entity* stall = nullptr;
+  CommanderLootSystem* loot = nullptr;
+};
+
+TEST_F(CommanderMarketTest, AWeaponCostsGoldOnceEvenAfterReloadAndEquip) {
+  const auto stock = Market::offers(world, hero->get_id());
+  ASSERT_EQ(stock.size(), 3U);
+  const auto offer = stock.front();
+  ASSERT_TRUE(offer.available);
+  ASSERT_TRUE(Market::buy(world, *hero, offer.item));
+  EXPECT_EQ(Market::gold(world, k_player), 600 - offer.price);
+  ASSERT_EQ(loot->bag(k_player).size(), 1U);
+  EXPECT_EQ(loot->bag(k_player).front().item, offer.item);
+
+  const auto saved = loot->serialize_state();
+  loot->restore_state(&world, saved);
+  ASSERT_EQ(loot->bag(k_player).size(), 1U);
+  EXPECT_FALSE(Market::buy(world, *hero, offer.item));
+  const auto key = loot->bag(k_player).front().key;
+  ASSERT_EQ(loot->equip(world, *hero, key),
+            CommanderLootSystem::EquipOutcome::Equipped);
+  EXPECT_FALSE(Market::buy(world, *hero, offer.item));
+  const auto updated = Market::offers(world, hero->get_id());
+  ASSERT_EQ(updated.size(), stock.size());
+  EXPECT_TRUE(updated.front().owned);
+  EXPECT_FALSE(updated.front().available);
+  EXPECT_EQ(Market::gold(world, k_player), 600 - offer.price);
+}
+
+TEST_F(CommanderMarketTest, TradeRechecksTheStallAndBuyerWhenTheOrderArrives) {
+  const auto id = hero->get_id();
+  const auto market = Market::nearest(world, id);
+  ASSERT_TRUE(market);
+  EXPECT_TRUE(market->in_reach);
+  EXPECT_FALSE(market->carthaginian);
+  EXPECT_FALSE(Market::buy(world, *hero, "iberian_falcata"));
+  auto* seller = stall->get_component<UnitComponent>();
+  seller->nation_id = Game::Systems::NationID::Carthage;
+  const auto stock = Market::offers(world, id);
+  ASSERT_EQ(stock.size(), 3U);
+  EXPECT_FALSE(Market::buy(world, *hero, "iberian_falcata+fire"));
+  auto* position = hero->get_component<TransformComponent>();
+  position->position.x = -0.1F;
+  const auto distant = Market::nearest(world, id);
+  ASSERT_TRUE(distant);
+  EXPECT_FALSE(distant->in_reach);
+  EXPECT_FALSE(Market::buy(world, *hero, "iberian_falcata"));
+  position->position.x = 0.0F;
+  seller->owner_id = k_enemy;
+  EXPECT_FALSE(Market::nearest(world, id));
+  seller->owner_id = k_player;
+  stall->add_component<Engine::Core::DismantleSiteComponent>();
+  EXPECT_FALSE(Market::nearest(world, id));
+  stall->remove_component<Engine::Core::DismantleSiteComponent>();
+  seller->health = 0;
+  EXPECT_FALSE(Market::nearest(world, id));
+  seller->health = 100;
+  hero->get_component<UnitComponent>()->health = 0;
+  EXPECT_FALSE(Market::buy(world, *hero, "iberian_falcata"));
+  hero->get_component<UnitComponent>()->health = 100;
+  hero->get_component<CommanderComponent>()->fpv_controlled = false;
+  EXPECT_FALSE(Market::buy(world, *hero, "iberian_falcata"));
+  hero->get_component<CommanderComponent>()->fpv_controlled = true;
+  EXPECT_EQ(Market::gold(world, k_player), 600);
+  ASSERT_TRUE(loot->bag(k_player).empty());
+  EXPECT_TRUE(Market::buy(world, *hero, "iberian_falcata"));
+}
+
+TEST_F(CommanderMarketTest, NeitherAShortPurseNorAFullPackSpendsGold) {
+  const auto stock = Market::offers(world, hero->get_id());
+  ASSERT_FALSE(stock.empty());
+  const auto offer = stock.front();
+  session.economy().set(k_player, Game::Systems::ResourceType::Gold, offer.price - 1);
+  EXPECT_FALSE(Market::buy(world, *hero, offer.item));
+  EXPECT_EQ(Market::gold(world, k_player), offer.price - 1);
+  ASSERT_TRUE(loot->bag(k_player).empty());
+  session.economy().set(k_player, Game::Systems::ResourceType::Gold, offer.price);
+  for (int i = 0; i < catalog().bag_capacity(); ++i) {
+    ASSERT_TRUE(loot->grant(world, k_player, "hasta", "filler/" + std::to_string(i)));
+  }
+  EXPECT_FALSE(Market::buy(world, *hero, offer.item));
+  EXPECT_EQ(Market::gold(world, k_player), offer.price);
 }
 
 } // namespace

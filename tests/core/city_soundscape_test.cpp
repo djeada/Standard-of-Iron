@@ -188,6 +188,9 @@ TEST_F(CitySoundscapeTest, RomeWalkCrossfadesDistinctDistrictZonesSmoothly) {
                   QStringLiteral("ambient.mediterranean_city_market"),
                   QStringLiteral("roman"));
   EXPECT_GT(scape.zone_count(), rome.ambience_zones.size());
+  EXPECT_EQ(scape.district_at(-141.2F, 124.0F), QStringLiteral("emporium_quay"));
+  EXPECT_EQ(scape.district_at(46.0F, 30.0F), QStringLiteral("colosseum_bowl"));
+  EXPECT_TRUE(scape.district_at(390.0F, 390.0F).isEmpty());
 
   std::set<std::string> heard_along_walk;
   std::size_t max_simultaneous_beds = 0;
@@ -248,6 +251,8 @@ TEST_F(CitySoundscapeTest, CarthageWalkCrossfadesHarbourAgoraBazaarAndByrsa) {
   scape.configure(&carthage,
                   QStringLiteral("ambient.mediterranean_city_market"),
                   QStringLiteral("carthage"));
+  EXPECT_EQ(scape.district_at(160.5F, 167.5F), QStringLiteral("merchant_harbour"));
+  EXPECT_EQ(scape.district_at(-70.0F, 30.0F), QStringLiteral("byrsa_precinct"));
 
   std::set<std::string> heard_along_walk;
   for (std::size_t seg = 0; seg + 1 < walk.size(); ++seg) {

@@ -22,6 +22,7 @@ namespace App::Mission::CampaignArmoury {
 namespace {
 
 using Engine::Core::CommanderEquipmentComponent;
+using Game::Systems::CampaignTraining;
 using Game::Systems::CommanderLootSystem;
 using Game::Units::CommanderWeaponCatalog;
 
@@ -58,7 +59,51 @@ template <typename WorldType>
   return found;
 }
 
+auto training_of(const Engine::Core::World& world,
+                 Engine::Core::EntityID id) -> CampaignTraining {
+  const auto* commander = world.try_get<Engine::Core::CommanderComponent>(id);
+  if (commander == nullptr) {
+    return {};
+  }
+  return {.experience = commander->progression.experience(),
+          .learned_mask = commander->progression.learned_mask()};
+}
+
 } // namespace
+
+void restore_training(Engine::Core::World& world,
+                      int local_owner_id,
+                      const Game::Mission::MissionContext& context,
+                      const Game::Systems::SaveLoadService* saves,
+                      const QJsonObject* replay_launch) {
+  if (local_owner_id <= 0 || !context.is_campaign() || context.campaign_id.isEmpty()) {
+    return;
+  }
+  auto* commander = world.try_get<Engine::Core::CommanderComponent>(
+      local_commander(world, local_owner_id));
+  if (commander == nullptr) {
+    return;
+  }
+  if (replay_launch != nullptr) {
+    const auto recorded = replay_launch->value("training").toObject();
+    commander->progression.restore(recorded.value("experience").toInt(),
+                                   recorded.value("learned_skills").toInt());
+  } else if (saves != nullptr) {
+    QString error;
+    const auto saved = saves->load_campaign_training(context.campaign_id, &error);
+    if (!saved) {
+      qWarning() << "Campaign training could not be read:" << error;
+      return;
+    }
+    commander->progression.restore(saved->experience, saved->learned_mask);
+  }
+}
+
+auto describe_training(Engine::Core::World& world, int local_owner_id) -> QJsonObject {
+  const auto training = training_of(world, local_commander(world, local_owner_id));
+  return {{"experience", training.experience},
+          {"learned_skills", training.learned_mask}};
+}
 
 auto origin_for(const Game::Mission::MissionContext& context) -> QString {
   if (context.has_mission() && !context.mission_id.isEmpty()) {
@@ -227,11 +272,13 @@ auto bank(Engine::Core::World& world,
   for (const auto& key : loot->discarded_keys()) {
     dropped.append(QString::fromStdString(key));
   }
-  if (won.empty() && dropped.empty()) {
+  const auto training = training_of(world, commander_id);
+  if (won.empty() && dropped.empty() && training.experience == 0) {
     return true;
   }
   QString error;
-  if (!saves->bank_campaign_weapons(context.campaign_id, won, held, &error, dropped)) {
+  if (!saves->bank_campaign_weapons(
+          context.campaign_id, won, held, &error, dropped, training)) {
     qWarning() << "Campaign armoury could not be saved:" << error;
     return false;
   }

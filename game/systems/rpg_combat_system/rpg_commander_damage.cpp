@@ -27,6 +27,8 @@ namespace Game::Systems::RpgCombat {
 
 namespace {
 
+using Game::Commander::Skill;
+
 struct GuardResolution {
   int damage{0};
   Engine::Core::RpgContactOutcome contact{Engine::Core::RpgContactOutcome::Damage};
@@ -189,8 +191,12 @@ auto resolve_perfect_guard(Engine::Core::World* world,
 
   guard.perfect_guard_remaining = 0.0F;
   if (auto* commander = target->get_component<Engine::Core::CommanderComponent>()) {
+    const float extra =
+        commander->fpv_controlled && commander->progression.knows(Skill::Riposte)
+            ? 0.5F
+            : 0.0F;
     commander->riposte_window_remaining =
-        std::max(commander->riposte_window_remaining, k_riposte_window_seconds);
+        std::max(commander->riposte_window_remaining, k_riposte_window_seconds + extra);
     commander->riposte_target_id = attacker->get_id();
     commander->posture = std::max(0.0F, commander->posture - 18.0F);
   }
@@ -240,8 +246,11 @@ auto resolve_commander_guard(Engine::Core::Entity* target,
   float const pressure = profile.guard_pressure > 0.0F || profile.unblockable
                              ? profile.guard_pressure
                              : std::max(10.0F, static_cast<float>(damage) * 0.85F);
-  apply_posture_pressure(target, pressure);
   auto* commander = target->get_component<Engine::Core::CommanderComponent>();
+  const bool braced = !profile.unblockable && commander != nullptr &&
+                      commander->fpv_controlled &&
+                      commander->progression.knows(Skill::Guard);
+  apply_posture_pressure(target, braced ? pressure * 0.8F : pressure);
   if (commander != nullptr && commander->posture >= commander->posture_max) {
     break_guard(guard, *commander);
     return {damage, RpgContactOutcome::GuardBreak};
@@ -344,8 +353,11 @@ deal_commander_attack_damage(Engine::Core::World* world,
     int const combo_step =
         std::clamp(commander->combo_step, 0, commander->k_max_combo_step);
     finisher_hit = combo_step == commander->k_max_combo_step;
+    const bool trained = commander->fpv_controlled && profile.swing &&
+                         commander->progression.knows(Skill::Blade);
     damage = static_cast<int>(
-        std::roundf(static_cast<float>(damage) * k_combo_mult[combo_step]));
+        std::roundf(static_cast<float>(damage) * k_combo_mult[combo_step] *
+                    (trained ? 1.1F : 1.0F)));
     if (commander->power_strike_active) {
       damage = static_cast<int>(std::roundf(static_cast<float>(damage) * 1.8F));
       power_strike_hit = true;

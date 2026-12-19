@@ -80,15 +80,17 @@ enum class CommanderAction : std::uint8_t {
   DropItem,
   // Take up a weapon lying within reach: the one the key names, or the
   // nearest when the key is empty.
-  TakeItem
+  TakeItem,
+  LearnSkill,
+  BuyWeapon
 };
 
 struct CommanderActionRecord {
   CommanderAction action = CommanderAction::EnterControl;
   float view_yaw = 0.0F;
   float view_pitch = 0.0F;
-  // The weapon an EquipItem, DropItem or TakeItem names; empty for every
-  // other action, and for a TakeItem that takes the nearest.
+  // A carried or dropped weapon key, a skill id or a merchant catalogue id.
+  // An empty TakeItem means the nearest weapon.
   std::string item_key;
 };
 

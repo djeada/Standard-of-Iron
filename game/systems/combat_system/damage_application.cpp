@@ -20,6 +20,7 @@
 #include "../formation_combat_geometry.h"
 #include "../movement/order_service.h"
 #include "../navigation/wall_network_service.h"
+#include "../owner_registry.h"
 #include "../troop_count_registry.h"
 #include "combat_utils.h"
 #include "formation_casualties.h"
@@ -350,6 +351,29 @@ void present_formation_hit(const HitContext& hit,
   }
 }
 
+// This is the one place that knows the health actually lost to either a
+// swing or an arrow. Count the men lost, not the death of the formation too.
+void award_experience(const HitContext& hit) {
+  using Game::Units::SpawnType;
+  if (hit.attacker.entity == nullptr || hit.structure || hit.manner.on_shield ||
+      hit.unit->spawn_type == SpawnType::Civilian ||
+      hit.unit->spawn_type == SpawnType::Builder ||
+      !Game::Units::is_troop_spawn(hit.unit->spawn_type)) {
+    return;
+  }
+  auto* commander =
+      hit.world->try_get<Engine::Core::CommanderComponent>(hit.attacker_id);
+  if (commander == nullptr || !commander->fpv_controlled ||
+      !Game::Session::services_for(*hit.world)
+           .owners->are_enemies(hit.attacker.owner_id, hit.unit->owner_id)) {
+    return;
+  }
+  const bool rival =
+      hit.world->has<Engine::Core::CommanderComponent>(hit.target->get_id());
+  const int bonus = rival ? (hit.killing_blow ? 36 : 0) : 16 * hit.men_felled;
+  commander->progression.earn(4 + bonus);
+}
+
 void publish_hit_event(const HitContext& hit) {
   Game::Units::SpawnType const attacker_type = hit.attacker.spawn_type.value_or(
       hit.manner.sourceless_as.value_or(Game::Units::SpawnType::Swordsman));
@@ -484,6 +508,7 @@ apply_unit_damage(Engine::Core::World* world,
   }
 
   present_formation_hit(hit, result, preferred_soldier_slot, previous_layout);
+  award_experience(hit);
   publish_hit_event(hit);
   if (hit.structure) {
     queue_structure_impact(*target, hit.attacker.entity, contact_point);

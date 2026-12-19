@@ -4,6 +4,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 
+#include "app/commander/commander_equipment_status.h"
 #include "app/commander/commander_status_builder.h"
 #include "game/core/component_commander.h"
 #include "game/core/world.h"
@@ -67,6 +68,33 @@ auto status_with_attacker_at(float x, float z) -> QVariantMap {
 }
 
 } // namespace
+
+TEST(CommanderStatusBuilder, SkillCardsFollowTheCommandersTraining) {
+  Engine::Core::World world;
+  auto* hero = make_commander(world);
+  auto& training = hero->get_component<Engine::Core::CommanderComponent>()->progression;
+  training.earn(110);
+  const auto progress = [&](bool open) {
+    return App::Core::build_commander_equipment_status(
+               {.world = &world, .commander_id = hero->get_id(), .panel_open = open})
+        .value("progress")
+        .toMap();
+  };
+  const auto hud = progress(false);
+  EXPECT_EQ(hud.value("level").toInt(), 3);
+  EXPECT_EQ(hud.value("xp").toInt(), 10);
+  EXPECT_EQ(hud.value("next_xp").toInt(), 80);
+  EXPECT_TRUE(hud.value("skills").toList().isEmpty());
+  auto skills = progress(true).value("skills").toList();
+  ASSERT_EQ(skills.size(), 6);
+  EXPECT_FALSE(skills.at(3).toMap().value("available").toBool());
+  EXPECT_EQ(skills.at(3).toMap().value("requires"), skills.at(0).toMap().value("name"));
+  ASSERT_TRUE(training.learn("blade"));
+  skills = progress(true).value("skills").toList();
+  EXPECT_TRUE(skills.at(0).toMap().value("learned").toBool());
+  EXPECT_TRUE(skills.at(3).toMap().value("available").toBool());
+  EXPECT_TRUE(skills.at(3).toMap().value("requires").toString().isEmpty());
+}
 
 TEST(CommanderStatusBuilder, AnAttackerOnTheRightLightsTheRightHandPip) {
   auto const status = status_with_attacker_at(-3.0F, 1.5F);

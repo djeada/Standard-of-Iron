@@ -96,6 +96,8 @@ struct EntityLine {
   std::int64_t stagger_remaining = -1;
   int stagger_tier = -1;
   std::int64_t poise = -1;
+  int experience = 0;
+  int learned_skills = 0;
   std::int64_t morale = -1;
   int routing = -1;
   bool in_forest = false;
@@ -182,6 +184,11 @@ auto collect(const Engine::Core::World& world) -> std::vector<EntityLine> {
     if (const auto* poise = world.try_get<Engine::Core::PoiseComponent>(line.id)) {
       line.poise = quantise(poise->current);
     }
+    if (const auto* commander =
+            world.try_get<Engine::Core::CommanderComponent>(line.id)) {
+      line.experience = commander->progression.experience();
+      line.learned_skills = commander->progression.learned_mask();
+    }
     if (const auto* morale = world.try_get<Engine::Core::MoraleComponent>(line.id)) {
       line.morale = quantise(morale->morale);
       line.routing = static_cast<int>(morale->routing);
@@ -263,6 +270,10 @@ void mix_combat(std::uint64_t& digest, const EntityLine& line) {
   mix(digest, static_cast<std::uint64_t>(line.stagger_remaining));
   mix(digest, static_cast<std::uint64_t>(line.stagger_tier));
   mix(digest, static_cast<std::uint64_t>(line.poise));
+  if (line.experience > 0) {
+    mix(digest, static_cast<std::uint64_t>(line.experience));
+    mix(digest, static_cast<std::uint64_t>(line.learned_skills));
+  }
 }
 
 void mix_status(std::uint64_t& digest, const EntityLine& line) {

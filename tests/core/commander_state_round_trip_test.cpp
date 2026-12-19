@@ -63,6 +63,19 @@ TEST_F(CommanderStateRoundTripTest, AnIdleCommanderKeepsItsDurableRpgState) {
   EXPECT_EQ(unit->health, 80);
 }
 
+TEST_F(CommanderStateRoundTripTest, TrainingAndUnspentPointsSurviveASave) {
+  auto* hero = make_commander();
+  auto& training = hero->get_component<CommanderComponent>()->progression;
+  training.earn(186);
+  ASSERT_TRUE(training.learn("blade"));
+  ASSERT_TRUE(training.learn("riposte"));
+  const auto* restored = round_trip(hero)->get_component<CommanderComponent>();
+  ASSERT_NE(restored, nullptr);
+  EXPECT_EQ(restored->progression.experience(), 186);
+  EXPECT_EQ(restored->progression.points(), 1);
+  EXPECT_TRUE(restored->progression.knows(Game::Commander::Skill::Riposte));
+}
+
 TEST_F(CommanderStateRoundTripTest, DirectControlIsNotRestoredFromASave) {
   auto* commander = make_commander();
   auto* restored = round_trip(commander);

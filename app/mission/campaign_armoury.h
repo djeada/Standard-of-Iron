@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QJsonArray>
+#include <QJsonObject>
 #include <QString>
 
 namespace Engine::Core {
@@ -16,10 +17,21 @@ namespace Game::Systems {
 class SaveLoadService;
 }
 
-// The weapons a campaign carries from one mission into the next. A skirmish
-// and a mission played on its own never see them: both start every commander
-// with the weapons he is known for.
+// Weapons and training carry between campaign missions. A skirmish
+// and a mission played on its own start each commander
+// with signature weapons and no experience.
 namespace App::Mission::CampaignArmoury {
+
+// Training stays with the campaign even when a mission issues its own weapons.
+// Playback uses only the starting profile captured in the replay header.
+void restore_training(Engine::Core::World& world,
+                      int local_owner_id,
+                      const Game::Mission::MissionContext& context,
+                      const Game::Systems::SaveLoadService* saves,
+                      const QJsonObject* replay_launch);
+
+[[nodiscard]] auto describe_training(Engine::Core::World& world,
+                                     int local_owner_id) -> QJsonObject;
 
 // What this match should start with: the campaign's banked weapons for a
 // campaign mission, nothing for anything else, and nothing for a mission that
@@ -45,9 +57,7 @@ void bring(Engine::Core::World& world,
 [[nodiscard]] auto describe(Engine::Core::World& world,
                             int local_owner_id) -> QJsonArray;
 
-// Banks everything the local side has won in a campaign mission it has just
-// won, and records what its commander is holding. Does nothing outside a
-// campaign.
+// A campaign victory banks the commander's training, weapons and selected gear.
 auto bank(Engine::Core::World& world,
           int local_owner_id,
           const Game::Mission::MissionContext& context,
