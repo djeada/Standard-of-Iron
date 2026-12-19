@@ -102,6 +102,11 @@ auto WorldFeedbackStore::merge_into_pending(const WorldFeedbackTick& tick) -> bo
     if ((pending.amount < 0) != (tick.amount < 0)) {
       continue;
     }
+    // A volley can hit both a shielded front and an exposed flank. Keep a
+    // single damage number but label it only when every hit agrees.
+    if (pending.layout_impact != tick.layout_impact) {
+      pending.layout_impact = Engine::Core::LayoutImpact::Neutral;
+    }
     pending.amount += tick.amount;
     pending.paired_amount += tick.paired_amount;
     pending.severity = std::min(1.5F, pending.severity + tick.severity);
@@ -216,6 +221,12 @@ auto WorldFeedbackStore::to_variant(const std::vector<WorldFeedbackTick>& ticks)
     map[QStringLiteral("z")] = tick.z;
     map[QStringLiteral("kind")] = QString::fromLatin1(feedback_kind_key(tick.kind));
     map[QStringLiteral("style")] = QString::fromLatin1(feedback_style_key(tick.style));
+    if (tick.layout_impact != Engine::Core::LayoutImpact::Neutral) {
+      map[QStringLiteral("layoutImpact")] =
+          tick.layout_impact == Engine::Core::LayoutImpact::Shielded
+              ? QStringLiteral("shielded")
+              : QStringLiteral("exposed");
+    }
     map[QStringLiteral("amount")] = tick.amount;
     map[QStringLiteral("severity")] = tick.severity;
     map[QStringLiteral("resource")] = tick.resource;

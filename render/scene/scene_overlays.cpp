@@ -24,6 +24,7 @@
 #include "game/accessibility/team_identity.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
+#include "game/formation/unit_layout.h"
 #include "game/map/render_visibility_rules.h"
 #include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
@@ -102,6 +103,47 @@ const QVector3D k_sheltered_marker_color(0.46F, 0.86F, 0.38F);
 constexpr float k_commander_marker_radius = 1.25F;
 constexpr float k_commander_marker_alpha = 0.92F;
 const QVector3D k_commander_marker_color(1.0F, 0.74F, 0.16F);
+
+auto formed_layout_indicator(const Engine::Core::Entity& entity,
+                             const Game::Formation::UnitLayoutLibrary& layouts)
+    -> std::optional<Render::Geom::LayoutIndicator> {
+  using Indicator = Render::Geom::LayoutIndicator;
+  using Shape = Game::Formation::UnitLayoutShape;
+  const auto* registry = entity.registry();
+  if (registry == nullptr) {
+    return std::nullopt;
+  }
+  const auto* layout =
+      registry->try_get<Engine::Core::UnitLayoutStateComponent>(entity.get_id());
+  if (layout == nullptr || !layout->is_formed()) {
+    return std::nullopt;
+  }
+  if (const auto* traversal =
+          registry->try_get<Engine::Core::UnitTraversalLayoutStateComponent>(
+              entity.get_id());
+      traversal != nullptr && traversal->active) {
+    return std::nullopt;
+  }
+  const auto shape = layouts.style(layout->layout_id).shape;
+  // A command retinue can also stand in an arc. Only locked defensive
+  // layouts warrant a shield symbol.
+  if (layout->state ==
+      static_cast<std::uint8_t>(Game::Formation::UnitLayoutState::Defensive)) {
+    if (shape == Shape::Shell) {
+      return Indicator::Testudo;
+    }
+    if (shape == Shape::Arc) {
+      return Indicator::ShieldWall;
+    }
+  }
+  if (shape == Shape::Wedge) {
+    return Indicator::Wedge;
+  }
+  if (shape == Shape::LooseOrder) {
+    return Indicator::LooseOrder;
+  }
+  return std::nullopt;
+}
 
 auto resolved_individuals_per_unit(const Engine::Core::UnitComponent& unit_comp)
     -> int {
@@ -309,6 +351,48 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
     marker.focused = hovered;
     ground_marker(marker);
   }
+}
+
+void Renderer::enqueue_layout_indicator(const UnitRenderEntry& entry,
+                                        float focal_length_px) {
+  const auto* layouts = world_view().unit_layouts();
+  if (m_layout_indicator_count >= k_max_layout_indicators || layouts == nullptr ||
+      entry.entity == nullptr || entry.unit == nullptr || entry.unit->health <= 0 ||
+      entry.transform == nullptr || !order_markers_visible_for_owner(entry.owner_id)) {
+    return;
+  }
+  const auto indicator = formed_layout_indicator(*entry.entity, *layouts);
+  if (!indicator) {
+    return;
+  }
+
+  // Keep the glyph a fixed size on screen, lifting it clear of the order
+  // icon when both are present. Only on-screen anchors consume the budget.
+  const auto& position = entry.transform->position;
+  QVector3D anchor(position.x, position.y + entry.indicator_height, position.z);
+  const auto clip = m_view_proj * QVector4D(anchor, 1.0F);
+  if (clip.w() <= 0.0F || std::abs(clip.x()) > clip.w() ||
+      std::abs(clip.y()) > clip.w() || std::abs(clip.z()) > clip.w()) {
+    return;
+  }
+  constexpr float k_layout_pixels = 20.0F;
+  const float size = focal_length_px > 0.0F
+                         ? k_layout_pixels * clip.w() / focal_length_px
+                         : Render::Geom::indicator_world_size();
+  const float clearance = Game::Systems::activity_is_noteworthy(entry.activity)
+                              ? 0.5F * Render::Geom::indicator_world_size()
+                              : 0.0F;
+  anchor += m_billboard_up * (clearance + 0.6F * size);
+  QMatrix4x4 model;
+  model.setColumn(0, QVector4D(m_billboard_right * size, 0.0F));
+  model.setColumn(1, QVector4D(m_billboard_up * size, 0.0F));
+  model.setColumn(2, QVector4D(m_billboard_forward * size, 0.0F));
+  model.setColumn(3, QVector4D(anchor, 1.0F));
+  mode_indicator(model,
+                 static_cast<int>(*indicator),
+                 k_selected_marker_color,
+                 Render::Geom::k_indicator_alpha);
+  ++m_layout_indicator_count;
 }
 
 void Renderer::enqueue_activity_indicator(Engine::Core::EntityID entity_id,

@@ -48,6 +48,7 @@ auto combat_feedback_tick(Engine::Core::World& world,
   hit.anchor = event.target_id;
   hit.kind = FeedbackKind::Damage;
   hit.style = style;
+  hit.layout_impact = event.layout_impact;
   hit.x = transform->position.x;
   hit.y = label_height_of(*target, *transform);
   hit.z = transform->position.z;

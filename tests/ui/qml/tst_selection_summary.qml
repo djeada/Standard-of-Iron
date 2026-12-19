@@ -105,6 +105,71 @@ TestCase {
         summary.destroy();
     }
 
+    function test_unit_layout_is_separate_from_stance_and_army_order() {
+        var summary = makeSummary(1, makeGroups([{
+                        "typeKey": "swordsman",
+                        "count": 1
+                    }]));
+        var label = findChild(summary, "selectionFormation");
+        var hint = findChild(summary, "selectionLayoutHint");
+        verify(!label.visible);
+        summary.formation = {
+            "unit_layout": "testudo",
+            "layout_phase": "forming",
+            "layout_progress": 37,
+            "stance": "guard"
+        };
+        verify(label.visible);
+        verify(label.text.includes("Testudo") && label.text.includes("Guard"));
+        verify(hint.text.includes("37%") && !hint.text.includes("locked"));
+        summary.formation = Object.assign({}, summary.formation, {
+                "layout_phase": "formed",
+                "active": true,
+                "intent_display_name": "Line",
+                "cohesion": 0.8
+            });
+        verify(label.text.includes("Line") && label.text.includes("80%"));
+        verify(hint.text.includes("locked") && !hint.text.includes("37%"));
+        summary.formation = {
+            "unit_layout": "testudo",
+            "layout_phase": "breaking",
+            "layout_progress": 63,
+            "stance": "free"
+        };
+        verify(label.text.includes("Free") && !label.text.includes("Line"));
+        verify(hint.text.includes("63%") && !hint.text.includes("locked"));
+        summary.destroy();
+    }
+
+    function test_layout_cues_are_readable_without_colour() {
+        var summary = makeSummary(2, makeGroups([{
+                        "typeKey": "horse_swordsman",
+                        "count": 2
+                    }]));
+        var names = [];
+        for (var layout of ["testudo", "shield_wall", "wedge", "loose_order"]) {
+            summary.formation = {
+                "unit_layout": layout,
+                "layout_phase": "formed"
+            };
+            verify(summary.layoutLabel.length > 0 && summary.layoutHint.length > 0);
+            verify(names.indexOf(summary.layoutLabel) < 0);
+            names.push(summary.layoutLabel);
+        }
+        summary.formation = {
+            "unit_layout": "mixed",
+            "stance": "mixed",
+            "active": true,
+            "mixed_groups": true,
+            "intent_display_name": "Assault",
+            "cohesion": 0.95
+        };
+        verify(summary.orderLabel.includes("Mixed"));
+        verify(!summary.orderLabel.includes("95%"));
+        compare(summary.layoutHint, "");
+        summary.destroy();
+    }
+
     function test_no_selection_reports_empty() {
         var summary = makeSummary(0, []);
         verify(summary.empty);

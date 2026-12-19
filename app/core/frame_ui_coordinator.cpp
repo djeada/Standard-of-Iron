@@ -1,7 +1,6 @@
 #include "app/core/frame_ui_coordinator.h"
 
 #include <algorithm>
-#include <array>
 #include <optional>
 #include <vector>
 
@@ -13,7 +12,6 @@
 #include "game/accessibility/motion_settings.h"
 #include "game/core/component_core.h"
 #include "game/core/world.h"
-#include "game/formation/formation_frame.h"
 #include "game/map/terrain_service.h"
 #include "game/session/selection_service.h"
 #include "game/session/session_context.h"
@@ -331,10 +329,8 @@ void render_command_marks(
                                            context.commander_rally_preview_pos);
 
   if (context.formation_placement != nullptr) {
-    Render::GL::render_formation_slot_preview(
-        context.renderer, res, *context.formation_placement);
-    Render::GL::render_formation_arrow(
-        context.renderer, res, *context.formation_placement);
+    Render::GL::render_formation_preview(*context.renderer,
+                                         *context.formation_placement);
   }
 }
 
@@ -401,12 +397,12 @@ auto role_tint(Game::Formation::ArmyRole role) -> std::optional<QVector3D> {
   switch (role) {
   case ArmyRole::Ranged:
   case ArmyRole::Screen:
-    return QVector3D(0.45F, 0.95F, 0.45F);
+    return Game::Visuals::overlay_color(0x9FE2B2);
   case ArmyRole::LeftFlank:
   case ArmyRole::RightFlank:
-    return QVector3D(0.40F, 0.75F, 1.00F);
+    return Game::Visuals::overlay_color(0x94CBF5);
   case ArmyRole::Command:
-    return QVector3D(1.00F, 1.00F, 1.00F);
+    return Game::Visuals::overlay_color(0xFFF6DC);
   default:
     return std::nullopt;
   }
@@ -425,12 +421,15 @@ auto capture_formation_placement(
   auto const& formation = command_controller->formation();
 
   Render::GL::FormationPlacementInfo placement;
-  placement.position = formation.get_formation_placement_position();
+  const auto& preview = formation.formation_preview();
+  const bool single = preview.slot_list.size() == 1;
+  placement.position =
+      single ? preview.slot_list.front().world_position : preview.anchor;
   placement.position.setY(session->terrain().get_terrain_height(
       placement.position.x(), placement.position.z()));
-  placement.angle_degrees = formation.get_formation_facing_degrees();
+  placement.angle_degrees = single ? preview.slot_list.front().facing : preview.facing;
   placement.aim_distance = formation.get_formation_aim_distance();
-  placement.active = true;
+  placement.valid = preview.valid;
 
   const auto* nation = session->nations().get_nation_for_player(local_owner_id);
   if (nation != nullptr) {
@@ -438,22 +437,15 @@ auto capture_formation_placement(
         Game::Visuals::overlay_color(Game::Visuals::faction_accent(nation->id).light);
   }
 
-  const auto& preview = formation.formation_preview();
   placement.slot_markers.reserve(preview.slot_list.size());
   for (const auto& slot : preview.slot_list) {
     Render::GL::FormationSlotMarker marker;
-    float const x = std::max(0.6F, slot.half_width);
-    float const z = std::max(0.5F, slot.half_depth);
-    std::array const corners{QVector3D(x, 0.0F, z),
-                             QVector3D(-x, 0.0F, z),
-                             QVector3D(-x, 0.0F, -z),
-                             QVector3D(x, 0.0F, -z)};
-    for (std::size_t i = 0; i < corners.size(); ++i) {
-      QVector3D corner = slot.world_position + Game::Formation::planning::rotate_offset(
-                                                   corners[i], slot.facing);
-      corner.setY(session->terrain().get_terrain_height(corner.x(), corner.z()));
-      marker.corners[i] = corner;
-    }
+    marker.center = slot.world_position;
+    marker.center.setY(
+        session->terrain().get_terrain_height(marker.center.x(), marker.center.z()));
+    marker.half_width = slot.half_width;
+    marker.half_depth = slot.half_depth;
+    marker.facing = slot.facing;
     marker.tint = role_tint(slot.role);
     marker.blocked = slot.status == Game::Formation::SlotStatus::Blocked;
     marker.adjusted = slot.status == Game::Formation::SlotStatus::Adjusted;

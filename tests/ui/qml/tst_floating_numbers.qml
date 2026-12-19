@@ -102,6 +102,31 @@ TestCase {
                 }), "24");
     }
 
+    function test_layout_outcomes_only_caption_focused_rts_damage() {
+        var hit = tick({
+                "focused": true,
+                "incoming": true,
+                "layoutImpact": "shielded"
+            });
+        tryCompare(numbers, "activeTicks", 0, 4000);
+        testCase.pendingBatches = [[hit]];
+        tryCompare(numbers, "activeTicks", 1, 3000);
+        var playfield = findChild(numbers, "floatingNumbersPlayfield");
+        var shown = playfield.children[0].children[0];
+        compare(shown.caption, "Shielded");
+        compare(numbers.body_for(shown.event), "-12");
+        hit.layoutImpact = "exposed";
+        compare(numbers.label_for(hit), "Exposed");
+        hit.focused = false;
+        compare(numbers.label_for(hit), "");
+        hit.focused = true;
+        hit.style = "struck";
+        compare(numbers.label_for(hit), "");
+        hit.style = "tick";
+        delete hit.layoutImpact;
+        compare(numbers.label_for(hit), "");
+    }
+
     function test_health_put_back_always_reads_as_a_gain() {
         compare(numbers.body_for({
                     "kind": "heal",

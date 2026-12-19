@@ -258,8 +258,16 @@
         <translation>Automático</translation>
     </message>
     <message>
-        <source>%1 of %2 positions do not fit on this ground.</source>
-        <translation>%1 de %2 posiciones no caben en este terreno.</translation>
+        <source>Select troops to place a formation.</source>
+        <translation>Selecciona tropas para desplegar una formación.</translation>
+    </message>
+    <message>
+        <source>Could not submit the formation order.</source>
+        <translation>No se pudo enviar la orden de formación.</translation>
+    </message>
+    <message>
+        <source>Blocked positions (X) · %1 of %2. Try more open ground.</source>
+        <translation>Puestos bloqueados (X) · %1 de %2. Busca un terreno más despejado.</translation>
     </message>
 </context>
 <context>
@@ -4393,6 +4401,14 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <source>RESERVE</source>
         <translation>RESERVA</translation>
     </message>
+    <message>
+        <source>Shielded</source>
+        <translation>Con escudo</translation>
+    </message>
+    <message>
+        <source>Exposed</source>
+        <translation>Expuesto</translation>
+    </message>
 </context>
 <context>
     <name>FocusTarget</name>
@@ -4591,34 +4607,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
 <context>
     <name>FormationPanel</name>
     <message>
-        <source>The deployment this faction fights in by default. No setup needed.</source>
-        <translation>El despliegue con el que esta facción combate por defecto. No requiere preparación.</translation>
-    </message>
-    <message>
-        <source>Widest frontage. Best for meeting an advance head on.</source>
-        <translation>Frente más amplio. Ideal para recibir un avance de frente.</translation>
-    </message>
-    <message>
-        <source>Narrow and deep. Best for moving through gates and passes.</source>
-        <translation>Estrecha y profunda. Ideal para atravesar puertas y desfiladeros.</translation>
-    </message>
-    <message>
-        <source>A closed square facing out on every side, archers inside. Best for holding ground.</source>
-        <translation>Un cuadro cerrado que mira hacia fuera por todos los lados, con los tiradores dentro. Ideal para mantener el terreno.</translation>
-    </message>
-    <message>
-        <source>A wedge that drives its point into the enemy. Best for breaking a line.</source>
-        <translation>Una cuña que clava su punta en el enemigo. Ideal para quebrar una línea.</translation>
-    </message>
-    <message>
-        <source>Wide flanks that close around a target. Needs cavalry.</source>
-        <translation>Flancos amplios que se cierran sobre un objetivo. Necesita caballería.</translation>
-    </message>
-    <message>
-        <source>Engines protected behind infantry. Needs a siege engine.</source>
-        <translation>Máquinas protegidas tras la infantería. Necesita una máquina de asedio.</translation>
-    </message>
-    <message>
         <source>Frontage</source>
         <translation>Frente</translation>
     </message>
@@ -4711,10 +4699,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>%1 m</translation>
     </message>
     <message>
-        <source>Choose a formation</source>
-        <translation>Elige una formación</translation>
-    </message>
-    <message>
         <source>%1 · %2 units</source>
         <translation>%1 · %2 unidades</translation>
     </message>
@@ -4725,22 +4709,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     <message>
         <source>%1 × %2</source>
         <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <source>In place</source>
-        <translation>En posición</translation>
-    </message>
-    <message>
-        <source>%1 position(s) nudged to fit the ground.</source>
-        <translation>%1 posición(es) ajustada(s) para encajar en el terreno.</translation>
-    </message>
-    <message>
-        <source>Drag on the ground to set width and facing.</source>
-        <translation>Arrastra sobre el terreno para fijar la anchura y la orientación.</translation>
-    </message>
-    <message>
-        <source>Click to deploy · Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</source>
-        <translation>Clic para desplegar · Rueda para girar · Ctrl+rueda para la profundidad · Clic derecho o Esc para cancelar</translation>
     </message>
     <message>
         <source>Hide fine tuning</source>
@@ -4755,24 +4723,12 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Cuánto se extiende el despliegue antes de empezar a añadir filas detrás.</translation>
     </message>
     <message>
-        <source>How many ranks stand behind the front. Deeper hits harder but covers less ground.</source>
-        <translation>Cuántas filas se sitúan tras el frente. Más profundo golpea más fuerte pero cubre menos terreno.</translation>
-    </message>
-    <message>
-        <source>The gap between units. Tight holds shape better; loose loses less to area attacks.</source>
-        <translation>La separación entre unidades. Cerrada mantiene mejor la forma; abierta pierde menos ante ataques de área.</translation>
-    </message>
-    <message>
         <source>Which wing the cavalry weights. Split puts an equal body on each wing.</source>
         <translation>En qué ala se concentra la caballería. Repartida coloca un cuerpo igual en cada ala.</translation>
     </message>
     <message>
         <source>Cavalry wing</source>
         <translation>Ala de caballería</translation>
-    </message>
-    <message>
-        <source>Where archers and slingers stand. Skirmish sends them out ahead and pulls them back on contact.</source>
-        <translation>Dónde se sitúan arqueros y honderos. Hostigar los envía por delante y los repliega al contacto.</translation>
     </message>
     <message>
         <source>Missile troops</source>
@@ -4847,16 +4803,8 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Rueda para girar · Esc para cancelar</translation>
     </message>
     <message>
-        <source>Drag to face the formation · Release to deploy</source>
-        <translation>Arrastra para orientar la formación · Suelta para desplegar</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</source>
         <translation>Rueda para girar · Ctrl+rueda para la profundidad · Esc para cancelar</translation>
-    </message>
-    <message>
-        <source>Drag on the ground to set facing · Click to move</source>
-        <translation>Arrastra sobre el terreno para fijar la orientación · Clic para mover</translation>
     </message>
     <message>
         <source>Wheel to turn · Right-click or Esc to cancel</source>
@@ -4879,16 +4827,124 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Orientación (auto)</translation>
     </message>
     <message>
-        <source>Three lines of maniples with open lanes: principes cover the gaps of the hastati, triarii stand at the rear. Against elephants the lanes open straight through.</source>
-        <translation>Tres líneas de manípulos con pasillos abiertos: los príncipes cubren los huecos de los hastados y los triarios forman detrás. Ante los elefantes, los pasillos se abren de lado a lado.</translation>
+        <source>Blocked</source>
+        <translation>Bloqueado</translation>
     </message>
     <message>
-        <source>The centre bows toward the enemy and gives ground under pressure while the wings hold, then the wings wheel in on the enemy&apos;s flanks.</source>
-        <translation>El centro se curva hacia el enemigo y cede terreno bajo presión mientras las alas resisten; después las alas giran sobre los flancos enemigos.</translation>
+        <source>Partial fit</source>
+        <translation>Ajuste parcial</translation>
     </message>
     <message>
-        <source>War elephants spread out ahead of the main line. Needs elephants.</source>
-        <translation>Elefantes de guerra repartidos por delante de la línea principal. Requiere elefantes.</translation>
+        <source>Adjusted</source>
+        <translation>Ajustado</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Listo</translation>
+    </message>
+    <message>
+        <source>Choose another position or formation.</source>
+        <translation>Elige otra posición o formación.</translation>
+    </message>
+    <message>
+        <source>A diamond marks the position moved to fit the ground.</source>
+        <translation>Un rombo señala el puesto desplazado para adaptarse al terreno.</translation>
+    </message>
+    <message>
+        <source>Diamonds mark %1 positions moved to fit the ground.</source>
+        <translation>Los rombos señalan %1 puestos desplazados para adaptarse al terreno.</translation>
+    </message>
+    <message>
+        <source>The line narrowed to fit the ground.</source>
+        <translation>La línea se ha estrechado para adaptarse al terreno.</translation>
+    </message>
+    <message>
+        <source>The centre shifted to nearby open ground.</source>
+        <translation>El centro se ha desplazado a una zona despejada cercana.</translation>
+    </message>
+    <message>
+        <source>The arrow shows where this unit will face.</source>
+        <translation>La flecha indica hacia dónde mirará la unidad.</translation>
+    </message>
+    <message>
+        <source>Chevrons mark the front of each unit.</source>
+        <translation>Las marcas en V indican el frente de cada unidad.</translation>
+    </message>
+    <message>
+        <source>1–0 to choose · Drag to face · Release to deploy</source>
+        <translation>1–0 para elegir · Arrastra para orientar · Suelta para desplegar</translation>
+    </message>
+    <message>
+        <source>Click to move or drag to set facing</source>
+        <translation>Haz clic para mover o arrastra para orientar</translation>
+    </message>
+    <message>
+        <source>Click to deploy or drag to set width and facing</source>
+        <translation>Haz clic para desplegar o arrastra para fijar el ancho y la orientación</translation>
+    </message>
+    <message>
+        <source>Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</source>
+        <translation>Rueda para girar · Ctrl+rueda para la profundidad · Clic derecho o Esc para cancelar</translation>
+    </message>
+    <message>
+        <source>Arrange units by role using the selected doctrine.</source>
+        <translation>Organiza las unidades por función según la doctrina elegida.</translation>
+    </message>
+    <message>
+        <source>Cover a broad front with fewer ranks behind it.</source>
+        <translation>Cubre un frente amplio con menos filas detrás.</translation>
+    </message>
+    <message>
+        <source>Fit through narrow passes with fewer units abreast.</source>
+        <translation>Atraviesa pasos estrechos con menos unidades por fila.</translation>
+    </message>
+    <message>
+        <source>Face out around support units. Guard raises shields on eligible troops.</source>
+        <translation>Rodea a las unidades de apoyo mirando hacia fuera. Con Guardia, las tropas aptas alzan los escudos.</translation>
+    </message>
+    <message>
+        <source>Lead with a wedge. A narrow point puts fewer units in the front rank.</source>
+        <translation>Avanza en cuña. La punta estrecha deja menos unidades en primera fila.</translation>
+    </message>
+    <message>
+        <source>Curve the wings forward and place cavalry on the flanks.</source>
+        <translation>Curva las alas hacia delante y sitúa la caballería en los flancos.</translation>
+    </message>
+    <message>
+        <source>Place siege engines behind an infantry screen.</source>
+        <translation>Coloca las máquinas de asedio tras una pantalla de infantería.</translation>
+    </message>
+    <message>
+        <source>Deploy three staggered lines that open lanes for approaching elephants.</source>
+        <translation>Despliega tres líneas escalonadas que abren pasillos al acercarse los elefantes.</translation>
+    </message>
+    <message>
+        <source>The centre gives ground under pressure, then the wings turn inward.</source>
+        <translation>El centro cede bajo presión y luego las alas giran hacia dentro.</translation>
+    </message>
+    <message>
+        <source>Spread war elephants ahead of the main line.</source>
+        <translation>Distribuye los elefantes de guerra por delante de la línea principal.</translation>
+    </message>
+    <message>
+        <source>Army order · %1</source>
+        <translation>Orden del ejército · %1</translation>
+    </message>
+    <message>
+        <source>Slots fit</source>
+        <translation>Puestos aptos</translation>
+    </message>
+    <message>
+        <source>Change the depth of the formation where the chosen order allows it.</source>
+        <translation>Cambia la profundidad de la formación si la orden elegida lo permite.</translation>
+    </message>
+    <message>
+        <source>Loose spacing leaves wider gaps between units and needs more ground.</source>
+        <translation>La separación abierta deja más espacio entre unidades y requiere más terreno.</translation>
+    </message>
+    <message>
+        <source>Place archers and slingers in front of or behind the fighting line.</source>
+        <translation>Sitúa a los arqueros y honderos delante o detrás de la línea de combate.</translation>
     </message>
 </context>
 <context>
@@ -4922,16 +4978,8 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>%1 unidades</translation>
     </message>
     <message>
-        <source>Selection spans several formations.</source>
-        <translation>La selección abarca varias formaciones.</translation>
-    </message>
-    <message>
         <source>%1 slot(s) blocked by terrain.</source>
         <translation>%1 puesto(s) bloqueado(s) por el terreno.</translation>
-    </message>
-    <message>
-        <source>Formation</source>
-        <translation>Formación</translation>
     </message>
     <message>
         <source>Hide this readout</source>
@@ -4948,6 +4996,26 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     <message>
         <source>The line is marching as one body.</source>
         <translation>La línea marcha como un solo cuerpo.</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Varias órdenes de ejército</translation>
+    </message>
+    <message>
+        <source>Army order  ·  %1</source>
+        <translation>Orden del ejército  ·  %1</translation>
+    </message>
+    <message>
+        <source>Army formation</source>
+        <translation>Formación de ejército</translation>
+    </message>
+    <message>
+        <source>Select one formation to see its cohesion.</source>
+        <translation>Selecciona una sola formación para ver su cohesión.</translation>
+    </message>
+    <message>
+        <source>%1 · %2% cohesion · %3</source>
+        <translation>%1 · %2% de cohesión · %3</translation>
     </message>
 </context>
 <context>
@@ -6212,24 +6280,12 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Form.</translation>
     </message>
     <message>
-        <source>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</source>
-        <translation>Dispone las tropas de combate seleccionadas en línea, columna, cuña, cuadro o formaciones propias de su pueblo.</translation>
-    </message>
-    <message>
-        <source>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</source>
-        <translation>Pulsa Formación (o arrastra con el botón derecho sobre el suelo) para elegir forma, anchura y orientación.</translation>
-    </message>
-    <message>
         <source>Mixed groups</source>
         <translation>Grupos mixtos</translation>
     </message>
     <message>
         <source>Works even when builders or commanders are selected alongside your troops.</source>
         <translation>Funciona aunque haya constructores o comandantes seleccionados junto a tus tropas.</translation>
-    </message>
-    <message>
-        <source>Select at least two fighting units to form up</source>
-        <translation>Selecciona al menos dos unidades de combate para formar</translation>
     </message>
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
@@ -6240,16 +6296,36 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>La mayoría de los guardias persiguen a los enemigos en un radio de %1 y después vuelven al puesto.</translation>
     </message>
     <message>
-        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
-        <translation>Los espadachines romanos y cartagineses mantienen las filas. Haz clic derecho en el suelo para marchar con los escudos en alto.</translation>
-    </message>
-    <message>
         <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
         <translation>Pulsa Guardia de nuevo u ordena atacar. Una orden de movimiento libera a las tropas sin formación de escudos.</translation>
     </message>
     <message>
         <source>Hold keeps archers and spearmen in place.</source>
         <translation>Mantener hace que los arqueros y lanceros se queden en su sitio.</translation>
+    </message>
+    <message>
+        <source>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</source>
+        <translation>Los espadachines romanos forman una Testudo contra las flechas que llegan de cualquier dirección. Los cartagineses forman un Muro de escudos contra los ataques frontales. La protección comienza al trabar los escudos.</translation>
+    </message>
+    <message>
+        <source>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</source>
+        <translation>Orienta una unidad o agrupa varias en una formación de ejército. Guardia y Mantener permiten elegir la postura por separado.</translation>
+    </message>
+    <message>
+        <source>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</source>
+        <translation>Arrastra para trazar el frente. La flecha indica hacia dónde mira la formación. Con una sola unidad, arrastra en la dirección deseada.</translation>
+    </message>
+    <message>
+        <source>Select a troop to set its facing or several to form an army</source>
+        <translation>Selecciona una unidad para orientarla o varias para formar un ejército</translation>
+    </message>
+    <message>
+        <source>Face troop</source>
+        <translation>Orientar unidad</translation>
+    </message>
+    <message>
+        <source>Face</source>
+        <translation>Orientar</translation>
     </message>
 </context>
 <context>
@@ -7055,16 +7131,24 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <translation>Ocultar la tarjeta del tutorial</translation>
     </message>
     <message>
-        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
-        <translation>Elige Guardia y haz clic en el punto que quieras defender. La mayoría de las tropas persiguen a los enemigos cercanos y vuelven a su puesto. Los espadachines romanos forman una tortuga con los escudos sobre la cabeza. Los cartagineses forman un muro de escudos más rápido y abierto por arriba. Oriéntalos hacia los arqueros y haz clic derecho para avanzar con los escudos en alto. Ambas formaciones se mueven más despacio e infligen menos daño cuerpo a cuerpo. Pulsa Guardia de nuevo para abrir filas.</translation>
-    </message>
-    <message>
         <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and train healers and philosophers. Walls and gates shape the field; gates open for your own troops.</source>
         <translation>En los cuarteles se reclutan soldados y se almacenan suministros. En las casas crecen las familias y se crían civiles. Los constructores cosechan el grano de las granjas para obtener comida. Las torres de defensa disparan a todo lo que esté a su alcance. En los mercados se comercia. Los templos refuerzan la moral y forman a sanadores y filósofos. Las murallas y las puertas delimitan el campo de batalla. Las puertas se abren para tus tropas.</translation>
     </message>
     <message>
         <source>Choose soldiers at a barracks or healers and philosophers at a temple. You can have two philosophers in total, including those in training. Select a philosopher to research building upgrades. Recruits march out to the rally flag. Each costs reserve from the building&apos;s own pool as well as materials.</source>
         <translation>Elige soldados en los cuarteles o sanadores y filósofos en los templos. Puedes tener dos filósofos en total, incluidos los que se están formando. Selecciona a un filósofo para investigar mejoras de edificios. Los reclutas marchan hacia la bandera de reunión. Cada uno consume materiales y parte de la reserva del edificio.</translation>
+    </message>
+    <message>
+        <source>Layouts, stances and army orders</source>
+        <translation>Disposiciones, posturas y órdenes de ejército</translation>
+    </message>
+    <message>
+        <source>A troop’s layout arranges its soldiers. Mounted swordsmen lead with a wedge, while loose order spreads soldiers apart. Choose Face troop to set a single troop’s direction. With several troops, choose Formation and drag a front line. The arrow points forward, a diamond marks a shifted position and a cross marks blocked ground. Guard and Hold change how troops fight. Only a locked shield formation gives cover.</source>
+        <translation>La disposición de una unidad determina cómo se colocan sus soldados. Los espadachines a caballo avanzan en cuña, mientras que el orden abierto separa a los soldados. Elige Orientar unidad para indicar hacia dónde debe mirar una sola unidad. Si seleccionas varias, elige Formación y arrastra para trazar el frente. La flecha apunta hacia delante, el rombo indica un puesto desplazado y la cruz señala terreno bloqueado. Guardia y Mantener cambian la forma de combatir. Los escudos solo ofrecen cobertura cuando están trabados.</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</source>
+        <translation>Elige Guardia y haz clic en el punto que quieras defender. La mayoría de las tropas persiguen a los enemigos cercanos y vuelven a su puesto. Los espadachines romanos forman una Testudo con los escudos sobre la cabeza. Los cartagineses forman más rápido un Muro de escudos que deja la parte superior al descubierto. Orienta las tropas hacia los arqueros y haz clic derecho para marchar con los escudos en alto. Ambas formaciones avanzan más despacio e infligen menos daño cuerpo a cuerpo. Vuelve a pulsar Guardia para abrir filas. Junto a la cifra de daño, «Con escudo» indica que la formación redujo el daño y «Expuesto» indica que lo aumentó.</translation>
     </message>
 </context>
 <context>
@@ -7481,6 +7565,134 @@ Bonificaciones de veterano · %1</translation>
     <message>
         <source>Veterans %1/%2</source>
         <translation>Veteranos %1/%2</translation>
+    </message>
+    <message>
+        <source>Testudo</source>
+        <translation>Testudo</translation>
+    </message>
+    <message>
+        <source>Shield Wall</source>
+        <translation>Muro de escudos</translation>
+    </message>
+    <message>
+        <source>Wedge</source>
+        <translation>Cuña</translation>
+    </message>
+    <message>
+        <source>Loose order</source>
+        <translation>Orden abierto</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Columna</translation>
+    </message>
+    <message>
+        <source>Arc</source>
+        <translation>Arco</translation>
+    </message>
+    <message>
+        <source>Shell</source>
+        <translation>Caparazón</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Círculo</translation>
+    </message>
+    <message>
+        <source>Cluster</source>
+        <translation>Grupo compacto</translation>
+    </message>
+    <message>
+        <source>Ranks</source>
+        <translation>Filas</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation>Mixta</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Guardia</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Mantener</translation>
+    </message>
+    <message>
+        <source>Free</source>
+        <translation>Libre</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Varias órdenes de ejército</translation>
+    </message>
+    <message>
+        <source>Army order  %1  ·  %2% cohesion</source>
+        <translation>Orden del ejército  %1  ·  %2% de cohesión</translation>
+    </message>
+    <message>
+        <source>Mixed orders</source>
+        <translation>Varias órdenes</translation>
+    </message>
+    <message>
+        <source>Order  Moving on guard</source>
+        <translation>Orden  Marcha en guardia</translation>
+    </message>
+    <message>
+        <source>Order  %1</source>
+        <translation>Orden  %1</translation>
+    </message>
+    <message>
+        <source>Opening ranks %1%</source>
+        <translation>Abriendo filas %1%</translation>
+    </message>
+    <message>
+        <source>Disrupted · Regrouping %1%</source>
+        <translation>Desbaratada · Reagrupándose %1%</translation>
+    </message>
+    <message>
+        <source>Troops are changing layouts</source>
+        <translation>Las tropas están cambiando de disposición</translation>
+    </message>
+    <message>
+        <source>Raising shields %1% · Cover pending</source>
+        <translation>Alzando escudos %1% · Aún sin cobertura</translation>
+    </message>
+    <message>
+        <source>Forming up %1%</source>
+        <translation>Formando %1%</translation>
+    </message>
+    <message>
+        <source>Narrowing ranks to pass an obstacle</source>
+        <translation>Estrechando filas para sortear un obstáculo</translation>
+    </message>
+    <message>
+        <source>Shields locked · All-round missile cover, slower march and weaker attacks</source>
+        <translation>Escudos trabados · Protección contra proyectiles de todos lados, marcha lenta y ataques más débiles</translation>
+    </message>
+    <message>
+        <source>Shields locked · Strong front, exposed flanks and rear</source>
+        <translation>Escudos trabados · Frente fuerte, flancos y retaguardia expuestos</translation>
+    </message>
+    <message>
+        <source>Narrow leading point, wider ranks behind</source>
+        <translation>Punta estrecha con filas más anchas detrás</translation>
+    </message>
+    <message>
+        <source>Wider gaps between soldiers take more ground</source>
+        <translation>Una mayor separación entre soldados requiere más terreno</translation>
+    </message>
+    <message>
+        <source>Guard forms a Testudo against volleys</source>
+        <translation>Con Guardia, forma una Testudo contra las salvas</translation>
+    </message>
+    <message>
+        <source>Guard forms a Shield Wall · Face incoming fire</source>
+        <translation>Con Guardia, forma un Muro de escudos · Encara los disparos</translation>
+    </message>
+    <message>
+        <source>Layout  %1  ·  Stance  %2</source>
+        <translation>Disposición  %1  ·  Postura  %2</translation>
     </message>
 </context>
 <context>

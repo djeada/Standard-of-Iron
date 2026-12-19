@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "game/core/entity.h"
+#include "game/core/event_manager.h"
 
 namespace App::Core {
 
@@ -40,6 +41,7 @@ struct WorldFeedbackTick {
 
   FeedbackKind kind = FeedbackKind::Damage;
   FeedbackStyle style = FeedbackStyle::Tick;
+  Engine::Core::LayoutImpact layout_impact = Engine::Core::LayoutImpact::Neutral;
 
   int amount = 0;
   float severity = 0.0F;

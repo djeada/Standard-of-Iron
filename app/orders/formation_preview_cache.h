@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QVariantMap>
 #include <QVector3D>
 
 #include <vector>
@@ -23,6 +24,10 @@ public:
     return m_plan;
   }
 
+  [[nodiscard]] auto unavailable_reasons() const -> const QVariantMap& {
+    return m_unavailable_reasons;
+  }
+
   [[nodiscard]] auto refresh(Engine::Core::World* world,
                              const Game::Formation::ArmyFormationRequest& request,
                              bool placing) -> Refresh;
@@ -32,7 +37,10 @@ public:
   void clear();
 
 private:
+  void update_availability();
+
   Game::Formation::ArmyFormationPlan m_plan;
+  QVariantMap m_unavailable_reasons;
   std::vector<Game::Formation::ArmyFormationMember> m_members;
   Game::Formation::ArmyFormationLayout m_layout;
   bool m_layout_valid = false;

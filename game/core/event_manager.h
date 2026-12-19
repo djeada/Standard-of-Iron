@@ -570,6 +570,13 @@ public:
   int owner_id;
 };
 
+// How the defender's unit layout changed the damage of this particular hit.
+enum class LayoutImpact : std::uint8_t {
+  Neutral,
+  Shielded,
+  Exposed
+};
+
 class CombatHitEvent : public Event {
 public:
   CombatHitEvent(EntityID attacker_id,
@@ -582,7 +589,8 @@ public:
                  bool target_is_structure = false,
                  int men_felled = 0,
                  bool on_shield = false,
-                 std::optional<QVector3D> contact_point = std::nullopt)
+                 std::optional<QVector3D> contact_point = std::nullopt,
+                 LayoutImpact layout_impact = LayoutImpact::Neutral)
       : attacker_id(attacker_id)
       , target_id(target_id)
       , damage(damage)
@@ -593,7 +601,8 @@ public:
       , target_is_structure(target_is_structure)
       , men_felled(men_felled)
       , on_shield(on_shield)
-      , contact_point(contact_point) {}
+      , contact_point(contact_point)
+      , layout_impact(layout_impact) {}
   EntityID attacker_id;
   EntityID target_id;
   int damage;
@@ -608,6 +617,7 @@ public:
   bool on_shield;
   // Where the weapon met the body, when the blow was traced to one.
   std::optional<QVector3D> contact_point;
+  LayoutImpact layout_impact;
   [[nodiscard]] auto get_type_name() const -> const char* override {
     return "COMBAT_HIT";
   }

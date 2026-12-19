@@ -206,7 +206,7 @@ auto impact_cue_for(const Engine::Core::World* world,
   if (is_siege_engine(event.attacker_type)) {
     return Cue::k_combat_hit_siege;
   }
-  if (event.on_shield) {
+  if (event.on_shield || event.layout_impact == Engine::Core::LayoutImpact::Shielded) {
     return Cue::k_combat_hit_shield;
   }
   switch (event.attacker_type) {

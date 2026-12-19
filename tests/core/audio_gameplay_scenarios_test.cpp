@@ -24,6 +24,7 @@
 #include "game/core/entity.h"
 #include "game/core/local_audience.h"
 #include "game/core/world.h"
+#include "game/formation/unit_layout.h"
 #include "game/map/map_definition.h"
 #include "game/map/terrain_service.h"
 #include "game/render_bridge/selection_controller.h"
@@ -308,6 +309,27 @@ TEST_F(AudioGameplayScenarioTest, ABlowTurnedOnAShieldSoundsLikeAShield) {
       << "a turned blow must be told apart from one that landed";
   EXPECT_EQ(requests(Game::Audio::Cue::k_combat_hit_sword), 0U)
       << "the shield took it: the blade-on-body sound has no business here";
+}
+
+TEST_F(AudioGameplayScenarioTest, AShieldWallUsesOneThrottledCueForSimultaneousBlows) {
+  auto* attacker = add_soldier(k_enemy_owner, Game::Units::SpawnType::Spearman, 0.0F);
+  auto* wall = add_soldier(k_local_owner, Game::Units::SpawnType::Swordsman, 0.0F);
+  attacker->get_component<Engine::Core::TransformComponent>()->position.z = 3.0F;
+  wall->get_component<Engine::Core::UnitComponent>()->nation_id =
+      Game::Systems::NationID::Carthage;
+  auto* layout = wall->add_component<Engine::Core::UnitLayoutStateComponent>();
+  layout->state =
+      static_cast<std::uint8_t>(Game::Formation::UnitLayoutState::Defensive);
+
+  Game::Audio::Clock::use_rendered_time(true);
+  for (int i = 0; i < 4; ++i) {
+    Game::Systems::Combat::apply_unit_damage(&m_world, wall, 10, attacker->get_id());
+  }
+  Game::Audio::Clock::use_rendered_time(false);
+  auto const* cue = Game::Audio::Cue::k_combat_hit_shield;
+  EXPECT_TRUE(heard(cue));
+  EXPECT_EQ(CueTrace::instance().record_for(cue).accepted, 1U);
+  EXPECT_EQ(requests(Game::Audio::Cue::k_combat_hit_spear), 0U);
 }
 
 TEST_F(AudioGameplayScenarioTest, ACommandersBlowSoundsLikeTheWeaponHeSwings) {

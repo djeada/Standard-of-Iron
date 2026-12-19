@@ -64,11 +64,12 @@ HintCard {
     }
 
     hintId: "formation_readout"
-    title: qsTr("Formation")
+    title: mixed_groups ? qsTr("Mixed army orders") : status.intent_display_name ? qsTr("Army order  ·  %1").arg(status.intent_display_name) : qsTr("Army formation")
     closeTooltip: qsTr("Hide this readout")
     allowSuppress: false
     accent: phase_tone
-    hoverTooltip: phase_hint
+    hoverTooltip: mixed_groups ? qsTr("Select one formation to see its cohesion.") : phase_hint
+    Accessible.description: mixed_groups ? hoverTooltip : qsTr("%1 · %2% cohesion · %3").arg(phase_label).arg(Math.round(cohesion * 100)).arg(phase_hint)
     gate: has_formation && any_selected
 
     implicitWidth: content_width + Design.Metrics.space12 * 2
@@ -104,6 +105,7 @@ HintCard {
     }
 
     RowLayout {
+        visible: !statusBadge.mixed_groups
         Layout.fillWidth: true
         spacing: Design.Metrics.space8
 
@@ -125,6 +127,7 @@ HintCard {
     }
 
     Design.IronProgressBar {
+        visible: !statusBadge.mixed_groups
         Layout.fillWidth: true
         fillColor: statusBadge.phase_tone
         from: 0
@@ -133,6 +136,7 @@ HintCard {
     }
 
     RowLayout {
+        visible: !statusBadge.mixed_groups
         Layout.fillWidth: true
         spacing: Design.Metrics.space8
 
@@ -158,7 +162,7 @@ HintCard {
         color: Design.Theme.warning
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.caption
-        text: statusBadge.mixed_groups ? qsTr("Selection spans several formations.") : qsTr("%1 slot(s) blocked by terrain.").arg(statusBadge.blocked_slots)
+        text: statusBadge.mixed_groups ? qsTr("Select one formation to see its cohesion.") : qsTr("%1 slot(s) blocked by terrain.").arg(statusBadge.blocked_slots)
         visible: statusBadge.mixed_groups || statusBadge.blocked_slots > 0
         wrapMode: Text.WordWrap
     }

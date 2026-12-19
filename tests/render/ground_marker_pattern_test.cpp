@@ -2,9 +2,12 @@
 #include <gtest/gtest.h>
 #include <set>
 #include <tuple>
+#include <variant>
 
 #include "game/accessibility/team_identity.h"
+#include "render/frame/submitter.h"
 #include "render/geom/ground_marker_pattern.h"
+#include "render/overlay/formation_arrow.h"
 
 namespace {
 
@@ -89,4 +92,57 @@ TEST(GroundMarkerPattern, GeometrySpanCoversEveryPatternFeature) {
           << "ticks would fall outside the marker mesh";
     }
   }
+}
+
+TEST(FormationPreview, OneGroundMarkPerSlotAndOneFittedFacingArrow) {
+  using namespace Render::GL;
+  DrawQueue queue;
+  QueueSubmitter renderer(&queue);
+  FormationPlacementInfo plan;
+  plan.valid = true;
+  plan.position = QVector3D(1, 2, 3);
+  plan.angle_degrees = 90.0F;
+  plan.aim_distance = 8.0F;
+  FormationSlotMarker slot;
+  slot.center = QVector3D(4, 2, 6);
+  slot.facing = 45.0F;
+  slot.half_width = 3.0F;
+  slot.half_depth = 1.5F;
+  plan.slot_markers.push_back(slot);
+  slot.adjusted = true;
+  plan.slot_markers.push_back(slot);
+  slot.blocked = true;
+  plan.slot_markers.push_back(slot);
+  render_formation_preview(renderer, plan);
+  ASSERT_EQ(queue.size(), 4U);
+  auto mark = [&](std::size_t i) {
+    return std::get<GroundMarkerCmd>(queue.items()[i]);
+  };
+  EXPECT_EQ(mark(0).shape, GroundMarkerShape::Slot);
+  EXPECT_EQ(mark(0).center, slot.center);
+  EXPECT_EQ(mark(0).outer_radius, slot.half_width);
+  EXPECT_EQ(mark(0).half_depth, slot.half_depth);
+  EXPECT_EQ(mark(0).facing_degrees, slot.facing);
+  EXPECT_EQ(mark(1).shape, GroundMarkerShape::Adjusted);
+  EXPECT_EQ(mark(2).shape, GroundMarkerShape::Blocked);
+  EXPECT_EQ(mark(3).shape, GroundMarkerShape::Facing);
+  EXPECT_EQ(mark(3).facing_degrees, 90.0F);
+  EXPECT_NEAR(mark(3).center.x(), 5.0F, 1.0e-5F);
+  EXPECT_NEAR(mark(3).center.z(), 3.0F, 1.0e-5F);
+  EXPECT_EQ(mark(3).half_depth, 4.0F);
+  queue.sort_for_batching();
+  EXPECT_EQ(queue.prepared_batches().size(), 1U);
+}
+
+TEST(FormationPreview, InvalidPlanHasACrossInsteadOfAnArrowEvenWithoutSlots) {
+  using namespace Render::GL;
+  DrawQueue queue;
+  QueueSubmitter renderer(&queue);
+  FormationPlacementInfo plan;
+  plan.position = QVector3D(-4, 0, 7);
+  render_formation_preview(renderer, plan);
+  ASSERT_EQ(queue.size(), 1U);
+  const auto& marker = std::get<GroundMarkerCmd>(queue.items().front());
+  EXPECT_EQ(marker.shape, GroundMarkerShape::Blocked);
+  EXPECT_EQ(marker.center, plan.position);
 }

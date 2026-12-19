@@ -82,22 +82,13 @@ void ModeIndicatorPipeline::draw_indicators(const PreparedBatch& prepared,
   const auto& queue = context.queue;
   const float animation_time = context.frame.animation_time;
 
-  auto resolve_glyph = [](int mode_type) -> Mesh* {
-    auto const index = static_cast<std::size_t>(mode_type);
-    if (index >= Render::Geom::k_indicator_kind_count) {
-      return nullptr;
-    }
-    return Render::Geom::ModeIndicator::mesh_for(
-        static_cast<Render::Geom::IndicatorKind>(index));
-  };
-
   if (prepared.kind == PreparedBatchKind::ModeIndicatorInstanced &&
       instancing != nullptr && instancing->is_initialized() &&
       m_instanced_shader != nullptr) {
     const auto& first_mc =
         std::get<ModeIndicatorCmdIndex>(queue.get_sorted(prepared.start));
 
-    Mesh* const batch_mesh = resolve_glyph(first_mc.mode_type);
+    Mesh* const batch_mesh = Render::Geom::ModeIndicator::mesh_for(first_mc.mode_type);
     if (batch_mesh != nullptr) {
       GL::Shader* inst_shader = m_instanced_shader;
       inst_shader->use();
@@ -125,7 +116,7 @@ void ModeIndicatorPipeline::draw_indicators(const PreparedBatch& prepared,
   }
 
   const auto& mc = std::get<ModeIndicatorCmdIndex>(queue.get_sorted(prepared.start));
-  Mesh* const indicator_mesh = resolve_glyph(mc.mode_type);
+  Mesh* const indicator_mesh = Render::Geom::ModeIndicator::mesh_for(mc.mode_type);
   if (indicator_mesh == nullptr) {
     return;
   }

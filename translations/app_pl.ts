@@ -258,8 +258,16 @@
         <translation>Automatycznie</translation>
     </message>
     <message>
-        <source>%1 of %2 positions do not fit on this ground.</source>
-        <translation>%1 z %2 pozycji nie mieści się na tym terenie.</translation>
+        <source>Select troops to place a formation.</source>
+        <translation>Zaznacz oddziały, by ustawić je w szyku.</translation>
+    </message>
+    <message>
+        <source>Could not submit the formation order.</source>
+        <translation>Nie udało się wydać rozkazu ustawienia w szyku.</translation>
+    </message>
+    <message>
+        <source>Blocked positions (X) · %1 of %2. Try more open ground.</source>
+        <translation>Zablokowane pozycje (X) · %1 z %2. Wybierz bardziej otwarty teren.</translation>
     </message>
 </context>
 <context>
@@ -4394,6 +4402,14 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <source>RESERVE</source>
         <translation>REZERWA</translation>
     </message>
+    <message>
+        <source>Shielded</source>
+        <translation>Osłonięty</translation>
+    </message>
+    <message>
+        <source>Exposed</source>
+        <translation>Odsłonięty</translation>
+    </message>
 </context>
 <context>
     <name>FocusTarget</name>
@@ -4604,56 +4620,12 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Kółko obraca · Esc anuluje</translation>
     </message>
     <message>
-        <source>Drag to face the formation · Release to deploy</source>
-        <translation>Przeciągnij, by obrócić szyk · Puść, by go rozstawić</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</source>
         <translation>Kółko obraca · Ctrl+kółko zmienia głębokość · Esc anuluje</translation>
     </message>
     <message>
-        <source>Drag on the ground to set facing · Click to move</source>
-        <translation>Przeciągnij po ziemi, by ustawić kierunek · Kliknij, by przesunąć</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Right-click or Esc to cancel</source>
         <translation>Kółko obraca · Prawy przycisk lub Esc anuluje</translation>
-    </message>
-    <message>
-        <source>Drag on the ground to set width and facing.</source>
-        <translation>Przeciągnij po ziemi, by ustawić szerokość i kierunek.</translation>
-    </message>
-    <message>
-        <source>Click to deploy · Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</source>
-        <translation>Kliknij, by rozstawić · Kółko obraca · Ctrl+kółko zmienia głębokość · Prawy przycisk lub Esc anuluje</translation>
-    </message>
-    <message>
-        <source>The deployment this faction fights in by default. No setup needed.</source>
-        <translation>Szyk, w którym ta frakcja walczy domyślnie. Nic nie trzeba ustawiać.</translation>
-    </message>
-    <message>
-        <source>Widest frontage. Best for meeting an advance head on.</source>
-        <translation>Najszerszy front. Najlepszy do przyjęcia natarcia od czoła.</translation>
-    </message>
-    <message>
-        <source>Narrow and deep. Best for moving through gates and passes.</source>
-        <translation>Wąska i głęboka. Najlepsza do przechodzenia przez bramy i przełęcze.</translation>
-    </message>
-    <message>
-        <source>A closed square facing out on every side, archers inside. Best for holding ground.</source>
-        <translation>Zamknięty czworobok zwrócony na zewnątrz z każdej strony, strzelcy w środku. Najlepszy do utrzymania terenu.</translation>
-    </message>
-    <message>
-        <source>A wedge that drives its point into the enemy. Best for breaking a line.</source>
-        <translation>Klin wbijający ostrze w nieprzyjaciela. Najlepszy do przełamania linii.</translation>
-    </message>
-    <message>
-        <source>Wide flanks that close around a target. Needs cavalry.</source>
-        <translation>Szerokie skrzydła, które zamykają się wokół celu. Wymaga jazdy.</translation>
-    </message>
-    <message>
-        <source>Engines protected behind infantry. Needs a siege engine.</source>
-        <translation>Machiny osłonięte za piechotą. Wymaga machiny oblężniczej.</translation>
     </message>
     <message>
         <source>%1 m</source>
@@ -4666,10 +4638,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Position unit</source>
         <translation>Ustaw jednostkę</translation>
-    </message>
-    <message>
-        <source>Choose a formation</source>
-        <translation>Wybierz szyk</translation>
     </message>
     <message>
         <source>%1 · %2 units</source>
@@ -4700,14 +4668,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Kierunek (auto)</translation>
     </message>
     <message>
-        <source>In place</source>
-        <translation>Na miejscu</translation>
-    </message>
-    <message>
-        <source>%1 position(s) nudged to fit the ground.</source>
-        <translation>Pozycje przesunięte, by zmieściły się na terenie: %1.</translation>
-    </message>
-    <message>
         <source>Hide fine tuning</source>
         <translation>Ukryj dostrajanie</translation>
     </message>
@@ -4732,20 +4692,12 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Szeroko</translation>
     </message>
     <message>
-        <source>How many ranks stand behind the front. Deeper hits harder but covers less ground.</source>
-        <translation>Ile szeregów stoi za czołem. Głębszy uderza mocniej, ale zajmuje mniej terenu.</translation>
-    </message>
-    <message>
         <source>Shallow</source>
         <translation>Płytko</translation>
     </message>
     <message>
         <source>Deep</source>
         <translation>Głęboko</translation>
-    </message>
-    <message>
-        <source>The gap between units. Tight holds shape better; loose loses less to area attacks.</source>
-        <translation>Odstęp między jednostkami. Ciasny lepiej trzyma kształt; luźny mniej traci od ataków obszarowych.</translation>
     </message>
     <message>
         <source>Spacing</source>
@@ -4782,10 +4734,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Split</source>
         <translation>Podział</translation>
-    </message>
-    <message>
-        <source>Where archers and slingers stand. Skirmish sends them out ahead and pulls them back on contact.</source>
-        <translation>Gdzie stoją łucznicy i procarze. Harce wysyłają ich przodem i cofają przy kontakcie.</translation>
     </message>
     <message>
         <source>Missile troops</source>
@@ -4880,16 +4828,124 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Przywróć domyślny dla frakcji</translation>
     </message>
     <message>
-        <source>Three lines of maniples with open lanes: principes cover the gaps of the hastati, triarii stand at the rear. Against elephants the lanes open straight through.</source>
-        <translation>Trzy linie manipułów z otwartymi przejściami: principes zasłaniają luki hastati, triarii stoją z tyłu. Przeciw słoniom przejścia otwierają się na wylot.</translation>
+        <source>Blocked</source>
+        <translation>Zablokowano</translation>
     </message>
     <message>
-        <source>The centre bows toward the enemy and gives ground under pressure while the wings hold, then the wings wheel in on the enemy&apos;s flanks.</source>
-        <translation>Środek wygina się ku wrogowi i pod naporem ustępuje pola, a skrzydła trwają; potem skrzydła zawijają na flanki wroga.</translation>
+        <source>Partial fit</source>
+        <translation>Częściowo</translation>
     </message>
     <message>
-        <source>War elephants spread out ahead of the main line. Needs elephants.</source>
-        <translation>Słonie bojowe rozstawione przed główną linią. Wymaga słoni.</translation>
+        <source>Adjusted</source>
+        <translation>Dopasowano</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Gotowe</translation>
+    </message>
+    <message>
+        <source>Choose another position or formation.</source>
+        <translation>Wybierz inną pozycję lub inny szyk.</translation>
+    </message>
+    <message>
+        <source>A diamond marks the position moved to fit the ground.</source>
+        <translation>Romb oznacza pozycję przesuniętą ze względu na teren.</translation>
+    </message>
+    <message>
+        <source>Diamonds mark %1 positions moved to fit the ground.</source>
+        <translation>Romby oznaczają pozycje przesunięte ze względu na teren (%1).</translation>
+    </message>
+    <message>
+        <source>The line narrowed to fit the ground.</source>
+        <translation>Linia została zwężona, by zmieściła się na tym terenie.</translation>
+    </message>
+    <message>
+        <source>The centre shifted to nearby open ground.</source>
+        <translation>Środek szyku przesunięto na pobliski otwarty teren.</translation>
+    </message>
+    <message>
+        <source>The arrow shows where this unit will face.</source>
+        <translation>Strzałka pokazuje, w którą stronę zwróci się ta jednostka.</translation>
+    </message>
+    <message>
+        <source>Chevrons mark the front of each unit.</source>
+        <translation>Szewrony wskazują przód każdej jednostki.</translation>
+    </message>
+    <message>
+        <source>1–0 to choose · Drag to face · Release to deploy</source>
+        <translation>1–0 wybór szyku · Przeciągnij, by obrócić · Puść, by rozstawić</translation>
+    </message>
+    <message>
+        <source>Click to move or drag to set facing</source>
+        <translation>Kliknij, by przesunąć, lub przeciągnij, by ustawić kierunek</translation>
+    </message>
+    <message>
+        <source>Click to deploy or drag to set width and facing</source>
+        <translation>Kliknij, by rozstawić, lub przeciągnij, by ustawić szerokość i kierunek</translation>
+    </message>
+    <message>
+        <source>Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel</source>
+        <translation>Kółko obraca · Ctrl+kółko zmienia głębokość · Prawy przycisk lub Esc anuluje</translation>
+    </message>
+    <message>
+        <source>Arrange units by role using the selected doctrine.</source>
+        <translation>Rozstaw jednostki według ich ról zgodnie z wybraną doktryną.</translation>
+    </message>
+    <message>
+        <source>Cover a broad front with fewer ranks behind it.</source>
+        <translation>Rozciągnij linię frontu, zmniejszając liczbę szeregów.</translation>
+    </message>
+    <message>
+        <source>Fit through narrow passes with fewer units abreast.</source>
+        <translation>Ustaw mniej jednostek obok siebie, by pokonać wąskie przejścia.</translation>
+    </message>
+    <message>
+        <source>Face out around support units. Guard raises shields on eligible troops.</source>
+        <translation>Otocz jednostki wsparcia, kierując front na zewnątrz. Część oddziałów podnosi tarcze na rozkaz „Strzeż”.</translation>
+    </message>
+    <message>
+        <source>Lead with a wedge. A narrow point puts fewer units in the front rank.</source>
+        <translation>Ustaw wojsko w klin. W wąskim pierwszym szeregu zmieści się mniej jednostek.</translation>
+    </message>
+    <message>
+        <source>Curve the wings forward and place cavalry on the flanks.</source>
+        <translation>Wysuń skrzydła łukiem do przodu i rozstaw jazdę na flankach.</translation>
+    </message>
+    <message>
+        <source>Place siege engines behind an infantry screen.</source>
+        <translation>Ustaw machiny oblężnicze za osłoną piechoty.</translation>
+    </message>
+    <message>
+        <source>Deploy three staggered lines that open lanes for approaching elephants.</source>
+        <translation>Ustaw trzy linie w szachownicę, by otworzyły przejścia dla nadciągających słoni.</translation>
+    </message>
+    <message>
+        <source>The centre gives ground under pressure, then the wings turn inward.</source>
+        <translation>Środek ustępuje pod naporem, a potem skrzydła skręcają do wewnątrz.</translation>
+    </message>
+    <message>
+        <source>Spread war elephants ahead of the main line.</source>
+        <translation>Rozstaw słonie bojowe w odstępach przed główną linią.</translation>
+    </message>
+    <message>
+        <source>Army order · %1</source>
+        <translation>Szyk armii · %1</translation>
+    </message>
+    <message>
+        <source>Slots fit</source>
+        <translation>Miejsca w szyku</translation>
+    </message>
+    <message>
+        <source>Change the depth of the formation where the chosen order allows it.</source>
+        <translation>Zmień głębokość szyku, jeśli pozwala na to wybrane ustawienie.</translation>
+    </message>
+    <message>
+        <source>Loose spacing leaves wider gaps between units and needs more ground.</source>
+        <translation>Luźne ustawienie zwiększa odstępy między jednostkami i wymaga więcej miejsca.</translation>
+    </message>
+    <message>
+        <source>Place archers and slingers in front of or behind the fighting line.</source>
+        <translation>Ustaw łuczników i procarzy przed linią walki lub za nią.</translation>
     </message>
 </context>
 <context>
@@ -4915,10 +4971,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Jednostki wciąż zajmują swoje miejsca.</translation>
     </message>
     <message>
-        <source>Formation</source>
-        <translation>Szyk</translation>
-    </message>
-    <message>
         <source>Hide this readout</source>
         <translation>Ukryj ten odczyt</translation>
     </message>
@@ -4929,10 +4981,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>%1 units</source>
         <translation>jednostki: %1</translation>
-    </message>
-    <message>
-        <source>Selection spans several formations.</source>
-        <translation>Zaznaczenie obejmuje kilka szyków.</translation>
     </message>
     <message>
         <source>%1 slot(s) blocked by terrain.</source>
@@ -4949,6 +4997,26 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>The line is marching as one body.</source>
         <translation>Linia maszeruje jak jeden organizm.</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Różne szyki armii</translation>
+    </message>
+    <message>
+        <source>Army order  ·  %1</source>
+        <translation>Szyk armii  ·  %1</translation>
+    </message>
+    <message>
+        <source>Army formation</source>
+        <translation>Szyk armii</translation>
+    </message>
+    <message>
+        <source>Select one formation to see its cohesion.</source>
+        <translation>Zaznacz jeden szyk, by zobaczyć jego spójność.</translation>
+    </message>
+    <message>
+        <source>%1 · %2% cohesion · %3</source>
+        <translation>%1 · spójność %2% · %3</translation>
     </message>
 </context>
 <context>
@@ -6215,24 +6283,12 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Szyk</translation>
     </message>
     <message>
-        <source>Arrange the selected fighting troops into line, column, wedge, square, or faction formations.</source>
-        <translation>Ustawia wybrane oddziały bojowe w linię, kolumnę, klin, czworobok lub szyk właściwy dla frakcji.</translation>
-    </message>
-    <message>
-        <source>Press Formation (or right-drag on the ground) to choose a shape, width, and facing.</source>
-        <translation>Naciśnij Szyk (lub przeciągnij prawym przyciskiem po ziemi), by wybrać kształt, szerokość i kierunek.</translation>
-    </message>
-    <message>
         <source>Mixed groups</source>
         <translation>Grupy mieszane</translation>
     </message>
     <message>
         <source>Works even when builders or commanders are selected alongside your troops.</source>
         <translation>Działa także, gdy razem z wojskiem zaznaczeni są budowniczowie lub dowódcy.</translation>
-    </message>
-    <message>
-        <source>Select at least two fighting units to form up</source>
-        <translation>Wybierz co najmniej dwa oddziały bojowe, by sformować szyk</translation>
     </message>
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
@@ -6243,16 +6299,36 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Większość strażników ściga wrogów w promieniu %1 od posterunku, po czym wraca.</translation>
     </message>
     <message>
-        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
-        <translation>Rzymscy i kartagińscy miecznicy trzymają szyk. Kliknij teren prawym przyciskiem, by ruszyli z uniesionymi tarczami.</translation>
-    </message>
-    <message>
         <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
         <translation>Ponownie wybierz „Strzeż” lub zaatakuj. Rozkaz ruchu zwalnia ze straży oddziały bez szyku obronnego.</translation>
     </message>
     <message>
         <source>Hold keeps archers and spearmen in place.</source>
         <translation>Rozkaz „Trzymaj” zatrzymuje łuczników i włóczników w miejscu.</translation>
+    </message>
+    <message>
+        <source>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</source>
+        <translation>Rzymscy miecznicy tworzą żółwia, który chroni przed strzałami ze wszystkich stron. Kartagińscy miecznicy tworzą ścianę tarcz chroniącą przed atakami od frontu. Ochrona działa od chwili zwarcia tarcz.</translation>
+    </message>
+    <message>
+        <source>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</source>
+        <translation>Obróć jeden oddział lub ustaw kilka oddziałów w szyku armii. Postawę zmieniasz osobno rozkazami „Strzeż” i „Trzymaj”.</translation>
+    </message>
+    <message>
+        <source>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</source>
+        <translation>Przeciągnij linię, by ustawić szerokość frontu. Strzałka wskazuje przód. Dla jednego oddziału przeciągnij w wybranym kierunku.</translation>
+    </message>
+    <message>
+        <source>Select a troop to set its facing or several to form an army</source>
+        <translation>Zaznacz jeden oddział, by go obrócić, lub kilka, by ustawić je w szyku armii</translation>
+    </message>
+    <message>
+        <source>Face troop</source>
+        <translation>Obróć oddział</translation>
+    </message>
+    <message>
+        <source>Face</source>
+        <translation>Obróć</translation>
     </message>
 </context>
 <context>
@@ -7058,16 +7134,24 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
         <translation>Ukryj kartę samouczka</translation>
     </message>
     <message>
-        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
-        <translation>Wybierz „Strzeż” i kliknij miejsce do obrony. Większość oddziałów ściga pobliskich wrogów i wraca na stanowisko. Rzymscy miecznicy tworzą żółwia, osłaniając się tarczami od góry. Kartagińczycy tworzą szybszy mur tarcz bez osłony od góry. Skieruj szyk w stronę łuczników i kliknij prawym przyciskiem, by ruszyć z podniesionymi tarczami. Oba szyki poruszają się wolniej i zadają mniej obrażeń w zwarciu. Ponownie wybierz „Strzeż”, aby rozluźnić szeregi.</translation>
-    </message>
-    <message>
         <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and train healers and philosophers. Walls and gates shape the field; gates open for your own troops.</source>
         <translation>W koszarach rekrutujesz żołnierzy i przechowujesz zapasy. W domach powstają rodziny i dorastają cywile. Budowniczowie zbierają zboże na farmach, aby pozyskać żywność. Wieże obronne ostrzeliwują wszystko w zasięgu. Na targowiskach prowadzisz handel. Świątynie podnoszą morale oraz szkolą uzdrowicieli i filozofów. Mury i bramy kształtują pole bitwy. Bramy otwierają się dla twoich wojsk.</translation>
     </message>
     <message>
         <source>Choose soldiers at a barracks or healers and philosophers at a temple. You can have two philosophers in total, including those in training. Select a philosopher to research building upgrades. Recruits march out to the rally flag. Each costs reserve from the building&apos;s own pool as well as materials.</source>
         <translation>Wybierz żołnierzy w koszarach albo uzdrowicieli i filozofów w świątyni. Możesz mieć łącznie dwóch filozofów, wliczając tych w trakcie szkolenia. Wybierz filozofa, aby zbadać ulepszenia budynków. Rekruci maszerują do chorągwi zbiórki. Każdy rekrut kosztuje materiały i uszczupla rezerwę danego budynku.</translation>
+    </message>
+    <message>
+        <source>Layouts, stances and army orders</source>
+        <translation>Układy, postawy i szyki armii</translation>
+    </message>
+    <message>
+        <source>A troop’s layout arranges its soldiers. Mounted swordsmen lead with a wedge, while loose order spreads soldiers apart. Choose Face troop to set a single troop’s direction. With several troops, choose Formation and drag a front line. The arrow points forward, a diamond marks a shifted position and a cross marks blocked ground. Guard and Hold change how troops fight. Only a locked shield formation gives cover.</source>
+        <translation>Układ oddziału określa rozmieszczenie żołnierzy. Konni miecznicy tworzą klin, a w luźnym szyku żołnierze stoją dalej od siebie. Wybierz „Obróć oddział”, by ustawić kierunek jednego oddziału. Jeśli zaznaczysz kilka oddziałów, wybierz „Szyk” i przeciągnij linię frontu. Strzałka wskazuje przód, romb oznacza przesuniętą pozycję, a krzyżyk miejsce zablokowane przez teren. Rozkazy „Strzeż” i „Trzymaj” zmieniają sposób walki. Tarcze dają osłonę dopiero po zwarciu szyku.</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</source>
+        <translation>Wybierz „Strzeż” i kliknij miejsce do obrony. Większość oddziałów ściga pobliskich wrogów, po czym wraca na posterunek. Rzymscy miecznicy tworzą żółwia z tarczami nad głowami. Kartagińscy miecznicy szybciej tworzą ścianę tarcz, ale pozostają odsłonięci od góry. Zwróć oddział w stronę łuczników i kliknij prawym przyciskiem, by ruszyć z podniesionymi tarczami. W obu szykach oddziały maszerują wolniej i zadają mniej obrażeń w zwarciu. Wybierz ponownie „Strzeż”, by rozluźnić szeregi. Napis „Osłonięty” przy liczbie obrażeń oznacza, że szyk osłabił cios, a „Odsłonięty”, że go wzmocnił.</translation>
     </message>
 </context>
 <context>
@@ -7487,6 +7571,134 @@ Premie weterana · %1</translation>
     <message>
         <source>Veterans %1/%2</source>
         <translation>Weterani %1/%2</translation>
+    </message>
+    <message>
+        <source>Testudo</source>
+        <translation>Żółw</translation>
+    </message>
+    <message>
+        <source>Shield Wall</source>
+        <translation>Ściana tarcz</translation>
+    </message>
+    <message>
+        <source>Wedge</source>
+        <translation>Klin</translation>
+    </message>
+    <message>
+        <source>Loose order</source>
+        <translation>Luźny szyk</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Kolumna</translation>
+    </message>
+    <message>
+        <source>Arc</source>
+        <translation>Łuk</translation>
+    </message>
+    <message>
+        <source>Shell</source>
+        <translation>Skorupa</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Krąg</translation>
+    </message>
+    <message>
+        <source>Cluster</source>
+        <translation>Grupa</translation>
+    </message>
+    <message>
+        <source>Ranks</source>
+        <translation>Szeregi</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation>Różne</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Strzeż</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Trzymaj</translation>
+    </message>
+    <message>
+        <source>Free</source>
+        <translation>Swobodna</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Różne szyki armii</translation>
+    </message>
+    <message>
+        <source>Army order  %1  ·  %2% cohesion</source>
+        <translation>Szyk armii  %1  ·  spójność %2%</translation>
+    </message>
+    <message>
+        <source>Mixed orders</source>
+        <translation>Różne rozkazy</translation>
+    </message>
+    <message>
+        <source>Order  Moving on guard</source>
+        <translation>Rozkaz  Marsz w trybie „Strzeż”</translation>
+    </message>
+    <message>
+        <source>Order  %1</source>
+        <translation>Rozkaz  %1</translation>
+    </message>
+    <message>
+        <source>Opening ranks %1%</source>
+        <translation>Rozluźnianie szeregów %1%</translation>
+    </message>
+    <message>
+        <source>Disrupted · Regrouping %1%</source>
+        <translation>Szyk rozbity · Przegrupowanie %1%</translation>
+    </message>
+    <message>
+        <source>Troops are changing layouts</source>
+        <translation>Oddziały zmieniają układ</translation>
+    </message>
+    <message>
+        <source>Raising shields %1% · Cover pending</source>
+        <translation>Podnoszenie tarcz %1% · Jeszcze bez osłony</translation>
+    </message>
+    <message>
+        <source>Forming up %1%</source>
+        <translation>Formowanie szyku %1%</translation>
+    </message>
+    <message>
+        <source>Narrowing ranks to pass an obstacle</source>
+        <translation>Zwężanie szyku przy przeszkodzie</translation>
+    </message>
+    <message>
+        <source>Shields locked · All-round missile cover, slower march and weaker attacks</source>
+        <translation>Tarcze zwarte · Osłona przed ostrzałem z każdej strony, wolniejszy marsz i słabsze ataki</translation>
+    </message>
+    <message>
+        <source>Shields locked · Strong front, exposed flanks and rear</source>
+        <translation>Tarcze zwarte · Silny front, odsłonięte flanki i tyły</translation>
+    </message>
+    <message>
+        <source>Narrow leading point, wider ranks behind</source>
+        <translation>Wąski czubek klina, szersze szeregi z tyłu</translation>
+    </message>
+    <message>
+        <source>Wider gaps between soldiers take more ground</source>
+        <translation>Większe odstępy między żołnierzami wymagają więcej miejsca</translation>
+    </message>
+    <message>
+        <source>Guard forms a Testudo against volleys</source>
+        <translation>Wybierz „Strzeż”, by utworzyć żółwia chroniącego przed salwami</translation>
+    </message>
+    <message>
+        <source>Guard forms a Shield Wall · Face incoming fire</source>
+        <translation>„Strzeż” tworzy ścianę tarcz · Zwróć ją w stronę ostrzału</translation>
+    </message>
+    <message>
+        <source>Layout  %1  ·  Stance  %2</source>
+        <translation>Układ  %1  ·  Postawa  %2</translation>
     </message>
 </context>
 <context>

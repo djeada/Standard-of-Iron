@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "game/core/world.h"
+#include "game/formation/formation_doctrine.h"
 
 namespace App::Controllers {
 
@@ -18,8 +19,24 @@ void FormationPreviewCache::invalidate_layout() {
 
 void FormationPreviewCache::clear() {
   m_plan = Game::Formation::ArmyFormationPlan{};
+  m_unavailable_reasons.clear();
   m_members.clear();
   invalidate_layout();
+}
+
+void FormationPreviewCache::update_availability() {
+  m_unavailable_reasons.clear();
+  const auto roles = Game::Formation::ArmyFormationPlanner::combined_roles(m_members);
+  const auto& registry = Game::Formation::DoctrineRegistry::instance();
+  for (const auto intent : Game::Formation::all_intents()) {
+    const auto reason = registry.availability_reason(
+        m_layout.doctrine, intent, roles, static_cast<int>(m_members.size()));
+    if (!reason.empty()) {
+      m_unavailable_reasons.insert(
+          QString::fromLatin1(Game::Formation::intent_to_string(intent)),
+          QString::fromStdString(reason));
+    }
+  }
 }
 
 auto FormationPreviewCache::refresh(
@@ -47,6 +64,11 @@ auto FormationPreviewCache::refresh(
   auto const signature = ArmyFormationPlanner::layout_signature(m_members, request);
   if (!m_layout_valid || m_layout.signature != signature) {
     m_layout = ArmyFormationPlanner::build_layout(m_members, request);
+    // Eligibility depends on the members and resolved doctrine, not the cursor.
+    if (request.members.size() > 1 &&
+        (!m_layout_valid || m_layout.doctrine != m_plan.doctrine)) {
+      update_availability();
+    }
     m_layout_valid = true;
   }
 

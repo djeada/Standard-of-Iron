@@ -156,12 +156,14 @@ void GroundMarkerPipeline::build_mesh(StaticMeshBuffers& mesh, int angular_segme
   for (int ring = 0; ring <= k_radial_segments; ++ring) {
     const float t = static_cast<float>(ring) / static_cast<float>(k_radial_segments);
     const float radial = Render::Geom::k_marker_geometry_inner + t * radial_span;
+    // The same indexed grid can wrap into a ring or drape a rectangular
+    // footprint. The unlit marker pass uses its normal channel for grid UVs.
     for (int segment = 0; segment <= angular_segments; ++segment) {
       const float u =
           static_cast<float>(segment) / static_cast<float>(angular_segments);
       const float angle = u * k_two_pi;
       vertices.push_back(
-          {{std::cos(angle), 0.0F, std::sin(angle)}, {0.0F, 1.0F, 0.0F}, {u, radial}});
+          {{std::cos(angle), 0.0F, std::sin(angle)}, {u, t, 0.0F}, {u, radial}});
     }
   }
 
@@ -315,12 +317,22 @@ void GroundMarkerPipeline::draw_markers(const PreparedBatch& prepared,
 
   const auto marker_instance = [](const GroundMarkerCmd& marker,
                                   float alpha) -> InstanceGpu {
+    QVector4D shape(marker.thickness,
+                    static_cast<float>(marker.pattern),
+                    marker.focused ? 1.0F : 0.0F,
+                    marker.phase);
+    if (marker.shape != GroundMarkerShape::Ring) {
+      // Negative pattern IDs reserve the existing instance payload for a
+      // rectangle, without increasing the upload stride of ordinary rings.
+      const float yaw = marker.facing_degrees * std::numbers::pi_v<float> / 180.0F;
+      shape = QVector4D(marker.half_depth,
+                        -static_cast<float>(marker.shape),
+                        std::cos(yaw),
+                        std::sin(yaw));
+    }
     return {.center_radius = QVector4D(marker.center, marker.outer_radius),
             .color_alpha = QVector4D(marker.color, alpha),
-            .shape = QVector4D(marker.thickness,
-                               static_cast<float>(marker.pattern),
-                               marker.focused ? 1.0F : 0.0F,
-                               marker.phase)};
+            .shape = shape};
   };
 
   begin_batch();
@@ -385,8 +397,12 @@ void GroundMarkerPipeline::begin_batch() {
 void GroundMarkerPipeline::add_instance(const InstanceGpu& instance,
                                         float outer_radius,
                                         float world_per_cell) {
+  // A placement uses a single instanced grid batch. Preserve slot order
+  // so the army direction always sits on top, even across different widths.
   const std::size_t lod =
-      Render::Geom::marker_segment_lod(outer_radius, world_per_cell);
+      instance.shape.y() < 0.0F
+          ? 0U
+          : Render::Geom::marker_segment_lod(outer_radius, world_per_cell);
   m_scratch[std::min(lod, k_lod_count - 1U)].push_back(instance);
 }
 

@@ -36,6 +36,94 @@ Design.IronPanel {
     property int detailCap: 12
 
     property var inspected: null
+    property var formation: ({})
+
+    readonly property string layoutLabel: {
+        switch (formation.unit_layout) {
+        case "testudo":
+            return qsTr("Testudo");
+        case "shield_wall":
+            return qsTr("Shield Wall");
+        case "wedge":
+            return qsTr("Wedge");
+        case "loose_order":
+            return qsTr("Loose order");
+        case "column":
+            return qsTr("Column");
+        case "arc":
+            return qsTr("Arc");
+        case "shell":
+            return qsTr("Shell");
+        case "circle":
+            return qsTr("Circle");
+        case "cluster":
+            return qsTr("Cluster");
+        case "ranks":
+            return qsTr("Ranks");
+        case "mixed":
+            return qsTr("Mixed");
+        }
+        return "";
+    }
+
+    readonly property string stanceLabel: {
+        switch (formation.stance) {
+        case "guard":
+            return qsTr("Guard");
+        case "hold":
+            return qsTr("Hold");
+        case "mixed":
+            return qsTr("Mixed");
+        }
+        return qsTr("Free");
+    }
+
+    readonly property string orderLabel: {
+        if (formation.active) {
+            if (formation.mixed_groups)
+                return qsTr("Mixed army orders");
+            return qsTr("Army order  %1  ·  %2% cohesion").arg(formation.intent_display_name).arg(Math.round(formation.cohesion * 100));
+        }
+        if (!groups.length)
+            return "";
+        var activity = groupActivity(groups[0]);
+        for (var i = 0; i < groups.length; ++i) {
+            if (groups[i].mixedActivity || groupActivity(groups[i]) !== activity)
+                return qsTr("Mixed orders");
+        }
+        if (activity === "guard" && formation.guarded_march)
+            return qsTr("Order  Moving on guard");
+        return qsTr("Order  %1").arg(Design.ActivityIcons.summary(activity, groupActivityState(groups[0])));
+    }
+
+    readonly property string layoutHint: {
+        var f = formation;
+        if (f.layout_phase === "breaking")
+            return qsTr("Opening ranks %1%").arg(f.layout_progress);
+        if (f.layout_phase === "disrupted")
+            return qsTr("Disrupted · Regrouping %1%").arg(f.layout_progress);
+        if (f.layout_phase === "mixed")
+            return qsTr("Troops are changing layouts");
+        if (f.layout_phase === "forming")
+            return f.unit_layout === "testudo" || f.unit_layout === "shield_wall" ? qsTr("Raising shields %1% · Cover pending").arg(f.layout_progress) : qsTr("Forming up %1%").arg(f.layout_progress);
+        if (f.in_passage)
+            return qsTr("Narrowing ranks to pass an obstacle");
+        switch (f.unit_layout) {
+        case "testudo":
+            return qsTr("Shields locked · All-round missile cover, slower march and weaker attacks");
+        case "shield_wall":
+            return qsTr("Shields locked · Strong front, exposed flanks and rear");
+        case "wedge":
+            return qsTr("Narrow leading point, wider ranks behind");
+        case "loose_order":
+            return qsTr("Wider gaps between soldiers take more ground");
+        }
+        if (f.stance === "free" && f.guard_layout === "testudo")
+            return qsTr("Guard forms a Testudo against volleys");
+        if (f.stance === "free" && f.guard_layout === "shield_wall")
+            return qsTr("Guard forms a Shield Wall · Face incoming fire");
+        return "";
+    }
 
     readonly property bool inspecting: unitCount <= 0 && !!inspected && inspected.valid === true
 
@@ -210,7 +298,7 @@ Design.IronPanel {
     }
 
     accessibleName: qsTr("Selected units")
-    Accessible.description: header.text
+    Accessible.description: formationText.visible ? formationText.text + " " + formationHint.text : header.text
 
     function soldiersOf(entry) {
         if (!entry)
@@ -408,6 +496,38 @@ Design.IronPanel {
                             return qsTr("1 unit");
                         return root.groups.length === 1 ? qsTr("%1 units").arg(root.unitCount) : qsTr("%1 units, %2 types").arg(root.unitCount).arg(root.groups.length);
                     }
+                }
+            }
+
+            Column {
+                width: parent.width
+                visible: !root.empty && root.layoutLabel !== ""
+                spacing: Design.Metrics.space2
+
+                Text {
+                    id: formationText
+
+                    objectName: "selectionFormation"
+                    width: parent.width
+                    color: Design.Theme.textPrimary
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.caption
+                    font.weight: Design.Typography.medium
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Layout  %1  ·  Stance  %2").arg(root.layoutLabel).arg(root.stanceLabel) + (root.orderLabel ? (root.formation.active ? "\n" : "  ·  ") + root.orderLabel : "")
+                }
+
+                Text {
+                    id: formationHint
+
+                    objectName: "selectionLayoutHint"
+                    width: parent.width
+                    visible: text !== ""
+                    color: Design.Theme.accent
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.caption
+                    wrapMode: Text.WordWrap
+                    text: root.layoutHint
                 }
             }
 

@@ -4,10 +4,12 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <initializer_list>
+#include <vector>
 
 #include "core/component_gameplay.h"
 #include "core/component_presentation.h"
 #include "core/entity.h"
+#include "core/event_manager.h"
 #include "core/world.h"
 #include "formation/unit_layout.h"
 #include "formation/unit_layout_state_system.h"
@@ -321,6 +323,9 @@ TEST_F(DefensiveUnitLayoutTest,
   initialize_layouts();
   issue_guard({cohort});
   advance(3.2F);
+  std::vector<LayoutImpact> impacts;
+  ScopedEventSubscription<CombatHitEvent> const subscription(
+      [&](const CombatHitEvent& event) { impacts.push_back(event.layout_impact); });
   ProjectileSystem shots;
   for (bool const damaging : {true, false}) {
     shots.spawn_arrow({0.0F, 1.5F, 10.0F},
@@ -336,6 +341,8 @@ TEST_F(DefensiveUnitLayoutTest,
   }
   shots.update(world.get(), 1.0F);
   ASSERT_EQ(shots.impacts().size(), 2U);
+  ASSERT_EQ(impacts.size(), 1U);
+  EXPECT_EQ(impacts.front(), LayoutImpact::Shielded);
   for (auto const& impact : shots.impacts()) {
     EXPECT_TRUE(impact.hit_target);
     EXPECT_TRUE(impact.shield_contact);
@@ -357,6 +364,9 @@ TEST_F(DefensiveUnitLayoutTest, OnlyAnIncomingMissileRingsAgainstTheShield) {
   initialize_layouts();
   issue_guard({cohort});
   advance(3.2F);
+  std::vector<LayoutImpact> impacts;
+  ScopedEventSubscription<CombatHitEvent> const subscription(
+      [&](const CombatHitEvent& event) { impacts.push_back(event.layout_impact); });
   auto impact = [&](ProjectileKind kind, bool unaimed = false) {
     return Combat::resolve_projectile_impact_hit(
         world.get(),
@@ -377,6 +387,10 @@ TEST_F(DefensiveUnitLayoutTest, OnlyAnIncomingMissileRingsAgainstTheShield) {
   auto const stone = impact(ProjectileKind::Stone);
   EXPECT_FALSE(stone.damage.blocked());
   EXPECT_EQ(stone.damage.effective_damage, 100);
+  ASSERT_EQ(impacts.size(), 3U);
+  EXPECT_EQ(impacts[0], LayoutImpact::Shielded);
+  EXPECT_EQ(impacts[1], LayoutImpact::Neutral) << "an existing curse has no impact";
+  EXPECT_EQ(impacts[2], LayoutImpact::Neutral) << "siege stones bypass shields";
   auto const* contact = cohort->get_component<RpgContactPresentationComponent>();
   ASSERT_NE(contact, nullptr);
   ASSERT_EQ(contact->entries.size(), 1U);
@@ -391,17 +405,30 @@ TEST_F(DefensiveUnitLayoutTest, UnderTheRoofSwordsHaveLittleRoomToStrike) {
   initialize_layouts();
   issue_guard({cohort});
   advance(3.2F);
-  auto const strike = [&](Entity* from, Entity* to) {
-    return Combat::apply_unit_damage(world.get(), to, 100, from->get_id())
+  std::vector<LayoutImpact> impacts;
+  ScopedEventSubscription<CombatHitEvent> const subscription(
+      [&](const CombatHitEvent& event) { impacts.push_back(event.layout_impact); });
+  auto const strike = [&](Entity* from, Entity* to, int raw = 100) {
+    return Combat::apply_unit_damage(world.get(), to, raw, from->get_id())
         .applied_damage;
   };
   EXPECT_LT(strike(cohort, enemy), 50);
+  EXPECT_EQ(strike(enemy, cohort, 1), 1);
   EXPECT_GE(strike(enemy, cohort), 90);
   enemy->get_component<TransformComponent>()->position.z = -3.0F;
   EXPECT_GT(strike(enemy, cohort), 125);
   issue_guard({cohort}, false);
   advance(0.05F);
   EXPECT_EQ(strike(cohort, enemy), 100);
+  EXPECT_EQ(strike(enemy, cohort, 20), 20);
+
+  ASSERT_EQ(impacts.size(), 6U);
+  EXPECT_EQ(impacts[0], LayoutImpact::Neutral) << "only the attacker was hindered";
+  EXPECT_EQ(impacts[1], LayoutImpact::Neutral) << "rounding erased the reduction";
+  EXPECT_EQ(impacts[2], LayoutImpact::Shielded);
+  EXPECT_EQ(impacts[3], LayoutImpact::Exposed);
+  EXPECT_EQ(impacts[4], LayoutImpact::Neutral);
+  EXPECT_EQ(impacts[5], LayoutImpact::Neutral) << "the shields have unlocked";
 }
 
 TEST_F(DefensiveUnitLayoutTest, ASelectedSingleUnitCanFormTestudoByItself) {

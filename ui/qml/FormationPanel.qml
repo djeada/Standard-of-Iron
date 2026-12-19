@@ -14,7 +14,7 @@ Item {
 
     property real max_height: 0
 
-    readonly property int content_width: Design.A11y.scaled(468)
+    readonly property int content_width: Design.A11y.scaled(single_unit ? 364 : 468)
 
     readonly property string doctrine_name: options.doctrine_display_name !== undefined ? options.doctrine_display_name : ""
     readonly property string warning: options.warning !== undefined ? options.warning : ""
@@ -37,6 +37,9 @@ Item {
     readonly property bool facing_explicit: options.facing_explicit === true
 
     readonly property string described_intent: hovered_intent.length > 0 ? hovered_intent : active_intent
+    readonly property bool adjusted: adjusted_slots > 0 || options.shifted === true || options.narrowed === true
+    readonly property string fit_label: !plan_valid ? qsTr("Blocked") : blocked_slots > 0 ? qsTr("Partial fit") : adjusted ? qsTr("Adjusted") : qsTr("Ready")
+    readonly property color fit_tone: !plan_valid ? Design.Theme.danger : blocked_slots > 0 || adjusted ? Design.Theme.warning : Design.Theme.success
 
     readonly property var doctrine_names: {
         var out = [];
@@ -75,19 +78,35 @@ Item {
     }
 
     function heading_text() {
-        var degrees = Math.round(((facing_degrees % 360) + 360) % 360);
+        var degrees = Math.round(((facing_degrees % 360) + 360) % 360) % 360;
         return qsTr("%1°").arg(degrees);
+    }
+
+    function fit_message() {
+        if (warning.length > 0)
+            return warning;
+        if (!plan_valid)
+            return qsTr("Choose another position or formation.");
+        if (adjusted_slots === 1)
+            return qsTr("A diamond marks the position moved to fit the ground.");
+        if (adjusted_slots > 1)
+            return qsTr("Diamonds mark %1 positions moved to fit the ground.").arg(adjusted_slots);
+        if (options.narrowed)
+            return qsTr("The line narrowed to fit the ground.");
+        if (options.shifted)
+            return qsTr("The centre shifted to nearby open ground.");
+        return single_unit ? qsTr("The arrow shows where this unit will face.") : qsTr("Chevrons mark the front of each unit.");
     }
 
     function gesture_hint() {
         if (right_drag_gesture) {
             if (single_unit)
                 return qsTr("Drag to face the unit · Release to move it") + "\n" + qsTr("Wheel to turn · Esc to cancel");
-            return qsTr("Drag to face the formation · Release to deploy") + "\n" + qsTr("Wheel to turn · Ctrl+wheel for depth · Esc to cancel");
+            return qsTr("1–0 to choose · Drag to face · Release to deploy") + "\n" + qsTr("Wheel to turn · Ctrl+wheel for depth · Esc to cancel");
         }
         if (single_unit)
-            return qsTr("Drag on the ground to set facing · Click to move") + "\n" + qsTr("Wheel to turn · Right-click or Esc to cancel");
-        return qsTr("Drag on the ground to set width and facing.") + "\n" + qsTr("Click to deploy · Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel");
+            return qsTr("Click to move or drag to set facing") + "\n" + qsTr("Wheel to turn · Right-click or Esc to cancel");
+        return qsTr("Click to deploy or drag to set width and facing") + "\n" + qsTr("Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel");
     }
 
     function doctrine_id_at(index) {
@@ -101,9 +120,8 @@ Item {
     }
 
     function intent_blocked_reason(intent_id) {
-        if (!game_ready() || !game.placement.formation_intent_unavailable_reason)
-            return "";
-        return game.placement.formation_intent_unavailable_reason(intent_id);
+        var reasons = options.unavailable_reasons;
+        return reasons && reasons[intent_id] ? reasons[intent_id] : "";
     }
 
     function intent_shape(intent_id) {
@@ -135,25 +153,25 @@ Item {
     function intent_purpose(intent_id) {
         switch (intent_id) {
         case "faction_default":
-            return qsTr("The deployment this faction fights in by default. No setup needed.");
+            return qsTr("Arrange units by role using the selected doctrine.");
         case "line":
-            return qsTr("Widest frontage. Best for meeting an advance head on.");
+            return qsTr("Cover a broad front with fewer ranks behind it.");
         case "column":
-            return qsTr("Narrow and deep. Best for moving through gates and passes.");
+            return qsTr("Fit through narrow passes with fewer units abreast.");
         case "defensive":
-            return qsTr("A closed square facing out on every side, archers inside. Best for holding ground.");
+            return qsTr("Face out around support units. Guard raises shields on eligible troops.");
         case "assault":
-            return qsTr("A wedge that drives its point into the enemy. Best for breaking a line.");
+            return qsTr("Lead with a wedge. A narrow point puts fewer units in the front rank.");
         case "encirclement":
-            return qsTr("Wide flanks that close around a target. Needs cavalry.");
+            return qsTr("Curve the wings forward and place cavalry on the flanks.");
         case "siege_escort":
-            return qsTr("Engines protected behind infantry. Needs a siege engine.");
+            return qsTr("Place siege engines behind an infantry screen.");
         case "triplex_acies":
-            return qsTr("Three lines of maniples with open lanes: principes cover the gaps of the hastati, triarii stand at the rear. Against elephants the lanes open straight through.");
+            return qsTr("Deploy three staggered lines that open lanes for approaching elephants.");
         case "convex_crescent":
-            return qsTr("The centre bows toward the enemy and gives ground under pressure while the wings hold, then the wings wheel in on the enemy's flanks.");
+            return qsTr("The centre gives ground under pressure, then the wings turn inward.");
         case "elephant_screen":
-            return qsTr("War elephants spread out ahead of the main line. Needs elephants.");
+            return qsTr("Spread war elephants ahead of the main line.");
         }
         return "";
     }
@@ -164,6 +182,8 @@ Item {
 
     onPlacingChanged: {
         hovered_intent = "";
+        if (placing)
+            viewport.contentY = 0;
         refresh();
     }
 
@@ -236,21 +256,83 @@ Item {
                         id: title
 
                         anchors.left: parent.left
+                        anchors.right: roster.left
+                        anchors.rightMargin: Design.Metrics.space8
                         anchors.verticalCenter: parent.verticalCenter
                         color: Design.Theme.textPrimary
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.label
+                        elide: Text.ElideRight
+                        font.family: Design.Typography.displayFamily
+                        font.pixelSize: Design.Typography.bodyLarge
                         font.weight: Design.Typography.bold
-                        text: formationPanel.single_unit ? (formationPanel.unit_label.length > 0 ? qsTr("Position %1").arg(formationPanel.unit_label) : qsTr("Position unit")) : qsTr("Choose a formation")
+                        text: formationPanel.single_unit ? (formationPanel.unit_label.length > 0 ? qsTr("Position %1").arg(formationPanel.unit_label) : qsTr("Position unit")) : qsTr("Army order · %1").arg(formationPanel.options.intent_display_name || formationPanel.intent_label(formationPanel.active_intent))
+
+                        Accessible.role: Accessible.Heading
+                        Accessible.name: text
                     }
 
                     Text {
+                        id: roster
+
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, parent.width * 0.4)
+                        elide: Text.ElideRight
                         color: Design.Theme.textSecondary
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         text: formationPanel.unit_count > 1 ? qsTr("%1 · %2 units").arg(formationPanel.doctrine_name).arg(formationPanel.unit_count) : formationPanel.doctrine_name
+                    }
+                }
+
+                // One status line with room for two lines of text, always
+                // present: the warning or the ground-fit note change as the
+                // cursor moves over terrain, and toggling them made the card
+                // grow and shrink every few frames.
+                Item {
+                    id: statusLine
+
+                    readonly property string message: formationPanel.fit_message()
+
+                    objectName: "formationStatusLine"
+                    height: Math.max(statusText.implicitHeight, statusSizer.implicitHeight)
+                    width: parent.width
+
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: fitBadge.text + " · " + message
+
+                    Design.IronBadge {
+                        id: fitBadge
+
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: formationPanel.fit_label
+                        tone: formationPanel.fit_tone
+                    }
+
+                    Text {
+                        id: statusSizer
+
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        text: "\n"
+                        visible: false
+                        width: parent.width
+                    }
+
+                    Text {
+                        id: statusText
+
+                        anchors.left: fitBadge.right
+                        anchors.leftMargin: Design.Metrics.space8
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Design.Theme.textPrimary
+                        elide: Text.ElideRight
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        maximumLineCount: 2
+                        text: statusLine.message
+                        wrapMode: Text.WordWrap
                     }
                 }
 
@@ -260,7 +342,7 @@ Item {
                     readonly property int cellWidth: Math.floor((formationPanel.content_width - columnSpacing * (columns - 1)) / columns)
 
                     columnSpacing: Design.Metrics.space4
-                    columns: 4
+                    columns: 5
                     rowSpacing: Design.Metrics.space4
                     visible: !formationPanel.single_unit
                     width: parent.width
@@ -275,20 +357,53 @@ Item {
                             readonly property bool available: blocked_reason.length === 0
                             readonly property bool selected: formationPanel.active_intent === modelData
 
-                            color: "transparent"
-                            opacity: available ? 1 : 0.55
-                            height: Design.A11y.scaled(50)
+                            function activate() {
+                                if (!available) {
+                                    Design.UiSound.warning();
+                                    return;
+                                }
+                                Design.UiSound.activate();
+                                if (formationPanel.game_ready())
+                                    game.placement.set_formation_intent(modelData);
+                            }
+
+                            color: Design.Theme.backgroundRaised
+                            height: Design.A11y.scaled(70)
                             width: choices.cellWidth
 
                             Design.IronRowFace {
                                 anchors.fill: parent
                                 selected: choice.selected
-                                hovered: hover.containsMouse && choice.available
+                                hovered: hover.containsMouse
+                                pressed: hover.pressed && choice.available
+                            }
+
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                color: Design.Theme.accent
+                                height: Design.Metrics.borderFocus
+                                visible: choice.selected
+                                width: parent.width
+                            }
+
+                            Design.IronVectorIcon {
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.margins: Design.Metrics.space4
+                                iconId: "blocked"
+                                width: Design.Metrics.iconSmall
+                                height: width
+                                visible: !choice.available
+                                tint: Design.Theme.textDisabled
+                                accent: Design.Theme.textDisabled
                             }
 
                             Accessible.name: formationPanel.intent_label(modelData)
                             Accessible.description: choice.available ? formationPanel.intent_purpose(modelData) : choice.blocked_reason
                             Accessible.role: Accessible.Button
+                            Accessible.checkable: true
+                            Accessible.checked: choice.selected
+                            Accessible.onPressAction: choice.activate()
 
                             FormationShape {
                                 id: glyph
@@ -297,14 +412,14 @@ Item {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.top: parent.top
                                 anchors.topMargin: Design.Metrics.space8
-                                dotSize: Design.A11y.scaled(4)
+                                dotSize: Design.A11y.scaled(5)
                                 gap: Design.A11y.scaled(2)
-                                opacity: choice.available ? 1 : 0.45
                                 pattern: formationPanel.intent_shape(modelData)
-                                tone: choice.selected ? Design.Theme.textPrimary : Design.Theme.textSecondary
+                                tone: !choice.available ? Design.Theme.textDisabled : choice.selected ? Design.Theme.textPrimary : Design.Theme.textSecondary
                             }
 
                             Text {
+                                anchors.top: glyph.bottom
                                 anchors.bottom: parent.bottom
                                 anchors.bottomMargin: Design.Metrics.space4
                                 anchors.left: parent.left
@@ -317,9 +432,11 @@ Item {
                                 font.pixelSize: Design.Typography.caption
                                 fontSizeMode: Text.HorizontalFit
                                 minimumPixelSize: Design.Typography.minimumSize
-                                maximumLineCount: 1
-                                font.weight: choice.selected ? Design.Typography.medium : Design.Typography.regular
+                                maximumLineCount: 2
+                                wrapMode: Text.WordWrap
+                                font.weight: choice.selected ? Design.Typography.bold : Design.Typography.regular
                                 horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
                                 text: formationPanel.intent_label(modelData)
                             }
 
@@ -328,7 +445,7 @@ Item {
                                 anchors.leftMargin: Design.Metrics.space2
                                 anchors.top: parent.top
                                 anchors.topMargin: Design.Metrics.space2
-                                opacity: choice.available ? 1 : 0.5
+                                enabled: choice.available
                                 text: String((index + 1) % 10)
                                 visible: index < 10
                             }
@@ -345,15 +462,7 @@ Item {
                                     if (formationPanel.hovered_intent === modelData)
                                         formationPanel.hovered_intent = "";
                                 }
-                                onClicked: {
-                                    if (!choice.available) {
-                                        Design.UiSound.warning();
-                                        return;
-                                    }
-                                    Design.UiSound.activate();
-                                    if (formationPanel.game_ready())
-                                        game.placement.set_formation_intent(modelData);
-                                }
+                                onClicked: choice.activate()
                             }
                         }
                     }
@@ -385,11 +494,14 @@ Item {
                                 required property var modelData
 
                                 objectName: "formationPurpose_" + modelData
-                                color: Design.Theme.textSecondary
+                                readonly property string blocked_reason: formationPanel.intent_blocked_reason(modelData)
+
+                                color: blocked_reason.length > 0 ? Design.Theme.warning : Design.Theme.textSecondary
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.caption
                                 opacity: modelData === formationPanel.described_intent ? 1 : 0
-                                text: formationPanel.intent_purpose(modelData)
+                                text: blocked_reason || formationPanel.intent_purpose(modelData)
+                                Accessible.ignored: opacity === 0
                                 width: purposeSizer.width
                                 wrapMode: Text.WordWrap
                             }
@@ -447,48 +559,11 @@ Item {
                         }
 
                         FormationReadoutCell {
-                            label: qsTr("In place")
-                            tone: formationPanel.blocked_slots > 0 ? Design.Theme.danger : Design.Theme.success
-                            value: formationPanel.placed_count + "/" + formationPanel.slot_count
+                            label: qsTr("Slots fit")
+                            tone: formationPanel.fit_tone
+                            value: formationPanel.slot_count > 0 ? formationPanel.placed_count + "/" + formationPanel.slot_count : "—"
                             width: readout.cellWidth
                         }
-                    }
-                }
-
-                // One status line with room for two lines of text, always
-                // present: the warning or the ground-fit note change as the
-                // cursor moves over terrain, and toggling them made the card
-                // grow and shrink every few frames.
-                Item {
-                    id: statusLine
-
-                    readonly property string message: formationPanel.warning.length > 0 ? formationPanel.warning : (formationPanel.adjusted_slots > 0 && formationPanel.blocked_slots === 0 ? qsTr("%1 position(s) nudged to fit the ground.").arg(formationPanel.adjusted_slots) : "")
-
-                    objectName: "formationStatusLine"
-                    height: Math.max(statusText.implicitHeight, statusSizer.implicitHeight)
-                    width: parent.width
-
-                    Text {
-                        id: statusSizer
-
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        text: "\n"
-                        visible: false
-                        width: parent.width
-                    }
-
-                    Text {
-                        id: statusText
-
-                        color: formationPanel.warning.length > 0 ? Design.Theme.warning : Design.Theme.textSecondary
-                        elide: Text.ElideRight
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        maximumLineCount: 2
-                        text: statusLine.message
-                        width: parent.width
-                        wrapMode: Text.WordWrap
                     }
                 }
 
@@ -508,7 +583,7 @@ Item {
 
                 Design.IronButton {
                     text: formationPanel.advanced_expanded ? qsTr("Hide fine tuning") : qsTr("Fine tuning")
-                    visible: !formationPanel.single_unit
+                    visible: !formationPanel.single_unit && !formationPanel.right_drag_gesture
                     width: parent.width
 
                     onClicked: formationPanel.advanced_expanded = !formationPanel.advanced_expanded
@@ -516,7 +591,7 @@ Item {
 
                 Column {
                     spacing: Design.Metrics.space4
-                    visible: formationPanel.advanced_expanded && !formationPanel.single_unit
+                    visible: formationPanel.advanced_expanded && !formationPanel.single_unit && !formationPanel.right_drag_gesture
                     width: parent.width
 
                     FormationOptionRow {
@@ -533,7 +608,7 @@ Item {
                     }
 
                     FormationOptionRow {
-                        hint: qsTr("How many ranks stand behind the front. Deeper hits harder but covers less ground.")
+                        hint: qsTr("Change the depth of the formation where the chosen order allows it.")
                         label: qsTr("Depth")
                         model: [qsTr("Shallow"), qsTr("Balanced"), qsTr("Deep")]
                         selectedIndex: formationPanel.options.depth_index !== undefined ? formationPanel.options.depth_index : 1
@@ -546,7 +621,7 @@ Item {
                     }
 
                     FormationOptionRow {
-                        hint: qsTr("The gap between units. Tight holds shape better; loose loses less to area attacks.")
+                        hint: qsTr("Loose spacing leaves wider gaps between units and needs more ground.")
                         label: qsTr("Spacing")
                         model: [qsTr("Tight"), qsTr("Normal"), qsTr("Loose")]
                         selectedIndex: formationPanel.options.spacing_index !== undefined ? formationPanel.options.spacing_index : 1
@@ -572,7 +647,7 @@ Item {
                     }
 
                     FormationOptionRow {
-                        hint: qsTr("Where archers and slingers stand. Skirmish sends them out ahead and pulls them back on contact.")
+                        hint: qsTr("Place archers and slingers in front of or behind the fighting line.")
                         label: qsTr("Missile troops")
                         model: [qsTr("Doctrine decides"), qsTr("In front"), qsTr("Behind"), qsTr("Skirmish ahead")]
                         selectedIndex: formationPanel.options.ranged_index !== undefined ? formationPanel.options.ranged_index : 0

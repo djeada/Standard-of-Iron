@@ -104,7 +104,7 @@ Item {
         var d = bottomRoot.detail_of(state);
         switch (entry.id) {
         case "guard":
-            return [bottomRoot.fact(qsTr("Give it"), qsTr("Press Guard, then click the ground to hold. Right-click cancels.")), bottomRoot.fact(qsTr("Reach"), qsTr("Most guards pursue enemies within %1 of the post, then return.").arg(bottomRoot.measure(d.radius !== undefined ? d.radius : 10))), bottomRoot.fact(qsTr("Formation"), qsTr("Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.")), bottomRoot.fact(qsTr("Release"), qsTr("Press Guard again or attack. A move releases troops outside shield formations.")), bottomRoot.fact(qsTr("Troops"), qsTr("Any soldier, and the commander.")), bottomRoot.fact(qsTr("vs Hold"), qsTr("Hold keeps archers and spearmen in place."))];
+            return [bottomRoot.fact(qsTr("Give it"), qsTr("Press Guard, then click the ground to hold. Right-click cancels.")), bottomRoot.fact(qsTr("Reach"), qsTr("Most guards pursue enemies within %1 of the post, then return.").arg(bottomRoot.measure(d.radius !== undefined ? d.radius : 10))), bottomRoot.fact(qsTr("Formation"), qsTr("Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.")), bottomRoot.fact(qsTr("Release"), qsTr("Press Guard again or attack. A move releases troops outside shield formations.")), bottomRoot.fact(qsTr("Troops"), qsTr("Any soldier, and the commander.")), bottomRoot.fact(qsTr("vs Hold"), qsTr("Hold keeps archers and spearmen in place."))];
         case "hold":
             return [bottomRoot.fact(qsTr("Give it"), qsTr("Press Hold. There is nothing to click.")), bottomRoot.fact(qsTr("Stance"), qsTr("They kneel, strike whatever reaches them, and never pursue.")), bottomRoot.fact(qsTr("Dug in"), qsTr("Archers reach %1% further and spearmen %2%; both hit %3% harder, take %4% more punishment, and braced spears break a charge.").arg(d.archerRangeBonusPercent !== undefined ? d.archerRangeBonusPercent : 50).arg(d.spearmanRangeBonusPercent !== undefined ? d.spearmanRangeBonusPercent : 100).arg(d.damageBonusPercent !== undefined ? d.damageBonusPercent : 50).arg(d.healthBonusPercent !== undefined ? d.healthBonusPercent : 20)), bottomRoot.fact(qsTr("Release"), qsTr("Press Hold again, or order a move, attack or Stop. Standing up takes a moment.")), bottomRoot.fact(qsTr("Troops"), qsTr("Archers and spearmen only.")), bottomRoot.fact(qsTr("vs Guard"), qsTr("Guard would chase; Hold trades that for reach and staying power."))];
         case "patrol":
@@ -661,15 +661,15 @@ Item {
             "binding": "rts.order_formation",
             "needsTroops": true,
             "activeFromPlacing": true,
-            "hint": qsTr("Arrange the selected fighting troops into line, column, wedge, square, or faction formations."),
+            "hint": qsTr("Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately."),
             "details": [{
                     "term": qsTr("Give it"),
-                    "text": qsTr("Press Formation (or right-drag on the ground) to choose a shape, width, and facing.")
+                    "text": qsTr("Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.")
                 }, {
                     "term": qsTr("Mixed groups"),
                     "text": qsTr("Works even when builders or commanders are selected alongside your troops.")
                 }],
-            "unavailable": qsTr("Select at least two fighting units to form up"),
+            "unavailable": qsTr("Select a troop to set its facing or several to form an army"),
             "invoke": function () {
                 if (bottomRoot.game_ready() && game.placement.on_formation_command)
                     game.placement.on_formation_command();
@@ -721,7 +721,7 @@ Item {
                 continue;
             var state = bottomRoot.action_state(entry.id);
             if (entry.id === "formation") {
-                if (state.eligibleCount >= 2 || state.active || state.placing)
+                if (state.eligibleCount > 0 || state.active || state.placing)
                     out.push(entry.id);
                 continue;
             }
@@ -887,6 +887,7 @@ Item {
             Layout.minimumWidth: bottomRoot.zoneMinimumWidth
 
             model: bottomRoot.game_ready() ? game.selected_units_model : null
+            formation: bottomRoot.game_ready() && game.placement && game.placement.selected_formation_status ? game.placement.selected_formation_status : ({})
             groups: bottomRoot.selection_groups
             unitCount: bottomRoot.selection_count
             researching: {
@@ -942,7 +943,7 @@ Item {
                 id: commandBanner
 
                 readonly property var target: bottomRoot.game_ready() && game.activity ? game.activity.selection_target : null
-                readonly property bool showTarget: bottomRoot.selection_count > 0 && bottomRoot.current_command_mode === "normal" && !!target && target.valid === true
+                readonly property bool showTarget: bottomRoot.recent_order_text === "" && bottomRoot.selection_count > 0 && bottomRoot.current_command_mode === "normal" && !!target && target.valid === true
 
                 Layout.fillWidth: true
                 objectName: "commandModeBanner"
@@ -1147,8 +1148,9 @@ Item {
                             iconOnly: false
 
                             actionId: contextualCommandButton.modelData.id
-                            label: contextualCommandButton.modelData.id === "auto_gather" && contextualCommandButton.state.active ? (contextualCommandButton.modelData.label + " · " + bottomRoot.gather_priority_short(bottomRoot.detail_of(contextualCommandButton.state).priority || "")) : contextualCommandButton.modelData.label
-                            shortLabel: contextualCommandButton.modelData.shortLabel || ""
+                            readonly property bool faceOne: contextualCommandButton.modelData.id === "formation" && contextualCommandButton.state.eligibleCount === 1
+                            label: faceOne ? qsTr("Face troop") : contextualCommandButton.modelData.id === "auto_gather" && contextualCommandButton.state.active ? (contextualCommandButton.modelData.label + " · " + bottomRoot.gather_priority_short(bottomRoot.detail_of(contextualCommandButton.state).priority || "")) : contextualCommandButton.modelData.label
+                            shortLabel: faceOne ? qsTr("Face") : contextualCommandButton.modelData.shortLabel || ""
                             hotkey: bottomRoot.hotkey_for(contextualCommandButton.modelData)
                             hint: contextualCommandButton.modelData.hint || ""
                             details: bottomRoot.command_details(contextualCommandButton.modelData, contextualCommandButton.state)

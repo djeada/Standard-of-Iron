@@ -1,7 +1,7 @@
 #version 330 core
 
 layout(location = 0) in vec3 a_position;
-layout(location = 1) in vec3 a_normal;
+layout(location = 1) in vec3 a_grid;
 layout(location = 2) in vec2 a_tex_coord;
 
 layout(location = 3) in vec4 i_center_radius;
@@ -28,6 +28,7 @@ uniform float u_min_marker_pixels;
 uniform float u_max_thickness_gain;
 
 out vec2 v_shape_coord;
+flat out vec2 v_half_size;
 out vec3 v_color;
 out float v_alpha;
 out float v_pattern;
@@ -86,20 +87,35 @@ void main() {
 
   bool drape = u_has_height_tex == 1 && center.y <= center_ground + 0.25;
 
-  float band_thickness = thickness;
-  if (u_min_marker_pixels > 0.0 && u_half_viewport.y > 0.0) {
-    vec2 anchor_xz = center.xz + dir * outer_radius;
-    vec3 anchor = vec3(anchor_xz.x, height, anchor_xz.y);
-    float scale = pixels_per_world(anchor, dir);
-    if (scale > 0.0001) {
-      band_thickness = clamp(u_min_marker_pixels / scale,
-                             thickness,
-                             thickness * max(u_max_thickness_gain, 1.0));
+  vec2 world_xz;
+  v_half_size = vec2(outer_radius, thickness);
+  if (i_shape.y < 0.0) {
+    // Use the longer mesh axis along the longer edge. The margin leaves
+    // room for the dark keyline outside the exact planned footprint.
+    vec2 grid = outer_radius >= thickness ? a_grid.xy : a_grid.yx;
+    vec2 local = (grid * 2.0 - 1.0) * (v_half_size + 0.30);
+    vec2 forward = i_shape.wz;
+    world_xz = center.xz + local.x * vec2(forward.y, -forward.x) + local.y * forward;
+    v_shape_coord = local;
+    drape = u_has_height_tex == 1;
+  } else {
+    float band_thickness = thickness;
+    if (u_min_marker_pixels > 0.0 && u_half_viewport.y > 0.0) {
+      vec2 anchor_xz = center.xz + dir * outer_radius;
+      vec3 anchor = vec3(anchor_xz.x, height, anchor_xz.y);
+      float scale = pixels_per_world(anchor, dir);
+      if (scale > 0.0001) {
+        band_thickness = clamp(u_min_marker_pixels / scale,
+                               thickness,
+                               thickness * max(u_max_thickness_gain, 1.0));
+      }
     }
-  }
 
-  float world_radius = max(outer_radius + (radial - 1.0) * band_thickness, 0.0);
-  vec2 world_xz = center.xz + dir * world_radius;
+    float world_radius = max(outer_radius + (radial - 1.0) * band_thickness, 0.0);
+    world_xz = center.xz + dir * world_radius;
+
+    v_shape_coord = vec2(angle, radial);
+  }
 
   if (drape) {
     height = sample_terrain_height(world_xz, center_ground);
@@ -123,7 +139,6 @@ void main() {
            u_slope_clearance * smoothstep(0.04, 0.40, sine_slope);
   }
 
-  v_shape_coord = vec2(angle, radial);
   v_color = i_color_alpha.rgb;
   v_alpha = i_color_alpha.a;
   v_pattern = i_shape.y;

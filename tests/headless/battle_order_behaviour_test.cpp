@@ -1,3 +1,4 @@
+#include <QTemporaryDir>
 #include <QVector3D>
 
 #include <algorithm>
@@ -6,10 +7,13 @@
 #include <gtest/gtest.h>
 #include <map>
 #include <memory>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include "game/command/command.h"
 #include "game/command/command_queue.h"
+#include "game/command/replay.h"
 #include "game/core/component.h"
 #include "game/core/event_manager.h"
 #include "game/core/world.h"
@@ -21,6 +25,7 @@
 #include "game/session/simulation_clock.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/default_content.h"
+#include "game/systems/defensive_unit_layout_service.h"
 #include "game/systems/formation_combat_geometry.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/nav_grid.h"
@@ -29,6 +34,7 @@
 #include "game/systems/runtime_system_registry.h"
 #include "game/units/factory.h"
 #include "game/units/spawn_type.h"
+#include "tools/arena/formation_comparisons.h"
 
 namespace {
 
@@ -439,6 +445,148 @@ TEST_F(BattleOrderBehaviourTest, ElephantsRunTheOpenLanesOfATriplexAcies) {
                            << " rear line at z=" << rear_z;
 
   EXPECT_GT(health_of(legion), legion_health * 9 / 10);
+}
+
+class FormationComparisonTest : public BattleOrderBehaviourTest {
+protected:
+  template <typename Trial>
+  void record_and_replay(const char* name, Trial trial) {
+    using namespace Game::Command;
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const auto path = dir.filePath(QStringLiteral("formation.soireplay"));
+
+    open();
+    ReplayHeader header;
+    header.kind = QStringLiteral("arena");
+    header.reference = QString::fromLatin1(name);
+    header.rng_seed = m_session->rng_seed();
+    auto recorder = std::make_unique<ReplayRecorder>();
+    ASSERT_TRUE(recorder->begin(path, header, m_session->commands()));
+    m_session->set_replay_recorder(std::move(recorder));
+    ASSERT_NO_FATAL_FAILURE(trial(true));
+    m_session->replay_recorder()->finish();
+    ASSERT_FALSE(m_session->replay_recorder()->failed());
+    ASSERT_EQ(m_session->commands().rejected_count(), 0U);
+
+    QString error;
+    auto file = ReplayFile::load(path, &error);
+    ASSERT_TRUE(file.has_value()) << error.toStdString();
+    ASSERT_EQ(file->command_count(), 3U);
+    ASSERT_GT(file->digest_count(), 0U);
+
+    // Rebuild only the starting forces. The player supplies every order,
+    // including the tick of the second command after the shields lock.
+    open();
+    ASSERT_EQ(file->header.rng_seed, m_session->rng_seed());
+    m_session->set_replay_player(std::make_unique<ReplayPlayer>(std::move(*file)));
+    ASSERT_NO_FATAL_FAILURE(trial(false));
+    const auto& player = *m_session->replay_player();
+    EXPECT_TRUE(player.finished());
+    EXPECT_EQ(player.file().last_tick(), m_session->clock().tick());
+    EXPECT_EQ(player.checked_count(), player.file().digest_count());
+    EXPECT_EQ(m_session->commands().accepted_count(), player.file().command_count());
+    EXPECT_FALSE(player.divergence().has_value());
+  }
+
+  void advance(int seconds) {
+    const double dt = m_session->clock().tick_seconds();
+    const int ticks = static_cast<int>(std::lround(seconds / dt));
+    for (int i = 0; i < ticks; ++i) {
+      ASSERT_EQ(m_session->advance(dt, 1, SessionContext::OverloadPolicy::KeepBacklog),
+                1);
+    }
+  }
+
+  auto company(SpawnType type,
+               int owner,
+               const QVector3D& position,
+               float facing) -> EntityID {
+    const auto id = spawn(type, owner, position, facing);
+    // Match Arena's spawn orientation, including the stationary facing.
+    if (auto* transform =
+            m_session->world().try_get<Engine::Core::TransformComponent>(id)) {
+      transform->rotation.y = facing;
+      transform->desired_yaw = facing;
+      transform->has_desired_yaw = true;
+    }
+    return id;
+  }
+
+  auto locked(EntityID id) -> bool {
+    const auto* entity = m_session->world().get_entity(id);
+    return entity != nullptr &&
+           Game::Systems::DefensiveUnitLayoutService::is_formed(*entity);
+  }
+};
+
+TEST_F(FormationComparisonTest, ShieldWallFacingReducesVolleyLosses) {
+  using namespace Arena::FormationComparisons;
+  using namespace Game::Command;
+  record_and_replay(Volley::k_id, [&](bool recording) {
+    const auto front = company(SpawnType::Swordsman, k_carthage, Volley::k_front, 0.0F);
+    const auto rear = company(SpawnType::Swordsman, k_carthage, Volley::k_rear, 180.0F);
+    const auto west =
+        company(SpawnType::Archer, k_rome, Volley::k_west_archers, 180.0F);
+    const auto east =
+        company(SpawnType::Archer, k_rome, Volley::k_east_archers, 180.0F);
+    const int health = health_of({front});
+    ASSERT_GT(health, 0);
+    ASSERT_EQ(health, health_of({rear}));
+    if (recording) {
+      auto& queue = m_session->commands();
+      ASSERT_TRUE(queue.submit(
+          Source::LocalPlayer, k_carthage, SetGuard{.units = {front, rear}}));
+      attack({west}, k_rome, front);
+      attack({east}, k_rome, rear);
+    }
+    advance(k_duration_seconds);
+    EXPECT_TRUE(locked(front));
+    EXPECT_TRUE(locked(rear));
+    const int frontal_loss = health - health_of({front});
+    const int rear_loss = health - health_of({rear});
+    RecordProperty("front_hp_lost", frontal_loss);
+    RecordProperty("rear_hp_lost", rear_loss);
+    EXPECT_GT(frontal_loss, 0);
+    EXPECT_LT(frontal_loss, rear_loss);
+  });
+}
+
+TEST_F(FormationComparisonTest, MarchingInTestudoTradesSpeedForCover) {
+  using namespace Arena::FormationComparisons;
+  using namespace Game::Command;
+  record_and_replay(March::k_id, [&](bool recording) {
+    const auto shell =
+        company(SpawnType::Swordsman, k_rome, March::k_guarded_start, 0.0F);
+    const auto normal =
+        company(SpawnType::Swordsman, k_rome, March::k_open_start, 0.0F);
+    auto& queue = m_session->commands();
+    if (recording) {
+      ASSERT_TRUE(
+          queue.submit(Source::LocalPlayer, k_rome, SetGuard{.units = {shell}}));
+    }
+    advance(March::k_start_seconds);
+    ASSERT_TRUE(locked(shell));
+    ASSERT_FALSE(locked(normal));
+    if (recording) {
+      ASSERT_TRUE(
+          queue.submit(Source::LocalPlayer,
+                       k_rome,
+                       Move{.units = {shell}, .targets = {March::k_guarded_goal}}));
+      ASSERT_TRUE(
+          queue.submit(Source::LocalPlayer,
+                       k_rome,
+                       Move{.units = {normal}, .targets = {March::k_open_goal}}));
+    }
+    advance(k_duration_seconds - March::k_start_seconds);
+    ASSERT_TRUE(locked(shell));
+    const float guarded = position_of(shell).z() - March::k_guarded_start.z();
+    const float ordinary = position_of(normal).z() - March::k_open_start.z();
+    RecordProperty("testudo_metres", std::to_string(guarded));
+    RecordProperty("open_metres", std::to_string(ordinary));
+    EXPECT_GT(guarded, 0.0F);
+    EXPECT_GT(ordinary, guarded + 1.0F);
+  });
 }
 
 } // namespace

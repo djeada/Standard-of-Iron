@@ -577,6 +577,7 @@ private:
                                   int owner_id,
                                   float anchor_height,
                                   float distance_sq);
+  void enqueue_layout_indicator(const UnitRenderEntry& entry, float focal_length_px);
 
   void refresh_billboard_basis();
 
@@ -625,6 +626,8 @@ private:
   std::unique_ptr<EffectsSubmitter> m_effects_submitter;
   TerrainSurfaceCmd::HeightResources m_terrain_height_resources{};
   std::unordered_set<Engine::Core::EntityID> m_selected_ids;
+  static constexpr int k_max_layout_indicators = 32;
+  int m_layout_indicator_count = 0;
 
   int m_viewport_width = 0;
   int m_viewport_height = 0;
