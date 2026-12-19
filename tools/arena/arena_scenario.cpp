@@ -54,6 +54,13 @@ auto destroy_remaining_gameplay_entities(Engine::Core::World& world) -> std::siz
   collect(world.entities_with<Engine::Core::FirePatchComponent>());
   std::sort(doomed.begin(), doomed.end());
   doomed.erase(std::unique(doomed.begin(), doomed.end()), doomed.end());
+  // Formation seeds depend on the entity slot. Reset the free list when
+  // there is no scenery to preserve so the last casualty of one battle
+  // cannot change the spacing (and spear contacts) in the next.
+  if (doomed.size() == world.entity_count()) {
+    world.clear();
+    return doomed.size();
+  }
   for (auto const entity_id : doomed) {
     world.destroy_entity(entity_id);
   }

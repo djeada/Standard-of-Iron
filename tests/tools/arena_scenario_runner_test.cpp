@@ -24,6 +24,7 @@
 #include "game/systems/combat_actions/weapon_trace.h"
 #include "game/systems/commander_system.h"
 #include "game/systems/default_content.h"
+#include "game/systems/formation_combat_geometry.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/projectile_system.h"
@@ -2017,6 +2018,25 @@ TEST(ArenaScenarioRunnerTest, ReloadRemovesArrowsInFlightAndOnTheGround) {
   EXPECT_TRUE(world.render_effects_frame().spent_projectiles.empty());
   EXPECT_TRUE(world.render_effects_frame().projectile_impacts.empty());
   EXPECT_TRUE(world.render_effects_frame().projectiles.empty());
+}
+
+TEST(ArenaScenarioRunnerTest, ReloadKeepsTheSameFormationSeedAfterCasualties) {
+  Engine::Core::World world;
+  auto spawn = [&] {
+    auto* unit = world.create_entity();
+    unit->add_component<Engine::Core::UnitComponent>()->owner_id = 1;
+    return unit;
+  };
+  auto* first = spawn();
+  const auto id = first->get_id();
+  const auto seed = Game::Systems::FormationCombat::formation_seed(*first);
+  spawn();
+  world.destroy_entity(id);
+  EXPECT_EQ(Arena::destroy_remaining_gameplay_entities(world), 1U);
+
+  auto* next = spawn();
+  EXPECT_FALSE(world.is_alive(id));
+  EXPECT_EQ(Game::Systems::FormationCombat::formation_seed(*next), seed);
 }
 
 TEST(ArenaScenarioRunnerTest, ReloadSweepsEntitiesTheGameCreatedOnItsOwn) {
