@@ -141,6 +141,8 @@ auto ArenaViewport::take_due_presentation_hitch() -> float {
 
 void ArenaViewport::publish_commander_presentation_trace() {
   if (m_scenario_runner == nullptr || m_rpg_commander_controller == nullptr ||
+      (m_batch_clock && (m_rpg_commander_id == 0 ||
+                         m_scenario_runner->report().simulation_ticks == 0)) ||
       !m_rpg_commander_controller->presentation_trace_enabled()) {
     return;
   }

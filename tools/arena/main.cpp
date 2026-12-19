@@ -158,7 +158,7 @@ auto main(int argc, char** argv) -> int {
       QStringLiteral("0"));
   QCommandLineOption const fps_option(
       QStringList{QStringLiteral("fps")},
-      QStringLiteral("Fixed simulation/render sampling rate for batch mode."),
+      QStringLiteral("Batch presentation FPS (1-240). Simulation stays at 60 Hz."),
       QStringLiteral("fps"),
       QStringLiteral("60"));
   QCommandLineOption const seed_option(
@@ -517,6 +517,11 @@ auto main(int argc, char** argv) -> int {
   }
 
   ArenaWindow window(session);
+  if (!parser.isSet(batch_option) && !parser.isSet(promo_spec_option) &&
+      !parser.isSet(terrain_map_option) && !parser.isSet(matchup_option)) {
+    window.viewport()->set_sandbox_quality(
+        graphics_quality_override.value_or(Render::GraphicsQuality::Medium));
+  }
   UiShell::prepare_tool_window(window);
   QSize window_size(1600, 900);
   if (parser.isSet(window_size_option)) {

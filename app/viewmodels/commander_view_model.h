@@ -161,6 +161,8 @@ public:
 
   void update_control_mode(float dt);
   void publish_commander_tick(float dt);
+  void enable_film_trace() { m_control.set_presentation_trace_enabled(true); }
+  [[nodiscard]] auto film_trace_sample() const -> QJsonObject;
   void sample_frame_intent();
   void update_camera_presentation(float dt);
   [[nodiscard]] auto frame_intent() const -> const CommanderFrameIntent& {

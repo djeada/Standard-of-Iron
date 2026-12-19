@@ -44,7 +44,7 @@ Options:
   --build-dir DIR         Build directory (default: build)
   --artifact-dir DIR      Artifact root (default: artifacts/rpg-gates/run-<stamp>)
   --baseline              Write to artifacts/rpg-gates/baseline instead
-  --fps N                 Fixed sampling rate for batch runs (default: 60)
+  --fps N                 Presentation FPS, 1-240 (default 60). Simulation is 60 Hz
   --capture-interval S    Seconds between frame captures; 0 disables (default: 0)
   --duration S            Override every scenario duration (debugging only)
   --watchdog-multiplier N Wall-clock watchdog as a multiple of scenario duration
@@ -118,6 +118,11 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [[ ! $fps =~ ^[1-9][0-9]{0,2}$ ]] || ((fps > 240)); then
+  echo "invalid --fps: choose an integer from 1 to 240" >&2
+  exit 2
+fi
 
 manifest=tools/arena/rpg_gate_manifest.json
 if [[ ! -f $manifest ]]; then
@@ -286,6 +291,8 @@ with open(path, "w", encoding="utf-8") as handle:
             "dirty_worktree": dirty == "true",
             "build_type": build_type,
             "fixed_fps": int(fps),
+            "presentation_fps": int(fps),
+            "simulation_hz": 60,
             "display": display,
             "host": platform.node(),
             "platform": platform.platform(),
@@ -297,7 +304,7 @@ with open(path, "w", encoding="utf-8") as handle:
     handle.write("\n")
 PY
 
-step "Running ${#scenarios[@]} RPG scenarios sequentially at ${fps} Hz into $artifact_dir"
+step "Running ${#scenarios[@]} RPG scenarios sequentially at 60 Hz simulation, ${fps} FPS into $artifact_dir"
 echo "    commit $commit (dirty=$dirty), build type $build_type, DISPLAY=$DISPLAY"
 
 run_status=0

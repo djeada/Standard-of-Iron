@@ -200,6 +200,11 @@ auto parse_command_line(QCoreApplication& app,
       "Mix the game's own sound offline in step with the film and write it to "
       "audio.wav beside the frames (no sound reaches the speakers).");
   parser.addOption(film_audio_opt);
+  QCommandLineOption const film_commander_trace_opt(
+      "film-commander-trace",
+      "Write commander.jsonl beside the frames with the match tick and Arena "
+      "commander telemetry sampled at each saved frame.");
+  parser.addOption(film_commander_trace_opt);
   QCommandLineOption const language_opt(
       "language",
       "Start in this language for this session only, without changing the saved "
@@ -302,6 +307,7 @@ auto parse_command_line(QCoreApplication& app,
     config.background = !parser.isSet(film_visible_opt);
     config.draw_cursor = parser.isSet(film_cursor_opt);
     config.audio = parser.isSet(film_audio_opt);
+    config.commander_trace = parser.isSet(film_commander_trace_opt);
     if (config.audio) {
 
       qputenv("SOI_AUDIO_OFFLINE", "1");

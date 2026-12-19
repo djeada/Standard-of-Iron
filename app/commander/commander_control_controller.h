@@ -129,6 +129,11 @@ public:
                                   Engine::Core::EntityID commander_id,
                                   Render::GL::Camera& camera,
                                   float dt);
+  // Sample a fractional batch frame without changing the next tick's aim ray.
+  void preview_camera(Engine::Core::World& world,
+                      Engine::Core::EntityID commander_id,
+                      Render::GL::Camera& camera,
+                      float residual_seconds);
   void snap_presentation_pose();
   [[nodiscard]] auto
   presentation_pose() const -> const Engine::Core::PresentationPose& {
@@ -165,10 +170,12 @@ private:
                                  int owner,
                                  Render::GL::Camera* camera,
                                  float dt) -> bool;
-  void update_camera(Engine::Core::World& world,
-                     Engine::Core::Entity& commander,
-                     Render::GL::Camera& camera,
-                     float dt);
+  auto advance_camera(Engine::Core::World& world,
+                      Engine::Core::Entity& commander,
+                      Render::GL::Camera& camera,
+                      App::Core::CommanderCameraRig& rig,
+                      App::Core::CommanderPresentation& presentation,
+                      float dt) -> bool;
   [[nodiscard]] auto look_sensitivity_scale() const -> float;
 
   Game::Commander::CommanderLatencyProbe* m_latency_probe = nullptr;

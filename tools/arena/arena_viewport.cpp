@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <vector>
 
 #include "app/commander/commander_control_controller.h"
@@ -114,7 +115,8 @@ ArenaViewport::ArenaViewport(Game::Session::SessionContext& session, QWidget* pa
       m_session.visibility(), m_session.terrain());
   m_picking_service = std::make_unique<Game::Systems::PickingService>();
   m_rpg_commander_controller = std::make_unique<CommanderControlController>();
-  set_force_full_creature_lod(true);
+  m_removal_observer = m_world->add_entity_destroyed_observer(
+      [this](Engine::Core::EntityID) { m_prune_units = true; });
 
   RendererBootstrap::initialize_world_systems(*m_world);
   m_session.visibility().initialize(
@@ -138,7 +140,21 @@ ArenaViewport::ArenaViewport(Game::Session::SessionContext& session, QWidget* pa
         doneCurrent();
         m_batch_frame_in_progress = false;
       }
+    } else if (!m_paused || m_pan_up_pressed || m_pan_down_pressed ||
+               m_pan_left_pressed || m_pan_right_pressed || m_yaw_left_pressed ||
+               m_yaw_right_pressed || m_tilt_up_pressed || m_tilt_down_pressed ||
+               (m_camera && m_camera->has_pending_motion()) ||
+               (m_capture_orbit_ready && m_capture_orbit_speed != 0.0F)) {
+      update();
     } else {
+      // Paused edits request their own paints. Keep the next camera delta
+      // independent of how long the user spent looking at a still frame.
+      m_frame_clock.restart();
+    }
+  });
+  connect(this, &ArenaViewport::lighting_changed, this, [this]() {
+    if (m_paused) {
+      m_stats_overlay_clock.invalidate();
       update();
     }
   });
@@ -147,6 +163,7 @@ ArenaViewport::ArenaViewport(Game::Session::SessionContext& session, QWidget* pa
 
 ArenaViewport::~ArenaViewport() {
   m_frame_timer.stop();
+  m_world->remove_entity_destroyed_observer(m_removal_observer);
   m_units.clear();
   m_session.terrain().clear();
 
@@ -274,9 +291,17 @@ void ArenaViewport::paintGL() {
         std::clamp(static_cast<float>(m_frame_clock.restart()) / 1000.0F, 0.0F, 0.1F);
   }
   bool const sampled_frame = m_batch_fixed_step <= 0.0F || m_batch_frame_in_progress;
-  if (sampled_frame && m_batch_fixed_step > 0.0F) {
-    if (float const hitch_ms = take_due_presentation_hitch(); hitch_ms > 0.0F) {
-      real_dt = hitch_ms / 1000.0F;
+  Arena::ArenaRenderedFrameTimings timings;
+  if (sampled_frame && m_batch_clock &&
+      (!m_scenario_runner || m_scenario_runner->finished() || m_paused)) {
+    // No pre-roll ticks while the first scenario loads, or extra ticks while
+    // the queued completion signal waits for the event loop.
+    return;
+  }
+  if (sampled_frame && m_batch_fixed_step > 0.0F && !m_paused) {
+    timings.hitch_ms = take_due_presentation_hitch();
+    if (timings.hitch_ms > 0.0F) {
+      real_dt = timings.hitch_ms / 1000.0F;
     }
   }
   m_fps = real_dt > 0.0F ? (m_fps * 0.9F + (1.0F / real_dt) * 0.1F) : m_fps;
@@ -310,17 +335,22 @@ void ArenaViewport::paintGL() {
   apply_cinematic_view();
 
   if (simulation_dt > 0.0F) {
-    step_world(simulation_dt);
+    step_world(simulation_dt, timings);
   }
   m_feedback.advance(simulation_dt);
 
-  std::erase_if(m_units, [this](const std::unique_ptr<Game::Units::Unit>& unit) {
-    return unit == nullptr || m_world->get_entity(unit->id()) == nullptr;
-  });
+  if (m_prune_units) {
+    m_prune_units = false;
+    if (m_paused) {
+      m_stats_overlay_clock.invalidate();
+    }
+    std::erase_if(m_units, [this](const std::unique_ptr<Game::Units::Unit>& unit) {
+      return unit == nullptr || m_world->get_entity(unit->id()) == nullptr;
+    });
+  }
   update_fog_of_war(simulation_dt);
   apply_cinematic_view();
   apply_capture_stabilization(simulation_dt);
-  Arena::ArenaRenderedFrameTimings timings;
   timings.simulation_ms = elapsed_phase_ms();
 
   if (m_batch_render_suppressed && sampled_frame && !m_capture_active) {
@@ -361,8 +391,11 @@ void ArenaViewport::paintGL() {
     return;
   }
 
-  update_selected_entities();
-  sync_selection_summary();
+  if (m_pending_hover) {
+    update_hover(*m_pending_hover);
+    m_pending_hover.reset();
+  }
+  sync_selection();
   apply_attack_scrub_override();
   m_renderer->set_hovered_entity_id(m_hovered_entity_id);
   m_renderer->set_local_owner_id(k_local_owner_id);
@@ -426,17 +459,48 @@ void ArenaViewport::paintGL() {
   emit frame_rendered();
 }
 
-void ArenaViewport::step_world(float simulation_dt) {
+void ArenaViewport::step_world(float simulation_dt,
+                               Arena::ArenaRenderedFrameTimings& timings) {
   const Game::Command::ScopedImmediateDispatch immediate_orders;
   // A capture frame may cover several combat ticks. Sample input and observe
   // contacts on the same ticks as the game, including during a slow frame.
   auto& clock = m_session.clock();
-  clock.advance(simulation_dt, true);
+  const bool scheduled = m_batch_clock && m_scenario_runner;
+  Arena::Batch::PresentationClock::Sample sample{};
+  if (scheduled) {
+    sample = m_batch_clock->advance(timings.hitch_ms);
+    timings.presentation_fps = m_batch_clock->fps();
+    timings.presentation_seconds = sample.seconds;
+    timings.presentation_delta = sample.delta_seconds;
+    clock.queue_through(sample.through_tick, std::numeric_limits<int>::max());
+  } else {
+    clock.advance(simulation_dt, true);
+  }
   float const tick = static_cast<float>(clock.tick_seconds());
   while (clock.consume_tick()) {
     update_rpg_scenario_controller(tick);
     m_world->update(tick);
-    update_active_scenario(tick);
+    if (scheduled) {
+      const auto* trace = m_rpg_commander_id != 0
+                              ? &m_rpg_commander_controller->presentation_trace()
+                              : nullptr;
+      m_scenario_runner->update_fixed_tick(trace);
+      if (m_scenario_runner->finished()) {
+        break;
+      }
+    } else {
+      update_active_scenario(tick);
+    }
+  }
+  // The aim ray for the next scripted input belongs to the tick camera.
+  // Only preview the fractional step after all script/aim work has finished.
+  if (scheduled && m_rpg_commander_id != 0 && clock.tick() > 0 &&
+      sample.residual_seconds > 0.0 && !m_scenario_runner->finished()) {
+    m_rpg_commander_controller->preview_camera(
+        *m_world,
+        m_rpg_commander_id,
+        *m_camera,
+        static_cast<float>(sample.residual_seconds));
   }
 }
 
@@ -690,6 +754,11 @@ void ArenaViewport::set_batch_render_suppressed(bool suppressed) {
   m_batch_render_suppressed = suppressed;
 }
 
+void ArenaViewport::set_batch_presentation_fps(int fps) {
+  m_batch_clock.emplace(fps);
+  set_batch_fixed_step(1.0F / static_cast<float>(m_batch_clock->fps()));
+}
+
 void ArenaViewport::set_batch_fixed_step(float seconds) {
   m_batch_fixed_step = std::max(0.0F, seconds);
 
@@ -705,11 +774,24 @@ void ArenaViewport::set_batch_fixed_step(float seconds) {
   m_frame_timer.setInterval(interval_ms);
 }
 
+void ArenaViewport::set_sandbox_quality(Render::GraphicsQuality quality) {
+  m_sandbox_quality = quality;
+  if (!m_scenario_runner) {
+    // Let the game preset govern distant units and animation sampling.
+    // The scenario runner owns any full-detail override during a test.
+    set_force_full_creature_lod(false);
+    Render::GraphicsSettings::instance().set_quality(quality);
+    emit quality_changed(quality, false);
+    update();
+  }
+}
+
 void ArenaViewport::pause_simulation(bool paused) {
   if (m_paused == paused) {
     return;
   }
   m_paused = paused;
+  m_selection_summary_clock.invalidate();
   emit paused_changed(m_paused);
   update();
 }

@@ -186,10 +186,6 @@ TerrainPanel::TerrainPanel(QWidget* parent)
   profile_box->addItem("Arena Neutral", "arena_neutral");
   profile_box->addItem("Iron Sepulcher", "iron_sepulcher");
   lighting_form->addRow("Profile", profile_box);
-  auto* shadow_quality_box = new QComboBox(lighting_section);
-  shadow_quality_box->addItems({"Low", "Medium", "High", "Ultra"});
-  shadow_quality_box->setCurrentText("High");
-  lighting_form->addRow("Shadow quality", shadow_quality_box);
   layout->addWidget(lighting_section);
 
   layout->addStretch(1);
@@ -231,11 +227,6 @@ TerrainPanel::TerrainPanel(QWidget* parent)
           qOverload<double>(&QDoubleSpinBox::valueChanged),
           this,
           [this](double value) { emit day_length_changed(static_cast<float>(value)); });
-  connect(shadow_quality_box,
-          &QComboBox::currentTextChanged,
-          this,
-          &TerrainPanel::shadow_quality_changed);
-
   bind_slider_to_double(height_slider, height_spin, 20.0, [this](double value) {
     emit height_scale_changed(static_cast<float>(value));
   });

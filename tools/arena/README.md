@@ -7,6 +7,15 @@ the programmatic test harness.
 
 ## Interactive inspection
 
+The free sandbox opens at Medium. The toolbar's graphics selector uses the
+game presets. Low and Medium simplify distant troops. Select High or Ultra
+for full detail. Loading a scripted scenario locks the selector to its
+authored preset or the command-line override. Reset the arena to restore the
+sandbox choice. Pausing stops idle redraws while edits, hover and camera
+motion still update the view.
+
+For repeated captures see [five-second gameplay hooks](promos/hooks/README.md).
+
 ```bash
 build-debug/bin/arena_app --scenario spear_walk_contact
 
@@ -1220,6 +1229,48 @@ The `rpg_*` scenarios run the production `CommanderControlController`, so the
 camera in those captures is the game's own chase camera and the commander
 answers scenario steps the way he answers a player.
 
+### Comparing RPG presentation rates
+
+In a scenario batch, `--fps` sets the presentation rate (1–240, default 60).
+The session always runs at 60 Hz. A step at time zero sets up tick 1. Later
+steps run after the first simulation tick that reaches their trigger time and
+supply input for the next tick. A frame can consume zero or several ticks.
+An authored hitch replaces one frame interval. Every intervening tick still
+runs, including input and combat checks. Fractional frames preview the game’s
+pose and camera from the last tick without moving the next command's aim ray.
+To stress a different simulation timestep, use a runner test with explicit
+`update(dt)` calls. That tests a different property.
+
+From a configured build with a working display, use a new artifact directory
+for the rate comparison.
+
+```bash
+python3 scripts/compare_rpg_rates.py --run artifacts/rpg-rates
+python3 scripts/compare_rpg_rates.py artifacts/rpg-rates
+```
+
+The first command runs the existing RPG gate sequentially at 60, 30, 72, 100,
+120, 144 and 165 FPS for `rpg_locomotion_hitch` and `rpg_strike_lunge`. It
+builds and runs unit tests once, retains each gate verdict and compares the
+runs. Add `--enforce-performance` on reference hardware. The second command
+repeats only the clock comparison from saved data. A matching simulation can
+still fail a visual or frame budget check. Inspect each rate's `gate_summary.json`
+and run `scripts/run-rpg-gates.sh` for the full suite.
+
+- `report.json` records both clocks, the executed script steps and the final world
+  digest. `commander_ticks.jsonl` records every input sample, motor result and
+  combat outcome. A missing or divergent tick fails the comparison. The two
+  scenes also check that the terrain is prepared once and the renderer is
+  configured once. Resource patches in other scenes can require a second CPU
+  pass after the buildings have been placed.
+- `trace.jsonl` records one line per presentation, including the simulation tick,
+  scheduled delta, 33/50/100 ms hitches and measured CPU/GPU timings. Compare
+  repeated ticks, pose alpha and the largest step between camera eye positions.
+- `input_age_ms` measures scheduled time since the newest input was sampled at
+  the start of its tick. The comparison also shows how long the oldest input in
+  a catch-up frame waited for its first presentation. These durations exclude
+  device, driver and display latency.
+
 ### Driving the commander by hand
 
 ```bash
@@ -1417,8 +1468,8 @@ the same `TerrainService` and renderer passes used by the game.
 
 ```bash
 QT_QPA_PLATFORM=offscreen \
-  build/bin/tools_tests \
-  --gtest_filter='ArenaScenario*'
+  build/bin/arena_tests \
+  --gtest_filter='ArenaScenario*:ArenaPresentationClockTest.*:ArenaCommanderMetricsTest.*'
 ```
 
 These tests validate the catalog schema, named-group orchestration, event

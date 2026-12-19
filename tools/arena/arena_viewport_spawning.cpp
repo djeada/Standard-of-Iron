@@ -388,11 +388,13 @@ void ArenaViewport::apply_visual_overrides_to_selection() {
     unit_component->render_rider = m_spawn_rider_visible;
   }
 
+  m_selection_summary_clock.invalidate();
   update();
 }
 
 void ArenaViewport::select_spawned_entities(
     const std::vector<Engine::Core::EntityID>& ids) {
+  m_stats_overlay_clock.invalidate();
   auto* selection = selection_system();
   if (selection == nullptr) {
     return;
@@ -685,7 +687,7 @@ void ArenaViewport::spawn_world_prop() {
   prop.radius = m_spawn_fire_camp_radius;
   prop.persistent = true;
   m_world_props.push_back(prop);
-  reconfigure_terrain_from_state();
+  regenerate_terrain();
 }
 
 void ArenaViewport::place_scenario_resource_patches(
@@ -1045,7 +1047,7 @@ void ArenaViewport::clear_world_props() {
     return;
   }
   m_world_props.clear();
-  reconfigure_terrain_from_state();
+  regenerate_terrain();
 }
 
 void ArenaViewport::clear_world_props_of_type() {
@@ -1054,11 +1056,27 @@ void ArenaViewport::clear_world_props_of_type() {
     return prop.type == m_spawn_world_prop_type;
   });
   if (m_world_props.size() != before) {
-    reconfigure_terrain_from_state();
+    regenerate_terrain();
   }
 }
 
 void ArenaViewport::reset_arena() {
+  const bool restore_sandbox =
+      m_scenario_runner || m_terrain_from_map || !m_world_props.empty() ||
+      m_terrain_settings.height_scale != k_default_terrain_height_scale;
+  clear_arena_state();
+  if (restore_sandbox) {
+    regenerate_terrain();
+  }
+}
+
+// Loading another scene replaces the terrain immediately. Never build the
+// default sandbox in between, even when the previous scene had custom props.
+void ArenaViewport::clear_arena_state() {
+  m_terrain_builds = 0;
+  m_terrain_render_configurations = 0;
+  m_pending_hover.reset();
+  m_visibility_accumulator = 0.0F;
   m_session.clock().reset();
   m_session.building_collision().clear();
   m_scenario_runner.reset();
@@ -1080,16 +1098,12 @@ void ArenaViewport::reset_arena() {
     // before applying the next scene's nation and team overrides.
     setup_default_players();
   }
-  const bool had_custom_terrain =
-      !m_arena_rivers.empty() || !m_arena_lakes.empty() || !m_arena_bridges.empty() ||
-      !m_arena_roads.empty() || !m_arena_forests.empty() ||
-      !m_arena_elevation_patches.empty() || m_terrain_grid_extent != k_terrain_width ||
-      m_arena_floor_half_extent != k_default_floor_extent ||
-      m_terrain_settings.height_scale != k_default_terrain_height_scale ||
-      m_ground_type != m_ground_type_baseline ||
-      m_terrain_settings.seed != m_terrain_seed_baseline ||
-      m_suppress_boundary_mountains || m_suppress_procedural_props ||
-      m_terrain_from_map;
+  m_terrain_review_mode = false;
+  m_terrain_review_definition.reset();
+  m_scenario_map_path.clear();
+  m_terrain_snowbound = false;
+  m_arena_terrain_features.clear();
+  m_session.terrain().set_supernatural_presence(0.0F);
   m_terrain_from_map = false;
   m_arena_rivers.clear();
   m_arena_fords.clear();
@@ -1105,15 +1119,11 @@ void ArenaViewport::reset_arena() {
   m_terrain_settings.seed = m_terrain_seed_baseline;
   m_suppress_boundary_mountains = false;
   m_suppress_procedural_props = false;
-  clear_world_props();
-  if (had_custom_terrain && m_world_props.empty()) {
-    reconfigure_terrain_from_state();
-  }
+  m_world_props.clear();
   m_attack_scrub_entity_id = 0;
   m_attack_scrub_enabled = false;
   m_attack_scrub_phase = 0.5F;
-  set_force_full_creature_lod(true);
-  Render::GraphicsSettings::instance().set_quality(Render::GraphicsQuality::High);
+  set_sandbox_quality(m_sandbox_quality);
   m_weather_lighting = {};
   m_rain_enabled = false;
   if (m_rain != nullptr) {

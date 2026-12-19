@@ -538,6 +538,7 @@ add_library(
     commander/commander_strike.cpp
     commander/commander_targeting.cpp
     commander/commander_tick_trace.cpp
+    commander/commander_trace_json.cpp
     commander/commander_wall_deck.cpp
     command/command.cpp
     command/command_codec.cpp

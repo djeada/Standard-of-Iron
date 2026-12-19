@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "name": "proving_ground_strike",
+  "loop_seconds": 0,
+  "required_coverage": ["selection_change"],
+  "actions": [
+    {
+      "at": 0.1,
+      "action": "select_id",
+      "argument": "1"
+    },
+    {
+      "at": 0.2,
+      "action": "commander_enter"
+    },
+    {
+      "at": 0.55,
+      "action": "commander_key_down",
+      "argument": "W"
+    },
+    {
+      "at": 1.5,
+      "action": "commander_key_up",
+      "argument": "W"
+    },
+    {
+      "at": 1.65,
+      "action": "commander_attack"
+    },
+    {
+      "at": 2.5,
+      "action": "commander_heavy"
+    },
+    {
+      "at": 3.8,
+      "action": "commander_key_down",
+      "argument": "S"
+    },
+    {
+      "at": 4.6,
+      "action": "commander_key_up",
+      "argument": "S"
+    },
+    {
+      "at": 5,
+      "action": "commander_exit"
+    }
+  ]
+}

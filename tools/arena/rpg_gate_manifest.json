@@ -7,7 +7,7 @@
     },
     {
       "binary": "arena_tests",
-      "filter": "ArenaRpgGateManifestTest.*:ArenaCommanderMetricsTest.*:ArenaScenariosTest.*:ArenaRpgHudTest.*"
+      "filter": "ArenaRpgGateManifestTest.*:ArenaCommanderMetricsTest.*:ArenaPresentationClockTest.*:ArenaCommanderCourseTest.*:ArenaScenariosTest.*:ArenaRpgHudTest.*"
     },
     {
       "binary": "combat_balance_tests",

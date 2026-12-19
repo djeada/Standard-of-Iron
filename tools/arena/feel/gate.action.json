@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "name": "proving_ground_gate",
+  "loop_seconds": 0,
+  "required_coverage": ["selection_change"],
+  "actions": [
+    {
+      "at": 0.1,
+      "action": "select_id",
+      "argument": "1"
+    },
+    {
+      "at": 0.2,
+      "action": "commander_enter"
+    },
+    {
+      "at": 0.6,
+      "action": "commander_key_down",
+      "argument": "W"
+    },
+    {
+      "at": 1.6,
+      "action": "commander_key_up",
+      "argument": "W"
+    },
+    {
+      "at": 2,
+      "action": "commander_key_down",
+      "argument": "S"
+    },
+    {
+      "at": 2.6,
+      "action": "commander_key_up",
+      "argument": "S"
+    },
+    {
+      "at": 2.8,
+      "action": "commander_key_down",
+      "argument": "A"
+    },
+    {
+      "at": 3.3,
+      "action": "commander_key_up",
+      "argument": "A"
+    },
+    {
+      "at": 3.5,
+      "action": "commander_key_down",
+      "argument": "D"
+    },
+    {
+      "at": 4,
+      "action": "commander_key_up",
+      "argument": "D"
+    },
+    {
+      "at": 4.3,
+      "action": "commander_aim",
+      "argument": "-33.5,-27.5"
+    },
+    {
+      "at": 4.5,
+      "action": "commander_key_down",
+      "argument": "W"
+    },
+    {
+      "at": 4.5,
+      "action": "commander_key_down",
+      "argument": "shift"
+    },
+    {
+      "at": 5.2,
+      "action": "commander_jump"
+    },
+    {
+      "at": 12,
+      "action": "commander_key_up",
+      "argument": "shift"
+    },
+    {
+      "at": 12,
+      "action": "commander_key_up",
+      "argument": "W"
+    },
+    {
+      "at": 12.5,
+      "action": "commander_exit"
+    }
+  ]
+}

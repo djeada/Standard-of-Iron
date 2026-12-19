@@ -269,6 +269,7 @@ void ArenaViewport::mousePressEvent(QMouseEvent* event) {
     event->accept();
     return;
   }
+  m_pending_hover = event->pos();
   m_last_mouse_pos = event->pos();
   m_last_mouse_pos_valid = true;
   if (event->button() == Qt::LeftButton) {
@@ -324,7 +325,10 @@ void ArenaViewport::mouseMoveEvent(QMouseEvent* event) {
     m_selection_current = event->pos();
     update();
   } else {
-    update_hover(event->pos());
+    m_pending_hover = event->pos();
+    if (m_paused) {
+      update();
+    }
   }
 
   QOpenGLWidget::mouseMoveEvent(event);
@@ -367,6 +371,10 @@ void ArenaViewport::mouseReleaseEvent(QMouseEvent* event) {
     update();
   }
 
+  m_pending_hover = event->pos();
+  if (m_paused) {
+    update();
+  }
   QOpenGLWidget::mouseReleaseEvent(event);
 }
 
@@ -413,8 +421,10 @@ void ArenaViewport::wheelEvent(QWheelEvent* event) {
 }
 
 void ArenaViewport::leaveEvent(QEvent* event) {
+  m_pending_hover.reset();
   m_hovered_entity_id = 0;
   m_selection_drag_active = false;
+  update();
   QOpenGLWidget::leaveEvent(event);
 }
 
@@ -658,30 +668,25 @@ void ArenaViewport::sanitize_selection() {
     return;
   }
 
-  auto ids = selection->get_selected_units();
-  for (auto entity_id : ids) {
+  // Deselecting mutates the vector. Collect only invalid IDs so the usual
+  // case (every selected unit is alive) needs no copy or allocation.
+  std::vector<Engine::Core::EntityID> expired;
+  for (auto entity_id : selection->get_selected_units()) {
     auto* entity = m_world->get_entity(entity_id);
     auto* unit = entity != nullptr
                      ? entity->get_component<Engine::Core::UnitComponent>()
                      : nullptr;
     if (entity == nullptr || unit == nullptr || unit->health <= 0 ||
         entity->has_component<Engine::Core::PendingRemovalComponent>()) {
-      selection->deselect_unit(entity_id);
+      expired.push_back(entity_id);
     }
   }
-}
-
-void ArenaViewport::update_selected_entities() {
-  auto* selection = selection_system();
-  if (selection == nullptr || m_renderer == nullptr) {
-    return;
+  for (auto entity_id : expired) {
+    selection->deselect_unit(entity_id);
   }
-  const auto& selected = selection->get_selected_units();
-  const std::vector<Engine::Core::EntityID> ids(selected.begin(), selected.end());
-  m_renderer->set_selected_entities(ids);
 }
 
-void ArenaViewport::sync_selection_summary() {
+void ArenaViewport::sync_selection() {
 
   constexpr qint64 k_summary_refresh_ms = 250;
   auto* selection = selection_system();
@@ -696,7 +701,10 @@ void ArenaViewport::sync_selection_summary() {
       m_selection_summary_clock.elapsed() < k_summary_refresh_ms) {
     return;
   }
-  m_last_selection_ids.assign(selected.begin(), selected.end());
+  if (!same_selection) {
+    m_renderer->set_selected_entities(selected);
+    m_last_selection_ids = selected;
+  }
   m_selection_summary_clock.restart();
 
   QString const summary = build_selection_summary();

@@ -468,12 +468,10 @@ void ArenaViewport::load_scenario(const QString& scenario_id) {
     return;
   }
 
-  m_terrain_review_mode = false;
-  m_terrain_review_definition.reset();
   if (m_renderer != nullptr) {
     m_renderer->set_clear_color(0.70F, 0.73F, 0.80F, 1.0F);
   }
-  reset_arena();
+  clear_arena_state();
   m_feedback.clear();
   apply_scenario_environment(*definition);
   clear_camera_key_state();
@@ -559,6 +557,9 @@ void ArenaViewport::load_scenario(const QString& scenario_id) {
   host.terrain = &m_session.terrain();
   host.building_collision = &m_session.building_collision();
 
+  if (m_batch_clock) {
+    m_batch_clock->reset();
+  }
   m_presentation_hitches_fired.clear();
   m_rpg_scripted_attack_ticks = 0;
   if (m_renderer != nullptr && m_batch_fixed_step > 0.0F) {
@@ -596,17 +597,29 @@ void ArenaViewport::load_scenario(const QString& scenario_id) {
     for (const auto& issue : m_scenario_runner->report().issues) {
       qWarning().noquote() << QStringLiteral("  %1: %2").arg(issue.code, issue.message);
     }
-    m_scenario_runner.reset();
+    reset_arena();
     return;
   }
 
+  emit quality_changed(Render::GraphicsSettings::instance().quality(), true);
   place_scenario_resource_patches(*definition, scenario_origin);
   if (m_prewarm_unit_templates && m_renderer != nullptr) {
     m_renderer->prewarm_unit_templates(m_world.get(), {});
   }
-  m_session.terrain().set_supernatural_presence(
-      definition->undead_zones.empty() ? 0.0F : 1.0F);
-  reconfigure_terrain_from_state();
+  if (!map_terrain) {
+    // Props are positioned against the buildings that have just spawned. A
+    // scene without new props can reuse the terrain it used for placement.
+    if (!m_world_props.empty()) {
+      prepare_procedural_terrain();
+    }
+    m_session.terrain().set_supernatural_presence(
+        definition->undead_zones.empty() ? 0.0F : 1.0F);
+  }
+  if (m_fog_of_war_enabled) {
+    // The visibility field was initialized before the owner's units existed.
+    apply_initial_visibility();
+  }
+  finish_terrain_refresh();
   configure_scenario_undead_zones(*definition, scenario_origin);
   m_scenario_origin = scenario_origin;
   rebuild_static_mist(*definition);
@@ -693,28 +706,19 @@ auto ArenaViewport::apply_scenario_terrain(
   }
   m_suppress_boundary_mountains = scenario.suppress_boundary_mountains;
   m_suppress_procedural_props = scenario.suppress_procedural_props;
-  const bool snow_changed = m_terrain_snowbound != scenario.terrain_snowbound;
   m_terrain_snowbound = scenario.terrain_snowbound;
   m_scenario_map_path = scenario.campaign_map_path;
-  const bool map_terrain = !scenario.campaign_map_path.isEmpty();
-  if (map_terrain) {
-    if (!initialize_terrain_from_map(scenario.campaign_map_path)) {
-      qWarning() << "Arena scenario" << scenario.id << "cannot load its map"
-                 << scenario.campaign_map_path;
+  if (!scenario.campaign_map_path.isEmpty()) {
+    if (initialize_terrain_from_map(scenario.campaign_map_path)) {
+      return true;
     }
-  } else if (snow_changed || m_terrain_snowbound || !m_arena_rivers.empty() ||
-             !m_arena_lakes.empty() || !m_arena_bridges.empty() ||
-             !m_arena_roads.empty() || !m_arena_forests.empty() ||
-             !m_arena_elevation_patches.empty() ||
-             m_terrain_grid_extent != k_terrain_width ||
-             m_arena_floor_half_extent != k_default_floor_extent ||
-             m_terrain_settings.height_scale != k_default_terrain_height_scale ||
-             m_ground_type != m_ground_type_baseline ||
-             m_terrain_settings.seed != m_terrain_seed_baseline ||
-             m_suppress_boundary_mountains || m_suppress_procedural_props) {
-    reconfigure_terrain_from_state();
+    qWarning() << "Arena scenario" << scenario.id << "cannot load its map"
+               << scenario.campaign_map_path;
   }
-  return map_terrain;
+  // Spawns must see the final height and navigation fields, including a
+  // feature-only scene. Configure terrain rendering once after placement.
+  prepare_procedural_terrain();
+  return false;
 }
 
 auto ArenaViewport::register_scenario_owners(

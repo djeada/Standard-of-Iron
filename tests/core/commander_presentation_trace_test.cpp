@@ -1,17 +1,24 @@
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <gtest/gtest.h>
+#include <utility>
+#include <vector>
 
 #include "app/commander/commander_control_controller.h"
 #include "game/commander/commander_presentation_trace.h"
+#include "game/commander/commander_trace_json.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
+#include "game/session/world_digest.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/combat_actions/commander_defense_timeline.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "scene/camera.h"
+#include "tools/arena/arena_presentation_clock.h"
 
 namespace {
 
@@ -496,6 +503,108 @@ TEST(CommanderDisplacementSourceTest, EverySourceHasAStableName) {
                "jump_recovery");
   EXPECT_STREQ(displacement_source_name(CommanderDisplacementSource::Airborne),
                "airborne");
+}
+
+TEST_F(CommanderPresentationTraceTest, FractionalCameraPreviewsPreserveTickAimAndPose) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  ASSERT_NE(commander, nullptr);
+  const auto id = commander->get_id();
+  CommanderControlController controller;
+  controller.set_presentation_trace_enabled(true);
+  Render::GL::Camera camera;
+  constexpr float dt = 1.0F / 60.0F;
+  controller.input().forward = true;
+  for (int tick = 0; tick < 30; ++tick) {
+    ASSERT_TRUE(controller.update(world, id, 1, camera, dt));
+  }
+  const auto eye = controller.camera_trace().eye_resolved;
+  const auto pose = controller.presentation_pose();
+  controller.preview_camera(world, id, camera, 0.25F * dt);
+  controller.preview_camera(world, id, camera, 0.5F * dt);
+  auto const& trace = controller.presentation_trace();
+  EXPECT_EQ(trace.sequence, 30U);
+  EXPECT_NEAR(trace.motor.presentation_alpha, 1.5F, 0.0001F);
+  EXPECT_TRUE(trace.motor.presentation_extrapolated);
+  EXPECT_EQ(controller.camera_trace().eye_resolved, eye);
+  EXPECT_FLOAT_EQ(controller.presentation_pose().position.z, pose.position.z);
+  ASSERT_TRUE(controller.update(world, id, 1, camera, dt));
+  EXPECT_EQ(trace.sequence, 31U);
+  EXPECT_NEAR(trace.motor.presentation_alpha, 1.0F, 0.0001F);
+}
+
+TEST_F(CommanderPresentationTraceTest, PresentationRatesPreserveEveryControllerTick) {
+  // Nine seconds of rpg_locomotion_hitch, with a tap during each gait.
+  constexpr std::uint64_t duration = 540;
+  constexpr std::array<std::pair<std::uint64_t, float>, 4> hitches{
+      {{72, 33.0F}, {180, 50.0F}, {300, 100.0F}, {408, 100.0F}}};
+  constexpr float dt = 1.0F / Arena::Batch::k_simulation_hz;
+  std::vector<QJsonObject> baseline;
+  std::uint64_t digest = 0;
+  for (int const fps : {60, 30, 72, 100, 120, 144, 165}) {
+    SCOPED_TRACE(fps);
+    Engine::Core::World world;
+    Game::Systems::NavGrid::initialize(128, 128);
+    auto* commander = create_commander(world, 0.0F, -6.0F);
+    ASSERT_NE(commander, nullptr);
+    auto const id = commander->get_id();
+    CommanderControlController controller;
+    controller.set_presentation_trace_enabled(true);
+    Render::GL::Camera camera;
+    Arena::Batch::PresentationClock schedule(fps);
+    std::size_t hitch = 0;
+    std::uint64_t tick = 0;
+    for (int frame = 0; frame < 10 * fps && tick < duration; ++frame) {
+      float delay = 0.0F;
+      if (hitch < hitches.size() && tick >= hitches[hitch].first) {
+        delay = hitches[hitch++].second;
+      }
+      const auto sample = schedule.advance(delay);
+      while (tick < duration && tick < sample.through_tick) {
+        ++tick;
+        ASSERT_TRUE(controller.update(world, id, 1, camera, dt));
+        world.update(dt);
+        auto const trace =
+            Game::Commander::commander_trace_json(controller.presentation_trace());
+        // Compare exactly the payload Arena writes to commander_ticks.jsonl.
+        QJsonObject simulation;
+        for (auto const& key : {QStringLiteral("input"),
+                                QStringLiteral("motor"),
+                                QStringLiteral("combat")}) {
+          simulation.insert(key, trace.value(key));
+        }
+        if (fps == 60) {
+          baseline.push_back(simulation);
+        } else {
+          ASSERT_EQ(simulation, baseline.at(tick - 1)) << "tick " << tick;
+        }
+        auto& move = controller.input();
+        move.forward = tick >= 18 && tick < 264;
+        move.run = tick >= 132 && tick < 264;
+        move.backward = tick >= 264 && tick < 372;
+        move.right = tick >= 372 && tick < 480;
+        if (tick == 57 || tick == 171 || tick == 303 || tick == 411) {
+          controller.primary_action_down();
+        }
+        if (tick == 60 || tick == 174 || tick == 306 || tick == 414) {
+          controller.primary_action_up();
+        }
+      }
+      if (tick > 0 && tick < duration && sample.residual_seconds > 0.0) {
+        controller.preview_camera(
+            world, id, camera, static_cast<float>(sample.residual_seconds));
+        ASSERT_TRUE(controller.presentation_trace().camera.valid);
+      }
+    }
+    ASSERT_EQ(tick, duration);
+    EXPECT_EQ(hitch, hitches.size());
+    EXPECT_EQ(controller.input_edges().primary_consumed_sequence, 4U);
+    if (fps == 60) {
+      digest = Game::Session::world_digest(world);
+      ASSERT_NE(digest, 0U);
+    }
+    EXPECT_EQ(Game::Session::world_digest(world), digest);
+  }
 }
 
 } // namespace

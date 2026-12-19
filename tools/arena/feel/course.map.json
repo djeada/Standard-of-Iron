@@ -1,0 +1,365 @@
+{
+  "coord_system": "grid",
+  "grid": {
+    "width": 128,
+    "height": 128,
+    "tile_size": 1.0
+  },
+  "biome": {
+    "ground_type": "soil_fertile",
+    "seed": 4471,
+    "patch_density": 3.0,
+    "patch_jitter": 0.85,
+    "blade_height": [0.5, 1.3],
+    "blade_width": [0.024, 0.05],
+    "sway_strength": 0.2,
+    "sway_speed": 1.0,
+    "height_noise": [0, 0],
+    "grass_primary": [0.3, 0.55, 0.28],
+    "grass_secondary": [0.44, 0.66, 0.32],
+    "grass_dry": [0.58, 0.52, 0.36],
+    "soil_color": [0.27, 0.22, 0.16],
+    "rock_low": [0.42, 0.4, 0.38],
+    "rock_high": [0.66, 0.66, 0.64],
+    "plant_density": 0.1,
+    "ground_irregularity_enabled": false,
+    "irregularity_scale": 0.12,
+    "irregularity_amplitude": 0.05,
+    "procedural_trees_enabled": false,
+    "procedural_boulders_enabled": false,
+    "procedural_iron_ore_enabled": false
+  },
+  "camera": {
+    "center": [30, 0, 15],
+    "distance": 28,
+    "tilt_deg": 48.0,
+    "yaw": 0,
+    "fov_y": 45.0,
+    "near": 1.0,
+    "far": 300.0
+  },
+  "time_of_day": "day",
+  "rain": {
+    "enabled": false
+  },
+  "name": "Commander proving ground",
+  "description": "Run the gate, stair and formation lanes. Cross at the ford or bridge. Find Hannibal east of the archer.",
+  "skirmish_hidden": true,
+  "spawns": [
+    {
+      "id": "scipio",
+      "type": "roman_veteran_consul",
+      "x": 30,
+      "z": 15,
+      "rotation": 0,
+      "player_id": 1,
+      "team_id": 1,
+      "nation": "roman_republic",
+      "max_population": -1
+    },
+    {
+      "id": "hannibal",
+      "type": "carthage_sword_commander",
+      "x": 106,
+      "z": 19,
+      "rotation": 180,
+      "player_id": 2,
+      "team_id": 2,
+      "nation": "carthage",
+      "behavior": "guard",
+      "guard_radius": 9,
+      "max_population": -1
+    },
+    {
+      "id": "attacker_1",
+      "type": "swordsman",
+      "x": 69,
+      "z": 24,
+      "rotation": 180,
+      "player_id": 2,
+      "team_id": 2,
+      "nation": "carthage",
+      "behavior": "guard",
+      "guard_radius": 10
+    },
+    {
+      "id": "attacker_2",
+      "type": "swordsman",
+      "x": 74,
+      "z": 24,
+      "rotation": 180,
+      "player_id": 2,
+      "team_id": 2,
+      "nation": "carthage",
+      "behavior": "guard",
+      "guard_radius": 10
+    },
+    {
+      "id": "attacker_3",
+      "type": "swordsman",
+      "x": 79,
+      "z": 24,
+      "rotation": 180,
+      "player_id": 2,
+      "team_id": 2,
+      "nation": "carthage",
+      "behavior": "guard",
+      "guard_radius": 10
+    },
+    {
+      "id": "archer",
+      "type": "archer",
+      "x": 74,
+      "z": 30,
+      "rotation": 180,
+      "player_id": 2,
+      "team_id": 2,
+      "nation": "carthage",
+      "behavior": "hold"
+    },
+    {
+      "id": "stationary",
+      "type": "spearman",
+      "x": 98,
+      "z": 48,
+      "rotation": 180,
+      "player_id": 2,
+      "team_id": 2,
+      "nation": "carthage",
+      "behavior": "hold"
+    },
+    {
+      "id": "cohort_0_0",
+      "type": "spearman",
+      "x": 47,
+      "z": 24,
+      "rotation": 0,
+      "player_id": 1,
+      "team_id": 1,
+      "nation": "roman_republic",
+      "behavior": "hold"
+    },
+    {
+      "id": "cohort_0_1",
+      "type": "spearman",
+      "x": 47,
+      "z": 32,
+      "rotation": 0,
+      "player_id": 1,
+      "team_id": 1,
+      "nation": "roman_republic",
+      "behavior": "hold"
+    },
+    {
+      "id": "cohort_1_0",
+      "type": "spearman",
+      "x": 53,
+      "z": 24,
+      "rotation": 0,
+      "player_id": 1,
+      "team_id": 1,
+      "nation": "roman_republic",
+      "behavior": "hold"
+    },
+    {
+      "id": "cohort_1_1",
+      "type": "spearman",
+      "x": 53,
+      "z": 32,
+      "rotation": 0,
+      "player_id": 1,
+      "team_id": 1,
+      "nation": "roman_republic",
+      "behavior": "hold"
+    }
+  ],
+  "rivers": [
+    {
+      "start": [0, 64],
+      "end": [127, 64],
+      "width": 8
+    }
+  ],
+  "fords": [
+    {
+      "id": "temperate_ford",
+      "position": [52, 64],
+      "length": 14,
+      "depth": 0.45,
+      "speed": 0.55,
+      "cold": 0
+    }
+  ],
+  "bridges": [
+    {
+      "id": "dry_crossing",
+      "start": [84, 53],
+      "end": [84, 75],
+      "width": 8,
+      "height": 0.5
+    }
+  ],
+  "terrain": [
+    {
+      "id": "bridge_crest",
+      "type": "hill",
+      "x": 84,
+      "z": 90,
+      "width": 22,
+      "depth": 22,
+      "height": 2,
+      "exact_height": true,
+      "entrances": [
+        {
+          "x": 84,
+          "z": 77,
+          "radius": 1
+        },
+        {
+          "x": 84,
+          "z": 103,
+          "radius": 1
+        }
+      ]
+    },
+    {
+      "id": "steep_bank",
+      "type": "hill",
+      "x": 110,
+      "z": 82,
+      "width": 18,
+      "depth": 18,
+      "height": 9,
+      "exact_height": true,
+      "entrances": [
+        {
+          "x": 121,
+          "z": 82
+        }
+      ]
+    },
+    {
+      "id": "rough_41",
+      "type": "flat",
+      "x": 29,
+      "z": 41,
+      "width": 5,
+      "depth": 3,
+      "height": 0.16,
+      "taper": 1.0,
+      "raise": true
+    },
+    {
+      "id": "rough_45",
+      "type": "flat",
+      "x": 31,
+      "z": 45,
+      "width": 5,
+      "depth": 3,
+      "height": 0.29,
+      "taper": 1.0,
+      "raise": true
+    },
+    {
+      "id": "rough_49",
+      "type": "flat",
+      "x": 30,
+      "z": 49,
+      "width": 5,
+      "depth": 3,
+      "height": 0.12,
+      "taper": 1.0,
+      "raise": true
+    }
+  ],
+  "wildlife": {
+    "enabled": false
+  },
+  "hill_rockfall_caches": false,
+  "structures": [
+    {
+      "id": "stair",
+      "type": "wall_segment",
+      "start": [16, 36],
+      "end": [28, 36],
+      "width": 2,
+      "player_id": 1,
+      "team_id": 1,
+      "nation": "roman_republic"
+    },
+    {
+      "id": "door_jamb",
+      "type": "wall_segment",
+      "start": [32, 36],
+      "end": [40, 36],
+      "width": 2,
+      "player_id": 1,
+      "team_id": 1,
+      "nation": "roman_republic"
+    },
+    {
+      "id": "return",
+      "type": "wall_segment",
+      "start": [16, 22],
+      "end": [16, 34],
+      "width": 2,
+      "player_id": 1,
+      "team_id": 1,
+      "nation": "roman_republic"
+    },
+    {
+      "id": "strike_post",
+      "type": "wall_segment",
+      "start": [112, 48],
+      "end": [116, 48],
+      "width": 2,
+      "player_id": 2,
+      "team_id": 2,
+      "nation": "carthage"
+    }
+  ],
+  "world_props": [
+    {
+      "type": "supply_cart",
+      "x": 22,
+      "z": 28,
+      "scale": 1,
+      "rotation": 0.4
+    },
+    {
+      "type": "weapon_rack",
+      "x": 20,
+      "z": 32,
+      "scale": 1,
+      "rotation": 1.57
+    },
+    {
+      "type": "tent",
+      "x": 24,
+      "z": 19,
+      "scale": 1,
+      "rotation": 0
+    },
+    {
+      "type": "boulder",
+      "x": 35,
+      "z": 42,
+      "scale": 1.3,
+      "rotation": 1
+    },
+    {
+      "type": "boulder",
+      "x": 26,
+      "z": 48,
+      "scale": 1.1,
+      "rotation": 2
+    },
+    {
+      "type": "pine_tree",
+      "x": 38,
+      "z": 48,
+      "scale": 1.2,
+      "rotation": 0.3
+    }
+  ]
+}

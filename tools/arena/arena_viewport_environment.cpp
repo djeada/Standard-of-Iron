@@ -71,11 +71,15 @@ auto ArenaViewport::terrain_review_max_camera_distance() const -> float {
 
 void ArenaViewport::regenerate_terrain() {
   if (m_terrain_from_map && m_terrain_review_definition.has_value()) {
-    qInfo() << "Arena: regenerate_terrain keeps the loaded map terrain";
     apply_map_terrain();
-    update();
-    return;
+  } else {
+    prepare_procedural_terrain();
   }
+  finish_terrain_refresh();
+}
+
+void ArenaViewport::prepare_procedural_terrain() {
+  ++m_terrain_builds;
   std::vector<float> heights(
       static_cast<size_t>(m_terrain_grid_extent * m_terrain_grid_extent), 0.0F);
   std::vector<Game::Map::TerrainType> terrain_types(heights.size(),
@@ -245,16 +249,16 @@ void ArenaViewport::regenerate_terrain() {
   Game::Systems::NavGrid::initialize(m_terrain_grid_extent, m_terrain_grid_extent);
   apply_initial_visibility();
   sync_camera_map_bounds(m_camera.get(), m_session.visibility());
+}
 
-  align_units_to_terrain();
+void ArenaViewport::finish_terrain_refresh() {
+  if (!m_terrain_from_map) {
+    align_units_to_terrain();
+  }
   if (m_gl_initialized) {
     configure_rendering_from_terrain();
   }
   update();
-}
-
-void ArenaViewport::reconfigure_terrain_from_state() {
-  regenerate_terrain();
 }
 
 void ArenaViewport::configure_rendering_from_terrain() {
@@ -265,6 +269,7 @@ void ArenaViewport::configure_rendering_from_terrain() {
     return;
   }
 
+  ++m_terrain_render_configurations;
   m_surface->ground()->configure(
       height_map->get_tile_size(), height_map->get_width(), height_map->get_height());
   m_surface->ground()->set_biome(terrain_service.biome_settings());
@@ -372,20 +377,6 @@ void ArenaViewport::set_day_length(float seconds) {
   m_environment_definition.lighting_profile = m_lighting_profile;
   m_environment_clock.reset(m_environment_definition);
   emit lighting_changed(lighting_summary());
-}
-
-void ArenaViewport::set_shadow_quality(const QString& quality) {
-  const QString normalized = quality.trimmed().toLower();
-  Render::GraphicsQuality selected = Render::GraphicsQuality::High;
-  if (normalized == QStringLiteral("low")) {
-    selected = Render::GraphicsQuality::Low;
-  } else if (normalized == QStringLiteral("medium")) {
-    selected = Render::GraphicsQuality::Medium;
-  } else if (normalized == QStringLiteral("ultra")) {
-    selected = Render::GraphicsQuality::Ultra;
-  }
-  Render::GraphicsSettings::instance().set_quality(selected);
-  update();
 }
 
 auto ArenaViewport::active_lighting() const -> Game::Map::EnvironmentLightingState {
@@ -575,9 +566,12 @@ void ArenaViewport::apply_initial_visibility() {
   visibility.compute_immediate(*m_world, k_local_owner_id);
   if (m_fog != nullptr) {
     m_fog->set_enabled(true);
-    const auto snapshot = visibility.snapshot();
-    m_fog->update_mask(
-        snapshot.width, snapshot.height, snapshot.tile_size, snapshot.cells);
+    m_fog_version = 0;
+    if (const auto snapshot = visibility.snapshot_ptr()) {
+      m_fog->update_mask(
+          snapshot->width, snapshot->height, snapshot->tile_size, snapshot->cells);
+      m_fog_version = snapshot->version;
+    }
   }
 }
 
@@ -622,9 +616,11 @@ void ArenaViewport::update_fog_of_war(float dt) {
     visibility.update(*m_world, k_local_owner_id);
   }
 
-  const auto snapshot = visibility.snapshot();
-  m_fog->update_mask(
-      snapshot.width, snapshot.height, snapshot.tile_size, snapshot.cells);
+  if (const auto snapshot = visibility.snapshot_if_newer(m_fog_version)) {
+    m_fog->update_mask(
+        snapshot->width, snapshot->height, snapshot->tile_size, snapshot->cells);
+    m_fog_version = snapshot->version;
+  }
 }
 
 auto ArenaViewport::terrain_height_at(float x, float z) const -> float {
@@ -642,6 +638,8 @@ auto ArenaViewport::environment_snapshot() const -> Arena::ArenaEnvironmentSnaps
 
   Arena::ArenaEnvironmentSnapshot snapshot;
   snapshot.valid = true;
+  snapshot.terrain_builds = m_terrain_builds;
+  snapshot.terrain_render_configurations = m_terrain_render_configurations;
   snapshot.hour = m_environment_hour;
   snapshot.time_of_day =
       QString::fromLatin1(Game::Map::time_of_day_name(m_time_of_day));
@@ -686,7 +684,7 @@ auto ArenaViewport::load_terrain_review_map(const QString& map_path,
     return false;
   }
 
-  reset_arena();
+  clear_arena_state();
   clear_camera_key_state();
   m_terrain_review_mode = true;
   m_terrain_from_map = true;
@@ -741,6 +739,7 @@ auto ArenaViewport::initialize_terrain_from_map(const QString& map_path) -> bool
 }
 
 void ArenaViewport::apply_map_terrain() {
+  ++m_terrain_builds;
   const auto& map = *m_terrain_review_definition;
   m_terrain_grid_extent = map.grid.width;
 
@@ -752,9 +751,6 @@ void ArenaViewport::apply_map_terrain() {
   Game::Systems::NavGrid::initialize(map.grid.width, map.grid.height);
   apply_initial_visibility();
   sync_camera_map_bounds(m_camera.get(), m_session.visibility());
-  if (m_gl_initialized) {
-    configure_rendering_from_terrain();
-  }
 }
 
 void ArenaViewport::set_terrain_review_content_enabled(bool enabled) {

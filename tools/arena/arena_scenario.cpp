@@ -1,5 +1,6 @@
 #include <algorithm>
 
+#include "arena_presentation_clock.h"
 #include "arena_scenario_internal.h"
 #include "game/session/world_digest.h"
 #include "game/systems/projectile_system.h"
@@ -191,7 +192,29 @@ void ArenaScenarioRunner::update(float simulation_dt) {
   if (!m_impl->started || finished() || simulation_dt <= 0.0F) {
     return;
   }
-  m_impl->elapsed += simulation_dt;
+  update_at(m_impl->elapsed + simulation_dt);
+}
+
+void ArenaScenarioRunner::update_fixed_tick(
+    const Game::Commander::CommanderPresentationTrace* commander) {
+  if (!m_impl->started || finished()) {
+    return;
+  }
+  const auto tick = m_impl->report.simulation_ticks + 1;
+  const auto elapsed =
+      static_cast<float>(static_cast<double>(tick) / Batch::k_simulation_hz);
+  if (commander != nullptr && commander->valid) {
+    auto& frame = m_impl->commander_ticks.emplace_back();
+    frame.simulation_tick = tick;
+    frame.time_seconds = elapsed;
+    frame.commander = *commander;
+  }
+  update_at(elapsed);
+}
+
+void ArenaScenarioRunner::update_at(float elapsed) {
+  ++m_impl->report.simulation_ticks;
+  m_impl->elapsed = elapsed;
   m_impl->report.elapsed_seconds = m_impl->elapsed;
   m_impl->observe_undead_zones();
   m_impl->observe_wildlife();
@@ -255,10 +278,14 @@ void ArenaScenarioRunner::observe_rendered_frame(
   }
   ++m_impl->report.rendered_frames;
   Impl::TraceFrame frame;
+  frame.simulation_tick = m_impl->report.simulation_ticks;
   frame.time_seconds = m_impl->elapsed;
   frame.frame_time_ms = timings.total_ms;
   frame.timings = timings;
   frame.commander = m_impl->commander_trace;
+  if (timings.presentation_fps > 0) {
+    frame.commander.camera.dt = static_cast<float>(timings.presentation_delta);
+  }
   frame.animation_time = m_impl->animation_time;
   m_impl->record_animals(frame);
   for (auto* entity :
