@@ -13,15 +13,6 @@ class World;
 
 namespace Game::Systems::CommanderMarket {
 
-struct Market {
-  Engine::Core::EntityID id;
-  float x;
-  float z;
-  float distance;
-  bool in_reach;
-  bool carthaginian;
-};
-
 struct Offer {
   std::string_view item;
   int price;
@@ -29,13 +20,26 @@ struct Offer {
   bool available = false;
 };
 
-// The nearest friendly stall gives a bearing even outside trading range.
-[[nodiscard]] auto
-nearest(const Engine::Core::World& world,
-        Engine::Core::EntityID commander_id) -> std::optional<Market>;
-[[nodiscard]] auto offers(Engine::Core::World& world,
-                          Engine::Core::EntityID commander_id) -> std::vector<Offer>;
-[[nodiscard]] auto gold(Engine::Core::World& world, int owner) -> int;
+struct Market {
+  Engine::Core::EntityID id;
+  float x;
+  float z;
+  float distance;
+  bool in_reach;
+  bool carthaginian;
+  int gold = 0;
+  std::vector<Offer> offers;
+};
+
+// The compass only needs a location. Opening the panel or making a
+// purchase also asks for current prices and availability at that stall.
+enum class Detail {
+  Bearing,
+  Trade
+};
+[[nodiscard]] auto nearest(const Engine::Core::World& world,
+                           Engine::Core::EntityID commander_id,
+                           Detail detail = Detail::Bearing) -> std::optional<Market>;
 
 // Resolve the stall, stock and price again when the action reaches the simulation.
 auto buy(Engine::Core::World& world,

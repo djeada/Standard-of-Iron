@@ -1,3 +1,4 @@
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -499,13 +500,52 @@ protected:
   CommanderLootSystem* loot = nullptr;
 };
 
+TEST_F(CommanderMarketTest, TakeAndPromptPreferAnAvailableDropOverAReservedOne) {
+  const QJsonArray drops{
+      QJsonObject{{"id", 1}, {"item", "hasta"}, {"key", "free"}, {"x", 1.0}},
+      QJsonObject{{"id", 2},
+                  {"item", "gallic_gaesum"},
+                  {"key", "kept"},
+                  {"x", 0.1},
+                  {"reserved_owner", k_enemy},
+                  {"reserved_remaining", 5.0}}};
+  loot->restore_state(&world, QJsonObject{{"drops", drops}});
+  const auto* prompt = loot->nearest_drop({}, 6.0F, k_player);
+  ASSERT_NE(prompt, nullptr);
+  EXPECT_EQ(prompt->key, "free");
+  EXPECT_EQ(loot->take(world, *hero, "kept"), CommanderLootSystem::TakeOutcome::Kept);
+  EXPECT_EQ(loot->take(world, *hero, ""), CommanderLootSystem::TakeOutcome::Taken);
+  ASSERT_EQ(loot->bag(k_player).size(), 1U);
+  EXPECT_EQ(loot->bag(k_player).front().key, "free");
+  EXPECT_EQ(loot->take(world, *hero, ""), CommanderLootSystem::TakeOutcome::Kept);
+  loot->update(&world, 5.1F);
+  EXPECT_EQ(loot->take(world, *hero, ""), CommanderLootSystem::TakeOutcome::Taken);
+}
+
+TEST_F(CommanderMarketTest, LeavingDirectControlDoesNotUndoADrop) {
+  ASSERT_TRUE(Market::buy(world, *hero, "gallic_gaesum"));
+  const auto key = loot->bag(k_player).front().key;
+  ASSERT_TRUE(loot->discard(world, *hero, key));
+  loot->update(&world, 0.1F);
+  hero->get_component<CommanderComponent>()->fpv_controlled = false;
+  loot->update(&world, 0.1F);
+  EXPECT_TRUE(loot->bag(k_player).empty());
+  ASSERT_EQ(loot->drops().size(), 1U);
+  hero->get_component<CommanderComponent>()->fpv_controlled = true;
+  EXPECT_FALSE(Market::buy(world, *hero, "gallic_gaesum"));
+  EXPECT_EQ(loot->take(world, *hero, key), CommanderLootSystem::TakeOutcome::Taken);
+}
+
 TEST_F(CommanderMarketTest, AWeaponCostsGoldOnceEvenAfterReloadAndEquip) {
-  const auto stock = Market::offers(world, hero->get_id());
+  const auto market = Market::nearest(world, hero->get_id(), Market::Detail::Trade);
+  ASSERT_TRUE(market);
+  const auto& stock = market->offers;
   ASSERT_EQ(stock.size(), 3U);
   const auto offer = stock.front();
   ASSERT_TRUE(offer.available);
   ASSERT_TRUE(Market::buy(world, *hero, offer.item));
-  EXPECT_EQ(Market::gold(world, k_player), 600 - offer.price);
+  EXPECT_EQ(session.economy().get(k_player, Game::Systems::ResourceType::Gold),
+            600 - offer.price);
   ASSERT_EQ(loot->bag(k_player).size(), 1U);
   EXPECT_EQ(loot->bag(k_player).front().item, offer.item);
 
@@ -517,11 +557,14 @@ TEST_F(CommanderMarketTest, AWeaponCostsGoldOnceEvenAfterReloadAndEquip) {
   ASSERT_EQ(loot->equip(world, *hero, key),
             CommanderLootSystem::EquipOutcome::Equipped);
   EXPECT_FALSE(Market::buy(world, *hero, offer.item));
-  const auto updated = Market::offers(world, hero->get_id());
+  const auto reopened = Market::nearest(world, hero->get_id(), Market::Detail::Trade);
+  ASSERT_TRUE(reopened);
+  const auto& updated = reopened->offers;
   ASSERT_EQ(updated.size(), stock.size());
   EXPECT_TRUE(updated.front().owned);
   EXPECT_FALSE(updated.front().available);
-  EXPECT_EQ(Market::gold(world, k_player), 600 - offer.price);
+  EXPECT_EQ(session.economy().get(k_player, Game::Systems::ResourceType::Gold),
+            600 - offer.price);
 }
 
 TEST_F(CommanderMarketTest, TradeRechecksTheStallAndBuyerWhenTheOrderArrives) {
@@ -530,17 +573,20 @@ TEST_F(CommanderMarketTest, TradeRechecksTheStallAndBuyerWhenTheOrderArrives) {
   ASSERT_TRUE(market);
   EXPECT_TRUE(market->in_reach);
   EXPECT_FALSE(market->carthaginian);
+  EXPECT_TRUE(market->offers.empty());
   EXPECT_FALSE(Market::buy(world, *hero, "iberian_falcata"));
   auto* seller = stall->get_component<UnitComponent>();
   seller->nation_id = Game::Systems::NationID::Carthage;
-  const auto stock = Market::offers(world, id);
-  ASSERT_EQ(stock.size(), 3U);
+  const auto punic = Market::nearest(world, id, Market::Detail::Trade);
+  ASSERT_TRUE(punic);
+  ASSERT_EQ(punic->offers.size(), 3U);
   EXPECT_FALSE(Market::buy(world, *hero, "iberian_falcata+fire"));
   auto* position = hero->get_component<TransformComponent>();
   position->position.x = -0.1F;
-  const auto distant = Market::nearest(world, id);
+  const auto distant = Market::nearest(world, id, Market::Detail::Trade);
   ASSERT_TRUE(distant);
   EXPECT_FALSE(distant->in_reach);
+  EXPECT_TRUE(distant->offers.empty());
   EXPECT_FALSE(Market::buy(world, *hero, "iberian_falcata"));
   position->position.x = 0.0F;
   seller->owner_id = k_enemy;
@@ -558,25 +604,29 @@ TEST_F(CommanderMarketTest, TradeRechecksTheStallAndBuyerWhenTheOrderArrives) {
   hero->get_component<CommanderComponent>()->fpv_controlled = false;
   EXPECT_FALSE(Market::buy(world, *hero, "iberian_falcata"));
   hero->get_component<CommanderComponent>()->fpv_controlled = true;
-  EXPECT_EQ(Market::gold(world, k_player), 600);
+  EXPECT_EQ(session.economy().get(k_player, Game::Systems::ResourceType::Gold), 600);
   ASSERT_TRUE(loot->bag(k_player).empty());
   EXPECT_TRUE(Market::buy(world, *hero, "iberian_falcata"));
 }
 
 TEST_F(CommanderMarketTest, NeitherAShortPurseNorAFullPackSpendsGold) {
-  const auto stock = Market::offers(world, hero->get_id());
+  const auto market = Market::nearest(world, hero->get_id(), Market::Detail::Trade);
+  ASSERT_TRUE(market);
+  const auto& stock = market->offers;
   ASSERT_FALSE(stock.empty());
   const auto offer = stock.front();
   session.economy().set(k_player, Game::Systems::ResourceType::Gold, offer.price - 1);
   EXPECT_FALSE(Market::buy(world, *hero, offer.item));
-  EXPECT_EQ(Market::gold(world, k_player), offer.price - 1);
+  EXPECT_EQ(session.economy().get(k_player, Game::Systems::ResourceType::Gold),
+            offer.price - 1);
   ASSERT_TRUE(loot->bag(k_player).empty());
   session.economy().set(k_player, Game::Systems::ResourceType::Gold, offer.price);
   for (int i = 0; i < catalog().bag_capacity(); ++i) {
     ASSERT_TRUE(loot->grant(world, k_player, "hasta", "filler/" + std::to_string(i)));
   }
   EXPECT_FALSE(Market::buy(world, *hero, offer.item));
-  EXPECT_EQ(Market::gold(world, k_player), offer.price);
+  EXPECT_EQ(session.economy().get(k_player, Game::Systems::ResourceType::Gold),
+            offer.price);
 }
 
 } // namespace

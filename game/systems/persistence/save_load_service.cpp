@@ -9,6 +9,7 @@
 #include <QJsonParseError>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QThread>
 
 #include <algorithm>
 #include <chrono>
@@ -774,6 +775,14 @@ auto SaveLoadService::bank_campaign_weapons(const QString& campaign_id,
       *out_error = SaveLoadService::tr("Save storage unavailable");
     }
     return false;
+  }
+  // The victory callback runs on the simulation thread. A Qt SQL connection
+  // belongs to the thread that opened it, so bank synchronously on a separate
+  // connection before the player can launch the next mission.
+  if (QThread::currentThread() != thread()) {
+    SaveStorage storage(database_path());
+    return storage.bank_campaign_weapons(
+        campaign_id, won, held, out_error, dropped, training);
   }
   return m_storage->bank_campaign_weapons(
       campaign_id, won, held, out_error, dropped, training);

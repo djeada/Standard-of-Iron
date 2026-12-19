@@ -118,7 +118,8 @@ void confirm_commander_hit(Engine::Core::World& world,
                                            const QVector3D& start,
                                            const QVector3D& contact_point,
                                            ProjectileKind projectile_kind,
-                                           float speed) -> Combat::CombatHitResult {
+                                           float speed,
+                                           bool aimed_shot) -> Combat::CombatHitResult {
   if (world == nullptr || target == nullptr || damage <= 0) {
     return {};
   }
@@ -127,6 +128,8 @@ void confirm_commander_hit(Engine::Core::World& world,
       world,
       {.contact = {.attacker_id = attacker_id,
                    .target_id = target->get_id(),
+                   .action_id = aimed_shot ? CombatActions::CombatActionId::RpgBowShot
+                                           : CombatActions::CombatActionId::None,
                    .weapon_family = Game::Systems::CombatActions::WeaponFamily::Bow,
                    .attack_family = Engine::Core::CombatAttackFamily::Bow,
                    .attack_direction = Engine::Core::AttackDirection::Thrust,
@@ -499,8 +502,8 @@ auto ProjectileSystem::resolve_impact(Engine::Core::World* world,
     return resolution;
   }
 
-  if (auto* arrow_projectile = dynamic_cast<ArrowProjectile*>(projectile);
-      arrow_projectile != nullptr) {
+  auto* arrow_projectile = dynamic_cast<ArrowProjectile*>(projectile);
+  if (arrow_projectile != nullptr) {
     if (arrow_projectile->get_kind() == ProjectileKind::Fireball) {
       resolution.hit_target = valid_direct_target(world, projectile) != nullptr;
       if (projectile->should_apply_damage()) {
@@ -526,6 +529,8 @@ auto ProjectileSystem::resolve_impact(Engine::Core::World* world,
   auto* target = valid_direct_target(world, projectile);
   resolution.hit_target = target != nullptr;
   if (target != nullptr && projectile->should_apply_damage()) {
+    const bool aimed = arrow_projectile != nullptr &&
+                       arrow_projectile->visual_style() == ArrowVisualStyle::Aimed;
     auto const hit = apply_projectile_damage(world,
                                              target,
                                              projectile->get_damage(),
@@ -533,7 +538,8 @@ auto ProjectileSystem::resolve_impact(Engine::Core::World* world,
                                              projectile->get_start(),
                                              projectile->get_end(),
                                              projectile->get_kind(),
-                                             projectile->get_speed());
+                                             projectile->get_speed(),
+                                             aimed);
     resolution.damage_applied = hit.applied();
     resolution.hit_target = !hit.damage.dodged();
     resolution.shield_contact = hit.damage.blocked();

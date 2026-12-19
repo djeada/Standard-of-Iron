@@ -15626,6 +15626,10 @@ Right-click to cancel.</translation>
         <source>LEVEL %1  ·  SKILL POINT EARNED</source>
         <translation>LEVEL %1  ·  SKILL POINT EARNED</translation>
     </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 XP</translation>
+    </message>
 </context>
 <context>
     <name>RpgSkillsAndMarket</name>

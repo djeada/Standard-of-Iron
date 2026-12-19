@@ -12,12 +12,12 @@ namespace Game::Commander {
 // Values are bit positions in save games. Each discipline has a basic
 // technique and an advanced technique that needs it.
 enum class Skill {
-  Blade,
-  Guard,
-  Archery,
-  Riposte,
-  Endurance,
-  Precision
+  Blade = 0,
+  Guard = 1,
+  Archery = 2,
+  Riposte = 3,
+  Endurance = 4,
+  Precision = 5
 };
 
 struct Technique {
@@ -94,6 +94,15 @@ public:
         learn(technique.id);
       }
     }
+  }
+
+  // Weapon comparisons and the combat resolver use the same bonuses.
+  [[nodiscard]] auto melee_multiplier() const -> float {
+    return knows(Skill::Blade) ? 1.1F : 1.0F;
+  }
+
+  [[nodiscard]] auto archery_multiplier() const -> float {
+    return knows(Skill::Archery) ? 1.1F : 1.0F;
   }
 
   [[nodiscard]] auto bow_spread(float degrees) const -> float {

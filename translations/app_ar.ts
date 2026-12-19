@@ -15654,6 +15654,10 @@ Right-click to cancel.</source>
         <source>LEVEL %1  ·  SKILL POINT EARNED</source>
         <translation>المستوى %1  ·  حصلت على نقطة مهارة</translation>
     </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 خبرة</translation>
+    </message>
 </context>
 <context>
     <name>RpgSkillsAndMarket</name>

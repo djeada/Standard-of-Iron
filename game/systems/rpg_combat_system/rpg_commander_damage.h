@@ -57,6 +57,7 @@ struct CommanderDamageProfile {
 
   bool unblockable{false};
   std::optional<QVector3D> projectile_origin{};
+  bool direct_attack{false};
 };
 
 CommanderDamageResult deal_commander_attack_damage(

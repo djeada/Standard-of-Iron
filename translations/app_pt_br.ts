@@ -15626,6 +15626,10 @@ Clique com o botão direito para cancelar.</translation>
         <source>LEVEL %1  ·  SKILL POINT EARNED</source>
         <translation>NÍVEL %1  ·  VOCÊ GANHOU UM PONTO DE HABILIDADE</translation>
     </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 XP</translation>
+    </message>
 </context>
 <context>
     <name>RpgSkillsAndMarket</name>

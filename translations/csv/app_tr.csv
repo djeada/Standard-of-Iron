@@ -3759,6 +3759,7 @@
 "Level %1","Seviye %1"
 "[%1] Skills +%2","[%1] Beceriler +%2"
 "LEVEL %1  ·  SKILL POINT EARNED","SEVİYE %1  ·  BECERİ PUANI KAZANDIN"
+"+%1 XP","+%1 TP"
 "Learned","Öğrenildi"
 "Learn · 1 point","Öğren · 1 puan"
 "Requires %1","Gereken beceri · %1"

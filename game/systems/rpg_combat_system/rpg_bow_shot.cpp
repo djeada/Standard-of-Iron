@@ -49,13 +49,11 @@ auto loose_aimed_arrow(Engine::Core::World& world,
       scatter_ray(commander_aim_ray(commander, *aim), spread, ++aim->shot_sequence);
   auto const shot = resolve_bow_shot(world, commander, *aim, sight, range);
 
-  const bool trained =
-      training != nullptr && training->knows(Game::Commander::Skill::Archery);
+  const float multiplier = training != nullptr ? training->archery_multiplier() : 1.0F;
+  const float scaled = static_cast<float>(attack->damage) *
+                       definition.damage.base_multiplier * power * multiplier;
   int const damage =
-      std::max(1,
-               static_cast<int>(std::lround(static_cast<float>(attack->damage) *
-                                            definition.damage.base_multiplier * power *
-                                            (trained ? 1.1F : 1.0F))));
+      scaled > 0.0F ? std::max(1, static_cast<int>(std::lround(scaled))) : 0;
 
   std::optional<QVector3D> target_origin;
   if (shot.hit_body) {

@@ -68,6 +68,11 @@ public:
     Engine::Core::EntityID barred_commander = 0;
     // The side last told its pack was too full for this one.
     int refused_owner = 0;
+
+    [[nodiscard]] auto reserved_for_other(int owner_id) const -> bool {
+      return reserved_owner > 0 && reserved_remaining > 0.0F &&
+             reserved_owner != owner_id;
+    }
   };
 
   enum class TakeOutcome : std::uint8_t {
@@ -143,9 +148,16 @@ public:
   [[nodiscard]] auto
   shrine_loot(std::string_view zone_id) const -> const Game::Units::WeaponDefinition*;
 
-  // The drop a commander is standing nearest to within `radius`, for the HUD.
+  // Prefer a weapon the commander can take now. If none is within reach,
+  // the HUD still shows the nearest distant or reserved weapon.
   [[nodiscard]] auto nearest_drop(const QVector3D& position,
-                                  float radius) const -> const Drop*;
+                                  float radius,
+                                  int owner_id = 0) const -> const Drop*;
+
+  // The persisted record of grants survives swaps, drops and transfers.
+  [[nodiscard]] auto was_issued(std::string_view key) const -> bool {
+    return m_minted.contains(key);
+  }
 
   // Whether a key is in a hand, a pack or on the ground anywhere in the match.
   [[nodiscard]] auto holds_key(const Engine::Core::World& world,

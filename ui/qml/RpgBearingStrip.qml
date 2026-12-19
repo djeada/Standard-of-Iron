@@ -42,17 +42,27 @@ Item {
         })
     readonly property string districtName: districtNames[district] || ""
 
-    // Announce a district once on arrival. A target directly ahead keeps
-    // priority over the street name.
-    onDistrictNameChanged: {
-        if (districtName.length > 0)
-            arrival.restart();
-        else
-            arrival.stop();
+    // Crossing a boundary for a step should neither erase the current
+    // name nor announce the same district a second time on the way back.
+    onDistrictNameChanged: settle.restart()
+
+    Timer {
+        id: settle
+        interval: 220
+        onTriggered: {
+            if (arrival.name === root.districtName)
+                return;
+            arrival.name = root.districtName;
+            if (arrival.name.length > 0)
+                arrival.restart();
+            else
+                arrival.stop();
+        }
     }
 
     Timer {
         id: arrival
+        property string name: ""
         interval: 4500
     }
 
@@ -68,25 +78,63 @@ Item {
     readonly property color bone: Design.Theme.textPrimary
     readonly property color ember: Design.Theme.danger
 
-    readonly property int captionIndex: {
-        var best = -1;
-        var bestOff = 9.0;
-        for (var i = 0; i < bearings.length; ++i) {
-            var off = Math.abs(Number(bearings[i].bearing));
-            var reach = bearings[i].kind === "enemy_commander" ? 14.0 : 9.0;
-            if (off < reach && off < bestOff + (bearings[i].kind === "enemy_commander" ? 5.0 : 0.0)) {
-                best = i;
-                bestOff = off;
-            }
+    // Choose one legible glyph where bearings meet, including at the
+    // two ends of the strip. A shop must never obscure a threat.
+    readonly property var priority: ({
+            "enemy_commander": 6,
+            "enemy": 5,
+            "objective": 4,
+            "rally": 3,
+            "convoy": 2,
+            "market": 1,
+            "army": 0
+        })
+    readonly property var visibleMarks: {
+        var order = [];
+        for (var i = 0; i < bearings.length; ++i)
+            order.push(i);
+        order.sort(function (a, b) {
+                var left = root.bearings[a];
+                var right = root.bearings[b];
+                return (root.priority[right.kind] || 0) - (root.priority[left.kind] || 0) || Math.abs(left.bearing) - Math.abs(right.bearing) || left.distance - right.distance;
+            });
+        var kept = [];
+        for (var j = 0; j < order.length; ++j) {
+            if (clear_of_marks(bearings[order[j]].bearing, kept, 27 * unit))
+                kept.push(order[j]);
         }
-        return best;
+        return kept;
     }
 
+    readonly property int captionIndex: {
+        for (var i = 0; i < visibleMarks.length; ++i) {
+            var entry = bearings[visibleMarks[i]];
+            if (Math.abs(entry.bearing) < (entry.kind === "enemy_commander" ? 14 : 9))
+                return visibleMarks[i];
+        }
+        return -1;
+    }
+
+    function marker_position(bearing) {
+        return Math.max(-halfSpanDegrees, Math.min(halfSpanDegrees, bearing)) * pixelsPerDegree;
+    }
+
+    function clear_of_marks(bearing, marks, gap) {
+        var pos = marker_position(bearing);
+        for (var i = 0; i < marks.length; ++i) {
+            var other = bearings[marks[i]];
+            if (other && Math.abs(pos - marker_position(other.bearing)) < gap)
+                return false;
+        }
+        return true;
+    }
+
+    // Same signed half-turn convention as the simulation's combat bearings.
     function wrap(degrees) {
         var d = degrees % 360;
         if (d > 180)
             d -= 360;
-        if (d <= -180)
+        if (d < -180)
             d += 360;
         return d;
     }
@@ -175,7 +223,7 @@ Item {
                 readonly property bool major: index % 3 === 0
                 readonly property bool cardinal: index % 6 === 0
 
-                visible: Math.abs(off) <= root.halfSpanDegrees && (!cardinal || Math.abs(off) * root.pixelsPerDegree + root.fontPixels / 2 <= dial.width / 2)
+                visible: Math.abs(off) <= root.halfSpanDegrees && (!cardinal || Math.abs(off) * root.pixelsPerDegree + root.fontPixels / 2 <= dial.width / 2) && root.clear_of_marks(off, root.visibleMarks, (cardinal ? 19 : 12) * root.unit)
                 x: dial.width * 0.5 + off * root.pixelsPerDegree - width * 0.5
                 y: major ? dial.height * 0.5 - height * 0.5 : dial.height - height - Math.round(5 * root.unit)
                 width: Math.max(1, Math.round((major ? 2 : 1) * root.unit))
@@ -219,12 +267,12 @@ Item {
 
             readonly property real off: Number(modelData.bearing)
             readonly property bool beyond: Math.abs(off) > root.halfSpanDegrees
-            readonly property real shown: Math.max(-root.halfSpanDegrees, Math.min(root.halfSpanDegrees, off))
             readonly property bool chief: modelData.kind === "enemy_commander"
 
             objectName: "rpgBearingMark"
 
-            x: root.width * 0.5 + shown * root.pixelsPerDegree - width * 0.5
+            visible: root.visibleMarks.indexOf(index) >= 0
+            x: root.width * 0.5 + root.marker_position(off) - width * 0.5
             anchors.verticalCenter: root.verticalCenter
             width: Math.round((chief ? 34 : 27) * root.unit)
             height: width
@@ -299,7 +347,7 @@ Item {
             width: parent.width - Math.round(18 * root.unit)
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
-            text: caption.entry !== null ? root.caption_for(caption.entry) : root.districtName
+            text: caption.entry !== null ? root.caption_for(caption.entry) : arrival.running ? arrival.name : ""
             color: caption.entry !== null ? Qt.lighter(root.color_for(caption.entry.kind), 1.25) : root.bone
             font.family: Design.Typography.family
             font.pixelSize: root.fontPixels

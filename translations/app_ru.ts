@@ -15633,6 +15633,10 @@ Right-click to cancel.</source>
         <source>LEVEL %1  ·  SKILL POINT EARNED</source>
         <translation>УРОВЕНЬ %1  ·  ПОЛУЧЕНО ОЧКО НАВЫКОВ</translation>
     </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 опыта</translation>
+    </message>
 </context>
 <context>
     <name>RpgSkillsAndMarket</name>

@@ -899,39 +899,35 @@ void CommanderViewModel::reconcile_pointer() {
   }
 }
 
+void CommanderViewModel::queue_panel_action(Game::Command::CommanderAction action,
+                                            const QString& id) {
+  const auto frame_lock = m_host.lock_frame();
+  if (active() && equipment_bag_open() && !ignores_player_input() && !id.isEmpty()) {
+    (void)queue_action(action, id);
+  }
+}
+
 void CommanderViewModel::equip_item(const QString& key) {
-  if (ignores_player_input() || !active() || key.isEmpty()) {
-    return;
-  }
-  (void)queue_action(Game::Command::CommanderAction::EquipItem, key);
-}
-
-void CommanderViewModel::learn_skill(const QString& id) {
-  const auto frame_lock = m_host.lock_frame();
-  if (active() && equipment_bag_open() && !ignores_player_input() && !id.isEmpty()) {
-    (void)queue_action(Game::Command::CommanderAction::LearnSkill, id);
-  }
-}
-
-void CommanderViewModel::buy_weapon(const QString& id) {
-  const auto frame_lock = m_host.lock_frame();
-  if (active() && equipment_bag_open() && !ignores_player_input() && !id.isEmpty()) {
-    (void)queue_action(Game::Command::CommanderAction::BuyWeapon, id);
-  }
-}
-
-void CommanderViewModel::take_weapon() {
-  if (ignores_player_input() || !active()) {
-    return;
-  }
-  (void)queue_action(Game::Command::CommanderAction::TakeItem);
+  queue_panel_action(Game::Command::CommanderAction::EquipItem, key);
 }
 
 void CommanderViewModel::drop_item(const QString& key) {
-  if (ignores_player_input() || !active() || key.isEmpty()) {
-    return;
+  queue_panel_action(Game::Command::CommanderAction::DropItem, key);
+}
+
+void CommanderViewModel::learn_skill(const QString& id) {
+  queue_panel_action(Game::Command::CommanderAction::LearnSkill, id);
+}
+
+void CommanderViewModel::buy_weapon(const QString& id) {
+  queue_panel_action(Game::Command::CommanderAction::BuyWeapon, id);
+}
+
+void CommanderViewModel::take_weapon() {
+  const auto frame_lock = m_host.lock_frame();
+  if (active() && !ignores_player_input()) {
+    (void)queue_action(Game::Command::CommanderAction::TakeItem);
   }
-  (void)queue_action(Game::Command::CommanderAction::DropItem, key);
 }
 
 auto CommanderViewModel::equipment_bag_open() const -> bool {

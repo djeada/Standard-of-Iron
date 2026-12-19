@@ -26,10 +26,10 @@ Item {
     function compass_bearings() {
         var found = root.status_value("bearings", []);
         var mission = (typeof game !== 'undefined' && game) ? game.mission : null;
-        var showMarket = root.market && root.market.name && !root.market.in_reach;
-        if ((!mission && !showMarket) || root.status_value("self_valid", false) !== true)
+        var showMarket = root.market.name && !root.market.in_reach && !controlsStrip.inCombat && !comboIndicator.visible;
+        if ((!mission && !root.missionTarget && !showMarket) || root.status_value("self_valid", false) !== true)
             return found;
-        var stages = !mission ? [] : root.missionTarget ? [root.missionTarget] : (mission.stages || []);
+        var stages = root.missionTarget ? [root.missionTarget] : mission && mission.stages || [];
         var selfX = Number(root.status_value("self_x", 0));
         var selfZ = Number(root.status_value("self_z", 0));
         var yaw = Number(root.status_value("view_yaw", 0));
@@ -39,8 +39,9 @@ Item {
         function mark(kind, x, z, label) {
             var dx = Number(x) - selfX;
             var dz = Number(z) - selfZ;
-            var turn = Math.atan2(dx, dz) * 180 / Math.PI - yaw;
-            turn = ((turn + 180) % 360 + 360) % 360 - 180;
+            if (!isFinite(dx) || !isFinite(dz) || (dx === 0 && dz === 0))
+                return;
+            var turn = bearingStrip.wrap(Math.atan2(dx, dz) * 180 / Math.PI - yaw);
             marked.push({
                     "kind": kind,
                     "bearing": -turn,
@@ -1216,7 +1217,8 @@ Item {
         anchors.bottomMargin: root.scaled(newWeaponBadge.visible || takePrompt.visible ? 6 : 18)
         width: Math.min(root.width - root.scaled(36), tradeHint.implicitWidth + root.scaled(28))
         height: tradeHint.implicitHeight + root.scaled(14)
-        visible: root.market.in_reach === true && !root.equipmentOpen && !comboIndicator.visible && !controlsStrip.inCombat
+        readonly property bool overlapsToast: modeToast.visible && modeToast.y < y + height && modeToast.y + modeToast.height > y
+        visible: root.market.in_reach === true && !root.equipmentOpen && !comboIndicator.visible && !controlsStrip.inCombat && !overlapsToast
 
         Slip {
             tone: root.bronze
@@ -1604,8 +1606,8 @@ Item {
 
                     Text {
                         objectName: "rpgLevel"
-                        text: qsTr("Level %1").arg(root.progress.level || 1)
-                        color: root.bronzeBright
+                        text: xpBurst.running ? qsTr("+%1 XP").arg(xpBurst.gain) : qsTr("Level %1").arg(root.progress.level || 1)
+                        color: xpBurst.running ? Design.Theme.success : root.bronzeBright
                         font.family: Design.Typography.family
                         font.pixelSize: root.fontSize(Design.Typography.caption)
                         font.weight: Design.Typography.bold
@@ -1971,6 +1973,19 @@ Item {
 
     property int _prevCommanderId: -1
     property int _prevLevel: 0
+    property int _prevXp: -1
+
+    // A flurry of hits gives one running total, even across a level boundary.
+    Timer {
+        id: xpBurst
+        property int gain: 0
+        interval: 1500
+        function add(amount) {
+            gain = (running ? gain : 0) + amount;
+            restart();
+        }
+    }
+
     property string _prevCameraMode: ""
     property string _prevWeaponStance: ""
     property real _prevOutcomeAge: -1.0
@@ -1981,6 +1996,7 @@ Item {
     property bool _prevLockedTarget: false
 
     function reset_feedback() {
+        xpBurst.stop();
         focusProjected = false;
         hitMarker.clear();
         dodgeTrail.clear();
@@ -2025,6 +2041,7 @@ Item {
         var commanderId = Number(status_value("id", 0));
         var training = status_value("equipment", ({})).progress;
         var level = training ? Number(training.level) : 0;
+        var xp = training && training.total_xp !== undefined ? Number(training.total_xp) : -1;
         var hp = Number(status_value("health_ratio", 1));
         var blow = Number(status_value("blow_sequence", 0));
         var hit = Number(status_value("hit_confirm_sequence", 0));
@@ -2056,11 +2073,16 @@ Item {
                 staminaDeniedFade.restart();
             if (_prevRefusalSequence >= 0 && refusalSequence >= 0 && refusalSequence !== _prevRefusalSequence)
                 deny(String(status_value("refusal_action", "")));
+            if (xp < _prevXp)
+                xpBurst.stop();
+            else if (_prevXp >= 0 && xp > _prevXp)
+                xpBurst.add(xp - _prevXp);
             if (_prevLevel > 0 && level > _prevLevel)
                 modeToast.show(qsTr("LEVEL %1  ·  SKILL POINT EARNED").arg(level));
         }
         _prevCommanderId = visible ? commanderId : -1;
         _prevLevel = level;
+        _prevXp = xp;
         _prevHealth = hp;
         _prevBlowSequence = blow;
         _prevHitSequence = hit;

@@ -954,16 +954,29 @@ auto CitySoundscape::district_at(float x, float z) const -> QString {
   if (!m_configured) {
     return {};
   }
+  // Several sound beds deliberately overlap. Use the nearest centre relative
+  // to the district's radius, so the Circus does not swallow the Palatine
+  // gardens. The tunnels take precedence over the Colosseum bowl polygon.
+  const ZoneRuntime* district = nullptr;
+  float best = 1.0F;
   for (std::size_t i = 0; i < m_authored_zones; ++i) {
     const auto& zone = m_zones[i];
-    const bool inside = zone.polygon.empty()
-                            ? std::hypot(x - zone.x, z - zone.z) <= zone.radius
-                            : point_in_polygon(zone.polygon, x, z);
-    if (inside) {
-      return QString::fromStdString(zone.id);
+    if (zone.id.empty()) {
+      continue;
+    }
+    if (!zone.polygon.empty()) {
+      if (district == nullptr && point_in_polygon(zone.polygon, x, z)) {
+        district = &zone;
+      }
+    } else if (zone.radius > 0.0F) {
+      const float score = std::hypot(x - zone.x, z - zone.z) / zone.radius;
+      if (score <= best) {
+        district = &zone;
+        best = score;
+      }
     }
   }
-  return {};
+  return district != nullptr ? QString::fromStdString(district->id) : QString{};
 }
 
 auto CitySoundscape::classify_footstep_surface(const Engine::Core::World& world,

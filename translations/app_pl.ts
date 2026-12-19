@@ -15633,6 +15633,10 @@ Prawy przycisk anuluje.</translation>
         <source>LEVEL %1  ·  SKILL POINT EARNED</source>
         <translation>POZIOM %1  ·  ZDOBYTO PUNKT UMIEJĘTNOŚCI</translation>
     </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 PD</translation>
+    </message>
 </context>
 <context>
     <name>RpgSkillsAndMarket</name>

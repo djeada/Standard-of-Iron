@@ -8,6 +8,7 @@
 #include "game/core/world.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/combat_rules.h"
+#include "game/systems/combat_system/combat_hit_resolver.h"
 #include "game/systems/combat_system/rts_commander_attack.h"
 #include "game/systems/movement/route_follow_system_gate.h"
 #include "game/systems/rpg_combat_system/body_wounds.h"
@@ -277,6 +278,7 @@ TEST_F(RpgBlowRulesTest, TrainingRewardsOnlyTheControlledCommanderAgainstEnemies
   auto* enemy = make_unit(world, 0.0F, 1.5F, 2, SpawnType::Archer);
   auto* friendly = make_unit(world, 0.0F, 1.5F, 1, SpawnType::Archer);
   auto* civilian = make_unit(world, 0.0F, 1.5F, 2, SpawnType::Civilian);
+  auto* healer = make_unit(world, 0.0F, 1.5F, 2, SpawnType::Healer);
   auto* data = hero->get_component<Engine::Core::CommanderComponent>();
   const auto strike = [&](Engine::Core::Entity* target) {
     return deal_commander_attack_damage(
@@ -290,14 +292,79 @@ TEST_F(RpgBlowRulesTest, TrainingRewardsOnlyTheControlledCommanderAgainstEnemies
   data->fpv_controlled = true;
   (void)strike(friendly);
   (void)strike(civilian);
+  (void)strike(healer);
   EXPECT_EQ(data->progression.experience(), 0);
   EXPECT_EQ(strike(enemy).effective_damage, 100);
   EXPECT_GT(data->progression.experience(), 0);
   data->progression.earn(40);
   ASSERT_TRUE(data->progression.learn("blade"));
   EXPECT_EQ(strike(enemy).effective_damage, 110);
+  EXPECT_EQ(
+      deal_commander_attack_damage(&world, enemy, 100, hero->get_id()).effective_damage,
+      100);
   data->fpv_controlled = false;
   EXPECT_EQ(strike(enemy).effective_damage, 100);
+}
+
+TEST_F(RpgBlowRulesTest, BurnsAndGuardedChipDamageDoNotEarnExperience) {
+  Engine::Core::World world;
+  auto* hero = make_fighter(world);
+  hero->get_component<Engine::Core::TransformComponent>()->position.z = 1.5F;
+  auto* data = hero->get_component<Engine::Core::CommanderComponent>();
+  data->fpv_controlled = true;
+  auto* rival = make_fighter(world);
+  rival->get_component<Engine::Core::UnitComponent>()->owner_id = 2;
+  auto* soldier = make_unit(world, 1.0F, 0.0F, 2, Game::Units::SpawnType::Archer);
+  for (auto* enemy : {rival, soldier}) {
+    const auto tick = Game::Systems::Combat::resolve_projectile_impact_hit(
+        &world,
+        {.contact = {.attacker_id = hero->get_id(),
+                     .target_id = enemy->get_id(),
+                     .from_projectile = true,
+                     .unaimed = true},
+         .explicit_raw_damage = 10});
+    EXPECT_TRUE(tick.applied());
+    EXPECT_EQ(data->progression.experience(), 0);
+  }
+  auto* guard = rival->add_component<Engine::Core::CommanderGuardComponent>();
+  guard->active = true;
+  guard->damage_multiplier = 0.25F;
+  const auto strike = [&] {
+    return deal_commander_attack_damage(&world, rival, 20, hero->get_id());
+  };
+  const auto blocked = strike();
+  ASSERT_TRUE(blocked.blocked());
+  EXPECT_GT(blocked.effective_damage, 0);
+  EXPECT_EQ(data->progression.experience(), 0);
+  guard->active = false;
+  EXPECT_GT(strike().effective_damage, 0);
+  EXPECT_EQ(data->progression.experience(), 4);
+}
+
+TEST_F(RpgBlowRulesTest, AHarmlessActionCannotEarnExperience) {
+  Engine::Core::World world;
+  auto* hero = make_fighter(world);
+  auto* enemy = make_unit(world, 0.0F, 1.5F, 2, Game::Units::SpawnType::Archer);
+  auto* data = hero->get_component<Engine::Core::CommanderComponent>();
+  data->fpv_controlled = true;
+  auto* attack = hero->add_component<Engine::Core::AttackComponent>();
+  attack->can_melee = true;
+  const auto strike = [&](float multiplier) {
+    return Game::Systems::Combat::resolve_commander_action_hit(
+        &world,
+        {.contact = {.attacker_id = hero->get_id(),
+                     .target_id = enemy->get_id(),
+                     .weapon_family =
+                         Game::Systems::CombatActions::WeaponFamily::Sword},
+         .damage_profile = {.base_multiplier = multiplier}});
+  };
+  attack->melee_damage = 0;
+  EXPECT_FALSE(strike(1.0F).applied());
+  attack->melee_damage = 20;
+  EXPECT_FALSE(strike(0.0F).applied());
+  EXPECT_EQ(data->progression.experience(), 0);
+  EXPECT_TRUE(strike(1.0F).applied());
+  EXPECT_GT(data->progression.experience(), 0);
 }
 
 TEST_F(RpgBlowRulesTest, ShieldDrillLetsThePlayerHoldAgainstMorePressure) {
@@ -313,6 +380,10 @@ TEST_F(RpgBlowRulesTest, ShieldDrillLetsThePlayerHoldAgainstMorePressure) {
       &world, hero, 30, enemy->get_id(), {.guard_pressure = 25.0F});
   EXPECT_TRUE(hit.blocked());
   EXPECT_FLOAT_EQ(data->posture, 20.0F);
+  data->fpv_controlled = false;
+  (void)deal_damage_to_rpg_commander(
+      &world, hero, 30, enemy->get_id(), {.guard_pressure = 25.0F});
+  EXPECT_FLOAT_EQ(data->posture, 45.0F);
 }
 
 TEST_F(RpgBlowRulesTest, AShieldTurnsAnOrdinaryBlowFromTheFront) {
@@ -396,6 +467,7 @@ TEST_F(RpgBlowRulesTest, ShieldAndKillConfirmContactButADodgeDoesNot) {
   auto* striker =
       make_unit(world, 0.0F, 1.5F, 2, Game::Units::SpawnType::CarthageSwordCommander);
   auto* player = striker->add_component<CommanderComponent>();
+  player->fpv_controlled = true;
   auto* guard = target->add_component<CommanderGuardComponent>();
   guard->active = true;
   guard->damage_multiplier = 0.0F;
@@ -416,6 +488,7 @@ TEST_F(RpgBlowRulesTest, ShieldAndKillConfirmContactButADodgeDoesNot) {
   health->dodge_grace_remaining = 0.1F;
   EXPECT_TRUE(strike().dodged());
   EXPECT_EQ(feedback->hit_confirm_sequence, 1U);
+  EXPECT_EQ(player->progression.experience(), 0);
   guard->active = false;
   health->dodge_grace_remaining = 0.0F;
   target->get_component<UnitComponent>()->health = 1;
@@ -423,6 +496,10 @@ TEST_F(RpgBlowRulesTest, ShieldAndKillConfirmContactButADodgeDoesNot) {
   EXPECT_EQ(feedback->hit_confirm_sequence, 2U);
   EXPECT_FALSE(feedback->recent_hit_blocked);
   EXPECT_TRUE(feedback->recent_hit_killed);
+  EXPECT_EQ(player->progression.experience(), 40);
+  EXPECT_EQ(player->progression.points(), 1);
+  EXPECT_EQ(strike().effective_damage, 0);
+  EXPECT_EQ(player->progression.experience(), 40);
 }
 
 TEST_F(RpgBlowRulesTest, ACrowdSwingsAtTheCommanderOneBeatAtATime) {

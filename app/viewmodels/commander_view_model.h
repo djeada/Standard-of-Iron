@@ -239,6 +239,7 @@ private:
   [[nodiscard]] auto ignores_player_input() const -> bool;
   auto queue_action(Game::Command::CommanderAction action,
                     const QString& item_key = QString()) -> bool;
+  void queue_panel_action(Game::Command::CommanderAction action, const QString& id);
   void apply_logged_action(const Game::Command::CommanderActionRecord& record);
   void release_for_rally();
 

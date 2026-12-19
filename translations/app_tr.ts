@@ -15619,6 +15619,10 @@ Right-click to cancel.</source>
         <source>LEVEL %1  ·  SKILL POINT EARNED</source>
         <translation>SEVİYE %1  ·  BECERİ PUANI KAZANDIN</translation>
     </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 TP</translation>
+    </message>
 </context>
 <context>
     <name>RpgSkillsAndMarket</name>

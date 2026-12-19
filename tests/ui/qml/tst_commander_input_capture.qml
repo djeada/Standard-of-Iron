@@ -262,4 +262,21 @@ TestCase {
         input.equipmentKey.disconnect(record);
         compare(commands, [["tab", 1], ["tab", -1]]);
     }
+
+    function test_rebound_bag_key_never_discards_the_selected_item() {
+        var action = "commander.equipment_bag";
+        var original = InputBindings.shortcut_for(action);
+        var press = {
+            "key": Qt.Key_Delete,
+            "modifiers": Qt.NoModifier,
+            "isAutoRepeat": false
+        };
+        commanderStub.equipment_open = true;
+        try {
+            verify(InputBindings.assign(action, "Delete", 0));
+            verify(!input.handle_bag_key(press));
+        } finally {
+            InputBindings.assign(action, original, 0);
+        }
+    }
 }

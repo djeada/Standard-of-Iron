@@ -3759,6 +3759,7 @@
 "Level %1","Stufe %1"
 "[%1] Skills +%2","[%1] Fertigkeiten +%2"
 "LEVEL %1  ·  SKILL POINT EARNED","STUFE %1  ·  FERTIGKEITSPUNKT ERHALTEN"
+"+%1 XP","+%1 EP"
 "Learned","Erlernt"
 "Learn · 1 point","Lernen · 1 Punkt"
 "Requires %1","Erfordert %1"

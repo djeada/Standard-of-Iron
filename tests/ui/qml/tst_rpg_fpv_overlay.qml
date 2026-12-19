@@ -1021,6 +1021,34 @@ TestCase {
         return status;
     }
 
+    function test_xp_feedback_combines_hits_across_a_level_and_resets_on_handoff() {
+        function at(id, level, xp, total) {
+            var state = careerStatus(false);
+            state.id = id;
+            state.equipment.progress.level = level;
+            state.equipment.progress.xp = xp;
+            state.equipment.progress.total_xp = total;
+            return state;
+        }
+        var host = makeOverlay(800, 600, at(7, 2, 54, 94));
+        var overlay = host.overlay;
+        var label = findChild(overlay, "rpgLevel");
+        compare(label.text, "Level 2");
+        overlay.status = at(7, 2, 58, 98);
+        compare(label.text, "+4 XP");
+        overlay.status = at(7, 3, 18, 118);
+        compare(label.text, "+24 XP");
+        overlay.status = at(7, 3, 18, 118);
+        compare(label.text, "+24 XP");
+        overlay.status = at(9, 4, 10, 190);
+        compare(label.text, "Level 4");
+        overlay.status = at(9, 4, 14, 194);
+        compare(label.text, "+4 XP");
+        overlay.status = at(9, 2, 0, 40);
+        compare(label.text, "Level 2");
+        host.destroy();
+    }
+
     function test_level_and_market_feedback() {
         var host = makeOverlay(1280, 720, careerStatus(false));
         var overlay = host.overlay;
@@ -1121,7 +1149,9 @@ TestCase {
         var sold = careerStatus(true);
         sold.equipment.market.offers[0].owned = true;
         sold.equipment.market.offers[0].available = false;
-        sold.equipment.bag.push(weapon("market/1/sword", "Gladius", {}));
+        sold.equipment.bag.push(weapon("market/1/sword", "Gladius", {
+                    "id": "sword"
+                }));
         overlay.status = sold;
         compare(buy.text, "Claimed");
         compare(findChild(overlay, "rpgEquipmentBag").selectedKey, "market/1/sword");
@@ -1132,6 +1162,169 @@ TestCase {
         verify(findChild(overlay, "rpgMerchantDistance").visible);
         overlay.equipment_key("equip", 0, 0);
         compare(bought.length, 1);
+        host.destroy();
+    }
+
+    function test_city_bearings_follow_the_view_and_yield_to_threats() {
+        var status = careerStatus(false);
+        status.self_valid = true;
+        status.self_x = 10;
+        status.self_z = 4;
+        status.view_yaw = 0;
+        status.equipment.market.in_reach = false;
+        var host = makeOverlay(800, 600, status);
+        var overlay = host.overlay;
+        var strip = findChild(overlay, "rpgBearingStrip");
+        compare(strip.bearings[0].bearing, 90);
+        overlay.status = Object.assign({}, status, {
+                "view_yaw": 270
+            });
+        compare(strip.bearings[0].bearing, 0);
+        overlay.missionTarget = {
+            "name": "Gate",
+            "world_x": 0,
+            "world_z": 4
+        };
+        compare(strip.visibleMarks.length, 1);
+        compare(strip.bearings[strip.captionIndex].kind, "objective");
+        var enemy = {
+            "kind": "enemy_commander",
+            "bearing": 3,
+            "distance": 8,
+            "label": "Hannibal"
+        };
+        overlay.status = Object.assign({}, status, {
+                "view_yaw": 270,
+                "bearings": [enemy]
+            });
+        compare(strip.visibleMarks.length, 1);
+        compare(strip.bearings[strip.captionIndex].kind, "enemy_commander");
+        overlay.missionTarget = null;
+        overlay.status = Object.assign({}, status, {
+                "is_attacking": true,
+                "bearings": [enemy]
+            });
+        compare(strip.bearings.length, 1);
+        compare(strip.bearings[0].kind, "enemy_commander");
+        host.destroy();
+    }
+
+    function test_district_names_ignore_brief_boundary_crossings() {
+        var status = bearingStatus([]);
+        status.district = "circus_drill";
+        var host = makeOverlay(1280, 720, status);
+        var label = findChild(host.overlay, "rpgBearingCaptionLabel");
+        tryCompare(label, "text", "Circus drill ground", 1000);
+        host.overlay.status = Object.assign({}, status, {
+                "district": "palatine_garden"
+            });
+        compare(label.text, "Circus drill ground");
+        host.overlay.status = status;
+        compare(label.text, "Circus drill ground");
+        host.overlay.status = Object.assign({}, status, {
+                "district": "palatine_garden"
+            });
+        tryCompare(label, "text", "Palatine gardens", 1000);
+        host.destroy();
+    }
+
+    function test_gear_feedback_waits_for_confirmed_orders() {
+        var host = openPanel(1280, 720);
+        var panel = findChild(host.overlay, "rpgEquipmentBag");
+        var key = panel.selectedKey;
+        panel.equip_selected();
+        host.overlay.status = equipmentStatus(true);
+        compare(panel.feedback, "");
+        var equipped = equipmentStatus(true);
+        var held = equipped.equipment.bag.shift();
+        held.equipped = true;
+        equipped.equipment.slots[0].item = held;
+        host.overlay.status = equipped;
+        compare(panel.selectedKey, key);
+        verify(panel.feedback.indexOf(held.name) >= 0);
+        panel.select(panel.bag[0].key);
+        panel.drop_selected();
+        compare(panel.selectedKey, panel.bag[0].key);
+        compare(panel.feedback, "");
+        var dropped = JSON.parse(JSON.stringify(equipped));
+        dropped.equipment.bag.shift();
+        host.overlay.status = dropped;
+        verify(panel.feedback.indexOf("Sarissa") >= 0);
+        compare(panel.selectedKey, panel.bag[0].key);
+        host.destroy();
+    }
+
+    function test_merchant_selection_survives_switches_and_ignores_unrelated_loot() {
+        var stock = careerStatus(true);
+        stock.equipment.market.offers[0].stats = weaponStats(36, "+6", 1);
+        stock.equipment.market.offers[0].stats.push({
+                "key": "stamina",
+                "label": "Stamina",
+                "value": "+5%"
+            });
+        stock.equipment.market.offers.push({
+                "id": "bow",
+                "name": "Bow",
+                "price": 80,
+                "available": true
+            });
+        var host = makeOverlay(640, 480, stock);
+        var overlay = host.overlay;
+        var panel = findChild(overlay, "rpgEquipmentBag");
+        var bought = [];
+        panel.buyRequested.connect(key => bought.push(key));
+        overlay.equipment_key("tab", 1, 0);
+        overlay.equipment_key("tab", 1, 0);
+        var damage = findChild(overlay, "rpgOfferStat_0_damage");
+        verify(damage.visible);
+        compare(damage.dataRow.delta, "+6");
+        verify(!findChild(overlay, "rpgOfferStat_0_stamina"));
+        var buy = findChild(overlay, "rpgOrder_0");
+        var footer = findChild(overlay, "rpgEquipmentFeedback");
+        verify(rectIn(panel, buy).bottom < rectIn(panel, footer).top);
+        overlay.equipment_key("navigate", 1, 0);
+        overlay.equipment_key("tab", -1, 0);
+        overlay.equipment_key("tab", 1, 0);
+        var updated = careerStatus(true);
+        updated.equipment.market.offers = stock.equipment.market.offers.slice().reverse();
+        overlay.status = updated;
+        overlay.equipment_key("equip", 0, 0);
+        compare(bought, ["bow"]);
+        var before = panel.selectedKey;
+        var otherLoot = careerStatus(true);
+        otherLoot.equipment.bag.push(weapon("shrine/1", "Spear", {}));
+        overlay.status = otherLoot;
+        compare(panel.selectedKey, before);
+        compare(panel.feedback, "");
+        overlay.equipment_key("equip", 0, 0);
+        compare(bought, ["bow"], "a different offer must not take the selection");
+        host.destroy();
+    }
+
+    function test_short_pack_keeps_selection_in_view_across_reopening() {
+        var stock = careerStatus(true);
+        for (var i = 3; i < 12; ++i)
+            stock.equipment.bag.push(weapon("item" + i, "Sword", {}));
+        stock.equipment.bag[0].is_new = false;
+        var host = makeOverlay(640, 480, stock);
+        var overlay = host.overlay;
+        var panel = findChild(overlay, "rpgEquipmentBag");
+        var hands = findChild(overlay, "rpgEquipmentHands");
+        var pack = findChild(overlay, "rpgEquipmentPack");
+        var footer = findChild(overlay, "rpgEquipmentFeedback");
+        verify(!overlaps(rectIn(overlay, hands), rectIn(overlay, footer)));
+        verify(pack.width >= 120);
+        panel.select("item11");
+        var shut = careerStatus(false);
+        shut.equipment.slots = [];
+        shut.equipment.bag = [];
+        overlay.status = shut;
+        overlay.status = stock;
+        compare(panel.selectedKey, "item11");
+        tryVerify(function () {
+                var card = findChild(overlay, "rpgEquipmentCard_11");
+                return card && rectIn(pack, card).bottom <= pack.height + 1;
+            });
         host.destroy();
     }
 

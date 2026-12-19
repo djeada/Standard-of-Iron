@@ -1,8 +1,8 @@
 import QtQuick 2.15
 import StandardOfIron.Design 1.0 as Design
 
-// The two pages share a selection, but an order always names the live offer
-// or skill. Only a later snapshot can mark it bought or learned.
+// Keep each page's selection by id. A refreshed stock list must never put a
+// different weapon under the player's Enter key.
 Item {
     id: page
 
@@ -10,31 +10,47 @@ Item {
     readonly property var progress: bagPanel.progress
     readonly property var market: bagPanel.market
     readonly property bool trading: bagPanel.tab === 2
-    readonly property var entries: !visible ? [] : trading ? (market.in_reach && market.offers ? market.offers : []) : (progress.skills || [])
+    // Keep comparisons and prices in view together on short screens.
+    readonly property bool compact: trading && height < bagPanel.s(400)
+    readonly property var entries: !bagPanel.open || bagPanel.tab === 0 ? [] : trading ? (market.in_reach && market.offers ? market.offers : []) : (progress.skills || [])
+    property string skillId: ""
+    property string offerId: ""
+    readonly property string selectedId: trading ? offerId : skillId
+    readonly property int selection: entries.findIndex(entry => entry.id === selectedId)
+
+    onEntriesChanged: {
+        if (entries.length && !selectedId)
+            select(0);
+    }
+
+    function select(index) {
+        if (trading)
+            offerId = entries[index].id;
+        else
+            skillId = entries[index].id;
+    }
 
     function navigate(dx, dy) {
-        if (grid.count === 0)
+        if (!entries.length)
             return false;
-        if (dx < 0)
-            grid.moveCurrentIndexLeft();
-        else if (dx > 0)
-            grid.moveCurrentIndexRight();
-        else if (dy < 0)
-            grid.moveCurrentIndexUp();
-        else if (dy > 0)
-            grid.moveCurrentIndexDown();
+        var index = selection < 0 ? 0 : selection + dx + dy * 3;
+        if (index < 0 || index >= entries.length || (dx && selection >= 0 && Math.floor(selection / 3) !== Math.floor(index / 3)))
+            return false;
+        select(index);
         return true;
     }
 
     function activate() {
-        var entry = entries[grid.currentIndex];
+        var entry = entries[selection];
         if (!entry || !entry.available || !bagPanel.open)
             return;
         Design.UiSound.activate();
-        if (trading)
+        if (trading) {
+            bagPanel.expect_order("buy", entry.id);
             bagPanel.buyRequested(entry.id);
-        else
+        } else {
             bagPanel.learnRequested(entry.id);
+        }
     }
 
     function action_text(entry) {
@@ -53,8 +69,6 @@ Item {
             return qsTr("Pack full · %1 gold").arg(entry.price);
         return entry.available ? qsTr("Buy · %1 gold").arg(entry.price) : qsTr("Need %1 gold").arg(entry.price || 0);
     }
-
-    onTradingChanged: grid.currentIndex = 0
 
     Text {
         id: heading
@@ -83,11 +97,12 @@ Item {
 
     Text {
         id: guidance
+        visible: !page.compact
         anchors.top: heading.bottom
         anchors.topMargin: bagPanel.s(6)
         anchors.left: heading.left
         anchors.right: parent.right
-        text: page.trading ? page.market.greeting || "" : qsTr("Earn XP in combat. Each level gives one point. Learn the first skill in a branch to unlock the second.")
+        text: page.trading ? (page.market.in_reach ? page.market.greeting || "" : "") : qsTr("Earn XP in combat. Each level gives one point. Learn the first skill in a branch to unlock the second.")
         font.family: page.trading ? Design.Typography.displayFamily : Design.Typography.family
         font.italic: page.trading
         font.pixelSize: bagPanel.fs(Design.Typography.body)
@@ -110,7 +125,7 @@ Item {
 
     GridView {
         id: grid
-        anchors.top: guidance.bottom
+        anchors.top: page.compact ? heading.bottom : guidance.bottom
         anchors.topMargin: bagPanel.s(8)
         anchors.left: parent.left
         anchors.right: parent.right
@@ -120,8 +135,9 @@ Item {
         // Every poll yields fresh objects. Model the count so a click stays
         // on its card when the clock ticks or the treasury changes.
         model: page.entries.length
+        currentIndex: page.selection
         cellWidth: Math.floor(width / 3)
-        cellHeight: Math.max(bagPanel.s(184), Math.floor(height / Math.max(1, Math.ceil(count / 3))))
+        cellHeight: Math.max(bagPanel.s(page.trading ? 212 : 184), Math.floor(height / Math.max(1, Math.ceil(count / 3))))
 
         delegate: Item {
             id: card
@@ -158,18 +174,18 @@ Item {
                 anchors.fill: face
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: grid.currentIndex = card.index
+                onClicked: page.select(card.index)
             }
 
             WeaponIcon {
                 id: weapon
                 readonly property string iconSignature: JSON.stringify(card.entry.icon || {})
                 onIconSignatureChanged: icon = card.entry.icon || ({})
-                visible: page.trading
+                visible: page.trading && !page.compact
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: face.top
                 anchors.topMargin: bagPanel.s(12)
-                width: page.trading ? Math.min(face.width * 0.65, face.height * 0.42) : 0
+                width: page.trading && !page.compact ? Math.min(face.width * 0.65, face.height * 0.27) : 0
                 height: width
                 dimmed: card.complete
             }
@@ -180,7 +196,7 @@ Item {
                 anchors.right: face.right
                 anchors.margins: bagPanel.s(12)
                 anchors.top: weapon.bottom
-                anchors.topMargin: page.trading ? bagPanel.s(8) : 0
+                anchors.topMargin: weapon.width ? bagPanel.s(8) : 0
                 text: card.entry.name || ""
                 horizontalAlignment: Text.AlignHCenter
                 color: card.complete ? Design.Theme.success : bagPanel.bronzeBright
@@ -197,8 +213,9 @@ Item {
                 anchors.right: nameLabel.right
                 anchors.top: nameLabel.bottom
                 anchors.topMargin: bagPanel.s(4)
-                anchors.bottom: order.top
+                anchors.bottom: stats.top
                 anchors.bottomMargin: bagPanel.s(6)
+                visible: height >= font.pixelSize * 1.2
                 text: card.entry.description || ""
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
@@ -209,8 +226,63 @@ Item {
                 font.pixelSize: bagPanel.fs(Design.Typography.body)
             }
 
+            Column {
+                id: stats
+                anchors.left: nameLabel.left
+                anchors.right: nameLabel.right
+                anchors.bottom: order.top
+                anchors.bottomMargin: bagPanel.s(10)
+                spacing: bagPanel.s(4)
+
+                Repeater {
+                    model: page.trading && card.entry.stats ? Math.min(3, card.entry.stats.length) : 0
+
+                    delegate: Item {
+                        id: stat
+                        required property int index
+                        readonly property var dataRow: (card.entry.stats || [])[index] || ({})
+                        objectName: "rpgOfferStat_" + card.index + "_" + dataRow.key
+                        width: stats.width
+                        height: value.implicitHeight
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.right: value.left
+                            anchors.rightMargin: bagPanel.s(4)
+                            text: stat.dataRow.label || ""
+                            color: Design.Theme.textSecondary
+                            elide: Text.ElideRight
+                            font.family: Design.Typography.family
+                            font.pixelSize: bagPanel.fs(Design.Typography.caption)
+                        }
+
+                        Text {
+                            id: value
+                            anchors.right: delta.left
+                            anchors.rightMargin: delta.width > 0 ? bagPanel.s(8) : 0
+                            text: stat.dataRow.value || ""
+                            color: bagPanel.bone
+                            font.family: Design.Typography.family
+                            font.pixelSize: bagPanel.fs(Design.Typography.caption)
+                            font.weight: Design.Typography.bold
+                        }
+
+                        Text {
+                            id: delta
+                            anchors.right: parent.right
+                            text: stat.dataRow.delta ? (stat.dataRow.trend > 0 ? "▲ " : "▼ ") + stat.dataRow.delta : ""
+                            color: stat.dataRow.trend > 0 ? Design.Theme.success : Design.Theme.danger
+                            font.family: Design.Typography.family
+                            font.pixelSize: bagPanel.fs(Design.Typography.caption)
+                            font.weight: Design.Typography.bold
+                        }
+                    }
+                }
+            }
+
             Design.IronButton {
                 id: order
+                property string pressedId: ""
                 objectName: "rpgOrder_" + card.index
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: face.bottom
@@ -222,8 +294,11 @@ Item {
                 text: page.action_text(card.entry)
                 blocked: card.entry.available !== true
                 tone: blocked ? "secondary" : "primary"
+                onPressed: pressedId = card.entry.id
                 onClicked: {
-                    grid.currentIndex = card.index;
+                    if (pressedId !== card.entry.id)
+                        return;
+                    page.select(card.index);
                     page.activate();
                 }
             }

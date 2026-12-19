@@ -3759,6 +3759,7 @@
 "Level %1","Poziom %1"
 "[%1] Skills +%2","[%1] Umiejętności +%2"
 "LEVEL %1  ·  SKILL POINT EARNED","POZIOM %1  ·  ZDOBYTO PUNKT UMIEJĘTNOŚCI"
+"+%1 XP","+%1 PD"
 "Learned","Opanowano"
 "Learn · 1 point","Naucz się · 1 pkt"
 "Requires %1","Warunek · %1"

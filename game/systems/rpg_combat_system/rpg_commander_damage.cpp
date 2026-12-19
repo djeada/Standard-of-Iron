@@ -353,11 +353,11 @@ deal_commander_attack_damage(Engine::Core::World* world,
     int const combo_step =
         std::clamp(commander->combo_step, 0, commander->k_max_combo_step);
     finisher_hit = combo_step == commander->k_max_combo_step;
-    const bool trained = commander->fpv_controlled && profile.swing &&
-                         commander->progression.knows(Skill::Blade);
+    const float training = commander->fpv_controlled && profile.swing
+                               ? commander->progression.melee_multiplier()
+                               : 1.0F;
     damage = static_cast<int>(
-        std::roundf(static_cast<float>(damage) * k_combo_mult[combo_step] *
-                    (trained ? 1.1F : 1.0F)));
+        std::roundf(static_cast<float>(damage) * k_combo_mult[combo_step] * training));
     if (commander->power_strike_active) {
       damage = static_cast<int>(std::roundf(static_cast<float>(damage) * 1.8F));
       power_strike_hit = true;
@@ -401,6 +401,7 @@ deal_commander_attack_damage(Engine::Core::World* world,
 
   if (auto* target_rpg = target->get_component<Engine::Core::RpgHealthComponent>();
       target_rpg != nullptr && target_rpg->active) {
+    profile.direct_attack = true;
     result = deal_damage_to_rpg_commander(
         world, target, damage, commander_id, profile, contact_point, impact_speed);
     confirm_contact();
@@ -437,15 +438,15 @@ deal_commander_attack_damage(Engine::Core::World* world,
     // A trace pays damage once per body it touches, against a pooled unit health bar.
     damage = std::min(damage, std::max(1, unit.max_health / std::max(1, count)));
   }
-  auto const application =
-      Game::Systems::Combat::apply_unit_damage(world,
-                                               target,
-                                               damage,
-                                               commander_id,
-                                               contact_point,
-                                               target_soldier_slot,
-                                               impact_speed,
-                                               {.on_shield = result.blocked()});
+  auto const application = Game::Systems::Combat::apply_unit_damage(
+      world,
+      target,
+      damage,
+      commander_id,
+      contact_point,
+      target_soldier_slot,
+      impact_speed,
+      {.on_shield = result.blocked(), .direct_attack = true});
   result.effective_damage = application.applied_damage;
   result.queued_soldier_casualties = application.queued_soldier_casualties;
   result.killed = application.killed;
@@ -548,7 +549,14 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
   }
 
   auto const rpg_result = resolve_rpg_damage(
-      world, commander, guard.damage, attacker_id, struck, contact_point, impact_speed);
+      world,
+      commander,
+      guard.damage,
+      attacker_id,
+      struck,
+      contact_point,
+      impact_speed,
+      {.on_shield = result.blocked(), .direct_attack = profile.direct_attack});
   result.effective_damage = rpg_result.effective_damage;
   result.killed = rpg_result.killed;
   if (auto const outcome = result.outcome()) {

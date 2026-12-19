@@ -15626,6 +15626,10 @@ Rechtsklick zum Abbrechen.</translation>
         <source>LEVEL %1  ·  SKILL POINT EARNED</source>
         <translation>STUFE %1  ·  FERTIGKEITSPUNKT ERHALTEN</translation>
     </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 EP</translation>
+    </message>
 </context>
 <context>
     <name>RpgSkillsAndMarket</name>

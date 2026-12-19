@@ -17,6 +17,7 @@ Item {
     readonly property var market: equipment && equipment.market ? equipment.market : ({})
     readonly property int tabCount: progress.level > 0 ? 3 : 1
     property string selectedKey: ""
+    property var pendingOrder: null
     property string feedback: ""
     property color feedbackColor: Design.Theme.parchment
 
@@ -37,6 +38,7 @@ Item {
     readonly property int count: equipment && equipment.count !== undefined ? Number(equipment.count) : 0
     readonly property bool full: equipment && equipment.full === true
     readonly property var selectedItem: find_item(selectedKey)
+    readonly property int packIndex: bag.findIndex(item => item.key === selectedKey)
     readonly property bool narrow: width < s(940)
 
     readonly property color ordinaryColor: Qt.rgba(0.86, 0.82, 0.72, 1.0)
@@ -86,10 +88,15 @@ Item {
     }
 
     function first_selection() {
+        var newest = null;
         for (var j = 0; j < bag.length; ++j) {
-            if (bag[j].is_new === true)
-                return bag[j].key;
+            if (bag[j].is_new && (!newest || bag[j].serial > newest.serial))
+                newest = bag[j];
         }
+        if (newest)
+            return newest.key;
+        if (find_item(selectedKey))
+            return selectedKey;
         for (var i = 0; i < hands.length; ++i) {
             if (hands[i].filled)
                 return hands[i].item.key;
@@ -102,6 +109,51 @@ Item {
             Design.UiSound.hover();
         panel.selectedKey = key;
         panel.feedback = "";
+    }
+
+    function reveal_selection() {
+        if (open && tab === 0 && packIndex >= 0)
+            packGrid.positionViewAtIndex(packIndex, GridView.Contain);
+    }
+
+    onPackIndexChanged: Qt.callLater(reveal_selection)
+    onSelectedKeyChanged: detailScroll.contentY = 0
+
+    // The simulation can decline an order. Only acknowledge the change
+    // when the next inventory actually contains the requested result.
+    function expect_order(action, key) {
+        feedback = "";
+        pendingOrder = {
+            "action": action,
+            "key": key
+        };
+        feedbackTimer.restart();
+    }
+
+    function confirm_order(previousBag) {
+        if (!open || !pendingOrder || !hands.length)
+            return;
+        var key = pendingOrder.key;
+        var now = find_item(key);
+        if (pendingOrder.action === "buy") {
+            var received = bag.find(item => item.id === key);
+            if (!received)
+                return;
+            selectedKey = received.key;
+            show_feedback(qsTr("Added to pack · %1").arg(received.name), Design.Theme.success);
+        } else if (pendingOrder.action === "equip" && now && now.equipped) {
+            show_feedback(qsTr("Now in hand: %1").arg(now.name), Design.Theme.success);
+        } else if (pendingOrder.action === "drop" && !now) {
+            var index = previousBag.findIndex(item => item.key === key);
+            if (index < 0)
+                return;
+            if (selectedKey === key && bag.length)
+                selectedKey = bag[Math.min(index, bag.length - 1)].key;
+            show_feedback(qsTr("Left on the ground: %1").arg(previousBag[index].name), Design.Theme.textSecondary);
+        } else {
+            return;
+        }
+        pendingOrder = null;
     }
 
     function try_equip(item) {
@@ -117,17 +169,16 @@ Item {
             return;
         }
         Design.UiSound.activate();
+        panel.expect_order("equip", item.key);
         panel.equipRequested(item.key);
-        panel.show_feedback(qsTr("Now in hand: %1").arg(item.name), Design.Theme.success);
     }
 
     function try_drop(item) {
         if (!item || item.equipped === true)
             return;
         Design.UiSound.activate();
+        panel.expect_order("drop", item.key);
         panel.dropRequested(item.key);
-        panel.show_feedback(qsTr("Left on the ground: %1").arg(item.name), Design.Theme.textSecondary);
-        panel.selectedKey = "";
     }
 
     function switch_tab(step) {
@@ -136,6 +187,7 @@ Item {
 
     onTabChanged: {
         feedback = "";
+        Qt.callLater(reveal_selection);
         if (open)
             Design.UiSound.tabSwitch();
     }
@@ -152,11 +204,7 @@ Item {
         }
         var columns = packGrid.columns;
         var handIndex = filledHands.indexOf(selectedKey);
-        var bagIndex = -1;
-        for (var j = 0; j < bag.length; ++j) {
-            if (bag[j].key === selectedKey)
-                bagIndex = j;
-        }
+        var bagIndex = packIndex;
         var next = "";
         if (handIndex < 0 && bagIndex < 0) {
             next = first_selection();
@@ -175,14 +223,12 @@ Item {
                 next = bag[bagIndex + 1].key;
             else if (dy !== 0 && bagIndex + dy * columns >= 0 && bagIndex + dy * columns < bag.length)
                 next = bag[bagIndex + dy * columns].key;
+            else if (dy > 0 && bagIndex - column + columns < bag.length)
+                next = bag[bag.length - 1].key;
         }
         if (next.length === 0)
             return false;
         select(next);
-        for (var k = 0; k < bag.length; ++k) {
-            if (bag[k].key === next)
-                packGrid.positionViewAtIndex(k, GridView.Contain);
-        }
         return true;
     }
 
@@ -205,14 +251,19 @@ Item {
     }
 
     onOpenChanged: {
-        if (open && find_item(selectedKey) === null)
-            selectedKey = first_selection();
-        if (!open) {
+        if (open) {
+            if (hands.length || bag.length)
+                selectedKey = first_selection();
+            Qt.callLater(reveal_selection);
+        } else {
+            pendingOrder = null;
             feedback = "";
             tab = 0;
         }
     }
     function refresh_models() {
+        var previousBag = panel.bag;
+        var empty = !panel.hands.length && !panel.bag.length;
         var nextHands = equipment && equipment.slots ? equipment.slots : [];
         var nextBag = equipment && equipment.bag ? equipment.bag : [];
         var handsKey = JSON.stringify(nextHands);
@@ -222,25 +273,21 @@ Item {
         }
         var bagKey = JSON.stringify(nextBag);
         if (bagKey !== panel.bagSignature) {
-            // A purchase is confirmed by the pack, not by pressing Buy.
-            if (panel.open && panel.tab === 2 && nextBag.length > panel.bag.length) {
-                var latest = nextBag[nextBag.length - 1];
-                panel.selectedKey = latest.key;
-                panel.show_feedback(qsTr("Added to pack · %1").arg(latest.name), Design.Theme.success);
-            }
             panel.bagSignature = bagKey;
             panel.bag = nextBag;
         }
+        if (open && (hands.length || bag.length)) {
+            confirm_order(previousBag);
+            if (empty || !find_item(selectedKey))
+                selectedKey = first_selection();
+        }
     }
 
-    onEquipmentChanged: {
-        refresh_models();
-        if (open && find_item(selectedKey) === null)
-            selectedKey = first_selection();
-    }
+    onEquipmentChanged: refresh_models()
     Component.onCompleted: refresh_models()
 
     opacity: open ? 1.0 : 0.0
+    enabled: open
     visible: opacity > 0.0
     scale: open ? 1.0 : 0.97
 
@@ -259,7 +306,10 @@ Item {
     Timer {
         id: feedbackTimer
         interval: 2600
-        onTriggered: panel.feedback = ""
+        onTriggered: {
+            panel.feedback = "";
+            panel.pendingOrder = null;
+        }
     }
 
     // Swallows clicks so nothing behind the panel is ordered about.
@@ -354,7 +404,7 @@ Item {
                     required property int index
                     objectName: "rpgBagTab_" + index
                     focusPolicy: Qt.NoFocus
-                    width: Math.min(panel.s(176), header.width * 0.19)
+                    width: Math.min(panel.s(176), (header.width - capacityBadge.width - closeButton.width - panel.s(46)) / panel.tabCount)
                     height: header.height
                     flat: true
                     lit: panel.tab === index
@@ -366,6 +416,7 @@ Item {
         }
 
         Design.IronBadge {
+            id: capacityBadge
             objectName: "rpgEquipmentCapacity"
             anchors.left: tabs.right
             anchors.leftMargin: s(18)
@@ -376,7 +427,7 @@ Item {
         }
 
         Text {
-            visible: !panel.narrow
+            visible: x > capacityBadge.x + capacityBadge.width + s(8)
             anchors.right: closeButton.left
             anchors.rightMargin: s(12)
             anchors.verticalCenter: parent.verticalCenter
@@ -437,10 +488,13 @@ Item {
         anchors.leftMargin: s(18)
         anchors.top: headerRule.bottom
         anchors.topMargin: s(14)
-        width: panel.narrow ? s(210) : s(250)
+        width: Math.min(s(250), panel.width * 0.23)
         spacing: s(12)
+        readonly property real available: footer.y - y - s(10)
+        readonly property real slotHeight: Math.min(s(150), (available - handsTitle.height - 2 * spacing) / 2)
 
         Text {
+            id: handsTitle
             text: qsTr("IN HAND")
             color: alpha(panel.bone, 0.7)
             font.family: Design.Typography.family
@@ -459,7 +513,7 @@ Item {
                 readonly property color tierColor: item !== null ? panel.tier_color(item.tier) : alpha(panel.bone, 0.3)
 
                 width: handsColumn.width
-                height: s(150)
+                height: handsColumn.slotHeight
 
                 WeaponSlot {
                     filled: handCard.item !== null
@@ -479,8 +533,8 @@ Item {
                     anchors.left: parent.left
                     anchors.leftMargin: s(8)
                     anchors.verticalCenter: parent.verticalCenter
-                    width: s(118)
-                    height: s(118)
+                    width: Math.min(s(118), parent.width * 0.4, parent.height * 0.8)
+                    height: width
                     icon: handCard.item !== null ? handCard.item.icon : ({
                             "kind": modelData.slot === "ranged" ? "bow" : "sword"
                         })
@@ -496,6 +550,8 @@ Item {
                     spacing: s(4)
 
                     Text {
+                        width: parent.width
+                        elide: Text.ElideRight
                         text: String(modelData.slot_label)
                         color: alpha(panel.bone, 0.55)
                         font.family: Design.Typography.family
@@ -507,7 +563,7 @@ Item {
                         text: handCard.item !== null ? handCard.item.name : (modelData.usable ? qsTr("Empty") : qsTr("Not carried"))
                         color: handCard.item !== null ? panel.bone : alpha(panel.bone, 0.45)
                         wrapMode: Text.WordWrap
-                        maximumLineCount: 3
+                        maximumLineCount: handsColumn.slotHeight < s(120) ? 2 : 3
                         elide: Text.ElideRight
                         font.family: Design.Typography.family
                         font.pixelSize: panel.fs(Design.Typography.label)
@@ -515,7 +571,9 @@ Item {
                     }
 
                     Text {
-                        visible: handCard.item !== null
+                        visible: handCard.item !== null && handsColumn.slotHeight >= s(120)
+                        width: parent.width
+                        elide: Text.ElideRight
                         text: handCard.item !== null ? [handCard.item.tier_label, handCard.item.magic_label].filter(part => String(part).length > 0).join(", ") : ""
                         color: handCard.tierColor
                         font.family: Design.Typography.family
@@ -524,7 +582,7 @@ Item {
                     }
 
                     Text {
-                        visible: handCard.item === null && !modelData.usable
+                        visible: handCard.item === null && !modelData.usable && handsColumn.slotHeight >= s(140) && !panel.narrow
                         width: parent.width
                         wrapMode: Text.WordWrap
                         text: qsTr("This commander fights without a bow.")
@@ -547,6 +605,7 @@ Item {
 
         Text {
             width: handsColumn.width
+            visible: handsTitle.height + 2 * handsColumn.slotHeight + 3 * handsColumn.spacing + implicitHeight <= handsColumn.available
             wrapMode: Text.WordWrap
             text: qsTr("A commander always holds a weapon: taking one from the pack puts the one in hand in its place.")
             color: alpha(panel.bone, 0.45)
@@ -569,7 +628,7 @@ Item {
         anchors.topMargin: s(14)
         anchors.bottom: footer.top
         anchors.bottomMargin: s(10)
-        width: panel.narrow ? s(300) : s(370)
+        width: Math.min(s(370), panel.width * 0.39)
         chamfer: s(8)
 
         Text {
@@ -586,6 +645,7 @@ Item {
 
         Flickable {
             id: detailScroll
+            objectName: "rpgEquipmentDetailScroll"
             visible: details.item !== null
             anchors.fill: parent
             anchors.margins: s(14)
@@ -680,6 +740,7 @@ Item {
                 Text {
                     visible: details.item !== null && details.item.compared === true
                     width: parent.width
+                    wrapMode: Text.WordWrap
                     text: qsTr("Compared with the weapon in hand")
                     color: alpha(panel.bone, 0.5)
                     font.family: Design.Typography.family
@@ -1092,6 +1153,8 @@ Item {
             visible: panel.bag.length === 0
             anchors.centerIn: packGrid
             width: packGrid.width * 0.8
+            height: Math.min(implicitHeight, packGrid.height - s(28))
+            elide: Text.ElideRight
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             text: qsTr("The pack is empty. Fallen commanders leave their weapons where they fall, and broken shrines give up what they guarded.")
@@ -1127,7 +1190,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.margins: s(18)
         anchors.topMargin: 0
-        height: s(24)
+        height: Math.max(s(24), footerHelp.implicitHeight)
 
         Text {
             objectName: "rpgEquipmentFeedback"
@@ -1143,6 +1206,7 @@ Item {
         }
 
         Text {
+            id: footerHelp
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width * 0.6

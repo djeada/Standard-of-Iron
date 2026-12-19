@@ -354,11 +354,9 @@ void present_formation_hit(const HitContext& hit,
 // This is the one place that knows the health actually lost to either a
 // swing or an arrow. Count the men lost, not the death of the formation too.
 void award_experience(const HitContext& hit) {
-  using Game::Units::SpawnType;
-  if (hit.attacker.entity == nullptr || hit.structure || hit.manner.on_shield ||
-      hit.unit->spawn_type == SpawnType::Civilian ||
-      hit.unit->spawn_type == SpawnType::Builder ||
-      !Game::Units::is_troop_spawn(hit.unit->spawn_type)) {
+  if (!hit.manner.direct_attack || hit.manner.on_shield ||
+      hit.attacker.entity == nullptr || hit.structure ||
+      !Game::Units::is_combatant_spawn(hit.unit->spawn_type)) {
     return;
   }
   auto* commander =

@@ -37,13 +37,47 @@ auto purchase_key(int owner, std::string_view item) -> std::string {
   return "market/" + std::to_string(owner) + "/" + std::string(item);
 }
 
+void fill_stock(const Engine::Core::World& world,
+                Engine::Core::EntityID commander_id,
+                int owner,
+                Market& market) {
+  market.gold =
+      Game::Session::services_for(world).economy->get(owner, ResourceType::Gold);
+  const auto* loot = world.get_system<CommanderLootSystem>();
+  if (!market.in_reach || loot == nullptr) {
+    return;
+  }
+  const bool full = loot->bag_is_full(owner);
+  const auto* gear =
+      world.try_get<Engine::Core::CommanderEquipmentComponent>(commander_id);
+  const auto& catalog = Game::Units::CommanderWeaponCatalog::instance();
+  const auto& goods = market.carthaginian ? k_punic : k_roman;
+  market.offers.reserve(goods.size());
+  for (auto offer : goods) {
+    if (catalog.find(offer.item) == nullptr) {
+      continue;
+    }
+    offer.owned = (gear != nullptr && (gear->melee.item == offer.item ||
+                                       gear->ranged.item == offer.item)) ||
+                  std::ranges::any_of(
+                      loot->bag(owner),
+                      [&](const auto& weapon) { return weapon.item == offer.item; }) ||
+                  loot->was_issued(purchase_key(owner, offer.item));
+    offer.available = !offer.owned && !full && market.gold >= offer.price;
+    market.offers.push_back(offer);
+  }
+}
+
 } // namespace
 
 auto nearest(const Engine::Core::World& world,
-             Engine::Core::EntityID commander_id) -> std::optional<Market> {
+             Engine::Core::EntityID commander_id,
+             Detail detail) -> std::optional<Market> {
   const auto* buyer = world.try_get<Engine::Core::UnitComponent>(commander_id);
   const auto* origin = world.try_get<Engine::Core::TransformComponent>(commander_id);
-  if (buyer == nullptr || buyer->owner_id <= 0 || origin == nullptr) {
+  if (buyer == nullptr || buyer->owner_id <= 0 || buyer->health <= 0 ||
+      origin == nullptr ||
+      world.has<Engine::Core::PendingRemovalComponent>(commander_id)) {
     return std::nullopt;
   }
 
@@ -75,47 +109,10 @@ auto nearest(const Engine::Core::World& world,
                       .carthaginian = unit->nation_id == NationID::Carthage};
     }
   }
+  if (result && detail == Detail::Trade) {
+    fill_stock(world, commander_id, buyer->owner_id, *result);
+  }
   return result;
-}
-
-auto gold(Engine::Core::World& world, int owner) -> int {
-  return Game::Session::services_for(world).economy->get(owner, ResourceType::Gold);
-}
-
-auto offers(Engine::Core::World& world,
-            Engine::Core::EntityID commander_id) -> std::vector<Offer> {
-  const auto* loot = world.get_system<CommanderLootSystem>();
-  const auto* buyer = world.try_get<Engine::Core::UnitComponent>(commander_id);
-  if (buyer == nullptr || loot == nullptr) {
-    return {};
-  }
-  const auto market = nearest(world, commander_id);
-  if (!market || !market->in_reach) {
-    return {};
-  }
-  const int owner = buyer->owner_id;
-  const int funds = gold(world, owner);
-  const bool full = loot->bag_is_full(owner);
-  const auto* gear =
-      world.try_get<Engine::Core::CommanderEquipmentComponent>(commander_id);
-  const auto& catalog = Game::Units::CommanderWeaponCatalog::instance();
-  const auto& goods = market->carthaginian ? k_punic : k_roman;
-  std::vector<Offer> stock;
-  stock.reserve(goods.size());
-  for (auto offer : goods) {
-    if (catalog.find(offer.item) == nullptr) {
-      continue;
-    }
-    offer.owned = (gear != nullptr && (gear->melee.item == offer.item ||
-                                       gear->ranged.item == offer.item)) ||
-                  std::ranges::any_of(
-                      loot->bag(owner),
-                      [&](const auto& weapon) { return weapon.item == offer.item; }) ||
-                  loot->holds_key(world, purchase_key(owner, offer.item));
-    offer.available = !offer.owned && !full && funds >= offer.price;
-    stock.push_back(offer);
-  }
-  return stock;
 }
 
 auto buy(Engine::Core::World& world,
@@ -124,13 +121,15 @@ auto buy(Engine::Core::World& world,
   const auto id = commander.get_id();
   const auto* buyer = world.try_get<Engine::Core::UnitComponent>(id);
   const auto* control = world.try_get<Engine::Core::CommanderComponent>(id);
-  if (buyer == nullptr || buyer->health <= 0 || control == nullptr ||
-      !control->fpv_controlled ||
-      world.has<Engine::Core::PendingRemovalComponent>(id)) {
+  if (buyer == nullptr || control == nullptr || !control->fpv_controlled) {
     return false;
   }
   const int owner = buyer->owner_id;
-  const auto stock = offers(world, id);
+  const auto market = nearest(world, id, Detail::Trade);
+  if (!market || !market->in_reach) {
+    return false;
+  }
+  const auto& stock = market->offers;
   const auto offer = std::ranges::find(stock, item, &Offer::item);
   if (offer == stock.end() || !offer->available) {
     return false;
