@@ -765,11 +765,11 @@ ApplicationWindow {
             }
             mainWindow.sync_audio_context();
         }
-        onMap_chosen: function (map_path, player_configs) {
+        onMap_chosen: function (map_path, player_configs, options) {
             console.log("Main: onMap_chosen received", map_path, "with", player_configs.length, "player configs");
             mainWindow.confirm_leaving_battle(function () {
                     if (typeof game !== 'undefined' && game.setup.start_skirmish)
-                        game.setup.start_skirmish(map_path, player_configs, mapSelect.record_replay, mapSelect.record_replay_view);
+                        game.setup.start_skirmish(map_path, player_configs, options);
                     mapSelect.visible = false;
                     mainWindow.menu_visible = false;
                     mainWindow.game_started = true;

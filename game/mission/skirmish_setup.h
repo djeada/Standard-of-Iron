@@ -28,6 +28,7 @@ struct SkirmishSetupRequest {
   int anchor_owner = 1;
   std::optional<int> starting_gold;
   std::uint64_t seed = 1;
+  bool economy_only = false;
 };
 
 struct SkirmishSetupResult {

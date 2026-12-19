@@ -8883,6 +8883,26 @@ by zobaczyć podgląd</translation>
         <source>Back</source>
         <translation>Wstecz</translation>
     </message>
+    <message>
+        <source>Choose a map, a starting base and a nation for your settlement.</source>
+        <translation>Wybierz mapę, bazę startową i naród dla swojej osady.</translation>
+    </message>
+    <message>
+        <source>Settlement</source>
+        <translation>Osada</translation>
+    </message>
+    <message>
+        <source>Economy only</source>
+        <translation>Tylko gospodarka</translation>
+    </message>
+    <message>
+        <source>No enemies or victory conditions.</source>
+        <translation>Bez wrogów i warunków zwycięstwa.</translation>
+    </message>
+    <message>
+        <source>Start the settlement (Enter)</source>
+        <translation>Załóż osadę (Enter)</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>
@@ -16440,6 +16460,10 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>Invalid team configuration: At least two teams must be selected to start a match.</source>
         <translation>Niepoprawna konfiguracja drużyn: do rozpoczęcia meczu trzeba wybrać co najmniej dwie drużyny.</translation>
+    </message>
+    <message>
+        <source>Economy only requires one human player.</source>
+        <translation>Tryb „Tylko gospodarka” wymaga jednego gracza bez udziału komputera.</translation>
     </message>
 </context>
 <context>

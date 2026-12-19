@@ -8871,6 +8871,26 @@ bir harita seç</translation>
         <source>Back</source>
         <translation>Geri</translation>
     </message>
+    <message>
+        <source>Choose a map, a starting base and a nation for your settlement.</source>
+        <translation>Yerleşimin için bir harita, başlangıç üssü ve ulus seç.</translation>
+    </message>
+    <message>
+        <source>Settlement</source>
+        <translation>Yerleşim</translation>
+    </message>
+    <message>
+        <source>Economy only</source>
+        <translation>Yalnızca ekonomi</translation>
+    </message>
+    <message>
+        <source>No enemies or victory conditions.</source>
+        <translation>Düşman veya zafer koşulu yok.</translation>
+    </message>
+    <message>
+        <source>Start the settlement (Enter)</source>
+        <translation>Yerleşimi kur (Enter)</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>
@@ -16424,6 +16444,10 @@ Right-click to cancel.</source>
     <message>
         <source>Invalid team configuration: At least two teams must be selected to start a match.</source>
         <translation>Geçersiz takım ayarı: Bir maç başlatmak için en az iki takım seçilmeli.</translation>
+    </message>
+    <message>
+        <source>Economy only requires one human player.</source>
+        <translation>“Yalnızca ekonomi” modu için tek bir insan oyuncu gerekir.</translation>
     </message>
 </context>
 <context>

@@ -12,13 +12,22 @@ class World;
 
 namespace Game::Map {
 struct MapDefinition;
-}
+struct VictoryConfig;
+} // namespace Game::Map
 
 namespace Game::Systems {
 class VictoryService;
 }
 
 namespace Game::Session {
+
+class SessionContext;
+
+void configure_map_victory(const SessionContext& session,
+                           Game::Systems::VictoryService& victory,
+                           const Game::Map::VictoryConfig& config,
+                           int local_owner,
+                           bool spectator);
 
 void configure_map_systems(Engine::Core::World& world,
                            const Game::Map::MapDefinition& map_definition,

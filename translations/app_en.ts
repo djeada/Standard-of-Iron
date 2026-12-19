@@ -8877,6 +8877,26 @@ to see preview</translation>
         <source>Back</source>
         <translation>Back</translation>
     </message>
+    <message>
+        <source>Choose a map, a starting base and a nation for your settlement.</source>
+        <translation>Choose a map, a starting base and a nation for your settlement.</translation>
+    </message>
+    <message>
+        <source>Settlement</source>
+        <translation>Settlement</translation>
+    </message>
+    <message>
+        <source>Economy only</source>
+        <translation>Economy only</translation>
+    </message>
+    <message>
+        <source>No enemies or victory conditions.</source>
+        <translation>No enemies or victory conditions.</translation>
+    </message>
+    <message>
+        <source>Start the settlement (Enter)</source>
+        <translation>Start the settlement (Enter)</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>
@@ -16432,6 +16452,10 @@ Right-click to cancel.</translation>
     <message>
         <source>Invalid team configuration: At least two teams must be selected to start a match.</source>
         <translation>Invalid team configuration: At least two teams must be selected to start a match.</translation>
+    </message>
+    <message>
+        <source>Economy only requires one human player.</source>
+        <translation>Economy only requires one human player.</translation>
     </message>
 </context>
 <context>

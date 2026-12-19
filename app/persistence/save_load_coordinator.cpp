@@ -43,11 +43,20 @@ namespace {
 
 constexpr const char* k_match_launch_key = "match_launch";
 
-auto restore_mission_context(const Game::Systems::Save::Record& record,
-                             CampaignManager* campaign_manager)
+auto restore_match_context(const Game::Systems::Save::Record& record,
+                           Game::Session::SessionContext& session,
+                           CampaignManager* campaign_manager)
     -> Game::Mission::MatchDifficulty {
   const QJsonObject launch =
       record.metadata.value(QLatin1String(k_match_launch_key)).toObject();
+
+  if (record.mode.isEmpty() || record.mode == QStringLiteral("skirmish")) {
+    session.set_match_mode(
+        Game::Session::skirmish_mode(launch.value("economy_only").toBool()));
+    restore_skirmish_player_colors(session.owners());
+  } else {
+    session.set_match_mode(Game::Session::MatchMode::Mission);
+  }
 
   Game::Mission::MatchDifficulty difficulty{record.difficulty};
   const QJsonObject by_owner =
@@ -157,6 +166,9 @@ auto SaveLoadCoordinator::begin_save_to_slot(const SaveToSlotContext& context) c
   request.map_name = context.map_name;
   request.map_path = context.level.map_path;
   QJsonObject launch;
+  if (Game::Session::session_for(context.world).rules().economy_only()) {
+    launch["economy_only"] = true;
+  }
   if (context.mission_context.has_value()) {
     request.mode = context.mission_context->mode;
     request.campaign_id = context.mission_context->campaign_id;
@@ -230,13 +242,11 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) con
       context.save_load_service.get_last_record();
   const QJsonObject metadata = record.metadata;
   LoadFromSlotEffects effects;
-  effects.match_difficulty = restore_mission_context(record, context.campaign_manager);
+  auto& session = Game::Session::session_for(context.world);
+  effects.match_difficulty =
+      restore_match_context(record, session, context.campaign_manager);
   effects.commander_view_state = metadata.value("commander_view").toObject();
 
-  auto& session = Game::Session::session_for(context.world);
-  if (record.mode.isEmpty() || record.mode == QStringLiteral("skirmish")) {
-    restore_skirmish_player_colors(session.owners());
-  }
   Game::Systems::GameStateSerializer::restore_player_nations_from_metadata(
       session.nations(), metadata);
   Game::Systems::GameStateSerializer::restore_level_from_metadata(metadata,

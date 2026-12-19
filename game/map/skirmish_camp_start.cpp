@@ -334,6 +334,9 @@ auto apply_skirmish_camp_start(Engine::Core::World& world,
     const std::array<Game::Units::SpawnType, 2> squads = {
         Game::Units::SpawnType::Swordsman, missile_squad_for(nation)};
     for (std::size_t i = 0; i < squads.size(); ++i) {
+      if (!services.rules.allows(squads[i])) {
+        continue;
+      }
       const float side = i == 0 ? -1.0F : 1.0F;
       const QVector3D wanted =
           muster + frame.outward * 4.0F + frame.across * (side * 3.5F);

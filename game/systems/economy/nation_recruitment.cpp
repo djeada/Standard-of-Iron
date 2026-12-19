@@ -25,17 +25,27 @@ auto owner_nation(const Engine::Core::World& world, int owner_id) -> const Natio
   return services.nations->get_nation(services.nations->default_nation_id());
 }
 
+auto nation_may_build(const Nation* nation,
+                      Game::Session::MatchRules rules,
+                      Game::Units::SpawnType type) -> bool {
+  if (!rules.allows(type)) {
+    return false;
+  }
+  if (!Game::Units::is_nation_building_spawn(type)) {
+    return true;
+  }
+  return nation != nullptr && std::ranges::find(nation->unique_buildings,
+                                                Game::Units::spawn_type_name(type)) !=
+                                  nation->unique_buildings.end();
+}
+
 auto nation_may_build(const Engine::Core::World& world,
                       int owner_id,
                       std::string_view item_type) -> bool {
   const auto type = Game::Units::spawn_typeFromString(std::string(item_type));
-  if (!type.has_value() || !Game::Units::is_nation_building_spawn(*type)) {
-    return true;
-  }
-  const auto* nation = owner_nation(world, owner_id);
-  return nation != nullptr && std::find(nation->unique_buildings.begin(),
-                                        nation->unique_buildings.end(),
-                                        item_type) != nation->unique_buildings.end();
+  return !type || nation_may_build(owner_nation(world, owner_id),
+                                   Game::Session::services_for(world).rules,
+                                   *type);
 }
 
 auto civilian_reserve_grant(const Engine::Core::World& world, int owner_id) -> int {
@@ -79,6 +89,9 @@ auto quote_recruit(const Engine::Core::World& world,
                    Game::Units::TroopType unit_type,
                    std::optional<NationID> band_nation) -> RecruitQuote {
   RecruitQuote quote;
+  if (!Game::Session::services_for(world).rules.allows(unit_type)) {
+    return quote;
+  }
   quote.max_squads = recruit_squad_limit(unit_type);
   const Nation* nation = owner_nation(world, owner_id);
   if (nation == nullptr) {

@@ -5,10 +5,9 @@
 
 #include "map_transformer.h"
 
-namespace Game::Systems {
-class NationRegistry;
-class OwnerRegistry;
-} // namespace Game::Systems
+namespace Game::Session {
+class SessionContext;
+}
 
 namespace Game::Map {
 
@@ -19,7 +18,7 @@ struct SkirmishRoster {
   QVariantList configs;
   int local_owner = 0;
   bool spectator = false;
-  bool one_team_only = false;
+  QString error;
 };
 
 // Reads the map's seats, then records the local player and every side's nation.
@@ -27,7 +26,6 @@ struct SkirmishRoster {
 resolve_skirmish_roster(const QString& map_path,
                         const QVariantList& player_configs,
                         int selected_player_id,
-                        Game::Systems::OwnerRegistry& owners,
-                        Game::Systems::NationRegistry& nations) -> SkirmishRoster;
+                        Game::Session::SessionContext& session) -> SkirmishRoster;
 
 } // namespace Game::Map

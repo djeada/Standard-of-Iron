@@ -20,6 +20,8 @@ In [The Barcid Road](docs/BARCID_SCENARIOS.md), you lead Hannibal through eight 
 
 ![Villagers walk between the houses and the market](docs/screenshots/village.webp)
 
+For a peaceful settlement, choose **Skirmish** and tick **Economy only**. Pick a base and build, farm and trade for as long as you like. There are no opponents or victory conditions.
+
 If your barracks run out of recruits, check the farms. Builders harvest grain, households spend food to raise civilians, and those civilians walk to the barracks to join the reserve.
 
 Build barracks near the woods to shorten the trip for your woodcutters. As Carthage, build your market beside your farms. Each nearby farm earns you [extra gold](docs/ECONOMY.md).

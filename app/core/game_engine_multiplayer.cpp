@@ -39,8 +39,7 @@ void GameEngine::launch_multiplayer_match(const Game::Net::MatchStart& start) {
   launch_match({.kind = QStringLiteral("skirmish"),
                 .reference = map,
                 .map_path = map,
-                .player_configs = start.lobby.player_configs(),
-                .set_skirmish_context = true});
+                .player_configs = start.lobby.player_configs()});
   m_launching_multiplayer = false;
   if (!m_runtime.loading) {
     drop_multiplayer_match();

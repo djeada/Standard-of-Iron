@@ -5,6 +5,7 @@
 #include <cmath>
 #include <string>
 
+#include "game/core/ambient_session.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/entity.h"
 #include "game/core/world.h"
@@ -56,6 +57,7 @@ struct ActionStatus {
   bool mixed = false;
   bool placing = false;
   bool passive = false;
+  bool hidden = false;
 
   QVariantMap detail;
 };
@@ -470,9 +472,21 @@ auto action_detail(const App::Core::ActionContext& context,
   return {};
 }
 
+auto order_hidden(const Engine::Core::World* world, ActionId action) -> bool {
+  if (world == nullptr || (action != ActionId::Attack && action != ActionId::Guard &&
+                           action != ActionId::Patrol && action != ActionId::Hold)) {
+    return false;
+  }
+  return Game::Session::match_rules_for(world).economy_only();
+}
+
 auto get_status(const App::Core::ActionContext& context,
                 ActionId action) -> ActionStatus {
   ActionStatus status;
+  if (order_hidden(context.world, action)) {
+    status.hidden = true;
+    return status;
+  }
   const auto* selected = selected_units(context.world);
   if (selected == nullptr) {
     status.detail = action_detail(context, action, nullptr);
@@ -561,6 +575,9 @@ auto get_status(const App::Core::ActionContext& context,
 
 auto to_variant_map(const ActionStatus& status) -> QVariantMap {
   QVariantMap result;
+  if (status.hidden) {
+    result[QStringLiteral("hidden")] = true;
+  }
   result[QStringLiteral("enabled")] = status.enabled;
   result[QStringLiteral("active")] = status.active;
   result[QStringLiteral("mixed")] = status.mixed;
@@ -708,7 +725,7 @@ auto filter_selected_units_for_action(
     const QString& action_id) -> std::vector<Engine::Core::EntityID> {
   std::vector<Engine::Core::EntityID> filtered;
   auto const action = action_from_string(action_id);
-  if ((world == nullptr) || (action == ActionId::Unknown)) {
+  if (world == nullptr || action == ActionId::Unknown || order_hidden(world, action)) {
     return filtered;
   }
 

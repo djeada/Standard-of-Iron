@@ -9,6 +9,7 @@
 #include "../systems/combat_system/combat_utils.h"
 #include "../systems/combat_system/target_rules.h"
 #include "../systems/economy/marketplace_system.h"
+#include "../systems/economy/nation_recruitment.h"
 #include "../systems/economy/production_system_shared_site.h"
 #include "../systems/owner_registry.h"
 #include "../units/spawn_type.h"
@@ -240,8 +241,14 @@ auto validate(Engine::Core::World& world, const Command& command) -> Validation 
         if constexpr (std::is_same_v<T, Move>) {
           return validate_move(world, owner_id, command.source, payload);
         } else if constexpr (std::is_same_v<T, AttackTarget>) {
+          if (Game::Session::session_for(world).rules().economy_only()) {
+            return Rejection::ProtectedTarget;
+          }
           return validate_attack(world, owner_id, command.source, payload);
         } else if constexpr (std::is_same_v<T, Produce>) {
+          if (!Game::Session::session_for(world).rules().allows(payload.product)) {
+            return Rejection::NotPermittedForSource;
+          }
           if (payload.cancel &&
               (payload.product != Game::Units::TroopType::Healer ||
                payload.count != 1 || payload.toggle_repeat || payload.band_nation)) {
@@ -270,10 +277,15 @@ auto validate(Engine::Core::World& world, const Command& command) -> Validation 
                      ? Rejection::None
                      : Rejection::NoSubjects;
         } else if constexpr (std::is_same_v<T, StartConstruction>) {
+          if (!Game::Systems::nation_may_build(
+                  world, owner_id, payload.construction_type)) {
+            return Rejection::NotPermittedForSource;
+          }
           return validate_construction(world, owner_id, payload);
         } else if constexpr (std::is_same_v<T, PlaceBuilding>) {
-
-          return Rejection::None;
+          return Game::Systems::nation_may_build(world, owner_id, payload.building_type)
+                     ? Rejection::None
+                     : Rejection::NotPermittedForSource;
         } else if constexpr (std::is_same_v<T, Trade>) {
 
           return Rejection::None;
@@ -349,6 +361,12 @@ auto validate(Engine::Core::World& world, const Command& command) -> Validation 
                      ? Rejection::None
                      : Rejection::NoSubjects;
         } else {
+          if constexpr (std::is_same_v<T, PlaceWallPlan>) {
+            if (payload.tower &&
+                !Game::Systems::nation_may_build(world, owner_id, "defense_tower")) {
+              return Rejection::NotPermittedForSource;
+            }
+          }
           return filter_subjects(world, owner_id, payload.units)
                      ? Rejection::None
                      : Rejection::NoSubjects;

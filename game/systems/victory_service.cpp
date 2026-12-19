@@ -177,7 +177,8 @@ void VictoryService::restore_state(const QJsonObject& state) {
 }
 
 void VictoryService::update(Engine::Core::World& world, float delta_time) {
-  if (!m_victory_state.isEmpty()) {
+  if (!m_victory_state.isEmpty() ||
+      (!m_spectator_mode && m_rule_set.victory_rules.empty())) {
     return;
   }
 

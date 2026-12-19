@@ -56,14 +56,11 @@ auto set_up_skirmish(Game::Session::SessionContext& session,
   session.clock().reset();
   session.rng().reseed(request.seed);
 
-  const Game::Map::SkirmishRoster roster =
-      Game::Map::resolve_skirmish_roster(request.map_path,
-                                         request.player_configs,
-                                         request.local_owner,
-                                         session.owners(),
-                                         session.nations());
-  if (roster.one_team_only) {
-    result.error = QStringLiteral("at least two teams are needed");
+  session.set_match_mode(Game::Session::skirmish_mode(request.economy_only));
+  const Game::Map::SkirmishRoster roster = Game::Map::resolve_skirmish_roster(
+      request.map_path, request.player_configs, request.local_owner, session);
+  if (!roster.error.isEmpty()) {
+    result.error = roster.error;
     return result;
   }
   result.local_owner = roster.local_owner;
@@ -82,7 +79,6 @@ auto set_up_skirmish(Game::Session::SessionContext& session,
   Game::Systems::NavGrid::initialize(loaded.grid_width, loaded.grid_height);
   Game::Systems::WallNetworkService::refresh_world(world);
   (void)Game::Map::apply_skirmish_camp_start(world);
-  session.set_idle_builders_gather(true);
   Game::GameConfig::instance().set_max_troops_per_player(loaded.max_troops_per_player);
 
   const Game::Map::MapContext map_context =
@@ -95,7 +91,8 @@ auto set_up_skirmish(Game::Session::SessionContext& session,
   Game::Session::configure_map_systems(world, definition, victory);
   session.terrain().seal();
 
-  if (auto* ai_system = world.get_system<Game::Systems::AISystem>()) {
+  if (auto* ai_system = world.get_system<Game::Systems::AISystem>();
+      ai_system != nullptr && !session.rules().economy_only()) {
     ai_system->reinitialize();
   }
   session.troop_counts().rebuild_from_world(world);
@@ -132,8 +129,8 @@ auto set_up_skirmish(Game::Session::SessionContext& session,
       session.owners(), session.economy(), stock, &difficulty, request.anchor_owner);
 
   if (victory != nullptr) {
-    victory->configure(definition.victory, roster.local_owner);
-    victory->set_spectator_mode(roster.spectator);
+    Game::Session::configure_map_victory(
+        session, *victory, definition.victory, roster.local_owner, roster.spectator);
   }
 
   result.ok = true;

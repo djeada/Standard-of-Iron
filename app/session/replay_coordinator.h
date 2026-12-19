@@ -32,7 +32,8 @@ struct ReplayStarters {
   std::function<void(const QString& reference, const QString& difficulty)>
       campaign_mission;
   std::function<void(const QString& reference, const QString& difficulty)> mission_file;
-  std::function<void(const QString& reference, const QVariantList& player_configs)>
+  std::function<void(
+      const QString& reference, const QVariantList& player_configs, bool economy_only)>
       skirmish;
 };
 

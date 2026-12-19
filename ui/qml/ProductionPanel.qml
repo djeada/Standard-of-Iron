@@ -103,15 +103,14 @@ Rectangle {
         }
         if (productionPanel.has_selected_type("builder")) {
             var builderProd = (productionPanel.production && productionPanel.production.selected_builder_state) ? productionPanel.production.selected_builder_state() : ({});
-            var specs = builderSectionItem.visible_specs(builderProd.nation_buildings);
-            if (slotIndex >= specs.length)
+            var itemType = builderSectionItem.visible_items[slotIndex];
+            if (!itemType)
                 return false;
-            var spec = specs[slotIndex];
-            var cInfo = productionPanel.get_construction_info(spec.item_type);
-            var cState = productionPanel.construction_card_state(builderProd, cInfo, spec.item_type);
+            var cInfo = productionPanel.get_construction_info(itemType);
+            var cState = productionPanel.construction_card_state(builderProd, cInfo, itemType);
             if (cState.enabled) {
                 Design.UiSound.activate();
-                productionPanel.builder_construction(spec.item_type);
+                productionPanel.builder_construction(itemType);
             } else {
                 Design.UiSound.warning();
             }

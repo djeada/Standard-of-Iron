@@ -1,5 +1,6 @@
 #include "skirmish_roster.h"
 
+#include <QCoreApplication>
 #include <QDebug>
 #include <QList>
 #include <QSet>
@@ -11,6 +12,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "../session/session_context.h"
 #include "../systems/nation_registry.h"
 #include "../systems/owner_registry.h"
 #include "../units/spawn_type.h"
@@ -23,10 +25,19 @@ namespace Game::Map {
 auto resolve_skirmish_roster(const QString& map_path,
                              const QVariantList& player_configs,
                              int selected_player_id,
-                             Game::Systems::OwnerRegistry& owner_registry,
-                             Game::Systems::NationRegistry& nation_registry)
-    -> SkirmishRoster {
+                             Game::Session::SessionContext& session) -> SkirmishRoster {
   SkirmishRoster roster;
+  auto& nation_registry = session.nations();
+  if (session.rules().economy_only()) {
+    if (player_configs.size() != 1 ||
+        !player_configs.front().toMap().value("isHuman").toBool()) {
+      roster.error = QCoreApplication::translate(
+          "SkirmishLoader", "Economy only requires one human player.");
+      return roster;
+    }
+    selected_player_id =
+        player_configs.front().toMap().value("player_id", selected_player_id).toInt();
+  }
 
   QSet<int> map_player_ids;
   std::map<int, QString> city_nations;
@@ -69,14 +80,13 @@ auto resolve_skirmish_roster(const QString& map_path,
   }
   roster.local_owner = player_owner_id;
 
-  owner_registry.set_local_player_id(player_owner_id);
+  session.owners().set_local_player_id(player_owner_id);
 
   std::unordered_map<int, int> team_overrides;
   std::unordered_map<int, Game::Systems::NationID> nation_overrides;
   std::unordered_map<int, QString> base_assignments;
   std::set<int> processed_player_ids;
   std::vector<int> human_owners;
-  bool has_human_player = false;
 
   for (const QVariant& config_var : player_configs) {
     const QVariantMap config = config_var.toMap();
@@ -88,7 +98,6 @@ auto resolve_skirmish_roster(const QString& map_path,
     const QString base_key = config.value("baseKey").toString();
 
     if (is_human) {
-      has_human_player = true;
       if (!map_player_ids.contains(player_id) && human_owners.empty()) {
         player_id = player_owner_id;
       }
@@ -126,14 +135,17 @@ auto resolve_skirmish_roster(const QString& map_path,
       roster.configs.append(updated_config);
     }
   }
-  roster.spectator = !has_human_player && !roster.configs.isEmpty();
+  roster.spectator = human_owners.empty() && !roster.configs.isEmpty();
 
   std::set<int> unique_teams;
   for (const auto& [player_id, team_id] : team_overrides) {
     unique_teams.insert(team_id);
   }
   if (team_overrides.size() >= 2 && unique_teams.size() < 2) {
-    roster.one_team_only = true;
+    roster.error =
+        QCoreApplication::translate("SkirmishLoader",
+                                    "Invalid team configuration: At least two teams "
+                                    "must be selected to start a match.");
     return roster;
   }
 

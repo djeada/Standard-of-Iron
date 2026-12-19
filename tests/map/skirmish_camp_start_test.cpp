@@ -9,23 +9,37 @@
 #include <sstream>
 #include <string>
 
+#include "app/economy/production_readouts.h"
+#include "app/orders/rts_action_model.h"
 #include "app/session/skirmish_loader.h"
 #include "core/component.h"
 #include "core/world.h"
+#include "game/command/command_validator.h"
 #include "game/map/base_options.h"
 #include "game/map/map_definition.h"
 #include "game/map/map_loader.h"
 #include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
+#include "game/mission/skirmish_setup.h"
+#include "game/session/map_session.h"
+#include "game/session/selection_service.h"
+#include "game/session/session_context.h"
+#include "game/systems/cursed_gold_vein_system.h"
 #include "game/systems/default_content.h"
 #include "game/systems/economy/build_site.h"
+#include "game/systems/economy/nation_recruitment.h"
+#include "game/systems/economy/production_service.h"
 #include "game/systems/economy/recruitment_gate.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/owner_registry.h"
+#include "game/systems/player_resource_registry.h"
 #include "game/systems/runtime_system_registry.h"
+#include "game/systems/undead_awakening_system.h"
+#include "game/systems/victory_service.h"
 #include "game/units/spawn_type.h"
+#include "game/wildlife/wildlife_system.h"
 #include "render/scene/scene_renderer.h"
 #include "scene/camera.h"
 
@@ -150,6 +164,136 @@ TEST_P(SkirmishCampStartTest, EverySeatStartsWithAWorkingCamp) {
     }
   }
   EXPECT_GE(seats, 2) << path.toStdString() << ": no seats were raised";
+}
+
+TEST(EconomyOnlyTest, ACommanderOnlyMapStillStartsWithBuilders) {
+  Game::Session::SessionContext session;
+  const Game::Session::ScopedSession active(session);
+  session.set_match_mode(Game::Session::MatchMode::EconomyOnly);
+  Game::Systems::initialize_default_content(session.nations());
+  session.stats().initialize();
+  auto& world = session.world();
+  Render::GL::Renderer renderer{Render::ShaderQuality::None};
+  Render::GL::Camera camera;
+  App::Core::SkirmishLoader loader{world, renderer, camera};
+  loader.set_camp_start_enabled(true);
+  int selected = 1;
+  const auto match =
+      loader.start("assets/maps/map_iron_sepulcher_watch.json",
+                   {QVariantMap{{"player_id", 1}, {"team_id", 1}, {"isHuman", true}}},
+                   selected,
+                   true,
+                   selected);
+  ASSERT_TRUE(match.ok) << match.error_message.toStdString();
+  int builders = 0;
+  for (auto [id, unit] : world.view<Engine::Core::UnitComponent>()) {
+    EXPECT_FALSE(Game::Units::is_combatant_spawn(unit.spawn_type));
+    builders += unit.spawn_type == Game::Units::SpawnType::Builder;
+  }
+  EXPECT_GT(builders, 0);
+}
+
+TEST(EconomyOnlyTest, AWorkingSettlementHasNoArmyOrScriptedOpposition) {
+  using Game::Systems::ProductionResult;
+  using Game::Systems::ProductionService;
+  using Game::Units::SpawnType;
+  using Game::Units::TroopType;
+  Game::Session::SessionContext session;
+  const Game::Session::ScopedSession active(session);
+  auto& world = session.world();
+  session.stats().initialize();
+  Game::Systems::register_runtime_systems(world);
+  Game::Systems::VictoryService victory{
+      {session.stats(), session.owners(), session.nations(), session.economy()}};
+
+  const QString path = QStringLiteral("assets/maps/map_forest.json");
+  const QVariantMap seat{{"player_id", 2},
+                         {"team_id", 1},
+                         {"isHuman", true},
+                         {"nationId", "carthage"},
+                         {"baseKey", "p1_barracks"}};
+  const auto match = Game::Mission::set_up_skirmish(session,
+                                                    {.map_path = path,
+                                                     .player_configs = {seat},
+                                                     .starting_gold = 1000,
+                                                     .economy_only = true},
+                                                    &victory);
+  ASSERT_TRUE(match.ok) << match.error.toStdString();
+  EXPECT_EQ(match.local_owner, 2);
+  EXPECT_TRUE(session.owners().get_ai_owner_ids().empty());
+  EXPECT_EQ(session.economy().get(2, Game::Systems::ResourceType::Gold), 1000);
+  EXPECT_TRUE(victory.objectives().empty());
+  auto* undead = world.get_system<Game::Systems::UndeadAwakeningSystem>();
+  ASSERT_NE(undead, nullptr);
+  EXPECT_FALSE(undead->has_zone("east_barrow"));
+  auto* veins = world.get_system<Game::Systems::CursedGoldVeinSystem>();
+  ASSERT_NE(veins, nullptr);
+  EXPECT_EQ(veins->vein_count(), 0U);
+  auto* wildlife = world.get_system<Game::Wildlife::WildlifeSystem>();
+  ASSERT_NE(wildlife, nullptr);
+  EXPECT_TRUE(wildlife->settings().sheep.enabled);
+  EXPECT_FALSE(wildlife->settings().wolves.enabled);
+
+  Engine::Core::EntityID barracks = 0;
+  Engine::Core::EntityID builder = 0;
+  int farms = 0;
+  int homes = 0;
+  for (auto [id, unit] : world.view<Engine::Core::UnitComponent>()) {
+    EXPECT_EQ(unit.owner_id, 2);
+    EXPECT_FALSE(Game::Units::is_combatant_spawn(unit.spawn_type));
+    if (unit.spawn_type == SpawnType::Barracks) {
+      barracks = id;
+    } else if (unit.spawn_type == SpawnType::Builder) {
+      builder = id;
+    }
+    farms += unit.spawn_type == SpawnType::Farm;
+    homes += unit.spawn_type == SpawnType::Home;
+  }
+  ASSERT_NE(barracks, 0U);
+  ASSERT_NE(builder, 0U);
+  session.selection().select_unit(builder);
+  const auto actions = App::Core::get_action_states({.world = &world});
+  EXPECT_TRUE(actions.value("guard").toMap().value("hidden").toBool());
+  EXPECT_TRUE(actions.value("build").toMap().value("enabled").toBool());
+  EXPECT_TRUE(
+      App::Core::filter_selected_units_for_action(&world, {builder}, "patrol").empty());
+  EXPECT_GT(farms, 0);
+  EXPECT_GT(homes, 0);
+  const auto items = App::Economy::selected_builder_state(&world)
+                         .value("buildable_items")
+                         .toStringList();
+  EXPECT_TRUE(items.contains("marketplace"));
+  EXPECT_FALSE(items.contains("mercenary_camp"));
+  EXPECT_FALSE(items.contains("catapult"));
+  EXPECT_FALSE(
+      Game::Command::validate(
+          world,
+          {.owner_id = 2,
+           .payload = Game::Command::StartConstruction{{builder}, "defense_tower"}})
+          .accepted());
+  EXPECT_EQ(ProductionService::start_production(world, barracks, TroopType::Swordsman),
+            ProductionResult::NotInRoster);
+  EXPECT_FALSE(ProductionService::toggle_repeat(world, barracks, TroopType::Swordsman));
+  EXPECT_EQ(ProductionService::start_production(world, barracks, TroopType::Builder),
+            ProductionResult::Success);
+  for (int tick = 0; tick < 60; ++tick) {
+    session.step();
+    victory.update(world, 1.0F / 60.0F);
+  }
+  EXPECT_FALSE(victory.is_game_over());
+
+  // A normal solo match on the very same map keeps its scripted enemies.
+  Game::Map::MapDefinition def;
+  QString error;
+  ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(path, def, &error));
+  session.set_match_mode(Game::Session::MatchMode::Skirmish);
+  Game::Session::configure_map_systems(world, def, &victory);
+  EXPECT_TRUE(undead->has_zone("east_barrow"));
+  EXPECT_TRUE(Game::Systems::nation_may_build(world, 2, "mercenary_camp"));
+  session.set_match_mode(Game::Session::MatchMode::EconomyOnly);
+  (void)Game::Session::restore_map_session(
+      {.world = &world, .map = &def, .victory_service = &victory});
+  EXPECT_FALSE(undead->has_zone("east_barrow"));
 }
 
 INSTANTIATE_TEST_SUITE_P(ShippedSkirmishMaps,

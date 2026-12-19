@@ -135,6 +135,24 @@ TEST_F(MatchSetupDifficultyTest, FightingTheSameBattleAgainKeepsItsPreset) {
       << "a replay reruns the battle that was fought, not the one now selected";
 }
 
+TEST_F(MatchSetupDifficultyTest, RestartKeepsTheSettlementButDoesNotRecordAgain) {
+  App::Core::MatchLaunch last;
+  QObject::connect(m_setup.get(),
+                   &App::ViewModels::MatchSetupViewModel::launch_requested,
+                   m_setup.get(),
+                   [&last](const App::Core::MatchLaunch& launch) { last = launch; });
+  const QVariantList seats{QVariantMap{{"player_id", 2}, {"isHuman", true}}};
+  m_setup->start_skirmish(
+      "forest.json", seats, {{"economy_only", true}, {"record_replay", true}});
+  EXPECT_TRUE(last.record_replay);
+  ASSERT_TRUE(m_setup->restart_current_match());
+  EXPECT_TRUE(last.economy_only);
+  EXPECT_EQ(last.player_configs, seats);
+  EXPECT_FALSE(last.record_replay);
+  m_setup->start_skirmish("forest.json", seats);
+  EXPECT_FALSE(last.economy_only);
+}
+
 TEST_F(MatchSetupDifficultyTest, ASkirmishCarriesAPresetPerOpponentSlot) {
   QVariantList configs;
   QVariantMap human;

@@ -93,7 +93,7 @@ struct MatchLaunch {
   QString reference;
   QString map_path;
   QVariantList player_configs;
-  bool set_skirmish_context = false;
+  bool economy_only = false;
 
   QString difficulty;
   bool record_replay = false;

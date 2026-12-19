@@ -8901,6 +8901,26 @@ to see preview</source>
         <source>Back</source>
         <translation>رجوع</translation>
     </message>
+    <message>
+        <source>Choose a map, a starting base and a nation for your settlement.</source>
+        <translation>اختر خريطة وقاعدة انطلاق وأمة لمستوطنتك.</translation>
+    </message>
+    <message>
+        <source>Settlement</source>
+        <translation>المستوطنة</translation>
+    </message>
+    <message>
+        <source>Economy only</source>
+        <translation>الاقتصاد فقط</translation>
+    </message>
+    <message>
+        <source>No enemies or victory conditions.</source>
+        <translation>لا أعداء ولا شروط للنصر.</translation>
+    </message>
+    <message>
+        <source>Start the settlement (Enter)</source>
+        <translation>ابدأ بناء المستوطنة (Enter)</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>
@@ -16464,6 +16484,10 @@ Right-click to cancel.</source>
     <message>
         <source>Invalid team configuration: At least two teams must be selected to start a match.</source>
         <translation>إعداد الفرق غير صالح: يجب اختيار فريقين على الأقل لبدء مباراة.</translation>
+    </message>
+    <message>
+        <source>Economy only requires one human player.</source>
+        <translation>يتطلّب وضع «الاقتصاد فقط» لاعبًا بشريًا واحدًا.</translation>
     </message>
 </context>
 <context>

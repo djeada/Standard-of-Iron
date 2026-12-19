@@ -672,8 +672,7 @@ Item {
 
     readonly property var primaryCommandIds: ["attack", "guard", "patrol", "hold", "stop"]
     readonly property var contextualCommandIds: ["lead_commander", "formation", "build", "collect", "auto_gather", "repair", "dismantle", "divide", "join", "deliver", "rally", "aura", "gate", "roll_stones", "cross_raft", "heal"]
-    readonly property var primaryCommands: bottomRoot.commands_for_ids(bottomRoot.primaryCommandIds)
-
+    property var primaryCommands: []
     property var contextualCommands: []
 
     function command_by_id(actionId) {
@@ -694,21 +693,18 @@ Item {
         return out;
     }
 
-    function refresh_contextual_commands(force) {
-        var ids = bottomRoot.contextual_command_ids();
-        var current = bottomRoot.contextualCommands;
-        if (!force && ids.length === current.length) {
-            var unchanged = true;
-            for (var i = 0; i < ids.length; ++i) {
-                if (current[i].id !== ids[i]) {
-                    unchanged = false;
-                    break;
-                }
-            }
-            if (unchanged)
-                return;
-        }
-        bottomRoot.contextualCommands = bottomRoot.commands_for_ids(ids);
+    // A held click must survive a poll when the same commands are still offered.
+    function same_commands(current, ids) {
+        return current.length === ids.length && current.every((entry, i) => entry.id === ids[i]);
+    }
+
+    function refresh_commands(force) {
+        var primary = bottomRoot.primaryCommandIds.filter(id => !bottomRoot.action_states[id]?.hidden);
+        if (force || !same_commands(bottomRoot.primaryCommands, primary))
+            bottomRoot.primaryCommands = bottomRoot.commands_for_ids(primary);
+        var contextual = bottomRoot.contextual_command_ids();
+        if (force || !same_commands(bottomRoot.contextualCommands, contextual))
+            bottomRoot.contextualCommands = bottomRoot.commands_for_ids(contextual);
     }
 
     function contextual_command_ids() {
@@ -768,17 +764,17 @@ Item {
     Component.onCompleted: {
         update_action_states();
         refresh_selection();
-        refresh_contextual_commands(true);
+        refresh_commands(true);
     }
     onSelection_tickChanged: {
         update_action_states();
         refresh_selection();
-        refresh_contextual_commands(false);
+        refresh_commands(false);
     }
-    onAction_statesChanged: refresh_contextual_commands(false)
-    onCurrent_command_modeChanged: refresh_contextual_commands(false)
-    onTutorialFocusActionsChanged: refresh_contextual_commands(false)
-    onCommandsChanged: refresh_contextual_commands(true)
+    onAction_statesChanged: refresh_commands(false)
+    onCurrent_command_modeChanged: refresh_commands(false)
+    onTutorialFocusActionsChanged: refresh_commands(false)
+    onCommandsChanged: refresh_commands(true)
 
     anchors.fill: parent
     anchors.leftMargin: Design.Metrics.hudZoneMargin
