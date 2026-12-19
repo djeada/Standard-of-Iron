@@ -22,6 +22,7 @@ auto MovementPipeline::access() const -> Engine::Core::SystemAccess {
                                      WildlifeComponent,
                                      AttackTargetComponent,
                                      BuildingComponent,
+                                     HitFeedbackComponent,
                                      CommanderComponent,
                                      ElephantComponent,
                                      RpgCommanderActionComponent,

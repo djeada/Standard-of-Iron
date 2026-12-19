@@ -1352,7 +1352,7 @@ TEST_F(TightGapNavigationTest, AReversedBlockWheelsFastAndStepsOffAtOnce) {
       << "four seconds after a reversal the block was still not on its way back";
 }
 
-TEST_F(TightGapNavigationTest, AnArmyCrossesARiverOnTheBridgeDeck) {
+auto bridged_river() -> Game::Map::MapDefinition {
   Game::Map::MapDefinition map;
   map.grid.width = k_map;
   map.grid.height = k_map;
@@ -1362,6 +1362,44 @@ TEST_F(TightGapNavigationTest, AnArmyCrossesARiverOnTheBridgeDeck) {
       {QVector3D(0.0F, 0.0F, -24.0F), QVector3D(0.0F, 0.0F, 24.0F), 6.0F});
   map.bridges.push_back(
       {QVector3D(-6.0F, 0.0F, 0.0F), QVector3D(6.0F, 0.0F, 0.0F), 3.0F, 0.6F});
+  return map;
+}
+
+TEST_F(TightGapNavigationTest, ACollapsedBridgeLeavesAnIdleUnitWalkingToShoreOnce) {
+  auto map = bridged_river();
+  auto& session = match(map);
+  const auto id = spawn(Game::Units::SpawnType::Spearman, {-1.5F, 0.0F, 0.0F});
+  ASSERT_NE(id, 0U);
+  const auto* movement = session.world().try_get<Engine::Core::MovementComponent>(id);
+  ASSERT_NE(movement, nullptr);
+  const auto revision = movement->get_route_revision();
+  const auto speed = session.world().try_get<UnitComponent>(id)->speed;
+  const auto deck = position_of(id);
+  ASSERT_TRUE(session.terrain().is_on_bridge(deck.x(), deck.z()));
+  ASSERT_TRUE(NavGrid::is_world_position_walkable(deck));
+
+  map.bridges.clear();
+  session.terrain().initialize(map);
+  ASSERT_FALSE(NavGrid::is_world_position_walkable(deck));
+
+  const double step = session.clock().tick_seconds();
+  auto previous = deck;
+  for (double elapsed = 0.0; elapsed < 4.0; elapsed += step) {
+    run_for(step);
+    const auto here = position_of(id);
+    ASSERT_LE((here - previous).length(), speed * step + 1.0e-4);
+    ASSERT_FALSE(movement->get_has_target());
+    previous = here;
+  }
+  EXPECT_TRUE(NavGrid::is_world_position_walkable(previous));
+  EXPECT_LT(previous.x(), deck.x());
+  run_for(1.0);
+  EXPECT_EQ(position_of(id), previous);
+  EXPECT_EQ(movement->get_route_revision(), revision);
+}
+
+TEST_F(TightGapNavigationTest, AnArmyCrossesARiverOnTheBridgeDeck) {
+  const auto map = bridged_river();
   match(map);
 
   auto& terrain = Game::Map::TerrainService::instance();

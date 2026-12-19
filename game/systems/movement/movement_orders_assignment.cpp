@@ -10,6 +10,7 @@
 #include "command_service.h"
 #include "map/terrain_service.h"
 #include "movement_orders_targets.h"
+#include "systems/navigation/gate_service.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/route_corridor_planner.h"
 
@@ -21,6 +22,17 @@ namespace {
 
 constexpr float same_target_threshold_sq = 0.01F;
 constexpr float k_route_keep_goal_shift = 1.5F;
+
+auto recovery_leg_is_clear(const QVector3D& here,
+                           const QVector3D& next,
+                           const Engine::Core::MovementComponent& movement) -> bool {
+  return !GateService::blocks_line(here, next) &&
+         !GateService::blocks_move(here, next) &&
+         is_direct_path_walkable(here,
+                                 next,
+                                 passability_for(movement),
+                                 movement.get_navigation_clearance());
+}
 
 } // namespace
 
@@ -185,16 +197,13 @@ auto MovementSystem::Assignment::keep_route_toward(
   float const moved_x = requested_target.x() - movement.requested_goal_x;
   float const moved_z = requested_target.z() - movement.requested_goal_z;
 
-  bool old_route_still_leads_there = true;
-  if (movement.has_waypoints()) {
-    auto const& next_waypoint = movement.path[movement.path_index];
-    float const to_waypoint_x = next_waypoint.first - transform.position.x;
-    float const to_waypoint_z = next_waypoint.second - transform.position.z;
-    float const to_goal_x = requested_target.x() - transform.position.x;
-    float const to_goal_z = requested_target.z() - transform.position.z;
-    old_route_still_leads_there =
-        (to_waypoint_x * to_goal_x) + (to_waypoint_z * to_goal_z) >= 0.0F;
-  }
+  auto const& next = movement.current_waypoint();
+  float const to_waypoint_x = next.first - transform.position.x;
+  float const to_waypoint_z = next.second - transform.position.z;
+  float const to_goal_x = requested_target.x() - transform.position.x;
+  float const to_goal_z = requested_target.z() - transform.position.z;
+  bool const old_route_still_leads_there =
+      (to_waypoint_x * to_goal_x) + (to_waypoint_z * to_goal_z) >= 0.0F;
   if (old_route_still_leads_there &&
       moved_x * moved_x + moved_z * moved_z <=
           k_route_keep_goal_shift * k_route_keep_goal_shift &&
@@ -261,33 +270,33 @@ void MovementSystem::Assignment::assign_navigation_target(
   if (keep_route_toward(pathfinder, transform, movement, requested_target)) {
     return;
   }
-  movement.requested_goal_x = requested_target.x();
-  movement.requested_goal_z = requested_target.z();
-  movement.has_requested_goal = true;
-
+  movement.end_escape();
   if (pathfinder == nullptr) {
     assign_direct_target(movement, requested_target);
-    return;
+  } else {
+    QVector3D const current(transform.position.x, 0.0F, transform.position.z);
+    auto const target = resolve_walkable_target_toward(
+        requested_target, current, passability_for(movement));
+    if (!assign_escape_if_sealed(*pathfinder, transform, movement, target)) {
+      route_to_planned_target(*pathfinder, transform, movement, current, target);
+    }
   }
-
-  QVector3D const current_pos(transform.position.x, 0.0F, transform.position.z);
-  QVector3D const planned_target = resolve_walkable_target_toward(
-      requested_target, current_pos, passability_for(movement));
-
-  movement.end_escape();
-  if (assign_escape_if_sealed(*pathfinder, transform, movement, planned_target)) {
-    movement.requested_goal_x = requested_target.x();
-    movement.requested_goal_z = requested_target.z();
-    movement.has_requested_goal = true;
-    return;
-  }
-
-  route_to_planned_target(
-      *pathfinder, transform, movement, current_pos, planned_target);
 
   movement.requested_goal_x = requested_target.x();
   movement.requested_goal_z = requested_target.z();
   movement.has_requested_goal = true;
+}
+
+void MovementSystem::Assignment::prepend_waypoint(
+    Engine::Core::MovementComponent& movement, const QVector3D& point) {
+  if (!movement.has_waypoints()) {
+    movement.path.emplace_back(movement.goal_x, movement.goal_y);
+  }
+  movement.path.insert(movement.path.begin() +
+                           static_cast<std::ptrdiff_t>(movement.path_index),
+                       {point.x(), point.z()});
+  movement.target_x = point.x();
+  movement.target_y = point.z();
 }
 
 auto MovementSystem::Assignment::assign_escape_if_sealed(
@@ -321,91 +330,63 @@ auto MovementSystem::Assignment::assign_escape_if_sealed(
                                                            movement);
   if (!routed) {
     assign_direct_target(movement, target);
-    movement.path.emplace_back(target.x(), target.z());
-    movement.path_index = 0;
   }
-  movement.path.insert(movement.path.begin() +
-                           static_cast<std::ptrdiff_t>(movement.path_index),
-                       {exit.x(), exit.z()});
-  movement.target_x = exit.x();
-  movement.target_y = exit.z();
-  movement.has_target = true;
+  prepend_waypoint(movement, exit);
   movement.begin_escape(exit.x(), exit.z());
   return true;
 }
 
+auto MovementSystem::Assignment::skip_blocked_waypoint(
+    const QVector3D& here, Engine::Core::MovementComponent& movement) -> bool {
+  // Keep the remaining lane and its original indices. Rebuilding the route
+  // from this cursor invalidates the old projection past the blocked turn.
+  if (movement.get_escape_active()) {
+    return false;
+  }
+  for (auto i = movement.path_index + 1U; i < movement.path.size(); ++i) {
+    auto const [x, z] = movement.path[i];
+    QVector3D const next(x, 0.0F, z);
+    if (!recovery_leg_is_clear(here, next, movement)) {
+      continue;
+    }
+    movement.path_index = i;
+    movement.target_x = x;
+    movement.target_y = z;
+    stamp_route_revision(movement);
+    return true;
+  }
+  return false;
+}
+
 auto MovementSystem::Assignment::assign_local_recovery_move(
-    const QVector3D& current_position,
+    const QVector3D& here,
     const QVector3D& goal,
-    Engine::Core::MovementComponent* movement) -> bool {
+    Engine::Core::MovementComponent& movement) -> bool {
   auto* pathfinder = NavGrid::get_pathfinder();
-  if (pathfinder == nullptr || movement == nullptr) {
+  if (pathfinder == nullptr || movement.get_escape_active()) {
     return false;
   }
 
-  Point const current_grid =
-      NavGrid::world_to_grid(current_position.x(), current_position.z());
-
-  Point recovery_cell{};
-  if (!find_recovery_cell(
-          *pathfinder, current_grid, passability_for(*movement), recovery_cell)) {
-
-    constexpr int k_emergency_search_radius = 64;
-    auto const nearest =
-        NavGrid::find_nearest_walkable_grid(current_grid, k_emergency_search_radius);
-    if (!nearest.has_value()) {
-      return false;
+  // A sidestep starts on valid ground. Try both sides of the blocked
+  // segment, then let the ordinary planner take over from the clear side.
+  QVector3D const side =
+      QVector3D(movement.target_y - here.z(), 0.0F, here.x() - movement.target_x)
+          .normalized();
+  for (float sign : {1.0F, -1.0F}) {
+    auto const step = here + side * (sign * pathfinder->grid_cell_size());
+    if ((step - here).lengthSquared() <= same_target_threshold_sq ||
+        !recovery_leg_is_clear(here, step, movement)) {
+      continue;
     }
-    recovery_cell = *nearest;
+    Engine::Core::TransformComponent from;
+    from.position.x = step.x();
+    from.position.z = step.z();
+    movement.clear_path();
+    assign_navigation_target(pathfinder, from, movement, goal);
+    prepend_waypoint(movement, step);
+    return true;
   }
-
-  QVector3D const safe_pos = NavGrid::grid_to_world(recovery_cell);
-  bool const had_active_target = movement->has_target;
-  float const active_target_dx = safe_pos.x() - movement->target_x;
-  float const active_target_dz = safe_pos.z() - movement->target_y;
-  if (movement->has_target &&
-      active_target_dx * active_target_dx + active_target_dz * active_target_dz <=
-          same_target_threshold_sq) {
-    return false;
-  }
-
-  movement->target_x = safe_pos.x();
-  movement->target_y = safe_pos.z();
-  std::vector<std::pair<float, float>> recovery_waypoints;
-  recovery_waypoints.emplace_back(safe_pos.x(), safe_pos.z());
-
-  QVector3D resolved_goal = safe_pos;
-  if (had_active_target) {
-    Point const desired_goal = NavGrid::world_to_grid(goal.x(), goal.z());
-    auto const route = pathfinder->find_path(recovery_cell,
-                                             desired_goal,
-                                             passability_for(*movement),
-                                             movement->get_navigation_clearance());
-    if (route.size() > 1) {
-      recovery_waypoints.reserve(route.size());
-      for (std::size_t idx = 1; idx < route.size(); ++idx) {
-        QVector3D const waypoint = pathfinder->path_waypoint_world_position(route[idx]);
-        recovery_waypoints.emplace_back(waypoint.x(), waypoint.z());
-      }
-      resolved_goal = pathfinder->path_waypoint_world_position(route.back());
-    }
-  }
-
-  movement->goal_x = resolved_goal.x();
-  movement->goal_y = resolved_goal.z();
-  movement->has_target = true;
-  if (movement->path_index <= movement->path.size()) {
-    auto const insert_pos =
-        movement->path.begin() + static_cast<std::ptrdiff_t>(movement->path_index);
-    movement->path.erase(insert_pos, movement->path.end());
-  } else {
-    movement->path_index = movement->path.size();
-  }
-  movement->path.insert(
-      movement->path.end(), recovery_waypoints.begin(), recovery_waypoints.end());
-
-  movement->begin_route(pathfinder->navigation_revision());
-  return true;
+  return false;
 }
 
 auto MovementSystem::Assignment::retarget_unit(Engine::Core::World& world,

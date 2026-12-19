@@ -61,8 +61,4 @@ auto slide_body_to(const Engine::Core::Entity& entity,
                    float target_z,
                    bool respect_body_radius = false) -> SweepResult;
 
-void unstick_body(const Engine::Core::Entity& entity,
-                  Engine::Core::TransformComponent& transform,
-                  float delta_time);
-
 } // namespace Game::Systems::MovementCollision

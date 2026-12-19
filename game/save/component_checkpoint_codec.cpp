@@ -456,12 +456,7 @@ auto fields(Component& component) {
                     component.movement_target_z,
                     component.source,
                     component.state,
-                    component.previous_state,
-                    component.state_changed,
-                    component.state_time,
-                    component.seconds_since_motion,
-                    component.stalled_seconds,
-                    component.tick_delta_time);
+                    component.state_changed);
   } else if constexpr (std::is_same_v<Type, AssaultWaveComponent>) {
     return std::tie(component.active,
                     component.wave_phase,
@@ -514,6 +509,14 @@ auto read_component(Entity& entity, const QJsonObject& in, const char* key) -> b
         row[20] = 0.0;
       }
       while (row.size() > 21) {
+        row.removeLast();
+      }
+    }
+  } else if constexpr (std::is_same_v<T, MotionPresentationComponent>) {
+    if (row.size() == 29) {
+      // Older snapshots stored the previous state and four presentation clocks.
+      row.removeAt(23);
+      while (row.size() > 24) {
         row.removeLast();
       }
     }

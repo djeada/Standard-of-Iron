@@ -13,6 +13,7 @@
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/movement/command_service.h"
 #include "game/systems/movement/movement_system.h"
+#include "game/systems/movement/route_follow_system.h"
 #include "game/systems/navigation/nav_grid.h"
 
 namespace {
@@ -198,6 +199,39 @@ TEST_F(MovementOrdersTest, FormationSlotFollowersMarkTheirMovement) {
   EXPECT_TRUE(movement.get_has_target());
   EXPECT_LT(goal_distance(movement, {6.0F, 0.0F, 3.0F}), 0.5F);
   EXPECT_TRUE(world.try_get<TransformComponent>(id)->has_desired_yaw);
+}
+
+TEST_F(MovementOrdersTest, RefreshingTheSameFormationSlotKeepsRejectedSteps) {
+  Engine::Core::World world;
+  auto const id = spawn(world, 0.0F, 0.0F);
+  CommandService::MoveOptions options;
+  options.follow_formation_slots = true;
+  std::vector<CommandService::MoveIntent> intents{
+      {id, QVector3D(6.0F, 0.0F, 3.0F), 45.0F}};
+  Game::Systems::RouteFollowSystem follower;
+  auto const refresh = [&] {
+    CommandService::move_units(world, intents, options);
+    follower.update(&world, 0.05F);
+  };
+  refresh();
+  auto const& movement = movement_of(world, id);
+  auto const revision = movement.get_route_revision();
+  auto* facts = world.try_get<Engine::Core::MovementFactsComponent>(id);
+  ASSERT_NE(facts, nullptr);
+  facts->progress.blocked_steps = 5U;
+
+  intents.front().pace = 1.5F;
+  intents.front().facing_angle = 90.0F;
+  refresh();
+  EXPECT_EQ(movement.get_route_revision(), revision);
+  EXPECT_EQ(facts->progress.blocked_steps, 5U);
+  EXPECT_FLOAT_EQ(movement.get_declared_group_pace(), 1.5F);
+  EXPECT_FLOAT_EQ(world.try_get<TransformComponent>(id)->desired_yaw, 90.0F);
+
+  intents.front().target.setX(6.5F);
+  refresh();
+  EXPECT_GT(movement.get_route_revision(), revision);
+  EXPECT_EQ(facts->progress.blocked_steps, 0U);
 }
 
 TEST_F(MovementOrdersTest, ARegisteredMovementSystemDoesNotChangeTheRouting) {

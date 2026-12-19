@@ -9,13 +9,12 @@
 #include "body_profile.h"
 #include "core/entity.h"
 #include "game/util/checkpoint_values.h"
-#include "movement_orders_assignment.h"
+#include "movement_system.h"
 #include "route_follow_system_arrival.h"
 #include "route_follow_system_progress.h"
 #include "route_follow_system_stall.h"
 #include "route_follow_system_steering.h"
 #include "systems/formation_combat_geometry.h"
-#include "systems/navigation/nav_grid.h"
 #include "systems/navigation/walkability.h"
 #include "util/planar_math.h"
 
@@ -23,14 +22,8 @@ namespace Game::Systems {
 
 namespace {
 
-constexpr float k_resolved_goal_progress_epsilon_sq = 0.01F;
 constexpr float k_clearance_repath_threshold = 0.25F;
 constexpr std::uint64_t k_route_prune_interval_ticks = 600U;
-
-void forget_stall_window(Engine::Core::MovementStallFacts& stall) {
-  stall.window_valid = false;
-  stall.window_seconds = 0.0F;
-}
 
 void rest_under_gate(FollowFrame& frame, MovementGate gate) {
   auto* facts = &frame.facts;
@@ -41,10 +34,13 @@ void rest_under_gate(FollowFrame& frame, MovementGate gate) {
         frame.entity, frame.transform, *facts);
   }
 
-  forget_stall_window(facts->progress.stall);
-  facts->progress.stall.stalled_seconds = 0.0F;
-  facts->progress.stall.no_closer_seconds = 0.0F;
-  facts->progress.stall.rung = Engine::Core::MovementRecoveryRung::None;
+  if (gate == MovementGate::InvalidGround &&
+      facts->progress.invalid_ground_seconds > 0.0F) {
+    return;
+  }
+  ObjectiveStall::reset(facts->progress.stall);
+  facts->progress.blocked_steps = 0;
+  facts->progress.invalid_ground_seconds = 0.0F;
 }
 
 } // namespace
@@ -126,7 +122,13 @@ void RouteFollowSystem::follow(Engine::Core::Entity& entity,
     rest_under_gate(frame, gate);
     return;
   }
+  auto const* previous = route_for(id);
+  if (previous == nullptr ||
+      previous->route_revision() != movement->get_route_revision()) {
+    facts->progress.blocked_steps = 0;
+  }
   follow_route(frame);
+  Steering::publish_route_facts(frame);
 }
 
 void RouteFollowSystem::follow_route(FollowFrame& frame) {
@@ -139,8 +141,7 @@ void RouteFollowSystem::follow_route(FollowFrame& frame) {
   float const delta_time = frame.delta_time;
   Engine::Core::EntityID const id = entity.get_id();
 
-  refresh_clearance(frame);
-  Steering::publish_route_facts(frame);
+  refresh_route(frame);
 
   auto const* stamina = world.try_get<Engine::Core::StaminaComponent>(id);
   float const max_speed = formation_navigation_speed(entity, *unit, stamina);
@@ -151,7 +152,8 @@ void RouteFollowSystem::follow_route(FollowFrame& frame) {
   }
 
   QVector3D const current_pos(transform->position.x, 0.0F, transform->position.z);
-  bool const current_position_allowed = is_movement_point_allowed(current_pos, entity);
+  bool const current_position_allowed =
+      !movement->get_escape_active() || is_movement_point_allowed(current_pos, entity);
 
   switch (check_goal(frame, current_position_allowed)) {
   case GoalCheck::Handled:
@@ -188,70 +190,52 @@ void RouteFollowSystem::follow_route(FollowFrame& frame) {
   Steering::publish_desired_motion(frame, aim, arrive_radius, max_speed);
 }
 
-void RouteFollowSystem::refresh_clearance(FollowFrame& frame) {
-  auto* movement = &frame.movement;
-  auto* transform = &frame.transform;
-  auto* facts = &frame.facts;
-  auto& entity = frame.entity;
-  float const previous_clearance = movement->get_navigation_clearance();
-  movement->set_navigation_clearance(
-      FormationCombat::formation_navigation_clearance(entity));
-  if (movement->get_has_target() && movement->get_has_requested_goal() &&
-      std::abs(previous_clearance - movement->get_navigation_clearance()) >
-          k_clearance_repath_threshold) {
-    MovementSystem::Assignment::assign_navigation_target(
-        NavGrid::get_pathfinder(),
-        *transform,
-        *movement,
-        QVector3D(
-            movement->get_requested_goal_x(), 0.0F, movement->get_requested_goal_z()));
-    ++facts->progress.repath_count;
-    facts->progress.repath_reason =
-        Engine::Core::MovementRepathReason::ClearanceChanged;
+void RouteFollowSystem::refresh_route(FollowFrame& frame) {
+  using Engine::Core::MovementRepathReason;
+  auto& movement = frame.movement;
+  auto& progress = frame.facts.progress;
+  float const previous = movement.get_navigation_clearance();
+  movement.set_navigation_clearance(
+      FormationCombat::formation_navigation_clearance(frame.entity));
+  bool const recovered = progress.invalid_ground_seconds > 0.0F;
+  if (recovered) {
+    progress.invalid_ground_seconds = 0.0F;
+    ObjectiveStall::reset(progress.stall);
+    progress.state = Engine::Core::MovementOrderState::Idle;
+    progress.repath_reason = MovementRepathReason::None;
+  }
+  if (!movement.get_has_target()) {
+    return;
+  }
+  bool const resized = movement.get_has_requested_goal() &&
+                       std::abs(previous - movement.get_navigation_clearance()) >
+                           k_clearance_repath_threshold;
+  if (recovered || resized) {
+    RouteProgress::repath_to(frame,
+                             RouteProgress::order_goal_of(movement),
+                             recovered ? MovementRepathReason::RecoveryEscalation
+                                       : MovementRepathReason::ClearanceChanged);
   }
 }
 
 auto RouteFollowSystem::check_goal(FollowFrame& frame,
                                    bool current_position_allowed) -> GoalCheck {
-  auto* movement = &frame.movement;
-  auto* facts = &frame.facts;
-  auto& transform = frame.transform;
-  QVector3D const current_pos(transform.position.x, 0.0F, transform.position.z);
-  QVector3D const final_goal(movement->get_goal_x(), 0.0F, movement->get_goal_y());
-  bool const destination_allowed = is_movement_point_allowed(final_goal, frame.entity);
-
-  if (!current_position_allowed && !movement->get_escape_active() &&
-      MovementSystem::Assignment::assign_local_recovery_move(
-          current_pos, RouteProgress::order_goal_of(*movement), movement)) {
-    facts->progress.state = Engine::Core::MovementOrderState::Recovering;
-    facts->progress.repath_reason =
-        Engine::Core::MovementRepathReason::RecoveryEscalation;
+  auto& movement = frame.movement;
+  QVector3D const goal(movement.get_goal_x(), 0.0F, movement.get_goal_y());
+  if (!movement.get_has_target() || !current_position_allowed ||
+      is_movement_point_allowed(goal, frame.entity)) {
+    return GoalCheck::Fine;
+  }
+  // The planner owns goal resolution, including approach side and passability.
+  auto const requested = RouteProgress::order_goal_of(movement);
+  RouteProgress::repath_to(
+      frame, requested, Engine::Core::MovementRepathReason::GoalChanged);
+  QVector3D const resolved(movement.get_goal_x(), 0.0F, movement.get_goal_y());
+  if (is_movement_point_allowed(resolved, frame.entity)) {
     return GoalCheck::Handled;
   }
-
-  if (movement->get_has_target() && !destination_allowed && current_position_allowed) {
-    Point const requested_goal = NavGrid::world_to_grid(final_goal.x(), final_goal.z());
-    auto const nearest_goal = NavGrid::find_nearest_walkable_grid(requested_goal, 32);
-    if (!nearest_goal.has_value()) {
-      ObjectiveStall::abandon(
-          frame.entity, *movement, *facts, RouteProgress::order_goal_of(*movement));
-      return GoalCheck::Abandoned;
-    }
-
-    QVector3D const resolved_goal = NavGrid::grid_to_world(*nearest_goal);
-    float const resolved_dx = resolved_goal.x() - final_goal.x();
-    float const resolved_dz = resolved_goal.z() - final_goal.z();
-    if (resolved_dx * resolved_dx + resolved_dz * resolved_dz >
-        k_resolved_goal_progress_epsilon_sq) {
-      MovementSystem::Assignment::retarget_unit(
-          frame.world, frame.entity.get_id(), resolved_goal);
-      ++facts->progress.repath_count;
-      facts->progress.repath_reason = Engine::Core::MovementRepathReason::GoalChanged;
-      facts->progress.state = Engine::Core::MovementOrderState::Repathing;
-      return GoalCheck::Handled;
-    }
-  }
-  return GoalCheck::Fine;
+  ObjectiveStall::abandon(frame.entity, movement, frame.facts, requested);
+  return GoalCheck::Abandoned;
 }
 
 namespace {
@@ -295,26 +279,28 @@ auto RouteFollowSystem::sync_route(FollowFrame& frame, MovementRoute& route) -> 
   auto* movement = &frame.movement;
   auto* transform = &frame.transform;
   auto* facts = &frame.facts;
-  bool route_changed = false;
-  bool const new_route_revision =
-      route.route_revision() != movement->get_route_revision();
-  if (!route.valid() || new_route_revision) {
-    route_changed = true;
-    if (new_route_revision) {
-
-      facts->progress.holding_at_obstruction = false;
-    }
-
+  bool const route_changed =
+      !route.valid() || route.route_revision() != movement->get_route_revision();
+  if (route_changed) {
+    facts->progress.holding_at_obstruction = false;
+    // A sidestep or an escape is an intentional first leg, even when the
+    // planner can see the rest of the route from here.
+    bool const required_leg =
+        movement->get_escape_active() ||
+        facts->progress.state == Engine::Core::MovementOrderState::Recovering;
+    auto const first =
+        required_leg
+            ? movement->get_path_index()
+            : first_waypoint_worth_walking(frame.entity, *transform, *movement);
     route.build(movement->get_route_revision(),
                 movement->get_topology_revision(),
                 transform->position.x,
                 transform->position.z,
                 movement->get_path(),
-                first_waypoint_worth_walking(frame.entity, *transform, *movement),
+                first,
                 movement->get_target_x(),
                 movement->get_target_y());
   } else if (!movement->get_path().empty()) {
-
     auto const& last = movement->get_path().back();
     auto const [final_x, final_z] = route.final_point();
     if (Game::Systems::planar_length(last.first - final_x, last.second - final_z) >
@@ -366,6 +352,7 @@ auto RouteFollowSystem::access() const -> Engine::Core::SystemAccess {
   return SystemAccess::declare(
       Reads<UnitComponent,
             TransformComponent,
+            BuildingComponent,
             AttackComponent,
             StaminaComponent,
             CommanderComponent,

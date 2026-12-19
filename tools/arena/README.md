@@ -1179,11 +1179,9 @@ defects separate cleanly.
 - _A unit that cannot advance still played a walk cycle._ Presentation asked only
   whether the movement component had velocity, and a wedged unit keeps being handed
   one - `capital_carriers_forum` stood at exactly (-88.0, -61.5) from t=22 s to the
-  end of a 75 s run, velocity oscillating +-1.0 m/s, feet cycling. This is game-wide,
-  not scenario-specific: `resolve_motion_presentation_state` now reports `Idle` once
-  a unit has wanted locomotion for 0.4 s without displacing, or once the movement
-  system's own stuck timer says it has gained no ground for 0.6 s. Covered by
-  `MotionPresentationTest`.
+  end of a 75 s run, velocity oscillating +-1.0 m/s, feet cycling. A walk or run
+  now needs an accepted motor step that survives the tick's position corrections.
+  `MotionPresentationTest` covers rejected steps, recovery and resuming movement.
 - _`HarvestResource` is silently ignored by anything that is not a builder._ The
   command needs `BuilderProductionComponent`, so the `Troop::Civilian` carrier
   crews took the order and did nothing. Resource crews are `Troop::Builder`; only

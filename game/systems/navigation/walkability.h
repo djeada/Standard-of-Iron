@@ -2,6 +2,7 @@
 
 #include <QVector3D>
 
+#include <functional>
 #include <optional>
 
 #include "pathfinding.h"
@@ -40,11 +41,13 @@ void refresh();
 [[nodiscard]] auto penetration(const QVector3D& position,
                                const BodyProfile& profile) -> float;
 
-[[nodiscard]] auto nearest_standable(const QVector3D& position,
-                                     const BodyProfile& profile,
-                                     float max_search_radius,
-                                     const std::optional<QVector3D>& approach_from =
-                                         std::nullopt) -> std::optional<QVector3D>;
+[[nodiscard]] auto
+nearest_standable(const QVector3D& position,
+                  const BodyProfile& profile,
+                  float max_search_radius,
+                  const std::optional<QVector3D>& approach_from = std::nullopt,
+                  const std::function<bool(const QVector3D&)>& accept = {})
+    -> std::optional<QVector3D>;
 
 [[nodiscard]] auto
 standing_point_around(const QVector3D& target,

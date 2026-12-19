@@ -15,7 +15,7 @@
 #include "game/map/terrain_service.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/movement/body_profile.h"
-#include "game/systems/movement/movement_system_collision.h"
+#include "game/systems/movement/movement_system.h"
 #include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
@@ -310,8 +310,9 @@ TEST_F(CommanderHillScrambleTest, HandingControlBackWalksHimOffTheHillside) {
   Engine::Core::World world;
   auto* commander = spawn_commander(world, 0.0F, on_wall_z, false);
   auto* transform = commander->get_component<Engine::Core::TransformComponent>();
+  Game::Systems::MovementSystem motor;
   for (int tick = 0; tick < 6 * 60; ++tick) {
-    Game::Systems::MovementCollision::unstick_body(*commander, *transform, k_dt);
+    motor.update(&world, k_dt);
   }
   EXPECT_FALSE(wall_cell_at(transform->position.x, transform->position.z))
       << "a commander left on the hillside when control was handed back stayed "

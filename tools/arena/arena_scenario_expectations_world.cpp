@@ -156,6 +156,15 @@ void ArenaScenarioRunner::Impl::check_movement_expectation(
                                "scenario proved nothing about it")
                     .arg(expectation.group));
     }
+    if (expectation.maximum >= 0.0F &&
+        observation.worst_stalled_seconds > expectation.maximum) {
+      add_issue(QStringLiteral("slow_stall_recovery"),
+                QStringLiteral("%1 stalled for %2 s at %3 s (limit %4 s)")
+                    .arg(expectation.group)
+                    .arg(observation.worst_stalled_seconds, 0, 'f', 2)
+                    .arg(observation.worst_stalled_at, 0, 'f', 2)
+                    .arg(expectation.maximum, 0, 'f', 2));
+    }
     break;
   }
   case ArenaExpectationKind::GroupHeldOutsideDestination: {

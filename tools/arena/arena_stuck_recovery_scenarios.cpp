@@ -7,8 +7,8 @@
 #include <utility>
 #include <vector>
 
-#include "arena_scenarios.h"
-#include "game/systems/nation_registry.h"
+#include "arena_scenario_builders.h"
+#include "game/systems/nation_id.h"
 #include "game/units/spawn_type.h"
 #include "game/units/troop_type.h"
 
@@ -19,7 +19,6 @@ using Command = ScenarioCommandKind;
 using Expect = ArenaExpectationKind;
 using Nation = Game::Systems::NationID;
 using Spawn = Game::Units::SpawnType;
-using Trigger = ScenarioTriggerKind;
 using Troop = Game::Units::TroopType;
 
 constexpr float k_stall_budget_seconds = 12.0F;
@@ -29,16 +28,11 @@ auto definition(QString id,
                 QString description,
                 float duration,
                 ArenaCameraView camera) -> ArenaScenarioDefinition {
-  ArenaScenarioDefinition result;
-  result.id = std::move(id);
-  result.label = std::move(label);
-  result.description = std::move(description);
-  result.duration_seconds = duration;
-  result.camera = camera;
+  auto result = builders::definition(
+      std::move(id), std::move(label), std::move(description), duration, camera);
   result.suppress_spawn_anchor = true;
   result.suppress_ui_overlays = true;
   result.suppress_boundary_mountains = true;
-  result.suppress_terrain_scatter = false;
   result.camera_focus = QVector3D(0.0F, 0.0F, 0.0F);
   return result;
 }
@@ -50,15 +44,8 @@ auto group(QString name,
            QVector3D origin,
            int individuals,
            QVector3D spacing = QVector3D(0.0F, 0.0F, 3.2F)) -> ArenaScenarioGroup {
-  ArenaScenarioGroup result;
-  result.name = std::move(name);
-  result.troop_type = troop;
-  result.nation_id = owner == 1 ? Nation::RomanRepublic : Nation::Carthage;
-  result.owner_id = owner;
-  result.count = count;
-  result.individuals_per_unit = individuals;
-  result.origin = origin;
-  result.spacing = spacing;
+  auto result = builders::group(
+      std::move(name), troop, owner, count, origin, individuals, spacing);
   result.facing_degrees = owner == 1 ? 90.0F : 270.0F;
   return result;
 }
@@ -69,28 +56,16 @@ auto building(QString name,
               int count,
               QVector3D origin,
               QVector3D spacing) -> ArenaScenarioGroup {
-  ArenaScenarioGroup result;
-  result.name = std::move(name);
-  result.spawn_type = type;
-  result.nation_id = owner == 1 ? Nation::RomanRepublic : Nation::Carthage;
-  result.owner_id = owner;
-  result.count = count;
-  result.origin = origin;
-  result.spacing = spacing;
-  result.facing_degrees = 0.0F;
-  return result;
+  auto const nation = owner == 1 ? Nation::RomanRepublic : Nation::Carthage;
+  return builders::building(
+      std::move(name), type, nation, owner, count, origin, spacing);
 }
 
 auto expectation(Expect kind,
                  QString source = {},
                  float threshold = 0.0F,
                  float distance = 0.0F) -> ArenaExpectation {
-  ArenaExpectation result;
-  result.kind = kind;
-  result.group = std::move(source);
-  result.threshold = threshold;
-  result.distance = distance;
-  return result;
+  return builders::expectation(kind, std::move(source), {}, threshold, 0.0F, distance);
 }
 
 auto patch_of(const char* prop_type,
@@ -98,36 +73,17 @@ auto patch_of(const char* prop_type,
               QVector3D origin,
               QVector3D spacing,
               float scale) -> ArenaScenarioResourcePatch {
-  ArenaScenarioResourcePatch patch;
-  patch.prop_type = QString::fromLatin1(prop_type);
-  patch.count = count;
-  patch.origin = origin;
-  patch.spacing = spacing;
-  patch.scale = scale;
+  auto patch = builders::patch(prop_type, count, origin, spacing, scale);
   patch.exact = true;
   return patch;
 }
 
-auto move_direct(float time,
-                 const QString& group_name,
-                 QVector3D destination) -> ArenaScenarioStep {
-  ArenaScenarioStep step;
-  step.name = QStringLiteral("move_%1").arg(group_name);
-  step.trigger = {Trigger::AtTime, time, {}, {}, 0.0F};
-  step.command = Command::Move;
-  step.group = group_name;
-  step.destination = destination;
-  return step;
-}
-
 auto move_to(float time,
              const QString& group_name,
-             QVector3D destination) -> ArenaScenarioStep {
-  ArenaScenarioStep step;
+             QVector3D destination,
+             Command command = Command::FormationMove) -> ArenaScenarioStep {
+  auto step = builders::at(time, command, group_name);
   step.name = QStringLiteral("move_%1").arg(group_name);
-  step.trigger = {Trigger::AtTime, time, {}, {}, 0.0F};
-  step.command = Command::FormationMove;
-  step.group = group_name;
   step.destination = destination;
   return step;
 }
@@ -150,6 +106,77 @@ void expect_arrival(ArenaScenarioDefinition& scenario,
   arrived.distance = tolerance;
   arrived.position = destination;
   scenario.expectations.push_back(std::move(arrived));
+}
+
+auto blocked_start_scenario() -> ArenaScenarioDefinition {
+  auto scenario = definition(
+      QStringLiteral("stuck_blocked_start"),
+      QStringLiteral("Stuck: An Idle Sentry Inside A Farm Block"),
+      QStringLiteral("The sentry starts inside a block of farms. Without a move "
+                     "order he must walk out to the nearest edge and stay clear."),
+      k_stall_budget_seconds + 1.0F,
+      {54.0F, 54.0F, 0.0F});
+  scenario.terrain_grid_extent = 121;
+  scenario.arena_floor_half_extent = 36.0F;
+  scenario.suppress_procedural_props = true;
+
+  // Spawn the sentry first so spawn-time snapping cannot hide the invalid start.
+  // The east edge is nearest, but still beyond the old 16 m correction radius.
+  const QString sentry = QStringLiteral("sentry");
+  scenario.groups.push_back(group(sentry, Troop::Spearman, 1, 1, {2, 0, 0}, 1));
+  for (float z : {-14.0F, 0.0F, 14.0F}) {
+    scenario.groups.push_back(building(
+        QStringLiteral("farms_%1").arg(z), Spawn::Farm, 1, 3, {0, 0, z}, {14, 0, 0}));
+  }
+
+  auto clear = expectation(Expect::UnitsStayOnWalkableGround, sentry);
+  clear.start_seconds = k_stall_budget_seconds;
+  scenario.expectations = {clear,
+                           expectation(Expect::EntityMotionIsSmooth, sentry),
+                           expectation(Expect::GroupIsRendered, sentry),
+                           expectation(Expect::FrameBudget, {}, 33.34F)};
+  expect_arrival(scenario, sentry, {23, 0, 0}, 1.0F);
+  return scenario;
+}
+
+auto new_structure_scenario() -> ArenaScenarioDefinition {
+  auto scenario = definition(
+      QStringLiteral("stuck_new_structure"),
+      QStringLiteral("Stuck: A House Blocks A March In Progress"),
+      QStringLiteral("A house appears on a previously clear route. The column "
+                     "must recover and pass through a narrow side street on "
+                     "the original order."),
+      24.0F,
+      {34.0F, 55.0F, 0.0F});
+  scenario.terrain_grid_extent = 101;
+  scenario.suppress_procedural_props = true;
+
+  const QString column = QStringLiteral("column");
+  const QString house = QStringLiteral("new_house");
+  QVector3D const destination(12.0F, 0.0F, 0.0F);
+  auto blocker = building(house, Spawn::Home, 1, 1, {}, {});
+  blocker.spawn_at_start = false;
+  scenario.groups = {
+      group(column, Troop::Spearman, 1, 1, {-12, 0, 0}, 8),
+      building(QStringLiteral("north"), Spawn::Home, 1, 3, {0, 0, 9}, {6, 0, 0}),
+      building(QStringLiteral("south"), Spawn::Home, 1, 3, {0, 0, -9}, {6, 0, 0}),
+      blocker};
+  scenario.steps = {move_to(0.8F, column, destination, Command::Move),
+                    builders::at(1.6F, Command::SpawnAmbush, house)};
+
+  expect_no_permanent_stall(scenario, column);
+  scenario.expectations.push_back(expectation(Expect::GroupExists, house));
+  auto recovery = expectation(Expect::StallRecoveryObserved, column);
+  // Rejected steps should force a new route before the slow stall clock fires.
+  recovery.maximum = 1.25F;
+  scenario.expectations.push_back(std::move(recovery));
+  scenario.expectations.push_back(
+      expectation(Expect::UnitsStayOnWalkableGround, column));
+  scenario.expectations.push_back(
+      expectation(Expect::MovementAnimationObserved, column));
+  expect_arrival(scenario, column, destination, 2.0F);
+  scenario.expectations.push_back(expectation(Expect::FrameBudget, {}, 33.34F));
+  return scenario;
 }
 
 auto gate_column_scenario() -> ArenaScenarioDefinition {
@@ -517,7 +544,7 @@ auto sealed_objective_scenario() -> ArenaScenarioDefinition {
   const QString hopefuls = QStringLiteral("hopefuls");
   scenario.groups.push_back(
       group(hopefuls, Troop::Spearman, 1, 1, QVector3D(-22.0F, 0.0F, 0.0F), 8));
-  scenario.steps = {move_direct(0.8F, hopefuls, unreachable)};
+  scenario.steps = {move_to(0.8F, hopefuls, unreachable, Command::Move)};
 
   expect_no_permanent_stall(scenario, hopefuls);
   auto held = expectation(Expect::GroupHeldOutsideDestination, hopefuls, 0.0F, 5.0F);
@@ -585,6 +612,8 @@ auto build_stuck_recovery_definitions() -> std::vector<ArenaScenarioDefinition> 
   result.push_back(crossing_congestion_scenario());
   result.push_back(sealed_objective_scenario());
   result.push_back(interrupted_march_scenario());
+  result.push_back(blocked_start_scenario());
+  result.push_back(new_structure_scenario());
   return result;
 }
 

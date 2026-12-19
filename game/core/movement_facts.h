@@ -56,7 +56,8 @@ enum class MovementRepathReason : std::uint8_t {
   Blocked,
   ClearanceChanged,
   ObstructionReleased,
-  RecoveryEscalation
+  RecoveryEscalation,
+  InvalidCellEjection
 };
 
 [[nodiscard]] auto
@@ -174,7 +175,6 @@ struct MovementStallFacts {
 
   MovementRecoveryRung rung{MovementRecoveryRung::None};
   std::uint32_t recovery_attempts{0};
-  std::uint64_t tracked_order{0};
 
   bool objective_abandoned{false};
   float abandoned_x{0.0F};
@@ -197,7 +197,7 @@ struct MovementProgressFacts {
   float state_seconds{0.0F};
   std::uint32_t blocked_steps{0};
   std::uint32_t repath_count{0};
-  std::uint32_t repath_attempts{0};
+  float invalid_ground_seconds{0.0F};
   MovementRepathReason repath_reason{MovementRepathReason::None};
 
   bool arrived_short{false};

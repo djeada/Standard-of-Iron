@@ -272,12 +272,13 @@ auto can_traverse(const QVector3D& from,
 auto nearest_standable(const QVector3D& position,
                        const BodyProfile& profile,
                        float max_search_radius,
-                       const std::optional<QVector3D>& approach_from)
+                       const std::optional<QVector3D>& approach_from,
+                       const std::function<bool(const QVector3D&)>& accept)
     -> std::optional<QVector3D> {
   Engine::Core::NavScope const scope(
       Engine::Core::NavCounter::NearestStandableSearches);
   auto* pathfinder = current_pathfinder();
-  if (can_stand_on(pathfinder, position, profile)) {
+  if (can_stand_on(pathfinder, position, profile) && (!accept || accept(position))) {
     return position;
   }
   if (pathfinder == nullptr) {
@@ -290,31 +291,33 @@ auto nearest_standable(const QVector3D& position,
                static_cast<int>(std::ceil(
                    max_search_radius / std::max(0.01F, pathfinder->grid_cell_size()))));
 
+  std::optional<QVector3D> best;
+  float best_score = std::numeric_limits<float>::max();
   for (int ring = 1; ring <= max_rings; ++ring) {
-    std::optional<QVector3D> best;
-    float best_score = std::numeric_limits<float>::max();
     for_each_ring_cell(ring, [&](int dx, int dz) {
       Point const cell{origin.x + dx, origin.y + dz};
       Engine::Core::count_nav(Engine::Core::NavCounter::NearestStandableCellsScanned);
       QVector3D const candidate = pathfinder->grid_to_world(cell);
-      if (!can_stand_on(pathfinder, candidate, profile)) {
-        return;
-      }
       float score = (candidate - position).lengthSquared();
       if (approach_from.has_value()) {
-
         score += (candidate - *approach_from).lengthSquared() * 0.25F;
       }
-      if (score < best_score) {
-        best_score = score;
-        best = candidate;
+      if (score >= best_score || !can_stand_on(pathfinder, candidate, profile) ||
+          (accept && !accept(candidate))) {
+        return;
       }
+      best_score = score;
+      best = candidate;
     });
-    if (best.has_value()) {
-      return best;
+    // For a constrained exit a corner of this ring can be further away
+    // than a face of the next. Keep the existing first-ring placement rule
+    // for ordinary orders.
+    float const next = (static_cast<float>(ring) + 0.5F) * pathfinder->grid_cell_size();
+    if (best && (!accept || best_score <= next * next)) {
+      break;
     }
   }
-  return std::nullopt;
+  return best;
 }
 
 auto standing_point_around(const QVector3D& target,

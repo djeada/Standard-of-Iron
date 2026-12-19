@@ -9,6 +9,7 @@
 #include "core/entity.h"
 #include "core/world.h"
 #include "map/terrain_service.h"
+#include "save/entity_codec.h"
 #include "save/serialization.h"
 #include "systems/economy/production_service.h"
 #include "systems/nation_id.h"
@@ -402,6 +403,60 @@ TEST_F(SerializationTest, EntityDeserializationRoundTrip) {
   EXPECT_EQ(deserialized_unit->health, 75);
   EXPECT_EQ(deserialized_unit->max_health, 100);
   EXPECT_FLOAT_EQ(deserialized_unit->speed, 6.0F);
+}
+
+TEST_F(SerializationTest, RecoveryClockReplacesUnusedRetriesInCheckpoints) {
+  auto* source = world->create_entity();
+  auto& progress = source->add_component<MovementFactsComponent>()->progress;
+  progress.tracked_order = 17U;
+  progress.invalid_ground_seconds = 0.75F;
+  progress.stall.abandon_count = 2U;
+  QJsonObject snapshot;
+  EntityCodec::write_core(source, snapshot, true);
+
+  auto* current = world->create_entity();
+  EntityCodec::read_core(current, snapshot);
+  auto const* facts = current->get_component<MovementFactsComponent>();
+  ASSERT_NE(facts, nullptr);
+  EXPECT_FLOAT_EQ(facts->progress.invalid_ground_seconds, 0.75F);
+
+  auto row = snapshot.value("movement_progress").toArray();
+  ASSERT_EQ(row.size(), 53);
+  row[17] = 3;
+  row.insert(35, QStringLiteral("16"));
+  snapshot["movement_progress"] = row;
+  auto* legacy = world->create_entity();
+  EntityCodec::read_core(legacy, snapshot);
+  auto const* loaded = legacy->get_component<MovementFactsComponent>();
+  ASSERT_NE(loaded, nullptr);
+  EXPECT_EQ(loaded->progress.tracked_order, 17U);
+  EXPECT_FLOAT_EQ(loaded->progress.invalid_ground_seconds, 0.0F);
+  EXPECT_EQ(loaded->progress.stall.abandon_count, 2U);
+}
+
+TEST_F(SerializationTest, ReadsMotionCheckpointsWithLegacyGaitTimers) {
+  auto* source = world->create_entity();
+  source->add_component<MotionPresentationComponent>()->set_state(
+      MotionPresentationState::Recovering);
+  QJsonObject snapshot;
+  EntityCodec::write_checkpoint_components(*source, snapshot);
+
+  auto components = snapshot.value("checkpoint_components").toObject();
+  auto motion = components.value("motion").toArray();
+  ASSERT_EQ(motion.size(), 24);
+  motion.insert(23, static_cast<int>(MotionPresentationState::Walk));
+  for (int i = 0; i < 4; ++i) {
+    motion.append(0.5);
+  }
+  components["motion"] = motion;
+  snapshot["checkpoint_components"] = components;
+
+  auto* restored = world->create_entity();
+  ASSERT_TRUE(EntityCodec::read_checkpoint_components(*restored, snapshot));
+  auto const* state = restored->get_component<MotionPresentationComponent>();
+  ASSERT_NE(state, nullptr);
+  EXPECT_EQ(state->state, MotionPresentationState::Recovering);
+  EXPECT_TRUE(state->state_changed);
 }
 
 TEST_F(SerializationTest, DeserializationWithMissingFields) {

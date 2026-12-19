@@ -1,5 +1,6 @@
 #include <QVector3D>
 
+#include <utility>
 #include <vector>
 
 #include "command_service.h"
@@ -179,23 +180,29 @@ void MovementSystem::follow_formation_slot(Engine::Core::World& world,
 
   const QVector3D current(transform->position.x, 0.0F, transform->position.z);
   auto* pathfinder = NavGrid::get_pathfinder();
-  if (pathfinder == nullptr ||
-      is_direct_path_walkable(current,
-                              intent.target,
-                              passability_for(*movement),
-                              movement->get_navigation_clearance())) {
+  bool const direct = pathfinder == nullptr ||
+                      is_direct_path_walkable(current,
+                                              intent.target,
+                                              passability_for(*movement),
+                                              movement->get_navigation_clearance());
+  // Refreshing pace or facing must not erase rejected steps at the same slot.
+  auto const slot = std::pair{intent.target.x(), intent.target.z()};
+  bool const same_slot =
+      continuing && movement->has_target && !movement->has_requested_goal &&
+      movement->remaining_waypoints() == 1U && movement->current_waypoint() == slot;
+  auto const topology = pathfinder != nullptr ? pathfinder->navigation_revision() : 0U;
+  if (direct && same_slot && movement->get_topology_revision() == topology) {
+    return;
+  }
+  if (direct) {
     Assignment::stamp_route_revision(*movement);
-    movement->path = {{intent.target.x(), intent.target.z()}};
+    movement->path = {slot};
     movement->path_index = 0;
-    movement->target_x = movement->goal_x = intent.target.x();
-    movement->target_y = movement->goal_y = intent.target.z();
-    movement->has_target = true;
-    movement->has_requested_goal = false;
+    movement->engage_manual_move(intent.target.x(), intent.target.z());
     return;
   }
 
-  // The place creeps on while the troop walks around something: its path holds
-  // until the place has moved far enough to matter, or the path is walked.
+  // Keep the detour until the slot has moved far enough to matter.
   float const creep = std::hypot(intent.target.x() - movement->requested_goal_x,
                                  intent.target.z() - movement->requested_goal_z);
   float const tolerance = movement->has_target ? k_repath_metres : k_reached_metres;

@@ -20,11 +20,6 @@ namespace Game::Systems::MovementTargeting {
                                            Pathfinding::Passability passability,
                                            float clearance_radius) -> bool;
 
-[[nodiscard]] auto find_recovery_cell(const Pathfinding& pathfinder,
-                                      const Point& origin,
-                                      Pathfinding::Passability passability,
-                                      Point& recovery_cell) -> bool;
-
 [[nodiscard]] auto
 resolve_walkable_direct_target(const QVector3D& target,
                                Pathfinding::Passability passability) -> QVector3D;

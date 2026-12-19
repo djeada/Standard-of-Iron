@@ -301,7 +301,7 @@ TEST_F(CommandServiceTest, StationaryNavigationIntentDoesNotFakeLocomotion) {
   EXPECT_TRUE(motion->is_idle_state());
 }
 
-TEST_F(CommandServiceTest, NewlyRetargetedChasePublishesWalkWithoutIdleFrame) {
+TEST_F(CommandServiceTest, ChasePublishesWalkOnTheFirstAcceptedStep) {
   Engine::Core::World world;
   auto* unit = create_unit(world, 0.0F, 0.0F, Game::Units::SpawnType::Spearman);
   auto* target = create_unit(world, 5.0F, 0.0F, Game::Units::SpawnType::Swordsman);
@@ -332,6 +332,18 @@ TEST_F(CommandServiceTest, NewlyRetargetedChasePublishesWalkWithoutIdleFrame) {
   auto const* motion = unit->get_component<Engine::Core::MotionPresentationComponent>();
   ASSERT_NE(motion, nullptr);
   EXPECT_TRUE(motion->has_chase_intent);
+  EXPECT_TRUE(motion->has_movement_target);
+  EXPECT_FALSE(motion->has_locomotion());
+
+  Render::GL::DrawContext ctx{};
+  ctx.entity = unit;
+  ctx.world = &world;
+  EXPECT_FALSE(Render::Creature::is_moving_animation(
+      Render::GL::sample_anim_state(ctx).movement_state));
+
+  world.add_system(std::make_unique<Game::Systems::MovementPipeline>());
+  world.update(0.1F);
+  ASSERT_GT(unit->get_component<Engine::Core::TransformComponent>()->position.x, 0.0F);
   EXPECT_TRUE(motion->is_walk_state());
 }
 
@@ -508,7 +520,7 @@ TEST_F(CommandServiceTest, IdleMovementDoesNotResurrectStaleGoal) {
   EXPECT_FALSE(movement->get_has_target());
 }
 
-TEST_F(CommandServiceTest, InvalidTileRecoveryAssignsSafeTargetImmediately) {
+TEST_F(CommandServiceTest, InvalidTileRecoveryStartsMovingImmediatelyWithoutAnOrder) {
   Engine::Core::World world;
   auto* entity = create_unit(world, 0.0F, 0.0F, Game::Units::SpawnType::Archer);
   ASSERT_NE(entity, nullptr);
@@ -528,9 +540,11 @@ TEST_F(CommandServiceTest, InvalidTileRecoveryAssignsSafeTargetImmediately) {
   Game::Systems::MovementPipeline movement_system;
   movement_system.update(&world, 0.1F);
 
-  EXPECT_TRUE(movement->get_has_target());
-  auto const recovered = Game::Systems::NavGrid::world_to_grid(movement->get_goal_x(),
-                                                               movement->get_goal_y());
+  EXPECT_FALSE(movement->get_has_target());
+  EXPECT_NEAR(std::hypot(transform->position.x, transform->position.z), 0.3F, 1.0e-5F);
+  movement_system.update(&world, 0.1F);
+  auto const recovered = Game::Systems::NavGrid::world_to_grid(transform->position.x,
+                                                               transform->position.z);
   EXPECT_TRUE(pathfinder->is_walkable(recovered.x, recovered.y));
   EXPECT_FALSE(recovered == blocked);
 }
@@ -1389,7 +1403,7 @@ TEST_F(CommandServiceTest, AttackTargetCannotReplaceALivingMeleeLock) {
   EXPECT_TRUE(attack_target->is_player_command);
 }
 
-TEST_F(CommandServiceTest, InvalidPositionAssignsNearbyWalkableRecoveryMove) {
+TEST_F(CommandServiceTest, IdleRecoveryAtMapEdgeIgnoresAStaleGoal) {
   Game::Systems::NavGrid::initialize(16, 16);
   Engine::Core::World world;
 
@@ -1413,17 +1427,14 @@ TEST_F(CommandServiceTest, InvalidPositionAssignsNearbyWalkableRecoveryMove) {
   Game::Systems::MovementPipeline movement_system;
   movement_system.update(&world, 0.3F);
 
-  EXPECT_TRUE(movement->get_has_target());
-  EXPECT_GT(movement->get_target_x(), transform->position.x);
-  auto const target_grid = Game::Systems::NavGrid::world_to_grid(
-      movement->get_target_x(), movement->get_target_y());
-  auto const goal_grid = Game::Systems::NavGrid::world_to_grid(movement->get_goal_x(),
-                                                               movement->get_goal_y());
-  EXPECT_TRUE(Game::Systems::NavGrid::is_grid_walkable(target_grid));
-  EXPECT_TRUE(Game::Systems::NavGrid::is_grid_walkable(goal_grid));
+  EXPECT_FALSE(movement->get_has_target());
+  EXPECT_LE(std::hypot(transform->position.x + 7.0F, transform->position.z), 0.91F);
+  auto const recovered = Game::Systems::NavGrid::world_to_grid(transform->position.x,
+                                                               transform->position.z);
+  EXPECT_TRUE(pathfinder->is_walkable(recovered.x, recovered.y));
 }
 
-TEST_F(CommandServiceTest, PersistentInvalidPositionRetargetsToNearbyRecoveryCell) {
+TEST_F(CommandServiceTest, InvalidPositionRecoversWithoutDiscardingTheGoal) {
   Game::Systems::NavGrid::initialize(16, 16);
   Engine::Core::World world;
 

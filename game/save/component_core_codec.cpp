@@ -474,7 +474,7 @@ auto movement_progress_fields(Facts& facts) {
                   p.state_seconds,
                   p.blocked_steps,
                   p.repath_count,
-                  p.repath_attempts,
+                  p.invalid_ground_seconds,
                   p.repath_reason,
                   p.arrived_short,
                   p.short_route_replans,
@@ -492,7 +492,6 @@ auto movement_progress_fields(Facts& facts) {
                   stall.queued_seconds,
                   stall.rung,
                   stall.recovery_attempts,
-                  stall.tracked_order,
                   stall.objective_abandoned,
                   stall.abandoned_x,
                   stall.abandoned_z,
@@ -523,8 +522,14 @@ void write_movement_progress(const Entity* entity, QJsonObject& json) {
 
 void read_movement_progress(Entity* entity, const QJsonObject& json) {
   MovementFactsComponent facts;
-  if (Game::CheckpointValues::read_tuple(json.value("movement_progress"),
-                                         movement_progress_fields(facts))) {
+  auto row = json.value("movement_progress").toArray();
+  if (row.size() == 54) {
+    // Older checkpoints stored a second order id in the stall window and
+    // an unused retry count where the correction clock now lives.
+    row.removeAt(35);
+    row[17] = 0.0;
+  }
+  if (Game::CheckpointValues::read_tuple(row, movement_progress_fields(facts))) {
     entity->registry()->emplace<MovementFactsComponent>(entity->get_id(),
                                                         std::move(facts));
   }

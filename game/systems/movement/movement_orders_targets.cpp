@@ -12,8 +12,6 @@ namespace Game::Systems::MovementTargeting {
 
 namespace {
 
-constexpr int k_recovery_search_radius = 16;
-
 auto nearest_standable_world(const QVector3D& position,
                              Pathfinding::Passability passability,
                              float search_radius) -> std::optional<QVector3D> {
@@ -42,21 +40,6 @@ auto is_direct_path_walkable(const QVector3D& from,
   }
 
   return NavGrid::is_world_position_walkable(to);
-}
-
-auto find_recovery_cell(const Pathfinding& pathfinder,
-                        const Point& origin,
-                        Pathfinding::Passability passability,
-                        Point& recovery_cell) -> bool {
-  auto const spot =
-      nearest_standable_world(pathfinder.grid_to_world(origin),
-                              passability,
-                              static_cast<float>(k_recovery_search_radius));
-  if (!spot.has_value()) {
-    return false;
-  }
-  recovery_cell = NavGrid::world_to_grid(spot->x(), spot->z());
-  return true;
 }
 
 auto resolve_walkable_direct_target(const QVector3D& target,

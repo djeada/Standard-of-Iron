@@ -6,6 +6,8 @@
 
 namespace Game::Systems::ObjectiveStall {
 
+void reset(Engine::Core::MovementStallFacts& stall);
+
 void abandon(Engine::Core::Entity& entity,
              Engine::Core::MovementComponent& movement,
              Engine::Core::MovementFactsComponent& facts,
