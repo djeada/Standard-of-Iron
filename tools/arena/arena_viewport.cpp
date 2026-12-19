@@ -28,6 +28,7 @@
 #include "game/render_bridge/picking_service.h"
 #include "game/session/selection_service.h"
 #include "game/session/session_context.h"
+#include "game/session/simulation_clock.h"
 #include "game/systems/ai_system.h"
 #include "game/systems/arrow_system.h"
 #include "game/systems/default_content.h"
@@ -250,10 +251,6 @@ void ArenaViewport::resizeGL(int width, int height) {
   }
 }
 
-namespace {
-constexpr float k_max_simulation_substep = 1.0F / 30.0F;
-} // namespace
-
 void ArenaViewport::paintGL() {
   if (!m_gl_initialized || m_renderer == nullptr || m_camera == nullptr ||
       m_world == nullptr) {
@@ -312,7 +309,7 @@ void ArenaViewport::paintGL() {
   }
   apply_cinematic_view();
 
-  if (!m_paused && simulation_dt > 0.0F) {
+  if (simulation_dt > 0.0F) {
     step_world(simulation_dt);
   }
   m_feedback.advance(simulation_dt);
@@ -320,7 +317,6 @@ void ArenaViewport::paintGL() {
   std::erase_if(m_units, [this](const std::unique_ptr<Game::Units::Unit>& unit) {
     return unit == nullptr || m_world->get_entity(unit->id()) == nullptr;
   });
-  update_active_scenario(simulation_dt);
   update_fog_of_war(simulation_dt);
   apply_cinematic_view();
   apply_capture_stabilization(simulation_dt);
@@ -432,13 +428,15 @@ void ArenaViewport::paintGL() {
 
 void ArenaViewport::step_world(float simulation_dt) {
   const Game::Command::ScopedImmediateDispatch immediate_orders;
-  update_rpg_scenario_controller(simulation_dt);
-
-  int const substeps = std::max(
-      1, static_cast<int>(std::ceil(simulation_dt / k_max_simulation_substep - 1e-4F)));
-  float const substep = simulation_dt / static_cast<float>(substeps);
-  for (int step = 0; step < substeps; ++step) {
-    m_world->update(substep);
+  // A capture frame may cover several combat ticks. Sample input and observe
+  // contacts on the same ticks as the game, including during a slow frame.
+  auto& clock = m_session.clock();
+  clock.advance(simulation_dt, true);
+  float const tick = static_cast<float>(clock.tick_seconds());
+  while (clock.consume_tick()) {
+    update_rpg_scenario_controller(tick);
+    m_world->update(tick);
+    update_active_scenario(tick);
   }
 }
 
