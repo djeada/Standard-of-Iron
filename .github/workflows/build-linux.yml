@@ -109,7 +109,7 @@ jobs:
             -DSOI_RELEASE_ASSET_COMPRESSION=ON \
             -DSOI_RELEASE_DEBUG_INFO=${{ inputs.debug-symbols && 'ON' || 'OFF' }} \
             -DBUILD_TESTING=OFF
-          python scripts/ci-run.py build cmake --build build --config "${BUILD_TYPE}" --target standard_of_iron
+          python scripts/ci-run.py build cmake --build build --config "${BUILD_TYPE}" --target standard_of_iron map_editor
 
       # The debug information leaves the binary before linuxdeploy copies it
       # into the AppDir. The GNU debuglink and the build ID are what let a
@@ -164,6 +164,9 @@ jobs:
           export LIBGL_ALWAYS_SOFTWARE=1
           export QT_OPENGL=desktop
           export QT_LOGGING_RULES="qt.rhi.*=false"
+          xvfb-run --auto-servernum -- AppDir/usr/bin/map_editor --screenshot "${RUNNER_TEMP}/map-editor.png" \
+            AppDir/usr/bin/assets/maps/map_rivers.json
+          test -s "${RUNNER_TEMP}/map-editor.png"
 
           python scripts/ci-run.py renderer_self_test timeout 1560s xvfb-run --auto-servernum -- \
             "$appimage_path" --release-self-test

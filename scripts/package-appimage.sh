@@ -97,7 +97,7 @@ export QMAKE="${QMAKE_WRAPPER}"
 
 echo "=== Preparing AppDir ==="
 mkdir -p AppDir/usr/bin
-cp "${APP_DIR}/${APP_NAME}" AppDir/usr/bin/
+cp "${APP_DIR}/${APP_NAME}" "${APP_DIR}/map_editor" AppDir/usr/bin/
 
 mkdir -p AppDir/usr/share/applications
 cp dist/linux/standard_of_iron.desktop AppDir/usr/share/applications/
@@ -115,7 +115,7 @@ rsync -a assets/ AppDir/usr/bin/assets/
 echo "=== Copying licences ==="
 mkdir -p AppDir/usr/share/doc/standard_of_iron
 cp LICENSE THIRD_PARTY_LICENSES.md AppDir/usr/share/doc/standard_of_iron/
-cp LICENSE THIRD_PARTY_LICENSES.md AppDir/usr/bin/
+cp LICENSE THIRD_PARTY_LICENSES.md docs/MAP_EDITOR.md AppDir/usr/bin/
 for licence in LICENSE THIRD_PARTY_LICENSES.md; do
   test -s "AppDir/usr/bin/${licence}"
   test -s "AppDir/usr/share/doc/standard_of_iron/${licence}"

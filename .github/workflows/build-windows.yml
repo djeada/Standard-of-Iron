@@ -187,7 +187,7 @@ jobs:
             -DBUILD_TESTING=OFF
 
       - name: Build
-        run: python scripts/ci-run.py build cmake --build build --target standard_of_iron
+        run: python scripts/ci-run.py build cmake --build build --target standard_of_iron map_editor
 
       # The PDB describes exactly this executable, so it is taken now and kept
       # out of build\bin: everything left there is zipped for players.
@@ -224,11 +224,7 @@ jobs:
             exit 0
           }
 
-          $exePath = "$env:APP_DIR\$env:APP_NAME.exe"
-          if (!(Test-Path $exePath)) {
-            Write-Error "Executable not found at: $exePath"
-            exit 1
-          }
+          $exePaths = @("$env:APP_DIR\$env:APP_NAME.exe", "$env:APP_DIR\map_editor.exe")
 
           $certPath = "$env:TEMP\cert.pfx"
           $certBytes = [System.Convert]::FromBase64String($env:CERT_DATA)
@@ -264,11 +260,10 @@ jobs:
               "/tr", "http://timestamp.digicert.com",
               "/td", "SHA256",
               "/fd", "SHA256",
-              "/v",
-              $exePath
-            )
+              "/v"
+            ) + $exePaths
 
-            Write-Host "Signing $exePath..."
+            Write-Host "Signing $exePaths..."
             & $signtool.FullName $signArgs
 
             if ($LASTEXITCODE -ne 0) {
@@ -277,7 +272,7 @@ jobs:
             }
 
             Write-Host "Verifying signature..."
-            & $signtool.FullName verify /pa /v $exePath
+            & $signtool.FullName verify /pa /v $exePaths
 
             if ($LASTEXITCODE -ne 0) {
               Write-Error "Signature verification failed with exit code $LASTEXITCODE"
@@ -300,7 +295,7 @@ jobs:
         run: |
           $mode = if ("${{ inputs.build-type }}" -eq "Debug") { "--debug" } else { "--release" }
           windeployqt $mode --compiler-runtime --no-system-dxc-compiler `
-            --qmldir "$env:QML_DIR" "$env:APP_DIR\$env:APP_NAME.exe"
+            --qmldir "$env:QML_DIR" "$env:APP_DIR\$env:APP_NAME.exe" "$env:APP_DIR\map_editor.exe"
           foreach ($unused in @('dxcompiler.dll', 'dxil.dll')) {
             $path = Join-Path $env:APP_DIR $unused
             if (Test-Path $path) { Remove-Item $path -Force }
@@ -696,6 +691,7 @@ jobs:
 
           $criticalFiles = @(
             "$env:APP_DIR\standard_of_iron.exe",
+            "$env:APP_DIR\map_editor.exe",
             "$env:APP_DIR\LAUNCH.bat",
             "$env:APP_DIR\README.txt",
             "$env:APP_DIR\run_debug.cmd",
@@ -729,7 +725,7 @@ jobs:
       - name: Copy licences into the payload
         shell: pwsh
         run: |
-          Copy-Item LICENSE, THIRD_PARTY_LICENSES.md -Destination $env:APP_DIR -Force
+          Copy-Item LICENSE, THIRD_PARTY_LICENSES.md, docs/MAP_EDITOR.md -Destination $env:APP_DIR -Force
           foreach ($f in @('LICENSE', 'THIRD_PARTY_LICENSES.md')) {
             $p = Join-Path $env:APP_DIR $f
             if (-not (Test-Path $p) -or (Get-Item $p).Length -eq 0) {
@@ -738,13 +734,13 @@ jobs:
             }
           }
 
-      # Only the game belongs in the payload. build\bin is shared with the
+      # Only the game and editor belong in the payload. build\bin is shared with the
       # asset bakers the game target depends on, and v0.1.0 shipped
       # bpat_baker.exe to players because nothing removed it.
       - name: Remove build tools from the payload
         shell: pwsh
         run: |
-          $keep = @("$env:APP_NAME.exe", "vc_redist.x64.exe")
+          $keep = @("$env:APP_NAME.exe", "map_editor.exe", "vc_redist.x64.exe")
           Get-ChildItem $env:APP_DIR -Filter *.exe |
             Where-Object { $keep -notcontains $_.Name } |
             ForEach-Object {
@@ -767,20 +763,31 @@ jobs:
         env:
           REQUIRE_SIGNING: ${{ inputs.require-signing }}
         run: |
-          $exe = Join-Path $env:APP_DIR "$env:APP_NAME.exe"
-          $signature = Get-AuthenticodeSignature $exe
-          Write-Host "Authenticode status: $($signature.Status)"
-          if ($signature.SignerCertificate) {
-            Write-Host "Signer: $($signature.SignerCertificate.Subject)"
+          foreach ($filename in @("$env:APP_NAME.exe", "map_editor.exe")) {
+            $exe = Join-Path $env:APP_DIR $filename
+            $signature = Get-AuthenticodeSignature $exe
+            Write-Host "Authenticode status: $($signature.Status)"
+            if ($signature.SignerCertificate) {
+              Write-Host "Signer: $($signature.SignerCertificate.Subject)"
+            }
+            "| $filename Authenticode | ``$($signature.Status)`` |" |
+              Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            if ($signature.Status -eq 'NotSigned' -and $env:REQUIRE_SIGNING -ne 'true') {
+              continue
+            }
+            if ($signature.Status -ne 'Valid') {
+              Write-Error "Packaged executable signature is $($signature.Status)"
+              exit 1
+            }
           }
-          "| Authenticode | ``$($signature.Status)`` |" |
-            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
-          if ($signature.Status -eq 'NotSigned' -and $env:REQUIRE_SIGNING -ne 'true') {
-            exit 0
-          }
-          if ($signature.Status -ne 'Valid') {
-            Write-Error "Packaged executable signature is $($signature.Status)"
-            exit 1
+
+      - name: Smoke test the packaged map editor
+        shell: pwsh
+        run: |
+          $image = Join-Path $env:RUNNER_TEMP "map-editor.png"
+          & "$env:APP_DIR\map_editor.exe" --screenshot "$image" "$env:APP_DIR\assets\maps\map_rivers.json" | Out-Host
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path $image)) {
+            throw "Could not open a battlefield with the packaged editor"
           }
 
       - name: Zip
