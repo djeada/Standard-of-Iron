@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <memory>
 
+#include "match_rules.h"
+
 namespace Engine::Core {
 class EventManager;
 class World;
@@ -68,6 +70,7 @@ struct AmbientServices {
   SimulationClock* clock = nullptr;
   DeterministicRng* rng = nullptr;
   Game::Command::CommandQueue* commands = nullptr;
+  MatchRules rules;
 };
 
 [[nodiscard]] auto ambient_services() -> const AmbientServices&;
@@ -77,6 +80,13 @@ services_for(const Engine::Core::World& world) -> const AmbientServices&;
 
 [[nodiscard]] auto
 services_for_or_null(const Engine::Core::World& world) -> const AmbientServices*;
+
+// Preview and inspection code may have no live match.
+[[nodiscard]] inline auto
+match_rules_for(const Engine::Core::World* world) -> MatchRules {
+  const auto* services = world != nullptr ? services_for_or_null(*world) : nullptr;
+  return services != nullptr ? services->rules : MatchRules{};
+}
 
 void bind_world_services(const Engine::Core::World& world,
                          const AmbientServices* services);

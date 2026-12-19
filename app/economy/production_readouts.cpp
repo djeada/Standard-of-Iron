@@ -14,6 +14,7 @@
 #include "game/systems/economy/food_targets.h"
 #include "game/systems/economy/marketplace_system.h"
 #include "game/systems/economy/nation_economy_system.h"
+#include "game/systems/economy/nation_recruitment.h"
 #include "game/systems/economy/production_service.h"
 #include "game/systems/economy/production_system_shared_site.h"
 #include "game/systems/harvest_yields.h"
@@ -128,22 +129,22 @@ auto selected_builder_state(Engine::Core::World* world) -> QVariantMap {
       m["product_type"] = QString::fromStdString(builder_prod->product_type);
       m["queued_sites"] = static_cast<int>(builder_prod->queued_structure_sites.size());
 
-      QStringList nation_buildings;
+      QStringList buildable_items;
       if (const auto* unit = world->try_get<Engine::Core::UnitComponent>(id)) {
         m["nation_id"] =
             QString::fromStdString(Game::Systems::nation_id_to_string(unit->nation_id));
         m["available_builders"] =
             Game::Systems::ProductionTasks::available_siege_builders(
                 *world, selected, unit->owner_id);
-        if (const auto* nation =
-                Game::Session::session_for(*world).nations().get_nation_for_player(
-                    unit->owner_id)) {
-          for (const auto& building : nation->unique_buildings) {
-            nation_buildings.append(QString::fromStdString(building));
+        const auto rules = Game::Session::session_for(*world).rules();
+        const auto* nation = Game::Systems::owner_nation(*world, unit->owner_id);
+        for (const auto type : Game::Systems::k_buildable_items) {
+          if (Game::Systems::nation_may_build(nation, rules, type)) {
+            buildable_items.append(Game::Units::spawn_typeToQString(type));
           }
         }
       }
-      m["nation_buildings"] = nation_buildings;
+      m["buildable_items"] = buildable_items;
       return m;
     }
   }

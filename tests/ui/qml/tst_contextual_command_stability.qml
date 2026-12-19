@@ -76,6 +76,24 @@ TestCase {
         compare(button.activeCount, 1, "buttons still follow live action state");
     }
 
+    function test_peaceful_orders_keep_stop_and_builder_actions() {
+        var deck = create_deck();
+        var states = builder_states(0);
+        for (let id of ["attack", "guard", "hold", "patrol"])
+            states[id] = {
+                "hidden": true
+            };
+        deck.action_states = states;
+        compare(deck.primaryCommands.length, 1);
+        compare(deck.primaryCommands[0].id, "stop");
+        compare(deck.contextualCommands.length, 4);
+        var stop = findChild(deck, "primaryCommand_stop");
+        deck.action_states = Object.assign({}, states);
+        verify(findChild(deck, "primaryCommand_stop") === stop);
+        poll(deck, 0);
+        compare(deck.primaryCommands.length, 5);
+    }
+
     function test_a_click_held_across_polls_still_lands() {
         var deck = create_deck();
         var button = findChild(deck, "contextCommand_build");

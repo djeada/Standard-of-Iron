@@ -132,15 +132,15 @@ void start_idle_auto_gather(Engine::Core::World& world,
                             Engine::Core::Entity& worker,
                             Engine::Core::BuilderProductionComponent& builder,
                             float delta_time) {
-  const auto* economy = Game::Session::services_for(world).economy;
+  const auto& services = Game::Session::services_for(world);
   const auto* unit = world.try_get<Engine::Core::UnitComponent>(worker.get_id());
   const auto* movement =
       world.try_get<Engine::Core::MovementComponent>(worker.get_id());
   const auto* carry =
       world.try_get<Engine::Core::ResourceCarryComponent>(worker.get_id());
   const bool eligible =
-      economy != nullptr && economy->idle_builders_gather() && unit != nullptr &&
-      unit->health > 0 && movement != nullptr && !movement->get_has_target() &&
+      services.rules.is_skirmish() && unit != nullptr && unit->health > 0 &&
+      movement != nullptr && !movement->get_has_target() &&
       !world.has<Engine::Core::AIControlledComponent>(worker.get_id()) &&
       !world.has<Engine::Core::AttackTargetComponent>(worker.get_id()) &&
       (carry == nullptr || carry->empty()) && builder.queued_structure_sites.empty() &&

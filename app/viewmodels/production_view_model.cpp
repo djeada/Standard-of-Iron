@@ -202,6 +202,13 @@ auto ProductionViewModel::selected_hiring_state() const -> QVariantMap {
 auto ProductionViewModel::unit_info(const QString& unit_type,
                                     const QString& nation_id) const -> QVariantMap {
   const auto frame_lock = m_host.lock_frame();
+  const auto rules = m_context.session->rules();
+  if (rules.economy_only()) {
+    const auto type = Game::Units::spawn_typeFromString(unit_type.toStdString());
+    if (type && !rules.allows(*type)) {
+      return {{"recruitable", false}};
+    }
+  }
   return App::Economy::unit_production_info(
       m_context.session->nations(), unit_type, nation_id);
 }

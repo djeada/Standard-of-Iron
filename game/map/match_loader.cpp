@@ -136,7 +136,7 @@ auto load_match(const QString& map_path,
       MapTransformer::apply_to_world(definition, world, transform_options);
   if (!transformed.unit_ids.empty()) {
     result.player_unit_id = transformed.unit_ids.front();
-  } else {
+  } else if (!session.rules().economy_only()) {
     spawn_fallback_archer(world, result);
   }
 

@@ -422,16 +422,15 @@ auto MatchSetupViewModel::active_difficulty() const -> QString {
 
 void MatchSetupViewModel::start_skirmish(const QString& map_path,
                                          const QVariantList& player_configs,
-                                         bool record_replay,
-                                         bool record_view) {
-  const App::Core::MatchLaunch launch{.kind = QStringLiteral("skirmish"),
-                                      .reference = map_path,
-                                      .map_path = map_path,
-                                      .player_configs = player_configs,
-                                      .set_skirmish_context = true,
-                                      .difficulty = QString(),
-                                      .record_replay = record_replay,
-                                      .record_replay_view = record_view};
+                                         const QVariantMap& options) {
+  const App::Core::MatchLaunch launch{
+      .kind = QStringLiteral("skirmish"),
+      .reference = map_path,
+      .map_path = map_path,
+      .player_configs = player_configs,
+      .economy_only = options.value("economy_only").toBool(),
+      .record_replay = options.value("record_replay").toBool(),
+      .record_replay_view = options.value("record_view").toBool()};
   remember_launch(launch);
   emit launch_requested(launch);
 }
@@ -559,7 +558,9 @@ auto MatchSetupViewModel::start_observed_skirmish(const QString& map_path,
     emit failed(tr("This battlefield has fewer than two slots to observe"));
     return false;
   }
-  start_skirmish(map_path, configs, record_replay, record_view);
+  start_skirmish(map_path,
+                 configs,
+                 {{"record_replay", record_replay}, {"record_view", record_view}});
   return true;
 }
 
@@ -643,7 +644,6 @@ void MatchSetupViewModel::launch_current_mission(const QString& kind,
                                       .map_path = mission.map_path,
                                       .player_configs =
                                           build_campaign_player_configs(mission),
-                                      .set_skirmish_context = false,
                                       .difficulty = active_difficulty(),
                                       .record_replay = record_replay,
                                       .record_replay_view = record_view};
@@ -654,11 +654,10 @@ void MatchSetupViewModel::launch_current_mission(const QString& kind,
 
 void MatchSetupViewModel::remember_launch(const App::Core::MatchLaunch& launch) {
   const bool could_restart = m_last_launch.has_value();
-  m_last_launch = LastLaunch{.kind = launch.kind,
-                             .reference = launch.reference,
-                             .map_path = launch.map_path,
-                             .player_configs = launch.player_configs,
-                             .difficulty = launch.difficulty};
+  m_last_launch = launch;
+  // Recording is opt-in for each run, including a restart.
+  m_last_launch->record_replay = false;
+  m_last_launch->record_replay_view = false;
   if (!could_restart) {
     emit can_restart_changed();
   }
@@ -669,9 +668,9 @@ auto MatchSetupViewModel::restart_current_match() -> bool {
     emit failed(tr("There is no battle to fight again"));
     return false;
   }
-  const LastLaunch launch = *m_last_launch;
+  const auto launch = *m_last_launch;
   if (launch.kind == QStringLiteral("skirmish")) {
-    start_skirmish(launch.map_path, launch.player_configs);
+    emit launch_requested(launch);
   } else if (launch.kind == QStringLiteral("campaign-mission")) {
     start_campaign_mission(launch.reference, launch.difficulty);
   } else {

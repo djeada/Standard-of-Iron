@@ -210,9 +210,6 @@ auto LevelOrchestrator::load_skirmish(const QString& map_path,
     return result;
   }
 
-  Game::Session::session_for(world).set_idle_builders_gather(
-      allow_default_player_barracks);
-
   if (progress_tracker != nullptr) {
     progress_tracker->set_stage(LoadingProgressTracker::LoadingStage::LOADING_AUDIO);
     QCoreApplication::processEvents();

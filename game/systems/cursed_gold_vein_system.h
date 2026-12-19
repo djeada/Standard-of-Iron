@@ -47,6 +47,7 @@ public:
   explicit CursedGoldVeinSystem(Services services);
   ~CursedGoldVeinSystem() override;
 
+  void clear() { m_veins.clear(); }
   void configure(const Game::Map::MapDefinition& map_definition);
   void restore_state(const QJsonArray& state);
   [[nodiscard]] auto serialize_state() const -> QJsonArray;

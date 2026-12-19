@@ -287,7 +287,7 @@ auto SkirmishLoader::start(const QString& map_path,
   auto& session = Game::Session::session_for(m_world);
   auto& owner_registry = session.owners();
   const Game::Map::SkirmishRoster roster = Game::Map::resolve_skirmish_roster(
-      map_path, player_configs, selected_player_id, owner_registry, session.nations());
+      map_path, player_configs, selected_player_id, session);
   const int player_owner_id = roster.local_owner;
   if (player_owner_id != selected_player_id) {
     out_selected_player_id = player_owner_id;
@@ -295,11 +295,8 @@ auto SkirmishLoader::start(const QString& map_path,
   const bool is_spectator_mode = roster.spectator;
   QVariantList saved_player_configs = roster.configs;
 
-  if (roster.one_team_only) {
-    result.error_message =
-        QCoreApplication::translate("SkirmishLoader",
-                                    "Invalid team configuration: At least two teams "
-                                    "must be selected to start a match.");
+  if (!roster.error.isEmpty()) {
+    result.error_message = roster.error;
     m_renderer.unlock_world_for_modification();
     m_renderer.resume();
     qWarning() << "SkirmishLoader: " << result.error_message;

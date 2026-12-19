@@ -173,6 +173,7 @@ void EconomyReadModel::sync(const EconomySyncInputs& inputs) {
       .objective_resources = mission_objective_resources(inputs.campaign)};
 
   const bool coach_available = !inputs.spectator_mode && !inputs.mission_match &&
+                               !inputs.session->rules().economy_only() &&
                                owner_id == inputs.local_owner_id &&
                                (nation == nullptr || nation->has_economy);
   if (coach_available && !m_coach_baseline.captured) {

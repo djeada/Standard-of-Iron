@@ -501,15 +501,15 @@ void SessionContext::reset() {
   m_state->army_formations.clear();
   m_state->clock.reset();
   m_state->rng.reseed(m_state->seed);
-  m_state->economy.set_idle_builders_gather(false);
+  m_state->services.rules = {};
 }
 
-auto SessionContext::set_idle_builders_gather(bool enabled) -> void {
-  m_state->economy.set_idle_builders_gather(enabled);
+void SessionContext::set_match_mode(MatchMode mode) {
+  m_state->services.rules.mode = mode;
 }
 
-auto SessionContext::idle_builders_gather() const -> bool {
-  return m_state->economy.idle_builders_gather();
+auto SessionContext::rules() const -> MatchRules {
+  return m_state->services.rules;
 }
 
 auto SessionContext::active() -> SessionContext& {

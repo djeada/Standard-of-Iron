@@ -749,7 +749,8 @@ auto MissionSetupCoordinator::apply_skirmish_commander_setup(
     const SkirmishCommanderSetupContext& ctx,
     const QVariantList& player_configs) const -> SkirmishCommanderSetupEffects {
   SkirmishCommanderSetupEffects effects;
-  if (player_configs.isEmpty()) {
+  if (player_configs.isEmpty() ||
+      Game::Session::session_for(ctx.world).rules().economy_only()) {
     return effects;
   }
   if (ctx.campaign != nullptr &&

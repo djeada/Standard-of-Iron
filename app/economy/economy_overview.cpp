@@ -13,12 +13,14 @@
 #include <utility>
 #include <vector>
 
+#include "game/core/ambient_session.h"
 #include "game/core/component_economy.h"
 #include "game/core/world.h"
 #include "game/systems/builder_idle.h"
 #include "game/systems/builder_product_types.h"
 #include "game/systems/economy/civilian_delivery_system.h"
 #include "game/systems/economy/construction_cost_catalog.h"
+#include "game/systems/economy/nation_recruitment.h"
 #include "game/systems/harvest_yields.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_queries.h"
@@ -36,26 +38,6 @@ namespace {
 
 using Game::Systems::ResourceAmounts;
 using Game::Systems::ResourceType;
-
-constexpr std::array<std::string_view, 17> k_buildable_items = {
-    "home",
-    "farm",
-    "barracks",
-    "defense_tower",
-    "marketplace",
-    "temple",
-    "wall_segment",
-    "wall_gate",
-    "wall_ladder",
-    "catapult",
-    "ballista",
-    "ram",
-    "siege_tower",
-    "mercenary_camp",
-    "elephant_stables",
-    "fabrica",
-    "castra",
-};
 
 constexpr int k_home_reserve_bonus =
     3 * Game::Systems::k_civilian_delivery_reserve_grant;
@@ -202,37 +184,27 @@ auto building_items(const EconomyOverviewRequest& request) -> std::vector<Costed
   const auto* nation =
       request.nations ? request.nations->get_nation(request.nation_id) : nullptr;
   std::vector<CostedItem> items;
-  items.reserve(k_buildable_items.size());
-  for (const auto item : k_buildable_items) {
-    const std::string item_str(item);
-    const auto type = Game::Units::spawn_typeFromString(item_str);
-    if (type && Game::Units::is_nation_building_spawn(*type) &&
-        (nation == nullptr || std::ranges::find(nation->unique_buildings, item_str) ==
-                                  nation->unique_buildings.end())) {
+  const auto rules = Game::Session::match_rules_for(request.world);
+  items.reserve(Game::Systems::k_buildable_items.size());
+  for (const auto type : Game::Systems::k_buildable_items) {
+    if (!Game::Systems::nation_may_build(nation, rules, type)) {
       continue;
     }
-    items.push_back(
-        {.key = QString::fromStdString(item_str),
-         .display_name = QString::fromStdString(item_str),
-         .costs = Game::Systems::construction_cost_info(item).resource_costs});
+    const auto key = Game::Units::spawn_typeToQString(type);
+    items.push_back({.key = key,
+                     .display_name = key,
+                     .costs = Game::Systems::construction_cost_info(
+                                  Game::Units::spawn_type_name(type))
+                                  .resource_costs});
   }
   return items;
 }
 
 auto is_barracks_recruit(Game::Units::TroopType type) -> bool {
-  if (Game::Units::is_commander_troop(type)) {
-    return false;
-  }
-  switch (type) {
-  case Game::Units::TroopType::Catapult:
-  case Game::Units::TroopType::Ballista:
-  case Game::Units::TroopType::Ram:
-  case Game::Units::TroopType::SiegeTower:
-  case Game::Units::TroopType::Civilian:
-    return false;
-  default:
-    return true;
-  }
+  return type != Game::Units::TroopType::Civilian &&
+         !Game::Units::is_commander_troop(type) &&
+         !Game::Units::is_siege_engine_spawn(
+             Game::Units::spawn_typeFromTroopType(type));
 }
 
 struct UnitItem {
@@ -259,19 +231,18 @@ auto civilian_item(Game::Systems::NationID nation_id) -> UnitItem {
   return entry;
 }
 
-auto unit_items(const Game::Systems::NationRegistry* nations,
-                Game::Systems::NationID nation_id) -> std::vector<UnitItem> {
+auto unit_items(const EconomyOverviewRequest& request) -> std::vector<UnitItem> {
   std::vector<UnitItem> items;
-  if (nations == nullptr) {
-    return items;
-  }
-  const auto* nation = nations->get_nation(nation_id);
+  const auto nation_id = request.nation_id;
+  const auto* nation =
+      request.nations ? request.nations->get_nation(nation_id) : nullptr;
   if (nation == nullptr) {
     return items;
   }
+  const auto rules = Game::Session::match_rules_for(request.world);
   auto& profiles = Game::Systems::TroopProfileService::instance();
   for (const auto& troop : nation->available_troops) {
-    if (!is_barracks_recruit(troop.unit_type)) {
+    if (!rules.allows(troop.unit_type) || !is_barracks_recruit(troop.unit_type)) {
       continue;
     }
     const auto profile = profiles.get_profile(nation_id, troop.unit_type);
@@ -330,7 +301,7 @@ auto build_resource_overview(const EconomyOverviewRequest& request) -> QVariantL
     }
     note_shortfall(item, available, shortfall, shortfall_item);
   }
-  auto units = unit_items(request.nations, request.nation_id);
+  auto units = unit_items(request);
   units.push_back(civilian_item(request.nation_id));
   for (const auto& unit : units) {
     for (const ResourceType type : Game::Systems::k_all_resource_types) {
@@ -458,7 +429,7 @@ auto build_production_help(const EconomyOverviewRequest& request) -> QVariantMap
   }
 
   QVariantList units;
-  for (const auto& unit : unit_items(request.nations, request.nation_id)) {
+  for (const auto& unit : unit_items(request)) {
     QVariantMap entry;
     entry["unit_type"] = unit.item.key;
     entry["display_name"] = unit.item.display_name;

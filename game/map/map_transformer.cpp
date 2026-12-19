@@ -385,6 +385,13 @@ auto MapTransformer::apply_to_world(const MapDefinition& def,
       resolve_base_seating(def, options.base_assignments);
 
   auto& owner_registry = owners_for(world);
+  // Unused seats normally leave neutral units behind. A settlement keeps
+  // only the human seat's civilian units and buildings.
+  const auto rules = Game::Session::match_rules_for(&world);
+  const auto can_spawn = [&](Game::Units::SpawnType type, int owner) {
+    return rules.allows(type) &&
+           (!rules.economy_only() || owner_registry.is_player(owner));
+  };
   auto& nations = nations_for(world);
   auto& terrain = terrain_for(world);
   std::set<int> unique_player_ids;
@@ -464,6 +471,10 @@ auto MapTransformer::apply_to_world(const MapDefinition& def,
 
     int const effective_player_id =
         effective_player_id_for_map_owner(s.player_id, options.player_team_overrides);
+
+    if (!can_spawn(s.type, effective_player_id)) {
+      continue;
+    }
 
     float world_x = s.x;
     float world_z = s.z;
@@ -547,6 +558,9 @@ auto MapTransformer::apply_to_world(const MapDefinition& def,
     Game::Units::SpawnParams sp;
     sp.player_id = effective_player_id_for_map_owner(seated_player_id,
                                                      options.player_team_overrides);
+    if (!can_spawn(structure.type, sp.player_id)) {
+      continue;
+    }
     sp.spawn_type = structure.type;
     sp.ai_controlled = !owner_registry.is_player(sp.player_id);
     sp.max_population =

@@ -1,9 +1,11 @@
 #pragma once
 
+#include <array>
 #include <optional>
 #include <string_view>
 
 #include "core/entity_id.h"
+#include "core/match_rules.h"
 #include "systems/nation_id.h"
 #include "systems/resource_types.h"
 #include "units/spawn_type.h"
@@ -35,6 +37,30 @@ struct RecruitQuote {
 
 [[nodiscard]] auto owner_nation(const Engine::Core::World& world,
                                 int owner_id) -> const Nation*;
+
+// Shared by the build palette and the resource/cost overview.
+inline constexpr std::array k_buildable_items = {
+    Game::Units::SpawnType::Home,
+    Game::Units::SpawnType::Farm,
+    Game::Units::SpawnType::Barracks,
+    Game::Units::SpawnType::DefenseTower,
+    Game::Units::SpawnType::Marketplace,
+    Game::Units::SpawnType::Temple,
+    Game::Units::SpawnType::WallSegment,
+    Game::Units::SpawnType::WallGate,
+    Game::Units::SpawnType::WallLadder,
+    Game::Units::SpawnType::Catapult,
+    Game::Units::SpawnType::Ballista,
+    Game::Units::SpawnType::Ram,
+    Game::Units::SpawnType::SiegeTower,
+    Game::Units::SpawnType::MercenaryCamp,
+    Game::Units::SpawnType::ElephantStables,
+    Game::Units::SpawnType::Fabrica,
+    Game::Units::SpawnType::Castra};
+
+[[nodiscard]] auto nation_may_build(const Nation* nation,
+                                    Game::Session::MatchRules rules,
+                                    Game::Units::SpawnType type) -> bool;
 
 [[nodiscard]] auto nation_may_build(const Engine::Core::World& world,
                                     int owner_id,
