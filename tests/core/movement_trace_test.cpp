@@ -360,6 +360,24 @@ TEST(MovementAnalysisTest, ResumingTheMarchClosesTheStall) {
   EXPECT_EQ(analysis.count(MovementFindingKind::MissingTerminalOutcome), 0U);
 }
 
+TEST(MovementAnalysisTest, ArrivalRestartDistinguishesARevisedSlotFromTheSameGoal) {
+  auto samples = healthy_run(4);
+  auto next = samples.front();
+  next.tick = samples.back().tick + 1U;
+  ++next.route_revision;
+  samples.push_back(next);
+
+  auto restarts = [&] {
+    return analyze_movement_trace(samples, {}, {})
+        .count(MovementFindingKind::ArrivalRestart);
+  };
+  EXPECT_EQ(restarts(), 1U);
+  samples.back().resolved_goal_x += 0.5F;
+  EXPECT_EQ(restarts(), 0U);
+  samples.back().route_revision = 0;
+  EXPECT_EQ(restarts(), 1U);
+}
+
 TEST(MovementAnalysisTest, AlternatingHeadingIsRejected) {
   std::vector<MovementTroopSample> samples;
   float x = 0.0F;

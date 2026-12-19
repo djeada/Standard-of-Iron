@@ -11,7 +11,7 @@ struct SampleFrame {
   const MovementTroopSample& sample;
   float dt{0.0F};
   float speed{0.0F};
-  bool has_previous{false};
+  const MovementTroopSample* previous{nullptr};
   bool new_order{false};
   bool active{false};
   bool locomotion{false};
@@ -63,7 +63,6 @@ private:
   float m_min_remaining{0.0F};
   bool m_has_min_remaining{false};
   float m_regression_seconds{0.0F};
-  std::uint64_t m_previous_revision{0};
 };
 
 class ObstructionDetector {
@@ -101,8 +100,6 @@ public:
 private:
   std::uint32_t m_repaths_in_order{0};
   std::uint32_t m_waypoint_regressions{0};
-  std::uint32_t m_previous_waypoint_index{0};
-  std::uint64_t m_previous_route_id{0};
 };
 
 class HeadingDetector {
@@ -115,9 +112,6 @@ private:
   void
   observe_oscillation(const SampleFrame& frame, const DetectorEnv& env, float delta);
 
-  float m_previous_yaw{0.0F};
-  bool m_has_previous_yaw{false};
-  bool m_previous_about_faced{false};
   float m_previous_angular_speed{0.0F};
   bool m_has_previous_angular_speed{false};
   float m_previous_heading_delta{0.0F};
@@ -151,7 +145,6 @@ public:
   void observe(const SampleFrame& frame, const DetectorEnv& env);
 
 private:
-  MovementOrderState m_previous_state{MovementOrderState::Idle};
   bool m_pending{false};
   float m_seconds{0.0F};
 };
@@ -164,11 +157,8 @@ private:
   void observe_mode_change(const SampleFrame& frame, const DetectorEnv& env);
   void observe_aspect_ratio(const SampleFrame& frame, const DetectorEnv& env);
 
-  TraversalLayoutMode m_previous_mode{TraversalLayoutMode::Normal};
-  bool m_has_previous_mode{false};
   std::uint32_t m_mode_changes{0};
   float m_mode_seconds{0.0F};
-  std::uint32_t m_previous_portal{0};
 };
 
 class StarvationDetector {
