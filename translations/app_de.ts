@@ -9266,6 +9266,30 @@ um die Vorschau zu sehen</translation>
         <source>Start the settlement (Enter)</source>
         <translation>Siedlung gründen (Enter)</translation>
     </message>
+    <message>
+        <source>My Maps</source>
+        <translation>Meine Karten</translation>
+    </message>
+    <message>
+        <source>Built-in</source>
+        <translation>Standard</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Editor</translation>
+    </message>
+    <message>
+        <source>Could not start the editor. Verify your game installation.</source>
+        <translation>Der Editor konnte nicht gestartet werden. Überprüfe die Spielinstallation.</translation>
+    </message>
+    <message>
+        <source>No playable maps yet. In the editor, choose File → Export to My Maps, then refresh.</source>
+        <translation>Noch keine spielbaren Karten. Wähle im Editor „File → Export to My Maps“ und aktualisiere die Liste.</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Aktualisieren</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>

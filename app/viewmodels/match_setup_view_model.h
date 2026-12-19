@@ -9,6 +9,7 @@
 #include <optional>
 
 #include "app/core/client_context.h"
+#include "game/map/map_catalog.h"
 
 namespace App::ViewModels {
 
@@ -29,6 +30,9 @@ private:
 class MatchSetupViewModel : public QObject {
   Q_OBJECT
 
+  Q_PROPERTY(QVariantList player_maps READ player_maps NOTIFY player_maps_changed)
+  Q_PROPERTY(
+      bool player_maps_loading READ player_maps_loading NOTIFY player_maps_changed)
   Q_PROPERTY(QVariantList maps READ maps NOTIFY maps_changed)
   Q_PROPERTY(bool maps_loading READ maps_loading NOTIFY maps_loading_changed)
   Q_PROPERTY(QVariantList nations READ nations CONSTANT)
@@ -59,6 +63,14 @@ public:
   void set_multiplayer(QObject* multiplayer) { m_multiplayer = multiplayer; }
 
   Q_INVOKABLE void start_loading_maps();
+  Q_INVOKABLE void refresh_player_maps();
+  [[nodiscard]] auto player_maps() const -> QVariantList {
+    return m_player_catalog.maps();
+  }
+  [[nodiscard]] auto player_maps_loading() const -> bool {
+    return m_player_catalog.isLoading();
+  }
+  Q_INVOKABLE bool open_map_editor();
   Q_INVOKABLE [[nodiscard]] QVariantList maps() const { return m_maps.maps(); }
   [[nodiscard]] auto maps_loading() const -> bool { return m_maps_loading; }
   [[nodiscard]] auto nations() const -> QVariantList;
@@ -131,6 +143,7 @@ public:
 
 signals:
   void maps_changed();
+  void player_maps_changed();
   void maps_loading_changed();
   void campaigns_changed();
   void missions_changed();
@@ -156,6 +169,7 @@ private:
   QObject* m_replay = nullptr;
   QObject* m_multiplayer = nullptr;
   MapList m_maps;
+  Game::Map::MapCatalog m_player_catalog;
   QVariantList m_missions;
   bool m_maps_loading = false;
   std::optional<App::Core::MatchLaunch> m_last_launch;

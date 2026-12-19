@@ -9272,6 +9272,30 @@ by zobaczyć podgląd</translation>
         <source>Start the settlement (Enter)</source>
         <translation>Załóż osadę (Enter)</translation>
     </message>
+    <message>
+        <source>My Maps</source>
+        <translation>Moje mapy</translation>
+    </message>
+    <message>
+        <source>Built-in</source>
+        <translation>Wbudowane</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Edytor</translation>
+    </message>
+    <message>
+        <source>Could not start the editor. Verify your game installation.</source>
+        <translation>Nie udało się uruchomić edytora. Sprawdź instalację gry.</translation>
+    </message>
+    <message>
+        <source>No playable maps yet. In the editor, choose File → Export to My Maps, then refresh.</source>
+        <translation>Brak map do gry. W edytorze wybierz „File → Export to My Maps”, a następnie odśwież listę.</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Odśwież</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>

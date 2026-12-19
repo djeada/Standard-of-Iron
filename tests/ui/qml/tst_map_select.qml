@@ -41,6 +41,27 @@ TestCase {
         return screen;
     }
 
+    function test_player_maps_switch_and_refresh_clear_stale_paths() {
+        var screen = make_screen(two_slot_map);
+        var local = [{
+                "name": "My battlefield",
+                "path": "/tmp/player/map-custom.json",
+                "player_ids": [1, 2],
+                "playerCount": 2
+            }];
+        screen.choose_catalog(true);
+        screen.player_maps = local;
+        tryCompare(screen, "selected_map_path", local[0].path);
+        verify(screen.can_start());
+        screen.player_maps = [];
+        screen.choose_catalog(true);
+        compare(screen.selected_map_path, "");
+        verify(!screen.can_start());
+        screen.choose_catalog(false);
+        tryCompare(screen, "selected_map_path", two_slot_map[0].path);
+        screen.destroy();
+    }
+
     function test_selecting_a_two_slot_map_seats_a_human_and_an_opponent() {
         var screen = make_screen(two_slot_map);
         compare(screen.roster.count, 2, "one human and one CPU should be seated");

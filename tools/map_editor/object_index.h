@@ -3,6 +3,8 @@
 #include <QPointF>
 #include <QSet>
 #include <QString>
+#include <QStringList>
+#include <QStringView>
 #include <QVector>
 
 #include <cstdint>
@@ -35,6 +37,7 @@ struct ObjectEntry {
   // The generator stage id recorded in "generated", empty when authored.
   QString generated_stage;
   std::optional<QPointF> at;
+  [[nodiscard]] auto search_text() const -> QString;
 };
 
 enum class Provenance : std::uint8_t {
@@ -55,6 +58,19 @@ struct ObjectFilter {
   Provenance provenance = Provenance::Any;
   // When set, only these elements (e.g. those the Problems check names).
   std::optional<QSet<ElementRef>> only;
+};
+
+// Parse the query once per filter change. The explorer can retain each
+// entry's search text alongside its tree row until the next document edit.
+class ObjectMatcher {
+public:
+  explicit ObjectMatcher(const ObjectFilter& filter);
+  [[nodiscard]] auto matches(const ObjectEntry& entry,
+                             QStringView search_text = {}) const -> bool;
+
+private:
+  ObjectFilter m_filter;
+  QStringList m_words;
 };
 
 [[nodiscard]] auto index_objects(const MapData& map) -> QVector<ObjectEntry>;

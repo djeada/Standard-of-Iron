@@ -54,6 +54,11 @@ QPointF snap_pos(const QPointF& gp) {
   return {std::round(gp.x()), std::round(gp.y())};
 }
 
+auto clamp_delta(const QPointF& delta, const QRectF& limits) -> QPointF {
+  return {std::clamp(delta.x(), limits.left(), limits.right()),
+          std::clamp(delta.y(), limits.top(), limits.bottom())};
+}
+
 auto axis_aligned_endpoint(const QVector2D& anchor, QVector2D candidate) -> QVector2D {
   const QVector2D delta = candidate - anchor;
   if (std::abs(delta.x()) >= std::abs(delta.y())) {
@@ -207,14 +212,17 @@ void MapCanvas::set_map_data(MapData* data) {
   cancel_pointer_gesture();
   m_is_placing_linear = false;
   m_map_data = data;
+  m_geometry = {};
   m_selection.clear();
   m_selected_refs.clear();
   m_front_order.clear();
   m_back_order.clear();
+  m_order_overrides.clear();
   m_element_counts.fill(0);
   m_backdrop = {};
   if (m_map_data != nullptr) {
     connect(m_map_data, &MapData::data_changed, this, [this]() {
+      m_geometry.ready = false;
       if (m_gesture == PointerGesture::Move) {
         cancel_pointer_gesture();
       }
@@ -254,6 +262,7 @@ void MapCanvas::drop_stale_view_state() {
 
   m_front_order.clear();
   m_back_order.clear();
+  m_order_overrides.clear();
 
   const int before = static_cast<int>(m_selection.size());
   m_selection.removeIf([this](const ElementRef& ref) {
@@ -280,6 +289,9 @@ void MapCanvas::set_mission_data(MissionData* data) {
 }
 
 void MapCanvas::set_current_tool(ToolType tool) {
+  if (m_inspecting_path) {
+    emit path_inspection_cancelled();
+  }
   cancel_pointer_gesture();
   m_current_tool = tool;
   m_is_placing_linear = false;
@@ -304,6 +316,10 @@ void MapCanvas::update_canvas_cursor(const QPoint& pos) {
     return;
   }
 
+  if (m_inspecting_path && !m_space_pan_active) {
+    setCursor(Qt::CrossCursor);
+    return;
+  }
   if (m_space_pan_active || m_read_only) {
     setCursor(Qt::OpenHandCursor);
     return;
@@ -560,7 +576,20 @@ void MapCanvas::set_problem_markers(QVector<ProblemMarker> markers) {
   update();
 }
 
-void MapCanvas::set_overlay_image(QImage image, QRectF document_rect) {
+void MapCanvas::set_inspecting_path(bool enabled) {
+  cancel_pointer_gesture();
+  if (enabled) {
+    clear_tool();
+  }
+  m_inspecting_path = enabled;
+  update_canvas_cursor(m_last_mouse_pos);
+  update();
+}
+
+void MapCanvas::set_overlay_image(QImage image,
+                                  QRectF document_rect,
+                                  QVector<SpawnFootprint> spawns) {
+  m_overlay_spawns = std::move(spawns);
   m_overlay_image = std::move(image);
   m_overlay_rect = document_rect;
   update();
@@ -573,7 +602,7 @@ void MapCanvas::set_route_preview(QVector<QPointF> route, bool reachable) {
 }
 
 void MapCanvas::set_view_state(const ViewState& view) {
-  m_zoom = view.zoom;
+  m_zoom = std::clamp(view.zoom, min_zoom, max_zoom);
   m_pan_offset = view.pan;
   emit zoom_changed(m_zoom);
   update();
@@ -863,7 +892,7 @@ void MapCanvas::nudge_selection(const QPointF& delta_cells) {
   }
 
   const QVector<ElementSnapshot> before = selected_snapshots();
-  const QPointF delta = clamp_group_delta(before, delta_cells);
+  const QPointF delta = clamp_delta(delta_cells, group_delta_limits(before));
   if (delta.isNull()) {
     return;
   }
@@ -877,12 +906,7 @@ void MapCanvas::nudge_selection(const QPointF& delta_cells) {
           : QStringLiteral("Move %1 elements").arg(m_selection.size()));
 }
 
-QPointF MapCanvas::clamp_group_delta(const QVector<ElementSnapshot>& snaps,
-                                     const QPointF& delta) const {
-  if (m_map_data == nullptr) {
-    return delta;
-  }
-
+QRectF MapCanvas::group_delta_limits(const QVector<ElementSnapshot>& snaps) const {
   const QRectF bounds = map_coordinate_bounds();
   double min_dx = std::numeric_limits<double>::lowest();
   double max_dx = std::numeric_limits<double>::max();
@@ -903,7 +927,7 @@ QPointF MapCanvas::clamp_group_delta(const QVector<ElementSnapshot>& snaps,
   if (min_dx > max_dx || min_dy > max_dy) {
     return {};
   }
-  return {std::clamp(delta.x(), min_dx, max_dx), std::clamp(delta.y(), min_dy, max_dy)};
+  return {QPointF(min_dx, min_dy), QPointF(max_dx, max_dy)};
 }
 
 void MapCanvas::bring_selection_to_front() {
@@ -914,6 +938,7 @@ void MapCanvas::bring_selection_to_front() {
     m_back_order.removeAll(ref);
     m_front_order.removeAll(ref);
     m_front_order.append(ref);
+    m_order_overrides.insert(ref);
   }
   emit action_feedback(QStringLiteral("Brought %1 element(s) to front (view only).")
                            .arg(m_selection.size()));
@@ -928,6 +953,7 @@ void MapCanvas::send_selection_to_back() {
     m_front_order.removeAll(ref);
     m_back_order.removeAll(ref);
     m_back_order.prepend(ref);
+    m_order_overrides.insert(ref);
   }
   emit action_feedback(QStringLiteral("Sent %1 element(s) to back (view only).")
                            .arg(m_selection.size()));
@@ -940,6 +966,7 @@ void MapCanvas::reset_draw_order() {
   }
   m_front_order.clear();
   m_back_order.clear();
+  m_order_overrides.clear();
   emit action_feedback(QStringLiteral("Restored the default draw order."));
   update();
 }
@@ -1045,7 +1072,17 @@ MapCanvas::MoveHandle MapCanvas::move_handle_at(const QPoint& pos) const {
 
 const ElementSnapshot* MapCanvas::drag_preview(const ElementRef& ref) const {
   const auto it = m_drag_indices.constFind(ref);
-  return it != m_drag_indices.cend() ? &m_drag_after.at(it.value()) : nullptr;
+  if (it == m_drag_indices.cend()) {
+    return nullptr;
+  }
+  // Pointer motion changes one offset. Materialise only the previews actually
+  // painted, then resolve the rest once on release, even if no paint occurred.
+  const qsizetype i = it.value();
+  if (m_active_handle == MoveHandle::Whole && m_preview_offsets.at(i) != m_drag_delta) {
+    m_drag_after[i] = ElementOps::translated(m_drag_before.at(i), m_drag_delta);
+    m_preview_offsets[i] = m_drag_delta;
+  }
+  return &m_drag_after.at(i);
 }
 
 void MapCanvas::begin_move(MoveHandle handle, const QPoint& pos) {
@@ -1054,9 +1091,13 @@ void MapCanvas::begin_move(MoveHandle handle, const QPoint& pos) {
   m_drag_press_grid = map_to_grid(pos);
   m_drag_before = selected_snapshots();
   m_drag_after = m_drag_before;
+  m_drag_delta = {};
+  m_drag_limits = group_delta_limits(m_drag_before);
+  m_preview_offsets.fill(QPointF(), m_selection.size());
+  m_drag_indices.reserve(m_selection.size());
   for (qsizetype i = 0; i < m_selection.size(); ++i) {
     const ElementRef ref = m_selection[i];
-    const auto* line = std::get_if<LinearElement>(&m_drag_before[i]);
+    const auto* line = std::get_if<LinearElement>(&m_drag_before.at(i));
     m_drag_changes_terrain |= ref.kind == LayerTerrain ||
                               (line != nullptr && line->type != QLatin1String("wall"));
     m_drag_indices.insert(ref, i);
@@ -1083,10 +1124,11 @@ void MapCanvas::update_move(const QPoint& pos, bool snap) {
   const QPointF raw_delta = map_to_grid(pos) - m_drag_press_grid;
   const QPointF delta = snap ? snap_pos(raw_delta) : raw_delta;
   if (m_active_handle == MoveHandle::Whole) {
-    const QPointF clamped = clamp_group_delta(m_drag_before, delta);
-    for (qsizetype i = 0; i < m_drag_before.size(); ++i) {
-      m_drag_after[i] = ElementOps::translated(m_drag_before[i], clamped);
+    const QPointF clamped = clamp_delta(delta, m_drag_limits);
+    if (m_drag_delta == clamped) {
+      return;
     }
+    m_drag_delta = clamped;
   } else {
     LinearElement line = std::get<LinearElement>(m_drag_before.back());
     const bool start = m_active_handle == MoveHandle::Start;
@@ -1110,10 +1152,11 @@ void MapCanvas::finish_move() {
   QVector<ElementSnapshot> before;
   QVector<ElementSnapshot> after;
   for (qsizetype i = 0; i < m_drag_before.size(); ++i) {
-    if (ElementOps::has_moved(m_drag_before[i], m_drag_after[i])) {
-      refs.append(m_selection[i]);
-      before.append(m_drag_before[i]);
-      after.append(m_drag_after[i]);
+    const auto* preview = drag_preview(m_selection.at(i));
+    if (preview != nullptr && ElementOps::has_moved(m_drag_before.at(i), *preview)) {
+      refs.append(m_selection.at(i));
+      before.append(m_drag_before.at(i));
+      after.append(*preview);
     }
   }
   cancel_pointer_gesture();
@@ -1141,6 +1184,7 @@ void MapCanvas::cancel_pointer_gesture() {
   m_drag_indices.clear();
   m_drag_before.clear();
   m_drag_after.clear();
+  m_preview_offsets.clear();
   m_drag_dist_reached = false;
   m_drag_changes_terrain = false;
   if (was_moving) {
@@ -1153,6 +1197,10 @@ void MapCanvas::mousePressEvent(QMouseEvent* event) {
   m_pointer_inside = true;
 
   if (event->button() == Qt::RightButton) {
+    if (m_inspecting_path) {
+      emit path_inspection_cancelled();
+      return;
+    }
     if (m_gesture == PointerGesture::Move) {
       cancel_pointer_gesture();
       update_canvas_cursor(pos);
@@ -1187,8 +1235,10 @@ void MapCanvas::mousePressEvent(QMouseEvent* event) {
   m_press_pos = pos;
   m_gesture_button = event->button();
 
-  if (is_forced_pan_gesture(event) || m_read_only ||
-      (edits_paused() && m_current_tool != ToolType::Select)) {
+  if (m_inspecting_path && !is_forced_pan_gesture(event)) {
+    m_gesture = PointerGesture::Click;
+  } else if (is_forced_pan_gesture(event) || m_read_only ||
+             (edits_paused() && m_current_tool != ToolType::Select)) {
     m_gesture = PointerGesture::Pan;
   } else {
     const bool extend = event->modifiers().testFlag(Qt::ShiftModifier);
@@ -1231,6 +1281,8 @@ void MapCanvas::mouseReleaseEvent(QMouseEvent* event) {
   } else if (m_gesture == PointerGesture::Click) {
     if (moved) {
       pan_by(pos - m_press_pos);
+    } else if (m_inspecting_path) {
+      emit path_point_requested(map_to_grid(pos));
     } else if (m_current_tool == ToolType::Select) {
       const ElementRef hit = hit_test(pos);
       if (!m_selected_refs.contains(hit)) {
@@ -1274,7 +1326,7 @@ void MapCanvas::mouseMoveEvent(QMouseEvent* event) {
     update();
   } else if (m_gesture == PointerGesture::Move) {
     update_move(pos, snap);
-  } else if (m_gesture == PointerGesture::None && !m_read_only &&
+  } else if (m_gesture == PointerGesture::None && !m_read_only && !m_inspecting_path &&
              (m_current_tool == ToolType::Select ||
               m_current_tool == ToolType::Eraser)) {
     const MoveHandle handle = move_handle_at(pos);
@@ -1537,7 +1589,7 @@ bool MapCanvas::event(QEvent* event) {
       update_canvas_cursor(m_last_mouse_pos);
       update();
     }
-  } else if (event->type() == QEvent::ToolTip) {
+  } else if (event->type() == QEvent::ToolTip && !m_inspecting_path) {
     auto* help_event = static_cast<QHelpEvent*>(event);
     const MoveHandle handle = move_handle_at(help_event->pos());
     QString text;
@@ -1570,7 +1622,7 @@ void MapCanvas::leaveEvent(QEvent* event) {
 }
 
 void MapCanvas::mouseDoubleClickEvent(QMouseEvent* event) {
-  if (event->button() != Qt::LeftButton || !edit_available() ||
+  if (m_inspecting_path || event->button() != Qt::LeftButton || !edit_available() ||
       m_current_tool != ToolType::Select || is_forced_pan_gesture(event) ||
       move_handle_at(event->pos()) != MoveHandle::None) {
     return;
@@ -1613,22 +1665,22 @@ ElementRef MapCanvas::hit_test(const QPoint& pos) const {
     return result;
   }
 
+  prepare_geometry();
   const auto& linear = m_map_data->linear_elements();
   if (layer_visible(LayerLinear)) {
     double closest = std::numeric_limits<double>::infinity();
-    for (int i = linear.size() - 1; i >= 0; --i) {
-      const auto& line = linear[i];
-      if (line.type == QLatin1String("ford") || is_fordable_river(line)) {
-        const QRectF marker = ford_marker_bounds(line);
-        if (!marker.contains(pos)) {
-          continue;
-        }
-        const QPointF delta = marker.center() - pos;
-        const double distance = std::hypot(delta.x(), delta.y());
-        if (distance < closest) {
-          result = {LayerLinear, i};
-          closest = distance;
-        }
+    for (auto it = m_geometry.crossings.crbegin(); it != m_geometry.crossings.crend();
+         ++it) {
+      const int i = *it;
+      const QRectF marker = ford_marker_bounds(linear[i]);
+      if (!marker.contains(pos)) {
+        continue;
+      }
+      const QPointF delta = marker.center() - pos;
+      const double distance = std::hypot(delta.x(), delta.y());
+      if (distance < closest) {
+        result = {LayerLinear, i};
+        closest = distance;
       }
     }
     if (result.is_valid()) {
@@ -1636,6 +1688,7 @@ ElementRef MapCanvas::hit_test(const QPoint& pos) const {
     }
   }
 
+  const auto candidates = pick_candidates(pos);
   const QVector2D cursor(static_cast<float>(pos.x()), static_cast<float>(pos.y()));
   const float point_hit_radius_px = static_cast<float>(marker_radius_px()) + 4.0F;
   float best_dist = std::numeric_limits<float>::infinity();
@@ -1658,7 +1711,7 @@ ElementRef MapCanvas::hit_test(const QPoint& pos) const {
   };
 
   const auto& troop_spawns = m_map_data->troop_spawns();
-  for (int i = troop_spawns.size() - 1; i >= 0; --i) {
+  for (int i : candidates[LayerTroopSpawn]) {
     const auto& elem = troop_spawns[i];
     const QPoint center = grid_to_widget(elem.x, elem.z);
     const QVector2D center_vec(static_cast<float>(center.x()),
@@ -1667,7 +1720,7 @@ ElementRef MapCanvas::hit_test(const QPoint& pos) const {
   }
 
   const auto& undead_zones = m_map_data->undead_zones();
-  for (int i = undead_zones.size() - 1; i >= 0; --i) {
+  for (int i : candidates[LayerUndeadZone]) {
     const auto& elem = undead_zones[i];
     const QPoint center = grid_to_widget(elem.x, elem.z);
     const QVector2D center_vec(static_cast<float>(center.x()),
@@ -1677,7 +1730,7 @@ ElementRef MapCanvas::hit_test(const QPoint& pos) const {
   }
 
   const auto& forests = m_map_data->forests();
-  for (int i = forests.size() - 1; i >= 0; --i) {
+  for (int i : candidates[LayerForest]) {
     const auto& elem = forests[i];
     const QPoint center = grid_to_widget(elem.x, elem.z);
     const QVector2D center_vec(static_cast<float>(center.x()),
@@ -1691,7 +1744,7 @@ ElementRef MapCanvas::hit_test(const QPoint& pos) const {
   }
 
   const auto& wildlife_areas = m_map_data->wildlife_areas();
-  for (int i = wildlife_areas.size() - 1; i >= 0; --i) {
+  for (int i : candidates[LayerWildlifeArea]) {
     const auto& elem = wildlife_areas[i];
     const QPoint center = grid_to_widget(elem.x, elem.z);
     const QVector2D center_vec(static_cast<float>(center.x()),
@@ -1705,7 +1758,7 @@ ElementRef MapCanvas::hit_test(const QPoint& pos) const {
   }
 
   const auto& structures = m_map_data->structures();
-  for (int i = structures.size() - 1; i >= 0; --i) {
+  for (int i : candidates[LayerStructure]) {
     const auto& elem = structures[i];
     const QPoint center = grid_to_widget(elem.x, elem.z);
     const QVector2D center_vec(static_cast<float>(center.x()),
@@ -1720,7 +1773,7 @@ ElementRef MapCanvas::hit_test(const QPoint& pos) const {
   }
 
   const auto& world_props = m_map_data->world_props();
-  for (int i = world_props.size() - 1; i >= 0; --i) {
+  for (int i : candidates[LayerWorldProp]) {
     const auto& elem = world_props[i];
     const QPoint center = grid_to_widget(elem.x, elem.z);
     const QVector2D center_vec(static_cast<float>(center.x()),
@@ -1729,17 +1782,22 @@ ElementRef MapCanvas::hit_test(const QPoint& pos) const {
   }
 
   const auto& terrain = m_map_data->terrain_elements();
-  for (int i = terrain.size() - 1; i >= 0; --i) {
+  for (int i : candidates[LayerTerrain]) {
     const auto& elem = terrain[i];
     const QPoint center = grid_to_widget(elem.x, elem.z);
     const QVector2D center_vec(static_cast<float>(center.x()),
                                static_cast<float>(center.y()));
-    consider_hit(0, i, (cursor - center_vec).length(), terrain_hit_radius_px(elem), 3);
+    const float radius = m_geometry.terrain_radii.at(i) * grid_cell_size * m_zoom;
+    consider_hit(LayerTerrain,
+                 i,
+                 (cursor - center_vec).length(),
+                 std::max(point_hit_radius_px, std::round(radius) + 4.0F),
+                 3);
   }
 
-  for (int i = linear.size() - 1; i >= 0; --i) {
+  for (int i : candidates[LayerLinear]) {
     const auto& elem = linear[i];
-    const QPolygonF path = linear_polyline_px(elem);
+    const QPolygonF path = linear_polyline_px(i, elem);
     if (path.size() < 2) {
       continue;
     }
@@ -2032,6 +2090,11 @@ void MapCanvas::erase_at_position(const QPoint& pos) {
 }
 
 void MapCanvas::keyPressEvent(QKeyEvent* event) {
+  if (m_inspecting_path && event->key() == Qt::Key_Escape) {
+    emit path_inspection_cancelled();
+    event->accept();
+    return;
+  }
   if (m_read_only) {
     QWidget::keyPressEvent(event);
     return;

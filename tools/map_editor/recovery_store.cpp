@@ -93,10 +93,14 @@ auto read_snapshot(const QString& directory) -> Snapshot {
       continue;
     }
     document.original_path = entry.value(QStringLiteral("original_path")).toString();
-    document.snapshot_path =
-        QDir(directory).filePath(entry.value(QStringLiteral("file")).toString());
+    document.snapshot_path = QDir(directory).filePath(file_name(document.kind));
+    if (entry.value(QStringLiteral("file")).toString() != file_name(document.kind) ||
+        QFileInfo(document.snapshot_path).isSymLink()) {
+      snapshot.damage = QStringLiteral("the document path is invalid");
+      continue;
+    }
     QFile file(document.snapshot_path);
-    if (!file.open(QIODevice::ReadOnly)) {
+    if (!file.open(QIODevice::ReadOnly) || file.size() > k_max_snapshot_bytes) {
       snapshot.damage = QStringLiteral("%1 is missing")
                             .arg(QFileInfo(document.snapshot_path).fileName());
       continue;
@@ -174,7 +178,7 @@ Session::~Session() {
   }
   // A session that never held unsaved work leaves nothing behind.
   if (!has_snapshot()) {
-    QDir(m_directory).removeRecursively();
+    QDir().rmdir(m_directory);
   }
 }
 
@@ -257,23 +261,28 @@ auto find_orphans(const QString& root) -> QVector<Snapshot> {
   QVector<Snapshot> orphans;
   const QDir directory(root);
   const QDateTime now = QDateTime::currentDateTimeUtc();
-  for (const QFileInfo& entry : directory.entryInfoList(
-           {QStringLiteral("session-*")}, QDir::Dirs | QDir::NoDotAndDotDot)) {
+  for (const QFileInfo& entry :
+       directory.entryInfoList({QStringLiteral("session-*")},
+                               QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks)) {
+    if (QUuid::fromString(entry.fileName().mid(8)).isNull()) {
+      continue;
+    }
     const QString path = entry.absoluteFilePath();
     auto lock = make_lock(path);
     if (!lock->tryLock(0)) {
       continue;
     }
     lock->unlock();
-    if (!QFileInfo::exists(QDir(path).filePath(k_manifest))) {
-      QDir(path).removeRecursively();
+    const QFileInfo manifest(QDir(path).filePath(k_manifest));
+    if (!manifest.isFile() || manifest.isSymLink()) {
+      QDir().rmdir(path);
       continue;
     }
     Snapshot snapshot = read_snapshot(path);
     const QDateTime stamp =
         snapshot.saved_at.isValid() ? snapshot.saved_at : entry.lastModified().toUTC();
     if (stamp.daysTo(now) > k_orphan_lifetime_days) {
-      QDir(path).removeRecursively();
+      discard(path);
       continue;
     }
     if (!snapshot.saved_at.isValid()) {
@@ -288,7 +297,17 @@ auto find_orphans(const QString& root) -> QVector<Snapshot> {
 }
 
 void discard(const QString& directory) {
-  QDir(directory).removeRecursively();
+  const QFileInfo folder(directory);
+  if (folder.isSymLink() || !folder.fileName().startsWith(QStringLiteral("session-")) ||
+      QUuid::fromString(folder.fileName().mid(8)).isNull()) {
+    return;
+  }
+  const QDir dir(directory);
+  QFile::remove(dir.filePath(k_manifest));
+  for (const Kind kind : {Kind::Map, Kind::Mission, Kind::Campaign}) {
+    QFile::remove(dir.filePath(file_name(kind)));
+  }
+  QDir().rmdir(directory);
 }
 
 } // namespace MapEditor::Recovery

@@ -1,4 +1,10 @@
+#include <QEventLoop>
+#include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTemporaryDir>
+#include <QTimer>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -63,4 +69,55 @@ TEST(MapCatalogTest, ConventionalMapsFixNoNation) {
 
   ASSERT_FALSE(entry.isEmpty());
   EXPECT_TRUE(entry.value(QStringLiteral("city_nations")).toMap().isEmpty());
+}
+
+TEST(MapCatalogTest, OnlySupportedLocalExportsAppearInMyMaps) {
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+  QFile input(QStringLiteral("assets/maps/map_rivers.json"));
+  ASSERT_TRUE(input.open(QIODevice::ReadOnly));
+  auto map = QJsonDocument::fromJson(input.readAll()).object();
+  const auto put = [&](const QString& name, const QJsonObject& root) {
+    QFile file(dir.filePath(name));
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    const auto bytes = QJsonDocument(root).toJson();
+    ASSERT_EQ(file.write(bytes), bytes.size());
+  };
+  put(QStringLiteral("draft.json"), map);
+  map["player_map_version"] = 2;
+  put(QStringLiteral("future.json"), map);
+  map["player_map_version"] = 1;
+  map["name"] = QStringLiteral("The crossing");
+  map["thumbnail"] = QStringLiteral("file:///private-image");
+  put(QStringLiteral("map_rivers.json"), map);
+  map["grid"] = QJsonObject{{"width", 50000}, {"height", 50000}};
+  put(QStringLiteral("oversize.json"), map);
+#ifndef Q_OS_WIN
+  ASSERT_TRUE(QFile::link(dir.filePath(QStringLiteral("map_rivers.json")),
+                          dir.filePath(QStringLiteral("link.json"))));
+#endif
+  Game::Map::MapCatalog catalog;
+  QEventLoop loop;
+  QObject::connect(
+      &catalog, &Game::Map::MapCatalog::all_maps_loaded, &loop, &QEventLoop::quit);
+  QTimer::singleShot(5000, &loop, &QEventLoop::quit);
+  catalog.load_player_maps_async(dir.path());
+  EXPECT_TRUE(catalog.isLoading());
+  EXPECT_TRUE(catalog.maps().isEmpty());
+  loop.exec();
+  ASSERT_FALSE(catalog.isLoading());
+  const auto maps = catalog.maps();
+  ASSERT_EQ(maps.size(), 1);
+  const auto entry = maps.first().toMap();
+  EXPECT_EQ(entry.value("path").toString(),
+            dir.filePath(QStringLiteral("map_rivers.json")));
+  EXPECT_EQ(entry.value("name").toString(), QStringLiteral("The crossing"));
+  EXPECT_TRUE(entry.value("thumbnail").toString().isEmpty());
+  EXPECT_EQ(entry.value("player_ids").toList().size(), 2);
+  ASSERT_TRUE(QFile::remove(dir.filePath(QStringLiteral("map_rivers.json"))));
+  catalog.load_player_maps_async(dir.path());
+  EXPECT_TRUE(catalog.maps().isEmpty());
+  loop.exec();
+  EXPECT_FALSE(catalog.isLoading());
+  EXPECT_TRUE(catalog.maps().isEmpty());
 }

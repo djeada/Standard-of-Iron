@@ -163,6 +163,36 @@ TEST(Playtest, PruningSparesTheFoldersARunningGameReads) {
   EXPECT_FALSE(QDir(finished.directory).exists());
 }
 
+TEST(Playtest, PruningPreservesUnrelatedFoldersAndPlayerFiles) {
+  QTemporaryDir base;
+  ASSERT_TRUE(base.isValid());
+  const QString root = awkward_root(base);
+  Playtest::Request request;
+  request.map_json = bytes(two_sided_map());
+  const auto snapshot = Playtest::write_snapshot(request, root);
+  ASSERT_TRUE(snapshot.ok());
+  ASSERT_TRUE(QDir(root).mkdir(QStringLiteral("drafts")));
+  const QString draft = QDir(snapshot.directory).filePath(QStringLiteral("notes.txt"));
+  QFile note(draft);
+  ASSERT_TRUE(note.open(QIODevice::WriteOnly));
+  note.close();
+#ifndef Q_OS_WIN
+  const QString linked = QDir(root).filePath(QStringLiteral("20000101-000000-000-1-2"));
+  const QString personal = QDir(root).filePath(QStringLiteral("drafts/map.json"));
+  QFile map(personal);
+  ASSERT_TRUE(map.open(QIODevice::WriteOnly));
+  map.close();
+  ASSERT_TRUE(QFile::link(QDir(root).filePath(QStringLiteral("drafts")), linked));
+#endif
+  Playtest::prune_snapshots(root, {}, 0);
+  EXPECT_TRUE(QDir(root).exists(QStringLiteral("drafts")));
+  EXPECT_TRUE(QFileInfo::exists(draft));
+  EXPECT_FALSE(QFileInfo::exists(snapshot.map_path));
+#ifndef Q_OS_WIN
+  EXPECT_TRUE(QFileInfo::exists(personal));
+#endif
+}
+
 TEST(Playtest, AGameThatCannotStartIsReportedAndItsSnapshotRemoved) {
   QTemporaryDir base;
   Playtest::Request request;

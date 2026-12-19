@@ -1,11 +1,14 @@
 #include "app/viewmodels/match_setup_view_model.h"
 
+#include <QCoreApplication>
 #include <QDebug>
+#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPointF>
+#include <QProcess>
 #include <QSet>
 #include <QVector>
 
@@ -18,6 +21,7 @@
 #include "game/game_config.h"
 #include "game/map/map_catalog.h"
 #include "game/map/mission_catalog.h"
+#include "game/map/player_maps.h"
 #include "game/mission/campaign_manager.h"
 #include "game/mission/difficulty_profile.h"
 #include "game/mission/mission_commander_setup.h"
@@ -99,6 +103,24 @@ MatchSetupViewModel::MatchSetupViewModel(const App::Core::ClientContext& context
     : QObject(parent)
     , m_context(context)
     , m_host(host) {
+  connect(&m_player_catalog,
+          &Game::Map::MapCatalog::loading_changed,
+          this,
+          &MatchSetupViewModel::player_maps_changed);
+}
+
+void MatchSetupViewModel::refresh_player_maps() {
+  m_player_catalog.load_player_maps_async(Game::Map::PlayerMaps::directory());
+}
+
+auto MatchSetupViewModel::open_map_editor() -> bool {
+  const QDir bin(QCoreApplication::applicationDirPath());
+#ifdef Q_OS_WIN
+  const auto editor = bin.filePath(QStringLiteral("map_editor.exe"));
+#else
+  const auto editor = bin.filePath(QStringLiteral("map_editor"));
+#endif
+  return QProcess::startDetached(editor, {}, bin.absolutePath());
 }
 
 void MatchSetupViewModel::start_loading_maps() {

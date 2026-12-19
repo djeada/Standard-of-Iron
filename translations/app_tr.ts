@@ -9260,6 +9260,30 @@ bir harita seç</translation>
         <source>Start the settlement (Enter)</source>
         <translation>Yerleşimi kur (Enter)</translation>
     </message>
+    <message>
+        <source>My Maps</source>
+        <translation>Haritalarım</translation>
+    </message>
+    <message>
+        <source>Built-in</source>
+        <translation>Yerleşik</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Editör</translation>
+    </message>
+    <message>
+        <source>Could not start the editor. Verify your game installation.</source>
+        <translation>Editör başlatılamadı. Oyun kurulumunu kontrol edin.</translation>
+    </message>
+    <message>
+        <source>No playable maps yet. In the editor, choose File → Export to My Maps, then refresh.</source>
+        <translation>Henüz oynanabilir harita yok. Editörde “File → Export to My Maps” seçeneğini belirleyin ve listeyi yenileyin.</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Yenile</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>

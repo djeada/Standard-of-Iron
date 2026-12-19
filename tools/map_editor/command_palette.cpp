@@ -4,6 +4,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QSignalBlocker>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -86,7 +87,9 @@ CommandPalette::CommandPalette(QWidget* parent)
 
 void CommandPalette::set_entries(QVector<PaletteEntry> entries) {
   m_entries = std::move(entries);
-  refilter();
+  if (isVisible()) {
+    refilter();
+  }
 }
 
 void CommandPalette::open_with(const QString& text) {
@@ -94,7 +97,10 @@ void CommandPalette::open_with(const QString& text) {
     const QRect area = parentWidget()->window()->geometry();
     move(area.center().x() - (width() / 2), area.top() + 90);
   }
-  m_input->setText(text);
+  {
+    const QSignalBlocker blocker(m_input);
+    m_input->setText(text);
+  }
   refilter();
   show();
   raise();

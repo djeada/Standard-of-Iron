@@ -186,3 +186,25 @@ TEST(Recovery, TheEnvironmentCanSwitchRecoveryOffAndMoveIt) {
   qunsetenv("SOI_EDITOR_RECOVERY_DIR");
   EXPECT_TRUE(Recovery::recovery_root().endsWith(QStringLiteral("recovery")));
 }
+
+TEST(Recovery, ScanningAndDiscardLeaveUnrelatedFilesAlone) {
+  QTemporaryDir base;
+  ASSERT_TRUE(base.isValid());
+  const QString root = awkward_root(base);
+  const QString unrelated = QDir(root).filePath(QStringLiteral("session-notes"));
+  ASSERT_TRUE(QDir().mkpath(unrelated));
+  QString saved;
+  {
+    Recovery::Session session(root, QStringLiteral("1.0"));
+    ASSERT_TRUE(session.save({{Kind::Map, {}, map_bytes(QStringLiteral("A")), {}}}));
+    saved = session.directory();
+  }
+  QFile notes(QDir(saved).filePath(QStringLiteral("notes.txt")));
+  ASSERT_TRUE(notes.open(QIODevice::WriteOnly));
+  notes.close();
+  ASSERT_EQ(Recovery::find_orphans(root).size(), 1);
+  Recovery::discard(saved);
+  EXPECT_TRUE(Recovery::find_orphans(root).isEmpty());
+  EXPECT_TRUE(QDir(unrelated).exists());
+  EXPECT_TRUE(notes.exists());
+}

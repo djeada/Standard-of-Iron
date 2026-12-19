@@ -66,20 +66,18 @@ auto fill_from(const ElementSnapshot& snap, ObjectEntry& entry) {
       snap);
 }
 
-auto haystack(const ObjectEntry& entry) -> QString {
-  QStringList parts = {
-      entry.category, entry.type, entry.name, entry.id, entry.nation, entry.stage};
-  if (entry.player_id > 0) {
-    parts.append(QStringLiteral("player %1 p%1").arg(entry.player_id));
-  } else if (entry.player_id == 0) {
+} // namespace
+
+auto ObjectEntry::search_text() const -> QString {
+  QStringList parts = {category, type, name, id, nation, stage};
+  if (player_id > 0) {
+    parts.append(QStringLiteral("player %1 p%1").arg(player_id));
+  } else if (player_id == 0) {
     parts.append(QStringLiteral("neutral"));
   }
-  parts.append(entry.generated ? QStringLiteral("generated")
-                               : QStringLiteral("authored"));
+  parts.append(generated ? QStringLiteral("generated") : QStringLiteral("authored"));
   return parts.join(QLatin1Char(' '));
 }
-
-} // namespace
 
 auto index_objects(const MapData& map) -> QVector<ObjectEntry> {
   QVector<ObjectEntry> entries;
@@ -104,7 +102,14 @@ auto index_objects(const MapData& map) -> QVector<ObjectEntry> {
   return entries;
 }
 
-auto matches(const ObjectEntry& entry, const ObjectFilter& filter) -> bool {
+ObjectMatcher::ObjectMatcher(const ObjectFilter& filter)
+    : m_filter(filter)
+    , m_words(filter.text.trimmed().split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+}
+
+auto ObjectMatcher::matches(const ObjectEntry& entry,
+                            QStringView search_text) const -> bool {
+  const auto& filter = m_filter;
   if (filter.kind >= 0 && entry.ref.kind != filter.kind) {
     return false;
   }
@@ -127,22 +132,30 @@ auto matches(const ObjectEntry& entry, const ObjectFilter& filter) -> bool {
   if (filter.only.has_value() && !filter.only->contains(entry.ref)) {
     return false;
   }
-  const QString text = filter.text.trimmed();
-  if (text.isEmpty()) {
+  if (m_words.isEmpty()) {
     return true;
   }
-  const QString searched = haystack(entry);
-  const QStringList words = text.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-  return std::all_of(words.begin(), words.end(), [&searched](const QString& word) {
-    return searched.contains(word, Qt::CaseInsensitive);
-  });
+  QString local;
+  if (search_text.isNull()) {
+    local = entry.search_text();
+    search_text = local;
+  }
+  return std::all_of(
+      m_words.cbegin(), m_words.cend(), [search_text](const QString& word) {
+        return search_text.contains(word, Qt::CaseInsensitive);
+      });
+}
+
+auto matches(const ObjectEntry& entry, const ObjectFilter& filter) -> bool {
+  return ObjectMatcher(filter).matches(entry);
 }
 
 auto filter_objects(const QVector<ObjectEntry>& entries,
                     const ObjectFilter& filter) -> QVector<ObjectEntry> {
+  const ObjectMatcher matcher(filter);
   QVector<ObjectEntry> kept;
   for (const ObjectEntry& entry : entries) {
-    if (matches(entry, filter)) {
+    if (matcher.matches(entry)) {
       kept.append(entry);
     }
   }

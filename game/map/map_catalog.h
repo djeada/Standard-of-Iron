@@ -13,7 +13,10 @@ public:
   explicit MapCatalog(QObject* parent = nullptr);
 
   static auto available_maps() -> QVariantList;
-  static auto load_single_map(const QString& file_path) -> QVariantMap;
+  // Keep local exports separate from the shared multiplayer map list.
+  void load_player_maps_async(const QString& directory);
+  static auto load_single_map(const QString& file_path,
+                              bool player_map = false) -> QVariantMap;
 
   Q_INVOKABLE void load_maps_async();
 
@@ -26,9 +29,12 @@ signals:
   void loading_changed(bool loading);
 
 private:
+  void begin_loading(const QString& directory, bool player_maps);
   void load_next_map();
   void ensure_mission_map_paths_loaded();
 
+  QString m_directory;
+  bool m_player_maps = false;
   QStringList m_pending_files;
   QVariantList m_maps;
   QSet<QString> m_mission_map_paths;

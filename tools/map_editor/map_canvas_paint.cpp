@@ -11,6 +11,7 @@
 #include <cmath>
 #include <numbers>
 #include <type_traits>
+#include <utility>
 
 #include "canvas_transform.h"
 #include "commander_preview.h"
@@ -50,11 +51,6 @@ constexpr float k_entry_crest_width_scale = 1.12F;
 auto is_mask_hill(const TerrainElement& elem) -> bool {
   return elem.type == QStringLiteral("hill") && !elem.cells.isEmpty() &&
          elem.shape.trimmed().compare(QStringLiteral("mask"), Qt::CaseInsensitive) == 0;
-}
-
-auto terrain_footprint_cells(const TerrainElement& elem) -> float {
-  const float extent = std::max(elem.width, elem.depth);
-  return std::max(extent > 0.0F ? extent : 0.0F, elem.radius);
 }
 
 constexpr std::array<int, 8> k_category_paint_order = {
@@ -173,6 +169,13 @@ void MapCanvas::paintEvent(QPaintEvent*) {
     return;
   }
 
+  prepare_geometry();
+  // Reserve screen space for fixed-size labels, handles and antialiasing.
+  // The exact clip remains QPainter's, so grazing marks are never cropped.
+  const QRect padded = rect().adjusted(-96, -96, 96, 96);
+  m_paint_region =
+      QRectF(map_to_grid(padded.bottomRight()), map_to_grid(padded.topLeft()))
+          .normalized();
   draw_grid(painter);
   if (world) {
     draw_world_frame(painter);
@@ -365,38 +368,15 @@ void MapCanvas::draw_grid(QPainter& painter) {
   }
 }
 
-QVector<int> MapCanvas::category_draw_order(int kind) const {
-  QVector<int> order;
-  if (m_map_data == nullptr) {
-    return order;
-  }
-
-  const int count = ElementOps::count(*m_map_data, kind);
-  order.reserve(count);
-  for (int i = 0; i < count; ++i) {
-    order.append(i);
-  }
-
-  if (kind == static_cast<int>(ElementKind::Terrain)) {
-
-    const auto& terrain = m_map_data->terrain_elements();
-    std::stable_sort(order.begin(), order.end(), [&terrain](int lhs, int rhs) {
-      return terrain_footprint_cells(terrain[lhs]) >
-             terrain_footprint_cells(terrain[rhs]);
-    });
-  }
-
-  return order;
-}
-
 void MapCanvas::draw_category(QPainter& painter, int kind) {
   if (m_map_data == nullptr || !layer_visible(kind)) {
     return;
   }
 
-  for (int index : category_draw_order(kind)) {
+  for (int row = 0; row < m_element_counts[kind]; ++row) {
+    const int index = kind == LayerTerrain ? m_geometry.terrain_order.at(row) : row;
     const ElementRef ref{kind, index};
-    if (m_front_order.contains(ref) || m_back_order.contains(ref)) {
+    if (m_order_overrides.contains(ref)) {
       continue;
     }
     draw_one_element(painter, ref);
@@ -409,6 +389,9 @@ void MapCanvas::draw_one_element(QPainter& painter, const ElementRef& ref) {
     return;
   }
 
+  if (!in_paint_region(ref)) {
+    return;
+  }
   const ElementSnapshot* preview = drag_preview(ref);
   const auto element = [preview, ref](const auto& elements) -> const auto& {
     using Element = typename std::decay_t<decltype(elements)>::value_type;
@@ -795,24 +778,11 @@ float MapCanvas::linear_width_px(const LinearElement& elem) const {
   return std::max(2.0F, width_cells * static_cast<float>(grid_cell_size) * m_zoom);
 }
 
-QPolygonF MapCanvas::linear_polyline_px(const LinearElement& elem) const {
-  QPolygonF points;
-  for (const QPointF& point : linear_polyline(elem)) {
-    points.append(QPointF(
-        grid_to_widget(static_cast<float>(point.x()), static_cast<float>(point.y()))));
-  }
-  return points;
-}
-
 void MapCanvas::draw_linear_element(QPainter& painter,
                                     int i,
                                     const LinearElement& elem) {
   const QColor& hover_ring_color =
       m_current_tool == ToolType::Eraser ? k_hover_erase_color : k_hover_select_color;
-  const QPolygonF path = linear_polyline_px(elem);
-  if (path.size() < 2) {
-    return;
-  }
   const bool is_hovered =
       m_hovered == ElementRef{LayerLinear, i} && !is_selected_element(LayerLinear, i);
 
@@ -825,6 +795,10 @@ void MapCanvas::draw_linear_element(QPainter& painter,
     return;
   }
 
+  const QPolygonF path = linear_polyline_px(i, elem);
+  if (path.size() < 2) {
+    return;
+  }
   QColor color = Theme::textSecondary();
   if (elem.type == "river") {
     color = QColor(70, 130, 200);
@@ -925,7 +899,7 @@ void MapCanvas::draw_crossing_markers(QPainter& painter) {
   label.setBold(true);
   painter.setFont(label);
   const auto& lines = m_map_data->linear_elements();
-  for (int i = 0; i < lines.size(); ++i) {
+  for (int i : std::as_const(m_geometry.crossings)) {
     const auto* preview = drag_preview({LayerLinear, i});
     const auto& line =
         preview != nullptr ? std::get<LinearElement>(*preview) : lines[i];
@@ -972,10 +946,34 @@ void MapCanvas::draw_overlay_image(QPainter& painter) {
   painter.setTransform(to_widget, true);
   painter.drawImage(QPointF(0, 0), m_overlay_image);
   painter.restore();
+
+  // At low zoom keep a visible badge around risky authored spawns.
+  painter.save();
+  painter.setBrush(Qt::NoBrush);
+  const double cell = std::hypot(to_widget.m11(), to_widget.m12());
+  for (const auto& spawn : std::as_const(m_overlay_spawns)) {
+    const auto at = widget_at(spawn.position.x(), spawn.position.y());
+    const double radius = std::max(4.0, cell * spawn.clearance_radius);
+    const auto bounds =
+        QRectF(at.x() - radius, at.y() - radius, 2 * radius, 2 * radius);
+    if (!bounds.intersects(rect())) {
+      continue;
+    }
+    painter.setPen(QPen(QColor(20, 15, 10, 125), 3));
+    painter.drawEllipse(at, radius, radius);
+    painter.setPen(
+        QPen(spawn.at_risk() ? QColor(255, 95, 78) : QColor(245, 240, 218, 180), 1.5));
+    painter.drawEllipse(at, radius, radius);
+    if (spawn.at_risk()) {
+      const QPointF diagonal(radius * 0.707, radius * 0.707);
+      painter.drawLine(at - diagonal, at + diagonal);
+    }
+  }
+  painter.restore();
 }
 
 void MapCanvas::draw_route_preview(QPainter& painter) {
-  if (m_route_preview.size() < 2) {
+  if (m_route_preview.isEmpty()) {
     return;
   }
   QPolygonF line;
@@ -995,6 +993,13 @@ void MapCanvas::draw_route_preview(QPainter& painter) {
            Qt::RoundJoin);
   painter.setPen(pen);
   painter.drawPolyline(line);
+  painter.setPen(QPen(QColor(20, 15, 10), 2));
+  painter.setBrush(QColor(255, 224, 120));
+  painter.drawEllipse(line.first(), 5.0, 5.0);
+  if (line.size() > 1) {
+    painter.setBrush(pen.color());
+    painter.drawEllipse(line.last(), 5.0, 5.0);
+  }
   painter.restore();
 }
 
@@ -1037,6 +1042,9 @@ void MapCanvas::draw_selection_overlay(QPainter& painter) {
   };
 
   for (const ElementRef& ref : m_selection) {
+    if (!in_paint_region(ref)) {
+      continue;
+    }
     const ElementSnapshot snap = current(ref);
     const auto pos = ElementOps::position(snap);
     if (!pos.has_value()) {
@@ -1055,7 +1063,7 @@ void MapCanvas::draw_selection_overlay(QPainter& painter) {
 
     QPainterPath outline;
     if (const auto* line = std::get_if<LinearElement>(&snap)) {
-      const QPolygonF points = linear_polyline_px(*line);
+      const QPolygonF points = linear_polyline_px(ref.index, *line);
       QPainterPath centerline;
       centerline.addPolygon(points);
       QPainterPathStroker stroke;
@@ -2163,20 +2171,6 @@ void MapCanvas::draw_terrain_feature(QPainter& painter,
   }
 
   painter.restore();
-}
-
-int MapCanvas::terrain_marker_radius_px(const TerrainElement& elem) const {
-  if (elem.type != QStringLiteral("hill") && elem.type != QStringLiteral("mountain") &&
-      elem.type != QStringLiteral("lake")) {
-    return marker_radius_px();
-  }
-  const QSizeF e = terrain_ellipse_px(elem);
-  return std::max(marker_radius_px(),
-                  static_cast<int>(std::round(std::max(e.width(), e.height()))));
-}
-
-float MapCanvas::terrain_hit_radius_px(const TerrainElement& elem) const {
-  return static_cast<float>(terrain_marker_radius_px(elem)) + 4.0F;
 }
 
 void MapCanvas::draw_rubber_band(QPainter& painter) {

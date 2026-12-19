@@ -41,7 +41,7 @@ void EditorWindow::setup_objects() {
   connect(m_canvas,
           &MapCanvas::layers_changed,
           m_objects_panel,
-          &ObjectsPanel::schedule_rebuild);
+          &ObjectsPanel::refresh_layers);
   connect(
       m_objects_panel,
       &ObjectsPanel::selection_requested,

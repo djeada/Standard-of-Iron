@@ -113,13 +113,12 @@ void EditorWindow::start_playtest(bool choose_side) {
   const QString game = Playtest::find_game_executable(
       QCoreApplication::applicationDirPath(), repository_root());
   if (game.isEmpty()) {
-    show_action_feedback(QStringLiteral("The game is not built."), false);
+    show_action_feedback(QStringLiteral("Could not find Standard of Iron."), false);
     QMessageBox::warning(
         this,
         QStringLiteral("Playtest"),
-        QStringLiteral("standard_of_iron was not found beside the editor or in the "
-                       "repository's build folders. Build the game, then press "
-                       "Playtest again."));
+        QStringLiteral("Could not find Standard of Iron beside the editor. "
+                       "Verify your game installation, then press Playtest again."));
     return;
   }
 

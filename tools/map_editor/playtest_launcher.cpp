@@ -10,6 +10,7 @@
 #include <QJsonParseError>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
 
@@ -66,6 +67,21 @@ auto unique_directory(const QString& root) -> QString {
                                  .arg(stamp)
                                  .arg(QCoreApplication::applicationPid())
                                  .arg(++launches));
+}
+
+// Even an overridden playtest root can contain unrelated player files.
+// Remove just our two snapshot files and the directory only if now empty.
+void remove_snapshot(const QString& path) {
+  static const QRegularExpression generated(
+      QStringLiteral(R"(^[0-9]{8}-[0-9]{6}-[0-9]{3}-[0-9]+-[0-9]+\z)"));
+  const QFileInfo info(path);
+  if (info.isSymLink() || !generated.match(info.fileName()).hasMatch()) {
+    return;
+  }
+  const QDir folder(path);
+  QFile::remove(folder.filePath(QStringLiteral("map.json")));
+  QFile::remove(folder.filePath(QStringLiteral("mission.json")));
+  QDir().rmdir(path);
 }
 
 auto executable_name(const QString& name) -> QString {
@@ -157,7 +173,7 @@ auto write_snapshot(const Request& request, const QString& root) -> Snapshot {
   }
 
   snapshot.directory = unique_directory(root);
-  if (!QDir().mkpath(snapshot.directory)) {
+  if (root.isEmpty() || !QDir().mkpath(root) || !QDir().mkdir(snapshot.directory)) {
     snapshot.error = QStringLiteral("Could not create the playtest folder %1.")
                          .arg(snapshot.directory);
     return snapshot;
@@ -166,7 +182,7 @@ auto write_snapshot(const Request& request, const QString& root) -> Snapshot {
   if (!write_file(snapshot.map_path,
                   QJsonDocument(map).toJson(QJsonDocument::Indented),
                   &snapshot.error)) {
-    QDir(snapshot.directory).removeRecursively();
+    remove_snapshot(snapshot.directory);
     return snapshot;
   }
 
@@ -179,7 +195,7 @@ auto write_snapshot(const Request& request, const QString& root) -> Snapshot {
     if (!write_file(snapshot.mission_path,
                     QJsonDocument(mission).toJson(QJsonDocument::Indented),
                     &snapshot.error)) {
-      QDir(snapshot.directory).removeRecursively();
+      remove_snapshot(snapshot.directory);
       return snapshot;
     }
     snapshot.arguments = {QStringLiteral("--mission-file"), snapshot.mission_path};
@@ -193,12 +209,12 @@ void prune_snapshots(const QString& root,
                      const QStringList& keep,
                      qint64 max_age_seconds) {
   const QDir directory(root);
-  if (!directory.exists()) {
+  if (root.isEmpty() || !directory.exists()) {
     return;
   }
   const QDateTime now = QDateTime::currentDateTimeUtc();
   for (const QFileInfo& entry :
-       directory.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+       directory.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks)) {
     const QString path = entry.absoluteFilePath();
     const bool kept =
         std::any_of(keep.begin(), keep.end(), [&](const QString& running) {
@@ -207,7 +223,7 @@ void prune_snapshots(const QString& root,
     if (kept || entry.lastModified().toUTC().secsTo(now) < max_age_seconds) {
       continue;
     }
-    QDir(path).removeRecursively();
+    remove_snapshot(path);
   }
 }
 
@@ -264,7 +280,7 @@ Launcher::~Launcher() {
       running.process->kill();
       running.process->waitForFinished(k_close_timeout_ms);
     }
-    QDir(running.directory).removeRecursively();
+    remove_snapshot(running.directory);
   }
 }
 
@@ -285,7 +301,7 @@ auto Launcher::launch(const Snapshot& snapshot,
               .arg(QDir::toNativeSeparators(game_executable), process->errorString());
     }
     delete process;
-    QDir(snapshot.directory).removeRecursively();
+    remove_snapshot(snapshot.directory);
     return false;
   }
 
@@ -301,7 +317,7 @@ auto Launcher::launch(const Snapshot& snapshot,
                                              return running.process == process;
                                            }),
                             m_running.end());
-            QDir(directory).removeRecursively();
+            remove_snapshot(directory);
             process->deleteLater();
             emit game_finished(directory, exit_code, status == QProcess::CrashExit);
           });

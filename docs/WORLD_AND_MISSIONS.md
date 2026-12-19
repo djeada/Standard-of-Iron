@@ -135,7 +135,13 @@ explicitly; otherwise they are placed from the map's own terrain.
 - **The map editor** (`tools/map_editor`) has three workspaces: the campaign's
   strategic world, battlefields, and missions. Painting a hill, placing a
   wildlife range and checking the road network (roads, bridges and fords as one
-  graph) all happen there.
+  graph) all happen there. The [canvas benchmark](../tools/map_editor/CANVAS_BENCHMARK.md)
+  measures selection and redraw time on dense generated maps.
+- **[Inspect Path](MAP_EDITOR.md#check-a-route)** uses the draft's runtime
+  terrain and structures in an isolated session. It compares light and
+  heavy ground routes using the game pathfinder and rejects partial paths.
+  Run `build/bin/tools_tests --gtest_filter='Walkability.*'` to check the
+  fixtures and the two-click interaction.
 - **Command-line review.** `map_cli` inspects and edits maps without losing
   anything on save. `scripts/map-plan.py` and `scripts/map-meander.py` lay out
   towns and rivers. `scripts/fix-map-prop-overlaps.py` audits authored placement

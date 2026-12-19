@@ -9266,6 +9266,30 @@ to see preview</translation>
         <source>Start the settlement (Enter)</source>
         <translation>Start the settlement (Enter)</translation>
     </message>
+    <message>
+        <source>My Maps</source>
+        <translation>My Maps</translation>
+    </message>
+    <message>
+        <source>Built-in</source>
+        <translation>Built-in</translation>
+    </message>
+    <message>
+        <source>Editor</source>
+        <translation>Editor</translation>
+    </message>
+    <message>
+        <source>Could not start the editor. Verify your game installation.</source>
+        <translation>Could not start the editor. Verify your game installation.</translation>
+    </message>
+    <message>
+        <source>No playable maps yet. In the editor, choose File → Export to My Maps, then refresh.</source>
+        <translation>No playable maps yet. In the editor, choose File → Export to My Maps, then refresh.</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Refresh</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>

@@ -1,7 +1,9 @@
 #pragma once
 
+#include <QHash>
 #include <QJsonObject>
 #include <QMainWindow>
+#include <QTimer>
 
 #include <tuple>
 
@@ -87,13 +89,6 @@ private:
                          const Game::Strategic::LonLat& position,
                          const QPoint& global);
   void delete_entity(const QString& id);
-  [[nodiscard]] auto inspector_html(const QString& id) const -> QString;
-  [[nodiscard]] auto overview_html() const -> QString;
-  [[nodiscard]] auto site_html(const QString& id) const -> QString;
-  [[nodiscard]] auto route_html(const QString& id) const -> QString;
-  [[nodiscard]] auto army_html(const QString& id) const -> QString;
-  [[nodiscard]] auto region_html(const QString& id) const -> QString;
-  [[nodiscard]] auto issues_html(const QString& id) const -> QString;
   [[nodiscard]] auto link(const QString& id) const -> QString;
   void add_site_form(QFormLayout* form, const QString& id);
   void add_route_form(QFormLayout* form, const QString& id);
@@ -117,6 +112,9 @@ private:
   QToolButton* m_show_warnings = nullptr;
   QToolButton* m_show_notes = nullptr;
   QTreeWidget* m_outline = nullptr;
+  QHash<QString, QTreeWidgetItem*> m_outline_items;
+  QTimer m_properties_refresh;
+  int m_outline_timeline = -1;
   QLineEdit* m_outline_filter = nullptr;
   QListWidget* m_layers = nullptr;
   QComboBox* m_query_from = nullptr;
