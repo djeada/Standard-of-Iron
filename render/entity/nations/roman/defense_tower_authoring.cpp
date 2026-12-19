@@ -40,7 +40,7 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   const float battlement_half_extent = damaged ? 0.13F : 0.15F;
   const float deck_y = destroyed ? 0.0F : shaft_top + 0.12F;
   const float battlement_y = destroyed ? 0.0F : shaft_top + (damaged ? 0.28F : 0.34F);
-  const QVector3D merlon_cap = c.limestone_dark * 0.62F;
+  const QVector3D merlon_cap = c.terracotta_dark;
 
   desc.add_box(
       QVector3D(0.0F, 0.04F, 0.0F), QVector3D(1.30F, 0.04F, 1.30F), c.limestone_dark);
@@ -50,16 +50,7 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
       QVector3D(0.0F, 0.18F, 0.0F), QVector3D(1.08F, 0.08F, 1.08F), c.limestone);
   desc.add_box(QVector3D(0.0F, 0.28F, 0.0F), QVector3D(1.02F, 0.02F, 1.02F), c.marble);
 
-  for (float x = -0.88F; x <= 0.88F; x += 0.44F) {
-    for (float z = -0.88F; z <= 0.88F; z += 0.44F) {
-      if (std::fabs(x) > 0.32F || std::fabs(z) > 0.32F) {
-        desc.add_box(QVector3D(x, 0.31F, z),
-                     QVector3D(0.18F, 0.01F, 0.18F),
-                     c.sandstone_base,
-                     BuildingStateMask::All);
-      }
-    }
-  }
+  desc.add_box({0, 0.315F, 0}, {0.98F, 0.02F, 0.98F}, c.limestone_dark);
 
   desc.add_box(
       QVector3D(0.0F, 0.44F, 0.0F), QVector3D(0.94F, 0.12F, 0.94F), c.sandstone_light);
@@ -73,14 +64,6 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
     desc.add_box(QVector3D(0.0F, y0 + (course_height + 0.005F) * 0.5F, 0.0F),
                  QVector3D(course_half, (course_height + 0.005F) * 0.5F, course_half),
                  weathered(c.limestone, i + 31, 0.045F));
-  }
-
-  for (const float angle : {0.0F, 1.5708F, 3.1416F, 4.7124F}) {
-    desc.add_box(
-        QVector3D(std::sin(angle) * shaft_half, 0.76F, std::cos(angle) * shaft_half),
-        QVector3D(0.095F, 0.11F, 0.095F),
-        c.limestone_shade,
-        k_building_state_mask_intact);
   }
 
   if (!destroyed) {
@@ -141,23 +124,25 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                  QVector3D(shaft_half + 0.09F, 0.03F, shaft_half + 0.09F),
                  c.limestone);
 
-    const int corbel_count = damaged ? 8 : 12;
-    for (int i = 0; i < corbel_count; ++i) {
-      const float angle =
-          static_cast<float>(i) * (6.28318F / static_cast<float>(corbel_count));
-      desc.add_box(QVector3D(std::sin(angle) * (platform_radius - 0.10F),
-                             deck_y - 0.09F,
-                             std::cos(angle) * (platform_radius - 0.10F)),
-                   QVector3D(0.07F, 0.05F, 0.07F),
-                   c.limestone_shade,
-                   BuildingStateMask::All);
+    // Seat each side of the square gallery on corbels bonded into the shaft.
+    for (float face : {-1.0F, 1.0F}) {
+      const float axis = face * (shaft_half + 0.08F);
+      for (float offset : {-0.42F, 0.42F}) {
+        desc.add_box(
+            {axis, deck_y - 0.18F, offset}, {0.17F, 0.12F, 0.095F}, c.limestone_shade);
+        desc.add_box(
+            {offset, deck_y - 0.18F, axis}, {0.095F, 0.12F, 0.17F}, c.limestone_shade);
+      }
     }
 
     {
       BuildingPartMaterial const timber(desc, k_building_material_wood);
-      desc.add_box(QVector3D(0.0F, deck_y, 0.0F),
-                   QVector3D(platform_radius, 0.05F, platform_radius),
-                   c.cedar);
+      desc.add_box({0, deck_y - 0.065F, 0},
+                   {platform_radius, 0.077F, platform_radius},
+                   c.blue_light);
+      desc.add_box({0, deck_y + 0.023F, 0},
+                   {platform_radius + 0.012F, 0.022F, platform_radius + 0.012F},
+                   c.gold);
     }
 
     add_square_parapet(
@@ -192,13 +177,13 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
       for (const float px : {-post_offset, post_offset}) {
         for (const float pz : {-post_offset, post_offset}) {
           desc.add_box(QVector3D(px, (deck_y + roof_y) * 0.5F, pz),
-                       QVector3D(0.05F, (roof_y - deck_y) * 0.5F, 0.05F),
+                       QVector3D(0.075F, (roof_y - deck_y) * 0.5F, 0.075F),
                        c.cedar_dark,
                        BuildingStateMask::Normal);
         }
       }
       desc.add_box(QVector3D(0.0F, roof_y - 0.03F, 0.0F),
-                   QVector3D(1.10F, 0.025F, 1.10F),
+                   QVector3D(1.10F, 0.046F, 1.10F),
                    c.cedar_dark,
                    BuildingStateMask::Normal);
 
@@ -246,7 +231,7 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
         BuildingFacadePlane::XY,
         damaged ? 0.54F : 0.68F,
         c.gold,
-        c.terracotta_dark);
+        c.blue_accent);
   }
 
   add_broken_rim(desc,
@@ -268,12 +253,11 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                                  .scale = 0.95F,
                                  .seed = 353});
 
-  {
-
+  if (!destroyed) {
     const Motif::Setter set(desc, state);
-    Motif::add_roman_trophy(desc, set.at(-0.52F, 1.04F, 0.8F), 0.85F, 3);
-    Motif::add_roman_tripod_fire(desc, set.at(0.52F, 1.04F, 0.8F), 0.80F);
-    Motif::add_roman_raven(desc, set.highest(-0.6F, 0.6F, -0.6F, 0.6F), 50.0F, 0.9F);
+    for (float x : {-0.47F, 0.47F}) {
+      Motif::add_roman_tripod_fire(desc, set.at(x, 1.02F, 0.8F), 0.94F);
+    }
   }
   return desc;
 }

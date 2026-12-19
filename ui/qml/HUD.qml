@@ -194,10 +194,14 @@ Item {
         hud_became_visible();
     }
 
+    function needs_production_refresh() {
+        return typeof game !== "undefined" && !!game.production && (game.production.selected_building_id() !== 0 || game.production.has_selected_type("builder") || game.production.has_selected_type("philosopher"));
+    }
+
     function on_selection_changed() {
         selection_tick += 1;
         selection_settle_polls = 3;
-        has_production_selection = typeof game !== 'undefined' && game.production ? (game.production.selected_building_id() !== 0 || game.production.has_selected_type("builder")) : false;
+        has_production_selection = hud.needs_production_refresh();
         has_movable_units = typeof game !== 'undefined' && game.orders.has_commandable_selection ? game.orders.has_commandable_selection() : false;
         refresh_command_mode();
         Core.UiHints.on_selection_changed();
@@ -229,7 +233,7 @@ Item {
         onTriggered: {
             if (selection_settle_polls > 0) {
                 selection_settle_polls -= 1;
-                has_production_selection = typeof game !== 'undefined' && game.production ? (game.production.selected_building_id() !== 0 || game.production.has_selected_type("builder")) : false;
+                has_production_selection = hud.needs_production_refresh();
                 selection_tick += 1;
             } else if (has_production_selection) {
                 selection_tick += 1;

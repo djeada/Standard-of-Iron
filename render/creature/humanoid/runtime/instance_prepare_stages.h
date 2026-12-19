@@ -106,6 +106,7 @@ struct HumanoidUnitSnapshot {
 
   std::vector<int>* live_slot_indices{nullptr};
 
+  float promotion{0.0F};
   HumanoidVariant variant{};
   Render::Creature::Pipeline::UnitVisualSpec visual_spec{};
   float height_scale{1.0F};

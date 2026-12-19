@@ -33,13 +33,13 @@ struct CarthageTemplePalette {
   QVector3D cedar = BuildingPalette::k_wood;
   QVector3D cedar_light = BuildingPalette::k_wood_light;
   QVector3D bronze = BuildingPalette::k_bronze;
-  QVector3D gold{0.70F, 0.47F, 0.13F};
+  QVector3D gold = BuildingPalette::k_saffron;
   QVector3D indigo = BuildingPalette::k_indigo;
   QVector3D oxblood = BuildingPalette::k_oxblood;
   QVector3D saffron = BuildingPalette::k_saffron;
   QVector3D ember{0.76F, 0.19F, 0.025F};
   QVector3D soot{0.15F, 0.13F, 0.12F};
-  QVector3D verdigris{0.26F, 0.44F, 0.39F};
+  QVector3D verdigris = BuildingPalette::k_teal;
 };
 
 constexpr std::uint8_t k_temple_team_slot = 1;
@@ -685,11 +685,15 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
 
   float const register_y = podium_y + (wall_h * 0.845F);
   float const register_half_h = wall_h * 0.082F;
-  wrap_band(register_y, register_half_h, 0.026F, c.indigo, BuildingStateMask::Normal);
+  wrap_band(register_y,
+            register_half_h,
+            0.026F,
+            BuildingPalette::k_teal,
+            BuildingStateMask::Normal);
   wrap_band(register_y - (register_half_h * 0.52F),
             wall_h * 0.020F,
             0.034F,
-            c.oxblood,
+            c.gold,
             BuildingStateMask::Normal);
   for (float const edge : {-1.0F, 1.0F}) {
     wrap_band(register_y + (edge * (register_half_h + (wall_h * 0.024F))),

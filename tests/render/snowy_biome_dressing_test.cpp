@@ -21,8 +21,6 @@ namespace {
 using Render::GL::BuildingArchetypeDesc;
 using Render::GL::BuildingState;
 
-const QVector3D k_palm_frond{0.30F, 0.46F, 0.20F};
-const QVector3D k_palm_frond_dark{0.20F, 0.34F, 0.14F};
 const QVector3D k_fir_snow_cap{0.86F, 0.89F, 0.94F};
 
 auto has_part_coloured(const BuildingArchetypeDesc& desc,
@@ -33,8 +31,9 @@ auto has_part_coloured(const BuildingArchetypeDesc& desc,
 }
 
 auto has_palm_fronds(const BuildingArchetypeDesc& desc) -> bool {
-  return has_part_coloured(desc, k_palm_frond) ||
-         has_part_coloured(desc, k_palm_frond_dark);
+  const Render::GL::Carthage::barracks_detail::CarthagePalette palette;
+  return has_part_coloured(desc, palette.frond) ||
+         has_part_coloured(desc, palette.frond_dark);
 }
 
 auto map_with_biome(const Game::Map::BiomeSettings& biome) -> Game::Map::MapDefinition {

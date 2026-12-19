@@ -890,6 +890,10 @@ Item {
             formation: bottomRoot.game_ready() && game.placement && game.placement.selected_formation_status ? game.placement.selected_formation_status : ({})
             groups: bottomRoot.selection_groups
             unitCount: bottomRoot.selection_count
+            researching: {
+                var study = productionZone.research_state;
+                return !!((study.housing && study.housing.selected) || (study.masonry && study.masonry.selected));
+            }
             inspected: bottomRoot.game_ready() && game.activity ? game.activity.inspect_target : null
             profileLookup: bottomRoot.game_ready() && game.activity && game.activity.unit_profile ? game.activity.unit_profile : null
             onProfileRequested: function (unitType, nation) {

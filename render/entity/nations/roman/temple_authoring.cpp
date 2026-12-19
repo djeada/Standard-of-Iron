@@ -33,7 +33,7 @@ struct RomanTemplePalette {
   QVector3D terracotta = BuildingPalette::k_terracotta;
   QVector3D terracotta_light = BuildingPalette::k_terracotta_light;
   QVector3D terracotta_dark = BuildingPalette::k_terracotta_dark;
-  QVector3D cloth_red{0.53F, 0.075F, 0.052F};
+  QVector3D cloth_red = BuildingPalette::k_blue_light;
   QVector3D gold = BuildingPalette::k_gold;
   QVector3D bronze = BuildingPalette::k_bronze;
   QVector3D blue_accent = BuildingPalette::k_blue_accent;
@@ -967,8 +967,6 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
     for (const float side : {-1.0F, 1.0F}) {
       Motif::add_roman_tripod_fire(desc, set.at(-3.0F, side * 1.25F, 1.2F), 1.7F);
     }
-    Motif::add_roman_raven(desc, set.at(1.3F, 0.0F), 90.0F, 1.7F);
-    Motif::add_roman_raven(desc, set.at(-0.9F, 0.0F), -70.0F, 1.7F);
   }
   return desc;
 }

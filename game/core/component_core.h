@@ -122,10 +122,27 @@ public:
 
   int squad_strength{0};
   bool render_rider{true};
+  bool building_upgraded{false};
   std::uint8_t death_sequence_override{0xFF};
 
   std::uint8_t battles_survived{0};
   std::uint8_t rank{0};
+
+  static constexpr int k_veteran_xp = 500;
+  int combat_xp{0};
+
+  [[nodiscard]] auto is_veteran() const noexcept -> bool { return rank > 0; }
+
+  [[nodiscard]] auto attacks_structures_only() const noexcept -> bool {
+    return spawn_type == Game::Units::SpawnType::Ram ||
+           spawn_type == Game::Units::SpawnType::SiegeTower;
+  }
+
+  [[nodiscard]] auto can_earn_veterancy() const -> bool {
+    const auto troop = Game::Units::spawn_typeToTroopType(spawn_type);
+    return troop && !Game::Units::is_commander_troop(*troop) &&
+           !attacks_structures_only() && Game::Units::is_combatant_spawn(spawn_type);
+  }
 };
 
 [[nodiscard]] inline auto resolve_surviving_individual_count(

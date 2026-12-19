@@ -19,7 +19,8 @@ Rectangle {
     readonly property bool has_barracks_selection: (productionPanel.selection_tick, productionPanel.has_selected_type("barracks"))
     readonly property var structure_state: (selection_tick, production && production.selected_structure_state ? production.selected_structure_state() : ({}))
     readonly property var hiring_state: (selection_tick, production && production.selected_hiring_state ? production.selected_hiring_state() : ({}))
-    readonly property bool has_content: (selection_tick, has_barracks_selection || !!structure_state.building_type || hiring_state.has_hiring === true || has_selected_type("builder") || has_selected_type("home") || has_selected_type("marketplace") || has_selected_type("temple") || has_selected_type("farm"))
+    readonly property var research_state: (selection_tick, production && production.selected_research_state ? production.selected_research_state() : ({}))
+    readonly property bool has_content: (selection_tick, !!research_state.housing || has_barracks_selection || !!structure_state.building_type || hiring_state.has_hiring === true || has_selected_type("builder") || has_selected_type("home") || has_selected_type("marketplace") || has_selected_type("temple") || has_selected_type("farm"))
     readonly property var barracks_state: (productionPanel.selection_tick, (productionPanel.production && productionPanel.production.selected_state) ? productionPanel.production.selected_state() : productionPanel.default_production_state())
     readonly property var barracks_ally_call: (productionPanel.selection_tick, (productionPanel.has_barracks_selection && productionPanel.production && productionPanel.production.ally_call_state) ? productionPanel.production.ally_call_state(productionPanel.production.selected_building_id()) : ({}))
 
@@ -69,6 +70,8 @@ Rectangle {
             }
             return true;
         }
+        if (!bareDigit && researchSection.visible && researchSection.trigger(slotIndex))
+            return true;
         if (!bareDigit && productionPanel.has_selected_type("temple")) {
             if (slotIndex >= productionPanel.temple_recruit_cards.length)
                 return false;
@@ -77,7 +80,7 @@ Rectangle {
             var tInfo = productionPanel.get_unit_production_info(tEntry.unit_type, tProd.nation_id);
             var tQueue = (tProd.in_progress ? 1 : 0) + (tProd.queue_size || 0);
             var tState = productionPanel.recruit_card_state(tProd, tInfo, tQueue, tEntry.unit_type);
-            if (tState.enabled) {
+            if (tState.enabled || tProd.repeat_product === tEntry.unit_type) {
                 Design.UiSound.activate();
                 productionPanel.recruit_unit(tEntry.unit_type);
             } else {
@@ -156,8 +159,12 @@ Rectangle {
 
     readonly property var temple_recruit_cards: [{
             "unit_type": "healer",
-            "fallback_name": "Healer",
+            "fallback_name": qsTr("Healer"),
             "build_time": 8
+        }, {
+            "unit_type": "philosopher",
+            "fallback_name": qsTr("Philosopher"),
+            "build_time": 30
         }]
 
     signal unit_details_requested(string unit_type, string nation)
@@ -367,6 +374,11 @@ Rectangle {
                 "enabled": false,
                 "reason": qsTr("Healer limit reached (%1 / %2 fielded or in training)").arg(prod.healer_count).arg(prod.healer_limit)
             };
+        if (unitType === "philosopher" && prod.philosopher_limit > 0 && prod.philosopher_count >= prod.philosopher_limit)
+            return {
+                "enabled": false,
+                "reason": qsTr("Philosopher limit reached (%1 / %2 fielded or in training)").arg(prod.philosopher_count).arg(prod.philosopher_limit)
+            };
         var queueLimit = prod.has_barracks ? 10 : 5;
         if (queueTotal >= queueLimit)
             return {
@@ -474,6 +486,12 @@ Rectangle {
             width: productionScroll.width - productionScroll.gutter
             spacing: Design.Metrics.space4
 
+            ProductionResearchSection {
+                id: researchSection
+
+                panel: productionPanel
+            }
+
             ProductionBuildingHeader {
                 readonly property var type: structure.building_type || ""
 
@@ -503,6 +521,10 @@ Rectangle {
                 visible: has_barracks
             }
 
+            ProductionTempleSection {
+                panel: productionPanel
+            }
+
             ProductionRallySection {
                 panel: productionPanel
             }
@@ -513,10 +535,6 @@ Rectangle {
             }
 
             ProductionMarketplaceSection {
-                panel: productionPanel
-            }
-
-            ProductionTempleSection {
                 panel: productionPanel
             }
 

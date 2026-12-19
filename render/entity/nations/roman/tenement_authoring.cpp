@@ -315,21 +315,6 @@ auto build_tenement_desc(BuildingState state, int variant) -> BuildingArchetypeD
     }
   }
 
-  const Motif::Setter set(desc, state);
-  if (tenement_traits(variant).roof == TenementRoof::Gable) {
-    const QVector3D ridge =
-        set.highest(-0.2F, 0.2F, TenementLot::k_rear, TenementLot::k_front);
-    for (const float side : {-1.0F, 1.0F}) {
-      Motif::add_roman_acroterion(
-          desc,
-          set.at(side * (TenementLot::k_half_width - 0.09F), ridge.z()),
-          1.5F,
-          true);
-    }
-    if (variant % 3 == 1) {
-      Motif::add_roman_raven(desc, set.at(0.35F, ridge.z()), 25.0F, 1.4F);
-    }
-  }
   return desc;
 }
 

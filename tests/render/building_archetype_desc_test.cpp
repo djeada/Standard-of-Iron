@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 #include <gtest/gtest.h>
+#include <string>
 #include <vector>
 
 #include "game/systems/nation_id.h"
@@ -173,6 +174,39 @@ TEST(BuildingArchetypeDesc, EveryHomeVariantIsBakedForAllDamageStates) {
     }
   }
   EXPECT_EQ(homes, 2 * Render::GL::k_home_visual_variant_count);
+}
+
+TEST(BuildingArchetypeDesc, CarthaginianTerracePostsConnectTheRoofToItsShade) {
+  using namespace Render::GL;
+  for (const auto& entry : building_archetype_catalog()) {
+    if (!entry.name.starts_with("carthage_home")) {
+      continue;
+    }
+    SCOPED_TRACE(entry.name);
+    const auto home = entry.build(BuildingState::Normal);
+    const auto& parts = home.parts();
+    int posts = 0;
+    for (const auto& post : parts) {
+      if (post.name != "terrace_posts") {
+        continue;
+      }
+      ++posts;
+      const auto touches = [](const QVector3D& end, const BuildingPartDesc& box) {
+        const auto delta = end - box.point_a;
+        return std::abs(delta.x()) <= box.point_b.x() &&
+               std::abs(delta.z()) <= box.point_b.z() &&
+               std::abs(delta.y()) <= box.point_b.y() + 0.001F;
+      };
+      EXPECT_TRUE(std::any_of(parts.begin(), parts.end(), [&](const auto& part) {
+        return part.kind == BuildingPartKind::PaletteBox && touches(post.point_a, part);
+      }));
+      EXPECT_TRUE(std::any_of(parts.begin(), parts.end(), [&](const auto& part) {
+        return (part.name == "terrace_awning" || part.name == "terrace_pergola") &&
+               touches(post.point_b, part);
+      }));
+    }
+    EXPECT_EQ(posts, 4);
+  }
 }
 
 TEST(BuildingArchetypeDesc, HealthyStateKeepsAuthoredColors) {
@@ -387,5 +421,34 @@ TEST(BuildingArchetypeDesc, IberianWallsAreStoneAndTheirTownStaysPunic) {
     ASSERT_NE(found, catalog.end()) << name;
     EXPECT_FALSE(found->build(Render::GL::BuildingState::Normal).parts().empty())
         << name;
+  }
+}
+
+TEST(BuildingArchetypeDesc, MasonryWalksAndLaddersKeepTheirNationsTimber) {
+  using namespace Render::GL;
+  const auto timber = [](const std::string& name) {
+    std::vector<QVector3D> colors;
+    for (const auto& entry : building_archetype_catalog()) {
+      if (entry.name != name) {
+        continue;
+      }
+      const auto desc = entry.build(BuildingState::Normal);
+      for (const auto& part : desc.parts()) {
+        if (part.material_id == k_building_material_wood &&
+            (part.states & BuildingStateMask::Normal) != BuildingStateMask::None) {
+          colors.push_back(part.color);
+        }
+      }
+    }
+    return colors;
+  };
+
+  for (const std::string nation : {"roman", "carthage"}) {
+    for (const auto* part : {"walk_span", "walk_landing", "walk_stair", "ladder"}) {
+      SCOPED_TRACE(nation + "/" + part);
+      const auto palisade = timber(nation + "_wall_variant_" + part);
+      ASSERT_FALSE(palisade.empty());
+      EXPECT_EQ(timber(nation + "_masonry_wall_variant_" + part), palisade);
+    }
   }
 }

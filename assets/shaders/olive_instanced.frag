@@ -55,15 +55,22 @@ void main() {
   float canopy_edge = smoothstep(0.10, 0.50, canopy_radius);
   float canopy_height = smoothstep(0.60, 1.23, v_local_pos.y);
   float shoot = clamp(v_leaf_tone, 0.0, 1.0);
-  float leaf_clump = soi_noise3(v_local_pos * 5.0 + seed);
-  float leaf_age = smoothstep(0.14, 0.87, shoot * 0.65 + leaf_clump * 0.35);
-  vec3 mature = mix(vec3(0.125, 0.215, 0.150), vec3(0.185, 0.265, 0.150), v_leaf_seed);
-  vec3 leaf_color = mix(mature, vec3(0.385, 0.450, 0.275), leaf_age);
+  // Break up the broad, closed boughs with groups of shoots. Fade the
+  // small patches out before they become subpixel noise at map distance.
+  vec3 footprint = fwidth(v_local_pos);
+  float span = max(max(footprint.x, footprint.y), footprint.z);
+  float detail = 1.0 - smoothstep(0.012, 0.046, span);
+  float leaf_clump = soi_noise3(v_local_pos * 8.0 + seed);
+  float sprigs = soi_noise3(v_local_pos * vec3(22.0, 34.0, 22.0) + seed.yzx);
+  float growth = shoot * 0.48 + leaf_clump * 0.52 + (sprigs - 0.5) * 0.40 * detail;
+  float leaf_age = smoothstep(0.29, 0.94, growth);
+  vec3 mature = mix(vec3(0.050, 0.142, 0.072), vec3(0.088, 0.176, 0.058), v_leaf_seed);
+  vec3 leaf_color = mix(mature, vec3(0.264, 0.380, 0.166), leaf_age);
   // Glancing light picks out the waxy surface between the green shoots.
-  float grazing = 1.0 - abs(dot(geometric_normal, view_dir));
-  leaf_color = mix(leaf_color, vec3(0.49, 0.57, 0.37), grazing * grazing * 0.42);
+  float grazing = 1.0 - min(abs(dot(geometric_normal, view_dir)), 1.0);
+  leaf_color = mix(leaf_color, vec3(0.370, 0.484, 0.257), grazing * grazing * 0.32);
   leaf_color *= mix(vec3(1.0), clamp(v_color * 2.8, 0.65, 1.25), 0.18);
-  vec3 reverse_color = mix(vec3(0.34, 0.47, 0.345), vec3(0.59, 0.65, 0.50), shoot);
+  vec3 reverse_color = mix(vec3(0.170, 0.272, 0.168), vec3(0.418, 0.510, 0.310), shoot);
   if (blade && !gl_FrontFacing) {
     leaf_color = reverse_color;
   }
@@ -78,9 +85,8 @@ void main() {
   vec3 illumination = environment_ambient_light(shading_normal) +
                       soi_key_light(shading_normal) * mix(0.72, 0.92, v_foliage_mask) +
                       soi_canopy_scatter(shading_normal) * v_foliage_mask * 0.72;
-  float ao = mix(1.0, 0.73 + 0.17 * canopy_height + 0.10 * canopy_edge, v_foliage_mask);
+  float ao = mix(1.0, 0.57 + 0.29 * canopy_height + 0.14 * canopy_edge, v_foliage_mask);
 
-  vec3 footprint = fwidth(v_local_pos);
   vec3 bark_color = vec3(0.0);
   if (v_foliage_mask < 0.5) {
     // Local coordinates carry the grain through the forks without a UV seam.
@@ -88,14 +94,13 @@ void main() {
     float knot = soi_noise3(v_local_pos * 6.0 + seed);
     grain_pos.xz += vec2(2.1, -1.4) * knot;
     float grain = soi_noise3(grain_pos + seed);
-    float detail =
-        1.0 - smoothstep(0.006, 0.025, max(max(footprint.x, footprint.y), footprint.z));
-    float fiber = mix(0.5, soi_noise3(grain_pos * 2.8 + seed), detail);
-    bark_color = mix(vec3(0.25, 0.195, 0.14),
-                     vec3(0.57, 0.47, 0.36),
+    float fiber = mix(
+        0.5, soi_noise3(grain_pos * 2.8 + seed), 1.0 - smoothstep(0.006, 0.025, span));
+    bark_color = mix(vec3(0.145, 0.088, 0.050),
+                     vec3(0.420, 0.291, 0.177),
                      smoothstep(0.18, 0.83, grain * 0.7 + fiber * 0.3));
     bark_color =
-        mix(bark_color, vec3(0.40, 0.405, 0.31), smoothstep(0.48, 0.78, knot) * 0.34);
+        mix(bark_color, vec3(0.285, 0.310, 0.162), smoothstep(0.48, 0.78, knot) * 0.34);
   }
 
   vec3 base_color = mix(bark_color, leaf_color, v_foliage_mask);
@@ -119,8 +124,7 @@ void main() {
   vec3 half_dir = normalize(l + view_dir);
   float leaf_spec =
       pow(max(dot(shading_normal, half_dir), 0.0), 16.0) * v_foliage_mask * 0.060;
-  float rim = pow(1.0 - max(dot(geometric_normal, view_dir), 0.0), 4.0) *
-              mix(0.055, 0.045, v_foliage_mask);
+  float rim = pow(grazing, 4.0) * mix(0.030, 0.044, v_foliage_mask);
   color += sun * leaf_spec;
 
   color += mix(sky, reverse_color * dot(sky, vec3(0.333)) * 1.6, v_foliage_mask) * rim;

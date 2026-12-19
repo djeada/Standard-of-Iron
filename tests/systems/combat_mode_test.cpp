@@ -1555,9 +1555,11 @@ TEST_F(CombatModeTest, RtsMeleeDamageComesFromVisibleActionContact) {
   Game::Systems::Combat::process_authored_combat_action(
       world.get(), *attacker, attacker->get_component<CombatStateComponent>(), 0.39F);
   EXPECT_EQ(enemy_unit->health, 100);
+  EXPECT_EQ(attacker_unit->combat_xp, 0);
   Game::Systems::Combat::process_authored_combat_action(
       world.get(), *attacker, attacker->get_component<CombatStateComponent>(), 0.02F);
   EXPECT_LT(enemy_unit->health, 100);
+  EXPECT_EQ(attacker_unit->combat_xp, 100 - enemy_unit->health);
   EXPECT_EQ(action->last_hit_target_id, enemy->get_id());
 }
 

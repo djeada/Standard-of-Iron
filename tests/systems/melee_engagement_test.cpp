@@ -7,6 +7,7 @@
 
 #include "core/component.h"
 #include "core/entity.h"
+#include "core/event_manager.h"
 #include "core/world.h"
 #include "game/command/command_queue.h"
 #include "game/core/nav_profile.h"
@@ -220,8 +221,14 @@ TEST_P(MixedMeleeEngagementTest, BothSidesKeepFightingAfterClosing) {
   // without one in three to six of them, so a five-second window passed or
   // failed on which three the run happened to sample.
   for (int window = 0; window < 3; ++window) {
-    int const swordsmen_health = swordsmen->get_component<UnitComponent>()->health;
-    int const opponent_health = opponent->get_component<UnitComponent>()->health;
+    // Promotion can raise a fighter's HP while it is taking hits.
+    bool swordsmen_hit = false;
+    bool opponent_hit = false;
+    const Engine::Core::ScopedEventSubscription<Engine::Core::CombatHitEvent> hits(
+        [&](const Engine::Core::CombatHitEvent& event) {
+          swordsmen_hit |= event.target_id == swordsmen->get_id() && event.damage > 0;
+          opponent_hit |= event.target_id == opponent->get_id() && event.damage > 0;
+        });
     bool swordsmen_attacked = false;
     bool opponent_attacked = false;
     for (int tick = 0; tick < 200; ++tick) {
@@ -235,8 +242,8 @@ TEST_P(MixedMeleeEngagementTest, BothSidesKeepFightingAfterClosing) {
     }
     SCOPED_TRACE(::testing::Message() << "window " << window << ", separation "
                                       << separation(*swordsmen, *opponent));
-    EXPECT_LT(swordsmen->get_component<UnitComponent>()->health, swordsmen_health);
-    EXPECT_LT(opponent->get_component<UnitComponent>()->health, opponent_health);
+    EXPECT_TRUE(swordsmen_hit);
+    EXPECT_TRUE(opponent_hit);
     EXPECT_TRUE(swordsmen_attacked);
     EXPECT_TRUE(opponent_attacked);
   }
@@ -397,7 +404,6 @@ TEST_P(BareHandedMeleeTest, NonCombatantsFightOnceLockedInMelee) {
 
   swordsman_unit->health = swordsman_unit->max_health = 100000;
   defender_unit->health = defender_unit->max_health = 100000;
-  const int swordsman_health_before = swordsman_unit->health;
 
   order_attack(*swordsman, *defender);
 
@@ -424,7 +430,7 @@ TEST_P(BareHandedMeleeTest, NonCombatantsFightOnceLockedInMelee) {
                      << " stood there instead of fighting bare-handed";
   EXPECT_FALSE(channelled_while_locked)
       << GetParam().name << " kept channelling while an enemy was on top of it";
-  EXPECT_LT(swordsman_unit->health, swordsman_health_before)
+  EXPECT_LT(swordsman_unit->health, swordsman_unit->max_health)
       << GetParam().name << " never landed a blow of its own";
 }
 

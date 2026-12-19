@@ -12,6 +12,7 @@
 #include "../core/entity.h"
 #include "../formation/army_formation_types.h"
 #include "../systems/alliance_board.h"
+#include "../systems/economy/building_research.h"
 #include "../systems/economy/marketplace_system.h"
 #include "../systems/movement/order_service.h"
 #include "../systems/navigation/wall_network_service.h"
@@ -90,6 +91,11 @@ struct SetGateMode {
 struct SetHomeReporting {
   std::vector<Engine::Core::EntityID> units;
   bool active = true;
+};
+
+struct Research {
+  Engine::Core::EntityID philosopher = Engine::Core::NULL_ENTITY;
+  Game::Systems::ResearchTopic topic = Game::Systems::ResearchTopic::Housing;
 };
 
 struct SetAutoGather {
@@ -299,7 +305,8 @@ using Payload = std::variant<Move,
                              Game::Systems::AllyAppeal,
                              AIAllyAppealReply,
                              SetGarrisonLeash,
-                             SetHomeReporting>;
+                             SetHomeReporting,
+                             Research>;
 
 struct Command {
   Source source = Source::LocalPlayer;

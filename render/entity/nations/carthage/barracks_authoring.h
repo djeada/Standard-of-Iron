@@ -45,9 +45,9 @@ struct CarthagePalette {
   QVector3D flame{0.95F, 0.55F, 0.12F};
   QVector3D shadow{0.10F, 0.08F, 0.06F};
   QVector3D sack{0.72F, 0.62F, 0.44F};
-  QVector3D frond{0.30F, 0.46F, 0.20F};
-  QVector3D frond_dark{0.20F, 0.34F, 0.14F};
-  QVector3D palm_trunk{0.47F, 0.37F, 0.24F};
+  QVector3D frond{0.209F, 0.511F, 0.135F};
+  QVector3D frond_dark{0.081F, 0.327F, 0.142F};
+  QVector3D palm_trunk{0.446F, 0.243F, 0.107F};
   QVector3D date{0.62F, 0.34F, 0.10F};
   QVector3D team{0.8F, 0.9F, 1.0F};
   QVector3D team_trim{0.48F, 0.54F, 0.60F};

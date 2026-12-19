@@ -10,6 +10,9 @@
 #include <vector>
 
 #include "app/models/selected_units_model.h"
+#include "game/core/component_core.h"
+#include "game/systems/combat_system/combat_types.h"
+#include "game/systems/economy/nation_economy_system.h"
 
 namespace App::Models {
 
@@ -124,6 +127,15 @@ auto group_selection_by_type(const QVariantList& units) -> std::vector<Selection
 
     const auto offset = static_cast<std::size_t>(std::distance(groups.begin(), match));
     match->count += 1;
+    const int rank = unit.value(QStringLiteral("combat_rank"), -1).toInt();
+    if (rank > 0) {
+      ++match->veteran_count;
+    }
+    // XP belongs to an individual squad. A mixed group shows a count instead.
+    if (match->count == 1) {
+      match->combat_rank = rank;
+      match->combat_xp = unit.value(QStringLiteral("combat_xp")).toInt();
+    }
     const int max_soldiers =
         std::max(0, unit.value(QStringLiteral("max_soldiers")).toInt());
     const int soldiers =
@@ -240,6 +252,16 @@ auto selection_groups_to_variant(const std::vector<SelectionGroup>& groups)
     entry[QStringLiteral("count")] = group.count;
     entry[QStringLiteral("woundedCount")] = group.wounded_count;
     entry[QStringLiteral("hiddenCount")] = group.hidden_count;
+    entry[QStringLiteral("veteranCount")] = group.veteran_count;
+    if (group.count == 1 && group.combat_rank >= 0) {
+      const int rank = std::max(1, group.combat_rank);
+      entry[QStringLiteral("combatXp")] = group.combat_xp;
+      entry[QStringLiteral("veteranXp")] = Engine::Core::UnitComponent::k_veteran_xp;
+      entry[QStringLiteral("healthBonusPercent")] =
+          qRound(Game::Systems::NationEconomySystem::k_rank_health_bonus * 100) * rank;
+      entry[QStringLiteral("damageBonusPercent")] =
+          qRound(Game::Systems::Combat::Constants::k_rank_damage_bonus * 100) * rank;
+    }
     entry[QStringLiteral("soldiers")] = group.soldiers;
     entry[QStringLiteral("maxSoldiers")] = group.max_soldiers;
     entry[QStringLiteral("health")] = group.health;

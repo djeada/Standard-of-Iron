@@ -47,6 +47,7 @@
 #include "render/entity/nations/roman/horse_swordsman_renderer.h"
 #include "render/entity/nations/roman/spearman_renderer.h"
 #include "render/entity/nations/roman/swordsman_renderer.h"
+#include "render/entity/philosopher_renderer.h"
 #include "render/entity/siege_assault_renderer.h"
 #include "render/entity/skirmisher_renderer.h"
 #include "render/entity/supply_wagon_renderer.h"
@@ -188,6 +189,7 @@ void register_built_in_entity_renderers(EntityRendererRegistry& registry) {
 
   Roman::register_healer_renderer(registry);
   Carthage::register_healer_renderer(registry);
+  register_philosopher_renderers(registry);
 
   Roman::register_builder_renderer(registry);
   Carthage::register_builder_renderer(registry);

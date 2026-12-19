@@ -19,6 +19,7 @@
 #include "render/entity/ambient_visibility.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/building_state.h"
+#include "render/entity/building_upgrade.h"
 #include "render/entity/civilian_actor.h"
 #include "render/entity/home_props.h"
 #include "render/entity/registry.h"
@@ -702,12 +703,14 @@ void submit_home_activity(const DrawContext& ctx,
                           ISubmitter& out,
                           bool carthage,
                           const HomeActivityPlan& plan,
-                          const HomeSmokeAnchor& anchor) {
+                          const HomeSmokeAnchor& source,
+                          bool tenement) {
   if (plan.mode == HomeActivityPlan::Mode::None) {
     return;
   }
   auto* activity = ctx.home_activity;
   const auto id = ctx.entity->get_id();
+  auto anchor = source;
   if (plan.mode == HomeActivityPlan::Mode::FallenResidents) {
     const float fallen_for = plan.fallen_for;
     DrawContext struck = ctx;
@@ -717,6 +720,10 @@ void submit_home_activity(const DrawContext& ctx,
     submit_doorstep_residents(
         struck, out, carthage, anchor, id, placed.column(3).toVector3D(), fallen_for);
     return;
+  }
+  if (const auto* unit = ctx.entity->get_component<Engine::Core::UnitComponent>();
+      unit != nullptr && unit->building_upgraded) {
+    raise_home_anchors(ctx, {.carthage = carthage, .tenement = tenement}, anchor);
   }
   const float scale = plan.scale;
   const float pixels = plan.pixels;

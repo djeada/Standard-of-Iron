@@ -68,6 +68,14 @@ TestCase {
         verify(Icons.unit("magic_shrine", "iron_sepulcher").toString() !== "");
     }
 
+    function test_philosopher_portraits_show_the_selected_nation() {
+        var roman = Icons.unit("philosopher", "roman_republic").toString();
+        var punic = Icons.unit("philosopher", "carthage").toString();
+        verify(roman.endsWith("philosopher_rome.png"));
+        verify(punic.endsWith("philosopher_cartaghe.png"));
+        compare(Icons.unit("philosopher", "").toString(), roman);
+    }
+
     function test_shared_art_ignores_the_nation() {
         for (var typeKey in Icons.unitArtShared) {
             var roman = Icons.unit(typeKey, "roman_republic").toString();

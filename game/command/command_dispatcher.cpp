@@ -7,6 +7,7 @@
 #include "../core/component_core.h"
 #include "../core/world.h"
 #include "../formation/army_formation_service.h"
+#include "../systems/economy/nation_economy_system.h"
 #include "../systems/economy/production_service.h"
 #include "../systems/economy/production_system_training.h"
 #include "../systems/movement/command_service.h"
@@ -84,12 +85,17 @@ void dispatch(World& world, const Command& command) {
           apply_gate_mode(world, payload);
         } else if constexpr (std::is_same_v<T, SetHomeReporting>) {
           apply_home_reporting(world, payload);
+        } else if constexpr (std::is_same_v<T, Research>) {
+          if (auto* economy = world.get_system<Game::Systems::NationEconomySystem>()) {
+            economy->research().start(
+                world, command.owner_id, payload.philosopher, payload.topic);
+          }
         } else if constexpr (std::is_same_v<T, SetAutoGather>) {
           apply_auto_gather(world, payload);
         } else if constexpr (std::is_same_v<T, Produce>) {
           if (payload.cancel) {
-            Game::Systems::ProductionTasks::cancel_healer_training(world,
-                                                                   payload.building);
+            Game::Systems::ProductionTasks::cancel_temple_training(
+                world, payload.building, payload.product);
           } else if (payload.band_nation.has_value()) {
             Game::Systems::ProductionService::start_production(
                 world, payload.building, payload.product, payload.band_nation);

@@ -4,6 +4,8 @@
 
 #include "render/entity/building_decay.h"
 #include "render/entity/home_renderer_common.h"
+#include "render/entity/nations/carthage/building_palette.h"
+#include "render/entity/nations/roman/building_palette.h"
 #include "render/math/math_utils.h"
 
 namespace Render::GL {
@@ -11,56 +13,43 @@ namespace {
 
 using Render::Geom::clamp_vec_01;
 
-constexpr std::array<QVector3D, 7> k_roman_washes{
-    QVector3D(0.90F, 0.80F, 0.60F),
-    QVector3D(0.88F, 0.70F, 0.47F),
-    QVector3D(0.86F, 0.63F, 0.50F),
-    QVector3D(0.92F, 0.88F, 0.78F),
-    QVector3D(0.82F, 0.72F, 0.55F),
-    QVector3D(0.91F, 0.84F, 0.69F),
-    QVector3D(0.80F, 0.60F, 0.44F),
-};
+namespace Rome = Roman::BuildingPalette;
+namespace Punic = Carthage::BuildingPalette;
 
-constexpr std::array<QVector3D, 5> k_roman_accents{
-    QVector3D(0.58F, 0.21F, 0.16F),
-    QVector3D(0.63F, 0.40F, 0.20F),
-    QVector3D(0.42F, 0.26F, 0.19F),
-    QVector3D(0.55F, 0.28F, 0.20F),
-    QVector3D(0.34F, 0.30F, 0.27F),
-};
-
-constexpr std::array<QVector3D, 5> k_roman_cloths{
-    QVector3D(0.66F, 0.24F, 0.19F),
-    QVector3D(0.83F, 0.62F, 0.24F),
-    QVector3D(0.25F, 0.36F, 0.52F),
-    QVector3D(0.80F, 0.72F, 0.56F),
-    QVector3D(0.38F, 0.47F, 0.30F),
-};
-
-constexpr std::array<QVector3D, 6> k_punic_washes{
-    QVector3D(0.94F, 0.91F, 0.83F),
-    QVector3D(0.92F, 0.86F, 0.72F),
-    QVector3D(0.90F, 0.88F, 0.84F),
-    QVector3D(0.88F, 0.80F, 0.66F),
-    QVector3D(0.93F, 0.87F, 0.78F),
-    QVector3D(0.86F, 0.76F, 0.62F),
-};
-
-constexpr std::array<QVector3D, 5> k_punic_accents{
-    QVector3D(0.20F, 0.36F, 0.56F),
-    QVector3D(0.55F, 0.17F, 0.17F),
-    QVector3D(0.22F, 0.44F, 0.42F),
-    QVector3D(0.24F, 0.30F, 0.50F),
-    QVector3D(0.78F, 0.56F, 0.20F),
-};
-
-constexpr std::array<QVector3D, 5> k_punic_cloths{
-    QVector3D(0.42F, 0.16F, 0.40F),
-    QVector3D(0.60F, 0.20F, 0.22F),
-    QVector3D(0.82F, 0.66F, 0.30F),
-    QVector3D(0.22F, 0.34F, 0.52F),
-    QVector3D(0.84F, 0.78F, 0.64F),
-};
+// Neighbouring lots vary in lime wash and cloth, but share their city's trim.
+constexpr std::array<QVector3D, 7> k_roman_washes{Rome::k_plaster,
+                                                  QVector3D(0.92F, 0.675F, 0.39F),
+                                                  QVector3D(0.91F, 0.59F, 0.405F),
+                                                  Rome::k_marble,
+                                                  Rome::k_limestone,
+                                                  QVector3D(0.944F, 0.834F, 0.652F),
+                                                  QVector3D(0.817F, 0.561F, 0.36F)};
+constexpr std::array<QVector3D, 5> k_roman_accents{Rome::k_blue_accent,
+                                                   Rome::k_terracotta,
+                                                   Rome::k_cedar_dark,
+                                                   Rome::k_blue_light,
+                                                   Rome::k_terracotta_dark};
+constexpr std::array<QVector3D, 5> k_roman_cloths{Rome::k_blue_light,
+                                                  Rome::k_gold,
+                                                  Rome::k_blue_accent,
+                                                  Rome::k_marble,
+                                                  QVector3D(0.79F, 0.215F, 0.12F)};
+constexpr std::array<QVector3D, 6> k_punic_washes{Punic::k_plaster,
+                                                  Punic::k_sandstone_light,
+                                                  QVector3D(0.905F, 0.872F, 0.75F),
+                                                  Punic::k_sandstone,
+                                                  QVector3D(0.97F, 0.847F, 0.662F),
+                                                  QVector3D(0.90F, 0.756F, 0.54F)};
+constexpr std::array<QVector3D, 5> k_punic_accents{Punic::k_teal,
+                                                   Punic::k_indigo,
+                                                   Punic::k_teal_dark,
+                                                   Punic::k_bronze,
+                                                   QVector3D(0.033F, 0.50F, 0.495F)};
+constexpr std::array<QVector3D, 5> k_punic_cloths{Punic::k_indigo,
+                                                  Punic::k_teal,
+                                                  Punic::k_saffron,
+                                                  Punic::k_teal_dark,
+                                                  Punic::k_sandstone_light};
 
 auto pick(std::span<const QVector3D> washes,
           std::span<const QVector3D> accents,

@@ -19,6 +19,7 @@
 #include "../session/selection_utils.h"
 #include "../systems/builder_idle.h"
 #include "../systems/movement/command_service.h"
+#include "../units/combat_role.h"
 #include "../units/spawn_type.h"
 #include "scene/camera.h"
 
@@ -242,9 +243,8 @@ void SelectionController::select_all_player_troops(int local_owner_id) {
       continue;
     }
 
-    if (unit->spawn_type == Game::Units::SpawnType::SupplyWagon ||
-        unit->spawn_type == Game::Units::SpawnType::Builder ||
-        unit->spawn_type == Game::Units::SpawnType::Civilian) {
+    if (Game::Units::combat_role(unit->spawn_type) ==
+        Game::Units::CombatRole::Noncombatant) {
       continue;
     }
 

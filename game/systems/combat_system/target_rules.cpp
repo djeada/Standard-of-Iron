@@ -18,8 +18,7 @@ auto is_building(const Engine::Core::Entity* entity) -> bool {
 }
 
 auto attacks_structures_only(const Engine::Core::UnitComponent& attacker) -> bool {
-  return attacker.spawn_type == Game::Units::SpawnType::Ram ||
-         attacker.spawn_type == Game::Units::SpawnType::SiegeTower;
+  return attacker.attacks_structures_only();
 }
 
 auto query_for(const Engine::Core::UnitComponent* attacker,

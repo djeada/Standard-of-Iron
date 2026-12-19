@@ -31,8 +31,8 @@ Item {
         var cap = root.count("manpower_cap");
         var used = root.count("manpower");
         if (cap <= 0)
-            return qsTr("Recruiting draws on the reserve held by each barracks.");
-        return qsTr("Manpower %1 / %2. A Home raises civilians for %3 food each; walking a civilian into a barracks adds %4 reserve. Farms ripen every %5s and sheep yield %6 food.").arg(used).arg(cap).arg(root.count("civilian_food_cost")).arg(root.count("civilian_delivery_grant")).arg(root.count("farm_cycle_seconds")).arg(root.count("sheep_yield"));
+            return qsTr("Recruiting draws on the reserve held by each barracks or temple.");
+        return qsTr("Manpower %1 / %2. Each home can raise up to %7 civilians for %3 food each. Deliver one to a barracks or temple for %4 reserve. Farms ripen every %5s and sheep yield %6 food.").arg(used).arg(cap).arg(root.count("civilian_food_cost")).arg(root.count("civilian_delivery_grant")).arg(root.count("farm_cycle_seconds")).arg(root.count("sheep_yield")).arg(root.count("home_capacity"));
     }
 
     function blocked_reason(entry, kind) {
@@ -41,10 +41,12 @@ Item {
         if (entry.prerequisite_met === false) {
             if (entry.prerequisite === "home")
                 return qsTr("Needs a home");
+            if (entry.prerequisite === "temple")
+                return qsTr("Needs a temple");
             return kind === "unit" ? qsTr("Needs a barracks") : qsTr("Needs a builder");
         }
         if (kind === "unit" && entry.reserve_met === false)
-            return qsTr("Not enough reserve at the barracks");
+            return entry.prerequisite === "temple" ? qsTr("Not enough reserve at the temple") : qsTr("Not enough reserve at the barracks");
         if (kind === "unit" && entry.manpower_met === false)
             return qsTr("Manpower limit reached");
         if (entry.affordable === false)
@@ -112,7 +114,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: qsTr("Gather with builders, spend what they bring on structures, recruit from a barracks, and keep both running.")
+                text: qsTr("Gather with builders, recruit troops at a barracks and train healers and philosophers at a temple.")
                 color: Design.Theme.textSecondary
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
@@ -293,7 +295,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: qsTr("WHAT A BARRACKS CAN RECRUIT")
+                        text: qsTr("RECRUITMENT")
                         color: Design.Theme.accent
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
@@ -322,7 +324,7 @@ Item {
 
                             Text {
                                 Layout.fillWidth: true
-                                text: qsTr("%1 — %2 reserve, %3 · %4s").arg(modelData.display_name || EconomyGuide.item_label(modelData.unit_type)).arg(modelData.cost || 0).arg(EconomyGuide.cost_summary(modelData.resource_costs)).arg(Math.round(modelData.build_time || 0))
+                                text: qsTr("%1 · %2 — %3 reserve, %4 · %5s").arg(modelData.display_name || EconomyGuide.item_label(modelData.unit_type)).arg(EconomyGuide.item_label(modelData.prerequisite)).arg(modelData.cost || 0).arg(EconomyGuide.cost_summary(modelData.resource_costs)).arg(Math.round(modelData.build_time || 0))
                                 color: modelData.affordable ? Design.Theme.textPrimary : Design.Theme.textDisabled
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label

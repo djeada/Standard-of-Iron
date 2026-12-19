@@ -301,7 +301,6 @@ auto build_farm_desc_impl(BuildingState state, int stage) -> BuildingArchetypeDe
 
     const Motif::Setter set(desc, state);
     Motif::add_roman_tripod_fire(desc, set.at(-0.26F, 0.81F, 0.1F), 0.26F);
-    Motif::add_roman_raven(desc, set.at(0.5F, 0.70F), 60.0F, 0.30F);
   }
   return desc;
 }

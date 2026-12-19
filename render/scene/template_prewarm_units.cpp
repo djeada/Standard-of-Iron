@@ -192,6 +192,7 @@ void Renderer::prewarm_unit_templates(
     case TroopType::HorseArcher:
     case TroopType::HorseSpearman:
     case TroopType::Healer:
+    case TroopType::Philosopher:
     case TroopType::Civilian:
     case TroopType::Builder:
     case TroopType::Elephant:
@@ -415,6 +416,7 @@ void Renderer::prewarm_unit_templates(
                         TroopType::HorseArcher,
                         TroopType::HorseSpearman,
                         TroopType::Healer,
+                        TroopType::Philosopher,
                         TroopType::Civilian,
                         TroopType::Builder,
                         TroopType::Elephant}) {
@@ -454,8 +456,9 @@ void Renderer::prewarm_unit_templates(
     if (nation_id == Game::Systems::NationID::IronSepulcher) {
       continue;
     }
-    for (auto const type :
-         {Game::Units::TroopType::Builder, Game::Units::TroopType::Civilian}) {
+    for (auto const type : {Game::Units::TroopType::Builder,
+                            Game::Units::TroopType::Civilian,
+                            Game::Units::TroopType::Philosopher}) {
       auto const* profile = world_view().find_troop_profile(nation_id, type);
       if (profile != nullptr && !profile->visuals.renderer_id.empty()) {
         add_profile(profile->visuals.renderer_id,

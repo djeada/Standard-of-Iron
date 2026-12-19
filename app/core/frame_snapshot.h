@@ -31,6 +31,7 @@ struct SelectionReadout {
   QVariantMap barracks;
   QVariantMap home;
   QVariantMap temple;
+  QVariantMap research;
   QVariantMap builder;
   QVariantMap marketplace;
   QVariantMap farm;

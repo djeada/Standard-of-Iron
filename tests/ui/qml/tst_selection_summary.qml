@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtTest 1.15
+import StandardOfIron.Core 1.0 as Core
 import StandardOfIron.Design 1.0
 
 TestCase {
@@ -281,6 +282,146 @@ TestCase {
         compare(healthBar.fillColor.toString(), summary.healthColor(0.5).toString());
         fuzzyCompare(staminaBar.value, 0.2, 0.001, "stamina bar must show stamina");
         verify(healthBar.height > staminaBar.height, "health bar should be the primary, taller bar");
+        summary.destroy();
+    }
+
+    function test_combat_progress_turns_into_a_veteran_badge_and_bonuses() {
+        var groups = makeGroups([{
+                    "typeKey": "archer",
+                    "count": 1
+                }]);
+        groups[0].unitId = "4294967298";
+        groups[0].combatXp = 125;
+        groups[0].veteranXp = 500;
+        groups[0].veteranCount = 0;
+        groups[0].healthBonusPercent = 15;
+        groups[0].damageBonusPercent = 10;
+        var summary = makeSummary(1, groups);
+        var bar = findChild(summary, "selectionExperienceBar");
+        var details = findChild(summary, "selectionExperience");
+        var badge = findChild(summary, "selectionCountBadge");
+        verify(bar.visible);
+        fuzzyCompare(bar.value, 0.25, 0.001);
+        compare(details.text, "125 / 500 XP");
+        compare(badge.text, "Basic");
+        var promoted = Object.assign({}, groups[0]);
+        promoted.veteranCount = 1;
+        promoted.combatXp = 500;
+        summary.groups = [promoted];
+        var upgrade = findChild(summary, "selectionUpgrade");
+        compare(upgrade.running, !Motion.reducedMotion);
+        if (!Motion.reducedMotion) {
+            compare(bar.value, 1);
+            verify(bar.visible);
+        }
+        tryCompare(bar, "visible", false);
+        verify(badge.text.indexOf("Veteran") >= 0);
+        verify(details.text.indexOf("+15%") >= 0);
+        verify(details.text.indexOf("+10%") >= 0);
+        tryCompare(upgrade, "running", false);
+        summary.groups = [Object.assign({}, promoted, {
+                    "health": 0.6
+                })];
+        verify(!upgrade.running, "Damage must not replay a promotion");
+        summary.destroy();
+    }
+
+    function test_switching_between_archers_never_replays_promotion() {
+        var basic = makeGroups([{
+                    "typeKey": "archer",
+                    "count": 1
+                }])[0];
+        basic = Object.assign({}, basic, {
+                "unitId": "9007199254740992",
+                "combatXp": 200,
+                "veteranXp": 500,
+                "veteranCount": 0,
+                "healthBonusPercent": 15,
+                "damageBonusPercent": 10
+            });
+        var other = Object.assign({}, basic, {
+                "unitId": "9007199254740993",
+                "combatXp": 500,
+                "veteranCount": 1
+            });
+        var summary = makeSummary(1, [basic]);
+        var upgrade = findChild(summary, "selectionUpgrade");
+        summary.groups = [other];
+        verify(!upgrade.running);
+        verify(summary.showVeteran);
+        summary.groups = [basic];
+        var saved = Core.UiPreferences.reducedMotion;
+        try {
+            Core.UiPreferences.reducedMotion = true;
+            summary.groups = [Object.assign({}, other, {
+                        "unitId": basic.unitId
+                    })];
+            verify(!upgrade.running, "Reduced motion must skip the upgrade sweep");
+            verify(summary.showVeteran);
+        } finally {
+            Core.UiPreferences.reducedMotion = saved;
+            summary.destroy();
+        }
+    }
+
+    function test_roster_marks_groups_that_contain_veterans() {
+        var groups = makeGroups([{
+                    "typeKey": "archer",
+                    "count": 10
+                }, {
+                    "typeKey": "spearman",
+                    "count": 10
+                }]);
+        groups[0].veteranCount = 3;
+        var summary = makeSummary(20, groups);
+        verify(findChild(summary, "selectionGroupVeteran_archer").visible);
+        verify(!findChild(summary, "selectionGroupVeteran_spearman").visible);
+        summary.destroy();
+    }
+
+    function test_own_buildings_show_research_then_the_active_benefit() {
+        var home = makeFocus({
+                "typeKey": "home",
+                "isBuilding": true,
+                "buildingUpgraded": false,
+                "isEnemy": false,
+                "isOwn": true,
+                "upgradedHomeCivilians": 9
+            });
+        var summary = makeSummary(0, []);
+        summary.inspected = home;
+        var tier = findChild(summary, "inspectBuildingTier");
+        verify(tier.visible);
+        verify(tier.text.indexOf("Housing") >= 0);
+        summary.inspected = Object.assign({}, home, {
+                "buildingUpgraded": true
+            });
+        var upgrade = findChild(summary, "selectionUpgrade");
+        compare(upgrade.running, !Motion.reducedMotion);
+        tryVerify(function () {
+                return tier.text.indexOf("9 civilians") >= 0;
+            });
+        summary.inspected = Object.assign({}, home, {
+                "id": 43,
+                "typeKey": "barracks",
+                "buildingUpgraded": true,
+                "masonryHealthPercent": 25
+            });
+        verify(!upgrade.running);
+        verify(tier.text.indexOf("+25%") >= 0);
+        summary.destroy();
+    }
+
+    function test_a_busy_philosopher_shows_study_instead_of_idle() {
+        var summary = makeSummary(1, makeGroups([{
+                        "typeKey": "philosopher",
+                        "count": 1
+                    }]));
+        var activity = findChild(summary, "selectionActivity");
+        compare(activity.activity, "idle");
+        summary.researching = true;
+        compare(activity.activity, "research");
+        verify(!findChild(summary, "selectionExperienceBar").visible);
         summary.destroy();
     }
 

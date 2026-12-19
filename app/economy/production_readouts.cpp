@@ -289,6 +289,9 @@ auto selected_home_state(Engine::Core::World* world,
     const auto* home = world->try_get<Engine::Core::HomeComponent>(id);
     if (unit != nullptr && home != nullptr && unit->owner_id == local_owner_id) {
       m["reports_to_barracks"] = home->reports_to_barracks;
+      m["upgraded"] = unit->building_upgraded;
+      m["upgraded_capacity"] =
+          Game::Systems::BuildingResearch::k_upgraded_home_civilians;
       break;
     }
   }
@@ -329,6 +332,8 @@ auto selected_temple_state(Engine::Core::World* world,
   m["has_temple"] = false;
   m["healer_count"] = 0;
   m["healer_limit"] = Game::Systems::k_healer_limit;
+  m["philosopher_count"] = 0;
+  m["philosopher_limit"] = Game::Systems::k_philosopher_limit;
   m["in_progress"] = false;
   m["time_remaining"] = 0.0;
   m["build_time"] = 0.0;
@@ -358,6 +363,8 @@ auto selected_temple_state(Engine::Core::World* world,
   if (st.has_temple) {
     m["healer_count"] = Game::Systems::squads_fielded_or_training(
         *world, local_owner_id, Game::Units::TroopType::Healer);
+    m["philosopher_count"] = Game::Systems::squads_fielded_or_training(
+        *world, local_owner_id, Game::Units::TroopType::Philosopher);
   }
   m["in_progress"] = st.in_progress;
   m["product_type"] =

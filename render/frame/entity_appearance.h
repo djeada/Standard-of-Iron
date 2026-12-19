@@ -10,6 +10,10 @@ class Entity;
 
 namespace Render {
 
+inline constexpr QVector3D k_gilt{0.97F, 0.76F, 0.31F};
+
+[[nodiscard]] auto equipment_progress(const Engine::Core::Entity* entity) -> float;
+
 [[nodiscard]] auto team_color(int owner_id) -> QVector3D;
 
 [[nodiscard]] auto coat_color(Game::Units::SpawnType spawn_type) -> QVector3D;

@@ -272,6 +272,7 @@ auto Serialization::serialize_world(const World* world,
       const bool removed_recruitment =
           registry.has<PendingRemovalComponent>(id) && unit != nullptr &&
           (unit->spawn_type == Game::Units::SpawnType::Healer ||
+           unit->spawn_type == Game::Units::SpawnType::Philosopher ||
            registry.has<ProductionComponent>(id));
       if (registry.has<ConstructionPreviewComponent>(id) ||
           is_collapsing_structure(entity) || removed_recruitment) {
@@ -311,7 +312,7 @@ void Serialization::deserialize_world(World* world,
   if (world_obj.contains("owner_registry")) {
     session.owners().from_json(world_obj["owner_registry"].toObject());
   }
-  Game::Systems::ProductionTasks::reconcile_healer_limit(*world);
+  Game::Systems::ProductionTasks::reconcile_temple_limits(*world);
 
   session.army_formations().from_json(world_obj["army_formations"].toObject());
 

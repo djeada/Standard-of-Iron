@@ -27,8 +27,8 @@ Design.IronPlate {
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("HOME RECRUITMENT")
-            color: Design.Theme.textSecondary
+            text: homeProductionContent.prod.upgraded ? qsTr("HOME  ·  UPGRADED") : qsTr("HOME RECRUITMENT")
+            color: homeProductionContent.prod.upgraded ? Design.Theme.accent : Design.Theme.textSecondary
             font.pixelSize: Design.Typography.caption
             font.bold: true
         }
@@ -152,6 +152,16 @@ Design.IronPlate {
                 ToolTip.text: parent.is_enabled ? qsTr("Recruit %1\nCost: %2\nBuild time: %3s\nCivilians walk to a barracks with room and add to its reserve.").arg(parent.unit_info.display_name || "Civilian").arg(panel.format_cost_summary(panel.reserve_cost(parent.unit_info), parent.unit_info.resource_costs || {}, qsTr("families"))).arg((parent.unit_info.build_time || 5).toFixed(0)) : (!civilianCard.has_capacity ? qsTr("This home has raised all %1 of its civilians").arg(homeProductionContent.prod.max_units || 0) : civilianCard.recruit_state.reason)
                 ToolTip.delay: 300
             }
+        }
+
+        Text {
+            visible: homeProductionContent.prod.has_home === true && !homeProductionContent.prod.upgraded
+            width: parent.width
+            text: qsTr("Research Housing with a philosopher to raise up to %1 civilians here.").arg(homeProductionContent.prod.upgraded_capacity || 0)
+            color: Design.Theme.textSecondary
+            font.pixelSize: Design.Typography.caption
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
         }
 
         Design.IronCheckBox {

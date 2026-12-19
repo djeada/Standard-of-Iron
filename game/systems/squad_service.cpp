@@ -461,6 +461,11 @@ auto SquadService::divide(Engine::Core::World& world,
 
   apply_roster(*parent_unit, rosters[0], establishment, establishment_max_health);
   apply_roster(*child_unit, rosters[1], establishment, establishment_max_health);
+  // Both halves already share the parent's health bonus. Keep the matching
+  // rank so neither half can earn that same bonus again.
+  child_unit->rank = parent_unit->rank;
+  child_unit->combat_xp = parent_unit->combat_xp;
+  child_unit->battles_survived = parent_unit->battles_survived;
   walk_into_new_slots(world, {unit_id, spawned->id()}, ranks);
   result.parent = unit_id;
   result.detachment = spawned->id();
@@ -550,7 +555,6 @@ auto SquadService::merge_all(Engine::Core::World& world,
       continue;
     }
     const int establishment = Game::Units::squad_establishment(lead->spawn_type);
-    const int establishment_max_health = full_max_health(*lead);
     std::vector<FieldPosition> ranks;
     for (const auto member : plan.members) {
       const auto positions = soldier_positions(world, member);
@@ -559,7 +563,8 @@ auto SquadService::merge_all(Engine::Core::World& world,
     for (std::size_t i = 0; i < plan.members.size(); ++i) {
       if (i < plan.rosters.size()) {
         if (auto* unit = unit_of(world, plan.members[i]); unit != nullptr) {
-          apply_roster(*unit, plan.rosters[i], establishment, establishment_max_health);
+          // Each surviving squad keeps its own rank and corresponding HP pool.
+          apply_roster(*unit, plan.rosters[i], establishment, full_max_health(*unit));
         }
         continue;
       }

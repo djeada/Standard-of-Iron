@@ -211,6 +211,14 @@
         <source>Being ferried across the river. It takes no orders until it lands.</source>
         <translation>Cruzando el río en balsa. No acepta órdenes hasta desembarcar.</translation>
     </message>
+    <message>
+        <source>Researching</source>
+        <translation>Investigando</translation>
+    </message>
+    <message>
+        <source>Studying a building upgrade for your settlements.</source>
+        <translation>Investiga una mejora de edificios para tus asentamientos.</translation>
+    </message>
 </context>
 <context>
     <name>AllyAppealPanel</name>
@@ -560,6 +568,21 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     <message>
         <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
         <translation>Quedaban muy pocos constructores para operar la máquina de asedio. Se devolvieron los recursos de construcción.</translation>
+    </message>
+</context>
+<context>
+    <name>BuildingResearch</name>
+    <message>
+        <source>Housing complete. Each home can now raise %1 civilians.</source>
+        <translation>Investigación de Vivienda completada. Cada casa puede criar a %1 civiles.</translation>
+    </message>
+    <message>
+        <source>Masonry complete. Buildings other than homes gain %1% health.</source>
+        <translation>Investigación de Albañilería completada. Los edificios, salvo las casas, ganan un %1% de salud.</translation>
+    </message>
+    <message>
+        <source>Research paused. Select another philosopher to resume.</source>
+        <translation>Investigación en pausa. Selecciona a otro filósofo para reanudarla.</translation>
     </message>
 </context>
 <context>
@@ -4135,10 +4158,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Sigue reclutando mientras tus constructores recolectan. Levanta casas y granjas cuando se agoten la reserva o la comida.</translation>
     </message>
     <message>
-        <source>Watches over a wide stretch of ground, holds a settlement together, and takes in healers.</source>
-        <translation>Vigila una amplia extensión de terreno, mantiene unido un asentamiento y acoge a los sanadores.</translation>
-    </message>
-    <message>
         <source>Battering Ram</source>
         <translation>Ariete</translation>
     </message>
@@ -4206,6 +4225,14 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <source>Accepts gathered goods and heals troops resting inside.</source>
         <translation>Recibe recursos recolectados y cura a las tropas que descansan dentro.</translation>
     </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>Filósofo</translation>
+    </message>
+    <message>
+        <source>Trains healers to tend the wounded and philosophers to research building upgrades.</source>
+        <translation>Forma a sanadores para atender a los heridos y a filósofos para investigar mejoras de edificios.</translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4216,10 +4243,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     <message>
         <source>Builders: %1 (%2 idle). Placing a structure sends every selected builder to the site.</source>
         <translation>Constructores: %1 (%2 inactivos). Al colocar una estructura, todos los constructores seleccionados van a la obra.</translation>
-    </message>
-    <message>
-        <source>Recruiting draws on the reserve held by each barracks.</source>
-        <translation>El reclutamiento se nutre de la reserva de cada cuartel.</translation>
     </message>
     <message>
         <source>Needs a barracks</source>
@@ -4254,10 +4277,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Cerrar la guía de economía</translation>
     </message>
     <message>
-        <source>Gather with builders, spend what they bring on structures, recruit from a barracks, and keep both running.</source>
-        <translation>Recoge con constructores, gasta lo que traen en estructuras, recluta en un cuartel y mantén ambas cosas en marcha.</translation>
-    </message>
-    <message>
         <source>WHAT EACH RESOURCE IS FOR</source>
         <translation>PARA QUÉ SIRVE CADA RECURSO</translation>
     </message>
@@ -4274,24 +4293,40 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>%1: %2 · %3 s</translation>
     </message>
     <message>
-        <source>WHAT A BARRACKS CAN RECRUIT</source>
-        <translation>QUÉ PUEDE RECLUTAR UN CUARTEL</translation>
-    </message>
-    <message>
-        <source>%1 — %2 reserve, %3 · %4s</source>
-        <translation>%1: %2 de reserva, %3 · %4 s</translation>
-    </message>
-    <message>
         <source>Back to the battle</source>
         <translation>Volver a la batalla</translation>
     </message>
     <message>
-        <source>Manpower %1 / %2. A Home raises civilians for %3 food each; walking a civilian into a barracks adds %4 reserve. Farms ripen every %5s and sheep yield %6 food.</source>
-        <translation>Efectivos %1 / %2. Una casa cría civiles por %3 de comida cada uno; llevar un civil a un cuartel añade %4 de reserva. Las granjas maduran cada %5 s y una oveja rinde %6 de comida.</translation>
-    </message>
-    <message>
         <source>Needs a home</source>
         <translation>Necesita una casa</translation>
+    </message>
+    <message>
+        <source>Recruiting draws on the reserve held by each barracks or temple.</source>
+        <translation>Los reclutas se descuentan de la reserva de cada cuartel o templo.</translation>
+    </message>
+    <message>
+        <source>Manpower %1 / %2. Each home can raise up to %7 civilians for %3 food each. Deliver one to a barracks or temple for %4 reserve. Farms ripen every %5s and sheep yield %6 food.</source>
+        <translation>Efectivos %1 / %2. Cada casa puede criar hasta %7 civiles por %3 de comida cada uno. Envía a uno a los cuarteles o a un templo para sumar %4 a la reserva. Los cultivos maduran cada %5 s y cada oveja aporta %6 de comida.</translation>
+    </message>
+    <message>
+        <source>Needs a temple</source>
+        <translation>Requiere un templo</translation>
+    </message>
+    <message>
+        <source>Not enough reserve at the temple</source>
+        <translation>Reserva insuficiente en el templo</translation>
+    </message>
+    <message>
+        <source>Gather with builders, recruit troops at a barracks and train healers and philosophers at a temple.</source>
+        <translation>Recoge recursos con los constructores, recluta tropas en los cuarteles y forma a sanadores y filósofos en los templos.</translation>
+    </message>
+    <message>
+        <source>RECRUITMENT</source>
+        <translation>RECLUTAMIENTO</translation>
+    </message>
+    <message>
+        <source>%1 · %2 — %3 reserve, %4 · %5s</source>
+        <translation>%1 · %2 — %3 de reserva, %4 · %5 s</translation>
     </message>
 </context>
 <context>
@@ -7020,14 +7055,6 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <translation>Cada tarjeta, recluta o edificio, indica su precio. Una tarjeta gris significa que falta algo; pasa el cursor para leer qué. Las casas cuestan 50 de madera y 15 de piedra, una granja 40 de madera y 10 de piedra, un cuartel 100 de madera y 60 de piedra, una torre defensiva 35 de madera y 35 de piedra; los soldados cuestan madera y hierro más reserva, y los civiles cuestan comida.</translation>
     </message>
     <message>
-        <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and take in healers. Walls and gates shape the field; gates open for your own troops.</source>
-        <translation>Los cuarteles reclutan soldados y albergan tu almacén. Las casas crían familias y civiles. Las granjas cultivan grano que los constructores cosechan como comida. Las torres de defensa disparan a todo lo que esté a su alcance. Los mercados comercian. Los templos fortalecen la moral y acogen a los sanadores. Muros y puertas dan forma al campo; las puertas se abren para tus propias tropas.</translation>
-    </message>
-    <message>
-        <source>Left-click a barracks and pick a soldier; healers take their vows at a temple instead. Recruits queue up to five deep and march out to the rally flag. Each costs reserve from the building&apos;s own pool as well as materials.</source>
-        <translation>Haz clic izquierdo en un cuartel y elige un soldado; los sanadores toman sus votos en un templo. Los reclutas se encolan hasta cinco y marchan hacia la bandera de reunión. Cada uno cuesta reserva de la reserva propia del edificio, además de materiales.</translation>
-    </message>
-    <message>
         <source>A barracks or temple starts with a reserve and spends it on every recruit; the card shows exactly what each one costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the top bar counts against the map&apos;s manpower cap.</source>
         <translation>Un cuartel o un templo empieza con una reserva y la gasta en cada recluta; la ficha indica exactamente lo que cuesta cada uno. Las casas la reponen: cada Casa cría familias con el tiempo, allí puede reclutarse un civil a cambio de comida y enviarse a cualquiera de los dos edificios con Entregar, y la reserva de ese edificio crece. Una unidad queda en el campo por lo que costó, y eso es lo que la barra superior cuenta frente al límite de efectivos del mapa.</translation>
     </message>
@@ -7102,6 +7129,14 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
     <message>
         <source>Hide tutorial card</source>
         <translation>Ocultar la tarjeta del tutorial</translation>
+    </message>
+    <message>
+        <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and train healers and philosophers. Walls and gates shape the field; gates open for your own troops.</source>
+        <translation>En los cuarteles se reclutan soldados y se almacenan suministros. En las casas crecen las familias y se crían civiles. Los constructores cosechan el grano de las granjas para obtener comida. Las torres de defensa disparan a todo lo que esté a su alcance. En los mercados se comercia. Los templos refuerzan la moral y forman a sanadores y filósofos. Las murallas y las puertas delimitan el campo de batalla. Las puertas se abren para tus tropas.</translation>
+    </message>
+    <message>
+        <source>Choose soldiers at a barracks or healers and philosophers at a temple. You can have two philosophers in total, including those in training. Select a philosopher to research building upgrades. Recruits march out to the rally flag. Each costs reserve from the building&apos;s own pool as well as materials.</source>
+        <translation>Elige soldados en los cuarteles o sanadores y filósofos en los templos. Puedes tener dos filósofos en total, incluidos los que se están formando. Selecciona a un filósofo para investigar mejoras de edificios. Los reclutas marchan hacia la bandera de reunión. Cada uno consume materiales y parte de la reserva del edificio.</translation>
     </message>
     <message>
         <source>Layouts, stances and army orders</source>
@@ -7472,6 +7507,64 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
     <message>
         <source>Speed %1%  ·  Melee damage %2%</source>
         <translation>Velocidad %1%  ·  Daño cuerpo a cuerpo %2%</translation>
+    </message>
+    <message>
+        <source>Upgraded · Up to %1 civilians</source>
+        <translation>Mejorado · Hasta %1 civiles</translation>
+    </message>
+    <message>
+        <source>Upgraded · +%1% health</source>
+        <translation>Mejorado · +%1% de salud</translation>
+    </message>
+    <message>
+        <source>Basic</source>
+        <translation>Básico</translation>
+    </message>
+    <message>
+        <source>Basic · Research Housing with a philosopher</source>
+        <translation>Básico · Investiga Vivienda con un filósofo</translation>
+    </message>
+    <message>
+        <source>Basic · Research Masonry with a philosopher</source>
+        <translation>Básico · Investiga Albañilería con un filósofo</translation>
+    </message>
+    <message>
+        <source>%1 philosophers</source>
+        <translation>%1 filósofos</translation>
+    </message>
+    <message>
+        <source>Veteran</source>
+        <translation>Veterano</translation>
+    </message>
+    <message>
+        <source>BASE ATK</source>
+        <translation>ATQ BASE</translation>
+    </message>
+    <message>
+        <source>+%1% health · +%2% damage</source>
+        <translation>+%1% de salud · +%2% de daño</translation>
+    </message>
+    <message>
+        <source>%1 / %2 XP</source>
+        <translation>%1 / %2 EXP</translation>
+    </message>
+    <message>
+        <source>Veteran bonuses are active.</source>
+        <translation>Bonificaciones de veterano activas.</translation>
+    </message>
+    <message>
+        <source>Damage enemy troops to earn XP.
+Veteran bonuses · %1</source>
+        <translation>Daña a las tropas enemigas para ganar EXP.
+Bonificaciones de veterano · %1</translation>
+    </message>
+    <message>
+        <source>%1 · Veteran</source>
+        <translation>%1 · Veterano</translation>
+    </message>
+    <message>
+        <source>Veterans %1/%2</source>
+        <translation>Veteranos %1/%2</translation>
     </message>
     <message>
         <source>Testudo</source>
@@ -13938,6 +14031,14 @@ Los civiles van a un cuartel con espacio y se suman a su reserva.</translation>
         <source>Off: this home waits for you. Recruit civilians here and send them to a barracks with Deliver.</source>
         <translation>Desactivado: esta casa te espera. Recluta civiles aquí y envíalos a un cuartel con Entregar.</translation>
     </message>
+    <message>
+        <source>HOME  ·  UPGRADED</source>
+        <translation>CASA  ·  MEJORADA</translation>
+    </message>
+    <message>
+        <source>Research Housing with a philosopher to raise up to %1 civilians here.</source>
+        <translation>Investiga Vivienda con un filósofo para criar hasta %1 civiles aquí.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionManager</name>
@@ -14238,6 +14339,18 @@ Mayús-clic encola cinco, Ctrl-clic sigue reclutando</translation>
         <source>Healer limit reached (%1 / %2 fielded or in training)</source>
         <translation>Límite de sanadores alcanzado (%1 / %2 desplegados o en entrenamiento)</translation>
     </message>
+    <message>
+        <source>Healer</source>
+        <translation>Sanador</translation>
+    </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>Filósofo</translation>
+    </message>
+    <message>
+        <source>Philosopher limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Límite de filósofos alcanzado (%1 / %2 desplegados o en formación)</translation>
+    </message>
 </context>
 <context>
     <name>ProductionRallySection</name>
@@ -14265,31 +14378,78 @@ Clic derecho para cancelar.</translation>
     </message>
 </context>
 <context>
+    <name>ProductionResearchSection</name>
+    <message>
+        <source>RESEARCH</source>
+        <translation>INVESTIGACIÓN</translation>
+    </message>
+    <message>
+        <source>All upgrades complete</source>
+        <translation>Todas las mejoras completadas</translation>
+    </message>
+    <message>
+        <source>Idle · %1</source>
+        <translation>Inactivos · %1</translation>
+    </message>
+    <message>
+        <source>Studying</source>
+        <translation>Estudiando</translation>
+    </message>
+    <message>
+        <source>Housing</source>
+        <translation>Vivienda</translation>
+    </message>
+    <message>
+        <source>Masonry</source>
+        <translation>Albañilería</translation>
+    </message>
+    <message>
+        <source>%1 → %2 civilians per home</source>
+        <translation>%1 → %2 civiles por casa</translation>
+    </message>
+    <message>
+        <source>Other buildings +%1% HP</source>
+        <translation>Otros edificios +%1% de salud</translation>
+    </message>
+    <message>
+        <source>Resume · %1s</source>
+        <translation>Reanudar · %1 s</translation>
+    </message>
+    <message>
+        <source>Study · %1s</source>
+        <translation>Estudiar · %1 s</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>Select another idle philosopher or wait for this study to finish.</source>
+        <translation>Selecciona a otro filósofo libre o espera a que termine esta investigación.</translation>
+    </message>
+    <message>
+        <source>Upgrade current and future buildings. Alt+%1</source>
+        <translation>Mejora los edificios actuales y futuros. Alt+%1</translation>
+    </message>
+    <message>
+        <source>Complete</source>
+        <translation>Completado</translation>
+    </message>
+    <message>
+        <source>Studying · %1s</source>
+        <translation>Estudiando · %1 s</translation>
+    </message>
+    <message>
+        <source>In progress · %1s</source>
+        <translation>En curso · %1 s</translation>
+    </message>
+    <message>
+        <source>Upgraded</source>
+        <translation>Mejorado</translation>
+    </message>
+</context>
+<context>
     <name>ProductionTempleSection</name>
-    <message>
-        <source>%1s</source>
-        <translation>%1 s</translation>
-    </message>
-    <message>
-        <source>TEMPLE</source>
-        <translation>TEMPLO</translation>
-    </message>
-    <message>
-        <source>The sanctuary of your nation, raised in its own architectural style</source>
-        <translation>El santuario de tu nación, levantado en su propio estilo arquitectónico</translation>
-    </message>
-    <message>
-        <source>Watches over a wide stretch of ground and holds a settlement together</source>
-        <translation>Vigila una amplia extensión de terreno y mantiene unido un asentamiento</translation>
-    </message>
-    <message>
-        <source>TAKE VOWS</source>
-        <translation>TOMAR VOTOS</translation>
-    </message>
-    <message>
-        <source>Deliver civilians here to raise the temple&apos;s reserve</source>
-        <translation>Entrega civiles aquí para aumentar la reserva del templo</translation>
-    </message>
     <message>
         <source>Temple reserve: %1 / %2</source>
         <translation>Reserva del templo: %1 / %2</translation>
@@ -14299,12 +14459,68 @@ Clic derecho para cancelar.</translation>
         <translation>Sanadores desplegados o en entrenamiento: %1 / %2</translation>
     </message>
     <message>
-        <source>Cancel healer training</source>
-        <translation>Cancelar entrenamiento de sanador</translation>
+        <source>Select a philosopher to research building upgrades.</source>
+        <translation>Selecciona a un filósofo para investigar mejoras de edificios.</translation>
     </message>
     <message>
-        <source>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</source>
-        <translation>Cancela la última orden de entrenamiento de sanador en este templo y desactiva la repetición. Se pierde el coste de la orden.</translation>
+        <source>Reserve %1 / %2</source>
+        <translation>Reserva %1 / %2</translation>
+    </message>
+    <message>
+        <source>%1 · %2s</source>
+        <translation>%1 · %2 s</translation>
+    </message>
+    <message>
+        <source>reserve</source>
+        <translation>reserva</translation>
+    </message>
+    <message>
+        <source>Healers automatically tend nearby wounded allies.</source>
+        <translation>Los sanadores atienden automáticamente a los aliados heridos cercanos.</translation>
+    </message>
+    <message>
+        <source>Recruit %1 · %2s</source>
+        <translation>Reclutar %1 · %2 s</translation>
+    </message>
+    <message>
+        <source>Shift-click to fill available slots. Ctrl-click to repeat.</source>
+        <translation>Mayús+clic para ocupar las plazas libres. Ctrl+clic para repetir.</translation>
+    </message>
+    <message>
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>%1 / %2 total</source>
+        <translation>%1 / %2 en total</translation>
+    </message>
+    <message>
+        <source>Philosophers fielded or in training: %1 / %2</source>
+        <translation>Filósofos desplegados o en formación: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel philosopher</source>
+        <translation>Cancelar filósofo</translation>
+    </message>
+    <message>
+        <source>Cancel healer</source>
+        <translation>Cancelar sanador</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.</source>
+        <translation>Cancela la última orden para esta unidad en este templo y detén la formación repetida. No se devuelve el coste.</translation>
+    </message>
+    <message>
+        <source>Deliver civilians to refill the temple reserve.</source>
+        <translation>Envía civiles para reponer la reserva del templo.</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to start research.</source>
+        <translation>Selecciona a un filósofo para iniciar la investigación.</translation>
     </message>
 </context>
 <context>
@@ -14384,6 +14600,10 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>Not enough %1 to give.</source>
         <translation>No tienes suficiente %1 para dar.</translation>
+    </message>
+    <message>
+        <source>Select an idle philosopher and an unfinished project.</source>
+        <translation>Selecciona a un filósofo libre y un proyecto sin terminar.</translation>
     </message>
 </context>
 <context>
@@ -15309,6 +15529,14 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>the troop limit was reached</source>
         <translation>se alcanzó el límite de tropas</translation>
+    </message>
+    <message>
+        <source>You can field or train up to %1 philosophers.</source>
+        <translation>Puedes desplegar o formar hasta %1 filósofos.</translation>
+    </message>
+    <message>
+        <source>the philosopher limit was reached</source>
+        <translation>se ha alcanzado el límite de filósofos</translation>
     </message>
 </context>
 <context>
@@ -18223,6 +18451,26 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>Numidian Javelin Riders</source>
         <translation>Jinetes jabalineros númidas</translation>
+    </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>Filósofo</translation>
+    </message>
+    <message>
+        <source>Building research</source>
+        <translation>Investigación de edificios</translation>
+    </message>
+    <message>
+        <source>For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself.</source>
+        <translation>Para los sabios del Mediterráneo antiguo, la pregunta de cómo vivir bien empezaba por la propia ciudad.</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time.</source>
+        <translation>Selecciona a un filósofo para estudiar Vivienda o Albañilería. Dos filósofos pueden trabajar en proyectos distintos al mismo tiempo.</translation>
+    </message>
+    <message>
+        <source>Unarmed. Keep scholars behind your lines while they work.</source>
+        <translation>Sin armas. Mantén a los sabios detrás de tus líneas mientras trabajan.</translation>
     </message>
 </context>
 <context>

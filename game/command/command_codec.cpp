@@ -252,6 +252,10 @@ void encode(QJsonObject& o, const SetHomeReporting& p) {
   o["units"] = ids_to_json(p.units);
   o["active"] = p.active;
 }
+void encode(QJsonObject& o, const Research& p) {
+  o["philosopher"] = id_to_json(p.philosopher);
+  o["topic"] = enum_value(p.topic);
+}
 void encode(QJsonObject& o, const SetAutoGather& p) {
   o["units"] = ids_to_json(p.units);
   o["active"] = p.active;
@@ -503,6 +507,11 @@ auto decode<SetGateMode>(Reader& r) -> SetGateMode {
 template <>
 auto decode<SetHomeReporting>(Reader& r) -> SetHomeReporting {
   return {.units = r.ids("units"), .active = r.boolean("active")};
+}
+template <>
+auto decode<Research>(Reader& r) -> Research {
+  return {.philosopher = r.id("philosopher"),
+          .topic = r.enumeration("topic", Game::Systems::ResearchTopic::Masonry)};
 }
 template <>
 auto decode<SetAutoGather>(Reader& r) -> SetAutoGather {

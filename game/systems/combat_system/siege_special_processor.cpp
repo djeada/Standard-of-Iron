@@ -14,6 +14,7 @@
 #include "../../visuals/team_colors.h"
 #include "../projectile_kind.h"
 #include "../projectile_system.h"
+#include "attack_stat_modifiers.h"
 #include "combat_random.h"
 #include "combat_utils.h"
 #include "structure_combat.h"
@@ -213,7 +214,8 @@ void fire_catapult(Engine::Core::World* world, Engine::Core::Entity* catapult) {
                               8.0F,
                               1.5F,
                               true,
-                              attack->damage,
+                              static_cast<int>(static_cast<float>(attack->damage) *
+                                               rank_damage_multiplier(unit)),
                               catapult->get_id(),
                               loading->target_id,
                               target_origin,
@@ -254,7 +256,8 @@ void fire_ballista(Engine::Core::World* world, Engine::Core::Entity* ballista) {
                               true,
                               ProjectileKind::Arrow,
                               true,
-                              attack->damage,
+                              static_cast<int>(static_cast<float>(attack->damage) *
+                                               rank_damage_multiplier(unit)),
                               ballista->get_id(),
                               loading->target_id,
                               0.0F,

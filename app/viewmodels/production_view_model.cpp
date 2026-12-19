@@ -25,13 +25,61 @@
 #include "game/session/session_context.h"
 #include "game/systems/alliance_board.h"
 #include "game/systems/economy/marketplace_system.h"
+#include "game/systems/economy/nation_economy_system.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/player_resource_registry.h"
+#include "game/systems/recruitment_rules.h"
 #include "game/systems/resource_types.h"
 #include "game/units/spawn_type.h"
 
 namespace App::ViewModels {
 namespace {
+
+auto research_readout(const Engine::Core::World& world,
+                      int owner,
+                      const std::vector<Engine::Core::EntityID>& selected)
+    -> QVariantMap {
+  using namespace Game::Systems;
+  const auto* economy = world.get_system<NationEconomySystem>();
+  if (economy == nullptr) {
+    return {};
+  }
+  const auto& research = economy->research();
+  int available = 0;
+  QString nation;
+  for (const auto id : selected) {
+    const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    if (unit == nullptr || unit->owner_id != owner || unit->health <= 0 ||
+        unit->spawn_type != Game::Units::SpawnType::Philosopher) {
+      continue;
+    }
+    nation = nation_id_to_qstring(unit->nation_id);
+    if (!research.busy(id)) {
+      ++available;
+    }
+  }
+  if (nation.isEmpty()) {
+    return {};
+  }
+  const auto status = [&](ResearchTopic topic) {
+    const auto study = research.project(owner, topic);
+    return QVariantMap{
+        {"active", study.active()},
+        {"complete", study.completed()},
+        {"elapsed", study.elapsed},
+        {"selected",
+         study.active() &&
+             std::ranges::find(selected, study.philosopher) != selected.end()}};
+  };
+  return {{"nation_id", nation},
+          {"available", available},
+          {"duration", BuildingResearch::k_study_seconds},
+          {"basic_capacity", k_home_lifetime_civilians},
+          {"upgraded_capacity", BuildingResearch::k_upgraded_home_civilians},
+          {"health_bonus", BuildingResearch::k_masonry_health_percent},
+          {"housing", status(ResearchTopic::Housing)},
+          {"masonry", status(ResearchTopic::Masonry)}};
+}
 
 auto trade_resource_from_key(QStringView key)
     -> std::optional<Game::Systems::ResourceType> {
@@ -93,6 +141,11 @@ void ProductionViewModel::publish_frame() {
       const QString type =
           QString::fromStdString(Game::Units::spawn_typeToString(unit->spawn_type));
       readout.selected_types.insert(type);
+      if (unit->spawn_type == Game::Units::SpawnType::Philosopher &&
+          readout.research.isEmpty()) {
+        readout.research =
+            research_readout(*m_context.world, m_context.local_owner_id, selected);
+      }
       if (!Game::Units::is_building_spawn(unit->spawn_type)) {
         continue;
       }
@@ -149,13 +202,12 @@ void ProductionViewModel::recruit_near_selected(const QString& unit_type) {
   }
 }
 
-void ProductionViewModel::cancel_healer_training() {
+void ProductionViewModel::cancel_temple_training(const QString& unit_type) {
   m_host.ensure_initialized();
   const auto frame_lock = m_host.lock_frame();
   if (m_context.commands != nullptr) {
-    m_context.commands->recruit_near_selected(QStringLiteral("healer"),
-                                              m_context.local_owner_id,
-                                              App::Controllers::RecruitClick::Cancel);
+    m_context.commands->recruit_near_selected(
+        unit_type, m_context.local_owner_id, App::Controllers::RecruitClick::Cancel);
   }
 }
 
@@ -471,6 +523,41 @@ void ProductionViewModel::set_rally_at_screen(qreal sx, qreal sy) {
     m_context.production->set_rally_at_screen(
         sx, sy, m_context.local_owner_id, *m_context.viewport);
   }
+}
+
+auto ProductionViewModel::selected_research_state() const -> QVariantMap {
+  const auto readout = m_readout.read();
+  return readout ? readout->research : QVariantMap{};
+}
+
+void ProductionViewModel::start_research(const QString& key) {
+  m_host.ensure_initialized();
+  const auto frame_lock = m_host.lock_frame();
+  if (m_context.world == nullptr || m_context.selection == nullptr ||
+      (key != QLatin1String("housing") && key != QLatin1String("masonry"))) {
+    return;
+  }
+  auto& world = *m_context.world;
+  const auto* economy = world.get_system<Game::Systems::NationEconomySystem>();
+  if (economy == nullptr) {
+    return;
+  }
+  const auto topic = key == QLatin1String("housing")
+                         ? Game::Systems::ResearchTopic::Housing
+                         : Game::Systems::ResearchTopic::Masonry;
+  std::vector<Engine::Core::EntityID> selected;
+  m_context.selection->get_selected_unit_ids(selected);
+  for (const auto id : selected) {
+    if (economy->research().can_start(world, m_context.local_owner_id, id, topic)) {
+      Game::Command::submit(world,
+                            Game::Command::Source::LocalPlayer,
+                            m_context.local_owner_id,
+                            Game::Command::Research{.philosopher = id, .topic = topic});
+      emit player_state_stale();
+      return;
+    }
+  }
+  emit refused(tr("Select an idle philosopher and an unfinished project."));
 }
 
 void ProductionViewModel::set_home_reporting(bool active) {

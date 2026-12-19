@@ -166,8 +166,10 @@ void draw_siege_regalia(const DrawContext& ctx,
                         Mesh* cube,
                         Texture* white,
                         const QVector3D& team,
-                        const QVector3D& bronze,
+                        const QVector3D& base_bronze,
                         bool ballista) {
+  const float promotion = Render::equipment_progress(ctx.entity);
+  const auto bronze = base_bronze + (Render::k_gilt - base_bronze) * promotion;
   const float width = ballista ? 0.29F : 0.42F;
   const float deck = ballista ? 0.15F : 0.23F;
   auto box =
@@ -189,7 +191,37 @@ void draw_siege_regalia(const DrawContext& ctx,
     }
   }
 
-  const float top = ballista ? 0.86F : 1.08F;
+  // The standard rises as the side shields unfold. Keep all moving parts
+  // on the outer frame, clear of the winding arms and projectile.
+  const float top = (ballista ? 0.86F : 1.08F) + promotion * 0.39F;
+  if (promotion > 0.0F) {
+    for (const float side : {-1.0F, 1.0F}) {
+      auto shield = ctx.model;
+      shield.translate(side * (width + 0.078F), deck + 0.085F * promotion, 0.0F);
+      shield.rotate(90.0F, 0.0F, 0.0F, 1.0F);
+      auto disc = [&](float offset, float radius, const QVector3D& color) {
+        auto layer = shield;
+        layer.translate(0.0F, -side * offset, 0.0F);
+        layer.scale(radius * promotion, 0.029F, radius * promotion);
+        out.mesh(get_unit_cylinder(16), layer, color, white, 1.0F);
+      };
+      disc(0.0F, 0.213F, bronze);
+      disc(0.02F, 0.172F, team);
+      disc(0.043F, 0.085F, bronze);
+
+      for (int i = 0; i < 3; ++i) {
+        const float row = static_cast<float>(i);
+        const float span = 0.132F - 0.023F * row;
+        auto wing = ctx.model;
+        wing.translate(-width + side * span * promotion,
+                       top + (0.123F - 0.046F * row) * promotion,
+                       0.32F);
+        wing.rotate(side * 27.0F, 0.0F, 0.0F, 1.0F);
+        wing.scale(span * promotion, 0.028F * promotion, 0.027F * promotion);
+        out.mesh(cube, wing, bronze, white, 1.0F);
+      }
+    }
+  }
   const QVector3D foot(-width, deck, 0.32F);
   const QVector3D crown(-width, top, 0.32F);
   out.mesh(get_unit_cylinder(12),
@@ -200,7 +232,10 @@ void draw_siege_regalia(const DrawContext& ctx,
   box({-width, top - 0.04F, 0.32F}, {0.13F, 0.012F, 0.014F}, bronze);
   auto finial = ctx.model;
   finial.translate(crown);
-  finial.scale(0.025F, 0.04F, 0.025F);
+  finial.translate(0.0F, 0.057F * promotion, 0.0F);
+  finial.scale(0.025F + 0.05F * promotion,
+               0.04F + 0.059F * promotion,
+               0.025F + 0.035F * promotion);
   out.mesh(get_unit_sphere(6, 10), finial, bronze, white, 1.0F);
   const float seed =
       ctx.entity != nullptr ? static_cast<float>(ctx.entity->get_id() % 31U) : 0.0F;

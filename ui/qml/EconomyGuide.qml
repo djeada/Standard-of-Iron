@@ -88,6 +88,8 @@ QtObject {
             return qsTr("Horse Spearman");
         case "healer":
             return qsTr("Healer");
+        case "philosopher":
+            return qsTr("Philosopher");
         case "builder":
             return qsTr("Builder");
         case "civilian":
@@ -111,7 +113,7 @@ QtObject {
         case "marketplace":
             return qsTr("Buys and sells resources for gold.");
         case "temple":
-            return qsTr("Watches over a wide stretch of ground, holds a settlement together, and takes in healers.");
+            return qsTr("Trains healers to tend the wounded and philosophers to research building upgrades.");
         case "mercenary_camp":
             return qsTr("Hires mercenary bands for gold and accepts gathered goods. Hired bands have upkeep.");
         case "elephant_stables":

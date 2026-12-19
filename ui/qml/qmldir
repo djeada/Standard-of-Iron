@@ -14,6 +14,7 @@ ProductionBuilderSection 1.0 ProductionBuilderSection.qml
 ProductionConstructionCard 1.0 ProductionConstructionCard.qml
 ProductionMarketplaceSection 1.0 ProductionMarketplaceSection.qml
 ProductionTempleSection 1.0 ProductionTempleSection.qml
+ProductionResearchSection 1.0 ProductionResearchSection.qml
 ProductionHiringSection 1.0 ProductionHiringSection.qml
 ProductionBuildingHeader 1.0 ProductionBuildingHeader.qml
 ProductionFarmSection 1.0 ProductionFarmSection.qml

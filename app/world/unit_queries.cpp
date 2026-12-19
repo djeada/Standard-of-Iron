@@ -32,6 +32,8 @@ auto describe_unit(const Engine::Core::World* world,
   }
 
   out.is_building = entity->has_component<Engine::Core::BuildingComponent>();
+  out.combat_rank = -1;
+  out.combat_xp = 0;
 
   const auto* unit = entity->get_component<Engine::Core::UnitComponent>();
   if (unit == nullptr) {
@@ -57,6 +59,10 @@ auto describe_unit(const Engine::Core::World* world,
   }
   out.health = unit->health;
   out.max_health = unit->max_health;
+  if (!out.is_building && unit->can_earn_veterancy()) {
+    out.combat_rank = unit->rank;
+    out.combat_xp = unit->combat_xp;
+  }
   out.alive = unit->health > 0;
   if (out.is_building) {
     out.max_soldiers = 0;

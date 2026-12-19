@@ -11,6 +11,8 @@
 #include "render/entity/lot_parts.h"
 #include "render/entity/market_goods.h"
 #include "render/entity/nation_motifs.h"
+#include "render/entity/nations/carthage/building_palette.h"
+#include "render/entity/nations/roman/building_palette.h"
 #include "render/entity/town_roof.h"
 
 namespace Render::GL {
@@ -685,39 +687,41 @@ private:
 } // namespace
 
 auto roman_portico_look() -> const PorticoLook& {
+  namespace Palette = Roman::BuildingPalette;
   static const PorticoLook k_look{
       .name_prefix = "roman_portico_variant_",
       .round_columns = true,
       .tiled_roof = true,
-      .stone = QVector3D(0.80F, 0.78F, 0.71F),
-      .stone_shade = QVector3D(0.70F, 0.68F, 0.62F),
-      .stone_dark = QVector3D(0.50F, 0.49F, 0.45F),
-      .marble = QVector3D(0.90F, 0.88F, 0.82F),
-      .timber = QVector3D(0.45F, 0.34F, 0.24F),
-      .timber_dark = QVector3D(0.29F, 0.24F, 0.20F),
-      .tile = QVector3D(0.68F, 0.32F, 0.20F),
-      .tile_light = QVector3D(0.81F, 0.43F, 0.26F),
-      .tile_dark = QVector3D(0.43F, 0.27F, 0.21F),
-      .deck = QVector3D(0.66F, 0.47F, 0.38F),
+      .stone = Palette::k_limestone,
+      .stone_shade = Palette::k_limestone_shade,
+      .stone_dark = Palette::k_limestone_dark,
+      .marble = Palette::k_marble,
+      .timber = Palette::k_cedar,
+      .timber_dark = Palette::k_cedar_dark,
+      .tile = Palette::k_terracotta,
+      .tile_light = Palette::k_terracotta_light,
+      .tile_dark = Palette::k_terracotta_dark,
+      .deck = Palette::k_cedar_light,
   };
   return k_look;
 }
 
 auto carthage_portico_look() -> const PorticoLook& {
+  namespace Palette = Carthage::BuildingPalette;
   static const PorticoLook k_look{
       .name_prefix = "carthage_portico_variant_",
       .round_columns = false,
       .tiled_roof = false,
-      .stone = QVector3D(0.86F, 0.79F, 0.65F),
-      .stone_shade = QVector3D(0.77F, 0.68F, 0.53F),
-      .stone_dark = QVector3D(0.48F, 0.42F, 0.34F),
-      .marble = QVector3D(0.90F, 0.85F, 0.74F),
-      .timber = QVector3D(0.42F, 0.33F, 0.24F),
-      .timber_dark = QVector3D(0.26F, 0.21F, 0.17F),
-      .tile = QVector3D(0.60F, 0.41F, 0.30F),
-      .tile_light = QVector3D(0.70F, 0.50F, 0.36F),
-      .tile_dark = QVector3D(0.40F, 0.28F, 0.21F),
-      .deck = QVector3D(0.74F, 0.66F, 0.52F),
+      .stone = Palette::k_sandstone,
+      .stone_shade = Palette::k_sandstone_shade,
+      .stone_dark = Palette::k_sandstone_dark,
+      .marble = Palette::k_sandstone_light,
+      .timber = Palette::k_wood,
+      .timber_dark = Palette::k_wood_dark,
+      .tile = Palette::k_brick,
+      .tile_light = Palette::k_sandstone,
+      .tile_dark = Palette::k_brick_dark,
+      .deck = Palette::k_plaster_shade,
   };
   return k_look;
 }
@@ -727,19 +731,9 @@ auto build_portico_desc(const PorticoLook& look,
                         int variant) -> BuildingArchetypeDesc {
   BuildingArchetypeDesc desc(std::string(look.name_prefix) + std::to_string(variant));
   PorticoBuilder(desc, look, state, variant).build();
-  const Motif::Setter set(desc, state);
-  if (look.tiled_roof) {
-
-    const QVector3D ridge = set.highest(-0.05F, 0.05F, -k_half, k_shop_front);
-    for (const float x : {-0.70F, 0.70F}) {
-      Motif::add_roman_acroterion(desc, set.at(x, ridge.z()), 1.7F, true);
-    }
-  } else {
-
-    Motif::add_punic_horns(desc, set.highest(-0.03F, 0.03F, 0.95F, 1.26F), 1.4F);
-    if (variant == k_portico_basilica_variant) {
-      Motif::add_punic_standard(desc, set.at(0.0F, -0.55F), 1.0F);
-    }
+  if (!look.tiled_roof && variant == k_portico_basilica_variant) {
+    const Motif::Setter set(desc, state);
+    Motif::add_punic_standard(desc, set.at(0.0F, -0.55F), 1.0F);
   }
   return desc;
 }

@@ -34,6 +34,7 @@ namespace Engine::Core {
 enum class SpawnFlareStyle : std::uint8_t {
   Recruit,
   Awakening,
+  Upgrade,
 };
 
 class ProductionCompletionComponent {

@@ -386,6 +386,9 @@ void compute_render_signatures(const World& world,
       [](std::uint64_t& signature, const UnitComponent& unit) {
         render_hash_combine(signature, static_cast<std::uint64_t>(unit.health));
         render_hash_combine(signature, static_cast<std::uint64_t>(unit.max_health));
+        render_hash_combine(signature, unit.rank);
+        render_hash_combine(signature, static_cast<std::uint64_t>(unit.combat_xp));
+        render_hash_combine(signature, unit.building_upgraded ? 1U : 0U);
         render_hash_float(signature, unit.speed);
         render_hash_combine(signature, static_cast<std::uint64_t>(unit.spawn_type));
         render_hash_combine(signature, static_cast<std::uint64_t>(unit.owner_id));

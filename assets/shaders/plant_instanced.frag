@@ -152,16 +152,18 @@ void main() {
     return;
   }
 
-  float dryness = mix(0.35, 0.92, h11(v_seed * 2.7 + v_type * 0.73));
-
-  vec3 lush = vec3(0.17, 0.32, 0.18);
-  vec3 dry = vec3(0.38, 0.36, 0.24);
-
-  vec3 base = mix(lush, dry, dryness);
-  base = mix(base, v_color, 0.62);
-  base *= 0.94;
-
-  base = mix(base, base * vec3(1.22, 1.16, 0.86), smoothstep(0.35, 1.0, v_height));
+  // Scatter already encodes site moisture in the tint. A second random dry
+  // wash made riverside reeds as dusty as shrubs in exposed scrubland.
+  float dry = smoothstep(-0.035, 0.080, v_color.r - v_color.g);
+  vec3 leaf = type_val < 0.5   ? vec3(0.103, 0.282, 0.063)  // scrub
+              : type_val < 1.5 ? vec3(0.065, 0.249, 0.144)  // rosette
+              : type_val < 2.5 ? vec3(0.066, 0.310, 0.096)  // frond
+                               : vec3(0.186, 0.349, 0.069); // reeds
+  vec3 local = mix(leaf, vec3(0.373, 0.243, 0.066), dry);
+  vec3 base = mix(local, v_color * vec3(0.81, 0.92, 0.60), 0.46);
+  float new_growth = smoothstep(0.25, 0.97, v_height);
+  base *= mix(vec3(0.70, 0.78, 0.82), vec3(1.26, 1.16, 0.85), new_growth);
+  base *= mix(0.89, 1.08, h11(v_seed * 2.7 + v_type * 0.73));
 
   vec2 uv2 = (v_tex_coord - 0.5) * 2.0;
   float r2 = clamp(dot(uv2, uv2), 0.0, 1.0);

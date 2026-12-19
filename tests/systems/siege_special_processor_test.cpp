@@ -426,6 +426,17 @@ TEST_F(SiegeSpecialProcessorTest, SquadAlertReachesAnAllyUnderAManualMoveOrder) 
   EXPECT_EQ(defender_target->target_id, attacker->get_id());
 }
 
+TEST_F(SiegeSpecialProcessorTest, VeteranCrewsGetTheirBonusOnTheNextShot) {
+  auto* catapult = make_catapult(0.0F, 0.0F, 1);
+  auto* enemy = make_enemy(0.0F, 0.0F, 12.0F, 2);
+  catapult->get_component<UnitComponent>()->rank = 1;
+  aim_at(*catapult, *enemy);
+  run_until_shot_leaves(*catapult);
+  const auto& shots = world->get_system<ProjectileSystem>()->projectiles();
+  ASSERT_EQ(shots.size(), 1U);
+  EXPECT_EQ(shots.front()->get_damage(), 165);
+}
+
 TEST_F(SiegeSpecialProcessorTest, CatapultLoadsFlamingShotAgainstStructures) {
   auto* catapult = make_catapult(0.0F, 0.0F, 1);
   auto* barracks = make_building(0.0F, 12.0F, 2);

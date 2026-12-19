@@ -37,7 +37,7 @@ struct HitManner {
   Engine::Core::HitReactionKind reaction{Engine::Core::HitReactionKind::Flinch};
   // For blows nobody struck (a rockfall), the kind of attacker to sound like.
   std::optional<Game::Units::SpawnType> sourceless_as{};
-  // Only commander actions and aimed shots award experience.
+  // Only commander actions and aimed shots award commander experience.
   bool direct_attack{false};
 
   [[nodiscard]] auto on_shield() const -> bool {

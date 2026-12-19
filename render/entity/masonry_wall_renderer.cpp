@@ -5,7 +5,9 @@
 
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_render_common.h"
+#include "render/entity/nations/carthage/building_palette.h"
 #include "render/entity/nations/carthage/wall_renderer.h"
+#include "render/entity/nations/roman/building_palette.h"
 #include "render/entity/nations/roman/wall_renderer.h"
 #include "render/entity/registry.h"
 #include "render/entity/wall_gate_renderer_common.h"
@@ -14,27 +16,28 @@
 namespace Render::GL {
 namespace {
 
-const WallPalette k_roman_palette{.wood_light = QVector3D(0.80F, 0.76F, 0.64F),
-                                  .wood_mid = QVector3D(0.70F, 0.66F, 0.55F),
-                                  .wood_dark = QVector3D(0.48F, 0.45F, 0.38F),
-                                  .rope = QVector3D(0.60F, 0.57F, 0.48F),
-                                  .masonry_accent = QVector3D(0.62F, 0.58F, 0.49F),
-                                  .earth_light = QVector3D(0.60F, 0.57F, 0.48F),
-                                  .earth_dark = QVector3D(0.44F, 0.41F, 0.35F),
-                                  .rubble = QVector3D(0.48F, 0.45F, 0.38F),
-                                  .alternate_starts_light = true,
-                                  .horned_masonry = false};
+namespace Rome = Roman::BuildingPalette;
+namespace Punic = Carthage::BuildingPalette;
 
-const WallPalette k_carthage_palette{.wood_light = QVector3D(0.90F, 0.85F, 0.73F),
-                                     .wood_mid = QVector3D(0.82F, 0.75F, 0.61F),
-                                     .wood_dark = QVector3D(0.55F, 0.49F, 0.39F),
-                                     .rope = QVector3D(0.70F, 0.62F, 0.49F),
-                                     .masonry_accent = QVector3D(0.70F, 0.62F, 0.49F),
-                                     .earth_light = QVector3D(0.70F, 0.62F, 0.49F),
-                                     .earth_dark = QVector3D(0.50F, 0.44F, 0.35F),
-                                     .rubble = QVector3D(0.55F, 0.49F, 0.39F),
-                                     .alternate_starts_light = false,
-                                     .horned_masonry = false};
+const WallPalette k_roman_palette{.wood_light = Rome::k_marble,
+                                  .wood_mid = Rome::k_limestone,
+                                  .wood_dark = Rome::k_limestone_shade,
+                                  .rope = Rome::k_rope,
+                                  .masonry_accent = Rome::k_marble_shade,
+                                  .earth_light = Rome::k_limestone_shade,
+                                  .earth_dark = Rome::k_limestone_dark,
+                                  .rubble = Rome::k_limestone_dark,
+                                  .alternate_starts_light = true};
+
+const WallPalette k_carthage_palette{.wood_light = Punic::k_sandstone_light,
+                                     .wood_mid = Punic::k_sandstone,
+                                     .wood_dark = Punic::k_sandstone_shade,
+                                     .rope = Punic::k_rope,
+                                     .masonry_accent = Punic::k_sandstone_light,
+                                     .earth_light = Punic::k_sandstone_shade,
+                                     .earth_dark = Punic::k_sandstone_dark,
+                                     .rubble = Punic::k_sandstone_shade,
+                                     .alternate_starts_light = false};
 
 const WallGeometry k_geometry{.solid_masonry = true,
                               .earthwork_base = false,
