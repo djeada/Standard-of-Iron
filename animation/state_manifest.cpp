@@ -46,6 +46,9 @@ auto resolve_humanoid_stance_targets(const HumanoidStanceTargetInputs& inputs) n
   targets.guard =
       inputs.raw_guard_requested &&
       (defensive_layout_holds || humanoid_action_allows_guard_pose(inputs.action));
+  targets.shell = inputs.action.is_dying || inputs.action.is_dead
+                      ? 0.0F
+                      : std::clamp(inputs.defensive_layout_amount, 0.0F, 1.0F);
   return targets;
 }
 
@@ -70,6 +73,23 @@ auto resolve_humanoid_persistent_stance_state(
   state.hold_pose_progress =
       inputs.stance.hold ? std::clamp(inputs.stance.hold_entry_progress, 0.0F, 1.0F)
                          : 0.0F;
+
+  // The shell follows the unit's layout but never jumps: a shell raised or
+  // dropped in one tick still takes its time on screen. A unit seen for the
+  // first time is shown as it stands.
+  float const shell_target = std::clamp(inputs.stance.shell, 0.0F, 1.0F);
+  float const previous_shell =
+      std::clamp(inputs.previous_shell_pose_progress, 0.0F, 1.0F);
+  state.shell_pose_progress = shell_target;
+  if (initialized && shell_target > previous_shell) {
+    state.shell_pose_progress = std::min(
+        shell_target,
+        previous_shell + delta_time / positive_duration(inputs.shell_raise_duration));
+  } else if (initialized) {
+    state.shell_pose_progress = std::max(
+        shell_target,
+        previous_shell - delta_time / positive_duration(inputs.shell_lower_duration));
+  }
 
   if (!initialized) {
     state.guard_pose_progress = 0.0F;

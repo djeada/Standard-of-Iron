@@ -7,7 +7,6 @@
 #include <cmath>
 
 #include "animation/combat_manifest.h"
-#include "render/creature/animation_core_bridge.h"
 
 namespace Render::Profiling {
 

@@ -58,19 +58,13 @@ strike_in_beat(std::uint32_t formation_seed,
                            float combat_time,
                            const StrikeTiming& timing) noexcept -> std::int64_t;
 
-// How a blow lands on the soldier it was aimed at.
-[[nodiscard]] auto
-strike_outcome(std::uint32_t formation_seed,
-               std::uint16_t slot,
-               std::uint32_t sequence,
-               const StrikeTiming& timing,
-               bool target_can_block) noexcept -> Engine::Core::HitReactionKind;
-
 // Maps time through a swing (0..1) to the authored attack phase. The authored
 // clip spends its first third winding up and the strike itself is short; here
 // the wind-up is held and loaded, then the blade crosses strike and impact in a
 // burst, and the recovery settles back to guard.
-[[nodiscard]] auto strike_phase_at(float swing_fraction) noexcept -> float;
+[[nodiscard]] auto
+strike_phase_at(float swing_fraction,
+                Engine::Core::CombatAttackFamily family) noexcept -> float;
 
 // Writes every engaged soldier's blow (strike_phase) and the blows arriving on
 // them (incoming_*), after all formations have published their soldiers.

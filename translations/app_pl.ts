@@ -5475,24 +5475,8 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Zasięg</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>Biją się z tym, co wejdzie w %1 od punktu, i porzucają cel, który go opuści.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>Potem</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>Po walce wracają na swój punkt.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>Zwolnij</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>Naciśnij Strzeż ponownie albo wydaj rozkaz ruchu lub ataku. Stój tego nie zdejmuje.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5505,10 +5489,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>vs Hold</source>
         <translation>a Trzymaj</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>Strzegący wychodzą naprzeciw wrogowi; Trzymaj nigdy nie rusza się z miejsca.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -5741,10 +5721,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Guard</source>
         <translation>Strzeż</translation>
-    </message>
-    <message>
-        <source>Anchor troops to a spot. They step out to meet what comes near, then walk back.</source>
-        <translation>Zakotwicz oddziały w punkcie. Wychodzą naprzeciw temu, co się zbliży, i wracają.</translation>
     </message>
     <message>
         <source>Guard is not available for the current selection</source>
@@ -6257,6 +6233,26 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Select at least two fighting units to form up</source>
         <translation>Wybierz co najmniej dwa oddziały bojowe, by sformować szyk</translation>
+    </message>
+    <message>
+        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
+        <translation>Broń pozycji. Rzymscy i kartagińscy miecznicy podnoszą tarcze. Maszerują wolniej i zadają mniej obrażeń w zwarciu.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>Większość strażników ściga wrogów w promieniu %1 od posterunku, po czym wraca.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>Rzymscy i kartagińscy miecznicy trzymają szyk. Kliknij teren prawym przyciskiem, by ruszyli z uniesionymi tarczami.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Ponownie wybierz „Strzeż” lub zaatakuj. Rozkaz ruchu zwalnia ze straży oddziały bez szyku obronnego.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>Rozkaz „Trzymaj” zatrzymuje łuczników i włóczników w miejscu.</translation>
     </message>
 </context>
 <context>
@@ -6826,10 +6822,6 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
         <translation>Strzeż — pilnuj punktu</translation>
     </message>
     <message>
-        <source>Press Guard, then left-click the ground the troops should hold. They fight anything that comes within about 10 m of that spot, let go of anything that runs past it, and walk back once the fight is over. Press Guard again, or give a move or attack order, to release them; Stop alone will not lift it. Any soldier can guard.</source>
-        <translation>Naciśnij Strzeż, potem kliknij lewym ziemię, której oddziały mają pilnować. Biją się ze wszystkim, co wejdzie mniej więcej na 10 m od punktu, puszczają to, co przebiegnie dalej, i wracają po walce. Naciśnij Strzeż ponownie albo wydaj rozkaz ruchu lub ataku, by je zwolnić; samo Stój tego nie zdejmie. Strzec może każdy żołnierz.</translation>
-    </message>
-    <message>
         <source>Hold - stand fast</source>
         <translation>Trzymaj — ani kroku wstecz</translation>
     </message>
@@ -7064,6 +7056,10 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
     <message>
         <source>Hide tutorial card</source>
         <translation>Ukryj kartę samouczka</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
+        <translation>Wybierz „Strzeż” i kliknij miejsce do obrony. Większość oddziałów ściga pobliskich wrogów i wraca na stanowisko. Rzymscy miecznicy tworzą żółwia, osłaniając się tarczami od góry. Kartagińczycy tworzą szybszy mur tarcz bez osłony od góry. Skieruj szyk w stronę łuczników i kliknij prawym przyciskiem, by ruszyć z podniesionymi tarczami. Oba szyki poruszają się wolniej i zadają mniej obrażeń w zwarciu. Ponownie wybierz „Strzeż”, aby rozluźnić szeregi.</translation>
     </message>
     <message>
         <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and train healers and philosophers. Walls and gates shape the field; gates open for your own troops.</source>
@@ -7407,10 +7403,6 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
         <translation>Osłona czołowa: brak – odsłonięty na szarżę od czoła</translation>
     </message>
     <message>
-        <source>Front guard: -%1% melee, -%2% arrows</source>
-        <translation>Osłona czołowa: -%1% walka wręcz, -%2% strzały</translation>
-    </message>
-    <message>
         <source>Strong: %1</source>
         <translation>Silny: %1</translation>
     </message>
@@ -7429,6 +7421,14 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
     <message>
         <source>%1 units, %2 types</source>
         <translation>jednostki: %1, typy: %2</translation>
+    </message>
+    <message>
+        <source>Front guard reduces melee by %1% and arrows by %2%</source>
+        <translation>Osłona od przodu zmniejsza obrażenia w zwarciu o %1%, a od strzał o %2%</translation>
+    </message>
+    <message>
+        <source>Speed %1%  ·  Melee damage %2%</source>
+        <translation>Prędkość %1%  ·  Obrażenia w zwarciu %2%</translation>
     </message>
     <message>
         <source>Upgraded · Up to %1 civilians</source>
@@ -14207,14 +14207,6 @@ Prawy przycisk anuluje.</translation>
         <translation>Inne budynki +%1% zdrowia</translation>
     </message>
     <message>
-        <source>Studying · %1s</source>
-        <translation>Bada · %1 s</translation>
-    </message>
-    <message>
-        <source>In progress · %1s</source>
-        <translation>W toku · %1 s</translation>
-    </message>
-    <message>
         <source>Resume · %1s</source>
         <translation>Wznów · %1 s</translation>
     </message>
@@ -14235,12 +14227,20 @@ Prawy przycisk anuluje.</translation>
         <translation>Ulepsza obecne i przyszłe budynki. Alt+%1</translation>
     </message>
     <message>
-        <source>Upgraded</source>
-        <translation>Ulepszono</translation>
-    </message>
-    <message>
         <source>Complete</source>
         <translation>Ukończono</translation>
+    </message>
+    <message>
+        <source>Studying · %1s</source>
+        <translation>Bada · %1 s</translation>
+    </message>
+    <message>
+        <source>In progress · %1s</source>
+        <translation>W toku · %1 s</translation>
+    </message>
+    <message>
+        <source>Upgraded</source>
+        <translation>Ulepszono</translation>
     </message>
 </context>
 <context>
@@ -14282,6 +14282,10 @@ Prawy przycisk anuluje.</translation>
         <translation>Shift i kliknięcie zapełnia wolne miejsca. Ctrl i kliknięcie powtarza zlecenie.</translation>
     </message>
     <message>
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
         <source>%1 / %2 total</source>
         <translation>Łącznie %1 / %2</translation>
     </message>
@@ -14312,10 +14316,6 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>Select a philosopher to start research.</source>
         <translation>Wybierz filozofa, by rozpocząć badania.</translation>
-    </message>
-    <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
     </message>
 </context>
 <context>

@@ -47,6 +47,8 @@ struct FocusTargetInfo {
   // (defensive layout and army formation); 0 when it stands unguarded.
   int melee_guard_percent = 0;
   int missile_guard_percent = 0;
+  int guard_speed_percent = 100;
+  int guard_attack_percent = 100;
   // Buildings: the owner's troops standing guard within reach of it.
   int defenders = 0;
 };

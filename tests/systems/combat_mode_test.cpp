@@ -2726,7 +2726,7 @@ TEST_F(CombatModeTest, NonLethalDamageQueuesPerSoldierCasualtyAnimations) {
   ASSERT_EQ(casualties->entries.size(), 1U);
   auto const* hit = target->get_component<FormationHitPresentationComponent>();
   ASSERT_NE(hit, nullptr);
-  EXPECT_EQ(casualties->entries.front().slot_index, hit->soldier_slot);
+  EXPECT_NE(hit->for_slot(casualties->entries.front().slot_index), nullptr);
   EXPECT_LT(casualties->entries.front().slot_index, 3U);
   EXPECT_EQ(casualties->entries.front().state, DeathSequenceState::Dying);
   EXPECT_FALSE(target->has_component<DeathAnimationComponent>());
@@ -6587,7 +6587,7 @@ TEST_F(CombatModeTest, CommanderBladeContactSelectsExactFormationSoldier) {
             RpgCommanderTargetComponent::k_no_soldier_slot);
   auto const* hit = formation->get_component<FormationHitPresentationComponent>();
   ASSERT_NE(hit, nullptr);
-  EXPECT_EQ(hit->soldier_slot, action->last_hit_soldier_slot);
+  EXPECT_NE(hit->for_slot(action->last_hit_soldier_slot), nullptr);
   auto const resolved = Game::Systems::RpgCombat::resolve_soldier_target(
       *formation, action->last_hit_soldier_slot);
   EXPECT_TRUE(resolved.has_value());

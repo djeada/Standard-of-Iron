@@ -128,7 +128,6 @@ auto exchange_reaction_intensity(Engine::Core::HitReactionKind kind) -> float {
 
 auto resolve_soldier_reaction(const SoldierScope& sc,
                               const AnimationInputs& soldier_anim) -> SoldierReaction {
-  const DrawContext& ctx = *sc.unit.ctx;
   const auto* creature_presentation = sc.unit.creature_presentation;
   const auto* formation_hit = sc.unit.formation_hit;
 
@@ -145,6 +144,13 @@ auto resolve_soldier_reaction(const SoldierScope& sc,
     a.has_authored_action_clip = false;
     if (a.has_authored_action_phase) {
       a.is_attacking = true;
+      a.attack_variant = sc.presented->strike_variant;
+      // The commander's exchange result belongs only to the damage carrier.
+      a.attack_exchange_outcome =
+          sc.presented->incoming_progress >= 0.0F &&
+                  sc.presented->incoming_kind == Engine::Core::HitReactionKind::Recoil
+              ? Animation::MeleeExchangeOutcome::Blocked
+              : Animation::MeleeExchangeOutcome::Clean;
     }
   }
   if (creature_presentation != nullptr &&
@@ -159,58 +165,23 @@ auto resolve_soldier_reaction(const SoldierScope& sc,
       a.is_hit_reacting
           ? a.hit_reaction_intensity / std::max(0.05F, 1.0F - a.hit_reaction_progress)
           : 0.0F;
-  bool formation_hit_here = false;
-  if (formation_hit != nullptr) {
-    Engine::Core::FormationHitPresentationComponent::SlotHit matched{};
-    for (std::uint8_t i = 0; i < formation_hit->slot_hit_count; ++i) {
-      auto const& entry = formation_hit->slot_hits[i];
-      if (entry.remaining > 0.0F &&
-          entry.soldier_slot == static_cast<std::uint16_t>(sc.idx)) {
-        matched = entry;
-        formation_hit_here = true;
-        break;
-      }
+  auto const* hit = formation_hit != nullptr
+                        ? formation_hit->for_slot(static_cast<std::uint16_t>(sc.idx))
+                        : nullptr;
+  if (hit != nullptr) {
+    a.is_hit_reacting = true;
+    a.hit_reaction_intensity = hit->intensity;
+    reaction.hit_reaction_base_intensity = hit->intensity;
+    a.hit_reaction_kind = hit->reaction_kind;
+    a.hit_reaction_progress =
+        std::clamp(1.0F - hit->remaining / std::max(0.001F, hit->duration), 0.0F, 1.0F);
+    if (std::abs(hit->hit_direction_x) > 1.0e-4F ||
+        std::abs(hit->hit_direction_z) > 1.0e-4F) {
+      a.hit_recoil_x = hit->hit_direction_x;
+      a.hit_recoil_z = hit->hit_direction_z;
     }
-    if (!formation_hit_here && formation_hit->slot_hit_count == 0U &&
-        formation_hit->remaining > 0.0F &&
-        formation_hit->soldier_slot == static_cast<std::uint16_t>(sc.idx)) {
-      matched = {
-          .soldier_slot = formation_hit->soldier_slot,
-          .remaining = formation_hit->remaining,
-          .duration = formation_hit->duration,
-          .intensity = formation_hit->intensity,
-          .reaction_kind = formation_hit->reaction_kind,
-          .hit_direction_x = formation_hit->hit_direction_x,
-          .hit_direction_z = formation_hit->hit_direction_z,
-      };
-      formation_hit_here = true;
-    }
-    if (formation_hit_here) {
-      a.is_hit_reacting = true;
-      a.hit_reaction_intensity = matched.intensity;
-      reaction.hit_reaction_base_intensity = matched.intensity;
-      a.hit_reaction_kind = matched.reaction_kind;
-      float const hit_duration = matched.duration > 0.0F
-                                     ? matched.duration
-                                     : std::max(matched.remaining, 0.28F);
-      a.hit_reaction_progress =
-          std::clamp(1.0F - matched.remaining / hit_duration, 0.0F, 1.0F);
-      a.hit_recoil_x = matched.hit_direction_x;
-      a.hit_recoil_z = matched.hit_direction_z;
-      if (std::abs(a.hit_recoil_x) < 1.0e-4F && std::abs(a.hit_recoil_z) < 1.0e-4F &&
-          ctx.entity != nullptr) {
-        if (auto const* feedback =
-                ctx.entity->get_component<Engine::Core::HitFeedbackComponent>()) {
-          a.hit_recoil_x = feedback->hit_direction_x;
-          a.hit_recoil_z = feedback->hit_direction_z;
-        }
-      }
-    }
-  }
-
-  if (!formation_hit_here && sc.presented != nullptr &&
-      sc.presented->incoming_progress >= 0.0F &&
-      sc.presented->incoming_progress < 1.0F) {
+  } else if (sc.presented != nullptr && sc.presented->incoming_progress >= 0.0F &&
+             sc.presented->incoming_progress < 1.0F) {
     a.is_hit_reacting = true;
     a.hit_reaction_kind = sc.presented->incoming_kind;
     a.hit_reaction_intensity = exchange_reaction_intensity(sc.presented->incoming_kind);
@@ -233,22 +204,43 @@ auto resolve_soldier_reaction(const SoldierScope& sc,
 
 void apply_guard_shield_pose(const SoldierScope& sc, AnimationInputs& a) {
   using namespace Render::GL;
-  if (sc.unit.is_mounted_spawn || guard_pose_amount(a) <= 0.0F ||
-      a.shield_formation_pose != ShieldFormationPose::None) {
+  bool const shell_raised = a.defensive_layout_amount > 0.0F;
+  if (sc.unit.is_mounted_spawn ||
+      a.shield_formation_pose != ShieldFormationPose::None ||
+      (guard_pose_amount(a) <= 0.0F && !shell_raised)) {
     return;
   }
+
+  // His place is counted among the men still standing, so the shell closes
+  // round a gap instead of leaving a roof tile on its edge.
+  int row = static_cast<int>(sc.layout.row_index);
+  int col = static_cast<int>(sc.layout.col_index);
+  int rows = sc.unit.rows;
+  int cols = sc.unit.cols;
+  if (auto const& outline = sc.formation.shell_outline; outline.valid()) {
+    auto const& rank = outline.ranks[std::min(
+        static_cast<std::size_t>(std::max(row, 0)), ShellOutline::k_max_ranks - 1U)];
+    rows = outline.front - outline.rear + 1;
+    row -= outline.rear;
+    if (rank.right >= rank.left) {
+      cols = rank.right - rank.left + 1;
+      col -= rank.left;
+    }
+  }
+
   const auto* creature_presentation = sc.unit.creature_presentation;
   a.shield_formation_pose = shared_guard_shield_pose(
       sc.unit.unit_comp,
       sc.unit.visual_spec,
       creature_presentation != nullptr && creature_presentation->formation_guard_active,
       creature_presentation != nullptr && creature_presentation->guard_requested,
-      creature_presentation != nullptr &&
-          creature_presentation->defensive_layout_locked,
-      static_cast<int>(sc.layout.row_index),
-      static_cast<int>(sc.layout.col_index),
-      sc.unit.rows,
-      sc.unit.cols);
+      shell_raised,
+      row,
+      col,
+      rows,
+      cols);
+  a.defensive_layout_amount =
+      Animation::formation_shell_rank_amount(a.defensive_layout_amount, row, rows);
 }
 
 auto resolve_soldier_footing(const SoldierScope& sc,

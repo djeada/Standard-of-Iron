@@ -822,9 +822,9 @@ void render_arrow_projectile(FrameSubmitter* renderer,
     QVector3D fletch_color =
         scaled_color(Geom::Arrow::fletch_color(team_color), brightness);
     if (projectile.kind == Game::Systems::ProjectileKind::CursedArrow) {
-      shaft_color = QVector3D(0.42F, 0.18F, 0.58F);
-      tip_color = QVector3D(0.72F, 0.32F, 0.92F);
-      fletch_color = QVector3D(0.58F, 0.22F, 0.82F);
+      shaft_color = QVector3D(0.10F, 0.22F, 0.245F);
+      tip_color = QVector3D(0.32F, 0.96F, 0.86F);
+      fletch_color = QVector3D(0.16F, 0.53F, 0.55F);
     } else if (signature_shot) {
       shaft_color = scaled_color(QVector3D(0.62F, 0.44F, 0.22F), brightness);
       tip_color = scaled_color(QVector3D(1.0F, 0.86F, 0.55F), brightness);
@@ -853,7 +853,7 @@ void render_arrow_projectile(FrameSubmitter* renderer,
 
     QVector3D const glow =
         projectile.kind == Game::Systems::ProjectileKind::CursedArrow
-            ? QVector3D(0.78F, 0.35F, 1.0F)
+            ? QVector3D(0.35F, 1.0F, 0.93F)
             : (signature_shot
                    ? QVector3D(1.0F, 0.62F, 0.28F)
                    : relation_glow(Geom::Arrow::glow_color(team_color), relation));

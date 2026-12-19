@@ -236,11 +236,16 @@ resolve_rts_swing_contact(Engine::Core::World& world,
     return false;
   }
   if (auto* struck = world.get_entity(contact.target_id); struck != nullptr) {
-    resolve_rts_melee_contact(world, attacker, action, definition, *struck);
+    HitManner hit{.contact_point = contact.contact_point,
+                  .weapon_speed = contact.contact_speed};
+    if (contact.target_soldier_slot !=
+        Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot) {
+      hit.soldier_slot = contact.target_soldier_slot;
+    }
+    resolve_rts_melee_contact(world, attacker, action, definition, *struck, hit);
     if (presentation_state != nullptr) {
       presentation_state->damage_dealt_this_swing = true;
     }
-    action.last_hit_soldier_slot = contact.target_soldier_slot;
   }
   return true;
 }

@@ -152,10 +152,9 @@ void SpearRenderer::submit(const SpearRenderConfig& m_config,
 
   QVector3D const shaft_base =
       grip_pos - spear_dir * Animation::Rig::IssueWeapon::spear_butt_behind_grip;
-  QVector3D shaft_mid = grip_pos + spear_dir * (m_config.spear_length * 0.5F);
+  QVector3D const shaft_mid = grip_pos + spear_dir * (m_config.spear_length * 0.5F);
   QVector3D const shaft_tip = grip_pos + spear_dir * m_config.spear_length;
 
-  shaft_mid.setY(shaft_mid.y() + 0.02F);
   auto const palette_slots = spear_palette(m_config, palette);
   QVector3D right_hint = grip.right;
   if (right_hint.lengthSquared() < 1e-6F) {
@@ -228,8 +227,7 @@ auto Render::GL::spear_make_static_attachments(const SpearRenderConfig& config,
 
   QVector3D const shaft_base =
       grip_pos - spear_dir * Animation::Rig::IssueWeapon::spear_butt_behind_grip;
-  QVector3D shaft_mid = grip_pos + spear_dir * (config.spear_length * 0.5F);
-  shaft_mid.setY(shaft_mid.y() + 0.02F);
+  QVector3D const shaft_mid = grip_pos + spear_dir * (config.spear_length * 0.5F);
   QVector3D const shaft_tip = grip_pos + spear_dir * config.spear_length;
   QVector3D const spearhead_tip = shaft_tip + spear_dir * config.spearhead_length;
   QVector3D const grip_end = grip_pos + spear_dir * 0.10F;

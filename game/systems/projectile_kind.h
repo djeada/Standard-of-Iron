@@ -15,6 +15,12 @@ enum class ProjectileKind : std::uint8_t {
 };
 
 [[nodiscard]] constexpr auto
+is_shieldable_missile(ProjectileKind kind) noexcept -> bool {
+  return kind == ProjectileKind::Arrow || kind == ProjectileKind::CursedArrow ||
+         kind == ProjectileKind::SlingStone || kind == ProjectileKind::Javelin;
+}
+
+[[nodiscard]] constexpr auto
 is_cast_projectile_kind(ProjectileKind kind) noexcept -> bool {
   switch (kind) {
   case ProjectileKind::Fireball:

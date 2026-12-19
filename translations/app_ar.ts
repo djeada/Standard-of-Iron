@@ -5660,24 +5660,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>المدى</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>يقاتلون ما يدخل ضمن %1 من تلك النقطة، ويتركون الهدف الذي يبتعد عنها.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>بعدها</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>يعودون إلى النقطة عند انتهاء القتال.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>الإلغاء</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>اضغط حراسة مرة أخرى، أو أصدر أمر تحرّك أو هجوم. التوقّف لا يرفعه.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5690,10 +5674,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>vs Hold</source>
         <translation>مقابل الثبات</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>الحراسة تخرج لملاقاة العدو؛ الثبات لا يتحرّك أبداً.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -5842,10 +5822,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Every fighting unit; healers and builders sit it out.</source>
         <translation>كل وحدة مقاتلة؛ أما المعالجون والبناؤون فلا يشاركون.</translation>
-    </message>
-    <message>
-        <source>Anchor troops to a spot. They step out to meet what comes near, then walk back.</source>
-        <translation>يثبّت القوات في نقطة. تخرج لملاقاة ما يقترب ثم تعود.</translation>
     </message>
     <message>
         <source>March a beat between two points and fight whatever crosses it.</source>
@@ -6266,6 +6242,26 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Select at least two fighting units to form up</source>
         <translation>اختر وحدتين مقاتلتين على الأقل للتشكيل</translation>
+    </message>
+    <message>
+        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
+        <translation>دافع عن نقطة. يرفع حملة السيوف الرومان والقرطاجيون تروسهم. يمكنهم التقدم ببطء أكبر، لكنهم يُلحقون ضررًا أقل في القتال القريب.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>يطارد معظم الحراس الأعداء على مسافة %1 من الموقع ثم يعودون إليه.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>يحافظ حملة السيوف الرومان والقرطاجيون على صفوفهم. انقر بزر الفأرة الأيمن على الأرض للتقدم والتروس مرفوعة.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>اختر «حراسة» مجددًا أو أصدر أمرًا بالهجوم. يكفي أمر التحرك لإنهاء حراسة الوحدات خارج تشكيلات التروس.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>يُبقي أمر «اثبت» الرماة وحملة الرماح في مواقعهم.</translation>
     </message>
 </context>
 <context>
@@ -6959,10 +6955,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>الحراسة — تثبيت نقطة</translation>
     </message>
     <message>
-        <source>Press Guard, then left-click the ground the troops should hold. They fight anything that comes within about 10 m of that spot, let go of anything that runs past it, and walk back once the fight is over. Press Guard again, or give a move or attack order, to release them; Stop alone will not lift it. Any soldier can guard.</source>
-        <translation>اضغط حراسة، ثم انقر بالزر الأيسر على الأرض التي يجب أن تثبت عندها القوات. يقاتلون كل ما يقترب نحو ١٠ أمتار من تلك النقطة، ويتركون ما يمرّ متجاوزاً إياها، ويعودون بعد انتهاء القتال. اضغط حراسة مرة أخرى، أو أصدر أمر تحرّك أو هجوم، لتحريرهم؛ والتوقّف وحده لا يرفعه. كل جندي يستطيع الحراسة.</translation>
-    </message>
-    <message>
         <source>Hold - stand fast</source>
         <translation>الثبات — الصمود</translation>
     </message>
@@ -7073,6 +7065,10 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Hide tutorial card</source>
         <translation>أخفِ بطاقة الدليل</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
+        <translation>اختر «حراسة» وانقر على النقطة التي تريد الدفاع عنها. تطارد معظم القوات الأعداء القريبين ثم تعود إلى مواقعها. يشكّل حملة السيوف الرومان تشكيل السلحفاة بضم التروس فوق رؤوسهم. ويشكّل القرطاجيون جدار تروس أسرع ومكشوفًا من الأعلى. وجّه القوات نحو الرماة وانقر بزر الفأرة الأيمن للتقدم بالتروس المرفوعة. يتحرك كلا التشكيلين ببطء أكبر ويُلحقان ضررًا أقل في القتال القريب. اختر «حراسة» مرة أخرى لفتح الصفوف.</translation>
     </message>
     <message>
         <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and train healers and philosophers. Walls and gates shape the field; gates open for your own troops.</source>
@@ -7425,10 +7421,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>الحماية الأمامية: لا شيء - مكشوف لهجوم أمامي</translation>
     </message>
     <message>
-        <source>Front guard: -%1% melee, -%2% arrows</source>
-        <translation>الحماية الأمامية: ‎-%1% التحام، ‎-%2% سهام</translation>
-    </message>
-    <message>
         <source>Strong: %1</source>
         <translation>قوي: %1</translation>
     </message>
@@ -7447,6 +7439,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>%1 units, %2 types</source>
         <translation>عدد الوحدات: %1، الأنواع: %2</translation>
+    </message>
+    <message>
+        <source>Front guard reduces melee by %1% and arrows by %2%</source>
+        <translation>تقلّل الحماية الأمامية ضرر القتال القريب بنسبة %1% وضرر السهام بنسبة %2%</translation>
+    </message>
+    <message>
+        <source>Speed %1%  ·  Melee damage %2%</source>
+        <translation>السرعة %1%  ·  ضرر القتال القريب %2%</translation>
     </message>
     <message>
         <source>Upgraded · Up to %1 civilians</source>
@@ -14228,14 +14228,6 @@ Right-click to cancel.</source>
         <translation>المباني الأخرى +%1% صحة</translation>
     </message>
     <message>
-        <source>Studying · %1s</source>
-        <translation>يدرس · %1 ث</translation>
-    </message>
-    <message>
-        <source>In progress · %1s</source>
-        <translation>جارٍ · %1 ث</translation>
-    </message>
-    <message>
         <source>Resume · %1s</source>
         <translation>استئناف · %1 ث</translation>
     </message>
@@ -14256,12 +14248,20 @@ Right-click to cancel.</source>
         <translation>يطوّر المباني الحالية والمستقبلية. Alt+%1</translation>
     </message>
     <message>
-        <source>Upgraded</source>
-        <translation>مطوّر</translation>
-    </message>
-    <message>
         <source>Complete</source>
         <translation>اكتمل</translation>
+    </message>
+    <message>
+        <source>Studying · %1s</source>
+        <translation>يدرس · %1 ث</translation>
+    </message>
+    <message>
+        <source>In progress · %1s</source>
+        <translation>جارٍ · %1 ث</translation>
+    </message>
+    <message>
+        <source>Upgraded</source>
+        <translation>مطوّر</translation>
     </message>
 </context>
 <context>
@@ -14303,6 +14303,10 @@ Right-click to cancel.</source>
         <translation>انقر مع الضغط على Shift لملء الخانات المتاحة، أو مع الضغط على Ctrl للتكرار.</translation>
     </message>
     <message>
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
         <source>%1 / %2 total</source>
         <translation>الإجمالي %1 / %2</translation>
     </message>
@@ -14333,10 +14337,6 @@ Right-click to cancel.</source>
     <message>
         <source>Select a philosopher to start research.</source>
         <translation>اختر فيلسوفًا لبدء البحث.</translation>
-    </message>
-    <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
     </message>
 </context>
 <context>

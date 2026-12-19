@@ -24,8 +24,10 @@
 #include "game/systems/combat_actions/weapon_trace.h"
 #include "game/systems/commander_system.h"
 #include "game/systems/default_content.h"
+#include "game/systems/formation_combat_geometry.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
+#include "game/systems/projectile_system.h"
 #include "game/systems/undead_awakening_system.h"
 #include "game/units/spawn_type.h"
 #include "render/creature/combat_animation_diagnostics.h"
@@ -1991,6 +1993,50 @@ TEST(ArenaScenarioRunnerTest, MotionProbeAcceptsASteadyWalkAndAMeasuredTurn) {
   }
   auto const codes = motion_issues(walk);
   EXPECT_TRUE(codes.isEmpty()) << codes.join(',').toStdString();
+}
+
+TEST(ArenaScenarioRunnerTest, ReloadRemovesArrowsInFlightAndOnTheGround) {
+  Engine::Core::World world;
+  world.add_system(std::make_unique<Game::Systems::ProjectileSystem>());
+  auto* shots = world.get_system<Game::Systems::ProjectileSystem>();
+  ASSERT_NE(shots, nullptr);
+  auto shoot = [&] {
+    shots->spawn_arrow({0.0F, 1.0F, 0.0F}, {0.0F, 0.0F, 2.0F}, {}, 40.0F);
+  };
+  shoot();
+  shots->update(&world, 0.2F);
+  shoot();
+  shots->publish_render_views(&world);
+  ASSERT_FALSE(shots->projectiles().empty());
+  ASSERT_FALSE(shots->impacts().empty());
+  ASSERT_FALSE(world.render_effects_frame().spent_projectiles.empty());
+
+  Arena::destroy_remaining_gameplay_entities(world);
+  EXPECT_TRUE(shots->projectiles().empty());
+  EXPECT_TRUE(shots->impacts().empty());
+  EXPECT_TRUE(shots->spent_projectiles().empty());
+  EXPECT_TRUE(world.render_effects_frame().spent_projectiles.empty());
+  EXPECT_TRUE(world.render_effects_frame().projectile_impacts.empty());
+  EXPECT_TRUE(world.render_effects_frame().projectiles.empty());
+}
+
+TEST(ArenaScenarioRunnerTest, ReloadKeepsTheSameFormationSeedAfterCasualties) {
+  Engine::Core::World world;
+  auto spawn = [&] {
+    auto* unit = world.create_entity();
+    unit->add_component<Engine::Core::UnitComponent>()->owner_id = 1;
+    return unit;
+  };
+  auto* first = spawn();
+  const auto id = first->get_id();
+  const auto seed = Game::Systems::FormationCombat::formation_seed(*first);
+  spawn();
+  world.destroy_entity(id);
+  EXPECT_EQ(Arena::destroy_remaining_gameplay_entities(world), 1U);
+
+  auto* next = spawn();
+  EXPECT_FALSE(world.is_alive(id));
+  EXPECT_EQ(Game::Systems::FormationCombat::formation_seed(*next), seed);
 }
 
 TEST(ArenaScenarioRunnerTest, ReloadSweepsEntitiesTheGameCreatedOnItsOwn) {

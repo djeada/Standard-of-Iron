@@ -6,6 +6,7 @@
 #include <cmath>
 #include <numbers>
 
+#include "game/accessibility/motion_settings.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
@@ -52,6 +53,29 @@ constexpr float k_burning_lower_radius = 0.22F;
 constexpr float k_burning_shoulder_radius = 0.20F;
 
 constexpr float k_elephant_stomp_impact_radius = 0.52F;
+struct StrikeSparks {
+  QVector3D color;
+  float radius;
+  float energy;
+};
+
+auto strike_sparks(Engine::Core::RpgContactOutcome outcome) -> StrikeSparks {
+  using Outcome = Engine::Core::RpgContactOutcome;
+  switch (outcome) {
+  case Outcome::Block:
+    return {{1.00F, 0.62F, 0.15F}, 0.32F, 1.0F};
+  case Outcome::PerfectGuard:
+    return {{0.58F, 0.90F, 1.00F}, 0.44F, 1.32F};
+  case Outcome::GuardBreak:
+    return {{1.00F, 0.33F, 0.06F}, 0.48F, 1.18F};
+  case Outcome::Damage:
+    return {{1.00F, 0.26F, 0.07F}, 0.23F, 0.82F};
+  case Outcome::Dodge:
+    return {};
+  }
+  return {};
+}
+
 struct UnitFlameAnchor {
   float local_x{0.0F};
   float local_y{0.0F};
@@ -408,6 +432,7 @@ void render_combat_dust(FrameSubmitter* renderer,
     submit_building_collapse_effects(*renderer, collapse, animation_time);
   }
 
+  bool const reduced_motion = Game::Accessibility::MotionSettings::reduced_motion();
   auto rpg_contacts =
       world->collect_entities_with<Engine::Core::RpgContactPresentationComponent>();
   for (auto* entity : rpg_contacts) {
@@ -420,57 +445,43 @@ void render_combat_dust(FrameSubmitter* renderer,
     if (presentation == nullptr) {
       continue;
     }
+    QVector3D incoming;
+    if (auto const* hit = entity->get_component<Engine::Core::HitFeedbackComponent>()) {
+      incoming = {hit->hit_direction_x, 0.0F, hit->hit_direction_z};
+    }
     for (auto const& contact : presentation->entries) {
       if (contact.lifetime <= 0.0F || contact.age >= contact.lifetime ||
           !is_fog_visible(contact.x, contact.z) ||
           !visibility.is_entity_visible(contact.x, contact.z, 2.0F)) {
         continue;
       }
-      QVector3D color(0.86F, 0.16F, 0.08F);
-      float radius = 0.22F;
-      float intensity_scale = 0.58F;
-      switch (contact.outcome) {
-      case Engine::Core::RpgContactOutcome::Block:
-        color = {0.96F, 0.74F, 0.28F};
-        radius = 0.30F;
-        intensity_scale = 0.80F;
-        break;
-      case Engine::Core::RpgContactOutcome::PerfectGuard:
-        color = {0.82F, 0.96F, 1.0F};
-        radius = 0.42F;
-        intensity_scale = 1.05F;
-        break;
-      case Engine::Core::RpgContactOutcome::Dodge:
-        color = {0.34F, 0.78F, 0.92F};
-        radius = 0.18F;
-        intensity_scale = 0.48F;
-        break;
-      case Engine::Core::RpgContactOutcome::Damage:
-      case Engine::Core::RpgContactOutcome::GuardBreak:
-        break;
+      auto const sparks = strike_sparks(contact.outcome);
+      if (sparks.energy == 0.0F) {
+        continue;
       }
-      renderer->metal_spark(QVector3D(contact.x, contact.y, contact.z),
-                            color,
-                            radius,
-                            contact.intensity * intensity_scale,
-                            contact.age);
 
-      if (contact.outcome == Engine::Core::RpgContactOutcome::Dodge) {
+      float const size = std::sqrt(contact.intensity) * (reduced_motion ? 0.65F : 1.0F);
+      float const energy =
+          sparks.energy * contact.intensity * (reduced_motion ? 0.50F : 1.0F);
+      QVector3D const point(contact.x, contact.y, contact.z);
+      // A shield throws metal off across its face. A cut carries through.
+      auto const across = QVector3D(-incoming.z(), 0.0F, incoming.x());
+      auto const direction = contact.outcome == Engine::Core::RpgContactOutcome::Damage
+                                 ? incoming
+                                 : across;
+      renderer->metal_spark(
+          point, sparks.color, sparks.radius * size, energy, contact.age, direction);
+
+      if (reduced_motion ||
+          (contact.intensity <= 1.0F &&
+           contact.outcome != Engine::Core::RpgContactOutcome::GuardBreak)) {
         continue;
       }
-      float const contact_fade =
-          1.0F -
-          std::clamp(contact.age / std::max(0.01F, contact.lifetime), 0.0F, 1.0F);
-      if (contact_fade <= 0.0F) {
-        continue;
-      }
-      QVector3D const grit_tint = dust_appearance.color;
-      renderer->combat_dust(QVector3D(contact.x, contact.y - 0.10F, contact.z),
-                            grit_tint,
-                            (0.36F + 0.18F * contact.intensity) *
-                                (1.0F + 0.35F * (1.0F - contact_fade)),
-                            0.42F * contact.intensity * contact_fade * contact_fade *
-                                dust_appearance.intensity_scale,
+      float const life = 1.0F - contact.age / contact.lifetime;
+      renderer->combat_dust(point - QVector3D(0.0F, 0.10F, 0.0F),
+                            dust_appearance.color,
+                            0.30F * (1.4F - 0.4F * life),
+                            0.28F * life * life * dust_appearance.intensity_scale,
                             animation_time + contact.x * 0.19F + contact.z * 0.13F);
     }
   }
@@ -575,7 +586,7 @@ void render_combat_dust(FrameSubmitter* renderer,
       }
 
       auto spark_age = [&entry](float delay) {
-        return std::max(0.0F, entry.age - delay);
+        return entry.age - delay;
       };
       QVector3D const spark_tint = accent * 0.35F + QVector3D(0.65F, 0.62F, 0.55F);
 

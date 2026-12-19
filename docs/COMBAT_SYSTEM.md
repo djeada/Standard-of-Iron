@@ -79,7 +79,9 @@ Damage passes through independent modifiers that multiply together:
 - **counters**: what kind of troop is hitting what kind (below);
 - **high ground**: archers and spearmen shooting or striking down a slope;
 - **stance**: Hold trades movement for range, damage and endurance;
-- **Defence Mode**: a testudo or shield wall protects in the directions it faces;
+- [Defence Mode](FORMATION_ARCHITECTURE.md#defence-mode) trades speed and
+  sword damage for cover. The shield wall protects the front and the testudo
+  also catches arrows coming from other directions.
 - **army cohesion**: a formed army takes less damage than a disrupted one;
 - **forest cover** against missiles.
 
@@ -126,8 +128,9 @@ Whether a troop walks after its target is decided in one file,
 `combat_system/target_assignment.cpp`. Every automatic writer of a target names
 its reason, and the reason decides whether to chase. A unit that is hit answers
 its attacker unless it is already fighting someone else, and it chases only as
-far as its standing order allows. A guard returns to its post, and Hold means
-hold. Chase destinations sit on a ring around the target at the attacker's own
+far as its standing order allows. A guard returns to its post after a chase.
+Troops in a testudo, a shield wall or Hold only engage enemies within reach.
+Chase destinations sit on a ring around the target at the attacker's own
 angle, so twenty men chasing one enemy spread out instead of stacking on one
 point.
 

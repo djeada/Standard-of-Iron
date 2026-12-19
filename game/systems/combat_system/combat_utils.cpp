@@ -18,6 +18,7 @@
 #include "../attack_range.h"
 #include "../building_collision_registry.h"
 #include "../combat_rules.h"
+#include "../defensive_unit_layout_service.h"
 #include "../formation_combat_geometry.h"
 #include "../movement/command_service.h"
 #include "../navigation/nav_grid.h"
@@ -358,6 +359,17 @@ void send_guard_home(Engine::Core::World& world,
     return;
   }
   guard->returning_to_guard_position = false;
+
+  // A deliberately advancing shield line guards the ground it has reached.
+  // This also leaves its post at a halt or blocked path, never across a wall.
+  if (auto const* intent =
+          entity->get_component<Engine::Core::PlayerOrderIntentComponent>();
+      guard->guarded_entity_id == 0 && intent != nullptr &&
+      intent->kind == Engine::Core::PlayerOrderIntentKind::ManualMove) {
+    guard->guard_position_x = transform->position.x;
+    guard->guard_position_z = transform->position.z;
+    return;
+  }
 
   float const dx = post->x() - transform->position.x;
   float const dz = post->z() - transform->position.z;
@@ -786,6 +798,14 @@ auto may_engage(Engine::Core::Entity* unit,
                               trigger == EngagementTrigger::SquadAlert;
   auto const* attack_comp = unit->get_component<Engine::Core::AttackComponent>();
   if (attack_comp != nullptr && attack_comp->in_melee_lock) {
+    return false;
+  }
+
+  // Answering distant fire replaces a march order with an attack target.
+  // A locked shield line can fight anyone in reach, but cannot chase.
+  if (DefensiveUnitLayoutService::holds_position(*unit) &&
+      (attack_comp == nullptr ||
+       !is_in_range(unit, enemy, attack_comp->get_current_range()))) {
     return false;
   }
 

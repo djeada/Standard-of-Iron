@@ -94,12 +94,20 @@ struct AnimationInputs {
   [[nodiscard]] auto action_owns_the_body() const noexcept -> bool {
     return is_attacking && has_authored_action_phase && has_authored_action_clip;
   }
+
+  // The simulation supplies this soldier's beat. The equipment and stance
+  // still choose the motion that plays over the feet.
+  [[nodiscard]] auto timed_melee_gesture() const noexcept -> bool {
+    return is_attacking && is_melee && has_authored_action_phase &&
+           !has_authored_action_clip;
+  }
   bool finisher_attack{false};
   float attack_offset{0.0F};
   bool has_attack_offset{false};
   bool is_in_melee_lock{false};
   bool attack_from_melee_lock{false};
-  std::uint8_t attack_exchange_outcome{0};
+  Animation::MeleeExchangeOutcome attack_exchange_outcome{
+      Animation::MeleeExchangeOutcome::Clean};
   bool is_casting{false};
   CastVisualKind cast_kind{CastVisualKind::None};
   bool is_hit_reacting{false};
@@ -128,7 +136,9 @@ struct AnimationInputs {
   float death_sink_progress{0.0F};
   float idle_duration{0.0F};
   bool is_guarding{false};
-  bool is_defensive_layout_locked{false};
+  // How far this body has raised its place in the unit's defensive shell, from
+  // 0 to 1. A formed shell is 1; it rises and falls rank by rank.
+  float defensive_layout_amount{0.0F};
   bool is_exiting_guard{false};
   float guard_pose_progress{0.0F};
   ShieldFormationPose shield_formation_pose{ShieldFormationPose::None};
@@ -142,6 +152,12 @@ inline auto hold_transition_amount(const AnimationInputs& inputs) -> float {
       .hold_entry_progress = inputs.hold_entry_progress,
       .hold_exit_progress = inputs.hold_exit_progress,
   });
+}
+
+// A body belongs to its unit's defensive shell from the moment its shield starts
+// up until it is back down. Nothing else may claim its stance in between.
+inline auto in_defensive_shell(const AnimationInputs& inputs) -> bool {
+  return inputs.defensive_layout_amount > 0.0F;
 }
 
 inline auto guard_pose_amount(const AnimationInputs& inputs) -> float {

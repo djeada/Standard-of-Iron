@@ -29,13 +29,20 @@ auto melee_damage_against(const Engine::Core::Entity& target, int damage) -> int
 void deal_damage(Engine::Core::World* world,
                  Engine::Core::Entity* target,
                  int damage,
-                 Engine::Core::EntityID attacker_id) {
+                 Engine::Core::EntityID attacker_id,
+                 const HitManner& manner) {
   if (Game::Systems::CombatRules::uses_rpg_combat_rules(target)) {
-    Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
-        world, target, damage, attacker_id, {});
+    Game::Systems::RpgCombat::deal_damage_to_rpg_commander(world,
+                                                           target,
+                                                           damage,
+                                                           attacker_id,
+                                                           {},
+                                                           manner.contact_point,
+                                                           manner.weapon_speed);
     return;
   }
-  auto const application = apply_unit_damage(world, target, damage, attacker_id);
+  auto const application =
+      apply_unit_damage(world, target, damage, attacker_id, manner);
   if (world == nullptr || target == nullptr || attacker_id == 0 ||
       application.queued_soldier_casualties <= 0) {
     return;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <unordered_map>
@@ -26,6 +27,13 @@ inline constexpr float k_soldier_building_awareness = 1.5F;
 inline constexpr float k_soldier_rigid_body_awareness = 6.0F;
 
 [[nodiscard]] auto foreign_gather_radius(float spacing, bool mounted) -> float;
+
+// Two men of one company never take places closer together than this. A unit
+// layout packed tighter leaves the men who arrive last with nowhere to stand.
+[[nodiscard]] constexpr auto soldier_place_gap(float spacing,
+                                               float body_radius) noexcept -> float {
+  return std::max(0.28F, std::min(spacing * 0.5F, body_radius * 1.25F));
+}
 
 struct SolidBody {
   float min_x{0.0F};

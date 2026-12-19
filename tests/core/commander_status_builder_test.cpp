@@ -199,7 +199,8 @@ TEST(CommanderStatusBuilder, IncomingBlowsAndThreatsFollowTheViewAcrossTheYawSea
 }
 
 TEST(CommanderStatusBuilder, OnlyAnIncomingSwingSignalsAnAttack) {
-  Engine::Core::World world;
+  Game::Session::SessionContext session;
+  auto& world = session.world();
   auto* commander = make_commander(world);
   auto* enemy = make_commander(world);
   enemy->get_component<Engine::Core::UnitComponent>()->owner_id = 2;

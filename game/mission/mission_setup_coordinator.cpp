@@ -12,6 +12,7 @@
 #include <iterator>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -49,6 +50,7 @@
 #include "game/units/spawn_type.h"
 #include "game/units/troop_type.h"
 #include "game/util/asset_text.h"
+#include "game/visuals/skirmish_colors.h"
 #include "utils/resource_utils.h"
 
 namespace Game::Mission {
@@ -258,75 +260,23 @@ auto MissionSetupCoordinator::apply_mission_setup(
     return mission_position_to_world(pos, map_loaded ? &map_def : nullptr, ctx.level);
   };
 
-  auto parse_color = [](const QString& color_name, std::array<float, 3>& out) -> bool {
-    if (color_name.isEmpty()) {
-      return false;
-    }
-
-    const QString trimmed = color_name.trimmed();
-    if (trimmed.startsWith('#') && trimmed.length() == 7) {
-      bool ok = false;
-      int const r = trimmed.mid(1, 2).toInt(&ok, 16);
-      if (!ok) {
-        return false;
-      }
-      int const g = trimmed.mid(3, 2).toInt(&ok, 16);
-      if (!ok) {
-        return false;
-      }
-      int const b = trimmed.mid(5, 2).toInt(&ok, 16);
-      if (!ok) {
-        return false;
-      }
-      constexpr float scale = 255.0F;
-      out = {r / scale, g / scale, b / scale};
-      return true;
-    }
-
-    const QString lowered = trimmed.toLower();
-    if (lowered == "red") {
-      out = {1.00F, 0.30F, 0.30F};
-      return true;
-    }
-    if (lowered == "brown") {
-      out = {0.55F, 0.36F, 0.18F};
-      return true;
-    }
-    if (lowered == "blue") {
-      out = {0.20F, 0.55F, 1.00F};
-      return true;
-    }
-    if (lowered == "green") {
-      out = {0.20F, 0.80F, 0.40F};
-      return true;
-    }
-    if (lowered == "yellow") {
-      out = {1.00F, 0.80F, 0.20F};
-      return true;
-    }
-    if (lowered == "orange") {
-      out = {0.95F, 0.55F, 0.10F};
-      return true;
-    }
-    if (lowered == "white") {
-      out = {0.95F, 0.95F, 0.95F};
-      return true;
-    }
-    if (lowered == "black") {
-      out = {0.15F, 0.15F, 0.15F};
-      return true;
-    }
-
-    return false;
-  };
-
-  auto apply_owner_color = [&](int owner_id, const QString& color_name) {
-    std::array<float, 3> color{};
-    if (!parse_color(color_name, color)) {
-      return;
-    }
-    owner_registry.set_owner_color(owner_id, color[0], color[1], color[2]);
-  };
+  std::set<int> used_dyes;
+  auto apply_owner_color =
+      [&](int owner_id, Game::Systems::NationID nation, const QString& name) {
+        using namespace Game::Visuals;
+        auto const preferred = preferred_player_color_index(nation, used_dyes);
+        auto const rgb = named_player_color(name).value_or(skirmish_color(preferred));
+        auto const swatch = std::ranges::find(k_skirmish_colors, rgb, &Swatch::rgb);
+        if (swatch != k_skirmish_colors.end()) {
+          used_dyes.insert(static_cast<int>(swatch - k_skirmish_colors.begin()));
+        }
+        if (swatch == k_skirmish_colors.end() || name.trimmed().startsWith('#')) {
+          auto const [r, g, b] = rgb_channels(rgb);
+          owner_registry.set_owner_color(owner_id, r, g, b);
+          return;
+        }
+        owner_registry.set_default_owner_color(owner_id, rgb_channels(rgb));
+      };
 
   auto spawn_units_for_owner = [&](int owner_id,
                                    const Game::Systems::NationID nation_id,
@@ -578,7 +528,7 @@ auto MissionSetupCoordinator::apply_mission_setup(
 
   const auto player_nation_id = resolve_nation_id(mission.player_setup.nation);
   nation_registry.set_player_nation(local_owner_id, player_nation_id);
-  apply_owner_color(local_owner_id, mission.player_setup.color);
+  apply_owner_color(local_owner_id, player_nation_id, mission.player_setup.color);
 
   verify_owner_commander(local_owner_id, QStringLiteral("the player"));
   verify_message_speakers(local_owner_id);
@@ -615,7 +565,7 @@ auto MissionSetupCoordinator::apply_mission_setup(
     const auto ai_nation_id = resolve_nation_id(ai_setup.nation);
     nation_registry.set_player_nation(ai_owner_id, ai_nation_id);
     name_ai_owner_after_nation(owner_registry, nation_registry, ai_owner_id);
-    apply_owner_color(ai_owner_id, ai_setup.color);
+    apply_owner_color(ai_owner_id, ai_nation_id, ai_setup.color);
 
     verify_owner_commander(ai_owner_id, ai_setup.id);
     const bool scales_with_preset =

@@ -564,7 +564,8 @@ TEST_F(NationAsymmetryTest, OnlyLivingTroopsFightingEnemyCombatantsGainExperienc
   auto* target = world().get_entity(enemy);
   apply_unit_damage(&world(), target, 20, commander);
   EXPECT_EQ(unit_of(commander)->combat_xp, 0);
-  apply_unit_damage(&world(), target, 20, spear, {}, {}, 0.0F, {.on_shield = true});
+  apply_unit_damage(
+      &world(), target, 20, spear, {.reaction = Engine::Core::HitReactionKind::Block});
   EXPECT_EQ(unit_of(spear)->combat_xp, 0);
   unit_of(spear)->health = 0;
   apply_unit_damage(&world(), target, UnitComponent::k_veteran_xp, spear);

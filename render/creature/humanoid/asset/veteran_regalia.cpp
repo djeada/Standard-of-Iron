@@ -234,12 +234,15 @@ auto veteran_dye(Game::Systems::NationID nation) -> QVector3D {
 }
 
 auto veteran_archetype(Creature::ArchetypeId base,
-                       Game::Systems::NationID nation) -> Creature::ArchetypeId {
+                       Game::Systems::NationID nation,
+                       bool overhead_shield) -> Creature::ArchetypeId {
   const bool roman = nation == Game::Systems::NationID::RomanRepublic;
   static std::mutex mutex;
   static std::unordered_map<std::uint32_t, Creature::ArchetypeId> cache;
   std::lock_guard lock(mutex);
-  std::uint32_t const key = static_cast<std::uint32_t>(base) * 2U + roman;
+  const bool folded = roman && overhead_shield;
+  std::uint32_t const key = static_cast<std::uint32_t>(base) * 4U +
+                            static_cast<unsigned>(roman) * 2U + folded;
   if (const auto it = cache.find(key); it != cache.end()) {
     return it->second;
   }
@@ -267,9 +270,16 @@ auto veteran_archetype(Creature::ArchetypeId base,
                   .bottom_y = bind.torso.origin.y() - 0.74F,
                   .leg_share = 0.08F};
   desc.debug_name += roman ? "_veteran_roman" : "_veteran_punic";
+  auto crest = attachment(gear.crest, HumanoidBone::Head, bind.head.origin);
+  if (folded) {
+    // Fold the horsehair onto the dome, inside the helmet's normal width.
+    // The scutum stays in its authored hand grip throughout the manoeuvre.
+    desc.debug_name += "_folded";
+    crest.local_offset.translate(0.0F, 0.13F, 0.0F);
+    crest.local_offset.scale(0.46F, 0.12F, 0.80F);
+  }
   desc.bake_attachments[desc.bake_attachment_count++] = mantle;
-  desc.bake_attachments[desc.bake_attachment_count++] =
-      attachment(gear.crest, HumanoidBone::Head, bind.head.origin);
+  desc.bake_attachments[desc.bake_attachment_count++] = crest;
   const auto id = registry.register_archetype(std::move(desc));
   if (id == Creature::k_invalid_archetype) {
     return base;

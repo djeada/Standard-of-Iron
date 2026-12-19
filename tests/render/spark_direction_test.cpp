@@ -25,6 +25,15 @@ auto only_effect(DrawQueue& queue) -> EffectBatchCmd {
 
 } // namespace
 
+TEST(SparkDirection, DelayedSparksStartAtContactAndNeverBefore) {
+  DrawQueue queue;
+  EffectsSubmitter submitter;
+  submitter.metal_spark(&queue, {}, {1.0F, 0.8F, 0.5F}, 0.2F, 0.9F, -0.02F);
+  EXPECT_EQ(queue.size(), 0U);
+  submitter.metal_spark(&queue, {}, {1.0F, 0.8F, 0.5F}, 0.2F, 0.9F, 0.0F);
+  EXPECT_FLOAT_EQ(only_effect(queue).time, 0.0F);
+}
+
 TEST(SparkDirection, ASparkWithNothingBehindItStaysIsotropic) {
   DrawQueue queue;
   EffectsSubmitter submitter;

@@ -19,6 +19,7 @@
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/material_palette.h"
 #include "render/equipment/weapons/shield_anchor.h"
+#include "render/equipment/weapons/shield_inlay.h"
 #include "render/frame/render_archetype.h"
 #include "render/geom/mesh.h"
 #include "render/geom/primitives.h"
@@ -56,7 +57,6 @@ constexpr float k_spine_half_height = 0.43F;
 constexpr float k_spine_half_depth = 0.008F;
 constexpr float k_boss_radius = 0.073F;
 constexpr float k_emblem_lift = 0.004F;
-constexpr int k_emblem_bar_segments = 6;
 constexpr int k_face_columns = 16;
 constexpr int k_face_rows = 20;
 constexpr int k_outline_samples = 16;
@@ -65,10 +65,6 @@ struct OutlinePoint {
   float x{0.0F};
   float y{0.0F};
 };
-
-auto lerp(float a, float b, float t) -> float {
-  return a + (b - a) * t;
-}
 
 auto scutum_half_width_at(float y) -> float {
   float const abs_y = std::abs(y);
@@ -99,9 +95,9 @@ auto scutum_face_point(float x, float y, float z_offset = 0.0F) -> QVector3D {
 }
 
 auto scutum_face_sample(float u, float v, float z_offset = 0.0F) -> QVector3D {
-  float const y = lerp(-k_half_height, k_half_height, v);
+  float const y = std::lerp(-k_half_height, k_half_height, v);
   float const row_half_width = scutum_half_width_at(y);
-  float const x = lerp(-row_half_width, row_half_width, u);
+  float const x = std::lerp(-row_half_width, row_half_width, u);
   return scutum_face_point(x, y, z_offset);
 }
 
@@ -179,12 +175,12 @@ auto build_scutum_outline() -> std::vector<OutlinePoint> {
 
   for (int i = 0; i <= k_outline_samples; ++i) {
     float const t = static_cast<float>(i) / static_cast<float>(k_outline_samples);
-    float const y = lerp(-k_half_height, k_half_height, t);
+    float const y = std::lerp(-k_half_height, k_half_height, t);
     outline.push_back({scutum_half_width_at(y), y});
   }
   for (int i = k_outline_samples; i >= 0; --i) {
     float const t = static_cast<float>(i) / static_cast<float>(k_outline_samples);
-    float const y = lerp(-k_half_height, k_half_height, t);
+    float const y = std::lerp(-k_half_height, k_half_height, t);
     outline.push_back({-scutum_half_width_at(y), y});
   }
   return outline;
@@ -236,6 +232,57 @@ auto create_scutum_edge_mesh() -> std::unique_ptr<Mesh> {
   return std::make_unique<Mesh>(vertices, indices);
 }
 
+auto create_scutum_inlay() -> std::unique_ptr<Mesh> {
+  ShieldInlay gold(
+      [](float x, float y) { return scutum_face_point(x, y, k_emblem_lift); });
+  // A pair of swept wings above the boss, with the longer flight feathers
+  // outside. Broad tapering marks survive at the scale of a whole century.
+  for (float const side : {-1.0F, 1.0F}) {
+    for (int i = 0; i < 5; ++i) {
+      float const f = static_cast<float>(i);
+      gold.strip(7, [&](float t) {
+        float const x = side * std::lerp(0.081F, 0.293F - 0.010F * f, t);
+        float const y = std::lerp(0.153F - 0.064F * f, 0.334F - 0.104F * f, t) -
+                        0.18F * t * (1.0F - t);
+        float const width = (0.024F + 0.056F * t) * (1.0F - t);
+        return ShieldInlay::Edge{QVector2D(x, y - width), QVector2D(x, y + width)};
+      });
+    }
+    // Lightning below the wings and a shorter pair over the boss.
+    for (float const vertical : {-1.0F, 1.0F}) {
+      float const reach = vertical > 0.0F ? 0.69F : 1.0F;
+      auto const edge = [=](float left, float right, float height) {
+        return ShieldInlay::Edge{QVector2D(side * reach * left, vertical * height),
+                                 QVector2D(side * reach * right, vertical * height)};
+      };
+      auto const bolt = std::array{edge(0.012F, 0.084F, 0.155F),
+                                   edge(0.067F, 0.133F, 0.254F),
+                                   edge(0.093F, 0.205F, 0.307F)};
+      gold.strip(2, [&](float t) { return bolt[static_cast<int>(t * 2)]; });
+      gold.strip(3, [&](float t) {
+        float const x = side * reach * std::lerp(0.093F, 0.203F, t);
+        float const y = vertical * std::lerp(0.299F, 0.455F, t);
+        float const width = 0.043F * reach * (1.0F - t);
+        return ShieldInlay::Edge{QVector2D(x - width, y), QVector2D(x + width, y)};
+      });
+    }
+
+    // A continuous narrow binding runs inside the rolled edge.
+    gold.strip(40, [&](float t) {
+      float const y = (2.0F * t - 1.0F) * (k_half_height - 0.037F);
+      float const x = scutum_half_width_at(y) - 0.020F;
+      return ShieldInlay::Edge{QVector2D(side * x, y),
+                               QVector2D(side * (x - 0.016F), y)};
+    });
+    gold.strip(18, [&](float t) {
+      float const y = side * (k_half_height - 0.037F);
+      float const x = (2.0F * t - 1.0F) * (scutum_half_width_at(y) - 0.020F);
+      return ShieldInlay::Edge{QVector2D(x, y), QVector2D(x, y - side * 0.020F)};
+    });
+  }
+  return gold.mesh();
+}
+
 auto roman_scutum_front_mesh() -> Mesh* {
   return SharedGeometryCache::instance().get_or_build(
       geometry_key("equipment/roman_scutum/front"),
@@ -264,7 +311,7 @@ auto roman_scutum_archetype() -> const RenderArchetype& {
     builder.add_palette_mesh(roman_scutum_edge_mesh(), QMatrix4x4{}, k_rawhide_rim);
 
     QMatrix4x4 spine_m;
-    spine_m.translate(0.0F, 0.0F, k_curve_depth * 0.52F);
+    spine_m.translate(0.0F, 0.0F, k_curve_depth + 0.002F);
     spine_m.scale(k_spine_half_width, k_spine_half_height, k_spine_half_depth);
     builder.add_palette_mesh(get_unit_cube(), spine_m, k_brass_spine);
 
@@ -279,28 +326,11 @@ auto roman_scutum_archetype() -> const RenderArchetype& {
         sphere_at(QVector3D(0.0F, 0.0F, k_curve_depth + 0.030F), k_boss_radius),
         k_iron_boss);
 
-    auto emblem_bar = [&builder](float x0, float y0, float x1, float y1, float radius) {
-      builder.add_palette_mesh(
-          get_unit_cylinder(k_emblem_bar_segments),
-          cylinder_between(scutum_face_point(x0, y0, k_emblem_lift),
-                           scutum_face_point(x1, y1, k_emblem_lift),
-                           radius),
-          k_brass_boss_plate);
-    };
-    for (float const side : {-1.0F, 1.0F}) {
-      for (float const fan : {-1.0F, 0.0F, 1.0F}) {
-        emblem_bar(side * 0.118F,
-                   fan * 0.050F,
-                   side * (0.285F - std::abs(fan) * 0.030F),
-                   fan * 0.118F,
-                   0.0105F);
-      }
-      for (float const up : {-1.0F, 1.0F}) {
-        emblem_bar(side * 0.070F, up * 0.205F, side * 0.150F, up * 0.300F, 0.0090F);
-        emblem_bar(side * 0.150F, up * 0.300F, side * 0.120F, up * 0.345F, 0.0090F);
-        emblem_bar(side * 0.120F, up * 0.345F, side * 0.215F, up * 0.445F, 0.0080F);
-      }
-    }
+    builder.add_palette_mesh(
+        SharedGeometryCache::instance().get_or_build(
+            geometry_key("equipment/roman_scutum/thunderbolt"), create_scutum_inlay),
+        QMatrix4x4{},
+        k_brass_boss_plate);
 
     builder.add_palette_mesh(
         get_unit_cylinder(),
@@ -371,10 +401,10 @@ auto roman_scutum_fill_role_colors(const HumanoidPalette& palette,
     return 0;
   }
   QVector3D const wood_back = Nation::k_roman_materials.timber;
-  QVector3D const brass_dark = saturate_color(QVector3D(0.63F, 0.53F, 0.24F));
+  QVector3D const brass_dark = saturate_color(QVector3D(0.69F, 0.387F, 0.125F));
   QVector3D const brass_light = Nation::k_roman_materials.accent;
-  QVector3D const iron_color = saturate_color(QVector3D(0.58F, 0.58F, 0.60F));
-  QVector3D const rawhide_color = saturate_color(QVector3D(0.64F, 0.57F, 0.44F));
+  QVector3D const iron_color = saturate_color(QVector3D(0.745F, 0.721F, 0.658F));
+  QVector3D const rawhide_color = saturate_color(QVector3D(0.48F, 0.266F, 0.099F));
   QVector3D const grip_color =
       saturate_color(palette.leather * QVector3D(0.92F, 0.72F, 0.54F));
   out[k_face] = palette.team_cloth * 0.82F + Nation::k_roman_materials.cloth * 0.18F;

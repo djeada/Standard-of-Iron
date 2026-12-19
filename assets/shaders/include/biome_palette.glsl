@@ -13,23 +13,23 @@ struct BiomeGrassPalette {
 
 BiomeGrassPalette biome_grass_palette(int ground_type) {
   if (ground_type == k_forest_mud)
-    return BiomeGrassPalette(vec3(0.84, 0.96, 1.05), vec3(1.01, 0.94, 0.84));
+    return BiomeGrassPalette(vec3(0.78, 0.92, 1.07), vec3(0.96, 0.88, 0.78));
   if (ground_type == k_grass_dry)
-    return BiomeGrassPalette(vec3(1.12, 0.99, 0.79), vec3(1.23, 1.06, 0.77));
+    return BiomeGrassPalette(vec3(1.04, 0.98, 0.90), vec3(1.17, 0.98, 0.70));
   if (ground_type == k_soil_rocky)
-    return BiomeGrassPalette(vec3(1.01, 0.96, 1.03), vec3(1.10, 1.01, 0.97));
+    return BiomeGrassPalette(vec3(0.96, 0.96, 1.04), vec3(1.10, 0.94, 0.89));
   if (ground_type == k_alpine_mix)
     return BiomeGrassPalette(vec3(0.91, 0.98, 1.10), vec3(0.99, 1.02, 1.11));
   if (ground_type == k_soil_fertile)
-    return BiomeGrassPalette(vec3(1.00, 1.08, 0.85), vec3(1.14, 1.05, 0.84));
+    return BiomeGrassPalette(vec3(0.90, 1.03, 0.91), vec3(1.12, 0.99, 0.78));
 
   return BiomeGrassPalette(vec3(1.0), vec3(1.0));
 }
 
-const float k_sward_red_share = 0.62;
-const float k_sward_blue_share = 0.56;
+const float k_sward_red_share = 0.67;
+const float k_sward_blue_share = 0.60;
 const float k_sward_natural_amount = 0.88;
-const float k_sward_value_gain = 1.08;
+const float k_sward_value_gain = 0.99;
 const vec3 k_sward_luma = vec3(0.2126, 0.7152, 0.0722);
 
 vec3 biome_natural_sward(vec3 color) {
@@ -50,6 +50,19 @@ vec3 biome_grass_color(vec3 albedo, int ground_type, float dryness, float cover)
 
 vec3 biome_surface_saturation(vec3 albedo, float authored_saturation, float tactical) {
   float luma = dot(albedo, vec3(0.299, 0.587, 0.114));
-  float saturation = clamp(authored_saturation * 1.07, 0.0, 1.10);
-  return mix(vec3(luma), albedo, saturation * mix(1.0, 0.94, tactical));
+  float saturation = clamp(authored_saturation * 1.10, 0.0, 1.08);
+  return mix(vec3(luma), albedo, saturation * mix(1.0, 0.90, tactical));
+}
+
+// Use the same pigments on the baked terrain and on the detailed surface.
+// Preserve local value changes from the map, the ground wear and the grain.
+vec3 biome_earth(vec3 soil, float clay) {
+  const vec3 ochre = vec3(1.08, 0.96, 0.78);
+  const vec3 terracotta = vec3(1.12, 0.81, 0.69);
+  return soil * mix(ochre, terracotta, smoothstep(0.30, 0.79, clay));
+}
+
+vec3 biome_slate(vec3 rock) {
+  float value = dot(rock, k_sward_luma);
+  return mix(rock, value * vec3(0.79, 0.94, 1.10), 0.58);
 }

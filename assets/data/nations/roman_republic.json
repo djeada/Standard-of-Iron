@@ -16,12 +16,13 @@
     "allows_charge": false,
     "damage_multipliers": {
       "frontal_missile": 0.15,
-      "frontal_melee": 0.65,
-      "flank": 1.25,
-      "rear": 1.6,
-      "cavalry_impact": 0.85
+      "roof_missile": 0.38,
+      "frontal_melee": 0.95,
+      "flank": 1.4,
+      "rear": 1.7,
+      "cavalry_impact": 1.1
     },
-    "attack_output_multiplier": 0.45,
+    "attack_output_multiplier": 0.38,
     "frontal_arc_degrees": 110.0
   },
   "economy": {

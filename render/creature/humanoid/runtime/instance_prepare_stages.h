@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -24,7 +25,6 @@
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/formation_combat_geometry.h"
 #include "game/units/spawn_type.h"
-#include "render/creature/animation_core_bridge.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/combat_animation_diagnostics.h"
 #include "render/creature/humanoid/animation/animation_inputs.h"
@@ -119,6 +119,22 @@ struct HumanoidUnitSnapshot {
   float layout_blend_ratio{1.0F};
 };
 
+// The outer edge of the men still standing: the rearmost and foremost ranks,
+// and the files at either end of each rank. A shell closes round this edge, so
+// when a flank man falls the man beside him turns his shield outward.
+struct ShellOutline {
+  static constexpr std::size_t k_max_ranks = 16U;
+  struct Rank {
+    int left{0};
+    int right{-1};
+  };
+  std::array<Rank, k_max_ranks> ranks{};
+  int rear{0};
+  int front{-1};
+
+  [[nodiscard]] auto valid() const noexcept -> bool { return front >= rear; }
+};
+
 struct HumanoidFormationRuntime {
   HumanoidInstanceStateComponent* layout_cache_comp{nullptr};
   std::vector<Render::Entity::FormationInstance>* soldier_layout_storage{nullptr};
@@ -126,6 +142,7 @@ struct HumanoidFormationRuntime {
   bool allow_animation_persistence{false};
   bool use_per_soldier_locomotion_state{false};
   bool preserve_soldier_state_prefix{false};
+  ShellOutline shell_outline{};
 };
 
 struct HumanoidUnitAnimationRuntime {
@@ -310,6 +327,10 @@ auto humanoid_selection_is_steady(
 auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
                             const DrawContext& ctx,
                             const AnimationInputs& anim) -> HumanoidUnitSnapshot;
+
+[[nodiscard]] auto
+shell_outline_of(const std::vector<Render::Entity::FormationInstance>& instances,
+                 const std::vector<int>& live_slots) -> ShellOutline;
 
 void ease_soldier_offsets(HumanoidInstanceStateComponent& cache,
                           std::vector<Render::Entity::FormationInstance>& instances,

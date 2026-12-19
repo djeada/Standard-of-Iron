@@ -24,6 +24,7 @@
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/runtime_system_registry.h"
+#include "game/visuals/faction_colors.h"
 #include "render/scene/scene_renderer.h"
 #include "scene/camera.h"
 
@@ -144,6 +145,47 @@ TEST_F(SkirmishBaseChoiceTest, ReloadingABattlefieldRecreatesItsInitialIdentity)
   ASSERT_TRUE(restarted.ok) << restarted.error_message.toStdString();
   EXPECT_EQ(m_world.tick_id(), 0U);
   EXPECT_EQ(Game::Session::world_digest(m_world), digest);
+}
+
+TEST_F(SkirmishBaseChoiceTest, DyesFollowTheArmyAndHonorAnExplicitColorInAnySeat) {
+  using namespace Game::Systems;
+  using namespace Game::Visuals;
+  using namespace Game::Accessibility;
+  OwnerRegistry owners;
+  auto& nations = NationRegistry::instance();
+  auto seat = [&](int id, NationID nation) {
+    owners.register_owner_with_id(id, OwnerType::Player);
+    nations.set_player_nation(id, nation);
+  };
+  seat(1, NationID::Carthage);
+  seat(2, NationID::IronSepulcher);
+  seat(3, NationID::RomanRepublic);
+  seat(4, NationID::Carthage);
+  auto const original = TeamIdentity::palette_variant();
+  TeamIdentity::set_palette_variant(PaletteVariant::Standard);
+  assign_faction_colors(owners, nations);
+  EXPECT_EQ(owners.get_owner_color(1), rgb_channels(skirmish_color(6)));
+  EXPECT_EQ(owners.get_owner_color(2), rgb_channels(skirmish_color(7)));
+  EXPECT_EQ(owners.get_owner_color(3), rgb_channels(skirmish_color(0)));
+  EXPECT_EQ(owners.get_owner_color(4), rgb_channels(skirmish_color(4)));
+  auto const red = owners.get_owner_color(3);
+  owners.set_owner_color(4, red[0], red[1], red[2]);
+  assign_faction_colors(owners, nations);
+  EXPECT_NE(owners.get_owner_color(3), red);
+  TeamIdentity::set_palette_variant(PaletteVariant::Deuteranopia);
+  EXPECT_EQ(owners.get_owner_color(1), TeamIdentity::color_for_slot(1));
+  EXPECT_EQ(owners.get_owner_color(4), red);
+  TeamIdentity::set_palette_variant(PaletteVariant::Standard);
+  EXPECT_EQ(owners.get_owner_color(1), rgb_channels(skirmish_color(6)));
+  TeamIdentity::set_palette_variant(original);
+}
+
+TEST(SkirmishPlayerColors, MissionDyesAcceptNamesAndPreserveCustomRgb) {
+  using namespace Game::Visuals;
+  EXPECT_EQ(named_player_color(QStringLiteral(" PURPLE ")), skirmish_color(6));
+  EXPECT_EQ(named_player_color(QStringLiteral("Cyan")), skirmish_color(7));
+  EXPECT_EQ(named_player_color(QStringLiteral("#03CB8E")), 0x03CB8EU);
+  EXPECT_FALSE(named_player_color(QStringLiteral("#hex")).has_value());
 }
 
 TEST_F(SkirmishBaseChoiceTest, ObservingSixSeatsGetsDistinctColorsInEveryVisionMode) {

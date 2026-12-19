@@ -177,13 +177,7 @@ void HumanoidPoseController::construction_chisel(float work_phase, bool kneeling
 }
 
 void HumanoidPoseController::spear_thrust(float attack_phase) {
-  auto const sample = Animation::resolve_humanoid_weapon_attack_pose(
-      weapon_attack_pose_inputs(Animation::HumanoidWeaponAttackKind::SpearThrustClassic,
-                                m_anim_ctx,
-                                attack_phase,
-                                0U,
-                                1.0F));
-  apply_spear_attack_sample(*this, m_pose, sample);
+  spear_thrust_variant(attack_phase, 0U);
 }
 
 void HumanoidPoseController::spear_thrust_from_hold(float attack_phase,
@@ -196,10 +190,7 @@ void HumanoidPoseController::spear_thrust_from_hold(float attack_phase,
           0U,
           1.0F,
           hold_depth));
-  apply_spear_attack_sample(*this, m_pose, sample);
-  aim_held_weapon(m_pose,
-                  spear_qvec_from_pose(sample.offhand_spear_direction),
-                  baked_spear_direction());
+  apply_weapon_attack_sample(*this, m_pose, sample);
 }
 
 void HumanoidPoseController::sword_slash(float attack_phase) {
@@ -299,9 +290,6 @@ void HumanoidPoseController::brace_spear_for_hold() {
       .sample_time = m_anim_ctx.inputs.time,
   });
   apply_held_pose_sample(*this, m_pose, sample);
-  aim_held_weapon(m_pose,
-                  spear_qvec_from_pose(sample.offhand_spear_direction),
-                  baked_spear_direction());
 }
 
 void HumanoidPoseController::hold_bow_ready() {
@@ -354,12 +342,14 @@ void HumanoidPoseController::guard_sword_and_shield_for_defense() {
 }
 
 void HumanoidPoseController::guard_sword_and_shield_formation(ShieldFormationPose pose,
-                                                              float amount) {
+                                                              float amount,
+                                                              float kneel_drop) {
   using HP = HumanProportions;
   auto const sample = Animation::resolve_humanoid_guard_stance_pose({
       .pose = pose,
       .amount = amount,
       .shoulder_y = HP::SHOULDER_Y,
+      .kneel_drop = kneel_drop,
   });
   if (!sample.active) {
     return;
@@ -380,7 +370,11 @@ void HumanoidPoseController::guard_sword_and_shield_formation(ShieldFormationPos
 
   if (sample.blend_amount > 0.5F) {
     aim_held_weapon(
-        m_pose, QVector3D(0.28F, 0.45F, 0.85F).normalized(), baked_sword_direction());
+        m_pose, to_qvec(sample.blade_direction).normalized(), baked_sword_direction());
+    if (sample.turns_shield) {
+      m_pose.grip_axis_l = to_qvec(sample.shield_up).normalized();
+      m_pose.shield_right_l = to_qvec(sample.shield_right).normalized();
+    }
   }
 }
 

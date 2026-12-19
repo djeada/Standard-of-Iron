@@ -23,17 +23,10 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
         shoulder_y - 0.36F - 0.04F * run_mix - 0.04F * march_mix,
         0.10F + 0.14F * run_mix - 0.02F * march_mix,
     };
-    sample.use_offhand_spear_grip = true;
-    sample.offhand_spear_direction = inputs.running  ? PoseVec3{0.030F, 0.420F, 0.907F}
-                                     : inputs.moving ? PoseVec3{0.035F, 0.860F, 0.509F}
-                                                     : PoseVec3{0.040F, 0.616F, 0.787F};
-    sample.offhand_along_offset = 0.44F - 0.06F * run_mix;
-    sample.offhand_y_drop = 0.0F;
-    sample.offhand_lateral_offset = -0.04F;
-    sample.clamp_left_hand_x_min = true;
-    sample.left_hand_x_min = 0.10F;
-    sample.clamp_left_hand_y_max = true;
-    sample.left_hand_y_max = shoulder_y + 0.12F;
+    sample.spear_grip.direction = inputs.running  ? PoseVec3{0.030F, 0.420F, 0.907F}
+                                  : inputs.moving ? PoseVec3{0.035F, 0.860F, 0.509F}
+                                                  : PoseVec3{0.040F, 0.616F, 0.787F};
+    sample.spear_grip.spacing = 0.44F - 0.06F * run_mix;
     sample.shoulder_r_x_delta = 0.025F;
     sample.shoulder_l_x_delta = 0.015F;
     sample.shoulder_r_y_delta = -0.025F * run_mix;
@@ -47,12 +40,9 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
   case HumanoidHeldPoseKind::SpearBrace:
     sample.right_hand = {
         0.30F, shoulder_y - 0.30F - 0.006F * hold_cycle, 0.46F + 0.014F * hold_cycle};
-    sample.use_offhand_spear_grip = true;
-    sample.offhand_spear_direction = {0.0453777F, 0.4174751F, 0.9075546F};
-    sample.offhand_along_offset = -0.24F;
-    sample.offhand_y_drop = 0.045F;
-    sample.offhand_lateral_offset = -0.04F;
-    sample.left_hand_z_delta = 0.03F;
+    sample.spear_grip.direction =
+        resolve_humanoid_spear_direction({.hold_blend = 1.0F});
+    sample.spear_grip.spacing = -0.24F;
     sample.shoulder_r_y_delta = -0.05F;
     sample.shoulder_l_y_delta = -0.03F;
     sample.shoulder_r_z_delta = 0.08F;
@@ -213,11 +203,8 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
   case HumanoidHeldPoseKind::WadeSpear: {
     float const bob = 0.010F * hold_cycle;
     sample.right_hand = {0.17F, shoulder_y + 0.20F + bob, 0.02F};
-    sample.use_offhand_spear_grip = true;
-    sample.offhand_spear_direction = {0.030F, 0.150F, 0.988F};
-    sample.offhand_along_offset = 0.40F;
-    sample.offhand_y_drop = 0.0F;
-    sample.offhand_lateral_offset = -0.10F;
+    sample.spear_grip.direction = {0.030F, 0.150F, 0.988F};
+    sample.spear_grip.spacing = 0.40F;
     sample.shoulder_r_y_delta = 0.040F;
     sample.shoulder_l_y_delta = 0.030F;
     sample.shoulder_r_z_delta = 0.02F;
@@ -341,16 +328,41 @@ auto resolve_humanoid_guard_stance_pose(
   sample.neck_delta = {0.0F, -0.01F * amount, 0.09F * amount};
   sample.head_delta = {0.0F, -0.01F * amount, 0.07F * amount};
 
+  // A Roman shell is built to one height. Every man kneels alike. The front
+  // rank plants its shields upright, the files inside lay theirs flat as roof
+  // tiles that lap the rank behind, the flank files tip theirs outward so the
+  // roof domes, and the rear rank closes it with a last row that dips over the
+  // backs. One shield covers one man: a flank shield held as a side wall leaves
+  // his own head bare.
+  float const kneeling_shoulder_y = shoulder_y - inputs.kneel_drop;
+  constexpr PoseVec3 k_roof_slope{0.0F, 0.174F, -0.985F};
+  constexpr PoseVec3 k_shell_blade{0.03F, 0.945F, 0.325F};
+  auto const tuck_under_the_roof = [&]() {
+    sample.right_hand = {0.225F, kneeling_shoulder_y - 0.32F, -0.085F};
+    sample.shoulder_r_delta = {0.0F, -0.04F * amount, 0.03F * amount};
+    sample.neck_delta = {0.0F, -0.04F * amount, 0.10F * amount};
+    sample.head_delta = {0.0F, -0.05F * amount, 0.08F * amount};
+    sample.turns_shield = true;
+    sample.blade_direction = k_shell_blade;
+  };
+
   switch (inputs.pose) {
   case ShieldFormationPose::RomanTop:
-    sample.right_hand = {0.14F, shoulder_y - 0.22F, 0.10F};
-    sample.left_hand = {-0.02F, shoulder_y + 0.46F, 0.22F};
-    sample.shoulder_l_delta = {0.0F, 0.18F * amount, 0.10F * amount};
-    sample.shoulder_r_delta = {0.0F, -0.06F * amount, 0.03F * amount};
-    sample.neck_delta = {0.0F, -0.04F * amount, 0.12F * amount};
-    sample.head_delta = {0.0F, -0.05F * amount, 0.09F * amount};
+    tuck_under_the_roof();
+    sample.left_hand = {-0.06F, kneeling_shoulder_y + 0.42F, 0.36F};
+    sample.shoulder_l_delta = {0.0F, 0.10F * amount, 0.06F * amount};
+    sample.shield_up = k_roof_slope;
+    sample.shield_right = {1.0F, 0.09F, 0.0F};
     break;
   case ShieldFormationPose::RomanFront:
+    if (inputs.kneel_drop > 0.0F) {
+      tuck_under_the_roof();
+      sample.left_hand = {-0.10F, kneeling_shoulder_y - 0.26F, 0.32F};
+      sample.shoulder_l_delta = {0.0F, 0.04F * amount, 0.15F * amount};
+      sample.shield_up = {0.0F, 0.995F, -0.10F};
+      sample.shield_right = {1.0F, 0.0F, 0.0F};
+      break;
+    }
     sample.right_hand = {0.20F, shoulder_y - 0.20F, 0.20F};
     sample.left_hand = {-0.08F, shoulder_y - 0.04F, 0.52F};
     sample.shoulder_l_delta = {0.0F, 0.06F * amount, 0.17F * amount};
@@ -359,39 +371,43 @@ auto resolve_humanoid_guard_stance_pose(
     sample.head_delta = {0.0F, -0.03F * amount, 0.08F * amount};
     break;
   case ShieldFormationPose::CarthageFront:
-    sample.right_hand = {0.20F, shoulder_y - 0.08F, 0.26F};
-    sample.left_hand = {-0.14F, shoulder_y + 0.26F, 0.34F};
-    sample.shoulder_l_delta = {0.0F, 0.06F * amount, 0.18F * amount};
-    sample.shoulder_r_delta = {0.0F, -0.03F * amount, 0.08F * amount};
-    sample.neck_delta = {0.0F, -0.02F * amount, 0.09F * amount};
-    sample.head_delta = {0.0F, -0.02F * amount, 0.06F * amount};
+    sample.right_hand = {0.24F, shoulder_y - 0.24F, 0.12F};
+    sample.left_hand = {-0.12F, shoulder_y - 0.01F, 0.43F};
+    sample.shoulder_l_delta = {0.0F, 0.04F * amount, 0.14F * amount};
+    sample.shoulder_r_delta = {0.0F, -0.05F * amount, 0.045F * amount};
+    sample.neck_delta = {0.0F, -0.04F * amount, 0.085F * amount};
+    sample.head_delta = {0.0F, -0.04F * amount, 0.06F * amount};
+    sample.blade_direction = {0.12F, 0.91F, 0.39F};
     break;
   case ShieldFormationPose::RomanLeft:
-  case ShieldFormationPose::CarthageLeft:
-    sample.right_hand = {0.18F, shoulder_y - 0.20F, 0.16F};
-    sample.left_hand = {-0.42F, shoulder_y + 0.16F, 0.22F};
-    sample.shoulder_l_delta = {-0.06F * amount, 0.05F * amount, 0.06F * amount};
-    sample.shoulder_r_delta = {0.0F, -0.04F * amount, 0.05F * amount};
-    sample.neck_delta = {-0.02F * amount, -0.02F * amount, 0.05F * amount};
-    sample.head_delta = {-0.02F * amount, -0.02F * amount, 0.04F * amount};
+  case ShieldFormationPose::RomanRight: {
+    float const side = inputs.pose == ShieldFormationPose::RomanLeft ? -1.0F : 1.0F;
+    tuck_under_the_roof();
+    sample.left_hand = {-0.06F - side * 0.035F, kneeling_shoulder_y + 0.32F, 0.34F};
+    sample.shoulder_l_delta = {0.0F, 0.10F * amount, 0.06F * amount};
+    sample.shield_up = k_roof_slope;
+    sample.shield_right = {0.819F, -0.574F * side, 0.0F};
     break;
-  case ShieldFormationPose::RomanRight:
-  case ShieldFormationPose::CarthageRight:
-    sample.right_hand = {0.22F, shoulder_y - 0.20F, 0.16F};
-    sample.left_hand = {0.30F, shoulder_y + 0.16F, 0.22F};
-    sample.shoulder_l_delta = {0.08F * amount, 0.05F * amount, 0.06F * amount};
-    sample.shoulder_r_delta = {0.02F * amount, -0.04F * amount, 0.05F * amount};
-    sample.neck_delta = {0.02F * amount, -0.02F * amount, 0.05F * amount};
-    sample.head_delta = {0.02F * amount, -0.02F * amount, 0.04F * amount};
-    break;
+  }
   case ShieldFormationPose::RomanRear:
-    sample.right_hand = {0.18F, shoulder_y - 0.22F, 0.10F};
-    sample.left_hand = {-0.16F, shoulder_y + 0.12F, -0.30F};
-    sample.shoulder_l_delta = {0.0F, 0.05F * amount, -0.12F * amount};
-    sample.shoulder_r_delta = {0.0F, -0.04F * amount, 0.02F * amount};
-    sample.neck_delta = {0.0F, -0.01F * amount, -0.04F * amount};
-    sample.head_delta = {0.0F, -0.01F * amount, -0.03F * amount};
+    tuck_under_the_roof();
+    sample.left_hand = {-0.06F, kneeling_shoulder_y + 0.32F, 0.18F};
+    sample.shoulder_l_delta = {0.0F, 0.10F * amount, 0.04F * amount};
+    sample.shield_up = {0.0F, -0.454F, -0.891F};
+    sample.shield_right = {1.0F, 0.09F, 0.0F};
     break;
+  case ShieldFormationPose::CarthageLeft:
+  case ShieldFormationPose::CarthageRight: {
+    float const side = inputs.pose == ShieldFormationPose::CarthageLeft ? -1.0F : 1.0F;
+    sample.right_hand = {0.20F, shoulder_y - 0.25F, 0.08F};
+    sample.left_hand = {-0.08F + 0.31F * side, shoulder_y - 0.03F, 0.29F};
+    sample.shoulder_l_delta = {0.07F * side * amount, 0.04F * amount, 0.08F * amount};
+    sample.shoulder_r_delta = {0.01F * side * amount, -0.04F * amount, 0.05F * amount};
+    sample.neck_delta = {0.02F * side * amount, -0.04F * amount, 0.05F * amount};
+    sample.head_delta = {0.02F * side * amount, -0.04F * amount, 0.04F * amount};
+    sample.blade_direction = {0.11F, 0.94F, 0.32F};
+    break;
+  }
   case ShieldFormationPose::GuardDefault:
   case ShieldFormationPose::None:
     break;

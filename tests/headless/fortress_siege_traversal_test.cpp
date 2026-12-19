@@ -54,7 +54,8 @@ protected:
         Game::Systems::NationRegistry::instance());
     m_factory = std::make_shared<Game::Units::UnitFactoryRegistry>();
     Game::Units::register_built_in_units(*m_factory);
-    Game::Map::MapTransformer::setFactoryRegistry(m_factory);
+    ASSERT_NO_FATAL_FAILURE(load_fortress());
+    disarm_garrison();
   }
 
   void TearDown() override {
@@ -186,9 +187,6 @@ const QVector3D k_camp_yard(26.0F, 0.0F, 46.0F);
 const QVector3D k_before_west_curtain(-7.5F, 0.0F, 4.8F);
 
 TEST_F(FortressSiegeTraversalTest, SiegeTowerClimbsTheRampAndDocksOnTheCurtain) {
-  load_fortress();
-
-  disarm_garrison();
   auto const tower = spawn(Game::Units::SpawnType::SiegeTower, k_camp_yard);
   ASSERT_NE(tower, 0U);
   run(0.5);
@@ -199,8 +197,6 @@ TEST_F(FortressSiegeTraversalTest, SiegeTowerClimbsTheRampAndDocksOnTheCurtain) 
 }
 
 TEST_F(FortressSiegeTraversalTest, SiegeTowerGetsPastItsOwnCompanies) {
-  load_fortress();
-  disarm_garrison();
   auto const tower = spawn(Game::Units::SpawnType::SiegeTower, k_camp_yard);
   ASSERT_NE(tower, 0U);
 
@@ -217,9 +213,6 @@ TEST_F(FortressSiegeTraversalTest, SiegeTowerGetsPastItsOwnCompanies) {
 }
 
 TEST_F(FortressSiegeTraversalTest, AttackOrderOnAWallSendsTheTowerToDockAgainstIt) {
-  load_fortress();
-
-  disarm_garrison();
   auto const tower = spawn(Game::Units::SpawnType::SiegeTower, k_camp_yard);
   ASSERT_NE(tower, 0U);
   auto const wall = first_garrison_wall_near(-7.5F, 2.5F);
@@ -237,26 +230,25 @@ TEST_F(FortressSiegeTraversalTest, AttackOrderOnAWallSendsTheTowerToDockAgainstI
 }
 
 TEST_F(FortressSiegeTraversalTest, RamClimbsTheRampToTheSouthGate) {
-  load_fortress();
   auto const ram = spawn(Game::Units::SpawnType::Ram, {32.0F, 0.0F, 62.0F});
   ASSERT_NE(ram, 0U);
   run(0.5);
   QVector3D const before_gate(0.5F, 0.0F, 5.5F);
   CommandService::move_units(m_session->world(), {ram}, {before_gate});
-  float closest = 1.0e9F;
   for (int second = 0; second < 150; ++second) {
     run(1.0);
-    auto const p = position_of(ram);
-    closest =
-        std::min(closest, std::hypot(p.x() - before_gate.x(), p.z() - before_gate.z()));
+    auto const* pose = m_session->world().try_get<TransformComponent>(ram);
+    ASSERT_NE(pose, nullptr);
+    if (std::hypot(pose->position.x - before_gate.x(),
+                   pose->position.z - before_gate.z()) < 3.0F) {
+      return;
+    }
   }
-  EXPECT_LT(closest, 3.0F) << "the ram never reached the south gate";
+  FAIL() << "the ram stopped at (" << position_of(ram).x() << ", "
+         << position_of(ram).z() << ") before reaching the south gate";
 }
 
 TEST_F(FortressSiegeTraversalTest, PlayerMoveOrderTakesTheTowerToTheCurtain) {
-  load_fortress();
-
-  disarm_garrison();
   auto const tower = spawn(Game::Units::SpawnType::SiegeTower, k_camp_yard);
   ASSERT_NE(tower, 0U);
   run(0.5);
@@ -279,9 +271,6 @@ TEST_F(FortressSiegeTraversalTest, PlayerMoveOrderTakesTheTowerToTheCurtain) {
 }
 
 TEST_F(FortressSiegeTraversalTest, RamOrderedOntoTheSouthGateBreaksIt) {
-  load_fortress();
-
-  disarm_garrison();
   auto const ram = spawn(Game::Units::SpawnType::Ram, {32.0F, 0.0F, 62.0F});
   ASSERT_NE(ram, 0U);
   EntityID gate = 0;

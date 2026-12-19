@@ -8,12 +8,18 @@
 #include <cmath>
 #include <utility>
 
+#include "game/visuals/tactical_palette.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/frame_submitter.h"
 #include "render/geom/primitives.h"
 #include "render/geom/selection_disc.h"
 
 namespace Render::GL {
+
+namespace {
+constexpr auto k_gold = Game::Visuals::overlay_color(Game::Visuals::k_command_gold);
+constexpr auto k_ink = Game::Visuals::overlay_color(Game::Visuals::k_charcoal);
+} // namespace
 
 void render_formation_arrow(FrameSubmitter* renderer,
                             const DrawResources* resources,
@@ -34,9 +40,7 @@ void render_formation_arrow(FrameSubmitter* renderer,
 
   float const base_y = placement.position.y() + 0.12F;
 
-  QVector3D const body_color(0.10F, 0.90F, 1.00F);
-  QVector3D const glow_color =
-      placement.accent_color.value_or(QVector3D(0.72F, 1.00F, 1.00F));
+  QVector3D const glow_color = placement.accent_color.value_or(k_gold);
 
   float const fa = std::clamp(placement.fade_alpha, 0.0F, 1.0F);
 
@@ -65,7 +69,8 @@ void render_formation_arrow(FrameSubmitter* renderer,
 
   if (aiming && reach > 0.0F) {
     if (Mesh* const beam_mesh = get_unit_cube()) {
-      QVector3D const beam_color(0.55F, 0.96F, 1.00F);
+      constexpr auto beam_color =
+          Game::Visuals::overlay_color(Game::Visuals::k_parchment_light);
       QMatrix4x4 beam_xform = base_xform;
       beam_xform.translate(0.0F, 0.0F, -reach * 0.5F);
       beam_xform.scale(0.08F, 0.03F, reach * 0.5F);
@@ -77,14 +82,18 @@ void render_formation_arrow(FrameSubmitter* renderer,
                             placement.position.y() + 0.045F,
                             placement.position.z());
       pivot_xform.scale(0.42F, 1.0F, 0.42F);
-      renderer->mesh(pivot_mesh, pivot_xform, body_color, nullptr, 0.55F * fa);
+      renderer->mesh(pivot_mesh, pivot_xform, k_gold, nullptr, 0.55F * fa);
     }
   }
 
   QMatrix4x4 arrow_xform = base_xform;
   arrow_xform.translate(0.0F, 0.0F, -reach);
   arrow_xform.scale(arrow_scale, 0.34F, arrow_scale);
-  renderer->mesh(arrow_mesh, arrow_xform, body_color, nullptr, 0.88F * fa);
+  QMatrix4x4 outline = arrow_xform;
+  outline.translate(0.0F, -0.07F, 0.04F);
+  outline.scale(1.17F, 1.0F, 1.08F);
+  renderer->mesh(arrow_mesh, outline, k_ink, nullptr, 0.90F * fa);
+  renderer->mesh(arrow_mesh, arrow_xform, k_gold, nullptr, 0.98F * fa);
 }
 
 namespace {
@@ -118,9 +127,8 @@ void render_formation_slot_preview(FrameSubmitter* renderer,
   }
 
   float const fade = std::clamp(placement.fade_alpha, 0.0F, 1.0F);
-  QVector3D const accent =
-      placement.accent_color.value_or(QVector3D(0.72F, 1.00F, 1.00F));
-  QVector3D const adjusted_color(1.00F, 0.78F, 0.24F);
+  QVector3D const accent = placement.accent_color.value_or(k_gold);
+  QVector3D const adjusted_color(1.00F, 0.46F, 0.11F);
   QVector3D const blocked_color(0.85F, 0.16F, 0.12F);
   constexpr float k_front_half_thickness = 0.16F;
   constexpr float k_side_half_thickness = 0.05F;

@@ -93,18 +93,14 @@ auto phase_duration_for_state(const Engine::Core::Entity& unit,
                               const Engine::Core::CombatStateComponent& combat_state,
                               CS state) noexcept -> float {
   auto const* commander = unit.get_component<Engine::Core::CommanderComponent>();
-  if (commander != nullptr && commander->fpv_controlled) {
-
-    if (auto const* definition = running_authored_action(unit); definition != nullptr) {
-
-      return Game::Systems::CombatActions::authored_phase_duration(*definition, state) /
-             std::clamp(combat_state.intent.swing_speed, 0.55F, 1.85F);
-    }
-    return base_phase_duration(state) *
-           commander_phase_scale(unit, combat_state, state);
+  if (commander == nullptr || !commander->fpv_controlled) {
+    return base_phase_duration(state);
   }
-
-  return base_phase_duration(state);
+  if (auto const* definition = running_authored_action(unit); definition != nullptr) {
+    return Game::Systems::CombatActions::authored_phase_duration(*definition, state) /
+           std::clamp(combat_state.intent.swing_speed, 0.55F, 1.85F);
+  }
+  return base_phase_duration(state) * commander_phase_scale(unit, combat_state, state);
 }
 
 auto bow_draw_is_held(const Engine::Core::Entity& unit) noexcept -> bool {
@@ -121,53 +117,16 @@ auto apply_action_timeline_phase(
     Engine::Core::CombatStateComponent& combat_state,
     const Engine::Core::RpgCommanderActionComponent& action,
     const Game::Systems::CombatActions::CombatActionDefinition& definition) {
-  using Game::Systems::CombatActions::CombatActionEventType;
-  auto const at = [&](CombatActionEventType type, float fallback) {
-    return Game::Systems::CombatActions::action_event_normalized_time(
-        definition, type, fallback);
-  };
-  float const windup = at(CombatActionEventType::WindupStart, 0.08F);
-  float const active = at(CombatActionEventType::ActiveStart, 0.35F);
-  float const strike = at(CombatActionEventType::WeaponTraceStart, active);
-  float const strike_end = at(CombatActionEventType::WeaponTraceEnd, strike);
-  float const recovery = at(CombatActionEventType::RecoveryStart, 0.75F);
-  float const exit_safe = at(CombatActionEventType::ExitSafe, 0.92F);
-
-  if (strike_end <= strike) {
-
+  auto const timing = Game::Systems::CombatActions::action_timing(definition);
+  if (!timing.has_trace()) {
     return false;
   }
-
   float const t = std::clamp(action.normalized_action_time, 0.0F, 1.0F);
-  CS state = CS::Reposition;
-  float span_start = exit_safe;
-  float span_end = 1.0F;
-  if (t < windup) {
-    state = CS::Advance;
-    span_start = 0.0F;
-    span_end = windup;
-  } else if (t < strike) {
-    state = CS::WindUp;
-    span_start = windup;
-    span_end = strike;
-  } else if (t < strike_end) {
-    state = CS::Strike;
-    span_start = strike;
-    span_end = strike_end;
-  } else if (t < recovery) {
-    state = CS::Impact;
-    span_start = strike_end;
-    span_end = recovery;
-  } else if (t < exit_safe) {
-    state = CS::Recover;
-    span_start = recovery;
-    span_end = exit_safe;
-  }
-
+  auto const phase = timing.phase_at(t);
   float const clock = std::max(0.001F, action.action_duration);
-  combat_state.animation_state = state;
-  combat_state.state_duration = std::max(0.001F, span_end - span_start) * clock;
-  combat_state.state_time = std::max(0.0F, t - span_start) * clock;
+  combat_state.animation_state = phase.state;
+  combat_state.state_duration = std::max(0.001F, phase.end - phase.start) * clock;
+  combat_state.state_time = std::max(0.0F, t - phase.start) * clock;
 
   bool const linked_threat =
       definition.commander_only &&
@@ -184,29 +143,53 @@ auto apply_action_timeline_phase(
     float const clamped = std::clamp(value, 0.0F, 1.0F);
     return clamped * clamped * (3.0F - (2.0F * clamped));
   };
-  float const tell_start = linked_threat ? 0.0F : windup;
+  float const tell_start = linked_threat ? 0.0F : timing.windup;
   if (t < tell_start) {
     combat_state.telegraph_cue = Engine::Core::TelegraphCue::None;
     combat_state.telegraph_intensity = 0.0F;
-  } else if (t < strike) {
+  } else if (t < timing.strike) {
     combat_state.telegraph_cue = Engine::Core::TelegraphCue::Warning;
     combat_state.telegraph_intensity =
-        weight * ramp((t - tell_start) / std::max(0.001F, strike - tell_start));
-  } else if (t < strike_end) {
+        weight * ramp((t - tell_start) / std::max(0.001F, timing.strike - tell_start));
+  } else if (t < timing.strike_end) {
     combat_state.telegraph_cue = Engine::Core::TelegraphCue::Flash;
     combat_state.telegraph_intensity = weight;
-  } else if (t < recovery) {
+  } else if (t < timing.recovery) {
     combat_state.telegraph_cue = Engine::Core::TelegraphCue::Impact;
     combat_state.telegraph_intensity =
-        weight *
-        std::lerp(1.0F,
-                  0.6F,
-                  ramp((t - strike_end) / std::max(0.001F, recovery - strike_end)));
+        weight * std::lerp(1.0F,
+                           0.6F,
+                           ramp((t - timing.strike_end) /
+                                std::max(0.001F, timing.recovery - timing.strike_end)));
   } else {
     combat_state.telegraph_cue = Engine::Core::TelegraphCue::Settling;
     combat_state.telegraph_intensity =
         weight * 0.6F *
-        (1.0F - ramp((t - recovery) / std::max(0.001F, 1.0F - recovery)));
+        (1.0F - ramp((t - timing.recovery) / std::max(0.001F, 1.0F - timing.recovery)));
+  }
+  return true;
+}
+
+[[nodiscard]] auto sync_authored_action(const Engine::Core::Entity& unit,
+                                        CSC& combat_state) -> bool {
+  auto const* action = unit.get_component<Engine::Core::RpgCommanderActionComponent>();
+  if (action == nullptr || (!action->action_running && !action->action_completed)) {
+    return false;
+  }
+  namespace Actions = Game::Systems::CombatActions;
+  auto const* definition = Actions::find_combat_action_definition(
+      static_cast<Actions::CombatActionId>(action->combat_action_id));
+  if (definition == nullptr ||
+      !apply_action_timeline_phase(combat_state, *action, *definition)) {
+    return false;
+  }
+  if (!action->action_running) {
+    combat_state.animation_state = CS::Idle;
+    combat_state.state_time = 0.0F;
+    combat_state.state_duration = 0.0F;
+    combat_state.input_buffered = false;
+    combat_state.telegraph_cue = Engine::Core::TelegraphCue::None;
+    combat_state.telegraph_intensity = 0.0F;
   }
   return true;
 }
@@ -277,24 +260,8 @@ void process_combat_state(Engine::Core::World* world, float delta_time) {
       continue;
     }
 
-    if (auto const* definition = running_authored_action(unit); definition != nullptr) {
-      auto const* action =
-          unit.get_component<Engine::Core::RpgCommanderActionComponent>();
-      if (action != nullptr && action->action_running &&
-          apply_action_timeline_phase(combat_state, *action, *definition)) {
-        continue;
-      }
-      if (action != nullptr && action->action_completed &&
-          apply_action_timeline_phase(combat_state, *action, *definition)) {
-
-        combat_state.animation_state = CS::Idle;
-        combat_state.state_time = 0.0F;
-        combat_state.state_duration = 0.0F;
-        combat_state.input_buffered = false;
-        combat_state.telegraph_cue = Engine::Core::TelegraphCue::None;
-        combat_state.telegraph_intensity = 0.0F;
-        continue;
-      }
+    if (sync_authored_action(unit, combat_state)) {
+      continue;
     }
 
     combat_state.state_time += delta_time;

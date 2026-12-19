@@ -749,6 +749,7 @@ public:
   std::uint16_t previous_layout_id{0xFFFFU};
 
   [[nodiscard]] auto is_formed() const noexcept -> bool { return phase == 1U; }
+  [[nodiscard]] auto is_forming() const noexcept -> bool { return phase == 0U; }
 };
 
 struct UnitTraversalSlotState {

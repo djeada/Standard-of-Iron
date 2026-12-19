@@ -297,14 +297,12 @@ TEST_F(AudioGameplayScenarioTest, ABlowTurnedOnAShieldSoundsLikeAShield) {
   auto* attacker = add_soldier(k_enemy_owner, Game::Units::SpawnType::Swordsman, 0.0F);
   auto* target = add_soldier(k_local_owner, Game::Units::SpawnType::Spearman, 2.0F);
 
-  Game::Systems::Combat::apply_unit_damage(&m_world,
-                                           target,
-                                           10,
-                                           attacker->get_id(),
-                                           std::nullopt,
-                                           std::nullopt,
-                                           0.0F,
-                                           {.on_shield = true});
+  Game::Systems::Combat::apply_unit_damage(
+      &m_world,
+      target,
+      10,
+      attacker->get_id(),
+      {.reaction = Engine::Core::HitReactionKind::Block});
 
   EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_hit_shield))
       << "a turned blow must be told apart from one that landed";

@@ -148,14 +148,10 @@ auto RouteFollowSystem::Steering::arrive_radius_for(const FollowFrame& frame,
                                                     float max_speed) -> float {
   float const waypoint_arrive_radius =
       std::clamp(max_speed * frame.delta_time * 2.0F, 0.05F, 0.25F);
-  return frame.movement.get_precise_arrival()
-             ? waypoint_arrive_radius
-             : std::max(waypoint_arrive_radius,
-                        std::clamp(CommandService::get_unit_radius(
-                                       frame.world, frame.entity.get_id()) *
-                                       1.1F,
-                                   0.25F,
-                                   0.9F));
+  if (frame.movement.get_precise_arrival()) {
+    return waypoint_arrive_radius;
+  }
+  return CommandService::arrival_radius(frame.world, frame.entity.get_id());
 }
 
 auto RouteFollowSystem::Steering::aim_along_route(FollowFrame& frame,

@@ -19,6 +19,7 @@
 #include "game/map/terrain_service.h"
 #include "game/session/selection_service.h"
 #include "game/session/session_context.h"
+#include "game/session/simulation_clock.h"
 #include "game/systems/ai_system.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/nation_id.h"
@@ -1058,6 +1059,7 @@ void ArenaViewport::clear_world_props_of_type() {
 }
 
 void ArenaViewport::reset_arena() {
+  m_session.clock().reset();
   m_session.building_collision().clear();
   m_scenario_runner.reset();
   clear_rpg_scenario_state();

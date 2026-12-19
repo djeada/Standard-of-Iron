@@ -12,7 +12,6 @@
 #include "../navigation/nav_grid.h"
 #include "../navigation/pathfinding.h"
 #include "damage_application.h"
-#include "formation_casualties.h"
 #include "target_rules.h"
 
 namespace Game::Systems::Combat {
@@ -277,18 +276,17 @@ void apply_attacker_impulse(Engine::Core::Entity& target,
                             const Engine::Core::Entity& attacker,
                             const Engine::Core::TransformComponent& attacker_transform,
                             Engine::Core::HitFeedbackComponent& feedback,
-                            Engine::Core::HitReactionKind kind,
-                            const HitImpulse& impulse,
+                            const HitManner& manner,
                             float weapon_weight) {
-  auto const strength = impact_strength(attacker, kind, weapon_weight);
+  auto const strength = impact_strength(attacker, manner.reaction, weapon_weight);
   feedback.reaction_intensity = strength.intensity;
 
   bool const from_weapon_contact =
-      impulse.contact_point.has_value() && impulse.weapon_speed > 0.0F;
+      manner.contact_point.has_value() && manner.weapon_speed > 0.0F;
   float const from_x =
-      from_weapon_contact ? impulse.contact_point->x() : attacker_transform.position.x;
+      from_weapon_contact ? manner.contact_point->x() : attacker_transform.position.x;
   float const from_z =
-      from_weapon_contact ? impulse.contact_point->z() : attacker_transform.position.z;
+      from_weapon_contact ? manner.contact_point->z() : attacker_transform.position.z;
   float dx = target_transform.position.x - from_x;
   float dz = target_transform.position.z - from_z;
   if (std::hypot(dx, dz) < 0.001F) {
@@ -405,78 +403,45 @@ void add_or_extend_stagger(Engine::Core::Entity* entity,
 
 void apply_hit_feedback(Engine::Core::Entity* target,
                         Engine::Core::EntityID attacker_id,
-                        Engine::Core::World* world) {
-  apply_hit_feedback(target, attacker_id, world, Engine::Core::HitReactionKind::Flinch);
-}
-
-void apply_hit_feedback(Engine::Core::Entity* target,
-                        Engine::Core::EntityID attacker_id,
                         Engine::Core::World* world,
-                        Engine::Core::HitReactionKind kind,
-                        const HitImpulse& impulse) {
+                        const HitManner& manner) {
   if (target == nullptr) {
     return;
   }
   float const weapon_weight =
-      impulse.weapon_speed > 0.0F
-          ? std::clamp(impulse.weapon_speed / k_reference_weapon_speed, 0.55F, 2.1F)
+      manner.weapon_speed > 0.0F
+          ? std::clamp(manner.weapon_speed / k_reference_weapon_speed, 0.55F, 2.1F)
           : 1.0F;
   auto* feedback =
       Engine::Core::get_or_add_component<Engine::Core::HitFeedbackComponent>(target);
   if (feedback == nullptr) {
     return;
   }
-  begin_reaction(*feedback, attacker_id, kind);
+  begin_reaction(*feedback, attacker_id, manner.reaction);
 
+  auto* attacker =
+      world != nullptr && attacker_id != 0 ? world->get_entity(attacker_id) : nullptr;
   auto* target_transform = target->get_component<Engine::Core::TransformComponent>();
-  if (target_transform != nullptr && attacker_id != 0 && world != nullptr) {
-    auto* attacker = world->get_entity(attacker_id);
-    auto* attacker_transform =
-        attacker != nullptr
-            ? attacker->get_component<Engine::Core::TransformComponent>()
-            : nullptr;
-    if (attacker_transform != nullptr) {
-      apply_attacker_impulse(*target,
-                             *target_transform,
-                             *attacker,
-                             *attacker_transform,
-                             *feedback,
-                             kind,
-                             impulse,
-                             weapon_weight);
-    }
+  auto const* attacker_transform =
+      attacker != nullptr ? attacker->get_component<Engine::Core::TransformComponent>()
+                          : nullptr;
+  if (target_transform != nullptr && attacker_transform != nullptr) {
+    apply_attacker_impulse(*target,
+                           *target_transform,
+                           *attacker,
+                           *attacker_transform,
+                           *feedback,
+                           manner,
+                           weapon_weight);
   }
 
   auto* combat_state = target->get_component<Engine::Core::CombatStateComponent>();
-  Engine::Core::Entity const* attacker_entity =
-      (world != nullptr && attacker_id != 0) ? world->get_entity(attacker_id) : nullptr;
-  if (combat_state != nullptr && reaction_pauses_swing(kind) &&
-      !shrugs_off_hit(*target, attacker_entity)) {
+  if (combat_state != nullptr && reaction_pauses_swing(manner.reaction) &&
+      !shrugs_off_hit(*target, attacker)) {
     combat_state->is_hit_paused = true;
     combat_state->hit_pause_remaining =
         Engine::Core::CombatStateComponent::k_combat_animation_hit_pause_duration;
   }
-}
-
-void apply_melee_reaction_feedback(Engine::Core::World* world,
-                                   Engine::Core::Entity* target,
-                                   Engine::Core::EntityID attacker_id,
-                                   Engine::Core::HitReactionKind kind) {
-  if (target == nullptr) {
-    return;
-  }
-  auto const* unit = target->get_component<Engine::Core::UnitComponent>();
-  if (unit == nullptr || unit->health <= 0) {
-    return;
-  }
-  apply_hit_feedback(target, attacker_id, world, kind);
-  Engine::Core::Entity* attacker =
-      (world != nullptr && attacker_id != 0) ? world->get_entity(attacker_id) : nullptr;
-  publish_formation_hit(*target,
-                        attacker_id,
-                        preferred_formation_hit_slot(target, attacker),
-                        kind,
-                        world);
 }
 
 } // namespace Game::Systems::Combat

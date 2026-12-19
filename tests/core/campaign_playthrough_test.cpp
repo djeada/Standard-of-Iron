@@ -719,6 +719,8 @@ auto horse(Mission& m) -> Ids {
 }
 
 TEST_F(CampaignPlaythroughTest, BattleOfTicinoIsWinnable) {
+  // Charge the nearby screen immediately. Regroup the horse before the
+  // longer ride to the reserve camp so the first riders don't breach alone.
   expect_victory(play("battle_of_ticino",
                       {recruiting(),
                        fight_men_not_stones(),
@@ -736,7 +738,7 @@ TEST_F(CampaignPlaythroughTest, BattleOfTicinoIsWinnable) {
                                    .garrison = 0,
                                    .defend_radius = 0.0F,
                                    .order = {2, 3},
-                                   .regroup_beyond = knob("TIC_REGROUP", 0.0F)})}));
+                                   .regroup_beyond = knob("TIC_REGROUP", 160.0F)})}));
 }
 
 TEST_F(CampaignPlaythroughTest, BattleOfTrebiaKeepsItsProgress) {
@@ -777,9 +779,15 @@ TEST_F(CampaignPlaythroughTest, BattleOfZamaKeepsItsProgress) {
 }
 
 TEST_F(CampaignPlaythroughTest, HannibalAdPortasKeepsItsProgress) {
-  expect_progress(play("hannibal_ad_portas",
-                       {recruiting(), fight_men_not_stones(), decapitate({})}),
-                  Progress{.stages_complete = 1, .survives_seconds = 1400.0F});
+  auto const report = play("hannibal_ad_portas",
+                           {recruiting(), fight_men_not_stones(), decapitate({})});
+  // Wiping out the Punic army can end the siege before the first gate timer.
+  if (report.outcome == QStringLiteral("victory") && report.stages_complete == 0) {
+    expect_victory(report);
+    EXPECT_EQ(report.enemy_commanders, 0) << report.line();
+    return;
+  }
+  expect_progress(report, Progress{.stages_complete = 1, .survives_seconds = 1400.0F});
 }
 
 TEST_F(CampaignPlaythroughTest, HannibalComesHomeCanWinBySortie) {

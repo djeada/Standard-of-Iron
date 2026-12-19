@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <iterator>
 
+#include "animation/guard_manifest.h"
 #include "render/creature/humanoid/asset/veteran_regalia.h"
 #include "render/creature/humanoid/pipeline/humanoid_render_batch.h"
 #include "render/creature/humanoid/runtime/instance_prepare_stages.h"
@@ -201,7 +202,16 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
                            static_cast<float>(std::max(1, s.total_layout_count - 1));
     if (s.promotion >= 0.20F + 0.16F * position) {
       auto& id = graph_output.humanoid_selection->resolved_archetype;
-      id = veteran_archetype(id, s.unit_comp->nation_id);
+      // The roof and the front rank share one shield attachment. Fold only
+      // when this soldier actually lifts his scutum overhead. The prewarmer
+      // supplies the final shield pose without replaying the rank transition.
+      const auto pose = anim_ctx.inputs.shield_formation_pose;
+      const bool overhead =
+          pose != ShieldFormationPose::RomanFront &&
+          Animation::guard_shield_attachment_pose(pose) ==
+              ShieldFormationPose::RomanFront &&
+          (ctx.template_prewarm || anim_ctx.inputs.defensive_layout_amount >= 0.30F);
+      id = veteran_archetype(id, s.unit_comp->nation_id, overhead);
     }
   }
 

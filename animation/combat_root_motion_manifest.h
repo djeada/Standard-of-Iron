@@ -2,25 +2,10 @@
 
 #include <cstdint>
 
+#include "combat_contact.h"
 #include "combat_manifest.h"
 
 namespace Animation {
-
-enum class HitReactionForm : std::uint8_t {
-  Flinch = 0,
-  Block = 1,
-  Evade = 2,
-  Stagger = 3,
-  Recoil = 4,
-};
-
-enum class MeleeSwingOutcome : std::uint8_t {
-  Clean = 0,
-  Blocked = 1,
-  Evaded = 2,
-  Heavy = 3,
-  Plain = 4,
-};
 
 struct CombatRootMotionInputs {
   bool attacking{false};
@@ -30,10 +15,10 @@ struct CombatRootMotionInputs {
   CombatTransactionPhase phase{CombatTransactionPhase::None};
   float attack_phase{0.0F};
   CombatAttackFamily attack_family{CombatAttackFamily::None};
-  MeleeSwingOutcome swing_outcome{MeleeSwingOutcome::Clean};
+  MeleeExchangeOutcome swing_outcome{MeleeExchangeOutcome::Clean};
 
   bool hit_reacting{false};
-  HitReactionForm reaction{HitReactionForm::Flinch};
+  HitReactionKind reaction{HitReactionKind::Flinch};
   float reaction_progress{0.0F};
   float reaction_intensity{1.0F};
 
@@ -62,15 +47,17 @@ struct CombatRootMotionSample {
 
 inline constexpr float k_combat_root_pivot_height = 0.0F;
 
+// Playback only. The original, increasing gesture clock still owns blend
+// weights, hit timing, and any weapon swept by the simulation.
+[[nodiscard]] auto deflected_swing_phase(CombatAttackFamily family,
+                                         float phase) noexcept -> float;
+
 [[nodiscard]] auto melee_lunge_offset(CombatAttackFamily family,
                                       float attack_phase,
-                                      MeleeSwingOutcome outcome,
+                                      MeleeExchangeOutcome outcome,
                                       bool formation_member) noexcept -> float;
 
 [[nodiscard]] auto resolve_combat_root_motion(
     const CombatRootMotionInputs& inputs) noexcept -> CombatRootMotionSample;
-
-[[nodiscard]] auto
-hit_reaction_form_from_kind(std::uint8_t kind) noexcept -> HitReactionForm;
 
 } // namespace Animation

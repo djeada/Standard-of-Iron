@@ -1,7 +1,5 @@
 #include "render/creature/combat_visual_state.h"
 
-#include "render/creature/animation_core_bridge.h"
-
 namespace Render::Creature {
 
 namespace {
@@ -20,7 +18,7 @@ auto animation_lane_inputs(const CombatLaneInputs& inputs) noexcept
       .force_single_soldier = inputs.force_single_soldier,
       .is_melee = inputs.is_melee,
       .is_mounted = inputs.is_mounted,
-      .attack_family = animation_attack_family(inputs.attack_family),
+      .attack_family = inputs.attack_family,
   };
 }
 
@@ -47,7 +45,7 @@ auto animation_raw_inputs(const CombatVisualRawInputs& raw) noexcept
       .attack_variant = raw.attack_variant,
       .attack_target_id = raw.attack_target_id,
       .attack_target_alive = raw.attack_target_alive,
-      .attack_family = animation_attack_family(raw.attack_family),
+      .attack_family = raw.attack_family,
       .authored_action_phase = raw.authored_action_phase,
       .has_authored_action_phase = raw.has_authored_action_phase,
   };
@@ -77,7 +75,7 @@ auto next_attack_variant_for_lane(std::uint8_t base_variant,
                                   std::uint32_t transaction_id) noexcept
     -> std::uint8_t {
   return Animation::next_attack_variant_for_lane(base_variant,
-                                                 animation_attack_family(family),
+                                                 family,
                                                  lane,
                                                  local_enemy_pressure,
                                                  variant_bias,

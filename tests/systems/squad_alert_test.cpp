@@ -143,6 +143,23 @@ TEST_F(SquadAlertTest, ASightingSkipsAlliesThatCanSeeTheEnemyThemselves) {
       << "a sighting was relayed to someone already looking at the enemy";
 }
 
+TEST_F(SquadAlertTest, EquidistantRespondersKeepTheSameFlankAcrossSpawnOrders) {
+  auto* scout = make_soldier(0.0F, 10.0F, 1);
+  auto* enemy = make_soldier(0.0F, 0.0F, 2);
+  for (float first : {3.0F, -3.0F}) {
+    auto* a = make_soldier(first, 15.0F, 1);
+    auto* b = make_soldier(-first, 15.0F, 1);
+    EXPECT_EQ(Combat::note_threat(
+                  world.get(), scout, enemy, ThreatAlertComponent::Kind::EnemySighted),
+              1);
+    EXPECT_EQ(target_of(first < 0.0F ? a : b), enemy->get_id());
+    EXPECT_EQ(target_of(first < 0.0F ? b : a), 0U);
+    world->destroy_entity(a->get_id());
+    world->destroy_entity(b->get_id());
+    Combat::tick_threat_alerts(world.get(), 1.0F);
+  }
+}
+
 TEST_F(SquadAlertTest, ASightingCommitsFarFewerMenThanAnAttackDoes) {
   auto* scout = make_soldier(0.0F, 0.0F, 1);
   auto* enemy = make_soldier(2.0F, 0.0F, 2);

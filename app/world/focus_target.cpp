@@ -227,6 +227,8 @@ auto focus_target_to_variant(const FocusTargetInfo& info) -> QVariantMap {
   map[QStringLiteral("captureSeconds")] = info.capture_seconds;
   map[QStringLiteral("meleeGuardPercent")] = info.melee_guard_percent;
   map[QStringLiteral("missileGuardPercent")] = info.missile_guard_percent;
+  map[QStringLiteral("guardSpeedPercent")] = info.guard_speed_percent;
+  map[QStringLiteral("guardAttackPercent")] = info.guard_attack_percent;
   map[QStringLiteral("defenders")] = info.defenders;
   return map;
 }

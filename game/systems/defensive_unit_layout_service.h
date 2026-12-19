@@ -2,6 +2,8 @@
 
 #include <QVector3D>
 
+#include <optional>
+
 #include "nation_registry.h"
 
 namespace Engine::Core {
@@ -27,6 +29,10 @@ public:
   [[nodiscard]] static auto
   damage_multiplier(const Engine::Core::Entity& target,
                     const DefensiveUnitLayoutDamageContext& context) -> float;
+
+  // World height where the raised shield surface intercepts a volley.
+  [[nodiscard]] static auto
+  shield_surface_y(const Engine::Core::Entity& target) -> std::optional<float>;
 
   // What a blow struck at the troop's front is scaled by while it holds its
   // defensive layout (1 when it does not): the "front guard" a player reads.

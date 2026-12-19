@@ -636,12 +636,15 @@ TestCase {
                 },
                 "inspected": makeFocus({
                         "meleeGuardPercent": 30,
-                        "missileGuardPercent": 55
+                        "missileGuardPercent": 55,
+                        "guardSpeedPercent": 58,
+                        "guardAttackPercent": 75
                     })
             });
         var guard = findChild(summary, "inspectGuardSummary");
         verify(guard !== null && guard.visible, "the card must say how well the enemy is guarded");
         verify(guard.text.indexOf("30") >= 0 && guard.text.indexOf("55") >= 0, "guard line lost its numbers: " + guard.text);
+        verify(guard.text.indexOf("58") >= 0 && guard.text.indexOf("75") >= 0, "missing the cost of raising shields");
         var counters = findChild(summary, "inspectCounters");
         verify(counters !== null && counters.visible, "the card must say what the enemy is strong and weak against");
         verify(counters.text.indexOf("Cavalry overruns it.") >= 0, counters.text);

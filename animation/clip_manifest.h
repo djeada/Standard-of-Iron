@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <string_view>
 
+#include "combat_contact.h"
+
 namespace Animation {
 
 struct ClipMarkers {
@@ -320,19 +322,20 @@ inline constexpr float k_humanoid_combat_ready_cycle_time = 2.2F;
 inline constexpr std::uint32_t k_humanoid_combat_ready_frames = 48U;
 
 [[nodiscard]] constexpr auto
-humanoid_reaction_clip(std::uint8_t reaction_kind) noexcept -> std::uint16_t {
-  switch (reaction_kind) {
-  case 1U:
-    return k_humanoid_react_block_clip;
-  case 2U:
-    return k_humanoid_react_evade_clip;
-  case 3U:
-    return k_humanoid_react_stagger_clip;
-  case 4U:
-    return k_unmapped_clip;
-  default:
+humanoid_reaction_clip(HitReactionKind kind) noexcept -> std::uint16_t {
+  switch (kind) {
+  case HitReactionKind::Flinch:
     return k_humanoid_react_flinch_clip;
+  case HitReactionKind::Block:
+    return k_humanoid_react_block_clip;
+  case HitReactionKind::Evade:
+    return k_humanoid_react_evade_clip;
+  case HitReactionKind::Stagger:
+    return k_humanoid_react_stagger_clip;
+  case HitReactionKind::Recoil:
+    return k_unmapped_clip;
   }
+  return k_unmapped_clip;
 }
 
 inline constexpr float k_humanoid_idle_breath_cycle_time = 8.0F;

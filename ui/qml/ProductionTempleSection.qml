@@ -115,6 +115,8 @@ Rectangle {
                         fallback_name: recruit.modelData.fallback_name
                         fallback_build_time: recruit.modelData.build_time
                         tooltip_text: {
+                            if (!panel)
+                                return "";
                             const cost = panel.format_cost_summary(panel.reserve_cost(unit_info), unit_info.resource_costs || {}, qsTr("reserve"));
                             const time = Math.round(unit_info.build_time || fallback_build_time);
                             const role = recruit.philosopher ? section.researchHint : qsTr("Healers automatically tend nearby wounded allies.");

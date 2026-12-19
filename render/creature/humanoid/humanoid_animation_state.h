@@ -20,6 +20,7 @@ struct HumanoidAnimationStateComponent {
 
   float guard_pose_progress{0.0F};
   float hold_pose_progress{0.0F};
+  float shell_pose_progress{0.0F};
   Animation::HumanoidAmbientRuntimeState ambient_idle{};
   Animation::HumanoidConstructionTransitionState construction_transition{};
   CombatVisualPersistentState combat_visual{};

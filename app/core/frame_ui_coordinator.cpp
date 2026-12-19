@@ -22,6 +22,7 @@
 #include "game/systems/nation_registry.h"
 #include "game/systems/projectile_system.h"
 #include "game/units/spawn_type.h"
+#include "game/visuals/tactical_palette.h"
 #include "render/entity/combat_dust_renderer.h"
 #include "render/entity/commander_aura_renderer.h"
 #include "render/entity/healer_aura_renderer.h"
@@ -433,19 +434,8 @@ auto capture_formation_placement(
 
   const auto* nation = session->nations().get_nation_for_player(local_owner_id);
   if (nation != nullptr) {
-    switch (nation->id) {
-    case Game::Systems::NationID::RomanRepublic:
-      placement.accent_color = QVector3D(0.86F, 0.68F, 0.22F);
-      break;
-    case Game::Systems::NationID::Carthage:
-      placement.accent_color = QVector3D(0.74F, 0.48F, 0.88F);
-      break;
-    case Game::Systems::NationID::IronSepulcher:
-      placement.accent_color = QVector3D(0.58F, 0.60F, 0.66F);
-      break;
-    default:
-      break;
-    }
+    placement.accent_color =
+        Game::Visuals::overlay_color(Game::Visuals::faction_accent(nation->id).light);
   }
 
   const auto& preview = formation.formation_preview();

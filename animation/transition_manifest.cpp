@@ -9,7 +9,9 @@ namespace {
 
 constexpr float k_hit_reaction_seconds = 0.22F;
 constexpr float k_death_seconds = 0.14F;
-constexpr float k_attack_entry_seconds = 0.22F;
+// Lift the weapon with the first step. A shorter fade flips the wrist
+// while the blade is still moving back into the chamber.
+constexpr float k_attack_entry_seconds = 0.26F;
 constexpr float k_attack_chain_seconds = 0.16F;
 constexpr float k_stance_entry_seconds = 0.28F;
 constexpr float k_work_entry_seconds = 0.24F;
@@ -20,7 +22,6 @@ constexpr float k_stance_exit_seconds = 0.28F;
 constexpr float k_work_exit_seconds = 0.24F;
 constexpr float k_hit_recovery_seconds = 0.24F;
 constexpr float k_hit_reaction_footing_seconds = 0.28F;
-constexpr float k_attack_entry_footing_seconds = 0.26F;
 
 constexpr float k_snap_floor = 0.15F;
 constexpr float k_smooth_source_tau = 0.12F;
@@ -90,7 +91,6 @@ auto humanoid_transition_timing(const HumanoidTransitionInputs& inputs) noexcept
   case TransitionFamily::Attack:
     upper = from == TransitionFamily::Attack ? k_attack_chain_seconds
                                              : k_attack_entry_seconds;
-    lower = from == TransitionFamily::Attack ? -1.0F : k_attack_entry_footing_seconds;
     break;
   case TransitionFamily::Stance:
     upper = k_stance_entry_seconds;

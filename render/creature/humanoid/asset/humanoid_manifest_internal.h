@@ -184,18 +184,7 @@ auto normalized_or(const QVector3D& value, const QVector3D& fallback) -> QVector
 
 auto attachment_frame_matrix(const Render::GL::AttachmentFrame& frame) -> QMatrix4x4;
 
-auto sword_local_pose(const QVector3D& blade_axis_local) -> QMatrix4x4;
-
-auto baked_sword_blade_socket_matrix(const Render::GL::AttachmentFrame& grip,
-                                     bool tip) -> QMatrix4x4;
-
-auto spear_endpoint_distance(HumanoidSocketSpec::Kind kind,
-                             const Render::GL::SpearRenderConfig& config) -> float;
-
-auto baked_spear_socket_matrix(const Render::GL::AttachmentFrame& grip,
-                               const Render::GL::AnimationInputs& inputs,
-                               float attack_phase,
-                               HumanoidSocketSpec::Kind kind) -> QMatrix4x4;
+auto weapon_socket_in_hand(HumanoidSocketSpec::Kind kind) -> QMatrix4x4;
 
 auto transition_phase(std::uint32_t frame_index, std::uint32_t frame_count) -> float;
 

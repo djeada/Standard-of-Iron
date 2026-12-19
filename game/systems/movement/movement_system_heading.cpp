@@ -137,8 +137,7 @@ public:
                          : body_turn_speed) *
         DefensiveUnitLayoutService::turn_speed_multiplier(entity);
 
-    m_shell_holds_its_face =
-        DefensiveUnitLayoutService::holds_position(entity) && transform.has_desired_yaw;
+    m_in_shell = DefensiveUnitLayoutService::holds_position(entity);
     m_formation = unit != nullptr && FormationCombat::has_formation_slots(entity);
     if (!m_formation) {
       if (const auto* combat =
@@ -169,7 +168,7 @@ public:
     }
     auto const reference =
         heading_reference(m_entity, m_transform, m_movement, m_facts, m_unit);
-    if (reference.valid && !m_shell_holds_its_face) {
+    if (reference.valid && (!m_in_shell || m_movement.get_has_target())) {
       turn_toward_heading(reference);
     } else if (m_transform.has_desired_yaw) {
       turn_toward_desired_yaw();
@@ -181,7 +180,7 @@ private:
     bool const may_face_about =
         m_traversal == nullptr || m_traversal->about_face_cooldown_seconds <= 0.0F;
     m_faced_about =
-        m_formation && may_face_about && !m_shell_holds_its_face &&
+        m_formation && may_face_about && !m_in_shell &&
         std::fabs(Game::Systems::signed_yaw_delta(m_transform.rotation.y, yaw)) >
             k_formation_about_face_degrees &&
         FormationCombat::face_about_in_place(m_entity);
@@ -239,7 +238,7 @@ private:
         Game::Systems::signed_yaw_delta(m_transform.rotation.y, target_yaw);
     m_transform.rotation.y = Game::Systems::turn_yaw_toward(
         m_transform.rotation.y, target_yaw, m_turn_speed * m_delta_time);
-    if (std::fabs(diff) < 0.5F && !m_shell_holds_its_face) {
+    if (std::fabs(diff) < 0.5F && !m_in_shell) {
       m_transform.has_desired_yaw = false;
     }
   }
@@ -252,7 +251,7 @@ private:
   Engine::Core::UnitTraversalLayoutStateComponent* m_traversal{nullptr};
   float m_delta_time;
   float m_turn_speed{0.0F};
-  bool m_shell_holds_its_face{false};
+  bool m_in_shell{false};
   bool m_formation{false};
   bool m_faced_about{false};
 };

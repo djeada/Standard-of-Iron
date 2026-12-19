@@ -952,7 +952,8 @@ TEST(StatelessWeaponRenderers, CarthageShieldUsesArchetypePath) {
 
   EXPECT_TRUE(base_submit.meshes.empty());
   EXPECT_EQ(base_submit.archetypes.size(), 1U);
-  EXPECT_EQ(draw_count_of(base_submit), 31);
+  // Dome, chased rim, crescent, boss and grip. Rivets share the rim mesh.
+  EXPECT_EQ(draw_count_of(base_submit), 5);
   EXPECT_EQ(hash_batch(base_submit), hash_batch(via_render));
   EXPECT_NE(hash_batch(base_submit), hash_batch(cavalry_submit));
 }
@@ -1005,7 +1006,8 @@ TEST(StatelessWeaponRenderers, RomanScutumUsesArchetypePath) {
   EXPECT_TRUE(via_submit.meshes.empty());
   EXPECT_EQ(via_submit.archetypes.size(), 1U);
 
-  EXPECT_EQ(draw_count_of(via_submit), 7 + 18);
+  // Inlay, wings and lightning follow the curved board in one draw.
+  EXPECT_EQ(draw_count_of(via_submit), 8);
   EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
 }
 

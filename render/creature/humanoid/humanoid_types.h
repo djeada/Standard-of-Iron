@@ -47,6 +47,11 @@ struct BodyFrames {
   AttachmentFrame shin_r{};
 };
 
+struct WeaponGrip {
+  QVector3D up;
+  QVector3D right;
+};
+
 struct HumanoidPose {
   QVector3D head_pos;
   float head_r{};
@@ -60,7 +65,13 @@ struct HumanoidPose {
   QVector3D elbow_l, elbow_r;
   QVector3D hand_l, hand_r;
 
-  QVector3D grip_axis_l, grip_axis_r;
+  QVector3D grip_axis_l;
+  WeaponGrip weapon_grip;
+
+  // Which way the right edge of a held shield points, for a pose that turns
+  // the shield in the hand; with grip_axis_l it fixes the whole grip. Zero
+  // leaves the edge to the pose's stance.
+  QVector3D shield_right_l;
 
   bool shield_faces_outward{false};
 

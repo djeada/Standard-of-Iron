@@ -48,9 +48,9 @@ trace_window_start(const CombatActionDefinition& definition) -> float {
 }
 
 [[nodiscard]] auto
-mounted_seat_relative(Animation::MountedSeatOffset offset) -> QVector3D {
+mounted_seat_vector(Animation::MountedSeatOffset offset) -> QVector3D {
   using namespace Animation::Rig::MountedSeat;
-  return position + forward * offset.forward + right * offset.right + up * offset.up;
+  return forward * offset.forward + right * offset.right + up * offset.up;
 }
 
 [[nodiscard]] auto attack_pose_kind_for_definition(
@@ -101,14 +101,12 @@ mounted_seat_relative(Animation::MountedSeatOffset offset) -> QVector3D {
 
 [[nodiscard]] auto sample_mounted_spear_sweep(float previous,
                                               float current) -> WeaponSweep {
-  QVector3D const couched = normalized_or(Animation::Rig::MountedSeat::forward +
-                                              Animation::Rig::MountedSeat::up * 0.05F,
-                                          QVector3D(0.0F, 0.0F, 1.0F));
-  auto held_at = [&](float time) {
+  auto held_at = [](float time) {
+    auto const pose = Animation::resolve_mounted_spear_thrust_pose({time});
     return HeldWeapon{
-        .grip = mounted_seat_relative(
-            Animation::resolve_mounted_spear_thrust_pose({time}).right_hand),
-        .along = couched};
+        .grip = Animation::Rig::MountedSeat::position +
+                mounted_seat_vector(pose.right_hand),
+        .along = normalized_or_forward(mounted_seat_vector(pose.spear_direction))};
   };
   return {.valid = true,
           .source = WeaponTraceSegmentSource::AuthoredPose,
@@ -133,8 +131,8 @@ inline constexpr float k_weapon_arm_reach =
     auto const pose = sample_weapon_attack_pose(definition, time);
     return HeldWeapon{.grip = pose_vec_to_qvec(Animation::weapon_hand_within_reach(
                           pose.right_hand, HP::SHOULDER_Y, k_weapon_arm_reach)),
-                      .along = spear ? normalized_or_forward(pose_vec_to_qvec(
-                                           pose.offhand_spear_direction))
+                      .along = spear ? normalized_or_forward(
+                                           pose_vec_to_qvec(pose.spear_grip.direction))
                                      : blade};
   };
   return {.valid = true,

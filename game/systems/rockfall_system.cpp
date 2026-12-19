@@ -900,10 +900,9 @@ void RockfallSystem::strike(Engine::Core::World& world,
         &target,
         damage,
         0,
-        contact,
-        std::nullopt,
-        speed,
-        {.sourceless_as = Game::Units::SpawnType::Catapult});
+        {.contact_point = contact,
+         .weapon_speed = speed,
+         .sourceless_as = Game::Units::SpawnType::Catapult});
     Game::Systems::Combat::launch_new_casualties_along(
         world,
         target.get_id(),

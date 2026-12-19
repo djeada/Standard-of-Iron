@@ -60,6 +60,8 @@ struct DefensiveUnitLayoutProfile {
   bool allows_charge = false;
 
   float frontal_missile_multiplier = 0.2F;
+  // An overhead roof can still catch shots arriving outside the front arc.
+  std::optional<float> roof_missile_multiplier;
   float frontal_melee_multiplier = 0.7F;
   float flank_multiplier = 1.2F;
   float rear_multiplier = 1.5F;
