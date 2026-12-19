@@ -16,6 +16,8 @@
 
 namespace Render::GL {
 
+namespace WW = Game::Systems::WallWalk;
+
 namespace {
 
 constexpr auto k_mask_intact = k_building_state_mask_intact;
@@ -41,8 +43,6 @@ constexpr std::size_t k_dir_count = 4U;
 constexpr float k_connected_span_length = 1.0F;
 constexpr float k_stake_spacing = 0.25F;
 
-constexpr float k_span_end_berm = 0.000F;
-constexpr float k_span_end_bank = -0.024F;
 constexpr float k_span_end_plank = 0.008F;
 constexpr float k_span_end_seam = -0.012F;
 
@@ -125,21 +125,36 @@ auto span_length(const WallLayout& layout,
                                        : k_connected_span_length;
 }
 
+// Stakes stand half a pitch either side of the node, so the row keeps one even
+// rhythm straight through it and into the next cell.
 auto span_slot_count(float length) -> int {
-  const int slot_total = static_cast<int>(std::lround(length / k_stake_spacing)) - 1;
+  const int slot_total = static_cast<int>(std::lround(length / k_stake_spacing));
   return slot_total < 1 ? 1 : slot_total;
 }
 
 auto slot_offset(int slot) -> float {
-  return (static_cast<float>(slot) + 1.5F) * k_stake_spacing;
+  return (static_cast<float>(slot) + 0.5F) * k_stake_spacing;
+}
+
+// Only a wall that turns or ends at the node needs a post there.
+auto runs_straight(const WallLayout& layout) -> bool {
+  const bool east_west =
+      is_present(layout, k_dir_east) && is_present(layout, k_dir_west);
+  const bool north_south =
+      is_present(layout, k_dir_north) && is_present(layout, k_dir_south);
+  return east_west != north_south;
 }
 
 auto rail_offset(const WallGeometry& geometry) -> float {
   return geometry.stake_radius + (geometry.rail_radius * 0.85F);
 }
 
+auto junction_post_radius(const WallGeometry& geometry) -> float {
+  return geometry.post_radius * 0.72F;
+}
+
 auto terminal_post_radius(const WallGeometry& geometry) -> float {
-  return geometry.post_radius * 0.85F;
+  return geometry.post_radius * 0.66F;
 }
 
 auto terminal_post_offset(const WallGeometry& geometry, float length) -> float {
@@ -189,29 +204,6 @@ auto stake_lean(const WallGeometry& geometry, int index) -> float {
   constexpr std::array<float, 5> k_lean{0.008F, -0.013F, 0.004F, -0.007F, 0.012F};
   const float lean = k_lean[static_cast<std::size_t>(index) % k_lean.size()];
   return geometry.irregular_stakes ? lean * 1.6F : lean;
-}
-
-auto binding_color(const WallPalette& palette,
-                   const WallGeometry& geometry) -> QVector3D {
-  return wall_binding_color(palette, geometry);
-}
-
-void add_stake_bindings(BuildingArchetypeDesc& desc,
-                        const WallPalette& palette,
-                        const WallGeometry& geometry,
-                        std::size_t dir,
-                        float along,
-                        float radius,
-                        BuildingStateMask states) {
-  const float lateral_half = rail_offset(geometry) + (geometry.rail_radius * 1.14F);
-  BuildingPartLabel const label(desc, "stake_binding");
-  BuildingPartMaterial const binding(desc, wall_binding_material(geometry));
-  for (const float height : {geometry.lower_rail_y, geometry.upper_rail_y}) {
-    desc.add_box(point_at(dir, along, 0.0F, height),
-                 extents_at(dir, radius * 0.50F, 0.082F, lateral_half),
-                 binding_color(palette, geometry),
-                 states);
-  }
 }
 
 void add_snapped_stake(BuildingArchetypeDesc& desc,
@@ -314,7 +306,6 @@ void add_span_stakes(BuildingArchetypeDesc& desc,
                   radius * 1.02F,
                   palette.wood_light * (0.98F + 0.09F * roll),
                   upright_states);
-    add_stake_bindings(desc, palette, geometry, dir, along, radius, upright_states);
 
     if (snaps_when_damaged) {
       add_snapped_stake(desc,
@@ -452,124 +443,73 @@ void add_span_braces(BuildingArchetypeDesc& desc,
   const float foot_y = geometry.earthwork_base ? geometry.berm_height * 0.55F : 0.02F;
   const float head_y = geometry.upper_rail_y - 0.04F;
 
-  const std::array<float, 2> k_strut_t = geometry.cross_braced
-                                             ? std::array<float, 2>{0.42F, 0.78F}
-                                             : std::array<float, 2>{0.56F, -1.0F};
   BuildingPartLabel const label(desc, "span_brace");
-  for (const float t : k_strut_t) {
-    if (t < 0.0F) {
-      continue;
-    }
-    const float along = length * t;
-    for (int side = -1; side <= 1; side += 2) {
-      const float s = static_cast<float>(side);
-      desc.add_cylinder(point_at(dir, along, s * foot_lateral, foot_y),
-                        point_at(dir, along, s * head_lateral, head_y),
-                        radius,
-                        palette.wood_dark,
-                        k_mask_intact);
-      desc.add_box(point_at(dir, along, s * foot_lateral, foot_y + 0.03F),
-                   extents_at(dir, radius * 1.3F, 0.035F, 0.05F),
-                   palette.wood_dark * 0.7F,
-                   k_mask_intact);
-    }
+  const float along = length * 0.56F;
+  for (const float side : {-1.0F, 1.0F}) {
+    desc.add_cylinder(point_at(dir, along, side * foot_lateral, foot_y),
+                      point_at(dir, along, side * head_lateral, head_y),
+                      radius,
+                      palette.wood_dark,
+                      k_mask_intact);
   }
 }
 
 void add_junction_post(BuildingArchetypeDesc& desc,
                        const WallPalette& palette,
                        const WallGeometry& geometry) {
+  // The post that joins two spans is a stouter stake, not a tower.
+  const float radius = junction_post_radius(geometry);
   const float top = geometry.stake_height + geometry.post_extra_height;
   desc.add_cylinder(QVector3D(0.0F, 0.02F, 0.0F),
                     QVector3D(0.0F, top, 0.0F),
-                    geometry.post_radius,
+                    radius,
                     palette.wood_mid,
                     k_mask_intact);
   desc.add_cone(QVector3D(0.0F, top - 0.01F, 0.0F),
-                QVector3D(0.0F, top + (geometry.tip_height * 1.1F), 0.0F),
-                geometry.post_radius * 1.02F,
+                QVector3D(0.0F, top + geometry.tip_height, 0.0F),
+                radius * 1.02F,
                 palette.wood_light,
                 BuildingStateMask::Normal);
 
   desc.add_cylinder(QVector3D(0.0F, 0.02F, 0.0F),
                     QVector3D(0.04F, top * 0.24F, -0.03F),
-                    geometry.post_radius * 0.94F,
+                    radius * 0.94F,
                     palette.wood_dark,
                     BuildingStateMask::Destroyed);
-
-  BuildingPartMaterial const binding(desc, wall_binding_material(geometry));
-  for (const float height : {geometry.lower_rail_y, geometry.upper_rail_y}) {
-    desc.add_cylinder(QVector3D(0.0F, height - 0.05F, 0.0F),
-                      QVector3D(0.0F, height + 0.05F, 0.0F),
-                      geometry.post_radius * 1.08F,
-                      binding_color(palette, geometry),
-                      k_mask_intact);
-  }
 }
 
 void add_earth_berm(BuildingArchetypeDesc& desc,
                     const WallPalette& palette,
                     const WallGeometry& geometry,
                     const WallLayout& layout) {
+  // One sloped bank of packed earth. The node is a stump of the same section,
+  // so spans meeting at a corner close into a clean outer slope.
   constexpr float k_sink = 0.03F;
+  constexpr float k_spread = 1.30F;
   BuildingPartMaterial const earth(desc, k_building_material_stone);
+  BuildingPartLabel const label(desc, "earthwork");
 
-  constexpr float k_bank_spread = 1.30F;
-  constexpr float k_bank_height_ratio = 0.55F;
+  const float foot = geometry.berm_half_width * k_spread;
+  const float crest = geometry.berm_half_width * 0.72F;
   const float half_height = (geometry.berm_height + k_sink) * 0.5F;
   const float center_y = (geometry.berm_height - k_sink) * 0.5F;
-  const float half_width = geometry.berm_half_width;
-  const float bank_half_width = half_width * k_bank_spread;
-  const float bank_half_height =
-      ((geometry.berm_height * k_bank_height_ratio) + k_sink) * 0.5F;
-  const float bank_center_y =
-      ((geometry.berm_height * k_bank_height_ratio) - k_sink) * 0.5F;
-  const QVector3D bank_color = palette.earth_light * 0.92F + palette.earth_dark * 0.08F;
+  const float slope = crest / foot;
 
-  desc.add_box(QVector3D(0.0F, center_y, 0.0F),
-               QVector3D(half_width, half_height, half_width),
-               palette.earth_light);
-  desc.add_box(QVector3D(0.0F, bank_center_y, 0.0F),
-               QVector3D(bank_half_width, bank_half_height, bank_half_width),
-               bank_color);
-
-  constexpr std::array<float, 2> k_rubble_t{0.34F, 0.72F};
+  desc.add_tapered_box(QVector3D(0.0F, center_y, 0.0F),
+                       QVector3D(foot, half_height, foot),
+                       BuildingTaper{.top_x = slope, .top_z = slope},
+                       palette.earth_light);
   for (std::size_t dir = 0; dir < k_dir_count; ++dir) {
     if (!is_present(layout, dir)) {
       continue;
     }
-
-    const float length = span_length(layout, dir, geometry);
-    if (length - half_width < 0.05F) {
-      continue;
-    }
-
-    BuildingPartLabel const label(desc, "earthwork");
-    const float along_half = (length + k_span_end_berm - half_width) * 0.5F;
-    const float along_center = half_width + along_half;
-    desc.add_box(point_at(dir, along_center, 0.0F, center_y),
-                 extents_at(dir, along_half, half_height, half_width),
-                 palette.earth_light);
-    const float bank_along_half = (length + k_span_end_bank - bank_half_width) * 0.5F;
-    if (bank_along_half > 0.02F) {
-      desc.add_box(
-          point_at(dir, bank_half_width + bank_along_half, 0.0F, bank_center_y),
-          extents_at(dir, bank_along_half, bank_half_height, bank_half_width),
-          bank_color);
-    }
-
-    const float bank_top = bank_center_y + bank_half_height;
-    for (std::size_t i = 0; i < k_rubble_t.size(); ++i) {
-      const float along = half_width + ((length - half_width) * k_rubble_t[i]);
-
-      const float lateral =
-          (i % 2 == 0) ? bank_half_width - 0.13F : -(bank_half_width - 0.13F);
-      const float size = 0.055F + (0.015F * static_cast<float>((dir + i) % 3U));
-      desc.add_box(point_at(dir, along, lateral, bank_top),
-                   QVector3D(size, size * 0.7F, size),
-                   (i % 2 == 0) ? palette.rubble : palette.earth_dark,
-                   BuildingStateMask::All);
-    }
+    const float along_half = span_length(layout, dir, geometry) * 0.5F;
+    BuildingTaper taper;
+    (k_directions[dir].x != 0.0F ? taper.top_z : taper.top_x) = slope;
+    desc.add_tapered_box(point_at(dir, along_half, 0.0F, center_y),
+                         extents_at(dir, along_half, half_height, foot),
+                         taper,
+                         palette.earth_light);
   }
 }
 
@@ -577,98 +517,114 @@ void add_masonry(BuildingArchetypeDesc& desc,
                  const WallPalette& palette,
                  const WallGeometry& geometry,
                  const WallLayout& layout) {
-  const float half_width = geometry.masonry_half_width;
+  // A curtain of dressed stone between shallow piers: a battered foot, a
+  // string course at the wall walk and one even line of merlons.
+  const float pier = geometry.masonry_half_width;
+  const float face = pier * 0.86F;
   // Bury the footing without moving the coping, deck or battlements.
   constexpr float k_footing_depth = 0.24F;
+  constexpr float k_talus = 0.50F;
+  constexpr float k_pier_cope = 0.035F;
+  constexpr float k_ruin = 0.58F;
+  constexpr float k_merlon_pitch = 1.0F;
+  constexpr float k_merlon_half = 0.28F;
+  constexpr float k_merlon_depth = 0.20F;
+  constexpr float k_merlon_height = 0.42F;
   const float top = geometry.masonry_height + 0.06F;
-  const float half_height = (top + k_footing_depth) * 0.5F;
-  const float center_y = (top - k_footing_depth) * 0.5F;
-  const float coping_y = top + 0.07F;
+  const float coping_top = top + 0.07F;
+  const float course_y = WW::k_deck_height + 0.06F;
+  const QVector3D band = wall_band_color(palette);
+  const Battlement::MerlonColors merlon = wall_merlon_colors(palette);
+  const QVector3D talus = (palette.wood_mid + palette.earth_light) * 0.5F;
 
-  // Buttresses sit on a flared footing. Leave the coping height and the
-  // wall walk clear so adjoining segments meet on every orientation.
-  desc.add_box({0, 0.12F, 0},
-               {half_width + 0.045F, 0.17F, half_width + 0.045F},
-               palette.earth_dark);
-  desc.add_box({0, top - 0.12F, 0},
-               {half_width + 0.022F, 0.08F, half_width + 0.022F},
+  const auto shaft = [&](float height, BuildingStateMask states) {
+    desc.add_box(QVector3D(0.0F, (k_talus + height) * 0.5F, 0.0F),
+                 QVector3D(pier, (height - k_talus) * 0.5F, pier),
+                 palette.wood_mid,
+                 states);
+  };
+  desc.add_tapered_box(
+      QVector3D(0.0F, (k_talus - k_footing_depth) * 0.5F, 0.0F),
+      QVector3D(pier + 0.05F, (k_talus + k_footing_depth) * 0.5F, pier + 0.05F),
+      BuildingTaper{.top_x = pier / (pier + 0.05F), .top_z = pier / (pier + 0.05F)},
+      talus);
+  shaft(top, k_mask_intact);
+  shaft(top * k_ruin, BuildingStateMask::Destroyed);
+  desc.add_box(QVector3D(0.0F, course_y, 0.0F),
+               QVector3D(pier + 0.028F, 0.05F, pier + 0.028F),
+               band,
+               k_mask_intact);
+  desc.add_box(QVector3D(0.0F, top + 0.035F, 0.0F),
+               QVector3D(pier + k_pier_cope, 0.035F, pier + k_pier_cope),
                palette.masonry_accent,
                k_mask_intact);
-  const float ruin_scale = 0.58F;
-  desc.add_box(QVector3D(0.0F, center_y + 0.06F, 0.0F),
-               QVector3D(half_width, half_height + 0.06F, half_width),
-               palette.wood_dark,
-               k_mask_intact);
-  desc.add_box(QVector3D(0.0F, (center_y + 0.06F) * ruin_scale, 0.0F),
-               QVector3D(half_width, (half_height + 0.06F) * ruin_scale, half_width),
-               palette.wood_dark,
-               BuildingStateMask::Destroyed);
-  desc.add_box(QVector3D(0.0F, coping_y + 0.12F, 0.0F),
-               QVector3D(half_width + 0.05F, 0.07F, half_width + 0.05F),
-               palette.masonry_accent,
-               BuildingStateMask::Normal);
-  if (palette.horned_masonry) {
-    desc.add_box(QVector3D(0.0F, coping_y + 0.36F, 0.0F),
-                 QVector3D(0.11F, 0.17F, 0.11F),
-                 palette.wood_dark,
-                 BuildingStateMask::Normal);
-  }
 
-  constexpr int k_merlons = 2;
   for (std::size_t dir = 0; dir < k_dir_count; ++dir) {
     if (!is_present(layout, dir)) {
       continue;
     }
 
     const float length = span_length(layout, dir, geometry);
-    if (length - half_width < 0.05F) {
+    if (length - pier < 0.05F) {
       continue;
     }
 
-    const float along_half = (length - half_width) * 0.5F;
-    const float along_center = half_width + along_half;
-    // Recess the trim at the span end to expose a joint instead of sharing
-    // the end face with the main wall.
-    const float trim_half = along_half - 0.008F;
-    desc.add_box(point_at(dir, half_width + trim_half, 0.0F, 0.10F),
-                 extents_at(dir, trim_half, 0.15F, half_width * 0.91F),
-                 palette.wood_dark);
-    desc.add_box(point_at(dir, half_width + trim_half, 0.0F, top - 0.115F),
-                 extents_at(dir, trim_half, 0.045F, half_width * 0.88F),
-                 palette.wood_dark,
-                 k_mask_intact);
-    desc.add_box(point_at(dir, along_center, 0.0F, center_y),
-                 extents_at(dir, along_half, half_height, half_width * 0.82F),
+    const bool along_x = k_directions[dir].x != 0.0F;
+    const float along_half = (length - pier) * 0.5F;
+    const float along_center = pier + along_half;
+    const float foot = face + 0.085F;
+    BuildingTaper lean;
+    (along_x ? lean.top_z : lean.top_x) = face / foot;
+    desc.add_tapered_box(
+        point_at(dir, along_center, 0.0F, (k_talus - k_footing_depth) * 0.5F),
+        extents_at(dir, along_half, (k_talus + k_footing_depth) * 0.5F, foot),
+        lean,
+        talus);
+    desc.add_box(point_at(dir, along_center, 0.0F, (k_talus + top) * 0.5F),
+                 extents_at(dir, along_half, (top - k_talus) * 0.5F, face),
                  palette.wood_mid,
                  k_mask_intact);
-    desc.add_box(
-        point_at(dir, along_center, 0.0F, center_y * ruin_scale),
-        extents_at(dir, along_half, half_height * ruin_scale, half_width * 0.82F),
-        palette.wood_mid,
-        BuildingStateMask::Destroyed);
-    desc.add_box(point_at(dir, along_center, 0.0F, coping_y),
-                 extents_at(dir, along_half, 0.07F, half_width * 0.94F),
+    desc.add_box(point_at(dir, along_center, 0.0F, (k_talus + top * k_ruin) * 0.5F),
+                 extents_at(dir, along_half, (top * k_ruin - k_talus) * 0.5F, face),
+                 palette.wood_mid,
+                 BuildingStateMask::Destroyed);
+    // Recess the bands at the span end to expose a joint instead of sharing
+    // the end face with the main wall.
+    const float trim_half = along_half - 0.008F;
+    desc.add_box(point_at(dir, pier + trim_half, 0.0F, course_y),
+                 extents_at(dir, trim_half, 0.04F, face + 0.024F),
+                 band,
+                 k_mask_intact);
+    const float cope_half = trim_half - (k_pier_cope * 0.5F);
+    desc.add_box(point_at(dir, pier + k_pier_cope + cope_half, 0.0F, top + 0.035F),
+                 extents_at(dir, cope_half, 0.035F, face + 0.03F),
                  palette.masonry_accent,
                  k_mask_intact);
 
-    for (int i = 0; i < k_merlons; ++i) {
-      const float t = (static_cast<float>(i) + 0.5F) / static_cast<float>(k_merlons);
-      const float along = half_width + ((length - half_width) * t);
-      const float roll = decay_hash(span_seed(dir, i) + 41);
-      const bool survives_damage = roll > 0.45F;
-      desc.add_box(point_at(dir, along, 0.0F, coping_y + 0.19F),
-                   extents_at(dir, 0.085F, 0.13F, half_width * 0.86F),
-                   (i % 2 == 0) ? palette.masonry_accent : palette.wood_light,
-                   survives_damage ? k_mask_intact : BuildingStateMask::Normal);
+    for (float along = k_merlon_pitch * 0.5F; along + k_merlon_half < length + 0.01F;
+         along += k_merlon_pitch) {
+      const int index = static_cast<int>(std::lround(along / k_merlon_pitch));
+      const bool survives_damage =
+          (((dir / 2U) + static_cast<std::size_t>(index)) % 2U) == 0U;
+      Battlement::add_merlon(desc,
+                             palette.crenel,
+                             point_at(dir, along, 0.0F, coping_top),
+                             extents_at(dir, k_merlon_half, 0.0F, k_merlon_depth),
+                             k_merlon_height,
+                             merlon,
+                             survives_damage ? k_mask_intact
+                                             : BuildingStateMask::Normal,
+                             !along_x);
       if (!survives_damage) {
-        desc.add_box(point_at(dir, along, 0.0F, coping_y + 0.10F),
-                     extents_at(dir, 0.085F, 0.04F, half_width * 0.80F),
-                     palette.rubble,
-                     BuildingStateMask::Damaged);
+        desc.add_box(
+            point_at(dir, along, 0.0F, coping_top + 0.04F),
+            extents_at(dir, k_merlon_half * 0.8F, 0.04F, k_merlon_depth * 0.8F),
+            palette.rubble,
+            BuildingStateMask::Damaged);
       }
     }
 
-    add_span_debris(desc, palette, dir, length, half_width);
+    add_span_debris(desc, palette, dir, length, pier);
   }
 }
 
@@ -682,7 +638,9 @@ void add_palisade(BuildingArchetypeDesc& desc,
     add_earth_berm(desc, palette, geometry, layout);
   }
 
-  add_junction_post(desc, palette, geometry);
+  if (!runs_straight(layout)) {
+    add_junction_post(desc, palette, geometry);
+  }
   add_rails(desc, palette, geometry, layout);
 
   for (std::size_t dir = 0; dir < k_dir_count; ++dir) {
@@ -695,21 +653,17 @@ void add_palisade(BuildingArchetypeDesc& desc,
     add_span_backing(desc, palette, geometry, dir, rail_reach(layout, dir, geometry));
     add_span_braces(desc, palette, geometry, dir, rail_reach(layout, dir, geometry));
     add_span_debris(desc, palette, dir, length, rail_offset(geometry) * 1.6F);
+    // One whole stake lies where the row went down.
+    desc.add_cylinder(
+        point_at(dir, length * 0.5F - 0.30F, 0.16F, geometry.stake_radius),
+        point_at(dir, length * 0.5F + 0.30F, 0.36F, geometry.stake_radius),
+        geometry.stake_radius,
+        palette.wood_mid * 0.8F,
+        BuildingStateMask::Destroyed);
   }
 }
 
 } // namespace
-
-auto wall_binding_color(const WallPalette& palette,
-                        const WallGeometry& geometry) -> QVector3D {
-  return geometry.metal_bands ? palette.iron : palette.rope;
-}
-
-auto wall_binding_material(const WallGeometry& geometry) -> int {
-  return geometry.metal_bands ? k_building_material_metal : k_building_material_cloth;
-}
-
-namespace WW = Game::Systems::WallWalk;
 
 auto build_wall_walk_span_desc(std::string_view name_prefix,
                                const WallPalette& palette) -> BuildingArchetypeDesc {

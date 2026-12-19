@@ -23,9 +23,12 @@
 #include "game/core/entity.h"
 #include "game/session/session_context.h"
 #include "game/systems/nation_id.h"
+#include "game/units/building_spawn_setup.h"
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/building_geometry_audit.h"
 #include "render/entity/building_state.h"
+#include "render/entity/home_renderer_common.h"
+#include "render/entity/home_yard.h"
 #include "render/entity/market_lot.h"
 #include "render/entity/registry.h"
 #include "render/entity/tenement_layout.h"
@@ -196,6 +199,7 @@ float g_at_z = 0.0F;
 float g_animation_time = 0.0F;
 float g_gate_open = 0.0F;
 int g_tenement_variant = -1;
+int g_tile = 460;
 
 auto render_building(EntityRendererRegistry& registry,
                      const Render::GL::DrawResources* resources,
@@ -209,8 +213,9 @@ auto render_building(EntityRendererRegistry& registry,
                      int width,
                      int height,
                      Bounds* out_bounds = nullptr) -> QImage {
+  const bool masonry = type.starts_with("masonry_");
   Render::GL::RenderFunc const func =
-      registry.get("troops/" + nation + "/" + key_suffix);
+      registry.get("troops/" + nation + (masonry ? "_masonry/" : "/") + key_suffix);
   QImage img(width, height, QImage::Format_ARGB32);
   img.fill(QColor(60, 70, 50));
   if (!func) {
@@ -241,7 +246,7 @@ auto render_building(EntityRendererRegistry& registry,
     farm->growth = g_farm_growth;
   }
 
-  if (type == "gate") {
+  if (type == "gate" || type == "masonry_gate") {
     entity.registry()
         ->emplace<Engine::Core::GateComponent>(entity.get_id())
         ->open_amount = g_gate_open;
@@ -277,6 +282,28 @@ auto render_building(EntityRendererRegistry& registry,
     ctx.model.translate(at);
     const float horizontal = home ? 1.8F : 1.95F;
     ctx.model.scale(horizontal, 1.5F, horizontal);
+  }
+  if (out_bounds == nullptr) {
+    // Pictures show a building as the game stretches it; bounds stay in the
+    // units it is authored in.
+    const bool gate = type == "gate" || type == "masonry_gate";
+    const QVector3D scale =
+        Game::Units::building_transform_scale(gate ? "wall_gate" : type);
+    if (scale != QVector3D(1.0F, 1.0F, 1.0F)) {
+      ctx.model.scale(scale);
+    }
+  }
+  if (type == "home" && g_tenement_variant >= 0) {
+    // Homes pick their variant from where they stand.
+    for (int step = 0; step < 4000; ++step) {
+      const float x = 5.0F * static_cast<float>(step % 64);
+      const float z = 5.0F * static_cast<float>(step / 64);
+      if (Render::GL::home_visual_variant(Render::GL::home_placement_seed(x, z, 1U)) ==
+          g_tenement_variant) {
+        ctx.model.translate(x, 0.0F, z);
+        break;
+      }
+    }
   }
   ctx.distance_sq = 0.0F;
 
@@ -365,8 +392,13 @@ auto main(int argc, char** argv) -> int {
       audit = true;
     } else if (arg == "--variant" && i + 1 < argc) {
       g_tenement_variant = QString::fromLatin1(argv[++i]).toInt();
+    } else if (arg == "--tile" && i + 1 < argc) {
+      g_tile = std::clamp(QString::fromLatin1(argv[++i]).toInt(), 64, 2048);
     } else if (arg == "--growth" && i + 1 < argc) {
       g_farm_growth = QString::fromLatin1(argv[++i]).toFloat();
+    } else if (arg.starts_with("--")) {
+      std::cerr << "Unknown option " << arg << "\n";
+      return 1;
     } else {
       out_dir = arg;
     }
@@ -426,7 +458,13 @@ auto main(int argc, char** argv) -> int {
                                     "marketplace",
                                     "temple",
                                     "wall",
-                                    "gate"};
+                                    "gate",
+                                    "masonry_wall",
+                                    "masonry_gate",
+                                    "castra",
+                                    "fabrica",
+                                    "mercenary_camp",
+                                    "elephant_stables"};
   std::vector<std::string> keys = {"home",
                                    "home_tenement",
                                    "marketplace_portico",
@@ -438,7 +476,13 @@ auto main(int argc, char** argv) -> int {
                                    "marketplace",
                                    "temple",
                                    "wall_segment_straight",
-                                   "wall_gate"};
+                                   "wall_gate",
+                                   "wall_segment_straight",
+                                   "wall_gate",
+                                   "castra",
+                                   "fabrica",
+                                   "mercenary_camp",
+                                   "elephant_stables"};
   if (!filter.empty()) {
     std::vector<std::string> f_types;
     std::vector<std::string> f_keys;
@@ -517,8 +561,8 @@ auto main(int argc, char** argv) -> int {
     return 0;
   }
 
-  const int tile_w = 460;
-  const int tile_h = 460;
+  const int tile_w = g_tile;
+  const int tile_h = g_tile;
   const int label_h = 26;
   const int cols = static_cast<int>(nations.size() * views.size());
   const int rows = static_cast<int>(types.size());

@@ -7,6 +7,7 @@
 
 #include "render/entity/building_ornaments.h"
 #include "render/entity/nation_motifs.h"
+#include "render/entity/nations/roman/building_architecture.h"
 #include "render/entity/nations/roman/building_palette.h"
 #include "render/entity/nations/roman/military_building_parts.h"
 #include "render/entity/nations/roman/nation_buildings_authoring.h"
@@ -127,44 +128,20 @@ void add_papilio(Author& a,
   }
 }
 
-// A pyramidal terracotta-tiled watchtower roof matching roman_barracks.
+// The hipped tile roof every Roman watchtower carries.
 void add_roman_tower_roof(Author& a,
                           const QVector3D& center,
                           float eave_y,
                           float peak_y,
                           float half_span,
                           BuildingStateMask states = k_intact) {
-  BuildingPartMaterial const tiles(a.desc(), k_building_material_ceramic);
-  const float rise = peak_y - eave_y;
-  const float slope_len = std::hypot(rise, half_span);
-  const float tilt = std::atan2(rise, half_span) * k_deg;
-  for (const float side : {-1.0F, 1.0F}) {
-    a.turned(QVector3D(center.x(),
-                       eave_y + rise * 0.5F,
-                       center.z() + side * half_span * 0.5F),
-             QVector3D(half_span, 0.042F, slope_len * 0.52F),
-             QVector3D(side * tilt, 0.0F, 0.0F),
-             Pal::k_terracotta,
-             states);
-    a.turned(QVector3D(center.x() + side * half_span * 0.5F,
-                       eave_y + rise * 0.5F,
-                       center.z()),
-             QVector3D(slope_len * 0.52F, 0.042F, half_span),
-             QVector3D(0.0F, 0.0F, -side * tilt),
-             Pal::k_terracotta_dark,
-             states);
-  }
-  a.cone(QVector3D(center.x(), eave_y + rise * 0.72F, center.z()),
-         QVector3D(center.x(), peak_y + 0.14F, center.z()),
-         half_span * 0.32F,
-         Pal::k_terracotta_dark,
-         states);
-  BuildingPartMaterial const metal(a.desc(), k_building_material_metal);
-  a.rod(QVector3D(center.x(), peak_y + 0.08F, center.z()),
-        QVector3D(center.x(), peak_y + 0.28F, center.z()),
-        0.022F,
-        Pal::k_gold,
-        k_normal);
+  add_tiled_hip_roof(a.desc(),
+                     QVector3D(center.x(), eave_y, center.z()),
+                     half_span,
+                     half_span,
+                     peak_y - eave_y,
+                     states,
+                     1.7F);
 }
 
 void add_castra_rampart(Author& a, BuildingState state) {
@@ -576,14 +553,12 @@ void add_castra_gate(Author& a, BuildingState state) {
     }
   }
 
-  // Twin bronze braziers flanking the Porta Praetoria approach + raven on the parapet.
+  // Twin bronze braziers flank the approach to the Porta Praetoria.
   for (const float side : {-1.0F, 1.0F}) {
     add_roman_brazier(a, QVector3D(side * (k_tower_x + 0.55F), 0.0F, k_half + 0.78F));
   }
   Motif::add_roman_bucranium(
       a.desc(), QVector3D(0.0F, k_tower_deck + 0.22F, k_half + 0.37F), 2.0F, 1.0F);
-  Motif::add_roman_raven(
-      a.desc(), QVector3D(0.35F, k_tower_deck + 0.50F, k_half - 0.32F), 160.0F, 2.6F);
 }
 
 void add_castra_interior(Author& a, BuildingState state) {
@@ -707,7 +682,7 @@ void add_castra_interior(Author& a, BuildingState state) {
                                      k_normal);
   }
 
-  // Ribbed Roman terracotta roof over the Praetorium + acroteria.
+  // Ribbed Roman terracotta roof over the Praetorium.
   {
     BuildingPartMaterial const tiles(a.desc(), k_building_material_ceramic);
     const float mid_z = p.z() + 0.08F;
@@ -740,24 +715,16 @@ void add_castra_interior(Author& a, BuildingState state) {
            mid_z + 0.07F,
            Pal::k_terracotta_dark,
            k_intact);
-    // Gable infill on left & right ends.
+    // Plastered gables close both ends under the tiles.
+    BuildingPartMaterial const stone(a.desc(), k_building_material_stone);
     for (const float sx : {-1.0F, 1.0F}) {
-      for (int step = 0; step < 3; ++step) {
-        const float y0 = eave_y + rise * static_cast<float>(step) / 3.0F;
-        const float y1 = eave_y + rise * static_cast<float>(step + 1) / 3.0F;
-        const float half = (half_d - 0.14F) * (1.0F - static_cast<float>(step) / 3.0F);
-        a.span(p.x() + sx * 0.95F - 0.05F,
-               p.x() + sx * 0.95F + 0.05F,
-               y0,
-               y1,
-               mid_z - half,
-               mid_z + half,
-               weathered(Pal::k_plaster, 7 + step, 0.04F),
-               k_intact);
-      }
+      a.desc().add_tapered_box(
+          QVector3D(p.x() + sx * 0.95F, eave_y + rise * 0.5F, mid_z),
+          QVector3D(0.05F, rise * 0.5F, half_d - 0.14F),
+          BuildingTaper{.top_z = 0.0F},
+          Pal::k_plaster,
+          k_intact);
     }
-    Motif::add_roman_acroterion(
-        a.desc(), QVector3D(p.x(), ridge_y + 0.08F, mid_z), 2.2F, true);
   }
 
   // Standards (aquila & vexilla) planted before the Praetorium.

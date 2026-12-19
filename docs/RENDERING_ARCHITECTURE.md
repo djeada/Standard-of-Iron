@@ -290,7 +290,13 @@ Each nation's buildings are authored in plain C++ under
 `render/entity/nations/<nation>/`: parts, materials and a palette, with no draw
 calls. A shared motif kit gives every Roman building its red tile, ochre render
 and pediments, and every Punic one its whitewash over basalt, flat roofs and
-painted bands. Colour is owned in one place
+painted bands. Fortifications share one crown per nation
+(`render/entity/building_battlements.h`): Rome builds square merlons under a
+flat capstone and roofs its towers with hipped tile, Carthage builds leaning
+walls under a flaring gorge cornice with round-headed merlons. Walls, gates,
+towers and barracks all use that one module at one size, so a city's skyline
+reads as a single hand. Ornament is kept to a few large shapes; a part too
+small to read at play distance is left out. Colour is owned in one place
 (`render/equipment/material_palette.h`). A troop's uniform cloth, shield face
 and details take the owner's dye mixed with the troop's own swatch, while metal
 and leather keep their natural colour.

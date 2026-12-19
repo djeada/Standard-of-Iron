@@ -79,37 +79,6 @@ void add_wall_foot_wear(BuildingArchetypeDesc& desc, const HomeYardStyle& style)
   }
 }
 
-void add_vine(BuildingArchetypeDesc& desc, const HomeYardStyle& style) {
-  // The espalier wraps around the corner, with each cluster on a branch.
-  const float w = style.wall_half;
-  const QVector3D root(-w - 0.024F, 0.08F, w + 0.024F);
-  desc.add_cylinder(root,
-                    root + QVector3D(0, 0.82F, 0),
-                    0.016F,
-                    k_log_bark,
-                    k_building_state_mask_intact);
-  const BuildingPartMaterial leaves(desc, k_building_material_plant);
-  for (int i = 0; i < 6; ++i) {
-    const bool front = i % 2 == 0;
-    const QVector3D lateral = front ? QVector3D(1, 0, 0) : QVector3D(0, 0, -1);
-    const auto node = root + QVector3D(0, 0.14F + i * 0.11F, 0);
-    const auto sprig =
-        lateral * (0.13F + 0.08F * decay_hash(style.seed + i)) + QVector3D(0, 0.12F, 0);
-    desc.add_cylinder(
-        node, node + sprig, 0.012F, leaf(style.seed, 2), k_building_state_mask_intact);
-    for (float position : {0.36F, 0.91F}) {
-      const auto extent =
-          front ? QVector3D(0.089F, 0.056F, 0.025F) : QVector3D(0.025F, 0.056F, 0.089F);
-      const auto turn = front ? QVector3D(0, 0, 31) : QVector3D(31, 0, 0);
-      desc.add_rotated_box(node + sprig * position,
-                           extent,
-                           turn,
-                           leaf(style.seed, i + 30),
-                           k_building_state_mask_intact);
-    }
-  }
-}
-
 } // namespace
 
 auto home_visual_variant(std::uint32_t seed) -> int {
@@ -192,8 +161,6 @@ void add_home_yard(BuildingArchetypeDesc& desc, const HomeYardStyle& style) {
                         k_building_state_mask_intact);
     }
   }
-
-  add_vine(desc, style);
 
   // Group the two water jars on the same side of the entrance as the herb bed.
   float const jar_x = style.door_half_width + 0.17F;

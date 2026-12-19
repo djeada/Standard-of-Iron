@@ -37,6 +37,7 @@ add_executable(
     render/barracks_flag_renderer_test.cpp
     render/carried_load_renderer_test.cpp
     render/building_archetype_desc_test.cpp
+    render/building_battlements_test.cpp
     render/farm_activity_test.cpp
     render/farm_field_test.cpp
     render/snowy_biome_dressing_test.cpp

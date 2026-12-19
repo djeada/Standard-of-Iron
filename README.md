@@ -35,7 +35,7 @@ For a fight against the dead, try [Iron Sepulcher Watch](docs/WORLD_AND_MISSIONS
 
 ## Walking the city
 
-![A Roman column enters a terracotta-roofed city through the main gate](docs/screenshots/village.webp)
+![A legion marches down the Forum Romanum toward the Temple of Saturn, with the Capitol above it and a basilica colonnade along the square](docs/screenshots/city-walk.webp)
 
 Start a single-player skirmish on **Rome** or **Carthage** from the city side. Press **Enter** to take control, walk with **WASD** and hold **Shift** to run. Watch the compass for district names and the diamond that points to your nearest market.
 

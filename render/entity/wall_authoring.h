@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "render/entity/building_archetype_desc.h"
+#include "render/entity/building_battlements.h"
 
 namespace Render::GL {
 
@@ -30,14 +31,15 @@ struct WallPalette {
   QVector3D rubble{0.44F, 0.42F, 0.40F};
   QVector3D iron{0.25F, 0.24F, 0.23F};
   bool alternate_starts_light{true};
-  bool horned_masonry{false};
+  // How a stone wall is crowned, and the painted band under its parapet.
+  Battlement::Crenel crenel{Battlement::Crenel::Plain};
+  bool painted_band{false};
+  QVector3D band{0.5F, 0.5F, 0.5F};
 };
 
 struct WallGeometry {
   bool solid_masonry{false};
   bool earthwork_base{false};
-  bool cross_braced{false};
-  bool metal_bands{false};
   bool irregular_stakes{false};
   float open_span_length{1.0F};
   float stake_height{2.36F};
@@ -56,9 +58,19 @@ struct WallGeometry {
   bool stone_gatehouse{false};
 };
 
-[[nodiscard]] auto wall_binding_color(const WallPalette& palette,
-                                      const WallGeometry& geometry) -> QVector3D;
-[[nodiscard]] auto wall_binding_material(const WallGeometry& geometry) -> int;
+// Punic merlons are whitewashed whole; Roman ones are wall stone under a
+// pale capstone.
+[[nodiscard]] inline auto
+wall_merlon_colors(const WallPalette& palette) -> Battlement::MerlonColors {
+  if (palette.crenel == Battlement::Crenel::Rounded) {
+    return {palette.wood_light, palette.wood_light};
+  }
+  return {palette.wood_mid, palette.wood_light};
+}
+
+[[nodiscard]] inline auto wall_band_color(const WallPalette& palette) -> QVector3D {
+  return palette.painted_band ? palette.band : palette.masonry_accent;
+}
 
 auto build_wall_walk_span_desc(std::string_view name_prefix,
                                const WallPalette& palette) -> BuildingArchetypeDesc;

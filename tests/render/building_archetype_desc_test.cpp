@@ -333,8 +333,7 @@ TEST(BuildingCulturalOrnaments, RoofSignaturesCarryTheirFullDetail) {
                          QVector3D(0.0F, 1.0F, 0.0F),
                          1.0F,
                          QVector3D(0.10F, 0.08F, 0.12F),
-                         QVector3D(0.82F, 0.50F, 0.16F),
-                         QVector3D(0.60F, 0.10F, 0.70F));
+                         QVector3D(0.82F, 0.50F, 0.16F));
 
   const RenderArchetype roman_archetype =
       build_building_archetype(roman, BuildingState::Normal);

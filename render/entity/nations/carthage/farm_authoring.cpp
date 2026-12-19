@@ -42,52 +42,54 @@ struct CarthageFarmPalette {
   QVector3D water{0.14F, 0.29F, 0.32F};
 };
 
+// A low whitewashed wall around the plot, with a sandstone pier at each corner
+// and either side of the gap the cart uses.
 void add_mudbrick_boundary(BuildingArchetypeDesc& desc, const CarthageFarmPalette& c) {
   constexpr float k_wall_h = 0.075F;
-  auto add_run = [&](const QVector3D& start, const QVector3D& end, int seed) {
+  constexpr float k_half_thick = 0.030F;
+  constexpr float k_edge = 0.94F;
+  const auto add_run = [&](const QVector3D& start, const QVector3D& end) {
     QVector3D const mid = (start + end) * 0.5F;
     QVector3D const span = end - start;
-    QVector3D const half(span.x() != 0.0F ? std::abs(span.x()) * 0.5F : 0.032F,
+    QVector3D const half(span.x() != 0.0F ? std::abs(span.x()) * 0.5F : k_half_thick,
                          k_wall_h * 0.5F,
-                         span.z() != 0.0F ? std::abs(span.z()) * 0.5F : 0.032F);
+                         span.z() != 0.0F ? std::abs(span.z()) * 0.5F : k_half_thick);
     desc.add_box(mid + QVector3D(0.0F, k_wall_h * 0.5F, 0.0F),
                  half,
-                 c.mudbrick,
+                 c.lime_wash,
                  BuildingStateMask::All);
-
-    constexpr float k_coping_corner_setback = 0.040F;
-    QVector3D const coping_half(
-        span.x() != 0.0F ? std::max(half.x() - k_coping_corner_setback, 0.02F)
-                         : half.x() + 0.004F,
-        0.008F,
-        span.z() != 0.0F ? std::max(half.z() - k_coping_corner_setback, 0.02F)
-                         : half.z() + 0.004F);
-    desc.add_box(mid + QVector3D(0.0F, k_wall_h + 0.008F, 0.0F),
-                 coping_half,
+    desc.add_box(mid + QVector3D(0.0F, k_wall_h * 0.16F, 0.0F),
+                 QVector3D(half.x() + (span.x() != 0.0F ? 0.0F : 0.004F),
+                           k_wall_h * 0.16F,
+                           half.z() + (span.z() != 0.0F ? 0.0F : 0.004F)),
+                 c.sandstone,
+                 BuildingStateMask::All);
+  };
+  const auto add_pier = [&](float x, float z) {
+    desc.add_box(QVector3D(x, 0.055F, z),
+                 QVector3D(0.046F, 0.055F, 0.046F),
+                 c.sandstone,
+                 BuildingStateMask::All);
+    desc.add_box(QVector3D(x, 0.116F, z),
+                 QVector3D(0.052F, 0.006F, 0.052F),
                  c.lime_wash,
                  k_building_state_mask_intact);
-
-    int const posts =
-        static_cast<int>(std::max(std::abs(span.x()), std::abs(span.z())) / 0.31F);
-    for (int i = 0; i <= posts; ++i) {
-      float const t =
-          posts > 0 ? static_cast<float>(i) / static_cast<float>(posts) : 0.5F;
-      QVector3D const post = start + span * t;
-      float const rise = 0.11F + (decay_hash(seed + i) - 0.5F) * 0.02F;
-      desc.add_rotated_box(
-          post + QVector3D(0.0F, rise * 0.5F, 0.0F),
-          QVector3D(0.045F, rise * 0.5F, 0.045F),
-          QVector3D(0.0F, (decay_hash(seed + i * 5) - 0.5F) * 4.0F, 0.0F),
-          c.mudbrick_dark * (0.94F + decay_hash(seed + i * 7) * 0.10F),
-          BuildingStateMask::All);
-    }
   };
 
-  add_run(QVector3D(-0.94F, 0.0F, -0.94F), QVector3D(0.94F, 0.0F, -0.94F), 13);
-  add_run(QVector3D(-0.94F, 0.0F, -0.94F), QVector3D(-0.94F, 0.0F, 0.94F), 43);
-  add_run(QVector3D(0.94F, 0.0F, -0.94F), QVector3D(0.94F, 0.0F, 0.18F), 73);
-  add_run(QVector3D(0.94F, 0.0F, 0.44F), QVector3D(0.94F, 0.0F, 0.94F), 93);
-  add_run(QVector3D(-0.94F, 0.0F, 0.94F), QVector3D(0.94F, 0.0F, 0.94F), 123);
+  constexpr float k_gap_from = 0.18F;
+  constexpr float k_gap_to = 0.44F;
+  add_run(QVector3D(-k_edge, 0.0F, -k_edge), QVector3D(k_edge, 0.0F, -k_edge));
+  add_run(QVector3D(-k_edge, 0.0F, -k_edge), QVector3D(-k_edge, 0.0F, k_edge));
+  add_run(QVector3D(k_edge, 0.0F, -k_edge), QVector3D(k_edge, 0.0F, k_gap_from));
+  add_run(QVector3D(k_edge, 0.0F, k_gap_to), QVector3D(k_edge, 0.0F, k_edge));
+  add_run(QVector3D(-k_edge, 0.0F, k_edge), QVector3D(k_edge, 0.0F, k_edge));
+  for (const float x : {-k_edge, k_edge}) {
+    for (const float z : {-k_edge, k_edge}) {
+      add_pier(x, z);
+    }
+  }
+  add_pier(k_edge, k_gap_from);
+  add_pier(k_edge, k_gap_to);
 }
 
 void add_storehouse(BuildingArchetypeDesc& desc, const CarthageFarmPalette& c) {
@@ -117,10 +119,6 @@ void add_storehouse(BuildingArchetypeDesc& desc, const CarthageFarmPalette& c) {
                QVector3D(k_half_x + 0.004F, 0.022F, k_half_z + 0.004F),
                BuildingPalette::k_teal,
                k_building_state_mask_intact);
-  desc.add_box(centre + QVector3D(0.0F, 0.09F + k_wall_h - 0.095F, 0.0F),
-               QVector3D(k_half_x + 0.003F, 0.012F, k_half_z + 0.003F),
-               c.oxblood,
-               k_building_state_mask_intact);
   desc.add_box(centre + QVector3D(0.0F, 0.09F + 0.08F, 0.0F),
                QVector3D(k_half_x * 0.9F, 0.08F, k_half_z * 0.9F),
                c.mudbrick_dark,
@@ -146,13 +144,6 @@ void add_storehouse(BuildingArchetypeDesc& desc, const CarthageFarmPalette& c) {
                QVector3D(k_half_x + 0.03F, 0.014F, k_half_z + 0.03F),
                c.lime_wash,
                k_building_state_mask_intact);
-
-  for (const float x : {-0.18F, 0.0F, 0.18F}) {
-    desc.add_box(centre + QVector3D(x, roof_y + 0.063F, 0.0F),
-                 QVector3D(0.016F, 0.009F, k_half_z + 0.04F),
-                 c.palm_dark,
-                 k_building_state_mask_intact);
-  }
 
   const float eave_x_inner = k_half_x + 0.015F - 0.022F;
   for (const float side : {-1.0F, 1.0F}) {
@@ -400,11 +391,6 @@ auto build_farm_desc_impl(BuildingState state, int stage) -> BuildingArchetypeDe
   {
 
     const Motif::Setter set(desc, state);
-    for (const float x : {0.19F, 0.81F}) {
-      for (const float z : {0.47F, 0.89F}) {
-        Motif::add_punic_horns(desc, set.at(x, z), 0.38F);
-      }
-    }
     Motif::add_punic_stele(desc, set.at(-0.86F, 0.86F, 0.2F), 0.38F, 1.0F, 9);
   }
   return desc;

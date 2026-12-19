@@ -146,36 +146,28 @@ for name, (gx, gz) in GATES.items():
 
 FORUM = (-50, 2)
 FR = 33
+# The Forum's ground plan: the square, the two rows that wall it and a temple
+# precinct at each end. Every street and house laid after this keeps clear of
+# that ground. What stands on it is settled at the end of the plan, under "The
+# Forum Romanum", where it can change without moving anything else in the city.
 fw = t.plaza(
     "forum", FORUM[0], FORUM[1], 86, 26, rotation=FR, sides="ns", grand="ns", statues=0
 )
 for u, tag, rot in [(-50, "temple_of_saturn", 90), (50, "temple_of_divus_julius", 270)]:
     x, z = fw(u, 0)
     t.building(tag, "temple", x, z, (rot - FR) % 360)
-for k in range(7):
-    x, z = fw(-36 + k * 12, (-1) ** k * 5)
-    p.prop("statue", x, z, 1.1)
-
-for u, v in [(-40, -10), (-40, 10), (40, -10), (40, 10)]:
-    for du, dv in [(0, 0), (2.2, 0.0), (1.1, 1.9)]:
-        x, z = fw(u + (du if u < 0 else -du), v + (dv if v < 0 else -dv))
-        p.prop("statue", x, z, 1.0)
-for u, sgn in [(-42.5, 1), (42.5, -1)]:
-    for v in (-4.2, 4.2):
-        x, z = fw(u + sgn * 1.5, v)
-        p.prop("statue", x, z, 1.25)
 x0, z0 = fw(-34, 0)
 x1, z1 = fw(34, 0)
 t.street([(x0, z0), (x1, z1)], 3.0, "stone", curve=False, mark=False)
-p.crowd(
+forum_rng = random.Random(11)
+p.folk(
     "forum_crowd",
-    FORUM[0] - 26,
-    FORUM[1] - 8,
-    FORUM[0] + 26,
-    FORUM[1] + 10,
-    64,
-    seed=11,
-    radius=18,
+    "civilian",
+    [
+        fw(round(forum_rng.uniform(-34, 34), 1), round(forum_rng.uniform(-8, 8), 1))
+        for _ in range(64)
+    ],
+    18,
 )
 
 t.building("temple_of_jupiter", "temple", -104, -50, 120)
@@ -1496,6 +1488,128 @@ p.move("ostia_quay_w_5", -146.88, 339.26)
 p.move("ostia_quay_e_5", -38.25, 332.58)
 p.move("forum_augusti_n_0", -26.32, -66.19)
 p.move("ostia_capitolium", -60.22, 245.24)
+
+
+# The Forum Romanum. A temple closes each end of the square and looks down it at
+# the other, a basilica walls each long side behind one colonnade, and the statues
+# stand in a rank before each colonnade, which leaves the Via Sacra open from
+# temple to temple. A row breaks only where a street comes in: the Argiletum on
+# the north, the Vicus Tuscus and the Vicus Jugarius on the south.
+FORUM_AXIS = (math.cos(math.radians(FR)), math.sin(math.radians(FR)))
+FORUM_LOTS = 15
+FORUM_OPEN = {"n": {9, 10}, "s": {0, 1, 2, 5, 6}}
+
+
+def forum_frame(j):
+    dx, dz = j["x"] - FORUM[0], j["z"] - FORUM[1]
+    return (
+        FORUM_AXIS[0] * dx + FORUM_AXIS[1] * dz,
+        -FORUM_AXIS[1] * dx + FORUM_AXIS[0] * dz,
+    )
+
+
+def forum_lot(sgn, k):
+    """Where lot k of a row stands, by the arithmetic that laid the first rows."""
+    back = 13 + 5.5 / 2 + 0.3
+    a, b = fw(-43, sgn * back), fw(43, sgn * back)
+    length = math.dist(a, b)
+    first = (length - FORUM_LOTS * SHOP_W) / 2 + SHOP_W / 2 + k * SHOP_W
+    return (
+        round(a[0] + (b[0] - a[0]) / length * first, 2),
+        round(a[1] + (b[1] - a[1]) / length * first, 2),
+    )
+
+
+def turned_to(dx, dz):
+    """Angle that turns a temple's porch or a statue's face to look along (dx, dz).
+    Both models look down their own x axis; a structure takes the angle in degrees,
+    a prop in radians."""
+    return math.atan2(-dz, dx) % (2 * math.pi)
+
+
+def forum_first_statue(op):
+    j = op.get("json", {})
+    if op["op"] != "add" or j.get("type") != "statue":
+        return False
+    u, v = forum_frame(j)
+    return abs(u) < 47 and abs(v) < 14
+
+
+p.ops[:] = [op for op in p.ops if not forum_first_statue(op)]
+for u, tag, sgn in [
+    (-49.3, "temple_of_saturn", 1),
+    (49.3, "temple_of_divus_julius", -1),
+]:
+    x, z = fw(u, 0)
+    p.amend(
+        lambda j, tag=tag: j.get("id") == tag,
+        x=x,
+        z=z,
+        rotation=round(
+            math.degrees(turned_to(sgn * FORUM_AXIS[0], sgn * FORUM_AXIS[1])), 1
+        ),
+    )
+for side, sgn in (("n", -1), ("s", 1)):
+    inward = facing_of(sgn * FORUM_AXIS[1], -sgn * FORUM_AXIS[0])
+    standing = {
+        op["json"]["id"]
+        for op in p.ops
+        if op["op"] == "add"
+        and str(op["json"].get("id", "")).startswith(f"forum_{side}_")
+    }
+    for k in range(FORUM_LOTS):
+        ident = f"forum_{side}_{k}"
+        if k in FORUM_OPEN[side]:
+            p.ops[:] = [op for op in p.ops if op.get("json", {}).get("id") != ident]
+        elif ident not in standing:
+            x, z = forum_lot(sgn, k)
+            p.add(
+                "structure",
+                type="marketplace",
+                x=x,
+                z=z,
+                rotation=inward,
+                id=ident,
+                **p.owner(),
+                style="basilica",
+            )
+        if k % 2 == 1 and k not in FORUM_OPEN[side]:
+            x, z = fw(-38.5 + k * SHOP_W, sgn * 9.6)
+            p.prop(
+                "statue",
+                x,
+                z,
+                1.15,
+                round(turned_to(sgn * FORUM_AXIS[1], -sgn * FORUM_AXIS[0]), 3),
+            )
+# Both streets run on through their openings onto the paving. The short street
+# that used to cut through the south basilica becomes the Vicus Tuscus's last leg.
+p.amend(
+    lambda j: j.get("start") == [-64.29, 35.07] and j.get("end") == [-48.65, 10.99],
+    start=[-67.32, 15.67],
+    end=list(fw(-7.1, 8.0)),
+    width=5.0,
+    style="flagstone",
+)
+# The old strip of darker stone down the middle of the square goes: the open
+# axis between the statue ranks is the Via Sacra.
+p.ops[:] = [
+    op
+    for op in p.ops
+    if not (
+        op.get("json", {}).get("start") == list(fw(-34, 0))
+        and op.get("json", {}).get("end") == list(fw(34, 0))
+    )
+]
+argiletum = fw(13.4, -26.0)
+p.add(
+    "linear",
+    type="road",
+    start=list(argiletum),
+    end=list(fw(13.4, -8.0)),
+    width=5.4,
+    style="stone",
+)
 
 n = p.write("tools/map_editor/plans/rome.ops.json")
 json.dump(

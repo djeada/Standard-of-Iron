@@ -51,7 +51,7 @@ auto tower_banner_style(BuildingState state)
             .beam_color = QVector3D(),
             .connector_color = QVector3D(),
             .ornament_offset = QVector3D(0.0F, 0.90F, 0.0F),
-            .ornament_size = QVector3D(0.12F, 0.10F, 0.12F),
+            .ornament_size = QVector3D(0.05F, 0.03F, 0.05F),
             .ornament_color = QVector3D(),
             .ring_count = 1,
             .ring_y_start = 0.26F,
@@ -75,7 +75,7 @@ auto tower_banner_style(BuildingState state)
           .beam_color = QVector3D(),
           .connector_color = QVector3D(),
           .ornament_offset = QVector3D(0.0F, 1.12F, 0.0F),
-          .ornament_size = QVector3D(0.14F, 0.11F, 0.14F),
+          .ornament_size = QVector3D(0.055F, 0.035F, 0.055F),
           .ornament_color = QVector3D(),
           .ring_count = 2,
           .ring_y_start = 0.44F,
@@ -103,8 +103,8 @@ void draw_tower_banner(const DrawContext& p,
   style.pole_color = palette.wood_dark;
   style.beam_color = palette.wood;
   style.connector_color = palette.stone_light;
-  style.ornament_color = palette.iron;
-  style.ring_color = palette.iron;
+  style.ornament_color = palette.bronze;
+  style.ring_color = palette.bronze;
 
   BarracksFlagRenderer::ClothBannerResources cloth;
   if (p.resources != nullptr) {
@@ -124,10 +124,10 @@ void draw_tower_banner_for_team(const DrawContext& p,
 }
 
 const std::array<TorchMount, 2> k_torches{{
-    TorchMount{.at = QVector3D(-0.40F, 1.10F, 0.78F),
+    TorchMount{.at = QVector3D(-0.62F, 1.10F, 0.85F),
                .outward = QVector3D(0.0F, 0.0F, 1.0F),
                .ghost = true},
-    TorchMount{.at = QVector3D(0.40F, 1.10F, 0.78F),
+    TorchMount{.at = QVector3D(0.62F, 1.10F, 0.85F),
                .outward = QVector3D(0.0F, 0.0F, 1.0F),
                .ghost = true},
 }};

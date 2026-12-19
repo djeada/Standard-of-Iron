@@ -23,7 +23,18 @@ enum class BuildingPartKind : std::uint8_t {
   PaletteCylinder,
   RotatedBox,
   PaletteRotatedBox,
-  AxialMesh
+  AxialMesh,
+  TaperedBox
+};
+
+// How far the bottom and top faces of a tapered box reach towards its corners,
+// as a fraction of the half extents. A top of zero width closes into a ridge,
+// zero in both into a point.
+struct BuildingTaper {
+  float bottom_x{1.0F};
+  float bottom_z{1.0F};
+  float top_x{1.0F};
+  float top_z{1.0F};
 };
 
 // Like a unit cylinder, the mesh spans -0.5 to 0.5 on Y. Resolve it only when
@@ -60,6 +71,7 @@ struct BuildingPartDesc {
   int material_id{0};
   Material* material{nullptr};
   BuildingMeshSource* mesh_source{nullptr};
+  BuildingTaper taper{};
   BuildingStateMask states{BuildingStateMask::All};
 };
 
@@ -96,6 +108,14 @@ public:
                        const QVector3D& euler_deg,
                        const QVector3D& color,
                        BuildingStateMask states = BuildingStateMask::All,
+                       std::source_location origin = std::source_location::current());
+  // Battered walls, hip and pyramid roofs, pediments and flared cornices.
+  void add_tapered_box(const QVector3D& center,
+                       const QVector3D& scale,
+                       const BuildingTaper& taper,
+                       const QVector3D& color,
+                       BuildingStateMask states = BuildingStateMask::All,
+                       const QVector3D& euler_deg = QVector3D(0.0F, 0.0F, 0.0F),
                        std::source_location origin = std::source_location::current());
   void add_cylinder(const QVector3D& start,
                     const QVector3D& end,

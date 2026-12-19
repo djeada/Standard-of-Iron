@@ -520,10 +520,6 @@ auto build_dock_desc(const DockLook& look,
     Motif::add_roman_tripod_fire(desc, corner, 1.25F);
   } else {
     Motif::add_punic_incense_stand(desc, corner, 1.25F);
-    for (const float side : {-1.0F, 1.0F}) {
-      Motif::add_punic_horns(
-          desc, set.at(side * (k_half - 0.19F), k_shed_front - 0.03F), 1.3F);
-    }
   }
   return desc;
 }

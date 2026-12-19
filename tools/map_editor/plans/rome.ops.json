@@ -491,28 +491,6 @@
   },
   {
     "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -59.1,
-      "z": -18.7,
-      "scale": 1.15,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -55.1,
-      "z": -16.1,
-      "scale": 1.15,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
     "kind": "structure",
     "json": {
       "type": "marketplace",
@@ -551,64 +529,6 @@
       "player_id": 1,
       "nation": "roman_republic",
       "style": "basilica"
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -40.6,
-      "z": -6.7,
-      "scale": 1.15,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -36.7,
-      "z": -4.1,
-      "scale": 1.15,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "structure",
-    "json": {
-      "type": "marketplace",
-      "x": -27.42,
-      "z": -2.47,
-      "rotation": 327.0,
-      "id": "forum_n_10",
-      "player_id": 1,
-      "nation": "roman_republic",
-      "style": "basilica"
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -26.8,
-      "z": 2.3,
-      "scale": 1.15,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -22.8,
-      "z": 4.9,
-      "scale": 1.15,
-      "rotation": 0
     }
   },
   {
@@ -658,20 +578,6 @@
     "kind": "structure",
     "json": {
       "type": "marketplace",
-      "x": -91.03,
-      "z": -5.51,
-      "rotation": 147.0,
-      "id": "forum_s_0",
-      "player_id": 1,
-      "nation": "roman_republic",
-      "style": "basilica"
-    }
-  },
-  {
-    "op": "add",
-    "kind": "structure",
-    "json": {
-      "type": "marketplace",
       "x": -77.19,
       "z": 3.48,
       "rotation": 147.0,
@@ -679,28 +585,6 @@
       "player_id": 1,
       "nation": "roman_republic",
       "style": "basilica"
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -72.6,
-      "z": 2.1,
-      "scale": 1.15,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -68.6,
-      "z": 4.7,
-      "scale": 1.15,
-      "rotation": 0
     }
   },
   {
@@ -715,28 +599,6 @@
       "player_id": 1,
       "nation": "roman_republic",
       "style": "basilica"
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -54.1,
-      "z": 14.1,
-      "scale": 1.15,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -50.2,
-      "z": 16.7,
-      "scale": 1.15,
-      "rotation": 0
     }
   },
   {
@@ -765,28 +627,6 @@
       "player_id": 1,
       "nation": "roman_republic",
       "style": "basilica"
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -40.3,
-      "z": 23.1,
-      "scale": 1.15,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -36.3,
-      "z": 25.7,
-      "scale": 1.15,
-      "rotation": 0
     }
   },
   {
@@ -836,9 +676,9 @@
     "kind": "structure",
     "json": {
       "type": "temple",
-      "x": -91.93,
-      "z": -25.23,
-      "rotation": 57,
+      "x": -91.35,
+      "z": -24.85,
+      "rotation": 327.0,
       "id": "temple_of_saturn",
       "group": "temple_of_saturn",
       "player_id": 1,
@@ -850,9 +690,9 @@
     "kind": "structure",
     "json": {
       "type": "temple",
-      "x": -8.07,
-      "z": 29.23,
-      "rotation": 237,
+      "x": -8.65,
+      "z": 28.85,
+      "rotation": 147.0,
       "id": "temple_of_divus_julius",
       "group": "temple_of_divus_julius",
       "player_id": 1,
@@ -861,275 +701,11 @@
   },
   {
     "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -82.92,
-      "z": -13.41,
-      "scale": 1.1,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -67.4,
-      "z": -15.26,
-      "scale": 1.1,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -62.79,
-      "z": -0.34,
-      "scale": 1.1,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -47.28,
-      "z": -2.19,
-      "scale": 1.1,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -42.66,
-      "z": 12.73,
-      "scale": 1.1,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -27.15,
-      "z": 10.88,
-      "scale": 1.1,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -22.53,
-      "z": 25.8,
-      "scale": 1.1,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -78.1,
-      "z": -28.17,
-      "scale": 1.0,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -76.26,
-      "z": -26.97,
-      "scale": 1.0,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -78.21,
-      "z": -25.98,
-      "scale": 1.0,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -88.99,
-      "z": -11.4,
-      "scale": 1.0,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -87.15,
-      "z": -10.2,
-      "scale": 1.0,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -87.04,
-      "z": -12.39,
-      "scale": 1.0,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -11.01,
-      "z": 15.4,
-      "scale": 1.0,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -12.85,
-      "z": 14.2,
-      "scale": 1.0,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -12.96,
-      "z": 16.39,
-      "scale": 1.0,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -21.9,
-      "z": 32.17,
-      "scale": 1.0,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -23.74,
-      "z": 30.97,
-      "scale": 1.0,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -21.79,
-      "z": 29.98,
-      "scale": 1.0,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -82.1,
-      "z": -23.85,
-      "scale": 1.25,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -86.67,
-      "z": -16.81,
-      "scale": 1.25,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -13.33,
-      "z": 20.81,
-      "scale": 1.25,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "prop",
-    "json": {
-      "type": "statue",
-      "x": -17.9,
-      "z": 27.85,
-      "scale": 1.25,
-      "rotation": 0
-    }
-  },
-  {
-    "op": "add",
-    "kind": "linear",
-    "json": {
-      "type": "road",
-      "start": [-78.51, -16.52],
-      "end": [-21.49, 20.52],
-      "width": 3.0,
-      "style": "stone"
-    }
-  },
-  {
-    "op": "add",
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -52.5,
-      "z": 4.1,
+      "x": -53.23,
+      "z": 1.1,
       "id": "forum_crowd_0",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1143,8 +719,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -27.9,
-      "z": 2.4,
+      "x": -25.57,
+      "z": 17.27,
       "id": "forum_crowd_1",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1158,8 +734,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -49.6,
-      "z": 4.6,
+      "x": -50.34,
+      "z": 3.45,
       "id": "forum_crowd_2",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1173,8 +749,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -66.4,
-      "z": 3.2,
+      "x": -68.06,
+      "z": -9.49,
       "id": "forum_crowd_3",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1188,8 +764,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -43.2,
-      "z": 8.3,
+      "x": -45.18,
+      "z": 10.73,
       "id": "forum_crowd_4",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1203,8 +779,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -71.1,
-      "z": -0.5,
+      "x": -71.46,
+      "z": -15.63,
       "id": "forum_crowd_5",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1218,8 +794,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -71.3,
-      "z": 8.6,
+      "x": -76.04,
+      "z": -8.95,
       "id": "forum_crowd_6",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1233,8 +809,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -39.9,
-      "z": -5.2,
+      "x": -34.95,
+      "z": 3.07,
       "id": "forum_crowd_7",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1248,8 +824,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -24.9,
-      "z": 11.4,
+      "x": -26.52,
+      "z": 26.07,
       "id": "forum_crowd_8",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1263,8 +839,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -42.0,
-      "z": 5.1,
+      "x": -42.17,
+      "z": 9.23,
       "id": "forum_crowd_9",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1278,8 +854,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -67.8,
-      "z": -5.7,
+      "x": -65.29,
+      "z": -17.23,
       "id": "forum_crowd_10",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1293,8 +869,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -48.5,
-      "z": -4.9,
+      "x": -44.59,
+      "z": -2.84,
       "id": "forum_crowd_11",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1308,8 +884,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -66.1,
-      "z": -1.6,
+      "x": -65.46,
+      "z": -12.93,
       "id": "forum_crowd_12",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1323,8 +899,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -74.4,
-      "z": 2.4,
+      "x": -76.51,
+      "z": -15.93,
       "id": "forum_crowd_13",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1338,8 +914,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -53.1,
-      "z": 9.2,
+      "x": -56.35,
+      "z": 4.43,
       "id": "forum_crowd_14",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1353,8 +929,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -49.0,
-      "z": 5.5,
+      "x": -50.11,
+      "z": 4.55,
       "id": "forum_crowd_15",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1368,8 +944,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -50.0,
-      "z": 5.9,
+      "x": -51.42,
+      "z": 4.18,
       "id": "forum_crowd_16",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1383,8 +959,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -52.2,
-      "z": -1.0,
+      "x": -50.53,
+      "z": -2.51,
       "id": "forum_crowd_17",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1398,8 +974,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -24.1,
-      "z": 11.9,
+      "x": -25.96,
+      "z": 27.03,
       "id": "forum_crowd_18",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1413,8 +989,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -32.3,
-      "z": 6.7,
+      "x": -32.42,
+      "z": 17.35,
       "id": "forum_crowd_19",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1428,8 +1004,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -59.6,
-      "z": -1.9,
+      "x": -58.23,
+      "z": -8.47,
       "id": "forum_crowd_20",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1443,8 +1019,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -61.0,
-      "z": -4.7,
+      "x": -58.23,
+      "z": -11.58,
       "id": "forum_crowd_21",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1458,8 +1034,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -36.2,
-      "z": 1.2,
+      "x": -33.95,
+      "z": 10.52,
       "id": "forum_crowd_22",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1473,8 +1049,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -32.0,
-      "z": 1.0,
+      "x": -29.23,
+      "z": 13.34,
       "id": "forum_crowd_23",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1488,8 +1064,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -26.2,
-      "z": 9.3,
+      "x": -26.97,
+      "z": 23.63,
       "id": "forum_crowd_24",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1503,8 +1079,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -76.0,
-      "z": -2.2,
+      "x": -76.01,
+      "z": -20.38,
       "id": "forum_crowd_25",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1518,8 +1094,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -28.7,
-      "z": 2.5,
+      "x": -26.33,
+      "z": 16.78,
       "id": "forum_crowd_26",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1533,8 +1109,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -25.0,
-      "z": 1.2,
+      "x": -21.7,
+      "z": 18.47,
       "id": "forum_crowd_27",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1548,8 +1124,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -72.2,
-      "z": 5.3,
+      "x": -75.47,
+      "z": -12.03,
       "id": "forum_crowd_28",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1563,8 +1139,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -35.5,
-      "z": -1.1,
+      "x": -32.13,
+      "z": 9.19,
       "id": "forum_crowd_29",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1578,8 +1154,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -71.5,
-      "z": -0.0,
+      "x": -72.1,
+      "z": -15.57,
       "id": "forum_crowd_30",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1593,8 +1169,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -25.9,
-      "z": 7.6,
+      "x": -25.73,
+      "z": 22.65,
       "id": "forum_crowd_31",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1608,8 +1184,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -69.9,
-      "z": -1.6,
+      "x": -69.57,
+      "z": -15.6,
       "id": "forum_crowd_32",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1623,8 +1199,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -70.7,
-      "z": -4.9,
+      "x": -68.92,
+      "z": -18.63,
       "id": "forum_crowd_33",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1638,8 +1214,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -34.6,
-      "z": -2.8,
+      "x": -30.23,
+      "z": 8.64,
       "id": "forum_crowd_34",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1653,8 +1229,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -46.9,
-      "z": 2.1,
+      "x": -46.21,
+      "z": 3.51,
       "id": "forum_crowd_35",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1668,8 +1244,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -66.1,
-      "z": 7.2,
+      "x": -69.63,
+      "z": -6.33,
       "id": "forum_crowd_36",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1683,8 +1259,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -69.2,
-      "z": 5.6,
+      "x": -72.3,
+      "z": -9.74,
       "id": "forum_crowd_37",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1698,8 +1274,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -69.9,
-      "z": 1.6,
+      "x": -71.18,
+      "z": -13.31,
       "id": "forum_crowd_38",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1713,8 +1289,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -64.9,
-      "z": -1.1,
+      "x": -64.34,
+      "z": -11.72,
       "id": "forum_crowd_39",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1728,8 +1304,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -25.5,
-      "z": 8.5,
+      "x": -25.83,
+      "z": 23.54,
       "id": "forum_crowd_40",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1743,8 +1319,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -60.2,
-      "z": 9.9,
+      "x": -64.53,
+      "z": -0.04,
       "id": "forum_crowd_41",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1758,8 +1334,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -65.0,
-      "z": 1.1,
+      "x": -65.6,
+      "z": -10.16,
       "id": "forum_crowd_42",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1773,8 +1349,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -31.6,
-      "z": 5.6,
+      "x": -31.04,
+      "z": 17.05,
       "id": "forum_crowd_43",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1788,8 +1364,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -70.8,
-      "z": 11.8,
+      "x": -77.06,
+      "z": -6.27,
       "id": "forum_crowd_44",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1803,8 +1379,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -64.9,
-      "z": -1.4,
+      "x": -64.23,
+      "z": -11.89,
       "id": "forum_crowd_45",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1818,8 +1394,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -35.8,
-      "z": -0.1,
+      "x": -33.01,
+      "z": 9.81,
       "id": "forum_crowd_46",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1833,8 +1409,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -60.6,
-      "z": -4.7,
+      "x": -57.87,
+      "z": -11.22,
       "id": "forum_crowd_47",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1848,8 +1424,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -71.3,
-      "z": 4.5,
+      "x": -74.11,
+      "z": -12.11,
       "id": "forum_crowd_48",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1863,8 +1439,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -63.4,
-      "z": 4.8,
+      "x": -65.55,
+      "z": -6.19,
       "id": "forum_crowd_49",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1878,8 +1454,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -56.7,
-      "z": 2.2,
+      "x": -56.92,
+      "z": -3.33,
       "id": "forum_crowd_50",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1893,8 +1469,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -26.1,
-      "z": 2.7,
+      "x": -23.67,
+      "z": 18.74,
       "id": "forum_crowd_51",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1908,8 +1484,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -46.1,
-      "z": 9.6,
+      "x": -48.94,
+      "z": 9.73,
       "id": "forum_crowd_52",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1923,8 +1499,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -66.5,
-      "z": -3.2,
+      "x": -65.12,
+      "z": -14.38,
       "id": "forum_crowd_53",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1938,8 +1514,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -28.8,
-      "z": 8.7,
+      "x": -29.46,
+      "z": 21.42,
       "id": "forum_crowd_54",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1953,8 +1529,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -63.0,
-      "z": -2.6,
+      "x": -61.53,
+      "z": -11.45,
       "id": "forum_crowd_55",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1968,8 +1544,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -37.5,
-      "z": 10.9,
+      "x": -40.14,
+      "z": 16.75,
       "id": "forum_crowd_56",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1983,8 +1559,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -65.8,
-      "z": 11.1,
+      "x": -71.2,
+      "z": -3.18,
       "id": "forum_crowd_57",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -1998,8 +1574,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -30.1,
-      "z": 4.9,
+      "x": -29.12,
+      "z": 17.59,
       "id": "forum_crowd_58",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -2013,8 +1589,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -54.1,
-      "z": -4.1,
+      "x": -51.01,
+      "z": -6.17,
       "id": "forum_crowd_59",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -2028,8 +1604,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -74.0,
-      "z": 11.3,
+      "x": -80.36,
+      "z": -8.9,
       "id": "forum_crowd_60",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -2043,8 +1619,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -63.6,
-      "z": 6.7,
+      "x": -66.73,
+      "z": -4.93,
       "id": "forum_crowd_61",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -2058,8 +1634,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -62.6,
-      "z": 8.8,
+      "x": -66.67,
+      "z": -2.63,
       "id": "forum_crowd_62",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -2073,8 +1649,8 @@
     "kind": "spawn",
     "json": {
       "type": "civilian",
-      "x": -45.0,
-      "z": -0.7,
+      "x": -42.67,
+      "z": 2.83,
       "id": "forum_crowd_63",
       "group": "forum_crowd",
       "behavior": "guard",
@@ -33169,10 +32745,10 @@
     "kind": "linear",
     "json": {
       "type": "road",
-      "start": [-64.29, 35.07],
-      "end": [-48.65, 10.99],
-      "width": 3.4,
-      "style": "stone"
+      "start": [-67.32, 15.67],
+      "end": [-60.31, 4.84],
+      "width": 5.0,
+      "style": "flagstone"
     }
   },
   {
@@ -68132,5 +67708,221 @@
     "kind": "structure",
     "id": "ostia_capitolium",
     "to": [-60.22, 245.24]
+  },
+  {
+    "op": "add",
+    "kind": "prop",
+    "json": {
+      "type": "statue",
+      "x": -72.45,
+      "z": -24.02,
+      "scale": 1.15,
+      "rotation": 4.136
+    }
+  },
+  {
+    "op": "add",
+    "kind": "prop",
+    "json": {
+      "type": "statue",
+      "x": -63.22,
+      "z": -18.03,
+      "scale": 1.15,
+      "rotation": 4.136
+    }
+  },
+  {
+    "op": "add",
+    "kind": "structure",
+    "json": {
+      "type": "marketplace",
+      "x": -55.1,
+      "z": -20.45,
+      "rotation": 327.0,
+      "id": "forum_n_4",
+      "player_id": 1,
+      "nation": "roman_republic",
+      "style": "basilica"
+    }
+  },
+  {
+    "op": "add",
+    "kind": "prop",
+    "json": {
+      "type": "statue",
+      "x": -54.0,
+      "z": -12.04,
+      "scale": 1.15,
+      "rotation": 4.136
+    }
+  },
+  {
+    "op": "add",
+    "kind": "prop",
+    "json": {
+      "type": "statue",
+      "x": -44.77,
+      "z": -6.05,
+      "scale": 1.15,
+      "rotation": 4.136
+    }
+  },
+  {
+    "op": "add",
+    "kind": "structure",
+    "json": {
+      "type": "marketplace",
+      "x": -36.65,
+      "z": -8.46,
+      "rotation": 327.0,
+      "id": "forum_n_8",
+      "player_id": 1,
+      "nation": "roman_republic",
+      "style": "basilica"
+    }
+  },
+  {
+    "op": "add",
+    "kind": "structure",
+    "json": {
+      "type": "marketplace",
+      "x": -22.81,
+      "z": 0.52,
+      "rotation": 327.0,
+      "id": "forum_n_11",
+      "player_id": 1,
+      "nation": "roman_republic",
+      "style": "basilica"
+    }
+  },
+  {
+    "op": "add",
+    "kind": "prop",
+    "json": {
+      "type": "statue",
+      "x": -26.32,
+      "z": 5.93,
+      "scale": 1.15,
+      "rotation": 4.136
+    }
+  },
+  {
+    "op": "add",
+    "kind": "prop",
+    "json": {
+      "type": "statue",
+      "x": -17.1,
+      "z": 11.92,
+      "scale": 1.15,
+      "rotation": 4.136
+    }
+  },
+  {
+    "op": "add",
+    "kind": "prop",
+    "json": {
+      "type": "statue",
+      "x": -73.68,
+      "z": -1.93,
+      "scale": 1.15,
+      "rotation": 0.995
+    }
+  },
+  {
+    "op": "add",
+    "kind": "structure",
+    "json": {
+      "type": "marketplace",
+      "x": -72.58,
+      "z": 6.47,
+      "rotation": 147.0,
+      "id": "forum_s_4",
+      "player_id": 1,
+      "nation": "roman_republic",
+      "style": "basilica"
+    }
+  },
+  {
+    "op": "add",
+    "kind": "prop",
+    "json": {
+      "type": "statue",
+      "x": -55.23,
+      "z": 10.05,
+      "scale": 1.15,
+      "rotation": 0.995
+    }
+  },
+  {
+    "op": "add",
+    "kind": "structure",
+    "json": {
+      "type": "marketplace",
+      "x": -54.13,
+      "z": 18.46,
+      "rotation": 147.0,
+      "id": "forum_s_8",
+      "player_id": 1,
+      "nation": "roman_republic",
+      "style": "basilica"
+    }
+  },
+  {
+    "op": "add",
+    "kind": "prop",
+    "json": {
+      "type": "statue",
+      "x": -46.0,
+      "z": 16.04,
+      "scale": 1.15,
+      "rotation": 0.995
+    }
+  },
+  {
+    "op": "add",
+    "kind": "structure",
+    "json": {
+      "type": "marketplace",
+      "x": -40.29,
+      "z": 27.44,
+      "rotation": 147.0,
+      "id": "forum_s_11",
+      "player_id": 1,
+      "nation": "roman_republic",
+      "style": "basilica"
+    }
+  },
+  {
+    "op": "add",
+    "kind": "prop",
+    "json": {
+      "type": "statue",
+      "x": -36.78,
+      "z": 22.03,
+      "scale": 1.15,
+      "rotation": 0.995
+    }
+  },
+  {
+    "op": "add",
+    "kind": "prop",
+    "json": {
+      "type": "statue",
+      "x": -27.55,
+      "z": 28.02,
+      "scale": 1.15,
+      "rotation": 0.995
+    }
+  },
+  {
+    "op": "add",
+    "kind": "linear",
+    "json": {
+      "type": "road",
+      "start": [-24.6, -12.51],
+      "end": [-34.4, 2.59],
+      "width": 5.4,
+      "style": "stone"
+    }
   }
 ]

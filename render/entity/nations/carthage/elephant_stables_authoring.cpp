@@ -32,7 +32,6 @@ const QVector3D k_stall_floor{0.30F, 0.24F, 0.17F};
 const QVector3D k_sand{0.80F, 0.71F, 0.53F};
 const QVector3D k_sand_dark{0.62F, 0.53F, 0.38F};
 const QVector3D k_water{0.20F, 0.36F, 0.42F};
-const QVector3D k_leaf{0.199F, 0.49F, 0.116F};
 const QVector3D k_leaf_dark{0.076F, 0.328F, 0.123F};
 const QVector3D k_iron{0.22F, 0.21F, 0.20F};
 
@@ -483,18 +482,7 @@ void add_roof_dressing(Author& a, BuildingState state) {
              k_normal);
   }
 
-  // Horned altars on the corners, ivory tusks crowning the centre stall.
-  for (const float side : {-1.0F, 1.0F}) {
-    Motif::add_punic_horns(a.desc(),
-                           QVector3D(side * (k_hall_half_x + 0.05F),
-                                     k_cornice_top,
-                                     k_hall_front_z + 0.12F),
-                           3.2F);
-    Motif::add_punic_horns(
-        a.desc(),
-        QVector3D(side * (k_hall_half_x + 0.05F), k_cornice_top, k_back_z),
-        2.6F);
-  }
+  // Ivory tusks crown the centre stall.
   Motif::add_punic_tusks(a.desc(),
                          QVector3D(0.0F, k_cornice_top + 0.02F, k_hall_front_z + 0.1F),
                          3.4F,
@@ -610,7 +598,6 @@ void add_fence(Author& a, BuildingState state) {
                k_front_z + 0.27F,
                Pal::k_teal,
                k_intact);
-        Motif::add_punic_horns(a.desc(), QVector3D(x, top + 0.10F, k_front_z), 2.6F);
       }
     }
   }
@@ -838,20 +825,21 @@ void add_fodder(Author& a, BuildingState state) {
     return;
   }
   BuildingPartMaterial const plant(a.desc(), k_building_material_plant);
-  // Cut branches piled for the elephants.
-  for (int bough = 0; bough < 9; ++bough) {
-    const float angle = static_cast<float>(bough) * 0.83F;
+  // Cut palm and olive boughs lie in a low heap for the elephants.
+  constexpr QVector3D k_bough{0.36F, 0.42F, 0.19F};
+  constexpr QVector3D k_bough_dark{0.25F, 0.32F, 0.15F};
+  for (int bough = 0; bough < 6; ++bough) {
+    const float angle = static_cast<float>(bough) * 1.05F;
     const QVector3D at =
-        k_fodder_heap + QVector3D(std::cos(angle) * 0.35F,
-                                  0.18F + static_cast<float>(bough % 3) * 0.16F,
-                                  std::sin(angle) * 0.28F);
-    a.turned(at,
-             QVector3D(0.62F, 0.13F, 0.20F),
-             QVector3D(static_cast<float>(bough % 4) * 9.0F - 12.0F,
-                       angle * 57.29578F,
-                       static_cast<float>(bough % 3) * 10.0F - 8.0F),
-             weathered(bough % 2 == 0 ? k_leaf : k_leaf_dark, bough + 3, 0.10F),
-             k_intact);
+        k_fodder_heap + QVector3D(std::cos(angle) * 0.30F,
+                                  0.07F + static_cast<float>(bough / 2) * 0.11F,
+                                  std::sin(angle) * 0.24F);
+    a.turned(
+        at,
+        QVector3D(0.58F, 0.06F, 0.17F),
+        QVector3D(0.0F, angle * 57.29578F, static_cast<float>(bough % 3) * 5.0F - 5.0F),
+        bough % 2 == 0 ? k_bough : k_bough_dark,
+        k_intact);
   }
   // Hay rick under a thatch cap.
   a.desc().add_cylinder(k_hay_stack,
