@@ -8877,6 +8877,26 @@ para ver a prévia</translation>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
+    <message>
+        <source>Choose a map, a starting base and a nation for your settlement.</source>
+        <translation>Escolha um mapa, uma base inicial e uma nação para seu assentamento.</translation>
+    </message>
+    <message>
+        <source>Settlement</source>
+        <translation>Assentamento</translation>
+    </message>
+    <message>
+        <source>Economy only</source>
+        <translation>Apenas economia</translation>
+    </message>
+    <message>
+        <source>No enemies or victory conditions.</source>
+        <translation>Sem inimigos nem condições de vitória.</translation>
+    </message>
+    <message>
+        <source>Start the settlement (Enter)</source>
+        <translation>Fundar o assentamento (Enter)</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>
@@ -16432,6 +16452,10 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Invalid team configuration: At least two teams must be selected to start a match.</source>
         <translation>Configuração de equipes inválida: pelo menos duas equipes precisam ser selecionadas para iniciar uma partida.</translation>
+    </message>
+    <message>
+        <source>Economy only requires one human player.</source>
+        <translation>O modo “Apenas economia” exige um único jogador humano.</translation>
     </message>
 </context>
 <context>

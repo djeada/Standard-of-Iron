@@ -8883,6 +8883,26 @@ to see preview</source>
         <source>Back</source>
         <translation>Назад</translation>
     </message>
+    <message>
+        <source>Choose a map, a starting base and a nation for your settlement.</source>
+        <translation>Выберите карту, стартовую базу и народ для своего поселения.</translation>
+    </message>
+    <message>
+        <source>Settlement</source>
+        <translation>Поселение</translation>
+    </message>
+    <message>
+        <source>Economy only</source>
+        <translation>Только хозяйство</translation>
+    </message>
+    <message>
+        <source>No enemies or victory conditions.</source>
+        <translation>Без врагов и условий победы.</translation>
+    </message>
+    <message>
+        <source>Start the settlement (Enter)</source>
+        <translation>Основать поселение (Enter)</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>
@@ -16440,6 +16460,10 @@ Right-click to cancel.</source>
     <message>
         <source>Invalid team configuration: At least two teams must be selected to start a match.</source>
         <translation>Неверная настройка команд: чтобы начать матч, нужно выбрать хотя бы две команды.</translation>
+    </message>
+    <message>
+        <source>Economy only requires one human player.</source>
+        <translation>Для режима «Только хозяйство» нужен один игрок без участия ИИ.</translation>
     </message>
 </context>
 <context>

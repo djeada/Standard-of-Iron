@@ -8877,6 +8877,26 @@ um die Vorschau zu sehen</translation>
         <source>Back</source>
         <translation>Zurück</translation>
     </message>
+    <message>
+        <source>Choose a map, a starting base and a nation for your settlement.</source>
+        <translation>Wähle eine Karte, eine Startbasis und eine Nation für deine Siedlung.</translation>
+    </message>
+    <message>
+        <source>Settlement</source>
+        <translation>Siedlung</translation>
+    </message>
+    <message>
+        <source>Economy only</source>
+        <translation>Nur Wirtschaft</translation>
+    </message>
+    <message>
+        <source>No enemies or victory conditions.</source>
+        <translation>Keine Gegner oder Siegbedingungen.</translation>
+    </message>
+    <message>
+        <source>Start the settlement (Enter)</source>
+        <translation>Siedlung gründen (Enter)</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>
@@ -16432,6 +16452,10 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>Invalid team configuration: At least two teams must be selected to start a match.</source>
         <translation>Ungültige Teamkonfiguration: Es müssen mindestens zwei Teams ausgewählt sein, um ein Match zu starten.</translation>
+    </message>
+    <message>
+        <source>Economy only requires one human player.</source>
+        <translation>„Nur Wirtschaft“ erfordert genau einen menschlichen Spieler.</translation>
     </message>
 </context>
 <context>
