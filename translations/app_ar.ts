@@ -211,6 +211,14 @@
         <source>Being ferried across the river. It takes no orders until it lands.</source>
         <translation>يُنقل عبر النهر. لا يتلقى أوامر حتى يرسو.</translation>
     </message>
+    <message>
+        <source>Researching</source>
+        <translation>يجري بحثًا</translation>
+    </message>
+    <message>
+        <source>Studying a building upgrade for your settlements.</source>
+        <translation>يبحث في تطوير مباني مستوطناتك.</translation>
+    </message>
 </context>
 <context>
     <name>AllyAppealPanel</name>
@@ -552,6 +560,21 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
         <translation>لم يبقَ عدد كافٍ من البنّائين لتشغيل آلة الحصار. أُعيدت تكاليف البناء.</translation>
+    </message>
+</context>
+<context>
+    <name>BuildingResearch</name>
+    <message>
+        <source>Housing complete. Each home can now raise %1 civilians.</source>
+        <translation>اكتمل بحث الإسكان. يمكن لكل منزل الآن تنشئة %1 من المدنيين.</translation>
+    </message>
+    <message>
+        <source>Masonry complete. Buildings other than homes gain %1% health.</source>
+        <translation>اكتمل بحث البناء بالحجر. تزداد صحة جميع المباني باستثناء المنازل بنسبة %1%.</translation>
+    </message>
+    <message>
+        <source>Research paused. Select another philosopher to resume.</source>
+        <translation>توقّف البحث مؤقتًا. اختر فيلسوفًا آخر لاستئنافه.</translation>
     </message>
 </context>
 <context>
@@ -4131,10 +4154,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>واصل التجنيد بينما يجمع بنّاؤوك. ابنِ المنازل والمزارع عندما ينفد الاحتياطي أو الطعام.</translation>
     </message>
     <message>
-        <source>Watches over a wide stretch of ground, holds a settlement together, and takes in healers.</source>
-        <translation>يشرف على مساحة واسعة من الأرض، ويحافظ على تماسك المستوطنة، ويستقبل المعالجين.</translation>
-    </message>
-    <message>
         <source>Battering Ram</source>
         <translation>كبش الهدم</translation>
     </message>
@@ -4202,6 +4221,14 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Accepts gathered goods and heals troops resting inside.</source>
         <translation>يستقبل الموارد المجمّعة ويعالج القوات التي تستريح داخله.</translation>
     </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>فيلسوف</translation>
+    </message>
+    <message>
+        <source>Trains healers to tend the wounded and philosophers to research building upgrades.</source>
+        <translation>يدرّب المعالجين على رعاية الجرحى والفلاسفة على بحث سبل تطوير المباني.</translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4212,10 +4239,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Builders: %1 (%2 idle). Placing a structure sends every selected builder to the site.</source>
         <translation>البنّاؤون: %1 (%2 بلا عمل). عند وضع مبنى يتوجه كل بنّاء محدد إلى موقع البناء.</translation>
-    </message>
-    <message>
-        <source>Recruiting draws on the reserve held by each barracks.</source>
-        <translation>يعتمد التجنيد على الاحتياطي الذي تحتفظ به كل ثكنة.</translation>
     </message>
     <message>
         <source>Needs a barracks</source>
@@ -4250,10 +4273,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>أغلق دليل الاقتصاد</translation>
     </message>
     <message>
-        <source>Gather with builders, spend what they bring on structures, recruit from a barracks, and keep both running.</source>
-        <translation>اجمع بالبنّائين، وأنفق ما يجلبونه على المباني، وجنّد من ثكنة، وأبقِ الاثنين مستمرين.</translation>
-    </message>
-    <message>
         <source>WHAT EACH RESOURCE IS FOR</source>
         <translation>فيمَ يُستخدم كل مورد</translation>
     </message>
@@ -4270,24 +4289,40 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>%1 — %2 · %3 ث</translation>
     </message>
     <message>
-        <source>WHAT A BARRACKS CAN RECRUIT</source>
-        <translation>ما الذي تستطيع الثكنة تجنيده</translation>
-    </message>
-    <message>
-        <source>%1 — %2 reserve, %3 · %4s</source>
-        <translation>%1 — %2 من الاحتياطي، %3 · %4 ث</translation>
-    </message>
-    <message>
         <source>Back to the battle</source>
         <translation>عُد إلى المعركة</translation>
     </message>
     <message>
-        <source>Manpower %1 / %2. A Home raises civilians for %3 food each; walking a civilian into a barracks adds %4 reserve. Farms ripen every %5s and sheep yield %6 food.</source>
-        <translation>القوى البشرية %1 / %2. يربّي المنزل مدنيين مقابل %3 طعام لكل واحد؛ إدخال مدني إلى ثكنة يضيف %4 إلى الاحتياطي. تنضج المزارع كل %5 ثانية ويعطي الخروف %6 طعام.</translation>
-    </message>
-    <message>
         <source>Needs a home</source>
         <translation>يحتاج إلى منزل</translation>
+    </message>
+    <message>
+        <source>Recruiting draws on the reserve held by each barracks or temple.</source>
+        <translation>تستهلك كل ثكنة وكل معبد من احتياطيهما الخاص عند التجنيد.</translation>
+    </message>
+    <message>
+        <source>Manpower %1 / %2. Each home can raise up to %7 civilians for %3 food each. Deliver one to a barracks or temple for %4 reserve. Farms ripen every %5s and sheep yield %6 food.</source>
+        <translation>القوى البشرية %1 / %2. يمكن لكل منزل تنشئة ما يصل إلى %7 من المدنيين مقابل %3 من الطعام لكل فرد. أرسل مدنيًا إلى الثكنات أو المعبد لإضافة %4 إلى الاحتياطي. تنضج المحاصيل كل %5 ثوانٍ وتوفر كل شاة %6 من الطعام.</translation>
+    </message>
+    <message>
+        <source>Needs a temple</source>
+        <translation>يتطلب معبدًا</translation>
+    </message>
+    <message>
+        <source>Not enough reserve at the temple</source>
+        <translation>احتياطي المعبد غير كافٍ</translation>
+    </message>
+    <message>
+        <source>Gather with builders, recruit troops at a barracks and train healers and philosophers at a temple.</source>
+        <translation>اجمع الموارد بالبنّائين وجنّد القوات في الثكنات ودرّب المعالجين والفلاسفة في المعبد.</translation>
+    </message>
+    <message>
+        <source>RECRUITMENT</source>
+        <translation>التجنيد</translation>
+    </message>
+    <message>
+        <source>%1 · %2 — %3 reserve, %4 · %5s</source>
+        <translation>%1 · %2 — %3 من الاحتياطي، %4 · %5 ث</translation>
     </message>
 </context>
 <context>
@@ -6964,14 +6999,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>كل بطاقة - مجنّد أو مبنى - تعرض سعرها. البطاقة الرمادية تعني نقص شيء ما؛ مرّر المؤشر فوقها لقراءة ما ينقص. تكلف المنازل 50 خشبًا و15 حجرًا، والمزرعة 40 خشبًا و10 أحجار، والثكنة 100 خشب و60 حجرًا، وبرج الدفاع 35 خشبًا و35 حجرًا؛ يكلف الجنود خشبًا وحديدًا بالإضافة إلى الاحتياطي، ويكلف المدنيون طعامًا.</translation>
     </message>
     <message>
-        <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and take in healers. Walls and gates shape the field; gates open for your own troops.</source>
-        <translation>الثكنات تجنّد الجنود وتضم مخزنك. المنازل تربّي العائلات والمدنيين. المزارع تنمّي الحبوب التي يحصدها البناؤون طعامًا. أبراج الدفاع تطلق النار على كل ما يدخل مداها. الأسواق تتاجر. المعابد تقوّي المعنويات وتستقبل المعالجين. الأسوار والبوابات تشكّل الميدان؛ والبوابات تُفتح لقواتك أنت.</translation>
-    </message>
-    <message>
-        <source>Left-click a barracks and pick a soldier; healers take their vows at a temple instead. Recruits queue up to five deep and march out to the rally flag. Each costs reserve from the building&apos;s own pool as well as materials.</source>
-        <translation>انقر بالزر الأيسر على ثكنة واختر جنديًا؛ أما المعالجون فينذرون نذورهم في المعبد. ينتظم المجندون في طابور يصل إلى خمسة ويسيرون إلى راية التجمع. ويكلّف كل واحد منهم احتياطيًا من مخزون المبنى نفسه إضافةً إلى المواد.</translation>
-    </message>
-    <message>
         <source>A barracks or temple starts with a reserve and spends it on every recruit; the card shows exactly what each one costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the top bar counts against the map&apos;s manpower cap.</source>
         <translation>تبدأ الثكنة أو المعبد باحتياطي وتنفقه على كل مجنّد؛ وتبيّن البطاقة كلفة كل واحد بالضبط. والمنازل تعيد ملأه: فكل منزل يربّي عائلات مع الوقت، ويمكن تجنيد مدني هناك مقابل الطعام وإرساله إلى أي من المبنيين بأمر التسليم، فينمو احتياطي ذلك المبنى. وتقف الوحدة في الميدان بقيمة ما كلّفته، وهذا ما يحسبه الشريط العلوي مقابل حد القوى البشرية للخريطة.</translation>
     </message>
@@ -7046,6 +7073,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Hide tutorial card</source>
         <translation>أخفِ بطاقة الدليل</translation>
+    </message>
+    <message>
+        <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and train healers and philosophers. Walls and gates shape the field; gates open for your own troops.</source>
+        <translation>تُجنَّد القوات في الثكنات التي تضم أيضًا ساحة تخزين المؤن. تنمو العائلات وينشأ المدنيون في المنازل. يحصد البنّاؤون حبوب المزارع لتوفير الطعام. تطلق أبراج الدفاع النار على كل ما يقع في مداها. تتم التجارة في الأسواق. ترفع المعابد المعنويات وتدرّب المعالجين والفلاسفة. ترسم الأسوار والبوابات معالم ساحة القتال، وتُفتح البوابات لقواتك.</translation>
+    </message>
+    <message>
+        <source>Choose soldiers at a barracks or healers and philosophers at a temple. You can have two philosophers in total, including those in training. Select a philosopher to research building upgrades. Recruits march out to the rally flag. Each costs reserve from the building&apos;s own pool as well as materials.</source>
+        <translation>اختر الجنود في الثكنات أو المعالجين والفلاسفة في المعبد. يمكنك امتلاك فيلسوفين إجمالًا بمن فيهم من هم قيد التدريب. اختر فيلسوفًا لبحث سبل تطوير المباني. يسير المجنّدون إلى راية التجمّع. يستهلك كل مجنّد مواد وجزءًا من احتياطي المبنى نفسه.</translation>
     </message>
 </context>
 <context>
@@ -7412,6 +7447,64 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>%1 units, %2 types</source>
         <translation>عدد الوحدات: %1، الأنواع: %2</translation>
+    </message>
+    <message>
+        <source>Upgraded · Up to %1 civilians</source>
+        <translation>مطوّر · حتى %1 من المدنيين</translation>
+    </message>
+    <message>
+        <source>Upgraded · +%1% health</source>
+        <translation>مطوّر · +%1% صحة</translation>
+    </message>
+    <message>
+        <source>Basic</source>
+        <translation>أساسي</translation>
+    </message>
+    <message>
+        <source>Basic · Research Housing with a philosopher</source>
+        <translation>أساسي · كلّف فيلسوفًا ببحث الإسكان</translation>
+    </message>
+    <message>
+        <source>Basic · Research Masonry with a philosopher</source>
+        <translation>أساسي · كلّف فيلسوفًا ببحث البناء بالحجر</translation>
+    </message>
+    <message>
+        <source>%1 philosophers</source>
+        <translation>عدد الفلاسفة: %1</translation>
+    </message>
+    <message>
+        <source>Veteran</source>
+        <translation>مخضرم</translation>
+    </message>
+    <message>
+        <source>BASE ATK</source>
+        <translation>الهجوم الأساسي</translation>
+    </message>
+    <message>
+        <source>+%1% health · +%2% damage</source>
+        <translation>+%1% صحة · +%2% ضرر</translation>
+    </message>
+    <message>
+        <source>%1 / %2 XP</source>
+        <translation>%1 / %2 خبرة</translation>
+    </message>
+    <message>
+        <source>Veteran bonuses are active.</source>
+        <translation>مزايا المخضرمين نشطة.</translation>
+    </message>
+    <message>
+        <source>Damage enemy troops to earn XP.
+Veteran bonuses · %1</source>
+        <translation>ألحق الضرر بقوات العدو لكسب الخبرة.
+مزايا المخضرمين · %1</translation>
+    </message>
+    <message>
+        <source>%1 · Veteran</source>
+        <translation>%1 · مخضرم</translation>
+    </message>
+    <message>
+        <source>Veterans %1/%2</source>
+        <translation>المخضرمون %1/%2</translation>
     </message>
 </context>
 <context>
@@ -13750,6 +13843,14 @@ Civilians walk to a barracks with room and add to its reserve.</source>
         <source>Off: this home waits for you. Recruit civilians here and send them to a barracks with Deliver.</source>
         <translation>إيقاف: ينتظرك هذا البيت. جنّد المدنيين هنا وأرسلهم إلى ثكنة بأمر «أوصل».</translation>
     </message>
+    <message>
+        <source>HOME  ·  UPGRADED</source>
+        <translation>منزل  ·  مطوّر</translation>
+    </message>
+    <message>
+        <source>Research Housing with a philosopher to raise up to %1 civilians here.</source>
+        <translation>كلّف فيلسوفًا ببحث الإسكان لتنشئة ما يصل إلى %1 من المدنيين هنا.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionManager</name>
@@ -14054,6 +14155,18 @@ Shift-click queues five, Ctrl-click keeps recruiting</source>
         <source>Healer limit reached (%1 / %2 fielded or in training)</source>
         <translation>بلغت الحد الأقصى للمعالجين (%1 / %2 في الميدان أو قيد التدريب)</translation>
     </message>
+    <message>
+        <source>Healer</source>
+        <translation>معالج</translation>
+    </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>فيلسوف</translation>
+    </message>
+    <message>
+        <source>Philosopher limit reached (%1 / %2 fielded or in training)</source>
+        <translation>بلغت الحد الأقصى للفلاسفة (%1 / %2 في الميدان أو قيد التدريب)</translation>
+    </message>
 </context>
 <context>
     <name>ProductionRallySection</name>
@@ -14081,31 +14194,78 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>ProductionResearchSection</name>
+    <message>
+        <source>RESEARCH</source>
+        <translation>البحث</translation>
+    </message>
+    <message>
+        <source>All upgrades complete</source>
+        <translation>اكتملت جميع التطويرات</translation>
+    </message>
+    <message>
+        <source>Idle · %1</source>
+        <translation>متفرّغون · %1</translation>
+    </message>
+    <message>
+        <source>Studying</source>
+        <translation>يدرس</translation>
+    </message>
+    <message>
+        <source>Housing</source>
+        <translation>الإسكان</translation>
+    </message>
+    <message>
+        <source>Masonry</source>
+        <translation>البناء بالحجر</translation>
+    </message>
+    <message>
+        <source>%1 → %2 civilians per home</source>
+        <translation>%1 ← %2 من المدنيين لكل منزل</translation>
+    </message>
+    <message>
+        <source>Other buildings +%1% HP</source>
+        <translation>المباني الأخرى +%1% صحة</translation>
+    </message>
+    <message>
+        <source>Studying · %1s</source>
+        <translation>يدرس · %1 ث</translation>
+    </message>
+    <message>
+        <source>In progress · %1s</source>
+        <translation>جارٍ · %1 ث</translation>
+    </message>
+    <message>
+        <source>Resume · %1s</source>
+        <translation>استئناف · %1 ث</translation>
+    </message>
+    <message>
+        <source>Study · %1s</source>
+        <translation>بحث · %1 ث</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>Select another idle philosopher or wait for this study to finish.</source>
+        <translation>اختر فيلسوفًا آخر متفرّغًا أو انتظر اكتمال هذا البحث.</translation>
+    </message>
+    <message>
+        <source>Upgrade current and future buildings. Alt+%1</source>
+        <translation>يطوّر المباني الحالية والمستقبلية. Alt+%1</translation>
+    </message>
+    <message>
+        <source>Upgraded</source>
+        <translation>مطوّر</translation>
+    </message>
+    <message>
+        <source>Complete</source>
+        <translation>اكتمل</translation>
+    </message>
+</context>
+<context>
     <name>ProductionTempleSection</name>
-    <message>
-        <source>%1s</source>
-        <translation>%1 ث</translation>
-    </message>
-    <message>
-        <source>TEMPLE</source>
-        <translation>المعبد</translation>
-    </message>
-    <message>
-        <source>The sanctuary of your nation, raised in its own architectural style</source>
-        <translation>حرم أمتك، مشيَّد على طرازها المعماري</translation>
-    </message>
-    <message>
-        <source>Watches over a wide stretch of ground and holds a settlement together</source>
-        <translation>يشرف على رقعة واسعة من الأرض ويشدّ المستوطنة إلى بعضها</translation>
-    </message>
-    <message>
-        <source>TAKE VOWS</source>
-        <translation>نذر العهد</translation>
-    </message>
-    <message>
-        <source>Deliver civilians here to raise the temple&apos;s reserve</source>
-        <translation>سلّم المدنيين هنا لزيادة الاحتياطي للمعبد</translation>
-    </message>
     <message>
         <source>Temple reserve: %1 / %2</source>
         <translation>احتياطي المعبد: %1 / %2</translation>
@@ -14115,12 +14275,68 @@ Right-click to cancel.</source>
         <translation>المعالجون في الميدان أو قيد التدريب: %1 / %2</translation>
     </message>
     <message>
-        <source>Cancel healer training</source>
+        <source>Select a philosopher to research building upgrades.</source>
+        <translation>اختر فيلسوفًا لبحث سبل تطوير المباني.</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>الاحتياطي %1 / %2</translation>
+    </message>
+    <message>
+        <source>%1 · %2s</source>
+        <translation>%1 · %2 ث</translation>
+    </message>
+    <message>
+        <source>reserve</source>
+        <translation>الاحتياطي</translation>
+    </message>
+    <message>
+        <source>Healers automatically tend nearby wounded allies.</source>
+        <translation>يعتني المعالجون تلقائيًا بالحلفاء الجرحى القريبين.</translation>
+    </message>
+    <message>
+        <source>Recruit %1 · %2s</source>
+        <translation>تجنيد %1 · %2 ث</translation>
+    </message>
+    <message>
+        <source>Shift-click to fill available slots. Ctrl-click to repeat.</source>
+        <translation>انقر مع الضغط على Shift لملء الخانات المتاحة، أو مع الضغط على Ctrl للتكرار.</translation>
+    </message>
+    <message>
+        <source>%1 / %2 total</source>
+        <translation>الإجمالي %1 / %2</translation>
+    </message>
+    <message>
+        <source>Philosophers fielded or in training: %1 / %2</source>
+        <translation>الفلاسفة في الميدان أو قيد التدريب: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel philosopher</source>
+        <translation>إلغاء تدريب الفيلسوف</translation>
+    </message>
+    <message>
+        <source>Cancel healer</source>
         <translation>إلغاء تدريب المعالج</translation>
     </message>
     <message>
-        <source>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</source>
-        <translation>ألغِ آخر أمر لتدريب معالج في هذا المعبد وأوقف التدريب المتكرر. يؤدي الإلغاء إلى خسارة تكلفة الأمر.</translation>
+        <source>Cancel</source>
+        <translation>إلغاء</translation>
+    </message>
+    <message>
+        <source>Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.</source>
+        <translation>يلغي آخر أمر يخص هذه الوحدة في هذا المعبد ويوقف تكرار التدريب. لن تُسترد التكلفة.</translation>
+    </message>
+    <message>
+        <source>Deliver civilians to refill the temple reserve.</source>
+        <translation>أرسل مدنيين لتجديد احتياطي المعبد.</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to start research.</source>
+        <translation>اختر فيلسوفًا لبدء البحث.</translation>
+    </message>
+    <message>
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
     </message>
 </context>
 <context>
@@ -14200,6 +14416,10 @@ Right-click to cancel.</source>
     <message>
         <source>Not enough %1 to give.</source>
         <translation>لا يوجد ما يكفي من %1 للعطاء.</translation>
+    </message>
+    <message>
+        <source>Select an idle philosopher and an unfinished project.</source>
+        <translation>اختر فيلسوفًا متفرّغًا ومشروعًا لم يكتمل بعد.</translation>
     </message>
 </context>
 <context>
@@ -15125,6 +15345,14 @@ Right-click to cancel.</source>
     <message>
         <source>the troop limit was reached</source>
         <translation>تم بلوغ الحد الأقصى للقوات</translation>
+    </message>
+    <message>
+        <source>You can field or train up to %1 philosophers.</source>
+        <translation>يمكنك تدريب أو نشر ما يصل إلى %1 من الفلاسفة إجمالًا.</translation>
+    </message>
+    <message>
+        <source>the philosopher limit was reached</source>
+        <translation>تم بلوغ الحد الأقصى للفلاسفة</translation>
     </message>
 </context>
 <context>
@@ -18047,6 +18275,26 @@ Right-click to cancel.</source>
     <message>
         <source>Numidian Javelin Riders</source>
         <translation>فرسان الرماح النوميديون</translation>
+    </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>فيلسوف</translation>
+    </message>
+    <message>
+        <source>Building research</source>
+        <translation>بحوث المباني</translation>
+    </message>
+    <message>
+        <source>For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself.</source>
+        <translation>عند حكماء البحر المتوسط في العصور القديمة، كان البحث عن سبل العيش الكريم يبدأ من المدينة نفسها.</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time.</source>
+        <translation>اختر فيلسوفًا لدراسة الإسكان أو البناء بالحجر. يمكن لفيلسوفين العمل على مشروعين مختلفين في الوقت نفسه.</translation>
+    </message>
+    <message>
+        <source>Unarmed. Keep scholars behind your lines while they work.</source>
+        <translation>أعزل. أبقِ العلماء خلف خطوطك أثناء عملهم.</translation>
     </message>
 </context>
 <context>

@@ -10,6 +10,7 @@
 #include "core/component_gameplay.h"
 #include "core/event_manager.h"
 #include "core/world.h"
+#include "systems/spawn_flare.h"
 #include "units/spawn_type.h"
 
 namespace Game::Systems {
@@ -147,6 +148,10 @@ void BuildingResearch::apply_upgrades(Engine::Core::World& world) const {
                      unit.max_health);
     }
     unit.building_upgraded = true;
+    if (world.presentation_enabled()) {
+      attach_spawn_flare(
+          world, id, unit.spawn_type, Engine::Core::SpawnFlareStyle::Upgrade);
+    }
   }
 }
 

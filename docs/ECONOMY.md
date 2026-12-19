@@ -25,9 +25,8 @@ builders reap grain or slaughter sheep ──► food
   The game is light-hearted, so the slaughter is slapstick: a mallet, a dizzy
   sheep, orbiting stars.
 - **Homes** spend food to raise civilians, six over a home's lifetime or nine
-  with Housing. A
-  civilian walks to the nearest barracks with room on their own, and adds a
-  household to its **reserve**: 18 men for a Roman, 12 for a Carthaginian.
+  with Housing. Each civilian walks to the nearest barracks with room and adds
+  a household to its **reserve**. Rome gains 18 men and Carthage gains 12.
 - **Barracks** spend reserve to recruit. A squad costs as many men as it fields,
   so a Roman legionary squad of eighteen costs eighteen men of reserve, plus
   resources.
@@ -52,8 +51,13 @@ in training and in queues. Healers have a separate limit.
 
 Each philosopher can study one subject at a time. Two philosophers can study
 different subjects together. If a philosopher falls, select another and choose
-**Resume**. Completed upgrades last for the match. Look for the pennant on
-upgraded buildings.
+**Resume**. Completed upgrades last for the match.
+
+A Roman philosopher carries a scroll and wears a white robe with a crimson
+sash. Look for a tall headwrap and a writing tablet in Carthage. When Housing
+finishes, homes gain a second floor. Roman homes have tiled roofs and
+Carthaginian homes have striped canopies. Masonry adds stone reinforcements
+to other buildings.
 
 ## One unit: men
 

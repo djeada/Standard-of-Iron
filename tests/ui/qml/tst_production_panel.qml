@@ -77,6 +77,7 @@ TestCase {
 
         property string cancelledType: ""
         property int philosopherCount: 1
+        property string templeNation: "roman_republic"
 
         function has_selected_type(type) {
             return type === "temple";
@@ -97,7 +98,7 @@ TestCase {
                 "build_time": 40,
                 "manpower_available": 10,
                 "max_units": 20,
-                "nation_id": "roman_republic"
+                "nation_id": templeNation
             };
         }
 
@@ -145,6 +146,15 @@ TestCase {
         var portraits = testCase.collect(cards[0], "recruitPortraitImage");
         compare(portraits.length, 1);
         tryCompare(portraits[0], "status", Image.Ready);
+        verify(portraits[0].source.toString().endsWith("philosopher_rome.png"));
+        var shortcut = findChild(panel, "templeHotkey_philosopher");
+        compare(shortcut.text, "Alt+2");
+        verify(shortcut.mapToItem(panel, 0, 0).x >= portraits[0].mapToItem(panel, portraits[0].width, 0).x);
+        templeProduction.templeNation = "carthage";
+        panel.selection_tick++;
+        tryCompare(portraits[0], "status", Image.Ready);
+        verify(portraits[0].source.toString().endsWith("philosopher_cartaghe.png"));
+        templeProduction.templeNation = "roman_republic";
         verify(cards[0].tooltip_text.includes("research building upgrades"));
         var hint = testCase.collect(panel, "templeResearchHint")[0];
         verify(hint.mapToItem(panel, 0, hint.height).y <= panel.height - Metrics.space8, "The narrow temple panel clips the research hint");
@@ -254,6 +264,41 @@ TestCase {
         verify(panel.trigger_hotkey_slot(1, false));
         compare(philosopherProduction.requested, "masonry");
         panel.destroy();
+    }
+
+    function test_research_finishes_in_place_and_does_not_repeat() {
+        failOnWarning(/Unable to assign|TypeError|ReferenceError|Binding loop/);
+        philosopherProduction.housing = {
+            "active": true,
+            "selected": true,
+            "complete": false,
+            "elapsed": 29
+        };
+        var panel = makePanel(philosopherProduction, null, fundedPlayer, 340, 190);
+        var upgrade = findChild(panel, "researchUpgrade_housing");
+        var progress = findChild(panel, "researchProgress_housing");
+        var masonry = findChild(panel, "researchButton_masonry");
+        var result = findChild(panel, "researchComplete_housing");
+        verify(!upgrade.running);
+        var before = masonry.mapToItem(panel, 0, 0).y;
+        philosopherProduction.housing = {
+            "active": false,
+            "complete": true,
+            "elapsed": 30
+        };
+        panel.selection_tick++;
+        compare(upgrade.running, !Motion.reducedMotion);
+        compare(progress.value, 1);
+        tryCompare(result, "visible", true);
+        tryCompare(upgrade, "running", false);
+        fuzzyCompare(masonry.mapToItem(panel, 0, 0).y, before, 1);
+        panel.selection_tick++;
+        verify(!upgrade.running);
+        panel.destroy();
+        var reopened = makePanel(philosopherProduction, null, fundedPlayer, 340, 190);
+        verify(!findChild(reopened, "researchUpgrade_housing").running);
+        verify(findChild(reopened, "researchComplete_housing").visible);
+        reopened.destroy();
     }
 
     function test_an_empty_model_assigns_nothing_undefined_to_a_bool() {

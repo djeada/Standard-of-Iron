@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtTest 1.15
+import StandardOfIron.Core 1.0 as Core
 import StandardOfIron.Design 1.0
 
 TestCase {
@@ -224,6 +225,7 @@ TestCase {
                     "typeKey": "archer",
                     "count": 1
                 }]);
+        groups[0].unitId = "4294967298";
         groups[0].combatXp = 125;
         groups[0].veteranXp = 500;
         groups[0].veteranCount = 0;
@@ -239,12 +241,62 @@ TestCase {
         compare(badge.text, "Basic");
         var promoted = Object.assign({}, groups[0]);
         promoted.veteranCount = 1;
+        promoted.combatXp = 500;
         summary.groups = [promoted];
-        verify(!bar.visible);
+        var upgrade = findChild(summary, "selectionUpgrade");
+        compare(upgrade.running, !Motion.reducedMotion);
+        if (!Motion.reducedMotion) {
+            compare(bar.value, 1);
+            verify(bar.visible);
+        }
+        tryCompare(bar, "visible", false);
         verify(badge.text.indexOf("Veteran") >= 0);
         verify(details.text.indexOf("+15%") >= 0);
         verify(details.text.indexOf("+10%") >= 0);
+        tryCompare(upgrade, "running", false);
+        summary.groups = [Object.assign({}, promoted, {
+                    "health": 0.6
+                })];
+        verify(!upgrade.running, "Damage must not replay a promotion");
         summary.destroy();
+    }
+
+    function test_switching_between_archers_never_replays_promotion() {
+        var basic = makeGroups([{
+                    "typeKey": "archer",
+                    "count": 1
+                }])[0];
+        basic = Object.assign({}, basic, {
+                "unitId": "9007199254740992",
+                "combatXp": 200,
+                "veteranXp": 500,
+                "veteranCount": 0,
+                "healthBonusPercent": 15,
+                "damageBonusPercent": 10
+            });
+        var other = Object.assign({}, basic, {
+                "unitId": "9007199254740993",
+                "combatXp": 500,
+                "veteranCount": 1
+            });
+        var summary = makeSummary(1, [basic]);
+        var upgrade = findChild(summary, "selectionUpgrade");
+        summary.groups = [other];
+        verify(!upgrade.running);
+        verify(summary.showVeteran);
+        summary.groups = [basic];
+        var saved = Core.UiPreferences.reducedMotion;
+        try {
+            Core.UiPreferences.reducedMotion = true;
+            summary.groups = [Object.assign({}, other, {
+                        "unitId": basic.unitId
+                    })];
+            verify(!upgrade.running, "Reduced motion must skip the upgrade sweep");
+            verify(summary.showVeteran);
+        } finally {
+            Core.UiPreferences.reducedMotion = saved;
+            summary.destroy();
+        }
     }
 
     function test_roster_marks_groups_that_contain_veterans() {
@@ -279,12 +331,18 @@ TestCase {
         summary.inspected = Object.assign({}, home, {
                 "buildingUpgraded": true
             });
-        verify(tier.text.indexOf("9 civilians") >= 0);
+        var upgrade = findChild(summary, "selectionUpgrade");
+        compare(upgrade.running, !Motion.reducedMotion);
+        tryVerify(function () {
+                return tier.text.indexOf("9 civilians") >= 0;
+            });
         summary.inspected = Object.assign({}, home, {
+                "id": 43,
                 "typeKey": "barracks",
                 "buildingUpgraded": true,
                 "masonryHealthPercent": 25
             });
+        verify(!upgrade.running);
         verify(tier.text.indexOf("+25%") >= 0);
         summary.destroy();
     }

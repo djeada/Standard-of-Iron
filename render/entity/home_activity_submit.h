@@ -39,7 +39,8 @@ void submit_home_activity(const DrawContext& ctx,
                           ISubmitter& out,
                           bool carthage,
                           const HomeActivityPlan& plan,
-                          const HomeSmokeAnchor& anchor);
+                          const HomeSmokeAnchor& anchor,
+                          bool tenement = false);
 
 void submit_home_activity(const DrawContext& ctx, ISubmitter& out, bool carthage);
 

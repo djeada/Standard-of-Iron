@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "game/visuals/building_asset_key.h"
+#include "render/entity/building_upgrade.h"
 #include "render/entity/dock_authoring.h"
 #include "render/entity/farm_field.h"
 #include "render/entity/home_yard.h"
@@ -242,6 +243,7 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
         out, std::string(look->slug), *look->palette, *look->geometry, look->timber);
   }
 
+  add_building_upgrade_descriptions(out);
   return out;
 }
 

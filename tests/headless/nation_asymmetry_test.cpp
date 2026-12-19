@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "game/core/component_economy.h"
+#include "game/core/component_presentation.h"
 #include "game/core/event_manager.h"
 #include "game/core/world.h"
 #include "game/formation/army_formation_registry.h"
@@ -496,10 +497,16 @@ TEST_F(NationAsymmetryTest, CombatExperienceCountsHealthLostAndPromotesOnce) {
   EXPECT_EQ(restored->get_component<UnitComponent>()->combat_xp, 15);
 
   auto* target = world().get_entity(fresh);
+  world().set_presentation_enabled(true);
   apply_unit_damage(&world(), target, threshold - 16, archer);
+  EXPECT_FALSE(world().has<Engine::Core::ProductionCompletionComponent>(archer));
   EXPECT_EQ(unit->combat_xp, threshold - 1);
   EXPECT_EQ(unit->max_health, base_health);
   apply_unit_damage(&world(), target, 8, archer);
+  auto* reveal = world().try_get<Engine::Core::ProductionCompletionComponent>(archer);
+  ASSERT_NE(reveal, nullptr);
+  EXPECT_EQ(reveal->style, Engine::Core::SpawnFlareStyle::Upgrade);
+  reveal->remaining = 0.25F;
   EXPECT_TRUE(unit->is_veteran());
   EXPECT_EQ(unit->combat_xp, threshold);
   EXPECT_EQ(unit->max_health, std::lround(base_health * 1.15F));
@@ -509,6 +516,7 @@ TEST_F(NationAsymmetryTest, CombatExperienceCountsHealthLostAndPromotesOnce) {
                   1.1F);
 
   apply_unit_damage(&world(), target, threshold, archer);
+  EXPECT_FLOAT_EQ(reveal->remaining, 0.25F);
   EXPECT_EQ(unit->rank, 1);
   EXPECT_EQ(unit->max_health, std::lround(base_health * 1.15F));
   EXPECT_EQ(unit->combat_xp, threshold);

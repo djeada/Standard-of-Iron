@@ -18,6 +18,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_geometry_audit.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_render_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_torches.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_upgrade.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_worksite.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/carried_load_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/catapult_renderer.cpp
@@ -138,7 +139,9 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/tenement_roof.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/wall_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/sepulcher/barracks_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/philosopher_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/production_completion_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/upgrade_effect.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/registry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/rig_dsl/rig_interpreter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/rpg_telegraph_renderer.cpp

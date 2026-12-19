@@ -211,6 +211,14 @@
         <source>Being ferried across the river. It takes no orders until it lands.</source>
         <translation>Переправляется через реку. Не принимает приказов, пока не высадится.</translation>
     </message>
+    <message>
+        <source>Researching</source>
+        <translation>Ведёт исследование</translation>
+    </message>
+    <message>
+        <source>Studying a building upgrade for your settlements.</source>
+        <translation>Исследует улучшение зданий для ваших поселений.</translation>
+    </message>
 </context>
 <context>
     <name>AllyAppealPanel</name>
@@ -552,6 +560,21 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
         <translation>Для управления осадной машиной осталось слишком мало строителей. Ресурсы, потраченные на строительство, возвращены.</translation>
+    </message>
+</context>
+<context>
+    <name>BuildingResearch</name>
+    <message>
+        <source>Housing complete. Each home can now raise %1 civilians.</source>
+        <translation>Жилищное строительство изучено. Теперь в каждом доме можно вырастить %1 мирных жителей.</translation>
+    </message>
+    <message>
+        <source>Masonry complete. Buildings other than homes gain %1% health.</source>
+        <translation>Каменная кладка изучена. Все здания, кроме домов, получают +%1% к здоровью.</translation>
+    </message>
+    <message>
+        <source>Research paused. Select another philosopher to resume.</source>
+        <translation>Исследование приостановлено. Выберите другого философа, чтобы продолжить.</translation>
     </message>
 </context>
 <context>
@@ -4028,10 +4051,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Покупает и продаёт ресурсы за золото.</translation>
     </message>
     <message>
-        <source>Watches over a wide stretch of ground, holds a settlement together, and takes in healers.</source>
-        <translation>Смотрит за широкой полосой земли, скрепляет поселение и принимает целителей.</translation>
-    </message>
-    <message>
         <source>Blocks enemy movement.</source>
         <translation>Перекрывает движение врага.</translation>
     </message>
@@ -4199,6 +4218,14 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Accepts gathered goods and heals troops resting inside.</source>
         <translation>Принимает собранные ресурсы и лечит отряды, которые отдыхают внутри.</translation>
     </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>Философ</translation>
+    </message>
+    <message>
+        <source>Trains healers to tend the wounded and philosophers to research building upgrades.</source>
+        <translation>Обучает целителей для помощи раненым и философов для изучения улучшений зданий.</translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4209,14 +4236,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Builders: %1 (%2 idle). Placing a structure sends every selected builder to the site.</source>
         <translation>Строителей: %1 (без дела: %2). Постановка здания отправляет на площадку всех выделенных строителей.</translation>
-    </message>
-    <message>
-        <source>Recruiting draws on the reserve held by each barracks.</source>
-        <translation>Набор черпает из резерва, который держат казармы.</translation>
-    </message>
-    <message>
-        <source>Manpower %1 / %2. A Home raises civilians for %3 food each; walking a civilian into a barracks adds %4 reserve. Farms ripen every %5s and sheep yield %6 food.</source>
-        <translation>Людской запас %1 / %2. Дом растит гражданских по %3 еды за каждого; приведённый в казармы гражданский добавляет %4 резерва. Фермы созревают каждые %5 с, овцы дают %6 еды.</translation>
     </message>
     <message>
         <source>Needs a home</source>
@@ -4255,10 +4274,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Закрыть руководство по хозяйству</translation>
     </message>
     <message>
-        <source>Gather with builders, spend what they bring on structures, recruit from a barracks, and keep both running.</source>
-        <translation>Собирайте строителями, тратьте принесённое на постройки, нанимайте в казармах и следите, чтобы и то и другое шло без остановки.</translation>
-    </message>
-    <message>
         <source>WHAT EACH RESOURCE IS FOR</source>
         <translation>ДЛЯ ЧЕГО НУЖЕН КАЖДЫЙ РЕСУРС</translation>
     </message>
@@ -4275,16 +4290,36 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>%1 — %2 · %3 с</translation>
     </message>
     <message>
-        <source>WHAT A BARRACKS CAN RECRUIT</source>
-        <translation>КОГО МОГУТ НАНЯТЬ КАЗАРМЫ</translation>
-    </message>
-    <message>
-        <source>%1 — %2 reserve, %3 · %4s</source>
-        <translation>%1 — %2 резерва, %3 · %4 с</translation>
-    </message>
-    <message>
         <source>Back to the battle</source>
         <translation>Вернуться в бой</translation>
+    </message>
+    <message>
+        <source>Recruiting draws on the reserve held by each barracks or temple.</source>
+        <translation>При наборе казармы и храмы расходуют собственный резерв.</translation>
+    </message>
+    <message>
+        <source>Manpower %1 / %2. Each home can raise up to %7 civilians for %3 food each. Deliver one to a barracks or temple for %4 reserve. Farms ripen every %5s and sheep yield %6 food.</source>
+        <translation>Люди %1 / %2. В каждом доме можно вырастить до %7 мирных жителей, затратив по %3 ед. еды на каждого. Отправьте жителя в казармы или храм, чтобы пополнить резерв на %4. Урожай созревает каждые %5 с, а каждая овца даёт %6 ед. еды.</translation>
+    </message>
+    <message>
+        <source>Needs a temple</source>
+        <translation>Нужен храм</translation>
+    </message>
+    <message>
+        <source>Not enough reserve at the temple</source>
+        <translation>В храме не хватает резерва</translation>
+    </message>
+    <message>
+        <source>Gather with builders, recruit troops at a barracks and train healers and philosophers at a temple.</source>
+        <translation>Собирайте ресурсы с помощью строителей, набирайте войска в казармах и обучайте целителей и философов в храме.</translation>
+    </message>
+    <message>
+        <source>RECRUITMENT</source>
+        <translation>НАБОР</translation>
+    </message>
+    <message>
+        <source>%1 · %2 — %3 reserve, %4 · %5s</source>
+        <translation>%1 · %2 — %3 из резерва, %4 · %5 с</translation>
     </message>
 </context>
 <context>
@@ -6859,10 +6894,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Что делает каждая постройка</translation>
     </message>
     <message>
-        <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and take in healers. Walls and gates shape the field; gates open for your own troops.</source>
-        <translation>Казармы нанимают воинов и держат ваш склад. Дома растят семьи и гражданских. Фермы выращивают зерно, которое строители жнут на еду. Оборонительные башни стреляют по всему в пределах досягаемости. Рынки торгуют. Храмы укрепляют дух и принимают целителей. Стены и ворота лепят поле; ворота открываются вашим отрядам.</translation>
-    </message>
-    <message>
         <source>Repair and dismantle</source>
         <translation>Ремонт и разбор</translation>
     </message>
@@ -6873,10 +6904,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Recruiting</source>
         <translation>Набор</translation>
-    </message>
-    <message>
-        <source>Left-click a barracks and pick a soldier; healers take their vows at a temple instead. Recruits queue up to five deep and march out to the rally flag. Each costs reserve from the building&apos;s own pool as well as materials.</source>
-        <translation>Щёлкните левой по казармам и выберите воина; целители дают обеты в храме. В очереди может стоять до пяти новобранцев; готовые выходят к знамени сбора. Каждый стоит резерва из собственного запаса постройки, а также материалов.</translation>
     </message>
     <message>
         <source>Reserve</source>
@@ -7037,6 +7064,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Hide tutorial card</source>
         <translation>Скрыть карточку обучения</translation>
+    </message>
+    <message>
+        <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and train healers and philosophers. Walls and gates shape the field; gates open for your own troops.</source>
+        <translation>В казармах набирают солдат и хранят припасы. В домах живут семьи и растут мирные жители. На фермах строители собирают зерно для пропитания. Оборонительные башни обстреливают всё в пределах досягаемости. На рынках ведётся торговля. Храмы укрепляют боевой дух и обучают целителей и философов. Стены и ворота меняют поле боя. Ворота открываются для ваших войск.</translation>
+    </message>
+    <message>
+        <source>Choose soldiers at a barracks or healers and philosophers at a temple. You can have two philosophers in total, including those in training. Select a philosopher to research building upgrades. Recruits march out to the rally flag. Each costs reserve from the building&apos;s own pool as well as materials.</source>
+        <translation>Выберите солдат в казармах или целителей и философов в храме. Всего у вас может быть два философа, включая тех, кто ещё учится. Выберите философа, чтобы изучать улучшения зданий. Новобранцы идут к знамени сбора. На каждого тратятся материалы и часть резерва этого здания.</translation>
     </message>
 </context>
 <context>
@@ -7394,6 +7429,64 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>%1 units, %2 types</source>
         <translation>Бойцов: %1, типов: %2</translation>
+    </message>
+    <message>
+        <source>Upgraded · Up to %1 civilians</source>
+        <translation>Улучшено · До %1 мирных жителей</translation>
+    </message>
+    <message>
+        <source>Upgraded · +%1% health</source>
+        <translation>Улучшено · +%1% здоровья</translation>
+    </message>
+    <message>
+        <source>Basic</source>
+        <translation>Обычный</translation>
+    </message>
+    <message>
+        <source>Basic · Research Housing with a philosopher</source>
+        <translation>Обычный · Поручите философу изучить жилищное строительство</translation>
+    </message>
+    <message>
+        <source>Basic · Research Masonry with a philosopher</source>
+        <translation>Обычный · Поручите философу изучить каменную кладку</translation>
+    </message>
+    <message>
+        <source>%1 philosophers</source>
+        <translation>Философы: %1</translation>
+    </message>
+    <message>
+        <source>Veteran</source>
+        <translation>Ветеран</translation>
+    </message>
+    <message>
+        <source>BASE ATK</source>
+        <translation>БАЗ. АТК</translation>
+    </message>
+    <message>
+        <source>+%1% health · +%2% damage</source>
+        <translation>+%1% здоровья · +%2% урона</translation>
+    </message>
+    <message>
+        <source>%1 / %2 XP</source>
+        <translation>%1 / %2 опыта</translation>
+    </message>
+    <message>
+        <source>Veteran bonuses are active.</source>
+        <translation>Бонусы ветерана действуют.</translation>
+    </message>
+    <message>
+        <source>Damage enemy troops to earn XP.
+Veteran bonuses · %1</source>
+        <translation>Наносите урон вражеским войскам, чтобы получать опыт.
+Бонусы ветерана · %1</translation>
+    </message>
+    <message>
+        <source>%1 · Veteran</source>
+        <translation>%1 · Ветеран</translation>
+    </message>
+    <message>
+        <source>Veterans %1/%2</source>
+        <translation>Ветераны %1/%2</translation>
     </message>
 </context>
 <context>
@@ -13732,6 +13825,14 @@ Civilians walk to a barracks with room and add to its reserve.</source>
         <source>Off: this home waits for you. Recruit civilians here and send them to a barracks with Deliver.</source>
         <translation>Выкл.: этот дом ждёт вас. Набирайте здесь жителей и отправляйте их в казарму командой «Доставить».</translation>
     </message>
+    <message>
+        <source>HOME  ·  UPGRADED</source>
+        <translation>ДОМ  ·  УЛУЧШЕН</translation>
+    </message>
+    <message>
+        <source>Research Housing with a philosopher to raise up to %1 civilians here.</source>
+        <translation>Поручите философу изучить жилищное строительство, чтобы вырастить здесь до %1 мирных жителей.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionManager</name>
@@ -14033,6 +14134,18 @@ Shift+щелчок ставит в очередь пять, Ctrl+щелчок п
         <source>Healer limit reached (%1 / %2 fielded or in training)</source>
         <translation>Достигнут лимит целителей (%1 / %2 в строю или на обучении)</translation>
     </message>
+    <message>
+        <source>Healer</source>
+        <translation>Целитель</translation>
+    </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>Философ</translation>
+    </message>
+    <message>
+        <source>Philosopher limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Достигнут предел числа философов (%1 / %2 на службе или на обучении)</translation>
+    </message>
 </context>
 <context>
     <name>ProductionRallySection</name>
@@ -14060,46 +14173,149 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>ProductionResearchSection</name>
+    <message>
+        <source>RESEARCH</source>
+        <translation>ИССЛЕДОВАНИЯ</translation>
+    </message>
+    <message>
+        <source>All upgrades complete</source>
+        <translation>Все улучшения завершены</translation>
+    </message>
+    <message>
+        <source>Idle · %1</source>
+        <translation>Свободны · %1</translation>
+    </message>
+    <message>
+        <source>Studying</source>
+        <translation>Изучает</translation>
+    </message>
+    <message>
+        <source>Housing</source>
+        <translation>Жилищное строительство</translation>
+    </message>
+    <message>
+        <source>Masonry</source>
+        <translation>Каменная кладка</translation>
+    </message>
+    <message>
+        <source>%1 → %2 civilians per home</source>
+        <translation>%1 → %2 мирных жителей на дом</translation>
+    </message>
+    <message>
+        <source>Other buildings +%1% HP</source>
+        <translation>Другие здания +%1% здоровья</translation>
+    </message>
+    <message>
+        <source>Studying · %1s</source>
+        <translation>Изучает · %1 с</translation>
+    </message>
+    <message>
+        <source>In progress · %1s</source>
+        <translation>В работе · %1 с</translation>
+    </message>
+    <message>
+        <source>Resume · %1s</source>
+        <translation>Продолжить · %1 с</translation>
+    </message>
+    <message>
+        <source>Study · %1s</source>
+        <translation>Изучить · %1 с</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>Select another idle philosopher or wait for this study to finish.</source>
+        <translation>Выберите другого свободного философа или дождитесь завершения исследования.</translation>
+    </message>
+    <message>
+        <source>Upgrade current and future buildings. Alt+%1</source>
+        <translation>Улучшает существующие и будущие здания. Alt+%1</translation>
+    </message>
+    <message>
+        <source>Upgraded</source>
+        <translation>Улучшено</translation>
+    </message>
+    <message>
+        <source>Complete</source>
+        <translation>Готово</translation>
+    </message>
+</context>
+<context>
     <name>ProductionTempleSection</name>
-    <message>
-        <source>%1s</source>
-        <translation>%1 с</translation>
-    </message>
-    <message>
-        <source>TEMPLE</source>
-        <translation>ХРАМ</translation>
-    </message>
-    <message>
-        <source>The sanctuary of your nation, raised in its own architectural style</source>
-        <translation>Святыня вашего народа, возведённая в его собственном стиле</translation>
-    </message>
-    <message>
-        <source>Watches over a wide stretch of ground and holds a settlement together</source>
-        <translation>Смотрит за широкой полосой земли и скрепляет поселение</translation>
-    </message>
-    <message>
-        <source>TAKE VOWS</source>
-        <translation>ПРИНЯТЬ ОБЕТ</translation>
-    </message>
     <message>
         <source>Temple reserve: %1 / %2</source>
         <translation>Резерв храма: %1 / %2</translation>
-    </message>
-    <message>
-        <source>Deliver civilians here to raise the temple&apos;s reserve</source>
-        <translation>Доставляйте сюда гражданских, чтобы поднять резерв храма</translation>
     </message>
     <message>
         <source>Healers fielded or in training: %1 / %2</source>
         <translation>Целители в строю или на обучении: %1 / %2</translation>
     </message>
     <message>
-        <source>Cancel healer training</source>
+        <source>Select a philosopher to research building upgrades.</source>
+        <translation>Выберите философа, чтобы изучать улучшения зданий.</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>Резерв %1 / %2</translation>
+    </message>
+    <message>
+        <source>%1 · %2s</source>
+        <translation>%1 · %2 с</translation>
+    </message>
+    <message>
+        <source>reserve</source>
+        <translation>резерв</translation>
+    </message>
+    <message>
+        <source>Healers automatically tend nearby wounded allies.</source>
+        <translation>Целители автоматически лечат раненых союзников поблизости.</translation>
+    </message>
+    <message>
+        <source>Recruit %1 · %2s</source>
+        <translation>Нанять: %1 · %2 с</translation>
+    </message>
+    <message>
+        <source>Shift-click to fill available slots. Ctrl-click to repeat.</source>
+        <translation>Shift и щелчок заполняют свободные места. Ctrl и щелчок включают повтор.</translation>
+    </message>
+    <message>
+        <source>%1 / %2 total</source>
+        <translation>Всего %1 / %2</translation>
+    </message>
+    <message>
+        <source>Philosophers fielded or in training: %1 / %2</source>
+        <translation>Философы на службе или обучении: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel philosopher</source>
+        <translation>Отменить обучение философа</translation>
+    </message>
+    <message>
+        <source>Cancel healer</source>
         <translation>Отменить обучение целителя</translation>
     </message>
     <message>
-        <source>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</source>
-        <translation>Отменяет последний заказ на обучение целителя в этом храме и выключает повторное обучение. Затраты на отменённый заказ теряются.</translation>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.</source>
+        <translation>Отменяет последний заказ на эту единицу в этом храме и отключает повтор обучения. Затраты не возмещаются.</translation>
+    </message>
+    <message>
+        <source>Deliver civilians to refill the temple reserve.</source>
+        <translation>Отправьте мирных жителей, чтобы пополнить резерв храма.</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to start research.</source>
+        <translation>Выберите философа, чтобы начать исследование.</translation>
+    </message>
+    <message>
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
     </message>
 </context>
 <context>
@@ -14179,6 +14395,10 @@ Right-click to cancel.</source>
     <message>
         <source>Not enough %1 to give.</source>
         <translation>Недостаточно ресурса «%1», чтобы дать.</translation>
+    </message>
+    <message>
+        <source>Select an idle philosopher and an unfinished project.</source>
+        <translation>Выберите свободного философа и незаконченный проект.</translation>
     </message>
 </context>
 <context>
@@ -15104,6 +15324,14 @@ Right-click to cancel.</source>
     <message>
         <source>the troop limit was reached</source>
         <translation>достигнут лимит войск</translation>
+    </message>
+    <message>
+        <source>You can field or train up to %1 philosophers.</source>
+        <translation>На службе или обучении может быть до %1 философов.</translation>
+    </message>
+    <message>
+        <source>the philosopher limit was reached</source>
+        <translation>достигнут предел числа философов</translation>
     </message>
 </context>
 <context>
@@ -18020,6 +18248,26 @@ Right-click to cancel.</source>
     <message>
         <source>Numidian Javelin Riders</source>
         <translation>Нумидийские всадники с дротиками</translation>
+    </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>Философ</translation>
+    </message>
+    <message>
+        <source>Building research</source>
+        <translation>Исследование зданий</translation>
+    </message>
+    <message>
+        <source>For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself.</source>
+        <translation>Для мыслителей древнего Средиземноморья размышления о хорошей жизни начинались с самого города.</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time.</source>
+        <translation>Выберите философа для изучения жилищного строительства или каменной кладки. Два философа могут одновременно работать над разными проектами.</translation>
+    </message>
+    <message>
+        <source>Unarmed. Keep scholars behind your lines while they work.</source>
+        <translation>Без оружия. Пока учёные работают, держите их в тылу.</translation>
     </message>
 </context>
 <context>

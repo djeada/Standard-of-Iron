@@ -156,7 +156,15 @@ auto SelectedUnitsModel::grouped_by_type() const -> QVariantList {
   }
   auto groups = App::Models::group_selection_by_type(units);
   m_activity_dwell.settle(groups);
-  return App::Models::selection_groups_to_variant(groups);
+  auto result = App::Models::selection_groups_to_variant(groups);
+  if (m_ids.size() == 1 && result.size() == 1) {
+    // Switching between two squads of the same type is not a promotion.
+    // Keep the entire entity generation when QML compares successive snapshots.
+    auto single = result.first().toMap();
+    single[QStringLiteral("unitId")] = QString::number(m_ids.front());
+    result.first() = single;
+  }
+  return result;
 }
 
 void SelectedUnitsModel::refresh() {

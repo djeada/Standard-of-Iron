@@ -98,6 +98,11 @@ a squad preserves its experience and rank in both halves. Roman swordsmen
 can also earn their first rank by surviving two battles and a second rank by
 surviving four. Earning the first rank both ways gives the bonus only once.
 
+A gold double chevron rises over a newly promoted squad. Once it fades,
+look for the new equipment. Roman infantry wear red crests and Carthaginian
+infantry wear turquoise plumes. Select a squad to see its experience or
+veteran rank.
+
 ### Specials
 
 - **Siege engines** batter structures from range and take triple damage from

@@ -140,6 +140,7 @@ TEST(SelectedUnitsModel, ASelectedUnitPromotesInPlaceAndJoinsTheVeteranCount) {
   fixture.model->refresh();
   const auto basic = fixture.model->grouped_by_type().first().toMap();
   EXPECT_FALSE(fixture.role_of(0, SelectedUnitsModel::VeteranRole).toBool());
+  EXPECT_EQ(basic.value("unitId").toString(), QString::number(archer->get_id()));
   EXPECT_EQ(basic.value("combatXp").toInt(), 125);
   EXPECT_EQ(basic.value("veteranXp").toInt(), unit->k_veteran_xp);
 
@@ -147,6 +148,7 @@ TEST(SelectedUnitsModel, ASelectedUnitPromotesInPlaceAndJoinsTheVeteranCount) {
   fixture.model->refresh();
   EXPECT_TRUE(fixture.role_of(0, SelectedUnitsModel::VeteranRole).toBool());
   const auto veteran = fixture.model->grouped_by_type().first().toMap();
+  EXPECT_EQ(veteran.value("unitId"), basic.value("unitId"));
   EXPECT_EQ(veteran.value("healthBonusPercent").toInt(), 15);
   EXPECT_EQ(veteran.value("damageBonusPercent").toInt(), 10);
 
@@ -154,6 +156,7 @@ TEST(SelectedUnitsModel, ASelectedUnitPromotesInPlaceAndJoinsTheVeteranCount) {
   fixture.model->refresh();
   const auto mixed = fixture.model->grouped_by_type().first().toMap();
   EXPECT_EQ(mixed.value("veteranCount").toInt(), 1);
+  EXPECT_FALSE(mixed.contains("unitId"));
   EXPECT_FALSE(mixed.contains("combatXp"));
 }
 

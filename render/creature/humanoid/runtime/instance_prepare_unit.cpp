@@ -1,5 +1,7 @@
+#include "render/creature/humanoid/asset/veteran_regalia.h"
 #include "render/creature/humanoid/runtime/instance_prepare_stages.h"
 #include "render/frame/entity_appearance.h"
+#include "render/frame/upgrade_transition.h"
 
 namespace Render::Humanoid {
 
@@ -200,13 +202,19 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
 
   HumanoidVariant variant;
   owner.get_variant(ctx, seed, variant);
+  float promotion = 0.0F;
   if (unit_comp != nullptr && unit_comp->is_veteran()) {
-    // Polish the fittings in the per-instance palette so the batch can share
-    // the same rig and keep the original national uniform and team colours.
+    promotion = Render::upgrade_progress(ctx.entity);
+    // Warm the fittings first. Quantize the blend so a promotion does not
+    // insert a new colour table into the cache on every frame.
+    const float t = std::round(std::min(1.0F, promotion * 3.0F) * 8.0F) / 8.0F;
     auto& palette = variant.palette;
-    palette.metal = palette.metal * 0.35F + Render::k_gilt * 0.65F;
-    palette.leather = palette.leather * 0.72F + Render::k_gilt * 0.28F;
-    palette.leather_dark *= 0.84F;
+    palette.metal += (Render::k_gilt - palette.metal) * (0.87F * t);
+    palette.leather += (Render::k_gilt - palette.leather) * (0.32F * t);
+    // Some loadouts already use all 32 roles. Share the new cloth colour
+    // with the belt trim, leaving both player-colour roles untouched.
+    palette.leather_dark +=
+        (veteran_dye(unit_comp->nation_id) - palette.leather_dark) * t;
   }
   if (ctx.has_facial_hair_override) {
     variant.facial_hair.style = ctx.facial_hair_override;
@@ -287,6 +295,7 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
   snapshot.is_mounted_spawn = is_mounted_spawn;
   snapshot.has_entity_death = has_entity_death;
   snapshot.has_shared_formation_layout = has_shared_formation_layout;
+  snapshot.promotion = promotion;
   snapshot.variant = variant;
   snapshot.visual_spec = visual_spec;
   snapshot.height_scale = height_scale;

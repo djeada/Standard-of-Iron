@@ -211,6 +211,14 @@
         <source>Being ferried across the river. It takes no orders until it lands.</source>
         <translation>Nehrin karşısına taşınıyor. Karaya çıkana kadar emir almaz.</translation>
     </message>
+    <message>
+        <source>Researching</source>
+        <translation>Araştırıyor</translation>
+    </message>
+    <message>
+        <source>Studying a building upgrade for your settlements.</source>
+        <translation>Yerleşimlerin için bir bina geliştirmesi araştırıyor.</translation>
+    </message>
 </context>
 <context>
     <name>AllyAppealPanel</name>
@@ -552,6 +560,21 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Too few builders remained to crew the siege engine. Its cost was refunded.</source>
         <translation>Kuşatma aracını kullanmak için yeterli inşaatçı kalmadı. İnşaat maliyeti iade edildi.</translation>
+    </message>
+</context>
+<context>
+    <name>BuildingResearch</name>
+    <message>
+        <source>Housing complete. Each home can now raise %1 civilians.</source>
+        <translation>Konut araştırması tamamlandı. Artık her ev %1 sivil yetiştirebilir.</translation>
+    </message>
+    <message>
+        <source>Masonry complete. Buildings other than homes gain %1% health.</source>
+        <translation>Taş işçiliği araştırması tamamlandı. Evler dışındaki binaların canı %%1 arttı.</translation>
+    </message>
+    <message>
+        <source>Research paused. Select another philosopher to resume.</source>
+        <translation>Araştırma duraklatıldı. Sürdürmek için başka bir filozof seç.</translation>
     </message>
 </context>
 <context>
@@ -4026,10 +4049,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Altın karşılığında kaynak alıp satar.</translation>
     </message>
     <message>
-        <source>Watches over a wide stretch of ground, holds a settlement together, and takes in healers.</source>
-        <translation>Geniş bir araziyi gözetler, yerleşimi bir arada tutar ve şifacıları barındırır.</translation>
-    </message>
-    <message>
         <source>Blocks enemy movement.</source>
         <translation>Düşman hareketini engeller.</translation>
     </message>
@@ -4197,6 +4216,14 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Accepts gathered goods and heals troops resting inside.</source>
         <translation>Toplanan kaynakları kabul eder ve içeride dinlenen birlikleri iyileştirir.</translation>
     </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>Filozof</translation>
+    </message>
+    <message>
+        <source>Trains healers to tend the wounded and philosophers to research building upgrades.</source>
+        <translation>Yaralıları tedavi edecek şifacılar ve bina geliştirmelerini araştıracak filozoflar yetiştirir.</translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4207,14 +4234,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Builders: %1 (%2 idle). Placing a structure sends every selected builder to the site.</source>
         <translation>İnşaatçılar: %1 (%2 boşta). Bir yapı yerleştirmek seçili her inşaatçıyı alana yollar.</translation>
-    </message>
-    <message>
-        <source>Recruiting draws on the reserve held by each barracks.</source>
-        <translation>Devşirme, her kışlanın tuttuğu yedekten harcar.</translation>
-    </message>
-    <message>
-        <source>Manpower %1 / %2. A Home raises civilians for %3 food each; walking a civilian into a barracks adds %4 reserve. Farms ripen every %5s and sheep yield %6 food.</source>
-        <translation>İnsan gücü %1 / %2. Bir Ev her biri %3 yiyecek karşılığında sivil yetiştirir; bir sivili kışlaya yürütmek %4 yedek ekler. Tarlalar %5sn&apos;de bir olgunlaşır, koyunlar %6 yiyecek verir.</translation>
     </message>
     <message>
         <source>Needs a home</source>
@@ -4253,10 +4272,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Ekonomi rehberini kapat</translation>
     </message>
     <message>
-        <source>Gather with builders, spend what they bring on structures, recruit from a barracks, and keep both running.</source>
-        <translation>İnşaatçılarla topla, getirdiklerini yapılara harca, kışladan devşir ve ikisini de sürdür.</translation>
-    </message>
-    <message>
         <source>WHAT EACH RESOURCE IS FOR</source>
         <translation>HER KAYNAK NE İŞE YARAR</translation>
     </message>
@@ -4273,16 +4288,36 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>%1 — %2 · %3sn</translation>
     </message>
     <message>
-        <source>WHAT A BARRACKS CAN RECRUIT</source>
-        <translation>BİR KIŞLA NE DEVŞİREBİLİR</translation>
-    </message>
-    <message>
-        <source>%1 — %2 reserve, %3 · %4s</source>
-        <translation>%1 — %2 yedek, %3 · %4sn</translation>
-    </message>
-    <message>
         <source>Back to the battle</source>
         <translation>Savaşa dön</translation>
+    </message>
+    <message>
+        <source>Recruiting draws on the reserve held by each barracks or temple.</source>
+        <translation>Her kışla ve tapınak, yeni birimler yetiştirmek için kendi yedeklerini kullanır.</translation>
+    </message>
+    <message>
+        <source>Manpower %1 / %2. Each home can raise up to %7 civilians for %3 food each. Deliver one to a barracks or temple for %4 reserve. Farms ripen every %5s and sheep yield %6 food.</source>
+        <translation>İnsan gücü %1 / %2. Her ev, kişi başı %3 yiyecek karşılığında en fazla %7 sivil yetiştirebilir. Kışlaya veya tapınağa bir sivil göndererek yedek sayısını %4 artır. Ekinler %5 saniyede bir olgunlaşır ve her koyun %6 yiyecek verir.</translation>
+    </message>
+    <message>
+        <source>Needs a temple</source>
+        <translation>Tapınak gerekli</translation>
+    </message>
+    <message>
+        <source>Not enough reserve at the temple</source>
+        <translation>Tapınakta yeterli yedek yok</translation>
+    </message>
+    <message>
+        <source>Gather with builders, recruit troops at a barracks and train healers and philosophers at a temple.</source>
+        <translation>İnşaatçılarla kaynak topla, kışlada asker devşir, tapınakta şifacı ve filozof yetiştir.</translation>
+    </message>
+    <message>
+        <source>RECRUITMENT</source>
+        <translation>ASKER ALIMI</translation>
+    </message>
+    <message>
+        <source>%1 · %2 — %3 reserve, %4 · %5s</source>
+        <translation>%1 · %2 — %3 yedek, %4 · %5 sn</translation>
     </message>
 </context>
 <context>
@@ -6853,10 +6888,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Her yapı ne işe yarar</translation>
     </message>
     <message>
-        <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and take in healers. Walls and gates shape the field; gates open for your own troops.</source>
-        <translation>Kışlalar asker devşirir ve depo avlunu barındırır. Evler aileler ve siviller yetiştirir. Tarlalar, inşaatçıların yiyecek için biçtiği tahılı büyütür. Savunma kuleleri menzillerine gireni vurur. Pazarlar ticaret yapar. Tapınaklar morali güçlendirir ve şifacıları barındırır. Surlar ve kapılar meydanı biçimlendirir; kapılar kendi birliklerine açılır.</translation>
-    </message>
-    <message>
         <source>Repair and dismantle</source>
         <translation>Onarım ve sökme</translation>
     </message>
@@ -6867,10 +6898,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Recruiting</source>
         <translation>Devşirme</translation>
-    </message>
-    <message>
-        <source>Left-click a barracks and pick a soldier; healers take their vows at a temple instead. Recruits queue up to five deep and march out to the rally flag. Each costs reserve from the building&apos;s own pool as well as materials.</source>
-        <translation>Bir kışlaya sol tıkla ve bir asker seç; şifacılar yeminlerini bunun yerine bir tapınakta eder. Devşirilenler en çok beş derinliğinde sıraya girer ve toplanma sancağına yürür. Her biri hammaddenin yanında yapının kendi havuzundan da yedek harcar.</translation>
     </message>
     <message>
         <source>Reserve</source>
@@ -7031,6 +7058,14 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Hide tutorial card</source>
         <translation>Eğitim kartını gizle</translation>
+    </message>
+    <message>
+        <source>Barracks recruit soldiers and hold your stockpile yard. Homes raise families and civilians. Farms grow grain that builders reap for food. Defence towers shoot at anything in range. Marketplaces trade. Temples strengthen morale and train healers and philosophers. Walls and gates shape the field; gates open for your own troops.</source>
+        <translation>Kışlalarda asker devşirilir ve erzak depolanır. Evlerde aileler yaşar ve siviller yetişir. İnşaatçılar yiyecek sağlamak için çiftliklerde tahıl biçer. Savunma kuleleri menzildeki her şeye ateş eder. Pazarlarda ticaret yapılır. Tapınaklar morali yükseltir, şifacı ve filozof yetiştirir. Surlar ve kapılar savaş alanını şekillendirir. Kapılar kendi birliklerine açılır.</translation>
+    </message>
+    <message>
+        <source>Choose soldiers at a barracks or healers and philosophers at a temple. You can have two philosophers in total, including those in training. Select a philosopher to research building upgrades. Recruits march out to the rally flag. Each costs reserve from the building&apos;s own pool as well as materials.</source>
+        <translation>Kışladan asker, tapınaktan şifacı veya filozof seç. Eğitimdekiler de dahil olmak üzere toplam iki filozofun olabilir. Bina geliştirmelerini araştırmak için bir filozof seç. Yeni birimler toplanma bayrağına yürür. Her birim için malzeme ve binanın kendi havuzundan yedek harcanır.</translation>
     </message>
 </context>
 <context>
@@ -7382,6 +7417,64 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>%1 units, %2 types</source>
         <translation>%1 birlik, %2 tür</translation>
+    </message>
+    <message>
+        <source>Upgraded · Up to %1 civilians</source>
+        <translation>Geliştirildi · En fazla %1 sivil</translation>
+    </message>
+    <message>
+        <source>Upgraded · +%1% health</source>
+        <translation>Geliştirildi · +%%1 can</translation>
+    </message>
+    <message>
+        <source>Basic</source>
+        <translation>Temel</translation>
+    </message>
+    <message>
+        <source>Basic · Research Housing with a philosopher</source>
+        <translation>Temel · Bir filozofla konut araştırması yap</translation>
+    </message>
+    <message>
+        <source>Basic · Research Masonry with a philosopher</source>
+        <translation>Temel · Bir filozofla taş işçiliğini araştır</translation>
+    </message>
+    <message>
+        <source>%1 philosophers</source>
+        <translation>%1 filozof</translation>
+    </message>
+    <message>
+        <source>Veteran</source>
+        <translation>Kıdemli</translation>
+    </message>
+    <message>
+        <source>BASE ATK</source>
+        <translation>TEMEL SLD</translation>
+    </message>
+    <message>
+        <source>+%1% health · +%2% damage</source>
+        <translation>+%%1 can · +%%2 hasar</translation>
+    </message>
+    <message>
+        <source>%1 / %2 XP</source>
+        <translation>%1 / %2 TP</translation>
+    </message>
+    <message>
+        <source>Veteran bonuses are active.</source>
+        <translation>Kıdem bonusları etkin.</translation>
+    </message>
+    <message>
+        <source>Damage enemy troops to earn XP.
+Veteran bonuses · %1</source>
+        <translation>TP kazanmak için düşman birliklerine hasar ver.
+Kıdem bonusları · %1</translation>
+    </message>
+    <message>
+        <source>%1 · Veteran</source>
+        <translation>%1 · Kıdemli</translation>
+    </message>
+    <message>
+        <source>Veterans %1/%2</source>
+        <translation>Kıdemliler %1/%2</translation>
     </message>
 </context>
 <context>
@@ -13720,6 +13813,14 @@ Siviller yeri olan bir kışlaya yürüyüp yedeğine katılır.</translation>
         <source>Off: this home waits for you. Recruit civilians here and send them to a barracks with Deliver.</source>
         <translation>Kapalı: bu ev seni bekler. Sivilleri burada topla ve Teslim Et ile bir kışlaya gönder.</translation>
     </message>
+    <message>
+        <source>HOME  ·  UPGRADED</source>
+        <translation>EV  ·  GELİŞTİRİLDİ</translation>
+    </message>
+    <message>
+        <source>Research Housing with a philosopher to raise up to %1 civilians here.</source>
+        <translation>Burada en fazla %1 sivil yetiştirmek için bir filozofla konut araştırması yap.</translation>
+    </message>
 </context>
 <context>
     <name>ProductionManager</name>
@@ -14019,6 +14120,18 @@ Shift ile tıklama beşini sıraya koyar, Ctrl ile tıklama toplamaya devam eder
         <source>Healer limit reached (%1 / %2 fielded or in training)</source>
         <translation>Şifacı sınırına ulaşıldı (%1 / %2 sahada veya eğitimde)</translation>
     </message>
+    <message>
+        <source>Healer</source>
+        <translation>Şifacı</translation>
+    </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>Filozof</translation>
+    </message>
+    <message>
+        <source>Philosopher limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Filozof sınırına ulaşıldı (%1 / %2 sahada veya eğitimde)</translation>
+    </message>
 </context>
 <context>
     <name>ProductionRallySection</name>
@@ -14046,46 +14159,149 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>ProductionResearchSection</name>
+    <message>
+        <source>RESEARCH</source>
+        <translation>ARAŞTIRMA</translation>
+    </message>
+    <message>
+        <source>All upgrades complete</source>
+        <translation>Tüm geliştirmeler tamamlandı</translation>
+    </message>
+    <message>
+        <source>Idle · %1</source>
+        <translation>Boşta · %1</translation>
+    </message>
+    <message>
+        <source>Studying</source>
+        <translation>Araştırıyor</translation>
+    </message>
+    <message>
+        <source>Housing</source>
+        <translation>Konut</translation>
+    </message>
+    <message>
+        <source>Masonry</source>
+        <translation>Taş işçiliği</translation>
+    </message>
+    <message>
+        <source>%1 → %2 civilians per home</source>
+        <translation>Ev başına %1 → %2 sivil</translation>
+    </message>
+    <message>
+        <source>Other buildings +%1% HP</source>
+        <translation>Diğer binalara +%%1 can</translation>
+    </message>
+    <message>
+        <source>Studying · %1s</source>
+        <translation>Araştırıyor · %1 sn</translation>
+    </message>
+    <message>
+        <source>In progress · %1s</source>
+        <translation>Sürüyor · %1 sn</translation>
+    </message>
+    <message>
+        <source>Resume · %1s</source>
+        <translation>Sürdür · %1 sn</translation>
+    </message>
+    <message>
+        <source>Study · %1s</source>
+        <translation>Araştır · %1 sn</translation>
+    </message>
+    <message>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <source>Select another idle philosopher or wait for this study to finish.</source>
+        <translation>Boştaki başka bir filozofu seç veya bu araştırmanın bitmesini bekle.</translation>
+    </message>
+    <message>
+        <source>Upgrade current and future buildings. Alt+%1</source>
+        <translation>Mevcut ve gelecekteki binaları geliştirir. Alt+%1</translation>
+    </message>
+    <message>
+        <source>Upgraded</source>
+        <translation>Geliştirildi</translation>
+    </message>
+    <message>
+        <source>Complete</source>
+        <translation>Tamam</translation>
+    </message>
+</context>
+<context>
     <name>ProductionTempleSection</name>
-    <message>
-        <source>%1s</source>
-        <translation>%1sn</translation>
-    </message>
-    <message>
-        <source>TEMPLE</source>
-        <translation>TAPINAK</translation>
-    </message>
-    <message>
-        <source>The sanctuary of your nation, raised in its own architectural style</source>
-        <translation>Ulusunun kendi mimari üslubunda yükseltilmiş kutsal yeri</translation>
-    </message>
-    <message>
-        <source>Watches over a wide stretch of ground and holds a settlement together</source>
-        <translation>Geniş bir araziyi gözetler ve yerleşimi bir arada tutar</translation>
-    </message>
-    <message>
-        <source>TAKE VOWS</source>
-        <translation>YEMİN ETTİR</translation>
-    </message>
     <message>
         <source>Temple reserve: %1 / %2</source>
         <translation>Tapınak yedeği: %1 / %2</translation>
-    </message>
-    <message>
-        <source>Deliver civilians here to raise the temple&apos;s reserve</source>
-        <translation>Tapınağın yedeğini artırmak için buraya sivil teslim et</translation>
     </message>
     <message>
         <source>Healers fielded or in training: %1 / %2</source>
         <translation>Sahadaki veya eğitimdeki şifacılar: %1 / %2</translation>
     </message>
     <message>
-        <source>Cancel healer training</source>
+        <source>Select a philosopher to research building upgrades.</source>
+        <translation>Bina geliştirmelerini araştırmak için bir filozof seç.</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>Yedek %1 / %2</translation>
+    </message>
+    <message>
+        <source>%1 · %2s</source>
+        <translation>%1 · %2 sn</translation>
+    </message>
+    <message>
+        <source>reserve</source>
+        <translation>yedek</translation>
+    </message>
+    <message>
+        <source>Healers automatically tend nearby wounded allies.</source>
+        <translation>Şifacılar yakındaki yaralı müttefikleri otomatik olarak iyileştirir.</translation>
+    </message>
+    <message>
+        <source>Recruit %1 · %2s</source>
+        <translation>%1 devşir · %2 sn</translation>
+    </message>
+    <message>
+        <source>Shift-click to fill available slots. Ctrl-click to repeat.</source>
+        <translation>Boş yerleri doldurmak için Shift ile tıkla. Tekrarlamak için Ctrl ile tıkla.</translation>
+    </message>
+    <message>
+        <source>%1 / %2 total</source>
+        <translation>Toplam %1 / %2</translation>
+    </message>
+    <message>
+        <source>Philosophers fielded or in training: %1 / %2</source>
+        <translation>Sahadaki veya eğitimdeki filozoflar: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel philosopher</source>
+        <translation>Filozof eğitimini iptal et</translation>
+    </message>
+    <message>
+        <source>Cancel healer</source>
         <translation>Şifacı eğitimini iptal et</translation>
     </message>
     <message>
-        <source>Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order&apos;s cost.</source>
-        <translation>Bu tapınaktaki son şifacı eğitim emrini iptal et ve tekrarlı eğitimi durdur. İptal edilen emir için harcanan kaynaklar kaybedilir.</translation>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.</source>
+        <translation>Bu tapınakta bu birim için verilen son emri iptal eder ve tekrarlanan eğitimi durdurur. Harcanan kaynaklar iade edilmez.</translation>
+    </message>
+    <message>
+        <source>Deliver civilians to refill the temple reserve.</source>
+        <translation>Tapınağın yedeklerini yenilemek için sivil gönder.</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to start research.</source>
+        <translation>Araştırmaya başlamak için bir filozof seç.</translation>
+    </message>
+    <message>
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
     </message>
 </context>
 <context>
@@ -14165,6 +14381,10 @@ Right-click to cancel.</source>
     <message>
         <source>Not enough %1 to give.</source>
         <translation>Verecek kadar %1 yok.</translation>
+    </message>
+    <message>
+        <source>Select an idle philosopher and an unfinished project.</source>
+        <translation>Boştaki bir filozofu ve tamamlanmamış bir projeyi seç.</translation>
     </message>
 </context>
 <context>
@@ -15090,6 +15310,14 @@ Right-click to cancel.</source>
     <message>
         <source>the troop limit was reached</source>
         <translation>birlik sınırına ulaşıldı</translation>
+    </message>
+    <message>
+        <source>You can field or train up to %1 philosophers.</source>
+        <translation>Sahada veya eğitimde en fazla %1 filozofun olabilir.</translation>
+    </message>
+    <message>
+        <source>the philosopher limit was reached</source>
+        <translation>filozof sınırına ulaşıldı</translation>
     </message>
 </context>
 <context>
@@ -18002,6 +18230,26 @@ Right-click to cancel.</source>
     <message>
         <source>Numidian Javelin Riders</source>
         <translation>Numidyalı ciritli atlılar</translation>
+    </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>Filozof</translation>
+    </message>
+    <message>
+        <source>Building research</source>
+        <translation>Bina araştırması</translation>
+    </message>
+    <message>
+        <source>For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself.</source>
+        <translation>Antik Akdeniz&apos;in bilginleri için iyi bir yaşamın nasıl sürüleceği sorusu kentin kendisiyle başlardı.</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time.</source>
+        <translation>Konut veya taş işçiliğini araştırmak için bir filozof seç. İki filozof aynı anda farklı projelerde çalışabilir.</translation>
+    </message>
+    <message>
+        <source>Unarmed. Keep scholars behind your lines while they work.</source>
+        <translation>Silahsız. Bilginleri çalışırken hatlarının gerisinde tut.</translation>
     </message>
 </context>
 <context>

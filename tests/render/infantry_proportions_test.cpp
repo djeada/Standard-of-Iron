@@ -7,10 +7,13 @@
 #include <limits>
 #include <string_view>
 
+#include "game/accessibility/motion_settings.h"
 #include "game/core/component_core.h"
+#include "game/core/component_presentation.h"
 #include "game/core/entity.h"
 #include "game/systems/nation_id.h"
 #include "game/units/spawn_type.h"
+#include "render/creature/archetype_registry.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/pipeline/creature_render_graph.h"
 #include "render/entity/registry.h"
@@ -266,6 +269,87 @@ TEST(InfantryProportionsTest, VeteranPolishesMetalButPreservesTeamCloth) {
   ASSERT_GT(after->count, metal);
   EXPECT_EQ(before->colors[0], after->colors[0]);
   EXPECT_NE(before->colors[metal], after->colors[metal]);
+  const auto ordinary = basic.bodies.requests().front().archetype;
+  const auto decorated = veteran.bodies.requests().front().archetype;
+  EXPECT_NE(ordinary, decorated);
+
+  // The head and shoulder attachments arrive during the flare and then
+  // match the cached, settled appearance used for a loaded veteran.
+  auto* effect =
+      soldier.entity().add_component<Engine::Core::ProductionCompletionComponent>();
+  effect->style = Engine::Core::SpawnFlareStyle::Upgrade;
+  Render::Creature::Pipeline::CreaturePreparationResult start;
+  renderer->prepare(ctx, start);
+  ASSERT_FALSE(start.bodies.requests().empty());
+  EXPECT_EQ(start.bodies.requests().front().archetype,
+            Game::Accessibility::MotionSettings::reduced_motion() ? decorated
+                                                                  : ordinary);
+
+  effect->remaining = 0.5F * effect->duration;
+  Render::Creature::Pipeline::CreaturePreparationResult middle;
+  renderer->prepare(ctx, middle);
+  ASSERT_FALSE(middle.bodies.requests().empty());
+  EXPECT_EQ(middle.bodies.requests().front().archetype, decorated);
+}
+
+TEST(InfantryProportionsTest, VeteranLoadoutsAttachMantleAndCrestToAnimatedRig) {
+  EntityRendererRegistry registry;
+  register_built_in_entity_renderers(registry);
+  using Game::Systems::NationID;
+  using Game::Units::SpawnType;
+  using Render::Humanoid::HumanoidBone;
+  for (auto const nation : {NationID::RomanRepublic, NationID::Carthage}) {
+    for (auto const& [name, type] :
+         {std::pair{"archer", SpawnType::Archer},
+          std::pair{"swordsman", SpawnType::Swordsman},
+          std::pair{"spearman", SpawnType::Spearman},
+          std::pair{"horse_archer", SpawnType::HorseArcher},
+          std::pair{"horse_spearman", SpawnType::HorseSpearman},
+          std::pair{"horse_swordsman", SpawnType::MountedSwordsman}}) {
+      const auto key =
+          std::string(nation == NationID::RomanRepublic ? "troops/roman/"
+                                                        : "troops/carthage/") +
+          name;
+      SCOPED_TRACE(key);
+      const auto* renderer = registry.get_preparer(registry.get_handle(key));
+      ASSERT_NE(renderer, nullptr);
+      Engine::Core::StandaloneEntity actor(301);
+      auto* unit = actor.entity().add_component<Engine::Core::UnitComponent>();
+      unit->spawn_type = type;
+      unit->nation_id = nation;
+      unit->rank = 1;
+      DrawContext ctx;
+      ctx.entity = &actor.entity();
+      ctx.force_single_soldier = true;
+
+      Render::Creature::Pipeline::CreaturePreparationResult veteran;
+      renderer->prepare(ctx, veteran);
+      bool found = false;
+      for (const auto& request : veteran.bodies.requests()) {
+        const auto* desc =
+            Render::Creature::ArchetypeRegistry::instance().get(request.archetype);
+        ASSERT_NE(desc, nullptr);
+        auto const parts = desc->attachments_view();
+        if (parts.size() < 2U || !parts[parts.size() - 2U].drape.enabled) {
+          continue;
+        }
+        auto const& mantle = parts[parts.size() - 2U];
+        auto const& crest = parts.back();
+        EXPECT_EQ(mantle.socket_bone_index,
+                  static_cast<std::uint16_t>(HumanoidBone::Chest));
+        EXPECT_EQ(crest.socket_bone_index,
+                  static_cast<std::uint16_t>(HumanoidBone::Head));
+        ASSERT_NE(crest.archetype, nullptr);
+        BoundsSubmitter shape;
+        for (const auto& draw : crest.archetype->lods.front().draws) {
+          shape.mesh(draw.mesh, draw.local_model, {});
+        }
+        EXPECT_GT(shape.bounds.max.y(), 0.5F);
+        found = true;
+      }
+      EXPECT_TRUE(found);
+    }
+  }
 }
 
 TEST(InfantryProportionsTest, RomanAndCarthagePhilosophersStayComparable) {
@@ -280,6 +364,9 @@ TEST(InfantryProportionsTest, RomanAndCarthagePhilosophersStayComparable) {
                                    Game::Systems::NationID::Carthage,
                                    777U);
 
+  // The headwrap rises above the Roman laurel even with identical pose and
+  // player colour. A shared mesh with two palettes cannot satisfy this.
+  EXPECT_GT(carthage.height(), roman.height() + 0.04F);
   expect_close_overall_proportions(roman, carthage, k_support_tolerance);
 }
 
@@ -326,5 +413,48 @@ TEST(InfantryProportionsTest, CommanderRenderersEmitGeometry) {
                                                      expectation.seed);
     EXPECT_GT(bounds.height(), 0.0F);
     EXPECT_GT(bounds.depth(), 0.0F);
+  }
+}
+
+TEST(InfantryProportionsTest, PhilosophersUseDistinctRobesHeadwearAndHeldProps) {
+  using Game::Systems::NationID;
+  using Render::Humanoid::HumanoidBone;
+  EntityRendererRegistry registry;
+  register_built_in_entity_renderers(registry);
+  constexpr std::array sockets{
+      HumanoidBone::Chest, HumanoidBone::Head, HumanoidBone::HandL};
+  std::array<const RenderArchetype*, sockets.size()> previous{};
+  for (auto const nation : {NationID::RomanRepublic, NationID::Carthage}) {
+    const auto* key = nation == NationID::RomanRepublic ? "troops/roman/philosopher"
+                                                        : "troops/carthage/philosopher";
+    SCOPED_TRACE(key);
+    const auto* renderer = registry.get_preparer(registry.get_handle(key));
+    ASSERT_NE(renderer, nullptr);
+    Engine::Core::StandaloneEntity actor(301);
+    auto* unit = actor.entity().add_component<Engine::Core::UnitComponent>();
+    unit->spawn_type = Game::Units::SpawnType::Philosopher;
+    unit->nation_id = nation;
+    DrawContext ctx;
+    ctx.entity = &actor.entity();
+    ctx.force_single_soldier = true;
+
+    Render::Creature::Pipeline::CreaturePreparationResult result;
+    renderer->prepare(ctx, result);
+    ASSERT_FALSE(result.bodies.requests().empty());
+    const auto* desc = Render::Creature::ArchetypeRegistry::instance().get(
+        result.bodies.requests().front().archetype);
+    ASSERT_NE(desc, nullptr);
+    const auto parts = desc->attachments_view();
+    for (std::size_t i = 0; i < sockets.size(); ++i) {
+      auto const part =
+          std::ranges::find(parts,
+                            static_cast<std::uint16_t>(sockets[i]),
+                            &Render::Creature::StaticAttachmentSpec::socket_bone_index);
+      ASSERT_NE(part, parts.end());
+      ASSERT_NE(part->archetype, nullptr);
+      EXPECT_NE(part->archetype, previous[i]);
+      EXPECT_EQ(part->drape.enabled, sockets[i] == HumanoidBone::Chest);
+      previous[i] = part->archetype;
+    }
   }
 }

@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <iterator>
 
+#include "render/creature/humanoid/asset/veteran_regalia.h"
 #include "render/creature/humanoid/pipeline/humanoid_render_batch.h"
 #include "render/creature/humanoid/runtime/instance_prepare_stages.h"
 #include "render/frame/pipeline/lod_selector.h"
@@ -192,6 +193,17 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
   advance_soldier_full_body(sc, persistent, graph_output);
   apply_soldier_transition_link(sc, persistent, graph_output, anim_ctx);
   advance_soldier_overlay(sc, persistent, dodging, anim_ctx, graph_output);
+
+  // The promotion travels down the formation. Resolve the decorated version
+  // after choosing the pose so shield position, beard, and rider clips survive.
+  if (s.promotion >= 0.20F && graph_output.humanoid_selection) {
+    float const position = static_cast<float>(sc.slot) /
+                           static_cast<float>(std::max(1, s.total_layout_count - 1));
+    if (s.promotion >= 0.20F + 0.16F * position) {
+      auto& id = graph_output.humanoid_selection->resolved_archetype;
+      id = veteran_archetype(id, s.unit_comp->nation_id);
+    }
+  }
 
   if (sc.cache != nullptr && sc.slot < sc.cache->visibility_frames.size()) {
     sc.cache->visibility_frames[sc.slot] = frame_index + 1U;

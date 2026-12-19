@@ -17,8 +17,10 @@
 #include "render/entity/home_activity.h"
 #include "render/entity/home_activity_submit.h"
 #include "render/entity/registry.h"
+#include "render/entity/upgrade_effect.h"
 #include "render/frame/draw_context.h"
 #include "render/frame/submitter.h"
+#include "render/frame/upgrade_transition.h"
 
 namespace {
 using namespace Render::GL;
@@ -44,6 +46,57 @@ public:
   void stone_impact(const QVector3D&, const QVector3D&, float, float, float) override {}
   void mode_indicator(const QMatrix4x4&, int, const QVector3D&, float) override {}
 };
+
+TEST(UpgradePresentation, ReducedMotionHoldsTheRankStillAndSuppressesSparks) {
+  using Game::Units::SpawnType;
+  struct Probe final : QueueSubmitter {
+    Probe()
+        : QueueSubmitter(nullptr) {}
+    int markers = 0;
+    int lights = 0;
+    std::vector<QMatrix4x4> models;
+    void mesh(Mesh*, const QMatrix4x4& world, const QVector3D&, Texture*, float, int)
+        override {
+      models.push_back(world);
+    }
+    void ground_marker(const GroundMarkerCmd&) override { ++markers; }
+    void local_light(const Render::LocalLight&) override { ++lights; }
+  };
+  auto at = [](float progress, bool still, SpawnType type = SpawnType::Swordsman) {
+    Probe result;
+    submit_upgrade_effect(
+        result, QMatrix4x4{}, {5, 0, 3}, type, 1.15F, progress, still);
+    return result;
+  };
+  const auto early = at(0.20F, true);
+  const auto late = at(0.80F, true);
+  ASSERT_FALSE(early.models.empty());
+  EXPECT_EQ(early.models, late.models);
+  EXPECT_EQ(early.lights, 0);
+  EXPECT_EQ(early.markers, 1);
+  const auto peak = at(0.37F, false);
+  EXPECT_GT(peak.models.size(), early.models.size());
+  EXPECT_EQ(peak.lights, 1);
+  EXPECT_TRUE(at(1.0F, false).models.empty());
+  EXPECT_EQ(at(1.0F, false).markers, 0);
+  EXPECT_EQ(at(0.45F, false, SpawnType::WallSegment).markers, 0);
+  EXPECT_TRUE(at(0.25F, true, SpawnType::Home).models.empty());
+}
+
+TEST(UpgradePresentation, RecruitAndLoadedEntitiesDoNotReplayUpgrades) {
+  using namespace Engine::Core;
+  StandaloneEntity actor(301);
+  const auto* entity = &actor.entity();
+  EXPECT_FLOAT_EQ(Render::upgrade_progress(entity), 1.0F);
+  auto* effect = actor.entity().add_component<ProductionCompletionComponent>();
+  effect->remaining = 0.75F * effect->duration;
+  EXPECT_FLOAT_EQ(Render::upgrade_progress(entity), 1.0F);
+  effect->style = SpawnFlareStyle::Upgrade;
+  EXPECT_FLOAT_EQ(Render::upgrade_progress(entity),
+                  Game::Accessibility::MotionSettings::reduced_motion() ? 1.0F : 0.25F);
+  effect->remaining = 0.0F;
+  EXPECT_FLOAT_EQ(Render::upgrade_progress(entity), 1.0F);
+}
 
 auto built_in_registry() -> const EntityRendererRegistry& {
   static EntityRendererRegistry registry;

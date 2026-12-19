@@ -111,7 +111,7 @@ void register_tenement_renderer_variant(EntityRendererRegistry& registry,
         submit_building_instance(
             out, ctx, kit->sets[variant]->for_state(state), palette);
         submit_home_activity(
-            ctx, out, config.carthage, presentation.home, kit->anchors[variant]);
+            ctx, out, config.carthage, presentation.home, kit->anchors[variant], true);
         const std::array<TorchMount, 1> torches{kit->torches[variant]};
         submit_building_torches(ctx, out, torches);
         draw_building_selection_overlay(out, ctx, BuildingSelectionStyle{2.45F, 2.50F});

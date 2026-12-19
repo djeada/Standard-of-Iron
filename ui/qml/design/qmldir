@@ -62,6 +62,7 @@ IronResourceCounter 1.0 controls/IronResourceCounter.qml
 IronInspectorSection 1.0 controls/IronInspectorSection.qml
 IronCheckBox 1.0 controls/IronCheckBox.qml
 IronSelectionSummary 1.0 controls/IronSelectionSummary.qml
+IronUpgrade 1.0 controls/IronUpgrade.qml
 IronSpotlight 1.0 controls/IronSpotlight.qml
 IronScrollBar 1.0 controls/IronScrollBar.qml
 

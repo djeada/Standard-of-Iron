@@ -4,11 +4,13 @@
 #include "game/command/command_dispatcher.h"
 #include "game/command/command_validator.h"
 #include "game/core/component_economy.h"
+#include "game/core/component_presentation.h"
 #include "game/core/world.h"
 #include "game/save/serialization.h"
 #include "game/session/session_context.h"
 #include "game/systems/economy/building_research.h"
 #include "game/systems/economy/nation_economy_system.h"
+#include "game/systems/economy/production_system_training.h"
 #include "game/systems/recruitment_rules.h"
 
 namespace {
@@ -118,6 +120,30 @@ TEST_F(ResearchTest, HousingExtendsLifetimeWithoutResettingOrRepayingOrders) {
   research.update(world, 1, true);
   EXPECT_EQ(world.try_get<ProductionComponent>(next)->max_units, 9);
   EXPECT_EQ(spent->manpower_available, 6);
+}
+
+TEST_F(ResearchTest, HousingRevealsOnlyNewUpgradesAndNeverReplaysTheEffect) {
+  using Engine::Core::ProductionCompletionComponent;
+  using Game::Systems::ProductionTasks::tick_completion_effects;
+  world.set_presentation_enabled(true);
+  auto& research = economy().research();
+  const auto home = add(SpawnType::Home);
+  const auto other = add(SpawnType::Home, 2);
+  const auto philosopher = add(SpawnType::Philosopher);
+  ASSERT_TRUE(order(philosopher, ResearchTopic::Housing));
+  research.update(world, BuildingResearch::k_study_seconds, false);
+  const auto* reveal = world.try_get<ProductionCompletionComponent>(home);
+  ASSERT_NE(reveal, nullptr);
+  EXPECT_EQ(reveal->style, Engine::Core::SpawnFlareStyle::Upgrade);
+  EXPECT_FALSE(world.has<ProductionCompletionComponent>(other));
+  EXPECT_FALSE(world.has<ProductionCompletionComponent>(philosopher));
+  tick_completion_effects(world, 0.5F);
+  research.update(world, 1.0F, true);
+  EXPECT_FLOAT_EQ(reveal->remaining, reveal->duration - 0.5F);
+  tick_completion_effects(world, reveal->duration);
+  research.update(world, 1.0F, true);
+  EXPECT_FALSE(world.has<ProductionCompletionComponent>(home));
+  EXPECT_TRUE(world.try_get<UnitComponent>(home)->building_upgraded);
 }
 
 TEST_F(ResearchTest, InterruptedStudySurvivesSaveAndMasonryAppliesOnlyOnce) {

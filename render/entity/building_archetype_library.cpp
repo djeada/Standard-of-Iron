@@ -179,7 +179,7 @@ void request_nation_buildings(std::string_view nation_slug) {
   std::string prefix(nation_slug);
   prefix += '_';
   for (const auto& entry : building_archetype_catalog()) {
-    if (entry.name.starts_with(prefix)) {
+    if (entry.name.starts_with(prefix) || entry.name.starts_with("upgrade_")) {
       (void)building_archetype_set(entry.name);
     }
   }

@@ -21,6 +21,7 @@
 #include "systems/nation_registry.h"
 #include "systems/player_feedback.h"
 #include "systems/player_resource_registry.h"
+#include "systems/spawn_flare.h"
 #include "systems/troop_profile_service.h"
 #include "units/troop_type.h"
 
@@ -445,6 +446,10 @@ void NationEconomySystem::track_veterans(Engine::Core::World& world, float secon
                      : battles >= nation->economy.battles_for_first_rank ? 1
                                                                          : 0;
     if (promote(unit, rank)) {
+      if (world.presentation_enabled()) {
+        attach_spawn_flare(
+            world, id, unit.spawn_type, Engine::Core::SpawnFlareStyle::Upgrade);
+      }
       announce(unit.owner_id,
                rank == 1 ? QCoreApplication::translate(
                                "NationEconomy",

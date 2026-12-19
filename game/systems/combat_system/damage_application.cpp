@@ -22,9 +22,11 @@
 #include "../movement/order_service.h"
 #include "../navigation/wall_network_service.h"
 #include "../owner_registry.h"
+#include "../spawn_flare.h"
 #include "../troop_count_registry.h"
 #include "combat_utils.h"
 #include "formation_casualties.h"
+#include "game/audio/cue_ids.h"
 #include "game/core/presentation_coverage.h"
 #include "structure_combat.h"
 #include "threat_alert.h"
@@ -379,8 +381,20 @@ void award_experience(const HitContext& hit, int health_lost) {
   }
   constexpr int threshold = Engine::Core::UnitComponent::k_veteran_xp;
   attacker->combat_xp += std::min(health_lost, threshold - attacker->combat_xp);
-  if (attacker->combat_xp == threshold) {
-    NationEconomySystem::promote(*attacker, 1);
+  if (attacker->combat_xp == threshold && NationEconomySystem::promote(*attacker, 1) &&
+      hit.world->presentation_enabled()) {
+    attach_spawn_flare(*hit.world,
+                       hit.attacker_id,
+                       attacker->spawn_type,
+                       Engine::Core::SpawnFlareStyle::Upgrade);
+    auto bell = Engine::Core::AudioCueEvent::for_owner(
+        attacker->owner_id, Game::Audio::Cue::k_build_unit_ready, 0.65F);
+    if (const auto* transform =
+            hit.world->try_get<Engine::Core::TransformComponent>(hit.attacker_id)) {
+      const auto& position = transform->position;
+      bell.at(position.x, position.y, position.z);
+    }
+    Engine::Core::EventManager::instance().publish(bell);
   }
 }
 

@@ -1,11 +1,16 @@
 #include <QMatrix4x4>
 #include <QVector3D>
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <vector>
 
+#include "game/accessibility/motion_settings.h"
 #include "game/core/component_core.h"
+#include "game/core/component_gameplay.h"
+#include "game/core/component_presentation.h"
 #include "game/core/entity.h"
 #include "render/cache/static_building_batch.h"
 #include "render/entity/building_collapse.h"
@@ -58,6 +63,17 @@ public:
 
 auto fake_mesh(int id) -> Render::GL::Mesh* {
   return reinterpret_cast<Render::GL::Mesh*>(static_cast<intptr_t>(id));
+}
+
+auto highest_point(const RecordingSubmitter& sink) -> float {
+  float height = 0.0F;
+  for (const auto& draw : sink.meshes) {
+    for (const auto& vertex : draw.mesh->get_vertices()) {
+      const auto& p = vertex.position;
+      height = std::max(height, draw.model.map(QVector3D(p[0], p[1], p[2])).y());
+    }
+  }
+  return height;
 }
 
 TEST(BuildingRenderCommon, SelectsNationVariantRendererKey) {
@@ -202,11 +218,15 @@ TEST(BuildingRenderCommon, BuildingInstanceCarriesEntityAndDamageState) {
   EXPECT_EQ(submitter.meshes[0].material_id, 20);
 }
 
-TEST(BuildingRenderCommon, UpgradeAddsGildedStandardOnlyToStandingBuildings) {
+TEST(BuildingRenderCommon, UpgradedHomesAddAStoreyAndKeepTheirOriginalArchitecture) {
   using namespace Render::GL;
   EntityRendererRegistry registry;
   register_building_renderer(
       registry, "roman", "home", [](const DrawContext&, ISubmitter&) {});
+  register_building_renderer(
+      registry, "carthage", "home", [](const DrawContext&, ISubmitter&) {});
+  register_building_renderer(
+      registry, "roman", "home_tenement", [](const DrawContext&, ISubmitter&) {});
   auto const draw = registry.get("troops/roman/home");
   ASSERT_TRUE(static_cast<bool>(draw));
 
@@ -215,6 +235,8 @@ TEST(BuildingRenderCommon, UpgradeAddsGildedStandardOnlyToStandingBuildings) {
   unit->spawn_type = Game::Units::SpawnType::Home;
   DrawContext ctx;
   ctx.entity = &house.entity();
+  ctx.distance_sq = 100.0F * 100.0F;
+  ctx.model.rotate(73.0F, 0, 1, 0);
   ctx.model.scale(1.8F, 1.5F, 1.8F);
   RecordingSubmitter sink;
   draw(ctx, sink);
@@ -225,11 +247,91 @@ TEST(BuildingRenderCommon, UpgradeAddsGildedStandardOnlyToStandingBuildings) {
   ASSERT_FALSE(sink.meshes.empty());
   EXPECT_EQ(sink.meshes.back().color, Render::k_gilt);
   EXPECT_NEAR(sink.meshes.back().model(1, 3), 1.5F, 0.001F);
+  const float roman_height = highest_point(sink);
+  EXPECT_GT(roman_height, 4.2F);
+
+  // Capture changes the owner while leaving the building's roof style intact.
+  unit->nation_id = Game::Systems::NationID::RomanRepublic;
+  sink.meshes.clear();
+  registry.get("troops/carthage/home")(ctx, sink);
+  EXPECT_GT(highest_point(sink), roman_height + 0.4F);
+  sink.meshes.clear();
+  registry.get("troops/roman/home_tenement")(ctx, sink);
+  EXPECT_GT(highest_point(sink), roman_height + 0.8F);
+
+  sink.meshes.clear();
+  unit->health = unit->max_health / 2;
+  draw(ctx, sink);
+  ASSERT_FALSE(sink.meshes.empty());
+  EXPECT_LT(highest_point(sink), roman_height);
+  EXPECT_EQ(sink.meshes.front().material_id / 10, 1);
 
   sink.meshes.clear();
   unit->health = 0;
   draw(ctx, sink);
   EXPECT_TRUE(sink.meshes.empty());
+}
+
+TEST(BuildingRenderCommon, RoomsRiseBeforeTheRoofAndReducedMotionShowsTheResult) {
+  using namespace Render::GL;
+  namespace Motion = Game::Accessibility::MotionSettings;
+  EntityRendererRegistry registry;
+  register_building_renderer(
+      registry, "roman", "home", [](const DrawContext&, ISubmitter&) {});
+  const auto draw = registry.get("troops/roman/home");
+  Engine::Core::StandaloneEntity house(104);
+  auto* unit = house.entity().add_component<Engine::Core::UnitComponent>();
+  unit->spawn_type = Game::Units::SpawnType::Home;
+  unit->building_upgraded = true;
+  auto* effect =
+      house.entity().add_component<Engine::Core::ProductionCompletionComponent>();
+  effect->style = Engine::Core::SpawnFlareStyle::Upgrade;
+  DrawContext ctx;
+  ctx.entity = &house.entity();
+  const auto at = [&](float phase) {
+    effect->remaining = effect->duration * (1.0F - phase);
+    RecordingSubmitter sink;
+    draw(ctx, sink);
+    return highest_point(sink);
+  };
+  const bool reduced = Motion::reduced_motion();
+  Motion::set_reduced_motion(false);
+  EXPECT_FLOAT_EQ(at(0.0F), 0.0F);
+  const float walls = at(0.35F);
+  const float roofing = at(0.55F);
+  const float complete = at(1.0F);
+  EXPECT_GT(walls, 1.5F);
+  EXPECT_LT(walls, roofing);
+  EXPECT_LT(roofing, complete);
+  Motion::set_reduced_motion(true);
+  EXPECT_FLOAT_EQ(at(0.0F), complete);
+  Motion::set_reduced_motion(reduced);
+}
+
+TEST(BuildingRenderCommon, ReinforcedGateTowersLeaveThePassageClear) {
+  using namespace Render::GL;
+  Engine::Core::StandaloneEntity gate(105);
+  auto* unit = gate.entity().add_component<Engine::Core::UnitComponent>();
+  unit->spawn_type = Game::Units::SpawnType::WallGate;
+  unit->building_upgraded = true;
+  DrawContext ctx;
+  ctx.entity = &gate.entity();
+  ctx.model.rotate(90.0F, 0, 1, 0);
+  for (const auto* slug : {"roman", "carthage_masonry"}) {
+    EntityRendererRegistry registry;
+    register_building_renderer(
+        registry, slug, "wall_gate", [](const DrawContext&, ISubmitter&) {});
+    RecordingSubmitter sink;
+    registry.get(building_renderer_key(slug, "wall_gate"))(ctx, sink);
+    EXPECT_GT(highest_point(sink), 4.0F);
+    for (const auto& draw : sink.meshes) {
+      for (const auto& vertex : draw.mesh->get_vertices()) {
+        const auto& p = vertex.position;
+        const float z = draw.model.map(QVector3D(p[0], p[1], p[2])).z();
+        ASSERT_GT(std::abs(z), Engine::Core::GateComponent::k_passage_half_width);
+      }
+    }
+  }
 }
 
 TEST(BuildingRenderCommon, RegisterBuildingRendererUsesCanonicalKeyOnly) {

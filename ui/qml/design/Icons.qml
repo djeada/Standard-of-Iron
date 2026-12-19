@@ -145,6 +145,7 @@ QtObject {
             "horse_swordsman": "horse_swordsman",
             "horse_spearman": "horse_spearman",
             "healer": "healer",
+            "philosopher": "philosopher",
             "builder": "builder",
             "civilian": "civilian",
             "catapult": "catapult",
@@ -164,7 +165,6 @@ QtObject {
         })
 
     readonly property var unitArtShared: ({
-            "philosopher": "philosopher.png",
             "elephant": "elephant_cartaghe.png",
             "mercenary_camp": "mercenary_camp_cartaghe.png",
             "elephant_stables": "elephant_stables_cartaghe.png",

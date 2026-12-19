@@ -101,12 +101,13 @@ auto prewarm_seed_for_variant(int owner_id,
   return seed;
 }
 
-void populate_template_prewarm_entity(Engine::Core::Entity& entity,
+auto populate_template_prewarm_entity(Engine::Core::Entity& entity,
                                       Game::Units::SpawnType spawn_type,
                                       Game::Systems::NationID nation_id,
                                       int owner_id,
                                       int max_health,
-                                      const std::string& renderer_id) {
+                                      const std::string& renderer_id)
+    -> Engine::Core::UnitComponent& {
   auto* unit = entity.add_component<Engine::Core::UnitComponent>();
   unit->spawn_type = spawn_type;
   unit->owner_id = owner_id;
@@ -122,6 +123,7 @@ void populate_template_prewarm_entity(Engine::Core::Entity& entity,
   auto* renderable = entity.add_component<Engine::Core::RenderableComponent>();
   renderable->renderer_id = renderer_id;
   renderable->visible = true;
+  return *unit;
 }
 
 auto make_template_prewarm_draw_context(Renderer& renderer,
@@ -227,7 +229,7 @@ void execute_template_prewarm_item(Renderer& renderer,
   Engine::Core::StandaloneEntity scratch(prewarm_entity_id_for_variant(
       profile_index, owner_id, static_cast<std::uint8_t>(lod), variant));
   Engine::Core::Entity& entity = scratch.entity();
-  populate_template_prewarm_entity(
+  auto& unit = populate_template_prewarm_entity(
       entity, spawn_type, nation_id, owner_id, max_health, renderer_id);
 
   AnimationInputs const anim = make_animation_inputs(anim_key);
@@ -247,6 +249,12 @@ void execute_template_prewarm_item(Renderer& renderer,
 
   CreatureCacheWarmupSubmitter warmup_submitter(&renderer);
   fn(ctx, warmup_submitter);
+  // Build the matching decorated rig for each stance and facial-hair
+  // variant in the same pass, before the runtime bake guard closes.
+  if (!is_elephant && unit.can_earn_veterancy()) {
+    unit.rank = 1;
+    fn(ctx, warmup_submitter);
+  }
 }
 
 void prewarm_humanoid_assets_for_profile(Renderer& renderer,

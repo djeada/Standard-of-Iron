@@ -12,8 +12,7 @@ namespace Render {
 
 inline constexpr QVector3D k_gilt{0.97F, 0.76F, 0.31F};
 
-[[nodiscard]] auto equipment_trim(const Engine::Core::Entity* entity,
-                                  const QVector3D& basic) -> QVector3D;
+[[nodiscard]] auto equipment_progress(const Engine::Core::Entity* entity) -> float;
 
 [[nodiscard]] auto team_color(int owner_id) -> QVector3D;
 

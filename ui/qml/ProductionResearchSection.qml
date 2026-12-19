@@ -62,14 +62,16 @@ Column {
             readonly property bool housing: modelData === "housing"
             readonly property string title: housing ? qsTr("Housing") : qsTr("Masonry")
             readonly property var study: section.research[modelData] || ({})
+            readonly property bool complete: !!study.complete && upgrade.showResult
+            readonly property bool studying: !!study.active || (!!study.complete && !complete)
             readonly property int remaining: Math.ceil((section.research.duration || 0) - (study.elapsed || 0))
             readonly property string benefit: housing ? qsTr("%1 → %2 civilians per home").arg(section.research.basic_capacity).arg(section.research.upgraded_capacity) : qsTr("Other buildings +%1% HP").arg(section.research.health_bonus)
 
             width: section.width
-            height: layout.implicitHeight + 2 * Design.Metrics.space4
-            fill: study.complete ? Design.Theme.panelIron : Design.Theme.panelLeather
-            edge: study.complete ? Design.Theme.borderStrong : "transparent"
-            edgeWidth: study.complete ? 1 : 0
+            height: layout.implicitHeight + 3 * Design.Metrics.space4
+            fill: complete ? Design.Theme.panelIron : Design.Theme.panelLeather
+            edge: complete ? Design.Theme.borderStrong : "transparent"
+            edgeWidth: complete ? Design.Metrics.borderThin : 0
             chamfer: Design.Metrics.chamferSmall
 
             RowLayout {
@@ -77,6 +79,7 @@ Column {
 
                 anchors.fill: parent
                 anchors.margins: Design.Metrics.space4
+                anchors.bottomMargin: Design.Metrics.space8
                 spacing: Design.Metrics.space8
 
                 Image {
@@ -92,14 +95,57 @@ Column {
                     Layout.fillWidth: true
                     spacing: Design.Metrics.space2
 
-                    Text {
+                    // Reserve the action line in every state. The second study
+                    // must not move under the pointer when the first one finishes.
+                    RowLayout {
                         Layout.fillWidth: true
-                        text: row.title
-                        color: row.study.complete ? Design.Theme.accent : Design.Theme.textPrimary
-                        font.family: Design.Typography.displayFamily
-                        font.pixelSize: Design.Typography.label
-                        font.bold: true
-                        wrapMode: Text.WordWrap
+                        Layout.minimumHeight: studyButton.implicitHeight
+                        spacing: Design.Metrics.space4
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: row.title
+                            color: row.complete ? Design.Theme.accent : Design.Theme.textPrimary
+                            font.family: Design.Typography.displayFamily
+                            font.pixelSize: Design.Typography.label
+                            font.bold: true
+                            wrapMode: Text.WordWrap
+                        }
+
+                        Design.IronButton {
+                            id: studyButton
+
+                            objectName: "researchButton_" + row.modelData
+                            visible: !row.study.complete && !row.study.active
+                            compact: true
+                            tone: "primary"
+                            text: row.study.elapsed > 0 ? qsTr("Resume · %1s").arg(row.remaining) : qsTr("Study · %1s").arg(row.remaining)
+                            accessibleName: qsTr("%1 · %2").arg(row.title).arg(text)
+                            blocked: !section.research.available
+                            disabledReason: qsTr("Select another idle philosopher or wait for this study to finish.")
+                            ToolTip.visible: hovered
+                            ToolTip.text: blocked ? disabledReason : qsTr("Upgrade current and future buildings. Alt+%1").arg(row.index + 1)
+                            onClicked: {
+                                if (interactive)
+                                    section.panel.production.start_research(row.modelData);
+                            }
+                        }
+
+                        Text {
+                            visible: row.studying
+                            text: row.study.complete ? qsTr("Complete") : row.study.selected ? qsTr("Studying · %1s").arg(row.remaining) : qsTr("In progress · %1s").arg(row.remaining)
+                            color: Design.Theme.success
+                            opacity: upgrade.labelOpacity
+                            font.pixelSize: Design.Typography.caption
+                            font.bold: true
+                        }
+
+                        Design.IronBadge {
+                            objectName: "researchComplete_" + row.modelData
+                            visible: row.complete
+                            text: Design.Icons.objective + " " + qsTr("Upgraded")
+                            opacity: upgrade.labelOpacity
+                        }
                     }
 
                     Text {
@@ -109,42 +155,28 @@ Column {
                         color: Design.Theme.textSecondary
                         wrapMode: Text.WordWrap
                     }
-
-                    Design.IronProgressBar {
-                        objectName: "researchProgress_" + row.modelData
-                        Layout.fillWidth: true
-                        visible: row.study.active === true
-                        value: (row.study.elapsed || 0) / (section.research.duration || 1)
-                        label: row.study.selected ? qsTr("Studying · %1s").arg(row.remaining) : qsTr("In progress · %1s").arg(row.remaining)
-                        fillColor: section.panel.workFill
-                    }
                 }
+            }
 
-                Design.IronButton {
-                    objectName: "researchButton_" + row.modelData
-                    visible: !row.study.complete && !row.study.active
-                    compact: true
-                    tone: "primary"
-                    text: row.study.elapsed > 0 ? qsTr("Resume · %1s").arg(row.remaining) : qsTr("Study · %1s").arg(row.remaining)
-                    accessibleName: qsTr("%1 · %2").arg(row.title).arg(text)
-                    blocked: !section.research.available
-                    disabledReason: qsTr("Select another idle philosopher or wait for this study to finish.")
-                    ToolTip.visible: hovered
-                    ToolTip.text: blocked ? disabledReason : qsTr("Upgrade current and future buildings. Alt+%1").arg(row.index + 1)
-                    onClicked: {
-                        if (interactive)
-                            section.panel.production.start_research(row.modelData);
-                    }
-                }
+            Design.IronProgressBar {
+                objectName: "researchProgress_" + row.modelData
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: Design.Metrics.space4
+                visible: row.studying
+                opacity: upgrade.labelOpacity
+                value: (row.study.elapsed || 0) / (section.research.duration || 1)
+                fillColor: row.study.complete ? Design.Theme.accent : Design.Theme.success
+                Accessible.name: row.title
+            }
 
-                Text {
-                    objectName: "researchComplete_" + row.modelData
-                    visible: row.study.complete === true
-                    text: qsTr("Upgraded")
-                    color: Design.Theme.accent
-                    font.pixelSize: Design.Typography.caption
-                    font.bold: true
-                }
+            Design.IronUpgrade {
+                id: upgrade
+
+                readonly property var record: row.study
+
+                objectName: "researchUpgrade_" + row.modelData
+                onRecordChanged: observe(row.modelData, !!record.complete, !!record.active)
             }
         }
     }

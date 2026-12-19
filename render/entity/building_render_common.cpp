@@ -4,24 +4,17 @@
 #include <QVector3D>
 
 #include <algorithm>
-#include <array>
 #include <cstdint>
 #include <string>
 #include <unordered_map>
 
 #include "game/core/component_core.h"
-#include "game/core/component_gameplay.h"
-#include "game/core/wall_walk_geometry.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/nation_id.h"
-#include "game/units/building_body.h"
 #include "game/visuals/building_asset_key.h"
 #include "render/entity/building_torches.h"
-#include "render/entity/elephant_stables_layout.h"
-#include "render/entity/mercenary_camp_layout.h"
-#include "render/entity/roman_nation_buildings_layout.h"
+#include "render/entity/building_upgrade.h"
 #include "render/frame/draw_resources.h"
-#include "render/frame/entity_appearance.h"
 #include "render/geom/primitives.h"
 #include "render/geom/transforms.h"
 
@@ -60,98 +53,6 @@ auto building_unit(const DrawContext& ctx) -> Engine::Core::UnitComponent* {
 
 auto building_white_texture(const DrawContext& ctx) -> Texture* {
   return (ctx.resources != nullptr) ? ctx.resources->white() : nullptr;
-}
-
-// A small gilded standard by the entrance, sized in world units so that a
-// farm and a house show the same insignia despite their different model scales.
-auto upgrade_standard() -> const RenderArchetype& {
-  static const auto standard = [] {
-    RenderArchetypeBuilder builder{"building_upgrade_standard"};
-    builder.add_cylinder({0, 0, 0}, {0, 2.03F, 0}, 0.036F, {0.35F, 0.21F, 0.11F});
-    builder.add_cone({0, 2.02F, 0}, {0, 2.22F, 0}, 0.084F, k_gilt);
-    builder.add_box({0, 1.94F, 0}, {0.42F, 0.036F, 0.04F}, k_gilt);
-    builder.add_box({0, 1.50F, 0.05F}, {0.34F, 0.41F, 0.016F}, k_gilt);
-    builder.add_palette_box({0, 1.50F, 0.05F}, {0.30F, 0.37F, 0.022F}, 0U);
-    QMatrix4x4 seal;
-    seal.translate(0.0F, 1.50F, 0.05F);
-    seal.rotate(45.0F, 0.0F, 0.0F, 1.0F);
-    seal.scale(0.13F, 0.13F, 0.03F);
-    builder.add_mesh(get_unit_cube(), seal, k_gilt);
-    return std::move(builder).build();
-  }();
-  return standard;
-}
-
-auto standard_position(Game::Units::SpawnType type) -> QVector3D {
-  using Game::Units::SpawnType;
-  switch (type) {
-  case SpawnType::ElephantStables:
-    return {-2.6F, 0, ElephantStables::k_front_z};
-  case SpawnType::MercenaryCamp:
-    return {-3.1F, 0, MercenaryCamp::k_front_z};
-  case SpawnType::Castra:
-    return {-2.4F, 0, RomanCastra::k_half + RomanCastra::k_rampart_half_width};
-  case SpawnType::Fabrica:
-    return {-2.6F, 0, RomanFabrica::k_front_z};
-  case SpawnType::WallGate:
-    return {-Engine::Core::GateComponent::k_passage_half_width - 0.5F, 0, 0.6F};
-  default:
-    if (const auto body = Game::Units::find_building_body_extent(
-            Game::Units::spawn_type_name(type))) {
-      return {body->offset_x - body->width * 0.36F,
-              0,
-              body->offset_z + body->depth * 0.51F};
-    }
-    return {};
-  }
-}
-
-void submit_upgrade_details(const DrawContext& ctx,
-                            const Engine::Core::UnitComponent& unit,
-                            bool stone_wall,
-                            ISubmitter& out) {
-  using Game::Units::SpawnType;
-  auto* white = building_white_texture(ctx);
-  // Use bronze post bindings for continuous walls.
-  if (unit.spawn_type == SpawnType::WallSegment) {
-    if (stone_wall) {
-      auto const band = box_local_model({0, 2.59F, 0}, {0.50F, 0.05F, 0.50F});
-      out.mesh(get_unit_cube(), ctx.model * band, k_gilt, white, ctx.alpha_multiplier);
-      return;
-    }
-    submit_building_cylinder(out,
-                             ctx.model,
-                             {0, 2.28F, 0},
-                             {0, 2.43F, 0},
-                             0.24F,
-                             k_gilt,
-                             white,
-                             ctx.alpha_multiplier);
-    return;
-  }
-  if (unit.spawn_type == SpawnType::WallLadder) {
-    namespace Walk = Game::Systems::WallWalk;
-    for (float side : {-1.0F, 1.0F}) {
-      auto const band = box_local_model({side * Walk::k_ladder_half_width,
-                                         Walk::k_deck_height,
-                                         Walk::k_ladder_run * 0.5F},
-                                        {0.06F, 0.04F, 0.06F});
-      out.mesh(get_unit_cube(), ctx.model * band, k_gilt, white, ctx.alpha_multiplier);
-    }
-    return;
-  }
-
-  QMatrix4x4 model = ctx.model;
-  model.translate(standard_position(unit.spawn_type));
-  for (int axis = 0; axis < 3; ++axis) {
-    model.setColumn(axis, model.column(axis).normalized());
-  }
-  const std::array<QVector3D, 1> palette{team_color(unit.owner_id)};
-  out.render_instance(RenderInstance{.archetype = &upgrade_standard(),
-                                     .world = model,
-                                     .palette = palette,
-                                     .default_texture = white,
-                                     .alpha_multiplier = ctx.alpha_multiplier});
 }
 
 } // namespace
@@ -351,24 +252,25 @@ void register_building_renderer(EntityRendererRegistry& registry,
   PresentationSystems presentation{building_state_presentation()};
   presentation.insert(presentation.end(), extra.begin(), extra.end());
   const std::string canonical_key = building_renderer_key(nation_slug, building_type);
-  const bool stone_wall =
-      nation_slug.ends_with("_masonry") || nation_slug == "iberians";
+  // Captured buildings retain their original architecture after changing owner.
+  const UpgradeArchitecture style{
+      .carthage = nation_slug.starts_with("carthage") || nation_slug == "iberians",
+      .stone_wall = nation_slug.ends_with("_masonry") || nation_slug == "iberians",
+      .tenement = building_type == "home_tenement"};
   registry.register_presented_renderer(
       canonical_key,
       std::move(presentation),
-      [submit = std::move(submit), stone_wall](
+      [submit = std::move(submit), style](
           const DrawContext& ctx, const EntityPresentation& shown, ISubmitter& out) {
         submit(ctx, shown, out);
         // Dress each building once, even when it submits several meshes
         // (a gate and its moving leaves, for example).
-        constexpr float k_detail_range = 75.0F;
-        if (shown.building_state == BuildingState::Destroyed ||
-            ctx.distance_sq > k_detail_range * k_detail_range) {
+        if (shown.building_state == BuildingState::Destroyed) {
           return;
         }
         if (auto* unit = building_unit(ctx);
             unit != nullptr && unit->building_upgraded) {
-          submit_upgrade_details(ctx, *unit, stone_wall, out);
+          submit_building_upgrade(ctx, *unit, shown.building_state, style, out);
         }
       });
 }

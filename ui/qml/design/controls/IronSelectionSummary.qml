@@ -43,6 +43,7 @@ Design.IronPanel {
     readonly property bool singleUnit: unitCount === 1
     readonly property var combatUnit: singleUnit && groups.length > 0 && groups[0].veteranXp > 0 ? groups[0] : null
     readonly property bool veteran: !!combatUnit && combatUnit.veteranCount > 0
+    readonly property bool showVeteran: veteran && upgrade.showResult
     readonly property bool squad: unitCount > 1 && unitCount <= detailCap
     readonly property bool army: unitCount > detailCap
     readonly property bool groupedSquad: squad && groups.length >= 4
@@ -94,7 +95,7 @@ Design.IronPanel {
         if (!info || !info.isBuilding || info.buildingUpgraded === undefined)
             return "";
         var home = info.typeKey === "home";
-        if (info.buildingUpgraded)
+        if (info.buildingUpgraded && upgrade.showResult)
             return home ? qsTr("Upgraded · Up to %1 civilians").arg(info.upgradedHomeCivilians) : qsTr("Upgraded · +%1% health").arg(info.masonryHealthPercent);
         if (!info.isOwn)
             return qsTr("Basic");
@@ -394,11 +395,12 @@ Design.IronPanel {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !root.empty || root.inspecting
                     tone: root.inspecting ? root.focusTone(root.inspected) : Design.Theme.accent
+                    opacity: root.combatUnit ? upgrade.labelOpacity : 1
                     text: {
                         if (root.inspecting)
                             return root.inspected.isEnemy ? qsTr("Enemy") : root.inspected.isOwn ? qsTr("Yours") : root.inspected.isAlly ? qsTr("Ally") : qsTr("Neutral");
                         if (root.combatUnit)
-                            return root.veteran ? Design.Icons.objective + " " + qsTr("Veteran") : qsTr("Basic");
+                            return root.showVeteran ? Design.Icons.objective + " " + qsTr("Veteran") : qsTr("Basic");
                         if (root.singleUnit)
                             return qsTr("1 unit");
                         return root.groups.length === 1 ? qsTr("%1 units").arg(root.unitCount) : qsTr("%1 units, %2 types").arg(root.unitCount).arg(root.groups.length);
@@ -464,7 +466,7 @@ Design.IronPanel {
 
                 Repeater {
                     model: root.canShowProfile ? [{
-                            "label": root.veteran ? qsTr("BASE ATK") : qsTr("ATK"),
+                            "label": root.showVeteran ? qsTr("BASE ATK") : qsTr("ATK"),
                             "value": String(root.focusProfile.attack_damage)
                         }, {
                             "label": qsTr("RNG"),
@@ -502,10 +504,28 @@ Design.IronPanel {
         }
     }
 
+    Design.IronUpgrade {
+        id: upgrade
+
+        readonly property var record: root.inspecting ? root.inspected : root.combatUnit
+
+        objectName: "selectionUpgrade"
+        anchors.margins: -root.contentPadding
+        onRecordChanged: {
+            if (record && record.isBuilding)
+                observe(record.id ? String(record.id) : "", !!record.buildingUpgraded, !!record.isOwn);
+            else
+                observe(record && record.unitId ? String(record.unitId) : "", !!record && record.veteranCount > 0, true);
+        }
+    }
+
     // A soldier's likeness, set into the plate it belongs to.
     component Portrait: Design.IronPlate {
         property alias source: likeness.source
+        property bool decorated: false
 
+        edge: decorated ? Design.Theme.accent : "transparent"
+        edgeWidth: decorated ? Design.Metrics.borderFocus : 0
         fill: Design.Theme.panelLeather
         recessed: true
         chamfer: Design.Metrics.chamferSmall
@@ -547,6 +567,7 @@ Design.IronPanel {
                 width: inspectCard.minimumHeight - Design.Metrics.space16
                 height: width
                 source: root.iconFor(root.inspected.typeKey, root.inspected.nation, root.inspected.name)
+                decorated: !!root.inspected.buildingUpgraded && upgrade.showResult
             }
 
             Column {
@@ -624,7 +645,8 @@ Design.IronPanel {
                     width: parent.width
                     visible: text !== ""
                     text: root.buildingTier(root.inspected)
-                    color: root.inspected.buildingUpgraded ? Design.Theme.accent : Design.Theme.textSecondary
+                    opacity: upgrade.labelOpacity
+                    color: inspectPortrait.decorated ? Design.Theme.accent : Design.Theme.textSecondary
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                     font.weight: Design.Typography.medium
@@ -755,6 +777,7 @@ Design.IronPanel {
                 width: singleUnitCard.portraitSize
                 height: width
                 source: root.iconFor(root.groups[0].typeKey, root.groups[0].nation, root.groups[0].name)
+                decorated: root.showVeteran
             }
 
             Column {
@@ -871,6 +894,7 @@ Design.IronPanel {
                         readonly property string bonuses: root.combatUnit ? qsTr("+%1% health · +%2% damage").arg(root.combatUnit.healthBonusPercent).arg(root.combatUnit.damageBonusPercent) : ""
 
                         visible: !!root.combatUnit
+                        opacity: upgrade.labelOpacity
                         width: parent.width
                         spacing: Design.Metrics.space8
                         Accessible.role: Accessible.StaticText
@@ -879,7 +903,7 @@ Design.IronPanel {
 
                         Design.IronProgressBar {
                             objectName: "selectionExperienceBar"
-                            visible: !root.veteran
+                            visible: !root.showVeteran
                             Layout.fillWidth: true
                             Layout.preferredHeight: Design.Metrics.space4
                             value: root.combatUnit ? root.combatUnit.combatXp / root.combatUnit.veteranXp : 0
@@ -890,8 +914,8 @@ Design.IronPanel {
                             id: experienceText
 
                             objectName: "selectionExperience"
-                            Layout.fillWidth: root.veteran
-                            text: !root.combatUnit ? "" : root.veteran ? experience.bonuses : qsTr("%1 / %2 XP").arg(root.combatUnit.combatXp).arg(root.combatUnit.veteranXp)
+                            Layout.fillWidth: root.showVeteran
+                            text: !root.combatUnit ? "" : root.showVeteran ? experience.bonuses : qsTr("%1 / %2 XP").arg(root.combatUnit.combatXp).arg(root.combatUnit.veteranXp)
                             color: Design.Theme.accent
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption

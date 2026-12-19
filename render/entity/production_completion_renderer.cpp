@@ -12,10 +12,13 @@
 #include "game/core/world.h"
 #include "game/map/render_visibility_rules.h"
 #include "game/map/visibility_service.h"
+#include "render/entity/upgrade_effect.h"
+#include "render/frame/camera_visibility.h"
 #include "render/frame/draw_commands.h"
 #include "render/frame/frame_submitter.h"
 #include "render/frame/local_lighting.h"
 #include "render/frame/world_view.h"
+#include "scene/camera.h"
 
 namespace Render::GL {
 
@@ -138,6 +141,21 @@ void render_production_completions(FrameSubmitter* renderer,
     const float duration = std::max(effect.duration, 0.01F);
     const float age = duration - effect.remaining;
     const float progress = std::clamp(age / duration, 0.0F, 1.0F);
+    if (effect.style == Engine::Core::SpawnFlareStyle::Upgrade) {
+      const auto* camera = renderer->camera();
+      const QVector3D base(
+          transform.position.x, transform.position.y, transform.position.z);
+      if (CameraVisibility(camera).is_position_visible(base, effect.radius + 5.0F)) {
+        submit_upgrade_effect(*renderer,
+                              camera ? camera->get_view_matrix() : QMatrix4x4{},
+                              base,
+                              unit.spawn_type,
+                              effect.radius,
+                              progress,
+                              reduced_motion);
+      }
+      continue;
+    }
     const FlarePalette palette = palette_for(effect.style);
     const float fade_in = std::clamp(age / k_fade_in_seconds, 0.0F, 1.0F);
     const float fade_out = 1.0F - progress * progress * (3.0F - 2.0F * progress);

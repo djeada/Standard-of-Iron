@@ -105,6 +105,8 @@ Rectangle {
                     verticalItemAlignment: Grid.AlignVCenter
 
                     RecruitCard {
+                        id: recruitCard
+
                         objectName: "recruitCard_" + recruit.type
                         width: recruits.compact ? recruit.width - statusColumn.width - recruit.spacing : recruit.width
                         panel: section.panel
@@ -112,7 +114,6 @@ Rectangle {
                         unit_type: recruit.type
                         fallback_name: recruit.modelData.fallback_name
                         fallback_build_time: recruit.modelData.build_time
-                        hotkey_text: "Alt+" + (recruit.index + 1)
                         tooltip_text: {
                             const cost = panel.format_cost_summary(panel.reserve_cost(unit_info), unit_info.resource_costs || {}, qsTr("reserve"));
                             const time = Math.round(unit_info.build_time || fallback_build_time);
@@ -133,17 +134,39 @@ Rectangle {
                         width: recruits.compact ? Design.A11y.scaled(94) : recruit.width
                         spacing: Design.Metrics.space2
 
-                        Text {
-                            objectName: recruit.philosopher ? "templePhilosopherCount" : "templeHealerCount"
-                            width: parent.width
+                        // Keep the key off the portrait so the philosopher's
+                        // headwear remains visible at the smallest HUD width.
+                        Row {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: Design.Metrics.space4
                             visible: section.prod.has_temple === true && recruit.limit > 0
-                            text: (recruits.compact && recruit.ordered ? qsTr("%1 / %2 total") : qsTr("Fielded or training · %1 / %2")).arg(recruit.count).arg(recruit.limit)
-                            Accessible.name: (recruit.philosopher ? qsTr("Philosophers fielded or in training: %1 / %2") : qsTr("Healers fielded or in training: %1 / %2")).arg(recruit.count).arg(recruit.limit)
-                            color: recruit.count >= recruit.limit ? Design.Theme.accent : Design.Theme.textPrimary
-                            font.family: Design.Typography.family
-                            font.pixelSize: Design.Typography.caption
-                            horizontalAlignment: Text.AlignHCenter
-                            wrapMode: Text.WordWrap
+
+                            Design.IronHotkeyLabel {
+                                id: shortcut
+
+                                objectName: "templeHotkey_" + recruit.type
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Alt+" + (recruit.index + 1)
+                                enabled: recruitCard.is_enabled
+                            }
+
+                            Text {
+                                objectName: recruit.philosopher ? "templePhilosopherCount" : "templeHealerCount"
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, statusColumn.width - shortcut.width - parent.spacing)
+                                text: (recruits.compact ? qsTr("%1 / %2") : qsTr("%1 / %2 total")).arg(recruit.count).arg(recruit.limit)
+                                Accessible.name: (recruit.philosopher ? qsTr("Philosophers fielded or in training: %1 / %2") : qsTr("Healers fielded or in training: %1 / %2")).arg(recruit.count).arg(recruit.limit)
+                                color: recruit.count >= recruit.limit ? Design.Theme.accent : Design.Theme.textPrimary
+                                font.family: Design.Typography.family
+                                font.pixelSize: Design.Typography.caption
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                ToolTip.visible: countHover.hovered
+                                ToolTip.text: Accessible.name
+                                HoverHandler {
+                                    id: countHover
+                                }
+                            }
                         }
 
                         Design.IronButton {
