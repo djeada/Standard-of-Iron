@@ -5797,10 +5797,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Every fighting unit; healers and builders sit it out.</translation>
     </message>
     <message>
-        <source>Anchor troops to a spot. They step out to meet what comes near, then walk back.</source>
-        <translation>Anchor troops to a spot. They step out to meet what comes near, then walk back.</translation>
-    </message>
-    <message>
         <source>March a beat between two points and fight whatever crosses it.</source>
         <translation>March a beat between two points and fight whatever crosses it.</translation>
     </message>
@@ -6219,6 +6215,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Select at least two fighting units to form up</source>
         <translation>Select at least two fighting units to form up</translation>
+    </message>
+    <message>
+        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
+        <translation>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</translation>
     </message>
 </context>
 <context>
@@ -6912,10 +6912,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Guard - hold a spot</translation>
     </message>
     <message>
-        <source>Press Guard, then left-click the ground the troops should hold. They fight anything that comes within about 10 m of that spot, let go of anything that runs past it, and walk back once the fight is over. Press Guard again, or give a move or attack order, to release them; Stop alone will not lift it. Any soldier can guard.</source>
-        <translation>Press Guard, then left-click the ground the troops should hold. They fight anything that comes within about 10 m of that spot, let go of anything that runs past it, and walk back once the fight is over. Press Guard again, or give a move or attack order, to release them; Stop alone will not lift it. Any soldier can guard.</translation>
-    </message>
-    <message>
         <source>Hold - stand fast</source>
         <translation>Hold - stand fast</translation>
     </message>
@@ -7034,6 +7030,10 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Hide tutorial card</source>
         <translation>Hide tutorial card</translation>
+    </message>
+    <message>
+        <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</source>
+        <translation>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks.</translation>
     </message>
 </context>
 <context>
@@ -7366,10 +7366,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Front guard: none - open to a frontal charge</translation>
     </message>
     <message>
-        <source>Front guard: -%1% melee, -%2% arrows</source>
-        <translation>Front guard: -%1% melee, -%2% arrows</translation>
-    </message>
-    <message>
         <source>Strong: %1</source>
         <translation>Strong: %1</translation>
     </message>
@@ -7388,6 +7384,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>%1 units, %2 types</source>
         <translation>%1 units, %2 types</translation>
+    </message>
+    <message>
+        <source>Front guard reduces melee by %1% and arrows by %2%</source>
+        <translation>Front guard reduces melee by %1% and arrows by %2%</translation>
+    </message>
+    <message>
+        <source>Speed %1%  ·  Melee damage %2%</source>
+        <translation>Speed %1%  ·  Melee damage %2%</translation>
     </message>
 </context>
 <context>
