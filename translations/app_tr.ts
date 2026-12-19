@@ -14870,12 +14870,24 @@ Right-click to cancel.</source>
         <translation>Koş</translation>
     </message>
     <message>
+        <source>Sprint to jump farther.</source>
+        <translation>Daha uzağa sıçramak için koş.</translation>
+    </message>
+    <message>
         <source>Dodge</source>
         <translation>Sıyrıl</translation>
     </message>
     <message>
+        <source>Let go while climbing.</source>
+        <translation>Tırmanırken tutunduğun yeri bırak.</translation>
+    </message>
+    <message>
         <source>Jump</source>
         <translation>Sıçra</translation>
+    </message>
+    <message>
+        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
+        <translation>Üzerinden atlamak için alçak bir engele, tırmanmak için bir çıkıntıya doğru ilerle.</translation>
     </message>
     <message>
         <source>Heavy attack</source>
@@ -15912,8 +15924,8 @@ Right-click to cancel.</source>
         <translation>Siper</translation>
     </message>
     <message>
-        <source>Dodge</source>
-        <translation>Sıyrıl</translation>
+        <source>Dodge / let go</source>
+        <translation>Sıyrıl / bırak</translation>
     </message>
     <message>
         <source>Army view</source>
@@ -16072,8 +16084,12 @@ Right-click to cancel.</source>
         <translation>%1  KARŞILIK VER</translation>
     </message>
     <message>
-        <source>Jump</source>
-        <translation>Sıçra</translation>
+        <source>Sprint</source>
+        <translation>Koş</translation>
+    </message>
+    <message>
+        <source>Jump / climb</source>
+        <translation>Sıçra / tırman</translation>
     </message>
     <message>
         <source>%1 m</source>

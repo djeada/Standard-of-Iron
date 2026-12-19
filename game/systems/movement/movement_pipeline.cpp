@@ -1,5 +1,6 @@
 #include "movement_pipeline.h"
 
+#include "core/commander_climb.h"
 #include "core/world.h"
 
 namespace Game::Systems {
@@ -24,6 +25,7 @@ auto MovementPipeline::access() const -> Engine::Core::SystemAccess {
                                      BuildingComponent,
                                      HitFeedbackComponent,
                                      CommanderComponent,
+                                     CommanderClimbComponent,
                                      ElephantComponent,
                                      RpgCommanderActionComponent,
                                      MovementIntentComponent,

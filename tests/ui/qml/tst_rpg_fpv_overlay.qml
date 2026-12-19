@@ -644,6 +644,31 @@ TestCase {
         host.destroy();
     }
 
+    function test_traversal_hints_follow_live_bindings() {
+        var host = makeOverlay(1280, 720, quietStatus());
+        var strip = findChild(host.overlay, "rpgControlsStrip");
+        function keyFor(label) {
+            for (var i = 0; i < strip.entries.length; ++i) {
+                if (strip.entries[i][1] === qsTranslate("RpgFpvOverlay", label))
+                    return strip.entries[i][0];
+            }
+            return "";
+        }
+        var action = "commander.jump";
+        var original = InputBindings.shortcut_for(action);
+        try {
+            compare(keyFor("Sprint"), InputBindings.display_shortcut_for("commander.sprint"));
+            compare(keyFor("Dodge / let go"), InputBindings.display_shortcut_for("commander.dodge"));
+            verify(InputBindings.assign(action, "Mouse Forward", 0));
+            tryVerify(function () {
+                    return keyFor("Jump / climb") === InputBindings.display_shortcut_for(action);
+                });
+        } finally {
+            InputBindings.assign(action, original, 0);
+            host.destroy();
+        }
+    }
+
     function test_combat_hints_follow_the_equipped_weapon() {
         var status = quietStatus();
         status.weapon_stance = "bow";

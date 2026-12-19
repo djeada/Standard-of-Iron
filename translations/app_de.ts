@@ -14781,12 +14781,24 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>Sprinten</translation>
     </message>
     <message>
+        <source>Sprint to jump farther.</source>
+        <translation>Sprinte, um weiter zu springen.</translation>
+    </message>
+    <message>
         <source>Dodge</source>
         <translation>Ausweichen</translation>
     </message>
     <message>
+        <source>Let go while climbing.</source>
+        <translation>Lass beim Klettern los.</translation>
+    </message>
+    <message>
         <source>Jump</source>
         <translation>Springen</translation>
+    </message>
+    <message>
+        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
+        <translation>Lauf auf ein niedriges Hindernis zu, um es zu überspringen, oder auf eine Kante, um dich hochzuziehen.</translation>
     </message>
     <message>
         <source>Block</source>
@@ -15919,8 +15931,8 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>Deckung</translation>
     </message>
     <message>
-        <source>Dodge</source>
-        <translation>Ausweichen</translation>
+        <source>Dodge / let go</source>
+        <translation>Ausweichen / loslassen</translation>
     </message>
     <message>
         <source>Army view</source>
@@ -16079,8 +16091,12 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>%1  KONTER</translation>
     </message>
     <message>
-        <source>Jump</source>
-        <translation>Springen</translation>
+        <source>Sprint</source>
+        <translation>Sprinten</translation>
+    </message>
+    <message>
+        <source>Jump / climb</source>
+        <translation>Springen / klettern</translation>
     </message>
     <message>
         <source>%1 m</source>

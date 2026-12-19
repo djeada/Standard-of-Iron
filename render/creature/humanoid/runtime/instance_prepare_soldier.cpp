@@ -456,8 +456,12 @@ auto evaluate_soldier_visibility(const SoldierScope& sc,
 
   constexpr float k_soldier_cull_center_y = 0.9F;
   constexpr float k_soldier_cull_radius = 1.4F;
-  const QVector3D cull_center =
-      p.model.map(QVector3D(0.0F, k_soldier_cull_center_y, 0.0F));
+  auto cull_center = p.model.map(QVector3D(0.0F, k_soldier_cull_center_y, 0.0F));
+  // The airborne pose raises the model after culling, including while
+  // standing on a roof. Test the figure at its drawn height.
+  if (sc.anim.simulation_owns_root_motion) {
+    cull_center.setY(cull_center.y() + sc.animation.commander_jump.height_offset);
+  }
 
   const std::uint32_t encoded_visible_frame =
       cache != nullptr && sc.slot < cache->visibility_frames.size()

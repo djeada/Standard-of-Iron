@@ -8,6 +8,7 @@
 #include "app/commander/commander_control_controller.h"
 #include "game/commander/commander_locomotion.h"
 #include "game/commander/commander_motor.h"
+#include "game/core/commander_climb.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
@@ -235,6 +236,33 @@ TEST_F(CommanderHillScrambleTest, ACliffCannotBeClimbedButCanBeComeDown) {
     }
   }
   EXPECT_GT(faces, 0) << "this spur is meant to have cliff faces";
+}
+
+TEST_F(CommanderHillScrambleTest, AJumpScramblesOverASteepBankThatRejectsAStep) {
+  raise_spur();
+  constexpr float x = -3.0F;
+  constexpr float z = -15.75F;
+  float const base = LedGround::surface_height(x, z);
+  ASSERT_TRUE(LedGround::refuses_step({x, base, z}, {x + 0.1F, base, z}, base));
+
+  Engine::Core::World world;
+  auto* commander = spawn_commander(world, x, z, true);
+  auto* transform = commander->get_component<Engine::Core::TransformComponent>();
+  transform->position.y = base;
+  CommanderControlController controller;
+  controller.set_view_yaw(90.0F);
+  controller.request_jump();
+  Render::GL::Camera camera;
+  controller.input().forward = true;
+  ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, k_dt));
+  ASSERT_TRUE(commander->has_component<Engine::Core::CommanderClimbComponent>());
+  walk(world, *commander, controller, true, 2.0F);
+  EXPECT_FALSE(commander->has_component<Engine::Core::CommanderClimbComponent>());
+  EXPECT_FALSE(
+      commander->get_component<Engine::Core::CommanderComponent>()->jump_active);
+  EXPECT_GT(transform->position.y, base + 2.0F);
+  EXPECT_FALSE(
+      LedGround::slope_at(transform->position.x, transform->position.z).too_steep);
 }
 
 TEST_F(CommanderHillScrambleTest, ClimbingCostsSpeedAndComingDownDoesNot) {

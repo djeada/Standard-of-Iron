@@ -7,6 +7,7 @@
 #include "core/world.h"
 #include "map/map_definition.h"
 #include "map/terrain_service.h"
+#include "systems/building_collision_registry.h"
 #include "systems/combat_actions/combat_action_definition.h"
 #include "systems/combat_actions/combat_action_service.h"
 #include "systems/combat_system/combat_action_processor.h"
@@ -382,6 +383,51 @@ TEST_F(RpgBowTest, ASteepShotMeetsTheTopOfAScaledBodyFirst) {
   EXPECT_NEAR(hit->point.y(), 0.6F * Bow::k_aim_body_height, 0.001F);
   sight.origin.setX(0.30F);
   EXPECT_FALSE(Bow::raycast_enemy_bodies(world, *archer, sight, 12.0F, 0.0F));
+}
+
+TEST_F(RpgBowTest, ARooftopShotClearsTheEavesButCannotPassThroughTheRoof) {
+  namespace Bow = Game::Systems::RpgCombat;
+  Game::Map::MapDefinition map;
+  map.coordSystem = Game::Map::CoordSystem::World;
+  map.grid.width = 48;
+  map.grid.height = 48;
+  map.grid.tile_size = 1.0F;
+  map.biome.procedural_boulders_enabled = false;
+  map.biome.procedural_trees_enabled = false;
+  map.biome.procedural_iron_ore_enabled = false;
+  auto& terrain = Game::Map::TerrainService::instance();
+  terrain.initialize(map);
+  auto& buildings = Game::Systems::BuildingCollisionRegistry::instance();
+  buildings.register_building(77U, "home", 0.0F, 2.0F, 1, 0.0F);
+  auto* archer = make_archer_commander(world, 0.0F, 2.0F);
+  auto* target = make_enemy(world, 0.0F, 12.0F);
+  target->get_component<UnitComponent>()->render_individuals_per_unit_override = 1;
+  float const ground = terrain.resolve_surface_world_y(0.0F, 2.0F, 0.0F, 0.0F);
+  archer->get_component<TransformComponent>()->position.y = ground;
+  constexpr float k_ridge = 2.445F;
+  archer->get_component<CommanderComponent>()->jump_height_offset = k_ridge;
+  auto* aim = Bow::sync_commander_aim(*archer, {});
+  auto sight = Bow::commander_aim_ray(*archer, *aim);
+  EXPECT_NEAR(sight.origin.y(), ground + k_ridge + aim->eye_height, 1.0e-5F);
+  sight.direction = (QVector3D(0.0F, 1.0F, 12.0F) - sight.origin).normalized();
+  auto const clear = Bow::resolve_bow_shot(world, *archer, *aim, sight, 26.0F);
+  EXPECT_NEAR(clear.start.y(), ground + k_ridge + Bow::k_bow_hand_height, 1.0e-5F);
+  EXPECT_TRUE(clear.hit_body);
+  EXPECT_EQ(clear.hit.entity_id, target->get_id());
+
+  sight.direction = QVector3D(0.0F, -1.0F, 0.0F);
+  auto const blocked = Bow::resolve_bow_shot(world, *archer, *aim, sight, 26.0F);
+  EXPECT_FALSE(blocked.hit_body);
+  EXPECT_NEAR(blocked.impact.y(), ground + k_ridge, 0.09F);
+
+  archer->get_component<CommanderComponent>()->fpv_controlled = false;
+  auto const planar = Bow::commander_aim_ray(*archer, *aim);
+  EXPECT_NEAR(planar.origin.y(), ground + aim->eye_height, 1.0e-5F);
+  auto const shot = Bow::resolve_bow_shot(world, *archer, *aim, planar, 26.0F);
+  EXPECT_NEAR(shot.start.y(), ground + Bow::k_bow_hand_height, 1.0e-5F);
+  EXPECT_FALSE(shot.hit_body);
+  buildings.unregister_building(77U);
+  terrain.clear();
 }
 
 TEST_F(RpgBowTest, AVisibleBodyBeyondARidgeCannotBeHitThroughTheGround) {

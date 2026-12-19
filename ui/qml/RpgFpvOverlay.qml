@@ -1273,7 +1273,8 @@ Item {
             var controls = [[movement, qsTr("Move")], [root.key_for("commander.primary_action"), root.bowStance ? qsTr("Draw, release to shoot") : qsTr("Strike")], [root.key_for("commander.secondary_action"), qsTr("Guard")]];
             if (!root.bowStance)
                 controls.push([root.key_for("commander.heavy_action"), qsTr("Heavy")]);
-            controls.push([root.key_for("commander.cycle_lock_on"), qsTr("Lock on")], [root.key_for("commander.dodge"), qsTr("Dodge")], [root.key_for("commander.jump"), qsTr("Jump")]);
+            controls.push([root.key_for("commander.cycle_lock_on"), qsTr("Lock on")]);
+            controls.push([root.key_for("commander.sprint"), qsTr("Sprint")], [root.key_for("commander.jump"), qsTr("Jump / climb")], [root.key_for("commander.dodge"), qsTr("Dodge / let go")]);
             if (root.canSwitchWeapon)
                 controls.push([root.key_for("commander.toggle_weapon"), qsTr("Swap weapon")]);
             controls.push([root.key_for("commander.equipment_bag"), qsTr("Equipment")], [root.key_for("global.toggle_control_mode"), qsTr("Army view")], [root.key_for("commander.pause"), qsTr("Pause")]);

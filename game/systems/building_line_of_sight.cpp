@@ -7,6 +7,7 @@
 
 #include "../util/planar_math.h"
 #include "building_collision_registry.h"
+#include "building_roof.h"
 
 namespace Game::Systems {
 
@@ -44,7 +45,7 @@ auto first_building_body_intersection_fraction(
     const QVector3D& end,
     float radius,
     unsigned int ignore_entity_id,
-    bool skip_wall_links) -> float {
+    bool skip_height_limited) -> float {
   float best_fraction = 1.0F;
   const QVector3D delta = end - start;
   float const grow = std::max(0.0F, radius);
@@ -61,7 +62,7 @@ auto first_building_body_intersection_fraction(
         if (ignore_entity_id != 0 && building.entity_id == ignore_entity_id) {
           return;
         }
-        if (skip_wall_links && building.wall_link) {
+        if (skip_height_limited && has_finite_top(building)) {
           return;
         }
 
@@ -101,7 +102,7 @@ auto first_building_body_intersection_fraction(
 auto depenetrate_from_building_bodies(const BuildingCollisionRegistry& registry,
                                       const QVector3D& point,
                                       float radius,
-                                      bool skip_wall_links) -> QVector3D {
+                                      bool skip_height_limited) -> QVector3D {
   QVector3D resolved = point;
   float const grow = std::max(0.0F, radius);
 
@@ -113,7 +114,8 @@ auto depenetrate_from_building_bodies(const BuildingCollisionRegistry& registry,
         resolved.z() - grow,
         resolved.z() + grow,
         [&](const BuildingFootprint& building) {
-          if (!building.blocks_navigation || (skip_wall_links && building.wall_link)) {
+          if (!building.blocks_navigation ||
+              (skip_height_limited && has_finite_top(building))) {
             return;
           }
           BuildingBodyBox const body = body_box_of(building);
@@ -146,10 +148,11 @@ auto depenetrate_from_building_bodies(const BuildingCollisionRegistry& registry,
 
 auto nearest_building_body_clearance(const BuildingCollisionRegistry& registry,
                                      const QVector3D& point,
-                                     bool skip_wall_links) -> float {
+                                     bool skip_height_limited) -> float {
   float clearance = std::numeric_limits<float>::max();
   auto consider = [&](const BuildingFootprint& building) {
-    if (!building.blocks_navigation || (skip_wall_links && building.wall_link)) {
+    if (!building.blocks_navigation ||
+        (skip_height_limited && has_finite_top(building))) {
       return;
     }
     BuildingBodyBox const body = body_box_of(building);

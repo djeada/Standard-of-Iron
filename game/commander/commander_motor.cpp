@@ -12,6 +12,7 @@
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/movement/body_profile.h"
+#include "game/systems/navigation/gate_service.h"
 #include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
@@ -356,6 +357,21 @@ auto CommanderMotor::wall_step(const Engine::Core::Entity& commander,
     return settle(request.to.x(), request.to.z(), *target);
   }
 
+  // Walking stays on the deck. A deliberate leap can leave its edge
+  // where the first airborne step clears the parapet and the gate.
+  auto const* data = m_world->try_get<Engine::Core::CommanderComponent>(commander_id);
+  if (!target && request.airborne && data && data->fpv_controlled &&
+      !Game::Systems::GateService::blocks_line(request.from, request.to)) {
+    auto profile = Game::Systems::motor_profile_for(commander);
+    profile.feet =
+        Game::Systems::LedGround::surface_height(request.from.x(), request.from.z()) +
+        walker->elevation + data->jump_height_offset;
+    if (Game::Systems::Walkability::can_stand(request.to, profile)) {
+      m_world->remove<Engine::Core::WallWalkerComponent>(commander_id);
+      return std::nullopt;
+    }
+  }
+
   if (target.has_value()) {
     return settle(request.to.x(), request.to.z(), *target);
   }
@@ -410,28 +426,32 @@ auto CommanderMotor::advance(const Engine::Core::Entity& commander,
   }
 
   auto const profile = Game::Systems::motor_profile_for(commander);
+  // Rigid bodies are finite in height. Sweep at the feet, including
+  // the lift of a roof or jump, without changing the terrain transform.
+  auto from = request.from;
+  from.setY(profile.feet.value_or(from.y()));
   GroundMove step;
   if (moving) {
-    auto const on_this_ground = [&](const QVector3D& to) {
-      return profile.feet.has_value() ? Game::Systems::LedGround::along_the_slope(
-                                            request.from, to, *profile.feet)
-                                      : to;
+    auto const on_this_ground = [&](QVector3D to) {
+      if (!profile.feet) {
+        return to;
+      }
+      to.setY(from.y());
+      return Game::Systems::LedGround::along_the_slope(from, to, from.y());
     };
     QVector3D const to = on_this_ground(request.to);
     bool const held_up =
         request.wish.lengthSquared() > (request.to - request.from).lengthSquared() &&
-        !step_is_free(profile, m_world, request.from, to);
-    step =
-        resolve_ground_step(profile,
-                            m_world,
-                            request.from,
-                            held_up ? on_this_ground(request.from + request.wish) : to,
-                            request.airborne);
+        !step_is_free(profile, m_world, from, to);
+    step = resolve_ground_step(profile,
+                               m_world,
+                               from,
+                               held_up ? on_this_ground(from + request.wish) : to,
+                               request.airborne);
   } else {
-    const auto separated =
-        Game::Systems::depenetrate_rigid_bodies(m_world, request.from, body_radius());
-    if (separated != request.from &&
-        walkable_point(profile, separated.x(), separated.z())) {
+    auto const separated =
+        Game::Systems::depenetrate_rigid_bodies(m_world, from, body_radius());
+    if (separated != from && walkable_point(profile, separated.x(), separated.z())) {
       step = {.x = separated.x(), .z = separated.z(), .moved = true};
     }
   }

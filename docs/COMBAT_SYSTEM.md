@@ -233,6 +233,13 @@ ramps, walk the low skirts of mountains, and go down any slope on foot or in a
 jump. Water lets you in to the shins.
 [PATHFINDING_ARCHITECTURE.md](PATHFINDING_ARCHITECTURE.md) has the rules.
 
+**Climbing and roof jumps.** Move toward an obstacle and press **V**. You
+vault low cover or pull yourself onto a reachable ledge, wall or roof.
+Press **Space** to let go. To cross a gap, take a running start with
+**Shift** and jump at the edge. Steer toward a ledge as you rise to catch
+it. Climbing takes stamina, so leave some in reserve. Finish your attack
+and lower your guard before climbing. Gates cannot be scaled.
+
 **The view.** The camera follows the height of your feet on a spring and
 widens when you hold the run key. Press **C** to change the view. **T** locks
 onto a visible enemy within 20 m and 70° of the view. While locked on, press

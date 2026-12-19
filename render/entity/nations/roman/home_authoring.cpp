@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include "game/core/component.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_decay.h"
@@ -29,45 +30,8 @@ constexpr std::uint8_t k_home_team_slot = 0;
 
 constexpr std::uint8_t k_home_wall_slot = 1;
 
-struct RomanHomeTraits {
-  enum class Roof : std::uint8_t {
-    GableZ,
-    GableX,
-    Compluvium
-  };
-  Roof roof{Roof::GableZ};
-  float pitch{0.40F};
-  float wall_height{1.0F};
-  bool porch_roof{false};
-  bool back_lean_to{false};
-  bool upper_windows{false};
-};
-
-auto roman_home_traits(int variant) -> RomanHomeTraits {
-  using Roof = RomanHomeTraits::Roof;
-  switch (variant) {
-  case 1:
-    return {.roof = Roof::GableX, .pitch = 0.28F};
-  case 2:
-    return {.roof = Roof::Compluvium, .pitch = 0.22F};
-  case 3:
-    return {.roof = Roof::GableX,
-            .pitch = 0.24F,
-            .wall_height = 1.12F,
-            .porch_roof = true,
-            .upper_windows = true};
-  case 4:
-    return {.roof = Roof::GableZ, .pitch = 0.34F, .back_lean_to = true};
-  case 5:
-    return {.roof = Roof::GableX,
-            .pitch = 0.33F,
-            .wall_height = 1.05F,
-            .porch_roof = true,
-            .back_lean_to = true};
-  default:
-    return {.roof = Roof::GableZ, .pitch = 0.40F};
-  }
-}
+using Game::Visuals::Town::roman_home_traits;
+using Game::Visuals::Town::RomanHomeTraits;
 
 auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetypeDesc {
   RomanPalette const c = make_palette(QVector3D(1.0F, 1.0F, 1.0F));

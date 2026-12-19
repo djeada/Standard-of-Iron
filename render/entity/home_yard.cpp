@@ -81,16 +81,6 @@ void add_wall_foot_wear(BuildingArchetypeDesc& desc, const HomeYardStyle& style)
 
 } // namespace
 
-auto home_visual_variant(std::uint32_t seed) -> int {
-  std::uint32_t const parity = seed & 1U;
-  std::uint32_t mixed = seed >> 1U;
-  mixed ^= mixed >> 16U;
-  mixed *= 0x7FEB352DU;
-  mixed ^= mixed >> 15U;
-  constexpr std::uint32_t k_per_parity = k_home_visual_variant_count / 2;
-  return static_cast<int>(((mixed % k_per_parity) * 2U) + parity);
-}
-
 void add_home_yard(BuildingArchetypeDesc& desc, const HomeYardStyle& style) {
   float const p = style.plinth_half;
   float const w = style.wall_half;

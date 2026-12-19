@@ -34,6 +34,7 @@ inline constexpr float k_commander_slope_slide_grade = 1.0F;
 inline constexpr float k_commander_slope_slide_speed = 1.6F;
 
 namespace Engine::Core {
+struct CommanderClimbComponent;
 class RpgCommanderActionComponent;
 class WadingComponent;
 } // namespace Engine::Core
@@ -62,6 +63,7 @@ struct JumpTickInput {
 
   bool staggered{false};
   bool slipping{false};
+  const Engine::Core::CommanderClimbComponent* hold{nullptr};
 };
 
 // Where a tick of movement left the ground under him, in world heights.

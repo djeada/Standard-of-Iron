@@ -104,6 +104,7 @@
         "game/units/commander_weapon_catalog",
         "game/units/historical_commander_catalog",
         "game/visuals/building_asset_key",
+        "game/visuals/town_layout",
         "game/units/troop_catalog_loader"
       ],
       "may_use": ["domain_types", "components"]
@@ -121,6 +122,7 @@
       ],
       "files": [
         "game/systems/building_collision_registry",
+        "game/systems/building_roof",
         "game/systems/building_line_of_sight",
         "game/systems/global_stats_registry",
         "game/systems/healing_colors",

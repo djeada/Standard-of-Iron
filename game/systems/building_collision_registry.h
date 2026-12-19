@@ -18,8 +18,9 @@
 class QJsonObject;
 
 namespace Engine::Core {
+class BuildingComponent;
 using EntityID = std::uint64_t;
-}
+} // namespace Engine::Core
 
 namespace Game::Units {
 enum class SpawnType : std::uint8_t;
@@ -44,6 +45,17 @@ is_wall_tower_building_type(const std::string& building_type) -> bool {
   return building_type == "defense_tower";
 }
 
+// Height above the foundation and pitch in the building's own frame.
+// A zero eave leaves the body solid at every height.
+struct BuildingRoof {
+  float eave{0.0F};
+  float rise{0.0F};
+  float ridge{0.0F};
+  float half_run{0.0F};
+  bool ridge_along_z{false};
+  bool dock{false};
+};
+
 struct BuildingFootprint {
   float center_x;
   float center_z;
@@ -60,6 +72,7 @@ struct BuildingFootprint {
   bool wall_gate{false};
 
   bool wall_tower{false};
+  BuildingRoof roof;
 
   float body_center_x{0.0F};
   float body_center_z{0.0F};
@@ -310,7 +323,8 @@ public:
                          float center_x,
                          float center_z,
                          int owner_id,
-                         float facing_degrees = 0.0F);
+                         float facing_degrees = 0.0F,
+                         const Engine::Core::BuildingComponent* building = nullptr);
 
   void register_building(Engine::Core::EntityID entity_id,
                          const std::string& building_type,
@@ -451,19 +465,23 @@ public:
   }
 
   template <typename Fn>
+  static void for_each_solid_body(const BuildingFootprint& footprint, Fn&& fn) {
+    if (!footprint.blocks_navigation) {
+      return;
+    }
+    if (footprint.wall_gate) {
+      for (GateTowerBody const& tower : gate_tower_bodies(footprint)) {
+        fn(BuildingBodyBox{tower.center_x, tower.center_z, tower.half_x, tower.half_z});
+      }
+      return;
+    }
+    fn(body_box_of(footprint));
+  }
+
+  template <typename Fn>
   void for_each_solid_body_near(float x, float z, float reach, Fn&& fn) const {
     for_each_blocker_near(x, z, reach, [&fn](const BuildingFootprint& footprint) {
-      if (!footprint.blocks_navigation) {
-        return;
-      }
-      if (footprint.wall_gate) {
-        for (GateTowerBody const& tower : gate_tower_bodies(footprint)) {
-          fn(BuildingBodyBox{
-              tower.center_x, tower.center_z, tower.half_x, tower.half_z});
-        }
-        return;
-      }
-      fn(body_box_of(footprint));
+      for_each_solid_body(footprint, fn);
     });
   }
 

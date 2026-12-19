@@ -296,6 +296,33 @@ and the boulders stacked over a ramp come from `rigid_bodies.h`, which the camer
 and the bow ask too. `rpg_obstacle_slide` and `rpg_close_quarters` in the Arena
 hold this behaviour in place.
 
+### Traversing ledges in RPG mode
+
+Move toward a face and press Jump. On a clear path this is still the usual
+jump. A running start adds 20% to launch speed. A commander steering into a
+lip while rising can catch it within 1.45 m of the feet. This also lets a
+player chain a roof jump into a climb without a second press.
+
+`commander_traversal.cpp` checks the landing against `LedGround`, the gate
+and the bodies along the crossing. It can vault a narrow obstacle up to
+1.2 m high, scramble onto a shelf above a steep slope, climb a nearby
+parapet or pull up to a roof. A standing climb can rise up to 3.35 m.
+Taller buildings need a higher starting point. Homes, tenements, dock
+sheds and porticos share their roof profiles with the renderer. The camera
+and bow use the same roof planes. Small details such as chimneys have no
+separate foothold.
+
+A climb costs the usual jump plus 8 stamina per metre of ascent. Catching
+a ledge in flight only charges for the remaining climb. Dodge releases a
+grip before the feet cross the lip. Stagger or loss of support can also
+break the climb. Only a directly controlled commander gets these moves.
+
+The temporary `CommanderClimbComponent` records one crossing. It disappears
+on release or landing. The ordinary foot offset carries roof height and the
+existing wall walker carries deck height. No building changes its grid
+passability. Releasing control on a roof uses the same ground recovery as
+other obstructed positions, then the commander drops to street level.
+
 ## Changing movement safely
 
 - Ask `CommandService`'s shared queries; do not re-derive terrain or grid

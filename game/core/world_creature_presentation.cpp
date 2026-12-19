@@ -1,6 +1,7 @@
 #include "world_creature_presentation.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <string_view>
 
@@ -11,6 +12,8 @@
 #include "../systems/combat_actions/combat_action_id.h"
 #include "../systems/combat_rules.h"
 #include "../systems/unit_activity.h"
+#include "commander_climb.h"
+#include "commander_flight.h"
 #include "component.h"
 #include "core/entity.h"
 #include "death_sequence.h"
@@ -281,6 +284,33 @@ void apply_healing(CreaturePresentationComponent& next,
   }
 }
 
+void apply_climb_pose(CreaturePresentationComponent& next,
+                      const Entity& entity,
+                      const CommanderComponent& commander) {
+  auto const* climb = entity.get_component<CommanderClimbComponent>();
+  auto const* transform = entity.get_component<TransformComponent>();
+  if (climb == nullptr || transform == nullptr) {
+    return;
+  }
+  // The climb uses the same hands and feet as a ladder, with three rungs
+  // per stride at the commander's faster pace. As the body travels over
+  // the lip, release the hands and tuck the legs for the landing.
+  if (commander.jump_phase > 0.0F) {
+    constexpr float k_knees_tucked = 0.46F;
+    next.jump_phase = std::lerp(k_knees_tucked, 1.0F, commander.jump_phase);
+    return;
+  }
+  constexpr float k_grip_cycle = 3.0F * Animation::k_humanoid_climb_rise_per_cycle;
+  float const rise =
+      Game::Commander::feet_height(&commander, *transform) - climb->from.y();
+  next.jump_active = false;
+  next.is_attacking = false;
+  next.is_constructing = true;
+  next.construction_job = static_cast<std::uint8_t>(Animation::HumanoidWorkJob::Climb);
+  next.construction_progress =
+      Animation::wrap_action_phase(std::max(0.0F, rise) / k_grip_cycle);
+}
+
 void apply_commander(CreaturePresentationComponent& next, const Entity& entity) {
   auto const* commander = entity.get_component<CommanderComponent>();
   next.has_commander = commander != nullptr;
@@ -298,6 +328,9 @@ void apply_commander(CreaturePresentationComponent& next, const Entity& entity) 
   next.flag_rally_planting = commander->is_flag_rally_planting();
   next.flag_rally_animation_timer = commander->flag_rally_animation_timer;
   next.flag_rally_cost = commander->flag_rally_cost;
+  if (next.fpv_controlled && next.jump_active && !next.is_dying && !next.is_dead) {
+    apply_climb_pose(next, entity, *commander);
+  }
   if (next.dodge_active && !next.is_dying && !next.is_dead) {
     next.is_attacking = false;
     next.is_hit_reacting = true;

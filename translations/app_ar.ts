@@ -14809,12 +14809,24 @@ Right-click to cancel.</source>
         <translation>عَدْو</translation>
     </message>
     <message>
+        <source>Sprint to jump farther.</source>
+        <translation>اركض لتقفز لمسافة أبعد.</translation>
+    </message>
+    <message>
         <source>Dodge</source>
         <translation>مراوغة</translation>
     </message>
     <message>
+        <source>Let go while climbing.</source>
+        <translation>أفلت قبضتك أثناء التسلّق.</translation>
+    </message>
+    <message>
         <source>Jump</source>
         <translation>قفز</translation>
+    </message>
+    <message>
+        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
+        <translation>تحرّك نحو حاجز منخفض لتقفز فوقه أو نحو حافة لتتسلّقها.</translation>
     </message>
     <message>
         <source>Block</source>
@@ -15947,8 +15959,8 @@ Right-click to cancel.</source>
         <translation>صدّ</translation>
     </message>
     <message>
-        <source>Dodge</source>
-        <translation>مراوغة</translation>
+        <source>Dodge / let go</source>
+        <translation>مراوغة / إفلات</translation>
     </message>
     <message>
         <source>Army view</source>
@@ -16107,8 +16119,12 @@ Right-click to cancel.</source>
         <translation>%1  ضربة مضادة</translation>
     </message>
     <message>
-        <source>Jump</source>
-        <translation>قفز</translation>
+        <source>Sprint</source>
+        <translation>عَدْو</translation>
+    </message>
+    <message>
+        <source>Jump / climb</source>
+        <translation>قفز / تسلّق</translation>
     </message>
     <message>
         <source>%1 m</source>

@@ -1,13 +1,19 @@
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QVector3D>
 
 #include <gtest/gtest.h>
 #include <vector>
 
+#include "game/core/component_structures.h"
 #include "game/map/map_definition.h"
 #include "game/map/shoreline.h"
 #include "game/map/terrain.h"
 #include "game/map/terrain_service.h"
+#include "game/systems/building_collision_registry.h"
+#include "game/systems/nation_id.h"
 #include "game/systems/navigation/led_ground.h"
+#include "game/systems/navigation/nav_grid.h"
 
 namespace {
 
@@ -28,7 +34,15 @@ auto prop_at(WorldProp::Type type, float x, float scale) -> WorldProp {
 
 class DrawnGroundTest : public ::testing::Test {
 protected:
-  void TearDown() override { Game::Map::TerrainService::instance().clear(); }
+  void SetUp() override {
+    Game::Systems::BuildingCollisionRegistry::instance().clear();
+    Game::Systems::NavGrid::initialize(64, 64);
+  }
+
+  void TearDown() override {
+    Game::Map::TerrainService::instance().clear();
+    Game::Systems::BuildingCollisionRegistry::instance().clear();
+  }
 
   static void lay_out(const std::vector<WorldProp>& props) {
     Game::Map::MapDefinition map;
@@ -87,6 +101,7 @@ TEST_F(DrawnGroundTest, TheGapBetweenTwoTreesIsOpenAndTheirTrunksAreNot) {
   EXPECT_GT(LedGround::contact(0.7F, 0.0F, k_body, 0.0F).depth, 0.0F);
   EXPECT_GT(LedGround::contact(0.7F, 0.0F, k_body, 1.5F).depth, 0.0F)
       << "a tree is not something he jumps over";
+  EXPECT_FALSE(LedGround::ledge_height(0.7F, 0.0F, k_body, 0.0F, 6.0F));
 }
 
 TEST_F(DrawnGroundTest, WaterIsMeasuredFromTheBankThatIsDrawn) {
@@ -115,4 +130,74 @@ TEST_F(DrawnGroundTest, TheDeckOfABridgeIsNotOpenWater) {
   EXPECT_LE(Game::Map::open_water_depth(terrain, 2.5F, 0.0F, 0.5F), 0.0F)
       << "an invisible wall stands on the deck";
   EXPECT_GT(Game::Map::open_water_depth(terrain, 8.0F, 0.0F, 0.5F), 0.0F);
+}
+
+TEST_F(DrawnGroundTest, TheRoofTurnsWithTheHouseAndLeavesTheStreetBlockedForOrders) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  registry.register_building(91U, "home", 0.0F, 2.0F, 1, 90.0F);
+  EXPECT_GT(LedGround::contact(0.0F, 2.0F, k_body, 0.0F).depth, 0.0F);
+  EXPECT_FALSE(LedGround::ledge_height(0.0F, 2.0F, k_body, 0.0F, 1.0F));
+  auto const ridge = LedGround::ledge_height(0.0F, 2.0F, k_body, 0.0F, 3.0F);
+  ASSERT_TRUE(ridge);
+  EXPECT_NEAR(*ridge, 2.445F, 0.01F);
+  EXPECT_FLOAT_EQ(LedGround::contact(1.0F, 2.0F, k_body, *ridge).support, *ridge);
+  float const eave = LedGround::contact(0.0F, 3.5F, k_body, *ridge).support;
+  EXPECT_LT(eave, *ridge - 0.4F);
+  EXPECT_GT(eave, 1.8F);
+  EXPECT_FALSE(
+      Game::Systems::NavGrid::is_world_position_walkable({0.0F, *ridge, 2.0F}));
+
+  auto const state = registry.capture_checkpoint();
+  registry.unregister_building(91U);
+  EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 3.5F, k_body, *ridge).support, 0.0F);
+  ASSERT_TRUE(registry.restore_checkpoint(state));
+  EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 3.5F, k_body, *ridge).support, eave);
+}
+
+TEST_F(DrawnGroundTest, AnOldReplayWithoutRoofGeometryKeepsASolidFacade) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  registry.register_building(91U, "home", 0.0F, 2.0F, 1, 90.0F);
+  auto state = registry.capture_checkpoint();
+  auto row = state.value("buildings").toArray().first().toArray();
+  while (row.size() > 15) {
+    row.removeLast();
+  }
+  state["buildings"] = QJsonArray{row};
+  ASSERT_TRUE(registry.restore_checkpoint(state));
+  EXPECT_GT(LedGround::contact(1.0F, 2.0F, k_body, 0.0F).depth, 0.0F);
+  EXPECT_FALSE(LedGround::ledge_height(1.0F, 2.0F, k_body, 0.0F, 6.0F));
+}
+
+TEST_F(DrawnGroundTest, AFlatTenementAndAWarehouseHaveDistinctLandings) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::Carthage;
+  lot.visual_style = "tenement";
+  registry.register_building(92U, "home", 0.0F, 0.0F, 1, 0.0F, &lot);
+  auto const roof = LedGround::ledge_height(0.0F, 0.0F, k_body, 0.0F, 6.0F);
+  ASSERT_TRUE(roof);
+  EXPECT_GT(*roof, 2.5F);
+  EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 1.5F, k_body, *roof).support, *roof);
+
+  lot.visual_style = "dock";
+  registry.register_building(93U, "marketplace", 10.0F, 0.0F, 1, 0.0F, &lot);
+  auto const quay = LedGround::contact(10.0F, 1.0F, k_body, 0.0F);
+  EXPECT_FLOAT_EQ(quay.depth, 0.0F);
+  EXPECT_FLOAT_EQ(quay.support, 0.15F);
+  EXPECT_GT(LedGround::contact(10.0F, -1.0F, k_body, quay.support).depth, 0.0F);
+  auto const shed = LedGround::ledge_height(10.0F, -1.0F, k_body, quay.support, 2.0F);
+  ASSERT_TRUE(shed);
+  EXPECT_NEAR(*shed, 1.575F, 0.01F);
+}
+
+TEST_F(DrawnGroundTest, CrestingOneWallCannotIgnoreItsNeighborOrGateTower) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  registry.register_building(94U, "wall_segment", 0.0F, 0.0F, 1);
+  registry.register_building(95U, "wall_segment", 2.0F, 0.0F, 1);
+  registry.register_building(96U, "wall_gate", 10.0F, 0.0F, 1);
+  EXPECT_GT(LedGround::contact(0.0F, 0.0F, k_body, 4.0F).depth, 0.0F);
+  EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 0.0F, k_body, 4.0F, 94U).depth, 0.0F);
+  EXPECT_GT(LedGround::contact(2.0F, 0.0F, k_body, 4.0F, 94U).depth, 0.0F);
+  EXPECT_FALSE(LedGround::ledge_height(13.5F, 0.0F, k_body, 0.0F, 8.0F, 96U));
+  EXPECT_FALSE(LedGround::ledge_height(60.0F, 0.0F, k_body, 0.0F, 8.0F));
 }

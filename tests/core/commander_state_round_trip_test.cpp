@@ -1,11 +1,15 @@
+#include <QJsonArray>
 #include <QJsonObject>
 
 #include <gtest/gtest.h>
 
+#include "commander/commander_handoff.h"
+#include "core/commander_climb.h"
 #include "core/component_commander.h"
 #include "core/entity.h"
 #include "core/world.h"
 #include "map/terrain_service.h"
+#include "save/entity_codec.h"
 #include "save/serialization.h"
 #include "units/spawn_type.h"
 
@@ -48,6 +52,72 @@ protected:
 
   std::unique_ptr<World> world;
 };
+
+TEST_F(CommanderStateRoundTripTest, SavingAnArmyAttackDoesNotPreserveItsLeap) {
+  auto* hero = make_commander();
+  auto* body = hero->get_component<CommanderComponent>();
+  body->fpv_controlled = false;
+  body->jump_active = true;
+  body->jump_height_offset = 0.6F;
+  auto const* loaded = round_trip(hero)->get_component<CommanderComponent>();
+  EXPECT_FALSE(loaded->jump_active);
+  EXPECT_FLOAT_EQ(loaded->jump_height_offset, 0.0F);
+}
+
+TEST_F(CommanderStateRoundTripTest, ReenteringTheSavedViewKeepsTheRoofUnderfoot) {
+  auto* hero = make_commander();
+  hero->get_component<CommanderComponent>()->jump_height_offset = 2.75F;
+  auto* restored = round_trip(hero);
+  Game::Commander::begin_control(*restored);
+  auto const* body = restored->get_component<CommanderComponent>();
+  EXPECT_FLOAT_EQ(body->jump_height_offset, 2.75F);
+  EXPECT_FALSE(body->jump_active);
+  EXPECT_FALSE(restored->has_component<CommanderClimbComponent>());
+}
+
+TEST_F(CommanderStateRoundTripTest, SaveAndReplayRestoreTheSameClimb) {
+  auto* hero = make_commander();
+  auto* body = hero->get_component<CommanderComponent>();
+  body->jump_active = true;
+  body->jump_height_offset = 1.75F;
+  auto* climb = hero->add_component<CommanderClimbComponent>();
+  climb->from = {3.0F, 0.0F, 4.0F};
+  climb->to = {3.0F, 3.0F, 5.5F};
+  climb->crest = 3.2F;
+  climb->progress = 0.45F;
+  climb->wall_id = 123U;
+
+  auto const replay = Serialization::serialize_world(
+                          world.get(), Serialization::WorldCapture::ReplayCheckpoint)
+                          .object();
+  auto const snapshot = replay["entities"].toArray().first().toObject();
+  auto* replayed = world->create_entity();
+  Serialization::deserialize_entity(replayed, snapshot);
+  ASSERT_TRUE(EntityCodec::read_checkpoint_components(*replayed, snapshot));
+  auto* loaded = round_trip(hero);
+  Game::Commander::begin_control(*loaded);
+  for (auto* restored : {loaded, replayed}) {
+    auto const* data = restored->get_component<CommanderComponent>();
+    EXPECT_TRUE(data->jump_active);
+    EXPECT_FLOAT_EQ(data->jump_height_offset, 1.75F);
+    auto const* held = restored->get_component<CommanderClimbComponent>();
+    ASSERT_NE(held, nullptr);
+    EXPECT_EQ(held->from, QVector3D(3.0F, 0.0F, 4.0F));
+    EXPECT_EQ(held->to, QVector3D(3.0F, 3.0F, 5.5F));
+    EXPECT_FLOAT_EQ(held->crest, 3.2F);
+    EXPECT_FLOAT_EQ(held->progress, 0.45F);
+    EXPECT_EQ(held->wall_id, 123U);
+  }
+}
+
+TEST_F(CommanderStateRoundTripTest, RejectsSavedHandholdsBeyondReach) {
+  auto* hero = make_commander();
+  auto* climb = hero->add_component<CommanderClimbComponent>();
+  climb->from = {3.0F, 0.0F, 4.0F};
+  climb->to = {3.0F, 3.0F, 40.0F};
+  climb->crest = 3.2F;
+  EXPECT_FALSE(round_trip(hero)->has_component<CommanderClimbComponent>());
+}
 
 TEST_F(CommanderStateRoundTripTest, AnIdleCommanderKeepsItsDurableRpgState) {
   auto* commander = make_commander();

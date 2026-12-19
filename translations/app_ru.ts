@@ -14884,12 +14884,24 @@ Right-click to cancel.</source>
         <translation>Рывок</translation>
     </message>
     <message>
+        <source>Sprint to jump farther.</source>
+        <translation>Разбегитесь, чтобы прыгнуть дальше.</translation>
+    </message>
+    <message>
         <source>Dodge</source>
         <translation>Уклон</translation>
     </message>
     <message>
+        <source>Let go while climbing.</source>
+        <translation>Отпустите край во время подъёма.</translation>
+    </message>
+    <message>
         <source>Jump</source>
         <translation>Прыжок</translation>
+    </message>
+    <message>
+        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
+        <translation>Двигайтесь к низкому препятствию, чтобы перемахнуть через него, или к уступу, чтобы подтянуться.</translation>
     </message>
     <message>
         <source>Heavy attack</source>
@@ -15926,8 +15938,8 @@ Right-click to cancel.</source>
         <translation>Защита</translation>
     </message>
     <message>
-        <source>Dodge</source>
-        <translation>Уклон</translation>
+        <source>Dodge / let go</source>
+        <translation>Уклон / отпустить</translation>
     </message>
     <message>
         <source>Army view</source>
@@ -16086,8 +16098,12 @@ Right-click to cancel.</source>
         <translation>%1  КОНТРУДАР</translation>
     </message>
     <message>
-        <source>Jump</source>
-        <translation>Прыжок</translation>
+        <source>Sprint</source>
+        <translation>Рывок</translation>
+    </message>
+    <message>
+        <source>Jump / climb</source>
+        <translation>Прыжок / подъём</translation>
     </message>
     <message>
         <source>%1 m</source>

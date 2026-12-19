@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "game/core/component_core.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_decay.h"
 #include "render/entity/home_activity_submit.h"
@@ -17,23 +18,7 @@ namespace Render::GL {
 auto home_placement_seed(float world_x,
                          float world_z,
                          std::uint32_t fallback) -> std::uint32_t {
-  if (!std::isfinite(world_x) || !std::isfinite(world_z)) {
-    return fallback;
-  }
-  auto const qx = static_cast<std::uint32_t>(
-      static_cast<std::int32_t>(std::lround(world_x * 2.0F)));
-  auto const qz = static_cast<std::uint32_t>(
-      static_cast<std::int32_t>(std::lround(world_z * 2.0F)));
-  std::uint32_t seed = (qx * 0x9E3779B1U) ^ (qz * 0x85EBCA77U) ^ 0x27D4EB2FU;
-  seed ^= seed >> 13U;
-  seed *= 0xC2B2AE3DU;
-  seed ^= seed >> 16U;
-
-  constexpr float k_lot_pitch = 5.0F;
-  auto const lot_x = static_cast<std::int32_t>(std::floor(world_x / k_lot_pitch));
-  auto const lot_z = static_cast<std::int32_t>(std::floor(world_z / k_lot_pitch));
-  auto const parity = static_cast<std::uint32_t>(lot_x + lot_z) & 1U;
-  return (seed & ~1U) | parity;
+  return Game::Visuals::Town::home_placement_seed(world_x, world_z, fallback);
 }
 
 auto home_tint_pick(std::uint32_t seed, std::size_t count) -> std::size_t {

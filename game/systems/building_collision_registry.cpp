@@ -9,16 +9,20 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include "../core/ambient_session.h"
 #include "../core/component_gameplay.h"
+#include "../core/component_structures.h"
 #include "../core/world.h"
 #include "../units/building_body.h"
 #include "../units/spawn_type.h"
 #include "../util/checkpoint_values.h"
 #include "../util/planar_math.h"
+#include "../visuals/building_asset_key.h"
+#include "../visuals/town_layout.h"
 
 namespace Game::Systems {
 
@@ -270,12 +274,86 @@ void BuildingCollisionRegistry::remove_from_spatial_index(
   }
 }
 
-void BuildingCollisionRegistry::register_building(Engine::Core::EntityID entity_id,
-                                                  const std::string& building_type,
-                                                  float center_x,
-                                                  float center_z,
-                                                  int owner_id,
-                                                  float facing_degrees) {
+namespace {
+
+namespace Town = Game::Visuals::Town;
+
+auto home_roof(float x, float z, std::string_view style, bool terrace) -> BuildingRoof {
+  constexpr auto scale = Game::Units::building_spawn_scale("home");
+  if (style == "tenement") {
+    auto const& lot = Town::tenement_traits(Town::tenement_visual_variant(x, z));
+    bool const flat = terrace || lot.roof == Town::TenementRoof::Terrace;
+    constexpr float front = Town::TenementLot::k_front;
+    constexpr float rear = Town::TenementLot::k_rear;
+    return {.eave = (Town::tenement_wall_top(lot) + 0.022F) * scale.vertical,
+            .rise = flat ? 0.0F : lot.roof_rise * scale.vertical,
+            .ridge = (front + rear) * 0.5F * scale.horizontal,
+            .half_run = ((front - rear) * 0.5F + 0.07F) * scale.horizontal};
+  }
+  auto const variant = Town::home_visual_variant(Town::home_placement_seed(x, z, 0));
+  if (terrace) {
+    return {.eave = (Town::terrace_wall_height(variant) + 0.28F) * scale.vertical};
+  }
+  auto const lot = Town::roman_home_traits(variant);
+  using Shape = Town::RomanHomeTraits::Roof;
+  return {.eave = (lot.wall_height + 0.23F) * scale.vertical,
+          .rise = lot.roof == Shape::Compluvium ? 0.0F : lot.pitch * scale.vertical,
+          .half_run = 1.02F * scale.horizontal,
+          .ridge_along_z = lot.roof == Shape::GableZ};
+}
+
+auto roof_for(const BuildingFootprint& lot,
+              std::string_view type,
+              const Engine::Core::BuildingComponent* building) -> BuildingRoof {
+  auto const style = building == nullptr ? std::string_view{}
+                                         : std::string_view(building->visual_style);
+  bool const terrace =
+      building != nullptr &&
+      Game::Visuals::nation_asset_slug(building->original_nation_id) == "carthage";
+  if (type == "home") {
+    return home_roof(lot.center_x, lot.center_z, style, terrace);
+  }
+  if (type != "marketplace") {
+    return {};
+  }
+  namespace Market = Town::MarketLot;
+  auto const roof = [terrace](float eave, float front, float rise, bool dock) {
+    constexpr auto scale = Game::Units::building_spawn_scale("marketplace");
+    constexpr float rear = Market::k_roof_rear;
+    return BuildingRoof{.eave = (eave + 0.03F) * scale.vertical,
+                        .rise = terrace ? 0.0F : rise * scale.vertical,
+                        .ridge = (front + rear) * 0.5F * scale.horizontal,
+                        .half_run = (front - rear) * 0.5F * scale.horizontal,
+                        .dock = dock};
+  };
+  if (style == "dock") {
+    return roof(Market::k_quay + Market::k_shed_height,
+                Market::k_shed_roof_front,
+                Market::k_shed_rise,
+                true);
+  }
+  if (style == "portico") {
+    auto const run =
+        Town::lot_run_seed(lot.center_x, lot.center_z, lot.body_sine, lot.body_cosine);
+    bool const gallery = Town::portico_run_variant(run) == 1;
+    return roof(gallery ? Market::k_gallery_top : Market::k_first_top,
+                Market::k_portico_roof_front,
+                Market::k_portico_rise,
+                false);
+  }
+  return {};
+}
+
+} // namespace
+
+void BuildingCollisionRegistry::register_building(
+    Engine::Core::EntityID entity_id,
+    const std::string& building_type,
+    float center_x,
+    float center_z,
+    int owner_id,
+    float facing_degrees,
+    const Engine::Core::BuildingComponent* building) {
 
   if (m_entity_to_index.find(entity_id) != m_entity_to_index.end()) {
 
@@ -287,6 +365,8 @@ void BuildingCollisionRegistry::register_building(Engine::Core::EntityID entity_
       axis_aligned_size(get_building_size(building_type), facing_degrees);
   register_building(entity_id, building_type, center_x, center_z, owner_id, size);
   apply_building_body(entity_id, building_type, facing_degrees);
+  auto& lot = m_buildings[m_entity_to_index.at(entity_id)];
+  lot.roof = roof_for(lot, building_type, building);
 }
 
 auto BuildingCollisionRegistry::axis_aligned_size(BuildingSize size,
@@ -912,7 +992,7 @@ auto BuildingCollisionRegistry::footprint_snapshot() const
 namespace {
 
 template <typename Footprint>
-auto footprint_fields(Footprint& footprint) {
+auto footprint_bounds(Footprint& footprint) {
   return std::tie(footprint.center_x,
                   footprint.center_z,
                   footprint.width,
@@ -928,6 +1008,21 @@ auto footprint_fields(Footprint& footprint) {
                   footprint.body_center_z,
                   footprint.body_width,
                   footprint.body_depth);
+}
+
+template <typename Footprint>
+auto footprint_fields(Footprint& footprint) {
+  return std::tuple_cat(footprint_bounds(footprint),
+                        std::tie(footprint.body_half_x,
+                                 footprint.body_half_z,
+                                 footprint.body_cosine,
+                                 footprint.body_sine,
+                                 footprint.roof.eave,
+                                 footprint.roof.rise,
+                                 footprint.roof.ridge,
+                                 footprint.roof.half_run,
+                                 footprint.roof.ridge_along_z,
+                                 footprint.roof.dock));
 }
 
 auto write_footprints(const std::vector<BuildingFootprint>& footprints) -> QJsonArray {
@@ -946,8 +1041,15 @@ auto read_footprints(const QJsonValue& value,
   constexpr float max_coordinate = std::numeric_limits<int>::max() / 4;
   for (const auto row : value.toArray()) {
     auto& footprint = footprints.emplace_back(0.0F, 0.0F, 0.0F, 0.0F, 0, 0);
-    if (!Game::CheckpointValues::read_tuple(row, footprint_fields(footprint)) ||
-        std::abs(footprint.center_x) > max_coordinate ||
+    if (!Game::CheckpointValues::read_tuple(row, footprint_fields(footprint))) {
+      // Old snapshots only saved the axis-aligned body. Keep it solid.
+      if (!Game::CheckpointValues::read_tuple(row, footprint_bounds(footprint))) {
+        return false;
+      }
+      footprint.body_half_x = footprint.body_width * 0.5F;
+      footprint.body_half_z = footprint.body_depth * 0.5F;
+    }
+    if (std::abs(footprint.center_x) > max_coordinate ||
         std::abs(footprint.center_z) > max_coordinate) {
       return false;
     }

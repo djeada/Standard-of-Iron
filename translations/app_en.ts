@@ -14781,12 +14781,24 @@ Right-click to cancel.</translation>
         <translation>Sprint</translation>
     </message>
     <message>
+        <source>Sprint to jump farther.</source>
+        <translation>Sprint to jump farther.</translation>
+    </message>
+    <message>
         <source>Dodge</source>
         <translation>Dodge</translation>
     </message>
     <message>
+        <source>Let go while climbing.</source>
+        <translation>Let go while climbing.</translation>
+    </message>
+    <message>
         <source>Jump</source>
         <translation>Jump</translation>
+    </message>
+    <message>
+        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
+        <translation>Move toward a low obstacle to vault it or a ledge to climb it.</translation>
     </message>
     <message>
         <source>Block</source>
@@ -15919,8 +15931,8 @@ Right-click to cancel.</translation>
         <translation>Guard</translation>
     </message>
     <message>
-        <source>Dodge</source>
-        <translation>Dodge</translation>
+        <source>Dodge / let go</source>
+        <translation>Dodge / let go</translation>
     </message>
     <message>
         <source>Army view</source>
@@ -16079,8 +16091,12 @@ Right-click to cancel.</translation>
         <translation>%1  RIPOSTE</translation>
     </message>
     <message>
-        <source>Jump</source>
-        <translation>Jump</translation>
+        <source>Sprint</source>
+        <translation>Sprint</translation>
+    </message>
+    <message>
+        <source>Jump / climb</source>
+        <translation>Jump / climb</translation>
     </message>
     <message>
         <source>%1 m</source>

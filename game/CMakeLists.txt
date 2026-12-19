@@ -533,6 +533,7 @@ add_library(
     commander/commander_locomotion.cpp
     commander/commander_lunge.cpp
     commander/commander_motor.cpp
+    commander/commander_traversal.cpp
     commander/commander_primary_scan.cpp
     commander/commander_runtime.cpp
     commander/commander_strike.cpp

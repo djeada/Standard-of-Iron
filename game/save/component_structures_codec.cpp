@@ -309,6 +309,9 @@ void write_wall_walker(const Entity* entity, QJsonObject& entity_obj) {
   if (const auto* walker = entity->get_component<WallWalkerComponent>()) {
     QJsonObject obj;
     obj["wall_id"] = static_cast<qint64>(walker->wall_id);
+    if (walker->player_driven) {
+      obj["player_driven"] = true;
+    }
     obj["elevation"] = static_cast<double>(walker->elevation);
     obj["phase"] = static_cast<int>(walker->phase);
     obj["boarding_seconds"] = static_cast<double>(walker->boarding_seconds);
@@ -342,6 +345,7 @@ void read_wall_walker(Entity* entity, const QJsonObject& json) {
       return static_cast<float>(obj[key].toDouble(fallback));
     };
     walker->wall_id = static_cast<EntityID>(obj["wall_id"].toInteger(0));
+    walker->player_driven = obj["player_driven"].toBool();
     walker->elevation = real("elevation", WallWalkerComponent::k_wall_top_height);
     walker->phase = static_cast<WallWalkerComponent::Phase>(
         std::clamp(obj["phase"].toInt(0),
