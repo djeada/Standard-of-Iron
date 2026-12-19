@@ -233,22 +233,43 @@ auto resolve_soldier_reaction(const SoldierScope& sc,
 
 void apply_guard_shield_pose(const SoldierScope& sc, AnimationInputs& a) {
   using namespace Render::GL;
-  if (sc.unit.is_mounted_spawn || guard_pose_amount(a) <= 0.0F ||
-      a.shield_formation_pose != ShieldFormationPose::None) {
+  bool const shell_raised = a.defensive_layout_amount > 0.0F;
+  if (sc.unit.is_mounted_spawn ||
+      a.shield_formation_pose != ShieldFormationPose::None ||
+      (guard_pose_amount(a) <= 0.0F && !shell_raised)) {
     return;
   }
+
+  // His place is counted among the men still standing, so the shell closes
+  // round a gap instead of leaving a roof tile on its edge.
+  int row = static_cast<int>(sc.layout.row_index);
+  int col = static_cast<int>(sc.layout.col_index);
+  int rows = sc.unit.rows;
+  int cols = sc.unit.cols;
+  if (auto const& outline = sc.formation.shell_outline; outline.valid()) {
+    auto const& rank = outline.ranks[std::min(
+        static_cast<std::size_t>(std::max(row, 0)), ShellOutline::k_max_ranks - 1U)];
+    rows = outline.front - outline.rear + 1;
+    row -= outline.rear;
+    if (rank.right >= rank.left) {
+      cols = rank.right - rank.left + 1;
+      col -= rank.left;
+    }
+  }
+
   const auto* creature_presentation = sc.unit.creature_presentation;
   a.shield_formation_pose = shared_guard_shield_pose(
       sc.unit.unit_comp,
       sc.unit.visual_spec,
       creature_presentation != nullptr && creature_presentation->formation_guard_active,
       creature_presentation != nullptr && creature_presentation->guard_requested,
-      creature_presentation != nullptr &&
-          creature_presentation->defensive_layout_locked,
-      static_cast<int>(sc.layout.row_index),
-      static_cast<int>(sc.layout.col_index),
-      sc.unit.rows,
-      sc.unit.cols);
+      shell_raised,
+      row,
+      col,
+      rows,
+      cols);
+  a.defensive_layout_amount =
+      Animation::formation_shell_rank_amount(a.defensive_layout_amount, row, rows);
 }
 
 auto resolve_soldier_footing(const SoldierScope& sc,

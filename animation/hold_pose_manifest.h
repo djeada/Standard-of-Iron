@@ -73,6 +73,9 @@ struct HumanoidGuardStanceInputs {
   ShieldFormationPose pose{ShieldFormationPose::GuardDefault};
   float amount{1.0F};
   float shoulder_y{0.0F};
+  // How far the shoulders have already sunk below standing, for a man who
+  // kneels into his place in a shell.
+  float kneel_drop{0.0F};
 };
 
 struct HumanoidGuardStanceSample {
@@ -84,6 +87,13 @@ struct HumanoidGuardStanceSample {
   PoseVec3 shoulder_r_delta{};
   PoseVec3 neck_delta{};
   PoseVec3 head_delta{};
+  // How the shield hand turns its grip in a shell: the shield's long axis and
+  // its right edge, in body space. The painted face looks along right x up.
+  // Left at zero, the hand keeps the grip its stance gives it.
+  bool turns_shield{false};
+  PoseVec3 shield_up{};
+  PoseVec3 shield_right{};
+  PoseVec3 blade_direction{0.28F, 0.45F, 0.85F};
 };
 
 [[nodiscard]] auto resolve_humanoid_held_pose(

@@ -322,6 +322,22 @@ void apply_commander(CreaturePresentationComponent& next, const Entity& entity) 
   }
 }
 
+// How far a defensive shell is raised, from 0 to 1. It starts slowly, while the
+// men are still closing up, and most of it goes up once they stand together.
+[[nodiscard]] auto
+defensive_shell_amount(const UnitLayoutStateComponent* layout) -> float {
+  if (layout == nullptr ||
+      layout->state !=
+          static_cast<std::uint8_t>(Game::Formation::UnitLayoutState::Defensive)) {
+    return 0.0F;
+  }
+  if (!layout->is_forming()) {
+    return 1.0F;
+  }
+  float const progress = std::clamp(layout->transition_progress, 0.0F, 1.0F);
+  return progress * progress;
+}
+
 void apply_guard_and_layout(CreaturePresentationComponent& next,
                             const Entity& entity,
                             const UnitComponent* unit) {
@@ -338,6 +354,7 @@ void apply_guard_and_layout(CreaturePresentationComponent& next,
       unit_layout->state ==
           static_cast<std::uint8_t>(Game::Formation::UnitLayoutState::Defensive) &&
       unit_layout->is_formed();
+  next.defensive_layout_amount = defensive_shell_amount(unit_layout);
   next.guard_requested =
       (next.fpv_controlled && commander_guard != nullptr && commander_guard->active) ||
       (unit != nullptr && unit->spawn_type == Game::Units::SpawnType::Swordsman &&
@@ -396,6 +413,7 @@ presentation_changed(const CreaturePresentationComponent& current,
          current.is_dying != next.is_dying || current.is_dead != next.is_dead ||
          current.guard_requested != next.guard_requested ||
          current.defensive_layout_locked != next.defensive_layout_locked ||
+         current.defensive_layout_amount != next.defensive_layout_amount ||
          current.hold_requested != next.hold_requested ||
          current.dodge_active != next.dodge_active ||
          current.dodge_phase != next.dodge_phase ||

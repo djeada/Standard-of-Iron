@@ -161,7 +161,9 @@ auto humanoid_provider(void* user,
     r.head = p->hand_l;
     r.tail = p->hand_l +
              resolved_hand_axis(*p, Render::GL::Side::Left, ctx->body_up) * 0.10F;
-    r.right_hint = shield_outward_hint(*p, ctx->pelvis, ctx->neck_base);
+    r.right_hint = p->shield_right_l.lengthSquared() > 1.0e-6F
+                       ? p->shield_right_l
+                       : shield_outward_hint(*p, ctx->pelvis, ctx->neck_base);
     break;
   case HumanoidBone::ShoulderR:
     r.kind = Creature::BoneBasisKind::FromParent;

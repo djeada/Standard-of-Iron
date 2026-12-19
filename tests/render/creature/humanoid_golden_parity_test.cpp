@@ -258,7 +258,7 @@ void state_guard(Render::GL::AnimationInputs& anim) {
   anim.time = 3.25F;
   anim.is_guarding = true;
   anim.guard_pose_progress = 1.0F;
-  anim.is_defensive_layout_locked = true;
+  anim.defensive_layout_amount = 1.0F;
 }
 
 void state_hit(Render::GL::AnimationInputs& anim) {

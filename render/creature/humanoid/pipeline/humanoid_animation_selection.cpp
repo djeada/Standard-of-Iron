@@ -85,7 +85,7 @@ void apply_melee_reaction_clip(
     const Render::GL::HumanoidAnimationContext& anim) noexcept {
   if (!anim.inputs.is_hit_reacting || anim.inputs.is_mounted || anim.inputs.is_dying ||
       anim.inputs.is_dead || anim.inputs.is_in_hold_mode ||
-      anim.inputs.is_exiting_hold || anim.inputs.is_defensive_layout_locked ||
+      anim.inputs.is_exiting_hold || Render::GL::in_defensive_shell(anim.inputs) ||
       anim.inputs.has_showcase_clip) {
     return;
   }
@@ -110,7 +110,7 @@ void apply_combat_ready_clip(HumanoidAnimationSelection& selection,
       anim.inputs.is_mounted || anim.inputs.is_dying || anim.inputs.is_dead ||
       anim.inputs.is_in_hold_mode || anim.inputs.is_exiting_hold ||
       anim.inputs.is_guarding || anim.inputs.is_exiting_guard ||
-      anim.inputs.is_defensive_layout_locked || anim.inputs.is_constructing ||
+      Render::GL::in_defensive_shell(anim.inputs) || anim.inputs.is_constructing ||
       anim.inputs.is_healing || anim.inputs.is_casting ||
       anim.inputs.has_showcase_clip ||
       anim.ambient_idle_type != Render::GL::AmbientIdleType::None) {
@@ -539,9 +539,12 @@ auto holds_shield_to_the_threat(const UnitVisualSpec& spec,
 auto finalize_visible_humanoid_spec(UnitVisualSpec spec,
                                     const Render::GL::AnimationInputs& anim,
                                     bool has_locomotion) -> UnitVisualSpec {
-  bool const guarding = Render::GL::guard_pose_amount(anim) > 0.0F &&
-                        (anim.is_defensive_layout_locked || !has_locomotion) &&
-                        (anim.is_defensive_layout_locked || !anim.is_attacking);
+  // A man in a defensive shell keeps his shield to the front while he closes
+  // up, holds, and steps back out; anyone else only while he stands on guard.
+  bool const in_shell = anim.defensive_layout_amount > 0.0F;
+  bool const guarding =
+      in_shell || (Render::GL::guard_pose_amount(anim) > 0.0F && !has_locomotion &&
+                   !anim.is_attacking);
   if ((guarding &&
        (anim.shield_formation_pose != Render::GL::ShieldFormationPose::None ||
         spec.capabilities.contains(
@@ -551,7 +554,8 @@ auto finalize_visible_humanoid_spec(UnitVisualSpec spec,
     if (pose == Render::GL::ShieldFormationPose::None) {
       pose = Render::GL::ShieldFormationPose::GuardDefault;
     }
-    spec.archetype_id = guard_shield_archetype(spec.archetype_id, pose);
+    spec.archetype_id = guard_shield_archetype(
+        spec.archetype_id, Animation::guard_shield_attachment_pose(pose));
   }
   return spec;
 }

@@ -420,6 +420,7 @@ public:
   bool guard_requested{false};
   bool formation_guard_active{false};
   bool defensive_layout_locked{false};
+  float defensive_layout_amount{0.0F};
   Game::Systems::UnitActivity activity{};
   bool hold_requested{false};
   bool hold_exit_requested{false};

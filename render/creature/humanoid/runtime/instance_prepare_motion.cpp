@@ -922,7 +922,7 @@ void advance_soldier_overlay(const SoldierScope& sc,
   bool const owns_full_body =
       in.is_dying || in.is_dead || in.is_hit_reacting || in.is_attacking ||
       in.is_guarding || in.is_exiting_guard || in.is_in_hold_mode ||
-      in.is_defensive_layout_locked || dodging || sc.animation.commander_jump.active;
+      Render::GL::in_defensive_shell(in) || dodging || sc.animation.commander_jump.active;
   auto const shown = RCP::advance_humanoid_overlay(
       target,
       persistent.animation->overlay,

@@ -49,7 +49,7 @@ auto humanoid_selection_is_steady(
       in.is_exiting_hold || in.is_guarding || in.is_exiting_guard ||
       in.is_hit_reacting || in.is_healing || in.is_routing || in.is_constructing ||
       in.is_carrying_load || in.is_wading || in.is_dying || in.is_dead ||
-      in.is_defensive_layout_locked ||
+      Render::GL::in_defensive_shell(in) ||
       in.shield_formation_pose != Render::GL::ShieldFormationPose::None ||
       in.combat_visual.authoritative ||
       anim_ctx.ambient_idle_type != Render::GL::AmbientIdleType::None) {
@@ -290,6 +290,34 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
   return snapshot;
 }
 
+auto shell_outline_of(const std::vector<Render::Entity::FormationInstance>& instances,
+                      const std::vector<int>& live_slots) -> ShellOutline {
+  ShellOutline outline;
+  for (int const slot : live_slots) {
+    if (slot < 0 || static_cast<std::size_t>(slot) >= instances.size()) {
+      continue;
+    }
+    auto const& instance = instances[static_cast<std::size_t>(slot)];
+    int const row = static_cast<int>(instance.row_index);
+    int const col = static_cast<int>(instance.col_index);
+    if (!outline.valid()) {
+      outline.rear = row;
+      outline.front = row;
+    }
+    outline.rear = std::min(outline.rear, row);
+    outline.front = std::max(outline.front, row);
+    auto& rank = outline.ranks[std::min(static_cast<std::size_t>(row),
+                                        ShellOutline::k_max_ranks - 1U)];
+    if (rank.right < rank.left) {
+      rank.left = col;
+      rank.right = col;
+    }
+    rank.left = std::min(rank.left, col);
+    rank.right = std::max(rank.right, col);
+  }
+  return outline;
+}
+
 void ease_soldier_offsets(HumanoidInstanceStateComponent& cache,
                           std::vector<Render::Entity::FormationInstance>& instances,
                           float time,
@@ -489,6 +517,9 @@ auto prepare_formation_runtime(const HumanoidUnitSnapshot& s,
   runtime.allow_animation_persistence = allow_animation_persistence;
   runtime.use_per_soldier_locomotion_state = use_per_soldier_locomotion_state;
   runtime.preserve_soldier_state_prefix = preserve_soldier_state_prefix;
+  if (anim.defensive_layout_amount > 0.0F) {
+    runtime.shell_outline = shell_outline_of(soldier_layouts, *s.live_slot_indices);
+  }
   return runtime;
 }
 

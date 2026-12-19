@@ -466,8 +466,7 @@ void reserve_slot(const SlotWalk& walk,
     return;
   }
   auto& reserved = *walk.reserved_destinations;
-  float const taken =
-      std::max(0.28F, std::min(walk.spacing * 0.5F, walk.body_radius * 1.25F));
+  float const taken = soldier_place_gap(walk.spacing, walk.body_radius);
   auto available = [&](const QVector3D& p, float gap) {
     if ((pathfinder && !walk.on_open_terrain(p.x(), p.z()) &&
          !soldier_may_stand(*pathfinder, walk.footing, p.x(), p.z())) ||

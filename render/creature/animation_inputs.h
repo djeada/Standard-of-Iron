@@ -128,7 +128,9 @@ struct AnimationInputs {
   float death_sink_progress{0.0F};
   float idle_duration{0.0F};
   bool is_guarding{false};
-  bool is_defensive_layout_locked{false};
+  // How far this body has raised its place in the unit's defensive shell, from
+  // 0 to 1. A formed shell is 1; it rises and falls rank by rank.
+  float defensive_layout_amount{0.0F};
   bool is_exiting_guard{false};
   float guard_pose_progress{0.0F};
   ShieldFormationPose shield_formation_pose{ShieldFormationPose::None};
@@ -142,6 +144,12 @@ inline auto hold_transition_amount(const AnimationInputs& inputs) -> float {
       .hold_entry_progress = inputs.hold_entry_progress,
       .hold_exit_progress = inputs.hold_exit_progress,
   });
+}
+
+// A body belongs to its unit's defensive shell from the moment its shield starts
+// up until it is back down. Nothing else may claim its stance in between.
+inline auto in_defensive_shell(const AnimationInputs& inputs) -> bool {
+  return inputs.defensive_layout_amount > 0.0F;
 }
 
 inline auto guard_pose_amount(const AnimationInputs& inputs) -> float {

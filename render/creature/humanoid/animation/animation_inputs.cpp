@@ -32,6 +32,7 @@ void reset_humanoid_animation_state(
   state.initialized = false;
   state.guard_pose_progress = 0.0F;
   state.hold_pose_progress = 0.0F;
+  state.shell_pose_progress = 0.0F;
   state.combat_visual = {};
   reset_humanoid_locomotion_state(state);
 }
@@ -135,6 +136,7 @@ void reset_humanoid_animation_state(
       .hold_exit_requested = presentation.hold_exit_requested,
       .raw_guard_requested = presentation.guard_requested,
       .defensive_layout_locked = presentation.defensive_layout_locked,
+      .defensive_layout_amount = presentation.defensive_layout_amount,
       .hold_entry_progress = presentation.hold_entry_progress,
       .hold_exit_progress = presentation.hold_exit_progress,
       .previous_hold_pose_progress =
@@ -164,7 +166,6 @@ void apply_presentation_sample(
   anim.cast_kind = presentation.cast == Engine::Core::CreatureCastPresentation::Fireball
                        ? CastVisualKind::Fireball
                        : CastVisualKind::None;
-  anim.is_defensive_layout_locked = presentation.defensive_layout_locked;
   anim.is_hit_reacting = presentation.is_hit_reacting;
   anim.hit_reaction_intensity = presentation.hit_reaction_intensity;
   anim.hit_reaction_progress = presentation.hit_reaction_progress;
@@ -344,8 +345,9 @@ void apply_persistent_stance(
   anim.hold_exit_progress = stance.hold_exit_progress;
 
   bool const has_guard_pose =
-      stance.guard ||
-      (humanoid_state != nullptr && humanoid_state->guard_pose_progress > 1.0e-4F);
+      stance.guard || stance.shell > 0.0F ||
+      (humanoid_state != nullptr && (humanoid_state->guard_pose_progress > 1.0e-4F ||
+                                     humanoid_state->shell_pose_progress > 1.0e-4F));
   bool const is_active = Render::Creature::is_moving_animation(anim.movement_state) ||
                          anim.is_attacking || anim.is_constructing || anim.is_healing ||
                          anim.is_hit_reacting || anim.is_dying || anim.is_dead ||
@@ -355,6 +357,7 @@ void apply_persistent_stance(
     anim.is_guarding = stance.guard;
     anim.is_exiting_guard = false;
     anim.guard_pose_progress = stance.guard ? 1.0F : 0.0F;
+    anim.defensive_layout_amount = stance.shell;
     anim.idle_duration = 0.0F;
     return;
   }
@@ -365,6 +368,7 @@ void apply_persistent_stance(
   float previous_idle_duration = humanoid_state->idle_duration;
   float previous_guard_pose_progress = humanoid_state->guard_pose_progress;
   float previous_hold_pose_progress = humanoid_state->hold_pose_progress;
+  float const previous_shell_pose_progress = humanoid_state->shell_pose_progress;
   if (previous_initialized && anim.time < previous_sample_time) {
     if (should_persist) {
 
@@ -388,10 +392,13 @@ void apply_persistent_stance(
       .previous_idle_duration = previous_idle_duration,
       .previous_guard_pose_progress = previous_guard_pose_progress,
       .previous_hold_pose_progress = previous_hold_pose_progress,
+      .previous_shell_pose_progress = previous_shell_pose_progress,
       .is_active = is_active,
       .stance = stance,
       .guard_enter_duration = Engine::Core::Defaults::k_guard_enter_duration,
       .guard_exit_duration = Engine::Core::Defaults::k_guard_exit_duration,
+      .shell_raise_duration = Engine::Core::Defaults::k_shell_raise_duration,
+      .shell_lower_duration = Engine::Core::Defaults::k_shell_lower_duration,
       .hold_enter_duration = hold_enter_duration,
       .hold_exit_duration = hold_exit_duration,
   });
@@ -402,11 +409,13 @@ void apply_persistent_stance(
     humanoid_state->idle_duration = persistent_stance.idle_duration;
     humanoid_state->guard_pose_progress = persistent_stance.guard_pose_progress;
     humanoid_state->hold_pose_progress = persistent_stance.hold_pose_progress;
+    humanoid_state->shell_pose_progress = persistent_stance.shell_pose_progress;
   }
 
   anim.is_guarding = persistent_stance.is_guarding;
   anim.is_exiting_guard = persistent_stance.is_exiting_guard;
   anim.guard_pose_progress = persistent_stance.guard_pose_progress;
+  anim.defensive_layout_amount = persistent_stance.shell_pose_progress;
   anim.is_in_hold_mode = persistent_stance.is_in_hold_mode;
   anim.is_exiting_hold = persistent_stance.is_exiting_hold;
   anim.hold_entry_progress = persistent_stance.hold_entry_progress;

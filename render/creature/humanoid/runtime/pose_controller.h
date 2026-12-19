@@ -78,7 +78,11 @@ public:
   void carry_bow();
   void guard_sword_and_shield_for_defense();
   void carry_sword_and_shield();
-  void guard_sword_and_shield_formation(ShieldFormationPose pose, float amount);
+  // kneel_drop is how far the shoulders have sunk for a man kneeling into a
+  // shell; a standing guard leaves it at zero.
+  void guard_sword_and_shield_formation(ShieldFormationPose pose,
+                                        float amount,
+                                        float kneel_drop = 0.0F);
   void look_at(const QVector3D& target);
   void hit_flinch(float intensity);
   void tilt_torso(float side_tilt, float forward_tilt);

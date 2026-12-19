@@ -62,6 +62,11 @@ struct HumanoidPose {
 
   QVector3D grip_axis_l, grip_axis_r;
 
+  // Which way the right edge of a held shield points, for a pose that turns
+  // the shield in the hand; with grip_axis_l it fixes the whole grip. Zero
+  // leaves the edge to the pose's stance.
+  QVector3D shield_right_l;
+
   bool shield_faces_outward{false};
 
   QVector3D pelvis_pos;

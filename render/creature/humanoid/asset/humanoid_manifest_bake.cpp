@@ -25,7 +25,7 @@ void bake_hold_pose(BakeProfile profile,
                               hold_type == BakerHoldType::CarthageShieldWallLeft ||
                               hold_type == BakerHoldType::CarthageShieldWallRight;
     kneels = !carthaginian;
-    kneel_depth = hold_type == BakerHoldType::TestudoFront ? 0.70F : 0.95F;
+    kneel_depth = 0.95F;
   } else if (profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) {
     kneel_depth = 0.825F;
   } else if (hold_type == BakerHoldType::Bow) {
@@ -45,11 +45,14 @@ void bake_hold_pose(BakeProfile profile,
                               : Animation::HumanoidHeldPoseKind::WadeHandsHigh);
     return;
   }
+  float const standing_shoulder_y = pose.shoulder_l.y();
   if (kneels) {
     ctrl.kneel(kneel_depth);
   }
   if (is_defensive_shield_hold(hold_type)) {
-    ctrl.guard_sword_and_shield_formation(defensive_shield_pose(hold_type), 1.0F);
+    ctrl.guard_sword_and_shield_formation(defensive_shield_pose(hold_type),
+                                          1.0F,
+                                          standing_shoulder_y - pose.shoulder_l.y());
   } else if (profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) {
     ctrl.guard_sword_and_shield_for_defense();
   } else if (hold_type == BakerHoldType::Bow) {
@@ -868,6 +871,7 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       !shield_raised_to_front(profile, clip);
 
   if (grip_oriented_by_stance || shield_axis_applied ||
+      is_defensive_shield_hold(clip.hold_type) ||
       clip.showcase_type != BakerShowcaseType::None || is_rpg_sword_clip(clip) ||
       is_rpg_spear_clip(clip) || clip.work_type != BakerWorkType::None ||
       clip.combat_pose_type != BakerCombatPoseType::None ||

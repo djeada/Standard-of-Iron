@@ -22,10 +22,13 @@ void register_rome_styles(std::vector<UnitLayoutStyle>& out) {
     out.push_back(style);
   }
   {
+    // One scutum wide and a little under one scutum deep, so the shields close
+    // edge to edge and overlap front to back. Tighter than a man can stand and
+    // half the company never finds a place in the shell.
     auto style = make_style("rome.shield_wall", UnitLayoutShape::Shell);
-    style.lateral_spacing_scale = 0.34F;
-    style.depth_spacing_scale = 0.36F;
-    style.front_rank_tightening = 0.20F;
+    style.lateral_spacing_scale = 0.44F;
+    style.depth_spacing_scale = 0.54F;
+    style.front_rank_tightening = 0.0F;
     style.lateral_jitter = 0.004F;
     style.depth_jitter = 0.004F;
     style.facing_jitter_degrees = 0.3F;

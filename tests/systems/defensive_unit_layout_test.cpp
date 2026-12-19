@@ -1,10 +1,12 @@
 #include <QJsonObject>
 #include <QVector3D>
 
+#include <cmath>
 #include <gtest/gtest.h>
 #include <initializer_list>
 
 #include "core/component_gameplay.h"
+#include "core/component_presentation.h"
 #include "core/entity.h"
 #include "core/world.h"
 #include "formation/unit_layout.h"
@@ -12,6 +14,7 @@
 #include "game/command/command.h"
 #include "game/command/command_dispatcher.h"
 #include "save/serialization.h"
+#include "systems/combat_system/formation_soldier_walk.h"
 #include "systems/defensive_unit_layout_service.h"
 #include "systems/nation_loader.h"
 #include "systems/nation_registry.h"
@@ -120,6 +123,63 @@ TEST_F(DefensiveUnitLayoutTest, RomeUsesAShellAndCarthageUsesAnOpenShieldWall) {
             library.style(carthage).lateral_spacing_scale);
   EXPECT_LT(library.style(roman).depth_spacing_scale,
             library.style(carthage).depth_spacing_scale);
+}
+
+TEST_F(DefensiveUnitLayoutTest, TheTestudoLeavesEveryManAPlaceToStand) {
+  auto& library = Game::Formation::UnitLayoutLibrary::instance();
+  auto const shell = library.resolve("rome", "shield_wall");
+  ASSERT_NE(shell, Game::Formation::k_invalid_layout);
+
+  // A legionary's own body and the spacing a company of them stands at.
+  constexpr float k_spacing = 1.0F;
+  constexpr float k_legionary_radius = 0.31F;
+  float const gap = Combat::soldier_place_gap(k_spacing, k_legionary_radius);
+
+  for (int count : {12, 18, 25}) {
+    auto const places = Game::Formation::UnitLayoutSystem::instance().compute(
+        shell, count, 5, k_spacing, 7U);
+    ASSERT_EQ(places.size(), static_cast<std::size_t>(count));
+    for (std::size_t i = 0; i < places.size(); ++i) {
+      for (std::size_t j = i + 1; j < places.size(); ++j) {
+        float const dx = places[i].offset_x - places[j].offset_x;
+        float const dz = places[i].offset_z - places[j].offset_z;
+        EXPECT_GE(std::hypot(dx, dz), gap)
+            << count << " men: places " << i << " and " << j
+            << " are closer than two walking soldiers will stand, so the second "
+               "never reaches the shell; a tighter testudo left a third of the "
+               "company milling outside it";
+      }
+    }
+  }
+}
+
+TEST_F(DefensiveUnitLayoutTest, TheShellIsPublishedByDegreesAndWholeOnceFormed) {
+  auto* roman = spawn(NationID::RomanRepublic);
+  initialize_layouts();
+  auto const published = [&]() {
+    auto const* presentation = publish_creature_presentation(roman, world.get());
+    return presentation != nullptr ? presentation->defensive_layout_amount : -1.0F;
+  };
+  EXPECT_FLOAT_EQ(published(), 0.0F);
+
+  issue_guard({roman});
+  advance(1.5F);
+  ASSERT_FALSE(DefensiveUnitLayoutService::is_formed(*roman));
+  float const closing_up = published();
+  EXPECT_GT(closing_up, 0.0F);
+  EXPECT_LT(closing_up, layout(*roman)->transition_progress)
+      << "shields lag the feet: most of the shell goes up once the men stand "
+         "together, not while they are still walking in";
+
+  advance(2.0F);
+  ASSERT_TRUE(DefensiveUnitLayoutService::is_formed(*roman));
+  EXPECT_FLOAT_EQ(published(), 1.0F);
+
+  issue_guard({roman}, false);
+  advance(0.05F);
+  EXPECT_FLOAT_EQ(published(), 0.0F)
+      << "the order ends at once; the renderer brings the shields down in its "
+         "own time, so the simulation keeps no second clock for it";
 }
 
 TEST_F(DefensiveUnitLayoutTest, ASelectedSingleUnitCanFormTestudoByItself) {
