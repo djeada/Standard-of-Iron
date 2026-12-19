@@ -2,6 +2,7 @@
 
 #include "arena_scenario_internal.h"
 #include "game/session/world_digest.h"
+#include "game/systems/projectile_system.h"
 
 namespace Arena {
 
@@ -42,6 +43,7 @@ auto scenario_needs_animation_diagnostics(const ArenaScenarioDefinition& definit
 }
 
 auto destroy_remaining_gameplay_entities(Engine::Core::World& world) -> std::size_t {
+  Game::Systems::ProjectileSystem::clear_for_world(world);
   std::vector<Engine::Core::EntityID> doomed;
   auto collect = [&](auto ids) {
     doomed.insert(doomed.end(), ids.begin(), ids.end());

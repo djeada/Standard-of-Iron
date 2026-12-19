@@ -182,9 +182,7 @@ auto ProjectileSystem::restore_checkpoint(const QJsonObject& state) -> bool {
   m_projectiles.swap(restored);
   m_arrow_spawn_sequence = arrow_sequence;
   m_impact_sequence = impact_sequence;
-  m_impacts.clear();
-  m_spent.clear();
-  m_pending_launch_cues.clear();
+  discard_effects();
   return true;
 }
 

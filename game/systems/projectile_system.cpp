@@ -239,6 +239,24 @@ ProjectileSystem::ProjectileSystem()
     : m_arrow_config(GameConfig::instance().arrow()) {
 }
 
+void ProjectileSystem::discard_effects() {
+  m_impacts.clear();
+  m_spent.clear();
+  m_pending_launch_cues.clear();
+}
+
+void ProjectileSystem::clear_for_world(Engine::Core::World& world) {
+  auto* system = world.get_system<ProjectileSystem>();
+  if (system == nullptr) {
+    return;
+  }
+  system->m_projectiles.clear();
+  system->m_arrow_spawn_sequence = 0;
+  system->m_impact_sequence = 0;
+  system->discard_effects();
+  system->publish_render_views(&world);
+}
+
 void ProjectileSystem::spawn_arrow(const QVector3D& start,
                                    const QVector3D& end,
                                    const QVector3D& color,
@@ -504,27 +522,25 @@ auto ProjectileSystem::resolve_impact(Engine::Core::World* world,
   }
 
   auto* arrow_projectile = dynamic_cast<ArrowProjectile*>(projectile);
-  if (arrow_projectile != nullptr) {
-    if (arrow_projectile->get_kind() == ProjectileKind::Fireball) {
-      resolution.hit_target = valid_direct_target(world, projectile) != nullptr;
-      if (projectile->should_apply_damage()) {
-        auto const area_result =
-            Game::Systems::Combat::resolve_projectile_area_impact_hit(
-                world,
-                {.attacker_id = projectile->get_attacker_id(),
-                 .primary_target_id = projectile->get_target_id(),
-                 .impact_point = projectile->get_end(),
-                 .projectile_kind = arrow_projectile->get_kind(),
-                 .explicit_raw_damage = projectile->get_damage(),
-                 .radius = arrow_projectile->impact_radius(),
-                 .splash_damage_multiplier =
-                     arrow_projectile->splash_damage_multiplier(),
-                 .friendly_fire = arrow_projectile->friendly_fire()});
-        resolution.damage_applied =
-            area_result.applied_hits > 0 || area_result.fire_patch_spawned;
-      }
-      return resolution;
+  if (arrow_projectile != nullptr &&
+      arrow_projectile->get_kind() == ProjectileKind::Fireball) {
+    resolution.hit_target = valid_direct_target(world, projectile) != nullptr;
+    if (projectile->should_apply_damage()) {
+      auto const area_result =
+          Game::Systems::Combat::resolve_projectile_area_impact_hit(
+              world,
+              {.attacker_id = projectile->get_attacker_id(),
+               .primary_target_id = projectile->get_target_id(),
+               .impact_point = projectile->get_end(),
+               .projectile_kind = arrow_projectile->get_kind(),
+               .explicit_raw_damage = projectile->get_damage(),
+               .radius = arrow_projectile->impact_radius(),
+               .splash_damage_multiplier = arrow_projectile->splash_damage_multiplier(),
+               .friendly_fire = arrow_projectile->friendly_fire()});
+      resolution.damage_applied =
+          area_result.applied_hits > 0 || area_result.fire_patch_spawned;
     }
+    return resolution;
   }
 
   auto* target = valid_direct_target(world, projectile);

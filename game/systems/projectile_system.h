@@ -23,6 +23,7 @@ class ProjectileSystem : public Engine::Core::System {
 public:
   ProjectileSystem();
   void update(Engine::Core::World* world, float delta_time) override;
+  static void clear_for_world(Engine::Core::World& world);
 
   void publish_render_views(Engine::Core::World* world);
 
@@ -90,6 +91,7 @@ private:
                       const Projectile& projectile,
                       const ImpactResolution& resolution);
   void flush_launch_cues(Engine::Core::World* world);
+  void discard_effects();
 
   void record_spent_projectile(Engine::Core::World* world,
                                const Projectile& projectile,
