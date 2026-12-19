@@ -5613,24 +5613,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Alcance</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>Combatem o que entrar a %1 desse ponto e largam o alvo que se afasta.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>Depois</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>Voltam ao ponto quando o combate termina.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>Liberar</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>Pressione Guarda novamente, ou ordene mover ou atacar. Parar não cancela.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5643,10 +5627,6 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>vs Hold</source>
         <translation>vs Manter</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>Guarda sai ao encontro do inimigo; Manter nunca se move.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -6219,6 +6199,22 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
         <translation>Defenda uma posição. Espadachins romanos e cartagineses erguem os escudos. Eles marcham mais devagar e causam menos dano corpo a corpo.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>A maioria dos guardas persegue inimigos em um raio de %1 do posto e depois retorna.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>Os espadachins romanos e cartagineses mantêm as fileiras. Clique com o botão direito no chão para marchar com os escudos erguidos.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Pressione Guarda novamente ou ataque. Uma ordem de movimento libera as tropas fora de uma formação de escudos.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>Manter faz os arqueiros e lanceiros permanecerem no lugar.</translation>
     </message>
 </context>
 <context>

@@ -5440,24 +5440,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Охват</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>Они бьются с тем, что войдёт в %1 от точки, и бросают цель, которая её покинет.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>Потом</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>После боя они возвращаются на свою точку.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>Отпустить</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>Нажмите «Охрана» ещё раз или отдайте приказ идти либо атаковать. «Стоп» этого не снимает.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5470,10 +5454,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>vs Hold</source>
         <translation>против «Держать»</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>Охраняющие выходят навстречу врагу; «Держать» не двигается никогда.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -6222,6 +6202,22 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
         <translation>Удерживать позицию. Римские и карфагенские мечники поднимают щиты. Они могут идти вперёд, но движутся медленнее и наносят меньше урона в ближнем бою.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>Большинство стражей преследуют врагов в радиусе %1 от поста, затем возвращаются.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>Римские и карфагенские мечники держат строй. Щёлкните по земле правой кнопкой мыши, чтобы идти с поднятыми щитами.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Снова нажмите «Охрана» или прикажите атаковать. Отрядам без строя щитов достаточно приказа двигаться.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>По команде «Держать» лучники и копейщики остаются на месте.</translation>
     </message>
 </context>
 <context>

@@ -5613,24 +5613,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Reach</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>They fight what comes within %1 of that spot, and drop a target that leaves it.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>After</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>They walk back to the spot when the fight ends.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>Release</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>Press Guard again, or order a move or attack. Stop does not lift it.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5643,10 +5627,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>vs Hold</source>
         <translation>vs Hold</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>Guards step out to meet the enemy; Hold never moves.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -6219,6 +6199,22 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
         <translation>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>Most guards pursue enemies within %1 of the post, then return.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Press Guard again or attack. A move releases troops outside shield formations.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>Hold keeps archers and spearmen in place.</translation>
     </message>
 </context>
 <context>

@@ -5440,24 +5440,8 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Zasięg</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>Biją się z tym, co wejdzie w %1 od punktu, i porzucają cel, który go opuści.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>Potem</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>Po walce wracają na swój punkt.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>Zwolnij</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>Naciśnij Strzeż ponownie albo wydaj rozkaz ruchu lub ataku. Stój tego nie zdejmuje.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5470,10 +5454,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>vs Hold</source>
         <translation>a Trzymaj</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>Strzegący wychodzą naprzeciw wrogowi; Trzymaj nigdy nie rusza się z miejsca.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -6222,6 +6202,22 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
         <translation>Broń pozycji. Rzymscy i kartagińscy miecznicy podnoszą tarcze. Maszerują wolniej i zadają mniej obrażeń w zwarciu.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>Większość strażników ściga wrogów w promieniu %1 od posterunku, po czym wraca.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>Rzymscy i kartagińscy miecznicy trzymają szyk. Kliknij teren prawym przyciskiem, by ruszyli z uniesionymi tarczami.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Ponownie wybierz „Strzeż” lub zaatakuj. Rozkaz ruchu zwalnia ze straży oddziały bez szyku obronnego.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>Rozkaz „Trzymaj” zatrzymuje łuczników i włóczników w miejscu.</translation>
     </message>
 </context>
 <context>

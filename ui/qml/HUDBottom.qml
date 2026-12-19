@@ -104,7 +104,7 @@ Item {
         var d = bottomRoot.detail_of(state);
         switch (entry.id) {
         case "guard":
-            return [bottomRoot.fact(qsTr("Give it"), qsTr("Press Guard, then click the ground to hold. Right-click cancels.")), bottomRoot.fact(qsTr("Reach"), qsTr("They fight what comes within %1 of that spot, and drop a target that leaves it.").arg(bottomRoot.measure(d.radius !== undefined ? d.radius : 10))), bottomRoot.fact(qsTr("After"), qsTr("They walk back to the spot when the fight ends.")), bottomRoot.fact(qsTr("Release"), qsTr("Press Guard again, or order a move or attack. Stop does not lift it.")), bottomRoot.fact(qsTr("Troops"), qsTr("Any soldier, and the commander.")), bottomRoot.fact(qsTr("vs Hold"), qsTr("Guards step out to meet the enemy; Hold never moves."))];
+            return [bottomRoot.fact(qsTr("Give it"), qsTr("Press Guard, then click the ground to hold. Right-click cancels.")), bottomRoot.fact(qsTr("Reach"), qsTr("Most guards pursue enemies within %1 of the post, then return.").arg(bottomRoot.measure(d.radius !== undefined ? d.radius : 10))), bottomRoot.fact(qsTr("Formation"), qsTr("Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.")), bottomRoot.fact(qsTr("Release"), qsTr("Press Guard again or attack. A move releases troops outside shield formations.")), bottomRoot.fact(qsTr("Troops"), qsTr("Any soldier, and the commander.")), bottomRoot.fact(qsTr("vs Hold"), qsTr("Hold keeps archers and spearmen in place."))];
         case "hold":
             return [bottomRoot.fact(qsTr("Give it"), qsTr("Press Hold. There is nothing to click.")), bottomRoot.fact(qsTr("Stance"), qsTr("They kneel, strike whatever reaches them, and never pursue.")), bottomRoot.fact(qsTr("Dug in"), qsTr("Archers reach %1% further and spearmen %2%; both hit %3% harder, take %4% more punishment, and braced spears break a charge.").arg(d.archerRangeBonusPercent !== undefined ? d.archerRangeBonusPercent : 50).arg(d.spearmanRangeBonusPercent !== undefined ? d.spearmanRangeBonusPercent : 100).arg(d.damageBonusPercent !== undefined ? d.damageBonusPercent : 50).arg(d.healthBonusPercent !== undefined ? d.healthBonusPercent : 20)), bottomRoot.fact(qsTr("Release"), qsTr("Press Hold again, or order a move, attack or Stop. Standing up takes a moment.")), bottomRoot.fact(qsTr("Troops"), qsTr("Archers and spearmen only.")), bottomRoot.fact(qsTr("vs Guard"), qsTr("Guard would chase; Hold trades that for reach and staying power."))];
         case "patrol":
@@ -311,7 +311,13 @@ Item {
             "needsTroops": true,
             "mode": "guard",
             "hint": qsTr("Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage."),
-            "unavailable": qsTr("Guard is not available for the current selection")
+            "unavailable": qsTr("Guard is not available for the current selection"),
+            "invoke": function () {
+                var state = bottomRoot.action_state("guard");
+                if (state.active && !state.placing && bottomRoot.game_ready())
+                    game.orders.guard();
+                bottomRoot.command_mode_changed(state.active || state.placing ? "normal" : "guard");
+            }
         }, {
             "id": "patrol",
             "label": qsTr("Patrol"),

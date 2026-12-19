@@ -5625,24 +5625,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>المدى</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>يقاتلون ما يدخل ضمن %1 من تلك النقطة، ويتركون الهدف الذي يبتعد عنها.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>بعدها</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>يعودون إلى النقطة عند انتهاء القتال.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>الإلغاء</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>اضغط حراسة مرة أخرى، أو أصدر أمر تحرّك أو هجوم. التوقّف لا يرفعه.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5655,10 +5639,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>vs Hold</source>
         <translation>مقابل الثبات</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>الحراسة تخرج لملاقاة العدو؛ الثبات لا يتحرّك أبداً.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -6231,6 +6211,22 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
         <translation>دافع عن نقطة. يرفع حملة السيوف الرومان والقرطاجيون تروسهم. يمكنهم التقدم ببطء أكبر، لكنهم يُلحقون ضررًا أقل في القتال القريب.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>يطارد معظم الحراس الأعداء على مسافة %1 من الموقع ثم يعودون إليه.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>يحافظ حملة السيوف الرومان والقرطاجيون على صفوفهم. انقر بزر الفأرة الأيمن على الأرض للتقدم والتروس مرفوعة.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>اختر «حراسة» مجددًا أو أصدر أمرًا بالهجوم. يكفي أمر التحرك لإنهاء حراسة الوحدات خارج تشكيلات التروس.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>يُبقي أمر «اثبت» الرماة وحملة الرماح في مواقعهم.</translation>
     </message>
 </context>
 <context>

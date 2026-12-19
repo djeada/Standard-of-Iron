@@ -48,7 +48,7 @@ public:
   }
 
   static auto fletch_color(const QVector3D& team_color) -> QVector3D {
-    return team_color * 0.50F + QVector3D(0.115F, 0.090F, 0.065F);
+    return team_color * 0.74F + QVector3D(0.088F, 0.065F, 0.052F);
   }
 
   static auto glow_color(const QVector3D& team_color) -> QVector3D {

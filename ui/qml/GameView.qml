@@ -66,9 +66,6 @@ Item {
             game.set_game_speed(speed);
     }
 
-    function issue_command(command) {
-    }
-
     function action_enabled(actionId) {
         if (typeof game === 'undefined' || !game.orders.action_states)
             return false;
@@ -258,11 +255,6 @@ Item {
                 return false;
             game.cursor_mode = "patrol";
             return true;
-        case "rts.order_guard":
-            if (!game.has_units_selected || !action_enabled("guard"))
-                return false;
-            game.cursor_mode = "guard";
-            return true;
         case "rts.order_hold":
             if (!game.has_units_selected || !game.orders.hold)
                 return false;
@@ -273,20 +265,17 @@ Item {
                 return false;
             game.placement.on_formation_command();
             return true;
+        case "rts.order_guard":
         case "rts.order_build":
-            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("build") : false;
         case "rts.order_collect":
-            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("collect") : false;
         case "rts.order_auto_gather":
-            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("auto_gather") : false;
         case "rts.order_repair":
-            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("repair") : false;
         case "rts.order_dismantle":
-            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("dismantle") : false;
         case "rts.order_join":
-            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("join") : false;
         case "rts.order_divide":
-            return !event.isAutoRepeat && typeof hud !== 'undefined' && hud.visible && hud.invoke_rts_command ? hud.invoke_rts_command("divide") : false;
+            if (event.isAutoRepeat || typeof hud === 'undefined' || !hud.visible || !hud.invoke_rts_command)
+                return false;
+            return hud.invoke_rts_command(actionId.slice("rts.order_".length));
         case "rts.cycle_production_building":
             if (event.isAutoRepeat || !game.orders || !game.orders.cycle_production_building)
                 return false;

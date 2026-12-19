@@ -21,9 +21,13 @@ TestCase {
         signal selected_units_changed
         signal order_feedback(string kind, bool accepted, string message, string failure)
 
+        property int guardToggles: 0
         property var orders: ({
                 "action_states": function () {
                     return ({});
+                },
+                "guard": function () {
+                    game.guardToggles++;
                 }
             })
         property var activity: null
@@ -95,6 +99,7 @@ TestCase {
 
     function init() {
         Core.UiPreferences.reset_to_defaults();
+        game.guardToggles = 0;
         game.selected_units_model.rows = 0;
         game.selected_units_model.groups = [];
         panel = hudComponent.createObject(testCase);
@@ -111,6 +116,32 @@ TestCase {
 
     function cleanupTestCase() {
         Core.UiPreferences.reset_to_defaults();
+    }
+
+    function test_guard_placement_cancellation_and_release() {
+        panel.has_movable_units = true;
+        var modes = [];
+        panel.command_mode_changed.connect(function (mode) {
+                modes.push(mode);
+            });
+        function pressGuard(active, placing, mixed) {
+            panel.action_states = {
+                "guard": {
+                    "enabled": true,
+                    "active": active,
+                    "placing": placing,
+                    "mixed": mixed
+                }
+            };
+            verify(panel.invoke_command_by_id("guard"));
+        }
+        pressGuard(false, false, false);
+        pressGuard(false, true, false);
+        pressGuard(false, false, true);
+        compare(game.guardToggles, 0);
+        pressGuard(true, false, false);
+        compare(game.guardToggles, 1);
+        compare(modes, ["guard", "normal", "guard", "normal"]);
     }
 
     function test_selection_zone_shows_troops_once_the_model_refreshes() {

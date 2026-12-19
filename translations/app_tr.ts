@@ -5436,24 +5436,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Erim</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>O noktanın %1 yakınına gireni vururlar ve oradan ayrılan hedefi bırakırlar.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>Sonrasında</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>Çarpışma bitince noktaya geri yürürler.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>Bırakma</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>Yeniden Nöbet&apos;e bas ya da hareket veya saldırı emri ver. Dur bunu kaldırmaz.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5466,10 +5450,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>vs Hold</source>
         <translation>Mevzi ile farkı</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>Nöbetçiler düşmanı karşılamaya çıkar; Mevzi hiç kımıldamaz.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -6216,6 +6196,22 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
         <translation>Bir mevziyi savun. Roma ve Kartaca kılıçlıları kalkanlarını kaldırır. Daha yavaş yürür ve yakın dövüşte daha az hasar verirler.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>Çoğu nöbetçi, mevzinin %1 çevresindeki düşmanları kovalar, ardından mevziye döner.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>Romalı ve Kartacalı kılıçlılar saflarını korur. Kalkanlar yukarıda yürümek için yere sağ tıklayın.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Nöbet düğmesine yeniden basın veya saldırın. Kalkan düzeni dışındaki birliklere hareket emri vermek de nöbeti sonlandırır.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>Mevzi emri okçuları ve mızrakçıları yerlerinde tutar.</translation>
     </message>
 </context>
 <context>

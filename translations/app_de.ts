@@ -5613,24 +5613,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Reichweite</translation>
     </message>
     <message>
-        <source>They fight what comes within %1 of that spot, and drop a target that leaves it.</source>
-        <translation>Sie bekämpfen alles im Umkreis von %1 um diesen Punkt und lassen ein Ziel los, das ihn verlässt.</translation>
-    </message>
-    <message>
-        <source>After</source>
-        <translation>Danach</translation>
-    </message>
-    <message>
-        <source>They walk back to the spot when the fight ends.</source>
-        <translation>Nach dem Kampf kehren sie zum Punkt zurück.</translation>
-    </message>
-    <message>
         <source>Release</source>
         <translation>Lösen</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack. Stop does not lift it.</source>
-        <translation>Erneut Bewachen drücken oder einen Bewegungs- oder Angriffsbefehl geben. Stopp hebt es nicht auf.</translation>
     </message>
     <message>
         <source>Troops</source>
@@ -5643,10 +5627,6 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>vs Hold</source>
         <translation>gegen Halten</translation>
-    </message>
-    <message>
-        <source>Guards step out to meet the enemy; Hold never moves.</source>
-        <translation>Bewachende treten dem Feind entgegen; Halten bewegt sich nie.</translation>
     </message>
     <message>
         <source>Press Hold. There is nothing to click.</source>
@@ -6219,6 +6199,22 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
         <translation>Eine Stellung halten. Römische und karthagische Schwertkämpfer heben ihre Schilde. Sie marschieren langsamer und verursachen weniger Nahkampfschaden.</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>Die meisten Wachen verfolgen Gegner im Umkreis von %1 und kehren dann zum Posten zurück.</translation>
+    </message>
+    <message>
+        <source>Roman and Carthaginian swordsmen stay in ranks. Right-click the ground to march with shields raised.</source>
+        <translation>Römische und karthagische Schwertkämpfer halten die Reihen. Mit einem Rechtsklick auf den Boden marschieren sie mit erhobenen Schilden.</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Erneut „Bewachen“ drücken oder angreifen. Bei Truppen ohne Schildformation genügt ein Marschbefehl.</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>Mit „Halten“ bleiben Bogenschützen und Speerträger an Ort und Stelle.</translation>
     </message>
 </context>
 <context>
