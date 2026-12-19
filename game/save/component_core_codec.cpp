@@ -106,11 +106,17 @@ void write_unit(const Entity* entity, QJsonObject& entity_obj) {
         unit->render_individuals_per_unit_override;
     unit_obj["squad_strength"] = unit->squad_strength;
     unit_obj["render_rider"] = unit->render_rider;
+    if (unit->building_upgraded) {
+      unit_obj["building_upgraded"] = true;
+    }
     unit_obj["death_sequence_override"] =
         static_cast<int>(unit->death_sequence_override);
     if (unit->battles_survived > 0 || unit->rank > 0) {
       unit_obj["battles_survived"] = static_cast<int>(unit->battles_survived);
       unit_obj["rank"] = static_cast<int>(unit->rank);
+    }
+    if (unit->combat_xp > 0) {
+      unit_obj["combat_xp"] = unit->combat_xp;
     }
     entity_obj["unit"] = unit_obj;
   }
@@ -158,8 +164,11 @@ void read_unit(Entity* entity, const QJsonObject& json) {
         std::clamp(unit_obj["battles_survived"].toInt(0), 0, 255));
     unit->rank =
         static_cast<std::uint8_t>(std::clamp(unit_obj["rank"].toInt(0), 0, 255));
+    unit->combat_xp =
+        std::clamp(unit_obj["combat_xp"].toInt(0), 0, UnitComponent::k_veteran_xp);
     unit->squad_strength = unit_obj["squad_strength"].toInt(0);
     unit->render_rider = unit_obj["render_rider"].toBool(true);
+    unit->building_upgraded = unit_obj["building_upgraded"].toBool(false);
     unit->death_sequence_override =
         static_cast<std::uint8_t>(unit_obj["death_sequence_override"].toInt(0xFF));
   }

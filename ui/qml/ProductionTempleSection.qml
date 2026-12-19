@@ -7,12 +7,13 @@ Rectangle {
     id: section
 
     required property var panel
-    property bool has_temple_selected: (panel.selection_tick, (panel.production && panel.production.has_selected_type && panel.production.has_selected_type("temple")))
+    readonly property var prod: (panel.selection_tick, (panel.production && panel.production.selected_temple_state) ? panel.production.selected_temple_state() : panel.default_production_state())
+    readonly property string researchHint: qsTr("Select a philosopher to research building upgrades.")
 
     width: parent.width
-    height: templeContent.height + 16
+    height: templeContent.implicitHeight + Design.Metrics.space8
     color: "transparent"
-    visible: has_temple_selected
+    visible: (panel.selection_tick, panel.has_selected_type("temple"))
 
     Design.IronInlay {
         anchors.fill: parent
@@ -22,152 +23,158 @@ Rectangle {
     Column {
         id: templeContent
 
-        property var prod: (panel.selection_tick, (panel.production && panel.production.selected_temple_state) ? panel.production.selected_temple_state() : panel.default_production_state())
-
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.margins: 8
-        spacing: 8
-        width: parent.width - 16
+        anchors.topMargin: Design.Metrics.space4
+        spacing: Design.Metrics.space2
+        width: parent.width - Design.Metrics.space8
 
-        Row {
+        Grid {
+            id: header
+
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 6
+            columns: section.prod.in_progress && templeContent.width >= Design.A11y.scaled(286) ? 2 : 1
+            spacing: Design.Metrics.space4
+            verticalItemAlignment: Grid.AlignVCenter
+            horizontalItemAlignment: Grid.AlignHCenter
 
-            Image {
-                id: templeHeaderIcon
+            Row {
+                id: reserve
 
-                width: Design.Metrics.iconSmall
-                height: width
-                source: panel.unit_icon_source("temple", templeContent.prod.nation_id)
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                visible: status === Image.Ready
+                spacing: Design.Metrics.space4
+
+                Image {
+                    id: templeHeaderIcon
+
+                    width: Design.Metrics.iconSmall
+                    height: width
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: section.panel.unit_icon_source("temple", section.prod.nation_id)
+                    fillMode: Image.PreserveAspectFit
+                    visible: status === Image.Ready
+                }
+
+                Text {
+                    objectName: "templeReserveLabel"
+                    width: Math.min(implicitWidth, templeContent.width / header.columns - templeHeaderIcon.width - parent.spacing)
+                    text: (section.prod.in_progress ? qsTr("Reserve %1 / %2") : qsTr("Temple reserve: %1 / %2")).arg(section.prod.manpower_available || 0).arg(section.prod.max_units || 0)
+                    color: section.prod.manpower_available <= 0 ? Design.Theme.danger : Design.Theme.accent
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.caption
+                    font.bold: true
+                    wrapMode: Text.WordWrap
+                    horizontalAlignment: Text.AlignHCenter
+                }
             }
 
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: templeHeaderIcon.visible ? qsTr("TEMPLE") : Design.Icons.unitGlyph("temple") + " " + qsTr("TEMPLE")
-                color: Design.Theme.borderStrong
-                font.pixelSize: Design.Typography.caption
-                font.bold: true
+            Design.IronProgressBar {
+                width: header.columns === 1 ? templeContent.width : templeContent.width - reserve.width - header.spacing
+                visible: section.prod.in_progress === true
+                value: section.prod.build_time > 0 ? 1 - Math.max(0, section.prod.time_remaining) / section.prod.build_time : 0
+                fillColor: section.panel.workFill
+                label: qsTr("%1 · %2s").arg(EconomyGuide.item_label(section.prod.product_type)).arg(Math.max(0, section.prod.time_remaining || 0).toFixed(1))
             }
-        }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("The sanctuary of your nation, raised in its own architectural style")
-            color: Design.Theme.textSecondary
-            font.pixelSize: Design.Typography.caption
-            wrapMode: Text.WordWrap
-            horizontalAlignment: Text.AlignHCenter
-            width: parent.width
-        }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("Watches over a wide stretch of ground and holds a settlement together")
-            color: Design.Theme.textPrimary
-            font.pixelSize: Design.Typography.caption
-            wrapMode: Text.WordWrap
-            horizontalAlignment: Text.AlignHCenter
-            width: parent.width
-        }
-
-        Rectangle {
-            width: parent.width
-            height: 1
-            color: Design.Theme.borderSubtle
-        }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("TAKE VOWS")
-            color: Design.Theme.textSecondary
-            font.pixelSize: Design.Typography.caption
-            font.bold: true
-        }
-
-        Text {
-            objectName: "templeHealerCount"
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: templeContent.prod.has_temple === true && templeContent.prod.healer_limit > 0
-            text: qsTr("Healers fielded or in training: %1 / %2").arg(templeContent.prod.healer_count || 0).arg(templeContent.prod.healer_limit || 0)
-            color: templeContent.prod.healer_count >= templeContent.prod.healer_limit ? Design.Theme.danger : Design.Theme.textPrimary
-            font.pixelSize: Design.Typography.caption
-            wrapMode: Text.WordWrap
-            horizontalAlignment: Text.AlignHCenter
-            width: parent.width
-        }
-
-        Design.IronProgressBar {
-            width: parent.width - 20
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: templeContent.prod.in_progress === true
-            value: templeContent.prod.build_time > 0 ? 1 - Math.max(0, templeContent.prod.time_remaining) / templeContent.prod.build_time : 0
-            fillColor: panel.workFill
-            label: qsTr("%1s").arg(Math.max(0, templeContent.prod.time_remaining).toFixed(1))
         }
 
         Grid {
-            anchors.horizontalCenter: parent.horizontalCenter
-            columns: 3
-            columnSpacing: 8
-            rowSpacing: 8
+            id: recruits
+
+            readonly property bool compact: columns === 1 && width >= Design.A11y.scaled(274)
+
+            width: parent.width
+            columns: width >= 2 * Design.A11y.scaled(184) + spacing ? 2 : 1
+            spacing: Design.Metrics.space2
 
             Repeater {
-                model: panel.temple_recruit_cards
+                model: section.panel.temple_recruit_cards
 
-                delegate: RecruitCard {
+                delegate: Grid {
+                    id: recruit
+
                     required property var modelData
                     required property int index
+                    readonly property string type: modelData.unit_type
+                    readonly property bool philosopher: type === "philosopher"
+                    readonly property int count: section.prod[type + "_count"] || 0
+                    readonly property int limit: section.prod[type + "_limit"] || 0
+                    readonly property bool ordered: (section.prod.in_progress && section.prod.product_type === type) || (section.prod.production_queue || []).includes(type)
 
-                    panel: section.panel
-                    prod: templeContent.prod
-                    unit_type: modelData.unit_type
-                    fallback_name: modelData.fallback_name
-                    fallback_build_time: modelData.build_time
-                    hotkey_text: index < 9 ? ("Alt+" + (index + 1)) : ""
-                    tooltip_text: panel ? panel.recruit_tooltip(unit_info, modelData.fallback_name, modelData.build_time, false) : ""
-                    onRecruit_requested: function (unitType) {
-                        panel.recruit_unit(unitType);
+                    width: Math.floor((recruits.width - (recruits.columns - 1) * recruits.spacing) / recruits.columns)
+                    columns: recruits.compact ? 2 : 1
+                    spacing: Design.Metrics.space2
+                    verticalItemAlignment: Grid.AlignVCenter
+
+                    RecruitCard {
+                        objectName: "recruitCard_" + recruit.type
+                        width: recruits.compact ? recruit.width - statusColumn.width - recruit.spacing : recruit.width
+                        panel: section.panel
+                        prod: section.prod
+                        unit_type: recruit.type
+                        fallback_name: recruit.modelData.fallback_name
+                        fallback_build_time: recruit.modelData.build_time
+                        hotkey_text: "Alt+" + (recruit.index + 1)
+                        tooltip_text: {
+                            const cost = panel.format_cost_summary(panel.reserve_cost(unit_info), unit_info.resource_costs || {}, qsTr("reserve"));
+                            const time = Math.round(unit_info.build_time || fallback_build_time);
+                            const role = recruit.philosopher ? section.researchHint : qsTr("Healers automatically tend nearby wounded allies.");
+                            return qsTr("Recruit %1 · %2s").arg(display_name).arg(time) + "\n" + cost + "\n" + role + "\n" + qsTr("Shift-click to fill available slots. Ctrl-click to repeat.");
+                        }
+                        onRecruit_requested: function (unitType) {
+                            section.panel.recruit_unit(unitType);
+                        }
+                        onDetails_requested: function (unitType, nation) {
+                            section.panel.unit_details_requested(unitType, nation);
+                        }
                     }
-                    onDetails_requested: function (unitType, nation) {
-                        panel.unit_details_requested(unitType, nation);
+
+                    Column {
+                        id: statusColumn
+
+                        width: recruits.compact ? Design.A11y.scaled(94) : recruit.width
+                        spacing: Design.Metrics.space2
+
+                        Text {
+                            objectName: recruit.philosopher ? "templePhilosopherCount" : "templeHealerCount"
+                            width: parent.width
+                            visible: section.prod.has_temple === true && recruit.limit > 0
+                            text: (recruits.compact && recruit.ordered ? qsTr("%1 / %2 total") : qsTr("Fielded or training · %1 / %2")).arg(recruit.count).arg(recruit.limit)
+                            Accessible.name: (recruit.philosopher ? qsTr("Philosophers fielded or in training: %1 / %2") : qsTr("Healers fielded or in training: %1 / %2")).arg(recruit.count).arg(recruit.limit)
+                            color: recruit.count >= recruit.limit ? Design.Theme.accent : Design.Theme.textPrimary
+                            font.family: Design.Typography.family
+                            font.pixelSize: Design.Typography.caption
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.WordWrap
+                        }
+
+                        Design.IronButton {
+                            objectName: recruit.philosopher ? "cancelPhilosopherTraining" : "cancelHealerTraining"
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: Math.min(implicitWidth, parent.width)
+                            compact: true
+                            visible: section.prod.has_temple === true && recruit.ordered
+                            accessibleName: recruit.philosopher ? qsTr("Cancel philosopher") : qsTr("Cancel healer")
+                            text: recruits.compact ? qsTr("Cancel") : accessibleName
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.")
+                            onClicked: {
+                                if (section.panel.production && section.panel.production.cancel_temple_training)
+                                    section.panel.production.cancel_temple_training(recruit.type);
+                            }
+                        }
                     }
                 }
             }
         }
 
-        Design.IronButton {
-            objectName: "cancelHealerTraining"
-            anchors.horizontalCenter: parent.horizontalCenter
-            visible: templeContent.prod.has_temple === true && ((templeContent.prod.in_progress && templeContent.prod.product_type === "healer") || (templeContent.prod.production_queue || []).includes("healer"))
-            text: qsTr("Cancel healer training")
-            ToolTip.visible: hovered
-            ToolTip.text: qsTr("Cancel the latest healer order at this temple and stop repeat training. Canceling forfeits the order's cost.")
-            onClicked: {
-                if (panel.production && panel.production.cancel_healer_training)
-                    panel.production.cancel_healer_training();
-            }
-        }
-
         Text {
-            objectName: "templeReserveLabel"
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("Temple reserve: %1 / %2").arg(templeContent.prod.manpower_available || 0).arg(templeContent.prod.max_units || 0)
-            color: (templeContent.prod.manpower_available <= 0) ? Design.Theme.danger : Design.Theme.accent
-            font.pixelSize: Design.Typography.caption
-        }
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: qsTr("Deliver civilians here to raise the temple's reserve")
+            width: parent.width
+            objectName: "templeResearchHint"
+            text: section.prod.reserve_short || section.prod.manpower_available <= 0 ? qsTr("Deliver civilians to refill the temple reserve.") : qsTr("Select a philosopher to start research.")
+            font.family: Design.Typography.family
             color: Design.Theme.textSecondary
             font.pixelSize: Design.Typography.caption
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
-            width: parent.width
         }
     }
 }

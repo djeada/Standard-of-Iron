@@ -199,6 +199,14 @@ auto build_catalog() -> std::vector<Art> {
             Tone::Metal),
        fill(QStringLiteral("M12 9.4 L14.6 12 L12 14.6 L9.4 12 Z"), Tone::Ember)});
 
+  add("research",
+      {fill(QStringLiteral("M5 5 Q6 3 8 3 L21 3 L21 8 L18 8 L18 19 "
+                           "Q18 21 16 21 L3 21 L3 16 L5 16 Z"),
+            Tone::Metal),
+       line(
+           QStringLiteral("M8 8 L14 8 M8 11.5 L14 11.5 M8 15 L11 15"), Tone::Ink, 1.5F),
+       line(QStringLiteral("M4 19 L15 19 M18 5 L20 5"), Tone::Ember, 2.4F)});
+
   add("train",
       {fill(QStringLiteral("M4.4 14.6 Q4.4 4 12 4 Q19.6 4 19.6 14.6 Z"), Tone::Metal),
        fill(QStringLiteral("M2.8 14.4 L21.2 14.4 L21.2 17.4 L2.8 17.4 Z"), Tone::Metal),

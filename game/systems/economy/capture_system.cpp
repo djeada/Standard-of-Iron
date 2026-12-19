@@ -204,15 +204,16 @@ void CaptureSystem::transfer_barrack_ownership(Engine::Core::World* world,
     (void)world->remove<Engine::Core::ProductionComponent>(barrack_id);
   } else if (prod != nullptr) {
     prod->produced_count = 0;
-    constexpr auto healer = Game::Units::TroopType::Healer;
-    if ((prod->in_progress && prod->product_type == healer) ||
-        std::find(prod->production_queue.begin(),
-                  prod->production_queue.end(),
-                  healer) != prod->production_queue.end()) {
-      int commitments = squads_fielded_or_training(*world, new_owner_id, healer);
-      while (commitments > k_healer_limit &&
-             ProductionTasks::cancel_healer_training(*world, barrack->get_id())) {
-        --commitments;
+    for (const auto product : k_temple_recruits) {
+      if ((prod->in_progress && prod->product_type == product) ||
+          std::ranges::find(prod->production_queue, product) !=
+              prod->production_queue.end()) {
+        int commitments = squads_fielded_or_training(*world, new_owner_id, product);
+        while (commitments > recruit_squad_limit(product) &&
+               ProductionTasks::cancel_temple_training(
+                   *world, barrack->get_id(), product)) {
+          --commitments;
+        }
       }
     }
     const auto& profile = TroopProfileService::instance().get_profile_ref(

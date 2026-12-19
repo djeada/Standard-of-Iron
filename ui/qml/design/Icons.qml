@@ -164,6 +164,7 @@ QtObject {
         })
 
     readonly property var unitArtShared: ({
+            "philosopher": "philosopher.png",
             "elephant": "elephant_cartaghe.png",
             "mercenary_camp": "mercenary_camp_cartaghe.png",
             "elephant_stables": "elephant_stables_cartaghe.png",
@@ -201,6 +202,7 @@ QtObject {
             "horse_archer": "\u265E",
             "horse_spearman": "\u265E",
             "healer": "\u271A",
+            "philosopher": "\u03A6",
             "civilian": "\u265F",
             "builder": "\u2692",
             "catapult": "\u25CE",

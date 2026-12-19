@@ -398,6 +398,60 @@
       }
     },
     {
+      "id": "philosopher",
+      "display_name": "Philosopher",
+      "production": {
+        "cost": 1,
+        "population": 1,
+        "resource_costs": {
+          "wood": 10,
+          "stone": 10,
+          "food": 15
+        },
+        "build_time": 30.0,
+        "priority": 6,
+        "is_melee": false
+      },
+      "combat": {
+        "health": 300,
+        "max_health": 300,
+        "speed": 2.5,
+        "vision_range": 10.0,
+        "ranged_range": 0.0,
+        "ranged_damage": 0,
+        "ranged_cooldown": 1.0,
+        "melee_range": 0.0,
+        "melee_damage": 0,
+        "melee_cooldown": 1.0,
+        "can_ranged": false,
+        "can_melee": false
+      },
+      "visuals": {
+        "render_scale": 0.56,
+        "selection_ring_size": 0.4,
+        "selection_ring_ground_offset": 0.0,
+        "renderer_id": "troops/roman/philosopher"
+      },
+      "formation": {
+        "individuals_per_unit": 1,
+        "max_units_per_row": 1,
+        "roles": [
+          "support"
+        ],
+        "unit_layout": "support_cluster",
+        "defensive_layout": "support_cluster",
+        "army_roles": [
+          "reserve"
+        ]
+      },
+      "lore": {
+        "role": "Building research",
+        "strengths": "Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time.",
+        "weaknesses": "Unarmed. Keep scholars behind your lines while they work.",
+        "history": "For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself."
+      }
+    },
+    {
       "id": "skeleton_swordsman",
       "display_name": "Skeleton Swordsman",
       "production": {

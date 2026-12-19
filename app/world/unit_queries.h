@@ -18,6 +18,9 @@ struct UnitDescription {
   int max_health = 0;
   int soldiers = 0;
   int max_soldiers = 0;
+  // -1 marks a unit outside the combat progression system.
+  int combat_rank = -1;
+  int combat_xp = 0;
   bool is_building = false;
   bool alive = false;
 };

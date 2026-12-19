@@ -132,6 +132,38 @@ TEST(SelectedUnitsModel, ReportsTheMenStillStandingInAFormationUnit) {
       << "casualties must not shrink the denominator";
 }
 
+TEST(SelectedUnitsModel, ASelectedUnitPromotesInPlaceAndJoinsTheVeteranCount) {
+  SelectionFixture fixture;
+  auto* archer = fixture.add_soldier(Game::Units::SpawnType::Archer);
+  auto* unit = archer->get_component<Engine::Core::UnitComponent>();
+  unit->combat_xp = 125;
+  fixture.model->refresh();
+  const auto basic = fixture.model->grouped_by_type().first().toMap();
+  EXPECT_FALSE(fixture.role_of(0, SelectedUnitsModel::VeteranRole).toBool());
+  EXPECT_EQ(basic.value("combatXp").toInt(), 125);
+  EXPECT_EQ(basic.value("veteranXp").toInt(), unit->k_veteran_xp);
+
+  unit->rank = 1;
+  fixture.model->refresh();
+  EXPECT_TRUE(fixture.role_of(0, SelectedUnitsModel::VeteranRole).toBool());
+  const auto veteran = fixture.model->grouped_by_type().first().toMap();
+  EXPECT_EQ(veteran.value("healthBonusPercent").toInt(), 15);
+  EXPECT_EQ(veteran.value("damageBonusPercent").toInt(), 10);
+
+  fixture.add_soldier(Game::Units::SpawnType::Archer);
+  fixture.model->refresh();
+  const auto mixed = fixture.model->grouped_by_type().first().toMap();
+  EXPECT_EQ(mixed.value("veteranCount").toInt(), 1);
+  EXPECT_FALSE(mixed.contains("combatXp"));
+}
+
+TEST(SelectedUnitsModel, NoncombatantsHaveNoExperienceMeter) {
+  SelectionFixture fixture;
+  fixture.add_soldier(Game::Units::SpawnType::Philosopher);
+  fixture.model->refresh();
+  EXPECT_FALSE(fixture.model->grouped_by_type().first().toMap().contains("veteranXp"));
+}
+
 TEST(SelectedUnitsModel, GroupsCarryTheSoldierCountsTheHudPrints) {
   SelectionFixture fixture;
   fixture.add_soldier(Game::Units::SpawnType::Archer);

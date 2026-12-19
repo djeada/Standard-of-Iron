@@ -465,6 +465,7 @@ void NationEconomySystem::update(Engine::Core::World* world, float delta_time) {
   }
   const float before = m_elapsed;
   m_elapsed += delta_time;
+  m_research.update(*world, delta_time, crossed(before, m_elapsed, 1.0F));
 
   m_refund_scan += delta_time;
   constexpr float k_refund_scan_seconds = 0.25F;
@@ -499,11 +500,16 @@ void NationEconomySystem::update(Engine::Core::World* world, float delta_time) {
 auto NationEconomySystem::serialize_state() const -> QJsonObject {
   QJsonObject state;
   state["elapsed"] = static_cast<double>(m_elapsed);
+  const auto projects = m_research.serialize();
+  if (!projects.isEmpty()) {
+    state["research"] = projects;
+  }
   return state;
 }
 
 void NationEconomySystem::restore_state(const QJsonObject& state) {
   m_elapsed = static_cast<float>(state.value("elapsed").toDouble(0.0));
+  m_research.restore(state.value("research").toArray());
   m_refunded.clear();
 }
 

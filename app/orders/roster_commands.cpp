@@ -147,6 +147,13 @@ auto recruit_refusal(Engine::Core::World& world,
                          .arg(Game::Systems::k_healer_limit);
       return refusal;
     }
+    if (product == Game::Units::TroopType::Philosopher) {
+      refusal.text =
+          QCoreApplication::translate("RosterCommands",
+                                      "You can field or train up to %1 philosophers.")
+              .arg(Game::Systems::k_philosopher_limit);
+      return refusal;
+    }
     refusal.text =
         QCoreApplication::translate("RosterCommands",
                                     "You already field the most of these: %1 squads.")
@@ -192,11 +199,16 @@ auto batch_shortfall_text(int queued,
     why = QCoreApplication::translate("RosterCommands", "the building is full");
     break;
   case ProductionResult::TypeLimitReached:
-    why = product == Game::Units::TroopType::Healer
-              ? QCoreApplication::translate("RosterCommands",
-                                            "the healer limit was reached")
-              : QCoreApplication::translate("RosterCommands",
-                                            "the troop limit was reached");
+    if (product == Game::Units::TroopType::Healer) {
+      why =
+          QCoreApplication::translate("RosterCommands", "the healer limit was reached");
+    } else if (product == Game::Units::TroopType::Philosopher) {
+      why = QCoreApplication::translate("RosterCommands",
+                                        "the philosopher limit was reached");
+    } else {
+      why =
+          QCoreApplication::translate("RosterCommands", "the troop limit was reached");
+    }
     break;
   default:
     why = QCoreApplication::translate("RosterCommands", "the queue is full");

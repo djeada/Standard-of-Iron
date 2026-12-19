@@ -27,7 +27,7 @@ public:
 
   void publish_frame();
   Q_INVOKABLE void recruit_near_selected(const QString& unit_type);
-  Q_INVOKABLE void cancel_healer_training();
+  Q_INVOKABLE void cancel_temple_training(const QString& unit_type);
 
   Q_INVOKABLE [[nodiscard]] QVariantMap selected_state() const;
   Q_INVOKABLE [[nodiscard]] QVariantMap selected_home_state() const;
@@ -58,6 +58,8 @@ public:
   Q_INVOKABLE void set_rally_at_screen(qreal sx, qreal sy);
 
   Q_INVOKABLE void set_home_reporting(bool active);
+  Q_INVOKABLE [[nodiscard]] QVariantMap selected_research_state() const;
+  Q_INVOKABLE void start_research(const QString& topic);
 
 signals:
 

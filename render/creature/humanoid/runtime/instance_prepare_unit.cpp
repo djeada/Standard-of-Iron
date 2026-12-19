@@ -1,4 +1,5 @@
 #include "render/creature/humanoid/runtime/instance_prepare_stages.h"
+#include "render/frame/entity_appearance.h"
 
 namespace Render::Humanoid {
 
@@ -199,6 +200,14 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
 
   HumanoidVariant variant;
   owner.get_variant(ctx, seed, variant);
+  if (unit_comp != nullptr && unit_comp->is_veteran()) {
+    // Polish the fittings in the per-instance palette so the batch can share
+    // the same rig and keep the original national uniform and team colours.
+    auto& palette = variant.palette;
+    palette.metal = palette.metal * 0.35F + Render::k_gilt * 0.65F;
+    palette.leather = palette.leather * 0.72F + Render::k_gilt * 0.28F;
+    palette.leather_dark *= 0.84F;
+  }
   if (ctx.has_facial_hair_override) {
     variant.facial_hair.style = ctx.facial_hair_override;
     if (variant.facial_hair.style != FacialHairStyle::None) {

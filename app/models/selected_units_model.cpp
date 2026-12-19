@@ -79,6 +79,9 @@ auto SelectedUnitsModel::data(const QModelIndex& index, int role) const -> QVari
   if (role == MaxSoldiersRole) {
     return unit.max_soldiers;
   }
+  if (role == VeteranRole) {
+    return unit.combat_rank > 0;
+  }
   if (role == HealthRatioRole) {
     return health_ratio_of(unit);
   }
@@ -113,7 +116,8 @@ auto SelectedUnitsModel::roleNames() const -> QHash<int, QByteArray> {
           {IsRunningRole, "is_running"},
           {CanRunRole, "can_run"},
           {ActivityRole, "activity"},
-          {ActivityStateRole, "activity_state"}};
+          {ActivityStateRole, "activity_state"},
+          {VeteranRole, "veteran"}};
 }
 
 auto SelectedUnitsModel::grouped_by_type() const -> QVariantList {
@@ -138,6 +142,10 @@ auto SelectedUnitsModel::grouped_by_type() const -> QVariantList {
     unit[QStringLiteral("health_ratio")] = health_ratio_of(described);
     unit[QStringLiteral("soldiers")] = described.soldiers;
     unit[QStringLiteral("max_soldiers")] = described.max_soldiers;
+    if (described.combat_rank >= 0) {
+      unit[QStringLiteral("combat_rank")] = described.combat_rank;
+      unit[QStringLiteral("combat_xp")] = described.combat_xp;
+    }
     unit[QStringLiteral("stamina_ratio")] = static_cast<double>(stamina.ratio);
     unit[QStringLiteral("can_run")] = stamina.can_run;
     unit[QStringLiteral("activity")] = activity_text(activity, false);
@@ -186,7 +194,8 @@ void SelectedUnitsModel::refresh() {
                         IsRunningRole,
                         CanRunRole,
                         ActivityRole,
-                        ActivityStateRole});
+                        ActivityStateRole,
+                        VeteranRole});
     }
     return;
   }

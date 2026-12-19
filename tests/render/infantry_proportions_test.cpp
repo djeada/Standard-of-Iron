@@ -11,6 +11,8 @@
 #include "game/core/entity.h"
 #include "game/systems/nation_id.h"
 #include "game/units/spawn_type.h"
+#include "render/creature/humanoid/asset/humanoid_spec.h"
+#include "render/creature/pipeline/creature_render_graph.h"
 #include "render/entity/registry.h"
 #include "render/geom/rigged_mesh.h"
 
@@ -229,6 +231,54 @@ TEST(InfantryProportionsTest, RomanAndCarthageHealersStayComparable) {
                                                      Game::Units::SpawnType::Healer,
                                                      Game::Systems::NationID::Carthage,
                                                      777U);
+
+  expect_close_overall_proportions(roman, carthage, k_support_tolerance);
+}
+
+TEST(InfantryProportionsTest, VeteranPolishesMetalButPreservesTeamCloth) {
+  EntityRendererRegistry registry;
+  register_built_in_entity_renderers(registry);
+  auto const* renderer =
+      registry.get_preparer(registry.get_handle("troops/roman/swordsman"));
+  ASSERT_NE(renderer, nullptr);
+
+  Engine::Core::StandaloneEntity soldier(235);
+  auto* unit = soldier.entity().add_component<Engine::Core::UnitComponent>();
+  unit->spawn_type = Game::Units::SpawnType::Swordsman;
+  DrawContext ctx;
+  ctx.entity = &soldier.entity();
+  ctx.force_single_soldier = true;
+
+  Render::Creature::Pipeline::CreaturePreparationResult basic;
+  renderer->prepare(ctx, basic);
+  unit->rank = 1;
+  Render::Creature::Pipeline::CreaturePreparationResult veteran;
+  renderer->prepare(ctx, veteran);
+
+  ASSERT_FALSE(basic.bodies.requests().empty());
+  ASSERT_FALSE(veteran.bodies.requests().empty());
+  const auto& before = basic.bodies.requests().front().role_colors;
+  const auto& after = veteran.bodies.requests().front().role_colors;
+  ASSERT_NE(before, nullptr);
+  ASSERT_NE(after, nullptr);
+  constexpr auto metal = Render::Humanoid::k_humanoid_metal_role - 1U;
+  ASSERT_GT(before->count, metal);
+  ASSERT_GT(after->count, metal);
+  EXPECT_EQ(before->colors[0], after->colors[0]);
+  EXPECT_NE(before->colors[metal], after->colors[metal]);
+}
+
+TEST(InfantryProportionsTest, RomanAndCarthagePhilosophersStayComparable) {
+  auto const roman =
+      render_single_soldier_bounds("troops/roman/philosopher",
+                                   Game::Units::SpawnType::Philosopher,
+                                   Game::Systems::NationID::RomanRepublic,
+                                   777U);
+  auto const carthage =
+      render_single_soldier_bounds("troops/carthage/philosopher",
+                                   Game::Units::SpawnType::Philosopher,
+                                   Game::Systems::NationID::Carthage,
+                                   777U);
 
   expect_close_overall_proportions(roman, carthage, k_support_tolerance);
 }

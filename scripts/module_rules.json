@@ -319,6 +319,7 @@
         "game/systems/economy/recruitment_gate",
         "game/systems/economy/production_system_wall",
         "game/systems/economy/build_site",
+        "game/systems/economy/building_research",
         "game/systems/economy/construction_cost_catalog",
         "game/systems/economy/resource_delivery_system",
         "game/systems/economy/civilian_delivery_system",

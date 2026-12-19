@@ -5,6 +5,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
+#include "building_research.h"
 #include "core/entity_id.h"
 #include "core/system.h"
 
@@ -51,6 +52,9 @@ public:
   [[nodiscard]] auto serialize_state() const -> QJsonObject;
   void restore_state(const QJsonObject& state);
 
+  [[nodiscard]] auto research() -> BuildingResearch& { return m_research; }
+  [[nodiscard]] auto research() const -> const BuildingResearch& { return m_research; }
+
   static void pay_upkeep(Engine::Core::World& world, int owner_id);
   static void pay_trade_income(Engine::Core::World& world, int owner_id);
   static void pay_gate_tolls(Engine::Core::World& world, int owner_id);
@@ -71,6 +75,7 @@ private:
   std::unordered_map<Engine::Core::EntityID, BattleWatch> m_battles;
   float m_slow_tick{0.0F};
 
+  BuildingResearch m_research;
   float m_elapsed{0.0F};
   float m_refund_scan{0.0F};
   std::unordered_set<Engine::Core::EntityID> m_refunded;

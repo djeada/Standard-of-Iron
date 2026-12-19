@@ -4,6 +4,7 @@
 #include <QVariantMap>
 
 #include <gtest/gtest.h>
+#include <memory>
 #include <string>
 
 #include "app/core/user_settings.h"
@@ -14,6 +15,7 @@
 #include "game/core/world.h"
 #include "game/systems/builder_product_types.h"
 #include "game/systems/default_content.h"
+#include "game/systems/economy/nation_economy_system.h"
 #include "game/systems/harvest_yields.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_queries.h"
@@ -364,6 +366,43 @@ TEST_F(EconomyOverviewTest, RecruitingReportsBarracksManpowerSeparatelyFromResou
                     QStringLiteral("unit_type"),
                     QStringLiteral("archer"));
   EXPECT_TRUE(archer.value(QStringLiteral("reserve_met")).toBool());
+}
+
+TEST_F(EconomyOverviewTest, PhilosophersUseTheTempleReserve) {
+  auto* barracks = add_unit(Game::Units::SpawnType::Barracks);
+  barracks->add_component<Engine::Core::ProductionComponent>()->manpower_available =
+      500;
+  auto philosopher = [&]() {
+    const auto units =
+        App::Core::build_production_help(request()).value("units").toList();
+    return item_for(units, "unit_type", "philosopher");
+  };
+  auto state = philosopher();
+  EXPECT_EQ(state.value("prerequisite").toString(), "temple");
+  EXPECT_FALSE(state.value("prerequisite_met").toBool());
+  auto* temple = add_unit(Game::Units::SpawnType::Temple);
+  auto* prod = temple->add_component<Engine::Core::ProductionComponent>();
+  prod->manpower_available = 0;
+  state = philosopher();
+  EXPECT_TRUE(state.value("prerequisite_met").toBool());
+  EXPECT_FALSE(state.value("reserve_met").toBool());
+  prod->manpower_available = state.value("cost").toInt();
+  EXPECT_TRUE(philosopher().value("reserve_met").toBool());
+}
+
+TEST_F(EconomyOverviewTest, HousingUpdatesTheCapacityInTheGuide) {
+  world.add_system(std::make_unique<Game::Systems::NationEconomySystem>());
+  auto& research = world.get_system<Game::Systems::NationEconomySystem>()->research();
+  auto* philosopher = add_unit(Game::Units::SpawnType::Philosopher);
+  const auto basic = App::Core::build_production_help(request());
+  EXPECT_EQ(basic.value("home_capacity").toInt(), 6);
+  ASSERT_TRUE(research.start(
+      world, k_owner, philosopher->get_id(), Game::Systems::ResearchTopic::Housing));
+  research.update(world, Game::Systems::BuildingResearch::k_study_seconds, false);
+  const auto upgraded = App::Core::build_production_help(request());
+  EXPECT_EQ(upgraded.value("home_capacity").toInt(), 9);
+  EXPECT_EQ(upgraded.value("home_reserve_bonus").toInt(),
+            9 * upgraded.value("civilian_delivery_grant").toInt());
 }
 
 TEST_F(EconomyOverviewTest, TheCoachWalksGatherThenBuildThenRecruitThenArmy) {

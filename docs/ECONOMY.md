@@ -24,7 +24,8 @@ builders reap grain or slaughter sheep ──► food
   sheep. A sheep is a moving target, so the job follows it, then holds it still.
   The game is light-hearted, so the slaughter is slapstick: a mallet, a dizzy
   sheep, orbiting stars.
-- **Homes** spend food to raise civilians, six over a home's lifetime. A
+- **Homes** spend food to raise civilians, six over a home's lifetime or nine
+  with Housing. A
   civilian walks to the nearest barracks with room on their own, and adds a
   household to its **reserve**: 18 men for a Roman, 12 for a Carthaginian.
 - **Barracks** spend reserve to recruit. A squad costs as many men as it fields,
@@ -38,10 +39,26 @@ food from a sheep. Work times live in `assets/data/construction/catalog.json`,
 yields in `game/systems/harvest_yields.h`, and a crew below full strength works
 more slowly.
 
+## Philosophers and building upgrades
+
+Recruit a **philosopher** at a temple and select them to open Research. Each
+player has two places for philosophers across all temples, including orders
+in training and in queues. Healers have a separate limit.
+
+| Study   | Time       | Effect on current and future buildings                                                             |
+| ------- | ---------- | -------------------------------------------------------------------------------------------------- |
+| Housing | 30 seconds | Each home can raise nine civilians over its lifetime. A home that raised six can raise three more. |
+| Masonry | 30 seconds | All other buildings gain 25% maximum health. Damaged buildings keep the same fraction of health.   |
+
+Each philosopher can study one subject at a time. Two philosophers can study
+different subjects together. If a philosopher falls, select another and choose
+**Resume**. Completed upgrades last for the match. Look for the pennant on
+upgraded buildings.
+
 ## One unit: men
 
 Every population number in the game is a count of **men**. A squad counts the
-soldiers it fields at its current strength; a commander, healer or civilian is
+soldiers it fields at its current strength; a commander, healer, philosopher or civilian is
 one man; a ballista needs three operators and every other siege engine four. The
 interface uses two words for it and never says "population":
 

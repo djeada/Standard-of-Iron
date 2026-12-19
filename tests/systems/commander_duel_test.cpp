@@ -201,7 +201,7 @@ TEST_F(CommanderDuelTest, SiegeEnginesNeitherShootNorBrawlWithAnEnemyOnTopOfThem
   ASSERT_NE(projectiles, nullptr);
   auto const* brawler_unit = brawler->get_component<Engine::Core::UnitComponent>();
   ASSERT_NE(brawler_unit, nullptr);
-  int const brawler_health = brawler_unit->health;
+  ASSERT_EQ(brawler_unit->health, brawler_unit->max_health);
 
   std::size_t seen = 0;
   int shots = 0;
@@ -231,7 +231,7 @@ TEST_F(CommanderDuelTest, SiegeEnginesNeitherShootNorBrawlWithAnEnemyOnTopOfThem
   EXPECT_EQ(shots, 0) << "the swordsman is inside the ballista's minimum range";
   EXPECT_EQ(locked_frames, 0)
       << "an engine that cannot melee may not enter a melee lock";
-  EXPECT_EQ(brawler_unit->health, brawler_health)
+  EXPECT_EQ(brawler_unit->health, brawler_unit->max_health)
       << "a siege engine is harmless at arm's length";
 }
 
@@ -653,7 +653,7 @@ TEST_F(CommanderDuelTest, CommanderPressesIntoAFormationInsteadOfBeingShovedOut)
   auto* block_unit = block->get_component<UnitComponent>();
   ASSERT_NE(block_unit, nullptr);
   block_unit->render_individuals_per_unit_override = 0;
-  int const block_health_at_start = block_unit->health;
+  ASSERT_EQ(block_unit->health, block_unit->max_health);
 
   order_attack(*commander, *block);
   order_attack(*block, *commander);
@@ -690,7 +690,7 @@ TEST_F(CommanderDuelTest, CommanderPressesIntoAFormationInsteadOfBeingShovedOut)
       << "the commander was shoved out of the press by the block's flinches";
   EXPECT_LT(closest_after_contact, 1.6F)
       << "the commander's strikes never carried him into the block";
-  EXPECT_LT(block_unit->health, block_health_at_start)
+  EXPECT_LT(block_unit->health, block_unit->max_health)
       << "a commander pressed into a block has to be landing blows";
 }
 

@@ -12,6 +12,7 @@
 #include "render/entity/building_render_common.h"
 #include "render/entity/registry.h"
 #include "render/entity/wall_renderer_common.h"
+#include "render/frame/entity_appearance.h"
 #include "render/frame/submitter.h"
 #include "render/geom/mesh.h"
 
@@ -199,6 +200,36 @@ TEST(BuildingRenderCommon, BuildingInstanceCarriesEntityAndDamageState) {
   EXPECT_EQ(submitter.meshes[1].mesh, fake_mesh(2));
   EXPECT_FLOAT_EQ(submitter.meshes[0].model(0, 3), 3.0F);
   EXPECT_EQ(submitter.meshes[0].material_id, 20);
+}
+
+TEST(BuildingRenderCommon, UpgradeAddsGildedStandardOnlyToStandingBuildings) {
+  using namespace Render::GL;
+  EntityRendererRegistry registry;
+  register_building_renderer(
+      registry, "roman", "home", [](const DrawContext&, ISubmitter&) {});
+  auto const draw = registry.get("troops/roman/home");
+  ASSERT_TRUE(static_cast<bool>(draw));
+
+  Engine::Core::StandaloneEntity house(103);
+  auto* unit = house.entity().add_component<Engine::Core::UnitComponent>();
+  unit->spawn_type = Game::Units::SpawnType::Home;
+  DrawContext ctx;
+  ctx.entity = &house.entity();
+  ctx.model.scale(1.8F, 1.5F, 1.8F);
+  RecordingSubmitter sink;
+  draw(ctx, sink);
+  EXPECT_TRUE(sink.meshes.empty());
+
+  unit->building_upgraded = true;
+  draw(ctx, sink);
+  ASSERT_FALSE(sink.meshes.empty());
+  EXPECT_EQ(sink.meshes.back().color, Render::k_gilt);
+  EXPECT_NEAR(sink.meshes.back().model(1, 3), 1.5F, 0.001F);
+
+  sink.meshes.clear();
+  unit->health = 0;
+  draw(ctx, sink);
+  EXPECT_TRUE(sink.meshes.empty());
 }
 
 TEST(BuildingRenderCommon, RegisterBuildingRendererUsesCanonicalKeyOnly) {

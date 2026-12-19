@@ -10,6 +10,7 @@ Design.IronPanel {
 
     property var groups: []
     property int unitCount: 0
+    property bool researching: false
     property int focusedGroupIndex: -1
 
     onGroupsChanged: {
@@ -40,6 +41,8 @@ Design.IronPanel {
 
     readonly property bool empty: unitCount <= 0
     readonly property bool singleUnit: unitCount === 1
+    readonly property var combatUnit: singleUnit && groups.length > 0 && groups[0].veteranXp > 0 ? groups[0] : null
+    readonly property bool veteran: !!combatUnit && combatUnit.veteranCount > 0
     readonly property bool squad: unitCount > 1 && unitCount <= detailCap
     readonly property bool army: unitCount > detailCap
     readonly property bool groupedSquad: squad && groups.length >= 4
@@ -85,6 +88,17 @@ Design.IronPanel {
         }
         root.groupActivated(unitType);
         root.armFocus(null);
+    }
+
+    function buildingTier(info) {
+        if (!info || !info.isBuilding || info.buildingUpgraded === undefined)
+            return "";
+        var home = info.typeKey === "home";
+        if (info.buildingUpgraded)
+            return home ? qsTr("Upgraded · Up to %1 civilians").arg(info.upgradedHomeCivilians) : qsTr("Upgraded · +%1% health").arg(info.masonryHealthPercent);
+        if (!info.isOwn)
+            return qsTr("Basic");
+        return home ? qsTr("Basic · Research Housing with a philosopher") : qsTr("Basic · Research Masonry with a philosopher");
     }
 
     function guardSummary(info) {
@@ -186,6 +200,8 @@ Design.IronPanel {
             return qsTr("%1 builders ready").arg(count);
         if (root.allCivilians)
             return qsTr("%1 civilians").arg(count);
+        if (root.groups.length === 1 && root.groups[0].typeKey === "philosopher")
+            return qsTr("%1 philosophers").arg(root.unitCount);
         return qsTr("%1 soldiers ready").arg(count);
     }
 
@@ -235,6 +251,8 @@ Design.IronPanel {
     }
 
     function groupActivity(group) {
+        if (root.singleUnit && root.researching && group && group.typeKey === "philosopher" && (!group.activity || group.activity === "idle"))
+            return "research";
         return group && group.activity ? group.activity : Design.ActivityIcons.defaultActivity;
     }
 
@@ -321,6 +339,8 @@ Design.IronPanel {
                     id: headerBlock
 
                     anchors.left: parent.left
+                    anchors.right: selectionCountBadge.left
+                    anchors.rightMargin: Design.Metrics.space4
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 0
 
@@ -341,6 +361,8 @@ Design.IronPanel {
                     Text {
                         visible: !root.empty || root.inspecting
                         objectName: "selectionSubtitle"
+                        width: parent.width
+                        elide: Text.ElideRight
                         text: root.inspecting ? root.inspected.name : root.singleUnit && root.groups.length > 0 ? root.groups[0].name : root.forceReadyLabel(root.soldierMax > 0 ? root.soldierCount : root.unitCount)
                         color: Design.Theme.textPrimary
                         font.family: Design.Typography.displayFamily
@@ -365,12 +387,22 @@ Design.IronPanel {
                 Design.IronBadge {
                     id: selectionCountBadge
 
+                    objectName: "selectionCountBadge"
+
                     anchors.right: profileButton.visible ? profileButton.left : parent.right
                     anchors.rightMargin: profileButton.visible ? Design.Metrics.space8 : 0
                     anchors.verticalCenter: parent.verticalCenter
                     visible: !root.empty || root.inspecting
                     tone: root.inspecting ? root.focusTone(root.inspected) : Design.Theme.accent
-                    text: root.inspecting ? (root.inspected.isEnemy ? qsTr("Enemy") : root.inspected.isOwn ? qsTr("Yours") : root.inspected.isAlly ? qsTr("Ally") : qsTr("Neutral")) : root.singleUnit ? qsTr("1 unit") : root.groups.length === 1 ? qsTr("%1 units").arg(root.unitCount) : qsTr("%1 units, %2 types").arg(root.unitCount).arg(root.groups.length)
+                    text: {
+                        if (root.inspecting)
+                            return root.inspected.isEnemy ? qsTr("Enemy") : root.inspected.isOwn ? qsTr("Yours") : root.inspected.isAlly ? qsTr("Ally") : qsTr("Neutral");
+                        if (root.combatUnit)
+                            return root.veteran ? Design.Icons.objective + " " + qsTr("Veteran") : qsTr("Basic");
+                        if (root.singleUnit)
+                            return qsTr("1 unit");
+                        return root.groups.length === 1 ? qsTr("%1 units").arg(root.unitCount) : qsTr("%1 units, %2 types").arg(root.unitCount).arg(root.groups.length);
+                    }
                 }
             }
 
@@ -432,7 +464,7 @@ Design.IronPanel {
 
                 Repeater {
                     model: root.canShowProfile ? [{
-                            "label": qsTr("ATK"),
+                            "label": root.veteran ? qsTr("BASE ATK") : qsTr("ATK"),
                             "value": String(root.focusProfile.attack_damage)
                         }, {
                             "label": qsTr("RNG"),
@@ -588,6 +620,18 @@ Design.IronPanel {
                 }
 
                 Text {
+                    objectName: "inspectBuildingTier"
+                    width: parent.width
+                    visible: text !== ""
+                    text: root.buildingTier(root.inspected)
+                    color: root.inspected.buildingUpgraded ? Design.Theme.accent : Design.Theme.textSecondary
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.caption
+                    font.weight: Design.Typography.medium
+                    wrapMode: Text.WordWrap
+                }
+
+                Text {
                     objectName: "inspectAttackSummary"
                     width: parent.width
                     text: root.attackSummary(root.inspected)
@@ -697,21 +741,25 @@ Design.IronPanel {
         Design.IronWell {
             id: singleUnitCard
 
+            readonly property int portraitSize: Design.Metrics.space24 * (root.groupCanRun(root.groups[0]) ? 4 : 3) - Design.Metrics.space8
+
             width: parent.width
-            height: Design.Metrics.space24 * (root.groupCanRun(root.groups[0]) ? 4 : 3) + Design.Metrics.space8
+            height: Math.max(portraitSize, singleStats.implicitHeight) + Design.Metrics.space16
 
             Portrait {
                 id: singlePortrait
 
                 anchors.left: parent.left
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                anchors.margins: Design.Metrics.space8
-                width: height
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Design.Metrics.space8
+                width: singleUnitCard.portraitSize
+                height: width
                 source: root.iconFor(root.groups[0].typeKey, root.groups[0].nation, root.groups[0].name)
             }
 
             Column {
+                id: singleStats
+
                 anchors.left: singlePortrait.right
                 anchors.leftMargin: Design.Metrics.space12
                 anchors.right: parent.right
@@ -816,6 +864,49 @@ Design.IronPanel {
                             fillColor: Design.Theme.success
                         }
                     }
+
+                    RowLayout {
+                        id: experience
+
+                        readonly property string bonuses: root.combatUnit ? qsTr("+%1% health · +%2% damage").arg(root.combatUnit.healthBonusPercent).arg(root.combatUnit.damageBonusPercent) : ""
+
+                        visible: !!root.combatUnit
+                        width: parent.width
+                        spacing: Design.Metrics.space8
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: experienceText.text
+                        Accessible.description: ToolTip.text
+
+                        Design.IronProgressBar {
+                            objectName: "selectionExperienceBar"
+                            visible: !root.veteran
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Design.Metrics.space4
+                            value: root.combatUnit ? root.combatUnit.combatXp / root.combatUnit.veteranXp : 0
+                            fillColor: Design.Theme.accent
+                        }
+
+                        Text {
+                            id: experienceText
+
+                            objectName: "selectionExperience"
+                            Layout.fillWidth: root.veteran
+                            text: !root.combatUnit ? "" : root.veteran ? experience.bonuses : qsTr("%1 / %2 XP").arg(root.combatUnit.combatXp).arg(root.combatUnit.veteranXp)
+                            color: Design.Theme.accent
+                            font.family: Design.Typography.family
+                            font.pixelSize: Design.Typography.caption
+                            font.weight: Design.Typography.bold
+                            wrapMode: Text.WordWrap
+                        }
+
+                        HoverHandler {
+                            id: experienceHover
+                        }
+
+                        ToolTip.visible: experienceHover.hovered
+                        ToolTip.delay: Design.Metrics.tooltipDelay
+                        ToolTip.text: root.veteran ? qsTr("Veteran bonuses are active.") : qsTr("Damage enemy troops to earn XP.\nVeteran bonuses · %1").arg(experience.bonuses)
+                    }
                 }
             }
 
@@ -829,6 +920,15 @@ Design.IronPanel {
                 }
             }
         }
+    }
+
+    component VeteranMark: Text {
+        text: Design.Icons.objective
+        color: Design.Theme.accent
+        font.pixelSize: Design.Metrics.iconSmall
+        style: Text.Outline
+        styleColor: Design.Theme.backgroundDeep
+        Accessible.ignored: true
     }
 
     Component {
@@ -861,7 +961,7 @@ Design.IronPanel {
                     readonly property string strength: chip.showsStrength ? root.strengthTextCompact(chip.row) : ""
 
                     Accessible.role: Accessible.Button
-                    Accessible.name: chip.row.name
+                    Accessible.name: chip.row.veteran ? qsTr("%1 · Veteran").arg(chip.row.name) : chip.row.name
                     Accessible.description: (chip.showsStrength ? chip.strength + qsTr(" soldiers — ") : Math.round(chip.row.health_ratio * 100) + "% — ") + Design.ActivityIcons.summary(chip.row.activity, chip.row.activity_state)
 
                     Design.IronRowFace {
@@ -922,6 +1022,14 @@ Design.IronPanel {
                         tint: chip.row.activity_state === "unavailable" ? Design.Theme.danger : chip.row.activity_state === "interrupted" ? Design.Theme.warning : Design.Theme.accent
                     }
 
+                    VeteranMark {
+                        objectName: "selectionChipVeteran_" + chip.row.unit_id
+                        visible: chip.row.veteran === true
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: Design.Metrics.space2
+                    }
+
                     MouseArea {
                         id: chipMouse
 
@@ -933,7 +1041,7 @@ Design.IronPanel {
 
                     ToolTip.visible: chipMouse.containsMouse
                     ToolTip.delay: Design.Metrics.tooltipDelay
-                    ToolTip.text: chip.row.name + " — " + (chip.showsStrength ? qsTr("%1 soldiers").arg(chip.strength) : Math.round(chip.row.health_ratio * 100) + "%") + "\n" + Design.ActivityIcons.summary(chip.row.activity, chip.row.activity_state)
+                    ToolTip.text: chip.Accessible.name + " — " + (chip.showsStrength ? qsTr("%1 soldiers").arg(chip.strength) : Math.round(chip.row.health_ratio * 100) + "%") + "\n" + Design.ActivityIcons.summary(chip.row.activity, chip.row.activity_state)
                 }
             }
         }
@@ -1001,12 +1109,12 @@ Design.IronPanel {
                     readonly property string strength: groupCard.showsStrength ? root.strengthTextCompact(groupCard.row) : ""
 
                     Accessible.role: Accessible.Button
-                    Accessible.name: groupCard.row.name + " ×" + groupCard.row.count
+                    Accessible.name: groupCard.row.name + " ×" + groupCard.row.count + (groupCard.row.veteranCount > 0 ? " · " + qsTr("Veterans %1/%2").arg(groupCard.row.veteranCount).arg(groupCard.row.count) : "")
                     Accessible.description: (groupCard.showsStrength ? groupCard.strength + qsTr(" soldiers — ") : Math.round(groupCard.row.health * 100) + "% — ") + groupCard.activityText + (groupCard.hidden ? " — " + groupCard.hiddenText : "")
 
                     ToolTip.visible: groupMouse.containsMouse
                     ToolTip.delay: Design.Metrics.tooltipDelay
-                    ToolTip.text: groupCard.row.name + " ×" + groupCard.row.count + (groupCard.showsStrength ? " — " + qsTr("%1 soldiers").arg(groupCard.strength) : "") + "\n" + groupCard.activityText + (groupCard.hidden ? "\n" + groupCard.hiddenText : "")
+                    ToolTip.text: groupCard.Accessible.name + (groupCard.showsStrength ? " — " + qsTr("%1 soldiers").arg(groupCard.strength) : "") + "\n" + groupCard.activityText + (groupCard.hidden ? "\n" + groupCard.hiddenText : "")
 
                     Portrait {
                         id: portraitFrame
@@ -1038,6 +1146,14 @@ Design.IronPanel {
                                 font.pixelSize: Design.Typography.caption
                                 font.weight: Design.Typography.bold
                             }
+                        }
+
+                        VeteranMark {
+                            objectName: "selectionGroupVeteran_" + groupCard.row.typeKey
+                            visible: groupCard.row.veteranCount > 0
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.margins: -Design.Metrics.space2
                         }
 
                         Design.IronWell {

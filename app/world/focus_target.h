@@ -24,6 +24,7 @@ struct FocusTargetInfo {
   QString type_key;
   int owner_id = 0;
   bool is_building = false;
+  bool building_upgraded = false;
   bool is_enemy = false;
   bool is_own = false;
   bool is_ally = false;

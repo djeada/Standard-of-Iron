@@ -75,7 +75,8 @@ TestCase {
     QtObject {
         id: templeProduction
 
-        property int cancelCount: 0
+        property string cancelledType: ""
+        property int philosopherCount: 1
 
         function has_selected_type(type) {
             return type === "temple";
@@ -86,6 +87,10 @@ TestCase {
                 "has_temple": true,
                 "healer_count": 2,
                 "healer_limit": 2,
+                "philosopher_count": philosopherCount,
+                "philosopher_limit": 2,
+                "production_queue": ["philosopher"],
+                "queue_size": 1,
                 "in_progress": true,
                 "product_type": "healer",
                 "time_remaining": 10,
@@ -96,8 +101,20 @@ TestCase {
             };
         }
 
-        function cancel_healer_training() {
-            cancelCount += 1;
+        function unit_info(unitType, nationId) {
+            return {
+                "cost": 1,
+                "resource_costs": {
+                    "wood": 10,
+                    "stone": 10,
+                    "food": 15
+                },
+                "build_time": 30
+            };
+        }
+
+        function cancel_temple_training(type) {
+            cancelledType = type;
         }
     }
 
@@ -106,7 +123,8 @@ TestCase {
         var labels = testCase.collect(panel, "templeHealerCount");
         compare(labels.length, 1);
         verify(labels[0].visible);
-        compare(labels[0].text, "Healers fielded or in training: 2 / 2");
+        compare(labels[0].Accessible.name, "Healers fielded or in training: 2 / 2");
+        verify(labels[0].text.includes("2 / 2"));
         var state = panel.recruit_card_state(templeProduction.selected_temple_state(), {}, 1, "healer");
         compare(state.enabled, false);
         compare(state.reason, "Healer limit reached (2 / 2 fielded or in training)");
@@ -114,7 +132,127 @@ TestCase {
         compare(buttons.length, 1);
         verify(buttons[0].visible);
         buttons[0].clicked();
-        compare(templeProduction.cancelCount, 1);
+        compare(templeProduction.cancelledType, "healer");
+        panel.destroy();
+    }
+
+    function test_philosopher_hotkey_and_cap_are_independent_of_healers() {
+        var panel = testCase.makePanel(templeProduction, null, fundedPlayer, 350, 172);
+        var cards = testCase.collect(panel, "recruitCard_philosopher");
+        compare(cards.length, 1);
+        verify(cards[0].visible);
+        verify(cards[0].is_enabled);
+        var portraits = testCase.collect(cards[0], "recruitPortraitImage");
+        compare(portraits.length, 1);
+        tryCompare(portraits[0], "status", Image.Ready);
+        verify(cards[0].tooltip_text.includes("research building upgrades"));
+        var hint = testCase.collect(panel, "templeResearchHint")[0];
+        verify(hint.mapToItem(panel, 0, hint.height).y <= panel.height - Metrics.space8, "The narrow temple panel clips the research hint");
+        var orders = [];
+        panel.recruit_unit.connect(function (type) {
+                orders.push(type);
+            });
+        verify(panel.trigger_hotkey_slot(1, false));
+        compare(orders.length, 1);
+        compare(orders[0], "philosopher");
+        templeProduction.philosopherCount = 2;
+        panel.selection_tick++;
+        tryCompare(cards[0], "is_enabled", false);
+        verify(cards[0].card_state.reason.includes("Philosopher limit reached"));
+        verify(panel.trigger_hotkey_slot(1, false));
+        compare(orders.length, 1);
+        var labels = testCase.collect(panel, "templePhilosopherCount");
+        compare(labels.length, 1);
+        verify(labels[0].text.includes("2 / 2"));
+        var buttons = testCase.collect(panel, "cancelPhilosopherTraining");
+        compare(buttons.length, 1);
+        verify(buttons[0].visible);
+        buttons[0].clicked();
+        compare(templeProduction.cancelledType, "philosopher");
+        templeProduction.philosopherCount = 1;
+        panel.destroy();
+    }
+
+    QtObject {
+        id: philosopherProduction
+
+        property string requested: ""
+        property int available: 1
+        property var housing: ({})
+
+        function has_selected_type(type) {
+            return type === "philosopher";
+        }
+
+        function selected_research_state() {
+            return {
+                "nation_id": "roman_republic",
+                "available": available,
+                "duration": 30,
+                "basic_capacity": 6,
+                "upgraded_capacity": 9,
+                "health_bonus": 25,
+                "housing": housing,
+                "masonry": {
+                    "active": false,
+                    "complete": false,
+                    "elapsed": 0
+                }
+            };
+        }
+
+        function start_research(key) {
+            requested = key;
+        }
+    }
+
+    function test_philosopher_studies_shows_progress_and_resumes() {
+        failOnWarning(/Unable to assign|TypeError|ReferenceError/);
+        philosopherProduction.housing = {
+            "active": false,
+            "complete": false,
+            "elapsed": 0
+        };
+        var panel = makePanel(philosopherProduction, null, fundedPlayer, 360, 190);
+        verify(panel.has_content);
+        const housing = collect(panel, "researchButton_housing")[0];
+        const masonry = collect(panel, "researchButton_masonry")[0];
+        verify(housing.visible && masonry.visible);
+        housing.clicked();
+        compare(philosopherProduction.requested, "housing");
+        philosopherProduction.available = 0;
+        philosopherProduction.housing = {
+            "active": true,
+            "selected": true,
+            "complete": false,
+            "elapsed": 12
+        };
+        panel.selection_tick++;
+        const progress = collect(panel, "researchProgress_housing")[0];
+        verify(progress.visible);
+        fuzzyCompare(progress.value, 0.4, 0.001);
+        verify(masonry.blocked);
+        panel.trigger_hotkey_slot(1, false);
+        compare(philosopherProduction.requested, "housing");
+        philosopherProduction.available = 1;
+        philosopherProduction.housing = {
+            "active": false,
+            "complete": false,
+            "elapsed": 12
+        };
+        panel.selection_tick++;
+        verify(housing.visible);
+        compare(housing.text, "Resume · 18s");
+        philosopherProduction.housing = {
+            "active": false,
+            "complete": true,
+            "elapsed": 30
+        };
+        panel.selection_tick++;
+        verify(collect(panel, "researchComplete_housing")[0].visible);
+        verify(!housing.visible && !progress.visible);
+        verify(panel.trigger_hotkey_slot(1, false));
+        compare(philosopherProduction.requested, "masonry");
         panel.destroy();
     }
 

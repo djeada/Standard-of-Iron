@@ -96,6 +96,10 @@ struct EntityLine {
   std::int64_t stagger_remaining = -1;
   int stagger_tier = -1;
   std::int64_t poise = -1;
+  int combat_xp = 0;
+  int rank = 0;
+  int battles_survived = 0;
+  bool building_upgraded = false;
   int experience = 0;
   int learned_skills = 0;
   std::int64_t morale = -1;
@@ -144,6 +148,10 @@ auto collect(const Engine::Core::World& world) -> std::vector<EntityLine> {
       line.kind = static_cast<int>(unit->spawn_type);
       line.health = unit->health;
       line.max_health = unit->max_health;
+      line.combat_xp = unit->combat_xp;
+      line.rank = unit->rank;
+      line.battles_survived = unit->battles_survived;
+      line.building_upgraded = unit->building_upgraded;
     }
     if (const auto* movement =
             world.try_get<Engine::Core::MovementComponent>(line.id)) {
@@ -270,6 +278,11 @@ void mix_combat(std::uint64_t& digest, const EntityLine& line) {
   mix(digest, static_cast<std::uint64_t>(line.stagger_remaining));
   mix(digest, static_cast<std::uint64_t>(line.stagger_tier));
   mix(digest, static_cast<std::uint64_t>(line.poise));
+  if (line.combat_xp || line.rank || line.battles_survived) {
+    mix(digest, static_cast<std::uint64_t>(line.combat_xp));
+    mix(digest, static_cast<std::uint64_t>(line.rank));
+    mix(digest, static_cast<std::uint64_t>(line.battles_survived));
+  }
   if (line.experience > 0) {
     mix(digest, static_cast<std::uint64_t>(line.experience));
     mix(digest, static_cast<std::uint64_t>(line.learned_skills));
@@ -293,6 +306,9 @@ void mix_economy_line(std::uint64_t& digest, const EntityLine& line) {
   mix(digest, static_cast<std::uint64_t>(line.production_queue));
   mix(digest, static_cast<std::uint64_t>(line.produced_count));
   mix(digest, static_cast<std::uint64_t>(line.population_contribution));
+  if (line.building_upgraded) {
+    mix(digest, line.building_upgraded);
+  }
   mix(digest, line.nearest_barracks);
   mix(digest, static_cast<std::uint64_t>(line.family_cooldown));
 }

@@ -113,6 +113,12 @@ QtObject {
                 "hint": qsTr("Tending wounded allies nearby."),
                 "resource": ""
             },
+            "research": {
+                "icon": "research",
+                "label": qsTr("Researching"),
+                "hint": qsTr("Studying a building upgrade for your settlements."),
+                "resource": ""
+            },
             "train": {
                 "icon": "train",
                 "label": qsTr("Training"),

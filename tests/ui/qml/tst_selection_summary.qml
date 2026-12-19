@@ -219,6 +219,89 @@ TestCase {
         summary.destroy();
     }
 
+    function test_combat_progress_turns_into_a_veteran_badge_and_bonuses() {
+        var groups = makeGroups([{
+                    "typeKey": "archer",
+                    "count": 1
+                }]);
+        groups[0].combatXp = 125;
+        groups[0].veteranXp = 500;
+        groups[0].veteranCount = 0;
+        groups[0].healthBonusPercent = 15;
+        groups[0].damageBonusPercent = 10;
+        var summary = makeSummary(1, groups);
+        var bar = findChild(summary, "selectionExperienceBar");
+        var details = findChild(summary, "selectionExperience");
+        var badge = findChild(summary, "selectionCountBadge");
+        verify(bar.visible);
+        fuzzyCompare(bar.value, 0.25, 0.001);
+        compare(details.text, "125 / 500 XP");
+        compare(badge.text, "Basic");
+        var promoted = Object.assign({}, groups[0]);
+        promoted.veteranCount = 1;
+        summary.groups = [promoted];
+        verify(!bar.visible);
+        verify(badge.text.indexOf("Veteran") >= 0);
+        verify(details.text.indexOf("+15%") >= 0);
+        verify(details.text.indexOf("+10%") >= 0);
+        summary.destroy();
+    }
+
+    function test_roster_marks_groups_that_contain_veterans() {
+        var groups = makeGroups([{
+                    "typeKey": "archer",
+                    "count": 10
+                }, {
+                    "typeKey": "spearman",
+                    "count": 10
+                }]);
+        groups[0].veteranCount = 3;
+        var summary = makeSummary(20, groups);
+        verify(findChild(summary, "selectionGroupVeteran_archer").visible);
+        verify(!findChild(summary, "selectionGroupVeteran_spearman").visible);
+        summary.destroy();
+    }
+
+    function test_own_buildings_show_research_then_the_active_benefit() {
+        var home = makeFocus({
+                "typeKey": "home",
+                "isBuilding": true,
+                "buildingUpgraded": false,
+                "isEnemy": false,
+                "isOwn": true,
+                "upgradedHomeCivilians": 9
+            });
+        var summary = makeSummary(0, []);
+        summary.inspected = home;
+        var tier = findChild(summary, "inspectBuildingTier");
+        verify(tier.visible);
+        verify(tier.text.indexOf("Housing") >= 0);
+        summary.inspected = Object.assign({}, home, {
+                "buildingUpgraded": true
+            });
+        verify(tier.text.indexOf("9 civilians") >= 0);
+        summary.inspected = Object.assign({}, home, {
+                "typeKey": "barracks",
+                "buildingUpgraded": true,
+                "masonryHealthPercent": 25
+            });
+        verify(tier.text.indexOf("+25%") >= 0);
+        summary.destroy();
+    }
+
+    function test_a_busy_philosopher_shows_study_instead_of_idle() {
+        var summary = makeSummary(1, makeGroups([{
+                        "typeKey": "philosopher",
+                        "count": 1
+                    }]));
+        var activity = findChild(summary, "selectionActivity");
+        compare(activity.activity, "idle");
+        summary.researching = true;
+        compare(activity.activity, "research");
+        verify(!findChild(summary, "selectionExperienceBar").visible);
+        summary.destroy();
+    }
+
     function test_stamina_is_omitted_for_units_without_run_stamina() {
         var summary = makeSummary(1, makeGroups([{
                         "typeKey": "catapult",

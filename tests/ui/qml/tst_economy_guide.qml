@@ -82,7 +82,8 @@ TestCase {
                 "barracks_count": 0,
                 "manpower": 120,
                 "manpower_cap": 600,
-                "home_reserve_bonus": 50,
+                "home_capacity": 9,
+                "home_reserve_bonus": 450,
                 "civilian_delivery_grant": 50
             },
             "coach": {
@@ -221,6 +222,15 @@ TestCase {
         var blockedUnit = panel.blocked_reason(panel.units[0], "unit");
         verify(blockedUnit.indexOf("barracks") >= 0, blockedUnit);
         verify(panel.manpower_line().indexOf("600") >= 0, panel.manpower_line());
+        verify(panel.manpower_line().includes("9 civilians"), panel.manpower_line());
+        var philosopher = {
+            "prerequisite": "temple",
+            "prerequisite_met": false,
+            "reserve_met": false
+        };
+        compare(panel.blocked_reason(philosopher, "unit"), "Needs a temple");
+        philosopher.prerequisite_met = true;
+        compare(panel.blocked_reason(philosopher, "unit"), "Not enough reserve at the temple");
         verify(panel.builder_line().indexOf("2") >= 0, panel.builder_line());
         panel.destroy();
     }

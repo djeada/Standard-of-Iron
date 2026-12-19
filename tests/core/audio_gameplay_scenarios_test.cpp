@@ -528,7 +528,10 @@ TEST_F(AudioGameplayScenarioTest, SelectingAndDeselectingTroopsIsHeard) {
   EXPECT_TRUE(heard(Game::Audio::Cue::k_ui_select_unit))
       << "clicking a soldier gave no acknowledgement";
 
+  add_soldier(k_local_owner, Game::Units::SpawnType::Philosopher, 4.0F);
   controller.select_all_player_troops(k_local_owner);
+  EXPECT_EQ(test_selection.get_selected_units().size(), 2U)
+      << "selecting the army also called an unarmed scholar away from the temple";
   EXPECT_TRUE(heard(Game::Audio::Cue::k_ui_select_group))
       << "selecting the whole army sounded like selecting one man";
 

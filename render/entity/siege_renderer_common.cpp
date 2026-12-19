@@ -166,8 +166,9 @@ void draw_siege_regalia(const DrawContext& ctx,
                         Mesh* cube,
                         Texture* white,
                         const QVector3D& team,
-                        const QVector3D& bronze,
+                        const QVector3D& base_bronze,
                         bool ballista) {
+  const auto bronze = Render::equipment_trim(ctx.entity, base_bronze);
   const float width = ballista ? 0.29F : 0.42F;
   const float deck = ballista ? 0.15F : 0.23F;
   auto box =

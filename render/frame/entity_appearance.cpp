@@ -7,6 +7,16 @@
 
 namespace Render {
 
+auto equipment_trim(const Engine::Core::Entity* entity,
+                    const QVector3D& basic) -> QVector3D {
+  auto const* registry = entity != nullptr ? entity->registry() : nullptr;
+  auto const* unit =
+      registry != nullptr
+          ? registry->try_get<Engine::Core::UnitComponent>(entity->get_id())
+          : nullptr;
+  return unit != nullptr && unit->is_veteran() ? k_gilt : basic;
+}
+
 auto team_color(int owner_id) -> QVector3D {
 
   return Game::Visuals::team_colorForOwner(owner_id);

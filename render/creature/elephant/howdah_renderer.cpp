@@ -216,7 +216,7 @@ void submit_howdah(const Render::GL::DrawContext& ctx,
       QVector3D(0.84F, 0.68F, 0.30F),
       profile.variant.howdah_wood_color * 0.78F,
       profile.variant.howdah_wood_color * 0.42F,
-      profile.variant.howdah_metal_color,
+      Render::equipment_trim(ctx.entity, profile.variant.howdah_metal_color),
   };
   Render::GL::RenderInstance instance;
   instance.archetype = &howdah_archetype();

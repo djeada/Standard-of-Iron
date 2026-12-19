@@ -210,8 +210,7 @@ auto MatchView::roster(const QString& building) const -> QJsonObject {
     return error(QStringLiteral("that is not your building"));
   }
   QJsonObject rows;
-  for (int value = 0; value <= static_cast<int>(Game::Units::TroopType::Velites);
-       ++value) {
+  for (int value = 0; value < Game::Units::k_troop_type_count; ++value) {
     const auto type = static_cast<Game::Units::TroopType>(value);
     if (!offered_at(m_session, *unit, type)) {
       continue;

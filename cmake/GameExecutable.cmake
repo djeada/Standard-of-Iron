@@ -120,6 +120,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/ProductionConstructionCard.qml
             ui/qml/ProductionMarketplaceSection.qml
             ui/qml/ProductionTempleSection.qml
+            ui/qml/ProductionResearchSection.qml
             ui/qml/ProductionHiringSection.qml
             ui/qml/ProductionBuildingHeader.qml
             ui/qml/ProductionFarmSection.qml

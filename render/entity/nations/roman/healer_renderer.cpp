@@ -645,7 +645,25 @@ auto roman_asclepius_staff_archetype() -> const RenderArchetype& {
   return archetype;
 }
 
-auto roman_asclepius_staff_make_static_attachment()
+// The scholar carries a bound roll of papyrus instead of a healer's staff.
+// Both props use the right grip so the baked mesh follows the hand in motion.
+auto philosopher_scroll_archetype() -> const RenderArchetype& {
+  static const RenderArchetype archetype = [] {
+    RenderArchetypeBuilder builder{"philosopher_scroll"};
+    builder.add_palette_cylinder({0, -0.22F, 0}, {0, 0.22F, 0}, 0.019F, 0U);
+    builder.add_palette_cylinder({0, -0.18F, 0}, {0, 0.18F, 0}, 0.037F, 2U);
+    for (float end : {-1.0F, 1.0F}) {
+      builder.add_palette_cylinder(
+          {0, end * 0.095F, 0}, {0, end * 0.113F, 0}, 0.040F, 0U);
+      builder.add_palette_cylinder(
+          {0, end * 0.18F, 0}, {0, end * 0.195F, 0}, 0.033F, 1U);
+    }
+    return std::move(builder).build();
+  }();
+  return archetype;
+}
+
+auto right_hand_attachment(const RenderArchetype& prop)
     -> Render::Creature::StaticAttachmentSpec {
   constexpr auto k_socket = Render::Humanoid::HumanoidSocket::GripR;
   constexpr auto k_bone = Render::Humanoid::HumanoidBone::HandR;
@@ -653,7 +671,7 @@ auto roman_asclepius_staff_make_static_attachment()
       Render::Humanoid::humanoid_bind_palette()[static_cast<std::size_t>(k_bone)];
   QMatrix4x4 const bind_socket = Render::Humanoid::bind_socket_transform(k_socket);
   auto spec = Render::Equipment::build_socket_static_attachment({
-      .archetype = &roman_asclepius_staff_archetype(),
+      .archetype = &prop,
       .socket_bone_index = static_cast<std::uint16_t>(k_bone),
       .bind_bone_transform = bind_bone,
       .bind_socket_transform = bind_socket,
@@ -702,8 +720,31 @@ auto senator_laurel_make_static_attachment(std::uint16_t head_bone_index)
   return spec;
 }
 
-auto register_roman_senator_archetype(std::string_view debug_name, bool carry_staff)
-    -> Render::Creature::ArchetypeId {
+auto philosopher_role_colors(const void* variant,
+                             QVector3D* out,
+                             std::uint32_t base_count,
+                             std::size_t max_count) -> std::uint32_t {
+  auto const count = senator_extra_role_colors(variant, out, base_count, max_count);
+  if (count > base_count) {
+    auto const& palette = static_cast<const HumanoidVariant*>(variant)->palette;
+    auto* cloth = out + base_count;
+    cloth[k_toga_cloth_slot] = palette.cloth;
+    cloth[k_toga_shade_slot] = {0.91F, 0.85F, 0.69F};
+    cloth[k_toga_clavus_slot] = palette.team_cloth;
+    // The bare-headed philosopher can use the laurel slot for papyrus.
+    cloth[k_toga_laurel_slot] = {0.98F, 0.88F, 0.64F};
+  }
+  return count;
+}
+
+enum class RobeLoadout {
+  Healer,
+  UnarmedHealer,
+  Philosopher
+};
+
+auto register_robed_archetype(std::string_view debug_name,
+                              RobeLoadout loadout) -> Render::Creature::ArchetypeId {
   auto& registry = Render::Creature::ArchetypeRegistry::instance();
   const auto* base_desc =
       registry.get(Render::Creature::ArchetypeRegistry::k_humanoid_base);
@@ -716,28 +757,60 @@ auto register_roman_senator_archetype(std::string_view debug_name, bool carry_st
   desc.bake_attachments[desc.bake_attachment_count++] =
       senator_toga_make_static_attachment(
           static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::Chest));
-  desc.bake_attachments[desc.bake_attachment_count++] =
-      senator_laurel_make_static_attachment(
-          static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::Head));
-  if (carry_staff) {
+  if (loadout == RobeLoadout::Philosopher) {
     desc.bake_attachments[desc.bake_attachment_count++] =
-        roman_asclepius_staff_make_static_attachment();
+        right_hand_attachment(philosopher_scroll_archetype());
+    desc.append_extra_role_colors_fn(&philosopher_role_colors);
+  } else {
+    desc.bake_attachments[desc.bake_attachment_count++] =
+        senator_laurel_make_static_attachment(
+            static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::Head));
+    if (loadout == RobeLoadout::Healer) {
+      desc.bake_attachments[desc.bake_attachment_count++] =
+          right_hand_attachment(roman_asclepius_staff_archetype());
+    }
+    desc.append_extra_role_colors_fn(&senator_extra_role_colors);
   }
   desc.role_count =
       static_cast<std::uint8_t>(k_senator_base_role + k_senator_role_count);
-  desc.append_extra_role_colors_fn(&senator_extra_role_colors);
   return registry.register_archetype(desc);
 }
 
+class PhilosopherRenderer final : public HumanoidRendererBase {
+public:
+  PhilosopherRenderer(std::string_view key, QVector3D cloth)
+      : m_cloth(cloth) {
+    static const auto archetype =
+        register_robed_archetype("philosopher", RobeLoadout::Philosopher);
+    Render::Creature::Pipeline::UnitVisualSpec spec{};
+    spec.debug_name = key;
+    spec.scaling = k_profile.as_pipeline_scaling();
+    spec.archetype_id = archetype;
+    set_visual_spec(spec);
+  }
+
+  void get_variant(const DrawContext& ctx,
+                   std::uint32_t seed,
+                   HumanoidVariant& variant) const override {
+    HumanoidRendererBase::get_variant(ctx, seed, variant);
+    variant.palette.cloth = m_cloth;
+    variant.facial_hair.style = FacialHairStyle::LongBeard;
+    variant.facial_hair.greyness = 0.90F;
+  }
+
+private:
+  QVector3D m_cloth;
+};
+
 auto roman_senator_archetype() -> Render::Creature::ArchetypeId {
   static const auto archetype =
-      register_roman_senator_archetype("troops/roman/healer", true);
+      register_robed_archetype("troops/roman/healer", RobeLoadout::Healer);
   return archetype;
 }
 
 auto roman_senator_unarmed_archetype() -> Render::Creature::ArchetypeId {
-  static const auto archetype =
-      register_roman_senator_archetype("troops/roman/healer/unarmed", false);
+  static const auto archetype = register_robed_archetype("troops/roman/healer/unarmed",
+                                                         RobeLoadout::UnarmedHealer);
   return archetype;
 }
 
@@ -819,6 +892,15 @@ const std::array<HealerRendererRegistration, 1> k_healer_renderers{{
 
 void register_healer_renderer(Render::GL::EntityRendererRegistry& registry) {
   register_healer_renderer_profile(registry, k_healer_profile, k_healer_renderers);
+}
+
+void register_philosopher_renderers(EntityRendererRegistry& registry) {
+  auto const add = [&](const char* key, QVector3D cloth) {
+    register_humanoid_renderer(
+        registry, key, std::make_shared<PhilosopherRenderer>(key, cloth));
+  };
+  add("troops/roman/philosopher", {0.20F, 0.28F, 0.46F});
+  add("troops/carthage/philosopher", {0.16F, 0.36F, 0.35F});
 }
 
 } // namespace Render::GL::Roman

@@ -188,6 +188,7 @@ void register_built_in_entity_renderers(EntityRendererRegistry& registry) {
 
   Roman::register_healer_renderer(registry);
   Carthage::register_healer_renderer(registry);
+  Roman::register_philosopher_renderers(registry);
 
   Roman::register_builder_renderer(registry);
   Carthage::register_builder_renderer(registry);

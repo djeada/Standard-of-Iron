@@ -126,6 +126,43 @@ TEST_F(SerializationTest, AHealerCapMigrationPrefersFieldedUnitsAndActiveTrainin
             Game::Systems::ProductionResult::TypeLimitReached);
 }
 
+TEST_F(SerializationTest, MixedTempleQueuePreservesSeparatePhilosopherSlots) {
+  using Game::Units::SpawnType;
+  using Game::Units::TroopType;
+  auto add_unit = [&](SpawnType type) {
+    auto* entity = world->create_entity();
+    auto* unit = entity->add_component<UnitComponent>(100, 100, 1.0F, 5.0F);
+    unit->owner_id = 1;
+    unit->spawn_type = type;
+    return entity;
+  };
+  add_unit(SpawnType::Philosopher);
+  auto* removed = add_unit(SpawnType::Philosopher);
+  removed->add_component<PendingRemovalComponent>();
+  auto* temple = add_unit(SpawnType::Temple);
+  auto* prod = temple->add_component<ProductionComponent>();
+  prod->in_progress = true;
+  prod->product_type = TroopType::Philosopher;
+  prod->time_remaining = 12.0F;
+  prod->production_queue = {
+      TroopType::Healer, TroopType::Philosopher, TroopType::Healer};
+
+  World restored;
+  Serialization::deserialize_world(&restored,
+                                   Serialization::serialize_world(world.get()));
+  EXPECT_EQ(restored.get_entity(removed->get_id()), nullptr);
+  const auto* training = restored.try_get<ProductionComponent>(temple->get_id());
+  ASSERT_NE(training, nullptr);
+  EXPECT_TRUE(training->in_progress);
+  EXPECT_EQ(training->product_type, TroopType::Philosopher);
+  EXPECT_FLOAT_EQ(training->time_remaining, 12.0F);
+  EXPECT_EQ(training->production_queue,
+            (std::vector{TroopType::Healer, TroopType::Healer}));
+  EXPECT_EQ(
+      Game::Systems::squads_fielded_or_training(restored, 1, TroopType::Philosopher),
+      2);
+}
+
 TEST_F(SerializationTest, TransformComponentSerialization) {
   auto* entity = world->create_entity();
   auto* transform = entity->add_component<TransformComponent>();

@@ -438,8 +438,7 @@ auto FormationDataLoader::validate(FormationContentReport& report) -> bool {
   const auto& library = UnitLayoutLibrary::instance();
   auto& roles = TroopRoleRegistry::instance();
 
-  constexpr int k_last_troop = static_cast<int>(Game::Units::TroopType::Builder);
-  for (int i = 0; i <= k_last_troop; ++i) {
+  for (int i = 0; i < Game::Units::k_troop_type_count; ++i) {
     auto const troop = static_cast<Game::Units::TroopType>(i);
     const auto& profile = roles.profile(troop);
     auto const troop_name = Game::Units::troop_typeToQString(troop);
@@ -468,7 +467,7 @@ auto FormationDataLoader::validate(FormationContentReport& report) -> bool {
   }
 
   report.troop_profiles_loaded = 0;
-  for (int i = 0; i <= k_last_troop; ++i) {
+  for (int i = 0; i < Game::Units::k_troop_type_count; ++i) {
     if (!roles.profile(static_cast<Game::Units::TroopType>(i)).unit_layout.empty()) {
       ++report.troop_profiles_loaded;
     }

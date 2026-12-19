@@ -232,6 +232,7 @@ add_library(
     units/horse_spearman.cpp
     units/spearman.cpp
     units/healer.cpp
+    units/philosopher.cpp
     units/builder.cpp
     units/catapult.cpp
     units/ballista.cpp
@@ -384,6 +385,7 @@ add_library(
     systems/economy/marketplace_system.cpp
     systems/economy/nation_collapse_service.cpp
     systems/economy/nation_recruitment.cpp
+    systems/economy/building_research.cpp
     systems/economy/nation_economy_system.cpp
 )
 target_include_directories(soi_economy PUBLIC .)

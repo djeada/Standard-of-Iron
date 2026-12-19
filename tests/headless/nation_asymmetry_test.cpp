@@ -16,9 +16,11 @@
 #include "game/map/terrain_service.h"
 #include "game/save/serialization.h"
 #include "game/session/session_context.h"
+#include "game/session/session_snapshot.h"
 #include "game/session/simulation_clock.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/combat_system/attack_stat_modifiers.h"
+#include "game/systems/combat_system/damage_application.h"
 #include "game/systems/default_content.h"
 #include "game/systems/economy/nation_economy_system.h"
 #include "game/systems/economy/nation_recruitment.h"
@@ -150,6 +152,65 @@ protected:
   std::unique_ptr<SessionContext> m_session;
   std::unique_ptr<Game::Session::ScopedSession> m_scope;
 };
+
+TEST_F(NationAsymmetryTest, ALoadedStudyKeepsItsScholarAndFinishesOnTime) {
+  using Game::Session::SessionSnapshot;
+  using Game::Systems::ResearchTopic;
+  const auto scholar = spawn(SpawnType::Philosopher, k_carthage, 36, 40);
+  const auto home = spawn(SpawnType::Home, k_carthage, 45, 40);
+  ASSERT_NE(home, 0U);
+  auto* economy = world().get_system<Game::Systems::NationEconomySystem>();
+  ASSERT_NE(economy, nullptr);
+  auto& research = economy->research();
+  ASSERT_TRUE(research.start(world(), k_carthage, scholar, ResearchTopic::Housing));
+  research.update(world(), 12, false);
+  const auto units = Engine::Core::Serialization::serialize_world(&world());
+  const auto systems = SessionSnapshot::capture({.world = &world()});
+
+  world().clear();
+  ASSERT_FALSE(research.busy(scholar));
+  Engine::Core::Serialization::deserialize_world(&world(), units);
+  SessionSnapshot::restore({.world = &world()}, systems);
+  ASSERT_TRUE(research.busy(scholar));
+  ASSERT_NE(unit_of(scholar), nullptr);
+  EXPECT_EQ(unit_of(scholar)->spawn_type, SpawnType::Philosopher);
+  const auto* production = world().try_get<Engine::Core::ProductionComponent>(home);
+  ASSERT_NE(production, nullptr);
+  EXPECT_EQ(production->max_units, 6);
+  research.update(
+      world(), Game::Systems::BuildingResearch::k_study_seconds - 12, false);
+  EXPECT_FALSE(research.busy(scholar));
+  EXPECT_EQ(production->max_units, 9);
+}
+
+TEST_F(NationAsymmetryTest, SkirmishOpponentTrainsAScholarAndStudiesHousing) {
+  m_session->set_match_mode(Game::Session::MatchMode::Skirmish);
+  const auto temple = spawn(SpawnType::Temple, k_rome, 35, 40);
+  const auto home = spawn(SpawnType::Home, k_rome, 45, 40);
+  ASSERT_NE(temple, 0U);
+  ASSERT_NE(home, 0U);
+  world().emplace<Engine::Core::AIControlledComponent>(temple);
+  world().emplace<Engine::Core::AIControlledComponent>(home);
+
+  run_for(3.0);
+  auto* queue = world().try_get<Engine::Core::ProductionComponent>(temple);
+  ASSERT_NE(queue, nullptr);
+  ASSERT_TRUE(queue->in_progress);
+  ASSERT_EQ(queue->product_type, TroopType::Philosopher);
+  queue->time_remaining = 0.01F;
+  run_for(3.0);
+  const auto* economy = world().get_system<Game::Systems::NationEconomySystem>();
+  ASSERT_NE(economy, nullptr);
+  const auto study =
+      economy->research().project(k_rome, Game::Systems::ResearchTopic::Housing);
+  ASSERT_TRUE(study.active());
+  ASSERT_NE(unit_of(study.philosopher), nullptr);
+  EXPECT_EQ(unit_of(study.philosopher)->spawn_type, SpawnType::Philosopher);
+  EXPECT_FALSE(queue->in_progress);
+  run_for(Game::Systems::BuildingResearch::k_study_seconds);
+  EXPECT_TRUE(unit_of(home)->building_upgraded);
+  EXPECT_EQ(world().try_get<Engine::Core::ProductionComponent>(home)->max_units, 9);
+}
 
 TEST_F(NationAsymmetryTest, AGallicBandOwnedByCarthageFightsAndSavesAsGauls) {
   const EntityID band =
@@ -406,6 +467,101 @@ TEST_F(NationAsymmetryTest, ASquadLostInTheFieldIsPartlyReplaced) {
   unit_of(at_home)->health = 0;
   run_for(0.6);
   EXPECT_EQ(production->manpower_available, 5) << "no replacement for a loss at home";
+}
+
+TEST_F(NationAsymmetryTest, CombatExperienceCountsHealthLostAndPromotesOnce) {
+  using Game::Systems::Combat::apply_unit_damage;
+  constexpr int threshold = UnitComponent::k_veteran_xp;
+  const auto archer = spawn(SpawnType::Archer, k_carthage, 20, 20);
+  const auto wounded = spawn(SpawnType::Spearman, k_rome, 30, 20);
+  const auto fresh = spawn(SpawnType::Swordsman, k_rome, 30, 30);
+  auto* unit = unit_of(archer);
+  ASSERT_NE(unit, nullptr);
+  ASSERT_NE(unit_of(wounded), nullptr);
+  ASSERT_NE(unit_of(fresh), nullptr);
+  ASSERT_GT(unit_of(fresh)->health, threshold);
+  const int base_health = unit->max_health;
+  unit->health = base_health / 2;
+  unit_of(wounded)->health = 15;
+  apply_unit_damage(&world(), world().get_entity(wounded), threshold, archer);
+  EXPECT_EQ(unit->combat_xp, 15);
+  EXPECT_FALSE(unit->is_veteran());
+
+  const auto save =
+      Engine::Core::Serialization::serialize_entity(world().get_entity(archer));
+  Engine::Core::World restored_world;
+  auto* restored = restored_world.create_entity();
+  Engine::Core::Serialization::deserialize_entity(restored, save);
+  ASSERT_NE(restored->get_component<UnitComponent>(), nullptr);
+  EXPECT_EQ(restored->get_component<UnitComponent>()->combat_xp, 15);
+
+  auto* target = world().get_entity(fresh);
+  apply_unit_damage(&world(), target, threshold - 16, archer);
+  EXPECT_EQ(unit->combat_xp, threshold - 1);
+  EXPECT_EQ(unit->max_health, base_health);
+  apply_unit_damage(&world(), target, 8, archer);
+  EXPECT_TRUE(unit->is_veteran());
+  EXPECT_EQ(unit->combat_xp, threshold);
+  EXPECT_EQ(unit->max_health, std::lround(base_health * 1.15F));
+  EXPECT_EQ(unit->health, std::lround((base_health / 2) * 1.15F));
+  EXPECT_FLOAT_EQ(Game::Systems::Combat::calculate_tactical_damage_multiplier(
+                      world().get_entity(archer), target, unit, unit_of(fresh)),
+                  1.1F);
+
+  apply_unit_damage(&world(), target, threshold, archer);
+  EXPECT_EQ(unit->rank, 1);
+  EXPECT_EQ(unit->max_health, std::lround(base_health * 1.15F));
+  EXPECT_EQ(unit->combat_xp, threshold);
+
+  auto* hold = world().try_get<Engine::Core::HoldModeComponent>(archer);
+  if (hold == nullptr) {
+    hold = world().emplace<Engine::Core::HoldModeComponent>(archer);
+  }
+  ASSERT_NE(hold, nullptr);
+  hold->active = true;
+  float range = 1.0F;
+  int damage = 10;
+  Game::Systems::Combat::apply_hold_mode_bonuses(
+      world().get_entity(archer), unit, range, damage);
+  EXPECT_NEAR(unit->max_health, base_health * 1.15 * 1.2, 1.0);
+}
+
+TEST_F(NationAsymmetryTest, AnOrdinaryVolleyCanMakeArchersVeterans) {
+  const auto archers = spawn(SpawnType::Archer, k_rome, 40, 40);
+  const auto enemy = spawn(SpawnType::Swordsman, k_carthage, 46, 40);
+  ASSERT_NE(unit_of(archers), nullptr);
+  ASSERT_NE(unit_of(enemy), nullptr);
+  world().remove<Engine::Core::MovementComponent>(enemy);
+  unit_of(archers)->combat_xp = UnitComponent::k_veteran_xp - 1;
+  run_for(5.0);
+  ASSERT_NE(unit_of(archers), nullptr);
+  EXPECT_TRUE(unit_of(archers)->is_veteran());
+}
+
+TEST_F(NationAsymmetryTest, OnlyLivingTroopsFightingEnemyCombatantsGainExperience) {
+  using Game::Systems::Combat::apply_unit_damage;
+  const auto spear = spawn(SpawnType::Spearman, k_rome, 20, 20);
+  const auto ally = spawn(SpawnType::Archer, k_rome, 30, 20);
+  const auto healer = spawn(SpawnType::Healer, k_carthage, 30, 30);
+  const auto home = spawn(SpawnType::Home, k_carthage, 40, 30);
+  const auto enemy = spawn(SpawnType::Swordsman, k_carthage, 40, 40);
+  const auto commander = spawn(SpawnType::RomanVeteranConsul, k_rome, 20, 30);
+  ASSERT_NE(unit_of(spear), nullptr);
+  for (const auto id : {ally, healer, home}) {
+    ASSERT_NE(unit_of(id), nullptr);
+    apply_unit_damage(&world(), world().get_entity(id), 20, spear);
+  }
+  ASSERT_NE(unit_of(enemy), nullptr);
+  ASSERT_NE(unit_of(commander), nullptr);
+  auto* target = world().get_entity(enemy);
+  apply_unit_damage(&world(), target, 20, commander);
+  EXPECT_EQ(unit_of(commander)->combat_xp, 0);
+  apply_unit_damage(&world(), target, 20, spear, {}, {}, 0.0F, {.on_shield = true});
+  EXPECT_EQ(unit_of(spear)->combat_xp, 0);
+  unit_of(spear)->health = 0;
+  apply_unit_damage(&world(), target, UnitComponent::k_veteran_xp, spear);
+  EXPECT_EQ(unit_of(spear)->combat_xp, 0);
+  EXPECT_EQ(unit_of(spear)->health, 0);
 }
 
 TEST_F(NationAsymmetryTest, HastatiThatSurviveTwoBattlesBecomePrincipes) {

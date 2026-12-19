@@ -338,6 +338,16 @@
       }
     },
     {
+      "id": "philosopher",
+      "display_name": "Philosopher",
+      "production": {
+        "recruited_at": "temple"
+      },
+      "visuals": {
+        "renderer_id": "troops/carthage/philosopher"
+      }
+    },
+    {
       "id": "horse_archer",
       "display_name": "Numidian Javelin Riders",
       "production": {

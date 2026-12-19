@@ -55,11 +55,12 @@ enum class SpawnType : std::uint8_t {
   ElephantStables,
   Fabrica,
   Castra,
-  SupplyWagon
+  SupplyWagon,
+  Philosopher
 };
 
 inline constexpr std::size_t k_spawn_type_count =
-    static_cast<std::size_t>(SpawnType::SupplyWagon) + 1U;
+    static_cast<std::size_t>(SpawnType::Philosopher) + 1U;
 
 constexpr auto spawn_type_name(SpawnType type) -> std::string_view {
   switch (type) {
@@ -89,6 +90,8 @@ constexpr auto spawn_type_name(SpawnType type) -> std::string_view {
     return "horse_spearman";
   case SpawnType::Healer:
     return "healer";
+  case SpawnType::Philosopher:
+    return "philosopher";
   case SpawnType::Catapult:
     return "catapult";
   case SpawnType::Ballista:
@@ -177,6 +180,8 @@ inline auto spawn_typeToQString(SpawnType type) -> QString {
     return QStringLiteral("horse_spearman");
   case SpawnType::Healer:
     return QStringLiteral("healer");
+  case SpawnType::Philosopher:
+    return QStringLiteral("philosopher");
   case SpawnType::Catapult:
     return QStringLiteral("catapult");
   case SpawnType::Ballista:
@@ -293,6 +298,10 @@ inline auto try_parse_spawn_type(const QString& value, SpawnType& out) -> bool {
   }
   if (lowered == QStringLiteral("healer")) {
     out = SpawnType::Healer;
+    return true;
+  }
+  if (lowered == QStringLiteral("philosopher")) {
+    out = SpawnType::Philosopher;
     return true;
   }
   if (lowered == QStringLiteral("catapult")) {
@@ -454,6 +463,9 @@ inline auto spawn_typeFromString(const std::string& str) -> std::optional<SpawnT
   if (str == "healer") {
     return SpawnType::Healer;
   }
+  if (str == "philosopher") {
+    return SpawnType::Philosopher;
+  }
   if (str == "catapult") {
     return SpawnType::Catapult;
   }
@@ -601,7 +613,7 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
 // slingers, velites) go in, and so they are the only fighting men that can
 // hunt an ambush hidden there. The line infantry - swordsmen and spearmen -
 // keep their ranks out of it, as do horse, elephants and siege engines.
-// Healers walk with the skirmishers, builders and civilians work the woods,
+// Temple recruits walk with the skirmishers, builders and civilians work the woods,
 // commanders go where they please, the Sepulcher's dead are not stopped by
 // trees, and wildlife lives there. Everything else is Heavy to the
 // pathfinder and is stopped at the tree line.
@@ -611,6 +623,7 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
   case SpawnType::Velites:
   case SpawnType::Archer:
   case SpawnType::Healer:
+  case SpawnType::Philosopher:
   case SpawnType::Builder:
   case SpawnType::Civilian:
   case SpawnType::SkeletonSwordsman:
@@ -725,8 +738,8 @@ turn_in_place_speed_degrees(SpawnType type) noexcept -> float {
 }
 
 inline auto can_use_attack_mode(SpawnType type) -> bool {
-  return type != SpawnType::Healer && type != SpawnType::Builder &&
-         is_troop_spawn(type);
+  return type != SpawnType::Healer && type != SpawnType::Philosopher &&
+         type != SpawnType::Builder && is_troop_spawn(type);
 }
 
 [[nodiscard]] inline auto is_combatant_spawn(SpawnType type) -> bool {
@@ -753,6 +766,7 @@ inline auto can_use_patrol_mode(SpawnType type) -> bool {
   case SpawnType::Swordsman:
   case SpawnType::Spearman:
   case SpawnType::Healer:
+  case SpawnType::Philosopher:
   case SpawnType::Civilian:
   case SpawnType::Builder:
   case SpawnType::MountedSwordsman:
@@ -820,6 +834,8 @@ inline auto spawn_typeToTroopType(SpawnType type) -> std::optional<TroopType> {
     return TroopType::HorseSpearman;
   case SpawnType::Healer:
     return TroopType::Healer;
+  case SpawnType::Philosopher:
+    return TroopType::Philosopher;
   case SpawnType::Catapult:
     return TroopType::Catapult;
   case SpawnType::Ballista:
@@ -903,6 +919,8 @@ inline auto spawn_typeFromTroopType(TroopType type) -> SpawnType {
     return SpawnType::HorseSpearman;
   case TroopType::Healer:
     return SpawnType::Healer;
+  case TroopType::Philosopher:
+    return SpawnType::Philosopher;
   case TroopType::Catapult:
     return SpawnType::Catapult;
   case TroopType::Ballista:

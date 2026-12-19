@@ -22,6 +22,9 @@ struct SelectionGroup {
   int wounded_count = 0;
   // Members hiding in a wood, out of sight of every enemy outside it.
   int hidden_count = 0;
+  int veteran_count = 0;
+  int combat_rank = -1;
+  int combat_xp = 0;
   int soldiers = 0;
   int max_soldiers = 0;
 
@@ -82,7 +85,8 @@ public:
     IsRunningRole,
     CanRunRole,
     ActivityRole,
-    ActivityStateRole
+    ActivityStateRole,
+    VeteranRole
   };
 
   explicit SelectedUnitsModel(const App::Core::ClientContext& context,

@@ -589,6 +589,83 @@ TEST(CommandPipelineTest, HealerSlotsAreSharedByTemplesAndCommandSources) {
             ProductionResult::TypeLimitReached);
 }
 
+TEST(CommandPipelineTest, PhilosopherSlotsArePerPlayerAndIndependentOfHealers) {
+  using Game::Command::Produce;
+  using Game::Systems::ProductionResult;
+  using Game::Systems::ProductionService;
+  using Game::Systems::squads_fielded_or_training;
+  using Game::Units::SpawnType;
+  constexpr auto philosopher = Game::Units::TroopType::Philosopher;
+  constexpr auto healer = Game::Units::TroopType::Healer;
+
+  Match match;
+  auto& world = match.session.world();
+  auto factories = std::make_shared<Game::Units::UnitFactoryRegistry>();
+  Game::Units::register_built_in_units(*factories);
+  match.session.set_units(factories);
+  auto add_temple = [&](int owner, float x) {
+    const auto id = match.spawn_typed(owner, x, 0.0F, SpawnType::Temple);
+    auto* production = world.emplace<Engine::Core::ProductionComponent>(id);
+    production->max_units = production->manpower_available = 20;
+    return id;
+  };
+  const auto temple = add_temple(1, 0.0F);
+  const auto other = add_temple(1, 12.0F);
+  const auto enemy = add_temple(2, 24.0F);
+  for (const int owner : {1, 2}) {
+    for (const auto resource : Game::Systems::k_all_resource_types) {
+      match.session.economy().set(owner, resource, 1000);
+    }
+  }
+
+  const auto barracks = match.spawn_typed(1, 36.0F, 0.0F, SpawnType::Barracks);
+  EXPECT_EQ(ProductionService::can_start_production(world, barracks, philosopher),
+            ProductionResult::WrongBuilding);
+  EXPECT_EQ(ProductionService::plan_batch(world, temple, philosopher, 5).count, 2);
+  EXPECT_EQ(ProductionService::start_production_batch(world, temple, healer, 2), 2);
+  EXPECT_EQ(ProductionService::start_production_batch(world, temple, philosopher, 5),
+            2);
+  EXPECT_EQ(ProductionService::start_production_batch(world, enemy, philosopher, 5), 2);
+  EXPECT_EQ(ProductionService::start_production(world, other, philosopher),
+            ProductionResult::TypeLimitReached);
+  Game::Units::SpawnParams scripted;
+  scripted.player_id = 1;
+  scripted.spawn_type = SpawnType::Philosopher;
+  EXPECT_EQ(factories->create(SpawnType::Philosopher, world, scripted), nullptr);
+
+  ASSERT_TRUE(ProductionService::toggle_repeat(world, other, philosopher));
+  ProductionService::top_up_repeats(world);
+  EXPECT_FALSE(world.try_get<Engine::Core::ProductionComponent>(other)->in_progress);
+  ASSERT_TRUE(Game::Command::submit(
+      world,
+      Source::LocalPlayer,
+      1,
+      Produce{.building = temple, .product = philosopher, .cancel = true}));
+  EXPECT_EQ(drain(match), 1U);
+  EXPECT_EQ(squads_fielded_or_training(world, 1, healer), 2);
+  EXPECT_EQ(squads_fielded_or_training(world, 1, philosopher), 1);
+  ProductionService::top_up_repeats(world);
+  EXPECT_EQ(squads_fielded_or_training(world, 1, philosopher), 2);
+  EXPECT_TRUE(world.try_get<Engine::Core::ProductionComponent>(other)->in_progress);
+
+  for (int i = 0; i < 3; ++i) {
+    Game::Systems::ProductionTasks::advance_unit_training(world, 60.0F);
+  }
+  std::vector<EntityID> philosophers;
+  for (auto [id, unit] : world.view<Engine::Core::UnitComponent>()) {
+    if (unit.spawn_type == SpawnType::Philosopher && unit.owner_id == 1) {
+      philosophers.push_back(id);
+    }
+  }
+  ASSERT_EQ(philosophers.size(), 2U);
+  EXPECT_EQ(squads_fielded_or_training(world, 2, philosopher), 2);
+  EXPECT_EQ(factories->create(SpawnType::Philosopher, world, scripted), nullptr);
+  world.emplace<Engine::Core::PendingRemovalComponent>(philosophers.front());
+  EXPECT_EQ(ProductionService::start_production(world, other, philosopher),
+            ProductionResult::Success);
+  EXPECT_EQ(squads_fielded_or_training(world, 1, philosopher), 2);
+}
+
 TEST(CommandPipelineTest, TradeBuysThroughTheOwnersMarketplace) {
   Match match;
   auto* market = match.session.world().create_entity();

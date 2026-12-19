@@ -32,8 +32,8 @@ struct HitManner {
   bool on_shield{false};
   // For blows nobody struck (a rockfall): the kind of attacker to sound like.
   std::optional<Game::Units::SpawnType> sourceless_as{};
-  // Only a commander action or an aimed shot can earn experience. Burns and
-  // other secondary damage keep their attacker for kill attribution.
+  // Only a commander action or an aimed shot can earn commander experience.
+  // Other blows still count towards troop veterancy and kill attribution.
   bool direct_attack{false};
 };
 
