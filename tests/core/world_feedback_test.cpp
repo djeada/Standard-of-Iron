@@ -2,6 +2,7 @@
 
 #include "app/world/focus_target.h"
 #include "app/world/world_feedback.h"
+#include "app/world/world_feedback_events.h"
 #include "game/core/component_structures.h"
 #include "game/core/world.h"
 
@@ -54,6 +55,34 @@ TEST(WorldFeedbackStoreTest, HitsOnTheSameTargetWithinTheWindowCoalesce) {
   const auto ready = store.pop_ready();
   ASSERT_EQ(ready.size(), 2U);
   EXPECT_TRUE(store.pending().empty());
+}
+
+TEST(WorldFeedbackStoreTest, OnlyMatchingLayoutOutcomesLabelAMergedVolley) {
+  using Engine::Core::LayoutImpact;
+  Engine::Core::World world;
+  auto* target = world.create_entity();
+  target->add_component<Engine::Core::TransformComponent>();
+  target->add_component<Engine::Core::UnitComponent>(100, 100);
+  Engine::Core::CombatHitEvent event(
+      0, target->get_id(), 10, Game::Units::SpawnType::Archer, false);
+  event.layout_impact = LayoutImpact::Shielded;
+  auto hit = App::Core::combat_feedback_tick(world, event, FeedbackStyle::Tick);
+  ASSERT_TRUE(hit.has_value());
+  WorldFeedbackStore store;
+  store.push(*hit);
+  store.push(*hit);
+  auto const labels = [&]() {
+    return WorldFeedbackStore::to_variant(store.pending()).front().toMap();
+  };
+  EXPECT_EQ(labels().value("layoutImpact").toString(), QStringLiteral("shielded"));
+  hit->layout_impact = LayoutImpact::Exposed;
+  store.push(*hit);
+  ASSERT_EQ(store.pending().size(), 1U);
+  EXPECT_EQ(labels().value("amount").toInt(), 30);
+  EXPECT_FALSE(labels().contains("layoutImpact"));
+  store.clear();
+  store.push(*hit);
+  EXPECT_EQ(labels().value("layoutImpact").toString(), QStringLiteral("exposed"));
 }
 
 TEST(WorldFeedbackStoreTest, KillingBlowsAreReleasedImmediatelyAndAbsorbEarlierHits) {

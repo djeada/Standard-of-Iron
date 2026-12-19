@@ -1,4 +1,8 @@
+#include <cstddef>
+#include <cstdint>
 #include <gtest/gtest.h>
+#include <initializer_list>
+#include <variant>
 
 #define private public
 #include "render/scene/scene_renderer.h"
@@ -6,12 +10,15 @@
 
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
+#include "game/formation/unit_layout.h"
+#include "game/formation/unit_layout_state_system.h"
 #include "game/map/visibility_service.h"
 #include "render/creature/combat_animation_diagnostics.h"
 #include "render/entity/combat_dust_renderer.h"
 #include "render/frame/combat_dust_defaults.h"
 #include "render/frame/draw_commands.h"
 #include "render/geom/mode_indicator.h"
+#include "render/scene/scene_walk_internal.h"
 
 namespace {
 
@@ -155,6 +162,96 @@ TEST(ModeIndicatorPlacement, CarriesTheActivityStateInTheCommandColour) {
   EXPECT_EQ(cmd.color,
             Render::Geom::indicator_color(Game::Systems::ActivityKind::Construct,
                                           Game::Systems::ActivityState::Unavailable));
+}
+
+class LayoutIndicatorPlacement : public ::testing::Test {
+protected:
+  void SetUp() override {
+    renderer.m_view_proj.perspective(45.0F, 1.0F, 0.1F, 200.0F);
+    entry.entity = &soldiers.entity();
+    entry.unit = soldiers->add_component<Engine::Core::UnitComponent>();
+    entry.owner_id = 1;
+    entry.selected = true;
+    entry.transform =
+        soldiers->add_component<Engine::Core::TransformComponent>(0.0F, 0.0F, -10.0F);
+    layout = soldiers->add_component<Engine::Core::UnitLayoutStateComponent>();
+    layout->layout_id = renderer.world_view().unit_layouts()->find("rome.shield_wall");
+    layout->state =
+        static_cast<std::uint8_t>(Game::Formation::UnitLayoutState::Defensive);
+  }
+
+  void draw() { renderer.enqueue_layout_indicator(entry, 1000.0F); }
+
+  Render::GL::Renderer renderer;
+  Engine::Core::StandaloneEntity soldiers;
+  Render::GL::UnitRenderEntry entry;
+  Engine::Core::UnitLayoutStateComponent* layout = nullptr;
+};
+
+TEST_F(LayoutIndicatorPlacement, OnlyLockedShieldsShowAndTheGlyphTracksTheLayout) {
+  using Game::Formation::LayoutPhase;
+  using Indicator = Render::Geom::LayoutIndicator;
+  auto const& items = renderer.m_active_queue->items();
+  layout->phase = static_cast<std::uint8_t>(LayoutPhase::Forming);
+  draw();
+  layout->phase = static_cast<std::uint8_t>(LayoutPhase::Breaking);
+  draw();
+  EXPECT_TRUE(items.empty());
+
+  layout->phase = static_cast<std::uint8_t>(LayoutPhase::Formed);
+  draw();
+  layout->layout_id =
+      renderer.world_view().unit_layouts()->find("carthage.shield_wall");
+  draw();
+  layout->state = static_cast<std::uint8_t>(Game::Formation::UnitLayoutState::Normal);
+  draw();
+  ASSERT_EQ(items.size(), 2U) << "An arc alone is not a shield wall";
+  layout->layout_id = renderer.world_view().unit_layouts()->find("rome.cavalry_wedge");
+  draw();
+  layout->layout_id =
+      renderer.world_view().unit_layouts()->find("carthage.loose_order_ranged");
+  draw();
+  ASSERT_EQ(items.size(), 4U);
+  std::size_t i = 0;
+  for (const auto kind : {Indicator::Testudo,
+                          Indicator::ShieldWall,
+                          Indicator::Wedge,
+                          Indicator::LooseOrder}) {
+    const auto& cmd = std::get<Render::GL::ModeIndicatorCmd>(items[i++]);
+    EXPECT_EQ(cmd.mode_type, static_cast<int>(kind));
+    EXPECT_GT(Render::Geom::build_layout_glyph(kind).triangle_count(), 0U);
+  }
+}
+
+TEST_F(LayoutIndicatorPlacement, RespectsVisibilityTraversalAndFrameBudget) {
+  auto const& items = renderer.m_active_queue->items();
+  entry.owner_id = 2;
+  draw();
+  entry.owner_id = 1;
+  renderer.set_cinematic_mode(true);
+  draw();
+  renderer.set_cinematic_mode(false);
+  auto* traversal =
+      soldiers->add_component<Engine::Core::UnitTraversalLayoutStateComponent>();
+  traversal->active = true;
+  draw();
+  traversal->active = false;
+  EXPECT_TRUE(items.empty());
+  for (int i = 0; i < renderer.k_max_layout_indicators + 5; ++i) {
+    draw();
+  }
+  EXPECT_EQ(items.size(), static_cast<std::size_t>(renderer.k_max_layout_indicators));
+}
+
+TEST_F(LayoutIndicatorPlacement, StaysReadableAtDifferentCameraDistances) {
+  for (float distance : {10.0F, 40.0F, 80.0F}) {
+    entry.transform->position.z = -distance;
+    draw();
+    auto const& items = renderer.m_active_queue->items();
+    ASSERT_FALSE(items.empty());
+    const auto& cmd = std::get<Render::GL::ModeIndicatorCmd>(items.back());
+    EXPECT_NEAR(cmd.model.column(0).length() * 1000.0F / distance, 20.0F, 0.01F);
+  }
 }
 
 TEST_F(SceneRendererEffects, BloodPoolEnqueuesEffectBatchCommand) {

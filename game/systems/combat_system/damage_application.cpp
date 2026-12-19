@@ -159,13 +159,29 @@ void queue_structure_impact(Engine::Core::Entity& target,
   });
 }
 
+struct LayoutDamage {
+  int amount;
+  int without_defence;
+};
+
+[[nodiscard]] auto scaled_damage(int damage, float multiplier) -> int {
+  if (multiplier >= 0.999F && multiplier <= 1.001F) {
+    return damage;
+  }
+  return std::max(
+      1, static_cast<int>(std::lround(static_cast<float>(damage) * multiplier)));
+}
+
 [[nodiscard]] auto
 apply_defensive_unit_layout_damage_scaling(const Engine::Core::Entity& target,
                                            const Engine::Core::Entity* attacker,
                                            const HitManner& manner,
-                                           int damage) -> int {
+                                           int damage) -> LayoutDamage {
   float multiplier =
       Game::Formation::ArmyFormationRuntime::damage_taken_multiplier(target);
+  // For feedback, compare against the same blow with the same army cohesion
+  // and attacker output, omitting only the defender's unit layout.
+  float without_defence = multiplier;
   if (manner.projectile_multiplier) {
     multiplier *= *manner.projectile_multiplier;
   } else if (attacker != nullptr) {
@@ -179,14 +195,16 @@ apply_defensive_unit_layout_damage_scaling(const Engine::Core::Entity& target,
                unit != nullptr && Game::Units::is_cavalry(unit->spawn_type),
            .attack_origin = QVector3D(pos.x, pos.y, pos.z)});
     }
-    multiplier *= DefensiveUnitLayoutService::attack_output_multiplier(*attacker);
+    float const output =
+        DefensiveUnitLayoutService::attack_output_multiplier(*attacker);
+    multiplier *= output;
+    without_defence *= output;
   }
 
-  if (multiplier >= 0.999F && multiplier <= 1.001F) {
-    return damage;
-  }
-  return std::max(
-      1, static_cast<int>(std::lround(static_cast<float>(damage) * multiplier)));
+  int const amount = scaled_damage(damage, multiplier);
+  return {amount,
+          multiplier == without_defence ? amount
+                                        : scaled_damage(damage, without_defence)};
 }
 
 struct AttackerInfo {
@@ -351,7 +369,22 @@ void award_experience(const HitContext& hit) {
   commander->progression.earn(4 + bonus);
 }
 
-void publish_hit_event(const HitContext& hit) {
+void publish_hit_event(const HitContext& hit,
+                       const LayoutDamage& scaled,
+                       const DamageApplicationResult& result) {
+  using Engine::Core::LayoutImpact;
+  auto impact = LayoutImpact::Neutral;
+  // Do not attribute overkill, rounding or a later damage cap to the shields.
+  if (hit.effective_damage == scaled.amount &&
+      scaled.amount != scaled.without_defence) {
+    int const actual = result.previous_health - result.new_health;
+    int const ordinary = std::min(result.previous_health, scaled.without_defence);
+    if (actual < ordinary) {
+      impact = LayoutImpact::Shielded;
+    } else if (actual > ordinary) {
+      impact = LayoutImpact::Exposed;
+    }
+  }
   Game::Units::SpawnType const attacker_type = hit.attacker.spawn_type.value_or(
       hit.manner.sourceless_as.value_or(Game::Units::SpawnType::Swordsman));
   Engine::Core::EventManager::instance().publish(
@@ -365,7 +398,8 @@ void publish_hit_event(const HitContext& hit) {
                                    hit.structure,
                                    hit.men_felled,
                                    hit.manner.on_shield(),
-                                   hit.manner.contact_point));
+                                   hit.manner.contact_point,
+                                   impact));
 }
 
 void react_to_survived_hit(const HitContext& hit) {
@@ -441,12 +475,11 @@ DamageApplicationResult apply_unit_damage(Engine::Core::World* world,
   hit.structure = is_building(target);
   int const raw_damage =
       hit.structure ? resolve_structure_damage(hit.attacker.entity, damage) : damage;
-  hit.effective_damage = hit.structure
-                             ? raw_damage
-                             : apply_defensive_unit_layout_damage_scaling(
-                                   *target, hit.attacker.entity, manner, raw_damage);
-  hit.effective_damage =
-      apply_roof_cover(*unit, hit.attacker.entity, hit.effective_damage);
+  auto const scaled = hit.structure
+                          ? LayoutDamage{raw_damage, raw_damage}
+                          : apply_defensive_unit_layout_damage_scaling(
+                                *target, hit.attacker.entity, manner, raw_damage);
+  hit.effective_damage = apply_roof_cover(*unit, hit.attacker.entity, scaled.amount);
   result.previous_health = unit->health;
   result.new_health = result.previous_health;
   if (hit.effective_damage <= 0 || result.previous_health <= 0) {
@@ -475,7 +508,7 @@ DamageApplicationResult apply_unit_damage(Engine::Core::World* world,
 
   present_formation_hit(hit, result, previous_layout);
   award_experience(hit);
-  publish_hit_event(hit);
+  publish_hit_event(hit, scaled, result);
   if (hit.structure) {
     queue_structure_impact(*target, hit.attacker.entity, manner.contact_point);
   }

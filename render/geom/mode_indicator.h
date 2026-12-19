@@ -19,6 +19,15 @@ using IndicatorState = Game::Systems::ActivityState;
 inline constexpr std::size_t k_indicator_kind_count =
     static_cast<std::size_t>(IndicatorKind::Ferry) + 1U;
 
+// Layouts share the cached billboard pipeline with orders. Keep their mesh
+// IDs outside the simulation's activity vocabulary.
+enum class LayoutIndicator : int {
+  Testudo = static_cast<int>(k_indicator_kind_count),
+  ShieldWall,
+  Wedge,
+  LooseOrder
+};
+
 constexpr float k_indicator_height_base = 2.05F;
 
 constexpr float k_indicator_alpha = 0.82F;
@@ -71,10 +80,11 @@ indicator_distance_fade(float distance_sq) noexcept -> float {
 [[nodiscard]] auto indicator_state_alpha(IndicatorState state) noexcept -> float;
 
 [[nodiscard]] auto build_indicator_glyph(IndicatorKind kind) -> GlyphBuilder;
+[[nodiscard]] auto build_layout_glyph(LayoutIndicator kind) -> GlyphBuilder;
 
 class ModeIndicator {
 public:
-  static auto mesh_for(IndicatorKind kind) -> Render::GL::Mesh*;
+  static auto mesh_for(int mode_type) -> Render::GL::Mesh*;
 };
 
 } // namespace Render::Geom

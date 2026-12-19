@@ -32,6 +32,9 @@ struct FormationOptionsReadout {
   float frontage = 0.0F;
   int blocked_slots = 0;
   int adjusted_slots = 0;
+  bool narrowed = false;
+  bool shifted = false;
+  QVariantMap unavailable_reasons;
   QString warning;
   int frontage_index = 0;
   int depth_index = 0;
@@ -59,6 +62,15 @@ struct FormationOptionsReadout {
 };
 
 struct SelectedFormationStatus {
+  // A troop can change its stance and layout without joining an army.
+  QString unit_layout;
+  QString guard_layout;
+  QString stance;
+  QString layout_phase;
+  int layout_progress = 100;
+  bool guarded_march = false;
+  bool in_passage = false;
+
   bool active = false;
   QString intent;
   QString intent_display_name;

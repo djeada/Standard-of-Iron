@@ -264,6 +264,7 @@ void Renderer::begin_frame() {
   m_rigged_mesh_cache.begin_frame();
 
   m_visibility_budget.reset_frame();
+  m_layout_indicator_count = 0;
   m_battle_optimizer.begin_frame();
   prune_animation_time_cache(m_battle_optimizer.frame_counter());
 

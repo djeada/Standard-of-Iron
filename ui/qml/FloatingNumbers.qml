@@ -153,6 +153,18 @@ Item {
         return taken;
     }
 
+    function label_for(ev) {
+        if (ev.kind === "reserve")
+            return qsTr("RESERVE");
+        if (ev.kind !== "damage" || !ev.focused || ev.style === "struck")
+            return "";
+        if (ev.layoutImpact === "shielded")
+            return qsTr("Shielded");
+        if (ev.layoutImpact === "exposed")
+            return qsTr("Exposed");
+        return "";
+    }
+
     function body_for(ev) {
         if (ev.kind === "resource" || ev.kind === "reserve")
             return root.signed(Number(ev.amount));
@@ -179,6 +191,7 @@ Item {
             required property bool incoming
             required property bool focused
             required property string kind
+            required property string caption
             // Beside the blow in the commander's own fight: a bare number, close
             // to the body and soon gone.
             required property bool struck
@@ -300,9 +313,9 @@ Item {
                 }
 
                 Text {
-                    visible: tick.kind === "reserve"
+                    visible: tick.caption.length > 0
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("RESERVE")
+                    text: tick.caption
                     color: tick.ink
                     font.pixelSize: Math.max(Design.Typography.minimumSize, tick.fontSize - 6)
                     font.bold: true
@@ -385,6 +398,7 @@ Item {
                         "incoming": !!ev.incoming,
                         "focused": !!ev.focused,
                         "kind": String(ev.kind || "damage"),
+                        "caption": root.label_for(ev),
                         "struck": struck,
                         "resource": Number(ev.resource === undefined ? -1 : ev.resource),
                         "pairedResource": Number(ev.pairedResource === undefined ? -1 : ev.pairedResource),

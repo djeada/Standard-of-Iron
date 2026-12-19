@@ -123,11 +123,15 @@ auto ArmyFormationController::on_formation_command() -> CommandResult {
 
   const auto& selected = m_selection_system->get_selected_units();
   if (selected.empty()) {
+    result.order = m_orders.reject(App::Core::OrderKind::Formation,
+                                   App::Core::no_selection_reason());
     return result;
   }
 
   auto troops = troop_units(*m_world, selected);
   if (troops.empty()) {
+    result.order = m_orders.reject(App::Core::OrderKind::Formation,
+                                   {.text = tr("Select troops to place a formation.")});
     return result;
   }
 
@@ -251,7 +255,6 @@ auto ArmyFormationController::deployment_blocked(
       Game::Formation::ArmyFormationService::preview(*m_world, request);
   if (!preview.valid) {
     const QString reason = QString::fromStdString(preview.rejection_reason);
-    emit formation_placement_rejected(reason);
     reject_deployment(
         deploy.anchor,
         {.failure = App::Core::OrderFailure::CommandUnavailable, .text = reason},
@@ -303,14 +306,22 @@ void ArmyFormationController::confirm_formation_placement() {
         Game::Command::SetFormationMode{.units = deploy.units, .active = true});
   }
   const QVector3D anchor = deploy.anchor;
-  (void)m_orders.issue(App::Core::OrderKind::Formation, std::move(deploy), 0, &anchor);
+  const auto outcome =
+      m_orders.issue(App::Core::OrderKind::Formation, std::move(deploy), 0, &anchor);
+  if (!outcome.accepted()) {
+    end_formation_placement(FormationTeardown::Cancel);
+    // OrderIssuer already published refusals. A closed queue issues no feedback.
+    if (!outcome.issued()) {
+      emit formation_placement_rejected(tr("Could not submit the formation order."));
+    }
+    return;
+  }
 
-  const int deployed_count = static_cast<int>(m_placement.units().size());
   m_placement.finish_deployment();
   m_preview.clear();
   emit formation_preview_changed();
   emit formation_placement_ended();
-  emit formation_deployed(deployed_count);
+  emit formation_deployed(static_cast<int>(outcome.unit_count));
   if (!right_drag) {
     emit formation_mode_changed(true);
   }
@@ -374,6 +385,11 @@ auto ArmyFormationController::formation_intent_unavailable_reason(
   auto parsed = Game::Formation::try_parse_intent(intent_id);
   if (!parsed || m_world == nullptr || m_placement.units().empty()) {
     return QCoreApplication::translate("Formation", "No units selected.");
+  }
+  if (m_placement.placing() && !m_placement.single_unit()) {
+    return m_preview.unavailable_reasons()
+        .value(QString::fromLatin1(Game::Formation::intent_to_string(*parsed)))
+        .toString();
   }
   return QString::fromStdString(Game::Formation::ArmyFormationService::availability(
       *m_world, m_placement.units(), *parsed, m_options.doctrine_override()));
@@ -540,6 +556,11 @@ auto ArmyFormationController::formation_options() const -> QVariantMap {
   readout.frontage = m_placement.frontage();
   readout.blocked_slots = plan.blocked_count;
   readout.adjusted_slots = plan.adjusted_count;
+  readout.narrowed = plan.narrowed;
+  const auto delta = plan.anchor - m_placement.position();
+  readout.shifted =
+      plan.valid && (delta.x() * delta.x() + delta.z() * delta.z()) > 0.01F;
+  readout.unavailable_reasons = m_preview.unavailable_reasons();
   readout.warning = formation_preview_warning();
   readout.frontage_index = indices.frontage;
   readout.depth_index = indices.depth;
@@ -556,7 +577,8 @@ auto ArmyFormationController::formation_options() const -> QVariantMap {
   readout.unit_label = single_unit_label(m_world, m_placement.units());
   readout.gesture =
       m_placement.right_drag() ? QStringLiteral("right_drag") : QStringLiteral("click");
-  readout.facing_degrees = m_placement.facing_degrees();
+  readout.facing_degrees =
+      plan.slot_list.size() == 1 ? plan.slot_list.front().facing : plan.facing;
   readout.facing_explicit = m_placement.facing_explicit();
   readout.aim_distance = m_placement.aim_distance();
   readout.placed_count = plan.placed_count();
@@ -583,7 +605,7 @@ auto ArmyFormationController::formation_preview_warning() const -> QString {
     return QString::fromStdString(plan.rejection_reason);
   }
   if (plan.blocked_count > 0) {
-    return tr("%1 of %2 positions do not fit on this ground.")
+    return tr("Blocked positions (X) · %1 of %2. Try more open ground.")
         .arg(plan.blocked_count)
         .arg(static_cast<int>(plan.slot_list.size()));
   }

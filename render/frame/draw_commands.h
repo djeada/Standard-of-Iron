@@ -234,6 +234,15 @@ struct GridCmd {
   CommandPriority priority{CommandPriority::Low};
 };
 
+// Non-ring values also identify the symbols in ground_marker.frag.
+enum class GroundMarkerShape : std::uint8_t {
+  Ring = 0,
+  Slot = 1,
+  Adjusted = 2,
+  Blocked = 3,
+  Facing = 4
+};
+
 struct GroundMarkerCmd {
   QVector3D center{0.0F, 0.0F, 0.0F};
   float outer_radius = 1.0F;
@@ -245,6 +254,10 @@ struct GroundMarkerCmd {
   Game::Accessibility::TeamPattern pattern{Game::Accessibility::TeamPattern::Solid};
   bool focused = false;
 
+  // Formation rectangles use outer_radius as their half width, with +Z forward.
+  GroundMarkerShape shape{GroundMarkerShape::Ring};
+  float half_depth = 0.0F;
+  float facing_degrees = 0.0F;
   float occluded_alpha = 0.0F;
 
   TerrainSurfaceCmd::HeightResources height{};

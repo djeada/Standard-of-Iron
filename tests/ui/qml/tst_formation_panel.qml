@@ -129,6 +129,76 @@ TestCase {
         panel.destroy();
     }
 
+    function test_fitted_slots_are_a_preview_and_warn_before_confirmation() {
+        var base = {
+            "intent": "line",
+            "unit_count": 4,
+            "slot_count": 4,
+            "placed_count": 4,
+            "plan_valid": true
+        };
+        var panel = makePanel({
+                "placing": true,
+                "intents": testCase.all_intents,
+                "options": base
+            });
+        var status = findChild(panel, "formationStatusLine");
+        compare(panel.fit_label, "Ready");
+        verify(status.message.indexOf("Chevrons") >= 0);
+        panel.options = Object.assign({}, base, {
+                "adjusted_slots": 2
+            });
+        compare(panel.fit_label, "Adjusted");
+        verify(status.message.indexOf("2") >= 0);
+        panel.options = Object.assign({}, base, {
+                "narrowed": true
+            });
+        verify(status.message.indexOf("narrowed") >= 0);
+        panel.options = Object.assign({}, base, {
+                "shifted": true
+            });
+        verify(status.message.indexOf("shifted") >= 0);
+        panel.options = Object.assign({}, base, {
+                "blocked_slots": 1,
+                "placed_count": 3,
+                "warning": "One blocked position"
+            });
+        compare(panel.fit_label, "Partial fit");
+        compare(status.message, "One blocked position");
+        panel.options = {
+            "plan_valid": false,
+            "warning": "No positions fit"
+        };
+        compare(panel.fit_label, "Blocked");
+        compare(status.message, "No positions fit");
+        panel.destroy();
+    }
+
+    function test_blocked_reason_updates_without_replacing_the_order() {
+        var panel = makePanel({
+                "placing": true,
+                "intents": testCase.all_intents,
+                "options": {
+                    "intent": "line",
+                    "unavailable_reasons": {
+                        "triplex_acies": "Needs three units"
+                    }
+                }
+            });
+        panel.hovered_intent = "triplex_acies";
+        var description = findChild(panel, "formationPurpose_triplex_acies");
+        compare(description.opacity, 1);
+        compare(description.text, "Needs three units");
+        compare(panel.active_intent, "line");
+        panel.options = {
+            "intent": "line",
+            "unavailable_reasons": {}
+        };
+        compare(description.text, panel.intent_purpose("triplex_acies"));
+        compare(panel.active_intent, "line");
+        panel.destroy();
+    }
+
     function test_every_intent_explains_itself() {
         var panel = makePanel({});
         for (var i = 0; i < testCase.all_intents.length; ++i)
@@ -211,6 +281,8 @@ TestCase {
         verify(hint.indexOf("Click to deploy") < 0, hint);
         verify(hint.indexOf("depth") < 0, hint);
         compare(panel.heading_text(), "90°");
+        compare(panel.fit_label, "Ready");
+        verify(panel.fit_message().indexOf("unit") >= 0);
         panel.advanced_expanded = true;
         wait(50);
         var single_height = panel.height;
@@ -259,6 +331,10 @@ TestCase {
             "facing_degrees": 370
         };
         compare(panel.heading_text(), "10°");
+        panel.options = {
+            "facing_degrees": -0.1
+        };
+        compare(panel.heading_text(), "0°");
         panel.destroy();
     }
 

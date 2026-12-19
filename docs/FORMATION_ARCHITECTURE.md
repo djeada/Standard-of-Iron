@@ -259,24 +259,42 @@ Some rules keep it honest in battle:
 
 ## The player's controls
 
-The formation panel lists the intents your selection can form, with a pictogram
-for each and a sentence on what it is for. You can tune frontage, depth and
-spacing, choose a strong flank, put missile troops in front, behind or out as
-skirmishers, and decide how mixed-nation armies are handled. The panel keeps the
-same size while you hover over options or a warning appears, because it is
-anchored to the bottom of the screen and every resize made it jump. After
-placement, a badge on the group shows its intent, phase (reforming, formed,
-disrupted, traversing) and cohesion, so you can see whether the army
-actually formed.
+The selection summary keeps three answers together. A standing army order
+alone cannot tell you whether an individual troop has raised its shields.
 
-Draw a line with the left button and the army stands along it, facing away from
-you when you draw from left to right. The preview shows the ground each company
-will stand on, with a heavy edge at its front: missile troops in green, horsemen
-in blue, the command party in white, yellow where a company had to step aside and
-red where it has no room.
+| Question                                      | Control                                                                                | What to look for                                                                                                                           |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| How are the soldiers arranged within a troop? | The troop profile, doctrine and current state choose the layout.                       | **Layout** names the current shape. Wedge leads with a narrow point. Loose order leaves wider gaps.                                        |
+| How should they fight?                        | Choose **Guard** and a post, or **Hold** for eligible troops.                          | **Stance** changes as the command takes effect. Watch the layout progress to see when shields actually lock.                               |
+| Where should they go?                         | **Face troop** places and turns a single troop. **Formation** arranges several troops. | **Order** shows the activity or standing army intent. The army badge reports phase and cohesion. Mixed selections are labelled separately. |
 
-A single troop can be placed and faced with the same drag without becoming a
-one-troop army formation.
+Select an army intent by pictogram or number key. A crossed-out option explains
+what is missing on hover or key press. Fine tuning adjusts frontage, depth,
+spacing, reserves, flank and missile placement, and mixed-nation handling.
+Drag a line with the left button to set the army's frontage. For one troop,
+drag towards the desired facing. Right-drag on the ground is a shortcut for
+aiming the order. The wheel turns the front and Ctrl+wheel adjusts depth in
+placement mode.
+
+The preview uses the planner's fitted positions. A heavy edge and chevron mark
+each front. The arrow starts at the fitted pivot. A diamond marks a position
+adjusted to fit terrain and an X marks a blocked position. Check the fit count
+and any narrowing or shift before releasing. A refusal explains the problem
+without announcing a deployment. These outlines and the arrow share the
+terrain-following ground marker batch and emit no light.
+
+At ordinary zoom, selected troops show a roof for Testudo, a wall for Shield
+Wall, a point for Wedge or spaced dots for Loose order. These symbols use the
+order marker visibility rules and a budget of 32 per frame. They disappear
+while a layout changes or squeezes through a passage. The selection text
+remains available independently of colour and marker visibility.
+
+Roman swordsmen on Guard trade speed and attack output for all-round missile
+cover. Carthaginian swordsmen should face incoming fire to benefit from the
+strong front of their Shield Wall. **Shielded** and **Exposed** on focused
+damage numbers mean the defender's layout actually reduced or increased the
+health lost. The comparison keeps army cohesion and attacker output fixed.
+Rounded ties, overkill ties and mixed outcomes receive no such label.
 
 The computer opponent uses the same planner and runtime: its musters and battle
 lines are real formation plans (`plan_ai_formation`).
@@ -296,6 +314,21 @@ lines are real formation plans (`plan_ai_formation`).
 - **The planner tests** (`army_formation_planner_test.cpp`) hold each shape to its
   definition at every size: the line is one rank, the wedge tapers, defensive
   closes and faces outward, the horns curl forward.
+
+### Matched comparisons
+
+The Arena scenarios share their starting positions and timing with
+`combat_balance_tests --gtest_filter='FormationComparisonTest.*'`. Each test
+records commands, then runs the same eight seconds in a fresh session through
+the replay player and checks the simulation digests. The test XML includes
+the measured values for both lanes.
+
+- `formation_compare_shield_wall` puts identical Carthaginian swordsmen on
+  Guard against identical Roman archers. Compare health lost facing the
+  volley with health lost facing away from it.
+- `formation_compare_testudo` sends two Roman sword companies the same
+  distance after four seconds. Only one raises shields first. Compare how
+  many metres each covers in the next four seconds.
 
 When something looks wrong, find the layer first:
 

@@ -154,8 +154,15 @@ Item {
         if (slot_index < 0 || slot_index >= intents.length)
             return;
         var intent_id = intents[slot_index];
-        if (game.placement.formation_intent_unavailable_reason && game.placement.formation_intent_unavailable_reason(intent_id).length > 0)
+        var reason = game.placement.formation_intent_unavailable_reason ? game.placement.formation_intent_unavailable_reason(intent_id) : "";
+        if (reason.length > 0) {
+            Design.UiSound.warning();
+            Design.Notifications.info(reason, {
+                    "channel": "formation_choice"
+                });
             return;
+        }
+        Design.UiSound.activate();
         game.placement.set_formation_intent(intent_id);
     }
 
@@ -398,7 +405,8 @@ Item {
         }
         var digit_key = InputBindings.digit_row_key(event.key, event.nativeScanCode);
         if (!replay_active && game.placement.is_placing_formation && digit_key >= Qt.Key_0 && digit_key <= Qt.Key_9) {
-            game_view.select_formation_intent_slot(digit_key === Qt.Key_0 ? 9 : digit_key - Qt.Key_1);
+            if (!event.isAutoRepeat)
+                game_view.select_formation_intent_slot(digit_key === Qt.Key_0 ? 9 : digit_key - Qt.Key_1);
             event.accepted = true;
             return;
         }

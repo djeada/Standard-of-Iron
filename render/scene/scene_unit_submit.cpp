@@ -320,6 +320,9 @@ void Renderer::submit_unit_entry(
   if (!entry.in_frustum || !entry.fog_visible || entry.cache == nullptr) {
     return;
   }
+  if (entry.selected) {
+    enqueue_layout_indicator(entry, ctx.screen_metrics.focal_length_px);
+  }
   const QMatrix4x4& model_matrix = entry.cache->model_matrix;
 
   bool drawn_by_registry = false;

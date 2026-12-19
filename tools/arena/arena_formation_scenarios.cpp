@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "arena_scenarios.h"
+#include "formation_comparisons.h"
 #include "game/systems/nation_loader.h"
 #include "utils/resource_utils.h"
 
@@ -178,6 +179,78 @@ void add_unit_roster_galleries(std::vector<ArenaScenarioDefinition>& out) {
           samples_soldier_pose ? Expect::GroupIsRendered : Expect::GroupExists, name));
     }
     out.push_back(std::move(s));
+  }
+}
+
+void add_formation_comparisons(std::vector<ArenaScenarioDefinition>& out) {
+  using namespace FormationComparisons;
+  auto const front = QStringLiteral("front");
+  auto const rear = QStringLiteral("rear");
+  auto const west = QStringLiteral("west_archers");
+  auto const east = QStringLiteral("east_archers");
+  auto volley = formation_definition(
+      QString::fromLatin1(Volley::k_id),
+      QStringLiteral("Facing a volley with a shield wall"),
+      QStringLiteral("Two Carthaginian walls take equal Roman volleys. Compare "
+                     "health on the wall facing the archers and the one facing away."),
+      k_duration_seconds,
+      overhead_camera(34.0F));
+  volley.owner_teams = {{.owner_id = 1, .team_id = 1}, {.owner_id = 2, .team_id = 2}};
+  volley.groups = {
+      troop_group(front, Troop::Swordsman, Nation::Carthage, 1, 1, Volley::k_front),
+      troop_group(rear, Troop::Swordsman, Nation::Carthage, 1, 1, Volley::k_rear),
+      troop_group(
+          west, Troop::Archer, Nation::RomanRepublic, 2, 1, Volley::k_west_archers),
+      troop_group(
+          east, Troop::Archer, Nation::RomanRepublic, 2, 1, Volley::k_east_archers),
+  };
+  volley.groups[1].facing_degrees = 180.0F;
+  volley.steps = {guard_step(0.0F, front, {}),
+                  guard_step(0.0F, rear, {}),
+                  attack_step(0.0F, west, front),
+                  attack_step(0.0F, east, rear)};
+  for (const auto& group : {front, rear}) {
+    volley.expectations.push_back(expect(Expect::DefensiveUnitLayoutLocked, group));
+    volley.expectations.push_back(expect(Expect::GroupHealthReduced, group));
+  }
+
+  auto const testudo = QStringLiteral("testudo");
+  auto const open = QStringLiteral("open_ranks");
+  auto march = formation_definition(
+      QString::fromLatin1(March::k_id),
+      QStringLiteral("Marching in testudo"),
+      QStringLiteral("Two Roman companies set off together after four seconds. "
+                     "Compare how far the testudo and open ranks march."),
+      k_duration_seconds,
+      overhead_camera(34.0F));
+  march.groups = {
+      troop_group(testudo,
+                  Troop::Swordsman,
+                  Nation::RomanRepublic,
+                  1,
+                  1,
+                  March::k_guarded_start),
+      troop_group(
+          open, Troop::Swordsman, Nation::RomanRepublic, 1, 1, March::k_open_start),
+  };
+  march.steps = {
+      guard_step(0.0F, testudo, {}),
+      step_at(March::k_start_seconds, Command::Move, testudo, March::k_guarded_goal),
+      step_at(March::k_start_seconds, Command::Move, open, March::k_open_goal),
+  };
+  march.expectations = {expect(Expect::DefensiveUnitLayoutLocked, testudo),
+                        expect(Expect::MovementIsContinuous, testudo),
+                        expect(Expect::MovementIsContinuous, open)};
+
+  for (auto* scene : {&volley, &march}) {
+    scene->suppress_ui_overlays = false;
+    scene->force_full_creature_lod = false;
+    scene->suppress_procedural_props = true;
+    scene->suppress_terrain_features = true;
+    for (auto& group : scene->groups) {
+      group.keep_troop_speed = true;
+    }
+    out.push_back(std::move(*scene));
   }
 }
 
@@ -1885,6 +1958,7 @@ auto build_formation_definitions() -> std::vector<ArenaScenarioDefinition> {
   result.reserve(28);
   add_unit_roster_galleries(result);
   add_unit_layout_scenarios(result);
+  add_formation_comparisons(result);
   add_army_formation_scenarios(result);
   add_terrain_formation_scenarios(result);
   add_formation_promo_scenarios(result);

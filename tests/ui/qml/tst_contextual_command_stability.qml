@@ -63,6 +63,20 @@ TestCase {
         return deck;
     }
 
+    function test_single_troop_can_discover_facing_before_selecting_an_army() {
+        var deck = create_deck();
+        deck.action_states = {
+            "formation": state(1, 0)
+        };
+        var button = findChild(deck, "contextCommand_formation");
+        verify(button !== null);
+        compare(button.label, "Face troop");
+        deck.action_states = {
+            "formation": state(3, 0)
+        };
+        compare(button.label, "Formation");
+    }
+
     function test_polling_keeps_the_same_model_and_buttons() {
         var deck = create_deck();
         var model = deck.contextualCommands;

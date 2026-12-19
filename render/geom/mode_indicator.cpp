@@ -3,6 +3,7 @@
 #include <QVector2D>
 
 #include <cmath>
+#include <initializer_list>
 #include <numbers>
 
 #include "render/geom/shared_geometry_cache.h"
@@ -531,14 +532,49 @@ auto build_indicator_glyph(IndicatorKind kind) -> GlyphBuilder {
   return builder;
 }
 
-auto ModeIndicator::mesh_for(IndicatorKind kind) -> Render::GL::Mesh* {
-  auto const index = static_cast<std::size_t>(kind);
-  if (index >= k_indicator_kind_count) {
+auto build_layout_glyph(LayoutIndicator kind) -> GlyphBuilder {
+  GlyphBuilder builder;
+  builder.begin_glyph();
+  switch (kind) {
+  case LayoutIndicator::Testudo:
+    builder.rect({0.0F, 0.25F}, {0.40F, 0.075F});
+    builder.rect({-0.18F, -0.10F}, {0.13F, 0.18F});
+    builder.rect({0.18F, -0.10F}, {0.13F, 0.18F});
+    break;
+  case LayoutIndicator::ShieldWall:
+    for (float x : {-0.30F, 0.0F, 0.30F}) {
+      builder.rect({x, 0.0F}, {0.095F, 0.24F});
+    }
+    break;
+  case LayoutIndicator::Wedge:
+    builder.bar({-0.35F, -0.23F}, {0.04F, 0.23F}, 0.17F);
+    builder.bar({0.35F, -0.23F}, {-0.04F, 0.23F}, 0.17F);
+    break;
+  case LayoutIndicator::LooseOrder:
+    for (float x : {-0.30F, 0.0F, 0.30F}) {
+      builder.disc({x, 0.16F}, 0.09F, 8);
+    }
+    builder.disc({-0.15F, -0.16F}, 0.09F, 8);
+    builder.disc({0.15F, -0.16F}, 0.09F, 8);
+    break;
+  }
+  builder.end_glyph(k_glyph_extrusion);
+  builder.center_since(0);
+  builder.normalize_extent(0.5F);
+  return builder;
+}
+
+auto ModeIndicator::mesh_for(int mode_type) -> Render::GL::Mesh* {
+  if (mode_type < 0 || mode_type > static_cast<int>(LayoutIndicator::LooseOrder)) {
     return nullptr;
   }
+  auto const index = static_cast<std::size_t>(mode_type);
   return Render::GL::SharedGeometryCache::instance().get_or_build(
-      Render::GL::geometry_key("geom/mode_indicator", index),
-      [kind] { return build_indicator_glyph(kind).build(); });
+      Render::GL::geometry_key("geom/mode_indicator", index), [index] {
+        return index < k_indicator_kind_count
+                   ? build_indicator_glyph(static_cast<IndicatorKind>(index)).build()
+                   : build_layout_glyph(static_cast<LayoutIndicator>(index)).build();
+      });
 }
 
 } // namespace Render::Geom

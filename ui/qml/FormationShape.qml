@@ -23,7 +23,7 @@ Item {
 
             color: cell === "@" ? shape.accentTone : shape.tone
             height: shape.dotSize
-            radius: shape.dotSize / 2
+            radius: cell === "@" ? shape.dotSize / 2 : 0
             visible: cell !== "."
             width: shape.dotSize
             x: (index % shape.columns) * (shape.dotSize + shape.gap)

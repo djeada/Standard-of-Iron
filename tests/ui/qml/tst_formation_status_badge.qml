@@ -112,6 +112,26 @@ TestCase {
         badge.destroy();
     }
 
+    function test_status_names_the_committed_army_order() {
+        var badge = makeBadge({
+                "active": true,
+                "intent_display_name": "Assault",
+                "phase": "reforming",
+                "cohesion": 0.5
+            });
+        verify(badge.title.includes("Assault"));
+        verify(badge.Accessible.description.includes("50%"));
+        badge.status = {
+            "active": true,
+            "mixed_groups": true,
+            "intent_display_name": "Line",
+            "cohesion": 0.8
+        };
+        verify(!badge.title.includes("Line"));
+        verify(!badge.Accessible.description.includes("80%"));
+        badge.destroy();
+    }
+
     function test_a_formed_line_reads_as_formed_and_healthy() {
         var badge = makeBadge({
                 "active": true,
