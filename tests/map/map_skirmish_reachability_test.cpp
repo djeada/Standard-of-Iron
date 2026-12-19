@@ -385,6 +385,65 @@ TEST(MapSkirmishReachabilityTest, EveryBarracksCanBeWalkedToOnTheNavigationGrid)
   }
 }
 
+TEST(MapSkirmishReachabilityTest, StartsHaveComparableRoutesToCursedGold) {
+  // Measure the march, including detours to bridges and hill entrances. Allow
+  // one quarter extra travel for local differences in terrain and obstacles.
+  constexpr double max_route_ratio = 1.25;
+  Game::Systems::BodyProfile profile;
+  profile.radius = k_heaviest_body_clearance;
+  profile.passability = Game::Systems::Pathfinding::Passability::Light;
+
+  for (const char* file_name : k_skirmish_maps) {
+    SCOPED_TRACE(file_name);
+    const auto map = load(QString::fromLatin1(file_name));
+    auto* pathfinder = build_navigation_grid(map);
+    ASSERT_NE(pathfinder, nullptr);
+    auto& terrain = Game::Map::TerrainService::instance();
+    std::vector<Game::Systems::Point> veins;
+    for (const auto& prop : map.world_props) {
+      if (prop.type != Game::Map::WorldProp::Type::CursedGoldVein) {
+        continue;
+      }
+      const auto site = terrain.world_prop_world_position(prop);
+      const auto cell = standable_cell(map, to_grid(map, site.x(), site.z()), profile);
+      ASSERT_TRUE(cell.has_value());
+      veins.push_back(*cell);
+    }
+    ASSERT_FALSE(veins.empty());
+
+    std::vector<double> distances;
+    for (const auto& [player_id, position] : player_starts(map)) {
+      SCOPED_TRACE(player_id);
+      const auto start = standable_cell(map, position, profile);
+      ASSERT_TRUE(start.has_value());
+      double nearest = std::numeric_limits<double>::infinity();
+      for (const auto& vein : veins) {
+        const auto route =
+            pathfinder->find_path(*start, vein, profile.passability, profile.radius);
+        if (route.empty() || !(route.back() == vein)) {
+          continue;
+        }
+        double length = 0.0;
+        auto previous = *start;
+        for (const auto& cell : route) {
+          length += std::hypot(cell.x - previous.x, cell.y - previous.y);
+          previous = cell;
+        }
+        nearest = std::min(nearest, length);
+      }
+      ASSERT_TRUE(std::isfinite(nearest)) << "No reachable vein";
+      distances.push_back(nearest);
+    }
+    terrain.clear();
+    ASSERT_GE(distances.size(), 2U);
+    const auto [shortest, longest] =
+        std::minmax_element(distances.begin(), distances.end());
+    EXPECT_LE(*longest, *shortest * max_route_ratio)
+        << "Nearest vein distances in start order: "
+        << testing::PrintToString(distances);
+  }
+}
+
 TEST(MapSkirmishReachabilityTest, NoStartIsMarooned) {
   for (const char* file_name : k_skirmish_maps) {
     const QString name = QString::fromLatin1(file_name);

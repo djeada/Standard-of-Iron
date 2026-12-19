@@ -82,6 +82,28 @@ cleanly.
   places at runtime (see [ECONOMY.md](ECONOMY.md) and the Iron Sepulcher below).
 - **Undead zones** wake the dead (below).
 
+### Crossings and contested ground
+
+At Ticino, follow the track south from the main road to cross both streams
+on the way to the hamlet. The other ford runs through the poplars below the
+eastern bridge. At Trebia, the central track passes the willows and the
+eastern track skirts Mago's gully. Both lead into freezing water. At Cannae,
+Capua and Zama, the narrower roads mark a way around the bridge queues.
+The ford's depth, speed and exposure still apply on a marked route.
+
+On skirmish maps, count the walk to the nearest cursed gold vein from each
+player's barracks. The Two Fords puts a vein beside each crossing. Frostmere
+Basin and Sunbaked Terraces repeat the sites around the basin and terraces.
+Amber Delta has two sites on each bank. Copper Canyons puts three sites
+between the six camps at the inner crossings, so neighbouring camps compete
+for the same gold.
+
+When moving a site, run `MapSkirmishReachabilityTest.StartsHaveComparableRoutesToCursedGold`
+in `simulation_tests`. It traces light infantry routes across the navigation
+grid and allows the longest trip to the nearest vein to be up to 25% longer
+than the shortest. Check the actual capture sites too with
+`CursedGoldVeinSystemTest.EveryShippedVeinStandsOnClearGround`.
+
 ### Wildlife
 
 Battlefields are inhabited. **Sheep** graze in pastures, drift and regroup, and

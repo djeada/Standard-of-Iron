@@ -16,7 +16,7 @@ struct CampaignTopology {
 
 constexpr CampaignTopology k_reviewed_campaign_maps[] = {
     {"map_battle_cannae.json", 1, 0},
-    {"map_battle_ticino.json", 2, 0},
+    {"map_battle_ticino.json", 1, 0},
     {"map_battle_trasimene.json", 1, 0},
     {"map_battle_trebia.json", 1, 0},
     {"map_battle_zama.json", 1, 1},
