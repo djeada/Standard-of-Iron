@@ -78,7 +78,7 @@ Item {
         anchors.rightMargin: bagPanel.s(12)
         text: page.trading ? page.market.name || qsTr("Merchant") : page.progress.next_xp > 0 ? qsTr("Level %1  ·  %2 / %3 XP").arg(page.progress.level).arg(page.progress.xp).arg(page.progress.next_xp) : qsTr("Level %1  ·  Mastery").arg(page.progress.level || 1)
         color: bagPanel.bronzeBright
-        font.family: Design.Typography.titleFamily
+        font.family: Design.Typography.displayFamily
         font.pixelSize: bagPanel.fs(Design.Typography.subheading)
         font.weight: Design.Typography.bold
         elide: Text.ElideRight
