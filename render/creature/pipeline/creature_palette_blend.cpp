@@ -168,7 +168,9 @@ auto sample_local_pose(const Render::Creature::Bpat::BpatBlob& blob,
     LocalPose pose;
   };
   constexpr std::size_t k_slots = 128U;
-  thread_local std::array<Sample, k_slots> samples{};
+  // SampleKey and LocalBonePose supply the defaults. With braces GCC 11
+  // emits separate initialization code for every bone in all 128 slots.
+  thread_local std::array<Sample, k_slots> samples;
   const SampleKey key{&blob,
                       current.data(),
                       next.data(),

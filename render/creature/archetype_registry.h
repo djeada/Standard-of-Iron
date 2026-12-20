@@ -107,7 +107,9 @@ private:
   void seed_baseline();
 
   static constexpr std::size_t k_max_archetypes = 1024;
-  std::array<ArchetypeDescriptor, k_max_archetypes> m_table{};
+  // Each descriptor has member defaults. With a braced initializer GCC 11
+  // expands the attachment setup 1,024 times in the registry constructor.
+  std::array<ArchetypeDescriptor, k_max_archetypes> m_table;
   std::atomic<std::size_t> m_count{0};
   std::mutex m_register_mutex;
 };
