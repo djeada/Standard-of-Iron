@@ -11,6 +11,18 @@ target_link_libraries(
         Qt${QT_VERSION_MAJOR}::Gui
 )
 
+# The Apple linker can discover the map loader and its JSON reader only
+# after ThinLTO has run. Load both archives before optimisation for the
+# baker, which reaches the world through the renderer.
+if(APPLE AND CMAKE_INTERPROCEDURAL_OPTIMIZATION)
+    target_link_options(
+        bpat_baker
+        PRIVATE
+            "LINKER:-force_load,$<TARGET_FILE:soi_world>"
+            "LINKER:-force_load,$<TARGET_FILE:engine_core>"
+    )
+endif()
+
 target_include_directories(bpat_baker PRIVATE ${CMAKE_SOURCE_DIR})
 
 set_target_properties(bpat_baker PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
