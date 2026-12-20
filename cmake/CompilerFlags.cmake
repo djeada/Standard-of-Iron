@@ -95,10 +95,12 @@ else()
             add_link_options(/DEBUG /OPT:REF /OPT:ICF)
         else()
             add_compile_options(-g)
-            if(APPLE)
-                # With LTO the debug information lives in a temporary object
-                # that the linker deletes. Keep it so dsymutil can read it.
-                add_link_options("-Wl,-object_path_lto,${CMAKE_BINARY_DIR}/lto.o")
+            if(APPLE AND CMAKE_INTERPROCEDURAL_OPTIMIZATION)
+                # Keep ThinLTO objects for dsymutil. Concurrent links of the editor,
+                # baker and game must never write the same numbered object files.
+                add_link_options(
+                    "-Wl,-object_path_lto,${CMAKE_BINARY_DIR}/$<TARGET_PROPERTY:NAME>-lto.o"
+                )
             endif()
         endif()
     endif()

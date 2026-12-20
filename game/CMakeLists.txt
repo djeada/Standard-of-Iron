@@ -706,6 +706,15 @@ target_link_libraries(soi_strategic PUBLIC Qt${QT_VERSION_MAJOR}::Core)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     set_property(SOURCE strategic/strategic_json.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-fast-math)
 endif()
+# GCC 11 crashes in its register allocator during the editor's LTO link
+# for parse_region. Compile just the JSON reader to native code up front.
+if(
+    CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
+    AND CMAKE_CXX_COMPILER_VERSION MATCHES "^11[.]"
+    AND CMAKE_INTERPROCEDURAL_OPTIMIZATION
+)
+    set_property(SOURCE strategic/strategic_json.cpp APPEND PROPERTY COMPILE_OPTIONS -fno-lto)
+endif()
 # The shared precompiled header pulls in QtGui; this library links Core only.
 set_target_properties(soi_strategic PROPERTIES DISABLE_PRECOMPILE_HEADERS ON)
 

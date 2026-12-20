@@ -11,16 +11,14 @@ target_link_libraries(
         Qt${QT_VERSION_MAJOR}::Gui
 )
 
-# The Apple linker can discover the map loader and its JSON reader only
-# after ThinLTO has run. Load both archives before optimisation for the
-# baker, which reaches the world through the renderer.
-if(APPLE AND CMAKE_INTERPROCEDURAL_OPTIMIZATION)
-    target_link_options(
-        bpat_baker
-        PRIVATE
-            "LINKER:-force_load,$<TARGET_FILE:soi_world>"
-            "LINKER:-force_load,$<TARGET_FILE:engine_core>"
-    )
+# The baker is a build tool. Generating its own DWARF from the game's LTO
+# inputs can take nearly two hours on GCC 11. Keep symbols for the game.
+if(
+    SOI_RELEASE_DEBUG_INFO
+    AND CMAKE_INTERPROCEDURAL_OPTIMIZATION
+    AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
+)
+    target_link_options(bpat_baker PRIVATE -g0)
 endif()
 
 target_include_directories(bpat_baker PRIVATE ${CMAKE_SOURCE_DIR})
