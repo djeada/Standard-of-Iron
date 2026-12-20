@@ -20,6 +20,7 @@ struct CommanderInputSnapshot {
   bool run = false;
   bool primary_held = false;
   bool guard_held = false;
+  bool jump_held = false;
 
   bool primary_pressed = false;
   bool heavy_pressed = false;
@@ -71,6 +72,7 @@ struct CommanderInputSnapshot {
     frame.set(Frame::Run, run);
     frame.set(Frame::PrimaryHeld, primary_held);
     frame.set(Frame::GuardHeld, guard_held);
+    frame.set(Frame::JumpHeld, jump_held);
     frame.set(Frame::PrimaryPressed, primary_pressed);
     frame.set(Frame::HeavyPressed, heavy_pressed);
     frame.set(Frame::DodgePressed, dodge_pressed);
@@ -101,6 +103,7 @@ struct CommanderInputSnapshot {
     snapshot.run = frame.held(Frame::Run);
     snapshot.primary_held = frame.held(Frame::PrimaryHeld);
     snapshot.guard_held = frame.held(Frame::GuardHeld);
+    snapshot.jump_held = frame.held(Frame::JumpHeld);
     snapshot.primary_pressed = frame.held(Frame::PrimaryPressed);
     snapshot.heavy_pressed = frame.held(Frame::HeavyPressed);
     snapshot.dodge_pressed = frame.held(Frame::DodgePressed);

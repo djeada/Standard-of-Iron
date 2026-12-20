@@ -126,17 +126,24 @@ private:
                   const Engine::Core::Entity& commander) -> TickFacts;
 
   [[nodiscard]] auto squared_up(const TickFacts& facts) const -> bool;
-  [[nodiscard]] auto advance_jump_stage(const CommanderHandles& body,
+  [[nodiscard]] auto advance_jump_stage(Engine::Core::World& world,
+                                        const CommanderHandles& body,
                                         const TickFacts& facts,
+                                        const MoveBasis& basis,
                                         bool slipping) -> bool;
+  void advance_climb(const CommanderHandles& body,
+                     Engine::Core::CommanderClimbComponent& hold,
+                     const TickFacts& facts,
+                     const QVector3D& direction,
+                     MotionOutcome& motion,
+                     float dt);
   static void settle_feet(const CommanderHandles& body,
                           const QVector3D& from,
                           float ground_before,
                           float dt);
-  [[nodiscard]] auto start_dodge_stage(Engine::Core::World& world,
-                                       const CommanderHandles& body,
-                                       const TickFacts& facts,
-                                       const MotionOutcome& motion) -> MoveBasis;
+  void start_dodge_stage(const CommanderHandles& body,
+                         const TickFacts& facts,
+                         const MoveBasis& basis);
   [[nodiscard]] auto advance_combat(Engine::Core::World& world,
                                     const CommanderHandles& body,
                                     const TickFacts& facts,

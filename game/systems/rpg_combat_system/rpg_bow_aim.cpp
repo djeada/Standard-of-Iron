@@ -5,12 +5,15 @@
 #include <numbers>
 
 #include "../../core/ambient_session.h"
+#include "../../core/commander_flight.h"
 #include "../../core/component_gameplay.h"
 #include "../../core/world.h"
 #include "../../map/terrain_service.h"
 #include "../building_line_of_sight.h"
+#include "../camera_obstruction.h"
 #include "../combat_system/combat_utils.h"
 #include "../combat_system/target_rules.h"
+#include "../navigation/gate_service.h"
 #include "../rigid_bodies.h"
 #include "rpg_bow_draw.h"
 
@@ -22,6 +25,34 @@ constexpr float k_degrees_to_radians = std::numbers::pi_v<float> / 180.0F;
 
 constexpr float k_terrain_probe_step = 0.75F;
 constexpr int k_terrain_refine_steps = 6;
+
+auto bow_feet(const Engine::Core::Entity& commander,
+              const Engine::Core::TransformComponent& transform) -> float {
+  auto const* data = commander.get_component<Engine::Core::CommanderComponent>();
+  return Game::Commander::feet_height(data && data->fpv_controlled ? data : nullptr,
+                                      transform);
+}
+
+auto bow_cover(const Engine::Core::World& world,
+               const Engine::Core::Entity& commander) -> CameraObstructionField {
+  auto const& services = Game::Session::services_for(world);
+  auto const* data = commander.get_component<Engine::Core::CommanderComponent>();
+  if (data == nullptr || !data->fpv_controlled) {
+    return {.buildings = services.building_collision};
+  }
+  return {.buildings = services.building_collision,
+          .terrain = services.terrain,
+          .shut_gates = GateService::blockers()};
+}
+
+auto arrow_clear_fraction(const CameraObstructionField& cover,
+                          const QVector3D& from,
+                          const QVector3D& to) -> float {
+  if (cover.terrain == nullptr) {
+    return first_building_intersection_fraction(*cover.buildings, from, to);
+  }
+  return building_clear_fraction(cover, from, to);
+}
 
 [[nodiscard]] auto
 view_direction(const Engine::Core::RpgCommanderAimComponent& aim) -> QVector3D {
@@ -226,7 +257,7 @@ auto crosshair_ray(const Engine::Core::Entity& commander,
   auto const* transform = commander.get_component<Engine::Core::TransformComponent>();
   if (transform != nullptr) {
     ray.origin = QVector3D(transform->position.x,
-                           transform->position.y + aim.eye_height,
+                           bow_feet(commander, *transform) + aim.eye_height,
                            transform->position.z);
   }
   return ray;
@@ -245,7 +276,7 @@ auto bow_muzzle(const Engine::Core::Entity& commander,
   // The bow hand of the figure as it is drawn, not of the 1.8 m one.
   float const drawn = std::max(0.05F, transform->scale.y);
   return QVector3D(transform->position.x,
-                   transform->position.y + k_bow_hand_height * drawn,
+                   bow_feet(commander, *transform) + k_bow_hand_height * drawn,
                    transform->position.z) +
          ((forward * k_bow_hand_forward) - (right * k_bow_hand_lateral)) * drawn;
 }
@@ -260,7 +291,7 @@ auto commander_aim_ray(const Engine::Core::Entity& commander,
   }
 
   QVector3D const eye(transform->position.x,
-                      transform->position.y + aim.eye_height,
+                      bow_feet(commander, *transform) + aim.eye_height,
                       transform->position.z);
   float const advance = QVector3D::dotProduct(eye - ray.origin, ray.direction);
   if (advance > 0.0F) {
@@ -279,7 +310,7 @@ auto raycast_enemy_bodies(Engine::Core::World& world,
     return std::nullopt;
   }
 
-  const auto& buildings = *Game::Session::services_for(world).building_collision;
+  auto const cover = bow_cover(world, commander);
   std::optional<AimHit> best;
   auto& spatial = world.spatial_index();
   spatial.refresh(world);
@@ -316,7 +347,7 @@ auto raycast_enemy_bodies(Engine::Core::World& world,
             continue;
           }
           QVector3D const point = ray.origin + (ray.direction * *distance);
-          if (!has_clear_building_los(buildings, ray.origin, point) ||
+          if (building_clear_fraction(cover, ray.origin, point) < 1.0F ||
               first_rigid_body_intersection_fraction(
                   &world, ray.origin, point, 0.0F, target.entity_id) < 1.0F) {
             continue;
@@ -365,7 +396,7 @@ auto resolve_bow_shot(Engine::Core::World& world,
   max_range = std::max(1.0F, max_range);
 
   constexpr float k_shot_forgiveness = 0.04F;
-  const auto& buildings = *Game::Session::services_for(world).building_collision;
+  auto const cover = bow_cover(world, commander);
   float travel = max_range;
   if (auto const hit = raycast_enemy_bodies(
           world, commander, sight, max_range, k_shot_forgiveness)) {
@@ -374,8 +405,7 @@ auto resolve_bow_shot(Engine::Core::World& world,
     travel = hit->distance;
   } else {
     const auto end = sight.origin + sight.direction * travel;
-    const float wall =
-        first_building_intersection_fraction(buildings, sight.origin, end);
+    const float wall = arrow_clear_fraction(cover, sight.origin, end);
     const float wagon =
         first_rigid_body_intersection_fraction(&world, sight.origin, end, 0.0F);
     travel *= std::min(wall, wagon);
@@ -390,7 +420,7 @@ auto resolve_bow_shot(Engine::Core::World& world,
 
   shot.start = bow_muzzle(commander, aim);
   float muzzle_clear =
-      std::min(first_building_intersection_fraction(buildings, shot.start, shot.impact),
+      std::min(arrow_clear_fraction(cover, shot.start, shot.impact),
                first_rigid_body_intersection_fraction(
                    &world, shot.start, shot.impact, 0.0F, shot.hit.entity_id));
   auto const flight = shot.impact - shot.start;

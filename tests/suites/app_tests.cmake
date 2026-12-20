@@ -65,6 +65,7 @@ add_executable(
     core/production_view_model_trade_test.cpp
     core/commander_presentation_pose_test.cpp
     core/commander_motor_test.cpp
+    core/commander_traversal_test.cpp
     core/commander_direct_control_latency_test.cpp
     core/commander_mode_transition_test.cpp
     core/context_intent_test.cpp

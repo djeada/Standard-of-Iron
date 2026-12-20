@@ -14884,12 +14884,24 @@ Prawy przycisk anuluje.</translation>
         <translation>Sprint</translation>
     </message>
     <message>
+        <source>Sprint to jump farther.</source>
+        <translation>Biegnij sprintem, aby skoczyć dalej.</translation>
+    </message>
+    <message>
         <source>Dodge</source>
         <translation>Unik</translation>
     </message>
     <message>
+        <source>Let go while climbing.</source>
+        <translation>Puść się podczas wspinaczki.</translation>
+    </message>
+    <message>
         <source>Jump</source>
         <translation>Skok</translation>
+    </message>
+    <message>
+        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
+        <translation>Rusz w stronę niskiej przeszkody, aby ją przeskoczyć, lub w stronę krawędzi, aby się podciągnąć.</translation>
     </message>
     <message>
         <source>Heavy attack</source>
@@ -16086,8 +16098,28 @@ Prawy przycisk anuluje.</translation>
         <translation>%1  RIPOSTA</translation>
     </message>
     <message>
-        <source>Jump</source>
-        <translation>Skok</translation>
+        <source>Sprint</source>
+        <translation>Sprint</translation>
+    </message>
+    <message>
+        <source>Tap to jump or climb</source>
+        <translation>Naciśnij, by skoczyć lub się wspiąć</translation>
+    </message>
+    <message>
+        <source>Hold %1</source>
+        <translation>Przytrzymaj %1</translation>
+    </message>
+    <message>
+        <source>Move to vault or leap between roofs</source>
+        <translation>W ruchu przeskakuj przeszkody i skacz między dachami</translation>
+    </message>
+    <message>
+        <source>Steer away to jump off</source>
+        <translation>Skieruj się od ściany, by odskoczyć</translation>
+    </message>
+    <message>
+        <source>Let go</source>
+        <translation>Puść się</translation>
     </message>
     <message>
         <source>%1 m</source>

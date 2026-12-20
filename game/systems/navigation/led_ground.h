@@ -2,6 +2,9 @@
 
 #include <QVector3D>
 
+#include <cstdint>
+#include <optional>
+
 namespace Game::Systems {
 
 // The ground as a body led by hand meets it. Everyone under orders moves by
@@ -24,11 +27,25 @@ inline constexpr float k_mountain_climb_grade = 1.0F;
 struct Contact {
   // How deep the body stands in something that blocks it.
   float depth{0.0F};
-  // The height its feet come to rest at: the ground, a low stone, a bridge rail.
+  // World height of the highest reachable surface directly under the feet.
   float support{0.0F};
 };
 
-[[nodiscard]] auto contact(float x, float z, float radius, float feet) -> Contact;
+// Only the wall being crested may be ignored. Gate towers always stay solid.
+[[nodiscard]] auto contact(float x,
+                           float z,
+                           float radius,
+                           float feet,
+                           std::uint64_t climbing_wall = 0) -> Contact;
+
+// Probe a landing with the same collisions and support as an ordinary step.
+[[nodiscard]] auto
+ledge_height(float x,
+             float z,
+             float radius,
+             float feet,
+             float max_rise,
+             std::uint64_t climbing_wall = 0) -> std::optional<float>;
 
 struct Slope {
   float grade{0.0F};

@@ -11,6 +11,7 @@
 #include "app/commander/commander_bearings.h"
 #include "app/world/unit_queries.h"
 #include "game/commander/commander_heading.h"
+#include "game/core/commander_climb.h"
 #include "game/core/commander_flight.h"
 #include "game/core/component_commander.h"
 #include "game/core/world.h"
@@ -216,6 +217,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["attack_direction"] = 0;
   result["is_attacking"] = false;
   result["dodge_active"] = false;
+  result["can_push_off"] = false;
   result["aim_candidate_in_range"] = false;
   result["finisher_ready"] = false;
   result["weapon_stance"] = QStringLiteral("melee");
@@ -474,6 +476,10 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   }
 
   result["dodge_active"] = input.dodge_active;
+  if (auto const* climb =
+          world->try_get<Engine::Core::CommanderClimbComponent>(self_id)) {
+    result["can_push_off"] = climb->can_push_off();
+  }
 
   {
     auto const* aim = world->try_get<Engine::Core::RpgCommanderAimComponent>(self_id);

@@ -233,6 +233,24 @@ ramps, walk the low skirts of mountains, and go down any slope on foot or in a
 jump. Water lets you in to the shins.
 [PATHFINDING_ARCHITECTURE.md](PATHFINDING_ARCHITECTURE.md) has the rules.
 
+**Jumping and climbing.** Tap **V** to jump. Move toward low cover to
+vault it, or toward a ledge to pull yourself up. Hold **V** and keep moving
+to chain obstacles. You can run over a fallen trunk, climb a cart and leap
+from one roof to the next without pressing Jump again. Hold **Shift** to
+build up speed for a wider gap or a higher wall.
+
+- Aim for the next rooftop. A held jump launches at the edge when the
+  commander can see a clear landing in the current direction. You can
+  still steer in flight. If a gap is too wide, stop or turn back. You
+  can still walk off the edge.
+- Steer into a ledge to catch it. While gripping a tall face, steer away
+  and tap **V** again to spring off. Press **Space** to let go.
+- Press Jump near the end of a pull-up to leap as soon as your feet land.
+  A jump pressed just after walking off a ledge still counts.
+
+Leave stamina in reserve for climbs and wall jumps. Finish your attack
+and lower your guard before climbing. Gates cannot be scaled.
+
 **The view.** The camera follows the height of your feet on a spring and
 widens when you hold the run key. Press **C** to change the view. **T** locks
 onto a visible enemy within 20 m and 70° of the view. While locked on, press

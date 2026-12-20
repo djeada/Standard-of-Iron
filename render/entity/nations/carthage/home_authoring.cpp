@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include "game/core/component.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_decay.h"
@@ -29,7 +30,6 @@ constexpr std::uint8_t k_home_team_slot = 0;
 constexpr std::uint8_t k_home_roof_slot = 1;
 
 struct CarthageHomeTraits {
-  float wall_height{0.9F};
   bool stepped_parapet{false};
   bool light_well{false};
   bool roof_planters{false};
@@ -42,8 +42,7 @@ struct CarthageHomeTraits {
 auto carthage_home_traits(int variant) -> CarthageHomeTraits {
   switch (variant) {
   case 3:
-    return {.wall_height = 1.0F,
-            .stepped_parapet = true,
+    return {.stepped_parapet = true,
             .cistern = true,
             .awning = BuildingPalette::k_indigo,
             .awning_center_z = 0.04F,
@@ -54,10 +53,7 @@ auto carthage_home_traits(int variant) -> CarthageHomeTraits {
             .awning_center_z = 0.21F,
             .awning_half_z = 0.21F};
   case 5:
-    return {.wall_height = 0.98F,
-            .roof_planters = true,
-            .awning_center_z = 0.02F,
-            .awning_half_z = 0.33F};
+    return {.roof_planters = true, .awning_center_z = 0.02F, .awning_half_z = 0.33F};
   default:
     return {};
   }
@@ -66,7 +62,7 @@ auto carthage_home_traits(int variant) -> CarthageHomeTraits {
 auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetypeDesc {
   CarthagePalette const c = make_palette(QVector3D(1.0F, 1.0F, 1.0F));
   CarthageHomeTraits const traits = carthage_home_traits(variant);
-  float const wall_height = traits.wall_height;
+  float const wall_height = Game::Visuals::Town::terrace_wall_height(variant);
   float height_multiplier = 1.0F;
 
   if (state == BuildingState::Damaged) {

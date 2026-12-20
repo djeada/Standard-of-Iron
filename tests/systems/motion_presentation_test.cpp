@@ -1,10 +1,13 @@
 #include <gtest/gtest.h>
 #include <memory>
 
+#include "animation/clip_manifest.h"
 #include "core/component_core.h"
 #include "core/system.h"
 #include "core/world.h"
+#include "game/core/commander_climb.h"
 #include "game/core/component_gameplay.h"
+#include "game/core/component_presentation.h"
 #include "game/systems/movement/route_follow_system.h"
 #include "game/units/spawn_type.h"
 #include "tests/support/movement_test_access.h"
@@ -184,6 +187,63 @@ TEST(MotionPresentationTest, CommanderGaitUsesItsOwnMotorInsteadOfRequestedInput
   EXPECT_EQ(motion->source, Engine::Core::MotionPresentationSource::DirectControl);
   EXPECT_TRUE(motion->is_walk_state());
   EXPECT_FLOAT_EQ(motion->velocity_x, commander->fpv_motion_vx);
+}
+
+TEST(MotionPresentationTest, ClimbingHandsFollowTheActualRiseAndReleaseIntoFlight) {
+  using namespace Engine::Core;
+  World world;
+  auto* walker = add_walker(world);
+  auto* commander = walker->add_component<CommanderComponent>();
+  auto* climb = walker->add_component<CommanderClimbComponent>();
+  climb->from.setY(3.0F);
+  climb->to = QVector3D(1.0F, 4.5F, 0.0F);
+  commander->fpv_controlled = true;
+  commander->jump_active = true;
+  commander->jump_height_offset = 1.39F;
+  walker->get_component<TransformComponent>()->position.y = 2.0F;
+
+  world.update(k_step);
+  auto const* pose = walker->get_component<CreaturePresentationComponent>();
+  ASSERT_NE(pose, nullptr);
+  ASSERT_TRUE(pose->is_constructing);
+  auto const role = Animation::humanoid_construction_role_for_job(
+      static_cast<Animation::HumanoidWorkJob>(pose->construction_job));
+  EXPECT_EQ(Animation::humanoid_construction_clip_for_role(role),
+            Animation::k_humanoid_climb_clip);
+  EXPECT_FALSE(pose->jump_active);
+  EXPECT_FLOAT_EQ(pose->jump_height_offset, 1.39F);
+  EXPECT_NEAR(pose->construction_progress, 0.25F, 1.0e-5F);
+
+  // The hillside rises under the commander without moving his hands.
+  walker->get_component<TransformComponent>()->position.y += 0.5F;
+  commander->jump_height_offset -= 0.5F;
+  world.update(k_step);
+  EXPECT_NEAR(pose->construction_progress, 0.25F, 1.0e-5F);
+  commander->jump_height_offset += 0.78F;
+  world.update(k_step);
+  EXPECT_NEAR(pose->construction_progress, 0.75F, 1.0e-5F);
+
+  commander->jump_phase = 0.5F;
+  world.update(k_step);
+  EXPECT_FALSE(pose->is_constructing);
+  EXPECT_TRUE(pose->jump_active);
+  EXPECT_NEAR(pose->jump_phase, 0.73F, 1.0e-5F);
+
+  // A low vault tucks the legs all the way through without a ladder pose.
+  climb->crest = 3.8F;
+  climb->to.setY(3.0F);
+  climb->progress = 0.27F;
+  commander->jump_phase = 0.0F;
+  world.update(k_step);
+  EXPECT_FALSE(pose->is_constructing);
+  EXPECT_TRUE(pose->jump_active);
+  EXPECT_FLOAT_EQ(pose->jump_phase, climb->progress);
+
+  commander->jump_phase = 0.0F;
+  commander->fpv_controlled = false;
+  world.update(k_step);
+  EXPECT_FALSE(pose->is_constructing);
+  EXPECT_TRUE(pose->jump_active);
 }
 
 TEST(MotionPresentationTest, NonTranslatingOrderStatesRemainDistinct) {

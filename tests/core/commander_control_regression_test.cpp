@@ -848,7 +848,8 @@ TEST(CommanderControlRegressionTest, CommanderJumpKeyReachesTheController) {
   ASSERT_FALSE(controller_source.empty());
 
   EXPECT_TRUE(contains(layer_source, "case \"commander.jump\":"));
-  EXPECT_TRUE(contains(layer_source, "root.commander.jump()"));
+  EXPECT_TRUE(contains(layer_source, "commander.key_down(canonical, event.modifiers)"));
+  EXPECT_TRUE(contains(layer_source, "commander.key_up(canonical, event.modifiers)"));
   EXPECT_TRUE(
       contains(game_view_source, "commanderLayer.perform_action(actionId, event)"));
   EXPECT_TRUE(contains(view_model_header, "Q_INVOKABLE void jump();"));

@@ -18,6 +18,8 @@
 #include "game/map/map_definition.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/building_collision_registry.h"
+#include "game/systems/building_line_of_sight.h"
+#include "game/systems/camera_obstruction.h"
 #include "game/systems/navigation/gate_service.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 #include "scene/camera.h"
@@ -1049,6 +1051,33 @@ protected:
 };
 
 } // namespace
+
+TEST_F(CommanderCameraCollisionTest, TheLensCanFollowARoofButCannotCutAcrossItsRidge) {
+  using namespace Game::Systems;
+  load_flat_ground_with_props({});
+  auto& buildings = BuildingCollisionRegistry::instance();
+  auto const& terrain = Game::Map::TerrainService::instance();
+  // This home has a gabled roof with its ridge along the local Z axis.
+  buildings.register_building(1U, "home", 0.0F, 2.0F, 1, 0.0F);
+  float const ground = terrain.resolve_surface_world_y(0.0F, 2.0F, 0.0F, 0.0F);
+  CameraObstructionField const field{.buildings = &buildings, .terrain = &terrain};
+  QVector3D const left(-3.0F, ground + 2.2F, 2.0F);
+  QVector3D const right(3.0F, ground + 2.2F, 2.0F);
+  float const hit = camera_boom_clear_fraction(field, left, right);
+  EXPECT_GT(hit, 0.2F);
+  EXPECT_LT(hit, 0.5F);
+  QVector3D const above(0.0F, ground + 3.0F, 2.0F);
+  EXPECT_FLOAT_EQ(
+      camera_boom_clear_fraction(field, above, above + QVector3D(4.0F, 0.0F, 0.0F)),
+      1.0F);
+  EXPECT_GT(camera_body_clearance(field, above), 0.0F);
+  EXPECT_EQ(camera_depenetrated_point(field, above), above);
+  EXPECT_FALSE(
+      has_clear_building_los(buildings, above, above + QVector3D(4.0F, 0.0F, 0.0F)));
+  auto const trace = settled_trace(looking_south(above, true));
+  EXPECT_NEAR(trace.boom_resolved, trace.boom_unconstrained, 0.05F);
+  EXPECT_TRUE(trace.sight_line_clear);
+}
 
 TEST_F(CommanderCameraCollisionTest, ATallPropRetractsTheBoomAndAShortOneIsFlownOver) {
   load_flat_ground_with_props({prop_at(Game::Map::WorldProp::Type::Ruins, 0.9F, 3.1F)});

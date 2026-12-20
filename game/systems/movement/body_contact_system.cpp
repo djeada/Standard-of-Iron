@@ -9,7 +9,10 @@
 #include "body_profile.h"
 #include "command_service.h"
 #include "core/ambient_session.h"
+#include "core/commander_climb.h"
+#include "core/commander_flight.h"
 #include "core/component_commander.h"
+#include "core/component_core.h"
 #include "core/component_economy.h"
 #include "core/component_gameplay.h"
 #include "core/entity.h"
@@ -18,6 +21,7 @@
 #include "game/util/planar_math.h"
 #include "map/terrain_service.h"
 #include "systems/building_collision_registry.h"
+#include "systems/combat_rules.h"
 #include "systems/duel_spacing.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/walkability.h"
@@ -47,9 +51,27 @@ struct ContactBody {
 
   bool in_one_lane_passage{false};
 
-  bool commander{false};
-  bool player_driven{false};
+  const Engine::Core::CommanderComponent* commander{nullptr};
+
+  [[nodiscard]] auto player_driven() const -> bool {
+    return CombatRules::is_player_driven(commander);
+  }
 };
+
+auto can_touch(const ContactBody& me, const ContactBody& them) -> bool {
+  if (them.transform == nullptr || (me.soft && them.soft)) {
+    return false;
+  }
+  if (!me.player_driven() && !them.player_driven()) {
+    return true;
+  }
+  // The led body can share a horizontal position with the street below.
+  auto const my_feet = Game::Commander::feet_height(me.commander, *me.transform);
+  auto const their_feet = Game::Commander::feet_height(them.commander, *them.transform);
+  auto const& lower = my_feet < their_feet ? me : them;
+  return std::abs(my_feet - their_feet) <
+         Engine::Core::Defaults::k_attack_height_tolerance * lower.transform->scale.y;
+}
 
 auto melee_intent_of(const Engine::Core::World& world,
                      Engine::Core::EntityID id) -> Engine::Core::EntityID {
@@ -187,15 +209,14 @@ void resolve_duel_standoffs(
           }
           const auto other_slot = static_cast<std::size_t>(&other - first);
           ContactBody& them = bodies[other_slot];
-          if ((me.soft && them.soft) || them.transform == nullptr ||
-              (them.commander && other.id < me_entry.id) ||
+          if (!can_touch(me, them) || (them.commander && other.id < me_entry.id) ||
               other.owner_id == me_entry.owner_id ||
               (owners != nullptr &&
                owners->are_allies(me_entry.owner_id, other.owner_id))) {
             return;
           }
-          bool const me_can = me.movable || me.player_driven;
-          bool const them_can = them.movable || them.player_driven;
+          bool const me_can = me.movable || me.player_driven();
+          bool const them_can = them.movable || them.player_driven();
           if (!me_can && !them_can) {
             return;
           }
@@ -288,6 +309,11 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
     }
 
     ContactBody& body = bodies[slot];
+    body.commander = world.try_get<Engine::Core::CommanderComponent>(entry.id);
+    if (body.player_driven() &&
+        world.has<Engine::Core::CommanderClimbComponent>(entry.id)) {
+      continue;
+    }
     body.transform = transform;
     body.facts = facts;
     if (auto const* unit = world.try_get<Engine::Core::UnitComponent>(entry.id)) {
@@ -321,10 +347,7 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
                                                 transform->position.z);
     }
     body.melee_intent = melee_intent_of(world, entry.id);
-    if (const auto* commander =
-            world.try_get<Engine::Core::CommanderComponent>(entry.id)) {
-      body.commander = true;
-      body.player_driven = commander->fpv_controlled;
+    if (body.commander != nullptr) {
       commander_slots.push_back(slot);
     }
     widest_radius = std::max(widest_radius, body.radius);
@@ -359,8 +382,7 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
           }
           const auto other_slot = static_cast<std::size_t>(&other - first);
           ContactBody& them = bodies[other_slot];
-          if ((me.soft && them.soft) || them.transform == nullptr ||
-              (!me.movable && !them.movable)) {
+          if (!can_touch(me, them) || (!me.movable && !them.movable)) {
             return;
           }
           const float combined = me.radius + them.radius;
@@ -480,6 +502,7 @@ auto BodyContactSystem::access() const -> Engine::Core::SystemAccess {
   using namespace Engine::Core;
   return SystemAccess::declare(Reads<UnitComponent,
                                      CommanderComponent,
+                                     CommanderClimbComponent,
                                      ElephantComponent,
                                      BuildingComponent,
                                      AttackComponent,

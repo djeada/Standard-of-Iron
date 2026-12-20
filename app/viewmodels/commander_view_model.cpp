@@ -209,10 +209,14 @@ void CommanderViewModel::restore_view_state(const QJsonObject& state) {
   if (commander == nullptr) {
     return;
   }
-  Game::Commander::end_control(m_context.world, commander->get_id());
-  if (state.value("active").toBool()) {
+  // The saved body can still be holding a ledge when the view returns.
+  bool const resume = state.value("active").toBool();
+  if (resume) {
     m_restored_view = state;
     enter_mission_mode();
+  }
+  if (!resume || !active()) {
+    Game::Commander::end_control(m_context.world, commander->get_id());
   }
 }
 

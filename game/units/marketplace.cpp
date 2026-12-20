@@ -58,7 +58,8 @@ void Marketplace::init(const SpawnParams& params) {
       m_t->position.x,
       m_t->position.z,
       m_u->owner_id,
-      m_t->rotation.y);
+      m_t->rotation.y,
+      m_world->try_get<Engine::Core::BuildingComponent>(m_id));
 
   Engine::Core::EventManager::instance().publish(Engine::Core::UnitSpawnedEvent(
       m_id, m_u->owner_id, m_u->spawn_type, params.is_initial_spawn));

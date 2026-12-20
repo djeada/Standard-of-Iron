@@ -644,6 +644,45 @@ TestCase {
         host.destroy();
     }
 
+    function test_traversal_hints_follow_live_bindings() {
+        var host = makeOverlay(1280, 720, quietStatus());
+        var strip = findChild(host.overlay, "rpgControlsStrip");
+        function keyFor(label) {
+            for (var i = 0; i < strip.entries.length; ++i) {
+                if (strip.entries[i][1] === qsTranslate("RpgFpvOverlay", label))
+                    return strip.entries[i][0];
+            }
+            return "";
+        }
+        var action = "commander.jump";
+        var original = InputBindings.shortcut_for(action);
+        try {
+            compare(keyFor("Sprint"), InputBindings.display_shortcut_for("commander.sprint"));
+            compare(keyFor("Dodge"), InputBindings.display_shortcut_for("commander.dodge"));
+            verify(InputBindings.assign(action, "Mouse Forward", 0));
+            var jump = InputBindings.display_shortcut_for(action);
+            tryVerify(function () {
+                    return keyFor("Tap to jump or climb") === jump;
+                });
+            compare(keyFor("Move to vault or leap between roofs"), qsTranslate("RpgFpvOverlay", "Hold %1").arg(jump));
+            var status = quietStatus();
+            status.can_push_off = true;
+            host.overlay.status = status;
+            compare(strip.entries.length, 2);
+            verify(strip.visible);
+            compare(keyFor("Steer away to jump off"), jump);
+            compare(keyFor("Let go"), InputBindings.display_shortcut_for("commander.dodge"));
+            host.overlay.status = quietStatus();
+            compare(keyFor("Let go"), "");
+            tryVerify(function () {
+                    return !strip.visible;
+                }, 500, "finishing a climb should clear the hints");
+        } finally {
+            InputBindings.assign(action, original, 0);
+            host.destroy();
+        }
+    }
+
     function test_combat_hints_follow_the_equipped_weapon() {
         var status = quietStatus();
         status.weapon_stance = "bow";

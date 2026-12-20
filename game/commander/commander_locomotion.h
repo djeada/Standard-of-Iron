@@ -34,6 +34,7 @@ inline constexpr float k_commander_slope_slide_grade = 1.0F;
 inline constexpr float k_commander_slope_slide_speed = 1.6F;
 
 namespace Engine::Core {
+struct CommanderClimbComponent;
 class RpgCommanderActionComponent;
 class WadingComponent;
 } // namespace Engine::Core
@@ -62,6 +63,8 @@ struct JumpTickInput {
 
   bool staggered{false};
   bool slipping{false};
+  bool gap_ahead{false};
+  const Engine::Core::CommanderClimbComponent* hold{nullptr};
 };
 
 // Where a tick of movement left the ground under him, in world heights.
@@ -187,6 +190,10 @@ public:
 private:
   friend class CommanderRuntime;
 
+  [[nodiscard]] auto running_start(const CommanderHandles& body) const -> bool;
+  [[nodiscard]] auto takeoff_speed(const CommanderHandles& body) const -> float;
+  [[nodiscard]] auto push_off(const CommanderHandles& body,
+                              const QVector3D& direction) -> EdgeOutcome;
   void begin_jump(const CommanderHandles& body, bool followup);
   void steer_airborne(const QVector3D& desired_velocity, float target_speed, float dt);
 
@@ -220,6 +227,8 @@ private:
   float m_dodge_fov_kick = 0.0F;
 
   bool m_jump_followup_pending = false;
+  float m_edge_grace = 0.0F;
+  bool m_wait_for_jump_release = false;
 };
 
 } // namespace Game::Commander

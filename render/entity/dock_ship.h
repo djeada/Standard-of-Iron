@@ -4,6 +4,7 @@
 
 #include <cstdint>
 
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_state.h"
 #include "render/entity/dock_authoring.h"
@@ -12,7 +13,7 @@ namespace Render::GL {
 
 namespace Dock {
 
-inline constexpr float k_quay = 0.10F;
+using Game::Visuals::Town::MarketLot::k_quay;
 inline constexpr float k_keel = -0.62F;
 inline constexpr float k_waterline = -0.32F;
 

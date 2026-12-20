@@ -14781,12 +14781,24 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Correr</translation>
     </message>
     <message>
+        <source>Sprint to jump farther.</source>
+        <translation>Corra para saltar mais longe.</translation>
+    </message>
+    <message>
         <source>Dodge</source>
         <translation>Esquivar</translation>
     </message>
     <message>
+        <source>Let go while climbing.</source>
+        <translation>Solte-se durante a escalada.</translation>
+    </message>
+    <message>
         <source>Jump</source>
         <translation>Saltar</translation>
+    </message>
+    <message>
+        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
+        <translation>Avance em direção a um obstáculo baixo para saltar sobre ele ou a uma borda para subir.</translation>
     </message>
     <message>
         <source>Block</source>
@@ -16079,8 +16091,28 @@ Clique com o botão direito para cancelar.</translation>
         <translation>%1  CONTRA-ATACAR</translation>
     </message>
     <message>
-        <source>Jump</source>
-        <translation>Saltar</translation>
+        <source>Sprint</source>
+        <translation>Correr</translation>
+    </message>
+    <message>
+        <source>Tap to jump or climb</source>
+        <translation>Toque para pular ou escalar</translation>
+    </message>
+    <message>
+        <source>Hold %1</source>
+        <translation>Segure %1</translation>
+    </message>
+    <message>
+        <source>Move to vault or leap between roofs</source>
+        <translation>Avance para saltar obstáculos ou pular entre telhados</translation>
+    </message>
+    <message>
+        <source>Steer away to jump off</source>
+        <translation>Direcione para fora para pular</translation>
+    </message>
+    <message>
+        <source>Let go</source>
+        <translation>Soltar</translation>
     </message>
     <message>
         <source>%1 m</source>

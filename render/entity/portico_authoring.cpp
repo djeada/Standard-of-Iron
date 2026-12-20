@@ -21,12 +21,12 @@ namespace {
 using MarketLot::k_half;
 
 constexpr float k_pi = 3.14159265F;
-constexpr float k_floor = 0.08F;
+using MarketLot::k_floor;
 constexpr float k_shop_front = 0.30F;
-constexpr float k_column_z = 1.14F;
-constexpr float k_column_height = 0.88F;
-constexpr float k_entablature = 0.16F;
-constexpr float k_gallery_height = 0.62F;
+using MarketLot::k_column_height;
+using MarketLot::k_column_z;
+using MarketLot::k_entablature;
+using MarketLot::k_gallery_height;
 
 constexpr float k_clerestory = 0.62F;
 constexpr float k_aisle_roof_rise = 0.20F;
@@ -56,8 +56,8 @@ public:
     }
     add_shops();
     add_colonnade(k_floor, k_column_height, 0);
-    const float first_top = k_floor + k_column_height + k_entablature;
-    const float gallery_top = first_top + k_gallery_height + 0.10F;
+    constexpr float first_top = MarketLot::k_first_top;
+    constexpr float gallery_top = MarketLot::k_gallery_top;
     if (m_basilica) {
 
       add_gallery(first_top);
@@ -67,9 +67,11 @@ public:
           gallery_top + k_clerestory, -k_half - 0.03F, k_shop_front + 0.07F, false);
     } else if (m_two_storey) {
       add_gallery(first_top);
-      add_roof(gallery_top, -k_half - 0.03F, k_column_z + 0.16F, false);
+      add_roof(
+          gallery_top, MarketLot::k_roof_rear, MarketLot::k_portico_roof_front, false);
     } else {
-      add_roof(first_top, -k_half - 0.03F, k_column_z + 0.16F, false);
+      add_roof(
+          first_top, MarketLot::k_roof_rear, MarketLot::k_portico_roof_front, false);
     }
     add_ruin();
   }
@@ -490,7 +492,7 @@ private:
   }
 
   void add_tiled_roof(float eave, float rear, float front, bool lean_to) {
-    const float rise = lean_to ? k_aisle_roof_rise : 0.40F;
+    const float rise = lean_to ? k_aisle_roof_rise : MarketLot::k_portico_rise;
     add_pantile_roof(m_desc,
                      PantileRoof{.x0 = -k_half,
                                  .x1 = intact() ? k_half : 0.3F,

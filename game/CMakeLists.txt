@@ -529,10 +529,12 @@ add_library(
     commander/commander_entity_access.cpp
     commander/commander_handoff.cpp
     commander/commander_input_port.cpp
+    commander/commander_jump.cpp
     commander/commander_latency_probe.cpp
     commander/commander_locomotion.cpp
     commander/commander_lunge.cpp
     commander/commander_motor.cpp
+    commander/commander_traversal.cpp
     commander/commander_primary_scan.cpp
     commander/commander_runtime.cpp
     commander/commander_strike.cpp

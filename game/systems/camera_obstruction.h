@@ -41,6 +41,12 @@ camera_see_over_top_under(const CameraObstructionField& field,
                           const QVector3D& pivot,
                           const QVector3D& eye) -> std::optional<float>;
 
+// The sight line and the camera boom meet the same facades, roof slopes,
+// parapets and gate doors. Only the camera adds a lens radius and props.
+[[nodiscard]] auto building_clear_fraction(const CameraObstructionField& field,
+                                           const QVector3D& start,
+                                           const QVector3D& end) -> float;
+
 [[nodiscard]] auto camera_boom_clear_fraction(const CameraObstructionField& field,
                                               const QVector3D& pivot,
                                               const QVector3D& eye) -> float;

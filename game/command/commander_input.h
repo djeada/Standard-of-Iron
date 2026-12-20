@@ -31,7 +31,8 @@ struct CommanderInputFrame {
     VanguardRushPressed = 1U << 15U,
     SecondWindPressed = 1U << 16U,
     HasDodgeDirection = 1U << 17U,
-    HasAimRay = 1U << 18U
+    HasAimRay = 1U << 18U,
+    JumpHeld = 1U << 19U
   };
 
   Engine::Core::EntityID commander = 0;

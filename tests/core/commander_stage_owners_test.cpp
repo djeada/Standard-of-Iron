@@ -125,11 +125,50 @@ TEST(CommanderInputPortTest, ConsumingAPressCountsItOnceAndClearsTheEdges) {
   EXPECT_EQ(port.edges().primary_consumed_sequence, 1U);
 }
 
+TEST(CommanderInputPortTest, HoldingJumpRecordsOnePressAndAContinuousHold) {
+  CommanderInputPort port;
+  port.key_down(Qt::Key_V);
+  auto const first = port.take_snapshot();
+  EXPECT_TRUE(first.jump_pressed);
+  EXPECT_TRUE(first.jump_held);
+
+  port.key_down(Qt::Key_V);
+  auto const held = port.take_snapshot();
+  EXPECT_FALSE(held.has_pending_edge());
+  EXPECT_TRUE(held.jump_held);
+  EXPECT_EQ(port.edges().jump_request_sequence, 1U);
+
+  auto const record = held.to_record(1, 0.0F, 0.0F, std::nullopt);
+  auto const decoded =
+      Game::Command::commander_input_from_json(Game::Command::to_json(record));
+  ASSERT_TRUE(decoded.has_value());
+  auto const replay = CommanderInputSnapshot::from_record(*decoded);
+  EXPECT_TRUE(replay.jump_held);
+  EXPECT_FALSE(replay.jump_pressed);
+
+  port.key_up(Qt::Key_V);
+  EXPECT_FALSE(port.take_snapshot().jump_held);
+}
+
+TEST(CommanderInputPortTest, TapsAndScriptedJumpsDoNotLatchAClimb) {
+  CommanderInputPort port;
+  port.key_down(Qt::Key_V);
+  port.key_up(Qt::Key_V);
+  auto const tap = port.take_snapshot();
+  EXPECT_TRUE(tap.jump_pressed);
+  EXPECT_FALSE(tap.jump_held);
+  port.request_jump();
+  auto const scripted = port.take_snapshot();
+  EXPECT_TRUE(scripted.jump_pressed);
+  EXPECT_FALSE(scripted.jump_held);
+  EXPECT_FALSE(port.take_snapshot().has_pending_edge());
+}
+
 TEST(CommanderInputPortTest, ReleaseAllDiscardsEveryPendingEdge) {
   CommanderInputPort port;
   port.key_down(Qt::Key_W);
   port.primary_action_down();
-  port.request_jump();
+  port.key_down(Qt::Key_V);
   port.request_dodge();
   port.secondary_action_down();
 
@@ -138,6 +177,7 @@ TEST(CommanderInputPortTest, ReleaseAllDiscardsEveryPendingEdge) {
   EXPECT_FALSE(port.held().forward);
   EXPECT_FALSE(port.held().primary_action);
   EXPECT_FALSE(port.held().secondary_action);
+  EXPECT_FALSE(port.held().jump_held);
   EXPECT_EQ(port.edges().primary_dropped_sequence, 1U);
   EXPECT_EQ(port.edges().jump_refused_sequence, 1U);
   EXPECT_EQ(port.edges().dodge_refused_sequence, 1U);

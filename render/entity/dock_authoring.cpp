@@ -23,8 +23,8 @@ using MarketLot::k_half;
 
 using Dock::k_keel;
 using Dock::k_quay;
-constexpr float k_shed_front = -0.18F;
-constexpr float k_shed_height = 0.92F;
+using MarketLot::k_shed_front;
+using MarketLot::k_shed_height;
 constexpr float k_wall = 0.08F;
 constexpr QVector3D k_void{0.11F, 0.095F, 0.08F};
 constexpr QVector3D k_rope{0.52F, 0.43F, 0.28F};
@@ -273,9 +273,9 @@ private:
                        PantileRoof{.x0 = -k_half,
                                    .x1 = right,
                                    .eave_y = top,
-                                   .front_z = k_shed_front + 0.10F,
-                                   .rear_z = -k_half - 0.03F,
-                                   .rise = 0.30F,
+                                   .front_z = MarketLot::k_shed_roof_front,
+                                   .rear_z = MarketLot::k_roof_rear,
+                                   .rise = MarketLot::k_shed_rise,
                                    .tile = m_look.tile,
                                    .tile_light = m_look.tile_light,
                                    .tile_dark = m_look.tile_dark,

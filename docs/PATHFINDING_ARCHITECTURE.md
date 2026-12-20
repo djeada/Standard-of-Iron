@@ -144,6 +144,10 @@ the last reachable one is kept. On a 1,000-unit battle this took the cavalry
 from up to eight sharp heading reversals per approach down to the two or three
 the trees actually force.
 
+The first leg can lead away from the destination when the only way out is
+a ramp or a gate behind the unit. The planner keeps that detour until the
+follower finds a walkable shortcut.
+
 ## Moving a group
 
 A group order plans one shared corridor when its members start and finish in
@@ -259,8 +263,11 @@ the same ladder on the ordinary clock.
    Waiting for traffic alone cannot abandon an order.
 
 A replan preserves the time already spent pinned. Real route progress resets
-the ladder. The separate one-second displacement sample feeds diagnostics
-and the AI. Formation width and compression still belong to traversal layout.
+the ladder. A moving formation slot can stay the same distance ahead for an
+entire march. For these slots the motor projects the accepted step onto the
+route direction. Stall recovery and movement traces use that same measurement.
+The separate one-second displacement sample feeds diagnostics and the AI.
+Formation width and compression still belong to traversal layout.
 
 ### Showing movement
 
@@ -295,6 +302,45 @@ either side he goes around. Units with solid bodies (elephants, engines, wagons)
 and the boulders stacked over a ramp come from `rigid_bodies.h`, which the camera
 and the bow ask too. `rpg_obstacle_slide` and `rpg_close_quarters` in the Arena
 hold this behaviour in place.
+
+### Traversing ledges in RPG mode
+
+`JumpPressed` is one takeoff request. `JumpHeld` keeps the hands reaching
+and allows a new vault, climb or gap jump when the terrain calls for it.
+Neither replay nor key repeat creates extra presses. Older recordings only
+set the press bit. Only a directly controlled commander gets these moves.
+
+`commander_jump.cpp` uses the approach velocity and the normal flight
+integrator to check a gap as the commander reaches the edge. A held jump
+needs an unobstructed arc to a stable landing within 0.90 m below takeoff.
+It never snaps the player onto a target. Steering and collision still run
+through the motor. Walking off a lip gives 0.12 seconds of late takeoff.
+The existing 0.20 second movement buffer also covers the end of a pull-up.
+
+`commander_traversal.cpp` checks the landing against `LedGround`, gates and
+rigid bodies. It can vault narrow cover up to 1.20 m high, scramble onto a
+shelf, climb a parapet or pull up to a roof. A standing climb can rise
+3.35 m. A running approach gives 20% more launch speed and a wall step
+up to 3.95 m. A mid-air catch reaches 1.45 m above the feet, or 2.95 m
+during a rising running approach. Holding Jump extends the catch past the
+apex until the downward speed exceeds the standing jump's launch speed.
+
+Homes, tenements, dock sheds and porticos share their roof profiles with
+the renderer, camera and bow. Cart loads, canvas covers and broken walls
+provide flat footholds at their drawn heights. Narrow columns stay solid.
+Small details such as chimneys have no separate foothold.
+
+A climb costs the usual jump plus 8 stamina per metre of ascent. Catching
+a ledge in flight only charges for the remaining climb. Dodge releases a
+grip before the feet cross the lip. Stagger or loss of support can also
+break the climb. Steering away and pressing Jump during a high climb spends
+one jump to spring away. Low vaults preserve speed while moving forward.
+
+The temporary `CommanderClimbComponent` records one crossing. It disappears
+on release or landing. The ordinary foot offset carries roof height and the
+existing wall walker carries deck height. No building changes its grid
+passability. Releasing control on a roof uses the same ground recovery as
+other obstructed positions, then the commander drops to street level.
 
 ## Changing movement safely
 

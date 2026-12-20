@@ -2,16 +2,19 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
+#include <cstdint>
+#include <optional>
 
 #include "game/map/bridge_geometry.h"
 #include "game/map/scatter/world_prop_clearance_index.h"
 #include "game/map/shoreline.h"
 #include "game/map/terrain.h"
 #include "game/map/terrain_service.h"
+#include "gate_service.h"
 #include "nav_grid.h"
 #include "pathfinding.h"
 #include "systems/building_collision_registry.h"
+#include "systems/building_roof.h"
 
 namespace Game::Systems::LedGround {
 
@@ -42,13 +45,38 @@ auto height_map() -> const Game::Map::TerrainHeightMap* {
   return service != nullptr ? service->get_height_map() : nullptr;
 }
 
-auto building_depth(float x, float z, float radius) -> float {
-  float deepest = 0.0F;
-  Pathfinding::building_collisions().for_each_solid_body_near(
-      x, z, radius, [&](const BuildingBodyBox& body) {
-        deepest = std::max(deepest, body.overlap_depth(x, z, radius));
-      });
-  return deepest;
+// A quay has a shed at its back. Only that part of the lot has a facade.
+void meet_building(const BuildingFootprint& lot,
+                   const BuildingBodyBox& body,
+                   float x,
+                   float z,
+                   float radius,
+                   float reach,
+                   Contact& met) {
+  float const depth = body.overlap_depth(x, z, radius);
+  if (depth <= 0.0F) {
+    return;
+  }
+  auto const& roof = lot.roof;
+  if (roof.eave <= 0.0F) {
+    met.depth = std::max(met.depth, depth);
+    return;
+  }
+  float const foundation = surface_height(lot.center_x, lot.center_z);
+  float const top = foundation + building_roof_height(lot, x, z);
+  if (roof.dock && reach < foundation + roof.eave) {
+    auto const local = body.into_body(x - lot.center_x, z - lot.center_z);
+    float const overlap = radius + (roof.ridge + roof.half_run) - local.z;
+    met.depth = std::max(met.depth, std::min(depth, overlap));
+  }
+  if (top > reach) {
+    met.depth = std::max(met.depth, depth);
+    return;
+  }
+  // The shoulder can overlap the eave before the feet cross its edge.
+  if (depth >= radius) {
+    met.support = std::max(met.support, top);
+  }
 }
 
 void meet_bridge_rails(const Game::Map::TerrainHeightMap& map,
@@ -102,9 +130,21 @@ auto surface_height(float x, float z) -> float {
   return service != nullptr ? service->resolve_surface_world_y(x, z, 0.0F, 0.0F) : 0.0F;
 }
 
-auto contact(float x, float z, float radius, float feet) -> Contact {
+auto contact(float x, float z, float radius, float feet, std::uint64_t climbing_wall)
+    -> Contact {
   float const ground = surface_height(x, z);
-  Contact met{.depth = building_depth(x, z, radius), .support = ground};
+  Contact met{.support = ground};
+  Pathfinding::building_collisions().for_each_blocker_near(
+      x, z, radius, [&](const BuildingFootprint& lot) {
+        if (climbing_wall != 0 && lot.entity_id == climbing_wall && lot.wall_link &&
+            !lot.wall_gate) {
+          return;
+        }
+        BuildingCollisionRegistry::for_each_solid_body(
+            lot, [&](const BuildingBodyBox& body) {
+              meet_building(lot, body, x, z, radius, feet + k_step_height, met);
+            });
+      });
   if (auto const props = Game::Map::shared_world_prop_clearance_index();
       props != nullptr) {
     auto const prop = props->footing(x, z, radius, (feet - ground) + k_step_height);
@@ -117,6 +157,32 @@ auto contact(float x, float z, float radius, float feet) -> Contact {
         std::max(met.depth, Game::Map::open_water_depth(*map, x, z, k_shallows));
   }
   return met;
+}
+
+auto ledge_height(float x,
+                  float z,
+                  float radius,
+                  float feet,
+                  float max_rise,
+                  std::uint64_t climbing_wall) -> std::optional<float> {
+  if (auto const* grid = NavGrid::get_pathfinder()) {
+    auto const cells = grid->cells_covering(x, z, radius, radius);
+    if (cells.min_x < 0 || cells.max_x >= grid->grid_width() || cells.min_z < 0 ||
+        cells.max_z >= grid->grid_height()) {
+      return std::nullopt;
+    }
+  }
+  for (auto const& gate : GateService::blockers()) {
+    if (gate.contains(x, z)) {
+      return std::nullopt;
+    }
+  }
+  float const reach = feet + max_rise;
+  auto const met = contact(x, z, radius, reach - k_step_height, climbing_wall);
+  if (met.depth > 0.0F || met.support > reach) {
+    return std::nullopt;
+  }
+  return met.support;
 }
 
 auto slope_at(float x, float z) -> Slope {

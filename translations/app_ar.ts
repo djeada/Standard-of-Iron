@@ -14809,12 +14809,24 @@ Right-click to cancel.</source>
         <translation>عَدْو</translation>
     </message>
     <message>
+        <source>Sprint to jump farther.</source>
+        <translation>اركض لتقفز لمسافة أبعد.</translation>
+    </message>
+    <message>
         <source>Dodge</source>
         <translation>مراوغة</translation>
     </message>
     <message>
+        <source>Let go while climbing.</source>
+        <translation>أفلت قبضتك أثناء التسلّق.</translation>
+    </message>
+    <message>
         <source>Jump</source>
         <translation>قفز</translation>
+    </message>
+    <message>
+        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
+        <translation>تحرّك نحو حاجز منخفض لتقفز فوقه أو نحو حافة لتتسلّقها.</translation>
     </message>
     <message>
         <source>Block</source>
@@ -16107,8 +16119,28 @@ Right-click to cancel.</source>
         <translation>%1  ضربة مضادة</translation>
     </message>
     <message>
-        <source>Jump</source>
-        <translation>قفز</translation>
+        <source>Sprint</source>
+        <translation>عَدْو</translation>
+    </message>
+    <message>
+        <source>Tap to jump or climb</source>
+        <translation>اضغط للقفز أو التسلّق</translation>
+    </message>
+    <message>
+        <source>Hold %1</source>
+        <translation>اضغط مطوّلًا على %1</translation>
+    </message>
+    <message>
+        <source>Move to vault or leap between roofs</source>
+        <translation>تحرّك لتخطّي الحواجز أو القفز بين الأسطح</translation>
+    </message>
+    <message>
+        <source>Steer away to jump off</source>
+        <translation>اتّجه بعيدًا عن الجدار للقفز</translation>
+    </message>
+    <message>
+        <source>Let go</source>
+        <translation>أفلت</translation>
     </message>
     <message>
         <source>%1 m</source>

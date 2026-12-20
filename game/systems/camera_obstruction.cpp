@@ -13,6 +13,7 @@
 
 #include "building_collision_registry.h"
 #include "building_line_of_sight.h"
+#include "building_roof.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/wall_walk_geometry.h"
 #include "game/core/world.h"
@@ -34,6 +35,12 @@ struct PropOccluder {
   float top_y{0.0F};
   float bounding_radius{0.0F};
   bool stem{false};
+  const BuildingFootprint* roof{nullptr};
+
+  [[nodiscard]] auto height_at(const QVector3D& point) const -> float {
+    return roof == nullptr ? top_y
+                           : top_y + building_roof_height(*roof, point.x(), point.z());
+  }
 };
 
 constexpr float k_camera_stem_half_extent = 0.30F;
@@ -74,29 +81,29 @@ public:
         extents.z = std::min(extents.z, k_camera_stem_half_extent);
       }
       auto const frame = Game::Map::world_prop_frame(prop.rotation);
-      float const top_y =
-          terrain.resolve_surface_world_y(world_x, world_z, 0.0F, 0.0F) + height;
-      auto const add = [&](float local_x, float local_z, float half_x, float half_z) {
-        PropOccluder occluder;
-        occluder.x = world_x + (frame.cosine * local_x) - (frame.sine * local_z);
-        occluder.z = world_z + (frame.sine * local_x) + (frame.cosine * local_z);
-        occluder.cosine = frame.cosine;
-        occluder.sine = frame.sine;
-        occluder.half_x = half_x;
-        occluder.half_z = half_z;
-        occluder.top_y = top_y;
-        occluder.bounding_radius = std::hypot(half_x, half_z);
-        occluder.stem = stem;
-        m_max_bounding_radius =
-            std::max(m_max_bounding_radius, occluder.bounding_radius);
-        m_occluders.push_back(occluder);
-      };
+      float const base = terrain.resolve_surface_world_y(world_x, world_z, 0.0F, 0.0F);
+      auto const add =
+          [&](float local_x, float local_z, float half_x, float half_z, float rise) {
+            PropOccluder occluder;
+            occluder.x = world_x + (frame.cosine * local_x) - (frame.sine * local_z);
+            occluder.z = world_z + (frame.sine * local_x) + (frame.cosine * local_z);
+            occluder.cosine = frame.cosine;
+            occluder.sine = frame.sine;
+            occluder.half_x = half_x;
+            occluder.half_z = half_z;
+            occluder.top_y = base + rise;
+            occluder.bounding_radius = std::hypot(half_x, half_z);
+            occluder.stem = stem;
+            m_max_bounding_radius =
+                std::max(m_max_bounding_radius, occluder.bounding_radius);
+            m_occluders.push_back(occluder);
+          };
       // The camera sees the same solid parts the walker stops at. Boxing the
       // whole model would put the pivot inside it and drop the eye into the
       // commander as soon as they walked up to a shrine.
-      auto const boxes = Game::Map::world_prop_walker_boxes(prop.type);
+      auto const boxes = Game::Map::world_prop_footing_boxes(prop.type);
       if (boxes.empty()) {
-        add(0.0F, 0.0F, extents.x, extents.z);
+        add(0.0F, 0.0F, extents.x, extents.z, height);
         continue;
       }
       float const scale = Game::Map::world_prop_render_scale(prop.type) * prop.scale;
@@ -104,7 +111,8 @@ public:
         add((box.min_x + box.max_x) * 0.5F * scale,
             (box.min_z + box.max_z) * 0.5F * scale,
             (box.max_x - box.min_x) * 0.5F * scale,
-            (box.max_z - box.min_z) * 0.5F * scale);
+            (box.max_z - box.min_z) * 0.5F * scale,
+            box.top > 0.0F ? box.top * scale : height);
       }
     }
 
@@ -205,6 +213,31 @@ auto prop_entry_fraction(const PropOccluder& occluder,
   if (!span.has_value()) {
     return 1.0F;
   }
+  // Sample only the part inside the facade. A pitched roof can meet the
+  // boom at its ridge even with a clear view over both eaves.
+  if (occluder.roof != nullptr) {
+    // At arm's length the pivot may be inside the lens padding. The
+    // camera is still free to pull back away from the face.
+    if ((std::abs(local.start_x) > occluder.half_x &&
+         local.start_x * local.delta_x > 0.0F) ||
+        (std::abs(local.start_z) > occluder.half_z &&
+         local.start_z * local.delta_z > 0.0F)) {
+      return 1.0F;
+    }
+    constexpr float k_probe_spacing = 0.08F;
+    float const distance = delta.length() * (span->exit - span->enter);
+    int const count =
+        std::max(1, static_cast<int>(std::ceil(distance / k_probe_spacing)));
+    for (int i = 0; i <= count; ++i) {
+      float const t = std::lerp(
+          span->enter, span->exit, static_cast<float>(i) / static_cast<float>(count));
+      auto const point = pivot + delta * t;
+      if (point.y() <= occluder.height_at(point) + radius) {
+        return t;
+      }
+    }
+    return 1.0F;
+  }
   float t_enter = span->enter;
   float t_exit = span->exit;
 
@@ -242,7 +275,8 @@ auto overlaps(const PropOccluder& occluder,
               const QVector3D& point,
               const LocalPoint& local,
               float radius) -> bool {
-  return point.y() <= occluder.top_y && std::abs(local.x) < occluder.half_x + radius &&
+  return point.y() <= occluder.height_at(point) &&
+         std::abs(local.x) < occluder.half_x + radius &&
          std::abs(local.z) < occluder.half_z + radius;
 }
 
@@ -280,12 +314,12 @@ auto gate_tower_occluders(const BuildingFootprint& gate,
 }
 
 template <typename Fn>
-void for_each_wall_crest(const CameraObstructionField& field,
-                         float min_x,
-                         float max_x,
-                         float min_z,
-                         float max_z,
-                         Fn&& fn) {
+void for_each_building_top(const CameraObstructionField& field,
+                           float min_x,
+                           float max_x,
+                           float min_z,
+                           float max_z,
+                           Fn&& fn) {
   if (field.buildings == nullptr || field.terrain == nullptr ||
       !field.terrain->is_initialized()) {
     return;
@@ -297,7 +331,7 @@ void for_each_wall_crest(const CameraObstructionField& field,
       min_z - pad,
       max_z + pad,
       [&](const BuildingFootprint& building) {
-        if (!building.blocks_navigation || !building.wall_link) {
+        if (!building.blocks_navigation || !has_finite_top(building)) {
           return;
         }
         float const reach =
@@ -309,6 +343,19 @@ void for_each_wall_crest(const CameraObstructionField& field,
             building.body_center_x - reach > max_x ||
             building.body_center_z + reach < min_z ||
             building.body_center_z - reach > max_z) {
+          return;
+        }
+        if (building.roof.eave > 0.0F) {
+          auto const body = body_box_of(building);
+          fn(PropOccluder{.x = body.center_x,
+                          .z = body.center_z,
+                          .cosine = body.cosine,
+                          .sine = -body.sine,
+                          .half_x = body.half_x,
+                          .half_z = body.half_z,
+                          .top_y = field.terrain->resolve_surface_world_y(
+                              building.center_x, building.center_z, 0.0F, 0.0F),
+                          .roof = &building});
           return;
         }
         if (!building.wall_gate) {
@@ -340,37 +387,44 @@ void for_each_wall_crest(const CameraObstructionField& field,
       });
 }
 
-auto walls_are_crest_limited(const CameraObstructionField& field) -> bool {
+auto has_building_heights(const CameraObstructionField& field) -> bool {
   return field.terrain != nullptr && field.terrain->is_initialized();
 }
 
 } // namespace
 
+auto building_clear_fraction(const CameraObstructionField& field,
+                             const QVector3D& pivot,
+                             const QVector3D& eye) -> float {
+  float clear = 1.0F;
+  bool const height_limited = has_building_heights(field);
+  if (field.buildings != nullptr) {
+    clear = first_building_body_intersection_fraction(
+        *field.buildings, pivot, eye, field.radius, 0, height_limited);
+  }
+  if (clear <= 0.0F || !height_limited) {
+    return clear;
+  }
+  for_each_building_top(
+      field,
+      std::min(pivot.x(), eye.x()),
+      std::max(pivot.x(), eye.x()),
+      std::min(pivot.z(), eye.z()),
+      std::max(pivot.z(), eye.z()),
+      [&](const PropOccluder& wall) {
+        clear = std::min(clear, prop_entry_fraction(wall, pivot, eye, field.radius));
+      });
+
+  return clear;
+}
+
 auto camera_boom_clear_fraction(const CameraObstructionField& field,
                                 const QVector3D& pivot,
                                 const QVector3D& eye) -> float {
-  float clear = 1.0F;
-  bool const crest_limited = walls_are_crest_limited(field);
-  if (field.buildings != nullptr) {
-    clear = first_building_body_intersection_fraction(
-        *field.buildings, pivot, eye, field.radius, 0, crest_limited);
-  }
-  if (clear <= 0.0F) {
-    return 0.0F;
-  }
-  if (!crest_limited) {
+  float clear = building_clear_fraction(field, pivot, eye);
+  if (clear <= 0.0F || !has_building_heights(field)) {
     return clear;
   }
-  for_each_wall_crest(field,
-                      std::min(pivot.x(), eye.x()),
-                      std::max(pivot.x(), eye.x()),
-                      std::min(pivot.z(), eye.z()),
-                      std::max(pivot.z(), eye.z()),
-                      [&](const PropOccluder& wall) {
-                        clear = std::min(
-                            clear, prop_entry_fraction(wall, pivot, eye, field.radius));
-                      });
-
   auto const& index = prop_occluders(*field.terrain);
   index.for_each_near(
       std::min(pivot.x(), eye.x()),
@@ -391,7 +445,7 @@ auto camera_see_over_top_under(const CameraObstructionField& field,
                                const QVector3D& pivot,
                                const QVector3D& eye) -> std::optional<float> {
   std::optional<float> top;
-  if (!walls_are_crest_limited(field)) {
+  if (!has_building_heights(field)) {
     return top;
   }
   prop_occluders(*field.terrain)
@@ -416,13 +470,15 @@ auto camera_see_over_top_under(const CameraObstructionField& field,
 auto camera_body_clearance(const CameraObstructionField& field,
                            const QVector3D& point) -> float {
   float clearance = std::numeric_limits<float>::max();
-  bool const crest_limited = walls_are_crest_limited(field);
+  bool const height_limited = has_building_heights(field);
   if (field.buildings != nullptr) {
-    clearance = nearest_building_body_clearance(*field.buildings, point, crest_limited);
+    clearance =
+        nearest_building_body_clearance(*field.buildings, point, height_limited);
   }
 
   auto measure = [&](const PropOccluder& occluder) {
-    if (point.y() > occluder.top_y || occluder.top_y <= field.see_over_below_y) {
+    if (point.y() > occluder.height_at(point) ||
+        (occluder.roof == nullptr && occluder.top_y <= field.see_over_below_y)) {
       return;
     }
     LocalPoint const local = to_local(occluder, point);
@@ -436,8 +492,8 @@ auto camera_body_clearance(const CameraObstructionField& field,
     }
     clearance = std::min(clearance, distance);
   };
-  if (crest_limited) {
-    for_each_wall_crest(field, point.x(), point.x(), point.z(), point.z(), measure);
+  if (height_limited) {
+    for_each_building_top(field, point.x(), point.x(), point.z(), point.z(), measure);
     auto const& index = prop_occluders(*field.terrain);
     index.for_each_near(point.x(), point.x(), point.z(), point.z(), measure);
   }
@@ -447,10 +503,10 @@ auto camera_body_clearance(const CameraObstructionField& field,
 auto camera_depenetrated_point(const CameraObstructionField& field,
                                const QVector3D& point) -> QVector3D {
   QVector3D resolved = point;
-  bool const crest_limited = walls_are_crest_limited(field);
+  bool const height_limited = has_building_heights(field);
   auto push_out = [&](const PropOccluder& occluder) {
     LocalPoint local = to_local(occluder, resolved);
-    if (occluder.top_y <= field.see_over_below_y ||
+    if ((occluder.roof == nullptr && occluder.top_y <= field.see_over_below_y) ||
         !overlaps(occluder, resolved, local, field.radius)) {
       return;
     }
@@ -472,14 +528,15 @@ auto camera_depenetrated_point(const CameraObstructionField& field,
 
     if (field.buildings != nullptr) {
       QVector3D const cleared = depenetrate_from_building_bodies(
-          *field.buildings, resolved, field.radius, crest_limited);
+          *field.buildings, resolved, field.radius, height_limited);
       resolved.setX(cleared.x());
       resolved.setZ(cleared.z());
     }
 
-    if (crest_limited) {
+    if (height_limited) {
       QVector3D const probe = resolved;
-      for_each_wall_crest(field, probe.x(), probe.x(), probe.z(), probe.z(), push_out);
+      for_each_building_top(
+          field, probe.x(), probe.x(), probe.z(), probe.z(), push_out);
       prop_occluders(*field.terrain)
           .for_each_near(probe.x(), probe.x(), probe.z(), probe.z(), push_out);
     }

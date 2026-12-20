@@ -6,11 +6,18 @@
 
 #include "app/commander/commander_control_controller.h"
 #include "app/commander/commander_mode_coordinator.h"
+#include "game/command/command_handlers.h"
 #include "game/commander/commander_defence.h"
+#include "game/core/commander_climb.h"
 #include "game/core/component_commander.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
+#include "game/systems/building_collision_registry.h"
 #include "game/systems/commander_system.h"
+#include "game/systems/movement/body_contact_system.h"
+#include "game/systems/movement/movement_pipeline.h"
+#include "game/systems/movement/route_follow_system_gate.h"
+#include "game/systems/navigation/nav_grid.h"
 #include "game/systems/stamina_system.h"
 #include "scene/camera.h"
 
@@ -267,6 +274,91 @@ TEST_F(CommanderModeResourcesTest, AHandoffLeavesNoAirborneStateToCutTheNextJump
     EXPECT_FALSE(data->dive_attack_active)
         << "a stale dive shortens the next jump; entering=" << entering;
   }
+}
+
+TEST_F(CommanderModeResourcesTest, AColumnBelowCannotPushSomeoneOffAClimbOrRoof) {
+  Game::Session::ScopedSession const scope(session);
+  Game::Systems::NavGrid::initialize(32, 32);
+  auto& world = session.world();
+  ASSERT_TRUE(coordinator.enter_commander_control_mode(context()).entered);
+  auto* horse = world.create_entity();
+  horse->add_component<Engine::Core::TransformComponent>(0.1F, 0.0F, 0.0F);
+  auto* unit = horse->add_component<Engine::Core::UnitComponent>();
+  unit->health = 100;
+  unit->owner_id = 1;
+  unit->spawn_type = Game::Units::SpawnType::HorseArcher;
+  horse->add_component<Engine::Core::MovementComponent>();
+  horse->add_component<Engine::Core::MovementFactsComponent>()->desired.valid = true;
+
+  Game::Systems::BodyContactSystem contact;
+  auto* data = commander->get_component<Engine::Core::CommanderComponent>();
+  commander->add_component<Engine::Core::CommanderClimbComponent>();
+  data->jump_active = true;
+  data->jump_height_offset = 0.3F;
+  contact.update(&world, 0.05F);
+  EXPECT_EQ(contact.diagnostics().pairs_resolved, 0U);
+
+  commander->remove_component<Engine::Core::CommanderClimbComponent>();
+  data->jump_active = false;
+  data->jump_height_offset = 3.0F;
+  contact.update(&world, 0.05F);
+  EXPECT_EQ(contact.diagnostics().pairs_resolved, 0U);
+  EXPECT_FLOAT_EQ(
+      commander->get_component<Engine::Core::TransformComponent>()->position.x, 0.0F);
+
+  data->jump_height_offset = 0.0F;
+  contact.update(&world, 0.05F);
+  EXPECT_EQ(contact.diagnostics().pairs_resolved, 1U);
+}
+
+TEST_F(CommanderModeResourcesTest, ReleasingALedgeClearsTheFacadeBeforeFalling) {
+  Game::Session::ScopedSession const scope(session);
+  Game::Systems::NavGrid::initialize(32, 32);
+  auto& world = session.world();
+  auto const id = commander->get_id();
+  session.building_collision().register_building(world.create_entity()->get_id(),
+                                                 "house",
+                                                 0.0F,
+                                                 0.0F,
+                                                 1,
+                                                 {.width = 4.0F, .depth = 4.0F});
+  commander->get_component<Engine::Core::UnitComponent>()->speed = 2.0F;
+  ASSERT_TRUE(coordinator.enter_commander_control_mode(context()).entered);
+  auto* data = commander->get_component<Engine::Core::CommanderComponent>();
+  data->jump_active = true;
+  data->jump_height_offset = 3.0F;
+  commander->add_component<Engine::Core::CommanderClimbComponent>()->progress = 0.8F;
+  Game::Command::handlers::apply_commander_ability(
+      world,
+      {.commander = id,
+       .ability = Game::Command::CommanderAbility::FlagRally,
+       .target = QVector3D(7.0F, 0.0F, 0.0F)});
+  ASSERT_TRUE(data->fpv_controlled);
+  EXPECT_FALSE(data->flag_rally_in_progress);
+  static_cast<void>(coordinator.exit_commander_control_mode(context()));
+  EXPECT_FALSE(data->fpv_controlled);
+  EXPECT_FALSE(world.has<Engine::Core::CommanderClimbComponent>(id));
+  auto const on_ground = [&] {
+    auto const& pos = world.try_get<Engine::Core::TransformComponent>(id)->position;
+    return Game::Systems::is_movement_point_allowed({pos.x, 0.0F, pos.z}, *commander);
+  };
+  ASSERT_FALSE(on_ground());
+  Game::Systems::CommanderSystem commands;
+  Game::Systems::MovementPipeline movement;
+  bool fell = false;
+  for (int tick = 0; tick < 100; ++tick) {
+    movement.update(&world, 0.05F);
+    commands.update(&world, 0.05F);
+    if (!on_ground()) {
+      EXPECT_FLOAT_EQ(data->jump_height_offset, 3.0F);
+      EXPECT_FALSE(data->jump_active);
+    }
+    fell |= data->jump_active;
+  }
+  EXPECT_TRUE(on_ground());
+  EXPECT_TRUE(fell);
+  EXPECT_FALSE(data->jump_active);
+  EXPECT_FLOAT_EQ(data->jump_height_offset, 0.0F);
 }
 
 TEST_F(CommanderModeResourcesTest, CombatTimersHaveOneSimulationOwnerInBothModes) {

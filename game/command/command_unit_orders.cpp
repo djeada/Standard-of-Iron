@@ -12,6 +12,7 @@
 #include "../systems/movement/order_service.h"
 #include "../systems/movement/queued_move_system.h"
 #include "../systems/navigation/gate_service.h"
+#include "../systems/navigation/led_ground.h"
 #include "../systems/raft_system.h"
 #include "../systems/rockfall_system.h"
 #include "../systems/squad_service.h"
@@ -305,7 +306,13 @@ void apply_commander_ability(World& world, const UseCommanderAbility& order) {
     commander->rally_requested = true;
     return;
   case CommanderAbility::FlagRally: {
-    if (commander->flag_rally_in_progress) {
+    // A flag order gives the body to the ground motor until it plants.
+    auto const* walker =
+        world.try_get<Engine::Core::WallWalkerComponent>(order.commander);
+    bool const raised =
+        commander->jump_active || (walker && walker->aloft()) ||
+        commander->jump_height_offset > Game::Systems::LedGround::k_step_height;
+    if (commander->flag_rally_in_progress || (commander->fpv_controlled && raised)) {
       return;
     }
     const std::vector<EntityID> subject{order.commander};

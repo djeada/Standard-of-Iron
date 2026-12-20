@@ -22,7 +22,9 @@ void read_ability(Entity* entity, const QJsonObject& json);
 void write_status(const Entity* entity, QJsonObject& entity_obj);
 void read_status(Entity* entity, const QJsonObject& json);
 
-void write_commander(const Entity* entity, QJsonObject& entity_obj);
+void write_commander(const Entity* entity,
+                     QJsonObject& entity_obj,
+                     bool replay_checkpoint = false);
 void read_commander(Entity* entity, const QJsonObject& json);
 
 void write_economy(const Entity* entity, QJsonObject& entity_obj);

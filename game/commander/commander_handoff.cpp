@@ -3,9 +3,11 @@
 #include <algorithm>
 
 #include "game/commander/commander_entity_access.h"
+#include "game/core/commander_climb.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/systems/movement/order_service.h"
+#include "game/systems/navigation/led_ground.h"
 
 namespace Game::Commander {
 namespace {
@@ -27,8 +29,11 @@ void settle_body_on_handoff(Engine::Core::CommanderComponent& data) {
   data.break_combo();
   data.jump_active = false;
   data.jump_phase = 0.0F;
-  data.jump_height_offset = 0.0F;
-
+  // Hand a roof back to the ground motor at its real height. Once the
+  // footprint is clear the commander system will let the body fall.
+  if (data.jump_height_offset <= Game::Systems::LedGround::k_step_height) {
+    data.jump_height_offset = 0.0F;
+  }
   data.airborne_velocity = 0.0F;
   data.dive_attack_active = false;
   data.dodge_active = false;
@@ -87,8 +92,9 @@ void begin_control(Engine::Core::Entity& commander) {
           commander.get_component<Engine::Core::CommanderComponent>()) {
     commander_data->rally_requested = false;
     commander_data->rally_requires_manual_trigger = true;
+    bool const resuming = commander_data->fpv_controlled;
     commander_data->fpv_controlled = true;
-    if (!preserve_advanced_action) {
+    if (!preserve_advanced_action && !resuming) {
       settle_body_on_handoff(*commander_data);
     }
   }
@@ -149,6 +155,7 @@ void end_control(Engine::Core::World* world,
     return;
   }
 
+  world->remove<Engine::Core::CommanderClimbComponent>(controlled_commander_id);
   cancel_held_bow_draw(*commander);
   auto const* existing_action =
       commander->get_component<Engine::Core::RpgCommanderActionComponent>();

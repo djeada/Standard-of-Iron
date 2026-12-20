@@ -14870,12 +14870,24 @@ Right-click to cancel.</source>
         <translation>Koş</translation>
     </message>
     <message>
+        <source>Sprint to jump farther.</source>
+        <translation>Daha uzağa sıçramak için koş.</translation>
+    </message>
+    <message>
         <source>Dodge</source>
         <translation>Sıyrıl</translation>
     </message>
     <message>
+        <source>Let go while climbing.</source>
+        <translation>Tırmanırken tutunduğun yeri bırak.</translation>
+    </message>
+    <message>
         <source>Jump</source>
         <translation>Sıçra</translation>
+    </message>
+    <message>
+        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
+        <translation>Üzerinden atlamak için alçak bir engele, tırmanmak için bir çıkıntıya doğru ilerle.</translation>
     </message>
     <message>
         <source>Heavy attack</source>
@@ -16072,8 +16084,28 @@ Right-click to cancel.</source>
         <translation>%1  KARŞILIK VER</translation>
     </message>
     <message>
-        <source>Jump</source>
-        <translation>Sıçra</translation>
+        <source>Sprint</source>
+        <translation>Koş</translation>
+    </message>
+    <message>
+        <source>Tap to jump or climb</source>
+        <translation>Sıçramak veya tırmanmak için dokun</translation>
+    </message>
+    <message>
+        <source>Hold %1</source>
+        <translation>%1 basılı tut</translation>
+    </message>
+    <message>
+        <source>Move to vault or leap between roofs</source>
+        <translation>İlerlerken engelleri aş veya çatılar arasında atla</translation>
+    </message>
+    <message>
+        <source>Steer away to jump off</source>
+        <translation>Atlamak için duvardan uzağa yönel</translation>
+    </message>
+    <message>
+        <source>Let go</source>
+        <translation>Bırak</translation>
     </message>
     <message>
         <source>%1 m</source>

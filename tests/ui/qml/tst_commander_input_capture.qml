@@ -18,6 +18,7 @@ TestCase {
         id: commanderStub
         property int down: 0
         property int up: 0
+        property int lastKey: 0
         property int releasedAll: 0
         property bool equipment_open: false
         property bool locked: false
@@ -58,10 +59,12 @@ TestCase {
         }
 
         function key_down(key, modifiers) {
+            lastKey = key;
             down++;
         }
 
         function key_up(key, modifiers) {
+            lastKey = key;
             up++;
         }
 
@@ -81,6 +84,7 @@ TestCase {
         windowState.simulation_suspended = false;
         commanderStub.down = 0;
         commanderStub.up = 0;
+        commanderStub.lastKey = 0;
         commanderStub.releasedAll = 0;
         commanderStub.equipment_open = false;
         commanderStub.locked = false;
@@ -136,6 +140,40 @@ TestCase {
         verify(input.perform_action("commander.heavy_action", key));
         verify(input.perform_action("commander.heavy_action", repeat));
         compare(commanderStub.heavy, 1);
+    }
+
+    function test_rebound_jump_holds_until_the_last_release() {
+        var action = "commander.jump";
+        var key = {
+            "key": Qt.Key_X,
+            "modifiers": Qt.ShiftModifier,
+            "isAutoRepeat": false
+        };
+        var second = Object.assign({}, key, {
+                "key": Qt.Key_V
+            });
+        var repeat = Object.assign({}, key, {
+                "isAutoRepeat": true
+            });
+        verify(input.perform_action(action, key));
+        compare(commanderStub.lastKey, Qt.Key_V);
+        verify(input.handle_key_released(repeat));
+        verify(input.perform_action(action, repeat));
+        verify(input.perform_action(action, second));
+        compare(commanderStub.down, 1);
+        key.modifiers = Qt.NoModifier;
+        verify(input.handle_key_released(key));
+        compare(commanderStub.up, 0);
+        verify(input.handle_key_released(second));
+        compare(commanderStub.up, 1);
+        compare(commanderStub.lastKey, Qt.Key_V);
+        verify(input.perform_action(action, key));
+        windowState.simulation_suspended = true;
+        compare(commanderStub.releasedAll, 1);
+        windowState.simulation_suspended = false;
+        verify(input.perform_action(action, repeat));
+        compare(commanderStub.down, 2);
+        verify(!input.handle_key_released(key));
     }
 
     function test_side_button_can_dodge() {

@@ -50,7 +50,7 @@ auto Serialization::serialize_entity(const Entity* entity,
   write_movement(entity, entity_obj, replay_checkpoint);
   EntityCodec::write_combat(entity, entity_obj);
   EntityCodec::write_ability(entity, entity_obj);
-  EntityCodec::write_commander(entity, entity_obj);
+  EntityCodec::write_commander(entity, entity_obj, replay_checkpoint);
   EntityCodec::write_status(entity, entity_obj);
   EntityCodec::write_structures(entity, entity_obj);
   EntityCodec::write_economy(entity, entity_obj);

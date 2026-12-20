@@ -398,9 +398,12 @@ void Renderer::collect_unit_entries(Engine::Core::World& world,
       entry.movement = cached.movement;
       entry.motion = entity->get_component<Engine::Core::MotionPresentationComponent>();
 
-      QVector3D const unit_pos(cached.transform->position.x,
-                               cached.transform->position.y,
-                               cached.transform->position.z);
+      QVector3D unit_pos(cached.transform->position.x,
+                         cached.transform->position.y,
+                         cached.transform->position.z);
+      if (creature_presentation != nullptr && creature_presentation->fpv_controlled) {
+        unit_pos.setY(unit_pos.y() + creature_presentation->jump_height_offset);
+      }
       float const cull_radius = std::max(
           get_unit_cull_radius(*unit_comp, *cached.transform),
           published_soldier_extent(world,

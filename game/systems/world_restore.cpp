@@ -64,7 +64,6 @@ void rebuild_building_collisions(Engine::Core::World* world) {
        world->view<Engine::Core::BuildingComponent,
                    Engine::Core::UnitComponent,
                    Engine::Core::TransformComponent>()) {
-    (void)building;
     if (unit.health <= 0 ||
         world->has<Engine::Core::PendingRemovalComponent>(entity_id)) {
 
@@ -76,7 +75,8 @@ void rebuild_building_collisions(Engine::Core::World* world) {
                                transform.position.x,
                                transform.position.z,
                                unit.owner_id,
-                               transform.rotation.y);
+                               transform.rotation.y,
+                               &building);
     if (unit.spawn_type == Game::Units::SpawnType::Barracks &&
         unit.nation_id == Game::Systems::NationID::IronSepulcher) {
       registry.set_barracks_guise(entity_id, true, transform.rotation.y);

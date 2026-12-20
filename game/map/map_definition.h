@@ -22,6 +22,7 @@
 #include "bridge_geometry.h"
 #include "environment_lighting.h"
 #include "terrain_features.h"
+#include "world_prop_geometry.h"
 
 namespace Game::Map {
 
@@ -711,7 +712,19 @@ struct WorldPropSolidBox {
   float min_z{0.0F};
   float max_x{0.0F};
   float max_z{0.0F};
+  // Zero keeps a narrow post or an unmodelled top solid at every height.
+  float top{0.0F};
 };
+
+inline constexpr std::array<WorldPropSolidBox, 7> k_ruin_solids{{
+    {-0.66F, -0.52F, 0.24F, -0.28F},
+    {0.12F, 0.14F, 0.52F, 0.52F, Props::k_ruin_cap},
+    {-0.76F, -0.23F, -0.33F, 0.16F},
+    {0.33F, -0.17F, 0.72F, 0.16F},
+    {-0.34F, 0.26F, -0.06F, 0.56F},
+    {-0.90F, 0.40F, -0.70F, 0.55F},
+    {0.62F, 0.32F, 0.82F, 0.46F},
+}};
 
 // The parts of a model that stand taller than a step, for a body that is walked
 // by hand. Steps, rubble and the gaps between columns are open to it, where the
@@ -719,15 +732,6 @@ struct WorldPropSolidBox {
 // entry are compact enough that their box is the model.
 [[nodiscard]] inline auto
 world_prop_walker_boxes(WorldProp::Type type) -> std::span<const WorldPropSolidBox> {
-  static constexpr std::array<WorldPropSolidBox, 7> k_ruins{{
-      {-0.66F, -0.52F, 0.24F, -0.28F},
-      {0.12F, 0.14F, 0.52F, 0.52F},
-      {-0.76F, -0.23F, -0.33F, 0.16F},
-      {0.33F, -0.17F, 0.72F, 0.16F},
-      {-0.34F, 0.26F, -0.06F, 0.56F},
-      {-0.90F, 0.40F, -0.70F, 0.55F},
-      {0.62F, 0.32F, 0.82F, 0.46F},
-  }};
   static constexpr std::array<WorldPropSolidBox, 1> k_magic_shrine{
       {{-0.70F, -0.70F, 0.70F, 0.70F}}};
   static constexpr std::array<WorldPropSolidBox, 1> k_mausoleum{
@@ -736,7 +740,7 @@ world_prop_walker_boxes(WorldProp::Type type) -> std::span<const WorldPropSolidB
       {{-1.10F, -0.22F, 1.10F, 0.22F}}};
   switch (type) {
   case WorldProp::Type::Ruins:
-    return k_ruins;
+    return k_ruin_solids;
   case WorldProp::Type::MagicShrine:
     return k_magic_shrine;
   case WorldProp::Type::Mausoleum:
@@ -746,6 +750,86 @@ world_prop_walker_boxes(WorldProp::Type type) -> std::span<const WorldPropSolidB
   default:
     return {};
   }
+}
+
+// Keep the full cart footprint for orders. In direct control the load, rear
+// canvas, shafts and wheels have different heights and there is room between them.
+[[nodiscard]] inline auto
+world_prop_footing_boxes(WorldProp::Type type) -> std::span<const WorldPropSolidBox> {
+  if (type == WorldProp::Type::Ruins) {
+    // Split the long wall only for height queries. Orders still meet one face.
+    static constexpr auto k_terraces = [] {
+      auto const& wall = k_ruin_solids.front();
+      std::array<WorldPropSolidBox, k_ruin_solids.size() + 2> boxes{{
+          {wall.min_x, wall.min_z, -0.18F, wall.max_z, Props::k_ruin_high_wall},
+          {-0.18F, wall.min_z, 0.12F, wall.max_z, Props::k_ruin_broken_wall},
+          {0.12F, wall.min_z, wall.max_x, wall.max_z, Props::k_ruin_low_wall},
+      }};
+      std::copy(k_ruin_solids.begin() + 1, k_ruin_solids.end(), boxes.begin() + 3);
+      return boxes;
+    }();
+    return k_terraces;
+  }
+  if (type != WorldProp::Type::SupplyCart) {
+    return world_prop_walker_boxes(type);
+  }
+  static constexpr std::array<WorldPropSolidBox, 7> k_cart{{
+      {-0.66F,
+       -0.64F,
+       0.66F,
+       Props::k_cart_cover_front,
+       Props::k_cart_deck + Props::k_cart_barrel},
+      {-0.66F,
+       Props::k_cart_cover_front,
+       0.66F,
+       0.60F,
+       Props::k_cart_hoop_base + Props::k_cart_cover_rise},
+      {-0.22F, -1.42F, 0.22F, -0.64F, 0.46F},
+      {-0.86F, -0.76F, -0.72F, -0.24F, 0.52F},
+      {0.72F, -0.76F, 0.86F, -0.24F, 0.52F},
+      {-0.90F, 0.10F, -0.75F, 0.78F, 0.68F},
+      {0.75F, 0.10F, 0.90F, 0.78F, 0.68F},
+  }};
+  return k_cart;
+}
+
+// How a body led by hand meets a prop: how deep it stands in the parts it can
+// neither step over nor stand on, and the height it can stand at there.
+struct WorldPropFooting {
+  float depth{0.0F};
+  float top{0.0F};
+};
+
+[[nodiscard]] inline auto
+world_prop_box_footing(std::span<const WorldPropSolidBox> boxes,
+                       float scale,
+                       float rotation,
+                       float dx,
+                       float dz,
+                       float radius,
+                       float reach) -> WorldPropFooting {
+  auto const [cosine, sine] = world_prop_frame(rotation);
+  float const local_x = (cosine * dx) + (sine * dz);
+  float const local_z = (-sine * dx) + (cosine * dz);
+  WorldPropFooting found;
+  for (auto const& box : boxes) {
+    float const gap_x =
+        std::max((box.min_x * scale) - local_x, local_x - (box.max_x * scale));
+    float const gap_z =
+        std::max((box.min_z * scale) - local_z, local_z - (box.max_z * scale));
+    float const depth =
+        gap_x <= 0.0F && gap_z <= 0.0F
+            ? radius - std::max(gap_x, gap_z)
+            : radius - std::hypot(std::max(gap_x, 0.0F), std::max(gap_z, 0.0F));
+    float const top = box.top * scale;
+    if (top <= 0.0F || top > reach) {
+      found.depth = std::max(found.depth, depth);
+    } else if (depth >= radius) {
+      // A shoulder can clear a lip before the feet cross its edge.
+      found.top = std::max(found.top, top);
+    }
+  }
+  return found;
 }
 
 [[nodiscard]] inline auto world_prop_walker_overlap_depth(WorldProp::Type type,
@@ -762,32 +846,10 @@ world_prop_walker_boxes(WorldProp::Type type) -> std::span<const WorldPropSolidB
         type, authored_scale, prop_x, prop_z, rotation, x, z, radius);
   }
   float const scale = world_prop_render_scale(type) * authored_scale;
-  auto const [cosine, sine] = world_prop_frame(rotation);
-  float const dx = x - prop_x;
-  float const dz = z - prop_z;
-  float const local_x = (cosine * dx) + (sine * dz);
-  float const local_z = (-sine * dx) + (cosine * dz);
-  float deepest = 0.0F;
-  for (auto const& box : boxes) {
-    float const gap_x =
-        std::max((box.min_x * scale) - local_x, local_x - (box.max_x * scale));
-    float const gap_z =
-        std::max((box.min_z * scale) - local_z, local_z - (box.max_z * scale));
-    float const depth =
-        gap_x <= 0.0F && gap_z <= 0.0F
-            ? radius - std::max(gap_x, gap_z)
-            : radius - std::hypot(std::max(gap_x, 0.0F), std::max(gap_z, 0.0F));
-    deepest = std::max(deepest, depth);
-  }
-  return deepest;
+  return world_prop_box_footing(
+             boxes, scale, rotation, x - prop_x, z - prop_z, radius, 0.0F)
+      .depth;
 }
-
-// How a body led by hand meets a prop: how deep it stands in the parts it can
-// neither step over nor stand on, and the height it can stand at there.
-struct WorldPropFooting {
-  float depth{0.0F};
-  float top{0.0F};
-};
 
 // Low, rounded things he can step over, vault or land on, in model units. A
 // stone is sunk into the ground it lies in, so its top is below the model's. Of
@@ -835,7 +897,11 @@ inline constexpr float k_world_prop_drawn_stem = 0.75F;
   }
   auto const mound = world_prop_mound(prop.type);
   if (!mound.has_value()) {
-    return {.depth = world_prop_walker_overlap_depth(
+    auto const boxes = world_prop_footing_boxes(prop.type);
+    if (!boxes.empty()) {
+      return world_prop_box_footing(boxes, scale, prop.rotation, dx, dz, radius, reach);
+    }
+    return {.depth = world_prop_overlap_depth(
                 prop.type, prop.scale, prop.x, prop.z, prop.rotation, x, z, radius)};
   }
   auto const [cosine, sine] = world_prop_frame(prop.rotation);

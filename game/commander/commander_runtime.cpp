@@ -8,6 +8,7 @@
 #include "game/commander/commander_entity_access.h"
 #include "game/commander/commander_heading.h"
 #include "game/commander/commander_tick_trace.h"
+#include "game/commander/commander_traversal.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
@@ -113,6 +114,9 @@ auto CommanderRuntime::capture_checkpoint() const -> QJsonObject {
            m_targeting.m_lock_bearing ? QJsonValue(*m_targeting.m_lock_bearing)
                                       : QJsonValue(QJsonValue::Null)},
           {"velocity", vector(m_locomotion.m_planar_velocity)},
+          {"jump_window",
+           Game::CheckpointValues::write(m_locomotion.m_edge_grace,
+                                         m_locomotion.m_wait_for_jump_release)},
           {"rush",
            Game::CheckpointValues::write(rush.travel.x(),
                                          rush.travel.z(),
@@ -166,6 +170,14 @@ auto CommanderRuntime::restore_checkpoint(const QJsonObject& state) -> bool {
       return false;
     }
     rush.travel = {dx, 0.0F, dz};
+  }
+  m_locomotion.m_edge_grace = 0.0F;
+  m_locomotion.m_wait_for_jump_release = false;
+  if (state.contains("jump_window") &&
+      !Game::CheckpointValues::read(state.value("jump_window"),
+                                    m_locomotion.m_edge_grace,
+                                    m_locomotion.m_wait_for_jump_release)) {
+    return false;
   }
   auto row = state.value("state").toArray();
   if (row.size() == 46) {
@@ -347,48 +359,12 @@ void CommanderRuntime::steer_view(Engine::Core::World& world,
   set_view_yaw(wrap_angle_degrees(m_view_yaw));
 }
 
-auto CommanderRuntime::advance_jump_stage(const CommanderHandles& body,
-                                          const TickFacts& facts,
-                                          bool slipping) -> bool {
-  auto const& tick = m_input_port.tick();
-  bool const hold_press =
-      tick.jump_pressed &&
-      (facts.recovering_soon() ||
-       m_locomotion.frees_within(body, k_commander_movement_buffer_seconds));
-  auto const jump = m_locomotion.advance_jump(
-      body,
-      {.jump_pressed = tick.jump_pressed && !hold_press,
-       .primary_held = tick.primary_held,
-       .guard_held = tick.guard_held,
-       .ability_requested = tick.shield_bash_pressed || tick.vanguard_rush_pressed ||
-                            tick.second_wind_pressed,
-       .staggered = facts.staggered(),
-       .slipping = slipping});
-  m_input_port.record_jump(jump.edge);
-  if (jump.edge == EdgeOutcome::Exhausted) {
-    m_abilities.refuse("commander.jump", body.unit.owner_id);
-  }
-  if (hold_press) {
-    m_input_port.carry_jump_edge();
-  } else {
-    m_input_port.clear_jump_edge();
-  }
-  return jump.active;
-}
-
-auto CommanderRuntime::start_dodge_stage(Engine::Core::World& world,
-                                         const CommanderHandles& body,
+void CommanderRuntime::start_dodge_stage(const CommanderHandles& body,
                                          const TickFacts& facts,
-                                         const MotionOutcome& motion) -> MoveBasis {
+                                         const MoveBasis& basis) {
   auto const& tick = m_input_port.tick();
-  auto const basis =
-      CommanderLocomotion::move_basis(m_view_yaw,
-                                      motion.forward_axis,
-                                      motion.right_axis,
-                                      body.transform,
-                                      m_targeting.locked_position(world));
   if (!tick.dodge_pressed) {
-    return basis;
+    return;
   }
   float const strike_wait = facts.attack_animation_active
                                 ? body_allows_now(body.entity).dodge_wait_fraction *
@@ -416,7 +392,6 @@ auto CommanderRuntime::start_dodge_stage(Engine::Core::World& world,
     }
     m_input_port.clear_dodge_edge();
   }
-  return basis;
 }
 
 auto CommanderRuntime::advance_motion(Engine::Core::World& world,
@@ -430,23 +405,32 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
   out.previous_position = QVector3D(
       body.transform.position.x, body.transform.position.y, body.transform.position.z);
 
-  // On a wall the walker component carries his height; everywhere else it is
-  // the ground's.
-  bool const on_wall = CommanderMotor::is_on_wall(body.entity);
+  auto const basis =
+      CommanderLocomotion::move_basis(m_view_yaw,
+                                      out.forward_axis,
+                                      out.right_axis,
+                                      body.transform,
+                                      m_targeting.locked_position(world));
+  auto const deck = Traversal::deck_elevation(body);
+  bool const was_airborne = CommanderLocomotion::airborne(body);
   auto const slope =
-      on_wall || CommanderLocomotion::airborne(body)
+      deck || was_airborne
           ? LedGround::Slope{}
           : LedGround::slope_at(out.previous_position.x(), out.previous_position.z());
   float const ground_before =
-      on_wall ? 0.0F
-              : LedGround::surface_height(out.previous_position.x(),
-                                          out.previous_position.z());
+      LedGround::surface_height(out.previous_position.x(), out.previous_position.z()) +
+      deck.value_or(0.0F);
 
   m_locomotion.decay_dodge_kick(dt);
-  bool const was_airborne = CommanderLocomotion::airborne(body);
-  out.jump_active = advance_jump_stage(body, facts, slope.too_steep);
+  if (!world.has<Traversal::Climb>(body.entity.get_id())) {
+    out.jump_active = advance_jump_stage(world, body, facts, basis, slope.too_steep);
+  }
+  if (auto* hold = world.try_get<Traversal::Climb>(body.entity.get_id())) {
+    advance_climb(body, *hold, facts, basis.move, out, dt);
+    return out;
+  }
   CommanderDefence::advance_upkeep(body.entity, tick.guard_held, dt);
-  auto const basis = start_dodge_stage(world, body, facts, out);
+  start_dodge_stage(body, facts, basis);
   if (facts.staggered() || out.jump_active ||
       m_locomotion.dodge_state() != DodgeState::None) {
     m_abilities.reset();
@@ -483,8 +467,20 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
   if (out.report.lunge_distance > 1.0e-5F) {
     out.report.source = CommanderDisplacementSource::StrikeLunge;
   }
+  // Only walking off a lip grants a late take-off. A jump, a deliberate
+  // release and a collapsing support cannot become a second jump in flight.
+  bool const walked = !out.jump_active && !facts.staggered() &&
+                      out.report.source == CommanderDisplacementSource::Walk &&
+                      out.report.actual_speed > 0.0F;
   settle_feet(body, out.previous_position, ground_before, dt);
   out.jump_active = CommanderLocomotion::airborne(body);
+  if (!out.jump_active) {
+    m_locomotion.m_edge_grace = 0.0F;
+  } else if (walked && body.commander_data->fpv_controlled) {
+    m_locomotion.m_edge_grace = 0.12F;
+  } else {
+    m_locomotion.m_edge_grace = std::max(0.0F, m_locomotion.m_edge_grace - dt);
+  }
   m_abilities.resolve_rush(world, body, out.report.blocked);
   m_locomotion.commit_motion(out.report, out.forward_axis, out.right_axis, dt);
   return out;
@@ -503,7 +499,9 @@ void CommanderRuntime::settle_feet(const CommanderHandles& body,
   FeetTickInput tick{.feet_before = feet,
                      .travelled = std::hypot(x - from.x(), z - from.z()),
                      .dt = dt};
-  if (!CommanderMotor::is_on_wall(body.entity)) {
+  if (CommanderMotor::is_on_wall(body.entity)) {
+    tick.feet_before = body.commander_data->jump_height_offset;
+  } else {
     tick.ground = LedGround::surface_height(x, z);
     tick.support = LedGround::contact(x, z, LedGround::k_body_radius, feet).support;
     tick.grade = LedGround::grade_at(x, z);
@@ -534,20 +532,22 @@ void CommanderRuntime::face_body(const CommanderHandles& body,
   // start during recovery, so its windup must also be free to turn.
   bool const rolling = m_locomotion.dodge_state() == DodgeState::Rolling;
   std::optional<float> travel_yaw;
-  if (!rolling && !motion.jump_active && motion.report.move.lengthSquared() > 1.0e-4F) {
+  bool const climbing = motion.report.source == CommanderDisplacementSource::Climb;
+  if (!rolling && (!motion.jump_active || climbing) &&
+      motion.report.move.lengthSquared() > 1.0e-4F) {
     travel_yaw = std::atan2(motion.report.move.x(), motion.report.move.z()) *
                  k_radians_to_degrees;
   }
 
-  float const body_yaw =
-      m_body_facing.advance({.view_yaw = m_view_yaw,
-                             .attack_animation_active = facts.attack_animation_active,
-                             .action_redirect_authority = action_redirect_authority,
-                             .strike_aim_offset = m_lunge.aim_offset(),
-                             .must_face_view = !rolling && squared_up(facts),
-                             .snap_to_view = !rolling && tick.primary_held,
-                             .travel_yaw = travel_yaw,
-                             .dt = dt});
+  float const body_yaw = m_body_facing.advance(
+      {.view_yaw = m_view_yaw,
+       .attack_animation_active = facts.attack_animation_active,
+       .action_redirect_authority = action_redirect_authority,
+       .strike_aim_offset = m_lunge.aim_offset(),
+       .must_face_view = !rolling && !climbing && squared_up(facts),
+       .snap_to_view = !rolling && tick.primary_held,
+       .travel_yaw = travel_yaw,
+       .dt = dt});
   body.transform.rotation.y = body_yaw;
   body.transform.desired_yaw = body_yaw;
   body.transform.has_desired_yaw = true;
@@ -808,6 +808,12 @@ auto CommanderRuntime::advance_combat(Engine::Core::World& world,
                          .staggered = facts.staggered(),
                          .dt = dt},
                         m_latency_probe);
+  if (motion.report.source == CommanderDisplacementSource::Climb) {
+    if (m_trace_enabled) {
+      record_trace(body, facts, motion, {}, sync.traced_stamina, dt);
+    }
+    return true;
+  }
   activate_abilities(world, body, commander_id, owner);
 
   auto const queue =

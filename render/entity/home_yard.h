@@ -4,12 +4,13 @@
 
 #include <cstdint>
 
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 
 namespace Render::GL {
 
-inline constexpr int k_home_visual_variant_count = 6;
-auto home_visual_variant(std::uint32_t seed) -> int;
+using Game::Visuals::Town::home_visual_variant;
+using Game::Visuals::Town::k_home_visual_variant_count;
 
 struct HomeYardStyle {
   float plinth_half{1.18F};
