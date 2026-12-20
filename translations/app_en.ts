@@ -15931,8 +15931,8 @@ Right-click to cancel.</translation>
         <translation>Guard</translation>
     </message>
     <message>
-        <source>Dodge / let go</source>
-        <translation>Dodge / let go</translation>
+        <source>Dodge</source>
+        <translation>Dodge</translation>
     </message>
     <message>
         <source>Army view</source>
@@ -16095,8 +16095,24 @@ Right-click to cancel.</translation>
         <translation>Sprint</translation>
     </message>
     <message>
-        <source>Jump / climb</source>
-        <translation>Jump / climb</translation>
+        <source>Tap to jump or climb</source>
+        <translation>Tap to jump or climb</translation>
+    </message>
+    <message>
+        <source>Hold %1</source>
+        <translation>Hold %1</translation>
+    </message>
+    <message>
+        <source>Move to vault or leap between roofs</source>
+        <translation>Move to vault or leap between roofs</translation>
+    </message>
+    <message>
+        <source>Steer away to jump off</source>
+        <translation>Steer away to jump off</translation>
+    </message>
+    <message>
+        <source>Let go</source>
+        <translation>Let go</translation>
     </message>
     <message>
         <source>%1 m</source>

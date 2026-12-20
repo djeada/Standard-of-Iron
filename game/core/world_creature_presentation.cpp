@@ -292,6 +292,10 @@ void apply_climb_pose(CreaturePresentationComponent& next,
   if (climb == nullptr || transform == nullptr) {
     return;
   }
+  if (climb->is_vault()) {
+    next.jump_phase = climb->progress;
+    return;
+  }
   // The climb uses the same hands and feet as a ladder, with three rungs
   // per stride at the commander's faster pace. As the body travels over
   // the lip, release the hands and tuck the legs for the landing.

@@ -298,24 +298,36 @@ hold this behaviour in place.
 
 ### Traversing ledges in RPG mode
 
-Move toward a face and press Jump. On a clear path this is still the usual
-jump. A running start adds 20% to launch speed. A commander steering into a
-lip while rising can catch it within 1.45 m of the feet. This also lets a
-player chain a roof jump into a climb without a second press.
+`JumpPressed` is one takeoff request. `JumpHeld` keeps the hands reaching
+and allows a new vault, climb or gap jump when the terrain calls for it.
+Neither replay nor key repeat creates extra presses. Older recordings only
+set the press bit. Only a directly controlled commander gets these moves.
 
-`commander_traversal.cpp` checks the landing against `LedGround`, the gate
-and the bodies along the crossing. It can vault a narrow obstacle up to
-1.2 m high, scramble onto a shelf above a steep slope, climb a nearby
-parapet or pull up to a roof. A standing climb can rise up to 3.35 m.
-Taller buildings need a higher starting point. Homes, tenements, dock
-sheds and porticos share their roof profiles with the renderer. The camera
-and bow use the same roof planes. Small details such as chimneys have no
-separate foothold.
+`commander_jump.cpp` uses the approach velocity and the normal flight
+integrator to check a gap as the commander reaches the edge. A held jump
+needs an unobstructed arc to a stable landing within 0.90 m below takeoff.
+It never snaps the player onto a target. Steering and collision still run
+through the motor. Walking off a lip gives 0.12 seconds of late takeoff.
+The existing 0.20 second movement buffer also covers the end of a pull-up.
+
+`commander_traversal.cpp` checks the landing against `LedGround`, gates and
+rigid bodies. It can vault narrow cover up to 1.20 m high, scramble onto a
+shelf, climb a parapet or pull up to a roof. A standing climb can rise
+3.35 m. A running approach gives 20% more launch speed and a wall step
+up to 3.95 m. A mid-air catch reaches 1.45 m above the feet, or 2.95 m
+during a rising running approach. Holding Jump extends the catch past the
+apex until the downward speed exceeds the standing jump's launch speed.
+
+Homes, tenements, dock sheds and porticos share their roof profiles with
+the renderer, camera and bow. Cart loads, canvas covers and broken walls
+provide flat footholds at their drawn heights. Narrow columns stay solid.
+Small details such as chimneys have no separate foothold.
 
 A climb costs the usual jump plus 8 stamina per metre of ascent. Catching
 a ledge in flight only charges for the remaining climb. Dodge releases a
 grip before the feet cross the lip. Stagger or loss of support can also
-break the climb. Only a directly controlled commander gets these moves.
+break the climb. Steering away and pressing Jump during a high climb spends
+one jump to spring away. Low vaults preserve speed while moving forward.
 
 The temporary `CommanderClimbComponent` records one crossing. It disappears
 on release or landing. The ordinary foot offset carries roof height and the

@@ -114,6 +114,9 @@ auto CommanderRuntime::capture_checkpoint() const -> QJsonObject {
            m_targeting.m_lock_bearing ? QJsonValue(*m_targeting.m_lock_bearing)
                                       : QJsonValue(QJsonValue::Null)},
           {"velocity", vector(m_locomotion.m_planar_velocity)},
+          {"jump_window",
+           Game::CheckpointValues::write(m_locomotion.m_edge_grace,
+                                         m_locomotion.m_wait_for_jump_release)},
           {"rush",
            Game::CheckpointValues::write(rush.travel.x(),
                                          rush.travel.z(),
@@ -167,6 +170,14 @@ auto CommanderRuntime::restore_checkpoint(const QJsonObject& state) -> bool {
       return false;
     }
     rush.travel = {dx, 0.0F, dz};
+  }
+  m_locomotion.m_edge_grace = 0.0F;
+  m_locomotion.m_wait_for_jump_release = false;
+  if (state.contains("jump_window") &&
+      !Game::CheckpointValues::read(state.value("jump_window"),
+                                    m_locomotion.m_edge_grace,
+                                    m_locomotion.m_wait_for_jump_release)) {
+    return false;
   }
   auto row = state.value("state").toArray();
   if (row.size() == 46) {
@@ -348,51 +359,6 @@ void CommanderRuntime::steer_view(Engine::Core::World& world,
   set_view_yaw(wrap_angle_degrees(m_view_yaw));
 }
 
-auto CommanderRuntime::advance_jump_stage(Engine::Core::World& world,
-                                          const CommanderHandles& body,
-                                          const TickFacts& facts,
-                                          const MoveBasis& basis,
-                                          bool slipping) -> bool {
-  auto const& tick = m_input_port.tick();
-  bool const hold_press =
-      tick.jump_pressed &&
-      (facts.recovering_soon() ||
-       m_locomotion.frees_within(body, k_commander_movement_buffer_seconds));
-  // Keep reaching on the way up. Falling off an edge or letting go with
-  // Dodge cannot immediately catch the same lip again.
-  auto const* data = body.commander_data;
-  bool const reaching =
-      data != nullptr && data->jump_active && data->airborne_velocity > 0.0F;
-  bool const looking_for_hold = (tick.jump_pressed || reaching) && !hold_press &&
-                                !tick.dodge_pressed && !tick.primary_pressed &&
-                                !tick.heavy_pressed && !facts.attack_animation_active &&
-                                !facts.drawing_bow && !facts.staggered() &&
-                                !m_locomotion.jump_followup_pending() &&
-                                m_locomotion.dodge_state() == DodgeState::None;
-  auto const hold =
-      looking_for_hold ? Traversal::find_hold(world, body, basis.move) : std::nullopt;
-  auto const jump = m_locomotion.advance_jump(
-      body,
-      {.jump_pressed = tick.jump_pressed && !hold_press,
-       .primary_held = tick.primary_held,
-       .guard_held = tick.guard_held,
-       .ability_requested = tick.shield_bash_pressed || tick.vanguard_rush_pressed ||
-                            tick.second_wind_pressed,
-       .staggered = facts.staggered(),
-       .slipping = slipping,
-       .hold = hold ? &*hold : nullptr});
-  m_input_port.record_jump(jump.edge);
-  if (jump.edge == EdgeOutcome::Exhausted) {
-    m_abilities.refuse("commander.jump", body.unit.owner_id);
-  }
-  if (hold_press) {
-    m_input_port.carry_jump_edge();
-  } else {
-    m_input_port.clear_jump_edge();
-  }
-  return jump.active;
-}
-
 void CommanderRuntime::start_dodge_stage(const CommanderHandles& body,
                                          const TickFacts& facts,
                                          const MoveBasis& basis) {
@@ -428,27 +394,6 @@ void CommanderRuntime::start_dodge_stage(const CommanderHandles& body,
   }
 }
 
-void CommanderRuntime::advance_climb(const CommanderHandles& body,
-                                     Traversal::Climb& hold,
-                                     const TickFacts& facts,
-                                     MotionOutcome& motion,
-                                     float dt) {
-  auto& tick = m_input_port.tick();
-  motion.report.source = CommanderDisplacementSource::Climb;
-  motion.report.move = hold.to - hold.from;
-  motion.report.move.setY(0.0F);
-  bool const release = tick.dodge_pressed;
-  if (release) {
-    m_input_port.record_dodge(EdgeOutcome::Consumed);
-    m_input_port.clear_dodge_edge();
-  }
-  m_input_port.discard_edges(tick);
-  m_abilities.reset();
-  Traversal::advance(body, hold, release || facts.staggered(), dt);
-  motion.jump_active = CommanderLocomotion::airborne(body);
-  m_locomotion.commit_motion(motion.report, 0, 0, dt);
-}
-
 auto CommanderRuntime::advance_motion(Engine::Core::World& world,
                                       const CommanderHandles& body,
                                       const TickFacts& facts,
@@ -481,7 +426,7 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
     out.jump_active = advance_jump_stage(world, body, facts, basis, slope.too_steep);
   }
   if (auto* hold = world.try_get<Traversal::Climb>(body.entity.get_id())) {
-    advance_climb(body, *hold, facts, out, dt);
+    advance_climb(body, *hold, facts, basis.move, out, dt);
     return out;
   }
   CommanderDefence::advance_upkeep(body.entity, tick.guard_held, dt);
@@ -522,8 +467,20 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
   if (out.report.lunge_distance > 1.0e-5F) {
     out.report.source = CommanderDisplacementSource::StrikeLunge;
   }
+  // Only walking off a lip grants a late take-off. A jump, a deliberate
+  // release and a collapsing support cannot become a second jump in flight.
+  bool const walked = !out.jump_active && !facts.staggered() &&
+                      out.report.source == CommanderDisplacementSource::Walk &&
+                      out.report.actual_speed > 0.0F;
   settle_feet(body, out.previous_position, ground_before, dt);
   out.jump_active = CommanderLocomotion::airborne(body);
+  if (!out.jump_active) {
+    m_locomotion.m_edge_grace = 0.0F;
+  } else if (walked && body.commander_data->fpv_controlled) {
+    m_locomotion.m_edge_grace = 0.12F;
+  } else {
+    m_locomotion.m_edge_grace = std::max(0.0F, m_locomotion.m_edge_grace - dt);
+  }
   m_abilities.resolve_rush(world, body, out.report.blocked);
   m_locomotion.commit_motion(out.report, out.forward_axis, out.right_axis, dt);
   return out;

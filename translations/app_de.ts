@@ -15931,8 +15931,8 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>Deckung</translation>
     </message>
     <message>
-        <source>Dodge / let go</source>
-        <translation>Ausweichen / loslassen</translation>
+        <source>Dodge</source>
+        <translation>Ausweichen</translation>
     </message>
     <message>
         <source>Army view</source>
@@ -16095,8 +16095,24 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>Sprinten</translation>
     </message>
     <message>
-        <source>Jump / climb</source>
-        <translation>Springen / klettern</translation>
+        <source>Tap to jump or climb</source>
+        <translation>Zum Springen oder Klettern antippen</translation>
+    </message>
+    <message>
+        <source>Hold %1</source>
+        <translation>%1 halten</translation>
+    </message>
+    <message>
+        <source>Move to vault or leap between roofs</source>
+        <translation>Beim Laufen Hindernisse und Dachlücken überspringen</translation>
+    </message>
+    <message>
+        <source>Steer away to jump off</source>
+        <translation>Zum Abspringen weglenken</translation>
+    </message>
+    <message>
+        <source>Let go</source>
+        <translation>Loslassen</translation>
     </message>
     <message>
         <source>%1 m</source>

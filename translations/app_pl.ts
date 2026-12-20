@@ -15938,8 +15938,8 @@ Prawy przycisk anuluje.</translation>
         <translation>Garda</translation>
     </message>
     <message>
-        <source>Dodge / let go</source>
-        <translation>Unik / puść się</translation>
+        <source>Dodge</source>
+        <translation>Unik</translation>
     </message>
     <message>
         <source>Army view</source>
@@ -16102,8 +16102,24 @@ Prawy przycisk anuluje.</translation>
         <translation>Sprint</translation>
     </message>
     <message>
-        <source>Jump / climb</source>
-        <translation>Skok / wspinaczka</translation>
+        <source>Tap to jump or climb</source>
+        <translation>Naciśnij, by skoczyć lub się wspiąć</translation>
+    </message>
+    <message>
+        <source>Hold %1</source>
+        <translation>Przytrzymaj %1</translation>
+    </message>
+    <message>
+        <source>Move to vault or leap between roofs</source>
+        <translation>W ruchu przeskakuj przeszkody i skacz między dachami</translation>
+    </message>
+    <message>
+        <source>Steer away to jump off</source>
+        <translation>Skieruj się od ściany, by odskoczyć</translation>
+    </message>
+    <message>
+        <source>Let go</source>
+        <translation>Puść się</translation>
     </message>
     <message>
         <source>%1 m</source>

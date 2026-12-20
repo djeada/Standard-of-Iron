@@ -15924,8 +15924,8 @@ Right-click to cancel.</source>
         <translation>Siper</translation>
     </message>
     <message>
-        <source>Dodge / let go</source>
-        <translation>Sıyrıl / bırak</translation>
+        <source>Dodge</source>
+        <translation>Sıyrıl</translation>
     </message>
     <message>
         <source>Army view</source>
@@ -16088,8 +16088,24 @@ Right-click to cancel.</source>
         <translation>Koş</translation>
     </message>
     <message>
-        <source>Jump / climb</source>
-        <translation>Sıçra / tırman</translation>
+        <source>Tap to jump or climb</source>
+        <translation>Sıçramak veya tırmanmak için dokun</translation>
+    </message>
+    <message>
+        <source>Hold %1</source>
+        <translation>%1 basılı tut</translation>
+    </message>
+    <message>
+        <source>Move to vault or leap between roofs</source>
+        <translation>İlerlerken engelleri aş veya çatılar arasında atla</translation>
+    </message>
+    <message>
+        <source>Steer away to jump off</source>
+        <translation>Atlamak için duvardan uzağa yönel</translation>
+    </message>
+    <message>
+        <source>Let go</source>
+        <translation>Bırak</translation>
     </message>
     <message>
         <source>%1 m</source>

@@ -25,9 +25,8 @@ using Game::Systems::GateService;
 
 constexpr float k_reach = 0.64F;
 constexpr float k_hand_reach = 1.45F;
-constexpr float k_vault_height = 1.20F;
+constexpr float k_running_hand_reach = 2.95F;
 constexpr float k_probe = 0.10F;
-constexpr float k_climb_speed = 2.25F;
 
 auto clear_crossing(Engine::Core::World& world, const Climb& climb) -> bool {
   if (GateService::blocks_line(climb.from, climb.to) ||
@@ -114,7 +113,10 @@ auto surface_hold(const CommanderHandles& body,
   }
   auto profile = Game::Systems::motor_profile_for(body.entity);
   std::optional<Climb> shelf;
-  for (int i = 1; i <= 16; ++i) {
+  // A run can meet the obstacle at the outer edge of hand reach. Allow
+  // the full crossing span when looking for clear ground past its far side.
+  constexpr int steps = static_cast<int>(Climb::k_max_span / k_probe);
+  for (int i = 1; i <= steps; ++i) {
     auto p = from + direction * (k_probe * static_cast<float>(i));
     auto const height =
         Ground::ledge_height(p.x(), p.z(), Ground::k_body_radius, from.y(), reach);
@@ -130,13 +132,15 @@ auto surface_hold(const CommanderHandles& body,
         !Game::Systems::Walkability::can_stand(p, profile)) {
       continue;
     }
-    if (!shelf) {
+    // Keep a landing on top of wide cover unless we find clear ground
+    // beyond it. A rounded boulder should not count as a through vault.
+    if (!shelf || *height > shelf->crest) {
       shelf = Climb{.from = from, .to = p, .crest = *height};
-      if (scramble || *height - from.y() > k_vault_height) {
+      if (scramble || *height - from.y() > Climb::k_vault_height) {
         break;
       }
+      continue;
     }
-    shelf->crest = std::max(shelf->crest, *height);
     if (std::abs(*height - Ground::surface_height(p.x(), p.z())) < 0.01F &&
         std::abs(*height - from.y()) <= Ground::k_step_height) {
       shelf->to = p;
@@ -166,9 +170,23 @@ auto landing_intact(const CommanderHandles& body, const Climb& climb) -> bool {
   return hit.depth <= 0.0F && std::abs(hit.support - p.y()) < 0.05F;
 }
 
-auto smooth(float fraction) -> float {
-  float const t = std::clamp(fraction, 0.0F, 1.0F);
-  return t * t * (3.0F - 2.0F * t);
+// Launch immediately, slow into the grip and tuck over the crest. The
+// vertical speed matches on either side of both joins, including a vault
+// with a drop back down to the original level.
+auto foot_height(const Climb& climb, const Climb::Timing& time, float t) -> float {
+  float const over = t - time.lift;
+  if (over < 0.0F) {
+    float const phase = t / time.lift;
+    float const rise = climb.crest - climb.from.y();
+    float const push = rise - time.crest_speed * time.lift;
+    return climb.from.y() + phase * (rise + push * (1.0F - phase));
+  }
+  if (over <= time.across) {
+    return climb.crest + time.crest_speed * over * (1.0F - over / time.across);
+  }
+  float const falling = over - time.across;
+  return climb.crest -
+         falling * (time.crest_speed + 0.5F * k_commander_fall_gravity_mps2 * falling);
 }
 
 } // namespace
@@ -194,7 +212,8 @@ auto deck_elevation(const CommanderHandles& body) -> std::optional<float> {
 
 auto find_hold(Engine::Core::World& world,
                const CommanderHandles& body,
-               const QVector3D& direction) -> std::optional<Climb> {
+               const QVector3D& direction,
+               bool running_approach) -> std::optional<Climb> {
   auto const* data = body.commander_data;
   if (!data || !data->fpv_controlled || data->dive_attack_active ||
       direction.lengthSquared() < 0.01F ||
@@ -206,18 +225,23 @@ auto find_hold(Engine::Core::World& world,
   QVector3D const from(
       pos.x, Ground::surface_height(pos.x, pos.z) + data->jump_height_offset, pos.z);
   auto const forward = direction.normalized();
-  float const reach = data->jump_active ? k_hand_reach : Climb::k_max_climb;
+  float const standing = running_approach ? Climb::k_running_climb : Climb::k_max_climb;
+  float const hands = running_approach ? k_running_hand_reach : k_hand_reach;
+  float const reach = data->jump_active ? hands : standing;
   if (auto const hold = surface_hold(body, from, forward, reach)) {
     return clear_crossing(world, *hold) ? hold : std::nullopt;
   }
-  // Only a wall close enough to touch can produce a mid-air catch.
+  // Keep the wall search out of open strides while Jump is held.
   auto const probe = from + forward * k_reach;
-  if (data->jump_active &&
-      Ground::contact(probe.x(), probe.z(), Ground::k_body_radius, from.y()).depth <=
-          0.0F) {
+  float const radius = data->jump_active ? Ground::k_body_radius : k_reach;
+  if (Ground::contact(probe.x(), probe.z(), radius, from.y()).depth <= 0.0F) {
     return std::nullopt;
   }
   return wall_hold(world, body, from, forward, reach);
+}
+
+auto remaining_seconds(const Climb& climb) -> float {
+  return (1.0F - climb.progress) * climb.timing().duration();
 }
 
 void advance(const CommanderHandles& body, Climb& climb, bool release, float dt) {
@@ -226,28 +250,19 @@ void advance(const CommanderHandles& body, Climb& climb, bool release, float dt)
   auto const id = body.entity.get_id();
   // Once the hands have released the lip the body is already crossing it.
   // Dropping straight down there could put the feet inside a parapet.
-  if ((release && data.jump_phase == 0.0F) || !landing_intact(body, climb)) {
+  if ((release && climb.can_release()) || !landing_intact(body, climb)) {
     registry->remove<Climb>(id);
     begin_flight(data, 0.0F);
     return;
   }
-  // The hands take the weight, the feet clear the lip, then the body
-  // crosses it. Parameterize by distance so a low vault takes less time.
-  float const ascent = climb.crest - climb.from.y();
-  float const descent = climb.crest - climb.to.y();
-  QVector3D span = climb.to - climb.from;
-  span.setY(0.0F);
-  float const lift = ascent / k_climb_speed;
-  float const across = std::max(0.22F, span.length() / 3.5F);
-  float const down = descent / 4.0F;
-  float const duration = lift + across + down;
-  climb.progress = std::min(1.0F, climb.progress + dt / duration);
-  float const t = climb.progress * duration;
-  float const over = smooth((t - lift) / across);
-  auto const p = climb.from + span * over;
-  float const feet = climb.from.y() + ascent * smooth(t / lift) +
-                     0.12F * 4.0F * over * (1.0F - over) -
-                     descent * smooth((t - lift - across) / std::max(down, 0.001F));
+  // Only move across the face once the feet clear its highest point.
+  auto const time = climb.timing();
+  climb.progress = std::min(1.0F, climb.progress + dt / time.duration());
+  float const t = climb.progress * time.duration();
+  float const phase = std::clamp((t - time.lift) / time.across, 0.0F, 1.0F);
+  float const over = phase * phase * (3.0F - 2.0F * phase);
+  auto const p = climb.from + (climb.to - climb.from) * over;
+  float const feet = climb.progress < 1.0F ? foot_height(climb, time, t) : climb.to.y();
   float const ground = Ground::surface_height(p.x(), p.z());
   body.transform.position = {p.x(), ground, p.z()};
   data.jump_height_offset = feet - ground;

@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "game/map/world_prop_geometry.h"
 #include "render/geom/props/prop_parts.h"
 
 namespace Render::GL::BackendPipelines::RuinsParts {
@@ -18,11 +19,11 @@ inline constexpr std::array<PropBoxPart, 25> k_ruins_boxes{{
     {{-0.38F, 1.56F, 0.22F}, {0.00F, 1.74F, 0.60F}},
     {{-0.62F, 0.12F, -0.52F}, {0.02F, 0.72F, -0.32F}},
     {{-0.62F, 0.74F, -0.50F}, {-0.18F, 1.04F, -0.30F}},
-    {{-0.06F, 0.12F, -0.48F}, {0.24F, 0.52F, -0.30F}},
-    {{-0.58F, 1.08F, -0.46F}, {-0.24F, 1.24F, -0.26F}},
-    {{-0.18F, 1.02F, -0.42F}, {0.12F, 1.16F, -0.24F}},
+    {{-0.06F, 0.12F, -0.48F}, {0.24F, Game::Map::Props::k_ruin_low_wall, -0.30F}},
+    {{-0.58F, 1.08F, -0.46F}, {-0.24F, Game::Map::Props::k_ruin_high_wall, -0.26F}},
+    {{-0.18F, 1.02F, -0.42F}, {0.12F, Game::Map::Props::k_ruin_broken_wall, -0.24F}},
     {{0.12F, 0.12F, 0.14F}, {0.52F, 0.86F, 0.48F}},
-    {{0.08F, 0.88F, 0.18F}, {0.46F, 1.08F, 0.52F}},
+    {{0.08F, 0.88F, 0.18F}, {0.46F, Game::Map::Props::k_ruin_cap, 0.52F}},
     {{0.30F, 0.18F, -0.56F}, {0.60F, 0.42F, -0.34F}},
     {{-0.82F, 0.02F, -0.64F}, {-0.54F, 0.16F, -0.44F}},
     {{-0.40F, 0.02F, -0.64F}, {-0.08F, 0.18F, -0.46F}},

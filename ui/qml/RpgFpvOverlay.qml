@@ -1265,16 +1265,21 @@ Item {
         anchors.topMargin: root.scaled(40)
         width: Math.min(root.topWidth, controlsFlow.childrenRect.width + root.scaled(24))
         height: controlsFlow.childrenRect.height + root.scaled(12)
+        readonly property bool gripping: !inCombat && root.status_value("can_push_off", false) === true
         opacity: 0.0
         visible: opacity > 0.0 && !root.equipmentOpen && root.topWidth >= root.scaled(144)
 
         readonly property var entries: {
+            var jump = root.key_for("commander.jump");
+            var dodge = root.key_for("commander.dodge");
+            if (gripping)
+                return [[jump, qsTr("Steer away to jump off")], [dodge, qsTr("Let go")]];
             var movement = [root.key_for("commander.move_forward"), root.key_for("commander.strafe_left"), root.key_for("commander.move_back"), root.key_for("commander.strafe_right")].join(" / ");
             var controls = [[movement, qsTr("Move")], [root.key_for("commander.primary_action"), root.bowStance ? qsTr("Draw, release to shoot") : qsTr("Strike")], [root.key_for("commander.secondary_action"), qsTr("Guard")]];
             if (!root.bowStance)
                 controls.push([root.key_for("commander.heavy_action"), qsTr("Heavy")]);
             controls.push([root.key_for("commander.cycle_lock_on"), qsTr("Lock on")]);
-            controls.push([root.key_for("commander.sprint"), qsTr("Sprint")], [root.key_for("commander.jump"), qsTr("Jump / climb")], [root.key_for("commander.dodge"), qsTr("Dodge / let go")]);
+            controls.push([root.key_for("commander.sprint"), qsTr("Sprint")], [jump, qsTr("Tap to jump or climb")], [qsTr("Hold %1").arg(jump), qsTr("Move to vault or leap between roofs")], [dodge, qsTr("Dodge")]);
             if (root.canSwitchWeapon)
                 controls.push([root.key_for("commander.toggle_weapon"), qsTr("Swap weapon")]);
             controls.push([root.key_for("commander.equipment_bag"), qsTr("Equipment")], [root.key_for("global.toggle_control_mode"), qsTr("Army view")], [root.key_for("commander.pause"), qsTr("Pause")]);
@@ -1283,9 +1288,17 @@ Item {
 
         readonly property bool inCombat: root.lockedOn || root.guarding || root.bowDrawing || root.incomingStrength > 0 || root.status_value("is_attacking", false) === true
 
-        function reveal() {
+        function showGripHints(show) {
+            controlsStripFade.stop();
             dismissControls.stop();
-            if (!inCombat)
+            opacity = show ? 1.0 : 0.0;
+        }
+
+        onGrippingChanged: showGripHints(gripping)
+
+        function reveal() {
+            showGripHints(gripping);
+            if (!inCombat && !gripping)
                 controlsStripFade.restart();
         }
 
@@ -1330,6 +1343,7 @@ Item {
                 delegate: Design.IronKeyHint {
                     required property var modelData
 
+                    width: Math.min(implicitWidth, controlsFlow.width)
                     key: modelData[0]
                     action: modelData[1]
                     color: root.shade(root.bone, 0.9)
@@ -1365,9 +1379,7 @@ Item {
         if (root.visible) {
             controlsStrip.reveal();
         } else {
-            controlsStripFade.stop();
-            dismissControls.stop();
-            controlsStrip.opacity = 0;
+            controlsStrip.showGripHints(false);
             reset_feedback();
             _prevCommanderId = -1;
         }

@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "game/map/world_prop_geometry.h"
 #include "render/backend/mesh_buffers.h"
 #include "render/backend/static_mesh_upload.h"
 #include "render/backend/vegetation_pipeline.h"
@@ -155,6 +156,7 @@ void VegetationPipeline::initialize_supply_cart_pipeline() {
   std::vector<uint16_t> idx;
 
   using namespace Render::GL::BackendPipelines::SupplyCartParts;
+  namespace Props = Game::Map::Props;
 
   append_parts(verts, idx, std::span{k_supply_cart_boxes});
   append_parts(verts, idx, std::span{k_supply_cart_beams});
@@ -205,7 +207,8 @@ void VegetationPipeline::initialize_supply_cart_pipeline() {
 
   for (int plank = 0; plank < 6; ++plank) {
     float const z = -0.545F + 0.180F * static_cast<float>(plank);
-    append_box(verts, idx, {-0.545F, 0.540F, z}, {0.545F, 0.556F, z + 0.150F});
+    append_box(
+        verts, idx, {-0.545F, 0.540F, z}, {0.545F, Props::k_cart_deck, z + 0.150F});
   }
 
   for (float const side : {-1.0F, 1.0F}) {
@@ -218,7 +221,7 @@ void VegetationPipeline::initialize_supply_cart_pipeline() {
   }
 
   auto add_barrel = [&](float cx, float cz, float r, float height) {
-    float const y0 = 0.556F;
+    float const y0 = Props::k_cart_deck;
     constexpr int k_profile_steps = 8;
     for (int step = 0; step < k_profile_steps; ++step) {
       float const t0 = static_cast<float>(step) / k_profile_steps;
@@ -239,7 +242,7 @@ void VegetationPipeline::initialize_supply_cart_pipeline() {
         verts, idx, cx, y0 + height, cz, r * 0.86F, r * 0.80F, 0.020F, 16);
   };
 
-  add_barrel(-0.28F, -0.14F, 0.185F, 0.62F);
+  add_barrel(-0.28F, -0.14F, 0.185F, Props::k_cart_barrel);
   add_barrel(0.22F, 0.06F, 0.170F, 0.56F);
 
   auto add_sack = [&](float cx, float cy, float cz, float r, float height) {
@@ -265,9 +268,9 @@ void VegetationPipeline::initialize_supply_cart_pipeline() {
                      0.026F);
   };
 
-  add_sack(-0.24F, 0.556F, 0.36F, 0.185F, 0.40F);
-  add_sack(0.20F, 0.556F, 0.44F, 0.165F, 0.34F);
-  add_sack(0.30F, 0.556F, -0.36F, 0.150F, 0.30F);
+  add_sack(-0.24F, Props::k_cart_deck, 0.36F, 0.185F, 0.40F);
+  add_sack(0.20F, Props::k_cart_deck, 0.44F, 0.165F, 0.34F);
+  add_sack(0.30F, Props::k_cart_deck, -0.36F, 0.150F, 0.30F);
 
   for (float const side : {-1.0F, 1.0F}) {
     append_prop_beam(verts,
@@ -286,12 +289,13 @@ void VegetationPipeline::initialize_supply_cart_pipeline() {
           3.14159265F * static_cast<float>(seg) / static_cast<float>(k_arc);
       float const a1 =
           3.14159265F * static_cast<float>(seg + 1) / static_cast<float>(k_arc);
-      append_prop_beam(verts,
-                       idx,
-                       {-std::cos(a0) * 0.58F, 0.96F + std::sin(a0) * 0.38F, z},
-                       {-std::cos(a1) * 0.58F, 0.96F + std::sin(a1) * 0.38F, z},
-                       0.030F,
-                       0.032F);
+      append_prop_beam(
+          verts,
+          idx,
+          {-std::cos(a0) * 0.58F, Props::k_cart_hoop_base + std::sin(a0) * 0.38F, z},
+          {-std::cos(a1) * 0.58F, Props::k_cart_hoop_base + std::sin(a1) * 0.38F, z},
+          0.030F,
+          0.032F);
     }
   }
 
@@ -299,10 +303,13 @@ void VegetationPipeline::initialize_supply_cart_pipeline() {
   // Bow the fabric between supports and let the hem droop at each end.
   constexpr int k_panels = 12;
   auto cover_point = [](float angle, float z, float sag) {
-    return QVector3D(
-        -std::cos(angle) * 0.612F, 0.96F + std::sin(angle) * (0.425F - sag), z);
+    return QVector3D(-std::cos(angle) * 0.612F,
+                     Props::k_cart_hoop_base +
+                         std::sin(angle) * (Props::k_cart_cover_rise - sag),
+                     z);
   };
-  constexpr std::array<float, 5> k_cover_z{-0.14F, -0.09F, 0.175F, 0.44F, 0.50F};
+  constexpr std::array<float, 5> k_cover_z{
+      Props::k_cart_cover_front, -0.09F, 0.175F, 0.44F, 0.50F};
   constexpr std::array<float, 5> k_cover_sag{0.014F, 0.0F, 0.035F, 0.0F, 0.016F};
   for (int panel = 0; panel < k_panels; ++panel) {
     float const a = 3.14159265F * panel / k_panels;

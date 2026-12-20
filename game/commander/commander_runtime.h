@@ -134,6 +134,7 @@ private:
   void advance_climb(const CommanderHandles& body,
                      Engine::Core::CommanderClimbComponent& hold,
                      const TickFacts& facts,
+                     const QVector3D& direction,
                      MotionOutcome& motion,
                      float dt);
   static void settle_feet(const CommanderHandles& body,

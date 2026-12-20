@@ -14,7 +14,10 @@ using Climb = Engine::Core::CommanderClimbComponent;
 
 [[nodiscard]] auto find_hold(Engine::Core::World& world,
                              const CommanderHandles& body,
-                             const QVector3D& direction) -> std::optional<Climb>;
+                             const QVector3D& direction,
+                             bool running_approach = false) -> std::optional<Climb>;
+
+[[nodiscard]] auto remaining_seconds(const Climb& climb) -> float;
 
 void advance(const CommanderHandles& body, Climb& climb, bool release, float dt);
 

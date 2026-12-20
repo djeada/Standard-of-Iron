@@ -15938,8 +15938,8 @@ Right-click to cancel.</source>
         <translation>Защита</translation>
     </message>
     <message>
-        <source>Dodge / let go</source>
-        <translation>Уклон / отпустить</translation>
+        <source>Dodge</source>
+        <translation>Уклон</translation>
     </message>
     <message>
         <source>Army view</source>
@@ -16102,8 +16102,24 @@ Right-click to cancel.</source>
         <translation>Рывок</translation>
     </message>
     <message>
-        <source>Jump / climb</source>
-        <translation>Прыжок / подъём</translation>
+        <source>Tap to jump or climb</source>
+        <translation>Нажмите, чтобы прыгнуть или забраться</translation>
+    </message>
+    <message>
+        <source>Hold %1</source>
+        <translation>Удерживайте %1</translation>
+    </message>
+    <message>
+        <source>Move to vault or leap between roofs</source>
+        <translation>На ходу перепрыгивайте преграды и прыгайте с крыши на крышу</translation>
+    </message>
+    <message>
+        <source>Steer away to jump off</source>
+        <translation>Двигайтесь от стены для отскока</translation>
+    </message>
+    <message>
+        <source>Let go</source>
+        <translation>Отпустить</translation>
     </message>
     <message>
         <source>%1 m</source>

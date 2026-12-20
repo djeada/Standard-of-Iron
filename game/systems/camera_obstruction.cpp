@@ -81,29 +81,29 @@ public:
         extents.z = std::min(extents.z, k_camera_stem_half_extent);
       }
       auto const frame = Game::Map::world_prop_frame(prop.rotation);
-      float const top_y =
-          terrain.resolve_surface_world_y(world_x, world_z, 0.0F, 0.0F) + height;
-      auto const add = [&](float local_x, float local_z, float half_x, float half_z) {
-        PropOccluder occluder;
-        occluder.x = world_x + (frame.cosine * local_x) - (frame.sine * local_z);
-        occluder.z = world_z + (frame.sine * local_x) + (frame.cosine * local_z);
-        occluder.cosine = frame.cosine;
-        occluder.sine = frame.sine;
-        occluder.half_x = half_x;
-        occluder.half_z = half_z;
-        occluder.top_y = top_y;
-        occluder.bounding_radius = std::hypot(half_x, half_z);
-        occluder.stem = stem;
-        m_max_bounding_radius =
-            std::max(m_max_bounding_radius, occluder.bounding_radius);
-        m_occluders.push_back(occluder);
-      };
+      float const base = terrain.resolve_surface_world_y(world_x, world_z, 0.0F, 0.0F);
+      auto const add =
+          [&](float local_x, float local_z, float half_x, float half_z, float rise) {
+            PropOccluder occluder;
+            occluder.x = world_x + (frame.cosine * local_x) - (frame.sine * local_z);
+            occluder.z = world_z + (frame.sine * local_x) + (frame.cosine * local_z);
+            occluder.cosine = frame.cosine;
+            occluder.sine = frame.sine;
+            occluder.half_x = half_x;
+            occluder.half_z = half_z;
+            occluder.top_y = base + rise;
+            occluder.bounding_radius = std::hypot(half_x, half_z);
+            occluder.stem = stem;
+            m_max_bounding_radius =
+                std::max(m_max_bounding_radius, occluder.bounding_radius);
+            m_occluders.push_back(occluder);
+          };
       // The camera sees the same solid parts the walker stops at. Boxing the
       // whole model would put the pivot inside it and drop the eye into the
       // commander as soon as they walked up to a shrine.
-      auto const boxes = Game::Map::world_prop_walker_boxes(prop.type);
+      auto const boxes = Game::Map::world_prop_footing_boxes(prop.type);
       if (boxes.empty()) {
-        add(0.0F, 0.0F, extents.x, extents.z);
+        add(0.0F, 0.0F, extents.x, extents.z, height);
         continue;
       }
       float const scale = Game::Map::world_prop_render_scale(prop.type) * prop.scale;
@@ -111,7 +111,8 @@ public:
         add((box.min_x + box.max_x) * 0.5F * scale,
             (box.min_z + box.max_z) * 0.5F * scale,
             (box.max_x - box.min_x) * 0.5F * scale,
-            (box.max_z - box.min_z) * 0.5F * scale);
+            (box.max_z - box.min_z) * 0.5F * scale,
+            box.top > 0.0F ? box.top * scale : height);
       }
     }
 

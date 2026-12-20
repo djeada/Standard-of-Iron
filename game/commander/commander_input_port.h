@@ -31,6 +31,7 @@ struct CommanderHeldInput {
   bool secondary_action = false;
   bool dodge_requested = false;
   bool jump_requested = false;
+  bool jump_held = false;
   bool special_action_requested = false;
   bool shield_bash_requested = false;
   bool vanguard_rush_requested = false;
@@ -92,7 +93,8 @@ public:
 private:
   friend class CommanderRuntime;
 
-  void discard_edges(CommanderInputSnapshot& snapshot);
+  void discard_edges(CommanderInputSnapshot& snapshot, bool buffer_jump = false);
+  void queue_jump_press();
   void note_input() const;
 
   CommanderLatencyProbe* m_latency_probe = nullptr;

@@ -94,6 +94,58 @@ TEST_F(DrawnGroundTest, ASmallStoneRisesUnderHimWithoutAnEdge) {
   EXPECT_GT(previous, 0.1F);
 }
 
+TEST_F(DrawnGroundTest, ARotatedCartHasSeparateLandingsOnItsLoadAndCover) {
+  auto cart = prop_at(WorldProp::Type::SupplyCart, 0.0F, 1.1F);
+  cart.rotation = 1.57079633F;
+  lay_out({cart});
+  float const scale = Game::Map::world_prop_render_scale(cart.type) * cart.scale;
+  float const cover_x = 0.4F * scale;
+  float const load_x = -0.42F * scale;
+  float const rear = LedGround::surface_height(cover_x, 0.0F);
+  float const front = LedGround::surface_height(load_x, 0.0F);
+  EXPECT_GT(LedGround::contact(cover_x, 0.0F, k_body, rear).depth, 0.0F);
+  EXPECT_FALSE(LedGround::ledge_height(cover_x, 0.0F, k_body, rear, 1.7F));
+  auto const cover = LedGround::ledge_height(cover_x, 0.0F, k_body, rear, 2.0F);
+  auto const load = LedGround::ledge_height(load_x, 0.0F, k_body, front, 1.7F);
+  ASSERT_TRUE(cover);
+  ASSERT_TRUE(load);
+  EXPECT_NEAR(*cover - rear, 1.385F * scale, 0.001F);
+  EXPECT_NEAR(*load - front, 1.176F * scale, 0.001F);
+  EXPECT_FLOAT_EQ(LedGround::contact(cover_x, 0.0F, k_body, *cover).support, *cover);
+  // There is no phantom platform behind the bed. The route planner still
+  // reserves the whole cart and its shafts, even when turned across a street.
+  float const behind = 1.1F * scale;
+  EXPECT_FLOAT_EQ(LedGround::contact(behind, 0.0F, k_body, *cover).support,
+                  LedGround::surface_height(behind, 0.0F));
+  EXPECT_TRUE(Game::Map::world_prop_blocks_navigation_at(
+      cart.type, cart.scale, cart.rotation, behind, 0.0F));
+  EXPECT_GT(Game::Map::world_prop_walker_overlap_depth(
+                cart.type, cart.scale, 0.0F, 0.0F, cart.rotation, behind, 0.0F, k_body),
+            0.0F);
+}
+
+TEST_F(DrawnGroundTest, BrokenWallsHaveStepsButUprightColumnsStillBlockTheClimb) {
+  lay_out({prop_at(WorldProp::Type::Ruins, 0.0F, 1.0F)});
+  float const scale = Game::Map::world_prop_render_scale(WorldProp::Type::Ruins);
+  auto const landing = [scale](float x, float z, float reach) {
+    float const ground = LedGround::surface_height(x * scale, z * scale);
+    auto top = LedGround::ledge_height(x * scale, z * scale, k_body, ground, reach);
+    if (top) {
+      *top -= ground;
+    }
+    return top;
+  };
+  auto const low = landing(0.22F, -0.40F, 1.6F);
+  auto const cap = landing(0.30F, 0.38F, 3.35F);
+  ASSERT_TRUE(low);
+  ASSERT_TRUE(cap);
+  EXPECT_NEAR(*low, 0.52F * scale, 0.001F);
+  EXPECT_NEAR(*cap, 1.08F * scale, 0.001F);
+  EXPECT_FALSE(landing(-0.4F, -0.40F, 3.35F));
+  EXPECT_FALSE(landing(-0.54F, -0.10F, 8.0F));
+  EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 0.0F, k_body, 0.0F).depth, 0.0F);
+}
+
 TEST_F(DrawnGroundTest, TheGapBetweenTwoTreesIsOpenAndTheirTrunksAreNot) {
   lay_out({prop_at(WorldProp::Type::PineTree, -0.7F, 1.0F),
            prop_at(WorldProp::Type::PineTree, 0.7F, 1.0F)});

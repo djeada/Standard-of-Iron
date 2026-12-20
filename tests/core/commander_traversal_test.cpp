@@ -1,6 +1,7 @@
 #include <cmath>
 #include <cstdint>
 #include <gtest/gtest.h>
+#include <vector>
 
 #include "game/command/command_handlers.h"
 #include "game/commander/commander_runtime.h"
@@ -82,7 +83,7 @@ protected:
     NavGrid::get_pathfinder()->update_navigation_grid();
   }
 
-  void forest() {
+  void obstacles(const std::vector<Game::Map::WorldProp>& props) {
     Game::Map::MapDefinition map;
     map.coordSystem = Game::Map::CoordSystem::World;
     map.grid.width = map.grid.height = 96;
@@ -90,13 +91,17 @@ protected:
     map.biome.procedural_boulders_enabled = false;
     map.biome.procedural_iron_ore_enabled = false;
     map.biome.procedural_trees_enabled = false;
-    map.world_props = {
-        {.type = Game::Map::WorldProp::Type::DeadTree},
-        {.type = Game::Map::WorldProp::Type::PineTree, .x = 5.0F},
-        {.type = Game::Map::WorldProp::Type::Boulder, .x = -5.0F, .scale = 1.8F}};
+    map.world_props = props;
     session.terrain().initialize(map);
     NavGrid::initialize(96, 96);
     NavGrid::get_pathfinder()->update_navigation_grid();
+  }
+
+  void forest() {
+    obstacles(
+        {{.type = Game::Map::WorldProp::Type::DeadTree},
+         {.type = Game::Map::WorldProp::Type::PineTree, .x = 5.0F},
+         {.type = Game::Map::WorldProp::Type::Boulder, .x = -5.0F, .scale = 1.8F}});
   }
 
   auto wall() -> Entity* {
@@ -341,5 +346,257 @@ TEST_F(CommanderTraversalTest, CrossingAParapetTransfersToTheExistingWallDeck) {
   EXPECT_FALSE(hero->has_component<WallWalkerComponent>());
   EXPECT_GT(pose->position.z, 2.0F);
   EXPECT_NEAR(feet(), 0.0F, 0.02F);
+}
+
+TEST_F(CommanderTraversalTest, HoldingJumpOnAPlainDoesNotKeepHopping) {
+  frames(Frame::Forward | Frame::JumpPressed | Frame::JumpHeld);
+  ASSERT_TRUE(fighter->jump_active);
+  float const remaining = stamina->stamina;
+  frames(Frame::JumpHeld | Frame::Forward, 160);
+  EXPECT_FALSE(fighter->jump_active);
+  EXPECT_FALSE(climbing());
+  EXPECT_FLOAT_EQ(remaining, stamina->stamina);
+  EXPECT_EQ(runtime.input_edges().jump_consumed_sequence, 1U);
+  EXPECT_EQ(runtime.input_edges().jump_refused_sequence, 0U);
+}
+
+TEST_F(CommanderTraversalTest, AHeldJumpClearsAGapWithoutAnotherPress) {
+  approach_home();
+  float const half = buildings.find_building(900)->body_half_z;
+  buildings.register_building(901, "home", 0.0F, 2.0F * half + 1.35F, 1);
+  auto const* house = buildings.find_building(901);
+  float const far_lip = house->body_center_z - house->body_half_z;
+  auto const forward = Frame::JumpHeld | Frame::Forward;
+  frames(forward | Frame::JumpPressed);
+  for (int i = 0; i < 160 && climbing(); ++i) {
+    frames(forward);
+  }
+  ASSERT_FALSE(fighter->jump_active);
+  auto const remaining = stamina->stamina;
+  for (int i = 0; i < 140 && !fighter->jump_active; ++i) {
+    frames(forward);
+  }
+  ASSERT_TRUE(fighter->jump_active);
+  ASSERT_GT(fighter->airborne_velocity, 0.0F);
+  for (int i = 0; i < 90 && fighter->jump_active; ++i) {
+    frames(forward);
+  }
+  EXPECT_FALSE(fighter->jump_active);
+  EXPECT_GT(pose->position.z, far_lip);
+  EXPECT_GT(feet(), 1.0F);
+  EXPECT_FLOAT_EQ(stamina->stamina,
+                  remaining - CombatStateComponent::k_stamina_cost_jump);
+  EXPECT_EQ(runtime.input_edges().jump_consumed_sequence, 1U);
+}
+
+TEST_F(CommanderTraversalTest, NoAutomaticLaunchWhenTheFarRoofIsOutOfRange) {
+  approach_home();
+  buildings.register_building(901, "home", 0.0F, 18.0F, 1);
+  frames(Frame::Forward | Frame::JumpPressed | Frame::JumpHeld);
+  frames(Frame::JumpHeld, 120);
+  auto const remaining = stamina->stamina;
+  for (int i = 0; i < 150 && !fighter->jump_active; ++i) {
+    frames(Frame::Forward | Frame::JumpHeld);
+  }
+  ASSERT_TRUE(fighter->jump_active);
+  EXPECT_LT(fighter->airborne_velocity, 0.0F);
+  EXPECT_FLOAT_EQ(remaining, stamina->stamina);
+}
+
+TEST_F(CommanderTraversalTest, LateTakeoffAfterWalkingOffARoofWorksOnce) {
+  approach_home();
+  frames(Frame::Forward | Frame::JumpPressed);
+  frames(0, 130);
+  for (int i = 0; i < 140 && !fighter->jump_active; ++i) {
+    frames(Frame::Forward);
+  }
+  ASSERT_TRUE(fighter->jump_active);
+  frames(Frame::Forward, 3);
+  ASSERT_LT(fighter->airborne_velocity, 0.0F);
+  auto const saved = runtime.capture_checkpoint();
+  runtime.reset();
+  ASSERT_TRUE(runtime.restore_checkpoint(saved));
+  auto const remaining = stamina->stamina;
+  frames(Frame::Forward | Frame::JumpPressed);
+  EXPECT_GT(fighter->airborne_velocity, 0.0F);
+  frames(Frame::Forward | Frame::JumpPressed);
+  EXPECT_EQ(runtime.input_edges().jump_consumed_sequence, 2U);
+  EXPECT_EQ(runtime.input_edges().jump_refused_sequence, 1U);
+  EXPECT_FLOAT_EQ(stamina->stamina,
+                  remaining - CombatStateComponent::k_stamina_cost_jump);
+}
+
+TEST_F(CommanderTraversalTest, SteeringAwaySpringsFromTheWallWithoutTeleporting) {
+  approach_home();
+  frames(Frame::Forward | Frame::JumpPressed);
+  frames(Frame::Forward, 19);
+  ASSERT_TRUE(climbing());
+  ASSERT_TRUE(hero->get_component<CommanderClimbComponent>()->can_push_off());
+  auto const z = pose->position.z;
+  auto const height = feet();
+  auto const remaining = stamina->stamina;
+  frames(Frame::Backward | Frame::JumpPressed);
+  ASSERT_FALSE(climbing());
+  EXPECT_TRUE(fighter->jump_active);
+  EXPECT_NEAR(feet(), height, 0.06F);
+  EXPECT_FLOAT_EQ(stamina->stamina,
+                  remaining - CombatStateComponent::k_stamina_cost_jump);
+  EXPECT_EQ(runtime.input_edges().jump_consumed_sequence, 2U);
+  frames(0, 10);
+  EXPECT_GT(feet(), height);
+  EXPECT_LT(pose->position.z, z - 0.45F);
+  frames(0, 120);
+  EXPECT_FALSE(fighter->jump_active);
+  EXPECT_NEAR(feet(), 0.0F, 0.01F);
+}
+
+TEST_F(CommanderTraversalTest, LetGoOverridesAHeldJumpUntilReleased) {
+  approach_home();
+  auto const reach = Frame::Forward | Frame::JumpHeld;
+  frames(reach | Frame::JumpPressed);
+  frames(reach, 18);
+  ASSERT_TRUE(climbing());
+  frames(reach | Frame::DodgePressed);
+  ASSERT_FALSE(climbing());
+  float const remaining = stamina->stamina;
+  frames(reach, 90);
+  EXPECT_FALSE(climbing());
+  EXPECT_FALSE(fighter->jump_active);
+  EXPECT_FLOAT_EQ(remaining, stamina->stamina);
+  frames(0);
+  frames(reach | Frame::JumpPressed);
+  EXPECT_TRUE(climbing());
+}
+
+TEST_F(CommanderTraversalTest, AJumpQueuedDuringThePullUpFiresOnceOnLanding) {
+  approach_home();
+  frames(Frame::Forward | Frame::JumpPressed);
+  for (int i = 0; i < 120 && climbing() && fighter->jump_phase <= 0.5F; ++i) {
+    frames(0);
+  }
+  ASSERT_TRUE(climbing());
+  frames(Frame::JumpPressed);
+  EXPECT_EQ(runtime.input_edges().jump_consumed_sequence, 1U);
+  frames(0, 15);
+  EXPECT_FALSE(climbing());
+  EXPECT_TRUE(fighter->jump_active);
+  EXPECT_GT(fighter->airborne_velocity, 0.0F);
+  EXPECT_EQ(runtime.input_edges().jump_consumed_sequence, 2U);
+  EXPECT_EQ(runtime.input_edges().jump_refused_sequence, 0U);
+}
+
+TEST_F(CommanderTraversalTest, ARunningVaultKeepsItsSpeedPastAFallenTree) {
+  forest();
+  pose->position.z = -3.2F;
+  frames(Frame::Run | Frame::Forward, 19);
+  ASSERT_TRUE(runtime.locomotion().move_running());
+  auto const before = runtime.locomotion().planar_speed();
+  for (int i = 0; i < 20 && !climbing(); ++i) {
+    frames(Frame::Forward | Frame::Run | Frame::JumpHeld);
+  }
+  ASSERT_TRUE(climbing());
+  EXPECT_TRUE(hero->get_component<CommanderClimbComponent>()->is_vault());
+  for (int i = 0; i < 90 && climbing(); ++i) {
+    frames(Frame::Forward | Frame::Run | Frame::JumpHeld);
+  }
+  ASSERT_FALSE(climbing());
+  EXPECT_GT(pose->position.z, 0.0F);
+  frames(Frame::Forward | Frame::Run);
+  EXPECT_GT(runtime.locomotion().planar_speed(), 0.90F * before);
+}
+
+TEST_F(CommanderTraversalTest, ALongFallDoesNotGrantAnotherTakeoff) {
+  approach_home();
+  frames(Frame::Forward | Frame::JumpPressed);
+  frames(0, 130);
+  for (int i = 0; i < 140 && !fighter->jump_active; ++i) {
+    frames(Frame::Forward);
+  }
+  ASSERT_TRUE(fighter->jump_active);
+  frames(Frame::Forward, 10);
+  auto const remaining = stamina->stamina;
+  frames(Frame::Forward | Frame::JumpPressed);
+  EXPECT_EQ(runtime.input_edges().jump_refused_sequence, 1U);
+  EXPECT_LT(fighter->airborne_velocity, 0.0F);
+  EXPECT_FLOAT_EQ(stamina->stamina, remaining);
+}
+
+TEST_F(CommanderTraversalTest, ExhaustedSpringKeepsTheGrip) {
+  approach_home();
+  frames(Frame::Forward | Frame::JumpPressed);
+  frames(Frame::Forward, 14);
+  ASSERT_TRUE(climbing());
+  stamina->stamina = 0.0F;
+  frames(Frame::Backward | Frame::JumpPressed);
+  EXPECT_TRUE(climbing());
+  EXPECT_EQ(runtime.input_edges().jump_refused_sequence, 1U);
+  EXPECT_FLOAT_EQ(stamina->stamina, 0.0F);
+  frames(0, 100);
+  EXPECT_GT(feet(), 1.0F);
+  EXPECT_FALSE(fighter->jump_active);
+}
+
+TEST_F(CommanderTraversalTest, RunningIntoAHighTerraceGivesAnExtraWallStep) {
+  BuildingComponent lot;
+  lot.visual_style = "tenement";
+  lot.original_nation_id = Game::Systems::NationID::Carthage;
+  NavGrid::initialize(96, 320);
+  buildings.register_building(901, "home", 5.10F, 136.84F, 1, 0.0F, &lot);
+  NavGrid::get_pathfinder()->update_navigation_grid();
+  auto const* house = buildings.find_building(901);
+  ASSERT_NE(house, nullptr);
+  ASSERT_GT(house->roof.eave, CommanderClimbComponent::k_max_climb);
+  float const front = house->body_center_z - house->body_half_z;
+  pose->position = {house->body_center_x, 0.0F, front - 2.4F};
+  frames(Frame::Forward | Frame::Run, 24);
+  ASSERT_TRUE(runtime.locomotion().move_running());
+  frames(Frame::Forward | Frame::Run | Frame::JumpPressed);
+  ASSERT_TRUE(climbing());
+  frames(0, 150);
+  EXPECT_NEAR(feet(), house->roof.eave, 0.01F);
+  EXPECT_FALSE(fighter->jump_active);
+}
+
+TEST_F(CommanderTraversalTest, ACoveredCartProvidesFootingAfterAClimb) {
+  obstacles({{.type = Game::Map::WorldProp::Type::SupplyCart}});
+  pose->position.z = 1.15F;
+  frames(Frame::Backward | Frame::JumpPressed);
+  ASSERT_TRUE(climbing());
+  frames(0, 100);
+  EXPECT_FALSE(fighter->jump_active);
+  EXPECT_GT(fighter->jump_height_offset, 1.60F);
+  frames(Frame::Backward | Frame::JumpPressed);
+  EXPECT_TRUE(fighter->jump_active);
+  EXPECT_GT(fighter->airborne_velocity, 0.0F);
+}
+
+TEST_F(CommanderTraversalTest, OneHeldJumpClimbsThreeSuccessiveCarthageTerraces) {
+  // Keep the placements of great_l0_32 through great_l0_34 from map_carthage.
+  // Their world coordinates select the two-, three- and four-storey variants.
+  NavGrid::initialize(96, 320);
+  BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::Carthage;
+  lot.visual_style = "tenement";
+  buildings.register_building(900, "home", 0.82F, 136.45F, 1, 174.8F, &lot);
+  buildings.register_building(901, "home", 5.10F, 136.84F, 1, 174.8F, &lot);
+  buildings.register_building(902, "home", 10.04F, 136.96F, 1, 180.6F, &lot);
+  NavGrid::get_pathfinder()->update_navigation_grid();
+  pose->position = {-1.64F, 0.0F, 136.31F};
+  Frame frame;
+  frame.commander = hero->get_id();
+  frame.view_yaw = 86.8F;
+  frame.buttons = Frame::Forward | Frame::JumpHeld | Frame::JumpPressed;
+  for (auto id : {900U, 901U, 902U}) {
+    auto const* house = buildings.find_building(id);
+    ASSERT_NE(house, nullptr);
+    for (int i = 0; i < 240 && pose->position.x < house->center_x; ++i) {
+      ASSERT_TRUE(runtime.advance(world, frame.commander, 1, frame, k_dt));
+      frame.set(Frame::JumpPressed, false);
+    }
+    ASSERT_GE(pose->position.x, house->center_x) << id;
+    EXPECT_FALSE(fighter->jump_active);
+    EXPECT_NEAR(feet(), house->roof.eave, 0.02F);
+  }
+  EXPECT_GT(feet(), CommanderClimbComponent::k_max_climb);
 }
 } // namespace

@@ -200,9 +200,7 @@ Item {
                 root.commander.dodge();
             return true;
         case "commander.jump":
-            if (root.commander.jump)
-                root.commander.jump();
-            return true;
+            return begin_hold(actionId, event);
         case "commander.next_watch_target":
             root.cycleWatchTarget();
             return true;

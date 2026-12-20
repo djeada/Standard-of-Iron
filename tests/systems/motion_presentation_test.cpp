@@ -229,6 +229,16 @@ TEST(MotionPresentationTest, ClimbingHandsFollowTheActualRiseAndReleaseIntoFligh
   EXPECT_TRUE(pose->jump_active);
   EXPECT_NEAR(pose->jump_phase, 0.73F, 1.0e-5F);
 
+  // A low vault tucks the legs all the way through without a ladder pose.
+  climb->crest = 3.8F;
+  climb->to.setY(3.0F);
+  climb->progress = 0.27F;
+  commander->jump_phase = 0.0F;
+  world.update(k_step);
+  EXPECT_FALSE(pose->is_constructing);
+  EXPECT_TRUE(pose->jump_active);
+  EXPECT_FLOAT_EQ(pose->jump_phase, climb->progress);
+
   commander->jump_phase = 0.0F;
   commander->fpv_controlled = false;
   world.update(k_step);

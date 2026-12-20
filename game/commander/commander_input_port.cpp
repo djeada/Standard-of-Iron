@@ -39,6 +39,12 @@ void CommanderInputPort::key_down(int key) {
   case Qt::Key_Shift:
     m_input.run = true;
     break;
+  case Qt::Key_V:
+    if (!m_input.jump_held) {
+      m_input.jump_held = true;
+      queue_jump_press();
+    }
+    break;
   default:
     break;
   }
@@ -67,6 +73,9 @@ void CommanderInputPort::key_up(int key) {
     break;
   case Qt::Key_Shift:
     m_input.run = false;
+    break;
+  case Qt::Key_V:
+    m_input.jump_held = false;
     break;
   default:
     break;
@@ -146,6 +155,10 @@ void CommanderInputPort::request_dodge(const QVector3D& world_direction) {
 void CommanderInputPort::request_jump() {
   note_input();
   const std::lock_guard<std::mutex> input_guard(m_input_mutex);
+  queue_jump_press();
+}
+
+void CommanderInputPort::queue_jump_press() {
   ++m_edges.jump_request_sequence;
   m_input.jump_requested = true;
 }
@@ -187,6 +200,7 @@ auto CommanderInputPort::take_snapshot() -> CommanderInputSnapshot {
   snapshot.run = m_input.run;
   snapshot.primary_held = m_input.primary_action;
   snapshot.guard_held = m_input.secondary_action;
+  snapshot.jump_held = m_input.jump_held;
 
   snapshot.primary_pressed = m_primary_press_pending;
   snapshot.heavy_pressed = m_input.heavy_action_requested;
@@ -242,7 +256,8 @@ void CommanderInputPort::apply_snapshot(CommanderInputSnapshot snapshot) {
   }
 }
 
-void CommanderInputPort::discard_edges(CommanderInputSnapshot& snapshot) {
+void CommanderInputPort::discard_edges(CommanderInputSnapshot& snapshot,
+                                       bool buffer_jump) {
   if (m_carried_primary_press) {
     ++m_edges.primary_dropped_sequence;
     m_carried_primary_press = false;
@@ -266,7 +281,9 @@ void CommanderInputPort::discard_edges(CommanderInputSnapshot& snapshot) {
     ++m_edges.dodge_refused_sequence;
     snapshot.dodge_pressed = false;
   }
-  if (snapshot.jump_pressed) {
+  if (buffer_jump) {
+    carry_jump_edge();
+  } else if (snapshot.jump_pressed) {
     ++m_edges.jump_refused_sequence;
     snapshot.jump_pressed = false;
   }
@@ -346,6 +363,7 @@ void CommanderInputPort::release_buttons() {
   const std::lock_guard<std::mutex> input_guard(m_input_mutex);
   m_input.primary_action = false;
   m_input.secondary_action = false;
+  m_input.jump_held = false;
 }
 
 void CommanderInputPort::release_all() {

@@ -108,7 +108,7 @@ auto commander_input_from_json(const QJsonObject& object)
   const auto fov_value = object.value(QLatin1String("camera_fov"));
   const auto fov =
       fov_value.isUndefined() ? std::optional<float>(68.0F) : finite_float(fov_value);
-  constexpr std::uint64_t all_buttons = (CommanderInputFrame::HasAimRay << 1U) - 1U;
+  constexpr std::uint64_t all_buttons = (CommanderInputFrame::JumpHeld << 1U) - 1U;
   if (!commander || !buttons || *buttons > all_buttons || !sequence || !yaw || !pitch ||
       !fov || *fov <= 0.0F || *fov >= 180.0F) {
     return std::nullopt;
