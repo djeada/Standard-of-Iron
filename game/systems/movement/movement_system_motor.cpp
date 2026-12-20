@@ -296,6 +296,12 @@ void MovementSystem::Motor::record_motion(Mover& mover,
 
   publish_displacement(facts, transform, old_x, old_z, mover.delta_time);
   auto const& step = facts.motor;
+  // A marching slot can stay the same distance ahead as its route changes.
+  // Count only the part of the accepted step that followed the route.
+  if (movement.get_following_formation_slot() && facts.desired.valid) {
+    facts.progress.route_advance = step.accepted_dx * facts.desired.tangent_x +
+                                   step.accepted_dz * facts.desired.tangent_z;
+  }
   movement.travelled += planar_length(step.accepted_dx, step.accepted_dz);
 
   constexpr float k_travelled_wrap = 4096.0F;

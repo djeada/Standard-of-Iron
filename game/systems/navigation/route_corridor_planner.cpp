@@ -48,27 +48,10 @@ auto path_points(Pathfinding& pathfinder,
   points.reserve(cells.size() + 1U);
   append_distinct(points, start);
 
-  QVector3D const travel = destination - start;
-  float const travel_length = std::hypot(travel.x(), travel.z());
-  QVector3D const heading =
-      travel_length > 1.0e-4F ? travel / travel_length : QVector3D();
-  bool leading = travel_length > 1.0e-4F;
+  // The only ramp or exit may start behind the unit. The follower
+  // skips leading points only when it can walk the shortcut.
   for (auto const& cell : cells) {
-    QVector3D const waypoint = pathfinder.path_waypoint_world_position(cell);
-    if (leading) {
-      QVector3D const offset = waypoint - start;
-      float const forward = (offset.x() * heading.x()) + (offset.z() * heading.z());
-      if (forward <= 0.0F) {
-        continue;
-      }
-      leading = false;
-    }
-    append_distinct(points, waypoint);
-  }
-  if (points.size() < 2U) {
-
-    points.clear();
-    append_distinct(points, start);
+    append_distinct(points, pathfinder.path_waypoint_world_position(cell));
   }
   if (pathfinder.is_world_segment_walkable(
           points.back(), destination, passability, clearance)) {

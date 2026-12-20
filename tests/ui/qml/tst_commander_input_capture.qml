@@ -167,7 +167,6 @@ TestCase {
         verify(input.handle_key_released(second));
         compare(commanderStub.up, 1);
         compare(commanderStub.lastKey, Qt.Key_V);
-
         verify(input.perform_action(action, key));
         windowState.simulation_suspended = true;
         compare(commanderStub.releasedAll, 1);

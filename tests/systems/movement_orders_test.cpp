@@ -234,6 +234,33 @@ TEST_F(MovementOrdersTest, RefreshingTheSameFormationSlotKeepsRejectedSteps) {
   EXPECT_EQ(facts->progress.blocked_steps, 0U);
 }
 
+TEST_F(MovementOrdersTest, MarchingTowardsAMovingSlotDoesNotTriggerRecovery) {
+  Engine::Core::World world;
+  auto const id = spawn(world, 0.0F, 0.0F);
+  auto const* transform = world.try_get<TransformComponent>(id);
+  ASSERT_NE(transform, nullptr);
+  CommandService::MoveOptions options;
+  options.follow_formation_slots = true;
+  std::vector<CommandService::MoveIntent> intents{
+      {id, QVector3D(0.0F, 0.0F, 3.0F), 0.0F}};
+  Game::Systems::RouteFollowSystem follower;
+  Game::Systems::MovementSystem motor;
+  constexpr float dt = 0.05F;
+  for (int tick = 0; tick < 100; ++tick) {
+    intents.front().target.setZ(transform->position.z + 3.0F);
+    CommandService::move_units(world, intents, options);
+    follower.update(&world, dt);
+    motor.update(&world, dt);
+  }
+  auto const* facts = world.try_get<Engine::Core::MovementFactsComponent>(id);
+  ASSERT_NE(facts, nullptr);
+  EXPECT_GT(transform->position.z, 8.0F);
+  EXPECT_EQ(facts->progress.repath_count, 0U);
+  EXPECT_EQ(facts->progress.stall.rung, Engine::Core::MovementRecoveryRung::None);
+  EXPECT_GT(facts->progress.route_advance, 0.0F);
+  EXPECT_FLOAT_EQ(facts->progress.route_advance, facts->motor.accepted_dz);
+}
+
 TEST_F(MovementOrdersTest, ARegisteredMovementSystemDoesNotChangeTheRouting) {
   Engine::Core::World world;
   world.add_system(std::make_unique<Game::Systems::MovementSystem>());

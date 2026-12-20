@@ -168,6 +168,31 @@ TEST(MovementRouteTest, AMovingGoalKeepsTheArclengthAlreadyTravelled) {
   EXPECT_FLOAT_EQ(route.travelled(), travelled);
 }
 
+TEST(RouteCorridorPlannerTest, TheOnlyWayOutMayLeadAwayFromTheGoal) {
+  NavGrid::initialize(64, 64);
+  auto* pathfinder = NavGrid::get_pathfinder();
+  ASSERT_NE(pathfinder, nullptr);
+  pathfinder->update_navigation_grid();
+
+  // The squad starts inside a three-sided enclosure open to the west.
+  for (int i = 20; i <= 36; ++i) {
+    pathfinder->set_obstacle(i, 20, true);
+    pathfinder->set_obstacle(i, 36, true);
+    pathfinder->set_obstacle(36, i, true);
+  }
+  auto const start = NavGrid::grid_to_world({28, 28});
+  auto const goal = NavGrid::grid_to_world({47, 28});
+  constexpr auto pass = Game::Systems::Pathfinding::Passability::Light;
+  auto const path = RouteCorridorPlanner::plan(*pathfinder, start, goal, pass, 0.0F);
+  ASSERT_TRUE(path.reachable());
+  EXPECT_EQ(path.centerline.back(), goal);
+  for (std::size_t i = 1; i < path.centerline.size(); ++i) {
+    EXPECT_TRUE(pathfinder->is_world_segment_walkable(
+        path.centerline[i - 1], path.centerline[i], pass, 0.0F))
+        << i;
+  }
+}
+
 TEST(RouteCorridorPlannerTest, MembersReceiveDistinctLanesWithValidConnectors) {
   NavGrid::initialize(64, 64);
   auto* pathfinder = NavGrid::get_pathfinder();

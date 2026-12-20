@@ -144,6 +144,10 @@ the last reachable one is kept. On a 1,000-unit battle this took the cavalry
 from up to eight sharp heading reversals per approach down to the two or three
 the trees actually force.
 
+The first leg can lead away from the destination when the only way out is
+a ramp or a gate behind the unit. The planner keeps that detour until the
+follower finds a walkable shortcut.
+
 ## Moving a group
 
 A group order plans one shared corridor when its members start and finish in
@@ -259,8 +263,11 @@ the same ladder on the ordinary clock.
    Waiting for traffic alone cannot abandon an order.
 
 A replan preserves the time already spent pinned. Real route progress resets
-the ladder. The separate one-second displacement sample feeds diagnostics
-and the AI. Formation width and compression still belong to traversal layout.
+the ladder. A moving formation slot can stay the same distance ahead for an
+entire march. For these slots the motor projects the accepted step onto the
+route direction. Stall recovery and movement traces use that same measurement.
+The separate one-second displacement sample feeds diagnostics and the AI.
+Formation width and compression still belong to traversal layout.
 
 ### Showing movement
 
