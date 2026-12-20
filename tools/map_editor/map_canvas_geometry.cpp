@@ -116,7 +116,7 @@ void MapCanvas::prepare_geometry() const {
       const auto crown =
           Game::Map::hill_crown_cells(footprint, elem.height, tile, campaign);
       auto& bounds = m_geometry.bounds[LayerTerrain].back();
-      for (const auto& value : elem.entrances) {
+      for (const QJsonValue value : elem.entrances) {
         const auto entrance = value.toObject();
         const QPointF at(entrance.value(MapJsonKeys::x).toDouble(),
                          entrance.value(MapJsonKeys::z).toDouble());

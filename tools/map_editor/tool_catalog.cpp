@@ -706,7 +706,7 @@ auto tool_catalog() -> std::span<const ToolSpec> {
 }
 
 auto tool_spec(ToolType tool) -> const ToolSpec& {
-  const auto* found =
+  const auto found =
       std::find_if(k_tools.begin(), k_tools.end(), [tool](const auto& spec) {
         return spec.tool == tool;
       });
