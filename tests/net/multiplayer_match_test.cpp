@@ -25,6 +25,7 @@
 #include "game/session/simulation_clock.h"
 #include "game/session/world_digest.h"
 #include "game/systems/global_stats_registry.h"
+#include "game/systems/owner_registry.h"
 #include "game/systems/runtime_system_registry.h"
 #include "game/systems/victory_service.h"
 #include "utils/resource_utils.h"
@@ -178,20 +179,27 @@ struct Pair {
     return guest.attach(guest_game.session, {}, {});
   }
 
-  // Runs the authority to `tick`, then lets the follower catch up.
   [[nodiscard]] auto run_to(std::uint64_t tick) -> bool {
-    return wait_for([this, tick] { return host_game.session.clock().tick() >= tick; },
-                    [this] { step(); }) &&
-           wait_for(
-               [this] {
-                 return guest_game.session.clock().tick() >=
-                        host_game.session.clock().tick();
-               },
-               [this] {
-                 const Game::Session::ScopedSession active(host_game.session);
-                 host.pump();
-                 guest_game.advance(guest);
-               });
+    return run_to(tick, guest_game, guest);
+  }
+
+  // Runs the authority to `tick`, then lets the follower catch up.
+  [[nodiscard]] auto
+  run_to(std::uint64_t tick, Peer& game, MultiplayerCoordinator& follower) -> bool {
+    const auto& host_clock = host_game.session.clock();
+    if (!wait_for([&] { return host_clock.tick() >= tick; },
+                  [&] {
+                    host_game.advance(host);
+                    game.advance(follower);
+                  })) {
+      return false;
+    }
+    return wait_for([&] { return game.session.clock().tick() >= host_clock.tick(); },
+                    [&] {
+                      const Game::Session::ScopedSession active(host_game.session);
+                      host.pump();
+                      game.advance(follower);
+                    });
   }
 
   [[nodiscard]] auto digest_of(Peer& game) -> std::uint64_t {
@@ -460,15 +468,21 @@ TEST(MultiplayerMatch, TwoGamesStayIdenticalOverTheNetwork) {
 }
 
 TEST(MultiplayerMatch, APlayerWhoDropsCanTakeTheSeatBack) {
+  // Cross two digest boundaries per connection. Miss one digest and
+  // reconnect midway through the next interval.
+  constexpr auto k_interval = Game::Net::k_digest_interval_ticks;
+  constexpr auto k_rejoin_tick = 3 * k_interval + k_interval / 2;
   Pair pair;
   ASSERT_TRUE(pair.open_lobby());
   ASSERT_TRUE(pair.begin_match());
-  ASSERT_TRUE(pair.run_to(90));
+  ASSERT_TRUE(pair.run_to(2 * k_interval));
+  const int guest_seat = pair.guest.local_owner();
   const QString token = pair.guest.rejoin_token();
   ASSERT_FALSE(token.isEmpty());
   pair.guest.leave();
-  ASSERT_TRUE(wait_for([&] { return pair.host_game.session.clock().tick() >= 200; },
-                       [&] { pair.host_game.advance(pair.host); }));
+  ASSERT_TRUE(
+      wait_for([&] { return pair.host_game.session.clock().tick() >= k_rejoin_tick; },
+               [&] { pair.host_game.advance(pair.host); }));
 
   Peer returned;
   MultiplayerCoordinator again;
@@ -482,6 +496,7 @@ TEST(MultiplayerMatch, APlayerWhoDropsCanTakeTheSeatBack) {
                }));
   const auto start = again.take_match_start();
   ASSERT_TRUE(start.has_value());
+  EXPECT_EQ(start->owner_id, guest_seat);
   EXPECT_FALSE(start->checkpoint.isEmpty());
   ASSERT_TRUE(returned.load(*start));
   {
@@ -489,23 +504,13 @@ TEST(MultiplayerMatch, APlayerWhoDropsCanTakeTheSeatBack) {
     ASSERT_TRUE(again.attach(returned.session, {}, {}));
   }
 
-  const auto target = pair.host_game.session.clock().tick() + 120;
-  ASSERT_TRUE(wait_for([&] { return pair.host_game.session.clock().tick() >= target; },
-                       [&] {
-                         pair.host_game.advance(pair.host);
-                         returned.advance(again);
-                       }));
-  ASSERT_TRUE(wait_for(
-      [&] {
-        return returned.session.clock().tick() >= pair.host_game.session.clock().tick();
-      },
-      [&] {
-        const Game::Session::ScopedSession active(pair.host_game.session);
-        pair.host.pump();
-        returned.advance(again);
-      }));
+  const auto restored_tick = returned.session.clock().tick();
+  EXPECT_EQ(restored_tick, pair.host_game.session.clock().tick());
+  EXPECT_EQ(returned.session.owners().get_local_player_id(), guest_seat);
+  ASSERT_TRUE(pair.run_to(restored_tick + 2 * k_interval, returned, again));
   EXPECT_EQ(pair.digest_of(pair.host_game), pair.digest_of(returned));
   EXPECT_FALSE(again.desync().has_value());
+  EXPECT_FALSE(pair.host.desync().has_value());
 }
 
 TEST(MultiplayerMatch, TheGuestLearnsWhenTheHostLeaves) {
