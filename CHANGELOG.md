@@ -28,6 +28,9 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Fixed
 
+- **Slingers and velites keep their models across battles.** Rebuilding a
+  scene now reuses the same two models. Duplicate entries could fill the
+  model registry and leave no room for new unit variants.
 - **An army marches and fights as one body.**
     - Every ground order keeps the army's shape, width and options: plain
       clicks, the minimap, run, attack-move and queued waypoints.

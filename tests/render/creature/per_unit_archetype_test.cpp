@@ -8,8 +8,10 @@
 
 #include "render/cache/static_attachment_spec.h"
 #include "render/creature/archetype_registry.h"
+#include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
 #include "render/creature/render_request.h"
+#include "render/entity/skirmisher_renderer.h"
 #include "render/frame/render_archetype.h"
 
 namespace {
@@ -34,6 +36,29 @@ auto make_test_archetype() -> const RenderArchetype& {
 TEST(PerUnitArchetype, UnitVisualSpecDefaultsToInvalidArchetype) {
   UnitVisualSpec spec{};
   EXPECT_EQ(spec.archetype_id, k_invalid_archetype);
+}
+
+TEST(PerUnitArchetype, RebuildingSceneRenderersReusesSkirmisherArchetypes) {
+  using namespace Render::GL;
+  EntityRendererRegistry first;
+  register_skirmisher_renderers(first);
+  const auto size = ArchetypeRegistry::instance().size();
+  EntityRendererRegistry second;
+  register_skirmisher_renderers(second);
+  EXPECT_EQ(ArchetypeRegistry::instance().size(), size);
+
+  for (const auto key : {"troops/carthage/slinger", "troops/roman/velites"}) {
+    SCOPED_TRACE(key);
+    const auto* original = dynamic_cast<const HumanoidRendererBase*>(
+        first.get_preparer(first.get_handle(key)));
+    const auto* rebuilt = dynamic_cast<const HumanoidRendererBase*>(
+        second.get_preparer(second.get_handle(key)));
+    ASSERT_NE(original, nullptr);
+    ASSERT_NE(rebuilt, nullptr);
+    const auto id = original->visual_spec().archetype_id;
+    ASSERT_NE(id, k_invalid_archetype);
+    EXPECT_EQ(rebuilt->visual_spec().archetype_id, id);
+  }
 }
 
 TEST(PerUnitArchetype, RegisterUnitArchetypeReturnsDistinctIdFromBaseline) {

@@ -607,9 +607,11 @@ private:
 } // namespace
 
 void register_skirmisher_renderers(EntityRendererRegistry& registry) {
-  register_humanoid_renderer(
-      registry, "troops/carthage/slinger", std::make_shared<SkirmisherRenderer>(false));
-  register_humanoid_renderer(
-      registry, "troops/roman/velites", std::make_shared<SkirmisherRenderer>(true));
+  // Construction registers a permanent archetype. Reuse these immutable
+  // renderers when a new scene creates its own entity registry.
+  static const auto slinger = std::make_shared<const SkirmisherRenderer>(false);
+  static const auto velites = std::make_shared<const SkirmisherRenderer>(true);
+  register_humanoid_renderer(registry, "troops/carthage/slinger", slinger);
+  register_humanoid_renderer(registry, "troops/roman/velites", velites);
 }
 } // namespace Render::GL

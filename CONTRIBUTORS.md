@@ -7,7 +7,7 @@ Run `python3 scripts/update_contributors.py` from a full checkout to refresh thi
 | Contributor    | GitHub                                               | Commits | First commit | Last commit | Reference                  |
 | -------------- | ---------------------------------------------------- | ------- | ------------ | ----------- | -------------------------- |
 | Abhishek       | [@abhishekmohank](https://github.com/abhishekmohank) | 1       | 2026-07-25   | 2026-07-25  |                            |
-| Adam Djellouli | [@djeada](https://github.com/djeada)                 | 2263    | 2025-09-28   | 2026-12-20  | https://adamdjellouli.com  |
+| Adam Djellouli | [@djeada](https://github.com/djeada)                 | 2265    | 2025-09-28   | 2026-12-20  | https://adamdjellouli.com  |
 | Alex Davicenko | [@AlexDavicenko](https://github.com/AlexDavicenko)   | 3       | 2025-10-25   | 2025-10-28  |                            |
 | andy           | [@andyst-dev](https://github.com/andyst-dev)         | 1       | 2026-11-27   | 2026-11-27  |                            |
 | djeada-test    | [@djeada-test](https://github.com/djeada-test)       | 1       | 2025-10-29   | 2025-10-29  |                            |
