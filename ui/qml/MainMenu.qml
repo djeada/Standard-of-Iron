@@ -106,6 +106,7 @@ Item {
     signal open_help
     signal open_objectives
     signal open_settings
+    signal open_credits
     signal load_save
     signal save_game
     signal exit_requested
@@ -162,6 +163,8 @@ Item {
             root.open_multiplayer();
         else if (m.idStr === "settings")
             root.open_settings();
+        else if (m.idStr === "credits")
+            root.open_credits();
         else if (m.idStr === "exit")
             root.exit_requested();
     }
@@ -201,7 +204,7 @@ Item {
         }
     }
 
-    readonly property var front_menu_order: ["continue", "skirmish", "multiplayer", "missions", "campaign", "tutorial", "load", "replays", "settings", "help", "exit"]
+    readonly property var front_menu_order: ["continue", "skirmish", "multiplayer", "missions", "campaign", "tutorial", "load", "replays", "settings", "help", "credits", "exit"]
     // A match shared with others cannot be saved, loaded or restarted.
     readonly property var match_menu_order: root.networked ? ["resume", "objectives", "settings", "help", "abandon", "exit"] : ["resume", "objectives", "save", "load", "restart", "settings", "help", "abandon", "exit"]
     readonly property var leaves_battle: ["exit"]
@@ -318,6 +321,14 @@ Item {
             title: QT_TR_NOOP("Field Manual")
             subtitle: QT_TR_NOOP("How selection, economy, buildings and armies work")
             detail: QT_TR_NOOP("Help")
+            requiresSave: false
+        }
+
+        ListElement {
+            idStr: "credits"
+            title: QT_TR_NOOP("Credits")
+            subtitle: QT_TR_NOOP("Meet the contributors to Standard of Iron")
+            detail: QT_TR_NOOP("Contributors")
             requiresSave: false
         }
 

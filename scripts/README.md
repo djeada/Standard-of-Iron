@@ -69,50 +69,23 @@ If you encounter MSVC issues, ensure "Desktop development with C++" is installed
 
 ---
 
-## Contributor Tracking
+## Contributor credits
 
-### `update_contributors.py` - Contributor Tracking Script
-
-Automatically generates and maintains a `CONTRIBUTORS.md` file based on Git commit history. This script uses Git as the single source of truth for contributor information.
-
-**Features:**
-
-- ✓ Extracts contributor names, emails, and commit dates from Git history
-- ✓ Counts total commits per contributor
-- ✓ Tracks first and last contribution dates
-- ✓ Generates formatted Markdown table
-- ✓ Includes optional reference link column (manual editing supported)
-- ✓ No external dependencies beyond Git and Python 3
-
-**Requirements:**
-
-- Python 3.7+
-- Git
-
-**Usage:**
+Run this from a full checkout with Git and Python 3.10 or later.
 
 ```bash
-# Update contributor list
-python scripts/update_contributors.py
+python3 scripts/update_contributors.py
 ```
 
-**Output:**
+The script reads authors and `Co-authored-by` trailers from the history of `HEAD`.
+It counts a contributor once per commit and writes two files to commit together.
 
-- File: `CONTRIBUTORS.md` (repository root)
-- Contains a Markdown table with contributor information
+- `CONTRIBUTORS.md` lists contributors, dates, commit counts and references. Tools have a separate table.
+- `ui/qml/contributors.js` supplies names and public GitHub handles for the Credits screen. The game reads this bundled file offline.
 
-**Example Output:**
-
-```markdown
-# 🌍 Project Contributors
-
-| Name       | Email             | Contributions | First Commit | Last Commit | Reference |
-| ---------- | ----------------- | ------------- | ------------ | ----------- | --------- |
-| Alice Dev  | alice@example.com | 42 commits    | 2024-03-11   | 2025-10-28  |           |
-| Bob Writer | bob@studio.com    | 9 commits     | 2025-03-15   | 2025-10-20  |           |
-```
-
-**Note:** The Reference column is left empty by default and can be manually edited to add links to GitHub profiles, websites, or other references. The script automatically preserves any manually-added Reference values when it regenerates the file, so your edits will not be lost on subsequent runs.
+New authors appear under their Git names. Add a verified public handle to `PROFILES` in the script to link an account and combine commits made under that handle with the author's name.
+To include a personal website, add its HTTP or HTTPS link to the Reference column. The next refresh preserves these links.
+The script omits email addresses and stops if the checkout is shallow.
 
 ---
 

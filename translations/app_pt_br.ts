@@ -3618,6 +3618,17 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
 </context>
 <context>
+    <name>ContributorRoster</name>
+    <message>
+        <source>Contributors</source>
+        <translation>Colaboradores</translation>
+    </message>
+    <message>
+        <source>Thank you to everyone who helped build Standard of Iron.</source>
+        <translation>Agradecemos a todos que ajudaram a criar Standard of Iron.</translation>
+    </message>
+</context>
+<context>
     <name>ControlGroupStrip</name>
     <message>
         <source>Control groups</source>
@@ -8903,6 +8914,18 @@ Bônus de veterano · %1</translation>
     <message>
         <source>Fight a skirmish</source>
         <translation>Lutar em uma escaramuça</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Créditos</translation>
+    </message>
+    <message>
+        <source>Meet the contributors to Standard of Iron</source>
+        <translation>Conheça quem contribuiu para Standard of Iron</translation>
+    </message>
+    <message>
+        <source>Contributors</source>
+        <translation>Colaboradores</translation>
     </message>
 </context>
 <context>
@@ -17194,10 +17217,6 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Sistema e salvamentos</translation>
     </message>
     <message>
-        <source>Autosaves, language, diagnostics and credits</source>
-        <translation>Salvamento automático, idioma, diagnóstico e créditos</translation>
-    </message>
-    <message>
         <source>Unlimited</source>
         <translation>Ilimitado</translation>
     </message>
@@ -17260,6 +17279,18 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>%1° (%2)</source>
         <translation>%1° (%2)</translation>
+    </message>
+    <message>
+        <source>Autosaves, language and diagnostics</source>
+        <translation>Salvamento automático, idioma e diagnóstico</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Créditos</translation>
+    </message>
+    <message>
+        <source>Contributors, software and audio</source>
+        <translation>Colaboradores, software e áudio</translation>
     </message>
 </context>
 <context>

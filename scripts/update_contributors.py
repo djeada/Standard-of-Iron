@@ -1,122 +1,164 @@
 #!/usr/bin/env python3
+"""Refresh the project credits from a full checkout, without network access."""
+
+from __future__ import annotations
+
+import html
+import json
+import re
 import subprocess
 from collections import defaultdict
 from pathlib import Path
 
-contributors_file = Path(__file__).parent.parent / "CONTRIBUTORS.md"
+ROOT = Path(__file__).resolve().parents[1]
+DOCUMENT = ROOT / "CONTRIBUTORS.md"
+ROSTER = ROOT / "ui/qml/contributors.js"
+
+# Public profile names for the project's Git authors. An unknown author is
+# credited automatically under their Git name, even without a GitHub account.
+PROFILES = {
+    "Abhishek": "abhishekmohank",
+    "Adam Djellouli": "djeada",
+    "Alex Davicenko": "AlexDavicenko",
+    "andy": "andyst-dev",
+    "djeada-test": "djeada-test",
+    "dywoq": "dywoq",
+    "FLUJO": "flujo-app",
+    "iswastik3k": "iswastik3k",
+    "Jamal": "JamalLyons",
+    "Jose Toledo": "jtoledo3970",
+    "Éder": "Esderin",
+}
+ALIASES = {login.casefold(): name for name, login in PROFILES.items()}
+TOOLS = {
+    "copilot-swe-agent[bot]": "GitHub Copilot",
+    "Copilot": "GitHub Copilot",
+    "github-actions[bot]": "GitHub Actions",
+}
 
 
-def run_git(command):
-    """Run a git command and return the output as a list of lines."""
-    try:
-        result = subprocess.run(
-            ["git"] + command, capture_output=True, text=True, check=True
-        )
-        return result.stdout.strip().split("\n")
-    except subprocess.CalledProcessError as e:
-        print("❌ Error: Git command failed. Make sure you're in a Git repository.")
-        print(f"   Command: git {' '.join(command)}")
-        print(f"   Error: {e.stderr}")
-        raise SystemExit(1) from e
-    except FileNotFoundError as exc:
-        print("❌ Error: Git is not installed or not found in PATH.")
-        raise SystemExit(1) from exc
-
-
-def parse_existing_references():
-    """Parse existing CONTRIBUTORS.md to extract manual Reference values."""
-    references = {}
-    if not contributors_file.exists():
-        return references
-
-    try:
-        content = contributors_file.read_text(encoding="utf-8")
-        lines = content.split("\n")
-
-        for line in lines:
-
-            if (
-                not line.strip()
-                or line.startswith("#")
-                or "---" in line
-                or line.startswith("This file")
-            ):
-                continue
-
-            if line.startswith("|") and line.count("|") >= 6:
-                parts = [p.strip() for p in line.split("|")]
-
-                if len(parts) >= 7:
-                    name = parts[1]
-                    reference = parts[6]
-
-                    if name and reference:
-                        references[name] = reference
-    except Exception:
-
-        pass
-
-    return references
-
-
-def get_contributors():
-    """Extract contributors from git log."""
-    log_lines = run_git(["log", "--format=%aN|%aE|%ad", "--date=short"])
-    contributors = defaultdict(
-        lambda: {"emails": set(), "first": None, "last": None, "count": 0}
+def run_git(*args):
+    return subprocess.check_output(
+        ["git", *args], cwd=ROOT, encoding="utf-8", errors="replace"
     )
 
-    for line in log_lines:
-        if "|" not in line:
+
+def canonical_name(value):
+    name = value.partition("<")[0].strip()
+    if name.startswith('"') and name.endswith('"'):
+        name = name[1:-1]
+    name = name.removeprefix("@").strip()
+    if not name or "@" in name:
+        return ""
+    if name.startswith(("Claude Opus ", "Claude Sonnet ")):
+        return "Claude"
+    return TOOLS.get(name, ALIASES.get(name.casefold(), name))
+
+
+def is_tool(name):
+    return name.endswith("[bot]") or name in {"Claude", *TOOLS.values()}
+
+
+def collect(history):
+    dates = defaultdict(list)
+    for line in history.splitlines():
+        date, *authors = line.split("\0")
+        # A squash commit can have the same person as author and co-author,
+        # sometimes with different spellings. Count each person once per commit.
+        for name in set(map(canonical_name, authors)):
+            if name:
+                dates[name].append(date)
+    return dict(sorted(dates.items(), key=lambda item: item[0].casefold()))
+
+
+def references(markdown):
+    links = {}
+    for line in markdown.splitlines():
+        if line.startswith("|"):
+            cells = [s.strip() for s in line.strip("|").split("|")]
+            if len(cells) != 6:
+                continue
+            if re.fullmatch(
+                r"https?://\S+|<https?://[^>]+>|\[[^]]+\]\(https?://[^)]+\)", cells[-1]
+            ):
+                links[canonical_name(html.unescape(cells[0]))] = cells[-1]
+    return links
+
+
+def table(header, rows):
+    widths = [max(len(s) for s in column) for column in zip(header, *rows, strict=True)]
+    lines = [header, ["-" * n for n in widths], *rows]
+    return "\n".join(
+        "| " + " | ".join(s.ljust(n) for s, n in zip(row, widths, strict=True)) + " |"
+        for row in lines
+    )
+
+
+def document(dates, links):
+    people, tools = [], []
+    for name, commits in dates.items():
+        label = html.escape(name, quote=False).replace("|", "&#124;")
+        stats = [str(len(commits)), min(commits), max(commits)]
+        if is_tool(name):
+            tools.append([label, *stats])
             continue
-        name, email, date = line.split("|")
-        name, email = name.strip(), email.strip()
-        info = contributors[name]
+        login = PROFILES.get(name)
+        profile = f"[@{login}](https://github.com/{login})" if login else ""
+        people.append([label, profile, *stats, links.get(name, "")])
 
-        info["emails"].add(email)
-        info["count"] += 1
-        if not info["first"] or date < info["first"]:
-            info["first"] = date
-        if not info["last"] or date > info["last"]:
-            info["last"] = date
-
-    return contributors
-
-
-def generate_table(contributors, existing_references):
-    """Generate markdown table, preserving manual Reference values."""
-    header = [
-        "# 🌍 Project Contributors",
+    columns = ["Commits", "First commit", "Last commit"]
+    lines = [
+        "# Project contributors",
         "",
-        "This file lists all contributors automatically extracted from Git commit history.",
-        "Do not edit manually — run `python scripts/update_contributors.py` to refresh.",
+        "Thank you to everyone who has contributed to Standard of Iron.",
+        "Each commit counts once per author or credited co-author, including merges.",
+        "Run `python3 scripts/update_contributors.py` from a full checkout to refresh this list and the in-game credits.",
         "",
-        "| Name | Email | Contributions | First Commit | Last Commit | Reference |",
-        "|------|--------|----------------|---------------|--------------|-----------|",
+        table(["Contributor", "GitHub", *columns, "Reference"], people),
     ]
-    rows = []
-    for name, info in sorted(contributors.items(), key=lambda x: x[0].lower()):
-        emails = ", ".join(sorted(info["emails"]))
-
-        reference = existing_references.get(name, "")
-
-        commit_text = (
-            f"{info['count']} commit"
-            if info["count"] == 1
-            else f"{info['count']} commits"
+    if tools:
+        lines.extend(
+            [
+                "",
+                "## Tools credited in Git history",
+                "",
+                table(["Tool", *columns], tools),
+            ]
         )
-        rows.append(
-            f"| {name} | {emails} | {commit_text} | {info['first']} | {info['last']} | {reference} |"
-        )
-    return "\n".join(header + rows) + "\n"
+    return "\n".join(lines) + "\n"
+
+
+def roster(dates):
+    people = [
+        {"name": name, "login": PROFILES.get(name, "")}
+        for name in dates
+        if not is_tool(name)
+    ]
+    return (
+        ".pragma library\n\n"
+        "// Generated by scripts/update_contributors.py.\n"
+        f"var people = {json.dumps(people, indent=4, ensure_ascii=False)};\n"
+    )
 
 
 def main():
-    existing_references = parse_existing_references()
-    contributors = get_contributors()
-    md = generate_table(contributors, existing_references)
-    contributors_file.write_text(md, encoding="utf-8")
-    print(f"✅ Updated {contributors_file} with {len(contributors)} contributors.")
+    if run_git("rev-parse", "--is-shallow-repository").strip() == "true":
+        raise SystemExit(
+            "Use a full Git checkout to avoid dropping earlier contributors."
+        )
+    history = run_git(
+        "log",
+        "--format=%as%x00%aN%x00%(trailers:key=Co-authored-by,valueonly,unfold,separator=%x00)",
+    )
+    dates = collect(history)
+    if not any(not is_tool(name) for name in dates):
+        raise SystemExit("No contributors found. Keeping the current credits.")
+    links = (
+        references(DOCUMENT.read_text(encoding="utf-8")) if DOCUMENT.exists() else {}
+    )
+    DOCUMENT.write_text(document(dates, links), encoding="utf-8")
+    ROSTER.write_text(roster(dates), encoding="utf-8")
+    print(f"Credited {sum(not is_tool(name) for name in dates)} contributors.")
 
 
 if __name__ == "__main__":

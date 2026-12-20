@@ -3618,6 +3618,17 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     </message>
 </context>
 <context>
+    <name>ContributorRoster</name>
+    <message>
+        <source>Contributors</source>
+        <translation>Współtwórcy</translation>
+    </message>
+    <message>
+        <source>Thank you to everyone who helped build Standard of Iron.</source>
+        <translation>Dziękujemy wszystkim, którzy pomogli stworzyć Standard of Iron.</translation>
+    </message>
+</context>
+<context>
     <name>ControlGroupStrip</name>
     <message>
         <source>Control groups</source>
@@ -8909,6 +8920,18 @@ Premie weterana · %1</translation>
     <message>
         <source>Fight a skirmish</source>
         <translation>Stocz potyczkę</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Twórcy</translation>
+    </message>
+    <message>
+        <source>Meet the contributors to Standard of Iron</source>
+        <translation>Poznaj współtwórców Standard of Iron</translation>
+    </message>
+    <message>
+        <source>Contributors</source>
+        <translation>Współtwórcy</translation>
     </message>
 </context>
 <context>
@@ -17202,10 +17225,6 @@ Prawy przycisk anuluje.</translation>
         <translation>System i zapisy</translation>
     </message>
     <message>
-        <source>Autosaves, language, diagnostics and credits</source>
-        <translation>Autozapis, język, diagnostyka i autorzy</translation>
-    </message>
-    <message>
         <source>Unlimited</source>
         <translation>Bez limitu</translation>
     </message>
@@ -17268,6 +17287,18 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>%1° (%2)</source>
         <translation>%1° (%2)</translation>
+    </message>
+    <message>
+        <source>Autosaves, language and diagnostics</source>
+        <translation>Autozapis, język i diagnostyka</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Twórcy</translation>
+    </message>
+    <message>
+        <source>Contributors, software and audio</source>
+        <translation>Współtwórcy, oprogramowanie i dźwięk</translation>
     </message>
 </context>
 <context>

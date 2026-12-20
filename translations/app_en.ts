@@ -3618,6 +3618,17 @@ This may be a skirmish, or objectives have not been configured.</translation>
     </message>
 </context>
 <context>
+    <name>ContributorRoster</name>
+    <message>
+        <source>Contributors</source>
+        <translation>Contributors</translation>
+    </message>
+    <message>
+        <source>Thank you to everyone who helped build Standard of Iron.</source>
+        <translation>Thank you to everyone who helped build Standard of Iron.</translation>
+    </message>
+</context>
+<context>
     <name>ControlGroupStrip</name>
     <message>
         <source>Control groups</source>
@@ -8903,6 +8914,18 @@ Veteran bonuses · %1</translation>
     <message>
         <source>Fight a skirmish</source>
         <translation>Fight a skirmish</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Credits</translation>
+    </message>
+    <message>
+        <source>Meet the contributors to Standard of Iron</source>
+        <translation>Meet the contributors to Standard of Iron</translation>
+    </message>
+    <message>
+        <source>Contributors</source>
+        <translation>Contributors</translation>
     </message>
 </context>
 <context>
@@ -17194,10 +17217,6 @@ Right-click to cancel.</translation>
         <translation>System &amp; Saves</translation>
     </message>
     <message>
-        <source>Autosaves, language, diagnostics and credits</source>
-        <translation>Autosaves, language, diagnostics and credits</translation>
-    </message>
-    <message>
         <source>Unlimited</source>
         <translation>Unlimited</translation>
     </message>
@@ -17260,6 +17279,18 @@ Right-click to cancel.</translation>
     <message>
         <source>%1° (%2)</source>
         <translation>%1° (%2)</translation>
+    </message>
+    <message>
+        <source>Autosaves, language and diagnostics</source>
+        <translation>Autosaves, language and diagnostics</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Credits</translation>
+    </message>
+    <message>
+        <source>Contributors, software and audio</source>
+        <translation>Contributors, software and audio</translation>
     </message>
 </context>
 <context>

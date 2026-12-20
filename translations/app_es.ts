@@ -3618,6 +3618,17 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     </message>
 </context>
 <context>
+    <name>ContributorRoster</name>
+    <message>
+        <source>Contributors</source>
+        <translation>Colaboradores</translation>
+    </message>
+    <message>
+        <source>Thank you to everyone who helped build Standard of Iron.</source>
+        <translation>Gracias a todos los que han contribuido a crear Standard of Iron.</translation>
+    </message>
+</context>
+<context>
     <name>ControlGroupStrip</name>
     <message>
         <source>Control groups</source>
@@ -8903,6 +8914,18 @@ Bonificaciones de veterano · %1</translation>
     <message>
         <source>Fight a skirmish</source>
         <translation>Librar una escaramuza</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Créditos</translation>
+    </message>
+    <message>
+        <source>Meet the contributors to Standard of Iron</source>
+        <translation>Conoce a quienes han colaborado en Standard of Iron</translation>
+    </message>
+    <message>
+        <source>Contributors</source>
+        <translation>Colaboradores</translation>
     </message>
 </context>
 <context>
@@ -17194,10 +17217,6 @@ Clic derecho para cancelar.</translation>
         <translation>Sistema y partidas</translation>
     </message>
     <message>
-        <source>Autosaves, language, diagnostics and credits</source>
-        <translation>Autoguardado, idioma, diagnóstico y créditos</translation>
-    </message>
-    <message>
         <source>Unlimited</source>
         <translation>Ilimitado</translation>
     </message>
@@ -17260,6 +17279,18 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>%1° (%2)</source>
         <translation>%1° (%2)</translation>
+    </message>
+    <message>
+        <source>Autosaves, language and diagnostics</source>
+        <translation>Guardado automático, idioma y diagnóstico</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Créditos</translation>
+    </message>
+    <message>
+        <source>Contributors, software and audio</source>
+        <translation>Colaboradores, software y sonido</translation>
     </message>
 </context>
 <context>

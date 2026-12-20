@@ -3618,6 +3618,17 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
 </context>
 <context>
+    <name>ContributorRoster</name>
+    <message>
+        <source>Contributors</source>
+        <translation>Mitwirkende</translation>
+    </message>
+    <message>
+        <source>Thank you to everyone who helped build Standard of Iron.</source>
+        <translation>Danke an alle, die an Standard of Iron mitgewirkt haben.</translation>
+    </message>
+</context>
+<context>
     <name>ControlGroupStrip</name>
     <message>
         <source>Control groups</source>
@@ -8903,6 +8914,18 @@ Veteranenboni · %1</translation>
     <message>
         <source>Fight a skirmish</source>
         <translation>Scharmützel austragen</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Mitwirkende</translation>
+    </message>
+    <message>
+        <source>Meet the contributors to Standard of Iron</source>
+        <translation>Wer an Standard of Iron mitgewirkt hat</translation>
+    </message>
+    <message>
+        <source>Contributors</source>
+        <translation>Mitwirkende</translation>
     </message>
 </context>
 <context>
@@ -17194,10 +17217,6 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>System &amp; Spielstände</translation>
     </message>
     <message>
-        <source>Autosaves, language, diagnostics and credits</source>
-        <translation>Autospeicherung, Sprache, Diagnose und Mitwirkende</translation>
-    </message>
-    <message>
         <source>Unlimited</source>
         <translation>Unbegrenzt</translation>
     </message>
@@ -17260,6 +17279,18 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>%1° (%2)</source>
         <translation>%1° (%2)</translation>
+    </message>
+    <message>
+        <source>Autosaves, language and diagnostics</source>
+        <translation>Automatisches Speichern, Sprache und Diagnose</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Mitwirkende</translation>
+    </message>
+    <message>
+        <source>Contributors, software and audio</source>
+        <translation>Team, Software und Ton</translation>
     </message>
 </context>
 <context>

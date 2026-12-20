@@ -151,6 +151,22 @@ TestCase {
         return null;
     }
 
+    function test_credits_are_reachable_with_the_keyboard() {
+        var menu = make_menu(false);
+        var list = command_list(menu);
+        var spy = spyComponent.createObject(testCase, {
+                "target": menu,
+                "signalName": "open_credits"
+            });
+        var index = menu.index_of_entry("credits");
+        verify(index >= 0);
+        list.currentIndex = index;
+        keyClick(Qt.Key_Return);
+        compare(spy.count, 1);
+        spy.destroy();
+        menu.destroy();
+    }
+
     function test_the_pause_menu_keeps_only_battle_actions() {
         var menu = make_menu(true);
         var list = command_list(menu);

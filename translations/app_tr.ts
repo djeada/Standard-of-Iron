@@ -3618,6 +3618,17 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
 </context>
 <context>
+    <name>ContributorRoster</name>
+    <message>
+        <source>Contributors</source>
+        <translation>Katkıda bulunanlar</translation>
+    </message>
+    <message>
+        <source>Thank you to everyone who helped build Standard of Iron.</source>
+        <translation>Standard of Iron’ın geliştirilmesine katkıda bulunan herkese teşekkür ederiz.</translation>
+    </message>
+</context>
+<context>
     <name>ControlGroupStrip</name>
     <message>
         <source>Control groups</source>
@@ -8897,6 +8908,18 @@ Kıdem bonusları · %1</translation>
     <message>
         <source>Fight a skirmish</source>
         <translation>Çatışmaya gir</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Emeği geçenler</translation>
+    </message>
+    <message>
+        <source>Meet the contributors to Standard of Iron</source>
+        <translation>Standard of Iron’a katkıda bulunanlarla tanışın</translation>
+    </message>
+    <message>
+        <source>Contributors</source>
+        <translation>Katkıda bulunanlar</translation>
     </message>
 </context>
 <context>
@@ -17186,10 +17209,6 @@ Right-click to cancel.</source>
         <translation>Sistem ve kayıtlar</translation>
     </message>
     <message>
-        <source>Autosaves, language, diagnostics and credits</source>
-        <translation>Otomatik kayıt, dil, tanılama ve emeği geçenler</translation>
-    </message>
-    <message>
         <source>Unlimited</source>
         <translation>Sınırsız</translation>
     </message>
@@ -17252,6 +17271,18 @@ Right-click to cancel.</source>
     <message>
         <source>%1° (%2)</source>
         <translation>%1° (%2)</translation>
+    </message>
+    <message>
+        <source>Autosaves, language and diagnostics</source>
+        <translation>Otomatik kayıt, dil ve tanılama</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Emeği geçenler</translation>
+    </message>
+    <message>
+        <source>Contributors, software and audio</source>
+        <translation>Katkıda bulunanlar, yazılım ve ses</translation>
     </message>
 </context>
 <context>

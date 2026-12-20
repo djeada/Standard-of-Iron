@@ -13,6 +13,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Added
 
+- **Credits.** Open Credits from the main menu or Settings to see the
+  people who contributed to the game, including co-authors of merged changes.
 - **Multiplayer chat and a fuller lobby.**
     - Players talk in the lobby, where the chat is always open, and in battle,
       where the newest message stays at the bottom left. `Shift+Enter` or the

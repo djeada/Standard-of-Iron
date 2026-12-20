@@ -135,6 +135,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/TutorialOverlay.qml
             ui/qml/TutorialFocusOverlay.qml
             ui/qml/SettingsPanel.qml
+            ui/qml/ContributorRoster.qml
             ui/qml/ControlsBindingList.qml
             ui/qml/HUDVictory.qml
             ui/qml/BattleSummary.qml
@@ -147,6 +148,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/BootScreen.qml
         RESOURCES
             ui/qml/ui_audio.js
+            ui/qml/contributors.js
         assets/shaders/include/environment_lighting.glsl
         assets/shaders/include/local_lighting.glsl
         assets/shaders/include/directional_shadows.glsl

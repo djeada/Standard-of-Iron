@@ -17,6 +17,7 @@ Item {
     // instead of standing on the menu's camp.
     property bool over_battle: false
     property int current_page: 0
+    readonly property int credits_page: 5
     property int controls_subpage: 0
     readonly property int rail_width: Math.round(Math.max(Design.A11y.scaled(150), Math.min(Design.A11y.scaled(236), container.width * 0.24)))
     readonly property int value_column: Design.A11y.scaled(72)
@@ -35,7 +36,10 @@ Item {
             "caption": qsTr("Scale, colour vision, prompts and motion")
         }, {
             "label": qsTr("System & Saves"),
-            "caption": qsTr("Autosaves, language, diagnostics and credits")
+            "caption": qsTr("Autosaves, language and diagnostics")
+        }, {
+            "label": qsTr("Credits"),
+            "caption": qsTr("Contributors, software and audio")
         }]
 
     function color_vision_label(mode) {
@@ -215,7 +219,7 @@ Item {
         width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.A11y.scaled(1120))
         height: Math.min(parent.height - Design.Metrics.space24 * 2, Design.A11y.scaled(840))
         anchors.centerIn: parent
-        accessibleName: qsTr("Settings")
+        accessibleName: root.current_page === root.credits_page ? root.pages[root.credits_page].label : qsTr("Settings")
 
         ColumnLayout {
             anchors.fill: parent
@@ -223,7 +227,7 @@ Item {
 
             Design.IronScreenHeader {
                 Layout.fillWidth: true
-                title: qsTr("Settings")
+                title: container.accessibleName
                 compact: root.height < Design.A11y.scaled(620)
 
                 StyledButton {
@@ -240,6 +244,8 @@ Item {
                 spacing: Design.Metrics.space16
 
                 ColumnLayout {
+                    id: section_nav
+
                     objectName: "settingsSectionNav"
                     Layout.preferredWidth: root.rail_width
                     Layout.maximumWidth: root.rail_width
@@ -256,7 +262,7 @@ Item {
                             objectName: "settingsSectionTab" + index
                             Layout.fillWidth: true
                             text: modelData.label
-                            caption: root.rail_width >= Design.A11y.scaled(200) ? modelData.caption : ""
+                            caption: root.rail_width >= Design.A11y.scaled(200) && section_nav.height >= Design.A11y.scaled(550) ? modelData.caption : ""
                             selected: root.current_page === index
                             onClicked: root.show_page(index)
                         }
@@ -304,6 +310,8 @@ Item {
                     }
 
                     ColumnLayout {
+                        // The scrollbar is on the left in right-to-left layouts.
+                        x: settings_scroll.mirrored ? Design.Metrics.scrollBarThickness + Theme.spacingSmall : 0
                         width: settings_scroll.availableWidth - Design.Metrics.scrollBarThickness - Theme.spacingSmall
                         spacing: Design.Metrics.space24
 
@@ -1861,9 +1869,14 @@ Item {
                             }
                         }
 
+                        ContributorRoster {
+                            Layout.fillWidth: true
+                            visible: root.current_page === root.credits_page
+                        }
+
                         ColumnLayout {
                             Layout.fillWidth: true
-                            visible: root.current_page === 4
+                            visible: root.current_page === root.credits_page
                             spacing: Theme.spacingMedium
 
                             Design.IronSectionHeading {
@@ -1925,7 +1938,9 @@ Item {
                                     color: Design.Theme.textSecondary
                                     linkColor: Design.Theme.accent
                                     font.pixelSize: Design.Typography.body
-                                    textFormat: Text.RichText
+                                    textFormat: Text.StyledText
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
                                     onLinkActivated: function (link) {
                                         Qt.openUrlExternally(link);
                                     }
@@ -1958,7 +1973,9 @@ Item {
                                     color: Design.Theme.textSecondary
                                     linkColor: Design.Theme.accent
                                     font.pixelSize: Design.Typography.body
-                                    textFormat: Text.RichText
+                                    textFormat: Text.StyledText
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap
                                     onLinkActivated: function (link) {
                                         Qt.openUrlExternally(link);
                                     }

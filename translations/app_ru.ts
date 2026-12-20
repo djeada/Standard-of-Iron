@@ -3618,6 +3618,17 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
+    <name>ContributorRoster</name>
+    <message>
+        <source>Contributors</source>
+        <translation>Участники проекта</translation>
+    </message>
+    <message>
+        <source>Thank you to everyone who helped build Standard of Iron.</source>
+        <translation>Спасибо всем, кто помог создать Standard of Iron.</translation>
+    </message>
+</context>
+<context>
     <name>ControlGroupStrip</name>
     <message>
         <source>Control groups</source>
@@ -8909,6 +8920,18 @@ Veteran bonuses · %1</source>
     <message>
         <source>Fight a skirmish</source>
         <translation>Вступить в стычку</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Авторы</translation>
+    </message>
+    <message>
+        <source>Meet the contributors to Standard of Iron</source>
+        <translation>Кто участвовал в создании Standard of Iron</translation>
+    </message>
+    <message>
+        <source>Contributors</source>
+        <translation>Участники проекта</translation>
     </message>
 </context>
 <context>
@@ -17202,10 +17225,6 @@ Right-click to cancel.</source>
         <translation>Система и сохранения</translation>
     </message>
     <message>
-        <source>Autosaves, language, diagnostics and credits</source>
-        <translation>Автосохранения, язык, диагностика и авторы</translation>
-    </message>
-    <message>
         <source>Unlimited</source>
         <translation>Без ограничения</translation>
     </message>
@@ -17268,6 +17287,18 @@ Right-click to cancel.</source>
     <message>
         <source>%1° (%2)</source>
         <translation>%1° (%2)</translation>
+    </message>
+    <message>
+        <source>Autosaves, language and diagnostics</source>
+        <translation>Автосохранение, язык и диагностика</translation>
+    </message>
+    <message>
+        <source>Credits</source>
+        <translation>Авторы</translation>
+    </message>
+    <message>
+        <source>Contributors, software and audio</source>
+        <translation>Участники, программы и звук</translation>
     </message>
 </context>
 <context>

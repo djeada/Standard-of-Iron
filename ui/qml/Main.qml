@@ -689,7 +689,14 @@ ApplicationWindow {
             load_game_panel.visible = true;
             mainWindow.menu_visible = false;
         }
+        onOpen_credits: function () {
+            settingsPanel.show_page(settingsPanel.credits_page);
+            settingsPanel.visible = true;
+            mainWindow.menu_visible = false;
+        }
         onOpen_settings: function () {
+            if (settingsPanel.current_page === settingsPanel.credits_page)
+                settingsPanel.show_page(0);
             settingsPanel.visible = true;
             mainWindow.menu_visible = false;
         }

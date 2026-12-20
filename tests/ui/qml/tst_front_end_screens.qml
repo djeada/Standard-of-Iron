@@ -5,6 +5,7 @@ import StandardOfIron 1.0
 import StandardOfIron.Core 1.0
 import StandardOfIron.Design 1.0 as Design
 import "../../../ui/qml"
+import "../../../ui/qml/contributors.js" as Credits
 
 TestCase {
     id: testCase
@@ -215,7 +216,32 @@ TestCase {
                 seen[headings[i]] = page;
             }
         }
-        compare(Object.keys(seen).length, 9, "a settings group fell off every page");
+        compare(Object.keys(seen).length, 10, "a settings group fell off every page");
+        host.destroy();
+    }
+
+    function test_credits_show_the_whole_roster_in_the_settings_rail() {
+        var host = make(settingsComponent);
+        var screen = host.children[0];
+        var tab = findChild(host, "settingsSectionTab" + screen.credits_page);
+        verify(tab !== null && tab.visible);
+        mouseClick(tab);
+        wait(60);
+        compare(screen.current_page, screen.credits_page);
+        verify(Credits.people.length > 0);
+        for (var i = 0; i < Credits.people.length; ++i) {
+            var name = findChild(host, "contributorName" + i);
+            verify(name !== null && name.visible && !name.truncated);
+            compare(name.text, Credits.people[i].name);
+            compare(name.textFormat, Text.PlainText);
+            if (Credits.people[i].login && Credits.people[i].login !== name.text) {
+                var login = findChild(host, "contributorLogin" + i);
+                verify(login.visible && !login.truncated);
+                compare(login.text, "@" + Credits.people[i].login);
+            }
+        }
+        screen.show_page(0);
+        verify(!findChild(host, "contributorName0").visible);
         host.destroy();
     }
 
