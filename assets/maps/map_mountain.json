@@ -1117,7 +1117,7 @@
     {"type": "pine_tree", "x": 180.45, "z": 303.52, "scale": 1.15, "rotation": 3.319, "dressing": "mountain_copse_1"},
     {"type": "pine_tree", "x": 173.53, "z": 310.38, "scale": 0.94, "rotation": 0.855, "dressing": "mountain_copse_1"},
     {"type": "pine_tree", "x": 177.29, "z": 313.52, "scale": 0.99, "rotation": 1.778, "dressing": "mountain_copse_1"},
-    {"type": "boulder", "x": 185.88, "z": 311.38, "scale": 0.74, "rotation": 2.432, "dressing": "mountain_copse_1"}
+    {"type": "boulder", "x": 185.64, "z": 311.32, "scale": 0.74, "rotation": 2.432, "dressing": "mountain_copse_1"}
   ],
   "firecamps": [
     {"id": "p1_fire", "x": 64.82, "z": 66.87, "intensity": 1.05, "radius": 3.4},

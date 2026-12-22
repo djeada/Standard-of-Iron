@@ -1110,7 +1110,7 @@
     {"type": "boulder", "x": 467.95, "z": 329.39, "scale": 1.07, "rotation": 3.264, "dressing": "ticino_ford"},
     {"type": "plant", "x": 469.21, "z": 327.29, "scale": 1.04, "rotation": 1.961, "dressing": "ticino_ford"},
     {"type": "dead_tree", "x": 466.75, "z": 323.4, "scale": 1.0, "rotation": 3.603, "dressing": "ticino_ford"},
-    {"type": "ruins", "x": 482.91, "z": 361.53, "scale": 0.8, "rotation": 4.886, "dressing": "ticino_ford"},
+    {"type": "ruins", "x": 483.09, "z": 361.71, "scale": 0.8, "rotation": 4.886, "dressing": "ticino_ford"},
     {"type": "plant", "x": 522.57, "z": 226.51, "scale": 1.01, "rotation": 2.969, "dressing": "ticino_ford_bank"},
     {"type": "boulder", "x": 554.08, "z": 236.98, "scale": 1.02, "rotation": 1.527, "dressing": "ticino_ford_bank"},
     {"type": "plant", "x": 544.15, "z": 265.59, "scale": 1.14, "rotation": 0.868, "dressing": "ticino_ford_bank"},

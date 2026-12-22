@@ -708,7 +708,7 @@
   "spawns": [
     {"max_population": -1, "player_id": 1, "type": "swordsman", "x": 320.0, "z": 230.5},
     {"max_population": -1, "player_id": 1, "type": "archer", "x": 335.8, "z": 226.8},
-    {"max_population": -1, "player_id": 1, "type": "archer", "x": 312.0, "z": 224.4},
+    {"max_population": -1, "player_id": 1, "type": "archer", "x": 312.75, "z": 225.7},
     {"max_population": -1, "player_id": 1, "type": "horse_swordsman", "x": 302.40000000000003, "z": 251.23000000000002},
     {"max_population": -1, "player_id": 1, "type": "spearman", "x": 111.66, "z": 279.14},
     {"max_population": -1, "player_id": 1, "type": "archer", "x": 125.61, "z": 302.40000000000003},
