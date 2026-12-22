@@ -198,12 +198,21 @@ void observe_motion(const MotionParts& parts, float dt) {
              : MotionPresentationSource::None;
 }
 
-[[nodiscard]] auto
-classify_motion_state(const MotionParts& parts) -> MotionPresentationState {
+[[nodiscard]] auto classify_motion_state(const MotionParts& parts, bool moved_last_tick)
+    -> MotionPresentationState {
   auto const& motion = *parts.motion;
   if (!motion.has_velocity) {
-    return stationary_state(parts.facts != nullptr ? parts.facts->progress.state
-                                                   : MovementOrderState::Idle);
+    auto const halted =
+        stationary_state(parts.facts != nullptr ? parts.facts->progress.state
+                                                : MovementOrderState::Idle);
+    // Turning back on himself or taking a new order on the march, his speed passes
+    // through nothing for one tick. Unless something holds him, he has not stopped.
+    bool const walking = motion.state == MotionPresentationState::Walk ||
+                         motion.state == MotionPresentationState::Run;
+    bool const passing = halted == MotionPresentationState::Idle && walking &&
+                         moved_last_tick && motion.has_navigation_intent &&
+                         parts.direct_control == nullptr;
+    return passing ? motion.state : halted;
   }
   if (motion.source == MotionPresentationSource::ForcedDisplacement) {
     return MotionPresentationState::ForcedDisplacement;
@@ -289,9 +298,10 @@ void finalize_motion_entity(World& world,
   MotionParts const parts = gather_motion_parts(entity, transform, motion);
   update_chase_intent(world, parts);
   apply_motion_target(world, parts);
+  bool const moved_last_tick = motion.has_velocity;
   observe_motion(parts, safe_dt);
   motion.source = motion_source(parts);
-  motion.set_state(classify_motion_state(parts));
+  motion.set_state(classify_motion_state(parts, moved_last_tick));
   apply_motion_direction(parts);
   motion.classified = motion.classified || delta_time > 0.0F;
   motion.snapshot_valid = true;

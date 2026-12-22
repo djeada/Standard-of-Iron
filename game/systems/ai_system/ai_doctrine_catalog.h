@@ -44,6 +44,15 @@ struct DoctrineWave {
   float regroup_seconds = 25.0F;
 
   float spent_fraction = 0.35F;
+
+  // Optional courage and timing overrides. Zero means derive smoothly from
+  // personality (aggression / defense) so every commander fights at its own
+  // tempo without repeating defaults in JSON.
+  float commit_ratio = 0.0F;
+  float withdraw_ratio = 0.0F;
+  float opening_grace_seconds = 0.0F;
+  float assembly_patience_seconds = 0.0F;
+
   std::vector<DoctrineTarget> target_priority{DoctrineTarget::Army,
                                               DoctrineTarget::Barracks,
                                               DoctrineTarget::Economy,
@@ -55,6 +64,31 @@ struct DoctrineGarrison {
   int minimum_units = 2;
 
   float fraction = 0.25F;
+};
+
+enum class SettlementPacing : std::uint8_t {
+  BalancedBastion,
+  FortifyEarly,
+  BarracksFirst,
+  EconomyFirst,
+  RaiderCamp,
+  WarCamp,
+};
+
+[[nodiscard]] auto settlement_pacing_name(SettlementPacing pacing) -> const char*;
+
+struct DoctrineSettlement {
+  SettlementPacing pacing = SettlementPacing::BalancedBastion;
+  int parallel_wall_crews = 2;
+  int gold_reserve = 80;
+  bool build_marketplace_early = true;
+};
+
+struct DoctrineExpansion {
+  bool authored = false;
+  bool enabled = false;
+  int outpost_barracks = -1;
+  bool capture_neutrals = true;
 };
 
 struct TownPlanStep {
@@ -96,6 +130,15 @@ struct TownPlan {
 
   int silhouette_steps = 0;
 
+  // Precomputed once on load so per-tick settlement frame updates are O(1).
+  bool cache_valid = false;
+  SettlementForm cached_form = SettlementForm::OpenCamp;
+  float cached_front_line_z = -k_anchor_clearance;
+  TownPlanOffset cached_inside_muster{};
+  TownPlanOffset cached_outside_muster{};
+
+  void finalize_cache();
+
   [[nodiscard]] auto is_silhouette_step(int slot) const -> bool {
     return slot >= 0 && slot < silhouette_steps;
   }
@@ -129,12 +172,15 @@ struct AIDoctrine {
   float aggression = 0.5F;
   float defense = 0.5F;
   float harassment = 0.5F;
+  std::string town_plan_id;
   const TownPlan* town_plan = nullptr;
 
   std::string formation;
   DoctrineRecruitment recruitment;
   DoctrineWave wave;
   DoctrineGarrison garrison;
+  DoctrineSettlement settlement;
+  DoctrineExpansion expansion;
 };
 
 auto load_default_ai_doctrine_catalog() -> bool;

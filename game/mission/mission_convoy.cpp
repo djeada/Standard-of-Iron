@@ -5,6 +5,7 @@
 #include <QVariantList>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iterator>
 #include <limits>
@@ -28,6 +29,15 @@ constexpr float k_turn_lookahead = 1.4F;
 constexpr float k_escort_radius = 15.0F;
 constexpr float k_recent_hit_seconds = 2.5F;
 constexpr float k_signal_radius = 4.0F;
+// Close enough to see the tents for what they are.
+constexpr float k_camp_sight = 16.0F;
+// Far enough off that only the smoke of its fires shows.
+constexpr float k_smoke_sight = 40.0F;
+constexpr float k_hurry_factor = 1.7F;
+// What a metre at a trot costs a wagon, and the share of it a driver keeps back.
+constexpr int k_wear_per_metre = 4;
+constexpr float k_wear_floor = 0.35F;
+constexpr std::array<const char*, 3> k_pace_names{"walk", "halt", "hurry"};
 
 auto as_world_position(const Engine::Core::TransformComponent& transform) -> QVector3D {
   return {transform.position.x, transform.position.y, transform.position.z};
@@ -263,7 +273,7 @@ void MissionConvoy::reassign_stranded_escorts() const {
   }
 }
 
-auto MissionConvoy::commander_at(const QVector3D& signal) const -> bool {
+auto MissionConvoy::commander_at(const QVector3D& place, float radius) const -> bool {
   using namespace Engine::Core;
   for (auto [id, commander, unit, position] :
        m_world->view<const CommanderComponent,
@@ -274,13 +284,71 @@ auto MissionConvoy::commander_at(const QVector3D& signal) const -> bool {
         m_world->has<PendingRemovalComponent>(id)) {
       continue;
     }
-    const float dx = position.position.x - signal.x();
-    const float dz = position.position.z - signal.z();
-    if (dx * dx + dz * dz <= k_signal_radius * k_signal_radius) {
+    const float dx = position.position.x - place.x();
+    const float dz = position.position.z - place.z();
+    if (dx * dx + dz * dz <= radius * radius) {
       return true;
     }
   }
   return false;
+}
+
+auto MissionConvoy::pace() const -> Engine::Core::WagonPace {
+  for (auto [id, commander, unit] :
+       m_world->view<const Engine::Core::CommanderComponent,
+                     const Engine::Core::UnitComponent>()) {
+    (void)id;
+    if (unit.owner_id == m_owner_id && unit.health > 0) {
+      return commander.wagon_pace;
+    }
+  }
+  return Engine::Core::WagonPace::Walk;
+}
+
+auto MissionConvoy::spring_camps(
+    float elapsed, std::vector<PendingMissionWave>& waves) const -> QString {
+  const auto found =
+      std::find_if(waves.begin(), waves.end(), [this](const PendingMissionWave& wave) {
+        return wave.camp_lies_in_wait() && commander_at(*wave.camp, k_camp_sight);
+      });
+  if (found == waves.end()) {
+    return {};
+  }
+  found->camp_found_at = elapsed;
+  bool horn_missed = false;
+  for (auto& wave : waves) {
+    if (wave.waits_for_horn && !wave.spawned &&
+        wave.convoy_checkpoint == found->convoy_checkpoint) {
+      // Nobody is left to call them in, so the director counts them as beaten.
+      wave.spawned = true;
+      wave.warned = true;
+      horn_missed = true;
+    }
+  }
+  return horn_missed
+             ? QCoreApplication::translate(
+                   "MissionConvoy",
+                   "Raider camp found! Their riders will wait all day for the horn.")
+             : QCoreApplication::translate(
+                   "MissionConvoy",
+                   "Raider camp found! They come for you, not the wagons.");
+}
+
+void MissionConvoy::wear_wagons(float from, float to) {
+  const int metres =
+      static_cast<int>(std::floor(to)) - static_cast<int>(std::floor(from));
+  const int floor =
+      static_cast<int>(std::lround(static_cast<float>(m_max_health) * k_wear_floor));
+  for (auto& wagon : m_wagons) {
+    const int health = wagon_health(wagon);
+    if (wagon.delivered || health <= floor || metres <= 0) {
+      continue;
+    }
+    const int worn = std::max(floor, health - metres * k_wear_per_metre);
+    m_world->try_get<Engine::Core::UnitComponent>(wagon.id)->health = worn;
+    // Wear is not a hit: the tracker must not cry ambush over a loose axle.
+    wagon.last_health -= health - worn;
+  }
 }
 
 auto MissionConvoy::repair_capacity() const -> int {
@@ -334,7 +402,13 @@ auto MissionConvoy::advance(float dt,
   Update update;
   // The road is authored for the convoy. Infantry occupying a tile should never
   // stop the column from leaving a checkpoint after the ambush has been broken.
-  float next_distance = std::min(last_travel_distance(), m_distance + m_speed * dt);
+  update.found_camp = spring_camps(elapsed, waves);
+  const auto called = pace();
+  const float speed = called == Engine::Core::WagonPace::Halt ? 0.0F
+                      : called == Engine::Core::WagonPace::Hurry
+                          ? m_speed * k_hurry_factor
+                          : m_speed;
+  float next_distance = std::min(last_travel_distance(), m_distance + speed * dt);
   while (m_next_point < m_route.size() &&
          m_route[m_next_point].distance <= next_distance) {
     auto& point = m_route[m_next_point];
@@ -356,7 +430,7 @@ auto MissionConvoy::advance(float dt,
         // The entire ambush must arrive before the officer can wave the teams
         // through. Bypassed attackers stay alive and keep their assault orders.
         const bool signalling =
-            !incoming && point.signal && commander_at(*point.signal);
+            !incoming && point.signal && commander_at(*point.signal, k_signal_radius);
         m_signal_held = signalling ? m_signal_held + dt : 0.0F;
         if (m_signal_held < m_signal_seconds) {
           next_distance = std::max(m_distance, point.distance);
@@ -376,6 +450,9 @@ auto MissionConvoy::advance(float dt,
     ++m_next_point;
   }
   const bool moved = next_distance > m_distance;
+  if (called == Engine::Core::WagonPace::Hurry) {
+    wear_wagons(m_distance, next_distance);
+  }
   m_distance = next_distance;
   // The column is home once its lead wagon reaches the last route point. Every
   // wagon still rolling is delivered there and stays parked in column on the
@@ -484,7 +561,15 @@ auto MissionConvoy::status(
                      {"available", available_wagons()},
                      {"delivered", delivered_wagons()},
                      {"fraction", route_fraction(m_distance)},
-                     {"holding", holding}};
+                     {"holding", holding},
+                     {"pace", k_pace_names[static_cast<std::size_t>(pace())]}};
+  QVariantList smoke;
+  for (const auto& wave : waves) {
+    if (wave.camp_lies_in_wait() && commander_at(*wave.camp, k_smoke_sight)) {
+      smoke.append(QVariantMap{{"x", wave.camp->x()}, {"z", wave.camp->z()}});
+    }
+  }
+  status.insert("smoke", smoke);
   if (delivered_wagons() > 0) {
     QStringList reports;
     for (const auto& wagon : m_wagons) {

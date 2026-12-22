@@ -56,6 +56,12 @@ struct BuildingInstanceGpu {
 
   float palette2[4]{0, 0, 0, -1};
   float palette3[4]{0, 0, 0, -1};
+
+  // state[2] is how much of it is drawn: 0 for a solid building, 1 for one that is
+  // whole but opens along the lens line, and in between for a ghost.
+  [[nodiscard]] auto is_ghost() const -> bool {
+    return state[2] > 0.0F && state[2] < 1.0F;
+  }
 };
 
 struct StaticBatchBounds {
@@ -82,6 +88,8 @@ build_merged_building_mesh(const RenderArchetypeSlice& slice) -> MergedBuildingM
 
 [[nodiscard]] auto pack_building_instance(const RenderInstance& instance,
                                           float coverage = 0.0F) -> BuildingInstanceGpu;
+
+[[nodiscard]] auto max_axis_scale(const QMatrix4x4& world) -> float;
 
 class StaticBuildingBatch {
 public:

@@ -5,9 +5,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <ranges>
 #include <utility>
 
 #include "../audio/cue_ids.h"
+#include "../core/commander_flight.h"
 #include "../core/component.h"
 #include "../core/event_manager.h"
 #include "../core/world.h"
@@ -44,10 +47,27 @@ position_of(const Engine::Core::TransformComponent& transform) -> QVector3D {
   return {transform.position.x, transform.position.y, transform.position.z};
 }
 
-[[nodiscard]] auto flat_distance_squared(const QVector3D& a,
-                                         const QVector3D& b) -> float {
-  float const dx = a.x() - b.x();
-  float const dz = a.z() - b.z();
+// Where he stands to stoop for a weapon: the street, a roof or a wall walk.
+[[nodiscard]] auto
+feet_of(const Engine::Core::World& world,
+        Engine::Core::EntityID id,
+        const Engine::Core::TransformComponent& transform) -> QVector3D {
+  return {transform.position.x,
+          Game::Commander::feet_height(
+              world.try_get<Engine::Core::CommanderComponent>(id), transform),
+          transform.position.z};
+}
+
+// A weapon on the storey above or below is out of reach however near it lies.
+constexpr float k_storey_reach = 2.0F;
+
+[[nodiscard]] auto reach_squared(const QVector3D& feet,
+                                 const QVector3D& weapon) -> float {
+  if (std::abs(feet.y() - weapon.y()) > k_storey_reach) {
+    return std::numeric_limits<float>::infinity();
+  }
+  float const dx = feet.x() - weapon.x();
+  float const dz = feet.z() - weapon.z();
   return (dx * dx) + (dz * dz);
 }
 
@@ -218,6 +238,21 @@ auto CommanderLootSystem::grant(Engine::Core::World& world,
   return true;
 }
 
+auto CommanderLootSystem::lay(std::string_view item,
+                              std::string_view key,
+                              const QVector3D& place) -> bool {
+  if (CommanderWeaponCatalog::instance().find(item) == nullptr || !claim(key)) {
+    return false;
+  }
+  (void)spawn_drop(std::string(item), std::string(key), place);
+  return true;
+}
+
+auto CommanderLootSystem::lies_on_the_ground(std::string_view key) const -> bool {
+  return std::ranges::any_of(m_drops,
+                             [key](const Drop& drop) { return drop.key == key; });
+}
+
 auto CommanderLootSystem::equip(Engine::Core::World& world,
                                 Engine::Core::Entity& commander,
                                 std::string_view key) -> EquipOutcome {
@@ -377,7 +412,7 @@ auto select_drop(Drops& drops,
     if (!key.empty() && drop->key != key) {
       continue;
     }
-    const float distance = flat_distance_squared(position, drop->position);
+    const float distance = reach_squared(position, drop->position);
     if (distance <= best) {
       best = distance;
       nearest = drop;
@@ -488,8 +523,10 @@ void CommanderLootSystem::collect(Engine::Core::World& world, float delta_time) 
     // Even in direct control we must track whether the commander has
     // actually walked away from a weapon he just put down.
     if (unit.health > 0) {
-      commanders.push_back(
-          {&entity, position_of(transform), unit.owner_id, commander.fpv_controlled});
+      commanders.push_back({&entity,
+                            feet_of(world, entity.get_id(), transform),
+                            unit.owner_id,
+                            commander.fpv_controlled});
     }
   }
   std::sort(commanders.begin(), commanders.end(), [](const auto& a, const auto& b) {
@@ -505,7 +542,7 @@ void CommanderLootSystem::collect(Engine::Core::World& world, float delta_time) 
     bool barred_still_near = false;
     bool refused_still_near = false;
     for (const auto& candidate : commanders) {
-      float const distance = flat_distance_squared(candidate.position, drop->position);
+      float const distance = reach_squared(candidate.position, drop->position);
       if (distance > radius_squared) {
         continue;
       }
@@ -596,7 +633,7 @@ auto CommanderLootSystem::take(Engine::Core::World& world,
     return TakeOutcome::NoCommander;
   }
   float const radius = CommanderWeaponCatalog::instance().pickup_radius();
-  QVector3D const here = position_of(*transform);
+  QVector3D const here = feet_of(world, id, *transform);
   const auto chosen = select_drop(m_drops, here, radius, unit->owner_id, key);
   if (chosen == m_drops.end()) {
     announce(unit->owner_id,

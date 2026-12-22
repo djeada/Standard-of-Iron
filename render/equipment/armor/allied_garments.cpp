@@ -3,6 +3,7 @@
 #include <QVector4D>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <numbers>
@@ -17,6 +18,7 @@
 #include "render/equipment/armor/sheet_mesh.h"
 #include "render/equipment/armor/torso_local_archetype_utils.h"
 #include "render/equipment/attachment_builder.h"
+#include "render/geom/garment_shell.h"
 #include "render/geom/parts.h"
 #include "render/geom/primitives.h"
 #include "render/geom/shared_geometry_cache.h"
@@ -106,7 +108,6 @@ struct TunicFit {
   QVector3D bottom;
   float torso_r{0.0F};
   float torso_depth{0.0F};
-  float waist_y{0.0F};
 };
 
 auto tunic_fit() -> const TunicFit& {
@@ -135,7 +136,6 @@ auto tunic_fit() -> const TunicFit& {
     f.bottom = waist.origin - waist_up * (waist_r * 0.36F);
     f.top += f.forward * (f.torso_r * 0.010F);
     f.bottom += f.forward * (f.torso_r * 0.010F);
-    f.waist_y = waist.origin.y();
 
     return f;
   }();
@@ -358,100 +358,63 @@ auto iberian_tunic_archetype() -> const RenderArchetype& {
   return archetype;
 }
 
-constexpr int k_skirt_columns = 24;
-constexpr int k_skirt_rows = 12;
-constexpr float k_skirt_waist_r = 0.165F;
-constexpr float k_skirt_hem_r = 0.300F;
-constexpr float k_skirt_depth = 0.84F;
-constexpr float k_skirt_thickness = 0.004F;
-
-struct SkirtFit {
-  QVector3D waist;
-  float hem_y{0.0F};
-};
-
-auto skirt_fit() -> SkirtFit {
-  auto const palette = Render::Humanoid::humanoid_bind_palette();
-  QVector3D const pelvis =
-      palette[static_cast<std::size_t>(HumanoidBone::Pelvis)].column(3).toVector3D();
-  QVector3D const foot_l =
-      palette[static_cast<std::size_t>(HumanoidBone::FootL)].column(3).toVector3D();
-  QVector3D const foot_r =
-      palette[static_cast<std::size_t>(HumanoidBone::FootR)].column(3).toVector3D();
-  return {pelvis + QVector3D(0.0F, 0.07F, 0.0F),
-          std::min(foot_l.y(), foot_r.y()) + 0.07F};
-}
-
-auto skirt_radius(float v) -> float {
-  float const flare = std::pow(v, 0.75F);
-  return k_skirt_waist_r + ((k_skirt_hem_r - k_skirt_waist_r) * flare);
-}
-
-auto make_stola_skirt_mesh() -> std::unique_ptr<Mesh> {
-  SkirtFit const fit = skirt_fit();
+// A rounded neckline following the slope of the shoulders. The bodice
+// and pleated skirt are already part of the skinned dress.
+auto make_stola_collar() -> std::unique_ptr<Mesh> {
+  constexpr std::array<GarmentSection, 6> rings{{{0.393F, 0.157F, 0.112F},
+                                                 {0.407F, 0.162F, 0.112F},
+                                                 {0.432F, 0.159F, 0.103F},
+                                                 {0.468F, 0.140F, 0.085F},
+                                                 {0.492F, 0.090F, 0.069F},
+                                                 {0.507F, 0.043F, 0.042F}}};
   SheetGrid grid;
-  grid.columns = k_skirt_columns;
-  grid.rows = k_skirt_rows;
-  for (int row = 0; row < grid.rows; ++row) {
-    float const v = static_cast<float>(row) / static_cast<float>(grid.rows - 1);
-    float const y = fit.waist.y() + ((fit.hem_y - fit.waist.y()) * v);
-    float const r = skirt_radius(v);
+  grid.columns = 41;
+  grid.rows = rings.size();
+  for (auto const& ring : rings) {
+    float const t = (ring.y - rings.front().y) / (rings.back().y - rings.front().y);
     for (int col = 0; col < grid.columns; ++col) {
-      float const u = static_cast<float>(col) / static_cast<float>(grid.columns - 1);
-      float const angle = u * 2.0F * std::numbers::pi_v<float>;
-      float const fold = 1.0F + (0.035F * v * std::sin(angle * 9.0F));
-      grid.positions.emplace_back(fit.waist.x() + (r * fold * std::sin(angle)),
-                                  y,
-                                  fit.waist.z() +
-                                      (r * fold * k_skirt_depth * std::cos(angle)));
-      grid.uvs.emplace_back(u, v);
+      float const angle =
+          std::numbers::pi_v<float> * (2.0F * col / (grid.columns - 1) - 1.0F);
+      float const x = std::sin(angle);
+      float const z = std::cos(angle);
+      grid.positions.emplace_back(ring.width * x,
+                                  ring.y + (1.0F - t) * (0.062F * x * x + 0.009F * x),
+                                  0.003F + ring.depth * z);
+      grid.uvs.emplace_back(static_cast<float>(GarmentDetail::Hem) + 0.5F + 0.49F * x,
+                            t);
     }
   }
-  return make_thick_sheet_mesh(grid, true, k_skirt_thickness);
-}
-
-auto stola_skirt_mesh() -> Mesh* {
-  return SharedGeometryCache::instance().get_or_build(
-      geometry_key("equipment/garments/stola_skirt"),
-      [] { return make_stola_skirt_mesh(); });
-}
-
-auto stola_skirt_archetype() -> const RenderArchetype& {
-  static const RenderArchetype archetype = [] {
-    SkirtFit const fit = skirt_fit();
-    RenderArchetypeBuilder builder{"stola_skirt"};
-    builder.add_palette_mesh(
-        stola_skirt_mesh(), QMatrix4x4{}, k_tunic_slot, nullptr, 1.0F, 1);
-    QVector3D const hem(fit.waist.x(), fit.hem_y, fit.waist.z());
-    QMatrix4x4 band;
-    band.translate(hem + QVector3D(0.0F, 0.022F, 0.0F));
-    band.scale(k_skirt_hem_r * 1.02F, 0.022F, k_skirt_hem_r * k_skirt_depth * 1.02F);
-    builder.add_palette_mesh(
-        get_unit_cylinder(), band, k_accent_slot, nullptr, 1.0F, 1);
-    return std::move(builder).build();
-  }();
-  return archetype;
+  return make_thick_sheet_mesh(grid, false, 0.004F);
 }
 
 auto stola_body_archetype() -> const RenderArchetype& {
   static const RenderArchetype archetype = [] {
-    TunicFit const& f = tunic_fit();
+    static auto const collar = make_stola_collar();
+    static auto const belt = make_garment_shell({{0.071F, 0.096F, 0.151F},
+                                                 {0.080F, 0.105F, 0.157F},
+                                                 {0.103F, 0.097F, 0.146F},
+                                                 {0.125F, 0.096F, 0.147F},
+                                                 {0.133F, 0.085F, 0.132F}},
+                                                32,
+                                                2,
+                                                false,
+                                                0,
+                                                GarmentDetail::Belt);
     RenderArchetypeBuilder builder{"stola_body"};
-    add_tunic_body(builder, f);
-    builder.add_palette_mesh(get_unit_cylinder(),
-                             ring_at(f, f.top - f.up * 0.010F, 0.012F, 0.80F, 0.98F),
-                             k_accent_slot,
-                             nullptr,
-                             1.0F,
-                             1);
-    QVector3D const girdle = f.bottom + ((f.top - f.bottom) * 0.42F);
-    builder.add_palette_mesh(
-        get_unit_cylinder(),
-        ring_at(f, girdle, 0.012F, k_tunic_radius * 1.03F, k_tunic_depth * 1.05F),
-        k_belt_slot,
-        nullptr,
-        1.0F,
-        1);
+    builder.add_palette_mesh(collar.get(), QMatrix4x4{}, k_tunic_slot);
+    QMatrix4x4 clasp;
+    clasp.translate(0.083F, 0.443F, 0.095F);
+    clasp.rotate(19.0F, 0.0F, 1.0F, 0.0F);
+    clasp.rotate(-19.0F, 1.0F, 0.0F, 0.0F);
+    auto rim = clasp;
+    rim.scale(0.022F, 0.023F, 0.011F);
+    builder.add_palette_mesh(get_unit_sphere(8, 14), rim, k_belt_slot);
+    clasp.translate(0.0F, 0.0F, 0.009F);
+    clasp.scale(0.013F, 0.014F, 0.009F);
+    builder.add_palette_mesh(get_unit_sphere(6, 12), clasp, k_ornament_slot);
+    QMatrix4x4 front;
+    front.rotate(90.0F, 0.0F, 1.0F, 0.0F);
+    builder.add_palette_mesh(belt.get(), front, k_accent_slot);
     return std::move(builder).build();
   }();
   return archetype;
@@ -484,7 +447,7 @@ auto tunic_static_attachment(const RenderArchetype& archetype,
       .socket_bone_index = static_cast<std::uint16_t>(HumanoidBone::Chest),
       .unit_local_pose_at_bind = f.local.world,
   });
-  fit_armor_to_waist(spec, f.waist_y, f.bottom.y());
+  fit_armor_over_tunic(spec);
   for (std::uint8_t i = 0; i < static_cast<std::uint8_t>(k_allied_tunic_role_count);
        ++i) {
     spec.palette_role_remap[i] = static_cast<std::uint8_t>(base_role_byte + i);
@@ -571,25 +534,30 @@ auto stola_fill_role_colors(const HumanoidPalette& palette,
   if (max < k_allied_tunic_role_count) {
     return 0;
   }
-  out[k_tunic_slot] = palette.cloth;
+  out[k_tunic_slot] =
+      saturate_color(palette.cloth * 0.68F + QVector3D(0.01F, 0.034F, 0.085F));
   out[k_accent_slot] =
       saturate_color(palette.cloth * 0.55F + QVector3D(0.30F, 0.22F, 0.08F));
-  out[k_belt_slot] = QVector3D(0.72F, 0.56F, 0.28F);
-  out[k_ornament_slot] = QVector3D(0.80F, 0.62F, 0.32F);
+  out[k_belt_slot] = QVector3D(0.87F, 0.64F, 0.26F);
+  out[k_ornament_slot] = QVector3D(0.035F, 0.33F, 0.28F);
   return k_allied_tunic_role_count;
 }
 
 auto stola_make_static_attachments(std::uint8_t base_role_byte)
     -> std::vector<Render::Creature::StaticAttachmentSpec> {
-  auto skirt = Render::Equipment::build_static_attachment({
-      .archetype = &stola_skirt_archetype(),
-      .socket_bone_index = static_cast<std::uint16_t>(HumanoidBone::Pelvis),
+  auto bodice = Render::Equipment::build_static_attachment({
+      .archetype = &stola_body_archetype(),
+      .socket_bone_index = static_cast<std::uint16_t>(HumanoidBone::Chest),
+      .unit_local_pose_at_bind =
+          Render::Humanoid::humanoid_bind_palette()[static_cast<std::size_t>(
+              HumanoidBone::Spine)],
   });
   for (std::uint8_t i = 0; i < static_cast<std::uint8_t>(k_allied_tunic_role_count);
        ++i) {
-    skirt.palette_role_remap[i] = static_cast<std::uint8_t>(base_role_byte + i);
+    bodice.palette_role_remap[i] = static_cast<std::uint8_t>(base_role_byte + i);
   }
-  return {tunic_static_attachment(stola_body_archetype(), base_role_byte), skirt};
+  fit_armor_over_tunic(bodice);
+  return {bodice};
 }
 
 } // namespace Render::GL

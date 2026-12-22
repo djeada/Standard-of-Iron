@@ -191,8 +191,7 @@ void submit_camp_people(const DrawContext& ctx,
                         std::uint32_t owner,
                         bool hiring) {
   auto* activity = ctx.home_activity;
-  if (activity == nullptr || !activity->actors_allowed ||
-      activity->remaining_ambient_actors <= 0) {
+  if (activity == nullptr || !activity->actors_allowed) {
     return;
   }
   const float pixels =
@@ -326,12 +325,15 @@ void submit_camp_people(const DrawContext& ctx,
        .phase = fract(t / 2.8F)});
 
   const bool distant = pixels >= 0.0F && pixels < 60.0F;
+  const float visibility =
+      std::min(ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels),
+               activity->people.share(ctx.distance_sq, static_cast<int>(count)));
+  if (visibility <= 0.0F) {
+    return;
+  }
   begin_civilian_actors();
   std::uint16_t instance = 40;
   for (std::size_t i = 0; i < count; ++i) {
-    if (activity->remaining_ambient_actors <= 0) {
-      break;
-    }
     const Actor& actor = cast[i];
     if (actor.rig == nullptr || !actor.rig->valid()) {
       continue;
@@ -353,10 +355,8 @@ void submit_camp_people(const DrawContext& ctx,
                                      .instance = instance++,
                                      .seed = seed,
                                      .distant = distant});
-    --activity->remaining_ambient_actors;
   }
-  submit_civilian_actors(
-      out, ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels));
+  submit_civilian_actors(out, visibility);
 }
 
 void draw_camp_banner(const DrawContext& ctx, ISubmitter& out, const QVector3D& team) {

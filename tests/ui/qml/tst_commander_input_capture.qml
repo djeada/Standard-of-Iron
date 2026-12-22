@@ -34,6 +34,18 @@ TestCase {
             switched += side;
         }
 
+        property bool driversNear: false
+        property string pace: ""
+
+        function battle_order(order) {
+            return 0;
+        }
+
+        function hail_wagons(called) {
+            pace = driversNear ? called : "";
+            return driversNear;
+        }
+
         function heavy_action() {
             heavy++;
         }
@@ -95,6 +107,22 @@ TestCase {
 
     function cleanup() {
         input.release_actions();
+    }
+
+    function test_a_shout_reaches_the_wagon_drivers() {
+        var press = {
+            "isAutoRepeat": false
+        };
+        commanderStub.driversNear = true;
+        input.shout_battle_order("hold", "Hold the line!", press);
+        compare(commanderStub.pace, "halt");
+        input.shout_battle_order("charge", "Charge!", press);
+        compare(commanderStub.pace, "hurry");
+        input.shout_battle_order("advance", "Advance!", press);
+        compare(commanderStub.pace, "walk");
+        commanderStub.driversNear = false;
+        input.shout_battle_order("hold", "Hold the line!", press);
+        compare(commanderStub.pace, "");
     }
 
     function test_modifier_change_does_not_swallow_release() {

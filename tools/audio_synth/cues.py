@@ -23,6 +23,7 @@ from dsp import (
     place,
     seconds,
     silence,
+    softclip,
 )
 
 
@@ -137,7 +138,59 @@ def state_commander_exit():
     return lowpass(out, 6000.0)
 
 
+def _crackle(duration: float, seed: int, density: int):
+    """Electric snaps: very short bright grains, never evenly spaced."""
+    n = seconds(duration)
+    spit = dsp.grains(n, seed, density, 1.0, (1.5, 7.0), (2200.0, 7800.0), 1.0)
+    return softclip(gain_of(spit, 2.2), 2.4)
+
+
+def combat_thunderbolt_cast():
+    hum = dsp.tremolo(dsp.sweep(92.0, 188.0, seconds(0.42), 1.6), 57.0, 0.85, 903)
+    hum = apply(softclip(gain_of(hum, 1.4), 3.0), dsp.env_swell(seconds(0.42), 0.8))
+    snaps = apply(_crackle(0.42, 901, 130), dsp.env_swell(seconds(0.42), 0.85))
+    throw = inst.whoosh(0.26, 902, 700.0, 2600.0, q=1.2)
+    out = mix(_pad(gain_of(hum, 0.5), 0.66), gain_of(lowpass(snaps, 3600.0), 0.9))
+    return place(out, gain_of(throw, 0.8), 0.34)
+
+
+def combat_thunderbolt_strike():
+    """The crack, the blow under it, and a roll that breaks up as it leaves."""
+    length = seconds(2.1)
+    crack = apply(
+        highpass(dsp.noise(seconds(0.16), 911), 900.0),
+        env_perc(seconds(0.16), 0.0008, 3.2),
+    )
+    second = apply(
+        highpass(dsp.noise(seconds(0.12), 912), 1400.0),
+        env_perc(seconds(0.12), 0.0008, 3.0),
+    )
+    blow = apply(
+        dsp.sweep(118.0, 36.0, seconds(0.5), 0.6), env_perc(seconds(0.5), 0.002, 2.4)
+    )
+    roll = lowpass(lowpass(dsp.pink(length, 913), 260.0), 420.0)
+    roll = dsp.tremolo(roll, 7.3, 0.55, 914)
+    roll = apply(roll, dsp.env_ad(length, 0.03, 2.0, 1.7))
+    out = at_db(roll, -5.0)
+    out = place(out, at_db(softclip(crack, 3.0), -1.0), 0.0)
+    out = place(out, at_db(second, -6.0), 0.13)
+    out = place(out, at_db(blow, -2.0), 0.004)
+    embers = apply(_crackle(1.1, 915, 90), env_perc(seconds(1.1), 0.01, 2.6))
+    out = place(out, at_db(embers, -9.0), 0.10)
+    return softclip(out, 1.6)
+
+
 RECIPES: dict[str, Recipe] = {
+    "combat.thunderbolt_cast": Recipe(
+        "sfx/combat/thunderbolt_cast.ogg", -8.0, combat_thunderbolt_cast, 4, takes=2
+    ),
+    "combat.thunderbolt_strike": Recipe(
+        "sfx/combat/thunderbolt_strike.ogg",
+        -3.0,
+        combat_thunderbolt_strike,
+        4,
+        takes=3,
+    ),
     "ui.tab_switch": Recipe("sfx/ui/tab_slide.ogg", -18.0, ui_tab_switch, 1, takes=2),
     "ui.panel_open": Recipe("sfx/ui/panel_open.ogg", -16.0, ui_panel_open, 2),
     "ui.panel_close": Recipe("sfx/ui/panel_close.ogg", -16.0, ui_panel_close, 2),

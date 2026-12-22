@@ -703,6 +703,11 @@ void Camera::update(float dt) {
   integrate_ground_follow(dt);
 }
 
+void Camera::settle_on_ground() {
+  constexpr float k_long_enough_to_arrive = 60.0F;
+  integrate_ground_follow(k_long_enough_to_arrive);
+}
+
 void Camera::integrate_ground_follow(float dt) {
   if (!m_rts_constraints || !m_ground_height_sampler || dt <= 0.0F) {
     return;

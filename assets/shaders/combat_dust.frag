@@ -93,8 +93,29 @@ void main() {
     float top_fade = 1.0 - smoothstep(0.45, 0.98, height_t);
     float dust_alpha = v_alpha * soft_edge * ground_kiss * carve * top_fade;
     frag_color = vec4(color, clamp(dust_alpha, 0.0, 0.52));
-  } else if (u_effect_type == 1 || u_effect_type == 4) {
-    bool unit_flame = (u_effect_type == 4);
+  } else if (u_effect_type == 1) {
+    float seed = v_smoke_data.y;
+    float across = v_texcoord.x * 2.0 - 1.0;
+    float up = clamp(v_texcoord.y, 0.0, 1.0);
+    float clock = effect_time * 1.35 + seed * 23.0;
+
+    // Broad licks carry the tongue sideways, small ones tear its edge.
+    float licks = soi_fbm_23e5ab(vec2(across * 1.1 + seed * 17.0, up * 1.8 - clock));
+    float tears =
+        soi_fbm_23e5ab(vec2(across * 3.0 - seed * 9.0, up * 3.6 - clock * 1.9));
+    float bent = across + ((licks - 0.5) * 1.05 + (tears - 0.5) * 0.40) * up;
+    float girth = 0.70 * pow(max(1.0 - up, 0.0), 0.72) * smoothstep(-0.05, 0.20, up);
+    float depth = 1.0 - abs(bent) / max(girth, 0.02);
+    depth += (tears - 0.5) * (0.35 + 1.25 * up) - 0.10 * up;
+
+    float shape = smoothstep(0.02, 0.24, depth) * smoothstep(0.0, 0.07, up) *
+                  (1.0 - smoothstep(0.84, 1.0, up)) *
+                  (1.0 - smoothstep(0.86, 1.0, abs(across)));
+    float heat =
+        clamp(0.40 + 0.62 * depth - 0.34 * up + 0.16 * (licks - 0.5), 0.26, 0.92);
+    color = soi_fire_ramp(heat);
+    frag_color = vec4(color, clamp(shape * v_alpha * mix(0.92, 0.70, up), 0.0, 1.0));
+  } else if (u_effect_type == 4) {
     float flame_height = clamp(v_texcoord.y, 0.0, 1.0);
     float axis_radius = length(v_local_pos.xz);
     float radius_factor = smoothstep(0.18, 2.8, effect_radius);
@@ -120,43 +141,34 @@ void main() {
     float core_mask = inv_smoothstep(0.12, 0.82, axis_radius);
     color = mix(orange_body, ember_red, smoothstep(0.38, 1.0, flame_height));
     color = mix(color, hot_core, heat * (0.55 + 0.25 * body_noise));
-    color = mix(color,
-                white_hot,
-                core_mask * pow(max(0.0, 1.0 - flame_height), 2.6) *
-                    (unit_flame ? 0.45 : 1.0));
+    color = mix(
+        color, white_hot, core_mask * pow(max(0.0, 1.0 - flame_height), 2.6) * 0.45);
 
     color = mix(color,
                 smoke_tip,
-                smoothstep(unit_flame ? 0.76 : 0.58, 1.0, flame_height) *
-                    ((unit_flame ? 0.10 : 0.58) + 0.34 * soot_noise));
+                smoothstep(0.76, 1.0, flame_height) * (0.10 + 0.34 * soot_noise));
 
     float ember_band = smoothstep(0.05, 0.24, flame_height) *
                        (1.0 - smoothstep(0.22, 0.65, flame_height));
     float ember_sparks = pow(max(ember_noise - 0.73, 0.0) * 4.2, 2.8) * ember_band;
     color += vec3(2.0, 1.1, 0.28) * ember_sparks;
-    color *=
-        (0.82 + 0.22 * body_noise + 0.14 * curl_noise) * v_intensity *
-        (unit_flame ? (0.96 + 0.06 * radius_factor) : (1.02 + 0.10 * radius_factor));
+    color *= (0.82 + 0.22 * body_noise + 0.14 * curl_noise) * v_intensity *
+             ((0.96 + 0.06 * radius_factor));
 
-    float edge_soften =
-        inv_smoothstep(unit_flame ? 0.03 : 0.15, unit_flame ? 0.42 : 1.15, axis_radius);
-    float height_fade =
-        1.0 -
-        smoothstep(unit_flame ? 0.58 : 0.72, unit_flame ? 0.97 : 1.04, flame_height);
+    float edge_soften = inv_smoothstep(0.03, 0.42, axis_radius);
+    float height_fade = 1.0 - smoothstep(0.58, 0.97, flame_height);
 
     float tongues = smoothstep(0.18, 0.72, body_noise * 0.55 + curl_noise * 0.45);
 
-    float solidity = 1.0 - smoothstep(0.04, unit_flame ? 0.40 : 0.62, flame_height);
-    float cut = mix(tongues * tongues * (unit_flame ? tongues : 1.0),
-                    1.0,
-                    solidity * (unit_flame ? 0.80 : 0.92));
+    float solidity = 1.0 - smoothstep(0.04, 0.40, flame_height);
+    float cut = mix(tongues * tongues * (tongues), 1.0, solidity * 0.80);
 
     float lick_fade =
         1.0 -
         smoothstep(mix(0.34, 0.86, v_lick), mix(0.62, 1.05, v_lick), flame_height);
 
     float flame_alpha = v_alpha * edge_soften * height_fade * cut * lick_fade *
-                        (0.86 + 0.14 * curl_noise) * (unit_flame ? 0.66 : 1.0);
+                        (0.86 + 0.14 * curl_noise) * 0.66;
 
     color = clamp(color, 0.0, 2.8);
     frag_color = vec4(color, clamp(flame_alpha, 0.0, 1.0));
@@ -350,6 +362,15 @@ void main() {
     frag_color = vec4(min(radiance, vec3(5.0)) * energy,
                       clamp(opacity * energy * 0.24, 0.0, 0.40));
 
+  } else if (u_effect_type == 8) {
+    float across = abs(v_texcoord.x * 2.0 - 1.0);
+    float core = exp(-pow(across / 0.13, 2.0));
+    float sheath = exp(-pow(across / 0.34, 2.0));
+    float glow = pow(max(1.0 - across, 0.0), 2.2);
+    vec3 radiance = vec3(4.4, 4.6, 5.0) * core + dust_color * 2.4 * sheath +
+                    dust_color * 0.55 * glow;
+    frag_color = vec4(radiance * v_alpha,
+                      clamp((core * 0.9 + sheath * 0.35) * v_alpha, 0.0, 0.92));
   } else {
 
     color = dust_color;

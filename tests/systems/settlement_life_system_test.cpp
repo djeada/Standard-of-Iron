@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include "core/component_combat.h"
+#include "core/component_commander.h"
 #include "core/component_economy.h"
 #include "core/world.h"
 #include "game/map/map_definition.h"
@@ -205,6 +207,37 @@ TEST_F(SettlementLifeSystemTest, AFriendlyGarrisonIsNotAThreat) {
 
   const auto* resident = villager->get_component<SettlementResidentComponent>();
   ASSERT_NE(resident, nullptr);
+  EXPECT_NE(resident->errand, SettlementErrand::Fleeing);
+}
+
+TEST_F(SettlementLifeSystemTest, ASwordSwungBesideThemSendsResidentsRunning) {
+  Engine::Core::World world;
+  add_home(world, 1, 0.0F, 0.0F);
+  auto* villager = add_villager(world, 1, 6.0F, 0.0F);
+
+  Game::Systems::SettlementLifeSystem system;
+  run_for(system, world, 3.0F);
+  auto const* resident = villager->get_component<SettlementResidentComponent>();
+  ASSERT_NE(resident, nullptr);
+
+  auto const& place =
+      villager->get_component<Engine::Core::TransformComponent>()->position;
+  auto* general = add_spearman(world, 1, place.x + 2.0F, place.z);
+  general->add_component<Engine::Core::CommanderComponent>()->fpv_controlled = true;
+  auto* action = general->add_component<Engine::Core::RpgCommanderActionComponent>();
+  run_for(system, world, 1.0F);
+  EXPECT_NE(resident->errand, SettlementErrand::Fleeing)
+      << "a general who keeps his sword still frightens nobody";
+
+  action->action_running = true;
+  run_for(system, world, 0.4F);
+  EXPECT_EQ(resident->errand, SettlementErrand::Fleeing);
+
+  action->action_running = false;
+  run_for(system, world, 1.0F);
+  EXPECT_EQ(resident->errand, SettlementErrand::Fleeing)
+      << "nobody strolls back the moment the blade stops";
+  run_for(system, world, 6.0F);
   EXPECT_NE(resident->errand, SettlementErrand::Fleeing);
 }
 

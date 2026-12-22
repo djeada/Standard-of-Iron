@@ -3,7 +3,6 @@
 #include <QMatrix4x4>
 #include <QVector3D>
 
-#include <array>
 #include <cstdint>
 #include <utility>
 #include <vector>
@@ -14,11 +13,12 @@
 #include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/entity/farm_meshes.h"
 #include "render/equipment/attachment_builder.h"
-#include "render/equipment/generated_equipment.h"
 #include "render/equipment/humanoid_attachment_archetype.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
 #include "render/equipment/render_archetype_registry.h"
 #include "render/frame/render_archetype.h"
+#include "render/geom/garment_shell.h"
+#include "render/geom/primitives.h"
 
 namespace Render::GL {
 namespace {
@@ -26,52 +26,72 @@ namespace {
 enum StrawSlot : std::uint8_t {
   k_straw_slot = 0U,
   k_straw_shade_slot = 1U,
+  k_band_slot = 2U,
 };
 constexpr std::uint8_t k_straw_role_count = 2U;
 
-constexpr float k_head_silhouette = 0.168F;
+auto build_sun_hat(bool tilted) -> RenderArchetype {
+  // The brim curves up from the bound edge. The crown clears the pulled
+  // back hair all the way to the part, including on the larger crop.
+  static const auto straw = make_garment_shell({{0.000F, 0.241F, 0.234F},
+                                                {0.005F, 0.245F, 0.238F},
+                                                {0.012F, 0.239F, 0.232F},
+                                                {0.021F, 0.203F, 0.199F},
+                                                {0.030F, 0.163F, 0.162F},
+                                                {0.035F, 0.141F, 0.144F},
+                                                {0.048F, 0.134F, 0.139F},
+                                                {0.066F, 0.126F, 0.130F},
+                                                {0.083F, 0.111F, 0.113F},
+                                                {0.096F, 0.087F, 0.091F},
+                                                {0.105F, 0.053F, 0.056F},
+                                                {0.109F, 0.019F, 0.020F}},
+                                               40,
+                                               2,
+                                               true);
+  static const auto ribbon = make_garment_shell({{0.032F, 0.153F, 0.156F},
+                                                 {0.037F, 0.149F, 0.151F},
+                                                 {0.045F, 0.141F, 0.146F},
+                                                 {0.056F, 0.137F, 0.141F},
+                                                 {0.060F, 0.130F, 0.134F}},
+                                                36,
+                                                1);
+  static const auto distant = make_garment_shell({{0.000F, 0.241F, 0.234F},
+                                                  {0.011F, 0.241F, 0.234F},
+                                                  {0.036F, 0.139F, 0.144F},
+                                                  {0.072F, 0.121F, 0.125F},
+                                                  {0.097F, 0.084F, 0.086F},
+                                                  {0.108F, 0.025F, 0.026F}},
+                                                 16,
+                                                 1,
+                                                 true);
+
+  QMatrix4x4 position;
+  if (tilted) {
+    position.translate(0.0F, -0.012F, 0.118F);
+    position.rotate(60.0F, 1.0F, 0.0F, 0.0F);
+  } else {
+    position.translate(0.0F, 0.064F, 0.0F);
+    position.rotate(-2.0F, 1.0F, 0.0F, 0.0F);
+  }
+  RenderArchetypeBuilder builder(tilted ? "farm_sun_hat_tilted" : "farm_sun_hat");
+  builder.add_palette_mesh(straw.get(), position, k_straw_slot);
+  builder.add_palette_mesh(ribbon.get(), position, k_band_slot);
+  auto edge = position;
+  edge.translate(0.0F, 0.005F, 0.0F);
+  edge.scale(0.246F, 0.006F, 0.239F);
+  builder.add_palette_mesh(get_unit_cylinder(40), edge, k_straw_shade_slot);
+  builder.use_lod(RenderArchetypeLod::Minimal);
+  builder.add_palette_mesh(distant.get(), position, k_straw_slot);
+  return std::move(builder).build();
+}
 
 auto sun_hat_archetype() -> const RenderArchetype& {
-  static const RenderArchetype archetype = []() {
-    const float brim = k_head_silhouette * 1.62F;
-    const std::array<GeneratedEquipmentPrimitive, 3> primitives{{
-
-        generated_cylinder(QVector3D(0.0F, 0.055F, 0.0F),
-                           QVector3D(0.0F, 0.073F, 0.0F),
-                           brim,
-                           k_straw_shade_slot),
-        generated_cylinder(QVector3D(0.0F, 0.070F, 0.0F),
-                           QVector3D(0.0F, 0.092F, 0.0F),
-                           k_head_silhouette * 1.04F,
-                           k_straw_slot),
-        generated_cone(QVector3D(0.0F, 0.088F, 0.0F),
-                       QVector3D(0.0F, 0.176F, 0.0F),
-                       k_head_silhouette * 0.92F,
-                       k_straw_slot),
-    }};
-    return build_generated_equipment_archetype("farm_sun_hat", primitives);
-  }();
+  static const auto archetype = build_sun_hat(false);
   return archetype;
 }
 
 auto tilted_sun_hat_archetype() -> const RenderArchetype& {
-  static const RenderArchetype archetype = []() {
-    const float brim = k_head_silhouette * 1.62F;
-    const QVector3D face(0.0F, -0.012F, 0.118F);
-    const QVector3D axis(0.0F, 0.050F, 0.086F);
-    const std::array<GeneratedEquipmentPrimitive, 3> primitives{{
-        generated_cylinder(face, face + (axis * 0.18F), brim, k_straw_shade_slot),
-        generated_cylinder(face + (axis * 0.14F),
-                           face + (axis * 0.40F),
-                           k_head_silhouette * 1.04F,
-                           k_straw_slot),
-        generated_cone(face + (axis * 0.38F),
-                       face + (axis * 1.30F),
-                       k_head_silhouette * 0.92F,
-                       k_straw_slot),
-    }};
-    return build_generated_equipment_archetype("farm_sun_hat_tilted", primitives);
-  }();
+  static const auto archetype = build_sun_hat(true);
   return archetype;
 }
 
@@ -101,6 +121,7 @@ auto head_attachment(const RenderArchetype& archetype,
   spec.palette_role_remap[k_straw_slot] = base_role;
   spec.palette_role_remap[k_straw_shade_slot] =
       static_cast<std::uint8_t>(base_role + 1U);
+  spec.palette_role_remap[k_band_slot] = Render::Humanoid::k_humanoid_leather_dark_role;
   return spec;
 }
 

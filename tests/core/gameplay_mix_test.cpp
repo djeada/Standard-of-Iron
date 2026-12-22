@@ -23,6 +23,9 @@ TEST(GameplayMix, RoutesSemanticCuesAndDirectResources) {
             MixBus::Economy);
   EXPECT_EQ(mix_bus_for("ambient.weather_rain", MixBus::Ambience), MixBus::Weather);
   EXPECT_EQ(mix_bus_for("sfx.wildlife.wolf_bite", MixBus::Combat), MixBus::Environment);
+  EXPECT_EQ(mix_bus_for("sfx.city.forge_hammer_01", MixBus::Combat),
+            MixBus::Environment);
+  EXPECT_EQ(mix_bus_for("city.hawker_call", MixBus::Combat), MixBus::Environment);
   EXPECT_EQ(mix_bus_for("sfx.movement.footstep", MixBus::Unmixed), MixBus::Combat);
   EXPECT_EQ(mix_bus_for("unknown", MixBus::Voice), MixBus::Voice);
 }

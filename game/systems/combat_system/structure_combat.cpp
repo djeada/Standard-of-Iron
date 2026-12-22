@@ -218,6 +218,7 @@ auto structure_attack_profile(const Engine::Core::Entity* attacker)
     profile.impact_style = StructureImpactStyle::Elephant;
     break;
   case SpawnType::GravePriest:
+  case SpawnType::Philosopher:
     profile.damage_multiplier = 0.35F;
     profile.minimum_damage = 1;
     profile.impact_height = 1.0F;
@@ -264,6 +265,7 @@ auto structure_attack_profile(const Engine::Core::Entity* attacker)
   case SpawnType::Castra:
   case SpawnType::Sheep:
   case SpawnType::Wolf:
+  case SpawnType::Monkey:
   case SpawnType::SupplyWagon:
     profile.damage_multiplier = 0.0F;
     profile.minimum_damage = 0;

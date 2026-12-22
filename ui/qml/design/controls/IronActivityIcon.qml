@@ -11,7 +11,6 @@ Item {
     property int count: 1
     property bool showLabel: false
     property bool interactive: true
-    property real iconScale: 1.0
 
     readonly property var meta: Design.ActivityIcons.activity(root.activity)
     readonly property var stateMeta: Design.ActivityIcons.state(root.state_id)
@@ -31,7 +30,7 @@ Item {
         return Design.Theme.accent;
     }
 
-    readonly property real glyphSize: Math.round(Design.Metrics.iconMedium * root.iconScale)
+    readonly property real glyphSize: Design.Metrics.iconMedium
 
     implicitWidth: layout.implicitWidth
     implicitHeight: Math.max(root.glyphSize + Design.Metrics.space8, layout.implicitHeight)
@@ -70,14 +69,13 @@ Item {
                 opacity: root.state_id === "unavailable" ? 0.85 : 1
             }
 
-            Design.IronVectorIcon {
+            Design.IronHudIcon {
                 id: art
 
                 anchors.centerIn: parent
                 width: root.glyphSize
                 height: root.glyphSize
                 iconId: root.meta.icon
-                accent: root.stateTone
                 opacity: root.state_id === "unavailable" ? 0.55 : root.state_id === "queued" ? 0.8 : 1
             }
 

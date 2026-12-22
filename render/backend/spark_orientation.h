@@ -2,6 +2,7 @@
 
 #include <QMatrix4x4>
 #include <QVector3D>
+#include <QVector4D>
 
 #include <cmath>
 
@@ -90,6 +91,25 @@ inline constexpr float k_min_spark_direction_length_squared = 1.0e-6F;
                       0.0F,
                       1.0F);
   model.scale(radius);
+  return model;
+}
+
+// Stands the bolt's own +Y from the struck point up to where it came from.
+[[nodiscard]] inline auto
+lightning_model_matrix(const QVector3D& struck,
+                       const QVector3D& to_source) -> QMatrix4x4 {
+  float const length = to_source.length();
+  QVector3D const along =
+      length > 1.0e-4F ? to_source / length : QVector3D(0.0F, 1.0F, 0.0F);
+  QVector3D const reference = std::abs(along.y()) > 0.95F ? QVector3D(1.0F, 0.0F, 0.0F)
+                                                          : QVector3D(0.0F, 1.0F, 0.0F);
+  QVector3D const side = QVector3D::crossProduct(along, reference).normalized();
+  QVector3D const front = QVector3D::crossProduct(side, along);
+  QMatrix4x4 model;
+  model.setColumn(0, QVector4D(side * length, 0.0F));
+  model.setColumn(1, QVector4D(along * length, 0.0F));
+  model.setColumn(2, QVector4D(front * length, 0.0F));
+  model.setColumn(3, QVector4D(struck, 1.0F));
   return model;
 }
 

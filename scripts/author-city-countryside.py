@@ -18,6 +18,8 @@ import json
 import sys
 from pathlib import Path
 
+import canonical_json
+
 REPO = Path(__file__).resolve().parents[1]
 
 # id, centre x, centre z, width, depth, rotation in degrees
@@ -113,7 +115,7 @@ def author(name: str) -> str:
     if name == "map_rome.json":
         tidy_rome_crossings(data)
         post_gate_guards(data)
-    return json.dumps(data, indent=4) + "\n"
+    return canonical_json.dumps(data)
 
 
 def main() -> int:

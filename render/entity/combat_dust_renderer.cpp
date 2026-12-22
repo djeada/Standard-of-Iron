@@ -14,8 +14,10 @@
 #include "game/systems/combat_system/structure_combat.h"
 #include "game/systems/combat_system/structure_fire.h"
 #include "game/systems/formation_combat_geometry.h"
+#include "render/creature/pipeline/tracked_bone.h"
 #include "render/entity/building_collapse.h"
 #include "render/entity/combat_dust_renderer_internal.h"
+#include "render/entity/structure_flames.h"
 #include "render/frame/camera_visibility.h"
 #include "render/frame/combat_dust_defaults.h"
 #include "render/frame/frame_submitter.h"
@@ -32,9 +34,6 @@ constexpr float k_dust_color_r = 0.64F;
 constexpr float k_dust_color_g = 0.54F;
 constexpr float k_dust_color_b = 0.39F;
 
-constexpr float k_flame_radius = 3.0F;
-constexpr float k_flame_intensity = 0.8F;
-constexpr float k_flame_y_offset = 0.5F;
 constexpr float k_flame_color_r = 1.0F;
 constexpr float k_flame_color_g = 0.4F;
 constexpr float k_flame_color_b = 0.1F;
@@ -112,6 +111,7 @@ auto resolved_individuals_per_unit(const Engine::Core::UnitComponent& unit_comp)
     -> int {
   return Game::Systems::FormationCombat::resolve_definition(unit_comp).total_count;
 }
+
 } // namespace
 
 struct GroundDustCluster {
@@ -339,15 +339,16 @@ void render_combat_dust(FrameSubmitter* renderer,
       continue;
     }
 
-    QVector3D const position(
-        transform->position.x, k_flame_y_offset, transform->position.z);
-    QVector3D const color(k_flame_color_r, k_flame_color_g, k_flame_color_b);
-
-    renderer->building_flame(position,
-                             color,
-                             k_flame_radius,
-                             k_flame_intensity * fire_intensity,
-                             animation_time);
+    auto const* unit = building->get_component<Engine::Core::UnitComponent>();
+    if (unit == nullptr) {
+      continue;
+    }
+    render_structure_flames(*renderer,
+                            *unit,
+                            *transform,
+                            building->get_component<Engine::Core::BuildingComponent>(),
+                            fire_intensity,
+                            animation_time);
   }
 
   auto structure_impacts =
@@ -455,9 +456,13 @@ void render_combat_dust(FrameSubmitter* renderer,
           !visibility.is_entity_visible(contact.x, contact.z, 2.0F)) {
         continue;
       }
-      auto const sparks = strike_sparks(contact.outcome);
+      auto sparks = strike_sparks(contact.outcome);
       if (sparks.energy == 0.0F) {
         continue;
+      }
+      // Stone gives up bright chips and a breath of dust.
+      if (contact.scenery) {
+        sparks = {{1.00F, 0.74F, 0.30F}, 0.36F, 1.05F};
       }
 
       float const size = std::sqrt(contact.intensity) * (reduced_motion ? 0.65F : 1.0F);
@@ -473,15 +478,17 @@ void render_combat_dust(FrameSubmitter* renderer,
           point, sparks.color, sparks.radius * size, energy, contact.age, direction);
 
       if (reduced_motion ||
-          (contact.intensity <= 1.0F &&
+          (contact.intensity <= 1.0F && !contact.scenery &&
            contact.outcome != Engine::Core::RpgContactOutcome::GuardBreak)) {
         continue;
       }
       float const life = 1.0F - contact.age / contact.lifetime;
+      float const puff = contact.scenery ? 1.8F : 1.0F;
       renderer->combat_dust(point - QVector3D(0.0F, 0.10F, 0.0F),
                             dust_appearance.color,
-                            0.30F * (1.4F - 0.4F * life),
-                            0.28F * life * life * dust_appearance.intensity_scale,
+                            0.30F * puff * (1.4F - 0.4F * life),
+                            0.28F * puff * life * life *
+                                dust_appearance.intensity_scale,
                             animation_time + contact.x * 0.19F + contact.z * 0.13F);
     }
   }
@@ -499,7 +506,7 @@ void render_combat_dust(FrameSubmitter* renderer,
     auto* transform = caster->get_component<Engine::Core::TransformComponent>();
     auto const* unit_comp = caster->get_component<Engine::Core::UnitComponent>();
     if (presentation == nullptr || transform == nullptr || !presentation->is_casting ||
-        presentation->cast != Engine::Core::CreatureCastPresentation::Fireball) {
+        presentation->cast == Engine::Core::CreatureCastPresentation::None) {
       continue;
     }
     if (unit_comp != nullptr && unit_comp->health <= 0) {
@@ -513,13 +520,25 @@ void render_combat_dust(FrameSubmitter* renderer,
     }
 
     float const charge = std::clamp(presentation->combat_phase_progress, 0.0F, 1.0F);
+    float const size_scale = std::max(
+        0.5F, std::max({transform->scale.x, transform->scale.y, transform->scale.z}));
+    if (presentation->cast == Engine::Core::CreatureCastPresentation::Thunderbolt) {
+      if (!presentation->authored_action_running) {
+        continue;
+      }
+      render_gathered_lightning(renderer,
+                                static_cast<std::uint32_t>(caster->get_id()),
+                                size_scale,
+                                presentation->authored_action_phase,
+                                animation_time);
+      continue;
+    }
+
     float const swell = std::sin(charge * std::numbers::pi_v<float>);
     if (swell <= 0.02F) {
       continue;
     }
 
-    float const size_scale = std::max(
-        0.5F, std::max({transform->scale.x, transform->scale.y, transform->scale.z}));
     UnitFlameAnchor const hand{
         0.17F, 1.12F, 0.42F, 0.0F, 1.0F, 0.0F, QVector3D(1.0F, 0.5F, 0.1F)};
     QVector3D const hand_position = transform_unit_anchor(*transform, hand, size_scale);
@@ -544,11 +563,13 @@ void render_combat_dust(FrameSubmitter* renderer,
 
     Render::LocalLight charge_light;
     charge_light.position = hand_position;
-    charge_light.color = QVector3D(1.0F, 0.46F, 0.15F);
-    charge_light.radius = 2.1F;
+    // Redder than the flame itself: it falls on ground his soul-light turns green.
+    charge_light.color = QVector3D(1.0F, 0.28F, 0.05F);
+    charge_light.radius = 1.8F;
     charge_light.intensity = 0.55F * swell;
     renderer->local_light(charge_light);
   }
+  Render::Creature::Pipeline::forget_unwatched_bones();
 
   for (auto* commander : world->collect_entities_with<
                          Engine::Core::CommanderSignaturePresentationComponent>()) {

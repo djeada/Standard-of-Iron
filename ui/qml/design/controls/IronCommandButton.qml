@@ -194,16 +194,14 @@ AbstractButton {
                 visible: status === Image.Ready
             }
 
-            Design.IronVectorIcon {
+            Design.IronHudIcon {
                 id: vectorArt
 
                 objectName: "commandIcon"
                 anchors.fill: parent
                 visible: !art.visible && vectorArt.available
                 iconId: control.vectorIcon
-                tint: control.interactive ? Design.Theme.textPrimary : Design.Theme.textDisabled
-                accent: control.placing ? Design.Theme.warning : Design.Theme.accent
-                monochrome: !control.interactive
+                tint: control.interactive ? Design.Theme.accent : Design.Theme.textDisabled
             }
 
             Text {

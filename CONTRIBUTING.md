@@ -30,6 +30,12 @@ Formatting, linting and destructive source rewrites are three separate
 operations with three separate commands. `make format` only ever changes
 whitespace - it never deletes comments and never applies semantic refactors.
 
+Map and campaign-map JSON (`assets/maps/`, `assets/campaign_map/`) has one
+layout: a small record stays on one line and a list holds one record per line,
+so a diff is the size of the change. `scripts/canonical_json.py` defines it, the
+map editor and the map tools write it, and `format-check` enforces it. After
+editing one of these files by hand, run `make format-changed`.
+
 Every command below is a thin wrapper around one driver, `scripts/format.py`,
 which is also what the pre-commit hooks and CI run. Tool versions are pinned in
 `tools/versions.env`.

@@ -769,7 +769,6 @@ void apply_soldier_combat_root(const SoldierScope& sc,
 auto select_soldier_animation(const SoldierScope& sc,
                               const DrawContext& inst_ctx,
                               const AnimationInputs& a,
-                              bool render_has_locomotion,
                               bool world_already_grounded,
                               const RCP::CreatureLodDecision& lod_decision,
                               const HumanoidAnimationContext& anim_ctx)
@@ -786,8 +785,7 @@ auto select_soldier_animation(const SoldierScope& sc,
   graph_inputs.transform = sc.unit.transform_comp;
   auto graph_output = RCP::build_base_graph_output(graph_inputs, lod_decision);
   graph_output.instance_index = static_cast<std::uint16_t>(sc.idx);
-  graph_output.spec = RCP::finalize_visible_humanoid_spec(
-      sc.unit.visual_spec, a, render_has_locomotion);
+  graph_output.spec = sc.unit.visual_spec;
   graph_output.seed = inst_seed;
   graph_output.world_already_grounded = world_already_grounded;
 
@@ -914,7 +912,8 @@ void advance_soldier_overlay(const SoldierScope& sc,
               .weight = overlay.weight,
               .clip_variant = overlay.clip_variant,
               .clip_id = *overlay.clip_id,
-              .mode = overlay.mode};
+              .mode = overlay.mode,
+              .stride_blend = overlay.stride_blend};
   }
   auto const& in = anim_ctx.inputs;
   bool const combat_pose = in.is_attacking || in.is_guarding || in.is_hit_reacting;
@@ -940,6 +939,7 @@ void advance_soldier_overlay(const SoldierScope& sc,
     overlay.clip_variant = shown.clip_variant;
     overlay.clip_id = shown.clip_id;
     overlay.mode = shown.mode;
+    overlay.stride_blend = shown.stride_blend;
     overlay.weight = shown.weight;
   }
 }

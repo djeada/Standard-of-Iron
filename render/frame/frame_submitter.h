@@ -104,6 +104,21 @@ public:
                           const QVector3D& direction,
                           float span,
                           float tilt = 0.0F) = 0;
+  // A jagged bolt from `from` to the point it strikes. `width` is the lit
+  // thickness in metres; a new `strike` redraws the bolt along another path.
+  virtual void lightning(const QVector3D& from,
+                         const QVector3D& struck,
+                         const QVector3D& color,
+                         float width,
+                         float intensity,
+                         int strike) {
+    (void)from;
+    (void)struck;
+    (void)color;
+    (void)width;
+    (void)intensity;
+    (void)strike;
+  }
 };
 
 } // namespace Render::GL

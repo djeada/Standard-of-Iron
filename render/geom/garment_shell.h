@@ -141,8 +141,8 @@ inline auto make_garment_shell(std::initializer_list<GarmentSection> sections,
     cap(rings - 1, 1.0F);
   }
   if (detail != GarmentDetail::Plain) {
-    // Project on the rest shape before skinning. The pattern is symmetric
-    // front to back, with no texture seam at the side of a ring.
+    // Project on the rest shape before skinning, with no texture seam at
+    // the side of a ring. Reserve negative heights for the back of a belt.
     // The torso attachments use align_torso_mesh_forward, a quarter turn.
     bool const rotated = detail == GarmentDetail::Yoke || detail == GarmentDetail::Belt;
     float width = 0.0F;
@@ -153,8 +153,10 @@ inline auto make_garment_shell(std::initializer_list<GarmentSection> sections,
     if (width > 0.0F && height > 0.0F) {
       for (auto& vertex : vertices) {
         float const across = vertex.position[rotated ? 2 : 0];
+        float const v = (vertex.position[1] - profile.front().y) / height;
+        bool const back = detail == GarmentDetail::Belt && vertex.position[0] > 0.0F;
         vertex.tex_coord = {static_cast<float>(detail) + 0.5F + across / (2.0F * width),
-                            (vertex.position[1] - profile.front().y) / height};
+                            back ? -1.0F - v : v};
       }
     }
   }

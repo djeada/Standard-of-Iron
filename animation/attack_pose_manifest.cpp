@@ -353,11 +353,11 @@ resolve_sword_pose(const HumanoidWeaponAttackPoseInputs& inputs,
   hand.z = hand.z * clamp_attack_reach_scale(inputs.reach_scale) + power * (cut - coil);
 
   // The shield leads while the sword loads, then covers the exposed side.
-  PoseVec3 const guard{-0.30F, inputs.shoulder_y - 0.15F, 0.33F};
-  PoseVec3 const loaded = reverse ? PoseVec3{-0.40F, inputs.shoulder_y - 0.19F, 0.26F}
-                                  : PoseVec3{-0.24F, inputs.shoulder_y - 0.11F, 0.39F};
-  PoseVec3 const cover = reverse ? PoseVec3{-0.27F, inputs.shoulder_y - 0.13F, 0.38F}
-                                 : PoseVec3{-0.38F, inputs.shoulder_y - 0.18F, 0.28F};
+  PoseVec3 const guard{-0.33F, inputs.shoulder_y - 0.52F, 0.32F};
+  PoseVec3 const loaded = reverse ? PoseVec3{-0.38F, inputs.shoulder_y - 0.50F, 0.26F}
+                                  : PoseVec3{-0.29F, inputs.shoulder_y - 0.49F, 0.39F};
+  PoseVec3 const cover = reverse ? PoseVec3{-0.28F, inputs.shoulder_y - 0.49F, 0.39F}
+                                 : PoseVec3{-0.38F, inputs.shoulder_y - 0.53F, 0.29F};
   HumanoidWeaponAttackPoseSample sample{};
   sample.right_hand = hand;
   auto const ready = lerp(guard, loaded, smoothstep(phase / 0.23F));
@@ -772,8 +772,11 @@ auto resolve_humanoid_bow_draw_pose(const HumanoidBowDrawPoseInputs& inputs) noe
   sample.left_hand.y += draw_sway_y;
   sample.right_hand.x += draw_sway_x * 0.3F;
   sample.right_hand.y += draw_sway_y * 0.3F;
-  sample.string_elbow_pole =
-      normalize(lerp(lowered_elbow_pole, raised_elbow_pole, elbow_raise));
+  // Swing the elbow out as the string hand travels between the chest and
+  // the cheek. The straight interpolation crosses the line of the forearm.
+  auto pole = lerp(lowered_elbow_pole, raised_elbow_pole, elbow_raise);
+  pole.x -= 1.50F * 4.0F * elbow_raise * (1.0F - elbow_raise);
+  sample.string_elbow_pole = normalize(pole);
 
   if (side_on != 0.0F) {
     sample.shoulder_r_z_delta += side_on * 0.6F;
@@ -1148,6 +1151,8 @@ auto resolve_mounted_sword_strike_pose(
     float const t = attack_phase / 0.22F;
     float const ease_t = smoothstep(t);
     sample.right_hand = lerp(rest_pos, chamber_pos, ease_t);
+    // Lift the hilt clear of the rider before drawing it back.
+    sample.right_hand.forward += 0.10F * 4.0F * ease_t * (1.0F - ease_t);
     sample.torso_twist = -0.05F * ease_t;
     sample.torso_commit = -0.02F * ease_t;
     sample.shoulder_dip = 0.04F * ease_t;
@@ -1354,7 +1359,7 @@ auto resolve_mounted_shield_defense_pose(
     -> MountedShieldDefensePoseSample {
   if (inputs.raised) {
     return {
-        .left_hand = {0.15F, -0.18F, 0.40F},
+        .left_hand = {0.32F, -0.31F, 0.31F},
         .right_rein_slack = 0.15F,
         .right_rein_tension = 0.45F,
         .debug_label = "shield_defense",
@@ -1362,7 +1367,7 @@ auto resolve_mounted_shield_defense_pose(
   }
 
   return {
-      .left_hand = {0.05F, -0.16F, 0.22F},
+      .left_hand = {0.16F, -0.27F, 0.16F},
       .right_rein_slack = 0.30F,
       .right_rein_tension = 0.25F,
       .debug_label = "shield_defense",

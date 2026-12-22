@@ -8,7 +8,7 @@ along authored bridge decks, and generated waypoints include the exact bridge
 endpoints so the road approaches the bridge at the correct angle.
 
 The command is dry-run by default. Pass --write to replace only the top-level
-``roads`` array in each JSON document; all other source formatting is retained.
+``roads`` array in each JSON document; all other content is left as it was.
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ import argparse
 import heapq
 import json
 import math
-import re
 import sys
 from collections import deque
 from dataclasses import dataclass
@@ -26,6 +25,7 @@ from typing import Iterable, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import canonical_json
 from map_hill_shapes import hill_shape_strokes
 from map_water_geometry import river_points
 
@@ -1954,50 +1954,6 @@ def add_boundary_connections(
     return connectors
 
 
-def replace_top_level_array(source: str, key: str, value: list[dict]) -> str:
-    match = re.search(rf'(?m)^  "{re.escape(key)}"\s*:\s*', source)
-    if not match:
-        closing = source.rfind("}")
-        if closing < 0:
-            raise RoadGenerationError("map has no top-level JSON object")
-        before = source[:closing].rstrip()
-        rendered = json.dumps(value, indent=2, ensure_ascii=False).replace("\n", "\n  ")
-        separator = "\n" if before.endswith("{") else ",\n"
-        suffix = source[closing + 1 :]
-        return before + separator + f'  "{key}": ' + rendered + "\n}" + suffix
-    start = source.find("[", match.end())
-    if start < 0:
-        raise RoadGenerationError(f'"{key}" is not an array')
-    depth = 0
-    in_string = False
-    escaped = False
-    end = -1
-    for index in range(start, len(source)):
-        char = source[index]
-        if in_string:
-            if escaped:
-                escaped = False
-            elif char == "\\":
-                escaped = True
-            elif char == '"':
-                in_string = False
-            continue
-        if char == '"':
-            in_string = True
-        elif char == "[":
-            depth += 1
-        elif char == "]":
-            depth -= 1
-            if depth == 0:
-                end = index + 1
-                break
-    if end < 0:
-        raise RoadGenerationError(f'could not find the end of "{key}"')
-    rendered = json.dumps(value, indent=2, ensure_ascii=False)
-    rendered = rendered.replace("\n", "\n  ")
-    return source[:start] + rendered + source[end:]
-
-
 def process_map(
     path: Path,
     *,
@@ -2116,13 +2072,12 @@ def process_map(
     if not validation.passed:
         return False
     if write:
-        updated = replace_top_level_array(source, "roads", generated)
+        document = json.loads(source)
+        document["roads"] = generated
         if "bridges" in definition or used_bridges:
-            updated = replace_top_level_array(
-                updated, "bridges", field.generated_bridges()
-            )
+            document["bridges"] = field.generated_bridges()
         temporary = path.with_suffix(path.suffix + ".roadgen.tmp")
-        temporary.write_text(updated, encoding="utf-8")
+        temporary.write_text(canonical_json.dumps(document), encoding="utf-8")
         temporary.replace(path)
         print(f"  wrote {path}")
     else:

@@ -359,6 +359,30 @@ TEST_F(FormationCombatGeometry, PresentationFactsComposeOverTraversalAnchors) {
   EXPECT_FLOAT_EQ(anchors.front().local_yaw, 31.0F);
 }
 
+TEST_F(FormationCombatGeometry, ABlastFollowsTheMenWhoRanAheadOfTheirUnit) {
+  Engine::Core::World world;
+  auto* unit = add_spearmen(world, 1, 0.0F, 0.0F);
+  auto const layout = Game::Systems::FormationCombat::resolve_layout(*unit);
+  ASSERT_FALSE(layout.live_slots.empty());
+  auto* presentation =
+      unit->add_component<Engine::Core::FormationPresentationComponent>();
+  for (auto const& slot : layout.live_slots) {
+    presentation->soldiers.push_back({.slot_index = slot.index,
+                                      .local_x = slot.local_x,
+                                      .local_z = slot.local_z + 5.0F,
+                                      .alive = true});
+  }
+
+  auto const struck = Game::Systems::FormationCombat::man_in_the_middle(*unit, 0.0F);
+  ASSERT_TRUE(struck.has_value());
+  EXPECT_NEAR(struck->z(), 5.0F, 1.0F);
+  EXPECT_TRUE(Game::Systems::FormationCombat::blast_reaches(*unit, *struck, 1.0F));
+  EXPECT_TRUE(Game::Systems::FormationCombat::blast_reaches(*unit, {}, 1.0F))
+      << "a blast on the unit's own position must always count";
+  EXPECT_FALSE(Game::Systems::FormationCombat::blast_reaches(
+      *unit, QVector3D(0.0F, 0.0F, -6.0F), 1.0F));
+}
+
 TEST_F(FormationCombatGeometry, EngagementPairsMeasureComposedTraversalAnchors) {
   Engine::Core::World world;
   auto* attacker = add_spearmen(world, 1, 0.0F, 0.0F);
@@ -1663,6 +1687,50 @@ TEST_F(FormationCombatGeometry,
     EXPECT_LT(step, 0.5F) << "but he walks there instead of appearing in it";
     EXPECT_LT(next.world_x, -13.0F);
   }
+}
+
+TEST_F(FormationCombatGeometry, MarchingThroughCrowdingKeepsFeetAndGazeSteady) {
+  constexpr float k_dt = 1.0F / 60.0F;
+  constexpr float k_speed = 1.5F;
+  Engine::Core::TransformComponent root;
+  Engine::Core::FormationPresentationComponent formation;
+  formation.motion_root_valid = true;
+  Engine::Core::FormationSoldierPresentation previous;
+  previous.alive = true;
+  previous.world_motion_valid = true;
+  previous.world_z = previous.goal_z = 2.0F;
+  previous.goal_valid = true;
+  previous.world_velocity_z = k_speed;
+  float lateral_travel = 0.0F;
+  float total_turn = 0.0F;
+  for (int tick = 0; tick < 60; ++tick) {
+    // At the edge of a crowded lane the formation's turn and the side
+    // with room for this slot can both change on successive ticks.
+    formation.motion_root_yaw = root.rotation.y;
+    formation.motion_root_z = root.position.z;
+    root.rotation.y = tick % 2 == 0 ? 0.6F : 0.0F;
+    root.position.z += k_speed * k_dt;
+    auto next = previous;
+    next.local_x = tick % 2 == 0 ? 0.1F : -0.1F;
+    next.local_z = 2.0F;
+    Game::Systems::Combat::walk_formation_slot({.actor = root,
+                                                .formation = formation,
+                                                .neighbors = {},
+                                                .foreign_neighbors = {},
+                                                .squad_speed = k_speed,
+                                                .march_speed = k_speed,
+                                                .spacing = 0.6F,
+                                                .position_is_authored = true,
+                                                .delta_time = k_dt},
+                                               &previous,
+                                               next);
+    lateral_travel += std::abs(next.world_x - previous.world_x);
+    total_turn += std::abs(next.world_yaw - previous.world_yaw);
+    previous = next;
+  }
+  EXPECT_NEAR(previous.world_z, 2.0F + k_speed, 0.05F);
+  EXPECT_LT(lateral_travel, 1.0F);
+  EXPECT_LT(total_turn, 30.0F);
 }
 
 TEST_F(FormationCombatGeometry,

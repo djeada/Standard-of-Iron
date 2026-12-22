@@ -8,6 +8,9 @@
 
 namespace Render::Humanoid {
 
+// Keep the arm roots on the animated chest before solving the hands and elbows.
+void constrain_shoulders(Render::GL::HumanoidPose& pose) noexcept;
+
 void evaluate_skeleton(const Render::GL::HumanoidPose& pose,
                        const QVector3D& right_axis,
                        BonePalette& out_palette) noexcept;

@@ -139,6 +139,7 @@ auto with_horse_variant(const void* variant_void,
 
 void register_equipment_ids(EquipmentRegistry& registry);
 void register_equipment_descriptors();
+void register_commander_cuirasses();
 void register_commander_regalia_descriptors();
 void register_historical_commander_equipment();
 void register_equipment_archetypes();

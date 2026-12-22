@@ -21,7 +21,7 @@ Item {
 
     property real maxHeight: 0
     property bool compact: false
-    readonly property real columnWidth: compact ? Math.max(Design.Metrics.space24 * 10, Math.min(Design.Metrics.space24 * 14, (messageRoot.parent ? messageRoot.parent.width : 0) * 0.2)) : Math.max(Design.Metrics.space24 * 15, Math.min(Design.Metrics.space24 * 20, (messageRoot.parent ? messageRoot.parent.width : 0) * 0.27))
+    readonly property real columnWidth: compact ? Math.max(Design.Metrics.space24 * 12, Math.min(Design.Metrics.space24 * 26, (messageRoot.parent ? messageRoot.parent.width : 0) * 0.34)) : Math.max(Design.Metrics.space24 * 15, Math.min(Design.Metrics.space24 * 20, (messageRoot.parent ? messageRoot.parent.width : 0) * 0.27))
     readonly property real chromeHeight: Design.Metrics.space12 * 2 + Design.Metrics.space24 * (compact ? 2 : 4)
     readonly property real lineRoom: maxHeight > 0 ? Math.max(Design.Typography.caption * 3, maxHeight - chromeHeight) : 100000
 

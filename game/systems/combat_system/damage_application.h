@@ -39,6 +39,8 @@ struct HitManner {
   std::optional<Game::Units::SpawnType> sourceless_as{};
   // Only commander actions and aimed shots award commander experience.
   bool direct_attack{false};
+  // A burn eating at the body. It takes health; it does not land like a blow.
+  bool over_time{false};
 
   [[nodiscard]] auto on_shield() const -> bool {
     return reaction == Engine::Core::HitReactionKind::Block;

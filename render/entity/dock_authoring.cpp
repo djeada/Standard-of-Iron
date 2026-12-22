@@ -14,6 +14,7 @@
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
 #include "render/entity/nations/roman/building_palette.h"
+#include "render/entity/street_features.h"
 #include "render/entity/town_roof.h"
 
 namespace Render::GL {
@@ -159,27 +160,52 @@ private:
                      k_quay + 0.16F + (0.40F * roll(strip + 30)),
                      -k_half,
                      -k_half + k_wall,
-                     k_lot_wall_slot);
+                     k_lot_wall_slot,
+                     k_building_material_limewash);
       }
       return;
     }
     const float top = k_quay + k_shed_height;
     m_parts.box(
         -inner, inner, k_quay, top, -k_half + k_wall, k_shed_front - k_wall, k_void);
-    m_parts.slot(
-        -k_half, k_half, k_quay, top, -k_half, -k_half + k_wall, k_lot_wall_slot);
-    m_parts.slot(
-        -k_half, -inner, k_quay, top, -k_half + k_wall, k_shed_front, k_lot_wall_slot);
+    m_parts.slot(-k_half,
+                 k_half,
+                 k_quay,
+                 top,
+                 -k_half,
+                 -k_half + k_wall,
+                 k_lot_wall_slot,
+                 k_building_material_limewash);
+    m_parts.slot(-k_half,
+                 -inner,
+                 k_quay,
+                 top,
+                 -k_half + k_wall,
+                 k_shed_front,
+                 k_lot_wall_slot,
+                 k_building_material_limewash);
     m_parts.slot(inner,
                  k_half,
                  k_quay,
                  intact() ? top : k_quay + (k_shed_height * 0.5F),
                  -k_half + k_wall,
                  k_shed_front,
-                 k_lot_wall_slot);
+                 k_lot_wall_slot,
+                 k_building_material_limewash);
 
     const float door_top = k_quay + 0.70F;
     if (intact()) {
+      const StreetFeatureLook look{.stone = m_look.stone,
+                                   .stone_shade = m_look.stone_shade,
+                                   .timber_dark = m_look.timber_dark,
+                                   .clay = m_look.clay,
+                                   .clay_dark = m_look.tile_dark};
+      add_notice_board(m_desc,
+                       {.x = -0.62F, .foot = k_quay, .face = -k_half, .out = -1.0F},
+                       look,
+                       m_variant + 20);
+      add_lamp_niche(
+          m_desc, {.x = 0.62F, .foot = k_quay, .face = -k_half, .out = -1.0F}, look);
       // High slatted vents above the painted warehouse dado.
       for (const float x : {-0.91F, 0.91F}) {
         m_parts.box(x - 0.22F,
@@ -207,21 +233,24 @@ private:
                  top,
                  k_shed_front - k_wall,
                  k_shed_front,
-                 k_lot_wall_slot);
+                 k_lot_wall_slot,
+                 k_building_material_limewash);
     m_parts.slot(0.52F,
                  inner,
                  k_quay,
                  intact() ? top : k_quay + (k_shed_height * 0.6F),
                  k_shed_front - k_wall,
                  k_shed_front,
-                 k_lot_wall_slot);
+                 k_lot_wall_slot,
+                 k_building_material_limewash);
     m_parts.slot(-0.52F,
                  0.52F,
                  door_top,
                  top,
                  k_shed_front - k_wall,
                  k_shed_front,
-                 k_lot_wall_slot);
+                 k_lot_wall_slot,
+                 k_building_material_limewash);
     m_parts.slot(-inner,
                  -0.52F,
                  k_quay,
@@ -280,6 +309,24 @@ private:
                                    .tile_light = m_look.tile_light,
                                    .tile_dark = m_look.tile_dark,
                                    .cover_pitch = 0.20F});
+      m_parts.gable(-k_half,
+                    -k_half + k_wall,
+                    top,
+                    MarketLot::k_shed_rise,
+                    MarketLot::k_roof_rear,
+                    MarketLot::k_shed_roof_front,
+                    k_lot_wall_slot,
+                    k_building_material_limewash);
+      if (intact()) {
+        m_parts.gable(k_half - k_wall,
+                      k_half,
+                      top,
+                      MarketLot::k_shed_rise,
+                      MarketLot::k_roof_rear,
+                      MarketLot::k_shed_roof_front,
+                      k_lot_wall_slot,
+                      k_building_material_limewash);
+      }
     } else {
       m_parts.box(
           -k_half, right, top, top + 0.03F, -k_half, k_shed_front + 0.02F, m_look.deck);
@@ -289,14 +336,16 @@ private:
                    top + 0.16F,
                    k_shed_front - 0.05F,
                    k_shed_front + 0.02F,
-                   k_lot_wall_slot);
+                   k_lot_wall_slot,
+                   k_building_material_limewash);
       m_parts.slot(-k_half,
                    right,
                    top + 0.03F,
                    top + 0.16F,
                    -k_half,
                    -k_half + 0.07F,
-                   k_lot_wall_slot);
+                   k_lot_wall_slot,
+                   k_building_material_limewash);
       m_parts.slot(-k_half,
                    right,
                    top - 0.05F,

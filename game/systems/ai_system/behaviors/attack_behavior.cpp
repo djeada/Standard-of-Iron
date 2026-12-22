@@ -66,6 +66,21 @@ auto claim_marching_units(const std::vector<const EntitySnapshot*>& ready_units,
   return claimed;
 }
 
+auto has_siege_in_force(const std::vector<const EntitySnapshot*>& units) -> bool {
+  return std::any_of(units.begin(), units.end(), [](const EntitySnapshot* unit) {
+    return unit != nullptr && Game::Units::is_siege_engine_spawn(unit->spawn_type);
+  });
+}
+
+auto has_war_contact_in_view(const AISnapshot& snapshot) -> bool {
+  return std::any_of(snapshot.visible_enemies.begin(),
+                     snapshot.visible_enemies.end(),
+                     [&snapshot](const ContactSnapshot& enemy) {
+                       return enemy.health > 0 && is_war_contact(enemy) &&
+                              !is_gold_vein_anchor(snapshot, enemy.id);
+                     });
+}
+
 constexpr float k_advance_arrival_metres = 15.0F;
 
 auto wave_objective_in_reach(const AIContext& context,
@@ -138,7 +153,9 @@ void AttackBehavior::execute(const AISnapshot& snapshot,
   group_center_y *= inv_count;
   group_center_z *= inv_count;
 
-  if (snapshot.visible_enemies.empty()) {
+  const bool escorting_siege = has_siege_in_force(ready_units);
+
+  if (!has_war_contact_in_view(snapshot)) {
 
     constexpr float k_wave_march_reorder_seconds = 4.0F;
     if (context.wave.committed && snapshot.game_time - context.wave.last_order_time >=
@@ -154,7 +171,8 @@ void AttackBehavior::execute(const AISnapshot& snapshot,
       formation_request.anchor =
           QVector3D(context.wave.target_x, 0.0F, context.wave.target_z);
       formation_request.spacing = context.strategy_config.attack_formation_spacing;
-      formation_request.intent = select_ai_intent(snapshot, context, false, false);
+      formation_request.intent =
+          select_ai_intent(snapshot, context, false, escorting_siege);
       auto cmd =
           move_to_slots(unit_ids, plan_ai_formation(formation_request, ready_units));
       if (!cmd.units.empty()) {
@@ -175,13 +193,17 @@ void AttackBehavior::execute(const AISnapshot& snapshot,
   const float engage_range_sq = engagement_range * engagement_range;
 
   for (const auto& enemy : snapshot.visible_enemies) {
+    if (enemy.health <= 0 || !is_war_contact(enemy) ||
+        is_gold_vein_anchor(snapshot, enemy.id)) {
+      continue;
+    }
     float const dist_sq = distance_squared(enemy.pos_x,
                                            enemy.pos_y,
                                            enemy.pos_z,
                                            group_center_x,
                                            group_center_y,
                                            group_center_z);
-    if (dist_sq <= engage_range_sq && !is_gold_vein_anchor(snapshot, enemy.id)) {
+    if (dist_sq <= engage_range_sq) {
       nearby_enemies.push_back(&enemy);
     }
   }
@@ -197,7 +219,7 @@ void AttackBehavior::execute(const AISnapshot& snapshot,
       float closest_dist_sq = std::numeric_limits<float>::max();
 
       for (const auto& enemy : snapshot.visible_enemies) {
-        if (enemy.is_building) {
+        if (enemy.is_building || enemy.health <= 0 || !is_war_contact(enemy)) {
           continue;
         }
         float const dist_sq = distance_squared(enemy.pos_x,
@@ -227,7 +249,7 @@ void AttackBehavior::execute(const AISnapshot& snapshot,
       }
       if (target == nullptr) {
         for (const auto& enemy : snapshot.visible_enemies) {
-          if (!enemy.is_building || enemy.health <= 0 ||
+          if (!enemy.is_building || enemy.health <= 0 || !is_war_contact(enemy) ||
               is_gold_vein_anchor(snapshot, enemy.id)) {
             continue;
           }
@@ -278,7 +300,8 @@ void AttackBehavior::execute(const AISnapshot& snapshot,
           formation_request.nation = context.nation;
           formation_request.anchor = attack_center;
           formation_request.spacing = context.strategy_config.attack_formation_spacing;
-          formation_request.intent = select_ai_intent(snapshot, context, false, false);
+          formation_request.intent =
+              select_ai_intent(snapshot, context, false, has_siege_in_force(marching));
           auto cmd =
               move_to_slots(unit_ids, plan_ai_formation(formation_request, marching));
           if (!cmd.units.empty()) {
@@ -293,8 +316,15 @@ void AttackBehavior::execute(const AISnapshot& snapshot,
     return;
   }
 
+  const float base_engage_ratio = context.state == AIState::Attacking ? 0.70F : 0.90F;
+  const float personality_engage_ratio = std::clamp(
+      base_engage_ratio * (1.0F + (context.strategy_config.personality.defense -
+                                   context.strategy_config.personality.aggression) *
+                                      0.20F),
+      0.55F,
+      1.15F);
   auto assessment = TacticalUtils::assess_engagement(
-      ready_units, nearby_enemies, context.state == AIState::Attacking ? 0.7F : 0.9F);
+      ready_units, nearby_enemies, personality_engage_ratio);
 
   bool const being_attacked = context.damaged_units_count > 0;
   bool const only_buildings_in_reach =
@@ -408,18 +438,32 @@ void AttackBehavior::execute(const AISnapshot& snapshot,
     return;
   }
 
+  // Avoid emitting conflicting MoveUnits + AttackTarget for the same units in
+  // the same tick: only reposition into siege formation while still far from
+  // the building, otherwise commit directly to AttackTarget.
   if (target_snapshot->is_building) {
-    QVector3D const attack_center(target_snapshot->pos_x, 0.0F, target_snapshot->pos_z);
-    AIFormationRequest formation_request;
-    formation_request.player_id = context.player_id;
-    formation_request.nation = context.nation;
-    formation_request.anchor = attack_center;
-    formation_request.spacing = context.strategy_config.attack_formation_spacing;
-    formation_request.intent = select_ai_intent(snapshot, context, false, true);
-    auto move_command = move_to_slots(
-        claimed_units, plan_ai_formation(formation_request, claimed_units, snapshot));
-    if (!move_command.units.empty()) {
-      out_commands.push_back(std::move(move_command));
+    constexpr float k_siege_attack_range_sq = 14.0F * 14.0F;
+    const float dist_to_building_sq = distance_squared(group_center_x,
+                                                       0.0F,
+                                                       group_center_z,
+                                                       target_snapshot->pos_x,
+                                                       0.0F,
+                                                       target_snapshot->pos_z);
+    if (dist_to_building_sq > k_siege_attack_range_sq) {
+      QVector3D const attack_center(
+          target_snapshot->pos_x, 0.0F, target_snapshot->pos_z);
+      AIFormationRequest formation_request;
+      formation_request.player_id = context.player_id;
+      formation_request.nation = context.nation;
+      formation_request.anchor = attack_center;
+      formation_request.spacing = context.strategy_config.attack_formation_spacing;
+      formation_request.intent = select_ai_intent(snapshot, context, false, true);
+      auto move_command = move_to_slots(
+          claimed_units, plan_ai_formation(formation_request, claimed_units, snapshot));
+      if (!move_command.units.empty()) {
+        out_commands.push_back(std::move(move_command));
+        return;
+      }
     }
   }
 

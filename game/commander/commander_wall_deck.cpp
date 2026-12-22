@@ -122,6 +122,25 @@ auto nearest_deck_point(const std::vector<Node>& nodes,
   return best;
 }
 
+void board(Engine::Core::World& world,
+           Engine::Core::EntityID commander,
+           const Surface& surface) {
+  auto* walker = world.try_get<Engine::Core::WallWalkerComponent>(commander);
+  if (walker == nullptr) {
+    walker = world.emplace<Engine::Core::WallWalkerComponent>(commander);
+  }
+  if (walker == nullptr) {
+    return;
+  }
+  walker->player_driven = true;
+  walker->phase = Engine::Core::WallWalkerComponent::Phase::OnDeck;
+  walker->path.clear();
+  walker->exit_chain.clear();
+  walker->has_goal = false;
+  walker->elevation = surface.elevation;
+  walker->wall_id = surface.node_id;
+}
+
 auto gather(Engine::Core::World& world, int owner_id, float x, float z, float reach)
     -> std::vector<Node> {
   std::vector<Node> nodes;

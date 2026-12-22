@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <vector>
 
 #include "hill_shape.h"
 
@@ -16,48 +15,37 @@ struct HillConfig {
   float phase = 0.0F;
   std::uint32_t seed = 1337U;
   bool rounded_crown = true;
-  const HillShapeGeometry* shape = nullptr;
-  float crown_thickness = 0.0F;
+  HillShapeGeometry shape;
 };
 
-struct HillSample {
-  float outer_distance = 2.0F;
-  float crown_distance = 2.0F;
-  float elevation_fraction = 0.0F;
+// Where a point sits on a hill: 1 is the foot of the slope and the rim of the
+// crown, less is further in. The domain is the position in hill widths; uphill
+// points at the crown and has no set length.
+struct HillDistances {
+  float outer = 2.0F;
+  float crown = 2.0F;
+  HillShapePoint domain;
+  HillShapePoint uphill;
 };
 
-[[nodiscard]] auto
-sample_hill(float local_x, float local_z, const HillConfig& config) -> HillSample;
+[[nodiscard]] auto hill_distances(HillShapePoint local,
+                                  const HillConfig& config) -> HillDistances;
+
+// Fraction of the hill's height reached at a point inside its foot.
+[[nodiscard]] auto hill_elevation(HillShapePoint local,
+                                  const HillDistances& distances,
+                                  const HillConfig& config) -> float;
 
 struct MountainConfig {
   float ridge_radius = 18.0F;
   float slope_radius = 6.0F;
+  float height_cells = 8.0F;
   float phase = 0.0F;
   std::uint32_t seed = 1337U;
 };
 
-struct MountainSample {
-  float footprint = 0.0F;
-  float elevation_fraction = 0.0F;
-};
-
-[[nodiscard]] auto sample_mountain(float local_x,
-                                   float local_z,
-                                   const MountainConfig& config) -> MountainSample;
-
-struct ErosionConfig {
-  int iterations = 3;
-  float talus_height_per_cell = 0.62F;
-  float thermal_rate = 0.04F;
-  float channel_strength = 0.025F;
-};
-
-void apply_constrained_erosion(std::vector<float>& heights,
-                               const std::vector<float>& strength,
-                               const std::vector<std::uint8_t>& protected_cells,
-                               int width,
-                               int height,
-                               float tile_size,
-                               const ErosionConfig& config = {});
+// Fraction of the summit height; zero outside the footprint.
+[[nodiscard]] auto sample_mountain(HillShapePoint local,
+                                   const MountainConfig& config) -> float;
 
 } // namespace Game::Map::Landform

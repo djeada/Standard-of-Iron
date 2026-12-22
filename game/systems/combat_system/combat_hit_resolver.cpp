@@ -453,6 +453,22 @@ void apply_fireball_burning_status_if_needed(
                          special_attack->bonus_damage_multiplier_vs_fire_vulnerable});
 }
 
+// Whoever stands under the bolt moves like a man half asleep for a while.
+void apply_thunderbolt_numbness_if_needed(Engine::Core::Entity& target,
+                                          const CombatHitContact& contact) {
+  if (contact.projectile_kind != Game::Systems::ProjectileKind::Thunderbolt ||
+      is_building(&target)) {
+    return;
+  }
+  auto* numb =
+      Engine::Core::get_or_add_component<Engine::Core::ChilledStatusComponent>(&target);
+  if (numb != nullptr) {
+    numb->duration = 2.5F;
+    numb->remaining_duration = std::max(numb->remaining_duration, numb->duration);
+    numb->slow = std::max(numb->slow, 0.5F);
+  }
+}
+
 void apply_structure_ignition_if_needed(Engine::Core::Entity& target,
                                         const CombatHitContact& contact,
                                         int applied_damage) {
@@ -534,6 +550,7 @@ void apply_projectile_impact_effects_if_needed(
     int applied_damage) {
   apply_cursed_projectile_status_if_needed(target, special_attack, contact);
   apply_fireball_burning_status_if_needed(target, special_attack, contact);
+  apply_thunderbolt_numbness_if_needed(target, contact);
   apply_structure_ignition_if_needed(target, contact, applied_damage);
 }
 
@@ -831,8 +848,12 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
     if (request.contact.unaimed) {
       // An existing burn or curse has no approaching weapon to parry. Keep
       // its damage and attribution without replacing the last physical blow.
-      auto const damage = RpgCombat::resolve_rpg_damage(
-          world, target, result.raw_damage, request.contact.attacker_id);
+      auto const damage = RpgCombat::resolve_rpg_damage(world,
+                                                        target,
+                                                        result.raw_damage,
+                                                        request.contact.attacker_id,
+                                                        Engine::Core::BodyRegion::Torso,
+                                                        {.over_time = true});
       result.damage.effective_damage = damage.effective_damage;
       result.damage.killed = damage.killed;
       return result;
@@ -889,7 +910,8 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
                          .weapon_speed = result.contact.relative_speed,
                          .reaction = blocked ? Engine::Core::HitReactionKind::Block
                                              : Engine::Core::HitReactionKind::Flinch,
-                         .direct_attack = aimed_shot});
+                         .direct_attack = aimed_shot,
+                         .over_time = request.contact.unaimed});
   if (hit_slot) {
     result.contact.target_soldier_slot = *hit_slot;
   }
@@ -931,7 +953,6 @@ auto resolve_projectile_area_impact_hit(Engine::Core::World* world,
   auto const* special_attack = resolve_special_attack(world, request.attacker_id);
   int const attacker_owner = projectile_attacker_owner_id(world, request.attacker_id);
   float const radius = std::max(k_min_projectile_area_radius, request.radius);
-  float const radius_sq = radius * radius;
   float const splash_multiplier = std::max(0.0F, request.splash_damage_multiplier);
   float const fire_bonus =
       special_attack != nullptr
@@ -943,7 +964,6 @@ auto resolve_projectile_area_impact_hit(Engine::Core::World* world,
                           Engine::Core::TransformComponent>()) {
     Engine::Core::Entity* candidate = &candidate_ref;
     auto* candidate_unit = &candidate_unit_ref;
-    auto* candidate_transform = &candidate_transform_ref;
     if (candidate->has_component<Engine::Core::PendingRemovalComponent>()) {
       continue;
     }
@@ -956,9 +976,7 @@ auto resolve_projectile_area_impact_hit(Engine::Core::World* world,
       continue;
     }
 
-    float const dx = candidate_transform->position.x - request.impact_point.x();
-    float const dz = candidate_transform->position.z - request.impact_point.z();
-    if ((dx * dx + dz * dz) > radius_sq) {
+    if (!FormationCombat::blast_reaches(*candidate, request.impact_point, radius)) {
       continue;
     }
 
@@ -1023,10 +1041,10 @@ auto apply_fire_patch_contact_effect(Engine::Core::World* world,
     return false;
   }
 
-  float const radius_sq = fire_patch->radius * fire_patch->radius;
-  float const dx = target_transform->position.x - fire_patch_transform->position.x;
-  float const dz = target_transform->position.z - fire_patch_transform->position.z;
-  if ((dx * dx + dz * dz) > radius_sq) {
+  QVector3D const fire(fire_patch_transform->position.x,
+                       fire_patch_transform->position.y,
+                       fire_patch_transform->position.z);
+  if (!FormationCombat::blast_reaches(target, fire, fire_patch->radius)) {
     return false;
   }
 

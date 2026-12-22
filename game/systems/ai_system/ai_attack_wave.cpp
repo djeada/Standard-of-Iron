@@ -209,8 +209,7 @@ auto find_friendly(const AISnapshot& snapshot,
 }
 
 auto marches_with_a_wave(const EntitySnapshot& entity) -> bool {
-
-  return !entity.is_commander && picks_its_own_fights(entity);
+  return !entity.is_commander && is_combat_role_unit(entity) && entity.health > 0;
 }
 
 auto committable_units(const AISnapshot& snapshot,
@@ -240,14 +239,57 @@ constexpr float k_reinforcement_weight = 0.5F;
 constexpr float k_tower_reach = 28.0F;
 constexpr float k_tower_weight = 1.5F;
 constexpr float k_commander_weight = 2.0F;
-constexpr float k_commit_ratio = 1.25F;
-constexpr float k_drought_commit_ratio = 1.0F;
+constexpr float k_drought_commit_ratio = 0.95F;
 constexpr float k_battle_reach = 26.0F;
 constexpr float k_target_battle_metres = 40.0F;
-constexpr float k_withdraw_ratio = 0.6F;
-constexpr float k_bleeding_withdraw_ratio = 0.9F;
 constexpr float k_bleeding_losses = 0.25F;
 constexpr float k_withdraw_seconds = 30.0F;
+
+auto commit_ratio_for(const AIContext& context) -> float {
+  if (const auto* doctrine = context.strategy_config.doctrine;
+      doctrine != nullptr && doctrine->wave.commit_ratio > 0.0F) {
+    return std::clamp(doctrine->wave.commit_ratio, 0.75F, 2.0F);
+  }
+  return std::clamp(context.strategy_config.min_attack_force, 0.80F, 1.75F);
+}
+
+auto withdraw_ratio_for(const AIContext& context) -> float {
+  if (const auto* doctrine = context.strategy_config.doctrine;
+      doctrine != nullptr && doctrine->wave.withdraw_ratio > 0.0F) {
+    return std::clamp(doctrine->wave.withdraw_ratio, 0.35F, 0.90F);
+  }
+  const float caution = (context.strategy_config.personality.defense -
+                         context.strategy_config.personality.aggression) *
+                        0.18F;
+  return std::clamp(0.60F + caution, 0.40F, 0.80F);
+}
+
+auto opening_grace_for(const AIContext& context) -> float {
+  if (const auto* doctrine = context.strategy_config.doctrine;
+      doctrine != nullptr && doctrine->wave.opening_grace_seconds > 0.0F) {
+    return doctrine->wave.opening_grace_seconds;
+  }
+  switch (context.strategy_config.strategy) {
+  case AIStrategy::Rusher:
+    return 180.0F;
+  case AIStrategy::Aggressive:
+  case AIStrategy::Harasser:
+    return 270.0F;
+  case AIStrategy::Defensive:
+  case AIStrategy::Economic:
+    return 420.0F;
+  default:
+    return 360.0F;
+  }
+}
+
+auto assembly_patience_for(const AIContext& context) -> float {
+  if (const auto* doctrine = context.strategy_config.doctrine;
+      doctrine != nullptr && doctrine->wave.assembly_patience_seconds > 0.0F) {
+    return doctrine->wave.assembly_patience_seconds;
+  }
+  return 30.0F;
+}
 
 auto health_share(int health, int max_health) -> float {
   if (max_health <= 0) {
@@ -352,11 +394,13 @@ auto select_beatable_target(const AISnapshot& snapshot,
   float weakest = std::numeric_limits<float>::infinity();
   for (const auto target_kind : target_priority_for(context)) {
     std::vector<std::pair<float, const ContactSnapshot*>> options;
+    std::unordered_set<Engine::Core::EntityID> seen_ids;
     for (const auto* pool :
          {&snapshot.visible_enemies, &snapshot.strategic_objectives}) {
       for (const auto& contact : *pool) {
         if (contact.health <= 0 || !matches_target(contact, target_kind) ||
-            is_gold_vein_anchor(snapshot, contact.id) || !is_war_contact(contact)) {
+            is_gold_vein_anchor(snapshot, contact.id) || !is_war_contact(contact) ||
+            !seen_ids.insert(contact.id).second) {
           continue;
         }
         options.emplace_back(
@@ -407,8 +451,6 @@ auto wave_size_for(const AIContext& context) -> int {
 
 namespace {
 
-constexpr float k_opening_grace_seconds = 420.0F;
-
 auto required_wave_size(const AIContext& context, float game_time) -> int {
   const int authored = wave_size_for(context);
 
@@ -417,7 +459,7 @@ auto required_wave_size(const AIContext& context, float game_time) -> int {
   constexpr int k_smallest_wave = 3;
 
   const float waited =
-      game_time - std::max(k_opening_grace_seconds, context.wave.ended_at);
+      game_time - std::max(opening_grace_for(context), context.wave.ended_at);
   if (waited <= k_patience_seconds) {
     return authored;
   }
@@ -570,43 +612,51 @@ auto answer_an_ally_call(const AISnapshot& snapshot,
   return true;
 }
 
-} // namespace
-
-void update_attack_wave(const AISnapshot& snapshot, AIContext& context) {
+void prune_withdrawing_units(const AISnapshot& snapshot, AIContext& context) {
   auto& wave = context.wave;
-  note_enemy_sightings(snapshot, context);
   if (snapshot.game_time > wave.withdraw_until) {
     wave.withdrawing.clear();
-  } else {
-    constexpr float k_home_metres = 14.0F;
-    std::erase_if(wave.withdrawing, [&](Engine::Core::EntityID id) {
-      const auto* entity = find_friendly(snapshot, id);
-      return entity == nullptr || entity->health <= 0 ||
-             (context.has_base_anchor &&
-              distance_squared(entity->pos_x,
-                               0.0F,
-                               entity->pos_z,
-                               context.base_pos_x,
-                               0.0F,
-                               context.base_pos_z) <= k_home_metres * k_home_metres);
-    });
+    return;
   }
-  const auto candidates = committable_units(snapshot, context);
+  constexpr float k_home_metres = 14.0F;
+  std::erase_if(wave.withdrawing, [&](Engine::Core::EntityID id) {
+    const auto* entity = find_friendly(snapshot, id);
+    return entity == nullptr || entity->health <= 0 ||
+           (context.has_base_anchor &&
+            distance_squared(entity->pos_x,
+                             0.0F,
+                             entity->pos_z,
+                             context.base_pos_x,
+                             0.0F,
+                             context.base_pos_z) <= k_home_metres * k_home_metres);
+  });
+}
 
-  const int required = required_wave_size(context, snapshot.game_time);
-
+auto assign_garrison_units(const AISnapshot& snapshot,
+                           AIContext& context,
+                           const std::vector<const EntitySnapshot*>& candidates,
+                           int required,
+                           float without_a_wave)
+    -> std::unordered_set<Engine::Core::EntityID> {
+  constexpr float k_drought_seconds = 600.0F;
   int garrison_target =
       garrison_target_for(context, static_cast<int>(candidates.size()), required);
-
-  constexpr float k_drought_seconds = 600.0F;
-  const float without_a_wave =
-      snapshot.game_time - std::max(k_opening_grace_seconds, context.wave.ended_at);
   if (!context.wave.committed && without_a_wave > k_drought_seconds) {
-
     garrison_target =
         std::min(garrison_target, std::max(1, static_cast<int>(candidates.size()) / 3));
   }
-  std::vector<const EntitySnapshot*> by_distance = candidates;
+
+  // Never draft active wave members into the home garrison list.
+  const std::unordered_set<Engine::Core::EntityID> active_wave(
+      context.wave.members.begin(), context.wave.members.end());
+  std::vector<const EntitySnapshot*> by_distance;
+  by_distance.reserve(candidates.size());
+  for (const auto* entity : candidates) {
+    if (!context.wave.committed || !active_wave.contains(entity->id)) {
+      by_distance.push_back(entity);
+    }
+  }
+
   if (context.has_base_anchor) {
     std::sort(by_distance.begin(),
               by_distance.end(),
@@ -625,71 +675,166 @@ void update_attack_wave(const AISnapshot& snapshot, AIContext& context) {
                                         context.base_pos_z);
               });
   }
+
   context.garrison_unit_ids.clear();
   for (int i = 0; i < garrison_target && i < static_cast<int>(by_distance.size());
        ++i) {
     context.garrison_unit_ids.push_back(by_distance[static_cast<std::size_t>(i)]->id);
   }
-  const std::unordered_set<Engine::Core::EntityID> garrison(
-      context.garrison_unit_ids.begin(), context.garrison_unit_ids.end());
+  return {context.garrison_unit_ids.begin(), context.garrison_unit_ids.end()};
+}
 
-  if (wave.committed) {
+void step_committed_wave(const AISnapshot& snapshot,
+                         AIContext& context,
+                         const std::vector<const EntitySnapshot*>& candidates,
+                         const std::unordered_set<Engine::Core::EntityID>& garrison,
+                         int required) {
+  auto& wave = context.wave;
+  std::vector<Engine::Core::EntityID> survivors;
+  survivors.reserve(wave.members.size());
+  float centre_x = 0.0F;
+  float centre_z = 0.0F;
+  bool engaged = false;
+  for (const auto id : wave.members) {
+    const auto* entity = find_friendly(snapshot, id);
+    if (entity == nullptr || entity->health <= 0) {
+      continue;
+    }
+    survivors.push_back(id);
+    centre_x += entity->pos_x;
+    centre_z += entity->pos_z;
+    engaged = engaged || entity->engaged;
+  }
+  wave.members = std::move(survivors);
 
-    std::vector<Engine::Core::EntityID> survivors;
-    survivors.reserve(wave.members.size());
-    float centre_x = 0.0F;
-    float centre_z = 0.0F;
-    bool engaged = false;
-    for (const auto id : wave.members) {
-      const auto* entity = find_friendly(snapshot, id);
-      if (entity == nullptr || entity->health <= 0) {
+  if (!wave.members.empty()) {
+    const float count = static_cast<float>(wave.members.size());
+    const float front_x = centre_x / count;
+    const float front_z = centre_z / count;
+    const std::unordered_set<Engine::Core::EntityID> marching(wave.members.begin(),
+                                                              wave.members.end());
+    const bool calls_up_home =
+        context.strategy_config.doctrine == nullptr &&
+        snapshot.game_time - wave.committed_at > k_wave_call_up_seconds;
+    const int wave_capacity = calls_up_home ? static_cast<int>(candidates.size())
+                                            : wave_capacity_for(context, required);
+    for (const auto* entity : candidates) {
+      if (static_cast<int>(wave.members.size()) >= wave_capacity) {
+        break;
+      }
+      if (marching.contains(entity->id) || garrison.contains(entity->id)) {
         continue;
       }
-      survivors.push_back(id);
+      if (!calls_up_home &&
+          distance_squared(entity->pos_x, 0.0F, entity->pos_z, front_x, 0.0F, front_z) >
+              k_wave_refill_radius * k_wave_refill_radius) {
+        continue;
+      }
+      wave.members.push_back(entity->id);
       centre_x += entity->pos_x;
       centre_z += entity->pos_z;
-      engaged = engaged || entity->engaged;
     }
-    wave.members = std::move(survivors);
+  }
 
-    if (!wave.members.empty()) {
-      const float count = static_cast<float>(wave.members.size());
-      const float front_x = centre_x / count;
-      const float front_z = centre_z / count;
-      const std::unordered_set<Engine::Core::EntityID> marching(wave.members.begin(),
-                                                                wave.members.end());
-      const bool calls_up_home =
-          context.strategy_config.doctrine == nullptr &&
-          snapshot.game_time - wave.committed_at > k_wave_call_up_seconds;
-      const int wave_capacity = calls_up_home ? static_cast<int>(candidates.size())
-                                              : wave_capacity_for(context, required);
-      for (const auto* entity : candidates) {
-        if (static_cast<int>(wave.members.size()) >= wave_capacity) {
-          break;
-        }
-        if (marching.contains(entity->id) || garrison.contains(entity->id)) {
-          continue;
-        }
-        if (!calls_up_home &&
-            distance_squared(
-                entity->pos_x, 0.0F, entity->pos_z, front_x, 0.0F, front_z) >
-                k_wave_refill_radius * k_wave_refill_radius) {
-          continue;
-        }
-        wave.members.push_back(entity->id);
-        centre_x += entity->pos_x;
-        centre_z += entity->pos_z;
+  const int remaining = static_cast<int>(wave.members.size());
+  const int spent_threshold = std::max(
+      2,
+      static_cast<int>(std::ceil(spent_fraction_for(context) *
+                                 static_cast<float>(std::max(1, wave.initial_size)))));
+  if (remaining <= spent_threshold) {
+    wave.committed = false;
+    wave.members.clear();
+    wave.target_id = 0;
+    wave.ended_at = snapshot.game_time;
+    return;
+  }
+
+  centre_x /= static_cast<float>(remaining);
+  centre_z /= static_cast<float>(remaining);
+
+  const float gap = std::sqrt(
+      distance_squared(centre_x, 0.0F, centre_z, wave.target_x, 0.0F, wave.target_z));
+  if (engaged || wave.best_gap < 0.0F || gap < wave.best_gap - k_wave_progress_metres) {
+    wave.best_gap = wave.best_gap < 0.0F ? gap : std::min(wave.best_gap, gap);
+    wave.progress_at = snapshot.game_time;
+  }
+  if (snapshot.game_time - std::max(wave.progress_at, wave.committed_at) >
+      k_wave_stall_seconds) {
+    wave.committed = false;
+    wave.members.clear();
+    wave.target_id = 0;
+    wave.best_gap = -1.0F;
+    wave.ended_at = snapshot.game_time;
+    return;
+  }
+
+  std::vector<const EntitySnapshot*> marching_now;
+  marching_now.reserve(wave.members.size());
+  for (const auto id : wave.members) {
+    if (const auto* entity = find_friendly(snapshot, id)) {
+      marching_now.push_back(entity);
+    }
+  }
+  const float ours = strength_of(marching_now);
+  const float base_withdraw = withdraw_ratio_for(context);
+  const float bleeding_withdraw = std::min(1.15F, base_withdraw + 0.30F);
+  const float commit_ratio = commit_ratio_for(context);
+
+  float theirs = towers_covering(snapshot, centre_x, centre_z);
+  for (const auto& contact : snapshot.visible_enemies) {
+    if (fights_in_the_field(contact) &&
+        distance_squared(
+            contact.pos_x, 0.0F, contact.pos_z, centre_x, 0.0F, centre_z) <=
+            k_battle_reach * k_battle_reach) {
+      theirs += field_weight(contact);
+    }
+  }
+  theirs = std::max(theirs, defence_at(snapshot, context, centre_x, centre_z));
+  if (wave.target_id != 0 && gap <= k_target_battle_metres) {
+    theirs =
+        std::max(theirs, defence_at(snapshot, context, wave.target_x, wave.target_z));
+  }
+  const float losses = 1.0F - static_cast<float>(remaining) /
+                                  static_cast<float>(std::max(1, wave.initial_size));
+  wave.last_strength = ours;
+  wave.last_defence = theirs;
+
+  const auto* current_objective =
+      wave.target_id != 0 ? find_contact(snapshot, wave.target_id) : nullptr;
+  const bool at_their_works =
+      towers_covering(snapshot, centre_x, centre_z) > 0.0F ||
+      (current_objective != nullptr && current_objective->is_building &&
+       gap <= k_target_battle_metres);
+  if (at_their_works && theirs > 0.0F &&
+      (ours < base_withdraw * theirs ||
+       (losses >= k_bleeding_losses && ours < bleeding_withdraw * theirs))) {
+    withdraw_wave(context, snapshot.game_time);
+    return;
+  }
+
+  if (const auto* pledge = called_attack(snapshot);
+      pledge != nullptr && pledge->target != wave.target_id &&
+      find_contact(snapshot, pledge->target) != nullptr) {
+    wave.target_id = pledge->target;
+    wave.best_gap = -1.0F;
+    wave.progress_at = snapshot.game_time;
+  }
+  const ContactSnapshot* target = find_contact(snapshot, wave.target_id);
+  if (target == nullptr) {
+    target = select_wave_target(snapshot, context, centre_x, centre_z);
+    if (target == nullptr && wave.target_id == 0) {
+      const bool arrived =
+          gap <= k_scout_arrival_metres ||
+          snapshot.game_time - wave.progress_at > k_scout_patience_seconds;
+      if (arrived &&
+          scout_point(
+              snapshot, context, centre_x, centre_z, wave.target_x, wave.target_z)) {
+        wave.best_gap = -1.0F;
+        wave.progress_at = snapshot.game_time;
       }
+      return;
     }
-
-    const int remaining = static_cast<int>(wave.members.size());
-
-    const int spent_threshold =
-        std::max(2,
-                 static_cast<int>(
-                     std::ceil(spent_fraction_for(context) *
-                               static_cast<float>(std::max(1, wave.initial_size)))));
-    if (remaining <= spent_threshold) {
+    if (target == nullptr) {
       wave.committed = false;
       wave.members.clear();
       wave.target_id = 0;
@@ -697,146 +842,54 @@ void update_attack_wave(const AISnapshot& snapshot, AIContext& context) {
       return;
     }
 
-    centre_x /= static_cast<float>(remaining);
-    centre_z /= static_cast<float>(remaining);
-
-    const float gap = std::sqrt(
-        distance_squared(centre_x, 0.0F, centre_z, wave.target_x, 0.0F, wave.target_z));
-    if (engaged || wave.best_gap < 0.0F ||
-        gap < wave.best_gap - k_wave_progress_metres) {
-      wave.best_gap = wave.best_gap < 0.0F ? gap : std::min(wave.best_gap, gap);
-      wave.progress_at = snapshot.game_time;
-    }
-    if (snapshot.game_time - std::max(wave.progress_at, wave.committed_at) >
-        k_wave_stall_seconds) {
-      wave.committed = false;
-      wave.members.clear();
-      wave.target_id = 0;
-      wave.best_gap = -1.0F;
-      wave.ended_at = snapshot.game_time;
-      return;
-    }
-
-    std::vector<const EntitySnapshot*> marching_now;
-    marching_now.reserve(wave.members.size());
-    for (const auto id : wave.members) {
-      if (const auto* entity = find_friendly(snapshot, id)) {
-        marching_now.push_back(entity);
-      }
-    }
-    const float ours = strength_of(marching_now);
-    {
-      float theirs = towers_covering(snapshot, centre_x, centre_z);
-      for (const auto& contact : snapshot.visible_enemies) {
-        if (fights_in_the_field(contact) &&
-            distance_squared(
-                contact.pos_x, 0.0F, contact.pos_z, centre_x, 0.0F, centre_z) <=
-                k_battle_reach * k_battle_reach) {
-          theirs += field_weight(contact);
-        }
-      }
-      theirs = std::max(theirs, defence_at(snapshot, context, centre_x, centre_z));
-      if (wave.target_id != 0 && gap <= k_target_battle_metres) {
-        theirs = std::max(theirs,
-                          defence_at(snapshot, context, wave.target_x, wave.target_z));
-      }
-      const float losses =
-          1.0F - static_cast<float>(remaining) /
-                     static_cast<float>(std::max(1, wave.initial_size));
-      wave.last_strength = ours;
-      wave.last_defence = theirs;
-
-      const bool at_their_works =
-          towers_covering(snapshot, centre_x, centre_z) > 0.0F ||
-          (wave.target_id != 0 && gap <= k_target_battle_metres && [&] {
-            const auto* objective = find_contact(snapshot, wave.target_id);
-            return objective != nullptr && objective->is_building;
-          }());
-      if (at_their_works && theirs > 0.0F &&
-          (ours < k_withdraw_ratio * theirs ||
-           (losses >= k_bleeding_losses &&
-            ours < k_bleeding_withdraw_ratio * theirs))) {
+    if (ours <
+        commit_ratio * defence_at(snapshot, context, target->pos_x, target->pos_z)) {
+      bool any_known = false;
+      float defence = 0.0F;
+      target = select_beatable_target(snapshot,
+                                      context,
+                                      centre_x,
+                                      centre_z,
+                                      ours,
+                                      commit_ratio,
+                                      any_known,
+                                      defence);
+      if (target == nullptr) {
+        wave.last_defence = defence;
         withdraw_wave(context, snapshot.game_time);
         return;
       }
     }
-
-    if (const auto* pledge = called_attack(snapshot);
-        pledge != nullptr && pledge->target != wave.target_id &&
-        find_contact(snapshot, pledge->target) != nullptr) {
-      wave.target_id = pledge->target;
-      wave.best_gap = -1.0F;
-      wave.progress_at = snapshot.game_time;
-    }
-    const ContactSnapshot* target = find_contact(snapshot, wave.target_id);
-    if (target == nullptr) {
-      target = select_wave_target(snapshot, context, centre_x, centre_z);
-      if (target == nullptr && wave.target_id == 0) {
-        const bool arrived =
-            gap <= k_scout_arrival_metres ||
-            snapshot.game_time - wave.progress_at > k_scout_patience_seconds;
-        if (arrived &&
-            scout_point(
-                snapshot, context, centre_x, centre_z, wave.target_x, wave.target_z)) {
-          wave.best_gap = -1.0F;
-          wave.progress_at = snapshot.game_time;
-        }
-        return;
-      }
-      if (target == nullptr) {
-        wave.committed = false;
-        wave.members.clear();
-        wave.target_id = 0;
-        wave.ended_at = snapshot.game_time;
-        return;
-      }
-
-      if (ours < k_commit_ratio *
-                     defence_at(snapshot, context, target->pos_x, target->pos_z)) {
-        bool any_known = false;
-        float defence = 0.0F;
-        target = select_beatable_target(snapshot,
-                                        context,
-                                        centre_x,
-                                        centre_z,
-                                        ours,
-                                        k_commit_ratio,
-                                        any_known,
-                                        defence);
-        if (target == nullptr) {
-          wave.last_defence = defence;
-          withdraw_wave(context, snapshot.game_time);
-          return;
-        }
-      }
-      wave.target_id = target->id;
-    }
-    wave.target_x = target->pos_x;
-    wave.target_z = target->pos_z;
-    return;
+    wave.target_id = target->id;
   }
+  wave.target_x = target->pos_x;
+  wave.target_z = target->pos_z;
+}
 
+void step_assembling_wave(const AISnapshot& snapshot,
+                          AIContext& context,
+                          const std::vector<const EntitySnapshot*>& candidates,
+                          const std::unordered_set<Engine::Core::EntityID>& garrison,
+                          int required,
+                          float without_a_wave) {
+  auto& wave = context.wave;
   std::vector<const EntitySnapshot*> available;
   available.reserve(candidates.size());
   for (const auto* entity : candidates) {
-    if (garrison.contains(entity->id)) {
-      continue;
+    if (!garrison.contains(entity->id)) {
+      available.push_back(entity);
     }
-    available.push_back(entity);
   }
 
   if (answer_an_ally_call(snapshot, context, available, required)) {
     return;
   }
-
   if (snapshot.game_time - wave.ended_at < regroup_seconds_for(context)) {
     return;
   }
-
   if (join_an_ally_attack(snapshot, context, available, required)) {
     return;
   }
-
   if (static_cast<int>(available.size()) < required ||
       !commander_may_attack(context.strategy_config)) {
     wave.assembling = false;
@@ -850,8 +903,9 @@ void update_attack_wave(const AISnapshot& snapshot, AIContext& context) {
     wave.assembling_since = snapshot.game_time;
     wave.ready_since = -1000.0F;
   }
+
   constexpr float k_assembled_share = 0.60F;
-  constexpr float k_assembly_patience_seconds = 30.0F;
+  constexpr float k_settle_seconds = 2.0F;
   const float assembly_radius = std::max(8.0F, context.macro_targets.assembly_radius);
   int assembled = 0;
   for (const auto* entity : available) {
@@ -860,18 +914,15 @@ void update_attack_wave(const AISnapshot& snapshot, AIContext& context) {
                          entity->pos_z,
                          context.station.x,
                          0.0F,
-                         context.station.z) > assembly_radius * assembly_radius) {
-      continue;
-    }
-    if (station_standing(*entity, context, snapshot.game_time) ==
-        StationStanding::Ready) {
+                         context.station.z) <= assembly_radius * assembly_radius &&
+        station_standing(*entity, context, snapshot.game_time) ==
+            StationStanding::Ready) {
       ++assembled;
     }
   }
   wave.assembled = assembled;
   wave.assembly_required =
       static_cast<int>(std::ceil(k_assembled_share * static_cast<float>(required)));
-  constexpr float k_settle_seconds = 2.0F;
   if (assembled >= wave.assembly_required) {
     if (wave.ready_since < 0.0F) {
       wave.ready_since = snapshot.game_time;
@@ -883,7 +934,7 @@ void update_attack_wave(const AISnapshot& snapshot, AIContext& context) {
   const bool settled = wave.ready_since >= 0.0F &&
                        snapshot.game_time - wave.ready_since >= k_settle_seconds;
   const bool out_of_patience =
-      snapshot.game_time - wave.assembling_since >= k_assembly_patience_seconds;
+      snapshot.game_time - wave.assembling_since >= assembly_patience_for(context);
   if (!settled && !out_of_patience) {
     return;
   }
@@ -896,61 +947,18 @@ void update_attack_wave(const AISnapshot& snapshot, AIContext& context) {
   }
   wave.departed_under_strength = !settled;
 
-  float centre_x = 0.0F;
-  float centre_z = 0.0F;
-  for (const auto* entity : available) {
-    centre_x += entity->pos_x;
-    centre_z += entity->pos_z;
-  }
-  centre_x /= static_cast<float>(available.size());
-  centre_z /= static_cast<float>(available.size());
-
-  const int column = std::min(static_cast<int>(available.size()),
-                              wave_capacity_for(context, required));
-  std::vector<const EntitySnapshot*> column_units(
-      available.begin(), available.begin() + std::max(0, column));
-  const float strength = strength_of(column_units);
-  const float commit_ratio =
-      without_a_wave > k_drought_seconds ? k_drought_commit_ratio : k_commit_ratio;
-  bool any_known = false;
-  float defence = 0.0F;
-  const ContactSnapshot* target = select_beatable_target(snapshot,
-                                                         context,
-                                                         centre_x,
-                                                         centre_z,
-                                                         strength,
-                                                         commit_ratio,
-                                                         any_known,
-                                                         defence);
-  wave.last_strength = strength;
-  wave.last_defence = defence;
-  if (target == nullptr && any_known) {
-    wave.declined = 1;
-    wave.assembling_since = snapshot.game_time;
-    wave.ready_since = -1000.0F;
-    wave.departed_under_strength = false;
-    return;
-  }
-  wave.declined = 0;
-  float scout_x = 0.0F;
-  float scout_z = 0.0F;
-  if (target == nullptr &&
-      !scout_point(snapshot, context, centre_x, centre_z, scout_x, scout_z)) {
-    wave.assembling = false;
-    wave.ready_since = -1000.0F;
-    return;
-  }
-
+  // Build the exact marching column first so strength assessment evaluates the
+  // troops that will actually deploy.
   std::vector<const EntitySnapshot*> marching;
   marching.reserve(available.size());
-  for (const auto* entity : available) {
-    if (station_standing(*entity, context, snapshot.game_time) ==
-        StationStanding::Ready) {
-      marching.push_back(entity);
+  if (settled) {
+    for (const auto* entity : available) {
+      if (station_standing(*entity, context, snapshot.game_time) ==
+          StationStanding::Ready) {
+        marching.push_back(entity);
+      }
     }
-  }
-  if (!settled) {
-
+  } else {
     marching = available;
     std::stable_sort(marching.begin(),
                      marching.end(),
@@ -975,14 +983,59 @@ void update_attack_wave(const AISnapshot& snapshot, AIContext& context) {
     wave.departed_under_strength = false;
     return;
   }
-
   const int wave_capacity = wave_capacity_for(context, required);
+  if (static_cast<int>(marching.size()) > wave_capacity) {
+    marching.resize(static_cast<std::size_t>(wave_capacity));
+  }
+
+  float centre_x = 0.0F;
+  float centre_z = 0.0F;
+  for (const auto* entity : marching) {
+    centre_x += entity->pos_x;
+    centre_z += entity->pos_z;
+  }
+  centre_x /= static_cast<float>(marching.size());
+  centre_z /= static_cast<float>(marching.size());
+
+  constexpr float k_drought_seconds = 600.0F;
+  const float strength = strength_of(marching);
+  const float commit_ratio =
+      without_a_wave > k_drought_seconds
+          ? std::min(k_drought_commit_ratio, commit_ratio_for(context))
+          : commit_ratio_for(context);
+  bool any_known = false;
+  float defence = 0.0F;
+  const ContactSnapshot* target = select_beatable_target(snapshot,
+                                                         context,
+                                                         centre_x,
+                                                         centre_z,
+                                                         strength,
+                                                         commit_ratio,
+                                                         any_known,
+                                                         defence);
+  wave.last_strength = strength;
+  wave.last_defence = defence;
+  if (target == nullptr && any_known) {
+    wave.declined = 1;
+    wave.assembling_since = snapshot.game_time;
+    wave.ready_since = -1000.0F;
+    wave.departed_under_strength = false;
+    return;
+  }
+  wave.declined = 0;
+
+  float scout_x = 0.0F;
+  float scout_z = 0.0F;
+  if (target == nullptr &&
+      !scout_point(snapshot, context, centre_x, centre_z, scout_x, scout_z)) {
+    wave.assembling = false;
+    wave.ready_since = -1000.0F;
+    return;
+  }
+
   wave.members.clear();
   wave.members.reserve(marching.size());
   for (const auto* entity : marching) {
-    if (static_cast<int>(wave.members.size()) >= wave_capacity) {
-      break;
-    }
     wave.members.push_back(entity->id);
   }
   wave.initial_size = static_cast<int>(wave.members.size());
@@ -995,6 +1048,27 @@ void update_attack_wave(const AISnapshot& snapshot, AIContext& context) {
   wave.progress_at = snapshot.game_time;
   wave.assembling = false;
   wave.ready_since = -1000.0F;
+}
+
+} // namespace
+
+void update_attack_wave(const AISnapshot& snapshot, AIContext& context) {
+  note_enemy_sightings(snapshot, context);
+  prune_withdrawing_units(snapshot, context);
+
+  const auto candidates = committable_units(snapshot, context);
+  const int required = required_wave_size(context, snapshot.game_time);
+  const float without_a_wave =
+      snapshot.game_time - std::max(opening_grace_for(context), context.wave.ended_at);
+  const auto garrison =
+      assign_garrison_units(snapshot, context, candidates, required, without_a_wave);
+
+  if (context.wave.committed) {
+    step_committed_wave(snapshot, context, candidates, garrison, required);
+  } else {
+    step_assembling_wave(
+        snapshot, context, candidates, garrison, required, without_a_wave);
+  }
 }
 
 auto wave_objective(const AISnapshot& snapshot,

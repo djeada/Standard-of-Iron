@@ -186,6 +186,8 @@ void CitySoundscape::configure(const Game::Map::MapDefinition* map_def,
   m_rng_state =
       (map_def != nullptr ? (map_def->biome.seed | 1U) : 0x9E3779B9U) ^ 0xA5A55A5AU;
   m_global_emitter_cooldown = 1.2F;
+  m_army_march_cooldown = 0.0F;
+  m_cavalry_march_cooldown = 0.0F;
 
   std::size_t house_count = 0;
   if (map_def != nullptr) {
@@ -752,6 +754,8 @@ void CitySoundscape::update_emitters(float dt,
   for (auto& [_, cd] : m_entity_cooldowns) {
     cd = std::max(0.0F, cd - dt);
   }
+  m_army_march_cooldown = std::max(0.0F, m_army_march_cooldown - dt);
+  m_cavalry_march_cooldown = std::max(0.0F, m_cavalry_march_cooldown - dt);
 
   m_global_emitter_cooldown -= dt;
   if (m_global_emitter_cooldown > 0.0F) {
@@ -776,6 +780,13 @@ void CitySoundscape::update_emitters(float dt,
     }
   };
 
+  int moving_foot = 0;
+  float foot_x = 0.0F;
+  float foot_z = 0.0F;
+  int moving_cavalry = 0;
+  float cav_x = 0.0F;
+  float cav_z = 0.0F;
+
   if (world != nullptr) {
     for (auto [id, tr] : world->view<const Engine::Core::TransformComponent>()) {
       const float dx = tr.position.x - lx;
@@ -784,6 +795,29 @@ void CitySoundscape::update_emitters(float dt,
       if (d2 > 36.0F * 36.0F) {
         continue;
       }
+
+      if (d2 <= 30.0F * 30.0F) {
+        const auto* u = world->try_get<Engine::Core::UnitComponent>(id);
+        const auto* mv = world->try_get<Engine::Core::MovementComponent>(id);
+        if (u != nullptr && u->health > 0 && mv != nullptr &&
+            Game::Units::is_troop_spawn(u->spawn_type)) {
+          const float vx = mv->get_vx();
+          const float vz = mv->get_vz();
+          if ((vx * vx) + (vz * vz) >= 0.25F) {
+            if (Game::Units::is_cavalry(u->spawn_type)) {
+              ++moving_cavalry;
+              cav_x += tr.position.x;
+              cav_z += tr.position.z;
+            } else if (u->spawn_type != Game::Units::SpawnType::Elephant &&
+                       !Game::Units::is_siege_engine_spawn(u->spawn_type)) {
+              ++moving_foot;
+              foot_x += tr.position.x;
+              foot_z += tr.position.z;
+            }
+          }
+        }
+      }
+
       if (m_entity_cooldowns[id] > 0.0F) {
         continue;
       }
@@ -933,6 +967,22 @@ void CitySoundscape::update_emitters(float dt,
     if (cue != nullptr) {
       consider(PendingCue{cue, em.x, em.z, vol, d2, idx, 0, cd});
     }
+  }
+
+  if (moving_cavalry >= 3 && m_cavalry_march_cooldown <= 0.0F) {
+    const float inv = 1.0F / static_cast<float>(moving_cavalry);
+    const float vol =
+        std::clamp(0.45F + (0.04F * static_cast<float>(moving_cavalry)), 0.55F, 0.85F);
+    (void)play_cue_at(
+        Cue::k_move_cavalry_march, WorldPoint{cav_x * inv, 0.0F, cav_z * inv}, vol);
+    m_cavalry_march_cooldown = next_random(5.0F, 8.0F);
+  } else if (moving_foot >= 6 && m_army_march_cooldown <= 0.0F) {
+    const float inv = 1.0F / static_cast<float>(moving_foot);
+    const float vol =
+        std::clamp(0.65F + (0.025F * static_cast<float>(moving_foot)), 0.75F, 1.0F);
+    (void)play_cue_at(
+        Cue::k_move_army_march, WorldPoint{foot_x * inv, 0.0F, foot_z * inv}, vol);
+    m_army_march_cooldown = next_random(6.0F, 9.0F);
   }
 
   if (best.cue_id != nullptr) {

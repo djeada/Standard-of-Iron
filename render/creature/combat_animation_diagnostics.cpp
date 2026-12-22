@@ -157,6 +157,12 @@ auto animation_state_name(Render::Creature::AnimationStateId state) noexcept -> 
     return "WildlifeTense";
   case A::WildlifeStartle:
     return "WildlifeStartle";
+  case A::WildlifeTrot:
+    return "WildlifeTrot";
+  case A::WildlifeRest:
+    return "WildlifeRest";
+  case A::WildlifeCall:
+    return "WildlifeCall";
   case A::Count:
     return "Count";
   }

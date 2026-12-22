@@ -16,7 +16,8 @@ auto RiggedMesh::next_id() noexcept -> std::uint64_t {
 }
 
 RiggedMesh::RiggedMesh(std::vector<RiggedVertex> vertices,
-                       std::vector<std::uint32_t> indices)
+                       std::vector<std::uint32_t> indices,
+                       std::size_t closed_index_count)
     : m_vertices(std::move(vertices))
     , m_indices(std::move(indices))
     , m_lifetime(make_gpu_lifetime(GpuLifetimeKind::RiggedMesh)) {
@@ -42,26 +43,30 @@ RiggedMesh::RiggedMesh(std::vector<RiggedVertex> vertices,
   std::vector<std::uint32_t> partitioned;
   partitioned.reserve(m_indices.size());
   const std::size_t triangle_index_count = m_indices.size() - m_indices.size() % 3U;
-  for (std::size_t offset = 0; offset < triangle_index_count; offset += 3U) {
-    if (triangle_is_rigid(offset)) {
-      partitioned.insert(partitioned.end(),
-                         m_indices.begin() + static_cast<std::ptrdiff_t>(offset),
-                         m_indices.begin() + static_cast<std::ptrdiff_t>(offset + 3U));
+  for (auto& range : m_index_ranges) {
+    range.first = partitioned.size();
+    for (std::size_t offset = 0; offset < triangle_index_count; offset += 3U) {
+      if (triangle_is_rigid(offset) == range.rigid &&
+          (offset < closed_index_count) == range.closed) {
+        const auto triangle = m_indices.begin() + static_cast<std::ptrdiff_t>(offset);
+        partitioned.insert(partitioned.end(), triangle, triangle + 3);
+      }
     }
-  }
-  m_rigid_index_count = partitioned.size();
-  for (std::size_t offset = 0; offset < triangle_index_count; offset += 3U) {
-    if (!triangle_is_rigid(offset)) {
-      partitioned.insert(partitioned.end(),
-                         m_indices.begin() + static_cast<std::ptrdiff_t>(offset),
-                         m_indices.begin() + static_cast<std::ptrdiff_t>(offset + 3U));
-    }
+    range.count = partitioned.size() - range.first;
   }
   partitioned.insert(partitioned.end(),
                      m_indices.begin() +
                          static_cast<std::ptrdiff_t>(triangle_index_count),
                      m_indices.end());
   m_indices = std::move(partitioned);
+}
+
+auto RiggedMesh::rigid_index_count() const noexcept -> std::size_t {
+  std::size_t count = 0U;
+  for (const auto& range : m_index_ranges) {
+    count += range.rigid ? range.count : 0U;
+  }
+  return count;
 }
 
 RiggedMesh::~RiggedMesh() = default;

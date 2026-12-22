@@ -125,15 +125,19 @@ public:
                                        Engine::Core::EntityID commander_id,
                                        int local_owner_id,
                                        float dt);
+  // How far the lens leans in on a champion's fall, 0 to 1.
+  void set_finishing_blow(float presence) { m_finishing_blow = presence; }
+
   void update_camera_presentation(Engine::Core::World& world,
                                   Engine::Core::EntityID commander_id,
                                   Render::GL::Camera& camera,
                                   float dt);
   // Sample a fractional batch frame without changing the next tick's aim ray.
-  void preview_camera(Engine::Core::World& world,
+  auto preview_camera(Engine::Core::World& world,
                       Engine::Core::EntityID commander_id,
                       Render::GL::Camera& camera,
-                      float residual_seconds);
+                      float residual_seconds)
+      -> std::optional<Engine::Core::PresentationPose>;
   void snap_presentation_pose();
   [[nodiscard]] auto
   presentation_pose() const -> const Engine::Core::PresentationPose& {
@@ -186,6 +190,7 @@ private:
   Game::Commander::CommanderInputPort m_input_port;
   App::Core::CommanderLook m_look;
   App::Core::CommanderCameraRig m_camera_rig;
+  float m_finishing_blow{0.0F};
   App::Core::CommanderPresentation m_presentation;
   bool m_trace_enabled = false;
   Game::Commander::CommanderPresentationTrace m_trace;

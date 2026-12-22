@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
 
@@ -194,4 +195,20 @@ TEST(HumanoidShowcaseManifest, ClipIdsCoverEveryMoveAndStayInRange) {
   EXPECT_EQ(Animation::humanoid_showcase_clip(
                 static_cast<std::uint8_t>(Animation::HumanoidShowcaseMove::Count)),
             Animation::k_unmapped_clip);
+}
+
+TEST(ShowcasePoseTest, TheVictoryFlourishRaisesTheBladeWithoutTurningTheBody) {
+  // The head keeps facing forward, so a chest that turns away reads as a broken spine.
+  float highest_hand = 0.0F;
+  for (int step = 0; step <= 100; ++step) {
+    Animation::HumanoidShowcasePoseInputs inputs;
+    inputs.move = Animation::HumanoidShowcaseMove::SwordFlourish;
+    inputs.phase = static_cast<float>(step) / 100.0F;
+    auto const pose = Animation::resolve_humanoid_showcase_pose(inputs);
+    float const turn = std::atan2(pose.shoulder_l.z - pose.shoulder_r.z,
+                                  pose.shoulder_r.x - pose.shoulder_l.x);
+    EXPECT_LT(std::abs(turn), 0.35F) << "phase " << inputs.phase;
+    highest_hand = std::max(highest_hand, pose.hand_r.y - pose.head.y);
+  }
+  EXPECT_GT(highest_hand, 0.15F);
 }

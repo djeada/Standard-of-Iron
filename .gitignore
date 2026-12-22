@@ -76,6 +76,10 @@ dist/mesh/
 _codeql_build_dir/
 _codeql_detected_source_root
 
+# Written by tools/map_editor/plans/generators/; the map they build is what ships.
+tools/map_editor/plans/rome.ops.json
+tools/map_editor/plans/carthage.ops.json
+
 # Generated campaign map assets (pipeline outputs)
 assets/campaign_map/*
 # But keep validation and documentation files

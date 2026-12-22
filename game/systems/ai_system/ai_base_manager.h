@@ -18,6 +18,7 @@ public:
   static constexpr int k_production_queue_per_base = 5;
 
   static void update(const AISnapshot& snapshot, AIContext& ctx);
+  static void update_forward_plan(const AISnapshot& snapshot, AIContext& ctx);
 
   static void
   note_expansion_order(AIContext& ctx, float game_time, float site_x, float site_z);

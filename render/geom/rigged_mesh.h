@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -17,9 +18,23 @@ struct RiggedVertex {
   std::array<std::uint8_t, 3> padding{};
 };
 
+// Triangles of a mesh that are drawn with the same settings.
+struct RiggedIndexRange {
+  std::size_t first{0};
+  std::size_t count{0};
+  // Every vertex follows a single bone.
+  bool rigid{false};
+  // The triangles form closed surfaces, so their back faces are never visible.
+  bool closed{false};
+};
+
 class RiggedMesh {
 public:
-  RiggedMesh(std::vector<RiggedVertex> vertices, std::vector<std::uint32_t> indices);
+  // The first closed_index_count indices must form closed surfaces that are wound
+  // outwards. Leave it at zero when that is not known.
+  RiggedMesh(std::vector<RiggedVertex> vertices,
+             std::vector<std::uint32_t> indices,
+             std::size_t closed_index_count = 0U);
   ~RiggedMesh();
 
   RiggedMesh(const RiggedMesh&) = delete;
@@ -44,11 +59,14 @@ public:
   [[nodiscard]] auto index_count() const noexcept -> std::size_t {
     return m_indices.size();
   }
-  [[nodiscard]] auto rigid_index_count() const noexcept -> std::size_t {
-    return m_rigid_index_count;
+  // Closed ranges come first. Some ranges may be empty.
+  [[nodiscard]] auto
+  index_ranges() const noexcept -> const std::array<RiggedIndexRange, 4>& {
+    return m_index_ranges;
   }
+  [[nodiscard]] auto rigid_index_count() const noexcept -> std::size_t;
   [[nodiscard]] auto rigid_skinning() const noexcept -> bool {
-    return !m_indices.empty() && m_rigid_index_count == m_indices.size();
+    return !m_indices.empty() && rigid_index_count() == m_indices.size();
   }
 
 private:
@@ -56,7 +74,12 @@ private:
   static auto next_id() noexcept -> std::uint64_t;
   std::vector<RiggedVertex> m_vertices;
   std::vector<std::uint32_t> m_indices;
-  std::size_t m_rigid_index_count{0};
+  std::array<RiggedIndexRange, 4> m_index_ranges{{
+      {.rigid = true, .closed = true},
+      {.rigid = false, .closed = true},
+      {.rigid = true, .closed = false},
+      {.rigid = false, .closed = false},
+  }};
   std::shared_ptr<const int> m_lifetime;
 };
 

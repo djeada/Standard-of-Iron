@@ -115,12 +115,10 @@ void fill_base_from_cluster(const Cluster& cluster,
   base.center_x = cluster.center_x;
   base.center_z = cluster.center_z;
   base.buildings.clear();
-  base.production_buildings.clear();
   base.barracks_count = 0;
   base.home_count = 0;
   base.defense_tower_count = 0;
   base.queued_production = 0;
-  base.production_capacity = 0;
 
   const EntitySnapshot* primary = nullptr;
   const EntitySnapshot* fallback = nullptr;
@@ -146,13 +144,9 @@ void fill_base_from_cluster(const Cluster& cluster,
       continue;
     }
 
-    base.production_buildings.push_back(member->id);
     if (member->production.has_component) {
       base.queued_production +=
           (member->production.in_progress ? 1 : 0) + member->production.queue_size;
-      const int remaining =
-          member->production.max_units - member->production.produced_count;
-      base.production_capacity += std::max(0, remaining);
     }
 
     if (member->id == sticky_primary) {
@@ -297,7 +291,7 @@ void expire_abandoned_sites(AIContext& ctx, float game_time) {
               sites.end());
 }
 
-void update_forward_plan(const AISnapshot& snapshot, AIContext& ctx) {
+void advance_forward_plan(const AISnapshot& snapshot, AIContext& ctx) {
   auto& plan = ctx.forward_plan;
 
   if (!plan.has_site) {
@@ -417,7 +411,6 @@ void AIBaseManager::update(const AISnapshot& snapshot, AIContext& ctx) {
   ctx.bases = std::move(bases);
 
   assign_roles(snapshot, ctx);
-  update_forward_plan(snapshot, ctx);
   reassign_orphaned_units(ctx);
 
   ctx.any_base_under_threat = false;
@@ -449,6 +442,10 @@ void AIBaseManager::update(const AISnapshot& snapshot, AIContext& ctx) {
       }
     }
   }
+}
+
+void AIBaseManager::update_forward_plan(const AISnapshot& snapshot, AIContext& ctx) {
+  advance_forward_plan(snapshot, ctx);
 }
 
 void AIBaseManager::note_expansion_order(AIContext& ctx,

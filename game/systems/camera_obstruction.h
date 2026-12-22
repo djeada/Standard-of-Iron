@@ -54,6 +54,11 @@ camera_see_over_top_under(const CameraObstructionField& field,
 [[nodiscard]] auto camera_body_clearance(const CameraObstructionField& field,
                                          const QVector3D& point) -> float;
 
+// The underside of the roof over `point`, for a commander who has walked
+// under an arcade. The lens has to stay below it with him.
+[[nodiscard]] auto camera_ceiling_over(const CameraObstructionField& field,
+                                       const QVector3D& point) -> std::optional<float>;
+
 [[nodiscard]] auto camera_depenetrated_point(const CameraObstructionField& field,
                                              const QVector3D& point) -> QVector3D;
 

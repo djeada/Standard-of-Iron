@@ -17,7 +17,8 @@ using Game::Wildlife::ThreatSource;
 using Game::Wildlife::WorldBounds;
 
 auto make_config(int flocks, int size) -> SpeciesConfig {
-  SpeciesConfig config = Game::Wildlife::default_bird_config();
+  SpeciesConfig config =
+      Game::Wildlife::default_species_config(Game::Wildlife::Species::Bird);
   config.group_count = flocks;
   config.group_size_min = size;
   config.group_size_max = size;

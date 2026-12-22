@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_battlements.h"
@@ -44,6 +45,11 @@ constexpr float k_shrine_x = 0.47F;
 constexpr float k_shrine_half_x = 0.77F;
 constexpr float k_shrine_half_z = 0.92F;
 constexpr float k_wall_batter = 0.052F;
+// The ground he climbs is laid out from the same shrine.
+static_assert((k_shrine_x - k_shrine_half_x) * k_temple_mesh_scale + 0.001F >
+                  Game::Visuals::Town::PunicTempleLot::k_shrine_front &&
+              (k_shrine_x - k_shrine_half_x) * k_temple_mesh_scale - 0.001F <
+                  Game::Visuals::Town::PunicTempleLot::k_shrine_front);
 
 auto wall_half_x_at(float t) -> float {
   return k_shrine_half_x - (k_wall_batter * t);
@@ -271,7 +277,8 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                QVector3D(1.27F, 0.008F, 1.05F),
                c.sandstone_light);
 
-  float const podium_y = 0.490F;
+  namespace Lot = Game::Visuals::Town::PunicTempleLot;
+  float const podium_y = Lot::k_podium / k_temple_mesh_scale;
 
   for (int step = 0; step < 6; ++step) {
     float const step_index = static_cast<float>(step);
@@ -298,7 +305,9 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                  k_building_state_mask_intact);
   }
 
-  float const wall_h = 1.12F * height_multiplier;
+  constexpr float k_gorge = 0.30F;
+  float const wall_h =
+      ((Lot::k_roof / k_temple_mesh_scale) - podium_y - k_gorge) * height_multiplier;
 
   constexpr float k_dado = 0.17F;
   const auto wall = [&](float t0, float t1, const QVector3D& color) {
@@ -419,7 +428,6 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   add_pylon_doorway(desc, c, podium_y, wall_h);
 
   float const cornice_y = podium_y + wall_h;
-  constexpr float k_gorge = 0.30F;
   Battlement::add_cavetto_cornice(desc,
                                   QVector3D(k_shrine_x, cornice_y, 0.0F),
                                   wall_half_x_at(1.0F),

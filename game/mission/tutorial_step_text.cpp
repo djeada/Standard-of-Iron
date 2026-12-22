@@ -119,7 +119,7 @@ auto TutorialDirector::step_body(TutorialStepId id) -> QString {
               "panel above the command grid tracks the enemy's health.");
   case TutorialStepId::GatherWood:
     return tr("Wood pays for nearly everything. Select a builder, press Collect and "
-              "click a pine tree. The builder fells it, carries the logs to the "
+              "click a tree. The builder fells it, carries the logs to the "
               "stone yard beside your barracks, and only when the load is dropped "
               "there does the wood counter in the top bar rise. Auto Gather keeps a "
               "builder working the nearest nodes on its own.");

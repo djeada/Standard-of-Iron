@@ -12,5 +12,6 @@ struct TreeMesh {
 auto build_pine_tree_mesh() -> TreeMesh;
 auto build_cypress_tree_mesh() -> TreeMesh;
 auto build_olive_tree_mesh() -> TreeMesh;
+auto build_palm_tree_mesh() -> TreeMesh;
 
 } // namespace Render::GL::BackendPipelines

@@ -84,6 +84,9 @@ public:
   void set_viewport(int w, int h) override;
   void set_clear_color(float r, float g, float b, float a) override;
   void set_animation_time(float time) noexcept override { m_animation_time = time; }
+  void set_lens_focus(std::optional<QVector3D> focus) noexcept override {
+    m_lens_focus = focus;
+  }
   void execute(const DrawQueue& queue, const Camera& cam) override;
   void execute_scene(const DrawQueue& queue, const Camera& cam);
 
@@ -377,6 +380,8 @@ private:
   Render::Pass::FrameContext m_frame;
   bool m_depth_testEnabled = true;
   float m_animation_time = 0.0F;
+  QVector3D m_lens_eye;
+  std::optional<QVector3D> m_lens_focus;
   float m_sky_box_blend_time = 0.0F;
   BackendPipelines::SkyBoxTransition m_sky_box_transition;
   BufferHandle m_frame_ubo;

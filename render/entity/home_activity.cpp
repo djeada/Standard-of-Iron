@@ -65,10 +65,11 @@ auto derive_bowl(bool carthage) -> Render::Creature::ArchetypeId {
     return Render::Creature::k_invalid_archetype;
   }
   const std::array<EquipmentHandle, 1> bowl{home_props().soup_bowl};
-  return resolve_humanoid_equipment_archetype(
+  auto const base = resolve_humanoid_equipment_archetype(
       std::string("home/resident/") + (carthage ? "carthage" : "roman") + "/bowl",
       rig.idle,
       bowl);
+  return register_civilian_outfit(base, carthage);
 }
 
 } // namespace
@@ -128,9 +129,12 @@ void HomeActivity::begin_frame(Engine::Core::World* snapshot,
 
   actors_allowed =
       quality != GraphicsQuality::Low && quality != GraphicsQuality::Medium;
-  remaining_plumes = max_plumes;
-  remaining_actors = actors_allowed ? (max_plumes >= 32 ? 10 : 6) : 0;
-  remaining_ambient_actors = actors_allowed ? (max_plumes >= 32 ? 48 : 28) : 0;
+  const float seconds = frame_time - previous_time;
+  smoke.begin_frame(max_plumes, seconds);
+  people.begin_frame(quality == GraphicsQuality::Ultra  ? 58
+                     : quality == GraphicsQuality::High ? 34
+                                                        : 0,
+                     seconds);
   homes.clear();
   snapshot_world = (snapshot != nullptr && max_plumes > 0) ? snapshot : nullptr;
 }

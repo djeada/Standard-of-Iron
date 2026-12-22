@@ -227,6 +227,29 @@ TEST(HumanoidTransitionContinuity, TheStrikingHandReachesItsClipByContact) {
   EXPECT_GT(contact.lower_body_link_weight, 0.0F);
 }
 
+TEST(HumanoidTransitionContinuity, ARunningStrikeCarriesItsStrideIntoRecovery) {
+  using Animation::StateId;
+  HumanoidTransitionMemory memory{};
+  auto thrust = single_clip(
+      StateId::RpgSwordThrust, Animation::k_humanoid_rpg_sword_thrust_clip, 0.96F);
+  thrust.upper_body_overlay = {.archetype = k_archetype,
+                               .state = StateId::Run,
+                               .phase = 0.63F,
+                               .weight = 0.87F,
+                               .clip_id = Animation::k_humanoid_run_clip,
+                               .mode =
+                                   Render::Creature::PlaybackLayerMode::LegsOverlay};
+  (void)step(thrust, memory, 0.0F);
+  auto run = single_clip(StateId::Run, Animation::k_humanoid_run_clip, 0.67F);
+  auto recovering = step(run, memory, k_frame);
+  EXPECT_FLOAT_EQ(recovering.transition.stride_weight, 0.87F);
+  run.phase += 0.04F;
+  recovering = step(run, memory, 2 * k_frame);
+  EXPECT_FLOAT_EQ(recovering.transition.stride_weight, 0.87F);
+  auto const idle = single_clip(StateId::Idle, Animation::k_humanoid_idle_clip, 0.0F);
+  EXPECT_FLOAT_EQ(step(idle, memory, 3 * k_frame).transition.stride_weight, 0.0F);
+}
+
 TEST(HumanoidTransitionContinuity, ALongGapStartsFresh) {
   HumanoidTransitionMemory memory{};
   (void)step(single_clip(AnimationStateId::Run, Animation::k_humanoid_run_clip, 0.2F),

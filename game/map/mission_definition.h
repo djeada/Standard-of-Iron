@@ -84,6 +84,10 @@ struct Wave {
   float strength = 1.0F;
   QString label;
   QString convoy_checkpoint;
+  // Where an ambush waits for the wagons. A commander who finds the camp first
+  // springs it there and then, and a wave that waits for its horn never comes.
+  std::optional<Position> camp;
+  bool waits_for_horn = false;
   Resources clear_reward;
   // A reinforcement of the player's own side may wait for a deed instead of a
   // clock: taking the structure that stands at capture_site, or emptying the
@@ -139,6 +143,54 @@ struct ConvoyDefinition {
   int wagon_health = 1400;
   float signal_seconds = 6.0F;
   QString delivery_report;
+};
+
+// A dead officer who hunts the commander through the night. While he walks he
+// calls the names of the fallen, and each one called rises unless the commander
+// reaches the body in time. He withdraws when he is worn down to each share in
+// `leaves_at`, and comes back. Like an errand he never bears on victory or defeat.
+struct HauntingDefinition {
+  QString caller;
+  QString risen;
+  QString nation;
+  int owner_id = 0;
+  int health = 0;
+  int blow = 0;
+  float first_visit = 0.0F;
+  float returns_after = 0.0F;
+  std::vector<float> leaves_at;
+  float call_every = 0.0F;
+  float reach_seconds = 0.0F;
+  int gold = 0;
+  QString name;
+  QString brief;
+  QString arrives;
+  QString leaves;
+  QString ends;
+  QString call_name;
+  QString called;
+  QString laid_to_rest;
+  QString answers;
+};
+
+// A small job on the side for a commander on foot. It pays, and it never bears on
+// victory or defeat. A weapon lies at the one place on its route. Any other route
+// is a run from the first place to the last within `seconds`, or the round a thief
+// makes until he is caught.
+struct ErrandDefinition {
+  QString id;
+  QString name;
+  QString brief;
+  QString started;
+  QString late;
+  QString done;
+  std::vector<Position> route;
+  // How far above the street its places lie: the roof a weapon is hidden on.
+  float height = 0.0F;
+  float seconds = 0.0F;
+  bool thief = false;
+  int gold = 0;
+  QString weapon;
 };
 
 struct AISetup {
@@ -384,6 +436,8 @@ struct MissionDefinition {
   std::optional<QString> terrain_type;
   PlayerSetup player_setup;
   std::optional<ConvoyDefinition> convoy;
+  std::vector<ErrandDefinition> errands;
+  std::optional<HauntingDefinition> haunting;
   bool start_in_commander_mode = false;
   std::vector<AISetup> ai_setups;
   QString victory_mode = QStringLiteral("any");

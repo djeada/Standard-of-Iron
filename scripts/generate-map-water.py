@@ -16,7 +16,6 @@ import argparse
 import heapq
 import json
 import math
-import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +23,7 @@ from typing import Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import canonical_json
 from map_hill_shapes import hill_shape_strokes
 from map_water_geometry import is_ring_river, river_points
 
@@ -1067,41 +1067,6 @@ def validate(
     )
 
 
-def replace_array(source: str, key: str, value: list[dict]) -> str:
-    match = re.search(rf'(?m)^  "{re.escape(key)}"\s*:\s*', source)
-    rendered = json.dumps(value, indent=2, ensure_ascii=False).replace("\n", "\n  ")
-    if not match:
-        closing = source.rfind("}")
-        before = source[:closing].rstrip()
-        return (
-            before
-            + ("\n" if before.endswith("{") else ",\n")
-            + f'  "{key}": {rendered}\n'
-            + "}"
-            + source[closing + 1 :]
-        )
-    start = source.find("[", match.end())
-    depth, in_string, escaped = 0, False, False
-    for index in range(start, len(source)):
-        char = source[index]
-        if in_string:
-            if escaped:
-                escaped = False
-            elif char == "\\":
-                escaped = True
-            elif char == '"':
-                in_string = False
-        elif char == '"':
-            in_string = True
-        elif char == "[":
-            depth += 1
-        elif char == "]":
-            depth -= 1
-            if depth == 0:
-                return source[:start] + rendered + source[index + 1 :]
-    raise WaterGenerationError(f"unterminated {key} array")
-
-
 def process(
     path: Path,
     write: bool,
@@ -1139,9 +1104,10 @@ def process(
     if not result.passed:
         return False
     if write and not validate_only:
-        updated = replace_array(source, "rivers", rivers)
-        updated = replace_array(updated, "lakes", lakes)
-        path.write_text(updated, encoding="utf-8")
+        document = json.loads(source)
+        document["rivers"] = rivers
+        document["lakes"] = lakes
+        path.write_text(canonical_json.dumps(document), encoding="utf-8")
         print(f"  wrote {path}")
     return True
 

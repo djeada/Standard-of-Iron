@@ -40,10 +40,11 @@ enum class TroopType {
   Wolf,
   Slinger,
   Velites,
-  Philosopher
+  Philosopher,
+  Monkey
 };
 
-inline constexpr int k_troop_type_count = static_cast<int>(TroopType::Philosopher) + 1;
+inline constexpr int k_troop_type_count = static_cast<int>(TroopType::Monkey) + 1;
 
 inline auto troop_typeToQString(TroopType type) -> QString {
   switch (type) {
@@ -103,6 +104,8 @@ inline auto troop_typeToQString(TroopType type) -> QString {
     return QStringLiteral("sheep");
   case TroopType::Wolf:
     return QStringLiteral("wolf");
+  case TroopType::Monkey:
+    return QStringLiteral("monkey");
   }
   return QStringLiteral("archer");
 }
@@ -225,6 +228,10 @@ inline auto try_parse_troop_type(const QString& value, TroopType& out) -> bool {
     out = TroopType::Sheep;
     return true;
   }
+  if (lowered == QStringLiteral("monkey")) {
+    out = TroopType::Monkey;
+    return true;
+  }
   if (lowered == QStringLiteral("wolf")) {
     out = TroopType::Wolf;
     return true;
@@ -253,7 +260,8 @@ inline auto try_parse_troop_type(const std::string& str) -> std::optional<TroopT
 }
 
 [[nodiscard]] inline auto is_wildlife_troop(TroopType type) noexcept -> bool {
-  return type == TroopType::Sheep || type == TroopType::Wolf;
+  return type == TroopType::Sheep || type == TroopType::Wolf ||
+         type == TroopType::Monkey;
 }
 
 [[nodiscard]] inline auto is_commander_troop(TroopType type) noexcept -> bool {

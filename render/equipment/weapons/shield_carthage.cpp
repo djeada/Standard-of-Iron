@@ -12,6 +12,7 @@
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/equipment/attachment_builder.h"
+#include "render/equipment/equipment_archetype_helpers.h"
 #include "render/equipment/equipment_cache_key.h"
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/material_palette.h"
@@ -21,11 +22,8 @@
 #include "render/geom/mesh.h"
 #include "render/geom/primitives.h"
 #include "render/geom/shared_geometry_cache.h"
-#include "render/geom/transforms.h"
 
 namespace Render::GL {
-
-using Render::Geom::cylinder_between;
 
 namespace {
 
@@ -80,12 +78,50 @@ auto create_unit_hemisphere_mesh(int lat_segments = 12,
   return std::make_unique<Mesh>(vertices, indices);
 }
 
-auto get_unit_hemisphere_mesh() -> Mesh* {
+// The hollow of the dish, facing the man who carries it.
+auto create_dish_lining_mesh() -> std::unique_ptr<Mesh> {
+  constexpr int k_rings = 4;
+  constexpr int k_segments = 20;
+  constexpr int k_row = k_segments + 1;
+  std::vector<Vertex> vertices;
+  std::vector<unsigned int> indices;
+  for (int ring = 0; ring <= k_rings; ++ring) {
+    float const v = static_cast<float>(ring) / static_cast<float>(k_rings);
+    float const phi = v * std::numbers::pi_v<float> * 0.5F;
+    for (int segment = 0; segment <= k_segments; ++segment) {
+      float const u = static_cast<float>(segment) / static_cast<float>(k_segments);
+      float const theta = u * 2.0F * std::numbers::pi_v<float>;
+      QVector3D const point(std::sin(phi) * std::cos(theta),
+                            std::sin(phi) * std::sin(theta),
+                            std::cos(phi));
+      vertices.push_back({{point.x(), point.y(), point.z()},
+                          {-point.x(), -point.y(), -point.z()},
+                          {u, v}});
+    }
+  }
+  for (int ring = 0; ring < k_rings; ++ring) {
+    for (int segment = 0; segment < k_segments; ++segment) {
+      auto const a = static_cast<unsigned int>(ring * k_row + segment);
+      auto const b = a + 1U;
+      auto const c = a + k_row + 1U;
+      auto const d = a + k_row;
+      indices.insert(indices.end(), {a, c, d, c, a, b});
+    }
+  }
+  return std::make_unique<Mesh>(vertices, indices);
+}
+
+} // namespace
+
+auto shield_dome_mesh() -> Mesh* {
   return SharedGeometryCache::instance().get_or_build(
       geometry_key("equipment/carthage_shield/hemisphere"),
       [] { return create_unit_hemisphere_mesh(); });
 }
 
+namespace {
+
+constexpr QVector3D k_grip_centre{0.0F, 0.0F, -0.030F};
 constexpr float k_base_shield_diameter = 1.105F;
 // Coordinates on the unit dome. The same transform fits a foot or cavalry shield.
 auto dome_point(float x, float y) -> QVector3D {
@@ -156,10 +192,20 @@ auto carthage_shield_archetype(float scale_multiplier) -> const RenderArchetype&
 
   QMatrix4x4 dome;
   dome.scale(shield_radius, shield_radius, dome_depth);
-  builder.add_palette_mesh(
-      get_unit_hemisphere_mesh(), dome, k_shield_slot, nullptr, 1.0F, 4);
+  builder.add_palette_mesh(shield_dome_mesh(), dome, k_shield_slot, nullptr, 1.0F, 4);
 
   auto& cache_geometry = SharedGeometryCache::instance();
+  constexpr float k_board_thickness = 0.035F;
+  QMatrix4x4 lining = dome;
+  lining.scale(1.0F - k_board_thickness);
+  builder.add_palette_mesh(
+      cache_geometry.get_or_build(geometry_key("equipment/carthage_shield/lining"),
+                                  create_dish_lining_mesh),
+      lining,
+      k_grip_slot,
+      nullptr,
+      1.0F,
+      4);
   builder.add_palette_mesh(
       cache_geometry.get_or_build(geometry_key("equipment/carthage_shield/rim"),
                                   bronze_rim),
@@ -180,16 +226,25 @@ auto carthage_shield_archetype(float scale_multiplier) -> const RenderArchetype&
   QMatrix4x4 sun;
   sun.translate(0.0F, shield_radius * 0.055F, dome_depth * 0.962F);
   sun.scale(shield_radius * 0.228F, shield_radius * 0.228F, shield_radius * 0.116F);
+  builder.add_palette_mesh(shield_dome_mesh(), sun, k_trim_slot, nullptr, 1.0F, 4);
+  // Seat the mounts on a latitude of the dish. Its curvature and depth
+  // change with shield size, while the bar in the hand stays the same size.
+  QMatrix4x4 grip;
+  grip.translate(k_grip_centre);
   builder.add_palette_mesh(
-      get_unit_hemisphere_mesh(), sun, k_trim_slot, nullptr, 1.0F, 4);
-  builder.add_palette_mesh(get_unit_cylinder(),
-                           cylinder_between(QVector3D(-0.035F, 0.0F, -0.030F),
-                                            QVector3D(0.035F, 0.0F, -0.030F),
-                                            0.010F),
-                           k_grip_slot,
-                           nullptr,
-                           1.0F,
-                           4);
+      cache_geometry.get_or_build(
+          geometry_key("equipment/carthage_shield/grip", scale_key),
+          [=] {
+            constexpr float angle = std::numbers::pi_v<float> / 8.0F;
+            return create_shield_grip(shield_radius * std::sin(angle),
+                                      dome_depth * std::cos(angle) - k_grip_centre.z(),
+                                      0.48F * std::tan(angle));
+          }),
+      grip,
+      k_grip_slot,
+      nullptr,
+      1.0F,
+      4);
 
   cache.push_back({scale_key, std::move(builder).build()});
   return cache.back().archetype;
@@ -201,9 +256,8 @@ auto shield_basis_transform(const QMatrix4x4& parent,
 }
 
 auto carthage_shield_local_pose() -> QMatrix4x4 {
-  QMatrix4x4 pose;
-  pose.rotate(90.0F, 0.0F, 1.0F, 0.0F);
-  return pose;
+  return shield_pose_at_grip(k_grip_centre,
+                             Animation::ShieldFormationPose::CarthageFront);
 }
 
 } // namespace
@@ -281,11 +335,13 @@ auto carthage_shield_make_static_attachment(const CarthageShieldConfig& config,
       .mesh_from_socket =
           bind_left_shield_pose_calibration() * carthage_shield_local_pose(),
   });
+  spec.grip = Render::Creature::AttachmentGrip::Crossbar;
   spec.palette_role_remap[k_shield_slot] = base_role_byte;
   spec.palette_role_remap[k_trim_slot] = static_cast<std::uint8_t>(base_role_byte + 1U);
   spec.palette_role_remap[k_ivory_slot] =
       static_cast<std::uint8_t>(base_role_byte + 2U);
   spec.palette_role_remap[k_grip_slot] = static_cast<std::uint8_t>(base_role_byte + 3U);
+  polish_metal_slots(spec, {k_trim_slot});
   return spec;
 }
 

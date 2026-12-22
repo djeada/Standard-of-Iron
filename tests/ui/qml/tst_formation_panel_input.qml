@@ -25,8 +25,7 @@ TestCase {
             "plan_depth": 3,
             "plan_valid": true,
             "single_unit": false,
-            "facing_degrees": 90,
-            "gesture": "right_drag"
+            "facing_degrees": 90
         })
 
     Component {

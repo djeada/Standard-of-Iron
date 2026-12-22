@@ -8,6 +8,7 @@
 #include "game/commander/commander_locomotion.h"
 #include "game/commander/commander_motor.h"
 #include "game/core/component_commander.h"
+#include "game/core/death_sequence.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
 #include "game/map/terrain_service.h"
@@ -237,6 +238,87 @@ TEST_F(CommanderMotorTest, WalkingStraightAtARigidBodySlipsRoundItsNearerEnd) {
   const auto slide = Game::Systems::slide_along_rigid_bodies(&world, from, into, 0.23F);
   EXPECT_GT(slide.z(), from.z() + 0.1F) << "stopped dead against the wagon";
   EXPECT_GT(slide.x(), 0.82F + 0.23F - 0.05F) << "slid into the wagon";
+}
+
+TEST_F(CommanderMotorTest, ASiegeEngineIsSolidToHimButNotToMenInRanks) {
+  using namespace Engine::Core;
+  for (auto const type : {Game::Units::SpawnType::Catapult,
+                          Game::Units::SpawnType::Ballista,
+                          Game::Units::SpawnType::Ram,
+                          Game::Units::SpawnType::SiegeTower}) {
+    World world;
+    auto* engine = world.create_entity();
+    engine->add_component<TransformComponent>()->scale = {1.2F, 1.2F, 1.2F};
+    auto* unit = engine->add_component<UnitComponent>();
+    unit->spawn_type = type;
+    unit->health = 400;
+    world.spatial_index().rebuild(world);
+
+    const QVector3D from(0.0F, 0.0F, 4.0F);
+    const QVector3D through(0.0F, 0.0F, -4.0F);
+    EXPECT_LT(Game::Systems::first_rigid_body_intersection_fraction(
+                  &world, from, through, 0.23F),
+              0.45F);
+    EXPECT_EQ(Game::Systems::first_rigid_body_intersection_fraction(
+                  &world, from, through, 0.23F, engine->get_id()),
+              1.0F)
+        << "an arrow meant for it still reaches it";
+    const auto out = Game::Systems::depenetrate_rigid_bodies(
+        &world, QVector3D(0.1F, 0.0F, 0.0F), 0.23F);
+    EXPECT_GT(std::hypot(out.x(), out.z()), 0.8F) << "standing inside the machine";
+    EXPECT_TRUE(Game::Systems::rigid_bodies_near(&world, from, through, 0.3F).empty());
+
+    unit->health = 0;
+    world.spatial_index().rebuild(world);
+    EXPECT_EQ(Game::Systems::first_rigid_body_intersection_fraction(
+                  &world, from, through, 0.23F),
+              1.0F);
+  }
+}
+
+TEST_F(CommanderMotorTest, AFallingElephantShovesHimClearOfItsCarcass) {
+  using namespace Engine::Core;
+  World world;
+  auto* beast = world.create_entity();
+  auto* at = beast->add_component<TransformComponent>();
+  at->scale = {2.0F, 2.0F, 2.0F};
+  auto* unit = beast->add_component<UnitComponent>();
+  unit->spawn_type = Game::Units::SpawnType::Elephant;
+  unit->health = 400;
+  world.spatial_index().rebuild(world);
+
+  QVector3D man(0.5F, 0.0F, 1.0F);
+  const QVector3D eye(0.0F, 1.3F, 0.0F);
+  const QVector3D behind(0.5F, 0.0F, -5.0F);
+  EXPECT_FALSE(
+      Game::Systems::rigid_body_top_under(&world, man + eye, behind + eye, 0.28F));
+
+  unit->health = 0;
+  auto* death = beast->add_component<DeathAnimationComponent>();
+  death->profile = DeathSequenceProfile::Elephant;
+  death->state_duration = 1.5F;
+  world.spatial_index().rebuild(world);
+  float longest_step = 0.0F;
+  constexpr float dt = 1.0F / 60.0F;
+  while (death->state == DeathSequenceState::Dying) {
+    advance_death_sequence(*death, dt);
+    const auto next = Game::Systems::slide_along_rigid_bodies(&world, man, man, 0.23F);
+    longest_step = std::max(longest_step, (next - man).length());
+    man = next;
+  }
+  EXPECT_LT(longest_step, 0.12F) << "shoved, not thrown";
+  EXPECT_GT(man.z(), 1.7F) << "still under the carcass";
+
+  const auto top =
+      Game::Systems::rigid_body_top_under(&world, man + eye, behind + eye, 0.28F);
+  ASSERT_TRUE(top.has_value()) << "the camera must know to look over it";
+  EXPECT_NEAR(*top, 1.9F, 0.05F);
+  EXPECT_TRUE(Game::Systems::rigid_bodies_near(&world, man, behind, 0.3F).empty())
+      << "men in ranks pass it as they pass a stone";
+
+  begin_death_sinking(*death);
+  EXPECT_FALSE(
+      Game::Systems::rigid_body_top_under(&world, man + eye, behind + eye, 0.28F));
 }
 
 TEST_F(CommanderMotorTest, SettledSpeedMatchesTheConfiguredSpeed) {

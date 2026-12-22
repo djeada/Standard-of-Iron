@@ -36,9 +36,13 @@
         <file>assets/shaders/include/ground_shade.glsl</file>
         <file>assets/shaders/include/character_wear.glsl</file>
         <file>assets/shaders/include/character_shading.glsl</file>
+        <file>assets/shaders/include/portrait_lighting.glsl</file>
         <file>assets/shaders/include/character_surfaces.glsl</file>
         <file>assets/shaders/include/terrain_noise.glsl</file>
         <file>assets/shaders/include/frame_data.glsl</file>
+        <file>assets/shaders/include/lens_crown.glsl</file>
+        <file>assets/shaders/include/lens_line.glsl</file>
+        <file>assets/shaders/include/surface_light.glsl</file>
         <file>assets/shaders/include/tonemap.glsl</file>
         <file>assets/shaders/include/sky_common.glsl</file>
         <file>assets/shaders/include/quality.glsl</file>
@@ -313,6 +317,9 @@
         <file>assets/audio/sfx/combat/vanguard_rush.ogg</file>
         <file>assets/audio/sfx/economy/gather_success.ogg</file>
         <file>assets/audio/sfx/economy/income_tick.ogg</file>
+        <file>assets/audio/sfx/economy/income_tick_02.ogg</file>
+        <file>assets/audio/sfx/economy/income_tick_03.ogg</file>
+        <file>assets/audio/sfx/economy/income_tick_04.ogg</file>
         <file>assets/audio/sfx/movement/footstep_grass_01.ogg</file>
         <file>assets/audio/sfx/movement/footstep_grass_02.ogg</file>
         <file>assets/audio/sfx/movement/footstep_grass_03.ogg</file>
@@ -531,6 +538,7 @@
         <file>assets/visuals/icons/grave_priest.png</file>
         <file>assets/visuals/icons/sheep.png</file>
         <file>assets/visuals/icons/wolf.png</file>
+        <file>assets/visuals/icons/monkey.png</file>
         <file>assets/visuals/icons/elephant_cartaghe.png</file>
         <file>assets/visuals/icons/builder_rome.png</file>
         <file>assets/visuals/icons/builder_cartaghe.png</file>

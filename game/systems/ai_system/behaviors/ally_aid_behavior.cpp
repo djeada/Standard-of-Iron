@@ -9,6 +9,8 @@
 #include <utility>
 #include <vector>
 
+#include "../ai_doctrine_rules.h"
+#include "../ai_formation.h"
 #include "../ai_utils.h"
 #include "systems/ai_system/ai_types.h"
 
@@ -49,8 +51,11 @@ auto nearest_call(const AISnapshot& snapshot,
 
 auto AllyAidBehavior::should_execute(const AISnapshot& snapshot,
                                      const AIContext& context) const -> bool {
-  const bool called =
-      !snapshot.allies_under_attack.empty() || pledged_defence(snapshot).has_value();
+  const bool pledged = pledged_defence(snapshot).has_value();
+  if (holds_garrison(context.strategy_config) && !pledged) {
+    return false;
+  }
+  const bool called = !snapshot.allies_under_attack.empty() || pledged;
   return called && context.has_base_anchor && !context.barracks_under_threat &&
          context.state != AIState::Defending && context.state != AIState::Retreating;
 }
@@ -78,9 +83,10 @@ void AllyAidBehavior::execute(const AISnapshot& snapshot,
       context.garrison_unit_ids.begin(), context.garrison_unit_ids.end());
   std::vector<const EntitySnapshot*> spare;
   for (const auto& entity : snapshot.friendly_units) {
-    if (entity.is_building || entity.is_commander || entity.health <= 0 ||
-        entity.engaged || !marches_with_the_army(entity) || wave.contains(entity.id) ||
-        garrison.contains(entity.id)) {
+    if (entity.is_building || entity.is_commander || entity.is_assault ||
+        entity.health <= 0 || entity.engaged || !marches_with_the_army(entity) ||
+        wave.contains(entity.id) || garrison.contains(entity.id) ||
+        is_reserved_unit(entity.id, context) || is_harass_unit(entity.id, context)) {
       continue;
     }
     spare.push_back(&entity);
@@ -107,17 +113,18 @@ void AllyAidBehavior::execute(const AISnapshot& snapshot,
   if (claimed.empty()) {
     return;
   }
-  AICommand move;
-  move.type = AICommandType::MoveUnits;
-  move.owner = get_priority();
-  move.units = claimed;
-  for (std::size_t i = 0; i < claimed.size(); ++i) {
-    const float spread = static_cast<float>(i % 4) * 1.6F - 2.4F;
-    const float rank = static_cast<float>(i / 4) * 1.6F;
-    move.move_target_x.push_back(call->pos_x + spread);
-    move.move_target_y.push_back(0.0F);
-    move.move_target_z.push_back(call->pos_z + rank);
+  AIFormationRequest formation_request;
+  formation_request.player_id = context.player_id;
+  formation_request.nation = context.nation;
+  formation_request.anchor = QVector3D(call->pos_x, 0.0F, call->pos_z);
+  formation_request.spacing = context.strategy_config.attack_formation_spacing;
+  formation_request.intent = select_ai_intent(snapshot, context, false, false);
+  AICommand move =
+      move_to_slots(claimed, plan_ai_formation(formation_request, claimed, snapshot));
+  if (move.units.empty()) {
+    return;
   }
+  move.owner = get_priority();
   out_commands.push_back(std::move(move));
 }
 

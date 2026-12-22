@@ -14,6 +14,7 @@ namespace Render::Creature::Pipeline {
     return 2.6F;
   case CreatureKind::Sheep:
   case CreatureKind::Wolf:
+  case CreatureKind::Monkey:
     return 0.8F;
   case CreatureKind::Humanoid:
   case CreatureKind::Mounted:

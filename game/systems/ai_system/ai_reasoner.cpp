@@ -26,6 +26,15 @@ struct AnchorCandidate {
 };
 
 constexpr float k_anchor_cluster_radius = 12.0F;
+constexpr float k_max_state_duration = 60.0F;
+
+auto defend_health_threshold(const AIStrategyConfig& strategy) -> float {
+  return std::clamp(0.40F * strategy.defense_modifier, 0.25F, 0.70F);
+}
+
+auto attack_fall_back_health_threshold(const AIStrategyConfig& strategy) -> float {
+  return std::clamp(0.50F * strategy.defense_modifier, 0.35F, 0.78F);
+}
 
 auto densest_anchor_cluster(const std::vector<AnchorCandidate>& candidates)
     -> std::optional<AnchorCandidate> {
@@ -178,8 +187,6 @@ void resolve_base_anchor(const AISnapshot& snapshot,
 }
 
 void plan_force(const AISnapshot& snapshot, AIContext& ctx) {
-  ctx.macro_targets =
-      compute_macro_targets(snapshot, ctx, count_siege_engines(snapshot));
   update_assault_unit_ids(snapshot, ctx);
   update_reserve_unit_ids(snapshot, ctx);
   update_harass_unit_ids(snapshot, ctx);
@@ -195,10 +202,13 @@ void track_progress(const AISnapshot& snapshot,
     ctx.last_local_threat_time = snapshot.game_time;
   }
 
-  if (ctx.total_units != previous_unit_count || ctx.combat_units > 0) {
+  const bool active_work = ctx.total_units != previous_unit_count ||
+                           ctx.wave.committed || ctx.visible_enemy_count > 0 ||
+                           (ctx.total_units > ctx.idle_units);
+  if (active_work) {
     ctx.consecutive_no_progress_cycles = 0;
     ctx.last_meaningful_action_time = snapshot.game_time;
-  } else if (ctx.idle_units > 0 || ctx.visible_enemy_count > 0) {
+  } else if (ctx.idle_units > 0) {
     ctx.consecutive_no_progress_cycles++;
   }
 
@@ -210,7 +220,7 @@ void track_progress(const AISnapshot& snapshot,
 void step_idle(AIContext& ctx, bool no_economy_nation) {
   if (ctx.idle_units >= 1) {
     ctx.state = AIState::Gathering;
-  } else if (ctx.average_health < (0.40F * ctx.strategy_config.defense_modifier) &&
+  } else if (ctx.average_health < defend_health_threshold(ctx.strategy_config) &&
              ctx.total_units > 0) {
     ctx.state = AIState::Defending;
   } else if (!no_economy_nation && wants_expansion(ctx)) {
@@ -230,7 +240,7 @@ void step_gathering(AIContext& ctx, bool no_economy_nation) {
   const int min_units_for_proactive_attack = proactive_attack_size(strategy);
   if (ctx.total_units < 1) {
     ctx.state = AIState::Idle;
-  } else if (ctx.average_health < (0.40F * strategy.defense_modifier)) {
+  } else if (ctx.average_health < defend_health_threshold(strategy)) {
     ctx.state = AIState::Defending;
   } else if (!no_economy_nation && wants_expansion(ctx)) {
     ctx.state = AIState::Expanding;
@@ -256,9 +266,11 @@ void step_attacking(AIContext& ctx, bool no_economy_nation) {
     ctx.state = AIState::Retreating;
   } else if (ctx.total_units == 0) {
     ctx.state = AIState::Idle;
-  } else if (ctx.visible_enemy_count == 0 && ctx.state_timer > 15.0F) {
+  } else if (ctx.visible_enemy_count == 0 && !ctx.wave.committed &&
+             ctx.state_timer > 15.0F) {
     ctx.state = AIState::Idle;
-  } else if (ctx.average_health < (0.50F * ctx.strategy_config.defense_modifier) &&
+  } else if (ctx.average_health <
+                 attack_fall_back_health_threshold(ctx.strategy_config) &&
              ctx.damaged_units_count * 2 > ctx.total_units) {
     if (!ctx.barracks_under_threat) {
       ctx.state = AIState::Defending;
@@ -315,12 +327,16 @@ void step_expanding(AIContext& ctx, bool no_economy_nation) {
   }
 
   if (!wants_expansion(ctx)) {
-    ctx.state = ctx.visible_enemy_count > 0 ? AIState::Attacking : AIState::Gathering;
+    ctx.state =
+        (ctx.visible_enemy_count > 0 && can_initiate_attack(ctx.strategy_config) &&
+         committable_attack_force(ctx) >= reactive_attack_size(ctx.strategy_config))
+            ? AIState::Attacking
+            : AIState::Gathering;
   } else if (ctx.total_units < 2) {
     ctx.state = AIState::Gathering;
   } else if (ctx.barracks_under_threat || !ctx.buildings_under_attack.empty()) {
     ctx.state = AIState::Defending;
-  } else if (ctx.average_health < 0.40F) {
+  } else if (ctx.average_health < defend_health_threshold(ctx.strategy_config)) {
     ctx.state = AIState::Defending;
   }
 }
@@ -382,15 +398,7 @@ void AIReasoner::update_context(const AISnapshot& snapshot, AIContext& ctx) {
       tally_friendly_units(snapshot, ctx, previous_primary_barracks);
 
   resolve_base_anchor(snapshot, ctx, tally.primary_barracks);
-  update_expansion_site(
-      snapshot, ctx, had_previous_site, previous_site_x, previous_site_z);
-
   AIBaseManager::update(snapshot, ctx);
-  apply_settlement_stations(snapshot, ctx);
-  resolve_station(snapshot, ctx);
-  update_station_report(snapshot, ctx);
-
-  plan_force(snapshot, ctx);
 
   ctx.average_health =
       (ctx.total_units > 0)
@@ -399,6 +407,17 @@ void AIReasoner::update_context(const AISnapshot& snapshot, AIContext& ctx) {
   ctx.visible_enemy_count = static_cast<int>(snapshot.visible_enemies.size());
   count_neutral_barracks(snapshot, ctx);
   count_nearby_threats(snapshot, ctx);
+
+  ctx.macro_targets =
+      compute_macro_targets(snapshot, ctx, count_siege_engines(snapshot));
+  update_expansion_site(
+      snapshot, ctx, had_previous_site, previous_site_x, previous_site_z);
+  AIBaseManager::update_forward_plan(snapshot, ctx);
+
+  apply_settlement_stations(snapshot, ctx);
+  resolve_station(snapshot, ctx);
+  plan_force(snapshot, ctx);
+  update_station_report(snapshot, ctx);
   track_progress(snapshot, ctx, previous_unit_count);
 }
 
@@ -409,18 +428,20 @@ void AIReasoner::update_state_machine(const AISnapshot& snapshot,
   ctx.decision_timer += delta_time;
 
   constexpr float min_state_duration = 3.0F;
-  constexpr float max_no_progress_duration = 3.0F;
+  constexpr float max_no_progress_duration = 12.0F;
 
   const bool no_economy_nation = is_no_economy_nation(ctx);
 
-  bool deadlock_detected = ctx.state_timer > ctx.max_state_duration;
+  bool deadlock_detected = ctx.state_timer > k_max_state_duration &&
+                           ctx.state == AIState::Attacking && !ctx.wave.committed;
   float const time_since_progress =
       snapshot.game_time - ctx.last_meaningful_action_time;
-  if (time_since_progress >= max_no_progress_duration && ctx.idle_units > 0) {
+  if (time_since_progress >= max_no_progress_duration && ctx.idle_units > 0 &&
+      ctx.state != AIState::Gathering && ctx.state != AIState::Defending) {
     deadlock_detected = true;
   }
 
-  AIState previous_state = ctx.state;
+  const AIState initial_state = ctx.state;
 
   react_to_threat(ctx);
 
@@ -428,20 +449,22 @@ void AIReasoner::update_state_machine(const AISnapshot& snapshot,
     break_deadlock(ctx, no_economy_nation);
   }
 
-  if (ctx.decision_timer < 2.0F) {
-    if (ctx.state != previous_state) {
-      ctx.state_timer = 0.0F;
-    }
+  if (ctx.state != initial_state) {
+    note_state_change(ctx, initial_state);
     return;
   }
 
-  ctx.decision_timer = 0.0F;
-  previous_state = ctx.state;
+  if (ctx.decision_timer < 2.0F) {
+    return;
+  }
 
   if (ctx.state_timer < min_state_duration &&
       ((!has_active_local_threat(ctx)) || ctx.state == AIState::Defending)) {
     return;
   }
+
+  ctx.decision_timer = 0.0F;
+  const AIState previous_state = ctx.state;
 
   switch (ctx.state) {
   case AIState::Idle:
@@ -498,7 +521,7 @@ void AIReasoner::validate_state(AIContext& ctx) {
   }
 
   if (ctx.state_timer > MAX_STATE_TIMER) {
-    ctx.state_timer = ctx.max_state_duration;
+    ctx.state_timer = k_max_state_duration;
   }
   if (ctx.decision_timer > MAX_DECISION_TIMER) {
     ctx.decision_timer = 0.0F;

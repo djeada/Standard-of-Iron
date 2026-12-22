@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string_view>
 
 #include "combat_contact.h"
@@ -67,6 +68,7 @@ enum class HumanoidConstructionRole : std::uint8_t {
   Reap,
   Push,
   Climb,
+  Scale,
 };
 
 enum class HumanoidWorkJob : std::uint8_t {
@@ -77,6 +79,8 @@ enum class HumanoidWorkJob : std::uint8_t {
   Butcher,
   Push,
   Climb,
+  // Hand over hand up a bare face, with no rungs to stand on.
+  Scale,
 };
 
 [[nodiscard]] auto humanoid_construction_clip_for_role(
@@ -135,6 +139,10 @@ enum class StateId : std::uint8_t {
   WalkStrafeRight = 24,
   RunStrafeLeft = 25,
   RunStrafeRight = 26,
+
+  WildlifeTrot = 27,
+  WildlifeRest = 28,
+  WildlifeCall = 29,
 
   Count
 };
@@ -298,7 +306,11 @@ inline constexpr std::uint16_t k_humanoid_riding_reining_bow_clip = 111U;
 inline constexpr std::uint16_t k_humanoid_rpg_sword_spin_clip = 112U;
 inline constexpr std::uint16_t k_humanoid_rpg_spear_step_clip = 113U;
 inline constexpr std::uint16_t k_humanoid_rpg_bow_power_clip = 114U;
-inline constexpr std::uint16_t k_humanoid_clip_count = 115U;
+
+// One cycle is a pull with each hand.
+inline constexpr std::uint16_t k_humanoid_scale_clip = 115U;
+inline constexpr float k_humanoid_scale_cycle_time = 0.66F;
+inline constexpr std::uint16_t k_humanoid_clip_count = 116U;
 
 [[nodiscard]] constexpr auto
 humanoid_archer_melee_clip(std::uint8_t variant) noexcept -> std::uint16_t {
@@ -367,24 +379,51 @@ inline constexpr std::uint16_t k_elephant_attack_clip = 3U;
 inline constexpr std::uint16_t k_elephant_die_clip = 4U;
 inline constexpr std::uint16_t k_elephant_dead_clip = 5U;
 
-inline constexpr std::uint16_t k_sheep_idle_clip = 0U;
-inline constexpr std::uint16_t k_sheep_graze_clip = 1U;
-inline constexpr std::uint16_t k_sheep_walk_clip = 2U;
-inline constexpr std::uint16_t k_sheep_run_clip = 3U;
-inline constexpr std::uint16_t k_sheep_die_clip = 4U;
-inline constexpr std::uint16_t k_sheep_dead_clip = 5U;
-inline constexpr std::uint16_t k_sheep_startle_clip = 6U;
-inline constexpr std::uint16_t k_sheep_alert_clip = 7U;
+// The clips each animal has, in the order they are baked.
+inline constexpr std::array k_sheep_clip_states{StateId::Idle,
+                                                StateId::Hold,
+                                                StateId::Walk,
+                                                StateId::Run,
+                                                StateId::Die,
+                                                StateId::Dead,
+                                                StateId::WildlifeStartle,
+                                                StateId::WildlifeTense,
+                                                StateId::WildlifeTrot,
+                                                StateId::WildlifeRest};
 
-inline constexpr std::uint16_t k_wolf_idle_clip = 0U;
-inline constexpr std::uint16_t k_wolf_stalk_clip = 1U;
-inline constexpr std::uint16_t k_wolf_walk_clip = 2U;
-inline constexpr std::uint16_t k_wolf_run_clip = 3U;
-inline constexpr std::uint16_t k_wolf_bite_clip = 4U;
-inline constexpr std::uint16_t k_wolf_die_clip = 5U;
-inline constexpr std::uint16_t k_wolf_dead_clip = 6U;
-inline constexpr std::uint16_t k_wolf_crouch_clip = 7U;
-inline constexpr std::uint16_t k_wolf_flinch_clip = 8U;
+inline constexpr std::array k_wolf_clip_states{StateId::Idle,
+                                               StateId::Hold,
+                                               StateId::Walk,
+                                               StateId::Run,
+                                               StateId::AttackMelee,
+                                               StateId::Die,
+                                               StateId::Dead,
+                                               StateId::WildlifeTense,
+                                               StateId::WildlifeStartle,
+                                               StateId::WildlifeTrot,
+                                               StateId::WildlifeRest,
+                                               StateId::WildlifeCall};
+
+inline constexpr std::array k_monkey_clip_states{StateId::Idle,
+                                                 StateId::Hold,
+                                                 StateId::Walk,
+                                                 StateId::Run,
+                                                 StateId::Die,
+                                                 StateId::Dead,
+                                                 StateId::WildlifeStartle,
+                                                 StateId::WildlifeTense,
+                                                 StateId::WildlifeRest,
+                                                 StateId::WildlifeCall};
+
+[[nodiscard]] constexpr auto wildlife_clip(std::span<const StateId> clips,
+                                           StateId state) noexcept -> std::uint16_t {
+  for (std::size_t i = 0; i < clips.size(); ++i) {
+    if (clips[i] == state) {
+      return static_cast<std::uint16_t>(i);
+    }
+  }
+  return k_unmapped_clip;
+}
 
 struct ClipManifest {
   std::array<std::uint16_t, state_count()> clips{};
@@ -578,54 +617,14 @@ elephant_clip_table() noexcept -> std::array<std::uint16_t, state_count()> {
 }
 
 [[nodiscard]] constexpr auto
-sheep_clip_table() noexcept -> std::array<std::uint16_t, state_count()> {
-  auto t = make_unmapped_clip_table();
-  t[state_index(StateId::Idle)] = k_sheep_idle_clip;
-  t[state_index(StateId::Hold)] = k_sheep_graze_clip;
-  t[state_index(StateId::Walk)] = k_sheep_walk_clip;
-  t[state_index(StateId::Run)] = k_sheep_run_clip;
-  t[state_index(StateId::Die)] = k_sheep_die_clip;
-  t[state_index(StateId::Dead)] = k_sheep_dead_clip;
-  t[state_index(StateId::WildlifeStartle)] = k_sheep_startle_clip;
-  t[state_index(StateId::WildlifeTense)] = k_sheep_alert_clip;
-  return t;
-}
-
-[[nodiscard]] constexpr auto make_wildlife_snapshot_table(
-    const std::array<std::uint16_t, state_count()>& clips) noexcept
-    -> std::array<bool, state_count()> {
-  auto t = make_snapshot_table_for_clips(clips);
-  t[state_index(StateId::Die)] = (clips[state_index(StateId::Die)] != k_unmapped_clip);
-  return t;
-}
-
-[[nodiscard]] constexpr auto sheep_clip_manifest() noexcept -> ClipManifest {
-  auto const clips = sheep_clip_table();
-  return {clips,
-          make_variant_count_table_for_clips(clips),
-          make_wildlife_snapshot_table(clips)};
-}
-
-[[nodiscard]] constexpr auto
-wolf_clip_table() noexcept -> std::array<std::uint16_t, state_count()> {
-  auto t = make_unmapped_clip_table();
-  t[state_index(StateId::Idle)] = k_wolf_idle_clip;
-  t[state_index(StateId::Hold)] = k_wolf_stalk_clip;
-  t[state_index(StateId::Walk)] = k_wolf_walk_clip;
-  t[state_index(StateId::Run)] = k_wolf_run_clip;
-  t[state_index(StateId::AttackMelee)] = k_wolf_bite_clip;
-  t[state_index(StateId::Die)] = k_wolf_die_clip;
-  t[state_index(StateId::Dead)] = k_wolf_dead_clip;
-  t[state_index(StateId::WildlifeTense)] = k_wolf_crouch_clip;
-  t[state_index(StateId::WildlifeStartle)] = k_wolf_flinch_clip;
-  return t;
-}
-
-[[nodiscard]] constexpr auto wolf_clip_manifest() noexcept -> ClipManifest {
-  auto const clips = wolf_clip_table();
-  return {clips,
-          make_variant_count_table_for_clips(clips),
-          make_wildlife_snapshot_table(clips)};
+wildlife_clip_manifest(std::span<const StateId> states) noexcept -> ClipManifest {
+  auto clips = make_unmapped_clip_table();
+  for (std::size_t i = 0; i < states.size(); ++i) {
+    clips[state_index(states[i])] = static_cast<std::uint16_t>(i);
+  }
+  auto snapshots = make_snapshot_table_for_clips(clips);
+  snapshots[state_index(StateId::Die)] = true;
+  return {clips, make_variant_count_table_for_clips(clips), snapshots};
 }
 
 [[nodiscard]] auto humanoid_attack_clip(AttackClipFamily family,

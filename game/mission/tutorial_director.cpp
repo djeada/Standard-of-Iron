@@ -414,6 +414,19 @@ void TutorialDirector::advance(const TutorialObservation& observation, float rea
   }
 
   if (m_step_complete) {
+    // An eager player gives the next order while the praise is still up. It
+    // counts, rather than being asked for a second time.
+    if (step() == TutorialStepId::SelectTroops && observation.move_order_accepted) {
+      go_to_next_step();
+      publish(1.0, {}, {}, {});
+      mark_step_complete();
+      return;
+    }
+    if (step() == TutorialStepId::MoveTroops && observation.attack_order_accepted) {
+      go_to_next_step();
+      m_attack_ordered = true;
+      return;
+    }
     m_complete_timer += std::max(0.0F, real_dt);
     const float hold = m_completion_note.isEmpty() ? k_step_complete_hold_seconds
                                                    : k_noted_step_complete_hold_seconds;
@@ -459,7 +472,11 @@ auto TutorialDirector::evaluate(const TutorialObservation& o,
     return o.move_order_accepted;
 
   case TutorialStepId::AttackScouts: {
-    const int killed = o.enemy_units_defeated - m_baseline.enemy_units_defeated;
+    // Scouts can fall before this step opens, or before a replay of it, so an
+    // empty field finishes the step whatever the kill count says.
+    const int killed = o.scouts_remaining == 0
+                           ? k_tutorial_scout_count
+                           : o.enemy_units_defeated - m_baseline.enemy_units_defeated;
     progress = ratio(killed, k_tutorial_scout_count);
     progress_text = count_text(killed, k_tutorial_scout_count);
     return killed >= k_tutorial_scout_count;

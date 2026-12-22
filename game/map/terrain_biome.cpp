@@ -9,11 +9,9 @@
 
 #include "biome_settings.h"
 #include "terrain.h"
-#include "terrain_value_noise.h"
+#include "terrain_noise.h"
 
 namespace Game::Map {
-
-using terrain_value_noise::value_noise_2d;
 
 void TerrainHeightMap::apply_biome_variation(const BiomeSettings& settings) {
   if (m_heights.empty()) {
@@ -56,26 +54,26 @@ void TerrainHeightMap::apply_ground_irregularity(
         float const sample_x = world_x * frequency;
         float const sample_z = world_z * frequency;
 
-        const float warp_x = (value_noise_2d(sample_x * 0.43F,
-                                             sample_z * 0.43F,
-                                             surface_profile.seed ^ 0x19B4C7A1U) -
+        const float warp_x = (quintic_value_noise(sample_x * 0.43F,
+                                                  sample_z * 0.43F,
+                                                  surface_profile.seed ^ 0x19B4C7A1U) -
                               0.5F) *
                              1.65F;
-        const float warp_z = (value_noise_2d(sample_x * 0.43F + 23.7F,
-                                             sample_z * 0.43F - 11.3F,
-                                             surface_profile.seed ^ 0x63D2E95BU) -
+        const float warp_z = (quintic_value_noise(sample_x * 0.43F + 23.7F,
+                                                  sample_z * 0.43F - 11.3F,
+                                                  surface_profile.seed ^ 0x63D2E95BU) -
                               0.5F) *
                              1.65F;
         const float warped_x = sample_x + warp_x;
         const float warped_z = sample_z + warp_z;
 
-        const float regional_noise = value_noise_2d(
+        const float regional_noise = quintic_value_noise(
             warped_x * 0.52F, warped_z * 0.52F, surface_profile.seed ^ 0xC36E71D9U);
         const float base_noise =
-            value_noise_2d(warped_x, warped_z, surface_profile.seed);
-        const float detail_noise = value_noise_2d(
+            quintic_value_noise(warped_x, warped_z, surface_profile.seed);
+        const float detail_noise = quintic_value_noise(
             warped_x * 2.25F, warped_z * 2.25F, surface_profile.seed ^ 0xA21C9E37U);
-        const float fine_noise = value_noise_2d(
+        const float fine_noise = quintic_value_noise(
             warped_x * 4.8F, warped_z * 4.8F, surface_profile.seed ^ 0x7E4B92F1U);
 
         const float regional_signed = regional_noise * 2.0F - 1.0F;
@@ -120,8 +118,8 @@ void TerrainHeightMap::apply_legacy_height_noise(
         float const sample_z = world_z * frequency;
 
         float const base_noise =
-            value_noise_2d(sample_x, sample_z, surface_profile.seed);
-        float const detail_noise = value_noise_2d(
+            quintic_value_noise(sample_x, sample_z, surface_profile.seed);
+        float const detail_noise = quintic_value_noise(
             sample_x * 2.0F, sample_z * 2.0F, surface_profile.seed ^ 0xA21C9E37U);
 
         float const blended = 0.65F * base_noise + 0.35F * detail_noise;

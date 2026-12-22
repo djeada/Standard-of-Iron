@@ -32,6 +32,7 @@ auto static_attachment_hash(const StaticAttachmentSpec& spec) noexcept
   h = mix_bytes(h, spec.local_offset.constData(), sizeof(float) * 16);
   h = mix_bytes(h, spec.palette_role_remap.data(), spec.palette_role_remap.size());
   h = mix_bytes(h, &spec.override_color_role, sizeof(spec.override_color_role));
+  h = mix_bytes(h, &spec.grip, sizeof(spec.grip));
   h = mix_bytes(h, &spec.uniform_scale, sizeof(spec.uniform_scale));
   h = mix_bytes(h, &spec.material_id, sizeof(spec.material_id));
   if (spec.span_end_bone) {
@@ -42,8 +43,11 @@ auto static_attachment_hash(const StaticAttachmentSpec& spec) noexcept
     h = mix_bytes(h, &d.pelvis_bone, sizeof(d.pelvis_bone));
     h = mix_bytes(h, &d.leg_l_bone, sizeof(d.leg_l_bone));
     h = mix_bytes(h, &d.leg_r_bone, sizeof(d.leg_r_bone));
-    const std::array<float, 4> params{
-        d.top_y, d.bottom_y, d.leg_share, d.leg_crossfade_half_width};
+    const std::array<float, 5> params{d.top_y,
+                                      d.bottom_y,
+                                      d.leg_share,
+                                      d.leg_share_at_side,
+                                      d.leg_crossfade_half_width};
     h = mix_bytes(h, params.data(), sizeof(float) * params.size());
   }
   return h;
@@ -62,7 +66,7 @@ auto static_attachments_hash(const StaticAttachmentSpec* attachments,
 auto static_attachment_equal(const StaticAttachmentSpec& a,
                              const StaticAttachmentSpec& b) noexcept -> bool {
   if (a.archetype != b.archetype || a.socket_bone_index != b.socket_bone_index ||
-      a.override_color_role != b.override_color_role ||
+      a.override_color_role != b.override_color_role || a.grip != b.grip ||
       a.uniform_scale != b.uniform_scale || a.material_id != b.material_id ||
       a.drape.enabled != b.drape.enabled || a.span_end_bone != b.span_end_bone) {
     return false;
@@ -78,6 +82,7 @@ auto static_attachment_equal(const StaticAttachmentSpec& a,
     if (x.pelvis_bone != y.pelvis_bone || x.leg_l_bone != y.leg_l_bone ||
         x.leg_r_bone != y.leg_r_bone || x.top_y != y.top_y ||
         x.bottom_y != y.bottom_y || x.leg_share != y.leg_share ||
+        x.leg_share_at_side != y.leg_share_at_side ||
         x.leg_crossfade_half_width != y.leg_crossfade_half_width) {
       return false;
     }

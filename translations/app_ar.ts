@@ -1189,6 +1189,38 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>حنّون تاجر العتاد</translation>
     </message>
     <message>
+        <source>Sapanibal the bowyer</source>
+        <translation>صفنبعل صانعة الأقواس</translation>
+    </message>
+    <message>
+        <source>Horn, sinew and a year of patience. Draw it before you haggle.</source>
+        <translation>قرن ووتر وسنة من الصبر. شدّه قبل أن تساوم.</translation>
+    </message>
+    <message>
+        <source>Gisco the cutler</source>
+        <translation>جسكون صانع السكاكين</translation>
+    </message>
+    <message>
+        <source>Ground this morning, general. Mind your thumb.</source>
+        <translation>شُحذت هذا الصباح أيها القائد. انتبه لإبهامك.</translation>
+    </message>
+    <message>
+        <source>Arishat the spear-seller</source>
+        <translation>أريشات بائعة الرماح</translation>
+    </message>
+    <message>
+        <source>Straight ash and Iberian iron. Throw one and you will buy three.</source>
+        <translation>خشب دردار مستقيم وحديد إيبيري. ارمِ واحدًا وستشتري ثلاثة.</translation>
+    </message>
+    <message>
+        <source>Bomilcar the trader</source>
+        <translation>بوملقار التاجر</translation>
+    </message>
+    <message>
+        <source>Everything the harbour lands crosses my table first.</source>
+        <translation>كل ما ينزل في الميناء يمرّ على طاولتي أولًا.</translation>
+    </message>
+    <message>
         <source>Lucius the armourer</source>
         <translation>لوسيوس صانع السلاح</translation>
     </message>
@@ -1199,6 +1231,30 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Try the balance, commander. The Gauls put their reach to good use.</source>
         <translation>جرّب توازنه يا قائد. يُحسن الغاليّون استغلال طول سيوفهم.</translation>
+    </message>
+    <message>
+        <source>Field dressing</source>
+        <translation>ضماد ميداني</translation>
+    </message>
+    <message>
+        <source>Clean linen, honey and vinegar. Heals half your health on the spot.</source>
+        <translation>كتان نظيف وعسل وخل. يشفي نصف صحتك في الحال.</translation>
+    </message>
+    <message>
+        <source>Bronze shield rim</source>
+        <translation>إطار برونزي للترس</translation>
+    </message>
+    <message>
+        <source>Hammered onto your shield while you wait. Your guard holds a quarter longer before it breaks.</source>
+        <translation>يُطرق على ترسك وأنت تنتظر. يصمد دفاعك ربعًا أطول قبل أن ينكسر.</translation>
+    </message>
+    <message>
+        <source>Light campaign cloak</source>
+        <translation>عباءة ميدان خفيفة</translation>
+    </message>
+    <message>
+        <source>Half the weight of the parade one. A quarter more stamina.</source>
+        <translation>نصف وزن عباءة الاستعراض. قدرة تحمّل أكثر بمقدار الربع.</translation>
     </message>
 </context>
 <context>
@@ -1234,6 +1290,10 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>No squads within earshot</source>
         <translation>لا فرق على مسمع منك</translation>
+    </message>
+    <message>
+        <source>%1 The drivers answer.</source>
+        <translation>%1 السائقون يجيبون.</translation>
     </message>
 </context>
 <context>
@@ -3390,6 +3450,66 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Scatter and come again!</source>
         <translation>تفرّقوا ثم عودوا!</translation>
     </message>
+    <message>
+        <source>The Shield of Rome</source>
+        <translation>درع روما</translation>
+    </message>
+    <message>
+        <source>Hammer of Carthage</source>
+        <translation>مطرقة قرطاج</translation>
+    </message>
+    <message>
+        <source>The Sword of Rome</source>
+        <translation>سيف روما</translation>
+    </message>
+    <message>
+        <source>Master of the Libyan Spears</source>
+        <translation>سيد الرماح الليبية</translation>
+    </message>
+    <message>
+        <source>The Thunderbolt&apos;s Brother</source>
+        <translation>شقيق الصاعقة</translation>
+    </message>
+    <message>
+        <source>The Terror of Rome</source>
+        <translation>رعب روما</translation>
+    </message>
+    <message>
+        <source>The Consul Who Would Not Wait</source>
+        <translation>القنصل الذي أبى الانتظار</translation>
+    </message>
+    <message>
+        <source>Consul of the People</source>
+        <translation>قنصل الشعب</translation>
+    </message>
+    <message>
+        <source>Consul of the Great Host</source>
+        <translation>قنصل الجيش العظيم</translation>
+    </message>
+    <message>
+        <source>The Consul Who Would Not Flee</source>
+        <translation>القنصل الذي أبى الفرار</translation>
+    </message>
+    <message>
+        <source>The Ambush at the Trebia</source>
+        <translation>كمين تريبيا</translation>
+    </message>
+    <message>
+        <source>Lord of the Numidian Horse</source>
+        <translation>سيد الخيالة النوميديين</translation>
+    </message>
+    <message>
+        <source>He Who Crossed the Rhone</source>
+        <translation>عابر نهر الرون</translation>
+    </message>
+    <message>
+        <source>Breaker of the Roman Horse</source>
+        <translation>قاهر الخيالة الرومانية</translation>
+    </message>
+    <message>
+        <source>King of the Riders</source>
+        <translation>ملك الفرسان</translation>
+    </message>
 </context>
 <context>
     <name>CompletedDifficultyChip</name>
@@ -3774,6 +3894,14 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>%1 left · %2 needed</source>
         <translation>المتبقي %1 · المطلوب %2</translation>
+    </message>
+    <message>
+        <source>Halted · call the advance to roll on</source>
+        <translation>متوقفة · نادِ بالتقدّم لتتابع السير</translation>
+    </message>
+    <message>
+        <source>At a trot · the axles are wearing</source>
+        <translation>هرولة · المحاور تتآكل</translation>
     </message>
 </context>
 <context>
@@ -4360,6 +4488,17 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
+    <name>ErrandTracker</name>
+    <message>
+        <source>City errand</source>
+        <translation>مهمة في المدينة</translation>
+    </message>
+    <message>
+        <source>Bonus</source>
+        <translation>مكافأة إضافية</translation>
+    </message>
+</context>
+<context>
     <name>FactionTheme</name>
     <message>
         <source>Standard</source>
@@ -4810,18 +4949,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>%1°</translation>
     </message>
     <message>
-        <source>Drag to face the unit · Release to move it</source>
-        <translation>اسحب لتوجيه الوحدة · أفلت لتحريكها</translation>
-    </message>
-    <message>
-        <source>Wheel to turn · Esc to cancel</source>
-        <translation>العجلة للدوران · Esc للإلغاء</translation>
-    </message>
-    <message>
-        <source>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</source>
-        <translation>العجلة للدوران · Ctrl+العجلة للعمق · Esc للإلغاء</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Right-click or Esc to cancel</source>
         <translation>العجلة للدوران · النقر الأيمن أو Esc للإلغاء</translation>
     </message>
@@ -4884,10 +5011,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Chevrons mark the front of each unit.</source>
         <translation>تحدّد العلامات الزاويّة مقدّمة كل وحدة.</translation>
-    </message>
-    <message>
-        <source>1–0 to choose · Drag to face · Release to deploy</source>
-        <translation>1–0 للاختيار · اسحب للتوجيه · أفلت للنشر</translation>
     </message>
     <message>
         <source>Click to move or drag to set facing</source>
@@ -7030,14 +7153,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>تُوقف الأزرار في أعلى اليسار المعركة مؤقتًا وتضبط السرعة، من النصف حتى أربعة أضعاف؛ مفتاح المسافة يوقف مؤقتًا أيضًا، و + و - ينتقلان بين السرعات. تبقى السرعة النشطة مضاءة أثناء الإيقاف المؤقت ويمكن تغييرها من هناك. حرّك الكاميرا بمفاتيح الأسهم أو WASD، أو ادفع مؤشر الفأرة إلى حافة الشاشة؛ استخدم عجلة الفأرة أو PgUp و PgDown للتقريب، و Q و E للدوران، و Ctrl مع سهمي الأعلى والأسفل للإمالة؛ Home يعيدك إلى معسكرك، و«تتبع» يبقي الكاميرا على تحديدك. كل ذلك قابل لإعادة التعيين من الإعدادات › التحكم، حيث يشرح كل أمر كاميرا ما يفعله.</translation>
     </message>
     <message>
-        <source>Right-click the ground to move, right-click an enemy to attack. Hold the right button and drag before releasing to choose the way the troops will face: one unit turns to face where you drag, several units are placed in formation facing it. The command grid offers Attack, Guard, Patrol, Hold, Stop and the builder and commander orders. A marker shows where troops are going and the banner above the grid confirms each order - or explains why it was refused.</source>
-        <translation>انقر بالزر الأيمن على الأرض للتحرك، وانقر بالزر الأيمن على عدو للهجوم. اضغط باستمرار على الزر الأيمن واسحب قبل الإفلات لاختيار الاتجاه الذي ستواجهه القوات: تستدير الوحدة الواحدة نحو مكان السحب، وتُوضع عدة وحدات في تشكيل يواجهه. تقدم شبكة الأوامر الهجوم والحراسة والدورية والثبات والتوقف وأوامر البنّاء والقائد. تُظهر علامة وجهة القوات وتؤكد اللافتة فوق الشبكة كل أمر – أو تشرح سبب رفضه.</translation>
-    </message>
-    <message>
-        <source>Spearmen hold a line, archers punish from behind it, cavalry breaks flanks, healers mend nearby wounded on their own. Right-click and drag with several units selected to deploy them in a formation that faces the drag; the Formation order opens the same planner where they stand. Run trades stamina for speed.</source>
-        <translation>يحافظ الرماحون على الخط، ويعاقب الرماة من خلفه، ويكسر الفرسان الأجنحة، ويداوي المعالجون الجرحى القريبين من تلقاء أنفسهم. انقر بالزر الأيمن واسحب مع تحديد عدة وحدات لنشرها في تشكيل يواجه اتجاه السحب؛ ويفتح أمر التشكيل المخطط نفسه حيث تقف. الركض يقايض القدرة على التحمل بالسرعة.</translation>
-    </message>
-    <message>
         <source>Guard - hold a spot</source>
         <translation>الحراسة — تثبيت نقطة</translation>
     </message>
@@ -7172,6 +7287,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</source>
         <translation>اختر «حراسة» وانقر على موضع للدفاع عنه. تطارد معظم الوحدات الأعداء القريبين ثم تعود إلى مواقعها. يتّخذ السيّافون الرومان تشكيل السلحفاة فتتشابك التروس فوق رؤوسهم. ويشكّل السيّافون القرطاجيّون جدار تروس أسرع حركةً ومفتوحًا من الأعلى. واجه الرماة وانقر بالزر الأيمن للسير والتروس مرفوعة. يُبطئ التشكيلان المسير ويقلّلان الضرر الذي تُلحقه الوحدات في القتال القريب. اضغط «حراسة» مجدّدًا لفتح الصفوف. تعني كلمة «مُتترّس» بجوار رقم الضرر أنّ التشكيل خفّف أثر الضربة، وتعني «مكشوف» أنّه زاد ضررها.</translation>
+    </message>
+    <message>
+        <source>Right-click the ground to move your troops there. Double-right-click to run, or right-click an enemy to attack. A marker shows the destination. The banner above the command grid confirms the order or explains why it was refused.</source>
+        <translation>انقر بالزر الأيمن على الأرض لتحريك قواتك إليها. انقر نقرًا مزدوجًا بالزر الأيمن للركض، أو انقر بالزر الأيمن على عدو للهجوم. تُظهر علامة الوجهة. وتؤكد اللافتة فوق شبكة الأوامر الأمر أو تشرح سبب رفضه.</translation>
+    </message>
+    <message>
+        <source>Select troops, then choose Formation or press %1 to open the planner. Left-click to deploy or drag with the left button to draw the front line. For one troop, drag in the direction it should face. Right-click or press Esc to cancel. A deployed army keeps its shape when you move it together.</source>
+        <translation>اختر القوات، ثم اختر التشكيل أو اضغط %1 لفتح المخطط. انقر بالزر الأيسر للنشر، أو اسحب بالزر الأيسر لرسم خط الجبهة. لفرقة واحدة، اسحب في الاتجاه الذي ينبغي أن تواجهه. انقر بالزر الأيمن أو اضغط Esc للإلغاء. يحافظ الجيش المنتشر على شكله عندما تحركه معًا.</translation>
     </message>
 </context>
 <context>
@@ -9714,6 +9837,14 @@ to see preview</source>
         <source>%1 wagon lost.</source>
         <translation>خسرنا عربة %1.</translation>
     </message>
+    <message>
+        <source>Raider camp found! Their riders will wait all day for the horn.</source>
+        <translation>عُثر على مخيّم المغيرين! سينتظر فرسانهم البوق طوال اليوم.</translation>
+    </message>
+    <message>
+        <source>Raider camp found! They come for you, not the wagons.</source>
+        <translation>عُثر على مخيّم المغيرين! إنهم قادمون إليك لا إلى العربات.</translation>
+    </message>
 </context>
 <context>
     <name>MissionDeadline</name>
@@ -10490,10 +10621,6 @@ to see preview</source>
         <translation>اقلب أقرب معسكر روماني قبل عودة الفرسان.</translation>
     </message>
     <message>
-        <source>Break all five columns. The ford is held when the last of them is dead in front of it, and not one column sooner.</source>
-        <translation>اكسر الأرتال الخمسة جميعًا. تُعدّ المخاضة محفوظة حين يسقط آخرها أمامها، ولا رتلًا واحدًا قبل ذلك.</translation>
-    </message>
-    <message>
         <source>Five columns and the ford still ours. Count the men twice and do not write the number down until morning; it is always worse in the dark and always worse again in daylight.</source>
         <translation>خمسة أرتال والمخاضة ما زالت لنا. عُدّ الرجال مرتين ولا تدوّن العدد حتى الصباح؛ فهو أسوأ دائمًا في الظلام، وأسوأ منه في ضوء النهار.</translation>
     </message>
@@ -10548,10 +10675,6 @@ to see preview</source>
     <message>
         <source>The spur splits them for us, which is the only kindness this ground offers. Cart gate west, goat path east, and they only meet where we are standing. You cannot hold both mouths. Pick one, hold it, and move when the horns tell you to.</source>
         <translation>النتوء يقسمهم عنّا، وهذه هي الرحمة الوحيدة التي تمنحها هذه الأرض. بوابة العربات غربًا، ودرب الماعز شرقًا، ولا يلتقيان إلا حيث نقف. لا تستطيع سدّ الفوهتين. اختر واحدة، والزمها، وتحرّك حين تأمرك الأبواق.</translation>
-    </message>
-    <message>
-        <source>Cut and carry home eight hundred of timber and two hundred and ten of stone. The near stand was stripped bare; the deep pines and the east screen are the only timber left standing.</source>
-        <translation>اقطع واحمل إلى الديار ثمانمئة من الخشب ومئتين وعشرة من الحجر. الأجمة القريبة جُرّدت؛ الصنوبر العميق والستار الشرقي هما الخشب الوحيد الذي ما زال قائماً.</translation>
     </message>
     <message>
         <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
@@ -11742,10 +11865,6 @@ to see preview</source>
         <translation>رجالك يموتون أيضًا. كل واحد منهم قرطاجي لن أضطر إلى مطاردته عائدًا إلى أفريقيا.</translation>
     </message>
     <message>
-        <source>Break all four risings. The bridge is held when the last of the dead lies still on it.</source>
-        <translation>اكسر النهضات الأربع كلها. يبقى الجسر صامدًا حين يسكن آخر الموتى فوقه.</translation>
-    </message>
-    <message>
         <source>Hold the Sepulcher Bridge</source>
         <translation>احمِ جسر الضريح</translation>
     </message>
@@ -12398,10 +12517,6 @@ to see preview</source>
         <translation>تمسّكوا بمزار المقبرة. لن يصل سهم آخر إلى الضريح.</translation>
     </message>
     <message>
-        <source>I can see the gates. Keep a shield on each side of the road. They&apos;ll come from both.</source>
-        <translation>أرى البوابات. ارفعوا التروس على جانبَي الطريق. سيأتون من الجانبين.</translation>
-    </message>
-    <message>
         <source>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</source>
         <translation>أعرف ذلك الصوت في النزل. احموا الساحة. إذا ناداكم الموتى بأسمائكم فالزموا الصمت.</translation>
     </message>
@@ -12498,10 +12613,6 @@ to see preview</source>
         <translation>لا يزال أولئك الرماة ينفّذون الأوامر. اعرفوا من يصدرها.</translation>
     </message>
     <message>
-        <source>Two fires. They&apos;ve got fever up there. Keep close to the wagons. The escort will follow.</source>
-        <translation>ناران. الحمى منتشرة هناك. الزموا العربات. سيتبعكم الحرس.</translation>
-    </message>
-    <message>
         <source>Two supply wagons lost. The garrison is on its own.</source>
         <translation>خسرنا عربتي إمداد. تُركت الحامية لمصيرها.</translation>
     </message>
@@ -12520,6 +12631,162 @@ to see preview</source>
     <message>
         <source>We&apos;re through! Anyone who can walk, come help us unload.</source>
         <translation>عبرنا! من يستطيع المشي فليساعدنا في إنزال الحمولة!</translation>
+    </message>
+    <message>
+        <source>Break all five columns at the ford.</source>
+        <translation>حطّم الأرتال الخمسة كلها عند المخاضة.</translation>
+    </message>
+    <message>
+        <source>Break all four risings on the bridge.</source>
+        <translation>حطّم الانبعاثات الأربعة كلها على الجسر.</translation>
+    </message>
+    <message>
+        <source>Bring home 800 timber and 210 stone.</source>
+        <translation>أحضر 800 من الخشب و210 من الحجر.</translation>
+    </message>
+    <message>
+        <source>Hastati skirmishers</source>
+        <translation>مناوشو الهاستاتي</translation>
+    </message>
+    <message>
+        <source>Scipio&apos;s javelins</source>
+        <translation>رماة رماح سكيبيو</translation>
+    </message>
+    <message>
+        <source>The velites come out</source>
+        <translation>خروج الفيليتس</translation>
+    </message>
+    <message>
+        <source>A bow among the tiles</source>
+        <translation>قوس بين القرميد</translation>
+    </message>
+    <message>
+        <source>A cutpurse is working the Forum Boarium. Find him before he finds another purse.</source>
+        <translation>نشّال يعمل في سوق الماشية. اعثر عليه قبل أن يعثر على كيس آخر.</translation>
+    </message>
+    <message>
+        <source>A fine bow, and only a little rained on.</source>
+        <translation>قوس جيد، ولم يبلله المطر إلا قليلًا.</translation>
+    </message>
+    <message>
+        <source>A letter for the Byrsa</source>
+        <translation>رسالة إلى بيرصا</translation>
+    </message>
+    <message>
+        <source>A letter for the Curia</source>
+        <translation>رسالة إلى الكوريا</translation>
+    </message>
+    <message>
+        <source>A runner has collapsed in the agora with a letter for the citadel. Finish his run.</source>
+        <translation>انهار ساعٍ في الساحة ومعه رسالة إلى القلعة. أكمل طريقه.</translation>
+    </message>
+    <message>
+        <source>A smuggler left a war bow on a roof above the harbour street. Climb up and take it.</source>
+        <translation>ترك مهرّب قوسًا حربيًا على سطح فوق شارع الميناء. تسلّق وخذه.</translation>
+    </message>
+    <message>
+        <source>A thief is robbing the stalls of the bazaar. Put a stop to him.</source>
+        <translation>لص يسرق أكشاك السوق. أوقفه.</translation>
+    </message>
+    <message>
+        <source>Caught. The cattle dealers thank you with a purse of their own.</source>
+        <translation>أُمسك به. تجار الماشية يشكرونك بكيس من مالهم.</translation>
+    </message>
+    <message>
+        <source>Caught. The stallholders pay up, and one of them even smiles.</source>
+        <translation>أُمسك به. أصحاب الأكشاك يدفعون، وأحدهم يبتسم أيضًا.</translation>
+    </message>
+    <message>
+        <source>Delivered. The Council pays its messengers better than its generals.</source>
+        <translation>سُلّمت. المجلس يدفع لسعاته أكثر مما يدفع لقواده.</translation>
+    </message>
+    <message>
+        <source>He has seen you. Run him down!</source>
+        <translation>لقد رآك. الحق به!</translation>
+    </message>
+    <message>
+        <source>He slipped into the crowd. He will be back at it soon.</source>
+        <translation>اختفى بين الناس. سيعود إلى فعلته قريبًا.</translation>
+    </message>
+    <message>
+        <source>Letter in hand. Get it up to the Byrsa while it is still news.</source>
+        <translation>الرسالة في يدك. أوصلها إلى بيرصا قبل أن تفقد قيمتها.</translation>
+    </message>
+    <message>
+        <source>Letter in hand. Run it to the Forum before the Senate rises.</source>
+        <translation>الرسالة في يدك. أوصلها إلى الفوروم قبل أن ينفضّ مجلس الشيوخ.</translation>
+    </message>
+    <message>
+        <source>Old news now. Another runner is on his way to the agora.</source>
+        <translation>صارت أخبارًا قديمة. ساعٍ آخر في طريقه إلى الساحة.</translation>
+    </message>
+    <message>
+        <source>Somebody hid a hunting bow on the temple roof by the quay. Climb up and take it.</source>
+        <translation>أخفى أحدهم قوس صيد على سطح المعبد عند الرصيف. تسلّق وخذه.</translation>
+    </message>
+    <message>
+        <source>Stop, thief!</source>
+        <translation>أمسكوا اللص!</translation>
+    </message>
+    <message>
+        <source>The Senate has gone to dinner. The clerk will write another.</source>
+        <translation>ذهب مجلس الشيوخ إلى العشاء. سيكتب الكاتب رسالة أخرى.</translation>
+    </message>
+    <message>
+        <source>The Senate has its letter. The clerk pays in gold and says nothing.</source>
+        <translation>وصلت الرسالة إلى مجلس الشيوخ. يدفع الكاتب ذهبًا ولا يقول شيئًا.</translation>
+    </message>
+    <message>
+        <source>The harbour clerk on the quay has a letter that cannot wait. Take it to the Forum.</source>
+        <translation>لدى كاتب الميناء على الرصيف رسالة لا تحتمل الانتظار. خذها إلى الفوروم.</translation>
+    </message>
+    <message>
+        <source>The smuggler will want that back. He can ask.</source>
+        <translation>سيرغب المهرّب في استعادته. فليطلبه.</translation>
+    </message>
+    <message>
+        <source>A name is called</source>
+        <translation>نودي باسم</translation>
+    </message>
+    <message>
+        <source>He answered. The dead have one more company.</source>
+        <translation>لقد أجاب. صار للموتى سرية أخرى.</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller</source>
+        <translation>منادي الأسماء</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller has come for Fabius.</source>
+        <translation>جاء منادي الأسماء من أجل فابيوس.</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller lies down at last. No more names tonight.</source>
+        <translation>رقد منادي الأسماء أخيرًا. لا أسماء أخرى الليلة.</translation>
+    </message>
+    <message>
+        <source>The dead call one of your fallen. Reach the body before he answers.</source>
+        <translation>ينادي الموتى أحد قتلاك. ابلغ الجثة قبل أن يجيب.</translation>
+    </message>
+    <message>
+        <source>Two fires. They&apos;ve got fever up there. Raiders cook breakfast too: ride ahead, look for their smoke, and shout to the drivers if you want them to wait.</source>
+        <translation>ناران. لديهم حمّى هناك في الأعلى. والمغيرون يطبخون فطورهم أيضًا: تقدّم القافلة، وابحث عن دخانهم، ونادِ السائقين إن أردتهم أن ينتظروا.</translation>
+    </message>
+    <message>
+        <source>You close his eyes. He keeps silent.</source>
+        <translation>تغمض عينيه. يبقى صامتًا.</translation>
+    </message>
+    <message>
+        <source>I can see the gates from here. Keep a shield on each side of the road.</source>
+        <translation>أرى البوابات من هنا. أبقوا ترسًا على كل جانب من الطريق.</translation>
+    </message>
+    <message>
+        <source>Only Fabius can put him down. Your men barely scratch him.</source>
+        <translation>وحده فابيوس يستطيع صرعه. رجالك بالكاد يخدشونه.</translation>
+    </message>
+    <message>
+        <source>He shuts the book and is gone. He has not finished the page.</source>
+        <translation>يطوي الكتاب ويختفي. لم يُنهِ الصفحة بعد.</translation>
     </message>
 </context>
 <context>
@@ -14534,10 +14801,6 @@ Right-click to cancel.</source>
         <translation>المعالجون في الميدان أو قيد التدريب: %1 / %2</translation>
     </message>
     <message>
-        <source>Select a philosopher to research building upgrades.</source>
-        <translation>اختر فيلسوفًا لبحث سبل تطوير المباني.</translation>
-    </message>
-    <message>
         <source>Reserve %1 / %2</source>
         <translation>الاحتياطي %1 / %2</translation>
     </message>
@@ -14596,6 +14859,10 @@ Right-click to cancel.</source>
     <message>
         <source>Select a philosopher to start research.</source>
         <translation>اختر فيلسوفًا لبدء البحث.</translation>
+    </message>
+    <message>
+        <source>Researches building upgrades. Hurls thunderbolts when ordered to attack.</source>
+        <translation>يبحث في ترقيات المباني. يقذف الصواعق عند أمره بالهجوم.</translation>
     </message>
 </context>
 <context>
@@ -15802,6 +16069,21 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>RpgChampionBar</name>
+    <message>
+        <source>SLAIN</source>
+        <translation>قُتل</translation>
+    </message>
+    <message>
+        <source>GUARD BROKEN</source>
+        <translation>انكسر الدفاع</translation>
+    </message>
+    <message>
+        <source>STAGGERED</source>
+        <translation>يترنح</translation>
+    </message>
+</context>
+<context>
     <name>RpgEquipmentPanel</name>
     <message>
         <source>Already in hand.</source>
@@ -15974,10 +16256,6 @@ Right-click to cancel.</source>
         <translation>ضربة</translation>
     </message>
     <message>
-        <source>Heavy</source>
-        <translation>ثقيلة</translation>
-    </message>
-    <message>
         <source>Guard</source>
         <translation>صدّ</translation>
     </message>
@@ -16034,20 +16312,8 @@ Right-click to cancel.</source>
         <translation>لا هدف في المتناول</translation>
     </message>
     <message>
-        <source>Move</source>
-        <translation>تحرك</translation>
-    </message>
-    <message>
         <source>Draw, release to shoot</source>
         <translation>اسحب ثم أفلت للرمي</translation>
-    </message>
-    <message>
-        <source>Swap weapon</source>
-        <translation>تبديل السلاح</translation>
-    </message>
-    <message>
-        <source>Pause</source>
-        <translation>إيقاف مؤقت</translation>
     </message>
     <message>
         <source>Winded</source>
@@ -16056,14 +16322,6 @@ Right-click to cancel.</source>
     <message>
         <source>Stamina</source>
         <translation>التحمل</translation>
-    </message>
-    <message>
-        <source>Lock on</source>
-        <translation>تثبيت الهدف</translation>
-    </message>
-    <message>
-        <source>Equipment</source>
-        <translation>العتاد</translation>
     </message>
     <message>
         <source>Guard broken</source>
@@ -16146,16 +16404,8 @@ Right-click to cancel.</source>
         <translation>عَدْو</translation>
     </message>
     <message>
-        <source>Tap to jump or climb</source>
-        <translation>اضغط للقفز أو التسلّق</translation>
-    </message>
-    <message>
         <source>Hold %1</source>
         <translation>اضغط مطوّلًا على %1</translation>
-    </message>
-    <message>
-        <source>Move to vault or leap between roofs</source>
-        <translation>تحرّك لتخطّي الحواجز أو القفز بين الأسطح</translation>
     </message>
     <message>
         <source>Steer away to jump off</source>
@@ -16196,6 +16446,22 @@ Right-click to cancel.</source>
     <message>
         <source>+%1 XP</source>
         <translation>+%1 خبرة</translation>
+    </message>
+    <message>
+        <source>Climb</source>
+        <translation>تسلّق</translation>
+    </message>
+    <message>
+        <source>Vault</source>
+        <translation>اقفز فوقه</translation>
+    </message>
+    <message>
+        <source>Run and leap across</source>
+        <translation>اركض واقفز إلى الجهة الأخرى</translation>
+    </message>
+    <message>
+        <source>Camp smoke</source>
+        <translation>دخان مخيّم</translation>
     </message>
 </context>
 <context>
@@ -16263,6 +16529,10 @@ Right-click to cancel.</source>
     <message>
         <source>You need a marketplace on your side to trade.</source>
         <translation>تحتاج إلى سوق يملكه جيشك لتتمكّن من التجارة.</translation>
+    </message>
+    <message>
+        <source>You are not hurt</source>
+        <translation>لست مصابًا</translation>
     </message>
 </context>
 <context>
@@ -17561,8 +17831,8 @@ Right-click to cancel.</source>
         <translation>تقف فرقة كشافة رومانية خلف خيامك مباشرة؛ تحدد الخريطة المصغرة الأعداء بالأحمر. انقر بالزر الأيمن على عدو لمهاجمته، أو اضغط هجوم ثم انقر على الهدف. وبينما تقاتل قواتك، تتابع لوحة الهدف فوق شبكة الأوامر صحة العدو.</translation>
     </message>
     <message>
-        <source>Wood pays for nearly everything. Select a builder, press Collect and click a pine tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
-        <translation>الخشب يدفع ثمن كل شيء تقريبًا. اختر بنّاءً، واضغط جمع، ثم انقر على شجرة صنوبر. يقطعها البنّاء ويحمل الجذوع إلى ساحة الحجر بجوار ثكنتك، ولا يرتفع عداد الخشب في الشريط العلوي إلا عندما تُفرَّغ الحمولة هناك. الجمع التلقائي يُبقي البنّاء يعمل من تلقاء نفسه في أقرب المواقع.</translation>
+        <source>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
+        <translation>الخشب يدفع ثمن كل شيء تقريبًا. اختر بنّاءً، واضغط جمع، ثم انقر على شجرة. يقطعها البنّاء ويحمل الجذوع إلى ساحة الحجر بجوار ثكنتك، ولا يرتفع عداد الخشب في الشريط العلوي إلا عندما تُفرَّغ الحمولة هناك. الجمع التلقائي يُبقي البنّاء يعمل من تلقاء نفسه في أقرب المواقع.</translation>
     </message>
     <message>
         <source>Boulders yield stone for buildings and towers; ore seams yield iron for blades and armour. Both are hauled to the same barracks yard, which fills up as your stores grow. Gold comes with the camp and from trade at a marketplace. Set one builder on the boulders and another on the ore.</source>
@@ -17994,6 +18264,10 @@ Right-click to cancel.</source>
     <message>
         <source>Wolf</source>
         <translation>ذئب</translation>
+    </message>
+    <message>
+        <source>Monkey</source>
+        <translation>قرد</translation>
     </message>
     <message>
         <source>Unknown Troop</source>
@@ -18580,20 +18854,28 @@ Right-click to cancel.</source>
         <translation>فيلسوف</translation>
     </message>
     <message>
-        <source>Building research</source>
-        <translation>بحوث المباني</translation>
-    </message>
-    <message>
         <source>For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself.</source>
         <translation>عند حكماء البحر المتوسط في العصور القديمة، كان البحث عن سبل العيش الكريم يبدأ من المدينة نفسها.</translation>
     </message>
     <message>
-        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time.</source>
-        <translation>اختر فيلسوفًا لدراسة الإسكان أو البناء بالحجر. يمكن لفيلسوفين العمل على مشروعين مختلفين في الوقت نفسه.</translation>
+        <source>Building research, thunderbolts</source>
+        <translation>أبحاث المباني والصواعق</translation>
     </message>
     <message>
-        <source>Unarmed. Keep scholars behind your lines while they work.</source>
-        <translation>أعزل. أبقِ العلماء خلف خطوطك أثناء عملهم.</translation>
+        <source>Calls lightning onto the target. Everyone close to the strike is hurt and moves at half speed for a moment.</source>
+        <translation>يستدعي صاعقة على الهدف. يُصاب كل من هو قريب من الضربة ويتحرك بنصف سرعته للحظات.</translation>
+    </message>
+    <message>
+        <source>He never starts a fight, casts slowly, and cannot fight hand to hand. Keep scholars behind your lines.</source>
+        <translation>لا يبدأ القتال أبدًا، ويلقي تعاويذه ببطء، ولا يستطيع القتال بالأيدي. أبقِ العلماء خلف صفوفك.</translation>
+    </message>
+    <message>
+        <source>Thunderbolt</source>
+        <translation>الصاعقة</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
+        <translation>اختر فيلسوفًا لدراسة الإسكان أو البناء بالحجر. يمكن لفيلسوفين العمل على مشروعين مختلفين في الوقت نفسه. مُره بالهجوم فيستدعي صاعقة تؤذي وتبطئ كل من حول الهدف.</translation>
     </message>
 </context>
 <context>

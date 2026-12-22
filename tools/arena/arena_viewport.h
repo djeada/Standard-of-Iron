@@ -19,6 +19,7 @@
 #include <optional>
 #include <vector>
 
+#include "app/commander/commander_finishing_blow.h"
 #include "arena_casting.h"
 #include "arena_feedback.h"
 #include "arena_presentation_clock.h"
@@ -285,6 +286,8 @@ public:
   scenario_army_center(int owner, float home_radius) const -> std::optional<QVector3D>;
 
   [[nodiscard]] auto rpg_commander_status() const -> QVariantMap;
+  // The driven commander's blows and the health on both sides, or empty.
+  [[nodiscard]] auto duel_sample() const -> QJsonObject;
 
   [[nodiscard]] auto project_to_capture(const QVector3D& world,
                                         const QSize& frame_size,
@@ -577,6 +580,7 @@ private:
   std::unique_ptr<Game::Systems::PickingService> m_picking_service;
   std::unique_ptr<CommanderControlController> m_rpg_commander_controller;
   Engine::Core::EntityID m_rpg_commander_id{0};
+  App::Core::CommanderFinishingBlow m_finishing_blow;
   bool m_rpg_interactive{false};
   float m_rpg_trace_accumulator{0.0F};
   bool m_rpg_mouse_captured{false};

@@ -1189,6 +1189,38 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Hanão, o fornecedor</translation>
     </message>
     <message>
+        <source>Sapanibal the bowyer</source>
+        <translation>Sapanibal, a arqueira</translation>
+    </message>
+    <message>
+        <source>Horn, sinew and a year of patience. Draw it before you haggle.</source>
+        <translation>Chifre, tendão e um ano de paciência. Puxe a corda antes de pechinchar.</translation>
+    </message>
+    <message>
+        <source>Gisco the cutler</source>
+        <translation>Giscão, o cuteleiro</translation>
+    </message>
+    <message>
+        <source>Ground this morning, general. Mind your thumb.</source>
+        <translation>Afiadas hoje de manhã, general. Cuidado com o polegar.</translation>
+    </message>
+    <message>
+        <source>Arishat the spear-seller</source>
+        <translation>Arishat, a vendedora de lanças</translation>
+    </message>
+    <message>
+        <source>Straight ash and Iberian iron. Throw one and you will buy three.</source>
+        <translation>Freixo reto e ferro ibérico. Arremesse uma e vai comprar três.</translation>
+    </message>
+    <message>
+        <source>Bomilcar the trader</source>
+        <translation>Bomílcar, o mercador</translation>
+    </message>
+    <message>
+        <source>Everything the harbour lands crosses my table first.</source>
+        <translation>Tudo o que o porto desembarca passa primeiro pela minha mesa.</translation>
+    </message>
+    <message>
         <source>Lucius the armourer</source>
         <translation>Lúcio, o armeiro</translation>
     </message>
@@ -1199,6 +1231,30 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>Try the balance, commander. The Gauls put their reach to good use.</source>
         <translation>Experimente o equilíbrio, comandante. Os gauleses sabem aproveitar o alcance de suas armas.</translation>
+    </message>
+    <message>
+        <source>Field dressing</source>
+        <translation>Curativo de campanha</translation>
+    </message>
+    <message>
+        <source>Clean linen, honey and vinegar. Heals half your health on the spot.</source>
+        <translation>Linho limpo, mel e vinagre. Cura metade da sua vida na hora.</translation>
+    </message>
+    <message>
+        <source>Bronze shield rim</source>
+        <translation>Aro de bronze para escudo</translation>
+    </message>
+    <message>
+        <source>Hammered onto your shield while you wait. Your guard holds a quarter longer before it breaks.</source>
+        <translation>Martelado no seu escudo enquanto você espera. Sua guarda aguenta um quarto a mais antes de quebrar.</translation>
+    </message>
+    <message>
+        <source>Light campaign cloak</source>
+        <translation>Capa leve de campanha</translation>
+    </message>
+    <message>
+        <source>Half the weight of the parade one. A quarter more stamina.</source>
+        <translation>Metade do peso da capa de desfile. Um quarto a mais de fôlego.</translation>
     </message>
 </context>
 <context>
@@ -1234,6 +1290,10 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>No squads within earshot</source>
         <translation>Nenhum esquadrão ao alcance da voz</translation>
+    </message>
+    <message>
+        <source>%1 The drivers answer.</source>
+        <translation>%1 Os carroceiros respondem.</translation>
     </message>
 </context>
 <context>
@@ -3390,6 +3450,66 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <source>Scatter and come again!</source>
         <translation>Dispersem e voltem!</translation>
     </message>
+    <message>
+        <source>The Shield of Rome</source>
+        <translation>O Escudo de Roma</translation>
+    </message>
+    <message>
+        <source>Hammer of Carthage</source>
+        <translation>O Martelo de Cartago</translation>
+    </message>
+    <message>
+        <source>The Sword of Rome</source>
+        <translation>A Espada de Roma</translation>
+    </message>
+    <message>
+        <source>Master of the Libyan Spears</source>
+        <translation>Senhor das Lanças Líbias</translation>
+    </message>
+    <message>
+        <source>The Thunderbolt&apos;s Brother</source>
+        <translation>Irmão do Raio</translation>
+    </message>
+    <message>
+        <source>The Terror of Rome</source>
+        <translation>O Terror de Roma</translation>
+    </message>
+    <message>
+        <source>The Consul Who Would Not Wait</source>
+        <translation>O Cônsul que Não Quis Esperar</translation>
+    </message>
+    <message>
+        <source>Consul of the People</source>
+        <translation>Cônsul do Povo</translation>
+    </message>
+    <message>
+        <source>Consul of the Great Host</source>
+        <translation>Cônsul do Grande Exército</translation>
+    </message>
+    <message>
+        <source>The Consul Who Would Not Flee</source>
+        <translation>O Cônsul que Não Quis Fugir</translation>
+    </message>
+    <message>
+        <source>The Ambush at the Trebia</source>
+        <translation>A Emboscada do Trébia</translation>
+    </message>
+    <message>
+        <source>Lord of the Numidian Horse</source>
+        <translation>Senhor dos Cavaleiros Númidas</translation>
+    </message>
+    <message>
+        <source>He Who Crossed the Rhone</source>
+        <translation>Aquele que Cruzou o Ródano</translation>
+    </message>
+    <message>
+        <source>Breaker of the Roman Horse</source>
+        <translation>Flagelo da Cavalaria Romana</translation>
+    </message>
+    <message>
+        <source>King of the Riders</source>
+        <translation>Rei dos Cavaleiros</translation>
+    </message>
 </context>
 <context>
     <name>CompletedDifficultyChip</name>
@@ -3770,6 +3890,14 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>%1 left · %2 needed</source>
         <translation>Restam %1 · Mínimo %2</translation>
+    </message>
+    <message>
+        <source>Halted · call the advance to roll on</source>
+        <translation>Parado · ordene o avanço para seguir</translation>
+    </message>
+    <message>
+        <source>At a trot · the axles are wearing</source>
+        <translation>A trote · os eixos estão se gastando</translation>
     </message>
 </context>
 <context>
@@ -4356,6 +4484,17 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
 </context>
 <context>
+    <name>ErrandTracker</name>
+    <message>
+        <source>City errand</source>
+        <translation>Tarefa na cidade</translation>
+    </message>
+    <message>
+        <source>Bonus</source>
+        <translation>Bônus</translation>
+    </message>
+</context>
+<context>
     <name>FactionTheme</name>
     <message>
         <source>Standard</source>
@@ -4806,18 +4945,6 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>%1°</translation>
     </message>
     <message>
-        <source>Drag to face the unit · Release to move it</source>
-        <translation>Arraste para orientar a unidade · Solte para movê-la</translation>
-    </message>
-    <message>
-        <source>Wheel to turn · Esc to cancel</source>
-        <translation>Roda para girar · Esc para cancelar</translation>
-    </message>
-    <message>
-        <source>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</source>
-        <translation>Roda para girar · Ctrl+roda para profundidade · Esc para cancelar</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Right-click or Esc to cancel</source>
         <translation>Roda para girar · Clique direito ou Esc para cancelar</translation>
     </message>
@@ -4880,10 +5007,6 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>Chevrons mark the front of each unit.</source>
         <translation>Marcas em V indicam a frente de cada unidade.</translation>
-    </message>
-    <message>
-        <source>1–0 to choose · Drag to face · Release to deploy</source>
-        <translation>1–0 para escolher · Arraste para orientar · Solte para posicionar</translation>
     </message>
     <message>
         <source>Click to move or drag to set facing</source>
@@ -7018,14 +7141,6 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
         <translation>Os botões no canto superior esquerdo pausam a batalha e definem a velocidade, de metade até o quádruplo; a barra de espaço também pausa, e + e - percorrem as velocidades. A velocidade ativa continua destacada durante a pausa e pode ser alterada ali. Mova a câmera com as setas ou WASD, ou empurre o mouse até a borda da tela; role ou use PgUp e PgDown para o zoom, Q e E para girar, Ctrl com as setas para cima e para baixo para inclinar; Home volta ao seu acampamento e Seguir mantém a câmera na sua seleção. Tudo isso pode ser reatribuído em Configurações › Controles, onde cada comando de câmera diz o que faz.</translation>
     </message>
     <message>
-        <source>Right-click the ground to move, right-click an enemy to attack. Hold the right button and drag before releasing to choose the way the troops will face: one unit turns to face where you drag, several units are placed in formation facing it. The command grid offers Attack, Guard, Patrol, Hold, Stop and the builder and commander orders. A marker shows where troops are going and the banner above the grid confirms each order - or explains why it was refused.</source>
-        <translation>Clique direito no chão para mover, clique direito em um inimigo para atacar. Segure o botão direito e arraste antes de soltar para escolher a direção que as tropas vão encarar: uma unidade gira para onde você arrasta, várias unidades são posicionadas em formação voltadas para lá. A grade de comandos oferece Atacar, Guarda, Patrulha, Manter, Parar e as ordens de construtor e comandante. Um marcador mostra para onde as tropas vão e a faixa acima da grade confirma cada ordem – ou explica por que foi recusada.</translation>
-    </message>
-    <message>
-        <source>Spearmen hold a line, archers punish from behind it, cavalry breaks flanks, healers mend nearby wounded on their own. Right-click and drag with several units selected to deploy them in a formation that faces the drag; the Formation order opens the same planner where they stand. Run trades stamina for speed.</source>
-        <translation>Lanceiros seguram uma linha, arqueiros castigam por trás dela, a cavalaria rompe flancos, curandeiros tratam os feridos próximos por conta própria. Com várias unidades selecionadas, clique com o direito e arraste para posicioná-las em uma formação voltada para o arrasto; a ordem Formação abre o mesmo planejador onde elas estão. Correr troca vigor por velocidade.</translation>
-    </message>
-    <message>
         <source>Guard - hold a spot</source>
         <translation>Guarda — manter um ponto</translation>
     </message>
@@ -7160,6 +7275,14 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
     <message>
         <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</source>
         <translation>Escolha Guarda e clique no ponto que deseja defender. A maioria das tropas persegue inimigos próximos e volta ao posto. Os espadachins romanos adotam a formação Testudo com os escudos sobre a cabeça. Os cartagineses formam uma Muralha de Escudos mais rápida, sem cobertura por cima. Volte a tropa para os arqueiros e clique com o botão direito para marchar com os escudos erguidos. Ambas as formações marcham mais devagar e causam menos dano corpo a corpo. Pressione Guarda novamente para abrir as fileiras. Ao lado do valor do dano, Com escudo indica que a formação reduziu o dano sofrido. Exposto indica que ela aumentou o dano.</translation>
+    </message>
+    <message>
+        <source>Right-click the ground to move your troops there. Double-right-click to run, or right-click an enemy to attack. A marker shows the destination. The banner above the command grid confirms the order or explains why it was refused.</source>
+        <translation>Clique direito no chão para mover suas tropas até lá. Clique direito duas vezes para correr, ou clique direito em um inimigo para atacar. Um marcador mostra o destino. A faixa acima da grade de comandos confirma a ordem ou explica por que foi recusada.</translation>
+    </message>
+    <message>
+        <source>Select troops, then choose Formation or press %1 to open the planner. Left-click to deploy or drag with the left button to draw the front line. For one troop, drag in the direction it should face. Right-click or press Esc to cancel. A deployed army keeps its shape when you move it together.</source>
+        <translation>Selecione tropas e escolha Formação, ou pressione %1 para abrir o planejador. Clique com o esquerdo para posicionar, ou arraste com o botão esquerdo para traçar a linha de frente. Com uma única tropa, arraste na direção que ela deve encarar. Clique com o direito ou pressione Esc para cancelar. Um exército posicionado mantém a forma quando você o move junto.</translation>
     </message>
 </context>
 <context>
@@ -9690,6 +9813,14 @@ para ver a prévia</translation>
         <source>%1 wagon lost.</source>
         <translation>Perdemos a carroça de %1.</translation>
     </message>
+    <message>
+        <source>Raider camp found! Their riders will wait all day for the horn.</source>
+        <translation>Acampamento inimigo encontrado! Os cavaleiros deles vão esperar a trompa o dia todo.</translation>
+    </message>
+    <message>
+        <source>Raider camp found! They come for you, not the wagons.</source>
+        <translation>Acampamento inimigo encontrado! Eles vêm atrás de você, não das carroças.</translation>
+    </message>
 </context>
 <context>
     <name>MissionDeadline</name>
@@ -10466,10 +10597,6 @@ para ver a prévia</translation>
         <translation>Vire o acampamento romano mais próximo antes que a cavalaria volte.</translation>
     </message>
     <message>
-        <source>Break all five columns. The ford is held when the last of them is dead in front of it, and not one column sooner.</source>
-        <translation>Quebre as cinco colunas. O vau está seguro quando a última delas cair diante dele, e nem uma coluna antes.</translation>
-    </message>
-    <message>
         <source>Five columns and the ford still ours. Count the men twice and do not write the number down until morning; it is always worse in the dark and always worse again in daylight.</source>
         <translation>Cinco colunas e o vau ainda é nosso. Conte os homens duas vezes e não anote o número até de manhã; no escuro é sempre pior, e à luz do dia pior ainda.</translation>
     </message>
@@ -10524,10 +10651,6 @@ para ver a prévia</translation>
     <message>
         <source>The spur splits them for us, which is the only kindness this ground offers. Cart gate west, goat path east, and they only meet where we are standing. You cannot hold both mouths. Pick one, hold it, and move when the horns tell you to.</source>
         <translation>O esporão os separa por nós, que é a única gentileza que este terreno oferece. Portão de carroças a oeste, trilha de cabras a leste, e eles só se encontram onde estamos. Você não segura as duas bocas. Escolha uma, segure-a e mova-se quando as trompas mandarem.</translation>
-    </message>
-    <message>
-        <source>Cut and carry home eight hundred of timber and two hundred and ten of stone. The near stand was stripped bare; the deep pines and the east screen are the only timber left standing.</source>
-        <translation>Corte e traga para casa oitocentos de madeira e duzentos e dez de pedra. O bosque próximo foi raspado; os pinheiros fundos e a cortina leste são a única madeira ainda de pé.</translation>
     </message>
     <message>
         <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
@@ -11718,10 +11841,6 @@ para ver a prévia</translation>
         <translation>Seus homens também estão morrendo. Cada um deles é um cartaginês que não precisarei perseguir de volta até a África.</translation>
     </message>
     <message>
-        <source>Break all four risings. The bridge is held when the last of the dead lies still on it.</source>
-        <translation>Rompa as quatro levas. A ponte estará segura quando o último dos mortos jazer imóvel sobre ela.</translation>
-    </message>
-    <message>
         <source>Hold the Sepulcher Bridge</source>
         <translation>Defenda a Ponte do Sepulcro</translation>
     </message>
@@ -12374,10 +12493,6 @@ para ver a prévia</translation>
         <translation>Segurem o santuário do cemitério. Chega de flechas para o Sepulcro.</translation>
     </message>
     <message>
-        <source>I can see the gates. Keep a shield on each side of the road. They&apos;ll come from both.</source>
-        <translation>Já vejo os portões. Escudos dos dois lados da estrada. Eles virão de ambos.</translation>
-    </message>
-    <message>
         <source>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</source>
         <translation>Conheço essa voz na estalagem. Defendam o pátio. Se os mortos chamarem seu nome, fiquem calados.</translation>
     </message>
@@ -12474,10 +12589,6 @@ para ver a prévia</translation>
         <translation>Esses arqueiros ainda obedecem a ordens. Descubram quem está dando as ordens.</translation>
     </message>
     <message>
-        <source>Two fires. They&apos;ve got fever up there. Keep close to the wagons. The escort will follow.</source>
-        <translation>Duas fogueiras. Estão com febre lá em cima. Fiquem perto das carroças. A escolta vai acompanhar.</translation>
-    </message>
-    <message>
         <source>Two supply wagons lost. The garrison is on its own.</source>
         <translation>Perdemos duas carroças de suprimentos. A guarnição está por conta própria.</translation>
     </message>
@@ -12496,6 +12607,162 @@ para ver a prévia</translation>
     <message>
         <source>We&apos;re through! Anyone who can walk, come help us unload.</source>
         <translation>Conseguimos passar! Quem puder andar, venha ajudar a descarregar!</translation>
+    </message>
+    <message>
+        <source>Break all five columns at the ford.</source>
+        <translation>Destrua as cinco colunas no vau.</translation>
+    </message>
+    <message>
+        <source>Break all four risings on the bridge.</source>
+        <translation>Derrote os quatro levantes na ponte.</translation>
+    </message>
+    <message>
+        <source>Bring home 800 timber and 210 stone.</source>
+        <translation>Traga para casa 800 de madeira e 210 de pedra.</translation>
+    </message>
+    <message>
+        <source>Hastati skirmishers</source>
+        <translation>Escaramuçadores dos hastati</translation>
+    </message>
+    <message>
+        <source>Scipio&apos;s javelins</source>
+        <translation>Os dardos de Cipião</translation>
+    </message>
+    <message>
+        <source>The velites come out</source>
+        <translation>Os vélites avançam</translation>
+    </message>
+    <message>
+        <source>A bow among the tiles</source>
+        <translation>Um arco entre as telhas</translation>
+    </message>
+    <message>
+        <source>A cutpurse is working the Forum Boarium. Find him before he finds another purse.</source>
+        <translation>Um batedor de carteiras ronda o Fórum Boário. Encontre-o antes que ele encontre outra bolsa.</translation>
+    </message>
+    <message>
+        <source>A fine bow, and only a little rained on.</source>
+        <translation>Um belo arco, e só um pouco molhado de chuva.</translation>
+    </message>
+    <message>
+        <source>A letter for the Byrsa</source>
+        <translation>Uma carta para a Birsa</translation>
+    </message>
+    <message>
+        <source>A letter for the Curia</source>
+        <translation>Uma carta para a Cúria</translation>
+    </message>
+    <message>
+        <source>A runner has collapsed in the agora with a letter for the citadel. Finish his run.</source>
+        <translation>Um mensageiro desabou na ágora com uma carta para a cidadela. Termine a corrida dele.</translation>
+    </message>
+    <message>
+        <source>A smuggler left a war bow on a roof above the harbour street. Climb up and take it.</source>
+        <translation>Um contrabandista deixou um arco de guerra num telhado sobre a rua do porto. Suba e pegue-o.</translation>
+    </message>
+    <message>
+        <source>A thief is robbing the stalls of the bazaar. Put a stop to him.</source>
+        <translation>Um ladrão está roubando as barracas do bazar. Dê um fim nisso.</translation>
+    </message>
+    <message>
+        <source>Caught. The cattle dealers thank you with a purse of their own.</source>
+        <translation>Pego. Os negociantes de gado agradecem com uma bolsa deles.</translation>
+    </message>
+    <message>
+        <source>Caught. The stallholders pay up, and one of them even smiles.</source>
+        <translation>Pego. Os feirantes pagam, e um deles até sorri.</translation>
+    </message>
+    <message>
+        <source>Delivered. The Council pays its messengers better than its generals.</source>
+        <translation>Entregue. O Conselho paga melhor os mensageiros que os generais.</translation>
+    </message>
+    <message>
+        <source>He has seen you. Run him down!</source>
+        <translation>Ele viu você. Alcance-o!</translation>
+    </message>
+    <message>
+        <source>He slipped into the crowd. He will be back at it soon.</source>
+        <translation>Ele sumiu na multidão. Logo estará de volta.</translation>
+    </message>
+    <message>
+        <source>Letter in hand. Get it up to the Byrsa while it is still news.</source>
+        <translation>Carta em mãos. Leve-a até a Birsa enquanto ainda é novidade.</translation>
+    </message>
+    <message>
+        <source>Letter in hand. Run it to the Forum before the Senate rises.</source>
+        <translation>Carta em mãos. Leve-a ao Fórum antes que o Senado encerre a sessão.</translation>
+    </message>
+    <message>
+        <source>Old news now. Another runner is on his way to the agora.</source>
+        <translation>Agora é notícia velha. Outro mensageiro está a caminho da ágora.</translation>
+    </message>
+    <message>
+        <source>Somebody hid a hunting bow on the temple roof by the quay. Climb up and take it.</source>
+        <translation>Alguém escondeu um arco de caça no telhado do templo junto ao cais. Suba e pegue-o.</translation>
+    </message>
+    <message>
+        <source>Stop, thief!</source>
+        <translation>Pega ladrão!</translation>
+    </message>
+    <message>
+        <source>The Senate has gone to dinner. The clerk will write another.</source>
+        <translation>O Senado foi jantar. O escrivão vai redigir outra.</translation>
+    </message>
+    <message>
+        <source>The Senate has its letter. The clerk pays in gold and says nothing.</source>
+        <translation>O Senado recebeu a carta. O escrivão paga em ouro e não diz nada.</translation>
+    </message>
+    <message>
+        <source>The harbour clerk on the quay has a letter that cannot wait. Take it to the Forum.</source>
+        <translation>O escrivão do porto, no cais, tem uma carta que não pode esperar. Leve-a ao Fórum.</translation>
+    </message>
+    <message>
+        <source>The smuggler will want that back. He can ask.</source>
+        <translation>O contrabandista vai querer isso de volta. Ele que peça.</translation>
+    </message>
+    <message>
+        <source>A name is called</source>
+        <translation>Um nome é chamado</translation>
+    </message>
+    <message>
+        <source>He answered. The dead have one more company.</source>
+        <translation>Ele respondeu. Os mortos têm mais uma companhia.</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller</source>
+        <translation>O Chamador de Nomes</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller has come for Fabius.</source>
+        <translation>O Chamador de Nomes veio buscar Fábio.</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller lies down at last. No more names tonight.</source>
+        <translation>O Chamador de Nomes enfim se deita. Chega de nomes esta noite.</translation>
+    </message>
+    <message>
+        <source>The dead call one of your fallen. Reach the body before he answers.</source>
+        <translation>Os mortos chamam um dos seus caídos. Chegue ao corpo antes que ele responda.</translation>
+    </message>
+    <message>
+        <source>Two fires. They&apos;ve got fever up there. Raiders cook breakfast too: ride ahead, look for their smoke, and shout to the drivers if you want them to wait.</source>
+        <translation>Duas fogueiras. Lá em cima estão com febre. Saqueadores também fazem o desjejum: vá na frente, procure a fumaça deles e grite para os carroceiros se quiser que esperem.</translation>
+    </message>
+    <message>
+        <source>You close his eyes. He keeps silent.</source>
+        <translation>Você fecha os olhos dele. Ele fica em silêncio.</translation>
+    </message>
+    <message>
+        <source>I can see the gates from here. Keep a shield on each side of the road.</source>
+        <translation>Daqui já vejo os portões. Mantenham um escudo de cada lado da estrada.</translation>
+    </message>
+    <message>
+        <source>Only Fabius can put him down. Your men barely scratch him.</source>
+        <translation>Só Fábio pode derrubá-lo. Seus homens mal o arranham.</translation>
+    </message>
+    <message>
+        <source>He shuts the book and is gone. He has not finished the page.</source>
+        <translation>Ele fecha o livro e some. A página não terminou.</translation>
     </message>
 </context>
 <context>
@@ -14506,10 +14773,6 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Curandeiros em campo ou em treinamento: %1 / %2</translation>
     </message>
     <message>
-        <source>Select a philosopher to research building upgrades.</source>
-        <translation>Selecione um filósofo para pesquisar melhorias nas construções.</translation>
-    </message>
-    <message>
         <source>Reserve %1 / %2</source>
         <translation>Reserva %1 / %2</translation>
     </message>
@@ -14568,6 +14831,10 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Select a philosopher to start research.</source>
         <translation>Selecione um filósofo para iniciar a pesquisa.</translation>
+    </message>
+    <message>
+        <source>Researches building upgrades. Hurls thunderbolts when ordered to attack.</source>
+        <translation>Pesquisa melhorias para construções. Lança raios quando recebe ordem de ataque.</translation>
     </message>
 </context>
 <context>
@@ -15774,6 +16041,21 @@ Clique com o botão direito para cancelar.</translation>
     </message>
 </context>
 <context>
+    <name>RpgChampionBar</name>
+    <message>
+        <source>SLAIN</source>
+        <translation>MORTO</translation>
+    </message>
+    <message>
+        <source>GUARD BROKEN</source>
+        <translation>GUARDA QUEBRADA</translation>
+    </message>
+    <message>
+        <source>STAGGERED</source>
+        <translation>ATORDOADO</translation>
+    </message>
+</context>
+<context>
     <name>RpgEquipmentPanel</name>
     <message>
         <source>Already in hand.</source>
@@ -15946,10 +16228,6 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Golpe</translation>
     </message>
     <message>
-        <source>Heavy</source>
-        <translation>Pesado</translation>
-    </message>
-    <message>
         <source>Guard</source>
         <translation>Guarda</translation>
     </message>
@@ -16006,20 +16284,8 @@ Clique com o botão direito para cancelar.</translation>
         <translation>NENHUM ALVO AO ALCANCE</translation>
     </message>
     <message>
-        <source>Move</source>
-        <translation>Mover</translation>
-    </message>
-    <message>
         <source>Draw, release to shoot</source>
         <translation>Puxe e solte para atirar</translation>
-    </message>
-    <message>
-        <source>Swap weapon</source>
-        <translation>Trocar arma</translation>
-    </message>
-    <message>
-        <source>Pause</source>
-        <translation>Pausar</translation>
     </message>
     <message>
         <source>Winded</source>
@@ -16028,14 +16294,6 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Stamina</source>
         <translation>Vigor</translation>
-    </message>
-    <message>
-        <source>Lock on</source>
-        <translation>Travar alvo</translation>
-    </message>
-    <message>
-        <source>Equipment</source>
-        <translation>Equipamento</translation>
     </message>
     <message>
         <source>Guard broken</source>
@@ -16118,16 +16376,8 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Correr</translation>
     </message>
     <message>
-        <source>Tap to jump or climb</source>
-        <translation>Toque para pular ou escalar</translation>
-    </message>
-    <message>
         <source>Hold %1</source>
         <translation>Segure %1</translation>
-    </message>
-    <message>
-        <source>Move to vault or leap between roofs</source>
-        <translation>Avance para saltar obstáculos ou pular entre telhados</translation>
     </message>
     <message>
         <source>Steer away to jump off</source>
@@ -16168,6 +16418,22 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>+%1 XP</source>
         <translation>+%1 XP</translation>
+    </message>
+    <message>
+        <source>Climb</source>
+        <translation>Escalar</translation>
+    </message>
+    <message>
+        <source>Vault</source>
+        <translation>Pular por cima</translation>
+    </message>
+    <message>
+        <source>Run and leap across</source>
+        <translation>Corra e salte para o outro lado</translation>
+    </message>
+    <message>
+        <source>Camp smoke</source>
+        <translation>Fumaça de acampamento</translation>
     </message>
 </context>
 <context>
@@ -16235,6 +16501,10 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>You need a marketplace on your side to trade.</source>
         <translation>Seu lado precisa de um mercado para negociar.</translation>
+    </message>
+    <message>
+        <source>You are not hurt</source>
+        <translation>Você não está ferido</translation>
     </message>
 </context>
 <context>
@@ -17529,8 +17799,8 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Um grupo de batedores romanos está logo além das suas tendas; o minimapa marca inimigos em vermelho. Clique com o botão direito em um inimigo para atacá-lo, ou pressione Atacar e clique no alvo. Enquanto suas tropas lutam, o painel de alvo acima da grade de comandos acompanha a saúde do inimigo.</translation>
     </message>
     <message>
-        <source>Wood pays for nearly everything. Select a builder, press Collect and click a pine tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
-        <translation>A madeira paga quase tudo. Selecione um construtor, pressione Coletar e clique em um pinheiro. O construtor o derruba, leva as toras ao pátio de pedra ao lado do seu quartel, e só quando a carga é deixada ali o contador de madeira na barra superior sobe. Coleta automática mantém um construtor trabalhando sozinho nos recursos mais próximos.</translation>
+        <source>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
+        <translation>A madeira paga quase tudo. Selecione um construtor, pressione Coletar e clique em uma árvore. O construtor a derruba, leva as toras ao pátio de pedra ao lado do seu quartel, e só quando a carga é deixada ali o contador de madeira na barra superior sobe. Coleta automática mantém um construtor trabalhando sozinho nos recursos mais próximos.</translation>
     </message>
     <message>
         <source>Boulders yield stone for buildings and towers; ore seams yield iron for blades and armour. Both are hauled to the same barracks yard, which fills up as your stores grow. Gold comes with the camp and from trade at a marketplace. Set one builder on the boulders and another on the ore.</source>
@@ -17958,6 +18228,10 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Wolf</source>
         <translation>Lobo</translation>
+    </message>
+    <message>
+        <source>Monkey</source>
+        <translation>Macaco</translation>
     </message>
     <message>
         <source>Unknown Troop</source>
@@ -18544,20 +18818,28 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Filósofo</translation>
     </message>
     <message>
-        <source>Building research</source>
-        <translation>Pesquisa de construções</translation>
-    </message>
-    <message>
         <source>For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself.</source>
         <translation>Para os sábios do Mediterrâneo antigo, a questão de como viver bem começava na própria cidade.</translation>
     </message>
     <message>
-        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time.</source>
-        <translation>Selecione um filósofo para estudar Habitação ou Alvenaria. Dois filósofos podem trabalhar em projetos diferentes ao mesmo tempo.</translation>
+        <source>Building research, thunderbolts</source>
+        <translation>Pesquisa de construções, raios</translation>
     </message>
     <message>
-        <source>Unarmed. Keep scholars behind your lines while they work.</source>
-        <translation>Sem armas. Mantenha os sábios atrás das suas linhas enquanto trabalham.</translation>
+        <source>Calls lightning onto the target. Everyone close to the strike is hurt and moves at half speed for a moment.</source>
+        <translation>Invoca um raio sobre o alvo. Todos perto do impacto sofrem dano e se movem à metade da velocidade por um momento.</translation>
+    </message>
+    <message>
+        <source>He never starts a fight, casts slowly, and cannot fight hand to hand. Keep scholars behind your lines.</source>
+        <translation>Nunca começa uma luta, conjura devagar e não luta corpo a corpo. Mantenha os sábios atrás das suas linhas.</translation>
+    </message>
+    <message>
+        <source>Thunderbolt</source>
+        <translation>Raio</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
+        <translation>Selecione um filósofo para estudar Habitação ou Alvenaria. Dois filósofos podem trabalhar em projetos diferentes ao mesmo tempo. Ordene um ataque e ele invoca um raio que fere e retarda todos em volta do alvo.</translation>
     </message>
 </context>
 <context>

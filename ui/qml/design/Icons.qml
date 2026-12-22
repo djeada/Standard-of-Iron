@@ -182,7 +182,8 @@ QtObject {
             "grave_priest": "grave_priest.png",
             "sheep": "sheep.png",
             "wall_ladder": "wall_ladder.png",
-            "wolf": "wolf.png"
+            "wolf": "wolf.png",
+            "monkey": "monkey.png"
         })
 
     readonly property var unitArtNeutral: ({
@@ -237,6 +238,7 @@ QtObject {
             "farm": "\u2618",
             "sheep": "\u2663",
             "wolf": "\u2660",
+            "monkey": "\u2663",
             "commander": "\u265B"
         })
 

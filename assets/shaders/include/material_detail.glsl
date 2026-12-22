@@ -10,6 +10,7 @@ const int k_material_wood = 2;
 const int k_material_cloth = 3;
 const int k_material_leather = 4;
 const int k_material_ceramic = 9;
+const int k_material_limewash = 7; // mineral that also wears, see basic_instanced.frag
 
 const float k_detail_cells_coarse = 4.0;
 const float k_detail_cells_mid = 16.0;

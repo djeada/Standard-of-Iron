@@ -369,6 +369,67 @@
       "description": "Keep the temples standing, Eshmun's on the Byrsa most of all. The Senate will forgive anything except a burned temple."
     }
   ],
+  "errands": [
+    {
+      "id": "rooftop_bow",
+      "name": "A bow among the tiles",
+      "brief": "A smuggler left a war bow on a roof above the harbour street. Climb up and take it.",
+      "done": "The smuggler will want that back. He can ask.",
+      "route": [
+        {
+          "x": 185.2,
+          "z": 143.5
+        }
+      ],
+      "height": 6.4,
+      "weapon": "hasdrubal_war_bow"
+    },
+    {
+      "id": "byrsa_letter",
+      "name": "A letter for the Byrsa",
+      "brief": "A runner has collapsed in the agora with a letter for the citadel. Finish his run.",
+      "started": "Letter in hand. Get it up to the Byrsa while it is still news.",
+      "late": "Old news now. Another runner is on his way to the agora.",
+      "done": "Delivered. The Council pays its messengers better than its generals.",
+      "route": [
+        {
+          "x": 109,
+          "z": 121
+        },
+        {
+          "x": -70,
+          "z": 30
+        }
+      ],
+      "seconds": 85,
+      "gold": 150
+    },
+    {
+      "id": "bazaar_thief",
+      "name": "Stop, thief!",
+      "brief": "A thief is robbing the stalls of the bazaar. Put a stop to him.",
+      "started": "He has seen you. Run him down!",
+      "late": "He slipped into the crowd. He will be back at it soon.",
+      "done": "Caught. The stallholders pay up, and one of them even smiles.",
+      "route": [
+        {
+          "x": 74,
+          "z": 88
+        },
+        {
+          "x": 92,
+          "z": 96
+        },
+        {
+          "x": 109,
+          "z": 121
+        }
+      ],
+      "seconds": 75,
+      "thief": true,
+      "gold": 150
+    }
+  ],
   "stages": [
     {
       "id": "man_the_triple_wall",

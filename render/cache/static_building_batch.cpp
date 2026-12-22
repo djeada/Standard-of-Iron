@@ -26,12 +26,6 @@ auto merges(const RenderArchetypeDraw& draw) -> bool {
          draws_with_basic_shader(draw.material);
 }
 
-auto max_axis_scale(const QMatrix4x4& world) -> float {
-  return std::max({world.column(0).toVector3D().length(),
-                   world.column(1).toVector3D().length(),
-                   world.column(2).toVector3D().length()});
-}
-
 auto transform_normal(const QMatrix4x4& model, const QVector3D& normal) -> QVector3D {
   QVector3D const c0 = model.column(0).toVector3D();
   QVector3D const c1 = model.column(1).toVector3D();
@@ -211,6 +205,12 @@ auto pack_building_instance(const RenderInstance& instance,
     entries[slot][3] = static_cast<float>(Render::classify_material_id(color));
   }
   return record;
+}
+
+auto max_axis_scale(const QMatrix4x4& world) -> float {
+  return std::max({world.column(0).toVector3D().length(),
+                   world.column(1).toVector3D().length(),
+                   world.column(2).toVector3D().length()});
 }
 
 void StaticBuildingBatch::begin_frame() {

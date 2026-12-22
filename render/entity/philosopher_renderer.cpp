@@ -11,6 +11,7 @@
 #include <string_view>
 #include <utility>
 
+#include "animation/clip_manifest.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/humanoid/asset/bind_skeleton.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
@@ -382,6 +383,9 @@ public:
     spec.debug_name = key;
     spec.scaling = Humanoid::k_support_proportion_profile.as_pipeline_scaling();
     spec.archetype_id = archetype;
+    // He hurls the bolt overarm, as Zeus does on the coins.
+    spec.animation_manifest.ranged_clip_override =
+        Animation::k_humanoid_javelin_throw_clip;
     set_visual_spec(spec);
   }
   void get_variant(const DrawContext& ctx,

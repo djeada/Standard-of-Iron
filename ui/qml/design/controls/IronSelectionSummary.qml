@@ -709,7 +709,6 @@ Design.IronPanel {
                     activity: root.inspected.activity || Design.ActivityIcons.defaultActivity
                     state_id: root.inspected.activityState || Design.ActivityIcons.defaultState
                     showLabel: true
-                    iconScale: 0.85
                 }
 
                 Column {
@@ -921,7 +920,6 @@ Design.IronPanel {
                     activity: root.groupActivity(root.groups[0])
                     state_id: root.groupActivityState(root.groups[0])
                     showLabel: true
-                    iconScale: 0.85
                 }
 
                 Column {

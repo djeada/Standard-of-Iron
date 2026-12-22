@@ -131,6 +131,8 @@ private:
   std::vector<StaticEmitter> m_static_emitters;
   std::unordered_map<std::uint64_t, float> m_entity_cooldowns;
   float m_global_emitter_cooldown = 1.5F;
+  float m_army_march_cooldown = 0.0F;
+  float m_cavalry_march_cooldown = 0.0F;
   std::uint32_t m_rng_state = 0x9E3779B9U;
 };
 

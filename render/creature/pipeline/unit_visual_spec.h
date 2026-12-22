@@ -46,6 +46,7 @@ enum class CreatureKind : std::uint8_t {
   Mounted = 3,
   Sheep = 4,
   Wolf = 5,
+  Monkey = 6,
 };
 
 using PaletteId = std::uint32_t;

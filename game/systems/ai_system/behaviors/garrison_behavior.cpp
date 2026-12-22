@@ -16,8 +16,7 @@ namespace Game::Systems::AI {
 namespace {
 
 auto is_engine(const ContactSnapshot& contact) -> bool {
-  return contact.spawn_type == Game::Units::SpawnType::Ram ||
-         contact.spawn_type == Game::Units::SpawnType::SiegeTower;
+  return Game::Units::is_siege_engine_spawn(contact.spawn_type);
 }
 
 auto within_sally_reach(const AISnapshot& snapshot, float x, float z) -> bool {
@@ -55,6 +54,8 @@ auto GarrisonBehavior::is_garrison_infantry(const EntitySnapshot& unit) -> bool 
   }
   switch (unit.spawn_type) {
   case Game::Units::SpawnType::Archer:
+  case Game::Units::SpawnType::Slinger:
+  case Game::Units::SpawnType::Velites:
   case Game::Units::SpawnType::HorseArcher:
   case Game::Units::SpawnType::Catapult:
   case Game::Units::SpawnType::Ballista:

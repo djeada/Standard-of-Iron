@@ -34,14 +34,62 @@ auto resolved_asset(const Render::Creature::Pipeline::UnitVisualSpec& spec)
                           : Render::Creature::Pipeline::k_invalid_creature_asset;
 }
 
+void append_civilian(std::vector<HumanoidPrewarmTarget>& out,
+                     Render::Creature::Pipeline::CreatureAssetId asset,
+                     bool carthage,
+                     Render::Creature::ArchetypeId archetype) {
+  if (archetype == Render::Creature::k_invalid_archetype) {
+    return;
+  }
+  append_target(out, asset, archetype);
+  if (carthage) {
+    append_target(out,
+                  asset,
+                  Render::Humanoid::facial_hair_body_archetype(
+                      archetype, FacialHairStyle::ShortBeard));
+  }
+  for (auto style : {HairStyle::Default, HairStyle::Braided, HairStyle::Wavy}) {
+    append_target(out,
+                  asset,
+                  Render::Humanoid::body_variant_archetype(
+                      archetype, Render::Humanoid::HumanoidBodyVariant::Woman, style));
+  }
+}
+
 void append_rig_targets(std::vector<HumanoidPrewarmTarget>& out,
                         const NationCivilianRig& rig) {
   if (!rig.valid()) {
     return;
   }
   auto const asset = resolved_asset(rig.spec);
-  append_target(out, asset, rig.idle);
-  append_target(out, asset, rig.working);
+  for (auto id : {rig.idle, rig.working, rig.armed}) {
+    if (id == Render::Creature::k_invalid_archetype) {
+      continue;
+    }
+    append_target(out, asset, id);
+    if (rig.healer || rig.carthage) {
+      append_target(out,
+                    asset,
+                    Render::Humanoid::facial_hair_body_archetype(
+                        id, FacialHairStyle::ShortBeard));
+    }
+    if (rig.carthage) {
+      append_target(
+          out,
+          asset,
+          Render::Humanoid::facial_hair_body_archetype(id, FacialHairStyle::FullBeard));
+      if (rig.healer) {
+        append_target(
+            out,
+            asset,
+            Render::Humanoid::facial_hair_body_archetype(id, FacialHairStyle::Goatee));
+        append_target(out,
+                      asset,
+                      Render::Humanoid::facial_hair_body_archetype(
+                          id, FacialHairStyle::MustacheAndBeard));
+      }
+    }
+  }
 }
 
 } // namespace
@@ -56,6 +104,16 @@ auto variant_table_prewarm_targets(const Render::Creature::Pipeline::UnitVisualS
   auto const asset = resolved_asset(spec);
 
   auto append_with_beards = [&](Render::Creature::ArchetypeId archetype) {
+    if (archetype == Render::Creature::k_invalid_archetype) {
+      return;
+    }
+    for (bool carthage : {false, true}) {
+      auto const& rig = nation_civilian_rig(carthage);
+      if (rig.valid() && spec.archetype_id == rig.idle) {
+        append_civilian(out, asset, carthage, archetype);
+        return;
+      }
+    }
     append_target(out, asset, archetype);
     for (auto const style : {FacialHairStyle::ShortBeard,
                              FacialHairStyle::FullBeard,
@@ -65,6 +123,7 @@ auto variant_table_prewarm_targets(const Render::Creature::Pipeline::UnitVisualS
           out, asset, Render::Humanoid::facial_hair_body_archetype(archetype, style));
     }
   };
+  append_with_beards(spec.archetype_id);
   for (auto const archetype : table->archetype_for_pose) {
     append_with_beards(archetype);
   }
@@ -81,20 +140,22 @@ auto civilian_actor_prewarm_targets() -> std::vector<HumanoidPrewarmTarget> {
     append_rig_targets(out, nation_priest_rig(carthage));
 
     const auto& civilian = nation_civilian_rig(carthage);
-    append_rig_targets(out, civilian);
     if (!civilian.valid()) {
       continue;
     }
-    auto const asset = resolved_asset(civilian.spec);
     const auto& farm = farm_worker_visual(carthage);
-    for (auto const archetype : {farm.hatted_tending,
+    auto const asset = resolved_asset(civilian.spec);
+    for (auto const archetype : {civilian.idle,
+                                 civilian.working,
+                                 civilian.armed,
+                                 farm.hatted_tending,
                                  farm.hatted_reaping,
                                  farm.hatted_gathering,
                                  farm.bare_gathering,
-                                 farm.napping}) {
-      append_target(out, asset, archetype);
+                                 farm.napping,
+                                 home_bowl_archetype(carthage)}) {
+      append_civilian(out, asset, carthage, archetype);
     }
-    append_target(out, asset, home_bowl_archetype(carthage));
   }
   return out;
 }

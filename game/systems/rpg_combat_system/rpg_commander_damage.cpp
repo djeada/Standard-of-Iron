@@ -175,6 +175,12 @@ void play_guard_cue(Engine::Core::Entity* target, const char* cue_id) {
   if (!is_player_controlled_commander(target)) {
     return;
   }
+  if (auto const* unit = target->get_component<Engine::Core::UnitComponent>();
+      unit != nullptr && unit->owner_id > 0) {
+    Engine::Core::EventManager::instance().publish(
+        Engine::Core::AudioCueEvent::for_owner(unit->owner_id, cue_id));
+    return;
+  }
   Engine::Core::EventManager::instance().publish(Engine::Core::AudioCueEvent(cue_id));
 }
 

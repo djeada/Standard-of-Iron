@@ -189,6 +189,16 @@ TEST(CameraBounds, TheEyeStaysClearOfRaisedTerrain) {
   EXPECT_GE(clearance(), Defaults::k_rts_terrain_clearance - 0.01F);
 }
 
+TEST(CameraBounds, AnOpeningViewSettlesOnTheHillItLooksAt) {
+  Camera camera = rts_camera();
+  camera.set_ground_height_sampler([](float, float) { return 12.0F; });
+  camera.look_at(QVector3D(0, 20, 20), QVector3D(0, 0, 0), QVector3D(0, 1, 0));
+  float const distance = camera.get_distance();
+  camera.settle_on_ground();
+  EXPECT_NEAR(camera.get_target().y(), 12.0F, 0.01F);
+  EXPECT_NEAR(camera.get_distance(), distance, 0.01F);
+}
+
 TEST(CameraBounds, PanningAlongAnEdgeAndBackInRespondsImmediately) {
   Camera camera = rts_camera();
   camera.set_rts_view(QVector3D(0, 0, 0), 40.0F, 55.0F, 0.0F);

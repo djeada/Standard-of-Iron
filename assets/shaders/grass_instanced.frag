@@ -35,7 +35,8 @@ void main() {
   float backlit =
       pow(max(dot(view_dir, -sun_dir), 0.0), 3.0) * clamp(sun_dir.y * 2.0, 0.0, 1.0);
   vec3 sun = environment_primary_color() * environment_primary_intensity();
-  color += v_color * sun * backlit * 0.45 * fold * detail_weight;
+  // Keep the transmitted light in cast shadow and retain the blade fold.
+  color += color * sun * soi_leaf_transmission(backlit) * 0.62 * fold * detail_weight;
 #endif
 
   color = apply_visibility_world_shading(color, v_world_pos.xz);

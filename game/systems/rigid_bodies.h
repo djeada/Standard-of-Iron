@@ -35,10 +35,10 @@ rigid_bodies_near(const Engine::Core::World* world,
                   float radius,
                   Engine::Core::EntityID ignore = 0) -> std::vector<RigidBodyBox>;
 
-// The same, and the boulders stacked over a ramp: everything solid that a body
-// led by hand, its camera and its arrows meet. The questions below that take a
-// world ask about these. Men in ranks pass a stack as they pass a stone and ask
-// about the units alone.
+// The same, siege engines, the carcass of a fallen elephant and the boulders
+// stacked over a ramp: everything solid that a body led by hand, its camera and
+// its arrows meet. The questions below that take a world ask about these. Men in ranks
+// pass these as they pass a stone and ask about the units alone.
 [[nodiscard]] auto
 solid_bodies_near(const Engine::Core::World* world,
                   const QVector3D& start,

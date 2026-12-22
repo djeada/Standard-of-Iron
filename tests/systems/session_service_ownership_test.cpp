@@ -263,7 +263,8 @@ TEST(SessionServiceOwnershipTest, EachMatchKeepsItsOwnSky) {
   SessionContext first;
   SessionContext second;
 
-  Game::Wildlife::SpeciesConfig config = Game::Wildlife::default_bird_config();
+  Game::Wildlife::SpeciesConfig config =
+      Game::Wildlife::default_species_config(Game::Wildlife::Species::Bird);
   config.group_count = 1;
   config.group_size_min = 4;
   config.group_size_max = 4;

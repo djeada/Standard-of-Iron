@@ -232,9 +232,14 @@ auto CommanderLocomotion::running_start(const CommanderHandles& body) const -> b
          planar_speed() > body.unit.speed * k_fpv_walk_speed_scale;
 }
 
+auto CommanderLocomotion::full_run_speed(const CommanderHandles& body) -> float {
+  return std::max(0.1F, body.unit.speed) * k_fpv_walk_speed_scale *
+         Engine::Core::StaminaComponent::k_run_speed_multiplier;
+}
+
 auto CommanderLocomotion::takeoff_speed(const CommanderHandles& body) const -> float {
   float const launch =
-      k_commander_jump_speed_mps * (running_start(body) ? 1.20F : 1.0F);
+      running_start(body) ? k_running_takeoff_mps : k_commander_jump_speed_mps;
   return launch + std::max(0.0F, body.commander_data->airborne_velocity);
 }
 
@@ -280,7 +285,15 @@ void CommanderLocomotion::settle_feet(const CommanderHandles& body,
   if (data->jump_active) {
     bool const audible =
         data->dive_attack_active || data->airborne_velocity < -k_audible_landing_speed;
-    feet = input.support + advance_flight(*data, drop, input.dt);
+    // A ledge he is still rising past does not end the leap. One he comes down
+    // against takes him up at the pace of a step instead of all at once.
+    float const floor = data->airborne_velocity > 0.0F
+                            ? std::min(input.support, input.feet_before)
+                            : input.support;
+    feet = floor + advance_flight(*data, input.feet_before - floor, input.dt);
+    if (!data->jump_active) {
+      feet = std::min(feet, input.feet_before + reach);
+    }
     if (!data->jump_active && audible) {
       publish_cue(body.entity, Game::Audio::Cue::k_combat_land);
     }
@@ -344,6 +357,7 @@ auto CommanderLocomotion::advance_jump(const CommanderHandles& body,
             .edge = input.jump_pressed ? EdgeOutcome::Exhausted : EdgeOutcome::None};
   }
   if (can_climb) {
+    Traversal::leave_deck(body);
     registry->emplace<Traversal::Climb>(id, *input.hold);
     begin_flight(*data, 0.0F);
     // Carry the approach through a low vault. A handhold arrests the run.
@@ -574,7 +588,14 @@ void CommanderLocomotion::walk(const CommanderHandles& body,
         m_planar_velocity += plan.direction * boost;
       }
     }
-    steer_airborne(plan.direction * plan.speed, plan.speed, input.dt);
+    if (input.jump_started) {
+      m_planar_velocity *= input.air_speed_share;
+    }
+    // Trimmed for the landing he keeps that speed instead of running on past it.
+    float const speed = input.air_speed_share < 1.0F
+                            ? m_planar_velocity.length() * input.air_speed_share
+                            : plan.speed;
+    steer_airborne(plan.direction * speed, plan.speed, input.dt);
   } else {
     accelerate_toward(plan.direction * plan.speed, plan.speed, input.dt);
   }

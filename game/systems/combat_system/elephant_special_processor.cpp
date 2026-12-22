@@ -91,10 +91,13 @@ auto apply_stomp_damage(Engine::Core::Entity& elephant,
 
   bool hit_any = false;
   for (auto* other_entity : units) {
+    // Its feet are for the enemy. A flock or a quiet animal it walks among
+    // is not trampled for standing in the square.
     if (other_entity == nullptr || other_entity == &elephant ||
-        !may_attack(unit,
-                    other_entity,
-                    {.intent = EngagementIntent::Ordered, .allow_buildings = false})) {
+        !may_attack(
+            unit,
+            other_entity,
+            {.intent = EngagementIntent::AutoAcquired, .allow_buildings = false})) {
       continue;
     }
 

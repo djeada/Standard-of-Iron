@@ -11,6 +11,8 @@
 
 #include "animation/elephant_gait_manifest.h"
 #include "animation/elephant_motion_manifest.h"
+#include "game/units/rigid_body.h"
+#include "render/creature/elephant/elephant_bake_recipe.h"
 #include "render/creature/elephant/elephant_manifest.h"
 #include "render/creature/elephant/elephant_motion.h"
 #include "render/creature/elephant/elephant_profile_data.h"
@@ -243,6 +245,47 @@ TEST(ElephantSourceAssetTest, ProductionBoundsUseWidenedHalfSizeAndShortenedLeng
   EXPECT_NEAR(span.x(), 1.342232F, 2.0e-5F);
   EXPECT_NEAR(span.y(), 1.73836F, 2.0e-5F);
   EXPECT_NEAR(span.z(), 2.19962F, 2.0e-5F);
+}
+
+TEST(ElephantSourceAssetTest, FallenBodyShapeFitsTheCarcassAsItIsDrawn) {
+  auto const& recipe = Render::Elephant::elephant_bake_recipe();
+  auto const dead = std::find_if(recipe.clips.begin(),
+                                 recipe.clips.end(),
+                                 [](auto const& clip) { return clip.name == "dead"; });
+  ASSERT_NE(dead, recipe.clips.end());
+  std::vector<QMatrix4x4> pose;
+  recipe.bake_clip_frame(
+      static_cast<std::size_t>(dead - recipe.clips.begin()), 0U, pose, nullptr);
+
+  auto const bind = Render::Elephant::elephant_source_bind_palette();
+  auto const shape = Game::Units::fallen_body_shape(Game::Units::SpawnType::Elephant);
+  ASSERT_TRUE(shape.has_value());
+  int total = 0;
+  int inside = 0;
+  float highest = 0.0F;
+  for (auto const& node :
+       Render::Elephant::elephant_runtime_manifest().lod_full.mesh_nodes) {
+    auto const& mesh = std::get<CustomMeshNode>(node.data);
+    for (auto const& vertex : mesh.vertices) {
+      QVector3D const rest = bind[static_cast<std::size_t>(node.anchor_bone)].map(
+          {vertex.position[0], vertex.position[1], vertex.position[2]});
+      QVector3D drawn;
+      for (std::size_t i = 0; i < 4; ++i) {
+        auto const bone = vertex.bone_indices[i];
+        drawn +=
+            (pose[bone] * bind[bone].inverted()).map(rest) * vertex.bone_weights[i];
+      }
+      ++total;
+      inside += std::abs(drawn.x() - shape->aside) <= shape->half_width &&
+                        std::abs(drawn.z() - shape->ahead) <= shape->half_length
+                    ? 1
+                    : 0;
+      highest = std::max(highest, drawn.y());
+    }
+  }
+  EXPECT_GT(inside, total * 2 / 3) << "only legs, trunk and ears reach past the box";
+  EXPECT_LT(shape->height, highest);
+  EXPECT_GT(shape->height, highest * 0.6F);
 }
 
 TEST(ElephantSourceAssetTest, WalkAndFastWalkRemainFiniteWithoutTearing) {

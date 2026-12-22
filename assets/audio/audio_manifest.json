@@ -1520,7 +1520,7 @@
         "source": "recorded"
       },
       "provenance": {
-        "origin": "Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here.",
+        "origin": "Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here; retoned by `tools/audio_field/soften_hits.py`",
         "licence": "Proprietary -- supplied by the project owner"
       }
     },
@@ -2629,7 +2629,7 @@
       "provenance": {
         "origin": "ElevenLabs render `Magical_Voltage_Arc`, imported by `tools/audio_import/import_cues.py`",
         "licence": "ElevenLabs licence held by the project author; commercial use permitted",
-        "notes": "imported at its delivered length; no trim"
+        "notes": "the first 0.7 s only, darkened, under `javelin_throw_whoosh` and `fireball_impact`: the delivered render was three seconds of static, longer than the gap between two casts"
       }
     },
     {
@@ -2689,7 +2689,7 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'Metal, Clang, Thin 01'; TDC FIGHT, 'CU_Boxing Glove Hits'",
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'Metal, Clang, Thin 01'; TDC FIGHT, 'CU_Boxing Glove Hits'; retoned by `tools/audio_field/soften_hits.py`",
         "licence": "CC0 1.0"
       }
     },
@@ -3142,7 +3142,7 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits'",
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits'; retoned by `tools/audio_field/soften_hits.py`",
         "licence": "CC0 1.0"
       }
     },
@@ -3160,7 +3160,7 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits'",
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits'; retoned by `tools/audio_field/soften_hits.py`",
         "licence": "CC0 1.0"
       }
     },
@@ -3178,7 +3178,7 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits'",
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits'; retoned by `tools/audio_field/soften_hits.py`",
         "licence": "CC0 1.0"
       }
     },
@@ -3196,7 +3196,7 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits'",
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits'; retoned by `tools/audio_field/soften_hits.py`",
         "licence": "CC0 1.0"
       }
     },
@@ -3214,7 +3214,7 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'",
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py`",
         "licence": "CC0 1.0"
       }
     },
@@ -3232,7 +3232,7 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'",
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py`",
         "licence": "CC0 1.0"
       }
     },
@@ -3250,7 +3250,7 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'",
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py`",
         "licence": "CC0 1.0"
       }
     },
@@ -3268,7 +3268,7 @@
         "source": "field"
       },
       "provenance": {
-        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'",
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py`",
         "licence": "CC0 1.0"
       }
     },
@@ -3379,7 +3379,7 @@
         "source": "recorded"
       },
       "provenance": {
-        "origin": "Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here.",
+        "origin": "Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here; retoned by `tools/audio_field/soften_hits.py`",
         "licence": "Proprietary -- supplied by the project owner"
       }
     },
@@ -3397,7 +3397,7 @@
         "source": "recorded"
       },
       "provenance": {
-        "origin": "Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here.",
+        "origin": "Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here; retoned by `tools/audio_field/soften_hits.py`",
         "licence": "Proprietary -- supplied by the project owner"
       }
     },
@@ -3891,6 +3891,45 @@
       "provenance": {
         "origin": "ElevenLabs render `Economy_Income_Tick`, imported by `tools/audio_import/import_cues.py`",
         "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+      }
+    },
+    {
+      "id": "sfx.economy.income_tick_02",
+      "path": "sfx/economy/income_tick_02.ogg",
+      "category": "sfx",
+      "load_policy": "startup",
+      "tags": {
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "The Designer's Choice UCS Collection - OBJECTS, 'OBJCoin-Samsung Galaxy Smartphone, CU_Nickel, Drop, Spin 01', by Nicholas A. Judy",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.economy.income_tick_03",
+      "path": "sfx/economy/income_tick_03.ogg",
+      "category": "sfx",
+      "load_policy": "startup",
+      "tags": {
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "The Designer's Choice UCS Collection - OBJECTS, 'OBJCoin-Samsung Galaxy Smartphone, CU_Quarter, Drop, Spin 01', by Nicholas A. Judy",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.economy.income_tick_04",
+      "path": "sfx/economy/income_tick_04.ogg",
+      "category": "sfx",
+      "load_policy": "startup",
+      "tags": {
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "The Designer's Choice UCS Collection - OBJECTS, 'OBJCoin-Samsung Galaxy Smartphone, CU_Quarter, Drop, Spin 03', by Nicholas A. Judy",
+        "licence": "CC0 1.0"
       }
     },
     {
@@ -5191,6 +5230,81 @@
       "provenance": {
         "origin": "Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - AMBIENCES, 'AMBInsc-Samsung Galaxy Smartphone, CU_Crickets, Evening', by Nicholas A. Judy",
         "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.thunderbolt_cast",
+      "path": "sfx/combat/thunderbolt_cast.ogg",
+      "category": "sfx",
+      "priority": 4,
+      "cooldown_ms": 400,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `combat.thunderbolt_cast`",
+        "licence": "Own work (MIT)"
+      }
+    },
+    {
+      "id": "sfx.combat.thunderbolt_cast_v2",
+      "path": "sfx/combat/thunderbolt_cast_v2.ogg",
+      "category": "sfx",
+      "priority": 4,
+      "cooldown_ms": 400,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `combat.thunderbolt_cast`",
+        "licence": "Own work (MIT)"
+      }
+    },
+    {
+      "id": "sfx.combat.thunderbolt_strike",
+      "path": "sfx/combat/thunderbolt_strike.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 250,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `combat.thunderbolt_strike`",
+        "licence": "Own work (MIT)"
+      }
+    },
+    {
+      "id": "sfx.combat.thunderbolt_strike_v2",
+      "path": "sfx/combat/thunderbolt_strike_v2.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 250,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `combat.thunderbolt_strike`",
+        "licence": "Own work (MIT)"
+      }
+    },
+    {
+      "id": "sfx.combat.thunderbolt_strike_v3",
+      "path": "sfx/combat/thunderbolt_strike_v3.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 250,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `combat.thunderbolt_strike`",
+        "licence": "Own work (MIT)"
       }
     }
   ]

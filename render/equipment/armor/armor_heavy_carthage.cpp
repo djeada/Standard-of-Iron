@@ -258,8 +258,10 @@ auto armor_heavy_carthage_make_static_attachment(std::uint16_t torso_socket_bone
       .socket_bone_index = torso_socket_bone_index,
       .unit_local_pose_at_bind = torso_local.world,
   });
-  fit_armor_to_waist(spec, waist.origin.y(), bottom.y());
+  fit_armor_over_tunic(spec);
   fill_sequential_role_remap(spec, base_role_byte, k_armor_heavy_carthage_role_count);
+  polish_metal_slots(spec,
+                     {k_carthage_heavy_bronze_slot, k_carthage_heavy_bronze_core_slot});
   return spec;
 }
 

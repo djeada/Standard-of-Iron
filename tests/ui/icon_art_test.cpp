@@ -138,6 +138,19 @@ TEST(IconArtTest, ShapesStayInsideTheirTile) {
   }
 }
 
+TEST(IconArtTest, MonochromeEngravingsLetTheBackgroundShowThrough) {
+  QImage canvas(48, 48, QImage::Format_ARGB32);
+  canvas.fill(Qt::transparent);
+  QPainter painter(&canvas);
+  Ui::IconArt::paint(painter,
+                     QStringLiteral("stop"),
+                     canvas.rect(),
+                     Ui::IconArt::monochrome_palette(Qt::yellow));
+  painter.end();
+  EXPECT_EQ(canvas.pixelColor(24, 11), QColor(Qt::yellow));
+  EXPECT_EQ(qAlpha(canvas.pixel(24, 24)), 0);
+}
+
 TEST(IconArtTest, TheQmlItemPaintsTheArtWithTheCallersPalette) {
   constexpr int k_size = 48;
   auto render = [](const QString& id, const QColor& accent) {

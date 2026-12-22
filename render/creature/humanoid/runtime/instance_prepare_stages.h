@@ -152,7 +152,7 @@ struct HumanoidUnitAnimationRuntime {
   Animation::HumanoidCommanderJumpPose commander_jump{};
   Animation::HumanoidCommanderFlagRallyPose rally_pose{};
   float unit_health_ratio{1.0F};
-  std::uint32_t unit_attack_target_id{0U};
+  std::uint64_t unit_attack_target_id{0U};
   bool unit_attack_target_alive{false};
   bool record_animation_diagnostics{false};
 
@@ -499,7 +499,6 @@ void apply_soldier_combat_root(const SoldierScope& sc,
 auto select_soldier_animation(const SoldierScope& sc,
                               const DrawContext& inst_ctx,
                               const AnimationInputs& a,
-                              bool render_has_locomotion,
                               bool world_already_grounded,
                               const RCP::CreatureLodDecision& lod_decision,
                               const HumanoidAnimationContext& anim_ctx)

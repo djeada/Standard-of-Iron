@@ -8,6 +8,8 @@
 #include <vector>
 
 #include "game/mission/mission_convoy.h"
+#include "game/mission/mission_errands.h"
+#include "game/mission/mission_haunting.h"
 #include "game/mission/mission_setup_coordinator.h"
 #include "game/mission/mission_wave_director.h"
 #include "game/mission/mission_waves.h"
@@ -30,6 +32,10 @@ struct MissionFrameEffects {
   QStringList audio_cues;
   std::vector<Game::Mission::WaveBeat> incoming_waves;
   std::vector<Game::Mission::WaveBeat> cleared_waves;
+  // What a finished errand or a dead officer laid to rest paid. It goes no further than
+  // the purse and the pack.
+  Game::Mission::MissionErrands::Update errand;
+  Game::Mission::MissionHaunting::Update haunting;
   Game::Systems::ResourceAmounts reward;
   bool reward_granted = false;
   bool wave_status_changed = false;
@@ -57,6 +63,10 @@ public:
     return m_convoy.status(elapsed(), m_waves);
   }
   [[nodiscard]] auto has_convoy() const -> bool { return m_convoy.active(); }
+  // What a commander on foot could be seeing to, most pressing first.
+  [[nodiscard]] auto side_tasks() const -> QVariantList {
+    return m_haunting.status() + m_errands.status();
+  }
   [[nodiscard]] auto pending_waves() const -> const std::vector<PendingMissionWave>& {
     return m_waves;
   }
@@ -85,6 +95,8 @@ private:
   Game::Mission::MissionWaveDirector m_director;
   Game::Mission::MissionWaves m_spawner;
   Game::Mission::MissionConvoy m_convoy;
+  Game::Mission::MissionErrands m_errands;
+  Game::Mission::MissionHaunting m_haunting;
 };
 
 } // namespace Game::Mission

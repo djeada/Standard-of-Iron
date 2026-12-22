@@ -1,6 +1,6 @@
 # Synthesised cue sounds and ambience
 
-Twenty-eight of the game's sound effects are not recordings. They are generated from
+Twelve of the game's sound effects are not recordings. They are generated from
 the recipes in this directory by `make audio-assets`.
 
 ## Why generate them

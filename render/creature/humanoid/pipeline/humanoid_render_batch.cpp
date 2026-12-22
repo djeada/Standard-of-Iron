@@ -241,6 +241,7 @@ void add_humanoid(CreatureRenderBatch& batch,
   req.upper_body_overlay.clip_id =
       selection.upper_body_overlay.clip_id.value_or(Animation::k_unmapped_clip);
   req.upper_body_overlay.mode = selection.upper_body_overlay.mode;
+  req.upper_body_overlay.stride_blend = selection.upper_body_overlay.stride_blend;
   req.transition = selection.transition;
   batch.add_request(req);
 }

@@ -17,7 +17,7 @@ Rectangle {
 
     readonly property int pad: Design.Metrics.space4
     readonly property int infoSize: Math.max(Design.A11y.scaled(18), detailsLabel.implicitHeight + Design.Metrics.space2)
-    readonly property int costIconSize: Design.A11y.scaled(10)
+    readonly property int costIconSize: Design.Metrics.iconCost
     readonly property int maxCostPitch: Design.A11y.scaled(46)
 
     readonly property int queue_total: (card.prod.in_progress ? 1 : 0) + (card.prod.queue_size || 0)
@@ -195,7 +195,7 @@ Rectangle {
                         height: card.costIconSize
                         fillMode: Image.PreserveAspectFit
                         smooth: true
-                        mipmap: false
+                        mipmap: true
                         source: card.panel ? card.panel.cost_icon_source(costCell.modelData.key) : ""
                         opacity: card.is_enabled ? 0.95 : 0.5
                     }

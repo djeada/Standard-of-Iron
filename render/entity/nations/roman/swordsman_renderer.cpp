@@ -81,7 +81,8 @@ const SwordsmanRendererProfile k_cast_slender_profile{
     .loadout_slots = k_swordsman_profile.loadout_slots,
     .loadout_slot_count = 7U,
     .apply_skin_override = false,
-    .ensure_styles_registered = ensure_cast_wardrobe_registered};
+    .ensure_styles_registered = ensure_cast_wardrobe_registered,
+    .body_variant = Render::Humanoid::HumanoidBodyVariant::Woman};
 
 const std::array<SwordsmanRendererRegistration, 6> k_cast_renderers{{
     {.renderer_key = "troops/roman/dead_company/felix_scroll",

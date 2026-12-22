@@ -37,6 +37,12 @@ enum class NatureEvent : std::uint8_t {
   Hunt = 1,
 };
 
+enum class Pace : std::uint8_t {
+  Calm = 0,
+  Brisk,
+  Urgent,
+};
+
 struct HerdRuntime {
   float center_x{0.0F};
   float center_z{0.0F};
@@ -90,7 +96,7 @@ public:
                          float standoff) -> std::optional<std::pair<float, float>> = 0;
   virtual void halt(const NatureContext& ctx) = 0;
   virtual void face_toward(const NatureContext& ctx, float world_x, float world_z) = 0;
-  virtual void set_travel_speed(const NatureContext& ctx, bool urgent) = 0;
+  virtual void set_pace(const NatureContext& ctx, Pace pace) = 0;
   virtual void alert_herd(std::uint16_t group_id, float duration) = 0;
   virtual void mark_hostile(const NatureContext& ctx,
                             Engine::Core::EntityID foe_id,
@@ -146,8 +152,6 @@ private:
   std::vector<std::unique_ptr<NatureBehavior>> m_behaviors;
 };
 
-[[nodiscard]] auto make_sheep_brain() -> NatureBrain;
-[[nodiscard]] auto make_wolf_brain() -> NatureBrain;
 [[nodiscard]] auto brain_for(Species species) -> NatureBrain;
 
 } // namespace Game::Wildlife

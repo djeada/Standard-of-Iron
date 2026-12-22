@@ -79,7 +79,7 @@ struct UnitAnimationDebugSample {
   bool is_in_melee_lock{false};
   Render::Creature::MovementAnimationState locomotion_state{
       Render::Creature::MovementAnimationState::Idle};
-  std::uint32_t attack_target_id{0U};
+  std::uint64_t attack_target_id{0U};
   bool attack_from_combat_state{false};
   bool attack_from_melee_lock{false};
   bool elephant_attack_override{false};

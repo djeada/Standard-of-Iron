@@ -33,6 +33,14 @@ struct PendingMissionWave {
   QString label;
   QString convoy_checkpoint;
   float checkpoint_reached_at = -1.0F;
+  std::optional<QVector3D> camp;
+  bool waits_for_horn = false;
+  // When the commander rode into the camp ahead of his wagons; -1 until then.
+  float camp_found_at = -1.0F;
+  [[nodiscard]] auto camp_lies_in_wait() const -> bool {
+    return camp.has_value() && !spawned && camp_found_at < 0.0F &&
+           checkpoint_reached_at < 0.0F;
+  }
   bool reinforcement = false;
   // A reinforcement that waits for a deed, and joins the commander when it
   // comes.

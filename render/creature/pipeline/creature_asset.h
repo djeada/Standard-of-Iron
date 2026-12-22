@@ -63,7 +63,8 @@ inline constexpr CreatureAssetId k_caster_humanoid_asset = 6;
 inline constexpr CreatureAssetId k_stave_caster_humanoid_asset = 7;
 inline constexpr CreatureAssetId k_sheep_asset = 8;
 inline constexpr CreatureAssetId k_wolf_asset = 9;
-inline constexpr std::size_t k_creature_asset_count = 10;
+inline constexpr CreatureAssetId k_monkey_asset = 10;
+inline constexpr std::size_t k_creature_asset_count = 11;
 
 inline constexpr std::uint32_t k_no_snapshot_mesh_species = 0xFFFFFFFFu;
 

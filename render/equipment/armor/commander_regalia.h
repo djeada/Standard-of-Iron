@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 
 #include "render/cache/static_attachment_spec.h"
@@ -16,12 +17,20 @@ enum class CommanderRegaliaStyle : std::uint8_t {
   Hannibal,
 };
 
+struct CommanderRegaliaRoles {
+  std::uint8_t belt;
+  std::uint8_t strap;
+  std::uint8_t metal;
+};
+
+auto commander_belt_archetype() -> const RenderArchetype&;
+
+// The leather straps that hang from under his breastplate, over the tunic.
 auto commander_regalia_archetype(CommanderRegaliaStyle style) -> const RenderArchetype&;
 
-auto commander_regalia_make_static_attachment(CommanderRegaliaStyle style,
-                                              std::uint16_t torso_socket_bone_index,
-                                              std::uint8_t leather_role_byte,
-                                              std::uint8_t metal_role_byte)
-    -> Render::Creature::StaticAttachmentSpec;
+auto commander_regalia_make_static_attachments(CommanderRegaliaStyle style,
+                                               std::uint16_t torso_socket_bone_index,
+                                               const CommanderRegaliaRoles& roles)
+    -> std::array<Render::Creature::StaticAttachmentSpec, 2>;
 
 } // namespace Render::GL

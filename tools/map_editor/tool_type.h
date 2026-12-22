@@ -59,6 +59,7 @@ enum class ToolType {
   WildlifeSheep,
   WildlifeWolves,
   WildlifeBirds,
+  WildlifeMonkeys,
   Barracks,
   Village,
   DefenseTower,

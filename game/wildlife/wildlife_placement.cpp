@@ -296,6 +296,9 @@ auto score_for(Species species,
   case Species::Bird:
 
     return (cover * k_bird_cover_weight) + (room * 0.6F);
+  case Species::Monkey:
+
+    return (cover * 0.9F) + (relief * 0.8F) + (room * 0.4F);
   }
   return room;
 }
@@ -498,9 +501,7 @@ void populate_missing_spawn_areas(const Game::Map::MapDefinition& map,
   std::uint32_t const seed =
       settings.seed != 0U ? settings.seed : (map.biome.seed | 1U);
 
-  constexpr std::array<Species, 3> k_species{
-      Species::Sheep, Species::Wolf, Species::Bird};
-  for (Species const species : k_species) {
+  for (Species const species : k_all_species) {
     auto& config = settings.for_species(species);
     assign_spawn_areas(
         species,

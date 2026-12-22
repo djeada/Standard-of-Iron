@@ -250,6 +250,35 @@ auto press_stays_walkable(const EntityFrame& frame,
   return true;
 }
 
+// The local bearing from where the soldier stands to the man he fights. His
+// place in the ranks can lie on the other side of that man: a rider carries
+// on through the enemy line and must then turn round to face him.
+auto bearing_to_opponent_man(const EntityFrame& frame,
+                             const SlotContext& slot,
+                             const Engine::Core::Entity& opponent,
+                             std::uint16_t man_slot) -> std::optional<float> {
+  constexpr float k_too_close_to_tell = 0.25F;
+  auto const* ranks = frame.world.try_get<Engine::Core::FormationPresentationComponent>(
+      opponent.get_id());
+  if (frame.actor == nullptr || ranks == nullptr || slot.previous == nullptr ||
+      !slot.previous->world_motion_valid) {
+    return std::nullopt;
+  }
+  auto const man = std::ranges::find_if(ranks->soldiers, [&](auto const& soldier) {
+    return soldier.slot_index == man_slot && soldier.alive &&
+           soldier.world_motion_valid;
+  });
+  if (man == ranks->soldiers.end()) {
+    return std::nullopt;
+  }
+  float const dx = man->world_x - slot.previous->world_x;
+  float const dz = man->world_z - slot.previous->world_z;
+  if (Game::Systems::planar_length(dx, dz) < k_too_close_to_tell) {
+    return slot.previous->local_yaw;
+  }
+  return Game::Systems::yaw_degrees_from_direction(dx, dz) - frame.actor->rotation.y;
+}
+
 auto press_toward_target(const EntityFrame& frame,
                          const SlotContext& slot,
                          Engine::Core::Entity* opponent,
@@ -338,10 +367,13 @@ auto press_toward_target(const EntityFrame& frame,
   float const desired_yaw = contact_vector.yaw;
   float const prior_yaw =
       slot.previous != nullptr ? slot.previous->local_yaw : directive.local_yaw;
-  directive.local_yaw =
-      turn_yaw_toward(prior_yaw,
-                      desired_yaw,
-                      k_contact_turn_degrees * std::max(0.0F, frame.delta_time));
+  float const facing =
+      rank.ranked
+          ? desired_yaw
+          : bearing_to_opponent_man(frame, slot, *opponent, directive.target_slot)
+                .value_or(desired_yaw);
+  directive.local_yaw = turn_yaw_toward(
+      prior_yaw, facing, k_contact_turn_degrees * std::max(0.0F, frame.delta_time));
 
   auto const* attack =
       frame.world.try_get<Engine::Core::AttackComponent>(frame.entity.get_id());

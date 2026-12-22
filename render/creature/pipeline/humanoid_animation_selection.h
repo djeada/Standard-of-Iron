@@ -22,6 +22,7 @@ struct HumanoidPlaybackLayerSelection {
   std::uint8_t clip_variant{0U};
   std::optional<std::uint16_t> clip_id{};
   Render::Creature::PlaybackLayerMode mode{Render::Creature::PlaybackLayerMode::None};
+  StrideBlend stride_blend{};
 
   [[nodiscard]] auto active() const noexcept -> bool {
     return mode != Render::Creature::PlaybackLayerMode::None &&
@@ -60,10 +61,5 @@ void blend_out_interrupted_clip(HumanoidAnimationSelection& selection,
 [[nodiscard]] auto
 resolve_unit_visual_spec(UnitVisualSpec spec,
                          const Render::GL::HumanoidVariant& variant) -> UnitVisualSpec;
-
-[[nodiscard]] auto
-finalize_visible_humanoid_spec(UnitVisualSpec spec,
-                               const Render::GL::AnimationInputs& anim,
-                               bool has_locomotion) -> UnitVisualSpec;
 
 } // namespace Render::Creature::Pipeline

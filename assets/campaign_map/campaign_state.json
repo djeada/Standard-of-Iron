@@ -1,65 +1,20 @@
 {
   "_comment": "Who holds what when the campaign opens in 218 BC. Rome has held Sicily since 241 and Sardinia and Corsica since 238; the Barcids hold Spain south of the Ebro; the Gauls of the Po valley, the Celtiberians of the interior and the Illyrian tribes of the hinterland answer to nobody. Rome's Illyrian holding is the coastal protectorate won in the Illyrian Wars, not the interior. Ids must match assets/campaign_map/provinces.json.",
   "provinces": [
-    {
-      "id": "iberia_carthaginian",
-      "owner": "carthage"
-    },
-    {
-      "id": "iberia_interior",
-      "owner": "neutral"
-    },
-    {
-      "id": "transalpine_gaul",
-      "owner": "neutral"
-    },
-    {
-      "id": "cisalpine_gaul",
-      "owner": "neutral"
-    },
-    {
-      "id": "etruria",
-      "owner": "rome"
-    },
-    {
-      "id": "roman_core",
-      "owner": "rome"
-    },
-    {
-      "id": "southern_italy",
-      "owner": "rome"
-    },
-    {
-      "id": "sicily_roman",
-      "owner": "rome"
-    },
-    {
-      "id": "sardinia",
-      "owner": "rome"
-    },
-    {
-      "id": "corsica",
-      "owner": "rome"
-    },
-    {
-      "id": "carthage_core",
-      "owner": "carthage"
-    },
-    {
-      "id": "numidia",
-      "owner": "carthage"
-    },
-    {
-      "id": "libya",
-      "owner": "carthage"
-    },
-    {
-      "id": "illyrian_coast",
-      "owner": "rome"
-    },
-    {
-      "id": "illyria",
-      "owner": "neutral"
-    }
+    {"id": "iberia_carthaginian", "owner": "carthage"},
+    {"id": "iberia_interior", "owner": "neutral"},
+    {"id": "transalpine_gaul", "owner": "neutral"},
+    {"id": "cisalpine_gaul", "owner": "neutral"},
+    {"id": "etruria", "owner": "rome"},
+    {"id": "roman_core", "owner": "rome"},
+    {"id": "southern_italy", "owner": "rome"},
+    {"id": "sicily_roman", "owner": "rome"},
+    {"id": "sardinia", "owner": "rome"},
+    {"id": "corsica", "owner": "rome"},
+    {"id": "carthage_core", "owner": "carthage"},
+    {"id": "numidia", "owner": "carthage"},
+    {"id": "libya", "owner": "carthage"},
+    {"id": "illyrian_coast", "owner": "rome"},
+    {"id": "illyria", "owner": "neutral"}
   ]
 }

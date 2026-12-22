@@ -26,9 +26,14 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Tuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+import canonical_json  # noqa: E402
 
 try:
     import mapbox_earcut as earcut
@@ -1170,7 +1175,7 @@ def main() -> None:
     provinces, borders = build_provinces(bounds)
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(
-        json.dumps({"provinces": provinces, "borders": borders}, indent=2)
+        canonical_json.dumps({"provinces": provinces, "borders": borders})
     )
     print(f"Wrote {len(provinces)} provinces to {OUT_PATH}")
 

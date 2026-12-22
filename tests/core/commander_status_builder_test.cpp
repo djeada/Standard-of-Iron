@@ -132,7 +132,9 @@ TEST(CommanderStatusBuilder, ClosedPackSkipsComparisonsAndShopMatchesThePack) {
   const auto panel = status(true);
   ASSERT_EQ(panel.value("bag").toList().size(), 1);
   const auto offers = panel.value("market").toMap().value("offers").toList();
-  ASSERT_EQ(offers.size(), 3);
+  ASSERT_EQ(offers.size(), 6);
+  EXPECT_EQ(offers.at(3).toMap().value("ware").toString(), QStringLiteral("dressing"));
+  EXPECT_FALSE(offers.at(3).toMap().value("needed").toBool());
   const auto sword = offers.first().toMap();
   EXPECT_TRUE(sword.value("owned").toBool());
   const auto stats = sword.value("stats").toList();

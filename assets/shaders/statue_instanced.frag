@@ -2,6 +2,7 @@
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
 #include "frame_data.glsl"
+#include "lens_line.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
 #include "visibility_mask.glsl"
@@ -19,6 +20,9 @@ out vec4 frag_color;
 void main() {
   if (soi_depth_only_pass()) {
     return;
+  }
+  if (soi_lens_hides(v_world_pos)) {
+    discard;
   }
   vec3 N = normalize(v_normal);
   vec3 L = environment_primary_direction();

@@ -1,8 +1,11 @@
 #pragma once
 
+#include <QVector3D>
+
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -63,6 +66,8 @@ public:
   virtual void set_viewport(int w, int h) = 0;
   virtual void set_clear_color(float r, float g, float b, float a) = 0;
   virtual void set_animation_time(float time) noexcept = 0;
+  // The man the camera follows, for the scenery that would stand before him.
+  virtual void set_lens_focus(std::optional<QVector3D> focus) noexcept = 0;
   virtual void set_frame_budget(const Render::FrameBudgetConfig& config) = 0;
 
   [[nodiscard]] virtual auto draw_resources() const -> const DrawResources* = 0;

@@ -163,6 +163,8 @@ private:
 inline constexpr int k_building_material_stone = 5;
 inline constexpr int k_building_material_plant = 6;
 inline constexpr int k_building_material_metal = 1;
+// Mineral that flakes and scuffs where people pass: plastered walls, never marble.
+inline constexpr int k_building_material_limewash = 7;
 inline constexpr int k_building_material_wood = 2;
 inline constexpr int k_building_material_cloth = 3;
 inline constexpr int k_building_material_leather = 4;

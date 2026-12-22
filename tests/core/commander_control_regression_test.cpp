@@ -256,7 +256,7 @@ TEST(CommanderControlRegressionTest, GameViewRoutesRightGestureThroughTheOrdersS
   ASSERT_FALSE(source.empty());
 
   EXPECT_TRUE(contains(source, "game.orders.on_right_press(mouse.x, mouse.y);"));
-  EXPECT_TRUE(contains(source, "game.orders.on_right_move(mouse.x, mouse.y);"));
+  EXPECT_FALSE(contains(source, "game.orders.on_right_move("));
   EXPECT_TRUE(contains(source, "game.orders.on_right_release(mouse.x, mouse.y);"));
   EXPECT_TRUE(contains(source, "game.orders.on_right_double_click(mouse.x, mouse.y);"));
 }
@@ -302,20 +302,14 @@ TEST(CommanderControlRegressionTest,
   EXPECT_FALSE(contains(engine_source, "m_control_mode_toggle"));
 }
 
-TEST(CommanderControlRegressionTest,
-     OrdersLetDoubleRightClickOverridePressStartedFormationPlacement) {
+TEST(CommanderControlRegressionTest, RightMouseOrdersCannotDeployFormations) {
   const auto root = find_repo_root();
-  const auto header = app_source(root, "orders_view_model.h");
   const auto source = app_source(root, "orders_view_model.cpp");
-  ASSERT_FALSE(header.empty());
   ASSERT_FALSE(source.empty());
-
-  EXPECT_TRUE(contains(header, "bool placement_was_active_on_press = false;"));
-  EXPECT_TRUE(contains(header, "bool started_formation_placement = false;"));
-  EXPECT_TRUE(contains(source, "if (m_right_mouse.placement_was_active_on_press)"));
-  EXPECT_TRUE(contains(source, "if (started_formation_placement) {"));
-  EXPECT_TRUE(contains(source, "input->on_formation_cancel();"));
-  EXPECT_TRUE(contains(source, "m_right_mouse.started_formation_placement ="));
+  EXPECT_FALSE(contains(source, "on_formation_confirm("));
+  EXPECT_FALSE(contains(source, "on_formation_command("));
+  EXPECT_FALSE(contains(source, "on_right_drag_orient("));
+  EXPECT_TRUE(contains(source, "input->on_right_double_click("));
 }
 
 TEST(CommanderControlRegressionTest, CommanderPortraitBakesItsOwnBodyMeshes) {

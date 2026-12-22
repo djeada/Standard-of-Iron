@@ -1061,12 +1061,12 @@ TEST_F(CommanderCameraCollisionTest, TheLensCanFollowARoofButCannotCutAcrossItsR
   buildings.register_building(1U, "home", 0.0F, 2.0F, 1, 0.0F);
   float const ground = terrain.resolve_surface_world_y(0.0F, 2.0F, 0.0F, 0.0F);
   CameraObstructionField const field{.buildings = &buildings, .terrain = &terrain};
-  QVector3D const left(-3.0F, ground + 2.2F, 2.0F);
-  QVector3D const right(3.0F, ground + 2.2F, 2.0F);
+  QVector3D const left(-3.0F, ground + 2.93F, 2.0F);
+  QVector3D const right(3.0F, ground + 2.93F, 2.0F);
   float const hit = camera_boom_clear_fraction(field, left, right);
   EXPECT_GT(hit, 0.2F);
   EXPECT_LT(hit, 0.5F);
-  QVector3D const above(0.0F, ground + 3.0F, 2.0F);
+  QVector3D const above(0.0F, ground + 4.0F, 2.0F);
   EXPECT_FLOAT_EQ(
       camera_boom_clear_fraction(field, above, above + QVector3D(4.0F, 0.0F, 0.0F)),
       1.0F);
@@ -1076,6 +1076,67 @@ TEST_F(CommanderCameraCollisionTest, TheLensCanFollowARoofButCannotCutAcrossItsR
       has_clear_building_los(buildings, above, above + QVector3D(4.0F, 0.0F, 0.0F)));
   auto const trace = settled_trace(looking_south(above, true));
   EXPECT_NEAR(trace.boom_resolved, trace.boom_unconstrained, 0.05F);
+  EXPECT_TRUE(trace.sight_line_clear);
+}
+
+TEST_F(CommanderCameraCollisionTest, TheLensStaysUnderAnArcadeWithHim) {
+  using namespace Game::Systems;
+  load_flat_ground_with_props({});
+  auto& buildings = BuildingCollisionRegistry::instance();
+  auto const& terrain = Game::Map::TerrainService::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = NationID::Carthage;
+  lot.visual_style = "portico";
+  buildings.register_building(1U, "marketplace", 0.0F, 0.0F, 1, 0.0F, &lot);
+  float const ground = terrain.resolve_surface_world_y(0.0F, 0.0F, 0.0F, 0.0F);
+  CameraObstructionField const field{.buildings = &buildings, .terrain = &terrain};
+
+  QVector3D const in_the_walk(0.0F, ground + 0.16F, 1.6F);
+  auto const ceiling =
+      camera_ceiling_over(field, in_the_walk + QVector3D(0.0F, 1.45F, 0.0F));
+  ASSERT_TRUE(ceiling);
+  EXPECT_GT(*ceiling, ground + 1.8F);
+  EXPECT_FALSE(camera_ceiling_over(field, QVector3D(0.0F, ground + 1.45F, 4.5F)))
+      << "the street in front of a portico has no ceiling";
+  EXPECT_FALSE(camera_ceiling_over(field, QVector3D(0.0F, *ceiling + 1.5F, 1.6F)))
+      << "a man on the roof is not under it";
+
+  // Looking along the walk, the lens is behind him under the same ceiling.
+  auto inputs = looking_south(in_the_walk, true);
+  inputs.view_yaw_degrees = 90.0F;
+  auto const trace = settled_trace(inputs);
+  EXPECT_LT(trace.eye_resolved.y(), *ceiling)
+      << "the lens rose through the roof he is standing under";
+  EXPECT_GT(trace.boom_resolved, 2.5F) << "an open walk crushed the lens into his head";
+}
+
+TEST_F(CommanderCameraCollisionTest, TheLensDoesNotGoUnderAnArcadeWithoutHim) {
+  using namespace Game::Systems;
+  load_flat_ground_with_props({});
+  auto& buildings = BuildingCollisionRegistry::instance();
+  auto const& terrain = Game::Map::TerrainService::instance();
+  float const ground = terrain.resolve_surface_world_y(0.0F, 0.0F, 0.0F, 0.0F);
+  QVector3D const in_the_square(0.0F, ground, 4.6F);
+
+  // With his back to the colonnade the free boom reaches in under its roof.
+  auto inputs = looking_south(in_the_square, true);
+  if (settled_trace(inputs).eye_resolved.z() > in_the_square.z()) {
+    inputs.view_yaw_degrees = 0.0F;
+  }
+  auto const open = settled_trace(inputs);
+  ASSERT_LT(open.eye_resolved.z(), 2.2F);
+
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = NationID::Carthage;
+  lot.visual_style = "portico";
+  buildings.register_building(1U, "marketplace", 0.0F, 0.0F, 1, 0.0F, &lot);
+  CameraObstructionField const field{.buildings = &buildings, .terrain = &terrain};
+  ASSERT_TRUE(camera_ceiling_over(field, QVector3D(0.0F, ground + 1.6F, 1.6F)));
+
+  auto const trace = settled_trace(inputs);
+  EXPECT_FALSE(camera_ceiling_over(field, trace.eye_resolved))
+      << "the lens went in between the columns and one of them hid him";
+  EXPECT_GT(trace.eye_resolved.z(), open.eye_resolved.z() + 0.5F);
   EXPECT_TRUE(trace.sight_line_clear);
 }
 
@@ -1259,6 +1320,27 @@ TEST_F(CommanderCameraCollisionTest, AFacadeCloserThanTheMinimumBoomKeepsTheLens
   }
 }
 
+TEST_F(CommanderCameraCollisionTest, WithAWallAtHisBackHeStaysInThePicture) {
+  Game::Systems::BuildingCollisionRegistry::instance().register_building(
+      1U, "home", 0.0F, 0.0F, 1, 0.0F);
+
+  // From one hand's breadth off the wall at z = -2.5 to a pace and a half.
+  for (float const z : {-2.75F, -3.0F, -3.5F, -4.0F}) {
+    SCOPED_TRACE(z);
+    CommanderCameraRig rig;
+    Render::GL::Camera camera;
+    settle(rig, camera, looking_south(QVector3D(-0.075F, 0.0F, z), false));
+    ASSERT_LT(rig.trace().occlusion_fraction, 0.5F) << "the wall no longer squeezes";
+
+    QVector3D const head = rig.trace().visual_anchor + QVector3D(0.0F, 1.7F, 0.0F);
+    QVector3D const to_head = (head - rig.trace().eye_resolved).normalized();
+    float const off_centre = std::acos(
+        std::clamp(QVector3D::dotProduct(rig.forward(), to_head), -1.0F, 1.0F));
+    EXPECT_LT(off_centre * 57.2958F, rig.trace().fov * 0.5F)
+        << "the lens looks straight over the commander's head";
+  }
+}
+
 TEST_F(CommanderCameraCollisionTest, AGatePassageIsOpenAndOnlyItsTowersBlock) {
   load_flat_ground_with_props({});
   Game::Systems::BuildingCollisionRegistry::instance().register_building(
@@ -1270,12 +1352,19 @@ TEST_F(CommanderCameraCollisionTest, AGatePassageIsOpenAndOnlyItsTowersBlock) {
       << "a commander walking through his own gate was treated as standing inside "
          "it, and the lens collapsed into the gate tower";
 
-  auto along = looking_south(QVector3D(0.0F, 0.0F, 0.0F), true);
-  along.view_yaw_degrees = 90.0F;
-  auto const toward_tower = settled_trace(along);
-  ASSERT_TRUE(toward_tower.valid);
-  EXPECT_LT(toward_tower.boom_resolved, toward_tower.boom_unconstrained - 0.3F)
-      << "the gate towers still stop the boom";
+  // The towers stand where they are drawn, outside the opening. A lens
+  // trailing him along the wall line reaches the one at his back.
+  float shortest = std::numeric_limits<float>::infinity();
+  float unconstrained = 0.0F;
+  for (float const side : {-1.0F, 1.0F}) {
+    auto along = looking_south(QVector3D(side * 1.8F, 0.0F, 0.0F), true);
+    along.view_yaw_degrees = 90.0F;
+    auto const toward_tower = settled_trace(along);
+    ASSERT_TRUE(toward_tower.valid);
+    shortest = std::min(shortest, toward_tower.boom_resolved);
+    unconstrained = toward_tower.boom_unconstrained;
+  }
+  EXPECT_LT(shortest, unconstrained - 0.3F) << "the gate towers still stop the boom";
 }
 
 TEST_F(CommanderCameraCollisionTest, AShutGateStopsTheBoomAtItsDoors) {

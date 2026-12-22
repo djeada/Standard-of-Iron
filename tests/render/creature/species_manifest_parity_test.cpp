@@ -17,8 +17,7 @@
 #include "render/creature/horse/horse_manifest.h"
 #include "render/creature/humanoid/asset/humanoid_manifest.h"
 #include "render/creature/schema/creature_runtime_manifest.h"
-#include "render/creature/wildlife/sheep_manifest.h"
-#include "render/creature/wildlife/wolf_manifest.h"
+#include "render/creature/wildlife/wildlife_breed.h"
 
 namespace {
 
@@ -108,10 +107,12 @@ TEST(SpeciesManifestParityTest, OnlySpeciesNamingASnapshotShipOne) {
 } // namespace
 
 TEST(SpeciesManifestParityTest, AnimalDeathEndsExactlyAtTheCorpsePose) {
-  for (auto const* recipe : {&Render::Horse::horse_bake_recipe(),
-                             &Render::Elephant::elephant_bake_recipe(),
-                             &Render::Wildlife::wolf_bake_recipe(),
-                             &Render::Wildlife::sheep_bake_recipe()}) {
+  std::vector<const Render::Creature::CreatureBakeRecipe*> recipes{
+      &Render::Horse::horse_bake_recipe(), &Render::Elephant::elephant_bake_recipe()};
+  for (auto const& assets : Render::Wildlife::breed_assets()) {
+    recipes.push_back(assets.recipe);
+  }
+  for (auto const* recipe : recipes) {
     SCOPED_TRACE(std::string(recipe->runtime->species_name));
     std::vector<QMatrix4x4> dying;
     std::vector<QMatrix4x4> dead;

@@ -60,18 +60,11 @@ void ExpandBehavior::execute(const AISnapshot& snapshot,
     }
   }
 
-  if (closest_neutral_barracks == nullptr) {
-    if (!context.has_expansion_site) {
-      return;
-    }
+  if (closest_neutral_barracks == nullptr && !context.has_expansion_site) {
+    return;
   }
 
-  std::vector<const EntitySnapshot*> available_units;
-  if (closest_neutral_barracks != nullptr) {
-    available_units = collect_attack_force_units(snapshot, context);
-  } else {
-    available_units = collect_attack_force_units(snapshot, context);
-  }
+  auto available_units = collect_attack_force_units(snapshot, context);
 
   std::erase_if(available_units, [&context](const EntitySnapshot* entity) {
     return marches_with_the_wave(entity->id, context);
@@ -100,16 +93,18 @@ void ExpandBehavior::execute(const AISnapshot& snapshot,
     float offset_x = 0.0F;
     float offset_z = 0.0F;
 
-    if (closest_neutral_barracks != nullptr && context.primary_barracks != 0) {
+    if (closest_neutral_barracks != nullptr) {
       float const dx = unit->pos_x - closest_neutral_barracks->pos_x;
       float const dz = unit->pos_z - closest_neutral_barracks->pos_z;
       float const dist = std::sqrt(dx * dx + dz * dz);
 
       if (dist > 0.1F) {
-        offset_x = -(dx / dist) * CAPTURE_APPROACH_DISTANCE;
-        offset_z = -(dz / dist) * CAPTURE_APPROACH_DISTANCE;
+        // Approach on the near side of the neutral barracks rather than walking past
+        // it.
+        offset_x = (dx / dist) * CAPTURE_APPROACH_DISTANCE;
+        offset_z = (dz / dist) * CAPTURE_APPROACH_DISTANCE;
       }
-    } else if (closest_neutral_barracks == nullptr) {
+    } else {
       const float angle = static_cast<float>(index) * 0.85F;
       const float radius = 6.0F + static_cast<float>(index % 3) * 1.5F;
       offset_x = std::cos(angle) * radius;

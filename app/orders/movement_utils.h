@@ -79,7 +79,7 @@ auto submit_ground_move(
     const std::vector<Engine::Core::EntityID>& units,
     const QVector3D& destination,
     int owner_id,
-    Game::Systems::MoveOrderKind kind = Game::Systems::MoveOrderKind::FormationMove,
+    Game::Systems::MoveOrderKind kind = Game::Systems::MoveOrderKind::PlayerMove,
     bool queue = false) -> App::Core::OrderOutcome;
 
 [[nodiscard]] auto

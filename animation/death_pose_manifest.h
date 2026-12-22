@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <string_view>
 
@@ -91,5 +92,14 @@ inline constexpr float k_humanoid_death_bake_fps = 30.0F;
 
 [[nodiscard]] auto resolve_humanoid_death_pose(
     const HumanoidDeathPoseInputs& inputs) noexcept -> HumanoidDeathPoseSample;
+
+// How far an elephant has rolled onto its side, 0 to 1, at this share of its
+// collapse: it sways first, then goes over, then settles.
+[[nodiscard]] constexpr auto elephant_collapse_share(float phase) noexcept -> float {
+  constexpr float k_tips_at = 0.22F;
+  constexpr float k_down_at = 0.80F;
+  float const t = std::clamp((phase - k_tips_at) / (k_down_at - k_tips_at), 0.0F, 1.0F);
+  return t * t * (3.0F - 2.0F * t);
+}
 
 } // namespace Animation

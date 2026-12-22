@@ -146,64 +146,52 @@ void land_commander_blow(
        .contact_speed = k_reference_weapon_speed});
 }
 
-struct SwingOrigin {
-  float yaw_degrees{0.0F};
-  float dx{0.0F};
-  float dz{0.0F};
-  float distance{0.0F};
-};
-
 [[nodiscard]] auto
-swing_origin(Engine::Core::World& world,
-             Engine::Core::Entity& attacker,
-             const Engine::Core::Entity& target,
-             const Engine::Core::TransformComponent& attacker_transform,
-             float dx,
-             float dz,
-             float distance) -> SwingOrigin {
-  if (FormationCombat::has_formation_slots(attacker)) {
-    auto const* target_transform =
-        world.try_get<Engine::Core::TransformComponent>(target.get_id());
-    auto const carrier =
-        Game::Systems::RpgCombat::resolve_damage_carrier(attacker, target.get_id());
-    if (carrier.has_value() && target_transform != nullptr) {
-      float const carrier_dx = target_transform->position.x - carrier->position.x();
-      float const carrier_dz = target_transform->position.z - carrier->position.z();
-      return {.yaw_degrees = carrier->yaw_degrees,
-              .dx = carrier_dx,
-              .dz = carrier_dz,
-              .distance = Game::Systems::planar_length(carrier_dx, carrier_dz)};
-    }
-  }
-  return {.yaw_degrees = attacker_transform.rotation.y,
-          .dx = dx,
-          .dz = dz,
-          .distance = distance};
+faces(float yaw_degrees, const QVector3D& from, const QVector3D& to) -> bool {
+  constexpr float k_widest_swing_degrees = 80.0F;
+  constexpr float k_radians = std::numbers::pi_v<float> / 180.0F;
+  float const dx = to.x() - from.x();
+  float const dz = to.z() - from.z();
+  float const yaw = yaw_degrees * k_radians;
+  float const facing = (std::sin(yaw) * dx + std::cos(yaw) * dz) /
+                       std::max(Game::Systems::planar_length(dx, dz), 0.0001F);
+  return facing >= std::cos(k_widest_swing_degrees * k_radians);
 }
 
 [[nodiscard]] auto
 swing_is_within_facing_cone(Engine::Core::World& world,
                             Engine::Core::Entity& attacker,
-                            const Engine::Core::Entity& target,
+                            Engine::Core::Entity& target,
                             const Engine::Core::TransformComponent& attacker_transform,
-                            float dx,
-                            float dz,
-                            float distance) -> bool {
-  auto const origin =
-      swing_origin(world, attacker, target, attacker_transform, dx, dz, distance);
-  float const yaw = origin.yaw_degrees * std::numbers::pi_v<float> / 180.0F;
-  float const facing = (std::sin(yaw) * origin.dx + std::cos(yaw) * origin.dz) /
-                       std::max(origin.distance, 0.0001F);
+                            const Engine::Core::TransformComponent& target_transform,
+                            float reach) -> bool {
   auto const* attack = world.try_get<Engine::Core::AttackComponent>(attacker.get_id());
+  bool const attacker_has_ranks = FormationCombat::has_formation_slots(attacker);
   bool const soldiers_face_the_animal =
-      world.has<Engine::Core::WildlifeComponent>(target.get_id()) &&
-      FormationCombat::has_formation_slots(attacker);
+      world.has<Engine::Core::WildlifeComponent>(target.get_id()) && attacker_has_ranks;
   bool const soldiers_face_their_lock =
       attack != nullptr && attack->melee_locked_on(target.get_id()) &&
-      FormationCombat::has_formation_slots(attacker) &&
-      FormationCombat::has_formation_slots(target);
-  return soldiers_face_the_animal || soldiers_face_their_lock ||
-         facing >= std::cos(80.0F * std::numbers::pi_v<float> / 180.0F);
+      attacker_has_ranks && FormationCombat::has_formation_slots(target);
+  if (soldiers_face_the_animal || soldiers_face_their_lock) {
+    return true;
+  }
+  if (attacker_has_ranks) {
+    // The man who strikes must have an enemy in front of him. The middle of
+    // the enemy unit says nothing about that: a rider in its ranks has often
+    // passed it.
+    if (auto const carrier =
+            RpgCombat::resolve_damage_carrier(attacker, target.get_id())) {
+      auto const men = RpgCombat::live_soldier_targets(target);
+      return std::ranges::any_of(men, [&](auto const& man) {
+        return RpgCombat::horizontal_distance(carrier->position, man.position) <=
+                   reach + man.body_radius &&
+               faces(carrier->yaw_degrees, carrier->position, man.position);
+      });
+    }
+  }
+  return faces(attacker_transform.rotation.y,
+               {attacker_transform.position.x, 0.0F, attacker_transform.position.z},
+               {target_transform.position.x, 0.0F, target_transform.position.z});
 }
 
 [[nodiscard]] auto target_is_in_reach(
@@ -317,9 +305,16 @@ void deal_rts_melee_contact_damage(
   float const distance = Game::Systems::planar_length(dx, dz);
   bool const in_range = target_is_in_reach(
       attacker, *target, *attacker_transform, *target_transform, definition, distance);
+  float const reach =
+      rts_melee_reach(
+          world.try_get<Engine::Core::AttackComponent>(attacker.get_id()),
+          world.try_get<Engine::Core::CommanderComponent>(attacker.get_id()),
+          definition,
+          is_advanced_rts_commander_melee(attacker, definition)) +
+      Engine::Core::AttackComponent::k_melee_contact_range_grace;
   if (!in_range ||
       !swing_is_within_facing_cone(
-          world, attacker, *target, *attacker_transform, dx, dz, distance)) {
+          world, attacker, *target, *attacker_transform, *target_transform, reach)) {
     action.action_running = false;
     action.action_completed = true;
     return;

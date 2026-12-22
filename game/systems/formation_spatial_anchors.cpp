@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <limits>
 #include <numbers>
+#include <optional>
 #include <vector>
 
 #include "../core/component.h"
@@ -305,6 +306,57 @@ auto face_about_in_place(Engine::Core::Entity& entity) -> bool {
     }
   }
   return true;
+}
+
+auto man_in_the_middle(const Engine::Core::Entity& entity,
+                       float height) -> std::optional<QVector3D> {
+  if (!has_formation_slots(entity)) {
+    return std::nullopt;
+  }
+  auto const men = soldier_spatial_anchors(entity);
+  if (men.empty()) {
+    return std::nullopt;
+  }
+  float middle_x = 0.0F;
+  float middle_z = 0.0F;
+  for (auto const& man : men) {
+    middle_x += man.world_x;
+    middle_z += man.world_z;
+  }
+  middle_x /= static_cast<float>(men.size());
+  middle_z /= static_cast<float>(men.size());
+  auto const& nearest = *std::ranges::min_element(men, {}, [&](auto const& man) {
+    return std::hypot(man.world_x - middle_x, man.world_z - middle_z);
+  });
+  return QVector3D(nearest.world_x, height, nearest.world_z);
+}
+
+auto blast_reaches(const Engine::Core::Entity& entity,
+                   const QVector3D& centre,
+                   float radius) -> bool {
+  auto const* transform = entity.get_component<Engine::Core::TransformComponent>();
+  if (transform == nullptr) {
+    return false;
+  }
+  auto const inside = [&](float x, float z) {
+    float const dx = x - centre.x();
+    float const dz = z - centre.z();
+    return (dx * dx) + (dz * dz) <= radius * radius;
+  };
+  if (inside(transform->position.x, transform->position.z)) {
+    return true;
+  }
+  // No man strays further than this, so most units are settled without
+  // working out where each man stands.
+  constexpr float k_furthest_man = 8.0F;
+  if (std::hypot(transform->position.x - centre.x(),
+                 transform->position.z - centre.z()) > radius + k_furthest_man ||
+      !has_formation_slots(entity)) {
+    return false;
+  }
+  return std::ranges::any_of(soldier_spatial_anchors(entity), [&](auto const& man) {
+    return inside(man.world_x, man.world_z);
+  });
 }
 
 } // namespace Game::Systems::FormationCombat

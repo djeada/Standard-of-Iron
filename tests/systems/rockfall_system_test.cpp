@@ -9,6 +9,7 @@
 #include "core/component_core.h"
 #include "core/component_gameplay.h"
 #include "core/world.h"
+#include "game/core/event_manager.h"
 #include "game/map/map_definition.h"
 #include "game/map/map_loader.h"
 #include "game/map/terrain_service.h"
@@ -418,6 +419,31 @@ TEST_F(RockfallSystemTest, FirstTroopUpTheHillClaimsTheStonesAndRollsThemOnce) {
   EXPECT_EQ(health_of(defenders), 1000);
   EXPECT_TRUE(system.trap(*index).spent) << "a cache is used once";
   EXPECT_FALSE(system.cache_in_reach(world, defenders->get_id()).has_value());
+}
+
+TEST_F(RockfallSystemTest, OnlyStonesReachedDuringTheBattleAreAnnounced) {
+  int announcements = 0;
+  Engine::Core::ScopedEventSubscription<Engine::Core::MissionAnnouncementEvent> const
+      subscription([&](const auto&) { ++announcements; });
+  auto const map = make_hill_map();
+  Game::Map::TerrainService::instance().initialize(map);
+
+  for (bool const starts_beside_them : {true, false}) {
+    SCOPED_TRACE(starts_beside_them);
+    announcements = 0;
+    Engine::Core::World world;
+    RockfallSystem system(services());
+    system.configure(map);
+    auto const index = first_hill_cache(system);
+    ASSERT_TRUE(index.has_value());
+    if (!starts_beside_them) {
+      system.update(&world, k_tick);
+    }
+    add_troop(world, 1, system.trap(*index).release_world + QVector3D(0, 0, 1.5F));
+    run(world, system, 1.0F);
+    EXPECT_EQ(system.trap(*index).owner_id, 1);
+    EXPECT_EQ(announcements, starts_beside_them ? 0 : 1);
+  }
 }
 
 TEST_F(RockfallSystemTest, AnAiHoldingTheStonesRollsThemWhenTheEnemyClimbs) {

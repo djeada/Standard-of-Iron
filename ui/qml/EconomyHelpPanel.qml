@@ -158,7 +158,7 @@ Item {
                                 spacing: 0
 
                                 Design.IronResourceCounter {
-                                    iconSource: Design.Icons.resource(modelData.key)
+                                    iconId: modelData.key
                                     iconText: Design.Icons.resourceGlyph(modelData.key)
                                     label: EconomyGuide.resource_label(modelData.key)
                                     amount: modelData.amount || 0

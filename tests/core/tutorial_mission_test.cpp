@@ -243,6 +243,29 @@ TEST_F(TutorialMissionTest, TheScoutingPartyWaitsToBeAttacked) {
   }
 }
 
+TEST_F(TutorialMissionTest, ThePlayersTroopsStandUntilOrdered) {
+  std::vector<Engine::Core::Entity*> soldiers;
+  std::vector<QVector3D> start;
+  for (auto* entity : living_units_of(k_local_owner)) {
+    const auto type = entity->get_component<UnitComponent>()->spawn_type;
+    if (Game::Units::is_troop_spawn(type) && type != Game::Units::SpawnType::Builder &&
+        type != Game::Units::SpawnType::Civilian) {
+      soldiers.push_back(entity);
+      start.push_back(position(entity));
+    }
+  }
+  ASSERT_FALSE(soldiers.empty());
+  const int romans = men_of(2);
+
+  run_seconds(20.0F);
+
+  for (std::size_t i = 0; i < soldiers.size(); ++i) {
+    EXPECT_LT((position(soldiers[i]) - start[i]).length(), 3.0F)
+        << "soldier " << i << " left while the player was still reading step one";
+  }
+  EXPECT_EQ(men_of(2), romans) << "the scouts died before the player gave an order";
+}
+
 TEST_F(TutorialMissionTest, TheRaidClosesOnThePlayerCampWhileTheCommanderKeepsHisPost) {
   ASSERT_EQ(m_pending_waves.size(), 1U) << "the defend step expects one raid";
   const auto& wave = m_pending_waves.front();

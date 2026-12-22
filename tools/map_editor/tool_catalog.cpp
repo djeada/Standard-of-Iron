@@ -500,6 +500,15 @@ constexpr auto k_tools = std::to_array<ToolSpec>({
      "Mark a bird roost. Only used when a map turns flyovers off and keeps the "
      "flock resident.",
      ""},
+    {T::WildlifeMonkeys,
+     S::Wildlife,
+     P::Wildlife,
+     "Monkey range",
+     "Monkeys",
+     "M",
+     "monkeys",
+     "Mark a monkey range. Troops of macaques forage and play inside the circle.",
+     ""},
 
     {T::River,
      S::Paths,

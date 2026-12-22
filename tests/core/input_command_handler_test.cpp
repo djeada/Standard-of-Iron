@@ -100,6 +100,12 @@ protected:
     return screen_pos;
   }
 
+  void place_formation_at(const QPointF& screen) {
+    input_handler->on_formation_command();
+    ASSERT_TRUE(input_handler->is_placing_formation());
+    input_handler->on_formation_mouse_move(screen.x(), screen.y(), viewport);
+  }
+
   auto capture_feedback() -> std::vector<App::Core::OrderOutcome>& {
     feedback.clear();
     QObject::connect(command_controller.get(),
@@ -330,25 +336,107 @@ TEST_F(InputCommandHandlerTest, InfantryRightClickedOntoAnEnemyGateOnlyMoves) {
       << "a plain right-click sent infantry to hack at a wall";
 }
 
-TEST_F(InputCommandHandlerTest, RightPressStartsFormationPlacementForGroundMove) {
-  auto* unit = create_unit(-3.0F, 0.0F, 1, Game::Units::SpawnType::Archer);
-  auto* second = create_unit(-2.0F, 0.0F, 1, Game::Units::SpawnType::Archer);
-  ASSERT_NE(unit, nullptr);
+TEST_F(InputCommandHandlerTest, RepeatedGroundOrdersMoveTroopsWithoutAFormation) {
+  auto* first = create_unit(-8.0F, 0.0F, 1, Game::Units::SpawnType::Archer);
+  auto* second = create_unit(6.0F, -6.0F, 1, Game::Units::SpawnType::Spearman);
+  ASSERT_NE(first, nullptr);
   ASSERT_NE(second, nullptr);
-  selection_system->select_unit(unit->get_id());
+  selection_system->select_unit(first->get_id());
   selection_system->select_unit(second->get_id());
+  auto& seen = capture_feedback();
 
-  QPointF const ground_screen = world_to_screen(QVector3D(4.0F, 0.0F, 2.0F));
+  for (const auto& target : {QVector3D(4, 0, 2), QVector3D(-3, 0, 4)}) {
+    const auto screen = world_to_screen(target);
+    EXPECT_FALSE(input_handler->on_right_press(screen.x(), screen.y(), 1, viewport));
+    EXPECT_FALSE(input_handler->is_placing_formation());
+    input_handler->on_right_click(screen.x(), screen.y(), 1, viewport);
+    EXPECT_FALSE(input_handler->is_placing_formation());
+    EXPECT_FALSE(input_handler->any_selected_in_formation_mode());
+    EXPECT_EQ(Game::Formation::ArmyFormationRegistry::for_world(world).group_count(),
+              0U);
+    ASSERT_EQ(seen.size(), 1U);
+    EXPECT_EQ(seen.front().kind, App::Core::OrderKind::Move);
+    EXPECT_TRUE(seen.front().accepted());
+    seen.clear();
 
-  EXPECT_TRUE(
-      input_handler->on_right_press(ground_screen.x(), ground_screen.y(), 1, viewport));
-  EXPECT_TRUE(input_handler->is_placing_formation());
+    QVector3D centre;
+    for (auto* unit : {first, second}) {
+      auto* movement = unit->get_component<Engine::Core::MovementComponent>();
+      ASSERT_NE(movement, nullptr);
+      EXPECT_TRUE(movement->get_has_target());
+      EXPECT_FALSE(movement->get_precise_arrival());
+      EXPECT_FALSE(
+          unit->get_component<Engine::Core::TransformComponent>()->has_desired_yaw);
+      centre += QVector3D(movement->get_goal_x(), 0, movement->get_goal_y());
+    }
+    EXPECT_NEAR((centre * 0.5F - target).length(), 0.0F, 0.3F);
+  }
+}
 
-  input_handler->on_formation_confirm();
+TEST_F(InputCommandHandlerTest, AnOldAutomaticGroupDoesNotOptTroopsIntoFormationMode) {
+  auto* a = create_unit(-3, -1, 1, Game::Units::SpawnType::Archer);
+  auto* b = create_unit(-3, 1, 1, Game::Units::SpawnType::Spearman);
+  ASSERT_NE(a, nullptr);
+  ASSERT_NE(b, nullptr);
+  selection_system->select_unit(a->get_id());
+  selection_system->select_unit(b->get_id());
+  auto& registry = Game::Formation::ArmyFormationRegistry::for_world(world);
+  registry.create_group(
+      "rome", Game::Formation::ArmyFormationIntent::Line, {a->get_id(), b->get_id()});
+  ASSERT_EQ(registry.group_count(), 1U);
+  input_handler->on_minimap_right_click(QVector3D(4, 0, 2), 1);
+  EXPECT_EQ(registry.group_count(), 0U);
+  EXPECT_FALSE(input_handler->is_placing_formation());
+  EXPECT_FALSE(input_handler->any_selected_in_formation_mode());
+  for (auto* unit : {a, b}) {
+    EXPECT_TRUE(
+        unit->get_component<Engine::Core::MovementComponent>()->get_has_target());
+  }
+}
 
-  auto* movement = unit->get_component<Engine::Core::MovementComponent>();
-  ASSERT_NE(movement, nullptr);
-  EXPECT_TRUE(movement->get_has_target());
+TEST_F(InputCommandHandlerTest, DirectMovesCentreTheGroupRegardlessOfSelectionOrder) {
+  using Movement = Game::Systems::CommandService;
+  auto* a = create_unit(-8, -9, 1, Game::Units::SpawnType::Spearman);
+  auto* b = create_unit(10, -5, 1, Game::Units::SpawnType::Archer);
+  auto* c = create_unit(5, 10, 1, Game::Units::SpawnType::Swordsman);
+  ASSERT_NE(a, nullptr);
+  ASSERT_NE(b, nullptr);
+  ASSERT_NE(c, nullptr);
+  const QVector3D click(1.2F, 0, 0.6F);
+  const std::vector ids{a->get_id(), b->get_id(), c->get_id()};
+  const auto plan = Movement::plan_direct_move(world, ids, click);
+  ASSERT_TRUE(plan.fully_placeable_for(ids));
+  const auto targets = plan.target_positions();
+  EXPECT_NEAR(((targets[0] + targets[1] + targets[2]) / 3 - click).length(), 0, 0.001F);
+  EXPECT_GE((targets[0] - targets[1]).length() + 0.001F,
+            Movement::get_unit_radius(world, ids[0]) +
+                Movement::get_unit_radius(world, ids[1]));
+  const auto reversed =
+      Movement::plan_direct_move(world, {ids[2], ids[1], ids[0]}, click);
+  EXPECT_EQ(reversed.target_positions(),
+            (std::vector{targets[2], targets[1], targets[0]}));
+}
+
+TEST_F(InputCommandHandlerTest, FormationRequiresTroopsAndRightClickOnlyCancelsIt) {
+  input_handler->on_formation_command();
+  EXPECT_FALSE(input_handler->is_placing_formation());
+  auto* building = create_unit(-3, 0, 1, Game::Units::SpawnType::Barracks);
+  ASSERT_NE(building, nullptr);
+  building->add_component<Engine::Core::BuildingComponent>();
+  selection_system->select_unit(building->get_id());
+  input_handler->on_formation_command();
+  EXPECT_FALSE(input_handler->is_placing_formation());
+
+  auto* troop = create_unit(-4, 0, 1, Game::Units::SpawnType::Archer);
+  ASSERT_NE(troop, nullptr);
+  selection_system->select_unit(troop->get_id());
+  input_handler->on_formation_command();
+  ASSERT_TRUE(input_handler->is_placing_formation());
+  EXPECT_TRUE(command_controller->formation().is_single_unit_placement());
+  EXPECT_TRUE(input_handler->on_right_press(400, 300, 1, viewport));
+  EXPECT_FALSE(input_handler->is_placing_formation());
+  EXPECT_FALSE(
+      troop->get_component<Engine::Core::MovementComponent>()->get_has_target());
 }
 
 TEST_F(InputCommandHandlerTest, ARightClickOnUnwalkableGroundIsRefusedAsUnreachable) {
@@ -409,18 +497,16 @@ TEST_F(InputCommandHandlerTest,
   EXPECT_FALSE(production->in_progress);
 }
 
-TEST_F(InputCommandHandlerTest, OneTroopOpensThePlannerAndPreviewsItsFootprintAtOnce) {
+TEST_F(InputCommandHandlerTest, ExplicitPlacementPreviewsOneTroopAtOnce) {
   auto* unit = create_unit(-3.0F, 0.0F, 1, Game::Units::SpawnType::Archer);
   ASSERT_NE(unit, nullptr);
   selection_system->select_unit(unit->get_id());
 
   QPointF const ground_screen = world_to_screen(QVector3D(4.0F, 0.0F, 2.0F));
 
-  EXPECT_TRUE(
-      input_handler->on_right_press(ground_screen.x(), ground_screen.y(), 1, viewport));
+  place_formation_at(ground_screen);
   ASSERT_TRUE(input_handler->is_placing_formation());
   EXPECT_TRUE(command_controller->formation().is_single_unit_placement());
-  EXPECT_TRUE(command_controller->formation().is_right_drag_placement());
 
   const auto& preview = command_controller->formation().formation_preview();
   EXPECT_TRUE(preview.valid);
@@ -432,8 +518,6 @@ TEST_F(InputCommandHandlerTest, OneTroopOpensThePlannerAndPreviewsItsFootprintAt
 
   const QVariantMap options = command_controller->formation().formation_options();
   EXPECT_TRUE(options[QStringLiteral("single_unit")].toBool());
-  EXPECT_EQ(options[QStringLiteral("gesture")].toString(),
-            QStringLiteral("right_drag"));
   EXPECT_EQ(options[QStringLiteral("unit_count")].toInt(), 1);
   EXPECT_EQ(options[QStringLiteral("slot_count")].toInt(), 1);
   EXPECT_FALSE(options[QStringLiteral("facing_explicit")].toBool());
@@ -453,12 +537,15 @@ TEST_F(InputCommandHandlerTest, OneTroopCanBeAimedAndFacesWhereItWasAimed) {
 
   const QVector3D anchor(0.0F, 0.0F, 0.0F);
   QPointF const anchor_screen = world_to_screen(anchor);
-  ASSERT_TRUE(
-      input_handler->on_right_press(anchor_screen.x(), anchor_screen.y(), 1, viewport));
+  place_formation_at(anchor_screen);
 
   const QVector3D orient_target(-5.0F, 0.0F, 0.0F);
   QPointF const orient_screen = world_to_screen(orient_target);
-  input_handler->on_right_drag_orient(orient_screen.x(), orient_screen.y(), viewport);
+  input_handler->on_formation_drag_begin(
+      anchor_screen.x(), anchor_screen.y(), viewport);
+  input_handler->on_formation_drag_update(
+      orient_screen.x(), orient_screen.y(), viewport);
+  input_handler->on_formation_drag_end();
 
   const QVector3D dragged =
       orient_target -
@@ -509,20 +596,23 @@ TEST_F(InputCommandHandlerTest, PositioningOneTroopDoesNotRegisterAnArmyFormatio
   selection_system->select_unit(third->get_id());
 
   QPointF const ground_screen = world_to_screen(QVector3D(4.0F, 0.0F, 2.0F));
-  ASSERT_TRUE(
-      input_handler->on_right_press(ground_screen.x(), ground_screen.y(), 1, viewport));
+  place_formation_at(ground_screen);
   input_handler->on_formation_confirm();
 
   const auto group = registry.group_of(first->get_id());
   ASSERT_NE(group, Game::Formation::k_invalid_group);
   ASSERT_NE(registry.find(group), nullptr);
   EXPECT_EQ(registry.find(group)->members.size(), 3U);
+  input_handler->on_minimap_right_click(QVector3D(2, 0, -4), 1);
+  EXPECT_FALSE(input_handler->is_placing_formation());
+  ASSERT_EQ(registry.group_of(first->get_id()), group);
+  ASSERT_NE(registry.find(group), nullptr);
+  EXPECT_EQ(registry.find(group)->members.size(), 3U);
 
   selection_system->clear_selection();
   selection_system->select_unit(first->get_id());
   QPointF const elsewhere = world_to_screen(QVector3D(-4.0F, 0.0F, 3.0F));
-  ASSERT_TRUE(input_handler->on_right_press(elsewhere.x(), elsewhere.y(), 1, viewport));
-  input_handler->on_formation_confirm();
+  input_handler->on_right_click(elsewhere.x(), elsewhere.y(), 1, viewport);
 
   ASSERT_NE(registry.find(group), nullptr);
   EXPECT_EQ(registry.find(group)->members.size(), 2U)
@@ -535,8 +625,7 @@ TEST_F(InputCommandHandlerTest, PositioningOneTroopDoesNotRegisterAnArmyFormatio
   ASSERT_NE(lone, nullptr);
   selection_system->clear_selection();
   selection_system->select_unit(lone->get_id());
-  ASSERT_TRUE(
-      input_handler->on_right_press(ground_screen.x(), ground_screen.y(), 1, viewport));
+  place_formation_at(ground_screen);
   input_handler->on_formation_confirm();
   EXPECT_EQ(registry.group_of(lone->get_id()), Game::Formation::k_invalid_group);
   EXPECT_EQ(registry.group_ids().size(), 1U);
@@ -551,12 +640,6 @@ TEST_F(InputCommandHandlerTest, TheFormationKeyPositionsOneTroopToo) {
   input_handler->on_formation_command();
   ASSERT_TRUE(input_handler->is_placing_formation());
   EXPECT_TRUE(command_controller->formation().is_single_unit_placement());
-  EXPECT_FALSE(command_controller->formation().is_right_drag_placement());
-  EXPECT_EQ(command_controller->formation()
-                .formation_options()[QStringLiteral("gesture")]
-                .toString(),
-            QStringLiteral("click"));
-
   command_controller->formation().begin_formation_drag(QVector3D(2.0F, 0.0F, 2.0F));
   command_controller->formation().update_formation_drag(QVector3D(2.0F, 0.0F, 8.0F));
   command_controller->formation().end_formation_drag();
@@ -621,8 +704,7 @@ TEST_F(InputCommandHandlerTest, FormationConfirmClearsPatrolBeforeApplyingMove) 
 
   QPointF const ground_screen = world_to_screen(QVector3D(4.0F, 0.0F, 2.0F));
 
-  EXPECT_TRUE(
-      input_handler->on_right_press(ground_screen.x(), ground_screen.y(), 1, viewport));
+  place_formation_at(ground_screen);
   input_handler->on_formation_confirm();
 
   auto* movement = unit->get_component<Engine::Core::MovementComponent>();
@@ -642,8 +724,7 @@ TEST_F(InputCommandHandlerTest, RightDoubleClickDoesNotBypassFormationPlacement)
 
   QPointF const ground_screen = world_to_screen(QVector3D(4.0F, 0.0F, 2.0F));
 
-  EXPECT_TRUE(
-      input_handler->on_right_press(ground_screen.x(), ground_screen.y(), 1, viewport));
+  place_formation_at(ground_screen);
   ASSERT_TRUE(input_handler->is_placing_formation());
 
   auto* movement = unit->get_component<Engine::Core::MovementComponent>();
@@ -686,11 +767,16 @@ TEST_F(InputCommandHandlerTest, MinimapRightClickMovesSelectedUnitsToWorldPositi
   ASSERT_NE(unit, nullptr);
   selection_system->select_unit(unit->get_id());
 
+  input_handler->on_formation_command();
+  ASSERT_TRUE(input_handler->is_placing_formation());
   input_handler->on_minimap_right_click(QVector3D(4.0F, 0.0F, 2.0F), 1);
+  EXPECT_FALSE(input_handler->is_placing_formation());
 
   auto* movement = unit->get_component<Engine::Core::MovementComponent>();
   ASSERT_NE(movement, nullptr);
   EXPECT_TRUE(movement->get_has_target());
+  EXPECT_NEAR(movement->get_goal_x(), 4.0F, 0.01F);
+  EXPECT_NEAR(movement->get_goal_y(), 2.0F, 0.01F);
 }
 
 TEST_F(InputCommandHandlerTest, MinimapRightClickDoesNothingWithNoSelection) {
@@ -733,6 +819,10 @@ TEST_F(InputCommandHandlerTest, MinimapRightClickMovesMultipleSelectedUnitsToTar
   ASSERT_NE(mv2, nullptr);
   EXPECT_TRUE(mv1->get_has_target());
   EXPECT_TRUE(mv2->get_has_target());
+  EXPECT_FALSE(input_handler->is_placing_formation());
+  EXPECT_FALSE(mv1->get_precise_arrival());
+  EXPECT_FALSE(mv2->get_precise_arrival());
+  EXPECT_EQ(Game::Formation::ArmyFormationRegistry::for_world(world).group_count(), 0U);
 }
 
 TEST_F(InputCommandHandlerTest, FormationSlotsKeepTheirMeaningAcrossSelections) {
@@ -744,8 +834,7 @@ TEST_F(InputCommandHandlerTest, FormationSlotsKeepTheirMeaningAcrossSelections) 
   selection_system->select_unit(archer->get_id());
   selection_system->select_unit(spearman->get_id());
   QPointF const ground_screen = world_to_screen(QVector3D(4.0F, 0.0F, 2.0F));
-  ASSERT_TRUE(
-      input_handler->on_right_press(ground_screen.x(), ground_screen.y(), 1, viewport));
+  place_formation_at(ground_screen);
   ASSERT_TRUE(command_controller->formation().is_placing_formation());
 
   const QStringList mixed = command_controller->formation().formation_intents();
@@ -761,8 +850,7 @@ TEST_F(InputCommandHandlerTest, FormationSlotsKeepTheirMeaningAcrossSelections) 
   selection_system->clear_selection();
   selection_system->select_unit(archer->get_id());
   selection_system->select_unit(second_archer->get_id());
-  ASSERT_TRUE(
-      input_handler->on_right_press(ground_screen.x(), ground_screen.y(), 1, viewport));
+  place_formation_at(ground_screen);
 
   EXPECT_EQ(command_controller->formation().formation_intents(), mixed);
 }
@@ -776,8 +864,7 @@ TEST_F(InputCommandHandlerTest, FormationsTheSelectionCannotFieldCarryAReason) {
   selection_system->select_unit(second_archer->get_id());
 
   QPointF const ground_screen = world_to_screen(QVector3D(4.0F, 0.0F, 2.0F));
-  ASSERT_TRUE(
-      input_handler->on_right_press(ground_screen.x(), ground_screen.y(), 1, viewport));
+  place_formation_at(ground_screen);
 
   const QString reason =
       command_controller->formation().formation_intent_unavailable_reason(
@@ -818,20 +905,19 @@ TEST_F(InputCommandHandlerTest, ThePlacementArrowPointsWhereTheUnitsEndUpFacing)
 
   const QVector3D anchor(0.0F, 0.0F, 0.0F);
   QPointF const anchor_screen = world_to_screen(anchor);
-  ASSERT_TRUE(
-      input_handler->on_right_press(anchor_screen.x(), anchor_screen.y(), 1, viewport));
+  place_formation_at(anchor_screen);
   ASSERT_TRUE(command_controller->formation().is_placing_formation());
 
   const QVector3D orient_target(-6.0F, 0.0F, 0.0F);
   QPointF const orient_screen = world_to_screen(orient_target);
-  input_handler->on_right_drag_orient(orient_screen.x(), orient_screen.y(), viewport);
+  input_handler->on_formation_drag_begin(
+      anchor_screen.x(), anchor_screen.y(), viewport);
+  input_handler->on_formation_drag_update(
+      orient_screen.x(), orient_screen.y(), viewport);
+  input_handler->on_formation_drag_end();
 
-  const QVector3D dragged =
-      orient_target -
-      command_controller->formation().get_formation_placement_position();
-  float const dragged_degrees =
-      std::atan2(dragged.x(), dragged.z()) * 180.0F / std::numbers::pi_v<float>;
-
+  // An army faces perpendicular to the line drawn with the left button.
+  const float dragged_degrees = 0.0F;
   float const arrow_degrees =
       command_controller->formation().get_formation_facing_degrees();
   EXPECT_NEAR(arrow_degrees, dragged_degrees, 0.5F);
@@ -858,8 +944,7 @@ TEST_F(InputCommandHandlerTest, UntouchedPlacementFacesAwayFromTheUnitsThatMarch
   selection_system->select_unit(second->get_id());
 
   QPointF const anchor_screen = world_to_screen(QVector3D(0.0F, 0.0F, 0.0F));
-  ASSERT_TRUE(
-      input_handler->on_right_press(anchor_screen.x(), anchor_screen.y(), 1, viewport));
+  place_formation_at(anchor_screen);
 
   const QVector3D anchor =
       command_controller->formation().get_formation_placement_position();
@@ -971,8 +1056,11 @@ TEST_F(InputCommandHandlerTest, AttackModeClickPublishesFeedbackAndResetsTheCurs
 
 TEST_F(InputCommandHandlerTest, AttackModeClickOnGroundIssuesAttackMove) {
   auto* unit = create_unit(-3.0F, 0.0F, 1, Game::Units::SpawnType::Archer);
+  auto* second = create_unit(-2.0F, 0.0F, 1, Game::Units::SpawnType::Spearman);
   ASSERT_NE(unit, nullptr);
+  ASSERT_NE(second, nullptr);
   selection_system->select_unit(unit->get_id());
+  selection_system->select_unit(second->get_id());
   cursor_manager.set_mode(CursorMode::Attack);
   auto& seen = capture_feedback();
 
@@ -982,11 +1070,18 @@ TEST_F(InputCommandHandlerTest, AttackModeClickOnGroundIssuesAttackMove) {
   EXPECT_EQ(cursor_manager.mode(), CursorMode::Normal);
   ASSERT_EQ(seen.size(), 1U);
   EXPECT_TRUE(seen.front().accepted());
-  auto* intent = unit->get_component<Engine::Core::PlayerOrderIntentComponent>();
-  ASSERT_NE(intent, nullptr);
-  EXPECT_EQ(intent->kind, Engine::Core::PlayerOrderIntentKind::AttackMove);
-  EXPECT_FALSE(intent->suppress_opportunistic_combat);
-  EXPECT_EQ(unit->get_component<Engine::Core::AttackTargetComponent>(), nullptr);
+  EXPECT_FALSE(input_handler->is_placing_formation());
+  EXPECT_FALSE(input_handler->any_selected_in_formation_mode());
+  EXPECT_EQ(Game::Formation::ArmyFormationRegistry::for_world(world).group_count(), 0U);
+  for (auto* attacker : {unit, second}) {
+    auto* intent = attacker->get_component<Engine::Core::PlayerOrderIntentComponent>();
+    ASSERT_NE(intent, nullptr);
+    EXPECT_EQ(intent->kind, Engine::Core::PlayerOrderIntentKind::AttackMove);
+    EXPECT_FALSE(intent->suppress_opportunistic_combat);
+    EXPECT_EQ(attacker->get_component<Engine::Core::AttackTargetComponent>(), nullptr);
+    EXPECT_TRUE(
+        attacker->get_component<Engine::Core::TransformComponent>()->has_desired_yaw);
+  }
 }
 
 TEST_F(InputCommandHandlerTest, MinimapRightClickPublishesMoveFeedback) {

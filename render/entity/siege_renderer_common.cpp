@@ -169,7 +169,9 @@ void draw_siege_regalia(const DrawContext& ctx,
                         const QVector3D& base_bronze,
                         bool ballista) {
   const float promotion = Render::equipment_progress(ctx.entity);
-  const auto bronze = base_bronze + (Render::k_gilt - base_bronze) * promotion;
+  constexpr QVector3D k_antique_bronze{0.84F, 0.68F, 0.36F};
+  const auto bronze =
+      base_bronze + (k_antique_bronze - base_bronze) * (0.65F * promotion);
   const float width = ballista ? 0.29F : 0.42F;
   const float deck = ballista ? 0.15F : 0.23F;
   auto box =
@@ -193,33 +195,42 @@ void draw_siege_regalia(const DrawContext& ctx,
 
   // The standard rises as the side shields unfold. Keep all moving parts
   // on the outer frame, clear of the winding arms and projectile.
-  const float top = (ballista ? 0.86F : 1.08F) + promotion * 0.39F;
+  const float top = (ballista ? 0.86F : 1.08F) + promotion * 0.30F;
   if (promotion > 0.0F) {
     for (const float side : {-1.0F, 1.0F}) {
       auto shield = ctx.model;
-      shield.translate(side * (width + 0.078F), deck + 0.085F * promotion, 0.0F);
+      shield.translate(side * (width + 0.068F), deck + 0.065F * promotion, 0.0F);
       shield.rotate(90.0F, 0.0F, 0.0F, 1.0F);
       auto disc = [&](float offset, float radius, const QVector3D& color) {
         auto layer = shield;
         layer.translate(0.0F, -side * offset, 0.0F);
-        layer.scale(radius * promotion, 0.029F, radius * promotion);
+        layer.scale(radius * promotion, 0.019F, radius * promotion);
         out.mesh(get_unit_cylinder(16), layer, color, white, 1.0F);
       };
-      disc(0.0F, 0.213F, bronze);
-      disc(0.02F, 0.172F, team);
-      disc(0.043F, 0.085F, bronze);
+      disc(0.0F, 0.178F, bronze);
+      disc(0.014F, 0.145F, team * 0.78F);
+      disc(0.028F, 0.058F, bronze * 1.06F);
 
+      // Swept tapered eagle-wing blades flanking the standard finial.
       for (int i = 0; i < 3; ++i) {
         const float row = static_cast<float>(i);
-        const float span = 0.132F - 0.023F * row;
-        auto wing = ctx.model;
-        wing.translate(-width + side * span * promotion,
-                       top + (0.123F - 0.046F * row) * promotion,
-                       0.32F);
-        wing.rotate(side * 27.0F, 0.0F, 0.0F, 1.0F);
-        wing.scale(span * promotion, 0.028F * promotion, 0.027F * promotion);
-        out.mesh(cube, wing, bronze, white, 1.0F);
+        const float span = 0.115F - 0.022F * row;
+        const QVector3D root(-width, top + (0.045F - 0.028F * row) * promotion, 0.32F);
+        const QVector3D tip(-width + side * span * promotion,
+                            top + (0.105F - 0.032F * row) * promotion,
+                            0.32F);
+        out.mesh(get_unit_cylinder(8),
+                 ctx.model * Render::Geom::cylinder_between(
+                                 root, tip, (0.014F - 0.002F * row) * promotion),
+                 bronze * 1.04F,
+                 white,
+                 1.0F);
       }
+      // Gilded finials on the banner crossbar ends.
+      auto tip_knob = ctx.model;
+      tip_knob.translate(-width + side * 0.142F, top - 0.04F, 0.32F);
+      tip_knob.scale(0.018F * promotion);
+      out.mesh(get_unit_sphere(5, 8), tip_knob, bronze * 1.08F, white, 1.0F);
     }
   }
   const QVector3D foot(-width, deck, 0.32F);

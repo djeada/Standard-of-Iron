@@ -15,7 +15,10 @@ struct RenderArchetype;
 
 namespace Render::Creature {
 
+// The top two bits of a vertex role byte say how its colour is finished. The
+// shaders read the same values in character_shading.glsl.
 inline constexpr std::uint8_t k_role_blade_glow_flag = 0x80U;
+inline constexpr std::uint8_t k_role_polished_metal_flag = 0xC0U;
 
 struct AttachmentDrapeBlend {
   bool enabled{false};
@@ -26,7 +29,18 @@ struct AttachmentDrapeBlend {
   float bottom_y{0.0F};
 
   float leg_share{0.0F};
+  // Added at the hips, so the middle of a skirt can lag behind its sides.
+  float leg_share_at_side{0.0F};
   float leg_crossfade_half_width{0.1F};
+};
+
+// A socket fixes where equipment goes. Its grip describes how the fingers
+// should surround it. Wrist accessories can leave the hand free.
+enum class AttachmentGrip : std::uint8_t {
+  Upright,
+  Crossbar,
+  Spear,
+  None
 };
 
 struct StaticAttachmentSpec {
@@ -41,6 +55,7 @@ struct StaticAttachmentSpec {
   std::array<std::uint8_t, k_palette_slot_count> palette_role_remap{};
 
   std::uint8_t override_color_role{0};
+  AttachmentGrip grip{AttachmentGrip::Upright};
 
   float uniform_scale{1.0F};
 

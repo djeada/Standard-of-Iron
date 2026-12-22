@@ -8,6 +8,9 @@
 #include <string_view>
 
 #include "animation/clip_manifest.h"
+#include "game/core/component_core.h"
+#include "game/core/ownership_constants.h"
+#include "game/core/world.h"
 #include "game/map/terrain_service.h"
 #include "game/units/building_body.h"
 #include "render/entity/ambient_visibility.h"
@@ -202,6 +205,30 @@ auto walk_route(const std::array<QVector3D, k_max_route>& points,
   return Pose{points[0], 0.0F, Animation::k_humanoid_idle_clip, 0.0F};
 }
 
+// What a man in the street does about the general and his sword.
+void react(Pose& pose, const StreetMood& mood, bool walking) {
+  if (!mood.general().has_value()) {
+    return;
+  }
+  if (!walking) {
+    pose.yaw = lerp_yaw(pose.yaw,
+                        yaw_of(*mood.general() - pose.position),
+                        0.8F * mood.notice(pose.position));
+  }
+  const float duck = 0.85F * mood.flinch(pose.position);
+  if (duck > pose.blend_weight) {
+    pose.blend_clip = Animation::k_humanoid_idle_squat_clip;
+    pose.blend_phase = 0.0F;
+    pose.blend_weight = duck;
+  }
+  pose.position += mood.step_aside(pose.position);
+}
+
+auto owner_of(const DrawContext& ctx) -> int {
+  auto const* unit = ctx.entity->get_component<Engine::Core::UnitComponent>();
+  return unit != nullptr ? unit->owner_id : Game::Core::NEUTRAL_OWNER_ID;
+}
+
 auto footing_of(std::string_view building_type) -> AmbientFooting {
   const auto extent = Game::Units::find_building_foundation_extent(building_type);
   if (!extent.has_value() || extent->width <= 0.0F || extent->depth <= 0.0F) {
@@ -254,8 +281,8 @@ void submit_ambient_people(const DrawContext& ctx,
                            std::string_view building_type) {
   auto* activity = ctx.home_activity;
   if (people.empty() || activity == nullptr || !activity->actors_allowed ||
-      activity->remaining_ambient_actors <= 0 || ctx.entity == nullptr ||
-      ctx.template_prewarm || ctx.submission_visibility == nullptr) {
+      ctx.entity == nullptr || ctx.template_prewarm ||
+      ctx.submission_visibility == nullptr) {
     return;
   }
 
@@ -291,6 +318,16 @@ void submit_ambient_people(const DrawContext& ctx,
     return;
   }
 
+  const float visibility = std::min(
+      ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels),
+      activity->people.share(ctx.distance_sq, static_cast<int>(people.size())));
+  // A fallen house keeps its dead where they lie; a standing one takes its people in.
+  const float outside =
+      fallen ? 1.0F : activity->mood.out_of_doors(centre, owner_of(ctx));
+  if (visibility * outside <= 0.0F) {
+    return;
+  }
+
   const auto owner = static_cast<std::uint32_t>(ctx.entity->get_id());
   const float time = ctx.animation_time;
   const QMatrix4x4 to_local = ctx.model.inverted();
@@ -298,9 +335,6 @@ void submit_ambient_people(const DrawContext& ctx,
   begin_civilian_actors();
   std::uint16_t instance = 40;
   for (std::size_t i = 0; i < people.size(); ++i) {
-    if (activity->remaining_ambient_actors <= 0) {
-      break;
-    }
     const AmbientPerson& person = people[i];
     if (person.route.empty()) {
       continue;
@@ -387,6 +421,10 @@ void submit_ambient_people(const DrawContext& ctx,
       }
     }
 
+    if (down_for < 0.0F) {
+      react(pose, activity->mood, walks && !pose.dwelling);
+    }
+
     float body_sink = 0.0F;
     if (down_for >= 0.0F) {
       pose.clip = k_fall_clips[seed % k_fall_clips.size()];
@@ -443,10 +481,8 @@ void submit_ambient_people(const DrawContext& ctx,
                            .overlay_clip = pose.overlay_clip,
                            .overlay_phase = pose.overlay_phase,
                        });
-    --activity->remaining_ambient_actors;
   }
-  submit_civilian_actors(
-      out, ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels));
+  submit_civilian_actors(out, visibility * outside);
 }
 
 } // namespace Render::GL

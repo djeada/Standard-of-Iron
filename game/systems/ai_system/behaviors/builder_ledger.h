@@ -18,10 +18,6 @@ public:
                   float game_time,
                   int plan_slot = -1);
 
-  [[nodiscard]] auto blocked_plan_slots() const noexcept -> const std::vector<int>& {
-    return m_blocked_plan_slots;
-  }
-
   [[nodiscard]] auto blocked_plan_slots_at(float game_time) const -> std::vector<int>;
 
   void embargo_plan_slot(int plan_slot, float until_game_time);
@@ -50,15 +46,12 @@ private:
     float until = 0.0F;
   };
 
-  const char* m_last_order_type = nullptr;
+  std::string m_last_order_type;
   int m_last_order_repeats = 0;
   int m_last_building_total = -1;
 
   std::map<std::string, float> m_deferred_until;
-
   std::map<int, int> m_plan_slot_orders;
-  std::vector<int> m_blocked_plan_slots;
-
   std::map<int, float> m_plan_slot_embargo;
   std::vector<SiteOrder> m_site_orders;
   std::vector<AbandonedSite> m_abandoned_sites;

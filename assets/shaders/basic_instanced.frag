@@ -1,7 +1,9 @@
 #version 330 core
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
+#include "frame_data.glsl"
 #include "lamplight.glsl"
+#include "lens_line.glsl"
 #include "local_lighting.glsl"
 #include "material_detail.glsl"
 
@@ -32,13 +34,31 @@ const vec3 k_roof_tone_old = vec3(0.97, 0.90, 0.86);
 const float k_roof_colour_low = 0.45;
 const vec3 k_roof_faded = vec3(1.10, 1.00, 0.88);
 
+#if SOI_QUALITY_TIER > SOI_TIER_LOW
+// Limewash wears at the height people pass and lean: it scuffs grey, and in places
+// a whole flake is gone and the sandy coat under it shows, with a lip at the edge.
+vec3 soi_worn_limewash(vec3 color, vec3 normal, float storey) {
+  vec2 face = soi_surface_lattice(v_world_pos, normal);
+  float reach = 1.0 - smoothstep(1.2, 3.4, storey);
+  float flake = soi_detail_coarse(face * 0.85) * 0.52 +
+                soi_detail_mid(face * 3.4) * 0.34 + soi_detail_fine(face * 9.0) * 0.14;
+  float edge = mix(0.82, 0.68, reach);
+  float gone = smoothstep(edge, edge + 0.018, flake);
+  float lip = smoothstep(edge - 0.030, edge, flake) * (1.0 - gone);
+  float scuff = reach * smoothstep(0.40, 0.75, soi_detail_mid(face * vec2(0.9, 2.2)));
+
+  vec3 undercoat =
+      color * vec3(0.85, 0.75, 0.62) * (0.88 + 0.24 * soi_detail_fine(face * 14.0));
+  color *= mix(vec3(1.0), vec3(0.84, 0.81, 0.76), scuff);
+  color *= 1.0 + 0.07 * lip;
+  return mix(color, undercoat, gone);
+}
+#endif
+
 float soi_resolve_ghost_alpha(float alpha) {
 #ifdef SOI_OPAQUE_ONLY
   return alpha;
 #else
-  if (alpha <= 1.0) {
-    return alpha;
-  }
   const float bayer[16] = float[16](0.0,
                                     8.0,
                                     2.0,
@@ -56,10 +76,12 @@ float soi_resolve_ghost_alpha(float alpha) {
                                     13.0,
                                     5.0);
   ivec2 cell = ivec2(gl_FragCoord.xy) & ivec2(3);
-  if ((bayer[cell.x + cell.y * 4] + 0.5) / 16.0 >= alpha - 1.0) {
+  bool thinned =
+      alpha > 1.0 && (bayer[cell.x + cell.y * 4] + 0.5) / 16.0 >= alpha - 1.0;
+  if (thinned || soi_lens_hides(v_world_pos)) {
     discard;
   }
-  return 1.0;
+  return min(alpha, 1.0);
 #endif
 }
 
@@ -71,6 +93,10 @@ void main() {
 
   vec3 normal = normalize(v_normal);
   int soi_material = v_material_id % 10;
+  bool limewashed = soi_material == k_material_limewash;
+  if (limewashed) {
+    soi_material = k_material_mineral;
+  }
   int soi_damage_tier = v_material_id / 10;
   vec3 surface_normal = normal;
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
@@ -109,9 +135,17 @@ void main() {
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
   color = soi_material_variation(color, v_world_pos, normal, soi_material, v_tex_coord);
 #endif
+  float wall_face = 1.0 - smoothstep(0.55, 0.90, abs(surface_normal.y));
+#if SOI_QUALITY_TIER > SOI_TIER_LOW
+  if (limewashed && u_has_material_detail) {
+    color =
+        mix(color,
+            soi_worn_limewash(color, surface_normal, v_world_pos.y - v_ground_height),
+            wall_face);
+  }
+#endif
   color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);
 
-  float wall_face = 1.0 - smoothstep(0.55, 0.90, abs(surface_normal.y));
 #if SOI_QUALITY_TIER == SOI_TIER_LOW
   const float damp_line = 0.14;
 #else

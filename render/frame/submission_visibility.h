@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 
 #include "game/map/render_visibility_rules.h"
 #include "scene/camera.h"
@@ -46,6 +47,7 @@ struct LensGapExclusion {
   float focus_radius = 0.0F;
 
   float focus_x = 0.0F;
+  float focus_y = 0.0F;
   float focus_z = 0.0F;
 
   static constexpr float k_focus_body_clearance = 0.62F;
@@ -53,8 +55,32 @@ struct LensGapExclusion {
   static constexpr float k_hidden_core_fraction = 0.35F;
   static constexpr float k_end_fade_metres = 0.6F;
   static constexpr float k_start_fade_metres = 0.4F;
-  static constexpr float k_lens_hidden_metres = 0.45F;
-  static constexpr float k_lens_clear_metres = 1.3F;
+  // A body is gone only once the lens is inside it.
+  static constexpr float k_lens_hidden_metres = 0.0F;
+  static constexpr float k_lens_clear_metres = 0.45F;
+  // Standing in the way he is seen through, not removed.
+  static constexpr float k_in_the_way = 0.18F;
+
+  [[nodiscard]] auto focus_chest() const noexcept -> std::optional<QVector3D> {
+    constexpr float k_chest_height = 1.0F;
+    return enabled
+               ? std::optional(QVector3D(focus_x, focus_y + k_chest_height, focus_z))
+               : std::nullopt;
+  }
+
+  // Whether something this size stands on the line from the lens to the man.
+  [[nodiscard]] auto crosses(const QVector3D& centre,
+                             float radius) const noexcept -> bool {
+    if (!enabled) {
+      return false;
+    }
+    const float offset_x = centre.x() - eye_x;
+    const float offset_z = centre.z() - eye_z;
+    const float along =
+        std::clamp((offset_x * axis_x) + (offset_z * axis_z), 0.0F, length);
+    return std::hypot(offset_x - (axis_x * along), offset_z - (axis_z * along)) <
+           radius + focus_radius;
+  }
 
   [[nodiscard]] auto visibility(const QVector3D& point,
                                 float body_radius) const noexcept -> float {
@@ -79,7 +105,7 @@ struct LensGapExclusion {
     const float across = ramp(limit * k_hidden_core_fraction, limit, perpendicular);
     const float near_end = 1.0F - ramp(0.0F, k_start_fade_metres, along);
     const float far_end = ramp(length - k_end_fade_metres, length, along);
-    return std::min(beside_lens, std::max({across, near_end, far_end}));
+    return std::min(beside_lens, std::max({across, near_end, far_end, k_in_the_way}));
   }
 
   [[nodiscard]] auto
@@ -98,11 +124,6 @@ struct LensGapExclusion {
     }
     const float depth = (k_focus_body_clearance - distance) / distance;
     return {offset_x * depth, 0.0F, offset_z * depth};
-  }
-
-  [[nodiscard]] auto contains(const QVector3D& point,
-                              float body_radius) const noexcept -> bool {
-    return visibility(point, body_radius) <= 0.0F;
   }
 
   [[nodiscard]] static auto ramp(float edge0, float edge1, float x) noexcept -> float {
@@ -132,16 +153,6 @@ public:
 
   [[nodiscard]] auto lens_gap() const noexcept -> const LensGapExclusion& {
     return m_lens_gap;
-  }
-
-  [[nodiscard]] auto
-  occludes_lens_gap(const QVector3D& body_position,
-                    std::uint32_t entity_id = 0,
-                    float body_radius = k_default_body_radius) const noexcept -> bool {
-    if (entity_id != 0 && entity_id == m_lens_gap.focus_entity_id) {
-      return false;
-    }
-    return m_lens_gap.contains(body_position, body_radius);
   }
 
   [[nodiscard]] auto

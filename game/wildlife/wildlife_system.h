@@ -2,6 +2,7 @@
 
 #include <QJsonObject>
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -78,9 +79,7 @@ private:
                     float delta_time);
   void think(Engine::Core::World& world,
              Engine::Core::Entity& entity,
-             const GroupRuntime& runtime,
-             const SpeciesConfig& config,
-             Species species);
+             const GroupRuntime& runtime);
   void release_if_stalled(const AnimalRef& animal,
                           Engine::Core::WildlifeComponent& wildlife,
                           float delta_time);
@@ -90,8 +89,7 @@ private:
   WildlifeCensus m_census;
   WildlifeSpawner m_spawner;
   WildlifePredation m_predation{m_stats};
-  NatureBrain m_sheep_brain{make_sheep_brain()};
-  NatureBrain m_wolf_brain{make_wolf_brain()};
+  std::array<NatureBrain, k_species_count> m_brains;
   float m_threat_refresh{0.0F};
   bool m_enabled{false};
   bool m_spawn_pending{false};

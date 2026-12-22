@@ -53,6 +53,7 @@
 #include "render/frame/graphics_settings.h"
 #include "render/frame/local_lighting.h"
 #include "render/frame/material.h"
+#include "render/frame/portrait_lens.h"
 #include "render/frame/primitive_batch.h"
 #include "render/frame/rain_gpu.h"
 #include "render/geom/instance_block.h"
@@ -471,6 +472,13 @@ void Backend::upload_frame_data(const QMatrix4x4& view_proj, bool depth_only) {
   std::array<float, k_frame_data_bytes / sizeof(float)> block{};
   std::memcpy(block.data(), view_proj.constData(), sizeof(float) * 16U);
   block[16] = depth_only ? 1.0F : 0.0F;
+  const QVector4D eye(m_lens_eye, 0.0F);
+  const QVector4D focus(m_lens_focus.value_or(QVector3D{}),
+                        m_lens_focus.has_value() ? 1.0F : 0.0F);
+  for (int axis = 0; axis < 4; ++axis) {
+    block[20U + static_cast<std::size_t>(axis)] = eye[axis];
+    block[24U + static_cast<std::size_t>(axis)] = focus[axis];
+  }
   glBindBuffer(GL_UNIFORM_BUFFER, m_frame_ubo.id());
   glBufferSubData(
       GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>(k_frame_data_bytes), block.data());
@@ -482,6 +490,7 @@ void Backend::upload_frame_data(const QMatrix4x4& view_proj, bool depth_only) {
 void Backend::upload_frame_uniform_buffers(const QMatrix4x4& view_proj,
                                            const DrawQueue& queue,
                                            const Camera& cam) {
+  m_lens_eye = cam.get_position();
   upload_frame_data(view_proj, false);
   if (m_environment_lighting_ubo.valid()) {
     EnvironmentLightingState frame_lighting = m_environment_lighting;
@@ -598,6 +607,10 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
   }
   if (m_post_process_pipeline != nullptr && m_post_process_pipeline->is_capturing()) {
     m_post_process_pipeline->set_depth_range(cam.get_near(), cam.get_far());
+    float const focus = cam.get_distance();
+    m_post_process_pipeline->set_portrait_lens(
+        focus,
+        Render::portrait_aperture(focus, projection(1, 1), projection(3, 3) == 0.0F));
     const auto [fog_start, fog_end] = fog_range_for_camera(cam);
     m_post_process_pipeline->set_atmosphere(
         view_proj.inverted(), cam.get_position(), fog_start, fog_end, m_animation_time);

@@ -160,6 +160,35 @@ TEST_F(RpgEngagementSystemTest, IgnoresAlliesDeadUnitsAndUnitsOutsideRing) {
   EXPECT_EQ(engagement->pressing_count(), 1);
 }
 
+// The ring used to pull every single body near the commander: a siege tower drove
+// at him and a healer walked up to be cut down.
+TEST_F(RpgEngagementSystemTest, EnginesAndPeacefulFolkAreNotDrawnToTheCommander) {
+  auto* commander = create_unit(world, 0.0F, 0.0F, 1);
+  using Game::Units::SpawnType;
+  for (auto const type : {SpawnType::SiegeTower,
+                          SpawnType::Ram,
+                          SpawnType::Catapult,
+                          SpawnType::Healer,
+                          SpawnType::Philosopher}) {
+    auto* other = create_unit(world, 0.0F, 3.0F, 2);
+    other->get_component<UnitComponent>()->spawn_type = type;
+    other->get_component<UnitComponent>()->render_individuals_per_unit_override = 1;
+    other->get_component<TransformComponent>()->rotation.y = 90.0F;
+
+    Game::Systems::RpgCombat::tick_rpg_combat(&world, commander->get_id(), 0.1F);
+
+    auto const* engagement = commander->get_component<RpgEngagementComponent>();
+    ASSERT_NE(engagement, nullptr);
+    EXPECT_EQ(engagement->pressing_count(), 0) << static_cast<int>(type);
+    auto const* movement = other->get_component<MovementComponent>();
+    EXPECT_TRUE(movement == nullptr || !movement->get_has_target())
+        << static_cast<int>(type);
+    EXPECT_FALSE(other->get_component<TransformComponent>()->has_desired_yaw)
+        << static_cast<int>(type);
+    world.destroy_entity(other->get_id());
+  }
+}
+
 TEST_F(RpgEngagementSystemTest, EmptyRingHasNoFightContext) {
   auto* commander = create_unit(world, 0.0F, 0.0F, 1);
   create_unit(world, 0.0F, 20.0F, 2);

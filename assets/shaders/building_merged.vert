@@ -90,13 +90,13 @@ void main() {
   }
   v_material_id = material;
 
-  v_instance_alpha = a_instance_state.z > 0.0
-                         ? 1.0 + clamp(a_instance_state.z, 0.05, 0.95)
-                         : a_part_color_alpha.a;
+  bool ghost = a_instance_state.z > 0.0 && a_instance_state.z < 1.0;
+  v_instance_alpha =
+      ghost ? 1.0 + clamp(a_instance_state.z, 0.05, 0.95) : a_part_color_alpha.a;
 
   vec4 world_pos4 = model * vec4(a_position, 1.0);
   if (base_material == k_material_plant && a_tex_coord.x == k_flexible_plant_u &&
-      !unseen && a_instance_state.z <= 0.0) {
+      !unseen && !ghost) {
     float time = environment_cloud_time() * 1.35;
     float gust = wind_gust(world_pos4.xz, time) - 0.40;
     float bend = smoothstep(0.072, 0.23, a_position.y);

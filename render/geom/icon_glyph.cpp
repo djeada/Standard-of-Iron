@@ -4,7 +4,9 @@
 #include <QPointF>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <map>
 #include <utility>
 #include <vector>
 
@@ -456,7 +458,42 @@ auto GlyphBuilder::build() const -> std::unique_ptr<Render::GL::Mesh> {
   if (m_indices.empty()) {
     return nullptr;
   }
-  return std::make_unique<Render::GL::Mesh>(m_vertices, m_indices);
+
+  // Shapes arrive as loose triangles, and a skirt with no inner radius leaves
+  // half of its corner fans without area. An icon hangs over every company, so
+  // share the identical corners and drop the empty triangles. Triangle order is
+  // kept: the layers blend over each other.
+  using Corner = std::array<float, 8>;
+  std::map<Corner, unsigned int> shared;
+  std::vector<Render::GL::Vertex> vertices;
+  std::vector<unsigned int> indices;
+  indices.reserve(m_indices.size());
+  auto const share = [&](unsigned int index) {
+    const Render::GL::Vertex& vertex = m_vertices[index];
+    const Corner corner{vertex.position[0],
+                        vertex.position[1],
+                        vertex.position[2],
+                        vertex.normal[0],
+                        vertex.normal[1],
+                        vertex.normal[2],
+                        vertex.tex_coord[0],
+                        vertex.tex_coord[1]};
+    auto const [it, inserted] =
+        shared.try_emplace(corner, static_cast<unsigned int>(vertices.size()));
+    if (inserted) {
+      vertices.push_back(vertex);
+    }
+    return it->second;
+  };
+  for (std::size_t i = 0; i + 2U < m_indices.size(); i += 3U) {
+    auto const a = share(m_indices[i]);
+    auto const b = share(m_indices[i + 1U]);
+    auto const c = share(m_indices[i + 2U]);
+    if (a != b && b != c && c != a) {
+      indices.insert(indices.end(), {a, b, c});
+    }
+  }
+  return std::make_unique<Render::GL::Mesh>(vertices, indices);
 }
 
 } // namespace Render::Geom

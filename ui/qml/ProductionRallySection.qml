@@ -63,13 +63,10 @@ Rectangle {
                     anchors.centerIn: parent
                     spacing: Design.Metrics.space4
 
-                    Design.IronVectorIcon {
+                    Design.IronHudIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Design.Metrics.iconMedium
-                        height: width
                         iconId: "rally"
-                        tint: rallyButton.allowed ? Design.Theme.textPrimary : Design.Theme.textDisabled
-                        monochrome: !rallyButton.allowed
+                        opacity: rallyButton.allowed ? 1 : 0.5
                     }
 
                     Text {

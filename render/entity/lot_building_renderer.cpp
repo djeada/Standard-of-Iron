@@ -8,11 +8,14 @@
 
 #include "game/core/entity.h"
 #include "game/visuals/building_asset_key.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/entity_presentation.h"
 #include "render/entity/home_renderer_common.h"
 #include "render/entity/market_lot.h"
+#include "render/entity/plaza_authoring.h"
 #include "render/entity/registry.h"
+#include "render/entity/settlement_birds.h"
 #include "render/frame/entity_appearance.h"
 #include "render/frame/submitter.h"
 
@@ -56,6 +59,13 @@ void register_lot_building_renderer(EntityRendererRegistry& registry,
             (*sets)[static_cast<std::size_t>(variant)]->for_state(state),
             palette,
             run ? 1.0F + static_cast<float>(seed & 0xFFFU) : 0.0F);
+        if (state == BuildingState::Normal && config.nation_slug == "carthage") {
+          if (config.style == "dock") {
+            submit_settlement_birds(ctx, out, BirdHabitat::Quay, seed);
+          } else if (config.style == "stalls") {
+            submit_settlement_birds(ctx, out, BirdHabitat::Market, seed);
+          }
+        }
         draw_building_selection_overlay(out, ctx, config.selection);
       });
 }
@@ -103,6 +113,26 @@ void register_market_lot_renderers(EntityRendererRegistry& registry) {
                           .variant = &dock_visual_variant,
                           .palette = nation.palette,
                           .selection = BuildingSelectionStyle{3.1F, 3.1F}});
+    const PlazaLook& plaza = roman ? roman_plaza_look() : carthage_plaza_look();
+    register_lot_building_renderer(
+        registry,
+        LotBuildingConfig{.nation_slug = nation.slug,
+                          .building_type = "marketplace",
+                          .style = "stalls",
+                          .archetype_prefix = plaza.stalls_prefix,
+                          .variant_count =
+                              Game::Visuals::Town::StallsLot::k_variant_count,
+                          .variant = &Game::Visuals::Town::StallsLot::visual_variant,
+                          .palette = nation.palette,
+                          .selection = BuildingSelectionStyle{3.1F, 3.1F}});
+    register_lot_building_renderer(
+        registry,
+        LotBuildingConfig{.nation_slug = nation.slug,
+                          .building_type = "marketplace",
+                          .style = "fountain",
+                          .archetype_prefix = plaza.fountain_prefix,
+                          .palette = nation.palette,
+                          .selection = BuildingSelectionStyle{2.6F, 2.6F}});
   }
 }
 

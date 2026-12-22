@@ -16,6 +16,21 @@ constexpr float k_max_respawn_delay = 3600.0F;
 constexpr float k_max_flyover_interval = 1800.0F;
 constexpr float k_min_simulation_radius = 12.0F;
 
+constexpr auto
+config_member(Species species) noexcept -> SpeciesConfig WildlifeSettings::* {
+  switch (species) {
+  case Species::Sheep:
+    return &WildlifeSettings::sheep;
+  case Species::Wolf:
+    return &WildlifeSettings::wolves;
+  case Species::Bird:
+    return &WildlifeSettings::birds;
+  case Species::Monkey:
+    return &WildlifeSettings::monkeys;
+  }
+  return &WildlifeSettings::sheep;
+}
+
 void sanitize_species(SpeciesConfig& config) noexcept {
   config.group_count = std::clamp(config.group_count, 0, k_max_group_count);
   config.group_size_min = std::clamp(config.group_size_min, 1, k_max_group_size);
@@ -59,34 +74,22 @@ auto SpeciesConfig::clamped_group_size(std::uint32_t roll) const noexcept -> int
 
 auto WildlifeSettings::for_species(Species species) const noexcept
     -> const SpeciesConfig& {
-  switch (species) {
-  case Species::Sheep:
-    return sheep;
-  case Species::Wolf:
-    return wolves;
-  case Species::Bird:
-    return birds;
-  }
-  return sheep;
+  return this->*config_member(species);
 }
 
 auto WildlifeSettings::for_species(Species species) noexcept -> SpeciesConfig& {
-  switch (species) {
-  case Species::Sheep:
-    return sheep;
-  case Species::Wolf:
-    return wolves;
-  case Species::Bird:
-    return birds;
-  }
-  return sheep;
+  return this->*config_member(species);
 }
 
 auto WildlifeSettings::any_species_enabled() const noexcept -> bool {
-  return (sheep.enabled && sheep.group_count > 0) ||
-         (wolves.enabled && wolves.group_count > 0) ||
-         (birds.enabled && birds.group_count > 0);
+  return std::any_of(
+      k_all_species.begin(), k_all_species.end(), [this](Species species) {
+        const SpeciesConfig& config = for_species(species);
+        return config.enabled && config.group_count > 0;
+      });
 }
+
+namespace {
 
 auto default_sheep_config() noexcept -> SpeciesConfig {
   SpeciesConfig config;
@@ -143,6 +146,25 @@ auto default_bird_config() noexcept -> SpeciesConfig {
   return config;
 }
 
+// Barbary macaques are native to few of the game's lands, so a map has to ask for them.
+auto default_monkey_config() noexcept -> SpeciesConfig {
+  SpeciesConfig config;
+  config.enabled = false;
+  config.group_count = 1;
+  config.group_size_min = 6;
+  config.group_size_max = 9;
+  config.roam_radius = 15.0F;
+  config.move_speed = 1.25F;
+  config.flee_speed = 4.2F;
+  config.alert_radius = 8.0F;
+  config.aggression = 0.0F;
+  config.respawn = true;
+  config.respawn_delay = 75.0F;
+  return config;
+}
+
+} // namespace
+
 auto default_species_config(Species species) noexcept -> SpeciesConfig {
   switch (species) {
   case Species::Sheep:
@@ -151,23 +173,24 @@ auto default_species_config(Species species) noexcept -> SpeciesConfig {
     return default_wolf_config();
   case Species::Bird:
     return default_bird_config();
+  case Species::Monkey:
+    return default_monkey_config();
   }
-  return default_sheep_config();
+  return {};
 }
 
 auto default_settings() noexcept -> WildlifeSettings {
   WildlifeSettings settings;
-  settings.enabled = false;
-  settings.sheep = default_sheep_config();
-  settings.wolves = default_wolf_config();
-  settings.birds = default_bird_config();
+  for (Species const species : k_all_species) {
+    settings.for_species(species) = default_species_config(species);
+  }
   return settings;
 }
 
 void sanitize(WildlifeSettings& settings) noexcept {
-  sanitize_species(settings.sheep);
-  sanitize_species(settings.wolves);
-  sanitize_species(settings.birds);
+  for (Species const species : k_all_species) {
+    sanitize_species(settings.for_species(species));
+  }
   settings.near_simulation_radius =
       std::max(k_min_simulation_radius, settings.near_simulation_radius);
   settings.far_simulation_radius =

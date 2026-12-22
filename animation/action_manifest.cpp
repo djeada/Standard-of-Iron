@@ -91,8 +91,7 @@ auto resolve_humanoid_action_sample(const HumanoidActionSampleInputs& inputs) no
   if (sample.is_attacking && !sample.is_melee && !sample.is_in_melee_lock &&
       inputs.cast.has_projectile_cast) {
     sample.is_casting = true;
-    sample.cast_kind = inputs.cast.projectile_is_fireball ? CastVisualKind::Fireball
-                                                          : CastVisualKind::None;
+    sample.cast_kind = inputs.cast.kind;
   }
 
   return sample;

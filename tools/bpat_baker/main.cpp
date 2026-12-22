@@ -49,10 +49,7 @@
 #include "render/creature/schema/creature_runtime_manifest.h"
 #include "render/creature/skeleton.h"
 #include "render/creature/snapshot_mesh_asset.h"
-#include "render/creature/wildlife/sheep_manifest.h"
-#include "render/creature/wildlife/sheep_spec.h"
-#include "render/creature/wildlife/wolf_manifest.h"
-#include "render/creature/wildlife/wolf_spec.h"
+#include "render/creature/wildlife/wildlife_breed.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/frame/world_view.h"
 #include "render/scene/scene_renderer.h"
@@ -111,9 +108,11 @@ auto clip_manifests_for_species(std::uint32_t species_id)
   case bpat::k_species_elephant:
     return {Animation::elephant_clip_manifest()};
   case bpat::k_species_sheep:
-    return {Animation::sheep_clip_manifest()};
+    return {Animation::wildlife_clip_manifest(Animation::k_sheep_clip_states)};
   case bpat::k_species_wolf:
-    return {Animation::wolf_clip_manifest()};
+    return {Animation::wildlife_clip_manifest(Animation::k_wolf_clip_states)};
+  case bpat::k_species_monkey:
+    return {Animation::wildlife_clip_manifest(Animation::k_monkey_clip_states)};
   default:
     return {Animation::humanoid_clip_manifest(), Animation::rider_clip_manifest()};
   }
@@ -509,8 +508,7 @@ int main(int argc, char** argv) {
 
   Render::Horse::initialize_horse_asset();
   Render::Elephant::initialize_elephant_asset();
-  Render::Wildlife::initialize_sheep_asset();
-  Render::Wildlife::initialize_wolf_asset();
+  Render::Wildlife::initialize_wildlife_assets();
 
   bool ok = true;
   for (auto const profile : Render::Humanoid::humanoid_bake_profiles()) {
@@ -532,10 +530,9 @@ int main(int argc, char** argv) {
   ok = bake_species_manifest(
            out_dir, Render::Elephant::elephant_bake_recipe(), assets) &&
        ok;
-  ok = bake_species_manifest(out_dir, Render::Wildlife::sheep_bake_recipe(), assets) &&
-       ok;
-  ok = bake_species_manifest(out_dir, Render::Wildlife::wolf_bake_recipe(), assets) &&
-       ok;
+  for (const auto& animal : Render::Wildlife::breed_assets()) {
+    ok = bake_species_manifest(out_dir, *animal.recipe, assets) && ok;
+  }
   ok = write_building_meshes(mesh_dir, assets) && ok;
   ok = write_attachment_meshes(session, mesh_dir, assets) && ok;
   return ok ? EXIT_SUCCESS : EXIT_FAILURE;

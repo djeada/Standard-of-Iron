@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "render/creature/gpu/rigged_mesh_bake.h"
+#include "render/creature/gpu/rigged_mesh_reduce.h"
 #include "render/creature/part_graph.h"
 #include "render/geom/instance_block.h"
 #include "render/geom/rigged_mesh.h"
@@ -40,10 +41,8 @@ struct RiggedMeshEntry {
   std::shared_ptr<RiggedMesh> mesh;
   std::vector<std::shared_ptr<RiggedMesh>> attachment_meshes;
 
-  std::shared_ptr<RiggedMesh> silhouette;
-  std::vector<std::shared_ptr<RiggedMesh>> attachment_silhouettes;
-  std::shared_ptr<RiggedMesh> reduced_mesh;
-  std::vector<std::shared_ptr<RiggedMesh>> reduced_attachment_meshes;
+  ReducedMeshes reduced_mesh;
+  std::vector<ReducedMeshes> reduced_attachment_meshes;
 
   float height{0.0F};
 
@@ -234,11 +233,12 @@ private:
   struct BaseMeshKey {
     const Render::Creature::CreatureSpec* spec{nullptr};
     Render::Creature::CreatureLOD lod{Render::Creature::CreatureLOD::Full};
+    std::uint8_t body_pose{0};
     std::uint32_t skin_species_id{0};
 
     auto operator==(const BaseMeshKey& other) const noexcept -> bool {
       return spec == other.spec && lod == other.lod &&
-             skin_species_id == other.skin_species_id;
+             skin_species_id == other.skin_species_id && body_pose == other.body_pose;
     }
   };
 
@@ -247,6 +247,7 @@ private:
       const auto spec_bits = reinterpret_cast<std::uintptr_t>(key.spec);
       return (spec_bits * 0x9E3779B97F4A7C15ULL) ^
              (static_cast<std::size_t>(key.lod) << 1U) ^
+             (static_cast<std::size_t>(key.body_pose) << 4U) ^
              (static_cast<std::size_t>(key.skin_species_id) * 0x85EBCA77ULL);
     }
   };
@@ -299,12 +300,8 @@ private:
                       bool attachment) -> std::shared_ptr<RiggedMesh>;
   std::unordered_multimap<std::size_t, Geometry> m_geometry;
 
-  struct ReducedGeometry {
-    std::shared_ptr<RiggedMesh> reduced;
-    std::shared_ptr<RiggedMesh> silhouette;
-  };
-  auto reduced_copy(const std::shared_ptr<RiggedMesh>& mesh,
-                    Render::Creature::CreatureLOD lod) -> const ReducedGeometry&;
+  auto reduced_copies(const std::shared_ptr<RiggedMesh>& mesh,
+                      Render::Creature::CreatureLOD lod) -> const ReducedMeshes&;
 
   std::unordered_map<Key, RiggedMeshEntry, KeyHash> m_entries;
   std::unordered_map<SkinAtlasKey, std::shared_ptr<RiggedSkinAtlas>, SkinAtlasKeyHash>
@@ -315,7 +312,7 @@ private:
       unordered_map<AttachmentMeshKey, std::weak_ptr<RiggedMesh>, AttachmentMeshKeyHash>
           m_attachment_meshes;
 
-  std::unordered_map<std::uint64_t, ReducedGeometry> m_reduced_meshes;
+  std::unordered_map<std::uint64_t, ReducedMeshes> m_reduced_meshes;
 
   std::map<std::string, AttachmentMeshKey, std::less<>> m_attachment_pack_keys;
 

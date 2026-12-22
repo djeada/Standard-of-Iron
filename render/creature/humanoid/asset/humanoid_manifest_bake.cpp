@@ -27,7 +27,7 @@ void bake_hold_pose(BakeProfile profile,
     kneels = !carthaginian;
     kneel_depth = 0.95F;
   } else if (profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) {
-    kneel_depth = 0.825F;
+    kneel_depth = 0.70F;
   } else if (hold_type == BakerHoldType::Bow) {
     kneel_depth = 1.125F;
   }
@@ -54,7 +54,9 @@ void bake_hold_pose(BakeProfile profile,
                                           1.0F,
                                           standing_shoulder_y - pose.shoulder_l.y());
   } else if (profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) {
-    ctrl.guard_sword_and_shield_for_defense();
+    ctrl.guard_sword_and_shield_formation(Animation::ShieldFormationPose::GuardDefault,
+                                          1.0F,
+                                          standing_shoulder_y - pose.shoulder_l.y());
   } else if (hold_type == BakerHoldType::Bow) {
     ctrl.hold_bow_ready();
   } else {
@@ -132,6 +134,36 @@ auto apply_ground_stance_for_profile(Render::GL::HumanoidPoseController& ctrl,
   return false;
 }
 
+void restore_arm_lengths(Render::GL::HumanoidPose& pose) {
+  using HP = Render::GL::HumanProportions;
+  auto const old_l = pose.shoulder_l;
+  auto const old_r = pose.shoulder_r;
+  constrain_shoulders(pose);
+  auto restore = [&](const QVector3D& old_root,
+                     const QVector3D& shoulder,
+                     QVector3D& elbow,
+                     QVector3D& hand) {
+    if ((old_root - shoulder).lengthSquared() < 1.0e-10F &&
+        std::abs((elbow - shoulder).length() - HP::UPPER_ARM_LEN) < 0.001F &&
+        std::abs((hand - elbow).length() - HP::FORE_ARM_LEN) < 0.001F) {
+      return;
+    }
+    // Keep the original bend plane and grip target as the torso turns.
+    auto const axis = (hand - old_root).normalized();
+    auto const arm = elbow - old_root;
+    auto const pole = arm - axis * QVector3D::dotProduct(arm, axis);
+    hand = PosePrimitives::clamp_to_reach(
+        shoulder, hand, PosePrimitives::humanoid_arm_reach_limit());
+    elbow = PosePrimitives::solve_arm_ik(shoulder,
+                                         hand,
+                                         {.upper_arm_len = HP::UPPER_ARM_LEN,
+                                          .fore_arm_len = HP::FORE_ARM_LEN,
+                                          .bend_preference = pole});
+  };
+  restore(old_l, pose.shoulder_l, pose.elbow_l, pose.hand_l);
+  restore(old_r, pose.shoulder_r, pose.elbow_r, pose.hand_r);
+}
+
 void restore_leg_lengths(Render::GL::HumanoidPose& pose, bool knees_over_toes) {
   using HP = Render::GL::HumanProportions;
   constexpr float k_length_tolerance = 0.002F;
@@ -194,38 +226,42 @@ void restore_leg_lengths(Render::GL::HumanoidPose& pose, bool knees_over_toes) {
   restore(pose.knee_r, pose.foot_r, pose.hip_r_delta, 1.0F);
 }
 
-auto shield_raised_to_front(BakeProfile profile, const HumanoidClipSpec& clip) -> bool {
-  if (clip.combat_pose_type == BakerCombatPoseType::ReadyStance ||
-      clip.combat_pose_type == BakerCombatPoseType::ReactBlock) {
-    return true;
+void orient_shield(const HumanoidClipSpec& clip, Render::GL::HumanoidPose& pose) {
+  // The roof and the side ranks have deliberately authored wrist frames.
+  if (!pose.shield_right_l.isNull()) {
+    return;
   }
-  if (is_defensive_shield_hold(clip.hold_type) || is_rpg_sword_clip(clip) ||
-      clip.attack_type == BakerAttackType::Sword ||
-      clip.riding_type == BakerRidingType::SwordStrike) {
-    return true;
+  auto const spine = pose.neck_base - pose.pelvis_pos;
+  float const along =
+      std::clamp(QVector3D::dotProduct(pose.hand_l - pose.pelvis_pos, spine) /
+                     std::max(spine.lengthSquared(), 1.0e-6F),
+                 0.0F,
+                 1.0F);
+  auto const reach = pose.hand_l - (pose.pelvis_pos + spine * along);
+  // Follow the forearm around the ribs. Keeping the same grip in every
+  // clip lets the wrist turn continuously as the arm comes forward.
+  float const angle = std::atan2(-reach.x(), reach.z());
+  float yaw = std::clamp(angle, 0.65F, 1.04F);
+  if (is_defensive_shield_hold(clip.hold_type)) {
+    yaw = 0.0F;
+  } else if (clip.combat_pose_type != BakerCombatPoseType::None ||
+             clip.hold_type == BakerHoldType::Spear) {
+    yaw = std::clamp(0.55F * angle, -0.1F, 0.58F);
+  } else if (is_rpg_sword_clip(clip) || clip.attack_type == BakerAttackType::Sword ||
+             clip.riding_type == BakerRidingType::SwordStrike) {
+    yaw = std::clamp(0.70F * angle, 0.12F, 1.02F);
+  } else if (clip.showcase_type == BakerShowcaseType::SwordFlourish) {
+    yaw = angle;
   }
-  return (profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) &&
-         clip.hold_type == BakerHoldType::Spear;
-}
-
-auto hold_shield_upright(BakeProfile profile, Render::GL::HumanoidPose& pose) -> bool {
-  if (profile != BakeProfile::SwordReady && profile != BakeProfile::Skeleton) {
-    return false;
+  pose.shield_right_l = {std::cos(yaw), 0.0F, std::sin(yaw)};
+  if (pose.grip_axis_l.isNull()) {
+    // Brace with the top edge slightly tucked towards the bearer. Do not
+    // copy all of a forward lunge or a flinch into the heavy board.
+    // As the wrist turns inward the near corner dips below the sightline.
+    float const roll = std::lerp(0.10F, -0.075F, smooth01((yaw - 0.27F) / 0.17F));
+    pose.grip_axis_l =
+        (QVector3D(roll, 1.0F, -0.06F) + spine.normalized() * 0.22F).normalized();
   }
-  if (pose.grip_axis_l.lengthSquared() > 1.0e-6F) {
-    return false;
-  }
-  QVector3D torso_up = pose.neck_base - pose.pelvis_pos;
-  torso_up = torso_up.lengthSquared() > 1.0e-6F ? torso_up.normalized()
-                                                : QVector3D(0.0F, 1.0F, 0.0F);
-  QVector3D right = pose.shoulder_r - pose.shoulder_l;
-  right = right - torso_up * QVector3D::dotProduct(right, torso_up);
-  right = right.lengthSquared() > 1.0e-6F ? right.normalized()
-                                          : QVector3D(1.0F, 0.0F, 0.0F);
-  QVector3D const forward = QVector3D::crossProduct(right, torso_up).normalized();
-
-  pose.grip_axis_l = (right * -0.10F + torso_up * 0.98F + forward * 0.17F).normalized();
-  return true;
 }
 
 namespace {
@@ -316,6 +352,8 @@ void bake_sling_throw(Render::GL::HumanoidPoseController& ctrl,
                                   0.50F,
                                   -0.03F + circle * std::sin(theta)),
                         set);
+  // Bring the fist around the shoulder on the way up.
+  right.setZ(right.z() + 0.24F * (4.0F * set * (1.0F - set)));
   right = mix(right, {0.02F, 0.30F, 0.44F}, cast);
   right = mix(right, {-0.30F, -0.38F, 0.24F}, follow);
   ctrl.place_hand_at(Render::GL::Side::Right,
@@ -512,7 +550,11 @@ void bake_humanoid_clip_frame(BakeProfile profile,
     Render::GL::HumanoidPoseController ctrl(pose, anim_ctx);
     float const sword_reach_scale = profile == BakeProfile::Skeleton ? 0.88F : 1.0F;
     auto const weapon = ready_weapon_for_profile(profile);
-    if (weapon == Animation::HumanoidReadyWeapon::None) {
+    if (profile == BakeProfile::Default) {
+      // Start reactions and the next attack in the same guard as the jab.
+      // Dropping the fists to the hips here forces a wrist flip on entry.
+      ctrl.unarmed_strike(0.0F, 0U);
+    } else if (weapon == Animation::HumanoidReadyWeapon::None) {
       static_cast<void>(apply_ground_stance_for_profile(ctrl, profile));
     }
     float const pose_phase =
@@ -581,7 +623,6 @@ void bake_humanoid_clip_frame(BakeProfile profile,
     Render::GL::MountedPoseController ctrl(pose, anim_ctx_r);
     if ((profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) &&
         !is_bow_riding && clip.riding_type != BakerRidingType::BowShot &&
-        clip.riding_type != BakerRidingType::SwordStrike &&
         clip.riding_type != BakerRidingType::SpearThrust) {
       Render::GL::MountedPoseController::MountedRiderPoseRequest request{};
       request.dims = horse_profile.dims;
@@ -606,6 +647,11 @@ void bake_humanoid_clip_frame(BakeProfile profile,
         request.forward_bias = -0.15F;
         request.rein_tension_left = 0.55F;
         request.rein_tension_right = 0.55F;
+        break;
+      case BakerRidingType::SwordStrike:
+        request.weapon_pose =
+            Render::GL::MountedPoseController::MountedWeaponPose::SwordStrike;
+        request.action_phase = phase;
         break;
       case BakerRidingType::BowShot:
       default:
@@ -703,6 +749,16 @@ void bake_humanoid_clip_frame(BakeProfile profile,
     }
   } else {
     Render::GL::HumanoidGaitDescriptor gait{};
+    // The poses below bend a man who stands in place.
+    auto const stand_still = [&] {
+      gait.cycle_phase = 0.0F;
+      Render::GL::HumanoidRendererBase::compute_locomotion_pose(
+          0U, 0.0F, gait, variation, pose);
+      Render::GL::HumanoidAnimationContext standing{};
+      standing.gait = gait;
+      standing.gait.state = Render::GL::HumanoidMotionState::Idle;
+      return standing;
+    };
     gait.state = clip.state;
     gait.cycle_time = clip.cycle_time;
 
@@ -742,12 +798,7 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       Render::GL::HumanoidPoseController ctrl(pose, anim_ctx);
       ctrl.construction_pose(Animation::HumanoidConstructionPoseKind::CrewPush, phase);
     } else if (clip.work_type != BakerWorkType::None) {
-      gait.cycle_phase = 0.0F;
-      Render::GL::HumanoidRendererBase::compute_locomotion_pose(
-          0U, 0.0F, gait, variation, pose);
-      Render::GL::HumanoidAnimationContext anim_ctx{};
-      anim_ctx.gait = gait;
-      anim_ctx.gait.state = Render::GL::HumanoidMotionState::Idle;
+      auto anim_ctx = stand_still();
       anim_ctx.inputs.is_constructing = true;
       Render::GL::HumanoidPoseController ctrl(pose, anim_ctx);
       switch (clip.work_type) {
@@ -775,6 +826,9 @@ void bake_humanoid_clip_frame(BakeProfile profile,
         ctrl.construction_pose(Animation::HumanoidConstructionPoseKind::CrewHeave,
                                phase);
         break;
+      case BakerWorkType::Scale:
+        ctrl.climb_wall(phase);
+        break;
       case BakerWorkType::Climb:
         ctrl.climb_ladder(phase);
         break;
@@ -783,28 +837,16 @@ void bake_humanoid_clip_frame(BakeProfile profile,
         break;
       }
     } else if (clip.showcase_type != BakerShowcaseType::None) {
-      gait.cycle_phase = 0.0F;
-      Render::GL::HumanoidRendererBase::compute_locomotion_pose(
-          0U, 0.0F, gait, variation, pose);
-      Render::GL::HumanoidAnimationContext anim_ctx{};
-      anim_ctx.gait = gait;
-      anim_ctx.gait.state = Render::GL::HumanoidMotionState::Idle;
+      auto anim_ctx = stand_still();
       Render::GL::HumanoidPoseController ctrl(pose, anim_ctx);
       ctrl.apply_showcase_move(to_showcase_move(clip.showcase_type),
                                transition_phase(frame_index, clip.frames));
     } else if (clip.hold_type != BakerHoldType::None) {
-      gait.cycle_phase = 0.0F;
-      Render::GL::HumanoidRendererBase::compute_locomotion_pose(
-          0U, 0.0F, gait, variation, pose);
+      (void)stand_still();
       bake_hold_pose(profile, clip.hold_type, phase, pose);
     } else if (clip.ambient_idle_type != BakerAmbientIdleType::None) {
-      gait.cycle_phase = 0.0F;
-      Render::GL::HumanoidRendererBase::compute_locomotion_pose(
-          0U, 0.0F, gait, variation, pose);
+      auto const anim_ctx = stand_still();
       float const ambient_phase = transition_phase(frame_index, clip.frames);
-      Render::GL::HumanoidAnimationContext anim_ctx{};
-      anim_ctx.gait = gait;
-      anim_ctx.gait.state = Render::GL::HumanoidMotionState::Idle;
       Render::GL::HumanoidPoseController ctrl(pose, anim_ctx);
       grip_oriented_by_stance = apply_ground_stance_for_profile(ctrl, profile);
       float const idle_phase = ambient_phase * clip.cycle_time /
@@ -857,10 +899,12 @@ void bake_humanoid_clip_frame(BakeProfile profile,
                             clip.combat_pose_type != BakerCombatPoseType::None);
   }
 
-  bool const shield_axis_applied = hold_shield_upright(profile, pose);
-  pose.shield_faces_outward =
-      (profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) &&
-      !shield_raised_to_front(profile, clip);
+  restore_arm_lengths(pose);
+  bool const shield_axis_applied =
+      profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton;
+  if (shield_axis_applied) {
+    orient_shield(clip, pose);
+  }
 
   if (grip_oriented_by_stance || shield_axis_applied ||
       is_defensive_shield_hold(clip.hold_type) ||

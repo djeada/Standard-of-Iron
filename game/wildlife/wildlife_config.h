@@ -58,6 +58,7 @@ struct WildlifeSettings {
   SpeciesConfig sheep;
   SpeciesConfig wolves;
   SpeciesConfig birds;
+  SpeciesConfig monkeys;
 
   [[nodiscard]] auto
   for_species(Species species) const noexcept -> const SpeciesConfig&;
@@ -65,9 +66,6 @@ struct WildlifeSettings {
   [[nodiscard]] auto any_species_enabled() const noexcept -> bool;
 };
 
-[[nodiscard]] auto default_sheep_config() noexcept -> SpeciesConfig;
-[[nodiscard]] auto default_wolf_config() noexcept -> SpeciesConfig;
-[[nodiscard]] auto default_bird_config() noexcept -> SpeciesConfig;
 [[nodiscard]] auto default_species_config(Species species) noexcept -> SpeciesConfig;
 
 [[nodiscard]] auto default_settings() noexcept -> WildlifeSettings;

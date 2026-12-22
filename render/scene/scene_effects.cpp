@@ -154,4 +154,21 @@ void Renderer::weapon_arc(const QVector3D& position,
       m_active_queue, position, color, radius, intensity, time, direction, span, tilt);
 }
 
+void Renderer::lightning(const QVector3D& from,
+                         const QVector3D& struck,
+                         const QVector3D& color,
+                         float width,
+                         float intensity,
+                         int strike) {
+  // Tested around its middle: the foot of a tall bolt can be out of view.
+  if (!m_submission_visibility.accepts_sphere((from + struck) * 0.5F,
+                                              (from - struck).length() * 0.55F,
+                                              SubmissionFogMode::VisibleOnly,
+                                              FogExtent::Anchor)) {
+    return;
+  }
+  m_effects_submitter->lightning(
+      m_active_queue, from, struck, color, width, intensity, strike);
+}
+
 } // namespace Render::GL

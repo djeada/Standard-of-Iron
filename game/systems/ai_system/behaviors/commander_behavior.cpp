@@ -128,18 +128,22 @@ constexpr float k_commander_march_health = 0.6F;
 constexpr float k_home_ground_radius = AIBaseManager::k_base_defend_radius;
 constexpr float k_home_ground_radius_sq = k_home_ground_radius * k_home_ground_radius;
 
-constexpr float k_commander_campaign_radius = 35.0F;
+constexpr float k_commander_campaign_radius = 65.0F;
 constexpr float k_commander_campaign_radius_sq =
     k_commander_campaign_radius * k_commander_campaign_radius;
 
 auto leads_from_the_front(const AIStrategyConfig& config) -> bool {
+  if (config.posture == AIPosture::Garrison) {
+    return false;
+  }
   switch (config.strategy) {
   case AIStrategy::Aggressive:
   case AIStrategy::Rusher:
   case AIStrategy::Harasser:
     return true;
   default:
-    return false;
+    return config.personality.aggression >= 0.70F &&
+           config.personality.defense <= 0.45F;
   }
 }
 
@@ -254,11 +258,17 @@ auto nearest_challenger_to(const AISnapshot& snapshot,
 }
 
 auto accepts_challenge(const AISnapshot& snapshot,
+                       const AIStrategyConfig& config,
                        const EntitySnapshot& commander,
                        const ContactSnapshot& challenger) -> bool {
+  const float min_health = std::clamp(
+      k_challenge_accept_health +
+          (config.personality.defense - config.personality.aggression) * 0.25F,
+      0.40F,
+      0.80F);
   if (!challenger.player_driven || commander.max_health <= 0 ||
       static_cast<float>(commander.health) <
-          static_cast<float>(commander.max_health) * k_challenge_accept_health) {
+          static_cast<float>(commander.max_health) * min_health) {
     return false;
   }
   return std::none_of(snapshot.visible_enemies.begin(),
@@ -310,7 +320,15 @@ void CommanderBehavior::execute(const AISnapshot& snapshot,
   const ArmyCentre army = compute_army_centre(snapshot, context);
   const auto& config = context.strategy_config;
 
-  if (m_rally_timer >= rally_interval_for(config)) {
+  const bool fighting_is_close =
+      army.count > 0 &&
+      enemies_are_within(snapshot, army.x, army.z, k_aura_engagement_radius);
+
+  const bool rally_is_useful = fighting_is_close || context.damaged_units_count > 0 ||
+                               context.barracks_under_threat ||
+                               context.state == AIState::Defending ||
+                               context.wave.committed;
+  if (m_rally_timer >= rally_interval_for(config) && rally_is_useful) {
     m_rally_timer = 0.0F;
     for (auto commander_id : context.commander_ids) {
       AICommand rally_cmd;
@@ -320,9 +338,6 @@ void CommanderBehavior::execute(const AISnapshot& snapshot,
     }
   }
 
-  const bool fighting_is_close =
-      army.count > 0 &&
-      enemies_are_within(snapshot, army.x, army.z, k_aura_engagement_radius);
   if (m_aura_timer >= aura_interval_for(config) && fighting_is_close) {
     m_aura_timer = 0.0F;
     for (auto commander_id : context.commander_ids) {
@@ -364,7 +379,7 @@ void CommanderBehavior::execute(const AISnapshot& snapshot,
     const ContactSnapshot* const threat =
         nearest_threat_to(snapshot, snap->pos_x, snap->pos_z);
     const ContactSnapshot* const duel_target =
-        challenger != nullptr && accepts_challenge(snapshot, *snap, *challenger)
+        challenger != nullptr && accepts_challenge(snapshot, config, *snap, *challenger)
             ? challenger
             : nullptr;
 

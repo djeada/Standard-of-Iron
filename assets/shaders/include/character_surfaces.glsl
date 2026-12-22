@@ -27,8 +27,11 @@ vec3 shade_skeleton(int role, vec2 uv, vec3 world, vec3 normal, float extinguish
   float night = environment_night_amount();
   float up = normal.y * 0.5 + 0.5;
   float zoom = readable_zoom(world);
-  vec3 ivory = mix(vec3(0.63, 0.69, 0.73), vec3(0.53, 0.73, 0.82), night);
-  vec3 ambient = mix(environment_ground_bounce_color(), environment_sky_color(), up);
+  vec3 ivory = mix(vec3(0.74, 0.71, 0.65), vec3(0.53, 0.73, 0.82), night);
+  // Bone is pale enough to take on a blue sky whole. By day it keeps its own colour.
+  vec3 sky = environment_sky_color();
+  sky = mix(vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), sky, mix(0.28, 1.0, night));
+  vec3 ambient = mix(environment_ground_bounce_color(), sky, up);
   ambient *= max(environment_ambient_intensity(), 0.29);
   vec3 direct = environment_direct_light(normal, 0.16);
   vec3 local = local_lighting(world, normal);
@@ -47,14 +50,28 @@ vec3 shade_skeleton(int role, vec2 uv, vec3 world, vec3 normal, float extinguish
   light = apply_directional_shadow(light, world, normal);
 #endif
   light += local / (1.0 + local * 0.61);
-  vec3 floor_light = mix(vec3(0.125, 0.192, 0.206), vec3(0.036, 0.098, 0.110), night);
+  vec3 floor_light = mix(vec3(0.176, 0.178, 0.180), vec3(0.036, 0.098, 0.110), night);
   vec3 color = ivory * max(light, floor_light * (0.64 + up * 0.85 + zoom * 0.38));
-  vec3 rim = mix(vec3(0.030, 0.144, 0.135), vec3(0.058, 0.254, 0.269), night);
+  vec3 rim = mix(vec3(0.062, 0.098, 0.090), vec3(0.058, 0.254, 0.269), night);
   return color + rim * edge * edge * edge * (0.42 + 0.58 * up);
 }
 #endif
 
 #if SOI_SURFACE_DETAIL
+// What a polished plate mirrors in the direction `ray`.
+vec3 polished_scene(vec3 ray, vec3 sky, vec3 key) {
+  vec3 earth = environment_ground_bounce_color() * (0.62 + 0.42 * key);
+  float above = max(ray.y, 0.0);
+  vec3 dome = sky * (0.36 + 0.66 * exp(-5.0 * above));
+  dome += key * 0.10 * exp(-9.0 * above);
+  return mix(earth, dome, smoothstep(-0.10, 0.06, ray.y));
+}
+
+float luminance_ratio(vec3 lit, vec3 base) {
+  const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
+  return dot(lit, luma) / max(dot(base, luma), 0.02);
+}
+
 // Close-up response to the actual sky and key for this frame. Keep the
 // existing team palette and distance shading outside the portrait range.
 vec3 finish_close_surface(vec3 color,
@@ -65,7 +82,8 @@ vec3 finish_close_surface(vec3 color,
                           int material,
                           int role,
                           int palette_size,
-                          float closure) {
+                          float closure,
+                          bool polished) {
   vec3 eye = u_camera_position - world;
   float distance2 = dot(eye, eye);
   vec2 texel = fwidth(uv);
@@ -97,9 +115,20 @@ vec3 finish_close_surface(vec3 color,
           // A reflection in the cornea stays visible under a helmet brim.
           float clear = 1.0 - smoothstep(0.22, 0.56, closure);
           lit = mix(lit, vec3(1.48, 1.42, 1.24) * (1.0 - night * 0.42), clear);
-        } else if (tone == 2 || tone == 4 || tone == 5) {
+        } else if (tone <= 2) {
+          // A bright sky reflected off the cornea is still visible in shadow.
+          // Suppress the skin specular over the dark pupil and the upper lid.
+          float open_eye = 1.0 - smoothstep(0.02, 0.45, closure);
+          vec3 skylight = mix(vec3(0.64, 0.65, 0.68), vec3(0.094, 0.13, 0.24), night);
+          vec3 cornea = max(min(lit, base * 1.24 + 0.004), base * skylight);
+          lit = mix(lit, cornea, open_eye);
+        } else if (tone == 4 || tone == 5) {
           float visible = tone == 4 ? 1.0 : (1.0 - smoothstep(0.0, 0.5, closure));
-          lit = mix(lit, min(lit, base * 1.15 + 0.003), visible);
+          vec3 pigment = min(lit, base * 1.15 + 0.003);
+          if (tone == 4) {
+            pigment = max(pigment, base * mix(0.60, 0.12, night));
+          }
+          lit = mix(lit, pigment, visible);
         }
       } else {
         // Warm light comes through thin skin at an edge, especially when
@@ -109,27 +138,50 @@ vec3 finish_close_surface(vec3 color,
         lit += base * vec3(0.078, 0.029, 0.017) * (1.0 - up) * (1.0 - night);
         lit += base * vec3(0.046, 0.034, 0.040) * night * facing;
         lit += sky * (0.056 * edge * edge * up);
+        // Warm ground bounce softens the transition into shade at the
+        // cheek and under the brow. Keep the character's own skin colour.
+        float shadow = 1.0 - smoothstep(0.18, 0.86, portrait_light_ratio(lit, base));
+        float indirect = (0.047 + 0.19 * shadow) * (0.38 + 0.62 * facing);
+        lit +=
+            base * mix(vec3(1.0, 0.82, 0.71), vec3(0.18, 0.24, 0.42), night) * indirect;
         float highlight = max(lit.r, max(lit.g, lit.b));
         lit /= 1.0 + 0.24 * max(0.0, highlight - 0.55);
       }
     } else if (role == k_humanoid_hair_role) {
       lit += (0.11 * sky + 0.16 * key * backlight) * edge * edge * up;
+      if (uv.y >= 4.0) {
+        // The second coordinate follows the combed locks. Filter the fine
+        // strands away before they can shimmer in a moving crowd.
+        float fine = 1.0 - smoothstep(0.35, 0.85, texel.y);
+        float strand = cos(uv.y * 3.6) + 0.38 * cos(uv.y * 6.9);
+        lit *= 1.0 + 0.10 * fine * strand;
+        float shine = pow(reflection, 16.0) * (1.0 + 0.35 * fine * strand);
+        lit += (key * 0.045 + sky * 0.09) * shine;
+        // A broad, brown sheen along the direction of the combed locks.
+        float ribbon = 1.0 - smoothstep(0.02, 0.32, abs(dot(normal, half_dir) - 0.78));
+        vec3 tint = sqrt(max(base, vec3(0.0)));
+        lit +=
+            tint * (0.125 * key + 0.085 * sky) * ribbon * (1.0 + 0.3 * fine * strand);
+      }
     } else {
       float metal = role == k_humanoid_role_metal ? 1.0 : 0.0;
-      if (role > k_humanoid_last_body_role) {
+      if (polished) {
+        metal = 1.0;
+      } else if (role > k_humanoid_last_body_role) {
         metal = humanoid_equipment_metal_weight(base);
       }
       if (metal > 0.0) {
-        // A broad reflected horizon under a tighter highlight gives a
-        // curved helmet a different finish from the linen beneath it.
+        // Polished plate shows the scene around it, tinted by the metal: earth
+        // below, a bright band of sky on the horizon, deeper sky overhead.
         vec3 reflected = reflect(-view_dir, normal);
-        float horizon = smoothstep(-0.15, 0.22, reflected.y);
-        vec3 mirrored = mix(environment_ground_bounce_color(), sky, horizon);
-        vec3 tint = mix(vec3(1.0), base, 0.65);
-        vec3 sheen = mirrored * (0.056 + 0.16 * edge * edge);
-        sheen += key * (0.34 * pow(reflection, 64.0));
-        lit += metal * tint * sheen;
-        lit *= 1.0 - 0.13 * metal * (1.0 - horizon);
+        vec3 tint = mix(base, sqrt(max(base, vec3(0.0))), 0.42);
+        float fresnel = 0.62 + 0.38 * edge * edge;
+        vec3 mirrored = polished_scene(reflected, sky, key) * fresnel;
+        float sun = max(dot(reflected, light), 0.0);
+        vec3 glint = key * (0.95 * pow(sun, 42.0) + 0.16 * pow(sun, 7.0));
+        float shade = 0.40 + 0.60 * clamp(luminance_ratio(color, base), 0.0, 1.0);
+        vec3 plate = color * 0.62 + tint * (mirrored + glint * shade);
+        lit = mix(lit, plate, metal);
       } else if (role == k_humanoid_role_leather ||
                  role == k_humanoid_role_leather_dark) {
         lit += key * pow(reflection, 23.0) * 0.046;
@@ -138,6 +190,8 @@ vec3 finish_close_surface(vec3 color,
         vec2 weave = sin(uv * vec2(377.0, 491.0));
         lit *= 1.0 + detail * 0.052 * weave.x * weave.y;
         lit += (key * backlight + sky) * 0.036 * edge * edge * up;
+        float fold = 1.0 - smoothstep(0.12, 0.68, portrait_light_ratio(lit, base));
+        lit += base * (0.046 + 0.115 * fold) * (1.0 - 0.8 * night);
       }
     }
   }

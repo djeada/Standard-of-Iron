@@ -84,14 +84,6 @@ constexpr float k_formed_shield_hold_phase = 0.0F;
 [[nodiscard]] auto
 defensive_layout_clip_for(Render::GL::ShieldFormationPose pose) -> std::uint16_t;
 
-auto guard_shield_turn(Render::GL::ShieldFormationPose pose) -> QMatrix4x4;
-
-auto guard_pose_suffix(Render::GL::ShieldFormationPose pose) -> const char*;
-
-auto guard_shield_archetype(Render::Creature::ArchetypeId base_archetype,
-                            Render::GL::ShieldFormationPose pose)
-    -> Render::Creature::ArchetypeId;
-
 auto build_selection_for_pose(const UnitVisualSpec& spec,
                               const Render::GL::HumanoidAnimationContext& anim,
                               const Render::Creature::ResolvedPose& pose,

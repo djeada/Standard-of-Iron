@@ -83,20 +83,6 @@ constexpr auto make_full_pelvis_block() noexcept -> Creature::PrimitiveInstance 
   return p;
 }
 
-constexpr auto make_full_buttock(bool left) noexcept -> Creature::PrimitiveInstance {
-  Creature::PrimitiveInstance p{};
-  p.debug_name = left ? "humanoid_full_buttock_l" : "humanoid_full_buttock_r";
-  p.shape = Creature::PrimitiveShape::OrientedSphere;
-  p.params.anchor_bone = bone(HumanoidBone::Pelvis);
-  float const x = left ? -HP::TORSO_BOT_R * 0.42F : HP::TORSO_BOT_R * 0.42F;
-  p.params.head_offset = QVector3D(x, -0.02F, -HP::TORSO_BOT_R * 0.34F);
-  p.params.half_extents = QVector3D(
-      HP::TORSO_BOT_R * 0.30F, HP::TORSO_BOT_R * 0.27F, HP::TORSO_BOT_R * 0.24F);
-  p.color_role = ClothDark;
-  p.lod_mask = Creature::k_lod_full;
-  return p;
-}
-
 constexpr auto make_full_deltoid(bool left) noexcept -> Creature::PrimitiveInstance {
   Creature::PrimitiveInstance p{};
   p.debug_name = left ? "humanoid_full_deltoid_l" : "humanoid_full_deltoid_r";
@@ -104,22 +90,9 @@ constexpr auto make_full_deltoid(bool left) noexcept -> Creature::PrimitiveInsta
   p.params.anchor_bone = bone(left ? HumanoidBone::ShoulderL : HumanoidBone::ShoulderR);
   p.params.head_offset = QVector3D(0.0F, 0.0F, 0.0F);
 
-  float const r = HP::UPPER_ARM_R * 0.91F;
-  p.params.half_extents = QVector3D(r, r * 0.84F, r * 0.96F);
-  p.color_role = Cloth;
-  p.lod_mask = Creature::k_lod_full;
-  return p;
-}
-
-constexpr auto
-make_full_deltoid_cap(bool left) noexcept -> Creature::PrimitiveInstance {
-  Creature::PrimitiveInstance p{};
-  p.debug_name = left ? "humanoid_full_deltoid_cap_l" : "humanoid_full_deltoid_cap_r";
-  p.shape = Creature::PrimitiveShape::OrientedSphere;
-  p.params.anchor_bone = bone(left ? HumanoidBone::UpperArmL : HumanoidBone::UpperArmR);
-  p.params.head_offset = QVector3D(0.0F, HP::UPPER_ARM_LEN * 0.17F, 0.0F);
-  p.params.half_extents = QVector3D(
-      HP::UPPER_ARM_R * 0.79F, HP::UPPER_ARM_R * 1.22F, HP::UPPER_ARM_R * 0.78F);
+  // Meet the upper sleeve at its opening, without a second ball joint.
+  float const r = HP::UPPER_ARM_R * 0.64F;
+  p.params.half_extents = QVector3D(r, r, r);
   p.color_role = Cloth;
   p.lod_mask = Creature::k_lod_full;
   return p;
@@ -202,7 +175,8 @@ constexpr auto make_full_elbow(bool left) noexcept -> Creature::PrimitiveInstanc
   p.debug_name = left ? "humanoid_full_elbow_l" : "humanoid_full_elbow_r";
   p.shape = Creature::PrimitiveShape::Sphere;
   p.params.anchor_bone = bone(left ? HumanoidBone::ForearmL : HumanoidBone::ForearmR);
-  p.params.radius = HP::UPPER_ARM_R * 0.98F;
+  // Match the top of the forearm and let the cuff cover the joint.
+  p.params.radius = HP::FORE_ARM_R * 1.18F;
   p.color_role = Skin;
   p.lod_mask = Creature::k_lod_full;
   return p;
@@ -249,10 +223,13 @@ constexpr auto make_full_hand(bool left) noexcept -> Creature::PrimitiveInstance
 constexpr auto make_full_neck() noexcept -> Creature::PrimitiveInstance {
   Creature::PrimitiveInstance p{};
   p.debug_name = "humanoid_full_neck";
-  p.shape = Creature::PrimitiveShape::Cylinder;
+  p.shape = Creature::PrimitiveShape::TaperedCylinder;
   p.params.anchor_bone = bone(HumanoidBone::Neck);
   p.params.tail_bone = bone(HumanoidBone::Head);
-  p.params.radius = HP::NECK_RADIUS * 0.88F;
+  p.params.head_offset = QVector3D(0.0F, -0.075F, -0.012F);
+  p.params.tail_offset = QVector3D(0.0F, -0.010F, -0.014F);
+  p.params.radius = HP::NECK_RADIUS * 1.56F;
+  p.params.tail_radius = HP::NECK_RADIUS * 1.32F;
   p.color_role = Skin;
   p.lod_mask = Creature::k_lod_full;
   return p;
@@ -264,9 +241,10 @@ constexpr auto make_full_cranium() noexcept -> Creature::PrimitiveInstance {
   p.debug_name = "humanoid_full_cranium";
   p.shape = Creature::PrimitiveShape::OrientedSphere;
   p.params.anchor_bone = bone(HumanoidBone::Head);
-  p.params.head_offset = QVector3D(0.0F, HP::HEAD_RADIUS * 0.06F, 0.0F);
+  p.params.head_offset =
+      QVector3D(0.0F, -HP::HEAD_RADIUS * 0.02F, -HP::HEAD_RADIUS * 0.05F);
   p.params.half_extents = QVector3D(
-      HP::HEAD_RADIUS * 0.80F, HP::HEAD_RADIUS * 0.98F, HP::HEAD_RADIUS * 0.88F);
+      HP::HEAD_RADIUS * 0.68F, HP::HEAD_RADIUS * 0.72F, HP::HEAD_RADIUS * 0.72F);
   p.color_role = Skin;
   p.lod_mask = Creature::k_lod_full;
   return p;
@@ -278,23 +256,9 @@ constexpr auto make_full_jaw() noexcept -> Creature::PrimitiveInstance {
   p.shape = Creature::PrimitiveShape::OrientedSphere;
   p.params.anchor_bone = bone(HumanoidBone::Head);
   p.params.head_offset =
-      QVector3D(0.0F, -HP::HEAD_RADIUS * 1.22F, HP::HEAD_RADIUS * 0.42F);
+      QVector3D(0.0F, -HP::HEAD_RADIUS * 0.78F, HP::HEAD_RADIUS * 0.12F);
   p.params.half_extents = QVector3D(
-      HP::HEAD_RADIUS * 0.53F, HP::HEAD_RADIUS * 0.40F, HP::HEAD_RADIUS * 0.51F);
-  p.color_role = Skin;
-  p.lod_mask = Creature::k_lod_full;
-  return p;
-}
-
-constexpr auto make_full_nose() noexcept -> Creature::PrimitiveInstance {
-  Creature::PrimitiveInstance p{};
-  p.debug_name = "humanoid_full_nose";
-  p.shape = Creature::PrimitiveShape::OrientedSphere;
-  p.params.anchor_bone = bone(HumanoidBone::Head);
-  p.params.head_offset =
-      QVector3D(0.0F, -HP::HEAD_RADIUS * 0.93F, HP::HEAD_RADIUS * 1.50F);
-  p.params.half_extents = QVector3D(
-      HP::HEAD_RADIUS * 0.085F, HP::HEAD_RADIUS * 0.115F, HP::HEAD_RADIUS * 0.12F);
+      HP::HEAD_RADIUS * 0.465F, HP::HEAD_RADIUS * 0.36F, HP::HEAD_RADIUS * 0.495F);
   p.color_role = Skin;
   p.lod_mask = Creature::k_lod_full;
   return p;
@@ -306,29 +270,50 @@ constexpr auto make_full_ear(bool left) noexcept -> Creature::PrimitiveInstance 
   p.shape = Creature::PrimitiveShape::OrientedSphere;
   p.params.anchor_bone = bone(HumanoidBone::Head);
   float const side = left ? -1.0F : 1.0F;
-  p.params.head_offset = QVector3D(side * HP::HEAD_RADIUS * 1.50F,
-                                   -HP::HEAD_RADIUS * 0.74F,
-                                   -HP::HEAD_RADIUS * 0.06F);
+  p.params.head_offset = QVector3D(side * HP::HEAD_RADIUS * 1.30F,
+                                   -HP::HEAD_RADIUS * 0.39F,
+                                   -HP::HEAD_RADIUS * 0.09F);
   p.params.half_extents = QVector3D(
-      HP::HEAD_RADIUS * 0.07F, HP::HEAD_RADIUS * 0.15F, HP::HEAD_RADIUS * 0.10F);
+      HP::HEAD_RADIUS * 0.075F, HP::HEAD_RADIUS * 0.165F, HP::HEAD_RADIUS * 0.105F);
   p.color_role = Skin;
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
 
-constexpr auto make_full_brow() noexcept -> Creature::PrimitiveInstance {
-  Creature::PrimitiveInstance p{};
-  p.debug_name = "humanoid_full_brow";
-  p.shape = Creature::PrimitiveShape::OrientedSphere;
-  p.params.anchor_bone = bone(HumanoidBone::Head);
-  // Only the bridge projects beyond the forehead. Leave the sides clear
-  // for the two animated brow strokes on the cranium.
+constexpr auto make_woman_neck() noexcept -> Creature::PrimitiveInstance {
+  Creature::PrimitiveInstance p = make_full_neck();
+  p.params.head_offset.setY(-0.096F);
+  p.params.radius = HP::NECK_RADIUS * 1.18F;
+  p.params.tail_radius = HP::NECK_RADIUS * 1.04F;
+  return p;
+}
+
+constexpr auto make_woman_cranium() noexcept -> Creature::PrimitiveInstance {
+  Creature::PrimitiveInstance p = make_full_cranium();
   p.params.head_offset =
-      QVector3D(0.0F, -HP::HEAD_RADIUS * 0.41F, HP::HEAD_RADIUS * 1.44F);
+      QVector3D(0.0F, -HP::HEAD_RADIUS * 0.02F, -HP::HEAD_RADIUS * 0.04F);
   p.params.half_extents = QVector3D(
-      HP::HEAD_RADIUS * 0.125F, HP::HEAD_RADIUS * 0.19F, HP::HEAD_RADIUS * 0.145F);
-  p.color_role = Skin;
-  p.lod_mask = Creature::k_lod_full;
+      HP::HEAD_RADIUS * 0.645F, HP::HEAD_RADIUS * 0.70F, HP::HEAD_RADIUS * 0.69F);
+  return p;
+}
+
+constexpr auto make_woman_jaw() noexcept -> Creature::PrimitiveInstance {
+  Creature::PrimitiveInstance p = make_full_jaw();
+  p.params.head_offset =
+      QVector3D(0.0F, -HP::HEAD_RADIUS * 0.76F, HP::HEAD_RADIUS * 0.11F);
+  p.params.half_extents = QVector3D(
+      HP::HEAD_RADIUS * 0.405F, HP::HEAD_RADIUS * 0.34F, HP::HEAD_RADIUS * 0.445F);
+  return p;
+}
+
+constexpr auto make_woman_ear(bool left) noexcept -> Creature::PrimitiveInstance {
+  Creature::PrimitiveInstance p = make_full_ear(left);
+  float const side = left ? -1.0F : 1.0F;
+  p.params.head_offset = QVector3D(side * HP::HEAD_RADIUS * 1.225F,
+                                   -HP::HEAD_RADIUS * 0.39F,
+                                   -HP::HEAD_RADIUS * 0.08F);
+  p.params.half_extents = QVector3D(
+      HP::HEAD_RADIUS * 0.065F, HP::HEAD_RADIUS * 0.145F, HP::HEAD_RADIUS * 0.090F);
   return p;
 }
 
@@ -340,8 +325,8 @@ make_full_thigh_proximal(bool left) noexcept -> Creature::PrimitiveInstance {
                            left ? HumanoidBone::HipL : HumanoidBone::HipR,
                            0.0F,
                            k_upper_leg_half,
-                           HP::UPPER_LEG_R * 1.34F,
-                           HP::UPPER_LEG_R * 1.12F,
+                           HP::UPPER_LEG_R * 1.105F,
+                           HP::UPPER_LEG_R * 1.04F,
                            ClothDark);
 }
 
@@ -352,7 +337,7 @@ make_full_thigh_distal(bool left) noexcept -> Creature::PrimitiveInstance {
                                left ? HumanoidBone::HipL : HumanoidBone::HipR,
                                left ? HumanoidBone::KneeL : HumanoidBone::KneeR,
                                k_upper_leg_half,
-                               HP::UPPER_LEG_R * 1.12F,
+                               HP::UPPER_LEG_R * 1.04F,
                                HP::UPPER_LEG_R * 0.96F,
                                ClothDark);
 }
@@ -362,8 +347,8 @@ constexpr auto make_full_knee(bool left) noexcept -> Creature::PrimitiveInstance
   p.debug_name = left ? "humanoid_full_knee_l" : "humanoid_full_knee_r";
   p.shape = Creature::PrimitiveShape::Sphere;
   p.params.anchor_bone = bone(left ? HumanoidBone::KneeL : HumanoidBone::KneeR);
-  p.params.radius = HP::LOWER_LEG_R * 1.50F;
-  p.color_role = Leather;
+  p.params.radius = HP::LOWER_LEG_R * 1.40F;
+  p.color_role = Skin;
   p.lod_mask = Creature::k_lod_full;
   return p;
 }
@@ -474,7 +459,7 @@ constexpr auto make_minimal_thigh(bool left) noexcept -> Creature::PrimitiveInst
       left ? HumanoidBone::HipL : HumanoidBone::HipR,
       left ? HumanoidBone::KneeL : HumanoidBone::KneeR,
       0.0F,
-      HP::UPPER_LEG_R * 1.34F,
+      HP::UPPER_LEG_R * 1.105F,
       HP::UPPER_LEG_R * 0.96F,
       ClothDark));
 }
@@ -490,15 +475,19 @@ constexpr auto make_minimal_calf(bool left) noexcept -> Creature::PrimitiveInsta
       Skin));
 }
 
-constexpr std::array<Creature::PrimitiveInstance, 16> k_minimal_parts = {
+constexpr std::array<Creature::PrimitiveInstance, 22> k_minimal_parts = {
     as_minimal(make_full_chest()),
     as_minimal(make_full_pelvis_block()),
 
     as_minimal(make_full_neck()),
     as_minimal(make_full_cranium()),
 
+    as_minimal(make_full_deltoid(true)),
+    as_minimal(make_full_deltoid(false)),
     make_minimal_upper_arm(true),
     make_minimal_upper_arm(false),
+    as_minimal(make_full_elbow(true)),
+    as_minimal(make_full_elbow(false)),
     make_minimal_forearm(true),
     make_minimal_forearm(false),
     as_minimal(make_full_hand(true)),
@@ -506,23 +495,21 @@ constexpr std::array<Creature::PrimitiveInstance, 16> k_minimal_parts = {
 
     make_minimal_thigh(true),
     make_minimal_thigh(false),
+    as_minimal(make_full_knee(true)),
+    as_minimal(make_full_knee(false)),
     make_minimal_calf(true),
     make_minimal_calf(false),
     as_minimal(make_full_foot(true)),
     as_minimal(make_full_foot(false)),
 };
 
-constexpr std::array<Creature::PrimitiveInstance, 45> k_full_parts = {
+constexpr std::array<Creature::PrimitiveInstance, 39> k_full_parts = {
 
     make_full_chest(),
     make_full_pelvis_block(),
-    make_full_buttock(true),
-    make_full_buttock(false),
 
     make_full_deltoid(true),
     make_full_deltoid(false),
-    make_full_deltoid_cap(true),
-    make_full_deltoid_cap(false),
 
     make_full_upper_arm_proximal(true),
     make_full_upper_arm_proximal(false),
@@ -544,8 +531,6 @@ constexpr std::array<Creature::PrimitiveInstance, 45> k_full_parts = {
     make_full_neck(),
     make_full_cranium(),
     make_full_jaw(),
-    make_full_brow(),
-    make_full_nose(),
     make_full_ear(true),
     make_full_ear(false),
 

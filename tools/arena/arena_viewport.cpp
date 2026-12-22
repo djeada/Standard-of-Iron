@@ -474,7 +474,15 @@ void ArenaViewport::step_world(float simulation_dt,
     timings.presentation_delta = sample.delta_seconds;
     clock.queue_through(sample.through_tick, std::numeric_limits<int>::max());
   } else {
-    clock.advance(simulation_dt, true);
+    // A champion's fall hangs here exactly as long as it does in the game.
+    if (m_rpg_commander_id != 0 && simulation_dt > 0.0F) {
+      m_finishing_blow.follow(*m_world, m_rpg_commander_id, simulation_dt);
+      m_rpg_commander_controller->set_finishing_blow(m_finishing_blow.presence());
+      clock.advance(simulation_dt * m_finishing_blow.time_scale(), true);
+    } else {
+      m_finishing_blow.reset();
+      clock.advance(simulation_dt, true);
+    }
   }
   float const tick = static_cast<float>(clock.tick_seconds());
   while (clock.consume_tick()) {
@@ -494,13 +502,27 @@ void ArenaViewport::step_world(float simulation_dt,
   }
   // The aim ray for the next scripted input belongs to the tick camera.
   // Only preview the fractional step after all script/aim work has finished.
-  if (scheduled && m_rpg_commander_id != 0 && clock.tick() > 0 &&
-      sample.residual_seconds > 0.0 && !m_scenario_runner->finished()) {
-    m_rpg_commander_controller->preview_camera(
-        *m_world,
+  if (m_rpg_commander_id != 0 &&
+      m_rpg_commander_controller->presentation_pose_valid()) {
+    auto pose = m_rpg_commander_controller->presentation_pose();
+    if (scheduled && clock.tick() > 0 && sample.residual_seconds > 0.0 &&
+        !m_scenario_runner->finished()) {
+      pose = m_rpg_commander_controller
+                 ->preview_camera(*m_world,
+                                  m_rpg_commander_id,
+                                  *m_camera,
+                                  static_cast<float>(sample.residual_seconds))
+                 .value_or(pose);
+    }
+    // The render snapshot may already have been made on the last tick.
+    // Hand it the same fractional pose the camera just sampled.
+    m_renderer->set_presented_commander_pose(
         m_rpg_commander_id,
-        *m_camera,
-        static_cast<float>(sample.residual_seconds));
+        QVector3D(pose.position.x, pose.position.y, pose.position.z),
+        pose.yaw,
+        pose.lift);
+  } else {
+    m_renderer->clear_presented_commander_pose();
   }
 }
 
@@ -518,7 +540,7 @@ void ArenaViewport::submit_terrain_layers() {
         (m_scenario_runner == nullptr ||
          !m_scenario_runner->definition().suppress_terrain_features);
     terrain_options.include_environment =
-        !m_terrain_review_mode || m_terrain_review_live;
+        include_review_content || m_terrain_review_live;
     m_terrain_scene->submit(*m_renderer, m_renderer->resources(), terrain_options);
   }
   if (m_fog_of_war_enabled && m_fog != nullptr) {

@@ -435,14 +435,11 @@ struct AIBase {
 
   Engine::Core::EntityID primary_barracks = 0;
   std::vector<Engine::Core::EntityID> buildings;
-  std::vector<Engine::Core::EntityID> production_buildings;
 
   int barracks_count = 0;
   int home_count = 0;
-  int farm_count = 0;
   int defense_tower_count = 0;
   int queued_production = 0;
-  int production_capacity = 0;
 
   int nearby_threat_count = 0;
   bool under_threat = false;
@@ -560,7 +557,6 @@ struct AIContext {
   int siege_count = 0;
   int builder_count = 0;
 
-  int civilian_count = 0;
   int damaged_units_count = 0;
 
   int visible_enemy_count = 0;
@@ -678,7 +674,6 @@ struct AIContext {
 
   int consecutive_no_progress_cycles = 0;
   float last_meaningful_action_time = 0.0F;
-  float max_state_duration = 60.0F;
 };
 
 struct AICommand {

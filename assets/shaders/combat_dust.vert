@@ -43,6 +43,28 @@ float soi_fbm3_fireball(vec3 p) {
   return value;
 }
 
+// The path of a bolt at height t: straight legs between random corners, bent
+// again at three finer scales, and pinned to the point it strikes.
+vec3 soi_bolt_point(float t, float seed) {
+  vec2 bend = vec2(0.0);
+  float reach = 0.062;
+  float corners = 6.0;
+  for (int scale = 0; scale < 4; ++scale) {
+    float at = t * corners;
+    float corner = floor(at);
+    vec2 here = vec2(soi_hash12_dbdbc1(vec2(corner, seed)),
+                     soi_hash12_dbdbc1(vec2(corner, seed + 31.7)));
+    vec2 next = vec2(soi_hash12_dbdbc1(vec2(corner + 1.0, seed)),
+                     soi_hash12_dbdbc1(vec2(corner + 1.0, seed + 31.7)));
+    bend += (mix(here, next, fract(at)) - 0.5) * 2.0 * reach;
+    reach *= 0.46;
+    corners *= 2.35;
+    seed += 5.3;
+  }
+  bend *= smoothstep(0.0, 0.16, t);
+  return vec3(bend.x, t, bend.y);
+}
+
 void main() {
   v_center_radius = a_center_radius;
   v_color_time = a_color_time;
@@ -87,8 +109,31 @@ void main() {
                   (1.0 - 0.62 * smoothstep(0.58, 1.0, height_t));
     float breathe = 0.86 + 0.14 * sin(effect_time * 0.8 + body_noise * 3.1);
     v_alpha = clamp(mound * breathe * effect_intensity * 0.92, 0.0, 1.05);
-  } else if (u_effect_type == 1 || u_effect_type == 4) {
-    bool unit_flame = (u_effect_type == 4);
+  } else if (u_effect_type == 1) {
+    // A few upright tongues of flame round one foot, each turned to the eye.
+    float slot = a_normal.x;
+    vec2 cell = floor(effect_center.xz * 5.0);
+    float seed = soi_hash12_dbdbc1(vec2(slot * 73.0, 1.7) + cell);
+    float spread = soi_hash12_dbdbc1(vec2(slot * 41.0, 5.3) + cell);
+    float stature = soi_hash12_dbdbc1(vec2(slot * 29.0, 9.1) + cell);
+    float turn = seed * 6.2831853;
+    vec3 foot = vec3(cos(turn), 0.0, sin(turn)) * 0.62 * sqrt(spread);
+    vec3 to_eye = u_camera_pos - effect_center;
+    to_eye.y = 0.0;
+    vec3 ahead = normalize(to_eye + vec3(0.0001, 0.0, 0.0));
+    vec3 right = vec3(ahead.z, 0.0, -ahead.x);
+    float middle = 1.0 - spread;
+    float width = mix(0.50, 0.86, stature);
+    float tall = mix(1.05, 2.25, stature * 0.55 + middle * 0.45) *
+                 (0.92 + 0.08 * sin(effect_time * 5.3 + turn * 3.0));
+    pos = foot + right * a_position.x * width +
+          vec3(0.0, (a_position.y * 0.5 + 0.5) * tall - 0.06, 0.0);
+    if (slot > 0.36) {
+      pos = vec3(0.0);
+    }
+    v_smoke_data = vec2(slot, seed);
+    v_alpha = clamp(effect_intensity, 0.0, 1.0);
+  } else if (u_effect_type == 4) {
     float height = clamp(a_texcoord.y, 0.0, 1.0);
     float angle_t = a_texcoord.x;
     float angle = angle_t * 6.28318;
@@ -110,51 +155,36 @@ void main() {
     float lick_fast =
         soi_fbm_23e5ab(vec2(angle_t * 13.0 - 4.0, effect_time * 2.10 + 2.0));
     float lick = clamp(lick_seed * 0.62 + lick_fast * 0.38, 0.0, 1.0);
-    float reach = mix(unit_flame ? 0.28 : 0.55, unit_flame ? 1.75 : 1.42, lick);
+    float reach = mix(0.28, 1.75, lick);
 
     float base_pinch = mix(0.30, 1.0, smoothstep(0.0, 0.20, height));
-    float taper =
-        mix(unit_flame ? 0.40 : 1.05, unit_flame ? 0.035 : 0.22, pow(height, 0.52)) *
-        base_pinch;
+    float taper = mix(0.40, 0.035, pow(height, 0.52)) * base_pinch;
 
-    taper *= mix(unit_flame ? 0.42 : 0.68, unit_flame ? 1.34 : 1.26, lick_fast);
-    float smoke_expand =
-        smoothstep(0.58, 1.0, height) *
-        (unit_flame ? 0.02 : 0.16 + (unit_flame ? 0.04 : 0.10) * curl_noise);
-    float radial_scale = max(unit_flame ? 0.06 : 0.18,
-                             taper * (0.82 + 0.28 * flow_noise) * lobe + smoke_expand);
+    taper *= mix(0.42, 1.34, lick_fast);
+    float smoke_expand = smoothstep(0.58, 1.0, height) * 0.02;
+    float radial_scale =
+        max(0.06, taper * (0.82 + 0.28 * flow_noise) * lobe + smoke_expand);
     pos.xz *= radial_scale;
 
     vec2 drift_dir = vec2(cos(angle + (curl_noise - 0.5) * 1.1),
                           sin(angle + (curl_noise - 0.5) * 1.1));
-    float sway =
-        (sin(effect_time * 3.1 + height * 4.8 + flow_noise * 2.5) * 0.11 +
-         (curl_noise - 0.5) * 0.28) *
-        (unit_flame ? (0.06 + height * height * 0.52)
-                    : (0.18 + height * height * 0.9)) *
-        (unit_flame ? (0.42 + 0.10 * radius_factor) : (0.8 + 0.25 * radius_factor));
+    float sway = (sin(effect_time * 3.1 + height * 4.8 + flow_noise * 2.5) * 0.11 +
+                  (curl_noise - 0.5) * 0.28) *
+                 (0.06 + height * height * 0.52) * (0.42 + 0.10 * radius_factor);
     pos.x += drift_dir.x * sway;
     pos.z += drift_dir.y * sway;
 
-    float lift =
-        mix(unit_flame ? 1.35 : 1.2, unit_flame ? 1.95 : 2.05, radius_factor) +
-        height * ((unit_flame ? 0.12 : 0.28) + (unit_flame ? 0.14 : 0.18) * flow_noise);
+    float lift = mix(1.35, 1.95, radius_factor) + height * (0.12 + 0.14 * flow_noise);
     pos.y *= lift * reach;
-    pos.y +=
-        (detail_noise - 0.5) * (unit_flame ? 0.04 : 0.08) * (0.2 + height * height) +
-        smoothstep(unit_flame ? 0.58 : 0.65, 1.0, height) *
-            ((unit_flame ? 0.03 : 0.06) + (unit_flame ? 0.03 : 0.08) * curl_noise);
+    pos.y += (detail_noise - 0.5) * 0.04 * (0.2 + height * height) +
+             smoothstep(0.58, 1.0, height) * (0.03 + 0.03 * curl_noise);
 
     v_lick = lick;
 
     float base_mask = smoothstep(0.0, 0.17, height);
-    float tip_fade = 1.0 - smoothstep(unit_flame ? 0.70 : 0.7,
-                                      unit_flame ? 0.98 : 1.04,
-                                      height + (detail_noise - 0.5) * 0.12);
+    float tip_fade = 1.0 - smoothstep(0.70, 0.98, height + (detail_noise - 0.5) * 0.12);
     float radius_from_axis = length(pos.xz);
-    float side_fade = 1.0 - smoothstep(unit_flame ? 0.18 : 0.62,
-                                       unit_flame ? 0.48 : 1.05,
-                                       radius_from_axis);
+    float side_fade = 1.0 - smoothstep(0.18, 0.48, radius_from_axis);
     float flicker =
         0.90 + 0.10 * sin(effect_time * 10.5 + angle * 4.0 + detail_noise * 4.5);
     v_alpha = clamp(base_mask * tip_fade * side_fade * flicker * effect_intensity *
@@ -285,6 +315,41 @@ void main() {
         ring ? 1.0 - smoothstep(0.12, 0.88, t) : 1.0 - smoothstep(0.48, 1.0, t);
     v_alpha = clamp(life * effect_intensity, 0.0, 1.0);
 
+  } else if (u_effect_type == 8) {
+    float ribbon = a_position.x;
+    float t = a_position.y;
+    float seed = soi_hash12_dbdbc1(effect_center.xz * 7.13) * 61.0 + effect_time * 17.9;
+    vec3 here;
+    vec3 ahead;
+    float thickness = 1.0;
+    if (ribbon < 0.5) {
+      here = soi_bolt_point(t, seed);
+      ahead = soi_bolt_point(t + 0.006, seed);
+      thickness = mix(1.25, 0.75, t);
+      // The bolt comes out of a dark sky rather than starting at a hard end.
+      v_alpha = effect_intensity * (1.0 - smoothstep(0.70, 1.0, t));
+    } else {
+      float roll = soi_hash12_dbdbc1(vec2(ribbon * 3.7, seed));
+      float turn = soi_hash12_dbdbc1(vec2(ribbon * 5.1, seed + 9.0)) * 6.28318;
+      float fork = mix(0.16, 0.80, (ribbon - 1.0 + roll) / 6.0);
+      vec3 reach = vec3(cos(turn) * mix(0.10, 0.26, roll),
+                        -mix(0.05, 0.17, roll),
+                        sin(turn) * mix(0.10, 0.26, roll));
+      vec3 root = soi_bolt_point(fork, seed);
+      vec3 bent = soi_bolt_point(t, seed + ribbon * 11.0);
+      vec3 bent_ahead = soi_bolt_point(t + 0.02, seed + ribbon * 11.0);
+      here = root + reach * t + vec3(bent.x, bent.z * 0.5, bent.z) * 0.42;
+      ahead = root + reach * (t + 0.02) +
+              vec3(bent_ahead.x, bent_ahead.z * 0.5, bent_ahead.z) * 0.42;
+      thickness = mix(0.62, 0.16, t);
+      v_alpha = effect_intensity * 0.62 * (1.0 - t * 0.85);
+    }
+    vec3 eye =
+        transpose(mat3(a_model)) * (u_camera_pos - (a_model * vec4(here, 1.0)).xyz);
+    vec3 edge = cross(ahead - here, eye);
+    edge *= inversesqrt(max(dot(edge, edge), 1.0e-12));
+    pos = here + edge * a_position.z * thickness * 2.6 * effect_span /
+                     max(effect_radius, 0.01);
   } else {
     vec3 normal_dir = normalize(a_normal);
 

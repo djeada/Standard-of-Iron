@@ -36,6 +36,8 @@ struct UnitSample {
   std::uint64_t id{0};
   QVector3D position;
   float yaw_degrees{0.0F};
+  int health{0};
+  int max_health{0};
 };
 
 struct GroupSample {

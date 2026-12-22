@@ -123,6 +123,22 @@ TEST_F(TargetRulesTest, APassiveAnimalIsOrderableButNeverAutoAcquired) {
             TargetRefusal::Passive);
 }
 
+TEST_F(TargetRulesTest, AFlockBrushingPastASoldierIsNotButchered) {
+  auto* sheep = spawn_animal(Game::Wildlife::Species::Sheep, false);
+  auto* calm_wolf = spawn_animal(Game::Wildlife::Species::Wolf, false);
+  constexpr TargetQuery k_at_arms_length{.intent = EngagementIntent::AutoAcquired,
+                                         .in_reach = true};
+
+  EXPECT_EQ(evaluate_target(owners(), k_local_owner, sheep, k_at_arms_length),
+            TargetRefusal::Passive);
+  EXPECT_EQ(evaluate_target(owners(), k_local_owner, calm_wolf, k_at_arms_length),
+            TargetRefusal::None)
+      << "a wolf at arm's length is still a wolf";
+  EXPECT_EQ(evaluate_target(owners(), k_local_owner, sheep, k_ordered),
+            TargetRefusal::None)
+      << "the hunt is still the player's to order";
+}
+
 TEST_F(TargetRulesTest, StructuresAreRefusedOnlyWhenTheQueryExcludesThem) {
   auto* keep = spawn(k_enemy_owner);
   keep->add_component<BuildingComponent>();

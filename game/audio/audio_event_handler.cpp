@@ -787,7 +787,8 @@ void AudioEventHandler::on_music_trigger(const Engine::Core::MusicTriggerEvent& 
 }
 
 void AudioEventHandler::on_combat_hit(const Engine::Core::CombatHitEvent& event) {
-  if (!m_audience.involves(event.attacker_owner_id, event.target_owner_id)) {
+  if (event.over_time ||
+      !m_audience.involves(event.attacker_owner_id, event.target_owner_id)) {
     return;
   }
 

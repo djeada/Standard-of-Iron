@@ -205,7 +205,8 @@ auto estate_wildlife() -> Game::Wildlife::WildlifeSettings {
   settings.sheep.spawn_areas = {
       {-34.0F, 30.0F, 5.0F}, {26.0F, 30.0F, 5.0F}, {10.0F, -38.0F, 5.0F}};
 
-  settings.birds = Game::Wildlife::default_bird_config();
+  settings.birds =
+      Game::Wildlife::default_species_config(Game::Wildlife::Species::Bird);
   settings.birds.enabled = true;
   settings.birds.group_count = 2;
   settings.birds.spawn_areas = {{-20.0F, -34.0F, 10.0F}, {40.0F, 24.0F, 10.0F}};

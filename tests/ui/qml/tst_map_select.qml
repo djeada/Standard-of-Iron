@@ -284,6 +284,22 @@ TestCase {
         return out;
     }
 
+    function test_seat_columns_line_up_between_the_player_and_the_opponent() {
+        var screen = make_screen(two_slot_map);
+        waitForRendering(screen);
+        if (screen.stack_seat_controls)
+            skip("the stacked layout wraps its controls");
+        var cards = testCase.findCards(screen);
+        compare(cards.length, 2);
+        var mine = findChild(cards[0], "skirmishTeam");
+        var theirs = findChild(cards[1], "skirmishTeam");
+        fuzzyCompare(mine.mapToItem(cards[0], 0, 0).x, theirs.mapToItem(cards[1], 0, 0).x, 1, "the team column drifted between seats");
+        var difficulty = findChild(cards[0], "skirmishDifficulty");
+        compare(difficulty.opacity, 0, "the player has no difficulty to show");
+        verify(!difficulty.enabled, "the player's empty difficulty place took clicks");
+        screen.destroy();
+    }
+
     function test_a_dropped_seat_looks_dropped_whoever_owns_it() {
         var screen = make_screen(two_slot_map);
         wait(50);

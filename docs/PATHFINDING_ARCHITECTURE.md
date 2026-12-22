@@ -298,10 +298,13 @@ instead of following a path, and that body does not ask the grid. Its
 
 A step into something is pushed back out along its face, so he slides along a
 wall at any angle. Met nearly head on, anything he could pass within 1.2 m to
-either side he goes around. Units with solid bodies (elephants, engines, wagons)
-and the boulders stacked over a ramp come from `rigid_bodies.h`, which the camera
-and the bow ask too. `rpg_obstacle_slide` and `rpg_close_quarters` in the Arena
-hold this behaviour in place.
+either side he goes around. Wagons, siege engines, the carcass of a fallen
+elephant and the boulders stacked over a ramp come from `rigid_bodies.h`, which
+the camera and the bow ask too. Only the commander meets a standing siege engine
+this way; men in ranks still walk through one. A lunge at an engine stops at its
+side. A falling elephant shoves him clear of where its body comes to lie.
+`rpg_obstacle_slide` and `rpg_close_quarters` in the Arena hold this behaviour in
+place.
 
 ### Traversing ledges in RPG mode
 

@@ -107,8 +107,11 @@ auto solve_elbow_ik(const QVector3D& shoulder,
   float const scale = std::max(0.25F, height_scale);
   float const lateral_weight =
       std::clamp(std::abs(lateral_offset) * 4.0F, 0.22F, 0.72F);
-  QVector3D const pole =
-      (outward * lateral_weight) + QVector3D(0.0F, -0.88F + (y_bias * 1.5F), -0.24F);
+  // Lead with the elbow as the hand rises overhead. A fixed downward pole
+  // can line up with the arm and flip the elbow through the body in one frame.
+  float const lift = std::max(0.0F, (hand - shoulder).normalized().y());
+  QVector3D const pole = outward * lateral_weight +
+                         QVector3D(0.0F, -0.88F + y_bias * 1.5F, -0.24F + 1.4F * lift);
 
   return solve_arm_ik(shoulder,
                       hand,

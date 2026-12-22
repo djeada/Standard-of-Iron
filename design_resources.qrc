@@ -59,6 +59,7 @@
         <file alias="controls/IronUnitCard.qml">ui/qml/design/controls/IronUnitCard.qml</file>
         <file alias="controls/IronCommandButton.qml">ui/qml/design/controls/IronCommandButton.qml</file>
         <file alias="controls/IronVectorIcon.qml">ui/qml/design/controls/IronVectorIcon.qml</file>
+        <file alias="controls/IronHudIcon.qml">ui/qml/design/controls/IronHudIcon.qml</file>
         <file alias="controls/IronActivityIcon.qml">ui/qml/design/controls/IronActivityIcon.qml</file>
         <file alias="controls/IronOutcomeOverlay.qml">ui/qml/design/controls/IronOutcomeOverlay.qml</file>
         <file alias="controls/IronObjectiveRow.qml">ui/qml/design/controls/IronObjectiveRow.qml</file>

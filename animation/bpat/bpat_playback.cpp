@@ -29,7 +29,13 @@ auto resolve_bpat_playback(const Render::Creature::Bpat::BpatBlob* blob,
 
   float const normalized_phase =
       normalize_bpat_phase(phase, static_cast<unsigned int>(clip.loops) != 0U);
-  float const frame_position = normalized_phase * static_cast<float>(clip.frame_count);
+  // One-shots bake both endpoints. Only loops have an extra interval
+  // from the last sample back to the first.
+  auto const intervals = clip.loops ? clip.frame_count : clip.frame_count - 1U;
+  float const frame_position =
+      !clip.loops && normalized_phase >= std::nextafter(1.0F, 0.0F)
+          ? static_cast<float>(intervals)
+          : normalized_phase * static_cast<float>(intervals);
   int frame_idx = static_cast<int>(std::floor(frame_position));
   frame_idx = std::clamp(frame_idx, 0, static_cast<int>(clip.frame_count) - 1);
   float frame_lerp =

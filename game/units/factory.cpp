@@ -23,7 +23,6 @@
 #include "nation_building.h"
 #include "philosopher.h"
 #include "ram.h"
-#include "sheep.h"
 #include "siege_tower.h"
 #include "skeleton_archer.h"
 #include "skeleton_swordsman.h"
@@ -35,7 +34,7 @@
 #include "wall_gate.h"
 #include "wall_ladder.h"
 #include "wall_segment.h"
-#include "wolf.h"
+#include "wildlife_unit.h"
 
 namespace Game::Units {
 namespace {
@@ -314,15 +313,16 @@ void register_built_in_units(UnitFactoryRegistry& reg) {
                          return Farm::Create(world, params);
                        });
 
-  reg.register_factory(SpawnType::Sheep,
-                       [](Engine::Core::World& world, const SpawnParams& params) {
-                         return Sheep::Create(world, params);
-                       });
-
-  reg.register_factory(SpawnType::Wolf,
-                       [](Engine::Core::World& world, const SpawnParams& params) {
-                         return Wolf::Create(world, params);
-                       });
+  for (auto const species : Game::Wildlife::k_all_species) {
+    if (!Game::Wildlife::is_ground_species(species)) {
+      continue;
+    }
+    reg.register_factory(
+        spawn_typeFromTroopType(wildlife_troop(species)),
+        [species](Engine::Core::World& world, const SpawnParams& params) {
+          return WildlifeUnit::Create(world, params, species);
+        });
+  }
 }
 
 } // namespace Game::Units

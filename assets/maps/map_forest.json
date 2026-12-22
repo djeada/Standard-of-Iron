@@ -3,18 +3,10 @@
   "description": "Deep wet pine forest for two. A crater wall rings the shrine bowl at the centre, and only two narrow pilgrim tracks climb in through its gates, so the middle belongs to whoever will fight for it on foot. The cart roads stay outside, running from camp to hamlet to timber lodge among the trees.",
   "theme": "Rain in the pines, and something older breathing in the hollow.",
   "coord_system": "grid",
-  "grid": {
-    "width": 238,
-    "height": 238,
-    "tile_size": 1.0
-  },
+  "grid": {"width": 238, "height": 238, "tile_size": 1.0},
   "max_troops_per_player": 900,
   "camera": {
-    "center": [
-      119.17,
-      0,
-      119.17
-    ],
+    "center": [119.17, 0, 119.17],
     "distance": 261.9,
     "tilt_deg": 48.0,
     "yaw": 225.0,
@@ -35,30 +27,11 @@
     "patch_density": 5.4,
     "patch_jitter": 0.9,
     "plant_density": 1.18,
-    "grass_primary": [
-      0.12,
-      0.29,
-      0.17
-    ],
-    "grass_secondary": [
-      0.19,
-      0.38,
-      0.22
-    ],
-    "grass_dry": [
-      0.33,
-      0.3,
-      0.22
-    ],
-    "soil_color": [
-      0.11,
-      0.09,
-      0.07
-    ],
-    "height_noise": [
-      0.24,
-      0.075
-    ],
+    "grass_primary": [0.12, 0.29, 0.17],
+    "grass_secondary": [0.19, 0.38, 0.22],
+    "grass_dry": [0.33, 0.3, 0.22],
+    "soil_color": [0.11, 0.09, 0.07],
+    "height_noise": [0.24, 0.075],
     "ground_irregularity_enabled": true,
     "irregularity_scale": 0.13,
     "irregularity_amplitude": 0.075,
@@ -78,33 +51,9 @@
     "wind_direction": 250.0
   },
   "terrain": [
-    {
-      "id": "p1_clearing",
-      "type": "flat",
-      "x": 58.02,
-      "z": 180.33,
-      "width": 56.7,
-      "depth": 51.3,
-      "description": "Player 1 camp floor."
-    },
-    {
-      "id": "p2_clearing",
-      "type": "flat",
-      "x": 180.33,
-      "z": 58.02,
-      "width": 56.7,
-      "depth": 51.3,
-      "description": "Player 2 camp floor."
-    },
-    {
-      "id": "hollow_floor",
-      "type": "flat",
-      "x": 119.17,
-      "z": 119.17,
-      "width": 59.4,
-      "depth": 54.0,
-      "description": "The shrine bowl inside the crater."
-    },
+    {"id": "p1_clearing", "type": "flat", "x": 58.02, "z": 180.33, "width": 56.7, "depth": 51.3, "description": "Player 1 camp floor."},
+    {"id": "p2_clearing", "type": "flat", "x": 180.33, "z": 58.02, "width": 56.7, "depth": 51.3, "description": "Player 2 camp floor."},
+    {"id": "hollow_floor", "type": "flat", "x": 119.17, "z": 119.17, "width": 59.4, "depth": 54.0, "description": "The shrine bowl inside the crater."},
     {
       "id": "p1_shoulder",
       "type": "hill",
@@ -120,14 +69,8 @@
       "taper": 0.2,
       "description": "Boomerang ridge cupping player 1's camp; the mouth faces the hollow.",
       "entrances": [
-        {
-          "x": 47.5,
-          "z": 209.23
-        },
-        {
-          "x": 8.27,
-          "z": 196.54
-        }
+        {"x": 47.5, "z": 209.23},
+        {"x": 8.27, "z": 196.54}
       ]
     },
     {
@@ -145,14 +88,8 @@
       "taper": 0.2,
       "description": "Boomerang ridge cupping player 2's camp.",
       "entrances": [
-        {
-          "x": 190.85,
-          "z": 29.12
-        },
-        {
-          "x": 230.08,
-          "z": 41.81
-        }
+        {"x": 190.85, "z": 29.12},
+        {"x": 230.08, "z": 41.81}
       ]
     },
     {
@@ -167,38 +104,14 @@
       "thickness": 24.3,
       "description": "Crater wall around the shrine bowl. Four gates cross it and no road enters: the middle is an infantry problem.",
       "entrances": [
-        {
-          "x": 80.51,
-          "z": 114.05
-        },
-        {
-          "x": 56.29,
-          "z": 111.98
-        },
-        {
-          "x": 124.47,
-          "z": 84.49
-        },
-        {
-          "x": 126.22,
-          "z": 60.25
-        },
-        {
-          "x": 157.84,
-          "z": 124.3
-        },
-        {
-          "x": 182.06,
-          "z": 126.37
-        },
-        {
-          "x": 113.88,
-          "z": 153.86
-        },
-        {
-          "x": 112.13,
-          "z": 178.1
-        }
+        {"x": 80.51, "z": 114.05},
+        {"x": 56.29, "z": 111.98},
+        {"x": 124.47, "z": 84.49},
+        {"x": 126.22, "z": 60.25},
+        {"x": 157.84, "z": 124.3},
+        {"x": 182.06, "z": 126.37},
+        {"x": 113.88, "z": 153.86},
+        {"x": 112.13, "z": 178.1}
       ]
     },
     {
@@ -215,14 +128,8 @@
       "rotation": 202.5,
       "description": "Elbow spur folding the east-north-east approach.",
       "entrances": [
-        {
-          "x": 210.0,
-          "z": 181.63
-        },
-        {
-          "x": 227.19,
-          "z": 166.49
-        }
+        {"x": 210.0, "z": 181.63},
+        {"x": 227.19, "z": 166.49}
       ]
     },
     {
@@ -239,14 +146,8 @@
       "rotation": 22.5,
       "description": "Elbow spur folding the west-south-west approach.",
       "entrances": [
-        {
-          "x": 28.35,
-          "z": 56.72
-        },
-        {
-          "x": 11.16,
-          "z": 71.86
-        }
+        {"x": 28.35, "z": 56.72},
+        {"x": 11.16, "z": 71.86}
       ]
     },
     {
@@ -262,14 +163,8 @@
       "rotation": 157.5,
       "description": "Ridge along the southern tree line.",
       "entrances": [
-        {
-          "x": 167.25,
-          "z": 208.1
-        },
-        {
-          "x": 153.72,
-          "z": 229.78
-        }
+        {"x": 167.25, "z": 208.1},
+        {"x": 153.72, "z": 229.78}
       ]
     },
     {
@@ -285,14 +180,8 @@
       "rotation": 337.5,
       "description": "Ridge along the northern tree line.",
       "entrances": [
-        {
-          "x": 71.1,
-          "z": 30.25
-        },
-        {
-          "x": 84.63,
-          "z": 8.57
-        }
+        {"x": 71.1, "z": 30.25},
+        {"x": 84.63, "z": 8.57}
       ]
     },
     {
@@ -305,14 +194,8 @@
       "height": 2.2,
       "description": "Knap over the south woods.",
       "entrances": [
-        {
-          "x": 71.55,
-          "z": 248.11
-        },
-        {
-          "x": 71.55,
-          "z": 189.77
-        }
+        {"x": 71.55, "z": 248.11},
+        {"x": 71.55, "z": 189.77}
       ]
     },
     {
@@ -325,14 +208,8 @@
       "height": 2.2,
       "description": "Knap over the north woods.",
       "entrances": [
-        {
-          "x": 154.17,
-          "z": 48.58
-        },
-        {
-          "x": 154.17,
-          "z": -9.76
-        }
+        {"x": 154.17, "z": 48.58},
+        {"x": 154.17, "z": -9.76}
       ]
     },
     {
@@ -349,14 +226,8 @@
       "rotation": 337.5,
       "description": "Small rib on the west flank.",
       "entrances": [
-        {
-          "x": 30.76,
-          "z": 157.64
-        },
-        {
-          "x": 37.99,
-          "z": 163.13
-        }
+        {"x": 30.76, "z": 157.64},
+        {"x": 37.99, "z": 163.13}
       ]
     },
     {
@@ -373,38 +244,12 @@
       "rotation": 157.5,
       "description": "Small rib on the east flank.",
       "entrances": [
-        {
-          "x": 207.59,
-          "z": 80.71
-        },
-        {
-          "x": 200.36,
-          "z": 75.22
-        }
+        {"x": 207.59, "z": 80.71},
+        {"x": 200.36, "z": 75.22}
       ]
     },
-    {
-      "id": "ne_crag",
-      "type": "mountain",
-      "x": 216.38,
-      "z": 21.97,
-      "width": 78.3,
-      "depth": 40.5,
-      "height": 6.5,
-      "rotation": 45.0,
-      "description": "Crag over the north-east rim."
-    },
-    {
-      "id": "sw_crag",
-      "type": "mountain",
-      "x": 21.97,
-      "z": 216.38,
-      "width": 78.3,
-      "depth": 40.5,
-      "height": 6.5,
-      "rotation": 225.0,
-      "description": "Crag over the south-west rim."
-    },
+    {"id": "ne_crag", "type": "mountain", "x": 216.38, "z": 21.97, "width": 78.3, "depth": 40.5, "height": 6.5, "rotation": 45.0, "description": "Crag over the north-east rim."},
+    {"id": "sw_crag", "type": "mountain", "x": 21.97, "z": 216.38, "width": 78.3, "depth": 40.5, "height": 6.5, "rotation": 225.0, "description": "Crag over the south-west rim."},
     {
       "id": "p1_barracks_fields",
       "type": "flat",
@@ -451,1501 +296,262 @@
     }
   ],
   "forests": [
-    {
-      "id": "east_deep",
-      "x": 211.52,
-      "z": 157.38,
-      "radius": 24.3
-    },
-    {
-      "id": "west_deep",
-      "x": 26.83,
-      "z": 80.97,
-      "radius": 24.3
-    },
-    {
-      "id": "south_deep",
-      "x": 157.38,
-      "z": 211.52,
-      "radius": 24.3
-    },
-    {
-      "id": "north_deep",
-      "x": 80.97,
-      "z": 26.83,
-      "radius": 24.3
-    },
-    {
-      "id": "east_rim_wood",
-      "x": 188.97,
-      "z": 148.06,
-      "radius": 13.5
-    },
-    {
-      "id": "west_rim_wood",
-      "x": 49.38,
-      "z": 90.28,
-      "radius": 13.5
-    },
-    {
-      "id": "south_rim_wood",
-      "x": 148.06,
-      "z": 188.97,
-      "radius": 13.5
-    },
-    {
-      "id": "north_rim_wood",
-      "x": 90.28,
-      "z": 49.38,
-      "radius": 13.5
-    },
-    {
-      "id": "east_strip_wood",
-      "radius": 11.48,
-      "x": 221.1,
-      "z": 102.3
-    },
-    {
-      "id": "west_strip_wood",
-      "radius": 11.48,
-      "x": 17.25,
-      "z": 136.05
-    },
-    {
-      "id": "north_gap_wood",
-      "radius": 9.45,
-      "x": 151.57,
-      "z": 38.17
-    },
-    {
-      "id": "south_gap_wood",
-      "radius": 9.45,
-      "x": 86.78,
-      "z": 200.18
-    },
-    {
-      "id": "inner_east_wood",
-      "radius": 7.43,
-      "x": 177.22,
-      "z": 89.47
-    },
-    {
-      "id": "inner_west_wood",
-      "radius": 7.43,
-      "x": 61.12,
-      "z": 148.88
-    },
-    {
-      "id": "hollow_east_copse",
-      "radius": 6.75,
-      "x": 144.82,
-      "z": 102.97
-    },
-    {
-      "id": "hollow_west_copse",
-      "radius": 6.75,
-      "x": 93.53,
-      "z": 135.38
-    },
-    {
-      "id": "hollow_south_copse",
-      "radius": 6.75,
-      "x": 132.68,
-      "z": 143.47
-    },
-    {
-      "id": "hollow_north_copse",
-      "radius": 6.75,
-      "x": 105.67,
-      "z": 94.88
-    }
+    {"id": "east_deep", "x": 211.52, "z": 157.38, "radius": 24.3},
+    {"id": "west_deep", "x": 26.83, "z": 80.97, "radius": 24.3},
+    {"id": "south_deep", "x": 157.38, "z": 211.52, "radius": 24.3},
+    {"id": "north_deep", "x": 80.97, "z": 26.83, "radius": 24.3},
+    {"id": "east_rim_wood", "x": 188.97, "z": 148.06, "radius": 13.5},
+    {"id": "west_rim_wood", "x": 49.38, "z": 90.28, "radius": 13.5},
+    {"id": "south_rim_wood", "x": 148.06, "z": 188.97, "radius": 13.5},
+    {"id": "north_rim_wood", "x": 90.28, "z": 49.38, "radius": 13.5},
+    {"id": "east_strip_wood", "radius": 11.48, "x": 221.1, "z": 102.3},
+    {"id": "west_strip_wood", "radius": 11.48, "x": 17.25, "z": 136.05},
+    {"id": "north_gap_wood", "radius": 9.45, "x": 151.57, "z": 38.17},
+    {"id": "south_gap_wood", "radius": 9.45, "x": 86.78, "z": 200.18},
+    {"id": "inner_east_wood", "radius": 7.43, "x": 177.22, "z": 89.47},
+    {"id": "inner_west_wood", "radius": 7.43, "x": 61.12, "z": 148.88},
+    {"id": "hollow_east_copse", "radius": 6.75, "x": 144.82, "z": 102.97},
+    {"id": "hollow_west_copse", "radius": 6.75, "x": 93.53, "z": 135.38},
+    {"id": "hollow_south_copse", "radius": 6.75, "x": 132.68, "z": 143.47},
+    {"id": "hollow_north_copse", "radius": 6.75, "x": 105.67, "z": 94.88}
   ],
   "rivers": [],
   "lakes": [
-    {
-      "id": "north_tarn",
-      "x": 21.97,
-      "z": 21.97,
-      "width": 64.8,
-      "depth": 56.7
-    },
-    {
-      "id": "south_tarn",
-      "x": 216.38,
-      "z": 216.38,
-      "width": 64.8,
-      "depth": 56.7
-    }
+    {"id": "north_tarn", "x": 21.97, "z": 21.97, "width": 64.8, "depth": 56.7},
+    {"id": "south_tarn", "x": 216.38, "z": 216.38, "width": 64.8, "depth": 56.7}
   ],
   "bridges": [],
   "roads": [
-    {
-      "id": "camp_road_1",
-      "start": [
-        65.0,
-        175.0
-      ],
-      "end": [
-        119.17,
-        206.68
-      ],
-      "width": 3.2,
-      "style": "default",
-      "waypoints": [
-        [
-          65.0,
-          175.0
-        ],
-        [
-          67.0,
-          177.0
-        ],
-        [
-          93.0,
-          188.0
-        ],
-        [
-          119.17,
-          206.68
-        ]
-      ]
-    },
-    {
-      "id": "camp_road_2",
-      "start": [
-        173.34,
-        63.34
-      ],
-      "end": [
-        119.17,
-        31.66
-      ],
-      "width": 3.2,
-      "style": "default",
-      "waypoints": [
-        [
-          173.34,
-          63.34
-        ],
-        [
-          171.34,
-          61.34
-        ],
-        [
-          145.34,
-          50.34
-        ],
-        [
-          119.17,
-          31.66
-        ]
-      ]
-    },
-    {
-      "id": "lodge_road_1",
-      "start": [
-        119.17,
-        206.68
-      ],
-      "end": [
-        170.0,
-        180.0
-      ],
-      "width": 3.2,
-      "style": "default",
-      "waypoints": [
-        [
-          119.17,
-          206.68
-        ],
-        [
-          132.28,
-          198.0
-        ],
-        [
-          143.28,
-          191.68
-        ],
-        [
-          155.41,
-          185.86
-        ],
-        [
-          170.0,
-          180.0
-        ]
-      ]
-    },
-    {
-      "id": "lodge_road_2",
-      "start": [
-        119.17,
-        31.66
-      ],
-      "end": [
-        68.34,
-        58.34
-      ],
-      "width": 3.2,
-      "style": "default",
-      "waypoints": [
-        [
-          119.17,
-          31.66
-        ],
-        [
-          106.06,
-          40.34
-        ],
-        [
-          95.06,
-          46.66
-        ],
-        [
-          82.93,
-          52.48
-        ],
-        [
-          68.34,
-          58.34
-        ]
-      ]
-    },
+    {"id": "camp_road_1", "start": [65.0, 175.0], "end": [119.17, 206.68], "width": 3.2, "style": "default", "waypoints": [[65.0, 175.0], [67.0, 177.0], [93.0, 188.0], [119.17, 206.68]]},
+    {"id": "camp_road_2", "start": [173.34, 63.34], "end": [119.17, 31.66], "width": 3.2, "style": "default", "waypoints": [[173.34, 63.34], [171.34, 61.34], [145.34, 50.34], [119.17, 31.66]]},
+    {"id": "lodge_road_1", "start": [119.17, 206.68], "end": [170.0, 180.0], "width": 3.2, "style": "default", "waypoints": [[119.17, 206.68], [132.28, 198.0], [143.28, 191.68], [155.41, 185.86], [170.0, 180.0]]},
+    {"id": "lodge_road_2", "start": [119.17, 31.66], "end": [68.34, 58.34], "width": 3.2, "style": "default", "waypoints": [[119.17, 31.66], [106.06, 40.34], [95.06, 46.66], [82.93, 52.48], [68.34, 58.34]]},
     {
       "id": "timber_road_1",
-      "start": [
-        65.0,
-        175.0
-      ],
-      "end": [
-        68.34,
-        58.34
-      ],
+      "start": [65.0, 175.0],
+      "end": [68.34, 58.34],
       "width": 3.2,
       "style": "default",
       "waypoints": [
-        [
-          65.0,
-          175.0
-        ],
-        [
-          67.0,
-          177.0
-        ],
-        [
-          68.52,
-          176.94
-        ],
-        [
-          70.04,
-          175.96
-        ],
-        [
-          70.94,
-          173.71
-        ],
-        [
-          70.88,
-          170.36
-        ],
-        [
-          70.48,
-          168.96
-        ],
-        [
-          63.43,
-          158.96
-        ],
-        [
-          57.49,
-          151.64
-        ],
-        [
-          50.51,
-          144.22
-        ],
-        [
-          41.75,
-          136.01
-        ],
-        [
-          39.4,
-          133.24
-        ],
-        [
-          37.46,
-          130.26
-        ],
-        [
-          35.6,
-          126.28
-        ],
-        [
-          34.84,
-          121.27
-        ],
-        [
-          35.44,
-          117.35
-        ],
-        [
-          37.09,
-          113.12
-        ],
-        [
-          44.32,
-          101.22
-        ],
-        [
-          48.02,
-          96.03
-        ],
-        [
-          54.4,
-          89.14
-        ],
-        [
-          58.98,
-          83.55
-        ],
-        [
-          66.02,
-          73.05
-        ],
-        [
-          67.72,
-          69.38
-        ],
-        [
-          68.51,
-          66.28
-        ],
-        [
-          68.66,
-          63.85
-        ],
-        [
-          68.34,
-          58.34
-        ]
+        [65.0, 175.0],
+        [67.0, 177.0],
+        [68.52, 176.94],
+        [70.04, 175.96],
+        [70.94, 173.71],
+        [70.88, 170.36],
+        [70.48, 168.96],
+        [63.43, 158.96],
+        [57.49, 151.64],
+        [50.51, 144.22],
+        [41.75, 136.01],
+        [39.4, 133.24],
+        [37.46, 130.26],
+        [35.6, 126.28],
+        [34.84, 121.27],
+        [35.44, 117.35],
+        [37.09, 113.12],
+        [44.32, 101.22],
+        [48.02, 96.03],
+        [54.4, 89.14],
+        [58.98, 83.55],
+        [66.02, 73.05],
+        [67.72, 69.38],
+        [68.51, 66.28],
+        [68.66, 63.85],
+        [68.34, 58.34]
       ]
     },
     {
       "id": "timber_road_2",
-      "start": [
-        173.34,
-        63.34
-      ],
-      "end": [
-        170.0,
-        180.0
-      ],
+      "start": [173.34, 63.34],
+      "end": [170.0, 180.0],
       "width": 3.2,
       "style": "default",
       "waypoints": [
-        [
-          173.34,
-          63.34
-        ],
-        [
-          171.34,
-          61.34
-        ],
-        [
-          169.82,
-          61.4
-        ],
-        [
-          168.3,
-          62.38
-        ],
-        [
-          167.4,
-          64.63
-        ],
-        [
-          167.46,
-          67.98
-        ],
-        [
-          167.86,
-          69.38
-        ],
-        [
-          174.91,
-          79.38
-        ],
-        [
-          180.85,
-          86.7
-        ],
-        [
-          187.83,
-          94.12
-        ],
-        [
-          196.59,
-          102.33
-        ],
-        [
-          198.94,
-          105.1
-        ],
-        [
-          200.88,
-          108.08
-        ],
-        [
-          202.74,
-          112.06
-        ],
-        [
-          203.5,
-          117.07
-        ],
-        [
-          202.9,
-          120.99
-        ],
-        [
-          201.25,
-          125.22
-        ],
-        [
-          194.02,
-          137.12
-        ],
-        [
-          190.32,
-          142.31
-        ],
-        [
-          183.94,
-          149.2
-        ],
-        [
-          179.36,
-          154.79
-        ],
-        [
-          172.32,
-          165.29
-        ],
-        [
-          170.62,
-          168.96
-        ],
-        [
-          169.83,
-          172.06
-        ],
-        [
-          169.68,
-          174.49
-        ],
-        [
-          170.0,
-          180.0
-        ]
+        [173.34, 63.34],
+        [171.34, 61.34],
+        [169.82, 61.4],
+        [168.3, 62.38],
+        [167.4, 64.63],
+        [167.46, 67.98],
+        [167.86, 69.38],
+        [174.91, 79.38],
+        [180.85, 86.7],
+        [187.83, 94.12],
+        [196.59, 102.33],
+        [198.94, 105.1],
+        [200.88, 108.08],
+        [202.74, 112.06],
+        [203.5, 117.07],
+        [202.9, 120.99],
+        [201.25, 125.22],
+        [194.02, 137.12],
+        [190.32, 142.31],
+        [183.94, 149.2],
+        [179.36, 154.79],
+        [172.32, 165.29],
+        [170.62, 168.96],
+        [169.83, 172.06],
+        [169.68, 174.49],
+        [170.0, 180.0]
       ]
     },
-    {
-      "id": "pilgrim_climb_1",
-      "start": [
-        39.7,
-        108.82
-      ],
-      "end": [
-        111.96,
-        119.17
-      ],
-      "width": 2.6,
-      "style": "default",
-      "waypoints": [
-        [
-          39.7,
-          108.82
-        ],
-        [
-          55.72,
-          111.68
-        ],
-        [
-          80.69,
-          114.36
-        ],
-        [
-          102.03,
-          118.41
-        ],
-        [
-          111.96,
-          119.17
-        ]
-      ]
-    },
+    {"id": "pilgrim_climb_1", "start": [39.7, 108.82], "end": [111.96, 119.17], "width": 2.6, "style": "default", "waypoints": [[39.7, 108.82], [55.72, 111.68], [80.69, 114.36], [102.03, 118.41], [111.96, 119.17]]},
     {
       "id": "pilgrim_climb_2",
-      "start": [
-        198.26,
-        130.16
-      ],
-      "end": [
-        111.96,
-        119.17
-      ],
+      "start": [198.26, 130.16],
+      "end": [111.96, 119.17],
       "width": 2.6,
       "style": "default",
       "waypoints": [
-        [
-          198.26,
-          130.16
-        ],
-        [
-          182.56,
-          126.76
-        ],
-        [
-          162.32,
-          124.74
-        ],
-        [
-          157.59,
-          123.68
-        ],
-        [
-          153.37,
-          121.3
-        ],
-        [
-          136.0,
-          108.0
-        ],
-        [
-          124.0,
-          106.0
-        ],
-        [
-          118.0,
-          109.0
-        ],
-        [
-          112.0,
-          115.0
-        ],
-        [
-          111.96,
-          119.17
-        ]
+        [198.26, 130.16],
+        [182.56, 126.76],
+        [162.32, 124.74],
+        [157.59, 123.68],
+        [153.37, 121.3],
+        [136.0, 108.0],
+        [124.0, 106.0],
+        [118.0, 109.0],
+        [112.0, 115.0],
+        [111.96, 119.17]
       ]
     },
-    {
-      "id": "trade_road_1",
-      "start": [
-        119.17,
-        206.68
-      ],
-      "end": [
-        119.0,
-        236.0
-      ],
-      "width": 4.0,
-      "style": "default",
-      "waypoints": [
-        [
-          119.17,
-          206.68
-        ],
-        [
-          119.79,
-          231.49
-        ],
-        [
-          119.71,
-          234.58
-        ],
-        [
-          119.52,
-          235.48
-        ],
-        [
-          119.0,
-          236.0
-        ]
-      ]
-    },
-    {
-      "id": "trade_road_2",
-      "start": [
-        119.17,
-        31.66
-      ],
-      "end": [
-        119.34,
-        2.34
-      ],
-      "width": 4.0,
-      "style": "default",
-      "waypoints": [
-        [
-          119.17,
-          31.66
-        ],
-        [
-          118.55,
-          6.85
-        ],
-        [
-          118.63,
-          3.76
-        ],
-        [
-          118.82,
-          2.86
-        ],
-        [
-          119.34,
-          2.34
-        ]
-      ]
-    },
+    {"id": "trade_road_1", "start": [119.17, 206.68], "end": [119.0, 236.0], "width": 4.0, "style": "default", "waypoints": [[119.17, 206.68], [119.79, 231.49], [119.71, 234.58], [119.52, 235.48], [119.0, 236.0]]},
+    {"id": "trade_road_2", "start": [119.17, 31.66], "end": [119.34, 2.34], "width": 4.0, "style": "default", "waypoints": [[119.17, 31.66], [118.55, 6.85], [118.63, 3.76], [118.82, 2.86], [119.34, 2.34]]},
     {
       "id": "deep_wood_track_1",
-      "start": [
-        119.38,
-        214.99
-      ],
-      "end": [
-        141.0,
-        204.0
-      ],
+      "start": [119.38, 214.99],
+      "end": [141.0, 204.0],
       "width": 2.6,
       "style": "default",
       "waypoints": [
-        [
-          119.38,
-          214.99
-        ],
-        [
-          121.19,
-          210.52
-        ],
-        [
-          122.89,
-          208.2
-        ],
-        [
-          128.24,
-          203.68
-        ],
-        [
-          131.62,
-          201.68
-        ],
-        [
-          134.11,
-          200.78
-        ],
-        [
-          136.18,
-          200.72
-        ],
-        [
-          138.06,
-          201.62
-        ],
-        [
-          141.0,
-          204.0
-        ]
+        [119.38, 214.99],
+        [121.19, 210.52],
+        [122.89, 208.2],
+        [128.24, 203.68],
+        [131.62, 201.68],
+        [134.11, 200.78],
+        [136.18, 200.72],
+        [138.06, 201.62],
+        [141.0, 204.0]
       ]
     },
     {
       "id": "deep_wood_track_2",
-      "start": [
-        118.96,
-        23.35
-      ],
-      "end": [
-        97.34,
-        34.34
-      ],
+      "start": [118.96, 23.35],
+      "end": [97.34, 34.34],
       "width": 2.6,
       "style": "default",
       "waypoints": [
-        [
-          118.96,
-          23.35
-        ],
-        [
-          117.15,
-          27.82
-        ],
-        [
-          115.45,
-          30.14
-        ],
-        [
-          110.1,
-          34.66
-        ],
-        [
-          106.72,
-          36.66
-        ],
-        [
-          104.23,
-          37.56
-        ],
-        [
-          102.16,
-          37.62
-        ],
-        [
-          100.28,
-          36.72
-        ],
-        [
-          97.34,
-          34.34
-        ]
+        [118.96, 23.35],
+        [117.15, 27.82],
+        [115.45, 30.14],
+        [110.1, 34.66],
+        [106.72, 36.66],
+        [104.23, 37.56],
+        [102.16, 37.62],
+        [100.28, 36.72],
+        [97.34, 34.34]
       ]
     },
-    {
-      "id": "marsh_road_1",
-      "start": [
-        34.88,
-        120.98
-      ],
-      "end": [
-        1.0,
-        119.0
-      ],
-      "width": 3.2,
-      "style": "default",
-      "waypoints": [
-        [
-          34.88,
-          120.98
-        ],
-        [
-          27.37,
-          121.36
-        ],
-        [
-          22.09,
-          121.22
-        ],
-        [
-          1.0,
-          119.0
-        ]
-      ]
-    },
-    {
-      "id": "marsh_road_2",
-      "start": [
-        203.46,
-        117.36
-      ],
-      "end": [
-        236.0,
-        119.34
-      ],
-      "width": 3.2,
-      "style": "default",
-      "waypoints": [
-        [
-          203.46,
-          117.36
-        ],
-        [
-          210.97,
-          116.98
-        ],
-        [
-          216.25,
-          117.12
-        ],
-        [
-          236.0,
-          119.34
-        ]
-      ]
-    }
+    {"id": "marsh_road_1", "start": [34.88, 120.98], "end": [1.0, 119.0], "width": 3.2, "style": "default", "waypoints": [[34.88, 120.98], [27.37, 121.36], [22.09, 121.22], [1.0, 119.0]]},
+    {"id": "marsh_road_2", "start": [203.46, 117.36], "end": [236.0, 119.34], "width": 3.2, "style": "default", "waypoints": [[203.46, 117.36], [210.97, 116.98], [216.25, 117.12], [236.0, 119.34]]}
   ],
   "landmarks": [
-    {
-      "id": "hollow_sanctuary",
-      "kind": "sanctuary",
-      "x": 119.17,
-      "z": 119.17,
-      "facing": "north",
-      "scale": 0.8
-    },
-    {
-      "id": "south_hamlet",
-      "kind": "hamlet",
-      "x": 119.17,
-      "z": 213.68,
-      "facing": "north"
-    },
-    {
-      "id": "north_hamlet",
-      "kind": "hamlet",
-      "x": 119.17,
-      "z": 24.67,
-      "facing": "south"
-    }
+    {"id": "hollow_sanctuary", "kind": "sanctuary", "x": 119.17, "z": 119.17, "facing": "north", "scale": 0.8},
+    {"id": "south_hamlet", "kind": "hamlet", "x": 119.17, "z": 213.68, "facing": "north"},
+    {"id": "north_hamlet", "kind": "hamlet", "x": 119.17, "z": 24.67, "facing": "south"}
   ],
   "structures": [
-    {
-      "id": "p1_barracks",
-      "type": "barracks",
-      "x": 58.02,
-      "z": 180.33,
-      "player_id": 1,
-      "max_population": 140,
-      "team_id": 1,
-      "description": "Player 1 barracks."
-    },
-    {
-      "id": "p2_barracks",
-      "type": "barracks",
-      "x": 180.33,
-      "z": 58.02,
-      "player_id": 2,
-      "max_population": 140,
-      "team_id": 2,
-      "description": "Player 2 barracks."
-    },
-    {
-      "id": "east_lodge_barracks",
-      "type": "barracks",
-      "x": 180.33,
-      "z": 180.33,
-      "player_id": 0,
-      "max_population": 50,
-      "description": "Neutral hunters' lodge either side can take."
-    },
-    {
-      "id": "west_lodge_barracks",
-      "type": "barracks",
-      "x": 58.02,
-      "z": 58.02,
-      "player_id": 0,
-      "max_population": 50,
-      "description": "Neutral hunters' lodge either side can take."
-    },
-    {
-      "type": "temple",
-      "x": 119.17,
-      "z": 119.17,
-      "player_id": -1,
-      "landmark": "hollow_sanctuary"
-    }
+    {"id": "p1_barracks", "type": "barracks", "x": 58.02, "z": 180.33, "player_id": 1, "max_population": 140, "team_id": 1, "description": "Player 1 barracks."},
+    {"id": "p2_barracks", "type": "barracks", "x": 180.33, "z": 58.02, "player_id": 2, "max_population": 140, "team_id": 2, "description": "Player 2 barracks."},
+    {"id": "east_lodge_barracks", "type": "barracks", "x": 180.33, "z": 180.33, "player_id": 0, "max_population": 50, "description": "Neutral hunters' lodge either side can take."},
+    {"id": "west_lodge_barracks", "type": "barracks", "x": 58.02, "z": 58.02, "player_id": 0, "max_population": 50, "description": "Neutral hunters' lodge either side can take."},
+    {"type": "temple", "x": 119.17, "z": 119.17, "player_id": -1, "landmark": "hollow_sanctuary"}
   ],
   "spawns": [
-    {
-      "id": "p1_builder",
-      "type": "builder",
-      "x": 61.84,
-      "z": 166.97,
-      "player_id": 1
-    },
-    {
-      "id": "p1_healer",
-      "type": "healer",
-      "x": 71.38,
-      "z": 176.51,
-      "player_id": 1
-    },
-    {
-      "id": "p2_builder",
-      "type": "builder",
-      "x": 176.51,
-      "z": 71.38,
-      "player_id": 2
-    },
-    {
-      "id": "p2_healer",
-      "type": "healer",
-      "x": 166.97,
-      "z": 61.84,
-      "player_id": 2
-    }
+    {"id": "p1_builder", "type": "builder", "x": 61.84, "z": 166.97, "player_id": 1},
+    {"id": "p1_healer", "type": "healer", "x": 71.38, "z": 176.51, "player_id": 1},
+    {"id": "p2_builder", "type": "builder", "x": 176.51, "z": 71.38, "player_id": 2},
+    {"id": "p2_healer", "type": "healer", "x": 166.97, "z": 61.84, "player_id": 2}
   ],
   "world_props": [
-    {
-      "id": "p1_tent_a",
-      "type": "tent",
-      "x": 46.13,
-      "z": 179.72,
-      "rotation": 315.0
-    },
-    {
-      "id": "p1_tent_b",
-      "type": "tent",
-      "x": 48.76,
-      "z": 187.57,
-      "rotation": 315.0
-    },
-    {
-      "id": "p1_cart",
-      "type": "supply_cart",
-      "x": 80.67,
-      "z": 173.61,
-      "rotation": 405.0
-    },
-    {
-      "id": "p1_rack",
-      "type": "weapon_rack",
-      "x": 48.97,
-      "z": 166.17,
-      "rotation": 315.0
-    },
-    {
-      "id": "p1_statue",
-      "type": "statue",
-      "x": 71.53,
-      "z": 162.19,
-      "rotation": 315.0
-    },
-    {
-      "id": "p2_tent_a",
-      "type": "tent",
-      "x": 195.04,
-      "z": 58.79,
-      "rotation": 135.0
-    },
-    {
-      "id": "p2_tent_b",
-      "type": "tent",
-      "x": 173.22,
-      "z": 67.32,
-      "rotation": 135.0
-    },
-    {
-      "id": "p2_cart",
-      "type": "supply_cart",
-      "x": 170.98,
-      "z": 52.79,
-      "rotation": 225.0
-    },
-    {
-      "id": "p2_rack",
-      "type": "weapon_rack",
-      "x": 189.4,
-      "z": 72.17,
-      "rotation": 135.0
-    },
-    {
-      "id": "p2_statue",
-      "type": "statue",
-      "x": 166.01,
-      "z": 72.34,
-      "rotation": 135.0
-    },
-    {
-      "id": "east_lodge_ruin",
-      "type": "ruins",
-      "x": 166.83,
-      "z": 192.48,
-      "scale": 0.9,
-      "rotation": 25.0
-    },
-    {
-      "id": "east_lodge_rack",
-      "type": "weapon_rack",
-      "x": 190.12,
-      "z": 171.89,
-      "rotation": 200.0
-    },
-    {
-      "id": "west_lodge_ruin",
-      "type": "ruins",
-      "x": 48.33,
-      "z": 61.61,
-      "scale": 0.9,
-      "rotation": 25.0
-    },
-    {
-      "id": "west_lodge_rack",
-      "type": "weapon_rack",
-      "x": 68.82,
-      "z": 48.57,
-      "rotation": 200.0
-    },
-    {
-      "id": "p1_vein_0",
-      "type": "iron_ore",
-      "x": 65.05,
-      "z": 219.56,
-      "rotation": 34.38
-    },
-    {
-      "id": "p1_vein_1",
-      "type": "iron_ore",
-      "x": 50.54,
-      "z": 222.13,
-      "rotation": 106.38
-    },
-    {
-      "id": "p1_vein_2",
-      "type": "iron_ore",
-      "x": 48.84,
-      "z": 219.9,
-      "rotation": 178.38
-    },
-    {
-      "id": "p1_vein_3",
-      "type": "iron_ore",
-      "x": 50.24,
-      "z": 199.28,
-      "rotation": 250.38
-    },
-    {
-      "id": "p1_vein_4",
-      "type": "iron_ore",
-      "x": 67.21,
-      "z": 215.24,
-      "rotation": 322.38
-    },
-    {
-      "id": "p2_vein_0",
-      "type": "iron_ore",
-      "x": 189.73,
-      "z": 38.62,
-      "rotation": 34.38
-    },
-    {
-      "id": "p2_vein_1",
-      "type": "iron_ore",
-      "x": 183.57,
-      "z": 40.27,
-      "rotation": 106.38
-    },
-    {
-      "id": "p2_vein_2",
-      "type": "iron_ore",
-      "x": 170.15,
-      "z": 22.18,
-      "rotation": 178.38
-    },
-    {
-      "id": "p2_vein_3",
-      "type": "iron_ore",
-      "x": 171.22,
-      "z": 19.02,
-      "rotation": 250.38
-    },
-    {
-      "id": "p2_vein_4",
-      "type": "iron_ore",
-      "x": 189.82,
-      "z": 17.25,
-      "rotation": 322.38
-    },
-    {
-      "id": "hollow_vein_0",
-      "type": "iron_ore",
-      "x": 133.66,
-      "z": 129.08,
-      "rotation": 34.38
-    },
-    {
-      "id": "hollow_vein_1",
-      "type": "iron_ore",
-      "x": 117.84,
-      "z": 136.67,
-      "rotation": 94.38
-    },
-    {
-      "id": "hollow_vein_2",
-      "type": "iron_ore",
-      "x": 103.35,
-      "z": 126.76,
-      "rotation": 154.38
-    },
-    {
-      "id": "hollow_vein_3",
-      "type": "iron_ore",
-      "x": 104.69,
-      "z": 109.27,
-      "rotation": 214.38
-    },
-    {
-      "id": "hollow_vein_4",
-      "type": "iron_ore",
-      "x": 120.51,
-      "z": 101.68,
-      "rotation": 274.38
-    },
-    {
-      "id": "hollow_vein_5",
-      "type": "iron_ore",
-      "x": 135.0,
-      "z": 111.59,
-      "rotation": 334.38
-    },
-    {
-      "type": "statue",
-      "x": 125.12,
-      "z": 109.45,
-      "scale": 1.0,
-      "rotation": 90.0,
-      "landmark": "hollow_sanctuary"
-    },
-    {
-      "type": "statue",
-      "x": 113.23,
-      "z": 109.45,
-      "scale": 1.0,
-      "rotation": 270.0,
-      "landmark": "hollow_sanctuary"
-    },
-    {
-      "type": "statue",
-      "x": 127.82,
-      "z": 99.73,
-      "scale": 1.0,
-      "rotation": 90.0,
-      "landmark": "hollow_sanctuary"
-    },
-    {
-      "type": "statue",
-      "x": 113.23,
-      "z": 99.73,
-      "scale": 1.0,
-      "rotation": 270.0,
-      "landmark": "hollow_sanctuary"
-    },
-    {
-      "type": "ruins",
-      "x": 126.73,
-      "z": 128.9,
-      "scale": 1.1,
-      "rotation": 90.0,
-      "landmark": "hollow_sanctuary"
-    },
-    {
-      "type": "ruins",
-      "x": 112.7,
-      "z": 131.06,
-      "scale": 0.9,
-      "rotation": 270.0,
-      "landmark": "hollow_sanctuary"
-    },
-    {
-      "type": "dead_tree",
-      "x": 122.7,
-      "z": 134.79,
-      "scale": 1.0,
-      "rotation": 90.0,
-      "landmark": "hollow_sanctuary"
-    },
-    {
-      "type": "firecamp",
-      "x": 119.17,
-      "z": 112.7,
-      "scale": 1.0,
-      "rotation": 0.0,
-      "landmark": "hollow_sanctuary",
-      "radius": 3.2,
-      "intensity": 1.2,
-      "persistent": true
-    },
-    {
-      "type": "abandoned_home",
-      "x": 127.28,
-      "z": 213.68,
-      "scale": 1.0,
-      "rotation": 90.0,
-      "landmark": "south_hamlet"
-    },
-    {
-      "type": "abandoned_home",
-      "x": 113.55,
-      "z": 209.8,
-      "scale": 1.0,
-      "rotation": 270.0,
-      "landmark": "south_hamlet"
-    },
-    {
-      "type": "abandoned_home",
-      "x": 112.57,
-      "z": 231.45,
-      "scale": 1.0,
-      "rotation": 270.0,
-      "landmark": "south_hamlet"
-    },
-    {
-      "type": "abandoned_home",
-      "x": 125.92,
-      "z": 229.88,
-      "scale": 0.9,
-      "rotation": 90.0,
-      "landmark": "south_hamlet"
-    },
-    {
-      "type": "ruins",
-      "x": 122.29,
-      "z": 195.21,
-      "scale": 1.1,
-      "rotation": 90.0,
-      "landmark": "south_hamlet"
-    },
-    {
-      "type": "ruins",
-      "x": 134.82,
-      "z": 206.2,
-      "scale": 0.9,
-      "rotation": 270.0,
-      "landmark": "south_hamlet"
-    },
-    {
-      "type": "dead_tree",
-      "x": 135.94,
-      "z": 211.46,
-      "scale": 1.0,
-      "rotation": 90.0,
-      "landmark": "south_hamlet"
-    },
-    {
-      "type": "dead_tree",
-      "x": 114.42,
-      "z": 235.28,
-      "scale": 0.9,
-      "rotation": 270.0,
-      "landmark": "south_hamlet"
-    },
-    {
-      "type": "abandoned_home",
-      "x": 111.08,
-      "z": 24.67,
-      "scale": 1.0,
-      "rotation": 270.0,
-      "landmark": "north_hamlet"
-    },
-    {
-      "type": "abandoned_home",
-      "x": 122.4,
-      "z": 43.66,
-      "scale": 1.0,
-      "rotation": 90.0,
-      "landmark": "north_hamlet"
-    },
-    {
-      "type": "abandoned_home",
-      "x": 125.05,
-      "z": 13.31,
-      "scale": 1.0,
-      "rotation": 90.0,
-      "landmark": "north_hamlet"
-    },
-    {
-      "type": "abandoned_home",
-      "x": 112.42,
-      "z": 8.47,
-      "scale": 0.9,
-      "rotation": 270.0,
-      "landmark": "north_hamlet"
-    },
-    {
-      "type": "ruins",
-      "x": 115.18,
-      "z": 41.59,
-      "scale": 1.1,
-      "rotation": 270.0,
-      "landmark": "north_hamlet"
-    },
-    {
-      "type": "ruins",
-      "x": 107.38,
-      "z": 18.42,
-      "scale": 0.9,
-      "rotation": 90.0,
-      "landmark": "north_hamlet"
-    },
-    {
-      "type": "dead_tree",
-      "x": 102.97,
-      "z": 30.07,
-      "scale": 1.0,
-      "rotation": 270.0,
-      "landmark": "north_hamlet"
-    },
-    {
-      "type": "dead_tree",
-      "x": 123.09,
-      "z": 3.07,
-      "scale": 0.9,
-      "rotation": 90.0,
-      "landmark": "north_hamlet"
-    },
-    {
-      "type": "cursed_gold_vein",
-      "x": 113.78,
-      "z": 51.67,
-      "scale": 1.0,
-      "rotation": 4.54
-    },
-    {
-      "type": "cursed_gold_vein",
-      "x": 124.58,
-      "z": 183.98,
-      "scale": 1.0,
-      "rotation": 5.28
-    },
-    {
-      "type": "boulder",
-      "x": 49.83,
-      "z": 99.76,
-      "scale": 1.3,
-      "rotation": 3.514,
-      "dressing": "forest_ramp_1"
-    },
-    {
-      "type": "boulder",
-      "x": 36.24,
-      "z": 97.95,
-      "scale": 1.47,
-      "rotation": 6.246,
-      "dressing": "forest_ramp_1"
-    },
-    {
-      "type": "statue",
-      "x": 32.15,
-      "z": 98.2,
-      "scale": 1.0,
-      "rotation": 0.132,
-      "dressing": "forest_ramp_1"
-    },
-    {
-      "type": "dead_tree",
-      "x": 227.73,
-      "z": 179.1,
-      "scale": 1.0,
-      "rotation": 1.543,
-      "dressing": "forest_ramp_6"
-    },
-    {
-      "type": "boulder",
-      "x": 200.86,
-      "z": 180.69,
-      "scale": 1.06,
-      "rotation": 2.193,
-      "dressing": "forest_ramp_6"
-    },
-    {
-      "type": "boulder",
-      "x": 195.23,
-      "z": 187.11,
-      "scale": 1.11,
-      "rotation": 1.878,
-      "dressing": "forest_ramp_6"
-    },
-    {
-      "type": "firecamp",
-      "x": 195.15,
-      "z": 182.14,
-      "scale": 1.0,
-      "rotation": 0.0,
-      "dressing": "forest_ramp_6",
-      "radius": 3.2,
-      "intensity": 1.15,
-      "persistent": true
-    },
-    {
-      "type": "statue",
-      "x": 205.99,
-      "z": 123.42,
-      "scale": 1.0,
-      "rotation": -1.621,
-      "dressing": "forest_junction_1"
-    },
-    {
-      "type": "statue",
-      "x": 115.05,
-      "z": 214.53,
-      "scale": 1.0,
-      "rotation": -0.951,
-      "dressing": "forest_junction_2"
-    },
-    {
-      "type": "statue",
-      "x": 32.35,
-      "z": 114.92,
-      "scale": 1.0,
-      "rotation": 1.52,
-      "dressing": "forest_junction_3"
-    },
-    {
-      "type": "firecamp",
-      "x": 29.5,
-      "z": 113.64,
-      "scale": 1.0,
-      "rotation": 0.0,
-      "dressing": "forest_junction_3",
-      "radius": 3.2,
-      "intensity": 1.15,
-      "persistent": true
-    },
-    {
-      "type": "statue",
-      "x": 123.17,
-      "z": 26.17,
-      "scale": 1.0,
-      "rotation": 2.191,
-      "dressing": "forest_junction_4"
-    },
-    {
-      "type": "firecamp",
-      "x": 123.91,
-      "z": 21.62,
-      "scale": 1.0,
-      "rotation": 0.0,
-      "dressing": "forest_junction_4",
-      "radius": 3.2,
-      "intensity": 1.15,
-      "persistent": true
-    },
-    {
-      "type": "ruins",
-      "x": 127.93,
-      "z": 28.58,
-      "scale": 0.8,
-      "rotation": 5.797,
-      "dressing": "forest_junction_4"
-    }
+    {"id": "p1_tent_a", "type": "tent", "x": 46.13, "z": 179.72, "rotation": 315.0},
+    {"id": "p1_tent_b", "type": "tent", "x": 48.76, "z": 187.57, "rotation": 315.0},
+    {"id": "p1_cart", "type": "supply_cart", "x": 80.67, "z": 173.61, "rotation": 405.0},
+    {"id": "p1_rack", "type": "weapon_rack", "x": 48.97, "z": 166.17, "rotation": 315.0},
+    {"id": "p1_statue", "type": "statue", "x": 71.53, "z": 162.19, "rotation": 315.0},
+    {"id": "p2_tent_a", "type": "tent", "x": 195.04, "z": 58.79, "rotation": 135.0},
+    {"id": "p2_tent_b", "type": "tent", "x": 173.22, "z": 67.32, "rotation": 135.0},
+    {"id": "p2_cart", "type": "supply_cart", "x": 170.98, "z": 52.79, "rotation": 225.0},
+    {"id": "p2_rack", "type": "weapon_rack", "x": 189.4, "z": 72.17, "rotation": 135.0},
+    {"id": "p2_statue", "type": "statue", "x": 166.01, "z": 72.34, "rotation": 135.0},
+    {"id": "east_lodge_ruin", "type": "ruins", "x": 166.83, "z": 192.48, "scale": 0.9, "rotation": 25.0},
+    {"id": "east_lodge_rack", "type": "weapon_rack", "x": 190.12, "z": 171.89, "rotation": 200.0},
+    {"id": "west_lodge_ruin", "type": "ruins", "x": 48.33, "z": 61.61, "scale": 0.9, "rotation": 25.0},
+    {"id": "west_lodge_rack", "type": "weapon_rack", "x": 68.82, "z": 48.57, "rotation": 200.0},
+    {"id": "p1_vein_0", "type": "iron_ore", "x": 65.05, "z": 219.56, "rotation": 34.38},
+    {"id": "p1_vein_1", "type": "iron_ore", "x": 50.54, "z": 222.13, "rotation": 106.38},
+    {"id": "p1_vein_2", "type": "iron_ore", "x": 48.84, "z": 219.9, "rotation": 178.38},
+    {"id": "p1_vein_3", "type": "iron_ore", "x": 50.24, "z": 199.28, "rotation": 250.38},
+    {"id": "p1_vein_4", "type": "iron_ore", "x": 67.21, "z": 215.24, "rotation": 322.38},
+    {"id": "p2_vein_0", "type": "iron_ore", "x": 189.73, "z": 38.62, "rotation": 34.38},
+    {"id": "p2_vein_1", "type": "iron_ore", "x": 183.57, "z": 40.27, "rotation": 106.38},
+    {"id": "p2_vein_2", "type": "iron_ore", "x": 170.15, "z": 22.18, "rotation": 178.38},
+    {"id": "p2_vein_3", "type": "iron_ore", "x": 171.22, "z": 19.02, "rotation": 250.38},
+    {"id": "p2_vein_4", "type": "iron_ore", "x": 189.82, "z": 17.25, "rotation": 322.38},
+    {"id": "hollow_vein_0", "type": "iron_ore", "x": 133.66, "z": 129.08, "rotation": 34.38},
+    {"id": "hollow_vein_1", "type": "iron_ore", "x": 117.84, "z": 136.67, "rotation": 94.38},
+    {"id": "hollow_vein_2", "type": "iron_ore", "x": 103.35, "z": 126.76, "rotation": 154.38},
+    {"id": "hollow_vein_3", "type": "iron_ore", "x": 104.69, "z": 109.27, "rotation": 214.38},
+    {"id": "hollow_vein_4", "type": "iron_ore", "x": 120.51, "z": 101.68, "rotation": 274.38},
+    {"id": "hollow_vein_5", "type": "iron_ore", "x": 135.0, "z": 111.59, "rotation": 334.38},
+    {"type": "statue", "x": 125.12, "z": 109.45, "scale": 1.0, "rotation": 90.0, "landmark": "hollow_sanctuary"},
+    {"type": "statue", "x": 113.23, "z": 109.45, "scale": 1.0, "rotation": 270.0, "landmark": "hollow_sanctuary"},
+    {"type": "statue", "x": 127.82, "z": 99.73, "scale": 1.0, "rotation": 90.0, "landmark": "hollow_sanctuary"},
+    {"type": "statue", "x": 113.23, "z": 99.73, "scale": 1.0, "rotation": 270.0, "landmark": "hollow_sanctuary"},
+    {"type": "ruins", "x": 126.73, "z": 128.9, "scale": 1.1, "rotation": 90.0, "landmark": "hollow_sanctuary"},
+    {"type": "ruins", "x": 112.7, "z": 131.06, "scale": 0.9, "rotation": 270.0, "landmark": "hollow_sanctuary"},
+    {"type": "dead_tree", "x": 122.7, "z": 134.79, "scale": 1.0, "rotation": 90.0, "landmark": "hollow_sanctuary"},
+    {"type": "firecamp", "x": 119.17, "z": 112.7, "scale": 1.0, "rotation": 0.0, "landmark": "hollow_sanctuary", "radius": 3.2, "intensity": 1.2, "persistent": true},
+    {"type": "abandoned_home", "x": 127.28, "z": 213.68, "scale": 1.0, "rotation": 90.0, "landmark": "south_hamlet"},
+    {"type": "abandoned_home", "x": 113.55, "z": 209.8, "scale": 1.0, "rotation": 270.0, "landmark": "south_hamlet"},
+    {"type": "abandoned_home", "x": 112.57, "z": 231.45, "scale": 1.0, "rotation": 270.0, "landmark": "south_hamlet"},
+    {"type": "abandoned_home", "x": 125.92, "z": 229.88, "scale": 0.9, "rotation": 90.0, "landmark": "south_hamlet"},
+    {"type": "ruins", "x": 122.29, "z": 195.21, "scale": 1.1, "rotation": 90.0, "landmark": "south_hamlet"},
+    {"type": "ruins", "x": 134.82, "z": 206.2, "scale": 0.9, "rotation": 270.0, "landmark": "south_hamlet"},
+    {"type": "dead_tree", "x": 135.94, "z": 211.46, "scale": 1.0, "rotation": 90.0, "landmark": "south_hamlet"},
+    {"type": "dead_tree", "x": 114.42, "z": 235.28, "scale": 0.9, "rotation": 270.0, "landmark": "south_hamlet"},
+    {"type": "abandoned_home", "x": 111.08, "z": 24.67, "scale": 1.0, "rotation": 270.0, "landmark": "north_hamlet"},
+    {"type": "abandoned_home", "x": 122.4, "z": 43.66, "scale": 1.0, "rotation": 90.0, "landmark": "north_hamlet"},
+    {"type": "abandoned_home", "x": 125.05, "z": 13.31, "scale": 1.0, "rotation": 90.0, "landmark": "north_hamlet"},
+    {"type": "abandoned_home", "x": 112.42, "z": 8.47, "scale": 0.9, "rotation": 270.0, "landmark": "north_hamlet"},
+    {"type": "ruins", "x": 115.18, "z": 41.59, "scale": 1.1, "rotation": 270.0, "landmark": "north_hamlet"},
+    {"type": "ruins", "x": 107.38, "z": 18.42, "scale": 0.9, "rotation": 90.0, "landmark": "north_hamlet"},
+    {"type": "dead_tree", "x": 102.97, "z": 30.07, "scale": 1.0, "rotation": 270.0, "landmark": "north_hamlet"},
+    {"type": "dead_tree", "x": 123.09, "z": 3.07, "scale": 0.9, "rotation": 90.0, "landmark": "north_hamlet"},
+    {"type": "cursed_gold_vein", "x": 113.78, "z": 51.67, "scale": 1.0, "rotation": 4.54},
+    {"type": "cursed_gold_vein", "x": 124.58, "z": 183.98, "scale": 1.0, "rotation": 5.28},
+    {"type": "boulder", "x": 49.83, "z": 99.76, "scale": 1.3, "rotation": 3.514, "dressing": "forest_ramp_1"},
+    {"type": "boulder", "x": 36.24, "z": 97.95, "scale": 1.47, "rotation": 6.246, "dressing": "forest_ramp_1"},
+    {"type": "statue", "x": 32.15, "z": 98.2, "scale": 1.0, "rotation": 0.132, "dressing": "forest_ramp_1"},
+    {"type": "dead_tree", "x": 227.73, "z": 179.1, "scale": 1.0, "rotation": 1.543, "dressing": "forest_ramp_6"},
+    {"type": "boulder", "x": 200.86, "z": 180.69, "scale": 1.06, "rotation": 2.193, "dressing": "forest_ramp_6"},
+    {"type": "boulder", "x": 195.23, "z": 187.11, "scale": 1.11, "rotation": 1.878, "dressing": "forest_ramp_6"},
+    {"type": "firecamp", "x": 195.15, "z": 182.14, "scale": 1.0, "rotation": 0.0, "dressing": "forest_ramp_6", "radius": 3.2, "intensity": 1.15, "persistent": true},
+    {"type": "statue", "x": 205.99, "z": 123.42, "scale": 1.0, "rotation": -1.621, "dressing": "forest_junction_1"},
+    {"type": "statue", "x": 115.05, "z": 214.53, "scale": 1.0, "rotation": -0.951, "dressing": "forest_junction_2"},
+    {"type": "statue", "x": 32.35, "z": 114.92, "scale": 1.0, "rotation": 1.52, "dressing": "forest_junction_3"},
+    {"type": "firecamp", "x": 29.5, "z": 113.64, "scale": 1.0, "rotation": 0.0, "dressing": "forest_junction_3", "radius": 3.2, "intensity": 1.15, "persistent": true},
+    {"type": "statue", "x": 123.17, "z": 26.17, "scale": 1.0, "rotation": 2.191, "dressing": "forest_junction_4"},
+    {"type": "firecamp", "x": 123.91, "z": 21.62, "scale": 1.0, "rotation": 0.0, "dressing": "forest_junction_4", "radius": 3.2, "intensity": 1.15, "persistent": true},
+    {"type": "ruins", "x": 127.93, "z": 28.58, "scale": 0.8, "rotation": 5.797, "dressing": "forest_junction_4"}
   ],
   "firecamps": [
-    {
-      "id": "p1_fire",
-      "x": 54.09,
-      "z": 185.79,
-      "intensity": 1.05,
-      "radius": 3.4
-    },
-    {
-      "id": "p2_fire",
-      "x": 186.08,
-      "z": 53.77,
-      "intensity": 1.05,
-      "radius": 3.4
-    },
-    {
-      "id": "east_lodge_fire",
-      "x": 187.08,
-      "z": 188.43,
-      "radius": 3.0
-    },
-    {
-      "id": "west_lodge_fire",
-      "x": 64.77,
-      "z": 66.12,
-      "radius": 3.0
-    }
+    {"id": "p1_fire", "x": 54.09, "z": 185.79, "intensity": 1.05, "radius": 3.4},
+    {"id": "p2_fire", "x": 186.08, "z": 53.77, "intensity": 1.05, "radius": 3.4},
+    {"id": "east_lodge_fire", "x": 187.08, "z": 188.43, "radius": 3.0},
+    {"id": "west_lodge_fire", "x": 64.77, "z": 66.12, "radius": 3.0}
   ],
   "undead_zones": [
     {
@@ -1958,28 +564,12 @@
       "owner_id": 99,
       "team_id": 99,
       "fog_density": 0.3,
-      "awaken_on": [
-        "unit_enters_radius"
-      ],
+      "awaken_on": ["unit_enters_radius"],
       "waves": [
-        {
-          "trigger": "initial",
-          "units": {
-            "skeleton_swordsman": 3,
-            "skeleton_archer": 2
-          }
-        },
-        {
-          "trigger": "after_clear",
-          "units": {
-            "grave_priest": 1
-          }
-        }
+        {"trigger": "initial", "units": {"skeleton_swordsman": 3, "skeleton_archer": 2}},
+        {"trigger": "after_clear", "units": {"grave_priest": 1}}
       ],
-      "clear_reward": {
-        "gold": 120,
-        "iron": 60
-      }
+      "clear_reward": {"gold": 120, "iron": 60}
     },
     {
       "id": "west_barrow",
@@ -1991,28 +581,12 @@
       "owner_id": 99,
       "team_id": 99,
       "fog_density": 0.3,
-      "awaken_on": [
-        "unit_enters_radius"
-      ],
+      "awaken_on": ["unit_enters_radius"],
       "waves": [
-        {
-          "trigger": "initial",
-          "units": {
-            "skeleton_swordsman": 3,
-            "skeleton_archer": 2
-          }
-        },
-        {
-          "trigger": "after_clear",
-          "units": {
-            "grave_priest": 1
-          }
-        }
+        {"trigger": "initial", "units": {"skeleton_swordsman": 3, "skeleton_archer": 2}},
+        {"trigger": "after_clear", "units": {"grave_priest": 1}}
       ],
-      "clear_reward": {
-        "gold": 120,
-        "iron": 60
-      }
+      "clear_reward": {"gold": 120, "iron": 60}
     }
   ],
   "wildlife": {
@@ -2029,16 +603,8 @@
       "respawn": true,
       "respawn_delay": 120.0,
       "spawn_areas": [
-        {
-          "x": 98.52,
-          "z": 137.13,
-          "radius": 17.55
-        },
-        {
-          "x": 139.83,
-          "z": 101.22,
-          "radius": 17.55
-        }
+        {"x": 98.52, "z": 137.13, "radius": 17.55},
+        {"x": 139.83, "z": 101.22, "radius": 17.55}
       ],
       "alert_radius": 11.0
     },
@@ -2051,16 +617,8 @@
       "respawn": true,
       "respawn_delay": 160.0,
       "spawn_areas": [
-        {
-          "x": 202.88,
-          "z": 159.68,
-          "radius": 24.3
-        },
-        {
-          "x": 35.47,
-          "z": 78.67,
-          "radius": 24.3
-        }
+        {"x": 202.88, "z": 159.68, "radius": 24.3},
+        {"x": 35.47, "z": 78.67, "radius": 24.3}
       ],
       "aggression": 0.45
     },
@@ -2074,114 +632,22 @@
       "flyover_interval_max": 46.0
     }
   },
-  "starting_resources": {
-    "gold": 500,
-    "food": 300,
-    "wood": 330,
-    "stone": 150,
-    "iron": 200
-  },
+  "starting_resources": {"gold": 500, "food": 300, "wood": 330, "stone": 150, "iron": 200},
   "victory": {
     "type": "elimination",
-    "key_structures": [
-      "barracks"
-    ],
-    "defeat_conditions": [
-      "no_key_structures",
-      "no_commander",
-      "only_commander_remaining"
-    ]
+    "key_structures": ["barracks"],
+    "defeat_conditions": ["no_key_structures", "no_commander", "only_commander_remaining"]
   },
   "dressing": [
-    {
-      "id": "forest_junction_1",
-      "kind": "junction",
-      "snap": 6,
-      "style": "milestone",
-      "x": 203.0,
-      "z": 117.0,
-      "clear_of_bases": true
-    },
-    {
-      "id": "forest_junction_2",
-      "kind": "junction",
-      "snap": 6,
-      "style": "milestone",
-      "x": 119.17,
-      "z": 207.0,
-      "clear_of_bases": true
-    },
-    {
-      "id": "forest_junction_3",
-      "kind": "junction",
-      "snap": 6,
-      "style": "shrine",
-      "x": 35.34,
-      "z": 121.34,
-      "clear_of_bases": true
-    },
-    {
-      "id": "forest_junction_4",
-      "kind": "junction",
-      "snap": 6,
-      "style": "shrine",
-      "x": 119.17,
-      "z": 31.34,
-      "clear_of_bases": true
-    },
-    {
-      "fire": false,
-      "id": "forest_ramp_1",
-      "kind": "ramp_mouth",
-      "statue": true,
-      "x": 80.56,
-      "z": 114.05,
-      "clear_of_bases": true
-    },
-    {
-      "fire": true,
-      "id": "forest_ramp_2",
-      "kind": "ramp_mouth",
-      "statue": false,
-      "x": 47.49,
-      "z": 209.22,
-      "clear_of_bases": true
-    },
-    {
-      "fire": false,
-      "id": "forest_ramp_3",
-      "kind": "ramp_mouth",
-      "statue": false,
-      "x": 190.86,
-      "z": 29.13,
-      "clear_of_bases": true
-    },
-    {
-      "fire": true,
-      "id": "forest_ramp_4",
-      "kind": "ramp_mouth",
-      "statue": true,
-      "x": 71.52,
-      "z": 248.1,
-      "clear_of_bases": true
-    },
-    {
-      "fire": false,
-      "id": "forest_ramp_5",
-      "kind": "ramp_mouth",
-      "statue": false,
-      "x": 154.14,
-      "z": 48.57,
-      "clear_of_bases": true
-    },
-    {
-      "fire": true,
-      "id": "forest_ramp_6",
-      "kind": "ramp_mouth",
-      "statue": false,
-      "x": 210.03,
-      "z": 181.68,
-      "clear_of_bases": true
-    }
+    {"id": "forest_junction_1", "kind": "junction", "snap": 6, "style": "milestone", "x": 203.0, "z": 117.0, "clear_of_bases": true},
+    {"id": "forest_junction_2", "kind": "junction", "snap": 6, "style": "milestone", "x": 119.17, "z": 207.0, "clear_of_bases": true},
+    {"id": "forest_junction_3", "kind": "junction", "snap": 6, "style": "shrine", "x": 35.34, "z": 121.34, "clear_of_bases": true},
+    {"id": "forest_junction_4", "kind": "junction", "snap": 6, "style": "shrine", "x": 119.17, "z": 31.34, "clear_of_bases": true},
+    {"fire": false, "id": "forest_ramp_1", "kind": "ramp_mouth", "statue": true, "x": 80.56, "z": 114.05, "clear_of_bases": true},
+    {"fire": true, "id": "forest_ramp_2", "kind": "ramp_mouth", "statue": false, "x": 47.49, "z": 209.22, "clear_of_bases": true},
+    {"fire": false, "id": "forest_ramp_3", "kind": "ramp_mouth", "statue": false, "x": 190.86, "z": 29.13, "clear_of_bases": true},
+    {"fire": true, "id": "forest_ramp_4", "kind": "ramp_mouth", "statue": true, "x": 71.52, "z": 248.1, "clear_of_bases": true},
+    {"fire": false, "id": "forest_ramp_5", "kind": "ramp_mouth", "statue": false, "x": 154.14, "z": 48.57, "clear_of_bases": true},
+    {"fire": true, "id": "forest_ramp_6", "kind": "ramp_mouth", "statue": false, "x": 210.03, "z": 181.68, "clear_of_bases": true}
   ]
 }

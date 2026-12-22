@@ -205,16 +205,19 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
   float promotion = 0.0F;
   if (unit_comp != nullptr && unit_comp->is_veteran()) {
     promotion = Render::upgrade_progress(ctx.entity);
-    // Warm the fittings first. Quantize the blend so a promotion does not
-    // insert a new colour table into the cache on every frame.
+    // Warm the fittings into burnished antique bronze-gold without turning
+    // steel/iron armor into flat yellow plastic. Quantize the blend so a
+    // promotion does not insert a new colour table into the cache every frame.
     const float t = std::round(std::min(1.0F, promotion * 3.0F) * 8.0F) / 8.0F;
+    constexpr QVector3D k_burnished_bronze{0.82F, 0.67F, 0.36F};
+    constexpr QVector3D k_oiled_russet{0.52F, 0.36F, 0.22F};
     auto& palette = variant.palette;
-    palette.metal += (Render::k_gilt - palette.metal) * (0.87F * t);
-    palette.leather += (Render::k_gilt - palette.leather) * (0.32F * t);
+    palette.metal += (k_burnished_bronze - palette.metal) * (0.46F * t);
+    palette.leather += (k_oiled_russet - palette.leather) * (0.18F * t);
     // Some loadouts already use all 32 roles. Share the new cloth colour
     // with the belt trim, leaving both player-colour roles untouched.
     palette.leather_dark +=
-        (veteran_dye(unit_comp->nation_id) - palette.leather_dark) * t;
+        (veteran_dye(unit_comp->nation_id) - palette.leather_dark) * (0.82F * t);
   }
   if (ctx.has_facial_hair_override) {
     variant.facial_hair.style = ctx.facial_hair_override;
@@ -582,7 +585,7 @@ auto resolve_unit_animation_runtime(const HumanoidUnitSnapshot& s,
                        0.0F,
                        1.0F)
           : 1.0F;
-  std::uint32_t unit_attack_target_id = 0U;
+  std::uint64_t unit_attack_target_id = 0U;
   bool unit_attack_target_alive = false;
 
   if (has_shared_formation_layout && formation_presentation->melee_ordered &&

@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "render/creature/pipeline/creature_pipeline_internal.h"
+#include "render/creature/pipeline/tracked_bone.h"
 
 namespace Render::Creature::Pipeline {
 
@@ -313,6 +314,7 @@ auto CreaturePipeline::submit_requests(
                                            req.upper_body_overlay.clip_variant,
                                            req.upper_body_overlay.clip_id);
         overlay.overlay_mode = req.upper_body_overlay.mode;
+        overlay.stride_blend = req.upper_body_overlay.stride_blend;
       }
       if (req.transition.active()) {
         for (std::size_t index = 0; index < req.transition.sources.size(); ++index) {
@@ -332,6 +334,7 @@ auto CreaturePipeline::submit_requests(
         }
         transition.upper_body_weight = req.transition.upper_body_weight;
         transition.lower_body_weight = req.transition.lower_body_weight;
+        transition.stride_weight = req.transition.stride_weight;
       }
     }
 
@@ -357,19 +360,34 @@ auto CreaturePipeline::submit_requests(
         if (outgoing_share > 1.0e-4F) {
           float const outgoing_weight =
               std::clamp(transition.lower_body_weight, 0.0F, 1.0F);
-          contact_y = contact_y * (1.0F - outgoing_weight) +
-                      (outgoing_contact / outgoing_share) * outgoing_weight;
+          float const outgoing_ground = outgoing_contact / outgoing_share;
+          transition.stride_ground_delta = outgoing_ground - contact_y;
+          contact_y =
+              contact_y * (1.0F - outgoing_weight) + outgoing_ground * outgoing_weight;
         }
       }
       if (std::abs(contact_y) > 1.0e-6F) {
         QMatrix4x4 adjusted = req.world;
         QVector3D origin = adjusted.column(3).toVector3D();
-        origin.setY(origin.y() - contact_y);
+        // Frame contacts are stored in the skeleton's local units.
+        origin.setY(origin.y() - contact_y * adjusted.column(1).toVector3D().length());
         adjusted.setColumn(3, QVector4D(origin, 1.0F));
         draw_world = adjusted;
       }
     }
     resolve_bone_probe(req, draw_world, primary);
+    if (auto const watched =
+            req.instance_index == 0U ? watched_bone(req.entity_id) : std::nullopt) {
+      auto const place_in = [&](const ResolvedRequestPlayback& playback) {
+        return (draw_world * bone_global_at(playback, *watched)).column(3).toVector3D();
+      };
+      QVector3D place = place_in(primary);
+      if (req.upper_body_overlay.active() && overlay.valid()) {
+        float const share = std::clamp(req.upper_body_overlay.weight, 0.0F, 1.0F);
+        place = place * (1.0F - share) + place_in(overlay) * share;
+      }
+      place_tracked_bone(req.entity_id, place);
+    }
 
     std::optional<RuntimeBakeAllowScope> first_use_bake;
     if (bakes_on_first_use(primary.archetype)) {

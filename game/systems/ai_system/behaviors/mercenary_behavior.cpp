@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -17,9 +18,7 @@ namespace Game::Systems::AI {
 namespace {
 
 constexpr float k_decision_interval = 2.0F;
-
-constexpr int k_gold_floor = 60;
-
+constexpr int k_default_gold_floor = 60;
 constexpr float k_solvency_minutes = 2.0F;
 constexpr int k_troop_cap_margin = 12;
 
@@ -28,6 +27,7 @@ struct Treasury {
   int food = 0;
   int income_per_minute = 0;
   int upkeep_per_minute = 0;
+  int gold_floor = k_default_gold_floor;
 };
 
 auto planar(float ax, float az, float bx, float bz) -> float {
@@ -70,11 +70,23 @@ auto trade_income(const AISnapshot& snapshot, const Nation& nation) -> int {
   return income;
 }
 
-auto read_treasury(const AISnapshot& snapshot, const Nation& nation) -> Treasury {
+auto read_treasury(const AISnapshot& snapshot,
+                   const AIContext& context,
+                   const Nation& nation) -> Treasury {
   Treasury treasury;
   treasury.gold = snapshot.resources.get(ResourceType::Gold);
   treasury.food = snapshot.resources.get(ResourceType::Food);
   treasury.income_per_minute = trade_income(snapshot, nation);
+  const auto* doctrine = context.strategy_config.doctrine;
+  const int roof_gold =
+      (context.barracks_under_threat || context.state == AIState::Defending)
+          ? 0
+          : context.saving_for_a_roof.get(ResourceType::Gold);
+  treasury.gold_floor = std::max(k_default_gold_floor,
+                                 doctrine != nullptr ? doctrine->settlement.gold_reserve
+                                                     : k_default_gold_floor) +
+                        roof_gold;
+
   for (const auto& entity : snapshot.friendly_units) {
     if (!entity.is_building && entity.health > 0) {
       treasury.upkeep_per_minute += entity.upkeep_per_minute;
@@ -88,7 +100,7 @@ auto stays_solvent(const Treasury& treasury, int cost, int upkeep) -> bool {
       static_cast<float>(treasury.gold - cost) +
       k_solvency_minutes * static_cast<float>(treasury.income_per_minute -
                                               treasury.upkeep_per_minute - upkeep);
-  return treasury.gold - cost >= k_gold_floor && after >= 0.0F;
+  return treasury.gold - cost >= treasury.gold_floor && after >= 0.0F;
 }
 
 auto idle_building(const AISnapshot& snapshot,
@@ -125,48 +137,112 @@ auto squads_of(const AISnapshot& snapshot, Game::Units::SpawnType type) -> int {
     if (entity.health > 0 && !entity.is_building && entity.spawn_type == type) {
       ++count;
     }
-    if (entity.is_building && entity.production.has_component &&
-        entity.production.in_progress &&
-        Game::Units::spawn_typeFromTroopType(entity.production.product_type) == type) {
-      ++count;
+    if (entity.is_building && entity.production.has_component) {
+      if (entity.production.in_progress &&
+          Game::Units::spawn_typeFromTroopType(entity.production.product_type) ==
+              type) {
+        ++count;
+      }
+      for (const auto queued : entity.production.queued) {
+        if (Game::Units::spawn_typeFromTroopType(queued) == type) {
+          ++count;
+        }
+      }
     }
   }
   return count;
 }
 
-auto choose_band(const Nation& nation,
-                 const DoctrineRecruitment* recruitment,
-                 int turn) -> const MercenaryBand* {
-  std::vector<const MercenaryBand*> order;
-  if (recruitment != nullptr) {
-    for (const auto& name : recruitment->preferred) {
-      const auto troop = Game::Units::try_parse_troop_type(name);
-      if (!troop.has_value()) {
-        continue;
-      }
-      for (const auto& band : nation.mercenary_bands) {
-        if (band.unit_type == *troop &&
-            std::find(order.begin(), order.end(), &band) == order.end()) {
-          order.push_back(&band);
-        }
-      }
-    }
+auto band_arm(const Nation& nation, const MercenaryBand& band) -> DoctrineArm {
+  const auto spawn = Game::Units::spawn_typeFromTroopType(band.unit_type);
+  if (Game::Units::is_cavalry(spawn)) {
+    return DoctrineArm::Cavalry;
   }
-
-  for (const auto& band : nation.mercenary_bands) {
-    if (std::find(order.begin(), order.end(), &band) == order.end()) {
-      order.push_back(&band);
-    }
+  if (nation.is_ranged_unit(band.unit_type)) {
+    return DoctrineArm::Missile;
   }
-  if (order.empty()) {
-    return nullptr;
-  }
-  return order[static_cast<std::size_t>(turn) % order.size()];
+  return DoctrineArm::Infantry;
 }
 
-auto set_rally(const EntitySnapshot& building,
+auto arm_deficit(const AIContext& context,
+                 const DoctrineRecruitment* recruitment,
+                 DoctrineArm arm) -> float {
+  const float cavalry = recruitment != nullptr
+                            ? std::clamp(recruitment->cavalry_share, 0.0F, 1.0F)
+                            : 0.15F;
+  const float siege =
+      recruitment != nullptr ? std::clamp(recruitment->siege_share, 0.0F, 1.0F) : 0.0F;
+  const float foot = std::max(0.0F, 1.0F - cavalry - siege);
+  const float ranged_share =
+      recruitment != nullptr ? std::clamp(recruitment->ranged_share, 0.0F, 1.0F) : 0.4F;
+  const float missile = foot * ranged_share;
+  const float infantry = foot - missile;
+
+  const int total = std::max(1,
+                             context.melee_count + context.ranged_count +
+                                 context.cavalry_count + context.siege_count);
+  switch (arm) {
+  case DoctrineArm::Cavalry:
+    return cavalry -
+           static_cast<float>(context.cavalry_count) / static_cast<float>(total);
+  case DoctrineArm::Missile:
+    return missile -
+           static_cast<float>(context.ranged_count) / static_cast<float>(total);
+  case DoctrineArm::Infantry:
+    return infantry -
+           static_cast<float>(context.melee_count) / static_cast<float>(total);
+  case DoctrineArm::Siege:
+    return 0.0F;
+  }
+  return 0.0F;
+}
+
+auto choose_affordable_band(const Nation& nation,
+                            const AIContext& context,
+                            const DoctrineRecruitment* recruitment,
+                            const Treasury& treasury,
+                            int hire_turn) -> const MercenaryBand* {
+  const MercenaryBand* best = nullptr;
+  float best_score = -std::numeric_limits<float>::infinity();
+
+  for (std::size_t idx = 0; idx < nation.mercenary_bands.size(); ++idx) {
+    const auto& band = nation.mercenary_bands[idx];
+    if (!stays_solvent(treasury, band.gold, band.upkeep_per_minute)) {
+      continue;
+    }
+
+    const DoctrineArm arm = band_arm(nation, band);
+    float score = arm_deficit(context, recruitment, arm) * 3.0F;
+
+    // Strongly respect the commander's preferred troop order.
+    if (recruitment != nullptr && !recruitment->preferred.empty()) {
+      const auto name = Game::Units::troop_typeToString(band.unit_type);
+      const auto it =
+          std::find(recruitment->preferred.begin(), recruitment->preferred.end(), name);
+      if (it != recruitment->preferred.end()) {
+        const auto rank =
+            static_cast<int>(std::distance(recruitment->preferred.begin(), it));
+        score += 1.4F - 0.25F * static_cast<float>(std::min(rank, 4));
+      }
+    }
+
+    // Small deterministic tie-breaker so equal-score bands rotate naturally.
+    const std::size_t rotate_slot =
+        (idx + static_cast<std::size_t>(hire_turn)) %
+        std::max<std::size_t>(1U, nation.mercenary_bands.size());
+    score += 0.02F * static_cast<float>(rotate_slot);
+
+    if (score > best_score) {
+      best_score = score;
+      best = &band;
+    }
+  }
+  return best;
+}
+
+void set_rally(const EntitySnapshot& building,
                const AIContext& context,
-               std::vector<AICommand>& out) -> void {
+               std::vector<AICommand>& out) {
   const AIBase* main = nullptr;
   for (const auto& base : context.bases) {
     if (base.id == context.main_base_id) {
@@ -192,6 +268,56 @@ auto set_rally(const EntitySnapshot& building,
   out.push_back(std::move(rally));
 }
 
+void plan_elephant_stables(const AISnapshot& snapshot,
+                           const AIContext& context,
+                           const Nation& nation,
+                           const DoctrineRecruitment* recruitment,
+                           Treasury& treasury,
+                           std::vector<AICommand>& out_commands) {
+  const auto* stables =
+      idle_building(snapshot, Game::Units::SpawnType::ElephantStables);
+  if (stables == nullptr) {
+    return;
+  }
+  set_rally(*stables, context, out_commands);
+
+  const auto* elephant = nation.get_troop(Game::Units::TroopType::Elephant);
+  if (elephant == nullptr) {
+    return;
+  }
+  if (elephant->max_squads > 0 &&
+      squads_of(snapshot, Game::Units::SpawnType::Elephant) >= elephant->max_squads) {
+    return;
+  }
+  const bool wanted =
+      recruitment != nullptr && std::find(recruitment->preferred.begin(),
+                                          recruitment->preferred.end(),
+                                          "elephant") != recruitment->preferred.end();
+  constexpr int k_rich = 600;
+  if (!wanted && treasury.gold < k_rich) {
+    return;
+  }
+
+  for (const auto type : k_all_resource_types) {
+    const int need = elephant->resource_costs.get(type);
+    const int extra = type == ResourceType::Food ? 40 : 0;
+    if (snapshot.resources.get(type) < need + extra) {
+      return;
+    }
+  }
+  const int gold_cost = elephant->resource_costs.get(ResourceType::Gold);
+  if (!stays_solvent(treasury, gold_cost, 0)) {
+    return;
+  }
+
+  AICommand hire;
+  hire.type = AICommandType::StartProduction;
+  hire.building_id = stables->id;
+  hire.product_type = Game::Units::TroopType::Elephant;
+  out_commands.push_back(std::move(hire));
+  treasury.gold -= gold_cost;
+}
+
 } // namespace
 
 void MercenaryBehavior::execute(const AISnapshot& snapshot,
@@ -212,42 +338,25 @@ void MercenaryBehavior::execute(const AISnapshot& snapshot,
     return;
   }
 
-  Treasury treasury = read_treasury(snapshot, *nation);
+  Treasury treasury = read_treasury(snapshot, context, *nation);
   const auto* doctrine = context.strategy_config.doctrine;
   const DoctrineRecruitment* recruitment =
       doctrine != nullptr ? &doctrine->recruitment : nullptr;
 
-  if (const auto* stables =
-          idle_building(snapshot, Game::Units::SpawnType::ElephantStables)) {
-    set_rally(*stables, context, out_commands);
-    const auto* elephant = nation->get_troop(Game::Units::TroopType::Elephant);
-    const bool wanted =
-        recruitment != nullptr && std::find(recruitment->preferred.begin(),
-                                            recruitment->preferred.end(),
-                                            "elephant") != recruitment->preferred.end();
-    if (elephant != nullptr && (elephant->max_squads <= 0 ||
-                                squads_of(snapshot, Game::Units::SpawnType::Elephant) <
-                                    elephant->max_squads)) {
-      const int gold_cost = elephant->resource_costs.get(ResourceType::Gold);
-      const int food_cost = elephant->resource_costs.get(ResourceType::Food);
-      constexpr int k_rich = 600;
-      if ((wanted || treasury.gold >= k_rich) && treasury.food >= food_cost + 40 &&
-          stays_solvent(treasury, gold_cost, 0)) {
-        AICommand hire;
-        hire.type = AICommandType::StartProduction;
-        hire.building_id = stables->id;
-        hire.product_type = Game::Units::TroopType::Elephant;
-        out_commands.push_back(std::move(hire));
-        treasury.gold -= gold_cost;
-      }
-    }
-  }
+  plan_elephant_stables(
+      snapshot, context, *nation, recruitment, treasury, out_commands);
 
   const auto* camp = idle_building(snapshot, Game::Units::SpawnType::MercenaryCamp);
   if (camp == nullptr || nation->mercenary_bands.empty()) {
     return;
   }
   set_rally(*camp, context, out_commands);
+
+  const MercenaryBand* band =
+      choose_affordable_band(*nation, context, recruitment, treasury, m_hires);
+  if (band == nullptr) {
+    return;
+  }
 
   int hired = 0;
   const int squads = fighting_squads(snapshot, hired);
@@ -256,20 +365,13 @@ void MercenaryBehavior::execute(const AISnapshot& snapshot,
   const bool under_share =
       squads < k_too_small_to_shape ||
       static_cast<float>(hired) < share * static_cast<float>(squads + 1);
-
-  const MercenaryBand* band = choose_band(*nation, recruitment, m_hires);
-  if (band == nullptr) {
-    return;
-  }
   const bool burst = context.wave.assembling || context.barracks_under_threat ||
                      context.state == AIState::Defending ||
-                     treasury.gold >= 3 * band->gold + k_gold_floor;
+                     treasury.gold >= 3 * band->gold + treasury.gold_floor;
   if (!under_share && !burst) {
     return;
   }
-  if (!stays_solvent(treasury, band->gold, band->upkeep_per_minute)) {
-    return;
-  }
+
   AICommand hire;
   hire.type = AICommandType::StartProduction;
   hire.building_id = camp->id;

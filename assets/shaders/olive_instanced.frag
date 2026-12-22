@@ -2,6 +2,7 @@
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
 #include "frame_data.glsl"
+#include "lens_line.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
 #include "visibility_mask.glsl"
@@ -16,6 +17,7 @@ in float v_bark_seed;
 in float v_leaf_tone;
 in vec3 v_local_pos;
 in float v_corruption;
+flat in float v_lens_inside;
 
 uniform vec3 u_camera_pos;
 uniform float u_snow_coverage;
@@ -37,7 +39,7 @@ void main() {
       discard;
     return;
   }
-  if (soi_near_camera_keep(v_world_pos, u_camera_pos, gl_FragCoord.xy) < 0.5) {
+  if (soi_lens_hides(v_world_pos) || soi_dithered_away(1.0 - v_lens_inside)) {
     discard;
   }
 
@@ -66,6 +68,7 @@ void main() {
   float leaf_age = smoothstep(0.29, 0.94, growth);
   vec3 mature = mix(vec3(0.050, 0.142, 0.072), vec3(0.088, 0.176, 0.058), v_leaf_seed);
   vec3 leaf_color = mix(mature, vec3(0.264, 0.380, 0.166), leaf_age);
+  leaf_color = soi_leaf_pigment(leaf_color, 0.60 * leaf_age + 0.40 * canopy_height);
   // Glancing light picks out the waxy surface between the green shoots.
   float grazing = 1.0 - min(abs(dot(geometric_normal, view_dir)), 1.0);
   leaf_color = mix(leaf_color, vec3(0.370, 0.484, 0.257), grazing * grazing * 0.32);
@@ -119,7 +122,7 @@ void main() {
 
   float translucency = backlight * backlight * v_foliage_mask *
                        (0.16 + canopy_edge * 0.34) * (1.0 - 0.96 * v_corruption);
-  color += leaf_color * vec3(0.48, 0.56, 0.26) * translucency * sun;
+  color += leaf_color * soi_leaf_transmission(translucency * (1.0 - snow_dust)) * sun;
 
   vec3 half_dir = normalize(l + view_dir);
   float leaf_spec =

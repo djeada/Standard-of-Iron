@@ -11,6 +11,7 @@
 
 #include "game/core/component.h"
 #include "game/visuals/team_colors.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_decay.h"
@@ -68,7 +69,7 @@ struct CarthageMarketPalette {
 
 constexpr std::uint8_t k_marketplace_team_slot = 0;
 constexpr float k_slab_top = 0.129F;
-constexpr float k_walk_y = 0.138F;
+constexpr float k_walk_y = Game::Visuals::Town::PunicMarketLot::k_yard;
 constexpr float k_wall_base = 0.135F;
 
 auto goods_palette(const CarthageMarketPalette& c) -> MarketGoodsPalette {
@@ -638,7 +639,7 @@ auto build_marketplace_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                QVector3D(0.345F, (k_walk_y - k_slab_top) * 0.5F, 1.235F),
                c.floor_earth);
 
-  float const wall_h = 0.60F * hm;
+  float const wall_h = Game::Visuals::Town::PunicMarketLot::k_range_wall * hm;
   float const wall_top = 0.14F + wall_h;
   desc.add_box(QVector3D(1.16F, (k_wall_base + wall_top) * 0.5F, 0.0F),
                QVector3D(0.07F, (wall_top - k_wall_base) * 0.5F, 1.24F),

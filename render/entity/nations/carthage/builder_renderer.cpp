@@ -198,8 +198,8 @@ auto carthage_civilian_sash_fill_role_colors(const HumanoidPalette& palette,
   if (max < k_carthage_civilian_sash_role_count) {
     return 0U;
   }
-  out[0] = palette.cloth;
-  out[1] = palette.leather;
+  out[0] = QVector3D(0.105F, 0.012F, 0.027F);
+  out[1] = palette.team_cloth;
   return k_carthage_civilian_sash_role_count;
 }
 
@@ -336,18 +336,17 @@ auto carthage_builder_chisel_unit_archetype() -> Render::Creature::ArchetypeId {
   return k_archetype;
 }
 
-auto carthage_builder_sickle_unit_archetype() -> Render::Creature::ArchetypeId {
+auto register_sickle(std::string_view name, Render::Creature::ArchetypeId base)
+    -> Render::Creature::ArchetypeId {
   static constexpr std::array<std::uint8_t, 2> k_slots{k_sickle_wood_slot,
                                                        k_sickle_metal_slot};
-  static const auto k_tool_spec = carthage_tool_make_static_attachment(
+  const auto k_tool_spec = carthage_tool_make_static_attachment(
       carthage_sickle_archetype(),
-      Render::Creature::ArchetypeRegistry::instance()
-          .get(carthage_builder_idle_archetype())
-          ->role_count,
+      Render::Creature::ArchetypeRegistry::instance().get(base)->role_count,
       k_slots);
-  static const auto k_archetype = register_builder_tool_variant_archetype(
-      "troops/carthage/builder/construction_sickle",
-      carthage_builder_idle_archetype(),
+  return register_builder_tool_variant_archetype(
+      name,
+      base,
       k_tool_spec,
       +[](const void* variant_void,
           QVector3D* out,
@@ -361,7 +360,12 @@ auto carthage_builder_sickle_unit_archetype() -> Render::Creature::ArchetypeId {
                                 v.palette, out + base_count, max_count - base_count);
       },
       static_cast<std::uint8_t>(k_carthage_sickle_role_count));
-  return k_archetype;
+}
+
+auto carthage_builder_sickle_unit_archetype() -> Render::Creature::ArchetypeId {
+  static const auto id = register_sickle("troops/carthage/builder/construction_sickle",
+                                         carthage_builder_idle_archetype());
+  return id;
 }
 
 auto carthage_builder_variant_table()
@@ -415,10 +419,11 @@ auto carthage_civilian_idle_archetype() -> Render::Creature::ArchetypeId {
                                                  loadout.armor_handle,
                                                  loadout.cloak_handle,
                                                  loadout.work_apron_handle};
-    return resolve_humanoid_equipment_archetype(
+    auto const man = resolve_humanoid_equipment_archetype(
         "troops/carthage/civilian",
         Render::Creature::ArchetypeRegistry::k_humanoid_base,
         handles);
+    return register_civilian_outfit(man, true);
   }();
   return archetype;
 }
@@ -448,7 +453,8 @@ auto carthage_civilian_cudgel_unit_archetype() -> Render::Creature::ArchetypeId 
                                 v.palette, out + base_count, max_count - base_count);
       },
       static_cast<std::uint8_t>(k_civilian_cudgel_role_count));
-  return k_archetype;
+  static const auto outfit = register_civilian_outfit(k_archetype, true);
+  return outfit;
 }
 
 auto carthage_civilian_variant_table()
@@ -538,32 +544,33 @@ void apply_carthage_civilian_palette(const QVector3D& team_tint,
                                      std::uint32_t seed,
                                      HumanoidVariant& variant) {
   QVector3D const wood_color(0.45F, 0.34F, 0.21F);
-  QVector3D const metal_color(0.76F, 0.56F, 0.30F);
-  float const robe_roll = hash_01(seed ^ 0xCA77U);
-  float const sash_roll = hash_01(seed ^ 0xB10EU);
+  QVector3D const metal_color(0.93F, 0.515F, 0.135F);
+  float const robe_roll = hash_01(ambient_hash(seed ^ 0xCA77U));
+  float const sash_roll = hash_01(ambient_hash(seed ^ 0xB10EU));
 
   // Distinct Punic dyed textiles that read clearly against skin and sand.
   QVector3D robe_color = robe_roll < 0.34F   ? QVector3D(0.84F, 0.68F, 0.39F)
-                         : robe_roll < 0.68F ? QVector3D(0.38F, 0.46F, 0.56F)
+                         : robe_roll < 0.68F ? QVector3D(0.235F, 0.35F, 0.495F)
                                              : QVector3D(0.89F, 0.83F, 0.71F);
-  QVector3D sash_color = sash_roll < 0.42F   ? QVector3D(0.44F, 0.16F, 0.33F)
-                         : sash_roll < 0.76F ? QVector3D(0.14F, 0.44F, 0.47F)
-                                             : QVector3D(0.56F, 0.25F, 0.15F);
+  QVector3D sash_color = sash_roll < 0.42F   ? QVector3D(0.29F, 0.028F, 0.118F)
+                         : sash_roll < 0.76F ? QVector3D(0.065F, 0.31F, 0.34F)
+                                             : QVector3D(0.37F, 0.047F, 0.048F);
 
   variant.palette.cloth =
       mix_palette_color(variant.palette.cloth, robe_color, team_tint, 0.08F, 0.92F);
-  variant.palette.leather =
-      mix_palette_color(variant.palette.leather, sash_color, team_tint, 0.06F, 0.94F);
-  variant.palette.leather_dark = variant.palette.leather * 0.72F;
+  variant.palette.team_cloth = mix_palette_color(
+      variant.palette.team_cloth, sash_color, team_tint, 0.025F, 0.975F);
   variant.palette.wood =
       mix_palette_color(variant.palette.wood, wood_color, team_tint, 0.08F, 0.92F);
   variant.palette.metal =
-      mix_palette_color(variant.palette.metal, metal_color, team_tint, 0.06F, 0.94F);
-  const float shade = hash_01(seed ^ 0x71ABU);
-  variant.facial_hair.color =
-      QVector3D(0.085F, 0.063F, 0.048F) + QVector3D(0.13F, 0.071F, 0.034F) * shade;
-  variant.facial_hair.greyness = std::max(0.0F, hash_01(seed ^ 0x2DC1U) - 0.84F) * 2.4F;
-  variant.palette.skin = make_skin_tone(seed, k_punic_skin_depth);
+      mix_palette_color(variant.palette.metal, metal_color, team_tint, 0.025F, 0.975F);
+  const float shade = hash_01(ambient_hash(seed ^ 0x71ABU));
+  variant.facial_hair.color = QVector3D(0.023F, 0.015F, 0.026F) +
+                              QVector3D(0.095F, 0.042F, 0.018F) * shade * shade;
+  variant.facial_hair.greyness =
+      std::max(0.0F, hash_01(ambient_hash(seed ^ 0x2DC1U)) - 0.84F) * 2.4F;
+  variant.palette.skin =
+      make_skin_tone(ambient_hash(seed ^ 0xD42FU), k_punic_skin_depth);
 }
 
 class BuilderRenderer : public HumanoidRendererBase {
@@ -624,18 +631,18 @@ public:
   void get_variant(const DrawContext& ctx,
                    std::uint32_t seed,
                    HumanoidVariant& v) const override {
-    QVector3D const team_tint = resolve_team_tint(ctx);
-    v.palette = make_humanoid_palette(team_tint, seed);
-    apply_carthage_civilian_palette(team_tint, seed, v);
-    apply_carthage_beard(seed, 0.35F, false, v);
+    fill_ambient_variant(ctx, seed, v);
   }
 
   static void
   fill_ambient_variant(const DrawContext& ctx, std::uint32_t seed, HumanoidVariant& v) {
     QVector3D const team_tint = resolve_team_tint(ctx);
     v.palette = make_humanoid_palette(team_tint, seed);
+    seed_civilian_appearance(v, seed);
+    if (!v.feminine_body) {
+      apply_carthage_beard(ambient_hash(seed), 0.35F, false, v);
+    }
     apply_carthage_civilian_palette(team_tint, seed, v);
-    apply_carthage_beard(seed, 0.35F, false, v);
     seed_missing_humanoid_wear(v, seed);
   }
 };
@@ -654,7 +661,9 @@ void register_civilian_rig_for_nation() {
   NationCivilianRig rig{};
   rig.spec = CivilianRenderer::make_visual_spec();
   rig.idle = carthage_civilian_idle_archetype();
-  rig.working = carthage_builder_sickle_unit_archetype();
+  static const auto working = register_civilian_outfit(
+      register_sickle("troops/carthage/civilian/sickle", rig.idle), true);
+  rig.working = working;
   rig.armed = carthage_civilian_cudgel_unit_archetype();
   rig.fill_variant = &CivilianRenderer::fill_ambient_variant;
   register_nation_civilian_rig(true, rig);

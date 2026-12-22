@@ -643,7 +643,7 @@ auto resolve_combat_transaction_state(const CombatPersistentState& previous,
         SoldierCombatLane const last_attack_lane = next.locked_lane;
         bool const was_aborted = next.aborting;
         float const aborted_phase = next.attack_phase;
-        std::uint32_t const aborted_target = next.source_target_id;
+        auto const aborted_target = next.source_target_id;
         bool const aborted_is_melee = next.is_melee;
         next = {};
         next.transaction_id = transaction_id;

@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "animation/combat_manifest.h"
+#include "game/core/entity_id.h"
 #include "render/creature/combat_visual_state.h"
 
 namespace {
@@ -354,17 +355,22 @@ TEST(CombatVisualState, RetargetKeepsLockedVariantUntilTransactionEnds) {
   raw.is_melee = true;
   raw.attack_family = Engine::Core::CombatAttackFamily::Sword;
   raw.attack_variant = 1U;
-  raw.attack_target_id = 11U;
+  // The slot has been reused by a different opponent. Both halves of the
+  // handle must survive the wind-up, the committed strike and the queue.
+  constexpr auto first_target = Engine::Core::Handle::make(11U, 2U);
+  constexpr auto next_target = Engine::Core::Handle::make(11U, 3U);
+  raw.attack_target_id = first_target;
   raw.attack_target_alive = true;
   raw.combat_phase = Engine::Core::CombatAnimationState::Strike;
   raw.combat_phase_progress = 0.35F;
 
   auto first = Render::Creature::resolve_combat_visual_state({}, raw, lane.profile);
   ASSERT_TRUE(first.resolved.active);
+  EXPECT_EQ(first.resolved.source_target_id, first_target);
 
   raw.sample_time += 0.02F;
   raw.attack_variant = 2U;
-  raw.attack_target_id = 99U;
+  raw.attack_target_id = next_target;
   raw.attack_target_alive = true;
   raw.combat_phase = Engine::Core::CombatAnimationState::Advance;
   raw.combat_phase_progress = 0.10F;
@@ -376,12 +382,12 @@ TEST(CombatVisualState, RetargetKeepsLockedVariantUntilTransactionEnds) {
   EXPECT_EQ(retarget.resolved.attack_variant, first.resolved.attack_variant);
   EXPECT_EQ(retarget.persistent.source_target_id, first.persistent.source_target_id);
   EXPECT_TRUE(retarget.persistent.queued_next.pending);
-  EXPECT_EQ(retarget.persistent.queued_next.target_id, 99U);
+  EXPECT_EQ(retarget.persistent.queued_next.target_id, next_target);
 
   raw.sample_time += 0.50F;
   raw.attack_requested = true;
   raw.attack_target_alive = true;
-  raw.attack_target_id = 99U;
+  raw.attack_target_id = next_target;
   auto completed = Render::Creature::resolve_combat_visual_state(
       retarget.persistent, raw, lane.profile);
   raw.sample_time += 0.25F;
@@ -396,7 +402,7 @@ TEST(CombatVisualState, RetargetKeepsLockedVariantUntilTransactionEnds) {
       completed.persistent, raw, lane.profile);
   EXPECT_TRUE(next.resolved.active);
   EXPECT_GT(next.resolved.transaction_id, first.resolved.transaction_id);
-  EXPECT_EQ(next.resolved.source_target_id, 99U);
+  EXPECT_EQ(next.resolved.source_target_id, next_target);
 }
 
 TEST(CombatVisualState, RepeatedAttackCycleDoesNotHardResetFromRecoverToEnter) {

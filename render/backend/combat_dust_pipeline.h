@@ -27,7 +27,8 @@ enum class EffectType {
   BurningFlame = 4,
   MetalSpark = 5,
   WeaponArc = 6,
-  HearthSmoke = 7
+  HearthSmoke = 7,
+  Lightning = 8
 };
 
 class CombatDustPipeline final : public IPipeline {
@@ -62,6 +63,7 @@ private:
   auto create_fireball_geometry() -> bool;
   auto create_metal_spark_geometry() -> bool;
   auto create_weapon_arc_geometry() -> bool;
+  auto create_lightning_geometry() -> bool;
   auto create_blood_geometry() -> bool;
   void release_geometry();
 
@@ -75,6 +77,7 @@ private:
   StaticMeshBuffers m_fireball_mesh;
   StaticMeshBuffers m_metal_spark_mesh;
   StaticMeshBuffers m_weapon_arc_mesh;
+  StaticMeshBuffers m_lightning_mesh;
   StaticMeshBuffers m_blood_mesh;
 
   struct DustUniforms {

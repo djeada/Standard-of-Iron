@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <vector>
 
 #include "body_profile.h"
@@ -260,6 +261,94 @@ void resolve_duel_standoffs(
   }
 }
 
+struct SolidFrame {
+  float half_width{0.0F};
+  float half_length{0.0F};
+};
+
+// How much ground the drawn frame of a large body covers, at its own scale:
+// the elephant between its feet, an engine between its wheels.
+auto solid_frame_of(const Engine::Core::UnitComponent& unit)
+    -> std::optional<SolidFrame> {
+  using Game::Units::SpawnType;
+  switch (unit.spawn_type) {
+  case SpawnType::Elephant:
+    return SolidFrame{0.27F, 0.52F};
+  case SpawnType::Catapult:
+  case SpawnType::Ballista:
+    return SolidFrame{0.54F, 0.44F};
+  case SpawnType::Ram:
+    return SolidFrame{0.52F, 1.05F};
+  case SpawnType::SiegeTower:
+    return SolidFrame{0.60F, 0.60F};
+  case SpawnType::SupplyWagon:
+    return SolidFrame{0.78F, 0.95F};
+  default:
+    return std::nullopt;
+  }
+}
+
+// The man the player leads stops at the flank of an elephant or an engine, as
+// drawn, instead of fighting from between its legs. The big body never gives
+// way to him, and he slides along it.
+void keep_led_commander_outside_frames(
+    Engine::Core::World& world,
+    const std::vector<Engine::Core::WorldSpatialIndex::Entry>& entries,
+    std::vector<ContactBody>& bodies,
+    const std::vector<std::size_t>& commander_slots,
+    float delta_time) {
+  constexpr float k_scan_radius = 4.0F;
+  constexpr float k_shoulder = 0.24F;
+  constexpr float k_push_speed = 7.0F;
+  const Engine::Core::WorldSpatialIndex::Entry* const first = entries.data();
+  for (std::size_t const slot : commander_slots) {
+    ContactBody& man = bodies[slot];
+    if (man.transform == nullptr || !man.player_driven()) {
+      continue;
+    }
+    world.spatial_index().for_each_in_radius(
+        man.transform->position.x,
+        man.transform->position.z,
+        k_scan_radius,
+        [&](const auto& other) {
+          ContactBody const& big = bodies[static_cast<std::size_t>(&other - first)];
+          auto const* unit = world.try_get<Engine::Core::UnitComponent>(other.id);
+          auto const frame = unit != nullptr ? solid_frame_of(*unit) : std::nullopt;
+          if (!frame || !can_touch(man, big)) {
+            return;
+          }
+          float const yaw = big.transform->rotation.y * 0.017453292519943295F;
+          float const sine = std::sin(yaw);
+          float const cosine = std::cos(yaw);
+          float const dx = man.transform->position.x - big.transform->position.x;
+          float const dz = man.transform->position.z - big.transform->position.z;
+          float const side = (dx * cosine) - (dz * sine);
+          float const along = (dx * sine) + (dz * cosine);
+          float const side_gap = (frame->half_width * big.transform->scale.x) +
+                                 k_shoulder - std::abs(side);
+          float const along_gap = (frame->half_length * big.transform->scale.z) +
+                                  k_shoulder - std::abs(along);
+          if (side_gap <= 0.0F || along_gap <= 0.0F) {
+            return;
+          }
+          bool const by_the_side = side_gap < along_gap;
+          float const limit = k_push_speed * delta_time;
+          float const out_side =
+              by_the_side ? std::copysign(std::min(side_gap, limit), side) : 0.0F;
+          float const out_along =
+              by_the_side ? 0.0F : std::copysign(std::min(along_gap, limit), along);
+          QVector3D const clear(
+              man.transform->position.x + (out_side * cosine) + (out_along * sine),
+              0.0F,
+              man.transform->position.z - (out_side * sine) + (out_along * cosine));
+          if (Walkability::can_stand(clear, man.profile)) {
+            man.transform->position.x = clear.x();
+            man.transform->position.z = clear.z();
+          }
+        });
+  }
+}
+
 } // namespace
 
 void BodyContactSystem::run(Engine::Core::SystemContext& context) {
@@ -496,6 +585,8 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
 
   resolve_duel_standoffs(
       world, services.owners, entries, bodies, commander_slots, m_diagnostics);
+  keep_led_commander_outside_frames(
+      world, entries, bodies, commander_slots, delta_time);
 }
 
 auto BodyContactSystem::access() const -> Engine::Core::SystemAccess {

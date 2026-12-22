@@ -108,6 +108,7 @@ void MissionViewModel::clear() {
   set_overrun(0, 0);
   set_optional({});
   set_convoy({});
+  set_errands({});
   set_watch({});
   if (m_stages.isEmpty() && m_markers.isEmpty() && m_active_index < 0) {
     return;
@@ -131,6 +132,13 @@ void MissionViewModel::set_convoy(const QVariantMap& convoy) {
   if (m_convoy != convoy) {
     m_convoy = convoy;
     emit convoy_changed();
+  }
+}
+
+void MissionViewModel::set_errands(const QVariantList& errands) {
+  if (m_errands != errands) {
+    m_errands = errands;
+    emit errands_changed();
   }
 }
 

@@ -71,6 +71,7 @@ enum class CombatRole : std::uint8_t {
 
   case SpawnType::Sheep:
   case SpawnType::Wolf:
+  case SpawnType::Monkey:
     return CombatRole::Wildlife;
   }
 

@@ -8,24 +8,74 @@
 #include <cmath>
 #include <cstdint>
 #include <deque>
+#include <memory>
 #include <numbers>
 #include <string>
+#include <vector>
 
 #include "render/creature/humanoid/asset/bind_skeleton.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/equipment/attachment_builder.h"
+#include "render/equipment/equipment_archetype_helpers.h"
 #include "render/equipment/equipment_cache_key.h"
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/weapons/shield_anchor.h"
 #include "render/frame/render_archetype.h"
 #include "render/geom/primitives.h"
+#include "render/geom/shared_geometry_cache.h"
 #include "render/geom/transforms.h"
 
 namespace Render::GL {
 
 using Render::Geom::cylinder_between;
 using Render::Geom::sphere_at;
+
+auto create_shield_grip(float x, float depth, float slope) -> std::unique_ptr<Mesh> {
+  // A leather-wrapped bar bends forward outside the knuckles. Flare
+  // both ends against the back of the board in the same draw as the bar.
+  struct Ring {
+    QVector3D centre;
+    float radius;
+  };
+  std::array<Ring, 8> const rings{{
+      {{-x, 0.0F, depth}, 0.021F},
+      {{-x + 0.014F * slope, 0.0F, depth - 0.014F}, 0.014F},
+      {{-0.073F, 0.0F, 0.014F}, 0.012F},
+      {{-0.055F, 0.0F, 0.0F}, 0.012F},
+      {{0.055F, 0.0F, 0.0F}, 0.012F},
+      {{0.073F, 0.0F, 0.014F}, 0.012F},
+      {{x - 0.014F * slope, 0.0F, depth - 0.014F}, 0.014F},
+      {{x, 0.0F, depth}, 0.021F},
+  }};
+  constexpr unsigned int sides = 8U;
+  std::vector<Vertex> vertices;
+  std::vector<unsigned int> indices;
+  vertices.reserve(rings.size() * sides);
+  indices.reserve((rings.size() - 1) * sides * 6);
+  constexpr QVector3D up{0.0F, 1.0F, 0.0F};
+  for (unsigned int i = 0; i < rings.size(); ++i) {
+    auto const& prev = rings[i > 0 ? i - 1 : i];
+    auto const& next = rings[i + 1 < rings.size() ? i + 1 : i];
+    auto const side =
+        QVector3D::crossProduct(next.centre - prev.centre, up).normalized();
+    for (unsigned int j = 0; j < sides; ++j) {
+      float const u = static_cast<float>(j) / sides;
+      float const angle = 2.0F * std::numbers::pi_v<float> * u;
+      auto const n = up * std::cos(angle) + side * std::sin(angle);
+      auto const p = rings[i].centre + rings[i].radius * n;
+      vertices.push_back({{p.x(), p.y(), p.z()},
+                          {n.x(), n.y(), n.z()},
+                          {u, static_cast<float>(i) / (rings.size() - 1)}});
+      if (i > 0) {
+        auto const a = (i - 1) * sides + j;
+        auto const b = (i - 1) * sides + (j + 1) % sides;
+        indices.insert(indices.end(), {a, b, a + sides, b, b + sides, a + sides});
+      }
+    }
+  }
+  return std::make_unique<Mesh>(vertices, indices);
+}
 
 namespace {
 
@@ -61,6 +111,8 @@ auto quantize_shield_value(float value) -> int {
   return equipment_key(value);
 }
 
+constexpr QVector3D k_grip_centre{0.0F, -0.02F, -0.065F};
+
 auto shield_center_local(const ShieldRenderConfig& config) -> QVector3D {
   static_cast<void>(config);
   return {};
@@ -91,10 +143,9 @@ auto shield_archetype(const ShieldRenderConfig& config) -> const RenderArchetype
   float const shield_width = base_extent;
   float const shield_height = base_extent * config.shield_aspect;
   float const min_extent = std::min(shield_width, shield_height);
-  float const plate_half = 0.0025F;
+  constexpr float plate_half = 0.0025F;
   float const plate_full = plate_half * 2.0F;
 
-  QVector3D const grip_center_local{0.0F, -0.02F, 0.0F};
   QVector3D const shield_center = shield_center_local(config);
 
   RenderArchetypeBuilder builder{
@@ -127,7 +178,8 @@ auto shield_archetype(const ShieldRenderConfig& config) -> const RenderArchetype
     QMatrix4x4 dome_shell;
     dome_shell.translate(shield_center);
     dome_shell.scale(shield_width * 0.985F, shield_height * 0.985F, dome);
-    builder.add_palette_mesh(get_unit_sphere(),
+    // Only the front is domed. A complete ellipsoid would enclose the fist.
+    builder.add_palette_mesh(shield_dome_mesh(),
                              dome_shell,
                              k_shield_slot,
                              nullptr,
@@ -249,11 +301,13 @@ auto shield_archetype(const ShieldRenderConfig& config) -> const RenderArchetype
         config.material_id);
   }
 
+  QMatrix4x4 grip;
+  grip.translate(k_grip_centre);
   builder.add_palette_mesh(
-      get_unit_cylinder(),
-      cylinder_between(grip_center_local + QVector3D(-0.035F, 0.0F, 0.012F),
-                       grip_center_local + QVector3D(0.035F, 0.0F, 0.012F),
-                       0.010F),
+      SharedGeometryCache::instance().get_or_build(
+          geometry_key("equipment/shield/grip"),
+          [] { return create_shield_grip(0.096F, -k_grip_centre.z() - plate_half); }),
+      grip,
       k_grip_slot,
       nullptr,
       1.0F,
@@ -293,12 +347,8 @@ auto shield_basis_transform(const QMatrix4x4& parent,
   return parent * attachment_frame_transform(shield_frame);
 }
 
-auto shield_local_pose(const ShieldRenderConfig& config) -> QMatrix4x4 {
-  QMatrix4x4 pose;
-  pose.translate(shield_center_local(config));
-  pose.rotate(90.0F, 0.0F, 1.0F, 0.0F);
-  pose.translate(-shield_center_local(config));
-  return pose;
+auto shield_local_pose() -> QMatrix4x4 {
+  return shield_pose_at_grip(k_grip_centre);
 }
 
 } // namespace
@@ -332,7 +382,7 @@ void ShieldRenderer::submit(const ShieldRenderConfig& m_config,
   append_equipment_archetype(batch,
                              shield_archetype(m_config),
                              shield_basis_transform(ctx.model, shield_frame) *
-                                 pose_adjustment * shield_local_pose(m_config),
+                                 pose_adjustment * shield_local_pose(),
                              palette_slots);
 }
 
@@ -365,9 +415,9 @@ auto shield_make_static_attachment(const ShieldRenderConfig& config,
       .socket_bone_index = static_cast<std::uint16_t>(k_bone),
       .bind_bone_transform = bind_bone,
       .bind_socket_transform = bind_socket,
-      .mesh_from_socket =
-          bind_left_shield_pose_calibration() * shield_local_pose(config),
+      .mesh_from_socket = bind_left_shield_pose_calibration() * shield_local_pose(),
   });
+  spec.grip = Render::Creature::AttachmentGrip::Crossbar;
   spec.palette_role_remap[k_shield_slot] = base_role_byte;
   spec.palette_role_remap[k_back_slot] = static_cast<std::uint8_t>(base_role_byte + 1U);
   spec.palette_role_remap[k_trim_slot] = static_cast<std::uint8_t>(base_role_byte + 2U);
@@ -376,6 +426,7 @@ auto shield_make_static_attachment(const ShieldRenderConfig& config,
   spec.palette_role_remap[k_metal_slot] =
       static_cast<std::uint8_t>(base_role_byte + 4U);
   spec.palette_role_remap[k_grip_slot] = static_cast<std::uint8_t>(base_role_byte + 5U);
+  polish_metal_slots(spec, {k_metal_slot});
   return spec;
 }
 

@@ -15,6 +15,7 @@
 #include "../map/map_definition.h"
 #include "../units/factory.h"
 #include "../units/spawn_type.h"
+#include "../units/wildlife_unit.h"
 #include "wildlife_rng.h"
 #include "wildlife_system.h"
 #include "wildlife_terrain_probe.h"
@@ -84,10 +85,9 @@ void WildlifeSpawner::configure(const WildlifeSettings& settings,
 }
 
 void WildlifeSpawner::plan_groups(const WildlifeSettings& settings) {
-  const std::array<Species, 2> ground_species{{Species::Sheep, Species::Wolf}};
-  for (Species const species : ground_species) {
+  for (Species const species : k_all_species) {
     const auto& config = settings.for_species(species);
-    if (!config.enabled || config.group_count <= 0) {
+    if (!is_ground_species(species) || !config.enabled || config.group_count <= 0) {
       continue;
     }
     for (int index = 0; index < config.group_count; ++index) {
@@ -171,8 +171,8 @@ auto WildlifeSpawner::spawn_member(Engine::Core::World& world,
   params.position =
       QVector3D(spawn_x, terrain.ground_height(spawn_x, spawn_z), spawn_z);
   params.player_id = Game::Core::NEUTRAL_OWNER_ID;
-  params.spawn_type = group.species == Species::Wolf ? Game::Units::SpawnType::Wolf
-                                                     : Game::Units::SpawnType::Sheep;
+  params.spawn_type =
+      Game::Units::spawn_typeFromTroopType(Game::Units::wildlife_troop(group.species));
   params.rotation_y = random_range(group.rng_state, 0.0F, 360.0F);
   params.ai_controlled = false;
   params.is_initial_spawn = false;

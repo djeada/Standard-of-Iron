@@ -51,9 +51,9 @@ The ElevenLabs renders were generated under a licence held by the project author
 
 | Licence | Files |
 | --- | ---: |
-| CC0 1.0 | 122 |
+| CC0 1.0 | 125 |
 | ElevenLabs licence held by the project author; commercial use permitted | 66 |
-| Own work (MIT) | 58 |
+| Own work (MIT) | 63 |
 | CC Public Domain Mark 1.0 | 22 |
 | Public Domain Mark 1.0 | 11 |
 | Public domain | 9 |
@@ -232,8 +232,8 @@ The ElevenLabs renders were generated under a licence held by the project author
 | --- | --- | --- |
 | `ability_refused.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'Metal, Clang, Dull, Quiet' | CC0 1.0 |
 | `aftermath_battlefield.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
-| `armour_hit_01.ogg` | Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here. | Proprietary -- supplied by the project owner |
-| `armour_hit_02.ogg` | Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here. | Proprietary -- supplied by the project owner |
+| `armour_hit_01.ogg` | Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here; retoned by `tools/audio_field/soften_hits.py` | Proprietary -- supplied by the project owner |
+| `armour_hit_02.ogg` | Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here; retoned by `tools/audio_field/soften_hits.py` | Proprietary -- supplied by the project owner |
 | `army_march_dirt_mass.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FOOTSTEPS, 'MCU_Running, Rocky Road'; TDC FOOTSTEPS, 'MCU_Footsteps, On Grass' | CC0 1.0 |
 | `army_retreat_panic.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
 | `arrow_impact_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WOOD, 'CU_Board Drop 03'; TDC WOOD, 'CU_Board Drop 04'; TDC WOOD, 'CU_Board Drop 05' | CC0 1.0 |
@@ -243,10 +243,10 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `arrows_overhead_dark.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC SWOOSHES, 'CU_Swishes, Big, Low' | CC0 1.0 |
 | `battlefield_crowd_chaos.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
 | `battlefield_distant_mass_01.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
-| `blade_clash_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings' | CC0 1.0 |
-| `blade_clash_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings' | CC0 1.0 |
-| `blade_clash_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings' | CC0 1.0 |
-| `blade_clash_04.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings' | CC0 1.0 |
+| `blade_clash_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
+| `blade_clash_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
+| `blade_clash_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
+| `blade_clash_04.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
 | `bow_draw_creak.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC WOOD, 'CU_Floorboard, Creak' | CC0 1.0 |
 | `bow_full_draw_seat.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'CU_Bolt, Drop'; TDC WOOD, 'CU_Floorboard, Creak' | CC0 1.0 |
 | `bow_hold_strain.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC WOOD, 'CU_Ship, Creaking, Sound Design' | CC0 1.0 |
@@ -259,7 +259,7 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `elephant_trumpet_charge.ogg` | ElevenLabs render `Charge_of_the_War_Elephant`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 | `elephant_trumpet_panic.ogg` | ElevenLabs render `Distressed_War_Elephant`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 | `fireball_impact.ogg` | ElevenLabs render `Flame_Hit`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
-| `gladius_shield_impacts_close.ogg` | Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here. | Proprietary -- supplied by the project owner |
+| `gladius_shield_impacts_close.ogg` | Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here; retoned by `tools/audio_field/soften_hits.py` | Proprietary -- supplied by the project owner |
 | `guard_break.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC WOOD, 'CU_Stick, Small, Breaks, X3'; TDC METAL, 'Metal, Clang, Thin 01' | CC0 1.0 |
 | `guard_raise.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC METAL, 'CU_Bolt, Drop' | CC0 1.0 |
 | `heal_bind_wound.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CLOTH, 'CU_Baseball Mitt, Velcro, Slow' | CC0 1.0 |
@@ -283,7 +283,7 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `second_wind.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC METAL, 'Metal, Clang, Thin 01' | CC0 1.0 |
 | `shield_bash.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'Metal, Clang 01'; TDC CLOTH, 'CU_Glove Slap' | CC0 1.0 |
 | `shield_bash_v2.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'Metal, Clang 01'; TDC CLOTH, 'CU_Glove Slap' | CC0 1.0 |
-| `shield_block.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'Metal, Clang, Thin 01'; TDC FIGHT, 'CU_Boxing Glove Hits' | CC0 1.0 |
+| `shield_block.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'Metal, Clang, Thin 01'; TDC FIGHT, 'CU_Boxing Glove Hits'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
 | `siege_launch.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC WOOD, 'CU_Ship, Creaking, Sound Design'; TDC SWOOSHES, 'CU_Rope, Twirling Swishes'; TDC WOOD, 'CU_Stick, Small, Breaks, X3' | CC0 1.0 |
 | `soldiers_victory_cheer.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
 | `spear_impact_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WOOD, 'CU_Board Drop 01'; TDC WOOD, 'CU_Board Drop 02' | CC0 1.0 |
@@ -293,10 +293,15 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `stone_impact_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC ROCKS, 'CU_Small Stones, Kicked, X4' | CC0 1.0 |
 | `stone_impact_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC ROCKS, 'CU_Small Stones, Kicked, X4' | CC0 1.0 |
 | `stone_impact_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC ROCKS, 'CU_Small Stones, Kicked, X4' | CC0 1.0 |
-| `sword_hit_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits' | CC0 1.0 |
-| `sword_hit_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits' | CC0 1.0 |
-| `sword_hit_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits' | CC0 1.0 |
-| `sword_hit_04.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits' | CC0 1.0 |
+| `sword_hit_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
+| `sword_hit_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
+| `sword_hit_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
+| `sword_hit_04.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'CU_Sword, Hits'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
+| `thunderbolt_cast.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `combat.thunderbolt_cast` | Own work (MIT) |
+| `thunderbolt_cast_v2.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `combat.thunderbolt_cast` | Own work (MIT) |
+| `thunderbolt_strike.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `combat.thunderbolt_strike` | Own work (MIT) |
+| `thunderbolt_strike_v2.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `combat.thunderbolt_strike` | Own work (MIT) |
+| `thunderbolt_strike_v3.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `combat.thunderbolt_strike` | Own work (MIT) |
 | `vanguard_rush.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
 
 ### `sfx/economy/`
@@ -305,6 +310,9 @@ The ElevenLabs renders were generated under a licence held by the project author
 | --- | --- | --- |
 | `gather_success.ogg` | ElevenLabs render `Ancient_Gathering`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 | `income_tick.ogg` | ElevenLabs render `Economy_Income_Tick`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
+| `income_tick_02.ogg` | The Designer's Choice UCS Collection - OBJECTS, 'OBJCoin-Samsung Galaxy Smartphone, CU_Nickel, Drop, Spin 01', by Nicholas A. Judy | CC0 1.0 |
+| `income_tick_03.ogg` | The Designer's Choice UCS Collection - OBJECTS, 'OBJCoin-Samsung Galaxy Smartphone, CU_Quarter, Drop, Spin 01', by Nicholas A. Judy | CC0 1.0 |
+| `income_tick_04.ogg` | The Designer's Choice UCS Collection - OBJECTS, 'OBJCoin-Samsung Galaxy Smartphone, CU_Quarter, Drop, Spin 03', by Nicholas A. Judy | CC0 1.0 |
 
 ### `sfx/movement/`
 

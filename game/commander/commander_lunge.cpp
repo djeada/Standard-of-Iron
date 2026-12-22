@@ -10,6 +10,7 @@
 #include "game/core/world.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/duel_spacing.h"
+#include "game/systems/rigid_bodies.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 
 namespace Game::Commander {
@@ -30,6 +31,8 @@ struct StrikeTarget {
   float distance{0.0F};
 
   float stop_distance{0.0F};
+  // It has a side to stop at, and is too big to be stepped round in a stroke.
+  bool solid{false};
 };
 
 auto resolve_strike_target(Engine::Core::World& world,
@@ -67,11 +70,17 @@ auto resolve_strike_target(Engine::Core::World& world,
     stop_distance =
         Game::Systems::DuelSpacing::standoff_between(commander, *target).preferred;
   }
+  QVector3D const here(
+      transform.position.x, transform.position.y, transform.position.z);
+  float const clear = Game::Systems::first_rigid_body_intersection_fraction(
+      &world, here, here + QVector3D(to_x, 0.0F, to_z), CommanderMotor::body_radius());
+  stop_distance = std::max(stop_distance, distance * (1.0F - clear));
   return {.valid = true,
           .dir_x = to_x / distance,
           .dir_z = to_z / distance,
           .distance = distance,
-          .stop_distance = stop_distance};
+          .stop_distance = stop_distance,
+          .solid = clear < 1.0F};
 }
 
 auto target_yaw_of(const StrikeTarget& target) -> float {
@@ -97,8 +106,25 @@ void steer_windup(StrikeCarry& carry,
   carry.aim_offset += std::clamp(desired - carry.aim_offset, -step, step);
 }
 
-auto strike_drive(float u) -> float {
-  return u * (2.0F - u);
+auto strike_drive(float u, bool targeted) -> float {
+  // Assisted strikes need their early closing speed to get the traced
+  // weapon into reach before the contact window.
+  if (targeted) {
+    return u * (2.0F - u);
+  }
+  // Accelerate out of the windup, then brake into contact. Integrating a
+  // trapezoidal speed profile keeps the authored distance at every tick rate.
+  constexpr float push = 0.15F;
+  constexpr float brake = 0.20F;
+  constexpr float peak = 1.0F / (1.0F - 0.5F * (push + brake));
+  if (u < push) {
+    return peak * u * u / (2.0F * push);
+  }
+  if (u > 1.0F - brake) {
+    float const remaining = 1.0F - u;
+    return 1.0F - peak * remaining * remaining / (2.0F * brake);
+  }
+  return peak * (u - 0.5F * push);
 }
 
 struct LungeProgress {
@@ -119,9 +145,10 @@ auto lunge_progress(const Engine::Core::RpgCommanderActionComponent& action,
   auto const recoil = timing.window(State::Recover);
   float const now = action.normalized_action_time;
   float const previous = std::min(action.previous_normalized_action_time, now);
-  float const before = strike_drive(drive.progress(previous));
+  bool const targeted = action.active_target_id != 0;
+  float const before = strike_drive(drive.progress(previous), targeted);
   return {.before = before,
-          .advanced = strike_drive(drive.progress(now)) - before,
+          .advanced = strike_drive(drive.progress(now), targeted) - before,
           .recoil_advanced = recoil.progress(now) - recoil.progress(previous)};
 }
 
@@ -190,13 +217,22 @@ void drive_lunge(StrikeCarry& carry,
     if (gap > remaining_authored) {
       step += std::min(gap - remaining_authored, k_strike_max_gap_close) * advanced;
     }
-    carry.requested += step;
     float const allowed = std::min(step, std::max(0.0F, gap));
-    lateral_step = lunge_step.steps_round_its_man
+    // He pulls up at the side of a machine; it does not throw him back.
+    carry.requested += target.solid ? allowed : step;
+    lateral_step = lunge_step.steps_round_its_man && !target.solid
                        ? (step - allowed) * k_strike_circle_share
                        : 0.0F;
     step = allowed;
   } else {
+    // Locomotion already moved the body this tick. Count the part of
+    // that stride along the attack toward the drive, leaving lateral and
+    // retreating motion alone. Only an obstruction should cause recoil.
+    auto const& stride = move_body.motor.last_result();
+    if (stride.source == CommanderDisplacementSource::Walk) {
+      float const along = dir_x * stride.velocity.x() + dir_z * stride.velocity.z();
+      step = std::max(0.0F, step - std::max(0.0F, along) * move_body.dt);
+    }
     carry.requested += step;
   }
   if (step <= 1.0e-5F && lateral_step <= 1.0e-5F) {

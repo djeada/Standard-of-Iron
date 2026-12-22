@@ -221,6 +221,15 @@ auto doctrine_intent(const AIContext& context)
   if (name == "siege_escort") {
     return ArmyFormationIntent::SiegeEscort;
   }
+  if (name == "triplex_acies") {
+    return ArmyFormationIntent::TriplexAcies;
+  }
+  if (name == "elephant_screen") {
+    return ArmyFormationIntent::ElephantScreen;
+  }
+  if (name == "convex_crescent") {
+    return ArmyFormationIntent::ConvexCrescent;
+  }
   if (name == "faction_default") {
     return ArmyFormationIntent::FactionDefault;
   }
@@ -247,6 +256,9 @@ auto battle_order_intent(const AISnapshot& snapshot, const AIContext& context)
   int cavalry = 0;
   int elephants = 0;
   for (const auto& unit : snapshot.friendly_units) {
+    if (unit.is_building || (unit.max_health > 0 && unit.health <= 0)) {
+      continue;
+    }
     if (unit.spawn_type == SpawnType::Elephant) {
       ++elephants;
     } else if (Game::Units::is_cavalry(unit.spawn_type)) {
@@ -278,6 +290,28 @@ auto battle_order_intent(const AISnapshot& snapshot, const AIContext& context)
   return std::nullopt;
 }
 
+auto count_friendly_fighters(const AISnapshot& snapshot) -> int {
+  int count = 0;
+  for (const auto& unit : snapshot.friendly_units) {
+    if (!unit.is_building && unit.health > 0 &&
+        unit.spawn_type != Game::Units::SpawnType::Builder &&
+        unit.spawn_type != Game::Units::SpawnType::Civilian) {
+      ++count;
+    }
+  }
+  return count;
+}
+
+auto count_visible_enemy_fighters(const AISnapshot& snapshot) -> int {
+  int count = 0;
+  for (const auto& enemy : snapshot.visible_enemies) {
+    if (!enemy.is_building && enemy.health > 0) {
+      ++count;
+    }
+  }
+  return count;
+}
+
 } // namespace
 
 auto select_ai_intent(const AISnapshot& snapshot,
@@ -293,21 +327,48 @@ auto select_ai_intent(const AISnapshot& snapshot,
   if (defensive_posture) {
     return ArmyFormationIntent::Defensive;
   }
-  if (const auto authored = doctrine_intent(context)) {
+
+  const auto authored = doctrine_intent(context);
+
+  // Opportunistic encirclement when decisively outnumbering an enemy line
+  // (unless the commander strictly prefers a defensive shield wall).
+  if (authored != ArmyFormationIntent::Defensive) {
+    const int friendly = count_friendly_fighters(snapshot);
+    const int enemies = count_visible_enemy_fighters(snapshot);
+    if (enemies > 0 && friendly >= enemies * 2 && friendly >= 6) {
+      return ArmyFormationIntent::Encirclement;
+    }
+  }
+
+  // Situational faction battle orders (e.g. ElephantScreen when elephants are
+  // present, TriplexAcies for heavy Roman infantry) upgrade generic field
+  // intents while preserving defensive/column/wedge doctrines.
+  if (field_battle) {
+    const bool allows_battle_order = !authored.has_value() ||
+                                     *authored == ArmyFormationIntent::FactionDefault ||
+                                     *authored == ArmyFormationIntent::TriplexAcies ||
+                                     *authored == ArmyFormationIntent::ConvexCrescent ||
+                                     *authored == ArmyFormationIntent::ElephantScreen;
+    if (allows_battle_order) {
+      if (const auto order = battle_order_intent(snapshot, context)) {
+        return *order;
+      }
+      if (authored.has_value() && (*authored == ArmyFormationIntent::TriplexAcies ||
+                                   *authored == ArmyFormationIntent::ConvexCrescent ||
+                                   *authored == ArmyFormationIntent::ElephantScreen)) {
+        // Not enough elephants/cavalry/infantry yet for the signature battle
+        // order: fall back smoothly to Assault/Line instead of an awkward shape.
+        return context.strategy_config.personality.aggression > 0.6F
+                   ? ArmyFormationIntent::Assault
+                   : ArmyFormationIntent::Line;
+      }
+    }
+  }
+
+  if (authored.has_value()) {
     return *authored;
   }
 
-  auto const friendly = static_cast<int>(snapshot.friendly_units.size());
-  auto const enemies = static_cast<int>(snapshot.visible_enemies.size());
-  if (enemies > 0 && friendly >= enemies * 2 && friendly >= 6) {
-    return ArmyFormationIntent::Encirclement;
-  }
-
-  if (field_battle) {
-    if (const auto order = battle_order_intent(snapshot, context)) {
-      return *order;
-    }
-  }
   if (context.strategy_config.personality.aggression > 0.6F) {
     return ArmyFormationIntent::Assault;
   }

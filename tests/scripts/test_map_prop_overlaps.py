@@ -287,6 +287,22 @@ class StructureTest(unittest.TestCase):
         self.assertEqual(on_paving("statue", True), [])
         self.assertEqual(on_paving("statue", False), ["road"])
         self.assertEqual(on_paving("tent", True), ["road"])
+        self.assertEqual(on_paving("palm_tree", True), [])
+        self.assertEqual(on_paving("palm_tree", False), ["road"])
+
+    def test_stalls_and_a_fountain_stand_in_the_open_of_a_square(self):
+        def on_paving(style, plaza):
+            road = {"start": [-10, 0], "end": [10, 0], "width": 10, "plaza": plaza}
+            market = {"type": "marketplace", "id": "m", "x": 0, "z": 0}
+            if style:
+                market["style"] = style
+            return kinds(world(roads=[road], structures=[market]))
+
+        self.assertEqual(on_paving("stalls", True), [])
+        self.assertEqual(on_paving("fountain", True), [])
+        self.assertEqual(on_paving("fountain", False), ["road"])
+        self.assertEqual(on_paving("", True), ["road"])
+        self.assertEqual(on_paving("portico", True), ["road"])
 
 
 class ReportTest(unittest.TestCase):

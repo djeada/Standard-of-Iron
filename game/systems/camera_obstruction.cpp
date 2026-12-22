@@ -37,9 +37,15 @@ struct PropOccluder {
   bool stem{false};
   const BuildingFootprint* roof{nullptr};
 
-  [[nodiscard]] auto height_at(const QVector3D& point) const -> float {
-    return roof == nullptr ? top_y
-                           : top_y + building_roof_height(*roof, point.x(), point.z());
+  // Under an arcade the lens has the open walk, not the roof above it, but
+  // only beside the man: it does not go in between the columns without him.
+  [[nodiscard]] auto height_at(const QVector3D& point, bool walk_open) const -> float {
+    if (roof == nullptr) {
+      return top_y;
+    }
+    return top_y + (walk_open ? building_height_at_level(
+                                    *roof, point.x(), point.z(), point.y() - top_y)
+                              : building_roof_height(*roof, point.x(), point.z()));
   }
 };
 
@@ -205,6 +211,14 @@ auto prop_entry_fraction(const PropOccluder& occluder,
                          float radius) -> float {
   QVector3D const delta = eye - pivot;
   LocalSegment const local = to_local(occluder, pivot, delta);
+  // The lens may come as close to a face as the man himself stands to it:
+  // shoulder to a wall, the view slides along it and does not fold up.
+  float const stand_off =
+      std::hypot(std::max(std::abs(local.start_x) - occluder.half_x, 0.0F),
+                 std::max(std::abs(local.start_z) - occluder.half_z, 0.0F));
+  if (stand_off > 0.0F) {
+    radius = std::min(radius, stand_off * 0.9F);
+  }
   float const half_x = occluder.half_x + radius;
   float const half_z = occluder.half_z + radius;
 
@@ -213,26 +227,30 @@ auto prop_entry_fraction(const PropOccluder& occluder,
   if (!span.has_value()) {
     return 1.0F;
   }
+  // At arm's length the pivot may be inside the lens padding. The
+  // camera is still free to pull back away from the face.
+  if ((std::abs(local.start_x) > occluder.half_x &&
+       local.start_x * local.delta_x > 0.0F) ||
+      (std::abs(local.start_z) > occluder.half_z &&
+       local.start_z * local.delta_z > 0.0F)) {
+    return 1.0F;
+  }
   // Sample only the part inside the facade. A pitched roof can meet the
   // boom at its ridge even with a clear view over both eaves.
   if (occluder.roof != nullptr) {
-    // At arm's length the pivot may be inside the lens padding. The
-    // camera is still free to pull back away from the face.
-    if ((std::abs(local.start_x) > occluder.half_x &&
-         local.start_x * local.delta_x > 0.0F) ||
-        (std::abs(local.start_z) > occluder.half_z &&
-         local.start_z * local.delta_z > 0.0F)) {
-      return 1.0F;
-    }
     constexpr float k_probe_spacing = 0.08F;
     float const distance = delta.length() * (span->exit - span->enter);
     int const count =
         std::max(1, static_cast<int>(std::ceil(distance / k_probe_spacing)));
+    bool const walk_open =
+        body_box_of(*occluder.roof).overlap_depth(pivot.x(), pivot.z(), 0.0F) >= 0.0F &&
+        is_under_building_roof(
+            *occluder.roof, pivot.x(), pivot.z(), pivot.y() - occluder.top_y);
     for (int i = 0; i <= count; ++i) {
       float const t = std::lerp(
           span->enter, span->exit, static_cast<float>(i) / static_cast<float>(count));
       auto const point = pivot + delta * t;
-      if (point.y() <= occluder.height_at(point) + radius) {
+      if (point.y() <= occluder.height_at(point, walk_open) + radius) {
         return t;
       }
     }
@@ -275,7 +293,7 @@ auto overlaps(const PropOccluder& occluder,
               const QVector3D& point,
               const LocalPoint& local,
               float radius) -> bool {
-  return point.y() <= occluder.height_at(point) &&
+  return point.y() <= occluder.height_at(point, true) &&
          std::abs(local.x) < occluder.half_x + radius &&
          std::abs(local.z) < occluder.half_z + radius;
 }
@@ -299,15 +317,16 @@ auto gate_tower_occluders(const BuildingFootprint& gate,
                           const Game::Map::TerrainService& terrain)
     -> std::array<PropOccluder, 2> {
   std::array<PropOccluder, 2> towers{};
-  auto const bodies = gate_tower_bodies(gate);
-  for (std::size_t side = 0; side < bodies.size(); ++side) {
+  auto const masses = gate_masses(gate);
+  for (std::size_t side = 0; side < towers.size(); ++side) {
     PropOccluder& tower = towers[side];
-    tower.x = bodies[side].center_x;
-    tower.z = bodies[side].center_z;
-    tower.half_x = bodies[side].half_x;
-    tower.half_z = bodies[side].half_z;
-    tower.top_y = terrain.resolve_surface_world_y(tower.x, tower.z, 0.0F, 0.0F) +
-                  WallWalk::k_gate_crest_height;
+    auto const& mass = masses[side];
+    tower.x = mass.box.center_x;
+    tower.z = mass.box.center_z;
+    tower.half_x = mass.box.half_x;
+    tower.half_z = mass.box.half_z;
+    tower.top_y =
+        terrain.resolve_surface_world_y(tower.x, tower.z, 0.0F, 0.0F) + mass.top;
     tower.bounding_radius = std::hypot(tower.half_x, tower.half_z);
   }
   return towers;
@@ -393,6 +412,38 @@ auto has_building_heights(const CameraObstructionField& field) -> bool {
 
 } // namespace
 
+auto camera_ceiling_over(const CameraObstructionField& field,
+                         const QVector3D& point) -> std::optional<float> {
+  std::optional<float> ceiling;
+  if (field.buildings == nullptr || field.terrain == nullptr ||
+      !field.terrain->is_initialized()) {
+    return ceiling;
+  }
+  constexpr float k_seam = 0.06F;
+  field.buildings->for_each_building_blocker_in_region(
+      point.x() - k_seam,
+      point.x() + k_seam,
+      point.z() - k_seam,
+      point.z() + k_seam,
+      [&](const BuildingFootprint& building) {
+        if (building.roof.arcade <= 0.0F ||
+            body_box_of(building).overlap_depth(point.x(), point.z(), k_seam) < 0.0F) {
+          return;
+        }
+        float const foundation = field.terrain->resolve_surface_world_y(
+            building.center_x, building.center_z, 0.0F, 0.0F);
+        if (!is_under_building_roof(
+                building, point.x(), point.z(), point.y() - foundation)) {
+          return;
+        }
+        float const lid =
+            foundation + std::min(building.roof.arcade_ceiling,
+                                  building_roof_height(building, point.x(), point.z()));
+        ceiling = ceiling ? std::min(*ceiling, lid) : lid;
+      });
+  return ceiling;
+}
+
 auto building_clear_fraction(const CameraObstructionField& field,
                              const QVector3D& pivot,
                              const QVector3D& eye) -> float {
@@ -477,7 +528,7 @@ auto camera_body_clearance(const CameraObstructionField& field,
   }
 
   auto measure = [&](const PropOccluder& occluder) {
-    if (point.y() > occluder.height_at(point) ||
+    if (point.y() > occluder.height_at(point, true) ||
         (occluder.roof == nullptr && occluder.top_y <= field.see_over_below_y)) {
       return;
     }

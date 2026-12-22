@@ -9,8 +9,7 @@
 #include "render/creature/elephant/elephant_spec.h"
 #include "render/creature/horse/horse_spec.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
-#include "render/creature/wildlife/sheep_spec.h"
-#include "render/creature/wildlife/wolf_spec.h"
+#include "render/creature/wildlife/wildlife_breed.h"
 #include "render/entity/ballista_renderer.h"
 #include "render/entity/barracks_renderer.h"
 #include "render/entity/building_archetype_catalog.h"
@@ -53,8 +52,7 @@
 #include "render/entity/supply_wagon_renderer.h"
 #include "render/entity/temple_renderer.h"
 #include "render/entity/wall_renderer.h"
-#include "render/entity/wildlife/sheep_renderer.h"
-#include "render/entity/wildlife/wolf_renderer.h"
+#include "render/entity/wildlife/wildlife_renderer.h"
 #include "render/frame/frame_submitter.h"
 
 namespace Render::GL {
@@ -161,8 +159,7 @@ void register_built_in_entity_renderers(EntityRendererRegistry& registry) {
 
   Render::Horse::initialize_horse_asset();
   Render::Elephant::initialize_elephant_asset();
-  Render::Wildlife::initialize_sheep_asset();
-  Render::Wildlife::initialize_wolf_asset();
+  Render::Wildlife::initialize_wildlife_assets();
 
   register_skirmisher_renderers(registry);
   Roman::register_archer_renderer(registry);
@@ -222,8 +219,7 @@ void register_built_in_entity_renderers(EntityRendererRegistry& registry) {
   register_nation_building_renderers(registry);
   register_farm_renderer(registry);
 
-  Wildlife::register_sheep_renderer(registry);
-  Wildlife::register_wolf_renderer(registry);
+  Wildlife::register_wildlife_renderers(registry);
 }
 
 void register_humanoid_renderer(EntityRendererRegistry& registry,

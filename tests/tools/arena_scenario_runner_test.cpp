@@ -612,6 +612,28 @@ TEST(ArenaScenarioRunnerTest, SpawnsNamedGroupsAndUsesProductionAttackCommandSha
   }
 }
 
+TEST(ArenaScenarioRunnerTest, PromotionPreservesMeasuredMeleeDamage) {
+  for (int const damage : {0, 10}) {
+    Engine::Core::World world;
+    auto scenario = minimal_definition();
+    scenario.expectations = {
+        {Arena::ArenaExpectationKind::GroupHealthReduced, QStringLiteral("blue")}};
+    scenario.expectations.front().threshold = 10.0F;
+    Arena::ArenaScenarioRunner runner(world, make_entity_host(world), scenario);
+    ASSERT_TRUE(runner.start());
+    auto const id = runner.group_entities(QStringLiteral("blue")).front();
+    auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    ASSERT_NE(unit, nullptr);
+    unit->max_health = 115;
+    unit->health = damage == 0 ? 115 : 104;
+    while (!runner.finished()) {
+      runner.update(0.1F);
+    }
+    EXPECT_EQ(runner.report().passed(), damage > 0)
+        << runner.report().summary().toStdString();
+  }
+}
+
 TEST(ArenaScenarioRunnerTest, RenderProbeRejectsAliveSoldierWithFallenSubmittedBody) {
   Engine::Core::World world;
   auto scenario = minimal_definition();

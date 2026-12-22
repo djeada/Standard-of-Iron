@@ -259,6 +259,7 @@ void RockfallSystem::stage_hill_caches() {
 }
 
 void RockfallSystem::configure(const Game::Map::MapDefinition& map_definition) {
+  m_claiming_opening_positions = true;
   m_traps.clear();
   m_boulders.clear();
   m_dust.clear();
@@ -583,7 +584,7 @@ void RockfallSystem::update_claim(Engine::Core::World& world, RuntimeTrap& trap)
   trap.owner_id = challenger;
   trap.ai_dwell = 0.0F;
   trap.warned_owner = false;
-  if (!m_services.owners.is_ai(challenger)) {
+  if (!m_claiming_opening_positions && !m_services.owners.is_ai(challenger)) {
     announce_to(challenger,
                 QCoreApplication::translate(
                     "RockfallSystem",
@@ -977,6 +978,7 @@ void RockfallSystem::update(Engine::Core::World* world, float delta_time) {
         }
       }
     }
+    m_claiming_opening_positions = false;
 
     int const substeps =
         std::max(1, static_cast<int>(std::ceil(dt / k_max_substep - 1.0e-4F)));
@@ -1154,6 +1156,7 @@ auto RockfallSystem::serialize_state() const -> QJsonObject {
 }
 
 void RockfallSystem::restore_state(const QJsonObject& state) {
+  m_claiming_opening_positions = false;
   for (const auto value : state.value(QStringLiteral("traps")).toArray()) {
     auto const obj = value.toObject();
     QString const id = obj.value(QStringLiteral("id")).toString();

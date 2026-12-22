@@ -117,6 +117,22 @@ change. Both faces are OFL-licensed.
 The game is translated into eight languages, including Arabic, which lays the
 interface out right to left. Components must not assume that left comes first.
 
+## HUD icons
+
+Use `Design.IronHudIcon` for orders and counters. It draws a command-gold
+silhouette in a 20-pixel square at the default interface scale. Buttons keep
+their own hit areas. The top bar wraps its counters when it runs out of room.
+Small inline costs use `Design.Metrics.iconCost`.
+
+The PNGs in `assets/visuals/icons` are transparent 48 × 48 exports. The HUD
+drawings come from `ui/icon_art.cpp`, and the unit and building silhouettes
+come from `tools/icon_export/unit_marks.cpp`. To regenerate them, run
+
+```sh
+cmake --build build --target icon_export
+build/bin/icon_export assets/visuals/icons
+```
+
 ## The camera
 
 The RTS camera has nine controls, and one file, `ui/qml/CameraGuide.qml`,
@@ -127,7 +143,7 @@ Camera tab):
 | ------------ | ------------------------------------------- |
 | Edge scroll  | push the cursor into a screen edge          |
 | Keyboard pan | arrow keys or WASD; Shift for a double step |
-| Drag pan     | hold the right mouse button and drag        |
+| Drag pan     | hold the middle mouse button and drag       |
 | Zoom         | mouse wheel, or PgUp / PgDown               |
 | Rotate       | Q / E                                       |
 | Tilt         | Ctrl+Up / Ctrl+Down                         |

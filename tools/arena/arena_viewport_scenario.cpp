@@ -731,7 +731,8 @@ auto ArenaViewport::register_scenario_owners(
         Game::Systems::OwnerType::Neutral) {
       owners.register_owner_with_id(
           owner_team.owner_id,
-          Game::Systems::OwnerType::AI,
+          owner_team.led_by_ai ? Game::Systems::OwnerType::AI
+                               : Game::Systems::OwnerType::Player,
           QStringLiteral("Arena Ally %1").arg(owner_team.owner_id).toStdString());
     }
     owners.set_owner_team(owner_team.owner_id, owner_team.team_id);
@@ -817,6 +818,9 @@ auto ArenaViewport::spawn_scenario_group_entity(const Arena::ArenaScenarioGroup&
     }
     if (group.health_override > 0) {
       unit->health = std::min(group.health_override, std::max(1, unit->max_health));
+    }
+    if (group.rank > 0) {
+      unit->rank = group.rank;
     }
   }
   if (entity != nullptr &&
@@ -932,11 +936,14 @@ auto ArenaViewport::scenario_group_samples(const Arena::Promo::GroupExport& sele
       if (transform == nullptr) {
         continue;
       }
-      sample.units.push_back(Arena::Promo::UnitSample{entity_id,
-                                                      QVector3D(transform->position.x,
-                                                                transform->position.y,
-                                                                transform->position.z),
-                                                      transform->rotation.y});
+      auto const* unit = m_world->try_get<Engine::Core::UnitComponent>(entity_id);
+      sample.units.push_back(Arena::Promo::UnitSample{
+          .id = entity_id,
+          .position = QVector3D(
+              transform->position.x, transform->position.y, transform->position.z),
+          .yaw_degrees = transform->rotation.y,
+          .health = unit != nullptr ? unit->health : 0,
+          .max_health = unit != nullptr ? unit->max_health : 0});
     }
     samples.push_back(std::move(sample));
   }

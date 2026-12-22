@@ -43,6 +43,8 @@ auto projectile_kind_to_string(Game::Systems::ProjectileKind kind) -> QString {
   switch (kind) {
   case Game::Systems::ProjectileKind::Fireball:
     return "fireball";
+  case Game::Systems::ProjectileKind::Thunderbolt:
+    return "thunderbolt";
   case Game::Systems::ProjectileKind::CursedArrow:
     return "cursed_arrow";
   case Game::Systems::ProjectileKind::Stone:
@@ -57,6 +59,9 @@ auto projectile_kind_from_string(const QString& value)
     -> Game::Systems::ProjectileKind {
   if (value == "fireball") {
     return Game::Systems::ProjectileKind::Fireball;
+  }
+  if (value == "thunderbolt") {
+    return Game::Systems::ProjectileKind::Thunderbolt;
   }
   if (value == "cursed_arrow") {
     return Game::Systems::ProjectileKind::CursedArrow;

@@ -32,7 +32,6 @@ Item {
     readonly property bool plan_valid: options.plan_valid !== undefined ? options.plan_valid : false
     readonly property bool single_unit: options.single_unit === true
     readonly property string unit_label: options.unit_label !== undefined ? options.unit_label : ""
-    readonly property bool right_drag_gesture: options.gesture === "right_drag"
     readonly property real facing_degrees: options.facing_degrees !== undefined ? options.facing_degrees : 0
     readonly property bool facing_explicit: options.facing_explicit === true
 
@@ -99,11 +98,6 @@ Item {
     }
 
     function gesture_hint() {
-        if (right_drag_gesture) {
-            if (single_unit)
-                return qsTr("Drag to face the unit · Release to move it") + "\n" + qsTr("Wheel to turn · Esc to cancel");
-            return qsTr("1–0 to choose · Drag to face · Release to deploy") + "\n" + qsTr("Wheel to turn · Ctrl+wheel for depth · Esc to cancel");
-        }
         if (single_unit)
             return qsTr("Click to move or drag to set facing") + "\n" + qsTr("Wheel to turn · Right-click or Esc to cancel");
         return qsTr("Click to deploy or drag to set width and facing") + "\n" + qsTr("Wheel to turn · Ctrl+wheel for depth · Right-click or Esc to cancel");
@@ -583,7 +577,7 @@ Item {
 
                 Design.IronButton {
                     text: formationPanel.advanced_expanded ? qsTr("Hide fine tuning") : qsTr("Fine tuning")
-                    visible: !formationPanel.single_unit && !formationPanel.right_drag_gesture
+                    visible: !formationPanel.single_unit
                     width: parent.width
 
                     onClicked: formationPanel.advanced_expanded = !formationPanel.advanced_expanded
@@ -591,7 +585,7 @@ Item {
 
                 Column {
                     spacing: Design.Metrics.space4
-                    visible: formationPanel.advanced_expanded && !formationPanel.single_unit && !formationPanel.right_drag_gesture
+                    visible: formationPanel.advanced_expanded && !formationPanel.single_unit
                     width: parent.width
 
                     FormationOptionRow {

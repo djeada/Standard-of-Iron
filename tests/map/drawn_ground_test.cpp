@@ -3,9 +3,11 @@
 #include <QVector3D>
 
 #include <gtest/gtest.h>
+#include <set>
 #include <vector>
 
 #include "game/core/component_structures.h"
+#include "game/core/wall_walk_geometry.h"
 #include "game/map/map_definition.h"
 #include "game/map/shoreline.h"
 #include "game/map/terrain.h"
@@ -14,6 +16,8 @@
 #include "game/systems/nation_id.h"
 #include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
+#include "game/units/building_body.h"
+#include "game/visuals/town_layout.h"
 
 namespace {
 
@@ -189,9 +193,9 @@ TEST_F(DrawnGroundTest, TheRoofTurnsWithTheHouseAndLeavesTheStreetBlockedForOrde
   registry.register_building(91U, "home", 0.0F, 2.0F, 1, 90.0F);
   EXPECT_GT(LedGround::contact(0.0F, 2.0F, k_body, 0.0F).depth, 0.0F);
   EXPECT_FALSE(LedGround::ledge_height(0.0F, 2.0F, k_body, 0.0F, 1.0F));
-  auto const ridge = LedGround::ledge_height(0.0F, 2.0F, k_body, 0.0F, 3.0F);
+  auto const ridge = LedGround::ledge_height(0.0F, 2.0F, k_body, 0.0F, 4.0F);
   ASSERT_TRUE(ridge);
-  EXPECT_NEAR(*ridge, 2.445F, 0.01F);
+  EXPECT_NEAR(*ridge, 3.26F, 0.01F);
   EXPECT_FLOAT_EQ(LedGround::contact(1.0F, 2.0F, k_body, *ridge).support, *ridge);
   float const eave = LedGround::contact(0.0F, 3.5F, k_body, *ridge).support;
   EXPECT_LT(eave, *ridge - 0.4F);
@@ -235,11 +239,80 @@ TEST_F(DrawnGroundTest, AFlatTenementAndAWarehouseHaveDistinctLandings) {
   registry.register_building(93U, "marketplace", 10.0F, 0.0F, 1, 0.0F, &lot);
   auto const quay = LedGround::contact(10.0F, 1.0F, k_body, 0.0F);
   EXPECT_FLOAT_EQ(quay.depth, 0.0F);
-  EXPECT_FLOAT_EQ(quay.support, 0.15F);
+  EXPECT_FLOAT_EQ(quay.support, 0.2F);
   EXPECT_GT(LedGround::contact(10.0F, -1.0F, k_body, quay.support).depth, 0.0F);
   auto const shed = LedGround::ledge_height(10.0F, -1.0F, k_body, quay.support, 2.0F);
   ASSERT_TRUE(shed);
-  EXPECT_NEAR(*shed, 1.575F, 0.01F);
+  EXPECT_NEAR(*shed, 2.1F, 0.01F);
+}
+
+TEST_F(DrawnGroundTest, AFarmIsOpenRowsAroundOneStore) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::Carthage;
+  registry.register_building(97U, "farm", 0.0F, 0.0F, 1, 0.0F, &lot);
+  EXPECT_LE(LedGround::contact(-3.0F, -3.0F, k_body, 0.0F).depth, 0.0F)
+      << "the rows of a field are walled off";
+  EXPECT_LE(LedGround::contact(0.0F, 6.9F, k_body, 0.0F).depth, 0.0F)
+      << "a knee-high boundary wall stops a man";
+  EXPECT_GT(LedGround::contact(3.57F, 4.86F, k_body, 0.0F).depth, 0.0F);
+  auto const store = LedGround::ledge_height(3.57F, 4.86F, k_body, 0.0F, 4.0F);
+  ASSERT_TRUE(store);
+  EXPECT_NEAR(*store, 2.4F, 0.05F);
+}
+
+TEST_F(DrawnGroundTest, AnArcadeIsWalkedUnderAndItsRoofWalkedOver) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::Carthage;
+  lot.visual_style = "portico";
+  registry.register_building(98U, "marketplace", 0.0F, 0.0F, 1, 0.0F, &lot);
+  auto const walk = LedGround::contact(0.0F, 1.6F, k_body, 0.0F);
+  EXPECT_FLOAT_EQ(walk.depth, 0.0F) << "the columns of a portico are a wall";
+  EXPECT_NEAR(walk.support, 0.16F, 0.01F);
+  EXPECT_TRUE(LedGround::under_roof(0.0F, 1.6F, 0.0F));
+  EXPECT_GT(LedGround::contact(0.0F, 0.6F, k_body, walk.support).depth, 0.0F)
+      << "the shops behind the walk are open air";
+
+  auto const roof = LedGround::ledge_height(0.0F, 1.6F, k_body, 0.0F, 6.0F);
+  ASSERT_TRUE(roof);
+  EXPECT_GT(*roof, 2.0F);
+  EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 1.6F, k_body, *roof).support, *roof);
+  EXPECT_FALSE(LedGround::under_roof(0.0F, 1.6F, *roof));
+
+  // A balcony storey over the walk is a floor of its own, not his ceiling.
+  EXPECT_FALSE(LedGround::under_roof(0.0F, 1.6F, 2.0F));
+
+  auto const state = registry.capture_checkpoint();
+  registry.clear();
+  ASSERT_TRUE(registry.restore_checkpoint(state));
+  EXPECT_TRUE(LedGround::under_roof(0.0F, 1.6F, 0.0F))
+      << "a loaded save walled the arcade up";
+  EXPECT_FALSE(LedGround::under_roof(0.0F, 1.6F, 2.0F));
+}
+
+TEST_F(DrawnGroundTest, APunicBarracksIsAKeepWithADonjonAndAGatehouse) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::Carthage;
+  registry.register_building(99U, "barracks", 0.0F, 0.0F, 1, 0.0F, &lot);
+  auto const at = [](float x, float z) {
+    return LedGround::ledge_height(x, z, k_body, 0.0F, 7.0F);
+  };
+  auto const keep = at(2.2F, 0.0F);
+  auto const donjon = at(0.0F, -2.0F);
+  auto const gatehouse = at(0.0F, 2.0F);
+  auto const court = at(2.5F, 2.5F);
+  ASSERT_TRUE(keep && donjon && gatehouse && court);
+  EXPECT_NEAR(*keep, 3.9F, 0.01F);
+  EXPECT_NEAR(*donjon, 5.56F, 0.01F);
+  EXPECT_NEAR(*gatehouse, 4.48F, 0.01F);
+  EXPECT_NEAR(*court, 0.44F, 0.01F);
+  EXPECT_GT(LedGround::contact(2.2F, 0.0F, k_body, 0.0F).depth, 0.0F);
+
+  // Held by the Iron Sepulcher it is one standing stone and nothing to climb.
+  registry.set_barracks_guise(99U, true, 0.0F);
+  EXPECT_FALSE(LedGround::ledge_height(0.0F, 0.0F, k_body, 0.0F, 7.0F));
 }
 
 TEST_F(DrawnGroundTest, CrestingOneWallCannotIgnoreItsNeighborOrGateTower) {
@@ -247,9 +320,183 @@ TEST_F(DrawnGroundTest, CrestingOneWallCannotIgnoreItsNeighborOrGateTower) {
   registry.register_building(94U, "wall_segment", 0.0F, 0.0F, 1);
   registry.register_building(95U, "wall_segment", 2.0F, 0.0F, 1);
   registry.register_building(96U, "wall_gate", 10.0F, 0.0F, 1);
-  EXPECT_GT(LedGround::contact(0.0F, 0.0F, k_body, 4.0F).depth, 0.0F);
-  EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 0.0F, k_body, 4.0F, 94U).depth, 0.0F);
-  EXPECT_GT(LedGround::contact(2.0F, 0.0F, k_body, 4.0F, 94U).depth, 0.0F);
-  EXPECT_FALSE(LedGround::ledge_height(13.5F, 0.0F, k_body, 0.0F, 8.0F, 96U));
+  EXPECT_GT(LedGround::contact(0.0F, 0.0F, k_body, 2.0F).depth, 0.0F);
+  EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 0.0F, k_body, 2.0F, 94U).depth, 0.0F);
+  EXPECT_GT(LedGround::contact(2.0F, 0.0F, k_body, 2.0F, 94U).depth, 0.0F);
+  // Above its crest a curtain wall is a floor of battlements, not a face.
+  auto const over = LedGround::contact(0.0F, 0.0F, k_body, 4.0F);
+  EXPECT_FLOAT_EQ(over.depth, 0.0F);
+  EXPECT_NEAR(over.support, Game::Systems::WallWalk::k_crest_height, 0.01F);
   EXPECT_FALSE(LedGround::ledge_height(60.0F, 0.0F, k_body, 0.0F, 8.0F));
+}
+
+TEST_F(DrawnGroundTest, AGateIsTwoTowersAndABridgeOverAnOpenRoad) {
+  namespace Walk = Game::Systems::WallWalk;
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent stone;
+  stone.visual_style = "masonry";
+  registry.register_building(96U, "wall_gate", 10.0F, 0.0F, 1, 0.0F, &stone);
+  float const tower_x = 10.0F + Walk::k_stone_gate.tower_offset;
+  // Beside the road, inside the drawn opening, there is no stone to stop him.
+  EXPECT_FLOAT_EQ(LedGround::contact(13.6F, 0.0F, k_body, 0.0F).depth, 0.0F);
+
+  // The road under the bridge is open, and the towers beside it are stone.
+  auto const road = LedGround::contact(10.0F, 0.0F, k_body, 0.0F);
+  EXPECT_FLOAT_EQ(road.depth, 0.0F);
+  EXPECT_FLOAT_EQ(road.support, LedGround::surface_height(10.0F, 0.0F));
+  EXPECT_GT(LedGround::contact(tower_x, 0.0F, k_body, 0.0F).depth, 0.0F);
+
+  // He can go up a tower, and the bridge between the two carries him.
+  auto const top = LedGround::ledge_height(tower_x, 0.0F, k_body, 0.0F, 8.0F);
+  ASSERT_TRUE(top);
+  EXPECT_NEAR(*top, Walk::k_stone_gate.tower_top, 0.01F);
+  auto const bridge =
+      LedGround::contact(10.0F, 0.0F, k_body, Walk::k_stone_gate.bridge_top);
+  EXPECT_FLOAT_EQ(bridge.depth, 0.0F);
+  EXPECT_NEAR(bridge.support, Walk::k_stone_gate.bridge_top, 0.01F);
+  EXPECT_GT(
+      LedGround::contact(tower_x, 0.0F, k_body, Walk::k_stone_gate.bridge_top).depth,
+      0.0F)
+      << "a tower stands above the bridge";
+
+  // A loaded save keeps the gate's heights.
+  auto const state = registry.capture_checkpoint();
+  registry.clear();
+  ASSERT_TRUE(registry.restore_checkpoint(state));
+  auto const again = LedGround::ledge_height(tower_x, 0.0F, k_body, 0.0F, 8.0F);
+  ASSERT_TRUE(again);
+  EXPECT_NEAR(*again, Walk::k_stone_gate.tower_top, 0.01F);
+}
+
+TEST_F(DrawnGroundTest, ARomanTempleHasAPorchToStandInAndAGableToClimb) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::RomanRepublic;
+  registry.register_building(90U, "temple", 0.0F, 0.0F, 1, 0.0F, &lot);
+  auto const podium = LedGround::ledge_height(-4.3F, 0.0F, k_body, 0.0F, 3.0F);
+  ASSERT_TRUE(podium);
+  EXPECT_NEAR(*podium, 1.62F, 0.03F);
+
+  // Between the columns he is under the roof, on the podium.
+  auto const porch = LedGround::contact(-2.0F, 0.0F, k_body, *podium);
+  EXPECT_FLOAT_EQ(porch.depth, 0.0F);
+  EXPECT_NEAR(porch.support, *podium, 0.01F);
+  EXPECT_TRUE(LedGround::under_roof(-2.0F, 0.0F, *podium));
+  EXPECT_GT(LedGround::contact(1.0F, 0.0F, k_body, *podium).depth, 0.0F)
+      << "the cella is a closed room";
+
+  auto const ridge = LedGround::ledge_height(1.0F, 0.0F, k_body, 0.0F, 12.0F);
+  auto const eave = LedGround::ledge_height(1.0F, 2.0F, k_body, 0.0F, 12.0F);
+  ASSERT_TRUE(ridge && eave);
+  EXPECT_NEAR(*ridge, 9.44F, 0.05F);
+  EXPECT_GT(*ridge, *eave + 0.8F) << "a gable is higher along its ridge";
+  EXPECT_FALSE(LedGround::under_roof(-2.0F, 0.0F, *ridge));
+}
+
+TEST_F(DrawnGroundTest, ARomanBarracksIsFourRoofsOnAPlatform) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::RomanRepublic;
+  registry.register_building(91U, "barracks", 0.0F, 0.0F, 1, 0.0F, &lot);
+  auto const at = [](float x, float z) {
+    return LedGround::ledge_height(x, z, k_body, 0.0F, 8.0F);
+  };
+  auto const yard = at(1.0F, 3.6F);
+  auto const range = at(0.7F, -1.5F);
+  auto const quarters = at(-2.7F, -0.7F);
+  auto const veranda = at(0.7F, 2.4F);
+  auto const tower = at(3.51F, -3.0F);
+  ASSERT_TRUE(yard && range && quarters && veranda && tower);
+  EXPECT_NEAR(*yard, 0.32F, 0.01F);
+  EXPECT_NEAR(*range, 4.12F, 0.06F);
+  EXPECT_NEAR(*quarters, 5.2F, 0.1F);
+  EXPECT_GT(*veranda, 2.4F);
+  EXPECT_LT(*veranda, 3.0F);
+  EXPECT_NEAR(*tower, 5.72F, 0.01F);
+  EXPECT_GT(LedGround::contact(0.7F, -1.5F, k_body, *yard).depth, 0.0F);
+}
+
+TEST_F(DrawnGroundTest, AMarketPitchIsBoothsOnOpenPaving) {
+  namespace Stalls = Game::Visuals::Town::StallsLot;
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::Carthage;
+  lot.visual_style = "stalls";
+  constexpr auto scale = Game::Units::building_spawn_scale("marketplace");
+  // Every way a pitch is laid out, wherever it happens to stand.
+  std::set<int> seen;
+  for (int step = 0; step < 80 && seen.size() < Stalls::k_variant_count; ++step) {
+    float const x = -20.0F + (0.5F * static_cast<float>(step));
+    int const variant = Stalls::visual_variant(x, 0.0F);
+    if (!seen.insert(variant).second) {
+      continue;
+    }
+    registry.clear();
+    registry.register_building(92U, "marketplace", x, 0.0F, 1, 0.0F, &lot);
+    float const pad = Stalls::k_ground * scale.vertical;
+    auto const corner = LedGround::contact(
+        x + (1.2F * scale.horizontal), 1.2F * scale.horizontal, k_body, 0.0F);
+    EXPECT_FLOAT_EQ(corner.depth, 0.0F) << "the open of a pitch is walled off";
+    EXPECT_NEAR(corner.support, pad, 0.01F);
+    auto const& pitch = Stalls::k_pitches[static_cast<std::size_t>(variant)];
+    for (int index = 0; index < pitch.booths; ++index) {
+      auto const& booth = pitch.booth[static_cast<std::size_t>(index)];
+      float const bx = x + (booth.x * scale.horizontal);
+      float const bz = booth.z * scale.horizontal;
+      EXPECT_GT(LedGround::contact(bx, bz, k_body, pad).depth, 0.0F)
+          << "he walked through a booth of layout " << variant;
+      auto const cloth = LedGround::ledge_height(bx, bz, k_body, pad, 3.0F);
+      ASSERT_TRUE(cloth);
+      EXPECT_NEAR(*cloth, Stalls::k_ridge * scale.vertical, 0.08F)
+          << "the tent of a booth is climbed to its ridge";
+    }
+  }
+  EXPECT_EQ(seen.size(), static_cast<std::size_t>(Stalls::k_variant_count));
+}
+
+TEST_F(DrawnGroundTest, AFountainIsABasinRoundItsBowl) {
+  namespace Fountain = Game::Visuals::Town::FountainLot;
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::Carthage;
+  lot.visual_style = "fountain";
+  registry.register_building(92U, "marketplace", 0.0F, 0.0F, 1, 0.0F, &lot);
+  constexpr auto scale = Game::Units::building_spawn_scale("marketplace");
+  float const steps = Fountain::k_step_top * scale.vertical;
+  float const rim = Fountain::k_basin_top * scale.vertical;
+  auto const walk = LedGround::contact(
+      (Fountain::k_basin_half + 0.2F) * scale.horizontal, 0.0F, 0.1F, 0.0F);
+  EXPECT_FLOAT_EQ(walk.depth, 0.0F) << "the steps of a fountain are a wall";
+  EXPECT_NEAR(walk.support, steps, 0.01F);
+  // He stands in the basin, and the bowl over it is out of his reach.
+  auto const wade = LedGround::contact(
+      (Fountain::k_basin_half - 0.2F) * scale.horizontal, 0.0F, 0.1F, rim);
+  EXPECT_FLOAT_EQ(wade.depth, 0.0F);
+  EXPECT_NEAR(wade.support, rim, 0.01F);
+  EXPECT_GT(LedGround::contact(0.0F, 0.0F, k_body, rim).depth, 0.0F);
+  auto const bowl = LedGround::ledge_height(0.0F, 0.0F, k_body, rim, 3.0F);
+  ASSERT_TRUE(bowl);
+  EXPECT_NEAR(*bowl, Fountain::k_bowl_top * scale.vertical, 0.01F);
+}
+
+TEST_F(DrawnGroundTest, ACampIsOpenGroundBetweenItsTents) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::Carthage;
+  registry.register_building(92U, "mercenary_camp", 0.0F, 0.0F, 1, 0.0F, &lot);
+  EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 0.35F, k_body, 0.0F).depth, 0.0F)
+      << "the fire at the heart of a camp is walled off";
+  EXPECT_GT(LedGround::contact(0.0F, -2.45F, k_body, 0.0F).depth, 0.0F);
+  auto const pavilion = LedGround::ledge_height(0.0F, -2.45F, k_body, 0.0F, 4.0F);
+  ASSERT_TRUE(pavilion);
+  EXPECT_NEAR(*pavilion, 2.55F, 0.05F);
+
+  registry.clear();
+  lot.original_nation_id = Game::Systems::NationID::RomanRepublic;
+  registry.register_building(93U, "castra", 0.0F, 0.0F, 1, 0.0F, &lot);
+  EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 3.6F, k_body, 0.0F).depth, 0.0F)
+      << "the gate of a castra is shut to its own commander";
+  EXPECT_GT(LedGround::contact(-3.4F, 0.0F, k_body, 0.0F).depth, 0.0F)
+      << "a palisade is no obstacle";
+  EXPECT_FLOAT_EQ(LedGround::contact(-1.0F, 1.0F, k_body, 0.0F).depth, 0.0F);
 }

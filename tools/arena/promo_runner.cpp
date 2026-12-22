@@ -424,6 +424,18 @@ auto brightest_sample(const QImage& frame) -> int {
   return peak;
 }
 
+struct FocusTrack {
+  QVector3D smoothed;
+  QVector3D last_raw;
+  QVector3D raw_velocity;
+  QVector3D velocity;
+  bool valid{false};
+
+  float pair_yaw{0.0F};
+  float pair_yaw_rate{0.0F};
+  bool pair_yaw_valid{false};
+};
+
 struct ShotResult {
   QString name;
   QString scenario;
@@ -654,6 +666,14 @@ private:
       m_failed = true;
       ++m_precheck_index;
       QTimer::singleShot(0, [this]() { begin_next_precheck(); });
+      return;
+    }
+    // An invalid scenario never starts, and its shots would film an empty field.
+    if (auto const errors = Arena::validate_scenario(*definition); !errors.empty()) {
+      qCritical().noquote()
+          << QStringLiteral("Promo scenario '%1' is invalid: %2 -- %3")
+                 .arg(scenario_id, errors.front().field, errors.front().message);
+      QCoreApplication::exit(2);
       return;
     }
 
@@ -1011,7 +1031,7 @@ private:
         1, static_cast<int>(std::lround(shot.duration_seconds / m_step_seconds)));
     m_frames_written = 0;
     m_black_frames_skipped = 0;
-    m_focus_valid = false;
+    m_focus = {};
     m_logged_framing = false;
     m_shot_active = true;
     m_shot_armed = false;
@@ -1147,11 +1167,11 @@ private:
     m_viewport.set_capture_variants(std::move(targets));
   }
 
-  [[nodiscard]] auto
-  place_camera(const Shot& shot,
-               const QVector3D& focus,
-               float shot_time,
-               std::optional<GroundFootprint>* footprint) -> QVector3D {
+  [[nodiscard]] auto place_camera(const Shot& shot,
+                                  const QVector3D& focus,
+                                  float shot_time,
+                                  std::optional<GroundFootprint>* footprint,
+                                  float turn = 0.0F) -> QVector3D {
     QVector3D target;
     if (shot.rig == Rig::Free) {
       const QVector3D anchor = focus + shot.focus.offset;
@@ -1177,6 +1197,7 @@ private:
     Pose pose = shot.interp == Interp::Spline
                     ? evaluate_spline(shot.keys, shot_time, shot.ends)
                     : evaluate(shot.keys, shot_time);
+    pose.yaw += turn;
     target = focus + shot.focus.offset + QVector3D(0.0F, pose.height, 0.0F);
     if (shot.shake > 0.0F) {
       target += shake_offset(m_frames_written, shot.shake);
@@ -1282,23 +1303,30 @@ private:
     if (shot.gameplay_camera || shot.flame_card) {
 
       m_viewport.clear_cinematic_view();
-      for (std::size_t slot = 0; slot < m_variants.size(); ++slot) {
-        m_viewport.set_capture_variant_lens(slot, m_viewport.cinematic_state());
-      }
-    } else {
-      const QVector3D focus = resolve_focus(shot);
-      const auto primary_lens = m_viewport.cinematic_state();
+      const auto chase_lens = m_viewport.cinematic_state();
+      std::optional<QVector3D> focus;
       for (std::size_t slot = 0; slot < m_variants.size(); ++slot) {
         const Shot& camera = shot.variants[m_variants[slot]->spec_index].camera;
-        (void)place_camera(camera, focus, shot_time, nullptr);
-        auto lens = m_viewport.cinematic_state();
-        lens.near_plane = camera.near_plane;
-        lens.ground_clearance = camera.ground_clearance;
-        lens.street_level = camera.street_level;
-        m_viewport.set_capture_variant_lens(slot, lens);
+        if (camera.gameplay_camera || shot.flame_card) {
+          m_viewport.set_capture_variant_lens(slot, chase_lens);
+          continue;
+        }
+        if (!focus.has_value()) {
+          focus = resolve_focus(camera, m_focus);
+        }
+        place_variant(slot, camera, *focus, shot_time);
+      }
+      m_viewport.set_cinematic_state(chase_lens);
+      m_viewport.clear_cinematic_view();
+    } else {
+      const QVector3D focus = resolve_focus(shot, m_focus);
+      const auto primary_lens = m_viewport.cinematic_state();
+      for (std::size_t slot = 0; slot < m_variants.size(); ++slot) {
+        place_variant(
+            slot, shot.variants[m_variants[slot]->spec_index].camera, focus, shot_time);
       }
       m_viewport.set_cinematic_state(primary_lens);
-      target = place_camera(shot, focus, shot_time, &footprint);
+      target = place_camera(shot, focus, shot_time, &footprint, m_focus.pair_yaw);
     }
 
     const bool in_window =
@@ -1391,7 +1419,7 @@ private:
                                .arg(QString::number(target.x(), 'f', 1),
                                     QString::number(target.y(), 'f', 1),
                                     QString::number(target.z(), 'f', 1),
-                                    m_focus_valid ? QStringLiteral("tracked")
+                                    m_focus.valid ? QStringLiteral("tracked")
                                                   : QStringLiteral("UNRESOLVED"))
                                .arg(stats.soldiers_rendered)
                                .arg(stats.soldiers_total)
@@ -1534,6 +1562,15 @@ private:
     }
   }
 
+  // What the player's commander is doing to whom, for the cut that follows.
+  [[nodiscard]] auto with_duel(QJsonObject frame) const -> QJsonObject {
+    auto const duel = m_viewport.duel_sample();
+    if (!duel.isEmpty()) {
+      frame.insert(QStringLiteral("duel"), duel);
+    }
+    return frame;
+  }
+
   void on_frame(const QImage& frame) {
     m_primary_wrote_frame = false;
     if (!m_shot_active || m_encoder == nullptr) {
@@ -1601,10 +1638,10 @@ private:
     }
     m_frame_groups = m_viewport.scenario_group_samples(current_shot().overlay_groups);
     write_terrain_once(current_shot());
-    m_track.write(
+    m_track.write(with_duel(
         camera_frame_json(frame_stamp(m_frames_written, m_spec.width, m_spec.height),
                           m_viewport.capture_camera(),
-                          m_frame_groups));
+                          m_frame_groups)));
     ++m_frames_written;
     m_last_frame = output;
     m_primary_wrote_frame = true;
@@ -1678,10 +1715,10 @@ private:
       recording.encoder.reset();
       return;
     }
-    recording.track.write(camera_frame_json(
+    recording.track.write(with_duel(camera_frame_json(
         frame_stamp(m_frames_written - 1, recording.width, recording.height),
         m_viewport.capture_camera(),
-        m_frame_groups));
+        m_frame_groups)));
     ++recording.frames_written;
     recording.last_frame = output;
   }
@@ -1719,7 +1756,51 @@ private:
         eye, eye + (direction * reach), fov, roll + wobble.roll);
   }
 
-  auto resolve_focus(const Shot& shot) -> QVector3D {
+  void place_variant(std::size_t slot,
+                     const Shot& camera,
+                     const QVector3D& focus,
+                     float shot_time) {
+    const bool own = camera.focus.own_subject;
+    const QVector3D watched =
+        own ? resolve_focus(camera, m_variants[slot]->focus) : focus;
+    (void)place_camera(camera,
+                       watched,
+                       shot_time,
+                       nullptr,
+                       own ? m_variants[slot]->focus.pair_yaw : m_focus.pair_yaw);
+    auto lens = m_viewport.cinematic_state();
+    lens.near_plane = camera.near_plane;
+    lens.ground_clearance = camera.ground_clearance;
+    lens.street_level = camera.street_level;
+    m_viewport.set_capture_variant_lens(slot, lens);
+  }
+
+  // Settles the camera's bearing on the line between two fighters. They swap
+  // sides in one step; the camera walks round to them instead of whipping.
+  void turn_with_pair(const QVector3D& line, float seconds, FocusTrack& track) const {
+    constexpr float k_standing_in_each_other = 0.35F;
+    constexpr float k_fastest_degrees_per_second = 34.0F;
+    if (std::hypot(line.x(), line.z()) < k_standing_in_each_other) {
+      return;
+    }
+    const float bearing = qRadiansToDegrees(std::atan2(line.x(), line.z()));
+    if (!track.pair_yaw_valid) {
+      track.pair_yaw = bearing;
+      track.pair_yaw_valid = true;
+      return;
+    }
+    const float omega = 2.0F / seconds;
+    const float away = std::remainder(bearing - track.pair_yaw, 360.0F);
+    const float dt = std::max(1e-4F, m_step_seconds);
+    track.pair_yaw_rate +=
+        ((away * omega * omega) - (2.0F * omega * track.pair_yaw_rate)) * dt;
+    track.pair_yaw_rate = std::clamp(track.pair_yaw_rate,
+                                     -k_fastest_degrees_per_second,
+                                     k_fastest_degrees_per_second);
+    track.pair_yaw += track.pair_yaw_rate * dt;
+  }
+
+  auto resolve_focus(const Shot& shot, FocusTrack& track) -> QVector3D {
     std::optional<QVector3D> raw;
     switch (shot.focus.mode) {
     case FocusMode::Point:
@@ -1733,6 +1814,9 @@ private:
       const auto second = m_viewport.scenario_group_center(shot.focus.second_group);
       if (first.has_value() && second.has_value()) {
         raw = (*first + *second) * 0.5F;
+        if (shot.focus.turn_with_pair > 0.0F) {
+          turn_with_pair(*first - *second, shot.focus.turn_with_pair, track);
+        }
       } else if (first.has_value()) {
         raw = first;
       } else {
@@ -1746,47 +1830,47 @@ private:
     case FocusMode::Battle:
       raw = m_viewport.scenario_battle_center(shot.focus.owner,
                                               shot.focus.engagement_radius);
-      if (!raw.has_value() && !m_focus_valid) {
+      if (!raw.has_value() && !track.valid) {
         raw = shot.focus.point;
       }
       break;
     case FocusMode::Army:
       raw = m_viewport.scenario_army_center(shot.focus.owner, shot.focus.home_radius);
-      if (!raw.has_value() && !m_focus_valid) {
+      if (!raw.has_value() && !track.valid) {
         raw = shot.focus.point;
       }
       break;
     }
 
     if (!raw.has_value()) {
-      return m_focus_valid ? m_smoothed_focus : QVector3D{};
+      return track.valid ? track.smoothed : QVector3D{};
     }
-    if (!m_focus_valid || shot.focus.smoothing <= 0.0F) {
-      m_smoothed_focus = *raw;
-      m_last_raw_focus = *raw;
-      m_raw_focus_velocity = {};
-      m_focus_velocity = {};
-      m_focus_valid = true;
-      return m_smoothed_focus;
+    if (!track.valid || shot.focus.smoothing <= 0.0F) {
+      track.smoothed = *raw;
+      track.last_raw = *raw;
+      track.raw_velocity = {};
+      track.velocity = {};
+      track.valid = true;
+      return track.smoothed;
     }
     const bool steady = shot.focus.spring || shot.focus.dead_zone > 0.0F ||
                         shot.focus.lead_seconds > 0.0F;
     if (steady) {
       const float dt = std::max(1e-4F, m_step_seconds);
-      const QVector3D measured = (*raw - m_last_raw_focus) / dt;
-      m_last_raw_focus = *raw;
+      const QVector3D measured = (*raw - track.last_raw) / dt;
+      track.last_raw = *raw;
       const float settle = 1.0F - std::exp(-dt / 0.6F);
-      m_raw_focus_velocity += (measured - m_raw_focus_velocity) * settle;
-      QVector3D desired = *raw + (m_raw_focus_velocity * shot.focus.lead_seconds);
+      track.raw_velocity += (measured - track.raw_velocity) * settle;
+      QVector3D desired = *raw + (track.raw_velocity * shot.focus.lead_seconds);
       if (shot.focus.dead_zone > 0.0F) {
-        QVector3D delta = desired - m_smoothed_focus;
+        QVector3D delta = desired - track.smoothed;
         delta.setY(0.0F);
         const float length = delta.length();
         if (length <= shot.focus.dead_zone) {
-          desired = QVector3D(m_smoothed_focus.x(), desired.y(), m_smoothed_focus.z());
+          desired = QVector3D(track.smoothed.x(), desired.y(), track.smoothed.z());
         } else {
           const QVector3D pulled =
-              m_smoothed_focus + (delta * ((length - shot.focus.dead_zone) / length));
+              track.smoothed + (delta * ((length - shot.focus.dead_zone) / length));
           desired = QVector3D(pulled.x(), desired.y(), pulled.z());
         }
       }
@@ -1796,16 +1880,16 @@ private:
       const float hoo = dt * oo;
       const float hhoo = dt * hoo;
       const float det = 1.0F / (f + hhoo);
-      const QVector3D previous = m_smoothed_focus;
-      m_smoothed_focus =
-          ((previous * f) + (m_focus_velocity * dt) + (desired * hhoo)) * det;
-      m_focus_velocity = (m_focus_velocity + ((desired - previous) * hoo)) * det;
-      return m_smoothed_focus;
+      const QVector3D previous = track.smoothed;
+      track.smoothed =
+          ((previous * f) + (track.velocity * dt) + (desired * hhoo)) * det;
+      track.velocity = (track.velocity + ((desired - previous) * hoo)) * det;
+      return track.smoothed;
     }
     const float blend =
         1.0F - std::exp(-m_step_seconds / std::max(0.01F, shot.focus.smoothing));
-    m_smoothed_focus += (*raw - m_smoothed_focus) * blend;
-    return m_smoothed_focus;
+    track.smoothed += (*raw - track.smoothed) * blend;
+    return track.smoothed;
   }
 
   void end_shot() {
@@ -2130,10 +2214,7 @@ private:
   int m_card_frames_target{0};
   bool m_card_active{false};
   QString m_clip_path;
-  QVector3D m_smoothed_focus;
-  QVector3D m_last_raw_focus;
-  QVector3D m_raw_focus_velocity;
-  QVector3D m_focus_velocity;
+  FocusTrack m_focus;
   std::size_t m_pass_index{0};
   std::size_t m_slot_index{0};
   int m_target_frames{0};
@@ -2144,7 +2225,6 @@ private:
   bool m_pass_active{false};
   bool m_shot_active{false};
   bool m_shot_armed{false};
-  bool m_focus_valid{false};
   bool m_logged_framing{false};
   struct PendingAudio {
     QString clip_path;
@@ -2164,6 +2244,7 @@ private:
     QString camera_path;
     std::unique_ptr<VideoEncoder> encoder;
     CameraTrackWriter track;
+    FocusTrack focus;
     int frames_written{0};
     std::optional<QImage> last_frame;
     std::optional<QImage> card;

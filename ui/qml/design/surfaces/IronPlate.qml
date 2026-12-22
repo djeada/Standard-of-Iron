@@ -95,6 +95,8 @@ Canvas {
     onGrainChanged: requestPaint()
     onFillOpacityChanged: requestPaint()
     onImageLoaded: requestPaint()
+    // A plate made while its panel was hidden has nothing painted yet.
+    onVisibleChanged: requestPaint()
     Component.onCompleted: {
         if (grainSource.length > 0)
             loadImage(grainSource);

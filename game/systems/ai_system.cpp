@@ -133,9 +133,11 @@ void AISystem::reinitialize() {
   m_update_count = 0;
   m_last_any_plea_at = -1.0e9F;
   m_latest_appeal_id = 0;
+  m_alliance = nullptr;
   m_command_filter.reset();
   m_completed_decision_count = 0;
   m_applied_command_count = 0;
+  m_refused_command_count = 0;
   m_decisions_over_wait_budget = 0;
   m_longest_decision_wait_us = 0;
   m_snapshot_build_count = 0;
@@ -228,14 +230,21 @@ auto AISystem::submit_decision_job(AIInstance& ai,
   }
   snapshot.pledges = ai.pledges;
   if (ai.context.strategy_config.posture == AI::AIPosture::Garrison) {
-    submit_effect(
-        world,
-        ai.context.player_id,
-        Game::Command::SetGarrisonLeash{
-            .x = snapshot.ward.x,
-            .z = snapshot.ward.z,
-            .half_x = snapshot.has_ward ? snapshot.ward.reach_half_x() : 0.0F,
-            .half_z = snapshot.has_ward ? snapshot.ward.reach_half_z() : 0.0F});
+    const float lx = snapshot.ward.x;
+    const float lz = snapshot.ward.z;
+    const float lhx = snapshot.has_ward ? snapshot.ward.reach_half_x() : 0.0F;
+    const float lhz = snapshot.has_ward ? snapshot.ward.reach_half_z() : 0.0F;
+    const auto& prev = ai.last_leash;
+    const bool changed =
+        !prev.sent || std::abs(prev.x - lx) > 0.25F || std::abs(prev.z - lz) > 0.25F ||
+        std::abs(prev.half_x - lhx) > 0.25F || std::abs(prev.half_z - lhz) > 0.25F;
+    if (changed) {
+      ai.last_leash = {.sent = true, .x = lx, .z = lz, .half_x = lhx, .half_z = lhz};
+      submit_effect(world,
+                    ai.context.player_id,
+                    Game::Command::SetGarrisonLeash{
+                        .x = lx, .z = lz, .half_x = lhx, .half_z = lhz});
+    }
   }
   ++m_snapshot_build_count;
 
@@ -400,7 +409,13 @@ AISystem::~AISystem() = default;
 void AISystem::set_ai_profile(int player_id, const AI::AIPlayerProfile& profile) {
   for (auto& ai : m_ai_instances) {
     if (ai.context.player_id == player_id) {
-      ai.context.strategy_config = AI::AIStrategyFactory::create_config(profile);
+      auto config = AI::AIStrategyFactory::create_config(profile);
+      ai.context.strategy_config = config;
+      if (ai.job_pending) {
+        ai.pending_strategy_config = std::move(config);
+      } else {
+        ai.pending_strategy_config.reset();
+      }
       break;
     }
   }
@@ -500,6 +515,7 @@ void AISystem::restore_state(const QJsonObject& state) {
     return;
   }
   sync_new_ai_owners();
+  m_command_filter.reset();
   m_update_count =
       static_cast<std::uint64_t>(state.value("update_count").toDouble(0.0));
   m_total_game_time = static_cast<float>(state.value("total_game_time").toDouble(0.0));
@@ -1151,6 +1167,10 @@ void AISystem::process_results(Engine::Core::World& world) {
       const auto* nation = ai.context.nation;
       ai.context = result.context;
       ai.context.nation = nation;
+      if (ai.pending_strategy_config.has_value()) {
+        ai.context.strategy_config = *ai.pending_strategy_config;
+        ai.pending_strategy_config.reset();
+      }
       merge_building_attacks(ai, ai.context);
       ai.unmerged_building_attacks.clear();
 

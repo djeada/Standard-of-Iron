@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "render/cache/static_attachment_spec.h"
+#include "render/equipment/helmets/headwear_mesh.h"
 #include "render/frame/palette.h"
 #include "render/frame/render_archetype.h"
 
@@ -14,15 +15,11 @@ namespace Render::GL {
 
 auto hair_bun_archetype() -> const RenderArchetype&;
 
-inline constexpr std::uint32_t k_hair_bun_role_count = 2;
-
-auto hair_bun_fill_role_colors(const HumanoidPalette& palette,
-                               QVector3D* out,
-                               std::size_t max) -> std::uint32_t;
-
 auto hair_bun_make_static_attachment(std::uint16_t socket_bone_index,
-                                     std::uint8_t base_role_byte,
                                      const QMatrix4x4& bind_palette_socket_bone)
+    -> Render::Creature::StaticAttachmentSpec;
+
+auto civilian_hair_attachment(GatheredHair style)
     -> Render::Creature::StaticAttachmentSpec;
 
 auto hair_crop_archetype() -> const RenderArchetype&;

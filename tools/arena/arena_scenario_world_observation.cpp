@@ -13,29 +13,14 @@ void ArenaScenarioRunner::Impl::record_animal(
   if (transform == nullptr) {
     return;
   }
-  auto const behavior_name = [&]() -> QString {
-    switch (wildlife.behavior) {
-    case Game::Wildlife::Behavior::Graze:
-      return QStringLiteral("graze");
-    case Game::Wildlife::Behavior::Flee:
-      return QStringLiteral("flee");
-    case Game::Wildlife::Behavior::Stalk:
-      return QStringLiteral("stalk");
-    case Game::Wildlife::Behavior::Roam:
-      return QStringLiteral("roam");
-    default:
-      return QStringLiteral("other");
-    }
-  }();
-
   TraceAnimal animal;
   animal.entity_id = entity.get_id();
   animal.position = vector_from_transform(*transform);
   animal.health = unit.health;
-  animal.species = wildlife.species == Game::Wildlife::Species::Wolf
-                       ? QStringLiteral("wolf")
-                       : QStringLiteral("sheep");
-  animal.behavior = behavior_name;
+  animal.species =
+      QString::fromLatin1(Game::Wildlife::species_name(wildlife.species).data());
+  animal.behavior =
+      QString::fromLatin1(Game::Wildlife::behavior_name(wildlife.behavior).data());
   animal.focus_id = wildlife.focus_id;
   animal.yaw = transform->rotation.y;
   animal.desired_yaw = transform->desired_yaw;

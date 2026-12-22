@@ -255,17 +255,22 @@ void CommanderControlController::update_camera_presentation(
   }
 }
 
-void CommanderControlController::preview_camera(Engine::Core::World& world,
+auto CommanderControlController::preview_camera(Engine::Core::World& world,
                                                 Engine::Core::EntityID commander_id,
                                                 Render::GL::Camera& camera,
-                                                float residual_seconds) {
+                                                float residual_seconds)
+    -> std::optional<Engine::Core::PresentationPose> {
   if (auto* commander = world.get_entity(commander_id)) {
     // Every preview starts from the same authoritative tick. Never replay a
     // footstep or advance the input ray, pose clock or camera springs here.
     auto rig = m_camera_rig;
     auto presentation = m_presentation;
     advance_camera(world, *commander, camera, rig, presentation, residual_seconds);
+    if (presentation.pose_valid()) {
+      return presentation.pose();
+    }
   }
+  return std::nullopt;
 }
 
 auto CommanderControlController::advance_camera(
@@ -293,6 +298,7 @@ auto CommanderControlController::advance_camera(
   feed.dodge_span = m_runtime->locomotion().dodge_span();
   feed.dodge_direction = m_runtime->locomotion().dodge_direction();
   feed.lock_target_position = m_runtime->targeting().locked_position(world);
+  feed.finishing_blow = m_finishing_blow;
 
   auto const pose = presentation.advance_pose(commander, *transform, dt);
   auto const inputs = App::Core::build_camera_inputs(world, commander, feed, pose);

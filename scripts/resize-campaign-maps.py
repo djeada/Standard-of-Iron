@@ -14,6 +14,8 @@ import math
 from pathlib import Path
 from typing import Any, Sequence
 
+import canonical_json
+
 MAPS = (
     (
         "assets/maps/map_crossing_rhone.json",
@@ -196,9 +198,7 @@ def process(
         f"{target}x{target} (x {scale_x:.3f}, z {scale_z:.3f})"
     )
     if write:
-        map_path.write_text(
-            json.dumps(map_definition, indent=2) + "\n", encoding="utf-8"
-        )
+        map_path.write_text(canonical_json.dumps(map_definition), encoding="utf-8")
         mission_path.write_text(
             json.dumps(mission_definition, indent=2) + "\n", encoding="utf-8"
         )

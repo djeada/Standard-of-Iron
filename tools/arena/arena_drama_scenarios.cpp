@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QProcessEnvironment>
 
+#include <array>
 #include <utility>
 
 #include "arena_scenario_builders.h"
@@ -79,14 +80,18 @@ auto parse_actor(const QJsonObject& obj) -> ArenaScenarioGroup {
       obj.value("troop").toString(QStringLiteral("swordsman")), troop);
   group.nation_id = parse_nation(obj);
   group.troop_type = troop;
-  group.owner_id = owner_for(group.nation_id);
+  group.owner_id = obj.value("owner").toInt(owner_for(group.nation_id));
+  group.commander_id = obj.value("commander").toString();
+  group.health_override = group.max_health_override = obj.value("health").toInt(0);
+  group.stamina_override = group.max_stamina_override =
+      static_cast<float>(obj.value("stamina").toDouble());
   group.count = obj.value("count").toInt(1);
   group.individuals_per_unit = obj.value("individuals").toInt(1);
   group.origin = point(obj.value("at")) - QVector3D(0.5F, 0.0F, 0.5F);
   group.spacing = obj.contains("spacing") ? point(obj.value("spacing"))
                                           : QVector3D(0.0F, 0.0F, 0.0F);
   group.facing_degrees = static_cast<float>(obj.value("facing").toDouble());
-  group.attacks_disabled = true;
+  group.attacks_disabled = !obj.value("fights").toBool(false);
   if (obj.contains("look")) {
     group.renderer_override = renderer_for(obj.value("look").toString());
   }
@@ -107,12 +112,52 @@ auto parse_building(const QJsonObject& obj) -> ArenaScenarioGroup {
   return building(obj.value("name").toString(),
                   type,
                   nation,
-                  owner_for(nation),
+                  obj.value("owner").toInt(owner_for(nation)),
                   obj.value("count").toInt(1),
                   point(obj.value("at")),
                   obj.contains("spacing") ? point(obj.value("spacing"))
                                           : QVector3D(4.5F, 0.0F, 0.0F),
                   static_cast<float>(obj.value("facing").toDouble()));
+}
+
+// What the stage's `player` does with his own hands, as a player would.
+auto parse_player_step(ArenaScenarioStep& step,
+                       const QString& action,
+                       const QJsonObject& obj) -> bool {
+  struct Verb {
+    const char* name;
+    Command command;
+  };
+  constexpr std::array<Verb, 10> k_verbs{{{"strike", Command::RpgPrimaryAttack},
+                                          {"heavy", Command::RpgHeavyAttack},
+                                          {"hold", Command::RpgAttackHold},
+                                          {"aim", Command::RpgAim},
+                                          {"guard", Command::RpgGuard},
+                                          {"dodge", Command::RpgDodge},
+                                          {"jump", Command::RpgJump},
+                                          {"special", Command::RpgSpecial},
+                                          {"lock", Command::RpgCycleLockOn},
+                                          {"move", Command::RpgMove}}};
+  for (auto const& verb : k_verbs) {
+    if (action != QLatin1String(verb.name)) {
+      continue;
+    }
+    step.command = verb.command;
+    step.target_group = obj.value("target").toString();
+    step.destination = point(obj.value("to"));
+    step.value = obj.value("run").toBool(false) ? 1 : 0;
+    if (obj.contains("yaw")) {
+      step.rpg_view_yaw_degrees = static_cast<float>(obj.value("yaw").toDouble());
+    }
+    if (obj.contains("pitch")) {
+      step.rpg_view_pitch_degrees = static_cast<float>(obj.value("pitch").toDouble());
+    }
+    if (obj.contains("toward")) {
+      step.rpg_heading_target = point(obj.value("toward"));
+    }
+    return true;
+  }
+  return false;
 }
 
 auto parse_step(const QJsonObject& obj) -> ArenaScenarioStep {
@@ -146,6 +191,14 @@ auto parse_step(const QJsonObject& obj) -> ArenaScenarioStep {
     }
   } else if (action == QLatin1String("stop")) {
     step.command = Command::Stop;
+  } else if (action == QLatin1String("attack")) {
+    step.command = Command::Attack;
+    step.target_group = obj.value("target").toString();
+  } else if (action == QLatin1String("health")) {
+    step.command = Command::SetHealth;
+    step.value = obj.value("value").toInt(1);
+  } else if (parse_player_step(step, action, obj)) {
+    step.enabled = obj.value("on").toBool(true);
   } else {
     step.command = Command::Hold;
   }
@@ -312,7 +365,8 @@ auto parse_stage(const QDir& dir,
   s.select_spawned_units = false;
   s.suppress_spawn_anchor = true;
   s.suppress_ui_overlays = true;
-  s.suppress_combat_dust = true;
+  // A scene that is a fight shows its sparks, dust and gathered magic.
+  s.suppress_combat_dust = !obj.value("hostile").toBool(false);
   s.force_full_creature_lod = true;
   s.collect_animation_diagnostics = false;
   s.graphics_quality = Render::GraphicsQuality::Ultra;
@@ -331,6 +385,13 @@ auto parse_stage(const QDir& dir,
   s.owner_teams = {{.owner_id = k_roman_owner, .team_id = 1},
                    {.owner_id = k_punic_owner, .team_id = 1},
                    {.owner_id = k_dead_owner, .team_id = 1}};
+  if (obj.value("hostile").toBool(false)) {
+    s.owner_teams = {{.owner_id = k_punic_owner, .team_id = 1, .led_by_ai = false},
+                     {.owner_id = k_roman_owner, .team_id = 2, .led_by_ai = false},
+                     {.owner_id = k_dead_owner, .team_id = 3, .led_by_ai = false}};
+  }
+  s.rpg_commander_group = obj.value("player").toString();
+  s.rpg_mode = !s.rpg_commander_group.isEmpty();
   for (QJsonValue const include : obj.value("include").toArray()) {
     apply_layer(s, read_json(dir.filePath(include.toString())));
   }

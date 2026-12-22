@@ -4,12 +4,14 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <span>
 
+#include "animation/bpat/bpat_reader.h"
 #include "animation/rig/humanoid_proportions.h"
 #include "animation/rig/side.h"
+#include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/runtime/pose_primitives.h"
+#include "render/creature/humanoid/schema/blend_profile.h"
 #include "render/creature/skeleton.h"
 
 namespace Render::Humanoid {
@@ -17,6 +19,10 @@ namespace Render::Humanoid {
 namespace {
 
 namespace Creature = Render::Creature;
+
+auto chest_origin(const Render::GL::HumanoidPose& pose) noexcept -> QVector3D {
+  return pose.pelvis_pos + (pose.neck_base - pose.pelvis_pos) * (1.0F / 3.0F);
+}
 
 struct HumanoidProviderContext {
   const Render::GL::HumanoidPose* pose{};
@@ -49,44 +55,6 @@ auto resolved_hand_axis(const Render::GL::HumanoidPose& pose,
     axis.normalize();
   }
   return axis;
-}
-
-auto shield_outward_hint(const Render::GL::HumanoidPose& pose,
-                         const QVector3D& pelvis,
-                         const QVector3D& neck_base) noexcept -> QVector3D {
-  if (!pose.shield_faces_outward) {
-    return {};
-  }
-  QVector3D const spine = neck_base - pelvis;
-  float const along = std::clamp(QVector3D::dotProduct(pose.hand_l - pelvis, spine) /
-                                     std::max(spine.lengthSquared(), 1.0e-6F),
-                                 0.0F,
-                                 1.0F);
-  QVector3D outward = pose.hand_l - (pelvis + spine * along);
-  outward.setY(0.0F);
-  if (outward.lengthSquared() < 1.0e-6F) {
-    return {};
-  }
-  outward.normalize();
-
-  constexpr float k_flank_heading = std::numbers::pi_v<float>;
-  constexpr float k_free_turn = std::numbers::pi_v<float> / 3.0F;
-  float turn = std::atan2(outward.z(), outward.x()) - k_flank_heading;
-  if (turn > std::numbers::pi_v<float>) {
-    turn -= 2.0F * std::numbers::pi_v<float>;
-  } else if (turn < -std::numbers::pi_v<float>) {
-    turn += 2.0F * std::numbers::pi_v<float>;
-  }
-  if (std::abs(turn) <= k_free_turn) {
-    return {};
-  }
-
-  float const excess = std::abs(turn) - k_free_turn;
-  constexpr float k_ease_angle = std::numbers::pi_v<float> / 9.0F;
-  float const t = std::clamp(excess / k_ease_angle, 0.0F, 1.0F);
-  float const eased = excess * t * (2.0F - t);
-  float const heading = k_flank_heading + std::copysign(eased, turn);
-  return {-std::cos(heading), 0.0F, -std::sin(heading)};
 }
 
 auto foot_up_axis(float pitch) noexcept -> QVector3D {
@@ -161,9 +129,7 @@ auto humanoid_provider(void* user,
     r.head = p->hand_l;
     r.tail = p->hand_l +
              resolved_hand_axis(*p, Render::GL::Side::Left, ctx->body_up) * 0.10F;
-    r.right_hint = p->shield_right_l.lengthSquared() > 1.0e-6F
-                       ? p->shield_right_l
-                       : shield_outward_hint(*p, ctx->pelvis, ctx->neck_base);
+    r.right_hint = p->shield_right_l;
     break;
   case HumanoidBone::ShoulderR:
     r.kind = Creature::BoneBasisKind::FromParent;
@@ -227,6 +193,87 @@ auto humanoid_provider(void* user,
 
 } // namespace
 
+void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
+                          std::span<Creature::Bpat::LocalBonePose> stride,
+                          float ground_delta) noexcept {
+  if (action.size() < k_bone_count || stride.size() < k_bone_count) {
+    return;
+  }
+  using Bone = HumanoidBone;
+  constexpr auto root = static_cast<std::size_t>(Bone::Root);
+  constexpr auto pelvis = static_cast<std::size_t>(Bone::Pelvis);
+  auto const body = action[root].matrix() * action[pelvis].matrix();
+  auto const walk = stride[root].matrix() * stride[pelvis].matrix();
+  auto const body_turn = action[root].rotation * action[pelvis].rotation;
+  auto const walk_turn = stride[root].rotation * stride[pelvis].rotation;
+
+  auto fit = [&](Bone thigh, Bone shin, Bone ankle, float side) {
+    auto const h = static_cast<std::size_t>(thigh);
+    auto const k = static_cast<std::size_t>(shin);
+    auto const f = static_cast<std::size_t>(ankle);
+    auto const hip = body.map(action[h].translation);
+    auto const upper = walk_turn * stride[h].rotation;
+    auto const lower = upper * stride[k].rotation;
+    auto const thigh_axis = upper.rotatedVector(stride[k].translation);
+    auto const shin_axis = lower.rotatedVector(stride[f].translation);
+    auto foot = walk.map(stride[h].translation) + thigh_axis + shin_axis;
+    foot.setY(foot.y() + ground_delta);
+
+    // Keep the stride's ankle height through a lunge. Shorten an unreachable
+    // step along the ground instead of stretching the shin or lifting a toe.
+    float const a = stride[k].translation.length();
+    float const b = stride[f].translation.length();
+    float const reach = 0.995F * (a + b);
+    auto const offset = foot - hip;
+    if (offset.lengthSquared() > reach * reach) {
+      float const height = std::clamp(offset.y(), -reach, reach);
+      float const radius = std::sqrt(std::max(0.0F, reach * reach - height * height));
+      foot = hip + QVector3D(offset.x(), 0.0F, offset.z()).normalized() * radius;
+      foot.setY(hip.y() + height);
+    }
+    auto const knee =
+        PosePrimitives::solve_knee_ik(hip,
+                                      foot,
+                                      {.upper_leg_len = a,
+                                       .lower_leg_len = b,
+                                       .bend_preference = {side * 0.12F, 0.0F, 1.0F}});
+
+    // Carry the gait's ankle pitch and leg roll over to the solved chain.
+    auto const thigh_turn = QQuaternion::rotationTo(thigh_axis, knee - hip) * upper;
+    auto const shin_turn = QQuaternion::rotationTo(shin_axis, foot - knee) * lower;
+    stride[h].translation = action[h].translation;
+    stride[h].rotation = body_turn.conjugated() * thigh_turn;
+    stride[k].rotation = thigh_turn.conjugated() * shin_turn;
+    stride[f].rotation = shin_turn.conjugated() * lower * stride[f].rotation;
+  };
+  fit(Bone::HipL, Bone::KneeL, Bone::FootL, -1.0F);
+  fit(Bone::HipR, Bone::KneeR, Bone::FootR, 1.0F);
+}
+
+void constrain_shoulders(Render::GL::HumanoidPose& pose) noexcept {
+  auto const bind_offset = [](HumanoidBone shoulder) {
+    auto const bind = humanoid_bind_palette();
+    return bind[static_cast<std::size_t>(HumanoidBone::Chest)].inverted().map(
+        bind[static_cast<std::size_t>(shoulder)].column(3).toVector3D());
+  };
+  static const auto left = bind_offset(HumanoidBone::ShoulderL);
+  static const auto right = bind_offset(HumanoidBone::ShoulderR);
+  auto const chest = Creature::make_bone_basis(
+      chest_origin(pose), pose.neck_base, pose.shoulder_r - pose.shoulder_l);
+  auto const anchor_l = chest.map(left);
+  auto const anchor_r = chest.map(right);
+  auto const delta_l = pose.shoulder_l - anchor_l;
+  auto const delta_r = pose.shoulder_r - anchor_r;
+  // Keep the shrug and reach inside the shoulder cap. Scaling both offsets
+  // together preserves the authored turn used to orient the chest.
+  constexpr float k_travel = 0.4F * Render::GL::HumanProportions::UPPER_ARM_R;
+  float const travel = std::max(delta_l.length(), delta_r.length());
+  if (travel > k_travel) {
+    pose.shoulder_l = anchor_l + delta_l * (k_travel / travel);
+    pose.shoulder_r = anchor_r + delta_r * (k_travel / travel);
+  }
+}
+
 void evaluate_skeleton(const Render::GL::HumanoidPose& pose,
                        const QVector3D& right_axis,
                        BonePalette& out_palette) noexcept {
@@ -235,7 +282,7 @@ void evaluate_skeleton(const Render::GL::HumanoidPose& pose,
   ctx.pelvis = pose.pelvis_pos;
   ctx.neck_base = pose.neck_base;
   ctx.head = pose.head_pos;
-  ctx.spine_tail = ctx.pelvis + (ctx.neck_base - ctx.pelvis) * (1.0F / 3.0F);
+  ctx.spine_tail = chest_origin(pose);
   ctx.body_up = ctx.neck_base - ctx.pelvis;
   if (ctx.body_up.lengthSquared() < 1.0e-8F) {
     ctx.body_up = QVector3D(0.0F, 1.0F, 0.0F);

@@ -711,8 +711,8 @@ TestCase {
             verify(art !== null, type);
             tryCompare(art, "status", Image.Ready);
             compare(art.source.toString(), Icons.unit(type, data.nation).toString());
-            compare(art.sourceSize.width, 105);
-            compare(art.sourceSize.height, 105);
+            compare(art.sourceSize.width, 48);
+            compare(art.sourceSize.height, 48);
             compare(art.fillMode, Image.PreserveAspectFit);
             compare(art.paintedWidth, A11y.scaled(40));
             compare(art.paintedHeight, art.paintedWidth);

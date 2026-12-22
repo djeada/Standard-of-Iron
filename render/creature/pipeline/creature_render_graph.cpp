@@ -83,6 +83,7 @@ auto creature_lod_config(CreatureKind kind) noexcept -> CreatureLodConfig {
   case CreatureKind::Horse:
   case CreatureKind::Sheep:
   case CreatureKind::Wolf:
+  case CreatureKind::Monkey:
     return horse_lod_config_from_settings();
   case CreatureKind::Elephant:
     return elephant_lod_config_from_settings();
@@ -215,25 +216,6 @@ auto build_request(const CreatureGraphOutput& output,
   return req;
 }
 
-auto default_archetype_for(CreatureKind kind) noexcept
-    -> Render::Creature::ArchetypeId {
-  switch (kind) {
-  case CreatureKind::Horse:
-    return Render::Creature::ArchetypeRegistry::k_horse_base;
-  case CreatureKind::Elephant:
-    return Render::Creature::ArchetypeRegistry::k_elephant_base;
-  case CreatureKind::Sheep:
-    return Render::Creature::ArchetypeRegistry::k_sheep_base;
-  case CreatureKind::Wolf:
-    return Render::Creature::ArchetypeRegistry::k_wolf_base;
-  case CreatureKind::Humanoid:
-    return Render::Creature::ArchetypeRegistry::k_humanoid_base;
-  case CreatureKind::Mounted:
-    return Render::Creature::k_invalid_archetype;
-  }
-  return Render::Creature::k_invalid_archetype;
-}
-
 void populate_role_colors(RoleColorCache& cache,
                           Render::Creature::CreatureRenderRequest& req,
                           const void* variant,
@@ -285,7 +267,7 @@ auto build_quadruped_body(CreatureRenderBatch& batch,
   auto const archetype_id =
       (output.spec.archetype_id != Render::Creature::k_invalid_archetype)
           ? output.spec.archetype_id
-          : default_archetype_for(kind);
+          : Render::Creature::ArchetypeRegistry::base_for(kind);
   out = build_request(output, archetype_id, state, phase);
   out.creature_asset_id = asset->id;
   bool created_handle = false;

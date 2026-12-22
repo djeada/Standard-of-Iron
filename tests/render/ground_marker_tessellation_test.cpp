@@ -82,3 +82,11 @@ TEST(GroundMarkerTessellation, AngularStepMatchesTheSegmentCount) {
     EXPECT_NEAR(full_turn, 2.0F * 3.14159265F, 1e-4F);
   }
 }
+
+TEST(GroundMarkerTessellation, RingRowsCoverTheGlowAndSampleTheGroundUnderTheBand) {
+  using namespace Render::Geom;
+  EXPECT_FLOAT_EQ(k_marker_ring_rows.front(), k_marker_geometry_inner);
+  EXPECT_FLOAT_EQ(k_marker_ring_rows.back(), k_marker_geometry_outer);
+  EXPECT_GT(k_marker_ring_rows[1], k_marker_band_inner);
+  EXPECT_LT(k_marker_ring_rows[1], k_marker_band_outer);
+}

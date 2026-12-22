@@ -57,10 +57,16 @@ set(_soi_creature_asset_names
     sheep_minimal.bpsm
     wolf.bpat
     wolf_minimal.bpsm
+    monkey.bpat
+    monkey_minimal.bpsm
     # Bodies, baked from the species' C++ part graphs. Named after the graph, so
     # the humanoid stances that share one share a file.
     humanoid_full.bprm
     humanoid_minimal.bprm
+    humanoid_woman_full.bprm
+    humanoid_woman_minimal.bprm
+    humanoid_balearic_slinger_full.bprm
+    humanoid_balearic_slinger_minimal.bprm
     # Bearded humanoid bodies: the beard is part of the body graph.
     humanoid_short_beard_full.bprm
     humanoid_short_beard_minimal.bprm
@@ -80,6 +86,8 @@ set(_soi_creature_asset_names
     sheep_minimal.bprm
     wolf_full.bprm
     wolf_minimal.bprm
+    monkey_full.bprm
+    monkey_minimal.bprm
 )
 
 # Static meshes merged from the procedural building catalog, one pack per family.

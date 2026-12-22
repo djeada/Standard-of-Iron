@@ -593,6 +593,14 @@ public:
   float march_target_z{0.0F};
 };
 
+// He has come for one man, and only that man can really hurt him.
+class PersonalFoeComponent {
+public:
+  EntityID quarry{0};
+  // What he is called instead of his kind, as authored with the missions.
+  std::string name;
+};
+
 class HoldModeComponent {
 public:
   HoldModeComponent()

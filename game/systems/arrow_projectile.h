@@ -27,6 +27,11 @@ public:
 
   auto get_start() const -> QVector3D override { return m_start; }
   auto get_end() const -> QVector3D override { return m_end; }
+  // A spell that finds its target wherever it has gone meanwhile.
+  void redirect(const QVector3D& end, const QVector3D& target_origin) {
+    m_end = end;
+    m_target_origin_at_launch = target_origin;
+  }
   auto get_color() const -> QVector3D override { return m_color; }
   auto get_speed() const -> float override { return m_speed; }
   auto get_arc_height() const -> float override { return m_arc_height; }

@@ -66,6 +66,17 @@ A `flat` is a terrace: a raised ellipse with a soft edge and no rim, approachabl
 from any side. With `"raise": true` it can only lift terrain, so terraces stack
 cleanly.
 
+A `mountain` is a range nobody walks on. It is a ridge line of peaks and saddles
+whose faces fall to its foot, and it blocks only where it has visibly risen, so
+the gravel fans at its base stay open ground.
+
+Mountains, the flanks of hills and the peaks beyond the map's edge are all carved
+by one erosion rule, `Erosion::gully_relief` in `game/map/terrain_erosion.h`. It
+draws ribs and gullies straight down each slope and branches finer ones off them,
+from the position alone, so a map is carved identically on every machine and
+nothing is simulated. A hill's crown and ramps are left out of it: what can be
+walked on is decided by the authored shape, never by the weathering.
+
 ### Things on the ground that do something
 
 - **Rockfall.** Every hill ramp that climbs at least 1.5 m gets a stone cache at
@@ -172,8 +183,8 @@ explicitly; otherwise they are placed from the map's own terrain.
   rules, including a heavy body being able to stand on every step.
 - **The two capitals are generated.** The scripts in
   `tools/map_editor/plans/generators/` write `rome.ops.json` and
-  `carthage.ops.json`, `map_cli new` and `map_cli apply` build the map, and the
-  repair finishes it:
+  `carthage.ops.json` (build output, not committed), `map_cli new` and
+  `map_cli apply` build the map, and the repair finishes it:
   `fix-map-prop-overlaps.py MAP --surface require --max-travel 6
 --max-travel-structure 10 --drop-unplaceable --drop-crowded-buildings`.
   Run it on a copy and read what it removed before replacing the shipped map,
@@ -355,6 +366,11 @@ A few design choices run through the whole campaign:
   plan around. Trebia and the Campanian Vigil, the two survival missions, add
   waves that come only after the last was cleared, so they cannot simply be
   outrun.
+- **A battle opens on the army.** The camera starts close enough to recognise the
+  line drawn up around Hannibal. At Cannae, Ticino and Zama a few skirmishers,
+  taken out of the later waves, set out in the first 35 s, so the first fight
+  comes within about a minute. The defences at Trebia and Campania keep their
+  preparation time instead.
 - **Weapons carry over.** What Hannibal wins in a mission, from a fallen Roman
   commander or a broken shrine, is banked in the campaign's armoury when the
   mission is won and is in his pack at the start of the next one. A mission

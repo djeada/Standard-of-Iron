@@ -274,6 +274,10 @@ constexpr std::array k_fields = std::to_array<FieldSpec>({
      PresentationOnly,
      "Pile heights drawn on the barracks stone yard, resampled each tick from "
      "the owner's resources."},
+    {"PersonalFoeComponent",
+     AuthoritativeSerialized,
+     "Whom a hunter came for. Everybody else's blows barely mark him, so a save "
+     "that lost it would let any squad cut him down."},
     {"AssaultWaveComponent",
      AuthoritativeSerialized,
      "Marks a scripted assault wave. The AI keeps these units attacking whatever "

@@ -16,6 +16,7 @@
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/equipment/attachment_builder.h"
+#include "render/equipment/equipment_archetype_helpers.h"
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/material_palette.h"
 #include "render/equipment/weapons/shield_anchor.h"
@@ -28,7 +29,6 @@
 
 namespace Render::GL {
 
-using Render::Geom::cylinder_between;
 using Render::Geom::sphere_at;
 using Render::GL::Humanoid::saturate_color;
 
@@ -48,7 +48,7 @@ constexpr float k_corner_radius = 0.12F;
 constexpr float k_curve_depth = 0.082F;
 constexpr float k_board_thickness = 0.034F;
 
-constexpr float k_grip_standoff = 0.065F;
+constexpr QVector3D k_grip_centre{0.0F, 0.0F, -k_board_thickness - 0.065F};
 constexpr float k_boss_plate_half_width = 0.105F;
 constexpr float k_boss_plate_half_height = 0.18F;
 constexpr float k_boss_plate_half_depth = 0.010F;
@@ -332,11 +332,19 @@ auto roman_scutum_archetype() -> const RenderArchetype& {
         QMatrix4x4{},
         k_brass_boss_plate);
 
+    QMatrix4x4 grip;
+    grip.translate(k_grip_centre);
     builder.add_palette_mesh(
-        get_unit_cylinder(),
-        cylinder_between(QVector3D(-0.055F, 0.0F, -k_board_thickness - k_grip_standoff),
-                         QVector3D(0.055F, 0.0F, -k_board_thickness - k_grip_standoff),
-                         0.012F),
+        SharedGeometryCache::instance().get_or_build(
+            geometry_key("equipment/roman_scutum/grip"),
+            [] {
+              float const back =
+                  scutum_face_point(k_boss_plate_half_width, 0.0F, -k_board_thickness)
+                      .z();
+              return create_shield_grip(k_boss_plate_half_width,
+                                        back - k_grip_centre.z() + 0.004F);
+            }),
+        grip,
         k_leather_grip);
 
     return std::move(builder).build();
@@ -352,11 +360,7 @@ auto shield_basis_transform(const QMatrix4x4& parent,
 }
 
 auto scutum_local_pose() -> QMatrix4x4 {
-  QMatrix4x4 pose;
-  pose.rotate(90.0F, 0.0F, 1.0F, 0.0F);
-
-  pose.translate(0.0F, 0.0F, k_board_thickness + k_grip_standoff);
-  return pose;
+  return shield_pose_at_grip(k_grip_centre, Animation::ShieldFormationPose::RomanFront);
 }
 
 } // namespace
@@ -431,6 +435,7 @@ auto roman_scutum_make_static_attachment(std::uint8_t base_role_byte)
       .bind_socket_transform = bind_socket,
       .mesh_from_socket = bind_left_shield_pose_calibration() * scutum_local_pose(),
   });
+  spec.grip = Render::Creature::AttachmentGrip::Crossbar;
   spec.palette_role_remap[k_face] = base_role_byte;
   spec.palette_role_remap[k_wood_back] = static_cast<std::uint8_t>(base_role_byte + 1U);
   spec.palette_role_remap[k_brass_spine] =
@@ -442,6 +447,7 @@ auto roman_scutum_make_static_attachment(std::uint8_t base_role_byte)
       static_cast<std::uint8_t>(base_role_byte + 5U);
   spec.palette_role_remap[k_leather_grip] =
       static_cast<std::uint8_t>(base_role_byte + 6U);
+  polish_metal_slots(spec, {k_brass_spine, k_brass_boss_plate, k_iron_boss});
   return spec;
 }
 

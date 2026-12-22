@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "game/visuals/building_asset_key.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_upgrade.h"
 #include "render/entity/dock_authoring.h"
 #include "render/entity/farm_field.h"
@@ -32,6 +33,7 @@
 #include "render/entity/nations/roman/temple_authoring.h"
 #include "render/entity/nations/roman/tenement_authoring.h"
 #include "render/entity/nations/roman/wall_authoring.h"
+#include "render/entity/plaza_authoring.h"
 #include "render/entity/portico_authoring.h"
 #include "render/entity/tenement_layout.h"
 #include "render/entity/wall_authoring.h"
@@ -197,6 +199,25 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
            {kind_of(look.nation,
                     Game::Visuals::styled_building_type("marketplace", "dock"))}});
     }
+  }
+
+  for (const PlazaLook* look : {&roman_plaza_look(), &carthage_plaza_look()}) {
+    const char* nation = look->punic ? "carthage" : "roman";
+    for (int variant = 0; variant < Game::Visuals::Town::StallsLot::k_variant_count;
+         ++variant) {
+      out.push_back(
+          {std::string(look->stalls_prefix) + std::to_string(variant),
+           [look, variant](BuildingState state) {
+             return build_stalls_desc(*look, state, variant);
+           },
+           {kind_of(nation,
+                    Game::Visuals::styled_building_type("marketplace", "stalls"))}});
+    }
+    out.push_back(
+        {std::string(look->fountain_prefix) + "0",
+         [look](BuildingState state) { return build_fountain_desc(*look, state); },
+         {kind_of(nation,
+                  Game::Visuals::styled_building_type("marketplace", "fountain"))}});
   }
 
   out.push_back({"carthage_barracks_palms",

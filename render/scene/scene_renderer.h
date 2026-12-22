@@ -23,6 +23,7 @@
 #include "render/creature/humanoid/runtime/runtime_context.h"
 #include "render/creature/pipeline/creature_render_graph.h"
 #include "render/creature/pipeline/creature_submission_context.h"
+#include "render/creature/pipeline/deferred_poses.h"
 #include "render/creature/quadruped/runtime_context.h"
 #include "render/entity/farm_activity.h"
 #include "render/entity/home_activity.h"
@@ -352,6 +353,8 @@ public:
             float alpha = 1.0F,
             int material_id = 0) override;
   void render_instance(const RenderInstance& instance) override;
+  [[nodiscard]] auto
+  stands_before_the_lens(const RenderInstance& instance) const -> bool;
   void cylinder(const QVector3D& start,
                 const QVector3D& end,
                 float radius,
@@ -436,6 +439,12 @@ public:
                   const QVector3D& direction,
                   float span,
                   float tilt = 0.0F) override;
+  void lightning(const QVector3D& from,
+                 const QVector3D& struck,
+                 const QVector3D& color,
+                 float width,
+                 float intensity,
+                 int strike) override;
   void mode_indicator(const QMatrix4x4& model,
                       int mode_type,
                       const QVector3D& color,
@@ -674,6 +683,7 @@ private:
   SnapshotMeshCache m_snapshot_mesh_cache;
   Render::Creature::Pipeline::CreatureSubmissionContext m_creature_submission{
       m_rigged_mesh_cache, m_snapshot_mesh_cache, m_current_shader};
+  Render::Creature::Pipeline::DeferredPoses m_deferred_poses;
   Render::Ground::BuildingGroundSet m_building_ground;
   std::uint64_t m_building_ground_signature = 0U;
   StaticBuildingBatch m_static_buildings;

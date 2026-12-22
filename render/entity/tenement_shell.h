@@ -75,6 +75,27 @@ protected:
   wall_storey(TenementSide side, int storey, std::vector<TenementOpening> openings);
   void add_side_wall(float sign);
 
+  // The lights of a side wall, where the upper storeys look out over a lower
+  // neighbour or down an alley. An opening's x runs along the depth of the lot.
+  [[nodiscard]] auto side_lights(float sign,
+                                 int storey) const -> std::vector<TenementOpening>;
+  void side_trim(float sign,
+                 float z0,
+                 float z1,
+                 float y0,
+                 float y1,
+                 float proud,
+                 float depth,
+                 const QVector3D& color);
+  void side_slot_trim(float sign,
+                      float z0,
+                      float z1,
+                      float y0,
+                      float y1,
+                      float proud,
+                      float depth,
+                      std::uint8_t slot);
+
   BuildingArchetypeDesc& m_desc;
   BuildingState m_state;
   int m_variant;

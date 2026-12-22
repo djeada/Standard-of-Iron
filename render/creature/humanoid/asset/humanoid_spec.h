@@ -29,7 +29,25 @@ namespace Render::Humanoid {
 inline constexpr float k_slinger_head_scale = 0.90F;
 inline constexpr float k_slinger_shoulder_scale = 0.84F;
 
+// Seat the head just above the lowered neckline. The face, ears, hair
+// and any headwear must all use the same head-local transform.
+inline constexpr float k_woman_head_scale = 1.13F;
+inline constexpr QVector3D k_woman_head_offset{0.0F, -0.011F, 0.003F};
+
+inline auto woman_head_fit(const QMatrix4x4& head_bind) -> QMatrix4x4 {
+  auto model = head_bind;
+  model.translate(k_woman_head_offset);
+  model.scale(k_woman_head_scale);
+  return model * head_bind.inverted();
+}
+
+// Shared by the skinned tunic and garments worn over it. Heights are
+// measured from the spine pivot in the bind pose.
+inline constexpr float k_tunic_waist = 0.080F;
+inline constexpr float k_tunic_chest = 0.340F;
+
 inline constexpr std::size_t k_humanoid_role_count = 8;
+inline constexpr std::uint8_t k_humanoid_leather_role = 3;
 inline constexpr std::uint8_t k_humanoid_leather_dark_role = 4;
 inline constexpr std::uint8_t k_humanoid_wood_role = 5;
 inline constexpr std::uint8_t k_humanoid_metal_role = 6;

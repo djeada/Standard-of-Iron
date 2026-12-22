@@ -51,7 +51,6 @@ auto to_variant_map(const FormationOptionsReadout& readout) -> QVariantMap {
   map["unit_count"] = readout.unit_count;
   map["single_unit"] = readout.single_unit;
   map["unit_label"] = readout.unit_label;
-  map["gesture"] = readout.gesture;
   map["facing_degrees"] = readout.facing_degrees;
   map["facing_explicit"] = readout.facing_explicit;
   map["aim_distance"] = readout.aim_distance;

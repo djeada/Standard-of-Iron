@@ -16,7 +16,9 @@ Item {
     property bool commander_rpg_mode: false
     property bool directControl: false
 
-    readonly property bool compact: width < 1000 || directControl
+    readonly property bool compact: width < Design.A11y.scaled(1240) || directControl
+    readonly property bool splitCounters: !directControl && !convoyEscort && width < Design.A11y.scaled(620)
+    readonly property bool stacked: splitCounters || (!directControl && controlsRow.implicitWidth + countersRow.implicitWidth + objectiveZone.Layout.minimumWidth + 2 * barContent.columnSpacing > barContent.width)
     readonly property bool ultraCompact: width < 620
     readonly property var speedOptions: GameSpeeds.options
     readonly property var tutorial: (typeof game !== 'undefined' && game && game.tutorial) ? game.tutorial : null
@@ -226,21 +228,26 @@ Item {
         anchors.top: parent.top
         anchors.topMargin: topRoot.directControl ? Design.Metrics.space8 : 0
         width: topRoot.directControl ? Math.min(parent.width - anchors.leftMargin, barContent.implicitWidth + Design.Metrics.space16) : parent.width
-        height: topRoot.directControl ? Design.Metrics.controlHeight + Design.Metrics.space8 : Math.max(Design.Metrics.controlHeight + Design.Metrics.space16, Design.Metrics.space24 * 2 + Design.Metrics.space12)
+        readonly property int extraRows: topRoot.splitCounters ? 2 : topRoot.stacked ? 1 : 0
+        height: 2 * contentPadding + Design.Metrics.controlHeight + extraRows * (Design.Metrics.controlHeight + barContent.rowSpacing)
         contentPadding: topRoot.directControl ? Design.Metrics.space4 : Design.Metrics.panelPadding
         raised: false
         translucent: true
         chamfer: topRoot.directControl ? Design.Metrics.chamferSmall : 0
 
-        RowLayout {
+        GridLayout {
             id: barContent
             anchors.fill: parent
             anchors.leftMargin: topRoot.directControl ? Design.Metrics.space4 : 0
             anchors.rightMargin: anchors.leftMargin
-            spacing: Design.Metrics.space12
+            columns: topRoot.stacked ? 2 : 3
+            columnSpacing: topRoot.compact ? Design.Metrics.space4 : Design.Metrics.space12
+            rowSpacing: Design.Metrics.space4
 
             RowLayout {
-                spacing: Design.Metrics.space8
+                id: controlsRow
+
+                spacing: topRoot.compact ? Design.Metrics.space4 : Design.Metrics.space8
                 Layout.alignment: Qt.AlignVCenter
 
                 Item {
@@ -254,10 +261,10 @@ Item {
                         id: speedGroup
 
                         anchors.fill: parent
-                        spacing: Design.Metrics.space8
+                        spacing: controlsRow.spacing
 
                         Design.IronIconButton {
-                            iconText: topRoot.game_is_paused ? Design.Icons.play : Design.Icons.pause
+                            iconId: topRoot.game_is_paused ? "play" : "pause"
                             tooltip: (topRoot.game_is_paused ? qsTr("Resume (%1)") : qsTr("Pause (%1)")).arg(InputBindings.display_shortcut_for(topRoot.game_ready() && game.commander.mode_state === "active" ? "commander.pause" : "rts.pause"))
                             onClicked: topRoot.pause_toggled()
                         }
@@ -318,7 +325,7 @@ Item {
 
                         Design.IronDropdown {
                             visible: topRoot.compact && !topRoot.speed_locked
-                            Layout.preferredWidth: Design.Metrics.space24 * 4
+                            Layout.preferredWidth: Design.Metrics.space24 * 3
                             model: topRoot.speed_labels()
                             currentIndex: topRoot.speed_index(topRoot.current_speed)
                             accessibleName: qsTr("Battle speed")
@@ -351,12 +358,12 @@ Item {
                         id: cameraGroup
 
                         anchors.fill: parent
-                        spacing: Design.Metrics.space8
+                        spacing: controlsRow.spacing
 
                         Design.IronIconButton {
                             id: followButton
 
-                            iconText: Design.Icons.follow
+                            iconId: "follow"
                             tooltip: qsTr("Follow the selection with the camera")
                             checkable: true
                             checked: topRoot.game_ready() && game.camera.following_selection === true
@@ -377,7 +384,7 @@ Item {
                         }
 
                         Design.IronIconButton {
-                            iconText: Design.Icons.reset
+                            iconId: "reset"
                             tooltip: qsTr("Return the camera to your camp (%1)").arg(InputBindings.display_shortcut_for("rts.camera_reset"))
                             onClicked: {
                                 if (topRoot.game_ready() && game.camera.reset)
@@ -386,7 +393,7 @@ Item {
                         }
 
                         Design.IronIconButton {
-                            iconText: Design.Icons.cameraHelp
+                            iconId: "camera"
                             tooltip: topRoot.camera_legend_visible ? qsTr("Hide the camera controls") : qsTr("Show how to move the camera")
                             accessibleName: qsTr("Camera controls")
                             checkable: true
@@ -402,7 +409,7 @@ Item {
                 }
 
                 Design.IronIconButton {
-                    iconText: "?"
+                    iconId: "help"
                     tooltip: qsTr("Open the field manual (help)")
                     onClicked: topRoot.help_requested()
                 }
@@ -414,6 +421,7 @@ Item {
                 visible: !topRoot.directControl
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.minimumWidth: objectivesButton.visible ? objectivesButton.implicitWidth : 0
                 clip: true
 
                 Row {
@@ -430,14 +438,11 @@ Item {
                     width: Math.min(objectiveGlyph.implicitWidth + spacing + objectiveText.implicitWidth + (objectiveDetail.visible ? spacing + objectiveDetail.implicitWidth : 0), objectiveRow.budget)
                     visible: topRoot.primaryObjectiveText !== "" && fits && !(topRoot.game_ready() && game.is_spectator_mode)
 
-                    Text {
+                    Design.IronHudIcon {
                         id: objectiveGlyph
 
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Design.Icons.objective
-                        color: Design.Theme.accent
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.body
+                        iconId: "objective"
                     }
 
                     TextMetrics {
@@ -530,7 +535,7 @@ Item {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     visible: topRoot.objectivesAvailable
-                    iconText: Design.Icons.briefing
+                    iconId: "briefing"
                     tooltip: ((!objectiveRow.fits && topRoot.primaryObjectiveText !== "") ? topRoot.primaryObjectiveText + (topRoot.objectiveDetailText !== "" ? "\n" + topRoot.objectiveDetailText : "") + "\n\n" : "") + (topRoot.objectives_visible ? qsTr("Hide the objectives list") : qsTr("Show every objective and defeat condition")) + " (O)"
                     accessibleName: qsTr("Objectives")
                     checkable: true
@@ -563,23 +568,26 @@ Item {
                     }
                 }
 
-                Design.IronBadge {
+                Row {
                     id: spectatorBadge
-
-                    readonly property string fullText: Design.Icons.spectator + " " + qsTr("SPECTATOR")
 
                     anchors.centerIn: parent
                     visible: topRoot.game_ready() && game.is_spectator_mode
-                    tone: Design.Theme.warning
-                    text: spectatorFullMetrics.advanceWidth + Design.Metrics.space12 <= objectiveZone.width ? fullText : Design.Icons.spectator
+                    spacing: Design.Metrics.space4
+                    Accessible.name: spectatorLabel.text
 
-                    TextMetrics {
-                        id: spectatorFullMetrics
+                    Design.IronHudIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        iconId: "spectator"
+                    }
 
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        font.weight: Design.Typography.medium
-                        text: spectatorBadge.fullText
+                    Design.IronBadge {
+                        id: spectatorLabel
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: implicitWidth + spectatorBadge.spacing + Design.Metrics.iconMedium <= objectiveZone.width
+                        tone: Design.Theme.warning
+                        text: qsTr("SPECTATOR")
                     }
 
                     Design.IronTooltip {
@@ -593,11 +601,16 @@ Item {
                 }
             }
 
-            RowLayout {
+            GridLayout {
+                id: countersRow
+
                 visible: !topRoot.directControl
-                spacing: Design.Metrics.space12
-                Layout.alignment: Qt.AlignVCenter
-                Layout.rightMargin: Design.Metrics.space8
+                // At high UI scales give the five resources and their guide a row.
+                columns: topRoot.splitCounters ? topRoot.resource_entries.length + 1 : -1
+                columnSpacing: topRoot.splitCounters ? Design.Metrics.space4 : topRoot.compact ? Design.Metrics.space8 : Design.Metrics.space12
+                rowSpacing: barContent.rowSpacing
+                Layout.alignment: Qt.AlignVCenter | (topRoot.stacked ? Qt.AlignHCenter : Qt.AlignRight)
+                Layout.columnSpan: topRoot.stacked ? 2 : 1
 
                 Repeater {
                     model: topRoot.directControl || topRoot.convoyEscort ? [] : topRoot.resource_entries
@@ -605,18 +618,17 @@ Item {
                     delegate: Design.IronResourceCounter {
                         required property var modelData
 
-                        iconSource: Design.Icons.resource(modelData.key)
+                        iconId: modelData.key
                         iconText: Design.Icons.resourceGlyph(modelData.key)
                         label: EconomyGuide.resource_label(modelData.key)
                         amount: modelData.amount || 0
                         status: topRoot.resource_status(modelData)
                         tooltipText: EconomyGuide.resource_tooltip(modelData)
-                        compact: topRoot.compact
                     }
                 }
 
                 Design.IronIconButton {
-                    iconText: Design.Icons.build
+                    iconId: "economy"
                     visible: !topRoot.convoyEscort
                     tooltip: qsTr("Resource and building guide")
                     onClicked: topRoot.economy_help_requested()
@@ -629,12 +641,11 @@ Item {
                 }
 
                 Design.IronResourceCounter {
-                    iconSource: Design.Icons.status("population")
+                    iconId: "population"
                     visible: !topRoot.convoyEscort
                     label: qsTr("Manpower")
                     amountText: topRoot.manpower() + " / " + topRoot.manpower_cap()
                     status: topRoot.manpower_status()
-                    compact: topRoot.compact
                     tooltipText: topRoot.manpower_tooltip()
                 }
 
@@ -649,17 +660,15 @@ Item {
                     spacing: Design.Metrics.space8
 
                     Design.IronResourceCounter {
-                        iconSource: Design.Icons.status("human")
+                        iconId: "human"
                         label: qsTr("Human players")
                         amount: topRoot.owner_count("Player")
-                        compact: true
                     }
 
                     Design.IronResourceCounter {
-                        iconSource: Design.Icons.status("ai")
+                        iconId: "ai"
                         label: qsTr("AI players")
                         amount: topRoot.owner_count("AI")
-                        compact: true
                     }
 
                     Design.IronTooltip {
@@ -679,12 +688,10 @@ Item {
 
                     objectName: "hudIdleBuilderBadge"
                     visible: !topRoot.convoyEscort && !(topRoot.game_ready() && game.is_spectator_mode)
-                    iconSource: Design.Icons.unit("builder")
-                    iconText: Design.Icons.build
+                    iconId: "builder"
                     label: qsTr("Idle builders")
                     amount: idleCount
                     status: idleCount > 0 ? "warning" : "default"
-                    compact: topRoot.compact
                     clickable: true
                     tooltipText: idleCount > 0 ? qsTr("%1 idle builders. Click to select them; click again to look at them (%2).").arg(idleCount).arg(InputBindings.display_shortcut_for("rts.select_idle_builders")) : qsTr("Every builder is at work.")
                     onClicked: topRoot.select_idle_builders()
@@ -692,17 +699,16 @@ Item {
 
                 Design.IronIconButton {
                     objectName: "hudCycleProductionButton"
-                    iconText: Design.Icons.rally
+                    iconId: "rally"
                     visible: !topRoot.convoyEscort && !(topRoot.game_ready() && game.is_spectator_mode)
                     tooltip: qsTr("Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.").arg(InputBindings.display_shortcut_for("rts.cycle_production_building"))
                     onClicked: topRoot.cycle_production_building(false)
                 }
 
                 Design.IronResourceCounter {
-                    iconSource: Design.Icons.status("defeated")
+                    iconId: "defeated"
                     label: qsTr("Enemies defeated")
                     amount: topRoot.game_ready() ? game.enemy_troops_defeated : 0
-                    compact: topRoot.compact
                 }
             }
         }

@@ -11,6 +11,7 @@
 
 #include "app/session/skirmish_loader.h"
 #include "core/world.h"
+#include "game/commander/wagon_hail.h"
 #include "game/core/component.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
@@ -33,6 +34,8 @@
 #include "game/systems/match_snapshot.h"
 #include "game/systems/movement/command_service.h"
 #include "game/systems/nation_registry.h"
+#include "game/systems/navigation/nav_grid.h"
+#include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/walkability.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/runtime_system_registry.h"
@@ -107,6 +110,18 @@ protected:
       }
     }
     return Engine::Core::NULL_ENTITY;
+  }
+
+  auto local_commander() -> Engine::Core::Entity* {
+    for (auto [id, commander, unit] :
+         m_world.view<const Engine::Core::CommanderComponent,
+                      const Engine::Core::UnitComponent>()) {
+      (void)commander;
+      if (unit.owner_id == k_local_owner) {
+        return m_world.get_entity(id);
+      }
+    }
+    return nullptr;
   }
 
   void clear_ambush() {
@@ -624,6 +639,101 @@ TEST_F(MissionStartupTest, SaltRoadSignalMustBeHeldAndBypassedRaidersSurvive) {
   EXPECT_EQ(status().value("report").toString(),
             m_campaign.current_mission_definition()->convoy->delivery_report);
   EXPECT_EQ(m_waves.director().cleared_wave_count(), 0);
+}
+
+TEST_F(MissionStartupTest, SaltRoadDriversKeepThePaceTheyAreCalled) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
+  auto victory = victory_service();
+  const auto binding = start_convoy(victory);
+  auto* commander = local_commander();
+  ASSERT_NE(commander, nullptr);
+  const auto rolled = [&](const char* call) {
+    EXPECT_TRUE(Game::Commander::hail_wagons(m_world, *commander, call)) << call;
+    const float before = m_waves.convoy_status().value("fraction").toFloat();
+    advance_convoy(binding, 20);
+    return m_waves.convoy_status().value("fraction").toFloat() - before;
+  };
+  auto* place = commander->get_component<TransformComponent>();
+  const auto* wagon = m_world.try_get<TransformComponent>(wagon_ids().front());
+  place->position.x = wagon->position.x;
+  place->position.z = wagon->position.z;
+  const float walk = rolled("walk");
+  EXPECT_GT(walk, 0.0F);
+  EXPECT_FLOAT_EQ(rolled("halt"), 0.0F);
+  const auto* cart = m_world.try_get<UnitComponent>(wagon_ids().front());
+  EXPECT_EQ(cart->health, cart->max_health);
+  EXPECT_GT(rolled("hurry"), walk * 1.5F);
+  EXPECT_LT(cart->health, cart->max_health) << "a trot wears the axles";
+  EXPECT_FALSE(m_waves.convoy_status()
+                   .value("wagons")
+                   .toList()
+                   .front()
+                   .toMap()
+                   .value("under_fire")
+                   .toBool())
+      << "wear is not a hit";
+  place->position.x += 60.0F;
+  EXPECT_FALSE(Game::Commander::hail_wagons(m_world, *commander, "halt"));
+}
+
+TEST_F(MissionStartupTest, SaltRoadCampsCanBeFoundBeforeTheWagonsReachThem) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
+  std::vector<QVector3D> camps;
+  for (const auto& wave : m_pending_waves) {
+    if (wave.camp.has_value()) {
+      camps.push_back(*wave.camp);
+    }
+  }
+  ASSERT_EQ(camps.size(), 3U) << "every ambush waits somewhere";
+  auto victory = victory_service();
+  const auto binding = start_convoy(victory);
+  auto* commander = local_commander();
+  ASSERT_NE(commander, nullptr);
+  auto* place = commander->get_component<TransformComponent>();
+  const auto start =
+      Game::Systems::NavGrid::world_to_grid(place->position.x, place->position.z);
+  for (const auto& camp : camps) {
+    const auto goal = Game::Systems::NavGrid::world_to_grid(camp.x(), camp.z());
+    const auto path = Game::Systems::NavGrid::get_pathfinder()->find_path(start, goal);
+    ASSERT_FALSE(path.empty());
+    EXPECT_LE(std::hypot(path.back().x - goal.x, path.back().y - goal.y), 5.0F)
+        << "no way up to the camp at " << camp.x() << ", " << camp.z();
+  }
+
+  // The terraces keep riders back for the horn, so finding that camp costs them.
+  place->position.x = camps.at(1).x() + 6.0F;
+  place->position.z = camps.at(1).z();
+  const auto found = m_waves.advance(binding, 0.1F, false);
+  EXPECT_TRUE(found.announcements.join(' ').contains("Raider camp found"));
+  const auto state = m_waves.serialize();
+  m_waves.restore(binding, state);
+  int raiders = 0;
+  for (int i = 0; i < 60; ++i) {
+    advance_convoy(binding, 1);
+  }
+  for (auto [id, unit, assault] :
+       m_world.view<const UnitComponent, const AssaultWaveComponent>()) {
+    (void)id;
+    (void)assault;
+    EXPECT_NE(unit.spawn_type, Game::Units::SpawnType::MountedSwordsman);
+    ++raiders;
+  }
+  EXPECT_GT(raiders, 0) << "the camp turns out at once";
+  EXPECT_LT(m_waves.convoy_status().value("fraction").toFloat(), 0.4F)
+      << "with the wagons still well short of it";
+  clear_ambush();
+  for (int i = 0;
+       i < 1200 && m_waves.convoy_status().value("destination") != "Beacon Rise";
+       ++i) {
+    advance_convoy(binding, 1);
+    if (m_waves.convoy_status().value("phase").toInt() == 1) {
+      clear_ambush();
+    }
+  }
+  EXPECT_EQ(m_waves.convoy_status().value("destination").toString(), "Beacon Rise")
+      << "the terraces no longer hold the column up";
 }
 
 TEST_F(MissionStartupTest, SaltRoadIsLostWhenTheRaidersDestroyTwoWagons) {

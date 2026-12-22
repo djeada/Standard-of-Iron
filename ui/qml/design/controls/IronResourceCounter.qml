@@ -5,8 +5,7 @@ import ".." as Design
 Row {
     id: root
 
-    property url iconSource: ""
-
+    property alias iconId: art.iconId
     property string iconText: ""
 
     property string label: ""
@@ -17,7 +16,6 @@ Row {
     property int trend: 0
 
     property string status: "default"
-    property bool compact: false
 
     property string tooltipText: ""
 
@@ -52,30 +50,21 @@ Row {
         onTapped: root.clicked()
     }
 
-    Item {
-        width: root.compact ? Design.Metrics.iconSmall : Design.Metrics.iconMedium
-        height: width
+    Design.IronHudIcon {
+        id: art
+
         anchors.verticalCenter: parent.verticalCenter
+    }
 
-        Image {
-            id: art
-
-            anchors.fill: parent
-            source: root.iconSource
-            fillMode: Image.PreserveAspectFit
-            smooth: true
-            mipmap: false
-            visible: source.toString() !== "" && status === Image.Ready
-        }
-
-        Text {
-            anchors.centerIn: parent
-            visible: !art.visible
-            text: root.iconText !== "" ? root.iconText : Design.Icons.objective
-            color: Design.Theme.accent
-            font.family: Design.Typography.family
-            font.pixelSize: Design.Typography.body
-        }
+    Text {
+        anchors.verticalCenter: parent.verticalCenter
+        visible: !art.available
+        width: Design.Metrics.iconMedium
+        horizontalAlignment: Text.AlignHCenter
+        text: root.iconText !== "" ? root.iconText : Design.Icons.objective
+        color: Design.Theme.accent
+        font.family: Design.Typography.family
+        font.pixelSize: Design.Metrics.iconMedium
     }
 
     Text {

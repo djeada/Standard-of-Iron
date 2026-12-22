@@ -45,14 +45,6 @@ struct HumanoidGuardShieldPoseInputs {
   int cols{1};
 };
 
-struct GuardShieldAttachmentProfile {
-  float base_yaw_degrees{-90.0F};
-  float yaw_degrees{0.0F};
-  float pitch_degrees{0.0F};
-  float translate_y{0.0F};
-  float translate_z{0.0F};
-};
-
 [[nodiscard]] constexpr auto resolve_formation_shield_facing(
     int row, int col, int rows, int cols) noexcept -> FormationShieldFacing {
 
@@ -136,9 +128,8 @@ formation_shell_rank_amount(float unit_amount, int row, int rows) noexcept -> fl
   return ShieldFormationPose::None;
 }
 
-// A Roman holds his scutum by one grip whatever his place in the shell, so the
-// hand turns the shield and every Roman pose shares the front attachment. A
-// shield that changed attachment between poses jumped as the shell went up.
+// A change of rank turns the wrist, never the handle in the palm. Each
+// shield family retains one attachment through the entire lift.
 [[nodiscard]] constexpr auto
 guard_shield_attachment_pose(ShieldFormationPose pose) noexcept -> ShieldFormationPose {
   switch (pose) {
@@ -147,47 +138,26 @@ guard_shield_attachment_pose(ShieldFormationPose pose) noexcept -> ShieldFormati
   case ShieldFormationPose::RomanRight:
   case ShieldFormationPose::RomanRear:
     return ShieldFormationPose::RomanFront;
+  case ShieldFormationPose::CarthageLeft:
+  case ShieldFormationPose::CarthageRight:
+    return ShieldFormationPose::CarthageFront;
   case ShieldFormationPose::None:
   case ShieldFormationPose::GuardDefault:
   case ShieldFormationPose::RomanFront:
   case ShieldFormationPose::CarthageFront:
-  case ShieldFormationPose::CarthageLeft:
-  case ShieldFormationPose::CarthageRight:
     break;
   }
   return pose;
 }
 
-[[nodiscard]] constexpr auto guard_shield_attachment_profile(
-    ShieldFormationPose pose) noexcept -> GuardShieldAttachmentProfile {
-  GuardShieldAttachmentProfile profile{};
-  switch (guard_shield_attachment_pose(pose)) {
-  case ShieldFormationPose::GuardDefault:
-  case ShieldFormationPose::RomanFront:
-    profile.yaw_degrees = 180.0F;
-    profile.pitch_degrees = -4.0F;
-    profile.translate_y = -0.04F;
-    profile.translate_z = 0.08F;
-    break;
-  case ShieldFormationPose::RomanTop:
-  case ShieldFormationPose::RomanLeft:
-  case ShieldFormationPose::RomanRight:
-  case ShieldFormationPose::RomanRear:
-    break;
-  case ShieldFormationPose::CarthageFront:
-  case ShieldFormationPose::CarthageLeft:
-  case ShieldFormationPose::CarthageRight:
-    profile.yaw_degrees = pose == ShieldFormationPose::CarthageLeft    ? 132.0F
-                          : pose == ShieldFormationPose::CarthageRight ? 228.0F
-                                                                       : 180.0F;
-    profile.pitch_degrees = -12.0F;
-    profile.translate_y = -0.06F;
-    profile.translate_z = 0.06F;
-    break;
-  case ShieldFormationPose::None:
-    break;
+[[nodiscard]] constexpr auto
+guard_shield_pitch_degrees(ShieldFormationPose pose) noexcept -> float {
+  if (pose == ShieldFormationPose::None) {
+    return 0.0F;
   }
-  return profile;
+  return guard_shield_attachment_pose(pose) == ShieldFormationPose::CarthageFront
+             ? -12.0F
+             : -4.0F;
 }
 
 } // namespace Animation

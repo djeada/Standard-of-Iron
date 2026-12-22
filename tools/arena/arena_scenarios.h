@@ -118,6 +118,7 @@ inline constexpr char k_rpg_commander_spear_grammar_id[] =
     "rpg_commander_spear_grammar";
 inline constexpr char k_rpg_commander_bow_grammar_id[] = "rpg_commander_bow_grammar";
 inline constexpr char k_commander_identity_lineup_id[] = "commander_identity_lineup";
+inline constexpr char k_veteran_identity_lineup_id[] = "veteran_identity_lineup";
 inline constexpr char k_healer_identity_lineup_id[] = "healer_identity_lineup";
 inline constexpr char k_healer_lod_probe_id[] = "healer_lod_probe";
 inline constexpr char k_troop_identity_lineup_id[] = "troop_identity_lineup";
@@ -364,6 +365,8 @@ inline constexpr char k_engagement_ranged_awareness_id[] =
     "engagement_ranged_awareness";
 inline constexpr char k_engagement_order_overrides_id[] = "engagement_order_overrides";
 inline constexpr char k_wildlife_wolf_pack_id[] = "wildlife_wolf_pack";
+inline constexpr char k_wildlife_monkey_troop_id[] = "wildlife_monkey_troop";
+inline constexpr char k_wildlife_menagerie_id[] = "wildlife_menagerie";
 inline constexpr char k_wildlife_wolf_ambush_id[] = "wildlife_wolf_ambush";
 inline constexpr char k_wildlife_pack_takedown_id[] = "wildlife_pack_takedown";
 inline constexpr char k_wildlife_sheep_slaughter_id[] = "wildlife_sheep_slaughter";

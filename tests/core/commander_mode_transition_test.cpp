@@ -1,3 +1,4 @@
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <gtest/gtest.h>
@@ -309,6 +310,43 @@ TEST_F(CommanderModeResourcesTest, AColumnBelowCannotPushSomeoneOffAClimbOrRoof)
   data->jump_height_offset = 0.0F;
   contact.update(&world, 0.05F);
   EXPECT_EQ(contact.diagnostics().pairs_resolved, 1U);
+}
+
+TEST_F(CommanderModeResourcesTest, TheManYouLeadStopsAtTheFlankOfABeastOrAnEngine) {
+  Game::Session::ScopedSession const scope(session);
+  Game::Systems::NavGrid::initialize(32, 32);
+  auto& world = session.world();
+  ASSERT_TRUE(coordinator.enter_commander_control_mode(context()).entered);
+  auto* man = commander->get_component<Engine::Core::TransformComponent>();
+  auto* beast = world.create_entity();
+  auto* body = beast->add_component<Engine::Core::TransformComponent>(0.3F, 0.0F, 0.2F);
+  body->scale = {2.0F, 2.0F, 2.0F};
+  auto* unit = beast->add_component<Engine::Core::UnitComponent>();
+  unit->health = 100;
+  unit->owner_id = 2;
+  beast->add_component<Engine::Core::MovementComponent>();
+  beast->add_component<Engine::Core::MovementFactsComponent>();
+  // Fighting it must not excuse him from its body.
+  commander->add_component<Engine::Core::AttackTargetComponent>()->target_id =
+      beast->get_id();
+
+  Game::Systems::BodyContactSystem contact;
+  for (auto const type : {Game::Units::SpawnType::Elephant,
+                          Game::Units::SpawnType::Catapult,
+                          Game::Units::SpawnType::SiegeTower}) {
+    unit->spawn_type = type;
+    man->position.x = 0.0F;
+    man->position.z = 0.0F;
+    for (int tick = 0; tick < 30; ++tick) {
+      contact.update(&world, 1.0F / 60.0F);
+    }
+    EXPECT_GT(std::hypot(man->position.x - 0.3F, man->position.z - 0.2F), 0.7F)
+        << "he fights from inside spawn type " << static_cast<int>(type);
+    EXPECT_FLOAT_EQ(body->position.x, 0.3F) << "one man shoved it aside";
+    float const settled = man->position.x;
+    contact.update(&world, 1.0F / 60.0F);
+    EXPECT_NEAR(man->position.x, settled, 1.0e-3F) << "he jitters at its flank";
+  }
 }
 
 TEST_F(CommanderModeResourcesTest, ReleasingALedgeClearsTheFacadeBeforeFalling) {

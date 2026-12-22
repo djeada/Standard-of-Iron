@@ -1,4 +1,5 @@
 #include "render/creature/pipeline/creature_pipeline_internal.h"
+#include "render/creature/pipeline/deferred_poses.h"
 
 namespace Render::Creature::Pipeline {
 
@@ -82,17 +83,13 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
   const bool low_minimal =
       lod == CreatureLOD::Minimal &&
       Render::GraphicsSettings::instance().quality() == Render::GraphicsQuality::Low;
-  const bool small_on_screen =
-      submission != nullptr && (lod == CreatureLOD::Full || low_minimal) &&
-      submission->reduced_geometry().small_on_screen(draw_world, entry->height);
-  const bool silhouette = small_on_screen && low_minimal &&
-                          submission->reduced_geometry().small_on_screen(
-                              draw_world, entry->height, k_silhouette_max_height_px);
-  auto* reduced_body = silhouette && entry->silhouette ? entry->silhouette.get()
-                                                       : entry->reduced_mesh.get();
-  const bool reduce_body = small_on_screen && reduced_body != nullptr;
+  const std::size_t geometry_level =
+      submission != nullptr && (lod == CreatureLOD::Full || low_minimal)
+          ? submission->reduced_geometry().level(draw_world, entry->height)
+          : 0U;
+  auto* const reduced_body = entry->reduced_mesh.at_level(geometry_level);
 
-  auto cmd = make_rigged_cmd(reduce_body ? reduced_body : entry->mesh.get(),
+  auto cmd = make_rigged_cmd(reduced_body != nullptr ? reduced_body : entry->mesh.get(),
                              draw_world,
                              frame_palette,
                              skin_atlas->bone_count,
@@ -103,9 +100,6 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
                              alpha,
                              character_motion,
                              eyelid_closure);
-  if (reduce_body) {
-    cmd.shadow_mesh = entry->mesh.get();
-  }
 
   const bool skin_ubo_covers_frame = skin_atlas->palette_block != nullptr &&
                                      skin_atlas->frame_total != 0U &&
@@ -132,154 +126,74 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
                               upper_body_overlay->valid() &&
                               upper_body_overlay_weight > 0.0F;
   const bool transition_active = transition != nullptr && transition->active();
-  const std::uint32_t primary_lerp_bucket =
-      blend_weight_bucket(primary_playback.frame_lerp);
-  const bool needs_owned_palette =
-      !use_resident_frames && (primary_lerp_bucket != 0U || full_body_active ||
-                               overlay_active || transition_active);
-  if (needs_owned_palette) {
-    PaletteBlendKey key{};
-    key.entry = entry;
-    key.frames[0] = primary_playback.global_frame;
-    key.frames[1] = primary_playback.next_global_frame;
-    key.buckets[0] = primary_lerp_bucket;
-    if (full_body_active) {
-      key.frames[2] = full_body_blend->global_frame;
-      key.frames[3] = full_body_blend->next_global_frame;
-      key.buckets[1] = blend_weight_bucket(full_body_blend->frame_lerp);
-      key.buckets[2] =
-          blend_weight_bucket(full_body_blend_weight, k_layer_weight_buckets);
-    }
-    if (overlay_active) {
-      key.frames[4] = upper_body_overlay->global_frame;
-      key.overlay_mode = upper_body_overlay->overlay_mode;
-      key.frames[5] = upper_body_overlay->next_global_frame;
-      key.buckets[3] = blend_weight_bucket(upper_body_overlay->frame_lerp);
-      key.buckets[4] =
-          blend_weight_bucket(upper_body_overlay_weight, k_layer_weight_buckets);
-    }
-    if (transition_active) {
-      for (std::size_t index = 0; index < transition->sources.size(); ++index) {
-        auto const& source = transition->sources[index];
-        if (!source.valid()) {
-          continue;
-        }
-        key.frames[6 + index * 2] = source.global_frame;
-        key.frames[7 + index * 2] = source.next_global_frame;
-        key.buckets[5 + index * 3] = blend_weight_bucket(source.frame_lerp);
-        key.buckets[6 + index * 3] = blend_weight_bucket(
-            transition->upper_shares[index], k_layer_weight_buckets);
-        key.buckets[7 + index * 3] = blend_weight_bucket(
-            transition->lower_shares[index], k_layer_weight_buckets);
-      }
-      key.buckets[14] =
-          blend_weight_bucket(transition->upper_body_weight, k_layer_weight_buckets);
-      key.buckets[15] =
-          blend_weight_bucket(transition->lower_body_weight, k_layer_weight_buckets);
-    }
-    const std::uint32_t bone_count = std::min<std::uint32_t>(
-        skin_atlas->bone_count, Render::GL::RiggedCreatureCmd::k_max_owned_bones);
-    const auto* blend_profile = asset->blend_profile;
-    LocalPose pose{};
-    // The overlay replaces only its own bones; with no profile it plays nowhere.
-    BoneMask overlay_mask{};
-    if (blend_profile != nullptr) {
-      switch (key.overlay_mode) {
-      case PlaybackLayerMode::ArmsOverlay:
-        overlay_mask = blend_profile->arms;
-        break;
-      case PlaybackLayerMode::LegsOverlay:
-        overlay_mask = blend_profile->legs;
-        break;
-      case PlaybackLayerMode::UpperBodyAndLegsOverlay:
-        overlay_mask =
-            BoneMask{blend_profile->upper_body.bits() | blend_profile->legs.bits()};
-        break;
-      default:
-        overlay_mask = blend_profile->upper_body;
-        break;
-      }
-    }
-    auto track_layer =
-        [&](std::size_t slot, std::uint16_t layer_clip, const LocalPose& layer) {
-          std::uint64_t const layer_key =
-              (static_cast<std::uint64_t>(entity_id) << 18U) |
-              (static_cast<std::uint64_t>(instance_index) << 2U) | slot;
-          key.flipped_bones[slot] =
-              entity_id != 0U ? blend_hemispheres().flipped_bones(
-                                    layer_key, layer_clip, pose, layer, bone_count)
-                              : shortest_path_flips(pose, layer, bone_count);
-        };
-    auto blend_layer = [&](const ResolvedRequestPlayback& playback,
-                           std::size_t slot,
-                           float weight,
-                           const BoneMask* mask) {
-      LocalPose layer{};
-      if (!sample_local_pose(blob, playback, bone_count, layer)) {
-        return;
-      }
-      track_layer(slot, playback.clip_id, layer);
-      lerp_local_pose(pose, layer, bone_count, weight, mask, key.flipped_bones[slot]);
-    };
-    auto compose_pose = [&]() -> bool {
-      if (!sample_local_pose(blob, primary_playback, bone_count, pose)) {
-        return false;
-      }
-      if (full_body_active) {
-        blend_layer(*full_body_blend,
-                    0U,
-                    blend_bucket_weight(key.buckets[2], k_layer_weight_buckets),
-                    nullptr);
-      }
-      if (transition_active) {
-        LocalPose outgoing{};
-        if (sample_transition_pose(
-                outgoing, blob, *transition, bone_count, blend_profile)) {
-          // A whole-body turn can pass 180 degrees during the crossfade.
-          // Keep the same rotation path across frames, as for the other layers.
-          track_layer(2U, primary_playback.clip_id, outgoing);
-          lerp_local_pose_by_region(
-              pose,
-              outgoing,
-              bone_count,
-              blend_bucket_weight(key.buckets[14], k_layer_weight_buckets),
-              blend_bucket_weight(key.buckets[15], k_layer_weight_buckets),
-              blend_profile,
-              key.flipped_bones[2]);
-        }
-      }
-      if (overlay_active) {
-        blend_layer(*upper_body_overlay,
-                    1U,
-                    blend_bucket_weight(key.buckets[4], k_layer_weight_buckets),
-                    &overlay_mask);
-      }
-      return true;
-    };
-    bool const layered = full_body_active || overlay_active || transition_active;
-    bool const layered_pose_ready = layered && compose_pose();
-    OwnedPalette owned = blend_cache().get_or_compute(key, [&]() -> OwnedPalette {
-      if (layered ? !layered_pose_ready : !compose_pose()) {
-        return {};
-      }
-      return skin_palette_from_local_pose(blob, pose, bone_count);
-    });
-    if (owned) {
-      attach_owned_palette(cmd, std::move(owned), bone_count);
-    }
-  }
+  const bool layered = full_body_active || overlay_active || transition_active;
+  const std::uint32_t lerp_bucket = frame_lerp_bucket(primary_playback.frame_lerp);
+  const std::uint32_t bone_count = std::min<std::uint32_t>(
+      skin_atlas->bone_count, Render::GL::RiggedCreatureCmd::k_max_owned_bones);
   auto& animation_diagnostics =
       Render::Profiling::CombatAnimationDiagnostics::instance();
   const bool record_body_pose =
       animation_diagnostics.enabled() || animation_diagnostics.logging_enabled();
+  if (!use_resident_frames && (layered || lerp_bucket != 0U) &&
+      can_compose_palette(blob, primary_playback.global_frame, bone_count)) {
+    if (layered) {
+      LayeredPose pose{.blob = &blob,
+                       .blend_profile = asset->blend_profile,
+                       .bone_count = bone_count,
+                       .entity_id = entity_id,
+                       .instance_index = instance_index,
+                       .primary = primary_playback,
+                       .palette = acquire_palette()};
+      if (full_body_active) {
+        pose.full_body = *full_body_blend;
+        pose.full_body_weight = std::min(full_body_blend_weight, 1.0F);
+      }
+      if (overlay_active) {
+        pose.overlay = *upper_body_overlay;
+        pose.overlay_weight = std::min(upper_body_overlay_weight, 1.0F);
+      }
+      if (transition_active) {
+        pose.transition = *transition;
+      }
+      attach_owned_palette(cmd, pose.palette, bone_count);
+      auto* const deferred =
+          submission != nullptr ? submission->deferred_poses() : nullptr;
+      // Diagnostics read the pose back as soon as it is submitted.
+      if (deferred != nullptr && !record_body_pose) {
+        deferred->add(std::move(pose));
+      } else {
+        compose_palette(pose);
+      }
+    } else {
+      const PaletteBlendKey key{.entry = entry,
+                                .frame = primary_playback.global_frame,
+                                .next_frame = primary_playback.next_global_frame,
+                                .lerp_bucket = lerp_bucket};
+      attach_owned_palette(
+          cmd,
+          blend_cache().get_or_compute(
+              key,
+              [&]() -> OwnedPalette {
+                LocalPose pose{};
+                (void)sample_local_pose(blob, primary_playback, bone_count, pose);
+                auto palette = acquire_palette();
+                skin_palette_from_local_pose(blob, pose, bone_count, *palette);
+                return palette;
+              }),
+          bone_count);
+    }
+  }
   if (record_body_pose && asset->body_pose_probe != nullptr &&
       cmd.bone_palette != nullptr) {
 
     struct PalettePose {
       const QMatrix4x4* palette;
+      const QMatrix4x4* next;
+      float lerp;
       std::span<const QMatrix4x4> bind;
     };
-    const PalettePose pose_source{cmd.bone_palette, handle.bind_palette};
+    const PalettePose pose_source{
+        cmd.bone_palette, cmd.bone_palette_next, cmd.palette_lerp, handle.bind_palette};
     asset->body_pose_probe(
         entity_id,
         instance_index,
@@ -287,7 +201,15 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
         cmd.bone_count,
         [](const void* user, std::uint32_t bone) -> QVector3D {
           const auto* source = static_cast<const PalettePose*>(user);
-          return (source->palette[bone] * source->bind[bone]).column(3).toVector3D();
+          // Resident palettes interpolate in the vertex shader. Probe the
+          // same position so normal subframe motion doesn't look like a skip.
+          auto const bind = source->bind[bone].column(3);
+          auto const current = source->palette[bone] * bind;
+          if (source->next == nullptr || source->lerp <= 0.0F) {
+            return current.toVector3D();
+          }
+          auto const next = source->next[bone] * bind;
+          return (current + (next - current) * source->lerp).toVector3D();
         },
         &pose_source);
   }
@@ -296,17 +218,12 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
     if (attachment_mesh == nullptr || attachment_mesh->index_count() == 0U) {
       continue;
     }
-    Render::GL::RiggedMesh* reduced =
-        small_on_screen && index < entry->reduced_attachment_meshes.size()
-            ? entry->reduced_attachment_meshes[index].get()
+    auto* const reduced =
+        index < entry->reduced_attachment_meshes.size()
+            ? entry->reduced_attachment_meshes[index].at_level(geometry_level)
             : nullptr;
-    if (silhouette && index < entry->attachment_silhouettes.size() &&
-        entry->attachment_silhouettes[index]) {
-      reduced = entry->attachment_silhouettes[index].get();
-    }
     auto attachment_cmd = cmd;
     attachment_cmd.mesh = reduced != nullptr ? reduced : attachment_mesh.get();
-    attachment_cmd.shadow_mesh = reduced != nullptr ? attachment_mesh.get() : nullptr;
     out.rigged(std::move(attachment_cmd));
   }
   out.rigged(std::move(cmd));
@@ -484,7 +401,6 @@ auto submit_snapshot_creature(
     }
     auto attachment_cmd = cmd;
     attachment_cmd.mesh = attachment_mesh.get();
-    attachment_cmd.shadow_mesh = nullptr;
     out.rigged(std::move(attachment_cmd));
   }
 

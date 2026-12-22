@@ -6,8 +6,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 #include "app/audio/city_soundscape.h"
+#include "app/commander/champion_foe.h"
 #include "app/commander/commander_bearings.h"
 #include "app/world/unit_queries.h"
 #include "game/commander/commander_heading.h"
@@ -50,6 +52,23 @@ auto followup_name(const Actions::CombatActionDefinition& move) -> QString {
                ? QStringLiteral("thrust")
                : QStringLiteral("cut");
   }
+}
+
+void write_champion(QVariantMap& result, const std::optional<ChampionFoe>& foe) {
+  result["champion_present"] = foe.has_value();
+  if (!foe) {
+    return;
+  }
+  result["champion_id"] = static_cast<int>(foe->id);
+  result["champion_name"] = foe->name;
+  result["champion_epithet"] = foe->epithet;
+  result["champion_hp"] = foe->health;
+  result["champion_max_hp"] = foe->max_health;
+  result["champion_hp_ratio"] =
+      static_cast<double>(foe->health) / static_cast<double>(foe->max_health);
+  result["champion_poise"] = static_cast<double>(foe->poise);
+  result["champion_staggered"] = foe->staggered;
+  result["champion_guard_broken"] = foe->guard_broken;
 }
 
 void write_combo(QVariantMap& result,
@@ -100,6 +119,20 @@ void write_combo(QVariantMap& result,
                               Engine::Core::CommanderComponent::k_combo_window_seconds;
   result["finisher_ready"] =
       light == QStringLiteral("finish") || heavy == QStringLiteral("finish");
+}
+
+auto jump_offer_name(Engine::Core::JumpOffer offer) -> QString {
+  switch (offer) {
+  case Engine::Core::JumpOffer::Climb:
+    return QStringLiteral("climb");
+  case Engine::Core::JumpOffer::Vault:
+    return QStringLiteral("vault");
+  case Engine::Core::JumpOffer::Leap:
+    return QStringLiteral("leap");
+  case Engine::Core::JumpOffer::None:
+    break;
+  }
+  return {};
 }
 
 } // namespace
@@ -218,6 +251,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["is_attacking"] = false;
   result["dodge_active"] = false;
   result["can_push_off"] = false;
+  result["jump_offer"] = QString();
   result["aim_candidate_in_range"] = false;
   result["finisher_ready"] = false;
   result["weapon_stance"] = QStringLiteral("melee");
@@ -256,6 +290,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   if (!App::World::describe_unit(world, self_id, described)) {
     return result;
   }
+  result["jump_offer"] = jump_offer_name(commander->jump_offer);
   QString name = described.name;
   const int health = described.health;
   const int max_health = described.max_health;
@@ -521,6 +556,9 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["focus_target_staggered"] = false;
   result["focus_target_guard_broken"] = false;
 
+  result["focus_target_id"] = 0;
+  result["champion_present"] = false;
+
   result["focus_marker_valid"] = false;
   result["focus_marker_locked"] = false;
   result["focus_marker_x"] = 0.0;
@@ -593,7 +631,11 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
             focus_commander != nullptr && !focus_commander->display_name.empty()) {
           focus_name = Game::Util::tr_asset(Game::Util::k_commanders_context,
                                             focus_commander->display_name);
+        } else if (auto const* foe =
+                       world->try_get<Engine::Core::PersonalFoeComponent>(focus_id)) {
+          focus_name = Game::Util::tr_asset(Game::Util::k_missions_context, foe->name);
         }
+        result["focus_target_id"] = static_cast<int>(focus_id);
         result["focus_target_name"] = focus_name;
         result["focus_target_hp"] = focus_hp;
         result["focus_target_max_hp"] = focus_max_hp;
@@ -612,6 +654,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
           focus_guard != nullptr && focus_guard->guard_break_remaining > 0.0F;
     }
   }
+  write_champion(result, find_champion_foe(*world, self_id));
   // The strategic commander panel reads the same locked fighter.
   if (locked_id != 0) {
     result["locked_target_name"] = result.value("focus_target_name");

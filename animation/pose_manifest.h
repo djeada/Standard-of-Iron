@@ -194,6 +194,9 @@ is_locomotion_pose_intent(PoseIntent intent) noexcept -> bool {
   case StateId::RidingBowShot:
   case StateId::WildlifeTense:
   case StateId::WildlifeStartle:
+  case StateId::WildlifeTrot:
+  case StateId::WildlifeRest:
+  case StateId::WildlifeCall:
   case StateId::WalkStrafeLeft:
   case StateId::WalkStrafeRight:
   case StateId::RunStrafeLeft:

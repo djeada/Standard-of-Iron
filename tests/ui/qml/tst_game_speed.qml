@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtTest 1.15
+import StandardOfIron.Core 1.0 as Core
 import StandardOfIron.Design 1.0
 import "../../../ui/qml"
 
@@ -14,6 +15,79 @@ TestCase {
 
     function makeTop(props) {
         return topComponent.createObject(testCase, props);
+    }
+
+    function collectMarks(item, marks) {
+        for (var i = 0; i < item.children.length; ++i) {
+            var child = item.children[i];
+            if (!child.visible)
+                continue;
+            if (child instanceof IronHudIcon)
+                marks[child.iconId] = child;
+            collectMarks(child, marks);
+        }
+    }
+
+    function test_top_marks_share_one_size_and_colour_data() {
+        return [{
+                "tag": "wide",
+                "width": 1600,
+                "scale": 1
+            }, {
+                "tag": "compact",
+                "width": 1000,
+                "scale": 1
+            }, {
+                "tag": "narrow",
+                "width": 800,
+                "scale": 1
+            }, {
+                "tag": "narrowLarge",
+                "width": 800,
+                "scale": 2
+            }, {
+                "tag": "scaled",
+                "width": 1280,
+                "scale": 1.25
+            }, {
+                "tag": "large",
+                "width": 1280,
+                "scale": 2
+            }];
+    }
+
+    function test_top_marks_share_one_size_and_colour(data) {
+        var savedScale = Core.UiPreferences.uiScale;
+        try {
+            Core.UiPreferences.uiScale = data.scale;
+            var top = createTemporaryObject(topComponent, testCase, {
+                    "width": data.width,
+                    "height": 240
+                });
+            verify(top !== null);
+            waitForRendering(top);
+            var marks = {};
+            collectMarks(top, marks);
+            var expected = ["pause", "follow", "reset", "camera", "help", "gold", "food", "wood", "stone", "iron", "economy", "population", "builder", "rally", "defeated"];
+            if (!top.compact)
+                expected.push("human", "ai");
+            for (var id of expected) {
+                var mark = marks[id];
+                verify(!!mark, id + " is missing");
+                compare(mark.width, Metrics.iconMedium, id);
+                compare(mark.height, Metrics.iconMedium, id);
+                compare(mark.tint, Theme.accent, id);
+                verify(mark.monochrome, id);
+                var pos = mark.mapToItem(top, 0, 0);
+                verify(pos.x >= 0 && pos.x + mark.width <= data.width, id + " clipped at " + pos.x);
+                verify(pos.y >= 0 && pos.y + mark.height <= top.barHeight, id + " clipped at " + pos.y);
+            }
+            top.game_is_paused = true;
+            compare(marks.pause.iconId, "play");
+            compare(marks.pause.width, Metrics.iconMedium);
+        } finally {
+            Core.UiPreferences.uiScale = savedScale;
+        }
     }
 
     function test_the_bar_offers_three_and_four_times_speed() {

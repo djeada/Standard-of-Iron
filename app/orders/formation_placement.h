@@ -17,12 +17,11 @@ class FormationPlacement {
 public:
   using EntityID = std::uint64_t;
 
-  void begin(std::vector<EntityID> units, const QVector3D& position, bool right_drag);
+  void begin(std::vector<EntityID> units, const QVector3D& position);
   void end();
   void set_units(std::vector<EntityID> units) { m_units = std::move(units); }
 
   [[nodiscard]] auto placing() const -> bool { return m_placing; }
-  [[nodiscard]] auto right_drag() const -> bool { return m_right_drag; }
   [[nodiscard]] auto units() const -> const std::vector<EntityID>& { return m_units; }
   [[nodiscard]] auto position() const -> const QVector3D& { return m_position; }
   [[nodiscard]] auto facing_degrees() const -> float { return m_facing_degrees; }
@@ -47,11 +46,9 @@ public:
   [[nodiscard]] auto drag_to(const QVector3D& current) -> FormationDragStep;
 
   void finish_deployment();
-  void end_right_drag() { m_right_drag = false; }
 
 private:
   bool m_placing = false;
-  bool m_right_drag = false;
   QVector3D m_position;
   float m_facing_degrees = 0.0F;
   bool m_facing_explicit = false;

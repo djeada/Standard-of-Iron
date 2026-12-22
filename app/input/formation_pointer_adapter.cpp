@@ -79,20 +79,6 @@ void FormationPointerAdapter::on_drag_end() {
   }
 }
 
-void FormationPointerAdapter::on_right_drag_orient(qreal sx,
-                                                   qreal sy,
-                                                   const ViewportState& viewport) {
-  if (m_formation == nullptr || m_camera == nullptr || m_picking_service == nullptr ||
-      !m_formation->is_placing_formation()) {
-    return;
-  }
-
-  QVector3D hit;
-  if (ground_at(sx, sy, viewport, hit)) {
-    m_formation->aim_formation_at(hit);
-  }
-}
-
 void FormationPointerAdapter::on_scroll(float delta) {
   if (m_formation == nullptr || !m_formation->is_placing_formation()) {
     return;
@@ -111,9 +97,4 @@ void FormationPointerAdapter::cancel() {
   if (m_formation != nullptr) {
     m_formation->cancel_formation_placement();
   }
-}
-
-auto FormationPointerAdapter::begin_move_placement(const QVector3D& position) -> bool {
-  return m_formation != nullptr &&
-         m_formation->begin_move_placement_at_position(position);
 }

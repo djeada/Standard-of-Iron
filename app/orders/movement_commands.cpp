@@ -218,7 +218,12 @@ auto MovementCommands::on_minimap_move(const QVector3D& world_target,
   }
 
   result.order = m_orders.publish(
-      App::Utils::submit_ground_move(*m_world, selected, world_target, local_owner_id));
+      App::Utils::submit_ground_move(*m_world,
+                                     selected,
+                                     world_target,
+                                     local_owner_id,
+                                     Game::Systems::MoveOrderKind::PlayerMove,
+                                     App::Orders::queue_modifier_held()));
   result.input_consumed = result.order.accepted();
   return result;
 }

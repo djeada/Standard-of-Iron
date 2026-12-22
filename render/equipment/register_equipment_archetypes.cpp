@@ -1,4 +1,5 @@
 #include "render/equipment/armor/carthage_shoulder_cover.h"
+#include "render/equipment/armor/commander_cuirass.h"
 #include "render/equipment/armor/commander_regalia.h"
 #include "render/equipment/armor/roman_greaves.h"
 #include "render/equipment/armor/roman_shoulder_cover.h"
@@ -114,6 +115,14 @@ void register_equipment_archetypes() {
   ar.register_archetype("roman_greaves", [] { (void)roman_greaves_archetype(); });
 
   ar.register_archetype("roman_scutum", [] { (void)roman_scutum_archetype(); });
+  ar.register_archetype("commander_cuirass_muscle", [] {
+    (void)commander_cuirass_archetype(CommanderCuirassStyle::RomanMuscle);
+  });
+  ar.register_archetype("commander_cuirass_triple_disc", [] {
+    (void)commander_cuirass_archetype(CommanderCuirassStyle::PunicTripleDisc);
+  });
+  ar.register_archetype("commander_regalia_belt",
+                        [] { (void)commander_belt_archetype(); });
   ar.register_archetype("commander_regalia_fabius", [] {
     (void)commander_regalia_archetype(CommanderRegaliaStyle::Fabius);
   });

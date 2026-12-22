@@ -348,6 +348,47 @@ TEST_F(CommanderTraversalTest, CrossingAParapetTransfersToTheExistingWallDeck) {
   EXPECT_NEAR(feet(), 0.0F, 0.02F);
 }
 
+TEST_F(CommanderTraversalTest, ALeapRisesPastALedgeAndStepsUpWhenItComesDownOnOne) {
+  Game::Commander::CommanderHandles const body{
+      *hero, *pose, *hero->get_component<UnitComponent>(), fighter, nullptr};
+  Game::Commander::FeetTickInput const tick{
+      .feet_before = 1.0F, .support = 1.4F, .travelled = 0.05F, .dt = k_dt};
+
+  Game::Commander::begin_flight(*fighter);
+  Game::Commander::CommanderLocomotion::settle_feet(body, tick);
+  EXPECT_TRUE(fighter->jump_active) << "the ledge cut a rising leap short";
+  EXPECT_GT(fighter->jump_height_offset, 1.0F);
+
+  Game::Commander::begin_flight(*fighter, -1.0F);
+  Game::Commander::CommanderLocomotion::settle_feet(body, tick);
+  EXPECT_FALSE(fighter->jump_active);
+  EXPECT_GE(fighter->jump_height_offset, 1.0F);
+  EXPECT_LT(fighter->jump_height_offset, 1.1F) << "his feet snapped onto the ledge";
+}
+
+TEST_F(CommanderTraversalTest, TakingTheWallStairFromItsSideIsASmoothStepUp) {
+  auto* segment = wall();
+  segment->get_component<UnitComponent>()->owner_id = 1;
+  segment->get_component<WallSegmentComponent>()->has_stair = true;
+  pose->position.z = Game::Systems::WallWalk::k_deck_outer_edge +
+                     Game::Systems::WallWalk::k_stair_run - 0.35F;
+  pose->position.x = 1.2F;
+  auto const height = [&] {
+    auto const* walker = hero->get_component<WallWalkerComponent>();
+    return fighter->jump_height_offset + (walker != nullptr ? walker->elevation : 0.0F);
+  };
+  float last = height();
+  bool boarded = false;
+  for (int i = 0; i < 60; ++i) {
+    frames(Frame::Right);
+    // No more than the lip he walks over without noticing.
+    EXPECT_LT(std::abs(height() - last), 0.12F) << "frame " << i;
+    last = height();
+    boarded = boarded || hero->has_component<WallWalkerComponent>();
+  }
+  EXPECT_TRUE(boarded);
+}
+
 TEST_F(CommanderTraversalTest, HoldingJumpOnAPlainDoesNotKeepHopping) {
   frames(Frame::Forward | Frame::JumpPressed | Frame::JumpHeld);
   ASSERT_TRUE(fighter->jump_active);
@@ -536,7 +577,7 @@ TEST_F(CommanderTraversalTest, ExhaustedSpringKeepsTheGrip) {
   EXPECT_FALSE(fighter->jump_active);
 }
 
-TEST_F(CommanderTraversalTest, RunningIntoAHighTerraceGivesAnExtraWallStep) {
+TEST_F(CommanderTraversalTest, ATallTerraceIsClimbedFromAStandingStart) {
   BuildingComponent lot;
   lot.visual_style = "tenement";
   lot.original_nation_id = Game::Systems::NationID::Carthage;
@@ -545,14 +586,14 @@ TEST_F(CommanderTraversalTest, RunningIntoAHighTerraceGivesAnExtraWallStep) {
   NavGrid::get_pathfinder()->update_navigation_grid();
   auto const* house = buildings.find_building(901);
   ASSERT_NE(house, nullptr);
-  ASSERT_GT(house->roof.eave, CommanderClimbComponent::k_max_climb);
+  // Well over his head: the hands take him up, not the jump.
+  ASSERT_GT(house->roof.eave, 4.0F);
+  ASSERT_LT(house->roof.eave, CommanderClimbComponent::k_max_climb);
   float const front = house->body_center_z - house->body_half_z;
-  pose->position = {house->body_center_x, 0.0F, front - 2.4F};
-  frames(Frame::Forward | Frame::Run, 24);
-  ASSERT_TRUE(runtime.locomotion().move_running());
-  frames(Frame::Forward | Frame::Run | Frame::JumpPressed);
+  pose->position = {house->body_center_x, 0.0F, front - 0.6F};
+  frames(Frame::Forward | Frame::JumpPressed);
   ASSERT_TRUE(climbing());
-  frames(0, 150);
+  frames(0, 260);
   EXPECT_NEAR(feet(), house->roof.eave, 0.01F);
   EXPECT_FALSE(fighter->jump_active);
 }
@@ -597,6 +638,6 @@ TEST_F(CommanderTraversalTest, OneHeldJumpClimbsThreeSuccessiveCarthageTerraces)
     EXPECT_FALSE(fighter->jump_active);
     EXPECT_NEAR(feet(), house->roof.eave, 0.02F);
   }
-  EXPECT_GT(feet(), CommanderClimbComponent::k_max_climb);
+  EXPECT_GT(feet(), 4.0F);
 }
 } // namespace

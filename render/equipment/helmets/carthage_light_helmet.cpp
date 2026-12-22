@@ -4,6 +4,7 @@
 
 #include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/equipment/attachment_builder.h"
+#include "render/equipment/equipment_archetype_helpers.h"
 #include "render/equipment/generated_equipment.h"
 #include "render/equipment/helmets/helmet_alignment.h"
 #include "render/equipment/humanoid_attachment_archetype.h"
@@ -240,6 +241,7 @@ auto carthage_light_helmet_make_static_attachment(
       static_cast<std::uint8_t>(base_role_byte + 2U);
   spec.palette_role_remap[k_crest_slot] =
       static_cast<std::uint8_t>(base_role_byte + 3U);
+  polish_metal_slots(spec, {k_metal_slot, k_metal_dark_slot});
   return spec;
 }
 

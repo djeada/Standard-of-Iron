@@ -165,9 +165,17 @@ void apply_presentation_sample(
   anim.attack_offset = presentation.attack_offset;
   anim.has_attack_offset = presentation.has_attack_offset;
   anim.is_casting = presentation.is_casting;
-  anim.cast_kind = presentation.cast == Engine::Core::CreatureCastPresentation::Fireball
-                       ? CastVisualKind::Fireball
-                       : CastVisualKind::None;
+  switch (presentation.cast) {
+  case Engine::Core::CreatureCastPresentation::Fireball:
+    anim.cast_kind = CastVisualKind::Fireball;
+    break;
+  case Engine::Core::CreatureCastPresentation::Thunderbolt:
+    anim.cast_kind = CastVisualKind::Thunderbolt;
+    break;
+  case Engine::Core::CreatureCastPresentation::None:
+    anim.cast_kind = CastVisualKind::None;
+    break;
+  }
   anim.is_hit_reacting = presentation.is_hit_reacting;
   anim.hit_reaction_intensity = presentation.hit_reaction_intensity;
   anim.hit_reaction_progress = presentation.hit_reaction_progress;

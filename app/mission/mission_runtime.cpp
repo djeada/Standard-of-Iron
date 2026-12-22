@@ -27,7 +27,7 @@ namespace App::Mission {
 namespace {
 
 constexpr float k_stage_poll_seconds = 0.25F;
-constexpr float k_convoy_poll_seconds = 0.1F;
+constexpr float k_field_poll_seconds = 0.1F;
 constexpr float k_announcement_spacing_seconds = 4.5F;
 
 auto treasury_anchor(Engine::Core::World& world,
@@ -75,7 +75,7 @@ void MissionRuntime::reset() {
   m_waves.reset();
   m_stages.clear();
   m_stage_poll_accumulator = 0.0F;
-  m_convoy_poll_accumulator = 0.0F;
+  m_field_poll_accumulator = 0.0F;
   m_pending_announcements.clear();
   m_announcement_cooldown = 0.0F;
   if (m_wave_view_model != nullptr) {
@@ -201,13 +201,15 @@ auto MissionRuntime::advance_waves(const MissionBinding& binding,
     result.reward_granted = true;
     on_reward_granted();
   }
+  pay_side_task(binding, effects.errand.gold + effects.haunting.gold);
   if (effects.wave_status_changed) {
     publish_wave_status(binding);
-  } else if (m_waves.has_convoy()) {
-    m_convoy_poll_accumulator += dt;
-    if (m_convoy_poll_accumulator >= k_convoy_poll_seconds) {
-      publish_convoy(binding);
-    }
+  }
+  m_field_poll_accumulator += dt;
+  if (m_field_poll_accumulator >= k_field_poll_seconds) {
+    m_field_poll_accumulator = 0.0F;
+    publish_convoy(binding);
+    publish_errands();
   }
   result.owner_info_changed = effects.owner_info_changed;
   return result;
@@ -420,7 +422,6 @@ void MissionRuntime::publish_wave_status(const MissionBinding& binding) {
 }
 
 void MissionRuntime::publish_convoy(const MissionBinding& binding) {
-  m_convoy_poll_accumulator = 0.0F;
   if (m_mission_view_model == nullptr || !m_waves.has_convoy()) {
     return;
   }
@@ -465,6 +466,23 @@ void MissionRuntime::publish_convoy(const MissionBinding& binding) {
     status.insert("pins", pins);
   }
   m_mission_view_model->set_convoy(status);
+}
+
+void MissionRuntime::publish_errands() {
+  if (m_mission_view_model != nullptr) {
+    m_mission_view_model->set_errands(m_waves.side_tasks());
+  }
+}
+
+void MissionRuntime::pay_side_task(const MissionBinding& binding, int gold) {
+  if (gold > 0) {
+    Game::Systems::ResourceAmounts purse;
+    purse.set(Game::Systems::ResourceType::Gold, gold);
+    Game::Systems::grant_resources(
+        binding.local_owner_id,
+        treasury_anchor(*binding.world, binding.local_owner_id),
+        purse);
+  }
 }
 
 void MissionRuntime::queue_announcement(const QString& text, bool headline) {

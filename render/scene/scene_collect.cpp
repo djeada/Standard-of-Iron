@@ -30,6 +30,7 @@
 #include "game/systems/formation_combat_geometry.h"
 #include "game/systems/nation_registry.h"
 #include "game/units/building_body.h"
+#include "game/units/building_spawn_setup.h"
 #include "game/units/spawn_type.h"
 #include "game/units/troop_catalog.h"
 #include "game/units/troop_config.h"
@@ -53,6 +54,7 @@
 #include "render/creature/species/animation_state_components.h"
 #include "render/creature/wildlife/bird_flock_renderer.h"
 #include "render/entity/building_collapse.h"
+#include "render/entity/building_drawn_reach.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/building_worksite.h"
 #include "render/entity/carried_load_renderer.h"
@@ -102,13 +104,7 @@ float get_unit_base_cull_radius(Game::Units::SpawnType spawn_type) {
   case Game::Units::SpawnType::SiegeTower:
     return 7.0F;
   case Game::Units::SpawnType::Elephant:
-  case Game::Units::SpawnType::DefenseTower:
     return 5.0F;
-  case Game::Units::SpawnType::Barracks:
-  case Game::Units::SpawnType::Home:
-    return 8.0F;
-  case Game::Units::SpawnType::WallSegment:
-    return 3.5F;
   case Game::Units::SpawnType::Spearman:
   case Game::Units::SpawnType::Slinger:
   case Game::Units::SpawnType::Velites:
@@ -178,57 +174,22 @@ float compute_unit_cull_radius(const Engine::Core::UnitComponent& unit,
   return std::max(base_radius, formation_radius);
 }
 
-// World-space sphere about the ground anchor. A footprint alone misses the
-// roofline when the camera is close and the base is outside the viewport.
-float building_view_radius(Game::Units::SpawnType type,
-                           const Engine::Core::TransformComponent& transform,
-                           float minimum) {
-  using Game::Units::SpawnType;
-  const auto& scale = transform.scale;
-  const float horizontal = std::max(std::abs(scale.x), std::abs(scale.z));
-  const float vertical = std::abs(scale.y);
-  float reach = 0.0F;
-  float height = 3.5F;
-  if (const auto extent = Game::Units::find_building_foundation_extent(
-          Game::Units::spawn_type_name(type))) {
-    const float x = extent->width * 0.5F + std::abs(extent->offset_x);
-    const float z = extent->depth * 0.5F + std::abs(extent->offset_z);
-    reach = std::sqrt(x * x + z * z);
-  }
-  // Nation buildings use world-unit meshes outside the foundation table.
-  switch (type) {
-  case SpawnType::ElephantStables:
-    reach = 7.6F;
-    height = 4.5F;
-    break;
-  case SpawnType::MercenaryCamp:
-    reach = 5.7F;
-    break;
-  case SpawnType::Castra:
-  case SpawnType::Fabrica:
-    reach = 5.2F;
-    break;
-  case SpawnType::Temple:
-  case SpawnType::DefenseTower:
-    height = 5.5F;
-    break;
-  case SpawnType::Farm:
-    height = 0.65F;
-    break;
-  default:
-    break;
-  }
-  const float r = reach * horizontal;
-  const float h = height * vertical;
-  return std::max(minimum, std::sqrt(r * r + h * h));
+float building_cull_radius(Game::Units::SpawnType type,
+                           const Engine::Core::TransformComponent& transform) {
+  const QVector3D authored =
+      Game::Units::building_transform_scale(Game::Units::spawn_type_name(type));
+  const float grown = std::max({std::abs(transform.scale.x) / authored.x(),
+                                std::abs(transform.scale.y) / authored.y(),
+                                std::abs(transform.scale.z) / authored.z()});
+  return building_drawn_reach(type) * grown;
 }
 
 float get_unit_cull_radius(const Engine::Core::UnitComponent& unit,
                            const Engine::Core::TransformComponent& transform) {
-  const float base_radius = get_unit_base_cull_radius(unit.spawn_type);
   if (Game::Units::is_building_spawn(unit.spawn_type)) {
-    return building_view_radius(unit.spawn_type, transform, base_radius);
+    return building_cull_radius(unit.spawn_type, transform);
   }
+  const float base_radius = get_unit_base_cull_radius(unit.spawn_type);
   if (!is_formation_render_spawn(unit.spawn_type)) {
     return base_radius;
   }

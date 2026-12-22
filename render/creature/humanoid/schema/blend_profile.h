@@ -5,6 +5,10 @@
 
 namespace Render::Humanoid {
 
+void fit_stride_to_pelvis(std::span<const Render::Creature::Bpat::LocalBonePose> action,
+                          std::span<Render::Creature::Bpat::LocalBonePose> stride,
+                          float ground_delta) noexcept;
+
 inline constexpr Render::Creature::BoneMask k_upper_body_bones =
     Render::Creature::BoneMask::of({
         static_cast<std::size_t>(HumanoidBone::Spine),
@@ -43,6 +47,7 @@ inline constexpr Render::Creature::SkeletonBlendProfile k_humanoid_blend_profile
         static_cast<std::size_t>(HumanoidBone::HipR),
         static_cast<std::size_t>(HumanoidBone::KneeR),
         static_cast<std::size_t>(HumanoidBone::FootR),
-    })};
+    }),
+    .fit_stride = fit_stride_to_pelvis};
 
 } // namespace Render::Humanoid

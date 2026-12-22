@@ -389,6 +389,7 @@ struct ArenaScenarioRunner::Impl {
   QHash<QString, bool> staggered_attack_phases;
   QHash<QString, bool> damage_seen;
   QHash<QString, int> initial_health_by_group;
+  QHash<Engine::Core::EntityID, int> initial_max_health;
   QHash<QString, bool> structure_damage_cues;
   QHash<QString, bool> structure_facade_contacts;
   QHash<QString, float> minimum_formation_surface_gap;
@@ -526,6 +527,7 @@ struct ArenaScenarioRunner::Impl {
   bool end_expectations_checked{false};
   QString rpg_aim_shooter_group;
   QString rpg_aim_target_group;
+  std::optional<float> rpg_aim_pitch;
   Impl(Engine::Core::World& world_value,
        ArenaScenarioHost host_value,
        const ArenaScenarioDefinition& definition,

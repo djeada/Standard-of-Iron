@@ -21,6 +21,7 @@ void add_effect_samples(DrawQueue& samples) {
   for (const auto kind : {Kind::CombatDust,
                           Kind::MetalSpark,
                           Kind::WeaponArc,
+                          Kind::Lightning,
                           Kind::BloodPool,
                           Kind::Fireball,
                           Kind::HearthSmoke,

@@ -309,11 +309,10 @@ public:
     // One weapon slot serves both: the bow takes the spear's place while drawn.
     if (commander_draws_bow(ctx.entity, anim.is_attacking, anim.is_melee)) {
       return m_weapons.resolve(
-          visual_spec(),
-          commander_weapon_visual(ctx.entity, CommanderWeaponHand::Ranged));
+          visual_spec(), ctx.entity, CommanderWeaponHand::Ranged, anim);
     }
     return m_weapons.resolve(
-        visual_spec(), commander_weapon_visual(ctx.entity, CommanderWeaponHand::Melee));
+        visual_spec(), ctx.entity, CommanderWeaponHand::Melee, anim);
   }
 
   void adjust_variation(const DrawContext&,

@@ -1,11 +1,14 @@
 #include <QMatrix4x4>
 #include <QVector3D>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <gtest/gtest.h>
+#include <initializer_list>
 #include <memory>
+#include <numeric>
 #include <span>
 #include <utility>
 #include <vector>
@@ -16,6 +19,7 @@
 #include "render/creature/gpu/rigged_mesh_cache.h"
 #include "render/creature/gpu/snapshot_mesh_cache.h"
 #include "render/creature/humanoid/asset/bind_skeleton.h"
+#include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/part_graph.h"
 #include "render/creature/pipeline/creature_asset.h"
@@ -214,6 +218,120 @@ TEST(StaticAttachmentBake, AttachmentsHashKeysCacheEntries) {
   const auto h0 = Render::Creature::static_attachments_hash(nullptr, 0);
   const auto h1 = Render::Creature::static_attachments_hash(attachments.data(), 1);
   EXPECT_NE(h0, h1);
+}
+
+TEST(StaticAttachmentBake, EachHandClosesOnlyOnItsOwnPropOrATwoHandedSpear) {
+  using namespace Render::Humanoid;
+  const RuntimeBakeGuardReset guard;
+  RiggedMeshCache cache;
+  auto const bind = humanoid_bind_palette();
+  auto const* woman = humanoid_creature_spec_for_body_variant(
+      static_cast<std::uint8_t>(HumanoidBodyVariant::Woman));
+  ASSERT_NE(woman, nullptr);
+  for (auto const* spec : {&humanoid_creature_spec(), woman}) {
+    auto check = [&](std::initializer_list<HumanoidBone> sockets,
+                     AttachmentGrip hold,
+                     bool left,
+                     bool right) {
+      std::vector<StaticAttachmentSpec> items;
+      for (auto socket : sockets) {
+        items.push_back({.archetype = &make_simple_archetype(),
+                         .socket_bone_index = static_cast<std::uint16_t>(socket),
+                         .grip = hold});
+      }
+      auto const* entry = cache.get_or_bake(*spec, CreatureLOD::Full, bind, 0, items);
+      ASSERT_NE(entry, nullptr);
+      ASSERT_NE(entry->mesh, nullptr);
+      auto const& vertices = entry->mesh->get_vertices();
+      auto check_hand = [&](HumanoidBone hand, bool holding) {
+        auto const wrist = static_cast<std::uint8_t>(hand);
+        auto const arm = k_bone_parents[wrist];
+        auto const axis = bind[arm].column(1).toVector3D();
+        auto const origin = bind[wrist].column(3).toVector3D();
+        bool grip = false;
+        float reach = 0;
+        for (auto const& v : vertices) {
+          if (v.bone_weights[0] != 1.0F) {
+            continue;
+          }
+          grip |= v.bone_indices[0] == wrist;
+          if (v.bone_indices[0] == arm) {
+            auto const& p = v.position_bone_local;
+            reach = std::max(
+                reach,
+                QVector3D::dotProduct(axis, QVector3D(p[0], p[1], p[2]) - origin));
+          }
+        }
+        EXPECT_EQ(grip, holding);
+        EXPECT_EQ(reach > 0.08F, !holding);
+      };
+      check_hand(HumanoidBone::HandL, left);
+      check_hand(HumanoidBone::HandR, right);
+    };
+    check({}, AttachmentGrip::None, false, false);
+    check({HumanoidBone::HandR}, AttachmentGrip::Upright, false, true);
+    check({HumanoidBone::HandL}, AttachmentGrip::Crossbar, true, false);
+    check({HumanoidBone::HandL, HumanoidBone::HandR},
+          AttachmentGrip::Upright,
+          true,
+          true);
+    check({HumanoidBone::HandR}, AttachmentGrip::Spear, true, true);
+    check({HumanoidBone::HandR}, AttachmentGrip::None, false, false);
+  }
+}
+
+TEST(StaticAttachmentBake, OpenHandsHaveFiveSeparateFingertips) {
+  using namespace Render::Humanoid;
+  const RuntimeBakeGuardReset guard;
+  RiggedMeshCache cache;
+  auto const bind = humanoid_bind_palette();
+  auto const* woman = humanoid_creature_spec_for_body_variant(
+      static_cast<std::uint8_t>(HumanoidBodyVariant::Woman));
+  ASSERT_NE(woman, nullptr);
+  for (auto const* spec : {&humanoid_creature_spec(), woman}) {
+    auto const* entry = cache.get_or_bake(*spec, CreatureLOD::Full, bind, 0, {});
+    ASSERT_NE(entry, nullptr);
+    ASSERT_NE(entry->mesh, nullptr);
+    auto const& vertices = entry->mesh->get_vertices();
+    auto const& indices = entry->mesh->get_indices();
+    for (auto hand : {HumanoidBone::HandL, HumanoidBone::HandR}) {
+      auto const wrist = static_cast<std::uint8_t>(hand);
+      auto const arm = k_bone_parents[wrist];
+      auto const axis = bind[arm].column(1).toVector3D();
+      auto const origin = bind[wrist].column(3).toVector3D();
+      // Cut just beyond the webbing and count connected pieces. A mitten,
+      // fused fingertips or an omitted thumb must all fail this check.
+      std::vector<bool> beyond(vertices.size());
+      std::vector<std::size_t> parent(vertices.size());
+      std::iota(parent.begin(), parent.end(), 0U);
+      auto root = [&](std::size_t i) {
+        while (parent[i] != i) {
+          i = parent[i];
+        }
+        return i;
+      };
+      for (std::size_t i = 0; i < vertices.size(); ++i) {
+        auto const& v = vertices[i];
+        auto const& p = v.position_bone_local;
+        beyond[i] =
+            v.bone_indices[0] == arm &&
+            QVector3D::dotProduct(axis, QVector3D(p[0], p[1], p[2]) - origin) > 0.058F;
+      }
+      for (std::size_t i = 0; i + 2 < indices.size(); i += 3) {
+        for (std::size_t j = 0; j < 3; ++j) {
+          auto const a = indices[i + j], b = indices[i + (j + 1) % 3];
+          if (beyond[a] && beyond[b]) {
+            parent[root(a)] = root(b);
+          }
+        }
+      }
+      unsigned int fingers = 0;
+      for (std::size_t i = 0; i < vertices.size(); ++i) {
+        fingers += beyond[i] && parent[i] == i;
+      }
+      EXPECT_EQ(fingers, 5U) << spec->species_name << " wrist " << +wrist;
+    }
+  }
 }
 
 TEST(StaticAttachmentBake, AttachmentsCoexistWithPrimitiveGraph) {

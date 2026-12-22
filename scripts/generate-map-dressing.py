@@ -97,6 +97,8 @@ from typing import Callable, Sequence
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 
+import canonical_json  # noqa: E402
+
 _surface_field = importlib.import_module("map_surface_field")
 _water_geometry = importlib.import_module("map_water_geometry")
 ProbeUnavailable = _surface_field.ProbeUnavailable
@@ -1140,7 +1142,7 @@ def farm_plot_why(site: Site, x: float, z: float) -> str | None:
         if math.hypot(x - sx, z - sz) < FARM_SPAWN_CLEARANCE + reach:
             return "spawn"
     wildlife = site.definition.get("wildlife") or {}
-    for herd in ("sheep", "wolves"):
+    for herd in ("sheep", "wolves", "monkeys"):
         for area in (wildlife.get(herd) or {}).get("spawn_areas") or []:
             if (
                 math.hypot(x - float(area["x"]), z - float(area["z"]))
@@ -1597,11 +1599,6 @@ def strip_generated(
     ]
 
 
-def detect_format(source: str, data: dict) -> tuple[int, bool, bool, bool]:
-    found = AUDIT.detect_format(source, data)
-    return found if found is not None else (4, True, True, False)
-
-
 def run(
     map_path: Path,
     write: bool,
@@ -1611,9 +1608,7 @@ def run(
     verbose: bool,
     only: set[str] | None = None,
 ) -> int:
-    source = map_path.read_text()
-    definition = json.loads(source)
-    style = detect_format(source, definition)
+    definition = json.loads(map_path.read_text())
     definition["world_props"] = strip_generated(definition.get("world_props"), only)
     definition["structures"] = strip_generated(definition.get("structures"), only)
     pieces = definition.get(DRESSING_KEY) or []
@@ -1692,7 +1687,7 @@ def run(
         f"{map_path.name}: {len(pieces)} pieces, {placed_total} props placed, {dropped_total} dropped"
     )
     if write:
-        map_path.write_text(AUDIT.render(definition, style))
+        map_path.write_text(canonical_json.dumps(definition))
     return 0
 
 

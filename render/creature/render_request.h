@@ -47,6 +47,14 @@ enum class PlaybackLayerMode : std::uint8_t {
   UpperBodyAndLegsOverlay,
 };
 
+// The other direction or speed of a stride. Both clips share the leg
+// layer's clock, so a change of heading keeps the planted foot in phase.
+struct StrideBlend {
+  AnimationStateId state{AnimationStateId::Idle};
+  std::uint16_t clip_id{Animation::k_unmapped_clip};
+  float weight{0.0F};
+};
+
 struct PlaybackLayerRequest {
   ArchetypeId archetype{k_invalid_archetype};
   AnimationStateId state{AnimationStateId::Idle};
@@ -55,6 +63,7 @@ struct PlaybackLayerRequest {
   std::uint8_t clip_variant{0U};
   std::uint16_t clip_id{Animation::k_unmapped_clip};
   PlaybackLayerMode mode{PlaybackLayerMode::None};
+  StrideBlend stride_blend{};
 
   [[nodiscard]] auto active() const noexcept -> bool {
     return mode != PlaybackLayerMode::None && archetype != k_invalid_archetype &&
@@ -78,6 +87,8 @@ struct TransitionLayerRequest {
   std::array<TransitionSource, k_transition_source_count> sources{};
   float upper_body_weight{0.0F};
   float lower_body_weight{0.0F};
+  // Share of the outgoing leg pose already following the incoming gait.
+  float stride_weight{0.0F};
 
   [[nodiscard]] auto active() const noexcept -> bool {
     return archetype != k_invalid_archetype &&

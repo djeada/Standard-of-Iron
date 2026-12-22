@@ -24,17 +24,6 @@ auto wants_repair(const EntitySnapshot& entity) -> bool {
              entity.max_health * k_repair_health_fraction_numerator;
 }
 
-auto field_is_worked(const AISnapshot& snapshot,
-                     Engine::Core::EntityID field_id) -> bool {
-  for (const auto& entity : snapshot.friendly_units) {
-    if (entity.builder_production.has_component &&
-        entity.builder_production.task_target_id == field_id) {
-      return true;
-    }
-  }
-  return false;
-}
-
 auto entity_is_worked(const AISnapshot& snapshot,
                       Engine::Core::EntityID target_id) -> bool {
   for (const auto& entity : snapshot.friendly_units) {
@@ -129,7 +118,7 @@ void order_field_work(const AISnapshot& snapshot,
   }
   std::vector<const EntitySnapshot*> ripe;
   for (const auto& entity : snapshot.friendly_units) {
-    if (!entity.crop_is_ripe || field_is_worked(snapshot, entity.id)) {
+    if (!entity.crop_is_ripe || entity_is_worked(snapshot, entity.id)) {
       continue;
     }
     ripe.push_back(&entity);

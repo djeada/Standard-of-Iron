@@ -83,14 +83,17 @@ enum class CommanderAction : std::uint8_t {
   // nearest when the key is empty.
   TakeItem,
   LearnSkill,
-  BuyWeapon
+  BuyWeapon,
+  // Call a pace to the wagon drivers within earshot, by its name.
+  HailWagons
 };
 
 struct CommanderActionRecord {
   CommanderAction action = CommanderAction::EnterControl;
   float view_yaw = 0.0F;
   float view_pitch = 0.0F;
-  // A carried or dropped weapon key, a skill id or a merchant catalogue id.
+  // A carried or dropped weapon key, a skill id, a merchant catalogue id or a
+  // wagon pace.
   // An empty TakeItem means the nearest weapon.
   std::string item_key;
 };

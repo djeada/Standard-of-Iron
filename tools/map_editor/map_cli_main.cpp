@@ -219,8 +219,8 @@ auto run_new(const QStringList& args) -> int {
   };
   MapEditor::MapData data;
   QString error;
-  if (!data.load_from_bytes(QJsonDocument(root).toJson(QJsonDocument::Indented),
-                            &error) ||
+  if (!data.load_from_bytes(
+          MapEditor::JsonText::canonical_bytes(QJsonDocument(root).toJson()), &error) ||
       !data.save_to_json(args[0], &error)) {
     err() << "cannot write " << args[0] << ": " << error << "\n";
     return 1;

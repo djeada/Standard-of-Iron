@@ -71,21 +71,17 @@ ArmyFormationController::ArmyFormationController(
     , m_orders(world, std::move(feedback)) {
 }
 
-void ArmyFormationController::end_formation_placement(FormationTeardown teardown) {
-  const bool was_right_drag = m_placement.right_drag();
-
+void ArmyFormationController::end_formation_placement() {
   m_placement.end();
   m_preview.clear();
 
   emit formation_preview_changed();
   emit formation_placement_ended();
-  if (teardown == FormationTeardown::Reset || !was_right_drag) {
-    emit formation_mode_changed(false);
-  }
+  emit formation_mode_changed(false);
 }
 
 void ArmyFormationController::reset_transient_state() {
-  end_formation_placement(FormationTeardown::Reset);
+  end_formation_placement();
 }
 
 void ArmyFormationController::announce_placement_update() {
@@ -94,12 +90,11 @@ void ArmyFormationController::announce_placement_update() {
 }
 
 void ArmyFormationController::start_placement(std::vector<Engine::Core::EntityID> units,
-                                              const QVector3D& position,
-                                              bool right_drag) {
+                                              const QVector3D& position) {
   auto const order = Game::Formation::ArmyFormationService::standing_order(
       *m_world, units, position, App::Orders::queue_modifier_held());
   m_options.load(order);
-  m_placement.begin(std::move(units), position, right_drag);
+  m_placement.begin(std::move(units), position);
   m_placement.set_frontage(order.frontage);
   reset_formation_facing();
   m_preview.clear();
@@ -136,7 +131,7 @@ auto ArmyFormationController::on_formation_command() -> CommandResult {
   }
 
   if (const auto center = centroid_of(*m_world, troops); center.has_value()) {
-    start_placement(std::move(troops), *center, false);
+    start_placement(std::move(troops), *center);
   } else {
     m_placement.set_units(std::move(troops));
   }
@@ -199,34 +194,6 @@ void ArmyFormationController::update_formation_rotation(float angle_degrees) {
   announce_placement_update();
 }
 
-void ArmyFormationController::aim_formation_at(const QVector3D& aim_point) {
-  if (!m_placement.placing() || !m_placement.aim_at(aim_point)) {
-    return;
-  }
-  refresh_formation_preview();
-  announce_placement_update();
-}
-
-auto ArmyFormationController::begin_move_placement_at_position(
-    const QVector3D& position) -> bool {
-  if ((m_selection_system == nullptr) || (m_world == nullptr)) {
-    return false;
-  }
-
-  const auto& selected = m_selection_system->get_selected_units();
-  if (selected.empty()) {
-    return false;
-  }
-
-  auto troops = troop_units(*m_world, selected);
-  if (troops.empty()) {
-    return false;
-  }
-
-  start_placement(std::move(troops), position, true);
-  return true;
-}
-
 auto ArmyFormationController::current_request() const
     -> Game::Formation::ArmyFormationRequest {
   Game::Formation::ArmyFormationRequest request;
@@ -244,7 +211,7 @@ auto ArmyFormationController::current_request() const
 void ArmyFormationController::reject_deployment(QVector3D anchor,
                                                 App::Core::OrderRefusal refusal,
                                                 App::Core::OrderKind kind) {
-  end_formation_placement(FormationTeardown::Cancel);
+  end_formation_placement();
   (void)m_orders.reject_at(kind, std::move(refusal), anchor);
 }
 
@@ -299,17 +266,13 @@ void ArmyFormationController::confirm_formation_placement() {
     return;
   }
 
-  const bool right_drag = m_placement.right_drag();
-  if (!right_drag) {
-    App::Orders::submit_local_command(
-        m_world,
-        Game::Command::SetFormationMode{.units = deploy.units, .active = true});
-  }
+  App::Orders::submit_local_command(
+      m_world, Game::Command::SetFormationMode{.units = deploy.units, .active = true});
   const QVector3D anchor = deploy.anchor;
   const auto outcome =
       m_orders.issue(App::Core::OrderKind::Formation, std::move(deploy), 0, &anchor);
   if (!outcome.accepted()) {
-    end_formation_placement(FormationTeardown::Cancel);
+    end_formation_placement();
     // OrderIssuer already published refusals. A closed queue issues no feedback.
     if (!outcome.issued()) {
       emit formation_placement_rejected(tr("Could not submit the formation order."));
@@ -322,10 +285,7 @@ void ArmyFormationController::confirm_formation_placement() {
   emit formation_preview_changed();
   emit formation_placement_ended();
   emit formation_deployed(static_cast<int>(outcome.unit_count));
-  if (!right_drag) {
-    emit formation_mode_changed(true);
-  }
-  m_placement.end_right_drag();
+  emit formation_mode_changed(true);
 }
 
 auto ArmyFormationController::anchor_is_reachable(const QVector3D& anchor) -> bool {
@@ -343,7 +303,7 @@ void ArmyFormationController::cancel_formation_placement() {
   if (!m_placement.placing()) {
     return;
   }
-  end_formation_placement(FormationTeardown::Cancel);
+  end_formation_placement();
 }
 
 void ArmyFormationController::apply_formation_option_change() {
@@ -575,8 +535,6 @@ auto ArmyFormationController::formation_options() const -> QVariantMap {
   readout.unit_count = static_cast<int>(m_placement.units().size());
   readout.single_unit = m_placement.units().size() == 1;
   readout.unit_label = single_unit_label(m_world, m_placement.units());
-  readout.gesture =
-      m_placement.right_drag() ? QStringLiteral("right_drag") : QStringLiteral("click");
   readout.facing_degrees =
       plan.slot_list.size() == 1 ? plan.slot_list.front().facing : plan.facing;
   readout.facing_explicit = m_placement.facing_explicit();

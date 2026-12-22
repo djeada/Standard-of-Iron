@@ -7,9 +7,9 @@
 #include <cmath>
 
 #include "game/wildlife/bird_flock.h"
+#include "render/creature/wildlife/bird_mesh.h"
 #include "render/frame/submission_visibility.h"
 #include "render/frame/submitter.h"
-#include "render/geom/primitives.h"
 #include "scene/camera.h"
 
 namespace Render::GL::Wildlife {
@@ -21,49 +21,25 @@ constexpr float k_degrees_per_radian = 57.2957795F;
 constexpr float k_cull_radius = 0.6F;
 
 constexpr float k_far_distance_sq = 100.0F * 100.0F;
-constexpr float k_detail_distance_sq = 30.0F * 30.0F;
-
 constexpr float k_near_cutoff_distance_sq = 3.0F * 3.0F;
 
 constexpr float k_bird_scale = 1.65F;
 
-constexpr float k_body_radius_x = 0.024F;
-constexpr float k_body_radius_y = 0.027F;
-constexpr float k_body_radius_z = 0.082F;
+constexpr QVector3D k_shoulder{0.017F, 0.010F, 0.012F};
 
-constexpr float k_head_radius = 0.020F;
-constexpr float k_head_forward = 0.060F;
-constexpr float k_head_rise = 0.011F;
+constexpr float k_forearm_shade = 0.88F;
+constexpr float k_hand_shade = 0.70F;
 
-constexpr float k_wing_span = 0.150F;
-constexpr float k_wing_chord = 0.042F;
-constexpr float k_wing_thickness = 0.005F;
-constexpr float k_wing_root_lateral = 0.019F;
-constexpr float k_wing_root_rise = 0.011F;
-constexpr float k_wing_root_forward = 0.012F;
-
-constexpr float k_tail_length = 0.100F;
-constexpr float k_tail_half_width = 0.026F;
-constexpr float k_tail_thickness = 0.005F;
-constexpr float k_tail_forward = -0.056F;
-
-constexpr float k_flap_amplitude = 44.0F;
-constexpr float k_flap_skew = 0.10F;
-constexpr float k_cruise_dihedral = 8.0F;
-constexpr float k_glide_dihedral = 14.0F;
-constexpr float k_glide_residual_beat = 0.08F;
-constexpr float k_cruise_sweep = 21.0F;
-
-constexpr float k_perched_span_scale = 0.60F;
-constexpr float k_perched_chord = 0.050F;
-constexpr float k_perched_sweep = 74.0F;
-constexpr float k_perched_dihedral = 1.0F;
-constexpr float k_perched_flap = 4.0F;
-constexpr float k_perched_pitch = 13.0F;
-
-constexpr float k_wing_shade = 0.86F;
-constexpr float k_tail_shade = 0.78F;
-constexpr float k_head_shade = 0.90F;
+// How a bird holds its wings, in degrees; positive raises a wing or sweeps it back.
+struct WingPose {
+  float shoulder;
+  float wrist;
+  float sweep;
+  float wrist_sweep;
+  float span;
+  float pitch;
+  float heave;
+};
 
 auto smooth_step(float edge0, float edge1, float value) -> float {
   float const t = std::clamp((value - edge0) / (edge1 - edge0), 0.0F, 1.0F);
@@ -87,23 +63,56 @@ auto plumage_for(std::uint16_t flock, std::uint8_t tint) -> QVector3D {
   return base * jitter;
 }
 
+auto wing_pose_of(const Game::Wildlife::Bird& bird) -> WingPose {
+  constexpr float k_beat_skew = 0.10F;
+  float const cycle =
+      (bird.phase + (k_beat_skew * std::sin(bird.phase * k_two_pi))) * k_two_pi;
+  float const beat = std::sin(cycle);
+
+  if (bird.behavior == Game::Wildlife::Behavior::Graze) {
+    return {.shoulder = 1.0F + (beat * 3.0F),
+            .wrist = 0.0F,
+            .sweep = 72.0F,
+            .wrist_sweep = 12.0F,
+            .span = 0.62F,
+            .pitch = -13.0F,
+            .heave = 0.0F};
+  }
+
+  float const hold = smooth_step(0.52F, 0.66F, bird.glide) *
+                     (1.0F - smooth_step(0.86F, 0.97F, bird.glide));
+  float const effort = 1.0F - (0.92F * hold);
+  // The wrist folds as the wing is lifted and snaps flat for the downstroke.
+  float const lifting = std::cos(cycle);
+  return {.shoulder = 8.0F + (6.0F * hold) + (beat * 42.0F * effort),
+          .wrist = -6.0F - ((12.0F + (26.0F * lifting)) * effort),
+          .sweep = 6.0F + (8.0F * lifting * effort),
+          .wrist_sweep = 10.0F + (14.0F * lifting * effort),
+          .span = 1.0F,
+          .pitch = 0.0F,
+          .heave = -0.010F * beat * effort};
+}
+
 void draw_wing(ISubmitter& out,
                const QMatrix4x4& model,
-               Mesh* cone,
+               const WingPose& pose,
                float side,
-               float flap_degrees,
-               float sweep_degrees,
-               float span,
-               float chord,
-               const QVector3D& color) {
+               const QVector3D& plumage) {
   QMatrix4x4 wing = model;
-  wing.translate(side * k_wing_root_lateral, k_wing_root_rise, k_wing_root_forward);
-  wing.rotate(side * flap_degrees, 0.0F, 0.0F, 1.0F);
-  wing.rotate(side * sweep_degrees, 0.0F, 1.0F, 0.0F);
-  wing.rotate(side * -90.0F, 0.0F, 0.0F, 1.0F);
-  wing.translate(0.0F, span * 0.5F, 0.0F);
-  wing.scale(k_wing_thickness, span, chord);
-  out.mesh(cone, wing, color);
+  wing.translate(side * k_shoulder.x(), k_shoulder.y(), k_shoulder.z());
+  wing.rotate(side * pose.shoulder, 0.0F, 0.0F, 1.0F);
+  wing.rotate(side * pose.sweep, 0.0F, 1.0F, 0.0F);
+  if (side < 0.0F) {
+    wing.rotate(180.0F, 0.0F, 0.0F, 1.0F);
+  }
+  wing.scale(pose.span, 1.0F, 1.0F);
+  out.mesh(Render::Wildlife::bird_forearm_mesh(), wing, plumage * k_forearm_shade);
+
+  wing.translate(Render::Wildlife::k_bird_forearm_span, 0.0F, 0.0F);
+  wing.rotate(side * pose.wrist, 0.0F, 0.0F, 1.0F);
+  // The half turn left this wing's own y axis pointing down.
+  wing.rotate(pose.wrist_sweep, 0.0F, 1.0F, 0.0F);
+  out.mesh(Render::Wildlife::bird_hand_mesh(), wing, plumage * k_hand_shade);
 }
 
 } // namespace
@@ -117,12 +126,6 @@ auto submit_bird_flocks(const Render::WorldView& world,
   const auto* flocks = world.birds();
   const auto frame = flocks != nullptr ? flocks->frame() : nullptr;
   if (frame == nullptr || frame->birds.empty()) {
-    return stats;
-  }
-
-  Mesh* const sphere = get_unit_sphere();
-  Mesh* const cone = get_unit_cone();
-  if (sphere == nullptr || cone == nullptr) {
     return stats;
   }
 
@@ -153,71 +156,22 @@ auto submit_bird_flocks(const Render::WorldView& world,
       continue;
     }
 
-    bool const perched = bird.behavior == Game::Wildlife::Behavior::Graze;
-
-    float const hold = perched ? 0.0F
-                               : smooth_step(0.52F, 0.66F, bird.glide) *
-                                     (1.0F - smooth_step(0.86F, 0.97F, bird.glide));
-    float const beat_gain = 1.0F - ((1.0F - k_glide_residual_beat) * hold);
-    float const skewed_phase =
-        bird.phase + (k_flap_skew * std::sin(bird.phase * k_two_pi));
-    float const beat = std::sin(skewed_phase * k_two_pi);
-
-    float flap_degrees = 0.0F;
-    float sweep_degrees = 0.0F;
-    float span = k_wing_span;
-    float chord = k_wing_chord;
-    if (perched) {
-      flap_degrees = k_perched_dihedral + (beat * k_perched_flap);
-      sweep_degrees = k_perched_sweep;
-      span = k_wing_span * k_perched_span_scale;
-      chord = k_perched_chord;
-    } else {
-      float const dihedral =
-          k_cruise_dihedral + ((k_glide_dihedral - k_cruise_dihedral) * hold);
-      flap_degrees = dihedral + (beat * k_flap_amplitude * beat_gain);
-      sweep_degrees = k_cruise_sweep;
-    }
+    WingPose const pose = wing_pose_of(bird);
 
     QMatrix4x4 model;
-    model.translate(bird.x, bird.y, bird.z);
+    model.translate(position);
     model.rotate(bird.yaw * k_degrees_per_radian, 0.0F, 1.0F, 0.0F);
-    if (perched) {
-      model.rotate(-k_perched_pitch, 1.0F, 0.0F, 0.0F);
-    } else if (bird.bank != 0.0F) {
-      model.rotate(-bird.bank * k_degrees_per_radian, 0.0F, 0.0F, 1.0F);
-    }
+    model.rotate(-bird.bank * k_degrees_per_radian, 0.0F, 0.0F, 1.0F);
+    model.rotate(pose.pitch, 1.0F, 0.0F, 0.0F);
     model.scale(k_bird_scale);
+    model.translate(0.0F, pose.heave, 0.0F);
 
     QVector3D const plumage = plumage_for(bird.flock, bird.tint);
-    QVector3D const wing_color = plumage * k_wing_shade;
-
-    QMatrix4x4 body = model;
-    body.scale(k_body_radius_x, k_body_radius_y, k_body_radius_z);
-    out.mesh(sphere, body, plumage);
-
-    draw_wing(
-        out, model, cone, 1.0F, flap_degrees, sweep_degrees, span, chord, wing_color);
-    draw_wing(
-        out, model, cone, -1.0F, flap_degrees, sweep_degrees, span, chord, wing_color);
+    out.mesh(Render::Wildlife::bird_body_mesh(), model, plumage);
+    draw_wing(out, model, pose, 1.0F, plumage);
+    draw_wing(out, model, pose, -1.0F, plumage);
 
     stats.submitted += 1U;
-
-    if (distance_sq > k_detail_distance_sq) {
-      continue;
-    }
-
-    QMatrix4x4 head = model;
-    head.translate(0.0F, k_head_rise, k_head_forward);
-    head.scale(k_head_radius);
-    out.mesh(sphere, head, plumage * k_head_shade);
-
-    QMatrix4x4 tail = model;
-    tail.translate(0.0F, 0.003F, k_tail_forward);
-    tail.rotate(90.0F, 1.0F, 0.0F, 0.0F);
-    tail.translate(0.0F, -k_tail_length * 0.5F, 0.0F);
-    tail.scale(k_tail_half_width, k_tail_length, k_tail_thickness);
-    out.mesh(cone, tail, plumage * k_tail_shade);
   }
 
   return stats;

@@ -11,6 +11,7 @@
 
 #include "game/core/component.h"
 #include "game/visuals/team_colors.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_decay.h"
@@ -72,7 +73,7 @@ struct RomanMarketPalette {
 
 constexpr std::uint8_t k_marketplace_team_slot = 0;
 constexpr float k_slab_top = 0.149F;
-constexpr float k_walk_y = 0.158F;
+constexpr float k_walk_y = Game::Visuals::Town::RomanMarketLot::k_yard;
 constexpr float k_wall_base = 0.155F;
 
 auto goods_palette(const RomanMarketPalette& c) -> MarketGoodsPalette {
@@ -687,7 +688,14 @@ auto build_marketplace_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                QVector3D(0.006F, 0.012F, 1.20F),
                c.blue_accent,
                BuildingStateMask::Normal);
-  add_lean_to_roof(desc, 0.50F, 1.24F, wall_top + 0.08F, wall_top + 0.30F, 1.22F, c);
+  namespace Lot = Game::Visuals::Town::RomanMarketLot;
+  add_lean_to_roof(desc,
+                   Lot::k_range_front,
+                   Lot::k_range_back,
+                   wall_top + (Lot::k_roof_low - Lot::k_wall_top),
+                   wall_top + (Lot::k_roof_high - Lot::k_wall_top),
+                   1.22F,
+                   c);
 
   add_market_stall(desc,
                    MarketStall{.cx = -0.40F,

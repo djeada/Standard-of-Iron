@@ -247,7 +247,7 @@
         "ranged_damage": 5,
         "ranged_cooldown": 1.9,
         "melee_range": 3.0,
-        "melee_damage": 38,
+        "melee_damage": 30,
         "melee_cooldown": 0.83,
         "can_ranged": false,
         "can_melee": true
@@ -310,7 +310,10 @@
       },
       "visuals": {
         "renderer_id": "troops/roman/philosopher"
-      }
+      },
+      "abilities": [
+        "thunderbolt"
+      ]
     },
     {
       "id": "horse_archer",
@@ -365,7 +368,7 @@
         "ranged_damage": 5,
         "ranged_cooldown": 2.0,
         "melee_range": 3.0,
-        "melee_damage": 38,
+        "melee_damage": 30,
         "melee_cooldown": 0.83,
         "can_ranged": false,
         "can_melee": true

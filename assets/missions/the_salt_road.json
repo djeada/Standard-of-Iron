@@ -51,7 +51,7 @@
         "label": "Road patrol",
         "convoy_checkpoint": "arch",
         "timing": 14,
-        "entry_point": { "x": 15, "z": 77 },
+        "entry_point": { "x": 3, "z": 66 },
         "composition": [{ "type": "swordsman" }, { "type": "healer" }]
       },
       {
@@ -84,6 +84,7 @@
         {
           "phase": 1,
           "label": "Arch raiders",
+          "camp": {"x": 32, "z": 25.5},
           "strength": 0.72,
           "convoy_checkpoint": "arch",
           "timing": 4,
@@ -94,6 +95,7 @@
         {
           "phase": 2,
           "label": "Terrace skirmishers",
+          "camp": {"x": 84, "z": 25.5},
           "strength": 0.9,
           "convoy_checkpoint": "terraces",
           "timing": 4,
@@ -104,6 +106,7 @@
         {
           "phase": 2,
           "label": "Iberian riders",
+          "waits_for_horn": true,
           "strength": 0.72,
           "convoy_checkpoint": "terraces",
           "timing": 10,
@@ -114,6 +117,7 @@
         {
           "phase": 3,
           "label": "Ridge raiders",
+          "camp": {"x": 95, "z": 55},
           "convoy_checkpoint": "approach",
           "timing": 4,
           "warning_seconds": 4,
@@ -123,6 +127,7 @@
         {
           "phase": 3,
           "label": "Pursuing riders",
+          "waits_for_horn": true,
           "strength": 0.72,
           "convoy_checkpoint": "approach",
           "timing": 11,
@@ -147,7 +152,7 @@
       "speaker": "roman_field_commander",
       "pose": "neutral",
       "trigger": { "type": "mission_start", "delay": 1.5 },
-      "text": "Two fires. They've got fever up there. Keep close to the wagons. The escort will follow.",
+      "text": "Two fires. They've got fever up there. Raiders cook breakfast too: ride ahead, look for their smoke, and shout to the drivers if you want them to wait.",
       "voice_cue": "alert.commander_message",
       "duration": 7,
       "priority": 100
@@ -177,7 +182,7 @@
       "speaker": "roman_field_commander",
       "pose": "neutral",
       "trigger": { "type": "wave_incoming", "owner_id": 2, "phase": 3 },
-      "text": "I can see the gates. Keep a shield on each side of the road. They'll come from both.",
+      "text": "I can see the gates from here. Keep a shield on each side of the road.",
       "voice_cue": "alert.commander_message",
       "duration": 6,
       "priority": 105

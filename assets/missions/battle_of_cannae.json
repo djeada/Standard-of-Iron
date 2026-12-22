@@ -22,8 +22,8 @@
         "count": 1,
         "nation": "gauls",
         "position": {
-          "x": 222.0,
-          "z": 258.0
+          "x": 199.6,
+          "z": 292.4
         }
       },
       {
@@ -31,42 +31,42 @@
         "count": 1,
         "nation": "gauls",
         "position": {
+          "x": 214.6,
+          "z": 276.7
+        }
+      },
+      {
+        "type": "swordsman",
+        "count": 1,
+        "nation": "iberians",
+        "position": {
+          "x": 208.2,
+          "z": 285.6
+        }
+      },
+      {
+        "type": "swordsman",
+        "count": 1,
+        "nation": "iberians",
+        "position": {
+          "x": 218.4,
+          "z": 266.5
+        }
+      },
+      {
+        "type": "slinger",
+        "count": 1,
+        "position": {
+          "x": 213.7,
+          "z": 291.5
+        }
+      },
+      {
+        "type": "slinger",
+        "count": 1,
+        "position": {
           "x": 222.0,
-          "z": 284.0
-        }
-      },
-      {
-        "type": "swordsman",
-        "count": 1,
-        "nation": "iberians",
-        "position": {
-          "x": 228.0,
-          "z": 270.0
-        }
-      },
-      {
-        "type": "swordsman",
-        "count": 1,
-        "nation": "iberians",
-        "position": {
-          "x": 216.0,
-          "z": 296.0
-        }
-      },
-      {
-        "type": "slinger",
-        "count": 1,
-        "position": {
-          "x": 244.0,
-          "z": 262.0
-        }
-      },
-      {
-        "type": "slinger",
-        "count": 1,
-        "position": {
-          "x": 244.0,
-          "z": 288.0
+          "z": 280.2
         }
       },
       {
@@ -111,6 +111,7 @@
       "starting_units": [],
       "starting_buildings": [],
       "waves": [
+{"timing": 35.0, "clear_reward": {"gold": 120}, "composition": [{"type": "velites", "count": 3}, {"type": "horse_swordsman", "count": 1}], "entry_point": {"x": 257.0, "z": 306.9}, "label": "The velites come out"},
         {
           "timing": 210.0,
           "clear_reward": {
@@ -127,13 +128,9 @@
             },
             {
               "type": "archer",
-              "count": 4
-            },
-            {
-              "type": "velites",
-              "count": 2
+              "count": 3
             }
-          ],
+             ],
           "entry_point": {
             "x": 486,
             "z": 330
@@ -145,7 +142,7 @@
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 4
+              "count": 3
             },
             {
               "type": "spearman",

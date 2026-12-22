@@ -341,6 +341,11 @@ void render_projectile_impact(FrameSubmitter* renderer,
     return;
   }
 
+  if (impact.kind == Game::Systems::ProjectileKind::Thunderbolt) {
+    render_thunderbolt_impact(renderer, impact, reduced_effects, progress, fade);
+    return;
+  }
+
   if (impact.kind == Game::Systems::ProjectileKind::Fireball) {
 
     float const flame_envelope = fireball_impact_envelope(progress);
@@ -550,6 +555,11 @@ void render_arrow_projectile(FrameSubmitter* renderer,
         QVector3D(0.75F, 0.77F, 0.79F),
         nullptr,
         1.0F);
+    return;
+  }
+
+  if (projectile.kind == Game::Systems::ProjectileKind::Thunderbolt) {
+    draw_thunderbolt_in_flight(renderer, projectile, pos, delta.length());
     return;
   }
 

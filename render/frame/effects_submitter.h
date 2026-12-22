@@ -81,6 +81,13 @@ public:
                   const QVector3D& direction,
                   float span,
                   float tilt) const;
+  void lightning(DrawQueue* queue,
+                 const QVector3D& from,
+                 const QVector3D& struck,
+                 const QVector3D& color,
+                 float width,
+                 float intensity,
+                 int strike) const;
 };
 
 } // namespace Render::GL

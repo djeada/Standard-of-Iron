@@ -151,6 +151,7 @@ struct ArenaScenarioGroup {
   float settlement_roam_radius{16.0F};
   int health_override{0};
   int max_health_override{0};
+  int rank{0};
 
   int max_population{0};
 
@@ -230,6 +231,8 @@ struct ArenaScenarioBattleSide {
 struct ArenaScenarioOwnerTeam {
   int owner_id{0};
   int team_id{0};
+  // Without an AI its troops only do what the scenario tells them.
+  bool led_by_ai{true};
 };
 
 struct ArenaScenarioElevationPatch {

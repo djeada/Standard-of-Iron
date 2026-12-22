@@ -12,6 +12,7 @@
 #include <string_view>
 #include <vector>
 
+#include "animation/death_pose_manifest.h"
 #include "render/creature/elephant/elephant_gait.h"
 #include "render/creature/elephant/elephant_manifest.h"
 #include "render/creature/elephant/elephant_source_asset.h"
@@ -92,7 +93,7 @@ auto smooth_window(float phase, float begin, float end) -> float {
 }
 
 void settle_death_pose(float phase, Render::Elephant::BonePalette& palette) {
-  float const fall = smooth_window(phase, 0.22F, 0.80F);
+  float const fall = Animation::elephant_collapse_share(phase);
   float const settle = smooth_window(phase, 0.80F, 1.0F);
   float const recoil = std::sin(settle * 6.2831853F) * (1.0F - settle);
   QMatrix4x4 roll;

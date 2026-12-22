@@ -77,7 +77,9 @@ void tally_combat_role(const EntitySnapshot& entity, AIContext& ctx) {
     return;
   }
   auto troop_type = *troop_type_opt;
-  if (troop_type == Game::Units::TroopType::Builder) {
+  if (troop_type == Game::Units::TroopType::Builder ||
+      troop_type == Game::Units::TroopType::Civilian ||
+      Game::Units::combat_role(entity.spawn_type) != Game::Units::CombatRole::Fighter) {
     return;
   }
   if (Game::Units::is_cavalry(entity.spawn_type)) {
@@ -108,17 +110,19 @@ void tally_unit(const EntitySnapshot& entity,
     ctx.builder_count++;
   }
 
-  if (entity.spawn_type == Game::Units::SpawnType::Civilian) {
-    ctx.civilian_count++;
-  }
-
   tally_combat_role(entity, ctx);
 
-  if (!entity.movement.has_component || !entity.movement.has_target ||
-      is_going_nowhere(entity) || is_stood_down(entity.id, ctx, snapshot.game_time)) {
-    ctx.idle_units++;
-  } else {
+  const bool is_combatant = is_combat_role_unit(entity);
+  if (is_combatant) {
     ctx.combat_units++;
+  }
+
+  const bool is_busy =
+      entity.fighting_troops || entity.engaged ||
+      (entity.movement.has_component && entity.movement.has_target &&
+       !is_going_nowhere(entity) && !is_stood_down(entity.id, ctx, snapshot.game_time));
+  if (!is_busy) {
+    ctx.idle_units++;
   }
 
   if (entity.max_health > 0) {
@@ -146,7 +150,6 @@ void reset_context_counters(const AISnapshot& snapshot, AIContext& ctx) {
   ctx.cavalry_count = 0;
   ctx.siege_count = 0;
   ctx.builder_count = 0;
-  ctx.civilian_count = 0;
   ctx.damaged_units_count = 0;
   ctx.average_health = 1.0F;
   ctx.anchor_station.offered = false;
@@ -219,6 +222,26 @@ auto tally_friendly_units(const AISnapshot& snapshot,
     }
   }
 
+  // Account for archers stationed aloft on the walls so a walled garrison
+  // doesn't appear empty when its ranged force is manning the ramparts.
+  const int aloft = static_cast<int>(snapshot.wall_garrison.size());
+  ctx.total_units += aloft;
+  ctx.combat_units += aloft;
+  ctx.ranged_count += aloft;
+  tally.total_health_ratio += static_cast<float>(aloft);
+
+  // Prefer the authoritative engine troop count when the snapshot supplies it
+  // so units in Guard/Hold/Patrol/WallWalk never undercount population_used.
+  if (snapshot.troop_count >= 0) {
+    ctx.population_used = snapshot.troop_count;
+  }
+
+  // Never keep stale builder reservations when no builders remain alive.
+  if (ctx.builder_count == 0) {
+    ctx.construction_need = {};
+    ctx.saving_for_a_roof = {};
+  }
+
   tally.primary_barracks =
       (sticky_primary != nullptr) ? sticky_primary : fallback_primary;
   return tally;
@@ -254,6 +277,10 @@ void count_neutral_barracks(const AISnapshot& snapshot, AIContext& ctx) {
 }
 
 void count_nearby_threats(const AISnapshot& snapshot, AIContext& ctx) {
+  if (ctx.primary_barracks != 0 &&
+      ctx.buildings_under_attack.contains(ctx.primary_barracks)) {
+    ctx.barracks_under_threat = true;
+  }
   if (!ctx.has_base_anchor) {
     return;
   }

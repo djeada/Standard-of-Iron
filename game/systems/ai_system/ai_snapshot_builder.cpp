@@ -31,7 +31,6 @@
 #include "../player_resource_registry.h"
 #include "../undead_awakening_system.h"
 #include "ai_utils.h"
-#include "core/wall_walk_geometry.h"
 #include "systems/ai_system/ai_types.h"
 
 namespace {
@@ -360,22 +359,38 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
   snapshot.resources = session.economy().get_all(ai_owner_id);
   snapshot.has_resource_snapshot = true;
 
+  const auto* nation = session.nations().get_nation_for_player(ai_owner_id);
+  const bool collect_defense_anchors = nation != nullptr && !nation->has_economy;
+  std::vector<QVector3D> vein_sites;
+
   auto& terrain_service = session.terrain();
   for (const auto& prop : terrain_service.world_props()) {
-    if (!Game::Map::is_harvestable_world_prop_type(prop.type)) {
-      continue;
+    if (Game::Map::is_harvestable_world_prop_type(prop.type)) {
+      const QVector3D position = terrain_service.world_prop_world_position(prop);
+      snapshot.resource_nodes.push_back(
+          {prop.id,
+           prop.type,
+           position.x(),
+           position.z(),
+           terrain_service.is_world_prop_reserved(prop.id),
+           prop.scale});
+    } else if (prop.type == Game::Map::WorldProp::Type::CursedGoldVein) {
+      vein_sites.push_back(terrain_service.world_prop_world_position(prop));
+    } else if (collect_defense_anchors &&
+               (prop.type == Game::Map::WorldProp::Type::Ruins ||
+                prop.type == Game::Map::WorldProp::Type::MagicShrine)) {
+      ContactSnapshot anchor;
+      anchor.id = static_cast<Engine::Core::EntityID>(prop.id);
+      anchor.pos_x = prop.x;
+      anchor.pos_y = 0.0F;
+      anchor.pos_z = prop.z;
+      anchor.health = 1;
+      anchor.max_health = 1;
+      snapshot.defense_anchors.push_back(std::move(anchor));
     }
-    const QVector3D position = terrain_service.world_prop_world_position(prop);
-    snapshot.resource_nodes.push_back({prop.id,
-                                       prop.type,
-                                       position.x(),
-                                       position.z(),
-                                       terrain_service.is_world_prop_reserved(prop.id),
-                                       prop.scale});
   }
 
   auto friendlies = world.get_units_owned_by(ai_owner_id);
-  const auto* nation = session.nations().get_nation_for_player(ai_owner_id);
   GarrisonOwners garrison_owners(session.nations());
   attach_nation(snapshot, ai_owner_id, session.nations());
   snapshot.max_troops_per_player =
@@ -658,32 +673,6 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
     snapshot.sepulcher_expansion_enabled = undead->expansion_enabled();
   }
 
-  if (nation != nullptr && !nation->has_economy) {
-    const auto& world_props = terrain_service.world_props();
-    snapshot.defense_anchors.reserve(world_props.size());
-    for (const auto& prop : world_props) {
-      if (prop.type != Game::Map::WorldProp::Type::Ruins &&
-          prop.type != Game::Map::WorldProp::Type::MagicShrine) {
-        continue;
-      }
-
-      ContactSnapshot anchor;
-      anchor.id = static_cast<Engine::Core::EntityID>(prop.id);
-      anchor.pos_x = prop.x;
-      anchor.pos_y = 0.0F;
-      anchor.pos_z = prop.z;
-      anchor.health = 1;
-      anchor.max_health = 1;
-      snapshot.defense_anchors.push_back(std::move(anchor));
-    }
-  }
-
-  std::vector<QVector3D> vein_sites;
-  for (const auto& prop : terrain_service.world_props()) {
-    if (prop.type == Game::Map::WorldProp::Type::CursedGoldVein) {
-      vein_sites.push_back(terrain_service.world_prop_world_position(prop));
-    }
-  }
   if (!vein_sites.empty()) {
     constexpr float k_anchor_reach = 3.0F;
     auto note_vein = [&](Engine::Core::Entity* entity) {

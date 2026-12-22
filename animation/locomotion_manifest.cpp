@@ -40,7 +40,10 @@ constexpr float k_min_planted_fraction = k_run_planted_fraction;
 constexpr float k_max_planted_fraction = 0.74F;
 static_assert(k_min_planted_fraction <= k_walk_planted_fraction);
 
-constexpr float k_min_cycle_time = 0.52F;
+// A walk needs double support. Let a sprint turn over faster once both
+// feet can leave the ground between contacts.
+constexpr float k_min_walk_cycle_time = 0.46F;
+constexpr float k_min_run_cycle_time = 0.38F;
 constexpr float k_max_cycle_time = 1.30F;
 constexpr float k_min_cadence_speed = 0.35F;
 
@@ -137,6 +140,7 @@ struct LocomotionTargets {
   float normalized_speed{0.0F};
   float locomotion_blend{0.0F};
   float run_blend{0.0F};
+  float run_presence{0.0F};
   float cycle_time{0.0F};
   float base_phase{0.0F};
   float turn_amount{0.0F};
@@ -300,6 +304,20 @@ struct LocomotionPoseProfile {
 [[nodiscard]] auto smoothstep(float t) noexcept -> float {
   t = std::clamp(t, 0.0F, 1.0F);
   return t * t * (3.0F - 2.0F * t);
+}
+
+// At sprint speed spend less of each half-cycle on the ground. Match
+// ground speed through the loaded part of stance and give the time back
+// smoothly during toe-off and flight. Both feet still land half a cycle apart.
+[[nodiscard]] auto sprint_phase(float phase, float rate) noexcept -> float {
+  if (rate <= 1.0F) {
+    return phase;
+  }
+  float const start = phase < 0.5F ? 0.0F : 0.5F;
+  float const step = phase - start;
+  float const release = 0.75F * k_run_planted_fraction / rate;
+  float const ease = smoothstep((step - release) / (0.5F - release));
+  return start + step * rate - 0.5F * (rate - 1.0F) * ease;
 }
 
 [[nodiscard]] auto swing_travel(float t, float planted_fraction) noexcept -> float {
@@ -513,9 +531,23 @@ build_targets(const HumanoidLocomotionInputs& inputs) noexcept -> LocomotionTarg
                      : 1.0F;
   if (has_locomotion) {
     float const body_speed = body_space_speed(inputs);
-    float const walk_cycle_time = humanoid_walk_cycle_time_for_speed(body_speed);
-    float const run_cycle_time = humanoid_run_cycle_time_for_speed(body_speed);
-    targets.cycle_time = lerp(walk_cycle_time, run_cycle_time, targets.run_blend);
+    // A small model can cover a running stride even on a march order.
+    // Blend in the longer step without changing the order or stamina use.
+    // Keep side steps and backpedalling on their own clips.
+    float const forward = smoothstep((targets.travel_alignment - 0.75F) / 0.25F);
+    float const jog = forward * smoothstep((body_speed - 3.2F) / 2.4F);
+    targets.run_presence = running ? 1.0F : jog;
+    targets.run_blend = std::max(targets.run_blend, jog);
+
+    // Match the distance of the blended feet, before limiting cadence.
+    float const distance =
+        lerp(k_walk_cycle_distance, k_run_cycle_distance, targets.run_presence);
+    float const minimum =
+        lerp(k_min_walk_cycle_time, k_min_run_cycle_time, targets.run_presence);
+    targets.cycle_time =
+        std::clamp(distance / std::max(k_min_cadence_speed, body_speed),
+                   minimum,
+                   k_max_cycle_time);
   } else {
     targets.cycle_time = inputs.tuning.idle_cycle_time;
   }
@@ -555,13 +587,13 @@ auto humanoid_reference_cycle_time(HumanoidMotionState state,
 
 auto humanoid_walk_cycle_time_for_speed(float speed) noexcept -> float {
   return std::clamp(k_walk_cycle_distance / std::max(k_min_cadence_speed, speed),
-                    k_min_cycle_time,
+                    k_min_walk_cycle_time,
                     k_max_cycle_time);
 }
 
 auto humanoid_run_cycle_time_for_speed(float speed) noexcept -> float {
   return std::clamp(k_run_cycle_distance / std::max(k_min_cadence_speed, speed),
-                    k_min_cycle_time,
+                    k_min_run_cycle_time,
                     k_max_cycle_time);
 }
 
@@ -608,8 +640,7 @@ auto resolve_humanoid_locomotion_sample(const HumanoidLocomotionInputs& inputs) 
 
   sample.locomotion_presence =
       has_locomotion ? std::clamp(inputs.stride_presence, 0.0F, 1.0F) : 0.0F;
-  sample.run_presence =
-      (has_locomotion && inputs.motion_state == HumanoidMotionState::Run) ? 1.0F : 0.0F;
+  sample.run_presence = targets.run_presence;
   if (previous.initialized) {
     sample.locomotion_presence = smooth_towards(previous.locomotion_presence,
                                                 sample.locomotion_presence,
@@ -686,6 +717,21 @@ auto resolve_humanoid_locomotion_sample(const HumanoidLocomotionInputs& inputs) 
                                               std::max(0.0F, sample.locomotion_blend)
                                         : 0.0F;
 
+  // Keep the persistent clock uniform. Feeding the retimed phase back
+  // into it would shorten each successive stride.
+  float const target_rate =
+      1.0F +
+      targets.run_presence * std::clamp(body_space_speed(inputs) * targets.cycle_time /
+                                                k_run_cycle_distance -
+                                            1.0F,
+                                        0.0F,
+                                        0.45F);
+  float const stance_rate = previous.initialized
+                                ? smooth_towards(previous.stance_rate,
+                                                 target_rate,
+                                                 delta_time,
+                                                 inputs.tuning.cadence_blend_tau)
+                                : target_rate;
   sample.persistent = previous;
   if (inputs.has_persistent_state && inputs.allow_persistent_update &&
       !repeat_of_same_frame) {
@@ -693,6 +739,7 @@ auto resolve_humanoid_locomotion_sample(const HumanoidLocomotionInputs& inputs) 
     sample.persistent.initialized = true;
     sample.persistent.last_sample_time = inputs.sample_time;
     sample.persistent.phase = sample.cycle_phase;
+    sample.persistent.stance_rate = stance_rate;
     sample.persistent.phase_bias = sample.cycle_phase - targets.base_phase;
     sample.persistent.cycle_time = sample.cycle_time;
     sample.persistent.filtered_speed = sample.normalized_speed;
@@ -705,6 +752,9 @@ auto resolve_humanoid_locomotion_sample(const HumanoidLocomotionInputs& inputs) 
     sample.persistent.locomotion_presence = sample.locomotion_presence;
     sample.persistent.run_presence = sample.run_presence;
     sample.persistent.state = sample.state;
+  }
+  if (gait_running) {
+    sample.cycle_phase = sprint_phase(sample.cycle_phase, stance_rate);
   }
 
   return sample;

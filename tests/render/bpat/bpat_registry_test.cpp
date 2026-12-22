@@ -46,7 +46,9 @@ TEST(BpatRegistry, LoadsAllSpecies) {
                                                 root + "/humanoid_stave_caster.bpat")) +
       static_cast<std::size_t>(
           reg.load_species(k_species_sheep, root + "/sheep.bpat")) +
-      static_cast<std::size_t>(reg.load_species(k_species_wolf, root + "/wolf.bpat"));
+      static_cast<std::size_t>(reg.load_species(k_species_wolf, root + "/wolf.bpat")) +
+      static_cast<std::size_t>(
+          reg.load_species(k_species_monkey, root + "/monkey.bpat"));
   EXPECT_EQ(loaded, k_species_count);
   EXPECT_TRUE(reg.has_species(k_species_humanoid));
   EXPECT_TRUE(reg.has_species(k_species_horse));
@@ -59,6 +61,13 @@ TEST(BpatRegistry, LoadsAllSpecies) {
 }
 
 TEST(BpatRegistry, WildlifeBakesArticulatedBiteAndContinuousDeaths) {
+  using Animation::StateId;
+  auto const wolf_clip = [](StateId state) {
+    return Animation::wildlife_clip(Animation::k_wolf_clip_states, state);
+  };
+  auto const sheep_clip = [](StateId state) {
+    return Animation::wildlife_clip(Animation::k_sheep_clip_states, state);
+  };
   auto const root = TestAssets::find_creature_assets_dir("wolf.bpat");
   if (root.empty()) {
     GTEST_SKIP() << "baked wildlife .bpat assets not found in CWD";
@@ -89,22 +98,22 @@ TEST(BpatRegistry, WildlifeBakesArticulatedBiteAndContinuousDeaths) {
   EXPECT_EQ(wolf->bone_count(), Render::Wildlife::k_bone_count);
   EXPECT_EQ(sheep->bone_count(), Render::Wildlife::k_bone_count);
 
-  auto const bite = wolf->clip(Animation::k_wolf_bite_clip);
+  auto const bite = wolf->clip(wolf_clip(StateId::AttackMelee));
   ASSERT_GE(bite.frame_count, 12U);
   EXPECT_FALSE(bite.loops);
   EXPECT_FLOAT_EQ(bite.marker_contact,
                   Engine::Core::WildlifeComponent::k_bite_impact_phase);
-  ASSERT_GT(wolf->clip_count(), Animation::k_wolf_flinch_clip);
-  EXPECT_FALSE(wolf->clip(Animation::k_wolf_flinch_clip).loops);
+  ASSERT_GT(wolf->clip_count(), wolf_clip(StateId::WildlifeStartle));
+  EXPECT_FALSE(wolf->clip(wolf_clip(StateId::WildlifeStartle)).loops);
 
   std::uint32_t const jaw_open_frame = bite.frame_count / 6U;
   std::uint32_t const contact_frame = static_cast<std::uint32_t>(std::lround(
       (bite.frame_count - 1U) * Engine::Core::WildlifeComponent::k_bite_impact_phase));
-  auto const bite_start = sample(k_species_wolf, Animation::k_wolf_bite_clip, 0U);
+  auto const bite_start = sample(k_species_wolf, wolf_clip(StateId::AttackMelee), 0U);
   auto const jaw_open =
-      sample(k_species_wolf, Animation::k_wolf_bite_clip, jaw_open_frame);
+      sample(k_species_wolf, wolf_clip(StateId::AttackMelee), jaw_open_frame);
   auto const contact =
-      sample(k_species_wolf, Animation::k_wolf_bite_clip, contact_frame);
+      sample(k_species_wolf, wolf_clip(StateId::AttackMelee), contact_frame);
 
   auto const jaw = static_cast<std::size_t>(Render::Wildlife::Bone::Jaw);
   EXPECT_GT(matrix_delta(jaw_open[jaw], bite_start[jaw]), 0.05F)
@@ -148,9 +157,9 @@ TEST(BpatRegistry, WildlifeBakesArticulatedBiteAndContinuousDeaths) {
       };
 
   expect_death_ends_at_dead_pose(
-      k_species_wolf, Animation::k_wolf_die_clip, Animation::k_wolf_dead_clip);
+      k_species_wolf, wolf_clip(StateId::Die), wolf_clip(StateId::Dead));
   expect_death_ends_at_dead_pose(
-      k_species_sheep, Animation::k_sheep_die_clip, Animation::k_sheep_dead_clip);
+      k_species_sheep, sheep_clip(StateId::Die), sheep_clip(StateId::Dead));
 }
 
 TEST(BpatRegistry, LoadAllFindsAssetsWhenLaunchedFromBuildDir) {

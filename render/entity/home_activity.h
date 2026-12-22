@@ -6,7 +6,9 @@
 #include <vector>
 
 #include "render/creature/spec.h"
+#include "render/entity/ambient_reach.h"
 #include "render/entity/civilian_actor.h"
+#include "render/entity/street_mood.h"
 
 namespace Engine::Core {
 class World;
@@ -110,15 +112,15 @@ struct HomeActivity {
   [[nodiscard]] auto shutter_angle(std::uint64_t id, int window) const -> float;
 
   float cooldown_seconds{600.0F};
-  int remaining_plumes{0};
+  AmbientReach smoke;
+  AmbientReach people;
+  StreetMood mood;
   int max_plumes{0};
-  int remaining_actors{0};
   float night_factor{0.0F};
   bool actors_allowed{false};
 
   bool hens{true};
 
-  int remaining_ambient_actors{0};
   std::vector<std::uint64_t> homes;
   Engine::Core::World* world{nullptr};
   Engine::Core::World* snapshot_world{nullptr};

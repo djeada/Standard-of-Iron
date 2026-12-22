@@ -25,7 +25,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from map_road_network import RoadGround, RoutingError, placement, road_json, route_plan
+import canonical_json
+from map_road_network import RoadGround, RoutingError, road_json, route_plan
 from map_surface_field import ProbeUnavailable, find_probe, load_surface
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -35,12 +36,7 @@ PLAN_DIR = REPO_ROOT / "scripts" / "road_plans"
 def author(plan_path: Path, probe: Path, write: bool, verbose: bool) -> bool:
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
     map_path = REPO_ROOT / "assets" / "maps" / plan["map"]
-    source = map_path.read_text(encoding="utf-8")
-    map_data = json.loads(source)
-    style = placement.detect_format(source, map_data)
-    if style is None:
-        print(f"{map_path.name}: unrecognised formatting", file=sys.stderr)
-        return False
+    map_data = json.loads(map_path.read_text(encoding="utf-8"))
     ground = RoadGround(map_data, load_surface(map_path, probe), map_path.name)
     try:
         roads = route_plan(
@@ -54,7 +50,7 @@ def author(plan_path: Path, probe: Path, write: bool, verbose: bool) -> bool:
     ]
     print(f"{map_path.name}: {len(plan['routes'])} routes, {len(roads)} roads")
     if write:
-        map_path.write_text(placement.render(map_data, style), encoding="utf-8")
+        map_path.write_text(canonical_json.dumps(map_data), encoding="utf-8")
     return True
 
 

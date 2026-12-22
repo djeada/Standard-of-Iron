@@ -107,10 +107,12 @@ void SkirmishRuntimeCoordinator::center_camera_on_local_forces(
   if (offset.lengthSquared() < 1e-6F) {
     const auto framing = Game::GameConfig::instance().camera_reset_framing();
     ctx.camera->set_rts_view(focus, framing.distance, framing.pitch, framing.yaw);
+    ctx.camera->settle_on_ground();
     return;
   }
 
   ctx.camera->look_at(focus + offset, focus, ctx.camera->get_up_vector());
+  ctx.camera->settle_on_ground();
 }
 
 void SkirmishRuntimeCoordinator::initialize_player_resources(

@@ -29,12 +29,20 @@ void MissionWaveRuntime::reset() {
   m_events.clear();
   m_director.reset();
   m_convoy.reset();
+  m_errands.reset();
+  m_haunting.reset();
 }
 
 auto MissionWaveRuntime::serialize() const -> QJsonObject {
   auto state = m_director.serialize();
   if (m_convoy.active()) {
     state.insert("convoy", m_convoy.serialize());
+  }
+  if (m_errands.active()) {
+    state.insert("errands", m_errands.serialize());
+  }
+  if (m_haunting.active()) {
+    state.insert("haunting", m_haunting.serialize());
   }
   return state;
 }
@@ -53,6 +61,17 @@ void MissionWaveRuntime::bind_after_setup(
           *mission->convoy, *binding.world, *binding.level, binding.local_owner_id);
       m_convoy.spawn_wagons();
       m_convoy.update_wave_checkpoints(m_waves);
+    }
+    if (mission.has_value()) {
+      m_errands.bind(mission->errands,
+                     mission->id,
+                     *binding.world,
+                     *binding.level,
+                     binding.local_owner_id);
+      m_errands.set_out();
+      if (mission->haunting.has_value()) {
+        m_haunting.bind(*mission->haunting, *binding.world, binding.local_owner_id);
+      }
     }
   }
   m_director.bind(&m_waves, binding.world);
@@ -95,6 +114,16 @@ void MissionWaveRuntime::restore(const MissionWaveBinding& binding,
         *mission.convoy, *binding.world, *binding.level, binding.local_owner_id);
     m_convoy.restore(wave_state.value("convoy").toObject());
     m_convoy.update_wave_checkpoints(m_waves);
+  }
+  m_errands.bind(mission.errands,
+                 mission.id,
+                 *binding.world,
+                 *binding.level,
+                 binding.local_owner_id);
+  m_errands.restore(wave_state.value("errands").toObject());
+  if (mission.haunting.has_value()) {
+    m_haunting.bind(*mission.haunting, *binding.world, binding.local_owner_id);
+    m_haunting.restore(wave_state.value("haunting").toObject());
   }
 
   m_director.bind(&m_waves, binding.world);
@@ -149,15 +178,26 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
   const auto convoy =
       m_convoy.advance(delta_seconds, static_cast<float>(m_elapsed), m_waves);
   effects.announcements.append(convoy.losses);
+  if (!convoy.found_camp.isEmpty()) {
+    effects.announcements.append(convoy.found_camp);
+  }
   if (!convoy.departure.isEmpty()) {
     effects.announcements.append(convoy.departure);
     effects.audio_cues.append(
         QString::fromLatin1(Game::Audio::Cue::k_alert_objective_complete));
   }
 
-  effects.wave_status_changed = !convoy.departure.isEmpty() ||
-                                !convoy.losses.isEmpty() ||
-                                delivered != m_convoy.delivered_wagons();
+  effects.wave_status_changed =
+      !convoy.departure.isEmpty() || !convoy.found_camp.isEmpty() ||
+      !convoy.losses.isEmpty() || delivered != m_convoy.delivered_wagons();
+  effects.errand = m_errands.advance(delta_seconds);
+  if (!effects.errand.announcement.isEmpty()) {
+    effects.announcements.append(effects.errand.announcement);
+  }
+  effects.haunting = m_haunting.advance(delta_seconds);
+  if (!effects.haunting.announcement.isEmpty()) {
+    effects.announcements.append(effects.haunting.announcement);
+  }
   if (m_waves.empty()) {
     return effects;
   }

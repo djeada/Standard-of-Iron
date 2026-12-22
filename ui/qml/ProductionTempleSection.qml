@@ -8,7 +8,7 @@ Rectangle {
 
     required property var panel
     readonly property var prod: (panel.selection_tick, (panel.production && panel.production.selected_temple_state) ? panel.production.selected_temple_state() : panel.default_production_state())
-    readonly property string researchHint: qsTr("Select a philosopher to research building upgrades.")
+    readonly property string researchHint: qsTr("Researches building upgrades. Hurls thunderbolts when ordered to attack.")
 
     width: parent.width
     height: templeContent.implicitHeight + Design.Metrics.space8

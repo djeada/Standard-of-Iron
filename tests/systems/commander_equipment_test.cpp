@@ -523,7 +523,7 @@ TEST_F(CommanderMarketTest, TakeAndPromptPreferAnAvailableDropOverAReservedOne) 
 }
 
 TEST_F(CommanderMarketTest, LeavingDirectControlDoesNotUndoADrop) {
-  ASSERT_TRUE(Market::buy(world, *hero, "gallic_gaesum"));
+  ASSERT_TRUE(Market::buy(world, *hero, "cretan_composite_bow"));
   const auto key = loot->bag(k_player).front().key;
   ASSERT_TRUE(loot->discard(world, *hero, key));
   loot->update(&world, 0.1F);
@@ -540,7 +540,7 @@ TEST_F(CommanderMarketTest, AWeaponCostsGoldOnceEvenAfterReloadAndEquip) {
   const auto market = Market::nearest(world, hero->get_id(), Market::Detail::Trade);
   ASSERT_TRUE(market);
   const auto& stock = market->offers;
-  ASSERT_EQ(stock.size(), 3U);
+  ASSERT_EQ(stock.size(), 6U);
   const auto offer = stock.front();
   ASSERT_TRUE(offer.available);
   ASSERT_TRUE(Market::buy(world, *hero, offer.item));
@@ -579,7 +579,7 @@ TEST_F(CommanderMarketTest, TradeRechecksTheStallAndBuyerWhenTheOrderArrives) {
   seller->nation_id = Game::Systems::NationID::Carthage;
   const auto punic = Market::nearest(world, id, Market::Detail::Trade);
   ASSERT_TRUE(punic);
-  ASSERT_EQ(punic->offers.size(), 3U);
+  ASSERT_EQ(punic->offers.size(), 6U);
   EXPECT_FALSE(Market::buy(world, *hero, "iberian_falcata+fire"));
   auto* position = hero->get_component<TransformComponent>();
   position->position.x = -0.1F;
@@ -607,6 +607,68 @@ TEST_F(CommanderMarketTest, TradeRechecksTheStallAndBuyerWhenTheOrderArrives) {
   EXPECT_EQ(session.economy().get(k_player, Game::Systems::ResourceType::Gold), 600);
   ASSERT_TRUE(loot->bag(k_player).empty());
   EXPECT_TRUE(Market::buy(world, *hero, "iberian_falcata"));
+}
+
+TEST_F(CommanderMarketTest, ADressingHealsOnlyAHurtManAndIsAlwaysInStock) {
+  auto* body = hero->get_component<UnitComponent>();
+  body->max_health = 200;
+  body->health = 200;
+  auto const gold = [this] {
+    return session.economy().get(k_player, Game::Systems::ResourceType::Gold);
+  };
+  EXPECT_FALSE(Market::buy(world, *hero, "field_dressing"));
+  EXPECT_EQ(gold(), 600) << "a whole man paid for a bandage";
+  body->health = 20;
+  EXPECT_TRUE(Market::buy(world, *hero, "field_dressing"));
+  EXPECT_EQ(body->health, 120);
+  EXPECT_TRUE(Market::buy(world, *hero, "field_dressing"));
+  EXPECT_EQ(body->health, 200);
+  EXPECT_EQ(gold(), 520);
+}
+
+TEST_F(CommanderMarketTest, ARimAndACloakAreFittedOnceEvenAfterALoad) {
+  auto* commander = hero->get_component<CommanderComponent>();
+  auto* stamina =
+      Engine::Core::get_or_add_component<Engine::Core::StaminaComponent>(*hero);
+  float const posture = commander->posture_max;
+  float const breath = stamina->max_stamina;
+  EXPECT_TRUE(Market::buy(world, *hero, "shield_rim"));
+  EXPECT_TRUE(Market::buy(world, *hero, "wool_cloak"));
+  EXPECT_FLOAT_EQ(commander->posture_max, posture * 1.25F);
+  EXPECT_FLOAT_EQ(stamina->max_stamina, breath * 1.25F);
+  EXPECT_TRUE(loot->bag(k_player).empty()) << "neither goes into the pack";
+  loot->restore_state(&world, loot->serialize_state());
+  EXPECT_FALSE(Market::buy(world, *hero, "shield_rim"));
+  EXPECT_FALSE(Market::buy(world, *hero, "wool_cloak"));
+  EXPECT_FLOAT_EQ(commander->posture_max, posture * 1.25F);
+}
+
+TEST_F(CommanderMarketTest, AStreetOfStallsHasMoreThanOneKeeper) {
+  auto const here = Market::nearest(world, hero->get_id());
+  ASSERT_TRUE(here);
+  EXPECT_EQ(Market::nearest(world, hero->get_id())->keeper, here->keeper)
+      << "a stall changed hands between two looks at it";
+
+  // Walk a row of shops the width of a portico apart.
+  std::set<std::uint32_t> faces;
+  auto* place = stall->get_component<TransformComponent>();
+  for (int shop = 0; shop < 12; ++shop) {
+    place->position.x = 6.0F + (7.8F * static_cast<float>(shop));
+    hero->get_component<TransformComponent>()->position.x = place->position.x;
+    faces.insert(Market::nearest(world, hero->get_id())->keeper % 5U);
+  }
+  EXPECT_GE(faces.size(), 4U) << "the same shopkeeper stood behind every counter";
+}
+
+TEST_F(CommanderMarketTest, AFountainAndAWarehouseSellNothing) {
+  ASSERT_TRUE(Market::nearest(world, hero->get_id()));
+  for (const char* lot : {"fountain", "dock"}) {
+    stall->get_component<Engine::Core::BuildingComponent>()->visual_style = lot;
+    EXPECT_FALSE(Market::nearest(world, hero->get_id()))
+        << "the commander was offered a trade at a " << lot;
+  }
+  stall->get_component<Engine::Core::BuildingComponent>()->visual_style = "stalls";
+  EXPECT_TRUE(Market::nearest(world, hero->get_id()));
 }
 
 TEST_F(CommanderMarketTest, NeitherAShortPurseNorAFullPackSpendsGold) {

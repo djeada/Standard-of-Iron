@@ -106,9 +106,10 @@ auto spearhead_archetype(const SpearRenderConfig& config) -> const RenderArchety
 }
 
 auto spear_grip_archetype(const SpearRenderConfig& config) -> const RenderArchetype& {
+  // A thin leather wrap fits under the curled fingers of the rear hand.
   return cached_spear_part_archetype<k_grip_slot, SpearGripTag>(
       config,
-      config.shaft_radius * 1.5F,
+      config.shaft_radius + 0.002F,
       "spear_grip",
       GeneratedEquipmentPrimitiveKind::Cylinder);
 }
@@ -257,7 +258,7 @@ auto Render::GL::spear_make_static_attachments(const SpearRenderConfig& config,
     }
     QMatrix4x4 const unit_pose =
         oriented_segment_transform(QMatrix4x4{}, from, to - from, right_hint);
-    return Render::Equipment::build_socket_static_attachment({
+    auto spec = Render::Equipment::build_socket_static_attachment({
         .archetype = &arch,
         .socket_bone_index = static_cast<std::uint16_t>(k_bone),
         .bind_bone_transform = bind_bone,
@@ -267,6 +268,8 @@ auto Render::GL::spear_make_static_attachments(const SpearRenderConfig& config,
         .palette_role_remap =
             std::span<const std::uint8_t>(spec_remap.data(), spec_remap.size()),
     });
+    spec.grip = Render::Creature::AttachmentGrip::Spear;
+    return spec;
   };
 
   return {

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <string_view>
 
 namespace Game::Systems::AI {
 
@@ -46,8 +47,8 @@ void ConstructionLedger::note_order(const char* building_type,
                                     int plan_slot) {
   constexpr int k_orders_before_giving_up = 8;
   constexpr int k_slot_orders_before_giving_up = 4;
-
   constexpr float k_defer_seconds = 90.0F;
+  constexpr float k_slot_retry_embargo_seconds = 90.0F;
 
   if (building_total != m_last_building_total) {
     m_plan_slot_orders.clear();
@@ -55,21 +56,24 @@ void ConstructionLedger::note_order(const char* building_type,
   if (plan_slot >= 0) {
     const int orders = ++m_plan_slot_orders[plan_slot];
     if (orders >= k_slot_orders_before_giving_up) {
-      m_blocked_plan_slots.push_back(plan_slot);
+      // Embargo temporarily instead of permanently blacklisting: a soldier
+      // standing on a wall slot moves on, and the castle can close its gap.
+      embargo_plan_slot(plan_slot, game_time + k_slot_retry_embargo_seconds);
       m_plan_slot_orders.erase(plan_slot);
     }
   }
 
-  if (building_type == m_last_order_type && building_total == m_last_building_total) {
+  const std::string_view type_view =
+      building_type != nullptr ? std::string_view(building_type) : std::string_view{};
+  if (type_view == m_last_order_type && building_total == m_last_building_total) {
     ++m_last_order_repeats;
   } else {
-    m_last_order_type = building_type;
+    m_last_order_type.assign(type_view);
     m_last_building_total = building_total;
     m_last_order_repeats = 1;
   }
 
   if (m_last_order_repeats >= k_orders_before_giving_up) {
-
     defer(building_type, game_time + k_defer_seconds);
     m_last_order_repeats = 0;
   }
@@ -77,7 +81,8 @@ void ConstructionLedger::note_order(const char* building_type,
 
 auto ConstructionLedger::blocked_plan_slots_at(float game_time) const
     -> std::vector<int> {
-  std::vector<int> blocked = m_blocked_plan_slots;
+  std::vector<int> blocked;
+  blocked.reserve(m_plan_slot_embargo.size());
   for (const auto& [slot, until] : m_plan_slot_embargo) {
     if (game_time < until) {
       blocked.push_back(slot);

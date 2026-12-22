@@ -17,6 +17,7 @@
 #include "game/units/building_body.h"
 #include "game/units/building_spawn_setup.h"
 #include "render/entity/building_archetype_catalog.h"
+#include "render/entity/building_drawn_reach.h"
 #include "render/entity/home_renderer_common.h"
 #include "render/entity/registry.h"
 #include "render/frame/submitter.h"
@@ -47,6 +48,8 @@ struct PlanarBounds {
 class BoundsSubmitter final : public Render::GL::ISubmitter {
 public:
   PlanarBounds bounds;
+  QVector3D scale{1.0F, 1.0F, 1.0F};
+  float reach{0.0F};
   bool skip_yard{false};
   static constexpr float k_knee_height = 0.32F;
   static constexpr float k_plinth_reach = 1.19F;
@@ -79,6 +82,7 @@ public:
       return;
     }
     for (const auto& point : points) {
+      reach = std::max(reach, (point * scale).length());
       bounds.include(point);
     }
   }
@@ -125,6 +129,16 @@ protected:
                              const std::string& renderer_key,
                              std::uint32_t entity_id = 1,
                              QVector3D placed_at = {}) -> PlanarBounds {
+    BoundsSubmitter submitter;
+    submitter.skip_yard = renderer_key == "home";
+    return measure(submitter, nation, renderer_key, entity_id, placed_at);
+  }
+
+  [[nodiscard]] auto measure(BoundsSubmitter& submitter,
+                             const std::string& nation,
+                             const std::string& renderer_key,
+                             std::uint32_t entity_id,
+                             QVector3D placed_at) -> PlanarBounds {
     Render::GL::RenderFunc const func =
         registry.get("troops/" + nation + "/" + renderer_key);
     if (!func) {
@@ -150,8 +164,6 @@ protected:
     ctx.resources = nullptr;
     ctx.model = QMatrix4x4{};
 
-    BoundsSubmitter submitter;
-    submitter.skip_yard = renderer_key == "home";
     func(ctx, submitter);
     return to_world_metres(submitter.bounds, renderer_key);
   }
@@ -221,6 +233,49 @@ TEST_F(BuildingBodyFootprintTest, RegisteredBodyCoversTheDrawnBuilding) {
       EXPECT_NEAR(body.offset_z, drawn.center_z(), 0.20F)
           << nation << "/" << entry.collision_type
           << ": the collider is not centred on the building that is drawn";
+    }
+  }
+}
+
+TEST_F(BuildingBodyFootprintTest, NoBuildingIsDrawnPastTheSphereThatCullsIt) {
+  using Game::Units::SpawnType;
+  struct Drawn {
+    SpawnType type;
+    const char* renderer_key;
+  };
+  constexpr std::array<Drawn, 15> k_drawn{
+      {{SpawnType::Home, "home"},
+       {SpawnType::Home, "home_tenement"},
+       {SpawnType::Marketplace, "marketplace"},
+       {SpawnType::Marketplace, "marketplace_portico"},
+       {SpawnType::Marketplace, "marketplace_basilica"},
+       {SpawnType::Marketplace, "marketplace_dock"},
+       {SpawnType::Marketplace, "marketplace_stalls"},
+       {SpawnType::Marketplace, "marketplace_fountain"},
+       {SpawnType::Temple, "temple"},
+       {SpawnType::Farm, "farm"},
+       {SpawnType::DefenseTower, "defense_tower"},
+       {SpawnType::WallSegment, "wall_segment"},
+       {SpawnType::WallGate, "wall_gate"},
+       {SpawnType::ElephantStables, "elephant_stables"},
+       {SpawnType::MercenaryCamp, "mercenary_camp"}}};
+  for (const char* nation : {"roman", "carthage"}) {
+    for (const Drawn& drawn : k_drawn) {
+      BoundsSubmitter submitter;
+      submitter.scale = Game::Units::building_transform_scale(
+          Game::Units::spawn_type_name(drawn.type));
+      for (std::uint32_t lot = 1; lot <= 40; ++lot) {
+        (void)measure(
+            submitter,
+            nation,
+            drawn.renderer_key,
+            lot,
+            QVector3D(5.5F * static_cast<float>(lot), 0.0F, static_cast<float>(lot)));
+      }
+      ASSERT_GT(submitter.reach, 0.0F) << nation << " " << drawn.renderer_key;
+      EXPECT_LE(submitter.reach, Render::GL::building_drawn_reach(drawn.type))
+          << nation << " " << drawn.renderer_key
+          << ": its far edge would vanish while still on screen";
     }
   }
 }

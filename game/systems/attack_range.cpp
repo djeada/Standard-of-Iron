@@ -119,6 +119,7 @@ auto range_weapon_class(Game::Units::SpawnType spawn_type) -> RangeWeaponClass {
   case Game::Units::SpawnType::DefenseTower:
     return RangeWeaponClass::Siege;
   case Game::Units::SpawnType::GravePriest:
+  case Game::Units::SpawnType::Philosopher:
     return RangeWeaponClass::Arcane;
   default:
     break;

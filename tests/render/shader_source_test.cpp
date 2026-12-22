@@ -21,6 +21,7 @@
 #include "render/backend/directional_shadow_block.h"
 #include "render/equipment/armor/cloak_renderer.h"
 #include "render/frame/local_lighting.h"
+#include "render/frame/portrait_lens.h"
 #include "render/gl/shader.h"
 #include "render/gl/ubo_bindings.h"
 #include "scene/environment_lighting.h"
@@ -458,6 +459,22 @@ TEST(ShaderSource, WorldShadersLeaveGradingToThePostProcessPass) {
   const auto fxaa = read_text(root / "assets" / "shaders" / "post_fxaa.frag");
   ASSERT_FALSE(fxaa.empty());
   EXPECT_NE(fxaa.find("u_inverse_resolution"), std::string::npos);
+}
+
+TEST(PortraitLens, LeavesWideTacticalAndOrthographicViewsSharp) {
+  EXPECT_FLOAT_EQ(Render::portrait_aperture(1.6F, 4.2F, false), 0.0F);
+  EXPECT_FLOAT_EQ(Render::portrait_aperture(1.6F, 2.414F, true), 0.0F);
+  EXPECT_FLOAT_EQ(Render::portrait_aperture(22.0F, 9.0F, true), 0.0F);
+  EXPECT_FLOAT_EQ(Render::portrait_aperture(0.0F, 4.2F, true), 0.0F);
+}
+
+TEST(PortraitLens, OpensForCloseSubjectsAndFallsOffWithDistance) {
+  float const close = Render::portrait_aperture(1.6F, 4.2F, true);
+  float const middle = Render::portrait_aperture(4.5F, 4.2F, true);
+  EXPECT_FLOAT_EQ(close, 1.0F);
+  EXPECT_LT(middle, close);
+  EXPECT_GT(middle, 0.0F);
+  EXPECT_GT(middle, Render::portrait_aperture(6.5F, 4.2F, true));
 }
 
 TEST(ShaderSource, ContactOcclusionFollowsTheSurfaceAndSkipsDisabledSampling) {
@@ -1045,7 +1062,7 @@ TEST(ShaderSource, AlpineSnowPatchesRenderAcrossTerrain) {
       std::string::npos);
   EXPECT_NE(flat_terrain.find("alpine_snow_accumulation * alpine_snow_depth"),
             std::string::npos);
-  EXPECT_NE(flat_terrain.find("0.66 - alpine_snow_shift, 0.72 - alpine_snow_shift"),
+  EXPECT_NE(flat_terrain.find("0.60 - alpine_snow_shift, 0.74 - alpine_snow_shift"),
             std::string::npos)
       << "heavy snow cover must widen the patches, not only brighten them";
   EXPECT_NE(flat_terrain.find("mountain_surface * altitude_snow"), std::string::npos);
@@ -1385,7 +1402,8 @@ TEST(ShaderSource, FrameDataBlockMatchesTheUploadedSize) {
   ASSERT_FALSE(block.member_names.empty()) << "FrameData block not found";
   EXPECT_EQ(block.float_count * sizeof(float), Render::GL::k_frame_data_bytes)
       << "Backend::upload_frame_data fills k_frame_data_bytes; the block must match";
-  const std::vector<std::string> expected_order{"u_view_proj", "u_frame_depth_only"};
+  const std::vector<std::string> expected_order{
+      "u_view_proj", "u_frame_depth_only", "u_lens_eye", "u_lens_focus"};
   EXPECT_EQ(block.member_names, expected_order);
 
   for (const auto& entry :

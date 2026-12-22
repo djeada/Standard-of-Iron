@@ -109,6 +109,30 @@ auto reserve_candidates(const AISnapshot& snapshot,
   return candidates;
 }
 
+auto is_raider_eligible(const EntitySnapshot& entity) -> bool {
+  if (!marches_with_the_army(entity) || entity.is_assault || entity.health <= 0) {
+    return false;
+  }
+  if (Game::Units::combat_role(entity.spawn_type) != Game::Units::CombatRole::Fighter) {
+    return false;
+  }
+  return !Game::Units::is_siege_engine_spawn(entity.spawn_type);
+}
+
+auto raider_affinity(const EntitySnapshot& entity) -> int {
+  if (Game::Units::is_cavalry(entity.spawn_type)) {
+    return 3;
+  }
+  switch (entity.spawn_type) {
+  case Game::Units::SpawnType::Velites:
+  case Game::Units::SpawnType::Slinger:
+  case Game::Units::SpawnType::Archer:
+    return 2;
+  default:
+    return 1;
+  }
+}
+
 auto surviving_harass_ids(const AISnapshot& snapshot, const AIContext& ctx) -> UnitIds {
   UnitIds surviving;
   surviving.reserve(static_cast<std::size_t>(ctx.effective_harass_units));
@@ -117,7 +141,7 @@ auto surviving_harass_ids(const AISnapshot& snapshot, const AIContext& ctx) -> U
                            snapshot.friendly_units.end(),
                            [&](const EntitySnapshot& entity) {
                              return entity.id == unit_id &&
-                                    marches_with_the_army(entity) &&
+                                    is_raider_eligible(entity) &&
                                     !is_reserved_unit(entity.id, ctx);
                            });
     if (it != snapshot.friendly_units.end()) {
@@ -136,7 +160,7 @@ auto harass_candidates(const AISnapshot& snapshot,
   UnitRefs candidates;
   candidates.reserve(snapshot.friendly_units.size());
   for (const auto& entity : snapshot.friendly_units) {
-    if (!marches_with_the_army(entity) || is_reserved_unit(entity.id, ctx)) {
+    if (!is_raider_eligible(entity) || is_reserved_unit(entity.id, ctx)) {
       continue;
     }
     if (std::find(surviving.begin(), surviving.end(), entity.id) != surviving.end()) {
@@ -151,6 +175,12 @@ auto harass_candidates(const AISnapshot& snapshot,
       candidates.begin(),
       candidates.end(),
       [&ctx, assembly_radius_sq](const EntitySnapshot* a, const EntitySnapshot* b) {
+        // Prefer fast cavalry and light skirmishers for raiding detachments.
+        const int affinity_a = raider_affinity(*a);
+        const int affinity_b = raider_affinity(*b);
+        if (affinity_a != affinity_b) {
+          return affinity_a > affinity_b;
+        }
         const float rally_distance_a = distance_squared(
             a->pos_x, a->pos_y, a->pos_z, ctx.station.x, 0.0F, ctx.station.z);
         const float rally_distance_b = distance_squared(

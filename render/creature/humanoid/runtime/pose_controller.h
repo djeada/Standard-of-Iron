@@ -55,6 +55,7 @@ public:
   void construction_reap(float work_phase);
 
   void climb_ladder(float cycle_phase);
+  void climb_wall(float cycle_phase);
   void sword_slash(float attack_phase);
   void combat_sword_slash_variant(float attack_phase,
                                   std::uint8_t variant,

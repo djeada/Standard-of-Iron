@@ -131,13 +131,20 @@ private:
                                         const TickFacts& facts,
                                         const MoveBasis& basis,
                                         bool slipping) -> bool;
+  [[nodiscard]] auto
+  jump_offer(Engine::Core::World& world,
+             const CommanderHandles& body,
+             const QVector3D& toward) const -> Engine::Core::JumpOffer;
+  [[nodiscard]] auto air_speed_share(Engine::Core::World& world,
+                                     const CommanderHandles& body) const -> float;
   void advance_climb(const CommanderHandles& body,
                      Engine::Core::CommanderClimbComponent& hold,
                      const TickFacts& facts,
                      const QVector3D& direction,
                      MotionOutcome& motion,
                      float dt);
-  static void settle_feet(const CommanderHandles& body,
+  static void settle_feet(Engine::Core::World& world,
+                          const CommanderHandles& body,
                           const QVector3D& from,
                           float ground_before,
                           float dt);

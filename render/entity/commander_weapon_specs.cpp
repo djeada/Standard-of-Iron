@@ -1,13 +1,19 @@
 #include "render/entity/commander_weapon_specs.h"
 
+#include "animation/clip_manifest.h"
 #include "game/core/component_commander.h"
 #include "game/core/entity.h"
 #include "render/creature/humanoid/asset/humanoid_capabilities.h"
 #include "render/creature/runtime_bake_guard.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
+#include "render/equipment/slung_equipment.h"
 
 namespace Render::GL {
 
+namespace {
+
+// The weapon he holds, by render id, or empty when it is the one his body was
+// authored with (or he is not a commander at all).
 auto commander_weapon_visual(const Engine::Core::Entity* entity,
                              CommanderWeaponHand hand) -> std::string_view {
   if (entity == nullptr || entity->registry() == nullptr) {
@@ -23,6 +29,14 @@ auto commander_weapon_visual(const Engine::Core::Entity* entity,
       hand == CommanderWeaponHand::Ranged ? equipment->ranged : equipment->melee;
   return slot.visual;
 }
+
+auto climbs_with_his_hands(const AnimationInputs& anim) -> bool {
+  return anim.is_constructing &&
+         anim.construction_job ==
+             static_cast<std::uint8_t>(Animation::HumanoidWorkJob::Scale);
+}
+
+} // namespace
 
 auto commander_draws_bow(const Engine::Core::Entity* entity,
                          bool attacking,
@@ -59,13 +73,18 @@ void CommanderWeaponSpecs::configure(std::string_view debug_name,
 }
 
 auto CommanderWeaponSpecs::resolve(
-    const Render::Creature::Pipeline::UnitVisualSpec& base, std::string_view visual_id)
-    const noexcept -> const Render::Creature::Pipeline::UnitVisualSpec& {
-  if (visual_id.empty() || m_weapon_slot >= m_handles.size()) {
+    const Render::Creature::Pipeline::UnitVisualSpec& base,
+    const Engine::Core::Entity* entity,
+    CommanderWeaponHand hand,
+    const AnimationInputs& anim) const noexcept
+    -> const Render::Creature::Pipeline::UnitVisualSpec& {
+  const std::string weapon(commander_weapon_visual(entity, hand));
+  const bool slung = climbs_with_his_hands(anim);
+  if (weapon.empty() && !slung) {
     return base;
   }
   std::lock_guard lock(m_mutex);
-  const std::string key(visual_id);
+  const std::string key = slung ? weapon + "/slung" : weapon;
   if (auto it = m_entries.find(key); it != m_entries.end()) {
     return it->second != nullptr ? it->second->spec : base;
   }
@@ -74,25 +93,33 @@ auto CommanderWeaponSpecs::resolve(
   // keeps the body as it was authored.
   const auto& registry = EquipmentRegistry::instance();
   const EquipmentHandle handle =
-      registry.has(EquipmentCategory::Weapon, key)
-          ? registry.resolve_handle(EquipmentCategory::Weapon, key)
+      registry.has(EquipmentCategory::Weapon, weapon)
+          ? registry.resolve_handle(EquipmentCategory::Weapon, weapon)
           : k_invalid_equipment_handle;
-  if (handle == k_invalid_equipment_handle || handle == m_handles[m_weapon_slot]) {
+  const bool rearmed = m_weapon_slot < m_handles.size() &&
+                       handle != k_invalid_equipment_handle &&
+                       handle != m_handles[m_weapon_slot];
+  if (!rearmed && !slung) {
     m_entries.emplace(key, nullptr);
     return base;
   }
 
   auto entry = std::make_unique<Entry>();
   entry->debug_name = m_debug_name + "/" + key;
-  std::vector<EquipmentHandle> handles = m_handles;
-  handles[m_weapon_slot] = handle;
   entry->spec = base;
   entry->spec.debug_name = entry->debug_name;
-  entry->spec.archetype_id = resolve_humanoid_equipment_archetype(
-      entry->debug_name, m_base_archetype, std::span<const EquipmentHandle>(handles));
-  Render::Creature::allow_bake_on_first_use(entry->spec.archetype_id);
-  entry->spec.capabilities =
-      Render::Humanoid::resolve_humanoid_capabilities(entry->spec.archetype_id);
+  auto& body = entry->spec.archetype_id;
+  if (rearmed) {
+    std::vector<EquipmentHandle> handles = m_handles;
+    handles[m_weapon_slot] = handle;
+    body = resolve_humanoid_equipment_archetype(
+        entry->debug_name, m_base_archetype, std::span<const EquipmentHandle>(handles));
+  }
+  if (slung) {
+    body = sling_hand_equipment(entry->debug_name, body);
+  }
+  Render::Creature::allow_bake_on_first_use(body);
+  entry->spec.capabilities = Render::Humanoid::resolve_humanoid_capabilities(body);
   const auto& spec = entry->spec;
   m_entries.emplace(key, std::move(entry));
   return spec;

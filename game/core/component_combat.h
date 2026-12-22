@@ -444,6 +444,8 @@ public:
     float lifetime{0.24F};
     float intensity{1.0F};
     RpgContactOutcome outcome{RpgContactOutcome::Damage};
+    // The blade met the city, not a body: stone, timber or the paving.
+    bool scenery{false};
   };
 
   static constexpr std::size_t k_max_entries = 6U;
@@ -506,6 +508,7 @@ using Animation::CombatAttackFamily;
     case SpawnType::Archer:
     case SpawnType::SkeletonArcher:
     case SpawnType::GravePriest:
+    case SpawnType::Philosopher:
     case SpawnType::HorseArcher:
     case SpawnType::RomanFieldCommander:
     case SpawnType::CarthageBowCommander:

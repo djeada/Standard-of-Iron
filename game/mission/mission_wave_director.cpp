@@ -219,9 +219,9 @@ auto MissionWaveDirector::ready_time_for(std::size_t index) const -> float {
     return wave.spawned || deed_is_done(wave) ? 0.0F : -1.0F;
   }
   if (!wave.convoy_checkpoint.isEmpty()) {
-    return wave.checkpoint_reached_at >= 0.0F
-               ? wave.checkpoint_reached_at + wave.trigger_time
-               : -1.0F;
+    const float sprung_at =
+        wave.camp_found_at >= 0.0F ? wave.camp_found_at : wave.checkpoint_reached_at;
+    return sprung_at >= 0.0F ? sprung_at + wave.trigger_time : -1.0F;
   }
   if (wave.trigger == Game::Mission::WaveTriggerMode::Time) {
     return wave.trigger_time;
@@ -484,6 +484,7 @@ auto MissionWaveDirector::serialize() const -> QJsonObject {
       entry["warned"] = wave.warned;
       entry["cleared"] = wave.cleared;
       entry["cleared_at"] = static_cast<double>(wave.cleared_at);
+      entry["camp_found_at"] = static_cast<double>(wave.camp_found_at);
       QJsonArray ids;
       for (const auto entity_id : wave.spawned_entity_ids) {
         ids.append(static_cast<double>(entity_id));
@@ -543,6 +544,8 @@ void MissionWaveDirector::restore(const QJsonObject& state) {
     wave.warned = entry.value("warned").toBool(false);
     wave.cleared = entry.value("cleared").toBool(false);
     wave.cleared_at = static_cast<float>(entry.value("cleared_at").toDouble(-1.0));
+    wave.camp_found_at =
+        static_cast<float>(entry.value("camp_found_at").toDouble(-1.0));
     wave.spawned_entity_ids.clear();
     for (const auto id_value : entry.value("spawned_entity_ids").toArray()) {
       wave.spawned_entity_ids.push_back(

@@ -143,10 +143,9 @@ public:
     }
     if (&spec == &m_melee_visual_spec) {
       return m_blade_weapons.resolve(
-          spec, commander_weapon_visual(ctx.entity, CommanderWeaponHand::Melee));
+          spec, ctx.entity, CommanderWeaponHand::Melee, anim);
     }
-    return m_bow_weapons.resolve(
-        spec, commander_weapon_visual(ctx.entity, CommanderWeaponHand::Ranged));
+    return m_bow_weapons.resolve(spec, ctx.entity, CommanderWeaponHand::Ranged, anim);
   }
 
   [[nodiscard]] auto authored_spec_for_context(const DrawContext& ctx,

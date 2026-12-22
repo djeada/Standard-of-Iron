@@ -196,7 +196,10 @@ void AIWorker::run_pending_job() {
   {
     const std::lock_guard<std::mutex> lock(m_job_mutex);
     if (!m_has_pending_job) {
-      m_worker_busy.store(false, std::memory_order_release);
+      {
+        const std::lock_guard<std::mutex> result_lock(m_result_mutex);
+        m_worker_busy.store(false, std::memory_order_release);
+      }
       m_idle_condition.notify_all();
       return;
     }

@@ -205,3 +205,19 @@ TEST(MapWildlifeConfigTest, OutOfRangeValuesAreClamped) {
   EXPECT_FLOAT_EQ(map.wildlife.wolves.aggression, 1.0F);
   EXPECT_GT(map.wildlife.wolves.roam_radius, 0.0F);
 }
+
+TEST(MapWildlifeConfigTest, MonkeysLiveOnlyWhereAMapAsksForThem) {
+  Game::Map::MapDefinition silent;
+  ASSERT_TRUE(load_map(base_root(), silent));
+  EXPECT_FALSE(silent.wildlife.monkeys.enabled);
+
+  QJsonObject root = base_root();
+  root["wildlife"] = QJsonObject{
+      {"enabled", true}, {"monkeys", QJsonObject{{"enabled", true}, {"groups", 2}}}};
+  Game::Map::MapDefinition map;
+  ASSERT_TRUE(load_map(root, map));
+  EXPECT_TRUE(map.wildlife.monkeys.enabled);
+  EXPECT_EQ(map.wildlife.monkeys.group_count, 2);
+  EXPECT_FALSE(map.wildlife.monkeys.spawn_areas.empty());
+  EXPECT_FALSE(map.wildlife.sheep.enabled);
+}

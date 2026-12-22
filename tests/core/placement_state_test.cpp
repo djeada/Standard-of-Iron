@@ -143,9 +143,8 @@ using App::Controllers::FormationPlacement;
 
 TEST(FormationPlacement, AimingSetsAnExplicitFacingTowardThePoint) {
   FormationPlacement placement;
-  placement.begin({1, 2}, QVector3D(0.0F, 0.0F, 0.0F), true);
+  placement.begin({1, 2}, QVector3D(0.0F, 0.0F, 0.0F));
   EXPECT_TRUE(placement.placing());
-  EXPECT_TRUE(placement.right_drag());
 
   EXPECT_FALSE(placement.aim_at(QVector3D(0.0F, 0.0F, 0.05F)))
       << "a point on top of the anchor gives no direction";
@@ -157,7 +156,7 @@ TEST(FormationPlacement, AimingSetsAnExplicitFacingTowardThePoint) {
 
 TEST(FormationPlacement, AutoFacingYieldsToAnExplicitChoice) {
   FormationPlacement placement;
-  placement.begin({1, 2}, QVector3D(), false);
+  placement.begin({1, 2}, QVector3D());
   placement.follow_auto_facing(30.0F);
   EXPECT_NEAR(placement.facing_degrees(), 30.0F, 0.001F);
   placement.set_facing(-90.0F, true);
@@ -170,7 +169,7 @@ TEST(FormationPlacement, AutoFacingYieldsToAnExplicitChoice) {
 
 TEST(FormationPlacement, DraggingAcrossAnArmyMakesFrontageAndCentersTheBlock) {
   FormationPlacement placement;
-  placement.begin({1, 2, 3}, QVector3D(), false);
+  placement.begin({1, 2, 3}, QVector3D());
   placement.begin_drag(QVector3D(0.0F, 0.0F, 0.0F));
 
   const auto step = placement.drag_to(QVector3D(8.0F, 0.0F, 0.0F));
@@ -189,7 +188,7 @@ TEST(FormationPlacement, DraggingAcrossAnArmyMakesFrontageAndCentersTheBlock) {
 
 TEST(FormationPlacement, ASlipOfTheHandLeavesTheArmyAsWideAsItWas) {
   FormationPlacement placement;
-  placement.begin({1, 2, 3}, QVector3D(), false);
+  placement.begin({1, 2, 3}, QVector3D());
   placement.set_frontage(24.0F);
   placement.begin_drag(QVector3D(5.0F, 0.0F, 5.0F));
   const auto step = placement.drag_to(QVector3D(6.0F, 0.0F, 5.0F));
@@ -201,7 +200,7 @@ TEST(FormationPlacement, ASlipOfTheHandLeavesTheArmyAsWideAsItWas) {
 
 TEST(FormationPlacement, DraggingASingleUnitAimsItInsteadOfWideningIt) {
   FormationPlacement placement;
-  placement.begin({1}, QVector3D(), false);
+  placement.begin({1}, QVector3D());
   placement.begin_drag(QVector3D(2.0F, 0.0F, 2.0F));
 
   const auto step = placement.drag_to(QVector3D(2.0F, 0.0F, 6.0F));
@@ -211,15 +210,15 @@ TEST(FormationPlacement, DraggingASingleUnitAimsItInsteadOfWideningIt) {
   EXPECT_FLOAT_EQ(placement.frontage(), 0.0F);
 }
 
-TEST(FormationPlacement, DeploymentKeepsTheGestureForTheCaller) {
+TEST(FormationPlacement, DeploymentEndsPlacementAndDrag) {
   FormationPlacement placement;
-  placement.begin({1, 2}, QVector3D(1.0F, 0.0F, 1.0F), true);
+  placement.begin({1, 2}, QVector3D(1.0F, 0.0F, 1.0F));
+  placement.begin_drag(QVector3D());
+  ASSERT_TRUE(placement.dragging());
   placement.finish_deployment();
+  EXPECT_FALSE(placement.dragging());
   EXPECT_FALSE(placement.placing());
   EXPECT_TRUE(placement.units().empty());
-  EXPECT_TRUE(placement.right_drag());
-  placement.end_right_drag();
-  EXPECT_FALSE(placement.right_drag());
 }
 
 using App::Controllers::FormationOptionsModel;

@@ -10,6 +10,7 @@
 #include <span>
 
 #include "animation/bpat/bpat_format.h"
+#include "render/creature/humanoid/asset/humanoid_hand_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/humanoid/runtime/humanoid_pose_diagnostics.h"
@@ -21,6 +22,16 @@ namespace Render::Humanoid {
 namespace {
 
 namespace RCP = Render::Creature::Pipeline;
+
+auto humanoid_loadout_pose(const Creature::CreatureSpec& spec,
+                           Creature::CreatureLOD lod,
+                           std::span<const Creature::StaticAttachmentSpec> items)
+    -> RCP::LoadoutPose {
+  auto const hands = hand_pose_for_loadout(spec, lod, items);
+  return {hands.cache_key(), [hands](auto& body, auto const& model, auto bind) {
+            apply_hand_pose(body, model, bind, hands);
+          }};
+}
 
 auto humanoid_bind() noexcept -> std::span<const QMatrix4x4> {
   return Render::Humanoid::humanoid_bind_palette();
@@ -135,6 +146,7 @@ auto humanoid_species_contract() noexcept -> const RCP::SpeciesContract& {
       .foot_bones = k_humanoid_foot_bones,
       .describe_assets = &describe_humanoid_assets,
       .default_asset = RCP::k_humanoid_asset,
+      .loadout_pose = &humanoid_loadout_pose,
   };
   return contract;
 }

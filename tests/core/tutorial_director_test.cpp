@@ -670,6 +670,63 @@ TEST(TutorialDirectorTest, ScoutsShotWithoutAnOrderExplainAutoFire) {
   EXPECT_TRUE(director.completion_note().isEmpty());
 }
 
+TEST(TutorialDirectorTest, ScoutsKilledBeforeTheirStepDoNotStrandThePlayer) {
+  TutorialDirector director;
+  director.begin();
+  TutorialObservation o = running();
+  o.enemy_units_defeated = Game::Mission::k_tutorial_scout_count;
+  o.scouts_remaining = 0;
+  director.advance(o, 0.2F);
+  EXPECT_FALSE(director.step_complete()) << "the select step still wants a selection";
+  director.skip_step();
+  director.skip_step();
+  ASSERT_EQ(director.step(), TutorialStepId::AttackScouts);
+
+  director.advance(o, 0.2F);
+  EXPECT_TRUE(director.step_complete())
+      << "no scouts are left to kill, so the step could never finish";
+  EXPECT_FALSE(director.completion_note().isEmpty());
+}
+
+TEST(TutorialDirectorTest, OrdersGivenDuringThePraiseCountForTheNextStep) {
+  TutorialDirector director;
+  director.begin();
+  TutorialObservation o = running();
+  o.selected_troop_count = 1;
+  director.advance(o, 0.2F);
+  ASSERT_TRUE(director.step_complete());
+
+  o.move_order_accepted = true;
+  director.advance(o, 0.2F);
+  EXPECT_EQ(director.step(), TutorialStepId::MoveTroops);
+  EXPECT_TRUE(director.step_complete()) << "the early move was thrown away";
+
+  o = running();
+  o.attack_order_accepted = true;
+  o.scouts_remaining = 2;
+  director.advance(o, 0.2F);
+  EXPECT_EQ(director.step(), TutorialStepId::AttackScouts);
+  EXPECT_FALSE(director.step_complete());
+
+  o = running();
+  o.scouts_remaining = 0;
+  director.advance(o, 0.2F);
+  EXPECT_TRUE(director.step_complete());
+  EXPECT_TRUE(director.completion_note().isEmpty())
+      << "the player ordered this attack; the auto-fire note does not apply";
+}
+
+TEST(TutorialDirectorTest, LivingScoutsKeepTheirStepOpen) {
+  TutorialDirector director;
+  director.begin();
+  director.skip_step();
+  director.skip_step();
+  TutorialObservation o = running();
+  o.scouts_remaining = 1;
+  director.advance(o, 0.2F);
+  EXPECT_FALSE(director.step_complete());
+}
+
 TEST(TutorialDirectorTest, AnOrderedAttackOnTheScoutsNeedsNoNote) {
   TutorialDirector director;
   director.begin();

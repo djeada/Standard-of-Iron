@@ -52,7 +52,8 @@ inline auto mix_bus_for(std::string_view id, MixBus fallback) -> MixBus {
       id.starts_with("ambient.weather_")) {
     return MixBus::Weather;
   }
-  if (id.starts_with("wildlife.") || id.starts_with("environment.")) {
+  if (id.starts_with("wildlife.") || id.starts_with("environment.") ||
+      id.starts_with("city.")) {
     return MixBus::Environment;
   }
   if (id.starts_with("build.") || id.starts_with("economy.")) {

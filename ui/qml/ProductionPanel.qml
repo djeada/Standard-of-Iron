@@ -326,9 +326,7 @@ Rectangle {
     }
 
     function cost_icon_source(key) {
-        if (key === "reserve")
-            return StyleGuide.icon_path("troop_count.png");
-        return StyleGuide.icon_path(key + ".png");
+        return key === "reserve" ? Design.Icons.status("population") : Design.Icons.resource(key);
     }
 
     function format_cost_summary(reserveCost, resourceCosts, reserveLabel) {

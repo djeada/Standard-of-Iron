@@ -24,6 +24,7 @@
 #include "game/session/session_context.h"
 #include "game/systems/nation_id.h"
 #include "game/units/building_spawn_setup.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/building_geometry_audit.h"
 #include "render/entity/building_state.h"
@@ -257,18 +258,22 @@ auto render_building(EntityRendererRegistry& registry,
   ctx.entity = &entity;
   ctx.resources = resources;
   ctx.model = QMatrix4x4{};
-  if (type == "tenement" || type == "portico" || type == "basilica" || type == "dock") {
+  if (type == "tenement" || type == "portico" || type == "basilica" || type == "dock" ||
+      type == "stalls" || type == "fountain") {
 
     const bool home = type == "tenement";
     const auto variant_at = [&](float x, float z) {
       if (home) {
         return Render::GL::tenement_visual_variant(x, z);
       }
+      if (type == "stalls") {
+        return Game::Visuals::Town::StallsLot::visual_variant(x, z);
+      }
       return type == "portico" ? Render::GL::portico_visual_variant(x, z)
                                : Render::GL::dock_visual_variant(x, z);
     };
     QVector3D at(g_at_x, 0.0F, g_at_z);
-    if (g_tenement_variant >= 0 && type != "basilica") {
+    if (g_tenement_variant >= 0 && type != "basilica" && type != "fountain") {
       const float pitch = home ? 4.3F : 5.5F;
       for (int step = 0; step < 4000; ++step) {
         const float x = pitch * static_cast<float>(step % 64);
@@ -281,7 +286,7 @@ auto render_building(EntityRendererRegistry& registry,
     }
     ctx.model.translate(at);
     const float horizontal = home ? 1.8F : 1.95F;
-    ctx.model.scale(horizontal, 1.5F, horizontal);
+    ctx.model.scale(horizontal, home ? 1.5F : 2.0F, horizontal);
   }
   if (out_bounds == nullptr) {
     // Pictures show a building as the game stretches it; bounds stay in the
@@ -447,29 +452,18 @@ auto main(int argc, char** argv) -> int {
                                        .white = resources.white(),
                                        .wear_volume = resources.wear_volume()});
 
-  std::vector<std::string> types = {"home",
-                                    "tenement",
-                                    "portico",
-                                    "basilica",
-                                    "dock",
-                                    "farm",
-                                    "barracks",
-                                    "defense_tower",
-                                    "marketplace",
-                                    "temple",
-                                    "wall",
-                                    "gate",
-                                    "masonry_wall",
-                                    "masonry_gate",
-                                    "castra",
-                                    "fabrica",
-                                    "mercenary_camp",
-                                    "elephant_stables"};
+  std::vector<std::string> types = {
+      "home",         "tenement", "portico", "basilica",       "dock",
+      "stalls",       "fountain", "farm",    "barracks",       "defense_tower",
+      "marketplace",  "temple",   "wall",    "gate",           "masonry_wall",
+      "masonry_gate", "castra",   "fabrica", "mercenary_camp", "elephant_stables"};
   std::vector<std::string> keys = {"home",
                                    "home_tenement",
                                    "marketplace_portico",
                                    "marketplace_basilica",
                                    "marketplace_dock",
+                                   "marketplace_stalls",
+                                   "marketplace_fountain",
                                    "farm",
                                    "barracks",
                                    "defense_tower",

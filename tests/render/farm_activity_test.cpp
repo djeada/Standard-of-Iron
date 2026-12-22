@@ -3,17 +3,26 @@
 #include <chrono>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <set>
 
+#include "animation/ambient_pose_manifest.h"
 #include "game/core/component_economy.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
 #include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
 #include "render/creature/archetype_registry.h"
+#include "render/creature/humanoid/asset/facial_hair_catalog.h"
+#include "render/creature/humanoid/asset/humanoid_spec.h"
+#include "render/entity/civilian_actor_prewarm.h"
 #include "render/entity/farm_activity.h"
 #include "render/entity/farm_activity_submit.h"
+#include "render/entity/home_activity.h"
+#include "render/entity/nations/civilian_clothing.h"
 #include "render/entity/registry.h"
 #include "render/frame/graphics_settings.h"
+#include "render/frame/render_archetype.h"
+#include "render/geom/mesh.h"
 
 namespace {
 using namespace Render::GL;
@@ -24,7 +33,17 @@ public:
   std::vector<std::uint32_t> bone_counts;
   std::vector<const void*> meshes;
   std::vector<float> poses;
+  struct Face {
+    float x;
+    QVector3D skin;
+    float blink;
+  };
+  std::vector<Face> faces;
   void rigged(const RiggedCreatureCmd& cmd) override {
+    if (cmd.role_colors && cmd.role_color_count >= 2U) {
+      faces.push_back(
+          {cmd.world.column(3).x(), cmd.role_colors->colors[1], cmd.eyelid_closure});
+    }
     models.push_back(cmd.world);
     bone_counts.push_back(cmd.bone_count);
     meshes.push_back(static_cast<const void*>(cmd.mesh));
@@ -45,6 +64,7 @@ public:
     bone_counts.clear();
     meshes.clear();
     poses.clear();
+    faces.clear();
     prop_draws = 0;
   }
 
@@ -156,6 +176,149 @@ TEST_F(FarmActivityTest, BothFactionsUseTheirOwnCivilianRig) {
   for (auto bones : recorder.bone_counts) {
     EXPECT_GT(bones, 0U);
   }
+}
+
+TEST_F(FarmActivityTest, CivilianOutfitsPreserveHairAndAreReadyBeforeWorkStarts) {
+  using namespace Render::Humanoid;
+  auto const& registry = Render::Creature::ArchetypeRegistry::instance();
+  auto const targets = civilian_actor_prewarm_targets();
+  constexpr auto head = static_cast<std::uint16_t>(HumanoidBone::Head);
+  for (bool carthage : {false, true}) {
+    auto const& rig = nation_civilian_rig(carthage);
+    auto const& farm = farm_worker_visual(carthage);
+    std::set<const RenderArchetype*> styles;
+    for (auto style : {HairStyle::Default, HairStyle::Braided, HairStyle::Wavy}) {
+      HumanoidVariant person{};
+      person.feminine_body = true;
+      person.hair_style = style;
+      const RenderArchetype* idle_hair = nullptr;
+      for (auto base : {rig.idle,
+                        rig.armed,
+                        rig.working,
+                        farm.bare_gathering,
+                        home_bowl_archetype(carthage),
+                        farm.hatted_tending,
+                        farm.hatted_reaping,
+                        farm.hatted_gathering,
+                        farm.napping}) {
+        bool const hatted = base == farm.hatted_tending ||
+                            base == farm.hatted_reaping ||
+                            base == farm.hatted_gathering || base == farm.napping;
+        auto const id = resolve_facial_hair_archetype(base, person);
+        auto const* outfit = registry.get(id);
+        ASSERT_NE(outfit, nullptr);
+        SCOPED_TRACE(outfit->debug_name);
+        EXPECT_EQ(outfit->body_variant,
+                  static_cast<std::uint8_t>(HumanoidBodyVariant::Woman));
+        EXPECT_TRUE(
+            std::any_of(targets.begin(), targets.end(), [&](auto const& target) {
+              return target.archetype == id;
+            }));
+        auto const parts = outfit->attachments_view();
+        auto const hair =
+            std::find_if(parts.begin(), parts.end(), [](auto const& part) {
+              return part.socket_bone_index == head &&
+                     part.palette_role_remap[0] == k_humanoid_hair_role;
+            });
+        ASSERT_NE(hair, parts.end());
+        ASSERT_NE(hair->archetype, nullptr);
+        if (base == rig.idle) {
+          idle_hair = hair->archetype;
+          styles.insert(idle_hair);
+          auto const& lods = idle_hair->lods;
+          ASSERT_FALSE(lods[0].draws.empty());
+          ASSERT_FALSE(lods[1].draws.empty());
+          EXPECT_LT(lods[1].draws.front().mesh->get_vertices().size(),
+                    lods[0].draws.front().mesh->get_vertices().size());
+        }
+        if (hatted) {
+          EXPECT_NE(hair->archetype, idle_hair);
+          EXPECT_EQ(std::count_if(parts.begin(),
+                                  parts.end(),
+                                  [](auto const& part) {
+                                    return part.socket_bone_index == head;
+                                  }),
+                    2);
+        } else {
+          EXPECT_EQ(hair->archetype, idle_hair);
+        }
+      }
+    }
+    EXPECT_EQ(styles.size(), 3U);
+  }
+}
+
+TEST_F(FarmActivityTest, DressMantlesMatchTheNarrowerShouldersAtBothDistances) {
+  using namespace Render::Humanoid;
+  auto const& registry = Render::Creature::ArchetypeRegistry::instance();
+  for (bool carthage : {false, true}) {
+    HumanoidVariant person{};
+    person.feminine_body = true;
+    auto const* outfit = registry.get(
+        resolve_facial_hair_archetype(nation_civilian_rig(carthage).idle, person));
+    ASSERT_NE(outfit, nullptr);
+    auto const parts = outfit->attachments_view();
+    auto const& mantle = CivilianClothing::mantle(carthage, true);
+    EXPECT_NE(&mantle, &CivilianClothing::mantle(carthage));
+    EXPECT_TRUE(std::any_of(parts.begin(), parts.end(), [&](auto const& part) {
+      return part.archetype == &mantle;
+    }));
+    for (auto const& lod : mantle.lods) {
+      ASSERT_FALSE(lod.draws.empty());
+      auto const* fabric = lod.draws.front().mesh;
+      ASSERT_NE(fabric, nullptr);
+      float width = 0.0F;
+      float top = 0.0F;
+      for (auto const& v : fabric->get_vertices()) {
+        width = std::max(width, std::abs(v.position[0]));
+        top = std::max(top, v.position[1]);
+      }
+      EXPECT_GT(width, 0.18F);
+      EXPECT_LT(width, 0.22F);
+      EXPECT_LT(top, 0.52F);
+    }
+  }
+}
+
+TEST_F(FarmActivityTest, ConsecutiveResidentsKeepTheirOwnPaletteAndBlinkTime) {
+  auto const& rig = nation_civilian_rig(false);
+  HumanoidVariant first{}, second{};
+  rig.fill_variant(ctx, 1U, first);
+  rig.fill_variant(ctx, 14U, second);
+  // Same mesh, different people. Reusing the address of a temporary
+  // HumanoidVariant in the next submission must not reuse its colours.
+  ASSERT_EQ(Render::Humanoid::resolve_facial_hair_archetype(rig.idle, first),
+            Render::Humanoid::resolve_facial_hair_archetype(rig.idle, second));
+  ASSERT_NE(first.palette.skin, second.palette.skin);
+  ctx.animation_time = 0.0F;
+  while (ctx.animation_time < 4.25F &&
+         Animation::humanoid_blink(ctx.animation_time, 1U) < 0.99F) {
+    ctx.animation_time += 0.01F;
+  }
+  begin_civilian_actors();
+  for (auto seed : {1U, 14U}) {
+    CivilianActor actor{};
+    actor.archetype = rig.idle;
+    actor.seed = seed;
+    actor.owner_id = seed;
+    actor.world.translate(seed == 1U ? -1.0F : 1.0F, 0, 0);
+    add_civilian_actor(ctx, rig, actor);
+  }
+  submit_civilian_actors(recorder);
+  // The body and equipment may be submitted in separate draws.
+  bool left = false, right = false;
+  for (auto const& face : recorder.faces) {
+    if (face.x < 0.0F) {
+      left = true;
+      EXPECT_EQ(face.skin, first.palette.skin);
+      EXPECT_GT(face.blink, 0.98F);
+    } else {
+      right = true;
+      EXPECT_EQ(face.skin, second.palette.skin);
+      EXPECT_FLOAT_EQ(face.blink, Animation::humanoid_blink(ctx.animation_time, 14U));
+    }
+  }
+  EXPECT_TRUE(left && right);
 }
 
 TEST_F(FarmActivityTest, BothFactionsAnimateAndFollowGrowthWithoutChangingIt) {

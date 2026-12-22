@@ -323,6 +323,13 @@ auto apply_humanoid_transition_continuity(HumanoidAnimationSelection& selection,
           Animation::humanoid_transition_snap_threshold(delta)) {
     link.outgoing = memory.shown;
     link.started_at = frame.time;
+    // An attack and the walk it returns to can already share a stride.
+    // Carry the footwork through the torso blend instead of planting both
+    // feet in the outgoing strike's baked stance.
+    using State = Render::Creature::AnimationStateId;
+    bool const walking =
+        selection.state == State::Walk || selection.state == State::Run;
+    link.stride_weight = walking ? memory.stride_weight : 0.0F;
     link.timing = Animation::humanoid_transition_timing({
         .from_state = memory.shown[0].state,
         .to_state = requested_state(selection),
@@ -352,6 +359,7 @@ auto apply_humanoid_transition_continuity(HumanoidAnimationSelection& selection,
     selection.transition.sources = link.outgoing;
     selection.transition.upper_body_weight = upper;
     selection.transition.lower_body_weight = lower;
+    selection.transition.stride_weight = link.stride_weight;
   } else {
     upper = 0.0F;
     lower = 0.0F;
@@ -366,6 +374,10 @@ auto apply_humanoid_transition_continuity(HumanoidAnimationSelection& selection,
     memory.sample_time = frame.time;
     memory.requested = requested;
     memory.shown = displayed_clip_mix(selection);
+    auto const& overlay = selection.upper_body_overlay;
+    memory.stride_weight = overlay.mode == PlaybackLayerMode::LegsOverlay
+                               ? blend_weight_of(overlay)
+                               : 0.0F;
   }
   return result;
 }

@@ -133,7 +133,9 @@ auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) no
     sample.foot_pitch_r = -0.12F * env;
     if (shield) {
       sample.shield_raise = env;
-      sample.hand_l_delta = scaled({0.025F, 0.015F, -0.070F}, env);
+      // Meet the cut in front of the ribs. Let the elbow yield on contact
+      // so the top of the shield stays below the eyes as the body sinks.
+      sample.hand_l_delta = scaled({0.055F, 0.0F, -0.060F}, env);
       sample.hand_l_delta.z += 0.035F * rebound;
       sample.hand_r_delta = scaled({0.11F, -0.05F, -0.16F}, env);
     } else if (spear) {

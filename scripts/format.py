@@ -46,6 +46,8 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Callable, Iterable, Sequence
 
+import canonical_json
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 VERSIONS_FILE = REPO_ROOT / "tools" / "versions.env"
 STRIP_COMMENTS_SCRIPT = REPO_ROOT / "scripts" / "remove-comments.sh"
@@ -300,6 +302,7 @@ class Tool:
     unsafe_fix_args: tuple[str, ...] = ()
     custom_check: Callable[[str, list[str]], list[str]] | None = None
     builtin_check: Callable[[list[str]], list[str]] | None = None
+    builtin_fix: Callable[[list[str]], list[str]] | None = None
     needs_compile_db: bool = False
 
     _resolved: str | None = field(default=None, init=False, repr=False)
@@ -455,8 +458,31 @@ def _json_syntax_check(files: list[str]) -> list[str]:
 
 
 def _not_in_assets(rel: str) -> bool:
-    """Generated map/content JSON is data, not source; never reflow it."""
+    """Content JSON is data, not source; prettier never reflows it."""
     return not rel.startswith("assets/")
+
+
+def _is_map_data(rel: str) -> bool:
+    return rel.startswith(("assets/maps/", "assets/campaign_map/"))
+
+
+def _map_json(files: list[str], *, fix: bool) -> list[str]:
+    offenders: list[str] = []
+    for rel in files:
+        path = REPO_ROOT / rel
+        try:
+            text = path.read_text(encoding="utf-8")
+            canonical = canonical_json.reformat(text)
+        except ValueError as exc:
+            offenders.append(f"{rel}: invalid JSON: {exc}")
+            continue
+        if canonical == text:
+            continue
+        if fix:
+            path.write_text(canonical, encoding="utf-8", newline="\n")
+        else:
+            offenders.append(f"{rel}: needs formatting")
+    return offenders
 
 
 def build_tools() -> list[Tool]:
@@ -563,6 +589,15 @@ def build_tools() -> list[Tool]:
                 *files,
             ],
             fix_cmd=lambda exe, files: [exe, "--write", "--log-level", "warn", *files],
+        ),
+        Tool(
+            name="map-json",
+            kind="format",
+            languages=("json",),
+            path_filter=_is_map_data,
+            builtin_check=lambda files: _map_json(files, fix=False),
+            builtin_fix=lambda files: _map_json(files, fix=True),
+            batch=512,
         ),
         Tool(
             name="ruff",
@@ -719,7 +754,8 @@ def run_tool(
         prefix = prefix_args
 
     if tool.builtin_check is not None:
-        problems = tool.builtin_check(files)
+        builtin = tool.builtin_fix if fix and tool.builtin_fix else tool.builtin_check
+        problems = builtin(files)
         if problems:
             return Outcome(
                 tool.name, "failed", len(files), "\n".join(problems), tool.advisory

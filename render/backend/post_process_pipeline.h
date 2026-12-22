@@ -28,6 +28,9 @@ public:
   [[nodiscard]] auto begin_scene(int width, int height) -> bool;
   void draw_sky(const QMatrix4x4& view_projection, const QVector3D& camera_position);
   void set_depth_range(float near_plane, float far_plane) noexcept;
+  void set_portrait_lens(float focus, float aperture) noexcept {
+    m_portrait_lens = QVector2D(focus, aperture);
+  }
   void set_atmosphere(const QMatrix4x4& inverse_view_projection,
                       const QVector3D& camera_position,
                       float fog_start,
@@ -105,6 +108,7 @@ private:
   QVector2D m_sun_screen{0.5F, 0.5F};
   float m_sun_visibility{0.0F};
   TextureHandle m_scene_depth;
+  QVector2D m_portrait_lens;
   float m_near_plane{1.0F};
   float m_far_plane{200.0F};
   QMatrix4x4 m_inverse_view_proj;

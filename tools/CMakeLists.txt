@@ -10,6 +10,11 @@ add_subdirectory(bpat_baker)
 add_subdirectory(audio_master)
 add_subdirectory(campaign_film)
 
+# The game ships the PNGs. Only build the artist's export tool on request.
+add_executable(icon_export EXCLUDE_FROM_ALL icon_export/main.cpp icon_export/unit_marks.cpp)
+target_link_libraries(icon_export PRIVATE ui_shell)
+set_target_properties(icon_export PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
 # Arena scenarios inspect the baked clips, so an Arena-only build must never
 # run against assets produced by an older pose controller.
 add_dependencies(arena_app bake_creature_assets)

@@ -408,6 +408,67 @@
       "description": "Let no temple burn. The gods are watching this one, and so is the Forum."
     }
   ],
+  "errands": [
+    {
+      "id": "curia_letter",
+      "name": "A letter for the Curia",
+      "brief": "The harbour clerk on the quay has a letter that cannot wait. Take it to the Forum.",
+      "started": "Letter in hand. Run it to the Forum before the Senate rises.",
+      "late": "The Senate has gone to dinner. The clerk will write another.",
+      "done": "The Senate has its letter. The clerk pays in gold and says nothing.",
+      "route": [
+        {
+          "x": -132,
+          "z": 107
+        },
+        {
+          "x": -50,
+          "z": 2
+        }
+      ],
+      "seconds": 60,
+      "gold": 120
+    },
+    {
+      "id": "temple_bow",
+      "name": "A bow among the tiles",
+      "brief": "Somebody hid a hunting bow on the temple roof by the quay. Climb up and take it.",
+      "done": "A fine bow, and only a little rained on.",
+      "route": [
+        {
+          "x": -128,
+          "z": 78
+        }
+      ],
+      "height": 9.4,
+      "weapon": "marcellus_hunting_bow"
+    },
+    {
+      "id": "boarium_thief",
+      "name": "Stop, thief!",
+      "brief": "A cutpurse is working the Forum Boarium. Find him before he finds another purse.",
+      "started": "He has seen you. Run him down!",
+      "late": "He slipped into the crowd. He will be back at it soon.",
+      "done": "Caught. The cattle dealers thank you with a purse of their own.",
+      "route": [
+        {
+          "x": -72,
+          "z": 84
+        },
+        {
+          "x": -93,
+          "z": 86
+        },
+        {
+          "x": -115,
+          "z": 70
+        }
+      ],
+      "seconds": 75,
+      "thief": true,
+      "gold": 150
+    }
+  ],
   "stages": [
     {
       "id": "man_the_north_gates",

@@ -70,6 +70,41 @@ auto read_int(const QJsonObject& object, const char* key, int fallback) -> int {
   return value.isDouble() ? value.toInt() : fallback;
 }
 
+auto read_bool(const QJsonObject& object, const char* key, bool fallback) -> bool {
+  const auto value = object.value(QLatin1String(key));
+  return value.isBool() ? value.toBool() : fallback;
+}
+
+auto parse_pacing(const QString& key, SettlementPacing& out) -> bool {
+  const QString lower = key.trimmed().toLower();
+  if (lower == QLatin1String("balanced_bastion") ||
+      lower == QLatin1String("balanced")) {
+    out = SettlementPacing::BalancedBastion;
+    return true;
+  }
+  if (lower == QLatin1String("fortify_early") || lower == QLatin1String("wall_first")) {
+    out = SettlementPacing::FortifyEarly;
+    return true;
+  }
+  if (lower == QLatin1String("barracks_first") || lower == QLatin1String("vanguard")) {
+    out = SettlementPacing::BarracksFirst;
+    return true;
+  }
+  if (lower == QLatin1String("economy_first") || lower == QLatin1String("trade")) {
+    out = SettlementPacing::EconomyFirst;
+    return true;
+  }
+  if (lower == QLatin1String("raider_camp") || lower == QLatin1String("open_raider")) {
+    out = SettlementPacing::RaiderCamp;
+    return true;
+  }
+  if (lower == QLatin1String("war_camp") || lower == QLatin1String("grand_camp")) {
+    out = SettlementPacing::WarCamp;
+    return true;
+  }
+  return false;
+}
+
 auto read_string(const QJsonObject& object,
                  const char* key,
                  const std::string& fallback) -> std::string {
@@ -147,6 +182,7 @@ void parse_town_plans(const QJsonObject& root,
     }
     plan.silhouette_steps =
         std::min(plan.silhouette_steps, static_cast<int>(plan.steps.size()));
+    plan.finalize_cache();
     out.emplace(plan.id, std::move(plan));
   }
 }
@@ -175,7 +211,10 @@ void parse_doctrine_body(const QJsonObject& object,
       qCWarning(logger) << "doctrine names unknown town plan"
                         << QString::fromStdString(plan_id)
                         << "; falling back to the built-in layout";
+      doctrine.town_plan_id.clear();
+      doctrine.town_plan = nullptr;
     } else {
+      doctrine.town_plan_id = plan_id;
       doctrine.town_plan = &found->second;
     }
   }
@@ -229,6 +268,25 @@ void parse_doctrine_body(const QJsonObject& object,
         read_float(wave_object, "spent_fraction", doctrine.wave.spent_fraction),
         0.0F,
         0.95F);
+    doctrine.wave.commit_ratio =
+        std::clamp(read_float(wave_object, "commit_ratio", doctrine.wave.commit_ratio),
+                   0.0F,
+                   2.5F);
+    doctrine.wave.withdraw_ratio = std::clamp(
+        read_float(wave_object, "withdraw_ratio", doctrine.wave.withdraw_ratio),
+        0.0F,
+        1.5F);
+    doctrine.wave.opening_grace_seconds = std::clamp(
+        read_float(
+            wave_object, "opening_grace_seconds", doctrine.wave.opening_grace_seconds),
+        0.0F,
+        900.0F);
+    doctrine.wave.assembly_patience_seconds =
+        std::clamp(read_float(wave_object,
+                              "assembly_patience_seconds",
+                              doctrine.wave.assembly_patience_seconds),
+                   0.0F,
+                   180.0F);
 
     if (const auto priority = wave_object.value(QLatin1String("target_priority"));
         priority.isArray()) {
@@ -264,6 +322,50 @@ void parse_doctrine_body(const QJsonObject& object,
         std::clamp(read_float(garrison_object, "fraction", doctrine.garrison.fraction),
                    0.0F,
                    0.95F);
+  }
+
+  if (const auto settlement = object.value(QLatin1String("settlement"));
+      settlement.isObject()) {
+    const auto settlement_object = settlement.toObject();
+    const auto pacing_value = settlement_object.value(QLatin1String("pacing"));
+    if (pacing_value.isString()) {
+      SettlementPacing parsed_pacing{};
+      if (parse_pacing(pacing_value.toString(), parsed_pacing)) {
+        doctrine.settlement.pacing = parsed_pacing;
+      } else {
+        qCWarning(logger) << "doctrine names unknown settlement pacing"
+                          << pacing_value.toString() << "; ignored";
+      }
+    }
+    doctrine.settlement.parallel_wall_crews =
+        std::clamp(read_int(settlement_object,
+                            "parallel_wall_crews",
+                            doctrine.settlement.parallel_wall_crews),
+                   1,
+                   4);
+    doctrine.settlement.gold_reserve = std::clamp(
+        read_int(settlement_object, "gold_reserve", doctrine.settlement.gold_reserve),
+        0,
+        400);
+    doctrine.settlement.build_marketplace_early =
+        read_bool(settlement_object,
+                  "build_marketplace_early",
+                  doctrine.settlement.build_marketplace_early);
+  }
+
+  if (const auto expansion = object.value(QLatin1String("expansion"));
+      expansion.isObject()) {
+    const auto expansion_object = expansion.toObject();
+    doctrine.expansion.authored = true;
+    doctrine.expansion.enabled =
+        read_bool(expansion_object, "enabled", doctrine.expansion.enabled);
+    doctrine.expansion.outpost_barracks = std::clamp(
+        read_int(
+            expansion_object, "outpost_barracks", doctrine.expansion.outpost_barracks),
+        -1,
+        2);
+    doctrine.expansion.capture_neutrals = read_bool(
+        expansion_object, "capture_neutrals", doctrine.expansion.capture_neutrals);
   }
 }
 
@@ -317,10 +419,11 @@ auto load_ai_doctrine_catalog(const QString& doctrines_path,
   catalog() = std::move(parsed);
 
   for (auto& [id, doctrine] : catalog().doctrines) {
-    if (doctrine.town_plan == nullptr) {
+    if (doctrine.town_plan_id.empty()) {
+      doctrine.town_plan = nullptr;
       continue;
     }
-    const auto found = catalog().town_plans.find(doctrine.town_plan->id);
+    const auto found = catalog().town_plans.find(doctrine.town_plan_id);
     doctrine.town_plan = found == catalog().town_plans.end() ? nullptr : &found->second;
   }
 
@@ -417,6 +520,24 @@ auto sector_of(float x, float z) -> int {
 
 } // namespace
 
+auto settlement_pacing_name(SettlementPacing pacing) -> const char* {
+  switch (pacing) {
+  case SettlementPacing::BalancedBastion:
+    return "balanced_bastion";
+  case SettlementPacing::FortifyEarly:
+    return "fortify_early";
+  case SettlementPacing::BarracksFirst:
+    return "barracks_first";
+  case SettlementPacing::EconomyFirst:
+    return "economy_first";
+  case SettlementPacing::RaiderCamp:
+    return "raider_camp";
+  case SettlementPacing::WarCamp:
+    return "war_camp";
+  }
+  return "balanced_bastion";
+}
+
 auto settlement_form_name(SettlementForm form) -> const char* {
   switch (form) {
   case SettlementForm::OpenCamp:
@@ -458,7 +579,19 @@ auto outer_wall_radii(const std::vector<TownPlanStep>& steps)
 
 } // namespace
 
+void TownPlan::finalize_cache() {
+  cache_valid = false;
+  cached_form = form();
+  cached_front_line_z = front_line_z();
+  cached_outside_muster = muster_offset(MusterSide::Outside);
+  cached_inside_muster = muster_offset(MusterSide::Inside);
+  cache_valid = true;
+}
+
 auto TownPlan::form() const -> SettlementForm {
+  if (cache_valid) {
+    return cached_form;
+  }
 
   const auto outer_radius = outer_wall_radii(steps);
   std::vector<TownPlanOffset> walls;
@@ -502,6 +635,9 @@ auto TownPlan::front_gate() const -> const TownPlanStep* {
 }
 
 auto TownPlan::front_line_z() const -> float {
+  if (cache_valid) {
+    return cached_front_line_z;
+  }
   if (const auto* gate = front_gate(); gate != nullptr) {
     return gate->z;
   }
@@ -520,6 +656,9 @@ auto TownPlan::front_line_z() const -> float {
 }
 
 auto TownPlan::muster_offset(MusterSide side) const -> TownPlanOffset {
+  if (cache_valid) {
+    return side == MusterSide::Outside ? cached_outside_muster : cached_inside_muster;
+  }
   const auto* gate = front_gate();
   const float axis_x = gate != nullptr ? gate->x : 0.0F;
   const float front = front_line_z();

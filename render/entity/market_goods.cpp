@@ -5,10 +5,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <memory>
 #include <numbers>
+#include <vector>
 
 #include "render/entity/civilian_actor.h"
 #include "render/geom/primitives.h"
+#include "render/geom/shared_geometry_cache.h"
 #include "render/geom/transforms.h"
 
 namespace Render::GL {
@@ -24,6 +27,64 @@ const QVector3D k_up{0.0F, 1.0F, 0.0F};
 
 auto intact_goods() -> BuildingStateMask {
   return BuildingStateMask::Normal;
+}
+
+// A single turned shell from the foot to the folded lip and down into the
+// neck. The carrier maps unit Y to the vessel height and reverses winding.
+struct PotRing {
+  float height;
+  float radius;
+};
+
+template <bool Slender>
+auto market_vessel() -> Mesh* {
+  static auto* mesh = SharedGeometryCache::instance().get_or_build(
+      geometry_key("market/amphora", Slender), [] {
+        constexpr unsigned sides = 12;
+        constexpr std::array<PotRing, 13> rings{{{0.0F, .44F},
+                                                 {.047F, .48F},
+                                                 {.086F, .45F},
+                                                 {.24F, Slender ? .82F : .90F},
+                                                 {.42F, 1.F},
+                                                 {.56F, 1.F},
+                                                 {.68F, Slender ? .99F : .90F},
+                                                 {.776F, .74F},
+                                                 {.83F, .37F},
+                                                 {.927F, .35F},
+                                                 {.95F, .49F},
+                                                 {1.F, .48F},
+                                                 {1.F, .30F}}};
+        std::vector<Vertex> vertices;
+        std::vector<unsigned> indices;
+        vertices.reserve(sides * rings.size() + 1);
+        for (unsigned j = 0; j < rings.size(); ++j) {
+          auto const r = rings[j];
+          auto const prev = rings[j == 0 ? 0 : j - 1];
+          auto const next =
+              rings[std::min(j + 1U, static_cast<unsigned>(rings.size() - 1U))];
+          for (unsigned i = 0; i < sides; ++i) {
+            float const a = k_tau * i / sides;
+            float const c = std::cos(a), s = std::sin(a);
+            float const dy = next.height - prev.height;
+            auto const normal =
+                QVector3D(c * dy, prev.radius - next.radius, s * dy).normalized();
+            vertices.push_back({{c * r.radius, r.height - .5F, s * r.radius},
+                                {normal.x(), normal.y(), normal.z()},
+                                {static_cast<float>(i) / sides, r.height}});
+            if (j == 0)
+              continue;
+            unsigned const bottom = (j - 1) * sides;
+            unsigned const u = bottom + i, v = bottom + (i + 1) % sides;
+            indices.insert(indices.end(), {u, v, u + sides, u + sides, v, v + sides});
+          }
+        }
+        auto const bottom = static_cast<unsigned>(vertices.size());
+        vertices.push_back({{0, -.5F, 0}, {0, -1, 0}, {}});
+        for (unsigned i = 0; i < sides; ++i)
+          indices.insert(indices.end(), {bottom, (i + 1) % sides, i});
+        return std::make_unique<Mesh>(vertices, indices);
+      });
+  return mesh;
 }
 
 } // namespace
@@ -87,62 +148,27 @@ void add_market_amphora(BuildingArchetypeDesc& desc,
                         float scale,
                         bool slender) {
   BuildingPartMaterial ceramic(desc, k_building_material_ceramic);
-  auto p = [&](float x, float y, float z) {
-    return base + QVector3D(x, y, z) * scale;
+  float const radius = (slender ? .057F : .063F) * scale;
+  float const height = (slender ? .276F : .298F) * scale;
+  auto const mask = intact_goods();
+  auto p = [&](float x, float y) {
+    return base + QVector3D(x * radius, y * height, 0);
   };
-  const QVector3D dark = clay * 0.62F;
-  const QVector3D neck = clay * 0.92F;
-  const BuildingStateMask mask = intact_goods();
-
-  if (!slender) {
-    desc.add_cylinder(
-        p(0.0F, 0.0F, 0.0F), p(0.0F, 0.028F, 0.0F), 0.012F * scale, dark, mask);
-    desc.add_cone(
-        p(0.0F, 0.116F, 0.0F), p(0.0F, 0.016F, 0.0F), 0.059F * scale, clay, mask);
-    desc.add_cylinder(
-        p(0.0F, 0.112F, 0.0F), p(0.0F, 0.160F, 0.0F), 0.063F * scale, clay, mask);
-    desc.add_cylinder(
-        p(0.0F, 0.134F, 0.0F), p(0.0F, 0.145F, 0.0F), 0.0655F * scale, band, mask);
-    desc.add_cone(
-        p(0.0F, 0.157F, 0.0F), p(0.0F, 0.234F, 0.0F), 0.064F * scale, clay, mask);
-    desc.add_cylinder(
-        p(0.0F, 0.198F, 0.0F), p(0.0F, 0.290F, 0.0F), 0.020F * scale, neck, mask);
-    desc.add_cylinder(
-        p(0.0F, 0.279F, 0.0F), p(0.0F, 0.298F, 0.0F), 0.028F * scale, dark, mask);
-    for (float const side : {-1.0F, 1.0F}) {
-      desc.add_cylinder(p(side * 0.016F, 0.272F, 0.0F),
-                        p(side * 0.047F, 0.268F, 0.0F),
-                        0.0075F * scale,
-                        neck,
-                        mask);
-      desc.add_cylinder(p(side * 0.047F, 0.268F, 0.0F),
-                        p(side * 0.052F, 0.196F, 0.0F),
-                        0.0075F * scale,
-                        neck,
-                        mask);
-    }
-    return;
-  }
-
-  desc.add_cone(p(0.0F, 0.062F, 0.0F), p(0.0F, 0.0F, 0.0F), 0.032F * scale, dark, mask);
-  desc.add_cone(
-      p(0.0F, 0.090F, 0.0F), p(0.0F, 0.030F, 0.0F), 0.056F * scale, clay, mask);
-  desc.add_cylinder(
-      p(0.0F, 0.088F, 0.0F), p(0.0F, 0.226F, 0.0F), 0.057F * scale, clay, mask);
-  desc.add_cylinder(
-      p(0.0F, 0.186F, 0.0F), p(0.0F, 0.197F, 0.0F), 0.0595F * scale, band, mask);
-  desc.add_cylinder(
-      p(0.0F, 0.118F, 0.0F), p(0.0F, 0.124F, 0.0F), 0.0592F * scale, band * 0.8F, mask);
-  desc.add_cone(
-      p(0.0F, 0.224F, 0.0F), p(0.0F, 0.272F, 0.0F), 0.058F * scale, clay, mask);
-  desc.add_cylinder(
-      p(0.0F, 0.254F, 0.0F), p(0.0F, 0.276F, 0.0F), 0.024F * scale, dark, mask);
-  for (float const side : {-1.0F, 1.0F}) {
-    desc.add_cylinder(p(side * 0.040F, 0.238F, 0.0F),
-                      p(side * 0.060F, 0.214F, 0.0F),
-                      0.0080F * scale,
-                      neck,
-                      mask);
+  auto const source = slender ? &market_vessel<true> : &market_vessel<false>;
+  desc.add_axial_mesh(*source, base, p(0, 1), radius, clay, mask);
+  // A recessed opening, a dyed slip band and a narrow line of pale clay.
+  desc.add_cylinder(p(0, .955F), p(0, .98F), .355F * radius, clay * .19F, mask);
+  desc.add_cylinder(p(0, .454F), p(0, .511F), 1.019F * radius, band, mask);
+  desc.add_cylinder(p(0, .524F), p(0, .537F), 1.014F * radius, clay * 1.27F, mask);
+  // Leave daylight under both handles. Seat the lower ends in the shoulder.
+  for (float side : {-1.F, 1.F}) {
+    auto const a = p(side * .33F, .901F);
+    auto const b = p(side * .85F, .907F);
+    auto const c = p(side * 1.023F, .838F);
+    auto const d = p(side * .84F, .666F);
+    desc.add_cylinder(a, b, .12F * radius, clay, mask);
+    desc.add_cylinder(b, c, .122F * radius, clay, mask);
+    desc.add_cylinder(c, d, .125F * radius, clay, mask);
   }
 }
 

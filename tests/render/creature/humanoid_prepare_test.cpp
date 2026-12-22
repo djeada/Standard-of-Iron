@@ -53,6 +53,7 @@
 #include "render/creature/archetype_registry.h"
 #include "render/creature/humanoid/animation/animation_inputs.h"
 #include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
+#include "render/creature/humanoid/asset/humanoid_face_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_manifest.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/humanoid_types.h"
@@ -2412,7 +2413,7 @@ TEST(AnimationCoreActionManifest, RangedProjectileAttackCanBecomeCast) {
       .cast =
           {
               .has_projectile_cast = true,
-              .projectile_is_fireball = true,
+              .kind = Animation::CastVisualKind::Fireball,
           },
   });
 
@@ -2428,7 +2429,8 @@ TEST(AnimationCoreActionManifest, RangedProjectileAttackCanBecomeCast) {
               .phase = Animation::CombatPhase::Strike,
               .attack_family = Animation::CombatAttackFamily::Sword,
           },
-      .cast = {.has_projectile_cast = true, .projectile_is_fireball = true},
+      .cast = {.has_projectile_cast = true,
+               .kind = Animation::CastVisualKind::Fireball},
   });
   EXPECT_FALSE(melee.is_casting);
 }
@@ -2770,41 +2772,25 @@ TEST(AnimationCoreGuardManifest, GuardFallbackUsesNationFrontShield) {
             Animation::ShieldFormationPose::CarthageFront);
 }
 
-TEST(AnimationCoreGuardManifest, AttachmentProfilesExposeShieldTurns) {
-  auto const roman_front = Animation::guard_shield_attachment_profile(
-      Animation::ShieldFormationPose::RomanFront);
-  auto const roman_top = Animation::guard_shield_attachment_profile(
-      Animation::ShieldFormationPose::RomanTop);
-  auto const carthage = Animation::guard_shield_attachment_profile(
-      Animation::ShieldFormationPose::CarthageFront);
-
-  EXPECT_FLOAT_EQ(roman_front.base_yaw_degrees, -90.0F);
-  EXPECT_FLOAT_EQ(roman_front.yaw_degrees, 180.0F);
-  EXPECT_GT(roman_front.pitch_degrees, -25.0F);
-  EXPECT_LT(carthage.pitch_degrees, roman_front.pitch_degrees);
-  EXPECT_GT(roman_front.translate_z, 0.0F);
-
-  EXPECT_FLOAT_EQ(roman_top.yaw_degrees, roman_front.yaw_degrees);
-  EXPECT_FLOAT_EQ(roman_top.pitch_degrees, roman_front.pitch_degrees);
-  EXPECT_FLOAT_EQ(roman_top.translate_y, roman_front.translate_y);
-  EXPECT_FLOAT_EQ(roman_top.translate_z, roman_front.translate_z);
-}
-
-TEST(AnimationCoreGuardManifest, EveryPlaceInARomanShellSharesOneShieldAttachment) {
+TEST(AnimationCoreGuardManifest, EveryRankOfAShieldFormationSharesOneGrip) {
   using Pose = Animation::ShieldFormationPose;
-  for (auto const pose :
-       {Pose::RomanTop, Pose::RomanLeft, Pose::RomanRight, Pose::RomanRear}) {
-    EXPECT_EQ(Animation::guard_shield_attachment_pose(pose), Pose::RomanFront)
-        << "the hand turns a scutum into the roof; an attachment that changed "
-           "between poses made the shield jump while the shell went up";
+  auto const roman = Animation::guard_shield_pitch_degrees(Pose::RomanFront);
+  auto const carthage = Animation::guard_shield_pitch_degrees(Pose::CarthageFront);
+  EXPECT_GT(roman, -25.0F);
+  EXPECT_LT(roman, 0.0F);
+  EXPECT_LT(carthage, roman);
+  for (auto const pose : {Pose::RomanFront,
+                          Pose::RomanTop,
+                          Pose::RomanLeft,
+                          Pose::RomanRight,
+                          Pose::RomanRear}) {
+    EXPECT_EQ(Animation::guard_shield_attachment_pose(pose), Pose::RomanFront);
+    EXPECT_FLOAT_EQ(Animation::guard_shield_pitch_degrees(pose), roman);
   }
-  for (auto const pose : {Pose::None,
-                          Pose::GuardDefault,
-                          Pose::RomanFront,
-                          Pose::CarthageFront,
-                          Pose::CarthageLeft,
-                          Pose::CarthageRight}) {
-    EXPECT_EQ(Animation::guard_shield_attachment_pose(pose), pose);
+  for (auto const pose :
+       {Pose::CarthageFront, Pose::CarthageLeft, Pose::CarthageRight}) {
+    EXPECT_EQ(Animation::guard_shield_attachment_pose(pose), Pose::CarthageFront);
+    EXPECT_FLOAT_EQ(Animation::guard_shield_pitch_degrees(pose), carthage);
   }
 }
 
@@ -3637,9 +3623,11 @@ TEST(AnimationCoreHoldPoseManifest, BowReadyAndSwordShieldCarryExposeStableTarge
   EXPECT_NEAR(shield_moving.right_hand.x, 0.30F, 0.06F);
   EXPECT_NEAR(shield_moving.right_hand.y, 0.82F, 0.03F);
   EXPECT_NEAR(shield_moving.right_hand.z, 0.28F, 0.06F);
-  EXPECT_NEAR(shield_moving.left_hand.x, -0.31F, 0.01F);
-  EXPECT_NEAR(shield_moving.left_hand.y, 0.90F, 0.03F);
-  EXPECT_NEAR(shield_moving.left_hand.z, 0.24F, 0.03F);
+  EXPECT_NEAR(shield_moving.left_hand.x, -0.33F, 0.01F);
+  EXPECT_NEAR(shield_moving.left_hand.y, 0.62F, 0.02F);
+  EXPECT_LT(shield_moving.left_hand.y + 0.55F, 1.20F + 0.16F)
+      << "The marching shield leaves a clear sightline over the rim";
+  EXPECT_NEAR(shield_moving.left_hand.z, 0.20F, 0.03F);
 
   EXPECT_LT(shield_moving.right_hand.y, shield_idle.right_hand.y - 0.15F);
   EXPECT_LT(shield_moving.right_hand.z, shield_idle.right_hand.z - 0.15F);
@@ -4319,7 +4307,7 @@ TEST(AnimationCoreAttackPoseManifest, MountedSwordStrikeChambers) {
       .attack_phase = 0.11F,
   });
 
-  EXPECT_NEAR(sample.right_hand.forward, -0.005F, 0.0001F);
+  EXPECT_NEAR(sample.right_hand.forward, 0.095F, 0.0001F);
   EXPECT_NEAR(sample.right_hand.right, 0.29F, 0.0001F);
   EXPECT_NEAR(sample.right_hand.up, 0.28F, 0.0001F);
   EXPECT_NEAR(sample.torso_twist, -0.025F, 0.0001F);
@@ -4466,11 +4454,13 @@ TEST(AnimationCoreAttackPoseManifest, MountedShieldDefenseOwnsRaisedAndRestPose)
       .raised = true,
   });
 
-  EXPECT_FLOAT_EQ(rest.left_hand.forward, 0.05F);
-  EXPECT_FLOAT_EQ(rest.left_hand.right, -0.16F);
+  EXPECT_FLOAT_EQ(rest.left_hand.forward, 0.16F);
+  EXPECT_FLOAT_EQ(rest.left_hand.right, -0.27F);
   EXPECT_FLOAT_EQ(rest.right_rein_slack, 0.30F);
   EXPECT_FLOAT_EQ(rest.right_rein_tension, 0.25F);
-  EXPECT_FLOAT_EQ(raised.left_hand.up, 0.40F);
+  EXPECT_GT(raised.left_hand.up, rest.left_hand.up + 0.10F);
+  EXPECT_GT(raised.left_hand.forward, rest.left_hand.forward);
+  EXPECT_LT(raised.left_hand.right, rest.left_hand.right);
   EXPECT_FLOAT_EQ(raised.right_rein_slack, 0.15F);
   EXPECT_FLOAT_EQ(raised.right_rein_tension, 0.45F);
   EXPECT_STREQ(raised.debug_label, "shield_defense");
@@ -5212,6 +5202,51 @@ TEST(AnimationCoreLocomotionManifest, CadenceFollowsTheBodyScaleNotTheWorldSpeed
   EXPECT_NEAR(half_size.cycle_time, full_size.cycle_time * 0.5F, 1.0e-3F);
 
   EXPECT_NEAR(half_size.stride_distance, full_size.stride_distance, 1.0e-3F);
+}
+
+TEST(AnimationCoreLocomotionManifest, FastMarchUsesLongerStepsOnlyGoingForward) {
+  auto inputs = walking_inputs();
+  inputs.body_scale = 0.55F;
+  inputs.speed = 3.1F;
+  auto const forward = step_locomotion(inputs, 0, 1, 0, 1, 60, 1.0F / 60);
+  EXPECT_EQ(forward.state, Animation::HumanoidMotionState::Walk);
+  EXPECT_GT(forward.run_presence, 0.99F);
+  EXPECT_NEAR(forward.cycle_time * inputs.speed,
+              inputs.body_scale * Animation::k_humanoid_run_cycle_distance,
+              0.01F);
+  auto const reverse = step_locomotion(inputs, 0, 1, 0, -1, 60, 1.0F / 60);
+  EXPECT_TRUE(reverse.reverse_gait);
+  EXPECT_FLOAT_EQ(reverse.run_presence, 0.0F);
+  auto const side = step_locomotion(inputs, 0, 1, 1, 0, 60, 1.0F / 60);
+  EXPECT_FLOAT_EQ(side.run_presence, 0.0F);
+}
+
+TEST(AnimationCoreLocomotionManifest, SprintMatchesGroundSpeedAndKeepsBothContacts) {
+  auto inputs = walking_inputs();
+  inputs.movement_state = Animation::MovementState::Run;
+  inputs.motion_state = Animation::HumanoidMotionState::Run;
+  inputs.body_scale = 0.55F;
+  inputs.speed = 6.2F;
+  inputs.has_persistent_state = inputs.allow_persistent_update = true;
+  auto const start = Animation::resolve_humanoid_locomotion_sample(inputs);
+  inputs.previous = start.persistent;
+  float previous = start.cycle_phase;
+  for (int step = 1; step <= 100; ++step) {
+    inputs.sample_time = start.cycle_time * step / 100.0F;
+    auto const sample = Animation::resolve_humanoid_locomotion_sample(inputs);
+    float const delta = Animation::wrap_locomotion_phase(sample.cycle_phase - previous);
+    EXPECT_GT(delta, 0.0F);
+    EXPECT_LT(delta, 0.015F);
+    if (step < 100 && step % 50 <= 15) {
+      float const elapsed = start.cycle_time * (step % 50) / 100.0F;
+      float const phase = sample.cycle_phase - (step >= 50 ? 0.5F : 0.0F);
+      EXPECT_NEAR(inputs.body_scale * Animation::k_humanoid_run_cycle_distance * phase,
+                  inputs.speed * elapsed,
+                  1.e-4F);
+    }
+    previous = sample.cycle_phase;
+    inputs.previous = sample.persistent;
+  }
 }
 
 TEST(AnimationCoreLocomotionManifest, ArmSwingStaysWithinTheArmsReach) {
@@ -6508,12 +6543,15 @@ TEST(HumanoidPrepare, TracedBlowKeepsItsHandPathWhileTheFeetStep) {
   // player did not see it go.
   auto drawn_while = [&](MovementAnimationState feet,
                          CombatVisualTransactionPhase phase,
-                         bool direct = false) {
+                         bool direct = false,
+                         bool reverse = false,
+                         float lateral = -0.85F) {
     Render::GL::HumanoidAnimationContext anim{};
+    anim.gait.reverse_gait = reverse;
     anim.inputs.movement_state = feet;
     anim.inputs.visual_movement.facing_independent_of_travel = direct;
     anim.gait.locomotion_presence = direct ? 1.0F : 0.0F;
-    anim.gait.turn_amount = direct ? -0.85F : 0.0F;
+    anim.gait.turn_amount = direct ? lateral : 0.0F;
     anim.inputs.is_attacking = true;
     anim.inputs.is_melee = true;
     anim.inputs.attack_family = Engine::Core::CombatAttackFamily::Sword;
@@ -6549,6 +6587,24 @@ TEST(HumanoidPrepare, TracedBlowKeepsItsHandPathWhileTheFeetStep) {
   EXPECT_EQ(strafing.upper_body_overlay.state,
             Render::Creature::AnimationStateId::WalkStrafeLeft);
   EXPECT_FLOAT_EQ(strafing.upper_body_overlay.phase, 0.21F);
+  auto const retreat = drawn_while(MovementAnimationState::Walk, strike, true, true);
+  EXPECT_EQ(retreat.upper_body_overlay.state,
+            Render::Creature::AnimationStateId::WalkStrafeRight);
+  EXPECT_EQ(retreat.clip_id, standing.clip_id);
+  EXPECT_FLOAT_EQ(retreat.phase, standing.phase);
+
+  auto const diagonal =
+      drawn_while(MovementAnimationState::Walk, strike, true, false, -0.49F);
+  auto const side =
+      drawn_while(MovementAnimationState::Walk, strike, true, false, -0.51F);
+  ASSERT_TRUE(diagonal.upper_body_overlay.active());
+  ASSERT_TRUE(side.upper_body_overlay.active());
+  EXPECT_EQ(diagonal.upper_body_overlay.stride_blend.clip_id,
+            side.upper_body_overlay.clip_id);
+  EXPECT_EQ(side.upper_body_overlay.stride_blend.clip_id,
+            diagonal.upper_body_overlay.clip_id);
+  EXPECT_NEAR(diagonal.upper_body_overlay.stride_blend.weight, 0.49F, 0.0001F);
+  EXPECT_NEAR(side.upper_body_overlay.stride_blend.weight, 0.49F, 0.0001F);
 
   ASSERT_TRUE(walking.clip_id.has_value());
   EXPECT_EQ(*walking.clip_id, Animation::k_humanoid_rpg_sword_slash_right_clip);
@@ -6585,28 +6641,57 @@ TEST(HumanoidPrepare, BothDefensiveDoctrinesUseBakedUpperBodyPosesWhileWalking) 
   spec.debug_name = "tests/defensive_layout_overlay";
   spec.archetype_id = ArchetypeRegistry::k_humanoid_base;
 
-  auto overlay_clip_for = [&](Render::GL::ShieldFormationPose pose) {
+  auto overlay_clip_for = [&](Render::GL::ShieldFormationPose pose, float amount) {
     Render::GL::HumanoidAnimationContext anim{};
     anim.inputs.movement_state = Render::Creature::MovementAnimationState::Walk;
     anim.inputs.is_guarding = true;
     anim.inputs.guard_pose_progress = 1.0F;
-    anim.inputs.defensive_layout_amount = 1.0F;
+    anim.inputs.defensive_layout_amount = amount;
     anim.inputs.shield_formation_pose = pose;
     anim.gait.cycle_phase = 0.35F;
     auto const selection = resolve_humanoid_animation_selection(spec, anim, 29U);
     EXPECT_TRUE(selection.upper_body_overlay.active());
     EXPECT_EQ(selection.upper_body_overlay.mode, PlaybackLayerMode::UpperBodyOverlay);
+    EXPECT_NEAR(selection.upper_body_overlay.weight, amount, 1.e-5F);
     return selection.upper_body_overlay.clip_id;
   };
 
-  auto const roman = overlay_clip_for(Render::GL::ShieldFormationPose::RomanTop);
-  auto const carthage =
-      overlay_clip_for(Render::GL::ShieldFormationPose::CarthageFront);
-  ASSERT_TRUE(roman.has_value());
-  ASSERT_TRUE(carthage.has_value());
-  EXPECT_EQ(*roman, Animation::k_humanoid_testudo_top_clip);
-  EXPECT_EQ(*carthage, Animation::k_humanoid_carthage_shield_wall_front_clip);
-  EXPECT_NE(*roman, *carthage);
+  using Pose = Render::GL::ShieldFormationPose;
+  for (float amount : {0.01F, 0.49F, 0.50F, 0.51F, 0.9F, 1.0F}) {
+    EXPECT_EQ(overlay_clip_for(Pose::RomanTop, amount),
+              Animation::k_humanoid_testudo_top_clip);
+    EXPECT_EQ(overlay_clip_for(Pose::CarthageFront, amount),
+              Animation::k_humanoid_carthage_shield_wall_front_clip);
+    EXPECT_EQ(overlay_clip_for(Pose::CarthageLeft, amount),
+              Animation::k_humanoid_carthage_shield_wall_left_clip);
+  }
+}
+
+TEST(HumanoidPrepare, ShieldGuardEasesInAndOutWhileStandingAndStepping) {
+  using namespace Render::Creature;
+  using namespace Render::Creature::Pipeline;
+  UnitVisualSpec spec{};
+  spec.archetype_id = ArchetypeRegistry::k_humanoid_base;
+  spec.creature_asset_id = k_humanoid_sword_asset;
+  for (bool lowering : {false, true}) {
+    Render::GL::HumanoidAnimationContext anim{};
+    anim.inputs.is_guarding = !lowering;
+    anim.inputs.is_exiting_guard = lowering;
+    anim.inputs.guard_pose_progress = 0.5F;
+    auto const standing = resolve_humanoid_animation_selection(spec, anim, 29U);
+    EXPECT_TRUE(standing.full_body_blend.active());
+    EXPECT_EQ(standing.full_body_blend.clip_id, Animation::k_humanoid_hold_clip);
+    EXPECT_NEAR(standing.full_body_blend.weight, 0.5F, 1.e-5F);
+    anim.inputs.movement_state = MovementAnimationState::Walk;
+    anim.gait.locomotion_presence = 1.0F;
+    anim.gait.state = Render::GL::HumanoidMotionState::Walk;
+    anim.inputs.visual_movement.measured_from_ground = true;
+    auto const walking = resolve_humanoid_animation_selection(spec, anim, 29U);
+    EXPECT_TRUE(walking.upper_body_overlay.active());
+    EXPECT_EQ(walking.upper_body_overlay.mode, PlaybackLayerMode::ArmsOverlay);
+    EXPECT_EQ(walking.upper_body_overlay.clip_id, Animation::k_humanoid_hold_clip);
+    EXPECT_NEAR(walking.upper_body_overlay.weight, 0.5F, 1.e-5F);
+  }
 }
 
 TEST(HumanoidPrepare, AManStruckUnderHisShieldStaysInTheShell) {
@@ -6944,6 +7029,123 @@ public:
   }
 };
 
+TEST(HumanoidMotionQuality, ASteppingStrikeKeepsTheGaitsFootHeightAndLegLengths) {
+  using namespace Render::Creature;
+  using Bone = Render::Humanoid::HumanoidBone;
+  using HP = Render::GL::HumanProportions;
+  using State = AnimationStateId;
+  Pipeline::CreaturePipeline const pipeline;
+  CreatureRenderRequest strike{};
+  strike.archetype = ArchetypeRegistry::k_humanoid_base;
+  strike.lod = CreatureLOD::Full;
+  auto gait = strike;
+  auto& steps = strike.upper_body_overlay;
+  steps.archetype = gait.archetype;
+  steps.mode = PlaybackLayerMode::LegsOverlay;
+  steps.weight = 1.0F;
+  for (auto action :
+       {State::RpgSwordThrust, State::RpgSwordSlashLeft, State::RpgSwordOverhead}) {
+    strike.state = action;
+    for (auto movement : {State::Walk, State::WalkStrafeLeft, State::Run}) {
+      gait.state = steps.state = movement;
+      for (int i = 0; i < 48; ++i) {
+        SCOPED_TRACE(::testing::Message()
+                     << "strike=" << static_cast<int>(action)
+                     << " gait=" << static_cast<int>(movement) << " frame=" << i);
+        strike.phase = static_cast<float>(i) / 47.0F;
+        gait.phase = steps.phase = static_cast<float>((i * 3) % 64) / 64.0F;
+        MotionProbeSubmitter walking;
+        MotionProbeSubmitter hitting;
+        pipeline.submit_requests(std::span(&gait, 1), walking);
+        pipeline.submit_requests(std::span(&strike, 1), hitting);
+        ASSERT_EQ(walking.bones.size(), Render::Humanoid::k_bone_count);
+        ASSERT_EQ(hitting.bones.size(), Render::Humanoid::k_bone_count);
+        auto pos = [&](Bone bone) {
+          return hitting.bones[static_cast<std::size_t>(bone)].column(3).toVector3D();
+        };
+        auto check = [&](Bone hip, Bone knee, Bone foot) {
+          auto const ground = walking.bones[static_cast<std::size_t>(foot)].column(3);
+          EXPECT_NEAR(pos(foot).y(), ground.y(), 0.025F);
+          EXPECT_NEAR((pos(hip) - pos(knee)).length(), HP::UPPER_LEG_LEN, 0.002F);
+          EXPECT_NEAR((pos(knee) - pos(foot)).length(), HP::LOWER_LEG_LEN, 0.002F);
+        };
+        check(Bone::HipL, Bone::KneeL, Bone::FootL);
+        check(Bone::HipR, Bone::KneeR, Bone::FootR);
+
+        if (i == 45) {
+          // The same instant, on the other side of the change from an
+          // action with stepping legs to a gait with a recovering torso.
+          auto recovery = gait;
+          auto& link = recovery.transition;
+          link.archetype = gait.archetype;
+          link.upper_body_weight = link.lower_body_weight = link.stride_weight = 1.0F;
+          link.sources[0] = {.state = action,
+                             .clip_id = ArchetypeRegistry::instance().resolve_bpat_clip(
+                                 strike.archetype, action),
+                             .phase = strike.phase,
+                             .upper_body_share = 1.0F,
+                             .lower_body_share = 1.0F};
+          MotionProbeSubmitter recovering;
+          pipeline.submit_requests(std::span(&recovery, 1), recovering);
+          ASSERT_EQ(recovering.bones.size(), hitting.bones.size());
+          for (auto bone : {Bone::HandL, Bone::HandR, Bone::FootL, Bone::FootR}) {
+            auto const joint =
+                recovering.bones[static_cast<std::size_t>(bone)].column(3);
+            EXPECT_LT((joint.toVector3D() - pos(bone)).length(), 0.001F);
+          }
+        }
+      }
+    }
+  }
+}
+
+TEST(HumanoidMotionQuality, TurningIntoASidestepDuringASlashKeepsBothFeetContinuous) {
+  using namespace Render::Creature;
+  using Bone = Render::Humanoid::HumanoidBone;
+  using State = AnimationStateId;
+  Pipeline::CreaturePipeline const pipeline;
+  CreatureRenderRequest strike{};
+  strike.archetype = ArchetypeRegistry::k_humanoid_base;
+  strike.lod = CreatureLOD::Full;
+  strike.state = State::RpgSwordSlashLeft;
+  strike.phase = 0.42F;
+  auto& steps = strike.upper_body_overlay;
+  steps.archetype = strike.archetype;
+  steps.mode = PlaybackLayerMode::LegsOverlay;
+  steps.weight = 1.0F;
+  auto clip = [&](State state) {
+    return ArchetypeRegistry::instance().resolve_bpat_clip(strike.archetype, state);
+  };
+  for (auto side : {State::RunStrafeLeft, State::RunStrafeRight}) {
+    for (int frame = 0; frame < 32; ++frame) {
+      steps.phase = static_cast<float>(frame) / 32.0F;
+      MotionProbeSubmitter previous;
+      for (int i = 0; i <= 20; ++i) {
+        SCOPED_TRACE(::testing::Message() << "frame=" << frame << " turn=" << i);
+        float const mix = static_cast<float>(i) / 20.0F;
+        steps.state = mix > 0.5F ? side : State::Run;
+        auto const other = mix > 0.5F ? State::Run : side;
+        steps.clip_id = clip(steps.state);
+        steps.stride_blend = {other, clip(other), std::min(mix, 1.0F - mix)};
+        MotionProbeSubmitter current;
+        pipeline.submit_requests(std::span(&strike, 1), current);
+        ASSERT_EQ(current.bones.size(), Render::Humanoid::k_bone_count);
+        if (!previous.bones.empty()) {
+          auto travel = [&](Bone bone) {
+            auto const b = static_cast<std::size_t>(bone);
+            return (current.bones[b].column(3) - previous.bones[b].column(3)).length();
+          };
+          EXPECT_LT(travel(Bone::FootL), 0.06F);
+          EXPECT_LT(travel(Bone::FootR), 0.06F);
+          EXPECT_LT(travel(Bone::HandR), 0.0001F);
+          EXPECT_LT(travel(Bone::HandL), 0.0001F);
+        }
+        previous.bones = std::move(current.bones);
+      }
+    }
+  }
+}
+
 struct MotionMeasurements {
   float max_speed{0.0F};
   float max_angular_speed{0.0F};
@@ -7088,6 +7290,9 @@ TEST(HumanoidMotionQuality, WholeBodyTurnKeepsItsDirectionAcrossTheCrossfade) {
 
 TEST(HumanoidMotionQuality, MeleeHitsRecoveryAndRetargetingStayVisuallyContinuous) {
   using Bone = Render::Humanoid::HumanoidBone;
+  auto const bind = Render::Humanoid::humanoid_bind_palette();
+  constexpr auto chest = static_cast<std::size_t>(Bone::Chest);
+  auto const bind_local = bind[chest].inverted();
   constexpr std::array observed{Bone::FootL,
                                 Bone::FootR,
                                 Bone::Pelvis,
@@ -7159,6 +7364,17 @@ TEST(HumanoidMotionQuality, MeleeHitsRecoveryAndRetargetingStayVisuallyContinuou
           pipeline.submit_requests(prep.bodies.requests().first(1), sink);
           ASSERT_EQ(sink.bones.size(), Render::Humanoid::k_bone_count)
               << "motion checks require the actual rendered skeleton";
+          // Check the final blend as well as the individual baked poses. The
+          // attack and the stride can be drawn from different clips.
+          auto const local = sink.bones[chest].inverted();
+          for (auto const bone : {Bone::ShoulderL, Bone::ShoulderR}) {
+            auto const joint = static_cast<std::size_t>(bone);
+            auto const anchor = bind_local.map(bind[joint].column(3).toVector3D());
+            auto const drawn = local.map(sink.bones[joint].column(3).toVector3D());
+            EXPECT_LT((drawn - anchor).length(),
+                      0.5F * Render::GL::HumanProportions::UPPER_ARM_R)
+                << "frame=" << frame << " bone=" << Render::Humanoid::bone_name(bone);
+          }
           for (std::size_t b = 0; b < observed.size(); ++b) {
             auto const& bone = sink.bones[static_cast<std::size_t>(observed[b])];
             for (int element = 0; element < 16; ++element) {
@@ -7915,6 +8131,45 @@ TEST(HumanoidPrepare, ArcherCommanderDrawsSidearmBladeInMeleeAndKeepsBowForRange
   }
   EXPECT_EQ(strikes.size(), 3U)
       << "slash left, slash right and thrust read as distinct sword strikes";
+}
+
+TEST(HumanoidPrepare, AClimbingCommanderSlingsWhatHeHeldAcrossHisBack) {
+  Render::GL::EntityRendererRegistry registry;
+  Render::GL::register_built_in_entity_renderers(registry);
+  auto const* commander = dynamic_cast<const Render::GL::HumanoidRendererBase*>(
+      registry.get_preparer(registry.get_handle("troops/roman/commanders/marcellus")));
+  ASSERT_NE(commander, nullptr);
+
+  auto const held_in_hand = [](const auto& spec) {
+    auto const* body =
+        Render::Creature::ArchetypeRegistry::instance().get(spec.archetype_id);
+    return std::ranges::count_if(body->attachments_view(), [](const auto& piece) {
+      auto const bone =
+          static_cast<Render::Humanoid::HumanoidBone>(piece.socket_bone_index);
+      return bone == Render::Humanoid::HumanoidBone::HandL ||
+             bone == Render::Humanoid::HumanoidBone::HandR;
+    });
+  };
+  auto const pieces = [](const auto& spec) {
+    return Render::Creature::ArchetypeRegistry::instance()
+        .get(spec.archetype_id)
+        ->bake_attachment_count;
+  };
+
+  Render::GL::DrawContext const ctx{};
+  Render::GL::AnimationInputs anim{};
+  auto const& armed = commander->visual_spec_for_context(ctx, anim);
+  ASSERT_GT(held_in_hand(armed), 0);
+
+  anim.is_constructing = true;
+  anim.construction_job = static_cast<std::uint8_t>(Animation::HumanoidWorkJob::Scale);
+  auto const& climbing = commander->visual_spec_for_context(ctx, anim);
+  EXPECT_EQ(held_in_hand(climbing), 0);
+  EXPECT_EQ(pieces(climbing), pieces(armed)) << "slung, not dropped";
+  EXPECT_EQ(&commander->visual_spec_for_context(ctx, anim), &climbing);
+
+  anim.is_constructing = false;
+  EXPECT_EQ(&commander->visual_spec_for_context(ctx, anim), &armed);
 }
 
 TEST(HumanoidPrepare, ABowCommanderKeepsHisBowInHandWhenHeBlocks) {
@@ -9546,7 +9801,7 @@ TEST(HumanoidPrepare, GuardStanceForSwordAssetKeepsSwordCreatureAsset) {
             Render::Creature::Pipeline::k_humanoid_sword_asset);
 }
 
-TEST(HumanoidPrepare, StationaryGuardUsesTemporaryShieldArchetypeOnlyWhileGuarding) {
+TEST(HumanoidPrepare, GuardKeepsTheSameShieldWhileMovingAndStopping) {
   constexpr std::uint8_t k_base_role = 6;
   std::array<Render::Creature::StaticAttachmentSpec, 1> attachments{
       Render::GL::roman_scutum_make_static_attachment(k_base_role),
@@ -9595,7 +9850,7 @@ TEST(HumanoidPrepare, StationaryGuardUsesTemporaryShieldArchetypeOnlyWhileGuardi
       owner, ctx, guard_anim, test_runtime(0U), guard_prep);
   ASSERT_EQ(guard_prep.bodies.requests().size(), 1U);
   auto const guard_archetype = guard_prep.bodies.requests().front().archetype;
-  EXPECT_NE(guard_archetype, base_archetype);
+  EXPECT_EQ(guard_archetype, base_archetype);
 
   auto const* base_desc = registry.get(base_archetype);
   auto const* guard_desc = registry.get(guard_archetype);
@@ -9603,7 +9858,7 @@ TEST(HumanoidPrepare, StationaryGuardUsesTemporaryShieldArchetypeOnlyWhileGuardi
   ASSERT_NE(guard_desc, nullptr);
   ASSERT_EQ(base_desc->bake_attachment_count, 1U);
   ASSERT_EQ(guard_desc->bake_attachment_count, 1U);
-  EXPECT_FALSE(Render::Creature::static_attachment_equal(
+  EXPECT_TRUE(Render::Creature::static_attachment_equal(
       base_desc->bake_attachments.front(), guard_desc->bake_attachments.front()));
 
   Render::GL::AnimationInputs moving_guard_anim = guard_anim;
@@ -10123,7 +10378,7 @@ TEST(HumanoidPrepare, MeleeAttackSmoothlyExitsExistingHoldKneel) {
   EXPECT_NEAR(Render::GL::hold_transition_amount(melee_exit), 0.84375F, 1.0e-3F);
 }
 
-TEST(HumanoidPrepare, FormationUsesRomanTopInteriorAndDistinctCarthageFrontShields) {
+TEST(HumanoidPrepare, FormationUsesTheIssuedShieldThroughEveryRankChange) {
   constexpr std::uint8_t k_base_role = 6;
   std::array<Render::Creature::StaticAttachmentSpec, 1> attachments{
       Render::GL::roman_scutum_make_static_attachment(k_base_role),
@@ -10208,17 +10463,11 @@ TEST(HumanoidPrepare, FormationUsesRomanTopInteriorAndDistinctCarthageFrontShiel
   auto const carthage_archetypes =
       collect_archetypes(Game::Systems::NationID::Carthage);
 
-  EXPECT_EQ(roman_archetypes.size(), 1U)
-      << "every man of a testudo holds his scutum by the same grip and turns it "
-         "with his hand, so the shell needs one shield archetype, not one a pose";
-  EXPECT_EQ(carthage_archetypes.size(), 3U)
-      << "the shield wall faces front and to both flanks, and never roofs over";
-  EXPECT_EQ(roman_archetypes.count(base_archetype), 0U);
-  EXPECT_EQ(carthage_archetypes.count(base_archetype), 0U);
-  for (auto const archetype : carthage_archetypes) {
-    EXPECT_EQ(roman_archetypes.count(archetype), 0U)
-        << "the two doctrines must not share a shield archetype";
-  }
+  EXPECT_EQ(roman_archetypes.size(), 1U);
+  EXPECT_EQ(carthage_archetypes.size(), 1U)
+      << "the flank turns in the animation, keeping the same grip as the centre";
+  EXPECT_EQ(roman_archetypes.count(base_archetype), 1U);
+  EXPECT_EQ(carthage_archetypes.count(base_archetype), 1U);
 }
 
 TEST(AnimationCoreGuardManifest, TheTestudoOwnsAContiguousBakedClipBlock) {
@@ -10297,20 +10546,21 @@ TEST(AnimationCoreGuardManifest, TheShellFacesShieldsOutwardOnEverySide) {
       << "a shield wall does not cover its own back";
 }
 
-TEST(AnimationCoreGuardManifest, ShieldFacingsTurnTheShieldToDifferentQuarters) {
+TEST(AnimationCoreGuardManifest, TheShieldWallTurnsBothWristsOutward) {
   using Pose = Animation::ShieldFormationPose;
-  auto const yaw = [](Pose pose) {
-    return Animation::guard_shield_attachment_profile(pose).yaw_degrees;
+  auto const guard = [](Pose pose) {
+    return Animation::resolve_humanoid_guard_stance_pose(
+        {.pose = pose, .amount = 1.0F, .shoulder_y = 1.4F});
   };
-  auto const pitch = [](Pose pose) {
-    return Animation::guard_shield_attachment_profile(pose).pitch_degrees;
-  };
-
-  EXPECT_NE(yaw(Pose::CarthageLeft), yaw(Pose::CarthageRight));
-  EXPECT_NE(yaw(Pose::CarthageLeft), yaw(Pose::CarthageFront));
-  EXPECT_FLOAT_EQ(yaw(Pose::RomanLeft), yaw(Pose::RomanRight))
-      << "a Roman turns the shield with his hand, not with its attachment";
-  EXPECT_FLOAT_EQ(pitch(Pose::RomanTop), pitch(Pose::RomanFront));
+  auto const left = guard(Pose::CarthageLeft);
+  auto const right = guard(Pose::CarthageRight);
+  ASSERT_TRUE(left.turns_shield);
+  ASSERT_TRUE(right.turns_shield);
+  EXPECT_GT(left.shield_right.z, 0.7F);
+  EXPECT_LT(right.shield_right.z, -0.7F);
+  EXPECT_FLOAT_EQ(left.shield_right.x, right.shield_right.x);
+  EXPECT_FLOAT_EQ(left.shield_up.y, 1.0F);
+  EXPECT_FLOAT_EQ(right.shield_up.y, 1.0F);
 }
 
 TEST(HumanoidPrepare, RomanFormationFrontShieldMatchesDefaultRomanGuardFallback) {
@@ -12690,6 +12940,31 @@ struct GuardShieldFacingCase {
 constexpr auto k_guard_shield_hand_bone =
     static_cast<std::size_t>(Render::Humanoid::HumanoidBone::HandL);
 
+struct ShieldCase {
+  const char* name;
+  Render::Creature::StaticAttachmentSpec attachment;
+  float handle_z;
+  float half_width;
+  float half_height;
+};
+
+auto issued_shields() -> std::array<ShieldCase, 2> {
+  // Measure from the actual board to the centre of its rear handle.
+  constexpr std::uint8_t k_base_role = 6;
+  return {{
+      {"roman_scutum",
+       Render::GL::roman_scutum_make_static_attachment(k_base_role),
+       -0.034F - 0.065F,
+       0.36F,
+       0.55F},
+      {"carthage_shield",
+       Render::GL::carthage_shield_make_static_attachment({}, k_base_role),
+       -0.030F,
+       0.5525F,
+       0.5525F},
+  }};
+}
+
 auto baked_left_hand_skin(Render::Humanoid::BakeProfile profile,
                           std::string_view clip_name) -> std::optional<QMatrix4x4> {
   auto const& recipe = Render::Humanoid::humanoid_bake_recipe(profile);
@@ -12710,28 +12985,6 @@ auto baked_left_hand_skin(Render::Humanoid::BakeProfile profile,
     return palettes[k_guard_shield_hand_bone] * bind_hand.inverted();
   }
   return std::nullopt;
-}
-
-auto guard_shield_attachment_offset(Render::Creature::ArchetypeId base_archetype,
-                                    Render::GL::ShieldFormationPose pose)
-    -> std::optional<QMatrix4x4> {
-  Render::Creature::Pipeline::UnitVisualSpec spec{};
-  spec.kind = Render::Creature::Pipeline::CreatureKind::Humanoid;
-  spec.archetype_id = base_archetype;
-  spec.skip_default_facial_hair_archetype = true;
-  Render::GL::AnimationInputs anim{};
-  anim.is_guarding = true;
-  anim.guard_pose_progress = 1.0F;
-  anim.shield_formation_pose = pose;
-  auto const guarded =
-      Render::Creature::Pipeline::finalize_visible_humanoid_spec(spec, anim, false);
-  auto const* desc =
-      Render::Creature::ArchetypeRegistry::instance().get(guarded.archetype_id);
-  if (guarded.archetype_id == base_archetype || desc == nullptr ||
-      desc->bake_attachment_count != 1U) {
-    return std::nullopt;
-  }
-  return desc->bake_attachments.front().local_offset;
 }
 
 } // namespace
@@ -12758,37 +13011,17 @@ TEST(HumanoidGuardShield, ShieldFrontFacesTheThreatInEveryGuardPose) {
       {Pose::CarthageRight, "carthage_shield_wall_right", k_right},
   }};
 
-  constexpr std::uint8_t k_base_role = 6;
-  struct ShieldCase {
-    const char* name;
-    Render::Creature::StaticAttachmentSpec attachment;
-  };
-  std::array<ShieldCase, 2> const shields{{
-      {"roman_scutum", Render::GL::roman_scutum_make_static_attachment(k_base_role)},
-      {"carthage_shield",
-       Render::GL::carthage_shield_make_static_attachment({}, k_base_role)},
-  }};
+  auto const shields = issued_shields();
 
-  auto& registry = Render::Creature::ArchetypeRegistry::instance();
   for (auto const& shield : shields) {
-    std::array<Render::Creature::StaticAttachmentSpec, 1> attachments{
-        shield.attachment};
-    auto const base_archetype = registry.register_unit_archetype(
-        std::string("tests/guard_shield_facing/") + shield.name,
-        Render::Creature::Pipeline::CreatureKind::Humanoid,
-        attachments);
-    ASSERT_NE(base_archetype, Render::Creature::k_invalid_archetype);
-
     for (auto const profile : {Render::Humanoid::BakeProfile::SwordReady,
                                Render::Humanoid::BakeProfile::Skeleton}) {
       for (auto const& c : cases) {
         auto const hand_skin = baked_left_hand_skin(profile, c.clip);
         ASSERT_TRUE(hand_skin.has_value()) << c.clip;
-        auto const offset = guard_shield_attachment_offset(base_archetype, c.pose);
-        ASSERT_TRUE(offset.has_value()) << c.clip;
-
+        auto const board = *hand_skin * shield.attachment.local_offset;
         QVector3D const front =
-            (*hand_skin * *offset).mapVector(QVector3D(0.0F, 0.0F, 1.0F)).normalized();
+            board.mapVector(QVector3D(0.0F, 0.0F, 1.0F)).normalized();
         EXPECT_GT(QVector3D::dotProduct(front, c.threat), 0.4F)
             << shield.name << " " << c.clip << " pose " << static_cast<int>(c.pose)
             << " profile " << static_cast<int>(profile)
@@ -12806,8 +13039,8 @@ TEST(HumanoidGuardShield, ShieldFrontFacesTheThreatInEveryGuardPose) {
              Render::Humanoid::humanoid_bind_palette()[k_guard_shield_hand_bone])
                 .column(3)
                 .toVector3D();
-        QVector3D const shield_origin = (*hand_skin * *offset).column(3).toVector3D();
-        EXPECT_LT(hand.distanceToPoint(shield_origin), 0.30F)
+        QVector3D const handle = board.map(QVector3D(0.0F, 0.0F, shield.handle_z));
+        EXPECT_LT(hand.distanceToPoint(handle), 1.0e-4F)
             << shield.name << " " << c.clip << ": the shield left the hand";
       }
     }
@@ -12937,70 +13170,149 @@ auto is_guard_clip(std::string_view clip) -> bool {
 
 } // namespace
 
-TEST(HumanoidGuardShield, ShieldFrontNeverFacesItsBearerInAnyState) {
-  using Pose = Render::GL::ShieldFormationPose;
-  constexpr std::uint8_t k_base_role = 6;
-  struct ShieldCase {
-    const char* name;
-    Render::Creature::StaticAttachmentSpec attachment;
-  };
-  std::array<ShieldCase, 2> const shields{{
-      {"roman_scutum", Render::GL::roman_scutum_make_static_attachment(k_base_role)},
-      {"carthage_shield",
-       Render::GL::carthage_shield_make_static_attachment({}, k_base_role)},
-  }};
-  auto const clip_frames = sword_bearer_clip_frames();
-  ASSERT_FALSE(clip_frames.empty());
+TEST(HumanoidGuardShield, CarryAndStrikesKeepTheHandleInThePalmAndTheViewClear) {
+  using namespace Render::Humanoid;
+  constexpr auto k_head = static_cast<std::size_t>(HumanoidBone::Head);
+  auto const eye = humanoid_face_layout().eye_centre;
+  auto const sight = humanoid_face_point({0.0F, eye.y()}).position;
+  auto const inverse_hand =
+      humanoid_bind_palette()[k_guard_shield_hand_bone].inverted();
+  auto const& recipe = humanoid_bake_recipe(BakeProfile::SwordReady);
+  ASSERT_NE(recipe.bake_clip_frame, nullptr);
+  auto const shields = issued_shields();
+  std::vector<QMatrix4x4> palette;
+  for (std::size_t i = 0; i < recipe.clips.size(); ++i) {
+    auto const& clip = recipe.clips[i];
+    std::string_view const name = clip.name;
+    // The testudo has its own overhead poses. A personal block must leave
+    // the attacker in sight, even at the peak of the impact.
+    if (!(name == "idle" || name == "walk" || name == "run" || name == "combat_ready" ||
+          name == "riding_idle" || name == "riding_charge" ||
+          name == "riding_sword_strike" || name.starts_with("attack_sword_") ||
+          name.starts_with("rpg_sword_") || name == "hold" ||
+          name.starts_with("react_"))) {
+      continue;
+    }
+    for (std::uint32_t frame = 0; frame < clip.frame_count; ++frame) {
+      recipe.bake_clip_frame(i, frame, palette, nullptr);
+      unturn_body(clip, frame, palette);
+      auto const& hand = palette.at(k_guard_shield_hand_bone);
+      for (auto const& shield : shields) {
+        SCOPED_TRACE(::testing::Message()
+                     << shield.name << " " << name << " " << frame);
+        auto const board = hand * inverse_hand * shield.attachment.local_offset;
+        auto const handle = board.map(QVector3D(0.0F, 0.0F, shield.handle_z));
+        EXPECT_LT(handle.distanceToPoint(hand.column(3).toVector3D()), 1.0e-4F);
 
-  auto& registry = Render::Creature::ArchetypeRegistry::instance();
-  for (auto const& shield : shields) {
-    std::array<Render::Creature::StaticAttachmentSpec, 1> attachments{
-        shield.attachment};
-    auto const base_archetype = registry.register_unit_archetype(
-        std::string("tests/shield_bearer_states/") + shield.name,
-        Render::Creature::Pipeline::CreatureKind::Humanoid,
-        attachments);
-    ASSERT_NE(base_archetype, Render::Creature::k_invalid_archetype);
-
-    for (auto const& [clip, palettes] : clip_frames) {
-      if (!is_guard_clip(clip)) {
-        auto const carried =
-            measure_shield_facing(palettes, shield.attachment.local_offset);
-        EXPECT_LT(carried.toward_holder, 0.0F)
-            << shield.name << " " << clip
-            << ": the carried shield turned its painted face onto its bearer";
-        bool const at_the_side = clip.starts_with("idle") || clip.starts_with("walk") ||
-                                 clip.starts_with("run") || clip.starts_with("riding_");
-        if (at_the_side) {
-          EXPECT_LT(carried.front.x(), -0.5F)
-              << shield.name << " " << clip
-              << ": a shield at rest faces out from the bearer's left flank, front ("
-              << carried.front.x() << ", " << carried.front.y() << ", "
-              << carried.front.z() << ")";
+        if (name == "react_block" || name == "hold" || name == "combat_ready") {
+          auto const top = board.map(QVector3D(0.0F, shield.half_height, 0.0F));
+          EXPECT_LT(top.y(), palette.at(k_head).map(sight).y() - 0.05F);
         }
-      }
-      bool const played_under_a_guard =
-          !clip.starts_with("testudo_") && !clip.starts_with("carthage_shield_wall_") &&
-          !clip.starts_with("showcase_") &&
-          (!clip.starts_with("idle_") || clip == "idle_weapon");
-      for (auto const pose :
-           {Pose::GuardDefault, Pose::RomanFront, Pose::CarthageFront}) {
-        if (!played_under_a_guard) {
+
+        // Intersect a forward ray between the eyes with the shield plane.
+        auto const inverse = board.inverted();
+        auto const eye_on_board = inverse.map(palette.at(k_head).map(sight));
+        auto const forward = inverse.mapVector({0.0F, 0.0F, 1.0F});
+        if (forward.z() <= 0.0F || eye_on_board.z() >= 0.0F) {
           continue;
         }
-        auto const offset = guard_shield_attachment_offset(base_archetype, pose);
-        ASSERT_TRUE(offset.has_value());
-        auto const guarded = measure_shield_facing(palettes, *offset);
-        EXPECT_LT(guarded.toward_holder, 0.0F)
-            << shield.name << " " << clip << " guard pose " << static_cast<int>(pose)
-            << ": the raised shield turned its painted face onto its bearer, front ("
-            << guarded.front.x() << ", " << guarded.front.y() << ", "
-            << guarded.front.z() << ")";
-        if (is_guard_clip(clip)) {
-          EXPECT_GT(guarded.front.z(), 0.4F)
-              << shield.name << " " << clip << " guard pose " << static_cast<int>(pose)
-              << ": a raised shield faces the threat";
+        auto const hit = eye_on_board - forward * (eye_on_board.z() / forward.z());
+        if (shield.half_height == shield.half_width) {
+          EXPECT_GT(hit.length(), shield.half_width);
+        } else {
+          EXPECT_TRUE(std::abs(hit.x()) > shield.half_width ||
+                      std::abs(hit.y()) > shield.half_height);
         }
+      }
+    }
+  }
+}
+
+TEST(HumanoidGuardShield, RaisingTheShieldMidStrideNeverFlipsTheWrist) {
+  using namespace Render::Creature;
+  using namespace Render::Creature::Pipeline;
+  using Bone = Render::Humanoid::HumanoidBone;
+  using State = AnimationStateId;
+  CreaturePipeline const pipeline;
+  auto const shields = issued_shields();
+  auto const inverse_hand =
+      Render::Humanoid::humanoid_bind_palette()[k_guard_shield_hand_bone].inverted();
+  for (auto clip : {Animation::k_humanoid_hold_clip,
+                    Animation::k_humanoid_testudo_front_clip,
+                    Animation::k_humanoid_testudo_top_clip,
+                    Animation::k_humanoid_testudo_left_clip,
+                    Animation::k_humanoid_testudo_right_clip,
+                    Animation::k_humanoid_testudo_rear_clip,
+                    Animation::k_humanoid_carthage_shield_wall_front_clip,
+                    Animation::k_humanoid_carthage_shield_wall_left_clip,
+                    Animation::k_humanoid_carthage_shield_wall_right_clip}) {
+    bool const wall = clip >= Animation::k_humanoid_carthage_shield_wall_first_clip;
+    auto const& shield = shields[wall ? 1U : 0U];
+    CreatureRenderRequest request{};
+    request.archetype = ArchetypeRegistry::k_humanoid_base;
+    request.creature_asset_id = k_humanoid_sword_asset;
+    auto& guard = request.upper_body_overlay;
+    guard.archetype = request.archetype;
+    guard.mode = clip == Animation::k_humanoid_hold_clip
+                     ? PlaybackLayerMode::ArmsOverlay
+                     : PlaybackLayerMode::UpperBodyOverlay;
+    guard.state = State::Hold;
+    guard.clip_id = clip;
+    for (auto movement : {State::Walk, State::Run}) {
+      request.state = movement;
+      for (float start : {0.0F, 0.25F, 0.5F, 0.75F}) {
+        QVector3D previous_front;
+        QVector3D previous_up;
+        for (int i = 0; i <= 60; ++i) {
+          SCOPED_TRACE(::testing::Message()
+                       << shield.name << " clip " << clip << " movement "
+                       << static_cast<int>(movement) << " start " << start << " frame "
+                       << i);
+          guard.weight = static_cast<float>(i) / 60.0F;
+          request.phase = std::fmod(start + guard.weight, 1.0F);
+          MotionProbeSubmitter sink;
+          pipeline.submit_requests(std::span(&request, 1), sink);
+          ASSERT_EQ(sink.bones.size(), Render::Humanoid::k_bone_count);
+          auto const board = sink.bones[k_guard_shield_hand_bone] * inverse_hand *
+                             shield.attachment.local_offset;
+          auto const front = board.column(2).toVector3D().normalized();
+          auto const up = board.column(1).toVector3D().normalized();
+          if (i > 0) {
+            EXPECT_GT(QVector3D::dotProduct(previous_front, front), 0.94F);
+            EXPECT_GT(QVector3D::dotProduct(previous_up, up), 0.94F);
+          }
+          previous_front = front;
+          previous_up = up;
+          auto const head =
+              sink.bones[static_cast<std::size_t>(Bone::Head)].column(3).toVector3D();
+          EXPECT_GT(QVector3D::dotProduct(board.column(3).toVector3D() - head, front),
+                    0.06F)
+              << "the board swept through the helmet";
+        }
+      }
+    }
+  }
+}
+
+TEST(HumanoidGuardShield, ShieldFrontNeverFacesItsBearerInAnyState) {
+  auto const clip_frames = sword_bearer_clip_frames();
+  ASSERT_FALSE(clip_frames.empty());
+  for (auto const& shield : issued_shields()) {
+    for (auto const& [clip, palettes] : clip_frames) {
+      auto const facing =
+          measure_shield_facing(palettes, shield.attachment.local_offset);
+      EXPECT_LT(facing.toward_holder, 0.0F)
+          << shield.name << " " << clip << " painted face turned onto the bearer";
+      if (!is_guard_clip(clip) &&
+          (clip.starts_with("idle") || clip.starts_with("walk") ||
+           clip.starts_with("run") || clip.starts_with("riding_"))) {
+        EXPECT_LT(facing.front.x(), -0.5F)
+            << shield.name << " " << clip << " carry faces out from the left flank";
+      }
+      if (is_guard_clip(clip) && !clip.starts_with("testudo_") &&
+          !clip.starts_with("carthage_shield_wall_")) {
+        EXPECT_GT(facing.front.z(), 0.4F)
+            << shield.name << " " << clip << " a raised shield faces the threat";
       }
     }
   }

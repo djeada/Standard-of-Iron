@@ -84,6 +84,8 @@ inline constexpr const char* k_combat_siege_impact = "combat.siege_impact";
 inline constexpr const char* k_hazard_rockfall = "hazard.rockfall";
 inline constexpr const char* k_combat_spell_cast = "combat.spell_cast";
 inline constexpr const char* k_combat_fireball_impact = "combat.fireball_impact";
+inline constexpr const char* k_combat_thunderbolt_cast = "combat.thunderbolt_cast";
+inline constexpr const char* k_combat_thunderbolt_strike = "combat.thunderbolt_strike";
 inline constexpr const char* k_combat_javelin_throw = "combat.javelin_throw";
 inline constexpr const char* k_combat_sling_throw = "combat.sling_throw";
 inline constexpr const char* k_combat_skirmisher_ground_impact =
@@ -153,7 +155,11 @@ inline constexpr const char* k_state_commander_exit = "state.commander_exit";
 // A commander takes up a weapon from the ground.
 inline constexpr const char* k_loot_weapon_taken = "loot.weapon_taken";
 
-inline constexpr std::array<const char*, 129> k_all = {
+// Spatialized living army movement beds emitted as columns pass near the camera.
+inline constexpr const char* k_move_army_march = "move.army_march";
+inline constexpr const char* k_move_cavalry_march = "move.cavalry_march";
+
+inline constexpr std::array<const char*, 133> k_all = {
     k_ui_hover,
     k_ui_click,
     k_ui_back,
@@ -224,6 +230,8 @@ inline constexpr std::array<const char*, 129> k_all = {
     k_hazard_rockfall,
     k_combat_spell_cast,
     k_combat_fireball_impact,
+    k_combat_thunderbolt_cast,
+    k_combat_thunderbolt_strike,
     k_combat_javelin_throw,
     k_combat_sling_throw,
     k_combat_skirmisher_ground_impact,
@@ -283,6 +291,8 @@ inline constexpr std::array<const char*, 129> k_all = {
     k_wildlife_pigeon_flutter,
     k_wildlife_cricket,
     k_loot_weapon_taken,
+    k_move_army_march,
+    k_move_cavalry_march,
 };
 
 struct SelectionMounts {
