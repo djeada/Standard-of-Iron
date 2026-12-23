@@ -30,6 +30,9 @@
 # Carthage maps. Whichever test first needs a queued sound waits for the whole
 # decode, 74 s on a pull-request runner, so the fixture moves together.
 CitySoundscapeTest.*
+# Walk every errand route in Rome and Carthage and play through the rewards
+# on the full city maps. Each case takes 28 to 125 s on the PR runner.
+Cities/CityErrands.*
 
 # ---- headless battles, sieges and AI matches --------------------------------
 # Each of these runs a real world forward for thousands of ticks.

@@ -120,8 +120,11 @@ Item {
     TextMetrics {
         id: nameMetrics
 
-        text: bar._name.toUpperCase()
+        text: bar._name
         font.family: Design.Typography.titleFamily
+        font.capitalization: Font.AllUppercase
+        font.hintingPreference: Design.Typography.titleHinting
+        font.kerning: true
         font.pixelSize: bar.namePixels
         font.letterSpacing: Design.Typography.trackingTitle
     }
@@ -191,6 +194,7 @@ Item {
                 font.letterSpacing: Design.Typography.trackingTitle
                 font.capitalization: Font.AllUppercase
                 font.hintingPreference: Design.Typography.titleHinting
+                font.kerning: true
                 style: Text.Outline
                 styleColor: Qt.rgba(0, 0, 0, 0.6)
             }

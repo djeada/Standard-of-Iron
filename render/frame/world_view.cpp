@@ -30,6 +30,21 @@ auto WorldView::shipped_content() -> Content {
                  .soldier_offsets = &Game::Formation::UnitLayoutSystem::instance()};
 }
 
+void WorldView::snapshot_enemies(const Game::Systems::OwnerRegistry* owners,
+                                 EnemyPairs& pairs) {
+  pairs.clear();
+  if (owners == nullptr) {
+    return;
+  }
+  for (const auto& a : owners->get_all_owners()) {
+    for (const auto& b : owners->get_all_owners()) {
+      if (owners->are_enemies(a.owner_id, b.owner_id)) {
+        pairs.emplace_back(a.owner_id, b.owner_id);
+      }
+    }
+  }
+}
+
 WorldView::WorldView()
     : WorldView(shipped_content()) {
 }

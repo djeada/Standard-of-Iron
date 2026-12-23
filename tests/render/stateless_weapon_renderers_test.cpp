@@ -1013,8 +1013,8 @@ TEST(StatelessWeaponRenderers, CarthageShieldUsesArchetypePath) {
 
   EXPECT_TRUE(base_submit.meshes.empty());
   EXPECT_EQ(base_submit.archetypes.size(), 1U);
-  // Dome, chased rim, crescent, boss and grip. Rivets share the rim mesh.
-  EXPECT_EQ(draw_count_of(base_submit), 5);
+  // Dome, lining, chased rim, crescent, boss and grip. Rivets share the rim mesh.
+  EXPECT_EQ(draw_count_of(base_submit), 6);
   EXPECT_EQ(hash_batch(base_submit), hash_batch(via_render));
   EXPECT_NE(hash_batch(base_submit), hash_batch(cavalry_submit));
 }

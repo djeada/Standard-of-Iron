@@ -4,12 +4,9 @@
 
 #include <algorithm>
 #include <cmath>
-#include <string>
 
 #include "game/core/component.h"
-#include "game/systems/building_collision_registry.h"
-#include "game/systems/building_roof.h"
-#include "game/units/spawn_type.h"
+#include "render/entity/building_render_common.h"
 #include "render/entity/building_state.h"
 #include "render/frame/frame_submitter.h"
 #include "render/frame/local_lighting.h"
@@ -52,21 +49,9 @@ void render_structure_flames(FrameSubmitter& renderer,
                              const Engine::Core::BuildingComponent* building,
                              float strength,
                              float animation_time) {
-  using Registry = Game::Systems::BuildingCollisionRegistry;
   auto const& at = transform.position;
-  auto lot = Registry::describe_building(
-      std::string(Game::Units::spawn_type_name(unit.spawn_type)),
-      at.x,
-      at.z,
-      transform.rotation.y,
-      building);
-  auto body = Game::Systems::body_box_of(lot);
-  if (body.half_x <= 0.0F || body.half_z <= 0.0F) {
-    body.half_x = lot.width * 0.5F;
-    body.half_z = lot.depth * 0.5F;
-    body.center_x = at.x;
-    body.center_z = at.z;
-  }
+  auto const surface = lot_surface(unit, transform, building);
+  auto const& body = surface.body;
 
   float const area = 4.0F * body.half_x * body.half_z;
   int const flames = std::clamp(static_cast<int>(std::lround(area * 0.28F)), 3, 9);
@@ -91,8 +76,7 @@ void render_structure_flames(FrameSubmitter& renderer,
     auto const offset = body.out_of_body(across * body.half_x, along * body.half_z);
     float const x = body.center_x + offset.x;
     float const z = body.center_z + offset.z;
-    float const roof =
-        on_wall ? 0.0F : Game::Systems::building_roof_height(lot, x, z) * standing;
+    float const roof = on_wall ? 0.0F : surface.roof_height(x, z) * standing;
     QVector3D const foot(x, at.y + std::max(0.0F, roof - 0.12F), z);
     float const swell = 0.80F + (0.45F * scatter(seed));
     renderer.building_flame(foot,

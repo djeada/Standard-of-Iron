@@ -334,7 +334,7 @@ TEST_F(HomeManpowerSystemTest, HomeSpawnScalesTransformAndDefaultRallyPoint) {
   ASSERT_NE(production, nullptr);
 
   EXPECT_FLOAT_EQ(transform->scale.x, 1.8F);
-  EXPECT_FLOAT_EQ(transform->scale.y, 1.5F);
+  EXPECT_FLOAT_EQ(transform->scale.y, 2.0F);
   EXPECT_FLOAT_EQ(transform->scale.z, 1.8F);
   EXPECT_FLOAT_EQ(production->rally_x, 13.0F);
   EXPECT_FLOAT_EQ(production->rally_z, 21.5F);

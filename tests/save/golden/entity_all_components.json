@@ -145,6 +145,7 @@
             "flag_rally_pending_z": 0,
             "fpv_controlled": false,
             "passive_aura": "",
+            "posture_max": 100,
             "rally_ability": "",
             "rally_cooldown": 45,
             "rally_cooldown_remaining": 0,
@@ -154,6 +155,7 @@
             "rally_requested": false,
             "rally_requires_manual_trigger": true,
             "strategic_identity": "",
+            "wagon_pace": 0,
             "wounded": false
         },
         "commander_guard": {
@@ -612,169 +614,171 @@
             "flag_rally_pending_z": 3,
             "fpv_controlled": true,
             "passive_aura": "",
+            "posture_max": 1,
             "rally_ability": "",
-            "rally_cooldown": 1,
-            "rally_cooldown_remaining": 1.5,
-            "rally_feedback_time": 2,
-            "rally_morale_restore": 2.5,
-            "rally_range": 3,
+            "rally_cooldown": 1.5,
+            "rally_cooldown_remaining": 2,
+            "rally_feedback_time": 2.5,
+            "rally_morale_restore": 3,
+            "rally_range": 1,
             "rally_requested": true,
             "rally_requires_manual_trigger": false,
             "strategic_identity": "",
+            "wagon_pace": 1.5,
             "wounded": true
         },
         "commander_guard": {
             "active": true,
-            "damage_multiplier": 1,
-            "frontal_arc_dot": 1.5
+            "damage_multiplier": 2,
+            "frontal_arc_dot": 2.5
         },
         "cursed_status": {
-            "duration": 2,
-            "morale_penalty_per_hit": 2.5,
-            "remaining_duration": 3,
-            "stacks": 1
+            "duration": 3,
+            "morale_penalty_per_hit": 1,
+            "remaining_duration": 1.5,
+            "stacks": 2
         },
         "dismantle_site": {
-            "duration": 1.5,
-            "progress": 2
+            "duration": 2.5,
+            "progress": 3
         },
         "elephant": {
-            "charge_cooldown": 2.5,
-            "charge_duration": 3,
-            "charge_speed_multiplier": 1,
-            "charge_state": 1.5,
-            "trample_damage": 2,
-            "trample_damage_accumulator": 2.5,
-            "trample_radius": 3
+            "charge_cooldown": 1,
+            "charge_duration": 1.5,
+            "charge_speed_multiplier": 2,
+            "charge_state": 2.5,
+            "trample_damage": 3,
+            "trample_damage_accumulator": 1,
+            "trample_radius": 1.5
         },
         "elephant_panic": {
-            "duration": 1
+            "duration": 2
         },
         "elephant_stomp_impacts": [
         ],
         "farm": {
-            "cycle_seconds": 1.5,
-            "growth": 2,
-            "harvests": 2.5
+            "cycle_seconds": 2.5,
+            "growth": 3,
+            "harvests": 1
         },
         "fire_patch": {
-            "attacker_id": 3,
-            "attacker_owner_id": 1,
-            "burn_damage_per_tick": 1.5,
-            "burn_duration": 2,
-            "burn_tick_interval": 2.5,
-            "duration": 3,
-            "fire_bonus_multiplier": 1,
+            "attacker_id": 1.5,
+            "attacker_owner_id": 2,
+            "burn_damage_per_tick": 2.5,
+            "burn_duration": 3,
+            "burn_tick_interval": 1,
+            "duration": 1.5,
+            "fire_bonus_multiplier": 2,
             "friendly_fire": true,
-            "radius": 1.5,
-            "remaining_duration": 2
+            "radius": 2.5,
+            "remaining_duration": 3
         },
         "formation_mode": {
             "active": true
         },
         "gate": {
-            "hold_open_seconds": 2.5,
-            "hold_timer": 3,
-            "manual_mode": 1,
-            "open_amount": 1.5,
-            "open_speed": 2,
-            "state": 2.5,
-            "trigger_radius": 3
+            "hold_open_seconds": 1,
+            "hold_timer": 1.5,
+            "manual_mode": 2,
+            "open_amount": 2.5,
+            "open_speed": 3,
+            "state": 1,
+            "trigger_radius": 1.5
         },
         "guard_mode": {
             "active": false,
-            "guard_position_x": 1,
-            "guard_position_z": 1.5,
-            "guard_radius": 2,
-            "guarded_entity_id": 2.5,
+            "guard_position_x": 2,
+            "guard_position_z": 2.5,
+            "guard_radius": 3,
+            "guarded_entity_id": 1,
             "has_guard_target": true,
             "returning_to_guard_position": true
         },
         "healer": {
-            "healing_amount": 3,
-            "healing_cooldown": 1,
-            "healing_range": 1.5,
-            "healing_target_x": 2,
-            "healing_target_z": 2.5,
+            "healing_amount": 1.5,
+            "healing_cooldown": 2,
+            "healing_range": 2.5,
+            "healing_target_x": 3,
+            "healing_target_z": 1,
             "is_healing_active": true,
             "suppress_attack_while_healing": false,
             "target_affinity": "living_allies",
-            "time_since_last_heal": 3
+            "time_since_last_heal": 1.5
         },
         "hit_feedback": {
             "is_reacting": true,
-            "knockback_x": 1,
-            "knockback_z": 1.5,
-            "reaction_duration": 2,
-            "reaction_intensity": 2.5,
-            "reaction_kind": 3,
-            "reaction_time": 1,
-            "source_attacker_id": 1.5
+            "knockback_x": 2,
+            "knockback_z": 2.5,
+            "reaction_duration": 3,
+            "reaction_intensity": 1,
+            "reaction_kind": 1.5,
+            "reaction_time": 2,
+            "source_attacker_id": 2.5
         },
         "hold_mode": {
             "active": false,
-            "exit_cooldown": 2,
-            "kneel_duration": 2.5,
-            "kneel_entry_progress": 3,
-            "stand_up_duration": 1
+            "exit_cooldown": 3,
+            "kneel_duration": 1,
+            "kneel_entry_progress": 1.5,
+            "stand_up_duration": 2
         },
         "home": {
-            "family_generation_cooldown": 1.5,
-            "family_generation_interval": 2,
-            "family_manpower_value": 2.5,
-            "nearest_barracks_id": 3,
-            "population_contribution": 1,
+            "family_generation_cooldown": 2.5,
+            "family_generation_interval": 3,
+            "family_manpower_value": 1,
+            "nearest_barracks_id": 1.5,
+            "population_contribution": 2,
             "reports_to_barracks": false,
-            "update_cooldown": 1.5
+            "update_cooldown": 2.5
         },
         "id": 1,
         "morale": {
-            "commander_aura_bonus": 2,
-            "morale": 2.5,
+            "commander_aura_bonus": 3,
+            "morale": 1,
             "routing": true,
-            "shock_timer": 3,
+            "shock_timer": 1.5,
             "wavering": true
         },
         "movement": {
-            "goal_x": 1,
-            "goal_y": 1.5,
+            "goal_x": 2,
+            "goal_y": 2.5,
             "has_target": true,
-            "navigation_clearance": 2,
+            "navigation_clearance": 3,
             "path": [
             ],
-            "path_index": 2.5,
+            "path_index": 1,
             "precise_arrival": true,
-            "target_x": 3,
-            "target_y": 1,
-            "vx": 1.5,
-            "vz": 2
+            "target_x": 1.5,
+            "target_y": 2,
+            "vx": 2.5,
+            "vz": 3
         },
         "patrol": {
-            "current_waypoint": 2.5,
+            "current_waypoint": 1,
             "patrolling": true,
             "waypoints": [
             ]
         },
         "player_order_intent": {
-            "kind": 3,
+            "kind": 1.5,
             "suppress_opportunistic_combat": true
         },
         "production": {
-            "build_time": 1,
+            "build_time": 2,
             "in_progress": true,
-            "manpower_available": 1.5,
-            "manpower_ceiling": 2,
-            "max_units": 2.5,
-            "produced_count": 3,
+            "manpower_available": 2.5,
+            "manpower_ceiling": 3,
+            "max_units": 1,
+            "produced_count": 1.5,
             "product_type": "archer",
             "queue": [
             ],
             "rally_default": true,
             "rally_set": true,
-            "rally_x": 1,
-            "rally_z": 1.5,
-            "time_remaining": 2,
-            "villager_cost": 2.5
+            "rally_x": 2,
+            "rally_z": 2.5,
+            "time_remaining": 3,
+            "villager_cost": 1
         },
         "renderable": {
             "visible": false
@@ -782,155 +786,155 @@
         "resource_carry": {
             "amounts": {
             },
-            "depot_entity_id": 3,
-            "food_form": 1,
+            "depot_entity_id": 1.5,
+            "food_form": 2,
             "has_depot": true
         },
         "rpg_health": {
-            "armor": 1.5,
-            "incoming_damage_scale": 2,
+            "armor": 2.5,
+            "incoming_damage_scale": 3,
             "region_damage": [
-                2.5,
-                3,
                 1,
-                1.5
+                1.5,
+                2,
+                2.5
             ]
         },
         "settlement_resident": {
-            "errand": 2,
-            "errand_remaining": 2.5,
-            "errand_x": 3,
-            "errand_z": 1,
-            "focus_id": 1.5,
-            "focus_x": 2,
-            "focus_z": 2.5,
+            "errand": 3,
+            "errand_remaining": 1,
+            "errand_x": 1.5,
+            "errand_z": 2,
+            "focus_id": 2.5,
+            "focus_x": 3,
+            "focus_z": 1,
             "hearth_assigned": true,
-            "hearth_x": 3,
-            "hearth_z": 1,
-            "planned_dwell": 1.5,
+            "hearth_x": 1.5,
+            "hearth_z": 2,
+            "planned_dwell": 2.5,
             "released": true,
-            "rng_state": 2,
-            "roam_radius": 2.5,
-            "role": 3,
-            "think_cooldown": 1,
-            "work_elapsed": 1.5
+            "rng_state": 3,
+            "roam_radius": 1,
+            "role": 1.5,
+            "think_cooldown": 2,
+            "work_elapsed": 2.5
         },
         "special_attack": {
-            "bonus_damage_multiplier_vs_fire_vulnerable": 2,
-            "burn_damage_per_tick": 2.5,
-            "burn_duration": 3,
-            "burn_tick_interval": 1,
-            "cursed_duration": 1.5,
-            "cursed_morale_penalty_per_hit": 2,
-            "cursed_stacks_per_hit": 2.5,
-            "fire_patch_duration": 3,
-            "fire_patch_radius": 1,
+            "bonus_damage_multiplier_vs_fire_vulnerable": 3,
+            "burn_damage_per_tick": 1,
+            "burn_duration": 1.5,
+            "burn_tick_interval": 2,
+            "cursed_duration": 2.5,
+            "cursed_morale_penalty_per_hit": 3,
+            "cursed_stacks_per_hit": 1,
+            "fire_patch_duration": 1.5,
+            "fire_patch_radius": 2,
             "friendly_fire": true,
             "projectile_kind": "arrow",
-            "splash_damage_multiplier": 1.5,
-            "splash_radius": 2,
+            "splash_damage_multiplier": 2.5,
+            "splash_radius": 3,
             "use_projectile_system": true
         },
         "stamina": {
-            "depletion_rate": 2.5,
+            "depletion_rate": 1,
             "is_running": true,
-            "max_stamina": 3,
-            "regen_rate": 1,
+            "max_stamina": 1.5,
+            "regen_rate": 2,
             "run_requested": true,
-            "stamina": 1.5,
+            "stamina": 2.5,
             "winded": true
         },
         "structure_fire": {
-            "attacker_id": 2,
-            "damage_per_tick": 2.5,
-            "duration": 3,
-            "ignition_elapsed": 1,
-            "ignition_progress": 1.5,
-            "ignition_threshold": 2,
-            "remaining_duration": 2.5,
-            "tick_accumulator": 3,
-            "tick_interval": 1
+            "attacker_id": 3,
+            "damage_per_tick": 1,
+            "duration": 1.5,
+            "ignition_elapsed": 2,
+            "ignition_progress": 2.5,
+            "ignition_threshold": 3,
+            "remaining_duration": 1,
+            "tick_accumulator": 1.5,
+            "tick_interval": 2
         },
         "terrain_context": {
-            "audio_cooldown": 1.5,
+            "audio_cooldown": 2.5,
             "is_at_hill_entrance": true,
             "is_on_bridge": true
         },
         "transform": {
-            "desired_yaw": 2,
+            "desired_yaw": 3,
             "has_desired_yaw": true,
-            "pos_x": 2.5,
-            "pos_y": 3,
-            "pos_z": 1,
-            "rot_x": 1.5,
-            "rot_y": 2,
-            "rot_z": 2.5,
-            "scale_x": 3,
-            "scale_y": 1,
-            "scale_z": 1.5
+            "pos_x": 1,
+            "pos_y": 1.5,
+            "pos_z": 2,
+            "rot_x": 2.5,
+            "rot_y": 3,
+            "rot_z": 1,
+            "scale_x": 1.5,
+            "scale_y": 2,
+            "scale_z": 2.5
         },
         "undead": {
-            "cavalry_charge_damage_multiplier": 2,
+            "cavalry_charge_damage_multiplier": 3,
             "counts_for_economy": true,
-            "fire_damage_multiplier": 2.5,
+            "fire_damage_multiplier": 1,
             "morale_immune": false,
-            "priest_damage_multiplier": 3
+            "priest_damage_multiplier": 1.5
         },
         "unit": {
-            "death_sequence_override": 1,
-            "health": 1.5,
-            "max_health": 2,
+            "death_sequence_override": 2,
+            "health": 2.5,
+            "max_health": 3,
             "nation_id": "roman_republic",
-            "owner_id": 2.5,
-            "render_individuals_per_unit_override": 3,
+            "owner_id": 1,
+            "render_individuals_per_unit_override": 1.5,
             "render_rider": false,
-            "speed": 1,
-            "squad_strength": 1.5,
+            "speed": 2,
+            "squad_strength": 2.5,
             "unit_type": "archer",
             "uses_nation_formation_profile": true,
-            "vision_range": 2
+            "vision_range": 3
         },
         "unit_layout_state": {
-            "layout_id": 2.5,
-            "phase": 3,
-            "previous_layout_id": 1,
-            "requested_layout_id": 1.5,
-            "state": 2,
-            "transition_progress": 2.5,
-            "transition_seconds": 3
+            "layout_id": 1,
+            "phase": 1.5,
+            "previous_layout_id": 2,
+            "requested_layout_id": 2.5,
+            "state": 3,
+            "transition_progress": 1,
+            "transition_seconds": 1.5
         },
         "wall_construction_site": {
-            "build_time": 1,
-            "nation_id": 1.5,
-            "owner_id": 2,
+            "build_time": 2,
+            "nation_id": 2.5,
+            "owner_id": 3,
             "product_type": "wall_segment",
-            "progress": 2.5
+            "progress": 1
         },
         "wall_segment": {
             "freeform": true,
-            "grid_x": 3,
-            "grid_z": 1
+            "grid_x": 1.5,
+            "grid_z": 2
         },
         "wildlife": {
-            "aggressor_id": 1.5,
-            "alarm_timer": 2,
+            "aggressor_id": 2.5,
+            "alarm_timer": 3,
             "anchor_assigned": true,
             "behavior": "graze",
             "bite_impact_pending": true,
-            "bite_target_id": 2.5,
-            "bite_timer": 3,
-            "focus_id": 1,
-            "group_id": 1.5,
-            "home_x": 2,
-            "home_z": 2.5,
-            "hostile_timer": 3,
-            "rng_state": 1,
-            "roam_radius": 1.5,
+            "bite_target_id": 1,
+            "bite_timer": 1.5,
+            "focus_id": 2,
+            "group_id": 2.5,
+            "home_x": 3,
+            "home_z": 1,
+            "hostile_timer": 1.5,
+            "rng_state": 2,
+            "roam_radius": 2.5,
             "species": "sheep",
-            "state_timer": 2,
-            "target_x": 2.5,
-            "target_z": 3,
-            "think_cooldown": 1
+            "state_timer": 3,
+            "target_x": 1,
+            "target_z": 1.5,
+            "think_cooldown": 2
         }
     },
     "mutated_out": {
@@ -1078,168 +1082,170 @@
             "flag_rally_pending_z": 3,
             "fpv_controlled": true,
             "passive_aura": "",
+            "posture_max": 1,
             "rally_ability": "",
-            "rally_cooldown": 1,
-            "rally_cooldown_remaining": 1.5,
-            "rally_feedback_time": 2,
-            "rally_morale_restore": 2.5,
-            "rally_range": 3,
+            "rally_cooldown": 1.5,
+            "rally_cooldown_remaining": 2,
+            "rally_feedback_time": 2.5,
+            "rally_morale_restore": 3,
+            "rally_range": 1,
             "rally_requested": true,
             "rally_requires_manual_trigger": false,
             "strategic_identity": "",
+            "wagon_pace": 0,
             "wounded": true
         },
         "commander_guard": {
             "active": true,
-            "damage_multiplier": 1,
-            "frontal_arc_dot": 1.5
+            "damage_multiplier": 2,
+            "frontal_arc_dot": 2.5
         },
         "cursed_status": {
-            "duration": 2,
-            "morale_penalty_per_hit": 2.5,
-            "remaining_duration": 3,
-            "stacks": 1
+            "duration": 3,
+            "morale_penalty_per_hit": 1,
+            "remaining_duration": 1.5,
+            "stacks": 2
         },
         "dismantle_site": {
-            "duration": 1.5,
-            "progress": 2
+            "duration": 2.5,
+            "progress": 3
         },
         "elephant": {
-            "charge_cooldown": 2.5,
-            "charge_duration": 3,
-            "charge_speed_multiplier": 1,
+            "charge_cooldown": 1,
+            "charge_duration": 1.5,
+            "charge_speed_multiplier": 2,
             "charge_state": 0,
-            "trample_damage": 2,
-            "trample_damage_accumulator": 2.5,
-            "trample_radius": 3
+            "trample_damage": 3,
+            "trample_damage_accumulator": 1,
+            "trample_radius": 1.5
         },
         "elephant_panic": {
-            "duration": 1
+            "duration": 2
         },
         "elephant_stomp_impacts": [
         ],
         "farm": {
-            "cycle_seconds": 1.5,
-            "growth": 2,
-            "harvests": 0
+            "cycle_seconds": 2.5,
+            "growth": 3,
+            "harvests": 1
         },
         "fire_patch": {
-            "attacker_id": 3,
-            "attacker_owner_id": 1,
+            "attacker_id": 2,
+            "attacker_owner_id": 2,
             "burn_damage_per_tick": 2,
-            "burn_duration": 2,
-            "burn_tick_interval": 2.5,
-            "duration": 3,
-            "fire_bonus_multiplier": 1,
+            "burn_duration": 3,
+            "burn_tick_interval": 1,
+            "duration": 1.5,
+            "fire_bonus_multiplier": 2,
             "friendly_fire": true,
-            "radius": 1.5,
-            "remaining_duration": 2
+            "radius": 2.5,
+            "remaining_duration": 3
         },
         "formation_mode": {
             "active": true
         },
         "gate": {
-            "hold_open_seconds": 2.5,
-            "hold_timer": 3,
-            "manual_mode": 1,
-            "open_amount": 1.5,
-            "open_speed": 2,
-            "state": 0,
-            "trigger_radius": 3
+            "hold_open_seconds": 1,
+            "hold_timer": 1.5,
+            "manual_mode": 2,
+            "open_amount": 2.5,
+            "open_speed": 3,
+            "state": 1,
+            "trigger_radius": 1.5
         },
         "guard_mode": {
             "active": false,
-            "guard_position_x": 1,
-            "guard_position_z": 1.5,
-            "guard_radius": 2,
-            "guarded_entity_id": 3,
+            "guard_position_x": 2,
+            "guard_position_z": 2.5,
+            "guard_radius": 3,
+            "guarded_entity_id": 1,
             "has_guard_target": true,
             "returning_to_guard_position": true
         },
         "healer": {
-            "healing_amount": 3,
-            "healing_cooldown": 1,
-            "healing_range": 1.5,
-            "healing_target_x": 2,
-            "healing_target_z": 2.5,
+            "healing_amount": 5,
+            "healing_cooldown": 2,
+            "healing_range": 2.5,
+            "healing_target_x": 3,
+            "healing_target_z": 1,
             "is_healing_active": true,
             "suppress_attack_while_healing": false,
             "target_affinity": "living_allies",
-            "time_since_last_heal": 3
+            "time_since_last_heal": 1.5
         },
         "hit_feedback": {
             "is_reacting": true,
-            "knockback_x": 1,
-            "knockback_z": 1.5,
-            "reaction_duration": 2,
-            "reaction_intensity": 2.5,
-            "reaction_kind": 3,
-            "reaction_time": 1,
+            "knockback_x": 2,
+            "knockback_z": 2.5,
+            "reaction_duration": 3,
+            "reaction_intensity": 1,
+            "reaction_kind": 0,
+            "reaction_time": 2,
             "source_attacker_id": 0
         },
         "hold_mode": {
             "active": false,
-            "exit_cooldown": 2,
-            "kneel_duration": 2.5,
-            "kneel_entry_progress": 3,
-            "stand_up_duration": 1
+            "exit_cooldown": 3,
+            "kneel_duration": 1,
+            "kneel_entry_progress": 1.5,
+            "stand_up_duration": 2
         },
         "home": {
-            "family_generation_cooldown": 1.5,
-            "family_generation_interval": 2,
-            "family_manpower_value": 8,
-            "nearest_barracks_id": 3,
-            "population_contribution": 1,
+            "family_generation_cooldown": 2.5,
+            "family_generation_interval": 3,
+            "family_manpower_value": 1,
+            "nearest_barracks_id": 2,
+            "population_contribution": 2,
             "reports_to_barracks": false,
-            "update_cooldown": 1.5
+            "update_cooldown": 2.5
         },
         "id": 1,
         "morale": {
-            "commander_aura_bonus": 2,
-            "morale": 2.5,
+            "commander_aura_bonus": 3,
+            "morale": 1,
             "routing": true,
-            "shock_timer": 3,
+            "shock_timer": 1.5,
             "wavering": true
         },
         "movement": {
-            "goal_x": 1,
-            "goal_y": 1.5,
+            "goal_x": 2,
+            "goal_y": 2.5,
             "has_target": true,
-            "navigation_clearance": 2,
+            "navigation_clearance": 3,
             "path": [
             ],
             "path_index": 0,
             "precise_arrival": true,
-            "target_x": 3,
-            "target_y": 1,
-            "vx": 1.5,
-            "vz": 2
+            "target_x": 1.5,
+            "target_y": 2,
+            "vx": 2.5,
+            "vz": 3
         },
         "patrol": {
-            "current_waypoint": 0,
+            "current_waypoint": 1,
             "patrolling": true,
             "waypoints": [
             ]
         },
         "player_order_intent": {
-            "kind": 3,
+            "kind": 0,
             "suppress_opportunistic_combat": true
         },
         "production": {
-            "build_time": 1,
+            "build_time": 2,
             "in_progress": true,
             "manpower_available": 0,
-            "manpower_ceiling": 2,
-            "max_units": 0,
-            "produced_count": 3,
+            "manpower_ceiling": 3,
+            "max_units": 1,
+            "produced_count": 0,
             "product_type": "archer",
             "queue": [
             ],
             "rally_default": true,
             "rally_set": true,
-            "rally_x": 1,
-            "rally_z": 1.5,
-            "time_remaining": 2,
+            "rally_x": 2,
+            "rally_z": 2.5,
+            "time_remaining": 3,
             "villager_cost": 1
         },
         "renderable": {
@@ -1248,155 +1254,155 @@
         "resource_carry": {
             "amounts": {
             },
-            "depot_entity_id": 3,
-            "food_form": 1,
+            "depot_entity_id": 2,
+            "food_form": 0,
             "has_depot": true
         },
         "rpg_health": {
-            "armor": 1.5,
-            "incoming_damage_scale": 2,
+            "armor": 2.5,
+            "incoming_damage_scale": 3,
             "region_damage": [
-                2.5,
-                3,
                 1,
-                1.5
+                1.5,
+                2,
+                2.5
             ]
         },
         "settlement_resident": {
-            "errand": 2,
-            "errand_remaining": 2.5,
-            "errand_x": 3,
-            "errand_z": 1,
-            "focus_id": 2,
-            "focus_x": 2,
-            "focus_z": 2.5,
+            "errand": 3,
+            "errand_remaining": 1,
+            "errand_x": 1.5,
+            "errand_z": 2,
+            "focus_id": 3,
+            "focus_x": 3,
+            "focus_z": 1,
             "hearth_assigned": true,
-            "hearth_x": 3,
-            "hearth_z": 1,
-            "planned_dwell": 1.5,
+            "hearth_x": 1.5,
+            "hearth_z": 2,
+            "planned_dwell": 2.5,
             "released": true,
-            "rng_state": 2,
-            "roam_radius": 2.5,
-            "role": 3,
-            "think_cooldown": 1,
-            "work_elapsed": 1.5
+            "rng_state": 3,
+            "roam_radius": 1,
+            "role": 0,
+            "think_cooldown": 2,
+            "work_elapsed": 2.5
         },
         "special_attack": {
-            "bonus_damage_multiplier_vs_fire_vulnerable": 2,
-            "burn_damage_per_tick": 0,
-            "burn_duration": 3,
-            "burn_tick_interval": 1,
-            "cursed_duration": 1.5,
-            "cursed_morale_penalty_per_hit": 2,
-            "cursed_stacks_per_hit": 0,
-            "fire_patch_duration": 3,
-            "fire_patch_radius": 1,
+            "bonus_damage_multiplier_vs_fire_vulnerable": 3,
+            "burn_damage_per_tick": 1,
+            "burn_duration": 1.5,
+            "burn_tick_interval": 2,
+            "cursed_duration": 2.5,
+            "cursed_morale_penalty_per_hit": 3,
+            "cursed_stacks_per_hit": 1,
+            "fire_patch_duration": 1.5,
+            "fire_patch_radius": 2,
             "friendly_fire": true,
             "projectile_kind": "arrow",
-            "splash_damage_multiplier": 1.5,
-            "splash_radius": 2,
+            "splash_damage_multiplier": 2.5,
+            "splash_radius": 3,
             "use_projectile_system": true
         },
         "stamina": {
-            "depletion_rate": 2.5,
+            "depletion_rate": 1,
             "is_running": true,
-            "max_stamina": 3,
-            "regen_rate": 1,
+            "max_stamina": 1.5,
+            "regen_rate": 2,
             "run_requested": true,
-            "stamina": 1.5,
+            "stamina": 2.5,
             "winded": true
         },
         "structure_fire": {
-            "attacker_id": 2,
-            "damage_per_tick": 0,
-            "duration": 3,
-            "ignition_elapsed": 1,
-            "ignition_progress": 1.5,
-            "ignition_threshold": 2,
-            "remaining_duration": 2.5,
-            "tick_accumulator": 3,
-            "tick_interval": 1
+            "attacker_id": 3,
+            "damage_per_tick": 1,
+            "duration": 1.5,
+            "ignition_elapsed": 2,
+            "ignition_progress": 2.5,
+            "ignition_threshold": 3,
+            "remaining_duration": 1,
+            "tick_accumulator": 1.5,
+            "tick_interval": 2
         },
         "terrain_context": {
-            "audio_cooldown": 1.5,
+            "audio_cooldown": 2.5,
             "is_at_hill_entrance": true,
             "is_on_bridge": true
         },
         "transform": {
-            "desired_yaw": 2,
+            "desired_yaw": 3,
             "has_desired_yaw": true,
-            "pos_x": 2.5,
-            "pos_y": 3,
-            "pos_z": 1,
-            "rot_x": 1.5,
-            "rot_y": 2,
-            "rot_z": 2.5,
-            "scale_x": 3,
-            "scale_y": 1,
-            "scale_z": 1.5
+            "pos_x": 1,
+            "pos_y": 1.5,
+            "pos_z": 2,
+            "rot_x": 2.5,
+            "rot_y": 3,
+            "rot_z": 1,
+            "scale_x": 1.5,
+            "scale_y": 2,
+            "scale_z": 2.5
         },
         "undead": {
-            "cavalry_charge_damage_multiplier": 2,
+            "cavalry_charge_damage_multiplier": 3,
             "counts_for_economy": true,
-            "fire_damage_multiplier": 2.5,
+            "fire_damage_multiplier": 1,
             "morale_immune": false,
-            "priest_damage_multiplier": 3
+            "priest_damage_multiplier": 1.5
         },
         "unit": {
-            "death_sequence_override": 1,
+            "death_sequence_override": 2,
             "health": 100,
-            "max_health": 2,
+            "max_health": 3,
             "nation_id": "roman_republic",
-            "owner_id": 0,
-            "render_individuals_per_unit_override": 3,
+            "owner_id": 1,
+            "render_individuals_per_unit_override": 0,
             "render_rider": false,
-            "speed": 1,
+            "speed": 2,
             "squad_strength": 0,
             "unit_type": "archer",
             "uses_nation_formation_profile": true,
-            "vision_range": 2
+            "vision_range": 3
         },
         "unit_layout_state": {
-            "layout_id": 65535,
-            "phase": 3,
-            "previous_layout_id": 1,
+            "layout_id": 1,
+            "phase": 1,
+            "previous_layout_id": 2,
             "requested_layout_id": 65535,
-            "state": 2,
-            "transition_progress": 2.5,
-            "transition_seconds": 3
+            "state": 3,
+            "transition_progress": 1,
+            "transition_seconds": 1.5
         },
         "wall_construction_site": {
-            "build_time": 1,
+            "build_time": 2,
             "nation_id": 0,
-            "owner_id": 2,
+            "owner_id": 3,
             "product_type": "wall_segment",
-            "progress": 2.5
+            "progress": 1
         },
         "wall_segment": {
             "freeform": true,
-            "grid_x": 3,
-            "grid_z": 1
+            "grid_x": 0,
+            "grid_z": 2
         },
         "wildlife": {
-            "aggressor_id": 2,
-            "alarm_timer": 2,
+            "aggressor_id": 3,
+            "alarm_timer": 3,
             "anchor_assigned": true,
             "behavior": "graze",
             "bite_impact_pending": true,
-            "bite_target_id": 3,
-            "bite_timer": 3,
-            "focus_id": 1,
+            "bite_target_id": 1,
+            "bite_timer": 1.5,
+            "focus_id": 2,
             "group_id": 0,
-            "home_x": 2,
-            "home_z": 2.5,
-            "hostile_timer": 3,
-            "rng_state": 1,
-            "roam_radius": 1.5,
+            "home_x": 3,
+            "home_z": 1,
+            "hostile_timer": 1.5,
+            "rng_state": 2,
+            "roam_radius": 2.5,
             "species": "sheep",
-            "state_timer": 2,
-            "target_x": 2.5,
-            "target_z": 3,
-            "think_cooldown": 1
+            "state_timer": 3,
+            "target_x": 1,
+            "target_z": 1.5,
+            "think_cooldown": 2
         }
     },
     "world_envelope_keys": [

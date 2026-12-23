@@ -5,12 +5,10 @@
 #include <optional>
 #include <vector>
 
+#include "render/frame/world_view.h"
+
 namespace Engine::Core {
 class World;
-}
-
-namespace Game::Systems {
-class OwnerRegistry;
 }
 
 namespace Render::GL {
@@ -46,7 +44,7 @@ private:
   std::optional<QVector3D> m_general;
   float m_swing{0.0F};
   std::vector<Soldier> m_soldiers;
-  const Game::Systems::OwnerRegistry* m_owners{nullptr};
+  WorldView::EnemyPairs m_enemies;
 };
 
 } // namespace Render::GL

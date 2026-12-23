@@ -7,7 +7,6 @@
 #include "game/core/component_commander.h"
 #include "game/core/component_core.h"
 #include "game/core/world.h"
-#include "game/systems/owner_registry.h"
 #include "game/units/combat_role.h"
 
 namespace Render::GL {
@@ -49,7 +48,7 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
   m_general.reset();
   m_swing = 0.0F;
   m_soldiers.clear();
-  m_owners = owners;
+  WorldView::snapshot_enemies(owners, m_enemies);
   if (snapshot == nullptr) {
     return;
   }
@@ -100,8 +99,8 @@ auto StreetMood::out_of_doors(const QVector3D& house, int owner_id) const -> flo
   float nearest = k_raid_far;
   for (auto const& soldier : m_soldiers) {
     float const distance = flat_distance(house, soldier.position);
-    if (distance < nearest && m_owners != nullptr &&
-        m_owners->are_enemies(owner_id, soldier.owner_id)) {
+    auto const pair = std::pair{owner_id, soldier.owner_id};
+    if (distance < nearest && std::ranges::find(m_enemies, pair) != m_enemies.end()) {
       nearest = distance;
     }
   }

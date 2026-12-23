@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <utility>
+#include <vector>
 
 #include "game/systems/nation_id.h"
 #include "game/units/troop_type.h"
@@ -48,6 +50,10 @@ public:
   };
 
   [[nodiscard]] static auto shipped_content() -> Content;
+
+  using EnemyPairs = std::vector<std::pair<int, int>>;
+  static void snapshot_enemies(const Game::Systems::OwnerRegistry* owners,
+                               EnemyPairs& pairs);
 
   WorldView();
   explicit WorldView(const Content& content);

@@ -85,6 +85,11 @@ TEST_F(StreetMoodTest, OnlyAnEnemyAtTheDoorEmptiesTheStreet) {
   raider->get_component<TransformComponent>()->position.x = 12.0F;
   mood.begin_frame(&world, &owners);
   EXPECT_EQ(mood.out_of_doors({}, 1), 0.0F);
+  owners.set_owner_team(2, 1);
+  EXPECT_EQ(mood.out_of_doors({}, 1), 0.0F) << "relations stay fixed for the frame";
+  mood.begin_frame(&world, &owners);
+  EXPECT_EQ(mood.out_of_doors({}, 1), 1.0F) << "the raiders are now allies";
+  owners.set_owner_team(2, 2);
   raider->get_component<UnitComponent>()->health = 0;
   mood.begin_frame(&world, &owners);
   EXPECT_EQ(mood.out_of_doors({}, 1), 1.0F);
