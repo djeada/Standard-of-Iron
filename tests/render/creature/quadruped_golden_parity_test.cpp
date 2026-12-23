@@ -35,6 +35,7 @@
 #include "render/creature/elephant/runtime/motion_sample.h"
 #include "render/creature/elephant/schema/attachment_schema.h"
 #include "render/creature/gpu/creature_mesh_library.h"
+#include "render/creature/gpu/rigged_mesh_cache.h"
 #include "render/creature/horse/horse_motion.h"
 #include "render/creature/horse/horse_renderer_base.h"
 #include "render/creature/horse/prepare.h"
@@ -42,6 +43,7 @@
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/part_graph.h"
 #include "render/creature/pipeline/creature_render_graph.h"
+#include "render/creature/pipeline/creature_submission_context.h"
 #include "render/creature/pipeline/prepared_submit.h"
 #include "render/creature/render_request.h"
 #include "render/creature/species/animation_state_components.h"
@@ -696,9 +698,12 @@ TEST(QuadrupedGoldenParity, PipelineMatchesRecordedGolden) {
   // As they come out of the game's own code, and not as they were packed.
   auto& packed_meshes = Render::GL::CreatureMeshLibrary::instance();
   packed_meshes.start_empty();
+  auto& meshes = Render::Creature::Pipeline::detached_rigged_mesh_cache();
+  meshes.clear(); // Tests that ran before this one left packed ones here.
   std::ostringstream produced;
   write_golden(produced);
   packed_meshes.clear();
+  meshes.clear();
 
   if (std::getenv("SOI_WRITE_QUADRUPED_GOLDEN") != nullptr) {
     std::ofstream file(k_golden_path, std::ios::trunc);

@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include <numbers>
+#include <set>
 #include <span>
 #include <vector>
 
@@ -112,19 +113,20 @@ auto furthest_off(const Model& model,
                   const DetailLevel& from,
                   const DetailLevel& to,
                   std::span<const QMatrix4x4> pose) -> float {
+  const auto used_by = [&](const DetailLevel& level) {
+    return std::span(model.indices).subspan(level.first_index, level.index_count);
+  };
+  std::vector<std::array<QVector3D, 3>> surface(to.index_count / 3U);
+  for (std::size_t i = 0; i < surface.size() * 3U; ++i) {
+    surface[i / 3U].at(i % 3U) = posed(model.vertices[used_by(to)[i]], pose);
+  }
+  const std::set<std::uint32_t> corners(used_by(from).begin(), used_by(from).end());
   float worst = 0.0F;
-  for (std::uint32_t i = from.first_index; i < from.first_index + from.index_count;
-       ++i) {
-    const QVector3D at = posed(model.vertices[model.indices[i]], pose);
+  for (const std::uint32_t corner : corners) {
+    const QVector3D at = posed(model.vertices[corner], pose);
     float nearest = std::numeric_limits<float>::max();
-    for (std::uint32_t t = to.first_index; t < to.first_index + to.index_count;
-         t += 3U) {
-      nearest = std::min(
-          nearest,
-          distance_to_triangle(at,
-                               {posed(model.vertices[model.indices[t]], pose),
-                                posed(model.vertices[model.indices[t + 1U]], pose),
-                                posed(model.vertices[model.indices[t + 2U]], pose)}));
+    for (const auto& triangle : surface) {
+      nearest = std::min(nearest, distance_to_triangle(at, triangle));
     }
     worst = std::max(worst, nearest);
   }

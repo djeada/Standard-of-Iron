@@ -41,11 +41,16 @@ protected:
 
   void put(WorldProp::Type type, float x, float z, float rotation = 0.0F) {
     m_map.world_props.push_back({.type = type, .x = x, .z = z, .rotation = rotation});
+    m_raised = false;
   }
 
   auto cast(std::uint32_t seed = 7U) -> std::vector<CastStatue> {
     m_map.biome.seed = seed;
-    terrain().initialize(m_map);
+    // The ground is flat whatever the seed, so hundreds of them can share it.
+    if (!m_raised) {
+      terrain().initialize(m_map);
+      m_raised = true;
+    }
     return cast_statues(terrain().world_props(), terrain(), m_map.biome);
   }
 
@@ -63,6 +68,7 @@ protected:
   }
 
   Game::Map::MapDefinition m_map;
+  bool m_raised = false;
 };
 
 TEST_F(StatueCastingTest, TheSameMapIsAlwaysCastTheSameWay) {

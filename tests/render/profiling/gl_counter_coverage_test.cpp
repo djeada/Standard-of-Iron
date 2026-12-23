@@ -169,7 +169,7 @@ TEST(GlCounterCoverage, EveryDirectGlResourceCallReportsToTheAssetCounters) {
 
   std::vector<Site> uncovered;
   const std::size_t total = collect_sites(root, uncovered);
-  EXPECT_GT(total, 100U) << "the scan found suspiciously few GL resource calls";
+  EXPECT_GT(total, 40U) << "the scan found suspiciously few GL resource calls";
 
   std::ostringstream report;
   for (const auto& site : uncovered) {

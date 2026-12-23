@@ -71,11 +71,17 @@ HillStandTest.ACompanyStandingOnAHilltopKeepsEveryManOnTheTop
 SoldierKeepUp.FootCompaniesMarchFromTheCampIntoThePalisadeCorner
 SoldierKeepUp.AnArmyCrossesTheCampAndBackWithoutLosingAMan
 FortressSiegeTraversalTest.*
+# Sends whole companies through the gates and breaches of a fortress: 28 to 44 s
+# each on a pull-request runner in Debug.
+CompanyAtTheWallTest.*
 MapCrossingTraversalTest.*
 MovementMotorTest.*
 PlayableGroundTest.*
 SelectedUnitReadout.*
 TightGapNavigationTest.*
+# 9.0 s of the 10 s a test may take. The unit that steps into a small pocket and
+# walks out on its next order stays on PRs.
+StuckRecoveryTest.AUnitInALargeWalledPocketStillWalksOut
 WallSiegeTest.*
 WildlifeFightMotionTest.*
 FormationPlannerCacheTest.ReportsPlanCostAcrossArmySizes
@@ -131,6 +137,9 @@ ShippedSkirmishMaps/SkirmishStartingStrengthTest.*
 ShippedSkirmishMaps/SkirmishCampStartTest.*
 
 # campaign_tests
+# Finds a way to every objective on every standalone mission map: 9.7 s of the
+# 10 s a test may take on a pull-request runner in Debug.
+MissionMapReachabilityTest.EveryStandaloneMissionCanWalkToItsOwnObjectives
 TutorialMissionTest.TheRaidClosesOnThePlayerCampWhileTheCommanderKeepsHisPost
 TutorialMissionTest.TheScoutingPartyWaitsToBeAttacked
 # Eight game minutes of the outpost's economy, and the starting army fighting
@@ -188,8 +197,9 @@ StaticMeshPack.ShippedBuildingPackMatchesTheCatalog
 # Starts the renderer and loads the shipped creature assets. Its one-nation input
 # leaves the roster unknown, so prewarm expands across every shipped nation; this
 # pack-coverage check measured 11.1 s in the pull-request Debug profile.
-AttachmentMeshPack.ShippedPackCoversOneNationsTroops
-AttachmentMeshPack.ShippedPackCoversEveryTroopOfEveryNation
+CreatureMeshPack.ShippedPacksCoverOneNationsTroops
+# Makes every body and all equipment of every nation anew: 225 s.
+CreatureMeshPack.ShippedPacksCoverEveryTroopOfEveryNation
 # Same fixture: starts the renderer, loads the shipped creature assets and prewarms
 # every nation. Nearly all of it is fixed cost (asset loading and the 100 worker
 # bodies), so a smaller roster does not help; 12.0 s in the pull-request Debug profile.

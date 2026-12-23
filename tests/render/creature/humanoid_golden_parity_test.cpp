@@ -29,12 +29,14 @@
 #include "game/units/spawn_type.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/gpu/creature_mesh_library.h"
+#include "render/creature/gpu/rigged_mesh_cache.h"
 #include "render/creature/humanoid/animation/animation_inputs.h"
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/humanoid/runtime/frame_control.h"
 #include "render/creature/humanoid/runtime/skeleton_evaluator.h"
 #include "render/creature/part_graph.h"
 #include "render/creature/pipeline/creature_render_graph.h"
+#include "render/creature/pipeline/creature_submission_context.h"
 #include "render/creature/render_request.h"
 #include "render/entity/registry.h"
 #include "render/frame/draw_commands.h"
@@ -670,9 +672,12 @@ TEST(HumanoidGoldenParity, PipelineMatchesRecordedGolden) {
   // As they come out of the game's own code, and not as they were packed.
   auto& packed_meshes = Render::GL::CreatureMeshLibrary::instance();
   packed_meshes.start_empty();
+  auto& meshes = Render::Creature::Pipeline::detached_rigged_mesh_cache();
+  meshes.clear(); // Tests that ran before this one left packed ones here.
   std::ostringstream produced;
   write_golden(produced);
   packed_meshes.clear();
+  meshes.clear();
 
   if (std::getenv("SOI_WRITE_HUMANOID_GOLDEN") != nullptr) {
     std::ofstream file(k_golden_path, std::ios::trunc);
