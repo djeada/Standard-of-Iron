@@ -28,8 +28,8 @@
 #include "render/creature/elephant/dimensions.h"
 #include "render/creature/elephant/elephant_source_asset.h"
 #include "render/creature/elephant/elephant_spec.h"
+#include "render/creature/gpu/posed_vertices.h"
 #include "render/creature/gpu/rigged_mesh_bake.h"
-#include "render/creature/gpu/snapshot_mesh_bake.h"
 #include "render/creature/horse/dimensions.h"
 #include "render/creature/horse/horse_anatomy.h"
 #include "render/creature/horse/horse_profile_data.h"
@@ -404,7 +404,7 @@ auto collect_pose_positions(Species species,
   for (std::size_t i = 0; i < bind.size(); ++i) {
     delta[i] = world[i] * bind[i].inverted();
   }
-  auto const skinned = Render::GL::bake_snapshot_vertices(
+  auto const skinned = Render::GL::posed_vertices(
       baked.vertices, std::span<const QMatrix4x4>(delta.data(), bind.size()));
   std::vector<QVector3D> positions;
   positions.reserve(skinned.size());

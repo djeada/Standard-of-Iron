@@ -65,18 +65,17 @@ TEST_F(AssetCountersTest, WorkBeforeTheBarrierIsNotAViolation) {
 
 TEST_F(AssetCountersTest, PostBarrierWorkIsNamedInTheViolationSummary) {
   counters().mark_load_barrier();
-  Render::Profiling::count_asset(AssetCounter::SnapshotMeshBake, 4);
+  Render::Profiling::count_asset(AssetCounter::RiggedMeshConstructed, 4);
   Render::Profiling::count_asset(AssetCounter::ShaderCompiled, 1);
   EXPECT_EQ(counters().post_barrier_asset_work(), 5U);
   const std::string summary = Render::Profiling::format_post_barrier_violations();
-  EXPECT_NE(summary.find("snapshot_mesh_bakes=4"), std::string::npos);
+  EXPECT_NE(summary.find("rigged_meshes_constructed=4"), std::string::npos);
   EXPECT_NE(summary.find("shaders_compiled=1"), std::string::npos);
 }
 
 TEST_F(AssetCountersTest, CacheHitsAreNotCountedAsPostLoadWork) {
   counters().mark_load_barrier();
   Render::Profiling::count_asset(AssetCounter::RiggedCacheHit, 5000);
-  Render::Profiling::count_asset(AssetCounter::SnapshotCacheHit, 5000);
   Render::Profiling::count_asset(AssetCounter::GlUploadBytes, 1U << 20U);
   EXPECT_EQ(counters().post_barrier_asset_work(), 0U);
 }

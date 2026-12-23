@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QVector2D>
+
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
@@ -49,6 +51,10 @@ struct SkeletonBlendProfile {
   void (*fit_stride)(std::span<const Bpat::LocalBonePose> action,
                      std::span<Bpat::LocalBonePose> stride,
                      float ground_delta) noexcept {};
+  // Bends the trunk over the hips, x to the side and y ahead. Whatever the
+  // trunk carries goes with it; the hips and the legs stay.
+  void (*bend_trunk)(std::span<Bpat::LocalBonePose> pose,
+                     QVector2D degrees) noexcept {};
 };
 
 } // namespace Render::Creature

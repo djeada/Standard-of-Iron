@@ -34,9 +34,7 @@ make_terrain_chunk_params(const Game::Map::BiomeSettings& biome_settings,
                           const Game::Map::TerrainSurfaceProfile& surface_profile,
                           const Game::Map::ClimateProfile& climate_profile,
                           float tile_size,
-                          std::uint32_t noise_seed,
-                          Game::Map::TerrainType chunk_type,
-                          float tint) -> TerrainChunkParams;
+                          std::uint32_t noise_seed) -> TerrainChunkParams;
 
 class TerrainRenderer : public IDrawSource {
 public:
@@ -50,20 +48,14 @@ public:
 
   void submit(FrameSubmitter& renderer, const DrawResources* resources) override;
 
-  void for_each_mesh(const MeshVisitor& visit) const;
+  void for_each_mesh(const MeshVisitor& visit) const override;
 
   void set_wireframe(bool enable) { m_wireframe = enable; }
 
 private:
-  void build_meshes();
+  void build_mesh();
   [[nodiscard]] static auto
   compute_ground_fog(const std::vector<float>& heights) -> Render::GroundFogSettings;
-
-  [[nodiscard]] auto
-  make_chunk_params(const Game::Map::TerrainSurfaceProfile& surface_profile,
-                    const Game::Map::ClimateProfile& climate_profile,
-                    Game::Map::TerrainType chunk_type,
-                    float tint) const -> TerrainChunkParams;
 
   auto
   update_height_texture(const Render::Ground::BuildingGroundSet& building_ground,
@@ -77,18 +69,6 @@ private:
   [[nodiscard]] auto building_cover_map() -> Render::Ground::BuildingCoverMap;
 
   [[nodiscard]] auto noise_request() const -> TerrainNoiseRequest;
-
-  struct ChunkMesh {
-    std::unique_ptr<Mesh> mesh;
-    Game::Map::TerrainType type = Game::Map::TerrainType::Flat;
-    QVector3D cull_center;
-    float cull_radius = 0.0F;
-    TerrainChunkParams params;
-  };
-
-  struct ChunkVisibilityCacheEntry {
-    bool was_submitted = false;
-  };
 
   int m_width = 0;
   int m_height = 0;
@@ -124,8 +104,8 @@ private:
   bool m_corruption_dirty = true;
 
   std::uint64_t m_noise_revision = 0U;
-  std::vector<ChunkMesh> m_chunks;
-  std::vector<ChunkVisibilityCacheEntry> m_chunk_visibility_cache;
+  std::unique_ptr<Mesh> m_mesh;
+  TerrainChunkParams m_params;
   Game::Map::BiomeSettings m_biome_settings;
   std::uint32_t m_noise_seed = 0U;
   QVector3D m_light_direction{0.65F, 0.50F, 0.40F};

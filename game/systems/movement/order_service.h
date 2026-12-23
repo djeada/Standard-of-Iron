@@ -4,6 +4,7 @@
 
 namespace Engine::Core {
 class Entity;
+class PlayerOrderIntentComponent;
 class World;
 } // namespace Engine::Core
 
@@ -33,6 +34,12 @@ public:
   static void clear_patrol(Engine::Core::Entity* entity);
   static void clear_attack_target(Engine::Core::Entity* entity);
   static void clear_player_order_intent(Engine::Core::Entity* entity);
+  // The troop is free to fight. Where it was sent stays open until it gets there.
+  static void pause_for_fight(Engine::Core::Entity* entity);
+  // A troop held in a melee is told to move. It will once the fight lets it go.
+  static void wait_out_fight(Engine::Core::Entity* entity, MoveOrderKind kind);
+  // The walk is over, and the order with it, unless it led to an enemy on the way.
+  static void finish_walk(Engine::Core::Entity* entity);
   static void exit_hold_mode(Engine::Core::Entity* entity);
   static void set_guard_mode_active(Engine::Core::Entity* entity, bool active);
   static void set_formation_mode_active(Engine::Core::Entity* entity, bool active);
@@ -45,5 +52,9 @@ public:
 };
 
 [[nodiscard]] auto move_order_kind_name(MoveOrderKind kind) -> const char*;
+
+// The move that carries on with what the player told a troop.
+[[nodiscard]] auto
+move_kind_of(const Engine::Core::PlayerOrderIntentComponent& order) -> MoveOrderKind;
 
 } // namespace Game::Systems

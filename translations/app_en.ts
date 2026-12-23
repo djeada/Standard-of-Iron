@@ -1049,18 +1049,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Venom</translation>
     </message>
     <message>
-        <source>Only a spear commander can fight with this.</source>
-        <translation>Only a spear commander can fight with this.</translation>
-    </message>
-    <message>
-        <source>Only a commander who carries a bow can draw this.</source>
-        <translation>Only a commander who carries a bow can draw this.</translation>
-    </message>
-    <message>
-        <source>Only a sword commander can fight with this.</source>
-        <translation>Only a sword commander can fight with this.</translation>
-    </message>
-    <message>
         <source>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</source>
         <translation>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</translation>
     </message>
@@ -15079,16 +15067,8 @@ Right-click to cancel.</translation>
         <translation>Dodge</translation>
     </message>
     <message>
-        <source>Let go while climbing.</source>
-        <translation>Let go while climbing.</translation>
-    </message>
-    <message>
         <source>Jump</source>
         <translation>Jump</translation>
-    </message>
-    <message>
-        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
-        <translation>Move toward a low obstacle to vault it or a ledge to climb it.</translation>
     </message>
     <message>
         <source>Block</source>
@@ -15437,6 +15417,14 @@ Right-click to cancel.</translation>
     <message>
         <source>Point the compass at another shrine or post on the night watch.</source>
         <translation>Point the compass at another shrine or post on the night watch.</translation>
+    </message>
+    <message>
+        <source>Leaps clear of a blow, or off the wall he is climbing.</source>
+        <translation>Leaps clear of a blow, or off the wall he is climbing.</translation>
+    </message>
+    <message>
+        <source>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</source>
+        <translation>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</translation>
     </message>
 </context>
 <context>
@@ -16142,10 +16130,6 @@ Right-click to cancel.</translation>
         <translation>Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground</translation>
     </message>
     <message>
-        <source>Added to pack · %1</source>
-        <translation>Added to pack · %1</translation>
-    </message>
-    <message>
         <source>Equipment</source>
         <translation>Equipment</translation>
     </message>
@@ -16170,8 +16154,8 @@ Right-click to cancel.</translation>
         <translation>Arrows select · Enter spends one skill point</translation>
     </message>
     <message>
-        <source>Arrows select · Enter buys a weapon for your pack</source>
-        <translation>Arrows select · Enter buys a weapon for your pack</translation>
+        <source>Arrows select · Enter buys, then puts a weapon in hand</source>
+        <translation>Arrows select · Enter buys, then puts a weapon in hand</translation>
     </message>
 </context>
 <context>
@@ -16376,18 +16360,6 @@ Right-click to cancel.</translation>
         <translation>Sprint</translation>
     </message>
     <message>
-        <source>Hold %1</source>
-        <translation>Hold %1</translation>
-    </message>
-    <message>
-        <source>Steer away to jump off</source>
-        <translation>Steer away to jump off</translation>
-    </message>
-    <message>
-        <source>Let go</source>
-        <translation>Let go</translation>
-    </message>
-    <message>
         <source>%1 m</source>
         <translation>%1 m</translation>
     </message>
@@ -16420,20 +16392,12 @@ Right-click to cancel.</translation>
         <translation>+%1 XP</translation>
     </message>
     <message>
-        <source>Climb</source>
-        <translation>Climb</translation>
-    </message>
-    <message>
-        <source>Vault</source>
-        <translation>Vault</translation>
-    </message>
-    <message>
-        <source>Run and leap across</source>
-        <translation>Run and leap across</translation>
-    </message>
-    <message>
         <source>Camp smoke</source>
         <translation>Camp smoke</translation>
+    </message>
+    <message>
+        <source>Jump</source>
+        <translation>Jump</translation>
     </message>
 </context>
 <context>
@@ -16505,6 +16469,22 @@ Right-click to cancel.</translation>
     <message>
         <source>You are not hurt</source>
         <translation>You are not hurt</translation>
+    </message>
+    <message>
+        <source>Learned · %1</source>
+        <translation>Learned · %1</translation>
+    </message>
+    <message>
+        <source>Bought · %1</source>
+        <translation>Bought · %1</translation>
+    </message>
+    <message>
+        <source>In hand</source>
+        <translation>In hand</translation>
+    </message>
+    <message>
+        <source>Equip</source>
+        <translation>Equip</translation>
     </message>
 </context>
 <context>

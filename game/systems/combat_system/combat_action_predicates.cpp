@@ -30,13 +30,6 @@ auto is_advanced_rts_commander_melee(
          definition.melee_weapon();
 }
 
-auto commander_swings_under_player_control(
-    const Engine::Core::CommanderComponent* commander,
-    const Game::Systems::CombatActions::CombatActionDefinition& definition) -> bool {
-  return commander != nullptr && commander->fpv_controlled &&
-         definition.commander_only && definition.melee_weapon();
-}
-
 auto target_uses_rpg_combat(Engine::Core::World& world,
                             Engine::Core::EntityID target_id) -> bool {
   auto* target = world.get_entity(target_id);
@@ -62,8 +55,6 @@ auto rts_melee_reach(
 void halt_action(Engine::Core::RpgCommanderActionComponent& action) {
   action.action_running = false;
   action.action_completed = true;
-  action.action_active = false;
-  action.weapon_trace_active = false;
 }
 
 auto rts_melee_target_still_stands(

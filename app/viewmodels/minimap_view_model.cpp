@@ -310,6 +310,14 @@ void MinimapViewModel::set_landmarks(QVariantList landmarks) {
   emit landmarks_changed();
 }
 
+void MinimapViewModel::set_objective(std::optional<QPointF> place) {
+  if (m_objective == place) {
+    return;
+  }
+  m_objective = place;
+  emit objective_changed();
+}
+
 void MinimapViewModel::set_ally_markers(const QVariantList& world_markers) {
   m_ally_world_markers = world_markers;
   std::set<quint32> live;
@@ -361,6 +369,7 @@ void MinimapViewModel::refresh_ally_markers() {
 void MinimapViewModel::clear_overlays() {
   set_destinations({});
   set_landmarks({});
+  set_objective(std::nullopt);
   set_ally_markers({});
   m_alert_slots = {};
   m_last_home_alert_ms = -1;

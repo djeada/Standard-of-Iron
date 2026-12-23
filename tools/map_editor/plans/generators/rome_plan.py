@@ -344,6 +344,7 @@ bw = t.plaza(
     sides="nswe",
     grand="n",
     style="flagstone",
+    pool=(14, 9),
 )
 p.lake(BT[0], BT[1], 14, 9, rotation=8, height=-0.35, shape="basin", calm=True)
 for u, v in [(-14, -9), (14, -9), (-14, 9), (14, 9)]:
@@ -845,6 +846,7 @@ bcw = t.plaza(
     sides="ns",
     grand="ns",
     style="flagstone",
+    pool=(16, 8),
 )
 p.lake(BC[0], BC[1], 16, 8, rotation=18, height=-0.35, shape="basin", calm=True)
 t.park(

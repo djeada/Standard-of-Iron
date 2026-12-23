@@ -7,7 +7,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <unordered_map>
+#include <limits>
+#include <memory>
+#include <vector>
 
 #include "game/map/biome_settings.h"
 #include "game/map/terrain.h"
@@ -15,6 +17,8 @@
 #include "game/map/terrain_noise.h"
 #include "game/map/terrain_service.h"
 #include "render/frame/frame_submitter.h"
+#include "render/geom/grid_mesh.h"
+#include "render/geom/grid_surface.h"
 #include "render/ground/terrain_renderer.h"
 #include "scene/camera.h"
 
@@ -80,16 +84,6 @@ auto edge_height_at(const Game::Map::TerrainHeightMap* height_map,
   const float h1 = at(x0, z1) * (1.0F - tx) + at(x1, z1) * tx;
   return h0 * (1.0F - tz) + h1 * tz;
 }
-
-struct MountainPatchConfig {
-  QVector3D origin{0.0F, 0.0F, 0.0F};
-  QVector3D axis_u{1.0F, 0.0F, 0.0F};
-  QVector3D axis_v{0.0F, 0.0F, 1.0F};
-  int u_segments = 1;
-  int v_segments = 1;
-
-  bool seam_row = false;
-};
 
 struct BoundaryMountainConfig {
   float edge_half_width = 0.0F;
@@ -239,47 +233,9 @@ auto build_boundary_mountain_params(const Game::Map::TerrainService& terrain_ser
     biome = terrain_service.biome_settings();
   }
   const auto profiles = Game::Map::make_biome_profiles(biome);
-  TerrainChunkParams params =
-      make_terrain_chunk_params(biome,
-                                profiles.surface,
-                                profiles.climate,
-                                tile_size,
-                                biome.seed,
-                                Game::Map::TerrainType::Mountain,
-                                1.0F);
-  params.tint = clamp01(params.tint);
-  params.is_ground_plane = false;
-  return params;
+  return make_terrain_chunk_params(
+      biome, profiles.surface, profiles.climate, tile_size, biome.seed);
 }
-
-struct PositionKey {
-  std::int64_t x;
-  std::int64_t y;
-  std::int64_t z;
-  auto operator==(const PositionKey& other) const -> bool {
-    return x == other.x && y == other.y && z == other.z;
-  }
-};
-
-struct PositionKeyHash {
-  auto operator()(const PositionKey& key) const -> std::size_t {
-    std::uint64_t h = 1469598103934665603ULL;
-    for (const std::int64_t v : {key.x, key.y, key.z}) {
-      h ^= static_cast<std::uint64_t>(v);
-      h *= 1099511628211ULL;
-    }
-    return static_cast<std::size_t>(h);
-  }
-};
-
-auto position_key(const std::array<float, 3>& position) -> PositionKey {
-  const auto quantize = [](float value) -> std::int64_t {
-    return static_cast<std::int64_t>(std::llround(value * 1000.0));
-  };
-  return {quantize(position[0]), quantize(position[1]), quantize(position[2])};
-}
-
-using NormalAccumulator = std::unordered_map<PositionKey, QVector3D, PositionKeyHash>;
 
 // Spend the outer quarter of the mesh rows on distant scenery. The shared
 // world-space mapping keeps the four corner patches stitched to both sides.
@@ -290,156 +246,185 @@ auto extend_backdrop(float coordinate, float half_extent, float band) -> float {
   return coordinate + std::copysign(k_distant_ground_span * t * t, coordinate);
 }
 
-void append_patch_mesh(std::vector<Vertex>& vertices,
-                       std::vector<unsigned int>& indices,
-                       NormalAccumulator& extra_normals,
-                       const MountainPatchConfig& config,
-                       const BoundaryMountainConfig& mountain_config) {
-  if (config.u_segments <= 0 || config.v_segments <= 0) {
-    return;
-  }
+// The land around the map as one grid. The map is the hole in its middle; the innermost
+// row dips under the map's own ground, so that no gap can open between the two.
+class Backdrop {
+public:
+  using Corner = GridSurface::Corner;
+  static constexpr int k_piece = 32;
 
-  const int columns = config.u_segments + 1;
-  const int rows = config.v_segments + 1;
-  const std::size_t base_index = vertices.size();
-  vertices.resize(base_index + static_cast<std::size_t>(columns * rows));
-
-  for (int v = 0; v <= config.v_segments; ++v) {
-    const float fv = static_cast<float>(v) / static_cast<float>(config.v_segments);
-    for (int u = 0; u <= config.u_segments; ++u) {
-      const float fu = static_cast<float>(u) / static_cast<float>(config.u_segments);
-      QVector3D position = config.origin + config.axis_u * fu + config.axis_v * fv;
-      position.setX(extend_backdrop(
-          position.x(), mountain_config.edge_half_width, mountain_config.band));
-      position.setZ(extend_backdrop(
-          position.z(), mountain_config.edge_half_height, mountain_config.band));
-      const BoundaryMountainSample sample =
-          sample_boundary_mountain(position.x(), position.z(), mountain_config);
-      position.setY(sample.height);
-
-      Vertex vertex{};
-      vertex.position = {position.x(), position.y(), position.z()};
-      vertex.normal = {0.0F, 1.0F, 0.0F};
-
-      vertex.tex_coord = {sample.foot, 0.0F};
-
-      const std::size_t local_index = static_cast<std::size_t>(v * columns + u);
-      vertices[base_index + local_index] = vertex;
-    }
-  }
-
-  const bool flip_winding =
-      QVector3D::crossProduct(config.axis_v, config.axis_u).y() < 0.0F;
-
-  for (int v = 0; v < config.v_segments; ++v) {
-    for (int u = 0; u < config.u_segments; ++u) {
-      const auto a = static_cast<unsigned int>(
-          base_index + static_cast<std::size_t>(v * columns + u));
-      const unsigned int b = a + 1U;
-      const unsigned int c = a + static_cast<unsigned int>(columns);
-      const unsigned int d = c + 1U;
-
-      if (flip_winding) {
-        indices.insert(indices.end(), {a, b, c, b, d, c});
+  explicit Backdrop(const BoundaryMountainConfig& config)
+      : m_config(config)
+      , m_across(side_segments(config.edge_half_width, config.tile_size))
+      , m_down(side_segments(config.edge_half_height, config.tile_size))
+      , m_places_x(places(config.edge_half_width, m_across))
+      , m_places_z(places(config.edge_half_height, m_down))
+      , m_values(m_places_x.size() * m_places_z.size()) {
+    for_each_corner([this](const Corner& corner, SurfaceValues& values) {
+      const auto [x, z] = place_of(corner);
+      if (is_under_the_map(corner)) {
+        values = {edge_height_at(m_config.height_map, x, z), 1.0F};
       } else {
-        indices.insert(indices.end(), {a, c, b, b, c, d});
+        const auto sample = sample_boundary_mountain(x, z, m_config);
+        values = {sample.height, sample.foot};
+      }
+    });
+    turn_normals();
+    for_each_corner([this](const Corner& corner, SurfaceValues& values) {
+      if (is_under_the_map(corner)) {
+        values[k_height] -= k_dip_tiles * m_config.tile_size;
+      }
+    });
+  }
+
+  [[nodiscard]] auto mesh() const -> std::unique_ptr<Mesh> {
+    GridSurface surface(columns(), rows(), k_piece);
+    surface.leave_out({k_depth + 1, k_depth + 1},
+                      {k_depth + m_across - 1, k_depth + m_down - 1});
+    surface.find_corners([this](const GridSurface::Triangle& triangle) {
+      return strays_from_grid(
+          triangle,
+          1,
+          [this](const Corner& corner) { return place_of(corner); },
+          [this](const Corner& corner) -> const SurfaceValues& {
+            return m_values[index_of(corner)];
+          },
+          unseen_from_the_map(triangle));
+    });
+    return make_grid_mesh(surface, columns(), rows(), [this](const Corner& corner) {
+      const SurfaceValues& values = m_values[index_of(corner)];
+      const auto [x, z] = place_of(corner);
+      Vertex vertex{};
+      vertex.position = {x, values[k_height], z};
+      vertex.normal = {values[k_normal], values[k_normal + 1U], values[k_normal + 2U]};
+      vertex.tex_coord = {values[k_foot], 0.0F};
+      return vertex;
+    });
+  }
+
+private:
+  static constexpr int k_depth = k_mountain_depth_segments;
+  static constexpr float k_dip_tiles = 0.3F;
+  static constexpr std::size_t k_height = 0;
+  static constexpr std::size_t k_foot = 1;
+  static constexpr std::size_t k_normal = 2;
+
+  [[nodiscard]] static auto side_segments(float half_extent, float tile_size) -> int {
+    const float step = tile_size * k_mountain_edge_step_tiles;
+    return std::clamp(
+        static_cast<int>(std::ceil(std::max(half_extent * 2.0F, step) / step)),
+        k_mountain_min_side_segments,
+        k_mountain_max_side_segments);
+  }
+
+  // Where the columns or the rows of the grid are, from one end to the other.
+  [[nodiscard]] auto places(float half_extent, int side) const -> std::vector<float> {
+    std::vector<float> places;
+    const auto depth = static_cast<float>(k_depth);
+    for (int i = -k_depth; i <= side + k_depth; ++i) {
+      const float along =
+          static_cast<float>(std::clamp(i, 0, side)) / static_cast<float>(side);
+      const float beyond =
+          static_cast<float>(std::min(i, 0) + std::max(i - side, 0)) / depth;
+      places.push_back(
+          extend_backdrop(half_extent * (along * 2.0F - 1.0F) + beyond * m_config.band,
+                          half_extent,
+                          m_config.band));
+    }
+    return places;
+  }
+
+  [[nodiscard]] auto columns() const -> int {
+    return static_cast<int>(m_places_x.size());
+  }
+  [[nodiscard]] auto rows() const -> int { return static_cast<int>(m_places_z.size()); }
+
+  [[nodiscard]] auto index_of(const Corner& corner) const -> std::size_t {
+    return (static_cast<std::size_t>(corner.row) * m_places_x.size()) +
+           static_cast<std::size_t>(corner.column);
+  }
+
+  [[nodiscard]] auto place_of(const Corner& corner) const -> std::array<float, 2> {
+    return {m_places_x[static_cast<std::size_t>(corner.column)],
+            m_places_z[static_cast<std::size_t>(corner.row)]};
+  }
+
+  // How many steps a corner lies inside the map's border; negative outside of it.
+  [[nodiscard]] auto steps_inside(const Corner& corner) const -> int {
+    return std::min({corner.column - k_depth,
+                     k_depth + m_across - corner.column,
+                     corner.row - k_depth,
+                     k_depth + m_down - corner.row});
+  }
+  [[nodiscard]] auto is_under_the_map(const Corner& corner) const -> bool {
+    return steps_inside(corner) > 0;
+  }
+
+  // Every corner that is drawn.
+  template <typename Visit>
+  void for_each_corner(const Visit& visit) {
+    for (int row = 0; row < rows(); ++row) {
+      for (int column = 0; column < columns(); ++column) {
+        const Corner corner{column, row};
+        if (steps_inside(corner) > 1) {
+          column = columns() - 1 - column;
+        } else {
+          visit(corner, m_values[index_of(corner)]);
+        }
       }
     }
   }
 
-  if (!config.seam_row) {
-    return;
-  }
-
-  const QVector3D inward =
-      -config.axis_v / static_cast<float>(std::max(config.v_segments, 1));
-  std::vector<QVector3D> inner(static_cast<std::size_t>(columns));
-  for (int u = 0; u <= config.u_segments; ++u) {
-    const float fu = static_cast<float>(u) / static_cast<float>(config.u_segments);
-    QVector3D position = config.origin + config.axis_u * fu + inward;
-    position.setY(
-        edge_height_at(mountain_config.height_map, position.x(), position.z()));
-    inner[static_cast<std::size_t>(u)] = position;
-  }
-  const auto seam_position = [&](int u) {
-    const Vertex& vertex = vertices[base_index + static_cast<std::size_t>(u)];
-    return QVector3D(vertex.position[0], vertex.position[1], vertex.position[2]);
-  };
-  for (int u = 0; u < config.u_segments; ++u) {
-    const QVector3D s0 = seam_position(u);
-    const QVector3D s1 = seam_position(u + 1);
-    const QVector3D i0 = inner[static_cast<std::size_t>(u)];
-    const QVector3D i1 = inner[static_cast<std::size_t>(u + 1)];
-    QVector3D n0 = QVector3D::crossProduct(s1 - s0, i0 - s0);
-    QVector3D n1 = QVector3D::crossProduct(i0 - s1, i1 - s1);
-    if (n0.y() < 0.0F) {
-      n0 = -n0;
+  // A corner faces the way the squares around it face, large ones above all.
+  void turn_normals() {
+    std::vector<QVector3D> sums(m_values.size());
+    const auto point = [this](const Corner& corner) {
+      const auto [x, z] = place_of(corner);
+      return QVector3D(x, m_values[index_of(corner)][k_height], z);
+    };
+    for (int row = 0; row + 1 < rows(); ++row) {
+      for (int column = 0; column + 1 < columns(); ++column) {
+        const Corner corner{column, row};
+        const Corner across{column + 1, row};
+        const Corner below{column, row + 1};
+        const Corner opposite{column + 1, row + 1};
+        if (std::min(steps_inside(corner), steps_inside(opposite)) > 0) {
+          continue;
+        }
+        const QVector3D faces = QVector3D::crossProduct(
+            point(below) - point(across), point(opposite) - point(corner));
+        for (const Corner& of : {corner, across, below, opposite}) {
+          sums[index_of(of)] += faces;
+        }
+      }
     }
-    if (n1.y() < 0.0F) {
-      n1 = -n1;
-    }
-    for (const QVector3D& corner : {s0, s1}) {
-      extra_normals[position_key({corner.x(), corner.y(), corner.z()})] += n0 + n1;
-    }
-  }
-}
-
-void compute_vertex_normals(std::vector<Vertex>& vertices,
-                            const std::vector<unsigned int>& indices,
-                            const NormalAccumulator& extra_normals) {
-  NormalAccumulator accumulated = extra_normals;
-  accumulated.reserve(vertices.size());
-
-  for (std::size_t i = 0; i + 2 < indices.size(); i += 3) {
-    const unsigned int ia = indices[i];
-    const unsigned int ib = indices[i + 1];
-    const unsigned int ic = indices[i + 2];
-    if (ia >= vertices.size() || ib >= vertices.size() || ic >= vertices.size()) {
-      continue;
-    }
-
-    const QVector3D a(
-        vertices[ia].position[0], vertices[ia].position[1], vertices[ia].position[2]);
-    const QVector3D b(
-        vertices[ib].position[0], vertices[ib].position[1], vertices[ib].position[2]);
-    const QVector3D c(
-        vertices[ic].position[0], vertices[ic].position[1], vertices[ic].position[2]);
-    QVector3D normal = QVector3D::crossProduct(b - a, c - a);
-    if (normal.lengthSquared() <= 0.0F) {
-      continue;
-    }
-    if (normal.y() < 0.0F) {
-      normal = -normal;
-    }
-    for (const unsigned int index : {ia, ib, ic}) {
-      accumulated[position_key(vertices[index].position)] += normal;
+    for (std::size_t i = 0; i < sums.size(); ++i) {
+      const QVector3D normal = sums[i].normalized();
+      for (int axis = 0; axis < 3; ++axis) {
+        m_values[i][k_normal + static_cast<std::size_t>(axis)] = normal[axis];
+      }
     }
   }
 
-  for (Vertex& vertex : vertices) {
-    QVector3D normal(0.0F, 1.0F, 0.0F);
-    const auto found = accumulated.find(position_key(vertex.position));
-    if (found != accumulated.end() && found->second.lengthSquared() > 0.0F) {
-      normal = found->second.normalized();
+  // Nobody gets closer to this land than the border of the map, so a triangle may be
+  // the further off the further out it is: by a third of a pixel, as seen from there.
+  [[nodiscard]] auto
+  unseen_from_the_map(const GridSurface::Triangle& triangle) const -> SurfaceValues {
+    float distance = std::numeric_limits<float>::max();
+    for (const Corner& corner : triangle) {
+      const auto [x, z] = place_of(corner);
+      distance = std::min(distance, distance_outside_map(x, z, m_config));
     }
-    vertex.normal = {normal.x(), normal.y(), normal.z()};
-  }
-}
-
-auto compute_geometry_signature(const std::vector<Vertex>& vertices) -> std::uint64_t {
-  std::uint64_t signature = 1469598103934665603ULL;
-  constexpr std::uint64_t k_prime = 1099511628211ULL;
-
-  for (const Vertex& vertex : vertices) {
-    const PositionKey key = position_key(vertex.position);
-    for (const std::int64_t v : {key.x, key.y, key.z}) {
-      signature ^= static_cast<std::uint64_t>(v);
-      signature *= k_prime;
-    }
+    return {0.002F + distance * 0.0003F, 0.015F, 0.01F, 0.01F, 0.01F, 1.0F, 1.0F, 1.0F};
   }
 
-  return signature;
-}
+  const BoundaryMountainConfig& m_config;
+  int m_across;
+  int m_down;
+  std::vector<float> m_places_x;
+  std::vector<float> m_places_z;
+  std::vector<SurfaceValues> m_values;
+};
 
 } // namespace
 
@@ -450,15 +435,20 @@ void MapBoundaryFogRenderer::configure(int width, int height, float tile_size) {
   build_mountains();
 }
 
+void MapBoundaryFogRenderer::for_each_mesh(const MeshVisitor& visit) const {
+  if (m_mesh != nullptr) {
+    visit(*m_mesh);
+  }
+}
+
 void MapBoundaryFogRenderer::submit(FrameSubmitter& renderer,
                                     const DrawResources* resources) {
-  if (resources == nullptr || m_mountain_indices.empty()) {
+  if (resources == nullptr || m_mesh == nullptr) {
     return;
   }
 
-  ensure_mountain_mesh();
   TerrainSurfaceCmd cmd;
-  cmd.mesh = m_mountain_mesh.get();
+  cmd.mesh = m_mesh.get();
   cmd.model = k_identity_matrix;
   cmd.params = build_boundary_mountain_params(world().terrain_or_empty(), m_tile_size);
   cmd.visibility = renderer.visibility_mask();
@@ -469,87 +459,22 @@ void MapBoundaryFogRenderer::submit(FrameSubmitter& renderer,
 }
 
 void MapBoundaryFogRenderer::build_mountains() {
-  m_mountain_vertices.clear();
-  m_mountain_indices.clear();
-  m_mountain_geometry_signature = 0U;
-  m_mountain_min_height = 0.0F;
-  m_mountain_max_height = 0.0F;
-  m_mountain_mesh.reset();
-
+  m_mesh.reset();
   if (m_width <= 0 || m_height <= 0) {
     return;
   }
 
-  const float edge_half_w = (static_cast<float>(m_width) * 0.5F - 0.5F) * m_tile_size;
-  const float edge_half_h = (static_cast<float>(m_height) * 0.5F - 0.5F) * m_tile_size;
-  const float edge_width_world = edge_half_w * 2.0F;
-  const float edge_height_world = edge_half_h * 2.0F;
-  const float band = k_mountain_outer_tiles * m_tile_size;
-  const float foothill = k_foothill_tiles * m_tile_size;
-  const float peak = k_mountain_peak_tiles * m_tile_size;
-
-  const float edge_step = m_tile_size * k_mountain_edge_step_tiles;
-  const int side_x_segments = std::clamp(
-      static_cast<int>(std::ceil(std::max(edge_width_world, edge_step) / edge_step)),
-      k_mountain_min_side_segments,
-      k_mountain_max_side_segments);
-  const int side_z_segments = std::clamp(
-      static_cast<int>(std::ceil(std::max(edge_height_world, edge_step) / edge_step)),
-      k_mountain_min_side_segments,
-      k_mountain_max_side_segments);
   const auto& terrain = world().terrain_or_empty();
   const BoundaryMountainConfig mountain_config{
-      edge_half_w,
-      edge_half_h,
-      foothill,
-      band,
-      m_tile_size,
-      peak,
-      resolve_mountain_noise_settings(terrain, m_width, m_height),
-      terrain.is_initialized() ? terrain.get_height_map() : nullptr};
-
-  NormalAccumulator extra_normals;
-
-  const QVector3D north_west(-edge_half_w, 0.0F, -edge_half_h);
-  const QVector3D along_x(edge_width_world, 0.0F, 0.0F);
-  const QVector3D along_z(0.0F, 0.0F, edge_height_world);
-  const QVector3D outward_x(band, 0.0F, 0.0F);
-  const QVector3D outward_z(0.0F, 0.0F, band);
-  constexpr int k_depth = k_mountain_depth_segments;
-  const std::array<MountainPatchConfig, 8> patches = {{
-      {north_west, along_x, -outward_z, side_x_segments, k_depth, true},
-      {north_west + along_z, along_x, outward_z, side_x_segments, k_depth, true},
-      {north_west, along_z, -outward_x, side_z_segments, k_depth, true},
-      {north_west + along_x, along_z, outward_x, side_z_segments, k_depth, true},
-      {north_west, -outward_x, -outward_z, k_depth, k_depth, false},
-      {north_west + along_z, -outward_x, outward_z, k_depth, k_depth, false},
-      {north_west + along_x, outward_x, -outward_z, k_depth, k_depth, false},
-      {north_west + along_x + along_z, outward_x, outward_z, k_depth, k_depth, false},
-  }};
-  for (const MountainPatchConfig& patch : patches) {
-    append_patch_mesh(
-        m_mountain_vertices, m_mountain_indices, extra_normals, patch, mountain_config);
-  }
-
-  compute_vertex_normals(m_mountain_vertices, m_mountain_indices, extra_normals);
-  if (!m_mountain_vertices.empty()) {
-    m_mountain_min_height = m_mountain_vertices.front().position[1];
-    m_mountain_max_height = m_mountain_min_height;
-    for (const Vertex& vertex : m_mountain_vertices) {
-      m_mountain_min_height = std::min(m_mountain_min_height, vertex.position[1]);
-      m_mountain_max_height = std::max(m_mountain_max_height, vertex.position[1]);
-    }
-  }
-  m_mountain_geometry_signature = compute_geometry_signature(m_mountain_vertices);
-}
-
-void MapBoundaryFogRenderer::ensure_mountain_mesh() {
-  if ((m_mountain_mesh != nullptr) || m_mountain_indices.empty() ||
-      m_mountain_vertices.empty()) {
-    return;
-  }
-
-  m_mountain_mesh = std::make_unique<Mesh>(m_mountain_vertices, m_mountain_indices);
+      .edge_half_width = (static_cast<float>(m_width) * 0.5F - 0.5F) * m_tile_size,
+      .edge_half_height = (static_cast<float>(m_height) * 0.5F - 0.5F) * m_tile_size,
+      .foothill = k_foothill_tiles * m_tile_size,
+      .band = k_mountain_outer_tiles * m_tile_size,
+      .tile_size = m_tile_size,
+      .peak = k_mountain_peak_tiles * m_tile_size,
+      .noise_settings = resolve_mountain_noise_settings(terrain, m_width, m_height),
+      .height_map = terrain.is_initialized() ? terrain.get_height_map() : nullptr};
+  m_mesh = Backdrop(mountain_config).mesh();
 }
 
 } // namespace Render::GL

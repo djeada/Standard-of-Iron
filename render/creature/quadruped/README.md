@@ -5,10 +5,10 @@ Horse and elephant now share the same high-level flow:
 1. **Authoring:** each species defines a `SpeciesManifest` with:
     - topology from `skeleton_factory`
     - whole-mesh node graphs from `mesh_graph`
-    - clip metadata for BPAT/BPSM baking
+    - clip metadata for BPAT baking
 2. **Build time:** `tools/bpat_baker` walks the manifest and writes:
     - `*.bpat` animation palettes
-    - `*_minimal.bpsm` snapshot meshes
+    - `*_full.bprm` and `*_minimal.bprm` meshes
 3. **Runtime:** prepare code only resolves:
     - current animation state
     - clip phase

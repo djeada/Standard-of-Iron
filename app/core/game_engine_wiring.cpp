@@ -233,7 +233,7 @@ void GameEngine::wire_world_services() {
   m_minimap_manager = std::make_unique<MinimapManager>();
   m_visibility_coordinator =
       std::make_unique<VisibilityCoordinator>(m_session->visibility());
-  m_visibility_coordinator->set_presenters(m_fog.get(), m_minimap_manager.get());
+  m_visibility_coordinator->set_minimap(m_minimap_manager.get());
 
   m_input_handler = std::make_unique<InputCommandHandler>(m_world,
                                                           m_selection_controller.get(),
@@ -496,7 +496,10 @@ void GameEngine::wire_event_subscriptions() {
                                       .view_model = m_minimap_view_model.get(),
                                       .world = m_world,
                                       .session = m_session.get(),
-                                      .local_owner_id = &m_runtime.local_owner_id});
+                                      .local_owner_id = &m_runtime.local_owner_id,
+                                      .objective = [this] {
+                                        return m_mission->stages().active_target();
+                                      }});
 }
 
 void GameEngine::route_combat_hit(const Engine::Core::CombatHitEvent& event) {

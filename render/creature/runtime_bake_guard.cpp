@@ -82,8 +82,6 @@ auto runtime_bake_operation_name(RuntimeBakeOperation operation) -> std::string_
   switch (operation) {
   case RuntimeBakeOperation::RiggedMeshBake:
     return "rigged_mesh_bake";
-  case RuntimeBakeOperation::SnapshotMeshBake:
-    return "snapshot_mesh_bake";
   case RuntimeBakeOperation::SkinUboUpload:
     return "skin_ubo_upload";
   case RuntimeBakeOperation::CreatureSubmitMiss:

@@ -38,13 +38,6 @@ enum class WagonPace : std::uint8_t {
   Hurry,
 };
 
-enum class JumpOffer : std::uint8_t {
-  None,
-  Climb,
-  Vault,
-  Leap,
-};
-
 class CommanderComponent {
 public:
   CommanderComponent() = default;
@@ -164,13 +157,21 @@ public:
   float vanguard_rush_cooldown_remaining{0.0F};
   float second_wind_cooldown_remaining{0.0F};
   bool jump_active{false};
-  float jump_phase{0.0F};
   float jump_height_offset{0.0F};
   float airborne_velocity{0.0F};
-  // What the jump key would do from where he stands and looks. Worked out each tick.
-  JumpOffer jump_offer{JumpOffer::None};
+  // In the air, how far his feet are above whatever will catch them.
+  float air_clearance{0.0F};
+  // How long he still takes up the weight of his last landing.
+  float landing_left{0.0F};
+  // Whether there is a wall, an obstacle or a gap before him that a jump takes him
+  // up or over, or one at his back to jump to. Worked out each tick.
+  bool jump_offered{false};
+
   WagonPace wagon_pace{WagonPace::Walk};
   bool dodge_active{false};
+  // The roll he comes out of a long drop with. It runs on the dodge's phase and
+  // direction but saves him from nothing.
+  bool tumbling{false};
   float dodge_phase{0.0F};
   float dodge_dir_x{0.0F};
   float dodge_dir_z{1.0F};
@@ -483,6 +484,11 @@ public:
       : remaining(duration) {}
   float remaining;
   StaggerTier tier{StaggerTier::LightFlinch};
+
+  // Struck out of his stance, not just made to blink.
+  [[nodiscard]] auto off_balance() const noexcept -> bool {
+    return remaining > 0.0F && tier != StaggerTier::LightFlinch;
+  }
 };
 
 class PoiseComponent {
@@ -536,15 +542,11 @@ public:
     bool obstructed{false};
 
     bool pressing{false};
-  };
-
-  struct PressTenure {
-    EntityID entity_id{0};
-    float started_at{0.0F};
+    // Reading of `pressure_clock` at which he was let through.
+    float pressing_since{0.0F};
   };
 
   std::vector<Slot> engagement_slots;
-  float ring_radius{5.0F};
 
   float pressure_clock{0.0F};
   FightContext fight_context{FightContext::None};
@@ -552,8 +554,6 @@ public:
   // Reading of `pressure_clock` from which the next swing at the commander
   // may begin.
   float swing_ready_at{0.0F};
-
-  std::vector<PressTenure> press_tenure;
 
   [[nodiscard]] auto pressing_count() const noexcept -> int {
     int pressing = 0;
@@ -563,23 +563,25 @@ public:
     return pressing;
   }
 
-  [[nodiscard]] auto is_pressing(EntityID entity_id) const noexcept -> bool {
+  // His place in the ring, if he is in it.
+  [[nodiscard]] auto slot_of(EntityID entity_id) const noexcept -> const Slot* {
     for (auto const& slot : engagement_slots) {
       if (slot.entity_id == entity_id) {
-        return slot.pressing;
+        return &slot;
       }
     }
-    return false;
+    return nullptr;
+  }
+
+  [[nodiscard]] auto is_pressing(EntityID entity_id) const noexcept -> bool {
+    auto const* slot = slot_of(entity_id);
+    return slot != nullptr && slot->pressing;
   }
 
   // True for a fighter in the ring who is not let through to press.
   [[nodiscard]] auto holds_back(EntityID entity_id) const noexcept -> bool {
-    for (auto const& slot : engagement_slots) {
-      if (slot.entity_id == entity_id) {
-        return !slot.pressing;
-      }
-    }
-    return false;
+    auto const* slot = slot_of(entity_id);
+    return slot != nullptr && !slot->pressing;
   }
 
   // Asks leave to begin a swing at the commander. Only a fighter the ring lets

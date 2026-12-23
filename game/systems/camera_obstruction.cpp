@@ -20,10 +20,26 @@
 #include "game/map/map_definition.h"
 #include "game/map/terrain_service.h"
 #include "game/util/planar_math.h"
+#include "rigid_bodies.h"
 
 namespace Game::Systems {
 
 namespace {
+
+// What the lens does about a thing in its way.
+enum class Yields : std::uint8_t {
+  // Draws in before it.
+  DrawsIn,
+  // Lets it cross the view, and slides round it: the trunk of a tree.
+  GoesRound,
+  // Looks over it: a cart, a statue, a boulder. Drawing in before one beside the
+  // commander would put the lens in his head.
+  LooksOver,
+};
+
+// How tall the things are that the lens looks over. A tent, a ruin and a house
+// are taller.
+constexpr float k_look_over_height = 2.40F;
 
 struct PropOccluder {
   float x{0.0F};
@@ -34,7 +50,7 @@ struct PropOccluder {
   float half_z{0.0F};
   float top_y{0.0F};
   float bounding_radius{0.0F};
-  bool stem{false};
+  Yields lens{Yields::DrawsIn};
   const BuildingFootprint* roof{nullptr};
 
   // Under an arcade the lens has the open walk, not the roof above it, but
@@ -99,7 +115,9 @@ public:
             occluder.half_z = half_z;
             occluder.top_y = base + rise;
             occluder.bounding_radius = std::hypot(half_x, half_z);
-            occluder.stem = stem;
+            occluder.lens = stem                         ? Yields::GoesRound
+                            : rise <= k_look_over_height ? Yields::LooksOver
+                                                         : Yields::DrawsIn;
             m_max_bounding_radius =
                 std::max(m_max_bounding_radius, occluder.bounding_radius);
             m_occluders.push_back(occluder);
@@ -277,21 +295,23 @@ auto prop_entry_fraction(const PropOccluder& occluder,
   return std::clamp(t_enter, 0.0F, 1.0F);
 }
 
-struct LocalPoint {
-  float x{0.0F};
-  float z{0.0F};
-};
+template <typename Box>
+auto to_local(const Box& box, const QVector3D& point) -> PlanarPoint {
+  float const offset_x = point.x() - box.x;
+  float const offset_z = point.z() - box.z;
+  return {.x = (box.cosine * offset_x) + (box.sine * offset_z),
+          .z = (-box.sine * offset_x) + (box.cosine * offset_z)};
+}
 
-auto to_local(const PropOccluder& occluder, const QVector3D& point) -> LocalPoint {
-  float const offset_x = point.x() - occluder.x;
-  float const offset_z = point.z() - occluder.z;
-  return {.x = (occluder.cosine * offset_x) + (occluder.sine * offset_z),
-          .z = (-occluder.sine * offset_x) + (occluder.cosine * offset_z)};
+// 1 up to `from`, 0 from `to` on, and no corner in between.
+auto falling_from_one(float value, float from, float to) -> float {
+  float const t = std::clamp((value - from) / (to - from), 0.0F, 1.0F);
+  return 1.0F - (t * t * (3.0F - (2.0F * t)));
 }
 
 auto overlaps(const PropOccluder& occluder,
               const QVector3D& point,
-              const LocalPoint& local,
+              const PlanarPoint& local,
               float radius) -> bool {
   return point.y() <= occluder.height_at(point, true) &&
          std::abs(local.x) < occluder.half_x + radius &&
@@ -365,7 +385,7 @@ void for_each_building_top(const CameraObstructionField& field,
           return;
         }
         if (building.roof.eave > 0.0F) {
-          auto const body = body_box_of(building);
+          auto const body = walls_of(building);
           fn(PropOccluder{.x = body.center_x,
                           .z = body.center_z,
                           .cosine = body.cosine,
@@ -483,39 +503,58 @@ auto camera_boom_clear_fraction(const CameraObstructionField& field,
       std::min(pivot.z(), eye.z()),
       std::max(pivot.z(), eye.z()),
       [&](const PropOccluder& occluder) {
-        if (occluder.stem || occluder.top_y <= field.see_over_below_y) {
-          return;
+        if (occluder.lens == Yields::DrawsIn) {
+          clear =
+              std::min(clear, prop_entry_fraction(occluder, pivot, eye, field.radius));
         }
-        clear =
-            std::min(clear, prop_entry_fraction(occluder, pivot, eye, field.radius));
       });
   return std::max(clear, 0.0F);
 }
 
-auto camera_see_over_top_under(const CameraObstructionField& field,
-                               const QVector3D& pivot,
-                               const QVector3D& eye) -> std::optional<float> {
-  std::optional<float> top;
+auto camera_look_over_rise(const CameraObstructionField& field,
+                           const QVector3D& pivot,
+                           const QVector3D& eye) -> float {
+  constexpr float k_clearance = 0.30F;
+  // The eye begins to rise this far before the boom touches the body.
+  constexpr float k_approach = 1.1F;
+  // What stands against his chest is before him, not between him and the lens.
+  constexpr float k_behind_him = 0.7F;
+  // Nothing is gained by rising part of the way up a siege tower.
+  constexpr float k_worth_rising = 2.0F;
+  constexpr float k_too_high = 2.6F;
+
+  QVector3D const boom = eye - pivot;
+  float const length = std::hypot(boom.x(), boom.z());
+  QVector3D const start =
+      pivot + (boom * std::min(0.5F, k_behind_him / std::max(length, 1.0e-4F)));
+  float rise = 0.0F;
+  auto const look_over = [&](const auto& box) {
+    float const gap = segment_box_gap(to_local(box, start),
+                                      to_local(box, eye),
+                                      box.half_x + field.radius,
+                                      box.half_z + field.radius);
+    float const needed = box.top_y + k_clearance - eye.y();
+    rise = std::max(rise,
+                    needed * falling_from_one(gap, 0.0F, k_approach) *
+                        falling_from_one(needed, k_worth_rising, k_too_high));
+  };
+  for (auto const& body : solid_bodies_near(field.world, start, eye, k_approach)) {
+    look_over(body);
+  }
   if (!has_building_heights(field)) {
-    return top;
+    return rise;
   }
   prop_occluders(*field.terrain)
-      .for_each_near(std::min(pivot.x(), eye.x()),
-                     std::max(pivot.x(), eye.x()),
-                     std::min(pivot.z(), eye.z()),
-                     std::max(pivot.z(), eye.z()),
+      .for_each_near(std::min(start.x(), eye.x()) - k_approach,
+                     std::max(start.x(), eye.x()) + k_approach,
+                     std::min(start.z(), eye.z()) - k_approach,
+                     std::max(start.z(), eye.z()) + k_approach,
                      [&](const PropOccluder& occluder) {
-                       if (occluder.stem || occluder.top_y > field.see_over_below_y) {
-                         return;
-                       }
-                       PropOccluder footprint = occluder;
-                       footprint.top_y = std::numeric_limits<float>::max();
-                       if (prop_entry_fraction(footprint, pivot, eye, field.radius) <
-                           1.0F) {
-                         top = std::max(top.value_or(occluder.top_y), occluder.top_y);
+                       if (occluder.lens == Yields::LooksOver) {
+                         look_over(occluder);
                        }
                      });
-  return top;
+  return rise;
 }
 
 auto camera_body_clearance(const CameraObstructionField& field,
@@ -528,11 +567,11 @@ auto camera_body_clearance(const CameraObstructionField& field,
   }
 
   auto measure = [&](const PropOccluder& occluder) {
-    if (point.y() > occluder.height_at(point, true) ||
-        (occluder.roof == nullptr && occluder.top_y <= field.see_over_below_y)) {
+    if (occluder.lens != Yields::DrawsIn ||
+        point.y() > occluder.height_at(point, true)) {
       return;
     }
-    LocalPoint const local = to_local(occluder, point);
+    PlanarPoint const local = to_local(occluder, point);
     float const gap_x = std::abs(local.x) - occluder.half_x;
     float const gap_z = std::abs(local.z) - occluder.half_z;
     float distance = 0.0F;
@@ -556,8 +595,8 @@ auto camera_depenetrated_point(const CameraObstructionField& field,
   QVector3D resolved = point;
   bool const height_limited = has_building_heights(field);
   auto push_out = [&](const PropOccluder& occluder) {
-    LocalPoint local = to_local(occluder, resolved);
-    if ((occluder.roof == nullptr && occluder.top_y <= field.see_over_below_y) ||
+    PlanarPoint local = to_local(occluder, resolved);
+    if (occluder.lens != Yields::DrawsIn ||
         !overlaps(occluder, resolved, local, field.radius)) {
       return;
     }
@@ -597,6 +636,36 @@ auto camera_depenetrated_point(const CameraObstructionField& field,
     }
   }
   return resolved;
+}
+
+auto camera_round_trunks(const CameraObstructionField& field,
+                         const QVector3D& point) -> QVector3D {
+  QVector3D aside = point;
+  if (!has_building_heights(field)) {
+    return aside;
+  }
+  auto const go_round = [&](const PropOccluder& trunk) {
+    float const dx = aside.x() - trunk.x;
+    float const dz = aside.z() - trunk.z;
+    float const away = planar_length(dx, dz);
+    float const nearest = std::max(trunk.half_x, trunk.half_z) + field.radius;
+    if (trunk.lens != Yields::GoesRound || aside.y() > trunk.top_y || away <= 0.0F ||
+        away >= 2.0F * nearest) {
+      return;
+    }
+    // From twice as far off, where it moves nothing, it closes in to the trunk itself.
+    float const kept = nearest + (away * away / (4.0F * nearest));
+    aside.setX(trunk.x + (dx * kept / away));
+    aside.setZ(trunk.z + (dz * kept / away));
+  };
+  constexpr float k_reach = 1.5F;
+  prop_occluders(*field.terrain)
+      .for_each_near(point.x() - k_reach,
+                     point.x() + k_reach,
+                     point.z() - k_reach,
+                     point.z() + k_reach,
+                     go_round);
+  return aside;
 }
 
 } // namespace Game::Systems

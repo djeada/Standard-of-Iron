@@ -154,8 +154,6 @@ TEST(ArchetypeRegistry, BaselineAnimationManifestPreservesHumanoidMappings) {
   EXPECT_EQ(registry.clip_variant_count(ArchetypeRegistry::k_humanoid_base,
                                         AnimationStateId::Idle),
             6U);
-  EXPECT_FALSE(
-      registry.is_snapshot(ArchetypeRegistry::k_humanoid_base, AnimationStateId::Walk));
   EXPECT_EQ(
       registry.bpat_clip(ArchetypeRegistry::k_rider_base,
                          AnimationStateId::RidingBowShot),
@@ -515,7 +513,6 @@ TEST(CreatureRenderBatch, MovingCombatHumanoidKeepsMovementRequest) {
   EXPECT_EQ(req.archetype, ArchetypeRegistry::k_humanoid_base);
   EXPECT_EQ(req.state, AnimationStateId::Walk);
   EXPECT_FLOAT_EQ(req.phase, anim.gait.cycle_phase);
-  EXPECT_FALSE(ArchetypeRegistry::instance().is_snapshot(req.archetype, req.state));
 }
 
 TEST(CreatureRenderBatch, AllPoseVariantTableCannotChangeMovingStateByArchetype) {
@@ -553,7 +550,6 @@ TEST(CreatureRenderBatch, AllPoseVariantTableCannotChangeMovingStateByArchetype)
   EXPECT_EQ(req.archetype, override_archetype);
   EXPECT_EQ(req.state, AnimationStateId::Run);
   EXPECT_FLOAT_EQ(req.phase, anim.gait.cycle_phase);
-  EXPECT_FALSE(ArchetypeRegistry::instance().is_snapshot(req.archetype, req.state));
 }
 
 TEST(CreatureRenderBatch, HumanoidWearParamsPropagateToRequests) {
@@ -592,9 +588,9 @@ TEST(CreatureRenderBatch, BlinksAreIndividualAndRespectScriptedExpressions) {
   output.instance_index = 1U;
   add_humanoid(batch, output, pose, variant, anim);
   output.instance_index = 0U;
-  anim.inputs.has_showcase_clip = true;
+  anim.inputs.body_clip = Animation::k_humanoid_gesture_first_clip;
   add_humanoid(batch, output, pose, variant, anim);
-  anim.inputs.has_showcase_clip = false;
+  anim.inputs.body_clip = Animation::k_unmapped_clip;
   anim.inputs.is_dead = true;
   anim.inputs.time += 1.0F;
   add_humanoid(batch, output, pose, variant, anim);
@@ -645,9 +641,9 @@ TEST(CreatureRenderBatch, ExpressionsFollowCombatAndYieldToTheShowcase) {
   anim.inputs.hit_reaction_progress = 0.14F;
   anim.inputs.hit_reaction_intensity = 1.0F;
   submit();
-  anim.inputs.has_showcase_clip = true;
+  anim.inputs.body_clip = Animation::k_humanoid_gesture_first_clip;
   submit();
-  anim.inputs.has_showcase_clip = false;
+  anim.inputs.body_clip = Animation::k_unmapped_clip;
   output.lod = CreatureLOD::Minimal;
   submit();
   auto const rows = batch.requests();

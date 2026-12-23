@@ -1049,18 +1049,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Jad</translation>
     </message>
     <message>
-        <source>Only a spear commander can fight with this.</source>
-        <translation>Tylko dowódca z włócznią może tym walczyć.</translation>
-    </message>
-    <message>
-        <source>Only a commander who carries a bow can draw this.</source>
-        <translation>Tylko dowódca noszący łuk może go napiąć.</translation>
-    </message>
-    <message>
-        <source>Only a sword commander can fight with this.</source>
-        <translation>Tylko dowódca z mieczem może tym walczyć.</translation>
-    </message>
-    <message>
         <source>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</source>
         <translation>Podpala trafionego na %1 s, spalając %2% ciosu co %3 s.</translation>
     </message>
@@ -15182,16 +15170,8 @@ Prawy przycisk anuluje.</translation>
         <translation>Unik</translation>
     </message>
     <message>
-        <source>Let go while climbing.</source>
-        <translation>Puść się podczas wspinaczki.</translation>
-    </message>
-    <message>
         <source>Jump</source>
         <translation>Skok</translation>
-    </message>
-    <message>
-        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
-        <translation>Rusz w stronę niskiej przeszkody, aby ją przeskoczyć, lub w stronę krawędzi, aby się podciągnąć.</translation>
     </message>
     <message>
         <source>Heavy attack</source>
@@ -15444,6 +15424,14 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>Point the compass at another shrine or post on the night watch.</source>
         <translation>Skieruj kompas na inną kapliczkę lub posterunek podczas nocnej warty.</translation>
+    </message>
+    <message>
+        <source>Leaps clear of a blow, or off the wall he is climbing.</source>
+        <translation>Odskakuje przed ciosem albo zeskakuje ze ściany, po której się wspina.</translation>
+    </message>
+    <message>
+        <source>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</source>
+        <translation>Wspina się na mury, przeskakuje niskie przeszkody i rozpadliny. Przytrzymany w biegu, pokonuje je po kolei.</translation>
     </message>
 </context>
 <context>
@@ -16149,10 +16137,6 @@ Prawy przycisk anuluje.</translation>
         <translation>Enter zakłada · Del, prawy przycisk lub ✕ wyrzuca · [%1] podnosi z ziemi</translation>
     </message>
     <message>
-        <source>Added to pack · %1</source>
-        <translation>Dodano do plecaka · %1</translation>
-    </message>
-    <message>
         <source>Equipment</source>
         <translation>Ekwipunek</translation>
     </message>
@@ -16177,8 +16161,8 @@ Prawy przycisk anuluje.</translation>
         <translation>Strzałki — wybór · Enter — nauka za 1 pkt</translation>
     </message>
     <message>
-        <source>Arrows select · Enter buys a weapon for your pack</source>
-        <translation>Strzałki — wybór · Enter — zakup broni do plecaka</translation>
+        <source>Arrows select · Enter buys, then puts a weapon in hand</source>
+        <translation>Strzałki — wybór · Enter — kupuje, a potem bierze broń do ręki</translation>
     </message>
 </context>
 <context>
@@ -16383,18 +16367,6 @@ Prawy przycisk anuluje.</translation>
         <translation>Sprint</translation>
     </message>
     <message>
-        <source>Hold %1</source>
-        <translation>Przytrzymaj %1</translation>
-    </message>
-    <message>
-        <source>Steer away to jump off</source>
-        <translation>Skieruj się od ściany, by odskoczyć</translation>
-    </message>
-    <message>
-        <source>Let go</source>
-        <translation>Puść się</translation>
-    </message>
-    <message>
         <source>%1 m</source>
         <translation>%1 m</translation>
     </message>
@@ -16427,20 +16399,12 @@ Prawy przycisk anuluje.</translation>
         <translation>+%1 PD</translation>
     </message>
     <message>
-        <source>Climb</source>
-        <translation>Wespnij się</translation>
-    </message>
-    <message>
-        <source>Vault</source>
-        <translation>Przeskocz</translation>
-    </message>
-    <message>
-        <source>Run and leap across</source>
-        <translation>Rozbiegnij się i przeskocz</translation>
-    </message>
-    <message>
         <source>Camp smoke</source>
         <translation>Dym z obozu</translation>
+    </message>
+    <message>
+        <source>Jump</source>
+        <translation>Skok</translation>
     </message>
 </context>
 <context>
@@ -16512,6 +16476,22 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>You are not hurt</source>
         <translation>Nie masz ran</translation>
+    </message>
+    <message>
+        <source>Learned · %1</source>
+        <translation>Opanowano · %1</translation>
+    </message>
+    <message>
+        <source>Bought · %1</source>
+        <translation>Kupiono · %1</translation>
+    </message>
+    <message>
+        <source>In hand</source>
+        <translation>W ręce</translation>
+    </message>
+    <message>
+        <source>Equip</source>
+        <translation>Weź</translation>
     </message>
 </context>
 <context>

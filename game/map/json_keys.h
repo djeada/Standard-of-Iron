@@ -9,6 +9,7 @@ inline constexpr const char* MAX_TROOPS_PER_PLAYER = "max_troops_per_player";
 inline constexpr const char* GRID = "grid";
 inline constexpr const char* BIOME = "biome";
 inline constexpr const char* GROUND_TYPE = "ground_type";
+inline constexpr const char* HERITAGE = "heritage";
 inline constexpr const char* CAMERA = "camera";
 inline constexpr const char* SPAWNS = "spawns";
 inline constexpr const char* STRUCTURES = "structures";

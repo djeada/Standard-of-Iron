@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QVector2D>
 #include <QVector3D>
 
 #include <algorithm>
@@ -32,6 +33,11 @@ struct SpatialChunk {
   bool all_accepted = false;
   QVector3D center;
   float radius = 0.0F;
+  // The land the instances stand on, and the stamp it bore when they were last sorted
+  // into those that may be shown and those that may not.
+  QVector2D land_min;
+  QVector2D land_max;
+  std::uint64_t land_stamp = 0;
 };
 
 template <typename Instance, typename Params>
@@ -47,6 +53,7 @@ struct FilteredRendererState {
   std::vector<SpatialChunk<Instance>> spatial_chunks;
   std::vector<std::unique_ptr<Render::GL::InstanceBlock>> retired_blocks;
   std::uint64_t cached_visibility_version = 0;
+  std::uint64_t cached_land_stamp = 0;
   bool visibility_dirty = true;
   SyncStats last_sync_stats{};
 
@@ -76,6 +83,7 @@ struct FilteredRendererState {
     instance_count = 0;
     instances_dirty = false;
     cached_visibility_version = 0;
+    cached_land_stamp = 0;
     visibility_dirty = true;
     last_sync_stats = {};
   }
@@ -175,6 +183,9 @@ void rebuild_spatial_partition(std::vector<Instance>& instances,
     }
     chunk.center = (min + max) * 0.5F;
     chunk.radius = (max - chunk.center).length() + k_chunk_bounds_padding;
+    chunk.land_min = {min.x(), min.z()};
+    chunk.land_max = {max.x(), max.z()};
+    chunk.land_stamp = 0;
     chunk.accepted.assign(chunk.count, 0U);
     chunk.visible_count = 0;
     chunk.all_accepted = false;
@@ -283,6 +294,18 @@ auto sync_filtered_state(FilteredRendererState<Instance, Params>& state,
     return static_cast<std::uint32_t>(state.instance_count);
   }
 
+  const bool remembered = memory_mode == ScatterMemoryMode::Remembered;
+  // What may be shown of remembered land changes only as more of it is found out. An
+  // army on the move changes what is in sight ten times a second, and going through
+  // every blade of grass each time made those frames half as long again.
+  const std::uint64_t land_stamp =
+      remembered && snapshot != nullptr ? snapshot->newest_land_stamp : 0U;
+  const bool sorted_before = !structure_dirty && !state.visibility_dirty;
+  if (sorted_before && land_stamp != 0U && land_stamp == state.cached_land_stamp) {
+    state.cached_visibility_version = version;
+    return static_cast<std::uint32_t>(state.instance_count);
+  }
+
   ++state.last_sync_stats.visibility_rebuilds;
   if (structure_dirty) {
     rebuild_spatial_partition(state.instances,
@@ -291,7 +314,6 @@ auto sync_filtered_state(FilteredRendererState<Instance, Params>& state,
                               &state.retired_blocks);
   }
 
-  const bool remembered = memory_mode == ScatterMemoryMode::Remembered;
   const auto accepts = [snapshot, remembered](float world_x, float world_z) -> bool {
     if (snapshot == nullptr) {
       return true;
@@ -313,6 +335,18 @@ auto sync_filtered_state(FilteredRendererState<Instance, Params>& state,
       total_visible += chunk.visible_count;
       continue;
     }
+
+    const std::uint64_t chunk_stamp =
+        land_stamp != 0U ? snapshot->land_stamp_within(chunk.land_min.x(),
+                                                       chunk.land_min.y(),
+                                                       chunk.land_max.x(),
+                                                       chunk.land_max.y())
+                         : 0U;
+    if (sorted_before && chunk_stamp != 0U && chunk_stamp == chunk.land_stamp) {
+      total_visible += chunk.visible_count;
+      continue;
+    }
+    chunk.land_stamp = chunk_stamp;
 
     ++state.last_sync_stats.chunks_rescanned;
     const bool changed = refresh_chunk_acceptance(
@@ -354,6 +388,7 @@ auto sync_filtered_state(FilteredRendererState<Instance, Params>& state,
   state.instances_dirty = false;
   state.visibility_dirty = false;
   state.cached_visibility_version = version;
+  state.cached_land_stamp = land_stamp;
   return static_cast<std::uint32_t>(state.instance_count);
 }
 

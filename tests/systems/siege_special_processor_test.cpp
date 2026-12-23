@@ -294,7 +294,6 @@ TEST_F(SiegeSpecialProcessorTest, TargetUnitRetaliatesAgainstAttackingDefenseTow
   MovementTestAccess::set_target_x(*movement, 30.0F);
   MovementTestAccess::set_target_y(*movement, 0.0F);
   intent->kind = PlayerOrderIntentKind::ManualMove;
-  intent->suppress_opportunistic_combat = true;
 
   update(0.1F);
   resolve_projectiles();
@@ -303,7 +302,6 @@ TEST_F(SiegeSpecialProcessorTest, TargetUnitRetaliatesAgainstAttackingDefenseTow
   ASSERT_NE(attack_target, nullptr);
   EXPECT_EQ(attack_target->target_id, tower->get_id());
   EXPECT_TRUE(attack_target->should_chase);
-  EXPECT_FALSE(intent->suppress_opportunistic_combat);
   EXPECT_EQ(intent->kind, PlayerOrderIntentKind::None);
 }
 
@@ -411,7 +409,6 @@ TEST_F(SiegeSpecialProcessorTest, SquadAlertReachesAnAllyUnderAManualMoveOrder) 
   MovementTestAccess::set_has_target(*ally_move, true);
   MovementTestAccess::set_target_x(*ally_move, 50.0F);
   ally_intent->kind = PlayerOrderIntentKind::ManualMove;
-  ally_intent->suppress_opportunistic_combat = true;
   auto* attacker = make_enemy(6.0F, 0.0F, 0.0F, 1);
 
   Combat::deal_damage(world.get(), defender, 15, attacker->get_id());

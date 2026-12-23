@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "game/commander/commander_heading.h"
+#include "game/util/planar_math.h"
 
 namespace Game::Commander {
 
@@ -19,7 +20,7 @@ auto turn_toward(float& body_yaw, float view_yaw, float step) -> bool {
   if (step <= 0.0F) {
     return false;
   }
-  float const offset = signed_angle_delta(view_yaw, body_yaw);
+  float const offset = Game::Systems::signed_yaw_delta(body_yaw, view_yaw);
   if (std::abs(offset) <= step) {
     body_yaw = view_yaw;
     return true;

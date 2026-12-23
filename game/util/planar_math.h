@@ -41,6 +41,13 @@ struct PlanarPoint {
   float z{0.0F};
 };
 
+// The way a body turned to `yaw_degrees` faces.
+[[nodiscard]] inline auto
+direction_from_yaw_degrees(float yaw_degrees) noexcept -> PlanarPoint {
+  float const yaw = yaw_degrees * std::numbers::pi_v<float> / 180.0F;
+  return {.x = std::sin(yaw), .z = std::cos(yaw)};
+}
+
 struct SegmentSpan {
   float enter{0.0F};
   float exit{1.0F};
@@ -90,6 +97,37 @@ segment_box_entry(PlanarPoint from, PlanarPoint to, float half_x, float half_z) 
     return std::nullopt;
   }
   return span->enter;
+}
+
+// The shortest way between a segment and a box round the origin, 0 where they meet.
+[[nodiscard]] inline auto segment_box_gap(PlanarPoint from,
+                                          PlanarPoint to,
+                                          float half_x,
+                                          float half_z) noexcept -> float {
+  float const dx = to.x - from.x;
+  float const dz = to.z - from.z;
+  if (segment_box_span(from.x, from.z, dx, dz, half_x, half_z).has_value()) {
+    return 0.0F;
+  }
+  auto const from_box = [half_x, half_z](PlanarPoint point) {
+    return planar_length(std::max(std::abs(point.x) - half_x, 0.0F),
+                         std::max(std::abs(point.z) - half_z, 0.0F));
+  };
+  float gap = std::min(from_box(from), from_box(to));
+  float const length_sq = std::max((dx * dx) + (dz * dz), 1.0e-12F);
+  for (PlanarPoint const corner : {PlanarPoint{-half_x, -half_z},
+                                   PlanarPoint{-half_x, half_z},
+                                   PlanarPoint{half_x, -half_z},
+                                   PlanarPoint{half_x, half_z}}) {
+    float const along = std::clamp(
+        (((corner.x - from.x) * dx) + ((corner.z - from.z) * dz)) / length_sq,
+        0.0F,
+        1.0F);
+    gap = std::min(gap,
+                   planar_length(from.x + (along * dx) - corner.x,
+                                 from.z + (along * dz) - corner.z));
+  }
+  return gap;
 }
 
 template <typename Usable>

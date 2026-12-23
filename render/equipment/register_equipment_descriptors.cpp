@@ -36,7 +36,6 @@
 #include "render/equipment/weapons/shield_carthage.h"
 #include "render/equipment/weapons/shield_renderer.h"
 #include "render/equipment/weapons/spear_renderer.h"
-#include "render/equipment/weapons/sword_carthage.h"
 #include "render/equipment/weapons/sword_renderer.h"
 
 namespace Render::GL::EquipmentRegistration {

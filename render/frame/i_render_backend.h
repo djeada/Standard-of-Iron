@@ -83,11 +83,6 @@ public:
   [[nodiscard]] virtual auto
   frame_tracker() const -> const Render::FrameTimeTracker* = 0;
 
-  // The depth-only program the scene uses for troop contact shadows.
-  [[nodiscard]] virtual auto contact_shadow_shader() const noexcept -> Shader* {
-    return nullptr;
-  }
-
   // Lighting and atmosphere the backend applies to every lit pipeline.
   virtual void
   apply_environment_lighting(const Render::EnvironmentLightingState& /*lighting*/) {}
@@ -101,9 +96,22 @@ public:
   virtual void set_mist_volumes(const std::vector<Render::MistVolume>& /*volumes*/) {}
   virtual void set_ground_fog(const Render::GroundFogSettings& /*fog*/) noexcept {}
 
+  // Returns once the graphics card is no more than one frame behind. To be called
+  // before a frame reads the world or the mouse, so that it shows them as they are
+  // after the wait.
+  virtual void wait_for_graphics_card() {}
+  // To be called when all of a frame has been handed over, whatever drew it.
+  virtual void frame_handed_over() {}
+
   // Counters from the last execute(), or null when the backend keeps none.
   [[nodiscard]] virtual auto playback_stats() const noexcept -> const PlaybackStats* {
     return nullptr;
+  }
+
+  // Whether frames behind the loading screen still have programs to try out. May be
+  // asked on any thread.
+  [[nodiscard]] virtual auto has_cold_programs() const noexcept -> bool {
+    return false;
   }
 
   // Upload ahead of time, so the first frame that draws these does not stall.

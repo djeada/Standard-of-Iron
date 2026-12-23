@@ -91,19 +91,6 @@ struct HumanoidLocomotionSample {
   HumanoidLocomotionPersistentState persistent{};
 };
 
-struct HumanoidLocomotionActionOverrideInputs {
-  bool commander_jump_active{false};
-};
-
-struct HumanoidLocomotionActionOverrideSample {
-  bool active{false};
-  HumanoidMotionState state{HumanoidMotionState::Idle};
-  float move_speed{0.0F};
-  float normalized_speed{0.0F};
-  bool has_target{false};
-  bool airborne{false};
-};
-
 struct HumanoidLocomotionVariationInputs {
   bool has_locomotion{false};
   bool running{false};
@@ -195,6 +182,8 @@ struct HumanoidLocomotionPoseSample {
   PoseVec3 foot_r{};
   float foot_pitch_l{0.0F};
   float foot_pitch_r{0.0F};
+  // How far knees and toes turn from the way the chest faces, in radians.
+  float stride_yaw{0.0F};
   PoseVec3 pelvis_delta{};
   PoseVec3 hip_l_delta{};
   PoseVec3 hip_r_delta{};
@@ -220,10 +209,6 @@ struct HumanoidLocomotionPoseSample {
 
 [[nodiscard]] auto resolve_humanoid_locomotion_sample(
     const HumanoidLocomotionInputs& inputs) noexcept -> HumanoidLocomotionSample;
-
-[[nodiscard]] auto resolve_humanoid_locomotion_action_override(
-    const HumanoidLocomotionActionOverrideInputs& inputs) noexcept
-    -> HumanoidLocomotionActionOverrideSample;
 
 [[nodiscard]] auto resolve_humanoid_locomotion_variation(
     const HumanoidLocomotionVariationInputs& inputs) noexcept

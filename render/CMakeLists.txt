@@ -28,6 +28,14 @@ target_link_libraries(
     PUBLIC Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui
 )
 
+add_library(soi_mesh_packs STATIC ${RENDER_MESH_PACK_SOURCES})
+target_include_directories(soi_mesh_packs PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(
+    soi_mesh_packs
+    PUBLIC Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui animation_core
+    PRIVATE soi_meshoptimizer
+)
+
 add_library(
     render_gl
     STATIC
@@ -56,6 +64,7 @@ target_link_libraries(
         engine_core
         animation_core
         scene_core
+        soi_mesh_packs
         soi_software_raster
     PRIVATE soi_meshoptimizer
 )
@@ -77,6 +86,21 @@ add_library(
 )
 target_include_directories(creature_bake PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(creature_bake PUBLIC render_gl)
+
+# The sculptor behind the carved props. The game never links it: it loads what
+# tools/prop_baker made with it.
+include(${CMAKE_CURRENT_SOURCE_DIR}/sources_sculpt.cmake)
+add_library(prop_sculptor STATIC ${RENDER_SCULPT_SOURCES})
+target_include_directories(prop_sculptor PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
+target_link_libraries(
+    prop_sculptor
+    PUBLIC Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui
+    PRIVATE soi_meshoptimizer
+)
+# Carving evaluates a field millions of times, so it is optimised in every build.
+if(NOT MSVC)
+    target_compile_options(prop_sculptor PRIVATE -O2 -fno-math-errno -fno-trapping-math)
+endif()
 
 # Optimization flags for render hot paths. Distribution builds must not use
 # -march=native: that would make the artifact depend on the CI runner's CPU.

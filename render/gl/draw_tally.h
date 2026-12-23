@@ -4,6 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "render/gl/render_state.h"
+#include "render/gl/shader.h"
+
 namespace Render::GL {
 
 struct DrawTally {
@@ -36,9 +39,10 @@ struct DrawTally {
   }
 };
 
-inline void tally_draw(std::size_t index_count,
-                       std::size_t instance_count = 1) noexcept {
+// Goes with every glDraw* call; scripts/check-render-state.py insists on it.
+inline void tally_draw(std::size_t index_count, std::size_t instance_count = 1) {
   DrawTally::instance().note(index_count, instance_count);
+  Shader::note_draw(render_state().is_enabled(GL_BLEND));
 }
 
 } // namespace Render::GL

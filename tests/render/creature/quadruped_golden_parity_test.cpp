@@ -4,13 +4,16 @@
 #include <QVector3D>
 #include <QVector4D>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <gtest/gtest.h>
 #include <locale>
+#include <ranges>
 #include <sstream>
 #include <string>
 #include <system_error>
@@ -31,6 +34,7 @@
 #include "render/creature/elephant/prepare.h"
 #include "render/creature/elephant/runtime/motion_sample.h"
 #include "render/creature/elephant/schema/attachment_schema.h"
+#include "render/creature/gpu/creature_mesh_library.h"
 #include "render/creature/horse/horse_motion.h"
 #include "render/creature/horse/horse_renderer_base.h"
 #include "render/creature/horse/prepare.h"
@@ -66,6 +70,25 @@ auto fnv1a(std::uint64_t hash, const void* data, std::size_t bytes) -> std::uint
   return hash;
 }
 
+// The order the recording was made in: the triangles whose corners all follow a single
+// bone go first.
+auto rigid_first(const Render::GL::RiggedMesh& mesh) -> std::vector<std::uint32_t> {
+  const auto& vertices = mesh.get_vertices();
+  auto triangles = std::vector<std::array<std::uint32_t, 3>>(mesh.index_count() / 3U);
+  std::memcpy(triangles.data(),
+              mesh.get_indices().data(),
+              triangles.size() * sizeof(triangles[0]));
+  std::ranges::stable_partition(triangles, [&](const auto& triangle) {
+    return std::ranges::all_of(triangle, [&](std::uint32_t index) {
+      return vertices[index].bone_weights ==
+             std::array<float, 4>{1.0F, 0.0F, 0.0F, 0.0F};
+    });
+  });
+  std::vector<std::uint32_t> indices(triangles.size() * 3U);
+  std::memcpy(indices.data(), triangles.data(), indices.size() * sizeof(std::uint32_t));
+  return indices;
+}
+
 auto mesh_topology_hash(const Render::GL::RiggedMesh* mesh) -> std::uint64_t {
   if (mesh == nullptr) {
     return 0U;
@@ -75,7 +98,8 @@ auto mesh_topology_hash(const Render::GL::RiggedMesh* mesh) -> std::uint64_t {
   const auto index_count = static_cast<std::uint64_t>(mesh->index_count());
   hash = fnv1a(hash, &vertex_count, sizeof(vertex_count));
   hash = fnv1a(hash, &index_count, sizeof(index_count));
-  hash = fnv1a(hash, mesh->get_indices().data(), mesh->get_indices().size() * 4U);
+  const auto indices = rigid_first(*mesh);
+  hash = fnv1a(hash, indices.data(), indices.size() * 4U);
   return hash;
 }
 
@@ -142,10 +166,18 @@ public:
   }
 
   void rigged(const Render::GL::RiggedCreatureCmd& cmd) override {
+    if (cmd.worn != nullptr) {
+      record_rigged(cmd, cmd.worn);
+    }
+    record_rigged(cmd, cmd.mesh);
+  }
+
+  void record_rigged(const Render::GL::RiggedCreatureCmd& cmd,
+                     const Render::GL::RiggedMesh* mesh) {
     RiggedRecord record;
-    record.topology = mesh_topology_hash(cmd.mesh);
-    record.binding = mesh_binding_hash(cmd.mesh);
-    record.weights = mesh_weight_moments(cmd.mesh);
+    record.topology = mesh_topology_hash(mesh);
+    record.binding = mesh_binding_hash(mesh);
+    record.weights = mesh_weight_moments(mesh);
     record.bone_count = cmd.bone_count;
     record.role_color_count = cmd.role_color_count;
     record.color = cmd.color;
@@ -661,8 +693,12 @@ auto tolerance_for(const std::string& kind) -> float {
 TEST(QuadrupedGoldenParity, PipelineMatchesRecordedGolden) {
   ScopedFlatTerrain const terrain;
 
+  // As they come out of the game's own code, and not as they were packed.
+  auto& packed_meshes = Render::GL::CreatureMeshLibrary::instance();
+  packed_meshes.start_empty();
   std::ostringstream produced;
   write_golden(produced);
+  packed_meshes.clear();
 
   if (std::getenv("SOI_WRITE_QUADRUPED_GOLDEN") != nullptr) {
     std::ofstream file(k_golden_path, std::ios::trunc);

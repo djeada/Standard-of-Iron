@@ -2582,7 +2582,7 @@ TEST_F(CombatModeTest, SoldiersNeitherPauseNorTurnAWarElephant) {
 
   Game::Systems::Combat::deal_damage(world.get(), elephant, 5, soldier->get_id());
 
-  EXPECT_FALSE(combat_state->is_hit_paused)
+  EXPECT_FALSE(combat_state->is_hit_paused())
       << "a crowd of blows made every stomp stutter";
   EXPECT_FALSE(elephant_transform->has_desired_yaw)
       << "the elephant keeps facing its own target, not each attacker";
@@ -2606,18 +2606,18 @@ TEST_F(CombatModeTest, HitPauseUsesPerUnitCombatAnimationConstant) {
 
   Game::Systems::Combat::deal_damage(world.get(), target, 5, attacker->get_id());
 
-  EXPECT_TRUE(combat_state->is_hit_paused);
+  EXPECT_TRUE(combat_state->is_hit_paused());
   EXPECT_FLOAT_EQ(combat_state->hit_pause_remaining,
                   CombatStateComponent::k_combat_animation_hit_pause_duration);
 
   Game::Systems::Combat::process_combat_state(
       world.get(), CombatStateComponent::k_combat_animation_hit_pause_duration * 0.5F);
-  EXPECT_TRUE(combat_state->is_hit_paused);
+  EXPECT_TRUE(combat_state->is_hit_paused());
   EXPECT_FLOAT_EQ(combat_state->state_time, 0.25F);
 
   Game::Systems::Combat::process_combat_state(
       world.get(), CombatStateComponent::k_combat_animation_hit_pause_duration * 0.5F);
-  EXPECT_FALSE(combat_state->is_hit_paused);
+  EXPECT_FALSE(combat_state->is_hit_paused());
   EXPECT_FLOAT_EQ(combat_state->hit_pause_remaining, 0.0F);
 
   Game::Systems::Combat::process_combat_state(world.get(), 0.1F);
@@ -3567,7 +3567,7 @@ TEST_F(CombatModeTest, ABurnTakesHealthWithoutLandingLikeABlow) {
   EXPECT_LT(victim->get_component<UnitComponent>()->health, 100);
   EXPECT_GE(ticks, 3);
   EXPECT_EQ(blows, 0) << "a burn was announced as a weapon hit";
-  EXPECT_FALSE(swing->is_hit_paused) << "a burn stopped the victim's own swing";
+  EXPECT_FALSE(swing->is_hit_paused()) << "a burn stopped the victim's own swing";
   auto const* feedback = victim->get_component<Engine::Core::HitFeedbackComponent>();
   EXPECT_TRUE(feedback == nullptr || !feedback->is_reacting);
 }
@@ -3779,7 +3779,6 @@ auto begin_commander_strike(Entity* commander,
   combat_state->animation_state = CombatAnimationState::Strike;
   combat_state->state_time = 0.0F;
   combat_state->state_duration = 0.01F;
-  combat_state->damage_dealt_this_swing = false;
   auto* action = commander->add_component<RpgCommanderActionComponent>();
   action->active_target_id = locked_target_id;
   return combat_state;
@@ -3901,24 +3900,34 @@ TEST_F(CombatModeTest, CommanderStrikeAdvancesAuthoredActionEvents) {
       action_seconds(Game::Systems::CombatActions::CombatActionId::RpgSwordSlashLeft,
                      0.026F));
 
-  EXPECT_TRUE(action->action_active);
-  EXPECT_TRUE(action->weapon_trace_active);
-  EXPECT_TRUE(action->last_event_valid);
-  EXPECT_EQ(action->last_event_type,
-            static_cast<std::uint8_t>(
-                Game::Systems::CombatActions::CombatActionEventType::WeaponTraceStart));
+  auto const& slash = *Game::Systems::CombatActions::find_combat_action_definition(
+      Game::Systems::CombatActions::CombatActionId::RpgSwordSlashLeft);
+  EXPECT_EQ(Game::Systems::CombatActions::last_event(*action, slash),
+            Game::Systems::CombatActions::CombatActionEventType::WeaponTraceStart);
 
   Game::Systems::Combat::process_combat_state(
       world.get(),
       action_seconds(Game::Systems::CombatActions::CombatActionId::RpgSwordSlashLeft,
                      0.234F));
 
-  EXPECT_FALSE(action->action_active);
-  EXPECT_FALSE(action->weapon_trace_active);
-  EXPECT_TRUE(action->last_event_valid);
-  EXPECT_EQ(action->last_event_type,
-            static_cast<std::uint8_t>(
-                Game::Systems::CombatActions::CombatActionEventType::WeaponTraceEnd));
+  EXPECT_EQ(Game::Systems::CombatActions::last_event(*action, slash),
+            Game::Systems::CombatActions::CombatActionEventType::WeaponTraceEnd);
+}
+
+TEST_F(CombatModeTest, ABlowTakenStallsARivalsSwingButNeverThePlayers) {
+  for (bool const player : {true, false}) {
+    auto* commander = make_fpv_commander(*world, player ? 0.0F : 40.0F, 0.0F);
+    commander->get_component<CommanderComponent>()->fpv_controlled = player;
+    begin_commander_strike(commander, 0U)->hit_pause_remaining =
+        CombatStateComponent::k_combat_animation_hit_pause_duration;
+    auto const* action = start_authored_action_at(
+        commander,
+        Game::Systems::CombatActions::CombatActionId::RpgSwordSlashLeft,
+        0.10F);
+    float const before = action->normalized_action_time;
+    Game::Systems::Combat::process_combat_state(world.get(), 0.02F);
+    EXPECT_EQ(action->normalized_action_time > before, player);
+  }
 }
 
 TEST_F(CombatModeTest, BowActiveWindowDoesNotEnableWeaponTrace) {
@@ -3932,12 +3941,11 @@ TEST_F(CombatModeTest, BowActiveWindowDoesNotEnableWeaponTrace) {
 
   Game::Systems::Combat::process_combat_state(world.get(), 0.02F);
 
-  EXPECT_TRUE(action->action_active);
-  EXPECT_FALSE(action->weapon_trace_active);
-  EXPECT_TRUE(action->last_event_valid);
-  EXPECT_EQ(action->last_event_type,
-            static_cast<std::uint8_t>(
-                Game::Systems::CombatActions::CombatActionEventType::ActiveStart));
+  EXPECT_EQ(Game::Systems::CombatActions::last_event(
+                *action,
+                *Game::Systems::CombatActions::find_combat_action_definition(
+                    Game::Systems::CombatActions::CombatActionId::RpgBowShot)),
+            Game::Systems::CombatActions::CombatActionEventType::ActiveStart);
 }
 
 TEST_F(CombatModeTest, AuthoredActionTimelineDoesNotReadCompatibilityPhase) {
@@ -3957,7 +3965,8 @@ TEST_F(CombatModeTest, AuthoredActionTimelineDoesNotReadCompatibilityPhase) {
       action, definition->duration_seconds * 0.40F, *definition);
 
   EXPECT_NEAR(action.normalized_action_time, 0.40F, 0.0001F);
-  EXPECT_TRUE(action.weapon_trace_active);
+  EXPECT_EQ(Game::Systems::CombatActions::last_event(action, *definition),
+            Game::Systems::CombatActions::CombatActionEventType::WeaponTraceStart);
   EXPECT_FALSE(events.empty());
   EXPECT_EQ(compatibility_state.animation_state, CombatAnimationState::Idle);
 }
@@ -5625,8 +5634,6 @@ TEST_F(CombatModeTest, MountedChargeActionDealsBodyImpactDuringActiveWindow) {
 
   Game::Systems::Combat::process_combat_state(world.get(), 0.04F);
 
-  EXPECT_TRUE(action->action_active);
-  EXPECT_FALSE(action->weapon_trace_active);
   EXPECT_EQ(target->get_component<UnitComponent>()->health, 75);
   EXPECT_EQ(action->last_hit_target_id, target->get_id());
   EXPECT_EQ(action->last_damage, 25);
@@ -6578,7 +6585,6 @@ TEST_F(CombatModeTest, CommanderActionSwordTraceDealsDamageWhenBladeTouches) {
                      0.026F));
 
   EXPECT_EQ(enemy->get_component<UnitComponent>()->health, 100);
-  EXPECT_FALSE(combat_state->damage_dealt_this_swing);
   EXPECT_EQ(action->last_hit_target_id, 0U);
   EXPECT_EQ(action->hit_target_count, 0U);
 
@@ -6588,7 +6594,6 @@ TEST_F(CombatModeTest, CommanderActionSwordTraceDealsDamageWhenBladeTouches) {
                      0.077F));
 
   EXPECT_EQ(enemy->get_component<UnitComponent>()->health, 90);
-  EXPECT_TRUE(combat_state->damage_dealt_this_swing);
   EXPECT_EQ(action->last_hit_target_id, enemy->get_id());
   EXPECT_EQ(action->hit_target_count, 1U);
   EXPECT_EQ(action->hit_target_ids[0], enemy->get_id());
@@ -6719,7 +6724,6 @@ TEST_F(CombatModeTest, CommanderActionSwordTraceMissDoesNotUseImpactFallback) {
   Game::Systems::Combat::process_combat_state(world.get(), 0.24F);
 
   EXPECT_EQ(enemy->get_component<UnitComponent>()->health, 100);
-  EXPECT_FALSE(combat_state->damage_dealt_this_swing);
   EXPECT_EQ(action->last_hit_target_id, 0U);
   EXPECT_EQ(action->hit_target_count, 0U);
 }
@@ -6765,7 +6769,6 @@ TEST_F(CombatModeTest, MountedSwordActionTraceDealsDamageDuringActiveWindow) {
   Game::Systems::Combat::process_combat_state(world.get(), 0.06F);
 
   EXPECT_EQ(enemy->get_component<UnitComponent>()->health, 79);
-  EXPECT_TRUE(combat_state->damage_dealt_this_swing);
   EXPECT_EQ(action->last_hit_target_id, enemy->get_id());
   EXPECT_EQ(action->hit_target_count, 1U);
 }
@@ -6793,7 +6796,6 @@ TEST_F(CombatModeTest, MountedSpearActionTraceDealsDamageDuringActiveWindow) {
   }
 
   EXPECT_EQ(enemy->get_component<UnitComponent>()->health, 78);
-  EXPECT_TRUE(combat_state->damage_dealt_this_swing);
   EXPECT_EQ(action->last_hit_target_id, enemy->get_id());
   EXPECT_EQ(action->hit_target_count, 1U);
 }
@@ -6813,7 +6815,6 @@ TEST_F(CombatModeTest, MountedWeaponActionMissDoesNotUseBroadShapeFallback) {
   Game::Systems::Combat::process_combat_state(world.get(), 0.16F);
 
   EXPECT_EQ(sword_enemy->get_component<UnitComponent>()->health, 100);
-  EXPECT_FALSE(sword_state->damage_dealt_this_swing);
   EXPECT_EQ(sword_action->last_hit_target_id, 0U);
   EXPECT_EQ(sword_action->hit_target_count, 0U);
 
@@ -6831,7 +6832,6 @@ TEST_F(CombatModeTest, MountedWeaponActionMissDoesNotUseBroadShapeFallback) {
   Game::Systems::Combat::process_combat_state(world.get(), 0.16F);
 
   EXPECT_EQ(spear_enemy->get_component<UnitComponent>()->health, 100);
-  EXPECT_FALSE(spear_state->damage_dealt_this_swing);
   EXPECT_EQ(spear_action->last_hit_target_id, 0U);
   EXPECT_EQ(spear_action->hit_target_count, 0U);
 }
@@ -6857,7 +6857,6 @@ TEST_F(CombatModeTest, CommanderBowActionReleasesProjectileAtAuthoredEvent) {
       action_seconds(Game::Systems::CombatActions::CombatActionId::RpgBowShot, 0.057F));
 
   EXPECT_TRUE(projectile_system->projectiles().empty());
-  EXPECT_FALSE(combat_state->damage_dealt_this_swing);
 
   Game::Systems::Combat::process_combat_state(
       world.get(),
@@ -6878,7 +6877,7 @@ TEST_F(CombatModeTest, CommanderStrikeConnectsWithEnemyInSwingArcWhenLockFled) {
   auto* commander = make_fpv_commander(*world, 0.0F, 0.0F);
   auto* fled = make_enemy_soldier(*world, 0.0F, 6.0F);
   auto* in_arc = make_enemy_soldier(*world, 0.3F, 1.4F);
-  auto* combat_state = begin_commander_strike(commander, fled->get_id());
+  begin_commander_strike(commander, fled->get_id());
   auto* action = start_authored_action_at(
       commander, Game::Systems::CombatActions::CombatActionId::RpgSwordSlashLeft, 0.0F);
   ASSERT_NE(action, nullptr);
@@ -6891,7 +6890,7 @@ TEST_F(CombatModeTest, CommanderStrikeConnectsWithEnemyInSwingArcWhenLockFled) {
 
   EXPECT_EQ(fled->get_component<UnitComponent>()->health, 100);
   EXPECT_LT(in_arc->get_component<UnitComponent>()->health, 100);
-  EXPECT_TRUE(combat_state->damage_dealt_this_swing);
+  EXPECT_EQ(action->hit_target_count, 1U);
 }
 
 TEST_F(CombatModeTest, BackRankMeleeEnemyCannotStrikeFpvCommander) {

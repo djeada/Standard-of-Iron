@@ -32,23 +32,6 @@ struct SyncStats {
 
 namespace Render::GL {
 
-enum class TerrainSurfaceKind {
-  GroundPlane,
-  TerrainMesh
-};
-
-struct TerrainSurfaceShaderParams {
-  const Game::Map::BiomeSettings* biome_settings = nullptr;
-  const Game::Map::TerrainField* field = nullptr;
-  bool is_ground_plane = false;
-};
-
-struct TerrainSurfaceChunk {
-  TerrainSurfaceKind kind = TerrainSurfaceKind::GroundPlane;
-  IDrawSource* source = nullptr;
-  TerrainSurfaceShaderParams params;
-};
-
 enum class LinearFeatureKind {
   Water,
   Road,

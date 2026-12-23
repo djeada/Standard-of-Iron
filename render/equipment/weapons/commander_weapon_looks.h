@@ -11,6 +11,7 @@
 #include "render/creature/humanoid/runtime/spear_pose_utils.h"
 #include "render/creature/humanoid/runtime/sword_pose_utils.h"
 #include "render/equipment/weapons/bow_renderer.h"
+#include "render/equipment/weapons/weapon_forge.h"
 
 // The look of every weapon a commander can hold: one table, read by the code
 // that registers the weapon models and by the HUD that draws their icons, so
@@ -62,43 +63,27 @@ struct BowLook {
 [[nodiscard]] auto scythian_bow_look() -> const BowLook&;
 [[nodiscard]] auto sepulcher_bow_look() -> const BowLook&;
 
-// A weapon's outline and colours in plain numbers, for drawing it flat.
-struct CommanderWeaponShape {
+// A commander's weapon as it is forged, with the colour of each palette slot.
+// What he holds, what lies on the ground and the icon in his pack are all this.
+struct CommanderWeaponLook {
   enum class Kind : std::uint8_t {
     Sword = 0,
     Spear,
     Bow,
   };
   Kind kind = Kind::Sword;
-
-  // Sword: blade length and width, how wide the guard is, how far the blade
-  // curves, how it swells and narrows, and the pommel.
-  // Spear: overall length, shaft thickness (as width) and head length.
-  // Bow: height (as length), how deep it bends (as curve) and its recurve.
+  std::vector<const ForgedWeapon*> parts;
+  std::vector<QVector3D> colors;
+  // A sword's blade, a spear from the hand to its point, a bow's height.
   float length = 1.0F;
-  float width = 0.08F;
-  float guard_half_width = 0.0F;
-  float curve = 0.0F;
-  float mid_width_scale = 1.0F;
-  float tip_width_scale = 0.2F;
-  float taper_bias = 0.5F;
-  float pommel_radius = 0.0F;
-  float head_length = 0.0F;
-  float recurve = 1.0F;
-  bool hooked_pommel = false;
-  bool guard_spikes = false;
-
-  // The blade, spearhead or bow limbs; then the grip, shaft or string.
-  QVector3D primary;
-  QVector3D secondary;
   WeaponGlow glow = WeaponGlow::None;
   QVector3D glow_tint{1.0F, 1.0F, 1.0F};
 };
 
-// The shape of a weapon by its render id, enchanted or plain. Empty for an id
+// The look of a weapon by its render id, enchanted or plain. Empty for an id
 // that is not a commander weapon.
-[[nodiscard]] auto commander_weapon_shape(std::string_view visual_id)
-    -> std::optional<CommanderWeaponShape>;
+[[nodiscard]] auto
+commander_weapon_look(std::string_view visual_id) -> std::optional<CommanderWeaponLook>;
 
 // Every plain commander weapon id, for tests and tools.
 [[nodiscard]] auto commander_weapon_visual_ids() -> std::vector<std::string>;

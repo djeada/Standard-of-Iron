@@ -11,6 +11,7 @@
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
+#include "game/map/visibility_service.h"
 #include "render/entity/building_collapse.h"
 #include "render/entity/combat_dust_renderer.h"
 #include "render/frame/camera_visibility.h"
@@ -38,15 +39,34 @@ inline auto blood_alpha_scale(float elapsed_time, float lifetime) -> float {
   return std::clamp(remaining_time / fade_window, 0.0F, 1.0F);
 }
 
-auto commander_strike_accent(Engine::Core::Entity* commander) -> QVector3D;
+// Where an effect may be drawn: on what the camera sees and no fog hides.
+class EffectSight {
+public:
+  explicit EffectSight(const FrameSubmitter& renderer);
 
-void draw_commander_swing(
-    Render::GL::FrameSubmitter* renderer,
-    const Engine::Core::CommanderSignaturePresentationComponent::Entry& entry,
-    const QVector3D& contact,
-    const QVector3D& forward,
-    const QVector3D& accent,
-    float progress);
+  [[nodiscard]] auto reaches(float world_x,
+                             float world_z,
+                             float radius = k_visibility_check_radius) const -> bool;
+
+private:
+  CameraVisibility m_camera;
+  Game::Map::VisibilityService::SnapshotPtr m_fog;
+};
+
+// The colour of the ground when it is kicked up, and how much of it flies.
+struct GroundDustAppearance {
+  QVector3D color{0.64F, 0.54F, 0.39F};
+
+  float intensity_scale{1.0F};
+};
+
+// The light behind a commander's weapon, and the bursts where his blows landed or
+// he did.
+void render_commander_strikes(FrameSubmitter& renderer,
+                              Engine::Core::World& world,
+                              const EffectSight& sight,
+                              const GroundDustAppearance& dust,
+                              float animation_time);
 
 void render_gathered_lightning(FrameSubmitter* renderer,
                                std::uint32_t caster_id,

@@ -59,10 +59,8 @@ auto sword_colors(const void* variant_void,
          QVector3D* colors,
          std::uint32_t count,
          std::size_t max) {
-        count += Render::GL::sword_fill_role_colors(variant.palette,
-                                                    glowing_sword<ConfigFn, Glow>(),
-                                                    colors + count,
-                                                    max - count);
+        count += Render::GL::sword_fill_role_colors(
+            glowing_sword<ConfigFn, Glow>(), colors + count, max - count);
         if (ScabbardPermille <= 0 || max <= count) {
           return count;
         }
@@ -76,8 +74,8 @@ auto sword_colors(const void* variant_void,
 
 template <const SpearRenderConfig& (*ConfigFn)(), WeaponGlow Glow>
 auto build_spear(std::uint8_t base_role_byte) -> std::vector<StaticAttachmentSpec> {
-  return to_vector(Render::GL::spear_make_static_attachments(
-      glowing_spear<ConfigFn, Glow>(), base_role_byte));
+  return {Render::GL::spear_make_static_attachment(glowing_spear<ConfigFn, Glow>(),
+                                                   base_role_byte)};
 }
 
 template <const SpearRenderConfig& (*ConfigFn)(), WeaponGlow Glow>

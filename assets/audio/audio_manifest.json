@@ -3600,6 +3600,82 @@
       }
     },
     {
+      "id": "sfx.movement.climb_grip_01",
+      "path": "sfx/movement/climb_grip_01.ogg",
+      "category": "sfx",
+      "volume": 0.6,
+      "priority": 2,
+      "cooldown_ms": 60,
+      "max_instances": 6,
+      "load_policy": "startup",
+      "tags": {
+        "surface": "stone",
+        "limb": "hand",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.movement.climb_grip_02",
+      "path": "sfx/movement/climb_grip_02.ogg",
+      "category": "sfx",
+      "volume": 0.6,
+      "priority": 2,
+      "cooldown_ms": 60,
+      "max_instances": 6,
+      "load_policy": "startup",
+      "tags": {
+        "surface": "stone",
+        "limb": "hand",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.movement.climb_grip_03",
+      "path": "sfx/movement/climb_grip_03.ogg",
+      "category": "sfx",
+      "volume": 0.6,
+      "priority": 2,
+      "cooldown_ms": 60,
+      "max_instances": 6,
+      "load_policy": "startup",
+      "tags": {
+        "surface": "stone",
+        "limb": "hand",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.movement.climb_grip_04",
+      "path": "sfx/movement/climb_grip_04.ogg",
+      "category": "sfx",
+      "volume": 0.6,
+      "priority": 2,
+      "cooldown_ms": 60,
+      "max_instances": 6,
+      "load_policy": "startup",
+      "tags": {
+        "surface": "stone",
+        "limb": "hand",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
       "id": "sfx.movement.footstep_run_01",
       "path": "sfx/movement/footstep_run_01.ogg",
       "category": "sfx",
@@ -4239,6 +4315,60 @@
       },
       "provenance": {
         "origin": "Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, CU_Stick, Small, Swishes, X4', by Nicholas A. Judy; The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, MCU_Swishes, Medium Low', by Nicholas A. Judy",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.melee_swing_heavy_01",
+      "path": "sfx/combat/melee_swing_heavy_01.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 3,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "swing",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, CU_Swishes, Big, Low', by Nicholas A. Judy",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.melee_swing_heavy_02",
+      "path": "sfx/combat/melee_swing_heavy_02.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 3,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "swing",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, CU_Swishes, Big, Low', by Nicholas A. Judy",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.melee_swing_heavy_03",
+      "path": "sfx/combat/melee_swing_heavy_03.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 3,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "swing",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, CU_Swishes, Big, Low', by Nicholas A. Judy",
         "licence": "CC0 1.0"
       }
     },

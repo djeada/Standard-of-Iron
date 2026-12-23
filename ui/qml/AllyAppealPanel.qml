@@ -88,6 +88,7 @@ Column {
             objectName: "allyAppealCard"
             width: root.width
             raised: true
+            still: true
             accessibleName: card.text
             implicitHeight: cardLayout.implicitHeight + Design.Metrics.space12 * 2
 

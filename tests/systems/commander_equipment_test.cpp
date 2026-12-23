@@ -233,8 +233,6 @@ TEST_F(CommanderEquipmentTest, AnotherWeaponChangesTheNumbersAndTheLook) {
 
   const auto* falcata = catalog().find("iberian_falcata+fire");
   ASSERT_NE(falcata, nullptr);
-  ASSERT_TRUE(Equipment::can_wield(
-      world.try_get<UnitComponent>(consul->get_id())->spawn_type, *falcata));
   const auto swap = Equipment::equip(*consul, *falcata, "test/falcata");
   EXPECT_TRUE(swap.equipped);
   EXPECT_FALSE(swap.previous_item.empty()) << "the sword he held goes back to the pack";
@@ -258,7 +256,6 @@ TEST_F(CommanderEquipmentTest, ASpearOutsideTheKitGoesWithoutTheMasteryBonus) {
   const auto* spear = catalog().default_for_family(WeaponFamily::Spear);
   ASSERT_NE(spear, nullptr);
 
-  ASSERT_TRUE(Equipment::can_wield(type, *spear));
   EXPECT_EQ(Equipment::favoured_family(type), WeaponFamily::Sword);
   EXPECT_FALSE(Equipment::is_trained_with(type, WeaponFamily::Spear));
   const auto effect = Equipment::effect_for("", type, *spear);
@@ -658,6 +655,39 @@ TEST_F(CommanderMarketTest, AStreetOfStallsHasMoreThanOneKeeper) {
     faces.insert(Market::nearest(world, hero->get_id())->keeper % 5U);
   }
   EXPECT_GE(faces.size(), 4U) << "the same shopkeeper stood behind every counter";
+}
+
+TEST_F(CommanderMarketTest, AShopServesBeforeItsFrontAndNotThroughItsWall) {
+  stall->get_component<Engine::Core::BuildingComponent>()->visual_style = "portico";
+  auto const served_at = [&](float z) {
+    hero->get_component<TransformComponent>()->position = {6.0F, 0.0F, z};
+    return Market::nearest(world, hero->get_id())->in_reach;
+  };
+  EXPECT_TRUE(served_at(3.0F));
+  EXPECT_FALSE(served_at(6.0F)) << "nobody trades from across the street";
+  EXPECT_FALSE(served_at(-1.5F)) << "he was served through the wall of the shop";
+
+  // Turned about, the same shop serves the other street.
+  stall->get_component<TransformComponent>()->rotation.y = 180.0F;
+  EXPECT_TRUE(served_at(-3.0F));
+  EXPECT_FALSE(served_at(1.5F));
+}
+
+TEST_F(CommanderMarketTest, TheShopThatServesHimComesBeforeTheNearerBackOfAnother) {
+  stall->get_component<Engine::Core::BuildingComponent>()->visual_style = "portico";
+  auto* next_street = world.create_entity();
+  auto* seller = next_street->add_component<UnitComponent>();
+  seller->owner_id = k_player;
+  seller->spawn_type = Game::Units::SpawnType::Marketplace;
+  next_street->add_component<Engine::Core::BuildingComponent>()->visual_style =
+      "portico";
+  next_street->add_component<TransformComponent>(6.0F, 0.0F, 4.0F);
+
+  hero->get_component<TransformComponent>()->position = {6.0F, 0.0F, 3.4F};
+  auto const market = Market::nearest(world, hero->get_id());
+  ASSERT_TRUE(market);
+  EXPECT_EQ(market->id, stall->get_id());
+  EXPECT_TRUE(market->in_reach);
 }
 
 TEST_F(CommanderMarketTest, AFountainAndAWarehouseSellNothing) {

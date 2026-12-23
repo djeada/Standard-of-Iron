@@ -184,7 +184,6 @@ auto build_runtime_manifest(const ProfileBinding& binding)
   m.species_id = binding.species_id;
   m.bpat_file_name = binding.bpat_file_name;
 
-  m.minimal_snapshot_file_name = {};
   m.topology = &binding.creature_spec().topology;
   m.bind_palette = &bind_palette_provider;
   m.creature_spec = binding.creature_spec;

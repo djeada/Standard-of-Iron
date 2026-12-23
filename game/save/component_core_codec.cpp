@@ -178,10 +178,11 @@ void write_player_order_intent(const Entity* entity, QJsonObject& entity_obj) {
   if (const auto* intent = entity->get_component<PlayerOrderIntentComponent>()) {
     QJsonObject intent_obj;
     intent_obj["kind"] = static_cast<int>(intent->kind);
-    intent_obj["suppress_opportunistic_combat"] = intent->suppress_opportunistic_combat;
-    if (intent->has_resume_goal) {
-      intent_obj["resume_x"] = static_cast<double>(intent->resume_x);
-      intent_obj["resume_z"] = static_cast<double>(intent->resume_z);
+    if (intent->destination) {
+      intent_obj["destination"] =
+          QJsonObject{{"x", static_cast<double>(intent->destination->x)},
+                      {"z", static_cast<double>(intent->destination->z)},
+                      {"shared", intent->destination->shared}};
     }
     entity_obj["player_order_intent"] = intent_obj;
   }
@@ -193,12 +194,12 @@ void read_player_order_intent(Entity* entity, const QJsonObject& json) {
     auto* intent = entity->add_component<PlayerOrderIntentComponent>();
     intent->kind = static_cast<PlayerOrderIntentKind>(
         intent_obj["kind"].toInt(static_cast<int>(PlayerOrderIntentKind::None)));
-    intent->suppress_opportunistic_combat =
-        intent_obj["suppress_opportunistic_combat"].toBool(false);
-    intent->has_resume_goal =
-        intent_obj.contains("resume_x") && intent_obj.contains("resume_z");
-    intent->resume_x = static_cast<float>(intent_obj["resume_x"].toDouble(0.0));
-    intent->resume_z = static_cast<float>(intent_obj["resume_z"].toDouble(0.0));
+    if (intent_obj.contains("destination")) {
+      const auto destination = intent_obj["destination"].toObject();
+      intent->destination = {.x = static_cast<float>(destination["x"].toDouble()),
+                             .z = static_cast<float>(destination["z"].toDouble()),
+                             .shared = destination["shared"].toBool()};
+    }
   }
 }
 
@@ -256,6 +257,9 @@ void write_queued_moves(const Entity* entity, QJsonObject& entity_obj) {
     if (leg.attack_move) {
       leg_obj["attack_move"] = true;
     }
+    if (leg.shared) {
+      leg_obj["shared"] = true;
+    }
     legs.append(leg_obj);
   }
   entity_obj["queued_moves"] = legs;
@@ -285,7 +289,8 @@ void read_queued_moves(Entity* entity, const QJsonObject& json) {
     queued->legs.push_back({.x = static_cast<float>(leg_obj["x"].toDouble()),
                             .y = static_cast<float>(leg_obj["y"].toDouble()),
                             .z = static_cast<float>(leg_obj["z"].toDouble()),
-                            .attack_move = leg_obj["attack_move"].toBool(false)});
+                            .attack_move = leg_obj["attack_move"].toBool(false),
+                            .shared = leg_obj["shared"].toBool(false)});
   }
 }
 

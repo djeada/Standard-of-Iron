@@ -153,6 +153,8 @@ void apply_presentation_sample(
   anim.is_attacking = presentation.is_attacking;
   anim.is_melee = presentation.is_melee;
   anim.is_in_melee_lock = presentation.is_in_melee_lock;
+  anim.in_direct_fight = presentation.in_direct_fight;
+  anim.visual_movement.facing_independent_of_travel |= presentation.in_direct_fight;
   anim.combat_phase = presentation.combat_phase;
   anim.combat_phase_progress = presentation.combat_phase_progress;
   anim.melee_intent = presentation.melee_intent;
@@ -182,6 +184,7 @@ void apply_presentation_sample(
   anim.hit_reaction_kind = presentation.hit_reaction_kind;
   anim.hit_recoil_x = presentation.hit_recoil_x;
   anim.hit_recoil_z = presentation.hit_recoil_z;
+  anim.gesture_bow = presentation.gesture_bow;
   anim.attack_from_melee_lock = presentation.attack_from_melee_lock;
   anim.attack_exchange_outcome = presentation.authored_action_exchange_outcome;
   anim.is_healing = presentation.is_healing;
@@ -246,6 +249,25 @@ namespace Actions = Game::Systems::CombatActions;
              : std::lerp(k_anchor, 1.0F, (time - release) / (1.0F - release));
 }
 
+// On his way over, up or through the air a move has his whole body, unless he
+// strikes or is struck in it. Out of a landing he simply walks on.
+void apply_traversal(
+    AnimationInputs& anim,
+    const Engine::Core::CreaturePresentationComponent& presentation) noexcept {
+  using Animation::TraversalMove;
+  auto const move = presentation.traversal;
+  bool const landing = move == TraversalMove::Land;
+  anim.off_his_feet = move != TraversalMove::None && !landing;
+  anim.weapons_slung = presentation.weapons_slung;
+  bool const walks_on =
+      landing && Render::Creature::is_moving_animation(anim.movement_state);
+  if (walks_on || anim.has_body_clip() || anim.is_attacking || anim.is_hit_reacting) {
+    return;
+  }
+  anim.body_clip = Animation::humanoid_traversal_clip(move);
+  anim.body_clip_phase = presentation.traversal_phase;
+}
+
 void apply_authored_action_presentation(
     AnimationInputs& anim,
     const Engine::Core::CreaturePresentationComponent& presentation) noexcept {
@@ -308,8 +330,7 @@ void apply_persistent_stance(
     const DrawContext& ctx,
     Render::Creature::HumanoidAnimationStateComponent* humanoid_state,
     const Animation::HumanoidStanceTargets& stance,
-    float hold_enter_duration,
-    float hold_exit_duration,
+    const Engine::Core::CreaturePresentationComponent& presentation,
     AnimationInputs& anim) {
   anim.is_in_hold_mode = stance.hold;
   anim.is_exiting_hold = stance.exiting_hold;
@@ -323,7 +344,8 @@ void apply_persistent_stance(
   bool const is_active = Render::Creature::is_moving_animation(anim.movement_state) ||
                          anim.is_attacking || anim.is_constructing || anim.is_healing ||
                          anim.is_hit_reacting || anim.is_dying || anim.is_dead ||
-                         anim.is_in_hold_mode || anim.is_exiting_hold || has_guard_pose;
+                         anim.is_in_hold_mode || anim.is_exiting_hold ||
+                         anim.in_direct_fight || has_guard_pose;
 
   if (humanoid_state == nullptr) {
     anim.is_guarding = stance.guard;
@@ -357,6 +379,9 @@ void apply_persistent_stance(
     }
   }
 
+  // A rank closes its wall at its own pace. The arm of a man whom a player drives is up
+  // as soon as he says so, and one pose passes into the next as it always does.
+  bool const at_his_word = presentation.fpv_controlled;
   auto const persistent_stance = Animation::resolve_humanoid_persistent_stance_state({
       .sample_time = anim.time,
       .previous_initialized = previous_initialized,
@@ -367,12 +392,14 @@ void apply_persistent_stance(
       .previous_shell_pose_progress = previous_shell_pose_progress,
       .is_active = is_active,
       .stance = stance,
-      .guard_enter_duration = Engine::Core::Defaults::k_guard_enter_duration,
-      .guard_exit_duration = Engine::Core::Defaults::k_guard_exit_duration,
+      .guard_enter_duration =
+          at_his_word ? 0.0F : Engine::Core::Defaults::k_guard_enter_duration,
+      .guard_exit_duration =
+          at_his_word ? 0.0F : Engine::Core::Defaults::k_guard_exit_duration,
       .shell_raise_duration = Engine::Core::Defaults::k_shell_raise_duration,
       .shell_lower_duration = Engine::Core::Defaults::k_shell_lower_duration,
-      .hold_enter_duration = hold_enter_duration,
-      .hold_exit_duration = hold_exit_duration,
+      .hold_enter_duration = presentation.hold_enter_duration,
+      .hold_exit_duration = presentation.hold_exit_duration,
   });
 
   if (should_persist) {
@@ -538,25 +565,17 @@ auto sample_anim_state(const DrawContext& ctx) -> AnimationInputs {
   }
 
   if (presentation->showcase_active) {
-    auto const clip = Animation::humanoid_showcase_clip(presentation->showcase_move);
-    if (clip != Animation::k_unmapped_clip) {
-      anim.has_showcase_clip = true;
-      anim.showcase_clip = clip;
-      anim.showcase_phase = std::clamp(presentation->showcase_phase, 0.0F, 1.0F);
-    }
+    anim.body_clip = Animation::humanoid_showcase_clip(presentation->showcase_move);
+    anim.body_clip_phase = std::clamp(presentation->showcase_phase, 0.0F, 1.0F);
   }
 
   apply_authored_action_presentation(anim, *presentation);
+  apply_traversal(anim, *presentation);
   anim.simulation_owns_root_motion = presentation->fpv_controlled;
 
   auto const stance =
       resolve_stance_targets(*presentation, humanoid_state, anim, stands_for_melee);
-  apply_persistent_stance(ctx,
-                          humanoid_state,
-                          stance,
-                          presentation->hold_enter_duration,
-                          presentation->hold_exit_duration,
-                          anim);
+  apply_persistent_stance(ctx, humanoid_state, stance, *presentation, anim);
   return finalize_sample(anim);
 }
 

@@ -83,6 +83,8 @@ struct HumanoidPose {
 
   float foot_pitch_l{0.0F};
   float foot_pitch_r{0.0F};
+  // How far knees and toes turn from the way the chest faces, in radians.
+  float stride_yaw{0.0F};
 };
 
 struct VariationParams {

@@ -16,14 +16,9 @@
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/renderer_constants.h"
 #include "render/equipment/weapons/bow_renderer.h"
-#include "render/equipment/weapons/quiver_renderer.h"
 #include "render/equipment/weapons/roman_scutum.h"
 #include "render/equipment/weapons/shield_carthage.h"
 #include "render/equipment/weapons/shield_renderer.h"
-#include "render/equipment/weapons/spear_renderer.h"
-#include "render/equipment/weapons/sword_carthage.h"
-#include "render/equipment/weapons/sword_renderer.h"
-#include "render/equipment/weapons/sword_roman.h"
 #include "render/frame/palette.h"
 
 namespace {
@@ -33,23 +28,15 @@ using Render::GL::BowRenderConfig;
 using Render::GL::BowRenderer;
 using Render::GL::CarthageShieldConfig;
 using Render::GL::CarthageShieldRenderer;
-using Render::GL::CarthageSwordRenderer;
 using Render::GL::DrawContext;
 using Render::GL::EquipmentBatch;
 using Render::GL::HumanoidAnimationContext;
 using Render::GL::HumanoidPalette;
 using Render::GL::ISubmitter;
-using Render::GL::QuiverRenderConfig;
-using Render::GL::QuiverRenderer;
 using Render::GL::RomanScutumConfig;
 using Render::GL::RomanScutumRenderer;
-using Render::GL::RomanSwordRenderer;
 using Render::GL::ShieldRenderConfig;
 using Render::GL::ShieldRenderer;
-using Render::GL::SpearRenderConfig;
-using Render::GL::SpearRenderer;
-using Render::GL::SwordRenderConfig;
-using Render::GL::SwordRenderer;
 
 auto make_frames() -> BodyFrames {
   BodyFrames f{};
@@ -294,285 +281,6 @@ void run_stateless_battery(const Cfg& cfg_a, const Cfg& cfg_b) {
 
 } // namespace
 
-TEST(StatelessWeaponRenderers, SwordSubmitIsStateless) {
-  SwordRenderConfig a;
-  a.metal_color = {0.7F, 0.7F, 0.8F};
-  a.sword_length = 0.80F;
-  SwordRenderConfig b;
-  b.metal_color = {0.3F, 0.6F, 0.4F};
-  b.sword_length = 1.10F;
-  b.guard_half_width = 0.18F;
-  b.blade_curve = 0.16F;
-  b.guard_spike_length = 0.14F;
-  run_stateless_battery<SwordRenderer>(a, b);
-}
-
-TEST(StatelessWeaponRenderers, SwordUsesArchetypePath) {
-  const auto frames = make_frames();
-  const auto anim = make_anim();
-  const auto palette = make_palette();
-  const auto ctx = make_ctx();
-
-  EquipmentBatch via_submit;
-  EquipmentBatch via_render;
-  SwordRenderer::submit(SwordRenderConfig{}, ctx, frames, palette, anim, via_submit);
-  SwordRenderer renderer;
-  renderer.render(ctx, frames, palette, anim, via_render);
-
-  EXPECT_TRUE(via_submit.meshes.empty());
-  EXPECT_EQ(via_submit.archetypes.size(), 1U);
-  EXPECT_EQ(draw_count_of(via_submit), 8);
-  EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
-}
-
-TEST(StatelessWeaponRenderers, FactionSwordsUseDistinctDarkFantasyProfiles) {
-  RomanSwordRenderer roman;
-  CarthageSwordRenderer carthage;
-  const SwordRenderConfig& roman_config = roman.base_config();
-  const SwordRenderConfig& carthage_config = carthage.base_config();
-
-  EXPECT_FLOAT_EQ(roman_config.blade_curve, 0.0F);
-  EXPECT_GT(roman_config.blade_mid_width_scale, 1.25F);
-  EXPECT_EQ(roman_config.blade_back_spike_count, 0);
-  EXPECT_GT(roman_config.guard_spike_length, 0.07F);
-
-  EXPECT_GT(carthage_config.blade_curve, 0.18F);
-  EXPECT_EQ(carthage_config.blade_back_spike_count, 3);
-  EXPECT_GT(carthage_config.blade_back_spike_length, 0.08F);
-  EXPECT_GT(carthage_config.sword_length, roman_config.sword_length);
-  EXPECT_NE(carthage_config.grip_color, roman_config.grip_color);
-
-  const auto frames = make_frames();
-  const auto anim = make_anim();
-  const auto palette = make_palette();
-  const auto ctx = make_ctx();
-  EquipmentBatch roman_batch;
-  EquipmentBatch carthage_batch;
-  SwordRenderer::submit(roman_config, ctx, frames, palette, anim, roman_batch);
-  SwordRenderer::submit(carthage_config, ctx, frames, palette, anim, carthage_batch);
-  EXPECT_EQ(draw_count_of(carthage_batch), draw_count_of(roman_batch) + 3);
-  EXPECT_NE(hash_batch(roman_batch), hash_batch(carthage_batch));
-}
-
-TEST(StatelessWeaponRenderers, SwordTrailUsesArchetypePath) {
-  const auto frames = make_frames();
-  auto anim = make_anim();
-  anim.inputs.is_attacking = true;
-  anim.inputs.is_melee = true;
-  anim.inputs.time = Render::GL::SWORDSMAN_ATTACK_CYCLE_TIME * 0.40F;
-  const auto palette = make_palette();
-  const auto ctx = make_ctx();
-
-  EquipmentBatch via_submit;
-  EquipmentBatch via_render;
-  SwordRenderer::submit(SwordRenderConfig{}, ctx, frames, palette, anim, via_submit);
-  SwordRenderer renderer;
-  renderer.render(ctx, frames, palette, anim, via_render);
-
-  EXPECT_TRUE(via_submit.meshes.empty());
-  EXPECT_EQ(via_submit.archetypes.size(), 4U);
-  EXPECT_EQ(draw_count_of(via_submit), 11);
-  EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
-}
-
-TEST(StatelessWeaponRenderers, CommanderSwordAttackVariantChangesVisibleSway) {
-  const auto frames = make_frames();
-  const auto palette = make_palette();
-  const auto ctx = make_ctx();
-
-  auto anim_a = make_anim();
-  anim_a.inputs.is_attacking = true;
-  anim_a.inputs.is_melee = true;
-  anim_a.inputs.has_attack_offset = true;
-  anim_a.inputs.attack_variant = 0U;
-  anim_a.amplified_attack = true;
-  anim_a.attack_phase = 0.42F;
-
-  auto anim_b = anim_a;
-  anim_b.inputs.attack_variant = 1U;
-
-  EquipmentBatch batch_a;
-  EquipmentBatch batch_b;
-  SwordRenderer::submit(SwordRenderConfig{}, ctx, frames, palette, anim_a, batch_a);
-  SwordRenderer::submit(SwordRenderConfig{}, ctx, frames, palette, anim_b, batch_b);
-
-  EXPECT_NE(hash_batch(batch_a), hash_batch(batch_b));
-}
-
-TEST(StatelessWeaponRenderers, RpgSwordAttackUsesAuthoredGripInsteadOfVariantSway) {
-  auto frames = make_frames();
-  frames.hand_r.radius = 0.05F;
-  frames.hand_r.depth = 0.10F;
-  frames.grip_r = frames.hand_r;
-  frames.grip_r.origin += QVector3D(0.18F, 0.05F, -0.10F);
-  frames.grip_r.right = {0.0F, 0.0F, -1.0F};
-  frames.grip_r.up = {0.0F, 1.0F, 0.0F};
-  frames.grip_r.forward = {1.0F, 0.0F, 0.0F};
-  frames.grip_r.radius = 0.05F;
-  frames.grip_r.depth = 0.10F;
-
-  const auto palette = make_palette();
-  const auto ctx = make_ctx();
-
-  auto anim_a = make_anim();
-  anim_a.inputs.is_attacking = true;
-  anim_a.inputs.is_melee = true;
-  anim_a.inputs.attack_family = Engine::Core::CombatAttackFamily::Sword;
-  anim_a.inputs.has_sword_attack_animation = true;
-  anim_a.inputs.sword_attack_animation = Animation::SwordAttackAnimation::RpgThrust;
-  anim_a.inputs.has_attack_offset = true;
-  anim_a.inputs.attack_variant = 0U;
-  anim_a.amplified_attack = true;
-  anim_a.attack_phase = 0.42F;
-
-  auto anim_b = anim_a;
-  anim_b.inputs.attack_variant = 4U;
-  anim_b.inputs.finisher_attack = true;
-
-  EquipmentBatch batch_a;
-  EquipmentBatch batch_b;
-  SwordRenderer::submit(SwordRenderConfig{}, ctx, frames, palette, anim_a, batch_a);
-  SwordRenderer::submit(SwordRenderConfig{}, ctx, frames, palette, anim_b, batch_b);
-
-  EXPECT_EQ(hash_batch(batch_a), hash_batch(batch_b));
-
-  auto guard_only = anim_a;
-  guard_only.attack_phase = 0.02F;
-  EquipmentBatch guard_batch;
-  SwordRenderer::submit(
-      SwordRenderConfig{}, ctx, frames, palette, guard_only, guard_batch);
-  EXPECT_EQ(guard_batch.archetypes.size(), 1U);
-  EXPECT_GT(batch_a.archetypes.size(), guard_batch.archetypes.size());
-
-  auto moved_grip_frames = frames;
-  moved_grip_frames.grip_r.origin += QVector3D(0.0F, 0.24F, 0.0F);
-  EquipmentBatch moved_grip_batch;
-  SwordRenderer::submit(
-      SwordRenderConfig{}, ctx, moved_grip_frames, palette, anim_a, moved_grip_batch);
-  EXPECT_NE(hash_batch(batch_a), hash_batch(moved_grip_batch));
-}
-
-TEST(StatelessWeaponRenderers, RpgSwordCutDrawsATrailAcrossItsStrikeWindow) {
-  auto frames = make_frames();
-  frames.hand_r.radius = 0.05F;
-  frames.hand_r.depth = 0.10F;
-  frames.grip_r = frames.hand_r;
-  frames.grip_r.radius = 0.05F;
-  frames.grip_r.depth = 0.10F;
-
-  const auto palette = make_palette();
-  const auto ctx = make_ctx();
-
-  auto anim = make_anim();
-  anim.inputs.is_attacking = true;
-  anim.inputs.is_melee = true;
-  anim.inputs.attack_family = Engine::Core::CombatAttackFamily::Sword;
-  anim.inputs.has_sword_attack_animation = true;
-  anim.inputs.has_attack_offset = true;
-  anim.inputs.sword_attack_animation = Animation::SwordAttackAnimation::RpgSlashLeft;
-
-  auto archetype_count_at = [&](float phase) {
-    auto sampled = anim;
-    sampled.attack_phase = phase;
-    EquipmentBatch batch;
-    SwordRenderer::submit(SwordRenderConfig{}, ctx, frames, palette, sampled, batch);
-    return batch.archetypes.size();
-  };
-
-  EXPECT_EQ(archetype_count_at(0.10F), 1U);
-  EXPECT_GT(archetype_count_at(0.45F), 1U);
-  EXPECT_GT(archetype_count_at(0.60F), 1U);
-  EXPECT_EQ(archetype_count_at(0.90F), 1U);
-}
-
-TEST(StatelessWeaponRenderers, SwordPointIsAFlatTriangleNotARoundPin) {
-  const auto frames = make_frames();
-  const auto anim = make_anim();
-  const auto palette = make_palette();
-  const auto ctx = make_ctx();
-
-  auto draw_aabb = [](const Render::GL::RenderArchetypeDraw& draw) {
-    AABB box;
-    for (const auto& v : draw.mesh->get_vertices()) {
-      box.include(
-          draw.local_model.map(QVector3D{v.position[0], v.position[1], v.position[2]}));
-    }
-    return box;
-  };
-
-  const std::vector<SwordRenderConfig> configs{SwordRenderConfig{},
-                                               RomanSwordRenderer{}.base_config()};
-  for (const auto& config : configs) {
-    EquipmentBatch batch;
-    SwordRenderer::submit(config, ctx, frames, palette, anim, batch);
-    ASSERT_FALSE(batch.archetypes.empty());
-    ASSERT_NE(batch.archetypes.front().archetype, nullptr);
-
-    const Render::GL::RenderArchetypeDraw* blade = nullptr;
-    for (const auto& draw : batch.archetypes.front().archetype->lods[0].draws) {
-      if (draw.mesh && std::abs(draw_aabb(draw).mx.y() - config.sword_length) < 1e-5F) {
-        blade = &draw;
-        break;
-      }
-    }
-    ASSERT_NE(blade, nullptr);
-    AABB blade_bounds;
-    AABB apex;
-    float tip_base_y = 0.0F;
-    for (const auto& v : blade->mesh->get_vertices()) {
-      auto const& p = v.position;
-      QVector3D const pos = blade->local_model.map(QVector3D(p[0], p[1], p[2]));
-      blade_bounds.include(pos);
-      if (pos.y() < config.sword_length - 1e-5F) {
-        tip_base_y = std::max(tip_base_y, pos.y());
-      } else {
-        apex.include(pos);
-      }
-    }
-    AABB tip_base;
-    for (const auto& v : blade->mesh->get_vertices()) {
-      auto const& p = v.position;
-      QVector3D const pos = blade->local_model.map(QVector3D(p[0], p[1], p[2]));
-      if (std::abs(pos.y() - tip_base_y) < 1e-5F) {
-        tip_base.include(pos);
-      }
-    }
-    float const point_width = tip_base.mx.x() - tip_base.mn.x();
-    EXPECT_GT(tip_base_y, config.sword_length * 0.50F);
-    EXPECT_GT(point_width, (blade_bounds.mx.x() - blade_bounds.mn.x()) * 0.70F);
-    EXPECT_LT(tip_base.mx.z() - tip_base.mn.z(), point_width * 0.55F);
-    EXPECT_FLOAT_EQ(apex.mx.x(), apex.mn.x());
-    EXPECT_FLOAT_EQ(apex.mx.z(), apex.mn.z());
-  }
-}
-
-TEST(StatelessWeaponRenderers, SwordProfileFieldsChangeVisibleMesh) {
-  const auto frames = make_frames();
-  const auto anim = make_anim();
-  const auto palette = make_palette();
-  const auto ctx = make_ctx();
-
-  SwordRenderConfig legion;
-  legion.sword_length = 0.84F;
-  legion.sword_width = 0.090F;
-  legion.blade_mid_width_scale = 1.20F;
-  legion.guard_spike_length = 0.04F;
-
-  SwordRenderConfig reaver = legion;
-  reaver.blade_curve = 0.18F;
-  reaver.blade_tip_width_scale = 0.08F;
-  reaver.guard_curve = -0.06F;
-  reaver.guard_spike_length = 0.14F;
-  reaver.pommel_length = 0.12F;
-
-  EquipmentBatch legion_batch;
-  EquipmentBatch reaver_batch;
-  SwordRenderer::submit(legion, ctx, frames, palette, anim, legion_batch);
-  SwordRenderer::submit(reaver, ctx, frames, palette, anim, reaver_batch);
-
-  EXPECT_NE(hash_batch(legion_batch), hash_batch(reaver_batch));
-}
-
 TEST(StatelessWeaponRenderers, ShieldSubmitIsStateless) {
   ShieldRenderConfig a;
   a.shield_color = {0.7F, 0.3F, 0.2F};
@@ -581,7 +289,7 @@ TEST(StatelessWeaponRenderers, ShieldSubmitIsStateless) {
   b.shield_color = {0.2F, 0.4F, 0.6F};
   b.shield_radius = 0.24F;
   b.shield_aspect = 1.4F;
-  b.has_cross_decal = true;
+  b.has_spine = true;
   run_stateless_battery<ShieldRenderer>(a, b);
 }
 
@@ -592,22 +300,24 @@ TEST(StatelessWeaponRenderers, ShieldUsesArchetypePath) {
   const auto ctx = make_ctx();
 
   EquipmentBatch base_submit;
-  EquipmentBatch cross_submit;
+  EquipmentBatch spined_submit;
   EquipmentBatch via_render;
-  ShieldRenderConfig cross_config;
-  cross_config.has_cross_decal = true;
+  ShieldRenderConfig spined_config;
+  spined_config.has_spine = true;
 
   ShieldRenderer::submit(ShieldRenderConfig{}, ctx, frames, palette, anim, base_submit);
-  ShieldRenderer::submit(cross_config, ctx, frames, palette, anim, cross_submit);
+  ShieldRenderer::submit(spined_config, ctx, frames, palette, anim, spined_submit);
   ShieldRenderer renderer;
   renderer.render(ctx, frames, palette, anim, via_render);
 
   EXPECT_TRUE(base_submit.meshes.empty());
   EXPECT_EQ(base_submit.archetypes.size(), 1U);
-  EXPECT_EQ(draw_count_of(base_submit), 40);
-  EXPECT_EQ(draw_count_of(cross_submit), 42);
+  // One draw for each colour: face, back, trim and paint, boss, grip, and the
+  // rib of a long shield.
+  EXPECT_EQ(draw_count_of(base_submit), 5);
+  EXPECT_EQ(draw_count_of(spined_submit), 6);
   EXPECT_EQ(hash_batch(base_submit), hash_batch(via_render));
-  EXPECT_NE(hash_batch(base_submit), hash_batch(cross_submit));
+  EXPECT_NE(hash_batch(base_submit), hash_batch(spined_submit));
 }
 
 TEST(StatelessWeaponRenderers, ShieldArchetypeSitsHigherAndCoversMoreLine) {
@@ -635,35 +345,6 @@ TEST(StatelessWeaponRenderers, ShieldArchetypeSitsHigherAndCoversMoreLine) {
 
   EXPECT_GT(center_y, -0.12F);
   EXPECT_GT(width, 0.50F);
-}
-
-TEST(StatelessWeaponRenderers, SpearSubmitIsStateless) {
-  SpearRenderConfig a;
-  a.spear_length = 1.10F;
-  a.shaft_radius = 0.020F;
-  SpearRenderConfig b;
-  b.spear_length = 1.45F;
-  b.shaft_radius = 0.024F;
-  b.spearhead_color = {0.9F, 0.85F, 0.7F};
-  run_stateless_battery<SpearRenderer>(a, b);
-}
-
-TEST(StatelessWeaponRenderers, SpearUsesArchetypePath) {
-  const auto frames = make_frames();
-  const auto anim = make_anim();
-  const auto palette = make_palette();
-  const auto ctx = make_ctx();
-
-  EquipmentBatch via_submit;
-  EquipmentBatch via_render;
-  SpearRenderer::submit(SpearRenderConfig{}, ctx, frames, palette, anim, via_submit);
-  SpearRenderer renderer;
-  renderer.render(ctx, frames, palette, anim, via_render);
-
-  EXPECT_TRUE(via_submit.meshes.empty());
-  EXPECT_EQ(via_submit.archetypes.size(), 4U);
-  EXPECT_EQ(draw_count_of(via_submit), 4);
-  EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
 }
 
 TEST(StatelessWeaponRenderers, BowSubmitIsStateless) {
@@ -699,7 +380,7 @@ TEST(StatelessWeaponRenderers, BowBodyUsesArchetypePath) {
 
   EXPECT_TRUE(via_submit.meshes.empty());
   EXPECT_EQ(via_submit.archetypes.size(), 3U);
-  EXPECT_EQ(draw_count_of(via_submit), 25);
+  EXPECT_EQ(draw_count_of(via_submit), 3);
   EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
 }
 
@@ -754,7 +435,7 @@ TEST(StatelessWeaponRenderers, BowArrowUsesArchetypePath) {
 
   EXPECT_TRUE(via_submit.meshes.empty());
   EXPECT_EQ(via_submit.archetypes.size(), 6U);
-  EXPECT_EQ(draw_count_of(via_submit), 28);
+  EXPECT_EQ(draw_count_of(via_submit), 6);
   EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
 }
 
@@ -781,7 +462,7 @@ TEST(StatelessWeaponRenderers, BowAttackStringUsesArchetypePath) {
 
   EXPECT_TRUE(via_submit.meshes.empty());
   EXPECT_EQ(via_submit.archetypes.size(), 4U);
-  EXPECT_EQ(draw_count_of(via_submit), 26);
+  EXPECT_EQ(draw_count_of(via_submit), 4);
   EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
 }
 
@@ -923,17 +604,6 @@ TEST(StatelessWeaponRenderers, BowHoldStringFollowsOffhandDrawPosition) {
   EXPECT_NE(hash_batch(batch_a), hash_batch(batch_b));
 }
 
-TEST(StatelessWeaponRenderers, QuiverSubmitIsStateless) {
-  QuiverRenderConfig a;
-  a.quiver_radius = 0.08F;
-  a.num_arrows = 1;
-  QuiverRenderConfig b;
-  b.quiver_radius = 0.10F;
-  b.num_arrows = 2;
-  b.fletching_color = {0.2F, 0.7F, 0.3F};
-  run_stateless_battery<QuiverRenderer>(a, b);
-}
-
 TEST(StatelessWeaponRenderers, ShieldGripsBridgeBothSidesOfTheFistToTheBoard) {
   auto frames = make_frames();
   frames.hand_l.radius = 0.05F;
@@ -1067,8 +737,8 @@ TEST(StatelessWeaponRenderers, RomanScutumUsesArchetypePath) {
   EXPECT_TRUE(via_submit.meshes.empty());
   EXPECT_EQ(via_submit.archetypes.size(), 1U);
 
-  // Inlay, wings and lightning follow the curved board in one draw.
-  EXPECT_EQ(draw_count_of(via_submit), 8);
+  // One draw for each of its colours.
+  EXPECT_EQ(draw_count_of(via_submit), 7);
   EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
 }
 
@@ -1129,7 +799,7 @@ TEST(StatelessWeaponRenderers, BaseConfigPreservedAcrossSubmitPaths) {
   ShieldRenderConfig base;
   base.shield_color = {0.4F, 0.5F, 0.7F};
   base.shield_radius = 0.21F;
-  base.has_cross_decal = true;
+  base.has_spine = true;
   ShieldRenderer renderer{base};
 
   EXPECT_EQ(renderer.base_config().shield_radius, base.shield_radius);

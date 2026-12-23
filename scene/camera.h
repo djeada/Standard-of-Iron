@@ -94,7 +94,12 @@ public:
   void set_up(const QVector3D& up);
   void look_at(const QVector3D& position, const QVector3D& target, const QVector3D& up);
 
+  // Puts the camera where a pose that already obeyed the map's limits says it stands.
+  // look_at() applies those limits again, which needs the terrain under the eye.
+  void place(const QVector3D& position, const QVector3D& target);
+
   void set_perspective(float fov, float aspect, float near_plane, float far_plane);
+  void set_aspect(float aspect);
   void set_orthographic(float left,
                         float right,
                         float bottom,

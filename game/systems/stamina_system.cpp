@@ -5,8 +5,10 @@
 #include "../core/component_gameplay.h"
 #include "../core/system_context.h"
 #include "../core/world.h"
+#include "../core/world_spatial_index.h"
 #include "../units/spawn_type.h"
 #include "../units/troop_type.h"
+#include "combat_system/target_rules.h"
 #include "defensive_unit_layout_service.h"
 #include "rpg_combat_system/body_wounds.h"
 #include "troop_profile_service.h"
@@ -14,6 +16,45 @@
 namespace Game::Systems {
 
 namespace {
+
+// As far as a commander led in person can lock on to an enemy.
+constexpr float k_foe_near = 20.0F;
+
+[[nodiscard]] auto foe_near(Engine::Core::SystemContext& context,
+                            const Engine::Core::Entity& fighter,
+                            int owner_id) -> bool {
+  auto const* stands = fighter.get_component<Engine::Core::TransformComponent>();
+  if (stands == nullptr) {
+    return false;
+  }
+  using Index = Engine::Core::WorldSpatialIndex;
+  auto& index = context.spatial_index();
+  index.refresh(context.world());
+  bool found = false;
+  index.for_each_in_radius(
+      stands->position.x,
+      stands->position.z,
+      k_foe_near,
+      [&](const Index::Entry& other) {
+        found = found ||
+                (other.is(Index::k_alive) && !other.is(Index::k_building) &&
+                 Combat::may_attack(owner_id,
+                                    context.world().get_entity(other.id),
+                                    {.intent = Combat::EngagementIntent::AutoAcquired,
+                                     .allow_buildings = false}));
+      });
+  return found;
+}
+
+// Running costs a soldier his breath. A commander led in person only pays for it
+// where he may have to fight, so that he can cross a city in one go.
+[[nodiscard]] auto running_costs_breath(Engine::Core::SystemContext& context,
+                                        const Engine::Core::Entity& runner,
+                                        int owner_id) -> bool {
+  auto const* commander = runner.get_component<Engine::Core::CommanderComponent>();
+  return commander == nullptr || !commander->fpv_controlled ||
+         foe_near(context, runner, owner_id);
+}
 
 [[nodiscard]] auto has_locomotion_intent(
     const Engine::Core::MotionPresentationComponent* motion,
@@ -74,7 +115,7 @@ void StaminaSystem::run(Engine::Core::SystemContext& context) {
                            !DefensiveUnitLayoutService::is_active(entity);
     stamina->is_running =
         wants_run && (stamina->is_running || stamina->can_start_running());
-    if (stamina->is_running) {
+    if (stamina->is_running && running_costs_breath(context, entity, unit->owner_id)) {
       stamina->drain(stamina->depletion_rate * delta_time);
       stamina->is_running = stamina->has_stamina();
     } else if (stamina->regen_delay_remaining <= 0.0F) {
@@ -86,6 +127,10 @@ void StaminaSystem::run(Engine::Core::SystemContext& context) {
 auto StaminaSystem::access() const -> Engine::Core::SystemAccess {
   using namespace Engine::Core;
   return SystemAccess::declare(Reads<UnitComponent,
+                                     TransformComponent,
+                                     CommanderComponent,
+                                     BuildingComponent,
+                                     PendingRemovalComponent,
                                      MotionPresentationComponent,
                                      MovementComponent,
                                      UnitLayoutStateComponent>{},

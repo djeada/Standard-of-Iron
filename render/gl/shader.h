@@ -43,7 +43,6 @@ public:
                        const QString& variant_defines = QString()) -> bool;
   auto load_from_source(const QString& vertex_source,
                         const QString& fragment_source) -> bool;
-  auto load_compute_from_source(const QString& compute_source) -> bool;
 
   auto reload() -> bool;
 
@@ -53,6 +52,15 @@ public:
 
   void use();
   void release();
+
+  // Every draw reports here. Many drivers finish compiling a program only when it
+  // is first drawn, which can hold the frame for tens of milliseconds. So the
+  // loading screen draws everything once; whatever it missed is counted as a cold
+  // draw and named in the log.
+  static void note_draw(bool blended);
+
+  // Those of the current context that nothing was drawn with yet.
+  [[nodiscard]] static auto never_drawn() -> std::vector<Shader*>;
 
   void set_debug_name(QString name) { m_debug_name = std::move(name); }
   [[nodiscard]] auto debug_name() const -> const QString& { return m_debug_name; }
@@ -94,17 +102,17 @@ private:
   enum class SourceKind : std::uint8_t {
     None,
     Files,
-    Sources,
-    Compute
+    Sources
   };
 
   ProgramHandle m_program;
+  // One bit for solid draws and one for blended ones, set by the first of each.
+  std::uint8_t m_drawn = 0;
   std::uint64_t m_defines_generation = 0;
   QString m_debug_name;
   auto compile_shader(const QString& source, GLenum type) -> ShaderHandle;
   auto link_program(const ShaderHandle& vertex_shader,
                     const ShaderHandle& fragment_shader) -> ProgramHandle;
-  auto link_compute_program(const ShaderHandle& compute_shader) -> ProgramHandle;
   auto build_graphics_program(const QString& vertex_source,
                               const QString& fragment_source) -> ProgramHandle;
   void adopt_program(ProgramHandle program);
@@ -117,7 +125,6 @@ private:
   QString m_fragment_path;
   QString m_vertex_source;
   QString m_fragment_source;
-  QString m_compute_source;
   QString m_variant_defines;
 
   UniformCache m_uniform_cache;
@@ -125,12 +132,20 @@ private:
   std::vector<GLint> m_uniform_locations;
   std::vector<std::pair<std::string, std::uint32_t>> m_block_bindings;
 
-  using UniformValue = std::
-      variant<float, int, unsigned int, QVector2D, QVector3D, QVector4D, QMatrix4x4>;
-  std::unordered_map<GLint, UniformValue> m_uniform_value_cache;
+  // What the program was last given, by handle. Handles are small consecutive
+  // numbers, and this is read for every uniform of every draw.
+  using UniformValue = std::variant<std::monostate,
+                                    float,
+                                    int,
+                                    unsigned int,
+                                    QVector2D,
+                                    QVector3D,
+                                    QVector4D,
+                                    QMatrix4x4>;
+  std::vector<UniformValue> m_uniform_values;
 
   template <typename T>
-  auto is_uniform_dirty(GLint handle, const T& value) -> bool;
+  auto is_uniform_dirty(UniformHandle handle, const T& value) -> bool;
 };
 
 } // namespace Render::GL

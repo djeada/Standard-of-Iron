@@ -1,8 +1,10 @@
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
 
 #include "render/backend/command_executor_common.h"
+#include "render/geom/mesh_detail.h"
 
 namespace Render::GL {
 
@@ -32,10 +34,7 @@ void Backend::execute_mesh_commands(const PreparedBatch& prepared,
       return;
     }
 
-    if (context.state.polygon_offset_enabled) {
-      glDisable(GL_POLYGON_OFFSET_FILL);
-      context.state.polygon_offset_enabled = false;
-    }
+    render_state().disable(GL_POLYGON_OFFSET_FILL);
 
     const bool is_shadow_shader = (active_shader == m_shadow_shader);
     const bool is_transparent = !is_shadow_shader && head.alpha < k_opaque_threshold;
@@ -60,20 +59,22 @@ void Backend::execute_mesh_commands(const PreparedBatch& prepared,
     }
 
     if (is_transparent) {
-      glDepthFunc(GL_LEQUAL);
+      render_state().set_depth_func(GL_LEQUAL);
     }
     const MeshShaderBinding binding =
         bind_mesh_shader(active_shader,
                          head.texture,
                          head.material_id,
-                         instanced_kind && !is_transparent,
+                         !instanced_kind  ? MeshDrawMode::Single
+                         : is_transparent ? MeshDrawMode::InstancedBlend
+                                          : MeshDrawMode::Instanced,
                          context);
     Shader* const shader = binding.shader;
     const auto* const uniforms = binding.uniforms;
     const bool instanced = binding.instanced;
     if (shader == nullptr) {
       if (is_transparent) {
-        glDepthFunc(GL_LESS);
+        render_state().set_depth_func(GL_LESS);
       }
       return;
     }
@@ -85,7 +86,8 @@ void Backend::execute_mesh_commands(const PreparedBatch& prepared,
         m_mesh_instancing_pipeline->accumulate(
             world_of(single), single.color, single.alpha);
       }
-      m_mesh_instancing_pipeline->flush(context.meshes);
+      m_mesh_instancing_pipeline->flush(
+          context.meshes, context.frame.detail, is_transparent);
       shader->set_uniform(uniforms->instanced, false);
     } else if (context.meshes.bind(*head.mesh)) {
       const bool upload_mvp = uniforms->view_proj == Shader::InvalidUniform;
@@ -97,13 +99,16 @@ void Backend::execute_mesh_commands(const PreparedBatch& prepared,
         }
         shader->set_uniform(uniforms->color, single.color);
         shader->set_uniform(uniforms->alpha, single.alpha);
-        context.meshes.draw_bound(*head.mesh);
+        context.meshes.draw_bound(
+            *head.mesh,
+            1U,
+            detail_level_of(*head.mesh, context.frame.detail, world_of(single)));
       }
       context.meshes.unbind();
     }
 
     if (is_transparent) {
-      glDepthFunc(GL_LESS);
+      render_state().set_depth_func(GL_LESS);
     }
   };
 
@@ -137,7 +142,7 @@ void Backend::bind_mesh_texture(Texture* texture) {
 auto Backend::bind_mesh_shader(Shader* active_shader,
                                Texture* texture,
                                int material_id,
-                               bool want_instanced,
+                               MeshDrawMode mode,
                                PipelineDrawContext& context) -> MeshShaderBinding {
   auto* const base_uniforms =
       m_shader_uniform_cache ? m_shader_uniform_cache->resolve_uniforms(active_shader)
@@ -148,12 +153,15 @@ auto Backend::bind_mesh_shader(Shader* active_shader,
 
   Shader* shader = active_shader;
   auto* uniforms = base_uniforms;
-  bool instanced = want_instanced && m_mesh_instancing_pipeline &&
+  Shader* const variant =
+      mode == MeshDrawMode::Instanced        ? base_uniforms->instanced_variant
+      : mode == MeshDrawMode::InstancedBlend ? base_uniforms->instanced_blend_variant
+                                             : nullptr;
+  bool instanced = mode != MeshDrawMode::Single && m_mesh_instancing_pipeline &&
                    m_mesh_instancing_pipeline->is_initialized();
-  if (instanced && base_uniforms->instanced_variant != nullptr) {
-    if (auto* variant_uniforms = m_shader_uniform_cache->resolve_uniforms(
-            base_uniforms->instanced_variant)) {
-      shader = base_uniforms->instanced_variant;
+  if (instanced && variant != nullptr) {
+    if (auto* variant_uniforms = m_shader_uniform_cache->resolve_uniforms(variant)) {
+      shader = variant;
       uniforms = variant_uniforms;
     }
   }
@@ -193,7 +201,7 @@ auto Backend::prewarm_static_meshes(
   }
   bool ready = true;
   for (const auto& mesh : meshes) {
-    if (mesh != nullptr && !mesh->indices.empty()) {
+    if (mesh != nullptr && !mesh->empty()) {
       ready = m_mesh_instancing_pipeline->ensure_merged_uploaded(*mesh) && ready;
     }
   }
@@ -203,38 +211,36 @@ auto Backend::prewarm_static_meshes(
 void Backend::execute_static_batch(const StaticBuildingBatch& batch,
                                    PipelineDrawContext& context) {
   const auto& instances = batch.instances();
-  std::size_t byte_offset = 0;
-  if (instances.empty() || !m_mesh_instancing_pipeline->upload(
-                               instances.data(),
-                               instances.size() * sizeof(BuildingInstanceGpu),
-                               byte_offset)) {
+  const auto place = m_frame_stream.write(
+      instances.data(), instances.size() * sizeof(BuildingInstanceGpu));
+  if (!place) {
     return;
   }
-  if (context.state.polygon_offset_enabled) {
-    glDisable(GL_POLYGON_OFFSET_FILL);
-    context.state.polygon_offset_enabled = false;
-  }
-  for (const StaticBatchDraw& draw : batch.draws()) {
+  render_state().disable(GL_POLYGON_OFFSET_FILL);
+  CullFaceScope const no_backs(true);
+  for (const std::uint32_t index : batch.front_to_back()) {
+    const StaticBatchDraw& draw = batch.draws()[index];
     m_last_playback_stats.static_batch_hidden += draw.count - draw.seen;
     if (draw.seen == 0U) {
       continue;
     }
     Shader* const shader =
         draw.ghost ? m_building_ghost_shader : m_building_merged_shader;
-    for (const MergedBuildingRange& range : draw.mesh->ranges) {
-      Texture* const texture =
-          range.texture != nullptr ? range.texture : draw.default_texture;
-      if (bind_mesh_shader(shader, texture, 0, false, context).shader == nullptr) {
-        return;
-      }
-      m_mesh_instancing_pipeline->draw_merged(
-          *draw.mesh,
-          byte_offset + std::size_t{draw.first} * sizeof(BuildingInstanceGpu),
-          draw.seen,
-          range.first_index,
-          range.index_count);
-      m_last_playback_stats.static_batch_draws += 1;
+    if (bind_mesh_shader(shader, draw.default_texture, 0, MeshDrawMode::Single, context)
+            .shader == nullptr) {
+      return;
     }
+    // The back of a wall shows only through a building that is itself seen through.
+    // Those come last.
+    if (draw.ghost) {
+      render_state().disable(GL_CULL_FACE);
+    }
+    m_mesh_instancing_pipeline->draw_merged(
+        *draw.mesh,
+        place.after(std::size_t{draw.first} * sizeof(BuildingInstanceGpu)),
+        draw.seen,
+        draw.level);
+    m_last_playback_stats.static_batch_draws += 1;
     m_last_playback_stats.static_batch_instances += draw.seen;
   }
 }
@@ -257,6 +263,7 @@ namespace {
 
 auto Backend::collect_static_batch_shadow(const StaticBuildingBatch& batch,
                                           const ShadowCascadeCull& cull,
+                                          const DetailView& detail,
                                           float blur_reach) -> std::uint64_t {
   m_static_shadow_instances.clear();
   m_static_shadow_draws.clear();
@@ -264,6 +271,7 @@ auto Backend::collect_static_batch_shadow(const StaticBuildingBatch& batch,
   std::uint64_t signature = 0;
   for (const StaticBatchDraw& draw : batch.draws()) {
     auto const first = static_cast<std::uint32_t>(m_static_shadow_instances.size());
+    float largest_scale = 0.0F;
     for (std::uint32_t index = draw.first; index < draw.first + draw.count; ++index) {
       const StaticBatchBounds& bounds = batch.bounds()[index];
 
@@ -278,15 +286,18 @@ auto Backend::collect_static_batch_shadow(const StaticBuildingBatch& batch,
         }
         const BuildingInstanceGpu& instance = batch.instances()[index];
         m_static_shadow_instances.push_back(instance);
-        signature = mix_shadow_signature(
-            signature,
+        largest_scale = std::max(largest_scale, bounds.scale);
+        auto building = mix_shadow_signature(
+            0U,
             static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(draw.mesh)));
         for (const float* column :
              {instance.model_col0, instance.model_col1, instance.model_col2}) {
           for (int component = 0; component < 4; ++component) {
-            signature = mix_shadow_signature(signature, float_bits(column[component]));
+            building = mix_shadow_signature(building, float_bits(column[component]));
           }
         }
+        // Added up, because the camera decides their order and not their shadow.
+        signature += building;
       }
     }
     auto const count =
@@ -294,34 +305,35 @@ auto Backend::collect_static_batch_shadow(const StaticBuildingBatch& batch,
     if (count == 0U) {
       continue;
     }
-    m_static_shadow_triangles += (draw.mesh->indices.size() / 3U) * count;
+    const DetailLevels& levels = draw.mesh->levels;
+    const DetailLevel& level =
+        levels[levels.within(detail.allowed_error({}, 0.0F, largest_scale))];
+    m_static_shadow_triangles += std::size_t{level.index_count / 3U} * count;
     if (!m_static_shadow_draws.empty() &&
-        m_static_shadow_draws.back().mesh == draw.mesh) {
+        m_static_shadow_draws.back().mesh == draw.mesh &&
+        m_static_shadow_draws.back().level.first_index == level.first_index) {
       m_static_shadow_draws.back().count += count;
     } else {
-      m_static_shadow_draws.push_back(
-          StaticBatchDraw{.mesh = draw.mesh, .first = first, .count = count});
+      m_static_shadow_draws.push_back(StaticBatchDraw{
+          .mesh = draw.mesh, .level = level, .first = first, .count = count});
     }
   }
   return mix_shadow_signature(signature, m_static_shadow_instances.size());
 }
 
 void Backend::draw_collected_static_batch_shadow() {
-  std::size_t byte_offset = 0;
-  if (m_static_shadow_instances.empty() ||
-      !m_mesh_instancing_pipeline->upload(m_static_shadow_instances.data(),
+  const auto place = m_frame_stream.write(m_static_shadow_instances.data(),
                                           m_static_shadow_instances.size() *
-                                              sizeof(BuildingInstanceGpu),
-                                          byte_offset)) {
+                                              sizeof(BuildingInstanceGpu));
+  if (!place) {
     return;
   }
   for (const StaticBatchDraw& draw : m_static_shadow_draws) {
     m_mesh_instancing_pipeline->draw_merged(
         *draw.mesh,
-        byte_offset + std::size_t{draw.first} * sizeof(BuildingInstanceGpu),
+        place.after(std::size_t{draw.first} * sizeof(BuildingInstanceGpu)),
         draw.count,
-        0U,
-        static_cast<std::uint32_t>(draw.mesh->indices.size()));
+        draw.level);
     m_last_playback_stats.shadow_static_instanced_draws += 1;
     m_last_playback_stats.shadow_static_instanced_instances += draw.count;
   }

@@ -64,7 +64,7 @@ job for skirmishers.
 ### Melee
 
 When two bodies meet, a **melee lock** holds them: they are fighting now, not
-walking, and move orders are refused until the fight lets them go. A locked troop
+walking, and a move order waits until the fight lets them go. A locked troop
 that is pushed gives ground slowly, still fighting.
 
 Each swing between soldiers who can defend resolves as **clean**, **heavy**,
@@ -239,23 +239,33 @@ ramps, walk the low skirts of mountains, and go down any slope on foot or in a
 jump. Water lets you in to the shins.
 [PATHFINDING_ARCHITECTURE.md](PATHFINDING_ARCHITECTURE.md) has the rules.
 
-**Jumping and climbing.** Tap **V** to jump. Move toward low cover to
-vault it, or toward a ledge to pull yourself up. Hold **V** and keep moving
-to chain obstacles. You can run over a fallen trunk, climb a cart and leap
-from one roof to the next without pressing Jump again. Hold **Shift** to
-build up speed for a wider gap or a higher wall.
+**Jumping and climbing.** **Space** always jumps. What is before you decides
+where that takes you: up a wall, over low cover, or from one roof to the
+next. The **Jump** prompt shows whenever there is something to take. Hold
+**Space** on the run to take everything as it comes, without pressing again.
+Hold **Shift** to build up speed for a wider gap or a higher wall.
 
-- Aim for the next rooftop. A held jump launches at the edge when the
-  commander can see a clear landing in the current direction. You can
-  still steer in flight. If a gap is too wide, stop or turn back. You
-  can still walk off the edge.
-- Steer into a ledge to catch it. While gripping a tall face, steer away
-  and tap **V** again to spring off. Press **Space** to let go.
+- At a gap the commander leaps when he can land on the far side, and finds
+  the speed it needs by himself. A tap a step or two before the edge is
+  enough. You can still steer in flight. If a gap is too wide, no prompt
+  shows, and you can still walk off the edge. On a wall walk your steps keep
+  to the boards, and Jump takes you down from them.
+- He runs up a wall, climbs hand over hand and pulls himself over the edge.
+  Steer into a ledge in mid-air and he catches it.
+- Jump again at any height. In an alley he goes from wall to wall and gains
+  height each time. Elsewhere, steer away to spring off, or into the wall to
+  kick yourself further up it.
 - Press Jump near the end of a pull-up to leap as soon as your feet land.
   A jump pressed just after walking off a ledge still counts.
+- Parapets, stair heads, roof rooms, awnings and pergolas are as solid as
+  they look. He steps over the low ones, and climbs or vaults the rest.
+- Keep running into a hard landing and he rolls out of it. Otherwise it
+  costs him a moment on his knees.
 
-Leave stamina in reserve for climbs and wall jumps. Finish your attack
-and lower your guard before climbing. Gates cannot be scaled.
+A leap takes stamina, climbing does not. Running costs it only while an enemy
+is within 20 m, so he can cross a city in one go. Finish your attack and lower your
+guard before climbing. A dodge on a wall lets go of it. Gates cannot be
+scaled.
 
 **The view.** The camera follows the height of your feet on a spring and
 widens when you hold the run key. Press **C** to change the view. **T** locks
@@ -267,11 +277,14 @@ Incoming chevrons show the side to watch. Contact flashes distinguish a hit,
 a kill and a shield turning the blow. In army view, crests and pips pick out
 commanders and their current chains among the soldiers.
 
-**Footwork.** Press **Space** with a direction to dodge 2.5 m. From a run
+**Footwork.** Press **V** with a direction to dodge 2.5 m. From a run
 (**Shift**), 27 stamina buys a 3.9 m leap. With 18–26 stamina you still get
-the shorter roll. Both protect you for the first 0.20 seconds. **V** jumps.
+the shorter roll. Both protect you for the first 0.20 seconds.
 **1** starts Vanguard Rush. A wall can cut it short and the target can move
-out of reach before contact. **2** activates Second Wind.
+out of reach before contact. **2** activates Second Wind. An ability pressed
+up to 0.2 seconds too early, while a blow or a leap is still running out,
+follows as soon as he is free. `game/core/commander_ability.h` holds the rest
+each one needs and how it bends his body.
 
 **Attacking.** Left click is light, middle click is heavy, and **F** is the
 weapon special. One press starts one attack. Holding light requests the next
@@ -312,7 +325,8 @@ pressed.
 **Guard and counter.** Right click guards the covered arc. Raise the guard
 within the 0.16 second perfect window and follow the riposte prompt. The
 counter bonus lasts one second and applies to the attacker you parried. A
-held guard gets a single perfect window. Press **F** while guarding to bash.
+held guard gets a single perfect window. Press **F** while guarding to bash: he
+steps in behind the shield and throws back the men in front of him.
 Use a dodge to escape an unblockable attack.
 
 **Where a blow lands.** A weapon is traced through the air, and how it was swung
@@ -457,6 +471,39 @@ armoury when the mission is won, and the next mission starts with them, unless
 its file sets `"campaign_armoury": false` because it issues its own kit.
 Winning a mission twice banks nothing twice. A skirmish never sees the
 campaign's weapons: every commander starts with the one he is known for.
+
+## Merchants and training
+
+**Where to buy.** Your own marketplaces keep a shop. The keeper stands before
+it and serves you within four metres of his counter; an open market serves all
+round. He serves the street and the shop floor, not a man on the roof and not
+through the back wall. The compass points to the nearest one, and **Tab** in
+front of him opens the merchant's page. Fountains and quays sell nothing.
+
+**What he sells.** Three weapons, which differ between Rome and Carthage, and
+three things used on the spot: a dressing that heals half your health, a bronze
+rim that lets your guard hold a quarter longer, and a light cloak for a quarter
+more stamina. You pay from your side's gold. A weapon goes into the pack and
+can be put on at once. Everything but the dressing is sold once to each side.
+`game/systems/commander_market.cpp` holds the prices, and looks up the stock
+and the price again when the order reaches the simulation.
+
+**Levels.** Your own blows earn experience while you lead the commander in
+person: 4 for a hit that gets past the shield, 16 more for each soldier it
+fells and 36 more for killing an enemy commander. There are seven levels, and
+each new one rings a bell and gives a point for the Skills page.
+
+| Skill        | Needs        | What it does                            |
+| ------------ | ------------ | --------------------------------------- |
+| Close combat |              | 10% more damage in melee                |
+| Shield drill |              | Blocking adds 20% less posture          |
+| Archery      |              | 10% more damage with aimed arrows       |
+| Riposte      | Close combat | 0.5 s longer to counter a perfect guard |
+| Endurance    | Shield drill | Second Wind gives back 20 more stamina  |
+| Steady aim   | Archery      | Arrows spread 35% less                  |
+
+`game/core/commander_progression.h` is the one place that knows the levels and
+the skills.
 
 ## Winning and losing
 

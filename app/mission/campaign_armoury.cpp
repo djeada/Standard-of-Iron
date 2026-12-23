@@ -262,10 +262,7 @@ auto bank(Engine::Core::World& world,
   for (const auto& weapon : loot->bag(local_owner_id)) {
     // A spare this commander could have drawn and did not is a spare by
     // choice.
-    const auto* definition = catalog.find(weapon.item);
-    const bool could_draw =
-        unit != nullptr && definition != nullptr &&
-        Game::Systems::CommanderEquipment::can_wield(unit->spawn_type, *definition);
+    const bool could_draw = unit != nullptr && catalog.find(weapon.item) != nullptr;
     record(weapon.key, weapon.item, "", could_draw);
   }
   QStringList dropped;

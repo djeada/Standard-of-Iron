@@ -1011,42 +1011,20 @@ TEST_F(AudioGameplayScenarioTest, FpvCommanderHitsAreNeverSilencedByNearbyAiMele
   commander_comp->fpv_controlled = true;
   auto* rpg_foe = add_soldier(k_enemy_owner, Game::Units::SpawnType::Swordsman, 1.5F);
 
-  struct RenderedClock {
-    RenderedClock() { Game::Audio::Clock::use_rendered_time(true); }
-    ~RenderedClock() { Game::Audio::Clock::use_rendered_time(false); }
-    RenderedClock(const RenderedClock&) = delete;
-    auto operator=(const RenderedClock&) -> RenderedClock& = delete;
-  } const rendered_clock;
-
-  // Trigger an AI clash to prime m_next_clash_at well ahead of `now`.
+  // The clash beside him has just taken the crowd's turn to be heard. His own
+  // blow and the one he takes have cues of their own and never wait for it.
   Game::Systems::Combat::apply_unit_damage(
       &m_world, ai_target, 5, ai_attacker->get_id());
-  auto& audio = AudioSystem::get_instance();
-  audio.wait_until_idle();
-  // Advance past combat.hit.sword's own 90 ms anti-double-trigger window while
-  // staying strictly inside m_next_clash_at (140-420 ms).
-  Game::Audio::Clock::advance_rendered(0.095);
-
-  const auto before_accepted =
-      CueTrace::instance().record_for(Game::Audio::Cue::k_combat_hit_sword).accepted;
-  const auto before_cooldown =
-      CueTrace::instance()
-          .record_for(Game::Audio::Cue::k_combat_hit_sword)
-          .outcomes.at(static_cast<std::size_t>(Game::Audio::CueOutcome::CueCooldown));
-
-  // Both the FPV commander's strike and a blow landing on the commander must play.
   Game::Systems::Combat::apply_unit_damage(&m_world, rpg_foe, 10, commander->get_id());
-  Game::Audio::Clock::advance_rendered(0.10);
   Game::Systems::Combat::apply_unit_damage(&m_world, commander, 5, rpg_foe->get_id());
+  AudioSystem::get_instance().wait_until_idle();
 
-  audio.wait_until_idle();
-  const auto record =
-      CueTrace::instance().record_for(Game::Audio::Cue::k_combat_hit_sword);
-  EXPECT_GE(record.accepted, before_accepted + 2)
-      << outcomes_of(Game::Audio::Cue::k_combat_hit_sword);
-  EXPECT_EQ(record.outcomes.at(
-                static_cast<std::size_t>(Game::Audio::CueOutcome::CueCooldown)),
-            before_cooldown);
+  EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_strike_sword))
+      << outcomes_of(Game::Audio::Cue::k_combat_strike_sword);
+  EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_struck))
+      << outcomes_of(Game::Audio::Cue::k_combat_struck);
+  EXPECT_EQ(requests(Game::Audio::Cue::k_combat_hit_sword), 1U)
+      << "only the clash beside him belongs to the crowd";
 }
 
 TEST_F(AudioGameplayScenarioTest,

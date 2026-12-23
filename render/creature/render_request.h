@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMatrix4x4>
+#include <QVector2D>
 #include <QVector3D>
 #include <QVector4D>
 
@@ -131,6 +132,9 @@ struct CreatureRenderRequest {
   PlaybackLayerRequest full_body_blend{};
   PlaybackLayerRequest upper_body_overlay{};
   TransitionLayerRequest transition{};
+  // How far a blow bends the trunk over the hips, on top of every clip: x to the
+  // creature's side, y ahead.
+  QVector2D trunk_give_degrees{};
 };
 
 } // namespace Render::Creature

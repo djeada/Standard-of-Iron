@@ -23,6 +23,9 @@ Item {
     // it back when it shuts; this layer only says whether it wants the pointer
     // at all (pointer_owned), never when the panel is in the way.
     readonly property bool bag_open: root.commander !== null && root.commander.equipment_open === true
+    // The mouse turns his head, so there is no cursor to see. Whoever hides
+    // the cursor asks this.
+    readonly property bool cursor_hidden: root.pointer_owned && !root.bag_open
 
     signal inputCaptured
     signal cycleWatchTarget
@@ -366,7 +369,7 @@ Item {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton | Qt.BackButton | Qt.ForwardButton
-        cursorShape: root.bag_open ? Qt.ArrowCursor : Qt.BlankCursor
+        cursorShape: root.cursor_hidden ? Qt.BlankCursor : Qt.ArrowCursor
         hoverEnabled: true
         preventStealing: true
         onEntered: {

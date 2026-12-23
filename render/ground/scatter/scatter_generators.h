@@ -4,6 +4,7 @@
 
 #include "game/map/terrain.h"
 #include "render/frame/decoration_gpu.h"
+#include "render/geom/props/sculpted_props.h"
 #include "render/ground/firecamp_renderer.h"
 #include "render/ground/scatter/scatter_request.h"
 #include "render/ground/tree_renderer.h"
@@ -57,8 +58,12 @@ auto generate_abandoned_homes(const ScatterRequest& request)
 auto generate_graveyard_props(const ScatterRequest& request,
                               Game::Map::WorldProp::Type type)
     -> std::vector<Render::GL::PropInstanceGpu>;
-auto generate_statues(const ScatterRequest& request)
-    -> std::vector<Render::GL::PropInstanceGpu>;
+
+struct StatueInstance {
+  Render::GL::SculptedProp figure;
+  Render::GL::PropInstanceGpu instance;
+};
+auto generate_statues(const ScatterRequest& request) -> std::vector<StatueInstance>;
 auto generate_cursed_gold_veins(const ScatterRequest& request)
     -> std::vector<Render::GL::PropInstanceGpu>;
 

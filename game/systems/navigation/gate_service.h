@@ -52,6 +52,9 @@ public:
   gate_at(Engine::Core::World& world,
           Engine::Core::EntityID entity_id) -> Engine::Core::Entity*;
 
+  // A shut gate is a wall to an enemy and a door to its own side.
+  [[nodiscard]] static auto opens_for(const GateBlocker& gate, int owner_id) -> bool;
+
   static void refresh_blockers(Engine::Core::World& world);
   static void clear_blockers();
   [[nodiscard]] static auto blockers() -> const std::vector<GateBlocker>&;

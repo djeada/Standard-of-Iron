@@ -128,6 +128,9 @@ Some smaller rules keep it fast:
   instead of flooding the map. A shut gate seals its region for this purpose. For
   the question "can the enemy reach us?" it does not, because otherwise nobody
   would ever march on a gate.
+- **A gate is a door to its own side.** A route for men on a walk leads through
+  the gates that open for them, shut or not. Men running after an enemy get no
+  such door, or a garrison would pour out behind every scout.
 - **Searches reuse their memory.** Closed flags, costs and parents live in
   generation-stamped arrays, so a new search does not clear anything.
 - **Partial results are cached**, and a chasing unit that re-issues its move
@@ -165,6 +168,35 @@ serviced a few per tick.
 An order onto ground nobody can stand on (a slope, a wall, water) is first
 moved to standable ground on the unit's own side, the same way for a single
 order and for every member of a group.
+
+### Places are found on arrival
+
+A company is sent to a _spot_. The order holds nothing else, and on the march
+everybody walks towards a forecast of where his place would be.
+`CompanyArrivalSystem` settles who stands where when the first of them come near
+(8 m, and more for a bigger company). By then the ground is what they really
+find: somebody may have taken part of it, a wall may have fallen. Places used to
+be chosen at the click, and whoever did not fit inside a town wall was sent to
+the grass outside it, the nearest free ground on the map.
+
+Near means near _on foot_. `GroundAround` walks outwards from the spot and hands
+out ground in the order one gets to it. What lies over a wall, a river or a cliff
+is far away however close it looks, and the far side of a gateway, open or shut,
+comes after everything on this side. A company too big for its ground stands
+closer, down to half its usual room, before anybody is left on the other side.
+
+One troop alone goes exactly where it is sent, whoever stands there.
+
+### An order lasts until somebody gets there
+
+Only arriving or another order ends an order. A fight interrupts it: whoever was
+caught up in one, or was held in a melee when the order came, goes on once it is
+over (`OrderResumeSystem`).
+
+A route that cannot reach the spot ends as near as it can, and the troop keeps
+in mind where it was sent. When something gives way (a gate broken, a tree
+felled), everybody who fell short gets a new route, the nearest first and a few
+per tick.
 
 How the formation itself is shaped, fitted to the ground and kept together on
 the march is in [FORMATION_ARCHITECTURE.md](FORMATION_ARCHITECTURE.md).
@@ -213,8 +245,9 @@ that differs between the two modes is a bug.
 ### Melee holds its ground
 
 Melee lock is a combat rule, not a movement state: a soldier locked in a duel
-ignores move orders until the fight lets him go. `CommandService::move_unit()`
-refuses them, and the movement system keeps his facing on his opponent. See
+does not walk until the fight lets him go. `CommandService::move_unit()` only
+notes where he was sent, and the movement system keeps his facing on his
+opponent. See
 [COMBAT_SYSTEM.md](COMBAT_SYSTEM.md).
 
 ## When a unit gets stuck

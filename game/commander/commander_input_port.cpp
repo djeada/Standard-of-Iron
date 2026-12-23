@@ -39,7 +39,7 @@ void CommanderInputPort::key_down(int key) {
   case Qt::Key_Shift:
     m_input.run = true;
     break;
-  case Qt::Key_V:
+  case Qt::Key_Space:
     if (!m_input.jump_held) {
       m_input.jump_held = true;
       queue_jump_press();
@@ -74,7 +74,7 @@ void CommanderInputPort::key_up(int key) {
   case Qt::Key_Shift:
     m_input.run = false;
     break;
-  case Qt::Key_V:
+  case Qt::Key_Space:
     m_input.jump_held = false;
     break;
   default:
@@ -166,7 +166,7 @@ void CommanderInputPort::queue_jump_press() {
 void CommanderInputPort::special_action() {
   const std::lock_guard<std::mutex> input_guard(m_input_mutex);
   if (m_input.secondary_action) {
-    m_input.shield_bash_requested = true;
+    m_input.abilities.shield_bash = true;
   } else {
     m_input.special_action_requested = true;
   }
@@ -174,12 +174,12 @@ void CommanderInputPort::special_action() {
 
 void CommanderInputPort::request_vanguard_rush() {
   const std::lock_guard<std::mutex> input_guard(m_input_mutex);
-  m_input.vanguard_rush_requested = true;
+  m_input.abilities.vanguard_rush = true;
 }
 
 void CommanderInputPort::request_second_wind() {
   const std::lock_guard<std::mutex> input_guard(m_input_mutex);
-  m_input.second_wind_requested = true;
+  m_input.abilities.second_wind = true;
 }
 
 auto CommanderInputPort::locked_copy() const -> CommanderHeldInput {
@@ -207,9 +207,7 @@ auto CommanderInputPort::take_snapshot() -> CommanderInputSnapshot {
   snapshot.dodge_pressed = m_input.dodge_requested;
   snapshot.jump_pressed = m_input.jump_requested;
   snapshot.special_pressed = m_input.special_action_requested;
-  snapshot.shield_bash_pressed = m_input.shield_bash_requested;
-  snapshot.vanguard_rush_pressed = m_input.vanguard_rush_requested;
-  snapshot.second_wind_pressed = m_input.second_wind_requested;
+  snapshot.abilities = std::exchange(m_input.abilities, {});
 
   snapshot.has_dodge_direction = m_has_requested_dodge_direction;
   snapshot.dodge_direction = m_requested_dodge_direction;
@@ -219,9 +217,6 @@ auto CommanderInputPort::take_snapshot() -> CommanderInputSnapshot {
   m_input.dodge_requested = false;
   m_input.jump_requested = false;
   m_input.special_action_requested = false;
-  m_input.shield_bash_requested = false;
-  m_input.vanguard_rush_requested = false;
-  m_input.second_wind_requested = false;
   m_has_requested_dodge_direction = false;
   m_requested_dodge_direction = QVector3D(0.0F, 0.0F, 0.0F);
 
@@ -234,6 +229,7 @@ void CommanderInputPort::apply_snapshot(CommanderInputSnapshot snapshot) {
   m_tick_input.primary_pressed =
       m_tick_input.primary_pressed || m_carried_primary_press;
   m_carried_primary_press = false;
+  m_tick_input.abilities.add(std::exchange(m_carried_abilities, {}));
 
   if (m_carried_jump_press) {
     if (m_tick_input.jump_pressed) {
@@ -256,8 +252,7 @@ void CommanderInputPort::apply_snapshot(CommanderInputSnapshot snapshot) {
   }
 }
 
-void CommanderInputPort::discard_edges(CommanderInputSnapshot& snapshot,
-                                       bool buffer_jump) {
+void CommanderInputPort::drop_combat_edges(CommanderInputSnapshot& snapshot) {
   if (m_carried_primary_press) {
     ++m_edges.primary_dropped_sequence;
     m_carried_primary_press = false;
@@ -266,6 +261,14 @@ void CommanderInputPort::discard_edges(CommanderInputSnapshot& snapshot,
     ++m_edges.primary_dropped_sequence;
     snapshot.primary_pressed = false;
   }
+  snapshot.heavy_pressed = false;
+  snapshot.special_pressed = false;
+  snapshot.abilities = {};
+  m_carried_abilities = {};
+}
+
+void CommanderInputPort::discard_edges(CommanderInputSnapshot& snapshot) {
+  drop_combat_edges(snapshot);
   if (m_carried_jump_press) {
     ++m_edges.jump_refused_sequence;
     m_carried_jump_press = false;
@@ -276,21 +279,14 @@ void CommanderInputPort::discard_edges(CommanderInputSnapshot& snapshot,
     m_carried_dodge_has_direction = false;
     m_carried_dodge_direction = QVector3D(0.0F, 0.0F, 0.0F);
   }
-  snapshot.heavy_pressed = false;
   if (snapshot.dodge_pressed) {
     ++m_edges.dodge_refused_sequence;
     snapshot.dodge_pressed = false;
   }
-  if (buffer_jump) {
-    carry_jump_edge();
-  } else if (snapshot.jump_pressed) {
+  if (snapshot.jump_pressed) {
     ++m_edges.jump_refused_sequence;
     snapshot.jump_pressed = false;
   }
-  snapshot.special_pressed = false;
-  snapshot.shield_bash_pressed = false;
-  snapshot.vanguard_rush_pressed = false;
-  snapshot.second_wind_pressed = false;
   snapshot.has_dodge_direction = false;
   snapshot.dodge_direction = QVector3D(0.0F, 0.0F, 0.0F);
 }
@@ -341,10 +337,9 @@ void CommanderInputPort::carry_dodge_edge(const QVector3D& direction) {
   clear_dodge_edge();
 }
 
-void CommanderInputPort::clear_ability_edges() {
-  m_tick_input.shield_bash_pressed = false;
-  m_tick_input.vanguard_rush_pressed = false;
-  m_tick_input.second_wind_pressed = false;
+void CommanderInputPort::carry_abilities(const CommanderAbilityRequest& waiting) {
+  m_carried_abilities = waiting;
+  m_tick_input.abilities = {};
 }
 
 void CommanderInputPort::release_for_rally() {

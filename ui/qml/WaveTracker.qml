@@ -57,6 +57,7 @@ Item {
         id: panel
 
         raised: true
+        still: true
         implicitWidth: Math.max(200, content.implicitWidth + Design.Metrics.space24)
         implicitHeight: content.implicitHeight + Design.Metrics.space16
         markColor: waveRoot.wave_state === "incoming" ? Design.Theme.danger : "transparent"

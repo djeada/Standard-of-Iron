@@ -25,6 +25,9 @@ Rectangle {
     // A panel can stand bare (letters straight on whatever is behind it) and
     // take its plate only when it has something to say, like the order banner.
     property bool plated: true
+    // Painted once and shown as a picture until something in it changes. For the
+    // panels that stand over a battle all the time; see IronStill.
+    property bool still: false
 
     color: "transparent"
     border.width: 0
@@ -32,39 +35,47 @@ Rectangle {
     opacity: 1
     Accessible.name: accessibleName
 
-    Design.IronShadow {
-        chamfer: root.chamfer
-        strength: root.castsShadow && root.plated ? (root.raised ? 1 : 0.72) : 0
-    }
-
-    Design.IronPlate {
+    Design.IronStill {
         anchors.fill: parent
-        visible: root.plated
-        fill: root.plateColor
-        fillOpacity: root.translucent ? 0.94 : 1
-        chamfer: root.chamfer
-        rivets: root.rivets
-        edge: root.markColor
-        edgeWidth: root.markColor.a > 0 ? Design.Metrics.borderFocus : 0
-    }
+        active: root.still
+        reach: shadow.visible ? Math.ceil(shadow.spread + shadow.lift) : 0
 
-    MouseArea {
-        id: backgroundShield
+        Design.IronShadow {
+            id: shadow
 
-        anchors.fill: parent
-        enabled: root.shieldsBackground
-        visible: enabled
-        acceptedButtons: Qt.AllButtons
-        hoverEnabled: enabled
-        onWheel: function (wheel) {
-            wheel.accepted = root.shieldsWheel;
+            chamfer: root.chamfer
+            strength: root.castsShadow && root.plated ? (root.raised ? 1 : 0.72) : 0
         }
-    }
 
-    Item {
-        id: contentHost
+        Design.IronPlate {
+            anchors.fill: parent
+            visible: root.plated
+            fill: root.plateColor
+            fillOpacity: root.translucent ? 0.94 : 1
+            chamfer: root.chamfer
+            rivets: root.rivets
+            edge: root.markColor
+            edgeWidth: root.markColor.a > 0 ? Design.Metrics.borderFocus : 0
+        }
 
-        anchors.fill: parent
-        anchors.margins: root.contentPadding
+        MouseArea {
+            id: backgroundShield
+
+            anchors.fill: parent
+            enabled: root.shieldsBackground
+            visible: enabled
+            acceptedButtons: Qt.AllButtons
+            hoverEnabled: enabled
+            onWheel: function (wheel) {
+                wheel.accepted = root.shieldsWheel;
+            }
+        }
+
+        Item {
+            id: contentHost
+
+            anchors.fill: parent
+            anchors.margins: root.contentPadding
+        }
     }
 }

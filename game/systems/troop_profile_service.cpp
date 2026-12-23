@@ -76,12 +76,13 @@ auto TroopProfileService::get_profile_ref(
     return cached->second;
   }
 
-  const Nation* nation = NationRegistry::instance().get_nation(nation_id);
+  const auto& nations = NationRegistry::instance();
+  const Nation* nation = nations.get_nation(nation_id);
   if (nation == nullptr) {
-    const auto fallback_id = NationRegistry::instance().default_nation_id();
-    nation = NationRegistry::instance().get_nation(fallback_id);
+    const auto fallback_id = nations.default_nation_id();
+    nation = nations.get_nation(fallback_id);
     if (nation == nullptr) {
-      const auto& all = NationRegistry::instance().get_all_nations();
+      const auto& all = nations.get_all_nations();
       if (all.empty()) {
         const auto& catalog_class =
             Game::Units::TroopCatalog::instance().get_class_or_fallback(type);

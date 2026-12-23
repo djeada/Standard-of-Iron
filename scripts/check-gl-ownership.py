@@ -5,7 +5,7 @@ Every GL object under render/ is owned by a move-only handle from
 render/gl/gl_handle.h (BufferHandle, TextureHandle, FenceHandle, ...). A handle
 releases its object through the deferred-delete queue, so it is safe to destroy
 on any thread and nothing needs a hand-written shutdown() to avoid leaking.
-That only holds while nobody bypasses the handles, so three things are checked:
+That only holds while nobody bypasses the handles, so these things are checked:
 
   * glGen*/glCreate{Shader,Program,...}/glDelete*/glFenceSync are called only in
     the handle implementation (render/gl/gl_handle.cpp) and the deferred-delete
@@ -20,7 +20,13 @@ That only holds while nobody bypasses the handles, so three things are checked:
     object: GL state belongs to a backend's RenderContext, created on its
     context and destroyed with it, so two renderers never share or outlive it.
     Mesh (render/geom/mesh.h) is geometry and holds no GL object either; each
-    backend uploads its own copy through its MeshGpuTable.
+    backend uploads its own copy through its MeshGpuTable;
+  * no pipeline keeps a changing buffer of its own (GL_STREAM_DRAW,
+    GL_DYNAMIC_DRAW, glMapBufferRange, glBufferStorage). What is new in every
+    frame goes through FrameStream (render/gl/frame_stream.h), which never asks
+    the driver for memory while the game runs and never makes it wait: a buffer
+    renewed now and then once cost 30 ms each time. CHANGING_BUFFERS names the
+    few that may, with the reason.
 
   usage: check-gl-ownership.py [repo-root]
 """
@@ -60,14 +66,26 @@ RAW_HANDLE_MEMBER = re.compile(
     re.VERBOSE | re.IGNORECASE,
 )
 
+CHANGING_BUFFER = re.compile(
+    r"\b(?:GL_STREAM_DRAW|GL_DYNAMIC_DRAW|glMapBufferRange|glMapBuffer|glBufferStorage)\b"
+)
+
+CHANGING_BUFFERS = {
+    "render/gl/frame_stream.cpp": "the stream itself",
+    "render/gl/buffer.cpp": "spells out Buffer::Usage for the driver",
+    "render/backend/backend.cpp": "uniform blocks of a fixed size, made once",
+    "render/backend/campaign_map/campaign_map_draw.cpp": "the map in the menu",
+    "render/backend/campaign_map/campaign_map_film_draw.cpp": "the map in the menu",
+}
+
 COMMENT = re.compile(r"//.*$")
 
 SINGLETON = re.compile(r"\binstance\(\)\s*->")
 
 GL_OWNING_MEMBER = re.compile(
     r"""\b(?:(?:Buffer|VertexArray|Texture|Program|Shader|Framebuffer|Renderbuffer
-        |Sampler|Query|Fence|Gl)Handle|VertexArray|Buffer|Texture|Shader|RiggedMesh|MeshGpuTable
-        |RenderContext|ResourceManager|ShaderCache)\b[^;()]*\bm_\w+""",
+        |Sampler|Query|Fence|Gl)Handle|VertexArray|Buffer|Texture|Shader|MeshGpuTable
+        |RiggedMeshGpuTable|RenderContext|ResourceManager|ShaderCache)\b[^;()]*\bm_\w+""",
     re.VERBOSE,
 )
 
@@ -83,7 +101,7 @@ def strip_strings(line: str) -> str:
     return re.sub(r'"(?:\\.|[^"\\])*"', '""', line)
 
 
-GEOMETRY_ONLY = ("render/geom/mesh.h",)
+GEOMETRY_ONLY = ("render/geom/mesh.h", "render/geom/rigged_mesh.h")
 
 
 def check(root: Path) -> list[str]:
@@ -96,8 +114,8 @@ def check(root: Path) -> list[str]:
             code = COMMENT.sub("", raw)
             if GL_OWNING_MEMBER.search(code) or "render/gl/buffer.h" in code:
                 problems.append(
-                    f"{relative}:{number}: Mesh is geometry; its GL objects belong "
-                    "in a MeshGpuTable"
+                    f"{relative}:{number}: a mesh is geometry; its GL objects belong "
+                    "in a MeshGpuTable or a RiggedMeshGpuTable"
                 )
     for source in sources(root):
         relative = source.relative_to(root).as_posix()
@@ -118,6 +136,15 @@ def check(root: Path) -> list[str]:
                 problems.append(
                     f"{where}: gl* call outside render/gl/ and render/backend/; "
                     "move it behind a render/gl interface"
+                )
+            if (
+                in_backend
+                and relative not in CHANGING_BUFFERS
+                and CHANGING_BUFFER.search(code)
+            ):
+                problems.append(
+                    f"{where}: a buffer that changes while the game runs; write "
+                    "it through FrameStream (render/gl/frame_stream.h)"
                 )
             if source.suffix == ".h" and singleton and GL_OWNING_MEMBER.search(code):
                 problems.append(

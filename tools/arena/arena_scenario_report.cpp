@@ -254,13 +254,9 @@ auto ArenaScenarioRunner::write_artifacts(const QString& directory,
              static_cast<qint64>(m_impl->report.peak_rigged_commands)},
             {QStringLiteral("peak_rigged_instanced_instances"),
              static_cast<qint64>(m_impl->report.peak_rigged_instanced_instances)},
-            {QStringLiteral("peak_rigged_single_draws"),
-             static_cast<qint64>(m_impl->report.peak_rigged_single_draws)},
             {QStringLiteral("peak_shadow_rigged_instanced_instances"),
              static_cast<qint64>(
-                 m_impl->report.peak_shadow_rigged_instanced_instances)},
-            {QStringLiteral("peak_shadow_rigged_single_draws"),
-             static_cast<qint64>(m_impl->report.peak_shadow_rigged_single_draws)}});
+                 m_impl->report.peak_shadow_rigged_instanced_instances)}});
   }
   QJsonArray issues;
   for (auto const& issue : m_impl->report.issues) {
@@ -588,14 +584,10 @@ auto ArenaScenarioRunner::write_artifacts(const QString& directory,
               static_cast<qint64>(frame.timings.rigged_instanced_draws)},
              {QStringLiteral("instanced_instances"),
               static_cast<qint64>(frame.timings.rigged_instanced_instances)},
-             {QStringLiteral("single_draws"),
-              static_cast<qint64>(frame.timings.rigged_single_draws)},
              {QStringLiteral("shadow_instanced_instances"),
               static_cast<qint64>(frame.timings.shadow_rigged_instanced_instances)},
              {QStringLiteral("shadow_instanced_draws"),
-              static_cast<qint64>(frame.timings.shadow_rigged_instanced_draws)},
-             {QStringLiteral("shadow_single_draws"),
-              static_cast<qint64>(frame.timings.shadow_rigged_single_draws)}}},
+              static_cast<qint64>(frame.timings.shadow_rigged_instanced_draws)}}},
         {QStringLiteral("animation_time"), frame.animation_time},
         {QStringLiteral("units"), units},
         {QStringLiteral("animals"), animals},

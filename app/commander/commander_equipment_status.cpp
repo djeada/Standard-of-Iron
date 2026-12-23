@@ -81,18 +81,6 @@ auto magic_label(Engine::Core::WeaponMagic magic) -> QString {
   return {};
 }
 
-auto refusal_for(WeaponFamily family) -> QString {
-  switch (family) {
-  case WeaponFamily::Spear:
-    return EquipmentText::tr("Only a spear commander can fight with this.");
-  case WeaponFamily::Bow:
-    return EquipmentText::tr("Only a commander who carries a bow can draw this.");
-  case WeaponFamily::Sword:
-    break;
-  }
-  return EquipmentText::tr("Only a sword commander can fight with this.");
-}
-
 auto mastery_text(Game::Units::SpawnType spawn_type, WeaponFamily family) -> QString {
   const auto bonus =
       QString::number(std::lround(Equipment::k_favoured_weapon_bonus * 100.0F));
@@ -132,38 +120,48 @@ auto magic_effect_text(const EquippedWeaponEffect& stats) -> QString {
   return {};
 }
 
-// A weapon's look, drawn flat by the panel from the numbers its model is made
-// from.
+// A weapon seen flat from the side: the outlines of its forged parts in their
+// colours, lying along x with the point to the right, one unit long. It is drawn
+// `broad` times too wide, or a spear would be a hair at the size of an icon.
 auto icon_of(const WeaponDefinition& weapon) -> QVariantMap {
-  QVariantMap icon;
-  const auto shape = Render::GL::commander_weapon_shape(weapon.visual);
-  if (!shape.has_value()) {
-    icon["kind"] = QString::fromUtf8(Game::Units::weapon_family_key(weapon.family));
-    icon["valid"] = false;
-    return icon;
+  using Kind = Render::GL::CommanderWeaponLook::Kind;
+  const auto look = Render::GL::commander_weapon_look(weapon.visual);
+  if (!look.has_value()) {
+    return {{"valid", false}};
   }
-  using Kind = Render::GL::CommanderWeaponShape::Kind;
-  icon["valid"] = true;
-  icon["kind"] = shape->kind == Kind::Spear ? QStringLiteral("spear")
-                 : shape->kind == Kind::Bow ? QStringLiteral("bow")
-                                            : QStringLiteral("sword");
-  icon["length"] = static_cast<double>(shape->length);
-  icon["width"] = static_cast<double>(shape->width);
-  icon["guard"] = static_cast<double>(shape->guard_half_width);
-  icon["curve"] = static_cast<double>(shape->curve);
-  icon["mid"] = static_cast<double>(shape->mid_width_scale);
-  icon["tip"] = static_cast<double>(shape->tip_width_scale);
-  icon["taper"] = static_cast<double>(shape->taper_bias);
-  icon["pommel"] = static_cast<double>(shape->pommel_radius);
-  icon["head"] = static_cast<double>(shape->head_length);
-  icon["recurve"] = static_cast<double>(shape->recurve);
-  icon["hooked"] = shape->hooked_pommel;
-  icon["spikes"] = shape->guard_spikes;
-  icon["primary"] = hex(shape->primary);
-  icon["secondary"] = hex(shape->secondary);
-  icon["glow"] =
-      shape->glow == Render::GL::WeaponGlow::None ? QString() : hex(shape->glow_tint);
-  return icon;
+  const float broad = look->kind == Kind::Spear ? 2.4F : 1.5F;
+  float low = 0.0F;
+  float high = 0.0F;
+  float left = 0.0F;
+  float right = 0.0F;
+  for (const auto* part : look->parts) {
+    for (const auto& outline : part->outlines) {
+      for (const auto& point : outline.points) {
+        low = std::min(low, point.y());
+        high = std::max(high, point.y());
+        left = std::min(left, point.x());
+        right = std::max(right, point.x());
+      }
+    }
+  }
+  const float length = high - low;
+  QVariantList parts;
+  for (const auto* part : look->parts) {
+    for (const auto& outline : part->outlines) {
+      QVariantList points;
+      for (const auto& point : outline.points) {
+        points << (point.y() - (low + high) * 0.5F) / length
+               << (point.x() - (left + right) * 0.5F) / length * broad;
+      }
+      parts << QVariantMap{{"color", hex(look->colors[outline.slot])},
+                           {"points", points}};
+    }
+  }
+  return {
+      {"valid", true},
+      {"parts", parts},
+      {"glow",
+       look->glow == Render::GL::WeaponGlow::None ? QString() : hex(look->glow_tint)}};
 }
 
 // One line of numbers. `bar` places the weapon among all weapons (0 worst,
@@ -239,23 +237,14 @@ struct Numbers {
   float range = 0.0F;
   float cooldown = 0.0F;
   EquippedWeaponEffect effect;
-  bool absolute = false;
 };
 
 // The numbers a weapon would give this body, in the hand its family uses.
-auto numbers_for(const Context& context,
-                 const WeaponDefinition& weapon,
-                 bool wieldable) -> Numbers {
+auto numbers_for(const Context& context, const WeaponDefinition& weapon) -> Numbers {
   Numbers numbers;
-  const auto* unit = context.unit;
   const auto* equipment = context.equipment;
-  if (unit == nullptr || !wieldable) {
-    numbers.effect = Equipment::relative_effect(weapon.stats, nullptr);
-    return numbers;
-  }
   numbers.effect =
-      Equipment::effect_for(context.commander_id, unit->spawn_type, weapon);
-  numbers.absolute = true;
+      Equipment::effect_for(context.commander_id, context.unit->spawn_type, weapon);
   const bool ranged = weapon.family == WeaponFamily::Bow;
   const EquippedWeaponEffect* melee = nullptr;
   const EquippedWeaponEffect* bow = nullptr;
@@ -268,7 +257,7 @@ auto numbers_for(const Context& context,
   } else {
     melee = &numbers.effect;
   }
-  const auto attack = Equipment::attack_numbers(*unit, melee, bow);
+  const auto attack = Equipment::attack_numbers(*context.unit, melee, bow);
   numbers.damage = ranged ? attack.ranged_damage : attack.melee_damage;
   // Base swing or aimed arrow, before situational modifiers such as combos.
   if (const auto* training = context.training) {
@@ -291,30 +280,21 @@ auto stats_of(const WeaponDefinition& weapon,
   const bool bow = weapon.family == WeaponFamily::Bow;
   const auto& raw = weapon.stats;
   const auto& fx = mine.effect;
-  const bool compare_held = held.has_value() && held->absolute && mine.absolute;
   auto held_value = [&](auto pick) -> std::optional<double> {
-    if (!compare_held) {
-      return std::nullopt;
-    }
-    return pick(*held);
+    return held.has_value() ? std::optional<double>(pick(*held)) : std::nullopt;
   };
 
   QVariantList out;
   {
     Stat stat{.key = "damage", .label = EquipmentText::tr("Damage")};
     stat.bar = bar_between(raw.damage, 0.75F, 1.3F);
-    if (mine.absolute) {
-      stat.value = QString::number(mine.damage);
-      compare(
-          stat,
-          mine.damage,
-          held_value([](const Numbers& n) { return static_cast<double>(n.damage); }),
-          true,
-          0,
-          QString());
-    } else {
-      stat.value = percent(raw.damage);
-    }
+    stat.value = QString::number(mine.damage);
+    compare(stat,
+            mine.damage,
+            held_value([](const Numbers& n) { return static_cast<double>(n.damage); }),
+            true,
+            0,
+            QString());
     out.push_back(to_map(stat));
   }
   {
@@ -323,18 +303,13 @@ auto stats_of(const WeaponDefinition& weapon,
     const float extra = bow ? raw.range : raw.reach;
     stat.bar = bow ? bar_between(extra, -3.0F, 6.0F) : bar_between(extra, -0.3F, 0.6F);
     const QString metres = EquipmentText::tr(" m");
-    if (mine.absolute) {
-      stat.value = QString::number(static_cast<double>(mine.range), 'f', 1) + metres;
-      compare(stat,
-              mine.range,
-              held_value([](const Numbers& n) { return static_cast<double>(n.range); }),
-              true,
-              1,
-              metres);
-    } else {
-      stat.value =
-          extra == 0.0F ? QStringLiteral("±0") + metres : signed_text(extra, 1, metres);
-    }
+    stat.value = QString::number(static_cast<double>(mine.range), 'f', 1) + metres;
+    compare(stat,
+            mine.range,
+            held_value([](const Numbers& n) { return static_cast<double>(n.range); }),
+            true,
+            1,
+            metres);
     out.push_back(to_map(stat));
   }
   {
@@ -343,7 +318,7 @@ auto stats_of(const WeaponDefinition& weapon,
                            : EquipmentText::tr("Swing time")};
     stat.bar = bar_between(raw.speed, 0.8F, 1.25F);
     const QString seconds = EquipmentText::tr(" s");
-    if (mine.absolute && mine.cooldown > 0.0F) {
+    if (mine.cooldown > 0.0F) {
       stat.value =
           QString::number(static_cast<double>(mine.cooldown), 'f', 2) + seconds;
       compare(
@@ -413,7 +388,7 @@ auto stats_of(const WeaponDefinition& weapon,
 
 auto held_numbers(const Context& context,
                   WeaponFamily family) -> std::optional<Numbers> {
-  if (context.equipment == nullptr || context.unit == nullptr) {
+  if (context.equipment == nullptr) {
     return std::nullopt;
   }
   const auto& slot = family == WeaponFamily::Bow ? context.equipment->ranged
@@ -422,10 +397,8 @@ auto held_numbers(const Context& context,
     return std::nullopt;
   }
   const auto* weapon = Game::Units::CommanderWeaponCatalog::instance().find(slot.item);
-  if (weapon == nullptr || !Equipment::can_wield(context.unit->spawn_type, *weapon)) {
-    return std::nullopt;
-  }
-  return numbers_for(context, *weapon, true);
+  return weapon != nullptr ? std::optional<Numbers>(numbers_for(context, *weapon))
+                           : std::nullopt;
 }
 
 auto describe(const Context& context,
@@ -433,9 +406,7 @@ auto describe(const Context& context,
               const QString& key,
               bool equipped,
               std::uint32_t serial) -> QVariantMap {
-  const bool wieldable =
-      context.unit != nullptr && Equipment::can_wield(context.unit->spawn_type, weapon);
-  const auto mine = numbers_for(context, weapon, wieldable);
+  const auto mine = numbers_for(context, weapon);
   const auto held =
       equipped ? std::optional<Numbers>{} : held_numbers(context, weapon.family);
 
@@ -443,14 +414,9 @@ auto describe(const Context& context,
   item["key"] = key;
   item["id"] = QString::fromStdString(weapon.id);
   item["name"] = Equipment::display_name(weapon);
-  item["family"] = QString::fromUtf8(Game::Units::weapon_family_key(weapon.family));
   item["family_label"] = family_label(weapon.family);
-  item["slot"] = weapon.family == WeaponFamily::Bow ? QStringLiteral("ranged")
-                                                    : QStringLiteral("melee");
   item["tier"] = QString::fromUtf8(Game::Units::weapon_tier_key(weapon.tier));
   item["tier_label"] = tier_label(weapon.tier);
-  item["tier_rank"] = static_cast<int>(weapon.tier);
-  item["magic"] = QString::fromUtf8(Game::Units::weapon_magic_key(weapon.stats.magic));
   item["magic_label"] = magic_label(weapon.stats.magic);
   item["magic_text"] = magic_effect_text(weapon.stats);
   item["magic_color"] =
@@ -462,19 +428,12 @@ auto describe(const Context& context,
           ? QString()
           : Game::Util::tr_asset(Game::Util::k_weapons_context, weapon.description);
   item["equipped"] = equipped;
-  item["can_wield"] = wieldable;
-  const bool commander_body =
-      context.unit != nullptr &&
-      Equipment::favoured_family(context.unit->spawn_type).has_value();
-  item["favoured"] = commander_body && Equipment::favoured_family(
-                                           context.unit->spawn_type) == weapon.family;
-  item["mastery"] = commander_body
-                        ? mastery_text(context.unit->spawn_type, weapon.family)
-                        : QString();
-  item["refusal"] = wieldable ? QString() : refusal_for(weapon.family);
+  item["favoured"] =
+      Equipment::favoured_family(context.unit->spawn_type) == weapon.family;
+  item["mastery"] = mastery_text(context.unit->spawn_type, weapon.family);
   item["is_new"] = !equipped && serial > context.seen_serial;
   item["serial"] = static_cast<qint64>(serial);
-  item["compared"] = held.has_value() && wieldable;
+  item["compared"] = held.has_value();
   item["stats"] = stats_of(weapon, mine, held);
   item["icon"] = icon_of(weapon);
   return item;

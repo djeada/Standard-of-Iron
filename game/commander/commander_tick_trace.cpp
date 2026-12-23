@@ -105,12 +105,7 @@ void record_action(CommanderCombatTrace& out,
   out.action_normalized_time = action.normalized_action_time;
   out.action_running = action.action_running;
   out.action_hit_count = action.hit_target_count;
-  if (!action.action_running) {
-    return;
-  }
-  auto const* definition = Game::Systems::CombatActions::find_combat_action_definition(
-      static_cast<Game::Systems::CombatActions::CombatActionId>(
-          action.combat_action_id));
+  auto const* definition = Game::Systems::CombatActions::running_blow(&action);
   if (definition == nullptr) {
     return;
   }

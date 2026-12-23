@@ -3,18 +3,23 @@
 #include <QOpenGLFunctions_3_3_Core>
 
 #include <cstddef>
+#include <cstdint>
+#include <span>
 #include <vector>
 
 #include "render/gl/gl_handle.h"
 
 namespace Render::GL {
 
+[[nodiscard]] constexpr auto bytes_per_index(GLenum type) noexcept -> std::size_t {
+  return type == GL_UNSIGNED_SHORT ? sizeof(std::uint16_t) : sizeof(std::uint32_t);
+}
+
 class Buffer : protected QOpenGLFunctions_3_3_Core {
 public:
   enum class Type {
     Vertex,
-    Index,
-    Uniform
+    Index
   };
 
   enum class Usage {
@@ -35,6 +40,10 @@ public:
   void set_data(const std::vector<T>& data, Usage usage = Usage::Static) {
     set_data(data.data(), data.size() * sizeof(T), usage);
   }
+
+  // Which corners the triangles of a model join. Each takes two bytes where that is
+  // enough. Returns the type to draw them with.
+  auto set_indices(std::span<const std::uint32_t> indices) -> GLenum;
 
   void reserve(size_t size, Usage usage = Usage::Dynamic);
 

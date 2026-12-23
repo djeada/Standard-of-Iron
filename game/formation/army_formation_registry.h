@@ -37,7 +37,12 @@ public:
 
   [[nodiscard]] auto members_of(FormationGroupID id) const -> std::vector<EntityID>;
 
+  // A troop that falls leaves its place empty, and the others close up over it.
   auto remove_member(EntityID entity) -> bool;
+
+  // One that is called away takes its place along. Nobody gave the others an
+  // order, so they stay where they are.
+  auto call_away(EntityID entity) -> bool;
 
   [[nodiscard]] auto group_of(EntityID entity) const -> FormationGroupID;
 
@@ -52,7 +57,9 @@ public:
   void from_json(const QJsonObject& root);
 
 private:
-  void take_from_other_group(EntityID member, FormationGroupID new_group);
+  // Returns the group the troop was in, or none.
+  auto take_out(EntityID member) -> ArmyFormation*;
+  void remove_if_empty(const ArmyFormation& formation);
   void reindex_membership(const ArmyFormation& formation);
   void link_member(EntityID member, FormationGroupID group);
   void unlink_member(EntityID member, FormationGroupID group);

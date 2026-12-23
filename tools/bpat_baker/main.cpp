@@ -23,6 +23,7 @@
 #include "animation/bpat/bpat_format.h"
 #include "animation/bpat/bpat_writer.h"
 #include "animation/clip_manifest.h"
+#include "creature_meshes.h"
 #include "game/core/component_core.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
@@ -33,9 +34,8 @@
 #include "render/creature/bake/creature_bake_recipe.h"
 #include "render/creature/elephant/elephant_bake_recipe.h"
 #include "render/creature/elephant/elephant_spec.h"
-#include "render/creature/gpu/attachment_mesh_library.h"
+#include "render/creature/gpu/creature_mesh_library.h"
 #include "render/creature/gpu/rigged_mesh_bake.h"
-#include "render/creature/gpu/snapshot_mesh_bake.h"
 #include "render/creature/horse/horse_bake_recipe.h"
 #include "render/creature/horse/horse_spec.h"
 #include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
@@ -48,7 +48,6 @@
 #include "render/creature/rigged_mesh_asset.h"
 #include "render/creature/schema/creature_runtime_manifest.h"
 #include "render/creature/skeleton.h"
-#include "render/creature/snapshot_mesh_asset.h"
 #include "render/creature/wildlife/wildlife_breed.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/frame/world_view.h"
@@ -77,10 +76,20 @@ struct AssetWriter {
     }
     return ok;
   }
+
+  [[nodiscard]] auto
+  pack_at(const std::filesystem::path& path) const -> Render::MeshPack::Target {
+    constexpr int k_release_level = 6;
+    Render::MeshPack::Target target{
+        .file = path, .compression_level = release_compression ? k_release_level : 3};
+    if (!metadata_dir.empty()) {
+      target.sidecar = metadata_dir / path.filename();
+      target.sidecar += ".sha256";
+    }
+    return target;
+  }
 };
 
-constexpr int k_mesh_pack_compression_level = 6;
-namespace snapshot = Render::Creature::Snapshot;
 namespace rigged = Render::Creature::Rigged;
 
 void apply_markers(const Animation::ClipMarkers& markers, bpat::ClipDescriptor& desc) {
@@ -287,167 +296,34 @@ bool bake_species_manifest(const std::filesystem::path& out_dir,
             << " frames, " << recipe.clips.size() << " clips, " << bind_palette.size()
             << " bones, " << recipe.sockets.size() << " sockets)\n";
 
-  if (!write_body_meshes(out_dir, manifest.creature_spec(), bind_palette, assets)) {
-    return false;
-  }
-
-  if (manifest.minimal_snapshot_file_name.empty()) {
-    return true;
-  }
-
-  Render::Creature::BakeInput mesh_input{};
-  mesh_input.graph = &Render::Creature::part_graph_for(
-      manifest.creature_spec(), Render::Creature::CreatureLOD::Minimal);
-  mesh_input.bind_pose = bind_palette;
-  mesh_input.lod = Render::Creature::CreatureLOD::Minimal;
-  auto source = Render::Creature::bake_rigged_mesh_cpu(mesh_input);
-  snapshot::SnapshotMeshWriter snapshot_writer(
-      manifest.species_id,
-      Render::Creature::CreatureLOD::Minimal,
-      static_cast<std::uint32_t>(source.vertices.size()),
-      source.indices);
-  for (std::size_t i = 0; i < recipe.clips.size(); ++i) {
-    auto const& clip = recipe.clips[i];
-    snapshot::ClipDescriptor desc{};
-    desc.name = clip.name;
-    desc.frame_count = clip.frame_count;
-    snapshot_writer.add_clip(std::move(desc));
-
-    std::vector<Render::GL::RiggedVertex> clip_vertices;
-    clip_vertices.reserve(static_cast<std::size_t>(clip.frame_count) *
-                          source.vertices.size());
-    for (std::uint32_t f = 0; f < clip.frame_count; ++f) {
-      std::vector<QMatrix4x4> frame_palette;
-      frame_palette.reserve(bind_palette.size());
-      recipe.bake_clip_frame(i, f, frame_palette, nullptr);
-      std::size_t const n = std::min(frame_palette.size(), inverse_bind.size());
-      for (std::size_t b = 0; b < n; ++b) {
-        frame_palette[b] = frame_palette[b] * inverse_bind[b];
-      }
-      auto baked = Render::GL::bake_snapshot_vertices(source.vertices, frame_palette);
-      clip_vertices.insert(clip_vertices.end(), baked.begin(), baked.end());
-    }
-    snapshot_writer.append_clip_vertices(clip_vertices);
-  }
-
-  if (source.vertices.empty() || source.indices.empty()) {
-    std::cerr << "[bpat_baker] warning: no geometry baked for " << manifest.species_name
-              << " minimal snapshot; skipping write of "
-              << (out_dir / std::string(manifest.minimal_snapshot_file_name))
-              << " (pre-baked asset on disk is preserved)\n";
-    return true;
-  }
-
-  std::filesystem::path const snapshot_out_path =
-      out_dir / std::string(manifest.minimal_snapshot_file_name);
-  std::ostringstream snapshot_out(std::ios::binary);
-  if (!snapshot_writer.write(snapshot_out)) {
-    std::cerr << "[bpat_baker] write failed for " << snapshot_out_path << "\n";
-    return false;
-  }
-  if (!assets.write(snapshot_out_path, snapshot_out.str())) {
-    return false;
-  }
-  std::cout << "[bpat_baker] ready " << snapshot_out_path << " ("
-            << source.vertices.size() << " verts/frame, " << source.indices.size()
-            << " indices, " << static_cast<int>(Render::Creature::CreatureLOD::Minimal)
-            << " lod)\n";
-  return true;
+  return write_body_meshes(out_dir, manifest.creature_spec(), bind_palette, assets);
 }
 
 auto write_building_meshes(const std::filesystem::path& out_dir,
                            const AssetWriter& assets) -> bool {
-  std::vector<Render::GL::StaticMeshPackEntry> entries =
+  const std::vector<Render::GL::MergedBuildingMesh> meshes =
       Render::GL::bake_building_meshes();
   bool ok = true;
-  for (const auto& entry : entries) {
+  for (const auto& mesh : meshes) {
 
-    if (!entry.mesh.dynamic_draws.empty() || entry.mesh.indices.empty()) {
-      std::cerr << "[bpat_baker] building " << entry.name << " has "
-                << entry.mesh.dynamic_draws.size() << " unmergeable parts and "
-                << entry.mesh.indices.size() << " merged indices\n";
+    if (!mesh.dynamic_draws.empty() || mesh.indices.empty()) {
+      std::cerr << "[bpat_baker] building " << mesh.name << " has "
+                << mesh.dynamic_draws.size() << " unmergeable parts and "
+                << mesh.indices.size() << " merged indices\n";
       ok = false;
     }
-    for (const auto& range : entry.mesh.ranges) {
-      if (range.texture != nullptr) {
-        std::cerr << "[bpat_baker] building " << entry.name
-                  << " has a textured part; baked buildings use the instance texture\n";
-        ok = false;
-      }
-    }
   }
   std::error_code ec;
   std::filesystem::create_directories(out_dir, ec);
-  return assets.write(out_dir / std::string(Render::GL::k_building_mesh_pack),
-                      Render::GL::serialize_static_mesh_pack(entries),
-                      k_mesh_pack_compression_level) &&
-         ok;
-}
-
-auto write_attachment_meshes(Game::Session::SessionContext& session,
-                             const std::filesystem::path& out_dir,
-                             const AssetWriter& assets) -> bool {
-  auto& nations = session.nations();
-  Game::Systems::initialize_default_content(nations);
-  Game::Systems::TroopProfileService::instance().clear();
-  Game::Systems::TroopProfileService::instance().prime();
-  Render::GL::AttachmentMeshLibrary::instance().start_empty();
-
-  Render::GL::Renderer renderer(Render::ShaderQuality::None);
-  if (!renderer.initialize()) {
-    std::cerr << "[bpat_baker] attachment bake: renderer failed to initialise\n";
+  std::string error;
+  if (!Render::GL::write_static_mesh_pack(
+          assets.pack_at(out_dir / std::string(Render::GL::k_building_mesh_pack)),
+          meshes,
+          error)) {
+    std::cerr << "[bpat_baker] " << error << "\n";
     return false;
   }
-  Engine::Core::World world;
-  int owner_id = 1;
-  for (const auto& nation : nations.get_all_nations()) {
-    for (int type = 0; type < Game::Units::k_troop_type_count; ++type) {
-      const auto troop = static_cast<Game::Units::TroopType>(type);
-      const auto profile =
-          Game::Systems::TroopProfileService::instance().get_profile(nation.id, troop);
-      if (profile.visuals.renderer_id.empty()) {
-        continue;
-      }
-      const Engine::Core::EntityID id = world.create_entity()->get_id();
-      auto* unit = world.emplace<Engine::Core::UnitComponent>(id);
-      unit->spawn_type = Game::Units::spawn_typeFromTroopType(troop);
-      unit->nation_id = nation.id;
-      unit->owner_id = owner_id;
-      unit->health = 100;
-      unit->max_health = 100;
-      world.emplace<Engine::Core::TransformComponent>(id);
-      auto* renderable = world.emplace<Engine::Core::RenderableComponent>(id);
-      renderable->renderer_id = profile.visuals.renderer_id;
-      renderable->visible = true;
-    }
-    ++owner_id;
-  }
-  renderer.set_world_view(Render::WorldView::of(session));
-  renderer.prewarm_unit_templates(&world);
-
-  std::vector<Render::GL::AttachmentMeshEntry> entries;
-  renderer.rigged_mesh_cache().for_each_named_attachment_mesh(
-      [&](const std::string& key, const Render::GL::RiggedMesh& mesh) {
-        entries.push_back(
-            Render::GL::AttachmentMeshEntry{.key = key,
-                                            .vertices = mesh.get_vertices(),
-                                            .indices = mesh.get_indices()});
-      });
-  std::sort(entries.begin(), entries.end(), [](const auto& lhs, const auto& rhs) {
-    return lhs.key < rhs.key;
-  });
-  std::size_t triangles = 0;
-  for (const auto& entry : entries) {
-    triangles += entry.indices.size() / 3U;
-  }
-  std::cerr << "[bpat_baker] attachment sets: " << entries.size() << " (" << triangles
-            << " tris)\n";
-  std::error_code ec;
-  std::filesystem::create_directories(out_dir, ec);
-  return !entries.empty() &&
-         assets.write(out_dir / std::string(Render::GL::k_attachment_mesh_pack),
-                      Render::GL::serialize_attachment_mesh_pack(entries),
-                      k_mesh_pack_compression_level);
+  return ok;
 }
 
 } // namespace
@@ -534,6 +410,11 @@ int main(int argc, char** argv) {
     ok = bake_species_manifest(out_dir, *animal.recipe, assets) && ok;
   }
   ok = write_building_meshes(mesh_dir, assets) && ok;
-  ok = write_attachment_meshes(session, mesh_dir, assets) && ok;
+  ok = write_creature_meshes(
+           session,
+           assets.pack_at(mesh_dir / std::string(Render::GL::k_body_mesh_pack)),
+           assets.pack_at(mesh_dir / std::string(Render::GL::k_attachment_mesh_pack)),
+           assets.pack_at(mesh_dir / std::string(Render::GL::k_far_figure_pack))) &&
+       ok;
   return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

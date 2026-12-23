@@ -33,9 +33,7 @@ struct CommanderHeldInput {
   bool jump_requested = false;
   bool jump_held = false;
   bool special_action_requested = false;
-  bool shield_bash_requested = false;
-  bool vanguard_rush_requested = false;
-  bool second_wind_requested = false;
+  CommanderAbilityRequest abilities;
 };
 
 enum class EdgeOutcome : std::uint8_t {
@@ -81,9 +79,11 @@ public:
   void clear_jump_edge();
   void clear_dodge_edge();
 
+  // A man on a wall has no hands for a fight. What he pressed to move is kept.
+  void drop_combat_edges(CommanderInputSnapshot& snapshot);
   void carry_jump_edge();
   void carry_dodge_edge(const QVector3D& direction);
-  void clear_ability_edges();
+  void carry_abilities(const CommanderAbilityRequest& waiting);
   void release_for_rally();
   void release_all();
 
@@ -93,7 +93,7 @@ public:
 private:
   friend class CommanderRuntime;
 
-  void discard_edges(CommanderInputSnapshot& snapshot, bool buffer_jump = false);
+  void discard_edges(CommanderInputSnapshot& snapshot);
   void queue_jump_press();
   void note_input() const;
 
@@ -108,6 +108,7 @@ private:
   bool m_carried_dodge_press = false;
   bool m_carried_dodge_has_direction = false;
   QVector3D m_carried_dodge_direction{0.0F, 0.0F, 0.0F};
+  CommanderAbilityRequest m_carried_abilities;
   CommanderInputSnapshot m_tick_input;
   CommanderInputTrace m_edges;
   mutable std::mutex m_input_mutex;

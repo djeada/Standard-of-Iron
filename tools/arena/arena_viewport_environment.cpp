@@ -270,9 +270,6 @@ void ArenaViewport::configure_rendering_from_terrain() {
   }
 
   ++m_terrain_render_configurations;
-  m_surface->ground()->configure(
-      height_map->get_tile_size(), height_map->get_width(), height_map->get_height());
-  m_surface->ground()->set_biome(terrain_service.biome_settings());
   m_surface->terrain()->configure(*height_map, terrain_service.biome_settings());
   m_features->configure(
       *height_map, terrain_service.road_segments(), terrain_service.biome_settings());

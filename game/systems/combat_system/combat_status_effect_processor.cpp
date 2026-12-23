@@ -291,7 +291,7 @@ void process_signature_presentations(Engine::Core::World* world, float delta_tim
       entry.age += delta_time;
     }
     std::erase_if(presentation.entries,
-                  [](auto const& entry) { return entry.age >= entry.lifetime; });
+                  [](auto const& entry) { return entry.progress() >= 1.0F; });
   }
 }
 

@@ -606,7 +606,7 @@ build/bin/arena_app --promo-spec tools/arena/promos/night_watch.json \
 Six things about this lane are not obvious and cost a render each to discover.
 
 **The camp fire is the light source, and it is a real one.** `FireCampRenderer`
-emits a flickering `Render::LocalLight` per camp, and `character_skinned.frag`
+emits a flickering `Render::LocalLight` per camp, and `creature.frag`
 consumes up to eight of them ranked by `intensity * radius^2 / distance^2`. A
 figure sitting within a few metres of a camp is genuinely lit by it. What
 defeats this is exposure: the `mediterranean_summer` profile already sits near

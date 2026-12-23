@@ -96,7 +96,6 @@ void clear_charge_action(Engine::Core::Entity& entity) {
     combat->animation_state = Engine::Core::CombatAnimationState::Idle;
     combat->state_time = 0.0F;
     combat->state_duration = 0.0F;
-    combat->damage_dealt_this_swing = false;
   }
 }
 
@@ -122,7 +121,6 @@ void clear_charge_action(Engine::Core::Entity& entity) {
       Engine::Core::AttackDirection::Thrust);
   combat->state_time = 0.0F;
   combat->state_duration = Engine::Core::CombatStateComponent::k_strike_duration;
-  combat->damage_dealt_this_swing = false;
   combat->input_buffered = false;
 
   action->phase = Engine::Core::RpgCommanderActionPhase::Strike;

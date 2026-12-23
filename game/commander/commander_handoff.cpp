@@ -28,43 +28,22 @@ auto rpg_pool_for_commander(const Engine::Core::UnitComponent* unit) -> int {
 void settle_body_on_handoff(Engine::Core::CommanderComponent& data) {
   data.break_combo();
   data.jump_active = false;
-  data.jump_phase = 0.0F;
   // Hand a roof back to the ground motor at its real height. Once the
   // footprint is clear the commander system will let the body fall.
   if (data.jump_height_offset <= Game::Systems::LedGround::k_step_height) {
     data.jump_height_offset = 0.0F;
   }
   data.airborne_velocity = 0.0F;
+  data.air_clearance = 0.0F;
+  data.landing_left = 0.0F;
   data.dive_attack_active = false;
   data.dodge_active = false;
+  data.tumbling = false;
   data.dodge_phase = 0.0F;
 }
 
 void clear_target_state(Engine::Core::RpgCommanderTargetComponent& targets) {
   targets = {};
-}
-
-void clear_idle_action(Engine::Core::RpgCommanderActionComponent& action) {
-  constexpr auto k_no_slot =
-      Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot;
-  action.phase = Engine::Core::RpgCommanderActionPhase::None;
-  action.combat_action_id = 0U;
-  action.melee_attack_sequence = 0;
-  action.active_target_id = 0;
-  action.active_target_soldier_slot = k_no_slot;
-  action.last_hit_target_id = 0;
-  action.last_hit_soldier_slot = k_no_slot;
-  action.hit_target_ids.fill(0U);
-  action.hit_target_soldier_slots.fill(k_no_slot);
-  action.hit_target_count = 0U;
-  action.last_damage = 0;
-  action.pending_impact_speed = 0.0F;
-  action.normalized_action_time = 0.0F;
-  action.next_event_index = 0U;
-  action.last_event_type = 0U;
-  action.last_event_valid = false;
-  action.action_active = false;
-  action.weapon_trace_active = false;
 }
 
 } // namespace
@@ -133,7 +112,7 @@ void begin_control(Engine::Core::Entity& commander) {
           Engine::Core::get_or_add_component<Engine::Core::RpgCommanderActionComponent>(
               &commander);
       rpg_action != nullptr && !preserve_advanced_action) {
-    clear_idle_action(*rpg_action);
+    *rpg_action = {};
   }
 }
 
@@ -191,7 +170,7 @@ void end_control(Engine::Core::World* world,
   if (auto* rpg_action =
           commander->get_component<Engine::Core::RpgCommanderActionComponent>();
       rpg_action != nullptr && !preserve_advanced_action) {
-    clear_idle_action(*rpg_action);
+    *rpg_action = {};
   }
   Game::Systems::OrderService::reset_movement(commander);
 }

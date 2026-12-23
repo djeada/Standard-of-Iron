@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <unordered_map>
 
 #include "render/geom/gpu_lifetime.h"
@@ -25,10 +26,9 @@ public:
 
   auto ensure(const RiggedMesh& mesh) -> bool;
 
-  void draw(const RiggedMesh& mesh, std::size_t instances = 1U);
-
-  [[nodiscard]] auto vertex_buffer(const RiggedMesh& mesh) -> Buffer*;
-  [[nodiscard]] auto index_buffer(const RiggedMesh& mesh) -> Buffer*;
+  // Makes it the mesh that is drawn next, and returns the type of its indices. Nothing
+  // when it could not be uploaded.
+  auto bind(const RiggedMesh& mesh) -> std::optional<GLenum>;
 
   void collect_retired();
 
@@ -40,6 +40,7 @@ private:
     std::unique_ptr<VertexArray> vao;
     std::unique_ptr<Buffer> vbo;
     std::unique_ptr<Buffer> ebo;
+    GLenum index_type{GL_UNSIGNED_INT};
   };
 
   auto entry_for(const RiggedMesh& mesh) -> Entry*;

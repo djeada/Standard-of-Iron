@@ -117,7 +117,6 @@ auto LevelOrchestrator::load_skirmish(const QString& map_path,
     QCoreApplication::processEvents();
   }
 
-  loader.set_ground_renderer(scene.ground);
   loader.set_terrain_renderer(scene.terrain);
 
   if (progress_tracker != nullptr) {

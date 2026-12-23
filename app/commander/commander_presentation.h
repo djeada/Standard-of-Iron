@@ -3,7 +3,6 @@
 #include <QVector3D>
 
 #include <cstdint>
-#include <optional>
 
 #include "app/commander/commander_camera_rig.h"
 #include "game/core/component.h"
@@ -41,27 +40,12 @@ private:
   Engine::Core::PresentationClock m_clock;
 };
 
-struct CameraFeed {
-  float dt{0.0F};
-  float view_yaw{0.0F};
-  float view_pitch{0.0F};
-  float move_speed{0.0F};
-  bool run_held{false};
-  int move_right_axis{0};
-  float dodge_fov_kick{0.0F};
-  bool dodge_rolling{false};
-  float dodge_timer{0.0F};
-  float dodge_span{0.5F};
-  QVector3D dodge_direction{0.0F, 0.0F, 1.0F};
-  std::optional<QVector3D> lock_target_position;
-  float finishing_blow{0.0F};
-};
-
-[[nodiscard]] auto build_camera_inputs(Engine::Core::World& world,
-                                       Engine::Core::Entity& commander,
-                                       const CameraFeed& feed,
-                                       const Engine::Core::PresentationPose& pose)
-    -> CommanderCameraInputs;
+// Adds what the world around him knows to inputs that already carry the view,
+// his legs and his lock.
+void complete_camera_inputs(Engine::Core::World& world,
+                            Engine::Core::Entity& commander,
+                            const Engine::Core::PresentationPose& pose,
+                            CommanderCameraInputs& inputs);
 
 void play_footstep(const Engine::Core::World& world,
                    Engine::Core::EntityID commander_id,

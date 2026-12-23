@@ -5,14 +5,13 @@
 #include <memory>
 #include <vector>
 
-#include "render/backend/instance_draw_guard.h"
+#include "render/backend/instance_levels.h"
 #include "render/backend/mesh_buffers.h"
 #include "render/backend/pipeline_interface.h"
-#include "render/gl/persistent_buffer.h"
+#include "render/gl/frame_stream.h"
 #include "render/gl/shader_cache.h"
 
 namespace Render::GL {
-class Buffer;
 struct PipelineDrawContext;
 struct PreparedBatch;
 } // namespace Render::GL
@@ -30,17 +29,6 @@ public:
   [[nodiscard]] auto is_initialized() const -> bool override { return m_initialized; }
 
   void draw(const PreparedBatch& prepared, PipelineDrawContext& context);
-
-  void begin_frame();
-  void end_frame();
-  void point_cylinder_instance_attributes(std::size_t base_bytes);
-
-  void upload_cylinder_instances(std::size_t count);
-  void draw_cylinders(std::size_t count);
-
-  void upload_fog_instances(std::size_t count);
-  void bind_fog_instance_buffer(GL::Buffer* instance_buffer);
-  void draw_fog(std::size_t count);
 
   [[nodiscard]] auto cylinder_shader() const -> GL::Shader* {
     return m_cylinder_shader;
@@ -77,9 +65,13 @@ public:
   };
 
 private:
+  void draw_cylinders(PipelineDrawContext& context);
+  void draw_fog(FrameStream::Place instances, std::size_t count);
+
   CylinderUniforms m_cylinder_uniforms;
   FogUniforms m_fog_uniforms;
   std::vector<CylinderInstanceGpu> m_cylinder_scratch;
+  InstanceLevels<CylinderInstanceGpu> m_cylinder_levels;
   std::vector<FogInstanceGpu> m_fog_scratch;
 
   void initialize_cylinder_pipeline();
@@ -89,22 +81,12 @@ private:
 
   GL::ShaderCache* m_shader_cache;
   bool m_initialized{false};
-  bool m_use_persistent_buffers{false};
-  bool m_cylinder_slot_writable{false};
-  std::size_t m_cylinder_instance_base_bytes{0};
 
   GL::Shader* m_cylinder_shader{nullptr};
   StaticMeshBuffers m_cylinder_mesh;
-  std::size_t m_cylinder_instance_capacity{0};
-  std::size_t m_cylinder_instances_resident{0};
-  InstanceDrawGuard m_cylinder_draw_guard{"CylinderPipeline::cylinders"};
-  GL::PersistentRingBuffer<CylinderInstanceGpu> m_cylinder_persistent_buffer;
 
   GL::Shader* m_fog_shader{nullptr};
   StaticMeshBuffers m_fog_mesh;
-  std::size_t m_fog_instance_capacity{0};
-  std::size_t m_fog_instances_resident{0};
-  InstanceDrawGuard m_fog_draw_guard{"CylinderPipeline::fog"};
 };
 
 } // namespace Render::GL::BackendPipelines

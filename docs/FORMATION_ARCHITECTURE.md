@@ -192,10 +192,15 @@ three steps:
 2. **Separate.** Each slot is sized for the whole troop in it, and slots are
    pushed apart until no two troops overlap.
 3. **Fit to the ground.** Each slot is placed in the world and checked: the
-   whole troop rectangle must be on walkable ground and clear of every other
-   slot. A slot that does not fit searches outward for the nearest spot that
-   does, and if too many are blocked the frontage narrows. A Line on a narrow
-   ridge becomes two ranks rather than spilling off the edge.
+   whole troop rectangle must be on walkable ground, clear of every other slot,
+   and on the same side of any wall as the spot the army is sent to. If too many
+   do not fit, the army moves over a little or the frontage narrows. A Line on a
+   narrow ridge becomes two ranks rather than spilling off the edge. Whoever is
+   still without a place looks beside it, then takes the free ground nearest to
+   the spot on foot (see
+   [PATHFINDING_ARCHITECTURE.md](PATHFINDING_ARCHITECTURE.md#places-are-found-on-arrival)).
+   If there is no room for all of them, the same shape is drawn closer together,
+   down to half its size, before anybody stays outside.
 
 A plan that cannot be fielded (the doctrine lacks the intent, the selection
 lacks the roles, nothing fits) is rejected with a reason, never silently replaced
@@ -238,6 +243,12 @@ companies each waiting for the other to pass never would.
 open. A place that falls into a river or a house for a moment is taken up on the
 nearest ground instead, so a broad line narrows onto a bridge and opens out again
 beyond it.
+
+**On arrival** the army looks at the ground again. If somebody cannot stand in
+the place he marches in, the shape is laid out anew around the spot, and the army
+stays on the way it is on. If everybody can, nobody changes places. How near is
+near depends only on how many troops there are, never on how wide they stand: an
+army wider than its way is long has to set out before it can arrive.
 
 Some rules keep it honest in battle:
 

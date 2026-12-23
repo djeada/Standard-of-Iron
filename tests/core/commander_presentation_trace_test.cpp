@@ -379,8 +379,11 @@ TEST_F(CommanderPresentationTraceTest, AJumpPressedJustBeforeLandingIsHeldThenTa
   EXPECT_EQ(controller.input_edges().jump_refused_sequence, 1U)
       << "a press early in the jump is outside the buffer and is refused at once";
 
-  for (int tick = 0; tick < 200 && data->jump_active && data->jump_phase < 0.9F;
-       ++tick) {
+  // Falling again, with a few frames left to the ground.
+  auto const nearly_down = [&] {
+    return data->airborne_velocity < 0.0F && data->air_clearance < 0.25F;
+  };
+  for (int tick = 0; tick < 200 && data->jump_active && !nearly_down(); ++tick) {
     ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, k_dt));
   }
   ASSERT_TRUE(data->jump_active);

@@ -162,11 +162,13 @@ if(QT_VERSION_MAJOR EQUAL 6)
         assets/shaders/include/foliage_bump.glsl
         assets/shaders/include/terrain_noise.glsl
         assets/shaders/include/frame_data.glsl
+        assets/shaders/include/symbol_outline.glsl
         assets/shaders/include/lens_crown.glsl
         assets/shaders/include/lens_line.glsl
+        assets/shaders/include/carved_surface.glsl
+        assets/shaders/include/carved_vertex.glsl
         assets/shaders/directional_shadow_depth.vert
         assets/shaders/directional_shadow_depth_instanced.vert
-        assets/shaders/directional_shadow_rigged.vert
         assets/shaders/directional_shadow_depth.frag
             assets/shaders/basic.frag
             assets/shaders/basic.vert
@@ -181,8 +183,6 @@ if(QT_VERSION_MAJOR EQUAL 6)
             assets/shaders/grass_instanced.frag
             assets/shaders/grass_instanced.vert
             assets/shaders/grid.frag
-            assets/shaders/ground_plane.frag
-            assets/shaders/ground_plane.vert
             assets/shaders/pine_instanced.frag
             assets/shaders/pine_instanced.vert
             assets/shaders/palm_instanced.frag

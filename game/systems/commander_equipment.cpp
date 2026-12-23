@@ -62,6 +62,27 @@ void refresh_slot(CommanderEquipmentComponent::Slot& slot,
   return baseline > 0.01F ? value / baseline : value;
 }
 
+// What a weapon does in the hands of a commander whose signature weapon for
+// that slot is `signature`: multipliers divided, reach, range and finisher
+// subtracted, the magic taken as it is.
+auto relative_effect(const Game::Units::WeaponStats& weapon,
+                     const Game::Units::WeaponStats* signature)
+    -> Engine::Core::EquippedWeaponEffect {
+  if (signature == nullptr) {
+    return weapon;
+  }
+  Engine::Core::EquippedWeaponEffect effect = weapon;
+  effect.damage = ratio(weapon.damage, signature->damage);
+  effect.reach = weapon.reach - signature->reach;
+  effect.range = weapon.range - signature->range;
+  effect.speed = ratio(weapon.speed, signature->speed);
+  effect.stamina = ratio(weapon.stamina, signature->stamina);
+  effect.finisher = weapon.finisher - signature->finisher;
+  effect.posture = ratio(weapon.posture, signature->posture);
+  effect.steadiness = ratio(weapon.steadiness, signature->steadiness);
+  return effect;
+}
+
 auto scaled_damage(int base, float multiplier) -> int {
   return std::max(1,
                   static_cast<int>(std::lround(static_cast<float>(base) * multiplier)));
@@ -83,12 +104,6 @@ auto body_weapons(Game::Units::SpawnType spawn_type) -> std::optional<BodyWeapon
       melee == CombatAttackFamily::Spear ? WeaponFamily::Spear : WeaponFamily::Sword;
   body.carries_bow = ranged == CombatAttackFamily::Bow;
   return body;
-}
-
-auto can_wield(Game::Units::SpawnType spawn_type,
-               const Game::Units::WeaponDefinition& weapon) -> bool {
-  (void)weapon;
-  return body_weapons(spawn_type).has_value();
 }
 
 auto favoured_family(Game::Units::SpawnType spawn_type) -> std::optional<WeaponFamily> {
@@ -124,24 +139,6 @@ auto signature_loadout(std::string_view commander_id, Game::Units::SpawnType spa
   }
   return CommanderWeaponCatalog::instance().default_loadout(
       commander_id, body->melee, body->carries_bow);
-}
-
-auto relative_effect(const Game::Units::WeaponStats& weapon,
-                     const Game::Units::WeaponStats* signature)
-    -> Engine::Core::EquippedWeaponEffect {
-  if (signature == nullptr) {
-    return weapon;
-  }
-  Engine::Core::EquippedWeaponEffect effect = weapon;
-  effect.damage = ratio(weapon.damage, signature->damage);
-  effect.reach = weapon.reach - signature->reach;
-  effect.range = weapon.range - signature->range;
-  effect.speed = ratio(weapon.speed, signature->speed);
-  effect.stamina = ratio(weapon.stamina, signature->stamina);
-  effect.finisher = weapon.finisher - signature->finisher;
-  effect.posture = ratio(weapon.posture, signature->posture);
-  effect.steadiness = ratio(weapon.steadiness, signature->steadiness);
-  return effect;
 }
 
 auto effect_for(std::string_view commander_id,
@@ -215,7 +212,7 @@ auto equip(Engine::Core::Entity& commander,
   const auto* data = registry != nullptr
                          ? registry->try_get<Engine::Core::CommanderComponent>(id)
                          : nullptr;
-  if (unit == nullptr || data == nullptr || !can_wield(unit->spawn_type, weapon)) {
+  if (unit == nullptr || data == nullptr) {
     return swap;
   }
   auto* equipment = ensure_loadout(commander);

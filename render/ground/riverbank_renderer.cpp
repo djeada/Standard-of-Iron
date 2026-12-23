@@ -23,9 +23,9 @@
 namespace Render::GL {
 
 void ShorelineRenderer::for_each_mesh(const MeshVisitor& visit) const {
-  for (const auto& entry : m_meshes) {
-    if (entry != nullptr) {
-      visit(*entry);
+  for (const auto* const mesh : {m_river_banks.get(), m_lake_shores.get()}) {
+    if (mesh != nullptr) {
+      visit(*mesh);
     }
   }
 }
@@ -46,44 +46,30 @@ void ShorelineRenderer::configure(
 }
 
 void ShorelineRenderer::build_meshes(const Game::Map::TerrainHeightMap& height_map) {
-  m_meshes.clear();
-  m_visibility_samples.clear();
-  m_water_kinds.clear();
-
-  if (m_river_segments.empty() && m_lakes.empty()) {
-    return;
+  std::vector<std::unique_ptr<Mesh>> banks;
+  for (std::size_t segment = 0; segment < m_river_segments.size(); ++segment) {
+    banks.push_back(
+        Ground::build_riverbank_mesh(m_river_segments, segment, height_map).mesh);
   }
+  m_river_banks = join_as_pieces(banks);
 
-  for (std::size_t segment_index = 0; segment_index < m_river_segments.size();
-       ++segment_index) {
-    auto mesh_result =
-        Ground::build_riverbank_mesh(m_river_segments, segment_index, height_map);
-    m_meshes.push_back(std::move(mesh_result.mesh));
-    m_visibility_samples.push_back(std::move(mesh_result.visibility_samples));
-    m_water_kinds.push_back(WaterSurfaceKind::River);
-  }
+  std::vector<std::unique_ptr<Mesh>> shores;
   for (const auto& lake : m_lakes) {
-    auto mesh_result = Ground::build_lake_shore_mesh(lake, height_map);
-    m_meshes.push_back(std::move(mesh_result.mesh));
-    m_visibility_samples.push_back(std::move(mesh_result.visibility_samples));
-    m_water_kinds.push_back(WaterSurfaceKind::Lake);
+    shores.push_back(Ground::build_lake_shore_mesh(lake, height_map).mesh);
   }
+  m_lake_shores = join_as_pieces(shores);
 }
 
 void ShorelineRenderer::submit(FrameSubmitter& renderer,
                                const DrawResources* resources) {
-  if (m_meshes.empty()) {
+  Q_UNUSED(resources);
+  if (m_river_banks == nullptr && m_lake_shores == nullptr) {
     return;
   }
-
-  Q_UNUSED(resources);
 
   const bool use_visibility = renderer.static_world_visibility_filter_enabled();
   const auto* visibility_snapshot =
       use_visibility ? renderer.submission_visibility().snapshot() : nullptr;
-  QMatrix4x4 model;
-  model.setToIdentity();
-
   TerrainSurfaceCmd::VisibilityResources visibility_resources;
   if (visibility_snapshot != nullptr) {
     visibility_resources = renderer.visibility_mask();
@@ -92,45 +78,30 @@ void ShorelineRenderer::submit(FrameSubmitter& renderer,
 
   const auto surface = Game::Map::make_surface_profile(m_biome_settings);
   const auto climate = Game::Map::make_climate_profile(m_biome_settings);
-  size_t mesh_index = 0;
-  for (const auto& mesh_owner : m_meshes) {
-    auto* mesh = mesh_owner.get();
-    ++mesh_index;
-
-    if (mesh == nullptr) {
-      continue;
+  TerrainFeatureCmd cmd;
+  cmd.kind = LinearFeatureKind::Shoreline;
+  cmd.color = surface.grass_primary;
+  cmd.biome_grass_secondary = surface.grass_secondary;
+  cmd.biome_grass_dry = surface.grass_dry;
+  cmd.biome_soil_color = surface.soil_color;
+  cmd.biome_rock_low = surface.rock_low;
+  cmd.biome_rock_high = surface.rock_high;
+  cmd.biome_snow_color = climate.snow_color;
+  cmd.biome_moisture = climate.moisture_level;
+  cmd.biome_rock_exposure = climate.rock_exposure;
+  cmd.biome_snow_coverage = climate.snow_coverage;
+  cmd.biome_ground_type = static_cast<int>(m_biome_settings.ground_type);
+  cmd.ambient_boost = surface.terrain_ambient_boost * 0.95F;
+  cmd.alpha = 1.0F;
+  cmd.visibility = visibility_resources;
+  for (const auto& [mesh, water] :
+       {std::pair(m_river_banks.get(), WaterSurfaceKind::River),
+        std::pair(m_lake_shores.get(), WaterSurfaceKind::Lake)}) {
+    if (mesh != nullptr) {
+      cmd.mesh = mesh;
+      cmd.water_kind = water;
+      renderer.terrain_feature(cmd);
     }
-
-    const auto& cull_samples = m_visibility_samples[mesh_index - 1];
-    if (!cull_samples.empty() &&
-        !renderer.submission_visibility().accepts_segment(cull_samples.front(),
-                                                          cull_samples.back(),
-                                                          m_tile_size,
-                                                          SubmissionFogMode::Ignore)) {
-      continue;
-    }
-
-    TerrainFeatureCmd cmd;
-    cmd.mesh = mesh;
-    cmd.kind = LinearFeatureKind::Shoreline;
-    cmd.water_kind = m_water_kinds[mesh_index - 1];
-    cmd.model = model;
-
-    cmd.color = surface.grass_primary;
-    cmd.biome_grass_secondary = surface.grass_secondary;
-    cmd.biome_grass_dry = surface.grass_dry;
-    cmd.biome_soil_color = surface.soil_color;
-    cmd.biome_rock_low = surface.rock_low;
-    cmd.biome_rock_high = surface.rock_high;
-    cmd.biome_snow_color = climate.snow_color;
-    cmd.biome_moisture = climate.moisture_level;
-    cmd.biome_rock_exposure = climate.rock_exposure;
-    cmd.biome_snow_coverage = climate.snow_coverage;
-    cmd.biome_ground_type = static_cast<int>(m_biome_settings.ground_type);
-    cmd.ambient_boost = surface.terrain_ambient_boost * 0.95F;
-    cmd.alpha = 1.0F;
-    cmd.visibility = visibility_resources;
-    renderer.terrain_feature(cmd);
   }
 }
 

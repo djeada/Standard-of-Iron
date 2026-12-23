@@ -2,11 +2,14 @@
 
 #include <QVector3D>
 
-#include <limits>
 #include <optional>
 #include <span>
 
 #include "nav_grid_types.h"
+
+namespace Engine::Core {
+class World;
+}
 
 namespace Game::Map {
 class TerrainService;
@@ -17,29 +20,25 @@ namespace Game::Systems {
 class BuildingCollisionRegistry;
 
 // The static world a close camera must not pass through: buildings, wall
-// crests and gate towers, authored props. Moving unit bodies are not part of
-// it (see rigid_bodies.h); the camera rig decides how to treat those.
+// crests and gate towers, authored props. Low props and the rigid bodies of
+// `world` (rigid_bodies.h) are only ever looked over, and the lens goes round the
+// trunk of a tree.
 struct CameraObstructionField {
   const BuildingCollisionRegistry* buildings{nullptr};
   const Game::Map::TerrainService* terrain{nullptr};
+  const Engine::Core::World* world{nullptr};
 
   std::span<const GateBlocker> shut_gates{};
 
   float radius{0.0F};
-
-  // Props whose top is no higher than this are seen over, not retracted from:
-  // a rig that sets it lifts its eye over them (camera_see_over_top_under) and
-  // they leave the boom, clearance and depenetration tests. A statue or cart
-  // beside the commander otherwise pulled the lens into his head.
-  float see_over_below_y{-std::numeric_limits<float>::infinity()};
 };
 
-// Highest top of a prop the camera sees over whose footprint the boom from
-// `pivot` to `eye` crosses, or nullopt.
-[[nodiscard]] auto
-camera_see_over_top_under(const CameraObstructionField& field,
-                          const QVector3D& pivot,
-                          const QVector3D& eye) -> std::optional<float>;
+// How much higher `eye` has to be to look over the low props and the rigid
+// bodies its boom from `pivot` crosses. It grows from nothing as the boom comes
+// near one, so an eye that follows it glides over them.
+[[nodiscard]] auto camera_look_over_rise(const CameraObstructionField& field,
+                                         const QVector3D& pivot,
+                                         const QVector3D& eye) -> float;
 
 // The sight line and the camera boom meet the same facades, roof slopes,
 // parapets and gate doors. Only the camera adds a lens radius and props.
@@ -61,5 +60,10 @@ camera_see_over_top_under(const CameraObstructionField& field,
 
 [[nodiscard]] auto camera_depenetrated_point(const CameraObstructionField& field,
                                              const QVector3D& point) -> QVector3D;
+
+// `point` moved aside for the trunks near it. It gives way before it meets one, and
+// slides round it.
+[[nodiscard]] auto camera_round_trunks(const CameraObstructionField& field,
+                                       const QVector3D& point) -> QVector3D;
 
 } // namespace Game::Systems

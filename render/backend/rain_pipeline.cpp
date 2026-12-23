@@ -12,8 +12,11 @@
 #include <random>
 
 #include "render/backend/gl_error_check.h"
+#include "render/backend/state_scopes.h"
 #include "render/frame/rain_gpu.h"
+#include "render/gl/draw_tally.h"
 #include "render/gl/gl_resource_tracking.h"
+#include "render/gl/render_state.h"
 #include "render/gl/shader_cache.h"
 #include "scene/camera.h"
 
@@ -280,18 +283,11 @@ void RainPipeline::render(const Camera& cam, const RainBatchParams& params) {
 
   clear_gl_errors();
 
-  GLboolean depth_mask_enabled = GL_TRUE;
-  glGetBooleanv(GL_DEPTH_WRITEMASK, &depth_mask_enabled);
-  GLboolean blend_enabled = glIsEnabled(GL_BLEND);
-  GLboolean depth_test_enabled = glIsEnabled(GL_DEPTH_TEST);
-  GLboolean cull_enabled = glIsEnabled(GL_CULL_FACE);
-
-  glEnable(GL_DEPTH_TEST);
-  glDepthMask(GL_FALSE);
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-  glDisable(GL_CULL_FACE);
+  DepthTestScope const depth_test(true);
+  DepthMaskScope const depth_mask(false);
+  BlendScope const blend(true);
+  CullFaceScope const cull(false);
+  render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
   m_rain_shader->use();
   glBindVertexArray(m_vao.id());
@@ -365,19 +361,11 @@ void RainPipeline::render(const Camera& cam, const RainBatchParams& params) {
       GL_UNSIGNED_INT,
       nullptr,
       std::min(instance_count, static_cast<GLsizei>(k_max_particles)));
+  tally_draw(k_quad_index_count,
+             static_cast<std::size_t>(
+                 std::min(instance_count, static_cast<GLsizei>(k_max_particles))));
 
   glBindVertexArray(0);
-
-  glDepthMask(depth_mask_enabled);
-  if (!blend_enabled) {
-    glDisable(GL_BLEND);
-  }
-  if (!depth_test_enabled) {
-    glDisable(GL_DEPTH_TEST);
-  }
-  if (cull_enabled) {
-    glEnable(GL_CULL_FACE);
-  }
 }
 
 } // namespace Render::GL::BackendPipelines

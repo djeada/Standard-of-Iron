@@ -9,7 +9,11 @@
 #include <cmath>
 #include <cstdint>
 #include <deque>
+#include <numbers>
 #include <string>
+#include <tuple>
+#include <utility>
+#include <vector>
 
 #include "animation/rig/humanoid_proportions.h"
 #include "render/cache/static_attachment_spec.h"
@@ -19,7 +23,6 @@
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/humanoid/runtime/skeleton_evaluator.h"
 #include "render/equipment/attachment_builder.h"
-#include "render/equipment/equipment_cache_key.h"
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/generated_equipment.h"
 #include "render/equipment/oriented_archetype_utils.h"
@@ -47,8 +50,8 @@ constexpr float k_bow_brace_min = 0.10F;
 constexpr float k_bow_brace_max = 0.20F;
 constexpr float k_nocked_arrow_length = 0.78F;
 constexpr float k_nocked_arrow_shaft_radius = 0.011F;
-constexpr float k_nocked_arrow_head_radius = 0.024F;
-constexpr float k_nocked_arrow_head_length = 0.075F;
+constexpr float k_nocked_arrow_head_radius = 0.026F;
+constexpr float k_nocked_arrow_head_length = 0.090F;
 constexpr float k_nocked_arrow_fletching_radius = 0.026F;
 constexpr float k_nocked_arrow_fletching_length = 0.055F;
 constexpr float k_nocked_arrow_rest_height = 0.03F;
@@ -78,33 +81,6 @@ struct BowPlane {
   QVector3D control;
   QVector3D string_center;
 };
-
-struct BowBodyKey {
-  int rod_radius_key{0};
-  int bow_depth_key{0};
-  int bow_x_key{0};
-  int bow_forward_offset_key{0};
-  int bow_top_y_key{0};
-  int bow_bot_y_key{0};
-  int bow_height_scale_key{0};
-  int bow_curve_factor_key{0};
-  int material_id{0};
-};
-
-auto operator==(const BowBodyKey& lhs, const BowBodyKey& rhs) -> bool {
-  return lhs.rod_radius_key == rhs.rod_radius_key &&
-         lhs.bow_depth_key == rhs.bow_depth_key && lhs.bow_x_key == rhs.bow_x_key &&
-         lhs.bow_forward_offset_key == rhs.bow_forward_offset_key &&
-         lhs.bow_top_y_key == rhs.bow_top_y_key &&
-         lhs.bow_bot_y_key == rhs.bow_bot_y_key &&
-         lhs.bow_height_scale_key == rhs.bow_height_scale_key &&
-         lhs.bow_curve_factor_key == rhs.bow_curve_factor_key &&
-         lhs.material_id == rhs.material_id;
-}
-
-auto quantize_bow_value(float value) -> int {
-  return equipment_key(value);
-}
 
 auto resolve_bow_geometry(const BowRenderConfig& config) -> BowResolvedGeometry {
   BowResolvedGeometry geometry;
@@ -138,195 +114,135 @@ auto resolve_bow_plane(const BowRenderConfig& config,
   return plane;
 }
 
-auto bow_body_archetype(const BowRenderConfig& config) -> const RenderArchetype& {
-  struct CachedArchetype {
-    BowBodyKey key;
-    RenderArchetype archetype;
-  };
-
-  static std::deque<CachedArchetype> cache;
-  BowResolvedGeometry const geometry = resolve_bow_geometry(config);
-  BowBodyKey const key{
-      quantize_bow_value(geometry.rod_radius),
-      quantize_bow_value(geometry.depth),
-      quantize_bow_value(config.bow_x),
-      quantize_bow_value(config.bow_forward_offset),
-      quantize_bow_value(geometry.half_height),
-      0,
-      quantize_bow_value(k_bow_length_scale),
-      quantize_bow_value(geometry.curve_factor),
-      config.material_id,
-  };
-  for (const auto& entry : cache) {
-    if (entry.key == key) {
-      return entry.archetype;
-    }
-  }
-
-  BowPlane const plane = resolve_bow_plane(config, geometry);
-  QVector3D const top_end = plane.top_end;
-  QVector3D const bot_end = plane.bot_end;
-  QVector3D const ctrl = plane.control;
-
-  auto q_bezier =
-      [](const QVector3D& a, const QVector3D& c, const QVector3D& b, float t) {
-        float const u = 1.0F - t;
-        return u * u * a + 2.0F * u * t * c + t * t * b;
-      };
-
-  constexpr int k_bow_segments = 22;
-  RenderArchetypeBuilder builder{
-      "bow_body_" + std::to_string(key.rod_radius_key) + "_" +
-      std::to_string(key.bow_depth_key) + "_" + std::to_string(key.bow_x_key) + "_" +
-      std::to_string(key.bow_forward_offset_key) + "_" +
-      std::to_string(key.bow_top_y_key) + "_" + std::to_string(key.bow_bot_y_key) +
-      "_" + std::to_string(key.bow_height_scale_key) + "_" +
-      std::to_string(key.bow_curve_factor_key) + "_" + std::to_string(key.material_id)};
-
-  QVector3D prev = bot_end;
-  for (int i = 1; i <= k_bow_segments; ++i) {
-    float const t = static_cast<float>(i) / static_cast<float>(k_bow_segments);
-    QVector3D const cur = q_bezier(bot_end, ctrl, top_end, t);
-    add_generated_equipment_primitive(
-        builder,
-        generated_cylinder(
-            prev, cur, geometry.rod_radius, k_bow_body_slot, 1.0F, config.material_id));
-    prev = cur;
-  }
-
-  QVector3D const grip_center(plane.top_end.x(), 0.0F, config.bow_forward_offset);
-  add_generated_equipment_primitive(
-      builder,
-      generated_cylinder(grip_center - QVector3D(0.0F, 0.07F, 0.0F),
-                         grip_center + QVector3D(0.0F, 0.07F, 0.0F),
-                         geometry.rod_radius * 1.45F,
-                         k_bow_body_slot,
-                         1.0F,
-                         config.material_id));
-
-  cache.push_back({key, std::move(builder).build()});
-  return cache.back().archetype;
+// What of a bow's settings its shape depends on.
+auto bow_pattern(const BowRenderConfig& config, const BowResolvedGeometry& geometry) {
+  return std::tuple(geometry.rod_radius,
+                    geometry.string_radius,
+                    geometry.half_height,
+                    geometry.string_setback,
+                    geometry.curve_factor,
+                    config.bow_x,
+                    config.bow_forward_offset);
 }
 
-auto bow_string_archetype(const BowRenderConfig& config) -> const RenderArchetype& {
-  struct CachedArchetype {
-    BowBodyKey key;
-    RenderArchetype archetype;
-  };
-
-  static std::deque<CachedArchetype> cache;
-  BowResolvedGeometry const geometry = resolve_bow_geometry(config);
-  BowBodyKey const key{
-      quantize_bow_value(geometry.string_radius),
-      quantize_bow_value(geometry.depth),
-      quantize_bow_value(config.bow_x),
-      quantize_bow_value(config.bow_forward_offset),
-      quantize_bow_value(geometry.half_height),
-      0,
-      quantize_bow_value(k_bow_length_scale),
-      quantize_bow_value(geometry.curve_factor),
-      config.material_id,
-  };
-  for (const auto& entry : cache) {
-    if (entry.key == key) {
-      return entry.archetype;
-    }
+// Two limbs of horn and sinew that thin towards the tips. The more a bow is
+// curved, the further its limbs belly out and its ears turn away from the
+// archer.
+void forge_limbs(WeaponForge& forge,
+                 const BowPlane& plane,
+                 const BowResolvedGeometry& geometry) {
+  constexpr int k_string_step = 8;
+  constexpr float k_ear_end = 1.03F;
+  constexpr float k_pi = std::numbers::pi_v<float>;
+  float const brace = geometry.string_setback;
+  float const spring = std::max(0.0F, geometry.curve_factor - 0.8F);
+  std::vector<ForgeCut> cuts;
+  for (int i = -k_string_step - 1; i <= k_string_step + 1; ++i) {
+    // One at the ends of the string; the ears reach past it.
+    float const t =
+        std::clamp(static_cast<float>(i) / k_string_step, -k_ear_end, k_ear_end);
+    float const out = std::min(1.0F, std::abs(t));
+    float const belly = 0.36F * spring * std::pow(std::sin(k_pi * out), 2.0F);
+    float const ear = (1.6F + 6.0F * spring) * (std::abs(t) - out);
+    float const thin = 1.0F - 0.44F * out;
+    cuts.push_back({{plane.top_end.x(),
+                     geometry.half_height * t,
+                     plane.top_end.z() + brace * (1.0F - out * out + belly + ear)},
+                    geometry.rod_radius * 1.14F * thin,
+                    geometry.rod_radius * 1.32F * thin});
   }
+  forge.draw_out(k_bow_body_slot, ForgeStock::Round, cuts);
+}
 
-  BowPlane const plane = resolve_bow_plane(config, geometry);
-  QVector3D const top_end = plane.top_end;
-  QVector3D const bot_end = plane.bot_end;
-  QVector3D const nock_rest = plane.string_center;
+auto forged_bow_body(const BowRenderConfig& config) -> const ForgedWeapon& {
+  auto const geometry = resolve_bow_geometry(config);
+  return forged_once(bow_pattern(config, geometry), [&](const auto&) {
+    BowPlane const plane = resolve_bow_plane(config, geometry);
+    WeaponForge forge{{1.0F, 0.0F, 0.0F}};
+    forge_limbs(forge, plane, geometry);
+    // A wrapped grip with a lip above and below the hand.
+    QVector3D const grip(plane.top_end.x(), 0.0F, config.bow_forward_offset);
+    float const r = geometry.rod_radius;
+    auto const wrap = [&](float y, float thick) {
+      return ForgeCut{grip + QVector3D(0.0F, y, 0.0F), r * thick, r * thick};
+    };
+    forge.draw_out(k_bow_body_slot,
+                   ForgeStock::Round,
+                   {wrap(-0.082F, 1.30F),
+                    wrap(-0.074F, 1.64F),
+                    wrap(-0.060F, 1.42F),
+                    wrap(0.060F, 1.42F),
+                    wrap(0.074F, 1.64F),
+                    wrap(0.082F, 1.30F)});
+    return std::move(forge).finish("bow_" + std::to_string(geometry.half_height) + "_" +
+                                   std::to_string(geometry.curve_factor) + "_" +
+                                   std::to_string(geometry.string_setback));
+  });
+}
 
-  RenderArchetypeBuilder builder{
-      "bow_string_" + std::to_string(key.rod_radius_key) + "_" +
-      std::to_string(key.bow_depth_key) + "_" + std::to_string(key.bow_x_key) + "_" +
-      std::to_string(key.bow_forward_offset_key) + "_" +
-      std::to_string(key.bow_top_y_key) + "_" + std::to_string(key.bow_bot_y_key) +
-      "_" + std::to_string(key.bow_height_scale_key) + "_" +
-      std::to_string(key.bow_curve_factor_key) + "_" + std::to_string(key.material_id)};
-
-  add_generated_equipment_primitive(builder,
-                                    generated_cylinder(top_end,
-                                                       nock_rest,
-                                                       geometry.string_radius,
-                                                       k_bow_string_slot,
-                                                       1.0F,
-                                                       config.material_id));
-  add_generated_equipment_primitive(builder,
-                                    generated_cylinder(nock_rest,
-                                                       bot_end,
-                                                       geometry.string_radius,
-                                                       k_bow_string_slot,
-                                                       1.0F,
-                                                       config.material_id));
-
-  cache.push_back({key, std::move(builder).build()});
-  return cache.back().archetype;
+auto forged_bow_string(const BowRenderConfig& config) -> const ForgedWeapon& {
+  auto const geometry = resolve_bow_geometry(config);
+  return forged_once(bow_pattern(config, geometry), [&](const auto&) {
+    BowPlane const plane = resolve_bow_plane(config, geometry);
+    float const r = geometry.string_radius;
+    WeaponForge forge{{1.0F, 0.0F, 0.0F}};
+    forge.draw_out(k_bow_string_slot,
+                   ForgeStock::Round,
+                   {{plane.bot_end, r, r},
+                    {plane.string_center, r * 1.5F, r * 1.5F},
+                    {plane.top_end, r, r}});
+    return std::move(forge).finish("bow_string_" +
+                                   std::to_string(geometry.half_height) + "_" +
+                                   std::to_string(geometry.string_setback));
+  });
 }
 
 auto nocked_arrow_archetype(const BowRenderConfig& config) -> const RenderArchetype& {
-  struct CachedArchetype {
-    BowBodyKey key;
-    RenderArchetype archetype;
-  };
-
-  static std::deque<CachedArchetype> cache;
-  BowResolvedGeometry const geometry = resolve_bow_geometry(config);
-  BowBodyKey const key{
-      quantize_bow_value(k_nocked_arrow_length),
-      quantize_bow_value(geometry.string_setback),
-      quantize_bow_value(config.bow_x),
-      quantize_bow_value(config.bow_forward_offset),
-      0,
-      0,
-      0,
-      0,
-      config.material_id,
-  };
-  for (const auto& entry : cache) {
-    if (entry.key == key) {
-      return entry.archetype;
+  auto const geometry = resolve_bow_geometry(config);
+  using Pattern = std::tuple<float, float, float>;
+  Pattern const pattern(
+      geometry.string_setback, config.bow_x, config.bow_forward_offset);
+  static std::deque<std::pair<Pattern, RenderArchetype>> cache;
+  for (const auto& [known, archetype] : cache) {
+    if (known == pattern) {
+      return archetype;
     }
   }
 
-  BowPlane const plane = resolve_bow_plane(config, geometry);
-  QVector3D const nock =
-      plane.string_center + QVector3D(0.0F, k_nocked_arrow_rest_height, 0.0F);
+  QVector3D const nock = resolve_bow_plane(config, geometry).string_center +
+                         QVector3D(0.0F, k_nocked_arrow_rest_height, 0.0F);
   QVector3D const along(0.0F, 0.0F, 1.0F);
-  QVector3D const tip = nock + along * k_nocked_arrow_length;
-  QVector3D const head_base = tip - along * k_nocked_arrow_head_length;
-  QVector3D const fletching_end = nock + along * k_nocked_arrow_fletching_length;
-
-  RenderArchetypeBuilder builder{
-      "bow_nocked_arrow_" + std::to_string(key.rod_radius_key) + "_" +
-      std::to_string(key.bow_depth_key) + "_" + std::to_string(key.material_id)};
+  auto const part = [&](float from, float to, float radius) {
+    auto model = oriented_segment_transform(
+        QMatrix4x4{}, nock + along * from, along * (to - from));
+    model.scale(radius, 1.0F, radius);
+    return model;
+  };
+  constexpr float k_head_root = k_nocked_arrow_length - k_nocked_arrow_head_length;
+  RenderArchetypeBuilder builder{"bow_nocked_arrow_" +
+                                 std::to_string(geometry.string_setback)};
   add_generated_equipment_primitive(builder,
                                     generated_cylinder(nock,
-                                                       head_base,
+                                                       nock + along * k_head_root,
                                                        k_nocked_arrow_shaft_radius,
                                                        k_arrow_shaft_slot,
                                                        1.0F,
                                                        config.material_id));
-  add_generated_equipment_primitive(builder,
-                                    generated_cone(head_base,
-                                                   tip,
-                                                   k_nocked_arrow_head_radius,
-                                                   k_arrow_head_slot,
-                                                   1.0F,
-                                                   config.material_id));
-  auto feathers = oriented_segment_transform(QMatrix4x4{}, nock, fletching_end - nock);
-  feathers.scale(
-      k_nocked_arrow_fletching_radius, 1.0F, k_nocked_arrow_fletching_radius);
-  builder.add_palette_mesh(arrow_feathers_mesh(),
-                           feathers,
-                           k_arrow_fletching_slot,
-                           nullptr,
-                           1.0F,
-                           config.material_id);
-
-  cache.push_back({key, std::move(builder).build()});
-  return cache.back().archetype;
+  builder.add_palette_mesh(
+      arrow_point_mesh(),
+      part(k_head_root, k_nocked_arrow_length, k_nocked_arrow_head_radius),
+      k_arrow_head_slot,
+      nullptr,
+      1.0F,
+      config.material_id);
+  builder.add_palette_mesh(
+      arrow_feathers_mesh(),
+      part(0.0F, k_nocked_arrow_fletching_length, k_nocked_arrow_fletching_radius),
+      k_arrow_fletching_slot,
+      nullptr,
+      1.0F,
+      config.material_id);
+  return cache.emplace_back(pattern, std::move(builder).build()).second;
 }
 
 auto bow_body_transform(const QMatrix4x4& parent,
@@ -342,6 +258,10 @@ auto bow_body_transform(const QMatrix4x4& parent,
   return parent * local;
 }
 } // namespace
+
+auto forged_bow(const BowRenderConfig& config) -> std::array<const ForgedWeapon*, 2> {
+  return {&forged_bow_body(config), &forged_bow_string(config)};
+}
 
 BowRenderer::BowRenderer(BowRenderConfig config)
     : m_base(config) {
@@ -406,7 +326,7 @@ void BowRenderer::submit(const BowRenderConfig& m_config,
   if (m_config.draw_body) {
     append_equipment_archetype(
         batch,
-        bow_body_archetype(m_config),
+        forged_bow_body(m_config).archetype,
         bow_body_transform(ctx.model, grip, outward, bow_up, bow_forward),
         body_palette);
   }
@@ -569,7 +489,7 @@ auto bow_make_static_attachments(const BowRenderConfig& config,
       bind_socket_invertible ? bind_socket_inverse * unit_pose : unit_pose;
 
   auto body_spec = Render::Equipment::build_socket_static_attachment({
-      .archetype = &bow_body_archetype(config),
+      .archetype = &forged_bow_body(config).archetype,
       .socket_bone_index = static_cast<std::uint16_t>(k_bone),
       .bind_bone_transform = bind_bone,
       .bind_socket_transform = bind_socket,
@@ -578,7 +498,7 @@ auto bow_make_static_attachments(const BowRenderConfig& config,
   body_spec.palette_role_remap[k_bow_body_slot] = base_role_byte;
 
   auto string_spec = Render::Equipment::build_socket_static_attachment({
-      .archetype = &bow_string_archetype(config),
+      .archetype = &forged_bow_string(config).archetype,
       .socket_bone_index = static_cast<std::uint16_t>(k_bone),
       .bind_bone_transform = bind_bone,
       .bind_socket_transform = bind_socket,
@@ -594,7 +514,9 @@ auto bow_make_static_attachments(const BowRenderConfig& config,
       .bind_socket_transform = bind_socket,
       .mesh_from_socket = mesh_from_socket,
   });
+  arrow_spec.grip = Render::Creature::AttachmentGrip::None;
   arrow_spec.palette_role_remap[k_arrow_shaft_slot] =
+
       static_cast<std::uint8_t>(base_role_byte + k_bow_arrow_shaft_role);
   arrow_spec.palette_role_remap[k_arrow_head_slot] =
       static_cast<std::uint8_t>(base_role_byte + k_bow_arrow_head_role);

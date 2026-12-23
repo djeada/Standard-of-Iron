@@ -82,21 +82,8 @@ struct HumanoidShowcasePoseInputs {
   HumanoidShowcaseRig rig{};
 };
 
-struct HumanoidShowcasePoseSample {
+struct HumanoidShowcasePoseSample : HumanoidJoints {
   bool active{false};
-  PoseVec3 pelvis{};
-  PoseVec3 neck_base{};
-  PoseVec3 head{};
-  PoseVec3 shoulder_l{};
-  PoseVec3 shoulder_r{};
-  PoseVec3 elbow_l{};
-  PoseVec3 elbow_r{};
-  PoseVec3 hand_l{};
-  PoseVec3 hand_r{};
-  PoseVec3 knee_l{};
-  PoseVec3 knee_r{};
-  PoseVec3 foot_l{};
-  PoseVec3 foot_r{};
   PoseVec3 grip_axis_r{};
   bool has_grip_axis{false};
 };

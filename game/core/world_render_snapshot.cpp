@@ -239,8 +239,8 @@ void mark_unstable_render_entities(const World& world,
       world, unstable, [](const CreaturePresentationComponent& creature) {
         return creature.combat_active || creature.is_constructing ||
                creature.is_healing || creature.is_dying || creature.is_dead ||
-               creature.jump_active || creature.flag_rally_planting ||
-               creature.authored_action_running;
+               creature.traversal != Animation::TraversalMove::None ||
+               creature.flag_rally_planting || creature.authored_action_running;
       });
   mark_unstable_where<AttackTargetComponent>(
       world, unstable, [](const AttackTargetComponent& target) {

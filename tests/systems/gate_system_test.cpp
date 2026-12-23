@@ -266,9 +266,92 @@ TEST_F(GateSystemTest, OpensForItsOwnMenOnceTheEnemyDrawsOff) {
 
   tick(world, 1.0F);
   enemy->get_component<TransformComponent>()->position.z = 30.0F;
-  tick(world, 2.0F);
+  tick(world, 4.0F);
 
   EXPECT_TRUE(gate_entity->get_component<GateComponent>()->is_passable());
+}
+
+TEST_F(GateSystemTest, ARaiderPacingUpAndDownDoesNotSwingTheDoors) {
+  World world;
+  auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_gate_owner);
+  auto* troop = make_troop(world, 0.0F, -3.0F, k_gate_owner);
+  troop->add_component<MovementComponent>()->engage_manual_move(3.0F, -3.0F);
+  auto* enemy = make_troop(world, 0.0F, 11.0F, k_enemy_owner);
+
+  GateSystem system;
+  const auto* gate = gate_entity->get_component<GateComponent>();
+  int swings = 0;
+  auto state = gate->state;
+  for (int step = 0; step < 1200; ++step) {
+    // A second inside the twelve metres, a second outside them.
+    enemy->get_component<TransformComponent>()->position.z =
+        (step / 20) % 2 == 0 ? 11.0F : 13.0F;
+    system.update(&world, 0.05F);
+    if (gate->state != state) {
+      state = gate->state;
+      ++swings;
+    }
+  }
+  EXPECT_EQ(swings, 0);
+}
+
+TEST_F(GateSystemTest, ACompanyItsPlayerSendsOutIsLetThroughUnderTheEnemysEyes) {
+  World world;
+  auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_gate_owner);
+  auto* troop = make_troop(world, 0.0F, -4.0F, k_gate_owner);
+  troop->add_component<MovementComponent>()->engage_manual_move(0.0F, 20.0F);
+  troop->add_component<PlayerOrderIntentComponent>()->kind =
+      PlayerOrderIntentKind::ManualMove;
+  make_troop(world, 0.0F, 9.0F, k_enemy_owner);
+
+  tick(world, 1.0F);
+  EXPECT_TRUE(gate_entity->get_component<GateComponent>()->is_passable());
+
+  troop->get_component<TransformComponent>()->position.z = 12.0F;
+  tick(world, 2.0F);
+  EXPECT_FLOAT_EQ(gate_entity->get_component<GateComponent>()->open_amount, 0.0F)
+      << "and it shuts again behind them";
+}
+
+TEST_F(GateSystemTest, AnAttackOrderedAcrossTheWallAlsoOpensTheDoors) {
+  World world;
+  auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_gate_owner);
+  auto* troop = make_troop(world, 0.0F, -4.0F, k_gate_owner);
+  troop->add_component<MovementComponent>()->engage_manual_move(0.0F, 9.0F);
+  auto* enemy = make_troop(world, 0.0F, 9.0F, k_enemy_owner);
+  auto* attack = troop->add_component<AttackTargetComponent>();
+  attack->target_id = enemy->get_id();
+  attack->is_player_command = true;
+
+  tick(world, 1.0F);
+  EXPECT_TRUE(gate_entity->get_component<GateComponent>()->is_passable());
+}
+
+TEST_F(GateSystemTest, MenWhoChaseOnTheirOwnAccountDoNotOpenABarredGate) {
+  World world;
+  auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_gate_owner);
+  auto* troop = make_troop(world, 0.0F, -4.0F, k_gate_owner);
+  troop->add_component<MovementComponent>()->engage_manual_move(0.0F, 9.0F);
+  auto* enemy = make_troop(world, 0.0F, 9.0F, k_enemy_owner);
+  auto* attack = troop->add_component<AttackTargetComponent>();
+  attack->target_id = enemy->get_id();
+  attack->should_chase = true;
+
+  tick(world, 3.0F);
+  EXPECT_FLOAT_EQ(gate_entity->get_component<GateComponent>()->open_amount, 0.0F);
+}
+
+TEST_F(GateSystemTest, AnAiGarrisonStaysBehindItsBarredGate) {
+  World world;
+  auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_ally_owner);
+  auto* troop = make_troop(world, 0.0F, -4.0F, k_ally_owner);
+  troop->add_component<MovementComponent>()->engage_manual_move(0.0F, 20.0F);
+  troop->add_component<PlayerOrderIntentComponent>()->kind =
+      PlayerOrderIntentKind::ManualMove;
+  make_troop(world, 0.0F, 9.0F, k_enemy_owner);
+
+  tick(world, 3.0F);
+  EXPECT_FLOAT_EQ(gate_entity->get_component<GateComponent>()->open_amount, 0.0F);
 }
 
 TEST_F(GateSystemTest, AManInThePassageHoldsItOpenEvenWithTheEnemyAtTheGate) {

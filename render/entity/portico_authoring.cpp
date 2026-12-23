@@ -813,6 +813,8 @@ auto build_portico_desc(const PorticoLook& look,
                         int variant) -> BuildingArchetypeDesc {
   BuildingArchetypeDesc desc(std::string(look.name_prefix) + std::to_string(variant));
   PorticoBuilder(desc, look, state, variant).build();
+  desc.goes_on_at(0, k_half);
+  desc.goes_on_at(0, -k_half);
   if (!look.tiled_roof && variant == k_portico_basilica_variant) {
     const Motif::Setter set(desc, state);
     Motif::add_punic_standard(desc, set.at(0.0F, -0.55F), 1.0F);

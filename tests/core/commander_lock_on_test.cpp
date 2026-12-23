@@ -10,6 +10,7 @@
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/owner_registry.h"
+#include "game/util/planar_math.h"
 
 namespace {
 
@@ -301,8 +302,8 @@ TEST_F(CommanderLockOnTest, TrackingKeepsUpAtSwordReachWithoutSteeringTheShield)
         ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, dt));
         ASSERT_EQ(controller.locked_target_id(), enemy->get_id());
         float const after = controller.view_yaw();
-        ASSERT_LT(std::abs(Game::Commander::signed_angle_delta(bearing, after)), 2.0F);
-        ASSERT_LE(std::abs(Game::Commander::signed_angle_delta(after, before)),
+        ASSERT_LT(std::abs(Game::Systems::signed_yaw_delta(after, bearing)), 2.0F);
+        ASSERT_LE(std::abs(Game::Systems::signed_yaw_delta(before, after)),
                   240.0F * dt + 0.001F);
       }
       auto const* guard =
@@ -416,7 +417,7 @@ TEST_F(CommanderLockOnTest, TheViewStaysFreeWhileTheCommanderWalksToARally) {
     ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, k_dt));
   }
   float const looked = controller.view_yaw();
-  EXPECT_GT(Game::Commander::signed_angle_delta(looked, 10.0F), 90.0F)
+  EXPECT_GT(Game::Systems::signed_yaw_delta(10.0F, looked), 90.0F)
       << "the mouse still turns the view during a rally";
 
   for (int tick = 0; tick < 30; ++tick) {
@@ -428,7 +429,7 @@ TEST_F(CommanderLockOnTest, TheViewStaysFreeWhileTheCommanderWalksToARally) {
   for (int tick = 0; tick < 240; ++tick) {
     ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, k_dt));
   }
-  EXPECT_LT(std::abs(Game::Commander::signed_angle_delta(controller.view_yaw(), 10.0F)),
+  EXPECT_LT(std::abs(Game::Systems::signed_yaw_delta(10.0F, controller.view_yaw())),
             5.0F)
       << "left alone, the view eases round behind the walking commander";
 }

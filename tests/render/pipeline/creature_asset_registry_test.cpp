@@ -86,9 +86,7 @@ TEST(CreatureAssetRegistry, ResolvesHorseAndElephantByKindFallback) {
   EXPECT_EQ(horse_asset->kind, CreatureKind::Horse);
   EXPECT_EQ(horse_asset->spec, &Render::Horse::horse_creature_spec());
   EXPECT_EQ(horse_asset->role_count, 8U);
-  EXPECT_EQ(horse_asset->snapshot_mesh_species_id,
-            Render::Creature::Bpat::k_species_horse);
-  EXPECT_NE(horse_asset->snapshot_mesh_lod_mask, 0U);
+  EXPECT_TRUE(horse_asset->far_shows_one_clip);
 
   UnitVisualSpec elephant{};
   elephant.kind = CreatureKind::Elephant;
@@ -97,9 +95,7 @@ TEST(CreatureAssetRegistry, ResolvesHorseAndElephantByKindFallback) {
   EXPECT_EQ(elephant_asset->kind, CreatureKind::Elephant);
   EXPECT_EQ(elephant_asset->spec, &Render::Elephant::elephant_creature_spec());
   EXPECT_EQ(elephant_asset->role_count, Render::Elephant::k_elephant_role_count);
-  EXPECT_EQ(elephant_asset->snapshot_mesh_species_id,
-            Render::Creature::Bpat::k_species_elephant);
-  EXPECT_NE(elephant_asset->snapshot_mesh_lod_mask, 0U);
+  EXPECT_TRUE(elephant_asset->far_shows_one_clip);
 }
 
 TEST(CreatureAssetRegistry, MountedSpecsRequireExplicitSplitRows) {

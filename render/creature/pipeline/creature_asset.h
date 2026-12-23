@@ -66,8 +66,6 @@ inline constexpr CreatureAssetId k_wolf_asset = 9;
 inline constexpr CreatureAssetId k_monkey_asset = 10;
 inline constexpr std::size_t k_creature_asset_count = 11;
 
-inline constexpr std::uint32_t k_no_snapshot_mesh_species = 0xFFFFFFFFu;
-
 struct CreatureAsset {
   CreatureAssetId id{k_invalid_creature_asset};
   std::string_view debug_name{};
@@ -83,26 +81,14 @@ struct CreatureAsset {
   std::uint8_t max_bones{0};
   BindPaletteFn bind_palette{nullptr};
   FillRoleColorsFn fill_role_colors{nullptr};
-  std::uint32_t snapshot_mesh_species_id{k_no_snapshot_mesh_species};
-  std::uint8_t snapshot_mesh_lod_mask{0};
+  // Far away, show the clip that weighs most and leave out what is blended into it.
+  // Those creatures then need no pose of their own, however many there are.
+  bool far_shows_one_clip{false};
   const CreatureVisualDefinition* visual_definition{nullptr};
 };
 
-[[nodiscard]] inline constexpr auto
-creature_lod_bit(Render::Creature::CreatureLOD lod) noexcept -> std::uint8_t {
-  return static_cast<std::uint8_t>(1U << static_cast<std::uint8_t>(lod));
-}
-
-[[nodiscard]] inline constexpr auto
-has_prebaked_snapshot_mesh(const CreatureAsset& asset,
-                           Render::Creature::CreatureLOD lod) noexcept -> bool {
-  return asset.snapshot_mesh_species_id != k_no_snapshot_mesh_species &&
-         (asset.snapshot_mesh_lod_mask & creature_lod_bit(lod)) != 0U;
-}
-
 struct CreatureClipPlaybackDesc {
   std::uint16_t clip_id{0xFFFFu};
-  bool snapshot{false};
   const Render::Creature::Bpat::BpatBlob* blob{nullptr};
   std::uint32_t frame_count{0U};
   std::uint32_t frame_offset{0U};
@@ -119,7 +105,7 @@ struct CreatureRenderAssetHandle {
   std::uint64_t attachments_hash{0U};
   AttachmentSetId attachment_set_id{k_invalid_attachment_set_id};
   bool has_static_attachments{false};
-  bool requires_prebaked_minimal_snapshot{false};
+  bool far_shows_one_clip{false};
   std::array<CreatureClipPlaybackDesc, Render::Creature::animation_state_count()>
       playback{};
 

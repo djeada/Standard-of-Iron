@@ -47,11 +47,12 @@ void Backend::execute_effects_commands(const PreparedBatch& prepared,
     break;
   }
   case PrimitiveBatchCmdIndex: {
-    if (m_primitive_batch_pipeline == nullptr) {
+    if (m_primitive_batch_pipeline == nullptr ||
+        m_mesh_instancing_pipeline == nullptr) {
       break;
     }
-    m_primitive_batch_pipeline->draw_batch(std::get<PrimitiveBatchCmdIndex>(cmd),
-                                           context);
+    m_primitive_batch_pipeline->draw_batch(
+        std::get<PrimitiveBatchCmdIndex>(cmd), *m_mesh_instancing_pipeline, context);
     break;
   }
   case EffectBatchCmdIndex: {
@@ -73,6 +74,11 @@ void Backend::execute_effects_commands(const PreparedBatch& prepared,
         m_combat_dust_pipeline->draw_blood_pools(prepared, context);
       }
       break;
+    case EffectBatchCmd::Kind::BladeTrail:
+      if (m_combat_dust_pipeline != nullptr) {
+        m_combat_dust_pipeline->draw_blade_trails(prepared, context);
+      }
+      break;
     case EffectBatchCmd::Kind::CombatDust:
     case EffectBatchCmd::Kind::BuildingFlame:
     case EffectBatchCmd::Kind::BurningFlame:
@@ -80,7 +86,7 @@ void Backend::execute_effects_commands(const PreparedBatch& prepared,
     case EffectBatchCmd::Kind::StoneImpact:
     case EffectBatchCmd::Kind::MetalSpark:
     case EffectBatchCmd::Kind::HearthSmoke:
-    case EffectBatchCmd::Kind::WeaponArc:
+    case EffectBatchCmd::Kind::ShockRing:
     case EffectBatchCmd::Kind::Lightning:
       if (m_combat_dust_pipeline != nullptr) {
         m_combat_dust_pipeline->draw_dust_effects(prepared, context);

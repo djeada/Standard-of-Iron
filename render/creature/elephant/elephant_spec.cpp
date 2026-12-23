@@ -456,7 +456,6 @@ void make_elephant_spec_pose_animated(const Render::GL::ElephantDimensions& dims
 } // namespace Render::Elephant
 
 #include "render/creature/gpu/rigged_mesh_cache.h"
-#include "render/frame/bone_palette_arena.h"
 
 namespace Render::Elephant {
 

@@ -18,6 +18,7 @@
 #include "game/systems/navigation/nav_grid.h"
 #include "game/units/building_body.h"
 #include "game/visuals/town_layout.h"
+#include "tests/support/houses.h"
 
 namespace {
 
@@ -46,6 +47,17 @@ protected:
   void TearDown() override {
     Game::Map::TerrainService::instance().clear();
     Game::Systems::BuildingCollisionRegistry::instance().clear();
+  }
+
+  // Builds a house of this kind and returns the middle of its lot.
+  static auto raise_home(Game::Systems::NationID nation, int variant) -> QVector3D {
+    Engine::Core::BuildingComponent lot;
+    lot.original_nation_id = nation;
+    float const x = TestSupport::home_lot_x(
+        0.0F, [variant](int built) { return built == variant; });
+    Game::Systems::BuildingCollisionRegistry::instance().register_building(
+        90U, "home", x, 0.0F, 1, 0.0F, &lot);
+    return {x, 0.0F, 0.0F};
   }
 
   static void lay_out(const std::vector<WorldProp>& props) {
@@ -208,6 +220,97 @@ TEST_F(DrawnGroundTest, TheRoofTurnsWithTheHouseAndLeavesTheStreetBlockedForOrde
   EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 3.5F, k_body, *ridge).support, 0.0F);
   ASSERT_TRUE(registry.restore_checkpoint(state));
   EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 3.5F, k_body, *ridge).support, eave);
+}
+
+TEST_F(DrawnGroundTest, OnAFlatRoofHeStepsOnTheParapetAndTheRoomsStopHim) {
+  auto const house = raise_home(Game::Systems::NationID::Carthage, 2);
+  auto const at = [&](float x, float z, float feet) {
+    return LedGround::contact(house.x() + x, house.z() + z, k_body, feet);
+  };
+  auto const deck = LedGround::ledge_height(house.x() + 0.9F, 0.9F, k_body, 0.0F, 4.0F);
+  ASSERT_TRUE(deck);
+  EXPECT_NEAR(*deck, 2.38F, 0.01F);
+
+  auto const parapet = at(0.9F, 1.72F, *deck);
+  EXPECT_FLOAT_EQ(parapet.depth, 0.0F) << "a knee-high parapet is a wall";
+  EXPECT_NEAR(parapet.support, *deck + 0.41F, 0.01F);
+
+  // The head of the stairs is something to vault, the room beside it to climb.
+  constexpr float k_front_of_stair_head = -0.342F;
+  EXPECT_FLOAT_EQ(at(0.86F, -0.83F, *deck).depth, k_body);
+  auto const beside = at(0.86F, k_front_of_stair_head + 0.14F, *deck + 0.05F);
+  EXPECT_NEAR(beside.depth, 0.10F, 0.01F);
+  EXPECT_NEAR(beside.support, *deck, 0.01F) << "he falls through the deck beside it";
+  EXPECT_FLOAT_EQ(at(0.86F, k_front_of_stair_head + 0.26F, *deck).depth, 0.0F);
+  auto const over = [&](float x, float z, float reach) {
+    return LedGround::ledge_height(house.x() + x, z, k_body, *deck, reach);
+  };
+  auto const stair_head = over(0.86F, -0.83F, 1.0F);
+  auto const room = over(-0.72F, -0.86F, 1.5F);
+  ASSERT_TRUE(stair_head && room);
+  EXPECT_NEAR(*stair_head, *deck + 0.77F, 0.01F);
+  EXPECT_NEAR(*room, *deck + 1.21F, 0.01F);
+  EXPECT_FALSE(over(-0.72F, -0.86F, 1.0F));
+}
+
+TEST_F(DrawnGroundTest, HisHandsMeetAHouseWhereItsWallIsDrawn) {
+  auto const house = raise_home(Game::Systems::NationID::Carthage, 0);
+  constexpr float k_drawn_wall = Game::Visuals::Town::TerraceLot::k_walls * 1.8F;
+  auto const depth_before = [&](float gap) {
+    return LedGround::contact(house.x(), k_drawn_wall + k_body + gap, k_body, 0.0F)
+        .depth;
+  };
+  EXPECT_NEAR(depth_before(-0.05F), 0.05F, 0.005F);
+  EXPECT_FLOAT_EQ(depth_before(0.02F), 0.0F) << "air stops him in front of the wall";
+}
+
+TEST_F(DrawnGroundTest, HisFeetAreOnTheirWayUpBeforeTheyReachAStep) {
+  auto const house = raise_home(Game::Systems::NationID::Carthage, 0);
+  constexpr float k_deck = 2.38F;
+  constexpr float k_step_edge = 1.611F;
+  QVector3D const onward(0.0F, 0.0F, 1.0F);
+  float previous = k_deck;
+  for (float z = 0.9F; z < k_step_edge + 0.1F; z += 0.02F) {
+    auto const spot = house + QVector3D(0.9F, 0.0F, z);
+    float const height = LedGround::footing(spot, onward, k_deck).height;
+    EXPECT_GE(height, previous - 0.001F) << "his feet dip at z = " << z;
+    EXPECT_LT(height - previous, 0.15F) << "his feet jump at z = " << z;
+    previous = height;
+  }
+  EXPECT_NEAR(previous, k_deck + 0.41F, 0.01F);
+  EXPECT_NEAR(
+      LedGround::footing(house + QVector3D(0.9F, 0.0F, 1.5F), -onward, k_deck).height,
+      k_deck,
+      0.01F)
+      << "a step behind him lifts his feet";
+}
+
+TEST_F(DrawnGroundTest, TheCourtOfARomanHouseIsOpenToTheSky) {
+  auto const house = raise_home(Game::Systems::NationID::RomanRepublic, 2);
+  auto const court = LedGround::contact(house.x(), 0.0F, k_body, 2.4F);
+  EXPECT_FLOAT_EQ(court.depth, 0.0F);
+  EXPECT_NEAR(court.support, 0.32F, 0.02F);
+  EXPECT_GT(LedGround::contact(house.x(), -1.3F, k_body, court.support).depth, 0.0F);
+  auto const wing =
+      LedGround::ledge_height(house.x(), -1.3F, k_body, court.support, 4.0F);
+  ASSERT_TRUE(wing);
+  EXPECT_GT(*wing, 2.4F);
+}
+
+TEST_F(DrawnGroundTest, AReplayFromBeforeTheDrawnWallsStillLoads) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  auto const house = raise_home(Game::Systems::NationID::Carthage, 0);
+  auto state = registry.capture_checkpoint();
+  auto row = state.value("buildings").toArray().first().toArray();
+  for (int column = 0; column < 4; ++column) {
+    row.removeLast();
+  }
+  state["buildings"] = QJsonArray{row};
+  ASSERT_TRUE(registry.restore_checkpoint(state));
+  auto const roof = LedGround::ledge_height(house.x(), 0.9F, k_body, 0.0F, 4.0F);
+  ASSERT_TRUE(roof);
+  EXPECT_GT(LedGround::contact(house.x(), 2.3F, k_body, 0.0F).depth, 0.0F)
+      << "its walls used to stand at the edge of the lot";
 }
 
 TEST_F(DrawnGroundTest, AnOldReplayWithoutRoofGeometryKeepsASolidFacade) {
@@ -391,6 +494,35 @@ TEST_F(DrawnGroundTest, ARomanTempleHasAPorchToStandInAndAGableToClimb) {
   EXPECT_NEAR(*ridge, 9.44F, 0.05F);
   EXPECT_GT(*ridge, *eave + 0.8F) << "a gable is higher along its ridge";
   EXPECT_FALSE(LedGround::under_roof(-2.0F, 0.0F, *ridge));
+}
+
+// He used to climb it from inside, with his shield sticking out of the stone.
+TEST_F(DrawnGroundTest, TheWallsBesideAPunicPorchAreSolidToTheirDrawnFace) {
+  namespace Temple = Game::Visuals::Town::PunicTempleLot;
+  constexpr auto scale = Game::Units::building_spawn_scale("temple");
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::Carthage;
+  registry.register_building(97U, "temple", 0.0F, 0.0F, 1, 0.0F, &lot);
+
+  float const x =
+      (Temple::k_porch_front + Temple::k_shrine_front) * 0.5F * scale.horizontal;
+  float const face =
+      (Temple::k_side_wall_z + Temple::k_side_wall_half_z) * scale.horizontal;
+  float const podium = Temple::k_podium * scale.vertical;
+  for (float const side : {-1.0F, 1.0F}) {
+    EXPECT_FLOAT_EQ(
+        LedGround::contact(x, side * (face + k_body + 0.02F), k_body, podium).depth,
+        0.0F);
+    EXPECT_GT(LedGround::contact(x, side * face, k_body, podium).depth, 0.0F);
+    auto const top = LedGround::ledge_height(
+        x, side * Temple::k_side_wall_z * scale.horizontal, 0.1F, podium, 8.0F);
+    ASSERT_TRUE(top);
+    EXPECT_NEAR(*top, Temple::k_side_wall_top * scale.vertical, 0.01F);
+  }
+  auto const porch = LedGround::ledge_height(x, 0.0F, 0.1F, podium, 8.0F);
+  ASSERT_TRUE(porch);
+  EXPECT_NEAR(*porch, Temple::k_porch_top * scale.vertical, 0.01F);
 }
 
 TEST_F(DrawnGroundTest, ARomanBarracksIsFourRoofsOnAPlatform) {

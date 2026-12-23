@@ -7,14 +7,6 @@ namespace Animation {
 
 namespace {
 
-[[nodiscard]] auto add(const PoseVec3& a, const PoseVec3& b) noexcept -> PoseVec3 {
-  return {a.x + b.x, a.y + b.y, a.z + b.z};
-}
-
-[[nodiscard]] auto scale(const PoseVec3& v, float s) noexcept -> PoseVec3 {
-  return {v.x * s, v.y * s, v.z * s};
-}
-
 [[nodiscard]] auto length(const PoseVec3& v) noexcept -> float {
   return std::sqrt((v.x * v.x) + (v.y * v.y) + (v.z * v.z));
 }
@@ -25,7 +17,7 @@ namespace {
   if (len < k_melee_intent_min_axis) {
     return fallback;
   }
-  return scale(v, 1.0F / len);
+  return scaled(v, 1.0F / len);
 }
 
 [[nodiscard]] auto
@@ -65,7 +57,7 @@ using SwingKeys = std::array<SwingKey, 6>;
 
   auto from_shoulder = [&](PoseVec3 direction, float extension) {
     return add(shoulder,
-               scale(normalize(direction, {0.0F, 0.0F, 1.0F}), reach * extension));
+               scaled(normalize(direction, {0.0F, 0.0F, 1.0F}), reach * extension));
   };
 
   PoseVec3 const guard_grip =
@@ -95,11 +87,11 @@ using SwingKeys = std::array<SwingKey, 6>;
 
   PoseVec3 const follow_grip =
       add(contact_grip,
-          scale(normalize({intent.strike_dir_x * (1.0F - thrust),
-                           intent.strike_dir_y * (1.0F - thrust),
-                           0.30F + (0.70F * thrust)},
-                          {0.0F, 0.0F, 1.0F}),
-                reach * (0.30F + (0.42F * intent.follow_through))));
+          scaled(normalize({intent.strike_dir_x * (1.0F - thrust),
+                            intent.strike_dir_y * (1.0F - thrust),
+                            0.30F + (0.70F * thrust)},
+                           {0.0F, 0.0F, 1.0F}),
+                 reach * (0.30F + (0.42F * intent.follow_through))));
   PoseVec3 const follow_blade = normalize(
       {intent.strike_dir_x * 0.80F, intent.strike_dir_y * 0.70F, 0.20F}, contact_blade);
 
@@ -368,7 +360,7 @@ auto resolve_melee_swing(const MeleeSwingInputs& inputs) noexcept -> MeleeSwingS
 
   PoseVec3 const tangent = catmull_rom_tangent(k0.grip, k1.grip, k2.grip, k3.grip, u);
   float const phase_rate = intent.swing_speed / (k_nominal_swing_seconds * span);
-  sample.speed = length(scale(tangent, phase_rate));
+  sample.speed = length(scaled(tangent, phase_rate));
 
   if (phase <= k_melee_contact_time) {
     sample.commitment = smoothstep(phase / k_melee_contact_time);
@@ -428,14 +420,14 @@ auto resolve_melee_body_solve(const MeleeBodySolveInputs& inputs) noexcept
   if (std::abs(inputs.offhand_along_weapon) > 1.0e-4F) {
 
     solved.offhand =
-        add(swing.grip, scale(swing.blade_direction, inputs.offhand_along_weapon));
+        add(swing.grip, scaled(swing.blade_direction, inputs.offhand_along_weapon));
   } else {
 
     PoseVec3 const counter = normalize({-intent.strike_dir_x * 0.85F,
                                         (-intent.strike_dir_y * 0.45F) + 0.15F,
                                         0.40F - (0.25F * swing.commitment)},
                                        {-1.0F, 0.0F, 0.35F});
-    solved.offhand = add(off_shoulder, scale(counter, reach * 0.58F));
+    solved.offhand = add(off_shoulder, scaled(counter, reach * 0.58F));
   }
 
   return solved;
@@ -449,7 +441,7 @@ auto weapon_hand_within_reach(const PoseVec3& asked,
       asked.x - shoulder.x, asked.y - shoulder.y, asked.z - shoulder.z};
   float const distance = length(offset);
   float const limit = std::max(arm_reach, 0.15F);
-  return distance <= limit ? asked : add(shoulder, scale(offset, limit / distance));
+  return distance <= limit ? asked : add(shoulder, scaled(offset, limit / distance));
 }
 
 } // namespace Animation

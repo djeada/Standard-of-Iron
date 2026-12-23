@@ -42,9 +42,6 @@ struct BodyWeapons {
 [[nodiscard]] auto
 body_weapons(Game::Units::SpawnType spawn_type) -> std::optional<BodyWeapons>;
 
-[[nodiscard]] auto can_wield(Game::Units::SpawnType spawn_type,
-                             const Game::Units::WeaponDefinition& weapon) -> bool;
-
 // The family a commander is known for: the bow for one who carries it, else
 // his close weapon.
 [[nodiscard]] auto favoured_family(Game::Units::SpawnType spawn_type)
@@ -60,14 +57,6 @@ body_weapons(Game::Units::SpawnType spawn_type) -> std::optional<BodyWeapons>;
 [[nodiscard]] auto signature_loadout(std::string_view commander_id,
                                      Game::Units::SpawnType spawn_type)
     -> Game::Units::CommanderLoadoutIds;
-
-// What a weapon does in the hands of a commander whose signature weapon for
-// that slot is `signature`: multipliers divided, reach, range and finisher
-// subtracted, the magic taken as it is. A null signature measures against a
-// featureless weapon.
-[[nodiscard]] auto relative_effect(const Game::Units::WeaponStats& weapon,
-                                   const Game::Units::WeaponStats* signature)
-    -> Engine::Core::EquippedWeaponEffect;
 
 // The effect a weapon would have in this commander's hands, whether or not he
 // holds it. The HUD compares weapons with this.

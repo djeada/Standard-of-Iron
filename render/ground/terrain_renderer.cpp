@@ -39,7 +39,7 @@ void TerrainRenderer::configure(const Game::Map::TerrainHeightMap& height_map,
   m_ecology.reset();
   ++m_noise_revision;
   m_ground_fog = compute_ground_fog(m_height_data);
-  build_meshes();
+  build_mesh();
 }
 
 auto TerrainRenderer::compute_ground_fog(const std::vector<float>& heights)
@@ -71,10 +71,8 @@ auto TerrainRenderer::compute_ground_fog(const std::vector<float>& heights)
 }
 
 void TerrainRenderer::for_each_mesh(const MeshVisitor& visit) const {
-  for (const auto& chunk : m_chunks) {
-    if (chunk.mesh != nullptr) {
-      visit(*chunk.mesh);
-    }
+  if (m_mesh != nullptr) {
+    visit(*m_mesh);
   }
 }
 

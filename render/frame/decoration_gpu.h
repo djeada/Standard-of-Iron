@@ -40,6 +40,9 @@ struct GrassBatchParams {
   float ambient_boost{1.0F};
   float pad1{0.0F};
   float pad2{0.0F};
+
+  friend auto operator==(const GrassBatchParams&,
+                         const GrassBatchParams&) -> bool = default;
 };
 
 struct StoneInstanceGpu {
@@ -59,6 +62,9 @@ struct StoneBatchParams {
 
   QVector3D light_direction = default_light_direction();
   float time = 0.0F;
+
+  friend auto operator==(const StoneBatchParams&,
+                         const StoneBatchParams&) -> bool = default;
 };
 
 struct PlantInstanceGpu {
@@ -98,6 +104,9 @@ struct FoliageBatchParams {
   float wind_strength = k_default_wind_strength;
   float wind_speed = k_default_wind_speed;
   float snow_coverage = 0.0F;
+
+  friend auto operator==(const FoliageBatchParams&,
+                         const FoliageBatchParams&) -> bool = default;
 };
 
 struct FireCampInstanceGpu {
@@ -115,6 +124,9 @@ struct FireCampBatchParams {
   float flicker_speed = k_default_flicker_speed;
   float flicker_amount = k_default_flicker_amount;
   float glow_strength = k_default_glow_strength;
+
+  friend auto operator==(const FireCampBatchParams&,
+                         const FireCampBatchParams&) -> bool = default;
 };
 
 struct PropInstanceGpu {
@@ -136,6 +148,9 @@ struct PropBatchParams {
 
   float magic_strength = -1.0F;
   bool use_corruption_mask = false;
+
+  friend auto operator==(const PropBatchParams&,
+                         const PropBatchParams&) -> bool = default;
 };
 
 } // namespace Render::GL

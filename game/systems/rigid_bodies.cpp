@@ -48,12 +48,11 @@ auto to_local_delta(const RigidBodyBox& box, const QVector3D& delta) -> LocalPoi
 }
 
 // Fraction of start->end at which a body of `radius` enters the box below its
-// top, or 1 when it never does. `ignore_height` treats the box as endless.
+// top, or 1 when it never does.
 auto entry_fraction(const RigidBodyBox& box,
                     const QVector3D& start,
                     const QVector3D& end,
-                    float radius,
-                    bool ignore_height = false) -> float {
+                    float radius) -> float {
   QVector3D const delta = end - start;
   LocalPoint const origin = to_local(box, start);
   LocalPoint const step = to_local_delta(box, delta);
@@ -64,18 +63,16 @@ auto entry_fraction(const RigidBodyBox& box,
   }
   float t_enter = span->enter;
   float t_exit = span->exit;
-  if (!ignore_height) {
-    constexpr float k_epsilon = 1.0e-5F;
-    if (std::abs(delta.y()) > k_epsilon) {
-      float const t_top = (box.top_y - start.y()) / delta.y();
-      if (delta.y() > 0.0F) {
-        t_exit = std::min(t_exit, t_top);
-      } else {
-        t_enter = std::max(t_enter, t_top);
-      }
-    } else if (start.y() > box.top_y) {
-      return 1.0F;
+  constexpr float k_epsilon = 1.0e-5F;
+  if (std::abs(delta.y()) > k_epsilon) {
+    float const t_top = (box.top_y - start.y()) / delta.y();
+    if (delta.y() > 0.0F) {
+      t_exit = std::min(t_exit, t_top);
+    } else {
+      t_enter = std::max(t_enter, t_top);
     }
+  } else if (start.y() > box.top_y) {
+    return 1.0F;
   }
   if (t_enter > t_exit || t_enter > 1.0F || t_exit < 0.0F) {
     return 1.0F;
@@ -381,19 +378,6 @@ auto slide_along_rigid_bodies(const Engine::Core::World* world,
                               float radius) -> QVector3D {
   return slide_along_rigid_bodies(
       solid_bodies_near(world, from, to, radius), from, to, radius);
-}
-
-auto rigid_body_top_under(const Engine::Core::World* world,
-                          const QVector3D& start,
-                          const QVector3D& end,
-                          float radius) -> std::optional<float> {
-  std::optional<float> top;
-  for (auto const& box : solid_bodies_near(world, start, end, radius)) {
-    if (entry_fraction(box, start, end, radius, true) < 1.0F) {
-      top = std::max(top.value_or(box.top_y), box.top_y);
-    }
-  }
-  return top;
 }
 
 } // namespace Game::Systems

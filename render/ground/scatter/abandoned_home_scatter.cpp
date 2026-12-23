@@ -38,10 +38,11 @@ auto generate_abandoned_homes(const ScatterRequest& request)
                                  static_cast<int>(prop.z),
                                  request.biome.seed ^ 0x5C21A93FU);
 
-    QVector3D const daub(1.16F, 1.02F, 0.82F);
-    QVector3D const soot(0.58F, 0.52F, 0.46F);
-    float const burn_mix = remap(rand_01(state), 0.10F, 0.40F);
-    QVector3D color = daub * (1.0F - burn_mix) + soot * burn_mix;
+    // The fieldstone of the walls; what is left of the limewash is on top of it.
+    QVector3D const limestone(0.72F, 0.66F, 0.55F);
+    QVector3D const basalt(0.50F, 0.47F, 0.43F);
+    float const dark = remap(rand_01(state), 0.0F, 0.60F);
+    QVector3D color = limestone * (1.0F - dark) + basalt * dark;
     color *= remap(rand_01(state), 0.90F, 1.08F);
 
     PropInstanceGpu inst;

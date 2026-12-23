@@ -9,10 +9,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <variant>
 #include <vector>
 
 #include "game/accessibility/team_identity.h"
+#include "render/frame/blade_slice.h"
 #include "render/frame/character_motion.h"
 #include "render/frame/decoration_gpu.h"
 #include "render/frame/draw_part.h"
@@ -22,6 +24,7 @@
 #include "render/frame/role_color_palette.h"
 #include "render/frame/terrain_scene_types.h"
 #include "render/frame/world_chunk.h"
+#include "render/geom/packed_pose.h"
 
 namespace Render::GL {
 class Mesh;
@@ -49,8 +52,6 @@ struct MeshCmd {
   float alpha = 1.0F;
   int material_id = 0;
   class Shader* shader = nullptr;
-
-  bool blend_batchable = false;
   CommandPriority priority{CommandPriority::Normal};
 };
 
@@ -76,6 +77,9 @@ struct VisibilityMaskResources {
   float tile_size = 1.0F;
   float explored_alpha = 0.82F;
   bool enabled = false;
+
+  friend auto operator==(const VisibilityMaskResources&,
+                         const VisibilityMaskResources&) -> bool = default;
 };
 
 struct FogMaskResources {
@@ -120,12 +124,13 @@ struct TerrainScatterCmd {
   };
 
   Species species = Species::Grass;
-  const Material* material = nullptr;
 
   const InstanceBlock* instances = nullptr;
   std::size_t instance_count = 0;
   QVector3D bounds_center;
   float bounds_radius = 0.0F;
+  // Which of the models of its species, where there are several.
+  std::uint8_t variant = 0;
 
   GrassBatchParams grass{};
   StoneBatchParams stone{};
@@ -135,7 +140,18 @@ struct TerrainScatterCmd {
 
   VisibilityMaskResources visibility{};
   CommandPriority priority{CommandPriority::Low};
+
+  // Whether both draw the same thing, only in other places.
+  [[nodiscard]] auto looks_like(const TerrainScatterCmd& other) const -> bool {
+    return species == other.species && variant == other.variant &&
+           grass == other.grass && stone == other.stone && foliage == other.foliage &&
+           firecamp == other.firecamp && prop == other.prop &&
+           visibility == other.visibility;
+  }
 };
+
+// Commands that look alike, to be drawn together.
+using ScatterRun = std::span<const TerrainScatterCmd* const>;
 
 struct RainBatchCmd {
   RainBatchParams params;
@@ -170,10 +186,9 @@ struct TerrainSurfaceCmd {
 
   using VisibilityResources = VisibilityMaskResources;
 
-  Mesh* mesh = nullptr;
+  const Mesh* mesh = nullptr;
   const Material* material = nullptr;
   QMatrix4x4 model;
-  BoundingBox aabb;
   TerrainChunkParams params;
   HeightResources height{};
   VisibilityResources visibility{};
@@ -182,12 +197,11 @@ struct TerrainSurfaceCmd {
   bool wireframe = false;
 
   bool horizon_dressing = false;
-  float depth_bias = 0.0F;
   CommandPriority priority{CommandPriority::High};
 };
 
 struct TerrainFeatureCmd {
-  Mesh* mesh = nullptr;
+  const Mesh* mesh = nullptr;
   QMatrix4x4 model;
   QVector3D color{1.0F, 1.0F, 1.0F};
 
@@ -284,7 +298,8 @@ struct EffectBatchCmd {
     BloodPool,
     StoneImpact,
     MetalSpark,
-    WeaponArc,
+    ShockRing,
+    BladeTrail,
     HearthSmoke,
     Lightning
   };
@@ -308,7 +323,7 @@ struct EffectBatchCmd {
 
   QVector3D direction{0.0F, 0.0F, 0.0F};
   float span = 0.0F;
-  float tilt = 0.0F;
+  Render::BladeSlice blade;
 
   CommandPriority priority{CommandPriority::Normal};
 };
@@ -324,17 +339,26 @@ struct ModeIndicatorCmd {
 
 struct RiggedCreatureCmd {
   static constexpr std::size_t k_max_role_colors = Render::RoleColorPalette::k_capacity;
-  static constexpr std::size_t k_max_owned_bones = 64;
+  static constexpr std::size_t k_max_owned_bones = k_max_pose_bones;
 
+  // The body.
   RiggedMesh* mesh = nullptr;
+  // What it wears and carries, if anything. The same bones move it.
+  const RiggedMesh* worn = nullptr;
+  // Both of them as one, for when it is small on the screen. Without one, they are
+  // drawn themselves however far away it is.
+  const RiggedMesh* from_afar = nullptr;
   const Material* material = nullptr;
   QMatrix4x4 world;
 
   const QMatrix4x4* bone_palette = nullptr;
   const QMatrix4x4* bone_palette_next = nullptr;
   std::shared_ptr<std::array<QMatrix4x4, k_max_owned_bones>> owned_bone_palette{};
+  // The same pose, if somebody has packed it by the time the command is drawn.
+  const PackedPose* packed_pose = nullptr;
 
   const InstanceBlock* palette_block = nullptr;
+  PoseRange palette_range{};
   std::uint32_t palette_offset = 0;
   std::uint32_t palette_next_offset = 0;
   float palette_lerp = 0.0F;
@@ -347,7 +371,6 @@ struct RiggedCreatureCmd {
   CharacterMotion character_motion{};
   float eyelid_closure = 0.0F;
   float alpha = 1.0F;
-  Texture* texture = nullptr;
   std::int32_t material_id = 0;
   QVector3D variation_scale{1.0F, 1.0F, 1.0F};
   CommandPriority priority{CommandPriority::Normal};

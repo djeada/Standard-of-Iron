@@ -58,7 +58,7 @@ auto describe(const Engine::Core::World& world,
     foe.name = Game::Util::tr_asset(Game::Util::k_missions_context, personal->name);
   }
   auto const* stagger = world.try_get<Engine::Core::StaggerComponent>(id);
-  foe.staggered = stagger != nullptr && stagger->remaining > 0.0F;
+  foe.staggered = stagger != nullptr && stagger->off_balance();
   auto const* guard = world.try_get<Engine::Core::CommanderGuardComponent>(id);
   foe.guard_broken = guard != nullptr && guard->guard_break_remaining > 0.0F;
   return foe;

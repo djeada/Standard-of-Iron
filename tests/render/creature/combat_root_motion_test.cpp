@@ -40,11 +40,9 @@ TEST(CombatRootMotion, HitReactionsLeadWithTheArmsAndSettleOntoTheFeet) {
            .weapon = Animation::HumanoidReadyWeapon::SwordAndShield});
     };
     float const peak = Animation::impact_peak(kind);
-    EXPECT_FLOAT_EQ(sample(0.0F).envelope, 0.0F);
-    EXPECT_FLOAT_EQ(sample(1.0F).envelope, 0.0F);
-    EXPECT_GT(sample(peak * 0.5F).envelope, 0.75F);
+    EXPECT_LT(sample(peak * 0.5F).hand_r_delta.z, 0.75F * sample(peak).hand_r_delta.z);
     EXPECT_LT(sample(peak).crouch, sample(0.32F).crouch);
-    EXPECT_NEAR(sample(1.0F).pelvis_delta.z, 0.0F, 1.e-6F);
+    EXPECT_NEAR(sample(1.0F).body_delta.z, 0.0F, 1.e-6F);
   }
 }
 
@@ -102,73 +100,97 @@ TEST(CombatRootMotion, LungeIsContinuousAcrossThePhase) {
 }
 
 TEST(CombatRootMotion, ReactionsRecoilAlongTheBlowAndNeverTopple) {
-  for (auto const form : {HitReactionKind::Flinch,
+  for (auto const kind : {HitReactionKind::Flinch,
                           HitReactionKind::Block,
                           HitReactionKind::Evade,
                           HitReactionKind::Stagger,
                           HitReactionKind::Recoil}) {
     float peak_back = 0.0F;
-    float peak_tilt = 0.0F;
+    float peak_give = 0.0F;
     for (int i = 0; i <= 40; ++i) {
       CombatRootMotionInputs inputs{};
       inputs.hit_reacting = true;
-      inputs.reaction = form;
+      inputs.reaction = kind;
       inputs.reaction_progress = static_cast<float>(i) / 40.0F;
       inputs.reaction_intensity = 1.5F;
-      inputs.recoil_dir_x = 0.0F;
-      inputs.recoil_dir_z = -1.0F;
+      inputs.recoil_dir_z = -0.3F;
       auto const sample = resolve_combat_root_motion(inputs);
-      EXPECT_TRUE(sample.active);
       EXPECT_LE(sample.world_offset_z, 1.0e-5F) << "recoil must travel with the blow";
+      EXPECT_LE(sample.give_z_degrees, 1.0e-5F) << "and so must the trunk";
       EXPECT_NEAR(sample.world_offset_x,
                   0.0F,
-                  form == HitReactionKind::Evade || form == HitReactionKind::Stagger
-                      ? 0.55F
+                  kind == HitReactionKind::Evade || kind == HitReactionKind::Stagger
+                      ? 0.12F
                       : 1.0e-5F);
+      EXPECT_FLOAT_EQ(sample.pitch_degrees, 0.0F)
+          << "a reaction is a recoil, not a fall: tipping the whole body about its "
+             "feet reads as a man going over backwards rather than taking a blow";
       peak_back = std::max(peak_back, -sample.world_offset_z);
-      peak_tilt = std::max(peak_tilt, std::abs(sample.pitch_degrees));
+      peak_give = std::max(peak_give, -sample.give_z_degrees);
     }
     EXPECT_GT(peak_back, 0.03F);
-
-    EXPECT_LT(peak_tilt, 14.0F)
-        << "a reaction is a recoil, not a fall: the root pitch turns the whole "
-           "body about the feet, and past this a hit reads as a man going over "
-           "backwards rather than taking one";
+    EXPECT_LT(peak_give, 40.0F);
 
     CombatRootMotionInputs done{};
     done.hit_reacting = true;
-    done.reaction = form;
+    done.reaction = kind;
     done.reaction_progress = 1.0F;
     done.recoil_dir_z = -1.0F;
     auto const settled = resolve_combat_root_motion(done);
     EXPECT_NEAR(settled.world_offset_z, 0.0F, 1.0e-4F);
-    EXPECT_NEAR(settled.pitch_degrees, 0.0F, 1.0e-3F);
+    EXPECT_NEAR(settled.give_z_degrees, 0.0F, 1.0e-3F);
   }
 }
 
-TEST(CombatRootMotion, SimulationDisplacementShrinksTheVisualRecoil) {
-  CombatRootMotionInputs visual{};
-  visual.hit_reacting = true;
-  visual.reaction = HitReactionKind::Flinch;
-  visual.reaction_progress = 0.3F;
-  visual.recoil_dir_z = -1.0F;
-  auto displaced = visual;
-  displaced.body_displaced_by_simulation = true;
-  EXPECT_LT(std::abs(resolve_combat_root_motion(displaced).world_offset_z),
-            std::abs(resolve_combat_root_motion(visual).world_offset_z));
+TEST(CombatRootMotion, TheHeavierTheReactionTheFurtherTheTrunkGives) {
+  auto const give = [](HitReactionKind kind, float strength) {
+    CombatRootMotionInputs inputs{};
+    inputs.hit_reacting = true;
+    inputs.reaction = kind;
+    inputs.reaction_progress = Animation::impact_peak(kind);
+    inputs.reaction_intensity = strength;
+    inputs.recoil_dir_x = 1.0F;
+    return resolve_combat_root_motion(inputs).give_x_degrees;
+  };
+  EXPECT_FLOAT_EQ(give(HitReactionKind::Evade, 1.0F), 0.0F)
+      << "a man who got out of the way was not struck";
+  EXPECT_GT(give(HitReactionKind::Block, 1.0F), 4.0F);
+  EXPECT_GT(give(HitReactionKind::Flinch, 1.0F),
+            2.0F * give(HitReactionKind::Block, 1.0F));
+  EXPECT_GT(give(HitReactionKind::Stagger, 1.0F),
+            1.3F * give(HitReactionKind::Flinch, 1.0F));
+  EXPECT_GT(give(HitReactionKind::Flinch, 1.4F), give(HitReactionKind::Flinch, 0.7F));
 }
 
-TEST(CombatRootMotion, NoMotionWhileIdleOrMounted) {
-  CombatRootMotionInputs idle{};
-  EXPECT_FALSE(resolve_combat_root_motion(idle).active);
+TEST(CombatRootMotion, WhatHeDoesOfHisOwnWillStartsAndEndsUpright) {
+  using Animation::BodyGesture;
+  using Animation::gesture_bow_degrees;
+  for (auto const gesture :
+       {BodyGesture::Shove, BodyGesture::Charge, BodyGesture::Breath}) {
+    EXPECT_FLOAT_EQ(gesture_bow_degrees(gesture, 0.0F), 0.0F);
+    EXPECT_FLOAT_EQ(gesture_bow_degrees(gesture, 60.0F), 0.0F);
+    float before = 0.0F;
+    float furthest = 0.0F;
+    for (int frame = 1; frame <= 60; ++frame) {
+      float const now = gesture_bow_degrees(gesture, static_cast<float>(frame) / 60.0F);
+      EXPECT_LT(std::abs(now - before), 7.0F) << "frame " << frame;
+      furthest = std::abs(now) > std::abs(furthest) ? now : furthest;
+      before = now;
+    }
+    bool const leans_back = gesture == BodyGesture::Breath;
+    EXPECT_GT(leans_back ? -furthest : furthest, 8.0F) << "nobody would see it";
+  }
+  EXPECT_FLOAT_EQ(gesture_bow_degrees(BodyGesture::None, 0.1F), 0.0F);
+}
 
-  CombatRootMotionInputs mounted{};
-  mounted.attacking = true;
-  mounted.melee = true;
-  mounted.mounted = true;
-  mounted.phase = CombatTransactionPhase::Strike;
-  mounted.attack_phase = 0.6F;
-  EXPECT_FALSE(resolve_combat_root_motion(mounted).active);
+TEST(CombatRootMotion, AManNeitherStrikingNorStruckStandsStill) {
+  auto const sample = resolve_combat_root_motion({});
+  EXPECT_FLOAT_EQ(sample.forward_offset, 0.0F);
+  EXPECT_FLOAT_EQ(sample.pitch_degrees, 0.0F);
+  EXPECT_FLOAT_EQ(sample.world_offset_x, 0.0F);
+  EXPECT_FLOAT_EQ(sample.world_offset_z, 0.0F);
+  EXPECT_FLOAT_EQ(sample.give_x_degrees, 0.0F);
+  EXPECT_FLOAT_EQ(sample.give_z_degrees, 0.0F);
 }
 
 TEST(ReactionPose, ReadyStanceLoopsSeamlesslyAndCrouches) {
@@ -184,22 +206,37 @@ TEST(ReactionPose, ReadyStanceLoopsSeamlesslyAndCrouches) {
       << "the stance must sit on the opening frame of the swing";
 }
 
-TEST(ReactionPose, ReactionsStartAndEndAtRest) {
-  for (auto const kind : {Animation::HitReactionKind::Flinch,
-                          Animation::HitReactionKind::Block,
-                          Animation::HitReactionKind::Evade,
-                          Animation::HitReactionKind::Stagger}) {
-    auto const first = Animation::resolve_humanoid_reaction_pose(
-        {.kind = kind, .phase = 0.0F, .weapon = Animation::HumanoidReadyWeapon::Spear});
-    auto const last = Animation::resolve_humanoid_reaction_pose(
-        {.kind = kind, .phase = 1.0F, .weapon = Animation::HumanoidReadyWeapon::Spear});
-    EXPECT_NEAR(first.envelope, 0.0F, 1.0e-4F);
-    EXPECT_NEAR(last.envelope, 0.0F, 1.0e-4F);
-    EXPECT_NEAR(first.crouch, 0.0F, 1.0e-4F);
-    EXPECT_NEAR(last.torso_forward, 0.0F, 1.0e-3F);
-    auto const mid = Animation::resolve_humanoid_reaction_pose(
-        {.kind = kind, .phase = 0.3F, .weapon = Animation::HumanoidReadyWeapon::Spear});
-    EXPECT_GT(mid.envelope, 0.5F);
+TEST(ReactionPose, EveryBlowMeetsHimInHisGuardAndLeavesHimInIt) {
+  using Weapon = Animation::HumanoidReadyWeapon;
+  for (auto const weapon : {Weapon::None, Weapon::SwordAndShield, Weapon::Spear}) {
+    auto const guard = Animation::resolve_humanoid_ready_stance({.weapon = weapon});
+    for (auto const kind : {Animation::HitReactionKind::Flinch,
+                            Animation::HitReactionKind::Block,
+                            Animation::HitReactionKind::Evade,
+                            Animation::HitReactionKind::Stagger}) {
+      for (float const phase : {0.0F, 1.0F}) {
+        SCOPED_TRACE(::testing::Message()
+                     << "blow " << static_cast<int>(kind) << " weapon "
+                     << static_cast<int>(weapon) << " phase " << phase);
+        auto const pose = Animation::resolve_humanoid_reaction_pose(
+            {.kind = kind, .phase = phase, .weapon = weapon});
+        EXPECT_NEAR(pose.crouch, guard.crouch, 1.0e-4F)
+            << "a man who straightens up to be hit pops out of his stance";
+        EXPECT_NEAR(pose.torso_forward, guard.torso_forward, 1.0e-4F);
+        EXPECT_NEAR(pose.torso_twist, guard.torso_twist, 1.0e-4F);
+        EXPECT_NEAR(pose.hip_twist, guard.hip_twist, 1.0e-4F);
+        EXPECT_NEAR(pose.weapon_phase, guard.weapon_phase, 1.0e-4F);
+        EXPECT_NEAR(pose.shield_raise, guard.shield_raise, 1.0e-4F);
+        EXPECT_NEAR(pose.foot_l_delta.z, guard.foot_l_delta.z, 1.0e-4F);
+        EXPECT_NEAR(pose.foot_r_delta.z, guard.foot_r_delta.z, 1.0e-4F);
+        EXPECT_NEAR(pose.head_back, 0.0F, 1.0e-4F);
+        EXPECT_NEAR(pose.body_delta.z, 0.0F, 1.0e-4F);
+        EXPECT_NEAR(pose.hand_r_delta.z, 0.0F, 1.0e-4F);
+      }
+      auto const mid = Animation::resolve_humanoid_reaction_pose(
+          {.kind = kind, .phase = 0.3F, .weapon = weapon});
+      EXPECT_GT(mid.crouch, guard.crouch + 0.03F) << "his knees take the blow";
+    }
   }
   // Sampled at each reaction's peak: the block goes out over 30% of its clip,
   // the evade over 38%.

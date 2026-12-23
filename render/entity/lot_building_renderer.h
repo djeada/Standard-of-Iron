@@ -1,8 +1,10 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
 #include <string_view>
 
+#include "render/entity/ambient_people.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/town_palette.h"
 
@@ -22,6 +24,7 @@ struct LotBuildingConfig {
 
   int (*run_variant)(std::uint32_t run_seed){nullptr};
   TownPaletteResolver palette{nullptr};
+  std::span<const AmbientPerson> people{};
   BuildingSelectionStyle selection{3.0F, 3.0F};
 };
 

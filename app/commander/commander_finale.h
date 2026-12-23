@@ -27,8 +27,10 @@ public:
 
   static constexpr float k_time_scale = 0.35F;
 
+  // The shot is laid out in his own metres: `scale` is how large he is drawn.
   void begin(Kind kind,
              const QVector3D& ground,
+             float scale,
              const QVector3D& eye,
              const QVector3D& target);
   void advance(float real_seconds);
@@ -49,6 +51,7 @@ private:
   Kind m_kind{Kind::None};
   float m_elapsed{0.0F};
   bool m_handed_back{false};
+  float m_scale{1.0F};
   QVector3D m_focus{};
   QVector3D m_start_target{};
   float m_start_angle{0.0F};

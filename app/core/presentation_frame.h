@@ -7,6 +7,8 @@
 #include <optional>
 #include <vector>
 
+#include "app/core/battlefield_look.h"
+#include "app/core/motion_track.h"
 #include "app/orders/order_markers.h"
 #include "game/core/entity_id.h"
 #include "game/systems/attack_range.h"
@@ -22,15 +24,17 @@ class World;
 
 namespace App::Core {
 
-struct PresentedCommanderPose {
-  Engine::Core::EntityID entity_id{0};
-  QVector3D position{0.0F, 0.0F, 0.0F};
-  float yaw{0.0F};
-  float lift{0.0F};
-};
-
+// Everything the simulation hands the render thread besides the world itself, frozen.
+//
+// This is the only way across. The simulation never calls the renderer, because a call
+// lands in the middle of a frame that is being drawn; BattlefieldPresenter applies a
+// whole PresentationFrame before each picture instead. A value the picture needs goes
+// in here, and scripts/check-frame-lock.py holds both sides to it.
 struct PresentationFrame {
+  // The lens and its limits. Where it stands comes from `motion`.
   Render::GL::Camera camera;
+  PacedMotion motion;
+  BattlefieldLook look;
   std::shared_ptr<Engine::Core::World> construction_previews;
   std::vector<Engine::Core::EntityID> selected_ids;
   Game::Systems::AttackTargetingHighlights attack_targeting;
@@ -40,7 +44,6 @@ struct PresentationFrame {
   std::vector<Game::Systems::TargetFocusMarker> target_focus;
   std::optional<QVector3D> objective_marker;
   std::optional<QVector3D> commander_rally_preview_pos;
-  std::optional<PresentedCommanderPose> commander_pose;
   std::optional<Render::GL::FormationPlacementInfo> formation_placement;
   std::optional<QVector3D> patrol_preview_waypoint;
   Engine::Core::EntityID hovered_entity_id{0};

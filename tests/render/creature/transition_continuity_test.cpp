@@ -52,7 +52,7 @@ auto step(HumanoidAnimationSelection selection,
   return selection;
 }
 
-TEST(TransitionManifest, EveryTransitionIsBoundedAndHitReactionsReadFastest) {
+TEST(TransitionManifest, EveryTransitionIsBoundedAndABlowReadsBeforeAnAnswer) {
   using Animation::StateId;
   for (auto const from :
        {StateId::Idle, StateId::Run, StateId::Hold, StateId::AttackSword}) {
@@ -76,7 +76,11 @@ TEST(TransitionManifest, EveryTransitionIsBoundedAndHitReactionsReadFastest) {
                                              .to_hit_reaction = true});
   auto const guard = Animation::humanoid_transition_timing(
       {.from_state = StateId::Run, .to_state = StateId::Hold});
-  EXPECT_LT(reaction.upper_body_seconds, guard.upper_body_seconds);
+  auto const answer = Animation::humanoid_transition_timing(
+      {.from_state = StateId::Idle, .to_state = StateId::AttackSword});
+  EXPECT_LT(reaction.upper_body_seconds, answer.upper_body_seconds);
+  EXPECT_LE(guard.upper_body_seconds, reaction.upper_body_seconds)
+      << "a shield has to be up before the blow it is meant for";
   EXPECT_GT(reaction.lower_body_seconds, reaction.upper_body_seconds)
       << "planted feet must not be dragged at the speed the flinch reads";
 }

@@ -9,12 +9,14 @@
 #include "../core/component_core.h"
 #include "../core/component_gameplay.h"
 #include "../core/world.h"
+#include "../systems/building_collision_registry.h"
 #include "../systems/navigation/nav_grid.h"
 #include "../systems/navigation/pathfinding.h"
 #include "../systems/navigation/route_corridor_planner.h"
 #include "../util/planar_math.h"
 #include "army_formation_manoeuvre.h"
 #include "army_formation_planner.h"
+#include "army_formation_tuning.h"
 #include "formation_frame.h"
 
 namespace Game::Formation::March {
@@ -55,6 +57,8 @@ struct Marcher {
   float speed{0.0F};
   bool fighting{false};
   bool free{false};
+  // Its place lies over a wall from the rest of the army.
+  bool cut_off{false};
 };
 
 auto flat_length(const QVector3D& v) -> float {
@@ -83,6 +87,25 @@ auto has_other_duty(Engine::Core::World& world, EntityID troop) -> bool {
           !movement->get_following_formation_slot());
 }
 
+// A place over water or inside a house is taken up on the nearest ground.
+auto on_ground(const QVector3D& place) -> QVector3D {
+  return NavGrid::get_pathfinder() == nullptr ||
+                 NavGrid::is_world_position_walkable(place)
+             ? place
+             : NavGrid::snap_to_walkable_ground(place, k_snap_radius);
+}
+
+// Once an army has gone through a gate, half of its places are still outside. In
+// the gateway itself it is on both sides of the wall.
+auto is_cut_off(const ArmyFormation& formation, const QVector3D& offset) -> bool {
+  auto const& anchor = formation.anchor;
+  auto const place = Frame{anchor, formation.facing}.place(offset);
+  auto const& walls = Pathfinding::building_collisions();
+  return !formation.route.empty() &&
+         !walls.point_in_navigation_passage(anchor.x(), anchor.z()) &&
+         walls.segment_crosses_wall(anchor.x(), anchor.z(), place.x(), place.z());
+}
+
 auto marchers_of(Engine::Core::World& world,
                  const ArmyFormation& formation) -> std::vector<Marcher> {
   auto const manoeuvres = Manoeuvre::slot_manoeuvres(formation);
@@ -99,9 +122,10 @@ auto marchers_of(Engine::Core::World& world,
     const auto* stamina = world.try_get<Engine::Core::StaminaComponent>(slot.occupant);
     bool const running = stamina != nullptr && stamina->is_running;
     bool const fighting = is_fighting(world, slot.occupant);
+    QVector3D const offset = slot.local_offset + manoeuvres[i].offset;
     marchers.push_back(
         {.slot = &slot,
-         .offset = slot.local_offset + manoeuvres[i].offset,
+         .offset = offset,
          .position = {transform->position.x, 0.0F, transform->position.z},
          .yaw = transform->rotation.y,
          .walking_speed = unit->speed,
@@ -109,7 +133,8 @@ auto marchers_of(Engine::Core::World& world,
              unit->speed *
              (running ? Engine::Core::StaminaComponent::k_run_speed_multiplier : 1.0F),
          .fighting = fighting,
-         .free = !fighting && !has_other_duty(world, slot.occupant)});
+         .free = !fighting && !has_other_duty(world, slot.occupant),
+         .cut_off = is_cut_off(formation, offset)});
   }
   return marchers;
 }
@@ -120,20 +145,17 @@ auto is_engaged(const std::vector<Marcher>& marchers) -> bool {
          std::max(1.0F, static_cast<float>(marchers.size()) * k_engaged_share);
 }
 
-// A place over water or inside a house is taken up on the nearest ground.
-auto on_ground(const QVector3D& place) -> QVector3D {
-  return NavGrid::get_pathfinder() == nullptr ||
-                 NavGrid::is_world_position_walkable(place)
-             ? place
-             : NavGrid::snap_to_walkable_ground(place, k_snap_radius);
-}
-
-auto target_in(const Frame& frame,
+auto target_in(const Course& course,
                const Marcher& marcher,
-               const QVector3D& heading,
-               float room) -> QVector3D {
-  return on_ground(waiting_place(
-      on_ground(frame.place(marcher.offset)), marcher.position, heading, room));
+               const QVector3D& heading) -> QVector3D {
+  // Whoever is cut off goes ahead to the goal and joins the others on the way.
+  if (marcher.cut_off && !course.route.empty()) {
+    return course.route.back();
+  }
+  return on_ground(waiting_place(on_ground(course.frame.place(marcher.offset)),
+                                 marcher.position,
+                                 heading,
+                                 waiting_room(course)));
 }
 
 auto course_of(const ArmyFormation& formation) -> Course {
@@ -147,14 +169,15 @@ auto motion_of(const Course& course, const std::vector<Marcher>& marchers) -> Mo
   Readiness readiness{.slowest = std::numeric_limits<float>::max(),
                       .turn_left = Game::Systems::signed_yaw_delta(course.frame.facing,
                                                                    course.goal_facing)};
-  float const room = waiting_room(course);
   bool anyone = false;
   for (const auto& marcher : marchers) {
     if (!marcher.free || !marcher.slot->is_placeable()) {
       continue;
     }
     anyone = true;
-    auto const place = target_in(course.frame, marcher, motion.heading, room);
+    // Nobody waits for those who go ahead on their own.
+    auto const place =
+        marcher.cut_off ? marcher.position : target_in(course, marcher, motion.heading);
     readiness.slowest = std::min(readiness.slowest, marcher.speed);
     readiness.worst_lag =
         std::max(readiness.worst_lag, flat_length(place - marcher.position));
@@ -179,27 +202,37 @@ auto facing_on_the_way(const QVector3D& way, float front, float body) -> float {
   return turns ? walking : front;
 }
 
+// The whole army goes where its widest and heaviest troop can go.
+auto traveller_of(Engine::Core::World& world,
+                  const std::vector<EntityID>& members) -> Game::Systems::Traveller {
+  Game::Systems::Traveller army;
+  for (auto const member : members) {
+    if (const auto* unit = world.try_get<Engine::Core::UnitComponent>(member)) {
+      army.doors_of = unit->owner_id;
+    }
+    if (const auto* movement = world.try_get<Engine::Core::MovementComponent>(member)) {
+      army.clearance = std::max(army.clearance, movement->get_navigation_clearance());
+      army.passability = movement->get_can_enter_forest()
+                             ? army.passability
+                             : Pathfinding::Passability::Heavy;
+    }
+  }
+  army.clearance = Pathfinding::routing_clearance(army.clearance);
+  return army;
+}
+
 auto plan_route(Engine::Core::World& world,
                 const std::vector<EntityID>& members,
                 const QVector3D& start,
                 const QVector3D& destination) -> std::vector<QVector3D> {
   auto* ground = NavGrid::get_pathfinder();
-  auto passability = Pathfinding::Passability::Light;
-  float clearance = 0.0F;
-  for (auto const member : members) {
-    if (const auto* movement = world.try_get<Engine::Core::MovementComponent>(member)) {
-      clearance = std::max(clearance, movement->get_navigation_clearance());
-      passability = movement->get_can_enter_forest() ? passability
-                                                     : Pathfinding::Passability::Heavy;
-    }
-  }
-  clearance = Pathfinding::routing_clearance(clearance);
-  if (ground == nullptr ||
-      ground->is_world_segment_walkable(start, destination, passability, clearance)) {
+  auto const army = traveller_of(world, members);
+  if (ground == nullptr || ground->is_world_segment_walkable(
+                               start, destination, army.passability, army.clearance)) {
     return {destination};
   }
   auto const corridor = Game::Systems::RouteCorridorPlanner::plan(
-      *ground, on_ground(start), on_ground(destination), passability, clearance);
+      *ground, on_ground(start), on_ground(destination), army);
   return corridor.reachable() ? corridor.centerline
                               : std::vector<QVector3D>{destination};
 }
@@ -213,11 +246,7 @@ auto assemble(ArmyFormationPlan& plan,
   MusterRequest request{
       .goal_facing = plan.facing, .facing_now = facing_now, .keep_order = keep_order};
   std::vector<EntityID> occupants;
-  for (auto& slot : plan.slot_list) {
-    // A place that had to step around a rock at the goal keeps that step.
-    QVector3D const offset = slot.world_position - plan.anchor;
-    slot.local_offset =
-        planning::rotate_offset(QVector3D(offset.x(), 0.0F, offset.z()), -plan.facing);
+  for (const auto& slot : plan.slot_list) {
     auto const troop =
         std::ranges::find(troops, slot.occupant, &ArmyFormationMember::entity_id);
     bool const known = troop != troops.end();
@@ -233,6 +262,11 @@ auto assemble(ArmyFormationPlan& plan,
   return {
       QVector3D(mustered.frame.anchor.x(), plan.anchor.y(), mustered.frame.anchor.z()),
       mustered.frame.facing};
+}
+
+auto is_arriving(const ArmyFormation& formation) -> bool {
+  return route_ahead(formation.anchor, formation.route).remaining <=
+         Tuning::arrival_metres(formation.members.size());
 }
 
 void set_out(Engine::Core::World& world,
@@ -276,21 +310,20 @@ auto steps(Engine::Core::World& world,
   auto const now = course_of(formation);
   auto const motion = motion_of(now, marchers);
   auto const ahead = after(now, motion, k_lead_seconds);
-  Frame const further{after(now, motion, k_horizon_seconds).frame.anchor,
-                      formation.facing};
-  float const room = waiting_room(ahead);
+  auto further = after(now, motion, k_horizon_seconds);
+  further.frame.facing = formation.facing;
 
   std::vector<Step> result;
   for (const auto& marcher : marchers) {
     if (!marcher.free) {
       continue;
     }
-    auto const target = target_in(ahead.frame, marcher, motion.heading, room);
+    auto const target = target_in(ahead, marcher, motion.heading);
     QVector3D const way = target - marcher.position;
     // Where it will really walk, waiting for the army to come up included:
     // a troop ahead of its place only steps aside into its file.
     QVector3D const coming =
-        target_in(further, marcher, motion.heading, room) - marcher.position;
+        target_in(further, marcher, motion.heading) - marcher.position;
     float const wanted = flat_length(way) / k_lead_seconds;
     result.push_back({.troop = marcher.slot->occupant,
                       .target = target,

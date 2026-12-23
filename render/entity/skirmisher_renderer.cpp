@@ -22,8 +22,11 @@
 #include "render/equipment/armor/cloak_renderer.h"
 #include "render/equipment/attachment_builder.h"
 #include "render/equipment/generated_equipment.h"
+#include "render/equipment/oriented_archetype_utils.h"
+#include "render/equipment/weapons/arrow_archetype_utils.h"
 #include "render/equipment/weapons/shield_anchor.h"
 #include "render/equipment/weapons/shield_renderer.h"
+#include "render/equipment/weapons/weapon_forge.h"
 #include "render/geom/garment_shell.h"
 #include "render/geom/mesh.h"
 
@@ -55,7 +58,6 @@ auto parma_config() -> const ShieldRenderConfig& {
     c.trim_color = {0.72F, 0.55F, 0.29F};
     c.metal_color = {0.68F, 0.69F, 0.66F};
     c.dome_depth = 0.18F;
-    c.has_radial_decoration = true;
     return c;
   }();
   return config;
@@ -299,20 +301,36 @@ auto hand_weapon(bool velites) -> const RenderArchetype& {
     }
     return build_generated_equipment_archetype("slinger/sling", p);
   }();
-  static const auto javelin = [] {
-    std::array p{
-        generated_cylinder({0.0F, -0.55F, 0.0F}, {0.0F, 0.57F, 0.0F}, 0.012F, Wood),
-        generated_cylinder({0.0F, -0.07F, 0.0F}, {0.0F, 0.07F, 0.0F}, 0.018F, Leather),
-        generated_cylinder({0.0F, -0.55F, 0.0F}, {0.0F, -0.48F, 0.0F}, 0.014F, Metal),
-        generated_cylinder({0.0F, 0.51F, 0.0F}, {0.0F, 0.57F, 0.0F}, 0.017F, Linen),
-        generated_cylinder(
-            {0.0F, 0.54F, 0.0F}, {0.0F, 0.72F, 0.0F}, 0.010F, Metal, 1.0F, 3),
-        generated_cone(
-            {0.0F, 0.70F, 0.0F}, {0.0F, 0.88F, 0.0F}, 0.029F, Metal, 1.0F, 3),
+  // A finger-thick shaft with a throwing thong and a long thin iron head.
+  static const ForgedWeapon javelin = [] {
+    auto const round = [](float y, float radius) {
+      return ForgeCut{{0.0F, y, 0.0F}, radius, radius};
     };
-    return build_generated_equipment_archetype("velites/javelin", p);
+    WeaponForge forge{{0.0F, 0.0F, 1.0F}};
+    forge.draw_out(Wood,
+                   ForgeStock::Round,
+                   {round(-0.55F, 0.008F), round(0.0F, 0.013F), round(0.58F, 0.011F)});
+    forge.draw_out(Leather,
+                   ForgeStock::Round,
+                   {round(-0.060F, 0.014F),
+                    round(-0.052F, 0.019F),
+                    round(0.052F, 0.019F),
+                    round(0.060F, 0.014F)});
+    forge.draw_out(Metal,
+                   ForgeStock::Round,
+                   {round(0.53F, 0.018F),
+                    round(0.60F, 0.013F),
+                    round(0.74F, 0.010F),
+                    round(0.80F, 0.004F)});
+    forge.draw_out(Metal,
+                   ForgeStock::Blade,
+                   {{{0.0F, 0.715F, 0.0F}, 0.010F, 0.010F},
+                    {{0.0F, 0.755F, 0.0F}, 0.027F, 0.010F},
+                    {{0.0F, 0.810F, 0.0F}, 0.020F, 0.009F},
+                    {{0.0F, 0.880F, 0.0F}, 0.0F, 0.0F}});
+    return std::move(forge).finish("velites/javelin");
   }();
-  return velites ? javelin : sling;
+  return velites ? javelin.archetype : sling;
 }
 
 auto velites_field_gear() -> const RenderArchetype& {
@@ -320,6 +338,7 @@ auto velites_field_gear() -> const RenderArchetype& {
     auto const& bind = Render::Humanoid::humanoid_bind_body_frames();
     QVector3D const chest = bind.torso.origin;
     QVector3D const waist = bind.waist.origin;
+    RenderArchetypeBuilder builder{"velites/field_gear"};
     std::vector<GeneratedEquipmentPrimitive> p{
         generated_ellipsoid(
             waist + QVector3D(0.23F, -0.018F, 0.105F), {0.095F, 0.051F, 0.028F}, Dark),
@@ -375,8 +394,10 @@ auto velites_field_gear() -> const RenderArchetype& {
       QVector3D const b =
           chest + QVector3D(x - 0.12F, 0.40F + 0.035F * static_cast<float>(i), -0.26F);
       p.push_back(generated_cylinder(a, b, 0.011F, Wood));
-      p.push_back(
-          generated_cone(b, b + (b - a).normalized() * 0.15F, 0.025F, Metal, 1.0F, 3));
+      auto head = oriented_segment_transform(
+          QMatrix4x4{}, b, (b - a).normalized() * 0.15F, QVector3D(0.0F, 0.0F, 1.0F));
+      head.scale(0.027F, 1.0F, 0.027F);
+      builder.add_palette_mesh(arrow_point_mesh(), head, Metal, nullptr, 1.0F, 3);
     }
     for (float y : {-0.08F, 0.10F}) {
       p.push_back(generated_cylinder(chest + QVector3D(-0.16F, y, -0.275F),
@@ -384,7 +405,6 @@ auto velites_field_gear() -> const RenderArchetype& {
                                      0.015F,
                                      Leather));
     }
-    RenderArchetypeBuilder builder{"velites/field_gear"};
     for (auto const& primitive : p) {
       add_generated_equipment_primitive(builder, primitive);
     }

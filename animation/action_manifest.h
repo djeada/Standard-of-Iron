@@ -48,6 +48,7 @@ struct HumanoidMeleeLockActionInputs {
 
 struct HumanoidHitReactionActionInputs {
   bool active{false};
+  HitReactionKind kind{HitReactionKind::Flinch};
   float reaction_time{0.0F};
   float reaction_duration{0.0F};
   float intensity{0.0F};
@@ -58,19 +59,6 @@ struct HumanoidHitReactionActionInputs {
 struct HumanoidCastActionInputs {
   bool has_projectile_cast{false};
   CastVisualKind kind{CastVisualKind::None};
-};
-
-struct HumanoidCommanderJumpPoseInputs {
-  bool has_commander{false};
-  bool active{false};
-  float phase{0.0F};
-  float height_offset{0.0F};
-};
-
-struct HumanoidCommanderJumpPose {
-  bool active{false};
-  float phase{0.0F};
-  float height_offset{0.0F};
 };
 
 struct HumanoidCommanderFlagRallyPoseInputs {
@@ -142,10 +130,6 @@ struct HumanoidAttackPhaseInputs {
 
 [[nodiscard]] auto resolve_humanoid_action_sample(
     const HumanoidActionSampleInputs& inputs) noexcept -> HumanoidActionSample;
-
-[[nodiscard]] auto resolve_humanoid_commander_jump_pose(
-    const HumanoidCommanderJumpPoseInputs& inputs) noexcept
-    -> HumanoidCommanderJumpPose;
 
 [[nodiscard]] auto resolve_humanoid_commander_flag_rally_pose(
     const HumanoidCommanderFlagRallyPoseInputs& inputs) noexcept

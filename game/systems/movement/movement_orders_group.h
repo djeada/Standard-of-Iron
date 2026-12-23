@@ -27,6 +27,7 @@ private:
 
   static auto prepare_all(Engine::Core::World& world,
                           const std::vector<Engine::Core::EntityID>& units,
+                          const std::vector<QVector3D>& targets,
                           const CommandService::MoveOptions& options,
                           PathRequestQueue* path_requests) -> std::vector<PreparedMove>;
   static void declare_group_pace(Engine::Core::World& world,

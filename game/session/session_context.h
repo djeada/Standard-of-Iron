@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "../core/match_rules.h"
+#include "../core/simulation_timing.h"
 
 namespace Engine::Core {
 class EventManager;
@@ -62,7 +63,7 @@ class SessionContext {
 public:
   struct Config {
     std::uint64_t rng_seed = 0x5EED5EED5EED5EEDULL;
-    double tick_seconds = 1.0 / 60.0;
+    double tick_seconds = Engine::Core::Timing::k_tick_seconds;
   };
 
   SessionContext();

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <gtest/gtest.h>
 #include <set>
 #include <string>
@@ -18,19 +19,26 @@ protected:
   void SetUp() override { Render::GL::register_built_in_equipment(); }
 };
 
-// The panel draws every weapon from the numbers its model is built from, and
-// the commander holds the model: a weapon without both would show a
-// placeholder somewhere.
+// The panel draws every weapon from the outlines of the model the commander
+// holds: a weapon without one would show an empty frame.
 TEST_F(CommanderWeaponLooksTest, EveryCatalogueWeaponHasAModelAndAnIcon) {
   const auto& registry = EquipmentRegistry::instance();
   for (const auto* weapon :
        Game::Units::CommanderWeaponCatalog::instance().all_weapons()) {
     EXPECT_TRUE(registry.has(EquipmentCategory::Weapon, weapon->visual))
         << weapon->id << " has no model under " << weapon->visual;
-    const auto shape = Render::GL::commander_weapon_shape(weapon->visual);
-    ASSERT_TRUE(shape.has_value()) << weapon->id << " has no icon";
-    EXPECT_GT(shape->length, 0.3F) << weapon->id;
-    EXPECT_EQ(shape->glow != Render::GL::WeaponGlow::None, weapon->enchanted())
+    const auto look = Render::GL::commander_weapon_look(weapon->visual);
+    ASSERT_TRUE(look.has_value()) << weapon->id << " has no icon";
+    EXPECT_GT(look->length, 0.3F) << weapon->id;
+    ASSERT_FALSE(look->parts.empty()) << weapon->id;
+    for (const auto* part : look->parts) {
+      EXPECT_FALSE(part->outlines.empty()) << weapon->id;
+      for (const auto& outline : part->outlines) {
+        EXPECT_LT(outline.slot, look->colors.size())
+            << weapon->id << " has a part without a colour";
+      }
+    }
+    EXPECT_EQ(look->glow != Render::GL::WeaponGlow::None, weapon->enchanted())
         << weapon->id;
   }
 }
@@ -42,16 +50,22 @@ TEST_F(CommanderWeaponLooksTest, EveryCatalogueWeaponHasAModelAndAnIcon) {
 // front of him.
 TEST_F(CommanderWeaponLooksTest, AWeaponsReachIsTheLengthItIsDrawn) {
   namespace Issue = Animation::Rig::IssueWeapon;
-  using Kind = Render::GL::CommanderWeaponShape::Kind;
+  using Kind = Render::GL::CommanderWeaponLook::Kind;
   for (const auto* weapon :
        Game::Units::CommanderWeaponCatalog::instance().all_weapons()) {
-    const auto shape = Render::GL::commander_weapon_shape(weapon->visual);
-    ASSERT_TRUE(shape.has_value()) << weapon->id;
-    if (shape->kind == Kind::Bow) {
+    const auto look = Render::GL::commander_weapon_look(weapon->visual);
+    ASSERT_TRUE(look.has_value()) << weapon->id;
+    if (look->kind == Kind::Bow) {
       continue;
     }
-    const bool spear = shape->kind == Kind::Spear;
-    const float drawn = shape->length + (spear ? shape->head_length : 0.0F);
+    const bool spear = look->kind == Kind::Spear;
+    float drawn = 0.0F;
+    for (const auto& outline : look->parts.front()->outlines) {
+      for (const auto& point : outline.points) {
+        drawn = std::max(drawn, point.y());
+      }
+    }
+    EXPECT_NEAR(drawn, look->length, 1.0e-4F) << weapon->id;
     const float issue = spear ? Issue::spear_length : Issue::sword_blade_length;
     EXPECT_NEAR(issue + weapon->stats.reach, drawn, 0.011F)
         << weapon->id << " is drawn " << drawn << " long, so its reach is "
@@ -60,19 +74,17 @@ TEST_F(CommanderWeaponLooksTest, AWeaponsReachIsTheLengthItIsDrawn) {
 }
 
 TEST_F(CommanderWeaponLooksTest, MagicChangesTheColourButNotTheShape) {
-  const auto plain = Render::GL::commander_weapon_shape("sword_falcata");
+  const auto plain = Render::GL::commander_weapon_look("sword_falcata");
   ASSERT_TRUE(plain.has_value());
   std::set<std::string> colours;
   for (const char* suffix : {"+fire", "+ice", "+poison"}) {
     const auto enchanted =
-        Render::GL::commander_weapon_shape(std::string("sword_falcata") + suffix);
+        Render::GL::commander_weapon_look(std::string("sword_falcata") + suffix);
     ASSERT_TRUE(enchanted.has_value()) << suffix;
-    EXPECT_FLOAT_EQ(enchanted->length, plain->length);
-    EXPECT_FLOAT_EQ(enchanted->curve, plain->curve);
-    EXPECT_NE(enchanted->primary, plain->primary)
-        << suffix << " left the steel as it was";
-    colours.insert(std::to_string(enchanted->primary.x()) + "/" +
-                   std::to_string(enchanted->primary.z()));
+    EXPECT_EQ(enchanted->parts, plain->parts) << suffix << " forged another sword";
+    const QVector3D steel = enchanted->colors.front();
+    EXPECT_NE(steel, plain->colors.front()) << suffix << " left the steel as it was";
+    colours.insert(std::to_string(steel.x()) + "/" + std::to_string(steel.z()));
   }
   EXPECT_EQ(colours.size(), 3U)
       << "fire, frost and venom each colour the steel their own way";

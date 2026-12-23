@@ -29,6 +29,7 @@
         <file alias="surfaces/IronHeading.qml">ui/qml/design/surfaces/IronHeading.qml</file>
         <file alias="surfaces/IronStroke.qml">ui/qml/design/surfaces/IronStroke.qml</file>
         <file alias="surfaces/IronShadow.qml">ui/qml/design/surfaces/IronShadow.qml</file>
+        <file alias="surfaces/IronStill.qml">ui/qml/design/surfaces/IronStill.qml</file>
         <file alias="surfaces/IronInlay.qml">ui/qml/design/surfaces/IronInlay.qml</file>
         <file alias="surfaces/IronScreenBackdrop.qml">ui/qml/design/surfaces/IronScreenBackdrop.qml</file>
         <file alias="surfaces/IronScreenFrame.qml">ui/qml/design/surfaces/IronScreenFrame.qml</file>

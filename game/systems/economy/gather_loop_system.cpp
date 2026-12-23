@@ -65,6 +65,20 @@ struct Candidate {
   std::optional<FoodTarget> food;
 };
 
+// How often the search radius has to double before it takes this in. A worker brings
+// what it is asked for, but does not cross the map for it past other work close by.
+auto ring_at(float distance_sq) -> int {
+  constexpr int k_last = 12;
+  int ring = 0;
+  float reach_sq =
+      GatherLoopSystem::k_search_radius * GatherLoopSystem::k_search_radius;
+  while (ring < k_last && distance_sq > reach_sq) {
+    reach_sq *= 4.0F;
+    ++ring;
+  }
+  return ring;
+}
+
 auto owner_of(const Engine::Core::Entity& worker) -> int {
   const auto* unit = worker.get_component<Engine::Core::UnitComponent>();
   return unit != nullptr ? unit->owner_id : 0;
@@ -97,6 +111,10 @@ struct NodeSearch {
 
 void sort_shortlist(std::vector<Candidate>& candidates) {
   auto const closest_first = [](const Candidate& a, const Candidate& b) {
+    if (int const ring_a = ring_at(a.distance_sq), ring_b = ring_at(b.distance_sq);
+        ring_a != ring_b) {
+      return ring_a < ring_b;
+    }
     if (a.matches_priority != b.matches_priority) {
       return a.matches_priority;
     }
@@ -330,17 +348,11 @@ auto take_next_auto_gather_node(Engine::Core::World& world,
                                 Engine::Core::BuilderProductionComponent& builder,
                                 Engine::Core::TransformComponent& transform,
                                 Engine::Core::MovementComponent& movement) -> bool {
-  NodeSearch search{.from_x = transform.position.x,
-                    .from_z = transform.position.z,
-                    .radius = GatherLoopSystem::k_search_radius,
-                    .include_food = true,
-                    .skip_fogged = true};
-  if (claim_from(world, worker, builder, transform, movement, search).claimed) {
-    return true;
-  }
-
-  search.radius = 0.0F;
-  return claim_from(world, worker, builder, transform, movement, search).claimed;
+  NodeSearch const anywhere{.from_x = transform.position.x,
+                            .from_z = transform.position.z,
+                            .include_food = true,
+                            .skip_fogged = true};
+  return claim_from(world, worker, builder, transform, movement, anywhere).claimed;
 }
 
 // Keeps the order going while nodes remain; reports false only when none of

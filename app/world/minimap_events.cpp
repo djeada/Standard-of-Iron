@@ -310,6 +310,7 @@ void MinimapEvents::publish_overlays(float dt) {
   }
   m_landmark_poll_accumulator = 0.0F;
   publish_landmarks();
+  publish_objective();
 }
 
 void MinimapEvents::publish_landmarks() {
@@ -363,6 +364,18 @@ void MinimapEvents::publish_landmarks() {
   }
   m_sources.view_model->set_landmarks(landmarks);
   m_sources.view_model->refresh_ally_markers();
+}
+
+void MinimapEvents::publish_objective() {
+  std::optional<QPointF> place;
+  if (const auto target = m_sources.objective ? m_sources.objective() : std::nullopt) {
+    float nx = 0.0F;
+    float ny = 0.0F;
+    if (m_sources.manager->world_to_normalized(target->x(), target->z(), nx, ny)) {
+      place = QPointF(nx, ny);
+    }
+  }
+  m_sources.view_model->set_objective(place);
 }
 
 } // namespace App::World

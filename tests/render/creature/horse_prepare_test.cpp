@@ -5,8 +5,8 @@
 
 #include <array>
 #include <cmath>
-#include <fstream>
 #include <gtest/gtest.h>
+#include <set>
 #include <vector>
 
 #include "animation/bpat/bpat_format.h"
@@ -30,11 +30,11 @@
 #include "render/creature/pipeline/preparation_common.h"
 #include "render/creature/pipeline/prepared_submit.h"
 #include "render/creature/runtime_bake_guard.h"
-#include "render/creature/snapshot_mesh_asset.h"
-#include "render/creature/snapshot_mesh_registry.h"
 #include "render/creature/species/animation_state_components.h"
+#include "render/frame/draw_commands.h"
 #include "render/frame/submitter.h"
 #include "render/frame/world_view.h"
+#include "render/profiling/asset_counters.h"
 #include "render/scene/template_recorder.h"
 #include "tests/render/test_asset_paths.h"
 
@@ -144,7 +144,18 @@ TEST(HorsePrepare, MainHorseRowProducesEntitySubmission) {
   EXPECT_EQ(stats.entities_submitted, 1U);
 }
 
-TEST(HorsePrepare, TemplatePrewarmRenderWarmsSnapshotCache) {
+class ModelRecorder final : public Render::GL::TemplateRecorder {
+public:
+  void rigged(const Render::GL::RiggedCreatureCmd& cmd) override {
+    models.push_back(cmd.mesh);
+    poses.push_back(cmd.bone_palette);
+  }
+
+  std::vector<const Render::GL::RiggedMesh*> models;
+  std::vector<const QMatrix4x4*> poses;
+};
+
+TEST(HorsePrepare, TemplatePrewarmRenderWarmsTheModelCache) {
   auto const root = TestAssets::find_creature_assets_dir("horse.bpat");
   if (root.empty()) {
     GTEST_SKIP() << "baked .bpat assets not found";
@@ -179,21 +190,17 @@ TEST(HorsePrepare, TemplatePrewarmRenderWarmsSnapshotCache) {
       17U, QVector3D(0.4F, 0.3F, 0.2F), QVector3D(0.6F, 0.1F, 0.1F));
   Render::GL::TemplateRecorder recorder;
   Render::Creature::RuntimeBakeAllowScope const runtime_bake_scope;
-  auto& snapshot_reg = Render::Creature::Snapshot::SnapshotMeshRegistry::instance();
-  snapshot_reg.clear();
-  ASSERT_TRUE(snapshot_reg.load_species(Render::Creature::Bpat::k_species_horse,
-                                        Render::Creature::CreatureLOD::Minimal,
-                                        root + "/horse_minimal.bpsm"))
-      << snapshot_reg.last_error();
-  recorder.snapshot_mesh_cache().clear();
+  recorder.rigged_mesh_cache().clear();
 
   renderer.render(ctx, anim, rider_ctx, profile, nullptr, recorder);
 
-  EXPECT_GT(recorder.snapshot_mesh_cache().size(), 0U);
+  EXPECT_GT(recorder.rigged_mesh_cache().size(), 0U);
   EXPECT_TRUE(recorder.commands().empty());
 }
 
-TEST(HorsePrepare, MinimalRenderUsesPrebakedSnapshotAssetWithoutRiggedBake) {
+// Every new pose used to bring a model of its own, which the graphics driver had to
+// make room for in the middle of a cavalry charge.
+TEST(HorsePrepare, AFarHorseShowsAllItsPosesWithOneModel) {
   auto const root = TestAssets::find_creature_assets_dir("horse.bpat");
   if (root.empty()) {
     GTEST_SKIP() << "baked .bpat assets not found";
@@ -201,40 +208,6 @@ TEST(HorsePrepare, MinimalRenderUsesPrebakedSnapshotAssetWithoutRiggedBake) {
   auto& bpat = Render::Creature::Bpat::BpatRegistry::instance();
   ASSERT_TRUE(
       bpat.load_species(Render::Creature::Bpat::k_species_horse, root + "/horse.bpat"));
-
-  auto& snapshot_reg = Render::Creature::Snapshot::SnapshotMeshRegistry::instance();
-  snapshot_reg.clear();
-
-  auto const temp_dir =
-      std::filesystem::temp_directory_path() / "soi_horse_snapshot_test";
-  std::filesystem::create_directories(temp_dir);
-  auto const asset_path = temp_dir / "horse_minimal.bpsm";
-
-  Render::Creature::Snapshot::SnapshotMeshWriter writer(
-      Render::Creature::Bpat::k_species_horse,
-      Render::Creature::CreatureLOD::Minimal,
-      3U,
-      std::array<std::uint32_t, 3>{0U, 1U, 2U});
-  writer.add_clip({"idle", 1U});
-  std::array<Render::GL::RiggedVertex, 3> vertices{};
-  vertices[0].position_bone_local = {-1.0F, 0.0F, 0.0F};
-  vertices[1].position_bone_local = {1.0F, 0.0F, 0.0F};
-  vertices[2].position_bone_local = {0.0F, 1.0F, 0.0F};
-  for (auto& v : vertices) {
-    v.normal_bone_local = {0.0F, 1.0F, 0.0F};
-    v.bone_indices = {0, 0, 0, 0};
-    v.bone_weights = {1.0F, 0.0F, 0.0F, 0.0F};
-  }
-  writer.append_clip_vertices(vertices);
-
-  std::ofstream out(asset_path, std::ios::binary | std::ios::trunc);
-  ASSERT_TRUE(out.good());
-  ASSERT_TRUE(writer.write(out));
-  out.close();
-  ASSERT_TRUE(snapshot_reg.load_species(Render::Creature::Bpat::k_species_horse,
-                                        Render::Creature::CreatureLOD::Minimal,
-                                        asset_path.string()))
-      << snapshot_reg.last_error();
 
   Render::GL::HorseRendererBase const renderer;
   Engine::Core::StandaloneEntity entity_scratch(1);
@@ -255,75 +228,40 @@ TEST(HorsePrepare, MinimalRenderUsesPrebakedSnapshotAssetWithoutRiggedBake) {
   ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
   ctx.entity = &entity;
 
-  Render::GL::AnimationInputs const anim{};
-  Render::GL::HumanoidAnimationContext const rider_ctx{};
   Render::GL::HorseProfile profile = Render::GL::make_horse_profile(
       17U, QVector3D(0.4F, 0.3F, 0.2F), QVector3D(0.6F, 0.1F, 0.1F));
-  Render::GL::TemplateRecorder recorder;
-  recorder.snapshot_mesh_cache().clear();
-  recorder.rigged_mesh_cache().clear();
+  ModelRecorder recorder;
+  Render::Creature::RuntimeBakeAllowScope const loading;
+  auto const draw_at = [&](float time) {
+    Render::GL::AnimationInputs anim{};
+    anim.time = time;
+    ctx.animation_time = time;
+    Render::GL::HumanoidAnimationContext rider_ctx{};
+    rider_ctx.inputs = anim;
+    renderer.render(ctx,
+                    anim,
+                    rider_ctx,
+                    profile,
+                    nullptr,
+                    recorder,
+                    Render::Creature::CreatureLOD::Minimal);
+  };
 
-  renderer.render(ctx,
-                  anim,
-                  rider_ctx,
-                  profile,
-                  nullptr,
-                  recorder,
-                  Render::Creature::CreatureLOD::Minimal);
-
-  EXPECT_GT(recorder.snapshot_mesh_cache().size(), 0U);
-  EXPECT_EQ(recorder.rigged_mesh_cache().size(), 0U);
-}
-
-TEST(HorsePrepare, MinimalRenderDoesNotFallbackToRiggedBakeWhenSnapshotMissing) {
-  auto const root = TestAssets::find_creature_assets_dir("horse.bpat");
-  if (root.empty()) {
-    GTEST_SKIP() << "baked .bpat assets not found";
+  draw_at(0.0F);
+  ASSERT_FALSE(recorder.models.empty());
+  std::size_t const models = recorder.rigged_mesh_cache().size();
+  auto const built = Render::Profiling::asset_counters().total(
+      Render::Profiling::AssetCounter::RiggedMeshConstructed);
+  for (int step = 1; step <= 60; ++step) {
+    draw_at(static_cast<float>(step) * 0.05F);
   }
-  auto& bpat = Render::Creature::Bpat::BpatRegistry::instance();
-  ASSERT_TRUE(
-      bpat.load_species(Render::Creature::Bpat::k_species_horse, root + "/horse.bpat"));
 
-  auto& snapshot_reg = Render::Creature::Snapshot::SnapshotMeshRegistry::instance();
-  snapshot_reg.clear();
-
-  Render::GL::HorseRendererBase const renderer;
-  Engine::Core::StandaloneEntity entity_scratch(1);
-  Engine::Core::Entity& entity = entity_scratch.entity();
-  auto* unit = entity.add_component<Engine::Core::UnitComponent>();
-  unit->spawn_type = Game::Units::SpawnType::MountedSwordsman;
-  unit->owner_id = 1;
-  unit->max_health = 100;
-  unit->health = 100;
-  auto* transform = entity.add_component<Engine::Core::TransformComponent>();
-  transform->position = {0.0F, 0.0F, 0.0F};
-  transform->rotation = {0.0F, 0.0F, 0.0F};
-  transform->scale = {1.0F, 1.0F, 1.0F};
-  auto* renderable = entity.add_component<Engine::Core::RenderableComponent>();
-  renderable->visible = true;
-
-  Render::GL::DrawContext ctx{};
-  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
-  ctx.entity = &entity;
-
-  Render::GL::AnimationInputs const anim{};
-  Render::GL::HumanoidAnimationContext const rider_ctx{};
-  Render::GL::HorseProfile profile = Render::GL::make_horse_profile(
-      17U, QVector3D(0.4F, 0.3F, 0.2F), QVector3D(0.6F, 0.1F, 0.1F));
-  Render::GL::TemplateRecorder recorder;
-  recorder.snapshot_mesh_cache().clear();
-  recorder.rigged_mesh_cache().clear();
-
-  renderer.render(ctx,
-                  anim,
-                  rider_ctx,
-                  profile,
-                  nullptr,
-                  recorder,
-                  Render::Creature::CreatureLOD::Minimal);
-
-  EXPECT_EQ(recorder.snapshot_mesh_cache().size(), 0U);
-  EXPECT_EQ(recorder.rigged_mesh_cache().size(), 0U);
+  EXPECT_EQ(std::set(recorder.models.begin(), recorder.models.end()).size(), 1U);
+  EXPECT_GT(std::set(recorder.poses.begin(), recorder.poses.end()).size(), 10U);
+  EXPECT_EQ(recorder.rigged_mesh_cache().size(), models);
+  EXPECT_EQ(Render::Profiling::asset_counters().total(
+                Render::Profiling::AssetCounter::RiggedMeshConstructed),
+            built);
 }
 
 TEST(HorsePrepare, MinimalPreparationSnapsHorseHoofContactToTerrainHeight) {

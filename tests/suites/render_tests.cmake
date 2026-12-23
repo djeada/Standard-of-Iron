@@ -3,17 +3,22 @@ add_executable(
     render_tests
     ${CMAKE_CURRENT_SOURCE_DIR}/test_assets.qrc
     render/prop_model_footprint_test.cpp
+    render/sculpted_props_test.cpp
+    render/statue_casting_test.cpp
     render/rock_prop_mesh_test.cpp
     render/tent_mesh_test.cpp
     render/gl_deferred_delete_test.cpp
     render/gl_context_lifetime_test.cpp
     render/gl_ownership_leak_test.cpp
+    render/creature_frame_test.cpp
+    render/creature_pipeline_test.cpp
     render/gpu_data_test.cpp
     render/building_presentation_test.cpp
     render/entity_presentation_test.cpp
     render/asset_counters_test.cpp
     render/unit_primitive_convention_test.cpp
-    render/instance_draw_guard_test.cpp
+    render/frame_stream_test.cpp
+    render/packed_pose_test.cpp
     render/pose_controller_test.cpp
     render/wildlife_action_pose_test.cpp
     render/wildlife_clip_selection_test.cpp
@@ -25,6 +30,7 @@ add_executable(
     render/equipment_registry_test.cpp
     render/equipment_loadout_catalog_test.cpp
     render/commander_weapon_looks_test.cpp
+    render/weapon_forge_test.cpp
     render/helmet_renderers_test.cpp
     render/armor_renderer_test.cpp
     render/carthage_armor_bounds_test.cpp
@@ -37,6 +43,7 @@ add_executable(
     render/carried_load_renderer_test.cpp
     render/building_archetype_desc_test.cpp
     render/building_battlements_test.cpp
+    render/building_blocks_test.cpp
     render/farm_activity_test.cpp
     render/farm_field_test.cpp
     render/snowy_biome_dressing_test.cpp
@@ -45,6 +52,7 @@ add_executable(
     render/market_awning_test.cpp
     render/building_facade_coplanarity_test.cpp
     render/building_body_footprint_test.cpp
+    render/drawn_roof_test.cpp
     render/tenement_test.cpp
     render/market_lot_test.cpp
     render/nation_motifs_test.cpp
@@ -53,7 +61,17 @@ add_executable(
     render/building_occlusion_test.cpp
     render/static_building_batch_test.cpp
     render/static_mesh_pack_test.cpp
-    render/attachment_mesh_pack_test.cpp
+    render/mesh_pack_test.cpp
+    render/packed_corner_test.cpp
+    render/pieced_mesh_test.cpp
+    render/detail_levels_test.cpp
+    render/far_figure_test.cpp
+    render/rigged_detail_test.cpp
+    render/render_state_test.cpp
+    render/frames_in_flight_test.cpp
+    render/cold_draw_test.cpp
+    render/sky_test.cpp
+    render/creature_mesh_pack_test.cpp
     render/mode_indicator_test.cpp
     render/mode_indicator_placement_test.cpp
     render/shader_source_test.cpp
@@ -69,6 +87,7 @@ add_executable(
     render/draw_queue_sort_order_test.cpp
     render/draw_queue_sort_cost_test.cpp
     render/effect_batch_dispatch_test.cpp
+    render/blade_trail_test.cpp
     render/spark_direction_test.cpp
     render/linear_feature_geometry_test.cpp
     render/bridge_water_clearance_test.cpp
@@ -80,7 +99,6 @@ add_executable(
     render/dead_tree_mesh_test.cpp
     render/tree_mesh_test.cpp
     render/waterbird_mesh_test.cpp
-    render/prop_mesh_builder_test.cpp
     render/local_lighting_test.cpp
     render/ambient_people_grounding_test.cpp
     render/ambient_reach_test.cpp
@@ -134,7 +152,6 @@ add_executable(
     render/creature/creature_visual_definition_test.cpp
     render/creature/rigged_mesh_bake_test.cpp
     render/creature/rigged_mesh_cache_test.cpp
-    render/creature/rigged_mesh_reduce_test.cpp
     render/creature/static_attachment_bake_test.cpp
     render/creature/quadruped_topology_test.cpp
     render/creature/quadruped_gait_test.cpp
@@ -167,8 +184,6 @@ add_executable(
     render/orientation_arrow_mesh_test.cpp
     render/unit_torso_orientation_test.cpp
     render/creature/rigged_mesh_asset_test.cpp
-    render/creature/snapshot_mesh_asset_test.cpp
-    render/creature/snapshot_mesh_cache_test.cpp
     render/creature/static_attachment_bake_test.cpp
     render/creature/per_unit_archetype_test.cpp
     render/creature/riding_clip_test.cpp

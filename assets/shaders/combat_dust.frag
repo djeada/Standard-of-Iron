@@ -14,7 +14,6 @@ out vec4 frag_color;
 
 flat in vec4 v_center_radius;
 flat in vec4 v_color_time;
-flat in float v_span;
 uniform int u_effect_type;
 uniform vec3 u_camera_pos;
 
@@ -55,7 +54,6 @@ void main() {
   float effect_radius = v_center_radius.w;
   vec3 dust_color = v_color_time.xyz;
   float effect_time = v_color_time.w;
-  float effect_span = v_span;
 
   float noise1 = fract(sin(dot(v_texcoord * 10.0, vec2(12.9898, 78.233))) * 43758.5453);
   float noise2 =
@@ -324,44 +322,16 @@ void main() {
   } else if (u_effect_type == 6) {
     float t = clamp(effect_time, 0.0, 1.0);
     float across = clamp(v_texcoord.y, 0.0, 1.0);
-    float along = effect_span < 0.0 ? 1.0 - v_texcoord.x : v_texcoord.x;
-    bool ring = abs(effect_span) >= 0.999;
-    vec3 accent = max(dust_color, vec3(0.03));
-
-    float head = smoothstep(0.0, 0.36, t);
-    float tail = smoothstep(0.22, 1.0, t) * 0.96;
-    float aa = max(fwidth(along), 0.002);
-    float wipe = smoothstep(tail - aa, tail + 0.12 + aa, along) *
-                 (1.0 - smoothstep(head - 0.018 - aa, head + aa, along));
-    float ends = smoothstep(0.0, 0.045, along) * (1.0 - smoothstep(0.965, 1.0, along));
     float edge_aa = max(fwidth(across), 0.004);
-    float cutting_edge = exp(-pow((across - 0.87) / (0.035 + edge_aa), 2.0));
+    float crest = exp(-pow((across - 0.87) / (0.035 + edge_aa), 2.0));
     float halo = exp(-pow((across - 0.78) / 0.22, 2.0));
-    float inner_fade = smoothstep(0.02, 0.38, across);
-    float outer_fade = 1.0 - smoothstep(0.94, 1.0, across);
-    float wake_noise = soi_noise_3d41e6(vec2(along * 19.0 - t * 6.0, across * 5.0));
-    float dissolve = smoothstep(t * 0.44, 0.48 + t * 0.30, wake_noise);
-    float filaments =
-        pow(0.5 + 0.5 * sin(across * 74.0 + along * 13.0 - t * 8.0), 10.0);
-    float wake = inner_fade * outer_fade * dissolve * (0.10 + filaments * 0.24);
-    float head_glint = exp(-pow((along - head + 0.045) / 0.07, 2.0));
-
-    vec3 edge_color = mix(accent * 2.6, vec3(3.8, 3.9, 4.1), 0.72);
-    vec3 wake_color = mix(accent, vec3(0.38, 0.62, 1.0), 0.23);
-    vec3 radiance = edge_color * cutting_edge * (0.70 + head_glint * 0.75) +
-                    accent * halo * 0.48 + wake_color * wake;
-    float coverage = wipe * ends;
-    float opacity = cutting_edge * 0.85 + halo * 0.20 + wake * 0.22;
-    if (ring) {
-      float fracture = 0.72 + 0.28 * sin(v_texcoord.x * 75.3982237 + t * 9.0);
-      radiance = accent * (cutting_edge * 2.5 + halo * 0.40) * fracture;
-      coverage = smoothstep(0.0, 0.05, t);
-      opacity = cutting_edge * 0.65 + halo * 0.12;
-    }
-    float energy = coverage * v_alpha;
+    float fracture = 0.72 + 0.28 * sin(v_texcoord.x * 75.3982237 + t * 9.0);
+    vec3 radiance =
+        max(dust_color, vec3(0.03)) * (crest * 2.5 + halo * 0.40) * fracture;
+    float energy = smoothstep(0.0, 0.05, t) * v_alpha;
+    float opacity = crest * 0.65 + halo * 0.12;
     frag_color = vec4(min(radiance, vec3(5.0)) * energy,
                       clamp(opacity * energy * 0.24, 0.0, 0.40));
-
   } else if (u_effect_type == 8) {
     float across = abs(v_texcoord.x * 2.0 - 1.0);
     float core = exp(-pow(across / 0.13, 2.0));

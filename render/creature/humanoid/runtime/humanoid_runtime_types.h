@@ -85,16 +85,6 @@ public:
     return m_presentation != nullptr && m_presentation->has_commander;
   }
 
-  [[nodiscard]] auto jump_pose() const -> Animation::HumanoidCommanderJumpPose {
-    return Animation::resolve_humanoid_commander_jump_pose({
-        .has_commander = m_presentation != nullptr && m_presentation->has_commander,
-        .active = m_presentation != nullptr && m_presentation->jump_active,
-        .phase = m_presentation != nullptr ? m_presentation->jump_phase : 0.0F,
-        .height_offset =
-            m_presentation != nullptr ? m_presentation->jump_height_offset : 0.0F,
-    });
-  }
-
   [[nodiscard]] auto
   flag_rally_pose() const -> Animation::HumanoidCommanderFlagRallyPose {
     return Animation::resolve_humanoid_commander_flag_rally_pose({

@@ -144,6 +144,10 @@ public:
                                  const QVector3D& to,
                                  Passability passability = Passability::Light,
                                  float clearance_radius = 0.0F) const -> bool;
+  // Whether nothing at all stands within `reach` of a place, in a square around it. A
+  // single look at the map of what is occupied, where probing takes one for every step.
+  [[nodiscard]] auto is_open_ground_around(const QVector3D& middle,
+                                           float reach) const -> bool;
   auto path_waypoint_world_position(const Point& path_cell) const -> QVector3D;
 
   void update_navigation_grid();
@@ -170,10 +174,12 @@ public:
 
   [[nodiscard]] auto last_obstruction_release() const -> ObstructionRelease;
 
+  // Shut gates are walls, except those that open for the side whose walk this is.
   auto find_path(const Point& start,
                  const Point& end,
                  Passability passability = Passability::Light,
-                 float clearance_radius = 0.0F) -> std::vector<Point>;
+                 float clearance_radius = 0.0F,
+                 int doors_of = 0) -> std::vector<Point>;
 
   static constexpr std::uint32_t k_unreachable_region = 0U;
 
@@ -208,10 +214,6 @@ public:
                               Passability passability = Passability::Light) -> Point;
 
 private:
-  auto find_path_internal(const Point& start,
-                          const Point& end,
-                          Passability passability,
-                          float clearance_radius) -> std::vector<Point>;
   auto resolve_walkable_endpoint(const Point& requested,
                                  Point& resolved,
                                  Passability passability,
@@ -285,24 +287,6 @@ private:
     return in_bounds(x, y) && m_navigation_grid.at_unchecked(x, y) == value;
   }
 
-  static auto
-  is_closed(const SearchBuffers& buffers, int index, std::uint32_t generation) -> bool;
-  static void set_closed(SearchBuffers& buffers, int index, std::uint32_t generation);
-
-  static auto
-  get_g_cost(const SearchBuffers& buffers, int index, std::uint32_t generation) -> int;
-  static void
-  set_g_cost(SearchBuffers& buffers, int index, std::uint32_t generation, int cost);
-
-  static auto
-  has_parent(const SearchBuffers& buffers, int index, std::uint32_t generation) -> bool;
-  static auto
-  get_parent(const SearchBuffers& buffers, int index, std::uint32_t generation) -> int;
-  static void set_parent(SearchBuffers& buffers,
-                         int index,
-                         std::uint32_t generation,
-                         int parent_index);
-
   auto collect_neighbors(const Point& point,
                          std::array<Point, 8>& buffer,
                          Passability passability) const -> std::size_t;
@@ -319,12 +303,18 @@ private:
     int g_cost;
   };
 
+  // What a search knows of one cell. It lies together because a step reads all of it.
+  struct SearchCell {
+    // The search that last gave the cell a cost and a parent, and the one that last
+    // was done with it. Older searches left them behind.
+    std::uint32_t reached_in{0};
+    std::uint32_t closed_in{0};
+    int g_cost{0};
+    int parent{-1};
+  };
+
   struct SearchBuffers {
-    std::vector<std::uint32_t> closed_generation;
-    std::vector<std::uint32_t> g_cost_generation;
-    std::vector<int> g_cost_values;
-    std::vector<std::uint32_t> parent_generation;
-    std::vector<int> parent_values;
+    std::vector<SearchCell> cells;
     std::vector<QueueNode> open_heap;
     std::uint32_t generation_counter{0};
   };
@@ -335,6 +325,8 @@ private:
     Passability passability{Passability::Light};
     float one_man{0.0F};
     bool centre_clear_of_neighbours{false};
+    // Shut gates that open when whoever walks here gets to them.
+    std::vector<CellRange> doors;
   };
 
   struct SearchOutcome {
@@ -348,13 +340,13 @@ private:
                                          const Point& goal,
                                          Passability passability,
                                          float clearance_radius) const -> SearchRequest;
+  // Where the request leads, whatever it takes to get there.
+  auto search(SearchRequest request) -> std::vector<Point>;
   [[nodiscard]] auto
   search_cell_walkable(const SearchRequest& request, int x, int y) const -> bool;
   [[nodiscard]] auto search_clearance_cost(int x, int y) const -> int;
-  auto goal_in_start_region(const Point& start,
-                            const Point& end,
-                            Passability passability,
-                            float one_man) -> Point;
+  // The goal, or the nearest ground to it that the walk can get to.
+  auto goal_in_reach(const SearchRequest& request) -> Point;
   [[nodiscard]] auto run_search(SearchBuffers& buffers,
                                 const SearchRequest& request,
                                 std::uint32_t generation) const -> SearchOutcome;
@@ -364,6 +356,10 @@ private:
                        const Point& current_point,
                        int start_idx,
                        std::uint32_t generation) const;
+  [[nodiscard]] auto step_is_open(const SearchRequest& request,
+                                  const Point& from,
+                                  int step_x,
+                                  int step_z) const -> bool;
   [[nodiscard]] auto
   path_from_outcome(const SearchBuffers& buffers,
                     const SearchRequest& request,
@@ -377,6 +373,7 @@ private:
     int end_y;
     Passability passability;
     int clearance_quarters;
+    std::uint64_t doors;
 
     auto operator==(const PathCacheKey&) const -> bool = default;
   };
@@ -454,9 +451,13 @@ private:
                                         std::uint32_t label) -> std::size_t;
   [[nodiscard]] auto label_at(const RegionMap& map,
                               const Point& cell) const -> std::uint32_t;
+  [[nodiscard]] auto gate_cells(const GateBlocker& gate) const -> CellRange;
+  [[nodiscard]] auto
+  regions_in_reach(const RegionMap& map,
+                   const SearchRequest& request) const -> std::vector<std::uint32_t>;
   [[nodiscard]] auto
   nearest_cell_in_region(const RegionMap& map,
-                         std::uint32_t label,
+                         const std::vector<std::uint32_t>& regions,
                          const Point& point,
                          const Point& tie_break,
                          int max_search_radius,

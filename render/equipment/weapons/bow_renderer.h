@@ -9,6 +9,7 @@
 #include "render/cache/static_attachment_spec.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/equipment/i_equipment_renderer.h"
+#include "render/equipment/weapons/weapon_forge.h"
 #include "render/frame/palette.h"
 
 namespace Render::GL {
@@ -65,6 +66,10 @@ private:
 };
 
 inline constexpr std::size_t k_bow_role_count = 5;
+
+// The limbs and the string, upright, the archer behind them.
+[[nodiscard]] auto
+forged_bow(const BowRenderConfig& config) -> std::array<const ForgedWeapon*, 2>;
 
 auto bow_fill_role_colors(const HumanoidPalette& palette,
                           QVector3D* out,

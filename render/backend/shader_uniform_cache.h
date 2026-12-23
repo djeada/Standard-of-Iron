@@ -30,6 +30,8 @@ public:
     Shader::UniformHandle camera_pos{Shader::InvalidUniform};
     Shader::UniformHandle time{Shader::InvalidUniform};
     Shader* instanced_variant{nullptr};
+    // For see-through meshes. Shades each of them as a draw of its own would.
+    Shader* instanced_blend_variant{nullptr};
   };
 
   auto initialize() -> bool;

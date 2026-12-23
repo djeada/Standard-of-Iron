@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <ranges>
 #include <string_view>
 
 #include "animation/clip_manifest.h"
@@ -280,9 +281,17 @@ void submit_ambient_people(const DrawContext& ctx,
                            std::span<const WalkSurface> surfaces,
                            std::string_view building_type) {
   auto* activity = ctx.home_activity;
-  if (people.empty() || activity == nullptr || !activity->actors_allowed ||
-      ctx.entity == nullptr || ctx.template_prewarm ||
-      ctx.submission_visibility == nullptr) {
+  if (people.empty() || activity == nullptr || ctx.entity == nullptr ||
+      ctx.template_prewarm || ctx.submission_visibility == nullptr) {
+    return;
+  }
+
+  const auto comes_out = [everyone =
+                              activity->actors_allowed](const AmbientPerson& who) {
+    return everyone || who.serves;
+  };
+  const auto present = std::ranges::count_if(people, comes_out);
+  if (present == 0) {
     return;
   }
 
@@ -318,9 +327,9 @@ void submit_ambient_people(const DrawContext& ctx,
     return;
   }
 
-  const float visibility = std::min(
-      ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels),
-      activity->people.share(ctx.distance_sq, static_cast<int>(people.size())));
+  const float visibility =
+      std::min(ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels),
+               activity->people.share(ctx.distance_sq, static_cast<int>(present)));
   // A fallen house keeps its dead where they lie; a standing one takes its people in.
   const float outside =
       fallen ? 1.0F : activity->mood.out_of_doors(centre, owner_of(ctx));
@@ -336,7 +345,7 @@ void submit_ambient_people(const DrawContext& ctx,
   std::uint16_t instance = 40;
   for (std::size_t i = 0; i < people.size(); ++i) {
     const AmbientPerson& person = people[i];
-    if (person.route.empty()) {
+    if (person.route.empty() || !comes_out(person)) {
       continue;
     }
     const std::uint32_t seed =

@@ -3,9 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <numbers>
 #include <utility>
 
+#include "../util/planar_math.h"
 #include "component.h"
 #include "core/entity.h"
 #include "movement_trace.h"
@@ -16,12 +16,6 @@ namespace Engine::Core {
 namespace {
 
 constexpr float k_gait_floor_speed = 0.15F;
-
-[[nodiscard]] auto
-forward_xz_from_yaw(float yaw_degrees) noexcept -> std::pair<float, float> {
-  float const yaw_rad = yaw_degrees * std::numbers::pi_v<float> / 180.0F;
-  return {std::sin(yaw_rad), std::cos(yaw_rad)};
-}
 
 void normalize_xz(float& x, float& z) noexcept {
   float const len_sq = x * x + z * z;
@@ -274,9 +268,10 @@ void apply_motion_direction(const MotionParts& parts) {
     motion.direction_z = facts->desired.tangent_z;
     source = MovementDirectionSource::RouteTangent;
   } else {
-    auto [forward_x, forward_z] = forward_xz_from_yaw(parts.transform->rotation.y);
-    motion.direction_x = forward_x;
-    motion.direction_z = forward_z;
+    auto const facing =
+        Game::Systems::direction_from_yaw_degrees(parts.transform->rotation.y);
+    motion.direction_x = facing.x;
+    motion.direction_z = facing.z;
   }
   normalize_xz(motion.direction_x, motion.direction_z);
   if (facts != nullptr) {

@@ -17,34 +17,26 @@ namespace Game::Systems::Combat {
     const Engine::Core::CommanderComponent* commander)
     -> Engine::Core::CommanderSignatureForm;
 
+// How brightly a blow shows: by its weight, and by how far into a chain it comes.
 [[nodiscard]] auto commander_strike_intensity(
-    const Game::Systems::CombatActions::CombatActionDefinition& definition) -> float;
+    const Game::Systems::CombatActions::CombatActionDefinition& definition,
+    const Engine::Core::CommanderComponent* commander) -> float;
 
 // The near side of a body, for a blow that was not traced to a point on it.
 [[nodiscard]] auto
 near_side_of(const Engine::Core::TransformComponent& attacker_transform,
              const Engine::Core::TransformComponent& target_transform) -> QVector3D;
 
+// Shows for a moment where something of his came down. The oldest makes room.
+void add_burst(
+    Engine::Core::Entity& commander,
+    const Engine::Core::CommanderSignaturePresentationComponent::Entry& burst);
+
 void record_signature_contact(
     Engine::Core::Entity& attacker,
     const Engine::Core::TransformComponent& attacker_transform,
     const QVector3D& contact,
-    Engine::Core::CommanderSignatureForm form,
-    float intensity = 1.0F,
-    float reach = 1.8F);
-
-void record_commander_swing(
-    Engine::Core::Entity& attacker,
-    const Engine::Core::TransformComponent& attacker_transform,
-    const Game::Systems::CombatActions::CombatActionDefinition& definition,
-    const Engine::Core::CommanderComponent* commander,
-    float reach);
-
-void record_swing_for_weapon_trace_start(
-    Engine::Core::World& world,
-    Engine::Core::Entity& entity,
-    const Game::Systems::CombatActions::CombatActionDefinition& definition,
-    Game::Systems::CombatActions::CombatActionId action_id);
+    const Game::Systems::CombatActions::CombatActionDefinition& definition);
 
 void apply_commander_signature_effects(
     Engine::Core::World& world,

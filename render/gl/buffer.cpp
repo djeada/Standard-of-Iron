@@ -4,7 +4,11 @@
 #include <QOpenGLContext>
 #include <qopenglext.h>
 
+#include <algorithm>
 #include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <span>
 #include <vector>
 
 #include "render/gl/gl_lifetime.h"
@@ -39,6 +43,24 @@ void Buffer::set_data(const void* data, size_t size, Usage usage) {
   m_size_bytes = size;
 }
 
+auto Buffer::set_indices(std::span<const std::uint32_t> indices) -> GLenum {
+  const bool fits =
+      std::all_of(indices.begin(), indices.end(), [](std::uint32_t index) {
+        return index <= std::numeric_limits<std::uint16_t>::max();
+      });
+  if (!fits) {
+    set_data(indices.data(), indices.size_bytes());
+    return GL_UNSIGNED_INT;
+  }
+  std::vector<std::uint16_t> narrow;
+  narrow.reserve(indices.size());
+  for (const std::uint32_t index : indices) {
+    narrow.push_back(static_cast<std::uint16_t>(index));
+  }
+  set_data(narrow);
+  return GL_UNSIGNED_SHORT;
+}
+
 void Buffer::reserve(size_t size, Usage usage) {
   if (m_size_bytes >= size && m_buffer) {
     return;
@@ -65,8 +87,6 @@ auto Buffer::get_gl_type() const -> GLenum {
     return GL_ARRAY_BUFFER;
   case Type::Index:
     return GL_ELEMENT_ARRAY_BUFFER;
-  case Type::Uniform:
-    return GL_UNIFORM_BUFFER;
   }
   return GL_ARRAY_BUFFER;
 }

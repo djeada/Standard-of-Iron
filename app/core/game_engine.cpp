@@ -136,7 +136,10 @@
 
 namespace {
 
-constexpr auto k_render_frame_wait_budget = std::chrono::milliseconds(2000);
+// The first pictures can take many seconds, while the graphics driver of a slow
+// computer compiles the shaders. The loading screen is up, so waiting is right. Only a
+// driver that hangs takes longer than this.
+constexpr auto k_render_frame_wait_budget = std::chrono::seconds(60);
 constexpr auto k_render_frame_wait_poll = std::chrono::microseconds(250);
 
 auto portable_replay_reference(const QString& path) -> QString {
@@ -250,40 +253,57 @@ QString GameEngine::release_self_test_pending_reason() const {
   return pending.join(QStringLiteral("; "));
 }
 
-void GameEngine::apply_game_mode_render_policy() {
-  const bool rpg = m_commander_view_model->rpg_mode() &&
-                   (!replay_playing() || m_replay->following_view());
-  if (m_renderer != nullptr) {
-    m_renderer->set_world_render_mode(rpg ? Render::GL::Renderer::WorldRenderMode::Rpg
-                                          : Render::GL::Renderer::WorldRenderMode::Rts);
-    m_renderer->set_rpg_camera_focus(
-        rpg ? m_commander_view_model->controlled_commander_id() : 0);
-  }
-  if (m_fog != nullptr) {
-    m_fog->set_soft_reveal_enabled(rpg);
-  }
-}
-
 void GameEngine::set_active_camera(Render::GL::Camera* camera) {
   if (replay_playing() && !m_replay->following_view()) {
     camera = m_rts_camera.get();
   }
   m_camera = camera;
+  adopt_view_size();
   publish_client_context();
-  sync_render_camera();
-  if (m_renderer != nullptr) {
-    m_renderer->set_camera(&m_render_camera);
-    if (m_viewport.width > 0 && m_viewport.height > 0) {
-      m_renderer->set_viewport(m_viewport.width, m_viewport.height);
+  place_audio_listener();
+}
+
+void GameEngine::report_view_size(qreal width, qreal height) {
+  m_view_size.report(width, height);
+}
+
+// A click lands where it was aimed only while the camera that reads it has the shape of
+// the view it is shown in, so both cameras follow the view and never keep one of their
+// own.
+void GameEngine::adopt_view_size() {
+  if (const ViewportState latest = m_view_size.latest(); latest.known()) {
+    m_viewport = latest;
+  }
+  if (!m_viewport.known()) {
+    return;
+  }
+  for (auto* camera : {m_rts_camera.get(), m_commander_camera.get()}) {
+    if (camera != nullptr) {
+      camera->set_aspect(m_viewport.aspect());
     }
   }
 }
 
-void GameEngine::sync_render_camera() {
+void GameEngine::record_motion() {
   if (m_camera == nullptr) {
     return;
   }
-  m_render_camera = *m_camera;
+  const bool other_camera = std::exchange(m_recorded_camera, m_camera) != m_camera;
+  m_motion.track.record(m_tick_time.value_or(App::Core::MotionTrack::Clock::now()),
+                        {.eye = m_camera->get_position(),
+                         .target = m_camera->get_target(),
+                         .fov_degrees = m_camera->get_fov(),
+                         .animation_time = m_look.animation_time,
+                         .commander = m_commander_view_model->presented_pose()},
+                        other_camera);
+  m_motion.delay = m_tick_time.has_value() ? std::optional{m_presentation_delay.value()}
+                                           : std::nullopt;
+}
+
+void GameEngine::place_audio_listener() {
+  if (m_camera == nullptr) {
+    return;
+  }
 
   QVector3D listener_position = m_camera->get_target();
   if (m_commander_view_model->active()) {
@@ -430,12 +450,8 @@ void GameEngine::ensure_initialized() {
   }
   const bool was_initialized = m_runtime.initialized;
   QString error;
-  App::Core::WorldBootstrap::ensure_initialized(m_runtime.initialized,
-                                                *m_renderer,
-                                                *m_camera,
-                                                m_surface ? m_surface->ground()
-                                                          : nullptr,
-                                                &error);
+  App::Core::WorldBootstrap::ensure_initialized(
+      m_runtime.initialized, *m_renderer, *m_camera, &error);
   if (!m_runtime.initialized) {
     report_renderer_failure(std::move(error));
     return;
@@ -499,7 +515,6 @@ auto GameEngine::scene_context() const -> AppSceneContext {
                          .world = m_world,
                          .renderer = m_renderer.get(),
                          .active_camera = m_camera,
-                         .ground = m_surface ? m_surface->ground() : nullptr,
                          .terrain = m_surface ? m_surface->terrain() : nullptr,
                          .features = m_features.get(),
                          .scatter = m_scatter.get(),
@@ -637,7 +652,7 @@ GameEngine::WorldFreeze::WorldFreeze(GameEngine& engine)
                        : "simulation")
                << "thread did not acknowledge the world freeze within"
                << static_cast<int>(k_render_frame_wait_budget.count())
-               << "ms; refusing the world transition and keeping the current world";
+               << "s; refusing the world transition and keeping the current world";
     return;
   }
   m_acquired = true;
@@ -648,6 +663,18 @@ GameEngine::WorldFreeze::~WorldFreeze() {
     return;
   }
   m_engine.m_lifecycle.barrier().release_freeze();
+}
+
+void GameEngine::wait_for_graphics_card() {
+  if (m_renderer) {
+    m_renderer->wait_for_graphics_card();
+  }
+}
+
+void GameEngine::frame_handed_over() {
+  if (m_renderer) {
+    m_renderer->frame_handed_over();
+  }
 }
 
 auto GameEngine::try_begin_render_frame() -> bool {
@@ -676,8 +703,12 @@ void GameEngine::stop_simulation_thread() {
 }
 
 void GameEngine::run_simulation_tick(float dt) {
+  m_tick_time = m_lifecycle.tick_time();
   simulate(dt);
   update_presentation(dt);
+  m_presentation_delay.observe_tick_cost(App::Core::MotionTrack::Clock::now() -
+                                         *m_tick_time);
+  m_tick_time.reset();
   m_saves->drain_pending_capture();
 }
 
@@ -755,7 +786,7 @@ void GameEngine::simulate(float dt) {
     }
   } else if (!m_runtime.paused && !overlay_up && !settled) {
     if (replay == nullptr) {
-      pacing_scale = m_commander_view_model->time_effect_scale(dt * game_speed, false);
+      pacing_scale = m_commander_view_model->time_effect_scale();
     } else if (!replay->divergence() &&
                m_session->clock().tick() < replay->file().last_tick()) {
       pacing_scale = 1.0F;
@@ -818,6 +849,7 @@ void GameEngine::update_presentation(float dt) {
     return;
   }
 
+  adopt_view_size();
   m_order_feedback->update_markers(dt);
   announce_player_defeats(dt);
   if (m_world != nullptr && m_session != nullptr) {
@@ -829,9 +861,11 @@ void GameEngine::update_presentation(float dt) {
                                          : m_runtime.local_owner_id);
   m_activity_view_model->advance_feedback(dt);
 
+  m_camera_view_model->steer();
   advance_frame_orchestrator(dt);
   update_control_presentation(dt);
   m_replay->present_view(m_session.get(), m_camera);
+  record_motion();
   {
     Render::Profiling::AccumulatorScope const sync_scope(
         &Render::Profiling::global_profile().view_model_sync_us);
@@ -839,7 +873,7 @@ void GameEngine::update_presentation(float dt) {
     publish_frame_snapshots();
     m_minimap_events->publish_overlays(dt);
     m_mission->flush_announcements(dt);
-    sync_render_camera();
+    place_audio_listener();
     if (!m_runtime.loading && m_world != nullptr && m_audio != nullptr) {
       float darkness = 0.0F;
       if (m_environment != nullptr && m_environment->clock() != nullptr) {
@@ -882,7 +916,8 @@ void GameEngine::advance_frame_orchestrator(float dt) {
       .selection_refresh_enabled = (m_selected_units_model != nullptr),
       .selection_refresh_counter = m_runtime.selection_refresh_counter,
       .minimap_unit_update_accumulator = m_runtime.minimap_unit_update_accumulator,
-      .simulation_time_scale = simulation_time_scale};
+      .simulation_time_scale = simulation_time_scale,
+      .look = &m_look};
   const FrameUpdateCallbacks callbacks{
       .on_minimap_image_changed =
           [this]() { m_minimap_view_model->notify_image_changed(); },
@@ -960,8 +995,18 @@ void GameEngine::publish_presentation_frame() {
   auto frame = std::make_shared<App::Core::PresentationFrame>();
   frame->has_camera = m_camera != nullptr;
   if (frame->has_camera) {
-    frame->camera = m_render_camera;
+    frame->camera = *m_camera;
+    // The terrain under the camera belongs to the simulation.
+    frame->camera.set_ground_height_sampler({});
   }
+  frame->motion = m_motion;
+  const bool commander_view = m_commander_view_model->rpg_mode() &&
+                              (!replay_playing() || m_replay->following_view());
+  m_look.commander_view = commander_view;
+  m_look.followed_commander =
+      commander_view ? m_commander_view_model->controlled_commander_id() : 0;
+  m_look.fog_of_war = m_visibility_coordinator->fog_of_war();
+  frame->look = m_look;
   if (m_production_manager != nullptr) {
     frame->construction_previews = m_production_manager->construction_preview_world();
   }
@@ -973,7 +1018,6 @@ void GameEngine::publish_presentation_frame() {
   frame->target_focus = m_focus->markers();
   frame->objective_marker = m_mission->stages().active_target();
   frame->commander_rally_preview_pos = m_commander_view_model->rally_preview_position();
-  frame->commander_pose = m_commander_view_model->presented_pose();
   frame->formation_placement =
       App::Core::FrameUiCoordinator::capture_formation_placement(
           m_command_controller.get(), m_session.get(), m_runtime.local_owner_id);
@@ -1043,18 +1087,16 @@ auto GameEngine::render(int pixel_width, int pixel_height) -> quint64 {
   const quint64 rendered_load = m_loading_overlay.armed_load();
   const auto frame_started = std::chrono::steady_clock::now();
 
-  if (pixel_width > 0 && pixel_height > 0) {
-    m_viewport.width = pixel_width;
-    m_viewport.height = pixel_height;
-  }
-
   const auto presentation =
       std::atomic_load_explicit(&m_presentation_frame, std::memory_order_acquire);
   if (presentation == nullptr) {
     return 0;
   }
 
-  apply_presentation_camera(*presentation);
+  m_presenter.present(*presentation,
+                      {.pixel_width = pixel_width,
+                       .pixel_height = pixel_height,
+                       .moment = frame_started});
 
   m_renderer->set_world_view(Render::WorldView::of(*m_session));
   m_renderer->set_loading_overlay_active(m_loading_overlay.active());
@@ -1062,17 +1104,6 @@ auto GameEngine::render(int pixel_width, int pixel_height) -> quint64 {
   if (m_loading_overlay.active()) {
     prewarm_overlay_gpu_resources();
   }
-  m_renderer->set_hovered_entity_id(presentation->hovered_entity_id);
-  if (presentation->commander_pose.has_value()) {
-    m_renderer->set_presented_commander_pose(presentation->commander_pose->entity_id,
-                                             presentation->commander_pose->position,
-                                             presentation->commander_pose->yaw,
-                                             presentation->commander_pose->lift);
-  } else {
-    m_renderer->clear_presented_commander_pose();
-  }
-  m_renderer->set_local_owner_id(presentation->local_owner_id);
-  m_renderer->set_order_marker_spectator_mode(presentation->spectator_mode);
 
   Render::GL::WorldFrameSources frame;
   frame.world = m_world;
@@ -1121,30 +1152,6 @@ void GameEngine::notify_loading_frame_presented(quint64 rendered_load) {
       Qt::QueuedConnection);
 }
 
-void GameEngine::apply_presentation_camera(
-    const App::Core::PresentationFrame& presentation) {
-  if (presentation.has_camera) {
-    m_render_camera = presentation.camera;
-  }
-  if (m_viewport.width > 0 && m_viewport.height > 0) {
-    const float aspect =
-        static_cast<float>(m_viewport.width) / static_cast<float>(m_viewport.height);
-    m_render_camera.set_perspective(m_render_camera.get_fov(),
-                                    aspect,
-                                    m_render_camera.get_near(),
-                                    m_render_camera.get_far());
-  }
-  if (m_drawn_selected_ids != presentation.selected_ids) {
-    m_drawn_selected_ids = presentation.selected_ids;
-    m_renderer->set_selected_entities(m_drawn_selected_ids);
-  }
-
-  m_renderer->set_camera(&m_render_camera);
-  if (m_viewport.width > 0 && m_viewport.height > 0) {
-    m_renderer->set_viewport(m_viewport.width, m_viewport.height);
-  }
-}
-
 void GameEngine::prewarm_overlay_gpu_resources() {
   auto& rigged = m_renderer->rigged_mesh_cache();
   (void)rigged.prepare_gpu_data();
@@ -1167,14 +1174,9 @@ void GameEngine::prewarm_overlay_gpu_resources() {
   (void)renderer.prewarm_meshes([](const MeshVisitor& visit) {
     Render::GL::SharedGeometryCache::instance().for_each_mesh(visit);
   });
-  if (m_features != nullptr) {
+  if (m_terrain_scene != nullptr) {
     (void)renderer.prewarm_meshes(
-        [this](const MeshVisitor& visit) { m_features->for_each_mesh(visit); });
-  }
-  if (m_surface != nullptr && m_surface->terrain() != nullptr) {
-    (void)renderer.prewarm_meshes([this](const MeshVisitor& visit) {
-      m_surface->terrain()->for_each_mesh(visit);
-    });
+        [this](const MeshVisitor& visit) { m_terrain_scene->for_each_mesh(visit); });
   }
 }
 
@@ -1201,13 +1203,6 @@ void GameEngine::render_effects_pass(const App::Core::PresentationFrame& present
        .objective_marker = presentation.objective_marker,
        .effects = &effects_snapshot->render_effects_frame(),
        .snapshot = effects_snapshot.get()});
-}
-
-void GameEngine::set_input_viewport_size(qreal width, qreal height) {
-  if (width > 0.0 && height > 0.0) {
-    m_viewport.input_width = width;
-    m_viewport.input_height = height;
-  }
 }
 
 auto GameEngine::last_software_frame() const -> const QImage* {
@@ -1740,7 +1735,6 @@ void GameEngine::configure_loaded_match(const QString& map_path,
     m_replay->arm_for_started_match(m_session.get());
     if (!m_replay->following_view()) {
       set_active_camera(m_rts_camera.get());
-      apply_game_mode_render_policy();
     }
   } else if (m_multiplayer_view_model->match().role() !=
              App::Session::MultiplayerCoordinator::Role::Guest) {
@@ -1901,6 +1895,9 @@ auto GameEngine::mission_startup_pending_components() const -> QStringList {
   if (m_renderer && m_renderer->has_pending_template_prewarm()) {
     pending << QStringLiteral("unit templates");
   }
+  if (m_renderer && m_renderer->has_cold_programs()) {
+    pending << QStringLiteral("first draws");
+  }
   if (AudioSystem::get_instance().has_awaited_decodes()) {
     pending << QStringLiteral("mission audio");
   }
@@ -1956,10 +1953,12 @@ void GameEngine::reset_preload_interaction_state() {
     }
   }
 
-  if (m_renderer) {
-    m_renderer->set_selected_entities({});
-    m_renderer->set_hovered_entity_id(0);
-  }
+  // Nothing of the last battle is drawn again; the next one publishes its own.
+  std::atomic_store_explicit(&m_presentation_frame,
+                             std::shared_ptr<const App::Core::PresentationFrame>{},
+                             std::memory_order_release);
+  m_motion.track.clear();
+  m_look = {.animation_time = m_look.animation_time};
 
   if (m_hover_tracker && m_world && (m_camera != nullptr)) {
     m_hover_tracker->update_hover(-1, -1, *m_world, *m_camera, 0, 0);
@@ -2544,7 +2543,6 @@ void GameEngine::publish_client_context() {
   m_client.local_owner_id = m_runtime.local_owner_id;
   m_client.networked = m_multiplayer_view_model != nullptr && networked_match();
 
-  m_client.renderer = m_renderer.get();
   m_client.active_camera = m_camera;
   m_client.rts_camera = m_rts_camera.get();
   m_client.commander_camera = m_commander_camera.get();
@@ -2566,5 +2564,6 @@ void GameEngine::publish_client_context() {
   m_client.saves = m_save_load_service;
 
   m_client.viewport = &m_viewport;
+  m_client.motion = &m_motion;
   m_client.window = m_window;
 }

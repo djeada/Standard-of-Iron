@@ -23,10 +23,12 @@
 #include <span>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 #include "render/backend/banner_pipeline.h"
 #include "render/backend/combat_dust_pipeline.h"
+#include "render/backend/creature_pipeline.h"
 #include "render/backend/cylinder_pipeline.h"
 #include "render/backend/directional_shadow_block.h"
 #include "render/backend/effects_pipeline.h"
@@ -39,8 +41,6 @@
 #include "render/backend/post_process_pipeline.h"
 #include "render/backend/primitive_batch_pipeline.h"
 #include "render/backend/rain_pipeline.h"
-#include "render/backend/rigged_character_pipeline.h"
-#include "render/backend/rigged_cull_pipeline.h"
 #include "render/backend/shader_uniform_cache.h"
 #include "render/backend/shadow_cascade_fit.h"
 #include "render/backend/sky_box_pipeline.h"
@@ -108,8 +108,9 @@ auto Backend::initialize() -> bool {
 
   while (glGetError() != GL_NO_ERROR) {
   }
+  render_state().forget();
 
-  apply_graphics_profile(Render::GraphicsSettings::instance().profile(), true);
+  apply_graphics_profile(Render::GraphicsSettings::instance().snapshot(), true);
 
   m_frame_ubo = BufferHandle::create();
   glBindBuffer(GL_UNIFORM_BUFFER, m_frame_ubo.id());
@@ -153,17 +154,22 @@ auto Backend::initialize() -> bool {
                    m_directional_shadow_ubo.id());
   glBindBuffer(GL_UNIFORM_BUFFER, 0);
 
-  glEnable(GL_DEPTH_TEST);
-  glDepthFunc(GL_LESS);
+  render_state().enable(GL_DEPTH_TEST);
+  render_state().set_depth_func(GL_LESS);
   glDepthRange(0.0, 1.0);
-  glDepthMask(GL_TRUE);
+  render_state().set_depth_write(true);
 
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  render_state().enable(GL_BLEND);
+  render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
   if (!m_context.initialize()) {
     qCritical()
         << "Backend::initialize() FAILED: ResourceManager initialization failed";
+    return false;
+  }
+
+  if (!m_frame_stream.initialize()) {
+    qCritical() << "Backend::initialize() FAILED: FrameStream";
     return false;
   }
 
@@ -181,30 +187,16 @@ auto Backend::initialize() -> bool {
           m_shader_uniform_cache, "ShaderUniformCache", m_context.shaders())) {
     return false;
   }
-  if (!create_subsystem(m_rigged_character_pipeline,
-                        "RiggedCharacterPipeline",
-                        this,
-                        m_context.shaders())) {
+  if (!create_subsystem(m_creature_pipeline,
+                        "CreaturePipeline",
+                        m_context.shaders(),
+                        m_context.rigged_meshes(),
+                        m_context.instances(),
+                        m_frame_stream)) {
     return false;
   }
-  m_rigged_cull_pipeline = std::make_unique<BackendPipelines::RiggedCullPipeline>();
-  m_rigged_cull_pipeline->set_shader_cache(m_context.shaders());
-  m_rigged_cull_pipeline->set_gpu_tables(&m_context.rigged_meshes(),
-                                         &m_context.instances());
-  m_rigged_character_pipeline->set_gpu_tables(&m_context.rigged_meshes(),
-                                              &m_context.instances());
-  if (!m_rigged_cull_pipeline->initialize()) {
-    m_rigged_cull_pipeline.reset();
-    m_rigged_character_pipeline->initialize_buffered_instances();
-  }
-
-  const unsigned int wear_volume =
-      (m_context.resources() != nullptr) ? m_context.resources()->wear_volume() : 0U;
-  if (m_rigged_character_pipeline) {
-    m_rigged_character_pipeline->set_wear_volume(wear_volume);
-  }
-  if (m_rigged_cull_pipeline) {
-    m_rigged_cull_pipeline->set_wear_volume(wear_volume);
+  if (m_context.resources() != nullptr) {
+    m_creature_pipeline->set_wear_volume(m_context.resources()->wear_volume());
   }
 
   if (!create_subsystem(m_water_pipeline, "WaterPipeline", m_context.shaders())) {
@@ -244,7 +236,7 @@ auto Backend::initialize() -> bool {
     return false;
   }
   if (!create_subsystem(
-          m_mesh_instancing_pipeline, "MeshInstancingPipeline", m_context.shaders())) {
+          m_mesh_instancing_pipeline, "MeshInstancingPipeline", m_frame_stream)) {
     return false;
   }
   if (!create_subsystem(
@@ -279,9 +271,6 @@ auto Backend::initialize() -> bool {
   m_building_ghost_shader = m_context.shaders()->get_or_load(
       QStringLiteral(":/assets/shaders/building_merged.vert"),
       QStringLiteral(":/assets/shaders/basic_instanced.frag"));
-  m_directional_shadow_rigged_shader = m_context.shaders()->get_or_load(
-      QStringLiteral(":/assets/shaders/directional_shadow_rigged.vert"),
-      QStringLiteral(":/assets/shaders/directional_shadow_depth.frag"));
   if (m_directional_shadow_depth_shader != nullptr) {
     m_shadow_depth_light_vp =
         m_directional_shadow_depth_shader->uniform_handle("u_light_vp");
@@ -290,10 +279,6 @@ auto Backend::initialize() -> bool {
   if (m_directional_shadow_depth_instanced_shader != nullptr) {
     m_shadow_depth_instanced_light_vp =
         m_directional_shadow_depth_instanced_shader->uniform_handle("u_light_vp");
-  }
-  if (m_directional_shadow_rigged_shader != nullptr) {
-    (void)m_directional_shadow_rigged_shader->bind_uniform_block(
-        "BonePalette", k_bone_palette_binding_point);
   }
   if (m_basic_shader == nullptr) {
     qCritical() << "Backend::initialize() FAILED: required basic shader missing";
@@ -310,7 +295,7 @@ auto Backend::initialize() -> bool {
 
   MaterialRegistry::instance().init(m_basic_shader, m_shadow_shader);
 
-  apply_graphics_profile(Render::GraphicsSettings::instance().profile(), false);
+  apply_graphics_profile(Render::GraphicsSettings::instance().snapshot(), false);
   refresh_draw_resources();
   return true;
 }
@@ -324,29 +309,26 @@ auto shader_tier_defines(Render::ShaderTier tier) -> QString {
 } // namespace
 
 void Backend::sync_graphics_profile() {
-  const auto& settings = Render::GraphicsSettings::instance();
-  const std::uint32_t generation = settings.generation();
-  if (m_graphics_profile_applied && generation == m_graphics_generation) {
+  const auto settings = Render::GraphicsSettings::instance().snapshot();
+  if (m_graphics_profile_applied && settings.generation == m_graphics_generation) {
     return;
   }
-  m_graphics_generation = generation;
-  apply_graphics_profile(settings.profile(), !m_graphics_profile_applied);
+  apply_graphics_profile(settings, !m_graphics_profile_applied);
 }
 
-void Backend::apply_graphics_profile(const Render::GraphicsProfile& profile,
+void Backend::apply_graphics_profile(const Render::GraphicsSettings::Snapshot& settings,
                                      bool initial) {
-  m_graphics_generation = Render::GraphicsSettings::instance().generation();
+  const Render::GraphicsProfile& profile = *settings.profile;
+  m_graphics_generation = settings.generation;
   const bool tier_changed = initial || profile.shader_tier != m_shader_tier;
   if (tier_changed) {
     // Program specializations belong to the current tier and GL context.
-    m_warmed_scatter = 0U;
-    m_warmed_shadow_scatter = 0U;
-    m_warmed_features = false;
-    m_warmed_effects = false;
-    m_warmed_rigged = false;
+    m_warm_up = {};
+    m_has_cold_programs.store(true, std::memory_order_release);
   }
   m_shader_tier = profile.shader_tier;
   m_shadow_settings = profile.directional_shadows;
+  m_detail_error_px = profile.detail_error_px;
   Shader::set_global_defines(shader_tier_defines(m_shader_tier));
   if (tier_changed && !initial) {
     const std::size_t reloaded = Shader::reload_all();
@@ -405,6 +387,25 @@ void Backend::update_contact_shadow_uniforms() {
 
 void Backend::begin_frame() {
 
+  // Qt has drawn the interface since our last frame. Nothing it left behind may
+  // decide how this one looks, so every state is set here, before the clear: a
+  // clear obeys the scissor and the depth mask as well.
+  render_state().forget();
+  render_state().disable(GL_SCISSOR_TEST);
+  render_state().disable(GL_STENCIL_TEST);
+  render_state().disable(GL_CULL_FACE);
+  render_state().set_cull_face(GL_BACK);
+  render_state().set_front_face(GL_CCW);
+  render_state().disable(GL_POLYGON_OFFSET_FILL);
+  render_state().set_polygon_mode(GL_FILL);
+  render_state().enable(GL_DEPTH_TEST);
+  render_state().set_depth_func(GL_LESS);
+  render_state().set_depth_write(true);
+  render_state().disable(GL_BLEND);
+  render_state().set_blend_equation(GL_FUNC_ADD);
+  render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+
   drain_deferred_gl_deletes();
   refresh_draw_resources();
   m_context.meshes().collect_retired();
@@ -415,7 +416,7 @@ void Backend::begin_frame() {
 
   sync_graphics_profile();
   if (m_viewport_width > 0 && m_viewport_height > 0) {
-    glViewport(0, 0, m_viewport_width, m_viewport_height);
+    render_state().set_viewport(0, 0, m_viewport_width, m_viewport_height);
   }
   if (m_post_process_pipeline != nullptr) {
     (void)m_post_process_pipeline->begin_scene(m_viewport_width, m_viewport_height);
@@ -428,28 +429,13 @@ void Backend::begin_frame() {
   glClearDepth(1.0);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-  glDisable(GL_SCISSOR_TEST);
-  glDisable(GL_STENCIL_TEST);
-  glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
   glBindVertexArray(0);
   glUseProgram(0);
   glActiveTexture(GL_TEXTURE0);
 
-  glEnable(GL_DEPTH_TEST);
-  glDepthFunc(GL_LESS);
-  glDepthMask(GL_TRUE);
-  glDisable(GL_BLEND);
-  Platform::set_blend_equation(GL_FUNC_ADD);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-  if (m_cylinder_pipeline) {
-    m_cylinder_pipeline->begin_frame();
-  }
+  m_frame_stream.begin_frame();
   if (m_mesh_instancing_pipeline) {
     m_mesh_instancing_pipeline->begin_frame();
-  }
-  if (m_rigged_cull_pipeline) {
-    m_rigged_cull_pipeline->begin_frame();
   }
 }
 
@@ -533,8 +519,6 @@ void Backend::upload_frame_uniform_buffers(const QMatrix4x4& view_proj,
     const auto selected =
         m_local_light_fader.update(candidates, cam.get_position(), m_animation_time);
     const auto packed = Render::pack_local_lights_std140(selected);
-
-    m_active_local_lights = Render::active_local_lights(selected);
     glBindBuffer(GL_UNIFORM_BUFFER, m_local_lighting_ubo.id());
     glBufferSubData(GL_UNIFORM_BUFFER,
                     0,
@@ -547,10 +531,76 @@ void Backend::upload_frame_uniform_buffers(const QMatrix4x4& view_proj,
   }
 }
 
-void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
-  if (m_rigged_cull_pipeline != nullptr) {
-    m_rigged_cull_pipeline->begin_queue();
+// Tells the passes that run on the finished picture where the camera and the sun are.
+void Backend::aim_post_process(const Camera& cam,
+                               const QMatrix4x4& projection,
+                               const QMatrix4x4& view_proj) {
+  if (m_post_process_pipeline == nullptr || !m_post_process_pipeline->is_capturing()) {
+    return;
   }
+  m_post_process_pipeline->set_depth_range(cam.get_near(), cam.get_far());
+  float const focus = cam.get_distance();
+  m_post_process_pipeline->set_portrait_lens(
+      focus,
+      Render::portrait_aperture(focus, projection(1, 1), projection(3, 3) == 0.0F));
+  const auto [fog_start, fog_end] = fog_range_for_camera(cam);
+  m_post_process_pipeline->set_atmosphere(
+      view_proj.inverted(), cam.get_position(), fog_start, fog_end, m_animation_time);
+  if (m_mist_volumes_dirty) {
+    m_post_process_pipeline->set_mist(m_mist_volumes);
+    m_mist_volumes_dirty = false;
+  }
+  m_post_process_pipeline->set_ground_fog(m_ground_fog);
+  {
+    const QVector3D sun_direction =
+        m_environment_lighting.primary_direction.normalized();
+    constexpr float k_sun_projection_distance = 4000.0F;
+    const QVector4D sun_clip =
+        view_proj *
+        QVector4D(cam.get_position() + sun_direction * k_sun_projection_distance, 1.0F);
+    float sun_visibility = 0.0F;
+    QVector2D sun_screen(0.5F, 0.5F);
+    if (sun_clip.w() > 1e-3F) {
+      sun_screen = QVector2D(sun_clip.x() / sun_clip.w() * 0.5F + 0.5F,
+                             sun_clip.y() / sun_clip.w() * 0.5F + 0.5F);
+      const float outside_x = std::max({0.0F, -sun_screen.x(), sun_screen.x() - 1.0F});
+      const float outside_y = std::max({0.0F, -sun_screen.y(), sun_screen.y() - 1.0F});
+      const float outside = std::sqrt(outside_x * outside_x + outside_y * outside_y);
+      constexpr float k_sun_offscreen_reach = 0.65F;
+      const float frame_weight =
+          1.0F - std::clamp(outside / k_sun_offscreen_reach, 0.0F, 1.0F);
+      const float low_sun_weight =
+          1.0F - std::clamp((sun_direction.y() - 0.15F) / 0.55F, 0.0F, 1.0F);
+      const float cloud_weight =
+          1.0F - 0.6F * std::clamp(m_environment_lighting.cloud_cover, 0.0F, 1.0F);
+      const float intensity_weight =
+          std::clamp(m_environment_lighting.primary_intensity / 0.6F, 0.0F, 1.0F);
+      sun_visibility = frame_weight * (0.35F + 0.65F * low_sun_weight) * cloud_weight *
+                       intensity_weight;
+    }
+    m_post_process_pipeline->set_sun_screen(sun_screen, sun_visibility);
+  }
+}
+
+// Fills what is still empty. To be called once all that is solid has been drawn: the
+// sky is expensive, and in a street only a strip of it can be seen between the roofs.
+void Backend::draw_sky(const QMatrix4x4& view,
+                       const QMatrix4x4& projection,
+                       const QMatrix4x4& view_proj) {
+  if (m_post_process_pipeline == nullptr || !m_post_process_pipeline->is_capturing()) {
+    return;
+  }
+  const float blend =
+      m_sky_box_pipeline != nullptr ? m_sky_box_transition.blend() : 0.0F;
+  if (blend < 1.0F) {
+    m_post_process_pipeline->draw_sky(view_proj);
+  }
+  if (blend > 0.0F) {
+    m_sky_box_pipeline->draw(view, projection, m_animation_time, blend);
+  }
+}
+
+void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
   m_last_playback_stats = {};
   m_last_playback_stats.submitted_commands = queue.size();
   m_last_playback_stats.prepared_batches = queue.prepared_batches().size();
@@ -596,71 +646,30 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
   m_sky_box_blend_time = m_animation_time;
   upload_frame_uniform_buffers(view_proj, queue, cam);
   update_contact_shadow_uniforms();
+  const DetailView detail = DetailView::from_eye(
+      cam.get_position(),
+      0.5F * static_cast<float>(m_viewport_height) * std::abs(projection(1, 1)),
+      m_detail_error_px);
+  m_creatures.gather(
+      queue, cam.get_position(), detail, m_creature_pipeline->texels_per_page());
+  const ShadowPlan shadow_plan = plan_directional_shadows(queue, cam);
+  gpu_breakdown_mark(frame_timing, GpuStage::Prepare);
+  m_creature_pipeline->upload(m_creatures);
+  gpu_breakdown_mark(frame_timing, GpuStage::SendCreatures);
   sync_frame_resources(queue);
+  gpu_breakdown_mark(frame_timing, GpuStage::SendResources);
   {
     Render::Profiling::PhaseScope const shadow_scope(
         &Render::Profiling::global_profile(), Render::Profiling::Phase::Shadow);
-    render_directional_shadows(queue, cam);
+    render_directional_shadows(queue, cam, shadow_plan, frame_timing);
   }
   if (m_frame_timing_active) {
     glQueryCounter(frame_timing.timestamps[1].id(), GL_TIMESTAMP);
   }
-  if (m_post_process_pipeline != nullptr && m_post_process_pipeline->is_capturing()) {
-    m_post_process_pipeline->set_depth_range(cam.get_near(), cam.get_far());
-    float const focus = cam.get_distance();
-    m_post_process_pipeline->set_portrait_lens(
-        focus,
-        Render::portrait_aperture(focus, projection(1, 1), projection(3, 3) == 0.0F));
-    const auto [fog_start, fog_end] = fog_range_for_camera(cam);
-    m_post_process_pipeline->set_atmosphere(
-        view_proj.inverted(), cam.get_position(), fog_start, fog_end, m_animation_time);
-    if (m_mist_volumes_dirty) {
-      m_post_process_pipeline->set_mist(m_mist_volumes);
-      m_mist_volumes_dirty = false;
-    }
-    m_post_process_pipeline->set_ground_fog(m_ground_fog);
-    {
-      const QVector3D sun_direction =
-          m_environment_lighting.primary_direction.normalized();
-      constexpr float k_sun_projection_distance = 4000.0F;
-      const QVector4D sun_clip =
-          view_proj *
-          QVector4D(cam.get_position() + sun_direction * k_sun_projection_distance,
-                    1.0F);
-      float sun_visibility = 0.0F;
-      QVector2D sun_screen(0.5F, 0.5F);
-      if (sun_clip.w() > 1e-3F) {
-        sun_screen = QVector2D(sun_clip.x() / sun_clip.w() * 0.5F + 0.5F,
-                               sun_clip.y() / sun_clip.w() * 0.5F + 0.5F);
-        const float outside_x =
-            std::max({0.0F, -sun_screen.x(), sun_screen.x() - 1.0F});
-        const float outside_y =
-            std::max({0.0F, -sun_screen.y(), sun_screen.y() - 1.0F});
-        const float outside = std::sqrt(outside_x * outside_x + outside_y * outside_y);
-        constexpr float k_sun_offscreen_reach = 0.65F;
-        const float frame_weight =
-            1.0F - std::clamp(outside / k_sun_offscreen_reach, 0.0F, 1.0F);
-        const float low_sun_weight =
-            1.0F - std::clamp((sun_direction.y() - 0.15F) / 0.55F, 0.0F, 1.0F);
-        const float cloud_weight =
-            1.0F - 0.6F * std::clamp(m_environment_lighting.cloud_cover, 0.0F, 1.0F);
-        const float intensity_weight =
-            std::clamp(m_environment_lighting.primary_intensity / 0.6F, 0.0F, 1.0F);
-        sun_visibility = frame_weight * (0.35F + 0.65F * low_sun_weight) *
-                         cloud_weight * intensity_weight;
-      }
-      m_post_process_pipeline->set_sun_screen(sun_screen, sun_visibility);
-    }
-    m_post_process_pipeline->draw_sky(view_proj, cam.get_position());
-    if (m_sky_box_pipeline != nullptr && m_sky_box_transition.is_visible()) {
-      m_sky_box_pipeline->draw(
-          view, projection, m_animation_time, m_sky_box_transition.blend());
-    }
-  }
+  aim_post_process(cam, projection, view_proj);
   const float banner_wind_strength = 0.8F + 0.2F * std::sin(m_animation_time * 0.5F);
 
   m_gl_state.forget_bindings();
-  m_gl_state.polygon_offset_enabled = (glIsEnabled(GL_POLYGON_OFFSET_FILL) != 0U);
 
   m_frame.camera = &cam;
   m_frame.view = view;
@@ -668,6 +677,7 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
   m_frame.view_proj = view_proj;
   m_frame.viewport_width = m_viewport_width;
   m_frame.viewport_height = m_viewport_height;
+  m_frame.detail = detail;
   m_frame.animation_time = m_animation_time;
   m_frame.banner_wind_strength = banner_wind_strength;
   m_frame.light_direction = m_light_dir;
@@ -679,9 +689,9 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
                               m_gl_state,
                               m_context.meshes(),
                               m_context.instances(),
-                              m_context.textures()};
+                              m_context.textures(),
+                              m_frame_stream};
 
-  m_rigged_drawn_this_frame = 0;
   auto& draw_tally = DrawTally::instance();
   draw_tally.reset();
 
@@ -701,40 +711,43 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
     }
   };
 
-  const StaticBuildingBatch* pending_static_batch =
-      supports_static_batch() ? queue.static_batch() : nullptr;
-  const auto draw_pending_static_batch = [&]() {
-    if (pending_static_batch == nullptr) {
+  bool sky_drawn = false;
+  const auto draw_sky_behind = [&]() {
+    if (std::exchange(sky_drawn, true)) {
       return;
     }
-    breakdown_enter(DrawCmdType::Mesh);
-    draw_tally.set_type(static_cast<std::size_t>(DrawCmdType::Mesh));
-    execute_static_batch(*pending_static_batch, context);
-    pending_static_batch = nullptr;
+    if (breakdown_last_type >= 0) {
+      gpu_breakdown_mark(frame_timing, static_cast<std::uint8_t>(breakdown_last_type));
+      breakdown_last_type = -1;
+    }
+    draw_tally.set_type(DrawTally::k_other);
+    draw_sky(view, projection, view_proj);
+    context.state.forget_bindings();
+    gpu_breakdown_mark(frame_timing, GpuStage::Sky);
   };
 
-  draw_pending_static_batch();
-
-  m_opaque_first_batches.assign(prepared_batches.size(), 0U);
-  for (std::size_t early = 0; early < prepared_batches.size(); ++early) {
-    const PreparedBatch& prepared = prepared_batches[early];
-    if (draw_cmd_type(queue.get_sorted(prepared.start)) !=
-        DrawCmdType::RiggedCreature) {
-      continue;
-    }
-    breakdown_enter(DrawCmdType::RiggedCreature);
-    draw_tally.set_type(static_cast<std::size_t>(DrawCmdType::RiggedCreature));
-    execute_rigged_commands(prepared, context);
-    m_opaque_first_batches[early] = 1U;
+  if (const StaticBuildingBatch* const batch = queue.static_batch();
+      batch != nullptr && supports_static_batch()) {
+    breakdown_enter(DrawCmdType::Mesh);
+    draw_tally.set_type(static_cast<std::size_t>(DrawCmdType::Mesh));
+    execute_static_batch(*batch, context);
   }
+
+  breakdown_enter(DrawCmdType::RiggedCreature);
+  draw_tally.set_type(static_cast<std::size_t>(DrawCmdType::RiggedCreature));
+  draw_creatures(context);
 
   std::size_t batch_index = 0;
   while (batch_index < prepared_batches.size()) {
-    if (m_opaque_first_batches[batch_index] != 0U) {
+    const PreparedBatch& prepared = prepared_batches[batch_index];
+    if (prepared.type == DrawCmdType::RiggedCreature) {
       ++batch_index;
       continue;
     }
-    const PreparedBatch& prepared = prepared_batches[batch_index];
+    if (prepared.type != DrawCmdType::TerrainSurface) {
+      // From here on things may be see-through, and need the sky behind them.
+      draw_sky_behind();
+    }
     const std::size_t i = prepared.start;
     const auto& cmd = queue.get_sorted(i);
     breakdown_enter(draw_cmd_type(cmd));
@@ -767,7 +780,6 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
       execute_effects_commands(prepared, context);
       break;
     case DrawCmdType::RiggedCreature:
-      execute_rigged_commands(prepared, context);
       break;
     }
 
@@ -801,7 +813,7 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
 
     ++batch_index;
   }
-  draw_pending_static_batch();
+  draw_sky_behind();
   if (m_gl_state.bound_shader != nullptr) {
     m_gl_state.bound_shader->release();
     m_gl_state.bound_shader = nullptr;
@@ -810,12 +822,7 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
   draw_tally.set_type(DrawTally::k_other);
   m_last_playback_stats.triangles_by_type = draw_tally.triangles;
   m_last_playback_stats.instances_by_type = draw_tally.instances;
-  if (m_rigged_cull_pipeline) {
-    m_rigged_cull_pipeline->end_frame();
-  }
-  if (m_cylinder_pipeline) {
-    m_cylinder_pipeline->end_frame();
-  }
+  m_frame_stream.end_frame();
   if (breakdown_last_type >= 0) {
     gpu_breakdown_mark(frame_timing, static_cast<std::uint8_t>(breakdown_last_type));
   }
@@ -823,6 +830,23 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
     glQueryCounter(frame_timing.timestamps[2].id(), GL_TIMESTAMP);
     m_active_frame_timing = &frame_timing;
   }
+}
+
+// Before anything else that is solid: they hide much of the ground and the walls.
+void Backend::draw_creatures(PipelineDrawContext& context) {
+  if (m_creatures.batches().empty()) {
+    return;
+  }
+  render_state().disable(GL_POLYGON_OFFSET_FILL);
+  render_state().set_depth_write(true);
+  auto& stats = m_last_playback_stats;
+  stats.rigged_prepared_batches = m_creatures.batches().size();
+  stats.rigged_commands = m_creatures.creature_count();
+  stats.rigged_instanced_instances = m_creatures.creature_count();
+  stats.rigged_instanced_draws = m_creature_pipeline->draw(
+      m_creatures, context.frame.view_proj, context.frame.camera->get_position());
+  context.state.bound_shader = m_creature_pipeline->shader();
+  context.state.bound_texture = nullptr;
 }
 
 void Backend::execute(const DrawQueue& queue, const Camera& cam) {
@@ -836,6 +860,12 @@ void Backend::execute(const DrawQueue& queue, const Camera& cam) {
     m_active_frame_timing->pending = m_active_frame_timing->fence.valid();
     m_active_frame_timing = nullptr;
   }
+#ifndef NDEBUG
+  if (const char* const state = render_state().disagreement()) {
+    qCritical() << "Backend: the driver's" << state
+                << "changed during a frame without RenderState hearing of it";
+  }
+#endif
 }
 
 } // namespace Render::GL

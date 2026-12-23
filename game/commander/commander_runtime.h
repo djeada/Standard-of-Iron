@@ -10,6 +10,7 @@
 #include "game/commander/commander_motor.h"
 #include "game/commander/commander_strike.h"
 #include "game/commander/commander_targeting.h"
+#include "game/core/commander_climb.h"
 #include "game/core/player_feedback.h"
 
 namespace Game::Commander {
@@ -37,7 +38,8 @@ public:
   [[nodiscard]] auto targeting() const -> const CommanderTargeting& {
     return m_targeting;
   }
-  [[nodiscard]] auto take_impact_kick() -> float;
+  // How the blows of the last tick, his own and those he took, push the lens.
+  [[nodiscard]] auto camera_push() const -> const QVector3D& { return m_camera_push; }
   [[nodiscard]] auto input_edges() const -> const CommanderInputTrace& {
     return m_input_port.edges();
   }
@@ -93,7 +95,7 @@ private:
     [[nodiscard]] auto staggered() const -> bool { return stagger_remaining > 0.0F; }
 
     [[nodiscard]] auto recovering_soon() const -> bool {
-      return staggered() && stagger_remaining <= k_commander_movement_buffer_seconds;
+      return worth_waiting_for(stagger_remaining);
     }
   };
 
@@ -131,23 +133,41 @@ private:
                                         const TickFacts& facts,
                                         const MoveBasis& basis,
                                         bool slipping) -> bool;
-  [[nodiscard]] auto
-  jump_offer(Engine::Core::World& world,
-             const CommanderHandles& body,
-             const QVector3D& toward) const -> Engine::Core::JumpOffer;
+  [[nodiscard]] static auto jump_offered(Engine::Core::World& world,
+                                         const CommanderHandles& body,
+                                         const QVector3D& toward,
+                                         float pace) -> bool;
+
   [[nodiscard]] auto air_speed_share(Engine::Core::World& world,
                                      const CommanderHandles& body) const -> float;
-  void advance_climb(const CommanderHandles& body,
-                     Engine::Core::CommanderClimbComponent& hold,
+  [[nodiscard]] auto hold_in_reach(Engine::Core::World& world,
+                                   const CommanderHandles& body,
+                                   const MoveBasis& basis,
+                                   bool pressed) const
+      -> std::optional<Engine::Core::CommanderClimbComponent>;
+  [[nodiscard]] static auto leap_across(Engine::Core::World& world,
+                                        const CommanderHandles& body,
+                                        const QVector3D& toward,
+                                        float pace,
+                                        float run_up) -> std::optional<QVector3D>;
+
+  [[nodiscard]] auto jump_off_wall(Engine::Core::World& world,
+                                   const CommanderHandles& body,
+                                   const Engine::Core::CommanderClimbComponent& climb,
+                                   const QVector3D& steering) -> bool;
+  void advance_climb(Engine::Core::World& world,
+                     const CommanderHandles& body,
+                     Engine::Core::CommanderClimbComponent climb,
                      const TickFacts& facts,
-                     const QVector3D& direction,
+                     const QVector3D& steering,
                      MotionOutcome& motion,
                      float dt);
-  static void settle_feet(Engine::Core::World& world,
+  // Returns how hard he came down, or nothing while he did not land.
+  static auto settle_feet(Engine::Core::World& world,
                           const CommanderHandles& body,
                           const QVector3D& from,
                           float ground_before,
-                          float dt);
+                          float dt) -> float;
   void start_dodge_stage(const CommanderHandles& body,
                          const TickFacts& facts,
                          const MoveBasis& basis);
@@ -181,6 +201,7 @@ private:
                       const MotionOutcome& motion) -> DirectControlSync;
   void activate_abilities(Engine::Core::World& world,
                           const CommanderHandles& body,
+                          const TickFacts& facts,
                           Engine::Core::EntityID commander_id,
                           int owner);
   [[nodiscard]] auto advance_strike(Engine::Core::World& world,
@@ -215,7 +236,7 @@ private:
   float m_previous_yaw = 0.0F;
   float m_previous_pitch = 0.0F;
   float m_camera_fov = 68.0F;
-  float m_impact_kick = 0.0F;
+  QVector3D m_camera_push{};
   float m_rally_view_yaw = 0.0F;
   float m_rally_look_idle = 0.0F;
   bool m_rally_view_valid = false;

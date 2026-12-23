@@ -29,40 +29,80 @@ namespace {
 constexpr std::uint8_t k_home_team_slot = 0;
 constexpr std::uint8_t k_home_roof_slot = 1;
 
+using Game::Visuals::Town::Block;
+using Game::Visuals::Town::terrace_traits;
+using Game::Visuals::Town::TerraceTraits;
+namespace TerraceLot = Game::Visuals::Town::TerraceLot;
+
+// What the lot does not say: only how it looks.
 struct CarthageHomeTraits {
   bool stepped_parapet{false};
-  bool light_well{false};
   bool roof_planters{false};
-  bool cistern{false};
   QVector3D awning{BuildingPalette::k_teal};
-  float awning_center_z{-0.08F};
-  float awning_half_z{0.43F};
 };
 
 auto carthage_home_traits(int variant) -> CarthageHomeTraits {
   switch (variant) {
   case 3:
-    return {.stepped_parapet = true,
-            .cistern = true,
-            .awning = BuildingPalette::k_indigo,
-            .awning_center_z = 0.04F,
-            .awning_half_z = 0.31F};
+    return {.stepped_parapet = true, .awning = BuildingPalette::k_indigo};
   case 4:
-    return {.light_well = true,
-            .awning = BuildingPalette::k_saffron,
-            .awning_center_z = 0.21F,
-            .awning_half_z = 0.21F};
+    return {.awning = BuildingPalette::k_saffron};
   case 5:
-    return {.roof_planters = true, .awning_center_z = 0.02F, .awning_half_z = 0.33F};
+    return {.roof_planters = true};
   default:
     return {};
   }
 }
 
+// A plastered room on the deck, under a lid of stone that reaches out over its walls.
+void add_roof_room(BuildingArchetypeDesc& desc,
+                   const Block& room,
+                   float deck,
+                   float lid,
+                   const CarthagePalette& c) {
+  constexpr float k_eaves = 0.03F;
+  float const walls = (room.top - lid) * 0.5F;
+  desc.add_box(QVector3D(room.x, deck + walls, room.z),
+               QVector3D(room.half_x - k_eaves, walls + 0.005F, room.half_z - k_eaves),
+               c.plaster,
+               k_building_state_mask_intact);
+  desc.add_box(QVector3D(room.x, deck + room.top - (lid * 0.5F), room.z),
+               QVector3D(room.half_x, lid * 0.5F, room.half_z),
+               c.stone_light,
+               k_building_state_mask_intact);
+}
+
+// Bars laid across the light well, so that nobody steps into it.
+void add_well_lattice(BuildingArchetypeDesc& desc, float deck, const QVector3D& wood) {
+  BuildingPartLabel const label(desc, "light_well_lattice");
+  BuildingPartMaterial const timber(desc, k_building_material_wood);
+  constexpr auto well = TerraceLot::k_light_well;
+  constexpr int k_bars = 7;
+  constexpr float k_half = 0.011F;
+  float const top = deck + well.top - k_half;
+  for (int bar = 0; bar < k_bars; ++bar) {
+    float const share = (static_cast<float>(bar) + 0.5F) / k_bars;
+    desc.add_box(
+        QVector3D(well.x + (well.half_x * ((2.0F * share) - 1.0F)), top, well.z),
+        QVector3D(k_half, k_half, well.half_z + 0.02F),
+        wood,
+        k_building_state_mask_intact);
+  }
+  for (float const side : {-0.5F, 0.5F}) {
+    desc.add_box(
+        QVector3D(well.x, top - (1.6F * k_half), well.z + (side * well.half_z)),
+        QVector3D(well.half_x + 0.02F, 0.8F * k_half, 1.4F * k_half),
+        wood * 0.9F,
+        k_building_state_mask_intact);
+  }
+}
+
 auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetypeDesc {
   CarthagePalette const c = make_palette(QVector3D(1.0F, 1.0F, 1.0F));
-  CarthageHomeTraits const traits = carthage_home_traits(variant);
-  float const wall_height = Game::Visuals::Town::terrace_wall_height(variant);
+  CarthageHomeTraits const looks = carthage_home_traits(variant);
+  TerraceTraits const lot = terrace_traits(variant);
+  using Feature = TerraceTraits::Feature;
+  float const wall_height = lot.wall_height;
   float height_multiplier = 1.0F;
 
   if (state == BuildingState::Damaged) {
@@ -75,7 +115,7 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                                  ? "carthage_home"
                                  : "carthage_home_variant_" + std::to_string(variant));
 
-  constexpr float k_front_wall_face = 1.02F;
+  constexpr float k_front_wall_face = TerraceLot::k_walls;
 
   desc.add_box(
       QVector3D(0.0F, 0.06F, 0.0F), QVector3D(1.14F, 0.06F, 1.14F), c.stone_dark);
@@ -136,13 +176,15 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
     }
   }
 
-  float const roof_y = wall_height * height_multiplier + 0.24F;
-  if (traits.light_well) {
+  float const deck = wall_height * height_multiplier + TerraceLot::k_deck_line;
+  float const roof_y = deck - 0.05F;
+  if (lot.feature == Feature::LightWell) {
     BuildingPartLabel const label(desc, "light_well_roof");
-    constexpr float k_well_x0 = -0.62F;
-    constexpr float k_well_x1 = 0.10F;
-    constexpr float k_well_z0 = -0.62F;
-    constexpr float k_well_z1 = -0.08F;
+    constexpr auto well = TerraceLot::k_light_well;
+    constexpr float k_well_x0 = well.x - well.half_x;
+    constexpr float k_well_x1 = well.x + well.half_x;
+    constexpr float k_well_z0 = well.z - well.half_z;
+    constexpr float k_well_z1 = well.z + well.half_z;
     desc.add_palette_box(QVector3D(0.0F, roof_y, (-1.02F + k_well_z0) * 0.5F),
                          QVector3D(1.02F, 0.05F, (k_well_z0 + 1.02F) * 0.5F),
                          k_home_roof_slot,
@@ -179,6 +221,7 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                  QVector3D(half_x, 0.02F, half_z),
                  QVector3D(0.36F, 0.29F, 0.20F),
                  k_building_state_mask_intact);
+    add_well_lattice(desc, deck, c.wood);
     {
       BuildingPartLabel const pot_label(desc, "roof_cypress_pot");
       BuildingPartMaterial const ceramic(desc, k_building_material_ceramic);
@@ -354,38 +397,32 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                     QVector3D(0.25F, 0.42F, 0.55F),
                     k_building_state_mask_intact);
 
-  desc.add_box(QVector3D(0.48F, roof_y + 0.22F, -0.46F),
-               QVector3D(0.24F, 0.17F, 0.24F),
-               c.plaster,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(0.48F, roof_y + 0.41F, -0.46F),
-               QVector3D(0.27F, 0.025F, 0.27F),
-               c.stone_light,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(0.48F, roof_y + 0.19F, -0.214F),
+  constexpr auto stair_head = TerraceLot::k_stair_head;
+  add_roof_room(desc, stair_head, deck, 0.05F, c);
+  desc.add_box(QVector3D(stair_head.x, roof_y + 0.19F, -0.214F),
                QVector3D(0.075F, 0.14F, 0.008F),
                c.wood_dark,
                k_building_state_mask_intact);
   // Keep the frame within the cloth, even on a half-terrace or a light well.
-  const float canopy_z = variant == 2 ? 0.17F : traits.awning_center_z;
-  const float canopy_half = variant == 2 ? 0.18F : traits.awning_half_z;
+  Block const shade = lot.shade();
   {
     BuildingPartLabel const label(desc, "terrace_posts");
     BuildingPartMaterial const timber(desc, k_building_material_wood);
-    for (const float x : {-0.70F, 0.0F}) {
+    for (const float out : {-0.35F, 0.35F}) {
       for (const float side : {-1.0F, 1.0F}) {
-        float const post_z = canopy_z + side * (canopy_half - 0.036F);
-        desc.add_cylinder(QVector3D(x, roof_y + 0.05F, post_z),
-                          QVector3D(x, roof_y + 0.48F, post_z),
+        float const x = shade.x + out;
+        float const post_z = shade.z + side * (shade.half_z - 0.036F);
+        desc.add_cylinder(QVector3D(x, deck, post_z),
+                          QVector3D(x, deck + 0.43F, post_z),
                           0.025F,
                           c.wood,
                           BuildingStateMask::Normal);
       }
     }
   }
-  if (traits.stepped_parapet) {
+  if (looks.stepped_parapet) {
     BuildingPartLabel const label(desc, "stepped_parapet");
-    float const cap_top = roof_y + 0.13F + 0.11F + 0.016F;
+    float const cap_top = deck + TerraceLot::k_parapet;
     for (int i = 0; i < 7; ++i) {
       float const along = -0.84F + 0.28F * static_cast<float>(i);
       float const tall = (i % 2 == 0) ? 0.070F : 0.045F;
@@ -403,21 +440,21 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
       }
     }
   }
-  if (traits.cistern) {
+  if (lot.feature == Feature::Cistern) {
     BuildingPartLabel const label(desc, "roof_cistern");
-    QVector3D const base(0.66F, roof_y + 0.05F, 0.10F);
+    constexpr auto cistern = TerraceLot::k_cistern;
+    QVector3D const base(cistern.x, deck, cistern.z);
+    QVector3D const brim(cistern.x, deck + cistern.top, cistern.z);
+    QVector3D const under_brim = brim - QVector3D(0.0F, 0.025F, 0.0F);
     desc.add_cylinder(base,
-                      base + QVector3D(0.0F, 0.20F, 0.0F),
-                      0.15F,
+                      under_brim,
+                      cistern.half_x - 0.015F,
                       c.stone_base,
                       k_building_state_mask_intact);
-    desc.add_cylinder(base + QVector3D(0.0F, 0.20F, 0.0F),
-                      base + QVector3D(0.0F, 0.225F, 0.0F),
-                      0.165F,
-                      c.stone_light,
-                      k_building_state_mask_intact);
+    desc.add_cylinder(
+        under_brim, brim, cistern.half_x, c.stone_light, k_building_state_mask_intact);
   }
-  if (traits.roof_planters) {
+  if (looks.roof_planters) {
     BuildingPartLabel const label(desc, "roof_planters");
     for (int pot = 0; pot < 4; ++pot) {
       QVector3D const base(
@@ -436,54 +473,50 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
           k_building_state_mask_intact);
     }
   }
-  if (variant == 1) {
-    BuildingPartLabel const label(desc, "terrace_pergola");
-    BuildingPartMaterial const timber(desc, k_building_material_wood);
-    for (float const x : {-0.72F, 0.02F}) {
-      desc.add_box(QVector3D(x, roof_y + 0.47F, -0.08F),
-                   QVector3D(0.030F, 0.027F, 0.46F),
-                   c.wood_dark,
-                   BuildingStateMask::Normal);
-    }
-    for (int slat = 0; slat < 10; ++slat) {
-      desc.add_box(QVector3D(-0.35F, roof_y + 0.515F, -0.49F + slat * 0.09F),
-                   QVector3D(0.43F, 0.020F, 0.025F),
-                   c.wood,
-                   BuildingStateMask::Normal);
-    }
-  } else if (variant == 2) {
+  if (lot.feature == Feature::UpperRoom) {
     BuildingPartLabel const label(desc, "terrace_upper_room");
-
-    desc.add_box(QVector3D(-0.40F, roof_y + 0.32F, -0.48F),
-                 QVector3D(0.34F, 0.27F, 0.29F),
-                 c.plaster,
-                 k_building_state_mask_intact);
-    desc.add_box(QVector3D(-0.40F, roof_y + 0.62F, -0.48F),
-                 QVector3D(0.38F, 0.035F, 0.33F),
-                 c.stone_light,
-                 k_building_state_mask_intact);
-    desc.add_box(QVector3D(-0.40F, roof_y + 0.32F, -0.184F),
+    constexpr auto room = TerraceLot::k_upper_room;
+    add_roof_room(desc, room, deck, 0.07F, c);
+    desc.add_box(QVector3D(room.x, roof_y + 0.32F, -0.175F),
                  QVector3D(0.12F, 0.21F, 0.012F),
                  c.wood_dark,
                  k_building_state_mask_intact);
   }
-  if (variant != 1) {
+  float const shade_top = deck + shade.top;
+  if (lot.pergola) {
+    BuildingPartLabel const label(desc, "terrace_pergola");
+    BuildingPartMaterial const timber(desc, k_building_material_wood);
+    for (float const out : {-0.37F, 0.37F}) {
+      desc.add_box(QVector3D(shade.x + out, shade_top - 0.065F, shade.z),
+                   QVector3D(0.030F, 0.027F, shade.half_z),
+                   c.wood_dark,
+                   BuildingStateMask::Normal);
+    }
+    for (int slat = 0; slat < 10; ++slat) {
+      desc.add_box(QVector3D(shade.x, shade_top - 0.020F, -0.49F + slat * 0.09F),
+                   QVector3D(shade.half_x, 0.020F, 0.025F),
+                   c.wood,
+                   BuildingStateMask::Normal);
+    }
+  } else {
     BuildingPartLabel const label(desc, "terrace_awning");
     const BuildingPartMaterial cloth(desc, k_building_material_cloth);
+    float const front = shade.z + shade.half_z - 0.01F;
+    float const half_strip = shade.half_x / 5.0F;
     for (int i = -2; i <= 2; ++i) {
-      const float x = -0.35F + static_cast<float>(i) * 0.16F;
-      const auto tint = i % 2 == 0 ? traits.awning : BuildingPalette::k_sandstone_light;
-      desc.add_box({x, roof_y + 0.49F, canopy_z},
-                   {0.08F, 0.017F, canopy_half},
+      const float x = shade.x + static_cast<float>(i) * 2.0F * half_strip;
+      const auto tint = i % 2 == 0 ? looks.awning : BuildingPalette::k_sandstone_light;
+      desc.add_box({x, shade_top - 0.017F, shade.z},
+                   {half_strip, 0.017F, shade.half_z},
                    tint,
                    BuildingStateMask::Normal);
-      desc.add_box({x, roof_y + 0.439F, canopy_z + canopy_half - 0.01F},
-                   {0.08F, 0.037F, 0.013F},
+      desc.add_box({x, shade_top - 0.068F, front},
+                   {half_strip, 0.037F, 0.013F},
                    tint,
                    BuildingStateMask::Normal);
     }
-    desc.add_box({-0.35F, roof_y + 0.402F, canopy_z + canopy_half - 0.01F},
-                 {0.404F, 0.012F, 0.017F},
+    desc.add_box({shade.x, shade_top - 0.105F, front},
+                 {shade.half_x + 0.004F, 0.012F, 0.017F},
                  BuildingPalette::k_saffron,
                  BuildingStateMask::Normal);
   }

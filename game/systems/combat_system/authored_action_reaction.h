@@ -12,9 +12,6 @@ class World;
 
 namespace Game::Systems::Combat {
 
-[[nodiscard]] auto authored_hit_stop_seconds(
-    const Game::Systems::CombatActions::CombatActionDefinition& definition) -> float;
-
 void apply_authored_action_reaction(
     Engine::Core::World& world,
     Engine::Core::Entity& attacker,

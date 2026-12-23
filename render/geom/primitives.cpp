@@ -505,8 +505,84 @@ auto unit_primitive_registry() -> UnitPrimitiveRegistry& {
   return registry;
 }
 
+auto unit_mesh_with(const UnitPrimitive& primitive,
+                    int sides) -> std::unique_ptr<Mesh> {
+  switch (primitive.kind) {
+  case UnitPrimitiveKind::Sphere:
+    return create_unit_sphere_mesh(std::max(sides / 2, 2), sides);
+  case UnitPrimitiveKind::Cylinder:
+    return create_unit_cylinder_mesh(sides);
+  case UnitPrimitiveKind::TaperedCylinder:
+    return create_unit_tapered_cylinder_mesh(
+        primitive.anchor_radius_scale, primitive.tail_radius_scale, sides);
+  case UnitPrimitiveKind::Cone:
+    return create_unit_cone_mesh(sides);
+  case UnitPrimitiveKind::Capsule:
+    return create_capsule_mesh(sides, primitive.height_segments);
+  }
+  return nullptr;
+}
+
+auto surface_of(const Mesh& mesh) -> float {
+  const auto position = [&mesh](unsigned int index) {
+    const auto& p = mesh.get_vertices()[index].position;
+    return QVector3D(p[0], p[1], p[2]);
+  };
+  const auto& indices = mesh.get_indices();
+  float sum = 0.0F;
+  for (std::size_t i = 0; i + 2U < indices.size(); i += 3U) {
+    const QVector3D a = position(indices[i]);
+    sum += 0.5F * QVector3D::crossProduct(position(indices[i + 1U]) - a,
+                                          position(indices[i + 2U]) - a)
+                      .length();
+  }
+  return sum;
+}
+
+// Something round is drawn from fewer and fewer sides the smaller it gets in the
+// picture. Each version is grown by the little that makes it cover as much as the
+// shape itself from all around.
+void add_fewer_sided(Mesh& mesh, const UnitPrimitive& primitive) {
+  const bool ball = primitive.kind == UnitPrimitiveKind::Sphere;
+  const auto round_the_axis = [](int sides) {
+    const auto n = static_cast<float>(sides);
+    return n * std::sin(k_pi / n);
+  };
+  CoarserMeshes coarser{.levels = mesh.levels(), .about_axis = !ball};
+  const auto first_vertex = static_cast<unsigned int>(mesh.get_vertices().size());
+  const auto first_index = static_cast<std::uint32_t>(mesh.get_indices().size());
+  for (const int sides : {16, 12, 8, 6, 4, 3}) {
+    if (sides >= primitive.radial_segments || (ball && sides < 4)) {
+      continue;
+    }
+    const std::unique_ptr<Mesh> fewer = unit_mesh_with(primitive, sides);
+    const float growth =
+        ball ? std::sqrt(surface_of(mesh) / surface_of(*fewer))
+             : round_the_axis(primitive.radial_segments) / round_the_axis(sides);
+    const float flat_side = std::cos(k_pi / static_cast<float>(sides));
+    const float inner = growth * (ball ? flat_side * flat_side : flat_side);
+    const auto base = first_vertex + static_cast<unsigned int>(coarser.vertices.size());
+    coarser.levels.add_coarser(
+        {.first_index =
+             first_index + static_cast<std::uint32_t>(coarser.indices.size()),
+         .index_count = static_cast<std::uint32_t>(fewer->get_indices().size()),
+         .error = std::max(growth - 1.0F, 1.0F - inner)});
+    for (Vertex vertex : fewer->get_vertices()) {
+      vertex.position[0] *= growth;
+      vertex.position[1] *= ball ? growth : 1.0F;
+      vertex.position[2] *= growth;
+      coarser.vertices.push_back(vertex);
+    }
+    for (const unsigned int index : fewer->get_indices()) {
+      coarser.indices.push_back(base + index);
+    }
+  }
+  mesh.set_coarser(std::move(coarser));
+}
+
 auto registered(std::unique_ptr<Mesh> mesh,
                 const UnitPrimitive& primitive) -> std::unique_ptr<Mesh> {
+  add_fewer_sided(*mesh, primitive);
   auto& registry = unit_primitive_registry();
   const std::lock_guard<std::mutex> lock(registry.mutex);
   registry.primitives[mesh.get()] = primitive;

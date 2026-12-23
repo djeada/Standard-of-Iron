@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMatrix4x4>
+#include <QVector2D>
 #include <QVector3D>
 #include <QtGui/qopengl.h>
 
@@ -38,6 +39,7 @@ public:
 private:
   struct IndicatorInstancedUniforms {
     GL::Shader::UniformHandle time{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle viewport_size{GL::Shader::InvalidUniform};
   };
 
   void cache_instanced_uniforms();
@@ -53,13 +55,15 @@ private:
                         const QMatrix4x4& view_proj,
                         const QVector3D& color,
                         float alpha,
-                        float time);
+                        float time,
+                        const QVector2D& viewport_size);
 
   struct IndicatorUniforms {
     GL::Shader::UniformHandle mvp{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle mode_color{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle alpha{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle time{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle viewport_size{GL::Shader::InvalidUniform};
   };
 
   IndicatorUniforms m_uniforms;

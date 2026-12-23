@@ -17,6 +17,8 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_archetype_catalog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_archetype_desc.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_archetype_library.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_blocks.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/blade_trail.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_collapse.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_decay.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_geometry_audit.cpp

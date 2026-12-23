@@ -84,11 +84,4 @@ first_rigid_body_intersection_fraction(const Engine::Core::World* world,
                                             const QVector3D& to,
                                             float radius) -> QVector3D;
 
-// Highest top of a rigid box whose footprint the segment crosses, or nullopt.
-// A camera above it looks over the body instead of into it.
-[[nodiscard]] auto rigid_body_top_under(const Engine::Core::World* world,
-                                        const QVector3D& start,
-                                        const QVector3D& end,
-                                        float radius) -> std::optional<float>;
-
 } // namespace Game::Systems

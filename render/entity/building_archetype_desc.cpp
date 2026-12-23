@@ -7,6 +7,7 @@
 #include <type_traits>
 #include <utility>
 
+#include "render/entity/building_blocks.h"
 #include "render/entity/building_decay.h"
 #include "render/frame/material_classification.h"
 #include "render/geom/primitives.h"
@@ -43,105 +44,6 @@ auto state_index(BuildingState state) -> std::size_t {
 
 auto supports_state(BuildingStateMask mask, BuildingState state) -> bool {
   return (mask & state_mask_for(state)) != BuildingStateMask::None;
-}
-
-auto building_box_mesh(const QVector3D& half, int material) -> Mesh* {
-  float const shortest = std::min({half.x(), half.y(), half.z()});
-  if (shortest < 0.025F ||
-      (material != k_building_material_stone && material != k_building_material_wood &&
-       material != k_building_material_ceramic &&
-       material != k_building_material_limewash)) {
-    return get_unit_cube();
-  }
-
-  float const bevel = std::min(0.012F, shortest * 0.10F);
-  constexpr std::array<float, 7> levels{
-      0.0F, 0.00390625F, 0.0078125F, 0.015625F, 0.03125F, 0.0625F, 0.125F};
-  QVector3D inset;
-  std::uint64_t variant = 0;
-  for (int axis = 0; axis < 3; ++axis) {
-    float const wanted = bevel / half[axis];
-    std::size_t closest = 0;
-    for (std::size_t level = 1; level < levels.size(); ++level) {
-      if (std::abs(levels[level] - wanted) < std::abs(levels[closest] - wanted)) {
-        closest = level;
-      }
-    }
-    inset[axis] = levels[closest];
-    variant = variant * levels.size() + closest;
-  }
-
-  if (inset.x() == 0.0F || inset.y() == 0.0F || inset.z() == 0.0F) {
-    return get_unit_cube();
-  }
-  return SharedGeometryCache::instance().get_or_build(
-      geometry_key("building/beveled_box", variant), [inset] {
-        std::vector<Vertex> vertices;
-        std::vector<unsigned int> indices;
-        auto face = [&](std::initializer_list<QVector3D> points) {
-          std::vector<QVector3D> polygon(points);
-          QVector3D normal =
-              QVector3D::crossProduct(polygon[1] - polygon[0], polygon[2] - polygon[0])
-                  .normalized();
-          QVector3D center;
-          for (auto const& point : polygon) {
-            center += point;
-          }
-          if (QVector3D::dotProduct(normal, center) < 0.0F) {
-            std::reverse(polygon.begin(), polygon.end());
-            normal = -normal;
-          }
-          auto const base = static_cast<unsigned int>(vertices.size());
-          for (auto const& point : polygon) {
-            vertices.push_back(
-                {{point.x(), point.y(), point.z()},
-                 {normal.x(), normal.y(), normal.z()},
-                 {(point.x() + 1.0F) * 0.5F, (point.z() + 1.0F) * 0.5F}});
-          }
-          for (unsigned int i = 1; i + 1 < polygon.size(); ++i) {
-            indices.insert(indices.end(), {base, base + i, base + i + 1});
-          }
-        };
-        QVector3D const inner = QVector3D(1.0F, 1.0F, 1.0F) - inset;
-        for (int axis = 0; axis < 3; ++axis) {
-          int const u = (axis + 1) % 3;
-          int const v = (axis + 2) % 3;
-          for (float sign : {-1.0F, 1.0F}) {
-            auto point = [&](float a, float b) {
-              QVector3D p;
-              p[axis] = sign;
-              p[u] = a * inner[u];
-              p[v] = b * inner[v];
-              return p;
-            };
-            face({point(-1, -1), point(1, -1), point(1, 1), point(-1, 1)});
-          }
-
-          for (float su : {-1.0F, 1.0F}) {
-            for (float sv : {-1.0F, 1.0F}) {
-              QVector3D a, b;
-              a[axis] = b[axis] = -inner[axis];
-              a[u] = su;
-              a[v] = sv * inner[v];
-              b[u] = su * inner[u];
-              b[v] = sv;
-              QVector3D c = b, d = a;
-              c[axis] = d[axis] = inner[axis];
-              face({a, b, c, d});
-            }
-          }
-        }
-        for (float x : {-1.0F, 1.0F}) {
-          for (float y : {-1.0F, 1.0F}) {
-            for (float z : {-1.0F, 1.0F}) {
-              face({{x, y * inner.y(), z * inner.z()},
-                    {x * inner.x(), y, z * inner.z()},
-                    {x * inner.x(), y * inner.y(), z}});
-            }
-          }
-        }
-        return std::make_unique<Mesh>(vertices, indices);
-      });
 }
 
 auto tapered_box_mesh(const BuildingTaper& taper) -> Mesh* {
@@ -237,17 +139,39 @@ auto building_material(const BuildingPartDesc& part) -> int {
              : k_building_material_stone;
 }
 
+auto turned_box_model(const BuildingPartDesc& part) -> QMatrix4x4 {
+  QMatrix4x4 model;
+  model.translate(part.point_a);
+  model.rotate(part.euler_deg.z(), 0.0F, 0.0F, 1.0F);
+  model.rotate(part.euler_deg.y(), 0.0F, 1.0F, 0.0F);
+  model.rotate(part.euler_deg.x(), 1.0F, 0.0F, 0.0F);
+  model.scale(part.point_b);
+  return model;
+}
+
+auto is_block(const BuildingPartDesc& part) -> bool {
+  return part.kind == BuildingPartKind::Box ||
+         part.kind == BuildingPartKind::PaletteBox ||
+         part.kind == BuildingPartKind::RotatedBox ||
+         part.kind == BuildingPartKind::PaletteRotatedBox;
+}
+
+auto block_of(const BuildingPartDesc& part) -> BuildingBlock {
+  BuildingBlock block{.center = part.point_a, .axes = {}, .half = part.point_b};
+  const QMatrix4x4 model = turned_box_model(part);
+  for (int axis = 0; axis < 3; ++axis) {
+    block.axes[axis] = model.column(axis).toVector3D().normalized();
+  }
+  return block;
+}
+
 void add_part_to_builder(RenderArchetypeBuilder& builder,
                          const BuildingPartDesc& part,
                          const QVector3D& color,
-                         bool distant) {
-  const auto box = [&] {
-    return distant ? get_unit_cube()
-                   : building_box_mesh(part.point_b, part.material_id);
-  };
+                         Mesh* box) {
   switch (part.kind) {
   case BuildingPartKind::Box:
-    builder.add_mesh(box(),
+    builder.add_mesh(box,
                      box_local_model(part.point_a, part.point_b),
                      color,
                      part.texture,
@@ -256,7 +180,7 @@ void add_part_to_builder(RenderArchetypeBuilder& builder,
                      part.material);
     break;
   case BuildingPartKind::PaletteBox:
-    builder.add_palette_mesh(box(),
+    builder.add_palette_mesh(box,
                              box_local_model(part.point_a, part.point_b),
                              part.palette_slot,
                              part.texture,
@@ -266,14 +190,9 @@ void add_part_to_builder(RenderArchetypeBuilder& builder,
     break;
   case BuildingPartKind::RotatedBox:
   case BuildingPartKind::PaletteRotatedBox: {
-    QMatrix4x4 model;
-    model.translate(part.point_a);
-    model.rotate(part.euler_deg.z(), 0.0F, 0.0F, 1.0F);
-    model.rotate(part.euler_deg.y(), 0.0F, 1.0F, 0.0F);
-    model.rotate(part.euler_deg.x(), 1.0F, 0.0F, 0.0F);
-    model.scale(part.point_b);
+    const QMatrix4x4 model = turned_box_model(part);
     if (part.kind == BuildingPartKind::PaletteRotatedBox) {
-      builder.add_palette_mesh(box(),
+      builder.add_palette_mesh(box,
                                model,
                                part.palette_slot,
                                part.texture,
@@ -281,23 +200,13 @@ void add_part_to_builder(RenderArchetypeBuilder& builder,
                                part.material_id,
                                part.material);
     } else {
-      builder.add_mesh(box(),
-                       model,
-                       color,
-                       part.texture,
-                       part.alpha,
-                       part.material_id,
-                       part.material);
+      builder.add_mesh(
+          box, model, color, part.texture, part.alpha, part.material_id, part.material);
     }
     break;
   }
   case BuildingPartKind::TaperedBox: {
-    QMatrix4x4 model;
-    model.translate(part.point_a);
-    model.rotate(part.euler_deg.z(), 0.0F, 0.0F, 1.0F);
-    model.rotate(part.euler_deg.y(), 0.0F, 1.0F, 0.0F);
-    model.rotate(part.euler_deg.x(), 1.0F, 0.0F, 0.0F);
-    model.scale(part.point_b);
+    const QMatrix4x4 model = turned_box_model(part);
     builder.add_mesh(tapered_box_mesh(part.taper),
                      model,
                      color,
@@ -347,6 +256,40 @@ void add_part_to_builder(RenderArchetypeBuilder& builder,
                                  part.material);
     break;
   }
+}
+
+struct StandingPart {
+  const BuildingPartDesc* part;
+  int seed;
+  BlockJoints joints;
+};
+
+// The parts of a building that are there in this state, and where its blocks touch one
+// another. From afar they are plain boxes.
+auto standing_parts(const BuildingArchetypeDesc& desc,
+                    BuildingState state,
+                    bool distant) -> std::vector<StandingPart> {
+  std::vector<StandingPart> standing;
+  std::vector<BuildingBlock> blocks;
+  std::vector<std::size_t> block_at;
+  int seed = 0;
+  for (const auto& part : desc.parts()) {
+    ++seed;
+    if (!supports_state(part.states, state) ||
+        (distant && !keep_distant_building_part(part))) {
+      continue;
+    }
+    if (!distant && is_block(part)) {
+      blocks.push_back(block_of(part));
+      block_at.push_back(standing.size());
+    }
+    standing.push_back({.part = &part, .seed = seed});
+  }
+  const std::vector<BlockJoints> joints = joints_of(blocks);
+  for (std::size_t i = 0; i < blocks.size(); ++i) {
+    standing[block_at[i]].joints = joints[i];
+  }
+  return standing;
 }
 
 } // namespace
@@ -546,6 +489,9 @@ void BuildingArchetypeDesc::scale_uniformly(float factor) {
     part.point_b *= factor;
     part.radius *= factor;
   }
+  for (auto& piece : m_continuations) {
+    piece.at *= factor;
+  }
 }
 
 auto keep_distant_building_part(const BuildingPartDesc& part) -> bool {
@@ -585,26 +531,27 @@ auto build_building_archetype(const BuildingArchetypeDesc& desc,
                               RenderArchetypeLod lod) -> RenderArchetype {
   RenderArchetypeBuilder builder(desc.name());
   const bool distant = lod == RenderArchetypeLod::Minimal;
-
-  const auto emit_parts = [&]() {
-    int seed = 0;
-    for (const auto& part : desc.parts()) {
-      ++seed;
-      if (!supports_state(part.states, state) ||
-          (distant && !keep_distant_building_part(part))) {
-        continue;
-      }
-      auto surfaced = part;
-      surfaced.material_id = building_material(part);
-      builder.set_timber(part.material_id % 10 == k_building_material_wood);
-      add_part_to_builder(
-          builder, surfaced, decayed_color(part.color, state, seed), distant);
-    }
-  };
-
   builder.use_lod(lod);
   builder.set_max_distance(std::numeric_limits<float>::infinity());
-  emit_parts();
+  for (const auto& [part, seed, joints] : standing_parts(desc, state, distant)) {
+    BuildingPartDesc surfaced = *part;
+    surfaced.material_id = building_material(*part);
+    if (is_block(*part) || part->kind == BuildingPartKind::TaperedBox) {
+      BuildingBlock block = block_of(*part);
+      reach_into_neighbours(block, joints.sides);
+      run_on(block, desc.continuations());
+      surfaced.point_a = block.center;
+      surfaced.point_b = block.half;
+    }
+    builder.set_timber(part->material_id % 10 == k_building_material_wood);
+    add_part_to_builder(builder,
+                        surfaced,
+                        decayed_color(part->color, state, seed),
+                        distant ? get_unit_cube()
+                                : building_block_mesh(surfaced.point_b,
+                                                      surfaced.material_id,
+                                                      joints.edges));
+  }
 
   return std::move(builder).build();
 }

@@ -229,11 +229,8 @@ void ArenaViewport::initializeGL() {
   }
 
   QString error;
-  m_gl_initialized = App::Core::WorldBootstrap::initialize(
-      *m_renderer,
-      *m_camera,
-      m_terrain_scene != nullptr ? m_terrain_scene->ground() : nullptr,
-      &error);
+  m_gl_initialized =
+      App::Core::WorldBootstrap::initialize(*m_renderer, *m_camera, &error);
 
   if (!m_gl_initialized) {
     qWarning() << "ArenaViewport:" << error;
@@ -613,11 +610,9 @@ void ArenaViewport::record_render_profile(
   timings.rigged_commands = playback_stats.rigged_commands;
   timings.rigged_instanced_draws = playback_stats.rigged_instanced_draws;
   timings.rigged_instanced_instances = playback_stats.rigged_instanced_instances;
-  timings.rigged_single_draws = playback_stats.rigged_single_draws;
   timings.shadow_rigged_instanced_draws = playback_stats.shadow_rigged_instanced_draws;
   timings.shadow_rigged_instanced_instances =
       playback_stats.shadow_rigged_instanced_instances;
-  timings.shadow_rigged_single_draws = playback_stats.shadow_rigged_single_draws;
   timings.gpu_shadow_ms = playback_stats.gpu_shadow_ms;
   timings.gpu_color_ms = playback_stats.gpu_color_ms;
   timings.gpu_wait_ms = playback_stats.gpu_wait_ms;

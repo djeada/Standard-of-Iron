@@ -9,10 +9,6 @@ namespace Engine::Core {
 class World;
 }
 
-namespace Render::GL {
-class FogRenderer;
-}
-
 class MinimapManager;
 
 class VisibilityFramePresenter {
@@ -28,17 +24,6 @@ public:
   explicit VisibilityCoordinator(Game::Map::VisibilityService& visibility)
       : m_visibility(visibility) {}
 
-  class FogPresenterAdapter final : public VisibilityFramePresenter {
-  public:
-    void bind(Render::GL::FogRenderer* fog);
-    void apply_visibility_frame(
-        const Game::Map::VisibilityService::Snapshot& snapshot) override;
-    void clear_visibility_frame() override;
-
-  private:
-    Render::GL::FogRenderer* m_fog = nullptr;
-  };
-
   class MinimapPresenterAdapter final : public VisibilityFramePresenter {
   public:
     void bind(MinimapManager* minimap);
@@ -50,7 +35,7 @@ public:
     MinimapManager* m_minimap = nullptr;
   };
 
-  void set_presenters(Render::GL::FogRenderer* fog, MinimapManager* minimap);
+  void set_minimap(MinimapManager* minimap);
   void set_frame_presenters(VisibilityFramePresenter* first,
                             VisibilityFramePresenter* second);
 
@@ -78,6 +63,8 @@ public:
 
   [[nodiscard]] auto
   current_snapshot() const -> Game::Map::VisibilityService::SnapshotPtr;
+  // What the battlefield is drawn under this frame; null when nothing is hidden.
+  [[nodiscard]] auto fog_of_war() const -> Game::Map::VisibilityService::SnapshotPtr;
   [[nodiscard]] auto last_published_version() const -> std::uint64_t {
     return m_last_published_version;
   }
@@ -87,8 +74,6 @@ private:
                         bool force);
 
   Game::Map::VisibilityService& m_visibility;
-  Render::GL::FogRenderer* m_fog = nullptr;
-  FogPresenterAdapter m_fog_presenter_adapter;
   MinimapPresenterAdapter m_minimap_presenter_adapter;
   VisibilityFramePresenter* m_presenters[2]{nullptr, nullptr};
   std::uint64_t m_last_published_version = 0;

@@ -19,6 +19,7 @@
 #include "render/gl/gl_resource_tracking.h"
 #include "render/gl/render_constants.h"
 #include "render/gl/texture.h"
+#include "render/gl/vertex_attrib_layout.h"
 
 namespace Render::GL::BackendPipelines {
 
@@ -28,7 +29,6 @@ using namespace Render::GL::ComponentCount;
 namespace {
 
 constexpr std::size_t k_default_instance_capacity = 256;
-constexpr std::size_t k_capacity_growth = 2;
 
 constexpr float k_ground_marker_offset = 0.06F;
 
@@ -80,9 +80,6 @@ void GroundMarkerPipeline::shutdown() {
   for (StaticMeshBuffers& mesh : m_meshes) {
     mesh.reset();
   }
-  m_instance_buffer.reset();
-  m_instance_capacity = 0;
-  m_instances_resident = 0;
   for (auto& bucket : m_scratch) {
     bucket.clear();
   }
@@ -121,17 +118,6 @@ void GroundMarkerPipeline::build_meshes() {
   for (StaticMeshBuffers& mesh : m_meshes) {
     mesh.reset();
   }
-  m_instance_buffer.reset();
-
-  m_instance_buffer = BufferHandle::create();
-  glBindBuffer(GL_ARRAY_BUFFER, m_instance_buffer.id());
-  m_instance_capacity = k_default_instance_capacity;
-  glBufferData(GL_ARRAY_BUFFER,
-               static_cast<GLsizeiptr>(m_instance_capacity * sizeof(InstanceGpu)),
-               nullptr,
-               GL_DYNAMIC_DRAW);
-  note_buffer_storage(
-      static_cast<std::size_t>(m_instance_capacity * sizeof(InstanceGpu)), false);
 
   for (std::size_t lod = 0; lod < k_lod_count; ++lod) {
     build_mesh(m_meshes[lod],
@@ -239,36 +225,6 @@ void GroundMarkerPipeline::build_mesh(StaticMeshBuffers& mesh,
                         GL_FALSE,
                         sizeof(Vertex),
                         reinterpret_cast<void*>(offsetof(Vertex, tex_coord)));
-
-  glBindBuffer(GL_ARRAY_BUFFER, m_instance_buffer.id());
-  const auto stride = static_cast<GLsizei>(sizeof(InstanceGpu));
-  glEnableVertexAttribArray(VertexAttrib::instance_position);
-  glVertexAttribPointer(VertexAttrib::instance_position,
-                        ComponentCount::vec4,
-                        GL_FLOAT,
-                        GL_FALSE,
-                        stride,
-                        reinterpret_cast<void*>(offsetof(InstanceGpu, center_radius)));
-  glVertexAttribDivisor(VertexAttrib::instance_position, 1);
-
-  glEnableVertexAttribArray(VertexAttrib::instance_scale);
-  glVertexAttribPointer(VertexAttrib::instance_scale,
-                        ComponentCount::vec4,
-                        GL_FLOAT,
-                        GL_FALSE,
-                        stride,
-                        reinterpret_cast<void*>(offsetof(InstanceGpu, color_alpha)));
-  glVertexAttribDivisor(VertexAttrib::instance_scale, 1);
-
-  glEnableVertexAttribArray(VertexAttrib::instance_color);
-  glVertexAttribPointer(VertexAttrib::instance_color,
-                        ComponentCount::vec4,
-                        GL_FLOAT,
-                        GL_FALSE,
-                        stride,
-                        reinterpret_cast<void*>(offsetof(InstanceGpu, shape)));
-  glVertexAttribDivisor(VertexAttrib::instance_color, 1);
-
   glBindVertexArray(0);
 }
 
@@ -359,7 +315,7 @@ void GroundMarkerPipeline::draw_markers(const PreparedBatch& prepared,
     add_instance(
         marker_instance(marker, marker.alpha), marker.outer_radius, world_per_cell);
   }
-  flush_batch();
+  flush_batch(context.stream);
 
   if (any_occluded) {
 
@@ -374,7 +330,7 @@ void GroundMarkerPipeline::draw_markers(const PreparedBatch& prepared,
                    marker.outer_radius,
                    world_per_cell);
     }
-    flush_batch();
+    flush_batch(context.stream);
   }
 }
 
@@ -423,56 +379,32 @@ void GroundMarkerPipeline::add_instance(const InstanceGpu& instance,
   m_scratch[slot].push_back(instance);
 }
 
-void GroundMarkerPipeline::flush_batch() {
+void GroundMarkerPipeline::flush_batch(FrameStream& stream) {
   if (m_shader == nullptr) {
     return;
   }
   for (std::size_t slot = 0; slot < k_mesh_count; ++slot) {
-    if (m_scratch[slot].empty()) {
-      continue;
-    }
-    upload_instances(slot, m_scratch[slot].size());
-    draw(slot, m_scratch[slot].size());
+    const auto& instances = m_scratch[slot];
+    draw(m_meshes[slot],
+         stream.write(instances.data(), instances.size() * sizeof(InstanceGpu)),
+         instances.size());
   }
 }
 
-void GroundMarkerPipeline::upload_instances(std::size_t slot, std::size_t count) {
-  m_instances_resident = 0;
-  count = std::min(count, m_scratch[slot].size());
-  if (count == 0 || !m_instance_buffer) {
+void GroundMarkerPipeline::draw(const StaticMeshBuffers& mesh,
+                                FrameStream::Place instances,
+                                std::size_t count) {
+  if (!mesh.drawable() || !instances || count == 0) {
     return;
   }
 
-  initializeOpenGLFunctions();
-  glBindBuffer(GL_ARRAY_BUFFER, m_instance_buffer.id());
-  if (count > m_instance_capacity) {
-    m_instance_capacity =
-        std::max<std::size_t>(count, m_instance_capacity * k_capacity_growth);
-    glBufferData(GL_ARRAY_BUFFER,
-                 static_cast<GLsizeiptr>(m_instance_capacity * sizeof(InstanceGpu)),
-                 nullptr,
-                 GL_DYNAMIC_DRAW);
-    note_buffer_storage(
-        static_cast<std::size_t>(m_instance_capacity * sizeof(InstanceGpu)), false);
-  }
-  glBufferSubData(GL_ARRAY_BUFFER,
-                  0,
-                  static_cast<GLsizeiptr>(count * sizeof(InstanceGpu)),
-                  m_scratch[slot].data());
-  note_buffer_transfer(static_cast<std::size_t>(count * sizeof(InstanceGpu)));
-  glBindBuffer(GL_ARRAY_BUFFER, 0);
-  m_instances_resident = count;
-}
-
-void GroundMarkerPipeline::draw(std::size_t slot, std::size_t count) {
-  count = m_draw_guard.clamp(count, m_instances_resident);
-  const StaticMeshBuffers& mesh = m_meshes[slot];
-  if (!mesh.drawable() || count == 0) {
-    return;
-  }
-
-  initializeOpenGLFunctions();
   glBindVertexArray(mesh.vao.id());
+  point_instance_attribs(
+      instances,
+      sizeof(InstanceGpu),
+      {{VertexAttrib::instance_position, 4, offsetof(InstanceGpu, center_radius)},
+       {VertexAttrib::instance_scale, 4, offsetof(InstanceGpu, color_alpha)},
+       {VertexAttrib::instance_color, 4, offsetof(InstanceGpu, shape)}});
   glDrawElementsInstanced(GL_TRIANGLES,
                           mesh.index_count,
                           GL_UNSIGNED_INT,

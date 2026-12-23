@@ -14,6 +14,7 @@
 #include "../game_config.h"
 #include "army_formation_march.h"
 #include "army_formation_registry.h"
+#include "army_formation_tuning.h"
 #include "formation_doctrine.h"
 #include "formation_frame.h"
 
@@ -31,6 +32,16 @@ auto army_of(const Engine::Core::World& world,
              const std::vector<EntityID>& members) -> const ArmyFormation* {
   const auto& registry = ArmyFormationRegistry::for_world(world);
   return members.empty() ? nullptr : registry.find(registry.group_of(members.front()));
+}
+
+auto way_from(const std::vector<ArmyFormationMember>& troops,
+              const QVector3D& goal) -> float {
+  QVector3D way;
+  for (const auto& troop : troops) {
+    way += goal - troop.current_position;
+  }
+  return std::hypot(way.x(), way.z()) /
+         static_cast<float>(std::max<std::size_t>(1U, troops.size()));
 }
 
 } // namespace
@@ -240,6 +251,13 @@ auto ArmyFormationService::build(Engine::Core::World& world,
     index_of.emplace(request.members[i], i);
   }
 
+  // From far away an army is sent to the spot itself. How its shape fits the ground
+  // there it finds out on arrival.
+  if (way_from(troops, request.anchor) <= Tuning::arrival_metres(member_count)) {
+    plan.bend_to_ground();
+  } else {
+    plan.anchor = request.anchor;
+  }
   auto const start =
       March::assemble(plan, troops, facing_now, request.options.preserve_member_order);
 
@@ -289,7 +307,7 @@ void ArmyFormationService::release(Engine::Core::World& world,
                                    const std::vector<EntityID>& members) {
   auto& registry = ArmyFormationRegistry::for_world(world);
   for (auto const id : members) {
-    registry.remove_member(id);
+    registry.call_away(id);
   }
 }
 

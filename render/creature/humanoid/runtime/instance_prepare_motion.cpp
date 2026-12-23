@@ -1,3 +1,4 @@
+#include "animation/combat_root_motion_manifest.h"
 #include "render/creature/humanoid/runtime/instance_prepare_stages.h"
 
 namespace Render::Humanoid {
@@ -304,17 +305,17 @@ auto resolve_soldier_locomotion(const SoldierScope& sc,
   HumanoidLocomotionState locomotion_state =
       build_humanoid_locomotion_state(locomotion_inputs);
 
-  const auto& locomotion_override = sc.animation.locomotion_override;
-  if (locomotion_override.active) {
-    locomotion_state.move_speed = locomotion_override.move_speed;
-    locomotion_state.has_movement_target = locomotion_override.has_target;
-    locomotion_state.locomotion_velocity = QVector3D(0.0F, 0.0F, 0.0F);
-    locomotion_state.gait.state = locomotion_override.state;
-    locomotion_state.gait.speed = locomotion_override.move_speed;
-    locomotion_state.gait.normalized_speed = locomotion_override.normalized_speed;
-    locomotion_state.gait.velocity = QVector3D(0.0F, 0.0F, 0.0F);
-    locomotion_state.gait.has_target = locomotion_override.has_target;
-    locomotion_state.gait.is_airborne = locomotion_override.airborne;
+  // Off his feet there is no stride to draw. It goes on below, so that he lands in it.
+  if (sc.anim.off_his_feet) {
+    locomotion_state.move_speed = 0.0F;
+    locomotion_state.has_movement_target = false;
+    locomotion_state.locomotion_velocity = {};
+    locomotion_state.gait.state = HumanoidMotionState::Idle;
+    locomotion_state.gait.speed = 0.0F;
+    locomotion_state.gait.normalized_speed = 0.0F;
+    locomotion_state.gait.velocity = {};
+    locomotion_state.gait.has_target = false;
+    locomotion_state.gait.is_airborne = true;
   }
   return locomotion_state;
 }
@@ -366,12 +367,11 @@ void apply_soldier_ambient_idle(const SoldierScope& sc,
   Animation::HumanoidAmbientSelectionInputs ambient_inputs{
       .ambient_state = previous_ambient,
       .sample_time = sc.anim.time,
-      .jump_active = u.commander_jump.active,
-      .jump_phase = u.commander_jump.phase,
+
       .flag_rally_active = u.rally_pose.active,
       .flag_rally_phase = u.rally_pose.phase,
       .mounted = sc.unit.is_mounted_spawn,
-      .has_locomotion = render_has_locomotion,
+      .has_locomotion = render_has_locomotion || anim_ctx.inputs.off_his_feet,
       .attacking = anim_ctx.inputs.is_attacking,
       .in_hold_mode = anim_ctx.inputs.is_in_hold_mode,
       .guarding = anim_ctx.inputs.is_guarding,
@@ -560,70 +560,43 @@ void apply_dodge_leap(const Engine::Core::CreaturePresentationComponent& present
   inst_ctx.model = leap * inst_ctx.model;
 }
 
-auto commander_jump_pitch_target(const SoldierScope& sc) -> float {
-  const auto& commander_jump = sc.animation.commander_jump;
-  const auto* creature_presentation = sc.unit.creature_presentation;
-  float const air = std::sin(std::clamp(commander_jump.phase, 0.0F, 1.0F) *
-                             std::numbers::pi_v<float>);
-  auto const* action_definition =
-      creature_presentation != nullptr &&
-              creature_presentation->authored_action_id != 0U
-          ? Game::Systems::CombatActions::find_combat_action_definition(
-                static_cast<Game::Systems::CombatActions::CombatActionId>(
-                    creature_presentation->authored_action_id))
-          : nullptr;
-  bool const diving = action_definition != nullptr &&
-                      action_definition->role ==
-                          Game::Systems::CombatActions::CommanderActionRole::Dive;
-  return (diving ? 34.0F : -10.0F) * air;
-}
-
 auto apply_commander_airborne_pose(const SoldierScope& sc,
                                    const SoldierBasis& basis,
                                    const SoldierPersistentState& persistent,
                                    DrawContext& inst_ctx) -> bool {
-  const auto& commander_jump = sc.animation.commander_jump;
-  const auto* creature_presentation = sc.unit.creature_presentation;
-
-  if (commander_jump.height_offset != 0.0F) {
+  const auto* presentation = sc.unit.creature_presentation;
+  if (presentation == nullptr || !presentation->has_commander) {
+    return false;
+  }
+  if (presentation->jump_height_offset != 0.0F) {
     RCP::set_model_world_y(inst_ctx.model,
                            RCP::model_world_origin(inst_ctx.model).y() +
-                               commander_jump.height_offset);
+                               presentation->jump_height_offset);
   }
-  bool const dodging =
-      creature_presentation != nullptr && creature_presentation->dodge_active;
-  if (dodging) {
-    apply_dodge_leap(*creature_presentation, basis.right, inst_ctx);
+  if (presentation->dodge_active) {
+    apply_dodge_leap(*presentation, basis.right, inst_ctx);
   }
-  float const jump_pitch_target =
-      !dodging && commander_jump.active ? commander_jump_pitch_target(sc) : 0.0F;
-  float jump_pitch = jump_pitch_target;
-  if (persistent.animation != nullptr) {
-    constexpr float k_jump_pitch_tau = 0.06F;
-    auto& root_state = *persistent.animation;
-    float const dt =
-        root_state.jump_pitch_time >= 0.0F
-            ? std::clamp(sc.anim.time - root_state.jump_pitch_time, 0.0F, 0.25F)
-            : -1.0F;
-    if (dt >= 0.0F) {
-      float const follow = 1.0F - std::exp(-dt / k_jump_pitch_tau);
-      jump_pitch = root_state.jump_pitch_degrees +
-                   (jump_pitch_target - root_state.jump_pitch_degrees) * follow;
-    }
-    if (sc.formation.allow_animation_persistence) {
-      root_state.jump_pitch_degrees = dodging ? 0.0F : jump_pitch;
-      root_state.jump_pitch_time = sc.anim.time;
-    }
+  // He leans into a dive and up a hillside from his feet, and never at once.
+  float lean = presentation->dodge_active ? 0.0F : presentation->traversal_lean;
+  if (persistent.animation != nullptr && !presentation->dodge_active) {
+    constexpr float k_lean_tau = 0.06F;
+    auto& shown = *persistent.animation;
+    float const dt = std::clamp(sc.anim.time - shown.lean_time, 0.0F, 0.25F);
+    lean = std::lerp(lean, shown.lean_degrees, std::exp(-dt / k_lean_tau));
   }
-  if (!dodging && std::abs(jump_pitch) > 0.01F) {
+  if (persistent.animation != nullptr && sc.formation.allow_animation_persistence) {
+    persistent.animation->lean_degrees = lean;
+    persistent.animation->lean_time = sc.anim.time;
+  }
+  if (std::abs(lean) > 0.01F) {
     QVector3D const pivot = RCP::model_world_origin(inst_ctx.model);
     QMatrix4x4 tilt;
     tilt.translate(pivot);
-    tilt.rotate(jump_pitch, basis.right);
+    tilt.rotate(lean, basis.right);
     tilt.translate(-pivot);
     inst_ctx.model = tilt * inst_ctx.model;
   }
-  return dodging;
+  return presentation->dodge_active;
 }
 
 void apply_casualty_settle(const SoldierScope& sc,
@@ -648,29 +621,24 @@ void apply_casualty_settle(const SoldierScope& sc,
   }
 }
 
-auto resolve_soldier_root_motion(const SoldierScope& sc,
-                                 const SoldierPlacement& p,
-                                 const SoldierBasis& basis,
-                                 const SoldierReaction& reaction)
-    -> Animation::CombatRootMotionSample {
+auto wanted_combat_root(const SoldierScope& sc,
+                        const SoldierPlacement& p,
+                        const SoldierBasis& basis,
+                        const SoldierReaction& reaction) -> CombatRootPose {
   const AnimationInputs& a = reaction.anim;
-  bool const combat_root_eligible = !p.casualty_body && !sc.unit.is_mounted_spawn &&
-                                    !a.has_authored_action_clip && !a.is_in_hold_mode &&
-                                    !a.is_constructing;
-  if (!combat_root_eligible) {
-    return {};
+  CombatRootPose pose;
+  if (p.casualty_body || sc.unit.is_mounted_spawn || a.is_constructing) {
+    return pose;
   }
+  QVector2D const forward(basis.forward.x(), basis.forward.z());
+  // A blow from nowhere in particular throws a man back.
+  QVector2D const struck(a.hit_recoil_x, a.hit_recoil_z);
+  QVector2D const recoil = struck.isNull() ? -forward : struck;
   auto const* directive = sc.presented;
-  float recoil_dir_x = a.hit_recoil_x;
-  float recoil_dir_z = a.hit_recoil_z;
-  if (std::abs(recoil_dir_x) < 1.0e-5F && std::abs(recoil_dir_z) < 1.0e-5F) {
-    recoil_dir_x = -basis.forward.x();
-    recoil_dir_z = -basis.forward.z();
-  }
-  return Animation::resolve_combat_root_motion({
-      .attacking = a.combat_visual.active && a.is_attacking,
+  pose.in_a_swing = a.combat_visual.active && a.is_attacking;
+  auto const motion = Animation::resolve_combat_root_motion({
+      .attacking = pose.in_a_swing,
       .melee = a.combat_visual.is_melee,
-      .mounted = sc.unit.is_mounted_spawn,
       .formation_member = directive != nullptr && !sc.unit.ctx->force_single_soldier &&
                           !directive->damage_carrier,
       .phase = a.combat_visual.phase,
@@ -680,90 +648,66 @@ auto resolve_soldier_root_motion(const SoldierScope& sc,
       .hit_reacting = a.is_hit_reacting || reaction.swing_recoil_active,
       .reaction = a.hit_reaction_kind,
       .reaction_progress = a.hit_reaction_progress,
-      .reaction_intensity = reaction.hit_reaction_base_intensity,
-      .recoil_dir_x = recoil_dir_x,
-      .recoil_dir_z = recoil_dir_z,
-      .body_displaced_by_simulation =
-          directive == nullptr && !sc.unit.has_shared_formation_layout,
+      .reaction_intensity = a.hit_reaction_intensity,
+      .recoil_dir_x = recoil.x(),
+      .recoil_dir_z = recoil.y(),
       .simulation_owns_lunge = a.simulation_owns_root_motion,
       .seed = sc.layout.inst_seed,
   });
+  // The blade of a man in mid-blow is traced from his clip. He gives half as
+  // much, so that it still cuts where it is drawn. A man locked into a shell of
+  // shields does not give at all.
+  bool const in_his_own_blow = a.action_owns_the_body();
+  pose.give_degrees = QVector2D(motion.give_x_degrees, motion.give_z_degrees) *
+                          (in_his_own_blow ? 0.5F : 1.0F - a.defensive_layout_amount) +
+                      forward * a.gesture_bow;
+  if (in_his_own_blow || a.is_in_hold_mode) {
+    return pose;
+  }
+  pose.pitch_degrees = motion.pitch_degrees;
+  if (!a.simulation_owns_root_motion && !sc.unit.has_shared_formation_layout) {
+    pose.offset = QVector2D(motion.world_offset_x, motion.world_offset_z) +
+                  forward * motion.forward_offset;
+  }
+  return pose;
 }
 
-void apply_soldier_combat_root(const SoldierScope& sc,
+auto apply_soldier_combat_root(const SoldierScope& sc,
                                const SoldierPlacement& p,
                                const SoldierBasis& basis,
                                const SoldierPersistentState& persistent,
                                const SoldierReaction& reaction,
-                               DrawContext& inst_ctx) {
-  const AnimationInputs& a = reaction.anim;
-  float const time = sc.anim.time;
-  bool const persist = sc.formation.allow_animation_persistence;
-  Animation::CombatRootMotionSample root_motion =
-      resolve_soldier_root_motion(sc, p, basis, reaction);
-
+                               DrawContext& inst_ctx) -> QVector2D {
+  CombatRootPose pose = wanted_combat_root(sc, p, basis, reaction);
   if (persistent.animation != nullptr) {
-    constexpr float k_lunge_resume_seconds = 0.4F;
-    auto& root_state = *persistent.animation;
-    bool const reacting = a.is_hit_reacting || reaction.swing_recoil_active;
-    if (persist && reacting) {
-      root_state.last_reaction_time = time;
+    auto& last = persistent.animation->combat_root;
+    CombatRootMemory const now =
+        last ? follow_combat_root(*last, pose, sc.anim.time)
+             : CombatRootMemory{.time = sc.anim.time, .wanted = pose};
+    pose = now.shown();
+    if (sc.formation.allow_animation_persistence) {
+      last = now;
     }
-    if (!reacting && root_state.last_reaction_time >= 0.0F) {
-      float const resume = std::clamp(
-          (time - root_state.last_reaction_time) / k_lunge_resume_seconds, 0.0F, 1.0F);
-      root_motion.forward_offset *= resume;
-      root_motion.pitch_degrees *= resume;
-      root_motion.roll_degrees *= resume;
-    }
+  }
+  if (pose.offset.lengthSquared() > 1.0e-8F || std::abs(pose.pitch_degrees) > 0.01F) {
+    QVector3D const feet = RCP::model_world_origin(inst_ctx.model);
+    QMatrix4x4 root;
+    root.translate(feet + QVector3D(pose.offset.x(), 0.0F, pose.offset.y()));
+    root.rotate(pose.pitch_degrees, basis.right);
+    root.translate(-feet);
+    inst_ctx.model = root * inst_ctx.model;
   }
 
-  CombatRootSmoothingTarget root_target{};
-  root_target.time = time;
-  if (root_motion.active && !a.simulation_owns_root_motion &&
-      !sc.unit.has_shared_formation_layout) {
-    root_target.offset_x =
-        root_motion.world_offset_x + basis.forward.x() * root_motion.forward_offset;
-    root_target.offset_z =
-        root_motion.world_offset_z + basis.forward.z() * root_motion.forward_offset;
+  constexpr float k_least_bend_degrees = 0.05F;
+  if (pose.give_degrees.length() < k_least_bend_degrees) {
+    return {};
   }
-  if (root_motion.active) {
-    root_target.pitch_degrees = root_motion.pitch_degrees;
-    root_target.roll_degrees = root_motion.roll_degrees;
-  }
-
-  CombatRootSmoothingTarget root_applied = root_target;
-  if (persistent.animation != nullptr) {
-    if (persist) {
-      root_applied = smooth_combat_root(persistent.animation->combat_root, root_target);
-    } else {
-      CombatRootSmoothingState scratch = persistent.animation->combat_root;
-      root_applied = smooth_combat_root(scratch, root_target);
-    }
-  }
-  bool const squashing = root_motion.active && root_motion.squash > 0.001F;
-  bool const root_active = std::abs(root_applied.offset_x) > 1.0e-4F ||
-                           std::abs(root_applied.offset_z) > 1.0e-4F ||
-                           std::abs(root_applied.pitch_degrees) > 0.01F ||
-                           std::abs(root_applied.roll_degrees) > 0.01F || squashing;
-  if (!root_active) {
-    return;
-  }
-  QVector3D const root_origin = inst_ctx.model.map(QVector3D(0.0F, 0.0F, 0.0F));
-  QMatrix4x4 root;
-  root.translate(root_applied.offset_x, 0.0F, root_applied.offset_z);
-  root.translate(root_origin);
-  if (std::abs(root_applied.pitch_degrees) > 0.01F) {
-    root.rotate(root_applied.pitch_degrees, basis.right);
-  }
-  if (std::abs(root_applied.roll_degrees) > 0.01F) {
-    root.rotate(root_applied.roll_degrees, basis.forward);
-  }
-  if (squashing) {
-    root.scale(1.0F, 1.0F - root_motion.squash, 1.0F);
-  }
-  root.translate(-root_origin);
-  inst_ctx.model = root * inst_ctx.model;
+  QVector3D const give(pose.give_degrees.x(), 0.0F, pose.give_degrees.y());
+  auto const along = [&](int axis) {
+    return QVector3D::dotProduct(inst_ctx.model.column(axis).toVector3D().normalized(),
+                                 give);
+  };
+  return {along(0), along(2)};
 }
 
 auto select_soldier_animation(const SoldierScope& sc,
@@ -917,11 +861,10 @@ void advance_soldier_overlay(const SoldierScope& sc,
   }
   auto const& in = anim_ctx.inputs;
   bool const combat_pose = in.is_attacking || in.is_guarding || in.is_hit_reacting;
-  bool const owns_full_body = in.is_dying || in.is_dead || in.is_hit_reacting ||
-                              in.is_attacking || in.is_guarding ||
-                              in.is_exiting_guard || in.is_in_hold_mode ||
-                              Render::GL::in_defensive_shell(in) || dodging ||
-                              sc.animation.commander_jump.active;
+  bool const owns_full_body =
+      in.is_dying || in.is_dead || in.is_hit_reacting || in.is_attacking ||
+      in.is_guarding || in.is_exiting_guard || in.is_in_hold_mode ||
+      Render::GL::in_defensive_shell(in) || dodging || in.off_his_feet;
   auto const shown = RCP::advance_humanoid_overlay(
       target,
       persistent.animation->overlay,

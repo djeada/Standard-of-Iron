@@ -4,8 +4,10 @@
 #include <QVector3D>
 #include <QVector4D>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <fstream>
@@ -26,6 +28,7 @@
 #include "game/systems/nation_id.h"
 #include "game/units/spawn_type.h"
 #include "render/creature/archetype_registry.h"
+#include "render/creature/gpu/creature_mesh_library.h"
 #include "render/creature/humanoid/animation/animation_inputs.h"
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/humanoid/runtime/frame_control.h"
@@ -58,18 +61,44 @@ auto fnv1a(std::uint64_t hash, const void* data, std::size_t bytes) -> std::uint
 
 constexpr std::uint64_t k_fnv_offset = 0xcbf29ce484222325ULL;
 
+// The triangles whose corners all follow a single bone go first.
+struct RigidFirst {
+  std::vector<std::uint32_t> indices;
+  std::size_t rigid{0};
+};
+
+auto rigid_first(const Render::GL::RiggedMesh& mesh) -> RigidFirst {
+  const auto& vertices = mesh.get_vertices();
+  const auto& indices = mesh.get_indices();
+  RigidFirst sorted;
+  std::vector<std::uint32_t> blended;
+  for (std::size_t i = 0; i + 2U < indices.size(); i += 3U) {
+    const auto first = indices.begin() + static_cast<std::ptrdiff_t>(i);
+    const bool rigid = std::all_of(first, first + 3, [&](std::uint32_t index) {
+      return vertices[index].bone_weights ==
+             std::array<float, 4>{1.0F, 0.0F, 0.0F, 0.0F};
+    });
+    auto& to = rigid ? sorted.indices : blended;
+    to.insert(to.end(), first, first + 3);
+  }
+  sorted.rigid = sorted.indices.size();
+  sorted.indices.insert(sorted.indices.end(), blended.begin(), blended.end());
+  return sorted;
+}
+
 auto mesh_topology_hash(const Render::GL::RiggedMesh* mesh) -> std::uint64_t {
   if (mesh == nullptr) {
     return 0U;
   }
+  const RigidFirst sorted = rigid_first(*mesh);
   std::uint64_t hash = k_fnv_offset;
   const auto vertex_count = static_cast<std::uint64_t>(mesh->vertex_count());
   const auto index_count = static_cast<std::uint64_t>(mesh->index_count());
-  const auto rigid_count = static_cast<std::uint64_t>(mesh->rigid_index_count());
+  const auto rigid_count = static_cast<std::uint64_t>(sorted.rigid);
   hash = fnv1a(hash, &vertex_count, sizeof(vertex_count));
   hash = fnv1a(hash, &index_count, sizeof(index_count));
   hash = fnv1a(hash, &rigid_count, sizeof(rigid_count));
-  hash = fnv1a(hash, mesh->get_indices().data(), mesh->get_indices().size() * 4U);
+  hash = fnv1a(hash, sorted.indices.data(), sorted.indices.size() * 4U);
   return hash;
 }
 
@@ -145,11 +174,12 @@ public:
     ++mesh_calls;
   }
 
-  void record_rigged(const Render::GL::RiggedCreatureCmd& cmd) {
+  void record_rigged(const Render::GL::RiggedCreatureCmd& cmd,
+                     const Render::GL::RiggedMesh* mesh) {
     RiggedRecord record;
-    record.topology = mesh_topology_hash(cmd.mesh);
-    record.binding = mesh_binding_hash(cmd.mesh);
-    record.weights = mesh_weight_moments(cmd.mesh);
+    record.topology = mesh_topology_hash(mesh);
+    record.binding = mesh_binding_hash(mesh);
+    record.weights = mesh_weight_moments(mesh);
     record.bone_count = cmd.bone_count;
     record.role_color_count = cmd.role_color_count;
     record.color = cmd.color;
@@ -173,7 +203,12 @@ public:
     records.push_back(std::move(record));
   }
 
-  void rigged(const Render::GL::RiggedCreatureCmd& cmd) override { record_rigged(cmd); }
+  void rigged(const Render::GL::RiggedCreatureCmd& cmd) override {
+    if (cmd.worn != nullptr) {
+      record_rigged(cmd, cmd.worn);
+    }
+    record_rigged(cmd, cmd.mesh);
+  }
 
   void cylinder(
       const QVector3D&, const QVector3D&, float, const QVector3D&, float) override {}
@@ -632,8 +667,12 @@ auto tolerance_for(const std::string& kind) -> float {
 TEST(HumanoidGoldenParity, PipelineMatchesRecordedGolden) {
   ScopedFlatTerrain const terrain;
 
+  // As they come out of the game's own code, and not as they were packed.
+  auto& packed_meshes = Render::GL::CreatureMeshLibrary::instance();
+  packed_meshes.start_empty();
   std::ostringstream produced;
   write_golden(produced);
+  packed_meshes.clear();
 
   if (std::getenv("SOI_WRITE_HUMANOID_GOLDEN") != nullptr) {
     std::ofstream file(k_golden_path, std::ios::trunc);

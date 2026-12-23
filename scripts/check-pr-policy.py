@@ -44,6 +44,11 @@ CHECKS: tuple[Check, ...] = (
         "OpenGL stays in the renderer",
         "scripts/check-gl-confinement.py",
     ),
+    Check(
+        "render-state",
+        "Driver state goes through RenderState",
+        "scripts/check-render-state.py",
+    ),
     Check("render-layers", "Render layer order", "scripts/check-render-layers.py"),
     Check(
         "render-file-size",

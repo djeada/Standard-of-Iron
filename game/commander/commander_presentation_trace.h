@@ -10,7 +10,8 @@ enum class CommanderFramingState : std::uint8_t {
   Explore,
   Melee,
   DuelLock,
-  BowAim
+  BowAim,
+  Climb
 };
 
 struct CommanderCameraTrace {

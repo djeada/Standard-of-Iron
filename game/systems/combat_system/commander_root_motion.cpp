@@ -3,14 +3,12 @@
 #include <QVector3D>
 
 #include <algorithm>
-#include <cmath>
-#include <numbers>
+#include <limits>
 #include <optional>
 
 #include "../../core/world.h"
 #include "../../util/planar_math.h"
-#include "../combat_rules.h"
-#include "../duel_spacing.h"
+#include "../combat_actions/blow_step.h"
 #include "../navigation/pathfinding.h"
 #include "../navigation/walkability.h"
 #include "../rpg_combat_system/rpg_targeting.h"
@@ -20,136 +18,43 @@ namespace Game::Systems::Combat {
 
 namespace {
 
-auto authored_drive(float s) -> float {
-  s = std::clamp(s, 0.0F, 1.0F);
-  return s * (2.0F - s);
+namespace CA = Game::Systems::CombatActions;
+
+// A blow coming at the player has to be seen coming.
+constexpr float k_fastest_step_mps = 5.5F;
+
+[[nodiscard]] auto steps_into(const Engine::Core::Entity& striker,
+                              const CA::CombatActionDefinition& blow) -> bool {
+  auto const* commander = striker.get_component<Engine::Core::CommanderComponent>();
+  return commander != nullptr && !commander->fpv_controlled &&
+         commander->advanced_combat_enabled && blow.commander_only &&
+         blow.step != 0.0F && !striker.has_component<Engine::Core::StaggerComponent>();
 }
 
-constexpr float k_rts_commander_root_motion_max_speed = 5.5F;
-
-constexpr float k_rts_commander_lunge_clearance_per_scale = 0.70F;
-
-constexpr float k_rts_commander_assist_turn_degrees_per_second = 360.0F;
-
-struct RootMotionBody {
-  Engine::Core::TransformComponent* transform{nullptr};
-  const Engine::Core::MovementComponent* movement{nullptr};
-  float own_radius{0.45F};
-  float forward_x{0.0F};
-  float forward_z{1.0F};
-};
-
-[[nodiscard]] auto authored_step(
-    const Engine::Core::RpgCommanderActionComponent& action,
-    const Game::Systems::CombatActions::CombatActionDefinition& definition) -> float {
-  auto const& profile = definition.movement;
-  float const window = profile.end_normalized - profile.start_normalized;
-  float const s_prev =
-      (action.previous_normalized_action_time - profile.start_normalized) / window;
-  float const s_now =
-      (action.normalized_action_time - profile.start_normalized) / window;
-  float const elapsed = std::max(
-      0.0F,
-      (action.normalized_action_time - action.previous_normalized_action_time) *
-          std::max(0.001F, action.action_duration));
-  return std::min(std::abs(profile.distance) *
-                      (authored_drive(s_now) - authored_drive(s_prev)),
-                  k_rts_commander_root_motion_max_speed * elapsed);
-}
-
-[[nodiscard]] auto nearest_soldier(Engine::Core::Entity& target,
-                                   const Engine::Core::TransformComponent& from,
-                                   float& nearest_distance)
-    -> std::optional<Game::Systems::RpgCombat::SoldierTarget> {
-  std::optional<Game::Systems::RpgCombat::SoldierTarget> nearest;
-  nearest_distance = 0.0F;
-  for (auto const& soldier : Game::Systems::RpgCombat::live_soldier_targets(target)) {
-    float const distance = std::hypot(soldier.position.x() - from.position.x,
-                                      soldier.position.z() - from.position.z);
-    if (!nearest.has_value() || distance < nearest_distance) {
-      nearest = soldier;
-      nearest_distance = distance;
+[[nodiscard]] auto nearest_man(Engine::Core::Entity& target,
+                               const QVector3D& from) -> QVector3D {
+  QVector3D nearest = from;
+  float shortest = std::numeric_limits<float>::max();
+  for (auto const& man : Game::Systems::RpgCombat::live_soldier_targets(target)) {
+    float const distance =
+        planar_length(man.position.x() - from.x(), man.position.z() - from.z());
+    if (distance < shortest) {
+      shortest = distance;
+      nearest = man.position;
     }
   }
   return nearest;
 }
 
-void assist_turn_toward(RootMotionBody& body,
-                        const Game::Systems::CombatActions::CombatActionDefinition& def,
-                        float to_x,
-                        float to_z,
-                        float delta_time) {
-  float const facing = body.forward_x * to_x + body.forward_z * to_z;
-  float const cone = std::cos(def.target_assist.cone_degrees * 0.5F *
-                              std::numbers::pi_v<float> / 180.0F);
-  if (facing < cone) {
-    return;
-  }
-  auto& transform = *body.transform;
-  transform.rotation.y = Game::Systems::turn_yaw_toward(
-      transform.rotation.y,
-      Game::Systems::yaw_degrees_from_direction(to_x, to_z),
-      k_rts_commander_assist_turn_degrees_per_second * std::max(0.0F, delta_time));
-  transform.desired_yaw = transform.rotation.y;
-  float const yaw_rad = transform.rotation.y * std::numbers::pi_v<float> / 180.0F;
-  body.forward_x = std::sin(yaw_rad);
-  body.forward_z = std::cos(yaw_rad);
-}
-
-[[nodiscard]] auto
-lunge_stop_distance(const Engine::Core::Entity& entity,
-                    const Engine::Core::Entity& target,
-                    const Engine::Core::TransformComponent& transform,
-                    const RootMotionBody& body,
-                    float soldier_body_radius) -> float {
-  auto const* target_transform =
-      target.get_component<Engine::Core::TransformComponent>();
-  float const drawn_scales =
-      std::max(0.0F, transform.scale.x) +
-      (target_transform != nullptr ? std::max(0.0F, target_transform->scale.x)
-                                   : std::max(0.0F, transform.scale.x));
-  float stop_distance =
-      std::max(soldier_body_radius + body.own_radius + 0.16F,
-               drawn_scales * k_rts_commander_lunge_clearance_per_scale);
-  if (Game::Systems::DuelSpacing::is_duel_body(target)) {
-    stop_distance =
-        std::max(stop_distance,
-                 Game::Systems::DuelSpacing::standoff_between(entity, target).striking);
-  }
-  return stop_distance;
-}
-
-[[nodiscard]] auto allowed_step_toward_target(
-    Engine::Core::Entity& entity,
-    Engine::Core::Entity& target,
-    RootMotionBody& body,
-    const Game::Systems::CombatActions::CombatActionDefinition& definition,
-    float step,
-    float delta_time) -> float {
-  auto& transform = *body.transform;
-  float nearest_distance = 0.0F;
-  auto const nearest = nearest_soldier(target, transform, nearest_distance);
-  if (!nearest.has_value() || nearest_distance <= 0.001F) {
-    return step;
-  }
-  float const to_x = (nearest->position.x() - transform.position.x) / nearest_distance;
-  float const to_z = (nearest->position.z() - transform.position.z) / nearest_distance;
-  assist_turn_toward(body, definition, to_x, to_z, delta_time);
-  float const stop_distance =
-      lunge_stop_distance(entity, target, transform, body, nearest->body_radius);
-  float const contact_gap = nearest_distance - stop_distance;
-  return std::clamp(step, 0.0F, std::max(0.0F, contact_gap));
-}
-
-[[nodiscard]] auto can_stand_at(const RootMotionBody& body,
-                                const QVector3D& destination) -> bool {
+[[nodiscard]] auto can_stand_at(const Engine::Core::Entity& striker,
+                                const QVector3D& there) -> bool {
   Game::Systems::BodyProfile profile;
-  profile.radius = body.own_radius;
-  profile.passability =
-      body.movement != nullptr && body.movement->get_can_enter_forest()
-          ? Pathfinding::Passability::Light
-          : Pathfinding::Passability::Heavy;
-  return Game::Systems::Walkability::can_stand(destination, profile);
+  auto const* movement = striker.get_component<Engine::Core::MovementComponent>();
+  profile.radius = movement != nullptr ? movement->get_navigation_clearance() : 0.45F;
+  profile.passability = movement != nullptr && movement->get_can_enter_forest()
+                            ? Pathfinding::Passability::Light
+                            : Pathfinding::Passability::Heavy;
+  return Game::Systems::Walkability::can_stand(there, profile);
 }
 
 } // namespace
@@ -160,55 +65,36 @@ void apply_rts_commander_root_motion(
     const Engine::Core::RpgCommanderActionComponent& action,
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
     float delta_time) {
-  auto const& profile = definition.movement;
-  if (!action.action_running || profile.distance == 0.0F ||
-      profile.end_normalized <= profile.start_normalized) {
-    return;
-  }
-  auto const* commander = entity.get_component<Engine::Core::CommanderComponent>();
-  if (commander == nullptr || commander->fpv_controlled ||
-      !commander->advanced_combat_enabled || !definition.commander_only ||
-      entity.has_component<Engine::Core::StaggerComponent>()) {
-    return;
-  }
   auto* transform = entity.get_component<Engine::Core::TransformComponent>();
-  if (transform == nullptr) {
+  if (transform == nullptr || !steps_into(entity, definition) || delta_time <= 0.0F) {
     return;
   }
-  auto const* movement = entity.get_component<Engine::Core::MovementComponent>();
+  auto& stands = transform->position;
+  QVector3D const from(stands.x, stands.y, stands.z);
 
-  float const step = authored_step(action, definition);
-  if (step <= 1.0e-4F) {
-    return;
-  }
-
-  float const yaw = transform->rotation.y * std::numbers::pi_v<float> / 180.0F;
-  RootMotionBody body{
-      .transform = transform,
-      .movement = movement,
-      .own_radius = movement != nullptr ? movement->get_navigation_clearance() : 0.45F,
-      .forward_x = std::sin(yaw),
-      .forward_z = std::cos(yaw)};
-  bool const retreat = profile.distance < 0.0F;
-  float allowed = step;
+  bool const leaps_back = definition.step < 0.0F;
   auto* target = world.get_entity(action.active_target_id);
-  if (!retreat && target != nullptr && !is_building(target)) {
-    allowed =
-        allowed_step_toward_target(entity, *target, body, definition, step, delta_time);
-  }
-  if (allowed <= 1.0e-4F) {
+  auto const mark =
+      target != nullptr && !leaps_back && !is_building(target)
+          ? CA::mark_on(world, entity, *target, nearest_man(*target, from))
+          : std::nullopt;
+  float const length = std::min(
+      CA::step_into_blow(action, definition, mark ? mark->gap : CA::k_open_ground),
+      k_fastest_step_mps * delta_time);
+  auto const [x, z] = direction_from_yaw_degrees(transform->rotation.y);
+  QVector3D const step = QVector3D(x, 0.0F, z) * (leaps_back ? -length : length);
+  if (length <= 1.0e-4F || !can_stand_at(entity, from + step)) {
     return;
   }
-
-  float const travel = retreat ? -allowed : allowed;
-  QVector3D const destination(transform->position.x + body.forward_x * travel,
-                              transform->position.y,
-                              transform->position.z + body.forward_z * travel);
-  if (!can_stand_at(body, destination)) {
-    return;
+  stands.x += step.x();
+  stands.z += step.z();
+  // His own legs take him there, so they are told of it like any other step.
+  if (auto* facts = entity.get_component<Engine::Core::MovementFactsComponent>()) {
+    facts->motor.accepted_dx += step.x();
+    facts->motor.accepted_dz += step.z();
+    facts->motor.accepted_vx += step.x() / delta_time;
+    facts->motor.accepted_vz += step.z() / delta_time;
   }
-  transform->position.x = destination.x();
-  transform->position.z = destination.z();
 }
 
 } // namespace Game::Systems::Combat

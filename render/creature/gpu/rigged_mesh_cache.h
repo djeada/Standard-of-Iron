@@ -13,9 +13,9 @@
 #include <vector>
 
 #include "render/creature/gpu/rigged_mesh_bake.h"
-#include "render/creature/gpu/rigged_mesh_reduce.h"
 #include "render/creature/part_graph.h"
 #include "render/geom/instance_block.h"
+#include "render/geom/packed_pose.h"
 #include "render/geom/rigged_mesh.h"
 
 namespace Render::Creature {
@@ -31,6 +31,7 @@ struct RiggedSkinAtlas {
   std::uint32_t bone_count{0};
 
   std::shared_ptr<InstanceBlock> palette_block;
+  PoseRange palette_range{};
   std::size_t frame_stride_bytes{0};
 
   std::vector<std::shared_ptr<InstanceBlock>> retired_palette_blocks;
@@ -38,13 +39,14 @@ struct RiggedSkinAtlas {
 };
 
 struct RiggedMeshEntry {
+  // The body.
   std::shared_ptr<RiggedMesh> mesh;
-  std::vector<std::shared_ptr<RiggedMesh>> attachment_meshes;
-
-  ReducedMeshes reduced_mesh;
-  std::vector<ReducedMeshes> reduced_attachment_meshes;
-
-  float height{0.0F};
+  // What it wears and carries, if anything.
+  std::shared_ptr<RiggedMesh> worn;
+  // Both as one for when they are small on the screen, if the packs have that, and what
+  // it is called there.
+  std::shared_ptr<RiggedMesh> from_afar;
+  std::string far_figure_name;
 
   std::shared_ptr<RiggedSkinAtlas> skin_atlas;
   mutable std::uint64_t last_used_frame{0};
@@ -183,7 +185,7 @@ public:
     m_geometry.clear();
     m_base_meshes.clear();
     m_attachment_meshes.clear();
-    m_reduced_meshes.clear();
+    m_named_meshes.clear();
     m_has_pending_skin_ubo_uploads = false;
     m_residency.mesh_bytes = 0;
     m_residency.attachment_bytes = 0;
@@ -192,8 +194,10 @@ public:
 
   [[nodiscard]] auto size() const noexcept -> std::size_t { return m_entries.size(); }
 
-  [[nodiscard]] auto runtime_attachment_bakes() const noexcept -> std::uint64_t {
-    return m_runtime_attachment_bakes;
+  // How many meshes no pack had. A body or equipment is put together here then and
+  // drawn in full detail however small it is.
+  [[nodiscard]] auto meshes_not_in_packs() const noexcept -> std::uint64_t {
+    return m_meshes_not_in_packs;
   }
 
   void begin_frame();
@@ -208,17 +212,15 @@ public:
 
   auto evict_unused_over_budget() -> std::uint64_t;
 
-  template <typename Fn>
-  void for_each_named_attachment_mesh(Fn&& fn) const {
-    for (const auto& [pack_key, attachment_key] : m_attachment_pack_keys) {
-      const auto it = m_attachment_meshes.find(attachment_key);
-      if (it != m_attachment_meshes.end()) {
-        if (const auto mesh = it->second.lock()) {
-          fn(pack_key, *mesh);
-        }
-      }
-    }
-  }
+  // Every body and set of equipment there is, by the name it has in its pack, and with
+  // the species whose animations move it.
+  using NamedMeshVisitor = std::function<void(
+      const std::string& name, const RiggedMesh& mesh, std::uint32_t skin_species_id)>;
+  void for_each_named_mesh(const NamedMeshVisitor& visit) const;
+  // Everybody there is.
+  using EntryVisitor =
+      std::function<void(const Key& key, const RiggedMeshEntry& entry)>;
+  void for_each_entry(const EntryVisitor& visit) const;
 
 private:
   struct SkinAtlasKey {
@@ -292,16 +294,11 @@ private:
   // distinct buffer so eviction and residency count the actual allocations.
   struct Geometry {
     std::shared_ptr<RiggedMesh> mesh;
-    Render::Creature::CreatureLOD lod;
     bool attachment;
   };
   auto share_geometry(std::shared_ptr<RiggedMesh> mesh,
-                      Render::Creature::CreatureLOD lod,
                       bool attachment) -> std::shared_ptr<RiggedMesh>;
   std::unordered_multimap<std::size_t, Geometry> m_geometry;
-
-  auto reduced_copies(const std::shared_ptr<RiggedMesh>& mesh,
-                      Render::Creature::CreatureLOD lod) -> const ReducedMeshes&;
 
   std::unordered_map<Key, RiggedMeshEntry, KeyHash> m_entries;
   std::unordered_map<SkinAtlasKey, std::shared_ptr<RiggedSkinAtlas>, SkinAtlasKeyHash>
@@ -312,14 +309,16 @@ private:
       unordered_map<AttachmentMeshKey, std::weak_ptr<RiggedMesh>, AttachmentMeshKeyHash>
           m_attachment_meshes;
 
-  std::unordered_map<std::uint64_t, ReducedMeshes> m_reduced_meshes;
-
-  std::map<std::string, AttachmentMeshKey, std::less<>> m_attachment_pack_keys;
+  struct NamedMesh {
+    std::weak_ptr<RiggedMesh> mesh;
+    std::uint32_t skin_species_id{0};
+  };
+  std::map<std::string, NamedMesh, std::less<>> m_named_meshes;
 
   mutable FrameStats m_frame_stats;
   bool m_has_pending_skin_ubo_uploads{false};
   bool m_palette_blocks_enabled{false};
-  std::uint64_t m_runtime_attachment_bakes{0};
+  std::uint64_t m_meshes_not_in_packs{0};
   std::uint64_t m_frame_index{0};
   Residency m_residency;
 };

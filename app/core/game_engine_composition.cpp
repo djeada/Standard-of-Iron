@@ -195,10 +195,6 @@ void GameEngine::wire_view_models() {
           this,
           [this] { m_tutorial->notes().camera_used = true; });
   connect(m_commander_view_model.get(),
-          &App::ViewModels::CommanderViewModel::game_mode_changed,
-          this,
-          &GameEngine::apply_game_mode_render_policy);
-  connect(m_commander_view_model.get(),
           &App::ViewModels::CommanderViewModel::active_camera_requested,
           this,
           &GameEngine::set_active_camera);
@@ -248,7 +244,6 @@ void GameEngine::create_render_services() {
   m_commander_camera = std::make_unique<Render::GL::Camera>(*m_rts_camera);
   m_commander_camera->set_rts_constraints(false);
   set_active_camera(m_rts_camera.get());
-  apply_game_mode_render_policy();
   m_terrain_scene = std::move(rendering.terrain_scene);
   m_surface = std::move(rendering.surface);
   m_features = std::move(rendering.features);
@@ -257,6 +252,8 @@ void GameEngine::create_render_services() {
   m_boundary_fog = std::move(rendering.boundary_fog);
   m_ambient_fog = std::move(rendering.ambient_fog);
   m_rain = std::move(rendering.rain);
+  m_presenter.bind(
+      {.renderer = m_renderer.get(), .fog = m_fog.get(), .rain = m_rain.get()});
 
   RendererBootstrap::initialize_world_systems(*m_world);
 

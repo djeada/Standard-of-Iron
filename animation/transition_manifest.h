@@ -23,6 +23,8 @@ struct HumanoidTransitionInputs {
   bool to_hit_reaction{false};
   bool to_dying{false};
   bool to_working{false};
+  TraversalMove from_move{TraversalMove::None};
+  TraversalMove to_move{TraversalMove::None};
 };
 
 inline constexpr float k_humanoid_transition_min_seconds = 0.06F;
@@ -42,6 +44,11 @@ struct HumanoidTransitionTiming {
 
 [[nodiscard]] auto humanoid_transition_timing(
     const HumanoidTransitionInputs& inputs) noexcept -> HumanoidTransitionTiming;
+
+// Up a wall one move ends in the pose the next begins with. The hands and feet
+// that hold the stone stay where they are, so there is nothing to blend.
+[[nodiscard]] auto traversal_flows_on(TraversalMove from,
+                                      TraversalMove to) noexcept -> bool;
 
 struct ClipMixEntry {
   std::uint16_t clip{k_unmapped_clip};

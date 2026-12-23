@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 from frame_stats import analyze
-from workloads import ROOT, SCENARIOS, fixture, save
+from workloads import ROOT, SCENARIOS, STREETS, fixture, save
 
 
 def perf_command(mode, folder):
@@ -267,7 +267,9 @@ def run(args, folder, scenario):
     if not game.get("action_fixture", {"passed": True})["passed"]:
         raise ValueError(f"missing actions or coverage {game['action_fixture']}")
     if scenario.startswith("rpg_"):
-        expected = min(28, game["warmup_seconds"] + args.seconds) - 4
+        warmup = game["warmup_seconds"]
+        entered, left = (warmup, 1e9) if scenario in STREETS else (4, 28)
+        expected = min(left, warmup + args.seconds) - entered
         if (
             not summary["rpg_frames"]
             or summary["rpg_end_s"] - summary["rpg_start_s"] < expected - 1

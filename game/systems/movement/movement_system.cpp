@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -112,71 +111,63 @@ void MovementSystem::prepare_routes(Engine::Core::World& world) {
       m_obstruction_revision = revision;
 
       pathfinder->update_navigation_grid();
-      auto entities = world.collect_entities_with<Engine::Core::MovementComponent>();
-      repath_after_obstruction_release(world, entities);
+      repath_after_obstruction_release(world, *pathfinder);
     }
   }
 
   m_path_requests.process(world, &MovementSystem::apply_deferred_route);
 }
 
-void MovementSystem::repath_after_obstruction_release(
-    Engine::Core::World& world, const std::vector<Engine::Core::Entity*>& movers) {
-  auto* pathfinder = NavGrid::get_pathfinder();
-  auto const release = pathfinder != nullptr ? pathfinder->last_obstruction_release()
-                                             : Pathfinding::ObstructionRelease{};
-
+void MovementSystem::repath_after_obstruction_release(Engine::Core::World& world,
+                                                      const Pathfinding& pathfinder) {
   struct RepathCandidate {
     Engine::Core::EntityID entity_id{0};
-    QVector3D goal;
+    const Engine::Core::MovementComponent* movement{nullptr};
     float distance_to_release_sq{0.0F};
   };
 
+  auto const release = pathfinder.last_obstruction_release();
   std::vector<RepathCandidate> candidates;
-  for (auto* entity : movers) {
-    if (entity == nullptr ||
-        entity->has_component<Engine::Core::PendingRemovalComponent>()) {
+  for (auto [entity_id, movement, transform, unit] :
+       world.view<const Engine::Core::MovementComponent,
+                  const Engine::Core::TransformComponent,
+                  const Engine::Core::UnitComponent>()) {
+    if (unit.health <= 0 || !movement.get_has_target() ||
+        !movement.get_order_fell_short() ||
+        world.has<Engine::Core::PendingRemovalComponent>(entity_id)) {
       continue;
     }
-    auto const* unit = entity->get_component<Engine::Core::UnitComponent>();
-    auto const* movement = entity->get_component<Engine::Core::MovementComponent>();
-    auto const* transform = entity->get_component<Engine::Core::TransformComponent>();
-    if (unit == nullptr || unit->health <= 0 || movement == nullptr ||
-        transform == nullptr || !movement->get_has_target() ||
-        !movement->get_order_fell_short()) {
-      continue;
-    }
-    float const dx = transform->position.x - release.center.x();
-    float const dz = transform->position.z - release.center.z();
+    float const dx = transform.position.x - release.center.x();
+    float const dz = transform.position.z - release.center.z();
     candidates.push_back(
-        {.entity_id = entity->get_id(),
-         .goal = QVector3D(
-             movement->get_requested_goal_x(), 0.0F, movement->get_requested_goal_z()),
+        {.entity_id = entity_id,
+         .movement = &movement,
          .distance_to_release_sq = release.located ? (dx * dx) + (dz * dz) : 0.0F});
   }
 
-  std::size_t const repaths =
-      std::min(candidates.size(), PathRequestQueue::k_requests_per_tick);
-  std::partial_sort(candidates.begin(),
-                    candidates.begin() + static_cast<std::ptrdiff_t>(repaths),
-                    candidates.end(),
-                    [](const RepathCandidate& lhs, const RepathCandidate& rhs) {
-                      return std::tie(lhs.distance_to_release_sq, lhs.entity_id) <
-                             std::tie(rhs.distance_to_release_sq, rhs.entity_id);
-                    });
-  for (std::size_t index = 0; index < repaths; ++index) {
-    Assignment::retarget_unit(
-        world, candidates[index].entity_id, candidates[index].goal);
+  // The nearest go first, the others get their turn in the next ticks.
+  std::ranges::sort(candidates, {}, [](const RepathCandidate& candidate) {
+    return std::pair{candidate.distance_to_release_sq, candidate.entity_id};
+  });
+  for (auto const& [entity_id, movement, distance_sq] : candidates) {
+    m_path_requests.enqueue(entity_id,
+                            QVector3D(movement->get_requested_goal_x(),
+                                      0.0F,
+                                      movement->get_requested_goal_z()),
+                            movement->get_precise_arrival(),
+                            pathfinder.navigation_revision(),
+                            movement->get_order_sequence());
   }
 }
 
-void MovementSystem::apply_deferred_route(Engine::Core::TransformComponent& transform,
-                                          Engine::Core::MovementComponent& movement,
+void MovementSystem::apply_deferred_route(Engine::Core::World& world,
+                                          Engine::Core::EntityID entity_id,
                                           const QVector3D& target,
                                           bool precise_arrival) {
-  Assignment::assign_navigation_target(
-      NavGrid::get_pathfinder(), transform, movement, target);
-  movement.precise_arrival = precise_arrival;
+  Assignment::retarget_unit(world, entity_id, target);
+  if (auto* movement = world.try_get<Engine::Core::MovementComponent>(entity_id)) {
+    movement->precise_arrival = precise_arrival;
+  }
 }
 
 void MovementSystem::move_unit(Engine::Core::Entity* entity,
@@ -252,6 +243,7 @@ auto MovementSystem::access() const -> Engine::Core::SystemAccess {
                                      BuildingComponent,
                                      HitFeedbackComponent,
                                      CommanderComponent,
+                                     RpgEngagementComponent,
                                      GuardModeComponent,
                                      HoldModeComponent,
                                      ElephantComponent,

@@ -22,6 +22,7 @@
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/walkability.h"
 #include "scene/camera.h"
+#include "tests/support/houses.h"
 
 namespace {
 
@@ -153,8 +154,7 @@ TEST_F(CommanderSharedTraversalTest, LedByHandHeStandsWhereverAnOrderCouldSendHi
   auto* commander = spawn_commander(world, 0.0F, -6.0F);
   auto* commander_data = commander->get_component<Engine::Core::CommanderComponent>();
 
-  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
-  registry.register_building(9001U, "home", 0.0F, 0.0F, 2, 0.0F);
+  TestSupport::raise_gabled_house(9001U, 0.0F);
   Game::Systems::Walkability::refresh();
 
   commander_data->fpv_controlled = false;

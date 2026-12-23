@@ -1,4 +1,4 @@
-# zstd, for the baked creature caches (assets/creatures/*.bpat, *.bpsm, *.bprm).
+# zstd, for the baked creature caches (assets/creatures/*.bpat, *.bprm).
 #
 # Those caches are ~240 MB raw and ~38 MB at level 19, and they decompress in
 # about a tenth of a second, so every package ships them compressed.

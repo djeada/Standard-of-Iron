@@ -187,7 +187,7 @@ TEST(WeaponHandling, ShouldersStayOnTheTurningChestWithoutStretchingEitherArm) {
 TEST(WeaponHandling, BakedTraceFollowsTheEquippedMeshThroughEveryFrame) {
   namespace Weapon = Animation::Rig::IssueWeapon;
   auto const sword = Render::GL::sword_make_static_attachment({}, 0U);
-  auto const spear = Render::GL::spear_make_static_attachments({}, 0U);
+  auto const spear = Render::GL::spear_make_static_attachment({}, 0U);
   auto const hand = static_cast<std::size_t>(HumanoidBone::HandR);
   auto const bind_inverse = Render::Humanoid::humanoid_bind_palette()[hand].inverted();
   for (auto const profile : {BakeProfile::SwordReady, BakeProfile::SpearReady}) {
@@ -224,18 +224,20 @@ TEST(WeaponHandling, BakedTraceFollowsTheEquippedMeshThroughEveryFrame) {
           FAIL() << "Missing trace socket " << name;
         };
         if (is_spear) {
-          auto const butt = transform * spear[0].local_offset;
-          auto const head = transform * spear[2].local_offset;
-          check("spear_shaft_base_r", butt.map(QVector3D{}));
-          check("spear_shaft_tip_r", head.map(QVector3D{}));
-          check("spear_head_tip_r", head.map(QVector3D{0.0F, 1.0F, 0.0F}));
+          auto const held = transform * spear.local_offset;
+          check("spear_shaft_base_r",
+                held.map(QVector3D{0.0F, -Weapon::spear_butt_behind_grip, 0.0F}));
+          check("spear_shaft_tip_r",
+                held.map(QVector3D{0.0F, Weapon::spear_shaft_length, 0.0F}));
+          check("spear_head_tip_r",
+                held.map(QVector3D{0.0F, Weapon::spear_length, 0.0F}));
           if (carriage || clip.name.starts_with("attack_spear") ||
               clip.name.starts_with("rpg_spear")) {
             auto const lead = palette[static_cast<std::size_t>(HumanoidBone::HandL)]
                                   .column(3)
                                   .toVector3D();
             auto const between = lead - palette[hand].column(3).toVector3D();
-            auto const shaft = head.column(1).toVector3D().normalized();
+            auto const shaft = held.column(1).toVector3D().normalized();
             EXPECT_LT(QVector3D::crossProduct(between, shaft).length(), 0.035F);
             EXPECT_GT(QVector3D::dotProduct(between, shaft), 0.13F);
           }

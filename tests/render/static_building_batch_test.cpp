@@ -1,6 +1,7 @@
 #include <QMatrix4x4>
 #include <QVector3D>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -8,6 +9,8 @@
 #include <gtest/gtest.h>
 #include <memory>
 #include <span>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 #include "render/cache/static_building_batch.h"
@@ -15,15 +18,23 @@
 #include "render/frame/material_classification.h"
 #include "render/frame/render_archetype.h"
 #include "render/frame/unseen_submitter.h"
+#include "render/geom/packed_corner.h"
 #include "render/geom/primitives.h"
 
 namespace {
 
+using Render::GL::add_detail_levels;
 using Render::GL::build_merged_building_mesh;
 using Render::GL::BuildingInstanceGpu;
+using Render::GL::DetailLevel;
+using Render::GL::get_unit_cube;
+using Render::GL::get_unit_cylinder;
+using Render::GL::get_unit_sphere;
 using Render::GL::MergedBuildingMesh;
 using Render::GL::MergedBuildingVertex;
+using Render::GL::Mesh;
 using Render::GL::next_merged_mesh_id;
+using Render::GL::OcclusionEye;
 using Render::GL::RenderArchetype;
 using Render::GL::RenderArchetypeBuilder;
 using Render::GL::RenderArchetypeLod;
@@ -31,6 +42,8 @@ using Render::GL::RenderInstance;
 using Render::GL::StaticBatchDraw;
 using Render::GL::StaticBuildingBatch;
 using Render::GL::Texture;
+using Render::GL::unpack_color;
+using Render::GL::unpack_direction;
 
 auto fake_texture() -> Texture* {
   static int storage = 0;
@@ -78,9 +91,8 @@ TEST(MergedBuildingMesh, VertexAndIndexCountsSumTheMergedParts) {
   const auto* cube = Render::GL::get_unit_cube();
   EXPECT_EQ(merged.vertices.size(), 2U * cube->get_vertices().size());
   EXPECT_EQ(merged.indices.size(), 2U * cube->get_indices().size());
-  ASSERT_EQ(merged.ranges.size(), 1U);
-  EXPECT_EQ(merged.ranges[0].texture, nullptr);
-  EXPECT_EQ(merged.ranges[0].index_count, merged.indices.size());
+  ASSERT_EQ(merged.levels.count(), 1U);
+  EXPECT_EQ(merged.levels[0].index_count, merged.indices.size());
   ASSERT_EQ(merged.dynamic_draws.size(), 1U);
   EXPECT_FLOAT_EQ(merged.dynamic_draws.front()->alpha, 0.4F);
   for (std::size_t i = cube->get_indices().size(); i < merged.indices.size(); ++i) {
@@ -102,10 +114,10 @@ TEST(MergedBuildingMesh, PartsAreBakedIntoArchetypeSpace) {
     EXPECT_FLOAT_EQ(vertex.position[0], expected.x());
     EXPECT_FLOAT_EQ(vertex.position[1], expected.y());
     EXPECT_FLOAT_EQ(vertex.position[2], expected.z());
-    const QVector3D normal(vertex.normal[0], vertex.normal[1], vertex.normal[2]);
     const QVector3D source_normal(
         source[i].normal[0], source[i].normal[1], source[i].normal[2]);
-    EXPECT_GT(QVector3D::dotProduct(normal.normalized(), source_normal), 0.999F);
+    EXPECT_GT(QVector3D::dotProduct(unpack_direction(vertex.normal), source_normal),
+              0.999F);
   }
   EXPECT_NEAR(merged.bounds_center.y(), 1.0F, 1e-5F);
 }
@@ -124,23 +136,21 @@ TEST(MergedBuildingMesh, VerticesCarryPaletteSlotAndResolvedMaterials) {
   ASSERT_EQ(merged.vertices.size(), 4U * stride);
 
   const auto& classified = merged.vertices[0].material;
-  EXPECT_FLOAT_EQ(classified[0], -1.0F);
-  EXPECT_FLOAT_EQ(classified[1],
-                  static_cast<float>(Render::resolve_material_id(0, wood)));
-  EXPECT_FLOAT_EQ(classified[2],
-                  static_cast<float>(Render::resolve_material_id(
-                      0, Render::GL::unseen_surface_color(wood))));
-  EXPECT_FLOAT_EQ(classified[3], 0.0F);
+  EXPECT_EQ(classified[0], -1);
+  EXPECT_EQ(classified[1], Render::resolve_material_id(0, wood));
+  EXPECT_EQ(classified[2],
+            Render::resolve_material_id(0, Render::GL::unseen_surface_color(wood)));
+  EXPECT_EQ(classified[3], 0);
 
   const auto& fixed_material = merged.vertices[stride].material;
-  EXPECT_FLOAT_EQ(fixed_material[1], 3.0F);
-  EXPECT_FLOAT_EQ(fixed_material[2], 3.0F);
+  EXPECT_EQ(fixed_material[1], 3);
+  EXPECT_EQ(fixed_material[2], 3);
 
-  EXPECT_FLOAT_EQ(merged.vertices[2 * stride].material[0], 1.0F);
-  EXPECT_FLOAT_EQ(merged.vertices[3 * stride].material[0], -1.0F);
+  EXPECT_EQ(merged.vertices[2 * stride].material[0], 1);
+  EXPECT_EQ(merged.vertices[3 * stride].material[0], -1);
 }
 
-TEST(MergedBuildingMesh, TexturedPartsGroupIntoRanges) {
+TEST(MergedBuildingMesh, APartWithATextureOfItsOwnIsDrawnByItself) {
   RenderArchetypeBuilder builder("merged_textures");
   builder.add_box(QVector3D(), QVector3D(1.0F, 1.0F, 1.0F), {0.5F, 0.5F, 0.5F});
   builder.add_box(
@@ -150,13 +160,9 @@ TEST(MergedBuildingMesh, TexturedPartsGroupIntoRanges) {
   const MergedBuildingMesh merged =
       Render::GL::build_merged_building_mesh(full_slice(archetype));
 
-  ASSERT_EQ(merged.ranges.size(), 2U);
-  std::uint32_t total = 0;
-  for (const auto& range : merged.ranges) {
-    EXPECT_EQ(range.first_index, total);
-    total += range.index_count;
-  }
-  EXPECT_EQ(total, merged.indices.size());
+  EXPECT_EQ(merged.vertices.size(), 2U * cube_vertex_count());
+  ASSERT_EQ(merged.dynamic_draws.size(), 1U);
+  EXPECT_EQ(merged.dynamic_draws.front()->texture, fake_texture());
 }
 
 TEST(MergedBuildingMesh, AuthoredTimberCarriesItsGrainFrame) {
@@ -204,8 +210,7 @@ TEST(MergedBuildingMesh, AuthoredTimberCarriesItsGrainFrame) {
     ASSERT_GT(vertex.tex_coord[1], k_grain_frame_offset * 0.5F);
     EXPECT_NEAR(along_of(vertex), vertex.position[1] - 1.0F, 1.0e-3F)
         << "a tall plank's grain runs up its height";
-    const QVector3D normal =
-        QVector3D(vertex.normal[0], vertex.normal[1], vertex.normal[2]).normalized();
+    const QVector3D normal = unpack_direction(vertex.normal);
     if (std::abs(normal.y()) > 0.9F) {
       EXPECT_LE(vertex.tex_coord[0], -3.0F) << "top and bottom are end grain";
       EXPECT_GE(vertex.tex_coord[0], -4.0F);
@@ -218,8 +223,7 @@ TEST(MergedBuildingMesh, AuthoredTimberCarriesItsGrainFrame) {
   for (std::size_t i = cube.size(); i < cube.size() + cylinder_count; ++i) {
     const MergedBuildingVertex& vertex = merged.vertices[i];
     EXPECT_NEAR(along_of(vertex), vertex.position[1] - 1.0F, 1.0e-3F);
-    const QVector3D normal =
-        QVector3D(vertex.normal[0], vertex.normal[1], vertex.normal[2]).normalized();
+    const QVector3D normal = unpack_direction(vertex.normal);
     const float lower = std::abs(normal.y()) > 0.9F ? -4.0F : -2.0F;
     EXPECT_GE(vertex.tex_coord[0], lower);
     EXPECT_LE(vertex.tex_coord[0], lower + 1.0F);
@@ -241,13 +245,13 @@ struct DecodedPart {
 auto decode_like_building_merged_vert(const MergedBuildingVertex& vertex,
                                       const BuildingInstanceGpu& record)
     -> DecodedPart {
-  const int slot = static_cast<int>(vertex.material[0]);
+  const int slot = vertex.material[0];
   const bool unseen = record.state[1] > 0.5F;
   const float* palette = slot <= 0   ? record.palette0
                          : slot == 1 ? record.palette1
                          : slot == 2 ? record.palette2
                                      : record.palette3;
-  const int base = static_cast<int>(vertex.material[3]);
+  const int base = vertex.material[3];
   DecodedPart out;
   if (slot >= 0 && palette[3] >= 0.0F) {
     out.color = QVector3D(palette[0], palette[1], palette[2]);
@@ -256,11 +260,9 @@ auto decode_like_building_merged_vert(const MergedBuildingVertex& vertex,
       out.material_id += static_cast<int>(palette[3]);
     }
   } else {
-    const QVector3D fixed(
-        vertex.color_alpha[0], vertex.color_alpha[1], vertex.color_alpha[2]);
+    const QVector3D fixed = unpack_color(vertex.color);
     out.color = unseen ? Render::GL::unseen_surface_color(fixed) : fixed;
-    out.material_id =
-        static_cast<int>(unseen ? vertex.material[2] : vertex.material[1]);
+    out.material_id = unseen ? vertex.material[2] : vertex.material[1];
   }
   if (base < 10) {
     out.material_id += static_cast<int>(record.state[0]);
@@ -304,12 +306,111 @@ TEST(MergedBuildingMesh, DecodedVerticesMatchTheDynamicPathForEveryInstanceState
           const auto resolved = Render::GL::resolve_render_draw(instance, draws[part]);
           const DecodedPart decoded =
               decode_like_building_merged_vert(merged.vertices[part * stride], record);
-          EXPECT_NEAR(decoded.color.x(), resolved.color.x(), 1e-6F) << part;
-          EXPECT_NEAR(decoded.color.y(), resolved.color.y(), 1e-6F) << part;
-          EXPECT_NEAR(decoded.color.z(), resolved.color.z(), 1e-6F) << part;
+          // A screen has steps of 0.004.
+          EXPECT_NEAR(decoded.color.x(), resolved.color.x(), 2.0e-3F) << part;
+          EXPECT_NEAR(decoded.color.y(), resolved.color.y(), 2.0e-3F) << part;
+          EXPECT_NEAR(decoded.color.z(), resolved.color.z(), 2.0e-3F) << part;
           EXPECT_EQ(decoded.material_id,
                     Render::resolve_material_id(resolved.material_id, resolved.color))
               << "part " << part << " unseen " << unseen << " damage " << damage;
+        }
+      }
+    }
+  }
+}
+
+// Where the corners of every triangle of one version lie and which color they have.
+// Which way round a triangle is wound and which comes first does not matter, and those
+// without any area cannot be seen.
+using DrawnCorner = std::tuple<float, float, float, std::uint32_t>;
+using DrawnTriangle = std::array<DrawnCorner, 3>;
+
+auto drawn_triangles(const MergedBuildingMesh& mesh,
+                     const DetailLevel& level) -> std::vector<DrawnTriangle> {
+  std::vector<DrawnTriangle> triangles;
+  for (std::uint32_t i = 0; i + 2U < level.index_count; i += 3U) {
+    DrawnTriangle triangle;
+    std::array<QVector3D, 3> at;
+    for (std::uint32_t corner = 0; corner < 3U; ++corner) {
+      const MergedBuildingVertex& vertex =
+          mesh.vertices[mesh.indices[level.first_index + i + corner]];
+      at[corner] = {vertex.position[0], vertex.position[1], vertex.position[2]};
+      triangle[corner] = {at[corner].x(), at[corner].y(), at[corner].z(), vertex.color};
+    }
+    if (QVector3D::crossProduct(at[1] - at[0], at[2] - at[0]).length() < 1.0e-7F) {
+      continue;
+    }
+    std::sort(triangle.begin(), triangle.end());
+    triangles.push_back(triangle);
+  }
+  std::sort(triangles.begin(), triangles.end());
+  return triangles;
+}
+
+auto surface_of(const std::vector<DrawnTriangle>& triangles) -> float {
+  const auto place = [](const DrawnCorner& corner) {
+    return QVector3D(std::get<0>(corner), std::get<1>(corner), std::get<2>(corner));
+  };
+  float surface = 0.0F;
+  for (const DrawnTriangle& triangle : triangles) {
+    const QVector3D from = place(triangle[0]);
+    surface += 0.5F * QVector3D::crossProduct(place(triangle[1]) - from,
+                                              place(triangle[2]) - from)
+                          .length();
+  }
+  return surface;
+}
+
+// A floor, a row of columns, a jar and a roof.
+auto porch() -> MergedBuildingMesh {
+  RenderArchetypeBuilder builder("porch");
+  const auto put = [&](Mesh* mesh, QVector3D at, QVector3D size, QVector3D color) {
+    QMatrix4x4 local;
+    local.translate(at);
+    local.scale(size);
+    builder.add_mesh(mesh, local, color);
+  };
+  const QVector3D stone(0.8F, 0.8F, 0.75F);
+  const QVector3D clay(0.7F, 0.3F, 0.2F);
+  put(get_unit_cube(), {0.0F, 0.1F, 0.0F}, {8.0F, 0.2F, 3.0F}, stone);
+  for (int column = 0; column < 4; ++column) {
+    const float x = -3.0F + (2.0F * static_cast<float>(column));
+    put(get_unit_cylinder(20), {x, 1.6F, 1.2F}, {0.2F, 2.8F, 0.2F}, stone);
+  }
+  put(get_unit_sphere(12, 16), {2.0F, 0.5F, 0.0F}, {0.3F, 0.4F, 0.3F}, clay);
+  put(get_unit_cube(), {0.0F, 3.1F, 0.0F}, {8.4F, 0.2F, 3.4F}, clay);
+  const RenderArchetype archetype = std::move(builder).build();
+  return build_merged_building_mesh(
+      archetype.lods[static_cast<std::size_t>(RenderArchetypeLod::Full)]);
+}
+
+TEST(MergedBuildingMesh, CoarserVersionsLeaveTheWholeHouseAsItWas) {
+  MergedBuildingMesh house = porch();
+  const std::vector<DrawnTriangle> whole = drawn_triangles(house, house.levels[0]);
+  ASSERT_FALSE(whole.empty());
+
+  add_detail_levels(house);
+
+  ASSERT_GT(house.levels.count(), 1U);
+  EXPECT_TRUE(drawn_triangles(house, house.levels[0]) == whole);
+}
+
+TEST(MergedBuildingMesh, NoVersionReachesBeyondTheHouse) {
+  MergedBuildingMesh house = porch();
+  const float surface = surface_of(drawn_triangles(house, house.levels[0]));
+  add_detail_levels(house);
+
+  for (const DetailLevel& level : house.levels.all()) {
+    const std::vector<DrawnTriangle> drawn = drawn_triangles(house, level);
+    EXPECT_LT(surface_of(drawn), surface * 1.05F) << level.error;
+    const QVector3D reach = house.bounds_half_size +
+                            QVector3D(level.error, level.error, level.error) * 1.01F +
+                            QVector3D(1.0e-4F, 1.0e-4F, 1.0e-4F);
+    for (const DrawnTriangle& triangle : drawn) {
+      for (const auto& [x, y, z, color] : triangle) {
+        const QVector3D from_middle = QVector3D(x, y, z) - house.bounds_center;
+        for (int axis = 0; axis < 3; ++axis) {
+          ASSERT_LE(std::abs(from_middle[axis]), reach[axis]) << level.error;
         }
       }
     }
@@ -456,6 +557,35 @@ TEST(StaticBuildingBatch, GhostsDrawSeparatelyAfterTheOpaqueBuildings) {
   EXPECT_EQ(ghost.count, 1U);
   EXPECT_EQ(ghost.first, 2U);
   EXPECT_FLOAT_EQ(batch.instances()[ghost.first].state[2], 0.5F);
+}
+
+// What is painted first covers what stands behind it before that is painted at all.
+TEST(StaticBuildingBatch, WhatStandsNearestIsDrawnFirstAndGhostsLast) {
+  const RenderArchetype house = baked_two_part_archetype();
+  const RenderArchetype tower = baked_two_part_archetype();
+  const std::array<QVector3D, 1> palette{QVector3D(0.8F, 0.1F, 0.1F)};
+  StaticBuildingBatch batch;
+  const auto order_seen_from = [&](float x) {
+    batch.begin_frame();
+    EXPECT_TRUE(batch.place(instance_at(house, 60.0F, palette)));
+    EXPECT_TRUE(batch.place(instance_at(house, 20.0F, palette)));
+    EXPECT_TRUE(batch.place(instance_at(tower, 40.0F, palette)));
+    EXPECT_TRUE(batch.place(instance_at(tower, x, palette), 0.5F));
+    const OcclusionEye eye{.position = {x, 1.0F, 0.0F}};
+    batch.finish_frame({}, &eye);
+    std::vector<float> places;
+    for (const std::uint32_t index : batch.front_to_back()) {
+      const StaticBatchDraw& draw = batch.draws()[index];
+      for (std::uint32_t i = 0; i < draw.count; ++i) {
+        places.push_back(batch.instances()[draw.first + i].model_col0[3]);
+      }
+    }
+    return places;
+  };
+  EXPECT_EQ(order_seen_from(0.0F), (std::vector<float>{20.0F, 60.0F, 40.0F, 0.0F}))
+      << "a kind of building takes its turn when its nearest one does";
+  EXPECT_EQ(order_seen_from(100.0F), (std::vector<float>{60.0F, 20.0F, 40.0F, 100.0F}));
+  EXPECT_EQ(order_seen_from(41.0F), (std::vector<float>{40.0F, 60.0F, 20.0F, 41.0F}));
 }
 
 TEST(StaticBuildingBatch, UnseenSubmitterMarksForwardedInstances) {

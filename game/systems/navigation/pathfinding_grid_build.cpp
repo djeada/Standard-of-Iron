@@ -128,6 +128,13 @@ void Pathfinding::apply_gate_blocker_cells(int min_x, int max_x, int min_z, int 
   }
 }
 
+auto Pathfinding::gate_cells(const GateBlocker& gate) const -> CellRange {
+  return cells_covering((gate.min_x + gate.max_x) * 0.5F,
+                        (gate.min_z + gate.max_z) * 0.5F,
+                        (gate.max_x - gate.min_x) * 0.5F,
+                        (gate.max_z - gate.min_z) * 0.5F);
+}
+
 auto Pathfinding::closed_gate_cells(int min_x,
                                     int max_x,
                                     int min_z,
@@ -137,10 +144,7 @@ auto Pathfinding::closed_gate_cells(int min_x,
     return cells;
   }
   for (auto const& blocker : GateService::blockers()) {
-    auto const range = cells_covering((blocker.min_x + blocker.max_x) * 0.5F,
-                                      (blocker.min_z + blocker.max_z) * 0.5F,
-                                      (blocker.max_x - blocker.min_x) * 0.5F,
-                                      (blocker.max_z - blocker.min_z) * 0.5F);
+    auto const range = gate_cells(blocker);
     for (int grid_z = std::max(range.min_z, min_z);
          grid_z <= std::min(range.max_z, max_z);
          ++grid_z) {

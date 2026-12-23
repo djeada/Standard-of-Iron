@@ -10,11 +10,11 @@
 #include "game/map/visibility_service.h"
 #include "game/systems/owner_registry.h"
 #include "game/util/asset_text.h"
+#include "game/util/planar_math.h"
 
 namespace App::Core {
 
 using Game::Commander::k_radians_to_degrees;
-using Game::Commander::signed_angle_delta;
 
 namespace {
 
@@ -26,7 +26,7 @@ auto bearing_to(float from_x, float from_z, float to_x, float to_z, float view_y
     -> float {
   float const yaw_to = std::atan2(to_x - from_x, to_z - from_z) * k_radians_to_degrees;
 
-  return -signed_angle_delta(yaw_to, view_yaw);
+  return Game::Systems::signed_yaw_delta(yaw_to, view_yaw);
 }
 
 } // namespace

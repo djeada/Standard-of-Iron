@@ -20,6 +20,8 @@ class Entity;
 
 namespace Game::Systems {
 
+class Pathfinding;
+
 class MovementSystem : public Engine::Core::System {
 public:
   using MoveOptions = CommandService::MoveOptions;
@@ -41,8 +43,8 @@ private:
   friend class CommandService;
   friend class RouteFollowSystem;
 
-  static void apply_deferred_route(Engine::Core::TransformComponent& transform,
-                                   Engine::Core::MovementComponent& movement,
+  static void apply_deferred_route(Engine::Core::World& world,
+                                   Engine::Core::EntityID entity_id,
                                    const QVector3D& target,
                                    bool precise_arrival);
 
@@ -77,9 +79,8 @@ private:
 
   void prepare_routes(Engine::Core::World& world);
 
-  void
-  repath_after_obstruction_release(Engine::Core::World& world,
-                                   const std::vector<Engine::Core::Entity*>& movers);
+  void repath_after_obstruction_release(Engine::Core::World& world,
+                                        const Pathfinding& pathfinder);
 
   std::uint64_t m_obstruction_revision{0};
   DuelFootwork m_duel_footwork;

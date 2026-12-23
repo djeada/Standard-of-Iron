@@ -25,8 +25,12 @@ public:
 
   void cancel(Engine::Core::EntityID entity_id);
 
-  using ApplyRoute = void (*)(Engine::Core::TransformComponent& transform,
-                              Engine::Core::MovementComponent& movement,
+  [[nodiscard]] auto awaits(Engine::Core::EntityID entity_id) const -> bool {
+    return m_generations.contains(entity_id);
+  }
+
+  using ApplyRoute = void (*)(Engine::Core::World& world,
+                              Engine::Core::EntityID entity_id,
                               const QVector3D& target,
                               bool precise_arrival);
   void process(Engine::Core::World& world, ApplyRoute apply);

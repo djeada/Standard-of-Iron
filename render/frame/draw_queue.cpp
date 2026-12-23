@@ -77,14 +77,9 @@ auto DrawQueue::can_batch_mesh(std::size_t sorted_idx_a,
   }
   const auto& mesh_a = std::get<MeshCmdIndex>(a);
   const auto& mesh_b = std::get<MeshCmdIndex>(b);
-  const bool both_blend_batchable = mesh_a.blend_batchable && mesh_b.blend_batchable;
-  if (!both_blend_batchable &&
-      (mesh_a.alpha < k_opaque_threshold || mesh_b.alpha < k_opaque_threshold)) {
-    return false;
-  }
-  return mesh_a.mesh == mesh_b.mesh && mesh_a.shader == mesh_b.shader &&
-         mesh_a.texture == mesh_b.texture && mesh_a.material_id == mesh_b.material_id &&
-         mesh_a.blend_batchable == mesh_b.blend_batchable;
+  return transparency_bucket(mesh_a.alpha) == transparency_bucket(mesh_b.alpha) &&
+         mesh_a.mesh == mesh_b.mesh && mesh_a.shader == mesh_b.shader &&
+         mesh_a.texture == mesh_b.texture && mesh_a.material_id == mesh_b.material_id;
 }
 
 void DrawQueue::sort_entries(std::size_t start, std::size_t end) {
@@ -158,12 +153,9 @@ void DrawQueue::populate_sort_identity_prefix(const DrawCmd& cmd,
     identity.transparency_bucket = transparency_bucket(part.alpha);
     break;
   }
-  case DrawCmdType::RiggedCreature: {
-    const auto& rig = std::get<RiggedCreatureCmdIndex>(cmd);
+  case DrawCmdType::RiggedCreature:
     identity.pipeline = static_cast<std::uint8_t>(SortPipeline::RiggedCreature);
-    identity.transparency_bucket = transparency_bucket(rig.alpha);
     break;
-  }
   case DrawCmdType::Cylinder: {
     const auto& cylinder = std::get<CylinderCmdIndex>(cmd);
     identity.pipeline = static_cast<std::uint8_t>(SortPipeline::Cylinder);
@@ -209,21 +201,18 @@ auto DrawQueue::preserves_append_order(const DrawCmd& cmd) const -> bool {
   case DrawCmdType::TerrainScatter:
   case DrawCmdType::RainBatch:
   case DrawCmdType::TerrainSurface:
+  case DrawCmdType::TerrainFeature:
   case DrawCmdType::PrimitiveBatch:
   case DrawCmdType::FogBatch:
   case DrawCmdType::SelectionSmoke:
   case DrawCmdType::GroundMarker:
   case DrawCmdType::Grid:
   case DrawCmdType::EffectBatch:
+  case DrawCmdType::RiggedCreature:
     return true;
-  case DrawCmdType::TerrainFeature: {
-    const auto& feature = std::get<TerrainFeatureCmdIndex>(cmd);
-    return feature.kind != LinearFeatureKind::Shoreline || !feature.visibility.enabled;
-  }
   case DrawCmdType::Mesh:
   case DrawCmdType::Cylinder:
   case DrawCmdType::DrawPart:
-  case DrawCmdType::RiggedCreature:
   case DrawCmdType::ModeIndicator:
     return false;
   }
@@ -272,13 +261,6 @@ auto DrawQueue::compute_sort_entry(const DrawCmd& cmd,
                  static_cast<std::uint32_t>(mesh.material_id)};
     break;
   }
-  case DrawCmdType::TerrainScatter: {
-    const auto& deco = std::get<TerrainScatterCmdIndex>(cmd);
-    identity.material = pack_12(sort_id(deco.material));
-    identity.mesh = pack_16(sort_id(deco.instances));
-    resources = {ptr_value(deco.material), ptr_value(deco.instances), 0U, 0U};
-    break;
-  }
   case DrawCmdType::FogBatch: {
     const auto& fog = std::get<FogBatchCmdIndex>(cmd);
     identity.mesh = pack_16(sort_id(fog.instance_block != nullptr
@@ -288,22 +270,9 @@ auto DrawQueue::compute_sort_entry(const DrawCmd& cmd,
         ptr_value(fog.instance_block), ptr_value(fog.instances), fog.count, 0U};
     break;
   }
-  case DrawCmdType::TerrainSurface: {
-    const auto& chunk = std::get<TerrainSurfaceCmdIndex>(cmd);
-    identity.material = pack_12(chunk.sort_key);
-    identity.mesh = pack_16(sort_id(chunk.mesh));
-    identity.texture = pack_12(sort_id(chunk.material));
-    resources = {chunk.sort_key, ptr_value(chunk.mesh), ptr_value(chunk.material), 0U};
+  case DrawCmdType::TerrainSurface:
+    identity.material = pack_12(std::get<TerrainSurfaceCmdIndex>(cmd).sort_key);
     break;
-  }
-  case DrawCmdType::TerrainFeature: {
-    const auto& feature = std::get<TerrainFeatureCmdIndex>(cmd);
-    identity.mesh = pack_16(sort_id(feature.mesh));
-    identity.texture = pack_12(sort_id(feature.visibility.texture));
-    resources = {
-        ptr_value(feature.mesh), ptr_value(feature.visibility.texture), 0U, 0U};
-    break;
-  }
   case DrawCmdType::PrimitiveBatch: {
     const auto& prim = std::get<PrimitiveBatchCmdIndex>(cmd);
     identity.mesh = pack_16(static_cast<std::uint32_t>(std::min<std::size_t>(
@@ -323,18 +292,6 @@ auto DrawQueue::compute_sort_entry(const DrawCmd& cmd,
                  static_cast<std::uint32_t>(part.material_id)};
     break;
   }
-  case DrawCmdType::RiggedCreature: {
-    const auto& rig = std::get<RiggedCreatureCmdIndex>(cmd);
-    identity.material = pack_12(sort_id(rig.material));
-    identity.mesh = pack_16(sort_id(rig.mesh));
-    identity.texture = pack_12(sort_id(rig.texture));
-    identity.skeleton = pack_4(rig.bone_count);
-    resources = {ptr_value(rig.material),
-                 ptr_value(rig.mesh),
-                 ptr_value(rig.texture),
-                 rig.bone_count};
-    break;
-  }
   case DrawCmdType::EffectBatch: {
     const auto& effect = std::get<EffectBatchCmdIndex>(cmd);
     identity.material = pack_12(static_cast<std::uint32_t>(effect.kind));
@@ -345,6 +302,12 @@ auto DrawQueue::compute_sort_entry(const DrawCmd& cmd,
     identity.material = pack_12(static_cast<std::uint32_t>(mode.mode_type));
     break;
   }
+  // CreatureFrame finds out which of them one call can draw.
+  case DrawCmdType::RiggedCreature:
+  // These are drawn in the order they are handed over: a road under the junction it
+  // runs into, one piece of the same thing next to the other.
+  case DrawCmdType::TerrainFeature:
+  case DrawCmdType::TerrainScatter:
   case DrawCmdType::Grid:
   case DrawCmdType::GroundMarker:
   case DrawCmdType::SelectionSmoke:
@@ -396,28 +359,14 @@ void DrawQueue::build_prepared_batches() {
       }
       break;
     }
-    case DrawCmdType::RiggedCreature: {
-      // Equipment can share geometry across different animation atlases.
-      // An instanced draw binds only one resident block, though it can mix
-      // any number of streamed poses into the same run.
-      const auto& first = std::get<RiggedCreatureCmdIndex>(get_sorted(i));
-      const auto* resident =
-          first.palette_frames_resident ? first.palette_block : nullptr;
-      while (end < count && can_batch_rigged(i, end)) {
-        const auto& next = std::get<RiggedCreatureCmdIndex>(get_sorted(end));
-        if (next.palette_frames_resident) {
-          if (resident != nullptr && resident != next.palette_block) {
-            break;
-          }
-          resident = next.palette_block;
-        }
+    case DrawCmdType::RiggedCreature:
+      while (end < count && get_sorted(end).index() == RiggedCreatureCmdIndex) {
         ++end;
       }
       if (end - i > 1U) {
         kind = PreparedBatchKind::RiggedCreatureInstanced;
       }
       break;
-    }
     case DrawCmdType::GroundMarker:
       while (end < count && get_sorted(end).index() == GroundMarkerCmdIndex) {
         ++end;
@@ -471,10 +420,14 @@ void DrawQueue::build_prepared_batches() {
         ++end;
       }
       break;
+    case DrawCmdType::TerrainScatter:
+      while (end < count && can_batch_terrain_scatter(i, end)) {
+        ++end;
+      }
+      break;
     case DrawCmdType::Grid:
     case DrawCmdType::SelectionSmoke:
     case DrawCmdType::FogBatch:
-    case DrawCmdType::TerrainScatter:
     case DrawCmdType::RainBatch:
     case DrawCmdType::PrimitiveBatch:
       break;
@@ -507,24 +460,6 @@ auto DrawQueue::can_batch_draw_part(std::size_t sorted_idx_a,
          part_b.palette.empty();
 }
 
-auto DrawQueue::can_batch_rigged(std::size_t sorted_idx_a,
-                                 std::size_t sorted_idx_b) const -> bool {
-  if (sorted_idx_a >= m_items.size() || sorted_idx_b >= m_items.size()) {
-    return false;
-  }
-  const auto& a = get_sorted(sorted_idx_a);
-  const auto& b = get_sorted(sorted_idx_b);
-  if (a.index() != RiggedCreatureCmdIndex || b.index() != RiggedCreatureCmdIndex) {
-    return false;
-  }
-  const auto& rig_a = std::get<RiggedCreatureCmdIndex>(a);
-  const auto& rig_b = std::get<RiggedCreatureCmdIndex>(b);
-
-  return rig_a.mesh != nullptr && rig_a.texture == nullptr &&
-         rig_b.texture == nullptr && rig_a.mesh == rig_b.mesh &&
-         rig_a.material == rig_b.material && rig_a.bone_count == rig_b.bone_count;
-}
-
 auto DrawQueue::can_batch_terrain_surface(std::size_t sorted_idx_a,
                                           std::size_t sorted_idx_b) const -> bool {
   if (sorted_idx_a >= m_items.size() || sorted_idx_b >= m_items.size()) {
@@ -538,10 +473,8 @@ auto DrawQueue::can_batch_terrain_surface(std::size_t sorted_idx_a,
   const auto& surface_a = std::get<TerrainSurfaceCmdIndex>(a);
   const auto& surface_b = std::get<TerrainSurfaceCmdIndex>(b);
   return surface_a.mesh != nullptr && surface_b.mesh != nullptr &&
-         surface_a.params.is_ground_plane == surface_b.params.is_ground_plane &&
          surface_a.depth_write == surface_b.depth_write &&
-         surface_a.wireframe == surface_b.wireframe &&
-         surface_a.depth_bias == surface_b.depth_bias;
+         surface_a.wireframe == surface_b.wireframe;
 }
 
 auto DrawQueue::can_batch_terrain_feature(std::size_t sorted_idx_a,
@@ -565,6 +498,13 @@ auto DrawQueue::can_batch_terrain_feature(std::size_t sorted_idx_a,
          feature_a.visibility.tile_size == feature_b.visibility.tile_size &&
          feature_a.visibility.explored_alpha == feature_b.visibility.explored_alpha &&
          feature_a.visibility.enabled == feature_b.visibility.enabled;
+}
+
+auto DrawQueue::can_batch_terrain_scatter(std::size_t sorted_idx_a,
+                                          std::size_t sorted_idx_b) const -> bool {
+  const auto* const a = std::get_if<TerrainScatterCmd>(&get_sorted(sorted_idx_a));
+  const auto* const b = std::get_if<TerrainScatterCmd>(&get_sorted(sorted_idx_b));
+  return a != nullptr && b != nullptr && a->looks_like(*b);
 }
 
 auto DrawQueue::sort_id(const void* ptr) noexcept -> std::uint32_t {

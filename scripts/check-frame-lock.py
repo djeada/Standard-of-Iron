@@ -54,6 +54,13 @@ So every engine member named in a render-thread function must appear in
 `RENDER_THREAD_MEMBERS` with the reason it is safe, `m_world` may only hand over
 the snapshot.
 
+The same line holds in the other direction: the simulation never calls the renderer,
+the fog or the rain. A call from a tick lands in the middle of a frame that is being
+drawn, and the camera set that way gave every eighteenth picture the wrong shape: the
+screen wobbled on every machine and every preset. What the picture needs goes into
+`PresentationFrame`, and `BattlefieldPresenter` applies the whole of it before each one.
+Only the loaders, which run while nothing is drawn, set the renderer up themselves.
+
 To exempt a body that is genuinely safe, put a reason on it:
 
     // frame-lock-exempt: reads an atomic snapshot published by the GUI thread
@@ -279,14 +286,12 @@ RENDER_THREAD_SOURCE = "app/core/game_engine.cpp"
 RENDER_THREAD_FUNCTIONS = (
     "render",
     "render_effects_pass",
-    "apply_presentation_camera",
     "prewarm_overlay_gpu_resources",
 )
 
 RENDER_THREAD_MEMBERS = {
     "m_renderer": "owned by the render thread",
-    "m_render_camera": "render-thread copy of the published camera",
-    "m_drawn_selected_ids": "owned by the render thread",
+    "m_presenter": "owned by the render thread",
     "m_presentation_frame": "atomic shared_ptr to an immutable frame",
     "m_world": "checked separately: only hands over the render snapshot",
     "m_session": "binds the WorldView; add no new service to it without synchronising it",
@@ -295,7 +300,6 @@ RENDER_THREAD_MEMBERS = {
     "m_surface": "terrain meshes, rebuilt only while loading",
     "m_features": "terrain meshes, rebuilt only while loading",
     "m_loading_overlay": "load handshake designed for both threads",
-    "m_viewport": "pixel size written by the render thread",
     "m_runtime": "loading flag, stable while frames are drawn",
 }
 
@@ -339,6 +343,40 @@ def check_render_thread(root: Path) -> list[str]:
     return findings
 
 
+RENDERER_WRITERS = (
+    ("app/core/battlefield_presenter.cpp", "applies a PresentationFrame"),
+    ("app/session/", "loads a match while nothing is drawn"),
+    ("app/persistence/", "restores a match while nothing is drawn"),
+)
+
+RENDERER_WRITE = re.compile(
+    r"\b(?:m_)?(?:renderer|fog|rain|boundary_fog|ambient_fog)(?:\.get\(\))?"
+    r"\s*(?:->|\.)\s*"
+    r"((?:set|clear|configure|update|advance|present|begin|end|pause|resume)\w*)"
+    r"\s*\("
+)
+
+
+def check_renderer_writes(root: Path) -> list[str]:
+    findings: list[str] = []
+    for source in sorted((root / "app").rglob("*.cpp")):
+        relative = source.relative_to(root).as_posix()
+        if any(relative.startswith(path) for path, _ in RENDERER_WRITERS):
+            continue
+        text = source.read_text(errors="ignore")
+        if relative == RENDER_THREAD_SOURCE:
+            for name in RENDER_THREAD_FUNCTIONS:
+                for body, _ in definitions(text, name):
+                    text = text.replace(body, re.sub(r"[^\n]", " ", body))
+        for call in RENDERER_WRITE.finditer(text):
+            line = text.count("\n", 0, call.start()) + 1
+            findings.append(
+                f"{relative}:{line}: {call.group(1)}() changes the renderer from "
+                "outside the render thread; publish the value in PresentationFrame"
+            )
+    return findings
+
+
 def main() -> int:
     root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
     render_findings = check_render_thread(root)
@@ -350,6 +388,12 @@ def main() -> int:
             f"\n{len(render_findings)} unsafe render-thread read(s). The render "
             "thread holds no frame lock."
         )
+        return 1
+    write_findings = check_renderer_writes(root)
+    if write_findings:
+        print("The renderer is changed while it may be drawing:\n")
+        for finding in write_findings:
+            print(f"  {finding}")
         return 1
     timer_findings = check_timer_paths(root)
     if timer_findings:
@@ -377,6 +421,7 @@ def main() -> int:
     print(
         "✓ The render thread reads only snapshots, published frames and its own state"
     )
+    print("✓ Only the presenter and the loaders change the renderer")
     return 0
 
 

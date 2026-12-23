@@ -3,6 +3,7 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -10,9 +11,12 @@
 #include "game/audio/cue_ids.h"
 #include "game/commander/commander_entity_access.h"
 #include "game/commander/commander_heading.h"
+#include "game/commander/commander_locomotion.h"
 #include "game/commander/commander_primary_scan.h"
 #include "game/commander/commander_targeting.h"
+#include "game/core/commander_ability.h"
 #include "game/core/component_gameplay.h"
+#include "game/core/fighter_cue.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
 #include "game/systems/combat_system/damage_application.h"
@@ -23,16 +27,19 @@
 #include "game/systems/rpg_combat_system/rpg_commander_damage.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 #include "game/units/spawn_type.h"
+#include "game/util/planar_math.h"
 
 namespace Game::Commander {
 namespace {
 
 constexpr float k_bash_range = 2.5F;
 constexpr float k_bash_stagger_duration = 0.5F;
-constexpr float k_bash_cooldown = 3.0F;
 constexpr float k_bash_punish_window = 0.75F;
+// The step he puts behind the shield, and how it goes through the lens.
+constexpr float k_bash_step = 0.35F;
+constexpr float k_bash_step_seconds = 0.12F;
+constexpr float k_bash_camera_push = 1.4F;
 
-constexpr float k_rush_cooldown = 4.5F;
 constexpr float k_rush_max_range = 8.0F;
 constexpr float k_rush_stop_distance = 1.35F;
 constexpr float k_rush_default_distance = 3.6F;
@@ -44,7 +51,6 @@ constexpr float k_rush_launch_speed = 8.0F;
 constexpr float k_rush_average_speed = 9.0F;
 constexpr float k_rush_min_duration = 0.12F;
 
-constexpr float k_second_wind_cooldown = 8.0F;
 constexpr float k_second_wind_posture_restore = 55.0F;
 constexpr float k_second_wind_stamina_restore = 35.0F;
 constexpr float k_second_wind_guard_window = 0.35F;
@@ -53,15 +59,14 @@ auto rush_target(const CommanderAbilityContext& context,
                  const QVector3D& origin,
                  const QVector3D& forward)
     -> std::optional<Game::Systems::RpgCombat::SoldierTarget> {
-  PrimaryScan const scan{*context.world,
-                         context.commander,
-                         context.local_owner_id,
+  PrimaryScan const scan{context.world,
+                         &context.body.entity,
+                         context.owner,
                          origin,
                          forward,
                          k_rush_max_range};
-  if (auto const* focus = context.targeting;
-      focus != nullptr && focus->locked_id() != 0) {
-    return scan.choose_sample(focus->locked_id(), focus->locked_slot(), 0.0F, true);
+  if (auto const& focus = context.targeting; focus.locked_id() != 0) {
+    return scan.choose_sample(focus.locked_id(), focus.locked_slot(), 0.0F, true);
   }
   // With no lock a rush goes where the player is looking. Assist only
   // against a fighter nearly in line with the charge.
@@ -69,175 +74,177 @@ auto rush_target(const CommanderAbilityContext& context,
 }
 
 auto rush_progress(float phase) -> float {
-  // Start at speed, push off and come to rest at contact. Integrating a
-  // distance curve keeps the same reach at different simulation rates.
-  return phase + phase * phase * (1.0F - phase);
+  // He sets off as fast as he runs, pushes and comes to rest at contact. Integrating
+  // a distance curve keeps the same reach at different simulation rates.
+  constexpr float k_set_off = 0.6F;
+  float const left = 1.0F - phase;
+  return (k_set_off * phase * left * left) + (phase * phase * (3.0F - 2.0F * phase));
 }
 
-void open_punish_window(Engine::Core::Entity& entity, float duration) {
-  if (auto* commander = entity.get_component<Engine::Core::CommanderComponent>()) {
+auto looking(float view_yaw) -> QVector3D {
+  auto const [x, z] = Game::Systems::direction_from_yaw_degrees(view_yaw);
+  return {x, 0.0F, z};
+}
+
+auto on_the_level(const QVector3D& way) -> QVector3D {
+  return {way.x(), 0.0F, way.z()};
+}
+
+// Thrown back from where the commander stands, and open to a blow.
+void knock_back(const Game::Systems::RpgCombat::SoldierTarget& target,
+                const QVector3D& from,
+                float stagger_seconds,
+                float punish_seconds) {
+  auto const way = on_the_level(target.position - from).normalized();
+  if (auto* feedback =
+          Engine::Core::get_or_add_component<Engine::Core::HitFeedbackComponent>(
+              target.entity)) {
+    feedback->hit_direction_x = way.x();
+    feedback->hit_direction_z = way.z();
+  }
+  Game::Systems::Combat::add_or_extend_stagger(
+      target.entity, stagger_seconds, Engine::Core::StaggerTier::Knockback);
+  if (auto* commander =
+          target.entity->get_component<Engine::Core::CommanderComponent>()) {
     commander->punish_window_remaining =
-        std::max(commander->punish_window_remaining, duration);
+        std::max(commander->punish_window_remaining, punish_seconds);
   }
 }
-
-auto is_idle_for_ability(const Engine::Core::Entity& commander) -> bool {
-  auto const* combat_state =
-      commander.get_component<Engine::Core::CombatStateComponent>();
-  return combat_state == nullptr ||
-         combat_state->animation_state == Engine::Core::CombatAnimationState::Idle;
-}
-
-constexpr const char* k_special_action = "commander.special_action";
-constexpr const char* k_vanguard_rush_action = "commander.ability_vanguard_rush";
-constexpr const char* k_second_wind_action = "commander.ability_second_wind";
 
 } // namespace
 
 void CommanderAbilities::refuse(const char* action, int owner) {
-  publish_cue(owner, Game::Audio::Cue::k_combat_ability_refused);
+  Engine::Core::EventManager::instance().publish(Engine::Core::AudioCueEvent::for_owner(
+      owner, Game::Audio::Cue::k_combat_ability_refused));
   m_last_refusal.action = action;
   ++m_last_refusal.sequence;
 }
 
-void CommanderAbilities::activate(const CommanderAbilityRequest& request,
-                                  const CommanderAbilityContext& context) {
-  if (context.world == nullptr || context.commander == nullptr) {
-    return;
+auto CommanderAbilities::activate(const CommanderAbilityRequest& request,
+                                  const CommanderAbilityContext& context)
+    -> CommanderAbilityOutcome {
+  namespace Cue = Game::Audio::Cue;
+  struct Entry {
+    bool CommanderAbilityRequest::*asked;
+    const Engine::Core::CommanderAbility& ability;
+    Deed (CommanderAbilities::*act)(const CommanderAbilityContext&);
+    const char* action;
+    decltype(Cue::k_combat_shield_bash) cue;
+  };
+  static const std::array k_entries{Entry{&CommanderAbilityRequest::shield_bash,
+                                          Engine::Core::k_shield_bash,
+                                          &CommanderAbilities::shield_bash,
+                                          "commander.special_action",
+                                          Cue::k_combat_shield_bash},
+                                    Entry{&CommanderAbilityRequest::vanguard_rush,
+                                          Engine::Core::k_vanguard_rush,
+                                          &CommanderAbilities::vanguard_rush,
+                                          "commander.ability_vanguard_rush",
+                                          Cue::k_combat_vanguard_rush},
+                                    Entry{&CommanderAbilityRequest::second_wind,
+                                          Engine::Core::k_second_wind,
+                                          &CommanderAbilities::second_wind,
+                                          "commander.ability_second_wind",
+                                          Cue::k_combat_second_wind}};
+
+  CommanderAbilityOutcome outcome;
+  auto* commander = context.body.commander_data;
+  for (auto const& entry : k_entries) {
+    if (commander == nullptr || !(request.*entry.asked)) {
+      continue;
+    }
+    float const wait =
+        std::max(context.busy_seconds, commander->*entry.ability.rest_left);
+    if (worth_waiting_for(wait)) {
+      outcome.waiting.*entry.asked = true;
+      continue;
+    }
+    auto const push = wait > 0.0F ? Deed{} : (this->*entry.act)(context);
+    if (!push) {
+      refuse(entry.action, context.owner);
+      continue;
+    }
+    outcome.camera_push += *push;
+    entry.ability.spend(*commander);
+    publish_cue(context.body.entity, entry.cue);
   }
-  if (request.shield_bash) {
-    try_shield_bash(context);
-  }
-  if (request.vanguard_rush) {
-    try_vanguard_rush(context);
-  }
-  if (request.second_wind) {
-    try_second_wind(context);
-  }
+  return outcome;
 }
 
-auto CommanderAbilities::try_shield_bash(const CommanderAbilityContext& context)
-    -> bool {
-  auto& world = *context.world;
-  auto& commander = *context.commander;
-
-  auto* guard = commander.get_component<Engine::Core::CommanderGuardComponent>();
-  auto* cmd_comp = commander.get_component<Engine::Core::CommanderComponent>();
-  if (guard == nullptr || !guard->active || cmd_comp == nullptr ||
-      cmd_comp->shield_bash_cooldown_remaining > 0.0F || context.airborne ||
-      rushing()) {
-    refuse(k_special_action, context.local_owner_id);
-    return false;
+auto CommanderAbilities::shield_bash(const CommanderAbilityContext& context) -> Deed {
+  auto& world = context.world;
+  auto& commander = context.body.entity;
+  auto const* guard = commander.get_component<Engine::Core::CommanderGuardComponent>();
+  if (guard == nullptr || !guard->active) {
+    return std::nullopt;
   }
 
-  auto* transform = commander.get_component<Engine::Core::TransformComponent>();
-  if (transform == nullptr) {
-    return false;
-  }
-
-  const QVector3D cmd_pos(
-      transform->position.x, transform->position.y, transform->position.z);
-  float const yaw = context.view_yaw * k_degrees_to_radians;
-  PrimaryScan const scan{world,
-                         &commander,
-                         context.local_owner_id,
-                         cmd_pos,
-                         QVector3D(std::sin(yaw), 0.0F, std::cos(yaw)),
-                         k_bash_range};
+  QVector3D const stands = position_of(context.body.transform);
+  QVector3D const way = looking(context.view_yaw);
+  PrimaryScan const scan{world, &commander, context.owner, stands, way, k_bash_range};
   auto& spatial = world.spatial_index();
   spatial.refresh(world);
   std::vector<Engine::Core::EntityID> candidates;
-  spatial.for_each_in_radius(cmd_pos.x(),
-                             cmd_pos.z(),
+  spatial.for_each_in_radius(stands.x(),
+                             stands.z(),
                              k_bash_range + k_formation_reach,
                              [&](const Engine::Core::WorldSpatialIndex::Entry& entry) {
                                if (entry.id != context.commander_id) {
                                  candidates.push_back(entry.id);
                                }
                              });
+  float room = k_bash_step + k_rush_stop_distance;
+  bool struck = false;
   for (auto const id : candidates) {
     auto const target = scan.choose_sample(id, CommanderTargeting::k_no_slot, 0.0F);
-    if (!target || (target->position - cmd_pos).length() > k_bash_range) {
+    float const distance = target ? (target->position - stands).length() : 0.0F;
+    if (!target || distance > k_bash_range) {
       continue;
     }
-    Game::Systems::Combat::add_or_extend_stagger(
-        target->entity,
-        k_bash_stagger_duration,
-        Engine::Core::StaggerTier::HeavyStagger);
-    open_punish_window(*target->entity, k_bash_punish_window);
+    knock_back(*target, stands, k_bash_stagger_duration, k_bash_punish_window);
+    room = std::min(room, distance);
+    struck = true;
   }
-
-  cmd_comp->shield_bash_cooldown_remaining = k_bash_cooldown;
-  publish_cue(commander, Game::Audio::Cue::k_combat_shield_bash);
-  return true;
+  m_rush = {.travel = way * std::max(0.0F, room - k_rush_stop_distance),
+            .duration = k_bash_step_seconds};
+  return struck ? way * k_bash_camera_push : QVector3D();
 }
 
-auto CommanderAbilities::try_vanguard_rush(const CommanderAbilityContext& context)
-    -> bool {
-  auto& commander = *context.commander;
+auto CommanderAbilities::vanguard_rush(const CommanderAbilityContext& context) -> Deed {
+  auto& commander = context.body.entity;
+  auto* data = context.body.commander_data;
+  QVector3D const start = position_of(context.body.transform);
+  QVector3D way = looking(context.view_yaw);
 
-  auto* cmd_comp = commander.get_component<Engine::Core::CommanderComponent>();
-  if (cmd_comp == nullptr || cmd_comp->vanguard_rush_cooldown_remaining > 0.0F ||
-      context.dodging || context.airborne) {
-    refuse(k_vanguard_rush_action, context.local_owner_id);
-    return false;
-  }
-
-  auto* transform = commander.get_component<Engine::Core::TransformComponent>();
-  auto* unit = commander.get_component<Engine::Core::UnitComponent>();
-  auto* movement = commander.get_component<Engine::Core::MovementComponent>();
-  if (transform == nullptr || unit == nullptr) {
-    return false;
-  }
-  auto const* stagger = commander.get_component<Engine::Core::StaggerComponent>();
-  if (rushing() || !is_idle_for_ability(commander) ||
-      (stagger != nullptr && stagger->remaining > 0.0F)) {
-    refuse(k_vanguard_rush_action, context.local_owner_id);
-    return false;
-  }
-
-  const QVector3D start(
-      transform->position.x, transform->position.y, transform->position.z);
-  const float yaw_rad = context.view_yaw * k_degrees_to_radians;
-  QVector3D rush_direction(std::sin(yaw_rad), 0.0F, std::cos(yaw_rad));
-  float rush_distance = k_rush_default_distance;
-
-  if (Game::Units::is_cavalry(unit->spawn_type) && movement != nullptr) {
-    movement->set_manual_velocity(rush_direction.x() * k_rush_launch_speed,
-                                  rush_direction.z() * k_rush_launch_speed);
+  if (Game::Units::is_cavalry(context.body.unit.spawn_type) &&
+      context.body.movement != nullptr) {
+    context.body.movement->set_manual_velocity(way.x() * k_rush_launch_speed,
+                                               way.z() * k_rush_launch_speed);
     if (!Game::Systems::Combat::request_mounted_charge(
             commander, Engine::Core::MountedChargeIntentSource::Player)) {
-      return false;
+      return std::nullopt;
     }
-    cmd_comp->break_combo();
-    cmd_comp->vanguard_rush_cooldown_remaining = k_rush_cooldown;
-    publish_cue(commander, Game::Audio::Cue::k_combat_vanguard_rush);
-    return true;
+    data->break_combo();
+    return QVector3D();
   }
 
-  const auto target = rush_target(context, start, rush_direction);
+  float reach = k_rush_default_distance;
+  const auto target = rush_target(context, start, way);
   if (target) {
-    QVector3D toward = target->position - start;
-    toward.setY(0.0F);
-    const float distance = toward.length();
-    if (distance > 0.0001F) {
-      rush_direction = toward / distance;
-    }
-    rush_distance = std::clamp(
-        distance - k_rush_stop_distance, 0.0F, k_rush_default_distance + 0.4F);
+    QVector3D const toward = on_the_level(target->position - start);
+    way = toward.isNull() ? way : toward.normalized();
+    reach = std::clamp(
+        toward.length() - k_rush_stop_distance, 0.0F, k_rush_default_distance + 0.4F);
   }
 
-  m_rush = {};
-  m_rush.travel = rush_direction * rush_distance;
-  m_rush.duration = std::max(k_rush_min_duration, rush_distance / k_rush_average_speed);
+  m_rush = {.travel = way * reach,
+            .duration = std::max(k_rush_min_duration, reach / k_rush_average_speed)};
   if (target) {
     m_rush.target_id = target->entity_id;
     m_rush.target_slot = target->soldier_slot;
   }
-  cmd_comp->break_combo();
-  cmd_comp->vanguard_rush_cooldown_remaining = k_rush_cooldown;
-  publish_cue(commander, Game::Audio::Cue::k_combat_vanguard_rush);
-  return true;
+  data->break_combo();
+  return QVector3D();
 }
 
 auto CommanderAbilities::rush_step(Engine::Core::World& world,
@@ -310,49 +317,28 @@ void CommanderAbilities::resolve_rush(Engine::Core::World& world,
       Game::Systems::RpgCombat::hurt_body_contact_point(*target, chest),
       k_rush_launch_speed);
   if (hit.effective_damage > 0 && !hit.blocked() && !hit.killed) {
-    Game::Systems::Combat::add_or_extend_stagger(
-        target->entity,
-        k_rush_stagger_duration,
-        Engine::Core::StaggerTier::HeavyStagger);
-    open_punish_window(*target->entity, k_rush_punish_window);
+    knock_back(*target, resolved, k_rush_stagger_duration, k_rush_punish_window);
   }
 }
 
-auto CommanderAbilities::try_second_wind(const CommanderAbilityContext& context)
-    -> bool {
-  auto& commander = *context.commander;
-
-  auto* cmd_comp = commander.get_component<Engine::Core::CommanderComponent>();
-  if (cmd_comp == nullptr || cmd_comp->second_wind_cooldown_remaining > 0.0F ||
-      context.dodging || context.airborne) {
-    refuse(k_second_wind_action, context.local_owner_id);
-    return false;
-  }
-  if (!is_idle_for_ability(commander)) {
-    refuse(k_second_wind_action, context.local_owner_id);
-    return false;
-  }
-
-  cmd_comp->posture = std::max(0.0F, cmd_comp->posture - k_second_wind_posture_restore);
+auto CommanderAbilities::second_wind(const CommanderAbilityContext& context) -> Deed {
+  auto& commander = context.body.entity;
+  auto* data = context.body.commander_data;
+  data->posture = std::max(0.0F, data->posture - k_second_wind_posture_restore);
   if (auto* stamina = commander.get_component<Engine::Core::StaminaComponent>()) {
     const float extra =
-        cmd_comp->fpv_controlled && cmd_comp->progression.knows(Skill::Endurance)
-            ? 20.0F
-            : 0.0F;
+        data->fpv_controlled && data->progression.knows(Skill::Endurance) ? 20.0F
+                                                                          : 0.0F;
     stamina->refund(k_second_wind_stamina_restore + extra);
   }
-  auto* guard = commander.get_component<Engine::Core::CommanderGuardComponent>();
-  if (guard == nullptr) {
-    guard = commander.add_component<Engine::Core::CommanderGuardComponent>();
-  }
+  auto* guard =
+      Engine::Core::get_or_add_component<Engine::Core::CommanderGuardComponent>(
+          &commander);
   if (guard != nullptr && guard->guard_break_remaining <= 0.0F) {
     guard->perfect_guard_remaining =
         std::max(guard->perfect_guard_remaining, k_second_wind_guard_window);
   }
-
-  cmd_comp->second_wind_cooldown_remaining = k_second_wind_cooldown;
-  publish_cue(commander, Game::Audio::Cue::k_combat_second_wind);
-  return true;
+  return QVector3D();
 }
 
 } // namespace Game::Commander

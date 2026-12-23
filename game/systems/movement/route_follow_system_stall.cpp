@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "movement_orders_assignment.h"
+#include "movement_orders_targets.h"
 #include "order_service.h"
 #include "route_follow_system_progress.h"
 #include "util/planar_math.h"
@@ -65,7 +66,7 @@ void abandon(Engine::Core::Entity& entity,
              Engine::Core::MovementFactsComponent& facts,
              const QVector3D& objective) {
   movement.stop();
-  OrderService::clear_player_order_intent(&entity);
+  OrderService::finish_walk(&entity);
 
   auto& progress = facts.progress;
   progress.state = Engine::Core::MovementOrderState::Unreachable;
@@ -221,7 +222,7 @@ auto apply_rung(FollowFrame& frame,
   }
   if (wanted == MovementRecoveryRung::Sidestep && !queued_behind_traffic &&
       MovementSystem::Assignment::assign_local_recovery_move(
-          here, objective, frame.movement)) {
+          here, objective, frame.movement, MovementTargeting::doors_of(frame.entity))) {
     facts.progress.blocked_steps = 0;
     facts.progress.state = MovementOrderState::Recovering;
     facts.progress.repath_reason = MovementRepathReason::RecoveryEscalation;

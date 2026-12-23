@@ -704,6 +704,12 @@ auto schema_for_biome() -> JsonSchema {
                      "preset",
                      "Snow colour where coverage applies.",
                      QJsonArray{0.9, 0.93, 0.96}),
+      optional_field("heritage",
+                     "string",
+                     "whoever built most",
+                     "Whose statues stand on this land.",
+                     QStringLiteral("carthage"),
+                     {"roman_republic", "carthage"}),
       optional_field("snow_coverage", "number", "preset", "Snow amount, 0…1.", 0.0),
       optional_field(
           "moisture_level", "number", "preset", "Wetness of the ground, 0…1.", 0.5),

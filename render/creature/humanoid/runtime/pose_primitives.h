@@ -13,6 +13,9 @@ namespace Render::Humanoid::PosePrimitives {
 [[nodiscard]] auto hip_position(const QVector3D& pelvis,
                                 Render::GL::Side side) noexcept -> QVector3D;
 
+// The same offset on a body turned about its upright axis, in radians.
+[[nodiscard]] auto turned(const QVector3D& offset, float yaw) noexcept -> QVector3D;
+
 struct KneeIkParams {
   float upper_leg_len{0.0F};
   float lower_leg_len{0.0F};

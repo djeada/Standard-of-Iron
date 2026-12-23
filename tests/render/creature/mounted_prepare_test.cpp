@@ -30,7 +30,6 @@
 #include "render/creature/pipeline/creature_render_state.h"
 #include "render/creature/pipeline/prepared_submit.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
-#include "render/creature/snapshot_mesh_registry.h"
 #include "render/creature/species/animation_state_components.h"
 #include "render/entity/horse_archer_renderer_base.h"
 #include "render/entity/horse_spearman_renderer_base.h"
@@ -372,14 +371,7 @@ TEST(MountedPrepare, RomanAndCarthageHorseMountArchetypesStayDistinct) {
             &Render::GL::saddle_bag_archetype());
 }
 
-TEST(MountedPrepare, TemplatePrewarmRenderWarmsMountedSnapshotCache) {
-  auto const root = TestAssets::find_creature_assets_dir("horse.bpat");
-  ASSERT_FALSE(root.empty());
-  auto& snapshots = Render::Creature::Snapshot::SnapshotMeshRegistry::instance();
-  ASSERT_TRUE(snapshots.load_species(Render::Creature::Bpat::k_species_horse,
-                                     Render::Creature::CreatureLOD::Minimal,
-                                     root + "/horse_minimal.bpsm"))
-      << snapshots.last_error();
+TEST(MountedPrepare, TemplatePrewarmRenderWarmsRiderAndHorseModels) {
   Render::GL::reset_humanoid_runtime_context();
   Render::GL::MountedSwordsmanRendererConfig cfg;
   cfg.has_sword = false;
@@ -408,10 +400,10 @@ TEST(MountedPrepare, TemplatePrewarmRenderWarmsMountedSnapshotCache) {
   ctx.force_single_soldier = true;
 
   Render::GL::TemplateRecorder recorder;
-  recorder.snapshot_mesh_cache().clear();
+  recorder.rigged_mesh_cache().clear();
   renderer.render(ctx, recorder);
 
-  EXPECT_GE(recorder.snapshot_mesh_cache().size(), 2U);
+  EXPECT_GE(recorder.rigged_mesh_cache().size(), 2U);
   EXPECT_TRUE(recorder.commands().empty());
 }
 
@@ -1154,8 +1146,8 @@ TEST(MountedPrepare, ShieldedMountedSwordsmanMovementUsesRiggedSubmissionsOnly) 
   auto const stats = Render::Creature::Pipeline::submit_preparation(prep, sink);
 
   EXPECT_EQ(stats.entities_submitted, 2U);
-  EXPECT_EQ(sink.rigged_calls, 3)
-      << "horse, rider body, and combined rider equipment submit separately";
+  EXPECT_EQ(sink.rigged_calls, 2)
+      << "the horse is one, and the rider with all it wears another";
   EXPECT_EQ(sink.meshes, 0);
 }
 

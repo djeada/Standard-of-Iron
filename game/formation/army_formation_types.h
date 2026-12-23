@@ -206,7 +206,7 @@ struct ArmyFormation {
     return phase == FormationPhase::Formed;
   }
 
-  // A place left empty by a troop that fell or was called away.
+  // A place left empty by a troop that fell.
   [[nodiscard]] auto has_vacancy() const -> bool {
     return std::ranges::any_of(slot_list, std::not_fn(&FormationSlot::is_occupied));
   }

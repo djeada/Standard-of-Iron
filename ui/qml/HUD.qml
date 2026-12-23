@@ -252,6 +252,7 @@ Item {
         onTriggered: hud.commander_status = game.commander.status()
     }
 
+    // Only an item knows its window, so the timer and the connection below ask the HUD.
     QtObject {
         id: fpsMeter
 
@@ -260,7 +261,7 @@ Item {
     }
 
     Connections {
-        target: Window.window ? Window.window : null
+        target: Core.UiPreferences.showFps ? hud.Window.window : null
         function onFrameSwapped() {
             fpsMeter.frames += 1;
         }
@@ -271,7 +272,7 @@ Item {
 
         interval: 500
         repeat: true
-        running: visible && Core.UiPreferences.showFps && Window.window !== null
+        running: hud.visible && Core.UiPreferences.showFps && hud.Window.window !== null
         triggeredOnStart: true
         onTriggered: {
             fpsMeter.fps = Math.round(fpsMeter.frames * (1000 / interval));
@@ -283,10 +284,11 @@ Item {
     Text {
         id: fpsReadout
 
+        objectName: "fpsReadout"
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.leftMargin: Design.Metrics.hudZoneMargin
-        anchors.bottomMargin: hud.bottom_panel_height + Design.Metrics.space8
+        anchors.bottomMargin: hud.bottom_panel_height + hud.bottom_left_badge_height + Design.Metrics.space8
         visible: Core.UiPreferences.showFps
         text: ""
         color: Design.Theme.textSecondary
@@ -360,15 +362,19 @@ Item {
         visible: height > 0
         clip: true
 
-        Loader {
-            id: bottomPanelLoader
+        Design.IronStill {
             anchors.fill: parent
-            sourceComponent: {
-                if (typeof game === 'undefined')
-                    return rtsBottomHudComponent;
-                if (game.is_spectator_mode)
-                    return spectatorBottomHudComponent;
-                return game.commander.mode_state === "active" ? commanderBottomHudComponent : rtsBottomHudComponent;
+
+            Loader {
+                id: bottomPanelLoader
+                anchors.fill: parent
+                sourceComponent: {
+                    if (typeof game === 'undefined')
+                        return rtsBottomHudComponent;
+                    if (game.is_spectator_mode)
+                        return spectatorBottomHudComponent;
+                    return game.commander.mode_state === "active" ? commanderBottomHudComponent : rtsBottomHudComponent;
+                }
             }
         }
 
@@ -433,6 +439,7 @@ Item {
         width: Math.min(Design.A11y.scaled(320), Math.max(Design.A11y.scaled(200), objectiveCardContent.implicitWidth + Design.Metrics.space24))
         implicitHeight: objectiveCardContent.implicitHeight + Design.Metrics.space16
         raised: true
+        still: true
 
         visible: !convoyTracker.active && !hudTop.objectiveShownInline && !questLog.visible && hudTop.primaryObjectiveText !== "" && !hud.commander_finale && !(typeof game !== 'undefined' && game.is_spectator_mode)
 
@@ -624,7 +631,7 @@ Item {
 
         readonly property real rightLimit: hudTop.minimapZone.width > 0 ? hudTop.minimapZone.x : hud.width
         width: Math.min(cameraLegend.implicitWidth, Math.max(0, rightLimit - anchors.leftMargin - Design.Metrics.space8))
-        height: Math.min(cameraLegend.implicitHeight, Math.max(0, bottomPanel.y - y - Design.Metrics.space12))
+        height: Math.min(cameraLegend.implicitHeight, Math.max(0, bottomPanel.y - hud.bottom_left_badge_height - y - Design.Metrics.space12))
         contentWidth: width
         contentHeight: cameraLegend.height
         visible: cameraLegend.armed && cameraLegend.gate && height >= Design.Metrics.space24 * 3
@@ -696,6 +703,7 @@ Item {
 
     FormationPanel {
         id: formationPanel
+        objectName: "formationPanel"
 
         anchors.bottom: bottomPanel.top
         anchors.bottomMargin: 12
@@ -728,6 +736,8 @@ Item {
 
     Design.IronPanel {
         id: objectivesCard
+
+        still: true
 
         property var mission_objectives: null
 

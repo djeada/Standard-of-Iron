@@ -68,23 +68,6 @@ auto coverage_at(const std::vector<RoadNetworkSurface>& surfaces,
   return hits;
 }
 
-auto surface_bounds_contains(const RoadNetworkSurface& surface,
-                             float x,
-                             float z) -> bool {
-  const auto& vertices = surface.mesh->get_vertices();
-  float min_x = std::numeric_limits<float>::max();
-  float max_x = std::numeric_limits<float>::lowest();
-  float min_z = std::numeric_limits<float>::max();
-  float max_z = std::numeric_limits<float>::lowest();
-  for (const auto& vertex : vertices) {
-    min_x = std::min(min_x, vertex.position[0]);
-    max_x = std::max(max_x, vertex.position[0]);
-    min_z = std::min(min_z, vertex.position[2]);
-    max_z = std::max(max_z, vertex.position[2]);
-  }
-  return x >= min_x && x <= max_x && z >= min_z && z <= max_z;
-}
-
 TEST(RoadNetworkGeometryTest, MergesWaypointRunIntoOneContinuousRibbon) {
   auto height_map = flat_height_map(41, 0.0F);
   RoadNetworkSettings settings;
@@ -283,29 +266,6 @@ TEST(RoadNetworkGeometryTest, LiftsApproachOntoTheBridgeDeck) {
   ASSERT_LT(lowest_far_from_deck, std::numeric_limits<float>::max());
   EXPECT_NEAR(highest_near_deck, deck_y, 0.05F);
   EXPECT_NEAR(lowest_far_from_deck, Game::Map::k_road_surface_y_offset, 0.05F);
-}
-
-TEST(RoadNetworkGeometryTest, ProvidesVisibilityProxyForEverySurface) {
-  auto height_map = flat_height_map(41, 0.0F);
-  RoadNetworkSettings settings;
-  settings.height_map = &height_map;
-  settings.tile_size = 1.0F;
-
-  const std::vector<Game::Map::RoadSegment> tee{
-      segment({-10.0F, 0.0F, 0.0F}, {0.0F, 0.0F, 0.0F}, 4.0F),
-      segment({0.0F, 0.0F, 0.0F}, {10.0F, 0.0F, 0.0F}, 4.0F),
-      segment({0.0F, 0.0F, 0.0F}, {0.0F, 0.0F, 10.0F}, 4.0F)};
-
-  const auto surfaces = Render::Ground::build_road_network_surfaces(tee, settings);
-  ASSERT_FALSE(surfaces.empty());
-  for (const auto& surface : surfaces) {
-    ASSERT_NE(surface.mesh, nullptr);
-    EXPECT_GT(surface.visibility_width, 0.0F);
-    EXPECT_TRUE(surface_bounds_contains(
-        surface, surface.visibility_start.x(), surface.visibility_start.z()));
-    EXPECT_TRUE(surface_bounds_contains(
-        surface, surface.visibility_end.x(), surface.visibility_end.z()));
-  }
 }
 
 TEST(RoadNetworkGeometryTest, LongTracksBendWithinTheTravelLaneAndMeetTheirEnds) {

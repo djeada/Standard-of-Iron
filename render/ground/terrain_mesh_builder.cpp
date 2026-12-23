@@ -3,20 +3,16 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <functional>
 #include <limits>
-#include <unordered_map>
-#include <utility>
+#include <memory>
 #include <vector>
 
 #include "game/map/terrain_surface.h"
-#include "render/ground/terrain_quad_tessellation.h"
+#include "render/geom/grid_mesh.h"
+#include "render/geom/grid_surface.h"
 #include "render/ground/terrain_vertex_masks.h"
-#include "render/math/render_constants.h"
 
 namespace {
-
-using namespace Render::GL::Geometry;
 
 inline auto linstep(float a, float b, float x) -> float {
   return std::clamp((x - a) / std::max(1e-6F, (b - a)), 0.0F, 1.0F);
@@ -26,10 +22,17 @@ inline auto smooth(float a, float b, float x) -> float {
   return t * t * (3.0F - 2.0F * t);
 }
 
+// How far off the ground a triangle may be: metres of height, then how the ground is
+// turned, then the shares it is painted by. No picture shows any of it.
+constexpr Render::GL::SurfaceValues k_unseen{
+    0.002F, 0.008F, 0.008F, 0.008F, 0.015F, 0.015F, 0.02F, 0.02F};
+
 } // namespace
 
 namespace Render::Ground {
 
+using Render::GL::GridSurface;
+using Render::GL::Mesh;
 using Render::GL::Vertex;
 
 TerrainMeshBuilder::TerrainMeshBuilder(const TerrainMeshInput& input)
@@ -41,21 +44,8 @@ TerrainMeshBuilder::TerrainMeshBuilder(const TerrainMeshInput& input)
     , m_hill_entrances(input.hill_entrances) {
 }
 
-auto TerrainMeshBuilder::section_for(Game::Map::TerrainType type) -> int {
-  switch (type) {
-  case Game::Map::TerrainType::Mountain:
-    return 2;
-  case Game::Map::TerrainType::Hill:
-    return 1;
-  case Game::Map::TerrainType::Forest:
-  case Game::Map::TerrainType::Flat:
-  default:
-    return 0;
-  }
-}
-
-auto TerrainMeshBuilder::compute_hill_entry_weights(
-    const std::vector<float>& height_data) const -> std::vector<float> {
+auto TerrainMeshBuilder::compute_hill_entry_weights() const -> std::vector<float> {
+  const std::vector<float>& height_data = m_height_data;
   std::vector<float> entry_weight;
   if (!m_hill_entrances.empty() && m_hill_entrances.size() == height_data.size()) {
     constexpr int k_entry_radius = 4;
@@ -95,55 +85,71 @@ auto TerrainMeshBuilder::compute_hill_entry_weights(
   return entry_weight;
 }
 
-auto TerrainMeshBuilder::compute_feature_foot_weights(
-    const std::vector<float>& height_data) const -> std::vector<float> {
-  const int vertex_count = m_width * m_height;
-  std::vector<float> feature_foot_weight(vertex_count, 0.0F);
-
-  auto is_elevated_feature = [&](int idx) {
-    if (idx < 0 || idx >= static_cast<int>(m_terrain_types.size())) {
-      return false;
-    }
-    return m_terrain_types[idx] == Game::Map::TerrainType::Hill ||
-           m_terrain_types[idx] == Game::Map::TerrainType::Mountain;
-  };
-
+auto TerrainMeshBuilder::compute_feature_foot_weights() const -> std::vector<float> {
   constexpr int k_feature_foot_radius = 5;
   constexpr float k_height_edge_threshold = 0.035F;
+  const auto width = static_cast<std::size_t>(m_width);
+  const auto height = static_cast<std::size_t>(m_height);
+  std::vector<float> feature_foot_weight(width * height, 0.0F);
+
+  std::vector<std::uint8_t> is_feature(width * height, 0U);
+  for (std::size_t i = 0; i < std::min(is_feature.size(), m_terrain_types.size());
+       ++i) {
+    is_feature[i] = m_terrain_types[i] == Game::Map::TerrainType::Hill ||
+                            m_terrain_types[i] == Game::Map::TerrainType::Mountain
+                        ? 1U
+                        : 0U;
+  }
+  // How many cells of a feature there are above and to the left of each cell. That
+  // tells how many are in a square, and most squares have none or nothing else.
+  std::vector<int> counted((width + 1U) * (height + 1U), 0);
+  for (std::size_t z = 0; z < height; ++z) {
+    int in_row = 0;
+    for (std::size_t x = 0; x < width; ++x) {
+      in_row += is_feature[z * width + x];
+      counted[(z + 1U) * (width + 1U) + x + 1U] =
+          counted[z * (width + 1U) + x + 1U] + in_row;
+    }
+  }
+  const auto count_up_to = [&](int x, int z) {
+    return counted[static_cast<std::size_t>(z) * (width + 1U) +
+                   static_cast<std::size_t>(x)];
+  };
+
   for (int z = 0; z < m_height; ++z) {
+    const int top = std::max(z - k_feature_foot_radius, 0);
+    const int bottom = std::min(z + k_feature_foot_radius, m_height - 1);
     for (int x = 0; x < m_width; ++x) {
+      const int left = std::max(x - k_feature_foot_radius, 0);
+      const int right = std::min(x + k_feature_foot_radius, m_width - 1);
+      const int features = count_up_to(right + 1, bottom + 1) -
+                           count_up_to(left, bottom + 1) - count_up_to(right + 1, top) +
+                           count_up_to(left, top);
+      if (features == 0 || features == (right - left + 1) * (bottom - top + 1)) {
+        continue;
+      }
       int const idx = z * m_width + x;
-      bool const center_feature = is_elevated_feature(idx);
       auto min_dist = float(k_feature_foot_radius + 1);
       float max_height_delta = 0.0F;
-
-      for (int dz = -k_feature_foot_radius; dz <= k_feature_foot_radius; ++dz) {
-        int const nz = z + dz;
-        if (nz < 0 || nz >= m_height) {
-          continue;
-        }
-        for (int dx = -k_feature_foot_radius; dx <= k_feature_foot_radius; ++dx) {
-          int const nx = x + dx;
-          if (nx < 0 || nx >= m_width) {
+      for (int nz = top; nz <= bottom; ++nz) {
+        for (int nx = left; nx <= right; ++nx) {
+          int const dx = nx - x;
+          int const dz = nz - z;
+          if (dx * dx + dz * dz > k_feature_foot_radius * k_feature_foot_radius) {
             continue;
           }
-          float const dist = std::sqrt(float(dx * dx + dz * dz));
-          if (dist > float(k_feature_foot_radius)) {
-            continue;
-          }
-
           int const n_idx = nz * m_width + nx;
-          if (is_elevated_feature(n_idx) != center_feature) {
-            min_dist = std::min(min_dist, dist);
+          if (is_feature[n_idx] != is_feature[idx]) {
+            min_dist = std::min(min_dist, std::sqrt(float(dx * dx + dz * dz)));
           }
-          max_height_delta = std::max(max_height_delta,
-                                      std::abs(height_data[n_idx] - height_data[idx]));
+          max_height_delta = std::max(
+              max_height_delta, std::abs(m_height_data[n_idx] - m_height_data[idx]));
         }
       }
-
-      float const boundary_t = (min_dist <= float(k_feature_foot_radius))
-                                   ? 1.0F - (min_dist / float(k_feature_foot_radius))
-                                   : 0.0F;
+      if (min_dist > float(k_feature_foot_radius)) {
+        continue;
+      }
+      float const boundary_t = 1.0F - (min_dist / float(k_feature_foot_radius));
       float const height_edge_t =
           smooth(0.0F,
                  k_height_edge_threshold * float(k_feature_foot_radius),
@@ -158,11 +164,11 @@ auto TerrainMeshBuilder::compute_feature_foot_weights(
 }
 
 void TerrainMeshBuilder::smooth_terrain_normals(
-    const std::vector<float>& height_data,
     const std::vector<QVector3D>& face_normals,
     std::vector<QVector3D>& normals,
     float min_height,
     float height_range) const {
+  const std::vector<float>& height_data = m_height_data;
   std::vector<QVector3D> filtered = normals;
   auto get_n = [&](int x, int z) -> QVector3D& {
     return normals[z * m_width + x];
@@ -203,7 +209,8 @@ void TerrainMeshBuilder::smooth_terrain_normals(
           const float ndot = std::max(0.0F, QVector3D::dotProduct(n0, nn));
 
           const float w_h = 1.0F / (1.0F + 2.0F * dh);
-          const float w_n = std::pow(ndot, 8.0F);
+          const float ndot4 = (ndot * ndot) * (ndot * ndot);
+          const float w_n = ndot4 * ndot4;
           const float w_b = 1.0F + base_boost;
           const float w_r = 1.0F - ridge_factor * 0.85F;
 
@@ -228,292 +235,220 @@ void TerrainMeshBuilder::smooth_terrain_normals(
   normals.swap(filtered);
 }
 
-void TerrainMeshBuilder::emit_terrain_chunk(
-    const TerrainMeshBuild& build,
-    int chunk_x,
-    int chunk_z,
-    int chunk_max_x,
-    int chunk_max_z,
-    std::vector<TerrainChunkGeometry>& out) const {
-  const auto& positions = build.positions;
-  const auto& normals = build.normals;
-  const auto& height_data = build.height_data;
-  const auto& feature_foot_weight = build.feature_foot_weight;
-  const auto& entry_weight = build.entry_weight;
-  const auto& sample_height_at = build.sample_height_at;
-  const auto sample_entry_at = [&](float gx, float gz) {
-    return Render::Ground::sample_grid_bilinear(
-        entry_weight, m_width, m_height, gx, gz);
-  };
-  const auto& normal_from_heights_at = build.normal_from_heights_at;
-  const auto& quad_section = build.quad_section;
-  const float half_width = build.half_width;
-  const float half_height = build.half_height;
-  auto expand_bounds = [](SectionData& section, const QVector3D& position) {
-    section.bounds_min.setX(std::min(section.bounds_min.x(), position.x()));
-    section.bounds_min.setY(std::min(section.bounds_min.y(), position.y()));
-    section.bounds_min.setZ(std::min(section.bounds_min.z(), position.z()));
-    section.bounds_max.setX(std::max(section.bounds_max.x(), position.x()));
-    section.bounds_max.setY(std::max(section.bounds_max.y(), position.y()));
-    section.bounds_max.setZ(std::max(section.bounds_max.z(), position.z()));
-  };
+// The ground as a grid of half cells. Most cells are drawn in two triangles. Those of
+// mountains, at the foot of a hill and at its entrances are drawn in eight, so that
+// they have points of their own halfway along their sides and in the middle.
+class TerrainMeshBuilder::Ground {
+public:
+  using Corner = GridSurface::Corner;
 
-  SectionData sections[3];
-
-  auto ensure_vertex = [&](SectionData& section, int global_index) -> unsigned int {
-    auto it = section.remap.find(global_index);
-    if (it != section.remap.end()) {
-      return it->second;
+  explicit Ground(const TerrainMeshBuilder& map)
+      : m_map(map)
+      , m_foot(map.compute_feature_foot_weights())
+      , m_entry(map.compute_hill_entry_weights())
+      , m_landform(
+            compute_landform_weights(map.m_terrain_types, map.m_width, map.m_height)) {
+    const auto [low, high] =
+        std::minmax_element(map.m_height_data.begin(), map.m_height_data.end());
+    std::vector<QVector3D> turned(map.m_height_data.size());
+    for (std::size_t i = 0; i < turned.size(); ++i) {
+      const auto at = static_cast<int>(i);
+      turned[i] = normal_at(static_cast<float>(at % map.m_width),
+                            static_cast<float>(at / map.m_width));
     }
-    Vertex v{};
-    const QVector3D& pos = positions[global_index];
-    const QVector3D& normal = normals[global_index];
-    v.position[0] = pos.x();
-    v.position[1] = pos.y();
-    v.position[2] = pos.z();
-    v.normal[0] = normal.x();
-    v.normal[1] = normal.y();
-    v.normal[2] = normal.z();
+    std::vector<QVector3D> normals = turned;
+    map.smooth_terrain_normals(turned, normals, *low, std::max(1e-4F, *high - *low));
 
-    v.tex_coord[0] = feature_foot_weight[global_index];
-    v.tex_coord[1] = Render::Ground::pack_entry_and_landform(
-        entry_weight.empty() ? 0.0F : entry_weight[global_index],
-        build.hill_weight[global_index],
-        build.mountain_weight[global_index]);
+    m_points.resize(turned.size());
+    for (std::size_t i = 0; i < m_points.size(); ++i) {
+      m_points[i] = {map.m_height_data[i],
+                     normals[i].x(),
+                     normals[i].y(),
+                     normals[i].z(),
+                     m_foot[i],
+                     m_entry.empty() ? 0.0F : m_entry[i],
+                     as_stored(m_landform.hill[i]),
+                     as_stored(m_landform.mountain[i])};
+    }
+  }
 
-    section.vertices.push_back(v);
-    auto const local_index = static_cast<unsigned int>(section.vertices.size() - 1);
-    section.remap.emplace(global_index, local_index);
-    expand_bounds(section, pos);
-    return local_index;
-  };
+  [[nodiscard]] auto columns() const -> int { return (m_map.m_width * 2) - 1; }
+  [[nodiscard]] auto rows() const -> int { return (m_map.m_height * 2) - 1; }
 
-  auto add_vertex = [&](SectionData& section,
-                        const QVector3D& pos,
-                        const QVector3D& normal,
-                        float entry_mask) -> unsigned int {
-    Vertex v{};
-    v.position[0] = pos.x();
-    v.position[1] = pos.y();
-    v.position[2] = pos.z();
-    v.normal[0] = normal.x();
-    v.normal[1] = normal.y();
-    v.normal[2] = normal.z();
-
-    const float mask_gx = (pos.x() / m_tile_size) + half_width;
-    const float mask_gz = (pos.z() / m_tile_size) + half_height;
-    v.tex_coord[0] = Render::Ground::sample_grid_bilinear(
-        feature_foot_weight, m_width, m_height, mask_gx, mask_gz);
-    v.tex_coord[1] = Render::Ground::pack_entry_and_landform(
-        entry_weight.empty() ? 0.0F : entry_mask,
-        Render::Ground::sample_grid_bilinear(
-            build.hill_weight, m_width, m_height, mask_gx, mask_gz),
-        Render::Ground::sample_grid_bilinear(
-            build.mountain_weight, m_width, m_height, mask_gx, mask_gz));
-
-    section.vertices.push_back(v);
-    auto const local_index = static_cast<unsigned int>(section.vertices.size() - 1);
-    expand_bounds(section, pos);
-    return local_index;
-  };
-
-  auto add_vertex_at_grid =
-      [&](SectionData& section, float gx, float gz, float entry_mask) -> unsigned int {
-    float const world_x = (gx - half_width) * m_tile_size;
-    float const world_z = (gz - half_height) * m_tile_size;
-    float const h = sample_height_at(gx, gz);
-    QVector3D const pos(world_x, h, world_z);
-    QVector3D const normal = normal_from_heights_at(gx, gz);
-    return add_vertex(section, pos, normal, entry_mask);
-  };
-
-  for (int z = chunk_z; z < chunk_max_z; ++z) {
-    for (int x = chunk_x; x < chunk_max_x; ++x) {
-      int const idx0 = z * m_width + x;
-      int const idx1 = idx0 + 1;
-      int const idx2 = (z + 1) * m_width + x;
-      int const idx3 = idx2 + 1;
-
-      int const section_index = quad_section(m_terrain_types[idx0],
-                                             m_terrain_types[idx1],
-                                             m_terrain_types[idx2],
-                                             m_terrain_types[idx3]);
-
-      SectionData& section = sections[section_index];
-      unsigned int const v0 = ensure_vertex(section, idx0);
-      unsigned int const v1 = ensure_vertex(section, idx1);
-      unsigned int const v2 = ensure_vertex(section, idx2);
-      unsigned int const v3 = ensure_vertex(section, idx3);
-
-      float entry_factor = 0.0F;
-      if (!entry_weight.empty()) {
-        entry_factor = 0.25F * (entry_weight[idx0] + entry_weight[idx1] +
-                                entry_weight[idx2] + entry_weight[idx3]);
-      }
-      float const foot_factor =
-          0.25F * (feature_foot_weight[idx0] + feature_foot_weight[idx1] +
-                   feature_foot_weight[idx2] + feature_foot_weight[idx3]);
-      bool const rising_diagonal = Game::Map::quad_splits_along_rising_diagonal(
-          height_data[idx0], height_data[idx1], height_data[idx2], height_data[idx3]);
-      bool const subdivide =
-          section_index == 2 ||
-          (section_index > 0 && (entry_factor > 0.20F || foot_factor > 0.16F));
-
-      if (subdivide) {
-        auto const gx = float(x);
-        auto const gz = float(z);
-        unsigned int const v00 = v0;
-        unsigned int const v20 = v1;
-        unsigned int const v02 = v2;
-        unsigned int const v22 = v3;
-
-        unsigned int const v10 =
-            add_vertex_at_grid(section, gx + 0.5F, gz, sample_entry_at(gx + 0.5F, gz));
-        unsigned int const v01 =
-            add_vertex_at_grid(section, gx, gz + 0.5F, sample_entry_at(gx, gz + 0.5F));
-        unsigned int const v21 = add_vertex_at_grid(
-            section, gx + 1.0F, gz + 0.5F, sample_entry_at(gx + 1.0F, gz + 0.5F));
-        unsigned int const v12 = add_vertex_at_grid(
-            section, gx + 0.5F, gz + 1.0F, sample_entry_at(gx + 0.5F, gz + 1.0F));
-        unsigned int const v11 = add_vertex_at_grid(
-            section, gx + 0.5F, gz + 0.5F, sample_entry_at(gx + 0.5F, gz + 0.5F));
-
-        Render::Ground::append_subdivided_quad_triangles(
-            section.indices,
-            {v00, v10, v20, v01, v11, v21, v02, v12, v22},
-            rising_diagonal);
-      } else {
-        Render::Ground::append_quad_triangles(
-            section.indices, v0, v1, v2, v3, rising_diagonal);
+  [[nodiscard]] auto is_too_far(const GridSurface::Triangle& triangle) const -> bool {
+    const auto& [a, b, c] = triangle;
+    if (std::max(std::abs(a.column - b.column), std::abs(a.row - b.row)) > 2) {
+      return Render::GL::strays_from_grid(
+          triangle,
+          2,
+          [](const Corner& corner) {
+            return std::array<float, 2>{static_cast<float>(corner.column),
+                                        static_cast<float>(corner.row)};
+          },
+          [this](const Corner& corner) -> const Point& {
+            return cell_corner(corner.column / 2, corner.row / 2);
+          },
+          k_unseen);
+    }
+    // Within a cell there is nothing but the middle of its longest side to miss.
+    const Point drawn = halfway(point_at(a), point_at(b));
+    const Point there = point_at({(a.column + b.column) / 2, (a.row + b.row) / 2});
+    for (std::size_t i = 0; i < drawn.size(); ++i) {
+      if (std::abs(drawn[i] - there[i]) > k_unseen[i]) {
+        return true;
       }
     }
+    return false;
   }
 
-  for (int i = 0; i < 3; ++i) {
-    if (sections[i].indices.empty()) {
-      continue;
+  [[nodiscard]] auto vertex_at(const Corner& corner) const -> Vertex {
+    const Point point = point_at(corner);
+    Vertex vertex{};
+    const auto place = [this](int step, int steps) {
+      return (static_cast<float>(step) - static_cast<float>(steps - 1) * 0.5F) * 0.5F *
+             m_map.m_tile_size;
+    };
+    vertex.position = {
+        place(corner.column, columns()), point[k_height], place(corner.row, rows())};
+    vertex.normal = {point[k_normal], point[k_normal + 1U], point[k_normal + 2U]};
+    vertex.tex_coord = {point[k_foot],
+                        pack_entry_and_landform(point[k_landform],
+                                                point[k_landform + 1U],
+                                                point[k_landform + 2U])};
+    return vertex;
+  }
+
+private:
+  // What the ground is like in one point: all that its shader gets to know.
+  using Point = Render::GL::SurfaceValues;
+  static constexpr std::size_t k_height = 0;
+  static constexpr std::size_t k_normal = 1;
+  static constexpr std::size_t k_foot = 4;
+  // How much of an entrance, of a hill and of a mountain it is.
+  static constexpr std::size_t k_landform = 5;
+
+  [[nodiscard]] static auto as_stored(float landform) -> float {
+    return std::round(std::clamp(landform, 0.0F, 1.0F) * k_landform_levels) /
+           k_landform_levels;
+  }
+
+  [[nodiscard]] static auto halfway(const Point& a, const Point& b) -> Point {
+    Point point{};
+    for (std::size_t i = 0; i < point.size(); ++i) {
+      point[i] = (a[i] + b[i]) * 0.5F;
     }
-    TerrainChunkGeometry geometry;
-    geometry.vertices = std::move(sections[i].vertices);
-    geometry.indices = std::move(sections[i].indices);
-    geometry.type = (i == 0)   ? Game::Map::TerrainType::Flat
-                    : (i == 1) ? Game::Map::TerrainType::Hill
-                               : Game::Map::TerrainType::Mountain;
-    geometry.bounds_min = sections[i].bounds_min;
-    geometry.bounds_max = sections[i].bounds_max;
-    out.push_back(std::move(geometry));
-  }
-}
-
-auto TerrainMeshBuilder::build() const -> std::vector<TerrainChunkGeometry> {
-  std::vector<TerrainChunkGeometry> chunks;
-  if (m_width < 2 || m_height < 2 || m_height_data.empty()) {
-    return chunks;
+    return point;
   }
 
-  const std::vector<float>& height_data = m_height_data;
-  const std::vector<float> entry_weight = compute_hill_entry_weights(height_data);
-
-  float min_h = std::numeric_limits<float>::infinity();
-  float max_h = -std::numeric_limits<float>::infinity();
-  for (float const h : height_data) {
-    min_h = std::min(min_h, h);
-    max_h = std::max(max_h, h);
+  [[nodiscard]] auto index_of(int x, int z) const -> std::size_t {
+    return (static_cast<std::size_t>(z) * static_cast<std::size_t>(m_map.m_width)) +
+           static_cast<std::size_t>(x);
   }
-  const float height_range = std::max(1e-4F, max_h - min_h);
 
-  const float half_width = m_width * 0.5F - 0.5F;
-  const float half_height = m_height * 0.5F - 0.5F;
-  const int vertex_count = m_width * m_height;
+  [[nodiscard]] auto cell_corner(int x, int z) const -> const Point& {
+    return m_points[index_of(x, z)];
+  }
 
-  std::vector<QVector3D> positions(vertex_count);
-  std::vector<QVector3D> normals(vertex_count, QVector3D(0.0F, 0.0F, 0.0F));
-  std::vector<QVector3D> face_accum(vertex_count, QVector3D(0, 0, 0));
-  const std::vector<float> feature_foot_weight =
-      compute_feature_foot_weights(height_data);
-
-  for (int z = 0; z < m_height; ++z) {
-    for (int x = 0; x < m_width; ++x) {
-      int const idx = z * m_width + x;
-      float const world_x = (x - half_width) * m_tile_size;
-      float const world_z = (z - half_height) * m_tile_size;
-      positions[idx] = QVector3D(world_x, height_data[idx], world_z);
+  [[nodiscard]] auto point_at(const Corner& corner) const -> Point {
+    const int x = corner.column / 2;
+    const int z = corner.row / 2;
+    const bool between_x = corner.column % 2 != 0;
+    const bool between_z = corner.row % 2 != 0;
+    if (!between_x && !between_z) {
+      return cell_corner(x, z);
     }
+    // The cells it belongs to: one if it is in the middle, two if it is on a side.
+    if (is_drawn_fine(x, z) || (!between_x && is_drawn_fine(x - 1, z)) ||
+        (!between_z && is_drawn_fine(x, z - 1))) {
+      return point_within(static_cast<float>(corner.column) * 0.5F,
+                          static_cast<float>(corner.row) * 0.5F);
+    }
+    if (!between_z) {
+      return halfway(cell_corner(x, z), cell_corner(x + 1, z));
+    }
+    if (!between_x) {
+      return halfway(cell_corner(x, z), cell_corner(x, z + 1));
+    }
+    return Game::Map::quad_splits_along_rising_diagonal(
+               cell_corner(x, z)[k_height],
+               cell_corner(x + 1, z)[k_height],
+               cell_corner(x, z + 1)[k_height],
+               cell_corner(x + 1, z + 1)[k_height])
+               ? halfway(cell_corner(x, z), cell_corner(x + 1, z + 1))
+               : halfway(cell_corner(x + 1, z), cell_corner(x, z + 1));
   }
 
-  auto sample_height_at = [&](float gx, float gz) {
+  [[nodiscard]] auto is_drawn_fine(int x, int z) const -> bool {
+    if (x < 0 || z < 0 || x >= m_map.m_width - 1 || z >= m_map.m_height - 1) {
+      return false;
+    }
+    bool hill = false;
+    float entry = 0.0F;
+    float foot = 0.0F;
+    for (const std::size_t index : {index_of(x, z),
+                                    index_of(x + 1, z),
+                                    index_of(x, z + 1),
+                                    index_of(x + 1, z + 1)}) {
+      if (m_map.m_terrain_types[index] == Game::Map::TerrainType::Mountain) {
+        return true;
+      }
+      hill |= m_map.m_terrain_types[index] == Game::Map::TerrainType::Hill;
+      entry += 0.25F * m_points[index][k_landform];
+      foot += 0.25F * m_points[index][k_foot];
+    }
+    return hill && (entry > 0.20F || foot > 0.16F);
+  }
+
+  [[nodiscard]] auto point_within(float gx, float gz) const -> Point {
+    const auto share = [&](const std::vector<float>& field) {
+      return sample_grid_bilinear(field, m_map.m_width, m_map.m_height, gx, gz);
+    };
+    const QVector3D normal = normal_at(gx, gz);
+    return {height_at(gx, gz),
+            normal.x(),
+            normal.y(),
+            normal.z(),
+            share(m_foot),
+            share(m_entry),
+            as_stored(share(m_landform.hill)),
+            as_stored(share(m_landform.mountain))};
+  }
+
+  [[nodiscard]] auto height_at(float gx, float gz) const -> float {
     return Game::Map::sample_triangulated_height(
-        height_data.data(), m_width, m_height, gx, gz);
-  };
-
-  auto normal_from_heights_at = [&](float gx, float gz) {
-    float const gx0 = std::clamp(gx - 1.0F, 0.0F, float(m_width - 1));
-    float const gx1 = std::clamp(gx + 1.0F, 0.0F, float(m_width - 1));
-    float const gz0 = std::clamp(gz - 1.0F, 0.0F, float(m_height - 1));
-    float const gz1 = std::clamp(gz + 1.0F, 0.0F, float(m_height - 1));
-    float const h_l = sample_height_at(gx0, gz);
-    float const h_r = sample_height_at(gx1, gz);
-    float const h_d = sample_height_at(gx, gz0);
-    float const h_u = sample_height_at(gx, gz1);
-    QVector3D const dx(2.0F * m_tile_size, h_r - h_l, 0.0F);
-    QVector3D const dz(0.0F, h_u - h_d, 2.0F * m_tile_size);
-    QVector3D n = QVector3D::crossProduct(dz, dx);
-    if (n.lengthSquared() > 0.0F) {
-      n.normalize();
-    }
-    return n.isNull() ? QVector3D(0, 1, 0) : n;
-  };
-
-  for (int i = 0; i < vertex_count; ++i) {
-    int const x = i % m_width;
-    int const z = i / m_width;
-    normals[i] = normal_from_heights_at(float(x), float(z));
-    face_accum[i] = normals[i];
+        m_map.m_height_data.data(), m_map.m_width, m_map.m_height, gx, gz);
   }
 
-  smooth_terrain_normals(height_data, face_accum, normals, min_h, height_range);
-
-  auto quad_section = [&](Game::Map::TerrainType a,
-                          Game::Map::TerrainType b,
-                          Game::Map::TerrainType c,
-                          Game::Map::TerrainType d) {
-    int const priority_a = section_for(a);
-    int const priority_b = section_for(b);
-    int const priority_c = section_for(c);
-    int const priority_d = section_for(d);
-    int result = priority_a;
-    result = std::max(result, priority_b);
-    result = std::max(result, priority_c);
-    result = std::max(result, priority_d);
-    return result;
-  };
-
-  const int chunk_size = default_chunk_size;
-
-  const auto landform_weights =
-      Render::Ground::compute_landform_weights(m_terrain_types, m_width, m_height);
-  const TerrainMeshBuild build{.positions = positions,
-                               .normals = normals,
-                               .height_data = height_data,
-                               .feature_foot_weight = feature_foot_weight,
-                               .entry_weight = entry_weight,
-                               .hill_weight = landform_weights.hill,
-                               .mountain_weight = landform_weights.mountain,
-                               .sample_height_at = sample_height_at,
-                               .normal_from_heights_at = normal_from_heights_at,
-                               .quad_section = quad_section,
-                               .half_width = half_width,
-                               .half_height = half_height};
-
-  for (int chunk_z = 0; chunk_z < m_height - 1; chunk_z += chunk_size) {
-    int const chunk_max_z = std::min(chunk_z + chunk_size, m_height - 1);
-    for (int chunk_x = 0; chunk_x < m_width - 1; chunk_x += chunk_size) {
-      int const chunk_max_x = std::min(chunk_x + chunk_size, m_width - 1);
-      emit_terrain_chunk(build, chunk_x, chunk_z, chunk_max_x, chunk_max_z, chunks);
-    }
+  [[nodiscard]] auto normal_at(float gx, float gz) const -> QVector3D {
+    const auto last_x = static_cast<float>(m_map.m_width - 1);
+    const auto last_z = static_cast<float>(m_map.m_height - 1);
+    const float across = height_at(std::clamp(gx + 1.0F, 0.0F, last_x), gz) -
+                         height_at(std::clamp(gx - 1.0F, 0.0F, last_x), gz);
+    const float down = height_at(gx, std::clamp(gz + 1.0F, 0.0F, last_z)) -
+                       height_at(gx, std::clamp(gz - 1.0F, 0.0F, last_z));
+    return QVector3D(-across, 2.0F * m_map.m_tile_size, -down).normalized();
   }
 
-  return chunks;
+  const TerrainMeshBuilder& m_map;
+  std::vector<float> m_foot;
+  std::vector<float> m_entry;
+  LandformWeights m_landform;
+  std::vector<Point> m_points;
+};
+
+auto TerrainMeshBuilder::build() const -> std::unique_ptr<Mesh> {
+  if (m_width < 2 || m_height < 2 || m_height_data.empty()) {
+    return nullptr;
+  }
+  const Ground ground(*this);
+  GridSurface surface(ground.columns(), ground.rows(), k_piece_cells * 2);
+  surface.find_corners([&ground](const GridSurface::Triangle& triangle) {
+    return ground.is_too_far(triangle);
+  });
+  return Render::GL::make_grid_mesh(
+      surface, ground.columns(), ground.rows(), [&ground](const auto& corner) {
+        return ground.vertex_at(corner);
+      });
 }
 
 } // namespace Render::Ground

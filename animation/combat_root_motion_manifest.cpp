@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 
 #include "pose_curve.h"
 
@@ -53,7 +52,44 @@ namespace {
   return ((v >> 7U) & 1U) == 0U ? 1.0F : -1.0F;
 }
 
-constexpr float k_reaction_root_share = 0.25F;
+// What a blow does to the man who takes it, at full strength.
+struct ReactionBody {
+  // Metres along the blow, and across it to the side he favours.
+  float back{0.0F};
+  float across{0.0F};
+  // The step he catches himself with, which peaks after the blow does.
+  float stumble{0.0F};
+  float stumble_peak{0.0F};
+  // How far his trunk gives over his hips.
+  float trunk_degrees{0.0F};
+};
+
+[[nodiscard]] constexpr auto
+reaction_body(HitReactionKind kind) noexcept -> ReactionBody {
+  switch (kind) {
+  case HitReactionKind::Flinch:
+    return {.back = 0.075F,
+            .stumble = 0.015F,
+            .stumble_peak = 0.30F,
+            .trunk_degrees = 16.0F};
+  case HitReactionKind::Block:
+    return {.back = 0.043F,
+            .stumble = 0.012F,
+            .stumble_peak = 0.26F,
+            .trunk_degrees = 6.0F};
+  case HitReactionKind::Evade:
+    return {.back = 0.085F, .across = 0.075F};
+  case HitReactionKind::Stagger:
+    return {.back = 0.145F,
+            .across = 0.040F,
+            .stumble = 0.055F,
+            .stumble_peak = 0.42F,
+            .trunk_degrees = 24.0F};
+  case HitReactionKind::Recoil:
+    return {.back = 0.055F, .trunk_degrees = 7.0F};
+  }
+  return {};
+}
 
 [[nodiscard]] auto settle(float q, float peak) noexcept -> float {
   if (q <= peak) {
@@ -65,6 +101,29 @@ constexpr float k_reaction_root_share = 0.25F;
 }
 
 } // namespace
+
+auto gesture_bow_degrees(BodyGesture gesture, float seconds) noexcept -> float {
+  struct Key {
+    float phase;
+    float degrees;
+  };
+  using Keys = std::array<Key, 4>;
+  auto const at = [&](const Keys& keys) {
+    return sample_pose_channel(
+        keys, seconds, [](const Key& key) { return key.degrees; });
+  };
+  switch (gesture) {
+  case BodyGesture::Shove:
+    return at(Keys{{{0.0F, 0.0F}, {0.10F, 24.0F}, {0.18F, 20.0F}, {0.46F, 0.0F}}});
+  case BodyGesture::Charge:
+    return at(Keys{{{0.0F, 0.0F}, {0.12F, 16.0F}, {0.34F, 13.0F}, {0.62F, 0.0F}}});
+  case BodyGesture::Breath:
+    return at(Keys{{{0.0F, 0.0F}, {0.24F, -11.0F}, {0.44F, -9.0F}, {0.85F, 0.0F}}});
+  case BodyGesture::None:
+    break;
+  }
+  return 0.0F;
+}
 
 auto deflected_swing_phase(CombatAttackFamily family, float phase) noexcept -> float {
   bool const thrust = family == CombatAttackFamily::Spear;
@@ -142,7 +201,7 @@ auto resolve_combat_root_motion(const CombatRootMotionInputs& inputs) noexcept
     -> CombatRootMotionSample {
   CombatRootMotionSample sample{};
 
-  if (inputs.attacking && inputs.melee && !inputs.mounted &&
+  if (inputs.attacking && inputs.melee &&
       inputs.phase != CombatTransactionPhase::None &&
       inputs.phase != CombatTransactionPhase::ExitBlend) {
     float const p = clamp01(inputs.attack_phase);
@@ -172,90 +231,23 @@ auto resolve_combat_root_motion(const CombatRootMotionInputs& inputs) noexcept
       lean *= 0.7F;
     }
     sample.pitch_degrees = -3.0F * windup + lean * drive;
-    sample.active = true;
   }
 
-  if (inputs.hit_reacting) {
+  float const blow = std::hypot(inputs.recoil_dir_x, inputs.recoil_dir_z);
+  if (inputs.hit_reacting && blow > 1.0e-4F) {
+    auto const body = reaction_body(inputs.reaction);
     float const q = clamp01(inputs.reaction_progress);
-    float const intensity = std::clamp(inputs.reaction_intensity, 0.5F, 1.5F);
-    float const translation_scale =
-        k_reaction_root_share * intensity *
-        (inputs.body_displaced_by_simulation ? 0.40F : 1.0F);
-    float const sign = seed_sign(inputs.seed);
-
-    float back = 0.0F;
-    float lateral = 0.0F;
-    float pitch = 0.0F;
-    float roll = 0.0F;
-    float squash = 0.0F;
-
-    float stumble = 0.0F;
-    float const env = impact_response(inputs.reaction, q);
-    switch (inputs.reaction) {
-
-    case HitReactionKind::Flinch: {
-      back = 0.30F * env;
-      pitch = -8.0F * env;
-      squash = 0.04F * env;
-      roll = 3.0F * sign * env;
-      stumble = 0.06F * settle(q, 0.30F);
-      break;
-    }
-    case HitReactionKind::Block: {
-      back = 0.17F * env;
-      pitch = 5.0F * env;
-      roll = -4.0F * env;
-      squash = 0.03F * env;
-      stumble = 0.05F * settle(q, 0.26F);
-      break;
-    }
-    case HitReactionKind::Evade: {
-      back = 0.34F * env;
-      lateral = 0.30F * sign * env;
-      pitch = -6.0F * env;
-      roll = -5.0F * sign * env;
-      break;
-    }
-    case HitReactionKind::Stagger: {
-      float const overshoot =
-          std::sin(std::numbers::pi_v<float> * segment(q, 0.62F, 1.0F));
-      back = 0.58F * env;
-      lateral = 0.16F * sign * env;
-      pitch = -12.0F * env + 4.0F * overshoot;
-      roll = 7.0F * sign * env;
-      squash = 0.06F * env;
-      stumble = 0.22F * settle(q, 0.42F);
-      break;
-    }
-    case HitReactionKind::Recoil: {
-      back = 0.22F * env;
-      pitch = -6.0F * env;
-      squash = 0.03F * env;
-      roll = -2.0F * sign * env;
-      break;
-    }
-    }
-    back += stumble;
-
-    float dir_x = inputs.recoil_dir_x;
-    float dir_z = inputs.recoil_dir_z;
-    float const dir_length = std::hypot(dir_x, dir_z);
-    if (dir_length > 1.0e-4F) {
-      dir_x /= dir_length;
-      dir_z /= dir_length;
-    } else {
-      dir_x = 0.0F;
-      dir_z = 0.0F;
-    }
-    float const side_x = dir_z;
-    float const side_z = -dir_x;
-    sample.world_offset_x += (dir_x * back + side_x * lateral) * translation_scale;
-    sample.world_offset_z += (dir_z * back + side_z * lateral) * translation_scale;
-    float const rotation_scale = k_reaction_root_share * std::min(intensity, 1.0F);
-    sample.pitch_degrees += pitch * rotation_scale;
-    sample.roll_degrees += roll * rotation_scale;
-    sample.squash += squash * intensity;
-    sample.active = true;
+    float const strength = std::clamp(inputs.reaction_intensity, 0.5F, 1.5F);
+    float const shock = strength * impact_response(inputs.reaction, q);
+    float const back =
+        body.back * shock + body.stumble * strength * settle(q, body.stumble_peak);
+    float const across = body.across * shock * seed_sign(inputs.seed);
+    float const dir_x = inputs.recoil_dir_x / blow;
+    float const dir_z = inputs.recoil_dir_z / blow;
+    sample.world_offset_x = dir_x * back + dir_z * across;
+    sample.world_offset_z = dir_z * back - dir_x * across;
+    sample.give_x_degrees = dir_x * body.trunk_degrees * shock;
+    sample.give_z_degrees = dir_z * body.trunk_degrees * shock;
   }
 
   return sample;

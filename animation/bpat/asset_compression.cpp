@@ -9,7 +9,7 @@
 
 #include <array>
 #include <fstream>
-#include <iterator>
+#include <system_error>
 #include <utility>
 #include <zstd.h>
 
@@ -20,24 +20,6 @@ namespace {
 constexpr std::array<std::uint8_t, 4> k_zstd_magic = {0x28, 0xB5, 0x2F, 0xFD};
 
 constexpr unsigned long long k_max_decoded_bytes = 1ULL << 31U;
-
-auto compress_asset(std::string_view bytes,
-                    int level,
-                    std::string& error) -> QByteArray {
-  QByteArray frame(static_cast<qsizetype>(ZSTD_compressBound(bytes.size())),
-                   Qt::Uninitialized);
-  std::size_t const size = ZSTD_compress(frame.data(),
-                                         static_cast<std::size_t>(frame.size()),
-                                         bytes.data(),
-                                         bytes.size(),
-                                         level);
-  if (ZSTD_isError(size) != 0U) {
-    error = std::string("zstd compression failed: ") + ZSTD_getErrorName(size);
-    return {};
-  }
-  frame.resize(static_cast<qsizetype>(size));
-  return frame;
-}
 
 auto write_atomically(const QString& path,
                       QByteArrayView bytes,
@@ -50,6 +32,10 @@ auto write_atomically(const QString& path,
     return false;
   }
   return true;
+}
+
+auto view(std::string_view bytes) -> QByteArrayView {
+  return {bytes.data(), static_cast<qsizetype>(bytes.size())};
 }
 
 auto sha256_hex(QByteArrayView bytes) -> QByteArray {
@@ -77,6 +63,36 @@ auto matches_cached_frame(const QString& path,
 }
 
 } // namespace
+
+auto compress_asset(std::string_view bytes,
+                    int level,
+                    std::string& error) -> std::string {
+  std::string frame(ZSTD_compressBound(bytes.size()), '\0');
+  std::size_t const size =
+      ZSTD_compress(frame.data(), frame.size(), bytes.data(), bytes.size(), level);
+  if (ZSTD_isError(size) != 0U) {
+    error = std::string("zstd compression failed: ") + ZSTD_getErrorName(size);
+    return {};
+  }
+  frame.resize(size);
+  return frame;
+}
+
+auto decompress_asset(std::string_view frame,
+                      void* out,
+                      std::size_t size,
+                      std::string& error) -> bool {
+  std::size_t const written = ZSTD_decompress(out, size, frame.data(), frame.size());
+  if (ZSTD_isError(written) != 0U) {
+    error = std::string("zstd decompression failed: ") + ZSTD_getErrorName(written);
+    return false;
+  }
+  if (written != size) {
+    error = "zstd frame decoded to fewer bytes than expected";
+    return false;
+  }
+  return true;
+}
 
 auto is_zstd_frame(const std::uint8_t* data, std::size_t size) -> bool {
   if (data == nullptr || size < k_zstd_magic.size()) {
@@ -114,15 +130,10 @@ auto decode_asset_bytes(std::vector<std::uint8_t> bytes,
   }
 
   out.resize(static_cast<std::size_t>(decoded_size));
-  std::size_t const written =
-      ZSTD_decompress(out.data(), out.size(), bytes.data(), bytes.size());
-  if (ZSTD_isError(written) != 0U) {
-    error = std::string("zstd decompression failed: ") + ZSTD_getErrorName(written);
-    out.clear();
-    return false;
-  }
-  if (written != out.size()) {
-    error = "zstd frame decoded to fewer bytes than it declared";
+  if (!decompress_asset({reinterpret_cast<const char*>(bytes.data()), bytes.size()},
+                        out.data(),
+                        out.size(),
+                        error)) {
     out.clear();
     return false;
   }
@@ -137,8 +148,14 @@ auto read_asset_file(const std::string& path,
     error = "failed to open " + path;
     return false;
   }
-  std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)),
-                                  std::istreambuf_iterator<char>());
+  std::error_code size_error;
+  auto const size = std::filesystem::file_size(path, size_error);
+  std::vector<std::uint8_t> bytes(size_error ? 0U : static_cast<std::size_t>(size));
+  if (size_error || !in.read(reinterpret_cast<char*>(bytes.data()),
+                             static_cast<std::streamsize>(bytes.size()))) {
+    error = "failed to read " + path;
+    return false;
+  }
   if (!decode_asset_bytes(std::move(bytes), out, error)) {
     error = path + ": " + error;
     return false;
@@ -151,8 +168,9 @@ auto write_compressed_asset(const std::filesystem::path& path,
                             std::string& error,
                             int level) -> bool {
   auto const frame = compress_asset(bytes, level, error);
-  return !frame.isEmpty() &&
-         write_atomically(QString::fromStdU16String(path.u16string()), frame, error);
+  return !frame.empty() && write_atomically(QString::fromStdU16String(path.u16string()),
+                                            view(frame),
+                                            error);
 }
 
 auto write_cached_asset(const std::filesystem::path& path,
@@ -160,19 +178,34 @@ auto write_cached_asset(const std::filesystem::path& path,
                         std::string_view bytes,
                         std::string& error,
                         int level) -> bool {
+  return write_unless_current(
+      path,
+      sidecar,
+      sha256_hex(view(bytes)).toStdString(),
+      level,
+      [&](std::string& failure) { return compress_asset(bytes, level, failure); },
+      error);
+}
+
+auto write_unless_current(const std::filesystem::path& path,
+                          const std::filesystem::path& sidecar,
+                          std::string_view source_hash,
+                          int level,
+                          const std::function<std::string(std::string&)>& make,
+                          std::string& error) -> bool {
   auto const asset_path = QString::fromStdU16String(path.u16string());
   auto const sidecar_path = QString::fromStdU16String(sidecar.u16string());
-  auto const key =
-      QByteArray::number(ZSTD_versionNumber()) + ':' + QByteArray::number(level) + ':' +
-      sha256_hex(QByteArrayView(bytes.data(), static_cast<qsizetype>(bytes.size()))) +
-      '\n';
-  if (matches_cached_frame(asset_path, sidecar_path, key)) {
+  auto const key = QByteArray::number(ZSTD_versionNumber()) + ':' +
+                   QByteArray::number(level) + ':' + view(source_hash).toByteArray() +
+                   '\n';
+  if (!sidecar.empty() && matches_cached_frame(asset_path, sidecar_path, key)) {
     return true;
   }
 
-  auto const frame = compress_asset(bytes, level, error);
-  return !frame.isEmpty() && write_atomically(asset_path, frame, error) &&
-         write_atomically(sidecar_path, key + sha256_hex(frame), error);
+  auto const made = make(error);
+  return !made.empty() && write_atomically(asset_path, view(made), error) &&
+         (sidecar.empty() ||
+          write_atomically(sidecar_path, key + sha256_hex(view(made)), error));
 }
 
 } // namespace Render::Creature::Bpat

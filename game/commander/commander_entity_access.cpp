@@ -9,19 +9,6 @@
 
 namespace Game::Commander {
 
-void publish_cue(int owner, const char* cue, const std::source_location& location) {
-  Engine::Core::EventManager::instance().publish(
-      Engine::Core::AudioCueEvent::for_owner(owner, cue, 1.0F, location));
-}
-
-void publish_cue(const Engine::Core::Entity& commander,
-                 const char* cue,
-                 const std::source_location& location) {
-  if (const auto* unit = commander.get_component<Engine::Core::UnitComponent>()) {
-    publish_cue(unit->owner_id, cue, location);
-  }
-}
-
 auto controlled_commander(Engine::Core::World& world,
                           Engine::Core::EntityID commander_id,
                           int local_owner_id) -> Engine::Core::Entity* {
@@ -42,19 +29,12 @@ auto controlled_commander(Engine::Core::World& world,
 
 auto body_allows_now(const Engine::Core::Entity& commander)
     -> Game::Systems::CombatActions::MeleeInterruption {
-  auto const* action =
-      commander.get_component<Engine::Core::RpgCommanderActionComponent>();
-  if (action == nullptr || !action->action_running || action->combat_action_id == 0U) {
-    return {};
-  }
-  auto const* definition = Game::Systems::CombatActions::find_combat_action_definition(
-      static_cast<Game::Systems::CombatActions::CombatActionId>(
-          action->combat_action_id));
-  if (definition == nullptr) {
-    return {};
-  }
-  return Game::Systems::CombatActions::melee_interruption_at(
-      *definition, action->normalized_action_time);
+  return Game::Systems::CombatActions::interruption_now(
+      commander.get_component<Engine::Core::RpgCommanderActionComponent>());
+}
+
+auto position_of(const Engine::Core::TransformComponent& transform) -> QVector3D {
+  return {transform.position.x, transform.position.y, transform.position.z};
 }
 
 void cancel_current_attack(Engine::Core::Entity& commander) {
@@ -72,8 +52,6 @@ void cancel_current_attack(Engine::Core::Entity& commander) {
   auto* action = registry->try_get<Engine::Core::RpgCommanderActionComponent>(id);
   if (action != nullptr && action->action_running) {
     action->action_running = false;
-    action->action_active = false;
-    action->weapon_trace_active = false;
     action->action_completed = true;
     action->phase = Engine::Core::RpgCommanderActionPhase::None;
   }
@@ -81,7 +59,6 @@ void cancel_current_attack(Engine::Core::Entity& commander) {
     combat->animation_state = Engine::Core::CombatAnimationState::Idle;
     combat->state_time = 0.0F;
     combat->state_duration = 0.0F;
-    combat->is_hit_paused = false;
     combat->hit_pause_remaining = 0.0F;
   }
 }

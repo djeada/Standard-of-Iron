@@ -28,6 +28,13 @@ public:
                   QObject* parent = nullptr);
 
   Q_INVOKABLE void move(float dx, float dz);
+
+  // A direction held down, by key or by the pointer resting on the screen's edge. It is
+  // a state and not a stream of moves: the simulation pans for as long as it stands, at
+  // its own steady rate, so a busy interface neither slows the view nor makes it
+  // stutter. Zero lets go.
+  Q_INVOKABLE void hold_key_pan(float dx, float dz);
+  Q_INVOKABLE void hold_edge_pan(float dx, float dz);
   Q_INVOKABLE void elevate(float dy);
   Q_INVOKABLE void zoom(float delta);
 
@@ -52,6 +59,8 @@ public:
 
   Q_INVOKABLE [[nodiscard]] QVariantMap project_world(float x, float y, float z) const;
 
+  // Applies what the player is holding, once per simulation tick.
+  void steer();
   void publish_frame();
 
   // A pose the player could never reach, for --film: no pitch band, no zoom
@@ -74,12 +83,32 @@ signals:
   void moved();
 
 private:
+  using Clock = App::Core::MotionTrack::Clock;
+
+  struct HeldPan {
+    float dx = 0.0F;
+    float dz = 0.0F;
+    Clock::time_point renewed;
+  };
+
+  void hold(HeldPan& pan, float dx, float dz);
   void apply_pending_move();
+  [[nodiscard]] auto shown_view_projection(
+      const App::Core::Published<App::Core::CameraProjection>::Snapshot& projection)
+      const -> const QMatrix4x4&;
 
   App::Core::Published<App::Core::CameraProjection> m_projection;
+  // The interface thread's own copy of the matrix it is placing labels with.
+  mutable App::Core::Published<App::Core::CameraProjection>::Snapshot
+      m_shown_projection;
+  mutable Clock::time_point m_shown_at;
+  mutable QMatrix4x4 m_shown_view_projection;
+
   std::mutex m_pending_move_mutex;
   float m_pending_move_x = 0.0F;
   float m_pending_move_z = 0.0F;
+  HeldPan m_key_pan;
+  HeldPan m_edge_pan;
 
   const App::Core::ClientContext& m_context;
   App::Core::ClientHost& m_host;

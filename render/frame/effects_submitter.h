@@ -2,6 +2,8 @@
 
 #include <QVector3D>
 
+#include "render/frame/blade_slice.h"
+
 namespace Render::GL {
 
 class DrawQueue;
@@ -72,15 +74,15 @@ public:
                    float intensity,
                    float time,
                    const QVector3D& direction = {}) const;
-  void weapon_arc(DrawQueue* queue,
+  void shock_ring(DrawQueue* queue,
                   const QVector3D& position,
                   const QVector3D& color,
                   float radius,
                   float intensity,
-                  float time,
-                  const QVector3D& direction,
-                  float span,
-                  float tilt) const;
+                  float time) const;
+  void blade_trail(DrawQueue* queue,
+                   const Render::BladeSlice& slice,
+                   const QVector3D& color) const;
   void lightning(DrawQueue* queue,
                  const QVector3D& from,
                  const QVector3D& struck,

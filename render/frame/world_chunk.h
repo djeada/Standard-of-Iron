@@ -143,17 +143,13 @@ struct TerrainChunkParams {
   float rock_detail_strength = k_default_rock_detail_strength;
   QVector3D light_direction = default_light_direction();
 
-  float noise_angle = 0.0F;
   int ground_type = 0;
-  int terrain_type = 0;
 
   float micro_bump_amp = k_default_micro_bump_amp;
   float micro_bump_freq = k_default_micro_bump_freq;
   float micro_normal_weight = k_default_micro_normal_weight;
 
   float albedo_jitter = k_default_albedo_jitter;
-
-  bool is_ground_plane = false;
 
   float snow_coverage = k_default_snow_coverage;
   float moisture_level = k_default_moisture_level;

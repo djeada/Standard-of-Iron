@@ -20,12 +20,11 @@ struct ShieldRenderConfig {
   QVector3D metal_color{0.72F, 0.73F, 0.78F};
   float shield_radius = 0.18F;
   float shield_aspect = 1.0F;
-  bool has_cross_decal = false;
+  // How far the face bulges, against the smaller half of the shield.
+  float dome_depth = 0.12F;
+  // A long shield with a rib and a winged boss, painted with curls. Without it
+  // a round shield with a bronze bowl for a boss, painted with rays.
   bool has_spine = false;
-  float dome_depth = 0.0F;
-  int material_id = 4;
-
-  bool has_radial_decoration = false;
 };
 
 class ShieldRenderer : public IEquipmentRenderer {

@@ -36,6 +36,7 @@ inline void note_buffer_transfer(std::size_t bytes) noexcept {
   if (bytes == 0) {
     return;
   }
+  Profiling::count_asset(Profiling::AssetCounter::GlBufferTransfers);
   Profiling::count_asset(Profiling::AssetCounter::GlBufferTransferBytes, bytes);
   Profiling::count_asset(Profiling::AssetCounter::GlUploadBytes, bytes);
 }

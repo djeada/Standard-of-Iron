@@ -541,7 +541,6 @@ TEST(BakedAttachmentWorldPosition, GenericShieldUsesShieldSocketPose) {
   Render::GL::ShieldRenderConfig shield_cfg;
   shield_cfg.shield_radius = 0.18F;
   shield_cfg.shield_aspect = 1.3F;
-  shield_cfg.has_cross_decal = false;
 
   Render::GL::DrawContext ctx;
   ctx.model = QMatrix4x4{};
@@ -645,11 +644,6 @@ TEST(BakedAttachmentWorldPosition, GenericSwordUsesGripSocketPose) {
   Render::GL::SwordRenderConfig sword_cfg;
   sword_cfg.sword_length = 0.80F;
   sword_cfg.sword_width = 0.060F;
-  sword_cfg.guard_half_width = 0.120F;
-  sword_cfg.handle_radius = 0.016F;
-  sword_cfg.pommel_radius = 0.045F;
-  sword_cfg.blade_ricasso = 0.14F;
-  sword_cfg.material_id = 3;
 
   constexpr std::uint8_t k_base_role = 0;
   const std::array<Render::Creature::StaticAttachmentSpec, 1> k_attachments{
@@ -731,8 +725,23 @@ TEST(BakedAttachmentWorldPosition, RomanScutumHandleMeetsTheGripSocket) {
       continue;
     }
     found_handle = true;
-    QVector3D const handle = (spec.local_offset * draw.local_model).map(QVector3D{});
-    EXPECT_LT((handle - frames.grip_l.origin).length(), 0.005F)
+    QVector3D low(1.0F, 1.0F, 1.0F);
+    QVector3D high = -low;
+    for (auto const& vertex : draw.mesh->get_vertices()) {
+      for (int axis = 0; axis < 3; ++axis) {
+        low[axis] =
+            std::min(low[axis], vertex.position[static_cast<std::size_t>(axis)]);
+        high[axis] =
+            std::max(high[axis], vertex.position[static_cast<std::size_t>(axis)]);
+      }
+    }
+    // The bar is the part of the handle furthest from the board.
+    QVector3D const fist =
+        (spec.local_offset * draw.local_model).inverted().map(frames.grip_l.origin);
+    EXPECT_NEAR(fist.x(), (low.x() + high.x()) * 0.5F, 0.005F);
+    EXPECT_NEAR(fist.y(), (low.y() + high.y()) * 0.5F, 0.005F);
+    EXPECT_GT(fist.z(), low.z());
+    EXPECT_LT(fist.z(), low.z() + 0.03F)
         << "The handle must sit inside the fist, not float beside it";
   }
   EXPECT_TRUE(found_handle);

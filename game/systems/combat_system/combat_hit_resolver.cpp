@@ -665,8 +665,7 @@ auto apply_cavalry_interrupt_if_needed(const Engine::Core::Entity& attacker,
 
   Game::Systems::Combat::add_or_extend_stagger(
       &target,
-      Engine::Core::HitFeedbackComponent::duration_for_tier(
-          Engine::Core::StaggerTier::Knockdown),
+      Engine::Core::stagger_seconds(Engine::Core::StaggerTier::Knockdown),
       Engine::Core::StaggerTier::Knockdown);
 
   interrupt_mount(target);
@@ -692,7 +691,7 @@ auto apply_mounted_charge_stagger_if_needed(Engine::Core::Entity& target,
   }
 
   Game::Systems::Combat::add_or_extend_stagger(
-      &target, Engine::Core::HitFeedbackComponent::duration_for_tier(tier), tier);
+      &target, Engine::Core::stagger_seconds(tier), tier);
   return true;
 }
 

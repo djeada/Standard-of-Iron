@@ -316,7 +316,7 @@ TEST_F(CommandControllerTest, AttackClickOnEmptyGroundIssuesAnAttackMove) {
   auto* intent = archer->get_component<Engine::Core::PlayerOrderIntentComponent>();
   ASSERT_NE(intent, nullptr);
   EXPECT_EQ(intent->kind, Engine::Core::PlayerOrderIntentKind::AttackMove);
-  EXPECT_FALSE(intent->suppress_opportunistic_combat);
+  EXPECT_FALSE(intent->keeps_to_the_walk());
 
   ASSERT_EQ(seen.size(), 1U);
   EXPECT_TRUE(seen.front().accepted());

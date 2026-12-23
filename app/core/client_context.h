@@ -40,7 +40,6 @@ struct LevelSnapshot;
 
 namespace Render::GL {
 class Camera;
-class Renderer;
 } // namespace Render::GL
 
 namespace App::Controllers {
@@ -48,6 +47,8 @@ class CommandController;
 }
 
 namespace App::Core {
+
+struct PacedMotion;
 
 struct ClientContext {
   Game::Session::SessionContext* session = nullptr;
@@ -61,7 +62,6 @@ struct ClientContext {
     return Engine::Core::LocalAudience{local_owner_id};
   }
 
-  Render::GL::Renderer* renderer = nullptr;
   Render::GL::Camera* active_camera = nullptr;
   Render::GL::Camera* rts_camera = nullptr;
   Render::GL::Camera* commander_camera = nullptr;
@@ -82,6 +82,7 @@ struct ClientContext {
   Game::Systems::SaveLoadService* saves = nullptr;
 
   const ViewportState* viewport = nullptr;
+  const PacedMotion* motion = nullptr;
   QQuickWindow* window = nullptr;
 
   PlayerFeedbackBus* feedback = nullptr;

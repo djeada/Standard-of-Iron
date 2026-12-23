@@ -7,8 +7,10 @@
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <initializer_list>
+#include <map>
 #include <memory>
 #include <numeric>
+#include <set>
 #include <span>
 #include <utility>
 #include <vector>
@@ -17,7 +19,6 @@
 #include "render/creature/archetype_registry.h"
 #include "render/creature/gpu/rigged_mesh_bake.h"
 #include "render/creature/gpu/rigged_mesh_cache.h"
-#include "render/creature/gpu/snapshot_mesh_cache.h"
 #include "render/creature/humanoid/asset/bind_skeleton.h"
 #include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
@@ -212,8 +213,9 @@ TEST(StaticAttachmentBake, AttachmentsHashKeysCacheEntries) {
       << "two body-only calls must hit the same cache slot";
   EXPECT_EQ(with_attach->mesh, no_attach->mesh)
       << "full-detail bodies must be shared across equipment combinations";
-  ASSERT_EQ(with_attach->attachment_meshes.size(), 1U);
-  EXPECT_GT(with_attach->attachment_meshes.front()->vertex_count(), 0U);
+  EXPECT_EQ(no_attach->worn, nullptr);
+  ASSERT_NE(with_attach->worn, nullptr);
+  EXPECT_GT(with_attach->worn->vertex_count(), 0U);
 
   const auto h0 = Render::Creature::static_attachments_hash(nullptr, 0);
   const auto h1 = Render::Creature::static_attachments_hash(attachments.data(), 1);
@@ -293,7 +295,10 @@ TEST(StaticAttachmentBake, OpenHandsHaveFiveSeparateFingertips) {
     ASSERT_NE(entry, nullptr);
     ASSERT_NE(entry->mesh, nullptr);
     auto const& vertices = entry->mesh->get_vertices();
-    auto const& indices = entry->mesh->get_indices();
+    // The coarser versions come with corners of their own. Close up it is this one.
+    auto const& finest = entry->mesh->levels()[0];
+    auto const indices = std::span(entry->mesh->get_indices())
+                             .subspan(finest.first_index, finest.index_count);
     for (auto hand : {HumanoidBone::HandL, HumanoidBone::HandR}) {
       auto const wrist = static_cast<std::uint8_t>(hand);
       auto const arm = k_bone_parents[wrist];
@@ -304,13 +309,19 @@ TEST(StaticAttachmentBake, OpenHandsHaveFiveSeparateFingertips) {
       std::vector<bool> beyond(vertices.size());
       std::vector<std::size_t> parent(vertices.size());
       std::iota(parent.begin(), parent.end(), 0U);
+      // A hard edge has a corner for each of its sides, all in the same place.
+      std::map<std::array<float, 3>, std::size_t> first_at;
+      for (std::size_t i = 0; i < vertices.size(); ++i) {
+        parent[i] =
+            first_at.try_emplace(vertices[i].position_bone_local, i).first->second;
+      }
       auto root = [&](std::size_t i) {
         while (parent[i] != i) {
           i = parent[i];
         }
         return i;
       };
-      for (std::size_t i = 0; i < vertices.size(); ++i) {
+      for (auto const i : indices) {
         auto const& v = vertices[i];
         auto const& p = v.position_bone_local;
         beyond[i] =
@@ -325,11 +336,13 @@ TEST(StaticAttachmentBake, OpenHandsHaveFiveSeparateFingertips) {
           }
         }
       }
-      unsigned int fingers = 0;
-      for (std::size_t i = 0; i < vertices.size(); ++i) {
-        fingers += beyond[i] && parent[i] == i;
+      std::set<std::size_t> fingers;
+      for (auto const i : indices) {
+        if (beyond[i]) {
+          fingers.insert(root(i));
+        }
       }
-      EXPECT_EQ(fingers, 5U) << spec->species_name << " wrist " << +wrist;
+      EXPECT_EQ(fingers.size(), 5U) << spec->species_name << " wrist " << +wrist;
     }
   }
 }
@@ -442,14 +455,9 @@ TEST(StaticAttachmentBake, GeneratedGeometryReachesTheBakedMesh) {
 
   EXPECT_EQ(attached->mesh->vertex_count(), bare_vertices)
       << "the body mesh is shared and must not change";
-  ASSERT_FALSE(attached->attachment_meshes.empty())
+  ASSERT_NE(attached->worn, nullptr)
       << "the attachment's geometry never made it into a baked mesh";
-  std::size_t attachment_vertices = 0;
-  for (const auto& mesh : attached->attachment_meshes) {
-    ASSERT_NE(mesh, nullptr);
-    attachment_vertices += mesh->vertex_count();
-  }
-  EXPECT_GT(attachment_vertices, 0U);
+  EXPECT_GT(attached->worn->vertex_count(), 0U);
 }
 
 TEST(StaticAttachmentBake, PrehashedLookupSeesTheAttachmentToo) {
@@ -469,9 +477,8 @@ TEST(StaticAttachmentBake, PrehashedLookupSeesTheAttachmentToo) {
   const auto* attached = cache.get_or_bake_prehashed(
       spec, CreatureLOD::Full, bind, 0, attachments, hash, 1U, 0U);
   ASSERT_NE(attached, nullptr);
-  ASSERT_FALSE(attached->attachment_meshes.empty())
-      << "the prehashed path dropped the attachment";
-  EXPECT_GT(attached->attachment_meshes.front()->vertex_count(), 0U);
+  ASSERT_NE(attached->worn, nullptr) << "the prehashed path dropped the attachment";
+  EXPECT_GT(attached->worn->vertex_count(), 0U);
   EXPECT_GT(bare_vertices, 0U);
 }
 
@@ -514,46 +521,6 @@ TEST(StaticAttachmentBake, DerivedArchetypeCarriesItsAttachmentIntoTheRenderHand
   ASSERT_FALSE(handle->attachments.empty());
   EXPECT_NE(handle->attachments.back().archetype, nullptr)
       << "the handle's attachment lost its geometry archetype";
-}
-
-TEST(StaticAttachmentBake, SnapshotKeepsTheAttachmentsTheBodyCameWith) {
-  const RuntimeBakeGuardReset guard;
-
-  const std::vector<Render::GL::RiggedVertex> body_vertices(24);
-  const std::vector<std::uint32_t> body_indices{0U, 1U, 2U};
-  const std::vector<Render::GL::RiggedVertex> attachment_vertices(9);
-  const std::vector<std::uint32_t> attachment_indices{0U, 1U, 2U};
-
-  Render::GL::RiggedMeshEntry source;
-  source.mesh = std::make_shared<Render::GL::RiggedMesh>(body_vertices, body_indices);
-  source.attachment_meshes.push_back(std::make_shared<Render::GL::RiggedMesh>(
-      attachment_vertices, attachment_indices));
-
-  auto palettes = std::make_shared<std::vector<QMatrix4x4>>(
-      std::vector<QMatrix4x4>(Render::Humanoid::k_bone_count));
-  source.skin_atlas = std::make_shared<Render::GL::RiggedSkinAtlas>();
-  source.skin_atlas->palette_storage = palettes;
-  source.skin_atlas->palettes = *palettes;
-  source.skin_atlas->frame_total = 1U;
-  source.skin_atlas->bone_count =
-      static_cast<std::uint32_t>(Render::Humanoid::k_bone_count);
-
-  Render::GL::SnapshotMeshCache cache;
-  Render::GL::SnapshotMeshCache::Key key{};
-  key.archetype = 1U;
-  key.clip_id = 7U;
-
-  const auto* snap = cache.get_or_bake(key, source, 0U);
-  ASSERT_NE(snap, nullptr);
-  ASSERT_NE(snap->mesh, nullptr);
-  EXPECT_EQ(snap->mesh->vertex_count(), body_vertices.size());
-
-  ASSERT_EQ(snap->attachment_meshes.size(), source.attachment_meshes.size())
-      << "the snapshot dropped the body's attachments";
-  ASSERT_NE(snap->attachment_meshes.front(), nullptr);
-  EXPECT_EQ(snap->attachment_meshes.front()->vertex_count(),
-            attachment_vertices.size());
-  EXPECT_EQ(snap->attachment_meshes.front()->index_count(), attachment_indices.size());
 }
 
 } // namespace

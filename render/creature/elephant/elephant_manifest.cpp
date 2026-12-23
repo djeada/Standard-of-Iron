@@ -128,7 +128,6 @@ auto elephant_runtime_manifest() noexcept
     m.species_name = "elephant";
     m.species_id = Render::Creature::Bpat::k_species_elephant;
     m.bpat_file_name = "elephant.bpat";
-    m.minimal_snapshot_file_name = "elephant_minimal.bpsm";
     m.topology = &elephant_topology();
     m.lod_full.primitive_name = "elephant.full.body";
     m.lod_full.anchor_bone =

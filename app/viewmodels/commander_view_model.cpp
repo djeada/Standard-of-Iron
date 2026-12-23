@@ -64,6 +64,10 @@ private:
   Callback m_callback;
 };
 
+// While he looks through his pack the field slows to a crawl: the panel covers
+// the fight, and a choice of weapons should not cost him his life.
+constexpr float k_pack_open_time_scale = 0.15F;
+
 } // namespace
 
 CommanderViewModel::CommanderViewModel(const App::Core::ClientContext& context,
@@ -1351,15 +1355,17 @@ auto CommanderViewModel::begin_finale(App::Core::CommanderFinale::Kind kind) -> 
   auto const* transform = m_context.world->try_get<Engine::Core::TransformComponent>(
       m_controlled_commander_id);
   QVector3D ground = camera->get_target();
+  float scale = 1.0F;
   if (transform != nullptr) {
     ground = QVector3D(transform->position.x,
                        Game::Systems::PickingService::surface_height_at(
                            transform->position.x, transform->position.z),
                        transform->position.z);
+    scale = transform->scale.y;
   }
   (void)queue_action(Game::Command::CommanderAction::ReleaseInput);
   m_control.release_all_input();
-  m_finale.begin(kind, ground, camera->get_position(), camera->get_target());
+  m_finale.begin(kind, ground, scale, camera->get_position(), camera->get_target());
   m_finale_body_live = kind != App::Core::CommanderFinale::Kind::Fallen;
   m_finale_kind.store(static_cast<int>(kind), std::memory_order_release);
   announce_finale_change();
@@ -1497,15 +1503,14 @@ void CommanderViewModel::release_for_rally() {
   m_rally_preview.reset();
 }
 
-auto CommanderViewModel::time_effect_scale(float scaled_dt, bool paused) -> float {
-
-  static_cast<void>(scaled_dt);
-  static_cast<void>(paused);
-
+auto CommanderViewModel::time_effect_scale() const -> float {
   if (finale_active()) {
     return App::Core::CommanderFinale::k_time_scale;
   }
-  return active() ? m_finishing_blow.time_scale() : 1.0F;
+  if (!active()) {
+    return 1.0F;
+  }
+  return equipment_bag_open() ? k_pack_open_time_scale : m_finishing_blow.time_scale();
 }
 
 auto CommanderViewModel::should_render_selected_entity(Engine::Core::EntityID id) const

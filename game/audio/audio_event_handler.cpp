@@ -196,10 +196,44 @@ auto striking_family(const Engine::Core::World* world,
              : Engine::Core::resolve_combat_attack_family(attacker_type, mode);
 }
 
-// One answer to "what did that blow sound like": the thing it met first, then
-// the kind of attacker, then the weapon.
+auto is_led_in_person(const Engine::Core::World* world,
+                      Engine::Core::EntityID id) -> bool {
+  auto const* commander =
+      world != nullptr ? world->try_get<Engine::Core::CommanderComponent>(id) : nullptr;
+  return commander != nullptr && commander->fpv_controlled;
+}
+
+auto own_blow_cue(const Engine::Core::World* world,
+                  const Engine::Core::CombatHitEvent& event) -> const char* {
+  if (event.target_is_structure) {
+    return Cue::k_combat_strike_structure;
+  }
+  if (event.on_shield) {
+    return Cue::k_combat_strike_shield;
+  }
+  switch (striking_family(world, event.attacker_id, event.attacker_type)) {
+  case Engine::Core::CombatAttackFamily::Spear:
+    return Cue::k_combat_strike_spear;
+  case Engine::Core::CombatAttackFamily::Bow:
+    return Cue::k_combat_strike_arrow;
+  case Engine::Core::CombatAttackFamily::Sword:
+  case Engine::Core::CombatAttackFamily::None:
+    break;
+  }
+  return Cue::k_combat_strike_sword;
+}
+
+// One answer to "what did that blow sound like": whose it was, then the thing
+// it met, then the kind of attacker, then the weapon.
 auto impact_cue_for(const Engine::Core::World* world,
                     const Engine::Core::CombatHitEvent& event) -> const char* {
+  if (is_led_in_person(world, event.attacker_id)) {
+    return own_blow_cue(world, event);
+  }
+  if (is_led_in_person(world, event.target_id)) {
+    // What his own shield takes, his guard has already sounded.
+    return event.on_shield ? nullptr : Cue::k_combat_struck;
+  }
   if (event.target_is_structure && !is_siege_engine(event.attacker_type)) {
     return Cue::k_combat_hit_structure;
   }
@@ -792,19 +826,11 @@ void AudioEventHandler::on_combat_hit(const Engine::Core::CombatHitEvent& event)
     return;
   }
 
-  const auto is_fpv_commander = [this](Engine::Core::EntityID id) {
-    if (m_world == nullptr || id == 0) {
-      return false;
-    }
-    const auto* commander = m_world->try_get<Engine::Core::CommanderComponent>(id);
-    return commander != nullptr && commander->fpv_controlled;
-  };
-  const bool commander_personal_hit =
-      is_fpv_commander(event.attacker_id) || is_fpv_commander(event.target_id);
-  float const base_volume = COMBAT_HIT_VOLUME * get_volume_variation();
-  float const volume =
-      commander_personal_hit ? std::max(base_volume, 0.90F) : base_volume;
+  float const volume = get_volume_variation();
   const char* const impact = impact_cue_for(m_world, event);
+  if (impact == nullptr) {
+    return;
+  }
 
   WorldPoint where;
   const bool located = entity_point(m_world, event.target_id, where);
@@ -812,7 +838,7 @@ void AudioEventHandler::on_combat_hit(const Engine::Core::CombatHitEvent& event)
     note_distant_impact(where);
   }
 
-  const bool clash = !commander_personal_hit && shares_the_clash_clock(impact);
+  const bool clash = shares_the_clash_clock(impact);
   const auto now = Game::Audio::Clock::now();
   if (clash && now < m_next_clash_at &&
       (!located ||

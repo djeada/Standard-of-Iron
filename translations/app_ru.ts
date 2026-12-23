@@ -1049,18 +1049,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Яд</translation>
     </message>
     <message>
-        <source>Only a spear commander can fight with this.</source>
-        <translation>Этим может сражаться только полководец с копьём.</translation>
-    </message>
-    <message>
-        <source>Only a commander who carries a bow can draw this.</source>
-        <translation>Натянуть его может только полководец с луком.</translation>
-    </message>
-    <message>
-        <source>Only a sword commander can fight with this.</source>
-        <translation>Этим может сражаться только полководец с мечом.</translation>
-    </message>
-    <message>
         <source>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</source>
         <translation>Поджигает поражённого на %1 с, сжигая %2% удара каждые %3 с.</translation>
     </message>
@@ -15182,16 +15170,8 @@ Right-click to cancel.</source>
         <translation>Уклон</translation>
     </message>
     <message>
-        <source>Let go while climbing.</source>
-        <translation>Отпустите край во время подъёма.</translation>
-    </message>
-    <message>
         <source>Jump</source>
         <translation>Прыжок</translation>
-    </message>
-    <message>
-        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
-        <translation>Двигайтесь к низкому препятствию, чтобы перемахнуть через него, или к уступу, чтобы подтянуться.</translation>
     </message>
     <message>
         <source>Heavy attack</source>
@@ -15444,6 +15424,14 @@ Right-click to cancel.</source>
     <message>
         <source>Point the compass at another shrine or post on the night watch.</source>
         <translation>Направить компас на другое святилище или пост во время ночного дозора.</translation>
+    </message>
+    <message>
+        <source>Leaps clear of a blow, or off the wall he is climbing.</source>
+        <translation>Отскакивает от удара или спрыгивает со стены, по которой взбирается.</translation>
+    </message>
+    <message>
+        <source>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</source>
+        <translation>Взбирается на стены, перемахивает через низкие препятствия и прыгает через провалы. Удерживайте на бегу, чтобы брать их с ходу.</translation>
     </message>
 </context>
 <context>
@@ -16149,10 +16137,6 @@ Right-click to cancel.</source>
         <translation>Enter — взять в руки · Del, правый клик или ✕ — выбросить · [%1] — поднять с земли</translation>
     </message>
     <message>
-        <source>Added to pack · %1</source>
-        <translation>Добавлено в рюкзак · %1</translation>
-    </message>
-    <message>
         <source>Equipment</source>
         <translation>Снаряжение</translation>
     </message>
@@ -16177,8 +16161,8 @@ Right-click to cancel.</source>
         <translation>Стрелки — выбор · Enter — изучить за 1 очко</translation>
     </message>
     <message>
-        <source>Arrows select · Enter buys a weapon for your pack</source>
-        <translation>Стрелки — выбор · Enter — купить оружие в рюкзак</translation>
+        <source>Arrows select · Enter buys, then puts a weapon in hand</source>
+        <translation>Стрелки — выбор · Enter — купить, затем взять оружие в руку</translation>
     </message>
 </context>
 <context>
@@ -16383,18 +16367,6 @@ Right-click to cancel.</source>
         <translation>Рывок</translation>
     </message>
     <message>
-        <source>Hold %1</source>
-        <translation>Удерживайте %1</translation>
-    </message>
-    <message>
-        <source>Steer away to jump off</source>
-        <translation>Двигайтесь от стены для отскока</translation>
-    </message>
-    <message>
-        <source>Let go</source>
-        <translation>Отпустить</translation>
-    </message>
-    <message>
         <source>%1 m</source>
         <translation>%1 м</translation>
     </message>
@@ -16427,20 +16399,12 @@ Right-click to cancel.</source>
         <translation>+%1 опыта</translation>
     </message>
     <message>
-        <source>Climb</source>
-        <translation>Забраться</translation>
-    </message>
-    <message>
-        <source>Vault</source>
-        <translation>Перемахнуть</translation>
-    </message>
-    <message>
-        <source>Run and leap across</source>
-        <translation>Разбежаться и перепрыгнуть</translation>
-    </message>
-    <message>
         <source>Camp smoke</source>
         <translation>Дым лагеря</translation>
+    </message>
+    <message>
+        <source>Jump</source>
+        <translation>Прыжок</translation>
     </message>
 </context>
 <context>
@@ -16512,6 +16476,22 @@ Right-click to cancel.</source>
     <message>
         <source>You are not hurt</source>
         <translation>Вы не ранены</translation>
+    </message>
+    <message>
+        <source>Learned · %1</source>
+        <translation>Изучено · %1</translation>
+    </message>
+    <message>
+        <source>Bought · %1</source>
+        <translation>Куплено · %1</translation>
+    </message>
+    <message>
+        <source>In hand</source>
+        <translation>В руке</translation>
+    </message>
+    <message>
+        <source>Equip</source>
+        <translation>Взять</translation>
     </message>
 </context>
 <context>

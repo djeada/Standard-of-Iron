@@ -7,7 +7,7 @@ void Backend::execute_terrain_commands(const PreparedBatch& prepared,
   const auto& cmd = context.queue.get_sorted(prepared.start);
   switch (cmd.index()) {
   case TerrainSurfaceCmdIndex:
-    m_terrain_pipeline->draw_surfaces(prepared, context, m_active_local_lights);
+    m_terrain_pipeline->draw_surfaces(prepared, context);
     break;
   default:
     break;

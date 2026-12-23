@@ -68,6 +68,7 @@ void collect_foreign_fighters(Engine::Core::World& world, ForeignSoldierGrid& gr
       }
     }
   }
+  grid.index();
 }
 
 void tick_formation_hit(Engine::Core::Entity& entity, float delta_time) {

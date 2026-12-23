@@ -146,9 +146,12 @@ TEST(BuildingArchetypeDesc, LibrarySetServesTheBakedMeshPerState) {
   }
   const auto& home = set.for_state(BuildingState::Normal);
   ASSERT_NE(home.merged_minimal, nullptr);
-  EXPECT_LT(home.merged_minimal->indices.size(), home.merged_full->indices.size());
-  EXPECT_NE(set.for_state(BuildingState::Normal).merged_full->indices.size(),
-            set.for_state(BuildingState::Destroyed).merged_full->indices.size());
+  const auto size_of = [](const auto& mesh) {
+    return mesh->levels[0].index_count;
+  };
+  EXPECT_LT(size_of(home.merged_minimal), size_of(home.merged_full));
+  EXPECT_NE(size_of(home.merged_full),
+            size_of(set.for_state(BuildingState::Destroyed).merged_full));
   EXPECT_EQ(&set, &building_archetype_set("roman_home"));
 }
 
@@ -168,7 +171,7 @@ TEST(BuildingArchetypeDesc, EveryHomeVariantIsBakedForAllDamageStates) {
       EXPECT_EQ(entry.build(state).name(), entry.name);
       EXPECT_EQ(archetype.debug_name, building_mesh_key(entry.name, state));
       ASSERT_NE(archetype.merged_full, nullptr) << archetype.debug_name;
-      EXPECT_FALSE(archetype.merged_full->indices.empty());
+      EXPECT_FALSE(archetype.merged_full->empty());
       EXPECT_TRUE(archetype.lods[0].draws.empty())
           << "variants must use the static building batch";
     }

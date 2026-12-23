@@ -19,10 +19,9 @@ TerrainFeatureManager::TerrainFeatureManager()
 TerrainFeatureManager::~TerrainFeatureManager() = default;
 
 void TerrainFeatureManager::for_each_mesh(const MeshVisitor& visit) const {
-  m_water->for_each_mesh(visit);
-  m_road->for_each_mesh(visit);
-  m_shoreline->for_each_mesh(visit);
-  m_bridge->for_each_mesh(visit);
+  for (const auto* const source : m_sources) {
+    source->for_each_mesh(visit);
+  }
 }
 
 void TerrainFeatureManager::configure(

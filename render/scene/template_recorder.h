@@ -66,6 +66,10 @@ public:
   void stone_impact(const QVector3D&, const QVector3D&, float, float, float) override {}
   void mode_indicator(const QMatrix4x4&, int, const QVector3D&, float) override {}
   void rigged(const RiggedCreatureCmd&) override {}
+  // Without this one, those handed over for good would go to the renderer underneath.
+  void rigged(RiggedCreatureCmd&& cmd) override {
+    rigged(static_cast<const RiggedCreatureCmd&>(cmd));
+  }
 
 private:
   std::vector<RecordedMeshCmd> m_commands;

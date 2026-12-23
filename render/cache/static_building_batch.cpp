@@ -1,16 +1,22 @@
 #include "render/cache/static_building_batch.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
-#include <limits>
+#include <cstring>
+#include <functional>
+#include <numeric>
+#include <tuple>
 
-#include "render/cache/static_mesh_pack.h"
 #include "render/frame/draw_commands.h"
 #include "render/frame/material.h"
 #include "render/frame/material_classification.h"
 #include "render/frame/unseen_submitter.h"
+#include "render/geom/detail_build.h"
 #include "render/geom/mesh.h"
+#include "render/geom/packed_corner.h"
 #include "render/geom/primitives.h"
 
 namespace Render::GL {
@@ -23,7 +29,7 @@ auto draws_with_basic_shader(const Material* material) -> bool {
 
 auto merges(const RenderArchetypeDraw& draw) -> bool {
   return draw.alpha >= k_opaque_threshold && draw.material_id >= 0 &&
-         draws_with_basic_shader(draw.material);
+         draw.texture == nullptr && draws_with_basic_shader(draw.material);
 }
 
 auto transform_normal(const QMatrix4x4& model, const QVector3D& normal) -> QVector3D {
@@ -92,15 +98,16 @@ auto grain_frame(const Vertex& vertex,
 
 void append_part(MergedBuildingMesh& merged, const RenderArchetypeDraw& draw) {
   auto const base = static_cast<std::uint32_t>(merged.vertices.size());
-  float const slot = draw.palette_slot < k_merged_building_palette_capacity
-                         ? static_cast<float>(draw.palette_slot)
-                         : -1.0F;
-  std::array<float, 4> const material{
-      slot,
-      static_cast<float>(Render::resolve_material_id(draw.material_id, draw.color)),
-      static_cast<float>(Render::resolve_material_id(draw.material_id,
-                                                     unseen_surface_color(draw.color))),
-      static_cast<float>(draw.material_id)};
+  std::array<std::int8_t, 4> const material{
+      draw.palette_slot < k_merged_building_palette_capacity
+          ? static_cast<std::int8_t>(draw.palette_slot)
+          : std::int8_t{-1},
+      static_cast<std::int8_t>(
+          Render::resolve_material_id(draw.material_id, draw.color)),
+      static_cast<std::int8_t>(Render::resolve_material_id(
+          draw.material_id, unseen_surface_color(draw.color))),
+      static_cast<std::int8_t>(draw.material_id)};
+  std::uint32_t const color = pack_color(draw.color);
   const Mesh* mesh = bake_tessellated_mesh(draw.mesh, draw.local_model);
 
   bool const wood = draw.timber && draw.material_id % 10 == Render::k_material_wood;
@@ -117,10 +124,10 @@ void append_part(MergedBuildingMesh& merged, const RenderArchetypeDraw& draw) {
         QVector3D(vertex.normal[0], vertex.normal[1], vertex.normal[2]));
     merged.vertices.push_back(MergedBuildingVertex{
         .position = {position.x(), position.y(), position.z()},
-        .normal = {normal.x(), normal.y(), normal.z()},
+        .normal = pack_direction(normal),
         .tex_coord =
             wood ? grain_frame(vertex, shape, scale, member) : vertex.tex_coord,
-        .color_alpha = {draw.color.x(), draw.color.y(), draw.color.z(), draw.alpha},
+        .color = color,
         .material = material,
     });
   }
@@ -135,49 +142,62 @@ auto build_merged_building_mesh(const RenderArchetypeSlice& slice)
     -> MergedBuildingMesh {
   MergedBuildingMesh merged;
   merged.id = next_merged_mesh_id();
-  std::vector<const RenderArchetypeDraw*> parts;
   for (const RenderArchetypeDraw& draw : slice.draws) {
     if (draw.mesh == nullptr) {
       continue;
     }
-    (merges(draw) ? parts : merged.dynamic_draws).push_back(&draw);
-  }
-  std::stable_sort(parts.begin(), parts.end(), [](const auto* lhs, const auto* rhs) {
-    return std::less<const Texture*>{}(lhs->texture, rhs->texture);
-  });
-  for (const RenderArchetypeDraw* part : parts) {
-    if (merged.ranges.empty() || merged.ranges.back().texture != part->texture) {
-      merged.ranges.push_back(MergedBuildingRange{
-          .texture = part->texture,
-          .first_index = static_cast<std::uint32_t>(merged.indices.size())});
-    }
-    append_part(merged, *part);
-    merged.ranges.back().index_count =
-        static_cast<std::uint32_t>(merged.indices.size()) -
-        merged.ranges.back().first_index;
-  }
-
-  if (merged.vertices.empty()) {
-    return merged;
-  }
-  float const inf = std::numeric_limits<float>::infinity();
-  QVector3D lo(inf, inf, inf);
-  QVector3D hi(-inf, -inf, -inf);
-  for (const MergedBuildingVertex& vertex : merged.vertices) {
-    for (int axis = 0; axis < 3; ++axis) {
-      lo[axis] = std::min(lo[axis], vertex.position[axis]);
-      hi[axis] = std::max(hi[axis], vertex.position[axis]);
+    if (merges(draw)) {
+      append_part(merged, draw);
+    } else {
+      merged.dynamic_draws.push_back(&draw);
     }
   }
-  merged.bounds_center = (lo + hi) * 0.5F;
-  for (const MergedBuildingVertex& vertex : merged.vertices) {
-    merged.bounds_radius = std::max(
-        merged.bounds_radius,
-        (QVector3D(vertex.position[0], vertex.position[1], vertex.position[2]) -
-         merged.bounds_center)
-            .length());
-  }
+  merged.levels = DetailLevels(static_cast<std::uint32_t>(merged.indices.size()));
+  measure_extent(merged);
   return merged;
+}
+
+void add_detail_levels(MergedBuildingMesh& mesh) {
+  // The corners as they are while the versions are made, with plain normals.
+  struct Loose {
+    std::array<float, 3> position;
+    std::array<float, 3> normal;
+    std::array<float, 2> tex_coord;
+    std::uint32_t color;
+    std::array<std::int8_t, 4> material;
+  };
+  constexpr std::size_t k_words = sizeof(Loose) / sizeof(std::uint32_t);
+  constexpr std::array<std::size_t, 2> k_color_and_material{
+      offsetof(Loose, color) / sizeof(std::uint32_t),
+      offsetof(Loose, material) / sizeof(std::uint32_t)};
+
+  std::vector<std::uint32_t> rows(mesh.vertices.size() * k_words);
+  for (std::size_t i = 0; i < mesh.vertices.size(); ++i) {
+    const MergedBuildingVertex& vertex = mesh.vertices[i];
+    QVector3D const normal = unpack_direction(vertex.normal);
+    Loose const loose{.position = vertex.position,
+                      .normal = {normal.x(), normal.y(), normal.z()},
+                      .tex_coord = vertex.tex_coord,
+                      .color = vertex.color,
+                      .material = vertex.material};
+    std::memcpy(&rows[i * k_words], &loose, sizeof(loose));
+  }
+  mesh.levels = add_coarser_versions(
+      {.words = k_words, .kind = k_color_and_material, .may_turn = true},
+      rows,
+      mesh.indices);
+  // All of them, because the first ones have changed places as well.
+  mesh.vertices.resize(rows.size() / k_words);
+  for (std::size_t i = 0; i < mesh.vertices.size(); ++i) {
+    Loose loose{};
+    std::memcpy(&loose, &rows[i * k_words], sizeof(loose));
+    mesh.vertices[i] = {
+        .position = loose.position,
+        .normal = pack_direction({loose.normal[0], loose.normal[1], loose.normal[2]}),
+        .tex_coord = loose.tex_coord,
+        .color = loose.color,
+        .material = loose.material};
+  }
 }
 
 auto pack_building_instance(const RenderInstance& instance,
@@ -226,13 +246,15 @@ auto StaticBuildingBatch::place(const RenderInstance& instance,
                        instance.archetype->merged_minimal != nullptr;
   const MergedBuildingMesh& mesh =
       distant ? *instance.archetype->merged_minimal : *instance.archetype->merged_full;
-  if (!mesh.indices.empty()) {
+  if (!mesh.empty()) {
+    const float scale = max_axis_scale(instance.world);
     m_placed.push_back(Placed{
         .mesh = &mesh,
         .default_texture = instance.default_texture,
         .record = pack_building_instance(instance, coverage),
-        .bounds = {instance.world.map(mesh.bounds_center),
-                   mesh.bounds_radius * max_axis_scale(instance.world)},
+        .bounds = {.center = instance.world.map(mesh.bounds_center),
+                   .radius = mesh.bounds_radius * scale,
+                   .scale = scale},
         .cover =
             distant ? &instance.archetype->minimal_cover : &instance.archetype->cover,
     });
@@ -294,11 +316,20 @@ void StaticBuildingBatch::find_hidden(const OcclusionEye& eye) {
   }
 }
 
-void StaticBuildingBatch::finish_frame(const OcclusionEye* eye) {
+void StaticBuildingBatch::finish_frame(const DetailView& detail,
+                                       const OcclusionEye* eye) {
   m_corners.clear();
   m_occlusion.begin(OcclusionEye{});
   if (eye != nullptr) {
     find_hidden(*eye);
+  }
+  for (Placed& placed : m_placed) {
+    const auto& [center, radius, scale] = placed.bounds;
+    placed.level = static_cast<std::uint32_t>(
+        placed.mesh->levels.within(detail.allowed_error(center, radius, scale)));
+    placed.distance = eye != nullptr
+                          ? std::max((center - eye->position).length() - radius, 0.0F)
+                          : 0.0F;
   }
   const auto ghost = [](const Placed& placed) {
     return placed.record.state[2] > 0.0F;
@@ -317,24 +348,35 @@ void StaticBuildingBatch::finish_frame(const OcclusionEye* eye) {
         if (lhs.default_texture != rhs.default_texture) {
           return std::less<const Texture*>{}(lhs.default_texture, rhs.default_texture);
         }
-        return hidden(rhs) && !hidden(lhs);
+        if (lhs.level != rhs.level) {
+          return lhs.level < rhs.level;
+        }
+        if (hidden(lhs) != hidden(rhs)) {
+          return hidden(rhs);
+        }
+        return lhs.distance < rhs.distance;
       });
   m_instances.clear();
   m_bounds.clear();
   m_draws.clear();
+  m_nearest.clear();
   m_hidden_by.clear();
   m_corners_of.clear();
   m_hidden_count = 0;
+  const Placed* last = nullptr;
   for (const Placed& placed : m_placed) {
-    if (m_draws.empty() || m_draws.back().mesh != placed.mesh ||
-        m_draws.back().default_texture != placed.default_texture ||
-        m_draws.back().ghost != ghost(placed)) {
+    if (last == nullptr || last->mesh != placed.mesh || last->level != placed.level ||
+        last->default_texture != placed.default_texture ||
+        ghost(*last) != ghost(placed)) {
       m_draws.push_back(
           StaticBatchDraw{.mesh = placed.mesh,
                           .default_texture = placed.default_texture,
+                          .level = placed.mesh->levels[placed.level],
                           .first = static_cast<std::uint32_t>(m_instances.size()),
                           .ghost = ghost(placed)});
+      m_nearest.push_back(placed.distance);
     }
+    last = &placed;
     ++m_draws.back().count;
     if (hidden(placed)) {
       ++m_hidden_count;
@@ -346,6 +388,14 @@ void StaticBuildingBatch::finish_frame(const OcclusionEye* eye) {
     m_hidden_by.push_back(placed.hidden_by);
     m_corners_of.push_back(placed.corners);
   }
+  m_front_to_back.resize(m_draws.size());
+  std::iota(m_front_to_back.begin(), m_front_to_back.end(), 0U);
+  std::sort(m_front_to_back.begin(),
+            m_front_to_back.end(),
+            [this](std::uint32_t lhs, std::uint32_t rhs) {
+              return std::tuple(m_draws[lhs].ghost, m_nearest[lhs], lhs) <
+                     std::tuple(m_draws[rhs].ghost, m_nearest[rhs], rhs);
+            });
 }
 
 auto StaticBuildingBatch::shadow_hidden(std::size_t index,

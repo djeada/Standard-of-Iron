@@ -154,9 +154,16 @@ TEST_F(ScatterGeneratorTest, EveryGeneratorReturnsTheSameInstancesForTheSameRequ
                                &generate_iron_ore,
                                &generate_magic_shrines,
                                &generate_abandoned_homes,
-                               &generate_statues,
                                &generate_cursed_gold_veins}) {
     EXPECT_TRUE(same_bytes(generate(req), generate(req)));
+  }
+  const auto statues_a = generate_statues(req);
+  const auto statues_b = generate_statues(req);
+  ASSERT_EQ(statues_a.size(), statues_b.size());
+  for (std::size_t i = 0; i < statues_a.size(); ++i) {
+    EXPECT_EQ(statues_a[i].figure, statues_b[i].figure);
+    EXPECT_EQ(statues_a[i].instance.pos_scale, statues_b[i].instance.pos_scale);
+    EXPECT_EQ(statues_a[i].instance.color_rot, statues_b[i].instance.color_rot);
   }
 }
 

@@ -47,6 +47,26 @@ public:
     float half_height = 0.0F;
     std::vector<std::uint8_t> cells;
 
+    // One stamp for each square of k_land_square cells a side. A square gets a new one
+    // when any of it is found out or forgotten, and no stamp is given out twice, so
+    // that equal stamps mean the player knows as much of that land as before. Armies
+    // on the move change what is in sight many times a second and hardly ever what is
+    // known. Empty in a snapshot that was put together by hand.
+    static constexpr int k_land_square = 16;
+    std::vector<std::uint64_t> land_stamps;
+    // The newest of them.
+    std::uint64_t newest_land_stamp = 0;
+
+    // The newest stamp within a rectangle of the world, or 0 if there are none.
+    [[nodiscard]] auto land_stamp_within(float min_x,
+                                         float min_z,
+                                         float max_x,
+                                         float max_z) const -> std::uint64_t;
+
+    // Stamps the squares in which more or less is known than in the snapshot before,
+    // and every one of them when there is nothing to compare with.
+    void stamp_land(const Snapshot* before);
+
     auto state_at(int grid_x, int grid_z) const -> VisibilityState;
     auto is_visible_world(float world_x, float world_z) const -> bool;
     auto is_explored_world(float world_x, float world_z) const -> bool;

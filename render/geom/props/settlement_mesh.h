@@ -10,7 +10,5 @@ struct SettlementMesh {
 };
 
 [[nodiscard]] auto build_supply_cart_mesh() -> SettlementMesh;
-[[nodiscard]] auto build_ruins_mesh() -> SettlementMesh;
-[[nodiscard]] auto build_statue_mesh() -> SettlementMesh;
 
 } // namespace Render::GL::BackendPipelines

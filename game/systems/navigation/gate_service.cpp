@@ -152,6 +152,11 @@ auto GateService::serves_owner(const Engine::Core::World& world,
                                                                unit_owner_id);
 }
 
+auto GateService::opens_for(const GateBlocker& gate, int owner_id) -> bool {
+  return gate.owner_id > 0 && owner_id > 0 &&
+         OwnerRegistry::instance().are_allies(gate.owner_id, owner_id);
+}
+
 auto GateService::gate_at(Engine::Core::World& world,
                           Engine::Core::EntityID entity_id) -> Engine::Core::Entity* {
   auto* entity = world.get_entity(entity_id);

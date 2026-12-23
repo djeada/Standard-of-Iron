@@ -13,6 +13,33 @@ struct PoseVec3 {
   float z{0.0F};
 };
 
+[[nodiscard]] constexpr auto add(PoseVec3 a, PoseVec3 b) noexcept -> PoseVec3 {
+  return {a.x + b.x, a.y + b.y, a.z + b.z};
+}
+
+[[nodiscard]] constexpr auto scaled(PoseVec3 v, float s) noexcept -> PoseVec3 {
+  return {v.x * s, v.y * s, v.z * s};
+}
+
+// Every joint of a posed man in his own metres. He faces +z.
+struct HumanoidJoints {
+  PoseVec3 pelvis{};
+  PoseVec3 neck_base{};
+  PoseVec3 head{};
+  PoseVec3 shoulder_l{};
+  PoseVec3 shoulder_r{};
+  PoseVec3 elbow_l{};
+  PoseVec3 elbow_r{};
+  PoseVec3 hand_l{};
+  PoseVec3 hand_r{};
+  PoseVec3 knee_l{};
+  PoseVec3 knee_r{};
+  PoseVec3 foot_l{};
+  PoseVec3 foot_r{};
+  float foot_pitch_l{0.0F};
+  float foot_pitch_r{0.0F};
+};
+
 enum class MovementState : std::uint8_t {
   Idle,
   Walk,

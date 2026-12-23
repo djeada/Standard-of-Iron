@@ -110,6 +110,7 @@ Item {
         id: panel
 
         raised: true
+        still: true
         translucent: true
         implicitWidth: content.implicitWidth + (Design.Metrics.space12 * 2)
         implicitHeight: content.implicitHeight + (Design.Metrics.space12 * 2)

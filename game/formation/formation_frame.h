@@ -48,12 +48,16 @@ struct FrameAxes {
 
 [[nodiscard]] auto frame_axes(float facing_degrees) -> FrameAxes;
 
-[[nodiscard]] auto local_overlap(float dx,
-                                 float dz,
-                                 float half_width_a,
-                                 float half_depth_a,
-                                 float half_width_b,
-                                 float half_depth_b,
-                                 float gap) -> bool;
+[[nodiscard]] inline auto local_overlap(float dx,
+                                        float dz,
+                                        float half_width_a,
+                                        float half_depth_a,
+                                        float half_width_b,
+                                        float half_depth_b,
+                                        float gap) -> bool {
+  constexpr float k_touching = 1.0e-3F;
+  return std::abs(dx) + k_touching < half_width_a + half_width_b + gap &&
+         std::abs(dz) + k_touching < half_depth_a + half_depth_b + gap;
+}
 
 } // namespace Game::Formation::planning

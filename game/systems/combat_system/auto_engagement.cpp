@@ -109,7 +109,7 @@ void AutoEngagement::process(Engine::Core::World* world,
     auto const* order_intent =
         unit->get_component<Engine::Core::PlayerOrderIntentComponent>();
     bool const attack_move_active =
-        (order_intent != nullptr) &&
+        (order_intent != nullptr) && current_target_of(unit) == 0 &&
         order_intent->kind == Engine::Core::PlayerOrderIntentKind::AttackMove;
 
     // A unit walking under a routine order answers an enemy within striking

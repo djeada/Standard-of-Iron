@@ -7,6 +7,7 @@ add_subdirectory(terrain_probe)
 add_subdirectory(city_export)
 add_subdirectory(movement_trace_report)
 add_subdirectory(bpat_baker)
+add_subdirectory(prop_baker)
 add_subdirectory(audio_master)
 add_subdirectory(campaign_film)
 

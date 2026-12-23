@@ -2,8 +2,8 @@
 
 A crowded frame of Standard of Iron holds a thousand buildings, several thousand
 animated soldiers, horses and elephants, a terrain shaded at three scales,
-grass, trees, rivers, weather and fog of war. On High it all has to arrive in
-under 16 ms, on an ordinary graphics card, without ever reading the game while
+grass, trees, rivers, weather and fog of war. It all has to arrive a hundred
+times a second, on an ordinary graphics card, without ever reading the game while
 the game is changing it. This document explains how.
 
 ## The renderer draws a published moment
@@ -48,15 +48,33 @@ its own `QThread`. A frame then passes through three stages:
 
 One frame, in the order the code runs it:
 
-1. `GameEngine::simulate(dt)` ticks on the simulation thread and publishes the
-   snapshot (`GameEngine::update(dt)` is `simulate` plus `update_presentation`,
-   for single-threaded callers such as tests and tools).
-2. `GameEngine::update_presentation(dt)` runs on the render thread at the top of
-   the frame: camera follow, animation time, visibility, minimap, view models.
-3. `GameEngine::render(width, height)` sets the frame's camera copy and calls
-   `Renderer::render_world(world)` against the snapshot, without the frame lock.
+1. `GameEngine::simulate(dt)` ticks on the simulation thread, sixty times a
+   second, and publishes the snapshot. `GameEngine::update_presentation(dt)`
+   follows on the same thread and publishes a `PresentationFrame`: the camera, the
+   light, the weather, the fog of war, the selection and the markers.
+   (`GameEngine::update(dt)` is both, for single-threaded callers such as tests
+   and tools.)
+2. The render thread waits until the next picture is due (`FrameCadence`) and
+   until the graphics card has no more than one picture left to draw. Waiting
+   before the picture instead of after it keeps what the player sees young.
+3. `GameEngine::render(width, height)` takes the newest `PresentationFrame`, and
+   `BattlefieldPresenter` sets up the renderer from it. Then
+   `Renderer::render_world(world)` walks the snapshot.
 4. `Renderer::end_frame()` sorts the draw queue and `Backend::execute(...)` plays
    it back in OpenGL.
+
+### Why the picture does not shake
+
+Ticks and pictures come at different rates. A picture that shows the newest tick
+moves the view by no step, by one or by two, and it shudders however fast it is
+drawn. So the simulation records where the camera and the commander stand at each
+tick in a `MotionTrack`, and a picture asks for the place they had at its own
+moment, a little more than one tick ago.
+
+A `PresentationFrame` is frozen and handed over whole. The simulation never calls
+the renderer: a call would land in the middle of a picture and put two cameras or
+two lights into it. `scripts/check-frame-lock.py` keeps both sides to that. A value
+the picture needs goes into the `PresentationFrame`.
 
 Each phase is timed through `Render::Profiling::global_profile()`. A GUI handler
 that holds the frame lock must never wait on the render thread.
@@ -71,20 +89,20 @@ opaque world, transparent world, post-processing.
 `render/` is a stack of folders, and a file may include its own folder or one
 below it, never above. `scripts/check-render-layers.py` enforces the order:
 
-| Layer                           | Holds                                                                                                    |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `math`, `profiling`, `software` | math and hashing, frame counters, the CPU rasteriser                                                     |
-| `geom`                          | CPU-side meshes and instance data, primitive tessellation, procedural props, the campaign map's geometry |
-| `gl`                            | GL wrappers: buffers, textures, shaders, GPU-side mesh tables                                            |
-| `frame`                         | what a frame is made of: commands, the draw queue, the submitter, graphics settings, passes              |
-| `cache`                         | baked building meshes and the static mesh pack                                                           |
-| `backend`                       | the OpenGL and software backends, the campaign map renderer                                              |
-| `ground`                        | terrain, roads, water, scatter, fog                                                                      |
-| `creature`                      | skeletons, baking, animation, and each species                                                           |
-| `equipment`                     | armour, weapons and nation palettes                                                                      |
-| `entity`                        | buildings, units, siege engines and effects, per nation                                                  |
-| `overlay`                       | projectiles, rafts, range rings, order markers                                                           |
-| `scene`                         | the `Renderer`, the scene walk, template prewarm                                                         |
+| Layer                           | Holds                                                                                                     |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `math`, `profiling`, `software` | math and hashing, frame counters, the CPU rasteriser                                                      |
+| `geom`                          | CPU-side meshes with their coarser versions, instance data, procedural props, the campaign map's geometry |
+| `gl`                            | GL wrappers: buffers, textures, shaders, GPU-side mesh tables                                             |
+| `frame`                         | what a frame is made of: commands, the draw queue, the submitter, graphics settings, passes               |
+| `cache`                         | the packs that ready-made models lie in, and merged building meshes                                       |
+| `backend`                       | the OpenGL and software backends, the campaign map renderer                                               |
+| `ground`                        | terrain, roads, water, scatter, fog                                                                       |
+| `creature`                      | skeletons, baking, animation, and each species                                                            |
+| `equipment`                     | armour, weapons and nation palettes                                                                       |
+| `entity`                        | buildings, units, siege engines and effects, per nation                                                   |
+| `overlay`                       | projectiles, rafts, range rings, order markers                                                            |
+| `scene`                         | the `Renderer`, the scene walk, template prewarm                                                          |
 
 Only `gl` and `backend` may touch OpenGL. Everything from `ground` upward draws
 through a `FrameSubmitter` interface and reaches shared GPU objects through a
@@ -99,20 +117,20 @@ The player picks Low, Medium, High or Ultra. Each preset
 (`render/frame/graphics_settings.h`) is an immutable table, swapped in whole, so
 the render thread never sees half a change:
 
-|                                | Low   | Medium            | High                        | Ultra |
-| ------------------------------ | ----- | ----------------- | --------------------------- | ----- |
-| Shader tier                    | Low   | Medium            | High                        | Ultra |
-| Creature LOD and distance cull | 120 m | 200 m             | off: full detail everywhere | off   |
-| Sun shadows                    | off   | 2 cascades, 1024² | 4 cascades, 4096², to 200 m | same  |
-| Bloom, ambient occlusion, FXAA | off   | on                | on                          | on    |
-| God rays                       | off   | off               | on                          | on    |
-| Rain particles                 | 30%   | 60%               | 100%                        | 100%  |
-| Grass density                  | 0.30  | 0.65              | 1.00                        | 1.00  |
+|                                | Low   | Medium            | High                        | Ultra   |
+| ------------------------------ | ----- | ----------------- | --------------------------- | ------- |
+| Shader tier                    | Low   | Medium            | High                        | Ultra   |
+| How far a model may be off     | 1 px  | 0.5 px            | 0.36 px                     | 0.36 px |
+| Creature distance cull         | 120 m | 200 m             | off                         | off     |
+| Sun shadows                    | off   | 2 cascades, 1024² | 4 cascades, 4096², to 200 m | same    |
+| Bloom, ambient occlusion, FXAA | off   | on                | on                          | on      |
+| God rays                       | off   | off               | on                          | on      |
+| Rain particles                 | 30%   | 60%               | 100%                        | 100%    |
+| Grass density                  | 0.30  | 0.65              | 1.00                        | 1.00    |
 
 A preset changes what things cost to draw, never what is true: thinner grass on
-Low does not change walkability, cover or terrain height. High and Ultra skip
-level-of-detail entirely, and performance work on them must keep the picture
-identical rather than reduce it.
+Low does not change walkability, cover or terrain height. Performance work on High
+and Ultra must keep the picture the same rather than reduce it.
 
 Low is the preset that must run on a GL 3.3 driver: old integrated GPUs and
 Mesa's software rasteriser. Every 4.x feature (compute culling, indirect draws,
@@ -121,6 +139,48 @@ Medium also draw fewer pixels: Low renders at 0.8 scale and at most about one
 megapixel, so a HiDPI laptop does not shade 4K on an integrated chip. On the very
 first launch the game classifies the adapter, starts software and low-end GPUs on
 Low, and saves that choice. It never steps quality down on its own after that.
+
+## As much detail as the screen can show
+
+A soldier has 24,000 triangles. Two metres from the camera all of them can be seen.
+In a battle he is thirty pixels tall, and most of his triangles are smaller than a
+pixel: they cost as much as before and only make the picture flicker.
+
+So every model carries coarser versions of itself (`render/geom/detail_levels.h`),
+made by the asset tools when the game is built. Each knows how far its surface is off
+the original. `DetailView` turns the distance into the error nobody can see there, a
+share of a pixel, and the draw takes the coarsest version within it. The same rule
+picks versions for the shadow maps, with a share of a texel. It holds for houses,
+props, trees, soldiers and animals alike, so no kind of object needs code of its own,
+and a new model gets its versions without anybody asking for them.
+
+| Step                          | Makes versions of                                              |
+| ----------------------------- | -------------------------------------------------------------- |
+| `render/geom/detail_build.h`  | anything rigid: houses, walls, trees, props                    |
+| `render/geom/rigged_detail.h` | bodies and equipment, checked in the poses that bend them most |
+| `render/geom/far_figure.h`    | a body and all it wears as one model, for when it is small     |
+
+The distant figure leaves out what armour covers from every side and parts that would
+not fill a quarter of a pixel. It is what an army is mostly drawn from.
+
+A few rules keep this invisible:
+
+- Pieces of a building that touch run into each other a little. Where one ends exactly
+  at the next, a version that rounds both opens a gap
+  (`render/entity/building_blocks.cpp`).
+- A model is packed into 16-bit coordinates (`packed_corner.h`). All versions of it use
+  the same corners, so they never drift apart.
+- The packs are `assets/meshes/*.smpk` and `*.rmpk`. The build bakes them, and a model
+  that is missing from them is drawn in full detail at any distance.
+
+## Everybody in one piece
+
+A creature is one command, whatever it wears. `CreatureFrame` gathers all of a frame's
+creatures from the queue: it writes place, colours and pose of each into one buffer,
+which is sent before the first draw, and sorts them into draws for the picture and for
+every shadow map. An upload between two draws makes the graphics card finish the first
+before it may start the second, and once cost more than drawing the army did. What
+every pass sends goes through `FrameStream` for the same reason.
 
 There is no multisampling. The world renders into a single-sample HDR target and
 only the final composite reaches Qt's framebuffer, so multisampling that
@@ -228,6 +288,33 @@ game loads the merged result. `building_archetype_catalog()` is the only way to
 get a building drawn: add a descriptor there and it is baked on the next build.
 Primitives are tessellated to a fixed geometric accuracy rather than a fixed
 segment count, so a small rivet gets few triangles and a large dome many.
+
+Props that need a hand rather than a box, such as statues, ruins, graves and
+fallen trees, are sculpted. `render/geom/sculpt` describes each one as a handful
+of solids (a limb, a pleated cloak, a broken wall) that melt into or cut away
+from each other. It turns them into triangles, thins out the flat stretches and
+notes for every corner what it is made of and how much of the sky it sees, which
+is where dirt, moss and worn edges come from. That takes a second or two, so
+`tools/prop_baker` does it during the build and writes `props.smpk`; the
+sculptor itself is never linked into the game. To add a prop, build it in
+`render/geom/sculpt`, give it a name in `sculpted_props.h` and a case in
+`workshop.cpp`, and upload it with `upload_sculpted_prop()`. All of them share
+the surfaces in `assets/shaders/include/carved_surface.glsl`.
+
+A map only says that a statue stands somewhere. Whom it shows is decided by the
+place (`render/ground/scatter/statue_casting.h`). Roman land has magistrates,
+Minerva, Victory and the she-wolf; Punic land has Baal Hammon, Tanit, priests and
+the war elephant, and rows of votive stones where many stand together. Each has its
+own keepers for its graves, a fallen Hercules lies among ruins, the two at a gate
+match, and neighbours along a street differ. The land belongs to whoever built most
+of the buildings on the map; `biome.heritage` (`roman_republic` or `carthage`)
+overrides that, as on Zama, where Rome owns the camps and Carthage the soil. A land
+that belongs to neither shows both.
+
+The game is set in 218 to 201 BC, and a statue shows no dress, weapon or sign that
+came later. Each figure follows an ancient find or text, which the comment at the
+top of its file names: the magistrate wears the short toga of the Arringatore, and
+Victory lands on a ship's prow, because her globe only came with Octavian.
 
 Horses and elephants are authored, skinned models compiled into packages
 (`.cmesh`) with exact, tested topology. The horse has 2,182 triangles, 50 joints

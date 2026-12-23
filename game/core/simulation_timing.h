@@ -6,6 +6,9 @@
 
 namespace Engine::Core::Timing {
 
+// The simulation moves on by this much at a time.
+inline constexpr double k_tick_seconds = 1.0 / 60.0;
+
 class MicrosecondAccumulator {
 public:
   void add(std::uint64_t microseconds) noexcept {

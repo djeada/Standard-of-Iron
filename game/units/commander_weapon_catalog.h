@@ -104,7 +104,6 @@ inline constexpr std::string_view k_shrine_loot_table = "iron_sepulcher_shrine";
 
 [[nodiscard]] auto weapon_family_key(WeaponFamily family) -> std::string_view;
 [[nodiscard]] auto weapon_tier_key(WeaponTier tier) -> std::string_view;
-[[nodiscard]] auto weapon_magic_key(WeaponMagic magic) -> std::string_view;
 [[nodiscard]] auto
 parse_weapon_family(std::string_view key) -> std::optional<WeaponFamily>;
 [[nodiscard]] auto parse_weapon_tier(std::string_view key) -> std::optional<WeaponTier>;

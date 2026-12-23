@@ -364,7 +364,7 @@ auto press_toward_target(const EntityFrame& frame,
       }
     }
   }
-  float const desired_yaw = contact_vector.yaw;
+  float const desired_yaw = contact_vector.yaw();
   float const prior_yaw =
       slot.previous != nullptr ? slot.previous->local_yaw : directive.local_yaw;
   float const facing =
@@ -518,7 +518,7 @@ void face_crowd_opponent(const EntityFrame& frame, Soldier& directive) {
                                              opponent_transform->position.x,
                                              opponent_transform->position.z);
     if (toward.distance > 0.0001F) {
-      directive.local_yaw = toward.yaw;
+      directive.local_yaw = toward.yaw();
     }
   }
 }
@@ -550,7 +550,7 @@ void press_against_attacked_structure(const EntityFrame& frame,
       slot.previous != nullptr ? slot.previous->local_yaw : directive.local_yaw;
   directive.local_yaw =
       turn_yaw_toward(prior_yaw,
-                      contact_vector.yaw,
+                      contact_vector.yaw(),
                       k_contact_turn_degrees * std::max(0.0F, frame.delta_time));
 
   float const desired_gap = structure_attack_profile(&frame.entity).contact_clearance;
@@ -1397,7 +1397,7 @@ void wait_in_the_outer_rings(const EntityFrame& frame,
   if (toward.distance > 0.0001F) {
     directive.local_yaw =
         turn_yaw_toward(prior_yaw,
-                        toward.yaw,
+                        toward.yaw(),
                         k_contact_turn_degrees * std::max(0.0F, frame.delta_time));
   }
   if (slot.surround->ring == 0U ||

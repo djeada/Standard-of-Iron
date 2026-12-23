@@ -13,7 +13,6 @@ layout(location = 13) in vec2 a_intensity_span;
 
 flat out vec4 v_center_radius;
 flat out vec4 v_color_time;
-flat out float v_span;
 uniform int u_effect_type;
 uniform vec3 u_camera_pos;
 
@@ -68,7 +67,6 @@ vec3 soi_bolt_point(float t, float seed) {
 void main() {
   v_center_radius = a_center_radius;
   v_color_time = a_color_time;
-  v_span = a_intensity_span.y;
   vec3 effect_center = a_center_radius.xyz;
   float effect_radius = a_center_radius.w;
   float effect_time = a_color_time.w;
@@ -297,24 +295,13 @@ void main() {
     pos.y -= 4.905 * seconds * seconds / max(0.12, effect_radius);
     v_alpha = (1.0 - smoothstep(0.14, 1.0, age)) * effect_intensity;
   } else if (u_effect_type == 6) {
+    // A ring running out over the ground.
     float t = clamp(effect_time, 0.0, 1.0);
-    float span = clamp(abs(effect_span), 0.02, 1.0);
-    bool ring = abs(effect_span) >= 0.999;
-    float along = effect_span < 0.0 ? 1.0 - a_texcoord.x : a_texcoord.x;
-    float across = a_texcoord.y;
-
-    float angle = (a_texcoord.x - 0.5) * 6.28318530718 * span;
-    float taper = pow(max(sin(along * 3.14159265359), 0.0), 0.65);
-    float width = ring ? 0.28 : 0.045 + 0.40 * taper;
-    float radius = 1.0 - (1.0 - across) * width;
-    float grow = ring ? mix(0.28, 1.12, 1.0 - pow(1.0 - t, 2.0)) : 1.0;
-    pos = vec3(sin(angle) * radius, 0.0, cos(angle) * radius) * grow;
-    pos.y = ring ? 0.0 : sin(along * 3.14159265359) * (1.0 - across) * 0.055;
-
-    float life =
-        ring ? 1.0 - smoothstep(0.12, 0.88, t) : 1.0 - smoothstep(0.48, 1.0, t);
-    v_alpha = clamp(life * effect_intensity, 0.0, 1.0);
-
+    float angle = (a_texcoord.x - 0.5) * 6.28318530718;
+    float radius = 1.0 - (1.0 - a_texcoord.y) * 0.28;
+    float grow = mix(0.28, 1.12, 1.0 - pow(1.0 - t, 2.0));
+    pos = vec3(sin(angle), 0.0, cos(angle)) * radius * grow;
+    v_alpha = clamp((1.0 - smoothstep(0.12, 0.88, t)) * effect_intensity, 0.0, 1.0);
   } else if (u_effect_type == 8) {
     float ribbon = a_position.x;
     float t = a_position.y;

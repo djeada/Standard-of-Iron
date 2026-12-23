@@ -410,6 +410,48 @@ TEST_F(FormationTerrainTest, DeploymentAcrossABridgeKeepsSlotsOffTheRiverbank) {
   expect_no_shared_positions(placed_positions(result), 0.4F);
 }
 
+TEST_F(FormationTerrainTest, TroopsStandCloserBeforeAnybodyStaysOutside) {
+  activate(base_map());
+  constexpr float k_yard_x = 9.0F;
+  constexpr float k_yard_z = 6.0F;
+  auto const low = to_grid(-k_yard_x, -k_yard_z);
+  auto const high = to_grid(k_yard_x, k_yard_z);
+  for (int x = low.x; x <= high.x; ++x) {
+    pathfinder()->set_obstacle(x, low.y, true);
+    pathfinder()->set_obstacle(x, high.y, true);
+  }
+  for (int y = low.y; y <= high.y; ++y) {
+    pathfinder()->set_obstacle(low.x, y, true);
+    pathfinder()->set_obstacle(high.x, y, true);
+  }
+
+  Engine::Core::World world;
+  ArmyFormationRequest request;
+  request.members = squad(world, NationID::RomanRepublic, -26.0F, -26.0F, 12);
+  request.resolve_terrain = true;
+  auto const members =
+      Game::Formation::ArmyFormationPlanner::collect_members(world, request.members);
+
+  float wanted = 0.0F;
+  for (const auto& slot :
+       Game::Formation::ArmyFormationPlanner::build_layout(members, request)
+           .slot_list) {
+    wanted += 4.0F * slot.half_width * slot.half_depth;
+  }
+  float const room = (2.0F * k_yard_x - 1.0F) * (2.0F * k_yard_z - 1.0F);
+  ASSERT_GT(wanted, room) << "the yard has to be too small";
+
+  auto const plan = Game::Formation::ArmyFormationPlanner::plan(members, request);
+  EXPECT_EQ(plan.blocked_count, 0);
+  std::vector<QVector3D> places;
+  for (const auto& slot : plan.slot_list) {
+    EXPECT_LT(std::abs(slot.world_position.x()), k_yard_x);
+    EXPECT_LT(std::abs(slot.world_position.z()), k_yard_z);
+    places.push_back(slot.world_position);
+  }
+  expect_no_shared_positions(places, 0.9F);
+}
+
 TEST_F(FormationTerrainTest, TheScatterFallbackNeverSeatsTwoMenOnOneCell) {
   auto map_def = base_map();
   map_def.rivers.push_back(
@@ -428,8 +470,7 @@ TEST_F(FormationTerrainTest, TheScatterFallbackNeverSeatsTwoMenOnOneCell) {
   request.resolve_terrain = true;
 
   auto const plan = Game::Formation::ArmyFormationPlanner::place(
-      Game::Formation::ArmyFormationPlanner::scatter_layout(members, request.spacing),
-      request);
+      Game::Formation::ArmyFormationPlanner::scatter_layout(members), request);
 
   ASSERT_GT(plan.adjusted_count + plan.blocked_count, 0)
       << "the fixture must force at least one slot off its ideal ground";

@@ -87,7 +87,8 @@ auto validate_move(Engine::Core::World& world,
                    int owner_id,
                    Source source,
                    Move& payload) -> Rejection {
-  if (payload.targets.empty()) {
+  bool const one_spot = payload.targets.size() == 1U;
+  if (!one_spot && payload.targets.size() != payload.units.size()) {
     return Rejection::MalformedPayload;
   }
 
@@ -105,8 +106,9 @@ auto validate_move(Engine::Core::World& world,
       continue;
     }
     kept_units.push_back(id);
-    kept_targets.push_back(i < payload.targets.size() ? payload.targets[i]
-                                                      : payload.targets.back());
+    if (!one_spot) {
+      kept_targets.push_back(payload.targets[i]);
+    }
     if (i < payload.facing_angles.size()) {
       kept_facings.push_back(payload.facing_angles[i]);
     }
@@ -115,7 +117,9 @@ auto validate_move(Engine::Core::World& world,
     return Rejection::NoSubjects;
   }
   payload.units = std::move(kept_units);
-  payload.targets = std::move(kept_targets);
+  if (!one_spot) {
+    payload.targets = std::move(kept_targets);
+  }
   payload.facing_angles = std::move(kept_facings);
   return Rejection::None;
 }

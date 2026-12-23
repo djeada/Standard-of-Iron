@@ -36,6 +36,9 @@ public:
 
   void submit(FrameSubmitter& renderer, const DrawResources* resources) override;
 
+  void prepare_instance_blocks() override;
+  void for_each_instance_block(const InstanceBlockVisitor& visit) const override;
+
   void refresh_grass();
   [[nodiscard]] auto grass_matches_graphics_profile() const noexcept -> bool;
 

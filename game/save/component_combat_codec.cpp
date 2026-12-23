@@ -224,7 +224,6 @@ void write_combat_state(const Entity* entity, QJsonObject& entity_obj) {
     combat_state_obj["swing_follow_through"] =
         static_cast<double>(combat_state->intent.follow_through);
     combat_state_obj["finisher_attack"] = combat_state->finisher_attack;
-    combat_state_obj["is_hit_paused"] = combat_state->is_hit_paused;
     combat_state_obj["hit_pause_remaining"] =
         static_cast<double>(combat_state->hit_pause_remaining);
     entity_obj["combat_state"] = combat_state_obj;
@@ -268,7 +267,6 @@ void read_combat_state(Entity* entity, const QJsonObject& json) {
         static_cast<float>(combat_state_obj["swing_follow_through"].toDouble(0.5));
     Engine::Core::complete_melee_intent(swing);
     combat_state->finisher_attack = combat_state_obj["finisher_attack"].toBool(false);
-    combat_state->is_hit_paused = combat_state_obj["is_hit_paused"].toBool(false);
     combat_state->hit_pause_remaining =
         static_cast<float>(combat_state_obj["hit_pause_remaining"].toDouble(0.0));
   }
@@ -310,7 +308,7 @@ void read_hit_feedback(Entity* entity, const QJsonObject& json) {
         static_cast<float>(hit_feedback_obj["knockback_z"].toDouble(0.0));
     hit_feedback->reaction_duration =
         static_cast<float>(hit_feedback_obj["reaction_duration"].toDouble(
-            static_cast<double>(HitFeedbackComponent::k_reaction_duration)));
+            static_cast<double>(hit_feedback->reaction_duration)));
     hit_feedback->reaction_kind = static_cast<HitReactionKind>(
         std::clamp(hit_feedback_obj["reaction_kind"].toInt(0), 0, 4));
   }

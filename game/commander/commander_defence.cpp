@@ -1,16 +1,18 @@
 #include "game/commander/commander_defence.h"
 
 #include <QString>
-#include <QVector3D>
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <optional>
 #include <utility>
 
 #include "game/audio/cue_ids.h"
 #include "game/commander/commander_entity_access.h"
+#include "game/commander/commander_heading.h"
 #include "game/core/component.h"
+#include "game/core/fighter_cue.h"
 #include "game/systems/combat_actions/commander_defense_timeline.h"
 
 namespace Game::Commander {
@@ -103,24 +105,24 @@ auto CommanderDefence::advance_dodge_grace(Engine::Core::Entity& commander,
 auto CommanderDefence::observe_blow(Engine::Core::Entity& commander,
                                     Engine::Core::EntityID commander_id,
                                     const Engine::Core::TransformComponent& transform,
-                                    Game::Core::PlayerFeedbackBus* bus) -> float {
+                                    Game::Core::PlayerFeedbackBus* bus) -> QVector3D {
   auto const* rpg = commander.get_component<Engine::Core::RpgHealthComponent>();
   if (rpg == nullptr) {
-    return 0.0F;
+    return {};
   }
   auto const& blow = rpg->last_blow;
   bool const adopted = std::exchange(m_blows_adopted, true);
   if (std::exchange(m_blow_sequence_seen, blow.sequence) == blow.sequence || !adopted) {
-    return 0.0F;
+    return {};
   }
 
   struct Response {
     std::optional<Game::Core::PlayerFeedbackType> feedback;
     const char* reason;
-    float kick;
+    float push;
   };
   using Game::Core::PlayerFeedbackType;
-  // Indexed by RpgContactOutcome. A blow that hurt shakes the view by how much
+  // Indexed by RpgContactOutcome. A blow that hurt pushes the view by how much
   // of the commander it took, and a blow to the head harder still.
   float const hurt = std::clamp(0.35F + blow.severity * 6.0F, 0.35F, 1.0F) *
                      (blow.region == Engine::Core::BodyRegion::Head ? 1.25F : 1.0F);
@@ -142,7 +144,9 @@ auto CommanderDefence::observe_blow(Engine::Core::Entity& commander,
     event.reason = QString::fromLatin1(response.reason);
     bus->publish(std::move(event));
   }
-  return response.kick;
+  float const from =
+      (transform.rotation.y + blow.bearing_degrees) * k_degrees_to_radians;
+  return QVector3D(std::sin(from), 0.0F, std::cos(from)) * -response.push;
 }
 
 } // namespace Game::Commander

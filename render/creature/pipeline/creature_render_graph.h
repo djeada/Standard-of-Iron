@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMatrix4x4>
+#include <QVector2D>
 #include <QVector3D>
 
 #include <cstdint>
@@ -61,6 +62,7 @@ struct CreatureGraphOutput {
 
   QMatrix4x4 world_matrix{};
   bool world_already_grounded{true};
+  QVector2D trunk_give_degrees{};
 
   EntityId entity_id{0};
   std::uint16_t instance_index{0U};

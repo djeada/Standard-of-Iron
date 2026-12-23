@@ -182,20 +182,6 @@ auto enchanted_weapon_id(std::string_view base,
   return out;
 }
 
-auto weapon_magic_key(WeaponMagic magic) -> std::string_view {
-  switch (magic) {
-  case WeaponMagic::None:
-    return "";
-  case WeaponMagic::Fire:
-    return "fire";
-  case WeaponMagic::Ice:
-    return "ice";
-  case WeaponMagic::Poison:
-    return "poison";
-  }
-  return "";
-}
-
 auto LootTable::weight(WeaponTier tier) const -> int {
   switch (tier) {
   case WeaponTier::Ordinary:

@@ -256,8 +256,7 @@ auto TerrainRenderer::noise_request() const -> TerrainNoiseRequest {
   request.width = m_width;
   request.height = m_height;
   request.tile_size = m_tile_size;
-  request.noise_offset =
-      m_chunks.empty() ? QVector2D(0.0F, 0.0F) : m_chunks.front().params.noise_offset;
+  request.noise_offset = m_params.noise_offset;
   request.macro_noise_scale = m_biome_settings.terrain_macro_noise_scale;
   request.low_detail =
       Render::GraphicsSettings::instance().quality() == Render::GraphicsQuality::Low;
@@ -369,11 +368,10 @@ auto TerrainRenderer::update_height_texture(
 }
 
 void TerrainRenderer::submit(FrameSubmitter& renderer, const DrawResources* resources) {
-  if (m_chunks.empty()) {
+  Q_UNUSED(resources);
+  if (m_mesh == nullptr) {
     return;
   }
-
-  Q_UNUSED(resources);
 
   TerrainSurfaceCmd::VisibilityResources visibility_resources;
   const TerrainSurfaceCmd::HeightResources height_resources =
@@ -385,46 +383,17 @@ void TerrainRenderer::submit(FrameSubmitter& renderer, const DrawResources* reso
     visibility_resources = renderer.visibility_mask();
   }
 
-  for (std::size_t chunk_index = 0; chunk_index < m_chunks.size(); ++chunk_index) {
-    const auto& chunk = m_chunks[chunk_index];
-    if (!chunk.mesh) {
-      continue;
-    }
-
-    constexpr float k_chunk_enter_margin = 2.0F;
-    constexpr float k_chunk_keep_margin = 24.0F;
-    if (m_chunk_visibility_cache.size() != m_chunks.size()) {
-      m_chunk_visibility_cache.assign(m_chunks.size(), {});
-    }
-    auto& submission_cache = m_chunk_visibility_cache[chunk_index];
-    const float cull_margin =
-        submission_cache.was_submitted ? k_chunk_keep_margin : k_chunk_enter_margin;
-    if (!renderer.submission_visibility().accepts_sphere(chunk.cull_center,
-                                                         chunk.cull_radius +
-                                                             cull_margin,
-                                                         SubmissionFogMode::Ignore)) {
-      submission_cache.was_submitted = false;
-      continue;
-    }
-    submission_cache.was_submitted = true;
-
-    constexpr float k_inverse_sqrt3 = 0.57735027F;
-    TerrainSurfaceCmd cmd;
-    cmd.mesh = chunk.mesh.get();
-    cmd.model = k_identity_matrix;
-    const float half_extent = chunk.cull_radius * k_inverse_sqrt3;
-    cmd.aabb.min = chunk.cull_center - QVector3D(half_extent, half_extent, half_extent);
-    cmd.aabb.max = chunk.cull_center + QVector3D(half_extent, half_extent, half_extent);
-    cmd.params = chunk.params;
-    cmd.height = height_resources;
-    cmd.visibility = visibility_resources;
-    cmd.params.light_direction = m_light_direction;
-    cmd.sort_key = 0x0080U;
-    cmd.depth_write = true;
-    cmd.wireframe = m_wireframe;
-    cmd.depth_bias = 0.0F;
-    renderer.terrain_surface(cmd);
-  }
+  TerrainSurfaceCmd cmd;
+  cmd.mesh = m_mesh.get();
+  cmd.model = k_identity_matrix;
+  cmd.params = m_params;
+  cmd.params.light_direction = m_light_direction;
+  cmd.height = height_resources;
+  cmd.visibility = visibility_resources;
+  cmd.sort_key = 0x0080U;
+  cmd.depth_write = true;
+  cmd.wireframe = m_wireframe;
+  renderer.terrain_surface(cmd);
 }
 
 } // namespace Render::GL

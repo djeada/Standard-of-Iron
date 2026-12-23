@@ -95,15 +95,12 @@ struct FrameProfile {
   static constexpr std::size_t k_draw_cmd_slots = 16;
   std::array<std::uint32_t, k_draw_cmd_slots> draw_cmd_counts{};
 
-  std::uint64_t snapshot_cache_bytes{0};
-
   std::uint64_t prepared_batches{0};
   std::uint64_t instanced_batches{0};
 
   std::uint64_t rigged_commands{0};
   std::uint64_t rigged_instanced_draws{0};
   std::uint64_t rigged_instanced_instances{0};
-  std::uint64_t rigged_single_draws{0};
   std::uint64_t shadow_static_cache_hits{0};
   std::uint64_t shadow_rigged_casters_dropped{0};
   std::uint64_t shadow_static_cache_misses{0};
@@ -168,13 +165,11 @@ struct FrameProfile {
     triangles = 0;
     instances = 0;
     draw_cmd_counts.fill(0);
-    snapshot_cache_bytes = 0;
     prepared_batches = 0;
     instanced_batches = 0;
     rigged_commands = 0;
     rigged_instanced_draws = 0;
     rigged_instanced_instances = 0;
-    rigged_single_draws = 0;
     shadow_static_cache_hits = 0;
     shadow_rigged_casters_dropped = 0;
     shadow_static_cache_misses = 0;

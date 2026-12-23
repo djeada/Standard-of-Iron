@@ -79,14 +79,22 @@ struct AnimationInputs {
   bool has_sword_attack_animation{false};
   Animation::SwordAttackAnimation sword_attack_animation{
       Animation::SwordAttackAnimation::InfantrySlashA};
-  bool has_showcase_clip{false};
-  std::uint16_t showcase_clip{Animation::k_unmapped_clip};
-  float showcase_phase{0.0F};
+  // A clip that has the whole body, whatever his legs would do by themselves: a
+  // showcase routine, or a commander on his way over, up or through the air.
+  std::uint16_t body_clip{Animation::k_unmapped_clip};
+  float body_clip_phase{0.0F};
+  // No ground under his feet to walk on, even while he strikes.
+  bool off_his_feet{false};
+  bool weapons_slung{false};
   bool has_authored_action_clip{false};
   std::uint16_t authored_action_clip{Animation::k_unmapped_clip};
   float authored_action_phase{0.0F};
   bool has_authored_action_phase{false};
   bool simulation_owns_root_motion{false};
+
+  [[nodiscard]] auto has_body_clip() const noexcept -> bool {
+    return body_clip != Animation::k_unmapped_clip;
+  }
 
   // The simulation runs this body's blow on the action's own clock and traces
   // it from the action's clip. The root, pelvis and upper body stay on
@@ -101,10 +109,16 @@ struct AnimationInputs {
     return is_attacking && is_melee && has_authored_action_phase &&
            !has_authored_action_clip;
   }
+
+  // Between blows his weapon stays up.
+  [[nodiscard]] auto keeps_weapon_ready() const noexcept -> bool {
+    return is_in_melee_lock || in_direct_fight;
+  }
   bool finisher_attack{false};
   float attack_offset{0.0F};
   bool has_attack_offset{false};
   bool is_in_melee_lock{false};
+  bool in_direct_fight{false};
   bool attack_from_melee_lock{false};
   Animation::MeleeExchangeOutcome attack_exchange_outcome{
       Animation::MeleeExchangeOutcome::Clean};
@@ -118,6 +132,8 @@ struct AnimationInputs {
 
   float hit_recoil_x{0.0F};
   float hit_recoil_z{0.0F};
+  // Degrees his trunk goes forward over his hips of his own will.
+  float gesture_bow{0.0F};
   bool is_healing{false};
   bool is_routing{false};
 

@@ -179,8 +179,7 @@ auto CommanderControlController::look_sensitivity_scale() const -> float {
   const float zoom = std::clamp(current / std::max(hip, 1.0e-4F), 0.35F, 1.0F);
 
   constexpr float k_aim_steadiness = 0.20F;
-  return zoom *
-         (1.0F - (k_aim_steadiness * std::clamp(m_camera_rig.aim_blend(), 0.0F, 1.0F)));
+  return zoom * (1.0F - (k_aim_steadiness * m_camera_rig.aim_blend()));
 }
 
 void CommanderControlController::mouse_move(qreal dx, qreal dy) {
@@ -285,23 +284,20 @@ auto CommanderControlController::advance_camera(
     return false;
   }
 
-  App::Core::CameraFeed feed;
-  feed.dt = dt;
-  feed.view_yaw = m_look.yaw();
-  feed.view_pitch = m_look.pitch();
-  feed.move_speed = m_runtime->locomotion().move_speed();
-  feed.run_held = m_input_port.held().run;
-  feed.move_right_axis = m_runtime->locomotion().move_right_axis();
-  feed.dodge_fov_kick = m_runtime->locomotion().dodge_fov_kick();
-  feed.dodge_rolling = m_runtime->locomotion().dodge_state() == DodgeState::Rolling;
-  feed.dodge_timer = m_runtime->locomotion().dodge_timer();
-  feed.dodge_span = m_runtime->locomotion().dodge_span();
-  feed.dodge_direction = m_runtime->locomotion().dodge_direction();
-  feed.lock_target_position = m_runtime->targeting().locked_position(world);
-  feed.finishing_blow = m_finishing_blow;
-
   auto const pose = presentation.advance_pose(commander, *transform, dt);
-  auto const inputs = App::Core::build_camera_inputs(world, commander, feed, pose);
+  auto const& legs = m_runtime->locomotion();
+  App::Core::CommanderCameraInputs inputs;
+  inputs.dt = dt;
+  inputs.view_yaw_degrees = m_look.yaw();
+  inputs.view_pitch_degrees = m_look.pitch();
+  inputs.move_speed = legs.move_speed();
+  inputs.run_held = m_input_port.held().run;
+  inputs.move_forward_axis = legs.move_forward_axis();
+  inputs.move_right_axis = legs.move_right_axis();
+  inputs.dodge_rolling = is_dodge_rolling();
+  inputs.lock_target_position = m_runtime->targeting().locked_position(world);
+  inputs.finishing_blow = m_finishing_blow;
+  App::Core::complete_camera_inputs(world, commander, pose, inputs);
 
   bool const foot_landed = rig.update(camera, inputs);
   if (m_trace_enabled) {
@@ -352,7 +348,7 @@ auto CommanderControlController::input_edges() const
 auto CommanderControlController::capture_input(Engine::Core::EntityID commander_id)
     -> Game::Command::CommanderInputFrame {
   std::optional<std::pair<QVector3D, QVector3D>> ray;
-  if (m_camera_rig.eye_valid() && m_camera_rig.forward_valid()) {
+  if (m_camera_rig.trace().valid) {
     ray = std::make_pair(m_camera_rig.eye(), m_camera_rig.forward());
   }
   auto frame = m_input_port.take_snapshot().to_record(
@@ -398,9 +394,7 @@ void CommanderControlController::publish_runtime_tick(
   }
   set_view_yaw(m_runtime->view_yaw());
   set_view_pitch(m_runtime->view_pitch());
-  if (const auto kick = m_runtime->take_impact_kick(); kick != 0.0F) {
-    m_camera_rig.add_impact_kick(kick);
-  }
+  m_camera_rig.push(m_runtime->camera_push());
   m_presentation.publish_sample(*commander, *transform, dt);
   if (m_trace_enabled) {
     m_trace = m_runtime->trace();

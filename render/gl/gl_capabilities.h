@@ -64,10 +64,6 @@ public:
 
     qInfo() << "Persistent Buffer Mapping:"
             << (has_persistent_mapping ? "Supported" : "Not Supported");
-    qInfo() << "Compute Shaders:"
-            << (has_compute_shaders() ? "Supported" : "Not Supported");
-    qInfo() << "Indirect Draw + SSBO:"
-            << (has_indirect_draw() ? "Supported" : "Not Supported");
 
     report_feature_tiers();
 
@@ -131,10 +127,6 @@ public:
   [[nodiscard]] static auto has_core_4_5() -> bool {
     return has_core_version(ContextRequirements::preferred);
   }
-
-  [[nodiscard]] static auto has_compute_shaders() -> bool { return has_core_4_3(); }
-
-  [[nodiscard]] static auto has_indirect_draw() -> bool { return has_core_4_3(); }
 
   struct AdapterDescription {
     QString vendor;

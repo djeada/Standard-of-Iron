@@ -13,16 +13,16 @@
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
+#include <span>
 #include <utility>
 #include <vector>
 
-#include "render/backend/mesh_buffers.h"
 #include "render/backend/static_mesh_upload.h"
 #include "render/backend/vegetation_pipeline.h"
-#include "render/geom/props/dead_tree_mesh.h"
 #include "render/geom/props/iron_ore_mesh.h"
 #include "render/geom/props/prop_mesh_builder.h"
 #include "render/geom/props/ring_loft_builder.h"
+#include "render/geom/props/sculpted_props.h"
 #include "render/geom/props/tree_mesh.h"
 #include "render/gl/platform_gl.h"
 #include "render/gl/render_constants.h"
@@ -44,8 +44,6 @@ constexpr std::array<GLuint, 3> k_stone_instance_locations{2, 3, 4};
 
 void VegetationPipeline::initialize_stone_pipeline() {
   initializeOpenGLFunctions();
-  m_stone_mesh.reset();
-
   struct StoneVertex {
     QVector3D position;
     QVector3D normal;
@@ -173,21 +171,17 @@ void VegetationPipeline::initialize_stone_pipeline() {
       {k_foliage_position_location, vec3, offsetof(StoneVertex, position)},
       {1, vec3, offsetof(StoneVertex, normal)},
   }};
-  upload_static_instanced_mesh(*this,
-                               m_stone_mesh,
-                               verts.data(),
-                               verts.size(),
-                               sizeof(StoneVertex),
-                               k_stone_attributes,
-                               idx.data(),
-                               idx.size(),
-                               k_stone_instance_locations);
+  upload_static_model(*this,
+                      add_model(Species::Stone),
+                      corner_rows(std::span<const StoneVertex>(verts),
+                                  k_stone_attributes,
+                                  k_stone_instance_locations),
+                      {idx.begin(), idx.end()},
+                      {.words = sizeof(StoneVertex) / sizeof(std::uint32_t)});
 }
 
 void VegetationPipeline::initialize_plant_pipeline() {
   initializeOpenGLFunctions();
-  m_plant_mesh.reset();
-
   struct PlantVertex {
     QVector3D position;
     QVector2D tex_coord;
@@ -226,7 +220,7 @@ void VegetationPipeline::initialize_plant_pipeline() {
       {{-k_c60, 1.0F, k_s60}, {0.0F, 1.0F}, {0.8660F, 0.0F, 0.5F}},
   };
 
-  const unsigned short plant_indices[] = {
+  const std::uint32_t plant_indices[] = {
       0,  1,  2,  0,  2,  3,  4,  5,  6,  4,  6,  7,  8,  9,  10, 8,  10, 11,
       12, 13, 14, 12, 14, 15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23,
   };
@@ -236,15 +230,14 @@ void VegetationPipeline::initialize_plant_pipeline() {
       {k_foliage_tex_coord_location, vec2, offsetof(PlantVertex, tex_coord)},
       {k_foliage_normal_location, vec3, offsetof(PlantVertex, normal)},
   }};
-  upload_static_instanced_mesh(*this,
-                               m_plant_mesh,
-                               static_cast<const void*>(plant_vertices),
-                               plant_cross_quad_vertex_count,
-                               sizeof(PlantVertex),
-                               k_plant_attributes,
-                               static_cast<const void*>(plant_indices),
-                               plant_cross_quad_index_count,
-                               k_foliage_instance_locations);
+  upload_static_mesh(
+      *this,
+      add_model(Species::Plant),
+      corner_rows(std::span<const PlantVertex>(plant_vertices),
+                  k_plant_attributes,
+                  k_foliage_instance_locations),
+      plant_indices,
+      DetailLevels(static_cast<std::uint32_t>(std::size(plant_indices))));
 }
 
 namespace {
@@ -260,62 +253,47 @@ void upload_tree_mesh(QOpenGLFunctions_3_3_Core& gl,
   static_assert(offsetof(RingVertex, v) == offsetof(RingVertex, u) + sizeof(float));
   static_assert(offsetof(RingVertex, weight) ==
                 offsetof(RingVertex, v) + sizeof(float));
-  upload_static_instanced_mesh(gl,
-                               target,
-                               tree.vertices.data(),
-                               tree.vertices.size(),
-                               sizeof(RingVertex),
-                               k_attributes,
-                               tree.indices.data(),
-                               tree.indices.size(),
-                               k_foliage_instance_locations);
+  upload_static_model(
+      gl,
+      target,
+      corner_rows(std::span(tree.vertices), k_attributes, k_foliage_instance_locations),
+      {tree.indices.begin(), tree.indices.end()},
+      {.words = sizeof(RingVertex) / sizeof(std::uint32_t),
+       .position = offsetof(RingVertex, position) / sizeof(std::uint32_t),
+       .normal = offsetof(RingVertex, normal) / sizeof(std::uint32_t)});
 }
 
 } // namespace
 
 void VegetationPipeline::initialize_pine_pipeline() {
   initializeOpenGLFunctions();
-  m_pine_mesh.reset();
-
-  upload_tree_mesh(*this, m_pine_mesh, build_pine_tree_mesh());
+  upload_tree_mesh(*this, add_model(Species::Pine), build_pine_tree_mesh());
 }
 
 void VegetationPipeline::initialize_olive_pipeline() {
   initializeOpenGLFunctions();
-  m_olive_mesh.reset();
-
-  upload_tree_mesh(*this, m_olive_mesh, build_olive_tree_mesh());
+  upload_tree_mesh(*this, add_model(Species::Olive), build_olive_tree_mesh());
 }
 
 void VegetationPipeline::initialize_dead_tree_pipeline() {
   initializeOpenGLFunctions();
-  m_dead_tree_mesh.reset();
-
-  const auto mesh = build_dead_tree_mesh();
-
-  upload_prop_mesh_impl(mesh.vertices, mesh.indices, m_dead_tree_mesh);
+  upload_sculpted_prop(Species::DeadTree, SculptedProp::FallenTree);
 }
 
 void VegetationPipeline::initialize_iron_ore_pipeline() {
   initializeOpenGLFunctions();
-  m_iron_ore_mesh.reset();
-
   PropMeshData mesh = build_iron_ore_mesh();
-  upload_prop_mesh_impl(mesh.vertices, mesh.indices, m_iron_ore_mesh);
+  upload_prop(Species::IronOre, mesh.vertices, mesh.indices);
 }
 
 void VegetationPipeline::initialize_cypress_pipeline() {
   initializeOpenGLFunctions();
-  m_cypress_mesh.reset();
-
-  upload_tree_mesh(*this, m_cypress_mesh, build_cypress_tree_mesh());
+  upload_tree_mesh(*this, add_model(Species::Cypress), build_cypress_tree_mesh());
 }
 
 void VegetationPipeline::initialize_palm_pipeline() {
   initializeOpenGLFunctions();
-  m_palm_mesh.reset();
-
-  upload_tree_mesh(*this, m_palm_mesh, build_palm_tree_mesh());
+  upload_tree_mesh(*this, add_model(Species::Palm), build_palm_tree_mesh());
 }
 
 } // namespace Render::GL::BackendPipelines

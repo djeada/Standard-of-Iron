@@ -24,6 +24,7 @@ IronStandard 1.0 surfaces/IronStandard.qml
 IronHeading 1.0 surfaces/IronHeading.qml
 IronStroke 1.0 surfaces/IronStroke.qml
 IronShadow 1.0 surfaces/IronShadow.qml
+IronStill 1.0 surfaces/IronStill.qml
 IronInlay 1.0 surfaces/IronInlay.qml
 IronScreenBackdrop 1.0 surfaces/IronScreenBackdrop.qml
 IronScreenFrame 1.0 surfaces/IronScreenFrame.qml

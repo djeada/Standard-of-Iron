@@ -26,7 +26,6 @@ using Side = TenementSide;
 constexpr float k_pi = 3.14159265F;
 
 constexpr float k_shop_depth = 0.76F;
-constexpr float k_parapet = 0.17F;
 
 constexpr QVector3D k_void{0.105F, 0.090F, 0.080F};
 constexpr QVector3D k_interior{0.52F, 0.45F, 0.35F};
@@ -745,18 +744,19 @@ private:
 
   void add_roof() {
     BuildingPartLabel const label(m_desc, "roof_terrace");
-    const float deck = m_top + 0.022F;
+    const float deck = m_top + TenementLot::k_deck_line;
     const float right = intact() ? k_half_width : k_break_x;
     box(-k_half_width, right, m_top - 0.012F, deck, k_rear, k_front, k_deck);
-    const float parapet = deck + k_parapet;
+    const float parapet = deck + TenementLot::k_punic_parapet;
+    constexpr float k_thick = TenementLot::k_parapet_width;
     const auto run = [&](float x0, float x1, float z0, float z1) {
       slot_box(x0, x1, deck, parapet, z0, z1, k_tenement_wall_slot);
     };
-    run(-k_half_width, right, k_front - 0.07F, k_front);
-    run(-k_half_width, right, k_rear, k_rear + 0.07F);
-    run(-k_half_width, -k_half_width + 0.07F, k_rear + 0.07F, k_front - 0.07F);
+    run(-k_half_width, right, k_front - k_thick, k_front);
+    run(-k_half_width, right, k_rear, k_rear + k_thick);
+    run(-k_half_width, -k_half_width + k_thick, k_rear + k_thick, k_front - k_thick);
     if (intact()) {
-      run(k_half_width - 0.07F, k_half_width, k_rear + 0.07F, k_front - 0.07F);
+      run(k_half_width - k_thick, k_half_width, k_rear + k_thick, k_front - k_thick);
     }
 
     accent(
@@ -787,21 +787,25 @@ private:
 
     if (m_traits.roof == TenementRoof::Terrace) {
 
-      const float room_top = deck + 0.50F;
-      slot_box(-1.04F,
-               -0.30F,
+      constexpr auto room = TenementLot::k_punic_room;
+      const float lid = deck + room.top - 0.03F;
+      slot_box(room.x - room.half_x + 0.02F,
+               room.x + room.half_x - 0.02F,
                deck,
-               room_top,
-               k_rear + 0.07F,
-               k_rear + 0.80F,
+               lid,
+               room.z - room.half_z + 0.02F,
+               room.z + room.half_z - 0.02F,
                k_tenement_wall_slot);
-      box(-1.06F,
-          -0.28F,
-          room_top,
-          room_top + 0.03F,
-          k_rear + 0.05F,
-          k_rear + 0.82F,
+      box(room.x - room.half_x,
+          room.x + room.half_x,
+          lid,
+          deck + room.top,
+          room.z - room.half_z,
+          room.z + room.half_z,
           k_deck * 0.94F);
+      constexpr auto awning = TenementLot::k_punic_awning;
+      const float cloth_foot = deck + awning.top - 0.012F;
+
       {
         BuildingPartMaterial const timber(m_desc, k_building_material_wood);
         box(-0.62F,
@@ -814,34 +818,32 @@ private:
         for (const float x : {0.02F, 1.02F}) {
           for (const float z : {k_mid_z + 0.06F, k_front - 0.16F}) {
             m_desc.add_cylinder(QVector3D(x, deck, z),
-                                QVector3D(x, deck + 0.46F, z),
+                                QVector3D(x, cloth_foot, z),
                                 0.016F,
                                 BuildingPalette::k_wood_dark);
           }
         }
       }
       BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
-      slot_box(-0.02F,
-               1.06F,
-               deck + 0.46F,
-               deck + 0.472F,
-               k_mid_z + 0.02F,
-               k_front - 0.12F,
+      slot_box(awning.x - awning.half_x,
+               awning.x + awning.half_x,
+               cloth_foot,
+               deck + awning.top,
+               awning.z - awning.half_z,
+               awning.z + awning.half_z,
                k_tenement_cloth_slot);
     } else {
+      constexpr auto dome = TenementLot::k_punic_dome;
+      const auto ring = [&](float from, float to, float radius, float shade) {
+        m_desc.add_cylinder(QVector3D(dome.x, deck + from, dome.z),
+                            QVector3D(dome.x, deck + to, dome.z),
+                            radius,
+                            k_whitewash * shade);
+      };
+      ring(0.0F, 0.10F, dome.half_x + 0.05F, 1.0F);
+      ring(0.10F, dome.top, dome.half_x, 0.98F);
+      ring(dome.top, dome.top + 0.04F, 0.10F, 0.96F);
 
-      m_desc.add_cylinder(QVector3D(-0.62F, deck, k_rear + 0.44F),
-                          QVector3D(-0.62F, deck + 0.10F, k_rear + 0.44F),
-                          0.22F,
-                          k_whitewash);
-      m_desc.add_cylinder(QVector3D(-0.62F, deck + 0.10F, k_rear + 0.44F),
-                          QVector3D(-0.62F, deck + 0.17F, k_rear + 0.44F),
-                          0.17F,
-                          k_whitewash * 0.98F);
-      m_desc.add_cylinder(QVector3D(-0.62F, deck + 0.17F, k_rear + 0.44F),
-                          QVector3D(-0.62F, deck + 0.21F, k_rear + 0.44F),
-                          0.10F,
-                          k_whitewash * 0.96F);
       BuildingPartMaterial const reed(m_desc, k_building_material_cloth);
       box(0.10F, 0.56F, deck, deck + 0.012F, k_mid_z + 0.10F, k_front - 0.20F, k_reed);
       box(0.62F,

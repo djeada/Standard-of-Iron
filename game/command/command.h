@@ -32,6 +32,8 @@ enum class Source : std::uint8_t {
 struct Move {
   std::vector<Engine::Core::EntityID> units;
 
+  // One for each troop, or a single one: then the whole company goes to that spot
+  // and finds its places when it gets there.
   std::vector<QVector3D> targets;
 
   std::vector<float> facing_angles;
@@ -41,6 +43,13 @@ struct Move {
   // Shift: each troop still marching walks there after its current walk and
   // earlier queued legs; an idle troop sets off at once.
   bool queue = false;
+
+  [[nodiscard]] auto sends_a_company() const -> bool {
+    return units.size() > 1U && targets.size() == 1U;
+  }
+  [[nodiscard]] auto target_of(std::size_t unit) const -> const QVector3D& {
+    return targets.size() == 1U ? targets.front() : targets[unit];
+  }
 };
 
 struct AttackTarget {

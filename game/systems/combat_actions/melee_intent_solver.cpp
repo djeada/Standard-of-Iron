@@ -267,20 +267,9 @@ void advance_melee_control(Engine::Core::Entity& fighter,
 
   auto const* action =
       fighter.get_component<Engine::Core::RpgCommanderActionComponent>();
-  bool const swinging =
-      action != nullptr && action->action_running && action->combat_action_id != 0U;
+  bool const swinging = running_blow(action) != nullptr;
   bool const idle = !swinging;
-
-  float redirect_authority = 1.0F;
-  if (swinging) {
-    if (auto const* definition = find_combat_action_definition(
-            static_cast<CombatActionId>(action->combat_action_id));
-        definition != nullptr) {
-      redirect_authority =
-          melee_interruption_at(*definition, action->normalized_action_time)
-              .redirect_authority;
-    }
-  }
+  float const redirect_authority = interruption_now(action).redirect_authority;
   float const dt = std::max(tick.delta_time, 0.0F);
 
   constexpr float k_filter_hz = 12.0F;

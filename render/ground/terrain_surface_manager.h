@@ -7,7 +7,6 @@
 
 namespace Render::GL {
 
-class GroundRenderer;
 class TerrainRenderer;
 class FrameSubmitter;
 class DrawResources;
@@ -19,7 +18,6 @@ public:
 
   void submit(FrameSubmitter& renderer, const DrawResources* resources);
 
-  [[nodiscard]] auto ground() const -> GroundRenderer*;
   [[nodiscard]] auto terrain() const -> TerrainRenderer*;
   [[nodiscard]] auto sources() const -> const std::vector<IDrawSource*>&;
 
@@ -32,7 +30,6 @@ public:
   }
 
 private:
-  std::unique_ptr<GroundRenderer> m_ground;
   std::unique_ptr<TerrainRenderer> m_terrain;
   std::vector<IDrawSource*> m_sources;
 };

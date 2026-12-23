@@ -3,6 +3,7 @@
 #include <QVector3D>
 
 #include <gtest/gtest.h>
+#include <map>
 #include <vector>
 
 #include "core/component_gameplay.h"
@@ -16,6 +17,7 @@
 
 namespace {
 
+using Game::Formation::ArmyFormation;
 using Game::Formation::ArmyFormationIntent;
 using Game::Formation::ArmyFormationRegistry;
 using Game::Formation::ArmyFormationRequest;
@@ -125,6 +127,74 @@ TEST_F(ArmyFormationRegistryTest, RemovingAMemberLeavesAGapUntilTheRanksClose) {
   ASSERT_NE(formation, nullptr);
   EXPECT_FALSE(formation->has_vacancy()) << "the survivors never closed the gap";
   EXPECT_EQ(formation->slot_list.size(), units.size() - 1U);
+}
+
+namespace {
+
+// Where in the formation each troop stands, wherever that is marching to.
+auto places_of(const ArmyFormation& formation)
+    -> std::map<Engine::Core::EntityID, QVector3D> {
+  std::map<Engine::Core::EntityID, QVector3D> places;
+  for (const auto& slot : formation.slot_list) {
+    places[slot.occupant] = slot.local_offset;
+  }
+  return places;
+}
+
+} // namespace
+
+TEST_F(ArmyFormationRegistryTest, CallingATroopAwayMovesNobodyElse) {
+  Engine::Core::World world;
+  std::vector<Engine::Core::EntityID> units;
+  for (int i = 0; i < 5; ++i) {
+    units.push_back(
+        add_unit(world, Game::Units::SpawnType::Swordsman, static_cast<float>(i)));
+  }
+  auto const result = commit(world, units);
+  ASSERT_TRUE(result.valid);
+  auto& registry = ArmyFormationRegistry::instance();
+  auto expected = places_of(*registry.find(result.group_id));
+  ASSERT_EQ(expected.size(), units.size());
+
+  ArmyFormationService::release(world, {units[2]});
+  expected.erase(units[2]);
+
+  ArmyFormationRuntime runtime;
+  for (int tick = 0; tick < 20; ++tick) {
+    runtime.update(&world, 0.1F);
+  }
+  const auto* formation = registry.find(result.group_id);
+  ASSERT_NE(formation, nullptr);
+  EXPECT_FALSE(formation->has_member(units[2]));
+  EXPECT_EQ(registry.group_of(units[2]), k_invalid_group);
+  EXPECT_EQ(places_of(*formation), expected) << "a troop without an order moved";
+}
+
+TEST_F(ArmyFormationRegistryTest, FormingUpWithPartOfAnotherArmyLeavesItsRestInPlace) {
+  Engine::Core::World world;
+  std::vector<Engine::Core::EntityID> army;
+  for (int i = 0; i < 6; ++i) {
+    army.push_back(
+        add_unit(world, Game::Units::SpawnType::Swordsman, static_cast<float>(i)));
+  }
+  auto const own = add_unit(world, Game::Units::SpawnType::Swordsman, 30.0F);
+  auto const result = commit(world, army);
+  ASSERT_TRUE(result.valid);
+  auto& registry = ArmyFormationRegistry::instance();
+  auto expected = places_of(*registry.find(result.group_id));
+
+  auto const taken = commit(world, {own, army[1], army[4]});
+  ASSERT_TRUE(taken.valid);
+  ASSERT_NE(taken.group_id, result.group_id);
+  expected.erase(army[1]);
+  expected.erase(army[4]);
+
+  ArmyFormationRuntime runtime;
+  runtime.update(&world, 0.1F);
+  const auto* rest = registry.find(result.group_id);
+  ASSERT_NE(rest, nullptr);
+  EXPECT_EQ(rest->members.size(), 4U);
+  EXPECT_EQ(places_of(*rest), expected) << "a troop without an order moved";
 }
 
 TEST_F(ArmyFormationRegistryTest, EmptyingAGroupRemovesIt) {

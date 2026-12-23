@@ -1,7 +1,6 @@
 #pragma once
 
 #include <QString>
-#include <QVector3D>
 
 #include <memory>
 #include <vector>
@@ -21,10 +20,6 @@ struct RoadNetworkSettings {
 struct RoadNetworkSurface {
   std::unique_ptr<Render::GL::Mesh> mesh;
   QString style;
-
-  QVector3D visibility_start;
-  QVector3D visibility_end;
-  float visibility_width = 1.0F;
   bool junction = false;
 };
 

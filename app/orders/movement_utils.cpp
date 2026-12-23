@@ -442,35 +442,21 @@ auto submit_ground_move(Engine::Core::World& world,
     return outcome;
   }
 
-  // An attack-move still needs fighting room and a facing at the destination.
-  // These are one-time targets. Neither path registers an army.
-  const bool point_move = kind == Game::Systems::MoveOrderKind::PlayerMove;
-  const auto plan = point_move ? Game::Systems::CommandService::plan_direct_move(
-                                     world, orderable, destination)
-                               : Game::Systems::CommandService::plan_ground_move(
-                                     world, orderable, destination);
-  if (!plan.matches_members(orderable)) {
-    return App::Core::rejected_order_at(
-        OrderKind::Move,
-        App::Core::rejection_refusal(Game::Command::Rejection::MalformedPayload,
-                                     OrderKind::Move),
-        destination);
-  }
+  using Game::Systems::CommandService;
+  const auto plan = CommandService::plan_ground_move(
+      world, orderable, destination, CommandService::standing_after(kind));
   if (!plan.fully_placeable_for(orderable)) {
     return App::Core::rejected_order_at(
         OrderKind::Move, App::Core::unreachable_reason(), destination);
   }
 
+  // The company is sent to the spot and finds its places when it gets there. Only
+  // a climb is planned from where the troops stand now, so it is never queued.
+  bool const onto_wall = plan.wall_climbing > 0U;
   Game::Command::Move move;
   move.units = orderable;
-  move.targets = plan.target_positions();
-  if (!point_move) {
-    move.facing_angles = plan.facing_angles();
-  }
+  move.targets = onto_wall ? plan.target_positions() : std::vector{destination};
   move.kind = kind;
-
-  bool const onto_wall = plan.wall_climbing > 0U;
-  // A climb is planned from where the troops stand now, so it is never queued.
   move.queue = queue && !onto_wall;
   App::Core::OrderRequest request;
   request.kind = OrderKind::Move;

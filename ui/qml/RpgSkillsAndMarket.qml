@@ -12,7 +12,7 @@ Item {
     readonly property bool trading: bagPanel.tab === 2
     // Keep comparisons and prices in view together on short screens.
     readonly property bool compact: trading && height < bagPanel.s(400)
-    readonly property var entries: !bagPanel.open || bagPanel.tab === 0 ? [] : trading ? (market.in_reach && market.offers ? market.offers : []) : (progress.skills || [])
+    readonly property var entries: bagPanel.tab === 0 ? [] : trading ? (market.in_reach && market.offers ? market.offers : []) : (progress.skills || [])
     property string skillId: ""
     property string offerId: ""
     readonly property string selectedId: trading ? offerId : skillId
@@ -41,17 +41,55 @@ Item {
         return true;
     }
 
+    // The weapon on offer that he has already, in hand or in the pack.
+    function own_weapon(entry) {
+        return trading ? bagPanel.carried.find(item => item.id === entry.id) || null : null;
+    }
+
+    // Whether the card's button does something now: buys, teaches, or puts the
+    // weapon bought here in his hand.
+    function offers_action(entry) {
+        var weapon = own_weapon(entry);
+        return weapon ? !weapon.equipped : entry.available === true;
+    }
+
     function activate() {
         var entry = entries[selection];
-        if (!entry || !entry.available || !bagPanel.open)
+        if (!entry || !bagPanel.open)
             return;
-        Design.UiSound.activate();
-        if (trading) {
-            bagPanel.expect_order("buy", entry.id);
-            bagPanel.buyRequested(entry.id);
-        } else {
-            bagPanel.learnRequested(entry.id);
-        }
+        if (!offers_action(entry))
+            bagPanel.refuse(action_text(entry));
+        else if (!trading)
+            learn(entry);
+        else if (own_weapon(entry))
+            bagPanel.try_equip(own_weapon(entry));
+        else
+            buy(entry);
+    }
+
+    function learn(entry) {
+        bagPanel.expect(status => {
+                if (!status.progress.skills.some(skill => skill.id === entry.id && skill.learned))
+                    return "";
+                Design.UiSound.confirm();
+                return qsTr("Learned · %1").arg(entry.name);
+            });
+        bagPanel.learnRequested(entry.id);
+    }
+
+    // The purse is the proof of a sale: wares are used at the counter and
+    // leave nothing in the pack.
+    function buy(entry) {
+        var purse = market.gold;
+        bagPanel.expect(status => {
+                if (!(status.market.gold < purse))
+                    return "";
+                var weapon = own_weapon(entry);
+                if (weapon)
+                    bagPanel.selectedKey = weapon.key;
+                return qsTr("Bought · %1").arg(entry.name);
+            });
+        bagPanel.buyRequested(entry.id);
     }
 
     function action_text(entry) {
@@ -64,6 +102,9 @@ Item {
                 return qsTr("Requires %1").arg(entry.requires);
             return qsTr("Need 1 point");
         }
+        var weapon = own_weapon(entry);
+        if (weapon)
+            return weapon.equipped ? qsTr("In hand") : qsTr("Equip");
         if (entry.owned)
             return qsTr("Claimed");
         if (entry.needed === false)
@@ -188,7 +229,9 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: face.top
                 anchors.topMargin: bagPanel.s(12)
-                width: page.trading && !page.compact ? Math.min(face.width * 0.65, face.height * 0.27) : 0
+                // The picture gives way before a long name runs into the numbers.
+                readonly property real spare: face.height - nameLabel.implicitHeight - stats.height - order.height - bagPanel.s(52)
+                width: page.trading && !page.compact ? Math.max(0, Math.min(face.width * 0.65, face.height * 0.27, spare)) : 0
                 height: width
                 dimmed: card.complete
             }
@@ -209,6 +252,7 @@ Item {
 
             Text {
                 id: nameLabel
+                objectName: "rpgOfferName_" + card.index
                 anchors.left: face.left
                 anchors.right: face.right
                 anchors.margins: bagPanel.s(12)
@@ -241,6 +285,9 @@ Item {
                 color: bagPanel.bone
                 font.family: Design.Typography.family
                 font.pixelSize: bagPanel.fs(Design.Typography.body)
+                // Rather a size smaller than a sentence cut short.
+                fontSizeMode: Text.Fit
+                minimumPixelSize: bagPanel.fs(Design.Typography.eyebrow)
             }
 
             Column {
@@ -309,7 +356,7 @@ Item {
                 focusPolicy: Qt.NoFocus
                 uiSound: "none"
                 text: page.action_text(card.entry)
-                blocked: card.entry.available !== true
+                blocked: !page.offers_action(card.entry)
                 tone: blocked ? "secondary" : "primary"
                 onPressed: pressedId = card.entry.id
                 onClicked: {

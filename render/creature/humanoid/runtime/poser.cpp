@@ -79,6 +79,7 @@ void HumanoidRendererBase::compute_locomotion_pose(uint32_t seed,
   pose.hand_r = to_qvec(base_pose.hand_r);
   pose.foot_pitch_l = 0.0F;
   pose.foot_pitch_r = 0.0F;
+  pose.stride_yaw = 0.0F;
   pose.hip_l_delta = QVector3D();
   pose.hip_r_delta = QVector3D();
 
@@ -119,6 +120,7 @@ void HumanoidRendererBase::compute_locomotion_pose(uint32_t seed,
       pose.foot_r = to_qvec(locomotion_pose.foot_r);
       pose.foot_pitch_l = locomotion_pose.foot_pitch_l;
       pose.foot_pitch_r = locomotion_pose.foot_pitch_r;
+      pose.stride_yaw = locomotion_pose.stride_yaw;
       pose.pelvis_pos += to_qvec(locomotion_pose.pelvis_delta);
       pose.shoulder_l += to_qvec(locomotion_pose.shoulder_l_delta);
       pose.shoulder_r += to_qvec(locomotion_pose.shoulder_r_delta);
@@ -155,8 +157,8 @@ void HumanoidRendererBase::compute_locomotion_pose(uint32_t seed,
         {.upper_leg_len = HP::UPPER_LEG_LEN * h_scale,
          .lower_leg_len = HP::LOWER_LEG_LEN * h_scale,
          .knee_floor = HP::GROUND_Y + pose.foot_y_offset * 0.5F,
-         .bend_preference = (side == Side::Left) ? QVector3D(-0.24F, 0.0F, 0.95F)
-                                                 : QVector3D(0.24F, 0.0F, 0.95F)});
+         .bend_preference = Render::Humanoid::PosePrimitives::turned(
+             {side == Side::Left ? -0.24F : 0.24F, 0.0F, 0.95F}, pose.stride_yaw)});
   };
 
   pose.knee_l = solve_leg(hip_l, pose.foot_l, Side::Left);

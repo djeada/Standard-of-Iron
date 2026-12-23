@@ -150,6 +150,45 @@ TestCase {
         top.destroy();
     }
 
+    function collectCounters(item, found) {
+        for (var i = 0; i < item.children.length; ++i) {
+            var child = item.children[i];
+            if (child instanceof IronResourceCounter && EconomyGuide.resourceOrder.indexOf(child.iconId) >= 0)
+                found.push(child);
+            collectCounters(child, found);
+        }
+        return found;
+    }
+
+    // The bar measures its counters while it folds and unfolds, so a counter
+    // must outlive every change of view and width.
+    function test_the_counters_outlive_a_visit_to_the_commander() {
+        var top = createTemporaryObject(topComponent, testCase, {
+                "width": 1600,
+                "height": 240
+            });
+        verify(top !== null);
+        waitForRendering(top);
+        var counters = collectCounters(top, []);
+        compare(counters.length, EconomyGuide.resourceOrder.length);
+        for (var width of [1600, 1280, 1000, 800, 500]) {
+            top.width = width;
+            for (var visit = 0; visit < 3; ++visit) {
+                top.directControl = true;
+                wait(20);
+                verify(!counters[0].visible);
+                top.directControl = false;
+                wait(20);
+                var now = collectCounters(top, []);
+                compare(now.length, counters.length);
+                for (var i = 0; i < now.length; ++i) {
+                    verify(now[i] === counters[i], width + " rebuilt " + counters[i]);
+                    verify(now[i].visible);
+                }
+            }
+        }
+    }
+
     function findSpeedButtons(top) {
         var found = [];
         testCase.collectSpeedButtons(top, found);

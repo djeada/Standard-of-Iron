@@ -3,13 +3,13 @@
 #include <QDebug>
 
 #include <array>
-#include <limits>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
 #include <vector>
 
 #include "render/cache/building_occlusion.h"
+#include "render/cache/in_parallel.h"
 #include "render/cache/static_building_batch.h"
 #include "render/creature/runtime_bake_guard.h"
 #include "render/entity/building_archetype_catalog.h"
@@ -41,12 +41,8 @@ auto opaque_boxes(const BuildingArchetypeDesc& desc,
 }
 
 auto mesh_bounds(const MergedBuildingMesh& mesh) -> BoundingBox {
-  float const inf = std::numeric_limits<float>::infinity();
-  BoundingBox bounds{.min = {inf, inf, inf}, .max = {-inf, -inf, -inf}};
-  for (const MergedBuildingVertex& vertex : mesh.vertices) {
-    bounds.expand({vertex.position[0], vertex.position[1], vertex.position[2]});
-  }
-  return bounds;
+  return {.min = mesh.bounds_center - mesh.bounds_half_size,
+          .max = mesh.bounds_center + mesh.bounds_half_size};
 }
 
 } // namespace
@@ -55,7 +51,7 @@ auto building_cover(const BuildingArchetypeDesc& desc,
                     BuildingState state,
                     const MergedBuildingMesh& mesh) -> RenderArchetypeCover {
   RenderArchetypeCover cover;
-  if (mesh.vertices.empty()) {
+  if (mesh.empty()) {
     return cover;
   }
   cover.bounds = mesh_bounds(mesh);
@@ -242,29 +238,30 @@ auto submit_baked_source_parts(ISubmitter& out,
   return true;
 }
 
-auto bake_building_meshes() -> std::vector<StaticMeshPackEntry> {
-  std::vector<StaticMeshPackEntry> out;
+auto bake_building_meshes() -> std::vector<MergedBuildingMesh> {
+  std::vector<MergedBuildingMesh> out;
   for (const auto& entry : building_archetype_catalog()) {
     for (const BuildingState state : k_states) {
       const auto desc = entry.build(state);
       const RenderArchetype archetype = build_building_archetype(desc, state);
-      out.push_back(StaticMeshPackEntry{
-          .name = building_mesh_key(entry.name, state),
-          .mesh = build_merged_building_mesh(
-              archetype.lods[static_cast<std::size_t>(RenderArchetypeLod::Full)]),
-      });
+      auto full = build_merged_building_mesh(
+          archetype.lods[static_cast<std::size_t>(RenderArchetypeLod::Full)]);
+      full.name = building_mesh_key(entry.name, state);
       const auto distant =
           build_building_archetype(desc, state, RenderArchetypeLod::Minimal);
-      auto mesh = build_merged_building_mesh(
+      auto minimal = build_merged_building_mesh(
           distant.lods[static_cast<std::size_t>(RenderArchetypeLod::Minimal)]);
+      minimal.name = full.name + "/minimal";
       // Older asset packs and structures that cannot shrink use the full mesh.
-      if (!mesh.indices.empty() &&
-          mesh.indices.size() * 4U < out.back().mesh.indices.size() * 3U) {
-        out.push_back({.name = building_mesh_key(entry.name, state) + "/minimal",
-                       .mesh = std::move(mesh)});
+      const bool shrinks = !minimal.indices.empty() &&
+                           minimal.indices.size() * 4U < full.indices.size() * 3U;
+      out.push_back(std::move(full));
+      if (shrinks) {
+        out.push_back(std::move(minimal));
       }
     }
   }
+  in_parallel(out.size(), [&out](std::size_t i) { add_detail_levels(out[i]); });
   return out;
 }
 

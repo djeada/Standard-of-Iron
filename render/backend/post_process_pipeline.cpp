@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cstddef>
 
+#include "render/backend/state_scopes.h"
+#include "render/gl/draw_tally.h"
 #include "render/gl/gl_resource_tracking.h"
 
 namespace Render::GL::BackendPipelines {
@@ -95,7 +97,7 @@ auto PostProcessPipeline::create_color_target(RenderTarget& target,
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-  glBindFramebuffer(GL_FRAMEBUFFER, target.fbo.id());
+  render_state().bind_framebuffer(target.fbo.id());
   glFramebufferTexture2D(
       GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, target.color.id(), 0);
 
@@ -156,7 +158,7 @@ auto PostProcessPipeline::ensure_targets(int width, int height) -> bool {
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-  glBindFramebuffer(GL_FRAMEBUFFER, m_scene.fbo.id());
+  render_state().bind_framebuffer(m_scene.fbo.id());
   glFramebufferTexture2D(
       GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, m_scene_depth.id(), 0);
   if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
@@ -255,30 +257,19 @@ void PostProcessPipeline::set_mist(const std::vector<Render::MistVolume>& volume
   m_mist_dirty = true;
 }
 
-void PostProcessPipeline::draw_sky(const QMatrix4x4& view_projection,
-                                   const QVector3D& camera_position) {
+void PostProcessPipeline::draw_sky(const QMatrix4x4& view_projection) {
   if (!m_initialized || m_sky_shader == nullptr) {
     return;
   }
 
-  const GLboolean depth_was_enabled = glIsEnabled(GL_DEPTH_TEST);
-  const GLboolean cull_was_enabled = glIsEnabled(GL_CULL_FACE);
-  glDisable(GL_DEPTH_TEST);
-  glDisable(GL_CULL_FACE);
-  glDepthMask(GL_FALSE);
+  DepthTestScope const depth_test(true);
+  DepthFuncScope const where_nothing_is(GL_LEQUAL);
+  DepthMaskScope const depth_mask(false);
+  CullFaceScope const cull(false);
 
   m_sky_shader->use();
   m_sky_shader->set_uniform("u_inverse_view_proj", view_projection.inverted());
-  (void)camera_position;
   draw_fullscreen();
-
-  glDepthMask(GL_TRUE);
-  if (depth_was_enabled == GL_TRUE) {
-    glEnable(GL_DEPTH_TEST);
-  }
-  if (cull_was_enabled == GL_TRUE) {
-    glEnable(GL_CULL_FACE);
-  }
 }
 
 auto PostProcessPipeline::begin_scene(int width, int height) -> bool {
@@ -287,21 +278,19 @@ auto PostProcessPipeline::begin_scene(int width, int height) -> bool {
     return false;
   }
 
-  GLint bound_fbo = 0;
-  glGetIntegerv(GL_FRAMEBUFFER_BINDING, &bound_fbo);
-  glGetIntegerv(GL_VIEWPORT, m_output_viewport.data());
+  m_output_fbo = render_state().framebuffer();
+  m_output_viewport = render_state().viewport();
 
   if (!ensure_targets(width, height)) {
     m_targets_failed = true;
     qWarning() << "PostProcessPipeline: could not create a" << width << "x" << height
                << "scene target; falling back to direct rendering";
-    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(bound_fbo));
+    render_state().bind_framebuffer(m_output_fbo);
     return false;
   }
 
-  m_output_fbo = bound_fbo;
-  glBindFramebuffer(GL_FRAMEBUFFER, m_scene.fbo.id());
-  glViewport(0, 0, width, height);
+  render_state().bind_framebuffer(m_scene.fbo.id());
+  render_state().set_viewport(0, 0, width, height);
   m_capturing = true;
   return true;
 }
@@ -309,6 +298,7 @@ auto PostProcessPipeline::begin_scene(int width, int height) -> bool {
 void PostProcessPipeline::draw_fullscreen() {
   glBindVertexArray(m_empty_vao.id());
   glDrawArrays(GL_TRIANGLES, 0, 3);
+  tally_draw(3U);
   glBindVertexArray(0);
 }
 
@@ -316,14 +306,14 @@ void PostProcessPipeline::blur_bloom_once() {
   const auto blur_width = static_cast<float>(m_bloom[0].width);
   const auto blur_height = static_cast<float>(m_bloom[0].height);
 
-  glBindFramebuffer(GL_FRAMEBUFFER, m_bloom[1].fbo.id());
-  glViewport(0, 0, m_bloom[1].width, m_bloom[1].height);
+  render_state().bind_framebuffer(m_bloom[1].fbo.id());
+  render_state().set_viewport(0, 0, m_bloom[1].width, m_bloom[1].height);
   m_blur_shader->set_uniform("u_texel_step", QVector2D(1.0F / blur_width, 0.0F));
   glBindTexture(GL_TEXTURE_2D, m_bloom[0].color.id());
   draw_fullscreen();
 
-  glBindFramebuffer(GL_FRAMEBUFFER, m_bloom[0].fbo.id());
-  glViewport(0, 0, m_bloom[0].width, m_bloom[0].height);
+  render_state().bind_framebuffer(m_bloom[0].fbo.id());
+  render_state().set_viewport(0, 0, m_bloom[0].width, m_bloom[0].height);
   m_blur_shader->set_uniform("u_texel_step", QVector2D(0.0F, 1.0F / blur_height));
   glBindTexture(GL_TEXTURE_2D, m_bloom[1].color.id());
   draw_fullscreen();
@@ -335,18 +325,15 @@ void PostProcessPipeline::resolve_scene() {
   }
   m_capturing = false;
 
-  const GLboolean depth_was_enabled = glIsEnabled(GL_DEPTH_TEST);
-  const GLboolean blend_was_enabled = glIsEnabled(GL_BLEND);
-  const GLboolean cull_was_enabled = glIsEnabled(GL_CULL_FACE);
-  glDisable(GL_DEPTH_TEST);
-  glDisable(GL_BLEND);
-  glDisable(GL_CULL_FACE);
+  DepthTestScope const depth_test(false);
+  BlendScope const blend(false);
+  CullFaceScope const cull(false);
 
   glActiveTexture(GL_TEXTURE0);
 
   if (m_passes.bloom) {
-    glBindFramebuffer(GL_FRAMEBUFFER, m_bloom[0].fbo.id());
-    glViewport(0, 0, m_bloom[0].width, m_bloom[0].height);
+    render_state().bind_framebuffer(m_bloom[0].fbo.id());
+    render_state().set_viewport(0, 0, m_bloom[0].width, m_bloom[0].height);
     m_bright_shader->use();
     m_bright_shader->set_uniform("u_scene", 0);
     m_bright_shader->set_uniform("u_threshold", k_bloom_threshold);
@@ -363,8 +350,8 @@ void PostProcessPipeline::resolve_scene() {
   const bool rays_enabled =
       m_passes.godrays && m_godrays_shader != nullptr && m_rays.fbo.valid();
   if (rays_enabled) {
-    glBindFramebuffer(GL_FRAMEBUFFER, m_rays.fbo.id());
-    glViewport(0, 0, m_rays.width, m_rays.height);
+    render_state().bind_framebuffer(m_rays.fbo.id());
+    render_state().set_viewport(0, 0, m_rays.width, m_rays.height);
     m_godrays_shader->use();
     m_godrays_shader->set_uniform("u_depth", 0);
     m_godrays_shader->set_uniform("u_depth_range",
@@ -376,14 +363,11 @@ void PostProcessPipeline::resolve_scene() {
   }
 
   if (m_passes.fxaa) {
-    glBindFramebuffer(GL_FRAMEBUFFER, m_composite.fbo.id());
-    glViewport(0, 0, m_composite.width, m_composite.height);
+    render_state().bind_framebuffer(m_composite.fbo.id());
+    render_state().set_viewport(0, 0, m_composite.width, m_composite.height);
   } else {
-    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(m_output_fbo));
-    glViewport(m_output_viewport[0],
-               m_output_viewport[1],
-               m_output_viewport[2],
-               m_output_viewport[3]);
+    render_state().bind_framebuffer(m_output_fbo);
+    render_state().set_viewport(m_output_viewport);
   }
   m_composite_shader->use();
   m_composite_shader->set_uniform("u_scene", 0);
@@ -455,11 +439,8 @@ void PostProcessPipeline::resolve_scene() {
   draw_fullscreen();
 
   if (m_passes.fxaa) {
-    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(m_output_fbo));
-    glViewport(m_output_viewport[0],
-               m_output_viewport[1],
-               m_output_viewport[2],
-               m_output_viewport[3]);
+    render_state().bind_framebuffer(m_output_fbo);
+    render_state().set_viewport(m_output_viewport);
     m_fxaa_shader->use();
     m_fxaa_shader->set_uniform("u_source", 0);
     m_fxaa_shader->set_uniform(
@@ -478,16 +459,6 @@ void PostProcessPipeline::resolve_scene() {
   glBindTexture(GL_TEXTURE_2D, 0);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, 0);
-
-  if (depth_was_enabled == GL_TRUE) {
-    glEnable(GL_DEPTH_TEST);
-  }
-  if (blend_was_enabled == GL_TRUE) {
-    glEnable(GL_BLEND);
-  }
-  if (cull_was_enabled == GL_TRUE) {
-    glEnable(GL_CULL_FACE);
-  }
 }
 
 } // namespace Render::GL::BackendPipelines

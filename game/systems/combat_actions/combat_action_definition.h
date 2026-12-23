@@ -9,12 +9,6 @@
 
 namespace Game::Systems::CombatActions {
 
-[[nodiscard]] inline auto
-running_signature(const Engine::Core::RpgCommanderActionComponent* action) -> bool {
-  return action != nullptr && action->action_running &&
-         is_commander_signature(static_cast<CombatActionId>(action->combat_action_id));
-}
-
 enum class WeaponFamily : std::uint8_t {
   None = 0,
   Sword,
@@ -66,12 +60,6 @@ enum class CommanderActionRole : std::uint8_t {
   Special,
 };
 
-struct MovementProfile {
-  float distance{0.0F};
-  float start_normalized{0.0F};
-  float end_normalized{0.0F};
-};
-
 struct TargetAssistProfile {
   float acquisition_range{0.0F};
   float cone_degrees{0.0F};
@@ -119,12 +107,17 @@ struct CombatActionDefinition {
   CombatActionId next_light{CombatActionId::None};
   CombatActionId next_heavy{CombatActionId::None};
   CombatActionId next_jump{CombatActionId::None};
-  MovementProfile movement{};
+  // How far it carries its striker, forwards or, let go in a leap, backwards.
+  float step{0.0F};
   TargetAssistProfile target_assist{};
   ReactionProfile reaction{};
 
   [[nodiscard]] constexpr auto melee_weapon() const noexcept -> bool {
     return weapon_family == WeaponFamily::Sword || weapon_family == WeaponFamily::Spear;
+  }
+  // Struck by nobody but a commander, and drawn with the clip it is traced along.
+  [[nodiscard]] constexpr auto is_commander_blow() const noexcept -> bool {
+    return melee_weapon() && (commander_only || is_commander_signature(id));
   }
   [[nodiscard]] constexpr auto sweeps_around_wielder() const noexcept -> bool {
     return id == CombatActionId::CommanderSwordSpin ||
@@ -153,6 +146,16 @@ all_combat_action_definitions() -> std::span<const CombatActionDefinition>;
 
 [[nodiscard]] auto
 find_combat_action_definition(CombatActionId id) -> const CombatActionDefinition*;
+
+// The blow a fighter threw last, over or not. None if he has thrown none.
+[[nodiscard]] auto blow_of(const Engine::Core::RpgCommanderActionComponent* action)
+    -> const CombatActionDefinition*;
+
+// The blow he is throwing now.
+[[nodiscard]] auto running_blow(const Engine::Core::RpgCommanderActionComponent* action)
+    -> const CombatActionDefinition*;
+[[nodiscard]] auto
+running_signature(const Engine::Core::RpgCommanderActionComponent* action) -> bool;
 
 // The clip a body is drawn with while it throws this action, when the blow is
 // seen from the ground. The picture plays it and the blow is traced from it:
@@ -197,6 +200,18 @@ action_timing(const CombatActionDefinition& definition) noexcept -> CombatAction
 authored_phase_duration(const CombatActionDefinition& definition,
                         Engine::Core::CombatAnimationState state) -> float;
 
+// How heavy a blow is, 1 for an ordinary one. How long it is held at the
+// contact, how far it nudges the camera, how bright its trail is and whether
+// it is heard as a heavy one all follow from this.
+[[nodiscard]] auto
+blow_weight(const CombatActionDefinition& definition) noexcept -> float;
+[[nodiscard]] auto
+is_heavy_blow(const CombatActionDefinition& definition) noexcept -> bool;
+
+// How long the weapon and the body it meets are held at the contact.
+[[nodiscard]] auto
+hit_stop_seconds(const CombatActionDefinition& definition) noexcept -> float;
+
 enum class MeleePhase : std::uint8_t {
   Ready = 0,
   Windup,
@@ -222,5 +237,13 @@ inline constexpr float k_melee_recall_share = 0.35F;
 [[nodiscard]] auto
 melee_interruption_at(const CombatActionDefinition& definition,
                       float normalized_time) noexcept -> MeleeInterruption;
+
+// His weapon is on its way: he has committed to where it goes.
+[[nodiscard]] auto
+weapon_on_its_way(const Engine::Core::RpgCommanderActionComponent* action) -> bool;
+
+// What the blow he is throwing leaves him free to do. Everything, without one.
+[[nodiscard]] auto interruption_now(
+    const Engine::Core::RpgCommanderActionComponent* action) -> MeleeInterruption;
 
 } // namespace Game::Systems::CombatActions

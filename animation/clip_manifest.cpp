@@ -322,8 +322,7 @@ auto humanoid_construction_role_for_job(HumanoidWorkJob job) noexcept
     return HumanoidConstructionRole::Push;
   case HumanoidWorkJob::Climb:
     return HumanoidConstructionRole::Climb;
-  case HumanoidWorkJob::Scale:
-    return HumanoidConstructionRole::Scale;
+
   case HumanoidWorkJob::Build:
     break;
   }
@@ -343,7 +342,6 @@ auto humanoid_construction_variant_for_role(HumanoidConstructionRole role) noexc
     return 4U;
   case HumanoidConstructionRole::Push:
   case HumanoidConstructionRole::Climb:
-  case HumanoidConstructionRole::Scale:
   case HumanoidConstructionRole::Hammer:
   case HumanoidConstructionRole::None:
     break;
@@ -378,8 +376,7 @@ auto humanoid_construction_clip_for_role(HumanoidConstructionRole role) noexcept
     return k_humanoid_crew_push_clip;
   case HumanoidConstructionRole::Climb:
     return k_humanoid_climb_clip;
-  case HumanoidConstructionRole::Scale:
-    return k_humanoid_scale_clip;
+
   case HumanoidConstructionRole::Hammer:
   case HumanoidConstructionRole::None:
     break;
@@ -413,7 +410,6 @@ auto requested_humanoid_clip_variant(const HumanoidClipVariantInputs& inputs) no
     case HumanoidConstructionRole::Hammer:
     case HumanoidConstructionRole::Push:
     case HumanoidConstructionRole::Climb:
-    case HumanoidConstructionRole::Scale:
       return 0U;
     case HumanoidConstructionRole::Saw:
       return 1U;
@@ -485,6 +481,9 @@ auto resolve_humanoid_clip_variant(const HumanoidClipVariantInputs& inputs) noex
 
 auto authored_humanoid_clip_markers(
     std::uint16_t clip_id, HumanoidClipProfile profile) noexcept -> ClipMarkers {
+  if (humanoid_traversal_move(clip_id) != TraversalMove::None) {
+    return locomotion_markers();
+  }
   switch (clip_id) {
   case k_humanoid_unarmed_jab_clip:
   case k_humanoid_unarmed_cross_clip:
@@ -499,7 +498,6 @@ auto authored_humanoid_clip_markers(
   case k_humanoid_crew_crank_clip:
   case k_humanoid_crew_heave_clip:
   case k_humanoid_climb_clip:
-  case k_humanoid_scale_clip:
     return locomotion_markers();
   case k_humanoid_attack_sword_a_clip:
   case k_humanoid_attack_sword_b_clip:

@@ -19,7 +19,12 @@ struct LocalContactVector {
   float x{0.0F};
   float z{0.0F};
   float distance{0.0F};
-  float yaw{0.0F};
+
+  // The bearing costs an arctangent, so only whoever turns by it asks.
+  [[nodiscard]] auto yaw() const noexcept -> float {
+    return distance > 0.0001F ? std::atan2(x, z) * 180.0F / std::numbers::pi_v<float>
+                              : 0.0F;
+  }
 };
 
 [[nodiscard]] inline auto hash_unit_float(std::uint32_t seed,
@@ -85,10 +90,10 @@ local_contact_vector(const Engine::Core::TransformComponent& actor,
   LocalContactVector result;
   result.x = cos_yaw * world_x - sin_yaw * world_z;
   result.z = sin_yaw * world_x + cos_yaw * world_z;
-  result.distance = std::hypot(result.x, result.z);
-  if (result.distance > 0.0001F) {
-    result.yaw = std::atan2(result.x, result.z) * 180.0F / std::numbers::pi_v<float>;
-  }
+  // What std::hypot gives for two floats, without a library call per soldier.
+  result.distance =
+      static_cast<float>(std::sqrt(static_cast<double>(result.x) * result.x +
+                                   static_cast<double>(result.z) * result.z));
   return result;
 }
 

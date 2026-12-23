@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+#include "game/util/planar_math.h"
+
 namespace Game::Commander {
 
 inline constexpr float k_commander_rest_view_pitch_degrees = -6.0F;
@@ -21,21 +23,9 @@ inline constexpr float k_radians_to_degrees = 57.29577951308232F;
   return degrees;
 }
 
-[[nodiscard]] inline auto signed_angle_delta(float target_degrees,
-                                             float current_degrees) -> float {
-  float diff = target_degrees - current_degrees;
-  while (diff > 180.0F) {
-    diff -= 360.0F;
-  }
-  while (diff < -180.0F) {
-    diff += 360.0F;
-  }
-  return diff;
-}
-
 [[nodiscard]] inline auto rightward_look_delta(float yaw_degrees,
                                                float previous_yaw_degrees) -> float {
-  return -signed_angle_delta(yaw_degrees, previous_yaw_degrees);
+  return Game::Systems::signed_yaw_delta(yaw_degrees, previous_yaw_degrees);
 }
 
 } // namespace Game::Commander

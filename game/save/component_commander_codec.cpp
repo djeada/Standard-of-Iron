@@ -8,8 +8,10 @@
 #include <qjsonvalue.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <tuple>
 #include <vector>
 
 #include "../core/commander_climb.h"
@@ -23,6 +25,26 @@ namespace Engine::Core::EntityCodec {
 
 namespace {
 
+auto climb_fields(CommanderClimbComponent& climb) {
+  return std::tie(climb.from[0],
+                  climb.from[1],
+                  climb.from[2],
+                  climb.arrival[0],
+                  climb.arrival[1],
+                  climb.arrival[2],
+                  climb.lip[0],
+                  climb.lip[1],
+                  climb.lip[2],
+                  climb.into[0],
+                  climb.into[1],
+                  climb.into[2],
+                  climb.to[0],
+                  climb.to[1],
+                  climb.to[2],
+                  climb.elapsed,
+                  climb.wall_id);
+}
+
 void write_traversal(const Entity& entity,
                      const CommanderComponent& body,
                      QJsonObject& out,
@@ -33,53 +55,50 @@ void write_traversal(const Entity& entity,
       body.jump_active ? body.fpv_controlled : body.jump_height_offset > 0.0F;
   if (!replay_checkpoint && raised) {
     out["flight"] = Game::CheckpointValues::write(body.jump_active,
-                                                  body.jump_phase,
+                                                  body.air_clearance,
                                                   body.jump_height_offset,
                                                   body.airborne_velocity);
   }
   if (const auto* climb =
           entity.registry()->try_get<const CommanderClimbComponent>(entity.get_id())) {
-    out["climb"] = Game::CheckpointValues::write(climb->from.x(),
-                                                 climb->from.y(),
-                                                 climb->from.z(),
-                                                 climb->to.x(),
-                                                 climb->to.y(),
-                                                 climb->to.z(),
-                                                 climb->crest,
-                                                 climb->progress,
-                                                 climb->wall_id);
+    auto held = *climb;
+    out["climb"] = Game::CheckpointValues::write_tuple(climb_fields(held));
   }
+}
+
+// He goes on only where the save has him, to an edge he could have reached. From
+// any other hold he lets go and drops.
+auto holds_on(const CommanderClimbComponent& climb,
+              const TransformComponent& pose) -> bool {
+  using Climb = CommanderClimbComponent;
+  constexpr float k_near = 0.10F;
+  constexpr float k_unit = 0.01F;
+  auto const across = [](const QVector3D& way) {
+    return std::hypot(way.x(), way.z());
+  };
+  QVector3D const here(pose.position.x, 0.0F, pose.position.z);
+  return climb.elapsed >= 0.0F && std::abs(climb.into.length() - 1.0F) < k_unit &&
+         climb.lip.y() - climb.from.y() <= Climb::k_max_climb &&
+         across(climb.to - climb.from) <= Climb::k_max_leap + Climb::k_max_span &&
+         across(climb_moment(climb, pose.scale.y).feet - here) < k_near;
 }
 
 void read_traversal(Entity& entity, CommanderComponent& body, const QJsonObject& in) {
   if (in.contains("flight") && !Game::CheckpointValues::read(in["flight"],
                                                              body.jump_active,
-                                                             body.jump_phase,
+                                                             body.air_clearance,
                                                              body.jump_height_offset,
                                                              body.airborne_velocity)) {
     body.jump_active = false;
-    body.jump_phase = body.jump_height_offset = body.airborne_velocity = 0.0F;
+    body.air_clearance = body.jump_height_offset = body.airborne_velocity = 0.0F;
     return;
   }
-  if (!body.fpv_controlled || !in.contains("climb")) {
-    return;
-  }
-
   auto const* pose =
       entity.registry()->try_get<const TransformComponent>(entity.get_id());
   CommanderClimbComponent climb;
-  if (pose != nullptr &&
-      Game::CheckpointValues::read(in["climb"],
-                                   climb.from[0],
-                                   climb.from[1],
-                                   climb.from[2],
-                                   climb.to[0],
-                                   climb.to[1],
-                                   climb.to[2],
-                                   climb.crest,
-                                   climb.progress,
-                                   climb.wall_id) &&
-      climb.can_resume_at(pose->position.x, pose->position.z)) {
+  if (body.fpv_controlled && pose != nullptr &&
+      Game::CheckpointValues::read_tuple(in["climb"], climb_fields(climb)) &&
+      holds_on(climb, *pose)) {
     entity.registry()->emplace<CommanderClimbComponent>(entity.get_id(), climb);
   }
 }

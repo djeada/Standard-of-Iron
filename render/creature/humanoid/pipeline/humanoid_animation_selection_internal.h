@@ -31,6 +31,9 @@ auto default_humanoid_archetype(Render::Creature::ArchetypeId archetype_id) noex
 auto steps_over_ground(const Render::GL::HumanoidAnimationContext& anim) noexcept
     -> bool;
 
+// He is alive, and nothing but the fight has his arms.
+auto body_is_free(const Render::GL::AnimationInputs& inputs) noexcept -> bool;
+
 void update_clip_id(HumanoidAnimationSelection& selection) noexcept;
 
 void apply_named_sword_attack_state(
@@ -52,8 +55,8 @@ void apply_combat_ready_clip(HumanoidAnimationSelection& selection,
 void apply_construction_clip(HumanoidAnimationSelection& selection,
                              const Render::GL::HumanoidAnimationContext& anim) noexcept;
 
-void apply_showcase_clip(HumanoidAnimationSelection& selection,
-                         const Render::GL::HumanoidAnimationContext& anim) noexcept;
+void apply_body_clip(HumanoidAnimationSelection& selection,
+                     const Render::GL::HumanoidAnimationContext& anim) noexcept;
 
 [[nodiscard]] constexpr auto melee_variant_for_combo_step(
     Animation::SwordAttackAnimation step) noexcept -> std::uint8_t {

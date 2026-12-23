@@ -20,7 +20,6 @@
 #include "render/ground/biome_renderer.h"
 #include "render/ground/firecamp_renderer.h"
 #include "render/ground/fog_renderer.h"
-#include "render/ground/ground_renderer.h"
 #include "render/ground/map_boundary_fog_renderer.h"
 #include "render/ground/plant_renderer.h"
 #include "render/ground/stone_renderer.h"
@@ -131,11 +130,6 @@ void GameStateRestorer::restore_environment_from_metadata(
         (height_map != nullptr) ? height_map->get_height() : fallback_grid_height;
     const float tile_size =
         (height_map != nullptr) ? height_map->get_tile_size() : fallback_tile_size;
-
-    if (scene.ground != nullptr) {
-      scene.ground->configure(tile_size, grid_width, grid_height);
-      scene.ground->set_biome(terrain_service.biome_settings());
-    }
 
     if (scene.boundary_fog != nullptr) {
       scene.boundary_fog->configure(grid_width, grid_height, tile_size);

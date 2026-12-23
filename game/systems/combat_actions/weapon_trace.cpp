@@ -358,17 +358,13 @@ auto sample_authored_weapon_trace_segment(const Engine::Core::Entity& attacker,
 auto weapon_being_swung(const Engine::Core::Entity& attacker) -> WeaponTraceSegment {
   auto const* action =
       attacker.get_component<Engine::Core::RpgCommanderActionComponent>();
-  if (action == nullptr || !action->action_running) {
-    return {};
-  }
-  auto const* definition = find_combat_action_definition(
-      static_cast<CombatActionId>(action->combat_action_id));
-  if (definition == nullptr) {
+  auto const* blow = running_blow(action);
+  if (blow == nullptr) {
     return {};
   }
   return sample_authored_weapon_trace_segment(
       attacker,
-      *definition,
+      *blow,
       {.previous_normalized_time = action->previous_normalized_action_time,
        .current_normalized_time = action->normalized_action_time});
 }

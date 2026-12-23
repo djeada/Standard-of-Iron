@@ -652,6 +652,24 @@ TEST_F(AutoGatherTest, AStrippedNeighbourhoodSendsTheWorkerFurtherOut) {
   EXPECT_NEAR(builder->task_target_x, beyond, 1.5F);
 }
 
+TEST_F(AutoGatherTest, APreferredResourceAcrossTheMapIsLeftForWorkCloseBy) {
+  const float near_by = Game::Systems::GatherLoopSystem::k_search_radius + 5.0F;
+  lay_out_on(160,
+             {{.type = WorldProp::Type::PineTree, .x = near_by, .z = 0.0F},
+              {.type = WorldProp::Type::IronOre, .x = 74.0F, .z = 0.0F}});
+  Engine::Core::World world;
+  auto* worker = add_builder(world, 0.0F, 0.0F);
+  order_auto_gather(
+      world, worker, std::string(Game::Systems::k_builder_product_collect_iron_ore));
+
+  think(world);
+
+  const auto* builder = builder_of(worker);
+  ASSERT_TRUE(builder->has_task_target);
+  EXPECT_NEAR(builder->task_target_x, near_by, 1.5F)
+      << "the worker set off across the map past the trees beside it";
+}
+
 TEST_F(AutoGatherTest, ACarriedLoadIsWalkedHomeBeforeTheNextNodeIsTaken) {
   lay_out({{.type = WorldProp::Type::PineTree, .x = 3.0F, .z = 0.0F}});
   Engine::Core::World world;

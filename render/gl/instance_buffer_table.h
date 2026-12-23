@@ -8,6 +8,7 @@
 
 #include "render/geom/gpu_lifetime.h"
 #include "render/gl/buffer.h"
+#include "render/gl/gl_handle.h"
 
 namespace Render::GL {
 
@@ -24,6 +25,8 @@ public:
   auto operator=(InstanceBufferTable&&) -> InstanceBufferTable& = delete;
 
   auto resolve(const InstanceBlock* block) -> Buffer*;
+  // The picture a shader reads these poses from. Zero if there is none.
+  auto resolve_poses(const InstanceBlock& block) -> BorrowedGlName;
 
   auto prewarm(const InstanceBlock& block) -> bool;
 
@@ -35,11 +38,15 @@ private:
   struct Entry {
     std::weak_ptr<const void> lifetime;
     std::unique_ptr<Buffer> buffer;
+    TextureHandle poses;
     std::uint64_t uploaded_version = 0;
     bool uploaded = false;
   };
 
   auto entry_for(const InstanceBlock& block) -> Entry&;
+  [[nodiscard]] static auto is_current(const Entry& entry,
+                                       const InstanceBlock& block) noexcept -> bool;
+  auto bytes_of(const InstanceBlock& block) -> const std::byte*;
 
   std::unordered_map<std::uint64_t, Entry> m_entries;
 

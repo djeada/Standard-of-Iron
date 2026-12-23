@@ -26,6 +26,7 @@
 #include "render/backend/backend.h"
 #include "render/backend/banner_pipeline.h"
 #include "render/backend/combat_dust_pipeline.h"
+#include "render/backend/creature_pipeline.h"
 #include "render/backend/cylinder_pipeline.h"
 #include "render/backend/directional_shadow_block.h"
 #include "render/backend/effects_pipeline.h"
@@ -38,8 +39,6 @@
 #include "render/backend/post_process_pipeline.h"
 #include "render/backend/primitive_batch_pipeline.h"
 #include "render/backend/rain_pipeline.h"
-#include "render/backend/rigged_character_pipeline.h"
-#include "render/backend/rigged_cull_pipeline.h"
 #include "render/backend/shader_uniform_cache.h"
 #include "render/backend/shadow_cascade_fit.h"
 #include "render/backend/sky_box_pipeline.h"
@@ -77,6 +76,28 @@ namespace Render::GL {
 using namespace Render::GL::ColorIndex;
 using namespace Render::GL::VertexAttrib;
 using namespace Render::GL::ComponentCount;
+
+auto Backend::gpu_stage_name(std::size_t stage) -> const char* {
+  if (stage < k_draw_cmd_type_count) {
+    return draw_cmd_type_name(stage);
+  }
+  switch (static_cast<GpuStage>(stage)) {
+  case GpuStage::Prepare:
+    return "prepare";
+  case GpuStage::SendCreatures:
+    return "send_creatures";
+  case GpuStage::SendResources:
+    return "send_resources";
+  case GpuStage::Sky:
+    return "sky";
+  case GpuStage::Shadows:
+    break;
+  }
+  constexpr std::array<const char*, k_max_shadow_cascades> k_cascades{
+      "shadows_1", "shadows_2", "shadows_3", "shadows_4"};
+  const std::size_t cascade = stage - static_cast<std::size_t>(GpuStage::Shadows);
+  return cascade < k_cascades.size() ? k_cascades[cascade] : "unknown";
+}
 
 auto Backend::try_collect_frame_slot(FrameGpuTiming& slot) -> bool {
   if (!slot.pending) {
@@ -164,7 +185,7 @@ void Backend::collect_frame_slot(FrameGpuTiming& slot) {
   }
 
   if (m_gpu_breakdown_enabled && slot.mark_count > 0) {
-    GLuint64 previous = ticks[1];
+    GLuint64 previous = ticks[0];
     for (std::size_t i = 0; i < slot.mark_count; ++i) {
       GLuint64 tick = 0;
       glGetQueryObjectui64v(slot.marks[i].id(), GL_QUERY_RESULT, &tick);
@@ -182,7 +203,7 @@ void Backend::collect_frame_slot(FrameGpuTiming& slot) {
           continue;
         }
         report += QStringLiteral(" %1=%2ms")
-                      .arg(type)
+                      .arg(QLatin1String(gpu_stage_name(type)))
                       .arg(m_gpu_breakdown_ms[type] /
                                static_cast<double>(m_gpu_breakdown_frames),
                            0,

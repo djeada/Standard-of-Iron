@@ -33,11 +33,22 @@ inline auto flight_phase(float velocity, float height) -> float {
   return 0.5F * (1.0F + std::sqrt(1.0F - left));
 }
 
+// The harder he lands the deeper his knees go and the longer he takes over it.
+inline constexpr float k_landing_seconds = 0.55F;
+[[nodiscard]] inline auto landing_seconds(float speed) -> float {
+  constexpr float k_barely_felt = 1.5F;
+  constexpr float k_as_hard_as_it_gets = 7.0F;
+  return k_landing_seconds *
+         std::clamp((speed - k_barely_felt) / (k_as_hard_as_it_gets - k_barely_felt),
+                    0.0F,
+                    1.0F);
+}
+
 inline void begin_flight(Engine::Core::CommanderComponent& fighter,
                          float velocity = k_commander_jump_speed_mps) noexcept {
   fighter.jump_active = true;
   fighter.dive_attack_active = false;
-  fighter.jump_phase = 0.0F;
+  fighter.landing_left = 0.0F;
   fighter.airborne_velocity = velocity;
 }
 
@@ -61,12 +72,24 @@ inline void begin_flight(Engine::Core::CommanderComponent& fighter,
   if (height <= k_contact_skin) {
     fighter.jump_active = false;
     fighter.dive_attack_active = false;
-    fighter.jump_phase = 0.0F;
+    fighter.air_clearance = 0.0F;
+    fighter.landing_left = landing_seconds(-speed);
     speed = 0.0F;
     return 0.0F;
   }
-  fighter.jump_phase = flight_phase(speed, height);
+  fighter.air_clearance = height;
   return height;
+}
+
+// The same for feet over ground at `support`, both in world height. A ledge he is
+// still rising past does not end the leap.
+[[nodiscard]] inline auto fly(Engine::Core::CommanderComponent& fighter,
+                              float feet,
+                              float support,
+                              float dt) -> float {
+  float const floor =
+      fighter.airborne_velocity > 0.0F ? std::min(support, feet) : support;
+  return floor + advance_flight(fighter, feet - floor, dt);
 }
 
 [[nodiscard]] inline auto

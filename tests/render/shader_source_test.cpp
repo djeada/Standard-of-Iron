@@ -18,10 +18,12 @@
 #include <string>
 #include <vector>
 
+#include "render/backend/creature_frame.h"
 #include "render/backend/directional_shadow_block.h"
 #include "render/equipment/armor/cloak_renderer.h"
 #include "render/frame/local_lighting.h"
 #include "render/frame/portrait_lens.h"
+#include "render/geom/packed_pose.h"
 #include "render/gl/shader.h"
 #include "render/gl/ubo_bindings.h"
 #include "scene/environment_lighting.h"
@@ -251,61 +253,52 @@ TEST(ShaderSource, CombatDustAvoidsUndefinedSmoothstepEdges) {
   EXPECT_NE(frag.find("float inv_smoothstep("), std::string::npos);
 }
 
-TEST(ShaderSource, GpuInstancedRiggedShaderGuardsRoleColorFetches) {
-  const auto root = find_repo_root();
-  const auto vert =
-      read_text(root / "assets" / "shaders" / "character_skinned_gpu_instanced.vert");
-  const auto frag =
-      read_text(root / "assets" / "shaders" / "character_skinned_gpu_instanced.frag");
+TEST(ShaderSource, ACreatureReadsOnlyTheColoursItHas) {
+  const auto shaders = find_repo_root() / "assets" / "shaders";
+  const auto vert = read_text(shaders / "creature.vert");
+  const auto frag = read_text(shaders / "creature.frag");
   ASSERT_FALSE(vert.empty());
   ASSERT_FALSE(frag.empty());
 
-  EXPECT_NE(vert.find("RiggedInstanceData data"), std::string::npos);
-  EXPECT_NE(vert.find("v_instance_id = int(data.role_meta.y);"), std::string::npos);
+  EXPECT_NE(vert.find("role > 0 && role <= v_role_color_count"), std::string::npos);
   EXPECT_NE(vert.find("flat out int v_role_color_count;"), std::string::npos);
   EXPECT_NE(frag.find("flat in int v_role_color_count;"), std::string::npos);
-  EXPECT_NE(frag.find("color_role > 0 && color_role <= v_role_color_count"),
+}
+
+TEST(ShaderSource, TheShadersReadTheCreatureBufferAsItIsWritten) {
+  const auto shaders = find_repo_root() / "assets" / "shaders";
+  const auto data = read_text(shaders / "include" / "creature_data.glsl");
+  EXPECT_NE(data.find("const int k_bone_texels = " +
+                      std::to_string(Render::GL::k_bone_texels) + ";"),
+            std::string::npos);
+  EXPECT_NE(data.find("const int k_baked_bones_per_row = " +
+                      std::to_string(Render::GL::k_baked_bones_per_row) + ";"),
             std::string::npos);
 }
 
-TEST(ShaderSource, AllCharacterPathsPassIndividualLidClosureToTheFace) {
+TEST(ShaderSource, ACreaturesLidClosureReachesItsFace) {
   const auto shaders = find_repo_root() / "assets" / "shaders";
-  for (const auto* name :
-       {"character_skinned_gpu_instanced.vert", "character_skinned_gpudriven.vert"}) {
-    const auto source = read_text(shaders / name);
-    EXPECT_NE(source.find("v_eyelid_closure = data.role_meta.w;"), std::string::npos)
-        << name;
-  }
-  const auto single = read_text(shaders / "character_skinned.frag");
-  const auto batch = read_text(shaders / "character_skinned_gpu_instanced.frag");
-  EXPECT_NE(single.find("color_role, v_tex, u_eyelid_closure)"), std::string::npos);
-  EXPECT_NE(batch.find("color_role, v_tex, v_eyelid_closure)"), std::string::npos);
+  const auto vert = read_text(shaders / "creature.vert");
+  const auto frag = read_text(shaders / "creature.frag");
+  EXPECT_NE(vert.find("v_eyelid_closure = traits.w;"), std::string::npos);
+  EXPECT_NE(frag.find("color_role, v_tex, v_eyelid_closure)"), std::string::npos);
 }
 
 TEST(ShaderSource, CharacterMotionIsSharedAcrossClothShadowsAndPaintedUnits) {
   const auto shaders = find_repo_root() / "assets" / "shaders";
-  for (const auto* name : {"character_skinned.vert",
-                           "character_skinned_buffered.vert",
-                           "character_skinned_gpu_instanced.vert",
-                           "character_skinned_gpudriven.vert"}) {
-    const auto source = read_text(shaders / name);
-    EXPECT_NE(source.find("character_motion.glsl"), std::string::npos) << name;
-    EXPECT_NE(source.find("character_position("), std::string::npos) << name;
-  }
-  for (const auto* name :
-       {"character_skinned.frag", "character_skinned_gpu_instanced.frag"}) {
-    const auto source = read_text(shaders / name);
-    EXPECT_LT(source.find("shade_skeleton("), source.find("if (color_role > 0"))
-        << name;
-    EXPECT_NE(source.find("finish_close_surface("), std::string::npos) << name;
-  }
-  const auto gpu = read_text(shaders / "include" / "rigged_gpu_skin.glsl");
-  auto const first = gpu.find("rg_instance[stream_instance].role_meta.z");
-  ASSERT_NE(first, std::string::npos);
-  EXPECT_NE(gpu.find("rg_instance[stream_instance].role_meta.z", first + 1),
-            std::string::npos);
-  auto const shadow = read_text(shaders / "directional_shadow_rigged.vert");
-  EXPECT_NE(shadow.find("u_model[3].xz, u_character_motion"), std::string::npos);
+  const auto body = read_text(shaders / "creature.vert");
+  EXPECT_NE(body.find("character_motion.glsl"), std::string::npos);
+  EXPECT_NE(body.find("character_position("), std::string::npos);
+
+  const auto paint = read_text(shaders / "creature.frag");
+  EXPECT_LT(paint.find("shade_skeleton("), paint.find("if (color_role > 0"));
+  EXPECT_NE(paint.find("finish_close_surface("), std::string::npos);
+
+  const auto shadow = read_text(shaders / "creature_shadow.vert");
+  EXPECT_NE(
+      shadow.find("cloak_position(a_position, a_tex, matrix_origin(world).xz, motion)"),
+      std::string::npos)
+      << "a cloak and its shadow must swing together";
 }
 
 TEST(ShaderSource, HealerAuraKeepsTheUnitReadable) {
@@ -325,30 +318,24 @@ TEST(ShaderSource, HealerAuraKeepsTheUnitReadable) {
 
 TEST(ShaderSource, RiggedCharactersUseSceneLightingAndCameraAwareReadability) {
   const auto root = find_repo_root();
-  const auto single = read_shader_with_includes(root, "character_skinned.frag");
-  const auto instanced =
-      read_shader_with_includes(root, "character_skinned_gpu_instanced.frag");
-  ASSERT_FALSE(single.empty());
-  ASSERT_FALSE(instanced.empty());
+  const auto source = read_shader_with_includes(root, "creature.frag");
+  ASSERT_FALSE(source.empty());
 
-  for (const auto* source : {&single, &instanced}) {
+  EXPECT_NE(source.find("layout(std140) uniform EnvironmentLighting"),
+            std::string::npos);
+  EXPECT_NE(source.find("uniform vec3 u_camera_position;"), std::string::npos);
+  EXPECT_NE(source.find("shade_readable_character"), std::string::npos);
+  EXPECT_NE(source.find("environment_primary_direction()"), std::string::npos);
+  EXPECT_NE(source.find("environment_ambient_intensity()"), std::string::npos);
+  EXPECT_NE(source.find("float readable_ambient = max(scene_ambient, 0.29);"),
+            std::string::npos);
+  EXPECT_NE(source.find("k_readable_shadow_floor"), std::string::npos);
+  EXPECT_NE(source.find("float rim = pow("), std::string::npos);
 
-    EXPECT_NE(source->find("layout(std140) uniform EnvironmentLighting"),
-              std::string::npos);
-    EXPECT_NE(source->find("uniform vec3 u_camera_position;"), std::string::npos);
-    EXPECT_NE(source->find("shade_readable_character"), std::string::npos);
-    EXPECT_NE(source->find("environment_primary_direction()"), std::string::npos);
-    EXPECT_NE(source->find("environment_ambient_intensity()"), std::string::npos);
-    EXPECT_NE(source->find("float readable_ambient = max(scene_ambient, 0.29);"),
-              std::string::npos);
-    EXPECT_NE(source->find("k_readable_shadow_floor"), std::string::npos);
-    EXPECT_NE(source->find("float rim = pow("), std::string::npos);
-
-    EXPECT_NE(source->find("color_role == k_humanoid_role_metal"), std::string::npos);
-    EXPECT_NE(source->find("color_role == k_humanoid_role_leather"), std::string::npos);
-    EXPECT_NE(source->find("color_role == k_humanoid_role_skin"), std::string::npos);
-    EXPECT_EQ(source->find("normalize(vec3(0.65, 0.50, 0.40))"), std::string::npos);
-  }
+  EXPECT_NE(source.find("color_role == k_humanoid_role_metal"), std::string::npos);
+  EXPECT_NE(source.find("color_role == k_humanoid_role_leather"), std::string::npos);
+  EXPECT_NE(source.find("color_role == k_humanoid_role_skin"), std::string::npos);
+  EXPECT_EQ(source.find("normalize(vec3(0.65, 0.50, 0.40))"), std::string::npos);
 }
 
 TEST(ShaderSource, EveryWorldLightingVariantUsesSharedEnvironmentBlock) {
@@ -356,12 +343,10 @@ TEST(ShaderSource, EveryWorldLightingVariantUsesSharedEnvironmentBlock) {
   const std::vector<std::string> shaders{
       "basic.frag",
       "basic_instanced.frag",
-      "character_skinned.frag",
-      "character_skinned_gpu_instanced.frag",
+      "creature.frag",
       "catapult.frag",
       "catapult_instanced.frag",
       "terrain_chunk.frag",
-      "ground_plane.frag",
       "grass_instanced.vert",
       "stone_instanced.frag",
       "plant_instanced.frag",
@@ -415,10 +400,8 @@ TEST(ShaderSource, WorldShadersLeaveGradingToThePostProcessPass) {
   const std::vector<std::string> shaders{
       "basic.frag",
       "basic_instanced.frag",
-      "character_skinned.frag",
-      "character_skinned_gpu_instanced.frag",
+      "creature.frag",
       "terrain_chunk.frag",
-      "ground_plane.frag",
       "stone_instanced.frag",
       "pine_instanced.frag",
       "olive_instanced.frag",
@@ -499,7 +482,6 @@ TEST(ShaderSource, WorldSurfacesTakeTheirKeyLightFromTheSharedModel) {
       "bridge.frag",
       "road.frag",
       "riverbank.frag",
-      "ground_plane.frag",
       "banner.frag",
       "dead_tree_instanced.frag",
       "stone_instanced.frag",
@@ -696,18 +678,12 @@ TEST(ShaderSource, PeltCloaksAreMarkedByTheirUvOffset) {
   EXPECT_NE(shading.find("const float k_cloth_uv_offset = 16.0;"), std::string::npos);
   EXPECT_NE(shading.find("const float k_pelt_uv_offset = -16.0;"), std::string::npos)
       << "the shader must look for pelt cloaks at the offset the cloak mesh writes";
-  for (const auto* name :
-       {"character_skinned.frag", "character_skinned_gpu_instanced.frag"}) {
-    const auto source = read_text(root / "assets" / "shaders" / name);
-    ASSERT_FALSE(source.empty()) << name;
-    EXPECT_NE(source.find("base = apply_pelt_pattern(base, v_tex);"), std::string::npos)
-        << name;
-    EXPECT_NE(source.find("base = apply_cloak_trim(base, v_tex);"), std::string::npos)
-        << name;
-    EXPECT_NE(source.find("base = apply_garment_detail(base, v_tex);"),
-              std::string::npos)
-        << name;
-  }
+  const auto source = read_text(root / "assets" / "shaders" / "creature.frag");
+  ASSERT_FALSE(source.empty());
+  EXPECT_NE(source.find("base = apply_pelt_pattern(base, v_tex);"), std::string::npos);
+  EXPECT_NE(source.find("base = apply_cloak_trim(base, v_tex);"), std::string::npos);
+  EXPECT_NE(source.find("base = apply_garment_detail(base, v_tex);"),
+            std::string::npos);
 }
 
 TEST(ShaderSource, VegetationAndClothShareWorldSpaceGusts) {
@@ -755,12 +731,8 @@ TEST(ShaderSource, TreeCrownsCarrySecondaryWindMotion) {
 
 TEST(ShaderSource, GeneralWorldShadersDoNotHardCodeDaylightColors) {
   const auto root = find_repo_root();
-  for (const auto* name : {"basic.frag",
-                           "basic_instanced.frag",
-                           "character_skinned.frag",
-                           "character_skinned_gpu_instanced.frag",
-                           "terrain_chunk.frag",
-                           "ground_plane.frag"}) {
+  for (const auto* name :
+       {"basic.frag", "basic_instanced.frag", "creature.frag", "terrain_chunk.frag"}) {
     const auto source = read_text(root / "assets" / "shaders" / name);
     ASSERT_FALSE(source.empty()) << name;
     EXPECT_EQ(source.find("vec3 sun_color = vec3("), std::string::npos) << name;
@@ -772,12 +744,8 @@ TEST(ShaderSource, GeneralWorldShadersDoNotHardCodeDaylightColors) {
 
 TEST(ShaderSource, MainWorldReceiversUseDirectionalAndLocalLighting) {
   const auto root = find_repo_root();
-  for (const auto* name : {"basic.frag",
-                           "basic_instanced.frag",
-                           "character_skinned.frag",
-                           "character_skinned_gpu_instanced.frag",
-                           "terrain_chunk.frag",
-                           "ground_plane.frag"}) {
+  for (const auto* name :
+       {"basic.frag", "basic_instanced.frag", "creature.frag", "terrain_chunk.frag"}) {
     const auto source = read_text(root / "assets" / "shaders" / name);
     ASSERT_FALSE(source.empty()) << name;
     EXPECT_NE(source.find("#include \"local_lighting.glsl\""), std::string::npos)
@@ -1044,18 +1012,10 @@ TEST(ShaderSource, TerrainReadsTheBakedNoiseAtlasWithAProceduralFallback) {
 
 TEST(ShaderSource, AlpineSnowPatchesRenderAcrossTerrain) {
   const auto root = find_repo_root();
-  const auto plane = read_text(root / "assets" / "shaders" / "ground_plane.frag");
   const auto terrain = read_text(root / "assets" / "shaders" / "terrain_chunk.frag");
-  ASSERT_FALSE(plane.empty());
   ASSERT_FALSE(terrain.empty());
 
-  const auto flat_plane = collapse_whitespace(plane);
   const auto flat_terrain = collapse_whitespace(terrain);
-
-  EXPECT_NE(
-      flat_plane.find("if (u_ground_type == k_alpine_mix && u_snow_coverage > 0.01)"),
-      std::string::npos);
-  EXPECT_NE(flat_plane.find("snow_accumulation * u_snow_coverage"), std::string::npos);
 
   EXPECT_NE(
       flat_terrain.find("if (u_ground_type == k_alpine_mix && u_snow_coverage > 0.01)"),
@@ -1801,7 +1761,7 @@ TEST(ShaderSource, MergedBuildingsReadFourPaletteSlots) {
             std::string::npos);
   EXPECT_NE(vert.find("layout(location = 10) in vec4 a_instance_palette3;"),
             std::string::npos);
-  EXPECT_NE(vert.find("layout(location = 11) in vec4 a_part_color_alpha;"),
+  EXPECT_NE(vert.find("layout(location = 11) in vec3 a_part_color;"),
             std::string::npos);
   EXPECT_NE(vert.find("layout(location = 12) in vec4 a_part_material;"),
             std::string::npos);

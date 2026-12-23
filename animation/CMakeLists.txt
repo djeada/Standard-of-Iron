@@ -36,6 +36,7 @@ add_library(
     siege_wreck_manifest.cpp
     state_manifest.cpp
     transition_manifest.cpp
+    traversal_manifest.cpp
 )
 
 target_include_directories(animation_core PUBLIC ${CMAKE_SOURCE_DIR})

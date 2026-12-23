@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstddef>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "game/map/scatter/ground_utils.h"
@@ -25,17 +26,14 @@
 namespace Render::GL {
 
 void RoadRenderer::for_each_mesh(const MeshVisitor& visit) const {
-  for (const auto& entry : m_surfaces) {
-    if (entry.mesh != nullptr) {
-      visit(*entry.mesh);
-    }
+  for (const Roads& roads : m_roads) {
+    visit(*roads.mesh);
   }
 }
 
 namespace {
 
-auto road_color_for_style(const QString& authored_style) -> QVector3D {
-  const QString style = authored_style.trimmed().toLower();
+auto road_color_for_style(const QString& style) -> QVector3D {
   if (style == QStringLiteral("rough")) {
     return {0.47F, 0.41F, 0.31F};
   }
@@ -49,8 +47,7 @@ auto road_color_for_style(const QString& authored_style) -> QVector3D {
   return {0.52F, 0.44F, 0.30F};
 }
 
-auto road_surface_for_style(const QString& authored_style) -> RoadSurfaceKind {
-  const QString style = authored_style.trimmed().toLower();
+auto road_surface_for_style(const QString& style) -> RoadSurfaceKind {
   if (style == QStringLiteral("rough")) {
     return RoadSurfaceKind::RoughTrack;
   }
@@ -75,7 +72,7 @@ void RoadRenderer::configure(const std::vector<Game::Map::RoadSegment>& road_seg
 }
 
 void RoadRenderer::build_meshes() {
-  m_surfaces.clear();
+  m_roads.clear();
 
   if (m_road_segments.empty() || m_height_map == nullptr) {
     return;
@@ -87,13 +84,36 @@ void RoadRenderer::build_meshes() {
   settings.tile_size = m_tile_size;
   settings.y_offset = Game::Map::k_road_surface_y_offset;
 
-  m_surfaces = Ground::build_road_network_surfaces(m_road_segments, settings);
+  auto surfaces = Ground::build_road_network_surfaces(m_road_segments, settings);
+  // Junctions are painted over the roads that meet in them, so they come after all of
+  // those.
+  const auto group_of = [](const Ground::RoadNetworkSurface& surface) {
+    return std::pair(surface.junction, surface.style.trimmed().toLower());
+  };
+  std::stable_sort(
+      surfaces.begin(), surfaces.end(), [&group_of](const auto& a, const auto& b) {
+        return group_of(a) < group_of(b);
+      });
+  for (auto first = surfaces.begin(); first != surfaces.end();) {
+    const auto group = group_of(*first);
+    std::vector<std::unique_ptr<Mesh>> parts;
+    auto next = first;
+    for (; next != surfaces.end() && group_of(*next) == group; ++next) {
+      parts.push_back(std::move(next->mesh));
+    }
+    if (auto mesh = join_as_pieces(parts); mesh != nullptr) {
+      m_roads.push_back({.mesh = std::move(mesh),
+                         .color = road_color_for_style(group.second),
+                         .surface = road_surface_for_style(group.second)});
+    }
+    first = next;
+  }
 }
 
 void RoadRenderer::submit(FrameSubmitter& renderer, const DrawResources* resources) {
   Q_UNUSED(resources);
 
-  if (m_surfaces.empty()) {
+  if (m_roads.empty()) {
     return;
   }
 
@@ -118,29 +138,13 @@ void RoadRenderer::submit(FrameSubmitter& renderer, const DrawResources* resourc
     road.biome_snow_color = climate.snow_color;
   }
 
-  QMatrix4x4 model;
-  model.setToIdentity();
-  for (const auto& surface : m_surfaces) {
-    auto* mesh = surface.mesh.get();
-    if (mesh == nullptr) {
-      continue;
-    }
-
-    if (!renderer.submission_visibility().accepts_segment(surface.visibility_start,
-                                                          surface.visibility_end,
-                                                          surface.visibility_width,
-                                                          SubmissionFogMode::Ignore)) {
-      continue;
-    }
-
+  road.alpha = 0.995F;
+  road.visibility = vis_res;
+  for (const Roads& roads : m_roads) {
     TerrainFeatureCmd cmd = road;
-    cmd.mesh = mesh;
-    cmd.model = model;
-    cmd.color = road_color_for_style(surface.style);
-    cmd.road_surface_kind = road_surface_for_style(surface.style);
-
-    cmd.alpha = 0.995F;
-    cmd.visibility = vis_res;
+    cmd.mesh = roads.mesh.get();
+    cmd.color = roads.color;
+    cmd.road_surface_kind = roads.surface;
     renderer.terrain_feature(cmd);
   }
 }

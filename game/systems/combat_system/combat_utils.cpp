@@ -735,8 +735,7 @@ auto suppresses_opportunistic_combat(Engine::Core::Entity* unit) -> bool {
 
   auto* intent = unit->get_component<Engine::Core::PlayerOrderIntentComponent>();
   auto* movement = unit->get_component<Engine::Core::MovementComponent>();
-  return (intent != nullptr) && intent->suppress_opportunistic_combat &&
-         (movement != nullptr) &&
+  return (intent != nullptr) && intent->keeps_to_the_walk() && (movement != nullptr) &&
          (movement->get_has_target() || movement->has_waypoints());
 }
 
@@ -880,7 +879,7 @@ auto on_routine_move(Engine::Core::Entity* unit) -> bool {
     return false;
   }
   auto const* intent = registry->try_get<Engine::Core::PlayerOrderIntentComponent>(id);
-  return intent == nullptr || !intent->suppress_opportunistic_combat;
+  return intent == nullptr || !intent->keeps_to_the_walk();
 }
 
 auto contact_reach(Engine::Core::Entity* unit) -> float {

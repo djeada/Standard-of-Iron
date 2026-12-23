@@ -44,6 +44,7 @@ Design.IronPanel {
     objectName: "placementHintBar"
     visible: bar.placing
     raised: true
+    still: true
     accessibleName: qsTr("Placement controls")
     implicitWidth: Math.min(bar.maximumWidth, Math.max(controls.implicitWidth, summary.implicitWidth) + bar.chrome_width)
     implicitHeight: row.implicitHeight + bar.contentPadding * 2

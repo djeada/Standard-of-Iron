@@ -28,11 +28,7 @@ auto weapon_family_of(Engine::Core::CombatAttackFamily family) noexcept
 auto combo_source(const Engine::Core::CommanderComponent& commander,
                   const Engine::Core::RpgCommanderActionComponent* action) noexcept
     -> const CombatActionDefinition* {
-  if (action == nullptr || !commander.has_combo_contact()) {
-    return nullptr;
-  }
-  auto const* move =
-      find_combat_action_definition(static_cast<Id>(action->combat_action_id));
+  auto const* move = commander.has_combo_contact() ? blow_of(action) : nullptr;
   return move != nullptr && move->commander_only && move->melee_weapon() &&
                  move->has_followup()
              ? move

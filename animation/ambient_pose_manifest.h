@@ -66,8 +66,6 @@ struct HumanoidAmbientTickSample {
 struct HumanoidAmbientSelectionInputs {
   HumanoidAmbientRuntimeState ambient_state{};
   float sample_time{0.0F};
-  bool jump_active{false};
-  float jump_phase{0.0F};
   bool flag_rally_active{false};
   float flag_rally_phase{0.0F};
   bool mounted{false};

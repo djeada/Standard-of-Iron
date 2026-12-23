@@ -128,7 +128,6 @@ auto exchange_reaction_intensity(Engine::Core::HitReactionKind kind) -> float {
 
 auto resolve_soldier_reaction(const SoldierScope& sc,
                               const AnimationInputs& soldier_anim) -> SoldierReaction {
-  const auto* creature_presentation = sc.unit.creature_presentation;
   const auto* formation_hit = sc.unit.formation_hit;
 
   SoldierReaction reaction{.anim = soldier_anim};
@@ -153,25 +152,12 @@ auto resolve_soldier_reaction(const SoldierScope& sc,
               : Animation::MeleeExchangeOutcome::Clean;
     }
   }
-  if (creature_presentation != nullptr &&
-      !creature_presentation->allow_full_body_hit_reaction && a.is_hit_reacting) {
-
-    a.is_hit_reacting = false;
-    a.hit_reaction_intensity = 0.0F;
-    a.hit_recoil_x = 0.0F;
-    a.hit_recoil_z = 0.0F;
-  }
-  reaction.hit_reaction_base_intensity =
-      a.is_hit_reacting
-          ? a.hit_reaction_intensity / std::max(0.05F, 1.0F - a.hit_reaction_progress)
-          : 0.0F;
   auto const* hit = formation_hit != nullptr
                         ? formation_hit->for_slot(static_cast<std::uint16_t>(sc.idx))
                         : nullptr;
   if (hit != nullptr) {
     a.is_hit_reacting = true;
     a.hit_reaction_intensity = hit->intensity;
-    reaction.hit_reaction_base_intensity = hit->intensity;
     a.hit_reaction_kind = hit->reaction_kind;
     a.hit_reaction_progress =
         std::clamp(1.0F - hit->remaining / std::max(0.001F, hit->duration), 0.0F, 1.0F);
@@ -185,7 +171,6 @@ auto resolve_soldier_reaction(const SoldierScope& sc,
     a.is_hit_reacting = true;
     a.hit_reaction_kind = sc.presented->incoming_kind;
     a.hit_reaction_intensity = exchange_reaction_intensity(sc.presented->incoming_kind);
-    reaction.hit_reaction_base_intensity = a.hit_reaction_intensity;
     a.hit_reaction_progress = sc.presented->incoming_progress;
     a.hit_recoil_x = sc.presented->incoming_dir_x;
     a.hit_recoil_z = sc.presented->incoming_dir_z;
@@ -460,7 +445,8 @@ auto evaluate_soldier_visibility(const SoldierScope& sc,
   // The airborne pose raises the model after culling, including while
   // standing on a roof. Test the figure at its drawn height.
   if (sc.anim.simulation_owns_root_motion) {
-    cull_center.setY(cull_center.y() + sc.animation.commander_jump.height_offset);
+    cull_center.setY(cull_center.y() +
+                     sc.unit.creature_presentation->jump_height_offset);
   }
 
   const std::uint32_t encoded_visible_frame =

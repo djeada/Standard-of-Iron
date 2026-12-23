@@ -5,6 +5,7 @@
     "grass_secondary": [0.69, 0.55, 0.31],
     "ground_irregularity_enabled": true,
     "ground_type": "grass_dry",
+    "heritage": "carthage",
     "height_noise": [0.11, 0.04],
     "irregularity_amplitude": 0.04,
     "irregularity_scale": 0.11,

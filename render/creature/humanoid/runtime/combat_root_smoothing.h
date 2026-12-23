@@ -1,70 +1,93 @@
 #pragma once
 
+#include <QVector2D>
+
 #include <algorithm>
 #include <cmath>
 
 namespace Render::Humanoid {
 
-struct CombatRootSmoothingState {
-  bool valid{false};
-  float time{0.0F};
-  float offset_x{0.0F};
-  float offset_z{0.0F};
+// How far a fighter's body is off its footing: carried by his lunge or by the
+// blow he took, leant into his swing, and giving way over the hips.
+struct CombatRootPose {
+  // Metres over the ground, in the world's axes.
+  QVector2D offset{};
   float pitch_degrees{0.0F};
-  float roll_degrees{0.0F};
+  // The way the trunk bends, in the world's axes, as long as the bend is in
+  // degrees.
+  QVector2D give_degrees{};
+  // His own blow carries him.
+  bool in_a_swing{false};
 };
 
-struct CombatRootSmoothingTarget {
-  float time{0.0F};
-  float offset_x{0.0F};
-  float offset_z{0.0F};
-  float pitch_degrees{0.0F};
-  float roll_degrees{0.0F};
-};
-
-inline constexpr float k_combat_root_translation_speed = 1.5F;
-inline constexpr float k_combat_root_rotation_speed_degrees = 60.0F;
 inline constexpr float k_combat_root_max_dt = 0.1F;
 
-[[nodiscard]] inline auto smooth_combat_root(CombatRootSmoothingState& state,
-                                             const CombatRootSmoothingTarget& target)
-    -> CombatRootSmoothingTarget {
-  if (!state.valid) {
-    state.valid = true;
-    state.time = target.time;
-    state.offset_x = target.offset_x;
-    state.offset_z = target.offset_z;
-    state.pitch_degrees = target.pitch_degrees;
-    state.roll_degrees = target.roll_degrees;
-    return target;
+[[nodiscard]] inline auto length_of(float value) -> float {
+  return std::abs(value);
+}
+[[nodiscard]] inline auto length_of(const QVector2D& value) -> float {
+  return value.length();
+}
+
+// How far a body is behind its pose, and how fast that is changing. The pose may
+// move at up to `fastest` a second and the body moves with it. What the pose jumps
+// beyond that the body makes up for like a soft spring, so a dropped lunge is walked
+// out of and never popped out of.
+template <typename Value>
+struct CombatRootLag {
+  Value behind{};
+  Value drift{};
+
+  [[nodiscard]] auto
+  after(const Value& step, float fastest, float dt) const -> CombatRootLag {
+    constexpr float k_settle_seconds = 0.07F;
+    float const length = length_of(step);
+    float const jumped = std::max(0.0F, length - (fastest * dt));
+    Value const from = length > 0.0F ? behind + (step * (jumped / length)) : behind;
+    Value const pull = drift + (from / k_settle_seconds);
+    float const left = std::exp(-dt / k_settle_seconds);
+    return {.behind = (from + (pull * dt)) * left,
+            .drift = (drift - (pull * (dt / k_settle_seconds))) * left};
   }
-  float const dt = std::clamp(target.time - state.time, 0.0F, k_combat_root_max_dt);
-  state.time = std::max(state.time, target.time);
+};
 
-  float const dx = target.offset_x - state.offset_x;
-  float const dz = target.offset_z - state.offset_z;
-  float const distance = std::hypot(dx, dz);
-  float const max_step = k_combat_root_translation_speed * dt;
-  if (distance <= max_step || distance <= 1.0e-6F) {
-    state.offset_x = target.offset_x;
-    state.offset_z = target.offset_z;
-  } else {
-    state.offset_x += dx / distance * max_step;
-    state.offset_z += dz / distance * max_step;
+// The pose wanted when the body was drawn last, and how far behind it the body was.
+struct CombatRootMemory {
+  float time{0.0F};
+  CombatRootPose wanted{};
+  CombatRootLag<QVector2D> offset{};
+  CombatRootLag<float> pitch{};
+  QVector2D give_behind{};
+
+  [[nodiscard]] auto shown() const -> CombatRootPose {
+    return {.offset = wanted.offset - offset.behind,
+            .pitch_degrees = wanted.pitch_degrees - pitch.behind,
+            .give_degrees = wanted.give_degrees - give_behind};
   }
+};
 
-  float const max_turn = k_combat_root_rotation_speed_degrees * dt;
-  state.pitch_degrees +=
-      std::clamp(target.pitch_degrees - state.pitch_degrees, -max_turn, max_turn);
-  state.roll_degrees +=
-      std::clamp(target.roll_degrees - state.roll_degrees, -max_turn, max_turn);
-
-  CombatRootSmoothingTarget applied = target;
-  applied.offset_x = state.offset_x;
-  applied.offset_z = state.offset_z;
-  applied.pitch_degrees = state.pitch_degrees;
-  applied.roll_degrees = state.roll_degrees;
-  return applied;
+[[nodiscard]] inline auto follow_combat_root(const CombatRootMemory& last,
+                                             const CombatRootPose& wanted,
+                                             float time) -> CombatRootMemory {
+  constexpr float k_fastest_shift = 1.5F;
+  constexpr float k_fastest_lean_degrees = 60.0F;
+  // Short enough for a blow to show on the next frame, long enough for a second
+  // one, or a reaction cut short, to run on from where the trunk is.
+  constexpr float k_give_seconds = 0.03F;
+  float const dt = std::clamp(time - last.time, 0.0F, k_combat_root_max_dt);
+  // A swing cut short, or one that comes back halfway from under a flinch, is a cut
+  // from one pose to another and no movement of his.
+  float const moves = wanted.in_a_swing == last.wanted.in_a_swing ? 1.0F : 0.0F;
+  return {.time = std::max(last.time, time),
+          .wanted = wanted,
+          .offset = last.offset.after(
+              wanted.offset - last.wanted.offset, moves * k_fastest_shift, dt),
+          .pitch = last.pitch.after(wanted.pitch_degrees - last.wanted.pitch_degrees,
+                                    moves * k_fastest_lean_degrees,
+                                    dt),
+          .give_behind =
+              (last.give_behind + wanted.give_degrees - last.wanted.give_degrees) *
+              std::exp(-dt / k_give_seconds)};
 }
 
 } // namespace Render::Humanoid

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QQuaternion>
+#include <QVector2D>
 #include <QVector4D>
 
 #include <algorithm>
@@ -23,7 +24,6 @@
 #include "render/creature/archetype_registry.h"
 #include "render/creature/combat_animation_diagnostics.h"
 #include "render/creature/gpu/rigged_mesh_cache.h"
-#include "render/creature/gpu/snapshot_mesh_cache.h"
 #include "render/creature/pipeline/creature_asset.h"
 #include "render/creature/pipeline/creature_asset_init.h"
 #include "render/creature/pipeline/creature_bone_probe.h"
@@ -36,9 +36,7 @@
 #include "render/creature/runtime_frame.h"
 #include "render/creature/skeleton.h"
 #include "render/creature/skeleton_blend_profile.h"
-#include "render/creature/snapshot_mesh_registry.h"
 #include "render/creature/spec.h"
-#include "render/frame/bone_palette_arena.h"
 #include "render/frame/draw_context.h"
 #include "render/frame/graphics_settings.h"
 #include "render/frame/submitter.h"
@@ -63,15 +61,6 @@ void report_submit_cache_miss(std::string_view path,
 
 auto rigged_cache_for(const CreatureSubmissionContext* submission)
     -> Render::GL::RiggedMeshCache&;
-
-auto make_snapshot_key(const CreatureRenderAssetHandle& handle,
-                       ArchetypeId archetype,
-                       VariantId variant,
-                       AnimationStateId state,
-                       std::uint16_t clip_id,
-                       std::uint8_t clip_variant,
-                       std::uint32_t frame_in_clip) noexcept
-    -> Render::GL::SnapshotMeshCache::Key;
 
 auto material_id_for_species(CreatureKind species) noexcept -> std::int32_t;
 
@@ -99,7 +88,6 @@ struct ResolvedRequestPlayback {
   std::uint32_t next_global_frame{0U};
   std::uint32_t next_frame_in_clip{0U};
   float frame_lerp{0.0F};
-  bool snapshot{false};
   PlaybackLayerMode overlay_mode{PlaybackLayerMode::None};
   StrideBlend stride_blend{};
 
@@ -365,6 +353,28 @@ auto sample_transition_pose(LocalPose& outgoing,
                             const Render::Creature::SkeletonBlendProfile* blend_profile)
     -> bool;
 
+// Everything that plays on one creature at once.
+struct PlaybackLayers {
+  ResolvedRequestPlayback primary{};
+  // A layer that isn't playing has weight 0.
+  float full_body_weight{0.0F};
+  float overlay_weight{0.0F};
+  ResolvedRequestPlayback full_body{};
+  ResolvedRequestPlayback overlay{};
+  ResolvedTransition transition{};
+  QVector2D trunk_give_degrees{};
+
+  // Otherwise the primary clip is drawn as it was baked.
+  [[nodiscard]] auto overlap() const noexcept -> bool {
+    return full_body_weight > 0.0F || overlay_weight > 0.0F || transition.active() ||
+           !trunk_give_degrees.isNull();
+  }
+};
+
+// The clip that weighs most among those that play at once.
+auto weightiest_playback(const PlaybackLayers& layers) noexcept
+    -> const ResolvedRequestPlayback&;
+
 // One creature whose clips overlap, resolved during submission. It refers only to
 // assets that outlive the frame, so any thread can compose it.
 struct LayeredPose {
@@ -373,13 +383,7 @@ struct LayeredPose {
   std::uint32_t bone_count{0U};
   std::uint32_t entity_id{0U};
   std::uint16_t instance_index{0U};
-  // A layer that isn't playing has weight 0.
-  float full_body_weight{0.0F};
-  float overlay_weight{0.0F};
-  ResolvedRequestPlayback primary{};
-  ResolvedRequestPlayback full_body{};
-  ResolvedRequestPlayback overlay{};
-  ResolvedTransition transition{};
+  PlaybackLayers layers{};
   OwnedPalette palette{};
 };
 
@@ -387,58 +391,11 @@ struct LayeredPose {
 void compose_palette(const LayeredPose& pose);
 
 void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
-                            CreatureLOD lod,
-                            ArchetypeId archetype,
-                            VariantId variant,
-                            AnimationStateId state,
-                            std::uint16_t clip_id,
-                            std::uint8_t clip_variant,
-                            std::uint32_t frame_in_clip,
-                            std::shared_ptr<const Render::RoleColorPalette> role_colors,
-                            std::uint16_t variant_bucket,
-                            const QVector3D& base_color,
-                            const QVector4D& wear_params,
-                            const QMatrix4x4& world_from_unit,
-                            const Render::Creature::Bpat::BpatBlob& blob,
-                            std::uint32_t global_frame,
-                            const ResolvedRequestPlayback& primary_playback,
-                            const ResolvedRequestPlayback* full_body_blend,
-                            const ResolvedRequestPlayback* upper_body_overlay,
-                            const ResolvedTransition* transition,
-                            float full_body_blend_weight,
-                            float upper_body_overlay_weight,
-                            std::uint32_t entity_id,
-                            std::uint16_t instance_index,
-                            float alpha,
-                            CharacterMotion character_motion,
-                            float eyelid_closure,
+                            const CreatureRenderRequest& req,
+                            const PlaybackLayers& layers,
+                            const QMatrix4x4& draw_world,
                             Render::GL::ISubmitter& out,
                             const CreatureSubmissionContext* submission);
-
-auto submit_snapshot_creature(
-    const CreatureRenderAssetHandle& handle,
-    CreatureLOD lod,
-    Render::Creature::ArchetypeId archetype,
-    Render::Creature::VariantId variant,
-    Render::Creature::AnimationStateId state,
-    std::uint16_t clip_id,
-    std::uint8_t clip_variant,
-    std::shared_ptr<const Render::RoleColorPalette> role_colors,
-    std::uint16_t variant_bucket,
-    const QVector3D& base_color,
-    const QVector4D& wear_params,
-    const QMatrix4x4& world_from_unit,
-    const Render::Creature::Bpat::BpatBlob& blob,
-    std::uint32_t global_frame,
-    std::uint32_t frame_in_clip,
-    std::uint32_t entity_id,
-    std::uint16_t instance_index,
-    float alpha,
-    CharacterMotion character_motion,
-    float eyelid_closure,
-    Render::GL::ISubmitter& out,
-    const CreatureSubmissionContext* submission,
-    bool allow_bake_fallback = true) -> bool;
 
 void bump_lod_counters(CreatureLOD lod, SubmitStats& stats);
 

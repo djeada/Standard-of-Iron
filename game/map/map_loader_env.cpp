@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <utility>
 
@@ -13,7 +14,9 @@
 #include "map/environment_lighting.h"
 #include "map/map_definition.h"
 #include "map_loader_internal.h"
+#include "systems/nation_id.h"
 #include "systems/resource_json.h"
+#include "units/spawn_type.h"
 
 namespace Game::Map::loader_detail {
 
@@ -328,6 +331,48 @@ void read_biome(const QJsonObject& obj, BiomeSettings& out) {
   read_biome_surface(obj, out);
 }
 
+auto heritage_of(Game::Systems::NationID nation) -> Heritage {
+  switch (nation) {
+  case Game::Systems::NationID::RomanRepublic:
+    return Heritage::Roman;
+  case Game::Systems::NationID::Carthage:
+    return Heritage::Punic;
+  default:
+    return Heritage::Shared;
+  }
+}
+
+// A map may name its people, as it must where one side camps all over the soil of
+// the other. Otherwise the land belongs to whoever built most of what stands on it.
+auto read_heritage(const QJsonObject& biome, const MapDefinition& map) -> Heritage {
+  Game::Systems::NationID nation{};
+  if (Game::Systems::try_parse_nation_id(biome.value(HERITAGE).toString(), nation)) {
+    return heritage_of(nation);
+  }
+  std::array<int, k_heritage_count> built{};
+  auto const count = [&](Game::Units::SpawnType type, Game::Systems::NationID builder) {
+    if (Game::Units::is_building_spawn(type)) {
+      ++built[static_cast<std::size_t>(heritage_of(builder))];
+    }
+  };
+  for (auto const& spawn : map.spawns) {
+    if (spawn.nation.has_value()) {
+      count(spawn.type, *spawn.nation);
+    }
+  }
+  for (auto const& structure : map.structures) {
+    if (Game::Systems::try_parse_nation_id(structure.nation, nation)) {
+      count(structure.type, nation);
+    }
+  }
+  int const roman = built[static_cast<std::size_t>(Heritage::Roman)];
+  int const punic = built[static_cast<std::size_t>(Heritage::Punic)];
+  if (roman == punic) {
+    return Heritage::Shared;
+  }
+  return roman > punic ? Heritage::Roman : Heritage::Punic;
+}
+
 void read_victory_config(const QJsonObject& obj, VictoryConfig& out) {
 
   if (obj.contains("type")) {
@@ -481,6 +526,7 @@ void read_map_appearance(const QJsonObject& root, MapDefinition& out_map) {
   if (root.contains(BIOME) && root.value(BIOME).isObject()) {
     read_biome(root.value(BIOME).toObject(), out_map.biome);
   }
+  out_map.biome.heritage = read_heritage(root.value(BIOME).toObject(), out_map);
 
   if (root.contains(VICTORY) && root.value(VICTORY).isObject()) {
     read_victory_config(root.value(VICTORY).toObject(), out_map.victory);

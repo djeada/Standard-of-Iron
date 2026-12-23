@@ -346,11 +346,6 @@ void main() {
   EXPECT_EQ(sample(QVector3D(20.0F, 0.0F, 0.0F), up), QVector3D());
   EXPECT_EQ(sample(object_position, QVector3D(1.0F, 0.0F, 0.0F)), QVector3D());
 
-  shader.set_uniform("u_has_local_light_mask", 1);
-  shader.set_uniform("u_local_light_mask", 0);
-  EXPECT_EQ(sample(QVector3D(3.0F, 0.0F, 0.0F), up), QVector3D());
-  shader.set_uniform("u_local_light_mask", 1);
-  EXPECT_EQ(sample(QVector3D(3.0F, 0.0F, 0.0F), up), ground);
   EXPECT_EQ(gl.glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
   shader.release();

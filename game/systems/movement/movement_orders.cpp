@@ -27,6 +27,23 @@ namespace {
 constexpr float k_repath_metres = 3.0F;
 constexpr float k_reached_metres = 0.1F;
 
+// A chase, a sidestep around somebody and a place in a formation on the march are not
+// where the player sent the troop.
+void record_destination(Engine::Core::World& world,
+                        Engine::Core::EntityID unit_id,
+                        const QVector3D& target,
+                        const CommandService::MoveOptions& options) {
+  auto* order = world.try_get<Engine::Core::PlayerOrderIntentComponent>(unit_id);
+  if (order == nullptr || options.follow_formation_slots ||
+      options.kind == MoveOrderKind::RecoveryMove ||
+      options.kind == MoveOrderKind::AttackChase) {
+    return;
+  }
+  auto const& spot = options.company_spot.value_or(target);
+  order->destination = {
+      .x = spot.x(), .z = spot.z(), .shared = options.company_spot.has_value()};
+}
+
 } // namespace
 
 auto issuer_retargets(MoveOrderKind kind) -> bool {
@@ -36,6 +53,7 @@ auto issuer_retargets(MoveOrderKind kind) -> bool {
 
 auto prepare_move(Engine::Core::World& world,
                   Engine::Core::EntityID unit_id,
+                  const QVector3D& target,
                   const CommandService::MoveOptions& options) -> PreparedMove {
   auto* entity = world.get_entity(unit_id);
   if (entity == nullptr || world.has<Engine::Core::BuildingComponent>(unit_id)) {
@@ -52,12 +70,15 @@ auto prepare_move(Engine::Core::World& world,
         locked_unit != nullptr && locked_unit->health > 0 &&
         !world.has<Engine::Core::PendingRemovalComponent>(locked);
     if (opponent_alive && !locked_to_structure) {
+      OrderService::wait_out_fight(entity, options.kind);
+      record_destination(world, unit_id, target, options);
       return {};
     }
     CombatRules::clear_rts_melee_lock(entity);
   }
 
   OrderService::prepare_for_move(entity, options.kind, options.preserve_formation_mode);
+  record_destination(world, unit_id, target, options);
   auto* transform = world.try_get<Engine::Core::TransformComponent>(unit_id);
   if (transform == nullptr) {
     return {};
@@ -84,6 +105,7 @@ auto prepare_move(Engine::Core::World& world,
   result.entity = entity;
   result.transform = transform;
   result.movement = movement;
+  result.traveller = traveller_for(*movement, doors_of(*entity));
   result.previous_vx = movement->get_vx();
   result.previous_vz = movement->get_vz();
   result.preserve_velocity = (options.kind == MoveOrderKind::AttackChase ||
@@ -107,7 +129,7 @@ void MovementSystem::issue_move(Engine::Core::World& world,
                                 Engine::Core::EntityID unit_id,
                                 const QVector3D& target,
                                 const MoveOptions& options) {
-  PreparedMove const prepared = prepare_move(world, unit_id, options);
+  PreparedMove const prepared = prepare_move(world, unit_id, target, options);
   if (auto* requests = path_requests_of(world)) {
     requests->cancel(unit_id);
   }
@@ -117,8 +139,11 @@ void MovementSystem::issue_move(Engine::Core::World& world,
   prepared.movement->precise_arrival = options.kind == MoveOrderKind::AttackChase ||
                                        options.kind == MoveOrderKind::FormationMove;
   prepared.movement->issuer_retargets = issuer_retargets(options.kind);
-  Assignment::assign_navigation_target(
-      NavGrid::get_pathfinder(), *prepared.transform, *prepared.movement, target);
+  Assignment::assign_navigation_target(NavGrid::get_pathfinder(),
+                                       *prepared.transform,
+                                       *prepared.movement,
+                                       target,
+                                       prepared.traveller.doors_of);
   if (prepared.preserve_velocity && prepared.movement->get_has_target()) {
     prepared.movement->vx = prepared.previous_vx;
     prepared.movement->vz = prepared.previous_vz;
@@ -160,7 +185,7 @@ void MovementSystem::follow_formation_slot(Engine::Core::World& world,
   }
   bool const continuing = movement != nullptr && movement->following_formation_slot;
   if (!continuing) {
-    const auto prepared = prepare_move(world, intent.unit_id, options);
+    const auto prepared = prepare_move(world, intent.unit_id, intent.target, options);
     if (prepared.movement == nullptr) {
       return;
     }
@@ -207,8 +232,11 @@ void MovementSystem::follow_formation_slot(Engine::Core::World& world,
                                  intent.target.z() - movement->requested_goal_z);
   float const tolerance = movement->has_target ? k_repath_metres : k_reached_metres;
   if (!movement->has_requested_goal || creep > tolerance) {
-    Assignment::assign_navigation_target(
-        pathfinder, *transform, *movement, intent.target);
+    Assignment::assign_navigation_target(pathfinder,
+                                         *transform,
+                                         *movement,
+                                         intent.target,
+                                         doors_of(*world.get_entity(intent.unit_id)));
   }
 }
 

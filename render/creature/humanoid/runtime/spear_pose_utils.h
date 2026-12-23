@@ -13,9 +13,9 @@ struct SpearRenderConfig {
   QVector3D shaft_color{0.5F, 0.3F, 0.2F};
   QVector3D spearhead_color{0.70F, 0.71F, 0.76F};
   float spear_length = Animation::Rig::IssueWeapon::spear_shaft_length;
-  float shaft_radius = 0.020F;
+  float shaft_radius = 0.018F;
   float spearhead_length = Animation::Rig::IssueWeapon::spear_head_length;
-  int material_id = 3;
+  float spearhead_width = 0.070F;
 };
 
 inline auto spear_qvec_from_pose(const Animation::PoseVec3& value) -> QVector3D {

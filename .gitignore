@@ -99,10 +99,11 @@ assets/campaign_map/*
 !assets/campaign_map/terrain_height.png
 !assets/campaign_map/terrain_height.json
 
-# Generated creature animation and snapshot assets
+# Generated creature animation and mesh assets
 assets/creatures/*.bpat
-assets/creatures/*.bpsm
 assets/creatures/*.bprm
+# No longer made, but a tree that was built before still has them.
+assets/creatures/*.bpsm
 
 # Generated static mesh packs (tools/bpat_baker)
 assets/meshes/*.smpk

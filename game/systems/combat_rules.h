@@ -1,7 +1,11 @@
 #pragma once
 
+#include "../core/component_combat.h"
 #include "../core/component_commander.h"
-#include "../core/entity.h"
+#include "../core/component_core.h"
+#include "../core/component_presentation.h"
+#include "../core/world.h"
+#include "../units/spawn_type.h"
 
 namespace Game::Systems::CombatRules {
 
@@ -30,6 +34,33 @@ blow_is_seen_from_the_ground(const Engine::Core::CommanderComponent* attacker,
 blow_is_seen_from_the_ground(const Engine::Core::Entity* attacker,
                              const Engine::Core::Entity* target) -> bool {
   return is_player_driven(attacker) || is_player_driven(target);
+}
+
+// A man on foot, hand to hand in the fight round a commander whom a player drives: as
+// that commander, or as one of the ring about him. He looks at his opponent whichever
+// way he steps, and between blows his weapon stays up. A company draws up its own men.
+[[nodiscard]] inline auto
+fights_in_the_ring(const Engine::Core::World& world,
+                   const Engine::Core::Entity& fighter) -> bool {
+  using namespace Engine::Core;
+  auto const* attack = fighter.get_component<AttackComponent>();
+  auto const* unit = fighter.get_component<UnitComponent>();
+  if (attack == nullptr || unit == nullptr ||
+      attack->current_mode != AttackComponent::CombatMode::Melee ||
+      Game::Units::is_cavalry(unit->spawn_type) ||
+      Game::Units::heading_locked_locomotion(unit->spawn_type) ||
+      fighter.has_component<FormationPresentationComponent>()) {
+    return false;
+  }
+  for (auto const [leader, ring] : world.entity_view<RpgEngagementComponent>()) {
+    bool const in_it = leader.get_id() == fighter.get_id()
+                           ? ring.fight_context != FightContext::None
+                           : ring.slot_of(fighter.get_id()) != nullptr;
+    if (in_it && is_player_driven(&leader)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 [[nodiscard]] inline auto

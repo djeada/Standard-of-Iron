@@ -4,7 +4,6 @@
 #include "animation/bpat/bpat_reader.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/gpu/rigged_mesh_cache.h"
-#include "render/frame/bone_palette_arena.h"
 
 namespace Render::Creature::Pipeline {
 

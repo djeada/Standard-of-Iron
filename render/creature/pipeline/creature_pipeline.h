@@ -26,15 +26,10 @@ struct SubmitStats {
   std::uint32_t skin_ubo_uploads{0};
   std::uint64_t skin_ubo_bytes_uploaded{0};
 
-  std::uint32_t snapshot_cache_hits{0};
-  std::uint32_t snapshot_loads{0};
-  std::uint32_t snapshot_bakes{0};
-  std::uint32_t snapshot_misses{0};
-  std::uint32_t snapshot_evictions{0};
   std::uint32_t full_body_blend_requests{0};
   std::uint32_t upper_body_overlay_requests{0};
   std::uint32_t transition_blend_requests{0};
-  std::uint32_t dominant_snapshot_collapses{0};
+  std::uint32_t far_blends_left_out{0};
 
   void reset() noexcept { *this = SubmitStats{}; }
 
@@ -49,15 +44,10 @@ struct SubmitStats {
     skin_atlas_builds += other.skin_atlas_builds;
     skin_ubo_uploads += other.skin_ubo_uploads;
     skin_ubo_bytes_uploaded += other.skin_ubo_bytes_uploaded;
-    snapshot_cache_hits += other.snapshot_cache_hits;
-    snapshot_loads += other.snapshot_loads;
-    snapshot_bakes += other.snapshot_bakes;
-    snapshot_misses += other.snapshot_misses;
-    snapshot_evictions += other.snapshot_evictions;
     full_body_blend_requests += other.full_body_blend_requests;
     upper_body_overlay_requests += other.upper_body_overlay_requests;
     transition_blend_requests += other.transition_blend_requests;
-    dominant_snapshot_collapses += other.dominant_snapshot_collapses;
+    far_blends_left_out += other.far_blends_left_out;
   }
 };
 

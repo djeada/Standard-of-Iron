@@ -6,11 +6,15 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
+#include <utility>
 #include <vector>
 
+#include "render/backend/instance_levels.h"
 #include "render/backend/mesh_buffers.h"
 #include "render/backend/pipeline_interface.h"
 #include "render/frame/draw_commands.h"
+#include "render/geom/props/sculpted_props.h"
 #include "render/gl/shader_cache.h"
 
 namespace Render::GL {
@@ -29,10 +33,13 @@ public:
   void cache_uniforms() override;
   [[nodiscard]] auto is_initialized() const -> bool override { return m_initialized; }
 
-  void draw_stone(const TerrainScatterCmd& cmd, PipelineDrawContext& context);
-  void draw_foliage(const TerrainScatterCmd& cmd, PipelineDrawContext& context);
-  void draw_firecamp(const TerrainScatterCmd& cmd, PipelineDrawContext& context);
-  void draw_prop(const TerrainScatterCmd& cmd, PipelineDrawContext& context);
+  void draw_stone(ScatterRun run, PipelineDrawContext& context);
+  void draw_foliage(ScatterRun run, PipelineDrawContext& context);
+  void draw_firecamp(ScatterRun run, PipelineDrawContext& context);
+  void draw_prop(ScatterRun run, PipelineDrawContext& context);
+
+  // Whether `shader` is for a plant or a prop, which not every map has.
+  [[nodiscard]] auto is_for_scatter(const GL::Shader& shader) const -> bool;
 
 private:
   [[nodiscard]] auto stone_shader() const -> GL::Shader* { return m_stone_shader; }
@@ -81,14 +88,6 @@ private:
     GL::Shader::UniformHandle camera_forward{GL::Shader::InvalidUniform};
   } m_firecamp_uniforms;
 
-  StaticMeshBuffers m_stone_mesh;
-  StaticMeshBuffers m_plant_mesh;
-  StaticMeshBuffers m_pine_mesh;
-  StaticMeshBuffers m_olive_mesh;
-  StaticMeshBuffers m_cypress_mesh;
-  StaticMeshBuffers m_palm_mesh;
-  StaticMeshBuffers m_firecamp_mesh;
-
   [[nodiscard]] auto tent_shader() const -> GL::Shader* { return m_tent_shader; }
   [[nodiscard]] auto supply_cart_shader() const -> GL::Shader* {
     return m_supply_cart_shader;
@@ -133,40 +132,56 @@ private:
   PropUniforms m_cursed_gold_vein_uniforms;
   PropUniforms m_statue_uniforms;
 
-  StaticMeshBuffers m_tent_mesh;
-  StaticMeshBuffers m_supply_cart_mesh;
-  StaticMeshBuffers m_weapon_rack_mesh;
-  StaticMeshBuffers m_ruins_mesh;
-  StaticMeshBuffers m_dead_tree_mesh;
-  StaticMeshBuffers m_iron_ore_mesh;
-  StaticMeshBuffers m_magic_shrine_mesh;
-  StaticMeshBuffers m_cursed_gold_vein_mesh;
-  StaticMeshBuffers m_abandoned_home_mesh;
-  StaticMeshBuffers m_statue_mesh;
-  StaticMeshBuffers m_graves_mesh;
-  StaticMeshBuffers m_mausoleum_mesh;
+  using Species = TerrainScatterCmd::Species;
+  static constexpr std::size_t k_species_count =
+      static_cast<std::size_t>(Species::Mausoleum) + 1U;
+
+  // What each species looks like. One may have several models, which its commands
+  // choose from with `variant`.
+  std::array<std::vector<StaticMeshBuffers>, k_species_count> m_models;
+
+  auto add_model(Species species) -> StaticMeshBuffers&;
+  [[nodiscard]] auto
+  model_of(const TerrainScatterCmd& cmd) const -> const StaticMeshBuffers*;
+
+  // What a shader is told about one instance: rows of four numbers, the first of which
+  // are its place and its size.
+  template <std::size_t Rows>
+  using Instance = std::array<QVector4D, Rows>;
+  template <std::size_t Rows>
+  struct Instances {
+    std::vector<Instance<Rows>> all;
+    InstanceLevels<Instance<Rows>> levels;
+  };
+
+  // Draws all instances of a run, each in the coarsest version of the model nobody can
+  // tell from the finest where it stands. That takes one draw for each version, no
+  // matter how many commands the run is made of.
+  void draw_instances(const StaticMeshBuffers& model,
+                      ScatterRun run,
+                      PipelineDrawContext& context);
+  template <std::size_t Rows>
+  void draw_instances(Instances<Rows>& instances,
+                      const StaticMeshBuffers& model,
+                      ScatterRun run,
+                      PipelineDrawContext& context);
+
+  Instances<2> m_two_rows;
+  Instances<3> m_three_rows;
 
   struct FoliageDraw {
     GL::Shader* shader{nullptr};
-    const StaticMeshBuffers* mesh{nullptr};
     const FoliageUniforms* uniforms{nullptr};
   };
 
   struct PropDraw {
     GL::Shader* shader{nullptr};
-    const StaticMeshBuffers* mesh{nullptr};
     const PropUniforms* uniforms{nullptr};
     float magic_strength{0.0F};
   };
 
-  [[nodiscard]] auto
-  resolve_foliage_draw(TerrainScatterCmd::Species species) const -> FoliageDraw;
-  [[nodiscard]] auto
-  resolve_prop_draw(TerrainScatterCmd::Species species) const -> PropDraw;
-
-  static constexpr std::size_t k_mesh_count = 19;
-
-  auto all_meshes() -> std::array<StaticMeshBuffers*, k_mesh_count>;
+  [[nodiscard]] auto resolve_foliage_draw(Species species) const -> FoliageDraw;
+  [[nodiscard]] auto resolve_prop_draw(Species species) const -> PropDraw;
 
   void initialize_stone_pipeline();
   void initialize_plant_pipeline();
@@ -187,14 +202,12 @@ private:
   void initialize_statue_pipeline();
   void initialize_graveyard_pipelines();
 
-  void upload_prop_mesh_impl(const std::vector<std::pair<QVector3D, QVector3D>>& verts,
-                             const std::vector<uint16_t>& idx,
-                             StaticMeshBuffers& mesh);
-  void upload_prop_mesh_with_surface_impl(
-      const std::vector<std::pair<QVector3D, QVector3D>>& verts,
-      const std::vector<QVector4D>& surface,
-      const std::vector<uint16_t>& idx,
-      StaticMeshBuffers& mesh);
+  void upload_prop(Species species,
+                   const std::vector<std::pair<QVector3D, QVector3D>>& verts,
+                   const std::vector<uint16_t>& idx);
+  // Hands over a prop that was carved, coarser versions and all, when the game was
+  // built.
+  void upload_sculpted_prop(Species species, SculptedProp prop);
 
   GL::ShaderCache* m_shader_cache;
   bool m_initialized{false};

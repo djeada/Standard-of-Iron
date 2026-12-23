@@ -1,7 +1,12 @@
+#include <algorithm>
+#include <array>
+#include <cmath>
 #include <gtest/gtest.h>
+#include <memory>
 #include <vector>
 
 #include "game/map/terrain.h"
+#include "render/geom/mesh.h"
 #include "render/ground/terrain_mesh_builder.h"
 #include "render/ground/terrain_quad_tessellation.h"
 #include "render/ground/terrain_vertex_masks.h"
@@ -66,49 +71,89 @@ TEST(TerrainVertexMasksTest, QuadTessellationFollowsTheChosenDiagonal) {
       << "the first sub-quad creases through the centre vertex";
 }
 
-TEST(TerrainMeshBuilderTest, BuildsChunkGeometryWithoutAGraphicsContext) {
-  const int size = 40;
+auto build_ground(int size,
+                  const std::vector<float>& heights,
+                  const std::vector<TerrainType>& types)
+    -> std::unique_ptr<Render::GL::Mesh> {
+  const std::vector<bool> no_entrances;
+  return Render::Ground::TerrainMeshBuilder({.width = size,
+                                             .height = size,
+                                             .tile_size = 1.0F,
+                                             .heights = heights,
+                                             .terrain_types = types,
+                                             .hill_entrances = no_entrances})
+      .build();
+}
+
+TEST(TerrainMeshBuilderTest, LevelGroundTakesTwoTrianglesForAWholePiece) {
+  const int size = 2 * Render::Ground::TerrainMeshBuilder::k_piece_cells + 1;
+  const std::vector<float> heights(static_cast<std::size_t>(size * size), 1.5F);
+  const std::vector<TerrainType> types(heights.size(), TerrainType::Flat);
+  const auto ground = build_ground(size, heights, types);
+  ASSERT_NE(ground, nullptr);
+  EXPECT_EQ(ground->pieces().size(), 4U);
+  EXPECT_EQ(ground->get_indices().size() / 3U, 8U);
+}
+
+TEST(TerrainMeshBuilderTest, EveryCellOfTheMapStaysWhereItWas) {
+  const int size = 81;
   std::vector<float> heights(static_cast<std::size_t>(size * size), 0.0F);
   std::vector<TerrainType> types(heights.size(), TerrainType::Flat);
-  for (int z = 12; z < 28; ++z) {
-    for (int x = 12; x < 28; ++x) {
-      heights[static_cast<std::size_t>(z * size + x)] = 3.0F;
-      types[static_cast<std::size_t>(z * size + x)] = TerrainType::Hill;
+  for (int z = 0; z < size; ++z) {
+    for (int x = 0; x < size; ++x) {
+      const auto at = static_cast<std::size_t>(z * size + x);
+      const float from_top =
+          std::hypot(static_cast<float>(x) - 40.0F, static_cast<float>(z) - 40.0F);
+      heights[at] = std::max(0.0F, 6.0F - from_top * 0.4F);
+      types[at] = heights[at] > 0.0F ? TerrainType::Hill : TerrainType::Flat;
     }
   }
-  const std::vector<bool> no_entrances;
-  const Render::Ground::TerrainMeshBuilder builder({.width = size,
-                                                    .height = size,
-                                                    .tile_size = 1.0F,
-                                                    .heights = heights,
-                                                    .terrain_types = types,
-                                                    .hill_entrances = no_entrances});
-  const auto chunks = builder.build();
-  ASSERT_FALSE(chunks.empty());
+  const auto ground = build_ground(size, heights, types);
+  ASSERT_NE(ground, nullptr);
+  const auto& vertices = ground->get_vertices();
+  const auto& indices = ground->get_indices();
+  EXPECT_LT(indices.size() / 3U, static_cast<std::size_t>((size - 1) * (size - 1) * 2));
 
-  std::size_t triangles = 0;
-  bool saw_hill = false;
-  for (const auto& chunk : chunks) {
-    ASSERT_EQ(chunk.indices.size() % 3U, 0U);
-    for (const unsigned int index : chunk.indices) {
-      ASSERT_LT(index, chunk.vertices.size());
-    }
-    EXPECT_LE(chunk.bounds_min.y(), chunk.bounds_max.y());
-    triangles += chunk.indices.size() / 3U;
-    saw_hill = saw_hill || chunk.type == TerrainType::Hill;
-  }
-  EXPECT_TRUE(saw_hill);
-  EXPECT_GE(triangles, static_cast<std::size_t>((size - 1) * (size - 1) * 2))
-      << "every grid square must be covered by at least two triangles";
-
+  std::vector<bool> covered(heights.size(), false);
   bool hill_vertex_carries_weight = false;
-  for (const auto& chunk : chunks) {
-    for (const auto& vertex : chunk.vertices) {
-      const auto mask = Render::Ground::unpack_entry_and_landform(vertex.tex_coord[1]);
-      hill_vertex_carries_weight = hill_vertex_carries_weight || mask.hill >= 1.0F;
+  for (std::size_t i = 0; i < indices.size(); i += 3U) {
+    const auto& a = vertices[indices[i]];
+    const auto& b = vertices[indices[i + 1U]];
+    const auto& c = vertices[indices[i + 2U]];
+    hill_vertex_carries_weight |=
+        Render::Ground::unpack_entry_and_landform(a.tex_coord[1]).hill >= 1.0F;
+    const float x1 = b.position[0] - a.position[0];
+    const float z1 = b.position[2] - a.position[2];
+    const float x2 = c.position[0] - a.position[0];
+    const float z2 = c.position[2] - a.position[2];
+    const float area = z1 * x2 - x1 * z2;
+    ASSERT_GT(area, 0.0F) << "a triangle of the ground faces down";
+    const auto cells = [](float p, float q, float r) {
+      return std::array<int, 2>{static_cast<int>(std::ceil(std::min({p, q, r}))) + 40,
+                                static_cast<int>(std::floor(std::max({p, q, r}))) + 40};
+    };
+    const auto across = cells(a.position[0], b.position[0], c.position[0]);
+    const auto down = cells(a.position[2], b.position[2], c.position[2]);
+    for (int z = down[0]; z <= down[1]; ++z) {
+      for (int x = across[0]; x <= across[1]; ++x) {
+        const float dx = static_cast<float>(x - 40) - a.position[0];
+        const float dz = static_cast<float>(z - 40) - a.position[2];
+        const float s = (dz * x2 - dx * z2) / area;
+        const float t = (z1 * dx - x1 * dz) / area;
+        if (s < 0.0F || t < 0.0F || s + t > 1.0F) {
+          continue;
+        }
+        const float drawn = a.position[1] + s * (b.position[1] - a.position[1]) +
+                            t * (c.position[1] - a.position[1]);
+        const auto at = static_cast<std::size_t>(z * size + x);
+        ASSERT_NEAR(drawn, heights[at], 0.0025F) << "at cell " << x << ", " << z;
+        covered[at] = true;
+      }
     }
   }
   EXPECT_TRUE(hill_vertex_carries_weight);
+  EXPECT_EQ(std::count(covered.begin(), covered.end(), false), 0)
+      << "there are holes in the ground";
 }
 
 } // namespace

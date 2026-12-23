@@ -21,6 +21,13 @@ auto steps_over_ground(const Render::GL::HumanoidAnimationContext& anim) noexcep
          Render::Creature::is_moving_animation(anim.inputs.movement_state);
 }
 
+auto body_is_free(const Render::GL::AnimationInputs& inputs) noexcept -> bool {
+  return !inputs.is_dying && !inputs.is_dead && !inputs.is_in_hold_mode &&
+         !inputs.is_exiting_hold && !inputs.is_constructing && !inputs.is_healing &&
+         !inputs.is_casting && !inputs.has_body_clip() &&
+         !Render::GL::in_defensive_shell(inputs);
+}
+
 static auto construction_tool_variant(const Animation::ArchetypeVariantTable& table,
                                       const Render::GL::HumanoidAnimationContext& anim,
                                       Animation::HumanoidConstructionRole role) noexcept
@@ -85,7 +92,7 @@ void apply_melee_reaction_clip(
   if (!anim.inputs.is_hit_reacting || anim.inputs.is_mounted || anim.inputs.is_dying ||
       anim.inputs.is_dead || anim.inputs.is_in_hold_mode ||
       anim.inputs.is_exiting_hold || Render::GL::in_defensive_shell(anim.inputs) ||
-      anim.inputs.has_showcase_clip) {
+      anim.inputs.has_body_clip()) {
     return;
   }
   if (selection.state != Render::Creature::AnimationStateId::Idle) {
@@ -104,17 +111,11 @@ void apply_combat_ready_clip(HumanoidAnimationSelection& selection,
                              const Render::GL::HumanoidAnimationContext& anim,
                              std::uint32_t seed) noexcept {
   if (selection.state != Render::Creature::AnimationStateId::Idle ||
+      !anim.inputs.keeps_weapon_ready() || !body_is_free(anim.inputs) ||
       anim.inputs.is_attacking || anim.inputs.is_hit_reacting ||
-      anim.inputs.is_mounted || anim.inputs.is_dying || anim.inputs.is_dead ||
-      anim.inputs.is_in_hold_mode || anim.inputs.is_exiting_hold ||
-      anim.inputs.is_guarding || anim.inputs.is_exiting_guard ||
-      Render::GL::in_defensive_shell(anim.inputs) || anim.inputs.is_constructing ||
-      anim.inputs.is_healing || anim.inputs.is_casting ||
-      anim.inputs.has_showcase_clip ||
+      anim.inputs.is_mounted || anim.inputs.is_guarding ||
+      anim.inputs.is_exiting_guard ||
       anim.ambient_idle_type != Render::GL::AmbientIdleType::None) {
-    return;
-  }
-  if (!anim.inputs.is_in_melee_lock) {
     return;
   }
   if (Render::Creature::is_moving_animation(anim.inputs.movement_state) &&
@@ -144,14 +145,13 @@ void apply_construction_clip(
       humanoid_phase_for_state(anim, Render::Creature::AnimationStateId::AttackSword);
 }
 
-void apply_showcase_clip(HumanoidAnimationSelection& selection,
-                         const Render::GL::HumanoidAnimationContext& anim) noexcept {
-  if (!anim.inputs.has_showcase_clip ||
-      anim.inputs.showcase_clip == Animation::k_unmapped_clip) {
+void apply_body_clip(HumanoidAnimationSelection& selection,
+                     const Render::GL::HumanoidAnimationContext& anim) noexcept {
+  if (!anim.inputs.has_body_clip()) {
     return;
   }
-  selection.clip_id = anim.inputs.showcase_clip;
-  selection.phase = std::clamp(anim.inputs.showcase_phase, 0.0F, 1.0F);
+  selection.clip_id = anim.inputs.body_clip;
+  selection.phase = std::clamp(anim.inputs.body_clip_phase, 0.0F, 1.0F);
   selection.clip_variant = 0U;
   selection.full_body_blend = {};
   selection.upper_body_overlay = {};
@@ -260,8 +260,7 @@ auto build_selection_for_pose(const UnitVisualSpec& spec,
         anim.inputs.is_constructing &&
         job_role != Animation::HumanoidConstructionRole::None &&
         job_role != Animation::HumanoidConstructionRole::Push &&
-        job_role != Animation::HumanoidConstructionRole::Climb &&
-        job_role != Animation::HumanoidConstructionRole::Scale;
+        job_role != Animation::HumanoidConstructionRole::Climb;
     auto const override = Animation::resolve_archetype_variant_override({
         .table = spec.animation_manifest.variant_table,
         .pose_intent = selection.pose.intent,
@@ -303,8 +302,7 @@ auto build_selection_for_pose(const UnitVisualSpec& spec,
                   static_cast<Animation::HumanoidWorkJob>(
                       anim.inputs.construction_job));
     if (role != Animation::HumanoidConstructionRole::Push &&
-        role != Animation::HumanoidConstructionRole::Climb &&
-        role != Animation::HumanoidConstructionRole::Scale) {
+        role != Animation::HumanoidConstructionRole::Climb) {
       auto const tool = Animation::resolve_archetype_variant_override({
           .table = table,
           .pose_intent = Render::Creature::PoseIntent::Construct,
@@ -334,7 +332,7 @@ auto build_selection_for_pose(const UnitVisualSpec& spec,
     selection.phase =
         Animation::deflected_swing_phase(anim.inputs.attack_family, selection.phase);
   }
-  apply_showcase_clip(selection, anim);
+  apply_body_clip(selection, anim);
   return selection;
 }
 

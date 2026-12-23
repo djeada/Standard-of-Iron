@@ -131,6 +131,14 @@ void BiomeRenderer::submit(FrameSubmitter& renderer, const DrawResources* resour
       });
 }
 
+void BiomeRenderer::prepare_instance_blocks() {
+  Scatter::prepare_filtered_blocks(m_state, &instance_position);
+}
+
+void BiomeRenderer::for_each_instance_block(const InstanceBlockVisitor& visit) const {
+  Scatter::for_each_filtered_block(m_state, visit);
+}
+
 void BiomeRenderer::refresh_grass() {
   generate_grass_instances();
 }

@@ -27,6 +27,10 @@ namespace Game::Formation::March {
                             std::optional<float> facing_now,
                             bool keep_order) -> Frame;
 
+// Near enough for the ground at the goal to matter. Until then an army marches in
+// the shape it was drawn in.
+[[nodiscard]] auto is_arriving(const ArmyFormation& formation) -> bool;
+
 // Sends the formation from `start` to the place and facing it is planned at,
 // by way of `via`.
 void set_out(Engine::Core::World& world,

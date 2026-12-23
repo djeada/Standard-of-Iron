@@ -2,24 +2,13 @@
 
 #include <QVector3D>
 
-#include <cstddef>
-#include <functional>
-#include <limits>
-#include <unordered_map>
+#include <memory>
 #include <vector>
 
 #include "game/map/terrain.h"
 #include "render/geom/mesh.h"
 
 namespace Render::Ground {
-
-struct TerrainChunkGeometry {
-  std::vector<Render::GL::Vertex> vertices;
-  std::vector<unsigned int> indices;
-  Game::Map::TerrainType type = Game::Map::TerrainType::Flat;
-  QVector3D bounds_min;
-  QVector3D bounds_max;
-};
 
 struct TerrainMeshInput {
   int width = 0;
@@ -30,63 +19,26 @@ struct TerrainMeshInput {
   const std::vector<bool>& hill_entrances;
 };
 
+// Makes the ground of a map: one mesh, in pieces of `k_piece_cells` cells a side.
 class TerrainMeshBuilder {
 public:
+  static constexpr int k_piece_cells = 32;
+
   explicit TerrainMeshBuilder(const TerrainMeshInput& input);
 
-  [[nodiscard]] auto build() const -> std::vector<TerrainChunkGeometry>;
+  // The ground drawn from every cell of the map, less the triangles nobody can tell are
+  // gone. Null for a map without any ground.
+  [[nodiscard]] auto build() const -> std::unique_ptr<Render::GL::Mesh>;
 
 private:
-  struct SectionData {
-    std::vector<Render::GL::Vertex> vertices;
-    std::vector<unsigned int> indices;
-    std::unordered_map<int, unsigned int> remap;
-    QVector3D bounds_min{std::numeric_limits<float>::max(),
-                         std::numeric_limits<float>::max(),
-                         std::numeric_limits<float>::max()};
-    QVector3D bounds_max{std::numeric_limits<float>::lowest(),
-                         std::numeric_limits<float>::lowest(),
-                         std::numeric_limits<float>::lowest()};
-  };
+  class Ground;
 
-  struct TerrainMeshBuild {
-    const std::vector<QVector3D>& positions;
-    const std::vector<QVector3D>& normals;
-    const std::vector<float>& height_data;
-    const std::vector<float>& feature_foot_weight;
-    const std::vector<float>& entry_weight;
-    const std::vector<float>& hill_weight;
-    const std::vector<float>& mountain_weight;
-    const std::function<float(float, float)>& sample_height_at;
-    const std::function<QVector3D(float, float)>& normal_from_heights_at;
-    const std::function<int(Game::Map::TerrainType,
-                            Game::Map::TerrainType,
-                            Game::Map::TerrainType,
-                            Game::Map::TerrainType)>& quad_section;
-    float half_width;
-    float half_height;
-  };
-
-  [[nodiscard]] static auto section_for(Game::Map::TerrainType type) -> int;
-
-  [[nodiscard]] auto compute_hill_entry_weights(
-      const std::vector<float>& height_data) const -> std::vector<float>;
-
-  [[nodiscard]] auto compute_feature_foot_weights(
-      const std::vector<float>& height_data) const -> std::vector<float>;
-
-  void smooth_terrain_normals(const std::vector<float>& height_data,
-                              const std::vector<QVector3D>& face_normals,
+  [[nodiscard]] auto compute_hill_entry_weights() const -> std::vector<float>;
+  [[nodiscard]] auto compute_feature_foot_weights() const -> std::vector<float>;
+  void smooth_terrain_normals(const std::vector<QVector3D>& face_normals,
                               std::vector<QVector3D>& normals,
                               float min_height,
                               float height_range) const;
-
-  void emit_terrain_chunk(const TerrainMeshBuild& build,
-                          int chunk_x,
-                          int chunk_z,
-                          int chunk_max_x,
-                          int chunk_max_z,
-                          std::vector<TerrainChunkGeometry>& out) const;
 
   int m_width;
   int m_height;

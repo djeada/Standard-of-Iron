@@ -41,6 +41,16 @@ auto anyone_in_melee(Engine::Core::World& world,
   });
 }
 
+// Whether everybody can stand at the goal in the place he marches in.
+auto fits_at_the_goal(const ArmyFormation& formation) -> bool {
+  ArmyFormationLayout shape;
+  shape.slot_list = formation.slot_list;
+  ArmyFormationRequest request;
+  request.anchor = formation.goal();
+  request.facing = formation.goal_facing;
+  return ArmyFormationPlanner::fits(shape, request);
+}
+
 // In the thick of it nobody re-forms, but the nearest man behind a gap steps up
 // into it.
 void close_files(ArmyFormation& formation) {
@@ -106,10 +116,20 @@ auto ArmyFormationRuntime::reform(Engine::Core::World& world,
     std::erase_if(formation->slot_list, std::not_fn(&FormationSlot::is_occupied));
     return false;
   }
-  auto const start = March::assemble(
+  bool const arriving = March::is_arriving(*formation);
+  if (arriving) {
+    plan.bend_to_ground();
+  }
+  // Once it is close the army stays on its way as long as that leads there.
+  constexpr float k_same_goal_metres = 0.5F;
+  bool const same_goal =
+      (plan.anchor - formation->goal()).length() <= k_same_goal_metres;
+  auto way = arriving && same_goal ? formation->route : std::vector<QVector3D>{};
+  March::Frame const here{formation->anchor, formation->facing};
+  auto const under_the_troops = March::assemble(
       plan, troops, formation->facing, formation->options.preserve_member_order);
   registry.apply_plan(id, plan);
-  March::set_out(world, *formation, start);
+  March::set_out(world, *formation, arriving ? here : under_the_troops, std::move(way));
   return true;
 }
 
@@ -121,12 +141,17 @@ void ArmyFormationRuntime::update(Engine::Core::World* world, float delta_time) 
   dismiss_the_dead(*world, registry);
   for (auto const id : registry.group_ids()) {
     auto& formation = *registry.find(id);
+    bool const arrived_before = March::is_arriving(formation);
     if (formation.has_vacancy() && !anyone_in_melee(*world, formation)) {
       reform(*world, id);
     }
     close_files(formation);
     Manoeuvre::update(*world, formation, delta_time);
     March::advance(*world, formation, delta_time);
+    if (March::is_arriving(formation) && !arrived_before &&
+        !fits_at_the_goal(formation)) {
+      reform(*world, id);
+    }
     Cohesion::measure(*world, formation);
   }
 }

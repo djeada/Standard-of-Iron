@@ -242,6 +242,27 @@ TAKES: dict[str, Take] = {
         highpass=90.0,
         peak=0.62,
     ),
+    "climb_grip": Take(
+        sources=[
+            tdc(
+                "Footsteps",
+                "FOOTSTEPS/HUMAN/FEETHmn-Samsung Galaxy Smartphone, "
+                "CU_Footsteps, Rocky Surface_Nicholas Judy_TDC.wav",
+            )
+        ],
+        licence=CC0,
+        prefix="sfx/movement/climb_grip",
+        count=4,
+        length_ms=170.0,
+        detect=OUTDOOR,
+        rank_from=4,
+        speed=1.25,
+        highpass=240.0,
+        lowpass=5200.0,
+        peak=0.6,
+        notes="A hand closing on dressed stone: the same rock as the steps, but "
+        "smaller and drier, with no weight under it.",
+    ),
     "footstep_run": Take(
         sources=[
             tdc(
@@ -325,6 +346,23 @@ TAKES: dict[str, Take] = {
         lowpass=6500.0,
         peak=0.58,
         notes="Dry air-cut when the FPV commander swings a blade or spear.",
+    ),
+    "melee_swing_heavy": Take(
+        sources=[
+            tdc(
+                "Swooshes",
+                "SWOOSHES/SWISH/SWSH-Blue Snowball Microphone, "
+                "CU_Swishes, Big, Low_Nicholas Judy_TDC.wav",
+            ),
+        ],
+        licence=CC0,
+        prefix="sfx/combat/melee_swing_heavy",
+        count=3,
+        length_ms=420.0,
+        highpass=90.0,
+        lowpass=4200.0,
+        peak=0.7,
+        notes="The whole arm behind it: the air a finisher or a dive moves.",
     ),
     "hawker_call": Take(
         sources=[

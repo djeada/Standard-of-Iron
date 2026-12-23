@@ -68,9 +68,9 @@ TestCase {
         var duel = loudStatus();
         duel["fight_context"] = "duel";
         overlay.status = duel;
-        wait(1);
-        verify(!left.visible, "pips must hide outside skirmish context");
-        verify(!right.visible, "pips must hide outside skirmish context");
+        tryVerify(function () {
+                return !left.visible && !right.visible;
+            }, 500, "pips must hide outside skirmish context");
         host.destroy();
     }
 
@@ -408,8 +408,12 @@ TestCase {
         overlay.status = Object.assign({}, status, {
                 "punish_window_remaining": 0.25
             });
-        verify(!tell.visible && window.visible);
+        verify(window.visible);
         compare(window.width, window.parent.width * 0.25);
+        compare(tell.rotation, -65, "a warning on its way out does not turn");
+        tryVerify(function () {
+                return !tell.visible;
+            }, 500);
         host.destroy();
     }
 
@@ -451,13 +455,17 @@ TestCase {
         tryVerify(function () {
                 return !strip.visible;
             }, 500, "the controls clear as combat begins");
-        verify(!sight.visible);
+        tryVerify(function () {
+                return !sight.visible;
+            }, 500);
         overlay.status = Object.assign(quietStatus(), {
                 "focus_marker_locked": true,
                 "weapon_stance": "bow",
                 "bow_spread_degrees": 3.2
             });
-        verify(sight.visible);
+        tryVerify(function () {
+                return sight.visible;
+            }, 500);
         compare(sight.tickGap, overlay.bowSpreadPixels);
         host.destroy();
     }
@@ -635,7 +643,7 @@ TestCase {
         var r = rectIn(overlay, strip);
         verify(r.left >= 0 && r.right <= overlay.width, "the controls strip overflows the viewport");
         verify(strip.width > 100, "the controls strip collapsed");
-        verify(strip.entries.length <= 5, "the screen is not a manual");
+        verify(strip.entries.length <= 6, "the screen is not a manual");
         tryVerify(function () {
                 return !strip.visible;
             }, 7000, "the basics should clear once he has had time to read them");
@@ -658,32 +666,19 @@ TestCase {
             compare(strip.entries.length, 0, "open ground offers nothing");
             verify(InputBindings.assign(action, "Mouse Forward", 0));
             var jump = InputBindings.display_shortcut_for(action);
-            function offer(kind) {
-                host.overlay.status = Object.assign(quietStatus(), {
-                        "jump_offer": kind
-                    });
-            }
-            offer("climb");
-            compare(keyFor("Climb"), jump);
-            verify(strip.visible);
-            offer("vault");
-            compare(keyFor("Vault"), jump);
-            offer("leap");
-            compare(keyFor("Run and leap across"), qsTranslate("RpgFpvOverlay", "Hold %1").arg(jump));
-            offer("");
-            verify(!strip.visible);
-            var status = quietStatus();
-            status.can_push_off = true;
-            host.overlay.status = status;
-            compare(strip.entries.length, 2);
-            verify(strip.visible);
-            compare(keyFor("Steer away to jump off"), jump);
-            compare(keyFor("Let go"), InputBindings.display_shortcut_for("commander.dodge"));
+            host.overlay.status = Object.assign(quietStatus(), {
+                    "jump_offered": true
+                });
+            compare(strip.entries.length, 1, "one key, and one name for it");
+            compare(keyFor("Jump"), jump);
+            tryVerify(function () {
+                    return strip.visible;
+                }, 500);
             host.overlay.status = quietStatus();
-            compare(keyFor("Let go"), "");
+            compare(strip.entries.length, 0);
             tryVerify(function () {
                     return !strip.visible;
-                }, 500, "finishing a climb should clear the hints");
+                }, 500, "past the wall the hint goes");
         } finally {
             InputBindings.assign(action, original, 0);
             host.destroy();
@@ -768,8 +763,6 @@ TestCase {
             "magic_color": "",
             "description": "A plain blade.",
             "equipped": false,
-            "can_wield": true,
-            "refusal": "",
             "is_new": false,
             "serial": 1,
             "compared": true,
@@ -824,8 +817,6 @@ TestCase {
                     }), weapon("m/shrine/z1", "Sarissa of the Long Phalanx", {
                         "family": "spear",
                         "family_label": "Spear",
-                        "can_wield": false,
-                        "refusal": "Only a spear commander can fight with this.",
                         "compared": false,
                         "serial": 2,
                         "icon": weaponIcon("spear", "")
@@ -910,7 +901,7 @@ TestCase {
         host.destroy();
     }
 
-    function test_equipping_asks_the_commander_and_refusals_say_why() {
+    function test_equipping_asks_the_commander() {
         var host = openPanel(1920, 1080);
         var bag = findChild(host.overlay, "rpgEquipmentBag");
         var equipped = [];
@@ -919,13 +910,15 @@ TestCase {
             });
         var button = findChild(host.overlay, "rpgEquipmentEquip");
         mouseClick(button);
-        compare(equipped.length, 1);
-        compare(equipped[0], "m/commander/2/7/melee");
+        compare(equipped, ["m/commander/2/7/melee"]);
         bag.select("m/shrine/z1");
         mouseClick(button);
-        compare(equipped.length, 1, "a weapon this body cannot fight with is not sent");
-        compare(findChild(host.overlay, "rpgEquipmentFeedback").text, "Only a spear commander can fight with this.");
-        verify(findChild(host.overlay, "rpgEquipmentRefusal").visible, "the refusal is shown beside the weapon");
+        compare(equipped, ["m/commander/2/7/melee", "m/shrine/z1"], "any weapon of the pack fits his hand");
+        bag.select("issue/gladius");
+        bag.equip_selected();
+        compare(equipped.length, 2, "the weapon in hand is not sent again");
+        compare(findChild(host.overlay, "rpgEquipmentFeedback").text, "Already in hand.");
+        bag.select("m/shrine/z1");
         var dropped = [];
         bag.dropRequested.connect(function (key) {
                 dropped.push(key);
@@ -1109,10 +1102,13 @@ TestCase {
         status.equipment.progress.level++;
         status.equipment.market.in_reach = false;
         overlay.status = status;
-        verify(!prompt.visible);
+        tryVerify(function () {
+                return !prompt.visible;
+            }, 500);
         tryVerify(function () {
                 return toast.visible && toast.text.indexOf("LEVEL 3") >= 0;
             });
+        verify(toast.won, "a level is said larger than a changed camera");
         host.destroy();
     }
 
@@ -1139,7 +1135,9 @@ TestCase {
         arrived.district = "emporium_quay";
         overlay.status = arrived;
         compare(strip.bearings.length, 0);
-        verify(findChild(overlay, "rpgMerchantPrompt").visible);
+        tryVerify(function () {
+                return findChild(overlay, "rpgMerchantPrompt").visible;
+            }, 500);
         tryVerify(function () {
                 return label.visible && label.text === "Emporium quay";
             });
@@ -1179,16 +1177,76 @@ TestCase {
         host.destroy();
     }
 
-    function test_the_bag_opens_on_the_merchant_only_at_a_stall() {
+    function test_the_bag_opens_on_what_there_is_to_do_data() {
+        return [{
+                "tag": "at a stall",
+                "stall": true,
+                "unseen": 1,
+                "points": 1,
+                "page": 2
+            }, {
+                "tag": "with a new weapon",
+                "stall": false,
+                "unseen": 1,
+                "points": 1,
+                "page": 0
+            }, {
+                "tag": "with a point to spend",
+                "stall": false,
+                "unseen": 0,
+                "points": 1,
+                "page": 1
+            }, {
+                "tag": "with nothing new",
+                "stall": false,
+                "unseen": 0,
+                "points": 0,
+                "page": 0
+            }];
+    }
+
+    function test_the_bag_opens_on_what_there_is_to_do(data) {
         var host = makeOverlay(1280, 720, careerStatus(false));
         var bag = findChild(host.overlay, "rpgEquipmentBag");
-        host.overlay.status = careerStatus(true);
-        compare(bag.tab, 2);
-        host.overlay.status = careerStatus(false);
-        var away = careerStatus(true);
-        away.equipment.market.in_reach = false;
-        host.overlay.status = away;
-        compare(bag.tab, 0);
+        var status = careerStatus(true);
+        status.equipment.market.in_reach = data.stall;
+        status.equipment.unseen = data.unseen;
+        status.equipment.progress.points = data.points;
+        host.overlay.status = status;
+        compare(bag.tab, data.page);
+        host.destroy();
+    }
+
+    function test_the_purse_and_the_skills_confirm_an_order() {
+        var host = makeOverlay(1280, 720, careerStatus(true));
+        var overlay = host.overlay;
+        var footer = findChild(overlay, "rpgEquipmentFeedback");
+        overlay.commander = {
+            "buy_weapon": key => {},
+            "learn_skill": key => {}
+        };
+        function sell(change) {
+            var status = careerStatus(true);
+            status.equipment.market.offers[0].ware = "shield";
+            status.equipment.market.offers[0].name = "Shield rim";
+            change(status.equipment);
+            overlay.status = status;
+        }
+        sell(equipment => {});
+        mouseClick(findChild(overlay, "rpgOrder_0"));
+        sell(equipment => {});
+        verify(footer.text.indexOf("Bought") < 0, "nothing was paid yet");
+        sell(equipment => equipment.market.gold = 50);
+        compare(footer.text, "Bought · Shield rim");
+        mouseClick(findChild(overlay, "rpgBagTab_1"));
+        mouseClick(findChild(overlay, "rpgOrder_1"));
+        sell(equipment => {});
+        verify(footer.text.indexOf("Learned") < 0, "nothing was taught yet");
+        sell(equipment => equipment.progress.skills[1].learned = true);
+        compare(footer.text, "Learned · Skill 1");
+        overlay.equipment_key("navigate", 0, 1);
+        overlay.equipment_key("equip", 0, 0);
+        compare(footer.text, "Requires Skill 1", "a card that cannot be taken says why");
         host.destroy();
     }
 
@@ -1208,15 +1266,22 @@ TestCase {
         mouseClick(buy);
         compare(bought, ["sword"]);
         var sold = careerStatus(true);
+        sold.equipment.market.gold = 50;
         sold.equipment.market.offers[0].owned = true;
         sold.equipment.market.offers[0].available = false;
         sold.equipment.bag.push(weapon("market/1/sword", "Gladius", {
                     "id": "sword"
                 }));
         overlay.status = sold;
-        compare(buy.text, "Claimed");
+        compare(buy.text, "Equip", "what he has bought here he can take in hand here");
         compare(findChild(overlay, "rpgEquipmentBag").selectedKey, "market/1/sword");
+        var equipped = [];
+        overlay.commander = {
+            "buy_weapon": key => bought.push(key),
+            "equip_item": key => equipped.push(key)
+        };
         overlay.equipment_key("equip", 0, 0);
+        compare(equipped, ["market/1/sword"]);
         var away = careerStatus(true);
         away.equipment.market.in_reach = false;
         overlay.status = away;
@@ -1315,6 +1380,41 @@ TestCase {
         host.destroy();
     }
 
+    // A closed bag's status has no wares and no purse; none of that may show while it fades.
+    function test_a_closing_shop_keeps_its_wares_until_it_is_gone() {
+        var host = makeOverlay(1280, 720, careerStatus(true));
+        var overlay = host.overlay;
+        var panel = findChild(overlay, "rpgEquipmentBag");
+        mouseClick(findChild(overlay, "rpgBagTab_2"));
+        var balance = findChild(overlay, "rpgBalance").text;
+        var closed = careerStatus(true);
+        closed.equipment_bag_open = false;
+        closed.equipment.market = {};
+        closed.equipment.bag = [];
+        overlay.status = closed;
+        compare(panel.open, false);
+        verify(panel.visible, "it fades rather than vanishes");
+        compare(findChild(overlay, "rpgBalance").text, balance);
+        verify(findChild(overlay, "rpgOrder_0") !== null);
+        tryCompare(panel, "visible", false, 1000);
+        compare(panel.bag.length, 0, "once it is gone it follows the status again");
+        host.destroy();
+    }
+
+    function test_a_long_weapon_name_stays_clear_of_its_numbers() {
+        var stock = careerStatus(true);
+        stock.equipment.market.offers[0].name = "Numidian Javelin";
+        stock.equipment.market.offers[0].stats = weaponStats(36, "+6", 1);
+        var host = makeOverlay(540, 960, stock);
+        var overlay = host.overlay;
+        var panel = findChild(overlay, "rpgEquipmentBag");
+        mouseClick(findChild(overlay, "rpgBagTab_2"));
+        var name = findChild(overlay, "rpgOfferName_0");
+        verify(name.lineCount > 1, "the name needs two lines here");
+        verify(rectIn(panel, name).bottom <= rectIn(panel, findChild(overlay, "rpgOfferStat_0_damage")).top);
+        host.destroy();
+    }
+
     function test_merchant_selection_survives_switches_and_ignores_unrelated_loot() {
         var stock = careerStatus(true);
         stock.equipment.market.offers[0].stats = weaponStats(36, "+6", 1);
@@ -1364,6 +1464,7 @@ TestCase {
     function test_short_pack_keeps_selection_in_view_across_reopening() {
         var stock = careerStatus(true);
         stock.equipment.market.in_reach = false;
+        stock.equipment.progress.points = 0;
         for (var i = 3; i < 12; ++i)
             stock.equipment.bag.push(weapon("item" + i, "Sword", {}));
         stock.equipment.bag[0].is_new = false;
@@ -1611,6 +1712,31 @@ TestCase {
         }
     }
 
+    function test_combo_hint_stays_put_while_the_next_blow_is_on_its_way() {
+        var landed = quietStatus();
+        landed.combo_step = 1;
+        landed.combo_remaining = 1;
+        landed.combo_light = "cut";
+        landed.combo_heavy = "launch";
+        var host = makeOverlay(1280, 720, landed);
+        var overlay = host.overlay;
+        var bar = findChild(overlay, "rpgComboIndicator");
+        var light = findChild(overlay, "rpgComboChoice0");
+        var heavy = findChild(overlay, "rpgComboChoice1");
+        tryCompare(light, "opacity", 1);
+        var width = bar.width;
+        overlay.status = Object.assign({}, landed, {
+                "combo_remaining": 0
+            });
+        verify(bar.visible && light.visible && heavy.visible, "the moves went away with every blow");
+        compare(bar.width, width);
+        verify(!findChild(overlay, "rpgComboWindow").visible);
+        tryVerify(function () {
+                return light.opacity < 0.6;
+            }, 1000, "a blow not landed yet must not look like one that has");
+        host.destroy();
+    }
+
     function test_combo_only_shows_live_moves_and_yields_to_an_unblockable() {
         var status = quietStatus();
         status.combo_step = 3;
@@ -1634,7 +1760,74 @@ TestCase {
         verify(!light.visible && !heavy.visible);
         verify(!findChild(overlay, "rpgComboWindow").visible);
         overlay.status = quietStatus();
-        verify(!findChild(overlay, "rpgComboIndicator").visible);
+        tryVerify(function () {
+                return !findChild(overlay, "rpgComboIndicator").visible;
+            }, 500);
+        host.destroy();
+    }
+
+    function facing(id, name, ratio) {
+        return Object.assign(quietStatus(), {
+                "focus_target_id": id,
+                "focus_target_name": name,
+                "focus_target_hp": 200 * ratio,
+                "focus_target_max_hp": 200,
+                "focus_target_hp_ratio": ratio
+            });
+    }
+
+    function test_a_blow_hangs_behind_the_fill_and_the_next_man_is_read_off() {
+        var host = makeOverlay(1280, 720, facing(7, "Hanno", 1.0));
+        var meter = findChild(host.overlay, "rpgTargetMeter");
+        tryCompare(meter, "level", 1.0);
+        host.overlay.status = facing(7, "Hanno", 0.6);
+        tryCompare(meter, "level", 0.6, 300);
+        compare(meter.trail, 1.0, "what the blow took is there to be seen");
+        host.overlay.status = facing(7, "Hanno", 0.4);
+        tryCompare(meter, "level", 0.4, 300);
+        compare(meter.trail, 1.0, "and the next blow adds to it");
+        tryCompare(meter, "trail", 0.4, 1500, "before it drains");
+        host.overlay.status = facing(9, "Mago", 0.9);
+        tryCompare(meter, "level", 0.9, 300);
+        host.overlay.status = facing(7, "Hanno", 0.4);
+        wait(1);
+        compare(meter.level, 0.4, "nobody struck him");
+        compare(meter.trail, 0.4);
+        host.destroy();
+    }
+
+    function test_what_goes_keeps_its_words_until_it_has_gone() {
+        var broken = facing(7, "Hanno", 0.5);
+        broken.guard_broken = true;
+        var host = makeOverlay(1280, 720, broken);
+        var overlay = host.overlay;
+        var callout = findChild(overlay, "rpgCombatCallout");
+        var label = findChild(overlay, "rpgCombatCalloutLabel");
+        var plate = findChild(overlay, "rpgTargetPlate");
+        verify(callout.visible && plate.visible);
+        var words = label.text;
+        overlay.status = quietStatus();
+        verify(callout.visible && plate.visible, "they left within a frame");
+        compare(label.text, words);
+        compare(plate.said.name, "Hanno");
+        tryVerify(function () {
+                return !callout.visible && !plate.visible;
+            }, 500);
+        host.destroy();
+    }
+
+    function test_a_poll_that_changes_nothing_leaves_the_hints_standing() {
+        var climbing = Object.assign(quietStatus(), {
+                "jump_offered": true
+            });
+        var host = makeOverlay(1280, 720, climbing);
+        var strip = findChild(host.overlay, "rpgControlsStrip");
+        var before = strip.said;
+        compare(before.length, 1);
+        host.overlay.status = Object.assign({}, climbing, {
+                "stamina_ratio": 0.7
+            });
+        verify(strip.said === before, "the hints were built anew");
         host.destroy();
     }
 

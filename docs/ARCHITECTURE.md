@@ -148,7 +148,11 @@ The render thread never reads the live world. At the end of a tick the
 simulation publishes a _render snapshot_: everything needed to draw that moment,
 frozen. The render thread builds its draw work from the newest snapshot while the
 simulation carries on. If no snapshot is ready, the frame is skipped rather than
-taking a peek at the live world. That buys three things: the simulation keeps
+taking a peek at the live world. What a picture needs besides the world, such as the
+camera, the light, the fog, the weather and the order markers, crosses over the same
+way, in one frozen `PresentationFrame`. The simulation never calls the renderer, and
+`scripts/check-frame-lock.py` fails the build if it starts to: a call would land in the
+middle of a picture and shake it. That buys three things: the simulation keeps
 sole ownership of mutation, a frame always sees one consistent moment, and every
 renderer cache can be thrown away and rebuilt without touching gameplay.
 
@@ -325,9 +329,9 @@ included, and the archive is capped at 4 MiB so it fits on an issue.
 
 These are measured facts about the code today, not plans:
 
-- **55 call sites still reach per-match state through the ambient access path:**
-  `app/world` 2, `game/core` 1, `game/formation` 4, `game/map` 13,
-  `game/systems` 22, `game/units` 9, `game/visuals` 1, `game/wildlife` 3.
+- **49 call sites still reach per-match state through the ambient access path:**
+  `app/world` 2, `game/core` 1, `game/formation` 2, `game/map` 11,
+  `game/systems` 20, `game/units` 9, `game/visuals` 1, `game/wildlife` 3.
   `scripts/ambient_instance_budget.json` is the source of truth, and
   `scripts/check-architecture-doc.py` fails when this sentence disagrees with it.
 - **72 full-world entity scans remain, of which 0 are allow-listed as loop-nested

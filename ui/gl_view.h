@@ -120,13 +120,11 @@ private:
     std::uint64_t m_benchmark_soldiers_lod_minimal = 0;
     std::array<std::uint64_t, Render::Profiling::FrameProfile::k_draw_cmd_slots>
         m_benchmark_draw_cmd_counts{};
-    std::uint64_t m_benchmark_snapshot_cache_bytes = 0;
     std::uint64_t m_benchmark_prepared_batches = 0;
     std::uint64_t m_benchmark_instanced_batches = 0;
     std::uint64_t m_benchmark_rigged_commands = 0;
     std::uint64_t m_benchmark_rigged_instanced_draws = 0;
     std::uint64_t m_benchmark_rigged_instanced_instances = 0;
-    std::uint64_t m_benchmark_rigged_single_draws = 0;
     std::uint64_t m_benchmark_shadow_cache_hits = 0;
     std::uint64_t m_benchmark_shadow_casters_dropped = 0;
     std::uint64_t m_benchmark_shadow_cache_misses = 0;

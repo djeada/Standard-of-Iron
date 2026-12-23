@@ -5,6 +5,7 @@
 #include <QVector3D>
 #include <qstringliteral.h>
 
+#include <algorithm>
 #include <cstdint>
 
 #include "../map/biome_settings.h"
@@ -210,6 +211,7 @@ void write_biome(const Game::Map::BiomeSettings& biome, QJsonObject& terrain_obj
   write_biome_scatter(profiles.scatter, profiles.wind, biome_obj);
   write_biome_surface(profiles.surface, biome_obj);
   write_biome_climate(profiles.climate, biome_obj);
+  biome_obj["heritage"] = static_cast<int>(biome.heritage);
   terrain_obj["biome"] = biome_obj;
 }
 
@@ -223,6 +225,8 @@ void read_biome(const QJsonObject& json, Game::Map::BiomeSettings& biome) {
   read_biome_scatter(biome_obj, default_biome, biome);
   read_biome_surface(biome_obj, default_biome, biome);
   read_biome_climate(biome_obj, default_biome, biome);
+  biome.heritage = static_cast<Game::Map::Heritage>(
+      std::clamp(biome_obj["heritage"].toInt(0), 0, Game::Map::k_heritage_count - 1));
 }
 
 } // namespace Engine::Core::TerrainCodec

@@ -9,11 +9,10 @@ set(RENDER_GEOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/sheet_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/mode_indicator.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/packed_pose.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/parts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/primitives.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/cursed_gold_vein_mesh.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/dead_tree_mesh.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/graveyard_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/iron_ore_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/prop_mesh_builder.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/prop_parts.cpp

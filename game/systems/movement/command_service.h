@@ -62,12 +62,23 @@ public:
     [[nodiscard]] auto facing_angles() const -> std::vector<float>;
   };
 
+  // How a company stands where it is sent.
+  enum class Standing : std::uint8_t {
+    BattleLine, // in the ranks its nation fights in
+    AnyOrder,   // close together, everybody at the place nearest to him
+    AsTheyStand // the way it stands now
+  };
+
   struct MoveOptions {
     MoveOrderKind kind = MoveOrderKind::PlayerMove;
     bool preserve_formation_mode = false;
 
     bool follow_formation_slots = false;
     bool prefer_own_routes = false;
+
+    // Where the whole company is sent. The targets are then only what everybody
+    // walks towards until it gets there and finds its places.
+    std::optional<QVector3D> company_spot;
 
     // Caps the walking speed for this order (0 = the unit's own speed). An
     // escort keeping pace beside a moving wagon walks at the wagon's speed
@@ -93,14 +104,35 @@ public:
                                    const Game::Formation::ArmyFormationResult& result,
                                    MoveOrderKind kind = MoveOrderKind::FormationMove);
 
-  // Ordinary point orders only need room to stop around the destination.
-  static auto plan_direct_move(Engine::Core::World& world,
-                               const std::vector<Engine::Core::EntityID>& units,
-                               const QVector3D& target) -> GroundMovePlan;
-  static auto plan_ground_move(Engine::Core::World& world,
-                               const std::vector<Engine::Core::EntityID>& units,
-                               const QVector3D& target,
-                               bool preserve_current_shape = false) -> GroundMovePlan;
+  // Where everybody would stand around `target` if they were there now: on its
+  // side of a wall, and not where others of their side already stand.
+  static auto plan_places(Engine::Core::World& world,
+                          const std::vector<Engine::Core::EntityID>& units,
+                          const QVector3D& target,
+                          Standing standing) -> GroundMovePlan;
+
+  // The same, or up on a wall if the target is one they can climb.
+  static auto
+  plan_ground_move(Engine::Core::World& world,
+                   const std::vector<Engine::Core::EntityID>& units,
+                   const QVector3D& target,
+                   Standing standing = Standing::BattleLine) -> GroundMovePlan;
+
+  // A walk ends in any order, an advance ready to fight.
+  [[nodiscard]] static constexpr auto standing_after(MoveOrderKind kind) -> Standing {
+    return kind == MoveOrderKind::PlayerMove ? Standing::AnyOrder
+                                             : Standing::BattleLine;
+  }
+
+  // Sends the whole company to one spot.
+  static void send_company(Engine::Core::World& world,
+                           const std::vector<Engine::Core::EntityID>& units,
+                           const QVector3D& spot,
+                           MoveOrderKind kind);
+
+  // The way for its last order is still being worked out.
+  [[nodiscard]] static auto awaits_route(Engine::Core::World& world,
+                                         Engine::Core::EntityID unit_id) -> bool;
   static void issue_ground_move(Engine::Core::World& world,
                                 const std::vector<Engine::Core::EntityID>& units,
                                 const GroundMovePlan& plan);
@@ -157,12 +189,6 @@ public:
                             const std::vector<Engine::Core::EntityID>& units,
                             Engine::Core::EntityID target_id,
                             bool should_chase = true);
-
-  static auto
-  resolve_group_slots(Engine::Core::World& world,
-                      const std::vector<Engine::Core::EntityID>& units,
-                      const QVector3D& center,
-                      bool preserve_current_shape = false) -> std::vector<GroupSlot>;
 
 private:
   static auto plan_wall_walk(Engine::Core::World& world,

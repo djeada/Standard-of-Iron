@@ -4,7 +4,7 @@
 namespace Game::Map::Props {
 
 inline constexpr float k_cart_deck = 0.556F;
-inline constexpr float k_cart_barrel = 0.62F;
+inline constexpr float k_cart_amphora = 0.62F;
 inline constexpr float k_cart_hoop_base = 0.96F;
 inline constexpr float k_cart_cover_rise = 0.425F;
 inline constexpr float k_cart_cover_front = -0.14F;

@@ -48,6 +48,7 @@
 #include "systems/economy/production_system.h"
 #include "systems/economy/resource_delivery_system.h"
 #include "systems/movement/body_contact_system.h"
+#include "systems/movement/company_arrival_system.h"
 #include "systems/movement/formation_move_dispatch_system.h"
 #include "systems/movement/local_avoidance_system.h"
 #include "systems/movement/movement_system.h"
@@ -167,6 +168,8 @@ void register_runtime_systems(Engine::Core::World& world) {
   world.add_system(std::make_unique<OrderResumeSystem>(),
                    Engine::Core::SystemPhase::Movement);
   world.add_system(std::make_unique<QueuedMoveSystem>(),
+                   Engine::Core::SystemPhase::Movement);
+  world.add_system(std::make_unique<CompanyArrivalSystem>(),
                    Engine::Core::SystemPhase::Movement);
   world.add_system(std::make_unique<SkirmishScreenSystem>(
                        SkirmishScreenSystem::Services{.owners = session.owners()}),

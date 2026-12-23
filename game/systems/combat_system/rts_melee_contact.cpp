@@ -135,7 +135,6 @@ void land_commander_blow(
   land_weapon_contact(
       world,
       attacker,
-      nullptr,
       action,
       definition,
       {.attacker_id = attacker.get_id(),
@@ -295,8 +294,7 @@ void deal_rts_melee_contact_damage(
   auto* target = world.get_entity(action.active_target_id);
   if (attacker_transform == nullptr ||
       !rts_melee_target_still_stands(world, attacker, action)) {
-    action.action_running = false;
-    action.action_completed = true;
+    halt_action(action);
     return;
   }
   auto* target_transform = target->get_component<Engine::Core::TransformComponent>();
@@ -315,8 +313,7 @@ void deal_rts_melee_contact_damage(
   if (!in_range ||
       !swing_is_within_facing_cone(
           world, attacker, *target, *attacker_transform, *target_transform, reach)) {
-    action.action_running = false;
-    action.action_completed = true;
+    halt_action(action);
     return;
   }
   resolve_rts_melee_contact(world, attacker, action, definition, *target);

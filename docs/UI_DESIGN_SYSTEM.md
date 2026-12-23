@@ -47,6 +47,11 @@ screen.
   tray becomes a short selection hint. The convoy and watch displays show the
   next decision, while `IronKeyHint` and `IronHotkeyLabel` show the keys.
 
+- A battle panel that changes now and then, and not all the time, sets `still` on
+  its `IronPanel`. It is then painted once and shown as a picture until something in
+  it changes, which costs a frame one draw instead of dozens. `IronStill` does the
+  same for anything else.
+
 ## Controls explain themselves
 
 A control that cannot be used right now is **blocked**, not disabled: it still
@@ -179,8 +184,10 @@ and renderer read and the interface writes.
 **Controls.** Every gameplay command can be rebound to a key or mouse button,
 with modifiers, and each command has two chords (arrows _and_ WASD). Commands
 belong to a context (army view, commander, or global), and two commands conflict
-only if their contexts overlap, so Space can dodge as the commander and pause in
-the army view. Exact modifier matches win, so Ctrl+S and S can do different
+only if their contexts overlap, so Space can jump as the commander and pause in
+the army view. Within a context a key keeps one meaning: the commander's Space
+always jumps, whatever is in front of him, and the prompt never gives it another
+name. Exact modifier matches win, so Ctrl+S and S can do different
 things. `InputBindings::catalog()` is the single list of bindable commands.
 
 **Seeing teams without colour.** Team identity is carried twice: by palette and

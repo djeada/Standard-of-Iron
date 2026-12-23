@@ -7,6 +7,7 @@
 #include "../../core/component_gameplay.h"
 #include "../../core/world.h"
 #include "../../units/spawn_type.h"
+#include "../movement/order_service.h"
 #include "combat_types.h"
 #include "combat_utils.h"
 #include "engagement_trace.h"
@@ -174,11 +175,7 @@ void engage_threat_target(Engine::Core::Entity* entity,
     return;
   }
 
-  if (auto* intent =
-          entity->get_component<Engine::Core::PlayerOrderIntentComponent>()) {
-    intent->suppress_opportunistic_combat = false;
-    intent->kind = Engine::Core::PlayerOrderIntentKind::None;
-  }
+  OrderService::pause_for_fight(entity);
 }
 
 auto note_threat(Engine::Core::World* world,

@@ -32,6 +32,7 @@ auto smoother(float t) -> float {
 
 void CommanderFinale::begin(Kind kind,
                             const QVector3D& ground,
+                            float scale,
                             const QVector3D& eye,
                             const QVector3D& target) {
   if (kind == Kind::None) {
@@ -41,14 +42,15 @@ void CommanderFinale::begin(Kind kind,
   m_kind = kind;
   m_elapsed = 0.0F;
   m_handed_back = false;
-  m_focus = ground + QVector3D(0.0F,
-                               kind == Kind::Fallen ? k_fallen_focus_height
-                                                    : k_standing_focus_height,
-                               0.0F);
+  m_scale = scale;
+  float const focus_height =
+      kind == Kind::Fallen ? k_fallen_focus_height : k_standing_focus_height;
+  m_focus = ground + QVector3D(0.0F, focus_height * scale, 0.0F);
   m_start_target = target;
 
   QVector3D const offset = eye - m_focus;
-  m_start_radius = std::max(std::hypot(offset.x(), offset.z()), k_minimum_start_radius);
+  m_start_radius =
+      std::max(std::hypot(offset.x(), offset.z()), k_minimum_start_radius * scale);
   m_start_height = offset.y();
 
   m_start_angle = std::hypot(offset.x(), offset.z()) > 1.0e-3F
@@ -85,11 +87,11 @@ auto CommanderFinale::pose() const -> CommanderFinalePose {
   float const t = smoother(progress());
   float const angle = m_start_angle + (k_sweep_degrees * k_degrees_to_radians * t);
   float const end_radius =
-      std::max(m_start_radius * k_radius_growth, k_minimum_end_radius);
+      std::max(m_start_radius * k_radius_growth, k_minimum_end_radius * m_scale);
   float const radius = std::lerp(m_start_radius, end_radius, t);
-  float const end_height = std::max(
-      m_start_height + (m_kind == Kind::Fallen ? k_fallen_rise : k_standing_rise),
-      k_minimum_end_height);
+  float const rise = m_kind == Kind::Fallen ? k_fallen_rise : k_standing_rise;
+  float const end_height =
+      std::max(m_start_height + (rise * m_scale), k_minimum_end_height * m_scale);
   float const height = std::lerp(m_start_height, end_height, t);
 
   CommanderFinalePose pose;

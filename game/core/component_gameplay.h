@@ -433,6 +433,8 @@ public:
   float trigger_radius{5.0F};
   float hold_open_seconds{2.5F};
   float hold_timer{0.0F};
+  // Runs while the doors are barred against an enemy, and a while after he has gone.
+  float bar_timer{0.0F};
 
   [[nodiscard]] auto is_passable() const -> bool {
     return open_amount >= k_passable_open_amount;

@@ -99,7 +99,8 @@ auto make_thick_sheet_mesh(const SheetGrid& grid,
       std::size_t const next = edge[k + 1 < edge.size() ? k + 1 : k];
       QVector3D const tangent = grid.positions[next] - grid.positions[prev];
       QVector3D out = QVector3D::crossProduct(tangent, normals[i]);
-      out = safe_unit(out, fallback_out);
+      // The normals of a flipped sheet point the other way, its edges do not.
+      out = safe_unit(flip ? -out : out, fallback_out);
       push_vertex(vertices, grid.positions[i], out, grid.uvs[i]);
       push_vertex(
           vertices, grid.positions[i] - normals[i] * thickness, out, grid.uvs[i]);
@@ -109,7 +110,11 @@ auto make_thick_sheet_mesh(const SheetGrid& grid,
       unsigned int const b = a + 2U;
       unsigned int const c = a + 1U;
       unsigned int const d = a + 3U;
-      indices.insert(indices.end(), {a, c, b, b, c, d});
+      if (flip) {
+        indices.insert(indices.end(), {a, b, c, b, d, c});
+      } else {
+        indices.insert(indices.end(), {a, c, b, b, c, d});
+      }
     }
   };
 

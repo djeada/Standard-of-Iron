@@ -127,12 +127,12 @@ TEST(CommanderInputPortTest, ConsumingAPressCountsItOnceAndClearsTheEdges) {
 
 TEST(CommanderInputPortTest, HoldingJumpRecordsOnePressAndAContinuousHold) {
   CommanderInputPort port;
-  port.key_down(Qt::Key_V);
+  port.key_down(Qt::Key_Space);
   auto const first = port.take_snapshot();
   EXPECT_TRUE(first.jump_pressed);
   EXPECT_TRUE(first.jump_held);
 
-  port.key_down(Qt::Key_V);
+  port.key_down(Qt::Key_Space);
   auto const held = port.take_snapshot();
   EXPECT_FALSE(held.has_pending_edge());
   EXPECT_TRUE(held.jump_held);
@@ -146,14 +146,14 @@ TEST(CommanderInputPortTest, HoldingJumpRecordsOnePressAndAContinuousHold) {
   EXPECT_TRUE(replay.jump_held);
   EXPECT_FALSE(replay.jump_pressed);
 
-  port.key_up(Qt::Key_V);
+  port.key_up(Qt::Key_Space);
   EXPECT_FALSE(port.take_snapshot().jump_held);
 }
 
 TEST(CommanderInputPortTest, TapsAndScriptedJumpsDoNotLatchAClimb) {
   CommanderInputPort port;
-  port.key_down(Qt::Key_V);
-  port.key_up(Qt::Key_V);
+  port.key_down(Qt::Key_Space);
+  port.key_up(Qt::Key_Space);
   auto const tap = port.take_snapshot();
   EXPECT_TRUE(tap.jump_pressed);
   EXPECT_FALSE(tap.jump_held);
@@ -168,7 +168,7 @@ TEST(CommanderInputPortTest, ReleaseAllDiscardsEveryPendingEdge) {
   CommanderInputPort port;
   port.key_down(Qt::Key_W);
   port.primary_action_down();
-  port.key_down(Qt::Key_V);
+  port.key_down(Qt::Key_Space);
   port.request_dodge();
   port.secondary_action_down();
 

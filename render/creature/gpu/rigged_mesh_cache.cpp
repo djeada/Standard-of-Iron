@@ -3,6 +3,7 @@
 #include <QtGlobal>
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <iterator>
 #include <limits>
@@ -12,14 +13,13 @@
 
 #include "animation/bpat/bpat_format.h"
 #include "animation/bpat/bpat_reader.h"
-#include "render/creature/gpu/attachment_mesh_library.h"
-#include "render/creature/gpu/rigged_mesh_reduce.h"
+#include "render/creature/gpu/creature_mesh_library.h"
 #include "render/creature/pipeline/preparation_common.h"
 #include "render/creature/pipeline/species_contract.h"
 #include "render/creature/rigged_mesh_registry.h"
 #include "render/creature/runtime_bake_guard.h"
 #include "render/creature/spec.h"
-#include "render/frame/bone_palette_arena.h"
+#include "render/geom/packed_pose.h"
 
 namespace Render::GL {
 
@@ -54,56 +54,27 @@ void rigged_entry_ensure_skin_ubo(const RiggedMeshEntry& entry) {
     return;
   }
 
-  const std::size_t stride =
-      BonePaletteArena::baked_frame_stride_bytes(atlas.bone_count);
-  const std::size_t bytes =
-      BonePaletteArena::baked_palette_bytes(atlas.frame_total, atlas.bone_count);
+  const std::size_t stride = atlas.bone_count * k_bone_bytes;
+  const std::size_t bones = std::size_t{atlas.frame_total} * atlas.bone_count;
+  const auto baked = atlas.palettes.first(std::min(bones, atlas.palettes.size()));
+  atlas.palette_range = pose_range(baked);
+  atlas.palette_range.axes = std::max(atlas.palette_range.axes, 1.0F);
 
-  auto writer = [storage = atlas.palette_storage,
-                 palettes = atlas.palettes,
-                 frame_total = atlas.frame_total,
-                 bone_count = atlas.bone_count,
-                 stride](std::span<std::byte> destination) {
+  auto writer = [storage = atlas.palette_storage, baked, range = atlas.palette_range](
+                    std::span<std::byte> destination) {
     (void)storage;
-    constexpr std::size_t k_matrix_bytes =
-        sizeof(float) * BonePaletteArena::k_matrix_floats;
-    const std::size_t slot_count = destination.size() / k_matrix_bytes;
-    const std::size_t stride_slots = stride / k_matrix_bytes;
-    const std::size_t bones = std::min<std::size_t>(bone_count, stride_slots);
-    const std::size_t covered =
-        bone_count == 0U
-            ? 0U
-            : std::min<std::size_t>(frame_total, palettes.size() / bone_count);
-    QMatrix4x4 const ident;
-    auto* floats = reinterpret_cast<float*>(destination.data());
-    auto slot_at = [&](std::size_t index) {
-      return floats + (index * BonePaletteArena::k_matrix_floats);
-    };
-
-    // Every slot a frame does not fill is the identity: the bones a rig lacks,
-    // the frames its atlas lacks, and the room behind the last frame.
-    std::size_t written = 0;
-    for (std::size_t f = 0; f < covered; ++f) {
-      const std::size_t first = f * stride_slots;
-      if (first + bones > slot_count) {
-        break;
-      }
-      for (; written < first; ++written) {
-        std::memcpy(slot_at(written), ident.constData(), k_matrix_bytes);
-      }
-      const QMatrix4x4* frame_src = palettes.data() + (f * bone_count);
-      for (std::size_t b = 0; b < bones; ++b) {
-        std::memcpy(slot_at(first + b), frame_src[b].constData(), k_matrix_bytes);
-      }
-      written = first + bones;
-    }
-    for (; written < slot_count; ++written) {
-      std::memcpy(slot_at(written), ident.constData(), k_matrix_bytes);
+    auto* const out = reinterpret_cast<PoseTexel*>(destination.data());
+    pack_pose(baked, range, out);
+    // Frames the atlas lacks show the bind pose.
+    const std::array<QMatrix4x4, 1> bind{};
+    const std::size_t bones = destination.size() / k_bone_bytes;
+    for (std::size_t bone = baked.size(); bone < bones; ++bone) {
+      pack_pose(bind, range, out + (bone * k_bone_texels));
     }
   };
   auto block = std::make_shared<InstanceBlock>();
-  block->set_target(InstanceBlock::Target::Uniform);
-  block->assign_generated(bytes, std::move(writer));
+  block->set_target(InstanceBlock::Target::Poses);
+  block->assign_generated(bones * k_bone_bytes, std::move(writer));
   atlas.palette_block = std::move(block);
   atlas.frame_stride_bytes = stride;
 }
@@ -200,21 +171,28 @@ auto RiggedMeshCache::create_rigged_asset(
                         : Pipeline::LoadoutPose{};
   const BaseMeshKey base_key{&spec, lod, pose.cache_key, skin_species_id};
   const AttachmentMeshKey attachment_key{&spec, lod, skin_species_id, attachments_hash};
-  const bool base_is_cached = m_base_meshes.find(base_key) != m_base_meshes.end();
-  std::shared_ptr<const AttachmentMeshEntry> baked_attachments;
-  std::string pack_key;
-  if (!attachments.empty() && !attachment_set_name.empty()) {
-    pack_key = attachment_mesh_key(spec, lod, skin_species_id, attachment_set_name);
-    m_attachment_pack_keys.try_emplace(pack_key, attachment_key);
-    if (!m_attachment_meshes.contains(attachment_key)) {
-      baked_attachments = AttachmentMeshLibrary::instance().find(pack_key);
-    }
-  }
-  const bool attachments_are_cached = attachments.empty() ||
-                                      baked_attachments != nullptr ||
-                                      m_attachment_meshes.contains(attachment_key);
+  const std::string body_name = body_mesh_key(spec, lod, pose.cache_key);
+  const std::string attachment_name =
+      attachments.empty() || attachment_set_name.empty()
+          ? std::string()
+          : attachment_mesh_key(spec, lod, skin_species_id, attachment_set_name);
+
+  // Somebody may be using it already. If not, it was most likely made with the game.
+  auto& library = CreatureMeshLibrary::instance();
+  const auto find_or_load =
+      [&library](const auto& in_use, const auto& mesh_key, const std::string& name) {
+        const auto it = in_use.find(mesh_key);
+        auto mesh = it != in_use.end() ? it->second.lock() : nullptr;
+        return mesh != nullptr || name.empty() ? mesh : library.load(name);
+      };
+  auto body = find_or_load(m_base_meshes, base_key, body_name);
+  auto attachment =
+      attachments.empty()
+          ? nullptr
+          : find_or_load(m_attachment_meshes, attachment_key, attachment_name);
   if (Render::Creature::runtime_bake_forbidden() &&
-      ((!base_is_cached && prebaked == nullptr) || !attachments_are_cached)) {
+      ((body == nullptr && prebaked == nullptr) ||
+       (attachment == nullptr && !attachments.empty()))) {
     ++m_frame_stats.misses;
     Render::Creature::report_runtime_bake_violation(
         Render::Creature::RuntimeBakeOperation::RiggedMeshBake,
@@ -222,63 +200,68 @@ auto RiggedMeshCache::create_rigged_asset(
     return nullptr;
   }
 
-  {
-    auto [base_it, inserted] = m_base_meshes.try_emplace(base_key);
-    entry.mesh = base_it->second.lock();
-    if (inserted || entry.mesh == nullptr) {
-      Render::Creature::BakedRiggedMeshCpu body;
-      if (prebaked != nullptr) {
-        auto const vertices = prebaked->vertices_view();
-        auto const indices = prebaked->indices_view();
-        body.vertices.assign(vertices.begin(), vertices.end());
-        body.indices.assign(indices.begin(), indices.end());
-      } else {
-        Render::Creature::BakeInput input{};
-        input.graph = &Render::Creature::part_graph_for(spec, lod);
-        input.bind_pose = rest_palette;
-        input.lod = lod;
-        body = Render::Creature::bake_rigged_mesh_cpu(input);
-      }
-      if (pose.apply) {
-        pose.apply(body, spec, rest_palette);
-      }
-      entry.mesh = std::make_shared<RiggedMesh>(std::move(body.vertices),
-                                                std::move(body.indices));
-      entry.mesh = share_geometry(std::move(entry.mesh), lod, false);
-      base_it->second = entry.mesh;
+  if (body == nullptr) {
+    ++m_meshes_not_in_packs;
+    Render::Creature::BakedRiggedMeshCpu made;
+    if (prebaked != nullptr) {
+      auto const vertices = prebaked->vertices_view();
+      auto const indices = prebaked->indices_view();
+      made.vertices.assign(vertices.begin(), vertices.end());
+      made.indices.assign(indices.begin(), indices.end());
+    } else {
+      Render::Creature::BakeInput input{};
+      input.graph = &Render::Creature::part_graph_for(spec, lod);
+      input.bind_pose = rest_palette;
+      input.lod = lod;
+      made = Render::Creature::bake_rigged_mesh_cpu(input);
     }
-    if (!attachments.empty()) {
-      auto [attachment_it, attachment_inserted] =
-          m_attachment_meshes.try_emplace(attachment_key);
-      auto attachment = attachment_it->second.lock();
-      if (baked_attachments != nullptr) {
-        attachment = std::make_shared<RiggedMesh>(baked_attachments->vertices,
-                                                  baked_attachments->indices);
-      } else if (attachment_inserted || attachment == nullptr) {
-        ++m_runtime_attachment_bakes;
-        Render::Creature::BakeInput input{};
-        input.bind_pose = rest_palette;
-        input.attachments = attachments;
-        input.lod = lod;
-        attachment = std::shared_ptr<RiggedMesh>(
-            Render::Creature::bake_rigged_mesh(input).release());
-      }
-      if (attachment_inserted || attachment_it->second.expired()) {
-        attachment = share_geometry(std::move(attachment), lod, true);
-        attachment_it->second = attachment;
-      }
-      if (attachment != nullptr && attachment->index_count() != 0U) {
-        entry.attachment_meshes.push_back(std::move(attachment));
-      }
+    if (pose.apply) {
+      pose.apply(made, spec, rest_palette);
+    }
+    body =
+        std::make_shared<RiggedMesh>(std::move(made.vertices), std::move(made.indices));
+  }
+  entry.mesh = share_geometry(std::move(body), false);
+  m_base_meshes.insert_or_assign(base_key, entry.mesh);
+  m_named_meshes.insert_or_assign(body_name, NamedMesh{entry.mesh, skin_species_id});
+
+  if (!attachments.empty()) {
+    if (attachment == nullptr) {
+      ++m_meshes_not_in_packs;
+      Render::Creature::BakeInput input{};
+      input.bind_pose = rest_palette;
+      input.attachments = attachments;
+      input.lod = lod;
+      attachment = Render::Creature::bake_rigged_mesh(input);
+    }
+    attachment = share_geometry(std::move(attachment), true);
+    m_attachment_meshes.insert_or_assign(attachment_key, attachment);
+    if (!attachment_name.empty()) {
+      m_named_meshes.insert_or_assign(attachment_name,
+                                      NamedMesh{attachment, skin_species_id});
+    }
+    if (attachment->index_count() != 0U) {
+      entry.worn = std::move(attachment);
     }
   }
 
-  if (entry.mesh != nullptr) {
-    entry.height = rigged_mesh_height(*entry.mesh);
-    entry.reduced_mesh = reduced_copies(entry.mesh, lod);
-    entry.reduced_attachment_meshes.reserve(entry.attachment_meshes.size());
-    for (const auto& attachment : entry.attachment_meshes) {
-      entry.reduced_attachment_meshes.push_back(reduced_copies(attachment, lod));
+  // Those with the simpler bodies of the weakest computers look the same from afar as
+  // the others, so there is one for both.
+  if (attachments.empty() || !attachment_set_name.empty()) {
+    constexpr auto k_full = Render::Creature::CreatureLOD::Full;
+    const auto full_pose =
+        lod != k_full && species != nullptr && species->loadout_pose != nullptr
+            ? species->loadout_pose(spec, k_full, attachments)
+            : pose;
+    entry.far_figure_name = far_figure_key(
+        body_mesh_key(spec, k_full, full_pose.cache_key),
+        attachments.empty()
+            ? std::string()
+            : attachment_mesh_key(spec, k_full, skin_species_id, attachment_set_name));
+    if (auto figure = library.load(entry.far_figure_name)) {
+      entry.from_afar = share_geometry(std::move(figure), true);
+    } else {
+      ++m_meshes_not_in_packs;
     }
   }
 
@@ -297,42 +280,43 @@ auto RiggedMeshCache::create_rigged_asset(
 }
 
 auto RiggedMeshCache::share_geometry(std::shared_ptr<RiggedMesh> mesh,
-                                     Render::Creature::CreatureLOD lod,
                                      bool attachment) -> std::shared_ptr<RiggedMesh> {
-  if (!mesh) {
-    return nullptr;
-  }
-  // Match the final rigid/blended triangle ordering too. Vertex count only
-  // selects candidates. The bytes include bone weights, roles, UVs and normals.
+  // Match the final triangle ordering too. Vertex count only selects candidates.
+  // The bytes include bone weights, roles, UVs and normals.
   const auto [first, last] = m_geometry.equal_range(mesh->vertex_count());
   for (auto it = first; it != last; ++it) {
     const auto& candidate = it->second;
-    if (candidate.lod != lod || candidate.attachment != attachment ||
-        candidate.mesh->index_count() != mesh->index_count()) {
+    if (candidate.attachment != attachment) {
       continue;
     }
-    if ((mesh->vertex_count() == 0U ||
+    if (candidate.mesh == mesh) {
+      return mesh;
+    }
+    if (candidate.mesh->levels() == mesh->levels() &&
+        candidate.mesh->get_indices() == mesh->get_indices() &&
+        (mesh->vertex_count() == 0U ||
          std::memcmp(mesh->get_vertices().data(),
                      candidate.mesh->get_vertices().data(),
-                     mesh->vertex_count() * sizeof(RiggedVertex)) == 0) &&
-        mesh->get_indices() == candidate.mesh->get_indices()) {
+                     mesh->vertex_count() * sizeof(RiggedVertex)) == 0)) {
       return candidate.mesh;
     }
   }
-  m_geometry.emplace(mesh->vertex_count(), Geometry{mesh, lod, attachment});
+  m_geometry.emplace(mesh->vertex_count(), Geometry{mesh, attachment});
   return mesh;
 }
 
-auto RiggedMeshCache::reduced_copies(const std::shared_ptr<RiggedMesh>& mesh,
-                                     Render::Creature::CreatureLOD lod)
-    -> const ReducedMeshes& {
-  auto [it, inserted] = m_reduced_meshes.try_emplace(mesh->id());
-  if (inserted) {
-    // Preload every range. Changing quality or crossing a threshold during
-    // combat must not run mesh simplification on a playable frame.
-    it->second = build_reduced_meshes(*mesh, lod);
+void RiggedMeshCache::for_each_named_mesh(const NamedMeshVisitor& visit) const {
+  for (const auto& [name, named] : m_named_meshes) {
+    if (const auto mesh = named.mesh.lock()) {
+      visit(name, *mesh, named.skin_species_id);
+    }
   }
-  return it->second;
+}
+
+void RiggedMeshCache::for_each_entry(const EntryVisitor& visit) const {
+  for (const auto& [key, entry] : m_entries) {
+    visit(key, entry);
+  }
 }
 
 namespace {
@@ -351,11 +335,6 @@ void RiggedMeshCache::recount_residency() {
   std::uint64_t attachments = 0;
   for (const auto& [_, geometry] : m_geometry) {
     (geometry.attachment ? attachments : base) += mesh_bytes(*geometry.mesh);
-  }
-  for (const auto& [_, reduced] : m_reduced_meshes) {
-    for (const auto& copy : reduced.copies) {
-      base += copy ? mesh_bytes(*copy) : 0U;
-    }
   }
   std::uint64_t atlases = 0;
   for (const auto& [_, atlas] : m_skin_atlases) {
@@ -431,9 +410,8 @@ auto RiggedMeshCache::evict_unused_over_budget() -> std::uint64_t {
     };
     std::erase_if(m_base_meshes, expired);
     std::erase_if(m_attachment_meshes, expired);
-
-    std::erase_if(m_reduced_meshes,
-                  [](const auto& item) { return item.second.unreferenced(); });
+    std::erase_if(m_named_meshes,
+                  [](const auto& item) { return item.second.mesh.expired(); });
     recount_residency();
   }
 
@@ -495,13 +473,6 @@ void RiggedMeshCache::for_each_mesh(
   for (const auto& [_, geometry] : m_geometry) {
     if (geometry.mesh->index_count() != 0U) {
       visit(*geometry.mesh);
-    }
-  }
-  for (const auto& [_, reduced] : m_reduced_meshes) {
-    for (const auto& copy : reduced.copies) {
-      if (copy) {
-        visit(*copy);
-      }
     }
   }
 }

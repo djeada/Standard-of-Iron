@@ -230,6 +230,48 @@ TEST_F(CommanderComboTest, GroundRouteIsPaidForByHitsAndEndsAfterTheFinisher) {
   EXPECT_EQ(commander->combo_step, 0);
 }
 
+TEST_F(CommanderComboTest, ABlowCatchesInTheBodyAndStillEndsOnTime) {
+  constexpr float k_tick = 1.0F / 60.0F;
+  struct Swing {
+    int held{0};
+    int recovered_at{0};
+    int ended_at{0};
+  };
+  auto const swing = [&](Entity& striker, EntityID target) {
+    auto const blow =
+        Actions::CombatActionService::request_attack(world,
+                                                     {.attacker_id = striker.get_id(),
+                                                      .target_hint_id = target,
+                                                      .intent_type = Intent::Light});
+    auto const* action = striker.get_component<Action>();
+    auto const& definition = *Actions::find_combat_action_definition(blow.action_id);
+    float const recovery = Actions::action_timing(definition).recovery;
+    Swing seen;
+    for (int tick = 1; action->action_running && tick < 160; ++tick) {
+      float const before = action->normalized_action_time;
+      Combat::process_authored_combat_action(
+          &world, striker, striker.get_component<CombatStateComponent>(), k_tick);
+      float const moved =
+          (action->normalized_action_time - before) * action->action_duration / k_tick;
+      EXPECT_GT(moved, 0.0F) << "the blade never backs out of the cut";
+      if (action->normalized_action_time < recovery) {
+        seen.held += moved < 0.25F ? 1 : 0;
+        seen.recovered_at = tick + 1;
+      }
+      seen.ended_at = tick;
+    }
+    return seen;
+  };
+  auto const* enemy = fighter(2, 0.0F, 0.0F);
+  auto const landed = swing(*hero(1, 1.0F), enemy->get_id());
+  auto const missed = swing(*hero(1, -20.0F), 0U);
+  EXPECT_GE(landed.held, 2) << "a blow that lands has to be felt";
+  EXPECT_EQ(missed.held, 0);
+  EXPECT_EQ(landed.recovered_at, missed.recovered_at)
+      << "the next press opens at the same moment, hit or miss";
+  EXPECT_EQ(landed.ended_at, missed.ended_at);
+}
+
 TEST_F(CommanderComboTest, EarnedSweepCutsThroughTheRanksAndRefundsOnlyOnce) {
   auto* player = hero(1, 1.0F, Type::RomanVeteranConsul);
   auto* stamina = player->add_component<StaminaComponent>();
@@ -410,12 +452,13 @@ TEST_F(CommanderComboTest,
   auto* fx = hero_ai->get_component<CommanderSignaturePresentationComponent>();
   ASSERT_NE(fx, nullptr);
   ASSERT_FALSE(fx->entries.empty());
-  EXPECT_EQ(fx->entries.back().combo_step, 1);
   EXPECT_EQ(fx->entries.back().form, CommanderSignatureForm::Sweep);
+  float const as_it_landed = fx->entries.back().intensity;
   Combat::begin_rts_melee_action(world, hero_ai, front, 70);
   EXPECT_EQ(static_cast<Id>(action->combat_action_id), Id::RpgSwordFinisher);
   EXPECT_EQ(commander->combo_step, 2);
-  EXPECT_EQ(fx->entries.back().combo_step, 1);
+  EXPECT_FLOAT_EQ(fx->entries.back().intensity, as_it_landed)
+      << "a new link must not recolour the burst of the one before it";
 }
 
 TEST_F(CommanderComboTest, ADefendedContactCannotDetonateOrEarnTheNextStep) {
@@ -442,7 +485,6 @@ TEST_F(CommanderComboTest, ADefendedContactCannotDetonateOrEarnTheNextStep) {
     Actions::commit_commander_blow(*enemy, {.id = sweep->id, .step = 2}, *sweep);
     Combat::land_weapon_contact(world,
                                 *rival,
-                                nullptr,
                                 *action,
                                 *sweep,
                                 {.attacker_id = rival->get_id(),

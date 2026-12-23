@@ -27,7 +27,7 @@ applications — it is the untrusted files the game will happily read:
 - **Map, mission and campaign JSON** — the same, for content a player may have
   downloaded from someone else.
 - **Assets** loaded from `assets/` next to the binary, including the baked
-  creature formats (`.bpat`, `.bpsm`, `.bprm`) and Ogg Vorbis audio.
+  creature formats (`.bpat`, `.bprm`) and Ogg Vorbis audio.
 - **The packaged releases themselves** — a package that ships something it
   should not, or a build pipeline that could be induced to.
 

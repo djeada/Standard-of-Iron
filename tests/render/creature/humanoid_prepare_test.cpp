@@ -72,6 +72,7 @@
 #include "render/creature/humanoid/runtime/unit_layout_spacing.h"
 #include "render/creature/humanoid_clip_ids.h"
 #include "render/creature/pipeline/corpse_sink.h"
+#include "render/creature/pipeline/creature_asset.h"
 #include "render/creature/pipeline/creature_pipeline.h"
 #include "render/creature/pipeline/creature_render_state.h"
 #include "render/creature/pipeline/humanoid_animation_selection.h"
@@ -135,6 +136,9 @@ auto test_runtime(std::uint32_t frame_index)
 class CountingSubmitter : public Render::GL::ISubmitter {
 public:
   int rigged_calls{0};
+  // Those that wear or carry something, and what.
+  int dressed_calls{0};
+  std::vector<const Render::GL::RiggedMesh*> worn_meshes;
   int meshes{0};
   std::vector<std::uint32_t> role_color_counts;
   std::vector<const Render::GL::RiggedMesh*> rigged_meshes;
@@ -153,6 +157,10 @@ public:
   }
   void rigged(const Render::GL::RiggedCreatureCmd& cmd) override {
     ++rigged_calls;
+    if (cmd.worn != nullptr) {
+      ++dressed_calls;
+      worn_meshes.push_back(cmd.worn);
+    }
     role_color_counts.push_back(cmd.role_color_count);
     rigged_meshes.push_back(cmd.mesh);
     rigged_world_y.push_back(cmd.world.column(3).y());
@@ -674,13 +682,7 @@ auto render_builder_unique_tool_mesh_count(
   renderer(ctx, sink);
   EXPECT_GT(sink.rigged_calls, 0);
 
-  std::unordered_set<const Render::GL::RiggedMesh*> unique_meshes;
-  for (auto const* mesh : sink.rigged_meshes) {
-    if (mesh != nullptr) {
-      unique_meshes.insert(mesh);
-    }
-  }
-  return unique_meshes.size();
+  return std::unordered_set(sink.worn_meshes.begin(), sink.worn_meshes.end()).size();
 }
 
 auto render_civilian_submission_count(const char* renderer_id,
@@ -914,15 +916,15 @@ public:
   }
 };
 
-class SnapshotPrewarmRenderer : public Render::GL::HumanoidRendererBase {
+class ModelPrewarmRenderer : public Render::GL::HumanoidRendererBase {
 public:
-  SnapshotPrewarmRenderer()
+  ModelPrewarmRenderer()
       : Render::GL::HumanoidRendererBase(make_visual_spec()) {}
 
   static auto make_visual_spec() -> Render::Creature::Pipeline::UnitVisualSpec {
     Render::Creature::Pipeline::UnitVisualSpec s{};
     s.kind = Render::Creature::Pipeline::CreatureKind::Humanoid;
-    s.debug_name = "tests/snapshot_prewarm_renderer";
+    s.debug_name = "tests/model_prewarm_renderer";
     s.archetype_id = Render::Creature::ArchetypeRegistry::k_humanoid_base;
     return s;
   }
@@ -977,8 +979,8 @@ TEST(HumanoidPrepare, MainRowStillSubmitsOneRiggedCall) {
   EXPECT_GT(sink.rigged_calls + sink.meshes, 0);
 }
 
-TEST(HumanoidPrepare, TemplatePrewarmRenderWarmsSnapshotCache) {
-  SnapshotPrewarmRenderer const renderer;
+TEST(HumanoidPrepare, TemplatePrewarmRenderWarmsTheModelCache) {
+  ModelPrewarmRenderer const renderer;
   Engine::Core::StandaloneEntity entity_scratch(1);
   Engine::Core::Entity& entity = entity_scratch.entity();
   auto* unit = entity.add_component<Engine::Core::UnitComponent>();
@@ -991,7 +993,7 @@ TEST(HumanoidPrepare, TemplatePrewarmRenderWarmsSnapshotCache) {
   transform->rotation = {0.0F, 0.0F, 0.0F};
   transform->scale = {1.0F, 1.0F, 1.0F};
   auto* renderable = entity.add_component<Engine::Core::RenderableComponent>();
-  renderable->renderer_id = "tests/snapshot_prewarm_renderer";
+  renderable->renderer_id = "tests/model_prewarm_renderer";
   renderable->visible = true;
 
   Render::GL::DrawContext ctx{};
@@ -1003,11 +1005,11 @@ TEST(HumanoidPrepare, TemplatePrewarmRenderWarmsSnapshotCache) {
   ctx.forced_humanoid_lod = Render::Creature::CreatureLOD::Minimal;
 
   Render::GL::TemplateRecorder recorder;
-  recorder.snapshot_mesh_cache().clear();
+  recorder.rigged_mesh_cache().clear();
   Render::Creature::RuntimeBakeAllowScope const allow_prewarm_bakes;
   renderer.render(ctx, recorder);
 
-  EXPECT_GT(recorder.snapshot_mesh_cache().size(), 0U);
+  EXPECT_GT(recorder.rigged_mesh_cache().size(), 0U);
   EXPECT_TRUE(recorder.commands().empty());
 }
 
@@ -2383,13 +2385,13 @@ TEST(AnimationCoreActionManifest, AuthoredCombatPhasePreservesPhysicalMeleeLock)
   EXPECT_TRUE(sample.is_in_melee_lock);
 }
 
-TEST(AnimationCoreActionManifest, HitReactionUsesSquaredRecoilEnvelope) {
+TEST(AnimationCoreActionManifest, AHitKeepsItsStrengthAndDirectionWhileItIsPlayed) {
   auto const sample = Animation::resolve_humanoid_action_sample({
       .hit_reaction =
           {
               .active = true,
-              .reaction_time = 0.25F,
-              .reaction_duration = 1.0F,
+              .reaction_time = 0.075F,
+              .reaction_duration = 0.30F,
               .intensity = 2.0F,
               .knockback_x = 4.0F,
               .knockback_z = -2.0F,
@@ -2397,9 +2399,29 @@ TEST(AnimationCoreActionManifest, HitReactionUsesSquaredRecoilEnvelope) {
   });
 
   EXPECT_TRUE(sample.is_hit_reacting);
-  EXPECT_FLOAT_EQ(sample.hit_reaction_intensity, 1.5F);
-  EXPECT_FLOAT_EQ(sample.hit_recoil_x, 2.25F);
-  EXPECT_FLOAT_EQ(sample.hit_recoil_z, -1.125F);
+  EXPECT_FLOAT_EQ(sample.hit_reaction_progress, 0.25F);
+  EXPECT_FLOAT_EQ(sample.hit_reaction_intensity, 2.0F);
+  EXPECT_FLOAT_EQ(sample.hit_recoil_x, 4.0F);
+  EXPECT_FLOAT_EQ(sample.hit_recoil_z, -2.0F);
+}
+
+TEST(AnimationCoreActionManifest, ALongStaggerIsAsSuddenAsAShortOne) {
+  using Kind = Animation::HitReactionKind;
+  float const natural = Animation::hit_reaction_duration(Kind::Stagger);
+  float const peak = Animation::impact_peak(Kind::Stagger);
+  for (float const lasting : {natural, 1.0F, 1.6F}) {
+    EXPECT_NEAR(Animation::reaction_phase(Kind::Stagger, peak * natural, lasting),
+                peak,
+                1.0e-5F);
+    EXPECT_NEAR(
+        Animation::reaction_phase(Kind::Stagger, lasting, lasting), 1.0F, 1.0e-5F);
+    float previous = 0.0F;
+    for (float seconds = 0.0F; seconds < lasting; seconds += 1.0F / 60.0F) {
+      float const phase = Animation::reaction_phase(Kind::Stagger, seconds, lasting);
+      EXPECT_GE(phase, previous);
+      previous = phase;
+    }
+  }
 }
 
 TEST(AnimationCoreActionManifest, RangedProjectileAttackCanBecomeCast) {
@@ -2433,30 +2455,6 @@ TEST(AnimationCoreActionManifest, RangedProjectileAttackCanBecomeCast) {
                .kind = Animation::CastVisualKind::Fireball},
   });
   EXPECT_FALSE(melee.is_casting);
-}
-
-TEST(AnimationCoreActionManifest,
-     CommanderJumpPoseClampsPhaseAndFollowsHeightBelowTakeOff) {
-  auto const missing = Animation::resolve_humanoid_commander_jump_pose({
-      .has_commander = false,
-      .active = true,
-      .phase = 0.5F,
-      .height_offset = 2.0F,
-  });
-  EXPECT_FALSE(missing.active);
-  EXPECT_FLOAT_EQ(missing.phase, 0.0F);
-  EXPECT_FLOAT_EQ(missing.height_offset, 0.0F);
-
-  auto const active = Animation::resolve_humanoid_commander_jump_pose({
-      .has_commander = true,
-      .active = true,
-      .phase = 1.4F,
-      .height_offset = -0.25F,
-  });
-  EXPECT_TRUE(active.active);
-  EXPECT_FLOAT_EQ(active.phase, 1.0F);
-  EXPECT_FLOAT_EQ(active.height_offset, -0.25F)
-      << "a jump off a ledge lands below where it started";
 }
 
 TEST(AnimationCoreActionManifest, CommanderFlagRallyPoseOwnsPlantPhase) {
@@ -2603,59 +2601,6 @@ TEST(AnimationCoreMicroVariationManifest, RangedReloadOffsetsReloadSide) {
   EXPECT_FLOAT_EQ(variation.shoulder_delay, -0.012F);
   EXPECT_FLOAT_EQ(variation.wrist_angle, -0.010F);
   EXPECT_FLOAT_EQ(variation.foot_adjust, -0.012F);
-}
-
-TEST(AnimationCoreMicroVariationManifest, HitReactionTransformDisablesBelowThreshold) {
-  auto sample = Animation::resolve_humanoid_hit_reaction_transform({
-      .active = false,
-      .intensity = 1.0F,
-      .recoil_x = 0.5F,
-      .recoil_z = -0.25F,
-      .inst_seed = 17U,
-  });
-
-  EXPECT_FALSE(sample.active);
-  EXPECT_FLOAT_EQ(sample.recoil_x, 0.0F);
-  EXPECT_FLOAT_EQ(sample.recoil_z, 0.0F);
-  EXPECT_FLOAT_EQ(sample.squash, 0.0F);
-  EXPECT_FLOAT_EQ(sample.tilt_degrees, 0.0F);
-
-  sample = Animation::resolve_humanoid_hit_reaction_transform({
-      .active = true,
-      .intensity = 0.01F,
-      .recoil_x = 0.5F,
-      .recoil_z = -0.25F,
-      .inst_seed = 17U,
-  });
-
-  EXPECT_FALSE(sample.active);
-  EXPECT_FLOAT_EQ(sample.recoil_x, 0.0F);
-  EXPECT_FLOAT_EQ(sample.recoil_z, 0.0F);
-  EXPECT_FLOAT_EQ(sample.squash, 0.0F);
-  EXPECT_FLOAT_EQ(sample.tilt_degrees, 0.0F);
-}
-
-TEST(AnimationCoreMicroVariationManifest,
-     HitReactionTransformOwnsRecoilSquashAndTiltPolicy) {
-  std::uint32_t constexpr seed = 0x12345678U;
-  float const desync =
-      0.7F +
-      0.6F * static_cast<float>(((seed ^ 0x68F2A3B1U) * 2654435761U) >> 24U & 0xFFU) /
-          255.0F;
-
-  auto const sample = Animation::resolve_humanoid_hit_reaction_transform({
-      .active = true,
-      .intensity = 2.25F,
-      .recoil_x = 0.4F,
-      .recoil_z = -0.2F,
-      .inst_seed = seed,
-  });
-
-  EXPECT_TRUE(sample.active);
-  EXPECT_NEAR(sample.recoil_x, 0.4F * 1.6F * desync, 1.0e-6F);
-  EXPECT_NEAR(sample.recoil_z, -0.2F * 1.6F * desync, 1.0e-6F);
-  EXPECT_NEAR(sample.squash, 1.5F * 0.05F * desync, 1.0e-6F);
-  EXPECT_NEAR(sample.tilt_degrees, 1.5F * 9.0F * desync, 1.0e-6F);
 }
 
 TEST(AnimationCoreGuardManifest, ShieldlessAndUnknownFamiliesResolveNone) {
@@ -3929,24 +3874,8 @@ TEST(AnimationCoreAmbientPoseManifest, BlinksAreStaggeredAndIndependentOfPlaybac
   }
 }
 
-TEST(AnimationCoreAmbientPoseManifest, SelectionPrioritizesCommanderOverrides) {
-  auto const jump = Animation::resolve_humanoid_ambient_selection({
-      .jump_active = true,
-      .jump_phase = 1.40F,
-      .flag_rally_active = true,
-      .flag_rally_phase = 0.25F,
-      .attacking = true,
-      .seed = 0U,
-      .idle_duration = 5.40F,
-  });
-  EXPECT_TRUE(jump.sample.active);
-  EXPECT_EQ(jump.sample.type, Animation::HumanoidAmbientIdle::Jump);
-  EXPECT_FLOAT_EQ(jump.sample.phase, 1.0F);
-
-  EXPECT_FLOAT_EQ(jump.sample.blend, 1.0F);
-
+TEST(AnimationCoreAmbientPoseManifest, PlantingTheFlagComesBeforeAnyIdle) {
   auto const rally = Animation::resolve_humanoid_ambient_selection({
-      .jump_active = false,
       .flag_rally_active = true,
       .flag_rally_phase = -0.25F,
       .attacking = true,
@@ -4632,23 +4561,6 @@ TEST(AnimationCoreLocomotionManifest, LocomotionVariationOwnsWalkAndRunTuning) {
   EXPECT_FLOAT_EQ(run.posture_slump, 0.16F);
 }
 
-TEST(AnimationCoreLocomotionManifest, LocomotionActionOverrideFreezesJumpingCommander) {
-  auto const inactive = Animation::resolve_humanoid_locomotion_action_override({
-      .commander_jump_active = false,
-  });
-  EXPECT_FALSE(inactive.active);
-
-  auto const jump = Animation::resolve_humanoid_locomotion_action_override({
-      .commander_jump_active = true,
-  });
-  EXPECT_TRUE(jump.active);
-  EXPECT_EQ(jump.state, Animation::HumanoidMotionState::Idle);
-  EXPECT_FLOAT_EQ(jump.move_speed, 0.0F);
-  EXPECT_FLOAT_EQ(jump.normalized_speed, 0.0F);
-  EXPECT_FALSE(jump.has_target);
-  EXPECT_TRUE(jump.airborne);
-}
-
 namespace {
 
 auto step_locomotion(Animation::HumanoidLocomotionInputs inputs,
@@ -4787,8 +4699,9 @@ auto walk_one_cycle(float travel_alignment, float lateral_share) -> FootTrack {
       min_z = std::min(min_z, foot.z);
       max_z = std::max(max_z, foot.z);
     }
-    track.closest_approach =
-        std::min(track.closest_approach, result.foot_r.x - result.foot_l.x);
+    track.closest_approach = std::min(track.closest_approach,
+                                      std::hypot(result.foot_r.x - result.foot_l.x,
+                                                 result.foot_r.z - result.foot_l.z));
   }
   track.x_span = max_x - min_x;
   track.z_span = max_z - min_z;
@@ -4810,14 +4723,14 @@ TEST(AnimationCoreLocomotionManifest, SideTravelStepsSidewaysInsteadOfForwards) 
       << " m";
 }
 
-TEST(AnimationCoreLocomotionManifest, SideSteppingFeetDoNotCross) {
+TEST(AnimationCoreLocomotionManifest, SideSteppingFeetPassOnTracksOfTheirOwn) {
   auto const sideways = walk_one_cycle(0.0F, 1.0F);
   auto const other_way = walk_one_cycle(0.0F, -1.0F);
 
-  EXPECT_GT(sideways.closest_approach, 0.0F)
+  EXPECT_GT(sideways.closest_approach, 0.07F)
       << "the swinging foot passed through the planted one, closest approach "
       << sideways.closest_approach << " m";
-  EXPECT_GT(other_way.closest_approach, 0.0F)
+  EXPECT_GT(other_way.closest_approach, 0.07F)
       << "the swinging foot passed through the planted one, closest approach "
       << other_way.closest_approach << " m";
 }
@@ -4892,7 +4805,9 @@ TEST(AnimationCoreLocomotionManifest, RunSampleIsDeterministic) {
 namespace {
 
 auto walk_pose_inputs() -> Animation::HumanoidLocomotionPoseInputs {
+  using HP = Render::GL::HumanProportions;
   Animation::HumanoidLocomotionPoseInputs inputs{};
+  inputs.hip_lateral_offset = HP::HIP_LATERAL_OFFSET;
   inputs.state = Animation::HumanoidMotionState::Walk;
   inputs.normalized_speed = 1.0F;
   inputs.locomotion_blend = 1.0F;
@@ -4917,6 +4832,37 @@ auto run_pose_inputs() -> Animation::HumanoidLocomotionPoseInputs {
       inputs.reference_run_speed *
       Animation::humanoid_run_cycle_time_for_speed(inputs.reference_run_speed);
   return inputs;
+}
+
+// The gaits the game bakes, on legs of their real length.
+auto gaits_on_real_legs() -> std::vector<Animation::HumanoidLocomotionPoseInputs> {
+  using HP = Render::GL::HumanProportions;
+  auto const body = Animation::resolve_humanoid_base_pose({
+      .proportions = {.chest_y = HP::CHEST_Y,
+                      .ground_y = HP::GROUND_Y,
+                      .head_center_y = HP::HEAD_CENTER_Y,
+                      .head_radius = HP::HEAD_RADIUS,
+                      .neck_base_y = HP::NECK_BASE_Y,
+                      .shoulder_y = HP::SHOULDER_Y,
+                      .shoulder_width = HP::SHOULDER_WIDTH,
+                      .waist_y = HP::WAIST_Y,
+                      .foot_y_offset_default = HP::FOOT_Y_OFFSET_DEFAULT},
+  });
+  std::vector<Animation::HumanoidLocomotionPoseInputs> gaits;
+  for (auto inputs : {walk_pose_inputs(), run_pose_inputs()}) {
+    inputs.base_foot_l = body.foot_l;
+    inputs.base_foot_r = body.foot_r;
+    inputs.foot_y_offset = body.foot_y_offset;
+    inputs.pelvis_y = body.pelvis.y;
+    inputs.hip_vertical_offset = HP::HIP_VERTICAL_OFFSET;
+    inputs.leg_length = HP::UPPER_LEG_LEN + HP::LOWER_LEG_LEN;
+    for (float const lateral : {0.0F, -1.0F, 1.0F}) {
+      inputs.travel_lateral = lateral;
+      inputs.travel_alignment = 1.0F - std::abs(lateral);
+      gaits.push_back(inputs);
+    }
+  }
+  return gaits;
 }
 
 auto foot_z_samples(Animation::HumanoidLocomotionPoseInputs inputs,
@@ -4949,6 +4895,53 @@ TEST(AnimationCoreLocomotionManifest, PlantedSolesStayInPlaceAsHipsShift) {
                       Animation::humanoid_foot_contact_lift(sample.foot_pitch_l),
                   inputs.foot_y_offset,
                   1.e-4F);
+    }
+  }
+}
+
+TEST(AnimationCoreLocomotionManifest, HipsRideASmoothWaveAndCarryTheTrunkWithThem) {
+  constexpr int k_steps = 256;
+  for (auto inputs : gaits_on_real_legs()) {
+    bool const run = inputs.state == Animation::HumanoidMotionState::Run;
+    std::vector<float> hips;
+    for (int step = 0; step < k_steps; ++step) {
+      SCOPED_TRACE(::testing::Message() << (run ? "run" : "walk") << " sideways "
+                                        << inputs.travel_lateral << " step " << step);
+      inputs.cycle_phase = static_cast<float>(step) / static_cast<float>(k_steps);
+      auto const pose = Animation::resolve_humanoid_locomotion_pose(inputs);
+      hips.push_back(pose.pelvis_delta.y);
+      EXPECT_FLOAT_EQ(pose.neck_delta.y, pose.pelvis_delta.y) << "his spine stretches";
+      EXPECT_FLOAT_EQ(pose.head_delta.y, pose.pelvis_delta.y) << "his neck stretches";
+      EXPECT_NEAR(pose.shoulder_l_delta.y, pose.pelvis_delta.y, 0.02F);
+      EXPECT_NEAR(pose.shoulder_r_delta.y, pose.pelvis_delta.y, 0.02F);
+    }
+    auto const [lowest, highest] = std::minmax_element(hips.begin(), hips.end());
+    float const bob = *highest - *lowest;
+    EXPECT_GT(bob, run ? 0.06F : 0.03F);
+    EXPECT_LT(bob, run ? 0.10F : 0.055F);
+    for (int step = 0; step < k_steps; ++step) {
+      auto const next = static_cast<std::size_t>((step + 1) % k_steps);
+      EXPECT_LT(std::abs(hips[next] - hips[static_cast<std::size_t>(step)]),
+                bob * 6.6F / static_cast<float>(k_steps))
+          << "the hips jolt at step " << step << (run ? " of the run" : " of the walk");
+    }
+  }
+}
+
+TEST(AnimationCoreLocomotionManifest, LegsReachTheirGroundInEveryDirection) {
+  for (auto inputs : gaits_on_real_legs()) {
+    bool const run = inputs.state == Animation::HumanoidMotionState::Run;
+    // Up to the moment the heel has left the ground for good.
+    float const loaded = (run ? 0.32F : 0.60F) * 0.75F;
+    for (int step = 0; step <= 48; ++step) {
+      inputs.cycle_phase = loaded * static_cast<float>(step) / 48.0F;
+      auto const pose = Animation::resolve_humanoid_locomotion_pose(inputs);
+      EXPECT_NEAR(pose.foot_l.y -
+                      Animation::humanoid_foot_contact_lift(pose.foot_pitch_l),
+                  inputs.foot_y_offset,
+                  0.010F)
+          << (run ? "run" : "walk") << " sideways " << inputs.travel_lateral
+          << ": the planted foot hangs in the air at phase " << inputs.cycle_phase;
     }
   }
 }
@@ -5335,6 +5328,32 @@ TEST(AnimationCoreLocomotionManifest, GaitKeepsCyclingWhileTheStrideBlendsOut) {
 
   EXPECT_NEAR(advanced, (6.0F / 60.0F) / walking.cycle_time, 0.02F);
   EXPECT_LT(previous.locomotion_blend, walking.locomotion_blend);
+}
+
+TEST(HumanoidBake, NoClipStretchesTheNeckOrTheSpine) {
+  using Bone = Render::Humanoid::HumanoidBone;
+  auto const at = [](auto const& palette, Bone bone) {
+    return palette[static_cast<std::size_t>(bone)].column(3).toVector3D();
+  };
+  auto const bind = Render::Humanoid::humanoid_bind_palette();
+  float const neck = (at(bind, Bone::Head) - at(bind, Bone::Neck)).length();
+  float const spine = (at(bind, Bone::Neck) - at(bind, Bone::Pelvis)).length();
+  std::vector<QMatrix4x4> palette;
+  for (auto const profile : Render::Humanoid::humanoid_bake_profiles()) {
+    auto const& recipe = Render::Humanoid::humanoid_bake_recipe(profile);
+    for (std::size_t i = 0; i < recipe.clips.size(); ++i) {
+      for (std::uint32_t frame = 0; frame < recipe.clips[i].frame_count; ++frame) {
+        palette.clear();
+        recipe.bake_clip_frame(i, frame, palette, nullptr);
+        SCOPED_TRACE(::testing::Message() << recipe.clips[i].name << " frame " << frame
+                                          << " profile " << static_cast<int>(profile));
+        ASSERT_NEAR(
+            (at(palette, Bone::Head) - at(palette, Bone::Neck)).length(), neck, 0.001F);
+        ASSERT_LT((at(palette, Bone::Neck) - at(palette, Bone::Pelvis)).length(),
+                  spine * 1.031F);
+      }
+    }
+  }
 }
 
 namespace {
@@ -6630,6 +6649,71 @@ TEST(HumanoidPrepare, TracedBlowKeepsItsHandPathWhileTheFeetStep) {
   }
 }
 
+// Walking used to win over everything his arms did: a player who struck a man on the
+// move saw nothing of it, and his own guard only came up once he stood still.
+TEST(HumanoidPrepare, UnderAPlayersHandTheArmsDoWalkingWhatTheyDoStanding) {
+  using Render::Creature::MovementAnimationState;
+  using Render::Creature::PlaybackLayerMode;
+  using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
+  using Render::GL::AnimationInputs;
+
+  Render::Creature::Pipeline::UnitVisualSpec spec{};
+  spec.kind = Render::Creature::Pipeline::CreatureKind::Humanoid;
+  spec.debug_name = "tests/arms_and_feet_apart";
+  spec.archetype_id = Render::Creature::ArchetypeRegistry::k_humanoid_base;
+  spec.creature_asset_id = Render::Creature::Pipeline::k_humanoid_sword_asset;
+
+  auto const drawn = [&](MovementAnimationState feet, void (*does)(AnimationInputs&)) {
+    Render::GL::HumanoidAnimationContext anim{};
+    anim.inputs.movement_state = feet;
+    anim.inputs.visual_movement.facing_independent_of_travel = true;
+    bool const goes = Render::Creature::is_moving_animation(feet);
+    anim.gait.locomotion_presence = goes ? 1.0F : 0.0F;
+    anim.gait.run_presence = Render::Creature::is_running_animation(feet) ? 1.0F : 0.0F;
+    anim.gait.cycle_phase = 0.21F;
+    does(anim.inputs);
+    return resolve_humanoid_animation_selection(spec, anim, 29U);
+  };
+  auto const guards = [](AnimationInputs& in) {
+    in.is_guarding = true;
+    in.guard_pose_progress = 1.0F;
+  };
+  auto const is_struck = [](AnimationInputs& in) {
+    in.is_hit_reacting = true;
+    in.hit_reaction_kind = Engine::Core::HitReactionKind::Flinch;
+    in.hit_reaction_progress = 0.3F;
+    in.hit_reaction_intensity = 1.0F;
+  };
+  auto const dodges = [](AnimationInputs& in) {
+    in.is_hit_reacting = true;
+    in.hit_reaction_kind = Engine::Core::HitReactionKind::Evade;
+    in.hit_reaction_progress = 0.3F;
+    in.hit_reaction_intensity = 1.0F;
+  };
+  auto const is_ready = [](AnimationInputs& in) {
+    in.in_direct_fight = true;
+  };
+
+  auto const walk = MovementAnimationState::Walk;
+  auto const idle = drawn(MovementAnimationState::Idle, [](AnimationInputs&) {});
+  for (auto const does : {+guards, +is_struck, +is_ready}) {
+    auto const standing = drawn(MovementAnimationState::Idle, does);
+    auto const walking = drawn(walk, does);
+    EXPECT_NE(standing.clip_id, idle.clip_id);
+    EXPECT_EQ(walking.clip_id, standing.clip_id);
+    EXPECT_FLOAT_EQ(walking.phase, standing.phase);
+    ASSERT_TRUE(walking.upper_body_overlay.active());
+    EXPECT_EQ(walking.upper_body_overlay.mode, PlaybackLayerMode::LegsOverlay);
+    EXPECT_FLOAT_EQ(walking.upper_body_overlay.phase, 0.21F);
+  }
+  auto const stepping_aside = drawn(walk, dodges);
+  EXPECT_NE(stepping_aside.upper_body_overlay.mode, PlaybackLayerMode::LegsOverlay)
+      << "a dodge takes the legs along";
+  EXPECT_EQ(drawn(MovementAnimationState::Run, is_ready).clip_id,
+            drawn(MovementAnimationState::Run, [](AnimationInputs&) {}).clip_id)
+      << "a man who runs swings his arms";
+}
+
 TEST(HumanoidPrepare, BothDefensiveDoctrinesUseBakedUpperBodyPosesWhileWalking) {
   using Render::Creature::ArchetypeRegistry;
   using Render::Creature::PlaybackLayerMode;
@@ -7157,6 +7241,8 @@ auto measure_motion(const std::vector<QMatrix4x4>& track,
                     float dt) -> MotionMeasurements {
 
   constexpr float k_turn_floor = 0.01F;
+  // A breath moves him by less than this from one picture to the next.
+  constexpr float k_step_floor = 0.003F;
   MotionMeasurements result;
   std::vector<int> reversals;
   for (std::size_t i = 1; i < track.size(); ++i) {
@@ -7180,7 +7266,7 @@ auto measure_motion(const std::vector<QMatrix4x4>& track,
         track[i - 1].column(3).toVector3D() - track[i - 2].column(3).toVector3D();
 
     bool reverses =
-        step.length() > 0.001F && previous_step.length() > 0.001F &&
+        step.length() > k_step_floor && previous_step.length() > k_step_floor &&
         QVector3D::dotProduct(step.normalized(), previous_step.normalized()) < -0.5F;
     for (int axis = 0; axis < 3; ++axis) {
       auto const direction = track[i].column(axis).toVector3D().normalized();
@@ -7286,6 +7372,63 @@ TEST(HumanoidMotionQuality, WholeBodyTurnKeepsItsDirectionAcrossTheCrossfade) {
     previous = axis;
   }
   EXPECT_NEAR(turned, 360.0F, 12.0F);
+}
+
+TEST(HumanoidMotionQuality, ABlowShowsInTheTrunkAtOnceAndLeavesTheFootHeStandsOn) {
+  using Bone = Render::Humanoid::HumanoidBone;
+  ScopedFlatTerrain const terrain(0.0F);
+  Engine::Core::StandaloneEntity scratch(881U);
+  auto& entity = scratch.entity();
+  auto* unit = entity.add_component<Engine::Core::UnitComponent>(100, 100, 1, 12);
+  unit->spawn_type = Game::Units::SpawnType::Swordsman;
+  unit->render_individuals_per_unit_override = 1;
+  entity.add_component<Engine::Core::TransformComponent>();
+  Render::GL::DrawContext ctx{};
+  ctx.entity = &entity;
+  ctx.allow_template_cache = false;
+  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+  Render::GL::HumanoidRendererBase const owner;
+  Render::Creature::Pipeline::CreaturePipeline const pipeline;
+
+  constexpr int k_struck_at = 30;
+  std::vector<std::vector<QMatrix4x4>> frames;
+  for (int frame = 0; frame <= k_struck_at + 40; ++frame) {
+    Render::GL::AnimationInputs anim{};
+    anim.time = static_cast<float>(frame) / 60.0F;
+    anim.simulation_owns_root_motion = true;
+    anim.is_in_melee_lock = true;
+    float const since = static_cast<float>(frame - k_struck_at) / 60.0F;
+    anim.is_hit_reacting = since >= 0.0F && since < 0.3F;
+    anim.hit_reaction_progress = std::clamp(since / 0.3F, 0.0F, 1.0F);
+    anim.hit_reaction_intensity = 1.0F;
+    anim.hit_recoil_z = -0.2F;
+    Render::Humanoid::HumanoidPreparation prep;
+    Render::Humanoid::prepare_humanoid_instances(
+        owner, ctx, anim, test_runtime(static_cast<std::uint32_t>(frame)), prep);
+    ASSERT_FALSE(prep.bodies.requests().empty());
+    MotionProbeSubmitter sink;
+    pipeline.submit_requests(prep.bodies.requests().first(1), sink);
+    ASSERT_EQ(sink.bones.size(), Render::Humanoid::k_bone_count);
+    frames.push_back(sink.bones);
+  }
+  auto const moved = [&](int after, Bone bone) {
+    auto const place = [&](int frame) {
+      return frames[static_cast<std::size_t>(frame)][static_cast<std::size_t>(bone)]
+          .column(3)
+          .toVector3D();
+    };
+    return place(k_struck_at + after) - place(k_struck_at - 1);
+  };
+
+  EXPECT_LT(moved(3, Bone::Head).z(), -0.10F)
+      << "a blow to a man facing it has to throw his head back at once";
+  EXPECT_LT(moved(3, Bone::Head).z(), 1.5F * moved(3, Bone::Chest).z());
+  // He catches himself with the right one.
+  for (int after = 0; after <= 3; ++after) {
+    EXPECT_LT(moved(after, Bone::FootL).length(), 0.02F) << after << " frames in";
+  }
+  EXPECT_LT(moved(40, Bone::Head).length(), 0.04F)
+      << "and he comes back to where he stood, but for a breath";
 }
 
 TEST(HumanoidMotionQuality, MeleeHitsRecoveryAndRetargetingStayVisuallyContinuous) {
@@ -8140,20 +8283,22 @@ TEST(HumanoidPrepare, AClimbingCommanderSlingsWhatHeHeldAcrossHisBack) {
       registry.get_preparer(registry.get_handle("troops/roman/commanders/marcellus")));
   ASSERT_NE(commander, nullptr);
 
-  auto const held_in_hand = [](const auto& spec) {
+  using Render::Creature::AttachmentGrip;
+  using Render::Humanoid::HumanoidBone;
+  auto const count = [](const auto& spec, auto&& wanted) {
     auto const* body =
         Render::Creature::ArchetypeRegistry::instance().get(spec.archetype_id);
-    return std::ranges::count_if(body->attachments_view(), [](const auto& piece) {
-      auto const bone =
-          static_cast<Render::Humanoid::HumanoidBone>(piece.socket_bone_index);
-      return bone == Render::Humanoid::HumanoidBone::HandL ||
-             bone == Render::Humanoid::HumanoidBone::HandR;
+    return std::ranges::count_if(body->attachments_view(), wanted);
+  };
+  auto const held_in_hand = [&](const auto& spec) {
+    return count(spec, [](const auto& piece) {
+      auto const bone = static_cast<HumanoidBone>(piece.socket_bone_index);
+      return bone == HumanoidBone::HandL || bone == HumanoidBone::HandR;
     });
   };
-  auto const pieces = [](const auto& spec) {
-    return Render::Creature::ArchetypeRegistry::instance()
-        .get(spec.archetype_id)
-        ->bake_attachment_count;
+  auto const gripped = [&](const auto& spec) {
+    return count(spec,
+                 [](const auto& piece) { return piece.grip != AttachmentGrip::None; });
   };
 
   Render::GL::DrawContext const ctx{};
@@ -8161,14 +8306,14 @@ TEST(HumanoidPrepare, AClimbingCommanderSlingsWhatHeHeldAcrossHisBack) {
   auto const& armed = commander->visual_spec_for_context(ctx, anim);
   ASSERT_GT(held_in_hand(armed), 0);
 
-  anim.is_constructing = true;
-  anim.construction_job = static_cast<std::uint8_t>(Animation::HumanoidWorkJob::Scale);
+  anim.weapons_slung = true;
   auto const& climbing = commander->visual_spec_for_context(ctx, anim);
   EXPECT_EQ(held_in_hand(climbing), 0);
-  EXPECT_EQ(pieces(climbing), pieces(armed)) << "slung, not dropped";
+  EXPECT_EQ(gripped(climbing), gripped(armed)) << "slung, not dropped";
+
   EXPECT_EQ(&commander->visual_spec_for_context(ctx, anim), &climbing);
 
-  anim.is_constructing = false;
+  anim.weapons_slung = false;
   EXPECT_EQ(&commander->visual_spec_for_context(ctx, anim), &armed);
 }
 
@@ -8933,6 +9078,33 @@ TEST(HumanoidPrepare, MovingCombatRecoveryUsesAttackClipInsteadOfWalkClip) {
   auto const& requests = prep.bodies.requests();
   ASSERT_FALSE(requests.empty());
   EXPECT_EQ(requests.front().state, Render::Creature::AnimationStateId::Walk);
+}
+
+TEST(HumanoidPrepare, APlayersGuardIsUpAtOnceAndARanksAtItsOwnPace) {
+  auto const raised_after = [](bool led, float seconds) {
+    Engine::Core::StandaloneEntity scratch(led ? 143U : 144U);
+    Engine::Core::Entity& entity = scratch.entity();
+    auto* unit = entity.add_component<Engine::Core::UnitComponent>(100, 100, 1, 12);
+    unit->owner_id = 1;
+    unit->spawn_type = Game::Units::SpawnType::Swordsman;
+    entity.add_component<Engine::Core::CommanderComponent>()->fpv_controlled = led;
+    auto* commander_guard =
+        entity.add_component<Engine::Core::CommanderGuardComponent>();
+    auto* rank_guard = entity.add_component<Engine::Core::GuardModeComponent>();
+    rank_guard->active = false;
+    Render::GL::DrawContext ctx{};
+    ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+    ctx.entity = &entity;
+    ctx.animation_time = 10.0F;
+    (void)Render::GL::sample_anim_state(ctx);
+    commander_guard->active = led;
+    rank_guard->active = !led;
+    ctx.animation_time += seconds;
+    return Render::GL::sample_anim_state(ctx).guard_pose_progress;
+  };
+  EXPECT_FLOAT_EQ(raised_after(true, 1.0F / 60.0F), 1.0F);
+  EXPECT_LT(raised_after(false, 1.0F / 60.0F), 0.1F);
+  EXPECT_FLOAT_EQ(raised_after(false, 2.0F), 1.0F);
 }
 
 TEST(HumanoidPrepare, CombatAdvancePreservesWalkClipWhileClosingDistance) {
@@ -10855,8 +11027,9 @@ TEST(HumanoidPrepare, BuiltInRomanSwordsmanRemainsVisibleAfterGuardTransition) {
     ctx.animation_time = animation_time;
     CountingSubmitter sink;
     renderer(ctx, sink);
-    ASSERT_EQ(sink.rigged_calls, 2);
-    ASSERT_EQ(sink.rigged_mesh_min_world_y.size(), 2U);
+    ASSERT_EQ(sink.rigged_calls, 1);
+    EXPECT_EQ(sink.dressed_calls, 1);
+    ASSERT_EQ(sink.rigged_mesh_min_world_y.size(), 1U);
     EXPECT_TRUE(std::isfinite(sink.rigged_mesh_min_world_y.front()));
   };
 
@@ -11325,7 +11498,6 @@ TEST(HumanoidPrepare, CommanderJumpLiftSurvivesSurfaceGrounding) {
   auto* commander = entity.add_component<Engine::Core::CommanderComponent>();
   ASSERT_NE(commander, nullptr);
   commander->jump_active = true;
-  commander->jump_phase = 0.5F;
   commander->jump_height_offset = 0.35F;
 
   ctx.entity = &entity;
@@ -11568,8 +11740,9 @@ TEST(HumanoidPrepare, BuiltInArchersUseSurfaceGroundingInIdlePose) {
     CountingSubmitter sink;
     renderer(ctx, sink);
 
-    ASSERT_EQ(sink.rigged_calls, 2);
-    ASSERT_EQ(sink.rigged_world_y.size(), 2U);
+    ASSERT_EQ(sink.rigged_calls, 1);
+    EXPECT_EQ(sink.dressed_calls, 1);
+    ASSERT_EQ(sink.rigged_world_y.size(), 1U);
     EXPECT_NEAR(sink.rigged_world_y.front(), 2.4F, 0.1F);
   };
 
@@ -11613,8 +11786,9 @@ TEST(HumanoidPrepare, BuiltInArchersVisibleIdleGeometryTouchesTerrain) {
     CountingSubmitter sink;
     renderer(ctx, sink);
 
-    ASSERT_EQ(sink.rigged_calls, 2);
-    ASSERT_EQ(sink.rigged_world_y.size(), 2U);
+    ASSERT_EQ(sink.rigged_calls, 1);
+    EXPECT_EQ(sink.dressed_calls, 1);
+    ASSERT_EQ(sink.rigged_world_y.size(), 1U);
     EXPECT_NEAR(sink.rigged_world_y.front(), 2.4F, 0.1F);
   };
 
@@ -12134,7 +12308,7 @@ TEST(HumanoidPrepare, RunPoseCanEnterFlightPhaseWhileWalkKeepsSupport) {
 }
 
 TEST(HumanoidPrepare, TemplatePrewarmRenderLeavesHumanoidAnimationStateUntouched) {
-  SnapshotPrewarmRenderer const renderer;
+  ModelPrewarmRenderer const renderer;
   Engine::Core::StandaloneEntity entity_scratch(9);
   Engine::Core::Entity& entity = entity_scratch.entity();
   auto* unit = entity.add_component<Engine::Core::UnitComponent>();
@@ -12229,7 +12403,8 @@ TEST(HumanoidPrepare, WalkRunTransitionKeepsPlaybackGroundingCoherent) {
   EXPECT_LT(std::abs(Render::Creature::Pipeline::humanoid_phase_for_anim(walk_ctx) -
                      Render::Creature::Pipeline::humanoid_phase_for_anim(run_ctx)),
             0.08F);
-  EXPECT_LT(std::abs(walk_contact - run_contact), 0.12F);
+  // At this point of the stride a runner has both feet off the ground.
+  EXPECT_LT(std::abs(walk_contact - run_contact), 0.15F);
 }
 
 TEST(HumanoidPrepare, FormationAmbientIdlesStaggerAndRotatePerSoldier) {
@@ -12573,7 +12748,7 @@ TEST(HumanoidPrepare, RaceWindowSnapshotRunFlagDrivesRunningEvenWithoutLiveStami
             Render::Creature::AnimationStateId::Run);
 }
 
-TEST(HumanoidPrepare, HitReactionDoesNotMoveOrSquashFormationRoot) {
+TEST(HumanoidPrepare, AStruckManGivesOverHisHipsAndStandsWhereHeStood) {
   Render::GL::HumanoidRendererBase const owner;
   Render::GL::DrawContext ctx{};
   ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
@@ -12592,38 +12767,48 @@ TEST(HumanoidPrepare, HitReactionDoesNotMoveOrSquashFormationRoot) {
 
   Render::GL::AnimationInputs anim{};
   anim.movement_state = Render::Creature::MovementAnimationState::Idle;
-
-  Render::Humanoid::HumanoidPreparation baseline_prep;
-  Render::Humanoid::prepare_humanoid_instances(
-      owner, ctx, anim, test_runtime(1U), baseline_prep);
-  auto const baseline_requests = baseline_prep.bodies.requests();
-  ASSERT_EQ(baseline_requests.size(), 1U);
-  QVector3D const baseline_origin =
-      baseline_requests.front().world.map(QVector3D(0.0F, 0.0F, 0.0F));
-  QVector3D const baseline_head =
-      baseline_requests.front().world.map(QVector3D(0.0F, 1.0F, 0.0F));
+  // A commander led in person: the simulation alone moves his feet.
+  anim.simulation_owns_root_motion = true;
+  auto const drawn = [&] {
+    Render::Humanoid::HumanoidPreparation prep;
+    Render::Humanoid::prepare_humanoid_instances(
+        owner, ctx, anim, test_runtime(1U), prep);
+    return prep.bodies.requests().front();
+  };
+  auto const standing = drawn();
+  EXPECT_TRUE(standing.trunk_give_degrees.isNull());
 
   anim.is_hit_reacting = true;
   anim.hit_reaction_intensity = 1.0F;
+  anim.hit_reaction_progress =
+      Animation::impact_peak(Engine::Core::HitReactionKind::Flinch);
   anim.hit_recoil_x = 0.2F;
-  anim.hit_recoil_z = 0.0F;
+  auto const struck = drawn();
 
-  Render::Humanoid::HumanoidPreparation hit_prep;
-  Render::Humanoid::prepare_humanoid_instances(
-      owner, ctx, anim, test_runtime(1U), hit_prep);
-  auto const hit_requests = hit_prep.bodies.requests();
-  ASSERT_EQ(hit_requests.size(), 1U);
-  QVector3D const hit_origin =
-      hit_requests.front().world.map(QVector3D(0.0F, 0.0F, 0.0F));
-  QVector3D const hit_head =
-      hit_requests.front().world.map(QVector3D(0.0F, 1.0F, 0.0F));
+  EXPECT_NEAR(struck.trunk_give_degrees.x(), 16.0F, 0.1F)
+      << "he bends the way the blow went";
+  EXPECT_NEAR(struck.trunk_give_degrees.y(), 0.0F, 0.1F);
+  EXPECT_LT((struck.world.column(3) - standing.world.column(3)).length(), 1.0e-4F);
+  EXPECT_LT((struck.world.column(1) - standing.world.column(1)).length(), 1.0e-4F)
+      << "a flinch bends the man, it does not tip or squash him";
 
-  EXPECT_NEAR(hit_origin.x(), baseline_origin.x(), 0.0001F);
-  EXPECT_NEAR(hit_origin.z(), baseline_origin.z(), 0.0001F);
+  // The simulation goes on calling him the hero of his last action after it is
+  // over. That used to cost a rival every recoil from his first blow on.
+  anim.has_authored_action_clip = true;
+  anim.authored_action_clip = Animation::k_humanoid_rpg_sword_slash_left_clip;
+  EXPECT_NEAR(drawn().trunk_give_degrees.x(), 16.0F, 0.1F);
 
-  float const baseline_head_height = baseline_head.y() - baseline_origin.y();
-  float const hit_head_height = hit_head.y() - hit_origin.y();
-  EXPECT_NEAR(hit_head_height, baseline_head_height, 0.0001F);
+  anim.is_attacking = true;
+  anim.has_authored_action_phase = true;
+  EXPECT_NEAR(drawn().trunk_give_degrees.x(), 8.0F, 0.1F)
+      << "in mid-blow the blade is traced from the clip, so he gives less";
+
+  anim.has_authored_action_clip = false;
+  anim.is_attacking = false;
+  anim.has_authored_action_phase = false;
+  anim.defensive_layout_amount = 1.0F;
+  EXPECT_TRUE(drawn().trunk_give_degrees.isNull())
+      << "an arrow on the roof of a testudo does not shake the men under it";
 }
 
 TEST(HumanoidPrepare, FogHiddenMemberIsRejectedBeforeBodyPreparation) {
@@ -12709,56 +12894,87 @@ TEST(HumanoidPrepare, SoldierUsesCentralFrustumGuardBandAtScreenEdge) {
 
 } // namespace
 
-TEST(CombatRootSmoothing, ADroppedLungeEasesOutInsteadOfPopping) {
-  using Render::Humanoid::CombatRootSmoothingState;
-  using Render::Humanoid::CombatRootSmoothingTarget;
-  using Render::Humanoid::k_combat_root_translation_speed;
-  using Render::Humanoid::smooth_combat_root;
-
-  CombatRootSmoothingState state{};
+TEST(CombatRootPose, ADroppedLungeIsWalkedOutOfInsteadOfPopping) {
+  using namespace Render::Humanoid;
   constexpr float k_dt = 1.0F / 60.0F;
-
-  CombatRootSmoothingTarget lunge{};
-  lunge.time = 1.0F;
-  lunge.offset_x = 0.27F;
-  lunge.pitch_degrees = 8.0F;
-  auto applied = smooth_combat_root(state, lunge);
-  EXPECT_FLOAT_EQ(applied.offset_x, 0.27F);
-  EXPECT_FLOAT_EQ(applied.pitch_degrees, 8.0F);
-
-  CombatRootSmoothingTarget rest{};
-  rest.time = lunge.time + k_dt;
-  applied = smooth_combat_root(state, rest);
-  float const max_step = k_combat_root_translation_speed * k_dt;
-  EXPECT_NEAR(applied.offset_x, 0.27F - max_step, 1.0e-4F);
-  EXPECT_LT(applied.pitch_degrees, 8.0F);
-  EXPECT_GT(applied.pitch_degrees, 0.0F);
-
-  for (int frame = 2; frame <= 12; ++frame) {
-    rest.time = lunge.time + static_cast<float>(frame) * k_dt;
-    applied = smooth_combat_root(state, rest);
+  CombatRootMemory body{
+      .time = 1.0F,
+      .wanted = {.offset = {0.27F, 0.0F}, .pitch_degrees = 8.0F, .in_a_swing = true}};
+  auto before = body.shown();
+  float longest = 0.0F;
+  for (int frame = 1; frame <= 30; ++frame) {
+    body = follow_combat_root(body, {}, 1.0F + static_cast<float>(frame) * k_dt);
+    auto const now = body.shown();
+    float const step = before.offset.x() - now.offset.x();
+    EXPECT_GE(step, 0.0F) << "frame " << frame;
+    EXPECT_LT(now.pitch_degrees, before.pitch_degrees + 1.0e-4F);
+    longest = std::max(longest, step);
+    before = now;
   }
-  EXPECT_FLOAT_EQ(applied.offset_x, 0.0F);
-  EXPECT_FLOAT_EQ(applied.pitch_degrees, 0.0F);
+  EXPECT_LT(longest, 0.035F) << "he pops";
+  EXPECT_NEAR(before.offset.x(), 0.0F, 0.003F);
+  EXPECT_NEAR(before.pitch_degrees, 0.0F, 0.1F);
 }
 
-TEST(CombatRootSmoothing, AnAuthoredReactionPassesThroughUnchanged) {
-  using Render::Humanoid::CombatRootSmoothingState;
-  using Render::Humanoid::CombatRootSmoothingTarget;
-  using Render::Humanoid::smooth_combat_root;
+// A strike runs on unseen while he flinches. When the flinch is over it is a third
+// of the way through its windup.
+TEST(CombatRootPose, AStrikeThatShowsAgainHalfwayDoesNotJerkHim) {
+  using namespace Render::Humanoid;
+  constexpr float k_dt = 1.0F / 30.0F;
+  CombatRootMemory body{};
+  body = follow_combat_root(
+      body,
+      {.offset = {0.0F, -0.04F}, .pitch_degrees = -3.0F, .in_a_swing = true},
+      k_dt);
+  EXPECT_LT(std::abs(body.shown().offset.y()), 0.01F);
+  EXPECT_LT(std::abs(body.shown().pitch_degrees), 1.0F);
+}
 
-  CombatRootSmoothingState state{};
-  constexpr float k_dt = 1.0F / 60.0F;
-  CombatRootSmoothingTarget target{};
-  target.time = 0.0F;
-  (void)smooth_combat_root(state, target);
-
+TEST(CombatRootPose, AnAuthoredStepPassesThroughUnchanged) {
+  using namespace Render::Humanoid;
+  CombatRootMemory body{};
   for (int frame = 1; frame <= 5; ++frame) {
-    target.time = static_cast<float>(frame) * k_dt;
-    target.offset_z = -0.10F * static_cast<float>(frame) / 5.0F;
-    auto const applied = smooth_combat_root(state, target);
-    EXPECT_NEAR(applied.offset_z, target.offset_z, 1.0e-5F) << "frame " << frame;
+    CombatRootPose const wanted{
+        .offset = {0.0F, -0.10F * static_cast<float>(frame) / 5.0F}};
+    body = follow_combat_root(body, wanted, static_cast<float>(frame) / 60.0F);
+    EXPECT_NEAR(body.shown().offset.y(), wanted.offset.y(), 1.0e-5F)
+        << "frame " << frame;
   }
+}
+
+TEST(CombatRootPose, AStepTakenWhileHeStillSettlesIsNotHeldUp) {
+  using namespace Render::Humanoid;
+  constexpr float k_dt = 1.0F / 60.0F;
+  // Thrown out of a lunge he steps the other way. What is left of the lunge fades
+  // out under the step.
+  CombatRootMemory body{.wanted = {.offset = {0.0F, 0.27F}}};
+  float before = body.shown().offset.y();
+  for (int frame = 1; frame <= 24; ++frame) {
+    CombatRootPose const wanted{
+        .offset = {0.0F, -0.15F * std::min(1.0F, static_cast<float>(frame) / 12.0F)}};
+    body = follow_combat_root(body, wanted, static_cast<float>(frame) * k_dt);
+    float const now = body.shown().offset.y();
+    EXPECT_LT(now, before + 1.0e-5F) << "he turns back at frame " << frame;
+    before = now;
+  }
+  EXPECT_NEAR(before, -0.15F, 0.01F);
+}
+
+TEST(CombatRootPose, ABlowShowsAtOnceAndASecondOneRunsOnFromTheFirst) {
+  using namespace Render::Humanoid;
+  constexpr float k_dt = 1.0F / 60.0F;
+  auto const bent = [](float give) {
+    return CombatRootPose{.give_degrees = {0.0F, give}};
+  };
+  auto const one = follow_combat_root({}, bent(16.0F), k_dt);
+  EXPECT_GT(one.shown().give_degrees.y(), 6.0F) << "nothing to see on the first frame";
+  auto const two = follow_combat_root(one, bent(16.0F), 2.0F * k_dt);
+  EXPECT_GT(two.shown().give_degrees.y(), 10.0F);
+
+  // Struck again from the other side at the height of it.
+  auto const turned = follow_combat_root(two, bent(-16.0F), 3.0F * k_dt);
+  EXPECT_LT(std::abs(turned.shown().give_degrees.y() - two.shown().give_degrees.y()),
+            13.0F);
 }
 
 TEST(AnimationCoreActionManifest, DeathSinkProgressOnlyReportsWhileTheBodyIsDead) {

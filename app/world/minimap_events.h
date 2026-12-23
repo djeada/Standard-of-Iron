@@ -1,6 +1,10 @@
 #pragma once
 
+#include <QVector3D>
+
 #include <cstdint>
+#include <functional>
+#include <optional>
 #include <unordered_map>
 
 #include "game/core/event_manager.h"
@@ -68,6 +72,8 @@ struct MinimapEventSources {
   Engine::Core::World* world = nullptr;
   Game::Session::SessionContext* session = nullptr;
   const int* local_owner_id = nullptr;
+  // Where the mission sends the player next, if it names a place.
+  std::function<std::optional<QVector3D>()> objective;
 };
 
 class MinimapEvents {
@@ -86,6 +92,7 @@ private:
   void note_barrack_captured(const Engine::Core::BarrackCapturedEvent& event);
   [[nodiscard]] auto minimap_ready() const -> bool;
   void publish_landmarks();
+  void publish_objective();
 
   void sound_troops_under_attack(const Engine::Core::CombatHitEvent& event,
                                  float world_x,

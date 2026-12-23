@@ -17,6 +17,7 @@
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/combat_actions/combat_action_events.h"
 #include "game/systems/combat_actions/commander_combo.h"
+#include "game/systems/duel_spacing.h"
 #include "game/systems/movement/movement_pipeline.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
@@ -1575,6 +1576,71 @@ TEST_F(CommanderControlControllerTest, SecondWindRestoresPostureAndStamina) {
   EXPECT_GT(commander_data->second_wind_cooldown_remaining, 0.0F);
 }
 
+TEST_F(CommanderControlControllerTest, AnAbilityAskedForAMomentTooEarlyIsNotLost) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  auto* data = commander->get_component<Engine::Core::CommanderComponent>();
+  ASSERT_NE(data, nullptr);
+  data->posture = 72.0F;
+  data->second_wind_cooldown_remaining = 0.12F;
+
+  CommanderControlController controller;
+  auto const refused = controller.last_refusal().sequence;
+  controller.request_second_wind();
+  for (int tick = 0; tick < 5; ++tick) {
+    ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+    EXPECT_FLOAT_EQ(data->posture, 72.0F) << "he has not rested yet";
+  }
+  EXPECT_EQ(controller.last_refusal().sequence, refused);
+
+  data->second_wind_cooldown_remaining = 0.0F;
+  ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  EXPECT_LT(data->posture, 72.0F) << "the press was lost";
+
+  // Long before its time it is refused on the spot, and forgotten.
+  data->posture = 72.0F;
+  controller.request_second_wind();
+  ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  EXPECT_EQ(controller.last_refusal().sequence, refused + 1U);
+  data->second_wind_cooldown_remaining = 0.0F;
+  ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  EXPECT_FLOAT_EQ(data->posture, 72.0F);
+}
+
+TEST_F(CommanderControlControllerTest, AShieldBashGoesInAndThrowsTheManBack) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  auto* enemy = create_solo_enemy(world, 0.7F, 2.0F);
+  CommanderControlController controller;
+  controller.secondary_action_down();
+  for (int tick = 0; tick < 20; ++tick) {
+    ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  }
+  controller.special_action();
+  ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+  auto const* data = commander->get_component<Engine::Core::CommanderComponent>();
+  EXPECT_GT(data->shield_bash_cooldown_remaining, 2.9F);
+
+  auto const* stagger = enemy->get_component<Engine::Core::StaggerComponent>();
+  auto const* struck = enemy->get_component<Engine::Core::HitFeedbackComponent>();
+  ASSERT_NE(stagger, nullptr);
+  ASSERT_NE(struck, nullptr);
+  EXPECT_EQ(stagger->tier, Engine::Core::StaggerTier::Knockback);
+  EXPECT_GT(struck->knockback_x, 0.0F) << "he is thrown the way he was struck";
+  EXPECT_GT(struck->knockback_z, 2.0F * struck->knockback_x);
+
+  auto const& stands =
+      commander->get_component<Engine::Core::TransformComponent>()->position;
+  float before = stands.z;
+  for (int tick = 0; tick < 12; ++tick) {
+    ASSERT_TRUE(controller.update_simulation(world, commander->get_id(), 1, 0.016F));
+    EXPECT_LT(stands.z - before, 0.08F) << "he is moved, he does not jump";
+    before = stands.z;
+  }
+  EXPECT_GT(stands.z, 0.20F) << "there is no weight behind the shield";
+  EXPECT_LT(stands.z, 0.40F);
+}
+
 TEST_F(CommanderControlControllerTest, LeavingAndReenteringKeepsAbilityCooldowns) {
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);
@@ -1705,7 +1771,8 @@ TEST_F(CommanderControlControllerTest,
   auto* commander_data = commander->get_component<Engine::Core::CommanderComponent>();
   ASSERT_NE(commander_data, nullptr);
   commander_data->jump_active = true;
-  commander_data->jump_phase = 0.32F;
+  commander_data->air_clearance = 0.62F;
+
   commander_data->jump_height_offset = 0.62F;
   commander_data->airborne_velocity = 1.1F;
 
@@ -2284,7 +2351,7 @@ TEST_F(CommanderControlControllerTest, UntargetedStrikeSharesTheForwardStride) {
     auto const* definition = Actions::find_combat_action_definition(
         static_cast<Actions::CombatActionId>(action->combat_action_id));
     ASSERT_NE(definition, nullptr);
-    ASSERT_GT(definition->movement.distance, 0.0F);
+    ASSERT_GT(definition->step, 0.0F);
 
     float const start = pose->position.z;
     std::vector<float> steps;
@@ -2306,7 +2373,7 @@ TEST_F(CommanderControlControllerTest, UntargetedStrikeSharesTheForwardStride) {
     }
     EXPECT_LT(steps.front(), peak * 0.75F);
     EXPECT_LT(steps.back(), peak * 0.75F);
-    EXPECT_NEAR(pose->position.z - start, definition->movement.distance, 0.001F);
+    EXPECT_NEAR(pose->position.z - start, definition->step, 0.001F);
   }
 }
 
@@ -2360,6 +2427,61 @@ TEST_F(CommanderControlControllerTest, StrikeCarriesTheCommanderIntoATargetOutOf
   EXPECT_GT(travelled, 0.25F);
 
   EXPECT_LT(transform->position.z, 2.2F);
+}
+
+TEST_F(CommanderControlControllerTest, ABlowBringsHimToItsManAndLeavesHimThere) {
+  // He used to be thrown back from the man he had just reached, and to spend what
+  // was left of a cut sliding round him, with his feet still both times.
+  for (float const distance : {2.4F, 1.0F, 0.6F}) {
+    SCOPED_TRACE(distance);
+    Engine::Core::World world;
+    auto* commander = create_commander(world, 0.0F, 0.0F);
+    auto* enemy = create_enemy(world, 0.0F, distance);
+    ASSERT_NE(commander, nullptr);
+    ASSERT_NE(enemy, nullptr);
+    auto* data = commander->get_component<Engine::Core::CommanderComponent>();
+    data->fpv_controlled = true;
+    enemy->get_component<Engine::Core::UnitComponent>()
+        ->render_individuals_per_unit_override = 1;
+    auto* attack = commander->add_component<Engine::Core::AttackComponent>();
+    attack->current_mode = Engine::Core::AttackComponent::CombatMode::Melee;
+    auto const& stands =
+        commander->get_component<Engine::Core::TransformComponent>()->position;
+
+    CommanderControlController controller;
+    controller.set_view_yaw(0.0F);
+    Render::GL::Camera camera;
+    constexpr float k_dt = 1.0F / 60.0F;
+    controller.primary_action_down();
+    ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, k_dt));
+    controller.primary_action_up();
+    auto* action =
+        commander->get_component<Engine::Core::RpgCommanderActionComponent>();
+    ASSERT_NE(action, nullptr);
+    ASSERT_TRUE(action->action_running);
+    ASSERT_EQ(action->active_target_id, enemy->get_id());
+    auto const* blow = Game::Systems::CombatActions::running_blow(action);
+    ASSERT_NE(blow, nullptr);
+
+    float const reach =
+        Game::Systems::DuelSpacing::standoff_between(*commander, *enemy).striking;
+    float fastest_legs = 0.0F;
+    while (action->action_running) {
+      float const x = stands.x;
+      float const z = stands.z;
+      (void)Game::Systems::CombatActions::advance_combat_action_events(
+          *action, k_dt, *blow);
+      ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, k_dt));
+      EXPECT_GE(stands.z, z - 1.0e-4F) << "he slid back from him";
+      EXPECT_NEAR(stands.x, x, 1.0e-3F) << "he slid round him";
+      EXPECT_NEAR(data->fpv_motion_vz, (stands.z - z) / k_dt, 0.05F)
+          << "his legs must know how far he is carried";
+      fastest_legs = std::max(fastest_legs, data->fpv_motion_vz);
+    }
+    float const to_go = std::max(0.0F, distance - reach);
+    EXPECT_NEAR(stands.z, to_go, 0.02F);
+    EXPECT_EQ(fastest_legs > 1.0F, to_go > 0.5F);
+  }
 }
 
 TEST_F(CommanderControlControllerTest,

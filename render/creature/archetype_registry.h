@@ -26,8 +26,6 @@ struct ArchetypeDescriptor {
   std::array<std::uint16_t, animation_state_count()> bpat_clip{};
   std::array<std::uint8_t, animation_state_count()> bpat_clip_variant_count{};
 
-  std::array<bool, animation_state_count()> snapshot{};
-
   std::uint8_t role_count{0};
 
   std::uint8_t body_variant{0};
@@ -78,9 +76,6 @@ public:
   resolve_bpat_clip(ArchetypeId id,
                     AnimationStateId state,
                     std::uint8_t clip_variant = 0U) const noexcept -> std::uint16_t;
-
-  [[nodiscard]] auto is_snapshot(ArchetypeId id,
-                                 AnimationStateId state) const noexcept -> bool;
 
   static constexpr ArchetypeId k_humanoid_base = 0;
   static constexpr ArchetypeId k_horse_base = 1;

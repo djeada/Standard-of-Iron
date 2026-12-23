@@ -56,17 +56,21 @@ void apply_move(World& world, const Move& move) {
   intents.reserve(move.units.size());
   moving.reserve(move.units.size());
   for (std::size_t i = 0; i < move.units.size(); ++i) {
+    auto const& target = move.target_of(i);
     if (move.queue &&
         Game::Systems::QueuedMoveSystem::is_marching(world, move.units[i])) {
       Game::Systems::QueuedMoveSystem::enqueue(
           world,
           move.units[i],
-          move.targets[i],
-          move.kind == Game::Systems::MoveOrderKind::AttackMove);
+          {.x = target.x(),
+           .y = target.y(),
+           .z = target.z(),
+           .attack_move = move.kind == Game::Systems::MoveOrderKind::AttackMove,
+           .shared = move.sends_a_company()});
       continue;
     }
     intents.push_back({.unit_id = move.units[i],
-                       .target = move.targets[i],
+                       .target = target,
                        .facing_angle = i < move.facing_angles.size()
                                            ? std::optional<float>(move.facing_angles[i])
                                            : std::nullopt});
@@ -89,6 +93,11 @@ void apply_move(World& world, const Move& move) {
     Game::Formation::ArmyFormationService::release(world, moving);
   }
 
+  if (move.sends_a_company()) {
+    Game::Systems::CommandService::send_company(
+        world, moving, move.targets.front(), move.kind);
+    return;
+  }
   Game::Systems::CommandService::MoveOptions options;
   options.kind = move.kind;
   options.preserve_formation_mode = move.preserve_formation_mode;

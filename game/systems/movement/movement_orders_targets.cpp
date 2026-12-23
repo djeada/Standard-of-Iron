@@ -28,6 +28,20 @@ auto passability_for(const Engine::Core::MovementComponent& movement)
                                          : Pathfinding::Passability::Heavy;
 }
 
+auto doors_of(const Engine::Core::Entity& entity) -> int {
+  auto const* unit = entity.get_component<Engine::Core::UnitComponent>();
+  bool const after_an_enemy =
+      entity.has_component<Engine::Core::AttackTargetComponent>();
+  return unit == nullptr || after_an_enemy ? 0 : unit->owner_id;
+}
+
+auto traveller_for(const Engine::Core::MovementComponent& movement,
+                   int doors_of) -> Traveller {
+  return {.passability = passability_for(movement),
+          .clearance = movement.get_navigation_clearance(),
+          .doors_of = doors_of};
+}
+
 auto is_direct_path_walkable(const QVector3D& from,
                              const QVector3D& to,
                              Pathfinding::Passability passability,

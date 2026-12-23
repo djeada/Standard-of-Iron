@@ -206,25 +206,32 @@ void EffectsSubmitter::metal_spark(DrawQueue* queue,
   }
 }
 
-void EffectsSubmitter::weapon_arc(DrawQueue* queue,
+void EffectsSubmitter::shock_ring(DrawQueue* queue,
                                   const QVector3D& position,
                                   const QVector3D& color,
                                   float radius,
                                   float intensity,
-                                  float time,
-                                  const QVector3D& direction,
-                                  float span,
-                                  float tilt) const {
+                                  float time) const {
   EffectBatchCmd cmd;
-  cmd.kind = EffectBatchCmd::Kind::WeaponArc;
+  cmd.kind = EffectBatchCmd::Kind::ShockRing;
   cmd.position = position;
   cmd.color = color;
   cmd.radius = radius;
   cmd.intensity = intensity;
   cmd.time = time;
-  cmd.direction = direction;
-  cmd.span = span;
-  cmd.tilt = tilt;
+  cmd.priority = CommandPriority::High;
+  if (queue != nullptr) {
+    queue->submit(std::move(cmd));
+  }
+}
+
+void EffectsSubmitter::blade_trail(DrawQueue* queue,
+                                   const Render::BladeSlice& slice,
+                                   const QVector3D& color) const {
+  EffectBatchCmd cmd;
+  cmd.kind = EffectBatchCmd::Kind::BladeTrail;
+  cmd.blade = slice;
+  cmd.color = color;
   cmd.priority = CommandPriority::High;
   if (queue != nullptr) {
     queue->submit(std::move(cmd));

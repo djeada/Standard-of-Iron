@@ -137,4 +137,50 @@ TEST_F(VisibilityInvalidationTest, AStationaryScoutThatSeesLessGivesGroundBack) 
       << "the scout stopped lighting its own cell";
 }
 
+TEST_F(VisibilityInvalidationTest, LandKeepsItsStampUntilMoreOfItIsFoundOut) {
+  Engine::Core::World world;
+  const auto scout = spawn_scout(world, 0.0F, 0.0F, k_short_sight);
+  auto& visibility = VisibilityService::instance();
+  visibility.compute_immediate(world, k_player);
+  const auto at_first = visibility.snapshot_ptr();
+  ASSERT_NE(at_first->newest_land_stamp, 0U);
+
+  // What is in sight changes with each step, and what is known does not.
+  auto* transform =
+      world.get_entity(scout)->get_component<Engine::Core::TransformComponent>();
+  auto* unit = world.get_entity(scout)->get_component<Engine::Core::UnitComponent>();
+  unit->vision_range = 0.4F * k_short_sight;
+  visibility.compute_immediate(world, k_player);
+  const auto seeing_less = visibility.snapshot_ptr();
+  ASSERT_GT(seeing_less->version, at_first->version);
+  ASSERT_NE(seeing_less->cells, at_first->cells);
+  EXPECT_EQ(seeing_less->newest_land_stamp, at_first->newest_land_stamp);
+  EXPECT_EQ(seeing_less->land_stamps, at_first->land_stamps);
+
+  transform->position.x = 28.0F;
+  visibility.compute_immediate(world, k_player);
+  const auto further_east = visibility.snapshot_ptr();
+  EXPECT_GT(further_east->newest_land_stamp, at_first->newest_land_stamp);
+  EXPECT_EQ(further_east->land_stamp_within(26.0F, -2.0F, 30.0F, 2.0F),
+            further_east->newest_land_stamp);
+  EXPECT_EQ(further_east->land_stamp_within(-30.0F, -30.0F, -20.0F, 30.0F),
+            at_first->land_stamp_within(-30.0F, -30.0F, -20.0F, 30.0F))
+      << "nothing new was found out in the west";
+}
+
+TEST_F(VisibilityInvalidationTest, ForgottenLandGetsANewStampEverywhere) {
+  Engine::Core::World world;
+  (void)spawn_scout(world, 0.0F, 0.0F, k_long_sight);
+  auto& visibility = VisibilityService::instance();
+  visibility.compute_immediate(world, k_player);
+  const auto known = visibility.snapshot_ptr();
+
+  visibility.initialize(k_grid, k_grid, 2.0F);
+  const auto forgotten = visibility.snapshot_ptr();
+  ASSERT_EQ(forgotten->land_stamps.size(), known->land_stamps.size());
+  for (std::size_t square = 0; square < known->land_stamps.size(); ++square) {
+    EXPECT_GT(forgotten->land_stamps[square], known->newest_land_stamp);
+  }
+}
+
 } // namespace

@@ -20,10 +20,6 @@ is_rts_attack_action(Game::Systems::CombatActions::CombatActionId id) -> bool;
     const Engine::Core::Entity& attacker,
     const Game::Systems::CombatActions::CombatActionDefinition& definition) -> bool;
 
-[[nodiscard]] auto commander_swings_under_player_control(
-    const Engine::Core::CommanderComponent* commander,
-    const Game::Systems::CombatActions::CombatActionDefinition& definition) -> bool;
-
 [[nodiscard]] auto target_uses_rpg_combat(Engine::Core::World& world,
                                           Engine::Core::EntityID target_id) -> bool;
 

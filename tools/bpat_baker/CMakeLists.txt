@@ -1,4 +1,4 @@
-add_executable(bpat_baker main.cpp)
+add_executable(bpat_baker creature_meshes.cpp main.cpp)
 
 target_link_libraries(
     bpat_baker
@@ -50,15 +50,10 @@ set(_soi_creature_asset_names
     humanoid_caster.bpat
     humanoid_stave_caster.bpat
     horse.bpat
-    horse_minimal.bpsm
     elephant.bpat
-    elephant_minimal.bpsm
     sheep.bpat
-    sheep_minimal.bpsm
     wolf.bpat
-    wolf_minimal.bpsm
     monkey.bpat
-    monkey_minimal.bpsm
     # Bodies, baked from the species' C++ part graphs. Named after the graph, so
     # the humanoid stances that share one share a file.
     humanoid_full.bprm
@@ -93,7 +88,7 @@ set(_soi_creature_asset_names
 # Static meshes merged from the procedural building catalog, one pack per family.
 set(_soi_mesh_assets_source_dir "${CMAKE_SOURCE_DIR}/assets/meshes")
 set(_soi_mesh_assets_build_dir "${CMAKE_BINARY_DIR}/bin/assets/meshes")
-set(_soi_mesh_asset_names buildings.smpk attachments.rmpk)
+set(_soi_mesh_asset_names buildings.smpk bodies.rmpk attachments.rmpk far_figures.rmpk)
 
 # Bake in the runtime tree and copy into the source tree for tests run there.
 set(_soi_asset_outputs)
