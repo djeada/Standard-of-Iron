@@ -35,6 +35,14 @@ target_link_libraries(
     PUBLIC Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui animation_core
     PRIVATE soi_meshoptimizer
 )
+# Baking weighs every edge of every model, so this is optimised in Debug too. The
+# results are the same to the bit. -finline takes back Debug's -fno-inline.
+if(NOT MSVC)
+    target_compile_options(
+        soi_mesh_packs
+        PRIVATE $<$<CONFIG:Debug>:-O2> $<$<CONFIG:Debug>:-finline>
+    )
+endif()
 
 add_library(
     render_gl

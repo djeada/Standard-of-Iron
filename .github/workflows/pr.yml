@@ -53,8 +53,9 @@ jobs:
     # available to new PR branches. Previously only PR branches saved caches,
     # so every new PR started cold: 33 minutes of build on 21 Sep 2026 versus
     # roughly 11 minutes with a warm ccache. Keep a cold-build-safe timeout for
-    # the first main run, cache misses and substantial source changes.
-    timeout-minutes: 60
+    # the first main run, cache misses and substantial source changes: a pull
+    # request that touched 994 files was still building after 45 minutes.
+    timeout-minutes: 90
     env:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
