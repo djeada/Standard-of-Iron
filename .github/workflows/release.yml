@@ -2,10 +2,15 @@
 name: Release
 
 # Gated release pipeline. A release tag runs the complete compiled test suite,
-# then every supported platform must build, self-test, package, and be proven
+# and every supported platform must build, self-test, package, and be proven
 # deliverable.
 #
-#   preflight -> build (linux | macos | windows) -> verify -> publish
+#   preflight ------------------------+
+#   build (linux | macos | windows) --+-> verify -> publish
+#
+# Preflight and the platform builds start together: waiting for the tests added
+# their 11 minutes to every release and changed nothing about what may ship,
+# because verify needs all of them.
 #
 # Nothing is published until all three platforms have produced a verified
 # package. A single broken platform fails the release rather than leaving a
@@ -30,8 +35,8 @@ concurrency:
 
 jobs:
   # ---------------------------------------------------------------------
-  # Run the same quality and compiled-test lanes as a pull request before
-  # spending three platform builds on a tag.
+  # The same quality and compiled-test lanes as a pull request. Verify, and so
+  # publish, waits for them.
   # ---------------------------------------------------------------------
   preflight:
     name: Preflight
@@ -39,7 +44,6 @@ jobs:
 
   build-linux:
     name: Build Linux
-    needs: preflight
     uses: ./.github/workflows/build-linux.yml
     with:
       build-type: Release
@@ -48,7 +52,6 @@ jobs:
 
   build-macos:
     name: Build macOS
-    needs: preflight
     uses: ./.github/workflows/build-macos.yml
     with:
       build-type: Release
@@ -65,7 +68,6 @@ jobs:
 
   build-windows:
     name: Build Windows
-    needs: preflight
     uses: ./.github/workflows/build-windows.yml
     with:
       build-type: Release
@@ -80,7 +82,7 @@ jobs:
   # ---------------------------------------------------------------------
   verify:
     name: Verify release candidate
-    needs: [build-linux, build-macos, build-windows]
+    needs: [preflight, build-linux, build-macos, build-windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

@@ -42,12 +42,9 @@ jobs:
 
   test:
     name: Fast build and test (ubuntu-24.04)
-    # The cheap blocking gates (formatting, policy, portability) finish in about
-    # three minutes. A formatting failure used to be reported only after the
-    # 25-45 minute build beside it had run to the end for nothing, so the build
-    # waits for them. Direct pushes to main skip the quality lane and still run.
-    needs: [quality]
-    if: ${{ !cancelled() && contains(fromJSON('["success","skipped"]'), needs.quality.result) }}
+    # Starts beside the quality lane. Waiting for it cost every good pull
+    # request its four minutes; a formatting failure still fails the run through
+    # the readiness job, and the build then reports its own result as well.
     runs-on: ubuntu-24.04
     # This lane also runs on main so a cache saved on the default branch is
     # available to new PR branches. Previously only PR branches saved caches,
