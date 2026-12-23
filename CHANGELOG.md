@@ -9,6 +9,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ## [Unreleased]
 
+## [0.4.2] — 2026-12-23
+
 ### Added
 
 - **Monkeys.** Troops of Barbary macaques live on Zama, Copper Canyons and Amber
@@ -1949,7 +1951,8 @@ While the project is at 0.x this is the intended behaviour, and any release may
 trigger it. Before 1.0 the policy needs to become one of: migrate forward, or
 warn the player before the wipe rather than only writing to the log.
 
-[unreleased]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.1...HEAD
+[unreleased]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/djeada/Standard-of-Iron/compare/v0.3.0...v0.4.1
 [0.4.0]: https://github.com/djeada/Standard-of-Iron/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/djeada/Standard-of-Iron/compare/v0.2.0...v0.3.0
