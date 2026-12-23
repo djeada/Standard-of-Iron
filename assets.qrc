@@ -314,6 +314,11 @@
         <file>assets/audio/sfx/combat/sword_hit_02.ogg</file>
         <file>assets/audio/sfx/combat/sword_hit_03.ogg</file>
         <file>assets/audio/sfx/combat/sword_hit_04.ogg</file>
+        <file>assets/audio/sfx/combat/thunderbolt_cast.ogg</file>
+        <file>assets/audio/sfx/combat/thunderbolt_cast_v2.ogg</file>
+        <file>assets/audio/sfx/combat/thunderbolt_strike.ogg</file>
+        <file>assets/audio/sfx/combat/thunderbolt_strike_v2.ogg</file>
+        <file>assets/audio/sfx/combat/thunderbolt_strike_v3.ogg</file>
         <file>assets/audio/sfx/combat/vanguard_rush.ogg</file>
         <file>assets/audio/sfx/economy/gather_success.ogg</file>
         <file>assets/audio/sfx/economy/income_tick.ogg</file>
