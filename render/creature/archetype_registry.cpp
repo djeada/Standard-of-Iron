@@ -47,14 +47,6 @@ constexpr auto make_elephant_animation_manifest() -> ArchetypeAnimationManifest 
   return animation_manifest_to_render_manifest(Animation::elephant_clip_manifest());
 }
 
-constexpr auto make_sheep_animation_manifest() -> ArchetypeAnimationManifest {
-  return animation_manifest_to_render_manifest(Animation::sheep_clip_manifest());
-}
-
-constexpr auto make_wolf_animation_manifest() -> ArchetypeAnimationManifest {
-  return animation_manifest_to_render_manifest(Animation::wolf_clip_manifest());
-}
-
 constexpr auto make_rider_animation_manifest() -> ArchetypeAnimationManifest {
   return animation_manifest_to_render_manifest(Animation::rider_clip_manifest());
 }
@@ -101,8 +93,6 @@ void ArchetypeRegistry::seed_baseline() {
   static constexpr auto k_humanoid_manifest = make_humanoid_animation_manifest();
   static constexpr auto k_horse_manifest = make_horse_animation_manifest();
   static constexpr auto k_elephant_manifest = make_elephant_animation_manifest();
-  static constexpr auto k_sheep_manifest = make_sheep_animation_manifest();
-  static constexpr auto k_wolf_manifest = make_wolf_animation_manifest();
   static constexpr auto k_rider_manifest = make_rider_animation_manifest();
 
   register_archetype(
@@ -125,16 +115,42 @@ void ArchetypeRegistry::seed_baseline() {
                               Render::Creature::Pipeline::CreatureKind::Humanoid,
                               k_rider_manifest,
                               k_humanoid_base_roles));
-  register_archetype(make_baseline_archetype(
-      "sheep_base",
-      Render::Creature::Pipeline::CreatureKind::Sheep,
-      k_sheep_manifest,
-      base_roles(Render::Creature::Pipeline::CreatureKind::Sheep)));
-  register_archetype(make_baseline_archetype(
-      "wolf_base",
-      Render::Creature::Pipeline::CreatureKind::Wolf,
-      k_wolf_manifest,
-      base_roles(Render::Creature::Pipeline::CreatureKind::Wolf)));
+
+  using Render::Creature::Pipeline::CreatureKind;
+  auto const register_animal = [&](std::string_view name,
+                                   CreatureKind kind,
+                                   std::span<const Animation::StateId> clips) {
+    register_archetype(make_baseline_archetype(
+        name,
+        kind,
+        animation_manifest_to_render_manifest(Animation::wildlife_clip_manifest(clips)),
+        base_roles(kind)));
+  };
+  register_animal("sheep_base", CreatureKind::Sheep, Animation::k_sheep_clip_states);
+  register_animal("wolf_base", CreatureKind::Wolf, Animation::k_wolf_clip_states);
+  register_animal("monkey_base", CreatureKind::Monkey, Animation::k_monkey_clip_states);
+}
+
+auto ArchetypeRegistry::base_for(Render::Creature::Pipeline::CreatureKind kind) noexcept
+    -> ArchetypeId {
+  using Render::Creature::Pipeline::CreatureKind;
+  switch (kind) {
+  case CreatureKind::Humanoid:
+    return k_humanoid_base;
+  case CreatureKind::Horse:
+    return k_horse_base;
+  case CreatureKind::Elephant:
+    return k_elephant_base;
+  case CreatureKind::Sheep:
+    return k_sheep_base;
+  case CreatureKind::Wolf:
+    return k_wolf_base;
+  case CreatureKind::Monkey:
+    return k_monkey_base;
+  case CreatureKind::Mounted:
+    break;
+  }
+  return k_invalid_archetype;
 }
 
 auto ArchetypeRegistry::register_archetype(ArchetypeDescriptor desc) -> ArchetypeId {
@@ -156,27 +172,7 @@ auto ArchetypeRegistry::register_unit_archetype(
     std::span<const StaticAttachmentSpec> attachments,
     ArchetypeDescriptor::ExtraRoleColorsFn extra_role_colors_fn,
     std::uint8_t body_variant) -> ArchetypeId {
-  ArchetypeId base = k_invalid_archetype;
-  switch (species) {
-  case Render::Creature::Pipeline::CreatureKind::Humanoid:
-    base = k_humanoid_base;
-    break;
-  case Render::Creature::Pipeline::CreatureKind::Horse:
-    base = k_horse_base;
-    break;
-  case Render::Creature::Pipeline::CreatureKind::Elephant:
-    base = k_elephant_base;
-    break;
-  case Render::Creature::Pipeline::CreatureKind::Sheep:
-    base = k_sheep_base;
-    break;
-  case Render::Creature::Pipeline::CreatureKind::Wolf:
-    base = k_wolf_base;
-    break;
-  case Render::Creature::Pipeline::CreatureKind::Mounted:
-    return k_invalid_archetype;
-  }
-  auto const* base_desc = get(base);
+  auto const* base_desc = get(base_for(species));
   if (base_desc == nullptr) {
     return k_invalid_archetype;
   }

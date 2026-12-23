@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <numbers>
 
 #include "game/core/component.h"
@@ -46,5 +47,11 @@ void draw_commander_swing(
     const QVector3D& forward,
     const QVector3D& accent,
     float progress);
+
+void render_gathered_lightning(FrameSubmitter* renderer,
+                               std::uint32_t caster_id,
+                               float size_scale,
+                               float action,
+                               float animation_time);
 
 } // namespace Render::GL::combat_dust_detail

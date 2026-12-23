@@ -9,6 +9,7 @@ only ever close the flanks.
 from __future__ import annotations
 
 import math
+import random
 
 from ..context import Context
 from ..geometry import (
@@ -108,41 +109,91 @@ def _v_axis_rotation(ctx: Context) -> float:
     return 0.0 if ctx.layout.frame.orientation in (0, 1) else 90.0
 
 
+def _mountain(
+    p: Point, length: float, breadth: float, height: float, rotation: float
+) -> dict:
+    return {
+        "type": "mountain",
+        "x": round2(p[0]),
+        "z": round2(p[1]),
+        "width": round2(length),
+        "depth": round2(breadth),
+        "height": round2(height),
+        "rotation": round2(rotation),
+    }
+
+
+def _raise_mountain(ctx: Context, field: Field, entry: dict) -> bool:
+    fits = _fits(field, entry, 4.0, WATER | SETTLEMENT | ROAD | RESERVED, inside=False)
+    if fits:
+        _commit(ctx, field, entry)
+    return fits
+
+
+def _spur(
+    rng: random.Random, parent: dict, inward: Point, breadth_limit: float
+) -> dict:
+    """A lower ridge leaving the flank of ``parent`` towards the battlefield.
+
+    The engine keeps the higher of two overlapping mountains, so a spur that
+    starts under its parent's flank reads as one massif with an arm.
+    """
+    length = parent["width"] * rng.uniform(0.45, 0.6)
+    breadth = min(parent["depth"] * rng.uniform(0.5, 0.65), breadth_limit)
+    reach = parent["depth"] * 0.32
+    slide = parent["width"] * rng.uniform(-0.28, 0.28)
+    along = (-inward[1], inward[0])
+    lean = rng.choice((-1.0, 1.0)) * rng.uniform(28.0, 48.0)
+    return _mountain(
+        (
+            parent["x"] + inward[0] * reach + along[0] * slide,
+            parent["z"] + inward[1] * reach + along[1] * slide,
+        ),
+        length,
+        breadth,
+        parent["height"] * rng.uniform(0.5, 0.65),
+        parent["rotation"] + lean,
+    )
+
+
 def _mountains(ctx: Context, field: Field) -> None:
+    """A range on each flank: highest in the middle, with spurs reaching inwards."""
     density = float(ctx.params["terrain.mountains"])
     if density <= 0.05:
         return
     rng = ctx.rng
     relief = float(ctx.params["terrain.relief"])
     frame = ctx.layout.frame
-    sides = [side for side in (0, 1) if side != ctx.layout.coast_side]
     per_side = max(1, round(density * 5))
     rotation = 90.0 - _v_axis_rotation(ctx)
-    for side in sides:
+    for side in (0, 1):
+        if side == ctx.layout.coast_side:
+            continue
         for i in range(per_side):
-            u = 0.14 + (0.72 * (i + 0.5) / per_side) + rng.uniform(-0.03, 0.03)
+            slot = (i + 0.5) / per_side
+            u = 0.14 + 0.72 * slot + rng.uniform(-0.03, 0.03)
             along = rng.uniform(0.16, 0.24) * frame.u_length
             across = rng.uniform(0.11, 0.16) * frame.v_length * (0.7 + 0.5 * density)
-            v = (
-                across / frame.v_length * 0.45
-                if side == 0
-                else 1.0 - across / frame.v_length * 0.45
+            depth_v = across / frame.v_length * 0.45
+            centre = ctx.world(u, depth_v if side == 0 else 1.0 - depth_v)
+            crest = 0.8 + 0.35 * math.sin(math.pi * slot)
+            massif = _mountain(
+                centre,
+                along,
+                across,
+                (8.0 + 5.0 * relief + rng.uniform(0.0, 2.0)) * crest,
+                rotation + rng.uniform(-8.0, 8.0),
             )
-            x, z = ctx.world(u, v)
-            entry = {
-                "type": "mountain",
-                "x": round2(x),
-                "z": round2(z),
-                "width": round2(along),
-                "depth": round2(across),
-                "height": round2(8.0 + 5.0 * relief + rng.uniform(0.0, 2.0)),
-                "rotation": round2(rotation + rng.uniform(-8.0, 8.0)),
-            }
-            probe = dict(entry)
-            if _fits(
-                field, probe, 4.0, WATER | SETTLEMENT | ROAD | RESERVED, inside=False
-            ):
-                _commit(ctx, field, entry)
+            if not _raise_mountain(ctx, field, massif):
+                continue
+            middle = ctx.world(u, 0.5)
+            span = dist(centre, middle) or 1.0
+            inward = (
+                (middle[0] - centre[0]) / span,
+                (middle[1] - centre[1]) / span,
+            )
+            if rng.random() < 0.45 + 0.4 * relief:
+                _raise_mountain(ctx, field, _spur(rng, massif, inward, 0.3 * span))
 
 
 def _ridge_segments(ctx: Context, u: float) -> list[tuple[float, float]]:

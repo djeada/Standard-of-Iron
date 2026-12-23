@@ -1,5 +1,7 @@
 #include <algorithm>
 #include <cmath>
+#include <optional>
+#include <vector>
 
 #include "game/commander/commander_runtime.h"
 #include "game/commander/commander_traversal.h"
@@ -21,59 +23,146 @@ auto hands_free(const CommanderInputSnapshot& tick) -> bool {
          !tick.special_pressed;
 }
 
-// Only plan a leap at an actual drop. Sample the same flight and contacts as
-// the motor, leaving room for both feet on the far side. Steering stays live.
-auto has_gap_landing(Engine::Core::World& world,
-                     const CommanderHandles& body,
-                     const QVector3D& velocity,
-                     float launch) -> bool {
-  constexpr float k_probe = 0.32F;
-  constexpr float k_min_drop = 0.60F;
-  constexpr float k_max_drop = 0.90F;
-  constexpr float k_horizon = 1.5F;
-  constexpr float radius = Ground::k_body_radius;
-  auto const& p = body.transform.position;
-  QVector3D const from(p.x, feet_height(body.commander_data, body.transform), p.z);
-  auto const step = velocity.normalized() * k_probe;
-  auto const edge = from + step;
-  auto const ahead = Ground::contact(edge.x(), edge.z(), radius, from.y());
-  if (ahead.depth > 0.0F || ahead.support > from.y() - k_min_drop) {
-    return false;
-  }
+constexpr float k_probe = 0.32F;
+constexpr float k_min_drop = 0.60F;
+constexpr float k_max_drop = 2.0F;
+constexpr float k_horizon = 1.5F;
 
-  auto const bodies = Game::Systems::solid_bodies_near(
-      &world, from, from + velocity * k_horizon, radius);
-  Engine::Core::CommanderComponent arc;
-  begin_flight(arc, launch);
+struct Landing {
+  float height{0.0F};
+  // The lowest ground passed over on the way.
+  float lowest{0.0F};
+};
+
+// Where a flight comes down with room for both feet, or nothing. It samples the same
+// arc and contacts as the motor.
+auto landing_of(const std::vector<Game::Systems::RigidBodyBox>& bodies,
+                const QVector3D& from,
+                const QVector3D& velocity,
+                Engine::Core::CommanderComponent arc) -> std::optional<Landing> {
+  constexpr float radius = Ground::k_body_radius;
+  constexpr float dt = 1.0F / 45.0F;
+  auto const step = velocity.normalized() * k_probe;
   auto prev = from;
   float low = from.y();
-  constexpr float dt = 1.0F / 45.0F;
   for (float t = dt; t <= k_horizon; t += dt) {
     auto at = from + velocity * t;
     auto const floor =
         Ground::ledge_height(at.x(), at.z(), radius, prev.y(), Ground::k_step_height);
     if (!floor || Game::Systems::GateService::blocks_line(prev, at)) {
-      return false;
+      return std::nullopt;
     }
     low = std::min(low, *floor);
     at.setY(*floor + advance_flight(arc, prev.y() - *floor, dt));
     if (Game::Systems::rigid_body_clear_fraction(bodies, prev, at, radius) < 1.0F) {
-      return false;
+      return std::nullopt;
     }
     if (!arc.jump_active) {
       auto const beyond = at + step;
-      auto const landing = Ground::ledge_height(
+      auto const footing = Ground::ledge_height(
           beyond.x(), beyond.z(), radius, at.y(), Ground::k_step_height);
-      return at.y() >= from.y() - k_max_drop && at.y() - low >= k_min_drop && landing &&
-             std::abs(*landing - at.y()) <= Ground::k_step_height &&
-             !Ground::slope_at(at.x(), at.z()).too_steep;
+      bool const stands = footing &&
+                          std::abs(*footing - at.y()) <= Ground::k_step_height &&
+                          !Ground::slope_at(at.x(), at.z()).too_steep;
+      return stands ? std::optional(Landing{at.y(), low}) : std::nullopt;
     }
     prev = at;
   }
-  return false;
+  return std::nullopt;
+}
+
+// A man in the air can hold back but not hurry: the largest share of his speed that
+// ends on footing this caller accepts.
+template <typename Accepts>
+auto landing_share(Engine::Core::World& world,
+                   const QVector3D& from,
+                   const QVector3D& velocity,
+                   float launch,
+                   Accepts accepts) -> std::optional<float> {
+  auto const bodies = Game::Systems::solid_bodies_near(
+      &world, from, from + velocity * k_horizon, Ground::k_body_radius);
+  Engine::Core::CommanderComponent arc;
+  begin_flight(arc, launch);
+  for (float const share : {1.0F, 0.85F, 0.70F, 0.55F}) {
+    auto const landing = landing_of(bodies, from, velocity * share, arc);
+    if (landing && accepts(*landing)) {
+      return share;
+    }
+  }
+  return std::nullopt;
+}
+
+auto feet_of(const CommanderHandles& body) -> QVector3D {
+  auto const& p = body.transform.position;
+  return {p.x, feet_height(body.commander_data, body.transform), p.z};
+}
+
+auto at_edge(const QVector3D& from, const QVector3D& direction) -> bool {
+  auto const edge = from + direction * k_probe;
+  auto const ahead =
+      Ground::contact(edge.x(), edge.z(), Ground::k_body_radius, from.y());
+  return ahead.depth <= 0.0F && ahead.support <= from.y() - k_min_drop;
+}
+
+// Only plan a leap at an actual drop. Steering stays live.
+auto has_gap_landing(Engine::Core::World& world,
+                     const QVector3D& from,
+                     const QVector3D& velocity,
+                     float launch) -> bool {
+  return at_edge(from, velocity.normalized()) &&
+         landing_share(world, from, velocity, launch, [&](const Landing& landing) {
+           return landing.height >= from.y() - k_max_drop &&
+                  landing.height - landing.lowest >= k_min_drop;
+         }).has_value();
 }
 
 } // namespace
+
+auto CommanderRuntime::jump_offer(Engine::Core::World& world,
+                                  const CommanderHandles& body,
+                                  const QVector3D& toward) const
+    -> Engine::Core::JumpOffer {
+  using Offer = Engine::Core::JumpOffer;
+  constexpr float k_run_up = 1.6F;
+  if (toward.isNull() || CommanderLocomotion::airborne(body)) {
+    return Offer::None;
+  }
+  if (auto const hold = Traversal::find_hold(world, body, toward)) {
+    return hold->is_vault() ? Offer::Vault : Offer::Climb;
+  }
+  auto const direction = toward.normalized();
+  auto from = feet_of(body);
+  for (float run = 0.0F; run <= k_run_up && !at_edge(from, direction); run += k_probe) {
+    from += direction * k_probe;
+    from.setY(
+        Ground::contact(from.x(), from.z(), Ground::k_body_radius, from.y()).support);
+  }
+  return has_gap_landing(world,
+                         from,
+                         direction * CommanderLocomotion::full_run_speed(body),
+                         CommanderLocomotion::k_running_takeoff_mps)
+             ? Offer::Leap
+             : Offer::None;
+}
+
+auto CommanderRuntime::air_speed_share(Engine::Core::World& world,
+                                       const CommanderHandles& body) const -> float {
+  // From the top of his leap the roof he set out for lies this much further down.
+  constexpr float k_leap_rise = 0.8F;
+  auto const& velocity = m_locomotion.m_planar_velocity;
+  if (!m_input_port.tick().jump_held || velocity.isNull()) {
+    return 1.0F;
+  }
+  auto const from = feet_of(body);
+  return landing_share(world,
+                       from,
+                       velocity,
+                       body.commander_data->airborne_velocity,
+                       [&](const Landing& landing) {
+                         return landing.height >= from.y() - k_max_drop - k_leap_rise;
+                       })
+      .value_or(1.0F);
+}
 
 auto CommanderRuntime::advance_jump_stage(Engine::Core::World& world,
                                           const CommanderHandles& body,
@@ -84,7 +173,8 @@ auto CommanderRuntime::advance_jump_stage(Engine::Core::World& world,
   auto& move = m_locomotion;
   auto const* data = body.commander_data;
   bool const in_air = CommanderLocomotion::airborne(body);
-  if (!tick.jump_held || tick.jump_pressed) {
+  // Letting go lasts until he lands or asks again with a fresh press.
+  if (tick.jump_pressed || (!tick.jump_held && !in_air)) {
     move.m_wait_for_jump_release = false;
   }
   bool const held = tick.jump_held && !move.m_wait_for_jump_release;
@@ -93,28 +183,37 @@ auto CommanderRuntime::advance_jump_stage(Engine::Core::World& world,
                          move.frees_within(body, k_commander_movement_buffer_seconds));
   bool const pressed = tick.jump_pressed && !buffered;
   bool const reaching = in_air && data->airborne_velocity > 0.0F;
+  // Until the fall gathers speed, a face he is steered into is one he catches.
+  // A kerb he steps off is not a fall, and nothing is caught from it.
+  bool const catching = in_air && !move.m_wait_for_jump_release &&
+                        data->airborne_velocity >= -k_commander_jump_speed_mps &&
+                        (data->airborne_velocity > 0.0F ||
+                         data->jump_height_offset > Ground::k_step_height);
   bool const free = hands_free(tick) && !tick.dodge_pressed &&
                     !facts.attack_animation_active && !facts.drawing_bow &&
                     !facts.staggered() && !move.jump_followup_pending() &&
                     move.dodge_state() == DodgeState::None;
+  // Standing still, a press reaches for whatever he is looking at.
+  auto const toward =
+      basis.move.isNull() && pressed && !in_air ? basis.forward : basis.move;
   bool const exploring = data && data->fpv_controlled && !buffered &&
-                         (pressed || held || reaching) && !basis.move.isNull() && free;
+                         (pressed || held || catching) && !toward.isNull() && free;
   std::optional<Traversal::Climb> hold;
   bool leap = false;
   if (exploring) {
     auto const& velocity = move.m_planar_velocity;
-    float const along = QVector3D::dotProduct(velocity, basis.move.normalized());
+    float const along = QVector3D::dotProduct(velocity, toward.normalized());
     bool const running = move.running_start(body) && along > 0.85F * velocity.length();
     // A held jump keeps the hands out just past the apex. A long fall
     // can't turn into a catch without a fresh press.
-    if (pressed || !in_air || data->airborne_velocity >= -k_commander_jump_speed_mps) {
-      hold = Traversal::find_hold(
-          world, body, basis.move, running && (!in_air || reaching));
+    if (pressed || !in_air || catching) {
+      hold =
+          Traversal::find_hold(world, body, toward, running && (!in_air || reaching));
     }
     if (!pressed && !in_air && !hold && !slipping && along > 1.8F &&
         along > 0.96F * velocity.length() && !CommanderMotor::is_on_wall(body.entity) &&
         !world.has<Engine::Core::RaftRiderComponent>(body.entity.get_id())) {
-      leap = has_gap_landing(world, body, velocity, move.takeoff_speed(body));
+      leap = has_gap_landing(world, feet_of(body), velocity, move.takeoff_speed(body));
     }
   }
   auto const jump = move.advance_jump(
@@ -184,7 +283,7 @@ void CommanderRuntime::advance_climb(const CommanderHandles& body,
   }
   m_input_port.discard_edges(tick, queue);
   if (release) {
-    move.m_wait_for_jump_release = tick.jump_held;
+    move.m_wait_for_jump_release = true;
   }
   Traversal::advance(body, hold, release, dt);
   motion.jump_active = CommanderLocomotion::airborne(body);

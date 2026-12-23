@@ -12,6 +12,7 @@
 #include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/equipment/armor/sheet_mesh.h"
 #include "render/equipment/attachment_builder.h"
+#include "render/equipment/equipment_archetype_helpers.h"
 #include "render/equipment/equipment_cache_key.h"
 #include "render/equipment/equipment_submit.h"
 #include "render/frame/draw_context.h"
@@ -234,6 +235,7 @@ auto roman_greaves_make_static_attachment(std::uint16_t socket_bone_index,
       .unit_local_pose_at_bind = bind_shin_frame,
   });
   spec.palette_role_remap[k_greaves_slot] = base_role_byte;
+  polish_metal_slots(spec, {k_greaves_slot});
   return spec;
 }
 

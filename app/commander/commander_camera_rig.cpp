@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
 
 #include "animation/locomotion_manifest.h"
@@ -75,6 +76,19 @@ constexpr float k_aim_blend_rate = 9.0F;
 constexpr float k_framing_blend_omega = 12.0F;
 constexpr float k_aim_sway_damping = 0.72F;
 
+// Leaning in on a champion's fall: nearer, lower and through a longer lens,
+// without turning the player's view.
+constexpr float k_finishing_back_share = 0.70F;
+constexpr float k_finishing_up_share = 0.62F;
+constexpr float k_finishing_fov_share = 0.82F;
+
+// An elephant or an engine fills the picture at the distance that suits a man,
+// so the lens stands further off while one is locked.
+constexpr float k_big_foe_scale_from = 0.9F;
+constexpr float k_big_foe_scale_to = 2.0F;
+constexpr float k_big_foe_back = 0.75F;
+constexpr float k_big_foe_up = 0.30F;
+
 constexpr float k_hit_kick_decay = 9.0F;
 constexpr float k_hit_kick_dolly = 0.07F;
 
@@ -90,7 +104,7 @@ constexpr float k_shoulder_swap_below = 0.55F;
 constexpr float k_shoulder_swap_margin = 0.30F;
 constexpr float k_shoulder_follow = 5.0F;
 constexpr float k_shoulder_swap_dwell = 0.6F;
-constexpr float k_retracted_rise = 0.75F;
+constexpr float k_retracted_rise = 0.50F;
 
 constexpr float k_crowd_follow = 1.6F;
 constexpr float k_crowd_lift = 0.55F;
@@ -191,6 +205,10 @@ auto required_eye_lift(const CommanderCameraInputs& inputs,
   lift.terrain_sight_clear = required <= k_camera_terrain_max_lift;
   std::optional<float> top = Game::Systems::rigid_body_top_under(
       inputs.world, pivot, eye, k_camera_body_radius);
+  // Nothing is gained by rising part of the way up a siege tower.
+  if (top.has_value() && *top - eye.y() > k_camera_see_over_max_lift) {
+    top.reset();
+  }
   if (auto const prop =
           Game::Systems::camera_see_over_top_under(obstruction, pivot, eye)) {
     top = std::max(top.value_or(*prop), *prop);
@@ -301,6 +319,8 @@ void CommanderCameraRig::reset() {
   m_idle_presence = 1.0F;
   m_eye_lift = 0.0F;
   m_eye_lift_velocity = 0.0F;
+  m_ceiling_drop = 0.0F;
+  m_ceiling_drop_velocity = 0.0F;
   m_run_share = 0.0F;
   m_run_share_velocity = 0.0F;
   m_anchor_height_velocity = 0.0F;
@@ -371,6 +391,18 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
     framing_target.up *= 1.0F + ((zoom - 1.0F) * k_zoom_rise_share);
     framing_target.look_drop += (zoom - 1.0F) * k_zoom_look_drop;
   }
+  if (inputs.lock_target_position.has_value()) {
+    float const size = std::clamp((inputs.lock_target_scale - k_big_foe_scale_from) /
+                                      (k_big_foe_scale_to - k_big_foe_scale_from),
+                                  0.0F,
+                                  1.0F);
+    framing_target.back *= 1.0F + (k_big_foe_back * size);
+    framing_target.up *= 1.0F + (k_big_foe_up * size);
+  }
+  float const lean = std::clamp(inputs.finishing_blow, 0.0F, 1.0F) * motion_scale;
+  framing_target.back *= std::lerp(1.0F, k_finishing_back_share, lean);
+  framing_target.up *= std::lerp(1.0F, k_finishing_up_share, lean);
+  framing_target.fov *= std::lerp(1.0F, k_finishing_fov_share, lean);
   if (!m_framing_valid) {
     m_framing_current = framing_target;
     m_framing_velocity = {0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F};
@@ -640,6 +672,25 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
     target_desired += (duel_ray - free_ray) * focus_weight;
   }
 
+  // Under an arcade the lens comes down to his shoulder and looks along the
+  // walk with him. Above the ceiling it would see only the roof he is under.
+  constexpr float k_ceiling_clearance = 0.06F;
+  // The lens can be under the walk he has just stepped out of, too.
+  auto ceiling = Game::Systems::camera_ceiling_over(obstruction, pivot);
+  if (auto const behind = Game::Systems::camera_ceiling_over(
+          obstruction, QVector3D(eye_desired.x(), pivot.y(), eye_desired.z()))) {
+    ceiling = ceiling ? std::min(*ceiling, *behind) : *behind;
+  }
+  float const lid = ceiling ? *ceiling - k_camera_body_radius - k_ceiling_clearance
+                            : std::numeric_limits<float>::infinity();
+  critically_damped_step(m_ceiling_drop,
+                         m_ceiling_drop_velocity,
+                         std::max(0.0F, eye_desired.y() - lid),
+                         k_eye_lift_omega,
+                         dt);
+  m_ceiling_drop = std::max(m_ceiling_drop, 0.0F);
+  eye_desired.setY(eye_desired.y() - m_ceiling_drop);
+
   QVector3D const eye_unconstrained = eye_desired;
   QVector3D const target_unconstrained = target_desired;
 
@@ -655,16 +706,22 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
       clear_fraction < 1.0F
           ? std::clamp(clear_fraction - k_camera_boom_backoff, boom_floor, 1.0F)
           : 1.0F;
+  // Close behind him the lens rises to look over his shoulder, under any ceiling.
+  auto const retracted_rise = [&](float fraction) {
+    float const height = std::lerp(pivot.y(), eye_unconstrained.y(), fraction);
+    return std::min(k_retracted_rise * (1.0F - fraction), std::max(0.0F, lid - height));
+  };
+  auto const retracted_eye = [&](float fraction) {
+    return pivot + ((eye_unconstrained - pivot) * fraction) +
+           QVector3D(0.0F, retracted_rise(fraction), 0.0F);
+  };
   {
     constexpr int k_retract_steps = 12;
-    QVector3D const boom = eye_unconstrained - pivot;
     for (int step = 0; step <= k_retract_steps; ++step) {
       float const fraction = occlusion_target - ((occlusion_target - boom_floor) *
                                                  static_cast<float>(step) /
                                                  static_cast<float>(k_retract_steps));
-      QVector3D candidate = pivot + (boom * fraction);
-      candidate.setY(candidate.y() + (k_retracted_rise * (1.0F - fraction)));
-      if (Game::Systems::camera_body_clearance(obstruction, candidate) >=
+      if (Game::Systems::camera_body_clearance(obstruction, retracted_eye(fraction)) >=
           k_camera_body_radius) {
         occlusion_target = fraction;
         break;
@@ -687,11 +744,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
             : 1.0F;
     m_occlusion_fraction = std::min(eased, m_occlusion_fraction + release_step);
   }
-  if (m_occlusion_fraction < 0.999F) {
-    eye_desired = pivot + (eye_desired - pivot) * m_occlusion_fraction;
-    eye_desired.setY(eye_desired.y() +
-                     (k_retracted_rise * (1.0F - m_occlusion_fraction)));
-  }
+  eye_desired = retracted_eye(m_occlusion_fraction);
 
   if (Game::Systems::camera_body_clearance(obstruction, eye_desired) <
       k_camera_body_radius) {
@@ -718,7 +771,11 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
     eye_desired = resolved;
   }
 
-  auto const lift = required_eye_lift(inputs, obstruction, pivot, eye_desired);
+  auto lift = required_eye_lift(inputs, obstruction, pivot, eye_desired);
+  if (ceiling) {
+    // There is no looking over what stands between him and the street.
+    lift.metres = 0.0F;
+  }
   critically_damped_step(
       m_eye_lift, m_eye_lift_velocity, lift.metres, k_eye_lift_omega, dt);
   m_eye_lift = std::max({m_eye_lift, lift.metres - k_eye_lift_slack, 0.0F});
@@ -726,7 +783,9 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   bool const terrain_sight_clear = lift.terrain_sight_clear;
 
   target_desired += eye_desired - eye_unconstrained;
-  target_desired = kept_in_frame(pivot, eye_desired, m_eye_lift, target_desired);
+  float const raised =
+      m_eye_lift + (retracted_rise(m_occlusion_fraction) * (1.0F - aim_blend));
+  target_desired = kept_in_frame(pivot, eye_desired, raised, target_desired);
 
   // The lens is beside the bow. At rest, converge on the locked body's chest
   // from the resolved shoulder. Use the player's heading and pitch offset so

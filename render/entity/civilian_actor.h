@@ -31,6 +31,14 @@ struct NationCivilianRig {
   }
 };
 
+void seed_civilian_appearance(HumanoidVariant& variant, std::uint32_t seed);
+
+// Build the fitted versions of the same outfit before it enters the prewarm list.
+[[nodiscard]] auto
+register_civilian_outfit(Render::Creature::ArchetypeId base,
+                         bool carthage,
+                         bool hatted = false) -> Render::Creature::ArchetypeId;
+
 void register_nation_civilian_rig(bool carthage, NationCivilianRig rig);
 [[nodiscard]] auto nation_civilian_rig(bool carthage) -> const NationCivilianRig&;
 void register_nation_priest_rig(bool carthage, NationCivilianRig rig);

@@ -11,7 +11,7 @@ namespace Render::Creature::Rigged {
 
 namespace {
 
-constexpr std::array<std::pair<std::uint32_t, std::string_view>, 10> k_species{{
+constexpr std::array<std::pair<std::uint32_t, std::string_view>, 11> k_species{{
     {Render::Creature::Bpat::k_species_humanoid, "humanoid"},
     {Render::Creature::Bpat::k_species_humanoid_sword, "humanoid"},
     {Render::Creature::Bpat::k_species_humanoid_spear, "humanoid"},
@@ -22,6 +22,7 @@ constexpr std::array<std::pair<std::uint32_t, std::string_view>, 10> k_species{{
     {Render::Creature::Bpat::k_species_elephant, "elephant"},
     {Render::Creature::Bpat::k_species_sheep, "sheep"},
     {Render::Creature::Bpat::k_species_wolf, "wolf"},
+    {Render::Creature::Bpat::k_species_monkey, "monkey"},
 }};
 
 constexpr std::array<Render::Creature::CreatureLOD, 2> k_lods{

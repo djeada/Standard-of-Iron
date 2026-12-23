@@ -29,11 +29,9 @@ public:
   void on_mouse_move(qreal sx, qreal sy, const ViewportState& viewport);
   void on_drag_begin(qreal sx, qreal sy, const ViewportState& viewport);
   void on_drag_end();
-  void on_right_drag_orient(qreal sx, qreal sy, const ViewportState& viewport);
   void on_scroll(float delta);
   void confirm();
   void cancel();
-  [[nodiscard]] auto begin_move_placement(const QVector3D& position) -> bool;
 
 private:
   [[nodiscard]] auto ground_at(qreal sx,

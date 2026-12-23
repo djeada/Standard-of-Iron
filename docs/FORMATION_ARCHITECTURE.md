@@ -249,7 +249,7 @@ Some rules keep it honest in battle:
 - **Cohesion is measured every tick** from the troops themselves. At 0.45 or below
   a standing formation is _disrupted_ and takes more damage; formed, it takes
   less.
-- **The shape belongs to the army.** Every later order (a click on the ground or
+- **The shape belongs to the army.** A later order for the whole army (a click on the ground or
   the minimap, a run, an attack-move, a queued waypoint) asks the army for its
   standing order: the same intent, options and width as before. A short shift of
   ground keeps the front where it is, so an army does not turn its back to the
@@ -268,13 +268,17 @@ alone cannot tell you whether an individual troop has raised its shields.
 | How should they fight?                        | Choose **Guard** and a post, or **Hold** for eligible troops.                          | **Stance** changes as the command takes effect. Watch the layout progress to see when shields actually lock.                               |
 | Where should they go?                         | **Face troop** places and turns a single troop. **Formation** arranges several troops. | **Order** shows the activity or standing army intent. The army badge reports phase and cohesion. Mixed selections are labelled separately. |
 
+Right-click the ground to move. A regular group spreads out around the
+destination without creating an army. To open the planner, select troops and
+choose **Formation** (**Face troop** for one troop) or press **V**.
+
 Select an army intent by pictogram or number key. A crossed-out option explains
 what is missing on hover or key press. Fine tuning adjusts frontage, depth,
 spacing, reserves, flank and missile placement, and mixed-nation handling.
 Drag a line with the left button to set the army's frontage. For one troop,
-drag towards the desired facing. Right-drag on the ground is a shortcut for
-aiming the order. The wheel turns the front and Ctrl+wheel adjusts depth in
-placement mode.
+drag towards the desired facing. A left click deploys without drawing a line.
+The wheel turns the front and Ctrl+wheel adjusts depth in placement mode.
+Right-click or press Esc to cancel without issuing a move.
 
 The preview uses the planner's fitted positions. A heavy edge and chevron mark
 each front. The arrow starts at the fitted pivot. A diamond marks a position

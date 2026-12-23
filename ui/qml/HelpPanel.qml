@@ -28,7 +28,7 @@ Item {
             "body": qsTr("Hold Ctrl and press a number from 1 to 9 to store the selected troops as that group. Press the number alone to select the group again, or hold Shift to add it to what is already selected; press it twice quickly to swing the camera onto the group. Fallen soldiers drop out of their group, and groups last until the battle ends. Tab centres the camera on whatever is selected. All of these keys can be rebound under Settings › Controls.")
         }, {
             "heading": qsTr("Giving orders"),
-            "body": qsTr("Right-click the ground to move, right-click an enemy to attack. Hold the right button and drag before releasing to choose the way the troops will face: one unit turns to face where you drag, several units are placed in formation facing it. The command grid offers Attack, Guard, Patrol, Hold, Stop and the builder and commander orders. A marker shows where troops are going and the banner above the grid confirms each order - or explains why it was refused.")
+            "body": qsTr("Right-click the ground to move your troops there. Double-right-click to run, or right-click an enemy to attack. A marker shows the destination. The banner above the command grid confirms the order or explains why it was refused.")
         }, {
             "heading": qsTr("Layouts, stances and army orders"),
             "body": qsTr("A troop’s layout arranges its soldiers. Mounted swordsmen lead with a wedge, while loose order spreads soldiers apart. Choose Face troop to set a single troop’s direction. With several troops, choose Formation and drag a front line. The arrow points forward, a diamond marks a shifted position and a cross marks blocked ground. Guard and Hold change how troops fight. Only a locked shield formation gives cover.")
@@ -79,7 +79,7 @@ Item {
             "body": qsTr("A barracks or temple starts with a reserve and spends it on every recruit; the card shows exactly what each one costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building's reserve grows. A squad then stands in the field for what it cost, which is what the top bar counts against the map's manpower cap.")
         }, {
             "heading": qsTr("Formations and lines"),
-            "body": qsTr("Spearmen hold a line, archers punish from behind it, cavalry breaks flanks, healers mend nearby wounded on their own. Right-click and drag with several units selected to deploy them in a formation that faces the drag; the Formation order opens the same planner where they stand. Run trades stamina for speed.")
+            "body": qsTr("Select troops, then choose Formation or press %1 to open the planner. Left-click to deploy or drag with the left button to draw the front line. For one troop, drag in the direction it should face. Right-click or press Esc to cancel. A deployed army keeps its shape when you move it together.").arg(InputBindings.display_shortcut_for("rts.order_formation"))
         }]
 
     readonly property var commander_sections: [{

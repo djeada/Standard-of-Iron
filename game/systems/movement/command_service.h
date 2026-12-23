@@ -93,6 +93,10 @@ public:
                                    const Game::Formation::ArmyFormationResult& result,
                                    MoveOrderKind kind = MoveOrderKind::FormationMove);
 
+  // Ordinary point orders only need room to stop around the destination.
+  static auto plan_direct_move(Engine::Core::World& world,
+                               const std::vector<Engine::Core::EntityID>& units,
+                               const QVector3D& target) -> GroundMovePlan;
   static auto plan_ground_move(Engine::Core::World& world,
                                const std::vector<Engine::Core::EntityID>& units,
                                const QVector3D& target,

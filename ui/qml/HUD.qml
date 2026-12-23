@@ -300,7 +300,7 @@ Item {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        height: hudTop.directControl ? hudTop.barHeight + Design.Metrics.space8 : Math.max(50, parent.height * 0.08)
+        height: hudTop.directControl ? hudTop.barHeight + Design.Metrics.space8 : Math.max(hudTop.barHeight, parent.height * 0.08)
         opacity: hud.commander_finale ? 0.0 : 1.0
         enabled: !hud.commander_finale
 
@@ -550,6 +550,19 @@ Item {
         anchors.topMargin: Design.Metrics.space8 + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0) + (waveTracker.visible ? waveTracker.height + Design.Metrics.space8 : 0) + (missionDeadline.visible ? missionDeadline.height + Design.Metrics.space8 : 0)
 
         visible: has_quests && !hud.commander_finale && (typeof game === 'undefined' || (game.victory_state === "" && !game.is_spectator_mode))
+    }
+
+    ErrandTracker {
+        id: errandTracker
+
+        anchors.top: topPanel.bottom
+        anchors.left: parent.left
+        anchors.leftMargin: Design.Metrics.hudZoneMargin
+        anchors.topMargin: Design.Metrics.space8 + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0) + (waveTracker.visible ? waveTracker.height + Design.Metrics.space8 : 0) + (missionDeadline.visible ? missionDeadline.height + Design.Metrics.space8 : 0)
+        width: Math.min(implicitWidth, Math.max(Design.A11y.scaled(190), hud.width * 0.2))
+
+        errands: (typeof game !== 'undefined' && game && game.mission && game.mission.errands) || []
+        visible: active && hud.commander_rpg_mode && !hud.commander_finale && (typeof game === 'undefined' || game.victory_state === "")
     }
 
     EconomyCoach {
@@ -932,10 +945,9 @@ Item {
     CommanderMessagePanel {
         id: commanderMessage
 
-        anchors.right: parent.right
-        anchors.rightMargin: Design.Metrics.hudZoneMargin
-        anchors.top: topPanel.bottom
-        anchors.topMargin: hud.right_stack_margin(commanderMessage.height)
+        // Led in person, the player reads him as a subtitle under the compass.
+        x: compact ? Math.round((parent.width - width) / 2) : parent.width - width - Design.Metrics.hudZoneMargin
+        y: compact ? Math.ceil(rpgFpvOverlay.reservedTop) + Design.Metrics.space8 : topPanel.height + hud.right_stack_margin(commanderMessage.height)
         maxHeight: Math.max(Design.Metrics.space24 * 6, hud.height - hud.bottom_reserved_height - hud.right_stack_bottom - Design.Metrics.space16)
         compact: hud.commander_rpg_mode
         // He waits his turn while the commander goes through his pack.

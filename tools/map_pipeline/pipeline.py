@@ -33,6 +33,10 @@ from PIL import Image, ImageDraw, ImageFilter
 from shapely.geometry import box, mapping, shape
 from shapely.ops import transform
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+import canonical_json  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS_DIR = ROOT / "assets" / "campaign_map"
 BOUNDS_PATH = Path(__file__).with_name("map_bounds.json")
@@ -346,7 +350,7 @@ def clip_project_lines(
 def write_lines_json(lines: List[List[Tuple[float, float]]], out_path: Path):
     out_path.parent.mkdir(parents=True, exist_ok=True)
     json_lines = [[[u, v] for (u, v) in line] for line in lines]
-    out_path.write_text(json.dumps({"lines": json_lines}, indent=2))
+    out_path.write_text(canonical_json.dumps({"lines": json_lines}))
 
 
 def uv_to_px(u: float, v: float, width: int, height: int) -> tuple[int, int]:
@@ -511,7 +515,7 @@ def render_heightmap(geotiff_path: Path, bounds: MapBounds, size: int = 1024):
         "width": size,
         "height": size,
     }
-    (ASSETS_DIR / "terrain_height.json").write_text(json.dumps(meta, indent=2))
+    (ASSETS_DIR / "terrain_height.json").write_text(canonical_json.dumps(meta))
 
 
 def write_obj_mesh(tris: List[float], out_path: Path):
@@ -622,7 +626,7 @@ def main():
             "terrain_height_meta": str(ASSETS_DIR / "terrain_height.json"),
         },
     }
-    (ASSETS_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    (ASSETS_DIR / "manifest.json").write_text(canonical_json.dumps(manifest))
     logging.info("manifest.json written")
 
 

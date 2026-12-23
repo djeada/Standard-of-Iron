@@ -197,10 +197,6 @@ private:
   void stamp_ford_cell(int x, int z, std::uint8_t entry);
   [[nodiscard]] auto ford_entry_at(float world_x,
                                    float world_z) const -> const FordCell*;
-
-  [[nodiscard]] static auto calculateFeatureHeight(const TerrainFeature& feature,
-                                                   float world_x,
-                                                   float world_z) -> float;
 };
 
 } // namespace Game::Map

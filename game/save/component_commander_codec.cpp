@@ -93,6 +93,7 @@ void write_commander_profile(const Entity* entity,
       commander_obj["experience"] = commander->progression.experience();
       commander_obj["learned_skills"] = commander->progression.learned_mask();
     }
+    commander_obj["posture_max"] = static_cast<double>(commander->posture_max);
     commander_obj["commander_id"] = QString::fromStdString(commander->commander_id);
     commander_obj["display_name"] = QString::fromStdString(commander->display_name);
     commander_obj["strategic_identity"] =
@@ -125,6 +126,7 @@ void write_commander_profile(const Entity* entity,
     commander_obj["aura_affinity_spawn_type"] =
         Game::Units::spawn_typeToQString(commander->aura_affinity_spawn_type);
     commander_obj["wounded"] = commander->wounded;
+    commander_obj["wagon_pace"] = static_cast<int>(commander->wagon_pace);
     commander_obj["rally_requested"] = commander->rally_requested;
     commander_obj["rally_requires_manual_trigger"] =
         commander->rally_requires_manual_trigger;
@@ -148,6 +150,8 @@ void read_commander_identity(CommanderComponent* commander,
                              const QJsonObject& commander_obj) {
   commander->progression.restore(commander_obj["experience"].toInt(),
                                  commander_obj["learned_skills"].toInt());
+  commander->posture_max = static_cast<float>(commander_obj["posture_max"].toDouble(
+      static_cast<double>(commander->posture_max)));
   commander->commander_id = commander_obj["commander_id"].toString().toStdString();
   commander->display_name = commander_obj["display_name"].toString().toStdString();
   commander->strategic_identity =
@@ -161,6 +165,8 @@ void read_commander_identity(CommanderComponent* commander,
   commander->bodyguard_count =
       commander_obj["bodyguard_count"].toInt(commander->bodyguard_count);
   commander->wounded = commander_obj["wounded"].toBool(commander->wounded);
+  commander->wagon_pace = static_cast<WagonPace>(std::clamp(
+      commander_obj["wagon_pace"].toInt(), 0, static_cast<int>(WagonPace::Hurry)));
   commander->fpv_controlled = commander_obj["fpv_controlled"].toBool(false);
 }
 

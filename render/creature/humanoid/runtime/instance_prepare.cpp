@@ -187,7 +187,6 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
   auto graph_output = select_soldier_animation(sc,
                                                inst_ctx,
                                                soldier_render_anim,
-                                               render_has_locomotion,
                                                grounding.world_already_grounded,
                                                lod_decision,
                                                anim_ctx);

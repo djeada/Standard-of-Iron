@@ -38,11 +38,11 @@
 #include "tool_catalog.h"
 #include "town_block.h"
 #include "wall_geometry.h"
+#include "wildlife_ranges.h"
 
 namespace MapEditor {
 
 using CanvasDetail::default_terrain_element;
-using CanvasDetail::default_wildlife_radius;
 
 namespace {
 
@@ -1982,7 +1982,7 @@ void MapCanvas::place_element(const QPointF& raw_grid_pos) {
     WildlifeAreaElement elem;
     elem.species = element_type;
     at(elem);
-    elem.radius = default_wildlife_radius(elem.species);
+    elem.radius = wildlife_range(elem.species).default_radius;
     m_map_data->execute_command(std::make_unique<AddWildlifeAreaCmd>(m_map_data, elem));
     break;
   }

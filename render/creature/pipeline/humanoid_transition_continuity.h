@@ -16,6 +16,7 @@ struct HumanoidTransitionLink {
   HumanoidShownMix outgoing{};
   float started_at{0.0F};
   Animation::HumanoidTransitionTiming timing{};
+  float stride_weight{0.0F};
 
   [[nodiscard]] auto active() const noexcept -> bool {
     return outgoing[0].clip_id != Animation::k_unmapped_clip &&
@@ -28,6 +29,7 @@ struct HumanoidTransitionMemory {
   float sample_time{0.0F};
   Animation::ClipMix requested{};
   HumanoidShownMix shown{};
+  float stride_weight{0.0F};
   HumanoidTransitionLink link{};
 };
 

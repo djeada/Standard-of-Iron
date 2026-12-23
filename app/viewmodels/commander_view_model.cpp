@@ -27,6 +27,7 @@
 #include "game/commander/commander_entity_access.h"
 #include "game/commander/commander_handoff.h"
 #include "game/commander/commander_trace_json.h"
+#include "game/commander/wagon_hail.h"
 #include "game/core/component_combat.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
@@ -829,6 +830,18 @@ auto CommanderViewModel::battle_order(const QString& order) -> int {
   return result.squads;
 }
 
+auto CommanderViewModel::hail_wagons(const QString& pace) -> bool {
+  if (ignores_player_input()) {
+    return false;
+  }
+  const auto frame_lock = m_host.lock_frame();
+  auto* world = m_context.world;
+  const auto* commander = active() ? controlled_commander_entity() : nullptr;
+  return world != nullptr && commander != nullptr &&
+         Game::Commander::drivers_can_hear(*world, *commander) &&
+         queue_action(Game::Command::CommanderAction::HailWagons, pace);
+}
+
 void CommanderViewModel::toggle_camera_mode() {
   if (ignores_player_input()) {
     return;
@@ -1251,12 +1264,22 @@ void CommanderViewModel::update_camera_presentation(float dt) {
     }
     return;
   }
+  advance_finishing_blow(dt);
   m_control.update_camera_presentation(
       *m_context.world, m_controlled_commander_id, *m_context.commander_camera, dt);
   if (m_entry_dive.active()) {
     m_entry_dive.advance(dt);
     show_entry_dive();
   }
+}
+
+void CommanderViewModel::advance_finishing_blow(float dt) {
+  if (follows_replay() || Game::Accessibility::MotionSettings::reduced_motion()) {
+    m_finishing_blow.reset();
+  } else {
+    m_finishing_blow.follow(*m_context.world, m_controlled_commander_id, dt);
+  }
+  m_control.set_finishing_blow(m_finishing_blow.presence());
 }
 
 void CommanderViewModel::show_entry_dive() {
@@ -1479,7 +1502,10 @@ auto CommanderViewModel::time_effect_scale(float scaled_dt, bool paused) -> floa
   static_cast<void>(scaled_dt);
   static_cast<void>(paused);
 
-  return finale_active() ? App::Core::CommanderFinale::k_time_scale : 1.0F;
+  if (finale_active()) {
+    return App::Core::CommanderFinale::k_time_scale;
+  }
+  return active() ? m_finishing_blow.time_scale() : 1.0F;
 }
 
 auto CommanderViewModel::should_render_selected_entity(Engine::Core::EntityID id) const
@@ -1505,6 +1531,7 @@ void CommanderViewModel::reset_for_new_match() {
   m_skip_entry_dive = false;
   m_center_first_army_view = false;
   m_restored_view = {};
+  m_finishing_blow.reset();
   const auto signals_before = capture_mode_signals();
   const ScopeExit emit_once(
       [this, signals_before]() { emit_mode_signal_changes(signals_before); });

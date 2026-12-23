@@ -969,13 +969,12 @@ Item {
                         Layout.preferredHeight: Design.Metrics.iconMedium
                         visible: bottomRoot.current_command_mode !== "normal"
 
-                        Design.IronVectorIcon {
+                        Design.IronHudIcon {
                             id: commandModeArt
 
                             objectName: "commandModeIcon"
                             anchors.fill: parent
                             iconId: bottomRoot.current_command_mode
-                            accent: bottomRoot.banner_tone()
                         }
 
                         Text {

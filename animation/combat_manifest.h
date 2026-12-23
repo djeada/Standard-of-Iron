@@ -127,7 +127,7 @@ struct CombatTimingConfig {
 
 struct CombatQueuedAttack {
   bool pending{false};
-  std::uint32_t target_id{0U};
+  std::uint64_t target_id{0U};
   CombatAttackFamily family{CombatAttackFamily::None};
   SoldierCombatLane lane{SoldierCombatLane::None};
 };
@@ -144,7 +144,7 @@ struct CombatPersistentState {
   bool aborting{false};
   float aborted_phase{-1.0F};
   float aborted_at{-1.0F};
-  std::uint32_t aborted_target_id{0U};
+  std::uint64_t aborted_target_id{0U};
   bool aborted_is_melee{false};
   SoldierCombatLane locked_lane{SoldierCombatLane::None};
   CombatQueuedAttack queued_next{};
@@ -162,7 +162,7 @@ struct CombatPersistentState {
   float attack_emphasis{1.0F};
   std::uint8_t locked_variant{0U};
   std::uint32_t transaction_id{0U};
-  std::uint32_t source_target_id{0U};
+  std::uint64_t source_target_id{0U};
   CombatAttackFamily locked_family{CombatAttackFamily::None};
 };
 
@@ -185,7 +185,7 @@ struct CombatResolvedState {
   float attack_emphasis{1.0F};
   std::uint8_t attack_variant{0U};
   std::uint32_t transaction_id{0U};
-  std::uint32_t source_target_id{0U};
+  std::uint64_t source_target_id{0U};
   CombatAttackFamily attack_family{CombatAttackFamily::None};
 };
 
@@ -208,7 +208,7 @@ struct CombatRawInputs {
   CombatPhase combat_phase{CombatPhase::Idle};
   float combat_phase_progress{0.0F};
   std::uint8_t attack_variant{0U};
-  std::uint32_t attack_target_id{0U};
+  std::uint64_t attack_target_id{0U};
   bool attack_target_alive{false};
   CombatAttackFamily attack_family{CombatAttackFamily::None};
 

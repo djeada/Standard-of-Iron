@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <numbers>
 #include <optional>
 #include <vector>
 
@@ -178,23 +177,6 @@ auto TerrainHeightMap::indexAt(int x, int z) const -> int {
 
 auto TerrainHeightMap::in_bounds(int x, int z) const -> bool {
   return x >= 0 && x < m_width && z >= 0 && z < m_height;
-}
-
-auto TerrainHeightMap::calculateFeatureHeight(const TerrainFeature& feature,
-                                              float world_x,
-                                              float world_z) -> float {
-  float const dx = world_x - feature.center_x;
-  float const dz = world_z - feature.center_z;
-  float const dist = std::sqrt(dx * dx + dz * dz);
-
-  if (dist > feature.radius) {
-    return 0.0F;
-  }
-
-  float const t = dist / feature.radius;
-  float const height_factor = (std::cos(t * std::numbers::pi) + 1.0F) * 0.5F;
-
-  return feature.height * height_factor;
 }
 
 void TerrainHeightMap::restore_from_data(const std::vector<float>& heights,

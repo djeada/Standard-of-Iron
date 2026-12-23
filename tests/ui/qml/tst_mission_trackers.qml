@@ -26,6 +26,60 @@ TestCase {
         }
     }
 
+    Component {
+        id: errandComponent
+
+        ErrandTracker {
+        }
+    }
+
+    function test_the_errand_in_hand_is_shown_before_the_ones_on_offer() {
+        var tracker = createTemporaryObject(errandComponent, testCase);
+        verify(!tracker.active);
+        var offered = {
+            "name": "A blade on the tiles",
+            "brief": "Look up",
+            "running": false,
+            "seconds": 0
+        };
+        tracker.errands = [offered];
+        compare(findChild(tracker, "errandName").text, "A blade on the tiles");
+        compare(findChild(tracker, "errandClock").text, "Bonus");
+        tracker.errands = [offered, {
+                "name": "Stop, thief!",
+                "brief": "After him",
+                "running": true,
+                "seconds": 65
+            }];
+        compare(findChild(tracker, "errandName").text, "Stop, thief!");
+        compare(findChild(tracker, "errandClock").text, "1:05");
+    }
+
+    function test_the_convoy_tells_what_pace_it_was_called() {
+        var tracker = createTemporaryObject(convoyComponent, testCase);
+        var column = {
+            "wagons": [],
+            "holding": false,
+            "pace": "walk"
+        };
+        tracker.convoy = column;
+        var line = findChild(tracker, "convoyPace");
+        compare(line.text, "");
+        tracker.convoy = Object.assign({}, column, {
+                "pace": "hurry"
+            });
+        verify(line.text.indexOf("axles") >= 0);
+        tracker.convoy = Object.assign({}, column, {
+                "pace": "halt"
+            });
+        verify(line.text.indexOf("Halted") >= 0);
+        tracker.convoy = Object.assign({}, column, {
+                "pace": "halt",
+                "holding": true
+            });
+        compare(line.text, "");
+    }
+
     function watch(sites, focus) {
         return {
             "outposts_limit": 3,

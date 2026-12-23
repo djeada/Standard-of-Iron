@@ -48,7 +48,6 @@ struct FormationOptionsReadout {
   int unit_count = 0;
   bool single_unit = false;
   QString unit_label;
-  QString gesture;
   float facing_degrees = 0.0F;
   bool facing_explicit = false;
   float aim_distance = 0.0F;

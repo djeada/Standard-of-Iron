@@ -19,7 +19,14 @@ struct Node {
     Object
   };
 
+  enum class Layout {
+    Automatic,
+    Inline,
+    Expanded
+  };
+
   Type type = Type::Null;
+  Layout layout = Layout::Automatic;
 
   QString text;
   std::vector<std::pair<QString, Node>> members;
@@ -41,6 +48,9 @@ struct Style {
 [[nodiscard]] auto detect_style(const QByteArray& utf8) -> Style;
 
 [[nodiscard]] auto write(const Node& node, const Style& style = {}) -> QByteArray;
+
+// The layout scripts/canonical_json.py gives the same document.
+[[nodiscard]] auto canonical_bytes(const QByteArray& utf8) -> QByteArray;
 
 [[nodiscard]] auto merge(const Node& original,
                          const QJsonValue& canonical,

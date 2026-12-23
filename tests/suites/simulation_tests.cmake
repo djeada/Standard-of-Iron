@@ -42,6 +42,7 @@ add_executable(
     map/hill_crown_geometry_test.cpp
     map/hill_navigation_test.cpp
     map/hill_shape_test.cpp
+    map/terrain_erosion_test.cpp
     map/terrain_footprint_test.cpp
     map/undead_shrine_placement_test.cpp
     map/time_of_day_test.cpp

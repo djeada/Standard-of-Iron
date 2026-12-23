@@ -1,6 +1,7 @@
 
 
 #include <QMatrix4x4>
+#include <QVector2D>
 #include <QVector3D>
 
 #include <algorithm>
@@ -8,6 +9,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <limits>
+#include <map>
 #include <span>
 #include <string_view>
 #include <utility>
@@ -16,6 +18,7 @@
 #include "animation/rig/humanoid_proportions.h"
 #include "render/creature/gpu/rigged_mesh_bake.h"
 #include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
+#include "render/creature/humanoid/asset/humanoid_face_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/runtime/skeleton_evaluator.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
@@ -949,6 +952,86 @@ TEST(HumanoidSpecTest, DetailedHandsSurroundTheGripAndMirrorAcrossTheBody) {
   }
 }
 
+TEST(HumanoidSpecTest, CheeksAndChinShareOneContinuousTaperAtBothDetailLevels) {
+  auto const& spec = humanoid_creature_spec();
+  auto const* cheek = find_primitive(spec.lod_full.primitives, "humanoid_full_cranium");
+  auto const* chin = find_primitive(spec.lod_full.primitives, "humanoid_full_jaw");
+  auto const* distant =
+      find_primitive(spec.lod_minimal.primitives, "humanoid_full_cranium");
+  for (auto part : {cheek, chin, distant}) {
+    ASSERT_NE(part, nullptr);
+    ASSERT_NE(part->custom_mesh, nullptr);
+  }
+  auto point = [](const PrimitiveInstance& part, const Render::GL::Vertex& v) {
+    auto const& p = v.position;
+    return part.params.head_offset +
+           QVector3D(p[0], p[1], p[2]) * part.params.half_extents * 2.0F;
+  };
+  auto normal = [](const PrimitiveInstance& part, const Render::GL::Vertex& v) {
+    auto const& n = v.normal;
+    return (QVector3D(n[0], n[1], n[2]) / part.params.half_extents).normalized();
+  };
+  auto const& upper = cheek->custom_mesh->get_vertices();
+  auto const& lower = chin->custom_mesh->get_vertices();
+  ASSERT_FALSE(upper.empty());
+  ASSERT_FALSE(lower.empty());
+  float seam_y = std::numeric_limits<float>::max();
+  for (auto const& v : upper) {
+    seam_y = std::min(seam_y, point(*cheek, v).y());
+  }
+  unsigned joined = 0;
+  for (auto const& v : lower) {
+    auto const p = point(*chin, v);
+    ASSERT_LE(p.y(), seam_y + 1.e-6F) << "The two skins must not overlap";
+    if (std::abs(p.y() - seam_y) < 1.e-6F) {
+      auto const it = std::find_if(upper.begin(), upper.end(), [&](const auto& u) {
+        return point(*cheek, u).distanceToPoint(p) < 1.e-6F;
+      });
+      ASSERT_NE(it, upper.end());
+      EXPECT_GT(QVector3D::dotProduct(normal(*chin, v), normal(*cheek, *it)), 0.999F);
+      ++joined;
+    }
+  }
+  EXPECT_GE(joined, 12U);
+  auto taper = [&](const PrimitiveInstance& part) {
+    std::map<float, QVector2D> profile;
+    for (auto const& v : part.custom_mesh->get_vertices()) {
+      auto const p = point(part, v);
+      if (p.y() <= seam_y + 1.e-6F) {
+        auto& extent = profile[p.y()];
+        extent.setX(std::max(extent.x(), std::abs(p.x())));
+        extent.setY(std::max(extent.y(), p.z()));
+      }
+    }
+    EXPECT_GE(profile.size(), 3U);
+    QVector2D previous;
+    for (auto const& [height, extent] : profile) {
+      EXPECT_GE(extent.x(), previous.x()) << height;
+      EXPECT_GE(extent.y(), previous.y()) << height;
+      previous = extent;
+    }
+    return profile.empty() ? 0.0F : profile.begin()->first;
+  };
+  // The lower face should be appreciably slimmer than the cheekbones at
+  // the eyes. Sample the shared contour at the actual feature heights.
+  auto const layout = Render::Humanoid::humanoid_face_layout();
+  auto half_width = [](float y) {
+    return Render::Humanoid::humanoid_head_point(y, 1.57079633F).x();
+  };
+  float const width_ratio =
+      half_width(layout.mouth_centre.y()) / half_width(layout.eye_centre.y());
+  EXPECT_GT(width_ratio, 0.50F);
+  EXPECT_LT(width_ratio, 0.70F);
+  // The back of the lower head must stay behind the neck centerline so the
+  // occiput connects smoothly into the neck rather than scooping forward.
+  float const back_at_mouth =
+      Render::Humanoid::humanoid_head_point(layout.mouth_centre.y(), 3.14159265F).z();
+  EXPECT_LT(back_at_mouth, -0.05F);
+  float const bottom = taper(*chin);
+  EXPECT_LT(bottom, seam_y - 0.05F);
+  EXPECT_NEAR(taper(*distant), bottom, 1.e-6F);
+}
+
 TEST(HumanoidSpecTest, FullBodyCarriesABakedFaceOnTheCraniumFront) {
   CreatureSpec const& spec = humanoid_creature_spec();
   auto const* face = find_primitive(spec.lod_full.primitives, "humanoid_full_face");
@@ -963,29 +1046,30 @@ TEST(HumanoidSpecTest, FullBodyCarriesABakedFaceOnTheCraniumFront) {
 
   auto const* jaw = find_primitive(spec.lod_full.primitives, "humanoid_full_jaw");
   ASSERT_NE(jaw, nullptr);
-  auto shell_radius = [](const Render::Creature::PrimitiveInstance& shell,
-                         const std::array<float, 3>& position) {
-    QVector3D const centre = shell.params.head_offset;
-    QVector3D const radii = shell.params.half_extents * 2.0F;
-    QVector3D const d(
-        position[0] - centre.x(), position[1] - centre.y(), position[2] - centre.z());
-    return std::sqrt((d.x() * d.x()) / (radii.x() * radii.x()) +
-                     (d.y() * d.y()) / (radii.y() * radii.y()) +
-                     (d.z() * d.z()) / (radii.z() * radii.z()));
-  };
+  // The cheek and chin form a continuous skin. Check the actual surface
+  // under each feature, including where it narrows below the eye sockets.
+  ASSERT_NE(jaw->custom_mesh, nullptr);
+  float seam_y = std::numeric_limits<float>::lowest();
+  for (auto const& v : jaw->custom_mesh->get_vertices()) {
+    seam_y = std::max(seam_y,
+                      jaw->params.head_offset.y() +
+                          v.position[1] * jaw->params.half_extents.y() * 2.0F);
+  }
   auto const& vertices = face->custom_mesh->get_vertices();
   ASSERT_FALSE(vertices.empty());
   bool mouth_on_jaw = false;
   for (auto const& v : vertices) {
-
-    float const on_cranium = shell_radius(*cranium, v.position);
-    float const on_jaw = shell_radius(*jaw, v.position);
-    float const r = on_cranium < 1.03F ? on_cranium : on_jaw;
-    mouth_on_jaw = mouth_on_jaw || on_cranium >= 1.03F;
-    EXPECT_GE(on_cranium, 1.0F);
-    EXPECT_GE(on_jaw, 1.0F);
-    EXPECT_GT(r, 1.0F);
-    EXPECT_LT(r, 1.03F);
+    auto const skin =
+        Render::Humanoid::humanoid_face_point({v.position[0], v.position[1]});
+    float const offset = (v.position[2] - skin.position.z()) * skin.normal.z();
+    EXPECT_GT(offset, 0.0F);
+    EXPECT_LT(offset, 0.004F);
+    if (std::round(v.tex_coord[0]) == Render::Humanoid::k_face_feature_uv &&
+        std::round(v.tex_coord[1]) ==
+            static_cast<float>(Render::Humanoid::FaceFeatureTone::Mouth)) {
+      EXPECT_LT(v.position[1], seam_y);
+      mouth_on_jaw = true;
+    }
     EXPECT_GT(v.position[2], 0.0F);
     EXPECT_TRUE(v.color_role == 2U || v.color_role == 8U);
     EXPECT_EQ(v.bone_indices[0], static_cast<std::uint8_t>(HumanoidBone::Head));
@@ -1039,5 +1123,232 @@ TEST(HumanoidSpecTest, NoFullBodyHeadPartIsBuriedInsideTheCranium) {
       }
     }
     EXPECT_TRUE(visible) << part.debug_name << " is drawn entirely inside the cranium";
+  }
+}
+
+TEST(HumanoidSpecTest, WomanVariantHasDistinctFeminineHeadFaceAndBody) {
+  using namespace Render::Humanoid;
+  auto const& man = humanoid_creature_spec();
+  auto const* woman = humanoid_creature_spec_for_body_variant(
+      static_cast<std::uint8_t>(HumanoidBodyVariant::Woman));
+  ASSERT_NE(woman, nullptr);
+  EXPECT_EQ(woman->species_name, "humanoid_woman");
+  EXPECT_TRUE(Render::Creature::validate_creature_spec(*woman));
+
+  auto const* man_neck = find_primitive(man.lod_full.primitives, "humanoid_full_neck");
+  auto const* woman_neck =
+      find_primitive(woman->lod_full.primitives, "humanoid_full_neck");
+  auto const* man_jaw = find_primitive(man.lod_full.primitives, "humanoid_full_jaw");
+  auto const* woman_jaw =
+      find_primitive(woman->lod_full.primitives, "humanoid_full_jaw");
+  auto const* man_deltoid =
+      find_primitive(man.lod_full.primitives, "humanoid_full_deltoid_l");
+  auto const* woman_deltoid =
+      find_primitive(woman->lod_full.primitives, "humanoid_full_deltoid_l");
+  auto const* man_chest =
+      find_primitive(man.lod_full.primitives, "humanoid_full_chest");
+  auto const* woman_chest =
+      find_primitive(woman->lod_full.primitives, "humanoid_full_chest");
+  auto const* woman_face =
+      find_primitive(woman->lod_full.primitives, "humanoid_full_face");
+  auto const* woman_min_head =
+      find_primitive(woman->lod_minimal.primitives, "humanoid_full_cranium");
+
+  ASSERT_NE(man_neck, nullptr);
+  ASSERT_NE(woman_neck, nullptr);
+  ASSERT_NE(man_jaw, nullptr);
+  ASSERT_NE(woman_jaw, nullptr);
+  ASSERT_NE(man_deltoid, nullptr);
+  ASSERT_NE(woman_deltoid, nullptr);
+  ASSERT_NE(man_chest, nullptr);
+  ASSERT_NE(woman_chest, nullptr);
+  ASSERT_NE(woman_face, nullptr);
+  ASSERT_NE(woman_face->custom_mesh, nullptr);
+  ASSERT_NE(woman_min_head, nullptr);
+  ASSERT_NE(woman_min_head->custom_mesh, nullptr);
+
+  // Woman has slimmer neck, softer narrower jaw, narrower shoulders, and
+  // dedicated torso/face meshes.
+  EXPECT_LT(woman_neck->params.radius, man_neck->params.radius);
+  EXPECT_LT(woman_jaw->params.half_extents.x(), man_jaw->params.half_extents.x());
+  EXPECT_LT(woman_deltoid->params.half_extents.x(),
+            man_deltoid->params.half_extents.x());
+  EXPECT_NE(woman_chest->custom_mesh, man_chest->custom_mesh);
+
+  // Woman head keeps continuous taper and solid back-of-head occiput.
+  auto const layout = humanoid_face_layout();
+  float const eye_w =
+      humanoid_head_point(layout.eye_centre.y(), 1.57079633F, HumanoidHeadStyle::Woman)
+          .x();
+  float const mouth_w = humanoid_head_point(layout.mouth_centre.y(),
+                                            1.57079633F,
+                                            HumanoidHeadStyle::Woman)
+                            .x();
+  float const back_at_mouth = humanoid_head_point(layout.mouth_centre.y(),
+                                                  3.14159265F,
+                                                  HumanoidHeadStyle::Woman)
+                                  .z();
+  EXPECT_GT(mouth_w / eye_w, 0.50F);
+  EXPECT_LT(mouth_w / eye_w, 0.68F);
+  EXPECT_LT(back_at_mouth, -0.05F);
+}
+
+TEST(HumanoidSpecTest, DressShouldersSlopeIntoSleevesAndLeaveTheNeckClear) {
+  using namespace Render::Humanoid;
+  using HP = Render::GL::HumanProportions;
+  auto const* woman = humanoid_creature_spec_for_body_variant(
+      static_cast<std::uint8_t>(HumanoidBodyVariant::Woman));
+  ASSERT_NE(woman, nullptr);
+  auto const bind = humanoid_bind_palette();
+  for (auto const* graph : {&woman->lod_full, &woman->lod_minimal}) {
+    bool const full = graph == &woman->lod_full;
+    auto const* bodice = find_primitive(graph->primitives, "humanoid_full_chest");
+    ASSERT_NE(bodice, nullptr);
+    ASSERT_NE(bodice->custom_mesh, nullptr);
+    float width = 0.0F;
+    float outer_top = 0.0F;
+    float neck_opening = 0.0F;
+    for (auto const& v : bodice->custom_mesh->get_vertices()) {
+      auto const x = std::abs(v.position[0]);
+      width = std::max(width, x);
+      neck_opening = std::max(neck_opening, v.position[1]);
+      if (x > 0.165F) {
+        outer_top = std::max(outer_top, v.position[1]);
+      }
+    }
+    EXPECT_LT(width, 0.41F * HP::SHOULDER_WIDTH);
+    EXPECT_GT(outer_top, 0.390F);
+    EXPECT_LT(outer_top + 0.025F, neck_opening);
+    EXPECT_LT(neck_opening + HP::WAIST_Y, HP::NECK_BASE_Y - 0.035F);
+    for (bool left : {true, false}) {
+      auto const* cap =
+          find_primitive(graph->primitives,
+                         left ? "humanoid_full_deltoid_l" : "humanoid_full_deltoid_r");
+      auto const* sleeve =
+          find_primitive(graph->primitives,
+                         full ? (left ? "humanoid_full_upper_arm_l_top"
+                                      : "humanoid_full_upper_arm_r_top")
+                              : (left ? "humanoid_minimal_upper_arm_l"
+                                      : "humanoid_minimal_upper_arm_r"));
+      ASSERT_NE(cap, nullptr);
+      ASSERT_NE(sleeve, nullptr);
+      auto const& p = sleeve->params;
+      EXPECT_EQ(p.anchor_bone, cap->params.anchor_bone);
+      EXPECT_EQ(p.head_offset, cap->params.head_offset);
+      auto const root = bind[p.anchor_bone].map(p.head_offset);
+      EXPECT_NEAR(std::abs(root.x()), width, 0.015F);
+      EXPECT_LT(root.y(), HP::SHOULDER_Y - 0.020F);
+      auto const elbow = static_cast<std::size_t>(left ? HumanoidBone::ForearmL
+                                                       : HumanoidBone::ForearmR);
+      EXPECT_LT(
+          (bind[p.tail_bone].map(p.tail_offset) - bind[elbow].column(3).toVector3D())
+              .length(),
+          0.005F);
+    }
+  }
+}
+
+TEST(HumanoidSpecTest, NoseAndCheeksArePartOfOneContinuousHeadSurface) {
+  using namespace Render::Humanoid;
+  for (auto variant : {HumanoidBodyVariant::Clean, HumanoidBodyVariant::Woman}) {
+    auto const* body =
+        humanoid_creature_spec_for_body_variant(static_cast<std::uint8_t>(variant));
+    ASSERT_NE(body, nullptr);
+    EXPECT_EQ(find_primitive(body->lod_full.primitives, "humanoid_full_nose"), nullptr);
+    EXPECT_EQ(find_primitive(body->lod_full.primitives, "humanoid_full_brow"), nullptr);
+    auto const style = variant == HumanoidBodyVariant::Woman ? HumanoidHeadStyle::Woman
+                                                             : HumanoidHeadStyle::Man;
+    auto const tip = humanoid_head_point(-0.06F, 0.0F, style);
+    auto const cheek = humanoid_face_point({0.025F, -0.06F}, style);
+    EXPECT_GT(tip.z(), cheek.position.z());
+    EXPECT_LT(tip.z() - cheek.position.z(), 0.024F);
+    auto previous = humanoid_face_point({0, 0}, style);
+    for (int mm = 1; mm <= 84; ++mm) {
+      auto const sample = humanoid_face_point({0, -0.001F * mm}, style);
+      EXPECT_LT((sample.position - previous.position).length(), 0.002F);
+      EXPECT_GT(QVector3D::dotProduct(sample.normal, previous.normal), 0.94F);
+      previous = sample;
+    }
+  }
+}
+
+TEST(HumanoidSpecTest, DistantFacesKeepBothEyesAndMouthOnTheSameHead) {
+  using namespace Render::Humanoid;
+  for (auto variant : {HumanoidBodyVariant::Clean, HumanoidBodyVariant::Woman}) {
+    auto const* body =
+        humanoid_creature_spec_for_body_variant(static_cast<std::uint8_t>(variant));
+    ASSERT_NE(body, nullptr);
+    auto const* full = find_primitive(body->lod_full.primitives, "humanoid_full_face");
+    auto const* far =
+        find_primitive(body->lod_minimal.primitives, "humanoid_minimal_face");
+    ASSERT_NE(full, nullptr);
+    ASSERT_NE(far, nullptr);
+    ASSERT_NE(full->custom_mesh, nullptr);
+    ASSERT_NE(far->custom_mesh, nullptr);
+    EXPECT_LT(far->custom_mesh->get_vertices().size() * 3,
+              full->custom_mesh->get_vertices().size());
+    auto const style = variant == HumanoidBodyVariant::Woman ? HumanoidHeadStyle::Woman
+                                                             : HumanoidHeadStyle::Man;
+    auto const layout = humanoid_face_layout(style);
+    for (auto const* face : {full, far}) {
+      std::array<bool, 2> pupil{}, glint{};
+      bool lips = false;
+      for (auto const& v : face->custom_mesh->get_vertices()) {
+        auto const& p = v.position;
+        EXPECT_EQ(v.bone_indices.front(),
+                  static_cast<std::uint8_t>(HumanoidBone::Head));
+        EXPECT_FLOAT_EQ(v.bone_weights.front(), 1.0F);
+        if (std::round(v.tex_coord[0]) != k_face_feature_uv) {
+          continue;
+        }
+        auto const tone = static_cast<FaceFeatureTone>(std::lround(v.tex_coord[1]));
+        auto const side = p[0] > 0 ? 1 : 0;
+        if (tone == FaceFeatureTone::Pupil) {
+          pupil[side] = true;
+          EXPECT_NEAR(std::abs(p[0]), layout.eye_centre.x(), layout.eye_extent.x());
+        } else if (tone == FaceFeatureTone::Catchlight) {
+          glint[side] = true;
+        } else if (tone == FaceFeatureTone::Mouth) {
+          lips = true;
+          EXPECT_NEAR(p[1], layout.mouth_centre.y(), 1.5F * layout.mouth_extent.y());
+        }
+      }
+      EXPECT_TRUE(pupil[0] && pupil[1] && glint[0] && glint[1] && lips);
+    }
+  }
+}
+
+TEST(HumanoidSpecTest, PortraitFeaturesStayClearAtBothDetailLevels) {
+  using namespace Render::Humanoid;
+  for (auto style : {HumanoidHeadStyle::Woman, HumanoidHeadStyle::Man}) {
+    auto const layout = humanoid_face_layout(style);
+    // The white extends past either side of the pupil without meeting
+    // the bridge. The brow needs space for a moving lid.
+    EXPECT_GT(layout.eye_extent.x(), 1.5F * layout.eye_extent.y());
+    EXPECT_GT(layout.eye_centre.x() - layout.eye_extent.x(), 0.012F);
+    for (bool minimal : {false, true}) {
+      auto mesh = build_humanoid_face_mesh(style, minimal);
+      float brow_bottom = 1.0F;
+      float lid_top = -1.0F;
+      float inner = 1.0F;
+      float outer = -1.0F;
+      for (auto const& v : mesh->get_vertices()) {
+        auto const& p = v.position;
+        if (std::round(v.tex_coord[0]) == -6.0F) {
+          brow_bottom = std::min(brow_bottom, p[1]);
+        }
+        if (std::round(v.tex_coord[0]) != k_face_feature_uv ||
+            std::lround(v.tex_coord[1]) !=
+                static_cast<long>(FaceFeatureTone::EyeWhite)) {
+          continue;
+        }
+        lid_top = std::max(lid_top, p[1]);
+        inner = std::min(inner, std::abs(p[0]));
+        outer = std::max(outer, std::abs(p[0]));
+      }
+      EXPECT_GT(brow_bottom - lid_top, 0.006F);
+      EXPECT_NEAR(outer - inner, 2.0F * layout.eye_extent.x(), 0.003F);
+      EXPECT_GT(inner, 0.010F);
+    }
   }
 }

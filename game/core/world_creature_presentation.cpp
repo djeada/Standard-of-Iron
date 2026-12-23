@@ -189,8 +189,9 @@ void add_hit_and_cast_inputs(Animation::HumanoidActionSampleInputs& inputs,
       Game::Systems::is_cast_projectile_kind(special->projectile_kind)) {
     inputs.cast = {
         .has_projectile_cast = true,
-        .projectile_is_fireball =
-            special->projectile_kind == Game::Systems::ProjectileKind::Fireball,
+        .kind = special->projectile_kind == Game::Systems::ProjectileKind::Thunderbolt
+                    ? Animation::CastVisualKind::Thunderbolt
+                    : Animation::CastVisualKind::Fireball,
     };
   }
 }
@@ -231,9 +232,17 @@ void apply_action_sample(CreaturePresentationComponent& next,
   next.attack_from_combat_state = action.attack_from_combat_state;
   next.attack_from_melee_lock = action.attack_from_melee_lock;
   next.is_casting = action.is_casting;
-  next.cast = action.cast_kind == Animation::CastVisualKind::Fireball
-                  ? CreatureCastPresentation::Fireball
-                  : CreatureCastPresentation::None;
+  switch (action.cast_kind) {
+  case Animation::CastVisualKind::Fireball:
+    next.cast = CreatureCastPresentation::Fireball;
+    break;
+  case Animation::CastVisualKind::Thunderbolt:
+    next.cast = CreatureCastPresentation::Thunderbolt;
+    break;
+  case Animation::CastVisualKind::None:
+    next.cast = CreatureCastPresentation::None;
+    break;
+  }
   next.is_hit_reacting = action.is_hit_reacting;
   next.hit_reaction_intensity = action.hit_reaction_intensity;
   next.hit_reaction_progress = action.hit_reaction_progress;
@@ -296,23 +305,21 @@ void apply_climb_pose(CreaturePresentationComponent& next,
     next.jump_phase = climb->progress;
     return;
   }
-  // The climb uses the same hands and feet as a ladder, with three rungs
-  // per stride at the commander's faster pace. As the body travels over
-  // the lip, release the hands and tuck the legs for the landing.
+  // He goes up a face hand over hand, each pull timed to the surge that
+  // lifts him. As the body travels over the lip, release the hands and
+  // tuck the legs for the landing.
   if (commander.jump_phase > 0.0F) {
     constexpr float k_knees_tucked = 0.46F;
     next.jump_phase = std::lerp(k_knees_tucked, 1.0F, commander.jump_phase);
     return;
   }
-  constexpr float k_grip_cycle = 3.0F * Animation::k_humanoid_climb_rise_per_cycle;
   float const rise =
       Game::Commander::feet_height(&commander, *transform) - climb->from.y();
   next.jump_active = false;
   next.is_attacking = false;
   next.is_constructing = true;
-  next.construction_job = static_cast<std::uint8_t>(Animation::HumanoidWorkJob::Climb);
-  next.construction_progress =
-      Animation::wrap_action_phase(std::max(0.0F, rise) / k_grip_cycle);
+  next.construction_job = static_cast<std::uint8_t>(Animation::HumanoidWorkJob::Scale);
+  next.construction_progress = CommanderClimbComponent::grip_phase(rise);
 }
 
 void apply_commander(CreaturePresentationComponent& next, const Entity& entity) {

@@ -255,7 +255,7 @@
     {
       "type": "survive_waves",
       "wave_count": 5,
-      "description": "Break all five columns. The ford is held when the last of them is dead in front of it, and not one column sooner."
+      "description": "Break all five columns at the ford."
     }
   ],
   "optional_objectives": [

@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "render/creature/humanoid/asset/humanoid_spec.h"
+#include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/equipment/attachment_builder.h"
 #include "render/equipment/generated_equipment.h"
 #include "render/equipment/helmets/headwear_mesh.h"
@@ -17,9 +18,10 @@ namespace {
 enum HairPaletteSlot : std::uint8_t {
   k_hair_slot = 0U,
   k_tie_slot = 1U,
+  k_veil_slot = 2U,
+  k_border_slot = 3U,
 };
 
-const QVector3D k_auburn{0.17F, 0.09F, 0.05F};
 const QVector3D k_near_black{0.075F, 0.055F, 0.04F};
 
 auto attach(const RenderArchetype& archetype,
@@ -30,56 +32,86 @@ auto attach(const RenderArchetype& archetype,
   return Render::Equipment::build_static_attachment({
       .archetype = &archetype,
       .socket_bone_index = socket_bone_index,
-      .uniform_scale = k_helmet_uniform_scale,
-      .authored_local_offset = k_helmet_local_offset * k_helmet_uniform_scale,
+      .uniform_scale = k_headwear_uniform_scale,
+      .authored_local_offset = k_headwear_local_offset * k_headwear_uniform_scale,
       .bind_radius = k_head_socket_radius,
       .bind_socket_transform = bind_palette_socket_bone,
   });
 }
 
+auto make_hair(const char* name,
+               GatheredHair cut,
+               bool veiled = false) -> RenderArchetype {
+  RenderArchetypeBuilder builder(name);
+  for (bool minimal : {false, true}) {
+    builder.use_lod(minimal ? RenderArchetypeLod::Minimal : RenderArchetypeLod::Full);
+    builder.add_palette_mesh(
+        Headwear::gathered_hair(cut, minimal), QMatrix4x4{}, k_hair_slot);
+    if (!minimal && cut != GatheredHair::Wavy) {
+      builder.add_palette_mesh(Headwear::hair_jewellery(cut == GatheredHair::Beaded),
+                               QMatrix4x4{},
+                               k_tie_slot);
+    }
+    if (veiled) {
+      builder.add_palette_mesh(
+          Headwear::palla_veil(minimal), QMatrix4x4{}, k_veil_slot);
+      if (!minimal) {
+        builder.add_palette_mesh(Headwear::palla_border(), QMatrix4x4{}, k_border_slot);
+      }
+    }
+  }
+  return std::move(builder).build();
+}
+
+auto gathered(GatheredHair style) -> const RenderArchetype& {
+  static const std::array styles{make_hair("hair_bun", GatheredHair::Swept),
+                                 make_hair("braided_crown", GatheredHair::Braided),
+                                 make_hair("beaded_crown", GatheredHair::Beaded),
+                                 make_hair("tied_hair", GatheredHair::Tied),
+                                 make_hair("wavy_hair", GatheredHair::Wavy)};
+  return styles[static_cast<std::size_t>(style)];
+}
+
+auto attach_hair(const RenderArchetype& archetype,
+                 std::uint16_t head,
+                 const QMatrix4x4& bind) -> Render::Creature::StaticAttachmentSpec {
+  auto spec = attach(archetype, head, bind);
+  spec.palette_role_remap[k_hair_slot] = Render::Humanoid::k_humanoid_hair_role;
+  spec.palette_role_remap[k_tie_slot] = Render::Humanoid::k_humanoid_metal_role;
+  return spec;
+}
+
 } // namespace
 
 auto hair_bun_archetype() -> const RenderArchetype& {
-  static const RenderArchetype archetype = [] {
-    RenderArchetypeBuilder builder("hair_bun");
-    builder.add_palette_mesh(Headwear::hair_cap(true), QMatrix4x4{}, k_hair_slot);
-    add_generated_equipment_primitive(
-        builder,
-        generated_ellipsoid(QVector3D(0.0F, -0.28F, -1.42F),
-                            QVector3D(0.49F, 0.45F, 0.28F),
-                            k_hair_slot));
-    builder.add_palette_mesh(Headwear::bun_coil(), QMatrix4x4{}, k_hair_slot);
-    builder.add_palette_mesh(Headwear::bun_tie(), QMatrix4x4{}, k_tie_slot);
-    return std::move(builder).build();
-  }();
-  return archetype;
+  return gathered(GatheredHair::Swept);
 }
 
-auto hair_bun_fill_role_colors(const HumanoidPalette& palette,
-                               QVector3D* out,
-                               std::size_t max) -> std::uint32_t {
-  if (max < k_hair_bun_role_count) {
-    return 0;
-  }
-  out[0] = k_auburn;
-  out[1] = palette.cloth;
-  return k_hair_bun_role_count;
+auto civilian_hair_attachment(GatheredHair style)
+    -> Render::Creature::StaticAttachmentSpec {
+  constexpr auto head =
+      static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::Head);
+  // The civilian outfit fits every head attachment together, including hats.
+  return attach_hair(
+      gathered(style), head, Render::Humanoid::humanoid_bind_palette()[head]);
 }
 
 auto hair_bun_make_static_attachment(std::uint16_t socket_bone_index,
-                                     std::uint8_t base_role_byte,
                                      const QMatrix4x4& bind_palette_socket_bone)
     -> Render::Creature::StaticAttachmentSpec {
-  auto spec = attach(hair_bun_archetype(), socket_bone_index, bind_palette_socket_bone);
-  spec.palette_role_remap[k_hair_slot] = base_role_byte;
-  spec.palette_role_remap[k_tie_slot] = static_cast<std::uint8_t>(base_role_byte + 1U);
+  auto spec =
+      attach_hair(hair_bun_archetype(), socket_bone_index, bind_palette_socket_bone);
+  spec.local_offset =
+      Render::Humanoid::woman_head_fit(bind_palette_socket_bone) * spec.local_offset;
   return spec;
 }
 
 auto hair_crop_archetype() -> const RenderArchetype& {
   static const RenderArchetype archetype = [] {
     RenderArchetypeBuilder builder("hair_crop");
-    builder.add_palette_mesh(Headwear::hair_cap(false), QMatrix4x4{}, k_hair_slot);
+    builder.add_palette_mesh(Headwear::hair_cap(), QMatrix4x4{}, k_hair_slot);
+    builder.use_lod(RenderArchetypeLod::Minimal);
+    builder.add_palette_mesh(Headwear::hair_cap(true), QMatrix4x4{}, k_hair_slot);
     return std::move(builder).build();
   }();
   return archetype;
@@ -179,28 +211,18 @@ auto skull_face_make_static_attachment(std::uint16_t socket_bone_index,
 }
 
 auto palla_veil_archetype() -> const RenderArchetype& {
-  static const RenderArchetype archetype = [] {
-    std::array<GeneratedEquipmentPrimitive, 3> const primitives{{
-        generated_ellipsoid(
-            QVector3D(0.0F, 0.15F, -0.3F), QVector3D(1.56F, 1.44F, 1.55F), 0U),
-        generated_cone(
-            QVector3D(0.0F, -3.0F, -0.85F), QVector3D(0.0F, 0.3F, -0.62F), 1.95F, 0U),
-        generated_ellipsoid(
-            QVector3D(0.0F, 0.55F, 0.92F), QVector3D(1.36F, 0.26F, 0.5F), 1U),
-    }};
-    return build_generated_equipment_archetype("palla_veil", primitives);
-  }();
+  static const auto archetype = make_hair("palla_veil", GatheredHair::Swept, true);
   return archetype;
 }
 
-auto palla_veil_fill_role_colors(const HumanoidPalette&,
+auto palla_veil_fill_role_colors(const HumanoidPalette& palette,
                                  QVector3D* out,
                                  std::size_t max) -> std::uint32_t {
   if (max < k_palla_veil_role_count) {
     return 0;
   }
-  out[0] = QVector3D(0.58F, 0.24F, 0.17F);
-  out[1] = QVector3D(0.40F, 0.15F, 0.11F);
+  out[0] = palette.cloth * 0.85F + QVector3D(0.01F, 0.27F, 0.23F);
+  out[1] = QVector3D(0.91F, 0.65F, 0.30F);
   return k_palla_veil_role_count;
 }
 
@@ -209,9 +231,12 @@ auto palla_veil_make_static_attachment(std::uint16_t socket_bone_index,
                                        const QMatrix4x4& bind_palette_socket_bone)
     -> Render::Creature::StaticAttachmentSpec {
   auto spec =
-      attach(palla_veil_archetype(), socket_bone_index, bind_palette_socket_bone);
-  spec.palette_role_remap[k_hair_slot] = base_role_byte;
-  spec.palette_role_remap[k_tie_slot] = static_cast<std::uint8_t>(base_role_byte + 1U);
+      attach_hair(palla_veil_archetype(), socket_bone_index, bind_palette_socket_bone);
+  spec.local_offset =
+      Render::Humanoid::woman_head_fit(bind_palette_socket_bone) * spec.local_offset;
+  spec.palette_role_remap[k_veil_slot] = base_role_byte;
+  spec.palette_role_remap[k_border_slot] =
+      static_cast<std::uint8_t>(base_role_byte + 1U);
   return spec;
 }
 
@@ -254,12 +279,10 @@ auto pileus_make_static_attachment(std::uint16_t socket_bone_index,
 auto turban_archetype() -> const RenderArchetype& {
   static const RenderArchetype archetype = [] {
     RenderArchetypeBuilder builder("turban");
-    add_generated_equipment_primitive(
-        builder,
-        generated_ellipsoid(
-            QVector3D(0.0F, 0.37F, -0.05F), QVector3D(1.30F, 1.14F, 1.42F), 1U));
     builder.add_palette_mesh(Headwear::turban_wraps(), QMatrix4x4{}, 0U);
     builder.add_palette_mesh(Headwear::turban_tail(), QMatrix4x4{}, 0U);
+    builder.use_lod(RenderArchetypeLod::Minimal);
+    builder.add_palette_mesh(Headwear::turban_wraps(true), QMatrix4x4{}, 0U);
     return std::move(builder).build();
   }();
   return archetype;

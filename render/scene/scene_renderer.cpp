@@ -333,6 +333,7 @@ void Renderer::end_frame() {
           return batch.is_instanced();
         }));
     m_backend->set_animation_time(m_accumulated_time);
+    m_backend->set_lens_focus(m_submission_visibility.lens_gap().focus_chest());
     {
       Render::Profiling::PhaseScope const play_scope(
           &profile, Render::Profiling::Phase::Playback);
@@ -550,21 +551,32 @@ void Renderer::part(Mesh* mesh,
   }
 }
 
+auto Renderer::stands_before_the_lens(const RenderInstance& instance) const -> bool {
+  if (instance.archetype == nullptr || instance.archetype->merged_full == nullptr) {
+    return false;
+  }
+  const auto& mesh = *instance.archetype->merged_full;
+  return m_submission_visibility.lens_gap().crosses(
+      instance.world.map(mesh.bounds_center),
+      mesh.bounds_radius * max_axis_scale(instance.world));
+}
+
 void Renderer::render_instance(const RenderInstance& instance) {
 
+  // The see-through program at full coverage opens only along the lens line.
+  constexpr float k_opens_for_the_lens = 1.0F;
   const float coverage = m_ghost_coverage > 0.0F ? m_ghost_coverage
                          : instance.alpha_multiplier < 1.0F
                              ? std::max(instance.alpha_multiplier, 0.0F)
-                             : 0.0F;
+                         : stands_before_the_lens(instance) ? k_opens_for_the_lens
+                                                            : 0.0F;
   if (instance.archetype != nullptr && instance.archetype->merged_full != nullptr &&
       instance.archetype->merged_minimal != nullptr && m_camera != nullptr &&
       Render::GraphicsSettings::instance().quality() == Render::GraphicsQuality::Low) {
     // Test the nearest surface rather than just the pivot. Walking up to a
     // large wall or a gate must bring back its trim before it fills the view.
     const auto& full = *instance.archetype->merged_full;
-    const float scale = std::max({instance.world.column(0).toVector3D().length(),
-                                  instance.world.column(1).toVector3D().length(),
-                                  instance.world.column(2).toVector3D().length()});
+    const float scale = max_axis_scale(instance.world);
     const float closest =
         (instance.world.map(full.bounds_center) - m_camera->get_position()).length() -
         scale * full.bounds_radius;

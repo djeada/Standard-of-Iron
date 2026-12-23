@@ -18,7 +18,9 @@ public:
     return BehaviorPriority::Critical;
   }
 
-  [[nodiscard]] auto can_run_concurrently() const -> bool override { return false; }
+  // Concurrent so damaged/withdrawing squads can pull back under Critical
+  // priority claims without starving DefendBehavior when the base is attacked.
+  [[nodiscard]] auto can_run_concurrently() const -> bool override { return true; }
 
 private:
   float m_retreat_timer = 0.0F;

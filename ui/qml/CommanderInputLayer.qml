@@ -269,7 +269,13 @@ Item {
         if (event.isAutoRepeat || !root.commander.battle_order)
             return true;
         var squads = root.commander.battle_order(order);
-        if (squads > 0) {
+        // The drivers of a convoy know the same shouts.
+        var pace = order === "hold" ? "halt" : order === "charge" ? "hurry" : "walk";
+        var drivers = !!root.commander.hail_wagons && root.commander.hail_wagons(pace);
+        if (squads === 0 && drivers) {
+            Design.UiSound.activate();
+            Design.Notifications.ambient(qsTr("%1 The drivers answer.").arg(shout));
+        } else if (squads > 0) {
             Design.UiSound.activate();
             Design.Notifications.ambient(squads === 1 ? qsTr("%1 One squad answers.").arg(shout) : qsTr("%1 %2 squads answer.").arg(shout).arg(squads));
         } else {

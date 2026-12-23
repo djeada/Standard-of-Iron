@@ -201,6 +201,17 @@ for tx, tz in [
     t.tree("palm_tree", tx, tz, 1.15)
 for k in range(5):
     p.prop("statue", BX + 2 + k * 3.6, BZ + (1 if k % 2 else -1) * 4.5, 0.9)
+# A fountain between cypresses fills the open half of the precinct.
+t.building("byrsa_fountain", "marketplace", BX - 8, BZ + 2, 0, style="fountain")
+for k, (tx, tz) in enumerate(
+    [
+        (BX - 14, BZ + 8.2),
+        (BX - 2, BZ + 8.2),
+        (BX - 14.5, BZ - 2.5),
+        (BX - 1.5, BZ - 2.5),
+    ]
+):
+    t.tree("cypress_tree", tx, tz, 1.1 + 0.1 * (k % 2))
 
 
 APPROACH = [(BX + 22, BZ), (BX + 60, BZ + 6), (BX + 100, BZ + 22), (BX + 140, BZ + 46)]
@@ -231,6 +242,16 @@ ag = t.plaza(
 p.crowd(
     "agora_crowd", AG[0] - 26, AG[1] - 8, AG[0] + 26, AG[1] + 8, 52, seed=11, radius=18
 )
+# The open of the agora: a fountain under palms, and pitches of market stalls
+# clear of where the army stands.
+t.building("agora_fountain", "marketplace", *ag(0, 4), 346, style="fountain")
+for k, u in enumerate((11.0, 18.0, 25.0)):
+    t.building(f"agora_stalls_s_{k}", "marketplace", *ag(u, 8.5), 346, style="stalls")
+for k, u in enumerate((-23.5, -16.5)):
+    t.building(f"agora_stalls_n_{k}", "marketplace", *ag(u, -8.5), 166, style="stalls")
+for u, v in ((-4.2, -2.6), (4.2, -2.6), (-4.4, 10.4), (4.4, 10.4)):
+    t.tree("palm_tree", *ag(u, v), 1.05)
+t.building("bazaar_stalls_0", "marketplace", 86, 86, 0, style="stalls")
 t.building("temple_of_baal_hammon", "temple", *ag(-46, 0), (90 - 14) % 360)
 t.building("temple_of_reshef", "temple", *ag(46, 0), (270 - 14) % 360)
 

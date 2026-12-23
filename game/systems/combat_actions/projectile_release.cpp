@@ -13,6 +13,7 @@
 #include "../combat_system/combat_utils.h"
 #include "../combat_system/structure_combat.h"
 #include "../combat_system/target_rules.h"
+#include "../formation_combat_geometry.h"
 #include "../projectile_system.h"
 
 namespace Game::Systems::CombatActions {
@@ -24,6 +25,8 @@ namespace {
   switch (kind) {
   case Game::Systems::ProjectileKind::Fireball:
     return {1.0F, 0.45F, 0.10F};
+  case Game::Systems::ProjectileKind::Thunderbolt:
+    return {0.55F, 0.75F, 1.0F};
   case Game::Systems::ProjectileKind::CursedArrow:
     return {0.58F, 0.20F, 0.82F};
   case Game::Systems::ProjectileKind::Arrow:
@@ -38,6 +41,8 @@ projectile_speed_for_kind(Game::Systems::ProjectileKind kind) -> float {
   switch (kind) {
   case Game::Systems::ProjectileKind::Fireball:
     return Game::Systems::Combat::Constants::k_arrow_speed * 0.72F;
+  case Game::Systems::ProjectileKind::Thunderbolt:
+    return Game::Systems::Combat::Constants::k_arrow_speed * 1.15F;
   case Game::Systems::ProjectileKind::CursedArrow:
     return Game::Systems::Combat::Constants::k_arrow_speed * 0.92F;
   case Game::Systems::ProjectileKind::Arrow:
@@ -149,10 +154,16 @@ auto release_projectile_for_action(Engine::Core::World* world,
   QVector3D const start =
       attacker_pos + QVector3D(0.0F, 1.15F, 0.0F) +
       direction * Game::Systems::Combat::Constants::k_arrow_start_offset;
+  // A spell bursts among the men, wherever they have run to.
+  QVector3D const struck =
+      Game::Systems::is_area_spell_kind(projectile_kind)
+          ? FormationCombat::man_in_the_middle(*target, target_pos.y())
+                .value_or(target_pos)
+          : target_pos;
   QVector3D const end =
       target_is_structure
           ? aim_point
-          : target_pos + QVector3D(0.0F, 0.85F, 0.0F) +
+          : struck + QVector3D(0.0F, 0.85F, 0.0F) +
                 direction * Game::Systems::Combat::Constants::k_arrow_target_offset;
 
   projectile_system->spawn_arrow(start,

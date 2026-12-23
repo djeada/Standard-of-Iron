@@ -398,6 +398,9 @@ void PostProcessPipeline::resolve_scene() {
   m_composite_shader->set_uniform("u_depth_range",
                                   QVector2D(m_near_plane, m_far_plane));
 
+  m_composite_shader->set_uniform(
+      m_composite_shader->optional_uniform_handle("u_portrait_lens"), m_portrait_lens);
+
   const int output_width = m_passes.fxaa ? m_composite.width : m_scene.width;
   const int output_height = m_passes.fxaa ? m_composite.height : m_scene.height;
   m_composite_shader->set_uniform(

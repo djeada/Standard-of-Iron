@@ -4,6 +4,7 @@
 #include <qvectornd.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <unordered_set>
 #include <utility>
@@ -14,6 +15,39 @@
 #include "systems/ai_system/ai_types.h"
 
 namespace Game::Systems::AI {
+
+namespace {
+
+auto retreat_anchor_for(const AISnapshot& snapshot,
+                        const AIContext& context) -> QVector3D {
+  float away_x = -1.0F;
+  float away_z = 0.0F;
+  float sum_x = 0.0F;
+  float sum_z = 0.0F;
+  int threats = 0;
+  for (const auto& enemy : snapshot.visible_enemies) {
+    if (enemy.health > 0 && !enemy.is_building && is_war_contact(enemy)) {
+      sum_x += enemy.pos_x - context.base_pos_x;
+      sum_z += enemy.pos_z - context.base_pos_z;
+      ++threats;
+    }
+  }
+  if (threats > 0) {
+    const float len = std::hypot(sum_x, sum_z);
+    if (len > 0.1F) {
+      away_x = -sum_x / len;
+      away_z = -sum_z / len;
+    }
+  } else if (context.has_settlement_stations) {
+    return {context.muster_inside_x, context.base_pos_y, context.muster_inside_z};
+  }
+  constexpr float k_retreat_standoff = 8.0F;
+  return {context.base_pos_x + away_x * k_retreat_standoff,
+          context.base_pos_y,
+          context.base_pos_z + away_z * k_retreat_standoff};
+}
+
+} // namespace
 
 void RetreatBehavior::execute(const AISnapshot& snapshot,
                               AIContext& context,
@@ -85,9 +119,7 @@ void RetreatBehavior::execute(const AISnapshot& snapshot,
     return;
   }
 
-  QVector3D retreat_pos(context.base_pos_x, context.base_pos_y, context.base_pos_z);
-
-  retreat_pos.setX(retreat_pos.x() - 8.0F);
+  const QVector3D retreat_pos = retreat_anchor_for(snapshot, context);
 
   auto retreat_targets = Game::Formation::ArmyFormationService::spread(
       static_cast<int>(retreating_units.size()), retreat_pos, 2.0F);
@@ -153,18 +185,20 @@ auto RetreatBehavior::should_execute(const AISnapshot& snapshot,
   }
 
   const float critical_health = context.strategy_config.retreat_threshold;
+  const float low_health =
+      std::min(0.70F, context.strategy_config.retreat_threshold + 0.15F);
 
   for (const auto& entity : snapshot.friendly_units) {
-    if (entity.is_building || entity.is_assault) {
+    if (entity.is_building || entity.is_assault || !is_combat_role_unit(entity) ||
+        entity.max_health <= 0) {
       continue;
     }
-
-    if (entity.max_health > 0) {
-      float const health_ratio =
-          static_cast<float>(entity.health) / static_cast<float>(entity.max_health);
-      if (health_ratio < critical_health) {
-        return true;
-      }
+    float const health_ratio =
+        static_cast<float>(entity.health) / static_cast<float>(entity.max_health);
+    if (health_ratio < critical_health ||
+        (health_ratio < low_health &&
+         is_entity_engaged(entity, snapshot.visible_enemies))) {
+      return true;
     }
   }
 

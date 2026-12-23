@@ -573,7 +573,8 @@ TEST(ArenaPromoCinematicRigTest, FreeRigShotsAndLightingLoadFromJson) {
   file.write(R"({"id":"c","width":1920,"height":1080,"fps":24,
     "motion_limits":{"minimum_clip_seconds":0.5,"mean_clip_seconds":0.5},
     "shots":[{"name":"a","scenario":"s","duration":2,"rig":"free","eye_space":"world",
-      "focus":{"mode":"group","group":"g","dead_zone":1.5,"lead":0.4,"spring":true},
+      "focus":{"mode":"group","group":"g","dead_zone":1.5,"lead":0.4,"spring":true,
+               "turn_with_pair":0.8},
       "lighting":{"sun_azimuth":90,"sun_elevation":25,"fog_color":[0.8,0.7,0.6]},
       "ground_clearance":0.3,"handheld":{"degrees":0.2},
       "camera":[{"time":0,"eye":[0,1,0],"look":[5,1,0],"fov":20},
@@ -590,6 +591,7 @@ TEST(ArenaPromoCinematicRigTest, FreeRigShotsAndLightingLoadFromJson) {
   EXPECT_FLOAT_EQ(loaded.focus.dead_zone, 1.5F);
   EXPECT_FLOAT_EQ(loaded.focus.lead_seconds, 0.4F);
   EXPECT_TRUE(loaded.focus.spring);
+  EXPECT_FLOAT_EQ(loaded.focus.turn_with_pair, 0.8F);
   ASSERT_TRUE(loaded.lighting.sun_elevation.has_value());
   EXPECT_FLOAT_EQ(*loaded.lighting.sun_elevation, 25.0F);
   ASSERT_TRUE(loaded.lighting.fog_color.has_value());

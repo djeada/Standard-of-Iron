@@ -119,8 +119,7 @@ void SepulcherExpeditionBehavior::execute(const AISnapshot& snapshot,
                                "sepulcher_expedition",
                                context,
                                snapshot.game_time,
-                               k_decision_interval + 0.6F,
-                               true);
+                               k_decision_interval + 0.6F);
     for (const auto id : claimed) {
       committed_units.insert(id);
     }
@@ -344,8 +343,7 @@ void SepulcherExpeditionBehavior::execute(const AISnapshot& snapshot,
                                "sepulcher_expedition",
                                context,
                                snapshot.game_time,
-                               k_decision_interval + 0.6F,
-                               true);
+                               k_decision_interval + 0.6F);
     if (claimed.size() < needed) {
       release_units(claimed, context);
       return;
@@ -399,13 +397,21 @@ void SepulcherExpeditionBehavior::execute(const AISnapshot& snapshot,
         }
       }
       if (!sweep_ids.empty()) {
-        AICommand atk;
-        atk.type = AICommandType::AttackTarget;
-        atk.owner = get_priority();
-        atk.units = std::move(sweep_ids);
-        atk.target_id = sweep_target->id;
-        atk.should_chase = true;
-        out_commands.push_back(std::move(atk));
+        auto claimed_sweep = claim_units(sweep_ids,
+                                         get_priority(),
+                                         "sepulcher_sweep",
+                                         context,
+                                         snapshot.game_time,
+                                         k_decision_interval + 0.6F);
+        if (!claimed_sweep.empty()) {
+          AICommand atk;
+          atk.type = AICommandType::AttackTarget;
+          atk.owner = get_priority();
+          atk.units = std::move(claimed_sweep);
+          atk.target_id = sweep_target->id;
+          atk.should_chase = true;
+          out_commands.push_back(std::move(atk));
+        }
       }
     }
   }

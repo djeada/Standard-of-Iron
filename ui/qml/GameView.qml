@@ -268,7 +268,7 @@ Item {
             game.orders.hold();
             return true;
         case "rts.order_formation":
-            if (!game.has_units_selected || !game.placement.on_formation_command)
+            if (!game.has_units_selected || !action_enabled("formation") || !game.placement.on_formation_command)
                 return false;
             game.placement.on_formation_command();
             return true;
@@ -569,10 +569,7 @@ Item {
                 } else {
                     if (!game_view.replay_active && typeof game !== 'undefined' && game.orders.set_hover_at_screen)
                         game.orders.set_hover_at_screen(mouse.x, mouse.y);
-                    if ((mouse.buttons & Qt.RightButton) && typeof game !== 'undefined' && game.orders.on_right_move) {
-                        if (!game_view.is_rally_placement())
-                            game.orders.on_right_move(mouse.x, mouse.y);
-                    } else if (game_view.is_placing_formation) {
+                    if (game_view.is_placing_formation) {
                         if (typeof game !== 'undefined' && game.placement.is_dragging_formation && game.placement.is_dragging_formation())
                             game.placement.on_formation_drag_update(mouse.x, mouse.y);
                         else if (typeof game !== 'undefined' && game.placement.on_formation_mouse_move)
@@ -691,10 +688,6 @@ Item {
                 } else if (mouse.button === Qt.RightButton) {
                     if (game_view.is_rally_placement()) {
                         game_view.cancel_rally_placement();
-                        return;
-                    }
-                    if (typeof game !== 'undefined' && game.placement.is_placing_formation && game.placement.on_formation_cancel) {
-                        game.placement.on_formation_cancel();
                         return;
                     }
                     renderArea.mouse_pan_active = true;

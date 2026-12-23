@@ -17,6 +17,7 @@ using Render::Creature::k_invalid_bone;
 constexpr std::array<BoneDef, k_bone_count> k_bones{{
     {"Root", k_invalid_bone},
     {"Body", bone_index(Bone::Root)},
+    {"Chest", bone_index(Bone::Body)},
     {"ShoulderFL", bone_index(Bone::Root)},
     {"KneeFL", bone_index(Bone::ShoulderFL)},
     {"FootFL", bone_index(Bone::KneeFL)},
@@ -29,7 +30,7 @@ constexpr std::array<BoneDef, k_bone_count> k_bones{{
     {"ShoulderBR", bone_index(Bone::Root)},
     {"KneeBR", bone_index(Bone::ShoulderBR)},
     {"FootBR", bone_index(Bone::KneeBR)},
-    {"NeckTop", bone_index(Bone::Body)},
+    {"NeckTop", bone_index(Bone::Chest)},
     {"Head", bone_index(Bone::NeckTop)},
     {"Jaw", bone_index(Bone::Head)},
     {"EarL", bone_index(Bone::Head)},
@@ -49,13 +50,22 @@ auto resolve_joint(void* user, BoneIndex bone) -> BoneResolution {
     return pose.legs[index];
   };
 
-  switch (static_cast<Bone>(bone)) {
+  auto const which = static_cast<Bone>(bone);
+  bool const on_head = which == Bone::NeckTop || which == Bone::Head ||
+                       which == Bone::Jaw || which == Bone::EarL || which == Bone::EarR;
+  out.right_hint = on_head ? pose.head_right : pose.body_right;
+
+  switch (which) {
   case Bone::Root:
     out.kind = Render::Creature::BoneBasisKind::FromRootUp;
     out.head = pose.root;
     break;
   case Bone::Body:
     out.head = pose.body_rear;
+    out.tail = spine_middle(pose);
+    break;
+  case Bone::Chest:
+    out.head = spine_middle(pose);
     out.tail = pose.body_front;
     break;
   case Bone::ShoulderFL:
@@ -145,6 +155,12 @@ auto resolve_joint(void* user, BoneIndex bone) -> BoneResolution {
 
 } // namespace
 
+auto spine_middle(const RigPose& pose) noexcept -> QVector3D {
+  QVector3D const along = (pose.body_front - pose.body_rear).normalized();
+  QVector3D const up = QVector3D::crossProduct(along, pose.body_right).normalized();
+  return ((pose.body_front + pose.body_rear) * 0.5F) + (up * pose.spine_arch);
+}
+
 auto wildlife_topology() noexcept -> const Render::Creature::SkeletonTopology& {
   static const Render::Creature::SkeletonTopology topology{
       std::span<const BoneDef>(k_bones),
@@ -158,59 +174,6 @@ void evaluate_wildlife_skeleton(const RigPose& pose, BonePalette& out) noexcept 
                                       const_cast<RigPose*>(&pose),
                                       QVector3D(1.0F, 0.0F, 0.0F),
                                       std::span<QMatrix4x4>(out));
-}
-
-namespace {
-
-[[nodiscard]] auto saturate(float value) noexcept -> float {
-  return std::clamp(value, 0.0F, 1.0F);
-}
-
-[[nodiscard]] auto smoothstep01(float t) noexcept -> float {
-  float const x = saturate(t);
-  return x * x * (3.0F - (2.0F * x));
-}
-
-[[nodiscard]] auto ease_out(float t) noexcept -> float {
-  float const inv = 1.0F - saturate(t);
-  return 1.0F - (inv * inv);
-}
-
-[[nodiscard]] auto ease_in(float t) noexcept -> float {
-  float const x = saturate(t);
-  return x * x;
-}
-
-} // namespace
-
-auto death_motion(float phase) noexcept -> DeathMotion {
-  float const p = saturate(phase);
-  constexpr float k_impact = 0.58F;
-
-  DeathMotion motion;
-  motion.buckle = ease_out(p / 0.22F);
-  motion.fall = ease_in(p / k_impact);
-  motion.roll = smoothstep01((p - 0.18F) / 0.62F);
-  motion.head = ease_in((p - 0.10F) / 0.62F);
-
-  if (p > k_impact) {
-    float const since = (p - k_impact) / (1.0F - k_impact);
-    motion.settle = std::exp(-5.0F * since) * std::sin(since * 12.0F) *
-                    (1.0F - smoothstep01(since));
-  }
-
-  motion.thrash =
-      std::sin(p * 22.0F) * (1.0F - smoothstep01(p / 0.30F)) * saturate(p / 0.06F);
-  return motion;
-}
-
-auto roll_about_spine(const QVector3D& point,
-                      const QVector3D& pivot,
-                      float radians) noexcept -> QVector3D {
-  QVector3D const d = point - pivot;
-  float const c = std::cos(radians);
-  float const s = std::sin(radians);
-  return pivot + QVector3D((d.x() * c) - (d.y() * s), (d.x() * s) + (d.y() * c), d.z());
 }
 
 } // namespace Render::Wildlife

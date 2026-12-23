@@ -40,7 +40,7 @@ struct ArchetypeDescriptor {
   std::array<ExtraRoleColorsFn, k_max_extra_role_color_fns> extra_role_color_fns{};
   std::uint8_t extra_role_color_fn_count{0};
 
-  static constexpr std::size_t k_max_bake_attachments = 16;
+  static constexpr std::size_t k_max_bake_attachments = 24;
   std::array<StaticAttachmentSpec, k_max_bake_attachments> bake_attachments{};
   std::uint8_t bake_attachment_count{0};
 
@@ -88,6 +88,10 @@ public:
   static constexpr ArchetypeId k_rider_base = 3;
   static constexpr ArchetypeId k_sheep_base = 4;
   static constexpr ArchetypeId k_wolf_base = 5;
+  static constexpr ArchetypeId k_monkey_base = 6;
+
+  [[nodiscard]] static auto
+  base_for(Render::Creature::Pipeline::CreatureKind kind) noexcept -> ArchetypeId;
 
   auto register_archetype(ArchetypeDescriptor desc) -> ArchetypeId;
 

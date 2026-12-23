@@ -1,6 +1,9 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
+#include <tuple>
+#include <vector>
 
 #include "render/creature/pipeline/creature_pipeline_internal.h"
 
@@ -20,15 +23,13 @@ auto frame_palette_for_global_frame(const Render::GL::RiggedMeshEntry& entry,
          static_cast<std::size_t>(global_frame) * entry.skin_atlas->bone_count;
 }
 
-auto blend_weight_bucket(float weight,
-                         std::uint32_t buckets) noexcept -> std::uint32_t {
-  return static_cast<std::uint32_t>(
-      std::lround(std::clamp(weight, 0.0F, 1.0F) * static_cast<float>(buckets - 1U)));
+auto frame_lerp_bucket(float weight) noexcept -> std::uint32_t {
+  return static_cast<std::uint32_t>(std::lround(
+      std::clamp(weight, 0.0F, 1.0F) * static_cast<float>(k_frame_lerp_buckets - 1U)));
 }
 
-auto blend_bucket_weight(std::uint32_t bucket,
-                         std::uint32_t buckets) noexcept -> float {
-  return static_cast<float>(bucket) / static_cast<float>(buckets - 1U);
+auto frame_lerp_of_bucket(std::uint32_t bucket) noexcept -> float {
+  return static_cast<float>(bucket) / static_cast<float>(k_frame_lerp_buckets - 1U);
 }
 
 auto blends_bone(const BoneMask* mask, std::size_t bone) noexcept -> bool {
@@ -47,6 +48,42 @@ auto shortest_path_flips(const LocalPose& base,
   return flipped;
 }
 
+namespace {
+
+// sin(share * angle) / sin(angle) for the angle whose cosine is `cosine`, from
+// D. Eberly's "A Fast and Accurate Algorithm for Computing SLERP". Exact to 8e-6
+// for angles up to 90 degrees, without the arc cosine and three sines that used
+// to dominate a battle's pose blending.
+constexpr std::size_t k_slerp_terms = 8U;
+
+constexpr auto k_slerp_series = [] {
+  constexpr float k_last_term_correction = 1.85298109240830F;
+  struct {
+    std::array<float, k_slerp_terms> square{};
+    std::array<float, k_slerp_terms> constant{};
+  } series;
+  for (std::size_t term = 0; term < k_slerp_terms; ++term) {
+    auto const n = static_cast<float>(term + 1U);
+    float const correction = term + 1U == k_slerp_terms ? k_last_term_correction : 1.0F;
+    series.square[term] = correction / (n * (2.0F * n + 1.0F));
+    series.constant[term] = correction * n / (2.0F * n + 1.0F);
+  }
+  return series;
+}();
+
+auto slerp_share(float share, float cosine) noexcept -> float {
+  float const square = share * share;
+  float series = 1.0F;
+  for (std::size_t term = k_slerp_terms; term-- > 0U;) {
+    series =
+        1.0F + (k_slerp_series.square[term] * square - k_slerp_series.constant[term]) *
+                   (cosine - 1.0F) * series;
+  }
+  return share * series;
+}
+
+} // namespace
+
 auto slerp_in_hemisphere(const QQuaternion& from,
                          const QQuaternion& to,
                          float weight,
@@ -62,27 +99,28 @@ auto slerp_in_hemisphere(const QQuaternion& from,
   float const fy = from.y();
   float const fz = from.z();
   float const dot = (fw * tw) + (fx * tx) + (fy * ty) + (fz * tz);
-  float const angle = std::acos(std::clamp(dot, -1.0F, 1.0F));
-  float const sine = std::sin(angle);
-  float a = 0.0F;
-  float b = 0.0F;
-  if (sine < 1.0e-3F) {
-    a = 1.0F - weight;
-    b = weight;
+  float a = 1.0F - weight;
+  float b = weight;
+  if (dot >= 0.0F) {
+    float const cosine = std::min(dot, 1.0F);
+    a = slerp_share(1.0F - weight, cosine);
+    b = slerp_share(weight, cosine);
   } else {
-    a = std::sin((1.0F - weight) * angle) / sine;
-    b = std::sin(weight * angle) / sine;
+    // The blend keeps its side while a joint turns past 90 degrees.
+    float const angle = std::acos(std::max(dot, -1.0F));
+    float const sine = std::sin(angle);
+    if (sine >= 1.0e-3F) {
+      a = std::sin((1.0F - weight) * angle) / sine;
+      b = std::sin(weight * angle) / sine;
+    }
   }
   float const w = (fw * a) + (tw * b);
   float const x = (fx * a) + (tx * b);
   float const y = (fy * a) + (ty * b);
   float const z = (fz * a) + (tz * b);
   float const length_sq = (w * w) + (x * x) + (y * y) + (z * z);
-  if (sine < 1.0e-3F && length_sq <= 1.0e-8F) {
+  if (length_sq <= 1.0e-8F) {
     return weight < 0.5F ? from : QQuaternion(tw, tx, ty, tz);
-  }
-  if (length_sq <= 0.0F) {
-    return QQuaternion(w, x, y, z);
   }
   float const inverse = 1.0F / std::sqrt(length_sq);
   return {w * inverse, x * inverse, y * inverse, z * inverse};
@@ -141,7 +179,7 @@ auto sample_local_pose(const Render::Creature::Bpat::BpatBlob& blob,
   if (bone_count > out.size() || current.size() < bone_count) {
     return false;
   }
-  const auto bucket = blend_weight_bucket(playback.frame_lerp);
+  const auto bucket = frame_lerp_bucket(playback.frame_lerp);
   if (bucket == 0U || playback.next_global_frame == playback.global_frame) {
     std::copy_n(current.begin(), bone_count, out.begin());
     return true;
@@ -185,7 +223,7 @@ auto sample_local_pose(const Render::Creature::Bpat::BpatBlob& blob,
     lerp_local_pose(slot.pose,
                     next,
                     bone_count,
-                    blend_bucket_weight(bucket),
+                    frame_lerp_of_bucket(bucket),
                     nullptr,
                     shortest_path_flips(slot.pose, next, bone_count));
     slot.key = key;
@@ -194,26 +232,99 @@ auto sample_local_pose(const Render::Creature::Bpat::BpatBlob& blob,
   return true;
 }
 
-auto skin_palette_from_local_pose(const Render::Creature::Bpat::BpatBlob& blob,
+auto can_compose_palette(const Render::Creature::Bpat::BpatBlob& blob,
+                         std::uint32_t global_frame,
+                         std::uint32_t bone_count) noexcept -> bool {
+  return bone_count <= std::tuple_size_v<LocalPose> &&
+         blob.frame_local_pose_view(global_frame).size() >= bone_count &&
+         blob.bone_parents().size() >= bone_count &&
+         blob.inverse_bind_palette().size() >= bone_count;
+}
+
+namespace {
+
+// A bone matrix without its constant last row. A battle multiplies a few hundred
+// thousand of them each frame.
+struct BoneTransform {
+  std::array<std::array<float, 4>, 4> columns;
+};
+
+auto bone_transform(const Render::Creature::Bpat::LocalBonePose& pose) noexcept
+    -> BoneTransform {
+  float const w = pose.rotation.scalar();
+  float const x = pose.rotation.x();
+  float const y = pose.rotation.y();
+  float const z = pose.rotation.z();
+  float const sx = pose.scale.x();
+  float const sy = pose.scale.y();
+  float const sz = pose.scale.z();
+  return {{{{(1.0F - 2.0F * (y * y + z * z)) * sx,
+             2.0F * (x * y + z * w) * sx,
+             2.0F * (x * z - y * w) * sx,
+             0.0F},
+            {2.0F * (x * y - z * w) * sy,
+             (1.0F - 2.0F * (x * x + z * z)) * sy,
+             2.0F * (y * z + x * w) * sy,
+             0.0F},
+            {2.0F * (x * z + y * w) * sz,
+             2.0F * (y * z - x * w) * sz,
+             (1.0F - 2.0F * (x * x + y * y)) * sz,
+             0.0F},
+            {pose.translation.x(), pose.translation.y(), pose.translation.z(), 1.0F}}}};
+}
+
+// `right` is column-major and ends in the row 0 0 0 1.
+void multiply_affine(const BoneTransform& left,
+                     const float* right,
+                     float* out) noexcept {
+  auto const& l = left.columns;
+  for (std::size_t column = 0; column < 4U; ++column) {
+    const float* const r = right + column * 4U;
+    float const carry = column == 3U ? 1.0F : 0.0F;
+    for (std::size_t row = 0; row < 4U; ++row) {
+      out[column * 4U + row] =
+          l[0][row] * r[0] + l[1][row] * r[1] + l[2][row] * r[2] + l[3][row] * carry;
+    }
+  }
+}
+
+} // namespace
+
+void skin_palette_from_local_pose(const Render::Creature::Bpat::BpatBlob& blob,
                                   const LocalPose& pose,
-                                  std::uint32_t bone_count) -> OwnedPalette {
+                                  std::uint32_t bone_count,
+                                  BonePaletteArray& out) noexcept {
   auto const parents = blob.bone_parents();
   auto const inverse_bind = blob.inverse_bind_palette();
-  if (parents.size() < bone_count || inverse_bind.size() < bone_count) {
-    return {};
-  }
-  auto owned = std::allocate_shared<BonePaletteArray>(
-      PooledPaletteAllocator<BonePaletteArray>{});
-  BonePaletteArray global{};
+  std::array<BoneTransform, std::tuple_size_v<LocalPose>> global;
   for (std::uint32_t bone = 0; bone < bone_count; ++bone) {
-    QMatrix4x4 const local = pose[bone].matrix();
+    BoneTransform const local = bone_transform(pose[bone]);
     std::uint8_t const parent = parents[bone];
-    global[bone] = parent == Render::Creature::Bpat::k_no_parent_bone
-                       ? local
-                       : global[parent] * local;
-    (*owned)[bone] = global[bone] * inverse_bind[bone];
+    if (parent == Render::Creature::Bpat::k_no_parent_bone) {
+      global[bone] = local;
+    } else {
+      multiply_affine(global[parent],
+                      local.columns.front().data(),
+                      global[bone].columns.front().data());
+    }
+    multiply_affine(global[bone], inverse_bind[bone].constData(), out[bone].data());
   }
-  return owned;
+}
+
+auto acquire_palette() -> OwnedPalette {
+  // Palettes are released with the frame that drew them, oldest first, so the
+  // next one in the ring is nearly always free.
+  constexpr std::size_t k_probes = 4U;
+  thread_local std::vector<OwnedPalette> ring;
+  thread_local std::size_t next = 0U;
+  for (std::size_t probe = 0; probe < std::min(k_probes, ring.size()); ++probe) {
+    next = next + 1U < ring.size() ? next + 1U : 0U;
+    if (ring[next].use_count() == 1) {
+      return ring[next];
+    }
+  }
+  ring.push_back(std::make_shared<BonePaletteArray>());
+  return ring.back();
 }
 
 auto blend_cache() -> PaletteBlendCache& {
@@ -235,13 +346,23 @@ auto contact_y_for_playback(const ResolvedRequestPlayback& playback) noexcept ->
   if (playback.global_frame >= contacts.size()) {
     return 0.0F;
   }
-  float const current = contacts[playback.global_frame].sole_y;
+  // In flight the lowest sole is deliberately above the ground. Correct
+  // penetration, but don't pull the runner down to meet the terrain.
+  bool const running = playback.handle->asset->kind == CreatureKind::Humanoid &&
+                       (playback.state == AnimationStateId::Run ||
+                        playback.state == AnimationStateId::RunStrafeLeft ||
+                        playback.state == AnimationStateId::RunStrafeRight);
+  auto const contact = [&](std::uint32_t frame) {
+    float const sole = contacts[frame].sole_y;
+    return running ? std::min(0.0F, sole) : sole;
+  };
+  float const current = contact(playback.global_frame);
   float const frame_lerp = std::clamp(playback.frame_lerp, 0.0F, 1.0F);
   if (frame_lerp <= 1.0e-4F || playback.next_global_frame == playback.global_frame ||
       playback.next_global_frame >= contacts.size()) {
     return current;
   }
-  float const next = contacts[playback.next_global_frame].sole_y;
+  float const next = contact(playback.next_global_frame);
   return current * (1.0F - frame_lerp) + next * frame_lerp;
 }
 
@@ -341,6 +462,176 @@ auto sample_transition_pose(LocalPose& outgoing,
     lower_total += lower;
   }
   return seeded;
+}
+
+namespace {
+
+// Gait clips are baked on a common looping frame grid. Sample both before
+// solving the legs so the new direction has the same knee and heel phase.
+auto blend_stride(LocalPose& stride,
+                  const ResolvedRequestPlayback& primary,
+                  std::uint32_t bone_count,
+                  float weight) -> float {
+  float const ground = contact_y_for_playback(primary);
+  auto const& other = primary.stride_blend;
+  if (weight <= 0.0F || other.clip_id >= primary.blob->clip_count()) {
+    return ground;
+  }
+  auto const clip = primary.blob->clip(other.clip_id);
+  if (!clip.loops ||
+      clip.frame_count != primary.blob->clip(primary.clip_id).frame_count) {
+    return ground;
+  }
+  auto alternate = primary;
+  alternate.state = other.state;
+  alternate.clip_id = other.clip_id;
+  alternate.global_frame = clip.frame_offset + primary.frame_in_clip;
+  alternate.next_global_frame = clip.frame_offset + primary.next_frame_in_clip;
+  LocalPose second{};
+  if (!sample_local_pose(*primary.blob, alternate, bone_count, second)) {
+    return ground;
+  }
+  lerp_local_pose(stride,
+                  second,
+                  bone_count,
+                  weight,
+                  nullptr,
+                  shortest_path_flips(stride, second, bone_count));
+  return std::lerp(ground, contact_y_for_playback(alternate), weight);
+}
+
+// The overlay replaces only its own bones; with no profile it plays nowhere.
+auto overlay_bones(PlaybackLayerMode mode,
+                   const Render::Creature::SkeletonBlendProfile* profile) -> BoneMask {
+  if (profile == nullptr) {
+    return {};
+  }
+  switch (mode) {
+  case PlaybackLayerMode::ArmsOverlay:
+    return profile->arms;
+  case PlaybackLayerMode::LegsOverlay:
+    return profile->legs;
+  case PlaybackLayerMode::UpperBodyAndLegsOverlay:
+    return BoneMask{profile->upper_body.bits() | profile->legs.bits()};
+  default:
+    return profile->upper_body;
+  }
+}
+
+enum class LayerSlot : std::uint8_t {
+  FullBody = 0U,
+  Overlay = 1U,
+  Transition = 2U
+};
+
+auto layer_flips(const LayeredPose& request,
+                 LayerSlot slot,
+                 std::uint16_t clip_id,
+                 const LocalPose& base,
+                 const LocalPose& layer) -> std::uint64_t {
+  if (request.entity_id == 0U) {
+    return shortest_path_flips(base, layer, request.bone_count);
+  }
+  std::uint64_t const key = (static_cast<std::uint64_t>(request.entity_id) << 18U) |
+                            (static_cast<std::uint64_t>(request.instance_index) << 2U) |
+                            static_cast<std::uint64_t>(slot);
+  return blend_hemispheres().flipped_bones(
+      key, clip_id, base, layer, request.bone_count);
+}
+
+void blend_full_body(const LayeredPose& request, LocalPose& pose) {
+  LocalPose layer{};
+  if (!sample_local_pose(*request.blob, request.full_body, request.bone_count, layer)) {
+    return;
+  }
+  auto const flips =
+      layer_flips(request, LayerSlot::FullBody, request.full_body.clip_id, pose, layer);
+  lerp_local_pose(
+      pose, layer, request.bone_count, request.full_body_weight, nullptr, flips);
+}
+
+void blend_transition(const LayeredPose& request, LocalPose& pose) {
+  auto const& transition = request.transition;
+  auto const* const profile = request.blend_profile;
+  auto const bone_count = request.bone_count;
+  LocalPose outgoing{};
+  if (!sample_transition_pose(
+          outgoing, *request.blob, transition, bone_count, profile)) {
+    return;
+  }
+  if (transition.stride_weight > 0.0F && profile != nullptr &&
+      profile->fit_stride != nullptr) {
+    // Recover from the pose that was drawn. Keep the outgoing hips
+    // and weapon, with the feet advancing on the incoming step.
+    LocalPose stride = pose;
+    profile->fit_stride(std::span(outgoing).first(bone_count),
+                        std::span(stride).first(bone_count),
+                        transition.stride_ground_delta);
+    lerp_local_pose(outgoing,
+                    stride,
+                    bone_count,
+                    std::min(transition.stride_weight, 1.0F),
+                    &profile->legs,
+                    shortest_path_flips(outgoing, stride, bone_count));
+  }
+  // A whole-body turn can pass 180 degrees during the crossfade.
+  // Keep the same rotation path across frames, as for the other layers.
+  auto const flips = layer_flips(
+      request, LayerSlot::Transition, request.primary.clip_id, pose, outgoing);
+  lerp_local_pose_by_region(pose,
+                            outgoing,
+                            bone_count,
+                            std::clamp(transition.upper_body_weight, 0.0F, 1.0F),
+                            std::clamp(transition.lower_body_weight, 0.0F, 1.0F),
+                            profile,
+                            flips);
+}
+
+void blend_overlay(const LayeredPose& request, LocalPose& pose) {
+  auto const& overlay = request.overlay;
+  auto const* const profile = request.blend_profile;
+  auto const bone_count = request.bone_count;
+  LocalPose layer{};
+  if (!sample_local_pose(*request.blob, overlay, bone_count, layer)) {
+    return;
+  }
+  if (overlay.overlay_mode == PlaybackLayerMode::LegsOverlay && profile != nullptr &&
+      profile->fit_stride != nullptr) {
+    // The draw transform is grounded for the action. Express the feet
+    // relative to the same floor without moving the traced weapon.
+    float const floor =
+        blend_stride(layer,
+                     overlay,
+                     bone_count,
+                     std::clamp(overlay.stride_blend.weight, 0.0F, 1.0F));
+    profile->fit_stride(std::span(pose).first(bone_count),
+                        std::span(layer).first(bone_count),
+                        contact_y_for_playback(request.primary) - floor);
+  }
+  auto const flips =
+      layer_flips(request, LayerSlot::Overlay, overlay.clip_id, pose, layer);
+  auto const bones = overlay_bones(overlay.overlay_mode, profile);
+  lerp_local_pose(pose, layer, bone_count, request.overlay_weight, &bones, flips);
+}
+
+} // namespace
+
+void compose_palette(const LayeredPose& request) {
+  LocalPose pose{};
+  if (!sample_local_pose(*request.blob, request.primary, request.bone_count, pose)) {
+    return;
+  }
+  if (request.full_body_weight > 0.0F) {
+    blend_full_body(request, pose);
+  }
+  if (request.transition.active()) {
+    blend_transition(request, pose);
+  }
+  if (request.overlay_weight > 0.0F) {
+    blend_overlay(request, pose);
+  }
+  skin_palette_from_local_pose(
+      *request.blob, pose, request.bone_count, *request.palette);
 }
 
 } // namespace creature_pipeline_detail

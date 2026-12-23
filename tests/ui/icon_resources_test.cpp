@@ -1,12 +1,15 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QRegularExpression>
 #include <QSet>
 #include <QString>
 #include <QStringList>
 
 #include <gtest/gtest.h>
+
+#include "game/visuals/tactical_palette.h"
 
 namespace {
 
@@ -96,6 +99,31 @@ auto registry_unit_family_filenames() -> QStringList {
     }
   }
   return names;
+}
+
+TEST(IconResourcesTest, AllPngsAreSmallTransparentCommandGoldMarks) {
+  const QDir directory = icons_dir();
+  const auto files = directory.entryList({QStringLiteral("*.png")}, QDir::Files);
+  ASSERT_FALSE(files.empty());
+  for (const auto& name : files) {
+    SCOPED_TRACE(name.toStdString());
+    const QImage image(directory.filePath(name));
+    ASSERT_EQ(image.size(), QSize(48, 48));
+    ASSERT_TRUE(image.hasAlphaChannel());
+    QRect painted;
+    for (int y = 0; y < image.height(); ++y) {
+      for (int x = 0; x < image.width(); ++x) {
+        const QRgb pixel = image.pixel(x, y);
+        if (qAlpha(pixel) != 0) {
+          ASSERT_EQ(pixel & 0x00ffffffU, Game::Visuals::k_command_gold);
+          painted |= QRect(x, y, 1, 1);
+        }
+      }
+    }
+    EXPECT_TRUE(image.rect().adjusted(1, 1, -1, -1).contains(painted));
+    EXPECT_GE(qMax(painted.width(), painted.height()), 36);
+    EXPECT_LE(qMax(painted.width(), painted.height()), 44);
+  }
 }
 
 TEST(IconResourcesTest, TheRegistryFileIsReadableFromTheSuiteWorkingDirectory) {

@@ -1,6 +1,8 @@
 #version 330 core
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
+#include "frame_data.glsl"
+#include "lens_line.glsl"
 #include "local_lighting.glsl"
 #include "material_detail.glsl"
 
@@ -44,6 +46,9 @@ float soi_resolve_ghost_alpha(float alpha) {
 }
 
 void main() {
+  if (soi_lens_hides(v_world_pos)) {
+    discard;
+  }
   vec3 color = u_color;
   if (u_use_texture) {
     color *= texture(u_texture, v_tex_coord).rgb;
@@ -51,6 +56,9 @@ void main() {
 
   vec3 normal = normalize(v_normal);
   int soi_material = u_material_id % 10;
+  if (soi_material == k_material_limewash) {
+    soi_material = k_material_mineral;
+  }
   int soi_damage_tier = u_material_id / 10;
 #if SOI_QUALITY_TIER == SOI_TIER_LOW
   color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);

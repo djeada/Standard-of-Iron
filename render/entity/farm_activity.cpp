@@ -80,6 +80,13 @@ auto derive_visual(bool carthage) -> FarmWorkerVisual {
       "farm/worker/" + nation + "/gather_bare", rig.idle, sheaf);
   visual.napping = resolve_humanoid_equipment_archetype(
       "farm/worker/" + nation + "/nap", rig.working, tilted);
+  for (auto* hatted : {&visual.hatted_tending,
+                       &visual.hatted_reaping,
+                       &visual.hatted_gathering,
+                       &visual.napping}) {
+    *hatted = register_civilian_outfit(*hatted, carthage, true);
+  }
+  visual.bare_gathering = register_civilian_outfit(visual.bare_gathering, carthage);
   return visual;
 }
 

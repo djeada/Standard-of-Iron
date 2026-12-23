@@ -320,11 +320,16 @@ void submit_doorstep_residents(const DrawContext& ctx,
                                float fallen_for = -1.0F,
                                float visibility = 1.0F) {
   auto* activity = ctx.home_activity;
-  if (activity == nullptr || activity->remaining_actors <= 0) {
+  if (activity == nullptr) {
     return;
   }
   const auto visit = activity->doorstep_plan(id, ctx.animation_time);
   if (!visit.active()) {
+    return;
+  }
+  visibility =
+      std::min(visibility, activity->people.share(ctx.distance_sq, visit.residents));
+  if (visibility <= 0.0F) {
     return;
   }
   const auto& rig = nation_civilian_rig(carthage);
@@ -334,7 +339,7 @@ void submit_doorstep_residents(const DrawContext& ctx,
   const auto frame = door_frame(ctx, anchor, doorstep);
   begin_civilian_actors();
   int submitted = 0;
-  for (int r = 0; r < visit.residents && activity->remaining_actors > 0; ++r) {
+  for (int r = 0; r < visit.residents; ++r) {
     const auto seed =
         mix((low32(id) * 2246822519U) + (static_cast<std::uint32_t>(r) * 7919U));
     auto pose = resident_pose(ctx, frame, visit, r, seed);
@@ -376,7 +381,6 @@ void submit_doorstep_residents(const DrawContext& ctx,
                            .blend_phase = pose.blend_phase,
                            .blend_weight = pose.blend_weight,
                        });
-    --activity->remaining_actors;
     ++submitted;
   }
   if (submitted > 0) {
@@ -735,7 +739,7 @@ void submit_home_activity(const DrawContext& ctx,
     placed.translate(local);
     return placed.column(3).toVector3D();
   };
-  auto visible = [&](const QVector3D& point, float radius, bool check_lens = true) {
+  auto visible = [&](const QVector3D& point, float radius) {
     if (ctx.submission_visibility == nullptr) {
       return false;
     }
@@ -748,13 +752,12 @@ void submit_home_activity(const DrawContext& ctx,
       return false;
     }
     return ctx.submission_visibility
-               ->evaluate_sphere_with_margin(point, radius, mode, FogExtent::Anchor)
-               .accepted() &&
-           (!check_lens || !ctx.submission_visibility->occludes_lens_gap(point));
+        ->evaluate_sphere_with_margin(point, radius, mode, FogExtent::Anchor)
+        .accepted();
   };
 
   const float intensity = activity->hearth_intensity(id, ctx.animation_time);
-  if (intensity > 0.0F && activity->remaining_plumes > 0) {
+  if (intensity > 0.0F) {
     const auto vent = to_world(anchor.vent);
     const auto character = hearth_character(id);
     if (visible(vent, anchor.plume_radius * character.size * scale)) {
@@ -779,21 +782,22 @@ void submit_home_activity(const DrawContext& ctx,
           tint,
           anchor.plume_radius * character.size * scale,
           std::clamp(intensity * character.density * puff * far_fade * night_thin *
+                         activity->smoke.share(ctx.distance_sq) *
                          smoothstep(9.0F, 13.0F, pixels < 0.0F ? 13.0F : pixels),
                      0.0F,
                      1.0F),
           (ctx.animation_time * character.speed) + character.time_offset);
-      --activity->remaining_plumes;
     }
   }
 
+  // Awning, washing line and hens spread round the whole house, so they stay for as
+  // long as any of it is on screen.
   const bool detailed =
-      (pixels < 0 || pixels >= 14) && visible(to_world(anchor.doorstep), 1.4F);
+      (pixels < 0 || pixels >= 14) && visible(ctx.model.column(3).toVector3D(), 4.8F);
   if (detailed) {
     DrawContext detail = ctx;
     detail.alpha_multiplier *=
-        ambient_visibility(ctx.distance_sq, k_far, pixels, 14.0F) *
-        ctx.submission_visibility->lens_gap_visibility(to_world(anchor.doorstep));
+        ambient_visibility(ctx.distance_sq, k_far, pixels, 14.0F);
     if (anchor.cloth_span > 0.0F) {
       const float parting = anchor.cloth_at_door
                                 ? activity->curtain_parting(id, ctx.animation_time)
@@ -845,7 +849,7 @@ void submit_home_activity(const DrawContext& ctx,
   const auto doorstep = to_world(anchor.doorstep);
   // Errands extend several metres beyond the door. Test the route envelope
   // against the frustum, then fade each actor at its actual lens position.
-  if (!visible(doorstep, 4.8F, false)) {
+  if (!visible(doorstep, 4.8F)) {
     return;
   }
   const float actor_visibility =

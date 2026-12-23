@@ -6,6 +6,7 @@ set(RENDER_EQUIPMENT_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/armor/armor_light_carthage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/armor/carthage_shoulder_cover.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/armor/cloak_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/equipment/armor/commander_cuirass.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/armor/commander_pauldron.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/armor/commander_regalia.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/armor/roman_armor.cpp
@@ -46,6 +47,7 @@ set(RENDER_EQUIPMENT_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_archetypes.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_armor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_commander_cuirass.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_commander_weapons.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_descriptors.cpp
@@ -55,6 +57,7 @@ set(RENDER_EQUIPMENT_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_ids.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/register_equipment_weapons.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/render_archetype_registry.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/equipment/slung_equipment.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/bow_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/commander_weapon_looks.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/quiver_renderer.cpp

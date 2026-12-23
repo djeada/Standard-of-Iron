@@ -25,6 +25,7 @@
 #include "game/map/terrain_landform.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/units/spawn_type.h"
+#include "tools/map_editor/json_text.h"
 
 namespace {
 
@@ -311,7 +312,8 @@ void write_wildlife(const CityPlan& plan, QJsonObject& root) {
                   {"far_simulation_radius", rounded(wildlife.far_simulation_radius)},
                   {"sheep", species(wildlife.sheep)},
                   {"wolves", species(wildlife.wolves)},
-                  {"birds", birds}});
+                  {"birds", birds},
+                  {"monkeys", species(wildlife.monkeys)}});
 }
 
 constexpr float k_height_noise = 0.04F;
@@ -760,7 +762,7 @@ auto main(int argc, char** argv) -> int {
       err << "city_export: cannot write " << output << "\n";
       return false;
     }
-    file.write(QJsonDocument(document).toJson(QJsonDocument::Indented));
+    file.write(MapEditor::JsonText::canonical_bytes(QJsonDocument(document).toJson()));
     file.close();
     return true;
   };

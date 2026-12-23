@@ -112,23 +112,15 @@ void read_wildlife_config(const QJsonObject& obj,
   out.far_simulation_radius =
       float(obj.value(WILDLIFE_FAR_RADIUS).toDouble(out.far_simulation_radius));
 
-  if (obj.value(WILDLIFE_SHEEP).isObject()) {
-    read_wildlife_species(
-        obj.value(WILDLIFE_SHEEP).toObject(), grid, coord_sys, out.sheep);
-  } else {
-    out.sheep.enabled = false;
-  }
-  if (obj.value(WILDLIFE_WOLVES).isObject()) {
-    read_wildlife_species(
-        obj.value(WILDLIFE_WOLVES).toObject(), grid, coord_sys, out.wolves);
-  } else {
-    out.wolves.enabled = false;
-  }
-  if (obj.value(WILDLIFE_BIRDS).isObject()) {
-    read_wildlife_species(
-        obj.value(WILDLIFE_BIRDS).toObject(), grid, coord_sys, out.birds);
-  } else {
-    out.birds.enabled = false;
+  // A species lives on the map when the map says something about it.
+  for (auto const species : Game::Wildlife::k_all_species) {
+    auto& config = out.for_species(species);
+    const QJsonValue authored =
+        obj.value(QLatin1String(Game::Wildlife::species_map_key(species).data()));
+    config.enabled = authored.isObject();
+    if (config.enabled) {
+      read_wildlife_species(authored.toObject(), grid, coord_sys, config);
+    }
   }
 
   Game::Wildlife::sanitize(out);

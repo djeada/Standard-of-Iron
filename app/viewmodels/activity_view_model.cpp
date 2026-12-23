@@ -14,6 +14,7 @@
 #include "app/world/unit_queries.h"
 #include "app/world/visibility_coordinator.h"
 #include "app/world/world_feedback_events.h"
+#include "game/core/component_commander.h"
 #include "game/core/component_core.h"
 #include "game/core/event_manager.h"
 #include "game/core/world.h"
@@ -224,6 +225,13 @@ void ActivityViewModel::record_hit(const Engine::Core::CombatHitEvent& event,
   if (world == nullptr ||
       (m_context.level != nullptr && m_context.level->is_spectator_mode)) {
     return;
+  }
+  // Led in person, the player sees the numbers of his own fight only: they are drawn
+  // over walls, and would point out every skirmish in the city.
+  for (auto [id, commander] : world->view<const Engine::Core::CommanderComponent>()) {
+    if (commander.fpv_controlled && id != event.attacker_id && id != event.target_id) {
+      return;
+    }
   }
   auto* target = world->get_entity(event.target_id);
   if (target == nullptr) {

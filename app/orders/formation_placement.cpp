@@ -17,12 +17,9 @@ auto heading_degrees(float x, float z) -> float {
 }
 } // namespace
 
-void FormationPlacement::begin(std::vector<EntityID> units,
-                               const QVector3D& position,
-                               bool right_drag) {
+void FormationPlacement::begin(std::vector<EntityID> units, const QVector3D& position) {
   m_units = std::move(units);
   m_placing = true;
-  m_right_drag = right_drag;
   m_position = position;
   m_frontage = 0.0F;
   m_aim_distance = 0.0F;
@@ -33,7 +30,6 @@ void FormationPlacement::begin(std::vector<EntityID> units,
 void FormationPlacement::end() {
   m_placing = false;
   m_drag_active = false;
-  m_right_drag = false;
   m_position = QVector3D();
   m_facing_degrees = 0.0F;
   m_facing_explicit = false;

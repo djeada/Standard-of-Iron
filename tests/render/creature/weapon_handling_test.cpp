@@ -1,12 +1,14 @@
 #include <QMatrix4x4>
 #include <QVector3D>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <string>
 #include <vector>
 
+#include "animation/rig/humanoid_proportions.h"
 #include "animation/rig/issue_weapons.h"
 #include "animation/selection_manifest.h"
 #include "game/core/component.h"
@@ -122,6 +124,62 @@ TEST(WeaponHandling, ANewTimedCutOwnsTheHandsEvenWhenHitPauseCutRecoveryShort) {
         EXPECT_FLOAT_EQ(shown.phase, t);
         EXPECT_EQ(shown.clip_id, attack.clip_id);
       }
+    }
+  }
+}
+
+TEST(WeaponHandling, ShouldersStayOnTheTurningChestWithoutStretchingEitherArm) {
+  using HP = Render::GL::HumanProportions;
+  using Bone = HumanoidBone;
+  auto const bind = Render::Humanoid::humanoid_bind_palette();
+  auto const index = [](Bone bone) {
+    return static_cast<std::size_t>(bone);
+  };
+  auto const chest = index(Bone::Chest);
+  auto const bind_local = bind[chest].inverted();
+  for (auto const profile : Render::Humanoid::humanoid_bake_profiles()) {
+    SCOPED_TRACE(static_cast<int>(profile));
+    auto const& recipe = Render::Humanoid::humanoid_bake_recipe(profile);
+    for (std::size_t c = 0; c < recipe.clips.size(); ++c) {
+      auto const& clip = recipe.clips[c];
+      SCOPED_TRACE(std::string(clip.name));
+      float drift = 0.0F;
+      float length_error = 0.0F;
+      std::vector<QMatrix4x4> previous;
+      for (std::uint32_t f = 0; f < clip.frame_count; ++f) {
+        std::vector<QMatrix4x4> frame;
+        recipe.bake_clip_frame(c, f, frame, nullptr);
+        ASSERT_GE(frame.size(), Render::Humanoid::k_bone_count);
+        auto pos = [&](Bone bone) {
+          return frame[index(bone)].column(3).toVector3D();
+        };
+        auto check = [&](Bone shoulder, Bone arm, Bone forearm, Bone hand) {
+          auto const anchor = frame[chest].map(
+              bind_local.map(bind[index(shoulder)].column(3).toVector3D()));
+          drift = std::max(drift, (pos(shoulder) - anchor).length());
+          length_error = std::max(
+              {length_error,
+               (pos(arm) - pos(shoulder)).length(),
+               std::abs((pos(forearm) - pos(arm)).length() - HP::UPPER_ARM_LEN),
+               std::abs((pos(hand) - pos(forearm)).length() - HP::FORE_ARM_LEN)});
+          if (!previous.empty()) {
+            // A fast strike moves the entire arm. Catch the elbow flipping
+            // across the body while its two endpoints barely move.
+            auto travel = [&](Bone bone) {
+              return (pos(bone) - previous[index(bone)].column(3).toVector3D())
+                  .length();
+            };
+            EXPECT_LT(travel(forearm),
+                      travel(shoulder) + travel(hand) + 0.5F * HP::UPPER_ARM_LEN)
+                << "elbow flip at frame " << f;
+          }
+        };
+        check(Bone::ShoulderL, Bone::UpperArmL, Bone::ForearmL, Bone::HandL);
+        check(Bone::ShoulderR, Bone::UpperArmR, Bone::ForearmR, Bone::HandR);
+        previous.swap(frame);
+      }
+      EXPECT_LT(drift, 0.5F * HP::UPPER_ARM_R);
+      EXPECT_LT(length_error, 0.0011F);
     }
   }
 }

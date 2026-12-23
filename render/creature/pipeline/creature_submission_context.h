@@ -3,6 +3,10 @@
 #include <QMatrix4x4>
 #include <QVector3D>
 
+#include <cstddef>
+
+#include "render/creature/gpu/rigged_mesh_reduce.h"
+
 namespace Render::GL {
 class ISubmitter;
 class RiggedMeshCache;
@@ -12,25 +16,22 @@ class SnapshotMeshCache;
 
 namespace Render::Creature::Pipeline {
 
-inline constexpr float k_reduced_geometry_max_height_px = 60.0F;
-inline constexpr float k_silhouette_max_height_px = 20.0F;
+class DeferredPoses;
 
 class ReducedGeometryRule {
 public:
   ReducedGeometryRule() = default;
   ReducedGeometryRule(const QVector3D& camera_position, float focal_length_px) noexcept
       : m_camera(camera_position)
-      , m_focal_sq_over_max_height_sq(
-            focal_length_px * focal_length_px /
-            (k_reduced_geometry_max_height_px * k_reduced_geometry_max_height_px))
-      , m_enabled(focal_length_px > 0.0F) {}
+      , m_focal_px_sq(focal_length_px > 0.0F ? focal_length_px * focal_length_px
+                                             : 0.0F) {}
 
-  [[nodiscard]] auto small_on_screen(
-      const QMatrix4x4& world_from_unit,
-      float mesh_height,
-      float max_pixels = k_reduced_geometry_max_height_px) const noexcept -> bool {
-    if (!m_enabled || !(mesh_height > 0.0F)) {
-      return false;
+  // Which geometry a creature of this height is drawn from: 0 is the full mesh
+  // and each step after it the next reduced copy (see ReducedMeshes).
+  [[nodiscard]] auto level(const QMatrix4x4& world_from_unit,
+                           float mesh_height) const noexcept -> std::size_t {
+    if (m_focal_px_sq <= 0.0F || !(mesh_height > 0.0F)) {
+      return 0U;
     }
     const float dx = world_from_unit(0, 3) - m_camera.x();
     const float dy = world_from_unit(1, 3) - m_camera.y();
@@ -39,16 +40,21 @@ public:
     const float up_scale_sq = (world_from_unit(0, 1) * world_from_unit(0, 1)) +
                               (world_from_unit(1, 1) * world_from_unit(1, 1)) +
                               (world_from_unit(2, 1) * world_from_unit(2, 1));
-    const float world_height_sq = mesh_height * mesh_height * up_scale_sq;
-    const float relative_height = max_pixels / k_reduced_geometry_max_height_px;
-    return world_height_sq * m_focal_sq_over_max_height_sq <
-           distance_sq * (relative_height * relative_height);
+    const float height_px_sq_at_unit_distance =
+        mesh_height * mesh_height * up_scale_sq * m_focal_px_sq;
+    std::size_t level = 0U;
+    for (const float max_px : Render::GL::k_reduced_max_height_px) {
+      if (height_px_sq_at_unit_distance >= max_px * max_px * distance_sq) {
+        break;
+      }
+      ++level;
+    }
+    return level;
   }
 
 private:
   QVector3D m_camera;
-  float m_focal_sq_over_max_height_sq{0.0F};
-  bool m_enabled{false};
+  float m_focal_px_sq{0.0F};
 };
 
 class CreatureSubmissionContext {
@@ -88,11 +94,19 @@ public:
     return m_reduced_geometry;
   }
 
+  // While set, blended poses are queued there instead of being composed at once.
+  // Whoever sets it must compose them before the submitted commands are drawn.
+  void set_deferred_poses(DeferredPoses* poses) noexcept { m_deferred_poses = poses; }
+  [[nodiscard]] auto deferred_poses() const noexcept -> DeferredPoses* {
+    return m_deferred_poses;
+  }
+
 private:
   Render::GL::RiggedMeshCache* m_rigged_meshes;
   Render::GL::SnapshotMeshCache* m_snapshot_meshes;
   Render::GL::Shader** m_current_shader;
   ReducedGeometryRule m_reduced_geometry;
+  DeferredPoses* m_deferred_poses{nullptr};
 };
 
 [[nodiscard]] auto resolve_creature_submission(Render::GL::ISubmitter& out) noexcept

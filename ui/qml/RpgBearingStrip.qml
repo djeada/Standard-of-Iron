@@ -6,6 +6,7 @@ Item {
 
     property var bearings: []
     property string focusName: ""
+    property bool championNamed: false
     property string district: ""
     readonly property var districtNames: ({
             "emporium_quay": qsTr("Emporium quay"),
@@ -87,6 +88,8 @@ Item {
             "rally": 3,
             "convoy": 2,
             "market": 1,
+            "errand": 1,
+            "smoke": 2,
             "army": 0
         })
     readonly property var visibleMarks: {
@@ -151,6 +154,10 @@ Item {
             return Design.Icons.deliver;
         case "market":
             return Design.Icons.unitGlyph("marketplace");
+        case "errand":
+            return Design.Icons.deliver;
+        case "smoke":
+            return "\u2668";
         case "objective":
             return Design.Icons.objective;
         default:
@@ -163,7 +170,10 @@ Item {
         case "enemy_commander":
         case "enemy":
             return root.ember;
+        case "smoke":
+            return Design.Theme.warning;
         case "market":
+        case "errand":
             return Design.Theme.focus;
         case "army":
         case "convoy":
@@ -187,6 +197,9 @@ Item {
             return qsTr("Supply convoy") + "  ·  " + metres;
         case "market":
             return qsTr("Merchant") + "  ·  " + metres;
+        case "errand":
+        case "smoke":
+            return entry.label + "  ·  " + metres;
         case "objective":
             return (entry.label || qsTr("Objective")) + "  ·  " + metres;
         default:
@@ -322,7 +335,9 @@ Item {
         anchors.topMargin: Math.round(6 * root.unit)
         width: Math.min(root.width, captionLabel.implicitWidth + Math.round(18 * root.unit))
         height: captionLabel.implicitHeight + Math.round(6 * root.unit)
-        opacity: entry !== null ? (!root.focusName || root.focusName !== entry.label ? 1.0 : 0.0) : (arrival.running ? 1.0 : 0.0)
+        // The champion's own bar hangs right under the strip and names him.
+        readonly property bool named: root.championNamed && entry !== null && (entry.kind === "enemy" || entry.kind === "enemy_commander")
+        opacity: entry !== null ? (!named && (!root.focusName || root.focusName !== entry.label) ? 1.0 : 0.0) : (arrival.running ? 1.0 : 0.0)
         visible: opacity > 0.0
 
         Behavior on opacity  {

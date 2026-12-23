@@ -9,6 +9,7 @@ namespace Animation {
 enum class CastVisualKind : std::uint8_t {
   None = 0,
   Fireball,
+  Thunderbolt,
 };
 
 struct HumanoidDeathActionInputs {
@@ -56,7 +57,7 @@ struct HumanoidHitReactionActionInputs {
 
 struct HumanoidCastActionInputs {
   bool has_projectile_cast{false};
-  bool projectile_is_fireball{false};
+  CastVisualKind kind{CastVisualKind::None};
 };
 
 struct HumanoidCommanderJumpPoseInputs {

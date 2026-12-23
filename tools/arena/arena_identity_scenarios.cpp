@@ -714,6 +714,93 @@ auto build_identity_definitions() -> std::vector<ArenaScenarioDefinition> {
     result.push_back(std::move(s));
   }
 
+  {
+    auto s = definition(
+        QString::fromLatin1(k_veteran_identity_lineup_id),
+        QStringLiteral("Veteran Identity Lineup"),
+        QStringLiteral(
+            "Side-by-side comparison of base (back row) and promoted veteran "
+            "(front row) infantry, archers, cavalry, war elephant, and siege across "
+            "Rome and Carthage for silhouette, colour, and realism review."),
+        4.0F,
+        {10.5F, 18.0F, 0.0F});
+    s.suppress_terrain_scatter = true;
+    s.select_spawned_units = false;
+    s.suppress_spawn_anchor = true;
+    s.suppress_ui_overlays = true;
+    s.force_full_creature_lod = true;
+    s.camera_focus = QVector3D(0.0F, 0.9F, 0.0F);
+    s.owner_teams = {{.owner_id = 1, .team_id = 1}, {.owner_id = 2, .team_id = 1}};
+
+    struct VeteranPair {
+      const char* base_name{};
+      const char* vet_name{};
+      Troop troop;
+      Nation nation;
+      int owner{};
+      float x{};
+    };
+    const VeteranPair pairs[] = {
+        {"rom_sword_base",
+         "rom_sword_vet",
+         Troop::Swordsman,
+         Nation::RomanRepublic,
+         1,
+         -6.6F},
+        {"rom_spear_base",
+         "rom_spear_vet",
+         Troop::Spearman,
+         Nation::RomanRepublic,
+         1,
+         -4.9F},
+        {"rom_cav_base",
+         "rom_cav_vet",
+         Troop::MountedSwordsman,
+         Nation::RomanRepublic,
+         1,
+         -2.6F},
+        {"car_sword_base",
+         "car_sword_vet",
+         Troop::Swordsman,
+         Nation::Carthage,
+         2,
+         -0.4F},
+        {"car_spear_base", "car_spear_vet", Troop::Spearman, Nation::Carthage, 2, 1.2F},
+        {"car_arch_base", "car_arch_vet", Troop::Archer, Nation::Carthage, 2, 2.8F},
+        {"car_eleph_base", "car_eleph_vet", Troop::Elephant, Nation::Carthage, 2, 5.2F},
+        {"rom_cat_base",
+         "rom_cat_vet",
+         Troop::Catapult,
+         Nation::RomanRepublic,
+         1,
+         7.8F},
+    };
+    for (auto const& pair : pairs) {
+      const bool humanoid =
+          pair.troop != Troop::Elephant && pair.troop != Troop::Catapult;
+      for (int rank : {0, 1}) {
+        auto g = group(QString::fromLatin1(rank == 0 ? pair.base_name : pair.vet_name),
+                       pair.troop,
+                       pair.owner,
+                       1,
+                       {pair.x, 0.0F, rank == 0 ? -2.2F : 1.8F},
+                       1);
+        g.nation_id = pair.nation;
+        g.facing_degrees = 0.0F;
+        g.rank = rank;
+        s.groups.push_back(std::move(g));
+        s.steps.push_back(
+            at(0.05F,
+               Command::Hold,
+               QString::fromLatin1(rank == 0 ? pair.base_name : pair.vet_name)));
+        s.expectations.push_back(expectation(
+            humanoid ? Expect::GroupIsRendered : Expect::GroupExists,
+            QString::fromLatin1(rank == 0 ? pair.base_name : pair.vet_name)));
+      }
+    }
+    result.push_back(std::move(s));
+  }
+
   return result;
 }
 

@@ -17,6 +17,7 @@
 #include "game/units/troop_type.h"
 #include "hill_projection_model.h"
 #include "map_json_keys.h"
+#include "wildlife_ranges.h"
 
 namespace MapEditor {
 
@@ -2067,19 +2068,15 @@ void MapData::parse_fog_zones_array(const QJsonArray& arr) {
 }
 
 auto wildlife_species_keys() -> QStringList {
-  return {QString::fromLatin1(MapJsonKeys::wildlife_sheep),
-          QString::fromLatin1(MapJsonKeys::wildlife_wolves),
-          QString::fromLatin1(MapJsonKeys::wildlife_birds)};
+  QStringList keys;
+  for (const WildlifeRange& range : wildlife_ranges()) {
+    keys.append(range.key());
+  }
+  return keys;
 }
 
 auto wildlife_species_label(const QString& species) -> QString {
-  if (species == QLatin1String(MapJsonKeys::wildlife_wolves)) {
-    return QStringLiteral("wolf pack");
-  }
-  if (species == QLatin1String(MapJsonKeys::wildlife_birds)) {
-    return QStringLiteral("bird roost");
-  }
-  return QStringLiteral("sheep pasture");
+  return QString::fromLatin1(wildlife_range(species).label);
 }
 
 void MapData::parse_forests_array(const QJsonArray& arr) {

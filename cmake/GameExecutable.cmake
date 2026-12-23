@@ -83,6 +83,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/EconomyHelpPanel.qml
             ui/qml/WaveTracker.qml
             ui/qml/ConvoyTracker.qml
+            ui/qml/ErrandTracker.qml
             ui/qml/MissionDeadline.qml
             ui/qml/QuestLog.qml
             ui/qml/MissionWaymark.qml
@@ -94,6 +95,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/BarracksProductionView.qml
             ui/qml/RecruitCard.qml
             ui/qml/RpgBearingStrip.qml
+            ui/qml/RpgChampionBar.qml
             ui/qml/RpgFinaleOverlay.qml
             ui/qml/RpgFpvOverlay.qml
             ui/qml/RpgMeter.qml
@@ -160,6 +162,8 @@ if(QT_VERSION_MAJOR EQUAL 6)
         assets/shaders/include/foliage_bump.glsl
         assets/shaders/include/terrain_noise.glsl
         assets/shaders/include/frame_data.glsl
+        assets/shaders/include/lens_crown.glsl
+        assets/shaders/include/lens_line.glsl
         assets/shaders/directional_shadow_depth.vert
         assets/shaders/directional_shadow_depth_instanced.vert
         assets/shaders/directional_shadow_rigged.vert

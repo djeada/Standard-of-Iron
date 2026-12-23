@@ -9,6 +9,53 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ## [Unreleased]
 
+### Added
+
+- **Monkeys.** Troops of Barbary macaques live on Zama, Copper Canyons and Amber
+  Delta. They forage sitting down, scamper in short bursts, stand up to look around,
+  doze, squabble and bolt when soldiers come close. Map authors can place them with
+  the new Monkey range tool or a `monkeys` block under `wildlife`.
+- **Philosophers throw lightning.** A philosopher gathers a charge in his hand and
+  calls a thunderbolt down on a soldier within reach. It hurts everyone close to
+  where it lands.
+- **Boss fights.** When you lead a commander yourself, an enemy commander, war
+  elephant or grave priest you fight gets a health bar with a name and a title. The
+  blow that ends the duel plays out in slow motion.
+
+### Changed
+
+- **Commanders look the part.** They wear shaped cuirasses and richer regalia, and
+  polished metal catches the light.
+- **Fights are easier on the ears.** Sword, shield and armour hits are softer, and a
+  burning soldier no longer sounds as if arrows keep striking him.
+- **Burning buildings burn all over.** Flames and smoke rise from several places
+  along what is still standing, where a single flame used to hang in the middle.
+- Siege engines are solid to the commander you lead: he stops at the side of one
+  instead of walking through it.
+- Enemy siege engines, healers, philosophers and other peaceful folk no longer walk
+  up to the commander you lead just because he is near.
+- Raising the sword in victory no longer spins the commander's body.
+- **Wildlife looks and moves like animals.** Sheep and wolves have new bodies, with
+  curled fleece, hooves, paws, muzzles and fur, and every movement is new. They walk,
+  trot and run with the right footfall, lean into turns, lie down to rest and lift
+  their heads to listen. Wolves howl. A frightened flock now bunches together as it
+  runs. Birds have feathered wings that fold on the upstroke, and a fanned tail.
+- **Mountains look like mountains.** Ranges now have ridge lines, spurs and
+  branching gullies instead of banded cones, hillsides are weathered the same
+  way, and the peaks beyond the edge of the map match. Rock beds dip and break
+  off instead of ruling even stripes, and alpine snow lies in the gullies and on
+  the gentler faces. Hilltops and their ramps are where they were; the foot of
+  a mountain, and its edge where it leans on a hill, has moved by a few metres in
+  places. Saved battles keep the ground they were saved with.
+- **Cliffs are broken stone.** Rock faces are made of tilted planes that catch the
+  light, take the warmth of the local soil and carry grass on their shelves,
+  where they used to show a flat pattern of cracks. The turf ends along the
+  stones.
+- Snow on the alpine maps thins out into bleached winter turf in broad drifts,
+  not in hard-edged green patches.
+- Generated maps raise their mountains as ranges, highest in the middle, with
+  lower spurs reaching towards the battlefield.
+
 ## [0.4.1] — 2026-12-20
 
 ### Added

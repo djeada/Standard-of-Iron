@@ -16,11 +16,6 @@ inline auto clamp_noise_octaves(int octaves) -> int {
   return std::clamp(octaves, 1, 8);
 }
 
-inline auto smooth_lerp(float a, float b, float t) -> float {
-  const float smooth = t * t * (3.0F - 2.0F * t);
-  return a + (b - a) * smooth;
-}
-
 inline auto hash_noise_coords(int x, int z, std::uint32_t seed) -> std::uint32_t {
   const std::uint32_t ux = static_cast<std::uint32_t>(x) * 73856093U;
   const std::uint32_t uz = static_cast<std::uint32_t>(z) * 19349663U;
@@ -38,23 +33,29 @@ inline auto hash_to_unit_float(std::uint32_t h) -> float {
   return static_cast<float>(h & 0x00FFFFFFU) / static_cast<float>(0x01000000U);
 }
 
+template <typename Fade>
+inline auto
+lattice_noise(float x, float z, std::uint32_t seed, const Fade& fade) -> float {
+  const int ix = static_cast<int>(std::floor(x));
+  const int iz = static_cast<int>(std::floor(z));
+  const auto corner = [&](int dx, int dz) {
+    return hash_to_unit_float(hash_noise_coords(ix + dx, iz + dz, seed));
+  };
+  const float tx = fade(x - static_cast<float>(ix));
+  const float tz = fade(z - static_cast<float>(iz));
+  const float near_row = corner(0, 0) * (1.0F - tx) + corner(1, 0) * tx;
+  const float far_row = corner(0, 1) * (1.0F - tx) + corner(1, 1) * tx;
+  return near_row * (1.0F - tz) + far_row * tz;
+}
+
 inline auto value_noise(float x, float z, std::uint32_t seed) -> float {
-  const int ix0 = static_cast<int>(std::floor(x));
-  const int iz0 = static_cast<int>(std::floor(z));
-  const int ix1 = ix0 + 1;
-  const int iz1 = iz0 + 1;
+  return lattice_noise(x, z, seed, [](float t) { return t * t * (3.0F - 2.0F * t); });
+}
 
-  const float tx = x - static_cast<float>(ix0);
-  const float tz = z - static_cast<float>(iz0);
-
-  const float n00 = hash_to_unit_float(hash_noise_coords(ix0, iz0, seed));
-  const float n10 = hash_to_unit_float(hash_noise_coords(ix1, iz0, seed));
-  const float n01 = hash_to_unit_float(hash_noise_coords(ix0, iz1, seed));
-  const float n11 = hash_to_unit_float(hash_noise_coords(ix1, iz1, seed));
-
-  const float nx0 = smooth_lerp(n00, n10, tx);
-  const float nx1 = smooth_lerp(n01, n11, tx);
-  return smooth_lerp(nx0, nx1, tz);
+// Smooth to the second derivative, for ground whose curvature is lit directly.
+inline auto quintic_value_noise(float x, float z, std::uint32_t seed) -> float {
+  return lattice_noise(
+      x, z, seed, [](float t) { return t * t * t * (t * (t * 6.0F - 15.0F) + 10.0F); });
 }
 
 inline auto fbm_noise(float x, float z, std::uint32_t seed, int octaves) -> float {

@@ -153,6 +153,7 @@ add_library(
     map/terrain_hill_nav.cpp
     map/terrain_water_bridges.cpp
     map/terrain_fords.cpp
+    map/terrain_erosion.cpp
     map/terrain_landform.cpp
     map/terrain_service.cpp
     map/terrain_road_index.cpp
@@ -222,6 +223,7 @@ add_library(
     soi_units
     STATIC
     units/unit.cpp
+    units/commander_epithet.cpp
     units/archer.cpp
     units/swordsman.cpp
     units/skeleton_swordsman.cpp
@@ -252,9 +254,7 @@ add_library(
     units/wall_segment.cpp
     units/wall_gate.cpp
     units/wall_ladder.cpp
-    units/sheep.cpp
-    units/wolf.cpp
-    units/wildlife_unit_common.cpp
+    units/wildlife_unit.cpp
     map/map_transformer.cpp
 )
 target_include_directories(soi_units PUBLIC .)
@@ -530,6 +530,7 @@ add_library(
     commander/commander_handoff.cpp
     commander/commander_input_port.cpp
     commander/commander_jump.cpp
+    commander/wagon_hail.cpp
     commander/commander_latency_probe.cpp
     commander/commander_locomotion.cpp
     commander/commander_lunge.cpp
@@ -884,6 +885,9 @@ add_library(
     mission/difficulty_forces.cpp
     mission/mission_companions.cpp
     mission/mission_convoy.cpp
+    mission/led_commander.cpp
+    mission/mission_errands.cpp
+    mission/mission_haunting.cpp
     mission/mission_setup_coordinator.cpp
     mission/mission_wave_director.cpp
     mission/mission_wave_runtime.cpp

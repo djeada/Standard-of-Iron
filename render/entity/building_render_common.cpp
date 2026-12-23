@@ -10,7 +10,9 @@
 
 #include "game/core/component_core.h"
 #include "game/map/terrain_service.h"
+#include "game/systems/building_roof.h"
 #include "game/systems/nation_id.h"
+#include "game/units/spawn_type.h"
 #include "game/visuals/building_asset_key.h"
 #include "render/entity/building_torches.h"
 #include "render/entity/building_upgrade.h"
@@ -56,6 +58,31 @@ auto building_white_texture(const DrawContext& ctx) -> Texture* {
 }
 
 } // namespace
+
+auto BuildingSurface::roof_height(float x, float z) const -> float {
+  return Game::Systems::building_roof_height(lot, x, z);
+}
+
+auto lot_surface(const Engine::Core::UnitComponent& unit,
+                 const Engine::Core::TransformComponent& transform,
+                 const Engine::Core::BuildingComponent* building) -> BuildingSurface {
+  using Registry = Game::Systems::BuildingCollisionRegistry;
+  auto const& at = transform.position;
+  auto lot = Registry::describe_building(
+      std::string(Game::Units::spawn_type_name(unit.spawn_type)),
+      at.x,
+      at.z,
+      transform.rotation.y,
+      building);
+  auto body = Game::Systems::body_box_of(lot);
+  if (body.half_x <= 0.0F || body.half_z <= 0.0F) {
+    body.half_x = lot.width * 0.5F;
+    body.half_z = lot.depth * 0.5F;
+    body.center_x = at.x;
+    body.center_z = at.z;
+  }
+  return {lot, body};
+}
 
 auto resolve_building_health_ratio(const DrawContext& ctx) -> float {
   auto* unit = building_unit(ctx);

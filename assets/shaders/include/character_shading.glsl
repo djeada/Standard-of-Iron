@@ -1,6 +1,7 @@
 #include "character_wear.glsl"
 #include "environment_lighting.glsl"
 #include "local_lighting.glsl"
+#include "portrait_lighting.glsl"
 #include "quality.glsl"
 
 uniform vec3 u_camera_position;
@@ -231,7 +232,10 @@ vec3 shade_readable_character(vec3 base,
   return clamp(color, 0.0, 1.0);
 }
 
+// The top two bits of the role byte: see static_attachment_spec.h.
+const int k_role_finish_mask = 192;
 const int k_role_blade_glow_flag = 128;
+const int k_role_polished_metal_flag = 192;
 const float k_blade_ambient_gain = 0.62;
 const float k_blade_reflection_gain = 0.34;
 const float k_blade_diffuse_gain = 0.46;
@@ -419,8 +423,13 @@ vec3 apply_team_accent(vec3 color,
 const int k_humanoid_hair_role = 8;
 
 vec3 apply_hair_tone(vec3 base, int material_id, int color_role, vec2 tex) {
-  if (material_id == 0 && color_role == k_humanoid_hair_role && tex.x > 0.0) {
-    return base * tex.x;
+  if (material_id == 0 && color_role == k_humanoid_hair_role) {
+    if (abs(tex.x + 6.0) < 0.3) {
+      return base * (0.50 + 0.16 * tex.y);
+    }
+    if (tex.x > 0.0) {
+      return base * tex.x;
+    }
   }
   return base;
 }
@@ -444,17 +453,21 @@ vec3 soi_vary_skin(vec3 base, int material_id, int color_role, float pattern) {
 }
 
 const float k_face_feature_uv = -3.0;
-const vec3 k_face_feature_tones[6] = vec3[6](vec3(0.81, 0.80, 0.76),
-                                             vec3(0.24, 0.118, 0.043),
-                                             vec3(0.011, 0.007, 0.006),
+const vec3 k_face_feature_tones[6] = vec3[6](vec3(0.63, 0.66, 0.73),
+                                             vec3(0.046, 0.027, 0.024),
+                                             vec3(0.008, 0.006, 0.013),
                                              vec3(1.0, 0.97, 0.90),
-                                             vec3(0.34, 0.10, 0.080),
-                                             vec3(0.095, 0.048, 0.032));
+                                             vec3(0.31, 0.075, 0.085),
+                                             vec3(0.041, 0.020, 0.023));
 
 vec3 apply_face_features(
     vec3 base, int material_id, int color_role, vec2 tex, float closure) {
   float height = (tex.x - k_face_feature_uv) * 4.0;
   float aa = clamp(0.55 * fwidth(height), 0.02, 0.34);
+#if SOI_SURFACE_DETAIL
+  // Compute derivatives before different materials and closing lids diverge.
+  float eye_pixel = 6.0 * max(fwidth(tex.x), fwidth(tex.y));
+#endif
 
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_ELEPHANT)
   if (material_id == k_elephant_material && color_role == 7 && tex.x < -6.5) {
@@ -469,7 +482,9 @@ vec3 apply_face_features(
 #endif
   if (material_id == 0 && color_role == k_humanoid_role_skin) {
     if (abs(tex.x + 4.0) < 0.01) {
-      return base * mix(vec3(1.0), vec3(1.05, 0.77, 0.72), tex.y);
+      // Warm cheeks and a soft shadow in the eye sockets share one channel.
+      vec3 tint = mix(vec3(1.0), vec3(1.015, 0.65, 0.71), max(0.0, tex.y));
+      return base * tint * (1.0 + (0.44 - 0.20 * closure) * min(0.0, tex.y));
     }
     if (abs(tex.x + 5.0) < 0.01) {
       return base * clamp(tex.y, 0.06, 1.0);
@@ -482,6 +497,24 @@ vec3 apply_face_features(
   int tone = clamp(int(tex.y + 0.5), 0, 5);
   vec3 feature = k_face_feature_tones[tone];
   float across = (tex.y - float(tone)) * 4.0;
+#if SOI_SURFACE_DETAIL
+  if (tone == 4) {
+    float line = 1.0 - smoothstep(0.060, 0.29 + aa, abs(height));
+    float gloss = (1.0 - smoothstep(0.06, 0.22 + aa, abs(height + 0.61))) *
+                  (1.0 - smoothstep(0.20, 0.53, abs(across + 0.09)));
+    vec3 lip = portrait_lip(base, gloss);
+    return mix(lip, vec3(0.058, 0.006, 0.008), line);
+  }
+  if (tone <= 2) {
+    // Deproject the blink coordinates, then shade continuously across the
+    // ring boundaries. A single eye space keeps the highlights registered.
+    vec2 p = vec2(across, height + 0.16 * across * across);
+    vec2 eye = (p - vec2(0.0, 0.07)) / vec2(0.60, 0.995);
+    float to_lid = sqrt(max(0.0, 1.0 - across * across)) - p.y;
+    feature = portrait_eye(eye, 0.0, eye_pixel, to_lid);
+    feature += vec3(1.52, 1.42, 1.31) * portrait_sky_spot(eye, eye_pixel);
+  }
+#else
   if (tone == 4) {
     float lip = smoothstep(0.24, 0.92, abs(height) + 0.38 * across * across);
     vec3 tint = mix(feature, base * vec3(0.88, 0.51, 0.48), 0.50);
@@ -489,22 +522,35 @@ vec3 apply_face_features(
   }
   if (tone < 2) {
     // The upper lid shades the iris. The lower iris catches a warm bounce.
-    feature *= 1.0 - 0.45 * smoothstep(0.05, 0.94, height);
+    feature *= 1.0 - 0.58 * smoothstep(0.05, 0.94, height);
     if (tone == 1) {
-      feature += vec3(0.15, 0.079, 0.014) * smoothstep(0.15, 0.83, -height);
+      feature += vec3(0.064, 0.038, 0.024) * smoothstep(0.15, 0.83, -height);
+    } else {
+      float y = height + 0.16 * across * across;
+      float rim = smoothstep(0.56, 1.0, across * across + y * y);
+      feature *= 1.0 - 0.66 * rim;
     }
   }
+#endif
   if (closure <= 0.0) {
     return feature;
   }
   // Both lids meet a little below centre. The upper lash follows the
   // moving edge across the iris, sclera and catchlight without a seam.
-  float upper = mix(1.05, -0.30, closure);
-  float lower = mix(-1.25, -0.30, closure);
+  float corner = across * across * closure;
+  float upper = mix(1.05, -0.30, closure) + 0.19 * corner;
+  float lower = mix(-1.25, -0.30, closure) + mix(0.65, 0.19, closure) * corner;
+  float width = 0.10 * (1.0 - 0.76 * corner);
+  // Reveal the skin beneath the raised eye details as the lids close.
+  // Leave the moving lash and a narrow transition at its inner edge.
+  if ((tone == 5 && closure > 0.13) || (tone == 3 && height > upper - width) ||
+      height > upper + width || height < min(lower, upper - width)) {
+    discard;
+  }
   float opening = 1.0 - smoothstep(-aa, aa, max(height - upper, lower - height));
   opening *= 1.0 - smoothstep(0.86, 1.0, closure);
-  float lash = 1.0 - smoothstep(0.10 - aa, 0.10 + aa, abs(height - upper));
-  vec3 eyelid = base * mix(0.82, 0.94, smoothstep(-0.4, 1.1, height));
+  float lash = 1.0 - smoothstep(width - aa, width + aa, abs(height - upper));
+  vec3 eyelid = base * 0.70;
   vec3 blink = mix(mix(eyelid, feature, opening), k_face_feature_tones[5], lash);
   return mix(feature, blink, smoothstep(0.0, 0.16, closure));
 }
@@ -596,6 +642,9 @@ vec3 apply_garment_detail(vec3 base, vec2 tex) {
     float stud = 1.0 - smoothstep(0.016, 0.043, crest);
     vec3 dyed = base * mix(0.72, 1.05, smoothstep(0.03, 0.52, y));
     return mix(dyed, brass, max(edge, brooch + stud) * detail * 0.92);
+  }
+  if (y < 0.0) {
+    return base;
   }
   float buckle = max(x, abs(y - 0.5) * 0.20);
   float rim = woven_stripe(buckle, 0.064, 0.017, max(aa.x, 0.2 * aa.y));

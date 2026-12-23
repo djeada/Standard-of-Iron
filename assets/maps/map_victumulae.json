@@ -1,2730 +1,483 @@
 {
-    "biome": {
-        "grass_dry": [
-            0.58,
-            0.55,
-            0.43
-        ],
-        "grass_primary": [
-            0.3,
-            0.38,
-            0.26
-        ],
-        "grass_secondary": [
-            0.4,
-            0.45,
-            0.31
-        ],
-        "ground_irregularity_enabled": true,
-        "ground_type": "alpine_mix",
-        "height_noise": [
-            0.18,
-            0.06
-        ],
-        "irregularity_amplitude": 0.07,
-        "irregularity_scale": 0.14,
-        "patch_density": 3.2,
-        "patch_jitter": 0.88,
-        "plant_density": 0.55,
-        "rock_high": [
-            0.68,
-            0.68,
-            0.66
-        ],
-        "rock_low": [
-            0.4,
-            0.39,
-            0.37
-        ],
-        "seed": 21857,
-        "soil_color": [
-            0.25,
-            0.22,
-            0.18
-        ],
-        "sway_speed": 0.7,
-        "sway_strength": 0.1,
-        "tree_mix": {
-            "cypress": 0.2,
-            "olive": 0.0,
-            "palm": 0.0,
-            "pine": 1.2
-        },
-        "snow_coverage": 0.27,
-        "moisture_level": 0.68
+  "biome": {
+    "grass_dry": [0.58, 0.55, 0.43],
+    "grass_primary": [0.3, 0.38, 0.26],
+    "grass_secondary": [0.4, 0.45, 0.31],
+    "ground_irregularity_enabled": true,
+    "ground_type": "alpine_mix",
+    "height_noise": [0.18, 0.06],
+    "irregularity_amplitude": 0.07,
+    "irregularity_scale": 0.14,
+    "patch_density": 3.2,
+    "patch_jitter": 0.88,
+    "plant_density": 0.55,
+    "rock_high": [0.68, 0.68, 0.66],
+    "rock_low": [0.4, 0.39, 0.37],
+    "seed": 21857,
+    "soil_color": [0.25, 0.22, 0.18],
+    "sway_speed": 0.7,
+    "sway_strength": 0.1,
+    "tree_mix": {"cypress": 0.2, "olive": 0.0, "palm": 0.0, "pine": 1.2},
+    "snow_coverage": 0.27,
+    "moisture_level": 0.68
+  },
+  "bridges": [],
+  "camera": {
+    "center": [80, 0, 90],
+    "distance": 95,
+    "far": 420.0,
+    "fov_y": 45.0,
+    "near": 1.0,
+    "tilt_deg": 49,
+    "yaw": 12
+  },
+  "coord_system": "grid",
+  "description": "A walled market town of the Insubrian plain, raised on a double hill above the winter fields. A timber curtain with a tower at every corner rings the lower ward, where the temple and the market face each other across one street; the citadel stands on the upper crown at the back of the town behind its own wall, with the garrison hall inside it. One graded ramp climbs from the camp road to the south gate, and one short ramp climbs from the lower ward to the citadel gate. The relief columns come down the flank roads and never touch the hill.",
+  "dressing": [
+    {"id": "punic_camp_tent_lines", "kind": "camp_lines", "x": 64, "z": 146, "rows": 2, "cols": 2, "rotation": 0},
+    {"id": "west_alder_copse", "kind": "copse", "x": 24, "z": 140, "radius": 11, "count": 16, "trees": ["pine_tree", "pine_tree", "cypress_tree"]},
+    {"id": "east_alder_copse", "kind": "copse", "x": 138, "z": 140, "radius": 11, "count": 16, "trees": ["pine_tree", "pine_tree", "cypress_tree"]},
+    {"id": "victumulae_south_ramp", "kind": "ramp_mouth", "x": 80, "z": 92, "statue": false, "fire": true},
+    {"id": "victumulae_crossroads", "kind": "junction", "x": 80, "z": 112, "style": "milestone", "snap": 6},
+    {"from": [80, 152], "id": "siege_road_avenue", "kind": "tree_avenue", "spacing": 9, "to": [80, 116], "tree": "cypress_tree"},
+    {"id": "town_gate_approach", "kind": "gate_approach", "statues": true, "x": 80, "z": 78},
+    {"cols": 7, "gaps": 0.1, "id": "west_windbreak", "kind": "orchard", "rotation": 0, "rows": 2, "spacing": 6.5, "tree": "cypress_tree", "x": 46, "z": 130},
+    {"count": 8, "id": "south_west_thicket", "kind": "copse", "radius": 6, "trees": ["pine_tree", "pine_tree", "cypress_tree"], "x": 12, "z": 124},
+    {"count": 8, "id": "south_east_thicket", "kind": "copse", "radius": 6, "trees": ["pine_tree", "pine_tree", "cypress_tree"], "x": 148, "z": 124},
+    {"count": 6, "id": "west_foot_thicket", "kind": "copse", "radius": 5, "trees": ["pine_tree"], "x": 32, "z": 100},
+    {"count": 6, "id": "east_foot_thicket", "kind": "copse", "radius": 5, "trees": ["pine_tree"], "x": 128, "z": 100}
+  ],
+  "environment": {
+    "day_length_seconds": 1800,
+    "fog_density": 0.008,
+    "lighting_profile": "alpine_clear",
+    "start_time": 10.0,
+    "time_mode": "locked"
+  },
+  "firecamps": [
+    {"id": "punic_camp_fire", "x": 86.0, "z": 146.0, "intensity": 1.1, "radius": 3.4}
+  ],
+  "forests": [
+    {"id": "west_alder_wood", "radius": 12.0, "x": 24.0, "z": 140.0},
+    {"id": "east_alder_wood", "radius": 12.0, "x": 138.0, "z": 140.0},
+    {"id": "north_east_thicket", "radius": 7.0, "x": 148.0, "z": 104.0},
+    {"id": "alder_approach_1", "x": 33, "z": 127, "radius": 7},
+    {"id": "alder_approach_2", "x": 41, "z": 132, "radius": 5},
+    {"id": "alder_approach_3", "x": 125, "z": 126, "radius": 7},
+    {"id": "alder_approach_4", "x": 113, "z": 129, "radius": 5},
+    {"id": "alder_approach_5", "x": 12, "z": 75, "radius": 8},
+    {"id": "alder_approach_6", "x": 13, "z": 62, "radius": 5}
+  ],
+  "grid": {"height": 160, "tile_size": 1.0, "width": 160},
+  "lakes": [],
+  "landmarks": [],
+  "max_troops_per_player": 900,
+  "name": "Victumulae",
+  "rain": {
+    "active_duration": 120,
+    "cycle_duration": 360,
+    "enabled": true,
+    "fade_duration": 10,
+    "intensity": "light",
+    "type": "snow",
+    "wind_direction": 20,
+    "wind_strength": 0.35
+  },
+  "rivers": [],
+  "roads": [
+    {"end": [80, 112], "id": "camp_road", "start": [80, 158], "style": "default", "waypoints": [[80, 158], [80, 142.6667], [80, 127.3333], [80, 112]], "width": 4.0},
+    {"end": [80, 112], "id": "west_placentia_road", "start": [1, 112], "style": "default", "waypoints": [[1, 112], [10.5, 112], [20, 112], [35.33, 115.84], [50.67, 115.89], [66.0, 112.24], [80, 112]], "width": 4.0},
+    {"end": [158, 112], "id": "east_placentia_road", "start": [80, 112], "style": "default", "waypoints": [[80, 112], [94.0, 111.63], [109.33, 107.99], [124.67, 108.18], [140, 112], [158, 112]], "width": 4.0},
+    {"end": [20, 112], "id": "west_flank_road", "start": [20, 1], "style": "default", "waypoints": [[20, 1], [16.61, 16.86], [14.74, 32.71], [17.85, 48.57], [20, 64.4286], [20, 80.2857], [20, 96.1429], [20, 112]], "width": 3.4},
+    {"end": [140, 112], "id": "east_flank_road", "start": [140, 1], "style": "default", "waypoints": [[140, 1], [142.66, 16.86], [146.56, 32.71], [148.04, 48.57], [145.76, 64.43], [141.8, 80.29], [140, 96.1429], [140, 112]], "width": 3.4},
+    {"id": "gate_ramp_road", "start": [80, 112], "end": [80, 82], "style": "default", "width": 4.0, "waypoints": [[80, 112], [80, 102], [80, 94], [80, 88], [80, 82]]},
+    {"id": "town_street", "start": [80, 82], "end": [80, 47], "style": "default", "width": 3.6, "waypoints": [[80, 82], [80, 70], [80, 58], [80, 52], [80, 47]]}
+  ],
+  "settlements": [
+    {"authored": true, "facing": "north", "homes": 0, "id": "punic_siege_camp", "max_population": 80, "nation": "carthage", "palisade": false, "player_id": 1, "tier": "marching_camp", "x": 92.0, "z": 140.0},
+    {
+      "facing": "south",
+      "grow_hill": false,
+      "id": "victumulae",
+      "max_population": 40,
+      "nation": "roman_republic",
+      "on_hill": true,
+      "plan": "terraced",
+      "plan_options": {"inner": [28, 18], "size": [76, 62]},
+      "player_id": 2,
+      "tier": "town",
+      "x": 80.0,
+      "z": 50.0
+    }
+  ],
+  "spawns": [
+    {"id": "hannibal", "type": "carthage_sword_commander", "x": 80.0, "z": 136.0, "player_id": 1, "nation": "carthage", "max_population": -1},
+    {"id": "victumulae_praefect", "type": "roman_field_commander", "x": 79.82, "z": 31.82, "player_id": 2, "nation": "roman_republic", "max_population": -1},
+    {"id": "citadel_guard", "type": "swordsman", "x": 72.0, "z": 41.0, "player_id": 2, "nation": "roman_republic", "max_population": -1},
+    {"id": "citadel_physician", "type": "healer", "x": 80.0, "z": 43.0, "player_id": 2, "nation": "roman_republic", "max_population": -1, "behavior": "hold"},
+    {"id": "citadel_guard_east", "type": "swordsman", "x": 88.0, "z": 41.0, "player_id": 2, "nation": "roman_republic", "max_population": -1},
+    {"id": "south_gate_spears_west", "type": "spearman", "x": 75.0, "z": 76.0, "player_id": 2, "nation": "roman_republic", "max_population": -1},
+    {"id": "south_gate_spears_east", "type": "spearman", "x": 85.0, "z": 76.0, "player_id": 2, "nation": "roman_republic", "max_population": -1},
+    {"id": "south_gate_swords_west", "type": "swordsman", "x": 72.0, "z": 70.0, "player_id": 2, "nation": "roman_republic", "max_population": -1},
+    {"id": "south_gate_swords_east", "type": "swordsman", "x": 88.0, "z": 70.0, "player_id": 2, "nation": "roman_republic", "max_population": -1},
+    {"id": "plaza_reserve_west", "type": "spearman", "x": 80.0, "z": 62.0, "player_id": 2, "nation": "roman_republic", "max_population": -1},
+    {"id": "wall_archers_1", "type": "archer", "x": 70.0, "z": 80.0, "player_id": 2, "nation": "roman_republic", "max_population": -1, "on_wall": true},
+    {"id": "wall_archers_2", "type": "archer", "x": 90.0, "z": 80.0, "player_id": 2, "nation": "roman_republic", "max_population": -1, "on_wall": true},
+    {"id": "wall_archers_3", "type": "archer", "x": 58.0, "z": 80.0, "player_id": 2, "nation": "roman_republic", "max_population": -1, "on_wall": true},
+    {"id": "wall_archers_4", "type": "archer", "x": 102.0, "z": 80.0, "player_id": 2, "nation": "roman_republic", "max_population": -1, "on_wall": true},
+    {"id": "wall_archers_5", "type": "archer", "x": 74.0, "z": 46.0, "player_id": 2, "nation": "roman_republic", "max_population": -1, "on_wall": true},
+    {"id": "wall_archers_6", "type": "archer", "x": 86.0, "z": 46.0, "player_id": 2, "nation": "roman_republic", "max_population": -1, "on_wall": true}
+  ],
+  "starting_resources": {"food": 300, "gold": 300, "iron": 60, "stone": 60, "wood": 150},
+  "structures": [
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "wall_gate", "x": 80.0, "z": 82.0, "rotation": 0.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "wall_gate", "x": 80.0, "z": 47.0, "rotation": 0.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "barracks", "x": 80.0, "z": 37.0, "max_population": 6},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "defense_tower", "x": 46.0, "z": 24.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "defense_tower", "x": 114.0, "z": 24.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "defense_tower", "x": 46.0, "z": 78.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "defense_tower", "x": 114.0, "z": 78.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "temple", "x": 56.0, "z": 65.0, "rotation": 90.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "marketplace", "x": 104.0, "z": 65.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "home", "x": 66.0, "z": 61.0, "rotation": 0.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "home", "x": 94.0, "z": 61.0, "rotation": 0.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "home", "x": 64.0, "z": 75.0, "rotation": 180.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "home", "x": 96.0, "z": 75.0, "rotation": 180.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "home", "x": 48.0, "z": 33.0, "rotation": 90.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "home", "x": 48.0, "z": 43.0, "rotation": 90.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "home", "x": 112.0, "z": 33.0, "rotation": 270.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "home", "x": 112.0, "z": 43.0, "rotation": 270.0},
+    {"authored": true, "max_population": 80, "nation": "carthage", "player_id": 1, "settlement": "punic_siege_camp", "type": "barracks", "x": 92.0, "z": 142.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "wall_segment", "start": [42.0, 20.0], "end": [118.0, 20.0], "width": 2.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "wall_segment", "start": [42.0, 20.0], "end": [42.0, 82.0], "width": 2.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "wall_segment", "start": [118.0, 20.0], "end": [118.0, 82.0], "width": 2.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "wall_segment", "start": [42.0, 82.0], "end": [76, 82.0], "width": 2.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "wall_segment", "start": [84, 82.0], "end": [118.0, 82.0], "width": 2.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "wall_segment", "start": [66.0, 29.0], "end": [94.0, 29.0], "width": 2.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "wall_segment", "start": [66.0, 29.0], "end": [66.0, 47.0], "width": 2.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "wall_segment", "start": [94.0, 29.0], "end": [94.0, 47.0], "width": 2.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "wall_segment", "start": [66.0, 47.0], "end": [76, 47.0], "width": 2.0},
+    {"authored": true, "nation": "roman_republic", "player_id": 2, "settlement": "victumulae", "type": "wall_segment", "start": [84, 47.0], "end": [94.0, 47.0], "width": 2.0}
+  ],
+  "terrain": [
+    {
+      "crown": 0.7,
+      "depth": 92.0,
+      "description": "The broad lower crown that carries the town: a level apron runs round the curtain, and one graded ramp climbs to the south gate.",
+      "entrances": [
+        {"radius": 3.5, "x": 80.0, "z": 104.0}
+      ],
+      "height": 2.6,
+      "id": "victumulae_lower_crown",
+      "type": "hill",
+      "width": 106.0,
+      "x": 80.0,
+      "z": 50.0,
+      "exact_height": true,
+      "shape": "mask",
+      "cells": [
+        [5, 43, 117],
+        [6, 37, 123],
+        [7, 35, 125],
+        [8, 34, 126],
+        [9, 32, 128],
+        [10, 31, 129],
+        [11, 31, 129],
+        [12, 30, 130],
+        [13, 29, 131],
+        [14, 29, 131],
+        [15, 28, 132],
+        [16, 28, 132],
+        [17, 28, 132],
+        [18, 27, 133],
+        [19, 27, 133],
+        [20, 27, 133],
+        [21, 27, 133],
+        [22, 27, 133],
+        [23, 27, 133],
+        [24, 27, 133],
+        [25, 27, 133],
+        [26, 27, 133],
+        [27, 27, 133],
+        [28, 27, 133],
+        [29, 27, 133],
+        [30, 27, 133],
+        [31, 27, 133],
+        [32, 27, 133],
+        [33, 27, 133],
+        [34, 27, 133],
+        [35, 27, 133],
+        [36, 27, 133],
+        [37, 27, 133],
+        [38, 27, 133],
+        [39, 27, 133],
+        [40, 27, 133],
+        [41, 27, 133],
+        [42, 27, 133],
+        [43, 27, 133],
+        [44, 27, 133],
+        [45, 27, 133],
+        [46, 27, 133],
+        [47, 27, 133],
+        [48, 27, 133],
+        [49, 27, 133],
+        [50, 27, 133],
+        [51, 27, 133],
+        [52, 27, 133],
+        [53, 27, 133],
+        [54, 27, 133],
+        [55, 27, 133],
+        [56, 27, 133],
+        [57, 27, 133],
+        [58, 27, 133],
+        [59, 27, 133],
+        [60, 27, 133],
+        [61, 27, 133],
+        [62, 27, 133],
+        [63, 27, 133],
+        [64, 27, 133],
+        [65, 27, 133],
+        [66, 27, 133],
+        [67, 27, 133],
+        [68, 27, 133],
+        [69, 27, 133],
+        [70, 27, 133],
+        [71, 27, 133],
+        [72, 27, 133],
+        [73, 27, 133],
+        [74, 27, 133],
+        [75, 27, 133],
+        [76, 27, 133],
+        [77, 27, 133],
+        [78, 27, 133],
+        [79, 27, 133],
+        [80, 27, 133],
+        [81, 27, 133],
+        [82, 27, 133],
+        [83, 27, 133],
+        [84, 27, 133],
+        [85, 28, 132],
+        [86, 28, 132],
+        [87, 28, 132],
+        [88, 29, 131],
+        [89, 29, 131],
+        [90, 30, 130],
+        [91, 31, 129],
+        [92, 31, 129],
+        [93, 32, 128],
+        [94, 34, 126],
+        [95, 35, 125],
+        [96, 37, 123],
+        [97, 43, 117]
+      ]
     },
-    "bridges": [],
-    "camera": {
-        "center": [
-            80,
-            0,
-            90
-        ],
-        "distance": 95,
-        "far": 420.0,
-        "fov_y": 45.0,
-        "near": 1.0,
-        "tilt_deg": 49,
-        "yaw": 12
+    {
+      "crown": 0.6,
+      "depth": 34.0,
+      "description": "The upper crown at the back of the town: the citadel and its single ramp from the lower ward.",
+      "entrances": [
+        {"radius": 2.0, "x": 80.0, "z": 55.0}
+      ],
+      "height": 3.8,
+      "id": "victumulae_citadel_crown",
+      "type": "hill",
+      "width": 54.0,
+      "x": 80.0,
+      "z": 38.0,
+      "exact_height": true,
+      "shape": "mask",
+      "cells": [
+        [22, 65, 95],
+        [23, 61, 99],
+        [24, 60, 100],
+        [25, 59, 101],
+        [26, 58, 102],
+        [27, 58, 102],
+        [28, 57, 103],
+        [29, 57, 103],
+        [30, 57, 103],
+        [31, 57, 103],
+        [32, 57, 103],
+        [33, 57, 103],
+        [34, 57, 103],
+        [35, 57, 103],
+        [36, 57, 103],
+        [37, 57, 103],
+        [38, 57, 103],
+        [39, 57, 103],
+        [40, 57, 103],
+        [41, 57, 103],
+        [42, 57, 103],
+        [43, 57, 103],
+        [44, 57, 103],
+        [45, 57, 103],
+        [46, 57, 103],
+        [47, 57, 103],
+        [48, 57, 103],
+        [49, 58, 102],
+        [50, 58, 102],
+        [51, 59, 101],
+        [52, 60, 100],
+        [53, 61, 99],
+        [54, 65, 95]
+      ]
     },
-    "coord_system": "grid",
-    "description": "A walled market town of the Insubrian plain, raised on a double hill above the winter fields. A timber curtain with a tower at every corner rings the lower ward, where the temple and the market face each other across one street; the citadel stands on the upper crown at the back of the town behind its own wall, with the garrison hall inside it. One graded ramp climbs from the camp road to the south gate, and one short ramp climbs from the lower ward to the citadel gate. The relief columns come down the flank roads and never touch the hill.",
-    "dressing": [
-        {
-            "id": "punic_camp_tent_lines",
-            "kind": "camp_lines",
-            "x": 64,
-            "z": 146,
-            "rows": 2,
-            "cols": 2,
-            "rotation": 0
-        },
-        {
-            "id": "west_alder_copse",
-            "kind": "copse",
-            "x": 24,
-            "z": 140,
-            "radius": 11,
-            "count": 16,
-            "trees": [
-                "pine_tree",
-                "pine_tree",
-                "cypress_tree"
-            ]
-        },
-        {
-            "id": "east_alder_copse",
-            "kind": "copse",
-            "x": 138,
-            "z": 140,
-            "radius": 11,
-            "count": 16,
-            "trees": [
-                "pine_tree",
-                "pine_tree",
-                "cypress_tree"
-            ]
-        },
-        {
-            "id": "victumulae_south_ramp",
-            "kind": "ramp_mouth",
-            "x": 80,
-            "z": 92,
-            "statue": false,
-            "fire": true
-        },
-        {
-            "id": "victumulae_crossroads",
-            "kind": "junction",
-            "x": 80,
-            "z": 112,
-            "style": "milestone",
-            "snap": 6
-        },
-        {
-            "from": [
-                80,
-                152
-            ],
-            "id": "siege_road_avenue",
-            "kind": "tree_avenue",
-            "spacing": 9,
-            "to": [
-                80,
-                116
-            ],
-            "tree": "cypress_tree"
-        },
-        {
-            "id": "town_gate_approach",
-            "kind": "gate_approach",
-            "statues": true,
-            "x": 80,
-            "z": 78
-        },
-        {
-            "cols": 7,
-            "gaps": 0.1,
-            "id": "west_windbreak",
-            "kind": "orchard",
-            "rotation": 0,
-            "rows": 2,
-            "spacing": 6.5,
-            "tree": "cypress_tree",
-            "x": 46,
-            "z": 130
-        },
-        {
-            "count": 8,
-            "id": "south_west_thicket",
-            "kind": "copse",
-            "radius": 6,
-            "trees": [
-                "pine_tree",
-                "pine_tree",
-                "cypress_tree"
-            ],
-            "x": 12,
-            "z": 124
-        },
-        {
-            "count": 8,
-            "id": "south_east_thicket",
-            "kind": "copse",
-            "radius": 6,
-            "trees": [
-                "pine_tree",
-                "pine_tree",
-                "cypress_tree"
-            ],
-            "x": 148,
-            "z": 124
-        },
-        {
-            "count": 6,
-            "id": "west_foot_thicket",
-            "kind": "copse",
-            "radius": 5,
-            "trees": [
-                "pine_tree"
-            ],
-            "x": 32,
-            "z": 100
-        },
-        {
-            "count": 6,
-            "id": "east_foot_thicket",
-            "kind": "copse",
-            "radius": 5,
-            "trees": [
-                "pine_tree"
-            ],
-            "x": 128,
-            "z": 100
-        }
-    ],
-    "environment": {
-        "day_length_seconds": 1800,
-        "fog_density": 0.008,
-        "lighting_profile": "alpine_clear",
-        "start_time": 10.0,
-        "time_mode": "locked"
+    {"depth": 22.0, "description": "The ground Hannibal's army camped on.", "id": "punic_camp_floor", "type": "flat", "width": 40.0, "x": 80.0, "z": 140.0}
+  ],
+  "theme": "A wall is a question. The ram and the tower are the two answers.",
+  "undead_zones": [],
+  "victory": {
+    "defeat_conditions": ["no_commander", "only_commander_remaining"],
+    "key_structures": ["barracks"],
+    "min_count": 1,
+    "type": "capture_structures"
+  },
+  "wildlife": {
+    "birds": {
+      "enabled": true,
+      "flight_height": 12.0,
+      "flyover_interval_max": 120.0,
+      "flyover_interval_min": 40.0,
+      "group_size_max": 8,
+      "group_size_min": 4,
+      "groups": 2
     },
-    "firecamps": [
-        {
-            "id": "punic_camp_fire",
-            "x": 86.0,
-            "z": 146.0,
-            "intensity": 1.1,
-            "radius": 3.4
-        }
-    ],
-    "forests": [
-        {
-            "id": "west_alder_wood",
-            "radius": 12.0,
-            "x": 24.0,
-            "z": 140.0
-        },
-        {
-            "id": "east_alder_wood",
-            "radius": 12.0,
-            "x": 138.0,
-            "z": 140.0
-        },
-        {
-            "id": "north_east_thicket",
-            "radius": 7.0,
-            "x": 148.0,
-            "z": 104.0
-        },
-        {
-            "id": "alder_approach_1",
-            "x": 33,
-            "z": 127,
-            "radius": 7
-        },
-        {
-            "id": "alder_approach_2",
-            "x": 41,
-            "z": 132,
-            "radius": 5
-        },
-        {
-            "id": "alder_approach_3",
-            "x": 125,
-            "z": 126,
-            "radius": 7
-        },
-        {
-            "id": "alder_approach_4",
-            "x": 113,
-            "z": 129,
-            "radius": 5
-        },
-        {
-            "id": "alder_approach_5",
-            "x": 12,
-            "z": 75,
-            "radius": 8
-        },
-        {
-            "id": "alder_approach_6",
-            "x": 13,
-            "z": 62,
-            "radius": 5
-        }
-    ],
-    "grid": {
-        "height": 160,
-        "tile_size": 1.0,
-        "width": 160
+    "enabled": true,
+    "far_simulation_radius": 110.0,
+    "near_simulation_radius": 50.0,
+    "seed": 21857,
+    "sheep": {
+      "alert_radius": 11.0,
+      "enabled": true,
+      "group_size_max": 7,
+      "group_size_min": 4,
+      "groups": 1,
+      "respawn": true,
+      "respawn_delay": 150.0,
+      "roam_radius": 10.0,
+      "spawn_areas": [
+        {"radius": 8.0, "x": 130.0, "z": 150.0}
+      ]
     },
-    "lakes": [],
-    "landmarks": [],
-    "max_troops_per_player": 900,
-    "name": "Victumulae",
-    "rain": {
-        "active_duration": 120,
-        "cycle_duration": 360,
-        "enabled": true,
-        "fade_duration": 10,
-        "intensity": "light",
-        "type": "snow",
-        "wind_direction": 20,
-        "wind_strength": 0.35
-    },
-    "rivers": [],
-    "roads": [
-        {
-            "end": [
-                80,
-                112
-            ],
-            "id": "camp_road",
-            "start": [
-                80,
-                158
-            ],
-            "style": "default",
-            "waypoints": [
-                [
-                    80,
-                    158
-                ],
-                [
-                    80,
-                    142.6667
-                ],
-                [
-                    80,
-                    127.3333
-                ],
-                [
-                    80,
-                    112
-                ]
-            ],
-            "width": 4.0
-        },
-        {
-            "end": [
-                80,
-                112
-            ],
-            "id": "west_placentia_road",
-            "start": [
-                1,
-                112
-            ],
-            "style": "default",
-            "waypoints": [
-                [
-                    1,
-                    112
-                ],
-                [
-                    10.5,
-                    112
-                ],
-                [
-                    20,
-                    112
-                ],
-                [
-                    35.33,
-                    115.84
-                ],
-                [
-                    50.67,
-                    115.89
-                ],
-                [
-                    66.0,
-                    112.24
-                ],
-                [
-                    80,
-                    112
-                ]
-            ],
-            "width": 4.0
-        },
-        {
-            "end": [
-                158,
-                112
-            ],
-            "id": "east_placentia_road",
-            "start": [
-                80,
-                112
-            ],
-            "style": "default",
-            "waypoints": [
-                [
-                    80,
-                    112
-                ],
-                [
-                    94.0,
-                    111.63
-                ],
-                [
-                    109.33,
-                    107.99
-                ],
-                [
-                    124.67,
-                    108.18
-                ],
-                [
-                    140,
-                    112
-                ],
-                [
-                    158,
-                    112
-                ]
-            ],
-            "width": 4.0
-        },
-        {
-            "end": [
-                20,
-                112
-            ],
-            "id": "west_flank_road",
-            "start": [
-                20,
-                1
-            ],
-            "style": "default",
-            "waypoints": [
-                [
-                    20,
-                    1
-                ],
-                [
-                    16.61,
-                    16.86
-                ],
-                [
-                    14.74,
-                    32.71
-                ],
-                [
-                    17.85,
-                    48.57
-                ],
-                [
-                    20,
-                    64.4286
-                ],
-                [
-                    20,
-                    80.2857
-                ],
-                [
-                    20,
-                    96.1429
-                ],
-                [
-                    20,
-                    112
-                ]
-            ],
-            "width": 3.4
-        },
-        {
-            "end": [
-                140,
-                112
-            ],
-            "id": "east_flank_road",
-            "start": [
-                140,
-                1
-            ],
-            "style": "default",
-            "waypoints": [
-                [
-                    140,
-                    1
-                ],
-                [
-                    142.66,
-                    16.86
-                ],
-                [
-                    146.56,
-                    32.71
-                ],
-                [
-                    148.04,
-                    48.57
-                ],
-                [
-                    145.76,
-                    64.43
-                ],
-                [
-                    141.8,
-                    80.29
-                ],
-                [
-                    140,
-                    96.1429
-                ],
-                [
-                    140,
-                    112
-                ]
-            ],
-            "width": 3.4
-        },
-        {
-            "id": "gate_ramp_road",
-            "start": [
-                80,
-                112
-            ],
-            "end": [
-                80,
-                82
-            ],
-            "style": "default",
-            "width": 4.0,
-            "waypoints": [
-                [
-                    80,
-                    112
-                ],
-                [
-                    80,
-                    102
-                ],
-                [
-                    80,
-                    94
-                ],
-                [
-                    80,
-                    88
-                ],
-                [
-                    80,
-                    82
-                ]
-            ]
-        },
-        {
-            "id": "town_street",
-            "start": [
-                80,
-                82
-            ],
-            "end": [
-                80,
-                47
-            ],
-            "style": "default",
-            "width": 3.6,
-            "waypoints": [
-                [
-                    80,
-                    82
-                ],
-                [
-                    80,
-                    70
-                ],
-                [
-                    80,
-                    58
-                ],
-                [
-                    80,
-                    52
-                ],
-                [
-                    80,
-                    47
-                ]
-            ]
-        }
-    ],
-    "settlements": [
-        {
-            "authored": true,
-            "facing": "north",
-            "homes": 0,
-            "id": "punic_siege_camp",
-            "max_population": 80,
-            "nation": "carthage",
-            "palisade": false,
-            "player_id": 1,
-            "tier": "marching_camp",
-            "x": 92.0,
-            "z": 140.0
-        },
-        {
-            "facing": "south",
-            "grow_hill": false,
-            "id": "victumulae",
-            "max_population": 40,
-            "nation": "roman_republic",
-            "on_hill": true,
-            "plan": "terraced",
-            "plan_options": {
-                "inner": [
-                    28,
-                    18
-                ],
-                "size": [
-                    76,
-                    62
-                ]
-            },
-            "player_id": 2,
-            "tier": "town",
-            "x": 80.0,
-            "z": 50.0
-        }
-    ],
-    "spawns": [
-        {
-            "id": "hannibal",
-            "type": "carthage_sword_commander",
-            "x": 80.0,
-            "z": 136.0,
-            "player_id": 1,
-            "nation": "carthage",
-            "max_population": -1
-        },
-        {
-            "id": "victumulae_praefect",
-            "type": "roman_field_commander",
-            "x": 79.82,
-            "z": 31.82,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1
-        },
-        {
-            "id": "citadel_guard",
-            "type": "swordsman",
-            "x": 72.0,
-            "z": 41.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1
-        },
-        {
-            "id": "citadel_physician",
-            "type": "healer",
-            "x": 80.0,
-            "z": 43.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1,
-            "behavior": "hold"
-        },
-        {
-            "id": "citadel_guard_east",
-            "type": "swordsman",
-            "x": 88.0,
-            "z": 41.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1
-        },
-        {
-            "id": "south_gate_spears_west",
-            "type": "spearman",
-            "x": 75.0,
-            "z": 76.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1
-        },
-        {
-            "id": "south_gate_spears_east",
-            "type": "spearman",
-            "x": 85.0,
-            "z": 76.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1
-        },
-        {
-            "id": "south_gate_swords_west",
-            "type": "swordsman",
-            "x": 72.0,
-            "z": 70.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1
-        },
-        {
-            "id": "south_gate_swords_east",
-            "type": "swordsman",
-            "x": 88.0,
-            "z": 70.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1
-        },
-        {
-            "id": "plaza_reserve_west",
-            "type": "spearman",
-            "x": 80.0,
-            "z": 62.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1
-        },
-        {
-            "id": "wall_archers_1",
-            "type": "archer",
-            "x": 70.0,
-            "z": 80.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1,
-            "on_wall": true
-        },
-        {
-            "id": "wall_archers_2",
-            "type": "archer",
-            "x": 90.0,
-            "z": 80.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1,
-            "on_wall": true
-        },
-        {
-            "id": "wall_archers_3",
-            "type": "archer",
-            "x": 58.0,
-            "z": 80.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1,
-            "on_wall": true
-        },
-        {
-            "id": "wall_archers_4",
-            "type": "archer",
-            "x": 102.0,
-            "z": 80.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1,
-            "on_wall": true
-        },
-        {
-            "id": "wall_archers_5",
-            "type": "archer",
-            "x": 74.0,
-            "z": 46.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1,
-            "on_wall": true
-        },
-        {
-            "id": "wall_archers_6",
-            "type": "archer",
-            "x": 86.0,
-            "z": 46.0,
-            "player_id": 2,
-            "nation": "roman_republic",
-            "max_population": -1,
-            "on_wall": true
-        }
-    ],
-    "starting_resources": {
-        "food": 300,
-        "gold": 300,
-        "iron": 60,
-        "stone": 60,
-        "wood": 150
-    },
-    "structures": [
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "wall_gate",
-            "x": 80.0,
-            "z": 82.0,
-            "rotation": 0.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "wall_gate",
-            "x": 80.0,
-            "z": 47.0,
-            "rotation": 0.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "barracks",
-            "x": 80.0,
-            "z": 37.0,
-            "max_population": 6
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "defense_tower",
-            "x": 46.0,
-            "z": 24.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "defense_tower",
-            "x": 114.0,
-            "z": 24.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "defense_tower",
-            "x": 46.0,
-            "z": 78.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "defense_tower",
-            "x": 114.0,
-            "z": 78.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "temple",
-            "x": 56.0,
-            "z": 65.0,
-            "rotation": 90.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "marketplace",
-            "x": 104.0,
-            "z": 65.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "home",
-            "x": 66.0,
-            "z": 61.0,
-            "rotation": 0.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "home",
-            "x": 94.0,
-            "z": 61.0,
-            "rotation": 0.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "home",
-            "x": 64.0,
-            "z": 75.0,
-            "rotation": 180.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "home",
-            "x": 96.0,
-            "z": 75.0,
-            "rotation": 180.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "home",
-            "x": 48.0,
-            "z": 33.0,
-            "rotation": 90.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "home",
-            "x": 48.0,
-            "z": 43.0,
-            "rotation": 90.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "home",
-            "x": 112.0,
-            "z": 33.0,
-            "rotation": 270.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "home",
-            "x": 112.0,
-            "z": 43.0,
-            "rotation": 270.0
-        },
-        {
-            "authored": true,
-            "max_population": 80,
-            "nation": "carthage",
-            "player_id": 1,
-            "settlement": "punic_siege_camp",
-            "type": "barracks",
-            "x": 92.0,
-            "z": 142.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "wall_segment",
-            "start": [
-                42.0,
-                20.0
-            ],
-            "end": [
-                118.0,
-                20.0
-            ],
-            "width": 2.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "wall_segment",
-            "start": [
-                42.0,
-                20.0
-            ],
-            "end": [
-                42.0,
-                82.0
-            ],
-            "width": 2.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "wall_segment",
-            "start": [
-                118.0,
-                20.0
-            ],
-            "end": [
-                118.0,
-                82.0
-            ],
-            "width": 2.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "wall_segment",
-            "start": [
-                42.0,
-                82.0
-            ],
-            "end": [
-                76,
-                82.0
-            ],
-            "width": 2.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "wall_segment",
-            "start": [
-                84,
-                82.0
-            ],
-            "end": [
-                118.0,
-                82.0
-            ],
-            "width": 2.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "wall_segment",
-            "start": [
-                66.0,
-                29.0
-            ],
-            "end": [
-                94.0,
-                29.0
-            ],
-            "width": 2.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "wall_segment",
-            "start": [
-                66.0,
-                29.0
-            ],
-            "end": [
-                66.0,
-                47.0
-            ],
-            "width": 2.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "wall_segment",
-            "start": [
-                94.0,
-                29.0
-            ],
-            "end": [
-                94.0,
-                47.0
-            ],
-            "width": 2.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "wall_segment",
-            "start": [
-                66.0,
-                47.0
-            ],
-            "end": [
-                76,
-                47.0
-            ],
-            "width": 2.0
-        },
-        {
-            "authored": true,
-            "nation": "roman_republic",
-            "player_id": 2,
-            "settlement": "victumulae",
-            "type": "wall_segment",
-            "start": [
-                84,
-                47.0
-            ],
-            "end": [
-                94.0,
-                47.0
-            ],
-            "width": 2.0
-        }
-    ],
-    "terrain": [
-        {
-            "crown": 0.7,
-            "depth": 92.0,
-            "description": "The broad lower crown that carries the town: a level apron runs round the curtain, and one graded ramp climbs to the south gate.",
-            "entrances": [
-                {
-                    "radius": 3.5,
-                    "x": 80.0,
-                    "z": 104.0
-                }
-            ],
-            "height": 2.6,
-            "id": "victumulae_lower_crown",
-            "type": "hill",
-            "width": 106.0,
-            "x": 80.0,
-            "z": 50.0,
-            "exact_height": true,
-            "shape": "mask",
-            "cells": [
-                [
-                    5,
-                    43,
-                    117
-                ],
-                [
-                    6,
-                    37,
-                    123
-                ],
-                [
-                    7,
-                    35,
-                    125
-                ],
-                [
-                    8,
-                    34,
-                    126
-                ],
-                [
-                    9,
-                    32,
-                    128
-                ],
-                [
-                    10,
-                    31,
-                    129
-                ],
-                [
-                    11,
-                    31,
-                    129
-                ],
-                [
-                    12,
-                    30,
-                    130
-                ],
-                [
-                    13,
-                    29,
-                    131
-                ],
-                [
-                    14,
-                    29,
-                    131
-                ],
-                [
-                    15,
-                    28,
-                    132
-                ],
-                [
-                    16,
-                    28,
-                    132
-                ],
-                [
-                    17,
-                    28,
-                    132
-                ],
-                [
-                    18,
-                    27,
-                    133
-                ],
-                [
-                    19,
-                    27,
-                    133
-                ],
-                [
-                    20,
-                    27,
-                    133
-                ],
-                [
-                    21,
-                    27,
-                    133
-                ],
-                [
-                    22,
-                    27,
-                    133
-                ],
-                [
-                    23,
-                    27,
-                    133
-                ],
-                [
-                    24,
-                    27,
-                    133
-                ],
-                [
-                    25,
-                    27,
-                    133
-                ],
-                [
-                    26,
-                    27,
-                    133
-                ],
-                [
-                    27,
-                    27,
-                    133
-                ],
-                [
-                    28,
-                    27,
-                    133
-                ],
-                [
-                    29,
-                    27,
-                    133
-                ],
-                [
-                    30,
-                    27,
-                    133
-                ],
-                [
-                    31,
-                    27,
-                    133
-                ],
-                [
-                    32,
-                    27,
-                    133
-                ],
-                [
-                    33,
-                    27,
-                    133
-                ],
-                [
-                    34,
-                    27,
-                    133
-                ],
-                [
-                    35,
-                    27,
-                    133
-                ],
-                [
-                    36,
-                    27,
-                    133
-                ],
-                [
-                    37,
-                    27,
-                    133
-                ],
-                [
-                    38,
-                    27,
-                    133
-                ],
-                [
-                    39,
-                    27,
-                    133
-                ],
-                [
-                    40,
-                    27,
-                    133
-                ],
-                [
-                    41,
-                    27,
-                    133
-                ],
-                [
-                    42,
-                    27,
-                    133
-                ],
-                [
-                    43,
-                    27,
-                    133
-                ],
-                [
-                    44,
-                    27,
-                    133
-                ],
-                [
-                    45,
-                    27,
-                    133
-                ],
-                [
-                    46,
-                    27,
-                    133
-                ],
-                [
-                    47,
-                    27,
-                    133
-                ],
-                [
-                    48,
-                    27,
-                    133
-                ],
-                [
-                    49,
-                    27,
-                    133
-                ],
-                [
-                    50,
-                    27,
-                    133
-                ],
-                [
-                    51,
-                    27,
-                    133
-                ],
-                [
-                    52,
-                    27,
-                    133
-                ],
-                [
-                    53,
-                    27,
-                    133
-                ],
-                [
-                    54,
-                    27,
-                    133
-                ],
-                [
-                    55,
-                    27,
-                    133
-                ],
-                [
-                    56,
-                    27,
-                    133
-                ],
-                [
-                    57,
-                    27,
-                    133
-                ],
-                [
-                    58,
-                    27,
-                    133
-                ],
-                [
-                    59,
-                    27,
-                    133
-                ],
-                [
-                    60,
-                    27,
-                    133
-                ],
-                [
-                    61,
-                    27,
-                    133
-                ],
-                [
-                    62,
-                    27,
-                    133
-                ],
-                [
-                    63,
-                    27,
-                    133
-                ],
-                [
-                    64,
-                    27,
-                    133
-                ],
-                [
-                    65,
-                    27,
-                    133
-                ],
-                [
-                    66,
-                    27,
-                    133
-                ],
-                [
-                    67,
-                    27,
-                    133
-                ],
-                [
-                    68,
-                    27,
-                    133
-                ],
-                [
-                    69,
-                    27,
-                    133
-                ],
-                [
-                    70,
-                    27,
-                    133
-                ],
-                [
-                    71,
-                    27,
-                    133
-                ],
-                [
-                    72,
-                    27,
-                    133
-                ],
-                [
-                    73,
-                    27,
-                    133
-                ],
-                [
-                    74,
-                    27,
-                    133
-                ],
-                [
-                    75,
-                    27,
-                    133
-                ],
-                [
-                    76,
-                    27,
-                    133
-                ],
-                [
-                    77,
-                    27,
-                    133
-                ],
-                [
-                    78,
-                    27,
-                    133
-                ],
-                [
-                    79,
-                    27,
-                    133
-                ],
-                [
-                    80,
-                    27,
-                    133
-                ],
-                [
-                    81,
-                    27,
-                    133
-                ],
-                [
-                    82,
-                    27,
-                    133
-                ],
-                [
-                    83,
-                    27,
-                    133
-                ],
-                [
-                    84,
-                    27,
-                    133
-                ],
-                [
-                    85,
-                    28,
-                    132
-                ],
-                [
-                    86,
-                    28,
-                    132
-                ],
-                [
-                    87,
-                    28,
-                    132
-                ],
-                [
-                    88,
-                    29,
-                    131
-                ],
-                [
-                    89,
-                    29,
-                    131
-                ],
-                [
-                    90,
-                    30,
-                    130
-                ],
-                [
-                    91,
-                    31,
-                    129
-                ],
-                [
-                    92,
-                    31,
-                    129
-                ],
-                [
-                    93,
-                    32,
-                    128
-                ],
-                [
-                    94,
-                    34,
-                    126
-                ],
-                [
-                    95,
-                    35,
-                    125
-                ],
-                [
-                    96,
-                    37,
-                    123
-                ],
-                [
-                    97,
-                    43,
-                    117
-                ]
-            ]
-        },
-        {
-            "crown": 0.6,
-            "depth": 34.0,
-            "description": "The upper crown at the back of the town: the citadel and its single ramp from the lower ward.",
-            "entrances": [
-                {
-                    "radius": 2.0,
-                    "x": 80.0,
-                    "z": 55.0
-                }
-            ],
-            "height": 3.8,
-            "id": "victumulae_citadel_crown",
-            "type": "hill",
-            "width": 54.0,
-            "x": 80.0,
-            "z": 38.0,
-            "exact_height": true,
-            "shape": "mask",
-            "cells": [
-                [
-                    22,
-                    65,
-                    95
-                ],
-                [
-                    23,
-                    61,
-                    99
-                ],
-                [
-                    24,
-                    60,
-                    100
-                ],
-                [
-                    25,
-                    59,
-                    101
-                ],
-                [
-                    26,
-                    58,
-                    102
-                ],
-                [
-                    27,
-                    58,
-                    102
-                ],
-                [
-                    28,
-                    57,
-                    103
-                ],
-                [
-                    29,
-                    57,
-                    103
-                ],
-                [
-                    30,
-                    57,
-                    103
-                ],
-                [
-                    31,
-                    57,
-                    103
-                ],
-                [
-                    32,
-                    57,
-                    103
-                ],
-                [
-                    33,
-                    57,
-                    103
-                ],
-                [
-                    34,
-                    57,
-                    103
-                ],
-                [
-                    35,
-                    57,
-                    103
-                ],
-                [
-                    36,
-                    57,
-                    103
-                ],
-                [
-                    37,
-                    57,
-                    103
-                ],
-                [
-                    38,
-                    57,
-                    103
-                ],
-                [
-                    39,
-                    57,
-                    103
-                ],
-                [
-                    40,
-                    57,
-                    103
-                ],
-                [
-                    41,
-                    57,
-                    103
-                ],
-                [
-                    42,
-                    57,
-                    103
-                ],
-                [
-                    43,
-                    57,
-                    103
-                ],
-                [
-                    44,
-                    57,
-                    103
-                ],
-                [
-                    45,
-                    57,
-                    103
-                ],
-                [
-                    46,
-                    57,
-                    103
-                ],
-                [
-                    47,
-                    57,
-                    103
-                ],
-                [
-                    48,
-                    57,
-                    103
-                ],
-                [
-                    49,
-                    58,
-                    102
-                ],
-                [
-                    50,
-                    58,
-                    102
-                ],
-                [
-                    51,
-                    59,
-                    101
-                ],
-                [
-                    52,
-                    60,
-                    100
-                ],
-                [
-                    53,
-                    61,
-                    99
-                ],
-                [
-                    54,
-                    65,
-                    95
-                ]
-            ]
-        },
-        {
-            "depth": 22.0,
-            "description": "The ground Hannibal's army camped on.",
-            "id": "punic_camp_floor",
-            "type": "flat",
-            "width": 40.0,
-            "x": 80.0,
-            "z": 140.0
-        }
-    ],
-    "theme": "A wall is a question. The ram and the tower are the two answers.",
-    "undead_zones": [],
-    "victory": {
-        "defeat_conditions": [
-            "no_commander",
-            "only_commander_remaining"
-        ],
-        "key_structures": [
-            "barracks"
-        ],
-        "min_count": 1,
-        "type": "capture_structures"
-    },
-    "wildlife": {
-        "birds": {
-            "enabled": true,
-            "flight_height": 12.0,
-            "flyover_interval_max": 120.0,
-            "flyover_interval_min": 40.0,
-            "group_size_max": 8,
-            "group_size_min": 4,
-            "groups": 2
-        },
-        "enabled": true,
-        "far_simulation_radius": 110.0,
-        "near_simulation_radius": 50.0,
-        "seed": 21857,
-        "sheep": {
-            "alert_radius": 11.0,
-            "enabled": true,
-            "group_size_max": 7,
-            "group_size_min": 4,
-            "groups": 1,
-            "respawn": true,
-            "respawn_delay": 150.0,
-            "roam_radius": 10.0,
-            "spawn_areas": [
-                {
-                    "radius": 8.0,
-                    "x": 130.0,
-                    "z": 150.0
-                }
-            ]
-        },
-        "wolves": {
-            "enabled": false,
-            "groups": 0
-        }
-    },
-    "world_props": [
-        {
-            "type": "iron_ore",
-            "x": 106,
-            "z": 152,
-            "scale": 1.1,
-            "rotation": 0.0
-        },
-        {
-            "type": "iron_ore",
-            "x": 109,
-            "z": 154,
-            "scale": 1.1,
-            "rotation": 0.7
-        },
-        {
-            "type": "iron_ore",
-            "x": 104,
-            "z": 155,
-            "scale": 1.1,
-            "rotation": 1.4
-        },
-        {
-            "type": "iron_ore",
-            "x": 111,
-            "z": 151,
-            "scale": 1.1,
-            "rotation": 2.1
-        },
-        {
-            "type": "iron_ore",
-            "x": 107,
-            "z": 157,
-            "scale": 1.1,
-            "rotation": 2.8
-        },
-        {
-            "type": "iron_ore",
-            "x": 113,
-            "z": 155,
-            "scale": 1.1,
-            "rotation": 3.5
-        },
-        {
-            "type": "boulder",
-            "x": 46,
-            "z": 152,
-            "scale": 1.1,
-            "rotation": 0.0
-        },
-        {
-            "type": "boulder",
-            "x": 49,
-            "z": 155,
-            "scale": 1.1,
-            "rotation": 1.1
-        },
-        {
-            "type": "boulder",
-            "x": 44,
-            "z": 156,
-            "scale": 1.1,
-            "rotation": 2.2
-        },
-        {
-            "type": "boulder",
-            "x": 51,
-            "z": 151,
-            "scale": 1.1,
-            "rotation": 3.3
-        },
-        {
-            "type": "tent",
-            "x": 60.2,
-            "z": 142.0,
-            "scale": 1.0,
-            "rotation": 1.571,
-            "dressing": "punic_camp_tent_lines"
-        },
-        {
-            "type": "tent",
-            "x": 67.8,
-            "z": 142.0,
-            "scale": 1.0,
-            "rotation": 1.571,
-            "dressing": "punic_camp_tent_lines"
-        },
-        {
-            "type": "weapon_rack",
-            "x": 51.84,
-            "z": 142.0,
-            "scale": 1.0,
-            "rotation": 0.0,
-            "dressing": "punic_camp_tent_lines"
-        },
-        {
-            "type": "firecamp",
-            "x": 74.64,
-            "z": 146.0,
-            "scale": 1.0,
-            "rotation": 0.0,
-            "dressing": "punic_camp_tent_lines",
-            "radius": 3.2,
-            "intensity": 1.15,
-            "persistent": true
-        },
-        {
-            "type": "tent",
-            "x": 60.2,
-            "z": 150.0,
-            "scale": 1.0,
-            "rotation": 1.571,
-            "dressing": "punic_camp_tent_lines"
-        },
-        {
-            "type": "tent",
-            "x": 67.8,
-            "z": 150.0,
-            "scale": 1.0,
-            "rotation": 1.571,
-            "dressing": "punic_camp_tent_lines"
-        },
-        {
-            "type": "weapon_rack",
-            "x": 52.59,
-            "z": 149.06,
-            "scale": 1.0,
-            "rotation": 0.0,
-            "dressing": "punic_camp_tent_lines"
-        },
-        {
-            "type": "pine_tree",
-            "x": 18.13,
-            "z": 146.78,
-            "scale": 1.22,
-            "rotation": 1.424,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 23.73,
-            "z": 132.48,
-            "scale": 1.21,
-            "rotation": 0.645,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 24.8,
-            "z": 149.28,
-            "scale": 0.98,
-            "rotation": 5.974,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 19.41,
-            "z": 142.79,
-            "scale": 1.14,
-            "rotation": 6.181,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 19.93,
-            "z": 132.49,
-            "scale": 1.03,
-            "rotation": 0.56,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 21.62,
-            "z": 149.51,
-            "scale": 1.22,
-            "rotation": 3.576,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 27.75,
-            "z": 143.38,
-            "scale": 1.06,
-            "rotation": 0.722,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 19.77,
-            "z": 136.36,
-            "scale": 1.11,
-            "rotation": 5.452,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 28.37,
-            "z": 139.77,
-            "scale": 1.14,
-            "rotation": 0.129,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 26.55,
-            "z": 135.89,
-            "scale": 1.15,
-            "rotation": 4.21,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 22.84,
-            "z": 146.31,
-            "scale": 0.84,
-            "rotation": 1.922,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 15.92,
-            "z": 136.5,
-            "scale": 1.17,
-            "rotation": 2.725,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 30.27,
-            "z": 136.22,
-            "scale": 0.85,
-            "rotation": 1.41,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 24.46,
-            "z": 140.66,
-            "scale": 1.17,
-            "rotation": 3.99,
-            "dressing": "west_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 133.19,
-            "z": 145.56,
-            "scale": 0.92,
-            "rotation": 5.083,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 142.06,
-            "z": 139.36,
-            "scale": 0.94,
-            "rotation": 5.295,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 140.77,
-            "z": 134.55,
-            "scale": 1.14,
-            "rotation": 3.522,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 146.0,
-            "z": 135.12,
-            "scale": 0.96,
-            "rotation": 0.514,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 147.97,
-            "z": 140.56,
-            "scale": 0.88,
-            "rotation": 5.334,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 130.89,
-            "z": 143.4,
-            "scale": 1.05,
-            "rotation": 5.178,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 138.37,
-            "z": 140.34,
-            "scale": 1.06,
-            "rotation": 0.369,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 131.65,
-            "z": 138.69,
-            "scale": 0.82,
-            "rotation": 2.451,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 139.71,
-            "z": 143.71,
-            "scale": 0.86,
-            "rotation": 0.215,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 140.18,
-            "z": 147.84,
-            "scale": 0.9,
-            "rotation": 4.254,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 137.7,
-            "z": 133.64,
-            "scale": 0.9,
-            "rotation": 1.675,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 143.4,
-            "z": 131.29,
-            "scale": 0.93,
-            "rotation": 2.123,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 135.26,
-            "z": 138.0,
-            "scale": 1.23,
-            "rotation": 3.254,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 133.84,
-            "z": 142.14,
-            "scale": 1.22,
-            "rotation": 1.548,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "pine_tree",
-            "x": 128.46,
-            "z": 140.86,
-            "scale": 0.84,
-            "rotation": 6.133,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "boulder",
-            "x": 128.93,
-            "z": 149.95,
-            "scale": 0.64,
-            "rotation": 4.173,
-            "dressing": "east_alder_copse"
-        },
-        {
-            "type": "boulder",
-            "x": 96.5,
-            "z": 98.0,
-            "scale": 1.11,
-            "rotation": 4.54,
-            "dressing": "victumulae_south_ramp"
-        },
-        {
-            "type": "boulder",
-            "x": 98.5,
-            "z": 104.0,
-            "scale": 1.18,
-            "rotation": 5.052,
-            "dressing": "victumulae_south_ramp"
-        },
-        {
-            "type": "boulder",
-            "x": 63.5,
-            "z": 98.0,
-            "scale": 1.38,
-            "rotation": 2.305,
-            "dressing": "victumulae_south_ramp"
-        },
-        {
-            "type": "boulder",
-            "x": 61.5,
-            "z": 104.0,
-            "scale": 1.3,
-            "rotation": 3.313,
-            "dressing": "victumulae_south_ramp"
-        },
-        {
-            "type": "firecamp",
-            "x": 70.0,
-            "z": 72.0,
-            "scale": 1.0,
-            "rotation": 0.0,
-            "radius": 3.0,
-            "intensity": 1.1,
-            "persistent": true
-        },
-        {
-            "type": "firecamp",
-            "x": 90.0,
-            "z": 72.0,
-            "scale": 1.0,
-            "rotation": 0.0,
-            "radius": 3.0,
-            "intensity": 1.1,
-            "persistent": true
-        },
-        {
-            "type": "weapon_rack",
-            "x": 74.0,
-            "z": 44.0,
-            "scale": 1.0,
-            "rotation": 0.0
-        },
-        {
-            "type": "weapon_rack",
-            "x": 86.0,
-            "z": 44.0,
-            "scale": 1.0,
-            "rotation": 0.0
-        },
-        {
-            "type": "weapon_rack",
-            "x": 104.5,
-            "z": 58.0,
-            "scale": 1.0,
-            "rotation": 0.0
-        },
-        {
-            "type": "cypress_tree",
-            "x": 71.0,
-            "z": 34.0,
-            "scale": 1.1,
-            "rotation": 0.4
-        },
-        {
-            "type": "cypress_tree",
-            "x": 89.26,
-            "z": 33.56,
-            "scale": 1.05,
-            "rotation": 2.1
-        },
-        {
-            "type": "cypress_tree",
-            "x": 62.67,
-            "z": 56.9,
-            "scale": 0.95,
-            "rotation": 1.2
-        },
-        {
-            "type": "cypress_tree",
-            "x": 62.73,
-            "z": 69.97,
-            "scale": 1.0,
-            "rotation": 4.4
-        },
-        {
-            "type": "supply_cart",
-            "x": 109.5,
-            "z": 60.0,
-            "scale": 1.0,
-            "rotation": 1.571
-        },
-        {
-            "type": "supply_cart",
-            "x": 109.0,
-            "z": 70.5,
-            "scale": 1.0,
-            "rotation": 1.2
-        },
-        {
-            "type": "plant",
-            "x": 52.0,
-            "z": 36.0,
-            "scale": 1.0,
-            "rotation": 0.0
-        },
-        {
-            "type": "plant",
-            "x": 108.0,
-            "z": 36.0,
-            "scale": 1.0,
-            "rotation": 1.0
-        },
-        {
-            "type": "plant",
-            "x": 69.5,
-            "z": 58.0,
-            "scale": 0.9,
-            "rotation": 2.0
-        },
-        {
-            "type": "plant",
-            "x": 90.5,
-            "z": 58.0,
-            "scale": 0.9,
-            "rotation": 3.0
-        },
-        {
-            "type": "cypress_tree",
-            "x": 74.98,
-            "z": 137.95,
-            "scale": 1.06,
-            "rotation": 4.054,
-            "dressing": "siege_road_avenue"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 74.21,
-            "z": 129.59,
-            "scale": 0.96,
-            "rotation": 0.284,
-            "dressing": "siege_road_avenue"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 85.58,
-            "z": 129.2,
-            "scale": 1.01,
-            "rotation": 4.713,
-            "dressing": "siege_road_avenue"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 72.9,
-            "z": 121.78,
-            "scale": 1.08,
-            "rotation": 1.135,
-            "dressing": "siege_road_avenue"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 86.59,
-            "z": 121.66,
-            "scale": 0.98,
-            "rotation": 5.023,
-            "dressing": "siege_road_avenue"
-        },
-        {
-            "type": "statue",
-            "x": 89.78,
-            "z": 101.11,
-            "scale": 1.0,
-            "rotation": 3.142,
-            "dressing": "town_gate_approach"
-        },
-        {
-            "type": "statue",
-            "x": 70.21,
-            "z": 101.13,
-            "scale": 1.0,
-            "rotation": -0.0,
-            "dressing": "town_gate_approach"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 26.8,
-            "z": 126.57,
-            "scale": 0.93,
-            "rotation": 5.35,
-            "dressing": "west_windbreak"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 32.62,
-            "z": 126.73,
-            "scale": 1.05,
-            "rotation": 3.945,
-            "dressing": "west_windbreak"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 39.5,
-            "z": 126.31,
-            "scale": 0.88,
-            "rotation": 5.209,
-            "dressing": "west_windbreak"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 45.99,
-            "z": 126.72,
-            "scale": 1.04,
-            "rotation": 4.787,
-            "dressing": "west_windbreak"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 52.6,
-            "z": 126.68,
-            "scale": 1.09,
-            "rotation": 5.322,
-            "dressing": "west_windbreak"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 59.34,
-            "z": 127.09,
-            "scale": 1.01,
-            "rotation": 0.657,
-            "dressing": "west_windbreak"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 65.3,
-            "z": 126.51,
-            "scale": 1.03,
-            "rotation": 1.076,
-            "dressing": "west_windbreak"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 33.15,
-            "z": 133.32,
-            "scale": 0.89,
-            "rotation": 3.09,
-            "dressing": "west_windbreak"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 39.33,
-            "z": 133.33,
-            "scale": 1.0,
-            "rotation": 0.564,
-            "dressing": "west_windbreak"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 46.35,
-            "z": 133.45,
-            "scale": 1.0,
-            "rotation": 0.987,
-            "dressing": "west_windbreak"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 52.53,
-            "z": 133.7,
-            "scale": 0.91,
-            "rotation": 5.2,
-            "dressing": "west_windbreak"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 65.3,
-            "z": 132.85,
-            "scale": 0.88,
-            "rotation": 5.068,
-            "dressing": "west_windbreak"
-        },
-        {
-            "type": "pine_tree",
-            "x": 10.05,
-            "z": 127.57,
-            "scale": 1.24,
-            "rotation": 4.863,
-            "dressing": "south_west_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 9.78,
-            "z": 122.66,
-            "scale": 1.24,
-            "rotation": 0.095,
-            "dressing": "south_west_thicket"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 15.52,
-            "z": 123.08,
-            "scale": 1.13,
-            "rotation": 3.726,
-            "dressing": "south_west_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 12.52,
-            "z": 119.88,
-            "scale": 0.87,
-            "rotation": 0.474,
-            "dressing": "south_west_thicket"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 13.58,
-            "z": 126.18,
-            "scale": 1.01,
-            "rotation": 5.208,
-            "dressing": "south_west_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 7.05,
-            "z": 125.73,
-            "scale": 0.83,
-            "rotation": 5.885,
-            "dressing": "south_west_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 149.39,
-            "z": 121.25,
-            "scale": 1.13,
-            "rotation": 1.843,
-            "dressing": "south_east_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 147.17,
-            "z": 124.31,
-            "scale": 1.09,
-            "rotation": 1.904,
-            "dressing": "south_east_thicket"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 144.08,
-            "z": 124.75,
-            "scale": 0.82,
-            "rotation": 1.654,
-            "dressing": "south_east_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 145.42,
-            "z": 127.2,
-            "scale": 0.86,
-            "rotation": 5.961,
-            "dressing": "south_east_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 149.64,
-            "z": 127.4,
-            "scale": 0.97,
-            "rotation": 5.036,
-            "dressing": "south_east_thicket"
-        },
-        {
-            "type": "cypress_tree",
-            "x": 145.4,
-            "z": 121.11,
-            "scale": 1.04,
-            "rotation": 2.196,
-            "dressing": "south_east_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 31.49,
-            "z": 100.53,
-            "scale": 0.96,
-            "rotation": 4.799,
-            "dressing": "west_foot_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 34.7,
-            "z": 98.26,
-            "scale": 1.15,
-            "rotation": 5.131,
-            "dressing": "west_foot_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 33.93,
-            "z": 102.62,
-            "scale": 0.87,
-            "rotation": 6.069,
-            "dressing": "west_foot_thicket"
-        },
-        {
-            "type": "boulder",
-            "x": 28.32,
-            "z": 94.76,
-            "scale": 0.64,
-            "rotation": 1.497,
-            "dressing": "west_foot_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 125.46,
-            "z": 102.79,
-            "scale": 1.11,
-            "rotation": 2.482,
-            "dressing": "east_foot_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 122.99,
-            "z": 100.06,
-            "scale": 0.93,
-            "rotation": 3.08,
-            "dressing": "east_foot_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 129.1,
-            "z": 102.37,
-            "scale": 0.98,
-            "rotation": 4.612,
-            "dressing": "east_foot_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 132.24,
-            "z": 100.1,
-            "scale": 1.21,
-            "rotation": 6.046,
-            "dressing": "east_foot_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 128.24,
-            "z": 97.35,
-            "scale": 0.95,
-            "rotation": 5.905,
-            "dressing": "east_foot_thicket"
-        },
-        {
-            "type": "pine_tree",
-            "x": 124.25,
-            "z": 96.6,
-            "scale": 0.89,
-            "rotation": 1.984,
-            "dressing": "east_foot_thicket"
-        }
-    ],
-    "hill_rockfall_caches": false,
-    "scouted_areas": [
-        {
-            "x": 80.0,
-            "z": 51.0,
-            "radius": 62.0
-        }
-    ],
-    "farmland": [
-        {
-            "id": "market_plots_1",
-            "x": 50,
-            "z": 140,
-            "width": 26,
-            "depth": 19,
-            "rotation": 7
-        },
-        {
-            "id": "market_plots_2",
-            "x": 107,
-            "z": 144,
-            "width": 31,
-            "depth": 20,
-            "rotation": -7
-        },
-        {
-            "id": "market_plots_3",
-            "x": 49,
-            "z": 105,
-            "width": 30,
-            "depth": 9,
-            "rotation": 0
-        },
-        {
-            "id": "market_plots_4",
-            "x": 110,
-            "z": 105,
-            "width": 26,
-            "depth": 9,
-            "rotation": 0
-        }
-    ]
+    "wolves": {"enabled": false, "groups": 0}
+  },
+  "world_props": [
+    {"type": "iron_ore", "x": 106, "z": 152, "scale": 1.1, "rotation": 0.0},
+    {"type": "iron_ore", "x": 109, "z": 154, "scale": 1.1, "rotation": 0.7},
+    {"type": "iron_ore", "x": 104, "z": 155, "scale": 1.1, "rotation": 1.4},
+    {"type": "iron_ore", "x": 111, "z": 151, "scale": 1.1, "rotation": 2.1},
+    {"type": "iron_ore", "x": 107, "z": 157, "scale": 1.1, "rotation": 2.8},
+    {"type": "iron_ore", "x": 113, "z": 155, "scale": 1.1, "rotation": 3.5},
+    {"type": "boulder", "x": 46, "z": 152, "scale": 1.1, "rotation": 0.0},
+    {"type": "boulder", "x": 49, "z": 155, "scale": 1.1, "rotation": 1.1},
+    {"type": "boulder", "x": 44, "z": 156, "scale": 1.1, "rotation": 2.2},
+    {"type": "boulder", "x": 51, "z": 151, "scale": 1.1, "rotation": 3.3},
+    {"type": "tent", "x": 60.2, "z": 142.0, "scale": 1.0, "rotation": 1.571, "dressing": "punic_camp_tent_lines"},
+    {"type": "tent", "x": 67.8, "z": 142.0, "scale": 1.0, "rotation": 1.571, "dressing": "punic_camp_tent_lines"},
+    {"type": "weapon_rack", "x": 51.84, "z": 142.0, "scale": 1.0, "rotation": 0.0, "dressing": "punic_camp_tent_lines"},
+    {"type": "firecamp", "x": 74.64, "z": 146.0, "scale": 1.0, "rotation": 0.0, "dressing": "punic_camp_tent_lines", "radius": 3.2, "intensity": 1.15, "persistent": true},
+    {"type": "tent", "x": 60.2, "z": 150.0, "scale": 1.0, "rotation": 1.571, "dressing": "punic_camp_tent_lines"},
+    {"type": "tent", "x": 67.8, "z": 150.0, "scale": 1.0, "rotation": 1.571, "dressing": "punic_camp_tent_lines"},
+    {"type": "weapon_rack", "x": 52.59, "z": 149.06, "scale": 1.0, "rotation": 0.0, "dressing": "punic_camp_tent_lines"},
+    {"type": "pine_tree", "x": 18.13, "z": 146.78, "scale": 1.22, "rotation": 1.424, "dressing": "west_alder_copse"},
+    {"type": "pine_tree", "x": 23.73, "z": 132.48, "scale": 1.21, "rotation": 0.645, "dressing": "west_alder_copse"},
+    {"type": "cypress_tree", "x": 24.8, "z": 149.28, "scale": 0.98, "rotation": 5.974, "dressing": "west_alder_copse"},
+    {"type": "pine_tree", "x": 19.41, "z": 142.79, "scale": 1.14, "rotation": 6.181, "dressing": "west_alder_copse"},
+    {"type": "pine_tree", "x": 19.93, "z": 132.49, "scale": 1.03, "rotation": 0.56, "dressing": "west_alder_copse"},
+    {"type": "cypress_tree", "x": 21.62, "z": 149.51, "scale": 1.22, "rotation": 3.576, "dressing": "west_alder_copse"},
+    {"type": "pine_tree", "x": 27.75, "z": 143.38, "scale": 1.06, "rotation": 0.722, "dressing": "west_alder_copse"},
+    {"type": "pine_tree", "x": 19.77, "z": 136.36, "scale": 1.11, "rotation": 5.452, "dressing": "west_alder_copse"},
+    {"type": "cypress_tree", "x": 28.37, "z": 139.77, "scale": 1.14, "rotation": 0.129, "dressing": "west_alder_copse"},
+    {"type": "pine_tree", "x": 26.55, "z": 135.89, "scale": 1.15, "rotation": 4.21, "dressing": "west_alder_copse"},
+    {"type": "pine_tree", "x": 22.84, "z": 146.31, "scale": 0.84, "rotation": 1.922, "dressing": "west_alder_copse"},
+    {"type": "cypress_tree", "x": 15.92, "z": 136.5, "scale": 1.17, "rotation": 2.725, "dressing": "west_alder_copse"},
+    {"type": "pine_tree", "x": 30.27, "z": 136.22, "scale": 0.85, "rotation": 1.41, "dressing": "west_alder_copse"},
+    {"type": "pine_tree", "x": 24.46, "z": 140.66, "scale": 1.17, "rotation": 3.99, "dressing": "west_alder_copse"},
+    {"type": "pine_tree", "x": 133.19, "z": 145.56, "scale": 0.92, "rotation": 5.083, "dressing": "east_alder_copse"},
+    {"type": "pine_tree", "x": 142.06, "z": 139.36, "scale": 0.94, "rotation": 5.295, "dressing": "east_alder_copse"},
+    {"type": "cypress_tree", "x": 140.77, "z": 134.55, "scale": 1.14, "rotation": 3.522, "dressing": "east_alder_copse"},
+    {"type": "pine_tree", "x": 146.0, "z": 135.12, "scale": 0.96, "rotation": 0.514, "dressing": "east_alder_copse"},
+    {"type": "pine_tree", "x": 147.97, "z": 140.56, "scale": 0.88, "rotation": 5.334, "dressing": "east_alder_copse"},
+    {"type": "cypress_tree", "x": 130.89, "z": 143.4, "scale": 1.05, "rotation": 5.178, "dressing": "east_alder_copse"},
+    {"type": "pine_tree", "x": 138.37, "z": 140.34, "scale": 1.06, "rotation": 0.369, "dressing": "east_alder_copse"},
+    {"type": "pine_tree", "x": 131.65, "z": 138.69, "scale": 0.82, "rotation": 2.451, "dressing": "east_alder_copse"},
+    {"type": "cypress_tree", "x": 139.71, "z": 143.71, "scale": 0.86, "rotation": 0.215, "dressing": "east_alder_copse"},
+    {"type": "pine_tree", "x": 140.18, "z": 147.84, "scale": 0.9, "rotation": 4.254, "dressing": "east_alder_copse"},
+    {"type": "pine_tree", "x": 137.7, "z": 133.64, "scale": 0.9, "rotation": 1.675, "dressing": "east_alder_copse"},
+    {"type": "cypress_tree", "x": 143.4, "z": 131.29, "scale": 0.93, "rotation": 2.123, "dressing": "east_alder_copse"},
+    {"type": "pine_tree", "x": 135.26, "z": 138.0, "scale": 1.23, "rotation": 3.254, "dressing": "east_alder_copse"},
+    {"type": "cypress_tree", "x": 133.84, "z": 142.14, "scale": 1.22, "rotation": 1.548, "dressing": "east_alder_copse"},
+    {"type": "pine_tree", "x": 128.46, "z": 140.86, "scale": 0.84, "rotation": 6.133, "dressing": "east_alder_copse"},
+    {"type": "boulder", "x": 128.93, "z": 149.95, "scale": 0.64, "rotation": 4.173, "dressing": "east_alder_copse"},
+    {"type": "boulder", "x": 96.5, "z": 98.0, "scale": 1.11, "rotation": 4.54, "dressing": "victumulae_south_ramp"},
+    {"type": "boulder", "x": 98.5, "z": 104.0, "scale": 1.18, "rotation": 5.052, "dressing": "victumulae_south_ramp"},
+    {"type": "boulder", "x": 63.5, "z": 98.0, "scale": 1.38, "rotation": 2.305, "dressing": "victumulae_south_ramp"},
+    {"type": "boulder", "x": 61.5, "z": 104.0, "scale": 1.3, "rotation": 3.313, "dressing": "victumulae_south_ramp"},
+    {"type": "firecamp", "x": 70.0, "z": 72.0, "scale": 1.0, "rotation": 0.0, "radius": 3.0, "intensity": 1.1, "persistent": true},
+    {"type": "firecamp", "x": 90.0, "z": 72.0, "scale": 1.0, "rotation": 0.0, "radius": 3.0, "intensity": 1.1, "persistent": true},
+    {"type": "weapon_rack", "x": 74.0, "z": 44.0, "scale": 1.0, "rotation": 0.0},
+    {"type": "weapon_rack", "x": 86.0, "z": 44.0, "scale": 1.0, "rotation": 0.0},
+    {"type": "weapon_rack", "x": 104.5, "z": 58.0, "scale": 1.0, "rotation": 0.0},
+    {"type": "cypress_tree", "x": 71.0, "z": 34.0, "scale": 1.1, "rotation": 0.4},
+    {"type": "cypress_tree", "x": 89.26, "z": 33.56, "scale": 1.05, "rotation": 2.1},
+    {"type": "cypress_tree", "x": 62.67, "z": 56.9, "scale": 0.95, "rotation": 1.2},
+    {"type": "cypress_tree", "x": 62.73, "z": 69.97, "scale": 1.0, "rotation": 4.4},
+    {"type": "supply_cart", "x": 109.5, "z": 60.0, "scale": 1.0, "rotation": 1.571},
+    {"type": "supply_cart", "x": 109.0, "z": 70.5, "scale": 1.0, "rotation": 1.2},
+    {"type": "plant", "x": 52.0, "z": 36.0, "scale": 1.0, "rotation": 0.0},
+    {"type": "plant", "x": 108.0, "z": 36.0, "scale": 1.0, "rotation": 1.0},
+    {"type": "plant", "x": 69.5, "z": 58.0, "scale": 0.9, "rotation": 2.0},
+    {"type": "plant", "x": 90.5, "z": 58.0, "scale": 0.9, "rotation": 3.0},
+    {"type": "cypress_tree", "x": 74.98, "z": 137.95, "scale": 1.06, "rotation": 4.054, "dressing": "siege_road_avenue"},
+    {"type": "cypress_tree", "x": 74.21, "z": 129.59, "scale": 0.96, "rotation": 0.284, "dressing": "siege_road_avenue"},
+    {"type": "cypress_tree", "x": 85.58, "z": 129.2, "scale": 1.01, "rotation": 4.713, "dressing": "siege_road_avenue"},
+    {"type": "cypress_tree", "x": 72.9, "z": 121.78, "scale": 1.08, "rotation": 1.135, "dressing": "siege_road_avenue"},
+    {"type": "cypress_tree", "x": 86.59, "z": 121.66, "scale": 0.98, "rotation": 5.023, "dressing": "siege_road_avenue"},
+    {"type": "statue", "x": 89.78, "z": 101.11, "scale": 1.0, "rotation": 3.142, "dressing": "town_gate_approach"},
+    {"type": "statue", "x": 70.21, "z": 101.13, "scale": 1.0, "rotation": -0.0, "dressing": "town_gate_approach"},
+    {"type": "cypress_tree", "x": 26.8, "z": 126.57, "scale": 0.93, "rotation": 5.35, "dressing": "west_windbreak"},
+    {"type": "cypress_tree", "x": 32.62, "z": 126.73, "scale": 1.05, "rotation": 3.945, "dressing": "west_windbreak"},
+    {"type": "cypress_tree", "x": 39.5, "z": 126.31, "scale": 0.88, "rotation": 5.209, "dressing": "west_windbreak"},
+    {"type": "cypress_tree", "x": 45.99, "z": 126.72, "scale": 1.04, "rotation": 4.787, "dressing": "west_windbreak"},
+    {"type": "cypress_tree", "x": 52.6, "z": 126.68, "scale": 1.09, "rotation": 5.322, "dressing": "west_windbreak"},
+    {"type": "cypress_tree", "x": 59.34, "z": 127.09, "scale": 1.01, "rotation": 0.657, "dressing": "west_windbreak"},
+    {"type": "cypress_tree", "x": 65.3, "z": 126.51, "scale": 1.03, "rotation": 1.076, "dressing": "west_windbreak"},
+    {"type": "cypress_tree", "x": 33.15, "z": 133.32, "scale": 0.89, "rotation": 3.09, "dressing": "west_windbreak"},
+    {"type": "cypress_tree", "x": 39.33, "z": 133.33, "scale": 1.0, "rotation": 0.564, "dressing": "west_windbreak"},
+    {"type": "cypress_tree", "x": 46.35, "z": 133.45, "scale": 1.0, "rotation": 0.987, "dressing": "west_windbreak"},
+    {"type": "cypress_tree", "x": 52.53, "z": 133.7, "scale": 0.91, "rotation": 5.2, "dressing": "west_windbreak"},
+    {"type": "cypress_tree", "x": 65.3, "z": 132.85, "scale": 0.88, "rotation": 5.068, "dressing": "west_windbreak"},
+    {"type": "pine_tree", "x": 10.05, "z": 127.57, "scale": 1.24, "rotation": 4.863, "dressing": "south_west_thicket"},
+    {"type": "pine_tree", "x": 9.78, "z": 122.66, "scale": 1.24, "rotation": 0.095, "dressing": "south_west_thicket"},
+    {"type": "cypress_tree", "x": 15.52, "z": 123.08, "scale": 1.13, "rotation": 3.726, "dressing": "south_west_thicket"},
+    {"type": "pine_tree", "x": 12.52, "z": 119.88, "scale": 0.87, "rotation": 0.474, "dressing": "south_west_thicket"},
+    {"type": "cypress_tree", "x": 13.58, "z": 126.18, "scale": 1.01, "rotation": 5.208, "dressing": "south_west_thicket"},
+    {"type": "pine_tree", "x": 7.05, "z": 125.73, "scale": 0.83, "rotation": 5.885, "dressing": "south_west_thicket"},
+    {"type": "pine_tree", "x": 149.39, "z": 121.25, "scale": 1.13, "rotation": 1.843, "dressing": "south_east_thicket"},
+    {"type": "pine_tree", "x": 147.17, "z": 124.31, "scale": 1.09, "rotation": 1.904, "dressing": "south_east_thicket"},
+    {"type": "cypress_tree", "x": 144.08, "z": 124.75, "scale": 0.82, "rotation": 1.654, "dressing": "south_east_thicket"},
+    {"type": "pine_tree", "x": 145.42, "z": 127.2, "scale": 0.86, "rotation": 5.961, "dressing": "south_east_thicket"},
+    {"type": "pine_tree", "x": 149.64, "z": 127.4, "scale": 0.97, "rotation": 5.036, "dressing": "south_east_thicket"},
+    {"type": "cypress_tree", "x": 145.4, "z": 121.11, "scale": 1.04, "rotation": 2.196, "dressing": "south_east_thicket"},
+    {"type": "pine_tree", "x": 31.49, "z": 100.53, "scale": 0.96, "rotation": 4.799, "dressing": "west_foot_thicket"},
+    {"type": "pine_tree", "x": 34.7, "z": 98.26, "scale": 1.15, "rotation": 5.131, "dressing": "west_foot_thicket"},
+    {"type": "pine_tree", "x": 33.93, "z": 102.62, "scale": 0.87, "rotation": 6.069, "dressing": "west_foot_thicket"},
+    {"type": "boulder", "x": 28.32, "z": 94.76, "scale": 0.64, "rotation": 1.497, "dressing": "west_foot_thicket"},
+    {"type": "pine_tree", "x": 125.46, "z": 102.79, "scale": 1.11, "rotation": 2.482, "dressing": "east_foot_thicket"},
+    {"type": "pine_tree", "x": 122.99, "z": 100.06, "scale": 0.93, "rotation": 3.08, "dressing": "east_foot_thicket"},
+    {"type": "pine_tree", "x": 129.1, "z": 102.37, "scale": 0.98, "rotation": 4.612, "dressing": "east_foot_thicket"},
+    {"type": "pine_tree", "x": 132.24, "z": 100.1, "scale": 1.21, "rotation": 6.046, "dressing": "east_foot_thicket"},
+    {"type": "pine_tree", "x": 128.24, "z": 97.35, "scale": 0.95, "rotation": 5.905, "dressing": "east_foot_thicket"},
+    {"type": "pine_tree", "x": 124.25, "z": 96.6, "scale": 0.89, "rotation": 1.984, "dressing": "east_foot_thicket"}
+  ],
+  "hill_rockfall_caches": false,
+  "scouted_areas": [
+    {"x": 80.0, "z": 51.0, "radius": 62.0}
+  ],
+  "farmland": [
+    {"id": "market_plots_1", "x": 50, "z": 140, "width": 26, "depth": 19, "rotation": 7},
+    {"id": "market_plots_2", "x": 107, "z": 144, "width": 31, "depth": 20, "rotation": -7},
+    {"id": "market_plots_3", "x": 49, "z": 105, "width": 30, "depth": 9, "rotation": 0},
+    {"id": "market_plots_4", "x": 110, "z": 105, "width": 26, "depth": 9, "rotation": 0}
+  ]
 }

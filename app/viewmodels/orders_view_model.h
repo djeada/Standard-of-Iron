@@ -62,9 +62,7 @@ public:
   Q_INVOKABLE void on_right_click(qreal sx, qreal sy);
   Q_INVOKABLE void on_right_double_click(qreal sx, qreal sy);
   Q_INVOKABLE [[nodiscard]] bool on_right_press(qreal sx, qreal sy);
-  Q_INVOKABLE void on_right_move(qreal sx, qreal sy);
   Q_INVOKABLE void on_right_release(qreal sx, qreal sy);
-  Q_INVOKABLE void on_right_drag_orient(qreal sx, qreal sy);
 
   Q_INVOKABLE void attack_at(qreal sx, qreal sy);
   Q_INVOKABLE void guard_at(qreal sx, qreal sy);
@@ -98,7 +96,7 @@ signals:
   void context_actions_changed();
 
 public:
-  void reset_gesture() { m_right_mouse.reset(); }
+  void reset_gesture() { m_right_click_pending = false; }
 
   void detach_from_events() { m_context_actions_subscription.unsubscribe(); }
 
@@ -120,23 +118,11 @@ private:
   std::atomic<bool> m_context_actions_pending{false};
   mutable std::atomic<bool> m_action_states_stale{false};
 
-  struct RightMouseGesture {
-    QPointF press_position;
-    bool active = false;
-    bool dragged = false;
-    bool suppress_release_click = false;
-    bool double_click_handled = false;
-    bool placement_was_active_on_press = false;
-    bool started_formation_placement = false;
-
-    void reset() { *this = RightMouseGesture{}; }
-  };
-
   const App::Core::ClientContext& m_context;
   App::Core::ClientHost& m_host;
   PlacementViewModel& m_placement;
   CommanderViewModel& m_commander;
-  RightMouseGesture m_right_mouse;
+  bool m_right_click_pending = false;
   QVariantMap m_context_intent;
 
   struct HoverEvaluation {

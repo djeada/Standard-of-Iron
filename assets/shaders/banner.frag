@@ -1,6 +1,8 @@
 #version 330 core
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
+#include "frame_data.glsl"
+#include "lens_line.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
 
@@ -54,6 +56,9 @@ float diamond_mask(vec2 uv, vec2 center, vec2 size) {
 }
 
 void main() {
+  if (soi_lens_hides(v_world_pos)) {
+    discard;
+  }
   vec2 uv = clamp(v_tex_coord, 0.0, 1.0);
 
   float fork_distance = abs(uv.y - 0.5);

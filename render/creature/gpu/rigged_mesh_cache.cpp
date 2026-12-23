@@ -14,6 +14,8 @@
 #include "animation/bpat/bpat_reader.h"
 #include "render/creature/gpu/attachment_mesh_library.h"
 #include "render/creature/gpu/rigged_mesh_reduce.h"
+#include "render/creature/pipeline/preparation_common.h"
+#include "render/creature/pipeline/species_contract.h"
 #include "render/creature/rigged_mesh_registry.h"
 #include "render/creature/runtime_bake_guard.h"
 #include "render/creature/spec.h"
@@ -190,7 +192,13 @@ auto RiggedMeshCache::create_rigged_asset(
       spec.body_variant != 0U ? rigged_registry.body(spec.species_name, lod)
                               : rigged_registry.blob(skin_species_id, lod);
 
-  const BaseMeshKey base_key{&spec, lod, skin_species_id};
+  namespace Pipeline = Render::Creature::Pipeline;
+  auto const* species = Pipeline::species_contract(
+      Pipeline::creature_kind_for_bpat_species(skin_species_id));
+  auto const pose = species != nullptr && species->loadout_pose != nullptr
+                        ? species->loadout_pose(spec, lod, attachments)
+                        : Pipeline::LoadoutPose{};
+  const BaseMeshKey base_key{&spec, lod, pose.cache_key, skin_species_id};
   const AttachmentMeshKey attachment_key{&spec, lod, skin_species_id, attachments_hash};
   const bool base_is_cached = m_base_meshes.find(base_key) != m_base_meshes.end();
   std::shared_ptr<const AttachmentMeshEntry> baked_attachments;
@@ -218,20 +226,24 @@ auto RiggedMeshCache::create_rigged_asset(
     auto [base_it, inserted] = m_base_meshes.try_emplace(base_key);
     entry.mesh = base_it->second.lock();
     if (inserted || entry.mesh == nullptr) {
+      Render::Creature::BakedRiggedMeshCpu body;
       if (prebaked != nullptr) {
         auto const vertices = prebaked->vertices_view();
         auto const indices = prebaked->indices_view();
-        entry.mesh = std::make_shared<RiggedMesh>(
-            std::vector<RiggedVertex>(vertices.begin(), vertices.end()),
-            std::vector<std::uint32_t>(indices.begin(), indices.end()));
+        body.vertices.assign(vertices.begin(), vertices.end());
+        body.indices.assign(indices.begin(), indices.end());
       } else {
         Render::Creature::BakeInput input{};
         input.graph = &Render::Creature::part_graph_for(spec, lod);
         input.bind_pose = rest_palette;
         input.lod = lod;
-        entry.mesh = std::shared_ptr<RiggedMesh>(
-            Render::Creature::bake_rigged_mesh(input).release());
+        body = Render::Creature::bake_rigged_mesh_cpu(input);
       }
+      if (pose.apply) {
+        pose.apply(body, spec, rest_palette);
+      }
+      entry.mesh = std::make_shared<RiggedMesh>(std::move(body.vertices),
+                                                std::move(body.indices));
       entry.mesh = share_geometry(std::move(entry.mesh), lod, false);
       base_it->second = entry.mesh;
     }
@@ -263,15 +275,10 @@ auto RiggedMeshCache::create_rigged_asset(
 
   if (entry.mesh != nullptr) {
     entry.height = rigged_mesh_height(*entry.mesh);
-    const auto& body = reduced_copy(entry.mesh, lod);
-    entry.reduced_mesh = body.reduced;
-    entry.silhouette = body.silhouette;
+    entry.reduced_mesh = reduced_copies(entry.mesh, lod);
     entry.reduced_attachment_meshes.reserve(entry.attachment_meshes.size());
-    entry.attachment_silhouettes.reserve(entry.attachment_meshes.size());
     for (const auto& attachment : entry.attachment_meshes) {
-      const auto& copies = reduced_copy(attachment, lod);
-      entry.reduced_attachment_meshes.push_back(copies.reduced);
-      entry.attachment_silhouettes.push_back(copies.silhouette);
+      entry.reduced_attachment_meshes.push_back(reduced_copies(attachment, lod));
     }
   }
 
@@ -316,24 +323,14 @@ auto RiggedMeshCache::share_geometry(std::shared_ptr<RiggedMesh> mesh,
   return mesh;
 }
 
-auto RiggedMeshCache::reduced_copy(const std::shared_ptr<RiggedMesh>& mesh,
-                                   Render::Creature::CreatureLOD lod)
-    -> const ReducedGeometry& {
+auto RiggedMeshCache::reduced_copies(const std::shared_ptr<RiggedMesh>& mesh,
+                                     Render::Creature::CreatureLOD lod)
+    -> const ReducedMeshes& {
   auto [it, inserted] = m_reduced_meshes.try_emplace(mesh->id());
   if (inserted) {
-    // Preload both ranges. Changing quality or crossing a threshold during
+    // Preload every range. Changing quality or crossing a threshold during
     // combat must not run mesh simplification on a playable frame.
-    auto& copies = it->second;
-    if (lod == Render::Creature::CreatureLOD::Minimal) {
-      copies.reduced = reduce_distant_rigged_mesh(*mesh);
-      copies.silhouette = build_rigged_silhouette(*mesh);
-      if (copies.reduced && copies.silhouette &&
-          copies.silhouette->index_count() >= copies.reduced->index_count()) {
-        copies.silhouette.reset();
-      }
-    } else {
-      copies.reduced = reduce_rigged_mesh(*mesh, k_reduced_geometry_max_error);
-    }
+    it->second = build_reduced_meshes(*mesh, lod);
   }
   return it->second;
 }
@@ -355,12 +352,9 @@ void RiggedMeshCache::recount_residency() {
   for (const auto& [_, geometry] : m_geometry) {
     (geometry.attachment ? attachments : base) += mesh_bytes(*geometry.mesh);
   }
-  for (const auto& [_, copies] : m_reduced_meshes) {
-    if (copies.reduced) {
-      base += mesh_bytes(*copies.reduced);
-    }
-    if (copies.silhouette) {
-      base += mesh_bytes(*copies.silhouette);
+  for (const auto& [_, reduced] : m_reduced_meshes) {
+    for (const auto& copy : reduced.copies) {
+      base += copy ? mesh_bytes(*copy) : 0U;
     }
   }
   std::uint64_t atlases = 0;
@@ -438,10 +432,8 @@ auto RiggedMeshCache::evict_unused_over_budget() -> std::uint64_t {
     std::erase_if(m_base_meshes, expired);
     std::erase_if(m_attachment_meshes, expired);
 
-    std::erase_if(m_reduced_meshes, [](const auto& item) {
-      return item.second.reduced.use_count() <= 1 &&
-             item.second.silhouette.use_count() <= 1;
-    });
+    std::erase_if(m_reduced_meshes,
+                  [](const auto& item) { return item.second.unreferenced(); });
     recount_residency();
   }
 
@@ -505,12 +497,11 @@ void RiggedMeshCache::for_each_mesh(
       visit(*geometry.mesh);
     }
   }
-  for (const auto& [_, copies] : m_reduced_meshes) {
-    if (copies.reduced) {
-      visit(*copies.reduced);
-    }
-    if (copies.silhouette) {
-      visit(*copies.silhouette);
+  for (const auto& [_, reduced] : m_reduced_meshes) {
+    for (const auto& copy : reduced.copies) {
+      if (copy) {
+        visit(*copy);
+      }
     }
   }
 }

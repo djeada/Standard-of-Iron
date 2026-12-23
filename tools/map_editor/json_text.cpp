@@ -14,6 +14,9 @@ namespace MapEditor::JsonText {
 
 namespace {
 
+constexpr qsizetype k_width = 100;
+constexpr qsizetype k_record_width = 240;
+
 class Parser {
 public:
   explicit Parser(const QByteArray& bytes)
@@ -136,6 +139,12 @@ private:
     return ok;
   }
 
+  [[nodiscard]] auto layout_since(qsizetype opened) const -> Node::Layout {
+    const qsizetype next_break = m_bytes.indexOf('\n', opened);
+    return next_break >= 0 && next_break < m_at ? Node::Layout::Expanded
+                                                : Node::Layout::Inline;
+  }
+
   auto parse_array(Node& out) -> bool {
     out.type = Node::Type::Array;
     ++m_at;
@@ -162,6 +171,7 @@ private:
       }
       if (m_at < m_bytes.size() && m_bytes[m_at] == ']') {
         ++m_at;
+        out.layout = layout_since(opened);
         return true;
       }
       m_error = QStringLiteral("expected ',' or ']'");
@@ -206,6 +216,7 @@ private:
       }
       if (m_at < m_bytes.size() && m_bytes[m_at] == '}') {
         ++m_at;
+        out.layout = layout_since(opened);
         return true;
       }
       m_error = QStringLiteral("expected ',' or '}'");
@@ -274,10 +285,71 @@ auto compact(const QJsonValue& value) -> QByteArray {
   return QJsonDocument(QJsonArray{value}).toJson(QJsonDocument::Compact);
 }
 
-void write_node(const Node& node, int depth, int unit, QByteArray& out) {
+auto holds_records(const Node& node) -> bool {
+  return std::any_of(node.members.begin(),
+                     node.members.end(),
+                     [](const auto& member) { return holds_records(member.second); }) ||
+         std::any_of(node.items.begin(), node.items.end(), [](const Node& item) {
+           return item.type == Node::Type::Object || holds_records(item);
+         });
+}
+
+void write_inline(const Node& node, QByteArray& out) {
+  switch (node.type) {
+  case Node::Type::Array:
+    out.append('[');
+    for (std::size_t i = 0; i < node.items.size(); ++i) {
+      out.append(i > 0 ? ", " : "");
+      write_inline(node.items[i], out);
+    }
+    out.append(']');
+    return;
+  case Node::Type::Object:
+    out.append('{');
+    for (std::size_t i = 0; i < node.members.size(); ++i) {
+      out.append(i > 0 ? ", " : "");
+      out.append(node.members[i].first.toUtf8());
+      out.append(": ");
+      write_inline(node.members[i].second, out);
+    }
+    out.append('}');
+    return;
+  default:
+    out.append(node.text.toUtf8());
+    return;
+  }
+}
+
+auto try_write_inline(const Node& node,
+                      int depth,
+                      bool is_list_item,
+                      QByteArray& out) -> bool {
+  if (node.items.empty() && node.members.empty()) {
+    return false;
+  }
+  const bool kept = node.layout == Node::Layout::Inline;
+  if (!kept &&
+      (node.layout == Node::Layout::Expanded || depth == 0 || holds_records(node))) {
+    return false;
+  }
+  QByteArray line;
+  write_inline(node, line);
+  const qsizetype used = out.size() - out.lastIndexOf('\n') - 1;
+  if (!kept && used + line.size() > (is_list_item ? k_record_width : k_width)) {
+    return false;
+  }
+  out.append(line);
+  return true;
+}
+
+void write_node(
+    const Node& node, int depth, bool is_list_item, int unit, QByteArray& out) {
   auto indent = [unit](QByteArray& target, int level) {
     target.append(QByteArray(level * unit, ' '));
   };
+  if (try_write_inline(node, depth, is_list_item, out)) {
+    return;
+  }
   switch (node.type) {
   case Node::Type::Array:
     if (node.items.empty()) {
@@ -293,7 +365,7 @@ void write_node(const Node& node, int depth, int unit, QByteArray& out) {
     out.append("[\n");
     for (std::size_t i = 0; i < node.items.size(); ++i) {
       indent(out, depth + 1);
-      write_node(node.items[i], depth + 1, unit, out);
+      write_node(node.items[i], depth + 1, true, unit, out);
       out.append(i + 1 < node.items.size() ? ",\n" : "\n");
     }
     indent(out, depth);
@@ -315,7 +387,7 @@ void write_node(const Node& node, int depth, int unit, QByteArray& out) {
       indent(out, depth + 1);
       out.append(node.members[i].first.toUtf8());
       out.append(": ");
-      write_node(node.members[i].second, depth + 1, unit, out);
+      write_node(node.members[i].second, depth + 1, false, unit, out);
       out.append(i + 1 < node.members.size() ? ",\n" : "\n");
     }
     indent(out, depth);
@@ -327,11 +399,30 @@ void write_node(const Node& node, int depth, int unit, QByteArray& out) {
   }
 }
 
+auto layout_after_edit(const Node& original) -> Node::Layout {
+  return original.layout == Node::Layout::Expanded ? Node::Layout::Expanded
+                                                   : Node::Layout::Automatic;
+}
+
+void forget_layout(Node& node) {
+  node.layout = Node::Layout::Automatic;
+  if (node.type == Node::Type::Array || node.type == Node::Type::Object) {
+    node.text.clear();
+  }
+  for (Node& item : node.items) {
+    forget_layout(item);
+  }
+  for (auto& member : node.members) {
+    forget_layout(member.second);
+  }
+}
+
 auto merge_array(const Node& original,
                  const QJsonArray& canonical,
                  const QJsonArray& current) -> Node {
   Node result;
   result.type = Node::Type::Array;
+  result.layout = layout_after_edit(original);
   const auto canonical_count = static_cast<int>(canonical.size());
   const auto current_count = static_cast<int>(current.size());
   if (static_cast<int>(original.items.size()) != canonical_count) {
@@ -392,6 +483,7 @@ auto merge_object(const Node& original,
                   const QJsonObject& current) -> Node {
   Node result;
   result.type = Node::Type::Object;
+  result.layout = layout_after_edit(original);
   QStringList seen;
   for (const auto& [raw_key, child] : original.members) {
     const QString key = decode_string(raw_key);
@@ -515,11 +607,20 @@ auto detect_style(const QByteArray& utf8) -> Style {
 
 auto write(const Node& node, const Style& style) -> QByteArray {
   QByteArray out;
-  write_node(node, 0, std::max(style.indent, 1), out);
+  write_node(node, 0, false, std::max(style.indent, 1), out);
   if (style.trailing_newline) {
     out.append('\n');
   }
   return out;
+}
+
+auto canonical_bytes(const QByteArray& utf8) -> QByteArray {
+  Node root;
+  if (!parse(utf8, root, nullptr)) {
+    return utf8;
+  }
+  forget_layout(root);
+  return write(root);
 }
 
 auto merge(const Node& original,

@@ -1189,6 +1189,38 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Teçhizatçı Hanno</translation>
     </message>
     <message>
+        <source>Sapanibal the bowyer</source>
+        <translation>Yaycı Sapanibal</translation>
+    </message>
+    <message>
+        <source>Horn, sinew and a year of patience. Draw it before you haggle.</source>
+        <translation>Boynuz, kiriş ve bir yıllık sabır. Pazarlıktan önce bir ger bakalım.</translation>
+    </message>
+    <message>
+        <source>Gisco the cutler</source>
+        <translation>Bıçakçı Gisco</translation>
+    </message>
+    <message>
+        <source>Ground this morning, general. Mind your thumb.</source>
+        <translation>Bu sabah bilendi, komutanım. Başparmağına dikkat et.</translation>
+    </message>
+    <message>
+        <source>Arishat the spear-seller</source>
+        <translation>Mızrakçı Arishat</translation>
+    </message>
+    <message>
+        <source>Straight ash and Iberian iron. Throw one and you will buy three.</source>
+        <translation>Düzgün dişbudak ve İberya demiri. Birini fırlat, üç tane alırsın.</translation>
+    </message>
+    <message>
+        <source>Bomilcar the trader</source>
+        <translation>Tüccar Bomilcar</translation>
+    </message>
+    <message>
+        <source>Everything the harbour lands crosses my table first.</source>
+        <translation>Limana inen her şey önce benim tezgâhımdan geçer.</translation>
+    </message>
+    <message>
         <source>Lucius the armourer</source>
         <translation>Silah ustası Lucius</translation>
     </message>
@@ -1199,6 +1231,30 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Try the balance, commander. The Gauls put their reach to good use.</source>
         <translation>Dengesini dene komutanım. Galyalılar kılıçlarının uzunluğunu iyi kullanır.</translation>
+    </message>
+    <message>
+        <source>Field dressing</source>
+        <translation>Sahra sargısı</translation>
+    </message>
+    <message>
+        <source>Clean linen, honey and vinegar. Heals half your health on the spot.</source>
+        <translation>Temiz keten, bal ve sirke. Sağlığının yarısını anında iyileştirir.</translation>
+    </message>
+    <message>
+        <source>Bronze shield rim</source>
+        <translation>Tunç kalkan çemberi</translation>
+    </message>
+    <message>
+        <source>Hammered onto your shield while you wait. Your guard holds a quarter longer before it breaks.</source>
+        <translation>Sen beklerken kalkanına çakılır. Savunman kırılmadan önce dörtte bir daha fazla dayanır.</translation>
+    </message>
+    <message>
+        <source>Light campaign cloak</source>
+        <translation>Hafif sefer pelerini</translation>
+    </message>
+    <message>
+        <source>Half the weight of the parade one. A quarter more stamina.</source>
+        <translation>Tören pelerininin yarı ağırlığında. Dörtte bir daha fazla dayanıklılık.</translation>
     </message>
 </context>
 <context>
@@ -1234,6 +1290,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>No squads within earshot</source>
         <translation>Sesini duyacak bölük yok</translation>
+    </message>
+    <message>
+        <source>%1 The drivers answer.</source>
+        <translation>%1 Arabacılar karşılık veriyor.</translation>
     </message>
 </context>
 <context>
@@ -3390,6 +3450,66 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Scatter and come again!</source>
         <translation>Dağılın ve yeniden gelin!</translation>
     </message>
+    <message>
+        <source>The Shield of Rome</source>
+        <translation>Roma&apos;nın Kalkanı</translation>
+    </message>
+    <message>
+        <source>Hammer of Carthage</source>
+        <translation>Kartaca&apos;nın Çekici</translation>
+    </message>
+    <message>
+        <source>The Sword of Rome</source>
+        <translation>Roma&apos;nın Kılıcı</translation>
+    </message>
+    <message>
+        <source>Master of the Libyan Spears</source>
+        <translation>Libya Mızraklarının Efendisi</translation>
+    </message>
+    <message>
+        <source>The Thunderbolt&apos;s Brother</source>
+        <translation>Yıldırımın Kardeşi</translation>
+    </message>
+    <message>
+        <source>The Terror of Rome</source>
+        <translation>Roma&apos;nın Korkusu</translation>
+    </message>
+    <message>
+        <source>The Consul Who Would Not Wait</source>
+        <translation>Beklemek İstemeyen Konsül</translation>
+    </message>
+    <message>
+        <source>Consul of the People</source>
+        <translation>Halkın Konsülü</translation>
+    </message>
+    <message>
+        <source>Consul of the Great Host</source>
+        <translation>Büyük Ordunun Konsülü</translation>
+    </message>
+    <message>
+        <source>The Consul Who Would Not Flee</source>
+        <translation>Kaçmak İstemeyen Konsül</translation>
+    </message>
+    <message>
+        <source>The Ambush at the Trebia</source>
+        <translation>Trebia Pususu</translation>
+    </message>
+    <message>
+        <source>Lord of the Numidian Horse</source>
+        <translation>Numidya Atlılarının Efendisi</translation>
+    </message>
+    <message>
+        <source>He Who Crossed the Rhone</source>
+        <translation>Ron&apos;u Aşan</translation>
+    </message>
+    <message>
+        <source>Breaker of the Roman Horse</source>
+        <translation>Roma Süvarisini Kıran</translation>
+    </message>
+    <message>
+        <source>King of the Riders</source>
+        <translation>Atlıların Kralı</translation>
+    </message>
 </context>
 <context>
     <name>CompletedDifficultyChip</name>
@@ -3769,6 +3889,14 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>%1 left · %2 needed</source>
         <translation>Kalan %1 · Gereken %2</translation>
+    </message>
+    <message>
+        <source>Halted · call the advance to roll on</source>
+        <translation>Durdu · devam için ilerleme emri ver</translation>
+    </message>
+    <message>
+        <source>At a trot · the axles are wearing</source>
+        <translation>Tırısta · dingiller aşınıyor</translation>
     </message>
 </context>
 <context>
@@ -4355,6 +4483,17 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
 </context>
 <context>
+    <name>ErrandTracker</name>
+    <message>
+        <source>City errand</source>
+        <translation>Şehir işi</translation>
+    </message>
+    <message>
+        <source>Bonus</source>
+        <translation>Ek ödül</translation>
+    </message>
+</context>
+<context>
     <name>FactionTheme</name>
     <message>
         <source>Standard</source>
@@ -4621,18 +4760,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>%1°</translation>
     </message>
     <message>
-        <source>Drag to face the unit · Release to move it</source>
-        <translation>Birimi yöneltmek için sürükle · Taşımak için bırak</translation>
-    </message>
-    <message>
-        <source>Wheel to turn · Esc to cancel</source>
-        <translation>Döndürmek için tekerlek · İptal için Esc</translation>
-    </message>
-    <message>
-        <source>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</source>
-        <translation>Döndürmek için tekerlek · Derinlik için Ctrl+tekerlek · İptal için Esc</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Right-click or Esc to cancel</source>
         <translation>Döndürmek için tekerlek · İptal için sağ tık ya da Esc</translation>
     </message>
@@ -4879,10 +5006,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Chevrons mark the front of each unit.</source>
         <translation>Her birimin önü V işaretiyle belirtilir.</translation>
-    </message>
-    <message>
-        <source>1–0 to choose · Drag to face · Release to deploy</source>
-        <translation>1–0 ile seç · Yön vermek için sürükle · Yerleştirmek için bırak</translation>
     </message>
     <message>
         <source>Click to move or drag to set facing</source>
@@ -6895,10 +7018,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Emir verme</translation>
     </message>
     <message>
-        <source>Right-click the ground to move, right-click an enemy to attack. Hold the right button and drag before releasing to choose the way the troops will face: one unit turns to face where you drag, several units are placed in formation facing it. The command grid offers Attack, Guard, Patrol, Hold, Stop and the builder and commander orders. A marker shows where troops are going and the banner above the grid confirms each order - or explains why it was refused.</source>
-        <translation>Hareket için zemine sağ tıkla, saldırı için düşmana sağ tıkla. Birliklerin hangi yöne bakacağını seçmek için sağ tuşu basılı tutup bırakmadan sürükle: tek birim sürüklediğin yöne döner, birkaç birim ise o yöne bakan bir düzene yerleşir. Komut ızgarası Saldır, Nöbet, Devriye, Mevzi, Dur ile inşaatçı ve komutan emirlerini sunar. Bir işaret birliklerin nereye gittiğini gösterir ve ızgaranın üstündeki şerit her emri onaylar - ya da neden geri çevrildiğini açıklar.</translation>
-    </message>
-    <message>
         <source>Guard - hold a spot</source>
         <translation>Nöbet - bir noktayı tutma</translation>
     </message>
@@ -6989,10 +7108,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Formations and lines</source>
         <translation>Düzenler ve hatlar</translation>
-    </message>
-    <message>
-        <source>Spearmen hold a line, archers punish from behind it, cavalry breaks flanks, healers mend nearby wounded on their own. Right-click and drag with several units selected to deploy them in a formation that faces the drag; the Formation order opens the same planner where they stand. Run trades stamina for speed.</source>
-        <translation>Mızrakçılar bir hat tutar, okçular arkasından cezalandırır, süvari kanatları kırar, şifacılar yakındaki yaralılara kendiliğinden bakar. Birkaç birim seçiliyken sağ tıklayıp sürükle ve onları sürüklediğin yöne bakan bir düzende yerleştir; Düzen emri aynı planlayıcıyı durdukları yerde açar. Koşmak dayanıklılığı hıza takas eder.</translation>
     </message>
     <message>
         <source>The standard</source>
@@ -7157,6 +7272,14 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</source>
         <translation>Nöbet emrini seçip savunmak istediğin noktaya tıkla. Çoğu birlik yakındaki düşmanları kovalar ve mevzisine döner. Roma kılıçlıları kalkanlarını başlarının üstünde birleştirerek Testudo düzenine girer. Kartaca kılıçlıları üstü açık, daha hızlı bir Kalkan Duvarı oluşturur. Birlikleri okçulara döndür ve kalkanlar havadayken yürümek için sağ tıkla. Her iki düzen de daha yavaş ilerler ve yakın dövüşte daha az hasar verir. Safları açmak için tekrar Nöbet emri ver. Hasar sayısının yanındaki Korundu ifadesi düzenin alınan hasarı azalttığını, Açıkta ise artırdığını gösterir.</translation>
+    </message>
+    <message>
+        <source>Right-click the ground to move your troops there. Double-right-click to run, or right-click an enemy to attack. A marker shows the destination. The banner above the command grid confirms the order or explains why it was refused.</source>
+        <translation>Birliklerini oraya göndermek için zemine sağ tıkla. Koşmaları için çift sağ tıkla, saldırmak için düşmana sağ tıkla. Bir işaret hedefi gösterir. Komut ızgarasının üstündeki şerit emri onaylar ya da neden geri çevrildiğini açıklar.</translation>
+    </message>
+    <message>
+        <source>Select troops, then choose Formation or press %1 to open the planner. Left-click to deploy or drag with the left button to draw the front line. For one troop, drag in the direction it should face. Right-click or press Esc to cancel. A deployed army keeps its shape when you move it together.</source>
+        <translation>Birlikleri seç, ardından Düzen&apos;i seç ya da planlayıcıyı açmak için %1 tuşuna bas. Yerleştirmek için sol tıkla ya da cephe hattını çizmek için sol tuşla sürükle. Tek birlik için bakması gereken yöne sürükle. İptal için sağ tıkla ya da Esc&apos;ye bas. Yerleştirilmiş ordu, birlikte hareket ettirdiğinde biçimini korur.</translation>
     </message>
 </context>
 <context>
@@ -9684,6 +9807,14 @@ bir harita seç</translation>
         <source>%1 wagon lost.</source>
         <translation>%1 arabası kaybedildi.</translation>
     </message>
+    <message>
+        <source>Raider camp found! Their riders will wait all day for the horn.</source>
+        <translation>Akıncı kampı bulundu! Atlıları bütün gün boruyu bekleyecek.</translation>
+    </message>
+    <message>
+        <source>Raider camp found! They come for you, not the wagons.</source>
+        <translation>Akıncı kampı bulundu! Arabalara değil, sana geliyorlar.</translation>
+    </message>
 </context>
 <context>
     <name>MissionDeadline</name>
@@ -10066,10 +10197,6 @@ bir harita seç</translation>
     <message>
         <source>Battle of Zama</source>
         <translation>Zama Muharebesi</translation>
-    </message>
-    <message>
-        <source>Break all five columns. The ford is held when the last of them is dead in front of it, and not one column sooner.</source>
-        <translation>Beş kolu da kır. Geçit, sonuncusu da önünde ölü yattığında tutulmuş olur, bir kol öncesinde değil.</translation>
     </message>
     <message>
         <source>Break all three Roman assault phases. The quarter holds when the last consular column is dead in the streets.</source>
@@ -10518,10 +10645,6 @@ bir harita seç</translation>
     <message>
         <source>Your command falls — and the wings fold inward.</source>
         <translation>Komutan düşer — ve kanatlar içeri kapanır.</translation>
-    </message>
-    <message>
-        <source>Cut and carry home eight hundred of timber and two hundred and ten of stone. The near stand was stripped bare; the deep pines and the east screen are the only timber left standing.</source>
-        <translation>Sekiz yüz kereste ve iki yüz on taş kesip eve getir. Yakın koruluk sıyrıldı; derin çamlar ile doğu perdesi ayakta kalan tek keresteliktir.</translation>
     </message>
     <message>
         <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
@@ -11712,10 +11835,6 @@ bir harita seç</translation>
         <translation>Senin adamların da ölüyor. Her biri, Afrika&apos;ya kadar kovalamak zorunda kalmayacağım bir Kartacalı.</translation>
     </message>
     <message>
-        <source>Break all four risings. The bridge is held when the last of the dead lies still on it.</source>
-        <translation>Dört dirilişin hepsini kır. Ölülerin sonuncusu üzerinde hareketsiz yattığında köprü tutulmuş olur.</translation>
-    </message>
-    <message>
         <source>Hold the Sepulcher Bridge</source>
         <translation>Kabir Köprüsü&apos;nü Tut</translation>
     </message>
@@ -12368,10 +12487,6 @@ bir harita seç</translation>
         <translation>Mezarlıktaki sunağı tutun. Kabir’e bir ok daha gitmeyecek.</translation>
     </message>
     <message>
-        <source>I can see the gates. Keep a shield on each side of the road. They&apos;ll come from both.</source>
-        <translation>Kapıları görüyorum. Yolun iki yanına da kalkan dikin. İki yandan birden gelecekler.</translation>
-    </message>
-    <message>
         <source>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</source>
         <translation>Menzilden gelen bu sesi tanıyorum. Avluyu tutun. Ölüler adınızı söylerse sessiz kalın.</translation>
     </message>
@@ -12468,10 +12583,6 @@ bir harita seç</translation>
         <translation>Şu okçular hâlâ emir alıyor. Emirleri kimin verdiğini bulun.</translation>
     </message>
     <message>
-        <source>Two fires. They&apos;ve got fever up there. Keep close to the wagons. The escort will follow.</source>
-        <translation>İki ateş. Yukarıda humma var. Arabalardan ayrılmayın. Muhafızlar sizi izleyecek.</translation>
-    </message>
-    <message>
         <source>Two supply wagons lost. The garrison is on its own.</source>
         <translation>İki erzak arabası kaybedildi. Garnizon kendi başına kaldı.</translation>
     </message>
@@ -12490,6 +12601,162 @@ bir harita seç</translation>
     <message>
         <source>We&apos;re through! Anyone who can walk, come help us unload.</source>
         <translation>Geçtik! Yürüyebilen herkes yükleri indirmeye yardım etsin!</translation>
+    </message>
+    <message>
+        <source>Break all five columns at the ford.</source>
+        <translation>Geçitte beş kolun hepsini kır.</translation>
+    </message>
+    <message>
+        <source>Break all four risings on the bridge.</source>
+        <translation>Köprüde dört dirilişin hepsini kır.</translation>
+    </message>
+    <message>
+        <source>Bring home 800 timber and 210 stone.</source>
+        <translation>Eve 800 kereste ve 210 taş getir.</translation>
+    </message>
+    <message>
+        <source>Hastati skirmishers</source>
+        <translation>Hastati avcı erleri</translation>
+    </message>
+    <message>
+        <source>Scipio&apos;s javelins</source>
+        <translation>Scipio&apos;nun ciritçileri</translation>
+    </message>
+    <message>
+        <source>The velites come out</source>
+        <translation>Velitesler çıkıyor</translation>
+    </message>
+    <message>
+        <source>A bow among the tiles</source>
+        <translation>Kiremitler arasında bir yay</translation>
+    </message>
+    <message>
+        <source>A cutpurse is working the Forum Boarium. Find him before he finds another purse.</source>
+        <translation>Forum Boarium&apos;da bir yankesici dolaşıyor. O yeni bir kese bulmadan sen onu bul.</translation>
+    </message>
+    <message>
+        <source>A fine bow, and only a little rained on.</source>
+        <translation>Güzel bir yay, yalnızca biraz yağmur yemiş.</translation>
+    </message>
+    <message>
+        <source>A letter for the Byrsa</source>
+        <translation>Byrsa&apos;ya bir mektup</translation>
+    </message>
+    <message>
+        <source>A letter for the Curia</source>
+        <translation>Curia&apos;ya bir mektup</translation>
+    </message>
+    <message>
+        <source>A runner has collapsed in the agora with a letter for the citadel. Finish his run.</source>
+        <translation>Bir ulak, kale için taşıdığı mektupla agorada yığılıp kaldı. Koşusunu sen tamamla.</translation>
+    </message>
+    <message>
+        <source>A smuggler left a war bow on a roof above the harbour street. Climb up and take it.</source>
+        <translation>Bir kaçakçı, liman sokağının üstündeki bir çatıya savaş yayı bırakmış. Tırman ve al.</translation>
+    </message>
+    <message>
+        <source>A thief is robbing the stalls of the bazaar. Put a stop to him.</source>
+        <translation>Bir hırsız çarşıdaki tezgâhları soyuyor. Onu durdur.</translation>
+    </message>
+    <message>
+        <source>Caught. The cattle dealers thank you with a purse of their own.</source>
+        <translation>Yakalandı. Sığır tüccarları sana kendi keseleriyle teşekkür ediyor.</translation>
+    </message>
+    <message>
+        <source>Caught. The stallholders pay up, and one of them even smiles.</source>
+        <translation>Yakalandı. Tezgâhçılar ödemeyi yapıyor, biri gülümsüyor bile.</translation>
+    </message>
+    <message>
+        <source>Delivered. The Council pays its messengers better than its generals.</source>
+        <translation>Teslim edildi. Meclis, ulaklarına komutanlarından iyi ödüyor.</translation>
+    </message>
+    <message>
+        <source>He has seen you. Run him down!</source>
+        <translation>Seni gördü. Yakala onu!</translation>
+    </message>
+    <message>
+        <source>He slipped into the crowd. He will be back at it soon.</source>
+        <translation>Kalabalığa karıştı. Yakında yine işe koyulur.</translation>
+    </message>
+    <message>
+        <source>Letter in hand. Get it up to the Byrsa while it is still news.</source>
+        <translation>Mektup sende. Haber eskimeden Byrsa&apos;ya çıkar.</translation>
+    </message>
+    <message>
+        <source>Letter in hand. Run it to the Forum before the Senate rises.</source>
+        <translation>Mektup sende. Senato dağılmadan Forum&apos;a yetiştir.</translation>
+    </message>
+    <message>
+        <source>Old news now. Another runner is on his way to the agora.</source>
+        <translation>Artık eski haber. Agoraya başka bir ulak geliyor.</translation>
+    </message>
+    <message>
+        <source>Somebody hid a hunting bow on the temple roof by the quay. Climb up and take it.</source>
+        <translation>Biri rıhtımdaki tapınağın çatısına av yayı saklamış. Tırman ve al.</translation>
+    </message>
+    <message>
+        <source>Stop, thief!</source>
+        <translation>Hırsızı durdurun!</translation>
+    </message>
+    <message>
+        <source>The Senate has gone to dinner. The clerk will write another.</source>
+        <translation>Senato yemeğe gitti. Kâtip yenisini yazacak.</translation>
+    </message>
+    <message>
+        <source>The Senate has its letter. The clerk pays in gold and says nothing.</source>
+        <translation>Senato mektubunu aldı. Kâtip altınla ödüyor ve hiçbir şey demiyor.</translation>
+    </message>
+    <message>
+        <source>The harbour clerk on the quay has a letter that cannot wait. Take it to the Forum.</source>
+        <translation>Rıhtımdaki liman kâtibinde bekleyemeyecek bir mektup var. Onu Forum&apos;a götür.</translation>
+    </message>
+    <message>
+        <source>The smuggler will want that back. He can ask.</source>
+        <translation>Kaçakçı onu geri isteyecek. İstesin bakalım.</translation>
+    </message>
+    <message>
+        <source>A name is called</source>
+        <translation>Bir isim okundu</translation>
+    </message>
+    <message>
+        <source>He answered. The dead have one more company.</source>
+        <translation>Cevap verdi. Ölülerin bir bölüğü daha oldu.</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller</source>
+        <translation>Yoklamacı</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller has come for Fabius.</source>
+        <translation>Yoklamacı Fabius için geldi.</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller lies down at last. No more names tonight.</source>
+        <translation>Yoklamacı sonunda yattı. Bu gece başka isim yok.</translation>
+    </message>
+    <message>
+        <source>The dead call one of your fallen. Reach the body before he answers.</source>
+        <translation>Ölüler, düşen askerlerinden birini çağırıyor. O cevap vermeden cesede ulaş.</translation>
+    </message>
+    <message>
+        <source>Two fires. They&apos;ve got fever up there. Raiders cook breakfast too: ride ahead, look for their smoke, and shout to the drivers if you want them to wait.</source>
+        <translation>İki ateş. Yukarıda humma var. Akıncılar da kahvaltı pişirir: önden git, dumanlarını ara, beklemelerini istersen arabacılara seslen.</translation>
+    </message>
+    <message>
+        <source>You close his eyes. He keeps silent.</source>
+        <translation>Gözlerini kapatıyorsun. Sessiz kalıyor.</translation>
+    </message>
+    <message>
+        <source>I can see the gates from here. Keep a shield on each side of the road.</source>
+        <translation>Kapıları buradan görüyorum. Yolun iki yanında da bir kalkan tutun.</translation>
+    </message>
+    <message>
+        <source>Only Fabius can put him down. Your men barely scratch him.</source>
+        <translation>Onu ancak Fabius yere serebilir. Adamların onu zar zor çiziyor.</translation>
+    </message>
+    <message>
+        <source>He shuts the book and is gone. He has not finished the page.</source>
+        <translation>Defteri kapatıp kayboluyor. Sayfayı bitirmedi.</translation>
     </message>
 </context>
 <context>
@@ -14499,10 +14766,6 @@ Right-click to cancel.</source>
         <translation>Sahadaki veya eğitimdeki şifacılar: %1 / %2</translation>
     </message>
     <message>
-        <source>Select a philosopher to research building upgrades.</source>
-        <translation>Bina geliştirmelerini araştırmak için bir filozof seç.</translation>
-    </message>
-    <message>
         <source>Reserve %1 / %2</source>
         <translation>Yedek %1 / %2</translation>
     </message>
@@ -14561,6 +14824,10 @@ Right-click to cancel.</source>
     <message>
         <source>Select a philosopher to start research.</source>
         <translation>Araştırmaya başlamak için bir filozof seç.</translation>
+    </message>
+    <message>
+        <source>Researches building upgrades. Hurls thunderbolts when ordered to attack.</source>
+        <translation>Bina geliştirmelerini araştırır. Saldırı emri alınca yıldırım yağdırır.</translation>
     </message>
 </context>
 <context>
@@ -15767,6 +16034,21 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>RpgChampionBar</name>
+    <message>
+        <source>SLAIN</source>
+        <translation>ÖLDÜ</translation>
+    </message>
+    <message>
+        <source>GUARD BROKEN</source>
+        <translation>SAVUNMASI KIRILDI</translation>
+    </message>
+    <message>
+        <source>STAGGERED</source>
+        <translation>SENDELEDİ</translation>
+    </message>
+</context>
+<context>
     <name>RpgEquipmentPanel</name>
     <message>
         <source>Already in hand.</source>
@@ -15939,10 +16221,6 @@ Right-click to cancel.</source>
         <translation>Vuruş</translation>
     </message>
     <message>
-        <source>Heavy</source>
-        <translation>Ağır</translation>
-    </message>
-    <message>
         <source>Guard</source>
         <translation>Siper</translation>
     </message>
@@ -15999,20 +16277,8 @@ Right-click to cancel.</source>
         <translation>MENZİLDE HEDEF YOK</translation>
     </message>
     <message>
-        <source>Move</source>
-        <translation>Hareket</translation>
-    </message>
-    <message>
         <source>Draw, release to shoot</source>
         <translation>Ger, atmak için bırak</translation>
-    </message>
-    <message>
-        <source>Swap weapon</source>
-        <translation>Silah değiştir</translation>
-    </message>
-    <message>
-        <source>Pause</source>
-        <translation>Duraklat</translation>
     </message>
     <message>
         <source>Winded</source>
@@ -16021,14 +16287,6 @@ Right-click to cancel.</source>
     <message>
         <source>Stamina</source>
         <translation>Dayanıklılık</translation>
-    </message>
-    <message>
-        <source>Lock on</source>
-        <translation>Hedefe kilitlen</translation>
-    </message>
-    <message>
-        <source>Equipment</source>
-        <translation>Ekipman</translation>
     </message>
     <message>
         <source>Guard broken</source>
@@ -16111,16 +16369,8 @@ Right-click to cancel.</source>
         <translation>Koş</translation>
     </message>
     <message>
-        <source>Tap to jump or climb</source>
-        <translation>Sıçramak veya tırmanmak için dokun</translation>
-    </message>
-    <message>
         <source>Hold %1</source>
         <translation>%1 basılı tut</translation>
-    </message>
-    <message>
-        <source>Move to vault or leap between roofs</source>
-        <translation>İlerlerken engelleri aş veya çatılar arasında atla</translation>
     </message>
     <message>
         <source>Steer away to jump off</source>
@@ -16161,6 +16411,22 @@ Right-click to cancel.</source>
     <message>
         <source>+%1 XP</source>
         <translation>+%1 TP</translation>
+    </message>
+    <message>
+        <source>Climb</source>
+        <translation>Tırman</translation>
+    </message>
+    <message>
+        <source>Vault</source>
+        <translation>Üstünden atla</translation>
+    </message>
+    <message>
+        <source>Run and leap across</source>
+        <translation>Koş ve karşıya atla</translation>
+    </message>
+    <message>
+        <source>Camp smoke</source>
+        <translation>Kamp dumanı</translation>
     </message>
 </context>
 <context>
@@ -16228,6 +16494,10 @@ Right-click to cancel.</source>
     <message>
         <source>You need a marketplace on your side to trade.</source>
         <translation>Ticaret için tarafına ait bir pazar yeri gerekli.</translation>
+    </message>
+    <message>
+        <source>You are not hurt</source>
+        <translation>Yaralı değilsin</translation>
     </message>
 </context>
 <context>
@@ -17521,8 +17791,8 @@ Right-click to cancel.</source>
         <translation>Çadırlarının hemen ötesinde bir Roma keşif kolu duruyor; mini harita düşmanları kırmızıyla işaretler. Saldırmak için bir düşmana sağ tıkla ya da Saldır&apos;a basıp hedefe tıkla. Birliklerin çarpışırken komut ızgarasının üstündeki hedef paneli düşmanın canını izler.</translation>
     </message>
     <message>
-        <source>Wood pays for nearly everything. Select a builder, press Collect and click a pine tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
-        <translation>Neredeyse her şeyin bedelini odun öder. Bir inşaatçı seç, Topla&apos;ya bas ve bir çam ağacına tıkla. İnşaatçı onu devirir, kütükleri kışlanın yanındaki taş avlusuna taşır ve odun sayacı üst çubukta ancak yük oraya bırakılınca yükselir. Otomatik Topla, bir inşaatçıyı en yakın kaynaklarda kendiliğinden çalıştırır.</translation>
+        <source>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
+        <translation>Neredeyse her şeyin bedelini odun öder. Bir inşaatçı seç, Topla&apos;ya bas ve bir ağaca tıkla. İnşaatçı onu devirir, kütükleri kışlanın yanındaki taş avlusuna taşır ve odun sayacı üst çubukta ancak yük oraya bırakılınca yükselir. Otomatik Topla, bir inşaatçıyı en yakın kaynaklarda kendiliğinden çalıştırır.</translation>
     </message>
     <message>
         <source>Boulders yield stone for buildings and towers; ore seams yield iron for blades and armour. Both are hauled to the same barracks yard, which fills up as your stores grow. Gold comes with the camp and from trade at a marketplace. Set one builder on the boulders and another on the ore.</source>
@@ -18017,6 +18287,10 @@ Right-click to cancel.</source>
     <message>
         <source>Wolf</source>
         <translation>Kurt</translation>
+    </message>
+    <message>
+        <source>Monkey</source>
+        <translation>Maymun</translation>
     </message>
     <message>
         <source>Unknown Troop</source>
@@ -18535,20 +18809,28 @@ Right-click to cancel.</source>
         <translation>Filozof</translation>
     </message>
     <message>
-        <source>Building research</source>
-        <translation>Bina araştırması</translation>
-    </message>
-    <message>
         <source>For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself.</source>
         <translation>Antik Akdeniz&apos;in bilginleri için iyi bir yaşamın nasıl sürüleceği sorusu kentin kendisiyle başlardı.</translation>
     </message>
     <message>
-        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time.</source>
-        <translation>Konut veya taş işçiliğini araştırmak için bir filozof seç. İki filozof aynı anda farklı projelerde çalışabilir.</translation>
+        <source>Building research, thunderbolts</source>
+        <translation>Bina araştırması, yıldırım</translation>
     </message>
     <message>
-        <source>Unarmed. Keep scholars behind your lines while they work.</source>
-        <translation>Silahsız. Bilginleri çalışırken hatlarının gerisinde tut.</translation>
+        <source>Calls lightning onto the target. Everyone close to the strike is hurt and moves at half speed for a moment.</source>
+        <translation>Hedefin üzerine yıldırım çağırır. Darbeye yakın olan herkes yaralanır ve kısa süre yarı hızda hareket eder.</translation>
+    </message>
+    <message>
+        <source>He never starts a fight, casts slowly, and cannot fight hand to hand. Keep scholars behind your lines.</source>
+        <translation>Asla kavga başlatmaz, büyüyü yavaş yapar ve göğüs göğüse dövüşemez. Bilginleri hatlarınızın gerisinde tutun.</translation>
+    </message>
+    <message>
+        <source>Thunderbolt</source>
+        <translation>Yıldırım</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
+        <translation>Konut veya Taş İşçiliği araştırmak için bir filozof seçin. İki filozof aynı anda farklı projeler üzerinde çalışabilir. Saldırmasını emredin, hedefin çevresindeki herkesi yaralayan ve yavaşlatan bir yıldırım çağırsın.</translation>
     </message>
 </context>
 <context>

@@ -6,10 +6,12 @@
 #include <QVariantList>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <optional>
 #include <string_view>
 
+#include "game/core/commander_flight.h"
 #include "game/core/component_commander.h"
 #include "game/core/world.h"
 #include "game/systems/commander_equipment.h"
@@ -540,6 +542,37 @@ auto progress_status(const Game::Commander::Progression& progress,
           {"skills", skills}};
 }
 
+auto describe(const Game::Systems::CommanderMarket::Offer& offer) -> QVariantMap {
+  using Game::Systems::CommanderMarket::Ware;
+  const auto card =
+      [&offer](const char* ware, const QString& name, const QString& use) {
+        return QVariantMap{{"id", QString::fromUtf8(offer.item)},
+                           {"ware", QString::fromLatin1(ware)},
+                           {"name", name},
+                           {"description", use}};
+      };
+  switch (offer.ware) {
+  case Ware::Dressing:
+    return card("dressing",
+                EquipmentText::tr("Field dressing"),
+                EquipmentText::tr("Clean linen, honey and vinegar. Heals half your "
+                                  "health on the spot."));
+  case Ware::ShieldRim:
+    return card("shield",
+                EquipmentText::tr("Bronze shield rim"),
+                EquipmentText::tr("Hammered onto your shield while you wait. Your "
+                                  "guard holds a quarter longer before it breaks."));
+  case Ware::Cloak:
+    return card("cloak",
+                EquipmentText::tr("Light campaign cloak"),
+                EquipmentText::tr("Half the weight of the parade one. A quarter more "
+                                  "stamina."));
+  case Ware::Weapon:
+    break;
+  }
+  return {};
+}
+
 auto market_status(const CommanderEquipmentStatusInput& input,
                    const Context& context) -> QVariantMap {
   namespace Market = Game::Systems::CommanderMarket;
@@ -556,32 +589,49 @@ auto market_status(const CommanderEquipmentStatusInput& input,
     const auto& catalog = Game::Units::CommanderWeaponCatalog::instance();
     for (const auto& offer : market->offers) {
       const auto* weapon = catalog.find(offer.item);
-      if (weapon == nullptr) {
-        continue;
-      }
-      auto item = describe(context, *weapon, {}, false, 0);
+      auto item = weapon != nullptr ? describe(context, *weapon, {}, false, 0)
+                                    : describe(offer);
+      item["needed"] = offer.needed;
       item["price"] = offer.price;
       item["owned"] = offer.owned;
       item["available"] = offer.available;
       stock.push_back(item);
     }
   }
-  return {
-      {"name",
-       market->carthaginian ? EquipmentText::tr("Hanno the outfitter")
-                            : EquipmentText::tr("Lucius the armourer")},
-      {"greeting",
-       market->carthaginian
-           ? EquipmentText::tr("The last ship from Iberia brought these blades. Feel "
-                               "the weight at the tip.")
-           : EquipmentText::tr(
-                 "Try the balance, commander. The Gauls put their reach to good use.")},
-      {"x", market->x},
-      {"z", market->z},
-      {"dist", market->distance},
-      {"in_reach", market->in_reach},
-      {"gold", market->gold},
-      {"offers", stock}};
+  // A Punic street has a different face behind every counter.
+  struct Keeper {
+    QString name;
+    QString greeting;
+  };
+  const std::array<Keeper, 5> punic = {{
+      {EquipmentText::tr("Hanno the outfitter"),
+       EquipmentText::tr("The last ship from Iberia brought these blades. Feel "
+                         "the weight at the tip.")},
+      {EquipmentText::tr("Sapanibal the bowyer"),
+       EquipmentText::tr("Horn, sinew and a year of patience. Draw it before you "
+                         "haggle.")},
+      {EquipmentText::tr("Gisco the cutler"),
+       EquipmentText::tr("Ground this morning, general. Mind your thumb.")},
+      {EquipmentText::tr("Arishat the spear-seller"),
+       EquipmentText::tr("Straight ash and Iberian iron. Throw one and you will "
+                         "buy three.")},
+      {EquipmentText::tr("Bomilcar the trader"),
+       EquipmentText::tr("Everything the harbour lands crosses my table first.")},
+  }};
+  const Keeper keeper =
+      market->carthaginian
+          ? punic[market->keeper % punic.size()]
+          : Keeper{EquipmentText::tr("Lucius the armourer"),
+                   EquipmentText::tr("Try the balance, commander. The Gauls put "
+                                     "their reach to good use.")};
+  return {{"name", keeper.name},
+          {"greeting", keeper.greeting},
+          {"x", market->x},
+          {"z", market->z},
+          {"dist", market->distance},
+          {"in_reach", market->in_reach},
+          {"gold", market->gold},
+          {"offers", stock}};
 }
 
 auto empty_slot(const QString& slot, const QString& label, bool usable) -> QVariantMap {
@@ -704,7 +754,11 @@ auto build_commander_equipment_status(const CommanderEquipmentStatusInput& input
   if (const auto* transform =
           world.try_get<Engine::Core::TransformComponent>(input.commander_id)) {
     const QVector3D here(
-        transform->position.x, transform->position.y, transform->position.z);
+        transform->position.x,
+        Game::Commander::feet_height(
+            world.try_get<Engine::Core::CommanderComponent>(input.commander_id),
+            *transform),
+        transform->position.z);
     if (const auto* drop =
             loot->nearest_drop(here, catalog.pickup_radius() * 3.0F, owner)) {
       if (const auto* weapon = catalog.find(drop->item)) {

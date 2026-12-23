@@ -282,7 +282,7 @@
         "ranged_damage": 5,
         "ranged_cooldown": 1.6,
         "melee_range": 2.0,
-        "melee_damage": 34,
+        "melee_damage": 27,
         "melee_cooldown": 0.63,
         "can_ranged": false,
         "can_melee": true
@@ -345,7 +345,10 @@
       },
       "visuals": {
         "renderer_id": "troops/carthage/philosopher"
-      }
+      },
+      "abilities": [
+        "thunderbolt"
+      ]
     },
     {
       "id": "horse_archer",
@@ -400,7 +403,7 @@
         "ranged_damage": 5,
         "ranged_cooldown": 2.0,
         "melee_range": 3.0,
-        "melee_damage": 35,
+        "melee_damage": 28,
         "melee_cooldown": 0.79,
         "can_ranged": false,
         "can_melee": true

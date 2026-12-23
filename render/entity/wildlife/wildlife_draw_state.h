@@ -14,6 +14,7 @@ namespace Render::GL::Wildlife {
 struct DrawState {
   float speed_ratio{0.0F};
   float distance{0.0F};
+  float heading{0.0F};
   float time{0.0F};
   float alarm{0.0F};
   bool grazing{false};
@@ -36,7 +37,15 @@ struct DrawState {
 enum class GaitTier : std::uint8_t {
   Stand = 0,
   Walk = 1,
-  Run = 2
+  Trot = 2,
+  Run = 3
+};
+
+// Shares of top speed above which each gait takes over.
+struct GaitThresholds {
+  float walk{0.02F};
+  float trot{0.30F};
+  float run{0.55F};
 };
 
 struct ClipTransition {
@@ -52,16 +61,20 @@ struct ClipTransition {
 
 [[nodiscard]] auto resolve_gait_tier(const DrawState& state,
                                      float ratio,
-                                     float walk_threshold,
-                                     float run_threshold) -> GaitTier;
+                                     const GaitThresholds& thresholds) -> GaitTier;
+
+// How hard an animal is leaning into a turn, in degrees of roll.
+[[nodiscard]] auto turn_lean(const DrawState& state) -> float;
 
 [[nodiscard]] auto grazing_latched(const DrawState& state, bool moving) -> bool;
 
 [[nodiscard]] auto gait_phase(const DrawState& state, float advance) -> float;
 
-[[nodiscard]] auto ambient_phase(const DrawState& state, float period_seconds) -> float;
-
-[[nodiscard]] auto action_phase(const DrawState& state, float raw) -> float;
+// Phase of a clip that loops on the spot. It starts from the top whenever the animal
+// settles into a different one.
+[[nodiscard]] auto ambient_phase(const DrawState& state,
+                                 Render::Creature::AnimationStateId clip,
+                                 float period_seconds) -> float;
 
 [[nodiscard]] auto resolve_clip_transition(const DrawState& state,
                                            Render::Creature::AnimationStateId incoming,

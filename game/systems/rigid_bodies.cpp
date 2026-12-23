@@ -4,6 +4,7 @@
 #include <cmath>
 #include <numbers>
 
+#include "animation/death_pose_manifest.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/systems/render_effects_frame.h"
@@ -82,6 +83,60 @@ auto entry_fraction(const RigidBodyBox& box,
   return std::clamp(t_enter, 0.0F, 1.0F);
 }
 
+auto standing_body_box(Engine::Core::EntityID id,
+                       const Game::Units::RigidBodyShape& shape,
+                       const Engine::Core::TransformComponent& transform,
+                       float scale) -> RigidBodyBox {
+  float const yaw = transform.rotation.y * (std::numbers::pi_v<float> / 180.0F);
+  float const cosine = std::cos(yaw);
+  float const sine = std::sin(yaw);
+  return {.id = id,
+          .x = transform.position.x + (sine * shape.center_ahead * scale),
+          .z = transform.position.z + (cosine * shape.center_ahead * scale),
+          .cosine = cosine,
+          .sine = -sine,
+          .half_x = shape.half_width * scale,
+          .half_z = shape.half_length * scale,
+          .top_y = transform.position.y + (shape.height * scale)};
+}
+
+// An elephant's carcass, from the moment it tips until it starts to sink. The box
+// grows as the body comes down, so a man beneath it is shoved clear.
+auto fallen_body_box(const Engine::Core::World& world,
+                     Engine::Core::EntityID id) -> std::optional<RigidBodyBox> {
+  using Engine::Core::DeathSequenceState;
+  auto const* death = world.try_get<Engine::Core::DeathAnimationComponent>(id);
+  auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
+  auto const* transform = world.try_get<Engine::Core::TransformComponent>(id);
+  if (death == nullptr || unit == nullptr || transform == nullptr ||
+      death->state == DeathSequenceState::Sinking) {
+    return std::nullopt;
+  }
+  auto const shape = Game::Units::fallen_body_shape(unit->spawn_type);
+  float const down =
+      death->state == DeathSequenceState::Dying
+          ? Animation::elephant_collapse_share(death->state_time /
+                                               std::max(0.01F, death->state_duration))
+          : 1.0F;
+  if (!shape.has_value() || down <= 0.0F) {
+    return std::nullopt;
+  }
+  float const yaw = transform->rotation.y * (std::numbers::pi_v<float> / 180.0F);
+  float const cosine = std::cos(yaw);
+  float const sine = std::sin(yaw);
+  float const scale = transform->scale.x;
+  float const ahead = shape->ahead * scale;
+  float const aside = shape->aside * scale;
+  return RigidBodyBox{.id = id,
+                      .x = transform->position.x + (sine * ahead) + (cosine * aside),
+                      .z = transform->position.z + (cosine * ahead) - (sine * aside),
+                      .cosine = cosine,
+                      .sine = -sine,
+                      .half_x = shape->half_width * scale * down,
+                      .half_z = shape->half_length * scale * down,
+                      .top_y = transform->position.y + (shape->height * scale)};
+}
+
 // The boulders stacked over a ramp, as they are drawn: up to three abreast and
 // the rest on top of them. Gone once they have been sent down.
 auto boulder_stack_box(const RockfallCacheView& stack) -> RigidBodyBox {
@@ -131,17 +186,7 @@ auto rigid_bodies_near(const Engine::Core::World* world,
         if (!shape.has_value() || transform == nullptr) {
           return;
         }
-        float const yaw = transform->rotation.y * (std::numbers::pi_v<float> / 180.0F);
-        float const cosine = std::cos(yaw);
-        float const sine = std::sin(yaw);
-        boxes.push_back({.id = entry.id,
-                         .x = transform->position.x + sine * shape->center_ahead,
-                         .z = transform->position.z + cosine * shape->center_ahead,
-                         .cosine = cosine,
-                         .sine = -sine,
-                         .half_x = shape->half_width,
-                         .half_z = shape->half_length,
-                         .top_y = transform->position.y + shape->height});
+        boxes.push_back(standing_body_box(entry.id, *shape, *transform, 1.0F));
       });
   return boxes;
 }
@@ -158,6 +203,32 @@ auto solid_bodies_near(const Engine::Core::World* world,
   QVector3D const center = (start + end) * 0.5F;
   float const reach = std::hypot(end.x() - start.x(), end.z() - start.z()) * 0.5F +
                       k_query_padding + radius;
+  world->spatial_index().for_each_in_radius(
+      center.x(),
+      center.z(),
+      reach,
+      [&](const Engine::Core::WorldSpatialIndex::Entry& entry) {
+        if (entry.id == ignore) {
+          return;
+        }
+        if (entry.health > 0) {
+          auto const* unit = world->try_get<Engine::Core::UnitComponent>(entry.id);
+          auto const* transform =
+              world->try_get<Engine::Core::TransformComponent>(entry.id);
+          if (unit == nullptr || transform == nullptr ||
+              !is_live_body(*world, entry.id, *unit)) {
+            return;
+          }
+          if (auto const engine = Game::Units::engine_body_shape(unit->spawn_type)) {
+            boxes.push_back(
+                standing_body_box(entry.id, *engine, *transform, transform->scale.x));
+          }
+          return;
+        }
+        if (auto const carcass = fallen_body_box(*world, entry.id)) {
+          boxes.push_back(*carcass);
+        }
+      });
   for (auto const& stack : world->render_effects_frame().rockfall_caches) {
     if (std::hypot(stack.position.x() - center.x(), stack.position.z() - center.z()) <=
         reach) {

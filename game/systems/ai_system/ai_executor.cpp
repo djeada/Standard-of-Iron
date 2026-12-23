@@ -24,7 +24,15 @@ void AIExecutor::run(const AISnapshot& snapshot,
     bool const should_exec = behavior.should_execute(snapshot, context);
 
     if (should_exec) {
+      const std::size_t before = out_commands.size();
       behavior.execute(snapshot, context, delta_time, out_commands);
+      const BehaviorPriority priority = behavior.get_priority();
+      for (std::size_t idx = before; idx < out_commands.size(); ++idx) {
+        if (out_commands[idx].owner == BehaviorPriority::Normal &&
+            priority != BehaviorPriority::Normal) {
+          out_commands[idx].owner = priority;
+        }
+      }
 
       if (!behavior.can_run_concurrently()) {
         exclusive_behavior_executed = true;

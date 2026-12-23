@@ -4,8 +4,10 @@
 
 #include <utility>
 
+#include "../../economy/construction_cost_catalog.h"
 #include "../../nation_registry.h"
 #include "../ai_base_manager.h"
+#include "../ai_doctrine_catalog.h"
 #include "../ai_doctrine_rules.h"
 #include "../ai_settlement_frame.h"
 #include "builder_affordability.h"
@@ -26,9 +28,14 @@ constexpr float k_cut_off_slot_embargo_seconds = 90.0F;
 constexpr float k_obstructed_slot_embargo_seconds = 30.0F;
 
 auto desired_work_parties(const AIContext& context) -> int {
-  (void)context;
+  return std::clamp(context.macro_targets.builder_count, 3, 6);
+}
 
-  return 4;
+auto parallel_wall_crews_for(const AIContext& context) -> int {
+  if (const auto* doctrine = context.strategy_config.doctrine; doctrine != nullptr) {
+    return std::clamp(doctrine->settlement.parallel_wall_crews, 1, 4);
+  }
+  return context.strategy_config.strategy == AIStrategy::Defensive ? 3 : 2;
 }
 
 } // namespace
@@ -199,8 +206,7 @@ auto BuilderBehavior::run_construction_cycle(const AISnapshot& snapshot,
   }
 
   bool wanted_a_builder = false;
-  if (site.building != nullptr && site.resolved && site.plan_slot >= 0 &&
-      is_fortification_or_tower(site.building)) {
+  if (site.building != nullptr && site.resolved && site.plan_slot >= 0) {
     const ClearingOutcome outcome = clear_node_in_the_way(snapshot,
                                                           m_stalls.sour_nodes(),
                                                           pool,
@@ -228,7 +234,70 @@ auto BuilderBehavior::run_construction_cycle(const AISnapshot& snapshot,
   order_repairs(snapshot, pool, 1, out_commands);
 
   if (site.building != nullptr && site.resolved) {
-    wanted_a_builder = !issue_construction(snapshot, context, pool, site, out_commands);
+    const bool issued = issue_construction(snapshot, context, pool, site, out_commands);
+    wanted_a_builder = !issued;
+
+    // Dispatch parallel wall crews along the growing curtain when we have free
+    // builders and wood so fortresses (like Fabius's double castrum) rise
+    // briskly on both arms instead of crawling at 1 link every 3 seconds.
+    const int max_crews = parallel_wall_crews_for(context);
+    if (issued && site.plan_slot >= 0 && is_fortification(site.building) &&
+        max_crews > 1 && context.has_base_anchor && town.town_plan != nullptr) {
+      ResourceAmounts remaining_stock = snapshot.resources;
+      const auto first_cost = construction_cost_info(site.building).resource_costs;
+      for (const auto type : k_all_resource_types) {
+        remaining_stock.set(type, remaining_stock.get(type) - first_cost.get(type));
+      }
+      auto blocked = m_ledger.blocked_plan_slots_at(snapshot.game_time);
+      blocked.push_back(site.plan_slot);
+
+      const auto can_pay_extra = [&snapshot, &remaining_stock](const char* building) {
+        if (!snapshot.has_resource_snapshot) {
+          return true;
+        }
+        const auto cost = construction_cost_info(building).resource_costs;
+        for (const auto type : k_all_resource_types) {
+          if (remaining_stock.get(type) < cost.get(type)) {
+            return false;
+          }
+        }
+        return true;
+      };
+
+      for (int crew = 1; crew < max_crews; ++crew) {
+        PlanStepChoice next_link;
+        if (!authored_fortification_step(
+                context, snapshot, town, blocked, can_pay_extra, next_link)) {
+          break;
+        }
+        if (!is_fortification(next_link.building)) {
+          blocked.push_back(next_link.slot);
+          continue;
+        }
+        PendingSite extra;
+        extra.building = next_link.building;
+        extra.x = context.base_pos_x + next_link.offset.x();
+        extra.z = context.base_pos_z + next_link.offset.z();
+        extra.rotation_y = next_link.rotation_y;
+        extra.plan_slot = next_link.slot;
+        extra.resolved = true;
+        float reach_x = extra.x;
+        float reach_z = extra.z;
+        clamp_to_map_bounds(snapshot, reach_x, reach_z);
+        if (!site_is_workable(snapshot, m_ledger, extra.building, reach_x, reach_z)) {
+          blocked.push_back(extra.plan_slot);
+          continue;
+        }
+        if (!issue_construction(snapshot, context, pool, extra, out_commands)) {
+          break;
+        }
+        blocked.push_back(extra.plan_slot);
+        const auto cost = construction_cost_info(extra.building).resource_costs;
+        for (const auto type : k_all_resource_types) {
+          remaining_stock.set(type, remaining_stock.get(type) - cost.get(type));
+        }
+      }
+    }
   }
   return wanted_a_builder;
 }

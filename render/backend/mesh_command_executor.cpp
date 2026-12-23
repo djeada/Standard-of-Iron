@@ -267,7 +267,7 @@ auto Backend::collect_static_batch_shadow(const StaticBuildingBatch& batch,
     for (std::uint32_t index = draw.first; index < draw.first + draw.count; ++index) {
       const StaticBatchBounds& bounds = batch.bounds()[index];
 
-      if (batch.instances()[index].state[2] <= 0.0F &&
+      if (!batch.instances()[index].is_ghost() &&
           bounds.radius >= cull.min_caster_radius &&
           cull.accepts(bounds.center, bounds.radius)) {
         // A building nobody can see still shades the street beside it. It is

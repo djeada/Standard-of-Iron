@@ -252,13 +252,14 @@ Item {
 
     onOpenChanged: {
         if (open) {
+            // The prompt at a stall offers its merchant, so that is what opens.
+            tab = market.in_reach === true ? tabCount - 1 : 0;
             if (hands.length || bag.length)
                 selectedKey = first_selection();
             Qt.callLater(reveal_selection);
         } else {
             pendingOrder = null;
             feedback = "";
-            tab = 0;
         }
     }
     function refresh_models() {

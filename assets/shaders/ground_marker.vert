@@ -111,6 +111,9 @@ void main() {
       }
     }
 
+    // A widened band can reach past the middle of a small ring. Stop the row at
+    // the centre together with its coordinate, or the pattern would stretch.
+    radial = max(radial, 1.0 - outer_radius / band_thickness);
     float world_radius = max(outer_radius + (radial - 1.0) * band_thickness, 0.0);
     world_xz = center.xz + dir * world_radius;
 

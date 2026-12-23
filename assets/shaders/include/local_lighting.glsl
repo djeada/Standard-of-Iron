@@ -37,6 +37,18 @@ float soi_local_falloff(float distance_to_light, float radius) {
   return window / (1.0 + normalized * normalized);
 }
 
+// Overlapping flames grow brighter up to a ceiling but keep the colour of fire.
+vec3 soi_local_soft_ceiling(vec3 light) {
+  const float knee = 0.70;
+  const float headroom = 0.45;
+  float peak = max(light.r, max(light.g, light.b));
+  if (peak <= knee) {
+    return light;
+  }
+  float held = knee + headroom * (1.0 - exp((knee - peak) / headroom));
+  return light * (held / peak);
+}
+
 vec3 local_lighting(vec3 world_position, vec3 normal) {
   vec3 result = vec3(0.0);
   int count = clamp(int(u_local_light_meta.x + 0.5), 0, SOI_LOCAL_LIGHT_BUDGET);
@@ -63,7 +75,7 @@ vec3 local_lighting(vec3 world_position, vec3 normal) {
     result += u_local_color_intensity[i].rgb *
               (u_local_color_intensity[i].w * falloff * diffuse);
   }
-  return result * SOI_LOCAL_LIGHT_GAIN;
+  return soi_local_soft_ceiling(result) * SOI_LOCAL_LIGHT_GAIN;
 }
 
 vec3 local_lighting_specular(vec3 world_position,

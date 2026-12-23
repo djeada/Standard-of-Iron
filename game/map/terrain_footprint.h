@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "hill_shape.h"
+#include "terrain_noise.h"
 
 namespace Game::Map {
 
@@ -74,24 +75,6 @@ struct MountainFootprintInput {
   float tile_size = 1.0F;
 };
 
-inline auto footprint_hash_coords(int x, int z, std::uint32_t seed) -> std::uint32_t {
-  std::uint32_t const ux = static_cast<std::uint32_t>(x) * 73856093U;
-  std::uint32_t const uz = static_cast<std::uint32_t>(z) * 19349663U;
-  std::uint32_t const s = seed * 83492791U + 0x9e3779b9U;
-  return ux ^ uz ^ s;
-}
-
-inline auto footprint_hash_to_float01(std::uint32_t hash) -> float {
-  hash ^= hash >> 17;
-  hash *= 0xed5ad4bbU;
-  hash ^= hash >> 11;
-  hash *= 0xac4c1b51U;
-  hash ^= hash >> 15;
-  hash *= 0x31848babU;
-  hash ^= hash >> 14;
-  return static_cast<float>(hash & 0x00FFFFFFU) / static_cast<float>(0x01000000);
-}
-
 [[nodiscard]] inline auto is_campaign_landform_scale(int grid_width,
                                                      int grid_height) -> bool {
   return std::max(grid_width, grid_height) >= k_campaign_landform_grid_threshold;
@@ -128,7 +111,7 @@ hill_footprint_cells(const HillFootprintInput& input) -> FootprintCells {
   if (input.campaign_scale && !input.shaped &&
       hill_radius_is_authoritative(full_width, full_depth, input.radius)) {
     width_cells *= k_campaign_hill_width_scale;
-    footprint.rotation_deg += footprint_hash_to_float01(footprint_hash_coords(
+    footprint.rotation_deg += hash_to_unit_float(hash_noise_coords(
                                   static_cast<int>(std::lround(input.grid_center_x)),
                                   static_cast<int>(std::lround(input.grid_center_z)),
                                   k_hill_rotation_seed)) *

@@ -81,6 +81,7 @@ void Backend::execute_effects_commands(const PreparedBatch& prepared,
     case EffectBatchCmd::Kind::MetalSpark:
     case EffectBatchCmd::Kind::HearthSmoke:
     case EffectBatchCmd::Kind::WeaponArc:
+    case EffectBatchCmd::Kind::Lightning:
       if (m_combat_dust_pipeline != nullptr) {
         m_combat_dust_pipeline->draw_dust_effects(prepared, context);
       }

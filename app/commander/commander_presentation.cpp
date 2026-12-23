@@ -231,6 +231,7 @@ auto build_camera_inputs(Engine::Core::World& world,
   inputs.dodge_direction = feed.dodge_direction;
   inputs.commander_position = QVector3D(pose.position.x, pose.feet, pose.position.z);
   inputs.lock_target_position = feed.lock_target_position;
+  inputs.finishing_blow = feed.finishing_blow;
   if (!feed.lock_target_position.has_value()) {
     inputs.soft_focus_position =
         soft_focus_position(world, framing.nearest_pressing_id);

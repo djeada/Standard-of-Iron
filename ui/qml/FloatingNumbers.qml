@@ -231,7 +231,9 @@ Item {
 
             width: label.implicitWidth + 20
             height: label.implicitHeight + 6
-            visible: projection !== null
+            // A blow struck out of sight is not pinned to the edge of the view.
+            readonly property bool inView: projection !== null && projection.x > -width && projection.x < root.width + width && projection.y > -height && projection.y < root.height + height
+            visible: inView
             x: root.view_x((projection !== null ? projection.x : 0) - width / 2 + drift * progress, width)
             y: root.view_y((projection !== null ? root.projector.clamped_y(projection.y, height) : 0) - 22 - stackOffset - rise * progress, height)
             opacity: progress < 0.62 ? 1.0 : Math.max(0.0, 1.0 - ((progress - 0.62) / 0.38))

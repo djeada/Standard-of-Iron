@@ -8,6 +8,7 @@ namespace Game::Systems::AI {
 
 namespace {
 constexpr float k_attack_initiation_aggression_threshold = 0.70F;
+constexpr float k_wave_launch_aggression_threshold = 0.40F;
 constexpr float k_local_threat_memory_duration = 6.0F;
 } // namespace
 
@@ -18,6 +19,16 @@ auto holds_garrison(const AIStrategyConfig& strategy) -> bool {
 auto can_initiate_attack(const AIStrategyConfig& strategy) -> bool {
   return !holds_garrison(strategy) &&
          strategy.aggression_modifier >= k_attack_initiation_aggression_threshold;
+}
+
+auto can_launch_wave(const AIStrategyConfig& strategy) -> bool {
+  if (strategy.strategy == AIStrategy::SepulcherDefense) {
+    return false;
+  }
+  if (holds_garrison(strategy) && strategy.doctrine == nullptr) {
+    return false;
+  }
+  return strategy.aggression_modifier >= k_wave_launch_aggression_threshold;
 }
 
 auto is_no_economy_nation(const AIContext& ctx) -> bool {

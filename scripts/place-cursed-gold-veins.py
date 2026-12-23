@@ -23,6 +23,8 @@ import math
 import sys
 from pathlib import Path
 
+import canonical_json
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from map_water_geometry import river_points
@@ -168,9 +170,7 @@ REJECT_RADIUS = 9.0
 
 
 def place(path, dry_run, rejects):
-    text = path.read_text()
-    d = json.loads(text)
-    indent = 4 if text.startswith("{\n    ") else 2
+    d = json.loads(path.read_text())
     w, h = d["grid"]["width"], d["grid"]["height"]
     props = [p for p in d.get("world_props", []) if p["type"] != "cursed_gold_vein"]
     d["world_props"] = props
@@ -225,7 +225,7 @@ def place(path, dry_run, rejects):
 
     print(f"{path.name}: {len(chosen)}/{want} veins at {chosen}")
     if not dry_run:
-        path.write_text(json.dumps(d, indent=indent, ensure_ascii=False) + "\n")
+        path.write_text(canonical_json.dumps(d))
     return len(chosen) == want
 
 

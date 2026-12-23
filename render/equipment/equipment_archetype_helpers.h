@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <initializer_list>
 #include <string>
 
 #include "render/cache/static_attachment_spec.h"
@@ -58,6 +59,14 @@ inline void fill_sequential_role_remap(Render::Creature::StaticAttachmentSpec& s
                                        std::uint8_t count) {
   for (std::uint8_t i = 0; i < count; ++i) {
     spec.palette_role_remap[i] = static_cast<std::uint8_t>(base_role_byte + i);
+  }
+}
+
+// Marks the slots that are worked metal, whatever colour they are painted.
+inline void polish_metal_slots(Render::Creature::StaticAttachmentSpec& spec,
+                               std::initializer_list<std::uint8_t> metal_slots) {
+  for (std::uint8_t const slot : metal_slots) {
+    spec.palette_role_remap[slot] |= Render::Creature::k_role_polished_metal_flag;
   }
 }
 

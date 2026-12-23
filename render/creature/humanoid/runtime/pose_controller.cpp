@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "render/creature/humanoid/runtime/pose_controller_internal.h"
+#include "render/creature/humanoid/runtime/skeleton_evaluator.h"
 
 namespace Render::GL {
 
@@ -686,8 +687,16 @@ void HumanoidPoseController::place_spear_grip(const QVector3D& right_hand,
       std::abs(offhand_along),
       offhand_along < 0.0F ? Animation::Rig::IssueWeapon::spear_butt_behind_grip - 0.02F
                            : 1.05F);
-  float const closest = std::min(spacing, 0.16F);
-  m_pose.shoulder_l += QVector3D(0.075F, 0.0F, 0.055F);
+  float const closest = std::min(spacing, offhand_along < 0.0F ? 0.20F : 0.16F);
+  // Lead with the supporting shoulder by turning the rib cage. Fit both
+  // hands to the shaft only once the arm roots are on the turned chest.
+  float const drive =
+      std::clamp((m_pose.shoulder_r.z() - m_pose.shoulder_l.z()) / 0.16F, 0.0F, 1.0F);
+  float const stance_twist = offhand_along < 0.0F ? -0.63F : -0.50F + 0.25F * drive;
+  for (auto* shoulder : {&m_pose.shoulder_l, &m_pose.shoulder_r}) {
+    *shoulder = rotate_about_spine(*shoulder, m_pose.neck_base, stance_twist);
+  }
+  Render::Humanoid::constrain_shoulders(m_pose);
   QVector3D const palm = spear_palm_offset(m_pose);
 
   QVector3D const grip = reachable_grip(

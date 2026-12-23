@@ -100,7 +100,11 @@ auto group_json(const GroupSample& group) -> QJsonObject {
   result.insert(QStringLiteral("width"), rounded(frontage.width, 1e3));
   result.insert(QStringLiteral("depth"), rounded(frontage.depth, 1e3));
   QJsonArray units;
+  int health = 0;
+  int max_health = 0;
   for (const UnitSample& unit : group.units) {
+    health += std::max(unit.health, 0);
+    max_health += unit.max_health;
     units.append(QJsonArray{static_cast<double>(unit.id),
                             rounded(unit.position.x(), 1e3),
                             rounded(unit.position.y(), 1e3),
@@ -108,6 +112,8 @@ auto group_json(const GroupSample& group) -> QJsonObject {
                             rounded(unit.yaw_degrees, 1e2)});
   }
   result.insert(QStringLiteral("units"), units);
+  result.insert(QStringLiteral("hp"), health);
+  result.insert(QStringLiteral("max_hp"), max_health);
   return result;
 }
 

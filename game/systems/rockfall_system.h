@@ -188,6 +188,7 @@ private:
   float m_half_extent_x = 0.0F;
   float m_half_extent_z = 0.0F;
   int m_total_strikes = 0;
+  bool m_claiming_opening_positions = true;
   std::uint32_t m_release_sequence = 0;
 };
 

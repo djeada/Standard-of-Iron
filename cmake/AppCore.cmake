@@ -73,7 +73,9 @@ add_library(
     app/commander/commander_battle_orders.cpp
     app/commander/commander_presentation.cpp
     app/commander/commander_bearings.cpp
+    app/commander/champion_foe.cpp
     app/commander/commander_finale.cpp
+    app/commander/commander_finishing_blow.cpp
     app/commander/commander_equipment_status.cpp
     app/commander/commander_status_builder.cpp
     app/commander/rts_camera_bookmark.cpp

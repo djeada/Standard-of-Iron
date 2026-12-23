@@ -5,12 +5,30 @@
 #include <string>
 #include <string_view>
 
+#include "game/systems/building_collision_registry.h"
 #include "game/systems/nation_id.h"
 #include "render/entity/building_state.h"
 #include "render/entity/registry.h"
 #include "render/frame/render_archetype.h"
 
+namespace Engine::Core {
+class TransformComponent;
+class UnitComponent;
+} // namespace Engine::Core
+
 namespace Render::GL {
+
+// The visible wall footprint and roof profile in the same world frame.
+struct BuildingSurface {
+  Game::Systems::BuildingFootprint lot;
+  Game::Systems::BuildingBodyBox body;
+
+  [[nodiscard]] auto roof_height(float x, float z) const -> float;
+};
+
+auto lot_surface(const Engine::Core::UnitComponent& unit,
+                 const Engine::Core::TransformComponent& transform,
+                 const Engine::Core::BuildingComponent* building) -> BuildingSurface;
 
 struct BuildingSelectionStyle {
   float scale_x{1.5F};

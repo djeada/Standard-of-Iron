@@ -45,6 +45,20 @@ is_wall_tower_building_type(const std::string& building_type) -> bool {
   return building_type == "defense_tower";
 }
 
+// A block standing on a roof or before it, such as a donjon or a gatehouse,
+// in the building's own frame.
+struct BuildingRoofCrown {
+  float x{0.0F};
+  float z{0.0F};
+  float half_x{0.0F};
+  float half_z{0.0F};
+  float top{0.0F};
+  // A gable over the block: how far its ridge stands above `top`, and
+  // whether that ridge runs along the block's z.
+  float rise{0.0F};
+  bool ridge_along_z{false};
+};
+
 // Height above the foundation and pitch in the building's own frame.
 // A zero eave leaves the body solid at every height.
 struct BuildingRoof {
@@ -54,6 +68,25 @@ struct BuildingRoof {
   float half_run{0.0F};
   bool ridge_along_z{false};
   bool dock{false};
+  // A lower roof in front of the run, such as the gallery before a hall, or
+  // behind it when the building's front is its low side.
+  float apron{0.0F};
+  bool apron_low{false};
+  // A ring this wide around the edge of the top stands this much higher, as
+  // a parapet does, or lower, as the ledge of a podium does.
+  float rim{0.0F};
+  float parapet{0.0F};
+  std::array<BuildingRoofCrown, 4> crowns{};
+  // A walk under the front of the roof, open between its columns: how far
+  // back it reaches from the front of the body, and the floor a man has there.
+  float arcade{0.0F};
+  float arcade_floor{0.0F};
+  // The underside of whatever is built over the walk. An upper storey
+  // starts here, well below the roof.
+  float arcade_ceiling{0.0F};
+  // A temple's porch: the walk is at the low end of the body's x, before
+  // its doors, instead of along the front of the run.
+  bool porch{false};
 };
 
 struct BuildingFootprint {
@@ -312,6 +345,15 @@ public:
 
   static auto axis_aligned_size(BuildingSize size,
                                 float facing_degrees) -> BuildingSize;
+
+  // The body and roof of a building of this kind, described without
+  // registering it, for callers that only know what is drawn.
+  static auto describe_building(
+      const std::string& building_type,
+      float center_x,
+      float center_z,
+      float facing_degrees,
+      const Engine::Core::BuildingComponent* building = nullptr) -> BuildingFootprint;
 
   static auto rotate_body_offset(BuildingBody body,
                                  float facing_degrees) -> BuildingBody;

@@ -17,6 +17,7 @@
 #include "game/units/building_body.h"
 #include "game/units/building_spawn_setup.h"
 #include "render/entity/building_archetype_catalog.h"
+#include "render/entity/building_drawn_reach.h"
 #include "render/entity/home_renderer_common.h"
 #include "render/entity/registry.h"
 #include "render/frame/submitter.h"
@@ -47,14 +48,14 @@ struct PlanarBounds {
 class BoundsSubmitter final : public Render::GL::ISubmitter {
 public:
   PlanarBounds bounds;
+  QVector3D scale{1.0F, 1.0F, 1.0F};
+  float reach_squared{0.0F};
   bool skip_yard{false};
   static constexpr float k_knee_height = 0.32F;
   static constexpr float k_plinth_reach = 1.19F;
 
-  static auto outside_structure(const std::vector<QVector3D>& points) -> bool {
-    return std::any_of(points.begin(), points.end(), [](const QVector3D& p) {
-      return std::abs(p.x()) > k_plinth_reach || std::abs(p.z()) > k_plinth_reach;
-    });
+  static auto outside_structure(const QVector3D& point) -> bool {
+    return std::abs(point.x()) > k_plinth_reach || std::abs(point.z()) > k_plinth_reach;
   }
 
   void mesh(Render::GL::Mesh* mesh,
@@ -66,21 +67,26 @@ public:
     if (mesh == nullptr) {
       return;
     }
-    std::vector<QVector3D> points;
-    points.reserve(mesh->get_vertices().size());
+    // Commit the mesh only after we know whether it belongs to the yard.
+    auto next_bounds = bounds;
+    float max_squared = reach_squared;
     float top = std::numeric_limits<float>::lowest();
+    bool outside = false;
     for (const auto& vertex : mesh->get_vertices()) {
-      points.push_back(model.map(
-          QVector3D(vertex.position[0], vertex.position[1], vertex.position[2])));
-      top = std::max(top, points.back().y());
+      const auto point = model.map(
+          QVector3D(vertex.position[0], vertex.position[1], vertex.position[2]));
+      if (skip_yard) {
+        top = std::max(top, point.y());
+        outside = outside || outside_structure(point);
+      }
+      next_bounds.include(point);
+      max_squared = std::max(max_squared, (point * scale).lengthSquared());
     }
-
-    if (skip_yard && top < k_knee_height && outside_structure(points)) {
+    if (skip_yard && top < k_knee_height && outside) {
       return;
     }
-    for (const auto& point : points) {
-      bounds.include(point);
-    }
+    bounds = next_bounds;
+    reach_squared = max_squared;
   }
 
   void cylinder(const QVector3D& from,
@@ -89,7 +95,7 @@ public:
                 const QVector3D&,
                 float) override {
     if (skip_yard && std::max(from.y(), to.y()) < k_knee_height &&
-        outside_structure({from, to})) {
+        (outside_structure(from) || outside_structure(to))) {
       return;
     }
     bounds.include(from);
@@ -125,6 +131,16 @@ protected:
                              const std::string& renderer_key,
                              std::uint32_t entity_id = 1,
                              QVector3D placed_at = {}) -> PlanarBounds {
+    BoundsSubmitter submitter;
+    submitter.skip_yard = renderer_key == "home";
+    return measure(submitter, nation, renderer_key, entity_id, placed_at);
+  }
+
+  [[nodiscard]] auto measure(BoundsSubmitter& submitter,
+                             const std::string& nation,
+                             const std::string& renderer_key,
+                             std::uint32_t entity_id,
+                             QVector3D placed_at) -> PlanarBounds {
     Render::GL::RenderFunc const func =
         registry.get("troops/" + nation + "/" + renderer_key);
     if (!func) {
@@ -150,8 +166,6 @@ protected:
     ctx.resources = nullptr;
     ctx.model = QMatrix4x4{};
 
-    BoundsSubmitter submitter;
-    submitter.skip_yard = renderer_key == "home";
     func(ctx, submitter);
     return to_world_metres(submitter.bounds, renderer_key);
   }
@@ -221,6 +235,50 @@ TEST_F(BuildingBodyFootprintTest, RegisteredBodyCoversTheDrawnBuilding) {
       EXPECT_NEAR(body.offset_z, drawn.center_z(), 0.20F)
           << nation << "/" << entry.collision_type
           << ": the collider is not centred on the building that is drawn";
+    }
+  }
+}
+
+TEST_F(BuildingBodyFootprintTest, NoBuildingIsDrawnPastTheSphereThatCullsIt) {
+  using Game::Units::SpawnType;
+  struct Drawn {
+    SpawnType type;
+    const char* renderer_key;
+  };
+  constexpr std::array<Drawn, 15> k_drawn{
+      {{SpawnType::Home, "home"},
+       {SpawnType::Home, "home_tenement"},
+       {SpawnType::Marketplace, "marketplace"},
+       {SpawnType::Marketplace, "marketplace_portico"},
+       {SpawnType::Marketplace, "marketplace_basilica"},
+       {SpawnType::Marketplace, "marketplace_dock"},
+       {SpawnType::Marketplace, "marketplace_stalls"},
+       {SpawnType::Marketplace, "marketplace_fountain"},
+       {SpawnType::Temple, "temple"},
+       {SpawnType::Farm, "farm"},
+       {SpawnType::DefenseTower, "defense_tower"},
+       {SpawnType::WallSegment, "wall_segment"},
+       {SpawnType::WallGate, "wall_gate"},
+       {SpawnType::ElephantStables, "elephant_stables"},
+       {SpawnType::MercenaryCamp, "mercenary_camp"}}};
+  for (const char* nation : {"roman", "carthage"}) {
+    for (const Drawn& drawn : k_drawn) {
+      BoundsSubmitter submitter;
+      submitter.scale = Game::Units::building_transform_scale(
+          Game::Units::spawn_type_name(drawn.type));
+      for (std::uint32_t lot = 1; lot <= 40; ++lot) {
+        (void)measure(
+            submitter,
+            nation,
+            drawn.renderer_key,
+            lot,
+            QVector3D(5.5F * static_cast<float>(lot), 0.0F, static_cast<float>(lot)));
+      }
+      const float reach = std::sqrt(submitter.reach_squared);
+      ASSERT_GT(reach, 0.0F) << nation << " " << drawn.renderer_key;
+      EXPECT_LE(reach, Render::GL::building_drawn_reach(drawn.type))
+          << nation << " " << drawn.renderer_key
+          << ": its far edge would vanish while still on screen";
     }
   }
 }

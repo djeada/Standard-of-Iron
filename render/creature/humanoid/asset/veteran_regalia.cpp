@@ -64,83 +64,87 @@ void stud(GL::RenderArchetypeBuilder& builder,
 }
 
 void roman_crest(Regalia& gear, GL::RenderArchetypeBuilder& crest) {
-  // The transverse crest is readable head-on. The base follows the dome
-  // of the helmet and the horsehair flares out to either side.
+  // Compact bronze crest box hugging the helmet crown, topped by an arched
+  // transverse horsehair fan (crista transversa) with fine bristle ridging.
   auto fan = [](float u, float v) {
-    return QVector3D(u * (0.155F + 0.195F * v),
-                     0.18F + 0.38F * v - (0.072F + 0.061F * v) * u * u +
-                         0.009F * v * std::cos(12.0F * k_pi * u),
-                     -0.07F * v * v + 0.005F * std::cos(12.0F * k_pi * u));
+    float const arch = 1.0F - 0.34F * u * u;
+    return QVector3D(u * (0.125F + 0.140F * v),
+                     0.175F + (0.340F * arch) * v - 0.036F * u * u +
+                         0.005F * v * std::cos(16.0F * k_pi * u),
+                     -0.010F - 0.055F * v * v + 0.003F * std::cos(16.0F * k_pi * u));
   };
-  gear.panel(crest, k_gold, 12, 1, 0.116F, [fan](float u, float v) {
-    return fan(u, 0.23F * v);
+  // Slim bronze crest holder sitting cleanly on the helmet bowl.
+  gear.panel(crest, k_gold, 12, 2, 0.038F, [fan](float u, float v) {
+    return fan(u * 0.88F, 0.19F * v);
   });
-  gear.panel(crest, k_dye, 24, 4, 0.096F, [fan](float u, float v) {
-    return fan(u, 0.215F + 0.785F * v);
+  stud(crest, {0.0F, 0.192F, 0.004F}, {0.044F, 0.026F, 0.034F}, k_gold);
+  // Flowing transverse horsehair crest.
+  gear.panel(crest, k_dye, 28, 5, 0.044F, [fan](float u, float v) {
+    return fan(u, 0.175F + 0.825F * v);
   });
 }
 
 void punic_crest(Regalia& gear, GL::RenderArchetypeBuilder& crest) {
-  stud(crest, {0.0F, 0.196F, 0.0F}, {0.104F, 0.075F, 0.105F}, k_gold);
-  // Three swept plumes, with the taller centre feather set slightly forward.
+  // Compact fluted bronze plume socket with a stepped collar ring.
+  stud(crest, {0.0F, 0.186F, 0.0F}, {0.052F, 0.046F, 0.052F}, k_gold);
+  stud(crest, {0.0F, 0.218F, 0.0F}, {0.034F, 0.022F, 0.034F}, k_gold);
+  // Three graceful, swept plumes with fine bronze quills; taller centre plume.
   for (const float side : {-1.0F, 0.0F, 1.0F}) {
     const auto feather = [side](float u, float v) {
-      const float width = 0.012F + 0.084F * std::sin(k_pi * v);
+      const float width = 0.011F + 0.062F * std::sin(k_pi * v) * (1.0F - 0.22F * v);
       const float spread = std::abs(side);
-      return QVector3D(side * (0.034F + 0.227F * v) + width * u,
-                       0.195F + (0.422F - spread * 0.105F) * std::sin(v * 1.88F),
-                       0.025F - spread * 0.045F - v * v * 0.325F -
-                           width * u * u * 0.5F);
+      return QVector3D(side * (0.026F + 0.162F * v) + width * u,
+                       0.205F + (0.325F - spread * 0.078F) * std::sin(v * 1.92F),
+                       0.018F - spread * 0.038F - v * v * 0.255F -
+                           width * u * u * 0.45F);
     };
-    gear.panel(crest, k_dye, 4, 8, 0.035F, feather);
-    gear.panel(crest, k_gold, 1, 8, 0.056F, [feather](float u, float v) {
-      return feather(0.13F * u, v);
+    gear.panel(crest, k_dye, 4, 8, 0.022F, feather);
+    gear.panel(crest, k_gold, 1, 8, 0.026F, [feather](float u, float v) {
+      return feather(0.11F * u, v * 0.90F);
     });
   }
 }
 
 void dress_mantle(Regalia& gear, GL::RenderArchetypeBuilder& mantle, bool roman) {
-  // Folded back panel with a square Roman hem or a pointed Punic one.
+  // Tailored wool cloak (sagum / paludamentum) with subtle folds and an
+  // embroidered gold border hem, matching the realism of commander cloaks.
   const auto cape = [roman](float u, float v) {
-    float const fold = std::cos(5.0F * k_pi * u);
-    float const cut = roman ? 0.045F * u * u : 0.225F * std::abs(u);
-    return QVector3D(u * (0.243F + 0.117F * v),
-                     0.052F - (0.81F - cut) * v,
-                     -0.133F - 0.198F * v + 0.061F * u * u + 0.026F * fold);
+    float const fold = std::cos(5.0F * k_pi * u) * (0.35F + 0.65F * v);
+    float const cut = roman ? 0.035F * u * u : 0.175F * std::abs(u);
+    return QVector3D(u * (0.220F + 0.105F * v),
+                     0.054F - (0.76F - cut) * v,
+                     -0.128F - 0.175F * v + 0.056F * u * u + 0.016F * fold);
   };
-  gear.panel(mantle, k_dye, 20, 3, 0.019F, cape);
-  gear.panel(mantle, k_gold, 20, 1, 0.029F, [cape](float u, float v) {
-    return cape(u, 0.885F + 0.063F * v);
-  });
-  gear.panel(mantle, k_team, 4, 3, 0.026F, [cape](float u, float v) {
-    return cape(0.2F * u, v * 0.89F);
+  gear.panel(mantle, k_dye, 22, 4, 0.008F, cape);
+  gear.panel(mantle, k_gold, 22, 1, 0.012F, [cape](float u, float v) {
+    return cape(u, 0.925F + 0.048F * v);
   });
 
-  // Wrap the cloth over the shoulders, with a pair of gilded brooches at
-  // the ends of the collar. The front opening leaves the team tunic visible.
+  // Tailored shoulder drapes with fine gold edging and realistic fibula
+  // brooches fastening the cloak at the collarbones.
   for (const float side : {-1.0F, 1.0F}) {
     const auto shoulder = [side](float u, float v) {
-      return QVector3D(side * (0.202F + 0.10F * u),
-                       0.133F - 0.095F * u * u - 0.173F * v * v,
-                       -0.15F + 0.295F * v);
+      return QVector3D(side * (0.188F + 0.078F * u),
+                       0.118F - 0.072F * u * u - 0.145F * v * v,
+                       -0.142F + 0.275F * v);
     };
-    gear.panel(mantle, k_dye, 6, 4, 0.032F, shoulder);
-    gear.panel(mantle, k_gold, 1, 4, 0.041F, [shoulder](float u, float v) {
-      return shoulder(0.73F + 0.145F * u, v);
+    gear.panel(mantle, k_dye, 6, 4, 0.012F, shoulder);
+    gear.panel(mantle, k_gold, 1, 4, 0.016F, [shoulder](float u, float v) {
+      return shoulder(0.78F + 0.12F * u, v);
     });
-    stud(mantle, {side * 0.188F, -0.018F, 0.155F}, {0.058F, 0.061F, 0.031F}, k_gold);
-    stud(mantle, {side * 0.188F, -0.018F, 0.182F}, {0.028F, 0.029F, 0.015F}, k_team);
+    stud(mantle, {side * 0.172F, 0.006F, 0.156F}, {0.024F, 0.025F, 0.014F}, k_gold);
+    stud(mantle, {side * 0.172F, 0.006F, 0.168F}, {0.012F, 0.013F, 0.007F}, k_team);
   }
-  auto collar = [roman](float u, float v) {
-    float const dip = roman ? u * u : std::abs(u);
-    return QVector3D(u * 0.205F,
-                     -0.031F - 0.091F * v - (1.0F - dip) * 0.102F,
-                     0.196F - 0.048F * u * u);
+  // Sculpted bronze veteran torc / collar clasp linking the brooches, with a
+  // small central phalera battle-honour medallion resting clear of the cuirass.
+  auto torc = [](float u, float v) {
+    return QVector3D(u * 0.172F,
+                     0.008F - 0.020F * v - (1.0F - u * u) * 0.054F,
+                     0.188F - 0.034F * u * u);
   };
-  gear.panel(mantle, k_dye, 10, 1, 0.021F, collar);
-  gear.panel(mantle, k_gold, 10, 1, 0.026F, [collar](float u, float v) {
-    return collar(u, 0.81F + 0.19F * v);
-  });
+  gear.panel(mantle, k_gold, 12, 1, 0.011F, torc);
+  stud(mantle, {0.0F, -0.054F, 0.194F}, {0.027F, 0.027F, 0.012F}, k_gold);
+  stud(mantle, {0.0F, -0.054F, 0.204F}, {0.013F, 0.013F, 0.006F}, k_dye);
 }
 
 auto make_regalia(bool roman) -> Regalia {
@@ -218,17 +222,19 @@ auto attachment(const GL::RenderArchetype& model,
 
 auto veteran_dye(Game::Systems::NationID nation) -> QVector3D {
   using Game::Systems::NationID;
+  // Deep, historically grounded natural wool and horsehair dyes that pair with
+  // antique bronze metalwork and stay believable on dark leather straps/trim.
   switch (nation) {
   case NationID::RomanRepublic:
-    return {0.96F, 0.095F, 0.064F};
+    return {0.54F, 0.085F, 0.075F};
   case NationID::IronSepulcher:
-    return {0.69F, 0.35F, 0.99F};
+    return {0.28F, 0.15F, 0.42F};
   case NationID::Gauls:
-    return {0.31F, 0.84F, 0.31F};
+    return {0.14F, 0.34F, 0.17F};
   case NationID::Iberians:
-    return {0.96F, 0.42F, 0.11F};
+    return {0.58F, 0.22F, 0.08F};
   case NationID::Carthage:
-    return {0.035F, 0.82F, 0.77F};
+    return {0.08F, 0.27F, 0.31F};
   }
   return {};
 }

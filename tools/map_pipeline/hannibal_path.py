@@ -45,6 +45,10 @@ import sys
 from pathlib import Path
 from typing import List, Tuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+import canonical_json  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 BOUNDS_PATH = ROOT / "tools" / "map_pipeline" / "map_bounds.json"
 OUT_PATH = ROOT / "assets" / "campaign_map" / "hannibal_path.json"
@@ -808,7 +812,7 @@ def main() -> None:
         sys.exit(1)
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUT_PATH.write_text(json.dumps({"lines": lines, "march": march}, indent=2))
+    OUT_PATH.write_text(canonical_json.dumps({"lines": lines, "march": march}))
 
     print(f"\n✓ Successfully wrote validated paths to {OUT_PATH}")
     print(f"  Total missions: {len(lines)}")

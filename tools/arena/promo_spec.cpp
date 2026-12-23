@@ -170,6 +170,10 @@ auto parse_focus(const QJsonObject& object, QString* error) -> std::optional<Foc
       static_cast<float>(
           object.value(QStringLiteral("dead_zone")).toDouble(focus.dead_zone)));
   focus.spring = object.value(QStringLiteral("spring")).toBool(false);
+  focus.turn_with_pair =
+      std::max(0.0F,
+               static_cast<float>(object.value(QStringLiteral("turn_with_pair"))
+                                      .toDouble(focus.turn_with_pair)));
   focus.lead_seconds =
       std::max(0.0F,
                static_cast<float>(
@@ -1010,6 +1014,7 @@ auto load(const QString& path, QString* error) -> std::optional<Spec> {
       QJsonObject merged = shot_object;
       merged.remove(QStringLiteral("variants"));
       merged.remove(QStringLiteral("vertical"));
+      bool own_subject = false;
       for (auto it = variant.begin(); it != variant.end(); ++it) {
         if (variant_knob(it.key())) {
           continue;
@@ -1026,14 +1031,7 @@ auto load(const QString& path, QString* error) -> std::optional<Spec> {
           QJsonObject focus = shot_object.value(QStringLiteral("focus")).toObject();
           const QJsonObject changes = it.value().toObject();
           for (auto change = changes.begin(); change != changes.end(); ++change) {
-            if (change.key() != QStringLiteral("offset")) {
-              if (error != nullptr) {
-                *error = QStringLiteral("shot '%1': variant '%2' may only change the "
-                                        "focus offset; it shares the shot's subject")
-                             .arg(shot.name, result.name);
-              }
-              return false;
-            }
+            own_subject = own_subject || change.key() != QStringLiteral("offset");
             focus.insert(change.key(), change.value());
           }
           merged.insert(QStringLiteral("focus"), focus);
@@ -1043,10 +1041,16 @@ auto load(const QString& path, QString* error) -> std::optional<Spec> {
       }
       merged.insert(QStringLiteral("name"),
                     QStringLiteral("%1.%2").arg(shot.name, result.name));
+      // A gameplay shot can be watched from outside in the same pass: a variant
+      // that authors its own track leaves the player's lens.
+      if (shot.gameplay_camera && variant.contains(QStringLiteral("camera"))) {
+        merged.insert(QStringLiteral("gameplay_camera"), false);
+      }
       if (!parse_shot(merged, spec.shots.size(), result.camera)) {
         return false;
       }
       apply_variant_knobs(variant, result.camera);
+      result.camera.focus.own_subject = own_subject;
       result.camera.variants.clear();
       shot.variants.push_back(std::move(result));
     }

@@ -17,8 +17,8 @@
         "count": 1,
         "nation": "gauls",
         "position": {
-          "x": 262,
-          "z": 400
+          "x": 283.0,
+          "z": 378.0
         }
       },
       {
@@ -26,24 +26,24 @@
         "count": 1,
         "nation": "gauls",
         "position": {
-          "x": 262,
-          "z": 455
+          "x": 283.0,
+          "z": 366.0
         }
       },
       {
         "type": "slinger",
         "count": 1,
         "position": {
-          "x": 294,
-          "z": 388
+          "x": 299.0,
+          "z": 380.0
         }
       },
       {
         "type": "slinger",
         "count": 1,
         "position": {
-          "x": 300,
-          "z": 505
+          "x": 299.0,
+          "z": 364.0
         }
       }
     ],
@@ -70,6 +70,7 @@
       "starting_units": [],
       "starting_buildings": [],
       "waves": [
+{"timing": 35.0, "clear_reward": {"gold": 130}, "composition": [{"type": "velites", "count": 3}, {"type": "horse_archer", "count": 1}], "entry_point": {"x": 340.0, "z": 376.0}, "label": "Hastati skirmishers"},
         {
           "timing": 220.0,
           "clear_reward": {
@@ -87,7 +88,7 @@
             },
             {
               "type": "archer",
-              "count": 4
+              "count": 1
             }
           ],
           "entry_point": {
@@ -101,7 +102,7 @@
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 6
+              "count": 5
             },
             {
               "type": "spearman",

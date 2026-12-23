@@ -394,7 +394,8 @@ auto resolve_humanoid_ambient_pose(const HumanoidAmbientPoseInputs& inputs) noex
     sample.pelvis_z_delta += lean * 0.40F;
 
     sample.hand_r_y_delta += lift;
-    sample.hand_r_z_delta += reach + coil * 0.05F;
+    // Swing the flag out in front on the way up so the hand clears the shoulder.
+    sample.hand_r_z_delta += reach + coil * 0.05F + 0.18F * (raise - point);
     sample.hand_r_x_delta += raise * 0.10F + point * 0.14F;
     sample.elbow_r_y_delta += lift * 0.58F;
     sample.elbow_r_z_delta += reach * 0.52F;

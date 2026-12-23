@@ -5,6 +5,7 @@
 
 #include "../../core/component.h"
 #include "../../core/world.h"
+#include "../../units/spawn_type.h"
 #include "../../units/troop_config.h"
 #include "../../util/planar_math.h"
 #include "../combat_rules.h"
@@ -67,6 +68,16 @@ void lock_facing(Engine::Core::TransformComponent* actor_transform,
 [[nodiscard]] auto steers_its_own_heading(const Engine::Core::Entity* entity) -> bool {
   if (entity == nullptr) {
     return false;
+  }
+  // A crew points its engine at what it is ordered to hit. It does not swing a
+  // siege tower round to face the man hacking at it.
+  auto const* registry = entity->registry();
+  auto const* unit =
+      registry == nullptr
+          ? nullptr
+          : registry->try_get<Engine::Core::UnitComponent>(entity->get_id());
+  if (unit != nullptr && Game::Units::is_siege_engine_spawn(unit->spawn_type)) {
+    return true;
   }
   if (auto const* transform = entity->get_component<Engine::Core::TransformComponent>();
       transform != nullptr && transform->has_desired_yaw) {

@@ -119,6 +119,11 @@ public:
              std::string_view key,
              bool over_capacity = false) -> bool;
 
+  // Leaves a weapon lying at a place of its own, which may be a roof. A key this
+  // match has already seen is not laid out again.
+  auto lay(std::string_view item, std::string_view key, const QVector3D& place) -> bool;
+  [[nodiscard]] auto lies_on_the_ground(std::string_view key) const -> bool;
+
   // Swaps a carried weapon into the commander's hand; what he held goes into
   // the pack in its place.
   auto equip(Engine::Core::World& world,
@@ -157,6 +162,12 @@ public:
   // The persisted record of grants survives swaps, drops and transfers.
   [[nodiscard]] auto was_issued(std::string_view key) const -> bool {
     return m_minted.contains(key);
+  }
+
+  // Enters a key that names no weapon, such as a cloak bought at a stall. False
+  // when the match has seen it already.
+  auto claim(std::string_view key) -> bool {
+    return !key.empty() && m_minted.emplace(key).second;
   }
 
   // Whether a key is in a hand, a pack or on the ground anywhere in the match.

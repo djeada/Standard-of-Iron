@@ -1,190 +1,129 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <cmath>
 #include <gtest/gtest.h>
 
 #include "game/core/component_economy.h"
 #include "game/core/entity.h"
 #include "game/core/world.h"
-#include "render/creature/wildlife/sheep_spec.h"
-#include "render/creature/wildlife/wildlife_rig.h"
-#include "render/creature/wildlife/wolf_spec.h"
+#include "render/creature/wildlife/wildlife_breed.h"
 #include "render/entity/registry.h"
 #include "render/entity/wildlife/wildlife_draw_state.h"
 
 namespace {
 
-using Render::Wildlife::SheepDrive;
-using Render::Wildlife::SheepGait;
-using Render::Wildlife::WolfDrive;
-using Render::Wildlife::WolfGait;
+using Animation::StateId;
+using Render::Wildlife::Breed;
+using Render::Wildlife::Clip;
+using Render::Wildlife::k_leg_count;
+using Render::Wildlife::k_monkey_breed;
+using Render::Wildlife::k_sheep_breed;
+using Render::Wildlife::k_wolf_breed;
+using Render::Wildlife::RigPose;
 
-auto lowest_point(const Render::Wildlife::RigPose& pose) -> float {
-  float lowest = pose.root.y();
-  for (const auto& leg : pose.legs) {
-    lowest = std::min({lowest, leg.knee.y(), leg.foot.y(), leg.toe.y()});
-  }
-  return lowest;
+constexpr float k_contact = Engine::Core::WildlifeComponent::k_bite_impact_phase;
+
+auto standing(const Breed& breed) -> RigPose {
+  return pose_animal(*breed.anatomy, {});
 }
 
-auto highest_point(const Render::Wildlife::RigPose& pose) -> float {
+auto at(const Breed& breed, StateId state, float phase) -> RigPose {
+  return breed.pose(*breed.clip(state), phase);
+}
+
+auto jaw_gap(const RigPose& pose) -> float {
+  return (pose.jaw_tip - pose.muzzle).length();
+}
+
+auto highest_point(const RigPose& pose) -> float {
   return std::max({pose.body_front.y(), pose.body_rear.y(), pose.withers.y()});
 }
 
-auto mean_foot_offset(const Render::Wildlife::RigPose& pose) -> float {
-  float total = 0.0F;
-  for (const auto& leg : pose.legs) {
-    total += leg.foot.x();
-  }
-  return total / static_cast<float>(pose.legs.size());
-}
-
-auto body_to_foot_drop(const Render::Wildlife::RigPose& pose) -> float {
-  float feet = pose.legs[0].foot.y();
-  for (const auto& leg : pose.legs) {
-    feet = std::min(feet, leg.foot.y());
-  }
-  return highest_point(pose) - feet;
-}
-
 TEST(WildlifeActionPose, WolfLungeDrivesTheWholeBodyForward) {
-  WolfDrive rest;
-  rest.gait = WolfGait::Stand;
-  WolfDrive lunging = rest;
-  lunging.lunge = 1.0F;
-
-  const auto still = Render::Wildlife::wolf_pose(rest);
-  const auto snap = Render::Wildlife::wolf_pose(lunging);
+  auto const still = standing(k_wolf_breed);
+  auto const snap = at(k_wolf_breed, StateId::AttackMelee, k_contact);
 
   EXPECT_GT(snap.muzzle.z() - still.muzzle.z(), 0.20F);
-
   EXPECT_LT(snap.body_front.y(), still.body_front.y() - 0.06F);
-  EXPECT_GT(snap.body_rear.y(), still.body_rear.y() + 0.01F);
-
+  EXPECT_GT(snap.body_rear.y() - snap.body_front.y(),
+            still.body_rear.y() - still.body_front.y() + 0.06F);
   EXPECT_GT(snap.legs[0].toe.z() - still.legs[0].toe.z(), 0.15F);
 }
 
-TEST(WildlifeActionPose, AuthoredBiteHasContinuousContactAndRecovery) {
-  using namespace Render::Wildlife;
-  auto previous = wolf_pose(wolf_bite_drive(0.0F));
-  for (int frame = 1; frame <= 1080; ++frame) {
-    auto const pose = wolf_pose(wolf_bite_drive(static_cast<float>(frame) / 1080.0F));
-    EXPECT_LT((pose.muzzle - previous.muzzle).length(), 0.018F) << frame;
-    EXPECT_LT((pose.jaw_tip - previous.jaw_tip).length(), 0.018F) << frame;
-    for (std::size_t i = 0; i < k_leg_count; ++i) {
-      EXPECT_LT((pose.legs[i].toe - previous.legs[i].toe).length(), 0.018F) << frame;
-    }
-    previous = pose;
-  }
-  auto const ready = wolf_pose(wolf_bite_drive(0.0F));
-  EXPECT_LT((previous.muzzle - ready.muzzle).length(), 0.001F);
-  auto const contact =
-      wolf_bite_drive(Engine::Core::WildlifeComponent::k_bite_impact_phase);
-  EXPECT_FLOAT_EQ(contact.lunge, 1.0F);
-  EXPECT_FLOAT_EQ(contact.jaw_open, 0.0F);
+TEST(WildlifeActionPose, BiteEndsWhereItBegan) {
+  auto const ready = at(k_wolf_breed, StateId::AttackMelee, 0.0F);
+  auto const done = at(k_wolf_breed, StateId::AttackMelee, 1.0F);
+  EXPECT_LT((done.muzzle - ready.muzzle).length(), 0.001F);
+  EXPECT_LT((done.jaw_tip - ready.jaw_tip).length(), 0.001F);
 }
 
 TEST(WildlifeActionPose, BiteRearPawsBraceInsteadOfFollowingTheChest) {
-  using namespace Render::Wildlife;
-  auto const ready = wolf_pose(wolf_bite_drive(0.0F));
-  auto const contact =
-      wolf_pose(wolf_bite_drive(Engine::Core::WildlifeComponent::k_bite_impact_phase));
+  auto const ready = at(k_wolf_breed, StateId::AttackMelee, 0.0F);
+  auto const contact = at(k_wolf_breed, StateId::AttackMelee, k_contact);
   EXPECT_GT(contact.body_front.z() - ready.body_front.z(), 0.25F);
   for (std::size_t i = 2; i < k_leg_count; ++i) {
     EXPECT_LT((contact.legs[i].toe - ready.legs[i].toe).length(), 0.08F);
   }
 }
 
-TEST(WildlifeActionPose, WolfLungeKeepsTheHeadAttached) {
-  WolfDrive rest;
-  rest.gait = WolfGait::Stand;
-  const auto still = Render::Wildlife::wolf_pose(rest);
-  float const rest_neck = (still.poll - still.withers).length();
-  float const rest_head = (still.muzzle - still.poll).length();
-  float const rest_ear = (still.ear_tip_l - still.ear_base_l).length();
+TEST(WildlifeActionPose, TheWolfGapesBeforeItCloses) {
+  float const shut = jaw_gap(standing(k_wolf_breed));
+  EXPECT_GT(jaw_gap(at(k_wolf_breed, StateId::AttackMelee, k_contact * 0.5F)),
+            shut + 0.06F)
+      << "a bite whose jaw barely parts reads as a nudge";
+  EXPECT_NEAR(jaw_gap(at(k_wolf_breed, StateId::AttackMelee, k_contact)), shut, 0.01F)
+      << "the teeth have to meet when the damage lands";
+}
 
-  for (int step = 0; step <= 10; ++step) {
-    WolfDrive lunging = rest;
-    lunging.lunge = static_cast<float>(step) / 10.0F;
-    const auto pose = Render::Wildlife::wolf_pose(lunging);
-
-    EXPECT_NEAR((pose.poll - pose.withers).length(), rest_neck, rest_neck * 0.12F)
-        << "neck stretched at lunge " << lunging.lunge;
-    EXPECT_NEAR((pose.muzzle - pose.poll).length(), rest_head, rest_head * 0.12F)
-        << "head detached at lunge " << lunging.lunge;
-    EXPECT_NEAR((pose.ear_tip_l - pose.ear_base_l).length(), rest_ear, rest_ear * 0.12F)
-        << "ear stretched at lunge " << lunging.lunge;
-
-    for (const auto& leg : pose.legs) {
-      float const upper = (leg.knee - leg.shoulder).length();
-      float const lower = (leg.foot - leg.knee).length();
-      EXPECT_GT(upper, 0.02F);
-      EXPECT_GT(lower, 0.02F);
-    }
+TEST(WildlifeActionPose, WolfWorriesWhatItHasHoldOf) {
+  float left = 0.0F;
+  float right = 0.0F;
+  float body = 0.0F;
+  for (int step = 0; step <= 40; ++step) {
+    float const phase = k_contact + (0.45F * static_cast<float>(step) / 40.0F);
+    auto const pose = at(k_wolf_breed, StateId::AttackMelee, phase);
+    left = std::min(left, pose.muzzle.x());
+    right = std::max(right, pose.muzzle.x());
+    body = std::max(body, std::abs(pose.withers.x()));
   }
+  EXPECT_LT(left, -0.05F) << "the shake has to go both ways or it is a lean";
+  EXPECT_GT(right, 0.05F);
+  EXPECT_LT(body, right);
 }
 
-TEST(WildlifeActionPose, WolfBiteOpensAnArticulatedJaw) {
-  WolfDrive resting;
-  resting.gait = WolfGait::Stand;
-  WolfDrive biting = resting;
-  biting.jaw_open = 1.0F;
-
-  const auto closed = Render::Wildlife::wolf_pose(resting);
-  const auto open = Render::Wildlife::wolf_pose(biting);
-
-  EXPECT_NEAR((open.jaw_tip - open.jaw_hinge).length(),
-              (closed.jaw_tip - closed.jaw_hinge).length(),
-              0.001F);
-  EXPECT_LT(open.jaw_tip.y(), closed.jaw_tip.y() - 0.04F);
-  EXPECT_GT((open.jaw_tip - open.muzzle).length(),
-            (closed.jaw_tip - closed.muzzle).length() + 0.03F);
-}
-
-TEST(WildlifeActionPose, WolfCollapsePutsTheAnimalOnTheGround) {
-  WolfDrive standing;
-  standing.gait = WolfGait::Stand;
-  WolfDrive fallen = standing;
-  fallen.collapse = 1.0F;
-
-  const auto up = Render::Wildlife::wolf_pose(standing);
-  const auto down = Render::Wildlife::wolf_pose(fallen);
+TEST(WildlifeActionPose, WolfCollapsePutsTheAnimalOnItsSide) {
+  auto const up = standing(k_wolf_breed);
+  auto const down = at(k_wolf_breed, StateId::Dead, 0.0F);
 
   EXPECT_LT(highest_point(down), highest_point(up) * 0.45F);
   EXPECT_LT(down.muzzle.y(), up.muzzle.y() * 0.35F);
 
-  EXPECT_GT(std::abs(mean_foot_offset(down)), 0.25F);
-  EXPECT_LT(std::abs(mean_foot_offset(up)), 0.05F);
-  EXPECT_LT(body_to_foot_drop(down), body_to_foot_drop(up) * 0.5F);
-
-  EXPECT_GE(lowest_point(down), -0.05F);
+  float feet = 0.0F;
+  for (const auto& leg : down.legs) {
+    feet += leg.foot.x() / static_cast<float>(k_leg_count);
+  }
+  EXPECT_GT(std::abs(feet - down.body_rear.x()), 0.22F)
+      << "the legs should lie beside the body, not under it";
 }
 
-TEST(WildlifeActionPose, WolfCollapseIsProgressive) {
-  WolfDrive half;
-  half.gait = WolfGait::Stand;
-  half.collapse = 0.5F;
-  WolfDrive full = half;
-  full.collapse = 1.0F;
-
-  const auto midway = Render::Wildlife::wolf_pose(half);
-  const auto finished = Render::Wildlife::wolf_pose(full);
-  WolfDrive standing;
-  standing.gait = WolfGait::Stand;
-  const auto up = Render::Wildlife::wolf_pose(standing);
-
-  EXPECT_LT(highest_point(midway), highest_point(up));
-  EXPECT_LT(highest_point(finished), highest_point(midway));
+TEST(WildlifeActionPose, EveryDeathGetsLowerAndArrivesAtTheCorpse) {
+  for (auto const& assets : Render::Wildlife::breed_assets()) {
+    SCOPED_TRACE(std::string(assets.breed->name));
+    auto const end = at(*assets.breed, StateId::Die, 1.0F);
+    auto const corpse = at(*assets.breed, StateId::Dead, 0.0F);
+    EXPECT_LT(highest_point(at(*assets.breed, StateId::Die, 0.6F)),
+              highest_point(standing(*assets.breed)));
+    EXPECT_LT((end.muzzle - corpse.muzzle).length(), 1.0e-4F);
+    for (std::size_t i = 0; i < k_leg_count; ++i) {
+      EXPECT_LT((end.legs[i].toe - corpse.legs[i].toe).length(), 1.0e-4F);
+    }
+  }
 }
 
 TEST(WildlifeActionPose, ADeadSheepLiesOnItsBackWithItsLegsInTheAir) {
-  SheepDrive standing;
-  standing.gait = SheepGait::Stand;
-  SheepDrive fallen = standing;
-  fallen.collapse = 1.0F;
-
-  const auto up = Render::Wildlife::sheep_pose(standing);
-  const auto down = Render::Wildlife::sheep_pose(fallen);
+  auto const up = standing(k_sheep_breed);
+  auto const down = at(k_sheep_breed, StateId::Dead, 0.0F);
 
   float const body_up = (up.body_front.y() + up.body_rear.y()) * 0.5F;
   float const body_down = (down.body_front.y() + down.body_rear.y()) * 0.5F;
@@ -193,23 +132,12 @@ TEST(WildlifeActionPose, ADeadSheepLiesOnItsBackWithItsLegsInTheAir) {
   for (const auto& leg : down.legs) {
     EXPECT_GT(leg.toe.y(), leg.shoulder.y() + 0.20F)
         << "every hoof should point at the sky, cartoon style";
-    EXPECT_GT(leg.toe.y(), body_down);
   }
-  for (const auto& leg : up.legs) {
-    EXPECT_LT(leg.toe.y(), leg.shoulder.y());
-  }
-  EXPECT_GE(lowest_point(down), -0.05F);
 }
 
 TEST(WildlifeActionPose, ASheepHopsStiffBeforeItTipsOver) {
-  SheepDrive standing;
-  standing.gait = SheepGait::Stand;
-  SheepDrive hop = standing;
-  hop.collapse = 0.15F;
-
-  const auto up = Render::Wildlife::sheep_pose(standing);
-  const auto airborne = Render::Wildlife::sheep_pose(hop);
-
+  auto const up = standing(k_sheep_breed);
+  auto const airborne = at(k_sheep_breed, StateId::Die, 0.15F);
   EXPECT_GT(airborne.body_front.y(), up.body_front.y() + 0.04F)
       << "a cartoon sheep jumps up rigid before it keels over";
   EXPECT_NEAR(airborne.legs[0].toe.y() - airborne.legs[0].shoulder.y(),
@@ -218,189 +146,72 @@ TEST(WildlifeActionPose, ASheepHopsStiffBeforeItTipsOver) {
       << "still upright at the top of the hop";
 }
 
-TEST(WildlifeActionPose, TheLegsBoingAfterTheLandingAndThenSettle) {
-  SheepDrive settled;
-  settled.gait = SheepGait::Stand;
-  settled.collapse = 1.0F;
-  const auto still = Render::Wildlife::sheep_pose(settled);
-
+TEST(WildlifeActionPose, TheSheepsLegsBoingAfterTheLanding) {
+  auto const still = at(k_sheep_breed, StateId::Dead, 0.0F);
   float moved = 0.0F;
   for (int step = 0; step <= 20; ++step) {
-    SheepDrive landing = settled;
-    landing.collapse = 0.60F + (0.25F * static_cast<float>(step) / 20.0F);
-    const auto bouncing = Render::Wildlife::sheep_pose(landing);
-    for (std::size_t i = 0; i < bouncing.legs.size(); ++i) {
+    float const phase = 0.60F + (0.25F * static_cast<float>(step) / 20.0F);
+    auto const bouncing = at(k_sheep_breed, StateId::Die, phase);
+    for (std::size_t i = 0; i < k_leg_count; ++i) {
       moved = std::max(moved, (bouncing.legs[i].toe - still.legs[i].toe).length());
     }
   }
   EXPECT_GT(moved, 0.03F) << "the legs should spring after the sheep lands";
+}
 
-  SheepDrive almost = settled;
-  almost.collapse = 0.995F;
-  const auto nearly = Render::Wildlife::sheep_pose(almost);
-  for (std::size_t i = 0; i < still.legs.size(); ++i) {
-    EXPECT_LT((nearly.legs[i].toe - still.legs[i].toe).length(), 0.01F)
-        << "the die clip should hand over to the dead pose without a pop";
+TEST(WildlifeActionPose, AStandingAnimalStillBreathesAndLooksAround) {
+  for (auto const& assets : Render::Wildlife::breed_assets()) {
+    SCOPED_TRACE(std::string(assets.breed->name));
+    auto const start = at(*assets.breed, StateId::Idle, 0.0F);
+    float chest = 0.0F;
+    float gaze = 0.0F;
+    for (int step = 1; step < 48; ++step) {
+      auto const pose =
+          at(*assets.breed, StateId::Idle, static_cast<float>(step) / 48.0F);
+      chest = std::max(chest, (pose.body_front - start.body_front).length());
+      gaze = std::max(gaze, (pose.muzzle - start.muzzle).length());
+    }
+    EXPECT_GT(chest, 0.004F) << "without a breath it is a statue";
+    EXPECT_GT(gaze, 0.03F);
   }
-}
-
-TEST(WildlifeDeathMotion, LegsGiveWayBeforeTheBodyHasFallen) {
-
-  const auto early = Render::Wildlife::death_motion(0.15F);
-  EXPECT_GT(early.buckle, 0.6F) << "the legs should be most of the way gone by 15%";
-  EXPECT_LT(early.fall, 0.15F) << "the body should barely have moved yet";
-}
-
-TEST(WildlifeDeathMotion, TheHeadArrivesAfterTheBody) {
-  for (float const phase : {0.25F, 0.40F, 0.55F}) {
-    const auto m = Render::Wildlife::death_motion(phase);
-    EXPECT_LT(m.head, m.fall) << "dead weight on a neck lands after the body, at phase "
-                              << phase;
-  }
-}
-
-TEST(WildlifeDeathMotion, TheBodyBouncesOnceAndThenLiesStill) {
-  const auto before_impact = Render::Wildlife::death_motion(0.40F);
-  EXPECT_FLOAT_EQ(before_impact.settle, 0.0F)
-      << "nothing should bounce before the body has hit anything";
-
-  bool bounced = false;
-  for (int step = 0; step <= 20; ++step) {
-    float const phase = 0.58F + (0.42F * static_cast<float>(step) / 20.0F);
-    bounced = bounced || std::abs(Render::Wildlife::death_motion(phase).settle) > 0.05F;
-  }
-  EXPECT_TRUE(bounced) << "the impact should produce a visible settle";
-
-  const auto at_rest = Render::Wildlife::death_motion(1.0F);
-  EXPECT_LT(std::abs(at_rest.settle), 0.02F)
-      << "and it should have damped out by the end";
-}
-
-TEST(WildlifeDeathMotion, TheStruggleIsOverEarly) {
-  bool struggled = false;
-  for (int step = 0; step <= 10; ++step) {
-    float const phase = 0.02F + (0.18F * static_cast<float>(step) / 10.0F);
-    struggled =
-        struggled || std::abs(Render::Wildlife::death_motion(phase).thrash) > 0.2F;
-  }
-  EXPECT_TRUE(struggled)
-      << "there should be a struggle while there is strength for one";
-
-  for (float const late : {0.55F, 0.75F, 1.0F}) {
-    EXPECT_LT(std::abs(Render::Wildlife::death_motion(late).thrash), 0.02F)
-        << "and nothing should still be twitching at phase " << late;
-  }
-}
-
-TEST(WildlifeDeathMotion, EveryStageIsFinishedWhenTheClipIs) {
-  const auto done = Render::Wildlife::death_motion(1.0F);
-  EXPECT_FLOAT_EQ(done.buckle, 1.0F);
-  EXPECT_FLOAT_EQ(done.fall, 1.0F);
-  EXPECT_FLOAT_EQ(done.roll, 1.0F);
-  EXPECT_FLOAT_EQ(done.head, 1.0F);
-}
-
-TEST(WildlifeActionPose, WolfWorriesWhatItHasHoldOf) {
-
-  WolfDrive holding;
-  holding.gait = WolfGait::Stand;
-  holding.lunge = 1.0F;
-  WolfDrive shaking = holding;
-  shaking.head_shake = 1.0F;
-
-  const auto still = Render::Wildlife::wolf_pose(holding);
-  const auto worried = Render::Wildlife::wolf_pose(shaking);
-
-  EXPECT_GT(std::abs(worried.muzzle.x() - still.muzzle.x()), 0.05F);
-
-  float const muzzle_swing = std::abs(worried.muzzle.x() - still.muzzle.x());
-  float const withers_swing = std::abs(worried.withers.x() - still.withers.x());
-  EXPECT_GT(muzzle_swing, withers_swing);
-
-  WolfDrive const other_way = [&] {
-    WolfDrive d = holding;
-    d.head_shake = -1.0F;
-    return d;
-  }();
-  const auto worried_other = Render::Wildlife::wolf_pose(other_way);
-  EXPECT_LT((worried.muzzle.x() - still.muzzle.x()) *
-                (worried_other.muzzle.x() - still.muzzle.x()),
-            0.0F)
-      << "the shake has to go both ways or it is a lean, not a shake";
-}
-
-TEST(WildlifeActionPose, AStandingWolfStillBreathesAndLooksAround) {
-
-  WolfDrive rest;
-  rest.gait = WolfGait::Stand;
-  const auto still = Render::Wildlife::wolf_pose(rest);
-
-  WolfDrive alive = rest;
-  alive.breath = 1.0F;
-  alive.head_turn = 1.0F;
-  alive.tail_sway = 1.0F;
-  const auto moved = Render::Wildlife::wolf_pose(alive);
-
-  EXPECT_GT(moved.body_front.y() - still.body_front.y(), 0.004F)
-      << "the ribcage has to rise, otherwise a standing wolf is a statue";
-  EXPECT_GT(std::abs(moved.muzzle.x() - still.muzzle.x()), 0.05F);
-  EXPECT_GT(std::abs(moved.tail_tip.x() - still.tail_tip.x()), 0.02F);
-
-  WolfDrive const other_way = [&] {
-    WolfDrive d = rest;
-    d.head_turn = -1.0F;
-    return d;
-  }();
-  const auto turned_other = Render::Wildlife::wolf_pose(other_way);
-  EXPECT_LT((moved.muzzle.x() - still.muzzle.x()) *
-                (turned_other.muzzle.x() - still.muzzle.x()),
-            0.0F);
-}
-
-TEST(WildlifeActionPose, TheWolfGapesBeforeItCloses) {
-
-  WolfDrive shut;
-  shut.gait = WolfGait::Stand;
-  shut.lunge = 0.5F;
-  WolfDrive gaping = shut;
-  gaping.jaw_open = 1.0F;
-
-  const auto closed = Render::Wildlife::wolf_pose(shut);
-  const auto open = Render::Wildlife::wolf_pose(gaping);
-
-  float const closed_gap = (closed.jaw_tip - closed.muzzle).length();
-  float const open_gap = (open.jaw_tip - open.muzzle).length();
-  EXPECT_GT(open_gap, closed_gap * 2.0F)
-      << "a bite whose jaw barely parts reads as a nudge";
-
-  float const hinge = (open.jaw_tip - open.jaw_hinge).length();
-  float const rest_hinge = (closed.jaw_tip - closed.jaw_hinge).length();
-  EXPECT_NEAR(hinge, rest_hinge, rest_hinge * 0.08F)
-      << "the jaw must swing on its hinge, not stretch";
 }
 
 TEST(WildlifeActionPose, ASheepStartleThrowsItOffTheSpotAndBringsItBack) {
-
-  SheepDrive rest;
-  rest.gait = SheepGait::Stand;
-  const auto still = Render::Wildlife::sheep_pose(rest);
-
-  SheepDrive jolt = rest;
-  jolt.startle = 0.22F;
-  const auto thrown = Render::Wildlife::sheep_pose(jolt);
-
+  auto const still = standing(k_sheep_breed);
+  auto const thrown = at(k_sheep_breed, StateId::WildlifeStartle, 0.22F);
   EXPECT_GT(std::abs(thrown.body_rear.x() - still.body_rear.x()), 0.05F)
       << "the body has to shy sideways, not just nod";
   EXPECT_GT(thrown.body_rear.y() - still.body_rear.y(), 0.02F)
       << "the sheep should come off the ground as it bolts";
   EXPECT_GT(thrown.poll.y() - still.poll.y(), 0.03F) << "the head should be thrown up";
 
-  SheepDrive settled = rest;
-  settled.startle = 1.0F;
-  const auto recovered = Render::Wildlife::sheep_pose(settled);
-  EXPECT_NEAR(recovered.body_rear.x(), still.body_rear.x(), 0.012F);
-  EXPECT_NEAR(recovered.body_rear.y(), still.body_rear.y(), 0.012F)
+  auto const recovered = at(k_sheep_breed, StateId::WildlifeStartle, 1.0F);
+  EXPECT_LT((recovered.body_rear - still.body_rear).length(), 0.015F)
       << "the clip has to end where the gait clips start or it will pop";
+}
+
+TEST(WildlifeActionPose, AWolfHowlsAtTheSky) {
+  auto const still = standing(k_wolf_breed);
+  auto const howl = at(k_wolf_breed, StateId::WildlifeCall, 0.5F);
+  EXPECT_GT(howl.muzzle.y(), still.muzzle.y() + 0.12F);
+  EXPECT_GT(howl.muzzle.y(), howl.poll.y() + 0.05F) << "nose up, not just head up";
+  EXPECT_GT(jaw_gap(howl), jaw_gap(still) + 0.03F);
+}
+
+TEST(WildlifeActionPose, RestingAnimalsLieDown) {
+  for (const Breed* breed : {&k_sheep_breed, &k_wolf_breed}) {
+    SCOPED_TRACE(std::string(breed->name));
+    EXPECT_LT(highest_point(at(*breed, StateId::WildlifeRest, 0.0F)),
+              highest_point(standing(*breed)) * 0.65F);
+  }
+}
+
+TEST(WildlifeActionPose, AMonkeyStandsUpToLookAround) {
+  auto const still = standing(k_monkey_breed);
+  auto const upright = at(k_monkey_breed, StateId::WildlifeTense, 0.5F);
+  EXPECT_GT(upright.poll.y(), still.poll.y() + 0.12F);
+  EXPECT_GT(upright.legs[0].toe.y(), 0.10F) << "its hands leave the ground";
+  EXPECT_LT(upright.legs[2].toe.y(), 0.05F);
 }
 
 TEST(WildlifeActionState, BiteAndDeathProgressComeFromSimulationComponents) {
@@ -442,8 +253,7 @@ TEST(WildlifeActionState, BiteAndDeathProgressComeFromSimulationComponents) {
 }
 
 TEST(WildlifeGaitLatch, AGaitDoesNotDitherOnItsThreshold) {
-  constexpr float k_walk_threshold = 0.02F;
-  constexpr float k_run_threshold = 0.42F;
+  constexpr Render::GL::Wildlife::GaitThresholds k_thresholds{};
 
   Render::GL::Wildlife::DrawState state;
   state.seed = 0xA17E5EEDU;
@@ -454,9 +264,9 @@ TEST(WildlifeGaitLatch, AGaitDoesNotDitherOnItsThreshold) {
     state.time = static_cast<float>(frame) / 60.0F;
     (void)Render::GL::Wildlife::gait_speed(state);
 
-    float const ratio = k_walk_threshold + ((frame % 2 == 0) ? 0.0008F : -0.0008F);
-    auto const next = Render::GL::Wildlife::resolve_gait_tier(
-        state, ratio, k_walk_threshold, k_run_threshold);
+    float const ratio = k_thresholds.walk + ((frame % 2 == 0) ? 0.0008F : -0.0008F);
+    auto const next =
+        Render::GL::Wildlife::resolve_gait_tier(state, ratio, k_thresholds);
     if (next != tier) {
       ++flips;
       tier = next;

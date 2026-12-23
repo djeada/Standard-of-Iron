@@ -3,10 +3,15 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <span>
 
 #include "render/creature/pipeline/creature_asset.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
+
+namespace Render::Creature {
+struct BakedRiggedMeshCpu;
+}
 
 namespace Render::Creature::Pipeline {
 
@@ -27,6 +32,18 @@ struct WholeMeshBones {
 using DescribeAssetsFn = void (*)(std::span<CreatureAsset> assets);
 using InitializeLodGeometryFn = void (*)();
 
+// Equipment can change the body itself. Cache by the resulting pose so
+// unrelated attachment sets can still share one body mesh.
+struct LoadoutPose {
+  std::uint8_t cache_key{0};
+  std::function<void(
+      BakedRiggedMeshCpu&, const CreatureSpec&, std::span<const QMatrix4x4>)>
+      apply{};
+};
+using LoadoutPoseFn = LoadoutPose (*)(const CreatureSpec&,
+                                      CreatureLOD,
+                                      std::span<const StaticAttachmentSpec>);
+
 struct SpeciesContract {
   CreatureKind kind{CreatureKind::Humanoid};
 
@@ -42,6 +59,7 @@ struct SpeciesContract {
   InitializeLodGeometryFn initialize_lod_geometry{nullptr};
 
   const WholeMeshBones* whole_mesh_bones{nullptr};
+  LoadoutPoseFn loadout_pose{nullptr};
 };
 
 void register_species(const SpeciesContract& contract);

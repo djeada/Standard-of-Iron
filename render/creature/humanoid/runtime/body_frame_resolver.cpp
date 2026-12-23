@@ -141,13 +141,22 @@ void compute_humanoid_body_frames(Render::GL::HumanoidPose& pose,
   };
   auto const& grip = pose.weapon_grip;
   QVector3D const right = grip.right.isNull() ? m.right_axis : grip.right;
+  QVector3D left_right = m.right_axis;
+  if (!pose.shield_right_l.isNull()) {
+    // Match HandL's orthonormal basis so the grip socket and the skinned
+    // board turn together, including when a roof shield rolls outward.
+    auto const up = pose.grip_axis_l.normalized();
+    left_right =
+        (pose.shield_right_l - up * QVector3D::dotProduct(pose.shield_right_l, up))
+            .normalized();
+  }
   pose.body_frames.hand_l = hand_frame(
       pose.hand_l,
       pose.grip_axis_l.isNull() ? pose.hand_l - pose.elbow_l : pose.grip_axis_l,
-      -m.right_axis);
+      -left_right);
   pose.body_frames.hand_r = hand_frame(
       pose.hand_r, grip.up.isNull() ? pose.hand_r - pose.elbow_r : grip.up, right);
-  AF const hand_bone_l = hand_frame(pose.hand_l, pose.grip_axis_l, m.right_axis);
+  AF const hand_bone_l = hand_frame(pose.hand_l, pose.grip_axis_l, left_right);
   AF const hand_bone_r = hand_frame(pose.hand_r, grip.up, right);
   pose.body_frames.shield_l = Render::Humanoid::socket_attachment_frame(
       pose.body_frames.hand_l, Render::Humanoid::HumanoidSocket::GripL);

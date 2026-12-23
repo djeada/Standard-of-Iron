@@ -14,6 +14,7 @@
 #include <limits>
 
 #include "render/backend/character_wear_binding.h"
+#include "render/backend/state_scopes.h"
 #include "render/frame/draw_commands.h"
 #include "render/geom/rigged_mesh.h"
 #include "render/gl/buffer.h"
@@ -566,9 +567,7 @@ auto RiggedCullPipeline::draw_full_mesh_pass(const RiggedCreatureCmd* const* cmd
     return false;
   }
 
-  RiggedMesh* mesh = depth_only && cmds[0]->shadow_mesh != nullptr
-                         ? cmds[0]->shadow_mesh
-                         : cmds[0]->mesh;
+  RiggedMesh* mesh = cmds[0]->mesh;
   if (mesh == nullptr || cmds[0]->texture != nullptr || cmds[0]->bone_count == 0U ||
       mesh->index_count() == 0U) {
     return false;
@@ -580,10 +579,7 @@ auto RiggedCullPipeline::draw_full_mesh_pass(const RiggedCreatureCmd* const* cmd
     if (cmds[k] == nullptr) {
       return false;
     }
-    RiggedMesh* cmd_mesh = depth_only && cmds[k]->shadow_mesh != nullptr
-                               ? cmds[k]->shadow_mesh
-                               : cmds[k]->mesh;
-    if (cmd_mesh != mesh || cmds[k]->texture != nullptr ||
+    if (cmds[k]->mesh != mesh || cmds[k]->texture != nullptr ||
         cmds[k]->bone_count != bone_count) {
       return false;
     }
@@ -653,25 +649,32 @@ auto RiggedCullPipeline::draw_full_mesh_pass(const RiggedCreatureCmd* const* cmd
 
   glBindVertexArray(m_vao.id());
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, index_buffer->id());
-  const auto draw_range =
-      [&](std::size_t index_offset, std::size_t index_count, bool rigid) {
-        if (index_count == 0U) {
-          return;
+  {
+    // The shadow pass picks its own faces. In colour, the back of a closed surface
+    // is always covered by its front, so don't rasterise it.
+    const CullFaceScope cull(depth_only && glIsEnabled(GL_CULL_FACE) != 0U);
+    for (const auto& range : mesh->index_ranges()) {
+      if (range.count == 0U) {
+        continue;
+      }
+      if (!depth_only) {
+        if (range.closed) {
+          glEnable(GL_CULL_FACE);
+        } else {
+          glDisable(GL_CULL_FACE);
         }
-        draw_shader->set_uniform(rigid_uniform, (rigid || coarse_skinning) ? 1 : 0);
-        tally_draw(index_count, count);
-        glDrawElementsInstanced(
-            GL_TRIANGLES,
-            static_cast<GLsizei>(index_count),
-            GL_UNSIGNED_INT,
-            reinterpret_cast<const void*>(index_offset * sizeof(std::uint32_t)),
-            static_cast<GLsizei>(count));
-        ++m_stats.draw_calls;
-      };
-  draw_range(0U, mesh->rigid_index_count(), true);
-  draw_range(mesh->rigid_index_count(),
-             mesh->index_count() - mesh->rigid_index_count(),
-             false);
+      }
+      draw_shader->set_uniform(rigid_uniform, (range.rigid || coarse_skinning) ? 1 : 0);
+      tally_draw(range.count, count);
+      glDrawElementsInstanced(
+          GL_TRIANGLES,
+          static_cast<GLsizei>(range.count),
+          GL_UNSIGNED_INT,
+          reinterpret_cast<const void*>(range.first * sizeof(std::uint32_t)),
+          static_cast<GLsizei>(count));
+      ++m_stats.draw_calls;
+    }
+  }
   glBindVertexArray(0);
 
   m_stats.dispatched_instances = static_cast<std::uint32_t>(count);
@@ -699,20 +702,14 @@ auto RiggedCullPipeline::dispatch(const RiggedCreatureCmd* const* cmds,
     return false;
   }
   const bool depth_only = pass == Pass::Depth;
-  RiggedMesh* mesh = depth_only && cmds[0]->shadow_mesh != nullptr
-                         ? cmds[0]->shadow_mesh
-                         : cmds[0]->mesh;
+  RiggedMesh* mesh = cmds[0]->mesh;
   if (mesh == nullptr || cmds[0]->texture != nullptr || cmds[0]->bone_count == 0) {
     return false;
   }
   std::size_t const bone_count = cmds[0]->bone_count;
   const InstanceBlock* baked_palette_block = nullptr;
   for (std::size_t k = 0; k < count; ++k) {
-    RiggedMesh* cmd_mesh =
-        depth_only && cmds[k] != nullptr && cmds[k]->shadow_mesh != nullptr
-            ? cmds[k]->shadow_mesh
-            : (cmds[k] != nullptr ? cmds[k]->mesh : nullptr);
-    if (cmds[k] == nullptr || cmd_mesh != mesh || cmds[k]->texture != nullptr ||
+    if (cmds[k] == nullptr || cmds[k]->mesh != mesh || cmds[k]->texture != nullptr ||
         cmds[k]->bone_count != bone_count) {
       return false;
     }

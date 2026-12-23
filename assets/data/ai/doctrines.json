@@ -1,9 +1,9 @@
 {
   "version": 1,
   "_comment": [
-    "How each commander's AI plays: what it builds, what it recruits, how big a",
-    "force it gathers before it commits one, what that force goes after, and how",
-    "much of the army never leaves home.",
+    "How each commander's AI plays: what castle it raises and in what order,",
+    "what army it recruits, how bold or cautious its waves are, whether it",
+    "expands, what targets it hunts, and how much of its army guards home.",
     "Every field is optional. A missing field falls back to 'defaults' below, a",
     "missing commander falls back to the doctrine compiled into the commander",
     "catalog, and a missing or unreadable file leaves the whole game on its",
@@ -15,6 +15,12 @@
     "personality": { "aggression": 0.5, "defense": 0.5, "harassment": 0.5 },
     "town_plan": "",
     "formation": "",
+    "settlement": {
+      "pacing": "balanced_bastion",
+      "parallel_wall_crews": 2,
+      "gold_reserve": 80,
+      "build_marketplace_early": true
+    },
     "recruitment": { "ranged_share": 0.5, "cavalry_share": 0.0, "siege_share": 0.0, "preferred": [] },
     "wave": {
       "size": 6,
@@ -32,6 +38,12 @@
       "personality": { "aggression": 0.25, "defense": 0.90, "harassment": 0.20 },
       "town_plan": "roman_bulwark",
       "formation": "shield_wall",
+      "settlement": {
+        "pacing": "fortify_early",
+        "parallel_wall_crews": 3,
+        "gold_reserve": 100,
+        "build_marketplace_early": true
+      },
       "recruitment": {
         "ranged_share": 0.45,
         "cavalry_share": 0.0,
@@ -42,9 +54,13 @@
         "size": 8,
         "regroup_seconds": 45.0,
         "spent_fraction": 0.5,
+        "commit_ratio": 1.55,
+        "withdraw_ratio": 0.72,
+        "opening_grace_seconds": 480.0,
         "target_priority": ["army", "any"]
       },
-      "garrison": { "minimum_units": 4, "fraction": 0.6 }
+      "garrison": { "minimum_units": 4, "fraction": 0.6 },
+      "expansion": { "enabled": false, "outpost_barracks": 0, "capture_neutrals": false }
     },
     "roman_veteran_consul": {
       "_name": "Publius Cornelius Scipio",
@@ -52,7 +68,13 @@
       "posture": "field",
       "personality": { "aggression": 0.80, "defense": 0.40, "harassment": 0.30 },
       "town_plan": "roman_assault_camp",
-      "formation": "line",
+      "formation": "triplex_acies",
+      "settlement": {
+        "pacing": "balanced_bastion",
+        "parallel_wall_crews": 2,
+        "gold_reserve": 80,
+        "build_marketplace_early": true
+      },
       "recruitment": {
         "ranged_share": 0.35,
         "cavalry_share": 0.12,
@@ -63,9 +85,13 @@
         "size": 7,
         "regroup_seconds": 25.0,
         "spent_fraction": 0.3,
+        "commit_ratio": 1.12,
+        "withdraw_ratio": 0.55,
+        "opening_grace_seconds": 300.0,
         "target_priority": ["army", "barracks", "economy", "any"]
       },
-      "garrison": { "minimum_units": 2, "fraction": 0.2 }
+      "garrison": { "minimum_units": 2, "fraction": 0.2 },
+      "expansion": { "enabled": true, "outpost_barracks": 1, "capture_neutrals": true }
     },
     "roman_field_commander": {
       "_name": "Marcus Claudius Marcellus",
@@ -74,6 +100,12 @@
       "personality": { "aggression": 0.90, "defense": 0.25, "harassment": 0.45 },
       "town_plan": "roman_vanguard_camp",
       "formation": "wedge",
+      "settlement": {
+        "pacing": "barracks_first",
+        "parallel_wall_crews": 2,
+        "gold_reserve": 40,
+        "build_marketplace_early": false
+      },
       "recruitment": {
         "ranged_share": 0.3,
         "cavalry_share": 0.15,
@@ -84,9 +116,14 @@
         "size": 3,
         "regroup_seconds": 18.0,
         "spent_fraction": 0.25,
+        "commit_ratio": 0.90,
+        "withdraw_ratio": 0.45,
+        "opening_grace_seconds": 150.0,
+        "assembly_patience_seconds": 18.0,
         "target_priority": ["barracks", "army", "economy", "any"]
       },
-      "garrison": { "minimum_units": 1, "fraction": 0.1 }
+      "garrison": { "minimum_units": 1, "fraction": 0.1 },
+      "expansion": { "enabled": false, "outpost_barracks": 0, "capture_neutrals": true }
     },
     "carthage_spear_commander": {
       "_name": "Hanno the Great",
@@ -95,20 +132,30 @@
       "personality": { "aggression": 0.35, "defense": 0.75, "harassment": 0.20 },
       "town_plan": "punic_trade_town",
       "formation": "shield_wall",
+      "settlement": {
+        "pacing": "economy_first",
+        "parallel_wall_crews": 2,
+        "gold_reserve": 140,
+        "build_marketplace_early": true
+      },
       "recruitment": {
         "ranged_share": 0.4,
         "cavalry_share": 0.05,
         "siege_share": 0.1,
-        "mercenary_share": 0.15,
-        "preferred": ["spearman", "slinger"]
+        "mercenary_share": 0.2,
+        "preferred": ["spearman", "slinger", "archer"]
       },
       "wave": {
         "size": 7,
         "regroup_seconds": 40.0,
         "spent_fraction": 0.45,
+        "commit_ratio": 1.45,
+        "withdraw_ratio": 0.68,
+        "opening_grace_seconds": 420.0,
         "target_priority": ["army", "any"]
       },
-      "garrison": { "minimum_units": 4, "fraction": 0.5 }
+      "garrison": { "minimum_units": 4, "fraction": 0.5 },
+      "expansion": { "enabled": false, "outpost_barracks": 0, "capture_neutrals": false }
     },
     "carthage_bow_commander": {
       "_name": "Hasdrubal Barca",
@@ -117,28 +164,45 @@
       "personality": { "aggression": 0.55, "defense": 0.30, "harassment": 0.95 },
       "town_plan": "punic_raider_camp",
       "formation": "line",
+      "settlement": {
+        "pacing": "raider_camp",
+        "parallel_wall_crews": 1,
+        "gold_reserve": 60,
+        "build_marketplace_early": true
+      },
       "recruitment": {
-        "ranged_share": 0.5,
+        "ranged_share": 0.60,
         "cavalry_share": 0.25,
         "siege_share": 0.0,
         "mercenary_share": 0.7,
-        "preferred": ["horse_archer", "swordsman", "slinger"]
+        "preferred": ["horse_archer", "slinger", "swordsman"]
       },
       "wave": {
         "size": 6,
         "regroup_seconds": 20.0,
         "spent_fraction": 0.3,
+        "commit_ratio": 1.05,
+        "withdraw_ratio": 0.62,
+        "opening_grace_seconds": 210.0,
+        "assembly_patience_seconds": 22.0,
         "target_priority": ["economy", "army", "barracks", "any"]
       },
-      "garrison": { "minimum_units": 2, "fraction": 0.2 }
+      "garrison": { "minimum_units": 2, "fraction": 0.2 },
+      "expansion": { "enabled": true, "outpost_barracks": 1, "capture_neutrals": true }
     },
     "carthage_sword_commander": {
       "_name": "Hannibal Barca",
       "strategy": "aggressive",
       "posture": "field",
-      "personality": { "aggression": 0.85, "defense": 0.50, "harassment": 0.60 },
+      "personality": { "aggression": 0.85, "defense": 0.50, "harassment": 0.65 },
       "town_plan": "punic_grand_camp",
-      "formation": "assault",
+      "formation": "convex_crescent",
+      "settlement": {
+        "pacing": "war_camp",
+        "parallel_wall_crews": 2,
+        "gold_reserve": 70,
+        "build_marketplace_early": true
+      },
       "recruitment": {
         "ranged_share": 0.4,
         "cavalry_share": 0.2,
@@ -150,9 +214,134 @@
         "size": 6,
         "regroup_seconds": 22.0,
         "spent_fraction": 0.3,
+        "commit_ratio": 1.05,
+        "withdraw_ratio": 0.52,
+        "opening_grace_seconds": 240.0,
+        "assembly_patience_seconds": 24.0,
         "target_priority": ["army", "barracks", "economy", "any"]
       },
-      "garrison": { "minimum_units": 3, "fraction": 0.25 }
+      "garrison": { "minimum_units": 3, "fraction": 0.25 },
+      "expansion": { "enabled": true, "outpost_barracks": 1, "capture_neutrals": true }
+    },
+    "roman_sempronius_longus": {
+      "_name": "Tiberius Sempronius Longus",
+      "strategy": "rusher",
+      "posture": "field",
+      "personality": { "aggression": 0.90, "defense": 0.20, "harassment": 0.30 },
+      "town_plan": "roman_vanguard_camp",
+      "formation": "assault",
+      "settlement": { "pacing": "barracks_first", "parallel_wall_crews": 2, "gold_reserve": 40, "build_marketplace_early": false },
+      "recruitment": { "ranged_share": 0.25, "cavalry_share": 0.1, "siege_share": 0.0, "preferred": ["swordsman", "velites"] },
+      "wave": { "size": 5, "regroup_seconds": 16.0, "spent_fraction": 0.22, "commit_ratio": 0.85, "withdraw_ratio": 0.42, "opening_grace_seconds": 140.0, "target_priority": ["army", "barracks", "any"] },
+      "garrison": { "minimum_units": 1, "fraction": 0.1 }
+    },
+    "roman_gaius_flaminius": {
+      "_name": "Gaius Flaminius",
+      "strategy": "rusher",
+      "posture": "field",
+      "personality": { "aggression": 0.85, "defense": 0.25, "harassment": 0.25 },
+      "town_plan": "roman_vanguard_camp",
+      "formation": "column",
+      "settlement": { "pacing": "barracks_first", "parallel_wall_crews": 1, "gold_reserve": 50, "build_marketplace_early": false },
+      "recruitment": { "ranged_share": 0.30, "cavalry_share": 0.05, "siege_share": 0.0, "preferred": ["spearman", "swordsman", "velites"] },
+      "wave": { "size": 6, "regroup_seconds": 18.0, "spent_fraction": 0.25, "commit_ratio": 0.90, "withdraw_ratio": 0.45, "opening_grace_seconds": 160.0, "target_priority": ["army", "barracks", "any"] },
+      "garrison": { "minimum_units": 1, "fraction": 0.12 }
+    },
+    "roman_terentius_varro": {
+      "_name": "Gaius Terentius Varro",
+      "strategy": "aggressive",
+      "posture": "field",
+      "personality": { "aggression": 0.92, "defense": 0.20, "harassment": 0.20 },
+      "town_plan": "roman_assault_camp",
+      "formation": "assault",
+      "settlement": { "pacing": "barracks_first", "parallel_wall_crews": 2, "gold_reserve": 50, "build_marketplace_early": true },
+      "recruitment": { "ranged_share": 0.25, "cavalry_share": 0.08, "siege_share": 0.05, "preferred": ["swordsman", "spearman", "velites"] },
+      "wave": { "size": 9, "regroup_seconds": 22.0, "spent_fraction": 0.20, "commit_ratio": 0.92, "withdraw_ratio": 0.40, "opening_grace_seconds": 200.0, "target_priority": ["army", "commander", "barracks", "any"] },
+      "garrison": { "minimum_units": 1, "fraction": 0.1 }
+    },
+    "roman_aemilius_paullus": {
+      "_name": "Lucius Aemilius Paullus",
+      "strategy": "defensive",
+      "posture": "field",
+      "personality": { "aggression": 0.40, "defense": 0.85, "harassment": 0.25 },
+      "town_plan": "roman_bulwark",
+      "formation": "shield_wall",
+      "settlement": { "pacing": "fortify_early", "parallel_wall_crews": 3, "gold_reserve": 100, "build_marketplace_early": true },
+      "recruitment": { "ranged_share": 0.40, "cavalry_share": 0.10, "siege_share": 0.08, "preferred": ["spearman", "swordsman", "archer"] },
+      "wave": { "size": 8, "regroup_seconds": 38.0, "spent_fraction": 0.45, "commit_ratio": 1.45, "withdraw_ratio": 0.68, "opening_grace_seconds": 380.0, "target_priority": ["army", "any"] },
+      "garrison": { "minimum_units": 3, "fraction": 0.45 }
+    },
+    "roman_scipio_consul_218": {
+      "_name": "Publius Cornelius Scipio (consul 218 BC)",
+      "strategy": "balanced",
+      "posture": "field",
+      "personality": { "aggression": 0.65, "defense": 0.55, "harassment": 0.60 },
+      "town_plan": "roman_assault_camp",
+      "formation": "line",
+      "settlement": { "pacing": "balanced_bastion", "parallel_wall_crews": 2, "gold_reserve": 80, "build_marketplace_early": true },
+      "recruitment": { "ranged_share": 0.35, "cavalry_share": 0.25, "siege_share": 0.05, "preferred": ["horse_swordsman", "velites", "swordsman"] },
+      "wave": { "size": 6, "regroup_seconds": 24.0, "spent_fraction": 0.38, "commit_ratio": 1.15, "withdraw_ratio": 0.60, "opening_grace_seconds": 260.0, "target_priority": ["army", "economy", "barracks", "any"] },
+      "garrison": { "minimum_units": 2, "fraction": 0.25 }
+    },
+    "carthage_mago_barca": {
+      "_name": "Mago Barca",
+      "strategy": "harasser",
+      "posture": "field",
+      "personality": { "aggression": 0.80, "defense": 0.30, "harassment": 0.85 },
+      "town_plan": "punic_raider_camp",
+      "formation": "assault",
+      "settlement": { "pacing": "raider_camp", "parallel_wall_crews": 1, "gold_reserve": 60, "build_marketplace_early": true },
+      "recruitment": { "ranged_share": 0.35, "cavalry_share": 0.25, "siege_share": 0.0, "mercenary_share": 0.65, "preferred": ["swordsman", "horse_swordsman", "slinger"] },
+      "wave": { "size": 5, "regroup_seconds": 18.0, "spent_fraction": 0.32, "commit_ratio": 1.00, "withdraw_ratio": 0.55, "opening_grace_seconds": 180.0, "target_priority": ["commander", "economy", "army", "any"] },
+      "garrison": { "minimum_units": 2, "fraction": 0.18 }
+    },
+    "carthage_maharbal": {
+      "_name": "Maharbal",
+      "strategy": "harasser",
+      "posture": "field",
+      "personality": { "aggression": 0.85, "defense": 0.20, "harassment": 0.95 },
+      "town_plan": "punic_raider_camp",
+      "formation": "wedge",
+      "settlement": { "pacing": "raider_camp", "parallel_wall_crews": 1, "gold_reserve": 50, "build_marketplace_early": false },
+      "recruitment": { "ranged_share": 0.30, "cavalry_share": 0.45, "siege_share": 0.0, "mercenary_share": 0.75, "preferred": ["horse_swordsman", "horse_archer", "swordsman"] },
+      "wave": { "size": 5, "regroup_seconds": 16.0, "spent_fraction": 0.30, "commit_ratio": 0.95, "withdraw_ratio": 0.55, "opening_grace_seconds": 160.0, "target_priority": ["economy", "commander", "army", "any"] },
+      "garrison": { "minimum_units": 1, "fraction": 0.15 }
+    },
+    "carthage_hanno_bomilcar": {
+      "_name": "Hanno, son of Bomilcar",
+      "strategy": "harasser",
+      "posture": "field",
+      "personality": { "aggression": 0.65, "defense": 0.40, "harassment": 0.85 },
+      "town_plan": "punic_raider_camp",
+      "formation": "line",
+      "settlement": { "pacing": "raider_camp", "parallel_wall_crews": 1, "gold_reserve": 70, "build_marketplace_early": true },
+      "recruitment": { "ranged_share": 0.50, "cavalry_share": 0.20, "siege_share": 0.0, "mercenary_share": 0.6, "preferred": ["slinger", "archer", "horse_archer"] },
+      "wave": { "size": 6, "regroup_seconds": 22.0, "spent_fraction": 0.35, "commit_ratio": 1.10, "withdraw_ratio": 0.60, "opening_grace_seconds": 220.0, "target_priority": ["economy", "barracks", "army", "any"] },
+      "garrison": { "minimum_units": 2, "fraction": 0.2 }
+    },
+    "carthage_hasdrubal_cavalry": {
+      "_name": "Hasdrubal (cavalry commander)",
+      "strategy": "aggressive",
+      "posture": "field",
+      "personality": { "aggression": 0.88, "defense": 0.40, "harassment": 0.70 },
+      "town_plan": "punic_grand_camp",
+      "formation": "wedge",
+      "settlement": { "pacing": "war_camp", "parallel_wall_crews": 2, "gold_reserve": 70, "build_marketplace_early": true },
+      "recruitment": { "ranged_share": 0.25, "cavalry_share": 0.40, "siege_share": 0.05, "mercenary_share": 0.7, "preferred": ["horse_swordsman", "swordsman", "elephant"] },
+      "wave": { "size": 6, "regroup_seconds": 20.0, "spent_fraction": 0.28, "commit_ratio": 0.98, "withdraw_ratio": 0.50, "opening_grace_seconds": 210.0, "target_priority": ["army", "commander", "barracks", "any"] },
+      "garrison": { "minimum_units": 2, "fraction": 0.2 }
+    },
+    "numidian_masinissa": {
+      "_name": "Masinissa",
+      "strategy": "harasser",
+      "posture": "field",
+      "personality": { "aggression": 0.75, "defense": 0.25, "harassment": 0.98 },
+      "town_plan": "roman_vanguard_camp",
+      "formation": "line",
+      "settlement": { "pacing": "raider_camp", "parallel_wall_crews": 1, "gold_reserve": 50, "build_marketplace_early": false },
+      "recruitment": { "ranged_share": 0.40, "cavalry_share": 0.45, "siege_share": 0.0, "preferred": ["horse_swordsman", "velites", "archer"] },
+      "wave": { "size": 5, "regroup_seconds": 16.0, "spent_fraction": 0.35, "commit_ratio": 0.95, "withdraw_ratio": 0.62, "opening_grace_seconds": 160.0, "target_priority": ["economy", "army", "commander", "any"] },
+      "garrison": { "minimum_units": 1, "fraction": 0.12 }
     }
   }
 }

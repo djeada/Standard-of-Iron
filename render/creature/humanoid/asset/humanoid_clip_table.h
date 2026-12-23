@@ -64,6 +64,7 @@ enum class BakerWorkType : std::uint8_t {
   CrewCrank,
   CrewHeave,
   Climb,
+  Scale,
 };
 
 enum class BakerCombatPoseType : std::uint8_t {
@@ -1692,6 +1693,13 @@ constexpr std::array<HumanoidClipSpec, k_humanoid_baker_clip_count> k_humanoid_c
      .frames = 48U,
      .fps = 24.0F,
      .cycle_time = 1.3F},
+    {.name = "climb_wall",
+     .state = Render::GL::HumanoidMotionState::Idle,
+     .frames = 32U,
+     .fps = 24.0F,
+     .cycle_time = Animation::k_humanoid_scale_cycle_time,
+     .loops = true,
+     .work_type = BakerWorkType::Scale},
 }};
 
 } // namespace Render::Humanoid::humanoid_manifest_detail

@@ -37,6 +37,12 @@ auto is_passive_wildlife_target(Engine::Core::Entity* target) -> bool {
   return (wildlife != nullptr) && !wildlife->is_hostile();
 }
 
+// A flock is somebody's living. No soldier butchers it for brushing past him.
+auto is_livestock(Engine::Core::Entity* target) -> bool {
+  const auto* wildlife = target->get_component<Engine::Core::WildlifeComponent>();
+  return wildlife != nullptr && wildlife->species == Game::Wildlife::Species::Sheep;
+}
+
 auto owners_are_hostile(const OwnerRegistry& owners, int owner_a, int owner_b) -> bool {
   return owner_a != owner_b && !owners.are_allies(owner_a, owner_b);
 }
@@ -67,8 +73,8 @@ auto evaluate_target(Engine::Core::Entity* target,
     return TargetRefusal::NotAStructure;
   }
 
-  if (query.intent == EngagementIntent::AutoAcquired && !query.in_reach &&
-      is_passive_wildlife_target(target)) {
+  if (query.intent == EngagementIntent::AutoAcquired &&
+      is_passive_wildlife_target(target) && (!query.in_reach || is_livestock(target))) {
     return TargetRefusal::Passive;
   }
 

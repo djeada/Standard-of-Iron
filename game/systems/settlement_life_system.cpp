@@ -14,6 +14,7 @@
 #include "../map/map_definition.h"
 #include "../map/terrain_service.h"
 #include "building_collision_registry.h"
+#include "combat_rules.h"
 #include "game/util/checkpoint_values.h"
 #include "owner_registry.h"
 #include "systems/movement/command_service.h"
@@ -246,16 +247,32 @@ auto is_unclaimed_by_the_player(const Engine::Core::Entity& entity) -> bool {
       entity.has_component<Engine::Core::AttackTargetComponent>()) {
     return false;
   }
+  // A destination nobody is walking to is no errand: a townsman posted half a
+  // pace from where he cannot quite stand would otherwise wait there for ever.
   const auto* movement = entity.get_component<Engine::Core::MovementComponent>();
-  return movement != nullptr && !movement->get_has_target();
+  return movement != nullptr &&
+         (!movement->get_has_target() ||
+          (movement->get_vx() == 0.0F && movement->get_vz() == 0.0F));
 }
 
 auto endangers_residents(Game::Units::SpawnType type) -> bool {
   if (type == Game::Units::SpawnType::Wolf) {
     return true;
   }
-  return Game::Units::can_use_attack_mode(type) &&
-         type != Game::Units::SpawnType::Civilian;
+  return Game::Units::is_combatant_spawn(type);
+}
+
+// Bare steel swung in the street clears it, even in their own general's hand.
+// Only a led commander: drilling troops and a shifting elephant are the
+// ordinary noise of the town.
+constexpr float k_startle_radius = 4.0F;
+
+auto swinging_a_blade(const Engine::Core::World& world,
+                      Engine::Core::EntityID id) -> bool {
+  auto const* action = world.try_get<Engine::Core::RpgCommanderActionComponent>(id);
+  return action != nullptr && action->action_running &&
+         CombatRules::is_player_driven(
+             world.try_get<Engine::Core::CommanderComponent>(id));
 }
 
 auto nearest_danger(const Engine::Core::World& world,
@@ -272,9 +289,13 @@ auto nearest_danger(const Engine::Core::World& world,
         float const dz = entry.z - z;
         float const distance_sq = (dx * dx) + (dz * dz);
         auto const* unit = world.try_get<Engine::Core::UnitComponent>(entry.id);
-        if (distance_sq > nearest_distance_sq || unit == nullptr || unit->health <= 0 ||
-            !endangers_residents(unit->spawn_type) ||
-            !owners.are_enemies(resident_owner_id, unit->owner_id)) {
+        if (distance_sq > nearest_distance_sq || unit == nullptr || unit->health <= 0) {
+          return;
+        }
+        bool const hostile = endangers_residents(unit->spawn_type) &&
+                             owners.are_enemies(resident_owner_id, unit->owner_id);
+        if (!hostile && (distance_sq > k_startle_radius * k_startle_radius ||
+                         !swinging_a_blade(world, entry.id))) {
           return;
         }
         nearest_distance_sq = distance_sq;
@@ -487,11 +508,13 @@ void SettlementLifeSystem::update(Engine::Core::World* world, float delta_time) 
                          transform->position.z,
                          already_fleeing ? k_all_clear_radius : k_alarm_radius);
 
+      if (already_fleeing) {
+        resident->errand_remaining -= k_alarm_interval;
+      }
       if (danger.has_value()) {
         resident->role = SettlementErrandRole::Loiter;
         resident->work_elapsed = 0.0F;
         resident->focus_id = 0;
-        resident->errand_remaining -= k_alarm_interval;
 
         if (!already_fleeing || resident->errand_remaining <= 0.0F ||
             movement->get_state() == Engine::Core::MovementState::Idle) {
@@ -500,7 +523,8 @@ void SettlementLifeSystem::update(Engine::Core::World* world, float delta_time) 
         continue;
       }
 
-      if (already_fleeing) {
+      // A fright outlasts the blow that gave it: he runs his leg to the end.
+      if (already_fleeing && resident->errand_remaining <= 0.0F) {
         resident->errand = SettlementErrand::Settling;
         resident->think_cooldown = 0.0F;
       }

@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
+#include <numeric>
 #include <vector>
 
 #include "../navigation/wall_walk_orders.h"
@@ -420,6 +421,50 @@ auto CommandService::plan_wall_walk(Engine::Core::World& world,
     plan.member_slots.push_back(slot);
   }
   return true;
+}
+
+auto CommandService::plan_direct_move(Engine::Core::World& world,
+                                      const std::vector<Engine::Core::EntityID>& units,
+                                      const QVector3D& target) -> GroundMovePlan {
+  GroundMovePlan plan;
+  if (units.empty() || plan_wall_walk(world, units, target, plan)) {
+    return plan;
+  }
+  plan.resolved_target = NavGrid::is_world_position_walkable(target)
+                             ? target
+                             : resolve_walkable_target(target);
+  // Leave room for each troop's soldiers. The same selection, even in a
+  // different order, should send each troop to the same stopping point.
+  std::vector<std::size_t> order(units.size());
+  std::iota(order.begin(), order.end(), 0U);
+  float radius = k_unit_radius_threshold;
+  if (units.size() > 1) {
+    std::ranges::sort(order, {}, [&](std::size_t i) { return units[i]; });
+    for (auto id : units) {
+      radius = std::max(radius, get_unit_radius(world, id));
+    }
+  }
+  // Centre even an incomplete last row on the click.
+  const auto offsets = Game::Formation::ArmyFormationPlanner::scatter_offsets(
+      static_cast<int>(units.size()), 2.0F * radius);
+  QVector3D mean;
+  for (const auto& offset : offsets) {
+    mean += offset;
+  }
+  mean /= static_cast<float>(offsets.size());
+  plan.member_slots.resize(units.size());
+  for (std::size_t i = 0; i < units.size(); ++i) {
+    auto& slot = plan.member_slots[order[i]];
+    slot.member = units[order[i]];
+    slot.position = plan.resolved_target + (offsets[i] - mean);
+    if (!slot_is_reachable(world, slot.member, slot.position)) {
+      slot.position = rescued_slot_position(world, slot.member, slot.position);
+      slot.placement = slot_is_reachable(world, slot.member, slot.position)
+                           ? SlotPlacement::Adjusted
+                           : SlotPlacement::Blocked;
+    }
+  }
+  return plan;
 }
 
 auto CommandService::plan_ground_move(Engine::Core::World& world,

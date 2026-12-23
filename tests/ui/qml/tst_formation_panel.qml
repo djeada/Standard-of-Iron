@@ -265,7 +265,6 @@ TestCase {
                     "unit_count": 1,
                     "single_unit": true,
                     "unit_label": "Hastati",
-                    "gesture": "right_drag",
                     "facing_degrees": 90,
                     "facing_explicit": true,
                     "slot_count": 1,
@@ -277,7 +276,7 @@ TestCase {
         verify(panel.single_unit);
         verify(panel.height > 0);
         var hint = panel.gesture_hint();
-        verify(hint.indexOf("Release") >= 0, hint);
+        verify(hint.indexOf("Click to move") >= 0, hint);
         verify(hint.indexOf("Click to deploy") < 0, hint);
         verify(hint.indexOf("depth") < 0, hint);
         compare(panel.heading_text(), "90°");
@@ -290,7 +289,6 @@ TestCase {
             "intent": "line",
             "unit_count": 12,
             "single_unit": false,
-            "gesture": "click",
             "slot_count": 12,
             "placed_count": 12,
             "plan_valid": true
@@ -302,21 +300,16 @@ TestCase {
         panel.destroy();
     }
 
-    function test_the_hint_describes_the_gesture_that_opened_the_planner() {
+    function test_placement_describes_left_drag_and_right_click_cancel() {
         var panel = makePanel({
                 "options": {
-                    "gesture": "right_drag",
                     "unit_count": 4
                 }
             });
-        verify(panel.right_drag_gesture);
-        verify(panel.gesture_hint().indexOf("Release") >= 0);
-        panel.options = {
-            "gesture": "click",
-            "unit_count": 4
-        };
-        verify(!panel.right_drag_gesture);
-        verify(panel.gesture_hint().indexOf("Click to deploy") >= 0);
+        var hint = panel.gesture_hint();
+        verify(hint.indexOf("Click to deploy") >= 0);
+        verify(hint.indexOf("drag to set width") >= 0);
+        verify(hint.indexOf("Right-click or Esc to cancel") >= 0);
         panel.destroy();
     }
 

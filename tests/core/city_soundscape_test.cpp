@@ -768,4 +768,60 @@ TEST_F(CitySoundscapeTest,
   nations.clear();
 }
 
+TEST_F(CitySoundscapeTest, MovingInfantryAndCavalryColumnsEmitSpatialMarchCues) {
+  RenderedClockScope clock_scope;
+  Engine::Core::World world;
+  auto& scape = CitySoundscape::instance();
+  scape.configure(
+      nullptr, QStringLiteral("ambient.mediterranean_plains"), QStringLiteral("roman"));
+  set_listener_xz(0.0F, 0.0F);
+
+  auto spawn_troop = [&](Game::Units::SpawnType type, float x, float z, float vx) {
+    auto* entity = world.create_entity();
+    auto* tr = entity->add_component<Engine::Core::TransformComponent>();
+    tr->position = {x, 0.0F, z};
+    auto* unit = entity->add_component<Engine::Core::UnitComponent>();
+    unit->spawn_type = type;
+    unit->owner_id = 1;
+    unit->health = 100;
+    unit->max_health = 100;
+    auto* mv = entity->add_component<Engine::Core::MovementComponent>();
+    mv->set_manual_velocity(vx, 0.0F);
+    return entity;
+  };
+
+  // Stationary soldiers should not trigger marching cues.
+  std::vector<Engine::Core::Entity*> foot;
+  for (int i = 0; i < 6; ++i) {
+    foot.push_back(
+        spawn_troop(Game::Units::SpawnType::Swordsman, 4.0F + float(i), 2.0F, 0.0F));
+  }
+  scape.update(2.0F, &world, 0.0F);
+  AudioSystem::get_instance().wait_until_idle();
+  EXPECT_EQ(
+      CueTrace::instance().record_for(Game::Audio::Cue::k_move_army_march).accepted,
+      0U);
+
+  // Moving foot column (>= 6 troops) triggers spatial army march.
+  for (auto* e : foot) {
+    e->get_component<Engine::Core::MovementComponent>()->set_manual_velocity(2.0F,
+                                                                             0.0F);
+  }
+  scape.update(2.0F, &world, 0.0F);
+  AudioSystem::get_instance().wait_until_idle();
+  EXPECT_GE(
+      CueTrace::instance().record_for(Game::Audio::Cue::k_move_army_march).accepted,
+      1U);
+
+  // Moving cavalry column (>= 3 riders) triggers spatial cavalry march.
+  for (int i = 0; i < 3; ++i) {
+    spawn_troop(Game::Units::SpawnType::MountedSwordsman, -6.0F - float(i), 1.0F, 4.0F);
+  }
+  scape.update(2.0F, &world, 0.0F);
+  AudioSystem::get_instance().wait_until_idle();
+  EXPECT_GE(
+      CueTrace::instance().record_for(Game::Audio::Cue::k_move_cavalry_march).accepted,
+      1U);
+}
+
 } // namespace

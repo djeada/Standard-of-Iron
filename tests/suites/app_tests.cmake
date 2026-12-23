@@ -54,7 +54,9 @@ add_executable(
     core/commander_accessibility_test.cpp
     core/commander_lifecycle_soak_test.cpp
     core/commander_bearings_test.cpp
+    core/champion_foe_test.cpp
     core/commander_finale_test.cpp
+    core/commander_finishing_blow_test.cpp
     core/commander_lock_on_test.cpp
     core/commander_hill_scramble_test.cpp
     core/commander_pointer_capture_test.cpp
@@ -79,6 +81,8 @@ add_executable(
     core/difficulty_presets_test.cpp
     core/iron_sepulcher_watch_mission_test.cpp
     core/match_setup_difficulty_test.cpp
+    core/mission_errands_test.cpp
+    core/mission_haunting_test.cpp
     core/mission_startup_test.cpp
     ui/startup_screens_test.cpp
     core/production_manager_test.cpp

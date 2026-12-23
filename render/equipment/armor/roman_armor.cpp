@@ -20,6 +20,7 @@
 #include "render/equipment/armor/cuirass_trim.h"
 #include "render/equipment/armor/torso_local_archetype_utils.h"
 #include "render/equipment/attachment_builder.h"
+#include "render/equipment/equipment_archetype_helpers.h"
 #include "render/equipment/equipment_submit.h"
 #include "render/geom/garment_shell.h"
 #include "render/geom/parts.h"
@@ -440,11 +441,16 @@ auto roman_heavy_armor_make_static_attachment(std::uint16_t torso_socket_bone_in
       .socket_bone_index = torso_socket_bone_index,
       .unit_local_pose_at_bind = torso_local.world,
   });
-  fit_armor_to_waist(spec, waist.origin.y(), bottom.y());
+  fit_armor_over_tunic(spec);
   spec.palette_role_remap[0] = base_role_byte;
   spec.palette_role_remap[1] = static_cast<std::uint8_t>(base_role_byte + 1U);
   spec.palette_role_remap[2] = static_cast<std::uint8_t>(base_role_byte + 2U);
   spec.palette_role_remap[3] = static_cast<std::uint8_t>(base_role_byte + 3U);
+  polish_metal_slots(spec,
+                     {k_heavy_plate_slot,
+                      k_heavy_upper_guard_slot,
+                      k_heavy_lower_guard_slot,
+                      k_heavy_rivet_slot});
   return spec;
 }
 
@@ -524,7 +530,7 @@ auto roman_light_armor_make_static_attachment(std::uint16_t torso_socket_bone_in
       .socket_bone_index = torso_socket_bone_index,
       .unit_local_pose_at_bind = torso_local.world,
   });
-  fit_armor_to_waist(spec, waist.origin.y(), bottom.y());
+  fit_armor_over_tunic(spec);
   spec.palette_role_remap[0] = base_role_byte;
   spec.palette_role_remap[1] = static_cast<std::uint8_t>(base_role_byte + 1U);
   spec.palette_role_remap[2] = static_cast<std::uint8_t>(base_role_byte + 2U);

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
 #include <set>
@@ -240,3 +241,23 @@ TEST(ModeIndicator, FadesOutBeyondTheReadableDistance) {
 }
 
 } // namespace
+
+TEST(ModeIndicator, MeshSharesCornersAndDropsTrianglesWithoutArea) {
+  for (auto const kind : all_kinds()) {
+    auto const builder = Render::Geom::build_indicator_glyph(kind);
+    auto const mesh = builder.build();
+    ASSERT_NE(mesh, nullptr);
+    auto const& vertices = mesh->get_vertices();
+    auto const& indices = mesh->get_indices();
+    EXPECT_LT(vertices.size(), builder.vertices().size() / 2U);
+    EXPECT_LT(indices.size(), builder.indices().size());
+    ASSERT_EQ(indices.size() % 3U, 0U);
+    for (std::size_t i = 0; i < indices.size(); i += 3U) {
+      ASSERT_LT(std::max({indices[i], indices[i + 1U], indices[i + 2U]}),
+                vertices.size());
+      EXPECT_NE(indices[i], indices[i + 1U]);
+      EXPECT_NE(indices[i + 1U], indices[i + 2U]);
+      EXPECT_NE(indices[i + 2U], indices[i]);
+    }
+  }
+}

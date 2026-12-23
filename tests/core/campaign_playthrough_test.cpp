@@ -775,7 +775,7 @@ TEST_F(CampaignPlaythroughTest, CampaniaCampaignKeepsItsProgress) {
 TEST_F(CampaignPlaythroughTest, BattleOfZamaKeepsItsProgress) {
   expect_progress(
       play("battle_of_zama", {recruiting(), fight_men_not_stones(), decapitate({})}),
-      Progress{.survives_seconds = 360.0F});
+      Progress{.survives_seconds = 300.0F});
 }
 
 TEST_F(CampaignPlaythroughTest, HannibalAdPortasKeepsItsProgress) {

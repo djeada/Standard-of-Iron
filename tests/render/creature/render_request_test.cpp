@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <thread>
 #include <vector>
 
 #include "animation/bpat/bpat_format.h"
@@ -15,6 +16,8 @@
 #include "animation/pose_manifest.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/elephant/elephant_spec.h"
+#include "render/creature/gpu/rigged_mesh_cache.h"
+#include "render/creature/gpu/snapshot_mesh_cache.h"
 #include "render/creature/horse/horse_spec.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/humanoid_types.h"
@@ -23,12 +26,14 @@
 #include "render/creature/humanoid_clip_ids.h"
 #include "render/creature/pipeline/creature_asset.h"
 #include "render/creature/pipeline/creature_pipeline.h"
+#include "render/creature/pipeline/creature_submission_context.h"
+#include "render/creature/pipeline/deferred_poses.h"
 #include "render/creature/pipeline/humanoid_animation_selection.h"
 #include "render/creature/pipeline/preparation_common.h"
 #include "render/creature/pipeline/prepared_submit.h"
 #include "render/creature/pose_intent.h"
 #include "render/creature/render_request.h"
-#include "render/creature/wildlife/sheep_manifest.h"
+#include "render/creature/wildlife/sheep_build.h"
 #include "render/frame/submitter.h"
 #include "tests/render/test_asset_paths.h"
 
@@ -65,7 +70,7 @@ TEST(SheepAnimation, GrazeHeadUsesLongEasedTransitionsAndAStableHold) {
   EXPECT_LT(maximum_frame_step, 0.08F)
       << "the baked head pose still changes too much between adjacent frames";
 
-  auto const& manifest = Render::Wildlife::sheep_bake_recipe();
+  auto const& manifest = *Render::Wildlife::breed_assets(CreatureKind::Sheep).recipe;
   auto const graze =
       std::find_if(manifest.clips.begin(), manifest.clips.end(), [](auto const& clip) {
         return clip.name == std::string_view("graze");
@@ -747,7 +752,8 @@ TEST(SubmitRequests, BakedContactTableMatchesPaletteComputationForEveryFrame) {
   for (auto const& c :
        {SpeciesCase{k_species_humanoid, "/humanoid.bpat", CreatureKind::Humanoid},
         SpeciesCase{k_species_horse, "/horse.bpat", CreatureKind::Horse},
-        SpeciesCase{k_species_wolf, "/wolf.bpat", CreatureKind::Wolf}}) {
+        SpeciesCase{k_species_wolf, "/wolf.bpat", CreatureKind::Wolf},
+        SpeciesCase{k_species_monkey, "/monkey.bpat", CreatureKind::Monkey}}) {
     ASSERT_TRUE(reg.load_species(c.species, root + c.file));
     auto const* blob = reg.blob(c.species);
     ASSERT_NE(blob, nullptr);
@@ -763,6 +769,46 @@ TEST(SubmitRequests, BakedContactTableMatchesPaletteComputationForEveryFrame) {
                   Render::Creature::Pipeline::palette_foot_contact_y(c.kind, palette),
                   1.0e-5F)
           << c.file << " frame " << f;
+    }
+  }
+}
+
+TEST(SubmitRequests, ScaledRunnersKeepTheFlightBetweenSteps) {
+  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  if (root.empty()) {
+    GTEST_SKIP() << "baked .bpat assets not found";
+  }
+  auto& reg = BpatRegistry::instance();
+  ASSERT_TRUE(reg.load_species(k_species_humanoid, root + "/humanoid.bpat"));
+  auto const* blob = reg.blob(k_species_humanoid);
+  ASSERT_NE(blob, nullptr);
+
+  CreaturePipeline const pipeline;
+  std::array<CreatureRenderRequest, 1> requests{};
+  auto& req = requests.front();
+  req.archetype = ArchetypeRegistry::k_humanoid_base;
+  req.lod = Render::Creature::CreatureLOD::Full;
+  req.world.scale(0.55F);
+  for (auto state : {AnimationStateId::Walk, AnimationStateId::Run}) {
+    req.state = state;
+    auto const clip =
+        blob->clip(state == AnimationStateId::Walk ? Animation::k_humanoid_walk_clip
+                                                   : Animation::k_humanoid_run_clip);
+    float highest = 0.0F;
+    for (unsigned frame = 0; frame < clip.frame_count; ++frame) {
+      req.phase = static_cast<float>(frame) / clip.frame_count;
+      CountingSubmitter sink;
+      pipeline.submit_requests(requests, sink);
+      ASSERT_EQ(sink.rigged_world_y.size(), 1U);
+      float const sole = blob->frame_contacts()[clip.frame_offset + frame].sole_y;
+      float const clearance = sink.rigged_world_y.front() + 0.55F * sole;
+      EXPECT_GE(clearance, -0.0001F);
+      highest = std::max(highest, clearance);
+    }
+    if (state == AnimationStateId::Walk) {
+      EXPECT_NEAR(highest, 0.0F, 0.0001F);
+    } else {
+      EXPECT_GT(highest, 0.01F);
     }
   }
 }
@@ -881,6 +927,90 @@ TEST(SubmitRequests, InterpolatedHandBoneRemainsRigidForShieldAttachments) {
   EXPECT_NEAR(QVector3D::dotProduct(x, y), 0.0F, 1.0e-4F);
   EXPECT_NEAR(QVector3D::dotProduct(x, z), 0.0F, 1.0e-4F);
   EXPECT_NEAR(QVector3D::dotProduct(y, z), 0.0F, 1.0e-4F);
+}
+
+class PaletteKeepingSubmitter : public CountingSubmitter {
+public:
+  std::vector<Render::GL::RiggedCreatureCmd> commands;
+  Render::GL::RiggedMeshCache rigged_meshes;
+  Render::GL::SnapshotMeshCache snapshot_meshes;
+  Render::GL::Shader* shader{nullptr};
+  Render::Creature::Pipeline::CreatureSubmissionContext submission{
+      rigged_meshes, snapshot_meshes, shader};
+
+  void rigged(const Render::GL::RiggedCreatureCmd& cmd) override {
+    commands.push_back(cmd);
+  }
+  auto creature_submission() noexcept
+      -> Render::Creature::Pipeline::CreatureSubmissionContext* override {
+    return &submission;
+  }
+};
+
+TEST(SubmitRequests, DeferredPosesMatchThePosesComposedDuringSubmission) {
+  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  if (root.empty()) {
+    GTEST_SKIP() << "baked .bpat assets not found";
+  }
+  ASSERT_TRUE(BpatRegistry::instance().load_species(k_species_humanoid,
+                                                    root + "/humanoid.bpat"));
+
+  // Enough soldiers for several batches, each between two clips.
+  constexpr std::size_t k_soldiers = 80U;
+  std::vector<CreatureRenderRequest> requests(k_soldiers);
+  for (std::size_t i = 0; i < requests.size(); ++i) {
+    auto const share = static_cast<float>(i + 1U) / static_cast<float>(k_soldiers + 1U);
+    auto& req = requests[i];
+    req.archetype = ArchetypeRegistry::k_humanoid_base;
+    req.creature_asset_id = Render::Creature::Pipeline::k_humanoid_asset;
+    req.lod = Render::Creature::CreatureLOD::Full;
+    req.entity_id = 7001U;
+    req.instance_index = static_cast<std::uint16_t>(i);
+    req.state = AnimationStateId::Walk;
+    req.phase = share;
+    req.full_body_blend.archetype = req.archetype;
+    req.full_body_blend.state = AnimationStateId::Run;
+    req.full_body_blend.phase = 1.0F - share;
+    req.full_body_blend.weight = share;
+    req.full_body_blend.mode = Render::Creature::PlaybackLayerMode::FullBodyBlend;
+  }
+
+  CreaturePipeline const pipeline;
+  PaletteKeepingSubmitter direct;
+  auto const stats = pipeline.submit_requests(requests, direct);
+  ASSERT_EQ(stats.full_body_blend_requests, k_soldiers);
+
+  Render::Creature::Pipeline::DeferredPoses poses;
+  PaletteKeepingSubmitter deferred;
+  deferred.submission.set_deferred_poses(&poses);
+  pipeline.submit_requests(requests, deferred);
+  ASSERT_GT(poses.batch_count(), 1U);
+  {
+    std::vector<std::thread> workers;
+    for (std::size_t batch = 0; batch < poses.batch_count(); ++batch) {
+      workers.emplace_back([&poses, batch] { poses.compose_batch(batch); });
+    }
+    for (auto& worker : workers) {
+      worker.join();
+    }
+  }
+  poses.clear();
+  EXPECT_EQ(poses.batch_count(), 0U);
+
+  ASSERT_EQ(direct.commands.size(), deferred.commands.size());
+  ASSERT_GE(direct.commands.size(), k_soldiers);
+  for (std::size_t i = 0; i < direct.commands.size(); ++i) {
+    auto const& expected = direct.commands[i];
+    auto const& actual = deferred.commands[i];
+    ASSERT_NE(expected.owned_bone_palette, nullptr);
+    ASSERT_NE(actual.owned_bone_palette, nullptr);
+    ASSERT_NE(expected.owned_bone_palette, actual.owned_bone_palette);
+    ASSERT_EQ(expected.bone_count, actual.bone_count);
+    for (std::size_t bone = 0; bone < expected.bone_count; ++bone) {
+      ASSERT_EQ(expected.bone_palette[bone], actual.bone_palette[bone])
+          << "soldier " << i << " bone " << bone;
+    }
+  }
 }
 
 TEST(ArchetypeRegistry, RegisterArchetypeAssignsStableId) {

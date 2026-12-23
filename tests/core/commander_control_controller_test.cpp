@@ -2242,6 +2242,74 @@ TEST_F(CommanderControlControllerTest, ARallyHandoffDoesNotCutTheCamera) {
       << "starting or ending a rally re-framed the camera";
 }
 
+TEST_F(CommanderControlControllerTest, UntargetedStrikeSharesTheForwardStride) {
+  struct Case {
+    int hz;
+    bool running;
+  };
+  for (auto const [hz, running] : {Case{60, false}, Case{120, false}, Case{60, true}}) {
+    SCOPED_TRACE(hz);
+    SCOPED_TRACE(running);
+    Engine::Core::World world;
+    auto* commander = create_commander(world, 0.0F, 0.0F);
+    ASSERT_NE(commander, nullptr);
+    commander->get_component<Engine::Core::CommanderComponent>()->fpv_controlled = true;
+    auto* attack = commander->add_component<Engine::Core::AttackComponent>();
+    attack->current_mode = Engine::Core::AttackComponent::CombatMode::Melee;
+    auto const* pose = commander->get_component<Engine::Core::TransformComponent>();
+    CommanderControlController controller;
+    controller.set_view_yaw(0.0F);
+    Render::GL::Camera camera;
+    float const dt = 1.0F / hz;
+    float stride = 0.0F;
+    if (running) {
+      controller.key_down(Qt::Key_W);
+      controller.key_down(Qt::Key_Shift);
+      for (int frame = 0; frame < hz; ++frame) {
+        float const before = pose->position.z;
+        ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, dt));
+        stride = pose->position.z - before;
+      }
+      ASSERT_GT(stride, 0.0F);
+    }
+    controller.primary_action_down();
+    ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, dt));
+    controller.primary_action_up();
+    auto* action =
+        commander->get_component<Engine::Core::RpgCommanderActionComponent>();
+    ASSERT_NE(action, nullptr);
+    ASSERT_TRUE(action->action_running);
+    ASSERT_EQ(action->active_target_id, 0U);
+    namespace Actions = Game::Systems::CombatActions;
+    auto const* definition = Actions::find_combat_action_definition(
+        static_cast<Actions::CombatActionId>(action->combat_action_id));
+    ASSERT_NE(definition, nullptr);
+    ASSERT_GT(definition->movement.distance, 0.0F);
+
+    float const start = pose->position.z;
+    std::vector<float> steps;
+    for (int frame = 0; frame < hz && action->action_running; ++frame) {
+      float const before = pose->position.z;
+      (void)Actions::advance_combat_action_events(*action, dt, *definition);
+      ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, dt));
+      if (pose->position.z > before) {
+        steps.push_back(pose->position.z - before);
+      }
+    }
+    ASSERT_GT(steps.size(), 3U);
+    float const peak = *std::max_element(steps.begin(), steps.end());
+    if (running) {
+      // The sprint is already faster than this strike's forward drive.
+      EXPECT_NEAR(peak, stride, 0.001F);
+      EXPECT_NEAR(steps.back(), stride, 0.001F);
+      continue;
+    }
+    EXPECT_LT(steps.front(), peak * 0.75F);
+    EXPECT_LT(steps.back(), peak * 0.75F);
+    EXPECT_NEAR(pose->position.z - start, definition->movement.distance, 0.001F);
+  }
+}
+
 TEST_F(CommanderControlControllerTest, StrikeCarriesTheCommanderIntoATargetOutOfReach) {
   Engine::Core::World world;
   auto* commander = create_commander(world, 0.0F, 0.0F);

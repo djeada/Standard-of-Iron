@@ -36,12 +36,6 @@ namespace {
 constexpr int k_cursor_ground_snap_cells = 8;
 } // namespace
 
-namespace {
-
-constexpr double k_drag_threshold_squared = 36.0;
-
-} // namespace
-
 OrdersViewModel::OrdersViewModel(const App::Core::ClientContext& context,
                                  App::Core::ClientHost& host,
                                  PlacementViewModel& placement,
@@ -487,6 +481,7 @@ void OrdersViewModel::on_right_click(qreal sx, qreal sy) {
   if (m_context.window == nullptr) {
     return;
   }
+  // The battle benchmark counts move_to actions under this historic event.
   Engine::Core::note_coverage(Engine::Core::CoverageEvent::FormationMove);
   m_host.ensure_initialized();
   const auto frame_lock = m_host.lock_frame();
@@ -497,55 +492,29 @@ void OrdersViewModel::on_right_click(qreal sx, qreal sy) {
 }
 
 void OrdersViewModel::on_right_double_click(qreal sx, qreal sy) {
-  if (m_context.window == nullptr) {
+  if (!m_right_click_pending) {
+    return;
+  }
+  reset_gesture();
+  if (m_context.window == nullptr || m_placement.is_placing_construction()) {
     return;
   }
   m_host.ensure_initialized();
   const auto frame_lock = m_host.lock_frame();
-
-  if (m_right_mouse.placement_was_active_on_press) {
-    m_right_mouse.double_click_handled = true;
-    return;
-  }
-
-  auto* input = m_context.input;
-  const bool started_formation_placement = m_right_mouse.started_formation_placement &&
-                                           input != nullptr &&
-                                           input->is_placing_formation();
-  if (started_formation_placement) {
-    input->on_formation_cancel();
-  } else if (m_right_mouse.suppress_release_click ||
-             m_placement.is_placing_construction()) {
-    m_right_mouse.double_click_handled = true;
-    return;
-  }
-
-  if (input != nullptr) {
+  if (auto* input = m_context.input) {
     input->on_right_double_click(sx, sy, m_context.local_owner_id, *m_context.viewport);
   }
-  m_right_mouse.double_click_handled = true;
 }
 
 auto OrdersViewModel::on_right_press(qreal sx, qreal sy) -> bool {
+  reset_gesture();
   if (m_context.window == nullptr) {
     return false;
   }
   m_host.ensure_initialized();
   const auto frame_lock = m_host.lock_frame();
-  m_right_mouse.reset();
-  m_right_mouse.active = true;
-  m_right_mouse.press_position = QPointF(sx, sy);
-  m_right_mouse.placement_was_active_on_press =
-      m_placement.is_placing_formation() || m_placement.is_placing_construction();
-
-  if (m_placement.is_placing_formation()) {
-    m_placement.on_formation_cancel();
-    m_right_mouse.suppress_release_click = true;
-    return true;
-  }
   if (m_placement.is_placing_construction()) {
     m_placement.on_construction_cancel();
-    m_right_mouse.suppress_release_click = true;
     return true;
   }
 
@@ -553,60 +522,21 @@ auto OrdersViewModel::on_right_press(qreal sx, qreal sy) -> bool {
   if (input == nullptr) {
     return false;
   }
-  m_right_mouse.suppress_release_click =
-      input->on_right_press(sx, sy, m_context.local_owner_id, *m_context.viewport);
-  m_right_mouse.started_formation_placement =
-      !m_right_mouse.placement_was_active_on_press &&
-      m_right_mouse.suppress_release_click && input->is_placing_formation();
-  return m_right_mouse.suppress_release_click;
-}
-
-void OrdersViewModel::on_right_move(qreal sx, qreal sy) {
-  if (m_context.window == nullptr || !m_right_mouse.active) {
-    return;
-  }
-  m_host.ensure_initialized();
-  const auto frame_lock = m_host.lock_frame();
-
-  const QPointF delta = QPointF(sx, sy) - m_right_mouse.press_position;
-  if ((delta.x() * delta.x() + delta.y() * delta.y()) > k_drag_threshold_squared) {
-    m_right_mouse.dragged = true;
-  }
-
-  auto* input = m_context.input;
-  if (m_right_mouse.dragged && input != nullptr && input->is_placing_formation()) {
-    input->on_right_drag_orient(sx, sy, *m_context.viewport);
-  }
+  // An attack or cancellation consumes the press. Only a pending ground
+  // click may issue a move on release.
+  m_right_click_pending =
+      !input->on_right_press(sx, sy, m_context.local_owner_id, *m_context.viewport);
+  return !m_right_click_pending;
 }
 
 void OrdersViewModel::on_right_release(qreal sx, qreal sy) {
-  if (m_context.window == nullptr) {
-    m_right_mouse.reset();
+  if (!m_right_click_pending) {
     return;
   }
-  m_host.ensure_initialized();
-  const auto frame_lock = m_host.lock_frame();
-
-  if (m_right_mouse.double_click_handled) {
-    m_right_mouse.reset();
-    return;
+  reset_gesture();
+  if (!m_placement.is_placing_formation() && !m_placement.is_placing_construction()) {
+    on_right_click(sx, sy);
   }
-
-  auto* input = m_context.input;
-  if (input != nullptr && input->is_placing_formation()) {
-    input->on_formation_confirm();
-    m_right_mouse.reset();
-    return;
-  }
-
-  if (!m_right_mouse.suppress_release_click && input != nullptr) {
-    input->on_right_click(sx, sy, m_context.local_owner_id, *m_context.viewport);
-  }
-  m_right_mouse.reset();
-}
-
-void OrdersViewModel::on_right_drag_orient(qreal sx, qreal sy) {
-  on_right_move(sx, sy);
 }
 
 void OrdersViewModel::attack_at(qreal sx, qreal sy) {

@@ -98,15 +98,14 @@ TEST(UpgradePresentation, RecruitAndLoadedEntitiesDoNotReplayUpgrades) {
   EXPECT_FLOAT_EQ(Render::upgrade_progress(entity), 1.0F);
 }
 
-auto built_in_registry() -> const EntityRendererRegistry& {
-  static EntityRendererRegistry registry;
-  static const bool registered = [] {
-    register_built_in_entity_renderers(registry);
-    return true;
-  }();
-  (void)registered;
-  return registry;
-}
+class EntityRegistry : public ::testing::Test {
+protected:
+  // Registering the built-ins also loads the shared creature geometry.
+  static void SetUpTestSuite() { register_built_in_entity_renderers(s_registry); }
+  static void TearDownTestSuite() { s_registry = {}; }
+
+  inline static EntityRendererRegistry s_registry;
+};
 
 auto system_names(const PresentationSystems& systems) -> std::vector<std::string> {
   std::vector<std::string> names;
@@ -122,8 +121,8 @@ auto is_building_kind(const EntityRendererRegistry& registry,
   return !systems.empty() && systems.front()->name() == "building_state";
 }
 
-TEST(EntityRegistry, EachBuildingKindPresentsItsStateThenItsActivity) {
-  const auto& registry = built_in_registry();
+TEST_F(EntityRegistry, EachBuildingKindPresentsItsStateThenItsActivity) {
+  const auto& registry = s_registry;
   using Names = std::vector<std::string>;
   for (const std::string nation : {"roman", "carthage"}) {
     const auto kind = [&](std::string_view type) {
@@ -148,8 +147,8 @@ TEST(EntityRegistry, EachBuildingKindPresentsItsStateThenItsActivity) {
       << "creatures prepare through their preparer, not building presentation";
 }
 
-TEST(EntityRegistry, EveryBuildingKindDrawsCatalogDescriptionsAndEveryEntryHasAKind) {
-  const auto& registry = built_in_registry();
+TEST_F(EntityRegistry, EveryBuildingKindDrawsCatalogDescriptionsAndEveryEntryHasAKind) {
+  const auto& registry = s_registry;
   const auto kinds = registry.kinds();
   const std::set<std::string> registered(kinds.begin(), kinds.end());
 
@@ -200,7 +199,7 @@ private:
   std::vector<std::string>* m_log;
 };
 
-TEST(EntityRegistry, DispatchPresentsBeforeItSubmits) {
+TEST_F(EntityRegistry, DispatchPresentsBeforeItSubmits) {
   std::vector<std::string> log;
   BuildingState seen = BuildingState::Normal;
   EntityRendererRegistry registry;
@@ -224,7 +223,6 @@ TEST(EntityRegistry, DispatchPresentsBeforeItSubmits) {
 class EntityPresentationTest : public ::testing::Test {
 protected:
   void SetUp() override {
-    (void)built_in_registry();
     entity = world.create_entity();
     unit = entity->add_component<Engine::Core::UnitComponent>();
     unit->owner_id = 1;

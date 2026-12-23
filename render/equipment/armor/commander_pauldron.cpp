@@ -6,6 +6,7 @@
 
 #include "render/equipment/armor/sheet_mesh.h"
 #include "render/equipment/attachment_builder.h"
+#include "render/equipment/equipment_archetype_helpers.h"
 #include "render/geom/shared_geometry_cache.h"
 
 namespace Render::GL {
@@ -99,6 +100,7 @@ auto commander_pauldron_make_static_attachment(std::uint16_t shoulder_bone_index
   });
   spec.palette_role_remap[k_plate_slot] = metal_role_byte;
   spec.palette_role_remap[k_strap_slot] = strap_role_byte;
+  polish_metal_slots(spec, {k_plate_slot});
   return spec;
 }
 

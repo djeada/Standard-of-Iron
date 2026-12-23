@@ -107,6 +107,8 @@ struct MotionTickInput {
   bool drawing_bow{false};
   bool jump_active{false};
   bool jump_started{false};
+  // How much of his speed ends this flight on footing.
+  float air_speed_share{1.0F};
 
   bool squared_up{false};
 
@@ -191,6 +193,8 @@ private:
   friend class CommanderRuntime;
 
   [[nodiscard]] auto running_start(const CommanderHandles& body) const -> bool;
+  static constexpr float k_running_takeoff_mps = 1.20F * k_commander_jump_speed_mps;
+  [[nodiscard]] static auto full_run_speed(const CommanderHandles& body) -> float;
   [[nodiscard]] auto takeoff_speed(const CommanderHandles& body) const -> float;
   [[nodiscard]] auto push_off(const CommanderHandles& body,
                               const QVector3D& direction) -> EdgeOutcome;

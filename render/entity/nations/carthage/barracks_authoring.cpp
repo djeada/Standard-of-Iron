@@ -36,25 +36,27 @@ constexpr float k_pi = 3.14159265F;
 const QVector3D k_tyrian_cloth =
     (BuildingPalette::k_indigo + BuildingPalette::k_oxblood) * 0.30F;
 
-constexpr float k_keep_hx = 1.28F;
-constexpr float k_keep_z0 = -1.42F;
-constexpr float k_keep_z1 = 0.58F;
+namespace Lot = Game::Visuals::Town::PunicBarracksLot;
+
+constexpr float k_keep_hx = Lot::k_keep_half_x;
+constexpr float k_keep_z0 = Lot::k_keep_rear;
+constexpr float k_keep_z1 = Lot::k_keep_front;
 constexpr float k_keep_plinth_top = 0.62F;
 constexpr float k_keep_ashlar_top = 1.45F;
 
 constexpr float k_tower_r = 0.34F;
 constexpr float k_tower_top = 2.30F;
 
-constexpr float k_donjon_hx = 0.60F;
-constexpr float k_donjon_z0 = -1.32F;
-constexpr float k_donjon_z1 = -0.30F;
-constexpr float k_donjon_top = 2.78F;
+constexpr float k_donjon_hx = Lot::k_donjon_half_x;
+constexpr float k_donjon_z0 = Lot::k_donjon_rear;
+constexpr float k_donjon_z1 = Lot::k_donjon_front;
+constexpr float k_donjon_top = Lot::k_donjon_top;
 
-constexpr float k_gate_hx = 0.58F;
+constexpr float k_gate_hx = Lot::k_gate_half_x;
 constexpr float k_gate_z0 = k_keep_z1;
-constexpr float k_gate_z1 = 1.14F;
+constexpr float k_gate_z1 = Lot::k_gate_front;
 constexpr float k_gate_arch_y = 1.42F;
-constexpr float k_gate_top = 2.24F;
+constexpr float k_gate_top = Lot::k_gate_top;
 
 struct Heights {
   float keep;

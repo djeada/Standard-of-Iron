@@ -776,6 +776,7 @@ auto commander_helmet_make_static_attachment(CommanderHelmetStyle style,
       .bind_socket_transform = bind_palette_socket_bone,
   });
   fill_sequential_role_remap(spec, base_role_byte, k_commander_helmet_role_count);
+  polish_metal_slots(spec, {k_metal_slot, k_dark_slot, k_accent_slot});
   return spec;
 }
 

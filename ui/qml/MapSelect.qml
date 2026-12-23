@@ -1325,18 +1325,6 @@ Item {
                                                 Design.UiSound.hover();
                                         }
                                     }
-
-                                    Behavior on color  {
-                                        ColorAnimation {
-                                            duration: Theme.animNormal
-                                        }
-                                    }
-
-                                    Behavior on border.color  {
-                                        ColorAnimation {
-                                            duration: Theme.animNormal
-                                        }
-                                    }
                                 }
                             }
 
@@ -1745,7 +1733,7 @@ Item {
 
                                             SkirmishChip {
                                                 Layout.fillWidth: true
-                                                Layout.preferredWidth: 168
+                                                Layout.preferredWidth: 184
                                                 Layout.minimumWidth: root.narrow ? 70 : 100
                                                 caption: qsTr("Nation")
                                                 value: model.nationName || qsTr("Nation")
@@ -1769,9 +1757,14 @@ Item {
 
                                             SkirmishChip {
                                                 Layout.fillWidth: true
-                                                Layout.preferredWidth: 158
+                                                Layout.preferredWidth: 146
                                                 Layout.minimumWidth: root.narrow ? 60 : 92
-                                                visible: !model.isHuman
+                                                // On one line the player's own seat keeps the empty place,
+                                                // so every column stands under its neighbour.
+                                                visible: !model.isHuman || (!root.economy_only && !root.stack_seat_controls)
+                                                opacity: model.isHuman ? 0 : 1
+                                                enabled: !model.isHuman
+                                                objectName: "skirmishDifficulty"
                                                 caption: DifficultyCatalog.label
                                                 value: DifficultyCatalog.name_for(model.difficulty)
                                                 value_color: DifficultyCatalog.accent_for(model.difficulty)
@@ -1799,7 +1792,9 @@ Item {
                                         Design.IronIconButton {
                                             iconText: Design.Icons.close
                                             tooltip: qsTr("Remove this opponent")
-                                            visible: !model.isHuman
+                                            visible: !model.isHuman || (!root.economy_only && !root.stack_seat_controls)
+                                            opacity: model.isHuman ? 0 : 1
+                                            enabled: !model.isHuman
                                             tone: "destructive"
                                             onClicked: remove_player(index)
                                         }

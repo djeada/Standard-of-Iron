@@ -53,6 +53,9 @@ Each philosopher can study one subject at a time. Two philosophers can study
 different subjects together. If a philosopher falls, select another and choose
 **Resume**. Completed upgrades last for the match.
 
+Philosophers also command lightning. They only cast when you order an attack or
+someone hits them; see [Battle](COMBAT_SYSTEM.md#the-roster-and-its-balance).
+
 A Roman philosopher carries a scroll and wears a white robe with a crimson
 sash. Look for a tall headwrap and a writing tablet in Carthage. When Housing
 finishes, homes gain a second floor. Roman homes have tiled roofs and

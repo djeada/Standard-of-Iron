@@ -521,7 +521,11 @@ TEST_F(CommanderPresentationTraceTest, FractionalCameraPreviewsPreserveTickAimAn
   const auto eye = controller.camera_trace().eye_resolved;
   const auto pose = controller.presentation_pose();
   controller.preview_camera(world, id, camera, 0.25F * dt);
-  controller.preview_camera(world, id, camera, 0.5F * dt);
+  auto const preview = controller.preview_camera(world, id, camera, 0.5F * dt);
+  ASSERT_TRUE(preview.has_value());
+  EXPECT_GT(preview->position.z, pose.position.z);
+  EXPECT_FLOAT_EQ(preview->position.z,
+                  controller.presentation_trace().camera.commander_position.z());
   auto const& trace = controller.presentation_trace();
   EXPECT_EQ(trace.sequence, 30U);
   EXPECT_NEAR(trace.motor.presentation_alpha, 1.5F, 0.0001F);

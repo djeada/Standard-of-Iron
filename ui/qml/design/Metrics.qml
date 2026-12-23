@@ -31,8 +31,9 @@ QtObject {
     readonly property int compactControlHeight: A11y.scaled(26)
     readonly property int commandButtonSize: A11y.scaled(48)
     readonly property int orderButtonSize: A11y.scaled(40)
+    readonly property int iconCost: A11y.scaled(12)
     readonly property int iconSmall: A11y.scaled(16)
-    readonly property int iconMedium: A11y.scaled(24)
+    readonly property int iconMedium: A11y.scaled(20)
 
     readonly property int panelPadding: A11y.scaled(12)
     readonly property int panelPaddingCompact: A11y.scaled(8)

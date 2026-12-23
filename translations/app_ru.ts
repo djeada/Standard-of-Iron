@@ -1189,6 +1189,38 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Ганнон, торговец снаряжением</translation>
     </message>
     <message>
+        <source>Sapanibal the bowyer</source>
+        <translation>Сапанибал, мастерица луков</translation>
+    </message>
+    <message>
+        <source>Horn, sinew and a year of patience. Draw it before you haggle.</source>
+        <translation>Рог, жилы и год терпения. Натяни, прежде чем торговаться.</translation>
+    </message>
+    <message>
+        <source>Gisco the cutler</source>
+        <translation>Гискон, ножовщик</translation>
+    </message>
+    <message>
+        <source>Ground this morning, general. Mind your thumb.</source>
+        <translation>Наточены этим утром, полководец. Береги палец.</translation>
+    </message>
+    <message>
+        <source>Arishat the spear-seller</source>
+        <translation>Аришат, торговка копьями</translation>
+    </message>
+    <message>
+        <source>Straight ash and Iberian iron. Throw one and you will buy three.</source>
+        <translation>Прямой ясень и иберийское железо. Метнёшь одно — купишь три.</translation>
+    </message>
+    <message>
+        <source>Bomilcar the trader</source>
+        <translation>Бомилькар, купец</translation>
+    </message>
+    <message>
+        <source>Everything the harbour lands crosses my table first.</source>
+        <translation>Всё, что выгружают в гавани, сперва проходит через мой прилавок.</translation>
+    </message>
+    <message>
         <source>Lucius the armourer</source>
         <translation>Луций, оружейник</translation>
     </message>
@@ -1199,6 +1231,30 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Try the balance, commander. The Gauls put their reach to good use.</source>
         <translation>Проверь баланс, полководец. Галлы умеют пользоваться длиной клинка.</translation>
+    </message>
+    <message>
+        <source>Field dressing</source>
+        <translation>Полевая повязка</translation>
+    </message>
+    <message>
+        <source>Clean linen, honey and vinegar. Heals half your health on the spot.</source>
+        <translation>Чистый лён, мёд и уксус. Сразу восстанавливает половину здоровья.</translation>
+    </message>
+    <message>
+        <source>Bronze shield rim</source>
+        <translation>Бронзовая оковка щита</translation>
+    </message>
+    <message>
+        <source>Hammered onto your shield while you wait. Your guard holds a quarter longer before it breaks.</source>
+        <translation>Набивается на щит прямо при вас. Ваш блок держится на четверть дольше.</translation>
+    </message>
+    <message>
+        <source>Light campaign cloak</source>
+        <translation>Лёгкий походный плащ</translation>
+    </message>
+    <message>
+        <source>Half the weight of the parade one. A quarter more stamina.</source>
+        <translation>Вдвое легче парадного. На четверть больше выносливости.</translation>
     </message>
 </context>
 <context>
@@ -1234,6 +1290,10 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>No squads within earshot</source>
         <translation>Ни одного отряда в пределах слышимости</translation>
+    </message>
+    <message>
+        <source>%1 The drivers answer.</source>
+        <translation>%1 Возницы отзываются.</translation>
     </message>
 </context>
 <context>
@@ -3390,6 +3450,66 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Scatter and come again!</source>
         <translation>Рассыпаться — и снова в атаку!</translation>
     </message>
+    <message>
+        <source>The Shield of Rome</source>
+        <translation>Щит Рима</translation>
+    </message>
+    <message>
+        <source>Hammer of Carthage</source>
+        <translation>Молот Карфагена</translation>
+    </message>
+    <message>
+        <source>The Sword of Rome</source>
+        <translation>Меч Рима</translation>
+    </message>
+    <message>
+        <source>Master of the Libyan Spears</source>
+        <translation>Повелитель ливийских копий</translation>
+    </message>
+    <message>
+        <source>The Thunderbolt&apos;s Brother</source>
+        <translation>Брат Молнии</translation>
+    </message>
+    <message>
+        <source>The Terror of Rome</source>
+        <translation>Ужас Рима</translation>
+    </message>
+    <message>
+        <source>The Consul Who Would Not Wait</source>
+        <translation>Консул, не желавший ждать</translation>
+    </message>
+    <message>
+        <source>Consul of the People</source>
+        <translation>Консул народа</translation>
+    </message>
+    <message>
+        <source>Consul of the Great Host</source>
+        <translation>Консул великого войска</translation>
+    </message>
+    <message>
+        <source>The Consul Who Would Not Flee</source>
+        <translation>Консул, не желавший бежать</translation>
+    </message>
+    <message>
+        <source>The Ambush at the Trebia</source>
+        <translation>Засада у Треббии</translation>
+    </message>
+    <message>
+        <source>Lord of the Numidian Horse</source>
+        <translation>Повелитель нумидийской конницы</translation>
+    </message>
+    <message>
+        <source>He Who Crossed the Rhone</source>
+        <translation>Перешедший Рону</translation>
+    </message>
+    <message>
+        <source>Breaker of the Roman Horse</source>
+        <translation>Сокрушитель римской конницы</translation>
+    </message>
+    <message>
+        <source>King of the Riders</source>
+        <translation>Царь всадников</translation>
+    </message>
 </context>
 <context>
     <name>CompletedDifficultyChip</name>
@@ -3771,6 +3891,14 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>%1 left · %2 needed</source>
         <translation>Осталось %1 · Нужно %2</translation>
+    </message>
+    <message>
+        <source>Halted · call the advance to roll on</source>
+        <translation>Стоит · прикажите наступать, чтобы ехать дальше</translation>
+    </message>
+    <message>
+        <source>At a trot · the axles are wearing</source>
+        <translation>Рысью · оси изнашиваются</translation>
     </message>
 </context>
 <context>
@@ -4357,6 +4485,17 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
+    <name>ErrandTracker</name>
+    <message>
+        <source>City errand</source>
+        <translation>Городское поручение</translation>
+    </message>
+    <message>
+        <source>Bonus</source>
+        <translation>Бонус</translation>
+    </message>
+</context>
+<context>
     <name>FactionTheme</name>
     <message>
         <source>Standard</source>
@@ -4623,18 +4762,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>%1°</translation>
     </message>
     <message>
-        <source>Drag to face the unit · Release to move it</source>
-        <translation>Тяните, чтобы развернуть отряд · Отпустите, чтобы его переместить</translation>
-    </message>
-    <message>
-        <source>Wheel to turn · Esc to cancel</source>
-        <translation>Колесо поворачивает · Esc отменяет</translation>
-    </message>
-    <message>
-        <source>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</source>
-        <translation>Колесо поворачивает · Ctrl+колесо меняет глубину · Esc отменяет</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Right-click or Esc to cancel</source>
         <translation>Колесо поворачивает · Правая кнопка или Esc отменяет</translation>
     </message>
@@ -4881,10 +5008,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Chevrons mark the front of each unit.</source>
         <translation>Уголки отмечают передний край каждого отряда.</translation>
-    </message>
-    <message>
-        <source>1–0 to choose · Drag to face · Release to deploy</source>
-        <translation>1–0 — выбор · Потяните для поворота · Отпустите для построения</translation>
     </message>
     <message>
         <source>Click to move or drag to set facing</source>
@@ -6901,10 +7024,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Как отдавать приказы</translation>
     </message>
     <message>
-        <source>Right-click the ground to move, right-click an enemy to attack. Hold the right button and drag before releasing to choose the way the troops will face: one unit turns to face where you drag, several units are placed in formation facing it. The command grid offers Attack, Guard, Patrol, Hold, Stop and the builder and commander orders. A marker shows where troops are going and the banner above the grid confirms each order - or explains why it was refused.</source>
-        <translation>Щёлкните правой по земле, чтобы идти, правой по врагу, чтобы атаковать. Зажмите правую и потяните перед тем, как отпустить, чтобы задать, куда отряды повернутся: один отряд разворачивается туда, куда вы тянете, несколько выстраиваются в строй лицом в ту сторону. Сетка команд даёт «Атака», «Охрана», «Патруль», «Держать», «Стоп», а также приказы строителю и полководцу. Метка показывает, куда идут отряды, а полоса над сеткой подтверждает каждый приказ — или объясняет, почему он отклонён.</translation>
-    </message>
-    <message>
         <source>Guard - hold a spot</source>
         <translation>Охрана — держать точку</translation>
     </message>
@@ -6995,10 +7114,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Formations and lines</source>
         <translation>Строй и линии</translation>
-    </message>
-    <message>
-        <source>Spearmen hold a line, archers punish from behind it, cavalry breaks flanks, healers mend nearby wounded on their own. Right-click and drag with several units selected to deploy them in a formation that faces the drag; the Formation order opens the same planner where they stand. Run trades stamina for speed.</source>
-        <translation>Копейщики держат линию, лучники карают из-за неё, конница ломает фланги, целители сами лечат раненых рядом. Щёлкните правой и потяните, выделив несколько отрядов, чтобы выставить их в строй лицом по направлению тяги; приказ «Строй» открывает тот же планировщик прямо там, где они стоят. Бег меняет выносливость на скорость.</translation>
     </message>
     <message>
         <source>The standard</source>
@@ -7163,6 +7278,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</source>
         <translation>Выберите «Охрана» и щёлкните по месту, которое нужно защищать. Большинство отрядов преследует ближайших врагов, затем возвращается на пост. Римские мечники строятся «черепахой», подняв щиты над головой. Карфагенские мечники быстрее выстраивают стену щитов, но остаются открытыми сверху. Разверните отряд к лучникам и щёлкните правой кнопкой мыши, чтобы идти с поднятыми щитами. В обоих строях мечники движутся медленнее и наносят меньше урона в ближнем бою. Чтобы разомкнуть строй, снова нажмите «Охрана». Рядом с числом урона «Защита» означает, что благодаря строю отряд получил меньше урона, а «Уязвимость» — больше.</translation>
+    </message>
+    <message>
+        <source>Right-click the ground to move your troops there. Double-right-click to run, or right-click an enemy to attack. A marker shows the destination. The banner above the command grid confirms the order or explains why it was refused.</source>
+        <translation>Щёлкните правой по земле, чтобы отправить туда отряды. Дважды щёлкните правой, чтобы они бежали, или щёлкните правой по врагу, чтобы атаковать. Метка показывает место назначения. Полоса над сеткой команд подтверждает приказ или объясняет, почему он отклонён.</translation>
+    </message>
+    <message>
+        <source>Select troops, then choose Formation or press %1 to open the planner. Left-click to deploy or drag with the left button to draw the front line. For one troop, drag in the direction it should face. Right-click or press Esc to cancel. A deployed army keeps its shape when you move it together.</source>
+        <translation>Выделите отряды и выберите «Строй» или нажмите %1, чтобы открыть планировщик. Щёлкните левой, чтобы выставить их, или потяните с зажатой левой, чтобы провести линию фронта. Для одного отряда тяните в ту сторону, куда он должен повернуться. Щёлкните правой или нажмите Esc для отмены. Выставленная армия сохраняет строй, когда вы двигаете её целиком.</translation>
     </message>
 </context>
 <context>
@@ -9696,6 +9819,14 @@ to see preview</source>
         <source>%1 wagon lost.</source>
         <translation>Повозка потеряна (%1).</translation>
     </message>
+    <message>
+        <source>Raider camp found! Their riders will wait all day for the horn.</source>
+        <translation>Лагерь налётчиков найден! Их всадники весь день прождут рог.</translation>
+    </message>
+    <message>
+        <source>Raider camp found! They come for you, not the wagons.</source>
+        <translation>Лагерь налётчиков найден! Они идут на вас, а не на обоз.</translation>
+    </message>
 </context>
 <context>
     <name>MissionDeadline</name>
@@ -10078,10 +10209,6 @@ to see preview</source>
     <message>
         <source>Battle of Zama</source>
         <translation>Битва при Заме</translation>
-    </message>
-    <message>
-        <source>Break all five columns. The ford is held when the last of them is dead in front of it, and not one column sooner.</source>
-        <translation>Сломите все пять колонн. Брод удержан, когда последняя из них лежит перед ним мёртвой, и ни колонной раньше.</translation>
     </message>
     <message>
         <source>Break all three Roman assault phases. The quarter holds when the last consular column is dead in the streets.</source>
@@ -10530,10 +10657,6 @@ to see preview</source>
     <message>
         <source>Your command falls — and the wings fold inward.</source>
         <translation>Ваше командование падает — и крылья складываются внутрь.</translation>
-    </message>
-    <message>
-        <source>Cut and carry home eight hundred of timber and two hundred and ten of stone. The near stand was stripped bare; the deep pines and the east screen are the only timber left standing.</source>
-        <translation>Нарубите и привезите домой восемьсот древесины и двести десять камня. Ближнюю рощу свели подчистую; глубокие сосны и восточная завеса — единственный лес, что ещё стоит.</translation>
     </message>
     <message>
         <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
@@ -11724,10 +11847,6 @@ to see preview</source>
         <translation>Твои люди тоже гибнут. Каждый из них — карфагенянин, которого мне не придётся гнать обратно в Африку.</translation>
     </message>
     <message>
-        <source>Break all four risings. The bridge is held when the last of the dead lies still on it.</source>
-        <translation>Отбейте все четыре восстания. Мост удержан, когда последний из мёртвых неподвижно ляжет на нём.</translation>
-    </message>
-    <message>
         <source>Hold the Sepulcher Bridge</source>
         <translation>Удержать Мост Гробницы</translation>
     </message>
@@ -12380,10 +12499,6 @@ to see preview</source>
         <translation>Удержите святилище на кладбище. Больше ни одной стрелы для Гробницы.</translation>
     </message>
     <message>
-        <source>I can see the gates. Keep a shield on each side of the road. They&apos;ll come from both.</source>
-        <translation>Вижу ворота. Щиты по обе стороны дороги. Они ударят с двух сторон.</translation>
-    </message>
-    <message>
         <source>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</source>
         <translation>Знаю я этот голос на станции. Держите двор. Если мёртвые назовут ваше имя, молчите.</translation>
     </message>
@@ -12480,10 +12595,6 @@ to see preview</source>
         <translation>Эти лучники всё ещё выполняют приказы. Узнайте, кто их отдаёт.</translation>
     </message>
     <message>
-        <source>Two fires. They&apos;ve got fever up there. Keep close to the wagons. The escort will follow.</source>
-        <translation>Два костра. Там лихорадка. Держитесь рядом с повозками. Охрана пойдёт за вами.</translation>
-    </message>
-    <message>
         <source>Two supply wagons lost. The garrison is on its own.</source>
         <translation>Потеряны две повозки с припасами. Гарнизон остался без помощи.</translation>
     </message>
@@ -12502,6 +12613,162 @@ to see preview</source>
     <message>
         <source>We&apos;re through! Anyone who can walk, come help us unload.</source>
         <translation>Прорвались! Кто на ногах, помогите разгрузить повозки!</translation>
+    </message>
+    <message>
+        <source>Break all five columns at the ford.</source>
+        <translation>Разбейте все пять колонн у брода.</translation>
+    </message>
+    <message>
+        <source>Break all four risings on the bridge.</source>
+        <translation>Отбейте все четыре восстания мёртвых на мосту.</translation>
+    </message>
+    <message>
+        <source>Bring home 800 timber and 210 stone.</source>
+        <translation>Привезите 800 древесины и 210 камня.</translation>
+    </message>
+    <message>
+        <source>Hastati skirmishers</source>
+        <translation>Застрельщики гастатов</translation>
+    </message>
+    <message>
+        <source>Scipio&apos;s javelins</source>
+        <translation>Метатели дротиков Сципиона</translation>
+    </message>
+    <message>
+        <source>The velites come out</source>
+        <translation>Велиты выходят вперёд</translation>
+    </message>
+    <message>
+        <source>A bow among the tiles</source>
+        <translation>Лук среди черепицы</translation>
+    </message>
+    <message>
+        <source>A cutpurse is working the Forum Boarium. Find him before he finds another purse.</source>
+        <translation>На Бычьем форуме промышляет карманник. Найдите его раньше, чем он найдёт новый кошель.</translation>
+    </message>
+    <message>
+        <source>A fine bow, and only a little rained on.</source>
+        <translation>Хороший лук, лишь слегка подмок под дождём.</translation>
+    </message>
+    <message>
+        <source>A letter for the Byrsa</source>
+        <translation>Письмо в Бирсу</translation>
+    </message>
+    <message>
+        <source>A letter for the Curia</source>
+        <translation>Письмо в Курию</translation>
+    </message>
+    <message>
+        <source>A runner has collapsed in the agora with a letter for the citadel. Finish his run.</source>
+        <translation>Гонец с письмом для цитадели свалился на агоре. Закончите его путь.</translation>
+    </message>
+    <message>
+        <source>A smuggler left a war bow on a roof above the harbour street. Climb up and take it.</source>
+        <translation>Контрабандист оставил боевой лук на крыше над портовой улицей. Заберитесь и возьмите его.</translation>
+    </message>
+    <message>
+        <source>A thief is robbing the stalls of the bazaar. Put a stop to him.</source>
+        <translation>Вор обирает лавки на базаре. Остановите его.</translation>
+    </message>
+    <message>
+        <source>Caught. The cattle dealers thank you with a purse of their own.</source>
+        <translation>Пойман. Торговцы скотом благодарят вас собственным кошелем.</translation>
+    </message>
+    <message>
+        <source>Caught. The stallholders pay up, and one of them even smiles.</source>
+        <translation>Пойман. Торговцы платят, а один даже улыбается.</translation>
+    </message>
+    <message>
+        <source>Delivered. The Council pays its messengers better than its generals.</source>
+        <translation>Доставлено. Совет платит гонцам лучше, чем полководцам.</translation>
+    </message>
+    <message>
+        <source>He has seen you. Run him down!</source>
+        <translation>Он вас заметил. Догоните его!</translation>
+    </message>
+    <message>
+        <source>He slipped into the crowd. He will be back at it soon.</source>
+        <translation>Он скрылся в толпе. Скоро возьмётся за старое.</translation>
+    </message>
+    <message>
+        <source>Letter in hand. Get it up to the Byrsa while it is still news.</source>
+        <translation>Письмо у вас. Доставьте его в Бирсу, пока новости свежи.</translation>
+    </message>
+    <message>
+        <source>Letter in hand. Run it to the Forum before the Senate rises.</source>
+        <translation>Письмо у вас. Доставьте его на Форум, пока сенат не разошёлся.</translation>
+    </message>
+    <message>
+        <source>Old news now. Another runner is on his way to the agora.</source>
+        <translation>Новость устарела. К агоре уже бежит другой гонец.</translation>
+    </message>
+    <message>
+        <source>Somebody hid a hunting bow on the temple roof by the quay. Climb up and take it.</source>
+        <translation>Кто-то спрятал охотничий лук на крыше храма у причала. Заберитесь и возьмите его.</translation>
+    </message>
+    <message>
+        <source>Stop, thief!</source>
+        <translation>Держи вора!</translation>
+    </message>
+    <message>
+        <source>The Senate has gone to dinner. The clerk will write another.</source>
+        <translation>Сенат ушёл ужинать. Писец составит новое.</translation>
+    </message>
+    <message>
+        <source>The Senate has its letter. The clerk pays in gold and says nothing.</source>
+        <translation>Сенат получил письмо. Писец платит золотом и молчит.</translation>
+    </message>
+    <message>
+        <source>The harbour clerk on the quay has a letter that cannot wait. Take it to the Forum.</source>
+        <translation>У портового писца на причале письмо, которое не может ждать. Отнесите его на Форум.</translation>
+    </message>
+    <message>
+        <source>The smuggler will want that back. He can ask.</source>
+        <translation>Контрабандист захочет его вернуть. Пусть попросит.</translation>
+    </message>
+    <message>
+        <source>A name is called</source>
+        <translation>Названо имя</translation>
+    </message>
+    <message>
+        <source>He answered. The dead have one more company.</source>
+        <translation>Он ответил. У мертвецов стало одним отрядом больше.</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller</source>
+        <translation>Перекликающий</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller has come for Fabius.</source>
+        <translation>Перекликающий пришёл за Фабием.</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller lies down at last. No more names tonight.</source>
+        <translation>Перекликающий наконец лёг. Этой ночью имён больше не будет.</translation>
+    </message>
+    <message>
+        <source>The dead call one of your fallen. Reach the body before he answers.</source>
+        <translation>Мертвецы зовут одного из ваших павших. Успейте к телу, пока он не ответил.</translation>
+    </message>
+    <message>
+        <source>Two fires. They&apos;ve got fever up there. Raiders cook breakfast too: ride ahead, look for their smoke, and shout to the drivers if you want them to wait.</source>
+        <translation>Два огня. У них там лихорадка. Налётчики тоже готовят завтрак: скачи вперёд, ищи их дым и крикни возницам, если нужно подождать.</translation>
+    </message>
+    <message>
+        <source>You close his eyes. He keeps silent.</source>
+        <translation>Вы закрываете ему глаза. Он молчит.</translation>
+    </message>
+    <message>
+        <source>I can see the gates from here. Keep a shield on each side of the road.</source>
+        <translation>Отсюда видны ворота. Держите щит с каждой стороны дороги.</translation>
+    </message>
+    <message>
+        <source>Only Fabius can put him down. Your men barely scratch him.</source>
+        <translation>Одолеть его может только Фабий. Ваши люди едва его царапают.</translation>
+    </message>
+    <message>
+        <source>He shuts the book and is gone. He has not finished the page.</source>
+        <translation>Он захлопывает книгу и исчезает. Страница не дочитана.</translation>
     </message>
 </context>
 <context>
@@ -14513,10 +14780,6 @@ Right-click to cancel.</source>
         <translation>Целители в строю или на обучении: %1 / %2</translation>
     </message>
     <message>
-        <source>Select a philosopher to research building upgrades.</source>
-        <translation>Выберите философа, чтобы изучать улучшения зданий.</translation>
-    </message>
-    <message>
         <source>Reserve %1 / %2</source>
         <translation>Резерв %1 / %2</translation>
     </message>
@@ -14575,6 +14838,10 @@ Right-click to cancel.</source>
     <message>
         <source>Select a philosopher to start research.</source>
         <translation>Выберите философа, чтобы начать исследование.</translation>
+    </message>
+    <message>
+        <source>Researches building upgrades. Hurls thunderbolts when ordered to attack.</source>
+        <translation>Исследует улучшения зданий. По приказу атаковать мечет молнии.</translation>
     </message>
 </context>
 <context>
@@ -15781,6 +16048,21 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>RpgChampionBar</name>
+    <message>
+        <source>SLAIN</source>
+        <translation>УБИТ</translation>
+    </message>
+    <message>
+        <source>GUARD BROKEN</source>
+        <translation>ЗАЩИТА ПРОБИТА</translation>
+    </message>
+    <message>
+        <source>STAGGERED</source>
+        <translation>ОШЕЛОМЛЁН</translation>
+    </message>
+</context>
+<context>
     <name>RpgEquipmentPanel</name>
     <message>
         <source>Already in hand.</source>
@@ -15953,10 +16235,6 @@ Right-click to cancel.</source>
         <translation>Удар</translation>
     </message>
     <message>
-        <source>Heavy</source>
-        <translation>Тяжёлый</translation>
-    </message>
-    <message>
         <source>Guard</source>
         <translation>Защита</translation>
     </message>
@@ -16013,20 +16291,8 @@ Right-click to cancel.</source>
         <translation>НЕТ ЦЕЛИ В ДОСЯГАЕМОСТИ</translation>
     </message>
     <message>
-        <source>Move</source>
-        <translation>Движение</translation>
-    </message>
-    <message>
         <source>Draw, release to shoot</source>
         <translation>Натяните и отпустите для выстрела</translation>
-    </message>
-    <message>
-        <source>Swap weapon</source>
-        <translation>Сменить оружие</translation>
-    </message>
-    <message>
-        <source>Pause</source>
-        <translation>Пауза</translation>
     </message>
     <message>
         <source>Winded</source>
@@ -16035,14 +16301,6 @@ Right-click to cancel.</source>
     <message>
         <source>Stamina</source>
         <translation>Выносливость</translation>
-    </message>
-    <message>
-        <source>Lock on</source>
-        <translation>Захват цели</translation>
-    </message>
-    <message>
-        <source>Equipment</source>
-        <translation>Снаряжение</translation>
     </message>
     <message>
         <source>Guard broken</source>
@@ -16125,16 +16383,8 @@ Right-click to cancel.</source>
         <translation>Рывок</translation>
     </message>
     <message>
-        <source>Tap to jump or climb</source>
-        <translation>Нажмите, чтобы прыгнуть или забраться</translation>
-    </message>
-    <message>
         <source>Hold %1</source>
         <translation>Удерживайте %1</translation>
-    </message>
-    <message>
-        <source>Move to vault or leap between roofs</source>
-        <translation>На ходу перепрыгивайте преграды и прыгайте с крыши на крышу</translation>
     </message>
     <message>
         <source>Steer away to jump off</source>
@@ -16175,6 +16425,22 @@ Right-click to cancel.</source>
     <message>
         <source>+%1 XP</source>
         <translation>+%1 опыта</translation>
+    </message>
+    <message>
+        <source>Climb</source>
+        <translation>Забраться</translation>
+    </message>
+    <message>
+        <source>Vault</source>
+        <translation>Перемахнуть</translation>
+    </message>
+    <message>
+        <source>Run and leap across</source>
+        <translation>Разбежаться и перепрыгнуть</translation>
+    </message>
+    <message>
+        <source>Camp smoke</source>
+        <translation>Дым лагеря</translation>
     </message>
 </context>
 <context>
@@ -16242,6 +16508,10 @@ Right-click to cancel.</source>
     <message>
         <source>You need a marketplace on your side to trade.</source>
         <translation>Для торговли нужен свой рынок.</translation>
+    </message>
+    <message>
+        <source>You are not hurt</source>
+        <translation>Вы не ранены</translation>
     </message>
 </context>
 <context>
@@ -17537,8 +17807,8 @@ Right-click to cancel.</source>
         <translation>Римский разведывательный отряд стоит сразу за вашими шатрами; мини-карта помечает врагов красным. Щёлкните правой по врагу, чтобы атаковать его, или нажмите «Атака» и щёлкните цель. Пока ваши отряды дерутся, панель цели над сеткой команд следит за здоровьем врага.</translation>
     </message>
     <message>
-        <source>Wood pays for nearly everything. Select a builder, press Collect and click a pine tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
-        <translation>Древесиной платят почти за всё. Выделите строителя, нажмите «Собрать» и щёлкните по сосне. Строитель свалит её, отнесёт брёвна во двор при казармах — и только когда груз сдан там, счётчик древесины на верхней панели вырастет. Автосбор заставляет строителя самому работать на ближайших источниках.</translation>
+        <source>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
+        <translation>Древесиной платят почти за всё. Выделите строителя, нажмите «Собрать» и щёлкните по дереву. Строитель свалит его, отнесёт брёвна во двор при казармах — и только когда груз сдан там, счётчик древесины на верхней панели вырастет. Автосбор заставляет строителя самому работать на ближайших источниках.</translation>
     </message>
     <message>
         <source>Boulders yield stone for buildings and towers; ore seams yield iron for blades and armour. Both are hauled to the same barracks yard, which fills up as your stores grow. Gold comes with the camp and from trade at a marketplace. Set one builder on the boulders and another on the ore.</source>
@@ -18035,6 +18305,10 @@ Right-click to cancel.</source>
     <message>
         <source>Wolf</source>
         <translation>Волк</translation>
+    </message>
+    <message>
+        <source>Monkey</source>
+        <translation>Обезьяна</translation>
     </message>
     <message>
         <source>Unknown Troop</source>
@@ -18553,20 +18827,28 @@ Right-click to cancel.</source>
         <translation>Философ</translation>
     </message>
     <message>
-        <source>Building research</source>
-        <translation>Исследование зданий</translation>
-    </message>
-    <message>
         <source>For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself.</source>
         <translation>Для мыслителей древнего Средиземноморья размышления о хорошей жизни начинались с самого города.</translation>
     </message>
     <message>
-        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time.</source>
-        <translation>Выберите философа для изучения жилищного строительства или каменной кладки. Два философа могут одновременно работать над разными проектами.</translation>
+        <source>Building research, thunderbolts</source>
+        <translation>Исследования зданий, молнии</translation>
     </message>
     <message>
-        <source>Unarmed. Keep scholars behind your lines while they work.</source>
-        <translation>Без оружия. Пока учёные работают, держите их в тылу.</translation>
+        <source>Calls lightning onto the target. Everyone close to the strike is hurt and moves at half speed for a moment.</source>
+        <translation>Призывает молнию на цель. Все рядом с ударом получают раны и ненадолго замедляются вдвое.</translation>
+    </message>
+    <message>
+        <source>He never starts a fight, casts slowly, and cannot fight hand to hand. Keep scholars behind your lines.</source>
+        <translation>Никогда не начинает бой, колдует медленно и не умеет драться врукопашную. Держите учёных позади строя.</translation>
+    </message>
+    <message>
+        <source>Thunderbolt</source>
+        <translation>Молния</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
+        <translation>Выберите философа, чтобы изучать жилищное строительство или каменную кладку. Два философа могут одновременно работать над разными проектами. Прикажите ему атаковать, и он призовёт молнию, которая ранит и замедляет всех вокруг цели.</translation>
     </message>
 </context>
 <context>

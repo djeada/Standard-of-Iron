@@ -10,6 +10,7 @@
 #include <optional>
 #include <vector>
 
+#include "game/core/component_commander.h"
 #include "game/mission/mission_setup_coordinator.h"
 #include "game/systems/convoy_query.h"
 
@@ -19,6 +20,7 @@ class MissionConvoy final : public Game::Systems::ConvoyQuery {
 public:
   struct Update {
     QString departure;
+    QString found_camp;
     QStringList losses;
   };
 
@@ -66,7 +68,11 @@ private:
   [[nodiscard]] auto position_at(float distance) const -> QVector3D;
   [[nodiscard]] auto last_travel_distance() const -> float;
   [[nodiscard]] auto wagon_health(const Wagon& wagon) const -> int;
-  [[nodiscard]] auto commander_at(const QVector3D& signal) const -> bool;
+  [[nodiscard]] auto commander_at(const QVector3D& place, float radius) const -> bool;
+  [[nodiscard]] auto pace() const -> Engine::Core::WagonPace;
+  [[nodiscard]] auto
+  spring_camps(float elapsed, std::vector<PendingMissionWave>& waves) const -> QString;
+  void wear_wagons(float from, float to);
   [[nodiscard]] auto repair_capacity() const -> int;
   [[nodiscard]] auto repair_after_ambush() const -> QString;
   [[nodiscard]] auto route_fraction(float distance) const -> float;

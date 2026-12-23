@@ -3,8 +3,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <span>
 
 namespace Render::Creature {
+
+namespace Bpat {
+struct LocalBonePose;
+}
 
 class BoneMask {
 public:
@@ -39,6 +44,11 @@ struct SkeletonBlendProfile {
   BoneMask upper_body{};
   BoneMask arms{};
   BoneMask legs{};
+  // A legs-only overlay inherits the action's pelvis. The rig can refit
+  // its stride to that pelvis before we blend the local joint rotations.
+  void (*fit_stride)(std::span<const Bpat::LocalBonePose> action,
+                     std::span<Bpat::LocalBonePose> stride,
+                     float ground_delta) noexcept {};
 };
 
 } // namespace Render::Creature

@@ -55,6 +55,23 @@ void submit(Engine::Core::World& world, int owner_id, Game::Command::Payload pay
   return unit != nullptr && unit->owner_id == owner_id && unit->health > 0;
 }
 
+[[nodiscard]] auto filter_living_owned(Engine::Core::World& world,
+                                       int owner_id,
+                                       const std::vector<Engine::Core::EntityID>& units,
+                                       AICommandApplier::ApplyReport& report)
+    -> std::vector<Engine::Core::EntityID> {
+  std::vector<Engine::Core::EntityID> living;
+  living.reserve(units.size());
+  for (const auto id : units) {
+    if (owns_living_unit(world, owner_id, id)) {
+      living.push_back(id);
+    } else {
+      ++report.stale_subjects;
+    }
+  }
+  return living;
+}
+
 [[nodiscard]] auto crew_can_walk_to(Engine::Core::World& world,
                                     const std::vector<Engine::Core::EntityID>& crew,
                                     float site_x,
@@ -195,17 +212,25 @@ auto AICommandApplier::apply(Engine::Core::World& world,
     }
 
     case AICommandType::DeliverCivilians: {
-      if (command.units.empty() || command.building_id == 0) {
+      if (command.units.empty() || command.building_id == 0 ||
+          !owns_living_unit(world, ai_owner_id, command.building_id)) {
+        break;
+      }
+      auto living = filter_living_owned(world, ai_owner_id, command.units, report);
+      if (living.empty()) {
         break;
       }
       submit(world,
              ai_owner_id,
-             Game::Command::DeliverCivilians{.units = command.units,
+             Game::Command::DeliverCivilians{.units = std::move(living),
                                              .barracks = command.building_id});
       break;
     }
 
     case AICommandType::SetRallyPoint: {
+      if (!owns_living_unit(world, ai_owner_id, command.building_id)) {
+        break;
+      }
       submit(world,
              ai_owner_id,
              Game::Command::SetRallyPoint{
@@ -220,6 +245,10 @@ auto AICommandApplier::apply(Engine::Core::World& world,
                                ? Game::Command::CommanderAbility::Rally
                                : Game::Command::CommanderAbility::Aura;
       for (auto entity_id : command.units) {
+        if (!owns_living_unit(world, ai_owner_id, entity_id)) {
+          ++report.stale_subjects;
+          continue;
+        }
         submit(world,
                ai_owner_id,
                Game::Command::UseCommanderAbility{.commander = entity_id,
@@ -230,6 +259,10 @@ auto AICommandApplier::apply(Engine::Core::World& world,
 
     case AICommandType::StartBuilderConstruction: {
       if (command.units.empty() || command.construction_type == nullptr) {
+        break;
+      }
+      auto crew = filter_living_owned(world, ai_owner_id, command.units, report);
+      if (crew.empty()) {
         break;
       }
 
@@ -247,11 +280,11 @@ auto AICommandApplier::apply(Engine::Core::World& world,
           QVector3D(command.construction_site_x, 0.0F, command.construction_site_z),
           wall_link ? k_wall_link_nudge_radius : k_site_nudge_radius,
           command.construction_rotation_y,
-          command.units,
+          crew,
           command.construction_keep_out,
           !fortification,
-          [&world, &command, walled_off_by_design](float x, float z) {
-            return walled_off_by_design || crew_can_walk_to(world, command.units, x, z);
+          [&world, &crew, walled_off_by_design](float x, float z) {
+            return walled_off_by_design || crew_can_walk_to(world, crew, x, z);
           });
       if (!site.has_value() || (fortification && Game::Systems::troops_stand_on(
                                                      world,
@@ -259,14 +292,14 @@ auto AICommandApplier::apply(Engine::Core::World& world,
                                                      site->x(),
                                                      site->z(),
                                                      command.construction_rotation_y,
-                                                     command.units))) {
+                                                     crew))) {
         ++report.refused_construction;
         break;
       }
       submit(world,
              ai_owner_id,
              Game::Command::StartConstruction{
-                 .units = command.units,
+                 .units = std::move(crew),
                  .construction_type = command.construction_type,
                  .site = *site,
                  .rotation_y = command.construction_rotation_y});
@@ -274,12 +307,17 @@ auto AICommandApplier::apply(Engine::Core::World& world,
     }
 
     case AICommandType::StartBuilderRepair: {
-      if (command.units.empty() || command.target_id == 0) {
+      if (command.units.empty() || command.target_id == 0 ||
+          !owns_living_unit(world, ai_owner_id, command.target_id)) {
+        break;
+      }
+      auto crew = filter_living_owned(world, ai_owner_id, command.units, report);
+      if (crew.empty()) {
         break;
       }
       submit(world,
              ai_owner_id,
-             Game::Command::RepairStructure{.units = command.units,
+             Game::Command::RepairStructure{.units = std::move(crew),
                                             .structure = command.target_id});
       break;
     }
@@ -288,7 +326,12 @@ auto AICommandApplier::apply(Engine::Core::World& world,
       if (command.units.empty()) {
         break;
       }
-      submit(world, ai_owner_id, Game::Command::DivideSquads{.units = command.units});
+      auto living = filter_living_owned(world, ai_owner_id, command.units, report);
+      if (living.empty()) {
+        break;
+      }
+      submit(
+          world, ai_owner_id, Game::Command::DivideSquads{.units = std::move(living)});
       break;
     }
 
@@ -296,7 +339,12 @@ auto AICommandApplier::apply(Engine::Core::World& world,
       if (command.units.size() < 2U) {
         break;
       }
-      submit(world, ai_owner_id, Game::Command::MergeSquads{.units = command.units});
+      auto living = filter_living_owned(world, ai_owner_id, command.units, report);
+      if (living.size() < 2U) {
+        break;
+      }
+      submit(
+          world, ai_owner_id, Game::Command::MergeSquads{.units = std::move(living)});
       break;
     }
 
@@ -304,10 +352,14 @@ auto AICommandApplier::apply(Engine::Core::World& world,
       if (command.units.empty()) {
         break;
       }
+      auto crew = filter_living_owned(world, ai_owner_id, command.units, report);
+      if (crew.empty()) {
+        break;
+      }
       submit(world,
              ai_owner_id,
              Game::Command::SetAutoGather{
-                 .units = command.units,
+                 .units = std::move(crew),
                  .active = command.auto_gather_active,
                  .priority_product_type = command.construction_type != nullptr
                                               ? std::string(command.construction_type)
@@ -331,10 +383,14 @@ auto AICommandApplier::apply(Engine::Core::World& world,
           command.resource_target_id == 0) {
         break;
       }
+      auto crew = filter_living_owned(world, ai_owner_id, command.units, report);
+      if (crew.empty()) {
+        break;
+      }
       submit(world,
              ai_owner_id,
              Game::Command::StartHarvest{
-                 .units = command.units,
+                 .units = std::move(crew),
                  .construction_type = command.construction_type,
                  .resource_target = command.resource_target_id,
                  .site = QVector3D(

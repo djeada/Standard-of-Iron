@@ -116,10 +116,11 @@ Rectangle {
 
                         Image {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: Design.A11y.scaled(9)
+                            width: Design.Metrics.iconCost
                             height: width
                             fillMode: Image.PreserveAspectFit
                             smooth: true
+                            mipmap: true
                             source: panel.cost_icon_source(modelData.key)
                         }
 

@@ -9,6 +9,7 @@
 
 #include "render/entity/ambient_visibility.h"
 #include "render/entity/civilian_actor.h"
+#include "render/entity/settlement_birds.h"
 #include "render/frame/entity_appearance.h"
 #include "render/geom/primitives.h"
 #include "render/geom/transforms.h"
@@ -240,6 +241,12 @@ void register_marketplace_renderer_variant(EntityRendererRegistry& registry,
                               config.people,
                               config.walk_surfaces,
                               "marketplace");
+        if (state == BuildingState::Normal && config.nation_slug == "carthage") {
+          submit_settlement_birds(ctx,
+                                  out,
+                                  BirdHabitat::Market,
+                                  static_cast<std::uint32_t>(ctx.entity->get_id()));
+        }
         draw_building_selection_overlay(out, ctx, config.selection);
       });
 }

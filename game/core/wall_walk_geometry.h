@@ -24,6 +24,21 @@ inline constexpr float k_crest_height = 2.95F;
 
 inline constexpr float k_gate_crest_height = 3.95F;
 
+// A gatehouse is drawn half again as large as the wall it stands in: two
+// towers either side of the road and a bridge between them. These are its
+// masses as drawn, a stone gatehouse and a timber one.
+struct GateMasses {
+  float tower_offset;
+  float tower_half_along;
+  float tower_half_across;
+  float tower_top;
+  float bridge_half_across;
+  float bridge_top;
+};
+inline constexpr GateMasses k_stone_gate{
+    5.475F, 1.20F, 1.20F, k_gate_crest_height * 1.5F, 0.915F, 4.83F};
+inline constexpr GateMasses k_timber_gate{5.025F, 0.69F, 0.66F, 5.30F, 0.60F, 4.85F};
+
 inline constexpr float k_ladder_run = 1.05F;
 inline constexpr float k_ladder_half_width = 0.24F;
 inline constexpr int k_ladder_rungs = 7;

@@ -67,11 +67,10 @@ struct Actor {
 };
 
 // Draws a fixed cast of building actors; returns false when nothing may be
-// drawn (far away, fogged, no budget).
+// drawn (far away, fogged).
 auto actors_visible(const DrawContext& ctx) -> bool {
   if (ctx.template_prewarm || ctx.distance_sq > k_far_metres * k_far_metres ||
-      ctx.home_activity == nullptr || !ctx.home_activity->actors_allowed ||
-      ctx.home_activity->remaining_ambient_actors <= 0) {
+      ctx.home_activity == nullptr || !ctx.home_activity->actors_allowed) {
     return false;
   }
   const QVector3D centre = ctx.model.column(3).toVector3D();
@@ -99,13 +98,15 @@ void submit_cast(const DrawContext& ctx,
   }
   const auto owner = static_cast<std::uint32_t>(ctx.entity->get_id());
   const QMatrix4x4 frame = frame_of(ctx);
-  auto* activity = ctx.home_activity;
+  const float visibility = std::min(
+      ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels),
+      ctx.home_activity->people.share(ctx.distance_sq, static_cast<int>(count)));
+  if (visibility <= 0.0F) {
+    return;
+  }
   begin_civilian_actors();
   std::uint16_t instance = 60;
   for (std::size_t i = 0; i < count; ++i) {
-    if (activity->remaining_ambient_actors <= 0) {
-      break;
-    }
     const Actor& actor = cast[i];
     const NationCivilianRig& rig = actor.crew && crew.valid() ? crew : civilian;
     Render::Creature::ArchetypeId archetype = actor.crew ? rig.working : rig.idle;
@@ -129,10 +130,8 @@ void submit_cast(const DrawContext& ctx,
             .instance = instance++,
             .seed = ambient_hash(owner * 2654435761U + static_cast<std::uint32_t>(i)),
             .distant = pixels >= 0.0F && pixels < 60.0F});
-    --activity->remaining_ambient_actors;
   }
-  submit_civilian_actors(
-      out, ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels));
+  submit_civilian_actors(out, visibility);
 }
 
 void draw_banner(const DrawContext& ctx,

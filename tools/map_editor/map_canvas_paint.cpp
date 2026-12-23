@@ -25,12 +25,12 @@
 #include "town_block.h"
 #include "ui/theme.h"
 #include "wall_geometry.h"
+#include "wildlife_ranges.h"
 #include "world_sprites.h"
 
 namespace MapEditor {
 
 using CanvasDetail::default_terrain_element;
-using CanvasDetail::default_wildlife_radius;
 
 namespace {
 
@@ -63,22 +63,6 @@ constexpr std::array<int, 8> k_category_paint_order = {
     static_cast<int>(ElementKind::TroopSpawn),
     static_cast<int>(ElementKind::UndeadZone),
 };
-
-struct WildlifeAreaStyle {
-  QColor fill;
-  QColor outline;
-  QString glyph;
-};
-
-auto wildlife_area_style(const QString& species) -> WildlifeAreaStyle {
-  if (species == QLatin1String("wolves")) {
-    return {QColor(120, 60, 50, 46), QColor(214, 118, 92, 190), QStringLiteral("W")};
-  }
-  if (species == QLatin1String("birds")) {
-    return {QColor(60, 96, 130, 44), QColor(126, 184, 226, 185), QStringLiteral("∧")};
-  }
-  return {QColor(190, 190, 170, 48), QColor(226, 224, 190, 195), QStringLiteral("S")};
-}
 
 void draw_troop_marker(QPainter& painter,
                        const QPoint& pos,
@@ -1256,7 +1240,7 @@ void MapCanvas::draw_wildlife_area_element(QPainter& painter,
   const QColor& hover_ring_color =
       m_current_tool == ToolType::Eraser ? k_hover_erase_color : k_hover_select_color;
 
-  const WildlifeAreaStyle style = wildlife_area_style(elem.species);
+  const WildlifeRange& style = wildlife_range(elem.species);
   QPoint const center = grid_to_widget(elem.x, elem.z);
 
   const bool is_hovered = m_hovered == ElementRef{LayerWildlifeArea, i} &&
@@ -1289,7 +1273,7 @@ void MapCanvas::draw_wildlife_area_element(QPainter& painter,
       QRect(
           center.x() - marker_px, center.y() - marker_px, marker_px * 2, marker_px * 2),
       Qt::AlignCenter,
-      style.glyph);
+      QString::fromUtf8(style.glyph));
 
   if (labels_visible()) {
     f.setPointSize(7);
@@ -1467,9 +1451,9 @@ void MapCanvas::draw_current_placement(QPainter& painter) {
                       static_cast<float>(marker_radius_px()) * 1.375F);
     break;
   case ToolPlacement::Wildlife: {
-    const WildlifeAreaStyle style = wildlife_area_style(type);
+    const WildlifeRange& style = wildlife_range(type);
     const int radius_px =
-        static_cast<int>(default_wildlife_radius(type) * m_zoom * grid_cell_size);
+        static_cast<int>(style.default_radius * m_zoom * grid_cell_size);
     painter.setBrush(style.fill);
     painter.setPen(QPen(style.outline, 1, Qt::DashLine));
     painter.drawEllipse(widget_pos, radius_px, radius_px);
@@ -1479,7 +1463,7 @@ void MapCanvas::draw_current_placement(QPainter& painter) {
     painter.setFont(f);
     painter.drawText(QRect(widget_pos.x() - 10, widget_pos.y() - 10, 20, 20),
                      Qt::AlignCenter,
-                     style.glyph);
+                     QString::fromUtf8(style.glyph));
     break;
   }
   case ToolPlacement::UndeadZone: {

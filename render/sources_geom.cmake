@@ -19,8 +19,10 @@ set(RENDER_GEOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/prop_parts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/ring_loft_builder.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/rock_outcrop_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/settlement_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/tent_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/tree_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/waterbird_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/weapon_rack_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/rigged_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/selection_disc.cpp

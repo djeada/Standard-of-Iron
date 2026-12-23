@@ -9,6 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "render/creature/animation_inputs.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
 #include "render/equipment/equipment_registry.h"
@@ -24,12 +25,6 @@ enum class CommanderWeaponHand : std::uint8_t {
   Melee,
   Ranged,
 };
-
-// The weapon a drawn commander holds, by render id, or empty when he holds
-// the one his body was authored with (or is not a commander at all).
-[[nodiscard]] auto
-commander_weapon_visual(const Engine::Core::Entity* entity,
-                        CommanderWeaponHand hand) -> std::string_view;
 
 // Whether a body without a bow of its own is shooting or aiming one now.
 [[nodiscard]] auto commander_draws_bow(const Engine::Core::Entity* entity,
@@ -50,10 +45,12 @@ public:
                  std::span<const EquipmentHandle> handles,
                  std::size_t weapon_slot);
 
-  // `base` when `visual_id` is empty, unknown or the weapon the body already
-  // holds; otherwise the same body holding that weapon.
+  // `base` while he holds the weapon he was painted with; otherwise the same
+  // body with the weapon he owns, slung on his back when he needs his hands.
   [[nodiscard]] auto resolve(const Render::Creature::Pipeline::UnitVisualSpec& base,
-                             std::string_view visual_id) const noexcept
+                             const Engine::Core::Entity* entity,
+                             CommanderWeaponHand hand,
+                             const AnimationInputs& anim) const noexcept
       -> const Render::Creature::Pipeline::UnitVisualSpec&;
 
 private:

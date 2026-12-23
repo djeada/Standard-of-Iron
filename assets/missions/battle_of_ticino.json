@@ -20,8 +20,8 @@
         "count": 2,
         "nation": "iberians",
         "position": {
-          "x": 170,
-          "z": 262
+          "x": 127.9,
+          "z": 242.3
         }
       }
     ],
@@ -51,6 +51,7 @@
       "starting_units": [],
       "starting_buildings": [],
       "waves": [
+{"timing": 25.0, "clear_reward": {"gold": 100}, "composition": [{"type": "velites", "count": 2}, {"type": "horse_swordsman", "count": 1}], "entry_point": {"x": 177.4, "z": 249.2}, "label": "Scipio's javelins"},
         {
           "timing": 180.0,
           "clear_reward": {
@@ -68,13 +69,9 @@
             },
             {
               "type": "horse_swordsman",
-              "count": 3
-            },
-            {
-              "type": "velites",
               "count": 2
             },
-            {
+             {
               "type": "horse_swordsman",
               "count": 1,
               "nation": "gauls"

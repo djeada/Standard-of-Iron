@@ -5,14 +5,20 @@
 #include <cstdlib>
 #include <string>
 
+#include "render/creature/humanoid/asset/facial_hair_catalog.h"
+#include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/humanoid/pipeline/humanoid_render_batch.h"
+#include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/creature/pipeline/creature_pipeline.h"
 #include "render/creature/pipeline/creature_render_graph.h"
 #include "render/creature/pipeline/humanoid_animation_selection.h"
+#include "render/entity/nations/civilian_clothing.h"
 #include "render/entity/registry.h"
+#include "render/equipment/helmets/hair_bun.h"
 #include "render/frame/graphics_settings.h"
 #include "render/frame/world_view.h"
+#include "render/math/hash.h"
 
 namespace Render::GL {
 namespace {
@@ -79,6 +85,83 @@ auto nation_crew_rig(bool carthage) -> const NationCivilianRig& {
   return crew_rigs()[carthage ? 1U : 0U];
 }
 
+void seed_civilian_appearance(HumanoidVariant& variant, std::uint32_t seed) {
+  // Keep the existing body roll stable across activities. A separate mixed
+  // roll prevents a short run of nearby seeds from sharing the same hair.
+  variant.feminine_body = hash_01(seed ^ 0x57A1U) < 0.5F;
+  variant.hair_style = HairStyle::Default;
+  variant.facial_hair = {};
+  if (variant.feminine_body) {
+    variant.facial_hair.coverage = 0.0F;
+    float const roll = hash_01(ambient_hash(seed ^ 0xBA1DU));
+    if (roll < 0.25F) {
+      variant.hair_style = HairStyle::Braided;
+    } else if (roll < 0.50F) {
+      variant.hair_style = HairStyle::Wavy;
+    }
+  }
+}
+
+auto register_civilian_outfit(Render::Creature::ArchetypeId base,
+                              bool carthage,
+                              bool hatted) -> Render::Creature::ArchetypeId {
+  using namespace Render::Creature;
+  using namespace Render::Humanoid;
+  auto& registry = ArchetypeRegistry::instance();
+  auto const* original = registry.get(base);
+  if (!original) {
+    return base;
+  }
+  constexpr auto head = static_cast<std::uint16_t>(HumanoidBone::Head);
+  auto const& bind = humanoid_bind_palette()[head];
+  // The civilian hair precedes any extra head prop (a field hat or its
+  // tilted version). Change only that first attachment, preserving the prop.
+  auto const parts = original->attachments_view();
+  auto it = std::find_if(parts.begin(), parts.end(), [](auto const& part) {
+    return part.socket_bone_index == head;
+  });
+  if (it == parts.end()) {
+    return base;
+  }
+  auto const slot = static_cast<std::size_t>(it - parts.begin());
+  if (hatted && carthage) {
+    auto field = *original;
+    field.debug_name += "_unwrapped";
+    field.bake_attachments[slot] =
+        hair_crop_make_static_attachment(head, k_humanoid_hair_role, bind);
+    base = registry.register_archetype(field);
+  }
+  auto const fit = woman_head_fit(bind);
+  auto woman = [&](HairStyle look, GatheredHair style, std::string_view suffix) {
+    auto desc = *original;
+    desc.debug_name += suffix;
+    desc.body_variant = static_cast<std::uint8_t>(HumanoidBodyVariant::Woman);
+    desc.bake_attachments[slot] = civilian_hair_attachment(style);
+    for (std::size_t i = 0; i < desc.bake_attachment_count; ++i) {
+      auto& part = desc.bake_attachments[i];
+      if (part.socket_bone_index == head) {
+        part.local_offset = fit * part.local_offset;
+      }
+      if (part.archetype == &CivilianClothing::waist_wrap(carthage, false)) {
+        part.archetype = &CivilianClothing::waist_wrap(carthage, true);
+      } else if (part.archetype == &CivilianClothing::mantle(carthage)) {
+        part.archetype = &CivilianClothing::mantle(carthage, true);
+      }
+    }
+    register_body_variant_archetype_override(
+        base, HumanoidBodyVariant::Woman, registry.register_archetype(desc), look);
+  };
+  woman(
+      HairStyle::Default, hatted ? GatheredHair::Tied : GatheredHair::Swept, "_woman");
+  if (!hatted) {
+    woman(HairStyle::Braided,
+          carthage ? GatheredHair::Beaded : GatheredHair::Braided,
+          "_woman_braided");
+    woman(HairStyle::Wavy, GatheredHair::Wavy, "_woman_wavy");
+  }
+  return base;
+}
+
 void register_nation_civilian_rig(bool carthage, NationCivilianRig rig) {
   rig.carthage = carthage;
   rigs()[carthage ? 1U : 0U] = rig;
@@ -121,9 +204,13 @@ void add_civilian_actor(const DrawContext& ctx,
   output.entity_id = static_cast<Pipeline::EntityId>(actor.owner_id);
   output.instance_index = actor.instance;
   output.spec = rig.spec;
+  HumanoidVariant variant{};
+  rig.fill_variant(ctx, actor.seed, variant);
+  auto const resolved =
+      Render::Humanoid::resolve_facial_hair_archetype(actor.archetype, variant);
   Pipeline::HumanoidAnimationSelection selection{};
   selection.requested_archetype = actor.archetype;
-  selection.resolved_archetype = actor.archetype;
+  selection.resolved_archetype = resolved;
   selection.state = AnimationStateId::Idle;
   selection.phase = actor.phase;
   selection.clip_id = actor.clip;
@@ -133,7 +220,7 @@ void add_civilian_actor(const DrawContext& ctx,
   }
   if (actor.overlay_clip != 0xFFFFU && actor.overlay_weight > 0.0F) {
     Pipeline::HumanoidPlaybackLayerSelection overlay{};
-    overlay.archetype = actor.archetype;
+    overlay.archetype = resolved;
     overlay.state = AnimationStateId::Idle;
     overlay.phase = actor.overlay_phase;
     overlay.clip_id = actor.overlay_clip;
@@ -141,13 +228,14 @@ void add_civilian_actor(const DrawContext& ctx,
     overlay.mode = Render::Creature::PlaybackLayerMode::UpperBodyOverlay;
     selection.upper_body_overlay = overlay;
   }
-  output.humanoid_selection = selection;
   const Render::GL::HumanoidPose pose{};
-  const Render::GL::HumanoidAnimationContext anim{};
-  Render::GL::HumanoidVariant variant{};
-  rig.fill_variant(ctx, actor.seed, variant);
+  HumanoidAnimationContext anim{};
+  anim.inputs.time = ctx.animation_time;
+  output.humanoid_selection = selection;
   const auto first = batch().requests().size();
   add_humanoid(batch(), output, pose, variant, anim);
+  // A subsequent actor can reuse this stack address with a different palette.
+  batch().reuse_cache().variant = nullptr;
   const float clear = ctx.submission_visibility != nullptr
                           ? ctx.submission_visibility->lens_gap_visibility(
                                 actor.world.column(3).toVector3D(), actor.owner_id)

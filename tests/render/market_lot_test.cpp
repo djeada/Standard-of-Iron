@@ -14,6 +14,7 @@
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_state.h"
 #include "render/entity/dock_authoring.h"
+#include "render/entity/market_goods.h"
 #include "render/entity/market_lot.h"
 #include "render/entity/portico_authoring.h"
 #include "render/geom/mesh.h"
@@ -50,9 +51,33 @@ auto extent_of(const Render::GL::BuildingArchetypeDesc& desc,
 
 } // namespace
 
+TEST(MarketLot, BothAmphoraShapesStandOnTheirFootAndStayOnTheCounter) {
+  using namespace Render::GL;
+  for (bool slender : {true, false}) {
+    BuildingArchetypeDesc desc("test_vessel");
+    add_market_amphora(desc, {}, {.85F, .41F, .13F}, {.21F, .25F, .71F}, 1.F, slender);
+    auto const full = extent_of(desc, BuildingState::Normal);
+    EXPECT_NEAR(full.top, slender ? .276F : .298F, .0001F);
+    EXPECT_LT(full.reach_x, .074F);
+    EXPECT_GT(full.reach_x, .056F);
+    EXPECT_EQ(extent_of(desc, BuildingState::Destroyed).top, 0.F);
+    auto const& shell = desc.parts().front();
+    ASSERT_NE(shell.mesh_source, nullptr);
+    auto const* mesh = shell.mesh_source();
+    EXPECT_EQ(shell.point_a.y(), 0.F);
+    EXPECT_LT(mesh->get_vertices().size(), 200U);
+    for (auto const& vertex : mesh->get_vertices()) {
+      auto const& a = vertex.normal;
+      EXPECT_NEAR(QVector3D(a[0], a[1], a[2]).length(), 1.F, .001F);
+      EXPECT_GE(vertex.position[1], -.5F);
+      EXPECT_LE(vertex.position[1], .5F);
+    }
+  }
+}
+
 TEST(MarketStyles, EveryStyleHasARendererKeyForBothNations) {
   using Game::Systems::NationID;
-  for (const char* style : {"portico", "basilica", "dock"}) {
+  for (const char* style : {"portico", "basilica", "dock", "stalls", "fountain"}) {
     EXPECT_TRUE(Game::Visuals::is_building_visual_style("marketplace", style)) << style;
     EXPECT_EQ(Game::Visuals::styled_building_asset_key(
                   NationID::RomanRepublic, "marketplace", style),

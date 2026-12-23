@@ -307,6 +307,13 @@ void add_stone_gatehouse(BuildingArchetypeDesc& desc,
   constexpr float k_cornice = 0.24F;
   constexpr float k_flare = 0.085F;
   const float tower_x = k_jamb_offset + k_half;
+  // The commander climbs the towers and crosses the bridge that are drawn.
+  constexpr float k_drawn = 1.0F / k_wall_unit;
+  static_assert(
+      (k_jamb_offset + k_half) * k_drawn - WW::k_stone_gate.tower_offset < 0.01F &&
+      WW::k_stone_gate.tower_offset - (k_jamb_offset + k_half) * k_drawn < 0.01F);
+  static_assert(k_half * k_drawn - WW::k_stone_gate.tower_half_along < 0.01F &&
+                WW::k_stone_gate.tower_half_along - k_half * k_drawn < 0.01F);
   const QVector3D slit = palette.wood_dark * 0.30F;
   const QVector3D band = wall_band_color(palette);
   const bool punic = palette.crenel == Battlement::Crenel::Rounded;

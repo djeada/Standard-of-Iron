@@ -64,6 +64,7 @@ public:
     if (m_state != BuildingState::Destroyed) {
       add_street_storey();
       add_upper_storeys();
+      add_side_lights();
       add_court_side();
       add_roof();
     }
@@ -652,6 +653,63 @@ private:
       for (const Opening& opening : rear_openings(storey)) {
         add_light(Side::Rear, opening, (storey * 17) + index + 40);
         ++index;
+      }
+    }
+  }
+
+  // The lights of the side walls wear the painted frames of the street's.
+  void add_side_lights() {
+    BuildingPartLabel const label(m_desc, "side_lights");
+    constexpr float k_frame = 0.028F;
+    for (const float sign : {-1.0F, 1.0F}) {
+      for (int storey = 1; storey < m_traits.storeys; ++storey) {
+        int salt = (storey * 19) + (sign > 0.0F ? 90 : 60);
+        for (const Opening& light : side_lights(sign, storey)) {
+          {
+            BuildingPartMaterial const paint(m_desc, k_building_material_stone);
+            const auto frame = [&](float z0,
+                                   float z1,
+                                   float y0,
+                                   float y1,
+                                   float proud) {
+              side_slot_trim(
+                  sign, z0, z1, y0, y1, proud, proud + 0.03F, k_tenement_accent_slot);
+            };
+            frame(light.x0 - k_frame,
+                  light.x1 + k_frame,
+                  light.y1,
+                  light.y1 + k_frame,
+                  0.012F);
+            frame(light.x0 - k_frame,
+                  light.x1 + k_frame,
+                  light.y0 - k_frame,
+                  light.y0,
+                  0.020F);
+            frame(light.x0 - k_frame, light.x0, light.y0, light.y1, 0.012F);
+            frame(light.x1, light.x1 + k_frame, light.y0, light.y1, 0.012F);
+          }
+          if (roll(++salt) < 0.45F) {
+            BuildingPartMaterial const timber(m_desc, k_building_material_wood);
+            const float mid_z = (light.x0 + light.x1) * 0.5F;
+            const float mid_y = (light.y0 + light.y1) * 0.5F;
+            side_trim(sign,
+                      mid_z - 0.008F,
+                      mid_z + 0.008F,
+                      light.y0,
+                      light.y1,
+                      -0.030F,
+                      0.014F,
+                      BuildingPalette::k_wood_dark);
+            side_trim(sign,
+                      light.x0,
+                      light.x1,
+                      mid_y - 0.008F,
+                      mid_y + 0.008F,
+                      -0.030F,
+                      0.014F,
+                      BuildingPalette::k_wood_dark);
+          }
+        }
       }
     }
   }

@@ -31,6 +31,20 @@ class RouteFollowSystem;
 
 namespace Engine::Core {
 
+// What he last called to the wagon drivers of his convoy.
+enum class WagonPace : std::uint8_t {
+  Walk,
+  Halt,
+  Hurry,
+};
+
+enum class JumpOffer : std::uint8_t {
+  None,
+  Climb,
+  Vault,
+  Leap,
+};
+
 class CommanderComponent {
 public:
   CommanderComponent() = default;
@@ -153,6 +167,9 @@ public:
   float jump_phase{0.0F};
   float jump_height_offset{0.0F};
   float airborne_velocity{0.0F};
+  // What the jump key would do from where he stands and looks. Worked out each tick.
+  JumpOffer jump_offer{JumpOffer::None};
+  WagonPace wagon_pace{WagonPace::Walk};
   bool dodge_active{false};
   float dodge_phase{0.0F};
   float dodge_dir_x{0.0F};

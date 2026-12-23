@@ -48,6 +48,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Sequence
 
+import canonical_json
+
 LANDMARK_KEY = "landmark"
 
 BLOCKING_PROPS = ("statue", "abandoned_home")
@@ -538,13 +540,6 @@ def order_structures(kept: list[dict], fresh: list[dict]) -> list[dict]:
     return points + fresh + walls
 
 
-def serialise_like(path: Path, definition: dict) -> str:
-    original = path.read_text()
-    sorted_keys = original.startswith('{\n    "')
-    indent = 4 if sorted_keys else 2
-    return json.dumps(definition, indent=indent, sort_keys=sorted_keys) + "\n"
-
-
 def process_map(path: Path, *, write: bool) -> bool:
     definition = json.loads(path.read_text())
     raw_landmarks = definition.get("landmarks")
@@ -600,7 +595,7 @@ def process_map(path: Path, *, write: bool) -> bool:
     definition["world_props"] = strip_generated(definition.get("world_props")) + props
     definition["spawns"] = strip_generated(definition.get("spawns")) + spawns
     definition["terrain"] = strip_generated(definition.get("terrain"))
-    path.write_text(serialise_like(path, definition))
+    path.write_text(canonical_json.dumps(definition))
     print(f"  wrote {len(structures) + len(props) + len(spawns)} entries")
     return True
 

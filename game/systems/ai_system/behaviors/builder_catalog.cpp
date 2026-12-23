@@ -40,6 +40,21 @@ auto building_type_name(const std::string& name) -> const char* {
   if (name == BUILDING_TYPE_FARM) {
     return BUILDING_TYPE_FARM;
   }
+  if (name == BUILDING_TYPE_MERCENARY_CAMP) {
+    return BUILDING_TYPE_MERCENARY_CAMP;
+  }
+  if (name == BUILDING_TYPE_ELEPHANT_STABLES) {
+    return BUILDING_TYPE_ELEPHANT_STABLES;
+  }
+  if (name == BUILDING_TYPE_FABRICA) {
+    return BUILDING_TYPE_FABRICA;
+  }
+  if (name == BUILDING_TYPE_CASTRA) {
+    return BUILDING_TYPE_CASTRA;
+  }
+  if (name == BUILDING_TYPE_TEMPLE) {
+    return BUILDING_TYPE_TEMPLE;
+  }
   return nullptr;
 }
 

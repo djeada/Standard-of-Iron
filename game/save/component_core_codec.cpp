@@ -429,6 +429,27 @@ void read_wading(Entity* entity, const QJsonObject& json) {
       std::clamp(static_cast<float>(wading_obj["cold"].toDouble(0.0)), 0.0F, 1.0F);
 }
 
+void write_personal_foe(const Entity* entity, QJsonObject& entity_obj) {
+  auto const* registry = entity->registry();
+  auto const* foe = registry != nullptr
+                        ? registry->try_get<PersonalFoeComponent>(entity->get_id())
+                        : nullptr;
+  if (foe != nullptr) {
+    entity_obj["personal_foe"] =
+        QJsonObject{{"quarry", static_cast<qint64>(foe->quarry)},
+                    {"name", QString::fromStdString(foe->name)}};
+  }
+}
+
+void read_personal_foe(Entity* entity, const QJsonObject& json) {
+  if (json.contains("personal_foe")) {
+    const auto authored = json["personal_foe"].toObject();
+    auto* foe = entity->add_component<PersonalFoeComponent>();
+    foe->quarry = static_cast<EntityID>(authored["quarry"].toInteger());
+    foe->name = authored["name"].toString().toStdString();
+  }
+}
+
 void write_terrain_context(const Entity* entity, QJsonObject& entity_obj) {
   if (const auto* terrain_context = entity->get_component<TerrainContextComponent>()) {
     QJsonObject terrain_context_obj;
@@ -549,6 +570,7 @@ void write_core(const Entity* entity, QJsonObject& entity_obj, bool replay_check
   write_unit_layout_state(entity, entity_obj);
   write_stamina(entity, entity_obj);
   write_wading(entity, entity_obj);
+  write_personal_foe(entity, entity_obj);
   write_terrain_context(entity, entity_obj);
   if (replay_checkpoint) {
     write_movement_progress(entity, entity_obj);
@@ -567,6 +589,7 @@ void read_core(Entity* entity, const QJsonObject& json) {
   read_unit_layout_state(entity, json);
   read_stamina(entity, json);
   read_wading(entity, json);
+  read_personal_foe(entity, json);
   read_terrain_context(entity, json);
   read_movement_progress(entity, json);
 }

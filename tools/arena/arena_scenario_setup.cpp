@@ -225,7 +225,16 @@ auto ArenaScenarioRunner::Impl::group_health(const QString& group) const -> int 
   for (auto entity_id : ids(group)) {
     auto const* unit = world.try_get<Engine::Core::UnitComponent>(entity_id);
     if (unit != nullptr) {
-      total += std::max(0, unit->health);
+      // A promotion scales current and maximum health together. Compare
+      // damage in the same hit points the unit had when it spawned.
+      int const initial_max = initial_max_health.value(entity_id, unit->max_health);
+      int const health = std::max(0, unit->health);
+      if (initial_max > 0 && unit->max_health > 0 && initial_max != unit->max_health) {
+        total += static_cast<int>(
+            std::lround(static_cast<double>(health) * initial_max / unit->max_health));
+      } else {
+        total += health;
+      }
     }
   }
   return total;
@@ -299,7 +308,7 @@ void ArenaScenarioRunner::Impl::track_rpg_aim() {
 
   auto const& aim_point = *target;
   for (auto entity_id : ids(rpg_aim_shooter_group)) {
-    if (host.aim_rpg_view_at) {
+    if (host.aim_rpg_view_at && !rpg_aim_pitch.has_value()) {
       host.aim_rpg_view_at(entity_id, aim_point);
       continue;
     }
@@ -319,11 +328,13 @@ void ArenaScenarioRunner::Impl::track_rpg_aim() {
     float const flat = std::sqrt((dx * dx) + (dz * dz));
     host.set_rpg_view_yaw(entity_id,
                           std::atan2(dx, dz) * 180.0F / std::numbers::pi_v<float>);
+    // A target at arm's length would tip the chase lens over his head.
     host.set_rpg_view_pitch(
         entity_id,
-        std::atan2(aim_point.y() - (shooter_transform->position.y + k_eye_height),
-                   std::max(flat, 0.01F)) *
-            180.0F / std::numbers::pi_v<float>);
+        rpg_aim_pitch.value_or(
+            std::atan2(aim_point.y() - (shooter_transform->position.y + k_eye_height),
+                       std::max(flat, 0.01F)) *
+            180.0F / std::numbers::pi_v<float>));
   }
 }
 
@@ -391,6 +402,7 @@ void ArenaScenarioRunner::Impl::spawn_group(const ArenaScenarioGroup& group) {
     auto const* unit = world.try_get<Engine::Core::UnitComponent>(entity_id);
     if (unit != nullptr) {
       initial_health_by_group[group.name] += unit->health;
+      initial_max_health.insert(entity_id, unit->max_health);
     }
     auto const* transform = world.try_get<Engine::Core::TransformComponent>(entity_id);
     if (transform != nullptr) {
@@ -1277,6 +1289,7 @@ void ArenaScenarioRunner::Impl::execute_step(std::size_t index,
 
       rpg_aim_shooter_group = step.group;
       rpg_aim_target_group = step.target_group;
+      rpg_aim_pitch = step.rpg_view_pitch_degrees;
       track_rpg_aim();
       break;
     }

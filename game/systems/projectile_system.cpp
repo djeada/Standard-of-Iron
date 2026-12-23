@@ -15,6 +15,7 @@
 #include "arrow_projectile.h"
 #include "combat_system/combat_hit_resolver.h"
 #include "defensive_unit_layout_service.h"
+#include "formation_combat_geometry.h"
 #include "stone_projectile.h"
 
 namespace Game::Systems {
@@ -40,6 +41,8 @@ auto launch_cue_for_kind(ProjectileKind kind,
     return "combat.siege_launch";
   case ProjectileKind::Fireball:
     return "combat.spell_cast";
+  case ProjectileKind::Thunderbolt:
+    return "combat.thunderbolt_cast";
   default:
     if (style == ArrowVisualStyle::Javelin) {
       return "combat.javelin_throw";
@@ -61,6 +64,9 @@ auto impact_cue_for(ProjectileKind kind,
   }
   if (kind == ProjectileKind::Fireball) {
     return "combat.fireball_impact";
+  }
+  if (kind == ProjectileKind::Thunderbolt) {
+    return "combat.thunderbolt_strike";
   }
   bool const siege = is_ballista_bolt || kind == ProjectileKind::Stone ||
                      kind == ProjectileKind::FlamingStone;
@@ -158,6 +164,8 @@ void confirm_commander_hit(Engine::Core::World& world,
   switch (kind) {
   case ProjectileKind::Fireball:
     return 1.10F;
+  case ProjectileKind::Thunderbolt:
+    return 0.95F;
   case ProjectileKind::Stone:
     return 1.25F;
   case ProjectileKind::FlamingStone:
@@ -177,6 +185,7 @@ void confirm_commander_hit(Engine::Core::World& world,
   case ProjectileKind::CursedArrow:
     return true;
   case ProjectileKind::Fireball:
+  case ProjectileKind::Thunderbolt:
   case ProjectileKind::SlingStone:
   case ProjectileKind::Stone:
   case ProjectileKind::FlamingStone:
@@ -409,6 +418,37 @@ void ProjectileSystem::flush_launch_cues(Engine::Core::World* world) {
   }
 }
 
+namespace {
+
+// Lightning finds its target where it stands now, not where it stood when the
+// spell was thrown, and it comes down on a man, not on the middle of a troop
+// whose men have run ahead to the fight.
+void lead_lightning_to_target(Engine::Core::World* world, Projectile& projectile) {
+  auto* bolt = projectile.get_kind() == ProjectileKind::Thunderbolt
+                   ? dynamic_cast<ArrowProjectile*>(&projectile)
+                   : nullptr;
+  if (bolt == nullptr || world == nullptr) {
+    return;
+  }
+  auto const* target = world->get_entity(bolt->get_target_id());
+  auto const* transform =
+      world->try_get<Engine::Core::TransformComponent>(bolt->get_target_id());
+  if (target == nullptr || transform == nullptr) {
+    return;
+  }
+  QVector3D const origin(
+      transform->position.x, transform->position.y, transform->position.z);
+  QVector3D end = bolt->get_end() + (origin - bolt->get_target_locked_position());
+
+  if (auto const man = FormationCombat::man_in_the_middle(*target, origin.y())) {
+    end.setX(man->x());
+    end.setZ(man->z());
+  }
+  bolt->redirect(end, origin);
+}
+
+} // namespace
+
 void ProjectileSystem::update(Engine::Core::World* world, float delta_time) {
   flush_launch_cues(world);
 
@@ -429,6 +469,7 @@ void ProjectileSystem::update(Engine::Core::World* world, float delta_time) {
     }
     projectile->update(delta_time);
     if (projectile->get_progress() >= k_min_progress_for_impact) {
+      lead_lightning_to_target(world, *projectile);
       publish_impact(world, *projectile);
       projectile->deactivate();
     }
@@ -520,6 +561,14 @@ void ProjectileSystem::publish_render_views(Engine::Core::World* world) {
 }
 
 namespace {
+// Reach is measured between units, and lightning always reaches the unit it was
+// called on, however far its men have strayed from the middle.
+auto blast_centre(const ArrowProjectile& projectile) -> QVector3D {
+  return projectile.get_kind() == ProjectileKind::Thunderbolt
+             ? projectile.get_target_locked_position()
+             : projectile.get_end();
+}
+
 void resolve_impact(Engine::Core::World* world,
                     const Projectile& projectile,
                     const ArrowProjectile* arrow_projectile,
@@ -527,8 +576,7 @@ void resolve_impact(Engine::Core::World* world,
   if (world == nullptr) {
     return;
   }
-  if (arrow_projectile != nullptr &&
-      arrow_projectile->get_kind() == ProjectileKind::Fireball) {
+  if (arrow_projectile != nullptr && is_area_spell_kind(arrow_projectile->get_kind())) {
     impact.hit_target = valid_direct_target(world, &projectile) != nullptr;
     if (projectile.should_apply_damage()) {
       auto const area_result =
@@ -536,7 +584,7 @@ void resolve_impact(Engine::Core::World* world,
               world,
               {.attacker_id = projectile.get_attacker_id(),
                .primary_target_id = projectile.get_target_id(),
-               .impact_point = projectile.get_end(),
+               .impact_point = blast_centre(*arrow_projectile),
                .projectile_kind = arrow_projectile->get_kind(),
                .explicit_raw_damage = projectile.get_damage(),
                .radius = arrow_projectile->impact_radius(),

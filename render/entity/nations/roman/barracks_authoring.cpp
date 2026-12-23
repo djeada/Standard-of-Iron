@@ -9,6 +9,7 @@
 
 #include "game/core/component.h"
 #include "game/visuals/team_colors.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_decay.h"
@@ -34,33 +35,8 @@ constexpr auto k_mask_damaged = BuildingStateMask::Damaged;
 
 constexpr float k_pi = 3.14159265F;
 
-constexpr float k_platform_top = 0.16F;
-
-constexpr float k_range_x0 = -0.62F;
-constexpr float k_range_x1 = 1.18F;
-constexpr float k_range_z0 = -1.58F;
-constexpr float k_range_z1 = 0.30F;
-constexpr float k_range_wall_top = 1.50F;
-constexpr float k_range_roof_rise = 0.56F;
-constexpr float k_range_roof_overhang = 0.12F;
-
-constexpr float k_veranda_post_z = 1.06F;
-constexpr float k_veranda_beam_y = 1.26F;
-constexpr float k_veranda_eave_z = 1.18F;
-
-constexpr float k_quarters_x0 = -1.58F;
-constexpr float k_quarters_x1 = -0.72F;
-constexpr float k_quarters_z0 = -1.58F;
-constexpr float k_quarters_z1 = 0.95F;
-constexpr float k_quarters_wall_top = 2.12F;
-constexpr float k_quarters_roof_rise = 0.50F;
-constexpr float k_quarters_overhang = 0.10F;
-
-constexpr float k_tower_x = 1.50F;
-constexpr float k_tower_z = -1.28F;
-constexpr float k_tower_half = 0.20F;
-constexpr float k_tower_deck_y = 2.34F;
-constexpr float k_tower_eave_y = 2.86F;
+// The drawn masses are the ones the commander collides with.
+using namespace Game::Visuals::Town::RomanBarracksLot;
 
 constexpr float k_stub_wall_top = 0.66F;
 

@@ -101,6 +101,7 @@ struct ResolvedRequestPlayback {
   float frame_lerp{0.0F};
   bool snapshot{false};
   PlaybackLayerMode overlay_mode{PlaybackLayerMode::None};
+  StrideBlend stride_blend{};
 
   [[nodiscard]] auto valid() const noexcept -> bool {
     return handle != nullptr && blob != nullptr && clip_id != k_invalid_bpat_clip;
@@ -128,67 +129,17 @@ auto frame_palette_for_global_frame(const Render::GL::RiggedMeshEntry& entry,
 using BonePaletteArray =
     std::array<QMatrix4x4, Render::GL::RiggedCreatureCmd::k_max_owned_bones>;
 
-template <class T>
-struct PooledPaletteAllocator {
-  using value_type = T;
-
-  PooledPaletteAllocator() noexcept = default;
-  template <class U>
-  PooledPaletteAllocator(const PooledPaletteAllocator<U>&) noexcept {}
-
-  static auto free_list() noexcept -> std::vector<void*>& {
-    thread_local auto* list = new std::vector<void*>();
-    return *list;
-  }
-
-  auto allocate(std::size_t n) -> T* {
-    if (n == 1U) {
-      auto& list = free_list();
-      if (!list.empty()) {
-        void* block = list.back();
-        list.pop_back();
-        return static_cast<T*>(block);
-      }
-      return static_cast<T*>(::operator new(sizeof(T)));
-    }
-    return static_cast<T*>(::operator new(n * sizeof(T)));
-  }
-
-  void deallocate(T* ptr, std::size_t n) noexcept {
-    if (n == 1U) {
-      auto& list = free_list();
-      try {
-        list.push_back(static_cast<void*>(ptr));
-        return;
-      } catch (...) {
-      }
-    }
-    ::operator delete(static_cast<void*>(ptr));
-  }
-
-  template <class U>
-  auto operator==(const PooledPaletteAllocator<U>&) const noexcept -> bool {
-    return true;
-  }
-  template <class U>
-  auto operator!=(const PooledPaletteAllocator<U>&) const noexcept -> bool {
-    return false;
-  }
-};
-
 constexpr std::uint32_t k_frame_lerp_buckets = 32U;
 
-constexpr std::uint32_t k_layer_weight_buckets = 256U;
+auto frame_lerp_bucket(float weight) noexcept -> std::uint32_t;
 
-auto blend_weight_bucket(float weight,
-                         std::uint32_t buckets = k_frame_lerp_buckets) noexcept
-    -> std::uint32_t;
-
-auto blend_bucket_weight(std::uint32_t bucket,
-                         std::uint32_t buckets = k_frame_lerp_buckets) noexcept
-    -> float;
+auto frame_lerp_of_bucket(std::uint32_t bucket) noexcept -> float;
 
 using OwnedPalette = std::shared_ptr<BonePaletteArray>;
+
+// A palette that nothing else refers to. Its contents are left over from an
+// earlier frame. Call and release it on the submitting thread.
+auto acquire_palette() -> OwnedPalette;
 
 using LocalPose = std::array<Render::Creature::Bpat::LocalBonePose,
                              Render::GL::RiggedCreatureCmd::k_max_owned_bones>;
@@ -227,23 +178,26 @@ auto sample_local_pose(const Render::Creature::Bpat::BpatBlob& blob,
                        std::uint32_t bone_count,
                        LocalPose& out) noexcept -> bool;
 
-auto skin_palette_from_local_pose(const Render::Creature::Bpat::BpatBlob& blob,
+// Whether the clip data covers everything a blended palette is built from.
+auto can_compose_palette(const Render::Creature::Bpat::BpatBlob& blob,
+                         std::uint32_t global_frame,
+                         std::uint32_t bone_count) noexcept -> bool;
+
+void skin_palette_from_local_pose(const Render::Creature::Bpat::BpatBlob& blob,
                                   const LocalPose& pose,
-                                  std::uint32_t bone_count) -> OwnedPalette;
+                                  std::uint32_t bone_count,
+                                  BonePaletteArray& out) noexcept;
 
 struct PaletteBlendKey {
   const Render::GL::RiggedMeshEntry* entry{nullptr};
-  std::array<std::uint32_t, 12> frames{};
-  std::array<std::uint32_t, 16> buckets{};
-  std::array<std::uint64_t, 3> flipped_bones{};
-  PlaybackLayerMode overlay_mode{PlaybackLayerMode::None};
+  std::uint32_t frame{0U};
+  std::uint32_t next_frame{0U};
+  std::uint32_t lerp_bucket{0U};
 
-  auto operator==(const PaletteBlendKey& other) const noexcept -> bool {
-    return entry == other.entry && frames == other.frames && buckets == other.buckets &&
-           flipped_bones == other.flipped_bones && overlay_mode == other.overlay_mode;
-  }
+  auto operator==(const PaletteBlendKey&) const noexcept -> bool = default;
 };
 
+// Shares the in-between frames of a single clip among the creatures playing it.
 class PaletteBlendCache {
 public:
   template <typename Compute>
@@ -284,16 +238,9 @@ private:
 
   static auto hash(const PaletteBlendKey& key) noexcept -> std::size_t {
     std::size_t hash = std::hash<const void*>{}(key.entry);
-    for (auto const v : key.frames) {
+    for (auto const v : {key.frame, key.next_frame, key.lerp_bucket}) {
       hash ^= v * 0x9E3779B1U + 0x9E3779B9U + (hash << 6U) + (hash >> 2U);
     }
-    for (auto const v : key.buckets) {
-      hash ^= v * 0x85EBCA77U + 0xC2B2AE3DU + (hash << 6U) + (hash >> 2U);
-    }
-    for (auto const v : key.flipped_bones) {
-      hash ^= std::hash<std::uint64_t>{}(v) + 0x9E3779B9U + (hash << 6U) + (hash >> 2U);
-    }
-    hash ^= static_cast<std::size_t>(key.overlay_mode) * 0x27D4EB2FU;
     return hash;
   }
 
@@ -303,6 +250,8 @@ private:
 
 auto blend_cache() -> PaletteBlendCache&;
 
+// Remembers which way round each bone is blended, so a joint doesn't switch sides
+// between frames. Split into shards because poses are composed on many threads.
 class BlendHemisphereTable {
 public:
   auto flipped_bones(std::uint64_t layer_key,
@@ -312,13 +261,14 @@ public:
                      std::uint32_t bone_count) -> std::uint64_t {
     std::uint32_t const now = Render::Creature::creature_frame_serial();
     std::uint32_t const generation = Render::Creature::creature_runtime_generation();
-    std::lock_guard<std::mutex> const lock(m_mutex);
-    if (m_layers.size() > k_max_layers) {
-      std::erase_if(m_layers, [now](const auto& item) {
+    auto& shard = m_shards[(layer_key * 0x9E3779B97F4A7C15ULL) >> k_shard_shift];
+    std::lock_guard<std::mutex> const lock(shard.mutex);
+    if (shard.layers.size() > k_max_layers_per_shard) {
+      std::erase_if(shard.layers, [now](const auto& item) {
         return now - item.second.frame > k_stale_frames;
       });
     }
-    auto& state = m_layers[layer_key];
+    auto& state = shard.layers[layer_key];
     bool const continues = state.valid && state.generation == generation &&
                            state.clip_id == clip_id &&
                            now - state.frame <= k_continuity_frames;
@@ -350,7 +300,9 @@ public:
   }
 
 private:
-  static constexpr std::size_t k_max_layers = 16384U;
+  static constexpr std::size_t k_shard_count = 16U;
+  static constexpr unsigned k_shard_shift = 60U;
+  static constexpr std::size_t k_max_layers_per_shard = 1024U;
   static constexpr std::uint32_t k_stale_frames = 240U;
   static constexpr std::uint32_t k_continuity_frames = 2U;
 
@@ -364,8 +316,13 @@ private:
     std::array<QQuaternion, Render::GL::RiggedCreatureCmd::k_max_owned_bones> layer{};
   };
 
-  std::mutex m_mutex;
-  std::unordered_map<std::uint64_t, LayerState> m_layers;
+  struct Shard {
+    std::mutex mutex;
+    std::unordered_map<std::uint64_t, LayerState> layers;
+  };
+  static_assert(k_shard_count == std::size_t{1} << (64U - k_shard_shift));
+
+  std::array<Shard, k_shard_count> m_shards;
 };
 
 auto blend_hemispheres() -> BlendHemisphereTable&;
@@ -393,6 +350,8 @@ struct ResolvedTransition {
   std::array<float, Render::Creature::k_transition_source_count> lower_shares{};
   float upper_body_weight{0.0F};
   float lower_body_weight{0.0F};
+  float stride_weight{0.0F};
+  float stride_ground_delta{0.0F};
 
   [[nodiscard]] auto active() const noexcept -> bool {
     return sources[0].valid() && std::max(upper_body_weight, lower_body_weight) > 0.0F;
@@ -405,6 +364,27 @@ auto sample_transition_pose(LocalPose& outgoing,
                             std::uint32_t bone_count,
                             const Render::Creature::SkeletonBlendProfile* blend_profile)
     -> bool;
+
+// One creature whose clips overlap, resolved during submission. It refers only to
+// assets that outlive the frame, so any thread can compose it.
+struct LayeredPose {
+  const Render::Creature::Bpat::BpatBlob* blob{nullptr};
+  const Render::Creature::SkeletonBlendProfile* blend_profile{nullptr};
+  std::uint32_t bone_count{0U};
+  std::uint32_t entity_id{0U};
+  std::uint16_t instance_index{0U};
+  // A layer that isn't playing has weight 0.
+  float full_body_weight{0.0F};
+  float overlay_weight{0.0F};
+  ResolvedRequestPlayback primary{};
+  ResolvedRequestPlayback full_body{};
+  ResolvedRequestPlayback overlay{};
+  ResolvedTransition transition{};
+  OwnedPalette palette{};
+};
+
+// Fills pose.palette. can_compose_palette() must hold for the primary clip.
+void compose_palette(const LayeredPose& pose);
 
 void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
                             CreatureLOD lod,

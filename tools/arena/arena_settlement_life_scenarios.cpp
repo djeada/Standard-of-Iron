@@ -87,7 +87,8 @@ auto build_settlement_life_definitions() -> std::vector<ArenaScenarioDefinition>
     };
     s.wildlife.enabled = true;
     s.wildlife.seed = 817U;
-    s.wildlife.sheep = Game::Wildlife::default_sheep_config();
+    s.wildlife.sheep =
+        Game::Wildlife::default_species_config(Game::Wildlife::Species::Sheep);
     s.wildlife.sheep.enabled = true;
     s.wildlife.sheep.group_count = 1;
     s.wildlife.sheep.group_size_min = 5;

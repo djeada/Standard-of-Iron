@@ -27,12 +27,12 @@ auto scroll_archetype() -> const RenderArchetype& {
     builder.add_palette_mesh(
         get_unit_cylinder(),
         Render::Geom::cylinder_between(
-            QVector3D(0.0F, -0.12F, 0.0F), QVector3D(0.0F, 0.12F, 0.0F), 0.034F),
+            QVector3D(0.0F, -0.12F, 0.0F), QVector3D(0.0F, 0.12F, 0.0F), 0.019F),
         0U);
     for (float y : {-0.13F, 0.13F}) {
       builder.add_palette_mesh(
           get_unit_sphere(),
-          Render::Geom::sphere_at(QVector3D(0.0F, y, 0.0F), 0.022F),
+          Render::Geom::sphere_at(QVector3D(0.0F, y, 0.0F), 0.015F),
           1U);
     }
     return std::move(builder).build();
@@ -111,6 +111,7 @@ auto manacles_make_static_attachments(std::uint8_t base_role_byte)
         .archetype = archetype,
         .socket_bone_index = static_cast<std::uint16_t>(bone),
     });
+    spec.grip = Render::Creature::AttachmentGrip::None;
     spec.palette_role_remap[0] = base_role_byte;
     out.push_back(spec);
   }

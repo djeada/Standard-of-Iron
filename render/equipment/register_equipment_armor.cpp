@@ -347,11 +347,14 @@ template <CommanderRegaliaStyle Style>
 auto build_commander_dress(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
   auto attachments = build_commander_pauldron_attachments(base_role_byte);
-  attachments.push_back(
-      commander_regalia_make_static_attachment(Style,
-                                               humanoid_chest_bone(),
-                                               humanoid_leather_dark_role_byte(),
-                                               humanoid_metal_role_byte()));
+  for (auto const& part : commander_regalia_make_static_attachments(
+           Style,
+           humanoid_chest_bone(),
+           {.belt = humanoid_leather_dark_role_byte(),
+            .strap = Render::Humanoid::k_humanoid_leather_role,
+            .metal = humanoid_metal_role_byte()})) {
+    attachments.push_back(part);
+  }
   return attachments;
 }
 
@@ -369,6 +372,7 @@ void register_commander_dress(const char* id) {
 } // namespace
 
 void register_commander_regalia_descriptors() {
+  register_commander_cuirasses();
   register_commander_dress<CommanderRegaliaStyle::Fabius>("regalia_fabius");
   register_commander_dress<CommanderRegaliaStyle::Scipio>("regalia_scipio");
   register_commander_dress<CommanderRegaliaStyle::Marcellus>("regalia_marcellus");

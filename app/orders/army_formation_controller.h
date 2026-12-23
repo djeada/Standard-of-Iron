@@ -33,11 +33,6 @@ struct CommandResult;
 class ArmyFormationController : public QObject {
   Q_OBJECT
 public:
-  enum class FormationTeardown : std::uint8_t {
-    Cancel,
-    Reset
-  };
-
   ArmyFormationController(Engine::Core::World* world,
                           Game::Session::SelectionService* selection_system,
                           App::Orders::OrderIssuer::FeedbackSink feedback,
@@ -47,7 +42,6 @@ public:
   void reset_transient_state();
 
   [[nodiscard]] bool is_placing_formation() const { return m_placement.placing(); }
-  [[nodiscard]] bool begin_move_placement_at_position(const QVector3D& position);
   void update_formation_placement(const QVector3D& position);
   void update_formation_rotation(float angle_degrees);
   void confirm_formation_placement();
@@ -64,15 +58,9 @@ public:
     return m_placement.aim_distance();
   }
 
-  [[nodiscard]] bool is_right_drag_placement() const {
-    return m_placement.placing() && m_placement.right_drag();
-  }
-
   [[nodiscard]] bool is_single_unit_placement() const {
     return m_placement.single_unit();
   }
-
-  void aim_formation_at(const QVector3D& aim_point);
 
   Q_INVOKABLE void set_formation_intent(const QString& intent_id);
   Q_INVOKABLE [[nodiscard]] QString formation_intent() const;
@@ -132,9 +120,8 @@ private:
   void follow_auto_formation_facing();
   void reset_formation_facing();
   void start_placement(std::vector<Engine::Core::EntityID> units,
-                       const QVector3D& position,
-                       bool right_drag);
-  void end_formation_placement(FormationTeardown teardown);
+                       const QVector3D& position);
+  void end_formation_placement();
   void reject_deployment(QVector3D anchor,
                          App::Core::OrderRefusal refusal,
                          App::Core::OrderKind kind);

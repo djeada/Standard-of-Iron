@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -90,6 +91,17 @@ auto lone_wolf_settings() -> WildlifeSettings {
   settings.wolves.aggression = 1.0F;
   settings.wolves.roam_radius = 12.0F;
   settings.wolves.spawn_areas = {{4.0F, 0.0F, 1.0F}};
+  return settings;
+}
+
+auto monkey_settings() -> WildlifeSettings {
+  WildlifeSettings settings = make_settings();
+  settings.sheep.enabled = false;
+  settings.monkeys.enabled = true;
+  settings.monkeys.group_size_min = 6;
+  settings.monkeys.group_size_max = 6;
+  settings.monkeys.respawn = false;
+  settings.monkeys.spawn_areas = {{0.0F, 0.0F, 2.0F}};
   return settings;
 }
 
@@ -360,6 +372,42 @@ TEST_F(WildlifeSystemTest, WolvesHuntIsolatedPeople) {
   EXPECT_TRUE(wolf->is_hostile());
   EXPECT_GT(system.stats().bites, 0U);
   EXPECT_LT(victim_unit->health, victim_unit->max_health);
+}
+
+TEST_F(WildlifeSystemTest, MonkeysForageScamperAndRestWhenLeftAlone) {
+  World world;
+  WildlifeSystem system;
+  system.configure(monkey_settings(), 1U);
+  std::set<Behavior> seen;
+  for (int tick = 0; tick < 3000; ++tick) {
+    system.update(&world, 0.05F);
+    for (auto* monkey : collect_species(world, Species::Monkey)) {
+      seen.insert(monkey->get_component<Engine::Core::WildlifeComponent>()->behavior);
+    }
+  }
+  EXPECT_EQ(count_species(world, Species::Monkey), 6);
+  EXPECT_EQ(seen,
+            (std::set<Behavior>{
+                Behavior::Graze, Behavior::Roam, Behavior::Rest, Behavior::Call}));
+}
+
+TEST_F(WildlifeSystemTest, MonkeysBoltFromTroopsAndNeverFight) {
+  World world;
+  WildlifeSystem system;
+  system.configure(monkey_settings(), 1U);
+  system.update(&world, 0.05F);
+  add_troop(world, {0.0F, 0.0F, 0.0F});
+  bool fled = false;
+  for (int tick = 0; tick < 100; ++tick) {
+    system.update(&world, 0.05F);
+    for (auto* monkey : collect_species(world, Species::Monkey)) {
+      const auto* wildlife = monkey->get_component<Engine::Core::WildlifeComponent>();
+      fled = fled || wildlife->behavior == Behavior::Flee;
+      EXPECT_FALSE(wildlife->is_hostile());
+      EXPECT_FALSE(monkey->has_component<Engine::Core::AttackComponent>());
+    }
+  }
+  EXPECT_TRUE(fled);
 }
 
 TEST_F(WildlifeSystemTest, WolfBiteDamageLandsAtTheAnimatedContactFrame) {

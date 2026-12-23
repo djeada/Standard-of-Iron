@@ -205,12 +205,12 @@ auto howdah_archetype() -> const Render::GL::RenderArchetype& {
 auto veteran_canopy() -> const GL::RenderArchetype& {
   static const auto canopy = [] {
     GL::RenderArchetypeBuilder builder{"elephant_gilded_canopy"};
-    constexpr float width = 0.41F;
-    constexpr float depth = 0.52F;
-    constexpr float eave = 0.72F;
-    constexpr float rise = 0.31F;
+    constexpr float width = 0.40F;
+    constexpr float depth = 0.50F;
+    constexpr float eave = 0.56F;
+    constexpr float rise = 0.24F;
     const QVector3D apex(0.0F, eave + rise, 0.0F);
-    // Rotate the four-sided roof so its corners meet the gilded hip ribs.
+    // Rotate the four-sided roof so its corners meet the bronze hip ribs.
     QMatrix4x4 roof;
     roof.translate(0.0F, eave + rise * 0.5F, 0.0F);
     roof.scale(width * std::numbers::sqrt2_v<float>,
@@ -219,27 +219,48 @@ auto veteran_canopy() -> const GL::RenderArchetype& {
     roof.rotate(45.0F, 0.0F, 1.0F, 0.0F);
     builder.add_palette_mesh(GL::get_unit_cone(4), roof, k_howdah_cloth);
     for (float side : {-1.0F, 1.0F}) {
+      // Draped cloth valance trimmed with a slender bronze cornice band.
       builder.add_palette_box(
-          {side * width, eave, 0.0F}, {0.018F, 0.04F, depth}, k_howdah_bronze);
+          {side * width, eave - 0.025F, 0.0F}, {0.012F, 0.036F, depth}, k_howdah_cloth);
+      builder.add_palette_box({side * width, eave + 0.008F, 0.0F},
+                              {0.015F, 0.016F, depth},
+                              k_howdah_bronze);
       builder.add_palette_box(
-          {0.0F, eave, side * depth}, {width, 0.04F, 0.018F}, k_howdah_bronze);
+          {0.0F, eave - 0.025F, side * depth}, {width, 0.036F, 0.012F}, k_howdah_cloth);
+      builder.add_palette_box({0.0F, eave + 0.008F, side * depth},
+                              {width, 0.016F, 0.015F},
+                              k_howdah_bronze);
       for (float end : {-1.0F, 1.0F}) {
         const QVector3D foot(
             side * k_howdah_half_width, 0.0F, end * k_howdah_half_length);
         builder.add_palette_cylinder(
-            foot, foot + QVector3D(0.0F, eave, 0.0F), 0.031F, k_howdah_bronze);
-        const QVector3D corner(side * width, eave, end * depth);
-        builder.add_palette_cylinder(corner, apex, 0.019F, k_howdah_trim);
+            foot, foot + QVector3D(0.0F, eave, 0.0F), 0.022F, k_howdah_bronze);
         builder.add_palette_mesh(
             GL::get_unit_sphere(5, 8),
-            GL::box_local_model(corner - QVector3D(0.0F, 0.09F, 0.0F),
-                                {0.041F, 0.089F, 0.041F}),
+            GL::box_local_model(foot + QVector3D(0.0F, 0.03F, 0.0F),
+                                {0.034F, 0.024F, 0.034F}),
+            k_howdah_bronze);
+        builder.add_palette_mesh(
+            GL::get_unit_sphere(5, 8),
+            GL::box_local_model(foot + QVector3D(0.0F, eave - 0.025F, 0.0F),
+                                {0.032F, 0.022F, 0.032F}),
+            k_howdah_bronze);
+        const QVector3D corner(side * width, eave, end * depth);
+        builder.add_palette_cylinder(corner, apex, 0.014F, k_howdah_trim);
+        builder.add_palette_mesh(
+            GL::get_unit_sphere(5, 8),
+            GL::box_local_model(corner - QVector3D(0.0F, 0.055F, 0.0F),
+                                {0.024F, 0.048F, 0.024F}),
             k_howdah_trim);
       }
     }
     builder.add_palette_mesh(GL::get_unit_sphere(6, 10),
-                             GL::box_local_model(apex, {0.069F, 0.124F, 0.069F}),
+                             GL::box_local_model(apex, {0.042F, 0.042F, 0.042F}),
                              k_howdah_bronze);
+    QMatrix4x4 spire;
+    spire.translate(apex + QVector3D(0.0F, 0.075F, 0.0F));
+    spire.scale(0.028F, 0.11F, 0.028F);
+    builder.add_palette_mesh(GL::get_unit_cone(8), spire, k_howdah_bronze);
     return std::move(builder).build();
   }();
   return canopy;
@@ -258,12 +279,13 @@ void submit_howdah(const Render::GL::DrawContext& ctx,
   }
   const float promotion = Render::equipment_progress(ctx.entity);
   const auto& metal = profile.variant.howdah_metal_color;
+  constexpr QVector3D k_antique_bronze{0.84F, 0.68F, 0.36F};
   std::array<QVector3D, k_howdah_slot_count> const palette{
       team * 0.40F + profile.variant.howdah_fabric_color * 0.13F,
       Render::GL::Nation::k_carthage_materials.accent,
       profile.variant.howdah_wood_color * 0.78F,
       profile.variant.howdah_wood_color * 0.42F,
-      metal + (Render::k_gilt - metal) * promotion,
+      metal + (k_antique_bronze - metal) * (0.65F * promotion),
       Render::GL::Nation::k_punic_ivory,
   };
   Render::GL::RenderInstance instance;

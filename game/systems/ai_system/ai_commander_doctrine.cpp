@@ -12,6 +12,35 @@
 
 namespace Game::Systems::AI {
 
+namespace {
+
+auto profile_from_authored(const AIDoctrine& authored) -> AIPlayerProfile {
+  AIPlayerProfile profile;
+  profile.strategy =
+      AIStrategyFactory::parse_strategy(QString::fromStdString(authored.strategy));
+  profile.posture = AIStrategyFactory::parse_posture(
+      QString::fromStdString(authored.posture), AIPosture::Field);
+  profile.personality.aggression = authored.aggression;
+  profile.personality.defense = authored.defense;
+  profile.personality.harassment = authored.harassment;
+  profile.doctrine = &authored;
+  return profile;
+}
+
+} // namespace
+
+auto doctrine_profile_for_commander_id(std::string_view commander_id)
+    -> std::optional<AIPlayerProfile> {
+  if (commander_id.empty()) {
+    return std::nullopt;
+  }
+  ensure_ai_doctrine_catalog_loaded();
+  if (const auto* authored = authored_doctrine(commander_id)) {
+    return profile_from_authored(*authored);
+  }
+  return std::nullopt;
+}
+
 auto doctrine_profile_for_troop(Game::Units::TroopType troop_type)
     -> std::optional<AIPlayerProfile> {
   const auto* definition = Game::Units::commander_definition(troop_type);
@@ -19,18 +48,7 @@ auto doctrine_profile_for_troop(Game::Units::TroopType troop_type)
     return std::nullopt;
   }
 
-  ensure_ai_doctrine_catalog_loaded();
-
-  if (const auto* authored = authored_doctrine(definition->id)) {
-    AIPlayerProfile profile;
-    profile.strategy =
-        AIStrategyFactory::parse_strategy(QString::fromStdString(authored->strategy));
-    profile.posture = AIStrategyFactory::parse_posture(
-        QString::fromStdString(authored->posture), AIPosture::Field);
-    profile.personality.aggression = authored->aggression;
-    profile.personality.defense = authored->defense;
-    profile.personality.harassment = authored->harassment;
-    profile.doctrine = authored;
+  if (auto profile = doctrine_profile_for_commander_id(definition->id)) {
     return profile;
   }
 
@@ -59,6 +77,13 @@ auto doctrine_profile_for_owner(Engine::Core::World& world,
     const auto* unit = entity->get_component<Engine::Core::UnitComponent>();
     if (unit == nullptr || unit->owner_id != owner_id || unit->health <= 0) {
       continue;
+    }
+    if (const auto* commander =
+            entity->get_component<Engine::Core::CommanderComponent>();
+        commander != nullptr && !commander->commander_id.empty()) {
+      if (auto profile = doctrine_profile_for_commander_id(commander->commander_id)) {
+        return profile;
+      }
     }
     const auto troop_type = Game::Units::spawn_typeToTroopType(unit->spawn_type);
     if (!troop_type.has_value()) {

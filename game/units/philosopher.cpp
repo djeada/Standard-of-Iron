@@ -68,6 +68,27 @@ void Philosopher::init(const SpawnParams& params) {
     m_mv->set_rest_position(params.position.x(), params.position.z());
   }
 
+  if (profile.has_ability("thunderbolt")) {
+    // He never opens a fight: may_engage only lets him answer a blow, and the
+    // player can order him to cast.
+    m_atk = world.emplace<Engine::Core::AttackComponent>(m_id);
+    m_atk->range = profile.combat.ranged_range;
+    m_atk->damage = profile.combat.ranged_damage;
+    m_atk->cooldown = profile.combat.ranged_cooldown;
+    m_atk->can_ranged = true;
+    m_atk->can_melee = false;
+    m_atk->preferred_mode = Engine::Core::AttackComponent::CombatMode::Ranged;
+    m_atk->current_mode = Engine::Core::AttackComponent::CombatMode::Ranged;
+    m_atk->time_since_last = m_atk->cooldown;
+
+    auto* spell = world.emplace<Engine::Core::SpecialAttackComponent>(m_id);
+    spell->projectile_kind = Game::Systems::ProjectileKind::Thunderbolt;
+    spell->use_projectile_system = true;
+    spell->friendly_fire = false;
+    spell->splash_radius = 2.0F;
+    spell->splash_damage_multiplier = 0.6F;
+  }
+
   Engine::Core::EventManager::instance().publish(Engine::Core::UnitSpawnedEvent(
       m_id, m_u->owner_id, m_u->spawn_type, params.is_initial_spawn));
 }

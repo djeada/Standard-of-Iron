@@ -26,7 +26,7 @@ struct BuildingVisualStyle {
   std::string_view nation_slug;
 };
 
-inline constexpr std::array<BuildingVisualStyle, 12> k_building_visual_styles{{
+inline constexpr std::array<BuildingVisualStyle, 16> k_building_visual_styles{{
 
     {"home", "tenement", "roman"},
     {"home", "tenement", "carthage"},
@@ -39,6 +39,12 @@ inline constexpr std::array<BuildingVisualStyle, 12> k_building_visual_styles{{
 
     {"marketplace", "dock", "roman"},
     {"marketplace", "dock", "carthage"},
+
+    {"marketplace", "stalls", "roman"},
+    {"marketplace", "stalls", "carthage"},
+
+    {"marketplace", "fountain", "roman"},
+    {"marketplace", "fountain", "carthage"},
 
     {"wall_segment", "masonry", "roman"},
     {"wall_segment", "masonry", "carthage"},

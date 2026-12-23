@@ -49,14 +49,4 @@ inline auto default_terrain_element(ToolType tool) -> TerrainElement {
   return elem;
 }
 
-inline auto default_wildlife_radius(const QString& species) -> float {
-  if (species == QLatin1String("wolves")) {
-    return 22.0F;
-  }
-  if (species == QLatin1String("birds")) {
-    return 26.0F;
-  }
-  return 14.0F;
-}
-
 } // namespace MapEditor::CanvasDetail

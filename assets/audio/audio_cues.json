@@ -966,6 +966,37 @@
       "spatial": true
     },
     {
+      "id": "combat.thunderbolt_cast",
+      "description": "A philosopher gathers lightning in his hand and hurls it.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.75,
+      "priority": 4,
+      "cooldown_ms": 400,
+      "resources": [
+        "sfx.combat.thunderbolt_cast",
+        "sfx.combat.thunderbolt_cast_v2"
+      ],
+      "wanted": "Electric crackle rising over a low hum, then the rush of the throw; under a second.",
+      "spatial": true
+    },
+    {
+      "id": "combat.thunderbolt_strike",
+      "description": "Lightning strikes where the philosopher's bolt landed.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.95,
+      "priority": 6,
+      "cooldown_ms": 250,
+      "resources": [
+        "sfx.combat.thunderbolt_strike",
+        "sfx.combat.thunderbolt_strike_v2",
+        "sfx.combat.thunderbolt_strike_v3"
+      ],
+      "wanted": "A dry crack with a heavy blow under it and a roll of thunder breaking up behind, ~2 s.",
+      "spatial": true
+    },
+    {
       "id": "combat.sling_throw",
       "description": "A sling cord snaps forward and releases a stone.",
       "category": "sfx",
@@ -1492,7 +1523,10 @@
       "priority": 3,
       "cooldown_ms": 1500,
       "resources": [
-        "sfx.economy.income_tick"
+        "sfx.economy.income_tick",
+        "sfx.economy.income_tick_02",
+        "sfx.economy.income_tick_03",
+        "sfx.economy.income_tick_04"
       ],
       "wanted": "Coins and grain into a wooden bowl. Fires often, so it must stay small."
     },
@@ -1800,6 +1834,33 @@
         "sfx.combat.perfect_guard"
       ],
       "wanted": "Bright ring of steel taken in hand. Reuses the perfect-guard ting so the reward reads as metal, not as a menu."
+    },
+    {
+      "id": "move.army_march",
+      "description": "A marching infantry column passes near the listener.",
+      "category": "sfx",
+      "importance": "ambient",
+      "volume": 0.9,
+      "priority": 2,
+      "cooldown_ms": 4500,
+      "resources": [
+        "sfx.combat.army_march_dirt_mass"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "move.cavalry_march",
+      "description": "A moving body of cavalry rides past near the listener.",
+      "category": "sfx",
+      "importance": "ambient",
+      "volume": 0.65,
+      "priority": 2,
+      "cooldown_ms": 3500,
+      "resources": [
+        "sfx.movement.hooves_walk",
+        "sfx.combat.horse_gallop_close_pass"
+      ],
+      "spatial": true
     }
   ]
 }

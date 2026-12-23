@@ -93,7 +93,7 @@ void TenementShell::slot_box(
 
   const bool plaster = slot == m_wall_slot || slot == m_dado_slot;
   BuildingPartMaterial const material(
-      m_desc, plaster ? k_building_material_stone : m_desc.material());
+      m_desc, plaster ? k_building_material_limewash : m_desc.material());
   m_desc.add_palette_box(
       QVector3D((x0 + x1) * 0.5F, (y0 + y1) * 0.5F, (z0 + z1) * 0.5F),
       QVector3D((x1 - x0) * 0.5F, (y1 - y0) * 0.5F, (z1 - z0) * 0.5F),
@@ -171,22 +171,81 @@ void TenementShell::wall_storey(TenementSide side,
   wall_piece(side, cursor, k_inner_half, y0, y1, dado);
 }
 
+auto TenementShell::side_lights(float sign,
+                                int storey) const -> std::vector<TenementOpening> {
+  // The street storey of a side wall is blind, and so is whatever fell down.
+  bool const fallen = m_state == BuildingState::Destroyed ||
+                      (!intact() && sign > 0.0F && storey >= m_traits.storeys - 1);
+  if (storey <= 0 || fallen) {
+    return {};
+  }
+  const float sill = floor_y(storey) + 0.30F;
+  const float head = floor_y(storey) + 0.54F;
+  const int pick = m_variant + storey + (sign > 0.0F ? 1 : 0);
+  if ((pick % 3) == 0) {
+    return {{k_mid_z - 0.13F, k_mid_z + 0.13F, sill, head}};
+  }
+  constexpr float k_apart = 0.52F;
+  constexpr float k_half = 0.11F;
+  return {{k_mid_z - k_apart - k_half, k_mid_z - k_apart + k_half, sill, head},
+          {k_mid_z + k_apart - k_half, k_mid_z + k_apart + k_half, sill, head}};
+}
+
+void TenementShell::side_trim(float sign,
+                              float z0,
+                              float z1,
+                              float y0,
+                              float y1,
+                              float proud,
+                              float depth,
+                              const QVector3D& color) {
+  const float outer = sign * (k_half_width + proud);
+  const float inner = outer - (sign * depth);
+  box(std::min(outer, inner), std::max(outer, inner), y0, y1, z0, z1, color);
+}
+
+void TenementShell::side_slot_trim(float sign,
+                                   float z0,
+                                   float z1,
+                                   float y0,
+                                   float y1,
+                                   float proud,
+                                   float depth,
+                                   std::uint8_t slot) {
+  const float outer = sign * (k_half_width + proud);
+  const float inner = outer - (sign * depth);
+  slot_box(std::min(outer, inner), std::max(outer, inner), y0, y1, z0, z1, slot);
+}
+
 void TenementShell::add_side_wall(float sign) {
   const float x0 = sign > 0.0F ? k_inner_half : -k_half_width;
   const float x1 = sign > 0.0F ? k_half_width : -k_inner_half;
-  if (intact()) {
-    slot_box(x0, x1, 0.0F, m_top, k_rear, k_front, m_wall_slot);
+  const auto lay = [&](float y0, float y1, float z0, float z1) {
+    slot_box(x0, x1, y0, y1, z0, z1, m_wall_slot);
+  };
+  // A storey of the wall, laid around its lights.
+  const auto lay_storey = [&](int storey, float y0, float y1) {
+    float cursor = k_rear;
+    for (const TenementOpening& light : side_lights(sign, storey)) {
+      lay(y0, y1, cursor, light.x0);
+      lay(y0, light.y0, light.x0, light.x1);
+      lay(light.y1, y1, light.x0, light.x1);
+      cursor = light.x1;
+    }
+    lay(y0, y1, cursor, k_front);
+  };
+  const bool destroyed = m_state == BuildingState::Destroyed;
+  const int standing =
+      destroyed ? 0 : m_traits.storeys - (intact() || sign < 0.0F ? 0 : 1);
+  for (int storey = 0; storey < standing; ++storey) {
+    lay_storey(storey,
+               storey == 0 ? 0.0F : floor_y(storey),
+               storey == m_traits.storeys - 1 ? m_top : floor_y(storey + 1));
+  }
+  if (standing == m_traits.storeys) {
     return;
   }
-  const bool destroyed = m_state == BuildingState::Destroyed;
   const float base = destroyed ? 0.0F : floor_y(m_traits.storeys - 1);
-  if (!destroyed) {
-    slot_box(x0, x1, 0.0F, base, k_rear, k_front, m_wall_slot);
-    if (sign < 0.0F) {
-      slot_box(x0, x1, base, m_top, k_rear, k_front, m_wall_slot);
-      return;
-    }
-  }
   constexpr int k_strips = 5;
   const float step = (k_front - k_rear) / static_cast<float>(k_strips);
   const float storey_height = destroyed ? k_ground_storey : k_upper_storey;

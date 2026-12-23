@@ -342,6 +342,28 @@ TEST(BpatPlayback, ResolvesAdjacentFrameAndLerpForSmoothRiggedPlayback) {
   EXPECT_GT(wrap.frame_lerp, 0.0F);
 }
 
+TEST(BpatPlayback, OneShotMatchesAuthoredContactAndUsesTheLastInterval) {
+  BpatWriter writer(k_species_humanoid, 1U);
+  writer.add_clip({"strike", 5U, 30.0F, false});
+  std::vector<QMatrix4x4> palettes(5U);
+  writer.append_clip_palettes(palettes);
+  auto blob = BpatBlob::from_bytes(serialize(writer));
+  ASSERT_TRUE(blob.loaded()) << blob.last_error();
+
+  using Render::Creature::Pipeline::resolve_bpat_playback;
+  auto const contact = resolve_bpat_playback(&blob, 0U, 0.5F);
+  EXPECT_EQ(contact.frame_in_clip, 2U);
+  EXPECT_FLOAT_EQ(contact.frame_lerp, 0.0F);
+  auto const finish = resolve_bpat_playback(&blob, 0U, 0.875F);
+  EXPECT_EQ(finish.frame_in_clip, 3U);
+  EXPECT_EQ(finish.next_frame_in_clip, 4U);
+  EXPECT_FLOAT_EQ(finish.frame_lerp, 0.5F);
+  auto const end = resolve_bpat_playback(&blob, 0U, 1.0F);
+  EXPECT_EQ(end.frame_in_clip, 4U);
+  EXPECT_EQ(end.next_frame_in_clip, 4U);
+  EXPECT_FLOAT_EQ(end.frame_lerp, 0.0F);
+}
+
 TEST(BpatReader, LocalPosesKeepBoneScale) {
 
   constexpr std::uint32_t bone_count = 2U;

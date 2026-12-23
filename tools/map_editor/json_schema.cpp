@@ -409,9 +409,11 @@ auto structure_schema(const QString& sub_type) -> JsonSchema {
         "walk with shops behind it; 'basilica' the same with a gallery over the "
         "colonnade, for the long sides of a forum; 'dock' a quay with a "
         "warehouse and a vessel alongside, its front to the water. All fill the "
-        "5.5-cell lot, so a row of them is one stoa or one harbour front.",
+        "5.5-cell lot, so a row of them is one stoa or one harbour front. "
+        "'stalls' is a pitch of booths under ridge tents and 'fountain' a public "
+        "fountain, both for the open of a square.",
         QStringLiteral("portico"),
-        {"portico", "basilica", "dock"}));
+        {"portico", "basilica", "dock", "stalls", "fountain"}));
   }
 
   return schema;
@@ -480,9 +482,7 @@ auto wildlife_area_schema() -> JsonSchema {
                      "sheep",
                      "Which population this range belongs to.",
                      QStringLiteral("sheep"),
-                     QStringList{QStringLiteral("sheep"),
-                                 QStringLiteral("wolves"),
-                                 QStringLiteral("birds")}),
+                     wildlife_species_keys()),
       grid_x_field(),
       grid_z_field(),
       optional_field("radius",

@@ -48,6 +48,32 @@ public:
         palette_slot);
   }
 
+  // Closes the end of a ridged roof. The courses are cut to the width of the roof
+  // at their top edge, so none of them comes through the tiles.
+  void gable(float x0,
+             float x1,
+             float eave,
+             float rise,
+             float rear,
+             float front,
+             std::uint8_t palette_slot,
+             int material) {
+    constexpr int k_courses = 8;
+    const float ridge = (front + rear) * 0.5F;
+    for (int course = 0; course + 1 < k_courses; ++course) {
+      const float top = static_cast<float>(course + 1) / static_cast<float>(k_courses);
+      const float half = (front - rear) * 0.5F * (1.0F - top);
+      slot(x0,
+           x1,
+           eave + (rise * static_cast<float>(course) / static_cast<float>(k_courses)),
+           eave + (rise * top),
+           ridge - half,
+           ridge + half,
+           palette_slot,
+           material);
+    }
+  }
+
   void cylinder(const QVector3D& from,
                 const QVector3D& to,
                 float radius,

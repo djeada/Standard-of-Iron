@@ -6,6 +6,7 @@
 <RCC>
     <qresource prefix="/arena_rpg_hud">
         <file alias="RpgBearingStrip.qml">../../ui/qml/RpgBearingStrip.qml</file>
+        <file alias="RpgChampionBar.qml">../../ui/qml/RpgChampionBar.qml</file>
         <file alias="RpgFpvOverlay.qml">../../ui/qml/RpgFpvOverlay.qml</file>
         <file alias="RpgMeter.qml">../../ui/qml/RpgMeter.qml</file>
         <file alias="RpgEquipmentPanel.qml">../../ui/qml/RpgEquipmentPanel.qml</file>

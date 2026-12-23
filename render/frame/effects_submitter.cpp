@@ -231,4 +231,26 @@ void EffectsSubmitter::weapon_arc(DrawQueue* queue,
   }
 }
 
+void EffectsSubmitter::lightning(DrawQueue* queue,
+                                 const QVector3D& from,
+                                 const QVector3D& struck,
+                                 const QVector3D& color,
+                                 float width,
+                                 float intensity,
+                                 int strike) const {
+  EffectBatchCmd cmd;
+  cmd.kind = EffectBatchCmd::Kind::Lightning;
+  cmd.position = struck;
+  cmd.direction = from - struck;
+  cmd.radius = cmd.direction.length();
+  cmd.color = color;
+  cmd.span = width;
+  cmd.intensity = intensity;
+  cmd.time = static_cast<float>(strike);
+  cmd.priority = CommandPriority::High;
+  if (queue != nullptr && cmd.radius > 0.01F) {
+    queue->submit(std::move(cmd));
+  }
+}
+
 } // namespace Render::GL

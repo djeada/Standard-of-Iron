@@ -6,8 +6,10 @@
 #include <string>
 #include <vector>
 
+#include "../../units/commander_catalog.h"
 #include "../../units/troop_type.h"
 #include "../nation_registry.h"
+#include "ai_doctrine_catalog.h"
 #include "ai_utils.h"
 #include "systems/ai_system/ai_types.h"
 #include "units/spawn_type.h"
@@ -142,6 +144,22 @@ auto TacticalUtils::select_focus_fire_target(
         Game::Units::spawn_typeToString(enemy->spawn_type), context.nation);
     score += type_priority * 3.0F;
 
+    if (const auto* doctrine = context.strategy_config.doctrine;
+        doctrine != nullptr && !doctrine->wave.target_priority.empty()) {
+      const auto top = doctrine->wave.target_priority.front();
+      const auto troop = Game::Units::spawn_typeToTroopType(enemy->spawn_type);
+      const bool is_cmd = troop.has_value() && Game::Units::is_commander_troop(*troop);
+      const bool is_econ = enemy->spawn_type == Game::Units::SpawnType::Builder ||
+                           enemy->spawn_type == Game::Units::SpawnType::Home ||
+                           enemy->spawn_type == Game::Units::SpawnType::Marketplace;
+      if ((top == DoctrineTarget::Commander && is_cmd) ||
+          (top == DoctrineTarget::Economy && is_econ) ||
+          (top == DoctrineTarget::Barracks &&
+           enemy->spawn_type == Game::Units::SpawnType::Barracks)) {
+        score += 5.0F;
+      }
+    }
+
     if (current_target != 0 && enemy->id == current_target) {
       score += 10.0F;
     }
@@ -208,28 +226,31 @@ auto TacticalUtils::is_target_isolated(
 
 auto TacticalUtils::get_unit_type_priority(
     const std::string& unit_type, const Game::Systems::Nation* nation) -> float {
+  auto spawn_type = Game::Units::spawn_typeFromString(unit_type);
+  if (spawn_type.has_value()) {
+    if (Game::Units::is_siege_engine_spawn(*spawn_type)) {
+      return 3.5F;
+    }
+    if (*spawn_type == Game::Units::SpawnType::Builder ||
+        *spawn_type == Game::Units::SpawnType::Civilian) {
+      return 1.2F;
+    }
+    if (Game::Units::is_building_spawn(*spawn_type)) {
+      return *spawn_type == Game::Units::SpawnType::DefenseTower ? 2.0F : 0.5F;
+    }
+  }
 
   if (nation != nullptr) {
     auto troop_type = Game::Units::troop_typeFromString(unit_type);
+    if (Game::Units::is_commander_troop(troop_type)) {
+      return 3.2F;
+    }
     if (nation->is_ranged_unit(troop_type)) {
       return 3.0F;
     }
     if (nation->is_melee_unit(troop_type)) {
       return 2.0F;
     }
-  }
-
-  if (unit_type == "worker" || unit_type == "villager") {
-    return 1.0F;
-  }
-
-  auto spawn_type = Game::Units::spawn_typeFromString(unit_type);
-  if (spawn_type && Game::Units::is_building_spawn(*spawn_type)) {
-    return 0.5F;
-  }
-
-  if (unit_type == "base") {
-    return 0.5F;
   }
 
   return 1.5F;

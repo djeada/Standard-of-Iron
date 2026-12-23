@@ -33,6 +33,7 @@ struct HumanoidLocomotionPersistentState {
   float phase_bias{0.0F};
   float cycle_time{0.0F};
   float phase{0.0F};
+  float stance_rate{1.0F};
   float filtered_speed{0.0F};
   float filtered_acceleration{0.0F};
   float filtered_turn{0.0F};

@@ -9,6 +9,7 @@
 
 #include "game/core/component.h"
 #include "game/visuals/team_colors.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/barracks_activity.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
@@ -61,9 +62,9 @@ inline auto make_palette(const QVector3D& team) -> CarthagePalette {
   return p;
 }
 
-constexpr float k_platform_top = 0.22F;
+constexpr float k_platform_top = Game::Visuals::Town::PunicBarracksLot::k_platform_top;
 
-constexpr float k_keep_top = 1.95F;
+constexpr float k_keep_top = Game::Visuals::Town::PunicBarracksLot::k_keep_top;
 
 const QVector3D k_oven_vent{0.82F, k_keep_top + 0.30F, -1.02F};
 

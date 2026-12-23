@@ -26,7 +26,7 @@ public:
       -> std::optional<std::pair<float, float>> override;
   void halt(const NatureContext& ctx) override;
   void face_toward(const NatureContext& ctx, float world_x, float world_z) override;
-  void set_travel_speed(const NatureContext& ctx, bool urgent) override;
+  void set_pace(const NatureContext& ctx, Pace pace) override;
   void alert_herd(std::uint16_t group_id, float duration) override;
   void mark_hostile(const NatureContext& ctx,
                     Engine::Core::EntityID foe_id,

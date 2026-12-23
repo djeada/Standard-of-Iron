@@ -82,6 +82,9 @@ auto commander_key(const QString& name) -> int {
   if (key == QLatin1String("alt")) {
     return Qt::Key_Alt;
   }
+  if (key == QLatin1String("v")) {
+    return Qt::Key_V;
+  }
   return 0;
 }
 
@@ -493,6 +496,8 @@ void apply_benchmark_action(GameEngine* engine,
   } else if (commander != nullptr && name == QLatin1String("commander_equip")) {
     commander->equip_item(action.argument.isEmpty() ? newest_pack_weapon(*commander)
                                                     : action.argument);
+  } else if (commander != nullptr && name == QLatin1String("commander_buy")) {
+    commander->buy_weapon(action.argument);
   } else if (commander != nullptr && name == QLatin1String("commander_drop")) {
     commander->drop_item(action.argument.isEmpty() ? newest_pack_weapon(*commander)
                                                    : action.argument);

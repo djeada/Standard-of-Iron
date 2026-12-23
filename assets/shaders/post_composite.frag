@@ -14,6 +14,7 @@ uniform float u_godray_strength;
 uniform float u_bloom_intensity;
 uniform float u_vignette_strength;
 uniform vec2 u_depth_range;
+uniform vec2 u_portrait_lens;
 uniform vec2 u_inverse_resolution;
 uniform float u_ground_ao_radius;
 uniform float u_ground_ao_strength;
@@ -381,6 +382,52 @@ vec3 finite_or_black(vec3 c) {
   return (any(isnan(c)) || any(isinf(c))) ? vec3(0.0) : c;
 }
 
+// Only a close perspective camera with a narrow field of view opens this
+// aperture. Keep the subject and everything in front of it sharp, so moving
+// hands and weapons never blur across a face. Reject taps on the near side
+// of the focus plane to stop dark silhouettes bleeding onto the background.
+vec3 portrait_background(vec3 centre, float depth) {
+#if SOI_QUALITY_TIER >= SOI_TIER_HIGH
+  float aperture = u_portrait_lens.y;
+  if (aperture <= 0.0) {
+    return centre;
+  }
+  float sharp_end = 1.16 * u_portrait_lens.x + 0.12;
+  float defocus = max(0.0, 1.0 - sharp_end / max(depth, 0.001));
+  float radius = min(16.0, 0.013 * defocus * aperture / u_inverse_resolution.y);
+  if (radius < 0.5) {
+    return centre;
+  }
+#if SOI_QUALITY_TIER >= SOI_TIER_ULTRA
+  const int samples = 28;
+#else
+  const int samples = 16;
+#endif
+  float angle =
+      6.2831853 *
+      fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec2 step_dir = vec2(cos(angle), sin(angle));
+  const mat2 rotation = mat2(-0.73737, 0.67549, -0.67549, -0.73737);
+  // A fixed pattern in screen space makes a stationary shot deterministic.
+  vec3 total = centre;
+  float weights = 1.0;
+  for (int i = 0; i < samples; ++i) {
+    float r = radius * sqrt((float(i) + 0.35) / float(samples));
+    vec2 sample_uv = clamp(v_uv + u_inverse_resolution * step_dir * r, 0.0, 1.0);
+    step_dir = rotation * step_dir;
+    float z = linear_depth(sample_uv);
+    float weight = smoothstep(sharp_end, sharp_end * 1.19, z);
+    vec3 surface = finite_or_black(textureLod(u_scene, sample_uv, 0.0).rgb);
+    weight *= 1.0 + min(0.65, 0.28 * max(surface.r, max(surface.g, surface.b)));
+    total += weight * surface;
+    weights += weight;
+  }
+  return mix(centre, total / weights, smoothstep(0.5, 1.8, radius));
+#else
+  return centre;
+#endif
+}
+
 vec3 far_softened_scene(float fog) {
   vec3 center = finite_or_black(texture(u_scene, v_uv).rgb);
 #if !SOI_SURFACE_DETAIL
@@ -539,7 +586,7 @@ void main() {
   vec3 world = has_geometry ? world_position(v_uv) : vec3(0.0);
   float ao = grounding_occlusion(world, center_depth);
   float fog = has_geometry ? scene_fog_amount(world) : 0.0;
-  vec3 scene = far_softened_scene(fog);
+  vec3 scene = portrait_background(far_softened_scene(fog), center_depth);
   vec3 combined = scene;
   float water_mark = clamp(texture(u_scene, v_uv).a - 1.0, 0.0, 1.0);
   if (has_geometry && water_mark > 0.0) {
@@ -593,6 +640,7 @@ void main() {
   vec3 graded = soi_finalize(combined);
   graded = soi_time_of_day_grade(graded, night, dusk);
   graded = soi_display_encode(graded);
+  graded = soi_daylight_finish(graded, environment_clear_daylight());
 
   vec2 centered = v_uv * 2.0 - 1.0;
   float falloff = smoothstep(k_vignette_inner, k_vignette_outer, length(centered));

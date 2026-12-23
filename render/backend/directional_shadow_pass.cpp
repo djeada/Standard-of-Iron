@@ -634,9 +634,7 @@ void Backend::render_shadow_cascade_rigged(const ShadowCascadeTarget& target,
                                                     rigged.character_motion.packed());
     m_directional_shadow_rigged_shader->set_uniform("u_variation_scale",
                                                     rigged.variation_scale);
-    RiggedMesh* const cast_mesh =
-        rigged.shadow_mesh != nullptr ? rigged.shadow_mesh : rigged.mesh;
-    m_context.rigged_meshes().draw(*cast_mesh);
+    m_context.rigged_meshes().draw(*rigged.mesh);
     ++m_last_playback_stats.shadow_rigged_single_draws;
   };
 

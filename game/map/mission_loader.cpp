@@ -11,6 +11,7 @@
 #include <QSet>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <ranges>
 #include <utility>
@@ -194,6 +195,10 @@ auto MissionLoader::parse_wave(const QJsonObject& obj) -> Wave {
   wave.strength = static_cast<float>(obj["strength"].toDouble(1.0));
   wave.label = obj["label"].toString();
   wave.convoy_checkpoint = obj["convoy_checkpoint"].toString().trimmed();
+  if (obj.contains("camp")) {
+    wave.camp = parse_position(obj["camp"].toObject());
+  }
+  wave.waits_for_horn = obj["waits_for_horn"].toBool();
   if (obj.contains("on_capture")) {
     wave.capture_site = parse_position(obj["on_capture"].toObject());
   }
@@ -415,6 +420,119 @@ auto resolve_mission_relative_path(const QString& map_path,
 
 } // namespace
 
+auto MissionLoader::parse_errand(const QJsonObject& authored, QString* error_msg)
+    -> std::optional<ErrandDefinition> {
+  const auto words = [&authored](const char* key) {
+    return authored[QLatin1String(key)].toString().trimmed();
+  };
+  ErrandDefinition errand{
+      .id = words("id"),
+      .name = words("name"),
+      .brief = words("brief"),
+      .started = words("started"),
+      .late = words("late"),
+      .done = words("done"),
+      .height = static_cast<float>(authored["height"].toDouble()),
+      .seconds = static_cast<float>(authored["seconds"].toDouble()),
+      .thief = authored["thief"].toBool(),
+      .gold = authored["gold"].toInt(),
+      .weapon = words("weapon"),
+  };
+  for (const auto point : authored["route"].toArray()) {
+    errand.route.push_back(parse_position(point.toObject()));
+  }
+  const bool described = !errand.id.isEmpty() && !errand.name.isEmpty() &&
+                         !errand.brief.isEmpty() && !errand.done.isEmpty();
+  const bool timed =
+      errand.seconds > 0.0F && !errand.started.isEmpty() && !errand.late.isEmpty();
+  const bool find = !errand.weapon.isEmpty() && errand.route.size() == 1;
+  const bool run =
+      errand.weapon.isEmpty() && errand.route.size() > 1 && timed && errand.gold > 0;
+  if (described && (find || run)) {
+    return errand;
+  }
+  if (error_msg != nullptr) {
+    *error_msg = QStringLiteral("Invalid errand '%1': give it words, and "
+                                "either a weapon and its place, or a route, a time "
+                                "limit and gold")
+                     .arg(errand.id);
+  }
+  return std::nullopt;
+}
+
+auto MissionLoader::parse_haunting(const QJsonObject& authored, QString* error_msg)
+    -> std::optional<HauntingDefinition> {
+  const auto words = [&authored](const char* key) {
+    return authored[QLatin1String(key)].toString().trimmed();
+  };
+  const auto number = [&authored](const char* key) {
+    return static_cast<float>(authored[QLatin1String(key)].toDouble());
+  };
+  HauntingDefinition haunting{
+      .caller = words("caller"),
+      .risen = words("risen"),
+      .nation = words("nation"),
+      .owner_id = authored["owner_id"].toInt(),
+      .health = authored["health"].toInt(),
+      .blow = authored["blow"].toInt(),
+      .first_visit = number("first_visit"),
+      .returns_after = number("returns_after"),
+      .call_every = number("call_every"),
+      .reach_seconds = number("reach_seconds"),
+      .gold = authored["gold"].toInt(),
+      .name = words("name"),
+      .brief = words("brief"),
+      .arrives = words("arrives"),
+      .leaves = words("leaves"),
+      .ends = words("ends"),
+      .call_name = words("call_name"),
+      .called = words("called"),
+      .laid_to_rest = words("laid_to_rest"),
+      .answers = words("answers"),
+  };
+  for (const auto share : authored["leaves_at"].toArray()) {
+    haunting.leaves_at.push_back(static_cast<float>(share.toDouble()));
+  }
+  const auto falling = [&haunting] {
+    float last = 1.0F;
+    return std::ranges::all_of(haunting.leaves_at, [&last](float share) {
+      const bool lower = share > 0.0F && share < last;
+      last = share;
+      return lower;
+    });
+  };
+  const auto troop = [](const QString& name) {
+    Game::Units::SpawnType type{};
+    return Game::Units::try_parse_spawn_type(name, type) &&
+           Game::Units::is_troop_spawn(type);
+  };
+  const bool walks = troop(haunting.caller) && troop(haunting.risen) &&
+                     haunting.owner_id > 0 && haunting.health > 0 &&
+                     haunting.blow > 0 && falling();
+  const bool timed = haunting.first_visit > 0.0F && haunting.returns_after > 0.0F &&
+                     haunting.call_every > haunting.reach_seconds &&
+                     haunting.reach_seconds > 0.0F;
+  const bool described =
+      std::ranges::none_of(std::array{&haunting.name,
+                                      &haunting.brief,
+                                      &haunting.arrives,
+                                      &haunting.leaves,
+                                      &haunting.ends,
+                                      &haunting.call_name,
+                                      &haunting.called,
+                                      &haunting.laid_to_rest,
+                                      &haunting.answers},
+                           [](const QString* text) { return text->isEmpty(); });
+  if (walks && timed && described) {
+    return haunting;
+  }
+  if (error_msg != nullptr) {
+    *error_msg = QStringLiteral("Invalid haunting: give it a troop, an owner, health, "
+                                "falling shares to leave at, times and words");
+  }
+  return std::nullopt;
+}
+
 auto MissionLoader::parse_convoy(const QJsonObject& authored,
                                  const MissionDefinition& mission,
                                  QString* error_msg)
@@ -509,7 +627,9 @@ auto MissionLoader::parse_convoy(const QJsonObject& authored,
   };
   for (const auto& ai : mission.ai_setups) {
     for (const auto& wave : ai.waves) {
-      if (!wave.convoy_checkpoint.isEmpty() && !wave_at_checkpoint(wave)) {
+      if ((wave.camp.has_value() || wave.waits_for_horn ||
+           !wave.convoy_checkpoint.isEmpty()) &&
+          !wave_at_checkpoint(wave)) {
         return invalid(QStringLiteral("an assault references an unknown checkpoint "
                                       "or combines checkpoint and clear triggers"));
       }
@@ -680,6 +800,21 @@ auto MissionLoader::load_from_json_file(const QString& file_path,
     out_mission.convoy =
         parse_convoy(root["convoy"].toObject(), out_mission, error_msg);
     if (!out_mission.convoy.has_value()) {
+      return false;
+    }
+  }
+
+  for (const auto authored : root["errands"].toArray()) {
+    auto errand = parse_errand(authored.toObject(), error_msg);
+    if (!errand.has_value()) {
+      return false;
+    }
+    out_mission.errands.push_back(std::move(*errand));
+  }
+
+  if (root.contains("haunting")) {
+    out_mission.haunting = parse_haunting(root["haunting"].toObject(), error_msg);
+    if (!out_mission.haunting.has_value()) {
       return false;
     }
   }

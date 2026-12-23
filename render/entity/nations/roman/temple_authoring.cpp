@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_decay.h"
@@ -46,10 +47,12 @@ constexpr std::uint8_t k_temple_team_slot = 1;
 constexpr float k_shaft_radius = 0.072F;
 constexpr int k_flute_count = 8;
 
-constexpr float k_super_x = 0.02F;
-constexpr float k_pediment_half_z = 0.86F;
-constexpr float k_pediment_rise = 0.40F;
-constexpr float k_roof_half_span_x = 1.215F;
+// The masses the commander collides with are the ones drawn here.
+namespace Lot = Game::Visuals::Town::RomanTempleLot;
+constexpr float k_super_x = Lot::k_roof_x;
+constexpr float k_pediment_half_z = Lot::k_roof_half_z;
+constexpr float k_pediment_rise = Lot::k_roof_rise;
+constexpr float k_roof_half_span_x = Lot::k_roof_half_x;
 constexpr float k_roof_half_thick = 0.026F;
 constexpr float k_roof_overhang = 0.030F;
 
@@ -387,8 +390,8 @@ void add_cella(BuildingArchetypeDesc& desc,
                const RomanTemplePalette& c,
                float podium_y,
                float cella_h) {
-  desc.add_box(QVector3D(0.52F, podium_y + (cella_h * 0.5F), 0.0F),
-               QVector3D(0.70F, cella_h * 0.5F, 0.60F),
+  desc.add_box(QVector3D(Lot::k_cella_x, podium_y + (cella_h * 0.5F), 0.0F),
+               QVector3D(Lot::k_cella_half_x, cella_h * 0.5F, 0.60F),
                c.marble_shade);
   desc.add_box(QVector3D(0.52F, podium_y + 0.030F, 0.0F),
                QVector3D(0.73F, 0.030F, 0.63F),
@@ -664,7 +667,7 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   desc.add_box(
       QVector3D(0.0F, 0.484F, 0.0F), QVector3D(1.27F, 0.008F, 0.99F), c.marble);
 
-  float const podium_y = 0.492F;
+  float const podium_y = Lot::k_podium;
 
   for (int course = 0; course < 4; ++course) {
     float const course_y = 0.110F + (0.048F * static_cast<float>(course));
@@ -733,7 +736,7 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                  k_building_state_mask_intact);
   }
 
-  float const column_height = 1.52F * height_multiplier;
+  float const column_height = Lot::k_column_height * height_multiplier;
   bool const ruined = state == BuildingState::Destroyed;
 
   int column_index = 0;
@@ -760,6 +763,7 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   add_cella(desc, c, podium_y, cella_h);
   add_cella_doorway(desc, c, podium_y, cella_h);
 
+  static_assert(k_temple_mesh_scale == Lot::k_mesh_scale);
   float const entablature_y = podium_y + column_height + 0.014F;
   add_entablature(desc, c, entablature_y);
 

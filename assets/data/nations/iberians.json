@@ -61,7 +61,7 @@
         "ranged_damage": 5,
         "ranged_cooldown": 1.8,
         "melee_range": 2.0,
-        "melee_damage": 33,
+        "melee_damage": 26,
         "melee_cooldown": 0.6,
         "can_ranged": false,
         "can_melee": true

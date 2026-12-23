@@ -11,17 +11,20 @@ struct BiomeGrassPalette {
   vec3 cured;
 };
 
+// Cool forest and alpine growth, blue-green shoots over stone, and
+// straw-gold dry grass. The cured and fresh colours converge gradually
+// across a patch so mixed meadows keep their local changes in moisture.
 BiomeGrassPalette biome_grass_palette(int ground_type) {
   if (ground_type == k_forest_mud)
-    return BiomeGrassPalette(vec3(0.78, 0.92, 1.07), vec3(0.96, 0.88, 0.78));
+    return BiomeGrassPalette(vec3(0.74, 0.96, 1.16), vec3(0.98, 0.92, 0.82));
   if (ground_type == k_grass_dry)
-    return BiomeGrassPalette(vec3(1.04, 0.98, 0.90), vec3(1.17, 0.98, 0.70));
+    return BiomeGrassPalette(vec3(1.02, 1.02, 0.84), vec3(1.22, 1.035, 0.64));
   if (ground_type == k_soil_rocky)
-    return BiomeGrassPalette(vec3(0.96, 0.96, 1.04), vec3(1.10, 0.94, 0.89));
+    return BiomeGrassPalette(vec3(0.93, 1.005, 1.065), vec3(1.14, 0.995, 0.82));
   if (ground_type == k_alpine_mix)
-    return BiomeGrassPalette(vec3(0.91, 0.98, 1.10), vec3(0.99, 1.02, 1.11));
+    return BiomeGrassPalette(vec3(0.86, 0.99, 1.155), vec3(1.03, 1.025, 1.08));
   if (ground_type == k_soil_fertile)
-    return BiomeGrassPalette(vec3(0.90, 1.03, 0.91), vec3(1.12, 0.99, 0.78));
+    return BiomeGrassPalette(vec3(0.84, 1.075, 0.92), vec3(1.14, 1.04, 0.73));
 
   return BiomeGrassPalette(vec3(1.0), vec3(1.0));
 }
@@ -57,8 +60,8 @@ vec3 biome_surface_saturation(vec3 albedo, float authored_saturation, float tact
 // Use the same pigments on the baked terrain and on the detailed surface.
 // Preserve local value changes from the map, the ground wear and the grain.
 vec3 biome_earth(vec3 soil, float clay) {
-  const vec3 ochre = vec3(1.08, 0.96, 0.78);
-  const vec3 terracotta = vec3(1.12, 0.81, 0.69);
+  const vec3 ochre = vec3(1.10, 0.992, 0.785);
+  const vec3 terracotta = vec3(1.14, 0.852, 0.675);
   return soil * mix(ochre, terracotta, smoothstep(0.30, 0.79, clay));
 }
 

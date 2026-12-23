@@ -9,6 +9,7 @@
 #include "game/commander/commander_heading.h"
 #include "game/commander/commander_tick_trace.h"
 #include "game/commander/commander_traversal.h"
+#include "game/commander/commander_wall_deck.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
@@ -425,6 +426,10 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
   if (!world.has<Traversal::Climb>(body.entity.get_id())) {
     out.jump_active = advance_jump_stage(world, body, facts, basis, slope.too_steep);
   }
+  body.commander_data->jump_offer =
+      out.jump_active || world.has<Traversal::Climb>(body.entity.get_id())
+          ? Engine::Core::JumpOffer::None
+          : jump_offer(world, body, basis.move.isNull() ? basis.forward : basis.move);
   if (auto* hold = world.try_get<Traversal::Climb>(body.entity.get_id())) {
     advance_climb(body, *hold, facts, basis.move, out, dt);
     return out;
@@ -447,6 +452,7 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
        .drawing_bow = facts.drawing_bow,
        .jump_active = out.jump_active,
        .jump_started = out.jump_active && !was_airborne,
+       .air_speed_share = out.jump_active ? air_speed_share(world, body) : 1.0F,
        .squared_up = squared_up(facts),
        .wading = world.try_get<Engine::Core::WadingComponent>(body.entity.get_id()),
        .slope_grade = slope.grade,
@@ -472,7 +478,7 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
   bool const walked = !out.jump_active && !facts.staggered() &&
                       out.report.source == CommanderDisplacementSource::Walk &&
                       out.report.actual_speed > 0.0F;
-  settle_feet(body, out.previous_position, ground_before, dt);
+  settle_feet(world, body, out.previous_position, ground_before, dt);
   out.jump_active = CommanderLocomotion::airborne(body);
   if (!out.jump_active) {
     m_locomotion.m_edge_grace = 0.0F;
@@ -486,7 +492,31 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
   return out;
 }
 
-void CommanderRuntime::settle_feet(const CommanderHandles& body,
+namespace {
+
+// The boards of a wall walk catch a fall like any other floor, and from then
+// on the walk carries him.
+auto boards_below(Engine::Core::World& world,
+                  const CommanderHandles& body,
+                  float ground,
+                  float feet,
+                  float support) -> std::optional<WallDeck::Surface> {
+  float const x = body.transform.position.x;
+  float const z = body.transform.position.z;
+  auto const nodes = WallDeck::gather(world, body.unit.owner_id, x, z, 3.0F);
+  auto const nearest = WallDeck::nearest_deck_point(nodes, x, z);
+  if (!nearest ||
+      std::hypot(nearest->x - x, nearest->z - z) > LedGround::k_body_radius) {
+    return std::nullopt;
+  }
+  float const top = ground + nearest->surface.elevation;
+  return feet >= top && top > support ? std::optional(nearest->surface) : std::nullopt;
+}
+
+} // namespace
+
+void CommanderRuntime::settle_feet(Engine::Core::World& world,
+                                   const CommanderHandles& body,
                                    const QVector3D& from,
                                    float ground_before,
                                    float dt) {
@@ -496,18 +526,34 @@ void CommanderRuntime::settle_feet(const CommanderHandles& body,
   float const x = body.transform.position.x;
   float const z = body.transform.position.z;
   float const feet = ground_before + body.commander_data->jump_height_offset;
-  FeetTickInput tick{.feet_before = feet,
-                     .travelled = std::hypot(x - from.x(), z - from.z()),
-                     .dt = dt};
-  if (CommanderMotor::is_on_wall(body.entity)) {
-    tick.feet_before = body.commander_data->jump_height_offset;
-  } else {
-    tick.ground = LedGround::surface_height(x, z);
-    tick.support = LedGround::contact(x, z, LedGround::k_body_radius, feet).support;
-    tick.grade = LedGround::grade_at(x, z);
-    body.transform.position.y = tick.ground;
+  // Street, stair and wall walk are all measured in world height, so stepping
+  // from one onto another is an ordinary step.
+  auto const deck = Traversal::deck_elevation(body);
+  float const ground = LedGround::surface_height(x, z) + deck.value_or(0.0F);
+  FeetTickInput tick{
+      .feet_before = feet,
+      .ground = ground,
+      .support = deck
+                     ? ground
+                     : LedGround::contact(x, z, LedGround::k_body_radius, feet).support,
+      .grade = deck ? WallDeck::k_stair_grade : LedGround::grade_at(x, z),
+      .travelled = std::hypot(x - from.x(), z - from.z()),
+      .dt = dt};
+  body.transform.position.y = ground;
+  auto& data = *body.commander_data;
+  bool const falling = !deck && data.fpv_controlled && data.jump_active &&
+                       data.airborne_velocity <= 0.0F;
+  auto const boards =
+      falling ? boards_below(world, body, ground, feet, tick.support) : std::nullopt;
+  if (boards) {
+    tick.support = ground + boards->elevation;
   }
   CommanderLocomotion::settle_feet(body, tick);
+  if (boards && !data.jump_active) {
+    WallDeck::board(world, body.entity.get_id(), *boards);
+    body.transform.position.y = tick.support;
+    data.jump_height_offset = 0.0F;
+  }
 }
 
 void CommanderRuntime::face_body(const CommanderHandles& body,

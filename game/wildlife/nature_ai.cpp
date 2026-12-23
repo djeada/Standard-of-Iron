@@ -3,11 +3,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <utility>
 
 #include "../core/component.h"
 #include "../core/entity.h"
 #include "../core/world.h"
 #include "wildlife_config.h"
+#include "wildlife_rng.h"
 
 namespace Game::Wildlife {
 
@@ -19,13 +21,9 @@ constexpr float k_herd_max_spread = 7.5F;
 constexpr float k_pack_cohesion_radius = 5.5F;
 constexpr float k_flee_distance_min = 7.0F;
 constexpr float k_flee_distance_max = 11.0F;
-constexpr float k_graze_chance = 0.55F;
-constexpr float k_graze_dwell_min = 3.0F;
-constexpr float k_graze_dwell_max = 8.5F;
 constexpr float k_alarm_duration = 3.5F;
 constexpr float k_prowl_pause_min = 2.0F;
 constexpr float k_prowl_pause_max = 5.5F;
-constexpr float k_wolf_prowl_pause_chance = 0.55F;
 constexpr float k_wolf_defend_leash_multiplier = 2.2F;
 constexpr float k_livestock_preference = 0.7F;
 constexpr float k_pack_slot_arc = 0.95F;
@@ -34,6 +32,8 @@ constexpr float k_pack_ring_min = 0.9F;
 constexpr float k_pack_ring_reach_margin = 0.92F;
 constexpr float k_pack_slot_jitter = 0.35F;
 constexpr float k_flee_arc_jitter = 0.55F;
+constexpr float k_flee_herd_pull = 0.45F;
+constexpr float k_brisk_distance = 3.2F;
 constexpr float k_lunge_reach = 0.9F;
 constexpr float k_lunge_stop_fraction = 0.45F;
 
@@ -43,15 +43,6 @@ constexpr float k_wolf_avoid_base_strength = 2.5F;
 constexpr float k_civilian_standoff = 3.0F;
 constexpr float k_sheep_flee_strength_threshold = 0.5F;
 
-auto next_random(std::uint32_t& state) -> float {
-  state = (state * 1664525U) + 1013904223U;
-  return static_cast<float>((state >> 8U) & 0xFFFFFFU) / 16777216.0F;
-}
-
-auto random_range(std::uint32_t& state, float low, float high) -> float {
-  return low + ((high - low) * next_random(state));
-}
-
 auto wolf_avoid_threshold(const SpeciesConfig& config) -> float {
   return k_wolf_avoid_base_strength * (0.6F + (config.aggression * 1.4F));
 }
@@ -60,7 +51,8 @@ void bolt_away_from(const NatureContext& ctx,
                     NatureActions& actions,
                     float threat_x,
                     float threat_z,
-                    float scatter_radius) {
+                    float scatter_radius,
+                    float herd_pull = 0.0F) {
   auto& wildlife = *ctx.wildlife;
 
   float away_x = ctx.x - threat_x;
@@ -72,8 +64,13 @@ void bolt_away_from(const NatureContext& ctx,
     away_z = wildlife.home_z - ctx.z;
   }
   float const length = std::sqrt((away_x * away_x) + (away_z * away_z));
-  float const straight_x = length > 0.001F ? away_x / length : 1.0F;
-  float const straight_z = length > 0.001F ? away_z / length : 0.0F;
+  float const herd_x = ctx.herd.center_x - ctx.x;
+  float const herd_z = ctx.herd.center_z - ctx.z;
+  float const herd_gap = std::max(std::hypot(herd_x, herd_z), 1.0F);
+  float const straight_x =
+      (length > 0.001F ? away_x / length : 1.0F) + (herd_x / herd_gap * herd_pull);
+  float const straight_z =
+      (length > 0.001F ? away_z / length : 0.0F) + (herd_z / herd_gap * herd_pull);
 
   float const arc =
       random_range(wildlife.rng_state, -k_flee_arc_jitter, k_flee_arc_jitter);
@@ -121,7 +118,7 @@ void bolt_away_from(const NatureContext& ctx,
 
   wildlife.target_x = target_x;
   wildlife.target_z = target_z;
-  actions.set_travel_speed(ctx, true);
+  actions.set_pace(ctx, Pace::Urgent);
   actions.move_to(ctx, target_x, target_z);
 }
 
@@ -174,7 +171,7 @@ void close_and_bite(const NatureContext& ctx,
   }
   wildlife.behavior = Behavior::Stalk;
   wildlife.focus_id = prey.id;
-  actions.set_travel_speed(ctx, true);
+  actions.set_pace(ctx, Pace::Urgent);
 
   bool const in_reach = distance_to(ctx, prey) <= bite_reach(prey);
   if (in_reach && wildlife.bite_timer <= 0.0F && wildlife.state_timer <= 0.0F) {
@@ -253,10 +250,13 @@ auto wander_anchor(const NatureContext& ctx, float& anchor_x, float& anchor_z) -
   }
 }
 
-class SheepFleeBehavior : public NatureBehavior {
+class HerdFleeBehavior : public NatureBehavior {
 public:
+  explicit HerdFleeBehavior(std::string_view name)
+      : m_name(name) {}
+
   [[nodiscard]] auto name() const noexcept -> std::string_view override {
-    return "sheep.flee";
+    return m_name;
   }
   [[nodiscard]] auto priority() const noexcept -> NaturePriority override {
     return NaturePriority::Survival;
@@ -284,7 +284,7 @@ public:
     wildlife.behavior = Behavior::Flee;
     wildlife.state_timer = k_alarm_duration;
     actions.alert_herd(wildlife.group_id, k_alarm_duration);
-    bolt_away_from(ctx, actions, threat.x, threat.z, 2.5F);
+    bolt_away_from(ctx, actions, threat.x, threat.z, 2.5F, k_flee_herd_pull);
     return true;
   }
 
@@ -310,12 +310,17 @@ private:
     out.strength = 1.0F;
     return out;
   }
+
+  std::string_view m_name;
 };
 
 class HerdCohesionBehavior : public NatureBehavior {
 public:
+  explicit HerdCohesionBehavior(std::string_view name)
+      : m_name(name) {}
+
   [[nodiscard]] auto name() const noexcept -> std::string_view override {
-    return "sheep.regroup";
+    return m_name;
   }
   [[nodiscard]] auto priority() const noexcept -> NaturePriority override {
     return NaturePriority::Interest;
@@ -331,7 +336,7 @@ public:
       return false;
     }
 
-    actions.set_travel_speed(ctx, false);
+    actions.set_pace(ctx, spread > k_herd_max_spread ? Pace::Brisk : Pace::Calm);
     wildlife.behavior = Behavior::Roam;
 
     if (ctx.movement != nullptr && ctx.movement->get_has_target() &&
@@ -361,12 +366,27 @@ public:
     actions.move_to(ctx, open_x, open_z);
     return true;
   }
+
+private:
+  std::string_view m_name;
 };
 
-class GrazeBehavior : public NatureBehavior {
+struct Dwell {
+  float chance;
+  float shortest;
+  float longest;
+};
+
+// Stops now and then to do one thing on the spot for a while: graze, lie down, howl.
+class SettleBehavior : public NatureBehavior {
 public:
+  SettleBehavior(std::string_view name, Behavior activity, Dwell dwell)
+      : m_name(name)
+      , m_activity(activity)
+      , m_dwell(dwell) {}
+
   [[nodiscard]] auto name() const noexcept -> std::string_view override {
-    return "sheep.graze";
+    return m_name;
   }
   [[nodiscard]] auto priority() const noexcept -> NaturePriority override {
     return NaturePriority::Routine;
@@ -374,21 +394,25 @@ public:
 
   auto try_run(const NatureContext& ctx, NatureActions& actions) -> bool override {
     auto& wildlife = *ctx.wildlife;
-    actions.set_travel_speed(ctx, false);
-
-    if (wildlife.behavior == Behavior::Graze && wildlife.state_timer > 0.0F) {
-      return true;
+    if (is_settled(wildlife.behavior) && wildlife.state_timer > 0.0F) {
+      return wildlife.behavior == m_activity;
     }
-    if (next_random(wildlife.rng_state) >= k_graze_chance) {
+    if (next_random(wildlife.rng_state) >= m_dwell.chance) {
       return false;
     }
 
-    wildlife.behavior = Behavior::Graze;
+    actions.set_pace(ctx, Pace::Calm);
+    wildlife.behavior = m_activity;
     wildlife.state_timer =
-        random_range(wildlife.rng_state, k_graze_dwell_min, k_graze_dwell_max);
+        random_range(wildlife.rng_state, m_dwell.shortest, m_dwell.longest);
     actions.halt(ctx);
     return true;
   }
+
+private:
+  std::string_view m_name;
+  Behavior m_activity;
+  Dwell m_dwell;
 };
 
 class DriftBehavior : public NatureBehavior {
@@ -411,9 +435,11 @@ public:
 
   auto try_run(const NatureContext& ctx, NatureActions& actions) -> bool override {
     auto& wildlife = *ctx.wildlife;
+    if (wildlife.behavior != Behavior::Roam) {
+      actions.set_pace(ctx, Pace::Calm);
+    }
     wildlife.behavior = Behavior::Roam;
     wildlife.focus_id = 0;
-    actions.set_travel_speed(ctx, false);
 
     if (still_walking(ctx)) {
       return true;
@@ -443,6 +469,8 @@ public:
                                  open_z)) {
       return true;
     }
+    float const leg = std::hypot(open_x - ctx.x, open_z - ctx.z);
+    actions.set_pace(ctx, leg > k_brisk_distance ? Pace::Brisk : Pace::Calm);
     wildlife.target_x = open_x;
     wildlife.target_z = open_z;
     actions.move_to(ctx, open_x, open_z);
@@ -650,7 +678,7 @@ public:
     auto& wildlife = *ctx.wildlife;
     wildlife.behavior = Behavior::Stalk;
     wildlife.focus_id = 0;
-    actions.set_travel_speed(ctx, false);
+    actions.set_pace(ctx, Pace::Calm);
 
     float const dx = civilian.x - ctx.x;
     float const dz = civilian.z - ctx.z;
@@ -704,30 +732,55 @@ auto NatureBrain::tick(const NatureContext& ctx,
   return {};
 }
 
-auto make_sheep_brain() -> NatureBrain {
+namespace {
+
+template <typename... Behaviors>
+auto brain_of(std::unique_ptr<Behaviors>... behaviors) -> NatureBrain {
   NatureBrain brain;
-  brain.add(std::make_unique<SheepFleeBehavior>());
-  brain.add(std::make_unique<HerdCohesionBehavior>());
-  brain.add(std::make_unique<GrazeBehavior>());
-  brain.add(
-      std::make_unique<DriftBehavior>("sheep.drift", 1.0F, k_herd_cohesion_radius));
+  (brain.add(std::move(behaviors)), ...);
   return brain;
 }
 
-auto make_wolf_brain() -> NatureBrain {
-  NatureBrain brain;
-  brain.add(std::make_unique<CorneredBehavior>());
-  brain.add(std::make_unique<DefendBehavior>());
-  brain.add(std::make_unique<WolfRetreatBehavior>());
-  brain.add(std::make_unique<StalkPreyBehavior>());
-  brain.add(std::make_unique<MenaceBehavior>());
-  brain.add(std::make_unique<DriftBehavior>(
-      "wolf.prowl", 1.5F, k_pack_cohesion_radius, k_wolf_prowl_pause_chance));
-  return brain;
+template <typename T, typename... Args>
+auto act(Args&&... args) -> std::unique_ptr<T> {
+  return std::make_unique<T>(std::forward<Args>(args)...);
 }
 
+} // namespace
+
+// Chances are per thought, and an idle animal thinks about twice a second.
 auto brain_for(Species species) -> NatureBrain {
-  return species == Species::Wolf ? make_wolf_brain() : make_sheep_brain();
+  switch (species) {
+  case Species::Sheep:
+    return brain_of(
+        act<HerdFleeBehavior>("sheep.flee"),
+        act<HerdCohesionBehavior>("sheep.regroup"),
+        act<SettleBehavior>("sheep.rest", Behavior::Rest, Dwell{0.05F, 14.0F, 30.0F}),
+        act<SettleBehavior>("sheep.graze", Behavior::Graze, Dwell{0.55F, 3.0F, 8.5F}),
+        act<DriftBehavior>("sheep.drift", 1.0F, k_herd_cohesion_radius));
+  case Species::Wolf:
+    return brain_of(
+        act<CorneredBehavior>(),
+        act<DefendBehavior>(),
+        act<WolfRetreatBehavior>(),
+        act<StalkPreyBehavior>(),
+        act<MenaceBehavior>(),
+        act<SettleBehavior>("wolf.rest", Behavior::Rest, Dwell{0.012F, 16.0F, 32.0F}),
+        act<SettleBehavior>("wolf.howl", Behavior::Call, Dwell{0.010F, 4.5F, 4.6F}),
+        act<DriftBehavior>("wolf.prowl", 1.5F, k_pack_cohesion_radius, 0.55F));
+  case Species::Monkey:
+    return brain_of(
+        act<HerdFleeBehavior>("monkey.flee"),
+        act<HerdCohesionBehavior>("monkey.regroup"),
+        act<SettleBehavior>("monkey.doze", Behavior::Rest, Dwell{0.02F, 12.0F, 24.0F}),
+        act<SettleBehavior>("monkey.display", Behavior::Call, Dwell{0.03F, 1.9F, 3.8F}),
+        act<SettleBehavior>(
+            "monkey.forage", Behavior::Graze, Dwell{0.30F, 6.0F, 12.0F}),
+        act<DriftBehavior>("monkey.scamper", 1.0F, 6.5F, 0.50F));
+  case Species::Bird:
+    break;
+  }
+  return {};
 }
 
 } // namespace Game::Wildlife

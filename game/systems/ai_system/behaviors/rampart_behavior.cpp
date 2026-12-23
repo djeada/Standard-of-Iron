@@ -19,7 +19,9 @@ constexpr float k_quiet_front_distance = 40.0F;
 
 auto is_wall_archer(const EntitySnapshot& unit) -> bool {
   return !unit.is_building && !unit.is_commander && !unit.is_assault &&
-         unit.spawn_type == Game::Units::SpawnType::Archer;
+         (unit.spawn_type == Game::Units::SpawnType::Archer ||
+          unit.spawn_type == Game::Units::SpawnType::Slinger ||
+          unit.spawn_type == Game::Units::SpawnType::Velites);
 }
 
 struct Front {

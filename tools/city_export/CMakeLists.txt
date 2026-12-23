@@ -15,6 +15,7 @@ target_link_libraries(
         arena_scenario_harness
         soi_missions
         game_sim
+        map_editor_core
 )
 
 target_include_directories(city_export PRIVATE ${CMAKE_SOURCE_DIR})

@@ -56,4 +56,15 @@ inline void add_night_projectile_light(FrameSubmitter* renderer,
   renderer->local_light(light);
 }
 
+void draw_thunderbolt_in_flight(FrameSubmitter* renderer,
+                                const Game::Systems::ProjectileView& projectile,
+                                const QVector3D& pos,
+                                float flight_length);
+
+void render_thunderbolt_impact(FrameSubmitter* renderer,
+                               const Game::Systems::ProjectileImpactEvent& impact,
+                               bool reduced_effects,
+                               float progress,
+                               float fade);
+
 } // namespace Render::GL::projectile_renderer_detail

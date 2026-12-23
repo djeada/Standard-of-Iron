@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <unordered_map>
 
 #include "../core/event_manager.h"
@@ -123,6 +124,19 @@ private:
 
     bool job_pending = false;
     std::uint64_t job_due_update = 0;
+
+    // Preserved across an in-flight worker job if set_ai_profile() is called
+    // before the worker returns, preventing stale result overwrite.
+    std::optional<AI::AIStrategyConfig> pending_strategy_config;
+
+    struct LeashState {
+      bool sent = false;
+      float x = 0.0F;
+      float z = 0.0F;
+      float half_x = 0.0F;
+      float half_z = 0.0F;
+    };
+    LeashState last_leash;
 
     std::unordered_map<Engine::Core::EntityID, float> unmerged_building_attacks;
 

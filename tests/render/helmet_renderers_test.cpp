@@ -1,11 +1,15 @@
 #include <gtest/gtest.h>
 #include <memory>
 
+#include "render/creature/humanoid/asset/humanoid_face_mesh.h"
+#include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/equipment/equipment_registry.h"
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/helmets/carthage_heavy_helmet.h"
 #include "render/equipment/helmets/carthage_light_helmet.h"
+#include "render/equipment/helmets/commander_helmets.h"
+#include "render/equipment/helmets/hair_bun.h"
 #include "render/equipment/helmets/headwrap.h"
 #include "render/equipment/helmets/helmet_alignment.h"
 #include "render/equipment/helmets/historical_helmets.h"
@@ -13,6 +17,7 @@
 #include "render/equipment/helmets/roman_light_helmet.h"
 #include "render/frame/palette.h"
 #include "render/frame/submitter.h"
+#include "render/geom/mesh.h"
 
 using namespace Render::GL;
 
@@ -286,6 +291,104 @@ TEST_F(HelmetRenderersTest, FactionHelmetSilhouettesRetainSignatureDetails) {
   EXPECT_GT(carthage_heavy_helmet_crest_archetype().lods[0].draws.size(), 10U);
   EXPECT_GT(roman_heavy_helmet_archetype().lods[0].draws.size(),
             carthage_heavy_helmet_shell_archetype().lods[0].draws.size());
+}
+
+static void expect_clear_sightline(const RenderArchetypeDraw& draw,
+                                   const QMatrix4x4& model,
+                                   QVector3D eye,
+                                   float feature_lift) {
+  auto const& indices = draw.mesh->get_indices();
+  auto const& vertices = draw.mesh->get_vertices();
+  auto offset = [&](std::size_t j) {
+    auto const& p = vertices[indices[j]].position;
+    return model.map(QVector3D(p[0], p[1], p[2])) - eye;
+  };
+  // A triangle covers the sample when its three edges wind around
+  // the eye in projection and the intersection lies ahead of it.
+  auto area = [](QVector3D a, QVector3D b) {
+    return a.x() * b.y() - a.y() * b.x();
+  };
+  for (std::size_t j = 0; j + 2 < indices.size(); j += 3) {
+    auto const a = offset(j), b = offset(j + 1), c = offset(j + 2);
+    float const u = area(b, c), v = area(c, a), w = area(a, b);
+    float const total = u + v + w;
+    if (total * u >= 0 && total * v >= 0 && total * w >= 0 &&
+        std::abs(total) > 1e-10F) {
+      EXPECT_LE((a.z() * u + b.z() * v + c.z() * w) / total, feature_lift)
+          << "eye at " << eye.x() << ", " << eye.y();
+    }
+  }
+}
+
+TEST_F(HelmetRenderersTest, WomensHairAndVeilClearTheEyesAtBothDetailLevels) {
+  using namespace Render::Humanoid;
+  constexpr auto head = static_cast<std::uint16_t>(HumanoidBone::Head);
+  auto const bind = humanoid_bind_palette()[head];
+  auto const face = humanoid_face_layout(HumanoidHeadStyle::Woman);
+  auto const head_from_model = (woman_head_fit(bind) * bind).inverted();
+  auto check = [&](const Render::Creature::StaticAttachmentSpec& part) {
+    ASSERT_NE(part.archetype, nullptr);
+    SCOPED_TRACE(part.archetype->debug_name);
+    auto fit = head_from_model * part.local_offset;
+    fit.scale(part.uniform_scale);
+    for (auto const& lod : part.archetype->lods) {
+      bool has_hair = false;
+      for (auto const& draw : lod.draws) {
+        ASSERT_LT(draw.palette_slot, part.palette_role_remap.size());
+        has_hair |= part.palette_role_remap[draw.palette_slot] == k_humanoid_hair_role;
+        auto const model = fit * draw.local_model;
+        // Test the centre and edges of each eye against the actual triangles.
+        // Long curls can hang below the cheek without obscuring the eye.
+        for (float side : {-1.0F, 1.0F}) {
+          QVector2D const centre(side * face.eye_centre.x(), face.eye_centre.y());
+          auto const x = face.eye_extent.x();
+          auto const y = face.eye_extent.y();
+          for (auto offset : {QVector2D{},
+                              QVector2D{-x, 0},
+                              QVector2D{x, 0},
+                              QVector2D{0, -y},
+                              QVector2D{0, y}}) {
+            auto const eye =
+                humanoid_face_point(centre + offset, HumanoidHeadStyle::Woman);
+            expect_clear_sightline(draw, model, eye.position, face.feature_lift);
+          }
+        }
+      }
+      EXPECT_TRUE(has_hair);
+    }
+  };
+  check(hair_bun_make_static_attachment(head, bind));
+  check(palla_veil_make_static_attachment(head, 9U, bind));
+  for (auto style : {GatheredHair::Swept,
+                     GatheredHair::Tied,
+                     GatheredHair::Wavy,
+                     GatheredHair::Braided,
+                     GatheredHair::Beaded}) {
+    auto part = civilian_hair_attachment(style);
+    part.local_offset = woman_head_fit(bind) * part.local_offset;
+    check(part);
+  }
+}
+
+TEST_F(HelmetRenderersTest, CommanderHelmetOpeningsClearBothEyes) {
+  const auto face = Render::Humanoid::humanoid_face_layout();
+  for (std::size_t i = 0; i < k_commander_helmet_style_count; ++i) {
+    // An identity socket puts the baked helmet in the face's local frame.
+    auto const helmet = commander_helmet_make_static_attachment(
+        static_cast<CommanderHelmetStyle>(i), 0, 0, QMatrix4x4{});
+    ASSERT_NE(helmet.archetype, nullptr);
+    SCOPED_TRACE(helmet.archetype->debug_name);
+    auto fit = helmet.local_offset;
+    fit.scale(helmet.uniform_scale);
+    for (float side : {-1.0F, 1.0F}) {
+      auto const eye = Render::Humanoid::humanoid_face_point(
+          {side * face.eye_centre.x(), face.eye_centre.y()});
+      for (auto const& draw : helmet.archetype->lods.front().draws) {
+        auto const model = fit * draw.local_model;
+        expect_clear_sightline(draw, model, eye.position, face.feature_lift);
+      }
+    }
+  }
 }
 
 TEST_F(HelmetRenderersTest, HelmetsUseHeadFrameCoordinates) {

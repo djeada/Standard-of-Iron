@@ -9,6 +9,7 @@ layout(location = 4) in vec4 a_color_sway;
 layout(location = 5) in vec4 a_rotation;
 
 #include "frame_data.glsl"
+#include "lens_crown.glsl"
 #include "shrine_corruption.glsl"
 uniform float u_time;
 uniform float u_wind_strength;
@@ -24,6 +25,7 @@ out float v_bark_seed;
 out float v_leaf_tone;
 out vec3 v_local_pos;
 out float v_corruption;
+flat out float v_lens_inside;
 
 void main() {
   const float TWO_PI = 6.2831853;
@@ -96,5 +98,6 @@ void main() {
   v_local_pos = model_pos;
   v_corruption = corruption;
 
+  v_lens_inside = soi_lens_in_crown(a_pos_scale, 0.88, 0.62, 0.42);
   gl_Position = u_view_proj * vec4(v_world_pos, 1.0);
 }

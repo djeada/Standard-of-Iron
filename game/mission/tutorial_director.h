@@ -35,6 +35,8 @@ struct TutorialObservation {
   QString last_rejection_reason;
 
   int enemy_units_defeated = 0;
+  // Living enemy squads near the camp; negative when there is no camp to measure from.
+  int scouts_remaining = -1;
   int harvested_wood = 0;
   int harvested_stone = 0;
   int harvested_iron = 0;

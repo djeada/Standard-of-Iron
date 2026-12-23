@@ -69,21 +69,27 @@ auto update_commander_bow_draw(
     aim->spread_degrees *= bow->steadiness;
   }
 
+  const auto emit_bow_cue = [&entity](const char* cue_id) {
+    if (auto const* unit = entity.get_component<Engine::Core::UnitComponent>();
+        unit != nullptr && unit->owner_id > 0) {
+      Engine::Core::EventManager::instance().publish(
+          Engine::Core::AudioCueEvent::for_owner(unit->owner_id, cue_id));
+      return;
+    }
+    Engine::Core::EventManager::instance().publish(Engine::Core::AudioCueEvent(cue_id));
+  };
+
   if (tick.started_draw) {
-    Engine::Core::EventManager::instance().publish(
-        Engine::Core::AudioCueEvent(Game::Audio::Cue::k_combat_bow_draw));
+    emit_bow_cue(Game::Audio::Cue::k_combat_bow_draw);
   }
   if (tick.reached_full_draw) {
-    Engine::Core::EventManager::instance().publish(
-        Engine::Core::AudioCueEvent(Game::Audio::Cue::k_combat_bow_full_draw));
+    emit_bow_cue(Game::Audio::Cue::k_combat_bow_full_draw);
   }
   if (tick.started_straining) {
-    Engine::Core::EventManager::instance().publish(
-        Engine::Core::AudioCueEvent(Game::Audio::Cue::k_combat_bow_strain));
+    emit_bow_cue(Game::Audio::Cue::k_combat_bow_strain);
   }
   if (tick.relaxed) {
-    Engine::Core::EventManager::instance().publish(
-        Engine::Core::AudioCueEvent(Game::Audio::Cue::k_combat_ability_refused));
+    emit_bow_cue(Game::Audio::Cue::k_combat_ability_refused);
   }
   if (tick.at_full_draw) {
     if (auto* stamina = entity.get_component<Engine::Core::StaminaComponent>()) {
@@ -206,8 +212,15 @@ void handle_action_events(Engine::Core::World& world,
               world.try_get<Engine::Core::CommanderComponent>(entity.get_id());
           commander != nullptr && commander->fpv_controlled &&
           !is_rts_attack_action(action_id)) {
-        Engine::Core::EventManager::instance().publish(
-            Engine::Core::AudioCueEvent(Game::Audio::Cue::k_combat_melee_swing));
+        if (auto const* unit = entity.get_component<Engine::Core::UnitComponent>();
+            unit != nullptr && unit->owner_id > 0) {
+          Engine::Core::EventManager::instance().publish(
+              Engine::Core::AudioCueEvent::for_owner(
+                  unit->owner_id, Game::Audio::Cue::k_combat_melee_swing));
+        } else {
+          Engine::Core::EventManager::instance().publish(
+              Engine::Core::AudioCueEvent(Game::Audio::Cue::k_combat_melee_swing));
+        }
       }
     }
     if (event.type == contact_event &&

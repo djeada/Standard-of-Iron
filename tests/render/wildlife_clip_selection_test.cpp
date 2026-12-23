@@ -3,26 +3,30 @@
 #include <gtest/gtest.h>
 
 #include "game/wildlife/wildlife_species.h"
-#include "render/entity/wildlife/sheep_renderer.h"
 #include "render/entity/wildlife/sheep_slapstick.h"
 #include "render/entity/wildlife/wildlife_draw_state.h"
-#include "render/entity/wildlife/wolf_renderer.h"
+#include "render/entity/wildlife/wildlife_renderer.h"
 
 namespace {
 
 using Render::Creature::AnimationStateId;
 using Render::GL::Wildlife::DrawState;
+using Render::GL::Wildlife::GaitThresholds;
 using Render::GL::Wildlife::GaitTier;
-using Render::GL::Wildlife::resolve_sheep_clip;
-using Render::GL::Wildlife::resolve_wolf_clip;
+using Render::GL::Wildlife::resolve_wildlife_clip;
+
+constexpr auto k_sheep = Render::Creature::Pipeline::CreatureKind::Sheep;
+constexpr auto k_wolf = Render::Creature::Pipeline::CreatureKind::Wolf;
+constexpr auto k_monkey = Render::Creature::Pipeline::CreatureKind::Monkey;
 
 TEST(WildlifeClipSelection, ABitingWolfThatIsStillRunningKeepsRunning) {
   DrawState state;
   state.behavior = Game::Wildlife::Behavior::Stalk;
   state.bite_progress = 0.2F;
 
-  EXPECT_EQ(resolve_wolf_clip(state, GaitTier::Run), AnimationStateId::Run);
-  EXPECT_EQ(resolve_wolf_clip(state, GaitTier::Stand), AnimationStateId::AttackMelee);
+  EXPECT_EQ(resolve_wildlife_clip(k_wolf, state, GaitTier::Run), AnimationStateId::Run);
+  EXPECT_EQ(resolve_wildlife_clip(k_wolf, state, GaitTier::Stand),
+            AnimationStateId::AttackMelee);
 }
 
 TEST(WildlifeClipSelection, AStartledSheepThatIsBoltingKeepsRunning) {
@@ -31,9 +35,11 @@ TEST(WildlifeClipSelection, AStartledSheepThatIsBoltingKeepsRunning) {
   state.alert = true;
   state.flinch_progress = 0.3F;
 
-  EXPECT_EQ(resolve_sheep_clip(state, GaitTier::Run, false), AnimationStateId::Run);
-  EXPECT_EQ(resolve_sheep_clip(state, GaitTier::Walk, false), AnimationStateId::Walk);
-  EXPECT_EQ(resolve_sheep_clip(state, GaitTier::Stand, false),
+  EXPECT_EQ(resolve_wildlife_clip(k_sheep, state, GaitTier::Run),
+            AnimationStateId::Run);
+  EXPECT_EQ(resolve_wildlife_clip(k_sheep, state, GaitTier::Walk),
+            AnimationStateId::Walk);
+  EXPECT_EQ(resolve_wildlife_clip(k_sheep, state, GaitTier::Stand),
             AnimationStateId::WildlifeStartle);
 }
 
@@ -41,31 +47,35 @@ TEST(WildlifeClipSelection, DeathOutranksEverySpeed) {
   DrawState wolf;
   wolf.bite_progress = 0.5F;
   wolf.death_progress = 0.1F;
-  EXPECT_EQ(resolve_wolf_clip(wolf, GaitTier::Run), AnimationStateId::Die);
+  EXPECT_EQ(resolve_wildlife_clip(k_wolf, wolf, GaitTier::Run), AnimationStateId::Die);
   wolf.dead = true;
-  EXPECT_EQ(resolve_wolf_clip(wolf, GaitTier::Run), AnimationStateId::Dead);
+  EXPECT_EQ(resolve_wildlife_clip(k_wolf, wolf, GaitTier::Run), AnimationStateId::Dead);
 
   DrawState sheep;
   sheep.flinch_progress = 0.5F;
   sheep.death_progress = 0.1F;
-  EXPECT_EQ(resolve_sheep_clip(sheep, GaitTier::Run, false), AnimationStateId::Die);
+  EXPECT_EQ(resolve_wildlife_clip(k_sheep, sheep, GaitTier::Run),
+            AnimationStateId::Die);
   sheep.dead = true;
-  EXPECT_EQ(resolve_sheep_clip(sheep, GaitTier::Run, false), AnimationStateId::Dead);
+  EXPECT_EQ(resolve_wildlife_clip(k_sheep, sheep, GaitTier::Run),
+            AnimationStateId::Dead);
 }
 
 TEST(WildlifeClipSelection, WolfReactsWithoutInterruptingACommittedBite) {
   DrawState state;
   state.flinch_progress = 0.1F;
-  EXPECT_EQ(resolve_wolf_clip(state, GaitTier::Stand),
+  EXPECT_EQ(resolve_wildlife_clip(k_wolf, state, GaitTier::Stand),
             AnimationStateId::WildlifeStartle);
   state.bite_progress = 0.2F;
-  EXPECT_EQ(resolve_wolf_clip(state, GaitTier::Stand), AnimationStateId::AttackMelee);
+  EXPECT_EQ(resolve_wildlife_clip(k_wolf, state, GaitTier::Stand),
+            AnimationStateId::AttackMelee);
 }
 
 TEST(WildlifeClipSelection, AGrazingSheepStillHoldsItsGrazePose) {
   DrawState state;
   state.grazing = true;
-  EXPECT_EQ(resolve_sheep_clip(state, GaitTier::Stand, true), AnimationStateId::Hold);
+  EXPECT_EQ(resolve_wildlife_clip(k_sheep, state, GaitTier::Stand),
+            AnimationStateId::Hold);
 }
 
 TEST(WildlifeLocomotion, FeetTrackDistanceDuringAccelerationAndStop) {
@@ -109,20 +119,62 @@ TEST(WildlifeLocomotion, AStoppedWolfShowsItsBiteWindupImmediately) {
   state.time = 0.2F;
   state.bite_progress = 0.01F;
   float const speed = gait_speed(state);
-  auto const tier = resolve_gait_tier(state, speed / 4.6F, 0.02F, 0.55F);
+  auto const tier = resolve_gait_tier(state, speed / 4.6F, GaitThresholds{});
   EXPECT_EQ(tier, GaitTier::Stand);
-  EXPECT_EQ(resolve_wolf_clip(state, tier), AnimationStateId::AttackMelee);
+  EXPECT_EQ(resolve_wildlife_clip(k_wolf, state, tier), AnimationStateId::AttackMelee);
 }
 
-TEST(WildlifeClipSelection, DeathStartsAtItsOwnPhaseAfterAnInterruptedBite) {
-  using namespace Render::GL::Wildlife;
+TEST(WildlifeClipSelection, SettledAnimalsRestCallAndForage) {
+  using Game::Wildlife::Behavior;
   DrawState state;
-  state.seed = 0xA17004U;
-  (void)gait_speed(state);
-  EXPECT_FLOAT_EQ(action_phase(state, 0.20F), 0.20F);
-  state.time = 0.1F;
-  state.death_progress = 0.0F;
-  EXPECT_FLOAT_EQ(action_phase(state, state.death_progress), 0.0F);
+  state.behavior = Behavior::Rest;
+  for (auto const kind : {k_sheep, k_wolf, k_monkey}) {
+    EXPECT_EQ(resolve_wildlife_clip(kind, state, GaitTier::Stand),
+              AnimationStateId::WildlifeRest);
+    EXPECT_EQ(resolve_wildlife_clip(kind, state, GaitTier::Run), AnimationStateId::Run)
+        << "legs that are moving win over an order to lie down";
+  }
+  state.behavior = Behavior::Call;
+  EXPECT_EQ(resolve_wildlife_clip(k_wolf, state, GaitTier::Stand),
+            AnimationStateId::WildlifeCall);
+  EXPECT_EQ(resolve_wildlife_clip(k_monkey, state, GaitTier::Stand),
+            AnimationStateId::WildlifeCall);
+  state.behavior = Behavior::Graze;
+  state.grazing = true;
+  EXPECT_EQ(resolve_wildlife_clip(k_monkey, state, GaitTier::Stand),
+            AnimationStateId::Hold);
+}
+
+TEST(WildlifeClipSelection, AMonkeyBoundsWhereASheepTrots) {
+  DrawState const state;
+  EXPECT_EQ(resolve_wildlife_clip(k_sheep, state, GaitTier::Trot),
+            AnimationStateId::WildlifeTrot);
+  EXPECT_EQ(resolve_wildlife_clip(k_monkey, state, GaitTier::Trot),
+            AnimationStateId::Run);
+}
+
+TEST(WildlifeLocomotion, ARunningAnimalLeansIntoItsTurn) {
+  using namespace Render::GL::Wildlife;
+  auto const lean_after =
+      [](std::uint32_t seed, float degrees_per_second, float speed) {
+        DrawState state;
+        state.seed = seed;
+        float lean = 0.0F;
+        for (int frame = 0; frame < 60; ++frame) {
+          state.time = static_cast<float>(frame) / 60.0F;
+          state.distance = speed * state.time;
+          state.heading = degrees_per_second * state.time;
+          (void)gait_speed(state);
+          lean = turn_lean(state);
+        }
+        return lean;
+      };
+  float const left = lean_after(0xA17010U, 90.0F, 4.0F);
+  float const right = lean_after(0xA17011U, -90.0F, 4.0F);
+  EXPECT_GT(std::abs(left), 3.0F);
+  EXPECT_NEAR(left, -right, 0.01F);
+  EXPECT_LT(std::abs(lean_after(0xA17012U, 90.0F, 0.0F)), 0.01F)
+      << "nothing to balance against when it pivots on the spot";
 }
 
 TEST(WildlifeClipSelection, FlinchIsFullyVisibleBeforeItsPeak) {

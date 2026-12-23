@@ -123,33 +123,50 @@ auto smooth_limb_mesh(float tail_radius,
 }
 
 auto make_tunic_body(unsigned int radial,
-                     unsigned int subdivisions) -> std::unique_ptr<Render::GL::Mesh> {
+                     unsigned int subdivisions,
+                     bool feminine = false) -> std::unique_ptr<Render::GL::Mesh> {
   float constexpr height = HP::NECK_BASE_Y - HP::WAIST_Y;
-  auto shell = Render::GL::make_garment_shell(
-      {
-          {-0.025F, 0.150F, 0.092F},
-          {height * 0.18F, 0.134F, 0.083F},
-          {height * 0.43F, 0.148F, 0.093F, 0.004F},
-          {height * 0.67F, 0.173F, 0.104F, 0.006F},
-          {height * 0.81F, 0.181F, 0.091F},
-          {height * 0.89F, 0.148F, 0.073F},
-          {height, HP::NECK_RADIUS, HP::NECK_RADIUS * 0.93F},
-      },
-      radial,
-      subdivisions,
-      true,
-      0,
-      Render::GL::GarmentDetail::Tunic);
+  // Continue the shoulder line out to the sleeve heads. The garment and
+  // its belt use the same falloff from chest to pelvis during a bend.
+  using Profile = std::initializer_list<Render::GL::GarmentSection>;
+  Profile const dress{{-0.015F, 0.167F, 0.103F},
+                      {0.105F, 0.132F, 0.084F},
+                      {0.166F, 0.134F, 0.087F, 0.002F, 0.003F},
+                      {0.272F, 0.145F, 0.097F, 0.007F, 0.005F},
+                      {0.327F, 0.155F, 0.106F, 0.011F, 0.005F},
+                      {0.388F, 0.162F, 0.098F, 0.007F, 0.004F},
+                      {0.419F, 0.187F, 0.091F, 0.004F, 0.003F},
+                      {0.442F, 0.193F, 0.084F, 0.003F, 0.002F},
+                      {0.462F, 0.169F, 0.076F, 0.002F},
+                      {0.482F, 0.105F, 0.064F},
+                      {0.504F, 0.057F, 0.053F}};
+  Profile const tunic{
+      {-0.015F, 0.174F, 0.104F},
+      {0.105F, 0.158F, 0.098F},
+      {0.166F, 0.161F, 0.101F, 0.002F, 0.004F},
+      {0.28F, 0.184F, 0.106F, 0.008F, 0.006F},
+      {0.352F, 0.197F, 0.118F, 0.008F, 0.005F},
+      {0.397F, 0.210F, 0.111F, 0.006F, 0.004F},
+      {0.457F, 0.269F, 0.105F, 0.005F, 0.004F},
+      {0.487F, 0.265F, 0.096F, 0.004F, 0.003F},
+      {0.516F, 0.182F, 0.077F, 0.002F},
+      {height - 0.007F, HP::NECK_RADIUS * 1.76F, HP::NECK_RADIUS * 1.58F}};
+  auto shell = Render::GL::make_garment_shell(feminine ? dress : tunic,
+                                              radial,
+                                              subdivisions,
+                                              true,
+                                              8,
+                                              Render::GL::GarmentDetail::Tunic);
   auto vertices = shell->get_vertices();
+  auto const& bind = humanoid_bind_palette()[bone(HumanoidBone::Spine)];
   for (auto& vertex : vertices) {
-    float const h = vertex.position[1] / height;
-    float const pelvis = std::clamp(1.0F - h / 0.32F, 0.0F, 1.0F);
-    float const chest = std::clamp((h - 0.20F) / 0.40F, 0.0F, 1.0F);
-    vertex.bone_indices = {bone(HumanoidBone::Pelvis),
-                           bone(HumanoidBone::Spine),
-                           bone(HumanoidBone::Chest),
-                           0};
-    vertex.bone_weights = {pelvis, 1.0F - pelvis - chest, chest, 0.0F};
+    auto const& p = vertex.position;
+    float const y = bind.mapVector({p[0], p[1], p[2]}).y();
+    float const t =
+        std::clamp((y - k_tunic_waist) / (k_tunic_chest - k_tunic_waist), 0.0F, 1.0F);
+    float const chest = t * t * (3.0F - 2.0F * t);
+    vertex.bone_indices = {bone(HumanoidBone::Pelvis), bone(HumanoidBone::Chest), 0, 0};
+    vertex.bone_weights = {1.0F - chest, chest, 0.0F, 0.0F};
   }
   return std::make_unique<Render::GL::Mesh>(vertices, shell->get_indices());
 }
@@ -210,65 +227,89 @@ void fit_shoes(std::span<Creature::PrimitiveInstance> parts) {
   }
 }
 
-auto tunic_hem_mesh() -> Render::GL::Mesh* {
-  static auto mesh = []() {
-    // Both thighs already slope forward in the bind pose. Centre the
-    // opening over them before applying any per-frame skinning.
-    auto shell = Render::GL::make_garment_shell(
-        {
-            {-0.245F, 0.264F, 0.184F, 0.069F, 0.014F},
-            {-0.13F, 0.241F, 0.164F, 0.035F, 0.009F},
-            {-0.05F, 0.221F, 0.144F, 0.011F, 0.003F},
-            {0.02F, 0.171F, 0.104F},
-            {0.12F, 0.108F, 0.055F},
-        },
-        32,
-        6,
-        false,
-        8,
-        Render::GL::GarmentDetail::Hem);
-    auto vertices = shell->get_vertices();
-    for (auto& vertex : vertices) {
-      float const y = vertex.position[1];
-      // The waist stays on the pelvis. Follow the outside of each thigh
-      // through a step and leave the middle loose between the two legs.
-      float t = std::clamp((0.017F - y) / 0.085F, 0.0F, 1.0F);
-      t = t * t * (3.0F - 2.0F * t);
-      float const side = std::clamp(
-          vertex.position[0] / (HP::HIP_LATERAL_OFFSET * 0.90F), -1.0F, 1.0F);
-      float const legs = t * (0.53F + 0.46F * std::abs(side));
-      float const right = 0.5F + 0.5F * side;
-      float const spine = std::clamp(y / 0.12F, 0.0F, 1.0F) * 0.65F;
-      vertex.bone_indices = {static_cast<std::uint8_t>(HumanoidBone::Pelvis),
-                             static_cast<std::uint8_t>(HumanoidBone::Spine),
-                             static_cast<std::uint8_t>(HumanoidBone::HipL),
-                             static_cast<std::uint8_t>(HumanoidBone::HipR)};
-      vertex.bone_weights = {
-          1.0F - legs - spine, spine, legs * (1.0F - right), legs * right};
-    }
-    return std::make_unique<Render::GL::Mesh>(vertices, shell->get_indices());
-  }();
-  return mesh.get();
+auto build_tunic_hem_mesh(bool feminine,
+                          bool minimal) -> std::unique_ptr<Render::GL::Mesh> {
+  // A single pleated panel from the cinched waist down to the knees.
+  // The bind thighs slope forward, with the knees in front of the pelvis.
+  auto shell = Render::GL::make_garment_shell(
+      {
+          {feminine ? -0.570F : -0.334F,
+           feminine ? 0.312F : 0.277F,
+           0.183F,
+           feminine ? 0.146F : 0.098F,
+           0.023F},
+          {feminine ? -0.360F : -0.242F,
+           feminine ? 0.284F : 0.264F,
+           0.179F,
+           feminine ? 0.105F : 0.069F,
+           0.018F},
+          {-0.132F,
+           feminine ? 0.223F : 0.245F,
+           feminine ? 0.156F : 0.170F,
+           0.037F,
+           0.012F},
+          {-0.040F,
+           feminine ? 0.202F : 0.227F,
+           feminine ? 0.140F : 0.155F,
+           0.009F,
+           0.004F},
+          {0.035F,
+           feminine ? 0.170F : 0.187F,
+           feminine ? 0.115F : 0.127F,
+           0.0F,
+           0.005F},
+          {0.100F, feminine ? 0.134F : 0.160F, feminine ? 0.085F : 0.099F},
+          {0.124F, feminine ? 0.131F : 0.157F, feminine ? 0.083F : 0.097F},
+      },
+      minimal ? 16U : 48U,
+      minimal ? 1U : 3U,
+      false,
+      minimal ? 4U : 12U,
+      Render::GL::GarmentDetail::Hem);
+  auto vertices = shell->get_vertices();
+  for (auto& vertex : vertices) {
+    float const y = vertex.position[1];
+    // Hold the waist in place. Blend the left and right sides across the
+    // middle to let the fabric span a stride instead of splitting it.
+    float const t = std::clamp((0.026F - y) / 0.103F, 0.0F, 1.0F);
+    float const side = std::clamp(vertex.position[0] / 0.104F, -1.0F, 1.0F);
+    float const right = 0.5F + 0.25F * side * (3.0F - side * side);
+    float const legs = t * t * (3.0F - 2.0F * t) * (0.75F + 0.245F * side * side);
+    vertex.bone_indices = {bone(HumanoidBone::Pelvis),
+                           bone(HumanoidBone::HipL),
+                           bone(HumanoidBone::HipR),
+                           0};
+    vertex.bone_weights = {1.0F - legs, legs * (1.0F - right), legs * right, 0.0F};
+  }
+  return std::make_unique<Render::GL::Mesh>(vertices, shell->get_indices());
 }
 
-void fit_tunic_hem(Creature::PrimitiveInstance& part) {
+void fit_tunic_hem(Creature::PrimitiveInstance& part, bool feminine = false) {
+  static const auto full = build_tunic_hem_mesh(false, false);
+  static const auto coarse = build_tunic_hem_mesh(false, true);
+  static const auto full_dress = build_tunic_hem_mesh(true, false);
+  static const auto coarse_dress = build_tunic_hem_mesh(true, true);
+  bool const minimal = part.lod_mask == Creature::k_lod_minimal;
   part.shape = Creature::PrimitiveShape::Mesh;
   part.params.head_offset = QVector3D();
   part.params.half_extents = QVector3D(1.0F, 1.0F, 1.0F);
-  part.custom_mesh = tunic_hem_mesh();
+  part.custom_mesh = feminine ? (minimal ? coarse_dress.get() : full_dress.get())
+                              : (minimal ? coarse.get() : full.get());
+  part.color_role = Cloth;
   part.mesh_skinning = Creature::MeshSkinning::Authored;
 }
 
-auto face_primitive(Render::GL::Mesh* mesh) -> Creature::PrimitiveInstance {
+auto face_primitive(Render::GL::Mesh* mesh,
+                    bool minimal = false) -> Creature::PrimitiveInstance {
   Creature::PrimitiveInstance p{};
-  p.debug_name = "humanoid_full_face";
+  p.debug_name = minimal ? "humanoid_minimal_face" : "humanoid_full_face";
   p.shape = Creature::PrimitiveShape::Mesh;
   p.params.anchor_bone = bone(HumanoidBone::Head);
   p.params.half_extents = QVector3D(1.0F, 1.0F, 1.0F);
   p.custom_mesh = mesh;
   p.mesh_skinning = Creature::MeshSkinning::Authored;
   p.color_role = Skin;
-  p.lod_mask = Creature::k_lod_full;
+  p.lod_mask = minimal ? Creature::k_lod_minimal : Creature::k_lod_full;
   return p;
 }
 
@@ -278,16 +319,11 @@ struct SmoothBodyParts {
 
   SmoothBodyParts() {
     std::copy(k_full_parts.begin(), k_full_parts.end(), parts.begin());
-    meshes.push_back(make_tunic_body(28, 3));
+    meshes.push_back(make_tunic_body(32, 3));
     parts.front().custom_mesh = meshes.back().get();
     fit_shoes<16>(parts);
     fit_humanoid_grips(parts, false);
-    constexpr auto cranium = make_full_cranium();
-    constexpr auto jaw = make_full_jaw();
-    meshes.push_back(build_humanoid_face_mesh(cranium.params.head_offset,
-                                              cranium.params.half_extents * 2.0F,
-                                              jaw.params.head_offset,
-                                              jaw.params.half_extents * 2.0F));
+    meshes.push_back(build_humanoid_face_mesh());
     parts.back() = face_primitive(meshes.back().get());
     struct HeadShellPart {
       std::string_view name;
@@ -295,9 +331,7 @@ struct SmoothBodyParts {
     };
     for (auto const& shell :
          {HeadShellPart{"humanoid_full_cranium", HumanoidHeadShell::Cranium},
-          HeadShellPart{"humanoid_full_jaw", HumanoidHeadShell::Jaw},
-          HeadShellPart{"humanoid_full_brow", HumanoidHeadShell::Brow},
-          HeadShellPart{"humanoid_full_nose", HumanoidHeadShell::Nose}}) {
+          HeadShellPart{"humanoid_full_jaw", HumanoidHeadShell::Jaw}}) {
       for (auto& part : parts) {
         if (std::string_view(part.debug_name) == shell.name) {
           meshes.push_back(build_humanoid_head_shell_mesh(shell.shell));
@@ -371,10 +405,14 @@ struct SmoothBodyParts {
 };
 
 auto smooth_minimal_parts() {
-  auto parts = k_minimal_parts;
+  std::array<Creature::PrimitiveInstance, k_minimal_parts.size() + 1> parts{};
+  std::copy(k_minimal_parts.begin(), k_minimal_parts.end(), parts.begin());
+  static const auto face = build_humanoid_face_mesh(HumanoidHeadStyle::Man, true);
+  parts.back() = face_primitive(face.get(), true);
   static const auto tunic = make_tunic_body(12, 1);
   parts.front().custom_mesh = tunic.get();
   fit_shoes<8>(parts);
+  static const auto head = build_humanoid_head_shell_mesh(HumanoidHeadShell::Minimal);
 
   constexpr int k_radial_segments = 12;
   constexpr int k_latitude_segments = 8;
@@ -384,9 +422,15 @@ auto smooth_minimal_parts() {
       continue;
     }
     switch (part.shape) {
+    case Creature::PrimitiveShape::Sphere:
+      // Fill the outside of the bend even when the limbs use one segment.
+      part.custom_mesh = Render::GL::get_unit_sphere(5, 8);
+      break;
     case Creature::PrimitiveShape::OrientedSphere:
       part.custom_mesh =
-          Render::GL::get_unit_sphere(k_latitude_segments, k_radial_segments);
+          std::string_view(part.debug_name) == "humanoid_full_cranium"
+              ? head.get()
+              : Render::GL::get_unit_sphere(k_latitude_segments, k_radial_segments);
       break;
     case Creature::PrimitiveShape::Cylinder:
     case Creature::PrimitiveShape::OrientedCylinder:
@@ -436,6 +480,7 @@ struct BodyVariantSpec {
   std::string species_name;
   std::unique_ptr<Render::GL::Mesh> full_beard;
   std::unique_ptr<Render::GL::Mesh> minimal_beard;
+  std::vector<std::unique_ptr<Render::GL::Mesh>> owned_meshes;
   std::vector<Creature::PrimitiveInstance> full_parts;
   std::vector<Creature::PrimitiveInstance> minimal_parts;
   Creature::CreatureSpec spec;
@@ -489,6 +534,131 @@ auto build_body_variant_spec(HumanoidBodyVariant variant)
         }
       }
     }
+  }
+  if (variant == HumanoidBodyVariant::Woman) {
+    out->owned_meshes.push_back(make_tunic_body(32, 3, true));
+    auto* const full_tunic = out->owned_meshes.back().get();
+    out->owned_meshes.push_back(make_tunic_body(12, 1, true));
+    auto* const minimal_tunic = out->owned_meshes.back().get();
+    out->owned_meshes.push_back(build_humanoid_face_mesh(HumanoidHeadStyle::Woman));
+    auto* const woman_face = out->owned_meshes.back().get();
+    out->owned_meshes.push_back(
+        build_humanoid_face_mesh(HumanoidHeadStyle::Woman, true));
+    auto* const woman_minimal_face = out->owned_meshes.back().get();
+    out->owned_meshes.push_back(build_humanoid_head_shell_mesh(
+        HumanoidHeadShell::Cranium, HumanoidHeadStyle::Woman));
+    auto* const woman_cranium = out->owned_meshes.back().get();
+    out->owned_meshes.push_back(build_humanoid_head_shell_mesh(
+        HumanoidHeadShell::Jaw, HumanoidHeadStyle::Woman));
+    auto* const woman_jaw = out->owned_meshes.back().get();
+    out->owned_meshes.push_back(build_humanoid_head_shell_mesh(
+        HumanoidHeadShell::Minimal, HumanoidHeadStyle::Woman));
+    auto* const woman_minimal_head = out->owned_meshes.back().get();
+
+    // Keep the shared animation and hand targets. Each sleeve starts at
+    // the inset shoulder and blends onto the existing arm at the elbow.
+    constexpr float cap_scale = 0.76F;
+    constexpr float sleeve_top = HP::UPPER_ARM_R * 1.28F * cap_scale;
+    constexpr float sleeve_end = HP::UPPER_ARM_R * 0.90F * 0.83F;
+    // Two end rings keep the sleeve straight as the arm lifts. The woven
+    // cuff shares its UVs so it cannot lift off the cloth in a wide gesture.
+    static const auto sleeve = [] {
+      constexpr float end = sleeve_end / sleeve_top;
+      auto const tube =
+          Render::GL::make_garment_shell({{-0.5F, 1.0F, 1.0F}, {0.5F, end, end}},
+                                         18,
+                                         1,
+                                         true,
+                                         0,
+                                         Render::GL::GarmentDetail::Hem);
+      auto vertices = tube->get_vertices();
+      for (auto& vertex : vertices) {
+        vertex.tex_coord[1] = 1.0F - vertex.tex_coord[1];
+      }
+      return std::make_unique<Render::GL::Mesh>(vertices, tube->get_indices());
+    }();
+    auto shoulder_offset = [](bool left) {
+      return QVector3D(left ? 0.061F : -0.061F, -0.035F, 0.0F);
+    };
+    auto apply_woman_parts = [&](std::vector<Creature::PrimitiveInstance>& parts,
+                                 bool minimal) {
+      std::erase_if(parts, [](auto const& part) {
+        return part.debug_name == "humanoid_full_upper_arm_l_bot" ||
+               part.debug_name == "humanoid_full_upper_arm_r_bot" ||
+               part.debug_name.starts_with("humanoid_sleeve_trim_");
+      });
+      for (auto& part : parts) {
+        std::string_view const name(part.debug_name);
+        if (name == "humanoid_full_chest") {
+          part.custom_mesh = minimal ? minimal_tunic : full_tunic;
+        } else if (name == "humanoid_full_pelvis_block") {
+          fit_tunic_hem(part, true);
+        } else if (name == "humanoid_full_neck") {
+          auto const wn = make_woman_neck();
+          part.params = wn.params;
+          if (minimal) {
+            part.custom_mesh = Render::GL::get_unit_tapered_cylinder(
+                1.0F, part.params.tail_radius / part.params.radius, 12);
+          }
+        } else if (name == "humanoid_full_cranium") {
+          part.params = make_woman_cranium().params;
+          part.custom_mesh = minimal ? woman_minimal_head : woman_cranium;
+        } else if (name == "humanoid_full_jaw") {
+          part.params = make_woman_jaw().params;
+          part.custom_mesh = woman_jaw;
+        } else if (name == "humanoid_full_ear_l") {
+          part.params = make_woman_ear(true).params;
+        } else if (name == "humanoid_full_ear_r") {
+          part.params = make_woman_ear(false).params;
+        } else if (name == "humanoid_full_face") {
+          part.custom_mesh = woman_face;
+        } else if (name == "humanoid_minimal_face") {
+          part.custom_mesh = woman_minimal_face;
+        } else if (name.find("deltoid") != std::string_view::npos) {
+          part.params.head_offset =
+              shoulder_offset(part.params.anchor_bone == bone(HumanoidBone::ShoulderL));
+          part.params.half_extents *= cap_scale;
+        } else if (name.find("upper_arm") != std::string_view::npos) {
+          bool const left = part.params.anchor_bone == bone(HumanoidBone::UpperArmL);
+          part.params.tail_bone = part.params.anchor_bone;
+          part.params.anchor_bone =
+              bone(left ? HumanoidBone::ShoulderL : HumanoidBone::ShoulderR);
+          part.params.head_offset = shoulder_offset(left);
+          part.params.tail_offset = QVector3D(0.0F, HP::UPPER_ARM_LEN, 0.0F);
+          part.params.radius = sleeve_top;
+          part.params.tail_radius = sleeve_end;
+          part.span_skinning = Creature::SpanSkinning::LinearBlend;
+          part.custom_mesh = sleeve.get();
+        } else if (name.find("forearm") != std::string_view::npos ||
+                   name.find("elbow") != std::string_view::npos ||
+                   name.find("wrist_wrap") != std::string_view::npos) {
+          part.params.radius *= 0.83F;
+          part.params.tail_radius *= 0.83F;
+        } else if (name.find("hand") != std::string_view::npos) {
+          part.params.half_extents *= 0.84F;
+        } else if (name.find("thigh") != std::string_view::npos) {
+          part.params.radius *= 0.88F;
+          part.params.tail_radius *= 0.88F;
+        } else if (name.find("knee") != std::string_view::npos ||
+                   name.find("calf") != std::string_view::npos ||
+                   name.find("ankle") != std::string_view::npos) {
+          part.params.radius *= 0.86F;
+          part.params.tail_radius *= 0.86F;
+        }
+        if (part.params.anchor_bone == bone(HumanoidBone::Head)) {
+          part.params.head_offset =
+              part.params.head_offset * k_woman_head_scale + k_woman_head_offset;
+          part.params.half_extents *= k_woman_head_scale;
+        }
+        if (minimal && part.shape == Creature::PrimitiveShape::TaperedCylinder &&
+            part.params.radius > 0.0F && part.params.tail_radius > 0.0F) {
+          part.custom_mesh = Render::GL::get_unit_tapered_cylinder(
+              1.0F, part.params.tail_radius / part.params.radius, 12);
+        }
+      }
+    };
+    apply_woman_parts(out->full_parts, false);
+    apply_woman_parts(out->minimal_parts, true);
   }
   if (out->full_beard != nullptr) {
     out->full_parts.push_back(

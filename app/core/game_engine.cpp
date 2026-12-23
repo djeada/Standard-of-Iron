@@ -1868,6 +1868,11 @@ void GameEngine::apply_mission_setup() {
     emit selected_player_id_changed();
   }
   if (effects->center_camera_on_local_forces) {
+    // A new battle needs the map limits and terrain following before the view is
+    // framed, or a hilltop army sits off-screen until the first camera input.
+    if (m_camera_controller) {
+      m_camera_controller->sync_map_bounds();
+    }
     m_skirmish_runtime->center_camera_on_local_forces(
         {m_world, m_camera, m_runtime.local_owner_id});
   }

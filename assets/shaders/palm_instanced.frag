@@ -2,6 +2,7 @@
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
 #include "frame_data.glsl"
+#include "lens_line.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
 #include "visibility_mask.glsl"
@@ -15,6 +16,7 @@ in float v_frond_reach;
 in float v_leaf_seed;
 in float v_bark_seed;
 in float v_corruption;
+flat in float v_lens_inside;
 
 uniform vec3 u_camera_pos;
 
@@ -32,7 +34,7 @@ void main() {
   if (soi_depth_only_pass()) {
     return;
   }
-  if (soi_near_camera_keep(v_world_pos, u_camera_pos, gl_FragCoord.xy) < 0.5) {
+  if (soi_lens_hides(v_world_pos) || soi_dithered_away(1.0 - v_lens_inside)) {
     discard;
   }
 
@@ -61,10 +63,10 @@ void main() {
   leaflet_gap *= mid_detail;
   float midrib = (1.0 - smoothstep(0.0, 0.16, across)) * fine_detail;
 
-  vec3 frond_dark = vec3(0.031, 0.105, 0.043);
-  vec3 frond_mid = vec3(0.068, 0.268, 0.084);
+  vec3 frond_dark = vec3(0.057, 0.121, 0.049);
+  vec3 frond_mid = vec3(0.123, 0.259, 0.084);
   vec3 frond_light = vec3(0.197, 0.420, 0.107);
-  vec3 frond_sun = vec3(0.402, 0.539, 0.134);
+  vec3 frond_sun = vec3(0.460, 0.552, 0.178);
   vec3 frond_rib = vec3(0.453, 0.464, 0.161);
 
   vec3 leaf_color = mix(frond_mid, frond_light, frond_hue * 0.45 + along * 0.25);
@@ -73,6 +75,7 @@ void main() {
   leaf_color = mix(leaf_color, frond_dark, leaflet_gap * 0.23);
   leaf_color = mix(leaf_color, frond_dark, (1.0 - along) * 0.35);
   leaf_color = mix(leaf_color, frond_rib, midrib * 0.45);
+  leaf_color = soi_leaf_pigment(leaf_color, 0.60 * along + 0.40 * frond_hue);
   float tip_burn =
       smoothstep(0.82, 1.0, along) * smoothstep(0.55, 0.90, frond_hue) * 0.45;
   leaf_color = mix(leaf_color, vec3(0.46, 0.40, 0.20), tip_burn);
@@ -90,9 +93,9 @@ void main() {
   float scars = smoothstep(0.55, 0.92, max(scar_a, scar_b)) * mid_detail;
   float bark_noise =
       soi_hash_15a407(vec2(bark_u * 4.0 + v_bark_seed * 9.0, v_local_pos.y * 22.0));
-  vec3 bark_dark = vec3(0.158, 0.086, 0.041);
+  vec3 bark_dark = vec3(0.192, 0.113, 0.062);
   vec3 bark_mid = vec3(0.332, 0.192, 0.092);
-  vec3 bark_color = mix(bark_mid, bark_dark, scars * 0.70);
+  vec3 bark_color = mix(bark_mid, bark_dark, scars * 0.55);
   bark_color *= 0.86 + bark_noise * 0.24;
   bark_color = mix(bark_color, vec3(0.40, 0.235, 0.128), v_bark_seed * 0.35);
   bark_color *= mix(0.78, 1.0, smoothstep(0.0, 0.10, v_local_pos.y));
@@ -131,7 +134,7 @@ void main() {
 
   float translucency = backlight * live * (0.30 + along * 0.45) *
                        (1.0 - leaflet_gap * 0.5) * (1.0 - 0.95 * v_corruption);
-  color += leaf_color * vec3(0.62, 0.72, 0.30) * translucency * sun;
+  color += leaf_color * soi_leaf_transmission(translucency) * sun;
 
   vec3 half_dir = normalize(l + view_dir);
   float waxy = pow(max(dot(geometric_normal, half_dir), 0.0), 24.0) * live * 0.10;

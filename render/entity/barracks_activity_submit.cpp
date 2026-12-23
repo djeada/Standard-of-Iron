@@ -336,7 +336,7 @@ void submit_barracks_activity(const DrawContext& ctx,
 
   auto* activity = ctx.home_activity;
   if (activity == nullptr || !activity->actors_allowed ||
-      activity->remaining_ambient_actors <= 0 || ctx.submission_visibility == nullptr) {
+      ctx.submission_visibility == nullptr) {
     return;
   }
   const float scale = ctx.model.column(0).toVector3D().length();
@@ -356,6 +356,13 @@ void submit_barracks_activity(const DrawContext& ctx,
   if (!civilian.valid()) {
     return;
   }
+  constexpr int k_garrison = k_recruits + 2;
+  const float visibility =
+      std::min(ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels),
+               activity->people.share(ctx.distance_sq, k_garrison));
+  if (visibility <= 0.0F) {
+    return;
+  }
   const bool distant = pixels >= 0.0F && pixels < 60.0F;
   const auto armed = civilian.armed != Render::Creature::k_invalid_archetype
                          ? civilian.armed
@@ -371,9 +378,6 @@ void submit_barracks_activity(const DrawContext& ctx,
   const QVector3D master_world = ctx.model.map(master_local);
 
   for (int index = 0; index < k_recruits; ++index) {
-    if (activity->remaining_ambient_actors <= 0) {
-      break;
-    }
     const std::uint32_t seed =
         ambient_hash(owner * 2246822519U + static_cast<std::uint32_t>(index) + 17U);
     const int row = index / k_columns;
@@ -400,10 +404,9 @@ void submit_barracks_activity(const DrawContext& ctx,
     const float yaw = yaw_of(ctx.model.map(local + forward) - world) + yaw_offset;
     add_actor(
         ctx, civilian, archetype, world, yaw, stance, owner, instance++, seed, distant);
-    --activity->remaining_ambient_actors;
   }
 
-  if (activity->remaining_ambient_actors > 0) {
+  {
     const std::uint32_t seed = ambient_hash(owner * 668265263U + 5U);
     Stance stance;
     float yaw = yaw_of(ctx.model.map(master_local - forward) - master_world);
@@ -433,12 +436,10 @@ void submit_barracks_activity(const DrawContext& ctx,
               instance++,
               seed,
               distant);
-    --activity->remaining_ambient_actors;
   }
-  submit_civilian_actors(
-      out, ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels));
+  submit_civilian_actors(out, visibility);
 
-  if (crew.valid() && activity->remaining_ambient_actors > 0) {
+  if (crew.valid()) {
     begin_civilian_actors();
     const std::uint32_t seed = ambient_hash(owner * 3266489917U + 9U);
     const QVector3D smith_local = grounds.smithy_centre + k_smith_offset;
@@ -457,9 +458,7 @@ void submit_barracks_activity(const DrawContext& ctx,
               instance++,
               seed,
               distant);
-    --activity->remaining_ambient_actors;
-    submit_civilian_actors(
-        out, ambient_visibility(ctx.distance_sq, k_far_metres, pixels, k_min_pixels));
+    submit_civilian_actors(out, visibility);
   }
 }
 

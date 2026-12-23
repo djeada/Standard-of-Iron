@@ -523,8 +523,7 @@ void submit_farm_activity(const DrawContext& ctx,
             visibility->is_visible_world(anchor.x(), anchor.z())) &&
            ctx.submission_visibility
                ->evaluate_sphere_with_margin(anchor, 1.2F, fog_mode, FogExtent::Anchor)
-               .accepted() &&
-           !ctx.submission_visibility->occludes_lens_gap(anchor);
+               .accepted();
   };
   for (int i = 0; i < count; ++i) {
     poses[static_cast<std::size_t>(i)] = sample(i, time);

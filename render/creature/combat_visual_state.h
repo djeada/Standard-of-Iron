@@ -35,7 +35,7 @@ struct CombatVisualRawInputs {
       Engine::Core::CombatAnimationState::Idle};
   float combat_phase_progress{0.0F};
   std::uint8_t attack_variant{0U};
-  std::uint32_t attack_target_id{0U};
+  std::uint64_t attack_target_id{0U};
   bool attack_target_alive{false};
   Engine::Core::CombatAttackFamily attack_family{
       Engine::Core::CombatAttackFamily::None};

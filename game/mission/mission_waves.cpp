@@ -532,6 +532,10 @@ auto build_pending_mission_waves(const MissionWaveBuildContext& ctx)
     pending.warning_seconds = std::max(0.0F, wave.warning_seconds);
     pending.authored_phase = wave.phase;
     pending.convoy_checkpoint = wave.convoy_checkpoint;
+    if (wave.camp.has_value()) {
+      pending.camp = to_world(*wave.camp);
+    }
+    pending.waits_for_horn = wave.waits_for_horn;
     pending.defense_reference_world_position = ctx.defense_reference_world_position;
     pending.clear_reward = wave.clear_reward;
     for (const auto& entry_point : wave.resolved_entry_points()) {

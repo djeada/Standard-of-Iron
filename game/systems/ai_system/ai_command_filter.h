@@ -32,6 +32,7 @@ private:
     float move_target_x;
     float move_target_y;
     float move_target_z;
+    bool disengage;
 
     float issued_time;
 
@@ -41,6 +42,7 @@ private:
                                      float x,
                                      float y,
                                      float z,
+                                     bool cmd_disengage,
                                      float current_time,
                                      float cooldown) const -> bool;
   };
@@ -54,6 +56,7 @@ private:
                                   float move_x,
                                   float move_y,
                                   float move_z,
+                                  bool disengage,
                                   float current_time) const -> bool;
 
   void record_command(const AICommand& cmd, float current_time);

@@ -11,6 +11,8 @@
 #include "../../core/ambient_session.h"
 #include "../../core/component_commander.h"
 #include "../../core/world.h"
+#include "../../units/combat_role.h"
+#include "../../units/spawn_type.h"
 #include "../../util/planar_math.h"
 #include "../combat_system/combat_random.h"
 #include "../combat_system/combat_utils.h"
@@ -107,6 +109,15 @@ struct EngagedFighter {
   float z{0.0F};
 };
 
+// Who walks up to the commander because he is near. A healer, a scholar or a
+// builder keeps to his work, and an engine goes where its crew is ordered.
+[[nodiscard]] auto closes_in_on_him(Game::Units::SpawnType type) -> bool {
+  auto const role = Game::Units::combat_role(type);
+  return role == Game::Units::CombatRole::Wildlife ||
+         (role == Game::Units::CombatRole::Fighter &&
+          !Game::Units::is_siege_engine_spawn(type));
+}
+
 } // namespace
 
 auto ideal_engage_distance(const Engine::Core::Entity& attacker,
@@ -163,6 +174,7 @@ void refresh_commander_engagement(Engine::Core::World* world,
   auto& owners = *Game::Session::services_for(*world).owners;
 
   std::vector<EngagedFighter> fighters;
+  std::vector<bool> waits_to_press;
   bool has_formation_opponent = false;
   for (auto [candidate_ref, unit_ref, transform_ref] :
        world->entity_view<Engine::Core::UnitComponent,
@@ -195,6 +207,7 @@ void refresh_commander_engagement(Engine::Core::World* world,
     slot.signed_angle_degrees = signed_angle_degrees(forward_x, forward_z, dx, dz);
     engagement->engagement_slots.push_back(slot);
     fighters.push_back({.x = transform->position.x, .z = transform->position.z});
+    waits_to_press.push_back(closes_in_on_him(unit_ref.spawn_type));
 
     if (!has_formation_opponent && FormationCombat::has_formation_slots(*candidate)) {
       has_formation_opponent = true;
@@ -247,7 +260,7 @@ void refresh_commander_engagement(Engine::Core::World* world,
   std::vector<float> scores(engagement->engagement_slots.size(), 0.0F);
   for (std::size_t i = 0; i < engagement->engagement_slots.size(); ++i) {
     auto const& slot = engagement->engagement_slots[i];
-    if (slot.obstructed) {
+    if (slot.obstructed || !waits_to_press[i]) {
       continue;
     }
     float score = slot.distance + (std::abs(slot.signed_angle_degrees) * 0.008F);
@@ -390,7 +403,8 @@ void tick_rpg_combat(Engine::Core::World* world,
       continue;
     }
 
-    if (FormationCombat::has_formation_slots(*enemy)) {
+    if (FormationCombat::has_formation_slots(*enemy) ||
+        !closes_in_on_him(enemy_unit->spawn_type)) {
       continue;
     }
 

@@ -13,8 +13,10 @@
 #include "game/core/ambient_session.h"
 #include "game/core/component_core.h"
 #include "game/core/component_economy.h"
+#include "game/core/component_gameplay.h"
 #include "game/core/component_structures.h"
 #include "game/core/world.h"
+#include "game/formation/army_formation_registry.h"
 #include "game/formation/army_formation_service.h"
 #include "game/render_bridge/picking_service.h"
 #include "game/systems/combat_system/target_rules.h"
@@ -313,23 +315,31 @@ auto wall_walk_hover(Engine::Core::World& world,
 
 namespace {
 
-// Several troops sent across the ground go as an army: in the shape they
-// already keep, or their nation's own if they keep none.
-auto army_order(Engine::Core::World& world,
-                const std::vector<Engine::Core::EntityID>& units,
-                const QVector3D& destination,
-                int owner_id,
-                Game::Systems::MoveOrderKind kind,
-                bool queue) -> std::optional<Game::Command::DeployFormation> {
-  bool const marches_on_the_ground =
-      std::ranges::all_of(units, [&](Engine::Core::EntityID id) {
-        const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
-        return unit != nullptr && Game::Units::is_troop_spawn(unit->spawn_type) &&
-               !world.has<Engine::Core::WallWalkerComponent>(id);
-      });
-  if (units.size() < 2U || !marches_on_the_ground ||
-      Game::Systems::WallWalk::wall_walk_order_at(
-          world, owner_id, destination.x(), destination.z())) {
+// Only an intact, already deployed army keeps its standing order. A subset
+// or a new selection must be able to move without forming a new army.
+auto standing_army_order(Engine::Core::World& world,
+                         const std::vector<Engine::Core::EntityID>& units,
+                         const QVector3D& destination,
+                         int owner_id,
+                         Game::Systems::MoveOrderKind kind,
+                         bool queue) -> std::optional<Game::Command::DeployFormation> {
+  if (units.size() < 2U) {
+    return std::nullopt;
+  }
+  const auto& registry = Game::Formation::ArmyFormationRegistry::for_world(world);
+  const auto* army = registry.find(registry.group_of(units.front()));
+  if (army == nullptr || army->members.size() != units.size()) {
+    return std::nullopt;
+  }
+  // Older saves can have a group from an ordinary right-click. Only the
+  // explicit Formation action also enables formation mode on the troops.
+  const bool deployed = std::ranges::all_of(units, [&](auto id) {
+    const auto* mode = world.try_get<Engine::Core::FormationModeComponent>(id);
+    return mode != nullptr && mode->active && registry.group_of(id) == army->id &&
+           !world.has<Engine::Core::WallWalkerComponent>(id);
+  });
+  if (!deployed || Game::Systems::WallWalk::wall_walk_order_at(
+                       world, owner_id, destination.x(), destination.z())) {
     return std::nullopt;
   }
   auto const order = Game::Formation::ArmyFormationService::standing_order(
@@ -338,16 +348,19 @@ auto army_order(Engine::Core::World& world,
   if (!plan.valid || plan.blocked_count >= static_cast<int>(units.size())) {
     return std::nullopt;
   }
-  return Game::Command::DeployFormation{.units = order.members,
-                                        .anchor = order.anchor,
-                                        .facing = order.facing,
-                                        .frontage = order.frontage,
-                                        .spacing = order.spacing,
-                                        .intent = order.intent,
-                                        .doctrine = order.doctrine,
-                                        .options = order.options,
-                                        .kind = kind,
-                                        .queue = queue};
+  return Game::Command::DeployFormation{
+      .units = order.members,
+      .anchor = order.anchor,
+      .facing = order.facing,
+      .frontage = order.frontage,
+      .spacing = order.spacing,
+      .intent = order.intent,
+      .doctrine = order.doctrine,
+      .options = order.options,
+      .kind = kind == Game::Systems::MoveOrderKind::PlayerMove
+                  ? Game::Systems::MoveOrderKind::FormationMove
+                  : kind,
+      .queue = queue};
 }
 
 } // namespace
@@ -415,7 +428,8 @@ auto submit_ground_move(Engine::Core::World& world,
     }
   }
 
-  if (auto order = army_order(world, orderable, destination, owner_id, kind, queue)) {
+  if (auto order =
+          standing_army_order(world, orderable, destination, owner_id, kind, queue)) {
     App::Core::OrderRequest request;
     request.kind = OrderKind::Move;
     request.payload = std::move(*order);
@@ -428,8 +442,13 @@ auto submit_ground_move(Engine::Core::World& world,
     return outcome;
   }
 
-  const auto plan =
-      Game::Systems::CommandService::plan_ground_move(world, orderable, destination);
+  // An attack-move still needs fighting room and a facing at the destination.
+  // These are one-time targets. Neither path registers an army.
+  const bool point_move = kind == Game::Systems::MoveOrderKind::PlayerMove;
+  const auto plan = point_move ? Game::Systems::CommandService::plan_direct_move(
+                                     world, orderable, destination)
+                               : Game::Systems::CommandService::plan_ground_move(
+                                     world, orderable, destination);
   if (!plan.matches_members(orderable)) {
     return App::Core::rejected_order_at(
         OrderKind::Move,
@@ -445,9 +464,10 @@ auto submit_ground_move(Engine::Core::World& world,
   Game::Command::Move move;
   move.units = orderable;
   move.targets = plan.target_positions();
-  move.facing_angles = plan.facing_angles();
+  if (!point_move) {
+    move.facing_angles = plan.facing_angles();
+  }
   move.kind = kind;
-  move.preserve_formation_mode = plan.preserve_formation_mode;
 
   bool const onto_wall = plan.wall_climbing > 0U;
   // A climb is planned from where the troops stand now, so it is never queued.
@@ -633,7 +653,7 @@ auto issue_move_or_attack_command(Engine::Core::World* world,
                             selected,
                             hit,
                             local_owner_id,
-                            Game::Systems::MoveOrderKind::FormationMove,
+                            Game::Systems::MoveOrderKind::PlayerMove,
                             queue);
 }
 

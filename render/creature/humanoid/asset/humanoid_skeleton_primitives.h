@@ -12,7 +12,7 @@ constexpr void set_bone_surface(Creature::PrimitiveInstance& p) noexcept {
 }
 
 constexpr auto make_skeleton_brow() noexcept -> Creature::PrimitiveInstance {
-  auto p = make_full_brow();
+  auto p = make_full_cranium();
   p.debug_name = "skeleton_brow";
   p.params.head_offset = QVector3D(0.0F, -0.27F, 1.34F) * HP::HEAD_RADIUS;
   p.params.half_extents = QVector3D(0.55F, 0.096F, 0.153F) * HP::HEAD_RADIUS;

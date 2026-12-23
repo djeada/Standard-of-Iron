@@ -86,6 +86,7 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
 
   float const wall_cy = wall_height * 0.5F * height_multiplier + 0.20F;
   float const wall_hy = wall_height * 0.5F * height_multiplier;
+  desc.set_material(k_building_material_limewash);
   desc.add_box(
       QVector3D(0.0F, wall_cy, -0.92F), QVector3D(0.88F, wall_hy, 0.10F), c.plaster);
   desc.add_box(
@@ -94,6 +95,7 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
       QVector3D(-0.92F, wall_cy, 0.0F), QVector3D(0.10F, wall_hy, 0.82F), c.plaster);
   desc.add_box(
       QVector3D(0.92F, wall_cy, 0.0F), QVector3D(0.10F, wall_hy, 0.82F), c.plaster);
+  desc.set_material(0);
 
   for (const float side : {-1.0F, 1.0F}) {
     desc.add_box(QVector3D(0.0F, 0.28F, side * 0.92F),
@@ -260,6 +262,51 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                              .half_size = QVector3D(0.04F, 0.335F, 0.0F)},
                    c.stone_light,
                    k_building_state_mask_intact);
+  }
+
+  {
+    // The back of the house looks onto the lane through two painted lights.
+    BuildingPartLabel const label(desc, "rear_lights");
+    constexpr float k_half_w = 0.12F;
+    constexpr float k_half_h = 0.15F;
+    constexpr float k_frame = 0.03F;
+    constexpr QVector3D k_dark{0.105F, 0.090F, 0.080F};
+    const float mid_y = 0.20F + (wall_height * 0.52F);
+    const auto piece = [&](float x,
+                           float y,
+                           float half_x,
+                           float half_y,
+                           float layer,
+                           const QVector3D& color) {
+      add_facade_box(desc,
+                     FacadeBox{.normal = FacadeNormal::MinusZ,
+                               .surface = -k_front_wall_face,
+                               .layer = layer,
+                               .thickness = 0.06F,
+                               .center = QVector3D(x, y, 0.0F),
+                               .half_size = QVector3D(half_x, half_y, 0.0F)},
+                     color,
+                     BuildingStateMask::Normal);
+    };
+    for (const float x : {-0.46F, 0.46F}) {
+      piece(x, mid_y, k_half_w, k_half_h, BuildingDepth::k_inlay, k_dark);
+      piece(x, mid_y, 0.012F, k_half_h, BuildingDepth::k_panel, c.wood_dark);
+      piece(x, mid_y, k_half_w, 0.012F, BuildingDepth::k_panel, c.wood_dark);
+      for (const float side : {-1.0F, 1.0F}) {
+        piece(x,
+              mid_y + (side * (k_half_h + (k_frame * 0.5F))),
+              k_half_w + k_frame,
+              k_frame * 0.5F,
+              BuildingDepth::k_trim,
+              BuildingPalette::k_teal);
+        piece(x + (side * (k_half_w + (k_frame * 0.5F))),
+              mid_y,
+              k_frame * 0.5F,
+              k_half_h,
+              BuildingDepth::k_trim - 0.006F,
+              BuildingPalette::k_teal);
+      }
+    }
   }
 
   desc.add_box(

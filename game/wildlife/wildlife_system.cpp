@@ -15,7 +15,11 @@
 
 namespace Game::Wildlife {
 
-WildlifeSystem::WildlifeSystem() = default;
+WildlifeSystem::WildlifeSystem() {
+  for (Species const species : k_all_species) {
+    m_brains[species_index(species)] = brain_for(species);
+  }
+}
 
 WildlifeSystem::~WildlifeSystem() = default;
 
@@ -58,7 +62,7 @@ void WildlifeSystem::release_if_stalled(const AnimalRef& animal,
                                         Engine::Core::WildlifeComponent& wildlife,
                                         float delta_time) {
   auto* movement = animal.entity->get_component<Engine::Core::MovementComponent>();
-  bool const meant_to_hold = wildlife.behavior == Behavior::Graze ||
+  bool const meant_to_hold = is_settled(wildlife.behavior) ||
                              wildlife.bite_timer > 0.0F || wildlife.flinch_timer > 0.0F;
   if (movement == nullptr || meant_to_hold) {
     wildlife.stall_timer = 0.0F;
@@ -91,9 +95,7 @@ void WildlifeSystem::release_if_stalled(const AnimalRef& animal,
 
 void WildlifeSystem::think(Engine::Core::World& world,
                            Engine::Core::Entity& entity,
-                           const GroupRuntime& runtime,
-                           const SpeciesConfig& config,
-                           Species species) {
+                           const GroupRuntime& runtime) {
   auto* wildlife = entity.get_component<Engine::Core::WildlifeComponent>();
   auto* transform = entity.get_component<Engine::Core::TransformComponent>();
   auto* movement = entity.get_component<Engine::Core::MovementComponent>();
@@ -106,7 +108,7 @@ void WildlifeSystem::think(Engine::Core::World& world,
   ctx.entity = &entity;
   ctx.wildlife = wildlife;
   ctx.movement = movement;
-  ctx.config = &config;
+  ctx.config = &m_settings.for_species(wildlife->species);
   ctx.threats = &m_census.threats();
   ctx.herd.center_x = runtime.center_x;
   ctx.herd.center_z = runtime.center_z;
@@ -116,8 +118,7 @@ void WildlifeSystem::think(Engine::Core::World& world,
   ctx.z = transform->position.z;
 
   WildlifeNatureActions adapter(world, m_census, m_predation, m_stats);
-  NatureBrain& brain = species == Species::Wolf ? m_wolf_brain : m_sheep_brain;
-  brain.tick(ctx, adapter);
+  m_brains[species_index(wildlife->species)].tick(ctx, adapter);
 }
 
 void WildlifeSystem::refresh_census(Engine::Core::World& world, float delta_time) {
@@ -155,9 +156,7 @@ void WildlifeSystem::think_if_due(Engine::Core::World& world,
 
   GroupRuntime const runtime =
       m_census.runtime_for_group(m_spawner.groups(), wildlife.group_id);
-  const SpeciesConfig& config =
-      wildlife.species == Species::Wolf ? m_settings.wolves : m_settings.sheep;
-  think(world, *animal.entity, runtime, config, wildlife.species);
+  think(world, *animal.entity, runtime);
 }
 
 void WildlifeSystem::update_animal(Engine::Core::World& world,

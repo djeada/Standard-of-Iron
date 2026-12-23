@@ -1,7 +1,5 @@
 #include <algorithm>
 #include <cstdint>
-#include <mutex>
-#include <unordered_map>
 
 #include "animation/combat_root_motion_manifest.h"
 #include "render/creature/humanoid/pipeline/humanoid_animation_selection_internal.h"
@@ -235,109 +233,6 @@ defensive_layout_clip_for(Render::GL::ShieldFormationPose pose) -> std::uint16_t
   return Animation::k_unmapped_clip;
 }
 
-auto guard_shield_turn(Render::GL::ShieldFormationPose pose) -> QMatrix4x4 {
-  auto const profile = Animation::guard_shield_attachment_profile(pose);
-  QMatrix4x4 guard_turn;
-  guard_turn.rotate(profile.base_yaw_degrees, 0.0F, 1.0F, 0.0F);
-  if (profile.yaw_degrees != 0.0F) {
-    guard_turn.rotate(profile.yaw_degrees, 0.0F, 1.0F, 0.0F);
-  }
-  if (profile.pitch_degrees != 0.0F) {
-    guard_turn.rotate(profile.pitch_degrees, 1.0F, 0.0F, 0.0F);
-  }
-  if (profile.translate_y != 0.0F || profile.translate_z != 0.0F) {
-    guard_turn.translate(0.0F, profile.translate_y, profile.translate_z);
-  }
-  return guard_turn;
-}
-
-auto guard_pose_suffix(Render::GL::ShieldFormationPose pose) -> const char* {
-  switch (pose) {
-  case Render::GL::ShieldFormationPose::RomanFront:
-    return "_guard_shield_roman_front";
-  case Render::GL::ShieldFormationPose::RomanTop:
-    return "_guard_shield_roman_top";
-  case Render::GL::ShieldFormationPose::CarthageFront:
-    return "_guard_shield_carthage_front";
-  case Render::GL::ShieldFormationPose::RomanLeft:
-    return "_guard_shield_roman_left";
-  case Render::GL::ShieldFormationPose::RomanRight:
-    return "_guard_shield_roman_right";
-  case Render::GL::ShieldFormationPose::RomanRear:
-    return "_guard_shield_roman_rear";
-  case Render::GL::ShieldFormationPose::CarthageLeft:
-    return "_guard_shield_carthage_left";
-  case Render::GL::ShieldFormationPose::CarthageRight:
-    return "_guard_shield_carthage_right";
-  case Render::GL::ShieldFormationPose::GuardDefault:
-    return "_guard_shield";
-  case Render::GL::ShieldFormationPose::None:
-    return "_guard_shield_none";
-  }
-  return "_guard_shield";
-}
-
-auto guard_shield_archetype(Render::Creature::ArchetypeId base_archetype,
-                            Render::GL::ShieldFormationPose pose)
-    -> Render::Creature::ArchetypeId {
-  if (base_archetype == Render::Creature::k_invalid_archetype) {
-    return base_archetype;
-  }
-
-  static std::mutex cache_mutex;
-  static std::unordered_map<std::uint64_t, Render::Creature::ArchetypeId> cache;
-  std::uint64_t const cache_key =
-      (static_cast<std::uint64_t>(static_cast<std::uint32_t>(base_archetype)) << 8U) |
-      static_cast<std::uint8_t>(pose);
-  std::lock_guard<std::mutex> const lock(cache_mutex);
-  if (auto const it = cache.find(cache_key); it != cache.end()) {
-    return it->second;
-  }
-
-  auto& registry = Render::Creature::ArchetypeRegistry::instance();
-  auto const* base_desc = registry.get(base_archetype);
-  if (base_desc == nullptr || base_desc->bake_attachment_count == 0U) {
-    cache.emplace(cache_key, base_archetype);
-    return base_archetype;
-  }
-
-  if (Render::Creature::runtime_bake_forbidden()) {
-    Render::Creature::report_runtime_bake_violation(
-        Render::Creature::RuntimeBakeOperation::StaticArchetypeBuild,
-        base_desc->debug_name + guard_pose_suffix(pose));
-    return base_archetype;
-  }
-
-  auto desc = *base_desc;
-  desc.debug_name += guard_pose_suffix(pose);
-  bool changed = false;
-
-  QMatrix4x4 const guard_turn = guard_shield_turn(pose);
-  constexpr auto k_hand_l_bone =
-      static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::HandL);
-
-  for (std::uint8_t i = 0; i < desc.bake_attachment_count; ++i) {
-    auto& attachment = desc.bake_attachments[i];
-    if (attachment.socket_bone_index != k_hand_l_bone) {
-      continue;
-    }
-    attachment.local_offset = attachment.local_offset * guard_turn;
-    changed = true;
-  }
-
-  if (!changed) {
-    cache.emplace(cache_key, base_archetype);
-    return base_archetype;
-  }
-
-  auto const guard_archetype = registry.register_archetype(desc);
-  auto const resolved = guard_archetype != Render::Creature::k_invalid_archetype
-                            ? guard_archetype
-                            : base_archetype;
-  cache.emplace(cache_key, resolved);
-  return resolved;
-}
-
 auto build_selection_for_pose(const UnitVisualSpec& spec,
                               const Render::GL::HumanoidAnimationContext& anim,
                               const Render::Creature::ResolvedPose& pose,
@@ -365,7 +260,8 @@ auto build_selection_for_pose(const UnitVisualSpec& spec,
         anim.inputs.is_constructing &&
         job_role != Animation::HumanoidConstructionRole::None &&
         job_role != Animation::HumanoidConstructionRole::Push &&
-        job_role != Animation::HumanoidConstructionRole::Climb;
+        job_role != Animation::HumanoidConstructionRole::Climb &&
+        job_role != Animation::HumanoidConstructionRole::Scale;
     auto const override = Animation::resolve_archetype_variant_override({
         .table = spec.animation_manifest.variant_table,
         .pose_intent = selection.pose.intent,
@@ -407,7 +303,8 @@ auto build_selection_for_pose(const UnitVisualSpec& spec,
                   static_cast<Animation::HumanoidWorkJob>(
                       anim.inputs.construction_job));
     if (role != Animation::HumanoidConstructionRole::Push &&
-        role != Animation::HumanoidConstructionRole::Climb) {
+        role != Animation::HumanoidConstructionRole::Climb &&
+        role != Animation::HumanoidConstructionRole::Scale) {
       auto const tool = Animation::resolve_archetype_variant_override({
           .table = table,
           .pose_intent = Render::Creature::PoseIntent::Construct,
@@ -517,51 +414,6 @@ auto resolve_unit_visual_spec(
   return spec;
 }
 
-namespace {
-
-auto holds_shield_to_the_threat(const UnitVisualSpec& spec,
-                                const Render::GL::AnimationInputs& anim,
-                                bool has_locomotion) -> bool {
-  if (!spec.capabilities.contains(
-          Render::Humanoid::HumanoidCapability::LeftHandShield) ||
-      anim.is_dying || anim.is_dead) {
-    return false;
-  }
-  if (anim.is_attacking) {
-    return anim.is_melee;
-  }
-  if (has_locomotion) {
-    return false;
-  }
-  if (anim.is_hit_reacting) {
-    return anim.hit_reaction_kind == Engine::Core::HitReactionKind::Block;
-  }
-  return anim.is_in_melee_lock && !anim.is_mounted;
-}
-
-} // namespace
-
-auto finalize_visible_humanoid_spec(UnitVisualSpec spec,
-                                    const Render::GL::AnimationInputs& anim,
-                                    bool has_locomotion) -> UnitVisualSpec {
-  // A man in a defensive shell keeps his shield to the front while he closes
-  // up, holds, and steps back out; anyone else only while he stands on guard.
-  bool const in_shell = anim.defensive_layout_amount > 0.0F;
-  bool const guarding = in_shell || (Render::GL::guard_pose_amount(anim) > 0.0F &&
-                                     !has_locomotion && !anim.is_attacking);
-  if ((guarding &&
-       (anim.shield_formation_pose != Render::GL::ShieldFormationPose::None ||
-        spec.capabilities.contains(
-            Render::Humanoid::HumanoidCapability::LeftHandShield))) ||
-      holds_shield_to_the_threat(spec, anim, has_locomotion)) {
-    auto pose = anim.shield_formation_pose;
-    if (pose == Render::GL::ShieldFormationPose::None) {
-      pose = Render::GL::ShieldFormationPose::GuardDefault;
-    }
-    spec.archetype_id = guard_shield_archetype(
-        spec.archetype_id, Animation::guard_shield_attachment_pose(pose));
-  }
-  return spec;
-}
+namespace {} // namespace
 
 } // namespace Render::Creature::Pipeline

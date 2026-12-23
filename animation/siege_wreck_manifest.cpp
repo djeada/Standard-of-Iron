@@ -25,7 +25,8 @@ auto shape_for(SiegeWreckKind kind) noexcept -> WreckShape {
   case SiegeWreckKind::Ram:
     return {15.0F, 4.0F, 0.14F};
   case SiegeWreckKind::Tower:
-    return {74.0F, 8.0F, 0.0F};
+    // Flat on the ground, resting on its wheels and its parapet.
+    return {92.5F, 8.0F, 0.0F};
   case SiegeWreckKind::Catapult:
     break;
   }

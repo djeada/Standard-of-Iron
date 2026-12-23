@@ -25,11 +25,8 @@
 #include "render/creature/horse/horse_bake_recipe.h"
 #include "render/creature/pipeline/creature_prepared_state.h"
 #include "render/creature/schema/creature_runtime_manifest.h"
-#include "render/creature/wildlife/sheep_manifest.h"
-#include "render/creature/wildlife/sheep_spec.h"
-#include "render/creature/wildlife/wildlife_rig.h"
-#include "render/creature/wildlife/wolf_manifest.h"
-#include "render/creature/wildlife/wolf_spec.h"
+#include "render/creature/wildlife/wildlife_breed.h"
+#include "render/entity/wildlife/wildlife_coats.h"
 #include "render/software/software_rasterizer.h"
 
 namespace fs = std::filesystem;
@@ -58,29 +55,41 @@ struct Bounds {
   [[nodiscard]] auto span() const -> QVector3D { return max - min; }
 };
 
-auto wolf_role_colors() -> std::vector<QVector3D> {
-  QVector3D const base(0.47F, 0.46F, 0.45F);
-  return {base,
-          QVector3D(0.30F, 0.30F, 0.30F),
-          QVector3D(0.67F, 0.66F, 0.62F),
-          QVector3D(0.72F, 0.71F, 0.67F),
-          QVector3D(0.56F, 0.54F, 0.51F),
-          QVector3D(0.39F, 0.38F, 0.36F),
-          QVector3D(0.07F, 0.065F, 0.07F),
-          QVector3D(0.09F, 0.07F, 0.05F),
-          QVector3D(0.86F, 0.64F, 0.16F)};
-}
+struct Subject {
+  std::string name;
+  const Render::Creature::CreatureBakeRecipe* recipe;
+  std::vector<QVector3D> colors;
+};
 
-auto sheep_role_colors() -> std::vector<QVector3D> {
-  QVector3D const wool(0.82F, 0.79F, 0.72F);
-  return {wool,
-          QVector3D(0.93F, 0.91F, 0.86F),
-          QVector3D(0.56F, 0.52F, 0.46F),
-          QVector3D(0.50F, 0.44F, 0.35F),
-          QVector3D(0.24F, 0.20F, 0.18F),
-          QVector3D(0.16F, 0.14F, 0.13F),
-          QVector3D(0.10F, 0.09F, 0.09F),
-          QVector3D(0.07F, 0.06F, 0.05F)};
+auto subjects() -> std::vector<Subject> {
+  std::vector<Subject> all{{"horse",
+                            &Render::Horse::horse_bake_recipe(),
+                            {{0.62F, 0.39F, 0.22F},
+                             {0.42F, 0.25F, 0.14F},
+                             {0.75F, 0.57F, 0.36F},
+                             {0.13F, 0.12F, 0.11F},
+                             {0.18F, 0.13F, 0.10F},
+                             {0.18F, 0.13F, 0.10F},
+                             {0.29F, 0.22F, 0.18F},
+                             {0.04F, 0.035F, 0.03F}}},
+                           {"elephant",
+                            &Render::Elephant::elephant_bake_recipe(),
+                            {{0.52F, 0.51F, 0.47F},
+                             {0.43F, 0.42F, 0.38F},
+                             {0.38F, 0.37F, 0.33F},
+                             {0.38F, 0.37F, 0.33F},
+                             {0.38F, 0.37F, 0.33F},
+                             {0.88F, 0.83F, 0.68F},
+                             {0.06F, 0.055F, 0.05F}}}};
+  Render::Wildlife::initialize_wildlife_assets();
+  for (const auto& animal : Render::Wildlife::breed_assets()) {
+    auto const coat = Render::GL::Wildlife::wildlife_coat(
+        animal.breed->kind, QVector3D(0.62F, 0.60F, 0.56F), 7U);
+    all.push_back({std::string(animal.breed->name),
+                   animal.recipe,
+                   {coat.roles.begin(), coat.roles.begin() + coat.role_count}});
+  }
+  return all;
 }
 
 struct ViewSpec {
@@ -265,40 +274,26 @@ auto main(int argc, char** argv) -> int {
 
   samples = std::clamp(samples, 1, 32);
 
-  if (species != "wolf" && species != "sheep" && species != "horse" &&
-      species != "elephant") {
-    std::cerr << "usage: wildlife_preview <wolf|sheep|horse|elephant> [out_dir] [clip] "
-                 "[samples] "
-                 "[side|quarter|front]\n";
+  auto const all = subjects();
+  auto const subject =
+      std::find_if(all.begin(), all.end(), [&](const Subject& candidate) {
+        return candidate.name == species;
+      });
+  if (subject == all.end()) {
+    std::cerr << "usage: wildlife_preview <species> [out_dir] [clip] [samples] "
+                 "[side|quarter|front]\nspecies:";
+    for (const Subject& candidate : all) {
+      std::cerr << ' ' << candidate.name;
+    }
+    std::cerr << '\n';
     return 1;
   }
-
-  auto const& recipe = species == "wolf"    ? Render::Wildlife::wolf_bake_recipe()
-                       : species == "sheep" ? Render::Wildlife::sheep_bake_recipe()
-                       : species == "horse" ? Render::Horse::horse_bake_recipe()
-                                            : Render::Elephant::elephant_bake_recipe();
+  auto const& recipe = *subject->recipe;
+  auto const& colors = subject->colors;
   if (!recipe.complete()) {
     std::cerr << "bake recipe for '" << species << "' is incomplete\n";
     return 1;
   }
-  auto const colors = species == "wolf"    ? wolf_role_colors()
-                      : species == "sheep" ? sheep_role_colors()
-                      : species == "horse"
-                          ? std::vector<QVector3D>{{0.62F, 0.39F, 0.22F},
-                                                   {0.42F, 0.25F, 0.14F},
-                                                   {0.75F, 0.57F, 0.36F},
-                                                   {0.13F, 0.12F, 0.11F},
-                                                   {0.18F, 0.13F, 0.10F},
-                                                   {0.18F, 0.13F, 0.10F},
-                                                   {0.29F, 0.22F, 0.18F},
-                                                   {0.04F, 0.035F, 0.03F}}
-                          : std::vector<QVector3D>{{0.52F, 0.51F, 0.47F},
-                                                   {0.43F, 0.42F, 0.38F},
-                                                   {0.38F, 0.37F, 0.33F},
-                                                   {0.38F, 0.37F, 0.33F},
-                                                   {0.38F, 0.37F, 0.33F},
-                                                   {0.88F, 0.83F, 0.68F},
-                                                   {0.06F, 0.055F, 0.05F}};
 
   ViewSpec view{"quarter", QVector3D(0.85F, 0.42F, 0.75F)};
   if (view_name == "side") {

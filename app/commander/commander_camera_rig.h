@@ -62,6 +62,8 @@ struct CommanderCameraInputs {
   float lock_target_scale{1.0F};
   std::optional<QVector3D> soft_focus_position;
   Engine::Core::FightContext fight_context{};
+  // 0 to 1: how far the lens leans in on the blow that felled a champion.
+  float finishing_blow{0.0F};
   float threat_side_bias{0.0F};
   float crowd_density{0.0F};
   const Game::Map::TerrainService* terrain{nullptr};
@@ -125,6 +127,9 @@ private:
   float m_idle_presence{1.0F};
   float m_eye_lift{0.0F};
   float m_eye_lift_velocity{0.0F};
+  // How far the eye is held down to stay under a ceiling he has walked under.
+  float m_ceiling_drop{0.0F};
+  float m_ceiling_drop_velocity{0.0F};
   // 0 at a walk, 1 at a run. Out of breath with the run still held it stays.
   float m_run_share{0.0F};
   float m_run_share_velocity{0.0F};

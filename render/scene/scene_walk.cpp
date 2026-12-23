@@ -158,12 +158,8 @@ auto Renderer::compute_rpg_lens_gap(Engine::Core::World& world) const
     return rpg_lens_gap;
   }
 
-  auto* focus = world.get_entity(m_view.rpg_camera_focus());
-  if (focus == nullptr) {
-    return rpg_lens_gap;
-  }
-  auto const* focus_transform =
-      focus->get_component<Engine::Core::TransformComponent>();
+  auto const focus = m_view.rpg_camera_focus();
+  auto const* focus_transform = world.try_get<Engine::Core::TransformComponent>(focus);
   if (focus_transform == nullptr) {
     return rpg_lens_gap;
   }
@@ -178,7 +174,7 @@ auto Renderer::compute_rpg_lens_gap(Engine::Core::World& world) const
   }
 
   rpg_lens_gap.enabled = true;
-  rpg_lens_gap.focus_entity_id = m_view.rpg_camera_focus();
+  rpg_lens_gap.focus_entity_id = focus;
   rpg_lens_gap.eye_x = eye.x();
   rpg_lens_gap.eye_z = eye.z();
   rpg_lens_gap.axis_x = to_focus_x / focus_distance;
@@ -186,6 +182,11 @@ auto Renderer::compute_rpg_lens_gap(Engine::Core::World& world) const
   rpg_lens_gap.length = gap_length;
   rpg_lens_gap.focus_radius = k_rpg_lens_gap_focus_radius;
   rpg_lens_gap.focus_x = focus_transform->position.x;
+  rpg_lens_gap.focus_y = focus_transform->position.y;
+  if (auto const* pose =
+          world.try_get<Engine::Core::CreaturePresentationComponent>(focus)) {
+    rpg_lens_gap.focus_y += pose->jump_height_offset;
+  }
   rpg_lens_gap.focus_z = focus_transform->position.z;
   return rpg_lens_gap;
 }
@@ -352,6 +353,8 @@ void Renderer::render_world(Engine::Core::World* world) {
     m_home_activity.set_night(std::clamp((0.46F - key_luma) / 0.28F, 0.0F, 1.0F));
   }
   m_home_activity.begin_frame(world, m_accumulated_time, simulation_world);
+  m_home_activity.mood.begin_frame(m_home_activity.actors_allowed ? world : nullptr,
+                                   world_view().owners());
 
   m_cached_world = simulation_world;
 
@@ -463,6 +466,7 @@ void Renderer::render_world(Engine::Core::World* world) {
 
   prepare_unit_plans(unit_entries, unit_plans, frame_profile);
 
+  m_creature_submission.set_deferred_poses(&m_deferred_poses);
   for (std::size_t i = 0; i < unit_entries.size(); ++i) {
     auto& plan = unit_plans[i];
     submit_unit_entry(unit_entries[i],
@@ -502,6 +506,12 @@ void Renderer::render_world(Engine::Core::World* world) {
   for (const auto& entry : other_entries) {
     submit_non_unit_entry(entry, world, res);
   }
+
+  m_creature_submission.set_deferred_poses(nullptr);
+  m_prepare_pool.run(m_deferred_poses.batch_count(), [this](std::size_t batch) {
+    m_deferred_poses.compose_batch(batch);
+  });
+  m_deferred_poses.clear();
 
   Render::GL::submit_carried_loads(
       world, batch_submitter, &m_submission_visibility, m_camera);

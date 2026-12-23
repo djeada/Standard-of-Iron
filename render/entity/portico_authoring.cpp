@@ -13,7 +13,9 @@
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
 #include "render/entity/nations/roman/building_palette.h"
+#include "render/entity/street_features.h"
 #include "render/entity/town_roof.h"
+#include "render/geom/primitives.h"
 
 namespace Render::GL {
 namespace {
@@ -21,18 +23,22 @@ namespace {
 using MarketLot::k_half;
 
 constexpr float k_pi = 3.14159265F;
-using MarketLot::k_floor;
-constexpr float k_shop_front = 0.30F;
 using MarketLot::k_column_height;
 using MarketLot::k_column_z;
 using MarketLot::k_entablature;
+using MarketLot::k_floor;
 using MarketLot::k_gallery_height;
+using MarketLot::k_shop_front;
 
-constexpr float k_clerestory = 0.62F;
+using MarketLot::k_clerestory;
 constexpr float k_aisle_roof_rise = 0.20F;
 constexpr float k_wall = 0.08F;
 constexpr QVector3D k_void{0.11F, 0.095F, 0.08F};
 constexpr QVector3D k_charred{0.15F, 0.12F, 0.10F};
+
+auto round_clump() -> Mesh* {
+  return get_unit_sphere();
+}
 
 class PorticoBuilder {
 public:
@@ -63,8 +69,10 @@ public:
       add_gallery(first_top);
       add_clerestory(gallery_top);
       add_roof(gallery_top, k_shop_front, k_column_z + 0.16F, true);
-      add_roof(
-          gallery_top + k_clerestory, -k_half - 0.03F, k_shop_front + 0.07F, false);
+      add_roof(gallery_top + k_clerestory,
+               -k_half - 0.03F,
+               MarketLot::k_hall_roof_front,
+               false);
     } else if (m_two_storey) {
       add_gallery(first_top);
       add_roof(
@@ -224,8 +232,14 @@ private:
 
     m_parts.box(
         -inner, inner, k_floor, top, -k_half + k_wall, k_shop_front - k_wall, k_void);
-    m_parts.slot(
-        -k_half, k_half, k_floor, top, -k_half, -k_half + k_wall, k_lot_wall_slot);
+    m_parts.slot(-k_half,
+                 k_half,
+                 k_floor,
+                 top,
+                 -k_half,
+                 -k_half + k_wall,
+                 k_lot_wall_slot,
+                 k_building_material_limewash);
     for (const float side : {-1.0F, 1.0F}) {
       m_parts.slot(side > 0.0F ? inner : -k_half,
                    side > 0.0F ? k_half : -inner,
@@ -233,7 +247,8 @@ private:
                    top,
                    -k_half + k_wall,
                    k_shop_front,
-                   k_lot_wall_slot);
+                   k_lot_wall_slot,
+                   k_building_material_limewash);
     }
 
     {
@@ -278,8 +293,14 @@ private:
                    k_shop_front - k_wall,
                    k_shop_front,
                    k_lot_accent_slot);
-      m_parts.slot(
-          x0, x1, dado, top, k_shop_front - k_wall, k_shop_front, k_lot_wall_slot);
+      m_parts.slot(x0,
+                   x1,
+                   dado,
+                   top,
+                   k_shop_front - k_wall,
+                   k_shop_front,
+                   k_lot_wall_slot,
+                   k_building_material_limewash);
     };
     for (const auto& door : k_doors) {
       pier(cursor, door[0]);
@@ -289,7 +310,8 @@ private:
                    top,
                    k_shop_front - k_wall,
                    k_shop_front,
-                   k_lot_wall_slot);
+                   k_lot_wall_slot,
+                   k_building_material_limewash);
       {
         BuildingPartMaterial const timber(m_desc, k_building_material_wood);
         m_parts.box(door[0] - 0.04F,
@@ -408,6 +430,7 @@ private:
       m_desc.add_palette_box(QVector3D(0.0F, door_top + 0.16F, k_shop_front + 0.006F),
                              QVector3D(0.12F, 0.045F, 0.008F),
                              k_lot_team_slot);
+      add_street_features();
       if (m_variant == 2) {
 
         BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
@@ -419,8 +442,65 @@ private:
                      k_column_z,
                      k_lot_cloth_slot,
                      k_building_material_cloth);
+        for (const float hem : {0.50F, 0.68F}) {
+          m_parts.slot(-0.88F,
+                       -0.06F,
+                       k_floor + hem,
+                       k_floor + hem + 0.05F,
+                       k_column_z - 0.016F,
+                       k_column_z + 0.004F,
+                       k_lot_accent_slot,
+                       k_building_material_cloth);
+        }
       }
     }
+  }
+
+  // One large thing to look at per stretch of plain wall, at a walker's eye level.
+  void add_street_features() {
+    BuildingPartLabel const label(m_desc, "street_features");
+    const StreetFeatureLook look{.stone = m_look.stone,
+                                 .stone_shade = m_look.stone_shade,
+                                 .timber_dark = m_look.timber_dark,
+                                 .clay = m_look.tile_light,
+                                 .clay_dark = m_look.tile_dark};
+    const WallSpot front{.x = -0.17F, .foot = k_floor, .face = k_shop_front};
+    if (m_variant == 0) {
+      add_notice_board(m_desc, front, look, 3);
+    } else if (m_variant == 1) {
+      add_lamp_niche(m_desc, front, look);
+    } else {
+      add_potted_shrub(1.12F, k_shop_front + 0.16F);
+    }
+    const float side = m_variant % 2 == 1 ? 1.0F : -1.0F;
+    const WallSpot back{
+        .x = side * 0.35F, .foot = k_floor, .face = -k_half, .out = -1.0F};
+    add_notice_board(m_desc, back, look, m_variant + 10);
+    add_lamp_niche(
+        m_desc,
+        {.x = -back.x, .foot = back.foot, .face = back.face, .out = back.out},
+        look);
+  }
+
+  void add_potted_shrub(float x, float z) {
+    constexpr QVector3D k_leaf{0.16F, 0.30F, 0.12F};
+    constexpr float k_rim = k_floor + 0.17F;
+    {
+      BuildingPartMaterial const clay(m_desc, k_building_material_ceramic);
+      m_parts.post(x, z, k_floor, k_rim, 0.075F, m_look.tile);
+      m_parts.post(x, z, k_rim - 0.03F, k_rim, 0.09F, m_look.tile_dark);
+    }
+    BuildingPartMaterial const leaves(m_desc, k_building_material_plant);
+    // Clipped oleander: one broad ball with a smaller one grown out of its top.
+    const auto clump = [&](float y, float radius, const QVector3D& color) {
+      m_desc.add_axial_mesh(round_clump,
+                            QVector3D(x, y - (radius * 0.5F), z),
+                            QVector3D(x, y + (radius * 0.5F), z),
+                            radius,
+                            color);
+    };
+    clump(k_rim + 0.10F, 0.14F, k_leaf);
+    clump(k_rim + 0.25F, 0.095F, k_leaf * 1.2F);
   }
 
   void add_gallery(float base) {
@@ -505,7 +585,26 @@ private:
                                  .tile_dark = m_look.tile_dark,
                                  .cover_pitch = 0.20F,
                                  .lean_to = lean_to});
-    if (intact() || lean_to) {
+    if (lean_to) {
+      return;
+    }
+    m_parts.gable(-k_half,
+                  -k_half + k_wall,
+                  eave,
+                  rise,
+                  rear,
+                  front,
+                  k_lot_wall_slot,
+                  k_building_material_limewash);
+    if (intact()) {
+      m_parts.gable(k_half - k_wall,
+                    k_half,
+                    eave,
+                    rise,
+                    rear,
+                    front,
+                    k_lot_wall_slot,
+                    k_building_material_limewash);
       return;
     }
 

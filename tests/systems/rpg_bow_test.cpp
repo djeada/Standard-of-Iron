@@ -404,7 +404,7 @@ TEST_F(RpgBowTest, ARooftopShotClearsTheEavesButCannotPassThroughTheRoof) {
   target->get_component<UnitComponent>()->render_individuals_per_unit_override = 1;
   float const ground = terrain.resolve_surface_world_y(0.0F, 2.0F, 0.0F, 0.0F);
   archer->get_component<TransformComponent>()->position.y = ground;
-  constexpr float k_ridge = 2.445F;
+  constexpr float k_ridge = 3.26F;
   archer->get_component<CommanderComponent>()->jump_height_offset = k_ridge;
   auto* aim = Bow::sync_commander_aim(*archer, {});
   auto sight = Bow::commander_aim_ray(*archer, *aim);

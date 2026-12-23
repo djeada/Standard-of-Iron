@@ -20,6 +20,7 @@
 #include "render/creature/horse/horse_render_batch.h"
 #include "render/creature/horse/horse_renderer_base.h"
 #include "render/creature/humanoid/animation/animation_inputs.h"
+#include "render/creature/humanoid/asset/veteran_regalia.h"
 #include "render/creature/pipeline/corpse_sink.h"
 #include "render/creature/pipeline/creature_prepared_state.h"
 #include "render/creature/pipeline/preparation_common.h"
@@ -30,6 +31,7 @@
 #include "render/creature/quadruped/quadruped_prepare.h"
 #include "render/creature/quadruped/render_stats.h"
 #include "render/creature/quadruped/runtime_context.h"
+#include "render/frame/entity_appearance.h"
 #include "render/frame/submitter.h"
 #include "render/frame/terrain_contact.h"
 #include "render/math/creature_math_utils.h"
@@ -206,7 +208,19 @@ void prepare_horse_render(const Render::Creature::Pipeline::UnitVisualSpec& spec
   }
   using Render::GL::HorseMotionSample;
   using Render::GL::HorseVariant;
-  const HorseVariant& v = profile.variant;
+  HorseVariant v = profile.variant;
+  if (const float promo = Render::equipment_progress(ctx.entity); promo > 0.0F) {
+    constexpr QVector3D k_burnished_bronze{0.82F, 0.67F, 0.36F};
+    constexpr QVector3D k_cordovan_saddle{0.34F, 0.16F, 0.10F};
+    v.tack_color += (k_burnished_bronze - v.tack_color) * (0.60F * promo);
+    v.saddle_color += (k_cordovan_saddle - v.saddle_color) * (0.35F * promo);
+    if (ctx.entity != nullptr) {
+      if (const auto* unit = ctx.entity->get_component<Engine::Core::UnitComponent>()) {
+        const auto dye = Render::Humanoid::veteran_dye(unit->nation_id);
+        v.blanket_color += (dye - v.blanket_color) * (0.55F * promo);
+      }
+    }
+  }
 
   HorseMotionSample const motion =
       (shared_motion != nullptr)

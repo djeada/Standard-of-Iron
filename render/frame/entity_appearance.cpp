@@ -32,6 +32,8 @@ auto coat_color(Game::Units::SpawnType spawn_type) -> QVector3D {
     return {0.88F, 0.86F, 0.80F};
   case Game::Units::SpawnType::Wolf:
     return {0.47F, 0.46F, 0.45F};
+  case Game::Units::SpawnType::Monkey:
+    return {0.62F, 0.50F, 0.32F};
   default:
     break;
   }

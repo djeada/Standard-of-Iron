@@ -71,6 +71,8 @@ inline constexpr float k_design_grid = 24.0F;
                               qreal offset_y) -> QPainterPath;
 
 [[nodiscard]] auto default_palette() -> Palette;
+// Paint onto an isolated, transparent icon surface. Ink cuts through the tint.
+[[nodiscard]] auto monochrome_palette(const QColor& tint) -> Palette;
 
 void paint(QPainter& painter,
            const QString& id,

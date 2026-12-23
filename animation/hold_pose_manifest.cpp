@@ -112,13 +112,15 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
   case HumanoidHeldPoseKind::CasterChannel: {
 
     float const bob = 0.006F * hold_cycle;
+    // Both wrists face inwards. Leave room for the fingertips between them.
+    float const half_gap = 0.116F - 0.006F * run_mix;
     sample.right_hand = {
-        0.075F - 0.015F * run_mix,
+        half_gap,
         shoulder_y - 0.40F - 0.085F * run_mix + bob,
         0.22F + 0.10F * run_mix,
     };
     sample.left_hand = {
-        -0.075F + 0.015F * run_mix,
+        -half_gap,
         shoulder_y - 0.40F - 0.085F * run_mix + bob,
         0.22F + 0.10F * run_mix,
     };
@@ -160,14 +162,18 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
         0.38F + moving_mix * 0.03F - run_mix * 0.09F - march_mix * 0.11F,
         shoulder_y - 0.14F - moving_mix * 0.05F - run_mix * 0.07F - march_mix * 0.19F,
         0.52F + moving_mix * 0.06F + run_mix * 0.09F - march_mix * 0.30F};
-    sample.left_hand = {
-        -0.32F - moving_mix * 0.03F + run_mix * 0.07F + march_mix * 0.04F,
-        shoulder_y - 0.16F - moving_mix * 0.03F + run_mix * 0.09F - march_mix * 0.12F,
-        0.28F + moving_mix * 0.05F + run_mix * 0.13F - march_mix * 0.09F};
+    // Rest the grip below the ribs. Draw it forward with a bent elbow
+    // when accelerating, keeping the top edge clear of the eyes. Centre the
+    // marching grip 20 cm forward so its backswing clears the hip.
+    sample.left_hand = {-0.33F + run_mix * 0.035F,
+                        shoulder_y - 0.475F - run_mix * 0.05F - march_mix * 0.11F,
+                        0.26F + run_mix * 0.10F - march_mix * 0.060F};
     sample.shoulder_r_y_delta = -0.020F * run_mix;
     sample.shoulder_l_y_delta = -0.010F * run_mix;
     sample.shoulder_r_z_delta = 0.045F * run_mix;
-    sample.shoulder_l_z_delta = 0.055F * run_mix;
+    // Let the shoulder follow the grip so the reach limit doesn't lift the
+    // elbow and shield during the backswing.
+    sample.shoulder_l_z_delta = 0.055F * run_mix + 0.020F * march_mix;
     sample.neck_z_delta = 0.035F * run_mix;
     sample.head_y_delta = -0.010F * run_mix;
     sample.head_z_delta = 0.030F * run_mix;
@@ -178,9 +184,7 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
                               0.17F + 0.03F * run_mix + 0.10F * march_mix};
 
     sample.has_offhand_axis = true;
-    sample.offhand_axis = {-0.10F - 0.04F * run_mix + 0.04F * march_mix,
-                           0.98F,
-                           0.17F + 0.06F * run_mix - 0.07F * march_mix};
+    sample.offhand_axis = {-0.06F - 0.02F * run_mix, 1.0F, 0.02F + 0.04F * run_mix};
     break;
   }
   case HumanoidHeldPoseKind::WadeSwordShield: {
@@ -281,8 +285,8 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
     case HumanoidHeldPoseKind::SwordShieldCarry:
       sample.right_hand.z -= 0.10F * pump;
       sample.right_hand.y -= 0.035F * pump;
-      sample.left_hand.z += 0.030F * pump;
-      sample.left_hand.y += 0.012F * pump;
+      sample.left_hand.z += 0.024F * pump;
+      sample.left_hand.y += 0.012F * pump + 0.5F * bounce;
       sample.offhand_axis.z += 0.035F * pump;
       break;
     case HumanoidHeldPoseKind::SpearIdle:
@@ -321,8 +325,12 @@ auto resolve_humanoid_guard_stance_pose(
   HumanoidGuardStanceSample sample{};
   sample.active = true;
   sample.blend_amount = amount;
-  sample.right_hand = {0.20F, shoulder_y - 0.20F, 0.24F};
-  sample.left_hand = {-0.12F, shoulder_y + 0.10F, 0.54F};
+  float const kneeling_shoulder_y = shoulder_y - inputs.kneel_drop;
+  sample.right_hand = {0.22F, kneeling_shoulder_y - 0.22F, 0.24F};
+  // Brace the forearm at the waist. The knee takes some of the weight
+  // in a crouch, leaving clearance between the rim and the ground.
+  float const grip_drop = inputs.kneel_drop > 0.0F ? 0.49F : 0.515F;
+  sample.left_hand = {-0.26F, kneeling_shoulder_y - grip_drop, 0.375F};
   sample.shoulder_l_delta = {0.0F, 0.04F * amount, 0.14F * amount};
   sample.shoulder_r_delta = {0.0F, -0.03F * amount, 0.06F * amount};
   sample.neck_delta = {0.0F, -0.01F * amount, 0.09F * amount};
@@ -334,7 +342,6 @@ auto resolve_humanoid_guard_stance_pose(
   // roof domes, and the rear rank closes it with a last row that dips over the
   // backs. One shield covers one man: a flank shield held as a side wall leaves
   // his own head bare.
-  float const kneeling_shoulder_y = shoulder_y - inputs.kneel_drop;
   constexpr PoseVec3 k_roof_slope{0.0F, 0.174F, -0.985F};
   constexpr PoseVec3 k_shell_blade{0.03F, 0.945F, 0.325F};
   auto const tuck_under_the_roof = [&]() {
@@ -364,7 +371,7 @@ auto resolve_humanoid_guard_stance_pose(
       break;
     }
     sample.right_hand = {0.20F, shoulder_y - 0.20F, 0.20F};
-    sample.left_hand = {-0.08F, shoulder_y - 0.04F, 0.52F};
+    sample.left_hand = {-0.16F, shoulder_y - 0.54F, 0.44F};
     sample.shoulder_l_delta = {0.0F, 0.06F * amount, 0.17F * amount};
     sample.shoulder_r_delta = {0.0F, -0.05F * amount, 0.05F * amount};
     sample.neck_delta = {0.0F, -0.02F * amount, 0.11F * amount};
@@ -372,7 +379,11 @@ auto resolve_humanoid_guard_stance_pose(
     break;
   case ShieldFormationPose::CarthageFront:
     sample.right_hand = {0.24F, shoulder_y - 0.24F, 0.12F};
-    sample.left_hand = {-0.12F, shoulder_y - 0.01F, 0.43F};
+    sample.left_hand = {-0.205F, shoulder_y - 0.44F, 0.35F};
+    // Roll the grip forward to keep the upper rim away from the face.
+    sample.turns_shield = true;
+    sample.shield_up = {0.0F, 1.0F, 0.17F};
+    sample.shield_right = {1.0F, 0.0F, 0.0F};
     sample.shoulder_l_delta = {0.0F, 0.04F * amount, 0.14F * amount};
     sample.shoulder_r_delta = {0.0F, -0.05F * amount, 0.045F * amount};
     sample.neck_delta = {0.0F, -0.04F * amount, 0.085F * amount};
@@ -400,7 +411,15 @@ auto resolve_humanoid_guard_stance_pose(
   case ShieldFormationPose::CarthageRight: {
     float const side = inputs.pose == ShieldFormationPose::CarthageLeft ? -1.0F : 1.0F;
     sample.right_hand = {0.20F, shoulder_y - 0.25F, 0.08F};
-    sample.left_hand = {-0.08F + 0.31F * side, shoulder_y - 0.03F, 0.29F};
+    sample.left_hand = {-0.18F + 0.235F * side, shoulder_y - 0.52F, 0.29F};
+    // Turn the flank out through the arm as the wall closes. Changing a
+    // mesh offset would swing a full shield through 48 degrees in one frame.
+    constexpr float k_wall_angle = 48.0F * std::numbers::pi_v<float> / 180.0F;
+    sample.turns_shield = true;
+    sample.shield_up = {
+        0.17F * side * std::sin(k_wall_angle), 1.0F, 0.17F * std::cos(k_wall_angle)};
+    sample.shield_right = {
+        std::cos(k_wall_angle), 0.0F, -side * std::sin(k_wall_angle)};
     sample.shoulder_l_delta = {0.07F * side * amount, 0.04F * amount, 0.08F * amount};
     sample.shoulder_r_delta = {0.01F * side * amount, -0.04F * amount, 0.05F * amount};
     sample.neck_delta = {0.02F * side * amount, -0.04F * amount, 0.05F * amount};

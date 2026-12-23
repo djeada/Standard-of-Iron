@@ -293,22 +293,21 @@ auto roman_builder_chisel_unit_archetype() -> Render::Creature::ArchetypeId {
   return k_archetype;
 }
 
-auto roman_builder_sickle_unit_archetype() -> Render::Creature::ArchetypeId {
+auto register_sickle(std::string_view name, Render::Creature::ArchetypeId base)
+    -> Render::Creature::ArchetypeId {
   static constexpr std::array<std::uint8_t, 1> k_slots{k_builder_sickle_metal_slot};
-  static const auto k_tool_spec = [] {
+  const auto k_tool_spec = [base] {
     auto spec = builder_tool_make_static_attachment(
         builder_sickle_archetype(),
-        Render::Creature::ArchetypeRegistry::instance()
-            .get(roman_builder_idle_archetype())
-            ->role_count,
+        Render::Creature::ArchetypeRegistry::instance().get(base)->role_count,
         k_slots);
     spec.palette_role_remap[k_builder_sickle_wood_slot] =
         Render::Humanoid::k_humanoid_wood_role;
     return spec;
   }();
-  static const auto k_archetype = register_builder_tool_variant_archetype(
-      "troops/roman/builder/construction_sickle",
-      roman_builder_idle_archetype(),
+  return register_builder_tool_variant_archetype(
+      name,
+      base,
       k_tool_spec,
       +[](const void* variant_void,
           QVector3D* out,
@@ -322,7 +321,12 @@ auto roman_builder_sickle_unit_archetype() -> Render::Creature::ArchetypeId {
                                 v.palette, out + base_count, max_count - base_count);
       },
       static_cast<std::uint8_t>(k_builder_sickle_role_count));
-  return k_archetype;
+}
+
+auto roman_builder_sickle_unit_archetype() -> Render::Creature::ArchetypeId {
+  static const auto id = register_sickle("troops/roman/builder/construction_sickle",
+                                         roman_builder_idle_archetype());
+  return id;
 }
 
 auto roman_builder_variant_table() -> const Render::Creature::ArchetypeVariantTable& {
@@ -373,10 +377,11 @@ auto roman_civilian_idle_archetype() -> Render::Creature::ArchetypeId {
         Render::GL::Nation::resolve_equipment_loadout("troops/roman/civilian");
     const std::array<EquipmentHandle, 3> handles{
         loadout.armor_handle, loadout.cloak_handle, loadout.work_apron_handle};
-    return resolve_humanoid_equipment_archetype(
+    auto const man = resolve_humanoid_equipment_archetype(
         "troops/roman/civilian",
         Render::Creature::ArchetypeRegistry::k_humanoid_base,
         handles);
+    return register_civilian_outfit(man, false);
   }();
   return archetype;
 }
@@ -406,7 +411,8 @@ auto roman_civilian_cudgel_unit_archetype() -> Render::Creature::ArchetypeId {
                                 v.palette, out + base_count, max_count - base_count);
       },
       static_cast<std::uint8_t>(k_civilian_cudgel_role_count));
-  return k_archetype;
+  static const auto outfit = register_civilian_outfit(k_archetype, false);
+  return outfit;
 }
 
 auto roman_civilian_variant_table() -> const Render::Creature::ArchetypeVariantTable& {
@@ -469,33 +475,35 @@ void apply_roman_civilian_palette(const QVector3D& team_tint,
                                   std::uint32_t seed,
                                   HumanoidVariant& variant) {
   QVector3D const wood_color(0.52F, 0.40F, 0.26F);
-  QVector3D const metal_color(0.76F, 0.58F, 0.34F);
-  float const cloth_roll = hash_01(seed ^ 0x2A15U);
-  float const sash_roll = hash_01(seed ^ 0x6D31U);
-  float const hair_roll = hash_01(seed ^ 0x91B7U);
+  QVector3D const metal_color(0.93F, 0.515F, 0.135F);
+  float const cloth_roll = hash_01(ambient_hash(seed ^ 0x2A15U));
+  float const sash_roll = hash_01(ambient_hash(seed ^ 0x6D31U));
+  float const hair_roll = hash_01(ambient_hash(seed ^ 0x91B7U));
 
   QVector3D tunic_color = cloth_roll < 0.34F   ? QVector3D(0.87F, 0.80F, 0.67F)
                           : cloth_roll < 0.68F ? QVector3D(0.78F, 0.65F, 0.51F)
                                                : QVector3D(0.69F, 0.64F, 0.52F);
-  QVector3D sash_color = sash_roll < 0.42F   ? QVector3D(0.62F, 0.21F, 0.16F)
-                         : sash_roll < 0.76F ? QVector3D(0.48F, 0.30F, 0.17F)
-                                             : QVector3D(0.35F, 0.40F, 0.26F);
+  QVector3D sash_color = sash_roll < 0.42F   ? QVector3D(0.275F, 0.017F, 0.048F)
+                         : sash_roll < 0.76F ? QVector3D(0.33F, 0.19F, 0.115F)
+                                             : QVector3D(0.22F, 0.325F, 0.25F);
 
   variant.palette.cloth =
       mix_palette_color(variant.palette.cloth, tunic_color, team_tint, 0.10F, 0.90F);
-  variant.palette.leather =
-      mix_palette_color(variant.palette.leather, sash_color, team_tint, 0.08F, 0.92F);
-  variant.palette.leather_dark = variant.palette.leather * 0.72F;
+  variant.palette.team_cloth = mix_palette_color(
+      variant.palette.team_cloth, sash_color, team_tint, 0.025F, 0.975F);
   variant.palette.wood =
       mix_palette_color(variant.palette.wood, wood_color, team_tint, 0.10F, 0.90F);
   variant.palette.metal =
-      mix_palette_color(variant.palette.metal, metal_color, team_tint, 0.08F, 0.92F);
+      mix_palette_color(variant.palette.metal, metal_color, team_tint, 0.025F, 0.975F);
 
-  const float warmth = hash_01(seed ^ 0xE2B1U);
-  variant.facial_hair.color = QVector3D(0.10F, 0.071F, 0.050F) +
-                              QVector3D(0.18F, 0.108F, 0.069F) * hair_roll +
-                              QVector3D(0.031F, 0.009F, 0.0F) * warmth;
-  variant.facial_hair.greyness = std::max(0.0F, hash_01(seed ^ 0x317BU) - 0.80F) * 2.5F;
+  const float warmth = hash_01(ambient_hash(seed ^ 0xE2B1U));
+  variant.facial_hair.color =
+      QVector3D(0.027F, 0.018F, 0.022F) +
+      QVector3D(0.175F, 0.077F, 0.027F) * hair_roll * hair_roll +
+      QVector3D(0.023F, 0.008F, 0.0F) * warmth;
+  variant.facial_hair.greyness =
+      std::max(0.0F, hash_01(ambient_hash(seed ^ 0x317BU)) - 0.80F) * 2.5F;
+  variant.palette.skin = make_skin_tone(ambient_hash(seed ^ 0xD42FU));
 }
 
 class BuilderRenderer : public HumanoidRendererBase {
@@ -553,15 +561,14 @@ public:
   void get_variant(const DrawContext& ctx,
                    std::uint32_t seed,
                    HumanoidVariant& v) const override {
-    QVector3D const team_tint = resolve_team_tint(ctx);
-    v.palette = make_humanoid_palette(team_tint, seed);
-    apply_roman_civilian_palette(team_tint, seed, v);
+    fill_ambient_variant(ctx, seed, v);
   }
 
   static void
   fill_ambient_variant(const DrawContext& ctx, std::uint32_t seed, HumanoidVariant& v) {
     QVector3D const team_tint = resolve_team_tint(ctx);
     v.palette = make_humanoid_palette(team_tint, seed);
+    seed_civilian_appearance(v, seed);
     apply_roman_civilian_palette(team_tint, seed, v);
     seed_missing_humanoid_wear(v, seed);
   }
@@ -581,7 +588,9 @@ void register_civilian_rig_for_nation() {
   NationCivilianRig rig{};
   rig.spec = CivilianRenderer::make_visual_spec();
   rig.idle = roman_civilian_idle_archetype();
-  rig.working = roman_builder_sickle_unit_archetype();
+  static const auto working = register_civilian_outfit(
+      register_sickle("troops/roman/civilian/sickle", rig.idle), false);
+  rig.working = working;
   rig.armed = roman_civilian_cudgel_unit_archetype();
   rig.fill_variant = &CivilianRenderer::fill_ambient_variant;
   register_nation_civilian_rig(false, rig);

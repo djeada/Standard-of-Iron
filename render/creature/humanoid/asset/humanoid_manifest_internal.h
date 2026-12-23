@@ -112,7 +112,7 @@ using AuthoredSwordPoseKeys = std::array<AuthoredSwordPoseKey, 6>;
 
 constexpr QVector3D k_rpg_sword_guard_right_hand{0.22F, 1.18F, 0.20F};
 
-constexpr QVector3D k_rpg_sword_guard_left_hand{-0.22F, 1.13F, 0.18F};
+constexpr QVector3D k_rpg_sword_guard_left_hand{-0.30F, 0.92F, 0.34F};
 
 constexpr QVector3D k_rpg_sword_guard_blade_dir{0.12F, 0.86F, 0.50F};
 

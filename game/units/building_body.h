@@ -33,11 +33,13 @@ struct BuildingSpawnScale {
   float vertical;
 };
 
+// Heights are set against the people: a ground storey stands about two metres,
+// so a door clears a soldier and a commander has to look up at an upper window.
 inline constexpr std::array<BuildingSpawnScale, 11> k_building_spawn_scales{{
-    {"barracks", 2.34F, 1.56F},
-    {"home", 1.8F, 1.5F},
-    {"temple", 1.30F, 1.25F},
-    {"marketplace", 1.95F, 1.5F},
+    {"barracks", 2.34F, 2.0F},
+    {"home", 1.8F, 2.0F},
+    {"temple", 1.30F, 1.65F},
+    {"marketplace", 1.95F, 2.0F},
     {"farm", 7.14F, 5.1F},
     {"defense_tower", 1.25F, 2.0F},
     {"wall_gate", 1.5F, 1.5F},

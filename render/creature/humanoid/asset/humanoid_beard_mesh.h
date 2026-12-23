@@ -20,6 +20,7 @@ enum class HumanoidBodyVariant : std::uint8_t {
   LongGoatee,
   MustacheBeard,
   BalearicSlinger,
+  Woman,
   Count
 };
 

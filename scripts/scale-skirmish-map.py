@@ -135,7 +135,7 @@ def spread_map(data: dict, factor: float) -> dict:
             road["waypoints"] = [road_point(p) for p in road["waypoints"]]
 
     wildlife = data.get("wildlife", {})
-    for kind in ("sheep", "wolves"):
+    for kind in ("sheep", "wolves", "monkeys"):
         for area in wildlife.get(kind, {}).get("spawn_areas", []):
             move_xz(area, spread)
             grow(area, ("radius",), factor)

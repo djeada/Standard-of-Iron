@@ -97,6 +97,46 @@ TEST(MapEditorLosslessSave, EveryShippedMapSavesByteForByte) {
   }
 }
 
+TEST(MapEditorLosslessSave, TheEditorAndTheFormatterAgreeOnTheLayout) {
+  int checked = 0;
+  for (const QString& folder :
+       {QStringLiteral("assets/maps"), QStringLiteral("assets/campaign_map")}) {
+    const QDir dir(folder);
+    for (const QString& name :
+         dir.entryList({QStringLiteral("*.json")}, QDir::Files, QDir::Name)) {
+      // Ignored by git and rebuilt locally by the map pipeline.
+      if (name == QStringLiteral("manifest.json")) {
+        continue;
+      }
+      const QByteArray source = read_file(dir.filePath(name));
+      EXPECT_TRUE(MapEditor::JsonText::canonical_bytes(source) == source)
+          << dir.filePath(name).toStdString()
+          << ": run scripts/format.py, or bring json_text.cpp and canonical_json.py "
+             "back into step";
+      ++checked;
+    }
+  }
+  EXPECT_GT(checked, 0);
+}
+
+TEST(MapEditorLosslessSave, AnEditToACanonicalMapChangesOneLine) {
+  const QByteArray source = MapEditor::JsonText::canonical_bytes(k_small_map);
+  MapEditor::MapData data;
+  ASSERT_TRUE(data.load_from_bytes(source));
+  EXPECT_TRUE(data.to_json_bytes() == source);
+
+  const QJsonArray ops =
+      QJsonDocument::fromJson(R"([{"op":"move","kind":"terrain","id":"north_hill",
+                                   "to":[24,30.5]}])")
+          .array();
+  ASSERT_TRUE(MapEditor::BatchEdit::apply(data, ops).ok());
+
+  const QByteArray saved = data.to_json_bytes();
+  EXPECT_EQ(changed_lines(source, saved), 1) << saved.toStdString();
+  EXPECT_TRUE(saved == MapEditor::JsonText::canonical_bytes(saved))
+      << saved.toStdString();
+}
+
 TEST(MapEditorLosslessSave, AnEditRewritesOnlyWhatItTouched) {
   MapEditor::MapData data;
   ASSERT_TRUE(data.load_from_bytes(k_small_map));

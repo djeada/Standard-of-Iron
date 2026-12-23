@@ -687,6 +687,27 @@ void TenementBuilder::add_rear_dressing() {
       add_window_dressing(Side::Rear, opening, (storey * 17) + index + 50, intact());
       ++index;
     }
+    // The side lights take the stone sill and lintel of the street's.
+    for (const float sign : {-1.0F, 1.0F}) {
+      for (const Opening& light : side_lights(sign, storey)) {
+        side_trim(sign,
+                  light.x0 - 0.035F,
+                  light.x1 + 0.035F,
+                  light.y0 - 0.034F,
+                  light.y0,
+                  0.018F,
+                  0.06F,
+                  BuildingPalette::k_limestone);
+        side_trim(sign,
+                  light.x0 - 0.02F,
+                  light.x1 + 0.02F,
+                  light.y1,
+                  light.y1 + 0.03F,
+                  0.014F,
+                  0.05F,
+                  BuildingPalette::k_limestone_shade);
+      }
+    }
   }
 
   m_desc.add_cylinder(

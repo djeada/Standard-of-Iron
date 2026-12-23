@@ -153,30 +153,80 @@ void add_relief_tower_intent(const AISnapshot& snapshot,
 }
 
 void wish(std::vector<ConstructionIntent>& intents, const char* type) {
-  if (type != nullptr) {
-    ConstructionIntent intent;
-    intent.type = type;
-    intents.push_back(intent);
+  if (type == nullptr) {
+    return;
+  }
+  // Avoid queuing duplicate non-planned wishes for the same building type.
+  const std::string_view type_view(type);
+  const bool already_wished = std::any_of(
+      intents.begin(), intents.end(), [type_view](const ConstructionIntent& existing) {
+        return !existing.site_known && existing.type != nullptr &&
+               std::string_view(existing.type) == type_view;
+      });
+  if (already_wished) {
+    return;
+  }
+  ConstructionIntent intent;
+  intent.type = type;
+  intents.push_back(intent);
+}
+
+auto settlement_pacing(const AIContext& context) -> SettlementPacing {
+  if (const auto* doctrine = context.strategy_config.doctrine; doctrine != nullptr) {
+    return doctrine->settlement.pacing;
+  }
+  switch (context.strategy_config.strategy) {
+  case AIStrategy::Defensive:
+    return SettlementPacing::FortifyEarly;
+  case AIStrategy::Rusher:
+    return SettlementPacing::BarracksFirst;
+  case AIStrategy::Economic:
+    return SettlementPacing::EconomyFirst;
+  case AIStrategy::Harasser:
+    return SettlementPacing::RaiderCamp;
+  default:
+    return SettlementPacing::BalancedBastion;
   }
 }
 
 void wish_for_basics(const AISnapshot& snapshot,
+                     const AIContext& context,
                      const SettlementAssessment& town,
+                     SettlementPacing pacing,
                      bool field_before_plan,
                      std::vector<ConstructionIntent>& intents) {
   const auto& standing = town.standing;
   if (standing.barracks == 0) {
     wish(intents, BUILDING_TYPE_BARRACKS);
   }
-  if (standing.homes < k_roofs_before_the_frame) {
+  const int early_homes =
+      pacing == SettlementPacing::EconomyFirst ? 3 : k_roofs_before_the_frame;
+  if (standing.homes < early_homes) {
     wish(intents, BUILDING_TYPE_HOME);
   }
   if (field_before_plan) {
     wish(intents, BUILDING_TYPE_FARM);
   }
+  // Barracks-first rushers (Marcellus) raise their second barracks ahead of a
+  // marketplace, then secure a third home so both barracks stay fed with
+  // manpower.
+  if (pacing == SettlementPacing::BarracksFirst &&
+      standing.homes >= k_roofs_before_the_frame) {
+    if (standing.barracks < 2 && town.targets.barracks >= 2) {
+      wish(intents, BUILDING_TYPE_BARRACKS);
+    } else if (standing.barracks >= 2 && standing.homes < 3 &&
+               town.targets.homes >= 3) {
+      wish(intents, BUILDING_TYPE_HOME);
+    }
+  }
+  const bool market_early =
+      context.strategy_config.doctrine == nullptr ||
+      context.strategy_config.doctrine->settlement.build_marketplace_early;
+  const int market_gold_floor =
+      pacing == SettlementPacing::EconomyFirst ? 60 : k_treasury_worth_a_market;
   if (standing.markets < 1 && town.targets.markets > 0 &&
-      snapshot.has_resource_snapshot &&
-      snapshot.resources.get(ResourceType::Gold) >= k_treasury_worth_a_market) {
+      (market_early || standing.barracks >= 2) && snapshot.has_resource_snapshot &&
+      snapshot.resources.get(ResourceType::Gold) >= market_gold_floor) {
     wish(intents, BUILDING_TYPE_MARKETPLACE);
   }
 }
@@ -248,40 +298,44 @@ void wish_for_a_camp(const AISnapshot& snapshot,
                      std::vector<ConstructionIntent>& intents) {
   const auto& standing = town.standing;
   if (standing.barracks > 0 && standing.homes >= k_roofs_before_the_frame &&
-      nation_raises(context, "mercenary_camp") &&
+      nation_raises(context, BUILDING_TYPE_MERCENARY_CAMP) &&
       nation_building_count(snapshot, Game::Units::SpawnType::MercenaryCamp) == 0) {
-    wish(intents, "mercenary_camp");
+    wish(intents, BUILDING_TYPE_MERCENARY_CAMP);
   }
 }
 
 void wish_for_nation_buildings(const AISnapshot& snapshot,
                                const AIContext& context,
                                const SettlementAssessment& town,
+                               SettlementPacing pacing,
                                std::vector<ConstructionIntent>& intents) {
   using Game::Units::SpawnType;
   const auto& standing = town.standing;
-  if (standing.barracks == 0 || standing.homes < k_roofs_before_the_castle ||
+  const int required_homes =
+      pacing == SettlementPacing::WarCamp ? 3 : k_roofs_before_the_castle;
+  if (standing.barracks == 0 || standing.homes < required_homes ||
       standing.farms == 0) {
     return;
   }
   const int gold =
       snapshot.has_resource_snapshot ? snapshot.resources.get(ResourceType::Gold) : 0;
   constexpr int k_treasury_worth_stables = 220;
-  if (nation_raises(context, "elephant_stables") &&
+  if (nation_raises(context, BUILDING_TYPE_ELEPHANT_STABLES) &&
       nation_building_count(snapshot, SpawnType::MercenaryCamp) > 0 &&
       nation_building_count(snapshot, SpawnType::ElephantStables) == 0 &&
       (doctrine_prefers(context, "elephant") || gold >= k_treasury_worth_stables)) {
-    wish(intents, "elephant_stables");
+    wish(intents, BUILDING_TYPE_ELEPHANT_STABLES);
   }
-  if (nation_raises(context, "fabrica") &&
+  if (nation_raises(context, BUILDING_TYPE_FABRICA) &&
       nation_building_count(snapshot, SpawnType::Fabrica) == 0) {
-    wish(intents, "fabrica");
+    wish(intents, BUILDING_TYPE_FABRICA);
   }
   constexpr float k_camp_after_seconds = 240.0F;
-  if (nation_raises(context, "castra") && snapshot.game_time >= k_camp_after_seconds &&
+  if (nation_raises(context, BUILDING_TYPE_CASTRA) &&
+      snapshot.game_time >= k_camp_after_seconds &&
       nation_building_count(snapshot, SpawnType::Castra) == 0) {
     ConstructionIntent camp;
-    camp.type = "castra";
+    camp.type = BUILDING_TYPE_CASTRA;
     if (castra_site(snapshot, context, camp)) {
       intents.push_back(camp);
     }
@@ -322,7 +376,9 @@ void wish_for_shortfalls(const AIContext& context,
            {town.siege_engine, town.siege_count, town.target_catapults},
        })) {
     const bool roof_the_plan_has_not_reached =
-        candidate == BUILDING_TYPE_HOME && plan.choice.building != BUILDING_TYPE_HOME;
+        std::string_view(candidate) == BUILDING_TYPE_HOME &&
+        (plan.choice.building == nullptr ||
+         std::string_view(plan.choice.building) != BUILDING_TYPE_HOME);
     if (plan.present && !roof_the_plan_has_not_reached &&
         plan_still_sites_this_itself(context, town, blocked_plan_slots, candidate)) {
       continue;
@@ -398,9 +454,12 @@ auto gather_construction_intents(const AISnapshot& snapshot,
       authored_plan_step(
           context, snapshot, town, preferred, blocked_plan_slots, plan.choice);
 
+  const SettlementPacing pacing = settlement_pacing(context);
+  const int early_fields =
+      pacing == SettlementPacing::FortifyEarly ? 1 : k_fields_before_the_frame;
   const bool field_before_plan =
-      needs_a_field && (starving || standing.farms < k_fields_before_the_frame);
-  wish_for_basics(snapshot, town, field_before_plan, intents);
+      needs_a_field && (starving || standing.farms < early_fields);
+  wish_for_basics(snapshot, context, town, pacing, field_before_plan, intents);
   wish_for_a_camp(snapshot, context, town, intents);
 
   plan.silhouette = plan.present && town.town_plan != nullptr &&
@@ -416,35 +475,63 @@ auto gather_construction_intents(const AISnapshot& snapshot,
   const bool town_stands = standing.barracks > 0 &&
                            standing.homes >= k_roofs_before_the_frame &&
                            standing.farms > 0;
-  // The nation's own buildings (fabrica, camp, stables, castra) first: they
-  // feed the army. Then the plan's walls, gates and towers, ahead of siege
-  // engines -- a town that waits for engines first is still open when it is
-  // attacked. Each commander's plan decides how much fortification that is:
-  // the bulwark walls itself in, the raider camp raises only towers.
-  wish_for_nation_buildings(snapshot, context, town, intents);
-  const bool fortify_first = town_stands && plan.present &&
+  // Each commander's settlement pacing decides how its castle rises:
+  // - FortifyEarly (Fabius): raises front silhouette & curtain ahead of extras.
+  // - BalancedBastion (Scipio): raises front silhouette first, then
+  // fabrica/homes/siege,
+  //   then closes the rear curtain.
+  // - BarracksFirst (Marcellus): expands barracks first, then forward screen.
+  // - EconomyFirst (Hanno): secures market/homes/farms before the stone ring.
+  // - RaiderCamp (Hasdrubal): camp + barracks triangle + watchtowers, no wall.
+  // - WarCamp (Hannibal): mercenary camp + elephant stables + hex curtain & wing
+  // barracks.
+  if (pacing == SettlementPacing::FortifyEarly) {
+    const bool fortify_now = town_stands && plan.present &&
                              plan.choice.building != nullptr &&
                              is_fortification_or_tower(plan.choice.building);
-  if (fortify_first) {
-    add_plan_step_intent(context, plan, intents);
-    intents.back().opportunistic = true;
-  }
+    if (fortify_now) {
+      add_plan_step_intent(context, plan, intents);
+      intents.back().opportunistic = true;
+    }
+    wish_for_nation_buildings(snapshot, context, town, pacing, intents);
+    if (town_stands && town.siege_count < town.target_catapults) {
+      wish(intents, town.siege_engine);
+    }
+    if (!fortify_now) {
+      add_plan_step_intent(context, plan, intents);
+      if (town_stands) {
+        add_curtain_intent(snapshot, context, town, blocked_plan_slots, plan, intents);
+      }
+    }
+  } else {
+    wish_for_nation_buildings(snapshot, context, town, pacing, intents);
+    const bool silhouette_fortify = town_stands && plan.present && plan.silhouette &&
+                                    plan.choice.building != nullptr &&
+                                    is_fortification_or_tower(plan.choice.building);
+    const bool late_fortify = town_stands && plan.present && !plan.silhouette &&
+                              plan.choice.building != nullptr &&
+                              is_fortification_or_tower(plan.choice.building) &&
+                              (pacing != SettlementPacing::EconomyFirst ||
+                               standing.homes >= k_roofs_before_the_castle);
+    if (silhouette_fortify || late_fortify) {
+      add_plan_step_intent(context, plan, intents);
+      intents.back().opportunistic = true;
+    }
 
-  const bool town_can_spare_an_engine = town_stands;
-  if (town_can_spare_an_engine && town.siege_count < town.target_catapults) {
-    wish(intents, town.siege_engine);
-  }
-  constexpr int k_homes_before_a_ram = 6;
-  if (town_can_spare_an_engine && standing.homes >= k_homes_before_a_ram &&
-      standing.farms >= 2 && town.siege_count >= 1 &&
-      town.ram_count < town.target_rams) {
-    wish(intents, BUILDING_TYPE_RAM);
-  }
+    if (town_stands && town.siege_count < town.target_catapults) {
+      wish(intents, town.siege_engine);
+    }
+    constexpr int k_homes_before_a_ram = 6;
+    if (town_stands && standing.homes >= k_homes_before_a_ram && standing.farms >= 2 &&
+        town.siege_count >= 1 && town.ram_count < town.target_rams) {
+      wish(intents, BUILDING_TYPE_RAM);
+    }
 
-  if (!fortify_first) {
-    add_plan_step_intent(context, plan, intents);
-    if (town_stands) {
-      add_curtain_intent(snapshot, context, town, blocked_plan_slots, plan, intents);
+    if (!(silhouette_fortify || late_fortify)) {
+      add_plan_step_intent(context, plan, intents);
+      if (town_stands) {
+        add_curtain_intent(snapshot, context, town, blocked_plan_slots, plan, intents);
+      }
     }
   }
 
@@ -494,10 +581,11 @@ auto choose_construction_intent(const AISnapshot& snapshot,
           context.saving_for_a_roof.empty()) {
         context.saving_for_a_roof = construction_cost_info(intent.type).resource_costs;
       }
-      const bool worth_saving_for = (intent.plan_slot >= 0 && !intent.opportunistic &&
-                                     (intent.type == BUILDING_TYPE_WALL_GATE ||
-                                      intent.type == BUILDING_TYPE_DEFENSE_TOWER)) ||
-                                    is_siege_engine_building(intent.type);
+      const bool worth_saving_for =
+          (intent.plan_slot >= 0 && !intent.opportunistic && intent.type != nullptr &&
+           (std::string_view(intent.type) == BUILDING_TYPE_WALL_GATE ||
+            std::string_view(intent.type) == BUILDING_TYPE_DEFENSE_TOWER)) ||
+          is_siege_engine_building(intent.type);
       if (worth_saving_for && saving_for == ResourceType::Count) {
         saving_for = verdict.missing;
       }

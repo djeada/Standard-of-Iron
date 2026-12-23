@@ -775,13 +775,16 @@ auto may_engage(Engine::Core::Entity* unit,
         registry == nullptr
             ? nullptr
             : registry->try_get<Engine::Core::AttackComponent>(unit->get_id());
-    bool const answers_a_blow_bare_handed =
+    // Bare hands for a civilian, a thunderbolt for a philosopher.
+    bool const answers_a_blow =
         trigger == EngagementTrigger::Retaliation &&
         Game::Units::combat_role(unit_comp->spawn_type) ==
             Game::Units::CombatRole::Noncombatant &&
-        own_attack != nullptr && own_attack->can_melee &&
-        Game::Systems::CombatRules::participates_in_rts_melee_lock(unit);
-    if (!answers_a_blow_bare_handed) {
+        own_attack != nullptr &&
+        (own_attack->can_ranged ||
+         (own_attack->can_melee &&
+          Game::Systems::CombatRules::participates_in_rts_melee_lock(unit)));
+    if (!answers_a_blow) {
       return false;
     }
   }

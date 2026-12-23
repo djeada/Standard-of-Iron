@@ -161,9 +161,9 @@ fixture in `assets/balance/` states what should happen and within what bounds,
 and the tool fails when a change breaks a relationship. A new rule like "X
 counters Y" is only real once there is a fixture for it.
 
-**Healers, builders and civilians** never go looking for a fight. They strike
-back when an enemy reaches them. Of the three only civilians accept an attack
-order. When they are following a commander or escorting someone into a battle,
+**Healers, builders, civilians and philosophers** never go looking for a fight.
+They strike back when an enemy reaches them. Of the four only civilians and
+philosophers accept an attack order. When they are following a commander or escorting someone into a battle,
 they stop short of the enemy and wait behind.
 
 **Healers** tend the wounded of their own side and their allies without being
@@ -174,6 +174,12 @@ eighth, then nothing until eight seconds pass), so a knot of healers cannot keep
 itself alive forever. Each player, the AI included, may have only two healers at
 once, counting those in training and in the queue; a healer's death, or a
 cancelled order, frees the slot.
+
+**Philosophers** have one weapon, a thunderbolt. The scholar gathers it in his
+raised hand and hurls it, and lightning strikes where it lands. It hurts
+everyone within two metres, spares his own side, and leaves those it hit moving
+at half speed for two and a half seconds. He casts every three seconds from up
+to eight metres away and cannot fight hand to hand.
 
 When a fixture fails, check the layers before touching damage: did the right
 troops load, did they form up as intended, did they actually make contact, did a
@@ -341,6 +347,11 @@ how much longer than the standard issue it is drawn. The Arena gate measures the
 gap between the hand a blow is traced from and the hand on screen in every
 frame of every `rpg_*` scenario, and fails a scenario where they part by more
 than 20 cm.
+
+**Champions.** An enemy commander, a grave priest, a war elephant or a named foe
+within 17 m shows his name, health and balance across the top of the screen.
+Land the killing blow yourself and the game slows for a moment while the camera
+leans in, then the bar reads _Slain_ long enough to be read.
 
 **Being hit.** Every blow that reaches you ends one of five ways (hurt, blocked,
 parried, dodged, guard broken) and is recorded once, with the side it came from

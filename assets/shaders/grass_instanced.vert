@@ -282,6 +282,11 @@ void main() {
                         k_blade_body_gain * mix(0.86, 1.10, blade_variation);
     vec3 root_color = mix(u_soil_color, varied_color, 0.62) * k_blade_root_shade;
     vec3 tip_color = varied_color * k_blade_tip_gain;
+    if (crop < 0.5) {
+      // The ground keeps its authored colour at the roots. Only exposed
+      // ends of wild blades pick up the colour of young leaves.
+      tip_color = soi_leaf_pigment(tip_color, 0.72 + 0.28 * blade_variation);
+    }
     if (crop > 0.5 && crop < 1.5) {
       // The ear: paler and heavier than the straw under it.
       tip_color = mix(tip_color, vec3(0.96, 0.84, 0.50), 0.55);
@@ -313,7 +318,8 @@ void main() {
              (environment_ambient_light(normal) +
               environment_primary_color() * environment_primary_intensity() * diffuse) *
              root_occlusion;
-  lit += surface_color * environment_primary_color() * transmission * 0.20;
+  lit += surface_color * environment_primary_color() * environment_primary_intensity() *
+         soi_leaf_transmission(transmission) * 0.28;
 
   float exposure = environment_exposure() *
                    (u_ambient_boost > 0.001 ? u_ambient_boost : 1.0) *

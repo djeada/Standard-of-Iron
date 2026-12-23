@@ -204,8 +204,7 @@ TEST(CreatureBakeBoundary, RuntimeCodeDoesNotIncludeBakeRecipes) {
         continue;
       }
 
-      if (name == "sheep_manifest.cpp" || name == "sheep_manifest.h" ||
-          name == "wolf_manifest.cpp" || name == "wolf_manifest.h" ||
+      if (name == "wildlife_breed.cpp" || name == "wildlife_breed.h" ||
           name == "humanoid_manifest.cpp" || name == "humanoid_manifest.h") {
         continue;
       }

@@ -2,12 +2,15 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <utility>
 
 #include "../../economy/marketplace_system.h"
 #include "../../economy/production_service.h"
 #include "../../nation_registry.h"
+#include "../ai_doctrine_catalog.h"
 #include "../ai_doctrine_rules.h"
+#include "../ai_utils.h"
 #include "systems/ai_system/ai_types.h"
 #include "units/troop_type.h"
 
@@ -59,19 +62,29 @@ auto buy_price(const MarketplaceTradeRates& rates, ResourceType type) -> int {
   }
 }
 
-auto sell_price(const MarketplaceTradeRates& rates, ResourceType type) -> int {
+auto sell_price(const MarketplaceTradeRates& rates,
+                const Nation* nation,
+                ResourceType type) -> int {
+  int base = 0;
   switch (type) {
   case ResourceType::Food:
-    return rates.sell_price_food;
+    base = rates.sell_price_food;
+    break;
   case ResourceType::Wood:
-    return rates.sell_price_wood;
+    base = rates.sell_price_wood;
+    break;
   case ResourceType::Stone:
-    return rates.sell_price_stone;
+    base = rates.sell_price_stone;
+    break;
   case ResourceType::Iron:
-    return rates.sell_price_iron;
+    base = rates.sell_price_iron;
+    break;
   default:
     return 0;
   }
+  const float mult =
+      nation != nullptr ? std::max(0.1F, nation->economy.trade_sell_multiplier) : 1.0F;
+  return std::max(1, static_cast<int>(std::lround(static_cast<float>(base) * mult)));
 }
 
 auto war_chest(const AIContext& context) -> ResourceAmounts {
@@ -83,9 +96,7 @@ auto war_chest(const AIContext& context) -> ResourceAmounts {
 
   bool found = false;
   for (const auto& troop : context.nation->available_troops) {
-    if (Game::Units::is_commander_troop(troop.unit_type) ||
-        troop.unit_type == Game::Units::TroopType::Builder ||
-        troop.unit_type == Game::Units::TroopType::Civilian || !troop.recruitable ||
+    if (!is_foot_line_recruit(troop.unit_type) || !troop.recruitable ||
         context.nation->recruiting_building(troop.unit_type) !=
             Game::Units::SpawnType::Barracks) {
       continue;
@@ -160,7 +171,8 @@ void EconomyBehavior::execute(const AISnapshot& snapshot,
           std::max(glut_line,
                    recruiting.get(want.type) + (building_stalled ? k_stalled_glut : 0));
       const int surplus = stock.get(want.type) - keep;
-      if (surplus > biggest_surplus && sell_price(rates, want.type) > 0) {
+      if (surplus > biggest_surplus &&
+          sell_price(rates, context.nation, want.type) > 0) {
         biggest_surplus = surplus;
         glut = want.type;
       }
@@ -170,7 +182,7 @@ void EconomyBehavior::execute(const AISnapshot& snapshot,
     }
     order_trade(glut, false, out_commands);
     stock.set(glut, stock.get(glut) - rates.trade_quantity);
-    purse += sell_price(rates, glut);
+    purse += sell_price(rates, context.nation, glut);
     sold[static_cast<std::size_t>(glut)] = true;
   }
 
@@ -206,8 +218,13 @@ void EconomyBehavior::execute(const AISnapshot& snapshot,
           hiring_reserve == 0 ? band.gold : std::min(hiring_reserve, band.gold);
     }
   }
+  const int gold_reserve =
+      context.strategy_config.doctrine != nullptr
+          ? std::max(k_gold_reserve,
+                     context.strategy_config.doctrine->settlement.gold_reserve)
+          : k_gold_reserve;
   for (const auto type : by_urgency) {
-    buy_toward(type, recruiting.get(type), k_gold_reserve + hiring_reserve);
+    buy_toward(type, recruiting.get(type), gold_reserve + hiring_reserve);
   }
 
   std::stable_sort(

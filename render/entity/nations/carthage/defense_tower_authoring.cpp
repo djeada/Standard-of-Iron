@@ -8,6 +8,7 @@
 #include <numbers>
 
 #include "game/core/component.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_battlements.h"
@@ -52,8 +53,10 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
 
   const bool damaged = state == BuildingState::Damaged;
   const bool destroyed = state == BuildingState::Destroyed;
-  const float shaft_top = destroyed ? 1.16F : (damaged ? 1.92F : 2.24F);
-  constexpr float k_cornice = 0.26F;
+  namespace Tower = Game::Visuals::Town::TowerLot;
+  const float shaft_top =
+      destroyed ? 1.16F : (damaged ? 1.92F : Tower::k_punic_shaft_top);
+  constexpr float k_cornice = Tower::k_punic_cornice;
   const float deck_top = shaft_top + k_cornice + 0.07F;
 
   desc.add_box(

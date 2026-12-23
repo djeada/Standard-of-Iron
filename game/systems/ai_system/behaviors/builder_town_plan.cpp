@@ -20,56 +20,75 @@ namespace Game::Systems::AI {
 
 namespace {
 
-auto plan_step_is_already_met(const SettlementCensus& standing,
-                              const SettlementTargets& targets,
-                              const char* building) -> bool {
-  if (building == BUILDING_TYPE_HOME) {
-    return standing.homes >= targets.homes;
+auto same_building(const char* a, const char* b) -> bool {
+  if (a == nullptr || b == nullptr) {
+    return a == b;
   }
-  if (building == BUILDING_TYPE_BARRACKS) {
-    return standing.barracks >= targets.barracks;
+  return std::string_view(a) == std::string_view(b);
+}
+
+auto building_standing_and_target(const SettlementCensus& standing,
+                                  const SettlementTargets& targets,
+                                  const char* building,
+                                  int& out_standing,
+                                  int& out_target) -> bool {
+  if (building == nullptr) {
+    return false;
   }
-  if (building == BUILDING_TYPE_DEFENSE_TOWER) {
-    return standing.towers >= targets.towers;
+  const std::string_view type(building);
+  if (type == BUILDING_TYPE_HOME) {
+    out_standing = standing.homes;
+    out_target = targets.homes;
+    return true;
   }
-  if (building == BUILDING_TYPE_WALL_SEGMENT) {
-    return standing.walls >= targets.walls;
+  if (type == BUILDING_TYPE_BARRACKS) {
+    out_standing = standing.barracks;
+    out_target = targets.barracks;
+    return true;
   }
-  if (building == BUILDING_TYPE_WALL_GATE) {
-    return standing.gates >= targets.gates;
+  if (type == BUILDING_TYPE_DEFENSE_TOWER) {
+    out_standing = standing.towers;
+    out_target = targets.towers;
+    return true;
   }
-  if (building == BUILDING_TYPE_MARKETPLACE) {
-    return standing.markets >= targets.markets;
+  if (type == BUILDING_TYPE_WALL_SEGMENT) {
+    out_standing = standing.walls;
+    out_target = targets.walls;
+    return true;
   }
-  if (building == BUILDING_TYPE_FARM) {
-    return standing.farms >= targets.farms;
+  if (type == BUILDING_TYPE_WALL_GATE) {
+    out_standing = standing.gates;
+    out_target = targets.gates;
+    return true;
+  }
+  if (type == BUILDING_TYPE_MARKETPLACE) {
+    out_standing = standing.markets;
+    out_target = targets.markets;
+    return true;
+  }
+  if (type == BUILDING_TYPE_FARM) {
+    out_standing = standing.farms;
+    out_target = targets.farms;
+    return true;
   }
   return false;
 }
 
+auto plan_step_is_already_met(const SettlementCensus& standing,
+                              const SettlementTargets& targets,
+                              const char* building) -> bool {
+  int cur = 0;
+  int tgt = 0;
+  return building_standing_and_target(standing, targets, building, cur, tgt) &&
+         cur >= tgt;
+}
+
 auto standing_count(const SettlementCensus& standing, const char* building) -> int {
-  if (building == BUILDING_TYPE_HOME) {
-    return standing.homes;
-  }
-  if (building == BUILDING_TYPE_BARRACKS) {
-    return standing.barracks;
-  }
-  if (building == BUILDING_TYPE_DEFENSE_TOWER) {
-    return standing.towers;
-  }
-  if (building == BUILDING_TYPE_WALL_SEGMENT) {
-    return standing.walls;
-  }
-  if (building == BUILDING_TYPE_WALL_GATE) {
-    return standing.gates;
-  }
-  if (building == BUILDING_TYPE_MARKETPLACE) {
-    return standing.markets;
-  }
-  if (building == BUILDING_TYPE_FARM) {
-    return standing.farms;
-  }
-  return -1;
+  int cur = -1;
+  int tgt = 0;
+  return building_standing_and_target(standing, SettlementTargets{}, building, cur, tgt)
+             ? cur
+             : -1;
 }
 
 struct SlotOccupant {
@@ -120,7 +139,7 @@ auto free_slot_position(const AIContext& context,
 
   std::array<float, 5> const gate_slide{0.0F, 2.4F, -2.4F, 4.8F, -4.8F};
   std::size_t const placements =
-      resolved == BUILDING_TYPE_WALL_GATE ? gate_slide.size() : 1U;
+      same_building(resolved, BUILDING_TYPE_WALL_GATE) ? gate_slide.size() : 1U;
 
   float world_x = 0.0F;
   float world_z = 0.0F;
@@ -279,16 +298,18 @@ auto first_plan_step(const AIContext& context,
     if (fortifications_only && !is_fortification_or_tower(resolved)) {
       continue;
     }
-    if (curtain && resolved != BUILDING_TYPE_WALL_GATE &&
+    const bool is_blocked =
+        std::find(blocked_slots.begin(), blocked_slots.end(), slot) !=
+        blocked_slots.end();
+    if (is_blocked) {
+      continue;
+    }
+    if (curtain && !same_building(resolved, BUILDING_TYPE_WALL_GATE) &&
         gate_steps_seen > town.standing.gates) {
       return false;
     }
-    if (curtain && resolved == BUILDING_TYPE_WALL_GATE) {
+    if (curtain && same_building(resolved, BUILDING_TYPE_WALL_GATE)) {
       ++gate_steps_seen;
-    }
-    if (std::find(blocked_slots.begin(), blocked_slots.end(), slot) !=
-        blocked_slots.end()) {
-      continue;
     }
     if (is_siege_engine_building(resolved)) {
       continue;
@@ -296,7 +317,8 @@ auto first_plan_step(const AIContext& context,
     if (plan_step_is_already_met(town.standing, town.targets, resolved)) {
       continue;
     }
-    if (resolved == BUILDING_TYPE_WALL_SEGMENT && fields_come_before_walls) {
+    if (same_building(resolved, BUILDING_TYPE_WALL_SEGMENT) &&
+        fields_come_before_walls) {
       continue;
     }
     if (curtain && !(*can_pay)(resolved)) {
@@ -313,7 +335,7 @@ auto first_plan_step(const AIContext& context,
                            position->second - context.base_pos_z);
 
     const float rotation_y = plan_rotation_to_world(facing, step.rotation);
-    if (preferred != nullptr && resolved != preferred) {
+    if (preferred != nullptr && !same_building(resolved, preferred)) {
       if (fallback.building == nullptr) {
         fallback = {resolved, offset, rotation_y, slot};
       }
@@ -374,7 +396,7 @@ auto plan_still_sites_this_itself(const AIContext& context,
   bool open_slot = false;
   for (const auto& step : doctrine->town_plan->steps) {
     ++slot;
-    if (building_type_name(step.building) != building) {
+    if (!same_building(building_type_name(step.building), building)) {
       continue;
     }
     ++plan_slots;

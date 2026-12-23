@@ -712,6 +712,69 @@ auto build_wildlife_definitions() -> std::vector<ArenaScenarioDefinition> {
     result.push_back(std::move(s));
   }
 
+  auto const only = [](Game::Wildlife::Species species, int size, float x, float z) {
+    Game::Wildlife::SpeciesConfig config =
+        Game::Wildlife::default_species_config(species);
+    config.enabled = true;
+    config.group_count = 1;
+    config.group_size_min = size;
+    config.group_size_max = size;
+    config.respawn = false;
+    config.spawn_areas = {{x, z, 1.0F}};
+    return config;
+  };
+  auto const nobody = [] {
+    Game::Wildlife::WildlifeSettings settings = Game::Wildlife::default_settings();
+    settings.enabled = true;
+    settings.seed = 60413U;
+    for (auto const species : Game::Wildlife::k_all_species) {
+      settings.for_species(species).enabled = false;
+    }
+    return settings;
+  };
+
+  {
+    auto s = definition(
+        QString::fromLatin1(k_wildlife_monkey_troop_id),
+        QStringLiteral("Wildlife: Monkey Troop"),
+        QStringLiteral("Macaques forage, scratch, scamper and stand up to look about, "
+                       "then scatter when a patrol walks through them."),
+        26.0F,
+        {12.0F, 38.0F, 24.0F});
+    s.wildlife = nobody();
+    s.wildlife.monkeys = only(Game::Wildlife::Species::Monkey, 9, 0.0F, 0.0F);
+    s.wildlife.monkeys.spawn_areas.front().radius = 4.0F;
+    s.groups = {patrol_group(
+        QStringLiteral("patrol"), Troop::Swordsman, {0.0F, 0.0F, -26.0F}, 1)};
+    s.steps = {move_step(8.0F, QStringLiteral("patrol"), {0.0F, 0.0F, 0.0F})};
+    s.expectations = {
+        expectation(Expect::WildlifeGrazingObserved),
+        expectation(Expect::WildlifeFleeObserved),
+        expectation(Expect::WildlifePopulationHeld, {}, 9.0F),
+    };
+    result.push_back(std::move(s));
+  }
+
+  {
+    auto s = definition(
+        QString::fromLatin1(k_wildlife_menagerie_id),
+        QStringLiteral("Wildlife: Menagerie"),
+        QStringLiteral("Sheep, wolves and monkeys side by side and left alone, to "
+                       "compare their build, coats and idle life at one distance."),
+        20.0F,
+        {15.0F, 40.0F, 24.0F});
+    s.wildlife = nobody();
+    s.wildlife.sheep = only(Game::Wildlife::Species::Sheep, 5, -5.5F, 0.0F);
+    s.wildlife.monkeys = only(Game::Wildlife::Species::Monkey, 5, 0.0F, 0.0F);
+    s.wildlife.wolves = only(Game::Wildlife::Species::Wolf, 4, 5.5F, 0.0F);
+    s.wildlife.wolves.aggression = 0.0F;
+    s.wildlife.sheep.alert_radius = 0.0F;
+    s.wildlife.monkeys.alert_radius = 0.0F;
+    s.groups = {observer_group({0.0F, 0.0F, -40.0F})};
+    s.expectations = {expectation(Expect::WildlifePopulationHeld, {}, 14.0F)};
+    result.push_back(std::move(s));
+  }
+
   return result;
 }
 

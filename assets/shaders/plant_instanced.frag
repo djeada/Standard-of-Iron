@@ -2,6 +2,7 @@
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
 #include "frame_data.glsl"
+#include "lens_line.glsl"
 #include "local_lighting.glsl"
 #include "shrine_corruption.glsl"
 #include "visibility_mask.glsl"
@@ -16,8 +17,6 @@ flat in float v_type;
 in vec3 v_tangent;
 in vec3 v_bitangent;
 in vec3 v_world_pos;
-
-uniform vec3 u_camera_pos;
 
 out vec4 frag_color;
 
@@ -129,8 +128,7 @@ vec2 sdf_grad(vec2 uv, float type_val, float seed, float step_uv) {
 
 void main() {
   bool depth_only = soi_depth_only_pass();
-  if (!depth_only &&
-      soi_near_camera_keep(v_world_pos, u_camera_pos, gl_FragCoord.xy) < 0.5) {
+  if (!depth_only && soi_lens_hides(v_world_pos)) {
     discard;
   }
 
@@ -201,7 +199,7 @@ void main() {
   float inner = smoothstep(-2.0 * sdf_aa, -0.2 * sdf_aa, sdf);
 
   vec3 albedo = base;
-  albedo *= mix(1.0, 1.08, tip);
+  albedo = soi_leaf_pigment(albedo, tip);
   albedo *= mix(0.95, 1.0, inner);
   if (shrine_corruption > 0.02) {
     float luma = dot(albedo, vec3(0.299, 0.587, 0.114));
@@ -227,7 +225,8 @@ void main() {
 
   vec3 sun = environment_primary_color() * environment_primary_intensity();
   vec3 illumination = environment_ambient_light(N) + sun * diffuse * ao_stem;
-  vec3 color = (albedo * illumination + albedo * sss * sun) * environment_exposure();
+  vec3 color = (albedo * illumination + albedo * soi_leaf_transmission(sss) * sun) *
+               environment_exposure();
 
   color = apply_directional_shadow(color, v_world_pos, v_normal);
   color += albedo * local_lighting(v_world_pos, normalize(v_normal));

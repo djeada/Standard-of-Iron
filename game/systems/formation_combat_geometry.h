@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QVector3D>
+
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -144,6 +146,17 @@ struct LayoutReach {
 void soldier_spatial_anchors_into(const Engine::Core::Entity& entity,
                                   const FormationLayout& base_layout,
                                   std::vector<SoldierSpatialAnchor>& result);
+
+// The man closest to the middle of the men as they stand now. While a troop
+// fights, its men may be metres ahead of the unit's own position. `height` is the
+// ground he stands on.
+[[nodiscard]] auto man_in_the_middle(const Engine::Core::Entity& entity,
+                                     float height) -> std::optional<QVector3D>;
+
+// Whether a blast reaches the unit: its own position or any of its men.
+[[nodiscard]] auto blast_reaches(const Engine::Core::Entity& entity,
+                                 const QVector3D& centre,
+                                 float radius) -> bool;
 
 [[nodiscard]] auto crew_works_a_site(const Engine::Core::Entity& entity) -> bool;
 

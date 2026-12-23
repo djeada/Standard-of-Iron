@@ -151,12 +151,18 @@ auto CombatDustPipeline::initialize() -> bool {
     return false;
   }
 
+  if (!create_lightning_geometry()) {
+    qWarning() << "CombatDustPipeline: Failed to create lightning geometry";
+    return false;
+  }
+
   for (auto* mesh : {&m_dust_mesh,
                      &m_coarse_dust_mesh,
                      &m_hearth_smoke_mesh,
                      &m_fireball_mesh,
                      &m_metal_spark_mesh,
-                     &m_weapon_arc_mesh}) {
+                     &m_weapon_arc_mesh,
+                     &m_lightning_mesh}) {
     if (!bind_instances(*mesh, false)) {
       return false;
     }
@@ -186,6 +192,7 @@ void CombatDustPipeline::release_geometry() {
                                   &m_fireball_mesh,
                                   &m_metal_spark_mesh,
                                   &m_weapon_arc_mesh,
+                                  &m_lightning_mesh,
                                   &m_blood_mesh}) {
     mesh->reset();
   }
@@ -206,7 +213,8 @@ auto CombatDustPipeline::is_initialized() const -> bool {
          m_dust_mesh.index_count > 0 && m_fireball_mesh.vao.valid() &&
          m_fireball_mesh.index_count > 0 && m_metal_spark_mesh.vao.valid() &&
          m_metal_spark_mesh.index_count > 0 && m_weapon_arc_mesh.vao.valid() &&
-         m_weapon_arc_mesh.index_count > 0;
+         m_weapon_arc_mesh.index_count > 0 && m_lightning_mesh.vao.valid() &&
+         m_lightning_mesh.index_count > 0;
 }
 
 struct DustVertex {
@@ -501,6 +509,44 @@ auto CombatDustPipeline::create_weapon_arc_geometry() -> bool {
   return upload_dust_mesh(*this, m_weapon_arc_mesh, "weapon arc", vertices, indices);
 }
 
+// One ribbon for the trunk and one for each fork. The shader bends them, so a
+// vertex only says which ribbon it is on, how far along, and on which edge.
+auto CombatDustPipeline::create_lightning_geometry() -> bool {
+  initializeOpenGLFunctions();
+  m_lightning_mesh.reset();
+  clear_gl_errors();
+
+  constexpr int trunk_steps = 56;
+  constexpr int fork_steps = 14;
+  constexpr int fork_count = 6;
+
+  std::vector<DustVertex> vertices;
+  std::vector<unsigned int> indices;
+  for (int ribbon = 0; ribbon <= fork_count; ++ribbon) {
+    int const steps = ribbon == 0 ? trunk_steps : fork_steps;
+    for (int step = 0; step <= steps; ++step) {
+      float const along = static_cast<float>(step) / static_cast<float>(steps);
+      auto const first = static_cast<unsigned int>(vertices.size());
+      for (int edge = 0; edge < 2; ++edge) {
+        DustVertex vertex{};
+        vertex.position[0] = static_cast<float>(ribbon);
+        vertex.position[1] = along;
+        vertex.position[2] = static_cast<float>((edge * 2) - 1);
+        vertex.normal[1] = 1.0F;
+        vertex.tex_coord[0] = static_cast<float>(edge);
+        vertex.tex_coord[1] = along;
+        vertices.push_back(vertex);
+      }
+      if (step < steps) {
+        indices.insert(
+            indices.end(),
+            {first, first + 1U, first + 2U, first + 2U, first + 1U, first + 3U});
+      }
+    }
+  }
+  return upload_dust_mesh(*this, m_lightning_mesh, "lightning", vertices, indices);
+}
+
 auto CombatDustPipeline::create_blood_geometry() -> bool {
   initializeOpenGLFunctions();
   m_blood_mesh.reset();
@@ -626,6 +672,8 @@ auto billboard_effect_type(EffectBatchCmd::Kind kind) -> EffectType {
     return EffectType::WeaponArc;
   case EffectBatchCmd::Kind::HearthSmoke:
     return EffectType::HearthSmoke;
+  case EffectBatchCmd::Kind::Lightning:
+    return EffectType::Lightning;
   default:
     return EffectType::Dust;
   }
@@ -641,7 +689,10 @@ auto CombatDustPipeline::effect_mesh(EffectType type) -> StaticMeshBuffers& {
     return m_metal_spark_mesh;
   case EffectType::WeaponArc:
     return m_weapon_arc_mesh;
+  case EffectType::Lightning:
+    return m_lightning_mesh;
   case EffectType::HearthSmoke:
+  case EffectType::Flame:
     return m_hearth_smoke_mesh;
   default:
     return GraphicsSettings::instance().profile().quality == GraphicsQuality::Low
@@ -673,6 +724,8 @@ void CombatDustPipeline::draw_dust_effects(const PreparedBatch& prepared,
     } else if (type == EffectType::WeaponArc) {
       model =
           weapon_arc_model_matrix(cmd.position, cmd.radius, cmd.direction, cmd.tilt);
+    } else if (type == EffectType::Lightning) {
+      model = lightning_model_matrix(cmd.position, cmd.direction);
     } else {
       model.translate(cmd.position);
       model.scale(cmd.radius);
@@ -692,7 +745,7 @@ void CombatDustPipeline::draw_dust_effects(const PreparedBatch& prepared,
   const auto state = capture_effect_render_state();
   m_dust_shader->use();
   if (type == EffectType::Fireball || type == EffectType::MetalSpark ||
-      type == EffectType::WeaponArc) {
+      type == EffectType::WeaponArc || type == EffectType::Lightning) {
     apply_additive_effect_state();
   } else {
     apply_alpha_blend_effect_state();

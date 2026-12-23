@@ -6,6 +6,7 @@ namespace Game::Systems::AI {
 
 [[nodiscard]] auto holds_garrison(const AIStrategyConfig& strategy) -> bool;
 [[nodiscard]] auto can_initiate_attack(const AIStrategyConfig& strategy) -> bool;
+[[nodiscard]] auto can_launch_wave(const AIStrategyConfig& strategy) -> bool;
 
 [[nodiscard]] auto is_no_economy_nation(const AIContext& ctx) -> bool;
 

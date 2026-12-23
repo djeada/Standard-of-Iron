@@ -29,6 +29,8 @@ auto walkable_point(const Game::Systems::BodyProfile& profile,
   return Game::Systems::Walkability::can_stand(QVector3D(x, 0.0F, z), profile);
 }
 
+// How far above the wall walk a falling body is taken onto its boards.
+
 struct GroundMove {
   float x{0.0F};
   float z{0.0F};
@@ -305,11 +307,9 @@ auto CommanderMotor::wall_step(const Engine::Core::Entity& commander,
       m_world->remove<Engine::Core::WallWalkerComponent>(commander_id);
       walker = nullptr;
     } else {
-      walker->player_driven = true;
-      walker->phase = Engine::Core::WallWalkerComponent::Phase::OnDeck;
-      walker->path.clear();
-      walker->exit_chain.clear();
-      walker->has_goal = false;
+      WallDeck::board(*m_world,
+                      commander_id,
+                      {.elevation = walker->elevation, .node_id = walker->wall_id});
     }
   }
   bool const aloft = walker != nullptr;
@@ -333,13 +333,20 @@ auto CommanderMotor::wall_step(const Engine::Core::Entity& commander,
         (x - request.from.x()) * inverse_dt, 0.0F, (z - request.from.z()) * inverse_dt);
     transform.position.x = x;
     transform.position.z = z;
-    walker->elevation = surface.elevation;
-    walker->wall_id = surface.node_id;
+    WallDeck::board(*m_world, commander_id, surface);
     result.position = QVector3D(x, transform.position.y, z);
     return result;
   };
 
-  auto const target = WallDeck::surface_at(nodes, request.to.x(), request.to.z());
+  // A tower or a house built against the wall stands in the walk. He goes
+  // round it on the boards or over it with his hands.
+  auto const open = [&](float x, float z, const WallDeck::Surface& surface) {
+    namespace Ground = Game::Systems::LedGround;
+    float const feet = Ground::surface_height(x, z) + surface.elevation;
+    return Ground::contact(x, z, Ground::k_body_radius, feet, Ground::k_every_wall)
+               .depth <= 0.0F;
+  };
+  auto target = WallDeck::surface_at(nodes, request.to.x(), request.to.z());
   if (!aloft) {
     auto const here = WallDeck::surface_at(nodes, request.from.x(), request.from.z());
     bool const boarding = target.has_value() && target->on_access &&
@@ -348,13 +355,10 @@ auto CommanderMotor::wall_step(const Engine::Core::Entity& commander,
     if (!boarding || request.airborne) {
       return std::nullopt;
     }
-    walker = m_world->emplace<Engine::Core::WallWalkerComponent>(commander_id);
-    if (walker == nullptr) {
-      return std::nullopt;
-    }
-    walker->player_driven = true;
-    walker->phase = Engine::Core::WallWalkerComponent::Phase::OnDeck;
     return settle(request.to.x(), request.to.z(), *target);
+  }
+  if (target.has_value() && !open(request.to.x(), request.to.z(), *target)) {
+    target.reset();
   }
 
   // Walking stays on the deck. A deliberate leap can leave its edge
@@ -389,7 +393,8 @@ auto CommanderMotor::wall_step(const Engine::Core::Entity& commander,
     bool const along_x = (pass == 0) == x_first;
     float const x = along_x ? request.to.x() : request.from.x();
     float const z = along_x ? request.from.z() : request.to.z();
-    if (auto const slide = WallDeck::surface_at(nodes, x, z); slide.has_value()) {
+    if (auto const slide = WallDeck::surface_at(nodes, x, z);
+        slide.has_value() && open(x, z, *slide)) {
       return settle(x, z, *slide);
     }
   }
@@ -398,7 +403,15 @@ auto CommanderMotor::wall_step(const Engine::Core::Entity& commander,
     if (auto const deck =
             WallDeck::nearest_deck_point(nodes, request.from.x(), request.from.z());
         deck.has_value()) {
-      return settle(deck->x, deck->z, deck->surface);
+      // Come down on the lip of the walk, he is drawn in at his own pace.
+      QVector3D const inward(
+          deck->x - request.from.x(), 0.0F, deck->z - request.from.z());
+      float const pace = std::hypot(request.to.x() - request.from.x(),
+                                    request.to.z() - request.from.z());
+      float const share = std::min(1.0F, pace / std::max(inward.length(), 1.0e-4F));
+      return settle(request.from.x() + (inward.x() * share),
+                    request.from.z() + (inward.z() * share),
+                    deck->surface);
     }
   }
 

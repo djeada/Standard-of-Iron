@@ -1,9 +1,12 @@
 #include "render/geom/props/tree_mesh.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <utility>
+
+#include "render/math/render_constants.h"
 
 namespace Render::GL::BackendPipelines {
 namespace {
@@ -445,7 +448,7 @@ auto build_olive_tree_mesh() -> TreeMesh {
     tree.olive_limb(base, elbow, tip, 0.048F + 0.014F * noise(seed), 0.007F, seed);
     const float girth = 0.92F + 0.22F * noise(seed + 13U);
     tree.leaf_cloud(tip - dir * 0.05F + QVector3D(0.0F, 0.01F, 0.0F),
-                    QVector3D(0.32F, 0.215F, 0.30F) * girth,
+                    QVector3D(0.245F, 0.167F, 0.235F) * girth,
                     seed + 3U);
     // Held inside the olive's 0.80 footprint: blades set beyond the tip reached
     // 0.88 from the trunk.
@@ -458,7 +461,7 @@ auto build_olive_tree_mesh() -> TreeMesh {
       tree.olive_limb(junction, end - dir * 0.082F, end, 0.032F, 0.006F, seed + 11U);
       // Flat enough that the highest twig stays under the olive's 1.25 height.
       tree.leaf_cloud(
-          end, QVector3D(0.25F, 0.16F, 0.23F), seed + (twig < 0 ? 17U : 27U));
+          end, QVector3D(0.178F, 0.123F, 0.168F), seed + (twig < 0 ? 17U : 27U));
       tree.olive_crown(end,
                        QVector3D(0.24F, 0.097F, 0.20F),
                        angle + twig * 0.6F,
@@ -467,9 +470,226 @@ auto build_olive_tree_mesh() -> TreeMesh {
     }
   }
   tree.leaf_cloud(QVector3D(fork.x() * 0.4F, 0.97F, fork.z() * 0.4F),
-                  QVector3D(0.40F, 0.25F, 0.38F),
+                  QVector3D(0.322F, 0.211F, 0.30F),
                   997U);
   return std::move(tree.mesh);
+}
+
+auto build_palm_tree_mesh() -> TreeMesh {
+  constexpr int k_trunk_segments = Geometry::olive_tree_segments;
+  constexpr float k_pi = 3.14159265F;
+  constexpr float k_two_pi = 6.28318530718F;
+  constexpr int k_frond_count = 14;
+  constexpr int k_frond_stations = 10;
+  constexpr int k_dead_frond_count = 4;
+
+  constexpr float k_leaf_v = 0.60F;
+  constexpr float k_dead_v = 0.30F;
+
+  constexpr float k_fibre_material = 0.5F;
+  constexpr float k_dead_frond_material = 1.0F;
+  constexpr float k_live_frond_material = 2.0F;
+  constexpr float k_frond_edge_material = 0.5F;
+
+  RingLoftBuilder loft(k_trunk_segments);
+  loft.reserve(16);
+
+  struct TrunkRing {
+    float radius;
+    float y;
+    float normal_up;
+    float v;
+    QVector2D offset;
+  };
+  constexpr std::array<TrunkRing, 9> k_trunk{{
+      {0.092F, -0.015F, -0.34F, 0.04F, QVector2D(0.0F, 0.0F)},
+      {0.088F, 0.22F, -0.04F, 0.10F, QVector2D(0.010F, 0.004F)},
+      {0.076F, 0.46F, 0.02F, 0.16F, QVector2D(0.026F, 0.011F)},
+      {0.066F, 0.68F, 0.06F, 0.22F, QVector2D(0.044F, 0.018F)},
+      {0.058F, 0.86F, 0.10F, 0.28F, QVector2D(0.058F, 0.023F)},
+      {0.052F, 0.98F, 0.14F, 0.34F, QVector2D(0.066F, 0.026F)},
+      {0.048F, 1.06F, 0.18F, 0.40F, QVector2D(0.070F, 0.027F)},
+      {0.044F, 1.12F, 0.26F, 0.46F, QVector2D(0.072F, 0.028F)},
+      {0.040F, 1.16F, 0.34F, 0.50F, QVector2D(0.073F, 0.028F)},
+  }};
+  std::vector<int> trunk_chain;
+  trunk_chain.reserve(k_trunk.size());
+  for (const TrunkRing& ring : k_trunk) {
+    trunk_chain.push_back(loft.add_ring(
+        {ring.radius, ring.y, ring.normal_up, ring.v, 0.0F, ring.offset}));
+  }
+  for (std::size_t i = 1; i < trunk_chain.size(); ++i) {
+    loft.connect(trunk_chain[i - 1U], trunk_chain[i]);
+  }
+  loft.cap(trunk_chain.front(), -0.04F, QVector2D(0.0F, 0.0F), 0.0F, 0.0F, false);
+
+  const QVector3D crown(
+      k_trunk.back().offset.x(), k_trunk.back().y, k_trunk.back().offset.y());
+
+  {
+    const QVector2D cc(crown.x(), crown.z());
+    const int h0 = loft.add_ring(
+        {0.070F, crown.y() + 0.012F, -0.20F, k_leaf_v, k_fibre_material, cc});
+    const int h1 = loft.add_ring(
+        {0.105F, crown.y() + 0.06F, 0.10F, k_leaf_v + 0.06F, k_fibre_material, cc});
+    const int h2 = loft.add_ring(
+        {0.080F, crown.y() + 0.15F, 0.55F, k_leaf_v + 0.12F, k_fibre_material, cc});
+    loft.connect(trunk_chain.back(), h0);
+    loft.connect(h0, h1);
+    loft.connect(h1, h2);
+    loft.cap(h2, crown.y() + 0.24F, cc, k_leaf_v + 0.18F, k_fibre_material, true);
+  }
+
+  for (const float yaw : {0.9F, 3.6F}) {
+    const QVector2D cc(crown.x() + std::cos(yaw) * 0.12F,
+                       crown.z() + std::sin(yaw) * 0.12F);
+    const int d0 = loft.add_ring(
+        {0.030F, crown.y() - 0.30F, -0.60F, k_dead_v, k_fibre_material, cc});
+    const int d1 = loft.add_ring(
+        {0.060F, crown.y() - 0.20F, -0.10F, k_dead_v, k_fibre_material, cc});
+    const int d2 = loft.add_ring(
+        {0.045F, crown.y() - 0.08F, 0.40F, k_dead_v, k_fibre_material, cc});
+    loft.connect(d0, d1);
+    loft.connect(d1, d2);
+    loft.cap(d0, crown.y() - 0.35F, cc, k_dead_v, k_fibre_material, false);
+    loft.cap(d2, crown.y() - 0.02F, cc, k_dead_v, k_fibre_material, true);
+  }
+
+  std::vector<RingVertex> vertices;
+  constexpr int k_vertices_per_frond =
+      2 * k_frond_stations + 8 * (k_frond_stations - 1);
+  vertices.reserve(loft.vertices().size() +
+                   (k_frond_count + k_dead_frond_count) * k_vertices_per_frond);
+  vertices.insert(vertices.end(), loft.vertices().begin(), loft.vertices().end());
+  std::vector<std::uint16_t> indices = loft.indices();
+  // Match the trunk and crown winding to their outward radial normals.
+  for (std::size_t i = 0; i < indices.size(); i += 3) {
+    std::swap(indices[i + 1], indices[i + 2]);
+  }
+
+  const auto first_frond_vertex = static_cast<std::uint16_t>(vertices.size());
+
+  auto add_frond = [&](float yaw,
+                       float length,
+                       float rise,
+                       float droop,
+                       float width,
+                       float base_lift,
+                       float v_base,
+                       float v_span,
+                       float frond_u,
+                       float material) {
+    const QVector3D dir(std::cos(yaw), 0.0F, std::sin(yaw));
+    const QVector3D side(-std::sin(yaw), 0.0F, std::cos(yaw));
+    auto spine = [&](float t) {
+      const float lift = base_lift + rise * std::sin(t * 1.9F) - droop * t * t * t;
+      const float sweep = 0.065F * std::sin(yaw * 3.0F) * t * t;
+      return crown + dir * (length * t) + side * sweep + QVector3D(0.0F, lift, 0.0F);
+    };
+    auto vertex = [&](const QVector3D& pos, float t, float across) {
+      const float edge_material = material + across * k_frond_edge_material;
+      vertices.push_back({pos, {}, frond_u, v_base + t * v_span, edge_material});
+    };
+    const auto rib = static_cast<std::uint16_t>(vertices.size());
+    for (int station = 0; station < k_frond_stations; ++station) {
+      const float t = static_cast<float>(station) / (k_frond_stations - 1);
+      const float half_rib = width * (0.17F - t * 0.14F);
+      vertex(spine(t) + side * half_rib, t, 0.10F);
+      vertex(spine(t) - side * half_rib, t, 0.10F);
+      if (station > 0) {
+        const auto a = static_cast<std::uint16_t>(rib + 2 * (station - 1));
+        indices.insert(indices.end(),
+                       {a,
+                        std::uint16_t(a + 2),
+                        std::uint16_t(a + 3),
+                        a,
+                        std::uint16_t(a + 3),
+                        std::uint16_t(a + 1)});
+      }
+    }
+    // Each pair sweeps forward from the rib. Air shows through the tips,
+    // while the overlapping bases keep the frond readable from a distance.
+    for (int pair = 0; pair < k_frond_stations - 1; ++pair) {
+      for (int hand : {-1, 1}) {
+        const float t = 0.035F + (pair + (hand > 0 ? 0.23F : 0.0F)) *
+                                     (0.88F / (k_frond_stations - 1));
+        const float fan = std::sin((0.15F + 0.80F * t) * k_pi);
+        // Leaflets on the sunward side and at the tip vary in length.
+        const float growth =
+            0.89F + 0.21F * noise(pair * 17U + (hand > 0 ? 5U : 0U) +
+                                  static_cast<unsigned>(frond_u * 197.0F));
+        const float span = width * (0.35F + 1.05F * fan) * growth;
+        const QVector3D root = spine(t);
+        const QVector3D shoulder = spine(t + 0.05F) + side * (span * hand * 0.44F);
+        const QVector3D end = spine(t + 0.13F) + side * (span * hand) -
+                              QVector3D(0.0F, span * (0.46F + 0.42F * t), 0.0F);
+        const auto a = static_cast<std::uint16_t>(vertices.size());
+        const QVector3D half_blade = dir * (length * 0.041F * fan);
+        vertex(root, t, 0.0F);
+        vertex(shoulder - half_blade, t + 0.02F, 0.47F);
+        vertex(end, t + 0.13F, 1.0F);
+        vertex(shoulder + half_blade, t + 0.08F, 0.47F);
+        const auto left = static_cast<std::uint16_t>(a + (hand > 0 ? 1 : 3));
+        const auto right = static_cast<std::uint16_t>(a + (hand > 0 ? 3 : 1));
+        indices.insert(indices.end(),
+                       {a, left, std::uint16_t(a + 2), a, std::uint16_t(a + 2), right});
+      }
+    }
+  };
+
+  for (int f = 0; f < k_frond_count; ++f) {
+    const float frond_u = static_cast<float>(f) / static_cast<float>(k_frond_count);
+    const float wobble = std::sin(static_cast<float>(f) * 2.399963F);
+    const float ring = (f % 2 == 0) ? 1.0F : 0.0F;
+    const float yaw = frond_u * k_two_pi + wobble * 0.14F;
+    add_frond(yaw,
+              0.70F + wobble * 0.07F - ring * 0.08F,
+              0.22F + wobble * 0.07F + ring * 0.14F,
+              0.54F + wobble * 0.16F - ring * 0.16F,
+              0.138F,
+              0.08F + ring * 0.05F,
+              k_leaf_v,
+              0.34F,
+              frond_u,
+              k_live_frond_material);
+  }
+  for (int f = 0; f < k_dead_frond_count; ++f) {
+    const float frond_u =
+        (static_cast<float>(f) + 0.5F) / static_cast<float>(k_dead_frond_count);
+    const float wobble = std::sin(static_cast<float>(f) * 1.7F + 0.6F);
+    add_frond(frond_u * k_two_pi + wobble * 0.2F,
+              0.30F + wobble * 0.04F,
+              0.0F,
+              0.62F,
+              0.070F,
+              -0.03F,
+              k_dead_v,
+              0.0F,
+              frond_u,
+              k_dead_frond_material);
+  }
+
+  for (std::size_t i = first_frond_vertex; i < vertices.size(); ++i) {
+    vertices[i].normal = QVector3D(0.0F, 0.0F, 0.0F);
+  }
+  for (std::size_t i = 0; i + 2 < indices.size(); i += 3) {
+    if (indices[i] < first_frond_vertex) {
+      continue;
+    }
+    const QVector3D& p0 = vertices[indices[i]].position;
+    const QVector3D& p1 = vertices[indices[i + 1]].position;
+    const QVector3D& p2 = vertices[indices[i + 2]].position;
+    const QVector3D face = QVector3D::crossProduct(p1 - p0, p2 - p0);
+    vertices[indices[i]].normal += face;
+    vertices[indices[i + 1]].normal += face;
+    vertices[indices[i + 2]].normal += face;
+  }
+  for (std::size_t i = first_frond_vertex; i < vertices.size(); ++i) {
+    const QVector3D normal = vertices[i].normal;
+    vertices[i].normal =
+        normal.isNull() ? QVector3D(0.0F, 1.0F, 0.0F) : normal.normalized();
+  }
+  return {std::move(vertices), std::move(indices)};
 }
 
 } // namespace Render::GL::BackendPipelines

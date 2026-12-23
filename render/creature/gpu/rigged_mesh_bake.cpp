@@ -542,10 +542,12 @@ void apply_drape_blend(const AttachmentDrapeBlend& drape,
   if (t <= 0.0F) {
     return;
   }
-  float const leg_share = std::clamp(drape.leg_share, 0.0F, 1.0F);
   float const half = std::max(1e-4F, drape.leg_crossfade_half_width);
+  float const lateral = std::clamp(bind_pos.x() / half, -1.0F, 1.0F);
+  float const leg_share = std::clamp(
+      drape.leg_share + drape.leg_share_at_side * lateral * lateral, 0.0F, 1.0F);
 
-  float side = std::clamp(0.5F + 0.5F * bind_pos.x() / half, 0.0F, 1.0F);
+  float side = 0.5F + 0.5F * lateral;
   side = side * side * (3.0F - 2.0F * side);
   float const to_legs = t * leg_share;
   rv.bone_indices = {socket_bone,
@@ -563,11 +565,14 @@ void append_static_attachment(const StaticAttachmentSpec& spec,
     return;
   }
 
-  const auto& slice = spec.archetype->lods[0];
-  if (slice.draws.empty()) {
-    return;
-  }
   const bool coarse = lod == CreatureLOD::Minimal;
+  constexpr auto minimal =
+      static_cast<std::size_t>(Render::GL::RenderArchetypeLod::Minimal);
+  auto const& lods = spec.archetype->lods;
+  // Custom sculpts (hair, draped fabric) can provide an inexpensive silhouette.
+  // Standard equipment still gets the reduced unit meshes below.
+  auto const& slice =
+      coarse && !lods[minimal].draws.empty() ? lods[minimal] : lods.front();
 
   for (const Render::GL::RenderArchetypeDraw& draw : slice.draws) {
     QMatrix4x4 scale_mat;

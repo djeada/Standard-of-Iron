@@ -1,4 +1,5 @@
 #include "quality.glsl"
+#include "surface_light.glsl"
 #include "tonemap.glsl"
 layout(std140) uniform EnvironmentLighting {
   vec4 u_env_primary_direction_intensity;
@@ -196,6 +197,8 @@ vec3 environment_ambient_light(vec3 normal) {
   float horizon_view = 1.0 - abs(normal.y);
   vec3 horizon = environment_sky_color() * environment_ambient_intensity() *
                  (horizon_view * k_soi_horizon_fill_gain * sky_fill);
+  dome += soi_ground_reflection(
+      normal, environment_primary_direction(), primary * environment_clear_daylight());
   return dome + horizon + environment_sun_bounce() * (1.0 - hemisphere);
 }
 
@@ -232,7 +235,8 @@ const float k_soi_canopy_scatter_gain = 0.34;
 vec3 soi_canopy_scatter(vec3 normal) {
   float shaded = 1.0 - soi_wrapped_diffuse(normal);
   return environment_primary_color() * environment_primary_intensity() *
-         (shaded * k_soi_canopy_scatter_gain);
+         (vec3(shaded * k_soi_canopy_scatter_gain) +
+          soi_leaf_transmission(-dot(normal, environment_primary_direction())) * 0.36);
 }
 
 vec3 soi_surface_lighting_scaled(vec3 normal, float key_scale) {
@@ -262,16 +266,6 @@ vec3 environment_direct_light(vec3 normal, float wrap) {
 
 vec3 environment_lighting(vec3 normal, float wrap) {
   return soi_surface_lighting(normal);
-}
-
-const float k_near_camera_fade_start = 1.6;
-const float k_near_camera_fade_end = 5.5;
-
-float soi_near_camera_keep(vec3 world, vec3 camera, vec2 frag_xy) {
-  float keep = smoothstep(
-      k_near_camera_fade_start, k_near_camera_fade_end, length(world - camera));
-  float dither = fract(52.9829189 * fract(dot(frag_xy, vec2(0.06711056, 0.00583715))));
-  return step(dither, keep * 1.001);
 }
 
 const float k_fog_reference_span = 88.0;

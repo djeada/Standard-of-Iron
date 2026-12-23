@@ -110,6 +110,16 @@ auto apply_hold_step_crossfade(HumanoidAnimationSelection& selection,
   return true;
 }
 
+// Backpedalling plays the entire gait backwards. Mirror the side clip
+// as well, or the planted foot travels with a diagonal retreat.
+auto lateral_clip_share(const Render::GL::HumanoidAnimationContext& anim) noexcept
+    -> float {
+  if (!anim.inputs.visual_movement.facing_independent_of_travel) {
+    return 0.0F;
+  }
+  return anim.gait.reverse_gait ? -anim.gait.turn_amount : anim.gait.turn_amount;
+}
+
 auto apply_locomotion_crossfade(HumanoidAnimationSelection& selection,
                                 const Render::GL::HumanoidAnimationContext& anim,
                                 const UnitVisualSpec& spec,
@@ -133,9 +143,7 @@ auto apply_locomotion_crossfade(HumanoidAnimationSelection& selection,
       .resolved = selection.state,
       .locomotion_presence = anim.gait.locomotion_presence,
       .run_presence = anim.gait.run_presence,
-      .lateral_share = anim.inputs.visual_movement.facing_independent_of_travel
-                           ? anim.gait.turn_amount
-                           : 0.0F,
+      .lateral_share = lateral_clip_share(anim),
   });
   if (!crossfade.active) {
     return false;
@@ -170,15 +178,17 @@ auto apply_hold_stance_crossfade(HumanoidAnimationSelection& selection,
                                  std::uint32_t seed,
                                  const Render::GL::HumanoidVariant* variant) noexcept
     -> bool {
-  if (!anim.inputs.is_in_hold_mode && !anim.inputs.is_exiting_hold) {
+  bool const holding = anim.inputs.is_in_hold_mode || anim.inputs.is_exiting_hold;
+  bool const guarding = anim.inputs.is_guarding || anim.inputs.is_exiting_guard;
+  if (!holding && !guarding) {
     return false;
   }
   if (selection.state != Render::Creature::AnimationStateId::Hold) {
     return false;
   }
 
-  float const blend =
-      std::clamp(Render::GL::hold_transition_amount(anim.inputs), 0.0F, 1.0F);
+  float const blend = holding ? Render::GL::hold_transition_amount(anim.inputs)
+                              : Render::GL::guard_pose_amount(anim.inputs);
   if (blend >= 0.999F) {
     return false;
   }
@@ -190,6 +200,9 @@ auto apply_hold_stance_crossfade(HumanoidAnimationSelection& selection,
   standing.inputs.is_exiting_hold = false;
   standing.inputs.hold_entry_progress = 0.0F;
   standing.inputs.hold_exit_progress = 0.0F;
+  standing.inputs.is_guarding = false;
+  standing.inputs.is_exiting_guard = false;
+  standing.inputs.guard_pose_progress = 0.0F;
   selection = build_selection_for_pose(
       spec, standing, Render::Creature::resolve_pose(standing.inputs), seed, variant);
 
@@ -322,7 +335,8 @@ void keep_weapon_ready_while_stepping(HumanoidAnimationSelection& selection,
                                       std::uint32_t seed) noexcept {
   bool const strides = selection.state == Render::Creature::AnimationStateId::Walk ||
                        selection.state == Render::Creature::AnimationStateId::Run;
-  bool const guarding = anim.inputs.is_guarding && !anim.inputs.is_attacking;
+  bool const guarding = (anim.inputs.is_guarding || anim.inputs.is_exiting_guard) &&
+                        !anim.inputs.is_attacking;
   if (!steps_over_ground(anim) || (!anim.inputs.is_in_melee_lock && !guarding) ||
       !strides || selection.upper_body_overlay.active() ||
       anim.inputs.is_hit_reacting || anim.inputs.is_dying || anim.inputs.is_dead ||
@@ -344,8 +358,9 @@ void keep_weapon_ready_while_stepping(HumanoidAnimationSelection& selection,
   ready.phase = Animation::wrap_locomotion_phase(
       anim.inputs.time / Animation::k_humanoid_combat_ready_cycle_time +
       Animation::humanoid_idle_breath_offset(seed));
+  float const amount = guarding ? Render::GL::guard_pose_amount(anim.inputs) : 1.0F;
   selection.upper_body_overlay = playback_layer_from_selection(
-      ready, 1.0F, Render::Creature::PlaybackLayerMode::ArmsOverlay);
+      ready, amount, Render::Creature::PlaybackLayerMode::ArmsOverlay);
 }
 
 // Both feet sample the existing gait clock. Leave the authored pelvis
@@ -362,11 +377,12 @@ auto combat_stride(const HumanoidAnimationSelection& action,
       anim.gait.locomotion_presence <= 0.0F) {
     return {};
   }
-  bool const run = Render::Creature::is_running_animation(in.movement_state);
+  bool const run = Render::Creature::is_running_animation(in.movement_state) ||
+                   anim.gait.run_presence > 0.5F;
   auto state = run ? State::Run : State::Walk;
-  if (in.visual_movement.facing_independent_of_travel &&
-      std::abs(anim.gait.turn_amount) > 0.5F) {
-    bool const left = anim.gait.turn_amount < 0.0F;
+  float const lateral = lateral_clip_share(anim);
+  if (std::abs(lateral) > 0.5F) {
+    bool const left = lateral < 0.0F;
     state = run ? (left ? State::RunStrafeLeft : State::RunStrafeRight)
                 : (left ? State::WalkStrafeLeft : State::WalkStrafeRight);
   }
@@ -375,12 +391,29 @@ auto combat_stride(const HumanoidAnimationSelection& action,
   if (clip == Animation::k_unmapped_clip) {
     return {};
   }
+  // Use the same directional mix as free locomotion. Locomotion presence
+  // is applied once to the finished stride, after fitting it to the hips.
+  StrideBlend blend;
+  auto const mix = Animation::resolve_locomotion_crossfade({
+      .resolved = state,
+      .locomotion_presence = 1.0F,
+      .run_presence = anim.gait.run_presence,
+      .lateral_share = lateral,
+  });
+  if (mix.active) {
+    auto const other = ArchetypeRegistry::instance().resolve_bpat_clip(
+        action.resolved_archetype, mix.secondary);
+    if (other != Animation::k_unmapped_clip && other != clip) {
+      blend = {mix.secondary, other, mix.secondary_weight};
+    }
+  }
   return {.archetype = action.resolved_archetype,
           .state = state,
           .phase = anim.gait.cycle_phase,
           .weight = anim.gait.locomotion_presence,
           .clip_id = clip,
-          .mode = PlaybackLayerMode::LegsOverlay};
+          .mode = PlaybackLayerMode::LegsOverlay,
+          .stride_blend = blend};
 }
 
 void apply_hit_reaction_while_moving_or_mounted(
@@ -455,19 +488,12 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
     if (defensive_clip == Animation::k_unmapped_clip) {
       return;
     }
-    // Still closing up, he keeps his guard as he steps; with his shield mostly
-    // raised the shell pose carries his arms. Stepping out, it eases away.
-    constexpr float k_shell_carries_arms = 0.5F;
-    if (anim.inputs.is_guarding && shell_amount < k_shell_carries_arms) {
-      return;
-    }
+    // Both moving and planted ranks follow the same eased raise and lower.
     HumanoidAnimationSelection defensive = target;
     defensive.clip_id = defensive_clip;
     defensive.clip_variant = 0U;
     target.upper_body_overlay = playback_layer_from_selection(
-        defensive,
-        anim.inputs.is_guarding ? 1.0F : shell_amount,
-        Render::Creature::PlaybackLayerMode::UpperBodyOverlay);
+        defensive, shell_amount, Render::Creature::PlaybackLayerMode::UpperBodyOverlay);
   };
   auto const apply_resource_carry_overlay = [&](HumanoidAnimationSelection& target) {
     if (!anim.inputs.is_carrying_load || anim.inputs.is_attacking ||
@@ -631,7 +657,10 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
     selection = base_selection;
     if (policy.full_body_source == Animation::PlaybackLayerSource::None &&
         !apply_hold_step_crossfade(selection, base_anim, spec, seed, variant) &&
-        steps_over_ground(anim)) {
+        (steps_over_ground(anim) ||
+         anim.inputs.visual_movement.facing_independent_of_travel)) {
+      // A directly driven commander still has a lateral stride while the
+      // weapon returns to guard, even without an RTS ground measurement.
       (void)apply_locomotion_crossfade(selection, base_anim, spec, seed, variant);
     }
   }

@@ -277,7 +277,7 @@ RowLayout {
                         anchors.centerIn: parent
                         spacing: 6
 
-                        Design.IronVectorIcon {
+                        Design.IronHudIcon {
                             width: Design.Metrics.iconSmall
                             height: width
                             iconId: "aura"

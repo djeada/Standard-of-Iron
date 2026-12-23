@@ -15,6 +15,7 @@
 
 #include "app/commander/commander_control_controller.h"
 #include "app/commander/commander_finale.h"
+#include "app/commander/commander_finishing_blow.h"
 #include "app/commander/commander_mode_coordinator.h"
 #include "app/commander/rts_camera_bookmark.h"
 #include "app/core/frame_snapshot.h"
@@ -114,6 +115,8 @@ public:
   // Shouted order to the squads around the commander: "follow", "charge",
   // "hold" or "advance". Returns how many squads heard it.
   Q_INVOKABLE int battle_order(const QString& order);
+  // Calls a pace to the convoy: "walk", "halt" or "hurry". False if none hears.
+  Q_INVOKABLE bool hail_wagons(const QString& pace);
   Q_INVOKABLE void toggle_camera_mode();
   Q_INVOKABLE void toggle_weapon_stance();
   // The equipment bag: opened and closed by the player, it lists the weapon he
@@ -289,10 +292,12 @@ private:
   std::atomic<std::uint32_t> m_newest_weapon_serial{0};
   bool m_finale_body_live = false;
   App::Core::CommanderEntryDive m_entry_dive;
+  App::Core::CommanderFinishingBlow m_finishing_blow;
   bool m_skip_entry_dive = false;
   bool m_center_first_army_view = false;
   QJsonObject m_restored_view;
 
+  void advance_finishing_blow(float dt);
   void show_entry_dive();
 };
 

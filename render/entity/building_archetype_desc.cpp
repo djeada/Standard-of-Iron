@@ -49,7 +49,8 @@ auto building_box_mesh(const QVector3D& half, int material) -> Mesh* {
   float const shortest = std::min({half.x(), half.y(), half.z()});
   if (shortest < 0.025F ||
       (material != k_building_material_stone && material != k_building_material_wood &&
-       material != k_building_material_ceramic)) {
+       material != k_building_material_ceramic &&
+       material != k_building_material_limewash)) {
     return get_unit_cube();
   }
 

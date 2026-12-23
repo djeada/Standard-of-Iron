@@ -6,15 +6,18 @@
 #include <numbers>
 #include <span>
 
+#include "../../audio/cue_ids.h"
 #include "../../core/component_combat.h"
 #include "../../core/component_commander.h"
 #include "../../core/component_core.h"
+#include "../../core/event_manager.h"
 #include "../../core/world.h"
 #include "../combat_actions/body_impact.h"
 #include "../combat_actions/combat_action_events.h"
 #include "../combat_actions/commander_combo.h"
 #include "../combat_actions/weapon_trace.h"
 #include "../combat_rules.h"
+#include "../navigation/led_ground.h"
 #include "../rpg_combat_system/rpg_targeting.h"
 #include "authored_action_reaction.h"
 #include "combat_action_predicates.h"
@@ -325,6 +328,84 @@ auto strike_structure_in_reach(Engine::Core::World& world,
   return true;
 }
 
+// A blade that finds no body may still find the city: a wall, a column, a
+// stall, the paving. It bites, throws grit and jars the arm, once a swing.
+void strike_scenery(Engine::Core::World& world,
+                    Engine::Core::Entity& attacker,
+                    Engine::Core::CombatStateComponent* presentation_state,
+                    ActionRef& action,
+                    const CA::CombatActionDefinition& definition,
+                    CA::WeaponTraceTimeSpan span) {
+  namespace Ground = Game::Systems::LedGround;
+  using Shown = Engine::Core::RpgContactPresentationComponent;
+  constexpr float k_scenery_contact_speed = 3.0F;
+  constexpr float k_blade_radius = 0.05F;
+  bool const blade = definition.weapon_family == CA::WeaponFamily::Sword ||
+                     definition.weapon_family == CA::WeaponFamily::Spear;
+  if (!blade || action.hit_target_count > 0U ||
+      !Game::Systems::CombatRules::is_player_driven(&attacker)) {
+    return;
+  }
+  auto* shown = world.try_get<Shown>(attacker.get_id());
+  if (shown != nullptr &&
+      std::ranges::any_of(shown->entries, [](auto const& e) { return e.scenery; })) {
+    return;
+  }
+  auto const weapon =
+      CA::sample_authored_weapon_trace_segment(attacker, definition, span);
+  if (!weapon.valid) {
+    return;
+  }
+  // The point first, then down the blade: a thrust meets a wall with its tip.
+  for (float const along : {1.0F, 0.72F, 0.45F}) {
+    auto point =
+        weapon.current_base + (weapon.current_tip - weapon.current_base) * along;
+    float const ground = Ground::surface_height(point.x(), point.z());
+    bool const paving = point.y() < ground + 0.03F;
+    if (!paving &&
+        Ground::contact(
+            point.x(), point.z(), k_blade_radius, point.y() - Ground::k_step_height)
+                .depth <= 0.0F) {
+      continue;
+    }
+    if (paving) {
+      point.setY(ground + 0.03F);
+    }
+    if (shown == nullptr) {
+      shown = world.emplace<Shown>(attacker.get_id());
+    }
+    if (shown == nullptr) {
+      return;
+    }
+    if (shown->entries.size() >= Shown::k_max_entries) {
+      shown->entries.erase(shown->entries.begin());
+    }
+    shown->entries.push_back({.x = point.x(),
+                              .y = point.y(),
+                              .z = point.z(),
+                              .lifetime = 0.40F,
+                              .intensity = paving ? 0.7F : 1.0F,
+                              .outcome = Engine::Core::RpgContactOutcome::Block,
+                              .scenery = true});
+    action.pending_impact_speed =
+        std::max(action.pending_impact_speed, k_scenery_contact_speed);
+    if (presentation_state != nullptr) {
+      presentation_state->is_hit_paused = true;
+      presentation_state->hit_pause_remaining =
+          std::max(presentation_state->hit_pause_remaining,
+                   0.5F * Engine::Core::CombatStateComponent::
+                              k_combat_animation_hit_pause_duration);
+    }
+    if (auto const* unit =
+            world.try_get<Engine::Core::UnitComponent>(attacker.get_id())) {
+      Engine::Core::EventManager::instance().publish(
+          Engine::Core::AudioCueEvent::for_owner(
+              unit->owner_id, Game::Audio::Cue::k_combat_hit_structure));
+    }
+    return;
+  }
+}
+
 void deal_radial_action_damage(Engine::Core::World& world,
                                Engine::Core::Entity& attacker,
                                ActionRef& action,
@@ -453,8 +534,16 @@ void deal_weapon_trace_damage(
       ignored.ids,
       ignored.slot_span);
   if (contact.target_id == 0) {
-    static_cast<void>(strike_structure_in_reach(
-        world, attacker, presentation_state, action, definition));
+    if (!strike_structure_in_reach(
+            world, attacker, presentation_state, action, definition)) {
+      strike_scenery(world,
+                     attacker,
+                     presentation_state,
+                     action,
+                     definition,
+                     {.previous_normalized_time = window->from,
+                      .current_normalized_time = window->to});
+    }
     return;
   }
   if (resolve_rts_swing_contact(

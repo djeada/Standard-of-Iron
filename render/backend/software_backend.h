@@ -30,6 +30,7 @@ public:
     m_rasterizer = Render::Software::SoftwareRasterizer(settings);
   }
   void set_animation_time(float) noexcept override {}
+  void set_lens_focus(std::optional<QVector3D>) noexcept override {}
   void set_frame_budget(const Render::FrameBudgetConfig&) override {}
 
   [[nodiscard]] auto resources() const -> ResourceManager* { return nullptr; }

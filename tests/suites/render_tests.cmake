@@ -17,8 +17,7 @@ add_executable(
     render/pose_controller_test.cpp
     render/wildlife_action_pose_test.cpp
     render/wildlife_clip_selection_test.cpp
-    render/sheep_rig_integrity_test.cpp
-    render/wolf_rig_integrity_test.cpp
+    render/wildlife_rig_integrity_test.cpp
     render/pose_controller_compatibility_test.cpp
     render/mounted_pose_controller_test.cpp
     render/body_frames_test.cpp
@@ -50,6 +49,7 @@ add_executable(
     render/market_lot_test.cpp
     render/nation_motifs_test.cpp
     render/building_render_common_test.cpp
+    render/structure_flames_test.cpp
     render/building_occlusion_test.cpp
     render/static_building_batch_test.cpp
     render/static_mesh_pack_test.cpp
@@ -79,9 +79,12 @@ add_executable(
     render/shrine_corruption_field_test.cpp
     render/dead_tree_mesh_test.cpp
     render/tree_mesh_test.cpp
+    render/waterbird_mesh_test.cpp
     render/prop_mesh_builder_test.cpp
     render/local_lighting_test.cpp
     render/ambient_people_grounding_test.cpp
+    render/ambient_reach_test.cpp
+    render/street_mood_test.cpp
     render/contact_shadow_test.cpp
     render/terrain_grounding_test.cpp
     render/shadow_cascade_fit_test.cpp
@@ -173,6 +176,7 @@ add_executable(
     render/creature/baked_horse_attachment_world_position_test.cpp
     render/creature/render_request_batch_parity_test.cpp
     render/creature/creature_bone_probe_test.cpp
+    render/creature/tracked_bone_test.cpp
     render/creature/template_prewarm_regression_test.cpp
     render/software/software_rasterizer_test.cpp
     render/software/software_backend_integration_test.cpp

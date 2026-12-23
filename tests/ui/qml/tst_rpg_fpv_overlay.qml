@@ -635,12 +635,10 @@ TestCase {
         var r = rectIn(overlay, strip);
         verify(r.left >= 0 && r.right <= overlay.width, "the controls strip overflows the viewport");
         verify(strip.width > 100, "the controls strip collapsed");
-        var singleRowHeight = strip.height;
-        overlay.topSideInset = 350;
+        verify(strip.entries.length <= 5, "the screen is not a manual");
         tryVerify(function () {
-                var betweenPanels = rectIn(overlay, strip);
-                return betweenPanels.left >= 350 && betweenPanels.right <= overlay.width - 350 && strip.height > singleRowHeight;
-            }, 1000, "the controls should wrap between the side panels");
+                return !strip.visible;
+            }, 7000, "the basics should clear once he has had time to read them");
         host.destroy();
     }
 
@@ -657,14 +655,23 @@ TestCase {
         var action = "commander.jump";
         var original = InputBindings.shortcut_for(action);
         try {
-            compare(keyFor("Sprint"), InputBindings.display_shortcut_for("commander.sprint"));
-            compare(keyFor("Dodge"), InputBindings.display_shortcut_for("commander.dodge"));
+            compare(strip.entries.length, 0, "open ground offers nothing");
             verify(InputBindings.assign(action, "Mouse Forward", 0));
             var jump = InputBindings.display_shortcut_for(action);
-            tryVerify(function () {
-                    return keyFor("Tap to jump or climb") === jump;
-                });
-            compare(keyFor("Move to vault or leap between roofs"), qsTranslate("RpgFpvOverlay", "Hold %1").arg(jump));
+            function offer(kind) {
+                host.overlay.status = Object.assign(quietStatus(), {
+                        "jump_offer": kind
+                    });
+            }
+            offer("climb");
+            compare(keyFor("Climb"), jump);
+            verify(strip.visible);
+            offer("vault");
+            compare(keyFor("Vault"), jump);
+            offer("leap");
+            compare(keyFor("Run and leap across"), qsTranslate("RpgFpvOverlay", "Hold %1").arg(jump));
+            offer("");
+            verify(!strip.visible);
             var status = quietStatus();
             status.can_push_off = true;
             host.overlay.status = status;
@@ -688,10 +695,12 @@ TestCase {
         status.weapon_stance = "bow";
         var host = makeOverlay(1280, 720, status);
         var strip = findChild(host.overlay, "rpgControlsStrip");
-        compare(strip.entries[1][1], qsTr("Draw, release to shoot"));
+        host.overlay.visible = false;
+        host.overlay.visible = true;
+        compare(strip.entries[0][1], qsTranslate("RpgFpvOverlay", "Draw, release to shoot"));
         status.weapon_stance = "melee";
         host.overlay.status = status;
-        compare(strip.entries[1][1], qsTr("Strike"));
+        compare(strip.entries[0][1], qsTranslate("RpgFpvOverlay", "Strike"));
         host.destroy();
     }
 
@@ -1146,7 +1155,7 @@ TestCase {
             "learn_skill": key => learned.push(key),
             "drop_item": key => dropped.push(key)
         };
-        overlay.equipment_key("tab", 1, 0);
+        mouseClick(findChild(overlay, "rpgBagTab_1"));
         var child = findChild(overlay, "rpgOrder_4");
         verify(child.blocked);
         compare(child.text, "Requires Skill 1");
@@ -1167,6 +1176,19 @@ TestCase {
         overlay.status = status;
         verify(!child.blocked);
         compare(findChild(overlay, "rpgOrder_1").text, "Learned");
+        host.destroy();
+    }
+
+    function test_the_bag_opens_on_the_merchant_only_at_a_stall() {
+        var host = makeOverlay(1280, 720, careerStatus(false));
+        var bag = findChild(host.overlay, "rpgEquipmentBag");
+        host.overlay.status = careerStatus(true);
+        compare(bag.tab, 2);
+        host.overlay.status = careerStatus(false);
+        var away = careerStatus(true);
+        away.equipment.market.in_reach = false;
+        host.overlay.status = away;
+        compare(bag.tab, 0);
         host.destroy();
     }
 
@@ -1312,8 +1334,7 @@ TestCase {
         var panel = findChild(overlay, "rpgEquipmentBag");
         var bought = [];
         panel.buyRequested.connect(key => bought.push(key));
-        overlay.equipment_key("tab", 1, 0);
-        overlay.equipment_key("tab", 1, 0);
+        compare(panel.tab, 2);
         var damage = findChild(overlay, "rpgOfferStat_0_damage");
         verify(damage.visible);
         compare(damage.dataRow.delta, "+6");
@@ -1342,6 +1363,7 @@ TestCase {
 
     function test_short_pack_keeps_selection_in_view_across_reopening() {
         var stock = careerStatus(true);
+        stock.equipment.market.in_reach = false;
         for (var i = 3; i < 12; ++i)
             stock.equipment.bag.push(weapon("item" + i, "Sword", {}));
         stock.equipment.bag[0].is_new = false;

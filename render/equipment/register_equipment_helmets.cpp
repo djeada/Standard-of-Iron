@@ -311,10 +311,9 @@ auto build_roman_light_helmet_attachment(std::uint8_t base_role_byte)
       humanoid_head_bone(), base_role_byte, humanoid_head_bind_matrix())};
 }
 
-auto build_hair_bun_attachment(std::uint8_t base_role_byte)
-    -> std::vector<StaticAttachmentSpec> {
-  return {Render::GL::hair_bun_make_static_attachment(
-      humanoid_head_bone(), base_role_byte, humanoid_head_bind_matrix())};
+auto build_hair_bun_attachment(std::uint8_t) -> std::vector<StaticAttachmentSpec> {
+  return {Render::GL::hair_bun_make_static_attachment(humanoid_head_bone(),
+                                                      humanoid_head_bind_matrix())};
 }
 
 auto build_hair_crop_attachment(std::uint8_t base_role_byte)

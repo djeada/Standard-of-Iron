@@ -15,23 +15,24 @@ namespace {
 struct BodyVariantKey {
   Render::Creature::ArchetypeId base_archetype{Render::Creature::k_invalid_archetype};
   HumanoidBodyVariant variant{HumanoidBodyVariant::Clean};
+  GL::HairStyle hair{GL::HairStyle::Default};
 
   auto operator==(const BodyVariantKey& other) const noexcept -> bool = default;
 };
 
 struct BodyVariantKeyHash {
   auto operator()(const BodyVariantKey& key) const noexcept -> std::size_t {
-    return (static_cast<std::size_t>(key.base_archetype) << 8U) ^
-           static_cast<std::size_t>(key.variant);
+    return (static_cast<std::size_t>(key.base_archetype) << 16U) |
+           (static_cast<std::size_t>(key.variant) << 8U) |
+           static_cast<std::size_t>(key.hair);
   }
 };
 
-auto body_variant_cache() -> std::unordered_map<BodyVariantKey,
-                                                Render::Creature::ArchetypeId,
-                                                BodyVariantKeyHash>& {
-  static std::
-      unordered_map<BodyVariantKey, Render::Creature::ArchetypeId, BodyVariantKeyHash>
-          cache;
+using BodyVariantCache = std::
+    unordered_map<BodyVariantKey, Render::Creature::ArchetypeId, BodyVariantKeyHash>;
+
+auto body_variant_cache() -> BodyVariantCache& {
+  static BodyVariantCache cache;
   return cache;
 }
 
@@ -42,21 +43,44 @@ auto body_variant_cache_mutex() -> std::mutex& {
 
 } // namespace
 
-auto facial_hair_body_archetype(Render::Creature::ArchetypeId base_archetype,
-                                Render::GL::FacialHairStyle style)
-    -> Render::Creature::ArchetypeId {
-  HumanoidBodyVariant const variant = body_variant_for_facial_hair(style);
-  if (variant == HumanoidBodyVariant::Clean) {
+void register_body_variant_archetype_override(
+    Render::Creature::ArchetypeId base_archetype,
+    HumanoidBodyVariant variant,
+    Render::Creature::ArchetypeId override_archetype,
+    GL::HairStyle hair) {
+  if (base_archetype == Render::Creature::k_invalid_archetype ||
+      override_archetype == Render::Creature::k_invalid_archetype ||
+      variant == HumanoidBodyVariant::Clean || variant == HumanoidBodyVariant::Count) {
+    return;
+  }
+  BodyVariantKey const key{base_archetype, variant, hair};
+  std::lock_guard<std::mutex> lock(body_variant_cache_mutex());
+  body_variant_cache()[key] = override_archetype;
+}
+
+auto body_variant_archetype(Render::Creature::ArchetypeId base_archetype,
+                            HumanoidBodyVariant variant,
+                            GL::HairStyle hair) -> Render::Creature::ArchetypeId {
+  if (variant == HumanoidBodyVariant::Clean || variant == HumanoidBodyVariant::Count) {
     return base_archetype;
   }
   if (base_archetype == Render::Creature::k_invalid_archetype) {
     base_archetype = Render::Creature::ArchetypeRegistry::k_humanoid_base;
   }
 
-  BodyVariantKey const key{base_archetype, variant};
+  BodyVariantKey key{base_archetype, variant, hair};
   std::lock_guard<std::mutex> lock(body_variant_cache_mutex());
-  if (auto it = body_variant_cache().find(key); it != body_variant_cache().end()) {
+  auto& cache = body_variant_cache();
+  if (auto it = cache.find(key); it != cache.end()) {
     return it->second;
+  }
+  // Field hats gather all styles into the same low knot. Unstyled units
+  // (including the cast) keep the headwear in their own wardrobe.
+  if (hair != GL::HairStyle::Default) {
+    key.hair = GL::HairStyle::Default;
+    if (auto it = cache.find(key); it != cache.end()) {
+      return it->second;
+    }
   }
 
   auto& registry = Render::Creature::ArchetypeRegistry::instance();
@@ -73,16 +97,26 @@ auto facial_hair_body_archetype(Render::Creature::ArchetypeId base_archetype,
   if (id == Render::Creature::k_invalid_archetype) {
     return base_archetype;
   }
-  body_variant_cache().emplace(key, id);
+  cache.emplace(key, id);
   if (Render::Creature::bakes_on_first_use(base_archetype)) {
     Render::Creature::allow_bake_on_first_use(id);
   }
   return id;
 }
 
+auto facial_hair_body_archetype(Render::Creature::ArchetypeId base_archetype,
+                                Render::GL::FacialHairStyle style)
+    -> Render::Creature::ArchetypeId {
+  return body_variant_archetype(base_archetype, body_variant_for_facial_hair(style));
+}
+
 auto resolve_facial_hair_archetype(Render::Creature::ArchetypeId base_archetype,
                                    const Render::GL::HumanoidVariant& variant)
     -> Render::Creature::ArchetypeId {
+  if (variant.feminine_body) {
+    return body_variant_archetype(
+        base_archetype, HumanoidBodyVariant::Woman, variant.hair_style);
+  }
   if (variant.facial_hair.coverage < 0.01F) {
     return base_archetype;
   }

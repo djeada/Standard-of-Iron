@@ -60,6 +60,7 @@ from typing import Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import canonical_json
 from map_hill_shapes import canonical_hill_shape, hill_half_thickness
 from map_water_geometry import river_points
 from settlement_geometry import (
@@ -2375,20 +2376,6 @@ def build_structures(
     return entries
 
 
-def serialise_like(path: Path, definition: dict) -> str:
-    """Re-serialise a map in the style it was already written in.
-
-    Maps saved from the editor use four-space indentation with sorted keys;
-    hand-authored ones use two spaces in authored order. Writing everything one
-    way turns a settlement edit into a whole-file diff, which is what made this
-    tool unsafe to run on the maps the editor had touched.
-    """
-    original = path.read_text()
-    sorted_keys = original.startswith('{\n    "')
-    indent = 4 if sorted_keys else 2
-    return json.dumps(definition, indent=indent, sort_keys=sorted_keys) + "\n"
-
-
 def process_map(
     path: Path,
     *,
@@ -2601,7 +2588,7 @@ def process_map(
                 or (entry.get("authored") and entry.get("settlement") not in owned)
             ],
         )
-        path.write_text(serialise_like(path, definition))
+        path.write_text(canonical_json.dumps(definition))
         print(f"  wrote {len(definition['structures'])} structure entries")
 
     return True

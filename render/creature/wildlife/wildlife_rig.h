@@ -14,26 +14,27 @@ namespace Render::Wildlife {
 enum class Bone : std::uint8_t {
   Root = 0,
   Body = 1,
-  ShoulderFL = 2,
-  KneeFL = 3,
-  FootFL = 4,
-  ShoulderFR = 5,
-  KneeFR = 6,
-  FootFR = 7,
-  ShoulderBL = 8,
-  KneeBL = 9,
-  FootBL = 10,
-  ShoulderBR = 11,
-  KneeBR = 12,
-  FootBR = 13,
-  NeckTop = 14,
-  Head = 15,
-  Jaw = 16,
-  EarL = 17,
-  EarR = 18,
-  TailBase = 19,
-  TailTip = 20,
-  Count = 21,
+  Chest = 2,
+  ShoulderFL = 3,
+  KneeFL = 4,
+  FootFL = 5,
+  ShoulderFR = 6,
+  KneeFR = 7,
+  FootFR = 8,
+  ShoulderBL = 9,
+  KneeBL = 10,
+  FootBL = 11,
+  ShoulderBR = 12,
+  KneeBR = 13,
+  FootBR = 14,
+  NeckTop = 15,
+  Head = 16,
+  Jaw = 17,
+  EarL = 18,
+  EarR = 19,
+  TailBase = 20,
+  TailTip = 21,
+  Count = 22,
 };
 
 inline constexpr std::size_t k_bone_count = static_cast<std::size_t>(Bone::Count);
@@ -61,6 +62,14 @@ struct RigPose {
   QVector3D body_rear{};
   QVector3D body_front{};
 
+  // How far the back bows up from the straight line between hips and chest.
+  float spine_arch{0.0F};
+
+  // Which way each half of the animal calls right. An animal on its side has rolled
+  // these; without them its bones lie down but its body stays upright.
+  QVector3D body_right{1.0F, 0.0F, 0.0F};
+  QVector3D head_right{1.0F, 0.0F, 0.0F};
+
   std::array<LegJoints, k_leg_count> legs{};
 
   QVector3D withers{};
@@ -82,40 +91,8 @@ struct RigPose {
 [[nodiscard]] auto
 wildlife_topology() noexcept -> const Render::Creature::SkeletonTopology&;
 
-struct SkeletonLengths {
-  float tail_mid{0.0F};
-  float tail_tip{0.0F};
-  std::array<std::array<float, 3>, k_leg_count> legs{};
-};
-
-[[nodiscard]] auto
-capture_skeleton_lengths(const RigPose& pose) noexcept -> SkeletonLengths;
-
-void hold_bone(const QVector3D& parent, QVector3D& child, float length) noexcept;
-
-void enforce_skeleton_lengths(RigPose& pose, const SkeletonLengths& held) noexcept;
-
 void evaluate_wildlife_skeleton(const RigPose& pose, BonePalette& out) noexcept;
 
-struct DeathMotion {
-
-  float buckle{0.0F};
-
-  float fall{0.0F};
-
-  float roll{0.0F};
-
-  float head{0.0F};
-
-  float settle{0.0F};
-
-  float thrash{0.0F};
-};
-
-[[nodiscard]] auto death_motion(float phase) noexcept -> DeathMotion;
-
-[[nodiscard]] auto roll_about_spine(const QVector3D& point,
-                                    const QVector3D& pivot,
-                                    float radians) noexcept -> QVector3D;
+[[nodiscard]] auto spine_middle(const RigPose& pose) noexcept -> QVector3D;
 
 } // namespace Render::Wildlife

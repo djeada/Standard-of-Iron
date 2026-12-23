@@ -292,7 +292,7 @@
     {
       "type": "survive_waves",
       "wave_count": 4,
-      "description": "Break all four risings. The bridge is held when the last of the dead lies still on it."
+      "description": "Break all four risings on the bridge."
     }
   ],
   "optional_objectives": [

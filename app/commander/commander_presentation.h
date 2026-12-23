@@ -54,6 +54,7 @@ struct CameraFeed {
   float dodge_span{0.5F};
   QVector3D dodge_direction{0.0F, 0.0F, 1.0F};
   std::optional<QVector3D> lock_target_position;
+  float finishing_blow{0.0F};
 };
 
 [[nodiscard]] auto build_camera_inputs(Engine::Core::World& world,

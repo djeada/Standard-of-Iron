@@ -298,7 +298,8 @@ auto war_of_towns_wildlife() -> Game::Wildlife::WildlifeSettings {
   settings.sheep.roam_radius = 9.0F;
   settings.sheep.spawn_areas = {{-24.0F, 2.0F, 3.0F}, {24.0F, -2.0F, 3.0F}};
 
-  settings.birds = Game::Wildlife::default_bird_config();
+  settings.birds =
+      Game::Wildlife::default_species_config(Game::Wildlife::Species::Bird);
   return settings;
 }
 

@@ -8,8 +8,10 @@
 #include <string>
 
 #include "render/cache/static_attachment_spec.h"
+#include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/humanoid/runtime/skeleton_evaluator.h"
+#include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/equipment/equipment_cache_key.h"
 
 namespace Render::GL {
@@ -22,6 +24,21 @@ inline void fit_armor_to_waist(Render::Creature::StaticAttachmentSpec& spec,
       static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::Pelvis);
   spec.drape.top_y = waist_y + 0.16F;
   spec.drape.bottom_y = bottom_y;
+}
+
+// Body armour bends exactly as the tunic beneath it does. With a falloff of its
+// own the cloth comes through the plate whenever the wearer leans into a blow.
+inline void fit_armor_over_tunic(Render::Creature::StaticAttachmentSpec& spec) {
+  float const spine =
+      Render::Humanoid::humanoid_bind_palette()
+          [static_cast<std::size_t>(Render::Humanoid::HumanoidBone::Spine)]
+              .column(3)
+              .y();
+  spec.drape.enabled = true;
+  spec.drape.pelvis_bone =
+      static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::Pelvis);
+  spec.drape.top_y = spine + Render::Humanoid::k_tunic_chest;
+  spec.drape.bottom_y = spine + Render::Humanoid::k_tunic_waist;
 }
 
 inline auto safe_attachment_axis(const QVector3D& axis,

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 
+#include "app/commander/champion_foe.h"
 #include "app/commander/commander_control_controller.h"
 #include "app/commander/commander_status_builder.h"
 #include "arena_scenario.h"
@@ -115,6 +116,31 @@ auto ArenaViewport::rpg_commander_status() const -> QVariantMap {
   input.refusal_sequence = refusal.sequence;
   input.refusal_action = refusal.action;
   return App::Core::build_controlled_commander_status(input);
+}
+
+auto ArenaViewport::duel_sample() const -> QJsonObject {
+  if (m_world == nullptr || m_rpg_commander_id == 0) {
+    return {};
+  }
+  QJsonObject duel{{QStringLiteral("time_scale"),
+                    static_cast<double>(m_finishing_blow.time_scale())}};
+  if (auto const* struck = m_world->try_get<Engine::Core::RpgCommanderTargetComponent>(
+          m_rpg_commander_id)) {
+    duel.insert(QStringLiteral("hits"), static_cast<int>(struck->hit_confirm_sequence));
+    duel.insert(QStringLiteral("killed"), struck->recent_hit_killed);
+  }
+  if (auto const* hero =
+          m_world->try_get<Engine::Core::UnitComponent>(m_rpg_commander_id)) {
+    duel.insert(QStringLiteral("hp"), hero->health);
+    duel.insert(QStringLiteral("max_hp"), hero->max_health);
+  }
+  if (auto const foe = App::Core::find_champion_foe(*m_world, m_rpg_commander_id)) {
+    duel.insert(QStringLiteral("foe"), foe->name);
+    duel.insert(QStringLiteral("foe_hp"), foe->health);
+    duel.insert(QStringLiteral("foe_max_hp"), foe->max_health);
+    duel.insert(QStringLiteral("foe_open"), foe->staggered || foe->guard_broken);
+  }
+  return duel;
 }
 
 auto ArenaViewport::take_due_presentation_hitch() -> float {
@@ -231,6 +257,7 @@ void ArenaViewport::clear_rpg_scenario_state() {
   if (m_renderer != nullptr) {
     m_renderer->set_world_render_mode(Render::GL::Renderer::WorldRenderMode::Rts);
     m_renderer->set_rpg_camera_focus(0);
+    m_renderer->clear_presented_commander_pose();
   }
 }
 

@@ -10,6 +10,32 @@
 namespace {
 using namespace Render::GL::BackendPipelines;
 
+TEST(TreeMesh, PalmHasSeparateFrondsAndBarkWithinTheInstanceBudget) {
+  auto const mesh = build_palm_tree_mesh();
+  ASSERT_FALSE(mesh.vertices.empty());
+  EXPECT_LT(mesh.vertices.size(), 2300U);
+  EXPECT_LT(mesh.indices.size() / 3U, 2000U);
+  EXPECT_EQ(mesh.indices.size() % 3U, 0U);
+  float top = 0.0F;
+  float bottom = 1.0F;
+  std::size_t leaves = 0;
+  std::size_t bark = 0;
+  for (auto const& v : mesh.vertices) {
+    EXPECT_TRUE(std::isfinite(v.position.lengthSquared()));
+    EXPECT_NEAR(v.normal.length(), 1.0F, 0.001F);
+    top = std::max(top, v.position.y());
+    bottom = std::min(bottom, v.position.y());
+    leaves += v.weight >= 2.0F;
+    bark += v.weight == 0.0F;
+  }
+  EXPECT_LE(bottom, 0.0F);
+  EXPECT_GT(top, 1.2F);
+  EXPECT_GT(leaves, 300U);
+  EXPECT_GT(bark, 20U);
+  for (auto i : mesh.indices)
+    ASSERT_LT(i, mesh.vertices.size());
+}
+
 TEST(TreeMesh, BranchesAndCrownsHaveFiniteOutwardFacesWithinInstanceBudget) {
   for (const auto& mesh :
        {build_pine_tree_mesh(), build_cypress_tree_mesh(), build_olive_tree_mesh()}) {

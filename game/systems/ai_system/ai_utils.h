@@ -22,7 +22,12 @@ inline constexpr float k_assignment_stale_timeout = 4.5F;
 inline constexpr float k_attack_initiation_aggression = 0.40F;
 
 inline auto commander_may_attack(const AIStrategyConfig& strategy) -> bool {
-
+  if (strategy.strategy == AIStrategy::SepulcherDefense) {
+    return false;
+  }
+  if (strategy.posture == AIPosture::Garrison && strategy.doctrine == nullptr) {
+    return false;
+  }
   return strategy.aggression_modifier >= k_attack_initiation_aggression;
 }
 
@@ -104,10 +109,14 @@ inline auto is_combat_role_unit(const EntitySnapshot& entity) -> bool {
 inline auto is_foot_line_recruit(Game::Units::TroopType type) -> bool {
   if (Game::Units::is_commander_troop(type) ||
       type == Game::Units::TroopType::Builder ||
-      type == Game::Units::TroopType::Civilian) {
+      type == Game::Units::TroopType::Civilian ||
+      type == Game::Units::TroopType::Healer) {
     return false;
   }
   const auto spawn = Game::Units::spawn_typeFromTroopType(type);
+  if (Game::Units::combat_role(spawn) != Game::Units::CombatRole::Fighter) {
+    return false;
+  }
   return !Game::Units::is_cavalry(spawn) && spawn != Game::Units::SpawnType::Elephant &&
          spawn != Game::Units::SpawnType::Catapult &&
          !Game::Units::is_siege_engine_spawn(spawn);

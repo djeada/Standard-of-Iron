@@ -606,7 +606,8 @@ public:
                  int men_felled = 0,
                  bool on_shield = false,
                  std::optional<QVector3D> contact_point = std::nullopt,
-                 LayoutImpact layout_impact = LayoutImpact::Neutral)
+                 LayoutImpact layout_impact = LayoutImpact::Neutral,
+                 bool over_time = false)
       : attacker_id(attacker_id)
       , target_id(target_id)
       , damage(damage)
@@ -618,7 +619,8 @@ public:
       , men_felled(men_felled)
       , on_shield(on_shield)
       , contact_point(contact_point)
-      , layout_impact(layout_impact) {}
+      , layout_impact(layout_impact)
+      , over_time(over_time) {}
   EntityID attacker_id;
   EntityID target_id;
   int damage;
@@ -634,6 +636,8 @@ public:
   // Where the weapon met the body, when the blow was traced to one.
   std::optional<QVector3D> contact_point;
   LayoutImpact layout_impact;
+  // Health lost to a burn: nothing struck, so nothing rings.
+  bool over_time;
   [[nodiscard]] auto get_type_name() const -> const char* override {
     return "COMBAT_HIT";
   }

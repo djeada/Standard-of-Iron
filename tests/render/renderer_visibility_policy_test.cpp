@@ -267,20 +267,30 @@ auto make_chase_lens_gap() -> Render::GL::LensGapExclusion {
 
 } // namespace
 
-TEST(RendererVisibilityPolicyTest, LensGapDropsOnlyBodiesStandingInTheGap) {
+TEST(RendererVisibilityPolicyTest, LensGapSeesThroughOnlyTheBodyInTheWay) {
   Render::GL::SubmissionVisibilityPolicy policy;
   policy.reset(nullptr, nullptr);
   policy.set_lens_gap(make_chase_lens_gap());
 
-  EXPECT_TRUE(policy.occludes_lens_gap(QVector3D(0.0F, 0.0F, -1.5F)));
+  EXPECT_FLOAT_EQ(policy.lens_gap_visibility(QVector3D(0.0F, 0.0F, -1.5F)),
+                  Render::GL::LensGapExclusion::k_in_the_way);
+  for (const QVector3D& elsewhere : {QVector3D(2.4F, 0.0F, -1.5F),
+                                     QVector3D(0.0F, 0.0F, 3.2F),
+                                     QVector3D(0.0F, 0.0F, -5.0F),
+                                     QVector3D(0.0F, 0.0F, 0.0F)}) {
+    EXPECT_EQ(policy.lens_gap_visibility(elsewhere), 1.0F);
+  }
+}
 
-  EXPECT_FALSE(policy.occludes_lens_gap(QVector3D(2.4F, 0.0F, -1.5F)));
+TEST(RendererVisibilityPolicyTest, ABodyBesideTheLensStaysUntilTheLensIsInsideIt) {
+  Render::GL::SubmissionVisibilityPolicy policy;
+  policy.reset(nullptr, nullptr);
+  policy.set_lens_gap(make_chase_lens_gap());
+  const float body = Render::GL::SubmissionVisibilityPolicy::k_default_body_radius;
 
-  EXPECT_FALSE(policy.occludes_lens_gap(QVector3D(0.0F, 0.0F, 3.2F)));
-
-  EXPECT_FALSE(policy.occludes_lens_gap(QVector3D(0.0F, 0.0F, -5.0F)));
-
-  EXPECT_FALSE(policy.occludes_lens_gap(QVector3D(0.0F, 0.0F, 0.0F)));
+  EXPECT_EQ(policy.lens_gap_visibility(QVector3D(body + 0.5F, 0.0F, -3.1F)), 1.0F);
+  EXPECT_GT(policy.lens_gap_visibility(QVector3D(body + 0.2F, 0.0F, -3.1F)), 0.0F);
+  EXPECT_EQ(policy.lens_gap_visibility(QVector3D(body * 0.5F, 0.0F, -3.1F)), 0.0F);
 }
 
 TEST(RendererVisibilityPolicyTest, LensGapKeepsTheFlankOfAFormationItPassesThrough) {
@@ -288,19 +298,10 @@ TEST(RendererVisibilityPolicyTest, LensGapKeepsTheFlankOfAFormationItPassesThrou
   policy.reset(nullptr, nullptr);
   policy.set_lens_gap(make_chase_lens_gap());
 
-  int dropped = 0;
-  int kept = 0;
   for (int col = -3; col <= 3; ++col) {
     const QVector3D soldier(static_cast<float>(col) * 0.9F, 0.0F, -1.4F);
-    if (policy.occludes_lens_gap(soldier)) {
-      ++dropped;
-    } else {
-      ++kept;
-    }
+    EXPECT_EQ(policy.lens_gap_visibility(soldier) < 1.0F, col == 0) << col;
   }
-
-  EXPECT_EQ(dropped, 1);
-  EXPECT_EQ(kept, 6);
 }
 
 TEST(RendererVisibilityPolicyTest, LensGapNeverHidesTheCommanderItFrames) {
@@ -311,17 +312,17 @@ TEST(RendererVisibilityPolicyTest, LensGapNeverHidesTheCommanderItFrames) {
   gap.length = 6.0F;
   policy.set_lens_gap(gap);
 
-  EXPECT_FALSE(policy.occludes_lens_gap(QVector3D(0.0F, 0.0F, 0.0F), 7U));
-  EXPECT_TRUE(policy.occludes_lens_gap(QVector3D(0.0F, 0.0F, 0.0F), 8U));
+  EXPECT_EQ(policy.lens_gap_visibility(QVector3D(0.0F, 0.0F, 0.0F), 7U), 1.0F);
+  EXPECT_LT(policy.lens_gap_visibility(QVector3D(0.0F, 0.0F, 0.0F), 8U), 1.0F);
 }
 
 TEST(RendererVisibilityPolicyTest, LensGapIsClearedByFrameReset) {
   Render::GL::SubmissionVisibilityPolicy policy;
   policy.set_lens_gap(make_chase_lens_gap());
-  ASSERT_TRUE(policy.occludes_lens_gap(QVector3D(0.0F, 0.0F, -1.5F)));
+  ASSERT_LT(policy.lens_gap_visibility(QVector3D(0.0F, 0.0F, -1.5F)), 1.0F);
 
   policy.reset(nullptr, nullptr);
-  EXPECT_FALSE(policy.occludes_lens_gap(QVector3D(0.0F, 0.0F, -1.5F)));
+  EXPECT_EQ(policy.lens_gap_visibility(QVector3D(0.0F, 0.0F, -1.5F)), 1.0F);
 }
 
 TEST(RendererVisibilityPolicyTest, LensGapBelongsToTheChaseLensNotACinematicCamera) {
@@ -357,7 +358,8 @@ TEST(RendererVisibilityPolicyTest, LensGapDissolvesABodyInsteadOfPoppingIt) {
     }
     previous = visibility;
   }
-  EXPECT_EQ(policy.lens_gap_visibility(QVector3D(0.0F, 0.0F, -1.5F)), 0.0F);
+  EXPECT_FLOAT_EQ(policy.lens_gap_visibility(QVector3D(0.0F, 0.0F, -1.5F)),
+                  Render::GL::LensGapExclusion::k_in_the_way);
   EXPECT_EQ(previous, 1.0F);
   EXPECT_GE(partial, 10);
 }
@@ -369,8 +371,8 @@ TEST(RendererVisibilityPolicyTest, LensGapFadesInAtTheCommanderEnd) {
 
   const float deep = policy.lens_gap_visibility(QVector3D(0.0F, 0.0F, -1.2F));
   const float near_commander = policy.lens_gap_visibility(QVector3D(0.0F, 0.0F, -0.5F));
-  EXPECT_EQ(deep, 0.0F);
-  EXPECT_GT(near_commander, 0.0F);
+  EXPECT_FLOAT_EQ(deep, Render::GL::LensGapExclusion::k_in_the_way);
+  EXPECT_GT(near_commander, deep);
   EXPECT_LT(near_commander, 1.0F);
 }
 

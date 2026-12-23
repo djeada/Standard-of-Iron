@@ -27,6 +27,10 @@ private:
   static auto parse_convoy(const QJsonObject& authored,
                            const MissionDefinition& mission,
                            QString* error_msg) -> std::optional<ConvoyDefinition>;
+  static auto parse_errand(const QJsonObject& authored,
+                           QString* error_msg) -> std::optional<ErrandDefinition>;
+  static auto parse_haunting(const QJsonObject& authored,
+                             QString* error_msg) -> std::optional<HauntingDefinition>;
   static auto parse_ai_setup(const QJsonObject& obj) -> AISetup;
   static auto parse_condition(const QJsonObject& obj) -> Condition;
   static auto parse_stage(const QJsonObject& obj) -> MissionStage;

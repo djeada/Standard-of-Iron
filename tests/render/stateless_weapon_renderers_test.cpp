@@ -3,6 +3,7 @@
 #include <QMatrix4x4>
 #include <QVector3D>
 
+#include <cmath>
 #include <cstring>
 #include <gtest/gtest.h>
 #include <limits>
@@ -933,6 +934,66 @@ TEST(StatelessWeaponRenderers, QuiverSubmitIsStateless) {
   run_stateless_battery<QuiverRenderer>(a, b);
 }
 
+TEST(StatelessWeaponRenderers, ShieldGripsBridgeBothSidesOfTheFistToTheBoard) {
+  auto frames = make_frames();
+  frames.hand_l.radius = 0.05F;
+  auto const anim = make_anim();
+  auto const palette = make_palette();
+  auto const ctx = make_ctx();
+
+  // In shield space +Z goes from the hand through the painted face.
+  auto check_mounts = [](const EquipmentBatch& batch, auto inner_surface) {
+    ASSERT_EQ(batch.archetypes.size(), 1U);
+    auto const* shield = batch.archetypes.front().archetype;
+    ASSERT_NE(shield, nullptr);
+    SCOPED_TRACE(shield->debug_name);
+    auto const& draws = shield->lods.front().draws;
+    ASSERT_FALSE(draws.empty());
+    auto const& grip = draws.back();
+    ASSERT_NE(grip.mesh, nullptr);
+    bool left = false;
+    bool right = false;
+    bool bar = false;
+    for (auto const& v : grip.mesh->get_vertices()) {
+      auto const p =
+          grip.local_model.map(QVector3D(v.position[0], v.position[1], v.position[2]));
+      float const gap = inner_surface(p) - p.z();
+      EXPECT_GT(gap, -0.010F) << "grip protrudes through the face";
+      if (std::abs(gap) <= 0.006F) {
+        left |= p.x() < -0.075F;
+        right |= p.x() > 0.075F;
+      }
+      bar |= std::abs(p.x()) < 0.060F && gap > 0.040F;
+    }
+    EXPECT_TRUE(left);
+    EXPECT_TRUE(right);
+    EXPECT_TRUE(bar);
+  };
+  EquipmentBatch roman;
+  RomanScutumRenderer::submit({}, ctx, frames, palette, anim, roman);
+  check_mounts(roman, [](QVector3D p) {
+    float const x = p.x() / 0.36F;
+    return 0.082F * (1.0F - x * x) - 0.034F;
+  });
+  for (float scale : {1.0F, 0.84F}) {
+    EquipmentBatch round;
+    CarthageShieldRenderer::submit(
+        CarthageShieldConfig{scale}, ctx, frames, palette, anim, round);
+    check_mounts(round, [scale](QVector3D p) {
+      float const radius = 0.5525F * scale;
+      return 0.48F * std::sqrt(radius * radius - p.x() * p.x() - p.y() * p.y());
+    });
+  }
+  EquipmentBatch oval;
+  ShieldRenderConfig config;
+  config.dome_depth = 0.24F;
+  ShieldRenderer::submit(config, ctx, frames, palette, anim, oval);
+  check_mounts(oval, [](QVector3D) { return -0.005F; });
+  ASSERT_EQ(oval.archetypes.size(), 1U);
+  auto const box = archetype_local_aabb(*oval.archetypes.front().archetype);
+  EXPECT_GT(box.mn.z(), -0.09F) << "a rear dome engulfed the grip";
+}
+
 TEST(StatelessWeaponRenderers, CarthageShieldUsesArchetypePath) {
   const auto frames = make_frames();
   const auto anim = make_anim();
@@ -952,8 +1013,8 @@ TEST(StatelessWeaponRenderers, CarthageShieldUsesArchetypePath) {
 
   EXPECT_TRUE(base_submit.meshes.empty());
   EXPECT_EQ(base_submit.archetypes.size(), 1U);
-  // Dome, chased rim, crescent, boss and grip. Rivets share the rim mesh.
-  EXPECT_EQ(draw_count_of(base_submit), 5);
+  // Dome, lining, chased rim, crescent, boss and grip. Rivets share the rim mesh.
+  EXPECT_EQ(draw_count_of(base_submit), 6);
   EXPECT_EQ(hash_batch(base_submit), hash_batch(via_render));
   EXPECT_NE(hash_batch(base_submit), hash_batch(cavalry_submit));
 }

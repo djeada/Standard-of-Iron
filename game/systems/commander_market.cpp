@@ -9,6 +9,7 @@
 
 #include "../audio/cue_ids.h"
 #include "../core/ambient_session.h"
+#include "../core/commander_flight.h"
 #include "../core/component_gameplay.h"
 #include "../core/event_manager.h"
 #include "../core/world.h"
@@ -21,16 +22,44 @@ namespace {
 
 // Includes the 5.5 m square marketplace's footprint and room for the street.
 constexpr float k_reach = 6.0F;
-constexpr std::array<Offer, 3> k_roman = {{
+// The keeper serves the street and the shop floor, not whoever is on the roof.
+constexpr float k_counter_rise = 1.2F;
+// The last weapon on each list is the city's rarity, and priced like one.
+constexpr std::array<Offer, 6> k_roman = {{
     {"gallic_longsword", 90},
-    {"gallic_gaesum", 160},
     {"cretan_composite_bow", 220},
+    {"macedonian_sarissa", 420},
+    {"field_dressing", 40, Ware::Dressing},
+    {"shield_rim", 140, Ware::ShieldRim},
+    {"wool_cloak", 120, Ware::Cloak},
 }};
-constexpr std::array<Offer, 3> k_punic = {{
+constexpr std::array<Offer, 6> k_punic = {{
     {"numidian_javelin", 90},
     {"iberian_falcata", 160},
-    {"scythian_recurve", 280},
+    {"scythian_recurve", 420},
+    {"field_dressing", 40, Ware::Dressing},
+    {"shield_rim", 140, Ware::ShieldRim},
+    {"wool_cloak", 120, Ware::Cloak},
 }};
+constexpr float k_dressing_share = 0.5F;
+constexpr float k_shield_rim_posture = 1.25F;
+constexpr float k_cloak_stamina = 1.25F;
+
+// A fountain and a quay's warehouse stand on market lots without a counter.
+auto keeps_shop(std::string_view style) -> bool {
+  return style != "fountain" && style != "dock";
+}
+
+auto keeper_of(float x, float z) -> std::uint32_t {
+  auto const cell = [](float v) {
+    return static_cast<std::uint32_t>(static_cast<std::int32_t>(std::floor(v)));
+  };
+  std::uint32_t mixed = (cell(x) * 0x9E3779B1U) ^ (cell(z) * 0x85EBCA77U);
+  mixed ^= mixed >> 15U;
+  mixed *= 0x2C1B3C6DU;
+  mixed ^= mixed >> 12U;
+  return mixed;
+}
 
 // One sale per side, even if the weapon has been equipped or left on the ground.
 auto purchase_key(int owner, std::string_view item) -> std::string {
@@ -53,19 +82,65 @@ void fill_stock(const Engine::Core::World& world,
   const auto& catalog = Game::Units::CommanderWeaponCatalog::instance();
   const auto& goods = market.carthaginian ? k_punic : k_roman;
   market.offers.reserve(goods.size());
+  const auto carries = [&](std::string_view item) {
+    return (gear != nullptr &&
+            (gear->melee.item == item || gear->ranged.item == item)) ||
+           std::ranges::any_of(loot->bag(owner),
+                               [&](const auto& weapon) { return weapon.item == item; });
+  };
+  const auto* buyer = world.try_get<Engine::Core::UnitComponent>(commander_id);
   for (auto offer : goods) {
-    if (catalog.find(offer.item) == nullptr) {
+    const bool weapon = offer.ware == Ware::Weapon;
+    if (weapon && catalog.find(offer.item) == nullptr) {
       continue;
     }
-    offer.owned = (gear != nullptr && (gear->melee.item == offer.item ||
-                                       gear->ranged.item == offer.item)) ||
-                  std::ranges::any_of(
-                      loot->bag(owner),
-                      [&](const auto& weapon) { return weapon.item == offer.item; }) ||
-                  loot->was_issued(purchase_key(owner, offer.item));
-    offer.available = !offer.owned && !full && market.gold >= offer.price;
+    offer.owned =
+        carries(offer.item) || loot->was_issued(purchase_key(owner, offer.item));
+    offer.needed = offer.ware != Ware::Dressing || buyer->health < buyer->max_health;
+    offer.available =
+        !offer.owned && offer.needed && !(weapon && full) && market.gold >= offer.price;
     market.offers.push_back(offer);
   }
+}
+
+// Hands the ware over. False means it could not be, and nothing is paid.
+auto deliver(Engine::Core::World& world,
+             Engine::Core::EntityID buyer_id,
+             int owner,
+             const Offer& offer) -> bool {
+  auto* loot = world.get_system<CommanderLootSystem>();
+  if (loot == nullptr) {
+    return false;
+  }
+  switch (offer.ware) {
+  case Ware::Weapon:
+    return loot->grant(world, owner, offer.item, purchase_key(owner, offer.item));
+  case Ware::Dressing: {
+    auto* unit = world.try_get<Engine::Core::UnitComponent>(buyer_id);
+    const auto mended = static_cast<int>(
+        std::lround(static_cast<float>(unit->max_health) * k_dressing_share));
+    unit->health = std::min(unit->max_health, unit->health + mended);
+    return true;
+  }
+  case Ware::ShieldRim: {
+    auto* commander = world.try_get<Engine::Core::CommanderComponent>(buyer_id);
+    if (!loot->claim(purchase_key(owner, offer.item))) {
+      return false;
+    }
+    commander->posture_max *= k_shield_rim_posture;
+    return true;
+  }
+  case Ware::Cloak: {
+    auto* stamina = world.try_get<Engine::Core::StaminaComponent>(buyer_id);
+    if (stamina == nullptr || !loot->claim(purchase_key(owner, offer.item))) {
+      return false;
+    }
+    stamina->max_stamina *= k_cloak_stamina;
+    stamina->stamina = stamina->max_stamina;
+    return true;
+  }
+  }
+  return false;
 }
 
 } // namespace
@@ -81,6 +156,8 @@ auto nearest(const Engine::Core::World& world,
     return std::nullopt;
   }
 
+  const float feet = Game::Commander::feet_height(
+      world.try_get<Engine::Core::CommanderComponent>(commander_id), *origin);
   std::optional<Market> result;
   float best = std::numeric_limits<float>::max();
   for (const auto id : world.entities_with<Engine::Core::BuildingComponent>()) {
@@ -93,7 +170,8 @@ auto nearest(const Engine::Core::World& world,
       continue;
     }
     const auto* stall = world.try_get<Engine::Core::TransformComponent>(id);
-    if (stall == nullptr) {
+    const auto* lot = world.try_get<Engine::Core::BuildingComponent>(id);
+    if (stall == nullptr || (lot != nullptr && !keeps_shop(lot->visual_style))) {
       continue;
     }
     const float dx = stall->position.x - origin->position.x;
@@ -105,8 +183,10 @@ auto nearest(const Engine::Core::World& world,
                       .x = stall->position.x,
                       .z = stall->position.z,
                       .distance = std::sqrt(squared),
-                      .in_reach = squared <= k_reach * k_reach,
-                      .carthaginian = unit->nation_id == NationID::Carthage};
+                      .in_reach = squared <= k_reach * k_reach &&
+                                  feet - stall->position.y <= k_counter_rise,
+                      .carthaginian = unit->nation_id == NationID::Carthage,
+                      .keeper = keeper_of(stall->position.x, stall->position.z)};
     }
   }
   if (result && detail == Detail::Trade) {
@@ -134,8 +214,7 @@ auto buy(Engine::Core::World& world,
   if (offer == stock.end() || !offer->available) {
     return false;
   }
-  auto* loot = world.get_system<CommanderLootSystem>();
-  if (loot == nullptr || !loot->grant(world, owner, item, purchase_key(owner, item))) {
+  if (!deliver(world, id, owner, *offer)) {
     return false;
   }
   const auto& services = Game::Session::services_for(world);

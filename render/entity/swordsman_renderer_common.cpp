@@ -8,6 +8,7 @@
 #include "game/core/component_core.h"
 #include "game/systems/nation_id.h"
 #include "render/creature/archetype_registry.h"
+#include "render/creature/humanoid/asset/facial_hair_catalog.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
@@ -94,11 +95,10 @@ public:
     }
     if (commander_draws_bow(ctx.entity, anim.is_attacking, anim.is_melee)) {
       return m_bows.resolve(
-          visual_spec(),
-          commander_weapon_visual(ctx.entity, CommanderWeaponHand::Ranged));
+          visual_spec(), ctx.entity, CommanderWeaponHand::Ranged, anim);
     }
     return m_weapons.resolve(
-        visual_spec(), commander_weapon_visual(ctx.entity, CommanderWeaponHand::Melee));
+        visual_spec(), ctx.entity, CommanderWeaponHand::Melee, anim);
   }
 
   void adjust_variation(const DrawContext&,
@@ -125,9 +125,11 @@ public:
     spec.kind = CreatureKind::Humanoid;
     spec.debug_name = m_renderer_key;
     spec.scaling = m_profile.proportion_profile.as_pipeline_scaling();
+    auto const base_archetype = Render::Humanoid::body_variant_archetype(
+        Render::Creature::ArchetypeRegistry::k_humanoid_base, m_profile.body_variant);
     spec.archetype_id = resolve_humanoid_equipment_archetype(
         m_renderer_key,
-        Render::Creature::ArchetypeRegistry::k_humanoid_base,
+        base_archetype,
         std::span<const EquipmentHandle>(handles.data(), m_profile.loadout_slot_count));
     spec.creature_asset_id = m_creature_asset_id;
     spec.animation_manifest.pose_policy = m_pose_policy;
@@ -141,7 +143,13 @@ public:
     variant.palette = make_humanoid_palette(team_tint, seed);
     apply_palette_overrides(resolve_style(ctx), team_tint, variant);
     Humanoid::apply_commander_palette(m_renderer_key, team_tint, variant.palette);
-    if (m_facial_hair.has_value()) {
+    if (m_profile.body_variant == Render::Humanoid::HumanoidBodyVariant::Woman) {
+      variant.feminine_body = true;
+      // Scalp and facial hair share the same material, even for a clean face.
+      variant.facial_hair.color = {0.22F, 0.112F, 0.061F};
+      variant.facial_hair.style = FacialHairStyle::None;
+      variant.facial_hair.coverage = 0.0F;
+    } else if (m_facial_hair.has_value()) {
       variant.facial_hair = *m_facial_hair;
     }
   }

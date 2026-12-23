@@ -80,6 +80,7 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/creature_asset.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/creature_asset_init.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/creature_bone_probe.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/tracked_bone.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/creature_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/creature_submit_paths.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/creature_palette_blend.cpp
@@ -88,6 +89,7 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/creature_render_state.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/creature_submission_context.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/creature_visual_definition.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/deferred_poses.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/humanoid_transition_continuity.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/lod_decision.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/preparation_common.cpp
@@ -118,15 +120,18 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/spec.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/species/builtin_species.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/bird_flock_renderer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/sheep_manifest.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/sheep_spec.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/sheep_mesh.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wildlife_gait.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/bird_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/monkey_clips.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/monkey_skin.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/organic_skin.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/sheep_clips.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/sheep_skin.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wildlife_anatomy.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wildlife_breed.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wildlife_prepare.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wildlife_render_batch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wildlife_rig.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wildlife_species.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wolf_manifest.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wolf_spec.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wolf_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wildlife_stride.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wolf_clips.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wolf_skin.cpp
 )

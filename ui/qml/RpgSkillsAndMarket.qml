@@ -19,7 +19,8 @@ Item {
     readonly property int selection: entries.findIndex(entry => entry.id === selectedId)
 
     onEntriesChanged: {
-        if (entries.length && !selectedId)
+        // Asked of the page itself: selectedId still names the page before a switch.
+        if (entries.length && !(trading ? offerId : skillId))
             select(0);
     }
 
@@ -65,7 +66,9 @@ Item {
         }
         if (entry.owned)
             return qsTr("Claimed");
-        if (bagPanel.full)
+        if (entry.needed === false)
+            return qsTr("You are not hurt");
+        if (bagPanel.full && !entry.ware)
             return qsTr("Pack full · %1 gold").arg(entry.price);
         return entry.available ? qsTr("Buy · %1 gold").arg(entry.price) : qsTr("Need %1 gold").arg(entry.price || 0);
     }
@@ -181,13 +184,27 @@ Item {
                 id: weapon
                 readonly property string iconSignature: JSON.stringify(card.entry.icon || {})
                 onIconSignatureChanged: icon = card.entry.icon || ({})
-                visible: page.trading && !page.compact
+                visible: page.trading && !page.compact && !card.entry.ware
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: face.top
                 anchors.topMargin: bagPanel.s(12)
                 width: page.trading && !page.compact ? Math.min(face.width * 0.65, face.height * 0.27) : 0
                 height: width
                 dimmed: card.complete
+            }
+
+            Text {
+                objectName: "rpgWareGlyph_" + card.index
+                visible: page.trading && !page.compact && !!card.entry.ware
+                anchors.centerIn: weapon
+                text: ({
+                        "dressing": Design.Icons.heal,
+                        "shield": Design.Icons.defense,
+                        "cloak": Design.Icons.autoGather
+                    })[card.entry.ware] || ""
+                color: card.complete ? Design.Theme.success : bagPanel.bronzeBright
+                font.family: Design.Typography.family
+                font.pixelSize: Math.round(weapon.height * 0.7)
             }
 
             Text {

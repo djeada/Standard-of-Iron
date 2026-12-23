@@ -117,6 +117,8 @@ auto creature_kind_for_bpat_species(std::uint32_t species_id) noexcept -> Creatu
     return CreatureKind::Sheep;
   case Render::Creature::Bpat::k_species_wolf:
     return CreatureKind::Wolf;
+  case Render::Creature::Bpat::k_species_monkey:
+    return CreatureKind::Monkey;
   default:
     return CreatureKind::Humanoid;
   }

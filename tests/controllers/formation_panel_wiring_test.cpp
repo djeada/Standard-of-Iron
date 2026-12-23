@@ -108,8 +108,8 @@ protected:
     for (int i = 0; i < 4; ++i) {
       ASSERT_NE(spawn_and_select(10.0F + static_cast<float>(i), 10.0F), 0U);
     }
-    ASSERT_TRUE(
-        m_commands->formation().begin_move_placement_at_position(QVector3D(20, 0, 20)));
+    ASSERT_TRUE(m_commands->formation().on_formation_command().input_consumed);
+    m_commands->formation().update_formation_placement(QVector3D(20, 0, 20));
     m_placement->publish_frame();
   }
 
@@ -257,17 +257,18 @@ TEST_F(FormationPanelWiringTest, AvailabilityFollowsTheDoctrineInThePreview) {
   EXPECT_TRUE(reason().isEmpty());
 }
 
-TEST_F(FormationPanelWiringTest, RightDragFacesOneTroopWithoutOfferingArmyOrders) {
+TEST_F(FormationPanelWiringTest, ExplicitDragFacesOneTroopWithoutOfferingArmyOrders) {
   ASSERT_NE(spawn_and_select(10, 10), 0U);
   auto& controller = m_commands->formation();
-  ASSERT_TRUE(controller.begin_move_placement_at_position(QVector3D(0, 0, 0)));
-  controller.aim_formation_at(QVector3D(5, 0, 0));
+  ASSERT_TRUE(controller.on_formation_command().input_consumed);
+  controller.begin_formation_drag(QVector3D(0, 0, 0));
+  controller.update_formation_drag(QVector3D(5, 0, 0));
+  controller.end_formation_drag();
   m_placement->publish_frame();
   const auto options = m_placement->formation_options();
   EXPECT_TRUE(options.value("single_unit").toBool());
   EXPECT_TRUE(options.value("plan_valid").toBool());
   EXPECT_TRUE(options.value("facing_explicit").toBool());
-  EXPECT_EQ(options.value("gesture").toString(), QStringLiteral("right_drag"));
   EXPECT_TRUE(m_placement->formation_intents().isEmpty());
   EXPECT_TRUE(options.value("unavailable_reasons").toMap().isEmpty());
   const auto& preview = controller.formation_preview();

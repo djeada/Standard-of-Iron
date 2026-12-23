@@ -29,6 +29,7 @@ constexpr float k_crowd_offset_settled = 0.005F;
 constexpr float k_mounted_crowd_width = 0.75F;
 constexpr float k_mounted_crowd_length_ratio = 0.55F;
 constexpr float k_authored_velocity_smoothing_seconds = 0.10F;
+constexpr float k_obstacle_step_smoothing_seconds = 0.05F;
 
 constexpr float k_slot_settle_distance = 0.12F;
 constexpr float k_squared_distance_clear_margin = 1.001F;
@@ -98,12 +99,14 @@ struct WalkTiming {
   float max_speed{0.0F};
   float root_travel{0.0F};
   float desired_facing{0.0F};
+  bool marching{false};
   bool reset{false};
 };
 
 struct SlotAim {
   QVector3D destination;
   bool obstructed{false};
+  bool avoiding_prop{false};
   bool held_short{false};
   float heading_change{0.0F};
   float target_x{0.0F};
@@ -156,6 +159,11 @@ auto measure_timing(const SlotWalk& walk,
   timing.root_travel = Game::Systems::planar_length(
       walk.actor.position.x - walk.formation.motion_root_x,
       walk.actor.position.z - walk.formation.motion_root_z);
+  // Keep the march through a distant pursuit. Once the company closes with
+  // its target or turns in place, each man needs to face his slot directly.
+  timing.marching = walk.position_is_authored && !walk.closed_with_target &&
+                    !walk.worker &&
+                    timing.root_travel > k_side_step_full_speed * timing.dt;
   timing.reset =
       previous == nullptr || !previous->alive || !previous->world_motion_valid ||
       !walk.formation.motion_root_valid ||
@@ -871,6 +879,10 @@ auto aim_at_slot(const SlotWalk& walk,
       destination.setZ(z);
     }
   }
+  // Lateral clearance can switch sides on consecutive ticks. Keep this
+  // separate from terrain constraints, which must track narrow gaps exactly.
+  SlotAim aim;
+  aim.avoiding_prop = destination != slot_destination;
   if (pathfinder != nullptr &&
       !walk.on_open_terrain(destination.x(), destination.z())) {
     pull_onto_terrain(*pathfinder,
@@ -894,7 +906,6 @@ auto aim_at_slot(const SlotWalk& walk,
   reserve_slot(walk, &previous, pathfinder, destination);
   steady_goal(walk, previous, timing, destination);
   auto const final_slot = destination;
-  SlotAim aim;
   aim.goal_x = final_slot.x();
   aim.goal_z = final_slot.z();
   aim.obstructed = destination != slot_destination || previous.relocation_blocked;
@@ -923,6 +934,7 @@ auto aim_at_slot(const SlotWalk& walk,
                                             destination.x(),
                                             destination.z(),
                                             prop_clearance_of(walk))) {
+      aim.avoiding_prop = true;
       destination.setX(corner->x);
       destination.setZ(corner->z);
       aim.obstructed = true;
@@ -944,6 +956,13 @@ auto aim_at_slot(const SlotWalk& walk,
       dt > 0.0F ? (walk.actor.position.z - walk.formation.motion_root_z) / dt -
                       heading_rate * aim.target_x
                 : 0.0F;
+  // The traversal slot already follows the company's turn. Its instantaneous
+  // tangential velocity can alternate every tick in a crowd. Face along the
+  // soldier's filtered travel and let the catch-up term lead him into the turn.
+  if (timing.marching) {
+    aim.slot_velocity_x = previous.world_velocity_x;
+    aim.slot_velocity_z = previous.world_velocity_z;
+  }
   if (walk.walking_to_work_posts || aim.detoured) {
     aim.heading_change = 0.0F;
     aim.slot_velocity_x = 0.0F;
@@ -1190,6 +1209,21 @@ auto plan_step(const SlotWalk& walk,
     if (aim.distance > catch_up_limit) {
       plan.x *= catch_up_limit / aim.distance;
       plan.z *= catch_up_limit / aim.distance;
+    }
+    bool const settling = aim.obstructed && aim.distance < k_slot_settle_distance;
+    if (timing.marching && (aim.avoiding_prop || settling)) {
+      // Ease sidesteps and small corrections before collision checks. A man
+      // held behind at a narrow passage still needs the full catch-up step.
+      float const weight =
+          1.0F - std::exp(-timing.dt / k_obstacle_step_smoothing_seconds);
+      plan.x = std::lerp(soldier.world_velocity_x * timing.dt, plan.x, weight);
+      plan.z = std::lerp(soldier.world_velocity_z * timing.dt, plan.z, weight);
+      float const limit = std::min(catch_up_limit, aim.distance);
+      float const length = Game::Systems::planar_length(plan.x, plan.z);
+      if (length > limit) {
+        plan.x *= limit / length;
+        plan.z *= limit / length;
+      }
     }
   } else if (!aim.detoured && walk.foreign_neighbors.empty() &&
              Game::Systems::planar_length(soldier.crowd_offset_x,

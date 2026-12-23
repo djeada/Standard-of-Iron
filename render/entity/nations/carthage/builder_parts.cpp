@@ -35,6 +35,7 @@
 #include "render/entity/nations/builder_tool_palette.h"
 #include "render/entity/nations/carthage/builder_renderer.h"
 #include "render/entity/nations/carthage/builder_style.h"
+#include "render/entity/nations/civilian_clothing.h"
 #include "render/entity/nations/equipment_loadout_catalog.h"
 #include "render/entity/nations/worker_tools.h"
 #include "render/entity/registry.h"
@@ -70,13 +71,12 @@ namespace Render::GL::Carthage::builder_parts_detail {
 auto carthage_headwrap_archetype() -> const RenderArchetype& {
   static const RenderArchetype arch = []() {
     RenderArchetypeBuilder builder{"carthage_headwrap"};
-    add_generated_equipment_primitive(
-        builder,
-        generated_ellipsoid(
-            QVector3D(0.0F, 0.36F, -0.04F), QVector3D(1.24F, 1.06F, 1.34F), 0U));
     builder.add_palette_mesh(Headwear::civilian_locks(true), QMatrix4x4{}, 1U);
     builder.add_palette_mesh(Headwear::turban_wraps(), QMatrix4x4{}, 0U);
     builder.add_palette_mesh(Headwear::turban_tail(), QMatrix4x4{}, 0U);
+    builder.use_lod(RenderArchetypeLod::Minimal);
+    builder.add_palette_mesh(Headwear::civilian_locks(true, true), QMatrix4x4{}, 1U);
+    builder.add_palette_mesh(Headwear::turban_wraps(true), QMatrix4x4{}, 0U);
     return std::move(builder).build();
   }();
   return arch;
@@ -202,82 +202,109 @@ auto carthage_civilian_pack_archetype() -> const RenderArchetype& {
 
     RenderArchetypeBuilder builder{"carthage_civilian_pack"};
 
-    // Sculpted Punic terracotta amphora carried snugly in a rope harness on the back.
-    float const pack_z = -(td * 1.12F + tr * 0.42F);
-    QVector3D const jar(0.0F, y_sh - 0.125F, pack_z);
-    builder.add_palette_mesh(
-        get_unit_sphere(12, 16),
-        local_scale_model(jar, QVector3D(tr * 0.46F, 0.132F, tr * 0.40F)),
-        k_pack_clay_slot);
-    // Tapered amphora neck and flared lip.
-    builder.add_palette_mesh(get_unit_cylinder(12),
-                             cylinder_between(jar + QVector3D(0.0F, 0.105F, 0.0F),
-                                              jar + QVector3D(0.0F, 0.195F, 0.008F),
-                                              tr * 0.135F),
-                             k_pack_clay_slot);
-    builder.add_palette_mesh(
-        get_unit_sphere(8, 12),
-        local_scale_model(jar + QVector3D(0.0F, 0.200F, 0.008F),
-                          QVector3D(tr * 0.20F, 0.020F, tr * 0.185F)),
-        k_pack_clay_slot);
-    // Pointed Punic amphora toe.
-    builder.add_palette_mesh(
-        get_unit_cone(),
-        Render::Geom::cone_from_to(jar - QVector3D(0.0F, 0.095F, 0.0F),
-                                   jar - QVector3D(0.0F, 0.205F, 0.0F),
-                                   tr * 0.24F),
-        k_pack_clay_slot);
-    // Rope cradle bands cinching the amphora belly.
-    for (float dy : {-0.040F, 0.048F}) {
-      QMatrix4x4 band;
-      band.translate(jar + QVector3D(0.0F, dy, 0.0F));
-      band.scale(tr * 0.485F, 0.014F, tr * 0.425F);
-      builder.add_palette_mesh(
-          get_unit_tapered_cylinder(1.0F, 1.0F, 14), band, k_pack_strap_slot);
-    }
-    // Curved twin amphora handles and shoulder harness straps.
-    for (int side = -1; side <= 1; side += 2) {
-      float const sx = static_cast<float>(side);
-      QVector3D const h_top = jar + QVector3D(sx * tr * 0.14F, 0.172F, 0.004F);
-      QVector3D const h_mid = jar + QVector3D(sx * tr * 0.36F, 0.145F, 0.002F);
-      QVector3D const h_bot = jar + QVector3D(sx * tr * 0.39F, 0.055F, 0.0F);
-      builder.add_palette_mesh(get_unit_cylinder(8),
-                               cylinder_between(h_top, h_mid, tr * 0.042F),
-                               k_pack_clay_slot);
-      builder.add_palette_mesh(get_unit_cylinder(8),
-                               cylinder_between(h_mid, h_bot, tr * 0.042F),
-                               k_pack_clay_slot);
+    // The terracotta body, foot, neck and rolled rim share one profile.
+    static const auto vessel = make_garment_shell({{-0.157F, 0.017F, 0.015F},
+                                                   {-0.146F, 0.023F, 0.020F},
+                                                   {-0.095F, 0.052F, 0.046F},
+                                                   {-0.042F, 0.079F, 0.069F},
+                                                   {0.005F, 0.086F, 0.075F},
+                                                   {0.048F, 0.081F, 0.071F},
+                                                   {0.082F, 0.063F, 0.055F},
+                                                   {0.111F, 0.032F, 0.029F},
+                                                   {0.126F, 0.023F, 0.021F},
+                                                   {0.172F, 0.025F, 0.023F},
+                                                   {0.181F, 0.034F, 0.031F},
+                                                   {0.191F, 0.035F, 0.032F},
+                                                   {0.196F, 0.029F, 0.027F}},
+                                                  20,
+                                                  2,
+                                                  true);
+    static const auto distant_vessel = make_garment_shell({{-0.157F, 0.017F, 0.015F},
+                                                           {-0.042F, 0.079F, 0.069F},
+                                                           {0.005F, 0.086F, 0.075F},
+                                                           {0.048F, 0.081F, 0.071F},
+                                                           {0.082F, 0.063F, 0.055F},
+                                                           {0.119F, 0.024F, 0.022F},
+                                                           {0.196F, 0.030F, 0.027F}},
+                                                          9,
+                                                          1,
+                                                          true);
+    static const auto handle = make_garment_shell({{0.050F, 0.009F, 0.010F, 0.066F},
+                                                   {0.080F, 0.009F, 0.008F, 0.076F},
+                                                   {0.126F, 0.009F, 0.008F, 0.069F},
+                                                   {0.151F, 0.009F, 0.011F, 0.057F},
+                                                   {0.164F, 0.010F, 0.018F, 0.037F},
+                                                   {0.170F, 0.009F, 0.017F, 0.022F}},
+                                                  8,
+                                                  2);
+    static const auto pouch =
+        make_garment_shell({{-0.075F, 0.044F, 0.033F},
+                            {-0.060F, 0.070F, 0.047F, 0.0F, 0.005F},
+                            {-0.010F, 0.080F, 0.054F, 0.0F, 0.006F},
+                            {0.049F, 0.062F, 0.040F}},
+                           24,
+                           2,
+                           true,
+                           8);
+    static const auto flap = make_garment_shell({{0.011F, 0.077F, 0.057F},
+                                                 {0.036F, 0.080F, 0.058F},
+                                                 {0.061F, 0.067F, 0.048F},
+                                                 {0.071F, 0.037F, 0.028F}},
+                                                16,
+                                                2,
+                                                true);
+
+    float const pack_z = -(td * 1.32F + tr * 0.42F);
+    QVector3D const jar(0.0F, y_sh - 0.160F, pack_z);
+    QVector3D const satchel(-tr, y_w - 0.027F, -td * 1.48F);
+    QMatrix4x4 jug;
+    jug.translate(jar);
+    QMatrix4x4 bag;
+    bag.translate(satchel);
+
+    for (bool minimal : {false, true}) {
+      if (minimal) {
+        builder.use_lod(RenderArchetypeLod::Minimal);
+        builder.add_palette_mesh(distant_vessel.get(), jug, k_pack_clay_slot);
+        builder.add_palette_mesh(get_unit_sphere(5, 8),
+                                 local_scale_model(satchel, {0.080F, 0.080F, 0.055F}),
+                                 k_pack_weave_slot);
+      } else {
+        builder.add_palette_mesh(vessel.get(), jug, k_pack_clay_slot);
+        builder.add_palette_mesh(get_unit_tapered_cylinder(1.0F, 1.08F, 12),
+                                 local_scale_model(jar + QVector3D(0.0F, 0.200F, 0.0F),
+                                                   {0.021F, 0.014F, 0.019F}),
+                                 k_pack_weave_slot);
+        builder.add_palette_mesh(pouch.get(), bag, k_pack_weave_slot);
+        builder.add_palette_mesh(flap.get(), bag, k_pack_strap_slot);
+      }
+      for (float dy : {-0.040F, 0.048F}) {
+        auto band = jug;
+        band.translate(0.0F, dy, 0.0F);
+        band.scale(0.086F, 0.013F, 0.075F);
+        builder.add_palette_mesh(
+            get_unit_cylinder(minimal ? 9 : 20), band, k_pack_strap_slot);
+      }
+      for (float side : {-1.0F, 1.0F}) {
+        if (!minimal) {
+          auto grip = jug;
+          grip.rotate(side * 90.0F, 0.0F, 1.0F, 0.0F);
+          builder.add_palette_mesh(handle.get(), grip, k_pack_clay_slot);
+        }
+        builder.add_palette_mesh(
+            get_unit_cylinder(8),
+            cylinder_between(jar + QVector3D(side * 0.054F, 0.048F, 0.028F),
+                             QVector3D(side * tr * 0.54F, y_sh + 0.002F, -td * 1.12F),
+                             0.011F),
+            k_pack_strap_slot);
+      }
       builder.add_palette_mesh(
           get_unit_cylinder(8),
-          cylinder_between(
-              QVector3D(sx * tr * 0.36F, y_sh - 0.030F, pack_z + tr * 0.24F),
-              QVector3D(sx * tr * 0.54F, y_sh + 0.015F, td * 0.38F),
-              tr * 0.048F),
+          cylinder_between(satchel + QVector3D(tr * 0.08F, 0.055F, 0.0F),
+                           QVector3D(-tr * 0.64F, y_w + 0.112F, -td * 0.75F),
+                           0.010F),
           k_pack_strap_slot);
     }
-
-    // Woven merchant satchel at the left hip with folded flap and cross-body strap.
-    QVector3D const satchel(-tr * 0.98F, y_w - 0.080F, td * 0.10F);
-    {
-      QMatrix4x4 m;
-      m.translate(satchel);
-      m.scale(tr * 0.38F, 0.142F, tr * 0.28F);
-      builder.add_palette_mesh(
-          get_unit_tapered_cylinder(1.06F, 0.84F, 12), m, k_pack_weave_slot);
-    }
-    {
-      QMatrix4x4 flap;
-      flap.translate(satchel + QVector3D(-tr * 0.06F, 0.045F, 0.0F));
-      flap.scale(tr * 0.40F, 0.055F, tr * 0.30F);
-      builder.add_palette_mesh(
-          get_unit_tapered_cylinder(0.95F, 1.0F, 12), flap, k_pack_strap_slot);
-    }
-    builder.add_palette_mesh(
-        get_unit_cylinder(8),
-        cylinder_between(satchel + QVector3D(tr * 0.08F, 0.075F, 0.0F),
-                         QVector3D(tr * 0.56F, y_sh + 0.015F, td * 0.36F),
-                         tr * 0.045F),
-        k_pack_strap_slot);
 
     return std::move(builder).build();
   }();
@@ -299,6 +326,9 @@ auto carthage_civilian_pack_make_static_attachment(std::uint16_t chest_bone_inde
        ++i) {
     spec.palette_role_remap[i] = static_cast<std::uint8_t>(base_role_byte + i);
   }
+  // The shoulder load follows the chest, the smaller pouch hangs from the belt.
+  float const waist = bind_frames.waist.origin.y();
+  fit_armor_to_waist(spec, waist, waist + 0.110F);
   return spec;
 }
 
@@ -309,75 +339,7 @@ auto carthage_civilian_pack_contribution_attachments(std::uint8_t base_role)
 }
 
 auto carthage_civilian_sash_archetype() -> const RenderArchetype& {
-  static const RenderArchetype arch = []() {
-    const auto& bind = Render::Humanoid::humanoid_bind_body_frames();
-    const AttachmentFrame& torso = bind.torso;
-    const AttachmentFrame& waist = bind.waist;
-
-    float const tr = torso.radius * 1.21F;
-    float const td = (torso.depth > 0.0F) ? torso.depth * 1.11F : torso.radius * 0.96F;
-    float const y_w = waist.origin.y() - torso.origin.y();
-    float const y_sh = 0.038F;
-    float const y_hem = y_w - 0.28F;
-
-    RenderArchetypeBuilder builder{"carthage_civilian_sash"};
-
-    constexpr unsigned radial = 32;
-    static const auto shell = make_garment_shell(
-        {
-            {y_hem, tr * 1.24F, td * 1.28F, 0.0F, 0.014F},
-            {y_hem + 0.10F, tr * 1.14F, td * 1.18F, 0.0F, 0.011F},
-            {y_w, tr * 0.91F, td * 0.94F},
-            {y_w + (y_sh - y_w) * 0.58F, tr * 1.04F, td * 1.08F},
-            {y_sh, tr * 1.08F, td * 1.06F},
-        },
-        radial,
-        4,
-        false,
-        8);
-    builder.add_palette_mesh(shell.get(), QMatrix4x4{}, 0U);
-    static const auto sash =
-        make_garment_sash(*shell, radial, y_w, 2.26F, 0.82F, 0.21F);
-    builder.add_palette_mesh(sash.get(), QMatrix4x4{}, 1U);
-
-    // Punic woven hem border, waist sash wrap, and collar trim.
-    {
-      QMatrix4x4 hem_band;
-      hem_band.translate(0.0F, y_hem + 0.018F, 0.0F);
-      hem_band.scale(tr * 1.25F, 0.028F, td * 1.29F);
-      builder.add_palette_mesh(
-          get_unit_tapered_cylinder(1.0F, 0.99F, 20), hem_band, 1U);
-    }
-    {
-      QMatrix4x4 waist_sash;
-      waist_sash.translate(0.0F, y_w + 0.010F, 0.0F);
-      waist_sash.scale(tr * 0.94F, 0.042F, td * 0.97F);
-      builder.add_palette_mesh(
-          get_unit_tapered_cylinder(1.0F, 1.0F, 18), waist_sash, 1U);
-    }
-    {
-      QMatrix4x4 collar;
-      collar.translate(0.0F, y_sh + 0.005F, 0.0F);
-      collar.scale(tr * 0.66F, 0.018F, td * 0.64F);
-      builder.add_palette_mesh(get_unit_tapered_cylinder(1.0F, 1.0F, 16), collar, 1U);
-    }
-
-    QMatrix4x4 knot;
-    knot.translate(tr * -0.58F, y_w + 0.004F, td * 0.78F);
-    knot.rotate(-18.0F, 0.0F, 0.0F, 1.0F);
-    knot.scale(0.032F, 0.024F, 0.016F);
-    builder.add_palette_mesh(get_unit_sphere(6, 12), knot, 1U);
-    // Hanging sash tail below the hip knot.
-    builder.add_palette_mesh(
-        get_unit_cylinder(8),
-        cylinder_between(QVector3D(tr * -0.58F, y_w - 0.008F, td * 0.78F),
-                         QVector3D(tr * -0.64F, y_w - 0.145F, td * 0.88F),
-                         0.018F),
-        1U);
-
-    return std::move(builder).build();
-  }();
-  return arch;
+  return CivilianClothing::mantle(true);
 }
 
 auto carthage_hammer_archetype() -> const RenderArchetype& {
@@ -513,8 +475,8 @@ auto carthage_headwrap_make_static_attachment(std::uint16_t head_bone,
   auto spec = Render::Equipment::build_static_attachment({
       .archetype = &carthage_headwrap_archetype(),
       .socket_bone_index = head_bone,
-      .uniform_scale = k_helmet_uniform_scale,
-      .authored_local_offset = k_helmet_local_offset * k_helmet_uniform_scale,
+      .uniform_scale = k_headwear_uniform_scale,
+      .authored_local_offset = k_headwear_local_offset * k_headwear_uniform_scale,
       .bind_radius = k_head_socket_radius,
       .bind_socket_transform = bind_head,
   });
@@ -550,8 +512,10 @@ auto carthage_robes_make_static_attachment(std::uint16_t chest_bone,
 
 auto carthage_robes_contribution_attachments(std::uint8_t base_role)
     -> std::vector<Render::Creature::StaticAttachmentSpec> {
-  return {carthage_robes_make_static_attachment(
-      static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::Chest), base_role)};
+  return {CivilianClothing::fit(
+      CivilianClothing::waist_wrap(true, false),
+      static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::Chest),
+      base_role)};
 }
 
 auto carthage_tool_make_static_attachment(const RenderArchetype& archetype,
@@ -580,22 +544,8 @@ auto carthage_tool_make_static_attachment(const RenderArchetype& archetype,
 auto carthage_civilian_sash_make_static_attachment(std::uint16_t chest_bone,
                                                    std::uint8_t base_role)
     -> Render::Creature::StaticAttachmentSpec {
-  const auto& bind = Render::Humanoid::humanoid_bind_body_frames();
-  QMatrix4x4 const bind_mat =
-      make_humanoid_attachment_transform_scaled(QMatrix4x4{},
-                                                bind.torso,
-                                                QVector3D(0.0F, 0.0F, 0.0F),
-                                                QVector3D(1.0F, 1.0F, 1.0F));
-  auto spec = Render::Equipment::build_static_attachment({
-      .archetype = &carthage_civilian_sash_archetype(),
-      .socket_bone_index = chest_bone,
-      .unit_local_pose_at_bind = bind_mat,
-  });
-  spec.palette_role_remap[0] = base_role;
-  spec.palette_role_remap[1] = static_cast<std::uint8_t>(base_role + 1U);
-  float const waist_y = bind.waist.origin.y();
-  fit_armor_to_waist(spec, waist_y, waist_y - 0.22F);
-  return spec;
+  return CivilianClothing::fit(
+      carthage_civilian_sash_archetype(), chest_bone, base_role);
 }
 
 auto carthage_civilian_sash_contribution_attachments(std::uint8_t base_role)

@@ -71,8 +71,11 @@ Design.IronPlate {
             Image {
                 id: civilianRecruitIcon
 
-                anchors.fill: parent
-                fillMode: Image.PreserveAspectCrop
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                width: Math.min(Design.Metrics.iconMedium * 2, parent.height)
+                height: width
+                fillMode: Image.PreserveAspectFit
                 smooth: true
                 source: panel.unit_icon_source("civilian", homeProductionContent.prod.nation_id)
                 visible: source !== ""
@@ -117,10 +120,12 @@ Design.IronPlate {
                             spacing: 3
 
                             Image {
-                                width: Design.A11y.scaled(9)
-                                height: Design.A11y.scaled(9)
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Design.Metrics.iconCost
+                                height: width
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
+                                mipmap: true
                                 source: panel.cost_icon_source(modelData.key)
                             }
 

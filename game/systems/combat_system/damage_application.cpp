@@ -258,6 +258,18 @@ auto apply_roof_cover(const Engine::Core::UnitComponent& target,
   return std::max(1, static_cast<int>(static_cast<float>(damage) * scale));
 }
 
+// Anyone but the man he came for barely marks a personal foe.
+auto apply_personal_quarrel(const Engine::Core::Entity& target,
+                            Engine::Core::EntityID attacker_id,
+                            int damage) -> int {
+  constexpr int k_bystander_divisor = 10;
+  const auto* foe = target.get_component<Engine::Core::PersonalFoeComponent>();
+  if (foe == nullptr || foe->quarry == attacker_id || damage <= 0) {
+    return damage;
+  }
+  return std::max(1, damage / k_bystander_divisor);
+}
+
 void drop_dead_preferred_slot(std::optional<std::uint16_t>& preferred_soldier_slot,
                               const FormationCombat::FormationLayout& layout) {
   if (!preferred_soldier_slot.has_value()) {
@@ -427,12 +439,15 @@ void publish_hit_event(const HitContext& hit,
                                    hit.men_felled,
                                    hit.manner.on_shield(),
                                    hit.manner.contact_point,
-                                   impact));
+                                   impact,
+                                   hit.manner.over_time));
 }
 
 void react_to_survived_hit(const HitContext& hit) {
   react_wildlife_to_hit(*hit.target, hit.unit->health);
-  apply_hit_feedback(hit.target, hit.attacker_id, hit.world, hit.manner);
+  if (!hit.manner.over_time) {
+    apply_hit_feedback(hit.target, hit.attacker_id, hit.world, hit.manner);
+  }
   assign_retaliation_target_if_needed(hit.world, hit.target, hit.attacker.entity);
 }
 
@@ -507,7 +522,10 @@ DamageApplicationResult apply_unit_damage(Engine::Core::World* world,
                           ? LayoutDamage{raw_damage, raw_damage}
                           : apply_defensive_unit_layout_damage_scaling(
                                 *target, hit.attacker.entity, manner, raw_damage);
-  hit.effective_damage = apply_roof_cover(*unit, hit.attacker.entity, scaled.amount);
+  hit.effective_damage = apply_personal_quarrel(
+      *target,
+      attacker_id,
+      apply_roof_cover(*unit, hit.attacker.entity, scaled.amount));
   result.previous_health = unit->health;
   result.new_health = result.previous_health;
   if (hit.effective_damage <= 0 || result.previous_health <= 0) {

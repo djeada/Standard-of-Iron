@@ -3,6 +3,7 @@
 #include "environment_lighting.glsl"
 #include "foliage_bump.glsl"
 #include "frame_data.glsl"
+#include "lens_line.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
 #include "visibility_mask.glsl"
@@ -17,6 +18,7 @@ in float v_bark_seed;
 in vec3 v_local_pos;
 in float v_bough;
 in float v_corruption;
+flat in float v_lens_inside;
 
 uniform vec3 u_camera_pos;
 uniform float u_snow_coverage;
@@ -59,7 +61,7 @@ void main() {
       discard;
     return;
   }
-  if (soi_near_camera_keep(v_world_pos, u_camera_pos, gl_FragCoord.xy) < 0.5) {
+  if (soi_lens_hides(v_world_pos) || soi_dithered_away(1.0 - v_lens_inside)) {
     discard;
   }
 
@@ -151,6 +153,7 @@ void main() {
   trunk_color *= mix(0.68, 1.0, smoothstep(0.0, 0.16, v_local_pos.y));
   trunk_color *= mix(1.0, 0.62, smoothstep(0.30, 0.58, v_local_pos.y));
 
+  needle_color = soi_leaf_pigment(needle_color, 0.54 * v_bough + 0.46 * needle_tuft);
   vec3 base_color = mix(trunk_color, needle_color, v_foliage_mask);
   if (v_corruption > 0.02) {
     vec3 dead_wood = mix(vec3(0.15, 0.14, 0.14), vec3(0.25, 0.23, 0.22), bark_noise);
@@ -172,7 +175,8 @@ void main() {
   float translucency =
       backlight * backlight * (0.20 + smoothstep(0.82, 1.02, v_tex_coord.y) * 0.22) *
       v_foliage_mask * (0.35 + bough_edge * 0.85) * (1.0 - 0.95 * v_corruption);
-  color += needle_color * vec3(0.34, 0.46, 0.20) * translucency * sun;
+  color += needle_color * soi_leaf_transmission(translucency * (1.0 - snow_dust)) *
+           sun * 0.68;
 
   vec3 half_dir = normalize(l + view_dir);
   float needle_spec =

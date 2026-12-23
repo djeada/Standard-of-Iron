@@ -10,6 +10,7 @@
 #include <string>
 #include <string_view>
 
+#include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
 #include "render/creature/humanoid/schema/humanoid_proportion_profiles.h"
 #include "render/creature/pipeline/creature_asset.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
@@ -68,6 +69,8 @@ struct SwordsmanRendererProfile {
   std::size_t loadout_slot_count{0U};
   bool apply_skin_override{false};
   void (*ensure_styles_registered)(){nullptr};
+  Render::Humanoid::HumanoidBodyVariant body_variant{
+      Render::Humanoid::HumanoidBodyVariant::Clean};
 };
 
 struct SwordsmanRendererRegistration {

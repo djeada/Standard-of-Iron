@@ -559,7 +559,7 @@ auto profile_for(Material material) -> Profile {
   case Material::Music:
     profile.normalise_loudness = true;
     profile.detect_resonances = true;
-    profile.target_lufs = -15.0F;
+    profile.target_lufs = -16.5F;
     profile.loudness_authority_db = 6.0F;
     profile.presence_target_db = -17.0F;
     profile.air_target_db = -26.0F;

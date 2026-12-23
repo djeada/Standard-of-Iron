@@ -199,7 +199,8 @@ TEST(MotionPresentationTest, ClimbingHandsFollowTheActualRiseAndReleaseIntoFligh
   climb->to = QVector3D(1.0F, 4.5F, 0.0F);
   commander->fpv_controlled = true;
   commander->jump_active = true;
-  commander->jump_height_offset = 1.39F;
+  // Half a pull past the reach of his jump: one arm at full stretch.
+  commander->jump_height_offset = 2.275F;
   walker->get_component<TransformComponent>()->position.y = 2.0F;
 
   world.update(k_step);
@@ -209,9 +210,9 @@ TEST(MotionPresentationTest, ClimbingHandsFollowTheActualRiseAndReleaseIntoFligh
   auto const role = Animation::humanoid_construction_role_for_job(
       static_cast<Animation::HumanoidWorkJob>(pose->construction_job));
   EXPECT_EQ(Animation::humanoid_construction_clip_for_role(role),
-            Animation::k_humanoid_climb_clip);
+            Animation::k_humanoid_scale_clip);
   EXPECT_FALSE(pose->jump_active);
-  EXPECT_FLOAT_EQ(pose->jump_height_offset, 1.39F);
+  EXPECT_FLOAT_EQ(pose->jump_height_offset, 2.275F);
   EXPECT_NEAR(pose->construction_progress, 0.25F, 1.0e-5F);
 
   // The hillside rises under the commander without moving his hands.
@@ -219,7 +220,8 @@ TEST(MotionPresentationTest, ClimbingHandsFollowTheActualRiseAndReleaseIntoFligh
   commander->jump_height_offset -= 0.5F;
   world.update(k_step);
   EXPECT_NEAR(pose->construction_progress, 0.25F, 1.0e-5F);
-  commander->jump_height_offset += 0.78F;
+  // One pull higher the other arm is the one at full stretch.
+  commander->jump_height_offset += CommanderClimbComponent::k_pull_rise;
   world.update(k_step);
   EXPECT_NEAR(pose->construction_progress, 0.75F, 1.0e-5F);
 
@@ -299,6 +301,31 @@ TEST(MotionPresentationTest, AStalledUnitWalksAgainOnceItIsFreed) {
 
   EXPECT_EQ(motion_state(*walker),
             Engine::Core::MotionPresentationState::ForcedDisplacement);
+}
+
+TEST(MotionPresentationTest, OneStillTickUnderOrdersIsNotAStop) {
+  Engine::Core::World world;
+  auto glide = std::make_unique<ScriptedGlide>();
+  auto* glide_ref = glide.get();
+  world.add_system(std::move(glide));
+  auto* walker = add_walker(world);
+  walker->get_component<Engine::Core::MovementComponent>()->engage_manual_move(40.0F,
+                                                                               0.0F);
+  auto* facts = walker->add_component<Engine::Core::MovementFactsComponent>();
+  facts->motor.valid = true;
+  auto const step = [&](float speed) {
+    glide_ref->speed = speed;
+    facts->motor.accepted_dx = speed * k_step;
+    world.update(k_step);
+    return motion_state(*walker);
+  };
+  ASSERT_EQ(step(1.7F), Engine::Core::MotionPresentationState::Walk);
+  EXPECT_EQ(step(0.0F), Engine::Core::MotionPresentationState::Walk)
+      << "turning back on himself reads as a halt";
+  EXPECT_EQ(step(-1.7F), Engine::Core::MotionPresentationState::Walk);
+  EXPECT_EQ(step(0.0F), Engine::Core::MotionPresentationState::Walk);
+  EXPECT_EQ(step(0.0F), Engine::Core::MotionPresentationState::Idle)
+      << "a man who has really stopped must not walk on the spot";
 }
 
 TEST(MotionPresentationTest, AZeroLengthTickKeepsTheGaitItFound) {

@@ -6,6 +6,7 @@
 
 #include "../../core/ownership_constants.h"
 #include "ai_base_manager.h"
+#include "ai_doctrine_catalog.h"
 #include "ai_doctrine_rules.h"
 #include "ai_utils.h"
 
@@ -153,7 +154,12 @@ auto can_capture_neutral_expansion(const AIContext& ctx) -> bool {
   if (is_no_economy_nation(ctx)) {
     return false;
   }
-  return ctx.strategy_config.expansion_priority > 0.8F &&
+  if (const auto* doctrine = ctx.strategy_config.doctrine;
+      doctrine != nullptr && doctrine->expansion.authored &&
+      !doctrine->expansion.capture_neutrals) {
+    return false;
+  }
+  return ctx.strategy_config.expansion_priority >= 0.75F &&
          ctx.neutral_barracks_count > 0 &&
          committable_attack_force(ctx) >= expansion_force_threshold(ctx);
 }
@@ -162,7 +168,12 @@ auto can_build_outpost_expansion(const AIContext& ctx) -> bool {
   if (is_no_economy_nation(ctx)) {
     return false;
   }
-  if (ctx.strategy_config.expansion_priority <= 0.8F || !ctx.has_expansion_site ||
+  if (const auto* doctrine = ctx.strategy_config.doctrine;
+      doctrine != nullptr && doctrine->expansion.authored &&
+      !doctrine->expansion.enabled) {
+    return false;
+  }
+  if (ctx.strategy_config.expansion_priority < 0.75F || !ctx.has_expansion_site ||
       ctx.home_count < ctx.strategy_config.base_home_target ||
       ctx.barracks_count == 0 || ctx.builder_count == 0) {
     return false;

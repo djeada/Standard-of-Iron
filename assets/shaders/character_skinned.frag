@@ -38,8 +38,9 @@ void main() {
     return;
   }
 #endif
-  bool blade_glow = v_color_role >= k_role_blade_glow_flag;
-  int color_role = v_color_role & (k_role_blade_glow_flag - 1);
+  int finish = v_color_role & k_role_finish_mask;
+  bool blade_glow = finish == k_role_blade_glow_flag;
+  int color_role = v_color_role & ~k_role_finish_mask;
   vec3 base = u_color;
   if (color_role > 0 && color_role <= u_role_color_count) {
     base = u_role_colors[color_role - 1];
@@ -110,7 +111,8 @@ void main() {
                                u_material_id,
                                color_role,
                                u_role_color_count,
-                               u_eyelid_closure);
+                               u_eyelid_closure,
+                               finish == k_role_polished_metal_flag);
 #endif
 #endif
   if (u_material_id == 0 && u_role_color_count >= k_humanoid_role_cloth) {

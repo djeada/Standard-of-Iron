@@ -26,12 +26,16 @@ auto footprint_half_extent(const std::string& building_type) -> float {
 
 auto slot_clearance(const char* building_type,
                     Game::Units::SpawnType standing) -> float {
-  if ((building_type == BUILDING_TYPE_WALL_SEGMENT ||
-       building_type == BUILDING_TYPE_WALL_GATE) &&
+  if (building_type == nullptr) {
+    return k_slot_gap;
+  }
+  const std::string_view type_view(building_type);
+  if ((type_view == BUILDING_TYPE_WALL_SEGMENT ||
+       type_view == BUILDING_TYPE_WALL_GATE) &&
       Game::Units::is_wall_network_spawn(standing)) {
     return k_wall_slot_clearance;
   }
-  return footprint_half_extent(std::string(building_type)) +
+  return footprint_half_extent(std::string(type_view)) +
          footprint_half_extent(Game::Units::spawn_typeToString(standing)) + k_slot_gap;
 }
 

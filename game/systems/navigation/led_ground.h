@@ -31,12 +31,19 @@ struct Contact {
   float support{0.0F};
 };
 
+// Stands for every curtain wall at once: a body on the wall walk is beside
+// them all, and only what rises beside the deck can stop it.
+inline constexpr std::uint64_t k_every_wall = ~std::uint64_t{0};
+
 // Only the wall being crested may be ignored. Gate towers always stay solid.
 [[nodiscard]] auto contact(float x,
                            float z,
                            float radius,
                            float feet,
                            std::uint64_t climbing_wall = 0) -> Contact;
+
+// True where a roof stands over open floor at this height: under an arcade.
+[[nodiscard]] auto under_roof(float x, float z, float feet) -> bool;
 
 // Probe a landing with the same collisions and support as an ordinary step.
 [[nodiscard]] auto

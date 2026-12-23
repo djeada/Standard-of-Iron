@@ -4,7 +4,9 @@
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <utility>
 
+#include "game/core/wall_walk_geometry.h"
 #include "game/map/bridge_geometry.h"
 #include "game/map/scatter/world_prop_clearance_index.h"
 #include "game/map/shoreline.h"
@@ -45,6 +47,9 @@ auto height_map() -> const Game::Map::TerrainHeightMap* {
   return service != nullptr ? service->get_height_map() : nullptr;
 }
 
+// Lots in a row stand a finger apart. A foot on that seam is on the row.
+constexpr float k_lot_seam = 0.06F;
+
 // A quay has a shed at its back. Only that part of the lot has a facade.
 void meet_building(const BuildingFootprint& lot,
                    const BuildingBodyBox& body,
@@ -58,24 +63,100 @@ void meet_building(const BuildingFootprint& lot,
     return;
   }
   auto const& roof = lot.roof;
+  // A curtain wall ends at its crest. Whoever comes over it at that height
+  // has the battlements under his feet.
+  if (roof.eave <= 0.0F && lot.wall_link) {
+    float const crest = surface_height(lot.center_x, lot.center_z) +
+                        Game::Systems::WallWalk::k_crest_height;
+    if (crest > reach) {
+      met.depth = std::max(met.depth, depth);
+    } else if (depth >= radius) {
+      met.support = std::max(met.support, crest);
+    }
+    return;
+  }
   if (roof.eave <= 0.0F) {
     met.depth = std::max(met.depth, depth);
     return;
   }
   float const foundation = surface_height(lot.center_x, lot.center_z);
-  float const top = foundation + building_roof_height(lot, x, z);
+  // Under an arcade he has its floor, and the shops behind it for a wall.
+  float const level = reach - foundation;
+  float const top = foundation + building_height_at_level(lot, x, z, level);
+  // A higher part of the same roof stops the shoulder, not the spine.
+  float wall = top;
+  for (auto const [side_x, side_z] :
+       {std::pair{radius, 0.0F}, {-radius, 0.0F}, {0.0F, radius}, {0.0F, -radius}}) {
+    auto const out = body.out_of_body(side_x, side_z);
+    if (body.overlap_depth(x + out.x, z + out.z, 0.0F) >= 0.0F) {
+      wall = std::max(wall,
+                      foundation +
+                          building_height_at_level(lot, x + out.x, z + out.z, level));
+    }
+  }
   if (roof.dock && reach < foundation + roof.eave) {
     auto const local = body.into_body(x - lot.center_x, z - lot.center_z);
     float const overlap = radius + (roof.ridge + roof.half_run) - local.z;
     met.depth = std::max(met.depth, std::min(depth, overlap));
   }
-  if (top > reach) {
+  if (wall > reach) {
     met.depth = std::max(met.depth, depth);
     return;
   }
   // The shoulder can overlap the eave before the feet cross its edge.
-  if (depth >= radius) {
+  if (depth >= radius - k_lot_seam) {
     met.support = std::max(met.support, top);
+  }
+}
+
+// A gate is met as it is drawn: two towers to climb, a bridge between them
+// that is a floor for whoever is up there and nothing at all to whoever
+// walks the road beneath it, and its doors across the whole opening when
+// they are shut.
+void meet_gate(const BuildingFootprint& gate,
+               float x,
+               float z,
+               float radius,
+               float reach,
+               Contact& met) {
+  auto const masses = gate_masses(gate);
+  float const foundation = surface_height(gate.center_x, gate.center_z);
+  auto const stand = [&](const GateMass& mass, float depth) {
+    if (depth >= radius - k_lot_seam) {
+      met.support = std::max(met.support, foundation + mass.top);
+    }
+  };
+  for (std::size_t tower = 0; tower < 2; ++tower) {
+    float const depth = masses[tower].box.overlap_depth(x, z, radius);
+    if (depth <= 0.0F) {
+      continue;
+    }
+    if (foundation + masses[tower].top > reach) {
+      met.depth = std::max(met.depth, depth);
+    } else {
+      stand(masses[tower], depth);
+    }
+  }
+  auto const& bridge = masses[2];
+  float const under = bridge.box.overlap_depth(x, z, radius);
+  if (under <= 0.0F) {
+    return;
+  }
+  if (foundation + bridge.top <= reach) {
+    stand(bridge, under);
+    return;
+  }
+  constexpr float k_door_half_thickness = 0.3F;
+  for (auto const& shut : GateService::blockers()) {
+    if (shut.entity_id != gate.entity_id) {
+      continue;
+    }
+    bool const along_x = gate.width >= gate.depth;
+    BuildingBodyBox const doors{bridge.box.center_x,
+                                bridge.box.center_z,
+                                along_x ? bridge.box.half_x : k_door_half_thickness,
+                                along_x ? k_door_half_thickness : bridge.box.half_z};
+    met.depth = std::max(met.depth, doors.overlap_depth(x, z, radius));
   }
 }
 
@@ -134,10 +215,19 @@ auto contact(float x, float z, float radius, float feet, std::uint64_t climbing_
     -> Contact {
   float const ground = surface_height(x, z);
   Contact met{.support = ground};
+  // A gatehouse is drawn wider than the lot it stands on.
+  constexpr float k_gate_overhang = 2.3F;
   Pathfinding::building_collisions().for_each_blocker_near(
-      x, z, radius, [&](const BuildingFootprint& lot) {
-        if (climbing_wall != 0 && lot.entity_id == climbing_wall && lot.wall_link &&
-            !lot.wall_gate) {
+      x, z, radius + k_gate_overhang, [&](const BuildingFootprint& lot) {
+        if (lot.wall_link && !lot.wall_gate &&
+            (climbing_wall == k_every_wall ||
+             (climbing_wall != 0 && lot.entity_id == climbing_wall))) {
+          return;
+        }
+        if (lot.wall_gate) {
+          if (lot.blocks_navigation) {
+            meet_gate(lot, x, z, radius, feet + k_step_height, met);
+          }
           return;
         }
         BuildingCollisionRegistry::for_each_solid_body(
@@ -157,6 +247,22 @@ auto contact(float x, float z, float radius, float feet, std::uint64_t climbing_
         std::max(met.depth, Game::Map::open_water_depth(*map, x, z, k_shallows));
   }
   return met;
+}
+
+auto under_roof(float x, float z, float feet) -> bool {
+  bool under = false;
+  // Shops in a row share one walk. The seam between two lots is under it too.
+  Pathfinding::building_collisions().for_each_blocker_near(
+      x, z, k_lot_seam, [&](const BuildingFootprint& lot) {
+        if (lot.roof.arcade <= 0.0F ||
+            body_box_of(lot).overlap_depth(x, z, k_lot_seam) < 0.0F) {
+          return;
+        }
+        float const level =
+            feet + k_step_height - surface_height(lot.center_x, lot.center_z);
+        under = under || is_under_building_roof(lot, x, z, level);
+      });
+  return under;
 }
 
 auto ledge_height(float x,

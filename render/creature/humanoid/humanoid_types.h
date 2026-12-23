@@ -73,8 +73,6 @@ struct HumanoidPose {
   // leaves the edge to the pose's stance.
   QVector3D shield_right_l;
 
-  bool shield_faces_outward{false};
-
   QVector3D pelvis_pos;
   QVector3D hip_l_delta;
   QVector3D hip_r_delta;
@@ -126,9 +124,17 @@ struct FacialHairParams {
   float greyness = 0.0F;
 };
 
+enum class HairStyle : std::uint8_t {
+  Default,
+  Braided,
+  Wavy
+};
+
 struct HumanoidVariant {
   HumanoidPalette palette;
   FacialHairParams facial_hair;
+  bool feminine_body = false;
+  HairStyle hair_style = HairStyle::Default;
   float muscularity = 1.0F;
   float scarring = 0.0F;
   float weathering = 0.0F;

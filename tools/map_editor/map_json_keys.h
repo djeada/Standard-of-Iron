@@ -43,9 +43,6 @@ inline constexpr const char* wildlife_groups = Game::Map::JsonKeys::WILDLIFE_GRO
 inline constexpr const char* wildlife_spawn_areas =
     Game::Map::JsonKeys::WILDLIFE_SPAWN_AREAS;
 inline constexpr const char* wildlife_radius = Game::Map::JsonKeys::WILDLIFE_RADIUS;
-inline constexpr const char* wildlife_sheep = Game::Map::JsonKeys::WILDLIFE_SHEEP;
-inline constexpr const char* wildlife_wolves = Game::Map::JsonKeys::WILDLIFE_WOLVES;
-inline constexpr const char* wildlife_birds = Game::Map::JsonKeys::WILDLIFE_BIRDS;
 
 inline constexpr const char* type = Game::Map::JsonKeys::TYPE;
 inline constexpr const char* x = Game::Map::JsonKeys::X;

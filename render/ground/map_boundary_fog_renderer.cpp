@@ -11,6 +11,7 @@
 
 #include "game/map/biome_settings.h"
 #include "game/map/terrain.h"
+#include "game/map/terrain_erosion.h"
 #include "game/map/terrain_noise.h"
 #include "game/map/terrain_service.h"
 #include "render/frame/frame_submitter.h"
@@ -28,6 +29,8 @@ constexpr float k_apron_clearance_tiles = 0.18F;
 constexpr float k_mountain_outer_tiles = 28.0F;
 constexpr float k_mountain_peak_tiles = 21.0F;
 constexpr float k_mountain_edge_step_tiles = 0.75F;
+constexpr float k_gully_width_tiles = 11.0F;
+constexpr float k_gully_depth_share = 0.20F;
 constexpr int k_mountain_depth_segments = 40;
 constexpr int k_mountain_min_side_segments = 12;
 constexpr int k_mountain_max_side_segments = 768;
@@ -95,8 +98,6 @@ struct BoundaryMountainConfig {
   float band = 0.0F;
   float tile_size = 1.0F;
   float peak = 0.0F;
-
-  float detail_frequency_cap = 1.0F;
   Game::Map::MountainNoiseSettings noise_settings{};
   const Game::Map::TerrainHeightMap* height_map = nullptr;
 };
@@ -121,86 +122,108 @@ auto resolve_mountain_noise_settings(const Game::Map::TerrainService& terrain_se
           4};
 }
 
+auto distance_outside_map(float world_x,
+                          float world_z,
+                          const BoundaryMountainConfig& config) -> float {
+  return std::hypot(std::max(0.0F, std::abs(world_x) - config.edge_half_width),
+                    std::max(0.0F, std::abs(world_z) - config.edge_half_height));
+}
+
+// The biome's peaks and passes continue round a corner in world space; distance
+// from the playable rectangle only controls the foothill transition.
+auto horizon_range_height(float world_x,
+                          float world_z,
+                          const BoundaryMountainConfig& config) -> float {
+  const auto& noise = config.noise_settings;
+  const float distance = distance_outside_map(world_x, world_z, config);
+  const float rise = smoothstep(config.foothill, config.band * 0.82F, distance);
+  if (rise <= 0.0F) {
+    return 0.0F;
+  }
+
+  const int octaves = Game::Map::clamp_noise_octaves(noise.octaves);
+  const float warp_frequency = std::clamp(noise.frequency * 0.55F, 0.01F, 1.25F);
+  const float warp_strength =
+      config.tile_size * (1.8F + 3.2F * std::clamp(distance / config.band, 0.0F, 1.0F));
+  const auto warped = [&](float coordinate, std::uint32_t salt) {
+    return coordinate + (Game::Map::fbm_noise(world_x * warp_frequency,
+                                              world_z * warp_frequency,
+                                              noise.seed ^ salt,
+                                              std::max(2, octaves - 1)) -
+                         0.5F) *
+                            warp_strength;
+  };
+  const float x = warped(world_x, 0x4B1D5A37U);
+  const float z = warped(world_z, 0x91E10DA5U);
+
+  const float chain_frequency = std::clamp(noise.frequency * 0.16F, 0.006F, 0.12F);
+  const float chain =
+      Game::Map::sample_mountain_region(x, z, {noise.seed, chain_frequency, 3});
+  const float pass_frequency = std::clamp(chain_frequency * 2.2F, 0.01F, 0.22F);
+  const float pass = smoothstep(
+      0.60F,
+      0.86F,
+      Game::Map::fbm_noise(
+          x * pass_frequency, z * pass_frequency, noise.seed ^ 0x5D8E123FU, 2));
+  const float cluster_frequency = std::clamp(noise.frequency * 0.32F, 0.01F, 0.4F);
+  const float crest = smoothstep(
+      0.30F,
+      0.72F,
+      Game::Map::fbm_noise(
+          x * cluster_frequency, z * cluster_frequency, noise.seed ^ 0x18D42F7BU, 2));
+  return rise * config.peak * (0.18F + 0.82F * crest) * (0.55F + 0.65F * chain) *
+         (1.0F - 0.58F * pass);
+}
+
+auto horizon_gullies(float world_x,
+                     float world_z,
+                     float range_height,
+                     const BoundaryMountainConfig& config) -> float {
+  const float probe = config.tile_size;
+  const auto slope_towards = [&](float dx, float dz) {
+    return (horizon_range_height(world_x + dx, world_z + dz, config) - range_height) /
+           probe;
+  };
+  const float prominence = range_height / config.peak;
+  const float relief = Game::Map::Erosion::gully_relief(
+      {.x = world_x / config.tile_size,
+       .z = world_z / config.tile_size,
+       .gradient_x = slope_towards(probe, 0.0F),
+       .gradient_z = slope_towards(0.0F, probe),
+       .prominence = std::clamp(prominence * 2.0F - 1.0F, -1.0F, 1.0F)},
+      {.widest_cells = k_gully_width_tiles,
+       .seed = config.noise_settings.seed ^ 0xA4215F71U});
+  return relief * config.peak * k_gully_depth_share *
+         smoothstep(0.05F, 0.45F, prominence);
+}
+
 auto sample_boundary_mountain(float world_x,
                               float world_z,
                               const BoundaryMountainConfig& config)
     -> BoundaryMountainSample {
   const float tile = config.tile_size;
-  const float outside_x = std::max(0.0F, std::abs(world_x) - config.edge_half_width);
-  const float outside_z = std::max(0.0F, std::abs(world_z) - config.edge_half_height);
-  const float distance = std::sqrt(outside_x * outside_x + outside_z * outside_z);
-  const float band = std::max(config.band, 0.001F);
-  const float t = std::clamp(distance / band, 0.0F, 1.0F);
-  const float rise = smoothstep(config.foothill, band * 0.82F, distance);
+  const float distance = distance_outside_map(world_x, world_z, config);
+  const float seam = smoothstep(0.0F, tile * 0.9F, distance);
+
+  const float carry = 1.0F - smoothstep(0.0F, config.foothill * 1.6F, distance);
+  const float carried_edge =
+      edge_height_at(config.height_map, world_x, world_z) * carry;
 
   const auto& noise = config.noise_settings;
-  const int octaves = Game::Map::clamp_noise_octaves(noise.octaves);
-
-  const float warp_frequency = std::clamp(noise.frequency * 0.55F, 0.01F, 1.25F);
-  const float warp_strength = tile * (0.9F + 1.6F * t);
-  const float warp_x = Game::Map::fbm_noise(world_x * warp_frequency,
-                                            world_z * warp_frequency,
-                                            noise.seed ^ 0x4B1D5A37U,
-                                            std::max(2, octaves - 1));
-  const float warp_z = Game::Map::fbm_noise(world_x * warp_frequency,
-                                            world_z * warp_frequency,
-                                            noise.seed ^ 0x91E10DA5U,
-                                            std::max(2, octaves - 1));
-  const float sx = world_x + (warp_x - 0.5F) * 2.0F * warp_strength;
-  const float sz = world_z + (warp_z - 0.5F) * 2.0F * warp_strength;
-
-  Game::Map::MountainNoiseSettings chain_settings = noise;
-  chain_settings.frequency = std::clamp(noise.frequency * 0.16F, 0.006F, 0.12F);
-  chain_settings.octaves = 3;
-  const float chain = Game::Map::sample_mountain_region(sx, sz, chain_settings);
-  const float pass_frequency =
-      std::clamp(chain_settings.frequency * 2.2F, 0.01F, 0.22F);
-  const float pass_noise = Game::Map::fbm_noise(
-      sx * pass_frequency, sz * pass_frequency, noise.seed ^ 0x5D8E123FU, 2);
-  const float pass = smoothstep(0.60F, 0.86F, pass_noise);
-  const float cluster_frequency = std::clamp(noise.frequency * 0.32F, 0.01F, 0.4F);
-  const float cluster = Game::Map::fbm_noise(
-      sx * cluster_frequency, sz * cluster_frequency, noise.seed ^ 0x18D42F7BU, 2);
-  const float crag_frequency = std::min(std::clamp(noise.frequency * 2.6F, 0.05F, 0.9F),
-                                        config.detail_frequency_cap * 0.6F);
-  const float crag = Game::Map::fbm_noise(
-      sx * crag_frequency, sz * crag_frequency, noise.seed ^ 0xA4215F71U, 4);
-  const float tooth_frequency = std::min(
-      std::clamp(noise.frequency * 5.0F, 0.10F, 1.6F), config.detail_frequency_cap);
-  const float tooth = Game::Map::fbm_noise(
-      sx * tooth_frequency, sz * tooth_frequency, noise.seed ^ 0xD1B54A32U, 2);
   const float roll_frequency = std::clamp(noise.frequency * 1.6F, 0.02F, 0.6F);
   const float roll = Game::Map::fbm_noise(
-      sx * roll_frequency, sz * roll_frequency, noise.seed ^ 0x2C9F51E3U, 3);
+      world_x * roll_frequency, world_z * roll_frequency, noise.seed ^ 0x2C9F51E3U, 3);
+  const float foothills =
+      std::max((roll - 0.5F) * 2.0F, 0.0F) * tile *
+      (0.30F + 1.10F * smoothstep(0.0F, config.foothill, distance)) * seam;
 
-  const float edge_height = edge_height_at(config.height_map, world_x, world_z);
-  const float carry = 1.0F - smoothstep(0.0F, config.foothill * 1.6F, distance);
-  float height = edge_height * carry;
-
-  const float seam = smoothstep(0.0F, tile * 0.9F, distance);
-  const float foothill_t = smoothstep(0.0F, config.foothill, distance);
-
-  const float swell = std::max((roll - 0.5F) * 2.0F, 0.0F);
-  height += swell * tile * (0.30F + 1.10F * foothill_t) * seam * (1.0F - 0.6F * rise);
-  height += k_apron_clearance_tiles * tile * seam;
-
-  // Let the biome's peaks and passes continue around a corner in world space.
-  // Distance from the playable rectangle controls only the foothill transition.
-  const float crest = smoothstep(0.30F, 0.72F, cluster);
-  const float relief = rise * config.peak * (0.18F + 0.82F * crest) *
-                       (0.55F + 0.65F * chain) * (1.0F - 0.58F * pass);
-
-  const float crag_amp =
-      config.peak * 0.12F *
-      smoothstep(0.05F, 0.45F, relief / std::max(config.peak, 0.001F));
-  const float detail =
-      ((crag - 0.5F) * 0.70F + (tooth - 0.5F) * 0.30F) * 2.0F * crag_amp;
-
-  height += relief + detail;
-
-  const float foot =
-      1.0F - smoothstep(config.foothill * 0.4F, config.foothill * 2.6F, distance);
-  return {height, std::clamp(foot, 0.0F, 1.0F)};
+  const float range = horizon_range_height(world_x, world_z, config);
+  const float gullies =
+      range > 0.0F ? horizon_gullies(world_x, world_z, range, config) : 0.0F;
+  return {.height = carried_edge + foothills + k_apron_clearance_tiles * tile * seam +
+                    range + gullies,
+          .foot = 1.0F -
+                  smoothstep(config.foothill * 0.4F, config.foothill * 2.6F, distance)};
 }
 
 inline auto clamp01(const QVector3D& color) -> QVector3D {
@@ -474,8 +497,6 @@ void MapBoundaryFogRenderer::build_mountains() {
       static_cast<int>(std::ceil(std::max(edge_height_world, edge_step) / edge_step)),
       k_mountain_min_side_segments,
       k_mountain_max_side_segments);
-  const int depth_segments = k_mountain_depth_segments;
-
   const auto& terrain = world().terrain_or_empty();
   const BoundaryMountainConfig mountain_config{
       edge_half_w,
@@ -484,67 +505,30 @@ void MapBoundaryFogRenderer::build_mountains() {
       band,
       m_tile_size,
       peak,
-      1.0F / (4.0F * std::max(edge_step, band / static_cast<float>(depth_segments))),
       resolve_mountain_noise_settings(terrain, m_width, m_height),
       terrain.is_initialized() ? terrain.get_height_map() : nullptr};
 
   NormalAccumulator extra_normals;
 
-  append_patch_mesh(m_mountain_vertices,
-                    m_mountain_indices,
-                    extra_normals,
-                    MountainPatchConfig{QVector3D(-edge_half_w, 0.0F, -edge_half_h),
-                                        QVector3D(edge_width_world, 0.0F, 0.0F),
-                                        QVector3D(0.0F, 0.0F, -band),
-                                        side_x_segments,
-                                        depth_segments,
-                                        true},
-                    mountain_config);
-  append_patch_mesh(m_mountain_vertices,
-                    m_mountain_indices,
-                    extra_normals,
-                    MountainPatchConfig{QVector3D(-edge_half_w, 0.0F, edge_half_h),
-                                        QVector3D(edge_width_world, 0.0F, 0.0F),
-                                        QVector3D(0.0F, 0.0F, band),
-                                        side_x_segments,
-                                        depth_segments,
-                                        true},
-                    mountain_config);
-  append_patch_mesh(m_mountain_vertices,
-                    m_mountain_indices,
-                    extra_normals,
-                    MountainPatchConfig{QVector3D(-edge_half_w, 0.0F, -edge_half_h),
-                                        QVector3D(0.0F, 0.0F, edge_height_world),
-                                        QVector3D(-band, 0.0F, 0.0F),
-                                        side_z_segments,
-                                        depth_segments,
-                                        true},
-                    mountain_config);
-  append_patch_mesh(m_mountain_vertices,
-                    m_mountain_indices,
-                    extra_normals,
-                    MountainPatchConfig{QVector3D(edge_half_w, 0.0F, -edge_half_h),
-                                        QVector3D(0.0F, 0.0F, edge_height_world),
-                                        QVector3D(band, 0.0F, 0.0F),
-                                        side_z_segments,
-                                        depth_segments,
-                                        true},
-                    mountain_config);
-
-  for (const float sign_x : {-1.0F, 1.0F}) {
-    for (const float sign_z : {-1.0F, 1.0F}) {
-      append_patch_mesh(m_mountain_vertices,
-                        m_mountain_indices,
-                        extra_normals,
-                        MountainPatchConfig{
-                            QVector3D(sign_x * edge_half_w, 0.0F, sign_z * edge_half_h),
-                            QVector3D(sign_x * band, 0.0F, 0.0F),
-                            QVector3D(0.0F, 0.0F, sign_z * band),
-                            depth_segments,
-                            depth_segments,
-                            false},
-                        mountain_config);
-    }
+  const QVector3D north_west(-edge_half_w, 0.0F, -edge_half_h);
+  const QVector3D along_x(edge_width_world, 0.0F, 0.0F);
+  const QVector3D along_z(0.0F, 0.0F, edge_height_world);
+  const QVector3D outward_x(band, 0.0F, 0.0F);
+  const QVector3D outward_z(0.0F, 0.0F, band);
+  constexpr int k_depth = k_mountain_depth_segments;
+  const std::array<MountainPatchConfig, 8> patches = {{
+      {north_west, along_x, -outward_z, side_x_segments, k_depth, true},
+      {north_west + along_z, along_x, outward_z, side_x_segments, k_depth, true},
+      {north_west, along_z, -outward_x, side_z_segments, k_depth, true},
+      {north_west + along_x, along_z, outward_x, side_z_segments, k_depth, true},
+      {north_west, -outward_x, -outward_z, k_depth, k_depth, false},
+      {north_west + along_z, -outward_x, outward_z, k_depth, k_depth, false},
+      {north_west + along_x, outward_x, -outward_z, k_depth, k_depth, false},
+      {north_west + along_x + along_z, outward_x, outward_z, k_depth, k_depth, false},
+  }};
+  for (const MountainPatchConfig& patch : patches) {
+    append_patch_mesh(
+        m_mountain_vertices, m_mountain_indices, extra_normals, patch, mountain_config);
   }
 
   compute_vertex_normals(m_mountain_vertices, m_mountain_indices, extra_normals);

@@ -5,6 +5,7 @@
 #include "../commander/commander_handoff.h"
 #include "../commander/commander_heading.h"
 #include "../commander/commander_runtime.h"
+#include "../commander/wagon_hail.h"
 #include "../core/component_commander.h"
 #include "../core/component_gameplay.h"
 #include "../core/world.h"
@@ -98,7 +99,8 @@ void CommandSystem::apply_action(Engine::Core::World& world,
   case CommanderAction::DropItem:
   case CommanderAction::TakeItem:
   case CommanderAction::LearnSkill:
-  case CommanderAction::BuyWeapon: {
+  case CommanderAction::BuyWeapon:
+  case CommanderAction::HailWagons: {
     // Revalidate ownership at execution time. Only re-arming from the
     // side's pack is possible without direct control.
     const bool pack_order = record.action == CommanderAction::EquipItem ||
@@ -118,6 +120,8 @@ void CommandSystem::apply_action(Engine::Core::World& world,
     }
     if (record.action == CommanderAction::LearnSkill) {
       commander->progression.learn(record.item_key);
+    } else if (record.action == CommanderAction::HailWagons) {
+      (void)Game::Commander::hail_wagons(world, *body, record.item_key);
     } else if (record.action == CommanderAction::BuyWeapon) {
       (void)Game::Systems::CommanderMarket::buy(world, *body, record.item_key);
     } else if (auto* loot = world.get_system<Game::Systems::CommanderLootSystem>()) {

@@ -20,6 +20,16 @@ Design.IronPanel {
     readonly property int available: Number(convoy.available || 0)
     readonly property int needed: Number(convoy.required || 0)
 
+    function pace_order() {
+        if (root.holding)
+            return "";
+        if (root.convoy.pace === "halt")
+            return qsTr("Halted · call the advance to roll on");
+        if (root.convoy.pace === "hurry")
+            return qsTr("At a trot · the axles are wearing");
+        return "";
+    }
+
     function signal_order() {
         if (!root.signal)
             return "";
@@ -193,6 +203,17 @@ Design.IronPanel {
             text: root.hasReliefEta ? qsTr("%1 in %2 s").arg(root.convoy.relief_name).arg(root.convoy.relief_eta) : qsTr("Ambush %1 of %2").arg(root.convoy.phase || root.engagedPhase).arg(root.totalPhases)
             elide: Text.ElideRight
             color: root.hasReliefEta ? Design.Theme.success : Design.Theme.textSecondary
+            font.family: Design.Typography.family
+            font.pixelSize: Design.Typography.caption
+        }
+
+        Text {
+            objectName: "convoyPace"
+            Layout.fillWidth: true
+            visible: text.length > 0
+            text: root.pace_order()
+            elide: Text.ElideRight
+            color: root.convoy.pace === "hurry" ? Design.Theme.warning : Design.Theme.textSecondary
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
         }

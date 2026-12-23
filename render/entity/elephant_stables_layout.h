@@ -4,6 +4,8 @@
 
 #include <array>
 
+#include "game/visuals/town_layout.h"
+
 // The elephant stables are authored in world units: the building spawns at
 // scale 1, so a stall fits the same war elephant the stables recruit.
 namespace Render::GL::ElephantStables {
@@ -53,5 +55,15 @@ inline constexpr float k_walk_radius_x = 1.75F;
 inline constexpr float k_walk_radius_z = 1.55F;
 
 inline constexpr QVector3D k_selection_scale{6.0F, 0.0F, 5.5F};
+
+// What the commander walks round is what stands here.
+namespace Lot = Game::Visuals::Town::ElephantStablesLot;
+static_assert(Lot::k_hall.half_x == k_hall_half_x && Lot::k_hall.top == k_cornice_top &&
+              Game::Visuals::Town::same_measure(Lot::k_hall.z + Lot::k_hall.half_z,
+                                                k_hall_front_z) &&
+              Game::Visuals::Town::same_measure(Lot::k_hall.z - Lot::k_hall.half_z,
+                                                k_back_z));
+static_assert(Lot::k_ramp.top == k_ramp_deck_top && Lot::k_trough.top == k_trough_top &&
+              Lot::k_trough.x == k_trough_x && Lot::k_gate.half_x == k_gate_half_width);
 
 } // namespace Render::GL::ElephantStables

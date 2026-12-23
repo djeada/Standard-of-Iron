@@ -11,6 +11,7 @@
 #include "animation/death_pose_manifest.h"
 #include "core/component.h"
 #include "core/entity.h"
+#include "core/event_manager.h"
 #include "core/ownership_constants.h"
 #include "core/world.h"
 #include "formation/army_formation_registry.h"
@@ -3536,6 +3537,39 @@ TEST_F(CombatModeTest, FireballBurnKeepsIgnitionAgeWhileFirePatchRefreshesDurati
   EXPECT_GT(burning->ignition_elapsed, initial_ignition_elapsed);
   EXPECT_FLOAT_EQ(burning->duration, refreshed_duration);
   EXPECT_FLOAT_EQ(burning->remaining_duration, burning->duration);
+}
+
+TEST_F(CombatModeTest, ABurnTakesHealthWithoutLandingLikeABlow) {
+  auto* attacker = world->create_entity();
+  attacker->add_component<TransformComponent>(4.0F, 0.0F, 0.0F);
+  attacker->add_component<UnitComponent>(100, 100, 1.0F, 12.0F)->owner_id = 1;
+
+  auto* victim = world->create_entity();
+  victim->add_component<TransformComponent>(0.0F, 0.0F, 0.0F);
+  victim->add_component<UnitComponent>(100, 100, 1.0F, 12.0F)->owner_id = 2;
+  auto* swing = victim->add_component<CombatStateComponent>();
+  auto* burning = victim->add_component<BurningStatusComponent>();
+  burning->attacker_id = attacker->get_id();
+  burning->remaining_duration = burning->duration = 2.0F;
+  burning->tick_interval = 0.25F;
+  burning->damage_per_tick = 3;
+
+  int ticks = 0;
+  int blows = 0;
+  Engine::Core::ScopedEventSubscription<Engine::Core::CombatHitEvent> const listener(
+      [&](const Engine::Core::CombatHitEvent& event) {
+        ++(event.over_time ? ticks : blows);
+      });
+  for (int step = 0; step < 4; ++step) {
+    (void)Game::Systems::Combat::process_combat_status_effects(world.get(), 0.25F);
+  }
+
+  EXPECT_LT(victim->get_component<UnitComponent>()->health, 100);
+  EXPECT_GE(ticks, 3);
+  EXPECT_EQ(blows, 0) << "a burn was announced as a weapon hit";
+  EXPECT_FALSE(swing->is_hit_paused) << "a burn stopped the victim's own swing";
+  auto const* feedback = victim->get_component<Engine::Core::HitFeedbackComponent>();
+  EXPECT_TRUE(feedback == nullptr || !feedback->is_reacting);
 }
 
 TEST_F(CombatModeTest, CursedVolleyAppliesAndRefreshesCurseOnLivingTargets) {

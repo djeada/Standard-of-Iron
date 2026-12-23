@@ -3,8 +3,10 @@
 #include <QOpenGLContext>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -13,6 +15,7 @@
 #include "render/geom/ground_marker_pattern.h"
 #include "render/geom/ground_marker_tessellation.h"
 #include "render/geom/mesh.h"
+#include "render/gl/draw_tally.h"
 #include "render/gl/gl_resource_tracking.h"
 #include "render/gl/render_constants.h"
 #include "render/gl/texture.h"
@@ -24,7 +27,6 @@ using namespace Render::GL::ComponentCount;
 
 namespace {
 
-constexpr int k_radial_segments = 6;
 constexpr std::size_t k_default_instance_capacity = 256;
 constexpr std::size_t k_capacity_growth = 2;
 
@@ -102,7 +104,6 @@ void GroundMarkerPipeline::cache_uniforms() {
   m_uniforms.height_uv_scale = m_shader->optional_uniform_handle("u_height_uv_scale");
   m_uniforms.height_uv_offset = m_shader->optional_uniform_handle("u_height_uv_offset");
   m_uniforms.height_to_world = m_shader->optional_uniform_handle("u_height_to_world");
-  m_uniforms.angular_step = m_shader->optional_uniform_handle("u_angular_step");
   m_uniforms.height_world_per_texel =
       m_shader->optional_uniform_handle("u_height_world_per_texel");
   m_uniforms.slope_clearance = m_shader->optional_uniform_handle("u_slope_clearance");
@@ -133,8 +134,22 @@ void GroundMarkerPipeline::build_meshes() {
       static_cast<std::size_t>(m_instance_capacity * sizeof(InstanceGpu)), false);
 
   for (std::size_t lod = 0; lod < k_lod_count; ++lod) {
-    build_mesh(m_meshes[lod], Render::Geom::marker_segment_count(lod));
-    m_scratch[lod].reserve(k_default_instance_capacity);
+    build_mesh(m_meshes[lod],
+               Render::Geom::marker_segment_count(lod),
+               Render::Geom::k_marker_ring_rows);
+  }
+  std::array<float, Render::Geom::k_marker_footprint_rows + 1> footprint_rows{};
+  for (std::size_t row = 0; row < footprint_rows.size(); ++row) {
+    footprint_rows[row] = std::lerp(Render::Geom::k_marker_geometry_inner,
+                                    Render::Geom::k_marker_geometry_outer,
+                                    static_cast<float>(row) /
+                                        static_cast<float>(footprint_rows.size() - 1U));
+  }
+  build_mesh(m_meshes[k_footprint_slot],
+             Render::Geom::k_marker_footprint_columns,
+             footprint_rows);
+  for (auto& bucket : m_scratch) {
+    bucket.reserve(k_default_instance_capacity);
   }
 
   glBindVertexArray(0);
@@ -142,20 +157,21 @@ void GroundMarkerPipeline::build_meshes() {
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 }
 
-void GroundMarkerPipeline::build_mesh(StaticMeshBuffers& mesh, int angular_segments) {
+void GroundMarkerPipeline::build_mesh(StaticMeshBuffers& mesh,
+                                      int angular_segments,
+                                      std::span<const float> radial_rows) {
   std::vector<Vertex> vertices;
   std::vector<unsigned int> indices;
-  vertices.reserve(
-      static_cast<std::size_t>((angular_segments + 1) * (k_radial_segments + 1)));
-  indices.reserve(static_cast<std::size_t>(angular_segments * k_radial_segments * 6));
+  const int bands = static_cast<int>(radial_rows.size()) - 1;
+  vertices.reserve(static_cast<std::size_t>(angular_segments + 1) * radial_rows.size());
+  indices.reserve(static_cast<std::size_t>(angular_segments * bands * 6));
 
   constexpr float k_two_pi = 2.0F * std::numbers::pi_v<float>;
   const float radial_span =
       Render::Geom::k_marker_geometry_outer - Render::Geom::k_marker_geometry_inner;
 
-  for (int ring = 0; ring <= k_radial_segments; ++ring) {
-    const float t = static_cast<float>(ring) / static_cast<float>(k_radial_segments);
-    const float radial = Render::Geom::k_marker_geometry_inner + t * radial_span;
+  for (const float radial : radial_rows) {
+    const float t = (radial - Render::Geom::k_marker_geometry_inner) / radial_span;
     // The same indexed grid can wrap into a ring or drape a rectangular
     // footprint. The unlit marker pass uses its normal channel for grid UVs.
     for (int segment = 0; segment <= angular_segments; ++segment) {
@@ -168,7 +184,7 @@ void GroundMarkerPipeline::build_mesh(StaticMeshBuffers& mesh, int angular_segme
   }
 
   const auto row_stride = static_cast<unsigned int>(angular_segments + 1);
-  for (int ring = 0; ring < k_radial_segments; ++ring) {
+  for (int ring = 0; ring < bands; ++ring) {
     for (int segment = 0; segment < angular_segments; ++segment) {
       const auto base = static_cast<unsigned int>(ring) * row_stride +
                         static_cast<unsigned int>(segment);
@@ -399,33 +415,30 @@ void GroundMarkerPipeline::add_instance(const InstanceGpu& instance,
                                         float world_per_cell) {
   // A placement uses a single instanced grid batch. Preserve slot order
   // so the army direction always sits on top, even across different widths.
-  const std::size_t lod =
+  const std::size_t slot =
       instance.shape.y() < 0.0F
-          ? 0U
-          : Render::Geom::marker_segment_lod(outer_radius, world_per_cell);
-  m_scratch[std::min(lod, k_lod_count - 1U)].push_back(instance);
+          ? k_footprint_slot
+          : std::min(Render::Geom::marker_segment_lod(outer_radius, world_per_cell),
+                     k_lod_count - 1U);
+  m_scratch[slot].push_back(instance);
 }
 
 void GroundMarkerPipeline::flush_batch() {
   if (m_shader == nullptr) {
     return;
   }
-  for (std::size_t lod = 0; lod < k_lod_count; ++lod) {
-    if (m_scratch[lod].empty()) {
+  for (std::size_t slot = 0; slot < k_mesh_count; ++slot) {
+    if (m_scratch[slot].empty()) {
       continue;
     }
-    if (m_uniforms.angular_step != Shader::InvalidUniform) {
-      m_shader->set_uniform(m_uniforms.angular_step,
-                            Render::Geom::marker_angular_step(lod));
-    }
-    upload_instances(lod, m_scratch[lod].size());
-    draw(lod, m_scratch[lod].size());
+    upload_instances(slot, m_scratch[slot].size());
+    draw(slot, m_scratch[slot].size());
   }
 }
 
-void GroundMarkerPipeline::upload_instances(std::size_t lod, std::size_t count) {
+void GroundMarkerPipeline::upload_instances(std::size_t slot, std::size_t count) {
   m_instances_resident = 0;
-  count = std::min(count, m_scratch[lod].size());
+  count = std::min(count, m_scratch[slot].size());
   if (count == 0 || !m_instance_buffer) {
     return;
   }
@@ -445,15 +458,15 @@ void GroundMarkerPipeline::upload_instances(std::size_t lod, std::size_t count) 
   glBufferSubData(GL_ARRAY_BUFFER,
                   0,
                   static_cast<GLsizeiptr>(count * sizeof(InstanceGpu)),
-                  m_scratch[lod].data());
+                  m_scratch[slot].data());
   note_buffer_transfer(static_cast<std::size_t>(count * sizeof(InstanceGpu)));
   glBindBuffer(GL_ARRAY_BUFFER, 0);
   m_instances_resident = count;
 }
 
-void GroundMarkerPipeline::draw(std::size_t lod, std::size_t count) {
+void GroundMarkerPipeline::draw(std::size_t slot, std::size_t count) {
   count = m_draw_guard.clamp(count, m_instances_resident);
-  const StaticMeshBuffers& mesh = m_meshes[lod];
+  const StaticMeshBuffers& mesh = m_meshes[slot];
   if (!mesh.drawable() || count == 0) {
     return;
   }
@@ -466,6 +479,7 @@ void GroundMarkerPipeline::draw(std::size_t lod, std::size_t count) {
                           nullptr,
                           static_cast<GLsizei>(count));
   glBindVertexArray(0);
+  tally_draw(static_cast<std::size_t>(mesh.index_count), count);
 }
 
 } // namespace Render::GL::BackendPipelines

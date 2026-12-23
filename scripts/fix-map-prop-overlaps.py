@@ -70,7 +70,6 @@ whose Problems panel runs this audit with "Check placement".
 from __future__ import annotations
 
 import argparse
-import itertools
 import json
 import math
 import re
@@ -82,6 +81,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import canonical_json
 from map_building_bodies import building_body
 from map_hill_shapes import hill_half_extents, hill_shape_strokes
 from map_surface_field import ProbeUnavailable, SurfaceField, find_probe, load_surface
@@ -206,8 +206,20 @@ The end must lie no further inside the body than ``ARRIVAL_DEPTH`` and no furthe
 outside it than the road's half width plus ``ARRIVAL_REACH``.  A road that
 carries on past the building gets no such allowance."""
 
-PLAZA_FURNITURE = {"statue", "supply_cart", "weapon_rack"}
-"""What may stand on a road marked ``"plaza": true``: square furniture."""
+PLAZA_FURNITURE = {
+    "statue",
+    "supply_cart",
+    "weapon_rack",
+    "palm_tree",
+    "cypress_tree",
+    "olive_tree",
+}
+"""What may stand on a road marked ``"plaza": true``: square furniture, and
+the trees planted in the square."""
+
+PLAZA_STYLES = {"stalls", "fountain"}
+"""The marketplace styles that are square furniture too: a pitch of market
+stalls and a public fountain stand in the open of a square, on its paving."""
 
 SPAWN_BODY_RADIUS = 0.5
 """The default ``navigation_clearance`` in game/core/component.h.
@@ -1052,7 +1064,9 @@ def collect_plazas(map_data: dict) -> list[Segment]:
 
 def corridors_for(item: Placeable, terrain: "Terrain") -> list[Segment]:
     """The paving near a body that it has to stay off."""
-    if item.body_type in PLAZA_FURNITURE:
+    if item.body_type in PLAZA_FURNITURE or (
+        item.body_type == "marketplace" and item.payload.get("style") in PLAZA_STYLES
+    ):
         return terrain.near("roads", item)
     return terrain.near("roads", item) + terrain.near("plazas", item)
 
@@ -2054,49 +2068,6 @@ def walk_out_of_anchors(
     return [inside[0], inside[1]]
 
 
-EMPTY_CONTAINER = re.compile(r'^(\s*)("[^"]*": )?(\[\]|\{\})(,?)$')
-
-
-def expand_empty_containers(text: str) -> str:
-    """`[]` written open-and-close on two lines, the way tools/city_export does."""
-    out: list[str] = []
-    for line in text.split("\n"):
-        match = EMPTY_CONTAINER.match(line)
-        if match is None:
-            out.append(line)
-            continue
-        pad, key, pair, comma = match.groups()
-        out.append(f"{pad}{key or ''}{pair[0]}")
-        out.append(f"{pad}{pair[1]}{comma}")
-    return "\n".join(out)
-
-
-def render(map_data: dict, style: tuple[int, bool, bool, bool]) -> str:
-    indent, sort_keys, trailing_newline, expand_empty = style
-    text = json.dumps(map_data, indent=indent, sort_keys=sort_keys)
-    if expand_empty:
-        text = expand_empty_containers(text)
-    return text + ("\n" if trailing_newline else "")
-
-
-def detect_format(source: str, map_data: dict) -> tuple[int, bool, bool, bool] | None:
-    """The style that reproduces this file byte for byte.
-
-    Maps in this repo are authored in two styles and generated in a third, and
-    rewriting one in another buries a two-line fix under a whole-file diff. The
-    third is tools/city_export, which writes an empty array over two lines; a
-    generated map is still content this script has to be able to repair, and
-    before this it was refused and its 1453 defects went unfixed every week.
-    """
-    for indent, sort_keys, trailing_newline, expand_empty in itertools.product(
-        (2, 4), (False, True), (True, False), (False, True)
-    ):
-        style = (indent, sort_keys, trailing_newline, expand_empty)
-        if render(map_data, style) == source:
-            return style
-    return None
-
-
 def apply(items: list[Placeable]) -> int:
     changed = 0
     for item in items:
@@ -2411,16 +2382,6 @@ def main() -> int:
         if not before:
             continue
 
-        style = detect_format(source, map_data)
-        if style is None:
-            print(
-                f"{path.name}: unrecognised formatting, refusing to rewrite it",
-                file=sys.stderr,
-            )
-            total_remaining += len(before)
-            failed = True
-            continue
-
         trimmed = trim_roads_out_of_anchors(map_data, items, args.road_margin)
         if trimmed:
             terrain = read_terrain(map_data, surface)
@@ -2459,7 +2420,7 @@ def main() -> int:
         total_remaining += remaining
         total_moved += moved
         total_dropped += dropped
-        path.write_text(render(map_data, style))
+        path.write_text(canonical_json.dumps(map_data))
         report = (
             f"{path.name}: {len(before)} defect(s) -> {remaining} left, "
             f"{moved} object(s) nudged, {trimmed} road(s) trimmed"

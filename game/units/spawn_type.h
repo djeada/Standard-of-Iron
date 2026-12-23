@@ -56,7 +56,8 @@ enum class SpawnType : std::uint8_t {
   Fabrica,
   Castra,
   SupplyWagon,
-  Philosopher
+  Philosopher,
+  Monkey
 };
 
 inline constexpr std::size_t k_spawn_type_count =
@@ -136,6 +137,8 @@ constexpr auto spawn_type_name(SpawnType type) -> std::string_view {
     return "sheep";
   case SpawnType::Wolf:
     return "wolf";
+  case SpawnType::Monkey:
+    return "monkey";
   case SpawnType::Farm:
     return "farm";
   case SpawnType::WallLadder:
@@ -226,6 +229,8 @@ inline auto spawn_typeToQString(SpawnType type) -> QString {
     return QStringLiteral("sheep");
   case SpawnType::Wolf:
     return QStringLiteral("wolf");
+  case SpawnType::Monkey:
+    return QStringLiteral("monkey");
   case SpawnType::Farm:
     return QStringLiteral("farm");
   case SpawnType::WallLadder:
@@ -358,6 +363,10 @@ inline auto try_parse_spawn_type(const QString& value, SpawnType& out) -> bool {
   }
   if (lowered == QStringLiteral("sheep")) {
     out = SpawnType::Sheep;
+    return true;
+  }
+  if (lowered == QStringLiteral("monkey")) {
+    out = SpawnType::Monkey;
     return true;
   }
   if (lowered == QStringLiteral("wolf")) {
@@ -532,6 +541,9 @@ inline auto spawn_typeFromString(const std::string& str) -> std::optional<SpawnT
   if (str == "sheep") {
     return SpawnType::Sheep;
   }
+  if (str == "monkey") {
+    return SpawnType::Monkey;
+  }
   if (str == "wolf") {
     return SpawnType::Wolf;
   }
@@ -561,7 +573,8 @@ inline auto spawn_typeFromString(const std::string& str) -> std::optional<SpawnT
 }
 
 [[nodiscard]] inline auto is_wildlife_spawn(SpawnType type) noexcept -> bool {
-  return type == SpawnType::Sheep || type == SpawnType::Wolf;
+  return type == SpawnType::Sheep || type == SpawnType::Wolf ||
+         type == SpawnType::Monkey;
 }
 
 [[nodiscard]] inline auto is_siege_engine_spawn(SpawnType type) noexcept -> bool {
@@ -637,6 +650,7 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
   case SpawnType::CarthageSwordCommander:
   case SpawnType::Sheep:
   case SpawnType::Wolf:
+  case SpawnType::Monkey:
     return true;
   default:
     return false;
@@ -660,14 +674,15 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
     return 200.0F;
   case SpawnType::Wolf:
     return 300.0F;
+  case SpawnType::Monkey:
+    return 420.0F;
   default:
     return 450.0F;
   }
 }
 
 [[nodiscard]] inline auto heading_locked_locomotion(SpawnType type) noexcept -> bool {
-  return type == SpawnType::Elephant || type == SpawnType::Sheep ||
-         type == SpawnType::Wolf;
+  return type == SpawnType::Elephant || is_wildlife_spawn(type);
 }
 
 [[nodiscard]] inline auto min_turn_radius(SpawnType type) noexcept -> float {
@@ -678,6 +693,8 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
     return 0.45F;
   case SpawnType::Wolf:
     return 0.60F;
+  case SpawnType::Monkey:
+    return 0.30F;
   default:
     return 0.0F;
   }
@@ -692,21 +709,23 @@ turn_in_place_speed_degrees(SpawnType type) noexcept -> float {
     return 150.0F;
   case SpawnType::Wolf:
     return 220.0F;
+  case SpawnType::Monkey:
+    return 320.0F;
   default:
     return 0.0F;
   }
 }
 
 [[nodiscard]] inline auto heading_pivot_degrees(SpawnType type) noexcept -> float {
-  return (type == SpawnType::Sheep || type == SpawnType::Wolf) ? 115.0F : 65.0F;
+  return is_wildlife_spawn(type) ? 115.0F : 65.0F;
 }
 
 [[nodiscard]] inline auto heading_turn_carry(SpawnType type) noexcept -> float {
-  return (type == SpawnType::Sheep || type == SpawnType::Wolf) ? 0.32F : 0.0F;
+  return is_wildlife_spawn(type) ? 0.32F : 0.0F;
 }
 
 [[nodiscard]] inline auto heading_speed_scale(SpawnType type) noexcept -> float {
-  return (type == SpawnType::Sheep || type == SpawnType::Wolf) ? 0.82F : 1.0F;
+  return is_wildlife_spawn(type) ? 0.82F : 1.0F;
 }
 
 [[nodiscard]] inline auto body_deceleration(SpawnType type) noexcept -> float {
@@ -715,6 +734,8 @@ turn_in_place_speed_degrees(SpawnType type) noexcept -> float {
     return 6.5F;
   case SpawnType::Wolf:
     return 9.0F;
+  case SpawnType::Monkey:
+    return 12.0F;
   default:
     return 2.6F;
   }
@@ -732,18 +753,21 @@ turn_in_place_speed_degrees(SpawnType type) noexcept -> float {
     return 4.5F;
   case SpawnType::Wolf:
     return 7.0F;
+  case SpawnType::Monkey:
+    return 11.0F;
   default:
     return 0.0F;
   }
 }
 
 inline auto can_use_attack_mode(SpawnType type) -> bool {
-  return type != SpawnType::Healer && type != SpawnType::Philosopher &&
-         type != SpawnType::Builder && is_troop_spawn(type);
+  return type != SpawnType::Healer && type != SpawnType::Builder &&
+         is_troop_spawn(type);
 }
 
 [[nodiscard]] inline auto is_combatant_spawn(SpawnType type) -> bool {
-  return can_use_attack_mode(type) && type != SpawnType::Civilian;
+  return can_use_attack_mode(type) && type != SpawnType::Civilian &&
+         type != SpawnType::Philosopher;
 }
 
 inline auto can_use_guard_mode(SpawnType type) -> bool {
@@ -798,6 +822,7 @@ inline auto can_use_patrol_mode(SpawnType type) -> bool {
   case SpawnType::SupplyWagon:
   case SpawnType::Sheep:
   case SpawnType::Wolf:
+  case SpawnType::Monkey:
   case SpawnType::Elephant:
   case SpawnType::MercenaryCamp:
   case SpawnType::ElephantStables:
@@ -889,6 +914,8 @@ inline auto spawn_typeToTroopType(SpawnType type) -> std::optional<TroopType> {
     return TroopType::Sheep;
   case SpawnType::Wolf:
     return TroopType::Wolf;
+  case SpawnType::Monkey:
+    return TroopType::Monkey;
   }
   return std::nullopt;
 }
@@ -951,6 +978,8 @@ inline auto spawn_typeFromTroopType(TroopType type) -> SpawnType {
     return SpawnType::Sheep;
   case TroopType::Wolf:
     return SpawnType::Wolf;
+  case TroopType::Monkey:
+    return SpawnType::Monkey;
   }
   return SpawnType::Archer;
 }

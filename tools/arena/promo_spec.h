@@ -49,6 +49,14 @@ struct Focus {
   float dead_zone{0.0F};
   float lead_seconds{0.0F};
   bool spring{false};
+
+  // For a pair: the camera's yaw is measured from the line between the two, 0
+  // being behind the first, and follows that line this many seconds late. The
+  // same fighter then keeps the same side of the picture however they circle.
+  float turn_with_pair{0.0F};
+
+  // A variant that watches a subject of its own, not the shot's.
+  bool own_subject{false};
 };
 
 enum class Rig : std::uint8_t {

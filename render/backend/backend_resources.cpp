@@ -126,9 +126,6 @@ void Backend::sync_frame_resources(const DrawQueue& queue) {
         if (rigged.mesh != nullptr) {
           (void)m_context.rigged_meshes().ensure(*rigged.mesh);
         }
-        if (rigged.shadow_mesh != nullptr) {
-          (void)m_context.rigged_meshes().ensure(*rigged.shadow_mesh);
-        }
         break;
       }
       case GroundMarkerCmdIndex:

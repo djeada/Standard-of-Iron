@@ -1,6 +1,10 @@
 # render/entity: buildings, units, siege, effects per nation. See scripts/check-render-layers.py.
 set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/ambient_people.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/ambient_reach.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/settlement_birds.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/street_features.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/street_mood.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/archer_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/ballista_geometry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/ballista_renderer.cpp
@@ -23,7 +27,9 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/carried_load_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/catapult_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/civilian_actor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/civilian_clothing.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/civilian_actor_prewarm.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_casters.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_commander.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_marks.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_renderer.cpp
@@ -151,6 +157,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/siege_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/skirmisher_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/spearman_renderer_common.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/structure_flames.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/structure_foundation.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/swordsman_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/temple_renderer.cpp
@@ -164,6 +171,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/lot_building_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/market_lot.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/masonry_wall_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/plaza_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/portico_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/dock_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/dock_ship.cpp
@@ -177,8 +185,8 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wall_gate_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wall_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wall_renderer_common.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/wildlife/sheep_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/wildlife/wildlife_coats.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wildlife/sheep_slapstick.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wildlife/wildlife_draw_state.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/wildlife/wolf_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/wildlife/wildlife_renderer.cpp
 )

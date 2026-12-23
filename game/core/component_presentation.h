@@ -310,6 +310,7 @@ public:
 enum class CreatureCastPresentation : std::uint8_t {
   None,
   Fireball,
+  Thunderbolt,
 };
 
 class CommanderPresentationSampleComponent {

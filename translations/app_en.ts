@@ -1189,6 +1189,38 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Hanno the outfitter</translation>
     </message>
     <message>
+        <source>Sapanibal the bowyer</source>
+        <translation>Sapanibal the bowyer</translation>
+    </message>
+    <message>
+        <source>Horn, sinew and a year of patience. Draw it before you haggle.</source>
+        <translation>Horn, sinew and a year of patience. Draw it before you haggle.</translation>
+    </message>
+    <message>
+        <source>Gisco the cutler</source>
+        <translation>Gisco the cutler</translation>
+    </message>
+    <message>
+        <source>Ground this morning, general. Mind your thumb.</source>
+        <translation>Ground this morning, general. Mind your thumb.</translation>
+    </message>
+    <message>
+        <source>Arishat the spear-seller</source>
+        <translation>Arishat the spear-seller</translation>
+    </message>
+    <message>
+        <source>Straight ash and Iberian iron. Throw one and you will buy three.</source>
+        <translation>Straight ash and Iberian iron. Throw one and you will buy three.</translation>
+    </message>
+    <message>
+        <source>Bomilcar the trader</source>
+        <translation>Bomilcar the trader</translation>
+    </message>
+    <message>
+        <source>Everything the harbour lands crosses my table first.</source>
+        <translation>Everything the harbour lands crosses my table first.</translation>
+    </message>
+    <message>
         <source>Lucius the armourer</source>
         <translation>Lucius the armourer</translation>
     </message>
@@ -1199,6 +1231,30 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Try the balance, commander. The Gauls put their reach to good use.</source>
         <translation>Try the balance, commander. The Gauls put their reach to good use.</translation>
+    </message>
+    <message>
+        <source>Field dressing</source>
+        <translation>Field dressing</translation>
+    </message>
+    <message>
+        <source>Clean linen, honey and vinegar. Heals half your health on the spot.</source>
+        <translation>Clean linen, honey and vinegar. Heals half your health on the spot.</translation>
+    </message>
+    <message>
+        <source>Bronze shield rim</source>
+        <translation>Bronze shield rim</translation>
+    </message>
+    <message>
+        <source>Hammered onto your shield while you wait. Your guard holds a quarter longer before it breaks.</source>
+        <translation>Hammered onto your shield while you wait. Your guard holds a quarter longer before it breaks.</translation>
+    </message>
+    <message>
+        <source>Light campaign cloak</source>
+        <translation>Light campaign cloak</translation>
+    </message>
+    <message>
+        <source>Half the weight of the parade one. A quarter more stamina.</source>
+        <translation>Half the weight of the parade one. A quarter more stamina.</translation>
     </message>
 </context>
 <context>
@@ -1234,6 +1290,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>No squads within earshot</source>
         <translation>No squads within earshot</translation>
+    </message>
+    <message>
+        <source>%1 The drivers answer.</source>
+        <translation>%1 The drivers answer.</translation>
     </message>
 </context>
 <context>
@@ -3390,6 +3450,66 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Scatter and come again!</source>
         <translation>Scatter and come again!</translation>
     </message>
+    <message>
+        <source>The Shield of Rome</source>
+        <translation>The Shield of Rome</translation>
+    </message>
+    <message>
+        <source>Hammer of Carthage</source>
+        <translation>Hammer of Carthage</translation>
+    </message>
+    <message>
+        <source>The Sword of Rome</source>
+        <translation>The Sword of Rome</translation>
+    </message>
+    <message>
+        <source>Master of the Libyan Spears</source>
+        <translation>Master of the Libyan Spears</translation>
+    </message>
+    <message>
+        <source>The Thunderbolt&apos;s Brother</source>
+        <translation>The Thunderbolt&apos;s Brother</translation>
+    </message>
+    <message>
+        <source>The Terror of Rome</source>
+        <translation>The Terror of Rome</translation>
+    </message>
+    <message>
+        <source>The Consul Who Would Not Wait</source>
+        <translation>The Consul Who Would Not Wait</translation>
+    </message>
+    <message>
+        <source>Consul of the People</source>
+        <translation>Consul of the People</translation>
+    </message>
+    <message>
+        <source>Consul of the Great Host</source>
+        <translation>Consul of the Great Host</translation>
+    </message>
+    <message>
+        <source>The Consul Who Would Not Flee</source>
+        <translation>The Consul Who Would Not Flee</translation>
+    </message>
+    <message>
+        <source>The Ambush at the Trebia</source>
+        <translation>The Ambush at the Trebia</translation>
+    </message>
+    <message>
+        <source>Lord of the Numidian Horse</source>
+        <translation>Lord of the Numidian Horse</translation>
+    </message>
+    <message>
+        <source>He Who Crossed the Rhone</source>
+        <translation>He Who Crossed the Rhone</translation>
+    </message>
+    <message>
+        <source>Breaker of the Roman Horse</source>
+        <translation>Breaker of the Roman Horse</translation>
+    </message>
+    <message>
+        <source>King of the Riders</source>
+        <translation>King of the Riders</translation>
+    </message>
 </context>
 <context>
     <name>CompletedDifficultyChip</name>
@@ -3770,6 +3890,14 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>%1 left · %2 needed</source>
         <translation>%1 left · %2 needed</translation>
+    </message>
+    <message>
+        <source>Halted · call the advance to roll on</source>
+        <translation>Halted · call the advance to roll on</translation>
+    </message>
+    <message>
+        <source>At a trot · the axles are wearing</source>
+        <translation>At a trot · the axles are wearing</translation>
     </message>
 </context>
 <context>
@@ -4356,6 +4484,17 @@ This may be a skirmish, or objectives have not been configured.</translation>
     </message>
 </context>
 <context>
+    <name>ErrandTracker</name>
+    <message>
+        <source>City errand</source>
+        <translation>City errand</translation>
+    </message>
+    <message>
+        <source>Bonus</source>
+        <translation>Bonus</translation>
+    </message>
+</context>
+<context>
     <name>FactionTheme</name>
     <message>
         <source>Standard</source>
@@ -4806,18 +4945,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>%1°</translation>
     </message>
     <message>
-        <source>Drag to face the unit · Release to move it</source>
-        <translation>Drag to face the unit · Release to move it</translation>
-    </message>
-    <message>
-        <source>Wheel to turn · Esc to cancel</source>
-        <translation>Wheel to turn · Esc to cancel</translation>
-    </message>
-    <message>
-        <source>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</source>
-        <translation>Wheel to turn · Ctrl+wheel for depth · Esc to cancel</translation>
-    </message>
-    <message>
         <source>Wheel to turn · Right-click or Esc to cancel</source>
         <translation>Wheel to turn · Right-click or Esc to cancel</translation>
     </message>
@@ -4880,10 +5007,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Chevrons mark the front of each unit.</source>
         <translation>Chevrons mark the front of each unit.</translation>
-    </message>
-    <message>
-        <source>1–0 to choose · Drag to face · Release to deploy</source>
-        <translation>1–0 to choose · Drag to face · Release to deploy</translation>
     </message>
     <message>
         <source>Click to move or drag to set facing</source>
@@ -7018,14 +7141,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>The top-left buttons pause the battle and set the speed, from half up to quadruple; Space pauses too, and + and - step through the speeds. The active speed stays lit while paused and can be changed there. Move the camera with the arrow keys or WASD, or push the mouse to the screen edge; scroll or PgUp and PgDown to zoom, Q and E to rotate, Ctrl with the up and down arrows to tilt; Home returns to your camp and Follow keeps the camera on your selection. Every one of these can be rebound under Settings › Controls, where each camera command says what it does.</translation>
     </message>
     <message>
-        <source>Right-click the ground to move, right-click an enemy to attack. Hold the right button and drag before releasing to choose the way the troops will face: one unit turns to face where you drag, several units are placed in formation facing it. The command grid offers Attack, Guard, Patrol, Hold, Stop and the builder and commander orders. A marker shows where troops are going and the banner above the grid confirms each order - or explains why it was refused.</source>
-        <translation>Right-click the ground to move, right-click an enemy to attack. Hold the right button and drag before releasing to choose the way the troops will face: one unit turns to face where you drag, several units are placed in formation facing it. The command grid offers Attack, Guard, Patrol, Hold, Stop and the builder and commander orders. A marker shows where troops are going and the banner above the grid confirms each order - or explains why it was refused.</translation>
-    </message>
-    <message>
-        <source>Spearmen hold a line, archers punish from behind it, cavalry breaks flanks, healers mend nearby wounded on their own. Right-click and drag with several units selected to deploy them in a formation that faces the drag; the Formation order opens the same planner where they stand. Run trades stamina for speed.</source>
-        <translation>Spearmen hold a line, archers punish from behind it, cavalry breaks flanks, healers mend nearby wounded on their own. Right-click and drag with several units selected to deploy them in a formation that faces the drag; the Formation order opens the same planner where they stand. Run trades stamina for speed.</translation>
-    </message>
-    <message>
         <source>Guard - hold a spot</source>
         <translation>Guard - hold a spot</translation>
     </message>
@@ -7160,6 +7275,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</source>
         <translation>Choose Guard and click a spot to defend. Most troops pursue nearby enemies and return to their post. Roman swordsmen lock into a Testudo with shields overhead. Carthaginian swordsmen form a faster shield wall with an open top. Face the archers and right-click to march with shields raised. Both formations move slower and deal less melee damage. Press Guard again to open ranks. On a damage number, Shielded means the formation reduced the hit. Exposed means it made the hit worse.</translation>
+    </message>
+    <message>
+        <source>Right-click the ground to move your troops there. Double-right-click to run, or right-click an enemy to attack. A marker shows the destination. The banner above the command grid confirms the order or explains why it was refused.</source>
+        <translation>Right-click the ground to move your troops there. Double-right-click to run, or right-click an enemy to attack. A marker shows the destination. The banner above the command grid confirms the order or explains why it was refused.</translation>
+    </message>
+    <message>
+        <source>Select troops, then choose Formation or press %1 to open the planner. Left-click to deploy or drag with the left button to draw the front line. For one troop, drag in the direction it should face. Right-click or press Esc to cancel. A deployed army keeps its shape when you move it together.</source>
+        <translation>Select troops, then choose Formation or press %1 to open the planner. Left-click to deploy or drag with the left button to draw the front line. For one troop, drag in the direction it should face. Right-click or press Esc to cancel. A deployed army keeps its shape when you move it together.</translation>
     </message>
 </context>
 <context>
@@ -9690,6 +9813,14 @@ to see preview</translation>
         <source>%1 wagon lost.</source>
         <translation>%1 wagon lost.</translation>
     </message>
+    <message>
+        <source>Raider camp found! Their riders will wait all day for the horn.</source>
+        <translation>Raider camp found! Their riders will wait all day for the horn.</translation>
+    </message>
+    <message>
+        <source>Raider camp found! They come for you, not the wagons.</source>
+        <translation>Raider camp found! They come for you, not the wagons.</translation>
+    </message>
 </context>
 <context>
     <name>MissionDeadline</name>
@@ -10466,10 +10597,6 @@ to see preview</translation>
         <translation>Turn the nearest Roman camp before the cavalry returns.</translation>
     </message>
     <message>
-        <source>Break all five columns. The ford is held when the last of them is dead in front of it, and not one column sooner.</source>
-        <translation>Break all five columns. The ford is held when the last of them is dead in front of it, and not one column sooner.</translation>
-    </message>
-    <message>
         <source>Five columns and the ford still ours. Count the men twice and do not write the number down until morning; it is always worse in the dark and always worse again in daylight.</source>
         <translation>Five columns and the ford still ours. Count the men twice and do not write the number down until morning; it is always worse in the dark and always worse again in daylight.</translation>
     </message>
@@ -10524,10 +10651,6 @@ to see preview</translation>
     <message>
         <source>The spur splits them for us, which is the only kindness this ground offers. Cart gate west, goat path east, and they only meet where we are standing. You cannot hold both mouths. Pick one, hold it, and move when the horns tell you to.</source>
         <translation>The spur splits them for us, which is the only kindness this ground offers. Cart gate west, goat path east, and they only meet where we are standing. You cannot hold both mouths. Pick one, hold it, and move when the horns tell you to.</translation>
-    </message>
-    <message>
-        <source>Cut and carry home eight hundred of timber and two hundred and ten of stone. The near stand was stripped bare; the deep pines and the east screen are the only timber left standing.</source>
-        <translation>Cut and carry home eight hundred of timber and two hundred and ten of stone. The near stand was stripped bare; the deep pines and the east screen are the only timber left standing.</translation>
     </message>
     <message>
         <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
@@ -11718,10 +11841,6 @@ to see preview</translation>
         <translation>Your men are dying too. Every one of them is a Carthaginian I will not have to chase back to Africa.</translation>
     </message>
     <message>
-        <source>Break all four risings. The bridge is held when the last of the dead lies still on it.</source>
-        <translation>Break all four risings. The bridge is held when the last of the dead lies still on it.</translation>
-    </message>
-    <message>
         <source>Hold the Sepulcher Bridge</source>
         <translation>Hold the Sepulcher Bridge</translation>
     </message>
@@ -12374,10 +12493,6 @@ to see preview</translation>
         <translation>Hold the graveyard shrine. No more arrows for the Sepulcher.</translation>
     </message>
     <message>
-        <source>I can see the gates. Keep a shield on each side of the road. They&apos;ll come from both.</source>
-        <translation>I can see the gates. Keep a shield on each side of the road. They&apos;ll come from both.</translation>
-    </message>
-    <message>
         <source>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</source>
         <translation>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</translation>
     </message>
@@ -12474,10 +12589,6 @@ to see preview</translation>
         <translation>Those bowmen are still taking orders. Find out who’s giving them.</translation>
     </message>
     <message>
-        <source>Two fires. They&apos;ve got fever up there. Keep close to the wagons. The escort will follow.</source>
-        <translation>Two fires. They&apos;ve got fever up there. Keep close to the wagons. The escort will follow.</translation>
-    </message>
-    <message>
         <source>Two supply wagons lost. The garrison is on its own.</source>
         <translation>Two supply wagons lost. The garrison is on its own.</translation>
     </message>
@@ -12496,6 +12607,162 @@ to see preview</translation>
     <message>
         <source>We&apos;re through! Anyone who can walk, come help us unload.</source>
         <translation>We&apos;re through! Anyone who can walk, come help us unload.</translation>
+    </message>
+    <message>
+        <source>Break all five columns at the ford.</source>
+        <translation>Break all five columns at the ford.</translation>
+    </message>
+    <message>
+        <source>Break all four risings on the bridge.</source>
+        <translation>Break all four risings on the bridge.</translation>
+    </message>
+    <message>
+        <source>Bring home 800 timber and 210 stone.</source>
+        <translation>Bring home 800 timber and 210 stone.</translation>
+    </message>
+    <message>
+        <source>Hastati skirmishers</source>
+        <translation>Hastati skirmishers</translation>
+    </message>
+    <message>
+        <source>Scipio&apos;s javelins</source>
+        <translation>Scipio&apos;s javelins</translation>
+    </message>
+    <message>
+        <source>The velites come out</source>
+        <translation>The velites come out</translation>
+    </message>
+    <message>
+        <source>A bow among the tiles</source>
+        <translation>A bow among the tiles</translation>
+    </message>
+    <message>
+        <source>A cutpurse is working the Forum Boarium. Find him before he finds another purse.</source>
+        <translation>A cutpurse is working the Forum Boarium. Find him before he finds another purse.</translation>
+    </message>
+    <message>
+        <source>A fine bow, and only a little rained on.</source>
+        <translation>A fine bow, and only a little rained on.</translation>
+    </message>
+    <message>
+        <source>A letter for the Byrsa</source>
+        <translation>A letter for the Byrsa</translation>
+    </message>
+    <message>
+        <source>A letter for the Curia</source>
+        <translation>A letter for the Curia</translation>
+    </message>
+    <message>
+        <source>A runner has collapsed in the agora with a letter for the citadel. Finish his run.</source>
+        <translation>A runner has collapsed in the agora with a letter for the citadel. Finish his run.</translation>
+    </message>
+    <message>
+        <source>A smuggler left a war bow on a roof above the harbour street. Climb up and take it.</source>
+        <translation>A smuggler left a war bow on a roof above the harbour street. Climb up and take it.</translation>
+    </message>
+    <message>
+        <source>A thief is robbing the stalls of the bazaar. Put a stop to him.</source>
+        <translation>A thief is robbing the stalls of the bazaar. Put a stop to him.</translation>
+    </message>
+    <message>
+        <source>Caught. The cattle dealers thank you with a purse of their own.</source>
+        <translation>Caught. The cattle dealers thank you with a purse of their own.</translation>
+    </message>
+    <message>
+        <source>Caught. The stallholders pay up, and one of them even smiles.</source>
+        <translation>Caught. The stallholders pay up, and one of them even smiles.</translation>
+    </message>
+    <message>
+        <source>Delivered. The Council pays its messengers better than its generals.</source>
+        <translation>Delivered. The Council pays its messengers better than its generals.</translation>
+    </message>
+    <message>
+        <source>He has seen you. Run him down!</source>
+        <translation>He has seen you. Run him down!</translation>
+    </message>
+    <message>
+        <source>He slipped into the crowd. He will be back at it soon.</source>
+        <translation>He slipped into the crowd. He will be back at it soon.</translation>
+    </message>
+    <message>
+        <source>Letter in hand. Get it up to the Byrsa while it is still news.</source>
+        <translation>Letter in hand. Get it up to the Byrsa while it is still news.</translation>
+    </message>
+    <message>
+        <source>Letter in hand. Run it to the Forum before the Senate rises.</source>
+        <translation>Letter in hand. Run it to the Forum before the Senate rises.</translation>
+    </message>
+    <message>
+        <source>Old news now. Another runner is on his way to the agora.</source>
+        <translation>Old news now. Another runner is on his way to the agora.</translation>
+    </message>
+    <message>
+        <source>Somebody hid a hunting bow on the temple roof by the quay. Climb up and take it.</source>
+        <translation>Somebody hid a hunting bow on the temple roof by the quay. Climb up and take it.</translation>
+    </message>
+    <message>
+        <source>Stop, thief!</source>
+        <translation>Stop, thief!</translation>
+    </message>
+    <message>
+        <source>The Senate has gone to dinner. The clerk will write another.</source>
+        <translation>The Senate has gone to dinner. The clerk will write another.</translation>
+    </message>
+    <message>
+        <source>The Senate has its letter. The clerk pays in gold and says nothing.</source>
+        <translation>The Senate has its letter. The clerk pays in gold and says nothing.</translation>
+    </message>
+    <message>
+        <source>The harbour clerk on the quay has a letter that cannot wait. Take it to the Forum.</source>
+        <translation>The harbour clerk on the quay has a letter that cannot wait. Take it to the Forum.</translation>
+    </message>
+    <message>
+        <source>The smuggler will want that back. He can ask.</source>
+        <translation>The smuggler will want that back. He can ask.</translation>
+    </message>
+    <message>
+        <source>A name is called</source>
+        <translation>A name is called</translation>
+    </message>
+    <message>
+        <source>He answered. The dead have one more company.</source>
+        <translation>He answered. The dead have one more company.</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller</source>
+        <translation>The Roll-Caller</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller has come for Fabius.</source>
+        <translation>The Roll-Caller has come for Fabius.</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller lies down at last. No more names tonight.</source>
+        <translation>The Roll-Caller lies down at last. No more names tonight.</translation>
+    </message>
+    <message>
+        <source>The dead call one of your fallen. Reach the body before he answers.</source>
+        <translation>The dead call one of your fallen. Reach the body before he answers.</translation>
+    </message>
+    <message>
+        <source>Two fires. They&apos;ve got fever up there. Raiders cook breakfast too: ride ahead, look for their smoke, and shout to the drivers if you want them to wait.</source>
+        <translation>Two fires. They&apos;ve got fever up there. Raiders cook breakfast too: ride ahead, look for their smoke, and shout to the drivers if you want them to wait.</translation>
+    </message>
+    <message>
+        <source>You close his eyes. He keeps silent.</source>
+        <translation>You close his eyes. He keeps silent.</translation>
+    </message>
+    <message>
+        <source>I can see the gates from here. Keep a shield on each side of the road.</source>
+        <translation>I can see the gates from here. Keep a shield on each side of the road.</translation>
+    </message>
+    <message>
+        <source>Only Fabius can put him down. Your men barely scratch him.</source>
+        <translation>Only Fabius can put him down. Your men barely scratch him.</translation>
+    </message>
+    <message>
+        <source>He shuts the book and is gone. He has not finished the page.</source>
+        <translation>He shuts the book and is gone. He has not finished the page.</translation>
     </message>
 </context>
 <context>
@@ -14506,10 +14773,6 @@ Right-click to cancel.</translation>
         <translation>Healers fielded or in training: %1 / %2</translation>
     </message>
     <message>
-        <source>Select a philosopher to research building upgrades.</source>
-        <translation>Select a philosopher to research building upgrades.</translation>
-    </message>
-    <message>
         <source>Reserve %1 / %2</source>
         <translation>Reserve %1 / %2</translation>
     </message>
@@ -14568,6 +14831,10 @@ Right-click to cancel.</translation>
     <message>
         <source>Select a philosopher to start research.</source>
         <translation>Select a philosopher to start research.</translation>
+    </message>
+    <message>
+        <source>Researches building upgrades. Hurls thunderbolts when ordered to attack.</source>
+        <translation>Researches building upgrades. Hurls thunderbolts when ordered to attack.</translation>
     </message>
 </context>
 <context>
@@ -15774,6 +16041,21 @@ Right-click to cancel.</translation>
     </message>
 </context>
 <context>
+    <name>RpgChampionBar</name>
+    <message>
+        <source>SLAIN</source>
+        <translation>SLAIN</translation>
+    </message>
+    <message>
+        <source>GUARD BROKEN</source>
+        <translation>GUARD BROKEN</translation>
+    </message>
+    <message>
+        <source>STAGGERED</source>
+        <translation>STAGGERED</translation>
+    </message>
+</context>
+<context>
     <name>RpgEquipmentPanel</name>
     <message>
         <source>Already in hand.</source>
@@ -15946,10 +16228,6 @@ Right-click to cancel.</translation>
         <translation>Strike</translation>
     </message>
     <message>
-        <source>Heavy</source>
-        <translation>Heavy</translation>
-    </message>
-    <message>
         <source>Guard</source>
         <translation>Guard</translation>
     </message>
@@ -16006,20 +16284,8 @@ Right-click to cancel.</translation>
         <translation>NO TARGET IN REACH</translation>
     </message>
     <message>
-        <source>Move</source>
-        <translation>Move</translation>
-    </message>
-    <message>
         <source>Draw, release to shoot</source>
         <translation>Draw, release to shoot</translation>
-    </message>
-    <message>
-        <source>Swap weapon</source>
-        <translation>Swap weapon</translation>
-    </message>
-    <message>
-        <source>Pause</source>
-        <translation>Pause</translation>
     </message>
     <message>
         <source>Winded</source>
@@ -16028,14 +16294,6 @@ Right-click to cancel.</translation>
     <message>
         <source>Stamina</source>
         <translation>Stamina</translation>
-    </message>
-    <message>
-        <source>Lock on</source>
-        <translation>Lock on</translation>
-    </message>
-    <message>
-        <source>Equipment</source>
-        <translation>Equipment</translation>
     </message>
     <message>
         <source>Guard broken</source>
@@ -16118,16 +16376,8 @@ Right-click to cancel.</translation>
         <translation>Sprint</translation>
     </message>
     <message>
-        <source>Tap to jump or climb</source>
-        <translation>Tap to jump or climb</translation>
-    </message>
-    <message>
         <source>Hold %1</source>
         <translation>Hold %1</translation>
-    </message>
-    <message>
-        <source>Move to vault or leap between roofs</source>
-        <translation>Move to vault or leap between roofs</translation>
     </message>
     <message>
         <source>Steer away to jump off</source>
@@ -16168,6 +16418,22 @@ Right-click to cancel.</translation>
     <message>
         <source>+%1 XP</source>
         <translation>+%1 XP</translation>
+    </message>
+    <message>
+        <source>Climb</source>
+        <translation>Climb</translation>
+    </message>
+    <message>
+        <source>Vault</source>
+        <translation>Vault</translation>
+    </message>
+    <message>
+        <source>Run and leap across</source>
+        <translation>Run and leap across</translation>
+    </message>
+    <message>
+        <source>Camp smoke</source>
+        <translation>Camp smoke</translation>
     </message>
 </context>
 <context>
@@ -16235,6 +16501,10 @@ Right-click to cancel.</translation>
     <message>
         <source>You need a marketplace on your side to trade.</source>
         <translation>You need a marketplace on your side to trade.</translation>
+    </message>
+    <message>
+        <source>You are not hurt</source>
+        <translation>You are not hurt</translation>
     </message>
 </context>
 <context>
@@ -17529,8 +17799,8 @@ Right-click to cancel.</translation>
         <translation>A Roman scouting party stands just beyond your tents; the minimap marks enemies in red. Right-click an enemy to attack it, or press Attack and click the target. While your troops fight, the target panel above the command grid tracks the enemy&apos;s health.</translation>
     </message>
     <message>
-        <source>Wood pays for nearly everything. Select a builder, press Collect and click a pine tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
-        <translation>Wood pays for nearly everything. Select a builder, press Collect and click a pine tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</translation>
+        <source>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
+        <translation>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</translation>
     </message>
     <message>
         <source>Boulders yield stone for buildings and towers; ore seams yield iron for blades and armour. Both are hauled to the same barracks yard, which fills up as your stores grow. Gold comes with the camp and from trade at a marketplace. Set one builder on the boulders and another on the ore.</source>
@@ -17958,6 +18228,10 @@ Right-click to cancel.</translation>
     <message>
         <source>Wolf</source>
         <translation>Wolf</translation>
+    </message>
+    <message>
+        <source>Monkey</source>
+        <translation>Monkey</translation>
     </message>
     <message>
         <source>Unknown Troop</source>
@@ -18544,20 +18818,28 @@ Right-click to cancel.</translation>
         <translation>Philosopher</translation>
     </message>
     <message>
-        <source>Building research</source>
-        <translation>Building research</translation>
-    </message>
-    <message>
         <source>For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself.</source>
         <translation>For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself.</translation>
     </message>
     <message>
-        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time.</source>
-        <translation>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time.</translation>
+        <source>Building research, thunderbolts</source>
+        <translation>Building research, thunderbolts</translation>
     </message>
     <message>
-        <source>Unarmed. Keep scholars behind your lines while they work.</source>
-        <translation>Unarmed. Keep scholars behind your lines while they work.</translation>
+        <source>Calls lightning onto the target. Everyone close to the strike is hurt and moves at half speed for a moment.</source>
+        <translation>Calls lightning onto the target. Everyone close to the strike is hurt and moves at half speed for a moment.</translation>
+    </message>
+    <message>
+        <source>He never starts a fight, casts slowly, and cannot fight hand to hand. Keep scholars behind your lines.</source>
+        <translation>He never starts a fight, casts slowly, and cannot fight hand to hand. Keep scholars behind your lines.</translation>
+    </message>
+    <message>
+        <source>Thunderbolt</source>
+        <translation>Thunderbolt</translation>
+    </message>
+    <message>
+        <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
+        <translation>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</translation>
     </message>
 </context>
 <context>

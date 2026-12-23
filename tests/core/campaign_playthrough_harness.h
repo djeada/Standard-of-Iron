@@ -294,6 +294,13 @@ public:
 
   [[nodiscard]] auto world() -> Engine::Core::World& { return m_world; }
   [[nodiscard]] auto session() -> Game::Session::SessionContext& { return *m_session; }
+  [[nodiscard]] auto campaign() const -> const CampaignManager& { return m_campaign; }
+  [[nodiscard]] auto victory() const -> const Game::Systems::VictoryService& {
+    return m_victory;
+  }
+  [[nodiscard]] auto runtime() const -> const App::Mission::MissionRuntime& {
+    return m_runtime;
+  }
   [[nodiscard]] auto seconds() const -> float { return m_runtime.waves().elapsed(); }
   [[nodiscard]] auto outcome() const -> QString { return m_outcome; }
 

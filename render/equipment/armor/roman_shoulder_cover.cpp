@@ -8,6 +8,7 @@
 #include "animation/rig/humanoid_proportions.h"
 #include "render/equipment/armor/shoulder_cover_archetype.h"
 #include "render/equipment/attachment_builder.h"
+#include "render/equipment/equipment_archetype_helpers.h"
 #include "render/equipment/equipment_cache_key.h"
 
 namespace Render::GL {
@@ -129,6 +130,8 @@ auto roman_shoulder_cover_make_static_attachment(std::uint16_t socket_bone_index
       static_cast<std::uint8_t>(base_role_byte + 1U);
   spec.palette_role_remap[k_edge_highlight_slot] =
       static_cast<std::uint8_t>(base_role_byte + 2U);
+  polish_metal_slots(spec,
+                     {k_metal_base_slot, k_metal_dark_slot, k_edge_highlight_slot});
   return spec;
 }
 

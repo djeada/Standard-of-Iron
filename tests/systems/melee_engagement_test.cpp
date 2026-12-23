@@ -974,6 +974,102 @@ TEST_F(MeleeEngagementTest, SquadOrderedThroughAWallMarchesAroundItBeforeFightin
       << "the attacker reached the defender's side but never struck";
 }
 
+TEST_F(MeleeEngagementTest, RidersWhoPassThroughTheRanksTurnAndKeepLandingBlows) {
+  for (auto const foe :
+       {Game::Units::SpawnType::SkeletonSwordsman, Game::Units::SpawnType::Spearman}) {
+    Engine::Core::World world;
+    Game::Systems::register_runtime_systems(world);
+    auto* riders = spawn_formation(world,
+                                   Game::Units::SpawnType::HorseSpearman,
+                                   1,
+                                   QVector3D(0.0F, 0.0F, 0.0F),
+                                   Game::Systems::NationID::RomanRepublic);
+    auto* ranks = spawn_formation(
+        world, foe, 2, QVector3D(0.0F, 0.0F, 7.0F), Game::Systems::NationID::Carthage);
+    ASSERT_NE(riders, nullptr);
+    ASSERT_NE(ranks, nullptr);
+    ranks->get_component<TransformComponent>()->rotation.y = 180.0F;
+    order_attack(*riders, *ranks);
+    order_attack(*ranks, *riders);
+    auto* body = ranks->get_component<UnitComponent>();
+
+    int landed = 0;
+    int health = body->health;
+    for (int tick = 0; tick < 60 * 20; ++tick) {
+      world.update(1.0F / 60.0F);
+      landed += body->health < health ? 1 : 0;
+      health = body->health;
+    }
+    EXPECT_GE(landed, 10) << "most of the riders' blows hit nothing";
+  }
+}
+
+TEST_F(MeleeEngagementTest, APhilosopherAnswersABlowWithLightningButOpensNoFight) {
+  Engine::Core::World world;
+  auto* scholar = spawn(world,
+                        Game::Units::SpawnType::Philosopher,
+                        1,
+                        QVector3D(0.0F, 0.0F, 0.0F),
+                        Game::Systems::NationID::RomanRepublic);
+  auto* raider = spawn(world,
+                       Game::Units::SpawnType::Swordsman,
+                       2,
+                       QVector3D(2.0F, 0.0F, 0.0F),
+                       Game::Systems::NationID::Carthage);
+  ASSERT_NE(scholar, nullptr);
+  ASSERT_NE(raider, nullptr);
+
+  auto const* attack = scholar->get_component<Engine::Core::AttackComponent>();
+  auto const* spell = scholar->get_component<Engine::Core::SpecialAttackComponent>();
+  ASSERT_NE(attack, nullptr);
+  ASSERT_NE(spell, nullptr);
+  EXPECT_TRUE(attack->can_ranged);
+  EXPECT_FALSE(attack->can_melee);
+  EXPECT_EQ(spell->projectile_kind, Game::Systems::ProjectileKind::Thunderbolt);
+  EXPECT_FALSE(spell->friendly_fire);
+
+  using Game::Systems::Combat::EngagementTrigger;
+  EXPECT_FALSE(Game::Systems::Combat::may_engage(
+      scholar, raider, EngagementTrigger::Opportunity));
+  EXPECT_TRUE(Game::Systems::Combat::may_engage(
+      scholar, raider, EngagementTrigger::Retaliation));
+}
+
+TEST_F(MeleeEngagementTest, AnOrderedPhilosopherStrikesFromAfarAndNumbsTheTarget) {
+  Engine::Core::World world;
+  Game::Systems::register_runtime_systems(world);
+  auto* scholar = spawn(world,
+                        Game::Units::SpawnType::Philosopher,
+                        1,
+                        QVector3D(0.0F, 0.0F, 0.0F),
+                        Game::Systems::NationID::RomanRepublic);
+  auto* raider = spawn(world,
+                       Game::Units::SpawnType::Swordsman,
+                       2,
+                       QVector3D(6.0F, 0.0F, 0.0F),
+                       Game::Systems::NationID::Carthage);
+  ASSERT_NE(scholar, nullptr);
+  ASSERT_NE(raider, nullptr);
+  auto* body = raider->get_component<UnitComponent>();
+  body->health = body->max_health = 5000;
+  raider->remove_component<Engine::Core::AttackComponent>();
+  auto const start =
+      scholar->get_component<Engine::Core::TransformComponent>()->position.x;
+  order_attack(*scholar, *raider);
+
+  bool numbed = false;
+  for (int tick = 0; tick < 60 * 8; ++tick) {
+    world.update(1.0F / 60.0F);
+    numbed = numbed || raider->has_component<Engine::Core::ChilledStatusComponent>();
+  }
+  EXPECT_LT(body->health, body->max_health) << "no bolt ever landed";
+  EXPECT_TRUE(numbed);
+  EXPECT_NEAR(scholar->get_component<Engine::Core::TransformComponent>()->position.x,
+              start,
+              0.5F)
+      << "he was in range and walked up to the enemy anyway";
+}
+
 TEST_F(MeleeEngagementTest, MovingTroopsOnlyPlanDetoursWhenTheyCanAnswer) {
   Engine::Core::World world;
   ASSERT_NE(spawn(world,

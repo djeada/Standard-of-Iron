@@ -51,6 +51,15 @@ Item {
         }
         if (showMarket)
             mark("market", root.market.x, root.market.z, root.market.name);
+        var errands = mission && mission.errands || [];
+        for (var e = 0; e < errands.length; ++e) {
+            // A hunter and a running clock matter most in the thick of a fight.
+            if (errands[e].foe || errands[e].running || !controlsStrip.inCombat)
+                mark(errands[e].foe ? "enemy_commander" : "errand", errands[e].x, errands[e].z, errands[e].name);
+        }
+        var smoke = mission && mission.convoy && mission.convoy.smoke || [];
+        for (var c = 0; c < smoke.length; ++c)
+            mark("smoke", smoke[c].x, smoke[c].z, qsTr("Camp smoke"));
         for (var s = 0; s < stages.length; ++s) {
             var stage = stages[s];
             if (!stage || stage.complete || (!root.missionTarget && !stage.has_target))
@@ -62,7 +71,7 @@ Item {
         return marked;
     }
 
-    readonly property real reservedTop: controlsStrip.visible ? controlsStrip.y + controlsStrip.height : bearingStrip.y + bearingStrip.height + root.scaled(35)
+    readonly property real reservedTop: championBar.shown ? championBar.y + championBar.height + root.scaled(10) : bearingStrip.y + bearingStrip.height + root.scaled(35)
     readonly property real topWidth: Math.max(0, width - 2 * topSideInset)
 
     readonly property real resolutionScale: Math.max(0.75, Math.min(2.0, height / 1080))
@@ -918,8 +927,8 @@ Item {
         objectName: "rpgCombatCallout"
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.verticalCenter
-        anchors.bottomMargin: root.scaled(128)
+        // On a short screen it stops below the champion's bar.
+        y: Math.max(parent.height / 2 - root.scaled(128) - height, championBar.shown ? championBar.y + championBar.height + root.scaled(8) : 0)
         width: calloutLabel.implicitWidth + root.scaled(34)
         height: calloutLabel.implicitHeight + root.scaled(12)
         visible: !root.equipmentOpen && (root.guardBroken || root.unblockable || (!root.bowStance && root.punishActive))
@@ -1211,6 +1220,7 @@ Item {
     }
 
     Item {
+        id: merchantPrompt
         objectName: "rpgMerchantPrompt"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: newWeaponBadge.visible ? newWeaponBadge.top : takePrompt.visible ? takePrompt.top : hudBand.top
@@ -1251,75 +1261,70 @@ Item {
         fontPixels: root.fontSize(Design.Typography.caption)
         bearings: root.compass_bearings()
         district: root.status_value("district", "")
+        championNamed: championBar.shown
         focusName: targetPlate.visible ? String(root.status_value("focus_target_name", "")) : ""
         viewYaw: Number(root.status_value("view_yaw", 0))
         visible: width >= root.scaled(120) && root.status_value("has_commander", false) === true
     }
 
+    RpgChampionBar {
+        id: championBar
+        objectName: "rpgChampionBar"
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: bearingStrip.visible ? bearingStrip.bottom : parent.top
+        anchors.topMargin: bearingStrip.visible ? root.scaled(12) : root.topInset + root.scaled(26)
+        width: Math.min(root.width * 0.5, root.scaled(640))
+        unit: root.uiScale
+        namePixels: root.fontSize(Design.Typography.title)
+        captionPixels: root.fontSize(Design.Typography.label)
+        present: root.status_value("champion_present", false) === true && !root.equipmentOpen
+        championId: Number(root.status_value("champion_id", 0))
+        championName: String(root.status_value("champion_name", ""))
+        championEpithet: String(root.status_value("champion_epithet", ""))
+        healthRatio: Math.max(0.0, Math.min(1.0, Number(root.status_value("champion_hp_ratio", 0))))
+        poise: Number(root.status_value("champion_poise", -1))
+        staggered: root.status_value("champion_staggered", false) === true
+        guardBroken: root.status_value("champion_guard_broken", false) === true
+    }
+
+    // What the keys do right here: the basics on taking the reins, then only
+    // what the ground in front of him offers.
     Item {
         id: controlsStrip
         objectName: "rpgControlsStrip"
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: bearingStrip.bottom
-        anchors.topMargin: root.scaled(40)
-        width: Math.min(root.topWidth, controlsFlow.childrenRect.width + root.scaled(24))
+        anchors.bottom: merchantPrompt.visible ? merchantPrompt.top : merchantPrompt.anchors.bottom
+        anchors.bottomMargin: merchantPrompt.visible ? root.scaled(6) : merchantPrompt.anchors.bottomMargin
+        width: Math.min(root.width - root.scaled(36), controlsFlow.childrenRect.width + root.scaled(24))
         height: controlsFlow.childrenRect.height + root.scaled(12)
-        readonly property bool gripping: !inCombat && root.status_value("can_push_off", false) === true
-        opacity: 0.0
-        visible: opacity > 0.0 && !root.equipmentOpen && root.topWidth >= root.scaled(144)
-
-        readonly property var entries: {
-            var jump = root.key_for("commander.jump");
-            var dodge = root.key_for("commander.dodge");
-            if (gripping)
-                return [[jump, qsTr("Steer away to jump off")], [dodge, qsTr("Let go")]];
-            var movement = [root.key_for("commander.move_forward"), root.key_for("commander.strafe_left"), root.key_for("commander.move_back"), root.key_for("commander.strafe_right")].join(" / ");
-            var controls = [[movement, qsTr("Move")], [root.key_for("commander.primary_action"), root.bowStance ? qsTr("Draw, release to shoot") : qsTr("Strike")], [root.key_for("commander.secondary_action"), qsTr("Guard")]];
-            if (!root.bowStance)
-                controls.push([root.key_for("commander.heavy_action"), qsTr("Heavy")]);
-            controls.push([root.key_for("commander.cycle_lock_on"), qsTr("Lock on")]);
-            controls.push([root.key_for("commander.sprint"), qsTr("Sprint")], [jump, qsTr("Tap to jump or climb")], [qsTr("Hold %1").arg(jump), qsTr("Move to vault or leap between roofs")], [dodge, qsTr("Dodge")]);
-            if (root.canSwitchWeapon)
-                controls.push([root.key_for("commander.toggle_weapon"), qsTr("Swap weapon")]);
-            controls.push([root.key_for("commander.equipment_bag"), qsTr("Equipment")], [root.key_for("global.toggle_control_mode"), qsTr("Army view")], [root.key_for("commander.pause"), qsTr("Pause")]);
-            return controls;
-        }
+        visible: entries.length > 0 && !root.equipmentOpen && !comboIndicator.visible
 
         readonly property bool inCombat: root.lockedOn || root.guarding || root.bowDrawing || root.incomingStrength > 0 || root.status_value("is_attacking", false) === true
 
-        function showGripHints(show) {
-            controlsStripFade.stop();
-            dismissControls.stop();
-            opacity = show ? 1.0 : 0.0;
-        }
-
-        onGrippingChanged: showGripHints(gripping)
-
-        function reveal() {
-            showGripHints(gripping);
-            if (!inCombat && !gripping)
-                controlsStripFade.restart();
-        }
-
-        function dismiss() {
-            if (controlsStripFade.running) {
-                controlsStripFade.stop();
-                dismissControls.restart();
-            }
-        }
-
-        onInCombatChanged: {
+        readonly property var entries: {
             if (inCombat)
-                dismiss();
+                return [];
+            var jump = root.key_for("commander.jump");
+            if (root.status_value("can_push_off", false) === true)
+                return [[jump, qsTr("Steer away to jump off")], [root.key_for("commander.dodge"), qsTr("Let go")]];
+            switch (String(root.status_value("jump_offer", ""))) {
+            case "climb":
+                return [[jump, qsTr("Climb")]];
+            case "vault":
+                return [[jump, qsTr("Vault")]];
+            case "leap":
+                return [[qsTr("Hold %1").arg(jump), qsTr("Run and leap across")]];
+            }
+            if (!introduction.running)
+                return [];
+            return [[root.key_for("commander.primary_action"), root.bowStance ? qsTr("Draw, release to shoot") : qsTr("Strike")], [root.key_for("commander.secondary_action"), qsTr("Guard")], [root.key_for("commander.dodge"), qsTr("Dodge")], [root.key_for("commander.sprint"), qsTr("Sprint")], [root.key_for("global.toggle_control_mode"), qsTr("Army view")]];
         }
 
-        NumberAnimation {
-            id: dismissControls
-            target: controlsStrip
-            property: "opacity"
-            to: 0
-            duration: Design.Motion.fast
+        Timer {
+            id: introduction
+            interval: 5000
         }
 
         Slip {
@@ -1333,7 +1338,7 @@ Item {
             anchors.top: parent.top
             anchors.leftMargin: root.scaled(12)
             anchors.topMargin: root.scaled(6)
-            width: Math.max(root.scaled(120), root.topWidth - root.scaled(56))
+            width: Math.max(root.scaled(120), root.width - root.scaled(92))
             spacing: root.scaled(14)
 
             Repeater {
@@ -1353,33 +1358,13 @@ Item {
                 }
             }
         }
-
-        SequentialAnimation {
-            id: controlsStripFade
-
-            NumberAnimation {
-                target: controlsStrip
-                property: "opacity"
-                to: 1.0
-                duration: Design.Motion.normal
-            }
-            PauseAnimation {
-                duration: 5000
-            }
-            NumberAnimation {
-                target: controlsStrip
-                property: "opacity"
-                to: 0.0
-                duration: Design.Motion.cinematic
-            }
-        }
     }
 
     onVisibleChanged: {
         if (root.visible) {
-            controlsStrip.reveal();
+            introduction.restart();
         } else {
-            controlsStrip.showGripHints(false);
+            introduction.stop();
             reset_feedback();
             _prevCommanderId = -1;
         }
@@ -1657,7 +1642,9 @@ Item {
             anchors.bottom: parent.bottom
             width: Math.max(0, Math.min(root.scaled(330), available))
             height: targetColumn.implicitHeight + 2 * root.scaled(10)
-            visible: Number(root.status_value("focus_target_max_hp", 0)) > 0 && width >= root.scaled(150)
+            // A champion has his own bar over the field.
+            readonly property bool onChampion: championBar.shown && Number(root.status_value("focus_target_id", 0)) === championBar.championId
+            visible: Number(root.status_value("focus_target_max_hp", 0)) > 0 && width >= root.scaled(150) && !onChampion
             opacity: visible ? 1.0 : 0.0
 
             Behavior on opacity  {
@@ -2032,7 +2019,7 @@ Item {
         // RpgContactOutcome is recorded by the damage resolver after guard and
         // evasion have been decided. A missed roll has no evasion signal.
         var outcome = Number(status_value("blow_outcome", 0));
-        controlsStrip.dismiss();
+        introduction.stop();
         if (outcome === 2) {
             perfectGuardFlash.play();
         } else if (outcome === 3) {

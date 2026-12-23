@@ -410,6 +410,32 @@
       ]
     }
   ],
+  "haunting": {
+    "caller": "grave_priest",
+    "risen": "skeleton_swordsman",
+    "nation": "iron_sepulcher",
+    "owner_id": 99,
+    "health": 1400,
+    "blow": 90,
+    "first_visit": 120,
+    "returns_after": 100,
+    "leaves_at": [
+      0.66,
+      0.33
+    ],
+    "call_every": 70,
+    "reach_seconds": 25,
+    "gold": 200,
+    "name": "The Roll-Caller",
+    "brief": "Only Fabius can put him down. Your men barely scratch him.",
+    "arrives": "The Roll-Caller has come for Fabius.",
+    "leaves": "He shuts the book and is gone. He has not finished the page.",
+    "ends": "The Roll-Caller lies down at last. No more names tonight.",
+    "call_name": "A name is called",
+    "called": "The dead call one of your fallen. Reach the body before he answers.",
+    "laid_to_rest": "You close his eyes. He keeps silent.",
+    "answers": "He answered. The dead have one more company."
+  },
   "victory_mode": "all",
   "victory_conditions": [
     {

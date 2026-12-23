@@ -135,6 +135,7 @@ public:
   void orbit(float yaw_deg, float pitch_deg);
 
   void update(float dt);
+  void settle_on_ground();
   auto screen_to_ground(qreal sx,
                         qreal sy,
                         qreal screen_w,

@@ -129,6 +129,11 @@ void InputCommandHandler::on_right_click(qreal sx,
     return;
   }
 
+  if (m_formation.is_placing()) {
+    m_formation.cancel();
+    return;
+  }
+
   if (cursor_cancels_order_mode()) {
     reset_order_modes();
     return;
@@ -202,6 +207,8 @@ void InputCommandHandler::on_minimap_right_click(const QVector3D& world_target,
     return;
   }
 
+  // A minimap move replaces any order being aimed on the battlefield.
+  m_formation.cancel();
   (void)m_command_controller->on_minimap_move(world_target, local_owner_id);
   reset_order_modes();
 }
@@ -243,6 +250,11 @@ auto InputCommandHandler::on_right_press(qreal sx,
     return false;
   }
 
+  if (m_formation.is_placing()) {
+    m_formation.cancel();
+    return true;
+  }
+
   if (cursor_cancels_order_mode()) {
     reset_order_modes();
     return true;
@@ -282,10 +294,6 @@ auto InputCommandHandler::on_right_press(qreal sx,
     (void)m_command_controller->refuse_unreachable_move(clicked);
     return true;
   }
-  if (m_formation.begin_move_placement(hit)) {
-    m_command_controller->disable_run_mode_for_selected();
-    return true;
-  }
   return false;
 }
 
@@ -306,15 +314,6 @@ auto InputCommandHandler::selected_use_wall_walk(
          (WallWalk::any_can_climb_walls(*m_world, selected) &&
           WallWalk::is_wall_walk_without_access(
               *m_world, local_owner_id, clicked.x(), clicked.z()));
-}
-
-void InputCommandHandler::on_right_drag_orient(qreal sx,
-                                               qreal sy,
-                                               const ViewportState& viewport) {
-  if (m_command_controller == nullptr) {
-    return;
-  }
-  m_formation.on_right_drag_orient(sx, sy, viewport);
 }
 
 void InputCommandHandler::on_attack_click(qreal sx,

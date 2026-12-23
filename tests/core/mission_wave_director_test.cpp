@@ -587,15 +587,15 @@ TEST(MissionWaveBuild, HistoricalMissionsScheduleTheirObjectivesAndDetachments) 
   for (const Scenario scenario : {
            Scenario{"crossing_the_rhone", 1, 40, 3, "capture_structures"},
            Scenario{"crossing_the_alps", 6, 0, 0, "accumulate_resources"},
-           Scenario{"battle_of_ticino", 4, 0, 0, "capture_structures"},
+           Scenario{"battle_of_ticino", 5, 0, 0, "capture_structures"},
            Scenario{"battle_of_trebia", 3, 150, 4, "survive_waves"},
            Scenario{"storming_of_victumulae", 2, 0, 0, "capture_structures"},
            Scenario{"battle_of_trasimene", 3, 0, 0, "capture_structures"},
-           Scenario{"battle_of_cannae", 4, 0, 0, "capture_structures"},
+           Scenario{"battle_of_cannae", 5, 0, 0, "capture_structures"},
            Scenario{"campania_campaign", 3, 0, 0, "survive_waves"},
            Scenario{"hannibal_ad_portas", 5, 270, 2, "survive_waves"},
            Scenario{"hannibal_comes_home", 5, 0, 0, "survive_waves"},
-           Scenario{"battle_of_zama", 5, 0, 0, "capture_structures"},
+           Scenario{"battle_of_zama", 6, 0, 0, "capture_structures"},
        }) {
     SCOPED_TRACE(scenario.id);
     Game::Mission::MissionDefinition mission;

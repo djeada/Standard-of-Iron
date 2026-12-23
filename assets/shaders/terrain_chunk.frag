@@ -51,13 +51,14 @@ const float k_soi_meadow_frequency = 0.030;
 const float k_soi_strata_frequency = 0.46;
 const float k_soi_unlit_shadow_share = 0.30;
 const float k_soi_strata_contrast = 0.34;
-const float k_soi_strata_lip = 0.30;
+const float k_soi_strata_lip = 0.12;
 const float k_soi_strata_undercut = 0.26;
 const float k_soi_snow_drift_frequency = 0.15;
 const float k_soi_snow_drift_relief = 1.25;
 const float k_soi_snow_crust_frequency = 1.3;
 const vec3 k_soi_snow_hollow_tone = vec3(0.86, 0.93, 1.05);
-const vec3 k_soi_snow_frozen_ground = vec3(0.56, 0.58, 0.60);
+const vec3 k_soi_snow_frozen_ground = vec3(0.66, 0.67, 0.68);
+const float k_soi_snow_turf_bleach = 0.62;
 const vec3 k_soi_snow_shade_tone = vec3(0.80, 0.93, 1.14);
 const float k_soi_snow_sparkle = 0.55;
 const vec3 k_soi_snow_crag_tone = vec3(0.62, 0.64, 0.68);
@@ -94,13 +95,16 @@ const float k_soi_road_verge_amount = 0.52;
 const float k_soi_talus_amount = 0.50;
 const vec3 k_soi_terrain_hue_warm = vec3(1.045, 1.018, 0.940);
 const vec3 k_soi_terrain_hue_cool = vec3(0.940, 1.015, 1.000);
-const float k_soi_cliff_joint = 1.6;
+const float k_soi_cliff_joint = 0.9;
+const float k_soi_facet_wander = 1.5;
+const float k_soi_facet_relief = 0.85;
+const float k_soi_ledge_turf = 0.70;
 const float k_soi_flank_turf = 0.85;
 const float k_soi_cliff_block_tone = 0.22;
 const float k_soi_cliff_start = 0.29;
 const float k_soi_cliff_width = 0.07;
 const float k_soi_cliff_rock = 0.96;
-const float k_soi_cliff_warmth = 0.16;
+const float k_soi_cliff_warmth = 0.26;
 const vec3 k_soi_cliff_tone = vec3(0.90, 0.87, 0.82);
 const float k_soi_mosaic_ragged = 0.16;
 const float k_soi_mosaic_edge_width = 0.092;
@@ -534,6 +538,11 @@ vec3 unseen_terrain_color() {
 
 struct RockProjection {
   vec2 coord;
+  // World directions the two coordinates run in.
+  vec3 axis_u;
+  vec3 axis_v;
+  // Stones per metre: taller than wide on a face, even on the level.
+  vec2 facet_frequency;
   vec2 ddx;
   vec2 ddy;
   vec2 across;
@@ -541,6 +550,8 @@ struct RockProjection {
 };
 
 struct RockPattern {
+  vec3 facet_tilt;
+  float facet_tone;
   float fracture;
   float chipping;
   float detail;
@@ -567,15 +578,63 @@ vec3 relief_field(vec2 coord) {
               0.30 * coarse.z + 0.20 * mid.z + 0.11 * fine.z);
 }
 
-RockProjection rock_projection(vec2 coord, vec2 across, vec2 down) {
-  return RockProjection(coord, dFdx(coord), dFdy(coord), across, down);
+RockProjection level_rock_projection(vec2 coord, vec2 across, vec2 down) {
+  return RockProjection(coord,
+                        vec3(1.0, 0.0, 0.0),
+                        vec3(0.0, 0.0, 1.0),
+                        vec2(0.30),
+                        dFdx(coord),
+                        dFdy(coord),
+                        across,
+                        down);
+}
+
+RockProjection upright_rock_projection(vec2 coord, vec3 axis_u) {
+  return RockProjection(coord,
+                        axis_u,
+                        vec3(0.0, 1.0, 0.0),
+                        vec2(0.36, 0.22),
+                        dFdx(coord),
+                        dFdy(coord),
+                        vec2(1.0, 0.0),
+                        vec2(0.0, 1.0));
+}
+
+struct RockFacet {
+  vec2 tilt;
+  float tone;
+  float seam;
+};
+
+// One chiselled plane of a broken rock face: which way it leans, how light its
+// stone is, and how close the point lies to the break with its neighbour.
+RockFacet rock_facet(vec2 p) {
+  vec2 cell = floor(p);
+  vec2 inside = p - cell;
+  float nearest = 8.0;
+  float second = 8.0;
+  vec2 stone = cell;
+  for (int z = -1; z <= 1; ++z) {
+    for (int x = -1; x <= 1; ++x) {
+      vec2 offset = vec2(float(x), float(z));
+      float reach = length(offset + 0.5 + 0.46 * hash22(cell + offset) - inside);
+      second = min(second, max(reach, nearest));
+      stone = reach < nearest ? cell + offset : stone;
+      nearest = min(nearest, reach);
+    }
+  }
+  return RockFacet(hash22(stone + vec2(37.0, -11.0)),
+                   0.5 + 0.5 * hash22(stone + vec2(-5.0, 71.0)).x,
+                   1.0 - smoothstep(0.02, 0.11, second - nearest));
 }
 
 RockPattern rock_pattern_zero() {
-  return RockPattern(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+  return RockPattern(vec3(0.0), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
 }
 
 RockPattern rock_pattern_add(RockPattern sum, RockPattern sample, float weight) {
+  sum.facet_tilt += sample.facet_tilt * weight;
+  sum.facet_tone += sample.facet_tone * weight;
   sum.fracture += sample.fracture * weight;
   sum.chipping += sample.chipping * weight;
   sum.detail += sample.detail * weight;
@@ -593,8 +652,13 @@ RockPattern sample_rock_pattern(RockProjection projection) {
   float rock_footprint = max(length(abs(rock_ddx) + abs(rock_ddy)), 1e-5);
   RockPattern pattern = rock_pattern_zero();
 
-  vec2 rock_cells = cellular_distances(coord * 0.34 + vec2(8.0, -5.0));
-  pattern.fracture = 1.0 - smoothstep(0.025, 0.12, rock_cells.y - rock_cells.x);
+  vec2 broken = coord + vec2(ecology_noise(coord * 0.23 + vec2(5.0, 61.0)),
+                             ecology_noise(coord * 0.23 + vec2(-47.0, 13.0))) *
+                            k_soi_facet_wander;
+  RockFacet block = rock_facet(broken * projection.facet_frequency);
+  vec2 tilt = block.tilt;
+  pattern.facet_tone = block.tone;
+  pattern.fracture = block.seam;
 
   vec2 detail_coord = coord * 0.62 + vec2(3.3, -11.0);
   pattern.detail =
@@ -603,11 +667,13 @@ RockPattern sample_rock_pattern(RockProjection projection) {
           : gradient_fbm_with_footprint(detail_coord, rock_footprint * 0.62);
   pattern.scrub = 0.5;
 #if SOI_SURFACE_DETAIL
-  float chip_fade = band_limit(rock_footprint, 1.9);
+  float chip_fade = band_limit(rock_footprint, 1.3);
   if (chip_fade > k_soi_band_epsilon) {
-    vec2 rock_chips = cellular_distances(coord * 1.9 + vec2(-27.0, 14.0));
-    pattern.chipping =
-        (1.0 - smoothstep(0.03, 0.16, rock_chips.y - rock_chips.x)) * chip_fade;
+    RockFacet chip =
+        rock_facet(broken * projection.facet_frequency * 3.1 + block.tilt * 9.0);
+    tilt += chip.tilt * 0.55 * chip_fade;
+    pattern.facet_tone += (chip.tone - 0.5) * 0.35 * chip_fade;
+    pattern.chipping = chip.seam * chip_fade;
   }
   float grain_band = band_limit(rock_footprint, 2.4);
   if (HAS_MICRODETAIL) {
@@ -635,7 +701,57 @@ RockPattern sample_rock_pattern(RockProjection projection) {
           0.5 +
       0.5;
 #endif
+  pattern.facet_tilt = projection.axis_u * tilt.x + projection.axis_v * tilt.y;
   return pattern;
+}
+
+struct StrataLook {
+  vec3 tone;
+  float ledge;
+};
+
+// Beds of rock crossing a steep face. They dip, thicken and thin, and only
+// surface in places: evenly ruled beds read as a stack of plates.
+StrataLook rock_strata(vec2 world_coord, float weight, float mountain) {
+  const vec3 k_warm_layer = vec3(1.10, 1.01, 0.88);
+  const vec3 k_cool_layer = vec3(0.90, 0.96, 1.04);
+  float wander = ecology_noise(world_coord * 0.07 + vec2(31.0, -12.0)) * 1.6 +
+                 ecology_noise(world_coord * 0.31 + vec2(-9.0, 44.0)) * 0.40;
+  float dip = dot(world_coord, vec2(0.052, -0.037)) * mountain;
+  float outcrop = smoothstep(
+      -0.16,
+      0.24,
+      ecology_noise(world_coord * 0.055 + vec2(-73.0, v_world_pos.y * 0.09)));
+  weight *= mix(1.0, 0.25 + 0.75 * outcrop, mountain);
+
+  float level = v_world_pos.y * k_soi_strata_frequency + wander + dip;
+  StrataLook look = StrataLook(vec3(1.0), 0.0);
+  for (int fold = 0; fold < 2; ++fold) {
+    bool broad = fold == 0;
+    float bed = broad ? level : level * 3.3 + wander * 0.6 + 3.7;
+    bed += 0.42 * sin(bed * 1.9);
+    float layer = floor(bed);
+    float within = fract(bed);
+    float layer_tone = fract(sin(layer * 12.9898 + 4.1) * 43758.5453);
+    float layer_hue = fract(sin(layer * 78.233 + 1.7) * 43758.5453);
+    float fade = weight * (broad ? 1.0 : 0.20) *
+                 (1.0 - smoothstep(0.22, 0.75, max(fwidth(bed), 1e-5)));
+    look.tone *= mix(vec3(1.0),
+                     mix(k_cool_layer, k_warm_layer, layer_hue) *
+                         (1.0 + (layer_tone - 0.5) * k_soi_strata_contrast),
+                     fade);
+    if (broad) {
+      float hard = smoothstep(0.30, 0.70, layer_tone) * fade;
+      float lip =
+          smoothstep(0.82, 0.93, within) * (1.0 - smoothstep(0.93, 1.0, within));
+      float undercut = 1.0 - smoothstep(0.0, 0.16, within);
+      look.tone *= 1.0 + lip * k_soi_strata_lip * hard;
+      look.tone *= 1.0 - undercut * k_soi_strata_undercut * hard;
+      look.ledge =
+          smoothstep(0.45, 0.92, within) * hard * outcrop * mix(0.85, 0.35, mountain);
+    }
+  }
+  return look;
 }
 
 const vec3 k_blight_vein_color = vec3(0.125, 0.78, 0.685);
@@ -1426,7 +1542,10 @@ void main() {
   rock_mask = max(rock_mask, cliff_face * k_soi_cliff_rock);
 
   float wall_blend = smoothstep(0.28, 0.72, slope);
-  vec3 projection_weights = pow(abs(normal), vec3(8.0));
+  // A cliff in a height field still leans back, so its face is read from the side
+  // long before the surface is truly upright.
+  vec3 projection_weights =
+      pow(abs(normal) * vec3(1.0, mix(1.0, 0.45, cliff_face), 1.0), vec3(8.0));
   projection_weights /= max(dot(projection_weights, vec3(1.0)), 1e-5);
   projection_weights *= step(vec3(k_soi_projection_epsilon), projection_weights);
   projection_weights /= max(dot(projection_weights, vec3(1.0)), 1e-5);
@@ -1434,13 +1553,15 @@ void main() {
       vec2(v_world_pos.z, v_world_pos.y) / tile_scale + u_noise_offset.yx;
   vec2 side_z_coord = vec2(v_world_pos.x, v_world_pos.y) / tile_scale + u_noise_offset;
 
-  RockProjection top_projection = rock_projection(world_coord, flow_across, flow_down);
+  RockProjection top_projection =
+      level_rock_projection(world_coord, flow_across, flow_down);
   RockProjection side_x_projection =
-      rock_projection(side_x_coord, vec2(1.0, 0.0), vec2(0.0, 1.0));
+      upright_rock_projection(side_x_coord, vec3(0.0, 0.0, 1.0));
   RockProjection side_z_projection =
-      rock_projection(side_z_coord, vec2(1.0, 0.0), vec2(0.0, 1.0));
+      upright_rock_projection(side_z_coord, vec3(1.0, 0.0, 0.0));
   vec3 rock_color = soil_blend;
   float strata_ledge = 0.0;
+  vec3 facet_relief = vec3(0.0);
 
   if (rock_mask > k_soi_rock_epsilon) {
     RockPattern pattern = rock_pattern_zero();
@@ -1471,8 +1592,14 @@ void main() {
                           mix(u_rock_low, u_rock_high, rock_value) * 1.04,
                           0.38 + weathered_exposure * 0.30);
     rock_color = mix(rock_color, hill_earth, hill_face * 0.72);
-    vec3 cliff_stone = mix(u_rock_low, u_rock_high, 0.30 + 0.55 * rock_value);
-    cliff_stone = mix(cliff_stone, u_grass_dry, k_soi_cliff_warmth) * k_soi_cliff_tone;
+    facet_relief = pattern.facet_tilt * mix(0.35, 1.0, max(cliff_face, mountain_face));
+    vec3 cliff_stone =
+        mix(u_rock_low,
+            u_rock_high,
+            clamp(0.40 * rock_value + 0.42 * pattern.facet_tone, 0.0, 1.0));
+    cliff_stone =
+        mix(cliff_stone, mix(u_soil_color, u_grass_dry, 0.6), k_soi_cliff_warmth) *
+        k_soi_cliff_tone;
 
     float cold_rock = biome_alpine * clamp(u_snow_coverage, 0.0, 1.0);
     vec3 crag = vec3(dot(cliff_stone, vec3(0.299, 0.587, 0.114)));
@@ -1492,44 +1619,27 @@ void main() {
                             mix(0.35, 1.0, face_weight) *
                             (1.0 + k_soi_cliff_joint * cliff_face);
     rock_color *= 1.0 + (rock_detail * k_soi_cliff_block_tone) * cliff_face;
+    // Turf gives way stone by stone, so the edge of a face follows its breaks.
+    float turf_edge = 4.0 * rock_mask * (1.0 - rock_mask);
+    float stone_emerges = rock_mask + (pattern.facet_tone - 0.5) * 0.8 * turf_edge;
+    rock_mask = mix(rock_mask,
+                    smoothstep(0.36, 0.64, stone_emerges),
+                    max(cliff_face, hill_surface * smoothstep(0.1, 0.4, slope)));
+    // A stone that leans back holds soil, and grass takes the shelf.
+    float shelf = smoothstep(
+        0.52, 0.72, pattern.facet_tilt.y - pattern.fracture * 0.3 + rock_detail * 0.25);
+    rock_mask *= 1.0 - shelf * k_soi_ledge_turf * hill_surface *
+                           (1.0 - smoothstep(0.55, 0.80, slope));
     rock_color *= 1.0 - chipping * (0.045 + 0.050 * u_rock_detail_strength);
     rock_color *= 1.0 + rock_grain * 0.075;
     vec3 scree_color = mix(u_rock_low, u_soil_color, 0.24) * (0.90 + 0.14 * rock_value);
     rock_color = mix(rock_color, scree_color, mountain_scree * 0.42);
-    {
-      float strata_wander =
-          ecology_noise(world_coord * 0.07 + vec2(31.0, -12.0)) * 1.6 +
-          ecology_noise(world_coord * 0.31 + vec2(-9.0, 44.0)) * 0.40;
-      float strata_weight =
-          smoothstep(0.14, 0.46, slope) * max(cliff_face, mountain_surface);
-      vec3 warm_layer = vec3(1.10, 1.01, 0.88);
-      vec3 cool_layer = vec3(0.90, 0.96, 1.04);
-      for (int bed = 0; bed < 2; ++bed) {
-        float frequency =
-            bed == 0 ? k_soi_strata_frequency : k_soi_strata_frequency * 3.3;
-        float amount = bed == 0 ? 1.0 : 0.20;
-        float strata_coord = v_world_pos.y * frequency +
-                             strata_wander * (bed == 0 ? 1.0 : 1.9) + float(bed) * 3.7;
-        float strata_fade =
-            1.0 - smoothstep(0.22, 0.75, max(fwidth(strata_coord), 1e-5));
-        float layer = floor(strata_coord);
-        float within = fract(strata_coord);
-        float layer_tone = fract(sin(layer * 12.9898 + 4.1) * 43758.5453);
-        float layer_hue = fract(sin(layer * 78.233 + 1.7) * 43758.5453);
-        float lip =
-            smoothstep(0.82, 0.93, within) * (1.0 - smoothstep(0.93, 1.0, within));
-        float undercut = 1.0 - smoothstep(0.0, 0.16, within);
-        float weight = strata_weight * strata_fade * amount;
-        rock_color *= mix(vec3(1.0),
-                          mix(cool_layer, warm_layer, layer_hue) *
-                              (1.0 + (layer_tone - 0.5) * k_soi_strata_contrast),
-                          weight);
-        float ledge = bed == 0 ? weight : 0.0;
-        strata_ledge = max(strata_ledge, smoothstep(0.55, 0.90, within) * ledge);
-        rock_color *= 1.0 + lip * k_soi_strata_lip * ledge;
-        rock_color *= 1.0 - undercut * k_soi_strata_undercut * ledge;
-      }
-    }
+    StrataLook strata =
+        rock_strata(world_coord,
+                    smoothstep(0.14, 0.46, slope) * max(cliff_face, mountain_surface),
+                    mountain_surface);
+    rock_color *= strata.tone;
+    strata_ledge = strata.ledge;
     float crag_shadow = mountain_crag * gully_mask * (0.35 + 0.65 * leeward_aspect);
     rock_color *= 1.0 - crag_shadow * 0.14;
 
@@ -1603,17 +1713,17 @@ void main() {
                                           : gradient_fbm(alpine_fine_coord);
     float alpine_aspect =
         (leeward_aspect - sunward_aspect) * smoothstep(0.015, 0.12, slope);
-    float alpine_snow_field = 0.5 + (alpine_snow_large - 0.5) * 0.34 +
-                              (alpine_snow_small - 0.5) * 0.26 + alpine_fine * 0.08 +
+    float alpine_snow_field = 0.5 + (alpine_snow_large - 0.5) * 0.46 +
+                              (alpine_snow_small - 0.5) * 0.15 + alpine_fine * 0.15 +
                               alpine_aspect * 0.24 + terrain_cavity * 0.14 +
                               gully_mask * 0.08 + alpine_height_bias * 0.05 -
                               low_ground * 0.06 - ridge_mask * 0.06;
     float alpine_cover = clamp(u_snow_coverage, 0.0, 1.0);
     float alpine_snow_shift = alpine_cover * mix(0.28, 0.40, alpine_cover);
     float alpine_snow_core = smoothstep(
-        0.66 - alpine_snow_shift, 0.72 - alpine_snow_shift, alpine_snow_field);
+        0.60 - alpine_snow_shift, 0.74 - alpine_snow_shift, alpine_snow_field);
     float alpine_snow_thin = smoothstep(
-        0.57 - alpine_snow_shift, 0.67 - alpine_snow_shift, alpine_snow_field);
+        0.46 - alpine_snow_shift, 0.66 - alpine_snow_shift, alpine_snow_field);
     float alpine_snow_accumulation =
         max(alpine_snow_core, alpine_snow_thin * 0.38 * (1.15 - tuft_light * 0.70));
 
@@ -1665,15 +1775,22 @@ void main() {
       alpine_snow_mask *= 1.0 - tuft_poke * 0.85;
     }
 
+    // Turf that has lain under snow comes out bleached, not summer green.
+    vec3 winter_turf = mix(terrain_color, u_grass_dry * 0.80, k_soi_snow_turf_bleach);
     terrain_color = mix(terrain_color,
-                        terrain_color * k_soi_snow_frozen_ground,
+                        winter_turf * k_soi_snow_frozen_ground,
                         alpine_cover * (1.0 - rock_mask));
     terrain_color *= 1.0 - 0.16 * alpine_snow_thin * (1.0 - alpine_snow_core);
 
+    float snow_ragged = alpine_snow_small + alpine_fine * 0.35;
     float ledge_snow = strata_ledge * alpine_cover *
                        (1.0 - alpine_snow_slope_retention) * k_soi_snow_ledge_amount;
     alpine_snow_mask *= 1.0 - k_soi_snow_cliff_shed * cliff_face;
-    alpine_snow_mask = max(alpine_snow_mask, ledge_snow);
+    // Gullies and gentler faces of a mountain carry snow long after its ribs shed it.
+    float couloir = mix(0.28, 1.0, gully_mask) *
+                    (1.0 - smoothstep(0.40, 0.66, slope + (snow_ragged - 0.5) * 0.22));
+    alpine_snow_mask = max(max(alpine_snow_mask, ledge_snow),
+                           mountain_surface * alpine_cover * couloir * 0.95);
     float exposed_face = alpine_cover * (1.0 - alpine_snow_slope_retention);
     terrain_color *= mix(vec3(1.0), vec3(0.72, 0.75, 0.79), exposed_face);
     terrain_color = mix(terrain_color, alpine_snow_color, alpine_snow_mask);
@@ -2103,7 +2220,8 @@ void main() {
       vec3(relief_gradient.x, 0.0, relief_gradient.y) * projection_weights.y +
       relief_side_offset;
   vec3 detail_normal =
-      normalize(normal - relief_offset * relief_amp -
+      normalize(normal - relief_offset * relief_amp +
+                facet_relief * k_soi_facet_relief * rock_mask * (1.0 - snow_cover) -
                 vec3(paving_gradient.x, 0.0, paving_gradient.y) * k_soi_paving_relief *
                     (1.0 - snow_cover) -
                 vec3(farm_gradient.x, 0.0, farm_gradient.y) * k_soi_farm_relief *

@@ -63,8 +63,8 @@ Rectangle {
             }
 
             Image {
-                Layout.preferredWidth: 14
-                Layout.preferredHeight: 14
+                Layout.preferredWidth: Design.Metrics.iconSmall
+                Layout.preferredHeight: Layout.preferredWidth
                 source: panel.cost_icon_source("gold")
                 fillMode: Image.PreserveAspectFit
                 smooth: true
@@ -126,8 +126,8 @@ Rectangle {
                     spacing: Design.Metrics.space4
 
                     Image {
-                        Layout.preferredWidth: 16
-                        Layout.preferredHeight: 16
+                        Layout.preferredWidth: Design.Metrics.iconSmall
+                        Layout.preferredHeight: Layout.preferredWidth
                         fillMode: Image.PreserveAspectFit
                         smooth: true
                         source: panel.cost_icon_source(tradeRow.resource_key)
@@ -194,7 +194,7 @@ Rectangle {
                                         Design.UiSound.warning();
                                         return;
                                     }
-                                    Design.UiSound.activate();
+                                    Design.UiSound.cue("economy.income");
                                     if (tradeButton.buying)
                                         panel.production.marketplace_buy(tradeRow.resource_key);
                                     else
@@ -290,7 +290,7 @@ Rectangle {
 
                         Image {
                             anchors.centerIn: parent
-                            width: parent.width - 8
+                            width: Design.Metrics.iconSmall
                             height: width
                             source: panel.cost_icon_source(modelData)
                             fillMode: Image.PreserveAspectFit

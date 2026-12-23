@@ -180,6 +180,7 @@ auto default_troop_formation_profile(TroopType troop) -> TroopFormationProfile {
 
   case TroopType::Sheep:
   case TroopType::Wolf:
+  case TroopType::Monkey:
     break;
   }
 

@@ -13,8 +13,8 @@
 #include "render/creature/pipeline/creature_visual_definition.h"
 #include "render/creature/pipeline/prepared_submit.h"
 #include "render/creature/wildlife/wildlife_body_state.h"
+#include "render/creature/wildlife/wildlife_breed.h"
 #include "render/creature/wildlife/wildlife_render_batch.h"
-#include "render/creature/wildlife/wildlife_species.h"
 #include "render/frame/draw_context.h"
 #include "scene/camera.h"
 
@@ -27,15 +27,10 @@ namespace RCP = Render::Creature::Pipeline;
 auto visual_spec_for(RCP::CreatureKind kind) -> RCP::UnitVisualSpec {
   RCP::UnitVisualSpec spec;
   spec.kind = kind;
-  if (kind == RCP::CreatureKind::Wolf) {
-    spec.debug_name = "wildlife/wolf";
-    spec.creature_definition = &RCP::wolf_creature_visual_definition();
-    spec.archetype_id = Render::Creature::ArchetypeRegistry::k_wolf_base;
-  } else {
-    spec.debug_name = "wildlife/sheep";
-    spec.creature_definition = &RCP::sheep_creature_visual_definition();
-    spec.archetype_id = Render::Creature::ArchetypeRegistry::k_sheep_base;
-  }
+  const BreedAssets& assets = breed_assets(kind);
+  spec.debug_name = assets.breed->name;
+  spec.creature_definition = assets.visual;
+  spec.archetype_id = Render::Creature::ArchetypeRegistry::base_for(kind);
   return spec;
 }
 

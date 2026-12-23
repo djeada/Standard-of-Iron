@@ -10,6 +10,7 @@
 
 #include "../../nation_registry.h"
 #include "../ai_formation.h"
+#include "../ai_tactical.h"
 #include "../ai_utils.h"
 #include "systems/ai_system/ai_types.h"
 
@@ -47,7 +48,8 @@ auto select_visible_harass_target(const AISnapshot& snapshot,
                                            });
 
   for (const auto& candidate : snapshot.visible_enemies) {
-    if (!is_war_contact(candidate)) {
+    if (candidate.health <= 0 || !is_war_contact(candidate) ||
+        is_gold_vein_anchor(snapshot, candidate.id)) {
       continue;
     }
     const float dist_sq = distance_squared(candidate.pos_x,
@@ -65,6 +67,11 @@ auto select_visible_harass_target(const AISnapshot& snapshot,
     }
 
     float score = dist_sq;
+    if (candidate.spawn_type == Game::Units::SpawnType::Builder ||
+        candidate.spawn_type == Game::Units::SpawnType::Home ||
+        candidate.spawn_type == Game::Units::SpawnType::Marketplace) {
+      score -= 180.0F;
+    }
     if (candidate.spawn_type == Game::Units::SpawnType::DefenseTower) {
       score += 800.0F;
     }
@@ -105,10 +112,18 @@ auto select_harass_objective(const AISnapshot& snapshot,
   float best_score = std::numeric_limits<float>::infinity();
 
   for (const auto& objective : snapshot.strategic_objectives) {
+    if (objective.health <= 0 || !is_war_contact(objective) ||
+        is_gold_vein_anchor(snapshot, objective.id)) {
+      continue;
+    }
     const float dx = objective.pos_x - reference_x;
     const float dz = objective.pos_z - reference_z;
     float score = dx * dx + dz * dz;
-    if (!objective.is_building) {
+    if (objective.spawn_type == Game::Units::SpawnType::Home ||
+        objective.spawn_type == Game::Units::SpawnType::Marketplace ||
+        objective.spawn_type == Game::Units::SpawnType::Farm) {
+      score -= 220.0F;
+    } else if (!objective.is_building) {
       score += 600.0F;
     }
 
@@ -170,20 +185,38 @@ void HarassBehavior::execute(const AISnapshot& snapshot,
       snapshot, group_center_x, group_center_y, group_center_z, harassment_range);
 
   if (visible_target != nullptr) {
-    if (visible_target->is_building) {
-      QVector3D const attack_center(visible_target->pos_x, 0.0F, visible_target->pos_z);
-      AIFormationRequest formation_request;
-      formation_request.player_id = context.player_id;
-      formation_request.nation = context.nation;
-      formation_request.anchor = attack_center;
-      formation_request.spacing =
-          std::max(1.5F, context.strategy_config.attack_formation_spacing * 0.8F);
-      formation_request.intent = Game::Formation::ArmyFormationIntent::Assault;
-      auto move_command = move_to_slots(
-          claimed_units, plan_ai_formation(formation_request, claimed_units, snapshot));
-      if (!move_command.units.empty()) {
-        out_commands.push_back(std::move(move_command));
+    // Raiders evade instead of suiciding into an overwhelming enemy group.
+    std::vector<const ContactSnapshot*> nearby_defenders;
+    constexpr float k_evade_check_sq = 18.0F * 18.0F;
+    for (const auto& enemy : snapshot.visible_enemies) {
+      if (enemy.health > 0 && is_war_contact(enemy) &&
+          distance_squared(enemy.pos_x,
+                           0.0F,
+                           enemy.pos_z,
+                           visible_target->pos_x,
+                           0.0F,
+                           visible_target->pos_z) <= k_evade_check_sq) {
+        nearby_defenders.push_back(&enemy);
       }
+    }
+    const auto odds =
+        TacticalUtils::assess_engagement(harass_units, nearby_defenders, 0.55F);
+    if (!odds.should_engage && context.has_base_anchor) {
+      const float retreat_x = (group_center_x + context.base_pos_x) * 0.5F;
+      const float retreat_z = (group_center_z + context.base_pos_z) * 0.5F;
+      AIFormationRequest evade_request;
+      evade_request.player_id = context.player_id;
+      evade_request.nation = context.nation;
+      evade_request.anchor = QVector3D(retreat_x, 0.0F, retreat_z);
+      evade_request.spacing = std::max(1.5F, context.strategy_config.gather_spacing);
+      evade_request.intent = Game::Formation::ArmyFormationIntent::Line;
+      auto evade_cmd = move_to_slots(
+          claimed_units, plan_ai_formation(evade_request, claimed_units, snapshot));
+      if (!evade_cmd.units.empty()) {
+        evade_cmd.disengage = true;
+        out_commands.push_back(std::move(evade_cmd));
+      }
+      return;
     }
 
     AICommand attack_command;

@@ -40,36 +40,43 @@ struct HumanoidFacePoint {
   QVector3D normal;
 };
 
-[[nodiscard]] auto humanoid_face_layout() noexcept -> HumanoidFaceLayout;
+enum class HumanoidHeadStyle : std::uint8_t {
+  Man = 0,
+  Woman,
+};
 
-// The skin of the full-detail head under (x, y): the outermost of the cranium
-// and the jaw, exactly the surface the baked face features are laid on.
-[[nodiscard]] auto humanoid_face_point(QVector2D xy) noexcept -> HumanoidFacePoint;
+[[nodiscard]] auto humanoid_face_layout(
+    HumanoidHeadStyle style = HumanoidHeadStyle::Man) noexcept -> HumanoidFaceLayout;
 
-// The full-detail head is four ellipsoids pushed into one another: cranium,
-// jaw, brow ridge and nose. Each lit by its own normals, they read as four
-// separate lumps, and the jaw as a pale muzzle with a ragged edge where it
-// breaks through the skull. These are the same four shells with the normals of
-// one head: across every join the shading follows a single smooth surface, so
-// the seams disappear and the face is one form. Positions are untouched.
+// The same skin surface used by the face, portrait and facial hair.
+[[nodiscard]] auto humanoid_face_point(
+    QVector2D xy,
+    HumanoidHeadStyle style = HumanoidHeadStyle::Man) noexcept -> HumanoidFacePoint;
+[[nodiscard]] auto humanoid_head_point(
+    float y,
+    float azimuth,
+    HumanoidHeadStyle style = HumanoidHeadStyle::Man) noexcept -> QVector3D;
+
+// The two halves share a ring below the eyes. The distant head uses the
+// same profile in a single mesh with fewer rings.
 enum class HumanoidHeadShell : std::uint8_t {
   Cranium = 0,
   Jaw,
-  Brow,
-  Nose,
+  Minimal,
 };
 
-[[nodiscard]] auto build_humanoid_head_shell_mesh(HumanoidHeadShell shell)
+[[nodiscard]] auto
+build_humanoid_head_shell_mesh(HumanoidHeadShell shell,
+                               HumanoidHeadStyle style = HumanoidHeadStyle::Man)
     -> std::unique_ptr<Render::GL::Mesh>;
 
 // The normal of that one smooth head at a point on or near its skin.
-[[nodiscard]] auto
-humanoid_head_normal(const QVector3D& position) noexcept -> QVector3D;
+[[nodiscard]] auto humanoid_head_normal(
+    const QVector3D& position,
+    HumanoidHeadStyle style = HumanoidHeadStyle::Man) noexcept -> QVector3D;
 
-[[nodiscard]] auto build_humanoid_face_mesh(const QVector3D& cranium_centre,
-                                            const QVector3D& cranium_radii,
-                                            const QVector3D& jaw_centre,
-                                            const QVector3D& jaw_radii)
-    -> std::unique_ptr<Render::GL::Mesh>;
+[[nodiscard]] auto
+build_humanoid_face_mesh(HumanoidHeadStyle style = HumanoidHeadStyle::Man,
+                         bool minimal = false) -> std::unique_ptr<Render::GL::Mesh>;
 
 } // namespace Render::Humanoid

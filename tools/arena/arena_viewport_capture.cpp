@@ -748,6 +748,8 @@ void ArenaViewport::render_capture_variants(bool flame_card) {
       }
     }
 
+    // Bodies are seen through only for the player's own lens.
+    m_renderer->set_rpg_lens_detached(variant.lens.view_valid);
     if (variant.lens.view_valid) {
       set_cinematic_state(variant.lens);
       apply_cinematic_view();
@@ -784,6 +786,7 @@ void ArenaViewport::render_capture_variants(bool flame_card) {
     }
   }
 
+  m_renderer->set_rpg_lens_detached(false);
   set_cinematic_state(primary);
   m_camera->look_at(eye, target, up);
   m_camera->set_perspective(fov, aspect, near_plane, far_plane);
