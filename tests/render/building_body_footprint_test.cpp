@@ -49,15 +49,13 @@ class BoundsSubmitter final : public Render::GL::ISubmitter {
 public:
   PlanarBounds bounds;
   QVector3D scale{1.0F, 1.0F, 1.0F};
-  float reach{0.0F};
+  float reach_squared{0.0F};
   bool skip_yard{false};
   static constexpr float k_knee_height = 0.32F;
   static constexpr float k_plinth_reach = 1.19F;
 
-  static auto outside_structure(const std::vector<QVector3D>& points) -> bool {
-    return std::any_of(points.begin(), points.end(), [](const QVector3D& p) {
-      return std::abs(p.x()) > k_plinth_reach || std::abs(p.z()) > k_plinth_reach;
-    });
+  static auto outside_structure(const QVector3D& point) -> bool {
+    return std::abs(point.x()) > k_plinth_reach || std::abs(point.z()) > k_plinth_reach;
   }
 
   void mesh(Render::GL::Mesh* mesh,
@@ -69,22 +67,26 @@ public:
     if (mesh == nullptr) {
       return;
     }
-    std::vector<QVector3D> points;
-    points.reserve(mesh->get_vertices().size());
+    // Commit the mesh only after we know whether it belongs to the yard.
+    auto next_bounds = bounds;
+    float max_squared = reach_squared;
     float top = std::numeric_limits<float>::lowest();
+    bool outside = false;
     for (const auto& vertex : mesh->get_vertices()) {
-      points.push_back(model.map(
-          QVector3D(vertex.position[0], vertex.position[1], vertex.position[2])));
-      top = std::max(top, points.back().y());
+      const auto point = model.map(
+          QVector3D(vertex.position[0], vertex.position[1], vertex.position[2]));
+      if (skip_yard) {
+        top = std::max(top, point.y());
+        outside = outside || outside_structure(point);
+      }
+      next_bounds.include(point);
+      max_squared = std::max(max_squared, (point * scale).lengthSquared());
     }
-
-    if (skip_yard && top < k_knee_height && outside_structure(points)) {
+    if (skip_yard && top < k_knee_height && outside) {
       return;
     }
-    for (const auto& point : points) {
-      reach = std::max(reach, (point * scale).length());
-      bounds.include(point);
-    }
+    bounds = next_bounds;
+    reach_squared = max_squared;
   }
 
   void cylinder(const QVector3D& from,
@@ -93,7 +95,7 @@ public:
                 const QVector3D&,
                 float) override {
     if (skip_yard && std::max(from.y(), to.y()) < k_knee_height &&
-        outside_structure({from, to})) {
+        (outside_structure(from) || outside_structure(to))) {
       return;
     }
     bounds.include(from);
@@ -272,8 +274,9 @@ TEST_F(BuildingBodyFootprintTest, NoBuildingIsDrawnPastTheSphereThatCullsIt) {
             lot,
             QVector3D(5.5F * static_cast<float>(lot), 0.0F, static_cast<float>(lot)));
       }
-      ASSERT_GT(submitter.reach, 0.0F) << nation << " " << drawn.renderer_key;
-      EXPECT_LE(submitter.reach, Render::GL::building_drawn_reach(drawn.type))
+      const float reach = std::sqrt(submitter.reach_squared);
+      ASSERT_GT(reach, 0.0F) << nation << " " << drawn.renderer_key;
+      EXPECT_LE(reach, Render::GL::building_drawn_reach(drawn.type))
           << nation << " " << drawn.renderer_key
           << ": its far edge would vanish while still on screen";
     }
