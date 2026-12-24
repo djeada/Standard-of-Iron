@@ -289,7 +289,7 @@ private:
   };
   struct ShadowCascadeTarget {
     int cascade{0};
-    bool far{false};
+    bool distant{false};
     int resolution{0};
     BorrowedGlName texture{0};
     BorrowedGlName static_texture{0};

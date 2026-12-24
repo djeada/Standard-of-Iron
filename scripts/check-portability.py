@@ -922,6 +922,61 @@ def check_glsl(require):
     return errors, [f"{len(shaders)} shaders compiled by glslang"]
 
 
+POINTER_FROM_SEARCH = re.compile(
+    r"\bauto(?:\s+const)?\s*\*\s*(?:const\s+)?\w+\s*=\s*"
+    r"(std::(?:find\w*|lower_bound|upper_bound|min_element|max_element|"
+    r"adjacent_find|search|partition_point|next|prev)\(\s*[\w.>-]+?\.c?begin\(\))"
+)
+WINDOWS_WORD = re.compile(r"(?<![\w:])(near|far)\b(?!\s*\()")
+WINDOWS_HEADERS = re.compile(
+    r"#\s*include\s*<(?:QOpenGL\w+|qopengl\w*\.h|GL/\w+\.h|windows\.h)>"
+)
+
+
+def check_msvc_names(sources):
+    """Code every other compiler takes and MSVC does not.
+
+    std::array hands out plain pointers in libstdc++ and libc++ but a class in
+    MSVC, so `auto* it = std::find(a.begin(), ...)` does not compile there. And
+    <windows.h>, which every Qt OpenGL header brings along, defines `near` and
+    `far` as nothing, so a variable of that name disappears.
+    """
+    errors = []
+    texts = {
+        rel: (ROOT / rel).read_text(encoding="utf-8", errors="replace")
+        for rel in sources
+    }
+    index = build_include_index(sources)
+    exposed = {rel for rel, text in texts.items() if WINDOWS_HEADERS.search(text)}
+    grown = True
+    while grown:
+        more = {
+            rel
+            for rel in sources
+            if rel not in exposed and any(d in exposed for d in index[rel][1])
+        }
+        grown = bool(more)
+        exposed |= more
+    for rel, text in texts.items():
+        if "auto" not in text and rel not in exposed:
+            continue
+        code = strip_noncode(text)
+        for match in POINTER_FROM_SEARCH.finditer(code):
+            number = code.count("\n", 0, match.start()) + 1
+            errors.append(
+                f"{rel}:{number}: `auto*` takes the iterator of a search; MSVC's "
+                "std::array iterator is no pointer. Use std::distance or an index"
+            )
+        if rel in exposed:
+            for match in WINDOWS_WORD.finditer(code):
+                number = code.count("\n", 0, match.start()) + 1
+                errors.append(
+                    f"{rel}:{number}: `{match.group(1)}` is an empty macro in "
+                    "<windows.h>, which this file gets through OpenGL; rename it"
+                )
+    return errors
+
+
 def check_windows():
     """Static checks for what MSVC and NTFS reject."""
     errors = []
@@ -932,6 +987,7 @@ def check_windows():
         for f in files
         if f.endswith((".cpp", ".h", ".hpp", ".cc")) and not f.startswith(SKIP_PREFIXES)
     ]
+    errors += check_msvc_names(sources)
     pattern = re.compile(r"\b(" + "|".join(MSVC_UNDEFINED_MATH) + r")\b")
     for rel in sources:
         text = (ROOT / rel).read_text(encoding="utf-8", errors="replace")

@@ -396,14 +396,15 @@ void Backend::end_directional_shadow_pass(const ShadowPassRestore& restore) {
 auto Backend::shadow_cascade_target(int cascade) const -> ShadowCascadeTarget {
   ShadowCascadeTarget target;
   target.cascade = cascade;
-  target.far = cascade >= m_directional_shadow_near_cascades;
-  target.resolution = target.far ? m_directional_shadow_far_resolution
-                                 : m_directional_shadow_resolution;
-  target.texture = target.far ? m_directional_shadow_far_texture.id()
-                              : m_directional_shadow_texture.id();
-  target.static_texture = target.far ? m_directional_shadow_static_far_texture.id()
-                                     : m_directional_shadow_static_texture.id();
-  target.layer = target.far ? cascade - m_directional_shadow_near_cascades : cascade;
+  target.distant = cascade >= m_directional_shadow_near_cascades;
+  target.resolution = target.distant ? m_directional_shadow_far_resolution
+                                     : m_directional_shadow_resolution;
+  target.texture = target.distant ? m_directional_shadow_far_texture.id()
+                                  : m_directional_shadow_texture.id();
+  target.static_texture = target.distant ? m_directional_shadow_static_far_texture.id()
+                                         : m_directional_shadow_static_texture.id();
+  target.layer =
+      target.distant ? cascade - m_directional_shadow_near_cascades : cascade;
   return target;
 }
 
@@ -653,7 +654,7 @@ void Backend::render_shadow_cascade(const DrawQueue& queue,
 
   m_last_playback_stats.shadow_rigged_instanced_draws +=
       m_creature_pipeline->draw_shadows(
-          m_creatures, index, light_view_projection, target.far);
+          m_creatures, index, light_view_projection, target.distant);
   for (const CreatureBatch& batch : m_creatures.casters(index)) {
     m_last_playback_stats.shadow_rigged_instanced_instances += batch.count;
   }

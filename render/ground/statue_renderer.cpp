@@ -108,10 +108,10 @@ auto StatueRenderer::plan_world_props_refresh(
 auto StatueRenderer::cast_of(const Ground::Scatter::ScatterRequest& request) -> Cast {
   Cast cast;
   for (auto const& statue : Ground::Scatter::generate_statues(request)) {
-    auto const* const model =
-        std::find(k_statues.begin(), k_statues.end(), statue.figure);
-    cast[static_cast<std::size_t>(model - k_statues.begin())].push_back(
-        statue.instance);
+    auto const model =
+        std::distance(k_statues.begin(),
+                      std::find(k_statues.begin(), k_statues.end(), statue.figure));
+    cast[static_cast<std::size_t>(model)].push_back(statue.instance);
   }
   return cast;
 }
