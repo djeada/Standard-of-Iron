@@ -134,16 +134,16 @@ TEST_F(CommanderSharedTraversalTest, AnOpenGatePassageIsOpenToTheCommanderBody) 
       0.0F)
       << "the gate's body was a box in the middle of its own passage, so a "
          "commander walking straight through his open gate stopped dead in it";
+  constexpr auto const& k_gate = Game::Systems::WallWalk::k_gatehouse;
   EXPECT_LE(
-      Game::Systems::Walkability::penetration(QVector3D(3.7F, 0.0F, 0.0F), profile),
+      Game::Systems::Walkability::penetration(
+          QVector3D(k_gate.passage_half - profile.radius - 0.01F, 0.0F, 0.0F), profile),
       0.0F)
       << "the drawn opening is wider than the lane the army keeps to, and the "
          "commander was stopped by nothing at its edge";
-  EXPECT_GT(
-      Game::Systems::Walkability::penetration(
-          QVector3D(Game::Systems::WallWalk::k_timber_gate.tower_offset, 0.0F, 0.0F),
-          profile),
-      0.0F)
+  EXPECT_GT(Game::Systems::Walkability::penetration(
+                QVector3D(k_gate.tower_offset(), 0.0F, 0.0F), profile),
+            0.0F)
       << "the gate towers are still solid";
 }
 

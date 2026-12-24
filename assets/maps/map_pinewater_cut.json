@@ -70,7 +70,7 @@
     {"id": "p1_barracks", "type": "barracks", "x": 14.0, "z": 48.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "max_population": 80, "description": "The timber detail's camp."}
   ],
   "firecamps": [
-    {"id": "camp_fire", "x": 19.64, "z": 51.17, "intensity": 1.0, "radius": 3.2}
+    {"id": "camp_fire", "x": 17.9, "z": 54.2, "intensity": 1.0, "radius": 3.2}
   ],
   "world_props": [
     {"id": "camp_tent_a", "type": "tent", "x": 6.34, "z": 43.71, "rotation": 30.0},

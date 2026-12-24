@@ -13,6 +13,9 @@ struct CombatQueryContext;
 [[nodiscard]] auto apply_elephant_stomp_impact(Engine::Core::World* world,
                                                Engine::Core::Entity* elephant) -> bool;
 
+// It has stamped for its rider: on the men before it, or on the bare ground.
+void land_ridden_stomp(Engine::Core::World& world, Engine::Core::Entity& elephant);
+
 void expire_knockback_cooldowns(
     Engine::Core::ElephantKnockbackCooldownComponent& cooldowns, float delta_time);
 

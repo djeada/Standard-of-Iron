@@ -5,7 +5,6 @@
 #include <cstddef>
 
 #include "body_profile.h"
-#include "map/terrain_service.h"
 #include "systems/navigation/walkability.h"
 
 namespace Game::Systems::MovementTargeting {
@@ -90,121 +89,6 @@ auto resolve_walkable_target_toward(const QVector3D& target,
     return travelled <= nearest_gap + k_side_slack ? probe : nearest;
   }
   return nearest;
-}
-
-auto segment_traverses_navigation_portal(const QVector3D& from,
-                                         const QVector3D& to) -> bool {
-  auto& terrain = Game::Map::TerrainService::instance();
-  auto const* height_map = terrain.get_height_map();
-  if (height_map == nullptr || !height_map->may_have_navigation_portals()) {
-    return false;
-  }
-
-  QVector3D const delta = to - from;
-  float const length = std::hypot(delta.x(), delta.z());
-  float const sample_step = std::max(height_map->get_tile_size() * 0.5F, 0.25F);
-  int const sample_count =
-      std::max(1, static_cast<int>(std::ceil(length / sample_step)));
-  for (int sample = 0; sample <= sample_count; ++sample) {
-    float const t = static_cast<float>(sample) / static_cast<float>(sample_count);
-    QVector3D const point = from + delta * t;
-    Point const cell = NavGrid::world_to_grid(point.x(), point.z());
-    if (terrain.is_on_bridge(point.x(), point.z()) ||
-        terrain.is_hill_entrance(cell.x, cell.y)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-auto align_portal_waypoint(const QVector3D& waypoint,
-                           bool final_waypoint,
-                           const std::optional<QVector3D>& previous) -> QVector3D {
-  if (final_waypoint) {
-    return waypoint;
-  }
-
-  const auto* pathfinder = NavGrid::get_pathfinder();
-  auto usable = [pathfinder, &previous](const QVector3D& candidate) {
-    if (pathfinder == nullptr) {
-      return true;
-    }
-    Point const cell = NavGrid::world_to_grid(candidate.x(), candidate.z());
-    if (!pathfinder->is_walkable(cell.x, cell.y)) {
-      return false;
-    }
-
-    return !previous.has_value() ||
-           pathfinder->is_world_segment_walkable(
-               *previous, candidate, Pathfinding::Passability::Light, 0.0F);
-  };
-
-  auto& terrain = Game::Map::TerrainService::instance();
-  if (auto const aligned =
-          terrain.get_bridge_traversal_position(waypoint.x(), waypoint.z())) {
-    QVector3D const candidate(aligned->x(), waypoint.y(), aligned->z());
-    if (usable(candidate)) {
-      return candidate;
-    }
-  }
-  if (auto const aligned =
-          terrain.get_hill_entrance_traversal_position(waypoint.x(), waypoint.z())) {
-    QVector3D const candidate(aligned->x(), waypoint.y(), aligned->z());
-    if (usable(candidate)) {
-      return candidate;
-    }
-  }
-  return waypoint;
-}
-
-[[nodiscard]] auto
-path_legs_are_walkable(Pathfinding& pathfinder,
-                       const Engine::Core::TransformComponent& transform,
-                       Pathfinding::Passability passability,
-                       const std::vector<std::pair<float, float>>& path) -> bool {
-  QVector3D previous(transform.position.x, 0.0F, transform.position.z);
-  for (auto const& waypoint : path) {
-    QVector3D const point(waypoint.first, 0.0F, waypoint.second);
-    if (!pathfinder.is_world_segment_walkable(previous, point, passability, 0.0F)) {
-      return false;
-    }
-    previous = point;
-  }
-  return true;
-}
-
-void pull_path_taut(Pathfinding& pathfinder,
-                    const Engine::Core::TransformComponent& transform,
-                    Pathfinding::Passability passability,
-                    float clearance_radius,
-                    std::vector<std::pair<float, float>>& path) {
-  if (path.size() < 3U) {
-    return;
-  }
-  auto shortcut_allowed = [&](const QVector3D& from, const QVector3D& to) -> bool {
-    return pathfinder.is_world_segment_walkable(
-               from, to, passability, clearance_radius) &&
-           !segment_traverses_navigation_portal(from, to);
-  };
-
-  // Every chosen waypoint is at or ahead of the write cursor.
-  std::size_t written = 0U;
-  QVector3D anchor(transform.position.x, 0.0F, transform.position.z);
-  std::size_t index = 0;
-  while (index < path.size()) {
-    std::size_t reach = index;
-    while (reach + 1U < path.size()) {
-      QVector3D const candidate(path[reach + 1U].first, 0.0F, path[reach + 1U].second);
-      if (!shortcut_allowed(anchor, candidate)) {
-        break;
-      }
-      ++reach;
-    }
-    path[written++] = path[reach];
-    anchor = QVector3D(path[reach].first, 0.0F, path[reach].second);
-    index = reach + 1U;
-  }
-  path.resize(written);
 }
 
 } // namespace Game::Systems::MovementTargeting

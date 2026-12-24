@@ -76,10 +76,10 @@ public:
     }
     m_last_frame = now;
 
-    // A hidden portrait costs nothing: no scene, no draw, no next frame.
+    // A hidden portrait costs nothing: no scene, no draw, no next frame. The last
+    // picture of him stays while the panel fades out.
     if (!m_speaking) {
       m_stage.rest();
-      report_live(false);
       return;
     }
 

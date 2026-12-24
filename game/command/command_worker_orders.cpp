@@ -125,11 +125,7 @@ void apply_start_food_harvest(World& world, int owner_id, const StartHarvest& or
         id,
         worker_position_or(*entity, QVector3D(target->x, 0.0F, target->z)),
         *target);
-    Game::Systems::assign_food_task(
-        *builder,
-        entity->get_component<Engine::Core::MovementComponent>(),
-        *target,
-        work_position);
+    Game::Systems::assign_food_task(*builder, *target, work_position);
     assigned = true;
   }
 }
@@ -266,9 +262,6 @@ void apply_start_construction(World& world,
     builder->resume_gather_anchor_z = resume.resume_gather_anchor_z;
     builder->resume_auto_gather = resume.resume_auto_gather;
     builder->resume_auto_gather_priority = resume.resume_auto_gather_priority;
-    if (auto* movement = entity->get_component<Engine::Core::MovementComponent>()) {
-      movement->set_rest_position(order.site.x(), order.site.z());
-    }
     assigned_any = true;
   }
   if (assigned_any) {
@@ -325,9 +318,6 @@ void apply_start_harvest(World& world, int owner_id, const StartHarvest& order) 
     builder->task_target_x = order.site.x();
     builder->task_target_z = order.site.z();
     builder->task_target_reserved = true;
-    if (auto* movement = entity->get_component<Engine::Core::MovementComponent>()) {
-      movement->set_rest_position(work_position.x(), work_position.z());
-    }
     assigned = true;
   }
   if (!assigned) {

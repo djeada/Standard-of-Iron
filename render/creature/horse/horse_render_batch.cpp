@@ -58,12 +58,22 @@ void add_quadruped(CreatureRenderBatch& batch,
 }
 
 void add_quadruped(CreatureRenderBatch& batch, const PreparedHorseBodyState& state) {
+  std::size_t const before = batch.requests().size();
   add_quadruped(batch,
                 state.graph,
                 state.variant,
                 state.animation_state,
                 state.phase,
                 state.clip_variant);
+  if (state.outgoing_weight <= 0.0F || batch.requests().size() == before) {
+    return;
+  }
+  auto& req = batch.mutable_requests().back();
+  req.full_body_blend.archetype = req.archetype;
+  req.full_body_blend.state = state.outgoing_state;
+  req.full_body_blend.phase = state.outgoing_phase;
+  req.full_body_blend.weight = std::clamp(state.outgoing_weight, 0.0F, 1.0F);
+  req.full_body_blend.mode = Render::Creature::PlaybackLayerMode::FullBodyBlend;
 }
 
 } // namespace Render::Creature::Pipeline

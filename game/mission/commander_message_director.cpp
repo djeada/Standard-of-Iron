@@ -8,7 +8,6 @@
 #include <limits>
 #include <map>
 #include <optional>
-#include <set>
 #include <utility>
 
 #include "game/accessibility/commander_chatter_settings.h"
@@ -584,19 +583,18 @@ void CommanderMessageDirector::queue_fact(const CommanderMessageFact& fact) {
         index);
   }
 
-  std::set<QString> mission_speakers;
-  for (const std::size_t index : mission_hits) {
-    mission_speakers.insert(m_rules[index].cue.speaker_id);
-    queue_rule(index);
+  // The mission's own words are enough for a beat: no commander adds stock phrases.
+  if (!mission_hits.empty()) {
+    for (const std::size_t index : mission_hits) {
+      queue_rule(index);
+    }
+    return;
   }
 
   std::vector<std::size_t> generic_choices;
   for (const auto& [speaker_owner, groups] : generic_by_speaker_group) {
     std::optional<std::size_t> best;
     for (const auto& [group, variants] : groups) {
-      if (mission_speakers.contains(m_rules[variants.front()].cue.speaker_id)) {
-        continue;
-      }
       const auto choice = pick_variant(variants);
       if (!choice.has_value() || !rule_is_available(*choice)) {
         continue;

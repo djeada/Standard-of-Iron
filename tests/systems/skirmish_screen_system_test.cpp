@@ -10,6 +10,7 @@
 #include "systems/navigation/nav_grid.h"
 #include "systems/owner_registry.h"
 #include "systems/skirmish_screen_system.h"
+#include "tests/support/movement_test_access.h"
 #include "units/spawn_type.h"
 
 using namespace Engine::Core;
@@ -62,8 +63,8 @@ TEST_F(SkirmishScreenSystemTest, WithdrawsBehindTheNearestFriendlyLine) {
 
   auto const* movement = velites->get_component<MovementComponent>();
   ASSERT_TRUE(movement->get_has_target());
-  EXPECT_NEAR(movement->get_requested_goal_x(), 20.0F, 0.01F);
-  EXPECT_NEAR(movement->get_requested_goal_z(),
+  EXPECT_NEAR(movement->get_destination().x, 20.0F, 0.01F);
+  EXPECT_NEAR(movement->get_destination().z,
               18.0F - SkirmishScreenSystem::k_behind_line_distance,
               0.01F);
 }
@@ -76,7 +77,7 @@ TEST_F(SkirmishScreenSystemTest, FallsBackAwayFromTheThreatWithNoLineNearby) {
 
   auto const* movement = slingers->get_component<MovementComponent>();
   ASSERT_TRUE(movement->get_has_target());
-  EXPECT_NEAR(movement->get_requested_goal_z(),
+  EXPECT_NEAR(movement->get_destination().z,
               23.0F - SkirmishScreenSystem::k_firing_distance,
               0.01F);
 }
@@ -101,7 +102,7 @@ TEST_F(SkirmishScreenSystemTest, FallsBehindTheLineBeforeChargingFrontRanksMeet)
 
   auto const* movement = slingers->get_component<MovementComponent>();
   ASSERT_TRUE(movement->get_has_target());
-  EXPECT_NEAR(movement->get_requested_goal_z(),
+  EXPECT_NEAR(movement->get_destination().z,
               18.0F - SkirmishScreenSystem::k_behind_line_distance,
               0.01F);
 }
@@ -157,7 +158,7 @@ TEST_F(SkirmishScreenSystemTest, StandsAgainstMissileTroopsAndDistantFoot) {
 TEST_F(SkirmishScreenSystemTest, LeavesOrderedAndOtherTroopsAlone) {
   auto* line = spawn(SpawnType::Archer, 1, 24.0F, 20.0F, false);
   auto* velites = spawn(SpawnType::Velites, 1, 20.0F, 20.0F, false);
-  velites->get_component<MovementComponent>()->engage_manual_move(30.0F, 30.0F);
+  MovementTestAccess::walk_to(*velites, 30.0F, 30.0F);
   spawn(SpawnType::Spearman, 2, 22.0F, 22.0F, true);
 
   system->update(world.get(), 0.1F);

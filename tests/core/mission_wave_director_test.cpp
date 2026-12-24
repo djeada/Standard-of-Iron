@@ -269,12 +269,13 @@ TEST(MissionWaveDirectorTest, ClearingAPhasePaysItsRewardExactlyOnce) {
   director.set_elapsed(5.0F);
   const auto paid = director.advance();
   EXPECT_EQ(paid.reward.get(Game::Systems::ResourceType::Gold), 200);
-  EXPECT_TRUE(paid.all_cleared);
+  EXPECT_EQ(paid.announcements.size(), 1) << "the last wave is announced once";
+  EXPECT_EQ(director.status()["state"].toString(), QStringLiteral("complete"));
 
   director.set_elapsed(6.0F);
   const auto again = director.advance();
   EXPECT_EQ(again.reward.get(Game::Systems::ResourceType::Gold), 0);
-  EXPECT_FALSE(again.all_cleared);
+  EXPECT_TRUE(again.announcements.isEmpty());
 }
 
 TEST(MissionWaveDirectorTest, PhaseCountsSpanEveryAiInThePhase) {
@@ -364,7 +365,8 @@ TEST(MissionWaveDirectorTest, AHeadlessNationSendsNoMoreColumns) {
   director.set_elapsed(60.0F);
   const auto effects = director.advance();
   EXPECT_TRUE(effects.waves_to_spawn.empty());
-  EXPECT_TRUE(effects.all_cleared);
+  EXPECT_EQ(effects.announcements.size(), 1)
+      << "columns that never marched are not reported broken one by one";
   EXPECT_EQ(director.cleared_wave_count(), 2);
 
   const QJsonObject saved = director.serialize();
@@ -485,54 +487,30 @@ TEST(MissionWaveBuild, AuthoredPhasesGroupWavesAcrossAis) {
   EXPECT_EQ(waves[2].owner_id, 3);
 }
 
-TEST(MissionWaveBuild, DifficultyAndEscalationScaleWaveSize) {
-  Game::Mission::WaveComposition composition;
-  composition.type = QStringLiteral("spearman");
-  composition.count = 10;
-
-  auto build = [&composition](const QString& mission_difficulty,
-                              const QString& ai_difficulty,
-                              float escalation) {
+TEST(MissionWaveBuild, OnlyTheDifficultyThePlayerChoseScalesAWave) {
+  const auto warriors = [](const char* chosen, const char* authored) {
     Game::Mission::MissionDefinition mission;
-    Game::Mission::AISetup ai;
+    auto& ai = mission.ai_setups.emplace_back();
     ai.id = QStringLiteral("roman");
     ai.nation = QStringLiteral("roman_republic");
-    ai.difficulty = ai_difficulty;
-    ai.wave_escalation = escalation;
-    for (int i = 0; i < 2; ++i) {
-      Game::Mission::Wave wave;
-      wave.timing = 60.0F * static_cast<float>(i + 1);
-      wave.composition.push_back(composition);
-      ai.waves.push_back(wave);
-    }
-    mission.ai_setups.push_back(ai);
+    ai.difficulty = QString::fromLatin1(authored);
+    auto& role = ai.waves.emplace_back().composition.emplace_back();
+    role.type = QStringLiteral("spearman");
+    role.count = 10;
 
-    Game::Systems::LevelSnapshot level;
-    return Game::Mission::build_pending_mission_waves(
+    const Game::Systems::LevelSnapshot level;
+    const auto waves = Game::Mission::build_pending_mission_waves(
         {.mission = mission,
-         .mission_difficulty = mission_difficulty,
+         .mission_difficulty = QString::fromLatin1(chosen),
          .level = level,
          .nations = Game::Session::SessionContext::active().nations()});
+    return Game::Mission::wave_unit_total(waves.front());
   };
 
-  const auto baseline = build(QStringLiteral("normal"), QStringLiteral("normal"), 0.0F);
-  ASSERT_EQ(baseline.size(), 2U);
-  EXPECT_EQ(Game::Mission::wave_unit_total(baseline[0]), 10);
-  EXPECT_EQ(Game::Mission::wave_unit_total(baseline[1]), 10);
-
-  const auto harder = build(QStringLiteral("normal"), QStringLiteral("hard"), 0.0F);
-  EXPECT_GT(Game::Mission::wave_unit_total(harder[0]),
-            Game::Mission::wave_unit_total(baseline[0]));
-
-  const auto easier = build(QStringLiteral("easy"), QStringLiteral("normal"), 0.0F);
-  EXPECT_LT(Game::Mission::wave_unit_total(easier[0]),
-            Game::Mission::wave_unit_total(baseline[0]));
-
-  const auto escalating =
-      build(QStringLiteral("normal"), QStringLiteral("normal"), 0.5F);
-  EXPECT_EQ(Game::Mission::wave_unit_total(escalating[0]), 10);
-  EXPECT_GT(Game::Mission::wave_unit_total(escalating[1]),
-            Game::Mission::wave_unit_total(escalating[0]));
+  EXPECT_EQ(warriors("normal", "normal"), 10);
+  EXPECT_EQ(warriors("normal", "very_hard"), 10);
+  EXPECT_LT(warriors("easy", "normal"), 10);
+  EXPECT_GT(warriors("hard", "normal"), 10);
 }
 
 TEST(MissionWaveBuild, ArchetypesExpandOnTopOfTheAuthoredComposition) {

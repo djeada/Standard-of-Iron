@@ -5,6 +5,7 @@
 #include "../../core/ownership_constants.h"
 #include "../../units/troop_config.h"
 #include "../nation_registry.h"
+#include "ai_base_manager.h"
 #include "ai_stall_recovery.h"
 #include "ai_utils.h"
 
@@ -13,7 +14,6 @@ namespace Game::Systems::AI {
 namespace {
 
 constexpr float k_attack_record_timeout = 10.0F;
-constexpr float k_base_defend_radius = 30.0F;
 
 void tally_building_type(const EntitySnapshot& entity, AIContext& ctx) {
   switch (entity.spawn_type) {
@@ -285,9 +285,7 @@ void count_nearby_threats(const AISnapshot& snapshot, AIContext& ctx) {
     return;
   }
 
-  const float defend_radius =
-      k_base_defend_radius +
-      10.0F * std::min(2.0F, ctx.strategy_config.defense_modifier);
+  const float defend_radius = AIBaseManager::defend_radius(ctx);
   const float defend_radius_sq = defend_radius * defend_radius;
 
   for (const auto& enemy : snapshot.visible_enemies) {

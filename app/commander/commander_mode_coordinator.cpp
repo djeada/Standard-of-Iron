@@ -321,6 +321,8 @@ auto CommanderModeCoordinator::rally_where_the_commander_stands(
   auto const* transform = context.world->try_get<Engine::Core::TransformComponent>(id);
   if (unit == nullptr || commander_data == nullptr || transform == nullptr ||
       commander_data->flag_rally_in_progress ||
+      (commander_data->fpv_controlled &&
+       !Game::Commander::stands_on_the_ground(*context.world, id)) ||
       unit->owner_id != context.local_owner_id || unit->health <= 0) {
     return effects;
   }

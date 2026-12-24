@@ -140,6 +140,7 @@ add_executable(
     render/humanoid/humanoid_spec_test.cpp
     render/horse/mounted_seat_frame_test.cpp
     render/horse/mounted_rider_seat_test.cpp
+    render/rider_seats_test.cpp
     render/horse/horse_spec_test.cpp
     render/horse/horse_anatomy_test.cpp
     render/elephant/elephant_spec_test.cpp
@@ -170,7 +171,6 @@ add_executable(
     render/creature/death_collapse_test.cpp
     render/creature/horse_prepare_test.cpp
     render/creature/elephant_prepare_test.cpp
-    render/creature/quadruped_clip_set_test.cpp
     render/creature/quadruped_mesh_graph_test.cpp
     render/creature/mounted_prepare_test.cpp
     render/creature/creature_render_graph_test.cpp

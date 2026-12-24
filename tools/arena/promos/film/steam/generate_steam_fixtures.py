@@ -65,7 +65,6 @@ def base_map(name: str, size: int = 96) -> dict:
     data["grid"] = {"width": size, "height": size, "tile_size": 1.0}
     data["name"] = name
     data["description"] = "Steam store screenshot fixture."
-    data["skirmish_hidden"] = True
     data["max_troops_per_player"] = 20000
     data["spawns"] = []
     data["structures"] = []
@@ -748,7 +747,6 @@ def oasis() -> None:
         "name": "Steam: the oasis",
         "description": "Steam store screenshot fixture: a desert town around an oasis.",
         "theme": "Water, palms and a town that grows around them.",
-        "skirmish_hidden": True,
         "coord_system": "grid",
         "grid": {"width": size, "height": size, "tile_size": 1.0},
         "max_troops_per_player": 900,
@@ -915,7 +913,6 @@ def construction() -> None:
 
     data["name"] = "Steam: the construction boom"
     data["description"] = "Steam store screenshot fixture: a new quarter rising."
-    data["skirmish_hidden"] = True
     data["structures"] = [s for s in data["structures"] if not cleared(s)]
     data["world_props"] = [p for p in data["world_props"] if not cleared(p)]
     data["firecamps"] = [f for f in data["firecamps"] if not cleared(f)]

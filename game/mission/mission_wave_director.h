@@ -36,7 +36,6 @@ public:
     std::vector<std::size_t> waves_to_spawn;
     Game::Systems::ResourceAmounts reward;
     bool status_changed = false;
-    bool all_cleared = false;
   };
 
   void bind(std::vector<PendingMissionWave>* waves, Engine::Core::World* world);
@@ -67,12 +66,11 @@ private:
   [[nodiscard]] auto ready_time_for(std::size_t index) const -> float;
   void refresh_ready_times();
   void stand_down_leaderless_waves();
+  void settle_cleared_phases(Effects& effects);
 
   std::vector<PendingMissionWave>* m_waves = nullptr;
   Engine::Core::World* m_world = nullptr;
   float m_elapsed = 0.0F;
-  int m_announced_cleared_phases = 0;
-  bool m_announced_all_cleared = false;
   std::set<int> m_settled_phases;
   std::set<int> m_commanded_owners;
   QVariantMap m_last_status;

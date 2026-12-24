@@ -12,8 +12,11 @@
 #include <set>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
+
+#include "game/core/wall_walk_geometry.h"
+#include "game/util/box_field.h"
+#include "game/util/turned_box.h"
 
 class QJsonObject;
 
@@ -67,6 +70,14 @@ struct BuildingPlan {
   float half_z{0.0F};
 };
 
+// What a building hangs out over the street: an awning, a balcony, a barred bay. A
+// man passes below it, stands on it, or goes round it.
+struct BuildingHanging {
+  BuildingPlan plan{};
+  float bottom{0.0F};
+  float top{0.0F};
+};
+
 // Height above the foundation and pitch in the building's own frame.
 // A zero eave leaves the body solid at every height.
 struct BuildingRoof {
@@ -98,6 +109,11 @@ struct BuildingRoof {
   // A temple's porch: the walk is at the low end of the body's x, before
   // its doors, instead of along the front of the run.
   bool porch{false};
+
+  // Empty ones come last.
+  std::array<BuildingHanging, 3> hangings{};
+  // A battered building is drawn without them, until it is repaired.
+  bool battered{false};
 };
 
 struct BuildingFootprint {
@@ -116,6 +132,8 @@ struct BuildingFootprint {
   bool wall_gate{false};
 
   bool wall_tower{false};
+  // How a piece of wall goes on, and what leads along it and up to its walk.
+  WallWalk::WallPiece wall;
   BuildingRoof roof;
 
   float body_center_x{0.0F};
@@ -155,51 +173,8 @@ struct BuildingFootprint {
       , body_half_z(d * 0.5F) {}
 };
 
-// A building's solid body: a box turned about its centre.
-struct BuildingBodyBox {
-  float center_x{0.0F};
-  float center_z{0.0F};
-  float half_x{0.0F};
-  float half_z{0.0F};
-  float cosine{1.0F};
-  float sine{0.0F};
-
-  // Half extents of the axis-aligned box around the turned one.
-  [[nodiscard]] auto bounds_half_x() const noexcept -> float {
-    return (std::abs(cosine) * half_x) + (std::abs(sine) * half_z);
-  }
-  [[nodiscard]] auto bounds_half_z() const noexcept -> float {
-    return (std::abs(sine) * half_x) + (std::abs(cosine) * half_z);
-  }
-
-  struct Planar {
-    float x{0.0F};
-    float z{0.0F};
-  };
-
-  // A world direction or offset seen along the body's own axes, and back.
-  [[nodiscard]] auto into_body(float dx, float dz) const noexcept -> Planar {
-    return {.x = (dx * cosine) - (dz * sine), .z = (dx * sine) + (dz * cosine)};
-  }
-  [[nodiscard]] auto out_of_body(float local_x,
-                                 float local_z) const noexcept -> Planar {
-    return {.x = (local_x * cosine) + (local_z * sine),
-            .z = (local_z * cosine) - (local_x * sine)};
-  }
-
-  // How far a circle of `radius` at (x, z) reaches into the body; 0 or less
-  // when it stands clear.
-  [[nodiscard]] auto
-  overlap_depth(float x, float z, float radius) const noexcept -> float {
-    Planar const local = into_body(x - center_x, z - center_z);
-    float const out_x = local.x - std::clamp(local.x, -half_x, half_x);
-    float const out_z = local.z - std::clamp(local.z, -half_z, half_z);
-    return radius - std::sqrt((out_x * out_x) + (out_z * out_z));
-  }
-};
-
 [[nodiscard]] inline auto
-body_box_of(const BuildingFootprint& building) noexcept -> BuildingBodyBox {
+body_box_of(const BuildingFootprint& building) noexcept -> TurnedBox {
   return {.center_x = building.body_center_x,
           .center_z = building.body_center_z,
           .half_x = building.body_half_x,
@@ -208,31 +183,55 @@ body_box_of(const BuildingFootprint& building) noexcept -> BuildingBodyBox {
           .sine = building.body_sine};
 }
 
-// Where the walls stand. A house keeps a strip of its lot for the plinth, the steps
-// and the jars before them.
-[[nodiscard]] inline auto
-walls_of(const BuildingFootprint& building) noexcept -> BuildingBodyBox {
+// A part of the building, turned with it.
+[[nodiscard]] inline auto box_on(const BuildingFootprint& building,
+                                 const BuildingPlan& plan) noexcept -> TurnedBox {
   auto box = body_box_of(building);
-  auto const& walls = building.roof.walls;
-  if (walls.half_x > 0.0F) {
-    auto const middle = box.out_of_body(walls.x, walls.z);
-    box.center_x = building.center_x + middle.x;
-    box.center_z = building.center_z + middle.z;
-    box.half_x = walls.half_x;
-    box.half_z = walls.half_z;
-  }
+  auto const middle = box.out_of_body(plan.x, plan.z);
+  box.center_x = building.center_x + middle.x;
+  box.center_z = building.center_z + middle.z;
+  box.half_x = plan.half_x;
+  box.half_z = plan.half_z;
   return box;
 }
 
-struct GateTowerBody {
-  float center_x{0.0F};
-  float center_z{0.0F};
-  float half_x{0.0F};
-  float half_z{0.0F};
-};
+// Where the walls stand. A house keeps a strip of its lot for the plinth, the steps
+// and the jars before them.
+[[nodiscard]] inline auto
+walls_of(const BuildingFootprint& building) noexcept -> TurnedBox {
+  auto const& walls = building.roof.walls;
+  return walls.half_x > 0.0F ? box_on(building, walls) : body_box_of(building);
+}
 
-[[nodiscard]] auto
-gate_tower_bodies(const BuildingFootprint& gate) -> std::array<GateTowerBody, 2>;
+// The lot of a building, square to the grid.
+[[nodiscard]] inline auto
+lot_of(const BuildingFootprint& building) noexcept -> TurnedBox {
+  return {.center_x = building.center_x,
+          .center_z = building.center_z,
+          .half_x = building.width * 0.5F,
+          .half_z = building.depth * 0.5F};
+}
+
+// All the ground it takes up, square to the grid: its lot with `margin` round it, and
+// its walls where they stand out beyond that.
+[[nodiscard]] inline auto ground_of(const BuildingFootprint& building,
+                                    float margin) noexcept -> TurnedBox {
+  auto const lot = lot_of(building);
+  float const body_x = building.body_width * 0.5F;
+  float const body_z = building.body_depth * 0.5F;
+  float const min_x =
+      std::min(lot.center_x - lot.half_x - margin, building.body_center_x - body_x);
+  float const max_x =
+      std::max(lot.center_x + lot.half_x + margin, building.body_center_x + body_x);
+  float const min_z =
+      std::min(lot.center_z - lot.half_z - margin, building.body_center_z - body_z);
+  float const max_z =
+      std::max(lot.center_z + lot.half_z + margin, building.body_center_z + body_z);
+  return {.center_x = (min_x + max_x) * 0.5F,
+          .center_z = (min_z + max_z) * 0.5F,
+          .half_x = (max_x - min_x) * 0.5F,
+          .half_z = (max_z - min_z) * 0.5F};
+}
 
 struct NavigationPassage {
   float center_x{0.0F};
@@ -242,79 +241,15 @@ struct NavigationPassage {
   Engine::Core::EntityID source_entity_id{0};
 };
 
-// Footprints binned by the cells their rectangles cover. A city holds
-// thousands of footprints and the ground scatter asks about hundreds of
-// thousands of spots, so a spot is tested against the few footprints that
-// stand near it instead of against the whole town.
-class FootprintGrid {
-public:
-  static constexpr float k_cell_size = 8.0F;
-  static constexpr std::uint32_t k_obstacle_ref = 1U << 31U;
-
-  void build(const std::vector<BuildingFootprint>& buildings,
-             const std::vector<BuildingFootprint>& obstacles);
-
-  // True when the grid was built from lists of exactly these sizes; a
-  // snapshot whose lists were edited afterwards falls back to the full scan.
-  [[nodiscard]] auto covers(std::size_t building_count,
-                            std::size_t obstacle_count) const noexcept -> bool {
-    return m_built && building_count == m_building_count &&
-           obstacle_count == m_obstacle_count;
-  }
-
-  // Calls fn(ref) for every footprint whose rectangle may lie within reach of
-  // the spot, until one call returns true. A ref with k_obstacle_ref set
-  // indexes the obstacle list, any other the building list.
-  template <typename Fn>
-  [[nodiscard]] auto any_near(float x, float z, float reach, Fn&& fn) const -> bool {
-    if (m_cols <= 0 || m_rows <= 0) {
-      return false;
-    }
-    int const min_col = std::max(cell_of(x - reach, m_origin_x), 0);
-    int const max_col = std::min(cell_of(x + reach, m_origin_x), m_cols - 1);
-    int const min_row = std::max(cell_of(z - reach, m_origin_z), 0);
-    int const max_row = std::min(cell_of(z + reach, m_origin_z), m_rows - 1);
-    for (int row = min_row; row <= max_row; ++row) {
-      for (int col = min_col; col <= max_col; ++col) {
-        auto const cell =
-            static_cast<std::size_t>(row) * static_cast<std::size_t>(m_cols) +
-            static_cast<std::size_t>(col);
-        for (std::uint32_t at = m_cell_start[cell]; at < m_cell_start[cell + 1]; ++at) {
-          if (fn(m_refs[at])) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
-  }
-
-private:
-  [[nodiscard]] static auto cell_of(float coordinate, float origin) -> int {
-    return static_cast<int>(std::floor((coordinate - origin) / k_cell_size));
-  }
-
-  float m_origin_x{0.0F};
-  float m_origin_z{0.0F};
-  int m_cols{0};
-  int m_rows{0};
-  std::vector<std::uint32_t> m_cell_start;
-  std::vector<std::uint32_t> m_refs;
-  std::size_t m_building_count{0};
-  std::size_t m_obstacle_count{0};
-  bool m_built{false};
-};
-
+// What was built when it was taken, for whoever works beside the simulation.
 struct BuildingFootprintSnapshot {
   std::vector<BuildingFootprint> buildings;
-  std::vector<BuildingFootprint> obstacles;
-  FootprintGrid grid;
+  // Their lots and those of the authored obstacles.
+  BoxField lots;
 
-  // Bins the lists as they stand now. Queries are correct without it, only
-  // slower: they scan every footprint.
-  void build_grid() { grid.build(buildings, obstacles); }
-
-  [[nodiscard]] auto is_point_in_building(float x, float z) const -> bool;
+  [[nodiscard]] auto is_point_in_building(float x, float z) const -> bool {
+    return is_circle_overlapping_building(x, z, 0.0F);
+  }
   [[nodiscard]] auto
   is_circle_overlapping_building(float x, float z, float radius) const -> bool;
 };
@@ -395,14 +330,13 @@ public:
                          float facing_degrees = 0.0F,
                          const Engine::Core::BuildingComponent* building = nullptr);
 
-  void register_building(Engine::Core::EntityID entity_id,
-                         const std::string& building_type,
-                         float center_x,
-                         float center_z,
-                         int owner_id,
-                         BuildingSize size);
+  // Something of this size that stands there, whatever it is.
+  void register_footprint(const BuildingFootprint& footprint);
 
-  void resize_building(Engine::Core::EntityID entity_id, BuildingSize size);
+  // A piece of wall or a gate as the wall network has shaped and turned it.
+  void shape_wall(Engine::Core::EntityID entity_id,
+                  const WallWalk::WallPiece& piece,
+                  float facing_degrees);
 
   void unregister_building(Engine::Core::EntityID entity_id);
 
@@ -418,17 +352,14 @@ public:
                            const std::string& building_type,
                            float facing_degrees);
 
+  // Whoever changes the health of a building in play says how much is left of it.
+  void show_wear(Engine::Core::EntityID entity_id, int health, int max_health);
+
   // A barracks changes what stands on its ground when the Iron Sepulcher takes
   // it or loses it; the solid body follows what is drawn.
   void set_barracks_guise(Engine::Core::EntityID entity_id,
                           bool sepulcher_shrine,
                           float facing_degrees);
-
-  void set_building_body(Engine::Core::EntityID entity_id,
-                         float min_x,
-                         float max_x,
-                         float min_z,
-                         float max_z);
 
   void update_building_position(Engine::Core::EntityID entity_id,
                                 float center_x,
@@ -447,83 +378,39 @@ public:
     return m_buildings;
   }
 
+  // Calls fn(footprint) for every building of which anything, or its margin, reaches
+  // into the rectangle.
   template <typename Fn>
   void for_each_building_in_region(
       float min_x, float max_x, float min_z, float max_z, Fn&& fn) const {
-    float const expansion = m_max_half_extent + s_grid_padding;
-    int const min_bucket_x = bucket_coord(min_x - expansion);
-    int const max_bucket_x = bucket_coord(max_x + expansion);
-    int const min_bucket_z = bucket_coord(min_z - expansion);
-    int const max_bucket_z = bucket_coord(max_z + expansion);
-    for (int bucket_x = min_bucket_x; bucket_x <= max_bucket_x; ++bucket_x) {
-      for (int bucket_z = min_bucket_z; bucket_z <= max_bucket_z; ++bucket_z) {
-        auto const bucket = m_spatial_buckets.find(bucket_key(bucket_x, bucket_z));
-        if (bucket == m_spatial_buckets.end()) {
-          continue;
-        }
-        for (Engine::Core::EntityID const id : bucket->second) {
-          auto const index = m_entity_to_index.find(id);
-          if (index == m_entity_to_index.end()) {
-            continue;
+    grounds().for_each_within(
+        {.x = (min_x + max_x) * 0.5F, .z = (min_z + max_z) * 0.5F},
+        (max_x - min_x) * 0.5F,
+        (max_z - min_z) * 0.5F,
+        [&](std::size_t index) {
+          if (index < m_buildings.size()) {
+            fn(m_buildings[index]);
           }
-          BuildingFootprint const& footprint = m_buildings[index->second];
-          float const half_width = footprint.width * 0.5F + footprint.grid_padding;
-          float const half_depth = footprint.depth * 0.5F + footprint.grid_padding;
-          if (footprint.center_x + half_width < min_x ||
-              footprint.center_x - half_width > max_x ||
-              footprint.center_z + half_depth < min_z ||
-              footprint.center_z - half_depth > max_z) {
-            continue;
-          }
-          fn(footprint);
-        }
-      }
-    }
+        });
   }
 
+  // The same for all that lies so close to a place, authored obstacles included.
+  template <typename Fn>
+  void for_each_footprint_near(float x, float z, float reach, Fn&& fn) const {
+    grounds().for_each_within({.x = x, .z = z}, reach, reach, [&](std::size_t index) {
+      fn(index < m_buildings.size() ? m_buildings[index]
+                                    : m_authored_obstacles[index - m_buildings.size()]);
+    });
+  }
+
+  // And for what stands in the way there.
   template <typename Fn>
   void for_each_blocker_near(float x, float z, float reach, Fn&& fn) const {
-    ensure_blocker_index();
-    int const min_x = blocker_cell(x - reach);
-    int const max_x = blocker_cell(x + reach);
-    int const min_z = blocker_cell(z - reach);
-    int const max_z = blocker_cell(z + reach);
-    for (int cell_z = min_z; cell_z <= max_z; ++cell_z) {
-      for (int cell_x = min_x; cell_x <= max_x; ++cell_x) {
-        auto const bucket = m_blocker_cells.find(bucket_key(cell_x, cell_z));
-        if (bucket == m_blocker_cells.end()) {
-          continue;
-        }
-        for (std::uint32_t const ref : bucket->second) {
-          fn((ref & k_authored_ref) != 0U ? m_authored_obstacles[ref & ~k_authored_ref]
-                                          : m_buildings[ref]);
-        }
+    for_each_footprint_near(x, z, reach, [&fn](const BuildingFootprint& footprint) {
+      if (footprint.blocks_navigation) {
+        fn(footprint);
       }
-    }
-  }
-
-  template <typename Fn>
-  void for_each_building_blocker_in_region(
-      float min_x, float max_x, float min_z, float max_z, Fn&& fn) const {
-    ensure_blocker_index();
-    int const cell_min_x = blocker_cell(min_x);
-    int const cell_max_x = blocker_cell(max_x);
-    int const cell_min_z = blocker_cell(min_z);
-    int const cell_max_z = blocker_cell(max_z);
-    for (int cell_z = cell_min_z; cell_z <= cell_max_z; ++cell_z) {
-      for (int cell_x = cell_min_x; cell_x <= cell_max_x; ++cell_x) {
-        auto const bucket = m_blocker_cells.find(bucket_key(cell_x, cell_z));
-        if (bucket == m_blocker_cells.end()) {
-          continue;
-        }
-        for (std::uint32_t const ref : bucket->second) {
-          if ((ref & k_authored_ref) != 0U) {
-            continue;
-          }
-          fn(m_buildings[ref]);
-        }
-      }
-    }
+    });
   }
 
   // Moves whenever a blocking footprint is added, removed or reshaped, and is
@@ -533,25 +420,11 @@ public:
     return m_blocker_revision.load(std::memory_order_acquire);
   }
 
-  template <typename Fn>
-  static void for_each_solid_body(const BuildingFootprint& footprint, Fn&& fn) {
-    if (!footprint.blocks_navigation) {
-      return;
-    }
-    if (footprint.wall_gate) {
-      for (GateTowerBody const& tower : gate_tower_bodies(footprint)) {
-        fn(BuildingBodyBox{tower.center_x, tower.center_z, tower.half_x, tower.half_z});
-      }
-      return;
-    }
-    fn(body_box_of(footprint));
-  }
-
-  template <typename Fn>
-  void for_each_solid_body_near(float x, float z, float reach, Fn&& fn) const {
-    for_each_blocker_near(x, z, reach, [&fn](const BuildingFootprint& footprint) {
-      for_each_solid_body(footprint, fn);
-    });
+  // What stops people on foot: the bodies of houses, the towers of gates, and runs of
+  // wall, each run one box.
+  [[nodiscard]] auto solid_bodies() const -> const BoxField& {
+    refresh_fields();
+    return m_solid_bodies;
   }
 
   [[nodiscard]] auto is_point_in_building(
@@ -608,37 +481,29 @@ private:
                                          float center_z,
                                          float width,
                                          float depth);
-  static constexpr float k_spatial_bucket_size = 16.0F;
-  static auto bucket_coord(float coordinate) -> int;
-  static auto bucket_key(int bucket_x, int bucket_z) -> std::int64_t;
-  void add_to_spatial_index(const BuildingFootprint& footprint);
-  void remove_from_spatial_index(const BuildingFootprint& footprint);
-
   std::vector<BuildingFootprint> m_buildings;
-
   std::vector<BuildingFootprint> m_authored_obstacles;
   std::vector<NavigationPassage> m_navigation_passages;
   std::map<Engine::Core::EntityID, size_t> m_entity_to_index;
-  std::unordered_map<std::int64_t, std::vector<Engine::Core::EntityID>>
-      m_spatial_buckets;
-  float m_max_half_extent{0.0F};
 
-  static constexpr float k_blocker_cell_size = 8.0F;
-  static constexpr std::uint32_t k_authored_ref = 1U << 31U;
-  static auto blocker_cell(float coordinate) -> int;
-  void invalidate_blockers() {
+  // The ground of m_buildings first, then that of the authored obstacles.
+  [[nodiscard]] auto grounds() const -> const BoxField& {
+    refresh_fields();
+    return m_grounds;
+  }
+  void invalidate_fields() {
     static std::atomic<std::uint64_t> counter{0};
-    m_blocker_index_stale = true;
+    m_fields_stale = true;
     m_blocker_revision.store(counter.fetch_add(1, std::memory_order_relaxed) + 1U,
                              std::memory_order_release);
   }
-  void ensure_blocker_index() const;
+  void refresh_fields() const;
 
-  mutable std::mutex m_blocker_mutex;
-  mutable std::atomic<bool> m_blocker_index_stale{true};
+  mutable std::mutex m_fields_mutex;
+  mutable std::atomic<bool> m_fields_stale{true};
   std::atomic<std::uint64_t> m_blocker_revision{0};
-  mutable float m_blocker_padding{-1.0F};
-  mutable std::unordered_map<std::int64_t, std::vector<std::uint32_t>> m_blocker_cells;
+  mutable BoxField m_grounds;
+  mutable BoxField m_solid_bodies;
 
   static const std::map<std::string, BuildingSize, std::less<>> s_building_sizes;
 

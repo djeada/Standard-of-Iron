@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include "game/core/component_commander.h"
 #include "game/core/component_core.h"
@@ -16,6 +17,8 @@ inline constexpr float k_commander_gravity_mps2 =
 inline constexpr float k_commander_fall_gravity_mps2 = 12.0F;
 inline constexpr float k_commander_jump_speed_mps =
     4.0F * k_commander_jump_height / k_commander_jump_seconds;
+// What he steps onto without breaking stride, and tucks his feet over in a jump.
+inline constexpr float k_commander_step_height = 0.45F;
 
 namespace Game::Commander {
 
@@ -52,6 +55,11 @@ inline void begin_flight(Engine::Core::CommanderComponent& fighter,
   fighter.airborne_velocity = velocity;
 }
 
+[[nodiscard]] inline auto flight_gravity(float speed) -> float {
+  return speed < -k_commander_jump_speed_mps ? k_commander_fall_gravity_mps2
+                                             : k_commander_gravity_mps2;
+}
+
 // The motor supplies the ground beneath the feet. AI and player use
 // exactly the same ballistic arc, dive and landing, including on handoff.
 [[nodiscard]] inline auto advance_flight(Engine::Core::CommanderComponent& fighter,
@@ -64,9 +72,7 @@ inline void begin_flight(Engine::Core::CommanderComponent& fighter,
   if (fighter.dive_attack_active) {
     speed = std::min(speed, k_dive_fall_velocity);
   }
-  float const gravity = speed < -k_commander_jump_speed_mps
-                            ? k_commander_fall_gravity_mps2
-                            : k_commander_gravity_mps2;
+  float const gravity = flight_gravity(speed);
   height += speed * dt - 0.5F * gravity * dt * dt;
   speed -= gravity * dt;
   if (height <= k_contact_skin) {
@@ -82,14 +88,22 @@ inline void begin_flight(Engine::Core::CommanderComponent& fighter,
 }
 
 // The same for feet over ground at `support`, both in world height. A ledge he is
-// still rising past does not end the leap.
-[[nodiscard]] inline auto fly(Engine::Core::CommanderComponent& fighter,
-                              float feet,
-                              float support,
-                              float dt) -> float {
+// still rising past does not end the leap. Something over his head does: he comes no
+// higher than `highest` and falls from there.
+[[nodiscard]] inline auto
+fly(Engine::Core::CommanderComponent& fighter,
+    float feet,
+    float support,
+    float dt,
+    float highest = std::numeric_limits<float>::infinity()) -> float {
   float const floor =
       fighter.airborne_velocity > 0.0F ? std::min(support, feet) : support;
-  return floor + advance_flight(fighter, feet - floor, dt);
+  float const next = floor + advance_flight(fighter, feet - floor, dt);
+  if (next <= highest) {
+    return next;
+  }
+  fighter.airborne_velocity = std::min(fighter.airborne_velocity, 0.0F);
+  return std::max(highest, std::min(feet, next));
 }
 
 [[nodiscard]] inline auto

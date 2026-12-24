@@ -14,6 +14,15 @@ class World;
 
 namespace Game::Commander {
 
+// Where the nose and the croup of the animal under him are, seen from him. On foot
+// both are nothing.
+struct LongBody {
+  QVector3D nose{};
+  QVector3D croup{};
+
+  [[nodiscard]] auto is_ridden() const -> bool { return !nose.isNull(); }
+};
+
 struct CommanderMotorRequest {
   QVector3D from{};
   QVector3D to{};
@@ -23,6 +32,7 @@ struct CommanderMotorRequest {
   CommanderDisplacementSource source{CommanderDisplacementSource::None};
   bool airborne{false};
   float dt{0.0F};
+  LongBody body{};
 };
 
 struct CommanderMotorResult {
@@ -41,9 +51,18 @@ public:
   [[nodiscard]] static auto
   is_walkable_at(const Engine::Core::Entity& commander, float x, float z) -> bool;
 
-  [[nodiscard]] static auto is_on_wall(const Engine::Core::Entity& commander) -> bool;
-
   void bind_world(Engine::Core::World* world) { m_world = world; }
+
+  // Whether nothing stops him on the straight way there.
+  [[nodiscard]] auto way_is_clear(const Engine::Core::Entity& commander,
+                                  const QVector3D& from,
+                                  const QVector3D& to) const -> bool;
+
+  // Whether the animal under him finds room where he is, turned like this. It gives
+  // way a little for it.
+  [[nodiscard]] auto finds_room(const Engine::Core::Entity& commander,
+                                const QVector3D& at,
+                                const LongBody& body) const -> bool;
 
   auto advance(const Engine::Core::Entity& commander,
                Engine::Core::TransformComponent& transform,
@@ -56,11 +75,6 @@ public:
   void reset() { m_last = {}; }
 
 private:
-  auto wall_step(const Engine::Core::Entity& commander,
-                 Engine::Core::TransformComponent& transform,
-                 const CommanderMotorRequest& request)
-      -> std::optional<CommanderMotorResult>;
-
   CommanderMotorResult m_last;
   Engine::Core::World* m_world{nullptr};
 };

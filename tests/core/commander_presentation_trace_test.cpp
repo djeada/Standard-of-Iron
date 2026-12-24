@@ -506,6 +506,7 @@ TEST(CommanderDisplacementSourceTest, EverySourceHasAStableName) {
                "jump_recovery");
   EXPECT_STREQ(displacement_source_name(CommanderDisplacementSource::Airborne),
                "airborne");
+  EXPECT_STREQ(displacement_source_name(CommanderDisplacementSource::Ride), "ride");
 }
 
 TEST_F(CommanderPresentationTraceTest, FractionalCameraPreviewsPreserveTickAimAndPose) {

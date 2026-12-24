@@ -138,8 +138,8 @@ void ArenaViewport::play_walk_animation() {
     float const target_x = transform->position.x + direction_x * distance;
     float const target_z = transform->position.z + direction_z * distance;
 
-    movement->clear_path();
-    movement->engage_manual_move(target_x, target_z);
+    movement->walk_straight({.x = transform->position.x, .z = transform->position.z},
+                            {.x = target_x, .z = target_z});
     movement->set_manual_velocity(0.0F, 0.0F);
   }
 
@@ -236,8 +236,8 @@ void ArenaViewport::move_selected_unit_forward() {
     float const target_x = transform->position.x + std::sin(yaw_rad) * 5.0F;
     float const target_z = transform->position.z + std::cos(yaw_rad) * 5.0F;
 
-    movement->clear_path();
-    movement->engage_manual_move(target_x, target_z);
+    movement->walk_straight({.x = transform->position.x, .z = transform->position.z},
+                            {.x = target_x, .z = target_z});
     movement->set_manual_velocity(0.0F, 0.0F);
   }
 

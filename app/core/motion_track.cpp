@@ -72,11 +72,14 @@ auto MotionTrack::blend(const PresentedMotion& from,
   result.animation_time = mix(from.animation_time, to.animation_time);
   if (result.commander.has_value() && from.commander.has_value() &&
       from.commander->entity_id == to.commander->entity_id) {
-    result.commander->position = mix(from.commander->position, to.commander->position);
-    result.commander->yaw =
-        from.commander->yaw +
-        turn_between(from.commander->yaw, to.commander->yaw) * amount;
-    result.commander->lift = mix(from.commander->lift, to.commander->lift);
+    const auto& before = *from.commander;
+    const auto turn = [amount](float a, float b) {
+      return a + turn_between(a, b) * amount;
+    };
+    result.commander->position = mix(before.position, to.commander->position);
+    result.commander->yaw = turn(before.yaw, to.commander->yaw);
+    result.commander->mount_yaw = turn(before.mount_yaw, to.commander->mount_yaw);
+    result.commander->lift = mix(before.lift, to.commander->lift);
   }
   return result;
 }

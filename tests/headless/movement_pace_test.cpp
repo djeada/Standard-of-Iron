@@ -22,7 +22,6 @@
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/default_content.h"
 #include "game/systems/movement/command_service.h"
-#include "game/systems/movement/route_follow_system.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
@@ -62,6 +61,8 @@ struct PaceRecord {
   float min_fraction{1.0F};
   float sum_fraction{0.0F};
   bool arrived{false};
+  // Where his road led while he walked it.
+  Engine::Core::PlanarPoint road_end;
 
   void start(int tick) {
     order_tick = tick;
@@ -186,13 +187,13 @@ protected:
     unit->owner_id = k_owner;
     unit->spawn_type = Game::Units::SpawnType::Barracks;
     entity->add_component<Engine::Core::BuildingComponent>();
-    Game::Systems::BuildingCollisionRegistry::instance().register_building(
-        entity->get_id(),
-        "house",
-        centre_x,
-        centre_z,
-        k_owner,
-        {.width = static_cast<float>(cells_x), .depth = static_cast<float>(cells_z)});
+    Game::Systems::BuildingCollisionRegistry::instance().register_footprint(
+        {centre_x,
+         centre_z,
+         static_cast<float>(cells_x),
+         static_cast<float>(cells_z),
+         k_owner,
+         entity->get_id()});
   }
 
   void wall_cell(int grid_x, int grid_z) {
@@ -203,13 +204,8 @@ protected:
     unit->owner_id = k_owner;
     unit->spawn_type = Game::Units::SpawnType::WallSegment;
     entity->add_component<Engine::Core::BuildingComponent>();
-    Game::Systems::BuildingCollisionRegistry::instance().register_building(
-        entity->get_id(),
-        "wall_segment",
-        position.x(),
-        position.z(),
-        k_owner,
-        {.width = 1.0F, .depth = 1.0F});
+    Game::Systems::BuildingCollisionRegistry::instance().register_footprint(
+        {position.x(), position.z(), 1.0F, 1.0F, k_owner, entity->get_id(), 0.0F});
   }
 
   void refresh_grid() {
@@ -257,9 +253,9 @@ protected:
                 static_cast<int>(movement->get_has_target()),
                 movement->get_goal_x(),
                 movement->get_goal_y(),
-                movement->get_path().size());
-    for (auto const& point : movement->get_path()) {
-      std::printf(" (%.1f,%.1f)", point.first, point.second);
+                movement->get_route().corners().size());
+    for (auto const& corner : movement->get_route().corners()) {
+      std::printf(" (%.1f,%.1f)", corner.at.x, corner.at.z);
     }
     std::printf("\n");
   }
@@ -324,8 +320,10 @@ protected:
       if (facts == nullptr || movement == nullptr || transform == nullptr) {
         continue;
       }
-      float const remaining = Game::Systems::RouteFollowSystem::remaining_route_length(
-          *movement, transform->position.x, transform->position.z);
+      if (movement->get_has_target()) {
+        m_records[index].road_end = movement->get_route().end();
+      }
+      float const remaining = movement->get_route().remaining();
       m_records[index].sample(
           m_tick, facts->last_accepted_speed, remaining, movement->get_has_target());
       static bool const dump = std::getenv("SOI_PACE_DUMP") != nullptr;
@@ -725,21 +723,18 @@ TEST_F(MovementPaceTest, AnArmyReorderedThroughATownHoldsPace) {
   float centre_x = 0.0F;
   for (std::size_t index = 0; index < army.size(); ++index) {
     auto const* entity = m_session->world().get_entity(army[index]);
-    auto const* movement = entity->get_component<Engine::Core::MovementComponent>();
     auto const* facts = entity->get_component<Engine::Core::MovementFactsComponent>();
+    auto const road_end = m_records[index].road_end;
     auto const position = position_of(army[index]);
     auto const detail = [&] {
       return labels[index] + " position=(" + std::to_string(position.x()) + "," +
-             std::to_string(position.z()) + ") goal=(" +
-             std::to_string(movement->get_goal_x()) + "," +
-             std::to_string(movement->get_goal_y()) +
+             std::to_string(position.z()) + ") goal=(" + std::to_string(road_end.x) +
+             "," + std::to_string(road_end.z) +
              ") remaining=" + std::to_string(facts->progress.remaining_arclength) +
              " state=" + Engine::Core::movement_state_name(facts->progress.state) +
              " budget=" + std::to_string(arrival_budget);
     };
-    EXPECT_LT(std::hypot(position.x() - movement->get_goal_x(),
-                         position.z() - movement->get_goal_y()),
-              2.0F)
+    EXPECT_LT(std::hypot(position.x() - road_end.x, position.z() - road_end.z), 2.0F)
         << detail();
     EXPECT_GT(position.x(), world_of(38, 30).x()) << detail();
     front_x = std::max(front_x, position.x());

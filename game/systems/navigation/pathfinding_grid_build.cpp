@@ -13,10 +13,13 @@
 
 #include "game/core/nav_profile.h"
 #include "gate_service.h"
+#include "map/bridge_geometry.h"
 #include "map/forest_outline.h"
+#include "map/scatter/world_prop_clearance_index.h"
 #include "map/terrain.h"
 #include "map/terrain_service.h"
 #include "pathfinding.h"
+#include "standing_room.h"
 #include "systems/building_collision_registry.h"
 
 namespace Game::Systems {
@@ -85,7 +88,6 @@ void Pathfinding::update_region(int min_x, int max_x, int min_z, int max_z) {
   }
 
   apply_forest_cells(min_x, max_x, min_z, max_z);
-  apply_resource_prop_cells(min_x, max_x, min_z, max_z);
 
   std::vector<CellValue> base;
   base.reserve(static_cast<std::size_t>(max_x - min_x + 3) *
@@ -102,7 +104,7 @@ void Pathfinding::update_region(int min_x, int max_x, int min_z, int max_z) {
     }
   }
 
-  auto& registry = buildings();
+  auto& registry = building_collisions();
   registry.for_each_building_in_region(
       static_cast<float>(min_x) + m_grid_offset_x,
       static_cast<float>(max_x) + m_grid_offset_x,
@@ -115,6 +117,11 @@ void Pathfinding::update_region(int min_x, int max_x, int min_z, int max_z) {
   open_padding_lanes(base, min_x, max_x, min_z, max_z);
   force_navigation_passages_walkable(min_x, max_x, min_z, max_z);
   force_map_passage_cells_walkable(min_x, max_x, min_z, max_z);
+  // Whatever stands on a ramp, a bridge or in a doorway is in the way there too.
+  CellRange const region{
+      .min_x = min_x, .max_x = max_x, .min_z = min_z, .max_z = max_z};
+  apply_props(region);
+  close_cells_without_room(region);
   apply_gate_blocker_cells(min_x, max_x, min_z, max_z);
 
   rebuild_elevation(min_x - 1, max_x + 1, min_z - 1, max_z + 1);
@@ -169,7 +176,7 @@ void Pathfinding::force_navigation_passages_walkable(int min_x,
 
   constexpr float k_touch_epsilon = 1.0e-3F;
 
-  auto const& registry = buildings();
+  auto const& registry = building_collisions();
   for (const auto& passage : registry.navigation_passages()) {
     auto const range = cells_covering(
         passage.center_x, passage.center_z, passage.width * 0.5F, passage.depth * 0.5F);
@@ -196,34 +203,12 @@ void Pathfinding::force_navigation_passages_walkable(int min_x,
 
 auto Pathfinding::building_cell_ranges(const BuildingFootprint& building) const
     -> BuildingCellRanges {
-  float const half_x = building.width * 0.5F;
-  float const half_z = building.depth * 0.5F;
-  float hard_min_x = building.center_x - half_x;
-  float hard_max_x = building.center_x + half_x;
-  float hard_min_z = building.center_z - half_z;
-  float hard_max_z = building.center_z + half_z;
-  if (building.body_width > 0.0F && building.body_depth > 0.0F) {
-    hard_min_x =
-        std::min(hard_min_x, building.body_center_x - (building.body_width * 0.5F));
-    hard_max_x =
-        std::max(hard_max_x, building.body_center_x + (building.body_width * 0.5F));
-    hard_min_z =
-        std::min(hard_min_z, building.body_center_z - (building.body_depth * 0.5F));
-    hard_max_z =
-        std::max(hard_max_z, building.body_center_z + (building.body_depth * 0.5F));
-  }
-  float const pad = building.grid_padding;
-  auto const range_of = [this](float lo_x, float hi_x, float lo_z, float hi_z) {
-    return cells_covering((lo_x + hi_x) * 0.5F,
-                          (lo_z + hi_z) * 0.5F,
-                          (hi_x - lo_x) * 0.5F,
-                          (hi_z - lo_z) * 0.5F);
+  auto const cells_under = [this](const TurnedBox& ground) {
+    return cells_covering(
+        ground.center_x, ground.center_z, ground.half_x, ground.half_z);
   };
-  return {.hard = range_of(hard_min_x, hard_max_x, hard_min_z, hard_max_z),
-          .padded = range_of(std::min(hard_min_x, building.center_x - half_x - pad),
-                             std::max(hard_max_x, building.center_x + half_x + pad),
-                             std::min(hard_min_z, building.center_z - half_z - pad),
-                             std::max(hard_max_z, building.center_z + half_z + pad))};
+  return {.hard = cells_under(ground_of(building, 0.0F)),
+          .padded = cells_under(ground_of(building, building.grid_padding))};
 }
 
 void Pathfinding::apply_building_cells(
@@ -263,7 +248,7 @@ void Pathfinding::open_padding_lanes(
     bool soft_padding;
   };
   std::vector<Blocker> blockers;
-  buildings().for_each_building_in_region(
+  building_collisions().for_each_building_in_region(
       static_cast<float>(min_x - 2) + m_grid_offset_x,
       static_cast<float>(max_x + 2) + m_grid_offset_x,
       static_cast<float>(min_z - 2) + m_grid_offset_z,
@@ -350,7 +335,7 @@ void Pathfinding::force_map_passage_cells_walkable(int min_x,
   }
 
   constexpr float k_touch_epsilon = 1.0e-3F;
-  auto const& registry = buildings();
+  auto const& registry = building_collisions();
 
   for (int z = min_z; z <= max_z; ++z) {
     for (int x = min_x; x <= max_x; ++x) {
@@ -377,18 +362,143 @@ void Pathfinding::force_map_passage_cells_walkable(int min_x,
   }
 }
 
-void Pathfinding::apply_resource_prop_cells(int min_x,
-                                            int max_x,
-                                            int min_z,
-                                            int max_z) {
-  for (int grid_z = min_z; grid_z <= max_z; ++grid_z) {
-    for (int grid_x = min_x; grid_x <= max_x; ++grid_x) {
-      auto const prop = m_world_prop_cells.find(to_index(grid_x, grid_z));
-      if (prop != m_world_prop_cells.end()) {
-        m_navigation_grid.set(grid_x, grid_z, prop->second);
+namespace {
+
+auto value_of(Game::Map::WorldProp::Type type) -> Pathfinding::CellValue {
+  using CellValue = Pathfinding::CellValue;
+  if (Game::Map::is_tree_world_prop_type(type)) {
+    return CellValue::Tree;
+  }
+  if (Game::Map::is_boulder_world_prop_type(type)) {
+    return CellValue::Boulder;
+  }
+  return Game::Map::is_iron_ore_world_prop_type(type) ? CellValue::IronOre
+                                                      : CellValue::Occupied;
+}
+
+} // namespace
+
+auto Pathfinding::cells_near(const Game::Map::WorldProp& prop) const -> CellRange {
+  float const reach =
+      Game::Map::world_prop_navigation_bounding_radius(prop.type, prop.scale) +
+      k_person_body_radius;
+  return cells_covering(prop.x, prop.z, reach, reach);
+}
+
+void Pathfinding::cover_cells(const Game::Map::WorldProp& prop,
+                              const CellRange& region) {
+  auto const cells = cells_near(prop).within(region);
+  for (int z = cells.min_z; z <= cells.max_z; ++z) {
+    for (int x = cells.min_x; x <= cells.max_x; ++x) {
+      auto const here = grid_to_world({x, z});
+      bool const covered = Game::Map::world_prop_blocks_navigation_at(
+          prop.type, prop.scale, prop.rotation, here.x() - prop.x, here.z() - prop.z);
+      // A prop beside a road never walls it off.
+      if (covered && !is_resource(cell_value(x, z)) &&
+          !m_terrain->is_point_on_road(here.x(), here.z())) {
+        m_navigation_grid.set(x, z, value_of(prop.type));
       }
     }
   }
+}
+
+void Pathfinding::apply_props(const CellRange& region) {
+  // No prop covers a cell further from its box than this.
+  constexpr float k_reach = 4.0F;
+  auto const area = cell_range_world_bounds(region);
+  std::vector<std::uint32_t> near;
+  m_props->ground().for_each_within(
+      area.middle(),
+      area.half_x() + k_reach,
+      area.half_z() + k_reach,
+      [&near](std::uint32_t index) { near.push_back(index); });
+  std::ranges::sort(near);
+
+  auto const& props = m_props->props();
+  for (auto const index : near) {
+    cover_cells(props[index], region);
+  }
+  // The cell under its middle is named after a prop: whoever works it looks there.
+  for (auto const index : near) {
+    Point const cell = world_to_grid(props[index].x, props[index].z);
+    if (region.covers(cell)) {
+      m_navigation_grid.set(cell.x, cell.y, value_of(props[index].type));
+    }
+  }
+}
+
+void Pathfinding::close_cells_without_room(const CellRange& region) {
+  StandingRoom const room(m_terrain);
+  auto const close = [&](PlanarPoint middle, float half_x, float half_z) {
+    auto const cells =
+        cells_covering(middle.x, middle.z, half_x, half_z).within(region);
+    for (int z = cells.min_z; z <= cells.max_z; ++z) {
+      for (int x = cells.min_x; x <= cells.max_x; ++x) {
+        auto const here = grid_to_world({x, z});
+        if (is_walkable(x, z) &&
+            !room.for_one_man(here.x(), here.z(), m_grid_cell_size * 0.5F) &&
+            !m_terrain->is_point_on_road(here.x(), here.z())) {
+          m_navigation_grid.set(x, z, CellValue::Occupied);
+        }
+      }
+    }
+  };
+
+  auto const area = cell_range_world_bounds(region);
+  for (auto const* drawn :
+       {&m_props->ground(), &building_collisions().solid_bodies()}) {
+    drawn->for_each_within(area.middle(),
+                           area.half_x() + k_person_body_radius,
+                           area.half_z() + k_person_body_radius,
+                           [&](std::uint32_t index) {
+                             auto const& box = drawn->boxes()[index];
+                             close({.x = box.center_x, .z = box.center_z},
+                                   box.bounds_half_x() + k_person_body_radius,
+                                   box.bounds_half_z() + k_person_body_radius);
+                           });
+  }
+
+  auto const* ground = m_terrain->get_height_map();
+  if (ground == nullptr) {
+    return;
+  }
+  for (auto const& bridge : ground->get_bridges()) {
+    // Its rails spread at both ends.
+    float const flare =
+        bridge.width + Game::Map::bridge_visual_landing_run(bridge.width);
+    auto const middle = (bridge.start + bridge.end) * 0.5F;
+    auto const half = (bridge.end - bridge.start) * 0.5F;
+    close({.x = middle.x(), .z = middle.z()},
+          std::abs(half.x()) + flare,
+          std::abs(half.z()) + flare);
+  }
+}
+
+auto Pathfinding::ground_of_changed_props(
+    const Game::Map::WorldPropClearanceIndex& now) const -> std::vector<DirtyRegion> {
+  auto const is_same = [](const Game::Map::WorldProp& was,
+                          const Game::Map::WorldProp& is) {
+    return was.type == is.type && was.x == is.x && was.z == is.z &&
+           was.scale == is.scale && was.rotation == is.rotation;
+  };
+  std::vector<DirtyRegion> changed;
+  auto const note = [&](const Game::Map::WorldProp& prop) {
+    auto cells = cells_near(prop);
+    if (clamp_to_grid(cells.min_x, cells.max_x, cells.min_z, cells.max_z)) {
+      changed.emplace_back(cells.min_x, cells.max_x, cells.min_z, cells.max_z);
+    }
+  };
+  // Props are only ever taken out of the list or added at its end.
+  auto next = now.props().begin();
+  for (auto const& prop : m_props->props()) {
+    if (next != now.props().end() && is_same(prop, *next)) {
+      ++next;
+    } else {
+      note(prop);
+    }
+  }
+  std::for_each(next, now.props().end(), note);
+  return changed;
 }
 
 void Pathfinding::rebuild_forest_index() {
@@ -507,108 +617,6 @@ void Pathfinding::apply_forest_cells(int min_x, int max_x, int min_z, int max_z)
   }
 }
 
-void Pathfinding::rebuild_world_prop_index() {
-  auto& terrain_service = *m_terrain;
-  const auto* height_map = terrain_service.get_height_map();
-  float const tile_size =
-      height_map != nullptr ? std::max(height_map->get_tile_size(), 0.0001F) : 1.0F;
-  std::unordered_map<int, CellValue> next;
-  std::unordered_map<int, CellValue> footprints;
-  next.reserve(terrain_service.world_props().size());
-  footprints.reserve(terrain_service.world_props().size() * 4U);
-
-  auto claim_footprint = [&footprints](int index, CellValue value) {
-    auto const existing = footprints.find(index);
-    if (existing == footprints.end()) {
-      footprints.emplace(index, value);
-      return;
-    }
-    if (existing->second == CellValue::Blocked) {
-      existing->second = value;
-    }
-  };
-
-  for (auto const& prop : terrain_service.world_props()) {
-    if (!Game::Map::is_solid_world_prop_type(prop.type)) {
-      continue;
-    }
-    CellValue value = CellValue::Blocked;
-    if (Game::Map::is_tree_world_prop_type(prop.type)) {
-      value = CellValue::Tree;
-    } else if (Game::Map::is_boulder_world_prop_type(prop.type)) {
-      value = CellValue::Boulder;
-    } else if (Game::Map::is_iron_ore_world_prop_type(prop.type)) {
-      value = CellValue::IronOre;
-    }
-
-    float grid_x_value = prop.x;
-    float grid_z_value = prop.z;
-    if (terrain_service.coord_system() == Game::Map::CoordSystem::World) {
-      grid_x_value = prop.x / tile_size - m_grid_offset_x;
-      grid_z_value = prop.z / tile_size - m_grid_offset_z;
-    }
-    int const grid_x = static_cast<int>(std::round(grid_x_value));
-    int const grid_z = static_cast<int>(std::round(grid_z_value));
-    if (grid_x >= 0 && grid_x < m_width && grid_z >= 0 && grid_z < m_height) {
-      next[to_index(grid_x, grid_z)] = value;
-    }
-
-    float const bounds_cells =
-        Game::Map::world_prop_navigation_bounding_radius(prop.type, prop.scale) /
-        tile_size;
-    int const min_x =
-        std::max(0, static_cast<int>(std::floor(grid_x_value - bounds_cells)));
-    int const max_x =
-        std::min(m_width - 1, static_cast<int>(std::ceil(grid_x_value + bounds_cells)));
-    int const min_z =
-        std::max(0, static_cast<int>(std::floor(grid_z_value - bounds_cells)));
-    int const max_z = std::min(
-        m_height - 1, static_cast<int>(std::ceil(grid_z_value + bounds_cells)));
-
-    for (int cell_z = min_z; cell_z <= max_z; ++cell_z) {
-      for (int cell_x = min_x; cell_x <= max_x; ++cell_x) {
-        float const offset_x = (static_cast<float>(cell_x) - grid_x_value) * tile_size;
-        float const offset_z = (static_cast<float>(cell_z) - grid_z_value) * tile_size;
-        if (!Game::Map::world_prop_blocks_navigation_at(
-                prop.type, prop.scale, prop.rotation, offset_x, offset_z)) {
-          continue;
-        }
-
-        QVector3D const world = grid_to_world({cell_x, cell_z});
-        if (terrain_service.is_point_on_road(world.x(), world.z())) {
-          continue;
-        }
-        claim_footprint(to_index(cell_x, cell_z), value);
-      }
-    }
-  }
-
-  for (auto const& [index, value] : footprints) {
-    next.emplace(index, value);
-  }
-
-  {
-    std::lock_guard<std::mutex> const dirty_lock(m_dirty_mutex);
-    if (!m_full_update_required) {
-      for (auto const& [index, value] : m_world_prop_cells) {
-        auto const replacement = next.find(index);
-        if (replacement == next.end() || replacement->second != value) {
-          Point const point = to_point(index);
-          m_dirty_regions.emplace_back(point.x, point.x, point.y, point.y);
-        }
-      }
-      for (auto const& [index, value] : next) {
-        auto const previous = m_world_prop_cells.find(index);
-        if (previous == m_world_prop_cells.end() || previous->second != value) {
-          Point const point = to_point(index);
-          m_dirty_regions.emplace_back(point.x, point.x, point.y, point.y);
-        }
-      }
-    }
-  }
-  m_world_prop_cells = std::move(next);
-}
-
 void Pathfinding::update_navigation_grid() {
   auto& terrain_service = *m_terrain;
   std::uint64_t const terrain_topology_revision =
@@ -640,7 +648,11 @@ void Pathfinding::update_navigation_grid() {
   }
   if (world_props_revision !=
       m_applied_world_props_revision.load(std::memory_order_acquire)) {
-    rebuild_world_prop_index();
+    auto props = Game::Map::shared_world_prop_clearance_index(terrain_service);
+    auto const changed = ground_of_changed_props(*props);
+    m_props = std::move(props);
+    std::lock_guard<std::mutex> const dirty_lock(m_dirty_mutex);
+    m_dirty_regions.insert(m_dirty_regions.end(), changed.begin(), changed.end());
   }
   Engine::Core::count_nav(Engine::Core::NavCounter::GridRebuilds);
   const DirtyRegion rebuilt = process_dirty_regions();

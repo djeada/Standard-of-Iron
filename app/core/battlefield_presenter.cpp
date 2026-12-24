@@ -51,14 +51,7 @@ void BattlefieldPresenter::present_view(const PresentationFrame& frame,
   renderer.set_hovered_entity_id(frame.hovered_entity_id);
   renderer.set_local_owner_id(frame.local_owner_id);
   renderer.set_order_marker_spectator_mode(frame.spectator_mode);
-  if (motion.commander.has_value()) {
-    renderer.set_presented_commander_pose(motion.commander->entity_id,
-                                          motion.commander->position,
-                                          motion.commander->yaw,
-                                          motion.commander->lift);
-  } else {
-    renderer.clear_presented_commander_pose();
-  }
+  renderer.set_presented_commander_pose(motion.commander);
 }
 
 void BattlefieldPresenter::present_look(const BattlefieldLook& look,

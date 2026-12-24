@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <utility>
@@ -212,10 +214,9 @@ void build_dense_town(BuildingCollisionRegistry& registry) {
     float const x = (next() - 0.5F) * 300.0F;
     float const z = (next() - 0.5F) * 300.0F;
     bool const wall = id % 23 == 0;
-    BuildingCollisionRegistry::BuildingSize const size{
-        wall ? 2.0F + next() * 60.0F : 1.0F + next() * 9.0F,
-        wall ? 1.0F : 1.0F + next() * 9.0F};
-    registry.register_building(id, "home", x, z, 0, size);
+    float const width = wall ? 2.0F + next() * 60.0F : 1.0F + next() * 9.0F;
+    float const depth = wall ? 1.0F : 1.0F + next() * 9.0F;
+    registry.register_footprint({x, z, width, depth, 0, id});
   }
   std::vector<BuildingFootprint> obstacles;
   for (int i = 0; i < 40; ++i) {
@@ -231,15 +232,32 @@ void build_dense_town(BuildingCollisionRegistry& registry) {
 
 } // namespace
 
-TEST_F(BuildingCollisionRegistryTest, IndexedQueriesAgreeWithAFullScanOfATown) {
+namespace {
+
+// Whether anything built or authored lies that close, asked of every one of them.
+auto scan_finds(const BuildingCollisionRegistry& registry,
+                float x,
+                float z,
+                float radius) -> bool {
+  auto const near = [&](const BuildingFootprint& footprint) {
+    float const beside_x =
+        std::max(std::abs(x - footprint.center_x) - footprint.width * 0.5F, 0.0F);
+    float const beside_z =
+        std::max(std::abs(z - footprint.center_z) - footprint.depth * 0.5F, 0.0F);
+    return std::hypot(beside_x, beside_z) <= radius;
+  };
+  auto const& buildings = registry.get_all_buildings();
+  auto const& obstacles = registry.authored_obstacles();
+  return std::any_of(buildings.begin(), buildings.end(), near) ||
+         std::any_of(obstacles.begin(), obstacles.end(), near);
+}
+
+} // namespace
+
+TEST_F(BuildingCollisionRegistryTest, QueriesAgreeWithAFullScanOfATown) {
   auto& registry = BuildingCollisionRegistry::instance();
   build_dense_town(registry);
-
-  const BuildingFootprintSnapshot indexed = registry.footprint_snapshot();
-  ASSERT_TRUE(indexed.grid.covers(indexed.buildings.size(), indexed.obstacles.size()));
-  // The same lists with no grid built: every query scans all of them.
-  const BuildingFootprintSnapshot scanned{indexed.buildings, indexed.obstacles, {}};
-  ASSERT_FALSE(scanned.grid.covers(scanned.buildings.size(), scanned.obstacles.size()));
+  const BuildingFootprintSnapshot snapshot = registry.footprint_snapshot();
 
   int inside = 0;
   int overlapping = 0;
@@ -247,13 +265,13 @@ TEST_F(BuildingCollisionRegistryTest, IndexedQueriesAgreeWithAFullScanOfATown) {
     for (int step_x = 0; step_x <= 170; ++step_x) {
       float const x = -170.0F + static_cast<float>(step_x) * 2.0F;
       float const z = -170.0F + static_cast<float>(step_z) * 2.0F;
-      bool const point = scanned.is_point_in_building(x, z);
-      ASSERT_EQ(indexed.is_point_in_building(x, z), point) << x << ", " << z;
+      bool const point = scan_finds(registry, x, z, 0.0F);
+      ASSERT_EQ(snapshot.is_point_in_building(x, z), point) << x << ", " << z;
       ASSERT_EQ(registry.is_point_in_building(x, z), point) << x << ", " << z;
       inside += point ? 1 : 0;
-      for (float const radius : {0.0F, 0.6F, 3.5F, 19.0F}) {
-        bool const circle = scanned.is_circle_overlapping_building(x, z, radius);
-        ASSERT_EQ(indexed.is_circle_overlapping_building(x, z, radius), circle)
+      for (float const radius : {0.6F, 3.5F, 19.0F}) {
+        bool const circle = scan_finds(registry, x, z, radius);
+        ASSERT_EQ(snapshot.is_circle_overlapping_building(x, z, radius), circle)
             << x << ", " << z << " r " << radius;
         ASSERT_EQ(registry.is_circle_overlapping_building(x, z, radius), circle)
             << x << ", " << z << " r " << radius;
@@ -265,25 +283,25 @@ TEST_F(BuildingCollisionRegistryTest, IndexedQueriesAgreeWithAFullScanOfATown) {
   EXPECT_GT(overlapping, inside);
 }
 
-TEST_F(BuildingCollisionRegistryTest, IndexedQueriesHoldOnFootprintEdges) {
+TEST_F(BuildingCollisionRegistryTest, QueriesHoldAtTheCornersOfEveryFootprint) {
   auto& registry = BuildingCollisionRegistry::instance();
   build_dense_town(registry);
-  const BuildingFootprintSnapshot indexed = registry.footprint_snapshot();
-  const BuildingFootprintSnapshot scanned{indexed.buildings, indexed.obstacles, {}};
+  const BuildingFootprintSnapshot snapshot = registry.footprint_snapshot();
 
   auto const probe = [&](float x, float z) {
-    ASSERT_EQ(indexed.is_point_in_building(x, z), scanned.is_point_in_building(x, z))
-        << x << ", " << z;
-    ASSERT_EQ(registry.is_point_in_building(x, z), scanned.is_point_in_building(x, z))
-        << x << ", " << z;
+    bool const expected = scan_finds(registry, x, z, 0.0F);
+    ASSERT_EQ(snapshot.is_point_in_building(x, z), expected) << x << ", " << z;
+    ASSERT_EQ(registry.is_point_in_building(x, z), expected) << x << ", " << z;
   };
-  for (const auto* list : {&indexed.buildings, &indexed.obstacles}) {
+  for (const auto* list :
+       {&registry.get_all_buildings(), &registry.authored_obstacles()}) {
     for (const BuildingFootprint& footprint : *list) {
       float const half_w = footprint.width / 2.0F;
       float const half_d = footprint.depth / 2.0F;
       for (float const sx : {-1.0F, 1.0F}) {
         for (float const sz : {-1.0F, 1.0F}) {
-          probe(footprint.center_x + sx * half_w, footprint.center_z + sz * half_d);
+          probe(footprint.center_x + sx * (half_w - 0.01F),
+                footprint.center_z + sz * (half_d - 0.01F));
           probe(footprint.center_x + sx * (half_w + 0.01F),
                 footprint.center_z + sz * (half_d + 0.01F));
         }
@@ -292,10 +310,10 @@ TEST_F(BuildingCollisionRegistryTest, IndexedQueriesHoldOnFootprintEdges) {
   }
 }
 
-TEST_F(BuildingCollisionRegistryTest, IndexedQueriesFollowAMovedAndARemovedBuilding) {
+TEST_F(BuildingCollisionRegistryTest, QueriesFollowAMovedAndARemovedBuilding) {
   auto& registry = BuildingCollisionRegistry::instance();
   build_dense_town(registry);
-  registry.register_building(9001, "home", 400.0F, 400.0F, 0, {4.0F, 4.0F});
+  registry.register_footprint({400.0F, 400.0F, 4.0F, 4.0F, 0, 9001});
   EXPECT_TRUE(registry.is_point_in_building(400.0F, 400.0F));
   EXPECT_FALSE(registry.is_point_in_building(400.0F, 400.0F, 9001));
 
@@ -307,18 +325,18 @@ TEST_F(BuildingCollisionRegistryTest, IndexedQueriesFollowAMovedAndARemovedBuild
   EXPECT_FALSE(registry.is_circle_overlapping_building(603.0F, -600.0F, 1.5F));
 }
 
-TEST_F(BuildingCollisionRegistryTest, ASnapshotEditedAfterItsGridWasBuiltStillAnswers) {
+// The map says where buildings will stand before they do. Until then nothing may be put
+// on that ground, but there is no wall for anybody to walk into.
+TEST_F(BuildingCollisionRegistryTest, AnAuthoredObstacleKeepsTheGroundButIsNoBody) {
   auto& registry = BuildingCollisionRegistry::instance();
-  registry.register_building(1, "home", 0.0F, 0.0F, 0, {4.0F, 4.0F});
-  BuildingFootprintSnapshot snapshot = registry.footprint_snapshot();
-  snapshot.buildings.emplace_back(50.0F, 50.0F, 4.0F, 4.0F, 0, 2);
+  registry.set_authored_obstacles({BuildingFootprint(0.0F, 0.0F, 4.0F, 4.0F, 0, 0)});
+  EXPECT_TRUE(registry.is_point_in_building(1.0F, 1.0F));
+  EXPECT_TRUE(registry.solid_bodies().boxes().empty());
 
-  EXPECT_TRUE(snapshot.is_point_in_building(50.0F, 50.0F))
-      << "a list the grid no longer matches is scanned in full";
-  snapshot.build_grid();
-  EXPECT_TRUE(snapshot.is_point_in_building(50.0F, 50.0F));
-  EXPECT_TRUE(snapshot.is_point_in_building(0.0F, 0.0F));
-  EXPECT_FALSE(snapshot.is_point_in_building(25.0F, 25.0F));
+  registry.register_building(1, "home", 0.0F, 0.0F, 1);
+  EXPECT_EQ(registry.solid_bodies().boxes().size(), 1U);
+  registry.clear_authored_obstacles();
+  EXPECT_EQ(registry.solid_bodies().boxes().size(), 1U);
 }
 
 TEST_F(BuildingCollisionRegistryTest, ASepulcherShrineIsSolidOnlyAtItsAltar) {

@@ -37,24 +37,4 @@ resolve_walkable_target_toward(const QVector3D& target,
                                const QVector3D& from,
                                Pathfinding::Passability passability) -> QVector3D;
 
-[[nodiscard]] auto segment_traverses_navigation_portal(const QVector3D& from,
-                                                       const QVector3D& to) -> bool;
-
-[[nodiscard]] auto
-align_portal_waypoint(const QVector3D& waypoint,
-                      bool final_waypoint,
-                      const std::optional<QVector3D>& previous) -> QVector3D;
-
-[[nodiscard]] auto
-path_legs_are_walkable(Pathfinding& pathfinder,
-                       const Engine::Core::TransformComponent& transform,
-                       Pathfinding::Passability passability,
-                       const std::vector<std::pair<float, float>>& path) -> bool;
-
-void pull_path_taut(Pathfinding& pathfinder,
-                    const Engine::Core::TransformComponent& transform,
-                    Pathfinding::Passability passability,
-                    float clearance_radius,
-                    std::vector<std::pair<float, float>>& path);
-
 } // namespace Game::Systems::MovementTargeting

@@ -148,19 +148,17 @@ protected:
     wall->add_component<Engine::Core::RenderableComponent>();
     auto* unit = wall->add_component<Engine::Core::UnitComponent>(800, 800, 0.0F, 0.0F);
     auto* building = wall->add_component<Engine::Core::BuildingComponent>();
-    auto* wall_segment = wall->add_component<Engine::Core::WallSegmentComponent>();
-    if (unit == nullptr || building == nullptr || wall_segment == nullptr) {
+    wall->add_component<Engine::Core::WallSegmentComponent>();
+    if (unit == nullptr || building == nullptr) {
       return nullptr;
     }
 
     unit->owner_id = owner_id;
     unit->nation_id = Game::Systems::NationID::RomanRepublic;
     unit->spawn_type = Game::Units::SpawnType::WallSegment;
-    const auto snapped = Game::Systems::WallNetworkService::snap_world_position(x, z);
-    wall_segment->grid_x = snapped.x;
-    wall_segment->grid_z = snapped.z;
     Game::Systems::BuildingCollisionRegistry::instance().register_building(
         wall->get_id(), "wall_segment", x, z, owner_id);
+    Game::Systems::WallNetworkService::refresh_world(world);
     return wall;
   }
 

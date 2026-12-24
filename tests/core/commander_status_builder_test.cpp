@@ -1,4 +1,3 @@
-#include <QJsonArray>
 #include <QJsonObject>
 
 #include <cmath>
@@ -7,6 +6,7 @@
 
 #include "app/commander/commander_equipment_status.h"
 #include "app/commander/commander_status_builder.h"
+#include "game/core/commander_ride.h"
 #include "game/core/component_commander.h"
 #include "game/core/world.h"
 #include "game/save/entity_codec.h"
@@ -151,6 +151,46 @@ TEST(CommanderStatusBuilder, ClosedPackSkipsComparisonsAndShopMatchesThePack) {
       trained.first().toMap().value("value").toInt(),
       std::lround(static_cast<float>(stats.first().toMap().value("value").toInt()) *
                   1.1F));
+}
+
+TEST(CommanderStatusBuilder, AHorseInReachIsOfferedAndShowsHowItFaresOnceHeRidesIt) {
+  using namespace Engine::Core;
+  Game::Session::SessionContext session;
+  Game::Session::ScopedSession const scope{session};
+  auto& world = session.world();
+  auto* hero = make_commander(world);
+  auto const status = [&] {
+    App::Core::CommanderStatusInput input;
+    input.world = &world;
+    input.controlled_commander_id = hero->get_id();
+    return App::Core::build_controlled_commander_status(input);
+  };
+  auto on_foot = status();
+  EXPECT_EQ(on_foot["ride_offered"].toString(), "");
+  EXPECT_EQ(on_foot["mount"].toString(), "");
+  EXPECT_TRUE(on_foot["rally_ready"].toBool());
+
+  auto const horse = world.create_entity()->get_id();
+  auto* stands = world.emplace<TransformComponent>(horse, 0.9F, 0.0F, 0.0F);
+  stands->scale = {SaddleHorseComponent::k_scale,
+                   SaddleHorseComponent::k_scale,
+                   SaddleHorseComponent::k_scale};
+  world.emplace<SaddleHorseComponent>(horse)->health =
+      SaddleHorseComponent::k_health / 2;
+  EXPECT_EQ(status()["ride_offered"].toString(), "horse");
+
+  auto* ride = world.emplace<CommanderRideComponent>(hero->get_id());
+  ride->mount = horse;
+  ride->stage = CommanderRideComponent::Stage::Riding;
+  auto const riding = status();
+  EXPECT_EQ(riding["mount"].toString(), "horse");
+  EXPECT_EQ(riding["mount_id"].toInt(), static_cast<int>(horse));
+  EXPECT_DOUBLE_EQ(riding["mount_health_ratio"].toDouble(), 0.5);
+  EXPECT_EQ(riding["ride_offered"].toString(), "") << "he already has one";
+  EXPECT_FALSE(riding["rally_ready"].toBool()) << "the flag is planted on foot";
+  EXPECT_FALSE(riding["shield_bash_ready"].toBool());
+  EXPECT_TRUE(riding["vanguard_rush_ready"].toBool()) << "it is what the spur does";
+  EXPECT_TRUE(riding["second_wind_ready"].toBool());
 }
 
 TEST(CommanderStatusBuilder, AnAttackerOnTheRightLightsTheRightHandPip) {
@@ -371,7 +411,7 @@ TEST(CommanderStatusBuilder, OnlyAManOffHisBalanceIsCalledStaggered) {
   EXPECT_FALSE(stagger.off_balance());
 }
 
-TEST(CommanderStatusBuilder, LegacyComboClockOnlySurvivesAConfirmedStrike) {
+TEST(CommanderStatusBuilder, AComboUnderWaySurvivesACheckpoint) {
   using namespace Engine::Core;
   World world;
   auto* source = world.create_entity();
@@ -391,40 +431,15 @@ TEST(CommanderStatusBuilder, LegacyComboClockOnlySurvivesAConfirmedStrike) {
   ASSERT_NE(loaded, nullptr);
   EXPECT_EQ(loaded->combo_step, 2);
   EXPECT_FLOAT_EQ(loaded->combo_window_remaining, 0.3F);
-
-  auto parts = data.value("checkpoint_components").toObject();
-  auto row = parts.value("direct_control").toArray();
-  auto body = parts.value("commander_body").toArray();
-  row.removeLast();     // Came later: how long he takes over a landing
-  row.removeLast();     // and whether he rolls out of it
-  row.insert(7, true);  // Signature strike in progress
-  row.insert(10, 5);    // Previous action
-  row[11] = 1.8;        // Original, longer window
-  row.insert(16, true); // Connected
-  row.insert(17, 1);    // Last strike
-  body.append(true);    // Rest pose valid
-  body.append(0.1);
-  body.append(0.2);
-  body.append(1.9);
-  parts["commander_body"] = body;
-  for (bool const hit : {true, false}) {
-    row[16] = hit;
-    parts["direct_control"] = row;
-    data["checkpoint_components"] = parts;
-    ASSERT_TRUE(EntityCodec::read_checkpoint_components(*restored, data));
-    EXPECT_EQ(loaded->combo_step, hit ? 2 : 0);
-    EXPECT_FLOAT_EQ(loaded->combo_window_remaining,
-                    hit ? CommanderComponent::k_combo_window_seconds : 0.0F);
-    EXPECT_TRUE(loaded->jump_active);
-    EXPECT_FLOAT_EQ(loaded->air_clearance, 0.0F) << "the next tick measures it";
-    EXPECT_EQ(loaded->riposte_target_id, 43U);
-    EXPECT_TRUE(loaded->close_camera_mode);
-    EXPECT_FLOAT_EQ(
-        restored->get_component<CommanderBodyControlComponent>()->rest_dir_y, 0.7F);
-  }
+  EXPECT_TRUE(loaded->jump_active);
+  EXPECT_FLOAT_EQ(loaded->air_clearance, 0.4F);
+  EXPECT_EQ(loaded->riposte_target_id, 43U);
+  EXPECT_TRUE(loaded->close_camera_mode);
+  EXPECT_FLOAT_EQ(restored->get_component<CommanderBodyControlComponent>()->rest_dir_y,
+                  0.7F);
 }
 
-TEST(CommanderStatusBuilder, ASwingSavedWithTheOldFlagsStillLoads) {
+TEST(CommanderStatusBuilder, ASwingUnderWaySurvivesACheckpoint) {
   using namespace Engine::Core;
   World world;
   auto* source = world.create_entity();
@@ -435,22 +450,6 @@ TEST(CommanderStatusBuilder, ASwingSavedWithTheOldFlagsStillLoads) {
   swing->next_event_index = 3U;
   QJsonObject data;
   EntityCodec::write_checkpoint_components(*source, data);
-
-  auto parts = data.value("checkpoint_components").toObject();
-  auto pose = parts.value("combat_state_extras").toArray();
-  pose.insert(15, true);  // Damage dealt this swing
-  pose.insert(16, false); // Tired swing
-  parts["combat_state_extras"] = pose;
-  auto action = parts.value("commander_action").toObject();
-  auto state = action.value("state").toArray();
-  state.removeAt(16);     // Where the weapon met something
-  state.insert(17, 2);    // Last event
-  state.insert(18, true); // It is valid
-  state.insert(19, true); // Active
-  state.insert(20, true); // Weapon trace active
-  action["state"] = state;
-  parts["commander_action"] = action;
-  data["checkpoint_components"] = parts;
 
   auto* restored = world.create_entity();
   ASSERT_TRUE(EntityCodec::read_checkpoint_components(*restored, data));
@@ -465,7 +464,7 @@ TEST(CommanderStatusBuilder, ASwingSavedWithTheOldFlagsStillLoads) {
   EXPECT_EQ(loaded->next_event_index, 3U);
 }
 
-TEST(CommanderStatusBuilder, ContactFeedbackSurvivesNewAndLegacyCheckpoints) {
+TEST(CommanderStatusBuilder, ContactFeedbackSurvivesACheckpoint) {
   using namespace Engine::Core;
   World world;
   auto* source = world.create_entity();
@@ -479,15 +478,6 @@ TEST(CommanderStatusBuilder, ContactFeedbackSurvivesNewAndLegacyCheckpoints) {
   ASSERT_NE(feedback, nullptr);
   EXPECT_EQ(feedback->hit_confirm_sequence, 1U);
   EXPECT_TRUE(feedback->recent_hit_blocked);
-
-  auto parts = data.value("checkpoint_components").toObject();
-  auto targets = parts.value("commander_targets").toArray();
-  ASSERT_EQ(targets.size(), 11);
-  targets.removeLast();
-  parts["commander_targets"] = targets;
-  data["checkpoint_components"] = parts;
-  ASSERT_TRUE(EntityCodec::read_checkpoint_components(*restored, data));
   EXPECT_EQ(feedback->recent_hit_target_id, 17U);
   EXPECT_EQ(feedback->recent_hit_soldier_slot, 5U);
-  EXPECT_FALSE(feedback->recent_hit_blocked);
 }

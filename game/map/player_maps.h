@@ -40,8 +40,7 @@ inline auto validation_error(const QJsonObject& map,
   if (width < 10 || width > 1000 || height < 10 || height > 1000) {
     return QStringLiteral("Use Edit > Resize Map to set each side to 10–1000 cells.");
   }
-  if (map.contains(QStringLiteral("map_path")) ||
-      map.value(QStringLiteral("skirmish_hidden")).toBool()) {
+  if (map.contains(QStringLiteral("map_path"))) {
     return QStringLiteral("Export a standalone skirmish battlefield.");
   }
   if (map.value(QStringLiteral("name")).toString().trimmed().isEmpty()) {

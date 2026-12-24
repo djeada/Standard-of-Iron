@@ -226,9 +226,7 @@ TEST(MovementTraceTest, TroopSampleSurvivesAJsonRoundTrip) {
   original.accepted_vx = 1.75F;
   original.accepted_vz = -0.5F;
   original.remaining_arclength = 31.75F;
-  original.route_id = 4401U;
-  original.lane_offset = -2.5F;
-  original.lane_scale = 0.5F;
+  original.road_length = 44.5F;
   original.cohesion_pace = 1.25F;
   original.waypoint_index = 4U;
   original.waypoint_count = 9U;
@@ -255,9 +253,7 @@ TEST(MovementTraceTest, TroopSampleSurvivesAJsonRoundTrip) {
   EXPECT_FLOAT_EQ(parsed.accepted_vx, original.accepted_vx);
   EXPECT_FLOAT_EQ(parsed.accepted_vz, original.accepted_vz);
   EXPECT_FLOAT_EQ(parsed.remaining_arclength, original.remaining_arclength);
-  EXPECT_EQ(parsed.route_id, original.route_id);
-  EXPECT_FLOAT_EQ(parsed.lane_offset, original.lane_offset);
-  EXPECT_FLOAT_EQ(parsed.lane_scale, original.lane_scale);
+  EXPECT_FLOAT_EQ(parsed.road_length, original.road_length);
   EXPECT_FLOAT_EQ(parsed.cohesion_pace, original.cohesion_pace);
   EXPECT_EQ(parsed.waypoint_index, original.waypoint_index);
   EXPECT_EQ(parsed.repath_count, original.repath_count);
@@ -364,7 +360,6 @@ TEST(MovementAnalysisTest, ArrivalRestartDistinguishesARevisedSlotFromTheSameGoa
   auto samples = healthy_run(4);
   auto next = samples.front();
   next.tick = samples.back().tick + 1U;
-  ++next.route_revision;
   samples.push_back(next);
 
   auto restarts = [&] {
@@ -374,8 +369,6 @@ TEST(MovementAnalysisTest, ArrivalRestartDistinguishesARevisedSlotFromTheSameGoa
   EXPECT_EQ(restarts(), 1U);
   samples.back().resolved_goal_x += 0.5F;
   EXPECT_EQ(restarts(), 0U);
-  samples.back().route_revision = 0;
-  EXPECT_EQ(restarts(), 1U);
 }
 
 TEST(MovementAnalysisTest, AlternatingHeadingIsRejected) {

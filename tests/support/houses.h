@@ -27,7 +27,7 @@ template <typename Wanted>
 // A Roman house with a plain gable, its ridge across the way of whoever comes along z.
 // Returns the walls it is drawn with.
 inline auto raise_gabled_house(Engine::Core::EntityID id,
-                               float z) -> Game::Systems::BuildingBodyBox {
+                               float z) -> Game::Systems::TurnedBox {
   namespace Town = Game::Visuals::Town;
   float const x = home_lot_x(z, [](int variant) {
     return Town::roman_home_traits(variant).roof == Town::RomanHomeTraits::Roof::GableX;

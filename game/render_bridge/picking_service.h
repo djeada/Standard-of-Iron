@@ -54,11 +54,12 @@ public:
                               const QPointF& screen_pt,
                               QVector3D& out_world) -> bool;
 
+  // How far along a ray it meets a wall, its walk or its stair, before `max_t`.
   static auto ray_hits_wall_walk(const Engine::Core::World& world,
                                  const Game::Map::TerrainService* terrain,
                                  const QVector3D& origin,
                                  const QVector3D& direction,
-                                 float max_t) -> float;
+                                 float max_t) -> std::optional<float>;
 
   // The spot of the player's own wall piece whose body is under the pointer.
   // The ground behind a wall shows through no wall, so a click on its face means it.

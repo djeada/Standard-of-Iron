@@ -21,10 +21,10 @@
 #include "entity.h"
 #include "melee_intent.h"
 #include "movement_facts.h"
+#include "route.h"
 
 namespace Game::Systems {
 class MovementSystem;
-class RouteFollowSystem;
 } // namespace Game::Systems
 
 namespace Engine::Core {
@@ -159,110 +159,74 @@ public:
                                ratio * static_cast<float>(individuals_per_unit)))));
 }
 
-enum class MovementState : std::uint8_t {
-  Idle = 0,
-  FollowingPath = 2,
-  FollowingDirect = 3
-};
-
 class MovementComponent {
 public:
   static constexpr float k_fell_short_slack = 0.75F;
 
-  MovementComponent() = default;
+  // The road it walks. Without one it stands, waits for one, or is led over a wall.
+  [[nodiscard]] auto get_route() const -> const Route& { return route; }
+  [[nodiscard]] auto get_has_target() const -> bool { return route.is_laid(); }
+  [[nodiscard]] auto get_target_x() const -> float { return route.next_corner().x; }
+  [[nodiscard]] auto get_target_y() const -> float { return route.next_corner().z; }
+  [[nodiscard]] auto get_goal_x() const -> float { return route.end().x; }
+  [[nodiscard]] auto get_goal_y() const -> float { return route.end().z; }
+  void take_road(Route road) { route = std::move(road); }
+  // Keeps the order but not the road to it: somebody is led there another way, or has
+  // to wait for one.
+  void leave_road() {
+    route.clear();
+    vx = 0.0F;
+    vz = 0.0F;
+  }
+  // Comes as far along the road as the place it has got to.
+  auto come_along(PlanarPoint place, float window) -> Route::Projection {
+    auto const nearest = route.project(place, window);
+    route.advance_to(nearest.along);
+    return nearest;
+  }
 
-  [[nodiscard]] auto get_has_target() const -> bool { return has_target; }
-  [[nodiscard]] auto get_target_x() const -> float { return target_x; }
-  [[nodiscard]] auto get_target_y() const -> float { return target_y; }
-  [[nodiscard]] auto get_goal_x() const -> float { return goal_x; }
-  [[nodiscard]] auto get_goal_y() const -> float { return goal_y; }
+  // Where an order sends it, whether or not its road leads all the way there. Nowhere,
+  // for one that keeps up with a place on the march or goes where the player steers it.
+  [[nodiscard]] auto get_sent_to() const -> const std::optional<PlanarPoint>& {
+    return sent_to;
+  }
+  void send_to(PlanarPoint place) { sent_to = place; }
+  void walk_straight(PlanarPoint from, PlanarPoint to) {
+    sent_to.reset();
+    route.lay(from, to);
+  }
+  // It walks, or has yet to get on its way.
+  [[nodiscard]] auto is_under_way() const -> bool { return route.is_laid() || sent_to; }
+  // Where it means to get.
+  [[nodiscard]] auto get_destination() const -> PlanarPoint {
+    return sent_to.value_or(route.end());
+  }
+  // It has no road to where it is sent, or one that ends before.
+  [[nodiscard]] auto falls_short() const -> bool {
+    return sent_to && (!route.is_laid() ||
+                       planar_length(*sent_to - route.end()) > k_fell_short_slack);
+  }
+
+  // Nothing is left of the last order, but whoever is walking does not halt for it.
+  void begin_order(bool arrives_precisely = false, bool is_retargeted = false) {
+    ++order_sequence;
+    route.clear();
+    sent_to.reset();
+    precise_arrival = arrives_precisely;
+    issuer_retargets = is_retargeted;
+    following_formation_slot = false;
+    declared_group_pace = 0.0F;
+  }
+  void stop() {
+    leave_road();
+    sent_to.reset();
+    precise_arrival = false;
+    structure_approach_target_id = 0;
+  }
+
   [[nodiscard]] auto get_vx() const -> float { return vx; }
   [[nodiscard]] auto get_vz() const -> float { return vz; }
   [[nodiscard]] auto get_travelled() const -> float { return travelled; }
-  [[nodiscard]] auto get_path() const -> const std::vector<std::pair<float, float>>& {
-    return path;
-  }
-  [[nodiscard]] auto get_path_index() const -> std::size_t { return path_index; }
-  [[nodiscard]] auto get_state() const -> MovementState {
-    if (has_target && has_waypoints()) {
-      return MovementState::FollowingPath;
-    }
-    if (has_target) {
-      return MovementState::FollowingDirect;
-    }
-    return MovementState::Idle;
-  }
-
-  void clear_path() {
-    path.clear();
-    path_index = 0;
-  }
-
-  void stop() {
-    has_target = false;
-    clear_path();
-    vx = 0.0F;
-    vz = 0.0F;
-    precise_arrival = false;
-    structure_approach_target_id = 0;
-    has_requested_goal = false;
-    escape_active = false;
-  }
-
-  [[nodiscard]] auto get_has_requested_goal() const -> bool {
-    return has_requested_goal;
-  }
-  [[nodiscard]] auto get_requested_goal_x() const -> float { return requested_goal_x; }
-  [[nodiscard]] auto get_requested_goal_z() const -> float { return requested_goal_z; }
-
-  [[nodiscard]] auto get_order_fell_short() const -> bool {
-    if (!has_requested_goal) {
-      return false;
-    }
-    float const dx = requested_goal_x - goal_x;
-    float const dz = requested_goal_z - goal_y;
-    return ((dx * dx) + (dz * dz)) > (k_fell_short_slack * k_fell_short_slack);
-  }
-
-  [[nodiscard]] auto has_waypoints() const -> bool { return path_index < path.size(); }
-
-  [[nodiscard]] auto current_waypoint() const -> const std::pair<float, float>& {
-    return path[path_index];
-  }
-
-  void advance_waypoint() {
-    if (path_index < path.size()) {
-      ++path_index;
-    }
-  }
-
-  [[nodiscard]] auto remaining_waypoints() const -> std::size_t {
-    return path.size() > path_index ? path.size() - path_index : 0;
-  }
-
-  void validate_path_index() {
-    if (path_index > path.size()) {
-      path_index = path.size();
-    }
-  }
-
-  void set_rest_position(float x, float z) {
-    goal_x = x;
-    goal_y = z;
-    target_x = x;
-    target_y = z;
-    has_requested_goal = false;
-  }
-
-  void engage_manual_move(float x, float z) {
-    has_target = true;
-    target_x = x;
-    target_y = z;
-    goal_x = x;
-    goal_y = z;
-    has_requested_goal = false;
-  }
-
   void set_manual_velocity(float new_vx, float new_vz) {
     vx = new_vx;
     vz = new_vz;
@@ -271,75 +235,27 @@ public:
   void set_structure_approach_target(EntityID target_id) {
     structure_approach_target_id = target_id;
   }
-
   void clear_structure_approach_target() { structure_approach_target_id = 0; }
-
   [[nodiscard]] auto get_structure_approach_target() const -> EntityID {
     return structure_approach_target_id;
   }
 
   [[nodiscard]] auto get_precise_arrival() const -> bool { return precise_arrival; }
-
+  // Whoever sent it thinks again by himself when it does not get there.
   [[nodiscard]] auto get_issuer_retargets() const -> bool { return issuer_retargets; }
-
+  // It is after an enemy, or keeps its place in a line.
+  [[nodiscard]] auto keeps_at_something_that_moves() const -> bool {
+    return precise_arrival && issuer_retargets;
+  }
   [[nodiscard]] auto get_following_formation_slot() const -> bool {
     return following_formation_slot;
   }
-
   [[nodiscard]] auto get_order_sequence() const -> std::uint64_t {
     return order_sequence;
-  }
-  [[nodiscard]] auto get_route_revision() const -> std::uint64_t {
-    return route_revision;
-  }
-  [[nodiscard]] auto get_topology_revision() const -> std::uint64_t {
-    return topology_revision;
-  }
-  [[nodiscard]] auto get_route_id() const -> std::uint64_t { return route_id; }
-  [[nodiscard]] auto get_route_lane_offset() const -> float {
-    return route_lane_offset;
-  }
-  [[nodiscard]] auto get_route_lane_scale() const -> float {
-    if (route_lane_min_scale >= 0.99F || path_index < route_opening_waypoint_index ||
-        path_index >= route_reform_waypoint_index) {
-      return 1.0F;
-    }
-    return route_lane_min_scale;
   }
   [[nodiscard]] auto get_declared_group_pace() const -> float {
     return declared_group_pace;
   }
-
-  void begin_order() {
-    ++order_sequence;
-    following_formation_slot = false;
-    issuer_retargets = false;
-    // The goal the last order asked for is not this order's: kept, a troop
-    // handed to a formation morph arrived at its new slot, read the old goal
-    // as an order that "fell short" and walked back to its previous place.
-    has_requested_goal = false;
-    route_id = 0U;
-    route_lane_offset = 0.0F;
-    route_lane_min_scale = 1.0F;
-    route_opening_waypoint_index = 0U;
-    route_reform_waypoint_index = 0U;
-    declared_group_pace = 0.0F;
-    escape_active = false;
-  }
-  void begin_route(std::uint64_t topology) {
-    ++route_revision;
-    topology_revision = topology;
-  }
-
-  [[nodiscard]] auto get_escape_active() const -> bool { return escape_active; }
-  [[nodiscard]] auto get_escape_x() const -> float { return escape_x; }
-  [[nodiscard]] auto get_escape_z() const -> float { return escape_z; }
-  void begin_escape(float x, float z) {
-    escape_active = true;
-    escape_x = x;
-    escape_z = z;
-  }
-  void end_escape() { escape_active = false; }
 
   [[nodiscard]] auto get_can_enter_forest() const -> bool { return can_enter_forest; }
   void set_can_enter_forest(bool allowed) { can_enter_forest = allowed; }
@@ -353,48 +269,29 @@ public:
 
 private:
   friend class Game::Systems::MovementSystem;
-  friend class Game::Systems::RouteFollowSystem;
   friend class Serialization;
   friend struct MovementTestAccess;
 
-  bool has_target{false};
-  float target_x{0.0F}, target_y{0.0F};
-  bool escape_active{false};
-  float escape_x{0.0F}, escape_z{0.0F};
-  float goal_x{0.0F}, goal_y{0.0F};
-  float vx{0.0F}, vz{0.0F};
+  Route route;
+  std::optional<PlanarPoint> sent_to;
 
+  float vx{0.0F}, vz{0.0F};
   float travelled{0.0F};
 
-  std::vector<std::pair<float, float>> path;
-  std::size_t path_index{0};
-
-  bool has_requested_goal{false};
-  float requested_goal_x{0.0F}, requested_goal_z{0.0F};
-
   float navigation_clearance{0.5F};
+  bool can_enter_forest{true};
 
   bool precise_arrival{false};
   bool issuer_retargets{false};
-  EntityID structure_approach_target_id{0};
-  bool can_enter_forest{true};
-
-  std::uint64_t order_sequence{0};
-  std::uint64_t route_revision{0};
-  std::uint64_t topology_revision{0};
-  std::uint64_t route_id{0};
-  float route_lane_offset{0.0F};
-  float route_lane_min_scale{1.0F};
-  std::size_t route_opening_waypoint_index{0U};
-  std::size_t route_reform_waypoint_index{0U};
-  float declared_group_pace{0.0F};
   bool following_formation_slot{false};
+  float declared_group_pace{0.0F};
+  EntityID structure_approach_target_id{0};
+  std::uint64_t order_sequence{0};
 };
 
 class MovementFactsComponent {
 public:
   RootPoseFacts previous_root;
-  RouteIntentFacts route;
   DesiredMotionFacts desired;
   SteeringFacts steering;
   MotorFacts motor;

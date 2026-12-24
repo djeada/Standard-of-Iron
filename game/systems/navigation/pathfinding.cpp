@@ -17,6 +17,7 @@
 #include "game/util/planar_math.h"
 #include "gate_service.h"
 #include "map/forest_outline.h"
+#include "map/scatter/world_prop_clearance_index.h"
 #include "map/terrain.h"
 #include "map/terrain_service.h"
 #include "systems/building_collision_registry.h"
@@ -123,7 +124,8 @@ Pathfinding::Pathfinding(int width, int height)
     , m_terrain(&Game::Map::TerrainService::instance())
     , m_terrain_walkable(std::make_unique<std::atomic<std::uint8_t>[]>(
           static_cast<std::size_t>(std::max(width, 0)) *
-          static_cast<std::size_t>(std::max(height, 0)))) {
+          static_cast<std::size_t>(std::max(height, 0))))
+    , m_props(std::make_shared<const Game::Map::WorldPropClearanceIndex>()) {
   m_navigation_grid_dirty.store(true, std::memory_order_release);
 }
 
@@ -225,11 +227,9 @@ auto Pathfinding::cell_value(int x, int y) const -> CellValue {
   return m_navigation_grid.get(x, y);
 }
 
-auto Pathfinding::is_world_prop_cell(int x, int y) const -> bool {
-  if (x < 0 || x >= m_width || y < 0 || y >= m_height) {
-    return false;
-  }
-  return m_world_prop_cells.contains(to_index(x, y));
+auto Pathfinding::is_occupied(int x, int y) const -> bool {
+  auto const value = cell_value(x, y);
+  return value == CellValue::Occupied || is_resource(value);
 }
 
 auto Pathfinding::is_terrain_walkable(int x, int y) const -> bool {
@@ -513,11 +513,8 @@ auto Pathfinding::path_waypoint_world_position(const Point& path_cell) const
     -> QVector3D {
   return grid_to_world(path_cell);
 }
-auto Pathfinding::building_collisions() -> BuildingCollisionRegistry& {
-  return buildings();
-}
 
-auto Pathfinding::buildings() -> BuildingCollisionRegistry& {
+auto Pathfinding::building_collisions() -> BuildingCollisionRegistry& {
   return BuildingCollisionRegistry::instance();
 }
 

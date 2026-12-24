@@ -12,7 +12,7 @@ Keep the tables here in step with the header; the C++ guard
 tests/render/prop_model_footprint_test.cpp measures the models and fails if the
 header drifts from them.
 
-Seven kinds of defect are reported, and all of them must be at zero:
+Nine kinds of defect are reported, and all of them must be at zero:
 
 ``overlap``   two solid bodies intersect.
 ``canopy``    a tree's crown has swallowed something built.  A pine blocks only
@@ -23,23 +23,25 @@ Seven kinds of defect are reported, and all of them must be at zero:
 ``road``      a body stands in a road or bridge corridor.  Roads are laid by
               scripts/generate-map-roads.py, which routes around water and slope
               but has never known that props exist, so it paves over statues.
+``wall``      a road runs through a wall where there is no gate.
 ``water``     a body stands in a river or a lake.
 ``slope``     the ground breaks under the body.  A prop wholly on the flat or
               wholly on the shoulder settles; one lying across a break cannot,
               and the high corner of its model floats.
 ``crossing``  a road, edge to edge, runs into water with no bridge deck or ford
               under that part of it.
+``cliff``     the middle of a road runs over ground nobody can walk.
 ``ramp``      a body stands in a hill entrance.  The engine cuts a ramp corridor
               from the crown out past the foot of every hill, and it is both the
               only way up and re-graded ground the map JSON never mentions.
 
-``slope`` and ``ramp`` are measured against the heightfield the engine actually
-builds, read back from ``tools/terrain_probe``.  They cannot be derived from the
-map JSON: a hill is authored as a centre and a radius, but `Landform::sample_hill`
-warps that boundary with fbm, roughens it by up to +-34% of the radius, unions in
-an off-centre lobe, widens and hash-rotates the footprint at campaign scale, and
-then cuts the ramps.  The audit used to model the authored ellipse instead and
-reported zero slope defects on maps carrying 300 of them.
+``slope``, ``cliff`` and ``ramp`` are measured against the heightfield the engine
+actually builds, read back from ``tools/terrain_probe``.  They cannot be derived
+from the map JSON: a hill is authored as a centre and a radius, but
+`Landform::sample_hill` warps that boundary with fbm, roughens it by up to +-34%
+of the radius, unions in an off-centre lobe, widens and hash-rotates the footprint
+at campaign scale, and then cuts the ramps.  The audit used to model the authored
+ellipse instead and reported zero slope defects on maps carrying 300 of them.
 
 A repair moves the *lower priority* object to the nearest spot within its travel
 budget where nothing at all is wrong with it, so it can never trade one defect
@@ -78,6 +80,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -1127,6 +1130,8 @@ def water_depth(item: Placeable, terrain: "Terrain") -> float:
 
 
 ROAD_SAMPLE_STEP = 0.5
+CLIFF_TOLERANCE = 1.5
+"""Metres a road's middle may graze blocked cells; the rest of its width is open."""
 BRIDGE_LANDING = 1.5
 FORD_BANK = 1.0
 
@@ -1178,23 +1183,10 @@ def bridged_or_forded(map_data: dict) -> Callable[[float, float], bool]:
     return covered
 
 
-def wet_road_points(
-    road: dict, terrain: "Terrain", covered: Callable[[float, float], bool]
+def faulty_stretches(
+    road: dict, offsets: list[float], faulty: Callable[[float, float], bool]
 ) -> list[list[tuple[float, float]]]:
-    """The stretches of one road that stand in water with nothing to cross by."""
-    half_width = float(road.get("width", DEFAULT_ROAD_WIDTH)) * 0.5
-    reach = max(half_width - 0.1, 0.0)
-    offsets = [-reach, -reach * 0.5, 0.0, reach * 0.5, reach]
-    rivers = terrain.water[: terrain.river_segments]
-    lakes = [
-        lake for lake in terrain.lakes if not (road.get("plaza") and lake.ornamental)
-    ]
-
-    def wet(x: float, z: float) -> bool:
-        return any(lake.contains(x, z) for lake in lakes) or any(
-            stream.distance(x, z) < stream.half_width for stream in rivers
-        )
-
+    """The stretches of one road where any line this far off its middle is at fault."""
     points = road_points(road)
     stretches: list[list[tuple[float, float]]] = []
     current: list[tuple[float, float]] = []
@@ -1209,12 +1201,9 @@ def wet_road_points(
             along = length * step / steps
             x = first[0] + unit_x * along
             z = first[1] + unit_z * along
-            bad = any(
-                wet(x - unit_z * offset, z + unit_x * offset)
-                and not covered(x - unit_z * offset, z + unit_x * offset)
-                for offset in offsets
-            )
-            if bad:
+            if any(
+                faulty(x - unit_z * offset, z + unit_x * offset) for offset in offsets
+            ):
                 current.append((x, z))
             elif current:
                 stretches.append(current)
@@ -1224,28 +1213,73 @@ def wet_road_points(
     return stretches
 
 
-def crossing_violations(map_data: dict, terrain: "Terrain") -> list[Violation]:
+class RoadRule(NamedTuple):
+    """Something a road must not do on any of its lines, given off its middle."""
+
+    kind: str
+    offsets: list[float]
+    broken_at: Callable[[float, float], bool]
+    tolerance: float
+
+
+def road_rules(
+    road: dict, terrain: "Terrain", covered: Callable[[float, float], bool]
+) -> list[RoadRule]:
+    """Edge to edge out of the water, and its middle on ground a man can walk."""
+    reach = max(float(road.get("width", DEFAULT_ROAD_WIDTH)) * 0.5 - 0.1, 0.0)
+    rivers = terrain.water[: terrain.river_segments]
+    lakes = [
+        lake for lake in terrain.lakes if not (road.get("plaza") and lake.ornamental)
+    ]
+    surface = terrain.surface
+
+    def wet(x: float, z: float) -> bool:
+        return any(lake.contains(x, z) for lake in lakes) or any(
+            stream.distance(x, z) < stream.half_width for stream in rivers
+        )
+
+    def unbridged(x: float, z: float) -> bool:
+        return wet(x, z) and not covered(x, z)
+
+    def too_steep(x: float, z: float) -> bool:
+        return not (surface.can_walk(x, z) or wet(x, z) or covered(x, z))
+
+    crossing = RoadRule(
+        "crossing", [-reach, -reach * 0.5, 0.0, reach * 0.5, reach], unbridged, 0.0
+    )
+    if surface is None:
+        return [crossing]
+    return [crossing, RoadRule("cliff", [0.0], too_steep, CLIFF_TOLERANCE)]
+
+
+def road_violation(
+    index: int, road: dict, kind: str, stretch: list[tuple[float, float]]
+) -> Violation:
+    x, z = stretch[len(stretch) // 2]
+    length = ROAD_SAMPLE_STEP * len(stretch)
+    body = Placeable(
+        key=f"roads[{index}]",
+        kind="road",
+        name=str(road.get("id") or f"road[{index}]"),
+        x=x,
+        z=z,
+        half_x=0.0,
+        half_z=0.0,
+        priority=PRIORITY_IMMOVABLE,
+        body_type="road",
+    )
+    return Violation(kind, body, length, detail=f"for {length:.1f} m")
+
+
+def road_violations(map_data: dict, terrain: "Terrain") -> list[Violation]:
     covered = bridged_or_forded(map_data)
-    found = []
-    for index, road in enumerate(map_data.get("roads") or []):
-        for stretch in wet_road_points(road, terrain, covered):
-            x, z = stretch[len(stretch) // 2]
-            body = Placeable(
-                key=f"roads[{index}]",
-                kind="road",
-                name=str(road.get("id") or f"road[{index}]"),
-                x=x,
-                z=z,
-                half_x=0.0,
-                half_z=0.0,
-                priority=PRIORITY_IMMOVABLE,
-                body_type="road",
-            )
-            length = ROAD_SAMPLE_STEP * len(stretch)
-            found.append(
-                Violation("crossing", body, length, detail=f"for {length:.1f} m")
-            )
-    return found
+    return [
+        road_violation(index, road, rule.kind, stretch)
+        for index, road in enumerate(map_data.get("roads") or [])
+        for rule in road_rules(road, terrain, covered)
+        for stretch in faulty_stretches(road, rule.offsets, rule.broken_at)
+        if ROAD_SAMPLE_STEP * len(stretch) > rule.tolerance
+    ]
 
 
 def collect_hill_rims(map_data: dict) -> list[Segment]:
@@ -1360,6 +1394,8 @@ class Violation:
                 f"{'broken ground' if self.kind == 'slope' else 'a hill entrance'}"
                 f"{', ' + self.detail if self.detail else ''}"
             )
+        if self.kind == "wall":
+            return f"{self.item.name} ({self.item.kind}) closes a road, no gate there"
         return (
             f"{self.item.name} ({self.item.kind}) in {self.kind}"
             f"{' ' + self.detail if self.detail else ''} by {self.depth:.2f}"
@@ -1552,6 +1588,20 @@ def road_clearance(item: Placeable, road_margin: float) -> tuple[float, float]:
     return road_margin, 1e-3
 
 
+def road_through_wall(wall: Placeable, terrain: Terrain) -> float:
+    """How deep the middle of a road runs into a closed wall; <= 0 when none does.
+
+    Its edges may brush the wall either side of a gate, and a street may end at
+    the wall.
+    """
+    middles = (
+        replace(road, half_width=0.0)
+        for road in terrain.near("roads", wall)
+        if not road.arrives_at(wall)
+    )
+    return max((middle.depth_into(wall, 0.0) for middle in middles), default=-math.inf)
+
+
 def relief_tolerance_for(item: Placeable, terrain: Terrain) -> float:
     if item.kind != "structure":
         return terrain.relief_tolerance
@@ -1573,6 +1623,10 @@ def terrain_violations(
                     deepest = max(deepest, road.depth_into(item, margin))
             if deepest > tolerance:
                 found.append(Violation("road", item, deepest))
+        elif item.body_type == "wall_segment":
+            deepest = road_through_wall(item, terrain)
+            if deepest > KERB_TOLERANCE:
+                found.append(Violation("wall", item, deepest))
         deepest = water_depth(item, terrain)
         if deepest > 1e-3:
             found.append(Violation("water", item, deepest))
@@ -2102,7 +2156,7 @@ def audit(
     ]
     found.extend(find_canopy_intrusions(items, canopy_fraction))
     found.extend(terrain_violations(items, terrain, road_margin, rim_margin))
-    found.extend(crossing_violations(map_data, terrain))
+    found.extend(road_violations(map_data, terrain))
     found.sort(key=lambda entry: entry.depth, reverse=True)
     return items, terrain, found
 

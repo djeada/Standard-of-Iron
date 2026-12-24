@@ -193,47 +193,16 @@ auto WaveArchetypeCatalog::ids() const -> std::vector<QString> {
   return result;
 }
 
-auto WaveArchetypeCatalog::expand(const QString& id, float strength) const
-    -> std::vector<WaveComposition> {
-  const WaveArchetype* archetype = find(id);
-  if (archetype == nullptr) {
-    qCWarning(wave_archetype_logger) << "unknown wave archetype" << id;
-    return {};
-  }
-  return scale_wave_composition(archetype->composition, strength);
-}
-
-auto difficulty_strength_multiplier(const QString& difficulty) -> float {
-  const QString key = difficulty.trimmed().toLower();
-  if (key.isEmpty() || key == QLatin1String("normal") ||
-      key == QLatin1String("medium")) {
-    return 1.0F;
-  }
-  if (key == QLatin1String("easy") || key == QLatin1String("recruit")) {
-    return 0.75F;
-  }
-  if (key == QLatin1String("hard")) {
-    return 1.2F;
-  }
-  if (key == QLatin1String("very_hard") || key == QLatin1String("brutal") ||
-      key == QLatin1String("legendary")) {
-    return 1.4F;
-  }
-  return 1.0F;
-}
-
 auto scale_wave_composition(const std::vector<WaveComposition>& source,
                             float multiplier) -> std::vector<WaveComposition> {
-  std::vector<WaveComposition> result;
-  result.reserve(source.size());
-  const float clamped = std::clamp(multiplier, 0.1F, 8.0F);
-  for (const auto& comp : source) {
-    WaveComposition scaled = comp;
-    const float raw = static_cast<float>(std::max(1, comp.count)) * clamped;
-    scaled.count = std::max(1, static_cast<int>(std::lround(raw)));
-    result.push_back(std::move(scaled));
+  auto scaled = source;
+  float owed = 0.0F;
+  for (auto& role : scaled) {
+    const float exact = (static_cast<float>(role.count) * multiplier) + owed;
+    role.count = std::max(1, static_cast<int>(std::lround(exact)));
+    owed = exact - static_cast<float>(role.count);
   }
-  return result;
+  return scaled;
 }
 
 } // namespace Game::Mission

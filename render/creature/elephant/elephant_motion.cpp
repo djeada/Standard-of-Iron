@@ -106,25 +106,11 @@ auto evaluate_elephant_motion(
   sample.is_moving = Render::Creature::is_moving_animation(movement_animation);
 
   if (body_yaw_degrees.has_value()) {
-    float const now = anim.time;
-    if (state.body_yaw_valid && now > state.body_yaw_time) {
-      float const dt = now - state.body_yaw_time;
-      float const delta = std::remainder(*body_yaw_degrees - state.body_yaw, 360.0F);
-      float const rate = std::abs(delta) / std::max(dt, 1e-3F);
-      float const blend = std::clamp(dt * 6.0F, 0.0F, 1.0F);
-      state.turn_rate += (rate - state.turn_rate) * blend;
-    } else if (!state.body_yaw_valid) {
-      state.turn_rate = 0.0F;
-    }
-    state.body_yaw = *body_yaw_degrees;
-    state.body_yaw_time = now;
-    state.body_yaw_valid = true;
-
     constexpr float k_pivot_step_degrees_per_second = 8.0F;
     constexpr float k_pivot_release_degrees_per_second = 3.0F;
-    state.pivoting = state.pivoting
-                         ? state.turn_rate > k_pivot_release_degrees_per_second
-                         : state.turn_rate > k_pivot_step_degrees_per_second;
+    state.pivoting = state.turn.advance(*body_yaw_degrees, anim.time) >
+                     (state.pivoting ? k_pivot_release_degrees_per_second
+                                     : k_pivot_step_degrees_per_second);
     if (!sample.is_moving && state.pivoting) {
       sample.is_moving = true;
       sample.is_pivoting = true;

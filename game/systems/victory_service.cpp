@@ -18,6 +18,7 @@
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/player_resource_registry.h"
+#include "game/systems/undead_shrine.h"
 #include "game/systems/victory_rule_builder.h"
 #include "game/systems/victory_rule_traits.h"
 #include "units/spawn_type.h"
@@ -521,7 +522,11 @@ auto VictoryService::summarize_world(Engine::Core::World& world) const -> WorldS
     if (!tracked_local && !tracked_enemy) {
       continue;
     }
-    if (veins != nullptr && veins->is_anchor(entity_id)) {
+    // A shrine is a camp to the dead alone, and theirs count once they are a party to
+    // this war.
+    if ((veins != nullptr && veins->is_anchor(entity_id)) ||
+        (is_sepulcher_shrine(*unit) &&
+         (is_local_unit || !m_rule_set.include_ambient_undead))) {
       continue;
     }
     QString const unit_type = Game::Units::spawn_typeToQString(unit->spawn_type);
@@ -540,10 +545,6 @@ auto VictoryService::summarize_world(Engine::Core::World& world) const -> WorldS
 
     if (tracked_enemy &&
         m_owner_registry.are_enemies(m_objective_owner, unit->owner_id)) {
-      if (!m_rule_set.include_ambient_undead &&
-          unit->nation_id == Game::Systems::NationID::IronSepulcher) {
-        continue;
-      }
       summary.enemy_structure_counts[unit_type] += 1;
     }
   }

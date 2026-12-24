@@ -13,6 +13,7 @@
 #include "app/commander/commander_frame_intent.h"
 #include "app/commander/commander_look.h"
 #include "app/commander/commander_presentation.h"
+#include "app/commander/mount_stride.h"
 #include "app/core/player_feedback.h"
 #include "game/commander/commander_abilities.h"
 #include "game/commander/commander_heading.h"
@@ -174,6 +175,10 @@ private:
                                  int owner,
                                  Render::GL::Camera* camera,
                                  float dt) -> bool;
+  void hear_the_mount(const Engine::Core::World& world,
+                      Engine::Core::EntityID commander_id,
+                      float dt);
+
   auto advance_camera(Engine::Core::World& world,
                       Engine::Core::Entity& commander,
                       Render::GL::Camera& camera,
@@ -190,6 +195,7 @@ private:
   Game::Commander::CommanderInputPort m_input_port;
   App::Core::CommanderLook m_look;
   App::Core::CommanderCameraRig m_camera_rig;
+  App::Core::MountStride m_mount_stride;
   float m_finishing_blow{0.0F};
   App::Core::CommanderPresentation m_presentation;
   bool m_trace_enabled = false;

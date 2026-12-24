@@ -83,7 +83,7 @@ auto build_stage_list(const std::vector<Game::Mission::MissionStage>& stages)
     entry["description"] =
         Game::Util::tr_asset(Game::Util::k_missions_context, stage.description);
     entry["hint"] = Game::Util::tr_asset(Game::Util::k_missions_context, stage.hint);
-    entry["required"] = std::max(1, stage.required_count);
+    entry["required"] = std::max(1, stage.required_count.value_or(1));
     if (stage.target.has_value()) {
       entry["target_x"] = stage.target->x;
       entry["target_z"] = stage.target->z;

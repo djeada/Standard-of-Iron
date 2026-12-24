@@ -85,7 +85,9 @@ enum class CommanderAction : std::uint8_t {
   LearnSkill,
   BuyWeapon,
   // Call a pace to the wagon drivers within earshot, by its name.
-  HailWagons
+  HailWagons,
+  // Get on the animal he stands by, or off the one he is on.
+  Ride
 };
 
 struct CommanderActionRecord {

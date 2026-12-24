@@ -234,7 +234,7 @@ FocusScope {
     objectName: "multiplayerPanel"
     onVisibleChanged: {
         if (visible && setup) {
-            setup.start_loading_maps();
+            setup.refresh_maps();
             if (phase === "idle")
                 name_field.forceActiveFocus();
         }

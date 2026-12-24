@@ -47,7 +47,6 @@ void FindingSink::extend(OpenFinding& run,
 
 auto is_declared_hold(MovementOrderState state) -> bool {
   switch (state) {
-  case MovementOrderState::Yielding:
   case MovementOrderState::Repathing:
   case MovementOrderState::LocallyBlocked:
   case MovementOrderState::Recovering:

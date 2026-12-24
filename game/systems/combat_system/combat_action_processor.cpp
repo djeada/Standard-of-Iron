@@ -4,6 +4,7 @@
 #include <span>
 
 #include "../../audio/cue_ids.h"
+#include "../../core/commander_ride.h"
 #include "../../core/component_gameplay.h"
 #include "../../core/entity.h"
 #include "../../core/fighter_cue.h"
@@ -109,13 +110,17 @@ void handle_rts_melee_contact_event(Engine::Core::World& world,
                                     Engine::Core::Entity& entity,
                                     Engine::Core::RpgCommanderActionComponent& action,
                                     const CA::CombatActionDefinition& definition) {
+  bool const stomp = definition.id == CA::CombatActionId::RtsElephantStomp;
+  if (stomp && Engine::Core::rider_of(world.registry(), entity.get_id()) != 0) {
+    land_ridden_stomp(world, entity);
+    return;
+  }
   if (!melee_contact_comes_from_the_sweep(world, entity, definition, action)) {
     deal_rts_melee_contact_damage(world, entity, action, definition);
   } else if (!rts_melee_target_still_stands(world, entity, action)) {
     halt_action(action);
   }
-  if (definition.id == CA::CombatActionId::RtsElephantStomp &&
-      action.hit_target_count > 0U) {
+  if (stomp && action.hit_target_count > 0U) {
     (void)apply_elephant_stomp_impact(&world, &entity);
   }
 }

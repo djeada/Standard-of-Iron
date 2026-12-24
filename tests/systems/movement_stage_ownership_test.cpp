@@ -223,7 +223,6 @@ TEST(MovementStageOwnershipTest, OnlyTheOrderPipelineBeginsOrdersAndRoutes) {
         "game/systems/movement/movement_system_gates.cpp",
         "game/systems/movement/movement_system_heading.cpp",
         "game/systems/movement/movement_system_motor.cpp",
-        "game/systems/movement/movement_system_path_requests.cpp",
         "game/systems/movement/route_follow_system.cpp",
         "game/systems/movement/route_follow_system_arrival.cpp",
         "game/systems/movement/route_follow_system_gate.cpp",
@@ -234,19 +233,19 @@ TEST(MovementStageOwnershipTest, OnlyTheOrderPipelineBeginsOrdersAndRoutes) {
         "game/systems/movement/movement_pipeline.cpp"}) {
     const auto source = read_source(relative);
     ASSERT_FALSE(source.empty()) << relative;
-    EXPECT_EQ(source.find("begin_order()"), std::string::npos)
+    EXPECT_EQ(source.find("begin_order("), std::string::npos)
         << relative << " bumps the order sequence; only the order pipeline may";
-    EXPECT_EQ(source.find("begin_route("), std::string::npos)
-        << relative << " bumps the route revision; only the order pipeline may";
+    EXPECT_EQ(source.find("take_road("), std::string::npos)
+        << relative << " lays a road of its own; only the order pipeline may";
   }
 
   const auto orders = read_source("game/systems/movement/movement_orders.cpp");
   ASSERT_FALSE(orders.empty());
-  EXPECT_NE(orders.find("begin_order()"), std::string::npos);
+  EXPECT_NE(orders.find("begin_order("), std::string::npos);
   const auto assignment =
       read_source("game/systems/movement/movement_orders_assignment.cpp");
   ASSERT_FALSE(assignment.empty());
-  EXPECT_NE(assignment.find("begin_route("), std::string::npos);
+  EXPECT_NE(assignment.find("take_road("), std::string::npos);
 }
 
 TEST(MovementStageOwnershipTest, ANewOrderSupersedesADeferredRoute) {
@@ -263,14 +262,14 @@ TEST(MovementStageOwnershipTest, ANewOrderSupersedesADeferredRoute) {
 
   Game::Systems::CommandService::move_unit(world, entity->get_id(), {8.0F, 0.0F, 0.0F});
   const auto first = movement->get_order_sequence();
-  const auto first_route = movement->get_route_revision();
+  const auto first_road = movement->get_route();
   EXPECT_GT(first, 0U);
-  EXPECT_GT(first_route, 0U);
+  EXPECT_TRUE(first_road.is_laid());
 
   Game::Systems::CommandService::move_unit(world, entity->get_id(), {0.0F, 0.0F, 9.0F});
   EXPECT_GT(movement->get_order_sequence(), first)
       << "a second accepted order reused the first order's sequence";
-  EXPECT_GT(movement->get_route_revision(), first_route);
+  EXPECT_NE(movement->get_route(), first_road);
 }
 
 TEST(MovementStageOwnershipTest, OneTickOfTraceAccountsForTheWholeChain) {
@@ -310,10 +309,7 @@ TEST(MovementStageOwnershipTest, OneTickOfTraceAccountsForTheWholeChain) {
       continue;
     }
     saw_moving_tick = true;
-    EXPECT_NE(sample.route_id, 0U)
-        << "the trace lost the order pipeline's authoritative route identity";
-    EXPECT_GE(sample.lane_scale, 0.0F);
-    EXPECT_LE(sample.lane_scale, 1.0F);
+    EXPECT_GT(sample.road_length, 0.0F) << "the trace lost the road it walks";
 
     if (sample.neighbor_count > 0U) {
       EXPECT_NEAR(sample.steered_vx, sample.desired_vx + sample.avoidance_dx, 1.0e-4F);

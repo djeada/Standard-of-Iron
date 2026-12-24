@@ -1,5 +1,7 @@
 #pragma once
 
+#include "game/units/building_body.h"
+
 namespace Render::GL {
 
 enum class BuildingState {
@@ -8,7 +10,7 @@ enum class BuildingState {
   Destroyed
 };
 
-inline constexpr float HEALTH_THRESHOLD_NORMAL = 0.70F;
+inline constexpr float HEALTH_THRESHOLD_NORMAL = Game::Units::k_whole_building;
 inline constexpr float HEALTH_THRESHOLD_DAMAGED = 0.30F;
 
 inline constexpr float HEALTH_STATE_HYSTERESIS = 0.04F;

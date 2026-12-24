@@ -27,6 +27,7 @@
 #include "render/creature/pipeline/preparation_common.h"
 #include "render/creature/quadruped/mount_scale.h"
 #include "render/creature/species/animation_state_components.h"
+#include "render/entity/nation_horse_coat.h"
 #include "render/frame/graphics_settings.h"
 #include "render/frame/palette.h"
 #include "render/frame/visibility_budget.h"
@@ -181,35 +182,6 @@ auto MountedHumanoidRendererBase::resolve_entity_ground_offset(
   return offset;
 }
 
-namespace {
-
-void apply_nation_horse_coat(const DrawContext& ctx,
-                             std::uint32_t soldier_seed,
-                             HorseVariant& variant) {
-  if (ctx.entity == nullptr) {
-    return;
-  }
-  const auto* unit = ctx.entity->get_component<Engine::Core::UnitComponent>();
-  if (unit == nullptr) {
-    return;
-  }
-  // The company shares a cached anatomy. Vary only the copied coat,
-  // keeping bays and greys distinct even at formation distance.
-  const float tone = Render::Creature::hash01(soldier_seed ^ 0xC047U);
-  if (unit->nation_id != Game::Systems::NationID::Carthage) {
-    variant.coat_color *= 0.72F + tone * 1.28F;
-    variant.muzzle_color *= 0.85F + tone * 0.55F;
-    return;
-  }
-  variant.coat_kind = HorseCoatKind::DappleGrey;
-  variant.coat_color = QVector3D(0.70F, 0.66F, 0.58F) * (0.78F + tone * 0.38F);
-  variant.mane_color = QVector3D(0.20F, 0.18F, 0.16F) * (0.72F + tone * 0.56F);
-  variant.tail_color = variant.mane_color;
-  variant.muzzle_color = QVector3D(0.34F, 0.30F, 0.27F);
-}
-
-} // namespace
-
 void MountedHumanoidRendererBase::resolve_mount_render_state(
     const DrawContext& ctx,
     std::uint32_t seed,
@@ -240,7 +212,13 @@ void MountedHumanoidRendererBase::resolve_mount_render_state(
         make_horse_profile(horse_seed, variant.palette.leather, variant.palette.cloth);
     profile.dims = dims;
   }
-  apply_nation_horse_coat(ctx, seed, profile.variant);
+  if (auto const* unit = ctx.entity != nullptr
+                             ? ctx.entity->get_component<Engine::Core::UnitComponent>()
+                             : nullptr) {
+    // The company shares a cached anatomy. Vary only the copied coat,
+    // keeping bays and greys distinct even at formation distance.
+    apply_nation_horse_coat(unit->nation_id, seed, profile.variant);
+  }
   dims = profile.dims;
   mount = compute_mount_frame(profile);
   auto* company = Engine::Core::get_or_add_component<

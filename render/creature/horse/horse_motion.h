@@ -64,12 +64,19 @@ auto compute_rein_handle(const MountedAttachmentFrame& mount,
 auto movement_animation_for_horse_gait(GaitType gait) noexcept
     -> Render::Creature::MovementAnimationState;
 
+// The state its body is drawn in. The ground under its hooves and the seat on its back
+// are read from the clip of the same one.
+[[nodiscard]] auto horse_state_of(const HorseClipMoment& clip) noexcept
+    -> Render::Creature::AnimationStateId;
+
+// A rider who is airborne leaps with it, and his cycle phase is that of the flight.
 auto evaluate_horse_motion(
     const HorseProfile& profile,
     const AnimationInputs& anim,
     const HumanoidAnimationContext& rider_ctx,
     Render::Creature::HorseAnimationStateComponent* io_state = nullptr,
     float model_scale = 1.0F) -> HorseMotionSample;
+
 [[nodiscard]] auto
 apply_authored_horse_mount_pose(const HorseMotionSample& motion,
                                 MountedAttachmentFrame& frame) noexcept -> bool;

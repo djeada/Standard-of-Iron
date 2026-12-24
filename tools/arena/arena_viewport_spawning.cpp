@@ -593,22 +593,6 @@ auto ArenaViewport::spawn_single_building(int owner_id,
 
   Engine::Core::EntityID const entity_id = unit->id();
 
-  m_session.building_collision().register_building(
-      entity_id,
-      Game::Units::spawn_typeToQString(building_type).toStdString(),
-      spawn_position.x(),
-      spawn_position.z(),
-      owner_id);
-  if (rotation_y != 0.0F) {
-    auto& collision = m_session.building_collision();
-    collision.resize_building(
-        entity_id,
-        Game::Systems::BuildingCollisionRegistry::axis_aligned_size(
-            Game::Systems::BuildingCollisionRegistry::get_building_size(
-                Game::Units::spawn_typeToQString(building_type).toStdString()),
-            rotation_y));
-  }
-
   m_units.push_back(std::move(unit));
   return entity_id;
 }

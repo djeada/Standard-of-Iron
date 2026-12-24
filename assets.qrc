@@ -340,6 +340,18 @@
         <file>assets/audio/sfx/movement/footstep_stone_04.ogg</file>
         <file>assets/audio/sfx/movement/hooves_gallop.ogg</file>
         <file>assets/audio/sfx/movement/hooves_walk.ogg</file>
+        <file>assets/audio/sfx/movement/hoof_earth_01.ogg</file>
+        <file>assets/audio/sfx/movement/hoof_earth_02.ogg</file>
+        <file>assets/audio/sfx/movement/hoof_earth_03.ogg</file>
+        <file>assets/audio/sfx/movement/hoof_earth_04.ogg</file>
+        <file>assets/audio/sfx/movement/hoof_earth_05.ogg</file>
+        <file>assets/audio/sfx/movement/hoof_stone_01.ogg</file>
+        <file>assets/audio/sfx/movement/hoof_stone_02.ogg</file>
+        <file>assets/audio/sfx/movement/hoof_stone_03.ogg</file>
+        <file>assets/audio/sfx/movement/hoof_stone_04.ogg</file>
+        <file>assets/audio/sfx/movement/hoof_stone_05.ogg</file>
+        <file>assets/audio/sfx/movement/elephant_step_01.ogg</file>
+        <file>assets/audio/sfx/movement/elephant_step_02.ogg</file>
         <file>assets/audio/sfx/orders/attack_horn_stab.ogg</file>
         <file>assets/audio/sfx/orders/commander_rally.ogg</file>
         <file>assets/audio/sfx/orders/formation_pole_shift.ogg</file>
@@ -617,6 +629,7 @@
         <!-- Gameplay data -->
         <file>assets/data/troops/base.json</file>
         <file>assets/data/construction/catalog.json</file>
+        <file>assets/data/skirmish_maps.json</file>
         <file>assets/data/nations/roman_republic.json</file>
         <file>assets/data/nations/carthage.json</file>
         <file>assets/data/nations/iron_sepulcher.json</file>

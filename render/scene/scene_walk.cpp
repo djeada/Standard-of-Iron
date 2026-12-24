@@ -22,6 +22,7 @@
 
 #include "animation/bpat/bpat_registry.h"
 #include "game/accessibility/team_identity.h"
+#include "game/core/commander_ride.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/map/render_visibility_rules.h"
@@ -58,6 +59,7 @@
 #include "render/entity/building_worksite.h"
 #include "render/entity/carried_load_renderer.h"
 #include "render/entity/registry.h"
+#include "render/entity/rider_seats.h"
 #include "render/entity/selection_ring_layout.h"
 #include "render/entity/structure_foundation.h"
 #include "render/equipment/equipment_registry.h"
@@ -130,6 +132,39 @@ void hand_over_render_state(Engine::Core::World& previous,
         *previous_entity, *current_entity);
     hand_over_render_component<Render::Humanoid::HumanoidInstanceStateComponent>(
         *previous_entity, *current_entity);
+  }
+  // A saddle horse is an animal and no unit.
+  for (Engine::Core::EntityID const id :
+       current.registry().entities_with<Engine::Core::SaddleHorseComponent>()) {
+    auto* previous_entity = previous.get_entity(id);
+    if (previous_entity == nullptr) {
+      continue;
+    }
+    auto& current_entity = *current.get_entity(id);
+    hand_over_render_component<Render::Creature::HorseAnimationStateComponent>(
+        *previous_entity, current_entity);
+    hand_over_render_component<Render::Creature::HorseAnatomyComponent>(
+        *previous_entity, current_entity);
+  }
+}
+
+// The snapshot holds him where a tick left him. This is where he is by now.
+void show_presented_commander(Engine::Core::World& world,
+                              const Engine::Core::PresentedCommanderPose& shown) {
+  if (auto* commander = world.get_entity(shown.entity_id)) {
+    if (auto* sample = Engine::Core::get_or_add_component<
+            Engine::Core::CommanderPresentationSampleComponent>(commander)) {
+      sample->presented_position = {
+          shown.position.x(), shown.position.y(), shown.position.z()};
+      sample->presented_yaw = shown.yaw;
+      sample->presented_mount_yaw = shown.mount_yaw;
+      sample->presented_valid = true;
+      sample->valid = true;
+    }
+  }
+  if (auto* pose =
+          world.try_get<Engine::Core::CreaturePresentationComponent>(shown.entity_id)) {
+    pose->jump_height_offset = shown.lift;
   }
 }
 
@@ -329,23 +364,10 @@ void Renderer::render_world(Engine::Core::World* world) {
 
   std::lock_guard<std::recursive_mutex> const guard(world->get_entity_mutex());
 
-  if (m_presented_commander_id != 0) {
-    if (auto* commander = world->get_entity(m_presented_commander_id)) {
-      if (auto* sample = Engine::Core::get_or_add_component<
-              Engine::Core::CommanderPresentationSampleComponent>(commander)) {
-        sample->presented_position = {m_presented_commander_position.x(),
-                                      m_presented_commander_position.y(),
-                                      m_presented_commander_position.z()};
-        sample->presented_yaw = m_presented_commander_yaw;
-        sample->presented_valid = true;
-        sample->valid = true;
-      }
-    }
-    if (auto* pose = world->try_get<Engine::Core::CreaturePresentationComponent>(
-            m_presented_commander_id)) {
-      pose->jump_height_offset = m_presented_commander_lift;
-    }
+  if (m_presented_commander.has_value()) {
+    show_presented_commander(*world, *m_presented_commander);
   }
+  seat_riders(*world, world_view(), m_accumulated_time);
 
   m_farm_activity.begin_frame(world, m_accumulated_time, simulation_world);
 

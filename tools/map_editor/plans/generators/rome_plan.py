@@ -474,6 +474,7 @@ streets.append(t.street([fw(-30, 16), (-98, 28), (-112, 0)], MAIN, "stone"))
 market_street = t.street(
     [
         (BR["aemilius"][0][0] + 8, BR["aemilius"][0][1]),
+        GATES["porta_navalis"],
         (-100, 96),
         (-84, 72),
         (-70, 50),
@@ -1611,6 +1612,17 @@ p.add(
     end=list(fw(13.4, -8.0)),
     width=5.4,
     style="stone",
+)
+
+# Horses for hire: on the river quay, by the starting gates of the Circus, on the
+# Campus Martius and inside the gates the great roads leave by.
+p.stables(
+    ("emporium_stable", -136, 139.27, 270),
+    ("capena_stable", 86.65, 220.14, 264),
+    ("circus_stable", -93.76, 97.99, 220),
+    ("campus_stable", -133.09, -184.7, 183),
+    ("esquilina_stable", 200.11, -44.31, 16),
+    ("collina_stable", 71.16, -230.77, 80),
 )
 
 n = p.write("tools/map_editor/plans/rome.ops.json")

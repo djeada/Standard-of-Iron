@@ -35,7 +35,6 @@
 #include "game/core/component_core.h"
 #include "game/core/local_audience.h"
 #include "game/core/world.h"
-#include "game/map/map_catalog.h"
 #include "game/map/render_visibility_rules.h"
 #include "game/mission/campaign_manager.h"
 #include "game/render_bridge/camera_service.h"
@@ -291,21 +290,6 @@ auto GameEngine::can_inspect_entity(Engine::Core::EntityID id) const -> bool {
   }
   return Game::Map::should_render_non_local_unit(
       *snapshot, transform->position.x, transform->position.z);
-}
-
-void GameEngine::wire_map_catalog() {
-  m_map_catalog = std::make_unique<Game::Map::MapCatalog>(this);
-  connect(m_map_catalog.get(),
-          &Game::Map::MapCatalog::map_loaded,
-          this,
-          [this](const QVariantMap& map_data) {
-            m_match_setup_view_model->append_map(map_data);
-          });
-  connect(
-      m_map_catalog.get(),
-      &Game::Map::MapCatalog::loading_changed,
-      this,
-      [this](bool loading) { m_match_setup_view_model->set_maps_loading(loading); });
 }
 
 void GameEngine::wire_audio() {

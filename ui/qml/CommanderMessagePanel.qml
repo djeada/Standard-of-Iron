@@ -17,7 +17,7 @@ Item {
     readonly property bool allySpeaker: source !== null && source.relationship === "ally"
     readonly property string relationshipTag: allySpeaker ? qsTr("ALLY") : ""
     readonly property var request: source && source.request ? source.request : ({})
-    readonly property bool asking: showing && (request.amount || 0) > 0 && !!request.resource
+    readonly property bool asking: (request.amount || 0) > 0 && !!request.resource
 
     property real maxHeight: 0
     property bool compact: false
@@ -34,7 +34,10 @@ Item {
             messageRoot.source.dismiss();
     }
 
+    // Once: his buttons stay in sight while the panel fades out.
     function answer_request(accepted) {
+        if (!messageRoot.showing)
+            return;
         var ask = messageRoot.request;
         if (accepted && typeof game !== 'undefined' && game && game.production && game.production.send_to_ally)
             game.production.send_to_ally(ask.owner_id, ask.resource, ask.amount);
@@ -61,10 +64,17 @@ Item {
     property bool speakingLine: false
     readonly property int speechMilliseconds: Math.max(1600, Math.min(9000, bodyText.length * 62))
 
-    onBodyTextChanged: {
+    // He starts over with every new line, and when he says the same one again.
+    function begin_line() {
         messageRoot.revealed = Design.A11y.reducedMotion ? 9999 : 0;
         messageRoot.speakingLine = messageRoot.bodyText.length > 0;
         speechClock.restart();
+    }
+
+    onBodyTextChanged: messageRoot.begin_line()
+    onShowingChanged: {
+        if (messageRoot.showing)
+            messageRoot.begin_line();
     }
 
     Timer {
@@ -79,15 +89,8 @@ Item {
 
         interval: 22
         repeat: true
-        running: messageRoot.showing && !Design.A11y.reducedMotion && messageRoot.revealed < fullText.length
+        running: messageRoot.showing && !Design.A11y.reducedMotion && messageRoot.revealed < messageRoot.bodyText.length
         onTriggered: messageRoot.revealed += 1
-    }
-
-    QtObject {
-        id: fullText
-
-        readonly property string text: messageRoot.source ? messageRoot.source.text : ""
-        readonly property int length: text.length
     }
 
     Text {
@@ -96,7 +99,7 @@ Item {
         visible: false
         width: messageRoot.columnWidth
         height: messageRoot.lineRoom
-        text: fullText.text
+        text: messageRoot.bodyText
         wrapMode: Text.WordWrap
         fontSizeMode: Text.Fit
         minimumPixelSize: Design.Typography.caption
@@ -221,10 +224,10 @@ Item {
                         anchors.fill: parent
                         color: messageRoot.accent
                         opacity: 0.0
-                        visible: Design.Motion.allowAmbientLoops && messageRoot.showing
+                        visible: Design.Motion.allowAmbientLoops
 
                         SequentialAnimation on opacity  {
-                            running: Design.Motion.allowAmbientLoops && messageRoot.showing
+                            running: Design.Motion.allowAmbientLoops && messageRoot.visible
                             loops: Animation.Infinite
 
                             NumberAnimation {
@@ -255,7 +258,7 @@ Item {
                     text: messageRoot.source ? messageRoot.source.speaker_name : ""
                     color: Design.Theme.textPrimary
                     elide: Text.ElideRight
-                    fontSizeMode: messageRoot.compact ? Text.HorizontalFit : Text.FixedSize
+                    fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: Design.Typography.caption
                     font.family: Design.Typography.displayFamily
                     font.pixelSize: messageRoot.compact ? Design.Typography.body : Design.Typography.subheading
@@ -301,7 +304,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.topMargin: Design.Metrics.space4
                     Layout.preferredHeight: Math.min(lineMetrics.contentHeight, messageRoot.lineRoom)
-                    text: messageRoot.compact || Design.A11y.reducedMotion ? fullText.text : fullText.text.substring(0, messageRoot.revealed)
+                    text: messageRoot.compact || Design.A11y.reducedMotion ? messageRoot.bodyText : messageRoot.bodyText.substring(0, messageRoot.revealed)
                     color: Design.Theme.textPrimary
                     wrapMode: Text.WordWrap
                     font.family: Design.Typography.displayFamily

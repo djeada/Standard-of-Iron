@@ -31,6 +31,7 @@ flat out vec3 v_team_color;
 flat out vec4 v_wear_params;
 flat out float v_team_emphasis;
 flat out float v_eyelid_closure;
+flat out float v_mouth_gap;
 out float v_shadow;
 
 void main() {
@@ -71,6 +72,7 @@ void main() {
   v_wear_params = wear;
   v_team_emphasis = float(int(traits.z) & 1);
   v_eyelid_closure = traits.w;
+  v_mouth_gap = spoken_gap(traits.z);
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
   v_shadow =
       distance(matrix_origin(world), u_camera_position) > k_shadow_per_corner_from

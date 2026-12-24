@@ -2,7 +2,6 @@
 
 #include <QVector3D>
 
-#include <utility>
 #include <vector>
 
 #include "core/component_combat.h"
@@ -12,69 +11,54 @@
 
 namespace Game::Systems {
 
+// A road that leads to the last of these corners. Without any there is none.
+struct PlannedRoad {
+  using FirstLeg = Engine::Core::Route::FirstLeg;
+
+  std::vector<QVector3D> corners;
+  FirstLeg first_leg{FirstLeg::Open};
+};
+
 class MovementSystem::Assignment {
 public:
-  static void assign_direct_target(Engine::Core::MovementComponent& movement,
-                                   const QVector3D& target);
+  // Sends a troop from where it stands to where it is ordered. To a place on a wall it
+  // walks as far as the foot of the stair, and whoever is up on a wall needs no road.
+  static void send(Engine::Core::World& world,
+                   Engine::Core::Entity& entity,
+                   const QVector3D& requested_target);
 
-  // The walk ends where its waypoints end, wherever it was asked to go.
+  [[nodiscard]] static auto lay(const QVector3D& here,
+                                const PlannedRoad& road) -> Engine::Core::Route;
+
+  // Whether an order takes a troop up a wall, along it, or down from it.
+  [[nodiscard]] static auto goes_over_a_wall(const Engine::Core::World& world,
+                                             const Engine::Core::Entity& entity,
+                                             const QVector3D& requested_target) -> bool;
+
+  // Out of a place that something sealed about the troop, then on to its target. There
+  // is none if nothing did.
   [[nodiscard]] static auto
-  assign_waypoints_to_movement(Pathfinding& pathfinder,
-                               const std::vector<QVector3D>& waypoints,
-                               const QVector3D& requested_target,
-                               const Engine::Core::TransformComponent& transform,
-                               Engine::Core::MovementComponent& movement) -> bool;
+  road_out_of_a_seal(Pathfinding& pathfinder,
+                     const QVector3D& here,
+                     const Engine::Core::MovementComponent& movement,
+                     const QVector3D& target,
+                     int doors_of) -> PlannedRoad;
 
-  static void
-  assign_navigation_target(Pathfinding* pathfinder,
-                           const Engine::Core::TransformComponent& transform,
-                           Engine::Core::MovementComponent& movement,
-                           const QVector3D& requested_target,
-                           int doors_of);
-
+  // What a troop tries that does not get on: straight to a corner further on, or round
+  // what is in its way by a step to the side.
   [[nodiscard]] static auto
-  assign_escape_if_sealed(Pathfinding& pathfinder,
-                          const Engine::Core::TransformComponent& transform,
-                          Engine::Core::MovementComponent& movement,
-                          const QVector3D& target,
-                          int doors_of) -> bool;
-
-  [[nodiscard]] static auto
-  skip_blocked_waypoint(const QVector3D& here,
-                        Engine::Core::MovementComponent& movement) -> bool;
-
-  [[nodiscard]] static auto
-  assign_local_recovery_move(const QVector3D& here,
-                             const QVector3D& goal,
-                             Engine::Core::MovementComponent& movement,
-                             int doors_of) -> bool;
-
-  static auto retarget_unit(Engine::Core::World& world,
-                            Engine::Core::EntityID entity_id,
-                            const QVector3D& goal) -> bool;
-
-  static void stamp_route_revision(Engine::Core::MovementComponent& movement);
+  skip_blocked_corner(const QVector3D& here,
+                      Engine::Core::MovementComponent& movement) -> bool;
+  [[nodiscard]] static auto step_aside(Engine::Core::World& world,
+                                       Engine::Core::Entity& entity,
+                                       const QVector3D& here,
+                                       const QVector3D& goal) -> bool;
 
 private:
-  static void prepend_waypoint(Engine::Core::MovementComponent& movement,
-                               const QVector3D& point);
-  static auto keep_route_toward(Pathfinding* pathfinder,
-                                const Engine::Core::TransformComponent& transform,
-                                Engine::Core::MovementComponent& movement,
-                                const QVector3D& requested_target) -> bool;
-  static void route_to_planned_target(Pathfinding& pathfinder,
-                                      const Engine::Core::TransformComponent& transform,
-                                      Engine::Core::MovementComponent& movement,
-                                      const QVector3D& current_pos,
-                                      const QVector3D& planned_target,
-                                      int doors_of);
-  static void append_aligned_waypoints(const std::vector<QVector3D>& waypoints,
-                                       Engine::Core::MovementComponent& movement);
-  static void straighten_path(Pathfinding& pathfinder,
-                              const Engine::Core::TransformComponent& transform,
-                              Engine::Core::MovementComponent& movement);
-  static void skip_reached_waypoints(const Engine::Core::TransformComponent& transform,
-                                     Engine::Core::MovementComponent& movement);
+  [[nodiscard]] static auto plan_road(Engine::Core::World& world,
+                                      Engine::Core::Entity& entity,
+                                      const QVector3D& from,
+                                      const QVector3D& requested_target) -> PlannedRoad;
 };
 
 } // namespace Game::Systems

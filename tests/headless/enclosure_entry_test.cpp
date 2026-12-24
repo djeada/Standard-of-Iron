@@ -164,17 +164,11 @@ protected:
     pathfinder->mark_navigation_grid_dirty();
     pathfinder->update_navigation_grid();
 
-    auto const add_body = [this](const Game::Systems::BuildingFootprint& footprint) {
+    for (auto const& footprint : registry.get_all_buildings()) {
       m_walls.push_back({footprint.body_center_x - footprint.body_width * 0.5F,
                          footprint.body_center_x + footprint.body_width * 0.5F,
                          footprint.body_center_z - footprint.body_depth * 0.5F,
                          footprint.body_center_z + footprint.body_depth * 0.5F});
-    };
-    for (auto const& footprint : registry.get_all_buildings()) {
-      add_body(footprint);
-    }
-    for (auto const& footprint : registry.authored_obstacles()) {
-      add_body(footprint);
     }
   }
 

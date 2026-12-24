@@ -210,6 +210,18 @@ public:
   void mode_indicator(const QMatrix4x4&, int, const QVector3D&, float) override {}
 };
 
+TEST(HumanoidPrepare, MenOfEverySizeStandOnTheWalkOfAWall) {
+  constexpr float k_walk = 3.6F;
+  Game::Map::TerrainService const flat;
+  for (float const size : {0.85F, 1.0F, 1.2F}) {
+    QMatrix4x4 model;
+    Render::Creature::Pipeline::ground_model_contact_to_surface(
+        flat, model, 0.0F, size, 0.0F, k_walk);
+    EXPECT_FLOAT_EQ(Render::Creature::Pipeline::model_world_origin(model).y(), k_walk)
+        << "a man of size " << size;
+  }
+}
+
 TEST(HumanoidPrepare, SeedMissingWearProfileIsDeterministic) {
   Render::GL::HumanoidVariant first{};
   Render::GL::HumanoidVariant second{};
@@ -297,9 +309,7 @@ auto render_bow_mesh_count(const char* renderer_id,
       if (movement == nullptr) {
         return {};
       }
-      MovementTestAccess::set_has_target(*movement, true);
-      MovementTestAccess::set_target_x(*movement, 2.0F);
-      MovementTestAccess::set_target_y(*movement, 0.0F);
+      MovementTestAccess::walk_to(entity, 2.0F, 0.0F);
       MovementTestAccess::set_vx(*movement, 1.0F);
       MovementTestAccess::set_vz(*movement, 0.0F);
     }
@@ -402,9 +412,7 @@ auto render_runtime_mesh_count(const char* renderer_id,
     if (movement == nullptr) {
       return 0;
     }
-    MovementTestAccess::set_has_target(*movement, true);
-    MovementTestAccess::set_target_x(*movement, 2.0F);
-    MovementTestAccess::set_target_y(*movement, 0.0F);
+    MovementTestAccess::walk_to(entity, 2.0F, 0.0F);
     MovementTestAccess::set_vx(*movement, 1.0F);
     MovementTestAccess::set_vz(*movement, 0.0F);
   }
@@ -541,9 +549,7 @@ auto moving_palette_changes_over_time(const char* renderer_id,
   }
   unit->spawn_type = spawn_type;
   unit->nation_id = nation_id;
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 6.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(entity, 6.0F, 0.0F);
   MovementTestAccess::set_vx(*movement, 1.0F);
   MovementTestAccess::set_vz(*movement, 0.0F);
   transform->position = {0.0F, 0.0F, 0.0F};
@@ -1282,9 +1288,7 @@ TEST(HumanoidPrepare, PersistentEntitySwordsmanWalkRequestAdvancesPhaseOverTime)
   ASSERT_NE(motion, nullptr);
   unit->spawn_type = Game::Units::SpawnType::Swordsman;
   unit->nation_id = Game::Systems::NationID::RomanRepublic;
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 6.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(entity, 6.0F, 0.0F);
   MovementTestAccess::set_vx(*movement, 1.0F);
   MovementTestAccess::set_vz(*movement, 0.0F);
   transform->position = {0.0F, 0.0F, 0.0F};
@@ -1389,9 +1393,7 @@ TEST(HumanoidPrepare, StoppingAUnitBlendsTheStrideOutInsteadOfCutting) {
   motion->direction_z = 1.0F;
 
   auto walk = [&]() {
-    MovementTestAccess::set_has_target(*movement, true);
-    MovementTestAccess::set_target_x(*movement, 0.0F);
-    MovementTestAccess::set_target_y(*movement, 40.0F);
+    MovementTestAccess::walk_to(entity, 0.0F, 40.0F);
     MovementTestAccess::set_vx(*movement, 0.0F);
     MovementTestAccess::set_vz(*movement, 2.2F);
     motion->set_state(Engine::Core::MotionPresentationState::Walk);
@@ -1402,7 +1404,7 @@ TEST(HumanoidPrepare, StoppingAUnitBlendsTheStrideOutInsteadOfCutting) {
     motion->speed = 2.2F;
   };
   auto stand = [&]() {
-    MovementTestAccess::set_has_target(*movement, false);
+    movement->stop();
     MovementTestAccess::set_vx(*movement, 0.0F);
     MovementTestAccess::set_vz(*movement, 0.0F);
     motion->set_state(Engine::Core::MotionPresentationState::Idle);
@@ -6714,6 +6716,67 @@ TEST(HumanoidPrepare, UnderAPlayersHandTheArmsDoWalkingWhatTheyDoStanding) {
       << "a man who runs swings his arms";
 }
 
+// The saddle has his hips and his legs. What he does with the rest is what he would do
+// on his feet, and only his hands' rest is another one: they hold the reins.
+TEST(HumanoidPrepare, InTheSaddleTheArmsDoWhatTheyDoOnFoot) {
+  using Render::Creature::PlaybackLayerMode;
+  using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
+  using Render::GL::AnimationInputs;
+
+  Render::Creature::Pipeline::UnitVisualSpec spec{};
+  spec.kind = Render::Creature::Pipeline::CreatureKind::Humanoid;
+  spec.debug_name = "tests/arms_and_saddle_apart";
+  spec.archetype_id = Render::Creature::ArchetypeRegistry::k_humanoid_base;
+  spec.creature_asset_id = Render::Creature::Pipeline::k_humanoid_sword_asset;
+
+  auto const drawn = [&](bool astride, float gallop, void (*does)(AnimationInputs&)) {
+    Render::GL::HumanoidAnimationContext anim{};
+    anim.inputs.astride = astride;
+    anim.inputs.off_his_feet = astride;
+    anim.inputs.visual_movement.facing_independent_of_travel = true;
+    anim.gait.run_presence = gallop;
+    anim.gait.cycle_phase = 0.21F;
+    does(anim.inputs);
+    return resolve_humanoid_animation_selection(spec, anim, 29U);
+  };
+  auto const rests = [](AnimationInputs&) {
+  };
+  auto const guards = [](AnimationInputs& in) {
+    in.is_guarding = true;
+    in.guard_pose_progress = 1.0F;
+  };
+  auto const is_struck = [](AnimationInputs& in) {
+    in.is_hit_reacting = true;
+    in.hit_reaction_kind = Engine::Core::HitReactionKind::Flinch;
+    in.hit_reaction_progress = 0.3F;
+    in.hit_reaction_intensity = 1.0F;
+  };
+
+  for (auto const does : {+rests, +guards, +is_struck}) {
+    for (float const gallop : {0.0F, 1.0F}) {
+      auto const legs = drawn(true, gallop, does).upper_body_overlay;
+      ASSERT_TRUE(legs.active());
+      EXPECT_EQ(legs.mode, PlaybackLayerMode::SeatOverlay);
+      EXPECT_EQ(legs.clip_id, Animation::k_humanoid_astride_idle_clip);
+      EXPECT_FLOAT_EQ(legs.weight, 1.0F);
+    }
+  }
+  for (auto const does : {+guards, +is_struck}) {
+    EXPECT_EQ(drawn(true, 0.0F, does).clip_id, drawn(false, 0.0F, does).clip_id);
+    EXPECT_EQ(drawn(true, 1.0F, does).clip_id, drawn(false, 0.0F, does).clip_id)
+        << "a gallop does not take the shield out of his hand";
+  }
+  auto const easy = drawn(true, 0.0F, rests);
+  EXPECT_EQ(easy.clip_id, Animation::k_humanoid_astride_idle_clip);
+  EXPECT_FLOAT_EQ(easy.full_body_blend.weight, 0.0F);
+  auto const hard = drawn(true, 1.0F, rests);
+  EXPECT_EQ(hard.clip_id, Animation::k_humanoid_astride_idle_clip)
+      << "the pace changes the blend and not the clip, so nothing starts anew";
+  EXPECT_EQ(hard.full_body_blend.clip_id, Animation::k_humanoid_astride_gallop_clip);
+  EXPECT_FLOAT_EQ(hard.full_body_blend.weight, 1.0F);
+  EXPECT_FLOAT_EQ(hard.full_body_blend.phase, 0.21F) << "he goes with the stride";
+}
+
 TEST(HumanoidPrepare, BothDefensiveDoctrinesUseBakedUpperBodyPosesWhileWalking) {
   using Render::Creature::ArchetypeRegistry;
   using Render::Creature::PlaybackLayerMode;
@@ -9055,9 +9118,7 @@ TEST(HumanoidPrepare, MovingCombatRecoveryUsesAttackClipInsteadOfWalkClip) {
   ASSERT_NE(add_walk_motion(entity, unit->speed), nullptr);
   unit->owner_id = 1;
   unit->spawn_type = Game::Units::SpawnType::Swordsman;
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 4.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(entity, 4.0F, 0.0F);
   combat_state->animation_state = Engine::Core::CombatAnimationState::Recover;
   combat_state->attack_family = Engine::Core::CombatAttackFamily::Sword;
   combat_state->state_time = 0.18F;
@@ -9125,9 +9186,7 @@ TEST(HumanoidPrepare, CombatAdvancePreservesWalkClipWhileClosingDistance) {
   ASSERT_NE(add_walk_motion(entity, unit->speed), nullptr);
   unit->owner_id = 1;
   unit->spawn_type = Game::Units::SpawnType::Swordsman;
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 4.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(entity, 4.0F, 0.0F);
   combat_state->animation_state = Engine::Core::CombatAnimationState::Advance;
   combat_state->attack_family = Engine::Core::CombatAttackFamily::Sword;
   combat_state->state_time = 0.05F;
@@ -9309,9 +9368,7 @@ TEST(HumanoidPrepare, CommandedMovementWithoutVelocityStillBuildsStride) {
   ASSERT_NE(motion, nullptr);
   unit->owner_id = 1;
   unit->spawn_type = Game::Units::SpawnType::Swordsman;
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 6.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(entity, 6.0F, 0.0F);
   MovementTestAccess::set_vx(*movement, 0.0F);
   MovementTestAccess::set_vz(*movement, 0.0F);
   transform->position = {0.0F, 0.0F, 0.0F};
@@ -9363,11 +9420,7 @@ TEST(HumanoidPrepare, ActiveTargetMovementStillTriggersWalkAnimation) {
   ASSERT_NE(motion, nullptr);
   unit->owner_id = 1;
   unit->spawn_type = Game::Units::SpawnType::Swordsman;
-  MovementTestAccess::set_goal_x(*movement, 8.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 8.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(entity, 8.0F, 0.0F);
   transform->position = {0.0F, 0.0F, 0.0F};
   motion->set_state(Engine::Core::MotionPresentationState::Walk);
   motion->has_navigation_intent = true;
@@ -9407,10 +9460,7 @@ TEST(HumanoidPrepare, WaypointMovementStillTriggersWalkAnimation) {
   ASSERT_NE(motion, nullptr);
   unit->owner_id = 1;
   unit->spawn_type = Game::Units::SpawnType::Swordsman;
-  MovementTestAccess::set_path(*movement, {{5.0F, 0.0F}});
-  MovementTestAccess::set_path_index(*movement, 0);
-  MovementTestAccess::set_goal_x(*movement, 5.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(entity, 5.0F, 0.0F);
   transform->position = {0.0F, 0.0F, 0.0F};
   motion->set_state(Engine::Core::MotionPresentationState::Walk);
   motion->has_navigation_intent = true;
@@ -9605,11 +9655,7 @@ TEST(HumanoidPrepare, ActiveMoveSegmentInRangeStillTriggersWalkAnimation) {
   attack->current_mode = Engine::Core::AttackComponent::CombatMode::Melee;
   attack->range = 1.5F;
   attack_target->should_chase = true;
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 0.6F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 0.6F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(attacker, 0.6F, 0.0F);
   MovementTestAccess::set_vx(*movement, 0.05F);
   MovementTestAccess::set_vz(*movement, 0.0F);
   transform->position = {0.0F, 0.0F, 0.0F};
@@ -9702,9 +9748,7 @@ TEST(HumanoidPrepare, SampledMovementSnapshotDrivesPreparationAfterIntentClears)
   ASSERT_NE(motion, nullptr);
   unit->owner_id = 1;
   unit->spawn_type = Game::Units::SpawnType::Swordsman;
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 7.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(entity, 7.0F, 0.0F);
   transform->position = {0.0F, 0.0F, 0.0F};
   ctx.entity = &entity;
 
@@ -9712,11 +9756,7 @@ TEST(HumanoidPrepare, SampledMovementSnapshotDrivesPreparationAfterIntentClears)
   ASSERT_TRUE(anim.visual_movement.is_authoritative);
   ASSERT_TRUE(Render::Creature::is_moving_animation(anim.movement_state));
 
-  MovementTestAccess::set_has_target(*movement, false);
-  MovementTestAccess::set_target_x(*movement, 0.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 0.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  movement->stop();
 
   Render::Humanoid::HumanoidPreparation prep;
   Render::Humanoid::prepare_humanoid_instances(
@@ -9749,9 +9789,7 @@ TEST(HumanoidPrepare, IdleAnimationOverrideSuppressesLiveMovementIntent) {
   ASSERT_NE(transform, nullptr);
   unit->owner_id = 1;
   unit->spawn_type = Game::Units::SpawnType::Swordsman;
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 9.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(entity, 9.0F, 0.0F);
   transform->position = {0.0F, 0.0F, 0.0F};
   ctx.entity = &entity;
 

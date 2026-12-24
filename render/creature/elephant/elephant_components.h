@@ -4,6 +4,7 @@
 
 #include "render/creature/elephant/dimensions.h"
 #include "render/creature/elephant/runtime/gait_state.h"
+#include "render/creature/quadruped/turn_watch.h"
 #include "render/creature/render_request.h"
 
 namespace Render::Creature {
@@ -13,10 +14,7 @@ struct ElephantAnimationStateComponent {
   float locomotion_phase{0.0F};
   float locomotion_phase_time{0.0F};
   bool locomotion_phase_valid{false};
-  float body_yaw{0.0F};
-  float body_yaw_time{0.0F};
-  float turn_rate{0.0F};
-  bool body_yaw_valid{false};
+  Quadruped::TurnWatch turn;
   bool pivoting{false};
   AnimationStateId clip_state{AnimationStateId::Idle};
   float clip_phase{0.0F};

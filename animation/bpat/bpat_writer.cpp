@@ -4,21 +4,12 @@
 #include <cassert>
 #include <cstring>
 #include <ostream>
-#include <string_view>
 #include <unordered_map>
 #include <utility>
 
 namespace Render::Creature::Bpat {
 
 namespace {
-
-auto derive_clip_flags(std::string_view clip_name) noexcept -> std::uint8_t {
-  std::uint8_t flags = 0U;
-  if (!clip_name.starts_with("riding_") && !clip_name.starts_with("showcase_")) {
-    flags |= k_clip_flag_supplies_ground_contact;
-  }
-  return flags;
-}
 
 void write_pod(std::ostream& out, const void* src, std::size_t bytes) {
   out.write(static_cast<const char*>(src), static_cast<std::streamsize>(bytes));
@@ -177,7 +168,8 @@ auto BpatWriter::write(std::ostream& out) const -> bool {
     e.frame_offset = c.frame_offset;
     e.fps = c.desc.fps;
     e.loops = c.desc.loops ? 1U : 0U;
-    e.flags = derive_clip_flags(c.desc.name);
+    e.flags = c.desc.supplies_ground_contact ? k_clip_flag_supplies_ground_contact
+                                             : std::uint8_t{0U};
     e.variant_ordinal = c.desc.variant_ordinal;
     e.variant_family = c.desc.variant_family;
     e.marker_anticipation_start = c.desc.marker_anticipation_start;

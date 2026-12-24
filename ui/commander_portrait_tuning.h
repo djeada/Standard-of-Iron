@@ -29,10 +29,8 @@ struct CommanderPortraitTuning {
   float key_tint = 0.55F;
   float backdrop_gain = 0.62F;
 
-  // Preview only: hold one showcase move instead of the spoken gestures, and
-  // hide the animated face to see the head underneath.
+  // Preview only: hold one showcase move instead of the spoken gestures.
   int forced_move = 0;
-  bool animate_face = true;
 };
 
 [[nodiscard]] auto commander_portrait_tuning() -> CommanderPortraitTuning&;

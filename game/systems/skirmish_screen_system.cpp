@@ -77,8 +77,8 @@ void SkirmishScreenSystem::run(Engine::Core::SystemContext& context) {
     auto* entity = &entity_ref;
     if (!Game::Units::is_skirmisher_spawn(unit_ref.spawn_type) ||
         unit_ref.health <= 0 || movement_ref.get_has_target() ||
-        movement_ref.has_waypoints() || Combat::in_rts_melee_lock(entity) ||
-        Combat::is_unit_in_hold_mode(entity) || Combat::is_unit_in_guard_mode(entity)) {
+        Combat::in_rts_melee_lock(entity) || Combat::is_unit_in_hold_mode(entity) ||
+        Combat::is_unit_in_guard_mode(entity)) {
       continue;
     }
     auto const id = entity->get_id();

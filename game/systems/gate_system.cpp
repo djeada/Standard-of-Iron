@@ -10,6 +10,7 @@
 #include "../core/component_gameplay.h"
 #include "../core/entity.h"
 #include "../core/event_manager.h"
+#include "../core/wall_walk_geometry.h"
 #include "../core/world.h"
 #include "../units/spawn_type.h"
 #include "core/ambient_session.h"
@@ -61,12 +62,7 @@ auto movement_intends_to_cross(const GateRecord& gate,
     return false;
   }
 
-  float const target_x = movement.get_has_requested_goal()
-                             ? movement.get_requested_goal_x()
-                             : movement.get_goal_x();
-  float const target_z = movement.get_has_requested_goal()
-                             ? movement.get_requested_goal_z()
-                             : movement.get_goal_y();
+  auto const [target_x, target_z] = movement.get_destination();
   bool const spans_x = GateComponent::spans_x_axis(gate.rotation_y);
   float const from_across = spans_x ? transform.position.z - gate.center_z
                                     : transform.position.x - gate.center_x;
@@ -80,7 +76,7 @@ auto movement_intends_to_cross(const GateRecord& gate,
       spans_x ? transform.position.x + (target_x - transform.position.x) * t
               : transform.position.z + (target_z - transform.position.z) * t;
   float const gate_along = spans_x ? gate.center_x : gate.center_z;
-  return std::abs(crossing_along - gate_along) <= GateComponent::k_passage_half_width;
+  return std::abs(crossing_along - gate_along) <= WallWalk::k_gatehouse.passage_half;
 }
 
 auto route_leads_through(const GateRecord& gate,
@@ -91,15 +87,13 @@ auto route_leads_through(const GateRecord& gate,
   float const gate_across = spans_x ? gate.center_z : gate.center_x;
   float along = spans_x ? transform.position.x : transform.position.z;
   float across = (spans_x ? transform.position.z : transform.position.x) - gate_across;
-  const auto& path = movement.get_path();
-  for (std::size_t index = movement.get_path_index(); index < path.size(); ++index) {
-    float const next_along = spans_x ? path[index].first : path[index].second;
-    float const next_across =
-        (spans_x ? path[index].second : path[index].first) - gate_across;
+  for (auto const& [at, distance] : movement.get_route().corners_ahead()) {
+    float const next_along = spans_x ? at.x : at.z;
+    float const next_across = (spans_x ? at.z : at.x) - gate_across;
     if (across * next_across < 0.0F) {
       float const t = across / (across - next_across);
       if (std::abs(along + (next_along - along) * t - gate_along) <=
-          GateComponent::k_passage_half_width) {
+          WallWalk::k_gatehouse.passage_half) {
         return true;
       }
     }
@@ -202,8 +196,8 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
 
     auto const* movement = world->try_get<Engine::Core::MovementComponent>(entity_id);
 
-    auto const* walker = world->try_get<Engine::Core::WallWalkerComponent>(entity_id);
-    bool const aloft = walker != nullptr && walker->aloft();
+    bool const goes_over_a_wall =
+        world->has<Engine::Core::WallWalkerComponent>(entity_id);
 
     for (auto& record : gates) {
       if (record.ordered_through && record.occupied && record.enemy_at_gate) {
@@ -222,7 +216,7 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
           const bool spans_x = GateComponent::spans_x_axis(record.rotation_y);
           const float along = std::abs(spans_x ? dx : dz);
           const float across = std::abs(spans_x ? dz : dx);
-          if (along <= GateComponent::k_passage_half_width &&
+          if (along <= WallWalk::k_gatehouse.passage_half &&
               across <= record.gate->trigger_radius) {
             record.occupied = true;
           }
@@ -238,7 +232,7 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
         }
         continue;
       }
-      if (aloft) {
+      if (goes_over_a_wall) {
         continue;
       }
 
@@ -246,9 +240,8 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
           world->try_get<Engine::Core::CommanderComponent>(entity_id);
       const bool player_walking = commander != nullptr && commander->fpv_controlled &&
                                   commander->fpv_motion_requested;
-      const bool loitering = !player_walking && movement != nullptr &&
-                             !movement->get_has_target() &&
-                             !movement->get_has_requested_goal();
+      const bool loitering =
+          !player_walking && movement != nullptr && !movement->is_under_way();
       const float radius = record.gate->trigger_radius;
       if (!loitering && (dx * dx) + (dz * dz) <= radius * radius) {
         record.wants_open = true;

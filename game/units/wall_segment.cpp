@@ -49,13 +49,7 @@ void WallSegment::init(const SpawnParams& params) {
   }
 
   m_r = add_building_renderable(*e, nation_id, m_type_string, params.visual_style);
-  auto* wall = e->add_component<Engine::Core::WallSegmentComponent>();
-  const auto snapped = Game::Systems::WallNetworkService::snap_world_position(
-      m_t->position.x, m_t->position.z);
-  wall->grid_x = snapped.x;
-  wall->grid_z = snapped.z;
-  wall->freeform =
-      Engine::Core::WallSegmentComponent::is_freeform_rotation(params.rotation_y);
+  e->add_component<Engine::Core::WallSegmentComponent>();
 
   Game::Systems::BuildingCollisionRegistry::instance().register_building(
       m_id,

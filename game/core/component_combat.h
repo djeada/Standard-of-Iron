@@ -19,15 +19,10 @@
 #include "../units/spawn_type.h"
 #include "../units/troop_type.h"
 #include "../wildlife/wildlife_species.h"
+#include "component_core.h"
 #include "entity.h"
 #include "melee_intent.h"
 #include "movement_facts.h"
-
-namespace Game::Systems {
-class MovementSystem;
-class RouteFollowSystem;
-} // namespace Game::Systems
-#include "component_core.h"
 
 namespace Engine::Core {
 

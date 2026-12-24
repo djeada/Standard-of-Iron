@@ -83,8 +83,12 @@ struct AnimationInputs {
   // showcase routine, or a commander on his way over, up or through the air.
   std::uint16_t body_clip{Animation::k_unmapped_clip};
   float body_clip_phase{0.0F};
+  // How far he opens his mouth with the word he is saying, from 0 to 1.
+  float mouth_open{0.0F};
   // No ground under his feet to walk on, even while he strikes.
   bool off_his_feet{false};
+  // A saddle has his hips and his legs. The rest of him is as free as on foot.
+  bool astride{false};
   bool weapons_slung{false};
   bool has_authored_action_clip{false};
   std::uint16_t authored_action_clip{Animation::k_unmapped_clip};

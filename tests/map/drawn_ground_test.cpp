@@ -17,6 +17,7 @@
 #include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/units/building_body.h"
+#include "game/util/box_walk.h"
 #include "game/visuals/town_layout.h"
 #include "tests/support/houses.h"
 
@@ -297,34 +298,14 @@ TEST_F(DrawnGroundTest, TheCourtOfARomanHouseIsOpenToTheSky) {
   EXPECT_GT(*wing, 2.4F);
 }
 
-TEST_F(DrawnGroundTest, AReplayFromBeforeTheDrawnWallsStillLoads) {
+TEST_F(DrawnGroundTest, ABuildingWithAColumnTooFewIsNotLoaded) {
   auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
-  auto const house = raise_home(Game::Systems::NationID::Carthage, 0);
+  raise_home(Game::Systems::NationID::Carthage, 0);
   auto state = registry.capture_checkpoint();
   auto row = state.value("buildings").toArray().first().toArray();
-  for (int column = 0; column < 4; ++column) {
-    row.removeLast();
-  }
+  row.removeLast();
   state["buildings"] = QJsonArray{row};
-  ASSERT_TRUE(registry.restore_checkpoint(state));
-  auto const roof = LedGround::ledge_height(house.x(), 0.9F, k_body, 0.0F, 4.0F);
-  ASSERT_TRUE(roof);
-  EXPECT_GT(LedGround::contact(house.x(), 2.3F, k_body, 0.0F).depth, 0.0F)
-      << "its walls used to stand at the edge of the lot";
-}
-
-TEST_F(DrawnGroundTest, AnOldReplayWithoutRoofGeometryKeepsASolidFacade) {
-  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
-  registry.register_building(91U, "home", 0.0F, 2.0F, 1, 90.0F);
-  auto state = registry.capture_checkpoint();
-  auto row = state.value("buildings").toArray().first().toArray();
-  while (row.size() > 15) {
-    row.removeLast();
-  }
-  state["buildings"] = QJsonArray{row};
-  ASSERT_TRUE(registry.restore_checkpoint(state));
-  EXPECT_GT(LedGround::contact(1.0F, 2.0F, k_body, 0.0F).depth, 0.0F);
-  EXPECT_FALSE(LedGround::ledge_height(1.0F, 2.0F, k_body, 0.0F, 6.0F));
+  EXPECT_FALSE(registry.restore_checkpoint(state));
 }
 
 TEST_F(DrawnGroundTest, AFlatTenementAndAWarehouseHaveDistinctLandings) {
@@ -418,57 +399,89 @@ TEST_F(DrawnGroundTest, APunicBarracksIsAKeepWithADonjonAndAGatehouse) {
   EXPECT_FALSE(LedGround::ledge_height(0.0F, 0.0F, k_body, 0.0F, 7.0F));
 }
 
-TEST_F(DrawnGroundTest, CrestingOneWallCannotIgnoreItsNeighborOrGateTower) {
+TEST_F(DrawnGroundTest, AWallHoldsHimBackBelowItsCrestAndCarriesHimAboveIt) {
+  namespace Walk = Game::Systems::WallWalk;
+  constexpr std::uint8_t k_east_and_west = 0b1010;
   auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
   registry.register_building(94U, "wall_segment", 0.0F, 0.0F, 1);
-  registry.register_building(95U, "wall_segment", 2.0F, 0.0F, 1);
-  registry.register_building(96U, "wall_gate", 10.0F, 0.0F, 1);
-  EXPECT_GT(LedGround::contact(0.0F, 0.0F, k_body, 2.0F).depth, 0.0F);
-  EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 0.0F, k_body, 2.0F, 94U).depth, 0.0F);
-  EXPECT_GT(LedGround::contact(2.0F, 0.0F, k_body, 2.0F, 94U).depth, 0.0F);
-  // Above its crest a curtain wall is a floor of battlements, not a face.
-  auto const over = LedGround::contact(0.0F, 0.0F, k_body, 4.0F);
-  EXPECT_FLOAT_EQ(over.depth, 0.0F);
-  EXPECT_NEAR(over.support, Game::Systems::WallWalk::k_crest_height, 0.01F);
+  registry.shape_wall(
+      94U,
+      {.connections = k_east_and_west, .inward = {.x = 0.0F, .z = 1.0F}, .walk = true},
+      0.0F);
+  auto const at = [](float across, float feet) {
+    return LedGround::contact(0.0F, across, k_body, feet);
+  };
+  EXPECT_GT(at(0.0F, 0.0F).depth, 0.0F);
+  EXPECT_GT(at(0.0F, Walk::k_deck_height).depth, 0.0F) << "there is no parapet";
+  auto const crest = at(0.0F, Walk::k_crest_height);
+  EXPECT_FLOAT_EQ(crest.depth, 0.0F);
+  EXPECT_NEAR(crest.support, Walk::k_crest_height, 0.01F);
+  auto const walk = at(Walk::k_deck_lane, Walk::k_deck_height);
+  EXPECT_NEAR(walk.support, Walk::k_deck_height, 0.01F);
+  // The lane under the walk is free, and he sees its boards over his head.
+  auto const lane = at(Walk::k_deck_outer_edge, 0.0F);
+  EXPECT_FLOAT_EQ(lane.depth, 0.0F);
+  EXPECT_NEAR(lane.ceiling, Walk::k_deck_underside, 0.01F);
   EXPECT_FALSE(LedGround::ledge_height(60.0F, 0.0F, k_body, 0.0F, 8.0F));
 }
 
 TEST_F(DrawnGroundTest, AGateIsTwoTowersAndABridgeOverAnOpenRoad) {
-  namespace Walk = Game::Systems::WallWalk;
+  constexpr auto const& k_gate = Game::Systems::WallWalk::k_gatehouse;
+  constexpr float k_highest_climb = 11.0F;
   auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
-  Engine::Core::BuildingComponent stone;
-  stone.visual_style = "masonry";
-  registry.register_building(96U, "wall_gate", 10.0F, 0.0F, 1, 0.0F, &stone);
-  float const tower_x = 10.0F + Walk::k_stone_gate.tower_offset;
+  registry.register_building(96U, "wall_gate", 10.0F, 0.0F, 1);
+  float const tower_x = 10.0F + k_gate.tower_offset();
   // Beside the road, inside the drawn opening, there is no stone to stop him.
-  EXPECT_FLOAT_EQ(LedGround::contact(13.6F, 0.0F, k_body, 0.0F).depth, 0.0F);
+  float const beside_the_road = 10.0F + k_gate.passage_half - k_body - 0.02F;
+  EXPECT_FLOAT_EQ(LedGround::contact(beside_the_road, 0.0F, k_body, 0.0F).depth, 0.0F);
 
   // The road under the bridge is open, and the towers beside it are stone.
   auto const road = LedGround::contact(10.0F, 0.0F, k_body, 0.0F);
   EXPECT_FLOAT_EQ(road.depth, 0.0F);
   EXPECT_FLOAT_EQ(road.support, LedGround::surface_height(10.0F, 0.0F));
+  EXPECT_NEAR(road.ceiling, k_gate.passage_top, 0.01F);
   EXPECT_GT(LedGround::contact(tower_x, 0.0F, k_body, 0.0F).depth, 0.0F);
 
-  // He can go up a tower, and the bridge between the two carries him.
-  auto const top = LedGround::ledge_height(tower_x, 0.0F, k_body, 0.0F, 8.0F);
+  // Men in ranks keep out of the same towers and have the same road.
+  auto const& solid = registry.solid_bodies().boxes();
+  for (float const side : {-1.0F, 1.0F}) {
+    float const tower = 10.0F + (side * k_gate.tower_offset());
+    for (float const face : {-k_gate.tower_half, k_gate.tower_half}) {
+      EXPECT_GT(
+          Game::Systems::deepest_overlap(solid, {.x = tower + (face * 0.98F)}, 0.1F),
+          0.1F)
+          << "tower at " << tower;
+      EXPECT_FLOAT_EQ(
+          Game::Systems::deepest_overlap(solid, {.x = tower + (face * 1.1F)}, 0.1F),
+          0.0F)
+          << "tower at " << tower;
+    }
+  }
+
+  // A tower is higher than anybody climbs in one go, and the bridge between the two
+  // carries him.
+  auto const top =
+      LedGround::ledge_height(tower_x, 0.0F, k_body, 0.0F, k_highest_climb);
   ASSERT_TRUE(top);
-  EXPECT_NEAR(*top, Walk::k_stone_gate.tower_top, 0.01F);
-  auto const bridge =
-      LedGround::contact(10.0F, 0.0F, k_body, Walk::k_stone_gate.bridge_top);
+  EXPECT_NEAR(*top, k_gate.tower_top, 0.01F);
+  auto const bridge = LedGround::contact(10.0F, 0.0F, k_body, k_gate.bridge_top);
   EXPECT_FLOAT_EQ(bridge.depth, 0.0F);
-  EXPECT_NEAR(bridge.support, Walk::k_stone_gate.bridge_top, 0.01F);
-  EXPECT_GT(
-      LedGround::contact(tower_x, 0.0F, k_body, Walk::k_stone_gate.bridge_top).depth,
-      0.0F)
+  EXPECT_NEAR(bridge.support, k_gate.bridge_top, 0.01F);
+  EXPECT_GT(LedGround::contact(tower_x, 0.0F, k_body, k_gate.bridge_top).depth, 0.0F)
       << "a tower stands above the bridge";
+  // Level with the bridge it is a wall before him.
+  float const before_it = k_gate.bridge_half_across + k_body - 0.1F;
+  float const level_with_it = (k_gate.passage_top + k_gate.bridge_top) * 0.5F;
+  EXPECT_GT(LedGround::contact(10.0F, before_it, k_body, level_with_it).depth, 0.0F);
 
   // A loaded save keeps the gate's heights.
   auto const state = registry.capture_checkpoint();
   registry.clear();
   ASSERT_TRUE(registry.restore_checkpoint(state));
-  auto const again = LedGround::ledge_height(tower_x, 0.0F, k_body, 0.0F, 8.0F);
+  auto const again =
+      LedGround::ledge_height(tower_x, 0.0F, k_body, 0.0F, k_highest_climb);
   ASSERT_TRUE(again);
-  EXPECT_NEAR(*again, Walk::k_stone_gate.tower_top, 0.01F);
+  EXPECT_NEAR(*again, k_gate.tower_top, 0.01F);
 }
 
 TEST_F(DrawnGroundTest, ARomanTempleHasAPorchToStandInAndAGableToClimb) {
@@ -609,6 +622,34 @@ TEST_F(DrawnGroundTest, AFountainIsABasinRoundItsBowl) {
   auto const bowl = LedGround::ledge_height(0.0F, 0.0F, k_body, rim, 3.0F);
   ASSERT_TRUE(bowl);
   EXPECT_NEAR(*bowl, Fountain::k_bowl_top * scale.vertical, 0.01F);
+}
+
+TEST_F(DrawnGroundTest, AStableIsAYardBeforeItsStalls) {
+  namespace Stable = Game::Visuals::Town::StableLot;
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  constexpr auto scale = Game::Units::building_spawn_scale("marketplace");
+  Engine::Core::BuildingComponent lot;
+  lot.visual_style = "stable";
+  for (auto const nation :
+       {Game::Systems::NationID::RomanRepublic, Game::Systems::NationID::Carthage}) {
+    registry.clear();
+    lot.original_nation_id = nation;
+    registry.register_building(92U, "marketplace", 0.0F, 0.0F, 1, 0.0F, &lot);
+    for (auto const& stand : Stable::k_stands) {
+      auto const yard = LedGround::contact(
+          stand.x * scale.horizontal, stand.z * scale.horizontal, k_body, 0.0F);
+      EXPECT_FLOAT_EQ(yard.depth, 0.0F) << "a horse stands in a wall";
+      EXPECT_NEAR(yard.support, Stable::k_yard * scale.vertical, 0.01F);
+    }
+    float const stalls = Stable::k_stalls.z * scale.horizontal;
+    EXPECT_GT(LedGround::contact(0.0F, stalls, k_body, 0.0F).depth, 0.0F);
+    auto const roof = LedGround::ledge_height(0.0F, stalls, k_body, 0.0F, 4.0F);
+    ASSERT_TRUE(roof);
+    float const top = nation == Game::Systems::NationID::Carthage
+                          ? Stable::k_stalls.top
+                          : Stable::k_stalls.top + Stable::k_stalls.rise;
+    EXPECT_NEAR(*roof, top * scale.vertical, 0.12F);
+  }
 }
 
 TEST_F(DrawnGroundTest, ACampIsOpenGroundBetweenItsTents) {

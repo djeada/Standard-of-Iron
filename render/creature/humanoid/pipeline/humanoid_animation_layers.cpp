@@ -302,6 +302,12 @@ auto gesture_rides_locomotion(const Render::GL::HumanoidAnimationContext& anim) 
          !anim.inputs.is_dying && !anim.inputs.is_dead;
 }
 
+auto resolve_saddle_layers(const UnitVisualSpec& spec,
+                           const Render::GL::HumanoidAnimationContext& anim,
+                           std::uint32_t seed,
+                           const Render::GL::HumanoidVariant* variant) noexcept
+    -> HumanoidAnimationSelection;
+
 } // namespace
 
 auto resolve_humanoid_animation_selection(
@@ -309,6 +315,9 @@ auto resolve_humanoid_animation_selection(
     const Render::GL::HumanoidAnimationContext& anim,
     std::uint32_t seed,
     const Render::GL::HumanoidVariant* variant) noexcept -> HumanoidAnimationSelection {
+  if (anim.inputs.astride) {
+    return resolve_saddle_layers(spec, anim, seed, variant);
+  }
   if (!gesture_rides_locomotion(anim)) {
     return resolve_selection_layers(spec, anim, seed, variant);
   }
@@ -467,17 +476,85 @@ auto arms_and_feet_apart(const Render::GL::HumanoidAnimationContext& anim) noexc
   return in.is_guarding || in.is_exiting_guard || ready_at_a_walk;
 }
 
+// What his arms would do if he stood.
+auto resolve_standing_layers(const UnitVisualSpec& spec,
+                             const Render::GL::HumanoidAnimationContext& anim,
+                             std::uint32_t seed,
+                             const Render::GL::HumanoidVariant* variant) noexcept
+    -> HumanoidAnimationSelection {
+  auto standing = anim;
+  standing.inputs.movement_state = Render::Creature::MovementAnimationState::Idle;
+  standing.gait.locomotion_presence = 0.0F;
+  standing.gait.run_presence = 0.0F;
+  return resolve_action_layers(spec, standing, seed, variant);
+}
+
+// Where a man on foot would only stand, a rider holds the reins: at an easy pace and at
+// a gallop. Whoever does anything else has other clips for it.
+struct ReinClips {
+  std::uint16_t easy;
+  std::uint16_t gallop;
+};
+
+auto rein_clips_for(std::optional<std::uint16_t> standing) noexcept
+    -> std::optional<ReinClips> {
+  if (standing == Animation::k_humanoid_idle_clip) {
+    return ReinClips{Animation::k_humanoid_astride_idle_clip,
+                     Animation::k_humanoid_astride_gallop_clip};
+  }
+  if (standing == Animation::k_humanoid_idle_bow_rest_clip) {
+    return ReinClips{Animation::k_humanoid_astride_idle_bow_clip,
+                     Animation::k_humanoid_astride_gallop_bow_clip};
+  }
+  return std::nullopt;
+}
+
+auto resolve_saddle_layers(const UnitVisualSpec& spec,
+                           const Render::GL::HumanoidAnimationContext& anim,
+                           std::uint32_t seed,
+                           const Render::GL::HumanoidVariant* variant) noexcept
+    -> HumanoidAnimationSelection {
+  using State = Render::Creature::AnimationStateId;
+  auto selection = resolve_standing_layers(spec, anim, seed, variant);
+  auto& over = selection.full_body_blend;
+  if (selection.upper_body_overlay.active()) {
+    // His legs are the saddle's, so what lies over his trunk lies over all that is his.
+    over = selection.upper_body_overlay;
+    over.mode = PlaybackLayerMode::FullBodyBlend;
+  }
+  float const gallop = std::clamp(anim.gait.run_presence, 0.0F, 1.0F);
+  auto const reins = rein_clips_for(selection.clip_id);
+  if (reins && !over.active()) {
+    selection.state = State::RidingIdle;
+    selection.clip_id = reins->easy;
+    over = {.archetype = selection.resolved_archetype,
+            .state = State::RidingCharge,
+            .phase = anim.gait.cycle_phase,
+            .weight = gallop,
+            .clip_id = reins->gallop,
+            .mode = PlaybackLayerMode::FullBodyBlend};
+  } else if (reins) {
+    selection.clip_id = gallop < 0.5F ? reins->easy : reins->gallop;
+  } else if (auto const under = rein_clips_for(over.clip_id)) {
+    over.clip_id = gallop < 0.5F ? under->easy : under->gallop;
+  }
+  selection.upper_body_overlay = {.archetype = selection.resolved_archetype,
+                                  .state = State::RidingIdle,
+                                  .phase = anim.idle_breath_phase,
+                                  .weight = 1.0F,
+                                  .clip_id = Animation::k_humanoid_astride_idle_clip,
+                                  .mode = PlaybackLayerMode::SeatOverlay};
+  return selection;
+}
+
 auto resolve_selection_layers(const UnitVisualSpec& spec,
                               const Render::GL::HumanoidAnimationContext& anim,
                               std::uint32_t seed,
                               const Render::GL::HumanoidVariant* variant) noexcept
     -> HumanoidAnimationSelection {
   if (arms_and_feet_apart(anim)) {
-    // His arms do what they would if he stood, and the stride goes on under them.
-    auto standing = anim;
-    standing.inputs.movement_state = Render::Creature::MovementAnimationState::Idle;
-    standing.gait.locomotion_presence = 0.0F;
-    auto selection = resolve_action_layers(spec, standing, seed, variant);
+    // The stride goes on under his arms.
+    auto selection = resolve_standing_layers(spec, anim, seed, variant);
     selection.upper_body_overlay = combat_stride(selection, anim);
     return selection;
   }

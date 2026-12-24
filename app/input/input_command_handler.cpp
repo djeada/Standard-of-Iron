@@ -308,12 +308,10 @@ auto InputCommandHandler::selected_use_wall_walk(
   }
   // A wall click is a wall order even for troops that cannot climb, so they
   // are told why instead of being sent to whatever ground lies under the click.
-  return WallWalk::wall_walk_order_at(
-             *m_world, local_owner_id, clicked.x(), clicked.z())
-             .has_value() ||
+  Game::Systems::PlanarPoint const at{.x = clicked.x(), .z = clicked.z()};
+  return WallWalk::wall_walk_order_at(*m_world, local_owner_id, at).has_value() ||
          (WallWalk::any_can_climb_walls(*m_world, selected) &&
-          WallWalk::is_wall_walk_without_access(
-              *m_world, local_owner_id, clicked.x(), clicked.z()));
+          WallWalk::is_wall_walk_without_access(*m_world, local_owner_id, at));
 }
 
 void InputCommandHandler::on_attack_click(qreal sx,

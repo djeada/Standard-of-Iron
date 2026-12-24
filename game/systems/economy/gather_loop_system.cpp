@@ -258,7 +258,6 @@ auto node_is_workable(const Game::Map::WorldPropTarget& node,
 }
 
 void assign_node(Engine::Core::BuilderProductionComponent& builder,
-                 Engine::Core::MovementComponent& movement,
                  std::string_view product_type,
                  const Game::Map::WorldPropTarget& node,
                  const QVector3D& work_position) {
@@ -278,8 +277,6 @@ void assign_node(Engine::Core::BuilderProductionComponent& builder,
   builder.task_target_z = node.z;
   builder.task_target_reserved = true;
   builder.clear_fault();
-
-  movement.set_rest_position(work_position.x(), work_position.z());
 }
 
 struct Claim {
@@ -311,7 +308,7 @@ auto claim_from(Engine::Core::World& world,
           worker.get_id(),
           QVector3D(transform.position.x, 0.0F, transform.position.z),
           *candidate.food);
-      assign_food_task(builder, &movement, *candidate.food, work_position);
+      assign_food_task(builder, *candidate.food, work_position);
       return {
           .claimed = true, .node_x = candidate.food->x, .node_z = candidate.food->z};
     }
@@ -332,7 +329,6 @@ auto claim_from(Engine::Core::World& world,
     }
 
     assign_node(builder,
-                movement,
                 harvest_product_for(candidate.target.type),
                 candidate.target,
                 work_position);
@@ -462,7 +458,7 @@ void GatherLoopSystem::update(Engine::Core::World* world, float delta_time) {
             entity->get_id(),
             QVector3D(transform->position.x, 0.0F, transform->position.z),
             *food);
-        assign_food_task(*builder, movement, *food, work_position);
+        assign_food_task(*builder, *food, work_position);
         continue;
       }
       bool const crop_still_growing =

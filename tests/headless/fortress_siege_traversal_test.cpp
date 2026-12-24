@@ -434,9 +434,8 @@ TEST_F(CompanyAtTheWallTest, EverybodyComesInOnceTheGateIsBroken) {
   run(10.0);
   ASSERT_EQ(left_outside(company), std::ssize(company)) << "the gate is still shut";
   for (auto const id : company) {
-    EXPECT_TRUE(m_session->world()
-                    .try_get<Engine::Core::MovementComponent>(id)
-                    ->get_order_fell_short());
+    EXPECT_TRUE(
+        m_session->world().try_get<Engine::Core::MovementComponent>(id)->falls_short());
   }
 
   auto const gate = south_gate();

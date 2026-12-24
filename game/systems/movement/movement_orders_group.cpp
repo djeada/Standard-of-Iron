@@ -13,7 +13,7 @@
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "systems/navigation/route_corridor_planner.h"
-#include "systems/navigation/wall_walk_orders.h"
+#include "util/planar_vector.h"
 
 namespace Game::Systems {
 
@@ -27,30 +27,20 @@ constexpr float k_own_route_slack_metres = 2.0F;
 } // namespace
 
 struct MovementSystem::GroupIssue::GroupRoute {
-  RouteCorridorPlan corridor;
+  Road road;
   QVector3D slot_center;
-  QVector3D final_right;
+  QVector3D right;
 };
 
 auto MovementSystem::GroupIssue::prepare_all(
     Engine::Core::World& world,
     const std::vector<Engine::Core::EntityID>& units,
     const std::vector<QVector3D>& targets,
-    const CommandService::MoveOptions& options,
-    PathRequestQueue* path_requests) -> std::vector<PreparedMove> {
+    const CommandService::MoveOptions& options) -> std::vector<PreparedMove> {
   std::vector<PreparedMove> prepared;
   prepared.reserve(units.size());
   for (std::size_t i = 0; i < units.size(); ++i) {
-    if (path_requests != nullptr) {
-      path_requests->cancel(units[i]);
-    }
     prepared.push_back(prepare_move(world, units[i], targets[i], options));
-    if (prepared.back().movement != nullptr) {
-      prepared.back().movement->precise_arrival =
-          options.kind == MoveOrderKind::AttackChase ||
-          options.kind == MoveOrderKind::FormationMove;
-      prepared.back().movement->issuer_retargets = issuer_retargets(options.kind);
-    }
   }
   return prepared;
 }
@@ -78,17 +68,12 @@ void MovementSystem::GroupIssue::declare_group_pace(
 }
 
 void MovementSystem::GroupIssue::route_individually(
-    Pathfinding* pathfinder,
+    Engine::Core::World& world,
     std::vector<PreparedMove>& prepared,
     const std::vector<QVector3D>& targets) {
   for (std::size_t i = 0; i < prepared.size(); ++i) {
-    if (prepared[i].transform != nullptr && prepared[i].movement != nullptr) {
-      MovementSystem::Assignment::assign_navigation_target(
-          pathfinder,
-          *prepared[i].transform,
-          *prepared[i].movement,
-          targets[i],
-          prepared[i].traveller.doors_of);
+    if (prepared[i].is_ready()) {
+      MovementSystem::Assignment::send(world, *prepared[i].entity, targets[i]);
     }
   }
 }
@@ -111,8 +96,7 @@ auto MovementSystem::GroupIssue::plan_group_route(
   std::vector<std::size_t> canonical_members;
   canonical_members.reserve(prepared.size());
   for (std::size_t index = 0; index < prepared.size(); ++index) {
-    if (prepared[index].entity != nullptr && prepared[index].transform != nullptr &&
-        prepared[index].movement != nullptr) {
+    if (prepared[index].is_ready()) {
       canonical_members.push_back(index);
     }
   }
@@ -137,7 +121,7 @@ auto MovementSystem::GroupIssue::plan_group_route(
   route.slot_center = group_target;
   group_start = NavGrid::snap_to_walkable_ground(group_start, 16);
   group_target = NavGrid::snap_to_walkable_ground(group_target, 16);
-  route.corridor = RouteCorridorPlanner::plan(
+  route.road = RouteCorridorPlanner::lay(
       pathfinder,
       group_start,
       group_target,
@@ -146,259 +130,143 @@ auto MovementSystem::GroupIssue::plan_group_route(
        .doors_of = prepared[canonical_members.front()].traveller.doors_of});
 
   // Lanes are measured across the direction of the whole march, not across
-  // the corridor's last leg: a route that ends by turning along the line
+  // the road's last leg: a road that ends by turning along the line
   // (out through a gap, then sideways to the destination) would otherwise
-  // project every troop of a broad line onto the centreline and file the
+  // project every troop of a broad line onto the middle and file the
   // whole army through in single file, and a sharp last turn would swap
   // left and right so the lanes crossed.
-  QVector3D final_tangent(0.0F, 0.0F, 1.0F);
-  QVector3D travel = group_target - group_start;
-  travel.setY(0.0F);
-  if (route.corridor.reachable() && travel.lengthSquared() > 1.0F) {
-    final_tangent = travel.normalized();
-  } else if (route.corridor.reachable()) {
-    for (std::size_t index = route.corridor.centerline.size() - 1U; index > 0U;
-         --index) {
-      final_tangent =
-          route.corridor.centerline[index] - route.corridor.centerline[index - 1U];
-      final_tangent.setY(0.0F);
-      if (final_tangent.lengthSquared() > 1.0e-6F) {
-        final_tangent.normalize();
-        break;
-      }
-    }
-  }
-  route.final_right = QVector3D(final_tangent.z(), 0.0F, -final_tangent.x());
+  QVector3D const travel = group_target - group_start;
+  bool const leads_away =
+      Game::Systems::planar_length(travel.x(), travel.z()) > 1.0F || route.road.empty();
+  route.right = leads_away ? QVector3D(travel.z(), 0.0F, -travel.x()).normalized()
+                           : route.road.back().right;
   return route;
 }
 
 class MovementSystem::GroupIssue::MemberRouter {
 public:
-  MemberRouter(Pathfinding& pathfinder,
+  MemberRouter(Engine::Core::World& world,
+               Pathfinding& pathfinder,
                const GroupRoute& route,
-               const CommandService::MoveOptions& options,
-               PathRequestQueue* path_requests)
-      : m_pathfinder(pathfinder)
+               const CommandService::MoveOptions& options)
+      : m_world(world)
+      , m_pathfinder(pathfinder)
       , m_route(route)
       , m_options(options)
-      , m_path_requests(path_requests) {}
+      , m_later(world.get_system<MovementSystem>()) {}
 
   void route(PreparedMove& move, const QVector3D& target) {
     QVector3D const current(
         move.transform->position.x, 0.0F, move.transform->position.z);
-    QVector3D const member_target =
+    QVector3D const place =
         resolve_walkable_target_toward(target, current, move.traveller.passability);
 
-    bool assigned = try_escape(move, target, member_target);
-    assigned = assigned || try_direct_formation_move(move, current, member_target);
-    assigned = assigned || try_own_route(move, current, member_target);
-    assigned = assigned || try_group_lane(move, current, member_target);
-    if (!assigned) {
-      search_for_route(move, current, target);
+    auto road = MovementSystem::Assignment::road_out_of_a_seal(
+        m_pathfinder, current, *move.movement, place, move.traveller.doors_of);
+    bool const is_sealed_in = !road.corners.empty();
+    if (road.corners.empty()) {
+      road.corners = its_own_way(move, current, place);
     }
-    if (move.preserve_velocity && move.movement->get_has_target()) {
-      move.movement->vx = move.previous_vx;
-      move.movement->vz = move.previous_vz;
+    if (road.corners.empty()) {
+      road.corners = beside_the_others(move, current, place);
     }
+    if (road.corners.empty()) {
+      search_for_road(move, current, target);
+      return;
+    }
+    move.movement->send_to(on_the_ground(is_sealed_in ? target : place));
+    move.movement->take_road(MovementSystem::Assignment::lay(current, road));
   }
 
 private:
-  auto try_escape(PreparedMove& move,
-                  const QVector3D& target,
-                  const QVector3D& member_target) -> bool {
-    if (!MovementSystem::Assignment::assign_escape_if_sealed(m_pathfinder,
-                                                             *move.transform,
-                                                             *move.movement,
-                                                             member_target,
-                                                             move.traveller.doors_of)) {
-      return false;
+  // Not much longer than the straight line, or there is no point in leaving the others.
+  auto its_own_way(const PreparedMove& move,
+                   const QVector3D& current,
+                   const QVector3D& place) -> std::vector<QVector3D> {
+    bool const straight_to_its_place =
+        m_options.kind == MoveOrderKind::FormationMove &&
+        is_direct_path_walkable(
+            current, place, move.traveller.passability, move.traveller.clearance);
+    if (!straight_to_its_place && !m_options.prefer_own_routes) {
+      return {};
     }
-    move.movement->requested_goal_x = target.x();
-    move.movement->requested_goal_z = target.z();
-    move.movement->has_requested_goal = true;
-    return true;
-  }
-
-  auto try_direct_formation_move(PreparedMove& move,
-                                 const QVector3D& current,
-                                 const QVector3D& member_target) -> bool {
-    if (m_options.kind != MoveOrderKind::FormationMove ||
-        !is_direct_path_walkable(current,
-                                 member_target,
-                                 move.traveller.passability,
-                                 move.traveller.clearance)) {
-      return false;
-    }
-    MovementSystem::Assignment::assign_direct_target(*move.movement, member_target);
-    return true;
-  }
-
-  auto try_own_route(PreparedMove& move,
-                     const QVector3D& current,
-                     const QVector3D& member_target) -> bool {
-    if (!m_options.prefer_own_routes) {
-      return false;
-    }
-    auto const own = RouteCorridorPlanner::plan(
-        m_pathfinder, current, member_target, move.traveller);
-    if (!own.reachable()) {
-      return false;
-    }
+    auto corners =
+        RouteCorridorPlanner::plan(m_pathfinder, current, place, move.traveller);
     float length = 0.0F;
     QVector3D previous = current;
-    for (const auto& point : own.centerline) {
-      length +=
-          QVector3D(point.x() - previous.x(), 0.0F, point.z() - previous.z()).length();
-      previous = point;
+    for (const auto& corner : corners) {
+      length += planar_length(on_the_ground(corner - previous));
+      previous = corner;
     }
-    float const straight = QVector3D(member_target.x() - current.x(),
-                                     0.0F,
-                                     member_target.z() - current.z())
-                               .length();
-    if (length > straight * k_own_route_detour + k_own_route_slack_metres) {
-      return false;
-    }
-    return MovementSystem::Assignment::assign_waypoints_to_movement(
-        m_pathfinder, own.centerline, member_target, *move.transform, *move.movement);
+    float const longest =
+        planar_length(on_the_ground(place - current)) * k_own_route_detour +
+        k_own_route_slack_metres;
+    return length <= longest ? corners : std::vector<QVector3D>{};
   }
 
-  static auto nearest_waypoint(const Engine::Core::MovementComponent& movement,
-                               const QVector3D& point) -> std::size_t {
-    std::size_t nearest = 0U;
-    float nearest_distance_sq = std::numeric_limits<float>::max();
-    for (std::size_t waypoint = 0; waypoint < movement.path.size(); ++waypoint) {
-      float const dx = movement.path[waypoint].first - point.x();
-      float const dz = movement.path[waypoint].second - point.z();
-      float const distance_sq = dx * dx + dz * dz;
-      if (distance_sq < nearest_distance_sq) {
-        nearest = waypoint;
-        nearest_distance_sq = distance_sq;
-      }
-    }
-    return nearest;
+  auto beside_the_others(const PreparedMove& move,
+                         const QVector3D& current,
+                         const QVector3D& place) -> std::vector<QVector3D> {
+    float const offset =
+        QVector3D::dotProduct(place - m_route.slot_center, m_route.right);
+    return RouteCorridorPlanner::plan_beside(
+        m_pathfinder, m_route.road, current, place, offset, move.traveller);
   }
 
-  auto try_group_lane(PreparedMove& move,
-                      const QVector3D& current,
-                      const QVector3D& member_target) -> bool {
-    if (!m_route.corridor.reachable()) {
-      return false;
-    }
-    QVector3D const target_offset = member_target - m_route.slot_center;
-    float const lateral_offset =
-        QVector3D::dotProduct(target_offset, m_route.final_right);
-    auto const lane = RouteCorridorPlanner::fit_lane(m_pathfinder,
-                                                     m_route.corridor,
-                                                     current,
-                                                     member_target,
-                                                     lateral_offset,
-                                                     move.traveller);
-    if (!lane.valid() ||
-        !MovementSystem::Assignment::assign_waypoints_to_movement(m_pathfinder,
-                                                                  lane.waypoints,
-                                                                  member_target,
-                                                                  *move.transform,
-                                                                  *move.movement)) {
-      return false;
-    }
-    auto& movement = *move.movement;
-    movement.route_id = m_route.corridor.id;
-    movement.route_lane_offset = lateral_offset;
-    movement.route_lane_min_scale = lane.minimum_lateral_scale;
-    if (lane.opening_point.has_value() && lane.reform_point.has_value()) {
-      movement.route_opening_waypoint_index =
-          nearest_waypoint(movement, *lane.opening_point);
-      movement.route_reform_waypoint_index =
-          std::max(movement.route_opening_waypoint_index + 1U,
-                   nearest_waypoint(movement, *lane.reform_point));
-    }
-    return true;
-  }
-
-  void search_for_route(PreparedMove& move,
-                        const QVector3D& current,
-                        const QVector3D& target) {
-    Point const start = NavGrid::world_to_grid(current.x(), current.z());
-    Point const end = NavGrid::world_to_grid(target.x(), target.z());
-    bool const direct_clear = is_direct_path_walkable(
+  // A few of them at once. The others get theirs in the next ticks.
+  void search_for_road(PreparedMove& move,
+                       const QVector3D& current,
+                       const QVector3D& target) {
+    bool const is_direct = is_direct_path_walkable(
         current, target, move.traveller.passability, move.traveller.clearance);
-    bool const direct =
-        direct_clear &&
-        (start == end || !segment_traverses_navigation_portal(current, target));
-    if (direct || m_path_requests == nullptr ||
-        m_synchronous_fallbacks < PathRequestQueue::k_requests_per_tick) {
-      MovementSystem::Assignment::assign_navigation_target(&m_pathfinder,
-                                                           *move.transform,
-                                                           *move.movement,
-                                                           target,
-                                                           move.traveller.doors_of);
-      m_synchronous_fallbacks += direct ? 0U : 1U;
-    } else if (m_path_requests->enqueue(move.entity->get_id(),
-                                        target,
-                                        m_options.kind == MoveOrderKind::AttackChase,
-                                        m_pathfinder.navigation_revision(),
-                                        move.movement->get_order_sequence())) {
-      move.movement->stop();
-      move.movement->set_rest_position(target.x(), target.z());
+    if (is_direct || m_later == nullptr ||
+        m_searches < MovementSystem::k_searches_per_tick) {
+      MovementSystem::Assignment::send(m_world, *move.entity, target);
+      m_searches += is_direct ? 0U : 1U;
+      return;
     }
+    move.movement->leave_road();
+    move.movement->send_to(on_the_ground(target));
+    m_later->look_for_a_road_later(move.entity->get_id());
   }
 
+  Engine::Core::World& m_world;
   Pathfinding& m_pathfinder;
   const GroupRoute& m_route;
   const CommandService::MoveOptions& m_options;
-  PathRequestQueue* m_path_requests;
-  std::size_t m_synchronous_fallbacks{0};
+  MovementSystem* m_later;
+  std::size_t m_searches{0};
 };
-
-namespace {
-
-auto uses_wall_walk(Engine::Core::World& world,
-                    const std::vector<Engine::Core::EntityID>& units,
-                    const std::vector<QVector3D>& targets) -> bool {
-  for (std::size_t i = 0; i < units.size(); ++i) {
-    if (world.has<Engine::Core::WallWalkerComponent>(units[i])) {
-      return true;
-    }
-    auto const* unit = world.try_get<Engine::Core::UnitComponent>(units[i]);
-    if (unit != nullptr && WallWalk::can_climb_walls(unit->spawn_type) &&
-        WallWalk::wall_walk_order_at(
-            world, unit->owner_id, targets[i].x(), targets[i].z())) {
-      return true;
-    }
-  }
-  return false;
-}
-
-} // namespace
 
 void MovementSystem::GroupIssue::issue(Engine::Core::World& world,
                                        const std::vector<Engine::Core::EntityID>& units,
                                        const std::vector<QVector3D>& targets,
-                                       const CommandService::MoveOptions& options,
-                                       PathRequestQueue* path_requests) {
+                                       const CommandService::MoveOptions& options) {
   if (units.size() != targets.size() || units.empty()) {
     return;
   }
 
-  std::vector<PreparedMove> prepared =
-      prepare_all(world, units, targets, options, path_requests);
+  std::vector<PreparedMove> prepared = prepare_all(world, units, targets, options);
   declare_group_pace(world, prepared);
 
   auto* pathfinder = NavGrid::get_pathfinder();
-  auto const has_leader =
-      std::any_of(prepared.begin(), prepared.end(), [](PreparedMove const& move) {
-        return move.transform != nullptr && move.movement != nullptr;
+  std::size_t member = 0;
+  bool const somebody_climbs =
+      std::ranges::any_of(prepared, [&](const PreparedMove& move) {
+        auto const& target = targets[member++];
+        return move.is_ready() && MovementSystem::Assignment::goes_over_a_wall(
+                                      world, *move.entity, target);
       });
-  if (pathfinder == nullptr || !has_leader || units.size() < 2U ||
-      uses_wall_walk(world, units, targets)) {
-    route_individually(pathfinder, prepared, targets);
+  if (pathfinder == nullptr || units.size() < 2U || somebody_climbs ||
+      std::ranges::none_of(prepared, &PreparedMove::is_ready)) {
+    route_individually(world, prepared, targets);
     return;
   }
 
   GroupRoute const route = plan_group_route(*pathfinder, prepared, targets);
-  MemberRouter router(*pathfinder, route, options, path_requests);
+  MemberRouter router(world, *pathfinder, route, options);
   for (std::size_t i = 0; i < prepared.size(); ++i) {
-    if (prepared[i].transform != nullptr && prepared[i].movement != nullptr) {
+    if (prepared[i].is_ready()) {
       router.route(prepared[i], targets[i]);
     }
   }

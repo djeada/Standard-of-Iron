@@ -148,12 +148,7 @@ void hang_back(Engine::Core::World& world,
     return;
   }
   if (movement.get_has_target() && guard.returning_to_guard_position) {
-    float const goal_x = movement.get_has_requested_goal()
-                             ? movement.get_requested_goal_x()
-                             : movement.get_goal_x();
-    float const goal_z = movement.get_has_requested_goal()
-                             ? movement.get_requested_goal_z()
-                             : movement.get_goal_y();
+    auto const [goal_x, goal_z] = movement.get_destination();
     if (std::hypot(goal_x - spot.x(), goal_z - spot.z()) <= k_hang_back_tolerance) {
       return;
     }
@@ -214,12 +209,7 @@ void follow_moving_post(Engine::Core::World& world,
                          : 0.0F;
 
   if (movement.get_has_target() && guard.returning_to_guard_position) {
-    float const goal_x = movement.get_has_requested_goal()
-                             ? movement.get_requested_goal_x()
-                             : movement.get_goal_x();
-    float const goal_z = movement.get_has_requested_goal()
-                             ? movement.get_requested_goal_z()
-                             : movement.get_goal_y();
+    auto const [goal_x, goal_z] = movement.get_destination();
     bool const goal_still_leads =
         std::hypot(goal_x - lead.x(), goal_z - lead.z()) <= tolerance;
     bool const pace_still_fits =
@@ -339,15 +329,10 @@ void GuardSystem::run(Engine::Core::SystemContext& context) {
       auto const* target =
           context.try_get<Engine::Core::UnitComponent>(guard_mode->guarded_entity_id);
       // Escorting a rigid body (a wagon): the post walks beside it, so the
-      // escort keeps its requested goal and settles where it halts.
+      // escort settles where it halts.
       bool const escorting_a_body =
           target != nullptr && Game::Units::rigid_body_shape(target->spawn_type);
-      bool const use_requested_goal =
-          escorting_a_body && movement->get_has_requested_goal();
-      float const goal_x = use_requested_goal ? movement->get_requested_goal_x()
-                                              : movement->get_goal_x();
-      float const goal_z = use_requested_goal ? movement->get_requested_goal_z()
-                                              : movement->get_goal_y();
+      auto const [goal_x, goal_z] = movement->get_destination();
       float const tolerance =
           escorting_a_body ? k_escort_goal_tolerance : k_follow_goal_tolerance;
       bool const heading_to_a_stale_post =

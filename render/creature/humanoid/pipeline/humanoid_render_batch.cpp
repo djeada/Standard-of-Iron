@@ -82,14 +82,14 @@ void apply_character_motion(CreatureRenderRequest& req,
                            1.0F);
   FacialExpression expression = FacialExpression::None;
   float intensity = 0.0F;
-  if (full && !input.has_body_clip() && falling) {
+  if (full && falling) {
     // The same closure channel lets the light die in a skull. Living bones
     // must never blink, even when standing in a motionless formation.
     req.eyelid_closure =
         input.is_dead
             ? 1.0F
             : std::clamp(input.death_progress * (bone ? 1.6F : 3.0F), 0.0F, 1.0F);
-  } else if (full && !input.has_body_clip() && !bone) {
+  } else if (full && !bone) {
     auto const seed = output.seed ^ (output.instance_index * 0x85EBCA6BU);
     req.eyelid_closure = Animation::humanoid_blink(input.time, seed);
     if (input.is_hit_reacting) {
@@ -122,7 +122,7 @@ void apply_character_motion(CreatureRenderRequest& req,
       intensity = std::max(travel, input.is_constructing ? 0.52F : 0.0F);
     } else {
       expression = FacialExpression::Rest;
-      intensity = 0.45F;
+      intensity = input.mouth_open;
     }
   }
   req.character_motion = CharacterMotion(

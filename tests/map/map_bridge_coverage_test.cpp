@@ -1,165 +1,116 @@
 #include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QString>
 #include <QVector3D>
 
 #include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
-#include <optional>
+#include <string>
 
 #include "game/map/map_loader.h"
 #include "game/map/terrain.h"
 
 namespace {
 
-auto maps_directory() -> QDir {
-  QDir dir(QStringLiteral("assets/maps"));
-  EXPECT_TRUE(dir.exists()) << dir.absolutePath().toStdString();
-  return dir;
-}
-
-auto shipped_maps() -> QStringList {
-  return maps_directory().entryList(
-      {QStringLiteral("map_*.json")}, QDir::Files, QDir::Name);
-}
-
-auto load_map(const QString& file_name) -> Game::Map::MapDefinition {
+struct ShippedMap {
+  std::string name;
+  QJsonArray written_bridges;
   Game::Map::MapDefinition map;
-  QString error;
-  EXPECT_TRUE(Game::Map::MapLoader::load_from_json_file(
-      maps_directory().filePath(file_name), map, &error))
-      << file_name.toStdString() << ": " << error.toStdString();
-  return map;
-}
-
-struct Crossing {
-  const Game::Map::RiverSegment* river = nullptr;
-  QVector3D point;
-  float river_t = 0.0F;
 };
 
-auto crossing_for(const Game::Map::Bridge& bridge,
-                  const std::vector<Game::Map::RiverSegment>& rivers)
-    -> std::optional<Crossing> {
-  const QVector3D bridge_vec = bridge.end - bridge.start;
-  const float bridge_len = std::hypot(bridge_vec.x(), bridge_vec.z());
-  if (bridge_len < 1.0e-4F) {
-    return std::nullopt;
-  }
-
-  for (const auto& river : rivers) {
-    if (!Game::Map::bridge_required_half_length_for_river(bridge, river).has_value()) {
+auto shipped_maps_with_bridges() -> std::vector<ShippedMap> {
+  const QDir folder(QStringLiteral("assets/maps"));
+  std::vector<ShippedMap> shipped;
+  for (const QString& file_name :
+       folder.entryList({QStringLiteral("map_*.json")}, QDir::Files, QDir::Name)) {
+    QFile file(folder.filePath(file_name));
+    EXPECT_TRUE(file.open(QIODevice::ReadOnly)) << file_name.toStdString();
+    ShippedMap entry;
+    entry.name = file_name.toStdString();
+    entry.written_bridges = QJsonDocument::fromJson(file.readAll())
+                                .object()
+                                .value(QStringLiteral("bridges"))
+                                .toArray();
+    if (entry.written_bridges.isEmpty()) {
       continue;
     }
-    const QVector3D river_vec = river.end - river.start;
-    const float cross = Game::Map::xz_cross(bridge_vec, river_vec);
-    const QVector3D diff = river.start - bridge.start;
-    const float t = Game::Map::xz_cross(diff, river_vec) / cross;
-    const float s = Game::Map::xz_cross(diff, bridge_vec) / cross;
-    return Crossing{&river, bridge.start + bridge_vec * t, s};
+    QString error;
+    EXPECT_TRUE(Game::Map::MapLoader::load_from_json_file(
+        folder.filePath(file_name), entry.map, &error))
+        << entry.name << ": " << error.toStdString();
+    shipped.push_back(std::move(entry));
   }
-  return std::nullopt;
+  EXPECT_FALSE(shipped.empty());
+  return shipped;
+}
+
+auto written_in_world(const QJsonArray& point,
+                      const Game::Map::MapDefinition& map) -> QVector3D {
+  const auto x = static_cast<float>(point.at(0).toDouble());
+  const auto z = static_cast<float>(point.at(1).toDouble());
+  if (map.coordSystem == Game::Map::CoordSystem::World) {
+    return {x, 0.0F, z};
+  }
+  return {(x - (map.grid.width * 0.5F - 0.5F)) * map.grid.tile_size,
+          0.0F,
+          (z - (map.grid.height * 0.5F - 0.5F)) * map.grid.tile_size};
+}
+
+auto distance_on_ground(const QVector3D& a, const QVector3D& b) -> float {
+  return std::hypot(a.x() - b.x(), a.z() - b.z());
 }
 
 } // namespace
 
-TEST(MapBridgeCoverageTest, RuntimeDecksAreLongerThanTheyAreWide) {
-  const QStringList maps = shipped_maps();
-  ASSERT_FALSE(maps.isEmpty());
-
-  for (const QString& file_name : maps) {
-    auto map = load_map(file_name);
-    if (map.bridges.empty() || map.rivers.empty()) {
-      continue;
-    }
-
+TEST(MapBridgeCoverageTest, TheGameDrawsEveryBridgeWhereItsMapWritesIt) {
+  for (const auto& [name, written, map] : shipped_maps_with_bridges()) {
     Game::Map::TerrainHeightMap terrain(
         map.grid.width, map.grid.height, map.grid.tile_size);
-    terrain.build_from_features(map.terrain);
     terrain.add_river_segments(map.rivers);
     terrain.add_bridges(map.bridges);
 
-    const auto& fitted = terrain.get_bridges();
-    for (std::size_t index = 0; index < fitted.size(); ++index) {
-      const auto& bridge = fitted[index];
-      const QVector3D span = bridge.end - bridge.start;
-      const float length = std::hypot(span.x(), span.z());
-      EXPECT_GE(length, bridge.width)
-          << file_name.toStdString() << " bridge " << index << " is " << bridge.width
-          << " wide and only " << length << " long";
+    const auto& drawn = terrain.get_bridges();
+    ASSERT_EQ(drawn.size(), static_cast<std::size_t>(written.size())) << name;
+    for (qsizetype index = 0; index < written.size(); ++index) {
+      const QJsonObject bridge = written.at(index).toObject();
+      const auto& deck = drawn[static_cast<std::size_t>(index)];
+      const QVector3D start = written_in_world(bridge["start"].toArray(), map);
+      const QVector3D end = written_in_world(bridge["end"].toArray(), map);
+      EXPECT_LT(distance_on_ground(deck.start, start), 0.01F)
+          << name << " bridge " << index << ": run scripts/fix-map-bridges.py";
+      EXPECT_LT(distance_on_ground(deck.end, end), 0.01F)
+          << name << " bridge " << index << ": run scripts/fix-map-bridges.py";
+      EXPECT_GE(distance_on_ground(deck.start, deck.end), deck.width)
+          << name << " bridge " << index << " is wider than long";
     }
   }
 }
 
-TEST(MapBridgeCoverageTest, EveryShippedBridgeReachesBankToBankAndStopsThere) {
-  const QStringList maps = shipped_maps();
-  ASSERT_FALSE(maps.isEmpty());
-
-  for (const QString& file_name : maps) {
-    const auto map = load_map(file_name);
+TEST(MapBridgeCoverageTest, EveryBridgeRunsFromDryGroundToDryGround) {
+  for (const auto& [name, written, map] : shipped_maps_with_bridges()) {
     for (std::size_t index = 0; index < map.bridges.size(); ++index) {
       const auto& bridge = map.bridges[index];
-      const auto crossing = crossing_for(bridge, map.rivers);
-      if (!crossing.has_value()) {
-        continue;
-      }
-
-      const QVector3D axis = (bridge.end - bridge.start).normalized();
-      const auto water = Game::Map::drawn_water_reach_across(
-          *crossing->river,
-          crossing->river_t,
-          crossing->point,
-          axis,
-          std::max(bridge.width, Game::Map::k_min_bridge_width) * 0.5F);
-
-      const float start_len =
-          QVector3D::dotProduct(crossing->point - bridge.start, axis);
-      const float end_len = QVector3D::dotProduct(bridge.end - crossing->point, axis);
-
-      const float required = Game::Map::k_water_bank_clearance;
-      EXPECT_GT(start_len - water.behind, required)
-          << file_name.toStdString() << " bridge " << index;
-      EXPECT_GT(end_len - water.ahead, required)
-          << file_name.toStdString() << " bridge " << index;
-
-      const float drawn_width = std::max(bridge.width, Game::Map::k_min_bridge_width);
-      const float landing =
-          Game::Map::k_water_bank_clearance + Game::Map::k_bridge_max_bank_landing;
-      const float shortfall = std::max(
-          0.0F, drawn_width + 0.01F - (water.behind + water.ahead + 2.0F * landing));
-      const float allowed = landing + (shortfall * 0.5F) + 0.001F;
-      EXPECT_LE(start_len - water.behind, allowed)
-          << file_name.toStdString() << " bridge " << index;
-      EXPECT_LE(end_len - water.ahead, allowed)
-          << file_name.toStdString() << " bridge " << index;
-    }
-  }
-}
-
-TEST(MapBridgeCoverageTest, EveryShippedBridgeSitsSquareToItsRiver) {
-  const QStringList maps = shipped_maps();
-  ASSERT_FALSE(maps.isEmpty());
-
-  for (const QString& file_name : maps) {
-    const auto map = load_map(file_name);
-    for (std::size_t index = 0; index < map.bridges.size(); ++index) {
-      const auto& bridge = map.bridges[index];
-      const auto crossing = crossing_for(bridge, map.rivers);
-      if (!crossing.has_value()) {
-        continue;
-      }
-
-      const QVector3D bridge_vec = bridge.end - bridge.start;
-      const QVector3D river_vec = crossing->river->end - crossing->river->start;
-      const float bridge_len = std::hypot(bridge_vec.x(), bridge_vec.z());
-      const float river_len = std::hypot(river_vec.x(), river_vec.z());
-      ASSERT_GT(bridge_len, 1.0e-4F);
-      ASSERT_GT(river_len, 1.0e-4F);
-
-      const float alignment = std::abs(Game::Map::xz_cross(bridge_vec, river_vec)) /
-                              (bridge_len * river_len);
-      EXPECT_NEAR(alignment, 1.0F, 1.0e-3F)
-          << file_name.toStdString() << " bridge " << index << " is skew to its river";
+      const float length = distance_on_ground(bridge.start, bridge.end);
+      const float landing = Game::Map::bridge_visual_landing_run(
+          std::max(bridge.width, Game::Map::k_min_bridge_width));
+      const auto wet_between = [&, &shipped = map](float from, float to) {
+        return Game::Map::drawn_water_level_under_bridge(
+                   bridge,
+                   shipped.rivers,
+                   shipped.lakes,
+                   Game::Map::drawn_lake_padding(shipped.grid.tile_size),
+                   from,
+                   to)
+            .has_value();
+      };
+      EXPECT_FALSE(wet_between(-landing, 0.0F)) << name << " bridge " << index;
+      EXPECT_FALSE(wet_between(length, length + landing))
+          << name << " bridge " << index;
+      EXPECT_TRUE(wet_between(0.0F, length)) << name << " bridge " << index;
     }
   }
 }

@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "systems/nav_grid_types.h"
+#include "wall_walk_network.h"
 
 namespace Game::Systems {
 
@@ -36,6 +37,12 @@ public:
     return m_gate_blockers;
   }
 
+  // The walks on the walls. The wall network lays them.
+  [[nodiscard]] auto wall_walks() -> WallWalkNetwork& { return m_wall_walks; }
+  [[nodiscard]] auto wall_walks() const -> const WallWalkNetwork& {
+    return m_wall_walks;
+  }
+
   [[nodiscard]] auto instance_id() const -> std::uint64_t { return m_instance_id; }
 
   [[nodiscard]] static auto active() -> NavigationService&;
@@ -45,6 +52,7 @@ public:
 private:
   std::unique_ptr<Pathfinding> m_pathfinder;
   std::vector<GateBlocker> m_gate_blockers;
+  WallWalkNetwork m_wall_walks;
   std::uint64_t m_instance_id;
 };
 

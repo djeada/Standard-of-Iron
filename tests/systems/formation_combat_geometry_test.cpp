@@ -18,13 +18,16 @@
 #include "systems/combat_system/combat_utils.h"
 #include "systems/combat_system/damage_application.h"
 #include "systems/combat_system/formation_contact_processor.h"
+#include "systems/combat_system/formation_presentation_publisher.h"
 #include "systems/combat_system/formation_soldier_walk.h"
 #include "systems/default_content.h"
 #include "systems/formation_combat_geometry.h"
 #include "systems/movement/movement_pipeline.h"
 #include "systems/nation_registry.h"
 #include "systems/navigation/nav_grid.h"
+#include "systems/rigid_bodies.h"
 #include "systems/troop_profile_service.h"
+#include "tests/support/movement_test_access.h"
 #include "units/factory.h"
 
 namespace {
@@ -511,7 +514,7 @@ TEST_F(FormationCombatGeometry, ElephantChasePenetratesDeepIntoInfantryFootprint
 
   auto* movement = elephant->get_component<Engine::Core::MovementComponent>();
   ASSERT_NE(movement, nullptr);
-  ASSERT_TRUE(movement->get_has_target() || movement->has_waypoints());
+  ASSERT_TRUE(movement->get_has_target());
   auto const* target_transform =
       infantry->get_component<Engine::Core::TransformComponent>();
   float const queued_center_distance =
@@ -528,7 +531,7 @@ TEST_F(FormationCombatGeometry, ElephantChasePenetratesDeepIntoInfantryFootprint
   movement->stop();
   Game::Systems::Combat::process_attacks(
       &world, Game::Systems::Combat::build_combat_query_context(&world), 0.016F);
-  EXPECT_TRUE(movement->get_has_target() || movement->has_waypoints());
+  EXPECT_TRUE(movement->get_has_target());
   EXPECT_FALSE(elephant->get_component<Engine::Core::AttackComponent>()->in_melee_lock);
 }
 
@@ -963,7 +966,7 @@ TEST_F(FormationCombatGeometry,
   target_ref->target_id = defender->get_id();
   target_ref->should_chase = true;
   auto* movement = reinforcement->add_component<Engine::Core::MovementComponent>();
-  movement->engage_manual_move(0.0F, 0.0F);
+  MovementTestAccess::walk_to(*reinforcement, 0.0F, 0.0F);
   movement->set_manual_velocity(0.0F, -2.0F);
 
   Game::Systems::Combat::process_attacks(
@@ -1092,7 +1095,7 @@ TEST_F(FormationCombatGeometry, MovementAndFacingAreFrozenDuringRtsMeleeLock) {
   attack->in_melee_lock = true;
   attack->melee_lock_target_id = target->get_id();
   auto* movement = attacker->add_component<Engine::Core::MovementComponent>();
-  movement->engage_manual_move(5.0F, 5.0F);
+  MovementTestAccess::walk_to(*attacker, 5.0F, 5.0F);
   movement->set_manual_velocity(2.0F, 1.0F);
   auto* transform = attacker->get_component<Engine::Core::TransformComponent>();
   QVector3D const initial_position(
@@ -1203,7 +1206,7 @@ TEST_F(FormationCombatGeometry, ContactMaintenanceRunsDuringWeaponCooldown) {
 
   auto const* movement = attacker->get_component<Engine::Core::MovementComponent>();
   ASSERT_NE(movement, nullptr);
-  EXPECT_TRUE(movement->get_has_target() || movement->has_waypoints());
+  EXPECT_TRUE(movement->get_has_target());
   EXPECT_EQ(attacker->get_component<Engine::Core::RpgCommanderActionComponent>(),
             nullptr);
 }
@@ -1628,16 +1631,15 @@ TEST_F(FormationCombatGeometry, AStrandedBuilderWalksInsteadOfTeleportingToHisPo
   previous.world_motion_valid = true;
   previous.world_x = -14.0F;
   previous.world_yaw = 90.0F;
-  std::vector<Engine::Core::FormationSoldierPresentation> neighbors{previous};
-  std::vector<Game::Systems::Combat::ForeignSoldier> foreign;
+  formation.soldiers = {previous};
+  std::vector<Game::Systems::Combat::Passerby> others;
   for (bool reform : {false, true}) {
     auto next = previous;
     next.local_x = 0.0F;
     next.local_z = 0.0F;
     Game::Systems::Combat::walk_formation_slot({.actor = root,
                                                 .formation = formation,
-                                                .neighbors = neighbors,
-                                                .foreign_neighbors = foreign,
+                                                .in_the_way = others,
                                                 .squad_speed = 2.0F,
                                                 .march_speed = 2.0F,
                                                 .spacing = 0.6F,
@@ -1664,16 +1666,15 @@ TEST_F(FormationCombatGeometry,
   previous.world_motion_valid = true;
   previous.world_x = -14.0F;
   previous.world_yaw = 90.0F;
-  std::vector<Engine::Core::FormationSoldierPresentation> neighbors{previous};
-  std::vector<Game::Systems::Combat::ForeignSoldier> foreign;
+  formation.soldiers = {previous};
+  std::vector<Game::Systems::Combat::Passerby> others;
   for (bool mounted : {false, true}) {
     auto next = previous;
     next.local_x = 0.0F;
     next.local_z = 0.0F;
     Game::Systems::Combat::walk_formation_slot({.actor = root,
                                                 .formation = formation,
-                                                .neighbors = neighbors,
-                                                .foreign_neighbors = foreign,
+                                                .in_the_way = others,
                                                 .squad_speed = 2.0F,
                                                 .march_speed = 2.0F,
                                                 .spacing = 0.6F,
@@ -1715,8 +1716,7 @@ TEST_F(FormationCombatGeometry, MarchingThroughCrowdingKeepsFeetAndGazeSteady) {
     next.local_z = 2.0F;
     Game::Systems::Combat::walk_formation_slot({.actor = root,
                                                 .formation = formation,
-                                                .neighbors = {},
-                                                .foreign_neighbors = {},
+                                                .in_the_way = {},
                                                 .squad_speed = k_speed,
                                                 .march_speed = k_speed,
                                                 .spacing = 0.6F,
@@ -1764,22 +1764,21 @@ TEST_F(FormationCombatGeometry,
   previous.world_motion_valid = true;
   previous.world_x = 0.0F;
   previous.world_z = -3.5F;
-  std::vector<Game::Systems::Combat::ForeignSoldier> foreign;
+  std::vector<Game::Systems::Combat::Passerby> others;
   float worst_step = 0.0F;
   float worst_depth = 0.0F;
   for (int tick = 0; tick < 900; ++tick) {
-    std::vector<Engine::Core::FormationSoldierPresentation> neighbors{previous};
+    formation.soldiers = {previous};
     auto next = previous;
     next.local_x = 0.0F;
     next.local_z = 0.0F;
     Game::Systems::Combat::walk_formation_slot({.actor = root,
                                                 .formation = formation,
-                                                .neighbors = neighbors,
-                                                .foreign_neighbors = foreign,
+                                                .in_the_way = others,
+                                                .obstacles = props->ground().boxes(),
                                                 .squad_speed = 1.5F,
                                                 .march_speed = 1.5F,
                                                 .spacing = 0.6F,
-                                                .props = props.get(),
                                                 .delta_time = 1.0F / 60.0F},
                                                &previous,
                                                next);
@@ -1834,7 +1833,7 @@ TEST_F(FormationCombatGeometry, AMarchingSoldierWalksRoundABoulderInHisFile) {
     previous.world_motion_valid = true;
     previous.world_x = file_x;
     previous.world_z = root.position.z;
-    std::vector<Game::Systems::Combat::ForeignSoldier> foreign;
+    std::vector<Game::Systems::Combat::Passerby> others;
     float worst_step = 0.0F;
     float worst_depth = 0.0F;
     float worst_lag = 0.0F;
@@ -1842,20 +1841,19 @@ TEST_F(FormationCombatGeometry, AMarchingSoldierWalksRoundABoulderInHisFile) {
       formation.motion_root_x = root.position.x;
       formation.motion_root_z = root.position.z;
       root.position.z += k_speed * k_dt;
-      std::vector<Engine::Core::FormationSoldierPresentation> neighbors{previous};
+      formation.soldiers = {previous};
       auto next = previous;
       next.relocation_blocked = false;
       next.local_x = file_x;
       next.local_z = 0.0F;
       Game::Systems::Combat::walk_formation_slot({.actor = root,
                                                   .formation = formation,
-                                                  .neighbors = neighbors,
-                                                  .foreign_neighbors = foreign,
+                                                  .in_the_way = others,
+                                                  .obstacles = props->ground().boxes(),
                                                   .squad_speed = k_speed,
                                                   .march_speed = k_speed,
                                                   .spacing = 0.6F,
                                                   .position_is_authored = true,
-                                                  .props = props.get(),
                                                   .delta_time = k_dt},
                                                  &previous,
                                                  next);
@@ -1881,11 +1879,11 @@ TEST_F(FormationCombatGeometry, AMarchingSoldierWalksRoundABoulderInHisFile) {
 }
 
 TEST_F(FormationCombatGeometry, SoldiersBesideABuildingNeverStandInsideOrBeyondIt) {
-  std::vector<Game::Systems::Combat::SolidBody> const wall{
-      {.min_x = 1.0F, .max_x = 3.0F, .min_z = -20.0F, .max_z = 20.0F}};
+  std::vector<Game::Systems::TurnedBox> const wall{
+      {.center_x = 2.0F, .center_z = 0.0F, .half_x = 1.0F, .half_z = 20.0F}};
   constexpr float k_dt = 1.0F / 30.0F;
   constexpr float k_speed = 1.5F;
-  std::vector<Game::Systems::Combat::ForeignSoldier> foreign;
+  std::vector<Game::Systems::Combat::Passerby> others;
   for (bool const authored : {true, false}) {
     Engine::Core::TransformComponent root;
     root.position = {0.0F, 0.0F, -6.0F};
@@ -1908,7 +1906,8 @@ TEST_F(FormationCombatGeometry, SoldiersBesideABuildingNeverStandInsideOrBeyondI
       formation.motion_root_x = root.position.x;
       formation.motion_root_z = root.position.z;
       root.position.z += k_speed * k_dt;
-      auto const before = soldiers;
+      formation.soldiers = soldiers;
+      auto const& before = formation.soldiers;
       for (std::size_t i = 0; i < soldiers.size(); ++i) {
         auto next = before[i];
         next.relocation_blocked = false;
@@ -1916,13 +1915,12 @@ TEST_F(FormationCombatGeometry, SoldiersBesideABuildingNeverStandInsideOrBeyondI
         next.local_z = 0.0F;
         Game::Systems::Combat::walk_formation_slot({.actor = root,
                                                     .formation = formation,
-                                                    .neighbors = before,
-                                                    .foreign_neighbors = foreign,
+                                                    .in_the_way = others,
+                                                    .walls = wall,
                                                     .squad_speed = k_speed,
                                                     .march_speed = k_speed,
                                                     .spacing = 0.6F,
                                                     .position_is_authored = authored,
-                                                    .solid_bodies = &wall,
                                                     .delta_time = k_dt},
                                                    &before[i],
                                                    next);
@@ -1949,13 +1947,11 @@ TEST_F(FormationCombatGeometry, SoldiersBesideABuildingNeverStandInsideOrBeyondI
   Engine::Core::FormationSoldierPresentation fresh;
   fresh.alive = true;
   fresh.local_x = 1.8F;
-  std::vector<Engine::Core::FormationSoldierPresentation> none;
   Game::Systems::Combat::walk_formation_slot({.actor = root,
                                               .formation = formation,
-                                              .neighbors = none,
-                                              .foreign_neighbors = foreign,
+                                              .in_the_way = others,
+                                              .walls = wall,
                                               .spacing = 0.6F,
-                                              .solid_bodies = &wall,
                                               .delta_time = k_dt},
                                              nullptr,
                                              fresh);
@@ -1964,11 +1960,11 @@ TEST_F(FormationCombatGeometry, SoldiersBesideABuildingNeverStandInsideOrBeyondI
 }
 
 TEST_F(FormationCombatGeometry, AChargingFileKeepsPaceAlongAWallItsSlotsLieBehind) {
-  std::vector<Game::Systems::Combat::SolidBody> const wall{
-      {.min_x = 1.0F, .max_x = 3.0F, .min_z = -20.0F, .max_z = 20.0F}};
+  std::vector<Game::Systems::TurnedBox> const wall{
+      {.center_x = 2.0F, .center_z = 0.0F, .half_x = 1.0F, .half_z = 20.0F}};
   constexpr float k_dt = 1.0F / 30.0F;
   constexpr float k_speed = 1.5F;
-  std::vector<Game::Systems::Combat::ForeignSoldier> foreign;
+  std::vector<Game::Systems::Combat::Passerby> others;
   for (bool const closed : {false, true}) {
     Engine::Core::TransformComponent root;
     root.position = {0.0F, 0.0F, -6.0F};
@@ -1990,7 +1986,8 @@ TEST_F(FormationCombatGeometry, AChargingFileKeepsPaceAlongAWallItsSlotsLieBehin
       formation.motion_root_x = root.position.x;
       formation.motion_root_z = root.position.z;
       root.position.z += k_speed * k_dt;
-      auto const before = soldiers;
+      formation.soldiers = soldiers;
+      auto const& before = formation.soldiers;
       for (std::size_t i = 0; i < soldiers.size(); ++i) {
         auto next = before[i];
         next.relocation_blocked = false;
@@ -1998,14 +1995,13 @@ TEST_F(FormationCombatGeometry, AChargingFileKeepsPaceAlongAWallItsSlotsLieBehin
         next.local_z = 0.0F;
         Game::Systems::Combat::walk_formation_slot({.actor = root,
                                                     .formation = formation,
-                                                    .neighbors = before,
-                                                    .foreign_neighbors = foreign,
+                                                    .in_the_way = others,
+                                                    .walls = wall,
                                                     .squad_speed = k_speed,
                                                     .march_speed = k_speed,
                                                     .spacing = 0.6F,
                                                     .engaged = true,
                                                     .closed_with_target = closed,
-                                                    .solid_bodies = &wall,
                                                     .delta_time = k_dt},
                                                    &before[i],
                                                    next);
@@ -2026,6 +2022,42 @@ TEST_F(FormationCombatGeometry, AChargingFileKeepsPaceAlongAWallItsSlotsLieBehin
           << " was left standing against the wall";
     }
   }
+}
+
+TEST_F(FormationCombatGeometry, ACompanyRestsBesideAWagonAndMakesRoomWhenItComes) {
+  constexpr float k_dt = 1.0F / 30.0F;
+  Engine::Core::World world;
+  auto* company = add_spearmen(world, 1, 0.0F, 0.0F);
+  auto* wagon = world.create_entity();
+  auto* cart = wagon->add_component<Engine::Core::TransformComponent>();
+  cart->position = {5.0F, 0.0F, 0.0F};
+  auto* unit = wagon->add_component<Engine::Core::UnitComponent>(100, 100, 1.0F, 1.0F);
+  unit->owner_id = 1;
+  unit->spawn_type = Game::Units::SpawnType::SupplyWagon;
+
+  auto const settle = [&] {
+    for (int tick = 0; tick < 300; ++tick) {
+      Game::Systems::Combat::publish_formation_presentation(world, k_dt);
+    }
+    return company->get_component<Engine::Core::FormationPresentationComponent>();
+  };
+  auto const* ranks = settle();
+  ASSERT_NE(ranks, nullptr);
+  ASSERT_FALSE(ranks->soldiers.empty());
+  EXPECT_NE(ranks->rest_key, 0U) << "a wagon that stands keeps nobody on his feet";
+  auto const seen = ranks->revision;
+  Game::Systems::Combat::publish_formation_presentation(world, k_dt);
+  EXPECT_EQ(ranks->revision, seen);
+
+  cart->position.x = 1.0F;
+  ranks = settle();
+  auto const grounds = Game::Systems::standing_grounds(world);
+  ASSERT_EQ(grounds.size(), 1U);
+  for (auto const& soldier : ranks->soldiers) {
+    EXPECT_FALSE(grounds.front().holds({.x = soldier.world_x, .z = soldier.world_z}))
+        << "man " << soldier.slot_index << " stands in the wagon";
+  }
+  EXPECT_NE(ranks->rest_key, 0U) << "and they rest again where they have room";
 }
 
 TEST_F(FormationCombatGeometry, RepairAndDismantlePostsSurroundTheTargetBuilding) {
@@ -2068,13 +2100,7 @@ TEST_F(FormationCombatGeometry, RepairAndDismantlePostsSurroundTheTargetBuilding
 TEST_F(FormationCombatGeometry, ABuilderWalksAroundABuildingToReachHisPost) {
   auto& buildings = Game::Systems::BuildingCollisionRegistry::instance();
   constexpr Engine::Core::EntityID obstacle = 987654;
-  buildings.register_building(
-      obstacle,
-      "home",
-      0.0F,
-      0.0F,
-      1,
-      Game::Systems::BuildingCollisionRegistry::BuildingSize{4.0F, 4.0F});
+  buildings.register_footprint({0.0F, 0.0F, 4.0F, 4.0F, 1, obstacle});
   Game::Systems::NavGrid::get_pathfinder()->update_navigation_grid();
   Engine::Core::TransformComponent root;
   root.position.x = -6.0F;
@@ -2086,19 +2112,17 @@ TEST_F(FormationCombatGeometry, ABuilderWalksAroundABuildingToReachHisPost) {
   previous.world_motion_valid = true;
   previous.world_x = -6.0F;
   previous.world_yaw = 90.0F;
-  std::vector<Engine::Core::FormationSoldierPresentation> neighbors{previous};
-  std::vector<Game::Systems::Combat::ForeignSoldier> foreign;
+  std::vector<Game::Systems::Combat::Passerby> others;
   float max_step = 0.0F;
   bool crossed_building = false;
   for (int i = 0; i < 1200; ++i) {
     Engine::Core::FormationSoldierPresentation next;
     next.alive = true;
     next.local_x = 12.0F;
-    neighbors[0] = previous;
+    formation.soldiers = {previous};
     Game::Systems::Combat::walk_formation_slot({.actor = root,
                                                 .formation = formation,
-                                                .neighbors = neighbors,
-                                                .foreign_neighbors = foreign,
+                                                .in_the_way = others,
                                                 .squad_speed = 2.0F,
                                                 .march_speed = 2.0F,
                                                 .spacing = 0.6F,

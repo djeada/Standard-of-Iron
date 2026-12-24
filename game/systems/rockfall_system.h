@@ -161,7 +161,15 @@ private:
   void evaluate_auto_trigger(Engine::Core::World& world,
                              RuntimeTrap& trap,
                              float delta_time);
+  void announce_to(int owner_id, const QString& text, const char* cue_id) const;
   void warn_owner(RuntimeTrap& trap);
+  void warn_climbers(Engine::Core::World& world, const RuntimeTrap& trap) const;
+  // Every hostile troop on the ramp below, from the crest to `reach` of its length.
+  template <typename Visit>
+  void for_each_climber(Engine::Core::World& world,
+                        const RuntimeTrap& trap,
+                        float reach,
+                        const Visit& visit) const;
   [[nodiscard]] auto hostile_troops_in_zone(Engine::Core::World& world,
                                             const RuntimeTrap& trap,
                                             float reach) const -> int;

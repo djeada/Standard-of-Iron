@@ -31,6 +31,7 @@
 #include "render/creature/humanoid/animation/animation_inputs.h"
 #include "render/creature/humanoid/humanoid_constants.h"
 #include "render/creature/humanoid/pipeline/humanoid_playback.h"
+#include "render/creature/humanoid/rider_seat.h"
 #include "render/creature/humanoid/runtime/combat_root_smoothing.h"
 #include "render/creature/humanoid/runtime/formation_instance_layout.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
@@ -94,6 +95,7 @@ struct HumanoidUnitSnapshot {
   const Engine::Core::CreaturePresentationComponent* creature_presentation{nullptr};
   const Engine::Core::FormationHitPresentationComponent* formation_hit{nullptr};
   Engine::Core::SoldierCasualtyAnimationComponent* casualties_comp{nullptr};
+  const Render::Creature::RiderSeatComponent* seat{nullptr};
 
   FormationParams formation{};
   std::uint32_t seed{0U};
@@ -260,8 +262,9 @@ struct SoldierPlacement {
   SoldierTurnSmoothingResult turn_smoothing{};
   QVector3D turn_slot_world{};
   SoldierGroundMotion ground_motion{};
+  // How high above the ground he stands, in metres of the world.
+  float elevation{0.0F};
   bool has_shared_footsteps{false};
-  bool elevated{false};
   bool casualty_body{false};
 };
 

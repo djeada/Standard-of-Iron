@@ -46,6 +46,9 @@ enum class PlaybackLayerMode : std::uint8_t {
   LegsOverlay,
   // The torso and leg chains follow the attack with the pelvis held by the stance.
   UpperBodyAndLegsOverlay,
+  // Hips and legs, for a body that something else carries: the saddle has them,
+  // and the primary clip keeps the trunk and the arms.
+  SeatOverlay,
 };
 
 // The other direction or speed of a stride. Both clips share the leg
@@ -135,6 +138,9 @@ struct CreatureRenderRequest {
   // How far a blow bends the trunk over the hips, on top of every clip: x to the
   // creature's side, y ahead.
   QVector2D trunk_give_degrees{};
+  // How far the trunk is turned at the waist, as a yaw: a rider looks where he
+  // likes while his hips stay with the saddle.
+  float trunk_turn_degrees{0.0F};
 };
 
 } // namespace Render::Creature

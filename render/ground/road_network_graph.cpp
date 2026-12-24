@@ -79,7 +79,7 @@ private:
       return existing;
     }
     const int index = static_cast<int>(graph.nodes.size());
-    graph.nodes.push_back(GraphNode{position, {}, false, false, 0.0F});
+    graph.nodes.push_back(GraphNode{.position = position});
     grid.insert(position, index);
     return index;
   };
@@ -175,7 +175,7 @@ void split_crossing_edges(RoadGraph& graph, float tolerance) {
     if (existing >= 0) {
       return existing;
     }
-    graph.nodes.push_back(GraphNode{position, {}, false, false, 0.0F, 0.0F});
+    graph.nodes.push_back(GraphNode{.position = position});
     const int index = static_cast<int>(graph.nodes.size() - 1U);
     intersection_grid.insert(position, index);
     return index;

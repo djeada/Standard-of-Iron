@@ -1,0 +1,422 @@
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <gtest/gtest.h>
+#include <numeric>
+#include <string_view>
+#include <vector>
+
+#include "game/command/command_handlers.h"
+#include "game/commander/commander_handoff.h"
+#include "game/commander/commander_runtime.h"
+#include "game/core/commander_flight.h"
+#include "game/core/commander_ride.h"
+#include "game/core/component.h"
+#include "game/core/world.h"
+#include "game/session/session_context.h"
+#include "game/systems/building_collision_registry.h"
+#include "game/systems/navigation/nav_grid.h"
+#include "game/systems/navigation/pathfinding.h"
+#include "game/systems/saddle_horse_system.h"
+#include "game/units/saddle_horses.h"
+#include "game/util/planar_math.h"
+#include "game/util/turned_box.h"
+#include "game/visuals/town_layout.h"
+
+namespace {
+using namespace Engine::Core;
+using Frame = Game::Command::CommanderInputFrame;
+using Ride = CommanderRideComponent;
+using Game::Systems::BuildingCollisionRegistry;
+using Game::Systems::NavGrid;
+using Game::Systems::TurnedBox;
+constexpr float k_dt = 1.0F / 60.0F;
+
+class CommanderRidingTest : public ::testing::Test {
+protected:
+  Game::Session::SessionContext session;
+  Game::Session::ScopedSession scope{session};
+  World& world = session.world();
+  BuildingCollisionRegistry& buildings = BuildingCollisionRegistry::instance();
+  Game::Commander::CommanderRuntime runtime;
+  Game::Systems::SaddleHorseSystem herd;
+  Entity* hero = nullptr;
+  TransformComponent* pose = nullptr;
+  CommanderComponent* fighter = nullptr;
+
+  void SetUp() override {
+    buildings.clear();
+    NavGrid::initialize(96, 96);
+    hero = troop(Game::Units::SpawnType::CarthageSwordCommander, 1, 0.62F, {});
+    pose = hero->get_component<TransformComponent>();
+    fighter = hero->add_component<CommanderComponent>();
+    fighter->fpv_controlled = true;
+    hero->add_component<StaminaComponent>();
+  }
+
+  void TearDown() override { buildings.clear(); }
+
+  auto troop(Game::Units::SpawnType type,
+             int owner,
+             float scale,
+             const QVector3D& at) -> Entity* {
+    auto* entity = world.create_entity();
+    auto* transform = entity->add_component<TransformComponent>();
+    transform->position = {at.x(), at.y(), at.z()};
+    transform->scale = {scale, scale, scale};
+    auto* unit = entity->add_component<UnitComponent>();
+    unit->health = unit->max_health = 2000;
+    unit->speed = 2.15F;
+    unit->owner_id = owner;
+    unit->spawn_type = type;
+    entity->add_component<MovementComponent>();
+    return entity;
+  }
+
+  auto horse_at(float x, float z, float yaw = 0.0F) -> EntityID {
+    auto const horse = world.create_entity()->get_id();
+    auto* transform = world.emplace<TransformComponent>(horse);
+    transform->position = {x, 0.0F, z};
+    transform->rotation.y = yaw;
+    transform->scale = {SaddleHorseComponent::k_scale,
+                        SaddleHorseComponent::k_scale,
+                        SaddleHorseComponent::k_scale};
+    world.emplace<SaddleHorseComponent>(horse);
+    return horse;
+  }
+
+  auto elephant_at(float x, float z, int owner = 1) -> EntityID {
+    return troop(Game::Units::SpawnType::Elephant, owner, 2.0F, {x, 0.0F, z})->get_id();
+  }
+
+  void frames(std::uint32_t buttons, int count = 1) {
+    for (int i = 0; i < count; ++i) {
+      Frame frame;
+      frame.commander = hero->get_id();
+      frame.buttons = buttons;
+      ASSERT_TRUE(runtime.advance(world, frame.commander, 1, frame, k_dt));
+      herd.update(&world, k_dt);
+    }
+  }
+
+  void press_ride() { runtime.ride(world, hero->get_id(), 1); }
+
+  auto on() const -> const Ride* { return world.try_get<Ride>(hero->get_id()); }
+
+  auto mount() const -> std::optional<Mount> {
+    return mount_under(world.registry(), hero->get_id());
+  }
+
+  auto feet() const -> float { return Game::Commander::feet_height(fighter, *pose); }
+
+  auto place() const -> QVector3D { return {pose->position.x, 0.0F, pose->position.z}; }
+
+  auto pace() const -> float { return runtime.locomotion().planar_speed(); }
+
+  void get_on(EntityID animal, int patience = 200) {
+    press_ride();
+    for (int i = 0; i < patience && !mount(); ++i) {
+      frames(0);
+    }
+    ASSERT_TRUE(mount().has_value());
+    ASSERT_EQ(mount()->id, animal);
+  }
+
+  auto refused() const -> std::string_view {
+    auto const& refusal = runtime.last_refusal();
+    return refusal.sequence > 0 ? refusal.action : std::string_view{};
+  }
+
+  // So many houses side by side, wall to wall.
+  auto houses_across(int count) -> std::vector<TurnedBox> {
+    constexpr float k_lot = 3.0F;
+    std::vector<TurnedBox> row;
+    for (int i = 0; i < count; ++i) {
+      auto const id = static_cast<EntityID>(900 + i);
+      float const x = static_cast<float>(i - (count / 2)) * k_lot;
+      buildings.register_building(id, "home", x, 0.0F, 1);
+      row.push_back(Game::Systems::walls_of(*buildings.find_building(id)));
+    }
+    NavGrid::get_pathfinder()->update_navigation_grid();
+    return row;
+  }
+
+  // In the saddle, some way off and straight before it.
+  void ride_up_to(const TurnedBox& house) {
+    float const z = house.center_z - house.half_z - 9.0F;
+    auto const horse = horse_at(house.center_x, z);
+    pose->position = {house.center_x - 0.9F, 0.0F, z};
+    get_on(horse);
+  }
+
+  auto noses_into(const std::vector<TurnedBox>& houses) const -> bool {
+    auto const horse = *mount();
+    auto const nose = horse.stands + (horse.ahead() * horse.half_length());
+    return std::ranges::any_of(houses, [&](const TurnedBox& house) {
+      return house.distance_to({nose.x(), nose.z()}) <= 0.0F;
+    });
+  }
+
+  void gallop_on_without_touching(const std::vector<TurnedBox>& houses) {
+    for (int i = 0; i < 240; ++i) {
+      frames(Frame::Forward | Frame::Run);
+      ASSERT_FALSE(noses_into(houses)) << "frame " << i;
+    }
+  }
+};
+
+TEST_F(CommanderRidingTest, HeWalksUpToAHorseAndSwingsIntoItsSaddle) {
+  auto const horse = horse_at(0.0F, 0.0F);
+  pose->position = {-1.2F, 0.0F, 0.5F};
+  press_ride();
+  ASSERT_NE(on(), nullptr);
+  EXPECT_EQ(on()->stage, Ride::Stage::WalkingUp);
+  for (int i = 0; i < 200; ++i) {
+    float const last_height = feet();
+    auto const last_place = place();
+    frames(0);
+    EXPECT_LT(std::abs(feet() - last_height), 0.10F) << "frame " << i;
+    EXPECT_LT((place() - last_place).length(), 0.08F) << "frame " << i;
+  }
+  ASSERT_TRUE(mount().has_value());
+  EXPECT_EQ(mount()->id, horse);
+  EXPECT_NEAR(feet(), mount()->lift(pose->scale.y), 0.01F);
+  EXPECT_LT((place() - mount()->under_saddle()).length(), 0.02F);
+  EXPECT_FALSE(fighter->jump_active);
+  EXPECT_FLOAT_EQ(world.try_get<TransformComponent>(horse)->position.x, 0.0F);
+}
+
+TEST_F(CommanderRidingTest, WithNothingToRideInReachTheKeyIsRefused) {
+  horse_at(6.0F, 0.0F);
+  press_ride();
+  EXPECT_EQ(on(), nullptr);
+  EXPECT_EQ(refused(), "commander.ride");
+}
+
+TEST_F(CommanderRidingTest, OnTheWayToTheHorseHeMayThinkBetterOfIt) {
+  horse_at(0.0F, 0.0F);
+  pose->position = {-1.2F, 0.0F, 0.0F};
+  press_ride();
+  frames(0, 2);
+  ASSERT_NE(on(), nullptr);
+  press_ride();
+  EXPECT_EQ(on(), nullptr) << "the key calls it off";
+
+  press_ride();
+  ASSERT_NE(on(), nullptr);
+  frames(Frame::PrimaryPressed);
+  EXPECT_EQ(on(), nullptr) << "and so does a blow";
+}
+
+TEST_F(CommanderRidingTest, ItCarriesHimAtItsOwnPaceAndStopsWhenHeLetsGo) {
+  auto const horse = horse_at(0.0F, -40.0F);
+  pose->position = {-0.9F, 0.0F, -40.0F};
+  get_on(horse);
+  auto const& build = mount_build(MountKind::Horse);
+  frames(Frame::Forward, 90);
+  EXPECT_NEAR(pace(), build.pace, 0.1F);
+  frames(Frame::Forward | Frame::Run, 90);
+  EXPECT_NEAR(pace(), build.full_pace, 0.1F);
+  EXPECT_LT((mount()->under_saddle() - place()).length(), 0.01F)
+      << "the horse goes where he goes";
+  float const let_go_at = place().z();
+  frames(0, 90);
+  EXPECT_NEAR(pace(), 0.0F, 0.01F);
+  EXPECT_LT(place().z() - let_go_at, 5.0F);
+  EXPECT_TRUE(mount().has_value());
+}
+
+TEST_F(CommanderRidingTest, ItTurnsNoFasterThanAHorseCan) {
+  auto const horse = horse_at(0.0F, -20.0F);
+  pose->position = {-0.9F, 0.0F, -20.0F};
+  get_on(horse);
+  frames(Frame::Forward | Frame::Run, 90);
+  auto const& build = mount_build(MountKind::Horse);
+  float turned = 0.0F;
+  for (int i = 0; i < 60; ++i) {
+    float const last = mount()->yaw;
+    frames(Frame::Right | Frame::Run);
+    float const step = std::abs(Game::Systems::signed_yaw_delta(last, mount()->yaw));
+    EXPECT_LE(step, (build.turn_standing * k_dt) + 0.01F);
+    turned += step;
+  }
+  EXPECT_NEAR(turned, 90.0F, 4.0F) << "within a second it goes the way he asks";
+}
+
+TEST_F(CommanderRidingTest, SpaceTakesTheHorseOverThingsAndNobodyRollsOutOfASaddle) {
+  auto const horse = horse_at(0.0F, -30.0F);
+  pose->position = {-0.9F, 0.0F, -30.0F};
+  get_on(horse);
+  frames(Frame::Forward | Frame::Run, 60);
+  float const seat = feet();
+  frames(Frame::Forward | Frame::Run | Frame::JumpPressed);
+  EXPECT_TRUE(fighter->jump_active);
+  float highest = 0.0F;
+  int in_the_air = 0;
+  for (; in_the_air < 120 && fighter->jump_active; ++in_the_air) {
+    bool const again = in_the_air == 5;
+    frames(Frame::Forward | Frame::Run | (again ? Frame::JumpPressed : 0U));
+    highest = std::max(highest, world.try_get<TransformComponent>(horse)->position.y);
+  }
+  EXPECT_GT(highest, 0.6F) << "its feet leave the ground with him";
+  EXPECT_LT(in_the_air, 90);
+  EXPECT_NEAR(feet(), seat, 0.02F);
+  EXPECT_TRUE(mount().has_value());
+  EXPECT_EQ(refused(), "") << "pressed again in the air it does nothing";
+
+  frames(Frame::Forward | Frame::DodgePressed);
+  EXPECT_FALSE(fighter->dodge_active);
+  EXPECT_EQ(refused(), "commander.dodge");
+}
+
+TEST_F(CommanderRidingTest, StandingStillHeStepsDownBesideIt) {
+  auto const horse = horse_at(0.0F, 0.0F);
+  pose->position = {-0.9F, 0.0F, 0.0F};
+  get_on(horse);
+  press_ride();
+  ASSERT_NE(on(), nullptr);
+  EXPECT_EQ(on()->stage, Ride::Stage::GettingOff);
+  for (int i = 0; i < 90; ++i) {
+    float const last = feet();
+    frames(0);
+    EXPECT_LT(std::abs(feet() - last), 0.10F);
+  }
+  EXPECT_EQ(on(), nullptr);
+  EXPECT_NEAR(feet(), 0.0F, 0.01F);
+  EXPECT_LT(place().x(), -0.35F) << "on its left, as men do";
+  EXPECT_FLOAT_EQ(world.try_get<SaddleHorseComponent>(horse)->pace, 0.0F);
+}
+
+TEST_F(CommanderRidingTest, AtAGallopHeLeapsOffAndTheHorseRunsOut) {
+  auto const horse = horse_at(0.0F, -40.0F);
+  pose->position = {-0.9F, 0.0F, -40.0F};
+  get_on(horse);
+  frames(Frame::Forward | Frame::Run, 110);
+  float const left_at = world.try_get<TransformComponent>(horse)->position.z;
+  press_ride();
+  EXPECT_EQ(on(), nullptr);
+  EXPECT_TRUE(fighter->jump_active);
+  frames(0, 240);
+  EXPECT_NEAR(feet(), 0.0F, 0.01F);
+  auto const& ran_to = world.try_get<TransformComponent>(horse)->position;
+  EXPECT_GT(ran_to.z, left_at + 5.0F) << "it does not stop dead under an empty saddle";
+  EXPECT_FLOAT_EQ(world.try_get<SaddleHorseComponent>(horse)->pace, 0.0F);
+  EXPECT_NEAR(ran_to.y, 0.0F, 0.01F);
+  EXPECT_GT(std::abs(place().x() - ran_to.x), 0.5F);
+}
+
+TEST_F(CommanderRidingTest, AHorseFindsItsOwnWayRoundAHouse) {
+  auto const house = houses_across(1).front();
+  ride_up_to(house);
+  gallop_on_without_touching({house});
+  EXPECT_GT(place().z(), house.center_z + house.half_z);
+}
+
+TEST_F(CommanderRidingTest, AWallStopsItAndItFindsItsWayBackOut) {
+  auto const row = houses_across(9);
+  auto const& middle = row[row.size() / 2U];
+  float const face = middle.center_z - middle.half_z;
+  ride_up_to(middle);
+  gallop_on_without_touching(row);
+  EXPECT_LT(place().z(), face);
+  frames(Frame::Backward, 180);
+  EXPECT_FALSE(noses_into(row));
+  EXPECT_LT(place().z(), face - 3.0F);
+}
+
+TEST_F(CommanderRidingTest, WhoeverStopsLeadingHimFindsHimOnTheGround) {
+  auto const horse = horse_at(0.0F, 0.0F);
+  pose->position = {-0.9F, 0.0F, 0.0F};
+  get_on(horse);
+  EXPECT_FALSE(Game::Commander::stands_on_the_ground(world, hero->get_id()));
+  Game::Commander::end_control(&world, hero->get_id());
+  EXPECT_EQ(on(), nullptr);
+  EXPECT_NEAR(feet(), 0.0F, 0.01F);
+  EXPECT_EQ(rider_of(world.registry(), horse), 0U);
+  EXPECT_TRUE(Game::Commander::stands_on_the_ground(world, hero->get_id()));
+}
+
+TEST_F(CommanderRidingTest, AHorseThatGoesDownThrowsHim) {
+  auto const horse = horse_at(0.0F, -10.0F);
+  pose->position = {-0.9F, 0.0F, -10.0F};
+  get_on(horse);
+  frames(Frame::Forward | Frame::Run, 60);
+  world.try_get<SaddleHorseComponent>(horse)->health = 0;
+  frames(Frame::Forward);
+  EXPECT_EQ(on(), nullptr);
+  EXPECT_TRUE(fighter->jump_active);
+  frames(0, 150);
+  EXPECT_NEAR(feet(), 0.0F, 0.01F);
+  EXPECT_FALSE(mount_at(world.registry(), horse).has_value());
+}
+
+TEST_F(CommanderRidingTest, HeClimbsIntoTheHowdahOfAnElephantOfHisOwn) {
+  auto const elephant = elephant_at(0.0F, 0.0F);
+  pose->position = {-1.3F, 0.0F, 0.0F};
+  get_on(elephant, 400);
+  EXPECT_NEAR(feet(), mount()->lift(pose->scale.y), 0.02F);
+  EXPECT_GT(feet(), 3.0F);
+
+  auto* orders = world.try_get<MovementComponent>(elephant);
+  float const from = place().z();
+  frames(Frame::Forward, 180);
+  auto const& build = mount_build(MountKind::Elephant);
+  EXPECT_NEAR(pace(), build.pace, 0.1F);
+  EXPECT_GT(place().z(), from + 3.0F);
+  EXPECT_FALSE(orders->get_has_target()) << "it heeds nobody but him";
+
+  frames(Frame::JumpPressed);
+  EXPECT_FALSE(fighter->jump_active);
+  EXPECT_EQ(refused(), "commander.jump");
+
+  frames(0, 90);
+  press_ride();
+  EXPECT_EQ(on(), nullptr);
+  frames(0, 150);
+  EXPECT_NEAR(feet(), 0.0F, 0.01F);
+  EXPECT_EQ(world.try_get<UnitComponent>(elephant)->owner_id, 1);
+}
+
+TEST_F(CommanderRidingTest, NobodyLetsHimUpOnAnElephantOfTheEnemy) {
+  elephant_at(0.0F, 0.0F, 2);
+  pose->position = {-1.3F, 0.0F, 0.0F};
+  press_ride();
+  EXPECT_EQ(on(), nullptr);
+}
+
+TEST_F(CommanderRidingTest, AtAGallopItGoesOverAManInItsWay) {
+  auto const horse = horse_at(0.0F, -20.0F);
+  pose->position = {-0.9F, 0.0F, -20.0F};
+  auto* archer = troop(Game::Units::SpawnType::Archer, 2, 0.5F, {0.0F, 0.0F, -6.0F});
+  get_on(horse);
+  int const before = archer->get_component<UnitComponent>()->health;
+  frames(Frame::Forward | Frame::Run, 240);
+  EXPECT_LT(archer->get_component<UnitComponent>()->health, before);
+  EXPECT_TRUE(mount().has_value());
+  EXPECT_GT(place().z(), -4.0F) << "he did not stop it";
+}
+
+TEST_F(CommanderRidingTest, AStablePutsThreeHorsesInItsYardWithTheirNosesToTheStreet) {
+  TransformComponent yard;
+  yard.position = {7.0F, 0.0F, -3.0F};
+  yard.rotation.y = 90.0F;
+  yard.scale = {1.95F, 2.0F, 1.95F};
+  Game::Units::put_out_horses(world, yard, Game::Systems::NationID::Carthage);
+  auto const horses = world.registry().entities_with<SaddleHorseComponent>();
+  ASSERT_EQ(horses.size(), Game::Visuals::Town::StableLot::k_stands.size());
+  auto const lot = Game::Systems::box_facing(
+      {yard.position.x, yard.position.z}, yard.rotation.y, 2.74F, 2.74F);
+  for (auto const id : horses) {
+    auto const horse = *mount_at(world.registry(), id);
+    EXPECT_EQ(world.try_get<SaddleHorseComponent>(id)->nation,
+              Game::Systems::NationID::Carthage);
+    for (float const end : {-1.0F, 1.0F}) {
+      auto const tip = horse.stands + (horse.ahead() * (end * horse.half_length()));
+      EXPECT_LE(lot.distance_to({tip.x(), tip.z()}), 0.0F);
+    }
+    EXPECT_LT(std::abs(Game::Systems::signed_yaw_delta(yard.rotation.y, horse.yaw)),
+              20.0F);
+  }
+}
+
+} // namespace

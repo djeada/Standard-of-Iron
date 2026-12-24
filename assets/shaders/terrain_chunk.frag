@@ -1988,9 +1988,13 @@ void main() {
       vec3 turned = loam * mix(0.84, 1.08, plot.tone);
       vec3 furrow = mix(turned * 0.78, turned * 1.06, mix(0.5, ridge, resolve));
       furrow *= 0.92 + 0.16 * mottle;
-      // Stubble left from the last harvest on the paler plots.
-      float stubble = step(0.55, plot.grain) * smoothstep(0.52, 0.70, mottle) * resolve;
-      crop_color = mix(furrow, vec3(0.66, 0.55, 0.30), stubble * 0.55);
+      // Stubble left from the last harvest on the paler plots: broken lines of straw
+      // along the ridges, which run together into one tone from afar.
+      vec2 on_ridge =
+          vec2(dot(farm_pos, plot.along) * 0.7, floor(plot.row / period + 0.5) * 3.7);
+      float straw = ridge * smoothstep(0.30, 0.75, noise21(on_ridge));
+      float stubble = step(0.55, plot.grain) * mix(0.25, straw, resolve);
+      crop_color = mix(furrow, vec3(0.66, 0.55, 0.30), stubble * 0.50);
       farm_gradient = across_rows * (-sin(6.2832 * plot.row / period)) * 1.15 * resolve;
       farm_occlusion = 1.0 - 0.08 * (1.0 - ridge) * resolve;
     } else if (plot.kind == k_farm_vines || plot.kind == k_farm_garden) {

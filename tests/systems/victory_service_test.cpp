@@ -341,6 +341,25 @@ TEST_F(VictoryServiceTest, MultipleVictoryRulesUseAnySatisfiedRule) {
   EXPECT_EQ(m_service->get_victory_state(), QStringLiteral("victory"));
 }
 
+TEST_F(VictoryServiceTest, APurifiedShrineIsNoCamp) {
+  Engine::Core::World world;
+  ASSERT_NE(create_unit(world,
+                        1,
+                        Game::Units::SpawnType::Barracks,
+                        Game::Systems::NationID::IronSepulcher),
+            nullptr);
+
+  Game::Systems::VictoryRuleSet rules;
+  rules.include_ambient_undead = true;
+  rules.victory_rules.push_back(capture_structures({QStringLiteral("barracks")}, 1));
+  rules.defeat_rules.push_back(lose_structures({QStringLiteral("barracks")}));
+
+  m_service->configure(rules, 1);
+  advance_past_startup_delay(world);
+
+  EXPECT_EQ(m_service->get_victory_state(), QStringLiteral("defeat"));
+}
+
 TEST_F(VictoryServiceTest, NoUnitsDefeatIgnoresAlliedUnits) {
   Engine::Core::World world;
   ASSERT_NE(create_unit(world,

@@ -24,9 +24,7 @@ enum class FaceFeatureTone : std::uint8_t {
 };
 
 // Where the baked face sits on the head, in the head bone's frame (metres).
-// Anything drawn over the face afterwards - the talking mouth and the blinking
-// lids of the commander portrait - places itself from this, so it lands on the
-// features the mesh already has instead of beside them.
+// character_motion.glsl moves its lips, lids and brows. Nothing is drawn over it.
 struct HumanoidFaceLayout {
   QVector2D eye_centre;
   QVector2D eye_extent;

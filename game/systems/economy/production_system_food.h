@@ -10,11 +10,11 @@ class TransformComponent;
 
 namespace Game::Systems::ProductionTasks {
 
-[[nodiscard]] auto refresh_food_task(Engine::Core::World& world,
-                                     Engine::Core::Entity& worker,
-                                     Engine::Core::BuilderProductionComponent& builder,
-                                     const Engine::Core::TransformComponent* transform,
-                                     Engine::Core::MovementComponent* movement) -> bool;
+[[nodiscard]] auto
+refresh_food_task(Engine::Core::World& world,
+                  Engine::Core::Entity& worker,
+                  Engine::Core::BuilderProductionComponent& builder,
+                  const Engine::Core::TransformComponent* transform) -> bool;
 
 void complete_food_task(Engine::Core::World& world,
                         Engine::Core::Entity& worker,

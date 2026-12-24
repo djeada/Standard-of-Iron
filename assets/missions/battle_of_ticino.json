@@ -51,9 +51,29 @@
       "starting_units": [],
       "starting_buildings": [],
       "waves": [
-{"timing": 25.0, "clear_reward": {"gold": 100}, "composition": [{"type": "velites", "count": 2}, {"type": "horse_swordsman", "count": 1}], "entry_point": {"x": 177.4, "z": 249.2}, "label": "Scipio's javelins"},
         {
-          "timing": 180.0,
+          "timing": 25.0,
+          "clear_reward": {
+            "gold": 100
+          },
+          "composition": [
+            {
+              "type": "velites",
+              "count": 2
+            },
+            {
+              "type": "horse_swordsman",
+              "count": 1
+            }
+          ],
+          "entry_point": {
+            "x": 177.4,
+            "z": 249.2
+          },
+          "label": "Scipio's javelins"
+        },
+        {
+          "timing": 70.0,
           "clear_reward": {
             "food": 100,
             "gold": 70
@@ -61,42 +81,33 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 5
+              "count": 3
             },
             {
               "type": "swordsman",
-              "count": 4
-            },
-            {
-              "type": "horse_swordsman",
-              "count": 2
-            },
-             {
-              "type": "horse_swordsman",
-              "count": 1,
-              "nation": "gauls"
+              "count": 3
             }
           ],
           "entry_point": {
             "x": 390,
             "z": 306
           },
-          "label": "The consul's screen"
+          "label": "The consul's infantry"
         },
         {
           "timing": 360.0,
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 5
-            },
-            {
-              "type": "spearman",
               "count": 3
             },
             {
-              "type": "archer",
+              "type": "spearman",
               "count": 2
+            },
+            {
+              "type": "archer",
+              "count": 1
             }
           ],
           "entry_point": {
@@ -124,19 +135,19 @@
       "starting_buildings": [],
       "waves": [
         {
-          "timing": 240.0,
+          "timing": 200.0,
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 3
+              "count": 2
             },
             {
               "type": "spearman",
-              "count": 3
+              "count": 2
             },
             {
               "type": "archer",
-              "count": 2
+              "count": 1
             }
           ],
           "entry_point": {
@@ -150,15 +161,15 @@
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 4
+              "count": 2
             },
             {
               "type": "swordsman",
-              "count": 4
+              "count": 3
             },
             {
               "type": "archer",
-              "count": 2
+              "count": 1
             }
           ],
           "entry_point": {
@@ -212,15 +223,27 @@
   ],
   "stages": [
     {
+      "id": "win_the_duel",
+      "type": "eliminate_commanders",
+      "required_count": 1,
+      "title": "Win the cavalry duel",
+      "description": "Break the Roman horse on the town road and cut down the consul.",
+      "hint": "Scipio stands behind his javelin-men. Hold his front with the heavy horse and send the Numidians round the flank, straight at him.",
+      "target": {
+        "x": 308,
+        "z": 288
+      },
+      "target_radius": 30.0
+    },
+    {
       "id": "take_consular_town",
       "type": "capture_structures",
       "structure_types": [
         "barracks"
       ],
-      "required_count": 1,
       "title": "Take the consular town",
       "description": "Hold the gate yard of Scipio's forward town.",
-      "hint": "Cavalry reaches it first. The javelin-men screening the gate break if you charge them; hold the yard until the standard changes.",
+      "hint": "With the consul down, the town belongs to nobody. Hold the yard until the standard changes.",
       "target": {
         "x": 430,
         "z": 300
@@ -233,10 +256,9 @@
       "structure_types": [
         "barracks"
       ],
-      "required_count": 2,
       "title": "Take the reserve camp",
       "description": "Seize the second Roman camp on the north-east road.",
-      "hint": "The reserve feeds the consular line; cut it and the line thins.",
+      "hint": "Its picket holds the far end of the bridge. Break it there before you go for the gate.",
       "target": {
         "x": 600,
         "z": 168
@@ -247,23 +269,11 @@
       "id": "kill_commanders",
       "type": "eliminate_commanders",
       "title": "Kill the Roman commanders",
-      "description": "Finish the consular officers on the field.",
-      "hint": "Scipio holds the forest sanctuary north-east of your camp; the reserve's officer waits at the bridge below his camp."
+      "description": "The reserve's officer holds the camp across the bridge.",
+      "hint": "Enemy camps fall neutral once their commander is dead."
     }
   ],
   "events": [
-    {
-      "trigger": {
-        "type": "timer",
-        "time": 155
-      },
-      "actions": [
-        {
-          "type": "show_message",
-          "text": "Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps."
-        }
-      ]
-    },
     {
       "trigger": {
         "type": "timer",
@@ -272,31 +282,19 @@
       "actions": [
         {
           "type": "show_message",
-          "text": "Roman cavalry screens the field. Punch through before reserves arrive."
+          "text": "Scipio has ridden out to count us, with all his horse and his javelin-men. Take him in the open, before his infantry comes up."
         }
       ]
     },
     {
       "trigger": {
         "type": "timer",
-        "time": 225.0
+        "time": 95.0
       },
       "actions": [
         {
           "type": "show_message",
-          "text": "Scipio's reserve is crossing the bridge road from the east."
-        }
-      ]
-    },
-    {
-      "trigger": {
-        "type": "timer",
-        "time": 350.0
-      },
-      "actions": [
-        {
-          "type": "show_message",
-          "text": "The screen's cavalry comes again from the east. Rotate quickly."
+          "text": "Gallic warbands watch from the woods to see who pays. Punic silver settles it: hire them at the mercenary camp behind your lines."
         }
       ]
     }

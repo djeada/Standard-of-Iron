@@ -217,7 +217,6 @@ auto traveller_of(Engine::Core::World& world,
                              : Pathfinding::Passability::Heavy;
     }
   }
-  army.clearance = Pathfinding::routing_clearance(army.clearance);
   return army;
 }
 
@@ -226,15 +225,12 @@ auto plan_route(Engine::Core::World& world,
                 const QVector3D& start,
                 const QVector3D& destination) -> std::vector<QVector3D> {
   auto* ground = NavGrid::get_pathfinder();
-  auto const army = traveller_of(world, members);
-  if (ground == nullptr || ground->is_world_segment_walkable(
-                               start, destination, army.passability, army.clearance)) {
+  if (ground == nullptr) {
     return {destination};
   }
-  auto const corridor = Game::Systems::RouteCorridorPlanner::plan(
-      *ground, on_ground(start), on_ground(destination), army);
-  return corridor.reachable() ? corridor.centerline
-                              : std::vector<QVector3D>{destination};
+  auto corners = Game::Systems::RouteCorridorPlanner::plan(
+      *ground, on_ground(start), on_ground(destination), traveller_of(world, members));
+  return corners.empty() ? std::vector{destination} : corners;
 }
 
 } // namespace

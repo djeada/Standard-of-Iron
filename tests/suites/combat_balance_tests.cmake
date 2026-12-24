@@ -29,7 +29,7 @@ add_executable(
     systems/movement_route_test.cpp
     systems/movement_orders_test.cpp
     systems/formation_combat_geometry_test.cpp
-    systems/foreign_soldier_grid_test.cpp
+    systems/crowd_board_test.cpp
     systems/formation_march_keepup_test.cpp
     systems/defensive_unit_layout_test.cpp
     systems/structure_combat_test.cpp
@@ -64,10 +64,12 @@ add_executable(
     systems/arrow_system_test.cpp
     systems/spent_projectile_test.cpp
     systems/elephant_special_processor_test.cpp
+    systems/ridden_animal_test.cpp
     systems/siege_special_processor_test.cpp
     systems/squad_alert_test.cpp
     systems/gate_system_test.cpp
     systems/siege_tower_system_test.cpp
+    systems/wall_walk_system_test.cpp
     systems/battle_movement_refactor_test.cpp
     systems/battlefield_capture_test.cpp
     headless/headless_simulation_test.cpp
@@ -75,6 +77,7 @@ add_executable(
     headless/wall_siege_test.cpp
     headless/builder_crews_test.cpp
     headless/tight_gap_navigation_test.cpp
+    headless/friendly_passage_test.cpp
     headless/stuck_recovery_test.cpp
     headless/movement_pace_test.cpp
     headless/army_formation_march_test.cpp

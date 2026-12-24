@@ -114,15 +114,17 @@ TEST(BpatWriter, ClipFlagsAndVariantTableRoundTrip) {
     const char* name;
     std::uint16_t family;
     std::uint8_t ordinal;
+    bool stands{true};
   };
   for (Clip const& clip : {Clip{"idle", 0U, 0U},
                            Clip{"idle_squat", 0U, 1U},
                            Clip{"walk", 2U, 0U},
-                           Clip{"riding_idle", 3U, 0U},
-                           Clip{"showcase_jump", 4U, 0U}}) {
+                           Clip{"riding_idle", 3U, 0U, false},
+                           Clip{"showcase_jump", 4U, 0U, false}}) {
     ClipDescriptor desc{clip.name, 1U, 30.0F, true};
     desc.variant_family = clip.family;
     desc.variant_ordinal = clip.ordinal;
+    desc.supplies_ground_contact = clip.stands;
     w.add_clip(desc);
     std::vector<QMatrix4x4> const palettes(bone_count);
     w.append_clip_palettes(palettes);

@@ -6,6 +6,7 @@
 #include "../units/spawn_type.h"
 #include "animation/death_pose_manifest.h"
 #include "animation/siege_wreck_manifest.h"
+#include "commander_ride.h"
 #include "component_economy.h"
 #include "component_gameplay.h"
 #include "entity.h"
@@ -93,9 +94,9 @@ template <typename Sequence>
 
 [[nodiscard]] inline auto
 resolve_death_profile(const UnitComponent* unit,
-                      bool wildlife) noexcept -> DeathSequenceProfile {
+                      bool beast) noexcept -> DeathSequenceProfile {
   using Game::Units::SpawnType;
-  if (wildlife) {
+  if (beast) {
     return DeathSequenceProfile::Horse;
   }
   if (unit == nullptr) {
@@ -129,7 +130,8 @@ resolve_death_profile(const UnitComponent* unit,
 [[nodiscard]] inline auto
 resolve_death_profile(const Entity& entity) noexcept -> DeathSequenceProfile {
   return resolve_death_profile(entity.get_component<UnitComponent>(),
-                               entity.has_component<WildlifeComponent>());
+                               entity.has_component<WildlifeComponent>() ||
+                                   entity.has_component<SaddleHorseComponent>());
 }
 
 [[nodiscard]] inline auto

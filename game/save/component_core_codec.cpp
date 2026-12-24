@@ -489,38 +489,30 @@ auto movement_progress_fields(Facts& facts) {
                   facts.motor.contact_nz,
                   facts.last_accepted_speed,
                   p.state,
-                  p.previous_state,
+                  p.state_seconds,
+                  p.order_seconds,
+                  p.tracked_order,
                   p.remaining_arclength,
                   p.route_advance,
                   p.lateral_route_error,
-                  p.no_progress_seconds,
-                  p.no_progress_advance,
-                  p.order_seconds,
-                  p.tracked_order,
-                  p.state_seconds,
+                  p.stalled_seconds,
                   p.blocked_steps,
                   p.repath_count,
-                  p.invalid_ground_seconds,
                   p.repath_reason,
                   p.arrived_short,
                   p.short_route_replans,
-                  p.holding_at_obstruction,
-                  p.holding_recheck_seconds,
+                  p.holding_seconds,
+                  p.off_ground.seconds,
+                  p.off_ground.seen_x,
+                  p.off_ground.seen_z,
+                  p.off_ground.sealed_in,
                   stall.objective_valid,
                   stall.objective_x,
                   stall.objective_z,
-                  stall.stalled_seconds,
-                  stall.window_seconds,
-                  stall.window_reference_x,
-                  stall.window_reference_z,
-                  stall.window_valid,
-                  stall.no_closer_seconds,
-                  stall.queued_seconds,
                   stall.rung,
+                  stall.stuck_x,
+                  stall.stuck_z,
                   stall.recovery_attempts,
-                  stall.objective_abandoned,
-                  stall.abandoned_x,
-                  stall.abandoned_z,
                   stall.abandon_count,
                   t.mode,
                   t.target_mode,
@@ -548,14 +540,8 @@ void write_movement_progress(const Entity* entity, QJsonObject& json) {
 
 void read_movement_progress(Entity* entity, const QJsonObject& json) {
   MovementFactsComponent facts;
-  auto row = json.value("movement_progress").toArray();
-  if (row.size() == 54) {
-    // Older checkpoints stored a second order id in the stall window and
-    // an unused retry count where the correction clock now lives.
-    row.removeAt(35);
-    row[17] = 0.0;
-  }
-  if (Game::CheckpointValues::read_tuple(row, movement_progress_fields(facts))) {
+  if (Game::CheckpointValues::read_tuple(json.value("movement_progress").toArray(),
+                                         movement_progress_fields(facts))) {
     entity->registry()->emplace<MovementFactsComponent>(entity->get_id(),
                                                         std::move(facts));
   }
@@ -603,131 +589,102 @@ void read_core(Entity* entity, const QJsonObject& json) {
 
 namespace Engine::Core {
 
-void Serialization::write_movement(const Entity* entity,
-                                   QJsonObject& entity_obj,
-                                   bool replay_checkpoint) {
-  if (const auto* movement = entity->get_component<MovementComponent>()) {
-    QJsonObject movement_obj;
-    movement_obj["has_target"] = movement->has_target;
-    movement_obj["target_x"] = movement->target_x;
-    movement_obj["target_y"] = movement->target_y;
-    movement_obj["goal_x"] = movement->goal_x;
-    movement_obj["goal_y"] = movement->goal_y;
-    movement_obj["vx"] = movement->vx;
-    movement_obj["vz"] = movement->vz;
-    movement_obj["path_index"] = static_cast<int>(movement->path_index);
-    movement_obj["precise_arrival"] = movement->precise_arrival;
-    movement_obj["navigation_clearance"] = movement->navigation_clearance;
-    if (replay_checkpoint) {
-      movement_obj["travelled"] = movement->travelled;
-      movement_obj["escape_active"] = movement->escape_active;
-      movement_obj["escape_x"] = movement->escape_x;
-      movement_obj["escape_z"] = movement->escape_z;
-      movement_obj["has_requested_goal"] = movement->has_requested_goal;
-      movement_obj["requested_goal_x"] = movement->requested_goal_x;
-      movement_obj["requested_goal_z"] = movement->requested_goal_z;
-      movement_obj["issuer_retargets"] = movement->issuer_retargets;
-      movement_obj["structure_approach_target_id"] =
-          Game::Command::u64_to_json(movement->structure_approach_target_id);
-      movement_obj["can_enter_forest"] = movement->can_enter_forest;
-      movement_obj["order_sequence"] =
-          Game::Command::u64_to_json(movement->order_sequence);
-      movement_obj["route_revision"] =
-          Game::Command::u64_to_json(movement->route_revision);
-      movement_obj["topology_revision"] =
-          Game::Command::u64_to_json(movement->topology_revision);
-      movement_obj["route_id"] = Game::Command::u64_to_json(movement->route_id);
-      movement_obj["route_lane_offset"] = movement->route_lane_offset;
-      movement_obj["route_lane_min_scale"] = movement->route_lane_min_scale;
-      movement_obj["route_opening_waypoint_index"] =
-          Game::Command::u64_to_json(movement->route_opening_waypoint_index);
-      movement_obj["route_reform_waypoint_index"] =
-          Game::Command::u64_to_json(movement->route_reform_waypoint_index);
-      movement_obj["declared_group_pace"] = movement->declared_group_pace;
-      movement_obj["following_formation_slot"] = movement->following_formation_slot;
-    }
-
-    QJsonArray path_array;
-    for (const auto& waypoint : movement->path) {
-      QJsonObject waypoint_obj;
-      waypoint_obj["x"] = waypoint.first;
-      waypoint_obj["y"] = waypoint.second;
-      path_array.append(waypoint_obj);
-    }
-    movement_obj["path"] = path_array;
-    entity_obj["movement"] = movement_obj;
+void Serialization::write_movement(const Entity* entity, QJsonObject& entity_obj) {
+  using Game::CheckpointValues::write;
+  const auto* movement = entity->get_component<MovementComponent>();
+  if (movement == nullptr) {
+    return;
   }
+  QJsonArray corners;
+  for (const auto& corner : movement->route.corners()) {
+    corners.append(write(corner.at.x, corner.at.z));
+  }
+  QJsonObject json{
+      {"road",
+       QJsonObject{{"corners", corners},
+                   {"travelled", movement->route.travelled()},
+                   {"breaks_out", movement->route.is_breaking_out()}}},
+      {"vx", movement->vx},
+      {"vz", movement->vz},
+      {"travelled", movement->travelled},
+      {"navigation_clearance", movement->navigation_clearance},
+      {"precise_arrival", movement->precise_arrival},
+      {"issuer_retargets", movement->issuer_retargets},
+      {"following_formation_slot", movement->following_formation_slot},
+      {"declared_group_pace", movement->declared_group_pace},
+      {"structure_approach_target_id",
+       Game::Command::u64_to_json(movement->structure_approach_target_id)},
+      {"order_sequence", Game::Command::u64_to_json(movement->order_sequence)}};
+  if (const auto& sent_to = movement->sent_to) {
+    json["sent_to"] = write(sent_to->x, sent_to->z);
+  }
+  entity_obj["movement"] = json;
 }
 
-void Serialization::read_movement(Entity* entity, const QJsonObject& json) {
-  if (json.contains("movement")) {
-    const auto movement_obj = json["movement"].toObject();
-    auto* movement = entity->add_component<MovementComponent>();
-    movement->has_target = movement_obj["has_target"].toBool(false);
-    movement->target_x = static_cast<float>(movement_obj["target_x"].toDouble());
-    movement->target_y = static_cast<float>(movement_obj["target_y"].toDouble());
-    movement->goal_x = static_cast<float>(movement_obj["goal_x"].toDouble());
-    movement->goal_y = static_cast<float>(movement_obj["goal_y"].toDouble());
-    movement->vx = static_cast<float>(movement_obj["vx"].toDouble());
-    movement->vz = static_cast<float>(movement_obj["vz"].toDouble());
-    movement->precise_arrival = movement_obj["precise_arrival"].toBool(false);
-    movement->navigation_clearance = std::max(
-        0.0F, static_cast<float>(movement_obj["navigation_clearance"].toDouble(0.5)));
-    const auto id_field = [&movement_obj](const char* key) {
-      return Game::Command::u64_from_json(movement_obj.value(QLatin1String(key)))
-          .value_or(0);
-    };
-    movement->travelled = static_cast<float>(movement_obj["travelled"].toDouble());
-    movement->escape_active = movement_obj["escape_active"].toBool();
-    movement->escape_x = static_cast<float>(movement_obj["escape_x"].toDouble());
-    movement->escape_z = static_cast<float>(movement_obj["escape_z"].toDouble());
-    movement->has_requested_goal = movement_obj["has_requested_goal"].toBool();
-    movement->requested_goal_x =
-        static_cast<float>(movement_obj["requested_goal_x"].toDouble());
-    movement->requested_goal_z =
-        static_cast<float>(movement_obj["requested_goal_z"].toDouble());
-    movement->issuer_retargets = movement_obj["issuer_retargets"].toBool();
-    movement->structure_approach_target_id = id_field("structure_approach_target_id");
-    // The spawn type, not the save, says who may walk into a wood, so a save
-    // written before the forest list narrowed cannot carry a swordsman in.
-    const auto* unit =
-        entity->registry()->try_get<const UnitComponent>(entity->get_id());
-    movement->can_enter_forest = unit != nullptr
-                                     ? Game::Units::can_enter_forest(unit->spawn_type)
-                                     : movement_obj["can_enter_forest"].toBool(true);
-    movement->order_sequence = id_field("order_sequence");
-    movement->route_revision = id_field("route_revision");
-    movement->topology_revision = id_field("topology_revision");
-    movement->route_id = id_field("route_id");
-    movement->route_lane_offset =
-        static_cast<float>(movement_obj["route_lane_offset"].toDouble());
-    movement->route_lane_min_scale =
-        static_cast<float>(movement_obj["route_lane_min_scale"].toDouble(1.0));
-    movement->route_opening_waypoint_index = id_field("route_opening_waypoint_index");
-    movement->route_reform_waypoint_index = id_field("route_reform_waypoint_index");
-    movement->declared_group_pace =
-        static_cast<float>(movement_obj["declared_group_pace"].toDouble());
-    movement->following_formation_slot =
-        movement_obj["following_formation_slot"].toBool();
-    movement->clear_path();
-    const auto path_array = movement_obj["path"].toArray();
-    movement->path.reserve(path_array.size());
-    for (const auto value : path_array) {
-      const auto waypoint_obj = value.toObject();
-      movement->path.emplace_back(static_cast<float>(waypoint_obj["x"].toDouble()),
-                                  static_cast<float>(waypoint_obj["y"].toDouble()));
-    }
+namespace {
 
-    if (movement_obj.contains("path_index")) {
-      movement->path_index =
-          static_cast<std::size_t>(movement_obj["path_index"].toInt());
-    }
-
-    movement->validate_path_index();
-    if (!movement->has_target) {
-      movement->clear_path();
+// A road is laid again as it was, corner by corner. One without two ends is none.
+auto read_road(const QJsonObject& json) -> Route {
+  using Game::CheckpointValues::read;
+  std::vector<PlanarPoint> corners;
+  for (const auto value : json["corners"].toArray()) {
+    auto& corner = corners.emplace_back();
+    if (!read(value, corner.x, corner.z)) {
+      return {};
     }
   }
+  Route road;
+  if (corners.size() < 2U) {
+    return road;
+  }
+  road.lay(corners[0],
+           corners[1],
+           json["breaks_out"].toBool() ? Route::FirstLeg::BreaksOut
+                                       : Route::FirstLeg::Open);
+  for (std::size_t next = 2; next < corners.size(); ++next) {
+    road.go_on_to(corners[next]);
+  }
+  road.advance_to(static_cast<float>(json["travelled"].toDouble()));
+  return road;
+}
+
+} // namespace
+
+void Serialization::read_movement(Entity* entity, const QJsonObject& json) {
+  if (!json.contains("movement")) {
+    return;
+  }
+  const auto movement_obj = json["movement"].toObject();
+  const auto number = [&movement_obj](const char* key, double otherwise = 0.0) {
+    return static_cast<float>(
+        movement_obj.value(QLatin1String(key)).toDouble(otherwise));
+  };
+  const auto id_field = [&movement_obj](const char* key) {
+    return Game::Command::u64_from_json(movement_obj.value(QLatin1String(key)))
+        .value_or(0);
+  };
+  auto* movement = entity->add_component<MovementComponent>();
+  movement->route = read_road(movement_obj["road"].toObject());
+  PlanarPoint sent_to;
+  if (Game::CheckpointValues::read(
+          movement_obj.value("sent_to"), sent_to.x, sent_to.z)) {
+    movement->sent_to = sent_to;
+  }
+  movement->vx = number("vx");
+  movement->vz = number("vz");
+  movement->travelled = number("travelled");
+  movement->set_navigation_clearance(number("navigation_clearance", 0.5));
+  // The spawn type, not the save, says who may walk into a wood.
+  const auto* unit = entity->registry()->try_get<const UnitComponent>(entity->get_id());
+  movement->can_enter_forest =
+      unit == nullptr || Game::Units::can_enter_forest(unit->spawn_type);
+  movement->precise_arrival = movement_obj["precise_arrival"].toBool();
+  movement->issuer_retargets = movement_obj["issuer_retargets"].toBool();
+  movement->following_formation_slot =
+      movement_obj["following_formation_slot"].toBool();
+  movement->declared_group_pace = number("declared_group_pace");
+  movement->structure_approach_target_id = id_field("structure_approach_target_id");
+  movement->order_sequence = id_field("order_sequence");
 }
 
 } // namespace Engine::Core

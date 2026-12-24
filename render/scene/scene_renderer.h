@@ -15,6 +15,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "game/core/component_presentation.h"
 #include "game/systems/unit_activity.h"
 #include "render/cache/static_building_batch.h"
 #include "render/cache/static_mesh_pack.h"
@@ -199,16 +200,10 @@ public:
   void set_hovered_entity_id(Engine::Core::EntityID id) {
     m_view.set_hovered_entity_id(id);
   }
-  void set_presented_commander_pose(Engine::Core::EntityID entity_id,
-                                    const QVector3D& position,
-                                    float yaw,
-                                    float lift) {
-    m_presented_commander_id = entity_id;
-    m_presented_commander_position = position;
-    m_presented_commander_yaw = yaw;
-    m_presented_commander_lift = lift;
+  void set_presented_commander_pose(
+      const std::optional<Engine::Core::PresentedCommanderPose>& pose) {
+    m_presented_commander = pose;
   }
-  void clear_presented_commander_pose() { m_presented_commander_id = 0; }
   void set_local_owner_id(int owner_id) { m_view.set_local_owner_id(owner_id); }
   void set_order_marker_spectator_mode(bool enabled) {
     m_view.set_order_marker_spectator_mode(enabled);
@@ -528,9 +523,6 @@ public:
       -> const Render::Ground::BuildingGroundSet& override {
     return m_building_ground;
   }
-  [[nodiscard]] auto stone_impacts() noexcept -> StoneImpactLog& override {
-    return m_stone_impacts;
-  }
 
 private:
   Render::Pass::FramePassRunner m_frame_passes;
@@ -701,13 +693,9 @@ private:
 
   Render::BattleRenderOptimizer m_battle_optimizer;
   Render::VisibilityBudgetTracker m_visibility_budget;
-  StoneImpactLog m_stone_impacts;
 
   Engine::Core::World* m_cached_world{nullptr};
-  Engine::Core::EntityID m_presented_commander_id{0};
-  QVector3D m_presented_commander_position{0.0F, 0.0F, 0.0F};
-  float m_presented_commander_yaw{0.0F};
-  float m_presented_commander_lift{0.0F};
+  std::optional<Engine::Core::PresentedCommanderPose> m_presented_commander;
 
   AsyncTemplatePrewarm m_async_prewarm;
   bool m_loading_overlay_active = false;

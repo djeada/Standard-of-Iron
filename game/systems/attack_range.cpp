@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "../core/component_gameplay.h"
+#include "../core/height_over_ground.h"
 #include "../core/world.h"
 #include "combat_system/combat_types.h"
 #include "combat_system/combat_utils.h"
@@ -92,12 +93,8 @@ auto ranged_reach_multiplier(const Engine::Core::Entity& entity,
                              Game::Units::SpawnType spawn_type) -> float {
   float multiplier = hold_mode_range_multiplier(entity, spawn_type);
   const auto* registry = entity.registry();
-  const auto* walker =
-      registry != nullptr
-          ? registry->try_get<Engine::Core::WallWalkerComponent>(entity.get_id())
-          : nullptr;
-  if (walker != nullptr &&
-      walker->phase == Engine::Core::WallWalkerComponent::Phase::OnDeck &&
+  if (registry != nullptr &&
+      Engine::Core::stands_as_high_as_a_walk(*registry, entity.get_id()) &&
       weapon_class_of(entity, spawn_type) == RangeWeaponClass::Bow) {
     multiplier *= Combat::Constants::k_range_multiplier_wall_walk;
   }

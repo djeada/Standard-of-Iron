@@ -8,6 +8,7 @@
 #include <gtest/gtest.h>
 #include <vector>
 
+#include "core/commander_ride.h"
 #include "core/component_core.h"
 #include "core/component_gameplay.h"
 #include "core/event_manager.h"
@@ -19,6 +20,7 @@
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/raft_system.h"
 #include "game/systems/unit_activity.h"
+#include "tests/support/movement_test_access.h"
 #include "units/spawn_type.h"
 
 namespace {
@@ -207,17 +209,51 @@ TEST_F(RaftSystemTest, RaftComesBackEmptyToFetchFromTheFarBank) {
       << "the unit is ferried to the raft's home bank";
 }
 
-TEST_F(RaftSystemTest, SiegeEnginesAndElephantsStayAshore) {
+TEST_F(RaftSystemTest, SiegeEnginesStayAshore) {
   auto map = make_river_map(9.0F);
   map.rafts = {raft_at(QStringLiteral("ford"), 0.0F, 0.0F)};
   Engine::Core::World world;
   RaftSystem system(services());
   configure(system, map);
-  auto const landing = system.raft(0).landings[0];
-  auto* ram = add_troop(world, landing, Game::Units::SpawnType::Ram);
-  auto* elephant = add_troop(world, landing, Game::Units::SpawnType::Elephant);
+  auto* ram = add_troop(world, system.raft(0).landings[0], Game::Units::SpawnType::Ram);
   EXPECT_FALSE(system.order_crossing(world, ram->get_id()));
-  EXPECT_FALSE(system.order_crossing(world, elephant->get_id()));
+}
+
+TEST_F(RaftSystemTest, AnElephantFloatsAcrossAsHannibalsDidAtTheRhone) {
+  auto map = make_river_map(9.0F);
+  map.rafts = {raft_at(QStringLiteral("ford"), 0.0F, 0.0F)};
+  Engine::Core::World world;
+  RaftSystem system(services());
+  configure(system, map);
+  auto* elephant =
+      add_troop(world, system.raft(0).landings[0], Game::Units::SpawnType::Elephant);
+  ASSERT_TRUE(system.order_crossing(world, elephant->get_id()));
+
+  const auto across = [&] {
+    return bank_of(system.raft(0), position_of(elephant)) == 1 && riders(world) == 0;
+  };
+  for (float t = 0.0F; t < 40.0F && !across(); t += k_tick) {
+    system.update(&world, k_tick);
+  }
+  EXPECT_TRUE(across());
+}
+
+TEST_F(RaftSystemTest, AnElephantWithTheCommanderOnItsBackLeavesTheLine) {
+  auto map = make_river_map(9.0F);
+  map.rafts = {raft_at(QStringLiteral("ford"), 0.0F, 0.0F)};
+  Engine::Core::World world;
+  RaftSystem system(services());
+  configure(system, map);
+  auto const landing = system.raft(0).landings[1];
+  auto* elephant = add_troop(world, landing, Game::Units::SpawnType::Elephant);
+  ASSERT_TRUE(system.order_crossing(world, elephant->get_id()));
+  ASSERT_EQ(system.raft(0).queue.size(), 1U);
+
+  auto* commander = add_troop(world, landing, Game::Units::SpawnType::Swordsman);
+  world.emplace<Engine::Core::CommanderRideComponent>(commander->get_id())->mount =
+      elephant->get_id();
+  system.update(&world, k_tick);
+  EXPECT_TRUE(system.raft(0).queue.empty()) << "it goes where he turns it";
 }
 
 TEST_F(RaftSystemTest, AQueuedUnitSentElsewhereLeavesTheLine) {
@@ -232,7 +268,7 @@ TEST_F(RaftSystemTest, AQueuedUnitSentElsewhereLeavesTheLine) {
   ASSERT_EQ(system.raft(0).queue.size(), 1U);
 
   auto* movement = troop->get_component<Engine::Core::MovementComponent>();
-  movement->engage_manual_move(landing.x() + 25.0F, landing.z());
+  MovementTestAccess::walk_to(*troop, landing.x() + 25.0F, landing.z());
   movement->stop();
   troop->get_component<Engine::Core::TransformComponent>()->position.x +=
       Game::Systems::k_raft_call_radius * 2.0F;

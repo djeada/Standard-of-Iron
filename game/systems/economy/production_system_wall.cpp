@@ -58,11 +58,6 @@ auto assign_next_wall_site(Engine::Core::World* world,
     builder->construction_complete = false;
     builder->bypass_movement_active = false;
 
-    if (auto* movement =
-            world->try_get<Engine::Core::MovementComponent>(builder_entity->get_id())) {
-      movement->set_rest_position(builder->construction_site_x,
-                                  builder->construction_site_z);
-    }
     return true;
   }
 
@@ -161,10 +156,6 @@ auto skip_invalid_wall_site(Engine::Core::World* world,
       site_entity != nullptr
           ? world->try_get<Engine::Core::TransformComponent>(site_entity->get_id())
           : nullptr;
-  auto* wall =
-      site_entity != nullptr
-          ? world->try_get<Engine::Core::WallSegmentComponent>(site_entity->get_id())
-          : nullptr;
   if (site_entity == nullptr || site == nullptr || transform == nullptr) {
     return false;
   }
@@ -197,14 +188,11 @@ auto skip_invalid_wall_site(Engine::Core::World* world,
       return false;
     }
   } else {
-    Game::Systems::WallGridPosition const position =
-        wall != nullptr ? Game::Systems::WallGridPosition{wall->grid_x, wall->grid_z}
-                        : Game::Systems::WallNetworkService::snap_world_position(
-                              transform->position.x, transform->position.z);
     const auto validation =
         Game::Systems::WallNetworkService::validate_wall_segment_placement(
             *world,
-            position,
+            Game::Systems::WallNetworkService::snap_world_position(
+                transform->position.x, transform->position.z),
             Game::Systems::wall_ground_probe(*world),
             true,
             site_entity->get_id());

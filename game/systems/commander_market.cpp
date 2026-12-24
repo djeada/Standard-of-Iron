@@ -49,9 +49,9 @@ constexpr float k_dressing_share = 0.5F;
 constexpr float k_shield_rim_posture = 1.25F;
 constexpr float k_cloak_stamina = 1.25F;
 
-// A fountain and a quay's warehouse stand on market lots without a counter.
+// A fountain, a stable and a quay's warehouse stand on market lots without a counter.
 auto keeps_shop(std::string_view style) -> bool {
-  return style != "fountain" && style != "dock";
+  return style != "fountain" && style != "dock" && style != "stable";
 }
 
 // Where the trade is done, how far off that is, and whether he is served there.

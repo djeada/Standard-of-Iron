@@ -26,19 +26,14 @@ namespace Game::Systems {
 namespace {
 
 struct Body {
+  // Only these lean. The men of a company make way one by one.
+  bool one_body{false};
   float core_radius{0.5F};
   float navigation_clearance{0.0F};
   Engine::Core::EntityID engaged_target{0};
   // The army this troop keeps its place in, as long as nothing leads it astray.
   Game::Formation::FormationGroupID army{Game::Formation::k_invalid_group};
-  bool soft{false};
-  bool under_way{false};
-  bool stopped_by_terrain{false};
   bool can_enter_forest{true};
-  bool has_travel{false};
-  float travel_x{0.0F};
-  float travel_z{0.0F};
-  float pace{0.0F};
 };
 
 } // namespace
@@ -77,8 +72,10 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
     ++units_processed;
 
     Body& body = bodies[slot];
-    if (auto const* unit = context.try_get<Engine::Core::UnitComponent>(entry.id)) {
-      body.soft = has_soft_body(*unit);
+    const auto* unit = context.try_get<Engine::Core::UnitComponent>(entry.id);
+    body.one_body = unit != nullptr && is_one_body(*unit);
+    if (!body.one_body) {
+      continue;
     }
     body.core_radius = CommandService::get_unit_radii(world, entry.id).core;
     widest_core = std::max(widest_core, body.core_radius);
@@ -88,21 +85,8 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
       body.navigation_clearance = movement->get_navigation_clearance();
       body.can_enter_forest = movement->get_can_enter_forest();
       if (movement->get_following_formation_slot() &&
-          movement->remaining_waypoints() <= 1U) {
+          movement->get_route().on_last_leg()) {
         body.army = armies.group_of(entry.id);
-      }
-    }
-    if (const auto* facts =
-            context.try_get<Engine::Core::MovementFactsComponent>(entry.id)) {
-      body.under_way = facts->desired.valid;
-      body.stopped_by_terrain = facts->progress.blocked_steps > 0U;
-      body.pace = facts->last_accepted_speed;
-      float const speed = Game::Systems::planar_length(facts->desired.velocity_x,
-                                                       facts->desired.velocity_z);
-      if (facts->desired.valid && speed > 1.0e-4F) {
-        body.has_travel = true;
-        body.travel_x = facts->desired.velocity_x / speed;
-        body.travel_z = facts->desired.velocity_z / speed;
       }
     }
     if (const auto* attack = context.try_get<Engine::Core::AttackComponent>(entry.id);
@@ -131,7 +115,7 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
     if (facts == nullptr) {
       continue;
     }
-    if (!me.under_way || !facts->desired.valid) {
+    if (!facts->desired.valid) {
       facts->steering.valid = false;
       continue;
     }
@@ -151,7 +135,7 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
     facts->steering.velocity_x = desired_vx;
     facts->steering.velocity_z = desired_vz;
     facts->steering.result = Engine::Core::SteeringResult::Unconstrained;
-    if (desired_speed <= 1.0e-4F) {
+    if (!me.one_body || desired_speed <= 1.0e-4F) {
       continue;
     }
 
@@ -164,7 +148,6 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
     const float query_radius =
         me.core_radius + widest_core + k_separation_radius + lookahead;
 
-    float speed_cap = desired_speed;
     float lean_x = 0.0F;
     float lean_z = 0.0F;
     std::uint32_t neighbor_count = 0;
@@ -174,20 +157,9 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
       if (other.id == entry.id) {
         return;
       }
-      if (!other.is(Engine::Core::WorldSpatialIndex::k_alive) ||
-          other.is(Engine::Core::WorldSpatialIndex::k_building) ||
-          other.is(Engine::Core::WorldSpatialIndex::k_pending_removal)) {
-        return;
-      }
-      if (other.owner_id != entry.owner_id) {
-        return;
-      }
-      if (other.id == me.engaged_target) {
-        return;
-      }
-      const auto neighbor_slot = static_cast<std::size_t>(&other - first);
-      const Body& them = bodies[neighbor_slot];
-      if (entry.id == them.engaged_target) {
+      const Body& them = bodies[static_cast<std::size_t>(&other - first)];
+      if (!them.one_body || other.owner_id != entry.owner_id ||
+          other.id == me.engaged_target || entry.id == them.engaged_target) {
         return;
       }
       // The formation keeps its own troops apart; dodging on top of that only
@@ -212,35 +184,6 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
         return;
       }
       ++neighbor_count;
-
-      const float gap =
-          along - std::sqrt(std::max(0.0F, (lane * lane) - (cross * cross)));
-      const float heading_agreement =
-          them.has_travel ? (them.travel_x * tx) + (them.travel_z * tz) : 0.0F;
-
-      bool const mutual =
-          them.has_travel && ((-px * them.travel_x) + (-pz * them.travel_z)) > 0.0F;
-      bool const i_go_first = mutual && entry.id < other.id;
-      if (them.under_way && heading_agreement > 0.0F && !i_go_first) {
-
-        float closing_horizon = k_follow_close_seconds;
-        if (them.pace > 1.0e-3F) {
-          float const lateral_speed =
-              them.pace *
-              std::sqrt(std::max(0.0F, 1.0F - heading_agreement * heading_agreement));
-          if (lateral_speed > 1.0e-3F) {
-            float const leaves_in = (lane - std::abs(cross)) / lateral_speed;
-            closing_horizon = std::clamp(leaves_in, delta_time, k_follow_close_seconds);
-          }
-        }
-        const float closing_allowance =
-            std::max(0.0F, gap - k_follow_gap) / closing_horizon;
-        float cap = (them.pace * heading_agreement) + closing_allowance;
-        if (!them.stopped_by_terrain || (me.soft && them.soft)) {
-          cap = std::max(cap, desired_speed * k_min_speed_fraction);
-        }
-        speed_cap = std::min(speed_cap, cap);
-      }
 
       const float closeness =
           std::clamp((reach - along) / std::max(1.0e-4F, reach - lane), 0.0F, 1.0F);
@@ -297,9 +240,8 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
       lean_magnitude = 0.0F;
     }
 
-    const float speed_scale = std::clamp(speed_cap / desired_speed, 0.0F, 1.0F);
-    float steered_vx = (desired_vx * speed_scale) + (lean_x * desired_speed);
-    float steered_vz = (desired_vz * speed_scale) + (lean_z * desired_speed);
+    float steered_vx = desired_vx + (lean_x * desired_speed);
+    float steered_vz = desired_vz + (lean_z * desired_speed);
 
     if (const float steered_speed =
             Game::Systems::planar_length(steered_vx, steered_vz);
@@ -314,14 +256,9 @@ void LocalAvoidanceSystem::run(Engine::Core::SystemContext& context) {
     facts->steering.correction_x = steered_vx - desired_vx;
     facts->steering.correction_z = steered_vz - desired_vz;
 
-    if (Game::Systems::planar_length(facts->steering.correction_x,
-                                     facts->steering.correction_z) > 1.0e-4F) {
+    if (lean_magnitude > 1.0e-4F) {
       ++units_steered;
-      facts->steering.result =
-          speed_scale < k_yield_speed_fraction
-              ? Engine::Core::SteeringResult::Yielded
-              : (lean_magnitude > 1.0e-4F ? Engine::Core::SteeringResult::Deviated
-                                          : Engine::Core::SteeringResult::Slowed);
+      facts->steering.result = Engine::Core::SteeringResult::Deviated;
     }
   }
 

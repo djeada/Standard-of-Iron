@@ -19,6 +19,8 @@
 #include "../map/terrain_service.h"
 #include "../systems/building_collision_registry.h"
 #include "../units/spawn_type.h"
+#include "../util/planar_math.h"
+#include "../util/planar_vector.h"
 #include "scene/camera.h"
 
 namespace Game::Systems {
@@ -26,7 +28,6 @@ namespace Game::Systems {
 namespace {
 
 constexpr float k_building_pick_height = 4.5F;
-constexpr float k_wall_body_half_width = 0.22F;
 
 std::atomic<const Game::Map::TerrainService*> g_bound_terrain{nullptr};
 std::atomic<const Engine::Core::World*> g_bound_world{nullptr};
@@ -68,32 +69,72 @@ auto ray_hits_terrain(const Game::Map::TerrainService& terrain_service,
   return -1.0F;
 }
 
-auto ray_enters_wall_body(const QVector3D& start,
-                          const QVector3D& direction,
-                          bool runs_x,
-                          float max_t) -> float {
-  float const half_x = runs_x ? 1.0F : k_wall_body_half_width;
-  float const half_z = runs_x ? k_wall_body_half_width : 1.0F;
-  float const lo[3] = {-half_x, 0.0F, -half_z};
-  float const hi[3] = {half_x, WallWalk::k_crest_height, half_z};
-  float enter = 0.0F;
-  float leave = max_t;
-  for (int axis = 0; axis < 3; ++axis) {
-    if (std::abs(direction[axis]) < 1.0e-6F) {
-      if (start[axis] < lo[axis] || start[axis] > hi[axis]) {
-        return -1.0F;
-      }
+// Where along a ray it comes into a block. `from` is seen from the foot of its wall,
+// and `way` is all of the ray.
+auto block_entry(const Mass& mass,
+                 const QVector3D& from,
+                 const QVector3D& way) -> std::optional<float> {
+  auto const start = mass.ground.local(on_the_ground(from));
+  auto const along = mass.ground.into_body(way.x(), way.z());
+  auto const over = segment_box_span(
+      start.x, start.z, along.x, along.z, mass.ground.half_x, mass.ground.half_z);
+  auto const met =
+      over ? between_heights(*over, from.y(), way.y(), mass.bottom, mass.top)
+           : std::nullopt;
+  return met ? std::optional(met->enter) : std::nullopt;
+}
+
+struct WallHit {
+  float t{0.0F};
+  // The foot of the piece of wall that is met.
+  QVector3D wall;
+};
+
+// The first piece of wall a ray meets before `max_t`, of those that `counts` holds for.
+template <typename Counts>
+auto first_wall_hit(const Engine::Core::World& world,
+                    const Game::Map::TerrainService* terrain,
+                    const QVector3D& origin,
+                    const QVector3D& direction,
+                    float max_t,
+                    Counts&& counts) -> std::optional<WallHit> {
+  // Nothing about a piece of wall is further from its middle than the foot of its
+  // stair.
+  constexpr float k_reach = WallWalk::k_stair_foot + WallWalk::k_deck_outer_edge;
+  auto const way = direction * max_t;
+  auto const from = on_the_ground(origin);
+  auto const track = on_the_ground(way);
+  float const track_length_sq = std::max(planar_dot(track, track), 1.0e-6F);
+  std::optional<WallHit> hit;
+  float nearest = 1.0F;
+  for (auto [id, unit, transform, wall] :
+       const_cast<Engine::Core::World&>(world)
+           .view<const Engine::Core::UnitComponent,
+                 const Engine::Core::TransformComponent,
+                 const Engine::Core::WallSegmentComponent>()) {
+    if (unit.health <= 0 || unit.spawn_type != Game::Units::SpawnType::WallSegment ||
+        !counts(unit)) {
       continue;
     }
-    float const a = (lo[axis] - start[axis]) / direction[axis];
-    float const b = (hi[axis] - start[axis]) / direction[axis];
-    enter = std::max(enter, std::min(a, b));
-    leave = std::min(leave, std::max(a, b));
-    if (enter > leave) {
-      return -1.0F;
+    QVector3D foot(transform.position.x, transform.position.y, transform.position.z);
+    auto const to_wall = on_the_ground(foot) - from;
+    float const beside =
+        std::clamp(planar_dot(to_wall, track) / track_length_sq, 0.0F, 1.0F);
+    if (planar_length(to_wall - (track * beside)) > k_reach) {
+      continue;
     }
+    if (terrain != nullptr && terrain->is_initialized()) {
+      foot.setY(terrain->sample_surface_height(foot.x(), foot.z(), foot.y()).world_y);
+    }
+    WallWalk::for_each_mass(wall.piece, [&](const Mass& mass) {
+      auto const entry = block_entry(mass, origin - foot, way);
+      if (entry && *entry > 0.0F && *entry < nearest) {
+        nearest = *entry;
+        hit = WallHit{.t = *entry * max_t, .wall = foot};
+      }
+    });
   }
-  return enter;
+  return hit;
 }
 
 } // namespace
@@ -122,11 +163,9 @@ auto PickingService::surface_height_at(float world_x, float world_z) -> float {
 
     constexpr float k_above = 50.0F;
     QVector3D const origin(world_x, height + k_above, world_z);
-    float const t = ray_hits_wall_walk(
+    auto const wall_t = ray_hits_wall_walk(
         *world, terrain, origin, QVector3D(0.0F, -1.0F, 0.0F), k_above);
-    if (t >= 0.0F) {
-      height = std::max(height, origin.y() - t);
-    }
+    height = std::max(height, origin.y() - wall_t.value_or(k_above));
   }
   return height;
 }
@@ -135,73 +174,10 @@ auto PickingService::ray_hits_wall_walk(const Engine::Core::World& world,
                                         const Game::Map::TerrainService* terrain,
                                         const QVector3D& origin,
                                         const QVector3D& direction,
-                                        float max_t) -> float {
-  namespace WW = Game::Systems::WallWalk;
-  if (direction.y() > -1.0e-4F) {
-    return -1.0F;
-  }
-  float best = -1.0F;
-
-  auto try_slab = [&](float node_x,
-                      float node_z,
-                      float base_y,
-                      bool runs_x,
-                      float inward_sign,
-                      float across_lo,
-                      float across_hi,
-                      float height) {
-    float const top = base_y + height;
-    float const t = (top - origin.y()) / direction.y();
-    if (t <= 0.0F || t > max_t || (best >= 0.0F && t >= best)) {
-      return;
-    }
-    QVector3D const hit = origin + direction * t;
-    float const along = runs_x ? hit.x() - node_x : hit.z() - node_z;
-    float const across = (runs_x ? hit.z() - node_z : hit.x() - node_x) * inward_sign;
-    if (std::abs(along) <= 1.0F && across >= across_lo && across <= across_hi) {
-      best = t;
-    }
-  };
-  auto try_wall_body = [&](float node_x, float node_z, float base_y, bool runs_x) {
-    float const enter = ray_enters_wall_body(
-        origin - QVector3D(node_x, base_y, node_z), direction, runs_x, max_t);
-    if (enter > 0.0F && (best < 0.0F || enter < best)) {
-      best = enter;
-    }
-  };
-  for (auto [id, unit, transform, wall] :
-       const_cast<Engine::Core::World&>(world)
-           .view<const Engine::Core::UnitComponent,
-                 const Engine::Core::TransformComponent,
-                 const Engine::Core::WallSegmentComponent>()) {
-    (void)id;
-    if (unit.health <= 0 || unit.spawn_type != Game::Units::SpawnType::WallSegment) {
-      continue;
-    }
-    bool const runs_x = wall.inner_z != 0 && wall.inner_x == 0;
-    bool const runs_z = wall.inner_x != 0 && wall.inner_z == 0;
-    if (!runs_x && !runs_z) {
-      continue;
-    }
-    float const node_x = transform.position.x;
-    float const node_z = transform.position.z;
-    float const base_y =
-        terrain != nullptr && terrain->is_initialized()
-            ? terrain->sample_surface_height(node_x, node_z, transform.position.y)
-                  .world_y
-            : transform.position.y;
-    float const inward = static_cast<float>(runs_x ? wall.inner_z : wall.inner_x);
-    try_wall_body(node_x, node_z, base_y, runs_x);
-    try_slab(node_x,
-             node_z,
-             base_y,
-             runs_x,
-             inward,
-             WW::k_deck_inner_edge - 0.05F,
-             WW::k_deck_outer_edge + 0.05F,
-             WW::k_deck_height);
-  }
-  return best;
+                                        float max_t) -> std::optional<float> {
+  auto const hit = first_wall_hit(
+      world, terrain, origin, direction, max_t, [](const auto&) { return true; });
+  return hit ? std::optional(hit->t) : std::nullopt;
 }
 
 auto PickingService::pick_own_wall(const Engine::Core::World& world,
@@ -222,32 +198,15 @@ auto PickingService::pick_own_wall(const Engine::Core::World& world,
                                direction)) {
     return std::nullopt;
   }
-  float nearest = std::max(cam.get_far(), 1.0F);
-  std::optional<QVector3D> picked;
-  for (auto [id, unit, transform, wall] :
-       const_cast<Engine::Core::World&>(world)
-           .view<const Engine::Core::UnitComponent,
-                 const Engine::Core::TransformComponent,
-                 const Engine::Core::WallSegmentComponent>()) {
-    (void)id;
-    (void)wall;
-    if (unit.owner_id != owner_id || unit.health <= 0 ||
-        unit.spawn_type != Game::Units::SpawnType::WallSegment) {
-      continue;
-    }
-    QVector3D node(transform.position.x, transform.position.y, transform.position.z);
-    if (terrain.is_initialized()) {
-      node.setY(terrain.sample_surface_height(node.x(), node.z(), node.y()).world_y);
-    }
-    bool const runs_x =
-        std::abs(std::cos(qDegreesToRadians(transform.rotation.y))) > 0.5F;
-    float const enter = ray_enters_wall_body(origin - node, direction, runs_x, nearest);
-    if (enter > 0.0F) {
-      nearest = enter;
-      picked = node;
-    }
-  }
-  return picked;
+  auto const hit = first_wall_hit(world,
+                                  &terrain,
+                                  origin,
+                                  direction,
+                                  std::max(cam.get_far(), 1.0F),
+                                  [owner_id](const Engine::Core::UnitComponent& unit) {
+                                    return unit.owner_id == owner_id;
+                                  });
+  return hit ? std::optional(hit->wall) : std::nullopt;
 }
 
 auto PickingService::world_to_screen(const Render::GL::Camera& cam,
@@ -301,10 +260,10 @@ auto PickingService::screen_to_ground(const Render::GL::Camera& cam,
     return true;
   }
   float const ground_t = (out_world - ray_origin).length();
-  float const wall_t =
+  auto const wall_t =
       ray_hits_wall_walk(*world, terrain, ray_origin, ray_dir, ground_t);
-  if (wall_t >= 0.0F && wall_t < ground_t) {
-    out_world = ray_origin + ray_dir * wall_t;
+  if (wall_t) {
+    out_world = ray_origin + (ray_dir * *wall_t);
   }
   return true;
 }

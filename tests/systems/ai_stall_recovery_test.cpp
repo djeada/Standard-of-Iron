@@ -36,7 +36,6 @@ auto wedged_unit() -> EntitySnapshot {
   entity.movement.objective_x = 40.0F;
   entity.movement.objective_z = 0.0F;
   entity.movement.stalled = true;
-  entity.movement.stalled_seconds = 5.0F;
   return entity;
 }
 
@@ -140,7 +139,6 @@ TEST(AIStallRecoveryTest, AUnitThatIsActuallyMovingIsLeftAlone) {
   auto context = claimed_context();
   auto entity = wedged_unit();
   entity.movement.stalled = false;
-  entity.movement.stalled_seconds = 0.0F;
 
   std::vector<AICommand> commands;
   update_stall_recovery(snapshot_with(entity, 100.0F), context, commands);

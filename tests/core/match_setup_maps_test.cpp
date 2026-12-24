@@ -17,47 +17,6 @@
 
 namespace {
 
-auto make_map(const QString& name) -> QVariantMap {
-  QVariantMap entry;
-  entry["name"] = name;
-  entry["path"] = QStringLiteral(":/assets/maps/%1.json").arg(name);
-  return entry;
-}
-
-} // namespace
-
-TEST(MatchSetupMapListTest, ReopeningTheScreenDoesNotDuplicateTheBattlefields) {
-  App::ViewModels::MapList list;
-
-  list.begin_loading();
-  list.append(make_map(QStringLiteral("map_rivers")));
-  list.append(make_map(QStringLiteral("map_forest")));
-  list.end_loading();
-  ASSERT_EQ(list.maps().size(), 2);
-
-  list.begin_loading();
-  list.append(make_map(QStringLiteral("map_rivers")));
-  list.append(make_map(QStringLiteral("map_forest")));
-  list.end_loading();
-
-  EXPECT_EQ(list.maps().size(), 2)
-      << "reopening the skirmish screen appended a second copy of every map";
-}
-
-TEST(MatchSetupMapListTest, AFinishedScanKeepsWhatItCollected) {
-  App::ViewModels::MapList list;
-  list.begin_loading();
-  list.append(make_map(QStringLiteral("map_rivers")));
-  list.end_loading();
-
-  ASSERT_EQ(list.maps().size(), 1);
-  EXPECT_EQ(list.maps().first().toMap().value("name").toString(),
-            QStringLiteral("map_rivers"));
-  EXPECT_FALSE(list.empty());
-}
-
-namespace {
-
 class StubClientHost : public App::Core::ClientHost {
 public:
   void ensure_initialized() override {}
@@ -152,6 +111,15 @@ TEST_F(ObserverRosterTest, AMapWithNothingToWatchIsRefused) {
                   .isEmpty());
   EXPECT_FALSE(m_view_model->start_observed_skirmish(
       QStringLiteral("assets/maps/does_not_exist.json")));
+}
+
+TEST_F(ObserverRosterTest, ReopeningTheScreenShowsEachBattlefieldOnce) {
+  m_view_model->refresh_maps();
+  const auto maps = m_view_model->maps();
+  ASSERT_FALSE(maps.isEmpty());
+
+  m_view_model->refresh_maps();
+  EXPECT_EQ(m_view_model->maps(), maps);
 }
 
 TEST(MatchSetupMapListTest, TheRealCatalogueCarriesTheKeysTheListRowsReadByName) {

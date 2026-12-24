@@ -6721,6 +6721,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
         <translation>[%1] Toplanma Yerleştir  [%2] Kamera  [%3] RTS&apos;ye Dön</translation>
     </message>
+    <message>
+        <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
+        <translation>[%1] Sıyrıl  [%2] Sıçra  [%3] Bin</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottomSpectator</name>
@@ -9418,6 +9422,10 @@ bir harita seç</translation>
         <source>Refresh</source>
         <translation>Yenile</translation>
     </message>
+    <message>
+        <source>Rival players</source>
+        <translation>Rakip oyuncular</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>
@@ -10092,16 +10100,8 @@ bir harita seç</translation>
         <translation>%1/%2 dalgası kırıldı. Hat tutuyor.</translation>
     </message>
     <message>
-        <source>All %1 assault phases broken. Nothing else is coming.</source>
-        <translation>%1 taarruz evresinin hepsi kırıldı. Başka bir şey gelmiyor.</translation>
-    </message>
-    <message>
         <source>AI Wave %1</source>
         <translation>YZ Dalgası %1</translation>
-    </message>
-    <message>
-        <source>Assault phase %1/%2: %3 from the %4 (%5 units)</source>
-        <translation>Taarruz evresi %1/%2: %4 yönünden %3 (%5 birim)</translation>
     </message>
     <message>
         <source>The assault is broken. Nothing else is coming.</source>
@@ -10126,6 +10126,10 @@ bir harita seç</translation>
     <message>
         <source>%1 joined your company.</source>
         <translation>%1 birliğine katıldı.</translation>
+    </message>
+    <message>
+        <source>All %1 waves broken. Nothing else is coming.</source>
+        <translation>%1 dalganın hepsi kırıldı. Başka bir şey gelmiyor.</translation>
     </message>
 </context>
 <context>
@@ -10187,10 +10191,6 @@ bir harita seç</translation>
         <translation>Zama Muharebesi</translation>
     </message>
     <message>
-        <source>Break all three Roman assault phases. The quarter holds when the last consular column is dead in the streets.</source>
-        <translation>Üç Roma taarruz evresini de kır. Mahalle, son konsül kolu sokaklarda öldüğünde tutulmuş olur.</translation>
-    </message>
-    <message>
         <source>Break the consular line at its centre.</source>
         <translation>Konsül hattını merkezinden kır.</translation>
     </message>
@@ -10199,20 +10199,12 @@ bir harita seç</translation>
         <translation>Taarruzlar tükendiğinde kuşatma kampını kır.</translation>
     </message>
     <message>
-        <source>Break the three assault phases</source>
-        <translation>Üç taarruz evresini kır</translation>
-    </message>
-    <message>
         <source>Break the three crossings</source>
         <translation>Üç geçidi kır</translation>
     </message>
     <message>
         <source>Bring the column to the first pass</source>
         <translation>Kolu ilk geçide ulaştır</translation>
-    </message>
-    <message>
-        <source>Close the trap on the column town</source>
-        <translation>Kol kasabasında tuzağı kapat</translation>
     </message>
     <message>
         <source>Crossing the Alps</source>
@@ -10259,10 +10251,6 @@ bir harita seç</translation>
         <translation>Afrika&apos;daki son savaş: Scipio&apos;nun hattını körelt, Numidya süvarisine dayan ve ölülerin iki kalkışını da kırarken dört Roma kampını da ele geçir.</translation>
     </message>
     <message>
-        <source>Finish the consular officers on the field.</source>
-        <translation>Meydandaki konsül subaylarını bitir.</translation>
-    </message>
-    <message>
         <source>First battle on Italian soil. Win the cavalry duel, then seize the Roman reserve camp before fresh reinforcements regroup.</source>
         <translation>İtalyan toprağındaki ilk savaş. Süvari düellosunu kazan, sonra taze takviyeler toparlanmadan Roma yedek kampını ele geçir.</translation>
     </message>
@@ -10307,20 +10295,12 @@ bir harita seç</translation>
         <translation>Nehir hattını tut ve üç Roma geçidini de kır. Sempronius&apos;un yapmayacağı işi soğuk ve su yapsın.</translation>
     </message>
     <message>
-        <source>Hold the southern bank through every Roman assault phase.</source>
-        <translation>Güney kıyısını her Roma taarruz evresi boyunca tut.</translation>
-    </message>
-    <message>
         <source>If the central camp falls, the Campanian alliance dies with it.</source>
         <translation>Merkez kamp düşerse Campania ittifakı onunla birlikte ölür.</translation>
     </message>
     <message>
         <source>Iron Sepulcher Watch</source>
         <translation>Demir Kabir Nöbeti</translation>
-    </message>
-    <message>
-        <source>Iron bells answer beneath the south-western crossing. The Sepulcher is advancing on Carthage as well as Rome.</source>
-        <translation>Güneybatı geçidinin altından demir çanlar karşılık veriyor. Kabir yalnızca Roma&apos;ya değil Kartaca&apos;ya da ilerliyor.</translation>
     </message>
     <message>
         <source>It is finished. Carthage will have terms, and the terms will be her fleet burned in her own harbour where she can watch it. You were the better general. It has not turned out to matter.</source>
@@ -10379,10 +10359,6 @@ bir harita seç</translation>
         <translation>Kampını yitirirsen tempo da onunla ölür.</translation>
     </message>
     <message>
-        <source>Masinissa&apos;s Numidian horse is entering from the north-eastern road.</source>
-        <translation>Masinissa&apos;nın Numidya atlıları kuzeydoğu yolundan giriyor.</translation>
-    </message>
-    <message>
         <source>Move the army up to the lower pass camp before the snow closes it.</source>
         <translation>Kar kapatmadan orduyu alt geçit kampına çıkar.</translation>
     </message>
@@ -10419,16 +10395,8 @@ bir harita seç</translation>
         <translation>Rhône geçidine ulaş</translation>
     </message>
     <message>
-        <source>Rear guard deployment detected across the southern wadi. This is the final phase.</source>
-        <translation>Güneydeki kuru dere boyunca artçı yerleşimi saptandı. Bu son evre.</translation>
-    </message>
-    <message>
         <source>Ride down the commanders once the crossings break.</source>
         <translation>Geçitler kırıldığında komutanları atla ez.</translation>
-    </message>
-    <message>
-        <source>Roman cavalry screens the field. Punch through before reserves arrive.</source>
-        <translation>Roma süvarisi meydanı perdeliyor. Yedekler gelmeden yar.</translation>
     </message>
     <message>
         <source>Seize all four Roman camps — the consular line, Masinissa&apos;s Numidians, the rear guard, and the northern camp — before the cavalry closes your rear.</source>
@@ -10557,10 +10525,6 @@ bir harita seç</translation>
     <message>
         <source>The redoubt is gone. Go south, keep the spur on your left, and do not stop to look at the ford. There is nothing there now that is worth a second of your life.</source>
         <translation>Tabya gitti. Güneye git, mahmuzu solunda tut ve geçide bakmak için durma. Orada artık hayatının bir saniyesine değecek hiçbir şey yok.</translation>
-    </message>
-    <message>
-        <source>The reserve feeds the consular line; cut it and the line thins.</source>
-        <translation>Yedek konsül hattını besler; onu kes, hat incelir.</translation>
     </message>
     <message>
         <source>The shrines you have walked past all campaign were never scenery. Zama reads back over every map behind it - and the Sepulcher has no commander to kill, so the one rule that has served you since Trasimene is the one rule that will not work here.</source>
@@ -10907,10 +10871,6 @@ bir harita seç</translation>
         <translation>Her kapıyı örtemezsin. Ön uyarıyı izle ve iç hatlardan kaydır.</translation>
     </message>
     <message>
-        <source>Both risings of the dead at the south-western ruins must also fall before the war ends.</source>
-        <translation>Savaş bitmeden güneybatı harabelerindeki iki ölü kalkışı da düşmeli.</translation>
-    </message>
-    <message>
         <source>Break both risings of the dead at the sepulcher ruins by the south-western crossing. The war does not end while they stand.</source>
         <translation>Güneybatı geçidinin yanındaki kabir harabelerinde ölülerin iki kalkışını da kır. Onlar ayakta durdukça savaş bitmez.</translation>
     </message>
@@ -10919,24 +10879,12 @@ bir harita seç</translation>
         <translation>Kampın güneyindeki kurgan muhafızlarını kır. Ölüler, hiçbir Romalının saymadığı altını saklar.</translation>
     </message>
     <message>
-        <source>Break the old grave west of your hill before the Romans count its dead as theirs.</source>
-        <translation>Romalılar ölülerini kendilerininmiş gibi saymadan önce tepenin batısındaki eski mezarı kır.</translation>
-    </message>
-    <message>
         <source>Break two Roman waves in the field.</source>
         <translation>Sahada iki Roma dalgasını kır.</translation>
     </message>
     <message>
         <source>Break two of the Roman columns on the shore road.</source>
         <translation>Kıyı yolundaki Roma kollarından ikisini kır.</translation>
-    </message>
-    <message>
-        <source>Clear the desert shrine north-west of your camp; its hoard pays for the push east.</source>
-        <translation>Kampının kuzeybatısındaki çöl tapınağını temizle; hazinesi doğuya yapılacak hamlenin bedelini öder.</translation>
-    </message>
-    <message>
-        <source>Fresh Roman horse is coming up from the consular town and the allied camp. Keep your own cavalry between it and your centre.</source>
-        <translation>Konsül kasabasından ve müttefik kampından taze Roma süvarisi geliyor. Kendi süvarini onunla merkezin arasında tut.</translation>
     </message>
     <message>
         <source>Hannibal falls at the Rhône. Then Rome never sees the elephants, and no one ever learns the name Cannae. I shall spend the rest of my life not knowing what I was spared.</source>
@@ -10991,14 +10939,6 @@ bir harita seç</translation>
         <translation>Roma kabilelere para verdi ve onları pazarlığa bağlı tutmak için subaylar gönderdi. Subayları öldür, kabileler evine döner.</translation>
     </message>
     <message>
-        <source>Scipio holds the forest sanctuary north-east of your camp; the reserve&apos;s officer waits at the bridge below his camp.</source>
-        <translation>Scipio kampının kuzeydoğusundaki orman tapınağını tutuyor; yedeğin subayı onun kampının altındaki köprüde bekliyor.</translation>
-    </message>
-    <message>
-        <source>Scipio&apos;s reserve is crossing the bridge road from the east.</source>
-        <translation>Scipio&apos;nun yedeği doğudan köprü yolunu geçiyor.</translation>
-    </message>
-    <message>
         <source>Seize the hill fort and the river town. Leave no crossing for Scipio&apos;s army to inherit.</source>
         <translation>Tepe kalesini ve nehir kasabasını ele geçir. Scipio&apos;nun ordusuna miras kalacak tek bir geçit bırakma.</translation>
     </message>
@@ -11023,20 +10963,8 @@ bir harita seç</translation>
         <translation>Bu, öncünün eve dönüş yoluydu. Maharbal sabah hâlâ yürüyen kim varsa toplar.</translation>
     </message>
     <message>
-        <source>The Rhône runs north to south through the valley. Roman pickets watch every approach on the near bank.</source>
-        <translation>Rhône vadiden kuzeyden güneye akar. Roma öncü nöbetçileri yakın kıyıdaki her yaklaşımı gözlüyor.</translation>
-    </message>
-    <message>
-        <source>The Roman van is cutting east along the shore road. Ride it down before it clears the basin.</source>
-        <translation>Roma öncüsü kıyı yolu boyunca doğuya yarıyor. Çanaktan çıkmadan yetiş ve çiğne.</translation>
-    </message>
-    <message>
         <source>The Volturnus legion is coming down through the orchards. Slowly. I ordered slowly. Every tree they pass is one you will not harvest.</source>
         <translation>Volturnus lejyonu meyve bahçelerinin arasından iniyor. Yavaşça. Yavaşça emrettim. Geçtikleri her ağaç, senin hasat etmeyeceğin bir ağaçtır.</translation>
-    </message>
-    <message>
-        <source>The descent garrison is marching up from the south-east. Hold the camp and keep the sledges loading.</source>
-        <translation>İniş garnizonu güneydoğudan yukarı yürüyor. Kampı tut ve kızakları yüklemeye devam et.</translation>
     </message>
     <message>
         <source>The descent is nearly yours. I came up to shut this door and it would not shut. Very well - I shall wait at the Ticinus with a great many more men than this.</source>
@@ -11045,10 +10973,6 @@ bir harita seç</translation>
     <message>
         <source>The fort is ours. Hold the gate - its barracks will give us the men the river took.</source>
         <translation>Kale bizim. Kapıyı tut - kışlası nehrin aldığı adamları bize geri verecek.</translation>
-    </message>
-    <message>
-        <source>The high pass fort is sending spears and bows down the southern track. Get the builders behind the palisade.</source>
-        <translation>Yüksek geçit kalesi güney patikasından aşağı mızrak ve ok yolluyor. İnşaatçıları çitin arkasına al.</translation>
     </message>
     <message>
         <source>The lower pass camp lies just south of your palisade. Roman-paid tribesmen hold it - go in together.</source>
@@ -11061,10 +10985,6 @@ bir harita seç</translation>
     <message>
         <source>The men have eaten and oiled their limbs by the fires, and Mago is in the stream bed with two thousand. Let the Romans come to us wet.</source>
         <translation>Adamlar yemeğini yedi ve ateşlerin başında uzuvlarını yağladı; Mago da iki bin kişiyle dere yatağında. Bırak Romalılar bize ıslak gelsin.</translation>
-    </message>
-    <message>
-        <source>The screen&apos;s cavalry comes again from the east. Rotate quickly.</source>
-        <translation>Perdenin süvarisi yine doğudan geliyor. Birlikleri çabuk döndür.</translation>
     </message>
     <message>
         <source>Their centre has nowhere left to step back. Open the ring for no one.</source>
@@ -11185,10 +11105,6 @@ bir harita seç</translation>
     <message>
         <source>The column&apos;s second line</source>
         <translation>Kolun ikinci hattı</translation>
-    </message>
-    <message>
-        <source>The consul&apos;s screen</source>
-        <translation>Konsülün perdesi</translation>
     </message>
     <message>
         <source>The consular horse</source>
@@ -11515,10 +11431,6 @@ bir harita seç</translation>
         <translation>Kolu yakın kıyıdaki dubalı köprüye ulaştır. Köprünün öbür ucunu Volcae tutuyor.</translation>
     </message>
     <message>
-        <source>Cavalry reaches it first. The javelin-men screening the gate break if you charge them; hold the yard until the standard changes.</source>
-        <translation>Oraya önce süvari varır. Kapıyı perdeleyen ciritçiler hücum edersen dağılır; sancak değişene kadar avluyu tut.</translation>
-    </message>
-    <message>
         <source>Close the encirclement on Paullus&apos; camp across the Aufidus to the north.</source>
         <translation>Kuzeyde, Aufidus&apos;un karşısındaki Paullus&apos;un kampında kuşatmayı kapat.</translation>
     </message>
@@ -11549,10 +11461,6 @@ bir harita seç</translation>
     <message>
         <source>Finish the officers inside the ring: Paullus by the river, Varro with the allied horse, and the commander of the centre.</source>
         <translation>Halkanın içindeki subayları bitir: nehrin yanındaki Paullus&apos;u, müttefik süvarisinin başındaki Varro&apos;yu ve merkezin komutanını.</translation>
-    </message>
-    <message>
-        <source>Flaminius rides at the basin watch south of the road; the van&apos;s tribune holds the sanctuary above the eastern ford. Take them before the column turns on your camp.</source>
-        <translation>Flaminius yolun güneyindeki çanak gözetleme noktasında at sürüyor; öncünün tribunu doğu geçidinin üstündeki tapınağı tutuyor. Kol kampına dönmeden onları al.</translation>
     </message>
     <message>
         <source>Flaminius&apos; marching column walks blind into a geographical trap along a mist-filled shore road and is destroyed by converging attacks from the heights, while the lakeside Sepulcher altar remains an optional horror.</source>
@@ -11595,20 +11503,8 @@ bir harita seç</translation>
         <translation>Suya. Evet, soğuk, hem de kahvaltıdan önce. Bir konsülün yılı mart&apos;ta biter ve muharebemi ondan önce alacağım.</translation>
     </message>
     <message>
-        <source>June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the column town, the shore camp and Flaminius&apos; post at the basin watch are the game&apos;s, and so is the Sepulcher altar by the lake.</source>
-        <translation>MÖ 217 Haziran: Hannibal konsül Gaius Flaminius&apos;u Trasimeno Gölü&apos;nün dar kuzey kıyısı boyunca peşinden çekti. Tepeler açıkken göl yolunun üzerine kalın bir sabah sisi çökmüştü. Galyalılar ve süvari girişin yanındaki tepelerde, Balear sapancıları ve hafif birlikler sırt boyunca, Afrikalılar ve İberler çıkışın karşısındaki tepede bekliyordu. Yürüyüş düzeninde uzayıp giden kolun açılacak yeri yoktu. Flaminius İnsubr bir atlı olan Ducarius tarafından öldürüldü; on beş bin kadar Romalı can verdi, öncüden yarıp çıkan altı bin kişi ise ertesi gün Maharbal&apos;a teslim oldu. Burada değiştirilen: kol kasabası, kıyı kampı ve Flaminius&apos;un çanak gözetleme noktasındaki mevzisi oyuna aittir; göl kıyısındaki Kabir sunağı da öyle.</translation>
-    </message>
-    <message>
         <source>Keep Capua, then. I shall come back after the harvest, and after the one following it. I watched Sempronius, Flaminius and Varro hurry to their battles. Patience is cheaper, and it does not require a triumph.</source>
         <translation>Öyleyse Capua sende kalsın. Hasattan sonra döneceğim, ondan sonraki hasattan sonra da. Sempronius&apos;un, Flaminius&apos;un ve Varro&apos;nun muharebelerine koşuşunu izledim. Sabır daha ucuzdur ve zafer alayı gerektirmez.</translation>
-    </message>
-    <message>
-        <source>Laelius and Masinissa are coming back from the cavalry fight. Collapse one flank before the rear guard arrives.</source>
-        <translation>Laelius ile Masinissa süvari çarpışmasından dönüyor. Artçı gelmeden bir kanadı çökert.</translation>
-    </message>
-    <message>
-        <source>Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody moves until the whole column is inside.</source>
-        <translation>Sollarında göl, sağlarında tepeler, ikisinin üstünde sis. Girişin yanındaki tepelerde Galyalılar, sırt boyunca sapancılar. Bütün kol içeri girene dek kimse kıpırdamasın.</translation>
     </message>
     <message>
         <source>Late 218 BC: Publius Cornelius Scipio crossed the Ticinus with his cavalry and velites to find Hannibal and met Hannibal&apos;s horse coming the other way. Scipio put the javelin-men and his Gallic horse in front; the velites fled through their own squadrons at the first charge without throwing. Hannibal sent his bridled Iberian heavy horse straight at the Roman centre and the Numidians round both wings into the Roman rear. Scipio was wounded and carried out of the fight, by his seventeen-year-old son in the account Polybius heard, and the Romans fell back across the Po to Placentia. Altered: the consular town, the reserve camp and the river-shades are this campaign&apos;s invention, and here the consul&apos;s fall stands for his wounding: his force breaks as it did, and he is carried from the field.</source>
@@ -11647,10 +11543,6 @@ bir harita seç</translation>
         <translation>Paullus öldü. Alandan ayrılmak için bir ata binmeyi reddetti. Cesedini bul ve onurla göm; Roma yanlış konsülü elinde tuttu.</translation>
     </message>
     <message>
-        <source>Paullus&apos; reserves are crossing the Aufidus from the northern camp. Close the pocket faster.</source>
-        <translation>Paullus&apos;un yedekleri kuzey kampından Aufidus&apos;u geçiyor. Cebi daha hızlı kapat.</translation>
-    </message>
-    <message>
         <source>Provision the column for the descent: harvest timber, stone and iron from the pass while Allobroges war bands and Roman-paid camps contest every switchback and roll stones from the heights.</source>
         <translation>Kolu iniş için donat: Allobrog savaş çeteleri ve Roma&apos;dan para alan kamplar her viraj için çarpışıp tepelerden taş yuvarlarken geçitten kereste, taş ve demir topla.</translation>
     </message>
@@ -11679,20 +11571,12 @@ bir harita seç</translation>
         <translation>Sudan uzak dur. Suya giren her Romalı sana üşümüş ve ağır ulaşır. Mago&apos;nun adamları ikinci geçidin doğusundaki ormanda gizleniyor; hat çarpışmaya girince onları Roma&apos;nın gerisine sal.</translation>
     </message>
     <message>
-        <source>Strike now. Take Flaminius at the basin watch before the column finds your camp.</source>
-        <translation>Şimdi vur. Kol kampını bulmadan Flaminius&apos;u çanak gözetleme noktasında yakala.</translation>
-    </message>
-    <message>
         <source>The African dies in his own fog by his own lake. Tell the Senate it was done by the new man they never wanted for consul.</source>
         <translation>Afrikalı kendi sisinde, kendi gölünün kıyısında ölüyor. Senato&apos;ya söyleyin: bu işi, konsül olmasını hiç istemedikleri yeni adam yaptı.</translation>
     </message>
     <message>
         <source>The Aufidus camp. So the ring closes. Tell the Senate to fortify the city. Tell Fabius I kept his counsel to the end. I stay here with my men.</source>
         <translation>Aufidus ordugâhı. Demek halka kapanıyor. Senato&apos;ya şehri tahkim etmesini söyleyin. Fabius&apos;a da öğüdüne sonuna dek uyduğumu söyleyin. Ben burada, adamlarımın yanında kalıyorum.</translation>
-    </message>
-    <message>
-        <source>The Roman column enters the corridor in marching order, blind in the mist. Wait for full commitment.</source>
-        <translation>Roma kolu yürüyüş düzeninde, siste kör hâlde koridora giriyor. Tam olarak girmesini bekle.</translation>
     </message>
     <message>
         <source>The Roman horse is with me by the river. Varro wanted this battle; I will fight it properly all the same. Close up on the bank. Do not let Hasdrubal through.</source>
@@ -11769,10 +11653,6 @@ bir harita seç</translation>
     <message>
         <source>The river runs north to south across the middle of the valley; the nearest crossing is due east of camp. Upstream of Hanno&apos;s Iberians the Rhône runs wide and shallow enough to wade - strike the Volcae from both sides at once.</source>
         <translation>Nehir vadinin ortasından kuzeyden güneye akar; en yakın geçit kampın tam doğusunda. Hanno&apos;nun İberlerinin yukarısında Rhône genişler ve yürüyerek geçilecek kadar sığlaşır - Volcae&apos;ye iki yandan aynı anda vur.</translation>
-    </message>
-    <message>
-        <source>The road runs east along the lake. Bring the Gauls down off the western heights to shut its mouth, and the column has only one way left to go.</source>
-        <translation>Yol göl boyunca doğuya uzanır. Galyalıları batıdaki tepelerden indirip ağzını kapat, kolun gidebileceği tek bir yol kalsın.</translation>
     </message>
     <message>
         <source>The screen is coming across the flats. Javelin-men and the Gallic horse in front, my own horse behind them, the usual arrangement. Please try to stand still; it makes the reports so much tidier.</source>
@@ -12023,12 +11903,12 @@ bir harita seç</translation>
         <translation>Hannibal kendi şehrinin surlarında düşer.</translation>
     </message>
     <message>
-        <source>Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
-        <translation>Hannibal Colline Kapısı&apos;na üç mil uzakta ordugâh kurdu ve Roma&apos;nın on bir kapısı, iki ordugâhı ve bir konsülü var. Şehri beş saldırı boyunca tut ya da dışarı çıkıp Anio&apos;daki ordugâhını yak.</translation>
+        <source>Hannibal is camped three miles from the Colline Gate and Rome has nine gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
+        <translation>Hannibal Colline Kapısı&apos;na üç mil uzakta ordugâh kurdu ve Roma&apos;nın dokuz kapısı, iki ordugâhı ve bir konsülü var. Şehri beş saldırı boyunca tut ya da dışarı çıkıp Anio&apos;daki ordugâhını yak.</translation>
     </message>
     <message>
-        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.</source>
-        <translation>Hannibal Anio&apos;da. Senato sakin kalmaya karar verdi, bu yüzden senato Curia&apos;da, ben surdayım. İki ordugâh, on bir kapı. Hangisini istediğini o kendisi bilmeden öğren.</translation>
+        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, nine gates. Find out which one he wants before he does.</source>
+        <translation>Hannibal Anio&apos;da. Senato sakin kalmaya karar verdi, bu yüzden senato Curia&apos;da, ben surdayım. İki ordugâh, dokuz kapı. Hangisini istediğini o kendisi bilmeden öğren.</translation>
     </message>
     <message>
         <source>Hannibal. At the gates of Rome, exactly as promised. Somebody buy the field back.</source>
@@ -12251,10 +12131,6 @@ bir harita seç</translation>
         <translation>İtalya&apos;da on beş yılın ardından Hannibal, Kartaca&apos;yı savunmak üzere geri çağrılır. Scipio Tunus&apos;ta ordugâh kurmuştur. Üçlü surları beş hücum boyunca tut ya da dışarı çıkıp Roma ordugâhını yak.</translation>
     </message>
     <message>
-        <source>Break four Roman and Numidian assault phases on the plain.</source>
-        <translation>Ovada dört Roma ve Numidya hücum evresini kır.</translation>
-    </message>
-    <message>
         <source>Break the first three attacks to secure the isthmus before committing the veterans to a sortie.</source>
         <translation>Kıdemlileri bir çıkışa sürmeden önce berzahı güvenceye almak için ilk üç saldırıyı kır.</translation>
     </message>
@@ -12335,10 +12211,6 @@ bir harita seç</translation>
         <translation>Doğu kıyısında Hanno&apos;ya katıl</translation>
     </message>
     <message>
-        <source>Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together.</source>
-        <translation>Evde bir güç tut. Önce Masinissa döner, ardından kuzeydeki ihtiyat ile İtalyan süvarisi birlikte vurur.</translation>
-    </message>
-    <message>
         <source>Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold.</source>
         <translation>İnşaatçıları perdenin arkasında çalıştırmaya devam et. Yol sayımı, harcadığın malzemeler dahil toplanan her şeyi sayar. İlk akıncıları kırmak yiyecek ve altın getirir.</translation>
     </message>
@@ -12367,10 +12239,6 @@ bir harita seç</translation>
         <translation>Scipio, Tunus Kapısı&apos;nın batısında iki kule arasında küçük bir nöbetçi birliği bıraktı. Ya erken bir çıkışa karar ver ya da hücum kolları geçene dek bekle.</translation>
     </message>
     <message>
-        <source>Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps.</source>
-        <translation>Scipio&apos;nun perdesi atla çıkıyor. Yedek atlar ve erzak için onu nehre sıkıştır ya da yanından geçip ordugâhlara sür.</translation>
-    </message>
-    <message>
         <source>Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.</source>
         <translation>Savunucuların arkasındaki İberleri seç ya da dubalı köprüden ilerle. İki güçten biri de çıkarmayı güvenceye alabilir.</translation>
     </message>
@@ -12381,10 +12249,6 @@ bir harita seç</translation>
     <message>
         <source>Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing.</source>
         <translation>Yukarıda duman var! Hanno&apos;nun İberleri Volcae&apos;nin arkasında. Onları dubalı köprünün doğusunda seç ve çıkarmaya yaklaş.</translation>
-    </message>
-    <message>
-        <source>The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns.</source>
-        <translation>Merkez ile müttefik piyade birlikte yürüyor. Nehrin yanında bir ihtiyat tut. İki kolu da yenerek tahıllarını geri al.</translation>
     </message>
     <message>
         <source>The civic levy</source>
@@ -12745,6 +12609,138 @@ bir harita seç</translation>
     <message>
         <source>He shuts the book and is gone. He has not finished the page.</source>
         <translation>Defteri kapatıp kayboluyor. Sayfayı bitirmedi.</translation>
+    </message>
+    <message>
+        <source>Break all three Roman assaults. The quarter holds when the last consular column is dead in the streets.</source>
+        <translation>Üç Roma hücumunu da kır. Mahalle, son konsül kolu sokaklarda öldüğünde tutulmuş olur.</translation>
+    </message>
+    <message>
+        <source>Break four Roman and Numidian waves on the plain.</source>
+        <translation>Ovada dört Roma ve Numidya dalgasını kır.</translation>
+    </message>
+    <message>
+        <source>Break the Roman horse on the town road and cut down the consul.</source>
+        <translation>Kasaba yolunda Roma süvarisini kır ve konsülü yere ser.</translation>
+    </message>
+    <message>
+        <source>Break the three assaults</source>
+        <translation>Üç hücumu kır</translation>
+    </message>
+    <message>
+        <source>Fall on Flaminius as he rides past beneath the ridge.</source>
+        <translation>Flaminius at üstünde sırtın altından geçerken üzerine çullan.</translation>
+    </message>
+    <message>
+        <source>Gallic warbands watch from the woods to see who pays. Punic silver settles it: hire them at the mercenary camp behind your lines.</source>
+        <translation>Galyalı savaşçı birlikleri kimin ödeyeceğini görmek için ormandan izliyor. Pön gümüşü işi bitirir: onları hatlarının gerisindeki paralı asker kampında kirala.</translation>
+    </message>
+    <message>
+        <source>He rides in the middle of the column. Gather every company on the ridge first; strung out along the heights, they die one at a time.</source>
+        <translation>Kolun ortasında at sürüyor. Önce bütün bölükleri sırtta topla; tepelere dağılırlarsa birer birer ölürler.</translation>
+    </message>
+    <message>
+        <source>Hold the southern bank through every Roman crossing.</source>
+        <translation>Güney kıyısını her Roma geçişi boyunca tut.</translation>
+    </message>
+    <message>
+        <source>Its picket holds the far end of the bridge. Break it there before you go for the gate.</source>
+        <translation>Öncü nöbetçileri köprünün öte ucunu tutuyor. Kapıya gitmeden önce onları orada kır.</translation>
+    </message>
+    <message>
+        <source>June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the marching town and the shore camp are the game&apos;s, and so is the Sepulcher altar by the lake.</source>
+        <translation>MÖ 217 Haziran: Hannibal konsül Gaius Flaminius&apos;u Trasimeno Gölü&apos;nün dar kuzey kıyısı boyunca peşinden çekti. Tepeler açıkken göl yolunun üzerine kalın bir sabah sisi çökmüştü. Galyalılar ve süvari girişin yanındaki tepelerde, Balear sapancıları ve hafif birlikler sırt boyunca, Afrikalılar ve İberler çıkışın karşısındaki tepede bekliyordu. Yürüyüş düzeninde uzayıp giden kolun açılacak yeri yoktu. Flaminius İnsubr bir atlı olan Ducarius tarafından öldürüldü; on beş bin kadar Romalı can verdi, öncüden yarıp çıkan altı bin kişi ise ertesi gün Maharbal&apos;a teslim oldu. Burada değiştirilen: kol kasabası ve kıyı kampı oyuna aittir; göl kıyısındaki Kabir sunağı da öyle.</translation>
+    </message>
+    <message>
+        <source>Kill the consul on the lake road</source>
+        <translation>Konsülü göl yolunda öldür</translation>
+    </message>
+    <message>
+        <source>Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody strikes until the consul is below us.</source>
+        <translation>Sollarında göl, sağlarında tepeler, ikisinin üstünde sis. Girişin yanındaki tepelerde Galyalılar, sırt boyunca sapancılar. Konsül altımıza gelene dek kimse vurmasın.</translation>
+    </message>
+    <message>
+        <source>Ligurians and Gauls still take Carthage&apos;s silver. Hire them at the mercenary camp behind headquarters, before Masinissa&apos;s riders cut the roads.</source>
+        <translation>Ligurlar ve Galyalılar hâlâ Kartaca&apos;nın gümüşünü alıyor. Masinissa&apos;nın atlıları yolları kesmeden onları karargâhın arkasındaki paralı asker kampında kirala.</translation>
+    </message>
+    <message>
+        <source>Lose the camp and the road to Carthage lies open.</source>
+        <translation>Kampı kaybedersen Kartaca yolu açık kalır.</translation>
+    </message>
+    <message>
+        <source>Scipio has ridden out to count us, with all his horse and his javelin-men. Take him in the open, before his infantry comes up.</source>
+        <translation>Scipio bütün süvarisi ve ciritçileriyle bizi saymaya çıktı. Piyadesi yetişmeden onu açıkta yakala.</translation>
+    </message>
+    <message>
+        <source>Scipio stands behind his javelin-men. Hold his front with the heavy horse and send the Numidians round the flank, straight at him.</source>
+        <translation>Scipio ciritçilerinin arkasında duruyor. Cephesini ağır süvariyle bağla, Numidyalıları kanattan dolandırıp doğruca üstüne gönder.</translation>
+    </message>
+    <message>
+        <source>Strike now! Flaminius is right below the ridge, in the middle of his column.</source>
+        <translation>Şimdi vur! Flaminius sırtın hemen altında, kolunun ortasında.</translation>
+    </message>
+    <message>
+        <source>Take the marching town</source>
+        <translation>Kol kasabasını al</translation>
+    </message>
+    <message>
+        <source>The Gauls of this bank will fight for coin. Open the mercenary camp among your tents and hire a warband: gold is all they ask.</source>
+        <translation>Bu kıyının Galyalıları para için savaşır. Çadırlarının arasındaki paralı asker kampını aç ve bir savaşçı birliği kirala: tek istedikleri altın.</translation>
+    </message>
+    <message>
+        <source>The column is on the lake road, in marching order and blind in the mist. Bring every company to the ridge above it and wait for the consul.</source>
+        <translation>Kol göl yolunda, yürüyüş düzeninde ve siste kör. Bütün bölükleri üstündeki sırta getir ve konsülü bekle.</translation>
+    </message>
+    <message>
+        <source>The consul&apos;s infantry</source>
+        <translation>Konsülün piyadesi</translation>
+    </message>
+    <message>
+        <source>The reserve&apos;s officer holds the camp across the bridge.</source>
+        <translation>İhtiyatın subayı köprünün karşısındaki kampı tutuyor.</translation>
+    </message>
+    <message>
+        <source>The van&apos;s tribune holds the shore camp at the eastern end of the lake.</source>
+        <translation>Öncünün tribünü gölün doğu ucundaki kıyı kampını tutuyor.</translation>
+    </message>
+    <message>
+        <source>The war chest is full. The mercenary camp at headquarters turns it into warbands, and every Roman assault you break pays for another.</source>
+        <translation>Savaş hazinesi dolu. Karargâhtaki paralı asker kampı onu savaşçı birliklerine çevirir; kırdığın her Roma hücumu bir yenisinin parasını öder.</translation>
+    </message>
+    <message>
+        <source>Win the cavalry duel</source>
+        <translation>Süvari düellosunu kazan</translation>
+    </message>
+    <message>
+        <source>With the consul dead, its camp belongs to nobody. Stand in the yard until it is yours.</source>
+        <translation>Konsül ölünce kamp sahipsiz kalır. Senin olana dek avluda dur.</translation>
+    </message>
+    <message>
+        <source>With the consul down, the town belongs to nobody. Hold the yard until the standard changes.</source>
+        <translation>Konsül düşünce kasaba sahipsiz kalır. Sancak değişene kadar avluyu tut.</translation>
+    </message>
+    <message>
+        <source>Iron bells answer beneath the south-western crossing. Break both risings of the dead before you march east.</source>
+        <translation>Güneybatı geçidinin altından demir çanlar karşılık veriyor. Doğuya yürümeden önce ölülerin iki kalkışını da kır.</translation>
+    </message>
+    <message>
+        <source>Lay the dead to rest</source>
+        <translation>Ölüleri huzura kavuştur</translation>
+    </message>
+    <message>
+        <source>You need not hunt down the last company: a nation leaves the field with its commander.</source>
+        <translation>Son bölüğün peşine düşmen gerekmez: bir ulus, komutanıyla birlikte meydanı terk eder.</translation>
+    </message>
+    <message>
+        <source>Clear the desert shrine north-west of your camp. It raises another company every three minutes and sends them at you once they are many. Its hoard pays for the push east.</source>
+        <translation>Kampının kuzeybatısındaki çöl tapınağını temizle. Üç dakikada bir yeni bir bölük diriltir, sayıları artınca hepsini üstüne yollar. Hazinesi doğuya yapılacak hamlenin bedelini öder.</translation>
+    </message>
+    <message>
+        <source>Hold the ruins once the last of them is down. Purified ground pays out its hoard and raises no more dead.</source>
+        <translation>Sonuncusu da düşünce harabeleri elinde tut. Arınmış toprak hazinesini verir ve bir daha ölü kaldırmaz.</translation>
+    </message>
+    <message>
+        <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
+        <translation>Romalılar ölülerini kendilerininmiş gibi saymadan önce tepenin kuzeyindeki eski mezarı kır.</translation>
     </message>
 </context>
 <context>
@@ -15419,6 +15415,14 @@ Right-click to cancel.</source>
         <source>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</source>
         <translation>Duvara tırmanır, alçak engellerin üzerinden aşar ve boşlukların üzerinden atlar. Koşarken basılı tutarsan hepsini geldikçe aşar.</translation>
     </message>
+    <message>
+        <source>Get on or off a horse or an elephant</source>
+        <translation>Ata veya file bin ya da in</translation>
+    </message>
+    <message>
+        <source>Horses stand at the stables of a city. An elephant has to be one of your own.</source>
+        <translation>Atlar şehirlerin ahırlarında durur. Fil ise kendi fillerinden biri olmalı.</translation>
+    </message>
 </context>
 <context>
     <name>QuestLog</name>
@@ -15785,6 +15789,10 @@ Right-click to cancel.</source>
     <message>
         <source>Enemies are climbing below your stones. Roll them!</source>
         <translation>Düşmanlar taşlarının altından tırmanıyor. Yuvarla onları!</translation>
+    </message>
+    <message>
+        <source>Stones above! The enemy is about to roll them down. Get your men off the slope!</source>
+        <translation>Yukarıda taşlar var! Düşman onları yuvarlamak üzere. Adamlarını yamaçtan çek!</translation>
     </message>
 </context>
 <context>
@@ -16391,6 +16399,46 @@ Right-click to cancel.</source>
     <message>
         <source>Jump</source>
         <translation>Sıçra</translation>
+    </message>
+    <message>
+        <source>Ride the horse</source>
+        <translation>Ata bin</translation>
+    </message>
+    <message>
+        <source>Ride the elephant</source>
+        <translation>File bin</translation>
+    </message>
+    <message>
+        <source>Get off</source>
+        <translation>İn</translation>
+    </message>
+    <message>
+        <source>Stamp</source>
+        <translation>Çiğne</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>Koş</translation>
+    </message>
+    <message>
+        <source>Gallop</source>
+        <translation>Dörtnala</translation>
+    </message>
+    <message>
+        <source>Spur</source>
+        <translation>Mahmuzla</translation>
+    </message>
+    <message>
+        <source>Elephant</source>
+        <translation>Fil</translation>
+    </message>
+    <message>
+        <source>Horse</source>
+        <translation>At</translation>
+    </message>
+    <message>
+        <source>NOTHING TO RIDE IN REACH</source>
+        <translation>YAKINDA BİNECEK HAYVAN YOK</translation>
     </message>
 </context>
 <context>

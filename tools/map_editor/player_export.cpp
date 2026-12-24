@@ -50,7 +50,6 @@ auto write(const MapData& map,
   }
   root.insert(QStringLiteral("name"), name.trimmed());
   root.remove(QStringLiteral("thumbnail"));
-  root.remove(QStringLiteral("skirmish_hidden"));
   const auto bytes = QJsonDocument(root).toJson();
   error = validation_error(root, bytes);
   if (!error.isEmpty()) {

@@ -527,7 +527,7 @@ void lock_touching_enemies(Engine::Core::World* world,
       }
       if (enter_melee_lock(unit, other, attack, world, delta_time, ledger)) {
         assign_attack_target(unit, other->get_id(), TargetSource::MeleeLock);
-        stop_unit_movement(unit, transform);
+        stop_unit_movement(unit);
         break;
       }
     }

@@ -71,6 +71,8 @@ enum class WaveTriggerMode {
 inline constexpr float k_default_wave_grace_seconds = 25.0F;
 inline constexpr float k_default_wave_warning_seconds = 15.0F;
 
+// What a mission author writes is what marches at Normal; only the difficulty the
+// player chose scales it.
 struct Wave {
   float timing = 0.0F;
   std::vector<WaveComposition> composition;
@@ -81,7 +83,6 @@ struct Wave {
   float warning_seconds = k_default_wave_warning_seconds;
   std::optional<int> phase;
   QString archetype;
-  float strength = 1.0F;
   QString label;
   QString convoy_checkpoint;
   // Where an ambush waits for the wagons. A commander who finds the camp first
@@ -205,9 +206,9 @@ struct AISetup {
   std::optional<QString> strategy;
   std::optional<QString> posture;
 
-  bool economy = true;
+  // Left out: he raises no men, and what the mission places is all he has.
+  bool economy = false;
   AIPersonality personality;
-  float wave_escalation = 0.0F;
   std::vector<UnitSetup> starting_units;
   std::vector<BuildingSetup> starting_buildings;
   std::vector<Wave> waves;
@@ -233,13 +234,15 @@ struct MissionStage {
   QString hint;
   QString type;
   std::vector<QString> structure_types;
-  int required_count = 1;
+  // Left out: one structure, or every commander.
+  std::optional<int> required_count;
   std::optional<float> duration;
   std::optional<int> wave_count;
+  // Where the dead rise, for a stage that breaks their waves.
+  std::optional<QString> zone_id;
   std::optional<Resources> resources;
   std::optional<Position> target;
   std::optional<float> target_radius;
-  std::vector<Position> route;
 };
 
 enum class CommanderMessageTrigger {

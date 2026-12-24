@@ -8,6 +8,7 @@
 #include <optional>
 
 #include "../../audio/cue_ids.h"
+#include "../../core/commander_ride.h"
 #include "../../core/component_commander.h"
 #include "../../core/fighter_cue.h"
 #include "../../core/world.h"
@@ -18,6 +19,7 @@
 #include "../combat_system/damage_application.h"
 #include "../combat_system/formation_casualties.h"
 #include "../combat_system/hit_feedback_processor.h"
+#include "../combat_system/ridden_animal.h"
 #include "../combat_system/target_rules.h"
 #include "../formation_combat_geometry.h"
 #include "body_wounds.h"
@@ -281,6 +283,19 @@ void record_blow(Engine::Core::Entity& defender,
                                : 0.0F});
 }
 
+// What the animal under him loses to a blow that was meant for him and found it.
+auto taken_by_his_mount(Engine::Core::World& world,
+                        const Engine::Core::Entity& rider,
+                        int damage,
+                        Engine::Core::Entity* attacker,
+                        const Combat::HitManner& manner) -> std::optional<int> {
+  auto const mount = Engine::Core::mount_under(rider);
+  return mount && Combat::finds_the_animal(*mount, attacker, manner)
+             ? std::optional(Combat::strike_animal(
+                   world, rider, *mount, damage, attacker, manner))
+             : std::nullopt;
+}
+
 constexpr float k_shield_breaking_pressure = 22.0F;
 constexpr float k_shield_cover_degrees = 65.0F;
 constexpr float k_shield_damage_share = 0.40F;
@@ -521,6 +536,21 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
   auto* attacker = world->get_entity(attacker_id);
   auto const origin = blow_origin(attacker, commander->get_id(), profile);
   auto const direction = origin ? origin : contact_point;
+  if (auto const taken = taken_by_his_mount(
+          *world,
+          *commander,
+          raw_damage,
+          attacker,
+          {.contact_point = contact_point,
+           .projectile_multiplier =
+               profile.projectile_origin ? std::optional(1.0F) : std::nullopt,
+           .weapon_speed = impact_speed,
+           .direct_attack = profile.direct_attack})) {
+    result.effective_damage = *taken;
+    record_blow(
+        *commander, direction, result.contact, Engine::Core::BodyRegion::Legs, *taken);
+    return result;
+  }
   if (dodge_beats_contact(commander)) {
     result.contact = RpgContactOutcome::Dodge;
     record_blow(*commander, direction, result.contact, struck, 0);

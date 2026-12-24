@@ -5,7 +5,6 @@
 #include <cmath>
 
 #include "animation/traversal_manifest.h"
-#include "entity_id.h"
 
 namespace Engine::Core {
 
@@ -32,7 +31,6 @@ struct CommanderClimbComponent {
   QVector3D into{0.0F, 0.0F, 1.0F};
   QVector3D to;
   float elapsed{0.0F};
-  EntityID wall_id{0};
 
   // The same way on the level. Only a hillside leans back from him.
   [[nodiscard]] auto inward() const -> QVector3D {
@@ -45,8 +43,7 @@ struct CommanderClimbComponent {
            ((lip.y() - from.y()) * into.y() / level);
   }
   [[nodiscard]] auto is_vault() const -> bool {
-    return wall_id == 0 && to.y() < lip.y() - 0.2F &&
-           lip.y() - from.y() <= k_vault_height;
+    return to.y() < lip.y() - 0.2F && lip.y() - from.y() <= k_vault_height;
   }
 };
 

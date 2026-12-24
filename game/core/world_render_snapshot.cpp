@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "../formation/unit_layout_state.h"
+#include "commander_ride.h"
 #include "component.h"
 #include "core/entity.h"
 #include "world.h"
@@ -85,6 +86,9 @@ void copy_authoritative_snapshot_components(const Entity& source, Entity& destin
   copy_snapshot_component<CommanderComponent>(source, destination);
   // The weapon drawn in a commander's hand is the one he has equipped.
   copy_snapshot_component<CommanderEquipmentComponent>(source, destination);
+  // Who sits on which animal, and whose the horses in the stables are.
+  copy_snapshot_component<CommanderRideComponent>(source, destination);
+  copy_snapshot_component<SaddleHorseComponent>(source, destination);
   copy_snapshot_component<CommanderAuraBuffComponent>(source, destination);
   copy_snapshot_component<RpgCommanderActionComponent>(source, destination);
   // The weapon a commander holds is drawn from his stance. Without it here the
@@ -218,7 +222,7 @@ void mark_unstable_render_entities(const World& world,
                                    std::vector<std::uint8_t>& unstable) {
   mark_unstable_where<MovementComponent>(
       world, unstable, [](const MovementComponent& movement) {
-        return movement.get_has_target() || movement.has_waypoints() ||
+        return movement.get_has_target() ||
                std::hypot(movement.get_vx(), movement.get_vz()) > 0.001F;
       });
   // Queued march lines are drawn from the legs; a troop holding a queue is
@@ -268,6 +272,7 @@ void mark_unstable_render_entities(const World& world,
                         BuilderProductionComponent,
                         CaptureComponent,
                         CommanderComponent,
+                        SaddleHorseComponent,
                         CommanderAuraBuffComponent,
                         RpgCommanderActionComponent,
                         RpgCommanderTargetComponent,
@@ -500,18 +505,19 @@ void compute_render_signatures(const World& world,
       SignaturePart::WallWalker,
       [](std::uint64_t& signature, const WallWalkerComponent& walker) {
         render_hash_float(signature, walker.elevation);
-        render_hash_combine(signature, static_cast<std::uint64_t>(walker.phase));
       });
   fold_signatures<WallSegmentComponent>(
       world,
       signatures,
       SignaturePart::WallSegment,
       [](std::uint64_t& signature, const WallSegmentComponent& wall) {
+        const auto& piece = wall.piece;
         render_hash_combine(signature,
-                            static_cast<std::uint64_t>(wall.connection_mask) |
-                                (static_cast<std::uint64_t>(wall.inner_x + 1) << 8U) |
-                                (static_cast<std::uint64_t>(wall.inner_z + 1) << 12U) |
-                                (wall.has_stair ? (1ULL << 16U) : 0ULL));
+                            static_cast<std::uint64_t>(piece.connections) |
+                                (piece.walk ? 1ULL << 8U : 0ULL) |
+                                (static_cast<std::uint64_t>(piece.stair + 1) << 9U));
+        render_hash_float(signature, piece.inward.x);
+        render_hash_float(signature, piece.inward.z);
       });
   fold_signatures<GateComponent>(
       world,
@@ -553,7 +559,6 @@ void compute_render_signatures(const World& world,
       signatures,
       SignaturePart::Traversal,
       [](std::uint64_t& signature, const UnitTraversalLayoutStateComponent& traversal) {
-        render_hash_combine(signature, traversal.route_id);
         render_hash_combine(signature, traversal.portal_id);
         render_hash_combine(signature, static_cast<std::uint64_t>(traversal.mode));
         render_hash_combine(signature,

@@ -14,6 +14,7 @@
 #include "render/creature/combat_animation_diagnostics.h"
 #include "render/creature/humanoid/humanoid_animation_state.h"
 #include "render/creature/humanoid/humanoid_constants.h"
+#include "render/creature/humanoid/rider_seat.h"
 #include "render/creature/movement_animation.h"
 #include "render/frame/draw_context.h"
 #include "render/profiling/frame_profile.h"
@@ -568,9 +569,15 @@ auto sample_anim_state(const DrawContext& ctx) -> AnimationInputs {
     anim.body_clip = Animation::humanoid_showcase_clip(presentation->showcase_move);
     anim.body_clip_phase = std::clamp(presentation->showcase_phase, 0.0F, 1.0F);
   }
+  anim.mouth_open = presentation->mouth_open;
 
   apply_authored_action_presentation(anim, *presentation);
   apply_traversal(anim, *presentation);
+  if (auto const* seat = Render::Creature::rider_seat_of(ctx.entity);
+      seat != nullptr && seat->astride) {
+    anim.astride = true;
+    anim.off_his_feet = true;
+  }
   anim.simulation_owns_root_motion = presentation->fpv_controlled;
 
   auto const stance =

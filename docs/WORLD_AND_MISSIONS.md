@@ -13,6 +13,10 @@ bridges, structures and spawns, world props such as trees, boulders and ore,
 and the environment (biome, light, weather, fog). It also records where the
 camera starts and which ground each player has already scouted.
 
+**What a skirmish offers.** The maps that `assets/data/skirmish_maps.json` names, in
+that order, and no others. The first one is preselected, so the list runs from the
+plain two-player field to the six-camp maps.
+
 **Coordinates.** Map JSON uses _grid_ coordinates by default: `x` and `z` run
 from 0 to the grid size, and each cell is `tile_size` metres. Maps marked
 `coord_system: "world"` use metres from the centre instead. World props stay in
@@ -81,14 +85,17 @@ walked on is decided by the authored shape, never by the weathering.
 
 - **Rockfall.** Every hill ramp that climbs at least 1.5 m gets a stone cache at
   its crest: a pile of boulders behind a timber crib. Whoever holds it can roll it
-  down onto troops climbing the ramp, as the Allobroges did to Hannibal's column in
-  the Alps. Maps can also stage traps that fire by themselves when an enemy enters
-  a kill zone. Boulders are simple physics: they roll down the slope as a solid sphere
-  would, fly where the ground falls away, bounce on landing, and crush what
-  they meet.
+  down onto troops climbing the ramp, as the Allobroges did to Hannibal's column
+  in the Alps. The men on the slope are warned when an enemy puts his shoulder to
+  it. A map whose story has no such stones, like the Rhône, sets
+  `"hill_rockfall_caches": false`. Maps can also stage traps that fire by
+  themselves when an enemy enters a kill zone. Boulders are simple physics: they
+  roll down the slope as a solid sphere would, fly where the ground falls away,
+  bounce on landing, and crush what they meet.
 - **Rafts.** A raft is a log platform on a guide rope across a river, carrying
-  one unit at a time. Select troops near either landing and choose _Cross by
-  Raft_. The Rhône crossing of 218 BC is built around them.
+  one unit at a time. Elephants ride it too, only siege engines stay ashore.
+  Select troops near either landing and choose _Cross by Raft_. The Rhône
+  crossing of 218 BC is built around them.
 - **Cursed gold veins** and **magic shrines** are props that become capturable
   places at runtime (see [ECONOMY.md](ECONOMY.md) and the Iron Sepulcher below).
 - **Undead zones** wake the dead (below).
@@ -102,16 +109,18 @@ eastern track skirts Mago's gully. Both lead into freezing water. At Cannae,
 Capua and Zama, the narrower roads mark a way around the bridge queues.
 The ford's depth, speed and exposure still apply on a marked route.
 
-On skirmish maps, count the walk to the nearest cursed gold vein from each
-player's barracks. The Two Fords puts a vein beside each crossing. Frostmere
-Basin and Sunbaked Terraces repeat the sites around the basin and terraces.
-Amber Delta has two sites on each bank. Copper Canyons puts three sites
-between the six camps at the inner crossings, so neighbouring camps compete
-for the same gold.
+On skirmish maps, count the walk from each player's barracks to what he fights
+for: the nearest cursed gold vein, the nearest neutral barracks and the nearest
+wood. The Two Fords puts a vein beside each crossing. Frostmere Basin and
+Sunbaked Terraces repeat the sites around the basin and terraces. Amber Delta
+has two veins on each bank and a ferry house beside every camp. Copper Canyons
+puts three veins between the six camps at the inner crossings, so neighbouring
+camps compete for the same gold.
 
-When moving a site, run `MapSkirmishReachabilityTest.StartsHaveComparableRoutesToCursedGold`
-in `simulation_tests`. It traces light infantry routes across the navigation
-grid and allows the longest trip to the nearest vein to be up to 25% longer
+When moving a site, run
+`MapSkirmishReachabilityTest.StartsHaveComparableRoutesToWhatTheyFightFor` in
+`simulation_tests`. It traces light infantry routes across the navigation grid
+and allows the longest march to the nearest site to be up to 25% longer
 than the shortest. Check the actual capture sites too with
 `CursedGoldVeinSystemTest.EveryShippedVeinStandsOnClearGround`.
 
@@ -156,9 +165,13 @@ explicitly; otherwise they are placed from the map's own terrain.
 - **Command-line review.** `map_cli` inspects and edits maps without losing
   anything on save. `scripts/map-plan.py` and `scripts/map-meander.py` lay out
   towns and rivers. `scripts/fix-map-prop-overlaps.py` audits authored placement
-  for seven kinds of defect (bodies overlapping, canopies overlapping, bodies
+  for nine kinds of defect (bodies overlapping, canopies overlapping, bodies
   on roads, in water, on too steep a slope, blocking a ramp, and roads that run
-  into water without a bridge or ford). Buildings are measured at the size the
+  into water without a bridge or ford, through a wall without a gate, or over
+  ground nobody can walk). A mountain given only a radius becomes a ridge a
+  third longer than that, turned towards its nearest neighbour. Beside a pass,
+  write its `width`, `depth` and `rotation` instead.
+  Buildings are measured at the size the
   engine draws them, turned as they stand, and lakes at their authored shape.
   For the ground-shape checks it asks the engine itself (`tools/terrain_probe`)
   for the surface it builds, because approximating hills in a script got it
@@ -170,6 +183,15 @@ explicitly; otherwise they are placed from the map's own terrain.
   over a brook) is a geometry rule in the script. `--report` lists each finding
   with its map, object and position, `--json` writes them out, and the editor's
   Problems panel runs the same audit on the open map with **Check placement**.
+- **A bridge runs from bank to bank.** The game draws a bridge where the map
+  writes it, and a river wanders off its written line by up to a few metres. So
+  `scripts/fix-map-bridges.py MAP` works from the water as it is drawn: it turns a
+  bridge square to its two shores, puts both ends on dry ground over the whole
+  width, slides it along the river when a bend, a second stream or a building is
+  in the way, and lays the roads to its new ends. A bridge that is right stays
+  untouched. `--check` reports instead of repairing; it takes a second for all maps
+  and needs no build, so CI runs it on every pull request. Run it after moving a
+  river, a bridge or a road.
 - **Skirmish roads are authored as plans.** A road exists to join places: a
   camp's door, a hamlet or shrine, a farm, a bridge or ford, a wood, or the edge
   of the map. Each of the six skirmish maps has a plan in `scripts/road_plans/`
@@ -211,7 +233,8 @@ asks of them. A mission file in `assets/missions/` names its map and adds:
 - **the player's setup**: nation, colour, starting troops (with positions,
   behaviour, patrol routes), buildings and resources;
 - **the opponents** (`ai_setups`): nation, team, strategy, posture, personality,
-  their starting forces, and their **waves**;
+  their starting forces, and their **waves**. An opponent raises no further men
+  unless his setup says `"economy": true`: what the mission places is all he has;
 - **objectives**: victory and defeat conditions, optional objectives and stages;
 - **events and commander messages**: what happens and who says what when.
 
@@ -219,12 +242,15 @@ Commanders are not placed by the mission. They are spawns on the map, so the map
 and the mission can never disagree about where Hannibal is standing.
 
 **Waves** are authored reinforcements. Each has a timing, a composition (a
-mixture of troops, or a named archetype from `assets/data/waves/archetypes.json`),
-one or more entry points, a warning, and a trigger: either on a _timed_
-schedule, or _after the previous wave was cleared_ plus a breather (25 s by
-default, with a 15 s warning). Wave troops belong to the AI's assault behaviour
-and march regardless of their owner's posture, so a mission can keep an opponent
-defensive inside its walls while its reinforcements come for you.
+mixture of troops, or a named archetype from
+`assets/data/waves/archetypes.json`), one or more entry points, a warning, and a
+trigger: either on a _timed_ schedule, or _after the previous wave was cleared_
+plus a breather (25 s by default, with a 15 s warning). What the author writes
+is what marches at Normal; the difficulty the player chose scales the wave once,
+as a whole. The game announces every wave itself, so an event should not. Wave
+troops belong to the AI's assault behaviour and march regardless of their
+owner's posture, so a mission can keep an opponent defensive inside its walls
+while its reinforcements come for you.
 
 **Objectives** are declarative: `destroy_all_enemies`, `survive_duration`,
 `survive_waves`, `capture_structures`, `control_structures`,
@@ -236,6 +262,13 @@ translate into the runtime rules described in
 whether any rule or all of them must be met. Optional objectives use the same
 conditions but only feed the objectives panel. A mission that produces no
 recognised victory rule falls back to barracks elimination, with a warning.
+
+**Stages** use the same words to lead the player through the battle: the first
+one that is not done yet puts its marker on the map. Whatever a victory asks for
+must also be a stage, or the player runs out of markers before the battle ends.
+A stage of type `capture_structures` with a `target` asks for the camp at that
+place, so camps may fall in any order. Without a target it counts captured camps.
+A purified shrine of the dead is nobody's camp and counts for neither.
 
 **Commander messages** give the battle a voice: the enemy's taunts, an ally's
 request, a warning before a wave. They are rationed so a match with many
@@ -360,6 +393,9 @@ A few design choices run through the whole campaign:
   works come down, its troops leave the field, and any waves it had not yet sent
   stand down. Beheading an army is the shortest road to victory, which is why an
   enemy commander belongs inside his camp, not at a lightly guarded post.
+- **Gold hires, it does not levy.** A field camp holds few citizens, and only a
+  mercenary camp takes silver, so every campaign map gives the player one. The purse
+  and the pay for each broken wave turn into warbands there.
 - **Only Trasimene can be lost to the clock.** Every other timer is optional or
   part of a wave schedule.
 - **Pressure arrives two ways.** Six missions use timed waves you can learn and

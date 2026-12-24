@@ -6727,6 +6727,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
         <translation>[%1] Точка сбора  [%2] Камера  [%3] Назад в RTS</translation>
     </message>
+    <message>
+        <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
+        <translation>[%1] Уклон  [%2] Прыжок  [%3] Верхом</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottomSpectator</name>
@@ -9430,6 +9434,10 @@ to see preview</source>
         <source>Refresh</source>
         <translation>Обновить</translation>
     </message>
+    <message>
+        <source>Rival players</source>
+        <translation>Игроки-соперники</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>
@@ -10108,16 +10116,8 @@ to see preview</source>
         <translation>Приступ сломлен. Больше ничего не придёт.</translation>
     </message>
     <message>
-        <source>All %1 assault phases broken. Nothing else is coming.</source>
-        <translation>Все фазы приступа (%1) сломлены. Больше ничего не придёт.</translation>
-    </message>
-    <message>
         <source>AI Wave %1</source>
         <translation>Волна ИИ %1</translation>
-    </message>
-    <message>
-        <source>Assault phase %1/%2: %3 from the %4 (%5 units)</source>
-        <translation>Фаза приступа %1/%2: %3 с %4 (отрядов: %5)</translation>
     </message>
     <message>
         <source>%1 joined the escort.</source>
@@ -10138,6 +10138,10 @@ to see preview</source>
     <message>
         <source>%1 joined your company.</source>
         <translation>К вашему отряду присоединяется %1.</translation>
+    </message>
+    <message>
+        <source>All %1 waves broken. Nothing else is coming.</source>
+        <translation>Все волны (%1) сломлены. Больше ничего не придёт.</translation>
     </message>
 </context>
 <context>
@@ -10199,10 +10203,6 @@ to see preview</source>
         <translation>Битва при Заме</translation>
     </message>
     <message>
-        <source>Break all three Roman assault phases. The quarter holds when the last consular column is dead in the streets.</source>
-        <translation>Сломите все три римские фазы приступа. Квартал держится, когда последняя консульская колонна лежит мёртвой на улицах.</translation>
-    </message>
-    <message>
         <source>Break the consular line at its centre.</source>
         <translation>Проломите консульскую линию в её середине.</translation>
     </message>
@@ -10211,20 +10211,12 @@ to see preview</source>
         <translation>Разбейте осадный лагерь, когда приступы иссякнут.</translation>
     </message>
     <message>
-        <source>Break the three assault phases</source>
-        <translation>Сломите три фазы приступа</translation>
-    </message>
-    <message>
         <source>Break the three crossings</source>
         <translation>Сорвите три переправы</translation>
     </message>
     <message>
         <source>Bring the column to the first pass</source>
         <translation>Доведите колонну до первого перевала</translation>
-    </message>
-    <message>
-        <source>Close the trap on the column town</source>
-        <translation>Захлопните ловушку на городе колонны</translation>
     </message>
     <message>
         <source>Crossing the Alps</source>
@@ -10271,10 +10263,6 @@ to see preview</source>
         <translation>Последняя битва в Африке: притупите линию Сципиона, переживите нумидийскую конницу и займите все четыре римских лагеря, сломив при этом оба восстания мёртвых.</translation>
     </message>
     <message>
-        <source>Finish the consular officers on the field.</source>
-        <translation>Добейте консульских командиров на поле.</translation>
-    </message>
-    <message>
         <source>First battle on Italian soil. Win the cavalry duel, then seize the Roman reserve camp before fresh reinforcements regroup.</source>
         <translation>Первый бой на италийской земле. Выиграйте конный поединок, затем возьмите римский резервный лагерь, прежде чем свежие подкрепления перестроятся.</translation>
     </message>
@@ -10319,20 +10307,12 @@ to see preview</source>
         <translation>Держите речную линию и сорвите все три римские переправы. Пусть холод и вода сделают работу, которой Семпроний не сделает.</translation>
     </message>
     <message>
-        <source>Hold the southern bank through every Roman assault phase.</source>
-        <translation>Удержите южный берег во всех римских фазах приступа.</translation>
-    </message>
-    <message>
         <source>If the central camp falls, the Campanian alliance dies with it.</source>
         <translation>Если падёт средний лагерь, вместе с ним умрёт кампанский союз.</translation>
     </message>
     <message>
         <source>Iron Sepulcher Watch</source>
         <translation>Стража Железной Гробницы</translation>
-    </message>
-    <message>
-        <source>Iron bells answer beneath the south-western crossing. The Sepulcher is advancing on Carthage as well as Rome.</source>
-        <translation>Железные колокола отзываются под юго-западной переправой. Гробница идёт и на Карфаген, и на Рим.</translation>
     </message>
     <message>
         <source>It is finished. Carthage will have terms, and the terms will be her fleet burned in her own harbour where she can watch it. You were the better general. It has not turned out to matter.</source>
@@ -10391,10 +10371,6 @@ to see preview</source>
         <translation>Потеряете лагерь — и вместе с ним умрёт темп.</translation>
     </message>
     <message>
-        <source>Masinissa&apos;s Numidian horse is entering from the north-eastern road.</source>
-        <translation>Нумидийская конница Масиниссы входит с северо-восточной дороги.</translation>
-    </message>
-    <message>
         <source>Move the army up to the lower pass camp before the snow closes it.</source>
         <translation>Подведите армию к нижнему перевальному лагерю, прежде чем его закроет снег.</translation>
     </message>
@@ -10431,16 +10407,8 @@ to see preview</source>
         <translation>Выйдите к переправе через Родан</translation>
     </message>
     <message>
-        <source>Rear guard deployment detected across the southern wadi. This is the final phase.</source>
-        <translation>Замечено развёртывание арьергарда за южным вади. Это последняя фаза.</translation>
-    </message>
-    <message>
         <source>Ride down the commanders once the crossings break.</source>
         <translation>Стопчите полководцев, когда переправы рухнут.</translation>
-    </message>
-    <message>
-        <source>Roman cavalry screens the field. Punch through before reserves arrive.</source>
-        <translation>Римская конница прикрывает поле. Пробейтесь, пока не подошли резервы.</translation>
     </message>
     <message>
         <source>Seize all four Roman camps — the consular line, Masinissa&apos;s Numidians, the rear guard, and the northern camp — before the cavalry closes your rear.</source>
@@ -10569,10 +10537,6 @@ to see preview</source>
     <message>
         <source>The redoubt is gone. Go south, keep the spur on your left, and do not stop to look at the ford. There is nothing there now that is worth a second of your life.</source>
         <translation>Редута нет. Идите на юг, держите отрог слева и не останавливайтесь взглянуть на брод. Там теперь нет ничего, что стоило бы секунды вашей жизни.</translation>
-    </message>
-    <message>
-        <source>The reserve feeds the consular line; cut it and the line thins.</source>
-        <translation>Резерв кормит консульскую линию; перережьте его, и линия поредеет.</translation>
     </message>
     <message>
         <source>The shrines you have walked past all campaign were never scenery. Zama reads back over every map behind it - and the Sepulcher has no commander to kill, so the one rule that has served you since Trasimene is the one rule that will not work here.</source>
@@ -10919,10 +10883,6 @@ to see preview</source>
         <translation>Все ворота не прикрыть. Следи за упреждающим знаком и перемещайся по внутренним линиям.</translation>
     </message>
     <message>
-        <source>Both risings of the dead at the south-western ruins must also fall before the war ends.</source>
-        <translation>Оба восстания мёртвых у юго-западных руин тоже должны пасть, прежде чем закончится война.</translation>
-    </message>
-    <message>
         <source>Break both risings of the dead at the sepulcher ruins by the south-western crossing. The war does not end while they stand.</source>
         <translation>Сломите оба восстания мёртвых у руин гробницы близ юго-западной переправы. Война не кончится, пока они стоят.</translation>
     </message>
@@ -10931,24 +10891,12 @@ to see preview</source>
         <translation>Разбейте курганную стражу к югу от лагеря. Мёртвые хранят золото, которого не считал ни один римлянин.</translation>
     </message>
     <message>
-        <source>Break the old grave west of your hill before the Romans count its dead as theirs.</source>
-        <translation>Разорите старую могилу к западу от вашего холма, пока римляне не записали её мёртвых в свои.</translation>
-    </message>
-    <message>
         <source>Break two Roman waves in the field.</source>
         <translation>Отразите в поле две римские волны.</translation>
     </message>
     <message>
         <source>Break two of the Roman columns on the shore road.</source>
         <translation>Разбейте две римские колонны на прибрежной дороге.</translation>
-    </message>
-    <message>
-        <source>Clear the desert shrine north-west of your camp; its hoard pays for the push east.</source>
-        <translation>Очистите пустынное святилище к северо-западу от лагеря; его клад оплатит натиск на восток.</translation>
-    </message>
-    <message>
-        <source>Fresh Roman horse is coming up from the consular town and the allied camp. Keep your own cavalry between it and your centre.</source>
-        <translation>Свежая римская конница подходит из консульского города и союзного лагеря. Держите свою конницу между ней и центром.</translation>
     </message>
     <message>
         <source>Hannibal falls at the Rhône. Then Rome never sees the elephants, and no one ever learns the name Cannae. I shall spend the rest of my life not knowing what I was spared.</source>
@@ -11003,14 +10951,6 @@ to see preview</source>
         <translation>Рим подкупил племена и прислал офицеров, чтобы те заставили их соблюдать сделку. Убейте офицеров — и племена разойдутся по домам.</translation>
     </message>
     <message>
-        <source>Scipio holds the forest sanctuary north-east of your camp; the reserve&apos;s officer waits at the bridge below his camp.</source>
-        <translation>Сципион держит лесное святилище к северо-востоку от вашего лагеря; офицер резерва ждёт у моста ниже его лагеря.</translation>
-    </message>
-    <message>
-        <source>Scipio&apos;s reserve is crossing the bridge road from the east.</source>
-        <translation>Резерв Сципиона переходит мостовую дорогу с востока.</translation>
-    </message>
-    <message>
         <source>Seize the hill fort and the river town. Leave no crossing for Scipio&apos;s army to inherit.</source>
         <translation>Захватите горную крепость и речной город. Не оставьте армии Сципиона ни одной переправы в наследство.</translation>
     </message>
@@ -11035,20 +10975,8 @@ to see preview</source>
         <translation>Это была дорога авангарда домой. Магарбал утром соберёт всех, кто ещё будет на ногах.</translation>
     </message>
     <message>
-        <source>The Rhône runs north to south through the valley. Roman pickets watch every approach on the near bank.</source>
-        <translation>Родан течёт через долину с севера на юг. Римские пикеты следят за каждым подступом на ближнем берегу.</translation>
-    </message>
-    <message>
-        <source>The Roman van is cutting east along the shore road. Ride it down before it clears the basin.</source>
-        <translation>Римский авангард прорывается на восток по прибрежной дороге. Настигните его, пока он не вышел из котловины.</translation>
-    </message>
-    <message>
         <source>The Volturnus legion is coming down through the orchards. Slowly. I ordered slowly. Every tree they pass is one you will not harvest.</source>
         <translation>Вольтурнский легион спускается через сады. Медленно. Я приказал медленно. Каждое дерево, мимо которого они пройдут, — одно из тех, с которых ты не соберёшь урожая.</translation>
-    </message>
-    <message>
-        <source>The descent garrison is marching up from the south-east. Hold the camp and keep the sledges loading.</source>
-        <translation>Гарнизон спуска поднимается с юго-востока. Удержите лагерь и продолжайте грузить волокуши.</translation>
     </message>
     <message>
         <source>The descent is nearly yours. I came up to shut this door and it would not shut. Very well - I shall wait at the Ticinus with a great many more men than this.</source>
@@ -11057,10 +10985,6 @@ to see preview</source>
     <message>
         <source>The fort is ours. Hold the gate - its barracks will give us the men the river took.</source>
         <translation>Крепость наша. Держите ворота - её казармы дадут нам людей, которых забрала река.</translation>
-    </message>
-    <message>
-        <source>The high pass fort is sending spears and bows down the southern track. Get the builders behind the palisade.</source>
-        <translation>Крепость верхнего перевала шлёт копья и луки вниз по южной тропе. Уведите строителей за частокол.</translation>
     </message>
     <message>
         <source>The lower pass camp lies just south of your palisade. Roman-paid tribesmen hold it - go in together.</source>
@@ -11073,10 +10997,6 @@ to see preview</source>
     <message>
         <source>The men have eaten and oiled their limbs by the fires, and Mago is in the stream bed with two thousand. Let the Romans come to us wet.</source>
         <translation>Люди поели и натёрли тела маслом у костров, а Магон с двумя тысячами сидит в русле ручья. Пусть римляне придут к нам мокрыми.</translation>
-    </message>
-    <message>
-        <source>The screen&apos;s cavalry comes again from the east. Rotate quickly.</source>
-        <translation>Конница заслона снова идёт с востока. Меняйте отряды быстро.</translation>
     </message>
     <message>
         <source>Their centre has nowhere left to step back. Open the ring for no one.</source>
@@ -11197,10 +11117,6 @@ to see preview</source>
     <message>
         <source>The column&apos;s second line</source>
         <translation>Вторая линия колонны</translation>
-    </message>
-    <message>
-        <source>The consul&apos;s screen</source>
-        <translation>Заслон консула</translation>
     </message>
     <message>
         <source>The consular horse</source>
@@ -11527,10 +11443,6 @@ to see preview</source>
         <translation>Доведите колонну до понтонного моста на ближнем берегу. Дальний его конец держат вольки.</translation>
     </message>
     <message>
-        <source>Cavalry reaches it first. The javelin-men screening the gate break if you charge them; hold the yard until the standard changes.</source>
-        <translation>Конница доходит первой. Метатели дротиков, прикрывающие ворота, побегут, если на них ударить; держите двор, пока не сменится знамя.</translation>
-    </message>
-    <message>
         <source>Close the encirclement on Paullus&apos; camp across the Aufidus to the north.</source>
         <translation>Замкните окружение на лагере Павла за Ауфидом, к северу.</translation>
     </message>
@@ -11561,10 +11473,6 @@ to see preview</source>
     <message>
         <source>Finish the officers inside the ring: Paullus by the river, Varro with the allied horse, and the commander of the centre.</source>
         <translation>Добейте командиров внутри кольца: Павла у реки, Варрона с союзной конницей и командира центра.</translation>
-    </message>
-    <message>
-        <source>Flaminius rides at the basin watch south of the road; the van&apos;s tribune holds the sanctuary above the eastern ford. Take them before the column turns on your camp.</source>
-        <translation>Фламиний верхом у дозора над котловиной к югу от дороги; трибун авангарда держит святилище над восточным бродом. Возьмите их, прежде чем колонна повернёт на ваш лагерь.</translation>
     </message>
     <message>
         <source>Flaminius&apos; marching column walks blind into a geographical trap along a mist-filled shore road and is destroyed by converging attacks from the heights, while the lakeside Sepulcher altar remains an optional horror.</source>
@@ -11607,20 +11515,8 @@ to see preview</source>
         <translation>В воду. Да, холодно, и до завтрака. Год консула кончается в марте, и я получу свою битву раньше.</translation>
     </message>
     <message>
-        <source>June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the column town, the shore camp and Flaminius&apos; post at the basin watch are the game&apos;s, and so is the Sepulcher altar by the lake.</source>
-        <translation>Июнь 217 г. до н. э.: Ганнибал заманил консула Гая Фламиния на узкий северный берег Тразименского озера. Утренний туман густо лежал над озёрной дорогой, а вершины холмов оставались чистыми. Галлы и конница ждали на высотах у входа, балеарские пращники и лёгкие войска — вдоль гребня, африканцы и иберы — на холме напротив выхода. Колонне, растянувшейся походным порядком, негде было развернуться. Фламиния зарубил инсубрийский всадник Дукарий; погибло около пятнадцати тысяч римлян, а шесть тысяч, прорвавшихся из авангарда, на следующий день сдались Магарбалу. Изменено здесь: город колонны, береговой лагерь и пост Фламиния на дозоре над котловиной — вымысел игры, как и алтарь Гробницы у озера.</translation>
-    </message>
-    <message>
         <source>Keep Capua, then. I shall come back after the harvest, and after the one following it. I watched Sempronius, Flaminius and Varro hurry to their battles. Patience is cheaper, and it does not require a triumph.</source>
         <translation>Что ж, оставь себе Капую. Я вернусь после жатвы, а потом после следующей. Я видел, как Семпроний, Фламиний и Варрон спешили к своим битвам. Терпение дешевле, и триумфа оно не требует.</translation>
-    </message>
-    <message>
-        <source>Laelius and Masinissa are coming back from the cavalry fight. Collapse one flank before the rear guard arrives.</source>
-        <translation>Лелий и Масинисса возвращаются с конной сечи. Обрушьте один фланг, пока не подошёл арьергард.</translation>
-    </message>
-    <message>
-        <source>Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody moves until the whole column is inside.</source>
-        <translation>Озеро у них слева, холмы справа, туман над тем и другим. Галлы на высотах у входа, пращники вдоль гребня. Никто не двигается, пока вся колонна не войдёт внутрь.</translation>
     </message>
     <message>
         <source>Late 218 BC: Publius Cornelius Scipio crossed the Ticinus with his cavalry and velites to find Hannibal and met Hannibal&apos;s horse coming the other way. Scipio put the javelin-men and his Gallic horse in front; the velites fled through their own squadrons at the first charge without throwing. Hannibal sent his bridled Iberian heavy horse straight at the Roman centre and the Numidians round both wings into the Roman rear. Scipio was wounded and carried out of the fight, by his seventeen-year-old son in the account Polybius heard, and the Romans fell back across the Po to Placentia. Altered: the consular town, the reserve camp and the river-shades are this campaign&apos;s invention, and here the consul&apos;s fall stands for his wounding: his force breaks as it did, and he is carried from the field.</source>
@@ -11659,10 +11555,6 @@ to see preview</source>
         <translation>Павел мёртв. Он не взял коня, чтобы покинуть поле. Найдите его тело и похороните с честью; Рим сохранил не того консула.</translation>
     </message>
     <message>
-        <source>Paullus&apos; reserves are crossing the Aufidus from the northern camp. Close the pocket faster.</source>
-        <translation>Резервы Павла переходят Ауфид из северного лагеря. Замыкайте котёл быстрее.</translation>
-    </message>
-    <message>
         <source>Provision the column for the descent: harvest timber, stone and iron from the pass while Allobroges war bands and Roman-paid camps contest every switchback and roll stones from the heights.</source>
         <translation>Снарядите колонну для спуска: добудьте на перевале древесину, камень и железо, пока боевые отряды аллоброгов и подкупленные Римом лагеря оспаривают каждый поворот и скатывают камни с высот.</translation>
     </message>
@@ -11691,20 +11583,12 @@ to see preview</source>
         <translation>Не лезьте в воду. Каждый римлянин, что переходит её вброд, доходит до вас замёрзшим и медленным. Люди Магона затаились в лесу к востоку от второй переправы; спустите их на римский тыл, как только линия ввяжется в бой.</translation>
     </message>
     <message>
-        <source>Strike now. Take Flaminius at the basin watch before the column finds your camp.</source>
-        <translation>Бейте сейчас. Возьмите Фламиния на дозоре над котловиной, пока колонна не нашла ваш лагерь.</translation>
-    </message>
-    <message>
         <source>The African dies in his own fog by his own lake. Tell the Senate it was done by the new man they never wanted for consul.</source>
         <translation>Африканец гибнет в собственном тумане у собственного озера. Скажите Сенату, что это сделал новый человек, которого они никогда не хотели видеть консулом.</translation>
     </message>
     <message>
         <source>The Aufidus camp. So the ring closes. Tell the Senate to fortify the city. Tell Fabius I kept his counsel to the end. I stay here with my men.</source>
         <translation>Лагерь у Ауфида. Вот кольцо и смыкается. Скажите Сенату, пусть укрепляет город. Скажите Фабию, что я следовал его совету до конца. Я остаюсь здесь со своими людьми.</translation>
-    </message>
-    <message>
-        <source>The Roman column enters the corridor in marching order, blind in the mist. Wait for full commitment.</source>
-        <translation>Римская колонна входит в коридор походным порядком, вслепую в тумане. Дождитесь, пока она войдёт целиком.</translation>
     </message>
     <message>
         <source>The Roman horse is with me by the river. Varro wanted this battle; I will fight it properly all the same. Close up on the bank. Do not let Hasdrubal through.</source>
@@ -11781,10 +11665,6 @@ to see preview</source>
     <message>
         <source>The river runs north to south across the middle of the valley; the nearest crossing is due east of camp. Upstream of Hanno&apos;s Iberians the Rhône runs wide and shallow enough to wade - strike the Volcae from both sides at once.</source>
         <translation>Река течёт с севера на юг через середину долины; ближайшая переправа лежит прямо к востоку от лагеря. Выше иберов Ганнона Рона разливается широко и так мелко, что её можно перейти вброд — ударьте по волькам с двух сторон разом.</translation>
-    </message>
-    <message>
-        <source>The road runs east along the lake. Bring the Gauls down off the western heights to shut its mouth, and the column has only one way left to go.</source>
-        <translation>Дорога идёт на восток вдоль озера. Сведите галлов с западных высот, чтобы закрыть её устье, и у колонны останется лишь один путь.</translation>
     </message>
     <message>
         <source>The screen is coming across the flats. Javelin-men and the Gallic horse in front, my own horse behind them, the usual arrangement. Please try to stand still; it makes the reports so much tidier.</source>
@@ -12035,12 +11915,12 @@ to see preview</source>
         <translation>Ганнибал падает на стенах собственного города.</translation>
     </message>
     <message>
-        <source>Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
-        <translation>Ганнибал стоит в трёх милях от Коллинских ворот, а у Рима одиннадцать ворот, два лагеря и один консул. Удержите город пять штурмов или выйдите и сожгите его лагерь на Аниене.</translation>
+        <source>Hannibal is camped three miles from the Colline Gate and Rome has nine gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
+        <translation>Ганнибал стоит в трёх милях от Коллинских ворот, а у Рима девять ворот, два лагеря и один консул. Удержите город пять штурмов или выйдите и сожгите его лагерь на Аниене.</translation>
     </message>
     <message>
-        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.</source>
-        <translation>Ганнибал на Аниене. Сенат решил сохранять спокойствие, поэтому сенат сидит в курии, а я стою на стене. Два лагеря, одиннадцать ворот. Узнайте, какие ему нужны, раньше, чем он сам это поймёт.</translation>
+        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, nine gates. Find out which one he wants before he does.</source>
+        <translation>Ганнибал на Аниене. Сенат решил сохранять спокойствие, поэтому сенат сидит в курии, а я стою на стене. Два лагеря, девять ворот. Узнайте, какие ему нужны, раньше, чем он сам это поймёт.</translation>
     </message>
     <message>
         <source>Hannibal. At the gates of Rome, exactly as promised. Somebody buy the field back.</source>
@@ -12263,10 +12143,6 @@ to see preview</source>
         <translation>После пятнадцати лет в Италии Ганнибала отзывают защищать Карфаген. Сципион стоит лагерем у Тунета. Удержите тройную стену в пяти приступах или выйдите и сожгите римский лагерь.</translation>
     </message>
     <message>
-        <source>Break four Roman and Numidian assault phases on the plain.</source>
-        <translation>Отбейте четыре фазы приступа римлян и нумидийцев на равнине.</translation>
-    </message>
-    <message>
         <source>Break the first three attacks to secure the isthmus before committing the veterans to a sortie.</source>
         <translation>Отбейте первые три атаки, чтобы удержать перешеек, прежде чем бросать ветеранов на вылазку.</translation>
     </message>
@@ -12347,10 +12223,6 @@ to see preview</source>
         <translation>Соединиться с Ганноном на восточном берегу</translation>
     </message>
     <message>
-        <source>Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together.</source>
-        <translation>Оставьте силы дома. Первым возвращается Масинисса, затем северный резерв и италийская конница бьют вместе.</translation>
-    </message>
-    <message>
         <source>Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold.</source>
         <translation>Пусть строители продолжают работать за заслоном. Дорожный счёт учитывает всё добытое, даже материалы, которые вы потратили. Разгром первых налётчиков приносит еду и золото.</translation>
     </message>
@@ -12379,10 +12251,6 @@ to see preview</source>
         <translation>Сципион оставил небольшую охрану между двумя башнями к западу от Тунетских ворот. Решите: ранняя вылазка или ждать, пока пройдут штурмовые колонны.</translation>
     </message>
     <message>
-        <source>Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps.</source>
-        <translation>Заслон Сципиона выходит в поле. Прижмите его к реке ради заводных коней и припасов или проскачите мимо к лагерям.</translation>
-    </message>
-    <message>
         <source>Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.</source>
         <translation>Выберите иберов за спинами защитников или двигайтесь через понтонный мост. Любой из двух отрядов способен захватить место высадки.</translation>
     </message>
@@ -12393,10 +12261,6 @@ to see preview</source>
     <message>
         <source>Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing.</source>
         <translation>Дым выше по течению! Иберы Ганнона позади вольков. Выберите их к востоку от понтонного моста и двигайтесь к месту высадки.</translation>
-    </message>
-    <message>
-        <source>The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns.</source>
-        <translation>Центр и союзная пехота идут вместе. Держите резерв у реки. Верните их зерно, разбив обе колонны.</translation>
     </message>
     <message>
         <source>The civic levy</source>
@@ -12757,6 +12621,138 @@ to see preview</source>
     <message>
         <source>He shuts the book and is gone. He has not finished the page.</source>
         <translation>Он захлопывает книгу и исчезает. Страница не дочитана.</translation>
+    </message>
+    <message>
+        <source>Break all three Roman assaults. The quarter holds when the last consular column is dead in the streets.</source>
+        <translation>Сломите все три римских приступа. Квартал держится, когда последняя консульская колонна лежит мёртвой на улицах.</translation>
+    </message>
+    <message>
+        <source>Break four Roman and Numidian waves on the plain.</source>
+        <translation>Отбейте четыре волны римлян и нумидийцев на равнине.</translation>
+    </message>
+    <message>
+        <source>Break the Roman horse on the town road and cut down the consul.</source>
+        <translation>Разбейте римскую конницу на дороге к городу и зарубите консула.</translation>
+    </message>
+    <message>
+        <source>Break the three assaults</source>
+        <translation>Сломите три приступа</translation>
+    </message>
+    <message>
+        <source>Fall on Flaminius as he rides past beneath the ridge.</source>
+        <translation>Обрушьтесь на Фламиния, когда он проедет под гребнем.</translation>
+    </message>
+    <message>
+        <source>Gallic warbands watch from the woods to see who pays. Punic silver settles it: hire them at the mercenary camp behind your lines.</source>
+        <translation>Отряды галльских воинов смотрят из леса, кто заплатит. Пуническое серебро решает дело: наймите их в лагере наёмников за вашими рядами.</translation>
+    </message>
+    <message>
+        <source>He rides in the middle of the column. Gather every company on the ridge first; strung out along the heights, they die one at a time.</source>
+        <translation>Он едет в середине колонны. Сначала соберите все роты на гребне: растянутые по высотам, они гибнут поодиночке.</translation>
+    </message>
+    <message>
+        <source>Hold the southern bank through every Roman crossing.</source>
+        <translation>Удержите южный берег при каждой римской переправе.</translation>
+    </message>
+    <message>
+        <source>Its picket holds the far end of the bridge. Break it there before you go for the gate.</source>
+        <translation>Его пикет держит дальний конец моста. Разбейте его там, прежде чем идти к воротам.</translation>
+    </message>
+    <message>
+        <source>June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the marching town and the shore camp are the game&apos;s, and so is the Sepulcher altar by the lake.</source>
+        <translation>Июнь 217 г. до н. э.: Ганнибал заманил консула Гая Фламиния на узкий северный берег Тразименского озера. Утренний туман густо лежал над озёрной дорогой, а вершины холмов оставались чистыми. Галлы и конница ждали на высотах у входа, балеарские пращники и лёгкие войска — вдоль гребня, африканцы и иберы — на холме напротив выхода. Колонне, растянувшейся походным порядком, негде было развернуться. Фламиния зарубил инсубрийский всадник Дукарий; погибло около пятнадцати тысяч римлян, а шесть тысяч, прорвавшихся из авангарда, на следующий день сдались Магарбалу. Изменено здесь: город колонны и береговой лагерь — вымысел игры, как и алтарь Гробницы у озера.</translation>
+    </message>
+    <message>
+        <source>Kill the consul on the lake road</source>
+        <translation>Убейте консула на озёрной дороге</translation>
+    </message>
+    <message>
+        <source>Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody strikes until the consul is below us.</source>
+        <translation>Озеро у них слева, холмы справа, туман над тем и другим. Галлы на высотах у входа, пращники вдоль гребня. Никто не бьёт, пока консул не окажется под нами.</translation>
+    </message>
+    <message>
+        <source>Ligurians and Gauls still take Carthage&apos;s silver. Hire them at the mercenary camp behind headquarters, before Masinissa&apos;s riders cut the roads.</source>
+        <translation>Лигуры и галлы всё ещё берут серебро Карфагена. Наймите их в лагере наёмников за ставкой, пока всадники Масиниссы не перерезали дороги.</translation>
+    </message>
+    <message>
+        <source>Lose the camp and the road to Carthage lies open.</source>
+        <translation>Потеряете лагерь, и дорога на Карфаген открыта.</translation>
+    </message>
+    <message>
+        <source>Scipio has ridden out to count us, with all his horse and his javelin-men. Take him in the open, before his infantry comes up.</source>
+        <translation>Сципион выехал пересчитать нас, со всей конницей и метателями дротиков. Возьмите его в чистом поле, пока не подошла пехота.</translation>
+    </message>
+    <message>
+        <source>Scipio stands behind his javelin-men. Hold his front with the heavy horse and send the Numidians round the flank, straight at him.</source>
+        <translation>Сципион стоит за своими метателями дротиков. Скуйте его фронт тяжёлой конницей, а нумидийцев пошлите в обход фланга, прямо на него.</translation>
+    </message>
+    <message>
+        <source>Strike now! Flaminius is right below the ridge, in the middle of his column.</source>
+        <translation>Бейте сейчас! Фламиний прямо под гребнем, в середине своей колонны.</translation>
+    </message>
+    <message>
+        <source>Take the marching town</source>
+        <translation>Возьмите город колонны</translation>
+    </message>
+    <message>
+        <source>The Gauls of this bank will fight for coin. Open the mercenary camp among your tents and hire a warband: gold is all they ask.</source>
+        <translation>Галлы этого берега будут сражаться за монету. Откройте лагерь наёмников среди ваших палаток и наймите отряд воинов: им нужно только золото.</translation>
+    </message>
+    <message>
+        <source>The column is on the lake road, in marching order and blind in the mist. Bring every company to the ridge above it and wait for the consul.</source>
+        <translation>Колонна на озёрной дороге, в походном порядке и вслепую в тумане. Выведите все роты на гребень над ней и ждите консула.</translation>
+    </message>
+    <message>
+        <source>The consul&apos;s infantry</source>
+        <translation>Пехота консула</translation>
+    </message>
+    <message>
+        <source>The reserve&apos;s officer holds the camp across the bridge.</source>
+        <translation>Офицер резерва держит лагерь за мостом.</translation>
+    </message>
+    <message>
+        <source>The van&apos;s tribune holds the shore camp at the eastern end of the lake.</source>
+        <translation>Трибун авангарда держит береговой лагерь на восточном краю озера.</translation>
+    </message>
+    <message>
+        <source>The war chest is full. The mercenary camp at headquarters turns it into warbands, and every Roman assault you break pays for another.</source>
+        <translation>Военная казна полна. Лагерь наёмников при ставке превращает её в отряды воинов, и каждый отбитый римский приступ оплачивает ещё один.</translation>
+    </message>
+    <message>
+        <source>Win the cavalry duel</source>
+        <translation>Выиграйте конный поединок</translation>
+    </message>
+    <message>
+        <source>With the consul dead, its camp belongs to nobody. Stand in the yard until it is yours.</source>
+        <translation>Со смертью консула лагерь ничей. Стойте во дворе, пока он не станет вашим.</translation>
+    </message>
+    <message>
+        <source>With the consul down, the town belongs to nobody. Hold the yard until the standard changes.</source>
+        <translation>С гибелью консула город ничей. Держите двор, пока не сменится знамя.</translation>
+    </message>
+    <message>
+        <source>Iron bells answer beneath the south-western crossing. Break both risings of the dead before you march east.</source>
+        <translation>Железные колокола отзываются под юго-западной переправой. Сломите оба восстания мёртвых, прежде чем идти на восток.</translation>
+    </message>
+    <message>
+        <source>Lay the dead to rest</source>
+        <translation>Упокойте мёртвых</translation>
+    </message>
+    <message>
+        <source>You need not hunt down the last company: a nation leaves the field with its commander.</source>
+        <translation>Незачем гнаться за последней ротой: народ покидает поле вместе со своим полководцем.</translation>
+    </message>
+    <message>
+        <source>Clear the desert shrine north-west of your camp. It raises another company every three minutes and sends them at you once they are many. Its hoard pays for the push east.</source>
+        <translation>Очистите пустынное святилище к северо-западу от лагеря. Каждые три минуты оно поднимает ещё один отряд, а когда их много, посылает на вас. Его клад оплатит натиск на восток.</translation>
+    </message>
+    <message>
+        <source>Hold the ruins once the last of them is down. Purified ground pays out its hoard and raises no more dead.</source>
+        <translation>Удерживайте руины, когда падёт последний из них. Очищенная земля отдаёт свой клад и больше не поднимает мёртвых.</translation>
+    </message>
+    <message>
+        <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
+        <translation>Разорите старую могилу к северу от вашего холма, пока римляне не записали её мёртвых в свои.</translation>
     </message>
 </context>
 <context>
@@ -15433,6 +15429,14 @@ Right-click to cancel.</source>
         <source>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</source>
         <translation>Взбирается на стены, перемахивает через низкие препятствия и прыгает через провалы. Удерживайте на бегу, чтобы брать их с ходу.</translation>
     </message>
+    <message>
+        <source>Get on or off a horse or an elephant</source>
+        <translation>Сесть на коня или слона либо слезть</translation>
+    </message>
+    <message>
+        <source>Horses stand at the stables of a city. An elephant has to be one of your own.</source>
+        <translation>Кони стоят в городских конюшнях. Слон должен быть вашим.</translation>
+    </message>
 </context>
 <context>
     <name>QuestLog</name>
@@ -15799,6 +15803,10 @@ Right-click to cancel.</source>
     <message>
         <source>Enemies are climbing below your stones. Roll them!</source>
         <translation>Враги поднимаются под вашими камнями. Скатите их!</translation>
+    </message>
+    <message>
+        <source>Stones above! The enemy is about to roll them down. Get your men off the slope!</source>
+        <translation>Камни наверху! Враг вот-вот их скатит. Уводите людей со склона!</translation>
     </message>
 </context>
 <context>
@@ -16405,6 +16413,46 @@ Right-click to cancel.</source>
     <message>
         <source>Jump</source>
         <translation>Прыжок</translation>
+    </message>
+    <message>
+        <source>Ride the horse</source>
+        <translation>Сесть на коня</translation>
+    </message>
+    <message>
+        <source>Ride the elephant</source>
+        <translation>Сесть на слона</translation>
+    </message>
+    <message>
+        <source>Get off</source>
+        <translation>Слезть</translation>
+    </message>
+    <message>
+        <source>Stamp</source>
+        <translation>Топнуть</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>Бег</translation>
+    </message>
+    <message>
+        <source>Gallop</source>
+        <translation>Галоп</translation>
+    </message>
+    <message>
+        <source>Spur</source>
+        <translation>Пришпорить</translation>
+    </message>
+    <message>
+        <source>Elephant</source>
+        <translation>Слон</translation>
+    </message>
+    <message>
+        <source>Horse</source>
+        <translation>Конь</translation>
+    </message>
+    <message>
+        <source>NOTHING TO RIDE IN REACH</source>
+        <translation>НЕКОГО ОСЕДЛАТЬ ПОБЛИЗОСТИ</translation>
     </message>
 </context>
 <context>

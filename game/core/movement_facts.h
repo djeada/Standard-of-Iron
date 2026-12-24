@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 
 #include "entity_id.h"
@@ -11,8 +12,8 @@ enum class MovementOrderState : std::uint8_t {
   Following,
   Turning,
   LocallyBlocked,
-  Yielding,
-  Repathing,
+  // 4 was a troop waiting for friends to pass. Friends pass through each other.
+  Repathing = 5,
   Recovering,
   Arrived,
   Unreachable,
@@ -70,21 +71,6 @@ struct RootPoseFacts {
   float yaw{0.0F};
 };
 
-struct RouteIntentFacts {
-  std::uint64_t command_sequence{0};
-  std::uint64_t route_id{0};
-  std::uint64_t route_revision{0};
-  std::uint64_t topology_revision{0};
-  float lane_offset{0.0F};
-  float lane_scale{1.0F};
-  float cohesion_pace{0.0F};
-  float requested_goal_x{0.0F};
-  float requested_goal_z{0.0F};
-  float resolved_goal_x{0.0F};
-  float resolved_goal_z{0.0F};
-  bool has_goal{false};
-};
-
 enum class DesiredMotionSource : std::uint8_t {
   None = 0,
   Route,
@@ -112,9 +98,7 @@ struct DesiredMotionFacts {
 
 enum class SteeringResult : std::uint8_t {
   Unconstrained = 0,
-  Deviated,
-  Slowed,
-  Yielded
+  Deviated
 };
 
 struct SteeringFacts {
@@ -158,56 +142,80 @@ enum class MovementRecoveryRung : std::uint8_t {
 [[nodiscard]] auto
 movement_recovery_rung_name(MovementRecoveryRung rung) noexcept -> const char*;
 
+// Where a troop was sent, and what has been tried since it got stuck on the way.
 struct MovementStallFacts {
   bool objective_valid{false};
   float objective_x{0.0F};
   float objective_z{0.0F};
 
-  float stalled_seconds{0.0F};
-  float window_seconds{0.0F};
-  float window_reference_x{0.0F};
-  float window_reference_z{0.0F};
-  bool window_valid{false};
-
-  float no_closer_seconds{0.0F};
-
-  float queued_seconds{0.0F};
-
   MovementRecoveryRung rung{MovementRecoveryRung::None};
+  // Where it needed help first. The rung holds until it has left that place behind.
+  float stuck_x{0.0F};
+  float stuck_z{0.0F};
+
+  // With this order, and how often it was given up before.
   std::uint32_t recovery_attempts{0};
-
-  bool objective_abandoned{false};
-  float abandoned_x{0.0F};
-  float abandoned_z{0.0F};
-
   std::uint32_t abandon_count{0};
+
+  [[nodiscard]] auto abandoned() const noexcept -> bool {
+    return rung == MovementRecoveryRung::Abandoned;
+  }
+};
+
+// A troop on ground where nobody may stand: for how long, where it was when that was
+// last looked at, and whether there was no way off then.
+struct GroundRecoveryFacts {
+  float seconds{0.0F};
+  float seen_x{0.0F};
+  float seen_z{0.0F};
+  bool sealed_in{false};
 };
 
 struct MovementProgressFacts {
   MovementOrderState state{MovementOrderState::Idle};
-  MovementOrderState previous_state{MovementOrderState::Idle};
+  float state_seconds{0.0F};
+  float order_seconds{0.0F};
+  std::uint64_t tracked_order{0};
+
   float remaining_arclength{0.0F};
   float route_advance{0.0F};
   float lateral_route_error{0.0F};
-  float no_progress_seconds{0.0F};
-  float no_progress_advance{0.0F};
-
-  float order_seconds{0.0F};
-  std::uint64_t tracked_order{0};
-  float state_seconds{0.0F};
+  // For how long it has hardly been getting on.
+  float stalled_seconds{0.0F};
   std::uint32_t blocked_steps{0};
+
   std::uint32_t repath_count{0};
-  float invalid_ground_seconds{0.0F};
   MovementRepathReason repath_reason{MovementRepathReason::None};
 
   bool arrived_short{false};
   std::uint32_t short_route_replans{0};
-
-  bool holding_at_obstruction{false};
-  float holding_recheck_seconds{0.0F};
+  // For how long it has waited where its road ends, for the rest to open.
+  float holding_seconds{0.0F};
 
   MovementStallFacts stall;
+  GroundRecoveryFacts off_ground;
+
+  [[nodiscard]] auto holding_at_obstruction() const noexcept -> bool {
+    return holding_seconds > 0.0F;
+  }
+  // Stuck where it is although something was tried already, up to `rung` at least.
+  [[nodiscard]] auto stuck_after(MovementRecoveryRung rung) const noexcept -> bool {
+    return stalled_seconds > 0.0F && stall.rung >= rung;
+  }
+
+  void enter(MovementOrderState next) noexcept {
+    state_seconds = next == state ? state_seconds : 0.0F;
+    state = next;
+  }
 };
+
+// Runs a clock on and says whether it passed a whole second.
+[[nodiscard]] inline auto passes_a_second(float& seconds,
+                                          float delta_time) noexcept -> bool {
+  float const whole = std::floor(seconds);
+  seconds += delta_time;
+  return std::floor(seconds) > whole;
+}
 
 struct TraversalLayoutFacts {
   TraversalLayoutMode mode{TraversalLayoutMode::Normal};

@@ -11,6 +11,7 @@
 #include "game/map/terrain_service.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
+#include "game/systems/navigation/standing_room.h"
 #include "game/units/spawn_type.h"
 
 namespace {
@@ -111,6 +112,61 @@ TEST_F(WorldPropNavigationTest, PropsNeverCloseARoad) {
   EXPECT_TRUE(pathfinder->is_walkable(32, 32)) << "the road cell was built over";
 }
 
+// Two tents end to end, as the camp at the Ticino has them: `gap` metres of ground
+// between the one and the other, and only where their corners overlap.
+auto two_tents(float gap) -> Game::Map::MapDefinition {
+  auto map = grid_map(65, 65);
+  map.biome.procedural_boulders_enabled = false;
+  map.biome.procedural_iron_ore_enabled = false;
+  map.biome.procedural_trees_enabled = false;
+  const auto tent =
+      Game::Map::world_prop_ground_half_extents(WorldProp::Type::Tent, 1.0F);
+  map.world_props = {make_prop(WorldProp::Type::Tent, 31.68F, 31.92F - tent.z),
+                     make_prop(WorldProp::Type::Tent, 28.60F, 31.92F + gap + tent.z)};
+  return map;
+}
+
+auto cells_of(const Pathfinding& pathfinder) -> std::vector<Pathfinding::CellValue> {
+  std::vector<Pathfinding::CellValue> cells;
+  for (int z = 0; z < pathfinder.grid_height(); ++z) {
+    for (int x = 0; x < pathfinder.grid_width(); ++x) {
+      cells.push_back(pathfinder.cell_value(x, z));
+    }
+  }
+  return cells;
+}
+
+TEST_F(WorldPropNavigationTest, AGapNobodyFitsThroughIsNoWay) {
+  auto* pathfinder = build_navigation(two_tents(0.28F));
+  ASSERT_NE(pathfinder, nullptr);
+  EXPECT_FALSE(pathfinder->is_walkable(30, 32))
+      << "28 cm between two tents were called a way through";
+  EXPECT_TRUE(pathfinder->is_walkable(29, 32)) << "there is room on this side of it";
+  EXPECT_TRUE(pathfinder->is_walkable(31, 32)) << "and on that one";
+}
+
+TEST_F(WorldPropNavigationTest, AGapAManFitsThroughStaysOpen) {
+  auto* pathfinder = build_navigation(two_tents(1.2F));
+  ASSERT_NE(pathfinder, nullptr);
+  EXPECT_TRUE(pathfinder->is_walkable(30, 32));
+  EXPECT_TRUE(pathfinder->is_walkable(30, 33));
+}
+
+TEST_F(WorldPropNavigationTest, StrikingATentOpensTheGroundBesideIt) {
+  auto* pathfinder = build_navigation(two_tents(0.28F));
+  ASSERT_NE(pathfinder, nullptr);
+  auto& terrain = Game::Map::TerrainService::instance();
+  ASSERT_TRUE(terrain.remove_world_prop_by_id(terrain.world_props().back().id));
+  pathfinder->update_navigation_grid();
+  EXPECT_TRUE(pathfinder->is_walkable(30, 32)) << "the gap was left closed";
+  EXPECT_TRUE(pathfinder->is_walkable(28, 34)) << "the tent's own ground was";
+
+  const auto patched = cells_of(*pathfinder);
+  pathfinder->mark_navigation_grid_dirty();
+  pathfinder->update_navigation_grid();
+  EXPECT_EQ(patched, cells_of(*pathfinder)) << "a patch and a fresh look disagree";
+}
+
 TEST_F(WorldPropNavigationTest, HarvestablePropsKeepTheirCellIdentity) {
   auto map = grid_map(65, 65);
   map.world_props = {make_prop(WorldProp::Type::PineTree, 32.0F, 32.0F),
@@ -190,6 +246,30 @@ TEST_P(CampaignMapNavigationTest, PropsStrandNoUnitSpawn) {
     EXPECT_TRUE(reachable_with_props[i])
         << GetParam() << " lets props strand the spawn at " << cells[i].x << ","
         << cells[i].y;
+  }
+}
+
+TEST_P(CampaignMapNavigationTest, EveryOpenCellHasRoomForAMan) {
+  const LoadedMap loaded = load(QString::fromLatin1(GetParam()));
+  ASSERT_NE(loaded.pathfinder, nullptr);
+  const auto& terrain = Game::Map::TerrainService::instance();
+  const Game::Systems::StandingRoom room(&terrain);
+
+  int cramped = 0;
+  for (int z = 0; z < loaded.definition.grid.height; ++z) {
+    for (int x = 0; x < loaded.definition.grid.width; ++x) {
+      const auto here = NavGrid::grid_to_world({x, z});
+      const bool promised = loaded.pathfinder->is_walkable(x, z) &&
+                            !terrain.is_point_on_road(here.x(), here.z());
+      if (promised && !room.for_one_man(here.x(), here.z(), 0.5F)) {
+        ++cramped;
+        ADD_FAILURE_AT(__FILE__, __LINE__) << GetParam() << " leads people to (" << x
+                                           << ", " << z << "), where nobody fits";
+      }
+      if (cramped > 5) {
+        return;
+      }
+    }
   }
 }
 

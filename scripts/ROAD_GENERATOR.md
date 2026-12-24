@@ -9,8 +9,7 @@ the only legal water crossings.
 Each bridge is projected to its nearest river centerline and made perpendicular
 to that river before routing; the generated road then contains the repaired
 bridge's exact endpoints, so its approach is aligned with the bridge deck.
-Deck length is derived from the local visible river width plus one tile of bank
-bearing; routing clearance is never allowed to turn a bridge into a causeway.
+Routing clearance is never allowed to turn a bridge into a causeway.
 When an authored road clearly crosses a river with no nearby bridge, the tool
 creates the missing perpendicular bridge at that intended crossing instead of
 routing the road through a distant part of the map. Bridges left disconnected
@@ -50,6 +49,11 @@ python3 scripts/generate-map-roads.py --campaign --write
 # Audit existing authored roads without generating anything
 python3 scripts/generate-map-roads.py --campaign --validate-only
 ```
+
+The generator plans with bridges as long as the river is written wide. Finish a
+written map with `python3 scripts/fix-map-bridges.py MAP`, which stands every
+bridge on its banks as the engine draws them and leads the roads to it; CI checks
+the shipped maps with `--check`.
 
 Generation fails without writing when any emitted road touches protected
 terrain, crosses water outside a bridge, approaches a bridge at the wrong

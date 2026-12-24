@@ -323,6 +323,13 @@ vertex count fails a test, because it usually means an unintended export.
 Riders and howdahs ride on animated attachment frames that follow the back bone,
 not on fixed offsets.
 
+A commander led in person rides an animal that is an entity of its own. Before
+anybody is drawn, `seat_riders()` puts the animal under the spot where he is
+drawn this frame and leaves him a `RiderSeatComponent`: the saddle, or the
+boards of the howdah. On a horse a `SeatOverlay` layer gives him a rider's hips
+and legs, `turn_trunk()` turns him at the waist to where he looks, and his arms
+play the clips they play on foot.
+
 ### Each frame at runtime
 
 For each creature, every frame:

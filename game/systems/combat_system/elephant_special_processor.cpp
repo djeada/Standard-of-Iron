@@ -7,6 +7,7 @@
 #include <numbers>
 #include <span>
 
+#include "../../core/commander_ride.h"
 #include "../../core/component.h"
 #include "../../core/entity.h"
 #include "../../core/event_manager.h"
@@ -16,6 +17,7 @@
 #include "combat_random.h"
 #include "combat_utils.h"
 #include "damage_application.h"
+#include "ridden_animal.h"
 #include "target_rules.h"
 
 namespace Game::Systems::Combat {
@@ -146,6 +148,21 @@ void publish_foot_stomps(Engine::Core::Entity& elephant) {
   }
 }
 
+// The dust of its feet settles, whether it still stands itself or not.
+void settle_footfalls(Engine::Core::World& world, float delta_time) {
+  using Footfalls = Engine::Core::ElephantStompImpactComponent;
+  constexpr float k_settled_after = 5.0F;
+  for (auto const elephant : world.entities_with<Footfalls>()) {
+    auto& footfalls = world.try_get<Footfalls>(elephant)->impacts;
+    for (auto& footfall : footfalls) {
+      footfall.time += delta_time;
+    }
+    std::erase_if(footfalls, [](const Footfalls::ImpactRecord& footfall) {
+      return footfall.time >= k_settled_after;
+    });
+  }
+}
+
 [[nodiscard]] auto is_elephant_panicked(Engine::Core::Entity* elephant) -> bool {
   auto* panic = elephant->get_component<Engine::Core::ElephantPanicComponent>();
   return panic != nullptr && panic->duration > 0.0F;
@@ -255,8 +272,10 @@ void process_trample_damage(Engine::Core::Entity* elephant,
     return;
   }
 
-  bool const is_moving = is_motion_active(*elephant);
-  if (!is_moving) {
+  // Under a rider it goes over the men it meets one by one.
+  bool const ridden =
+      Engine::Core::rider_of(world->registry(), elephant->get_id()) != 0;
+  if (ridden || !is_motion_active(*elephant)) {
     elephant_comp->trample_damage_accumulator = 0.0F;
     return;
   }
@@ -343,6 +362,16 @@ auto apply_elephant_stomp_impact(Engine::Core::World* world,
   return hit;
 }
 
+void land_ridden_stomp(Engine::Core::World& world, Engine::Core::Entity& elephant) {
+  auto const& registry = world.registry();
+  auto const mount = Engine::Core::mount_at(registry, elephant.get_id());
+  auto* rider = world.get_entity(Engine::Core::rider_of(registry, elephant.get_id()));
+  if (mount && rider != nullptr) {
+    publish_foot_stomps(elephant);
+    land_stamp(world, *rider, *mount);
+  }
+}
+
 void process_elephant_specials(Engine::Core::World* world,
                                const CombatQueryContext& query_context,
                                float delta_time) {
@@ -350,6 +379,7 @@ void process_elephant_specials(Engine::Core::World* world,
     return;
   }
 
+  settle_footfalls(*world, delta_time);
   for (auto* entity : query_context.units) {
     process_elephant(entity, world, query_context, delta_time);
   }

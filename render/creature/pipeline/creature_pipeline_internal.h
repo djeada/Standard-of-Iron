@@ -363,15 +363,28 @@ struct PlaybackLayers {
   ResolvedRequestPlayback overlay{};
   ResolvedTransition transition{};
   QVector2D trunk_give_degrees{};
+  float trunk_turn_degrees{0.0F};
+
+  // Something carries this body, and its hips and legs are the seat's.
+  [[nodiscard]] auto seated() const noexcept -> bool {
+    return overlay_weight > 0.0F &&
+           overlay.overlay_mode == Render::Creature::PlaybackLayerMode::SeatOverlay;
+  }
 
   // Otherwise the primary clip is drawn as it was baked.
   [[nodiscard]] auto overlap() const noexcept -> bool {
     return full_body_weight > 0.0F || overlay_weight > 0.0F || transition.active() ||
-           !trunk_give_degrees.isNull();
+           !trunk_give_degrees.isNull() || trunk_turn_degrees != 0.0F;
   }
 };
 
-// The clip that weighs most among those that play at once.
+// The bones an overlay moves; with no profile it plays nowhere.
+auto overlay_bones(Render::Creature::PlaybackLayerMode mode,
+                   const Render::Creature::SkeletonBlendProfile* profile) noexcept
+    -> Render::Creature::BoneMask;
+
+// The clip that says most about a body on which several play at once: how it sits,
+// and otherwise the one that weighs most.
 auto weightiest_playback(const PlaybackLayers& layers) noexcept
     -> const ResolvedRequestPlayback&;
 

@@ -43,6 +43,14 @@ auto blend_weight_of(const HumanoidPlaybackLayerSelection& layer) noexcept -> fl
              : 0.0F;
 }
 
+// These follow something that is smooth already, the step or the saddle. A fade of
+// their own would leave a foot behind it.
+auto follows_at_once(Render::Creature::PlaybackLayerMode mode) noexcept -> bool {
+  using Render::Creature::PlaybackLayerMode;
+  return mode == PlaybackLayerMode::LegsOverlay ||
+         mode == PlaybackLayerMode::SeatOverlay;
+}
+
 auto requested_state(const HumanoidAnimationSelection& selection) noexcept
     -> Render::Creature::AnimationStateId {
   return blend_weight_of(selection.full_body_blend) >= 0.5F
@@ -82,8 +90,7 @@ auto advance_humanoid_overlay(const Render::Creature::PlaybackLayerRequest& requ
   // Fading a previous overlay here would hold the outgoing foot in place
   // for several frames across a direction change or a long frame.
   using Render::Creature::PlaybackLayerMode;
-  if (!continuous || target.mode == PlaybackLayerMode::LegsOverlay ||
-      next.mode == PlaybackLayerMode::LegsOverlay) {
+  if (!continuous || follows_at_once(target.mode) || follows_at_once(next.mode)) {
     next = frame.full_body_takeover ? PlaybackLayerRequest{} : target;
     velocity = 0.0F;
   } else if (elapsed > 0.0F) {
@@ -227,7 +234,7 @@ auto requested_clip_mix(const HumanoidAnimationSelection& selection) noexcept
 
 auto displayed_clip_mix(const HumanoidAnimationSelection& selection) noexcept
     -> HumanoidShownMix {
-  constexpr std::size_t k_candidates = 2U + Render::Creature::k_transition_source_count;
+  constexpr std::size_t k_candidates = 3U + Render::Creature::k_transition_source_count;
   std::array<Render::Creature::TransitionSource, k_candidates> candidates{};
   std::size_t count = 0U;
   auto add = [&](const Render::Creature::TransitionSource& source) {
@@ -252,12 +259,17 @@ auto displayed_clip_mix(const HumanoidAnimationSelection& selection) noexcept
   float const lower_out =
       transitioning ? std::clamp(outgoing.lower_body_weight, 0.0F, 1.0F) : 0.0F;
   float const blend = blend_weight_of(selection.full_body_blend);
+  auto const& overlay = selection.upper_body_overlay;
+  // A seat has the legs whatever the arms are doing over it.
+  float const seat =
+      overlay.mode == PlaybackLayerMode::SeatOverlay ? blend_weight_of(overlay) : 0.0F;
+  float const own_legs = (1.0F - lower_out) * (1.0F - seat);
   add({.state = selection.state,
        .clip_id = selection.clip_id.value_or(Animation::k_unmapped_clip),
        .clip_variant = selection.clip_variant,
        .phase = selection.phase,
        .upper_body_share = (1.0F - upper_out) * (1.0F - blend),
-       .lower_body_share = (1.0F - lower_out) * (1.0F - blend)});
+       .lower_body_share = own_legs * (1.0F - blend)});
   if (blend > 0.0F) {
     auto const& layer = selection.full_body_blend;
     add({.state = layer.state,
@@ -265,7 +277,14 @@ auto displayed_clip_mix(const HumanoidAnimationSelection& selection) noexcept
          .clip_variant = layer.clip_variant,
          .phase = layer.phase,
          .upper_body_share = (1.0F - upper_out) * blend,
-         .lower_body_share = (1.0F - lower_out) * blend});
+         .lower_body_share = own_legs * blend});
+  }
+  if (seat > 0.0F) {
+    add({.state = overlay.state,
+         .clip_id = *overlay.clip_id,
+         .clip_variant = overlay.clip_variant,
+         .phase = overlay.phase,
+         .lower_body_share = (1.0F - lower_out) * seat});
   }
   if (transitioning) {
     for (auto const& source : outgoing.sources) {
@@ -297,6 +316,15 @@ auto displayed_clip_mix(const HumanoidAnimationSelection& selection) noexcept
         upper_total > 0.0F ? source.upper_body_share / upper_total : 0.0F;
     source.lower_body_share =
         lower_total > 0.0F ? source.lower_body_share / lower_total : 0.0F;
+  }
+  if (seat > 0.0F) {
+    // The first of them names the pose, and a man in the saddle is named by his arms.
+    std::iter_swap(
+        shown.begin(),
+        std::max_element(
+            shown.begin(), shown.end(), [](const auto& lhs, const auto& rhs) {
+              return lhs.upper_body_share < rhs.upper_body_share;
+            }));
   }
   return shown;
 }

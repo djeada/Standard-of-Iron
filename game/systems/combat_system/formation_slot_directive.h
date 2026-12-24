@@ -11,7 +11,7 @@
 #include "../../core/world.h"
 #include "../formation_combat_geometry.h"
 #include "../navigation/pathfinding.h"
-#include "formation_foreign_grid.h"
+#include "formation_crowd.h"
 #include "formation_soldier_walk.h"
 #include "formation_structure_facade.h"
 #include "formation_surround.h"
@@ -44,11 +44,6 @@ private:
   std::size_t m_used{0U};
 };
 
-struct ForeignFighters {
-  ForeignSoldierGrid grid;
-  std::vector<ForeignSoldier> scratch;
-};
-
 struct DamageCarrier {
   const Engine::Core::FormationContactFront* front{nullptr};
   std::optional<std::uint16_t> attacker_slot;
@@ -60,7 +55,7 @@ struct EntityFrame {
   const Engine::Core::UnitComponent& unit;
   const FormationCombat::FormationLayout& layout;
   LayoutCache& layouts;
-  ForeignFighters& foreign;
+  const CrowdBoard& crowd;
   Engine::Core::FormationPresentationComponent& presentation;
   const Engine::Core::TransformComponent* actor{nullptr};
   const Engine::Core::FormationContactComponent* contact{nullptr};
@@ -77,12 +72,11 @@ struct EntityFrame {
   StructureFacadeFrame structure;
   std::vector<DamageCarrier> damage_carriers;
   float squad_speed{0.0F};
+  const CrowdBoard::Company* among_others{nullptr};
   Pathfinding::Passability passability{Pathfinding::Passability::Light};
   bool mounted{false};
-  const std::vector<SolidBody>* solid_bodies{nullptr};
-  bool has_rigid_bodies{false};
-  const std::vector<Game::Systems::RigidBodyBox>* rigid_bodies{nullptr};
-  const Game::Map::WorldPropClearanceIndex* props{nullptr};
+  Boxes obstacles;
+  Boxes walls;
   float frame_sign{1.0F};
   float delta_time{0.0F};
   const std::vector<SurroundSpot>* surround{nullptr};

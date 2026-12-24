@@ -205,6 +205,52 @@ auto nearest_objective_distance_sq(const AISnapshot& snapshot,
   return best;
 }
 
+auto camp_held_by_commander(const AISnapshot& snapshot,
+                            const std::vector<AIBase>& bases) -> const AIBase* {
+  const auto commander =
+      std::find_if(snapshot.friendly_units.begin(),
+                   snapshot.friendly_units.end(),
+                   [](const EntitySnapshot& entity) { return entity.is_commander; });
+  if (commander == snapshot.friendly_units.end()) {
+    return nullptr;
+  }
+
+  const AIBase* held = nullptr;
+  float nearest_sq =
+      AIBaseManager::k_base_defend_radius * AIBaseManager::k_base_defend_radius;
+  for (const auto& base : bases) {
+    const float distance_sq = distance_squared(
+        base.center_x, 0.0F, base.center_z, commander->pos_x, 0.0F, commander->pos_z);
+    if (base.barracks_count > 0 && distance_sq <= nearest_sq) {
+      nearest_sq = distance_sq;
+      held = &base;
+    }
+  }
+  return held;
+}
+
+// Home is the camp the commander holds. Weight decides only between camps he is not in,
+// so no commander leaves his own walls to walk to a larger camp.
+auto choose_main_base(const AISnapshot& snapshot, const AIContext& ctx) -> int {
+  const AIBase* held = camp_held_by_commander(snapshot, ctx.bases);
+  const AIBase* incumbent = AIBaseManager::main_base(ctx);
+  const AIBase* main =
+      incumbent != nullptr && incumbent->barracks_count > 0 ? incumbent : held;
+  if (main != nullptr && main == held) {
+    return main->id;
+  }
+
+  const auto heaviest = std::max_element(
+      ctx.bases.begin(), ctx.bases.end(), [](const AIBase& a, const AIBase& b) {
+        return base_score(a) < base_score(b);
+      });
+  const bool outweighed =
+      main == nullptr ||
+      base_score(*heaviest) >=
+          base_score(*main) + AIBaseManager::k_migration_score_margin;
+  return outweighed ? heaviest->id : main->id;
+}
+
 void assign_roles(const AISnapshot& snapshot, AIContext& ctx) {
   if (ctx.bases.empty()) {
     ctx.main_base_id = 0;
@@ -212,35 +258,8 @@ void assign_roles(const AISnapshot& snapshot, AIContext& ctx) {
     return;
   }
 
-  AIBase* incumbent = nullptr;
-  AIBase* challenger = nullptr;
-  int challenger_score = -1;
-
-  for (auto& base : ctx.bases) {
-    if (base.id == ctx.main_base_id) {
-      incumbent = &base;
-    }
-    const int score = base_score(base);
-    if (score > challenger_score) {
-      challenger_score = score;
-      challenger = &base;
-    }
-  }
-
-  AIBase* main = incumbent;
-  if (main == nullptr || main->barracks_count == 0) {
-    main = challenger;
-  } else if (challenger != nullptr && challenger != main &&
-             challenger_score >=
-                 base_score(*main) + AIBaseManager::k_migration_score_margin) {
-    main = challenger;
-  }
-
-  if (main == nullptr) {
-    main = &ctx.bases.front();
-  }
-
-  ctx.main_base_id = main->id;
+  ctx.main_base_id = choose_main_base(snapshot, ctx);
+  const AIBase* main = AIBaseManager::main_base(ctx);
 
   AIBase* forward = nullptr;
   float forward_distance_sq = std::numeric_limits<float>::infinity();
@@ -471,6 +490,11 @@ auto AIBaseManager::find_base(const AIContext& ctx, int base_id) -> const AIBase
 
 auto AIBaseManager::main_base(const AIContext& ctx) -> const AIBase* {
   return find_base(ctx, ctx.main_base_id);
+}
+
+auto AIBaseManager::defend_radius(const AIContext& ctx) -> float {
+  return k_base_defend_radius +
+         10.0F * std::min(2.0F, ctx.strategy_config.defense_modifier);
 }
 
 auto AIBaseManager::base_for_position(const AIContext& ctx,

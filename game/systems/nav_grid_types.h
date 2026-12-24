@@ -4,6 +4,9 @@
 #include <cmath>
 #include <cstdint>
 
+#include "util/planar_math.h"
+#include "util/turned_box.h"
+
 namespace Game::Systems {
 
 inline constexpr float k_person_body_radius = 0.34F;
@@ -15,6 +18,8 @@ struct GateBlocker {
   float max_z{0.0F};
   int owner_id{0};
   std::uint64_t entity_id{0};
+  // Its grates as they hang now, in world heights.
+  Mass grates{};
 
   [[nodiscard]] auto contains(float world_x, float world_z) const -> bool {
     return world_x >= min_x && world_x <= max_x && world_z >= min_z && world_z <= max_z;
@@ -57,6 +62,13 @@ struct CellRange {
   [[nodiscard]] auto covers(const Point& cell) const -> bool {
     return min_x <= cell.x && cell.x <= max_x && min_z <= cell.y && cell.y <= max_z;
   }
+  // The cells both ranges have; none if min is above max.
+  [[nodiscard]] auto within(const CellRange& other) const -> CellRange {
+    return {.min_x = std::max(min_x, other.min_x),
+            .max_x = std::min(max_x, other.max_x),
+            .min_z = std::max(min_z, other.min_z),
+            .max_z = std::min(max_z, other.max_z)};
+  }
 };
 
 struct WorldRect {
@@ -64,6 +76,12 @@ struct WorldRect {
   float max_x{0.0F};
   float min_z{0.0F};
   float max_z{0.0F};
+
+  [[nodiscard]] auto middle() const -> PlanarPoint {
+    return {.x = (min_x + max_x) * 0.5F, .z = (min_z + max_z) * 0.5F};
+  }
+  [[nodiscard]] auto half_x() const -> float { return (max_x - min_x) * 0.5F; }
+  [[nodiscard]] auto half_z() const -> float { return (max_z - min_z) * 0.5F; }
 };
 
 [[nodiscard]] inline auto body_cell_range(float center_u,

@@ -268,6 +268,32 @@ TEST(RoadNetworkGeometryTest, LiftsApproachOntoTheBridgeDeck) {
   EXPECT_NEAR(lowest_far_from_deck, Game::Map::k_road_surface_y_offset, 0.05F);
 }
 
+TEST(RoadNetworkGeometryTest, ARoadMeetsTheWholeEdgeOfTheDeckFromAnySide) {
+  auto height_map = flat_height_map(61, 0.0F);
+  Game::Map::Bridge bridge;
+  bridge.start = QVector3D(4.0F, 0.0F, 0.0F);
+  bridge.end = QVector3D(-4.0F, 0.0F, 0.0F);
+  bridge.width = 10.0F;
+  const std::vector<Game::Map::Bridge> bridges{bridge};
+  RoadNetworkSettings settings;
+  settings.height_map = &height_map;
+  settings.tile_size = 1.0F;
+  settings.bridges = &bridges;
+  const float edge_x =
+      bridge.start.x() + Game::Map::bridge_abutment_reach(bridge.width);
+
+  for (const float sideways : {0.0F, 10.0F, -20.0F, 30.0F}) {
+    const auto surfaces = Render::Ground::build_road_network_surfaces(
+        {segment(bridge.start, QVector3D(16.0F, 0.0F, sideways), 4.0F)}, settings);
+    for (float along = -4.5F; along <= 4.5F; along += 0.75F) {
+      EXPECT_GE(coverage_at(surfaces, edge_x + 0.1F, along), 1)
+          << "coming in " << sideways
+          << " m to the side it left grass before the deck, " << along
+          << " m from its middle";
+    }
+  }
+}
+
 TEST(RoadNetworkGeometryTest, LongTracksBendWithinTheTravelLaneAndMeetTheirEnds) {
   auto height_map = flat_height_map(161, 0.0F);
   RoadNetworkSettings settings;

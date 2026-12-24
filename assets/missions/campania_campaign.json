@@ -14,7 +14,7 @@
     "starting_units": [],
     "starting_buildings": [],
     "starting_resources": {
-      "gold": 1800,
+      "gold": 900,
       "food": 1500,
       "wood": 900,
       "stone": 700,
@@ -39,7 +39,7 @@
       "starting_buildings": [],
       "waves": [
         {
-          "timing": 180.0,
+          "timing": 120.0,
           "clear_reward": {
             "wood": 100,
             "stone": 80
@@ -47,15 +47,15 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 8
+              "count": 3
             },
             {
               "type": "swordsman",
-              "count": 6
+              "count": 2
             },
             {
               "type": "archer",
-              "count": 4
+              "count": 2
             }
           ],
           "entry_point": {
@@ -71,19 +71,19 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 10
+              "count": 4
             },
             {
               "type": "swordsman",
-              "count": 8
+              "count": 3
             },
             {
               "type": "archer",
-              "count": 5
+              "count": 2
             },
             {
               "type": "horse_swordsman",
-              "count": 3
+              "count": 1
             }
           ],
           "entry_point": {
@@ -93,7 +93,6 @@
           "phase": 2,
           "warning_seconds": 20.0,
           "trigger": "after_previous_cleared",
-          "grace_seconds": 45.0,
           "label": "Fabius's Volturnus legion",
           "clear_reward": {
             "gold": 200,
@@ -106,29 +105,25 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 12
+              "count": 4
             },
             {
               "type": "swordsman",
-              "count": 10
+              "count": 4
             },
             {
               "type": "archer",
-              "count": 6
+              "count": 2
             },
             {
-              "type": "catapult",
+              "type": "ballista",
               "count": 1
             },
             {
               "type": "swordsman",
-              "count": 4,
+              "count": 2,
               "elite": true,
               "title": "Consular guard"
-            },
-            {
-              "type": "ram",
-              "count": 1
             }
           ],
           "entry_point": {
@@ -138,7 +133,6 @@
           "phase": 3,
           "warning_seconds": 20.0,
           "trigger": "after_previous_cleared",
-          "grace_seconds": 45.0,
           "label": "Fabius's Volturnus legion",
           "clear_reward": {
             "gold": 350,
@@ -156,8 +150,7 @@
             }
           ]
         }
-      ],
-      "wave_escalation": 0.12
+      ]
     },
     {
       "id": "southern_allied_legion",
@@ -176,19 +169,19 @@
       "starting_buildings": [],
       "waves": [
         {
-          "timing": 180.0,
+          "timing": 120.0,
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 5
+              "count": 2
             },
             {
               "type": "spearman",
-              "count": 6
+              "count": 3
             },
             {
               "type": "archer",
-              "count": 4
+              "count": 1
             }
           ],
           "entry_point": {
@@ -204,19 +197,19 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 8
+              "count": 3
             },
             {
               "type": "swordsman",
-              "count": 7
+              "count": 2
             },
             {
               "type": "horse_swordsman",
-              "count": 4
+              "count": 2
             },
             {
               "type": "archer",
-              "count": 4
+              "count": 1
             }
           ],
           "entry_point": {
@@ -226,7 +219,6 @@
           "phase": 2,
           "warning_seconds": 20.0,
           "trigger": "after_previous_cleared",
-          "grace_seconds": 45.0,
           "label": "The allied wing"
         },
         {
@@ -234,18 +226,18 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 11
+              "count": 4
             },
             {
               "type": "swordsman",
-              "count": 9
+              "count": 3
             },
             {
               "type": "horse_swordsman",
-              "count": 5
+              "count": 2
             },
             {
-              "type": "catapult",
+              "type": "ballista",
               "count": 1
             }
           ],
@@ -256,11 +248,9 @@
           "phase": 3,
           "warning_seconds": 20.0,
           "trigger": "after_previous_cleared",
-          "grace_seconds": 45.0,
           "label": "The allied wing"
         }
-      ],
-      "wave_escalation": 0.12
+      ]
     },
     {
       "id": "eastern_siege_column",
@@ -279,20 +269,20 @@
       "starting_buildings": [],
       "waves": [
         {
-          "timing": 180.0,
+          "timing": 120.0,
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 4
+              "count": 2
             },
             {
               "type": "archer",
-              "count": 3
+              "count": 2
             }
           ],
           "entry_point": {
-            "x": 600,
-            "z": 300
+            "x": 505,
+            "z": 285
           },
           "phase": 1,
           "warning_seconds": 20.0,
@@ -303,15 +293,15 @@
           "composition": [
             {
               "type": "swordsman",
-              "count": 7
+              "count": 3
             },
             {
               "type": "spearman",
-              "count": 6
+              "count": 2
             },
             {
               "type": "archer",
-              "count": 3
+              "count": 1
             },
             {
               "type": "ram",
@@ -319,13 +309,12 @@
             }
           ],
           "entry_point": {
-            "x": 600,
-            "z": 300
+            "x": 505,
+            "z": 285
           },
           "phase": 2,
           "warning_seconds": 20.0,
           "trigger": "after_previous_cleared",
-          "grace_seconds": 45.0,
           "label": "The siege column"
         },
         {
@@ -333,15 +322,15 @@
           "composition": [
             {
               "type": "swordsman",
-              "count": 9
+              "count": 3
             },
             {
               "type": "spearman",
-              "count": 8
+              "count": 3
             },
             {
               "type": "horse_swordsman",
-              "count": 4
+              "count": 2
             },
             {
               "type": "ram",
@@ -353,24 +342,22 @@
             }
           ],
           "entry_point": {
-            "x": 600,
-            "z": 300
+            "x": 505,
+            "z": 285
           },
           "phase": 3,
           "warning_seconds": 20.0,
           "trigger": "after_previous_cleared",
-          "grace_seconds": 45.0,
           "label": "The siege column"
         }
-      ],
-      "wave_escalation": 0.12
+      ]
     }
   ],
   "victory_conditions": [
     {
       "type": "survive_waves",
       "wave_count": 3,
-      "description": "Break all three Roman assault phases. The quarter holds when the last consular column is dead in the streets."
+      "description": "Break all three Roman assaults. The quarter holds when the last consular column is dead in the streets."
     },
     {
       "type": "eliminate_commanders",
@@ -420,7 +407,7 @@
       "id": "break_assaults",
       "type": "survive_waves",
       "wave_count": 3,
-      "title": "Break the three assault phases",
+      "title": "Break the three assaults",
       "description": "Hold the Punic quarter through every consular column.",
       "hint": "The quarter holds when the last column is dead in the streets. Rams batter walls and gates, not men: kill them before they reach the stones."
     },

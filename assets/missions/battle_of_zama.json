@@ -70,7 +70,27 @@
       "starting_units": [],
       "starting_buildings": [],
       "waves": [
-{"timing": 35.0, "clear_reward": {"gold": 130}, "composition": [{"type": "velites", "count": 3}, {"type": "horse_archer", "count": 1}], "entry_point": {"x": 340.0, "z": 376.0}, "label": "Hastati skirmishers"},
+        {
+          "timing": 35.0,
+          "clear_reward": {
+            "gold": 130
+          },
+          "composition": [
+            {
+              "type": "velites",
+              "count": 3
+            },
+            {
+              "type": "horse_archer",
+              "count": 1
+            }
+          ],
+          "entry_point": {
+            "x": 340.0,
+            "z": 376.0
+          },
+          "label": "Hastati skirmishers"
+        },
         {
           "timing": 220.0,
           "clear_reward": {
@@ -80,11 +100,11 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 10
+              "count": 5
             },
             {
               "type": "swordsman",
-              "count": 8
+              "count": 4
             },
             {
               "type": "archer",
@@ -102,11 +122,11 @@
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 5
+              "count": 4
             },
             {
               "type": "spearman",
-              "count": 6
+              "count": 3
             }
           ],
           "entry_point": {
@@ -141,11 +161,11 @@
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 6
+              "count": 3
             },
             {
               "type": "horse_archer",
-              "count": 3
+              "count": 2
             },
             {
               "type": "horse_spearman",
@@ -163,15 +183,15 @@
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 8
+              "count": 4
             },
             {
               "type": "archer",
-              "count": 4
+              "count": 2
             },
             {
               "type": "spearman",
-              "count": 4
+              "count": 2
             }
           ],
           "entry_point": {
@@ -203,24 +223,24 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 8
-            },
-            {
-              "type": "swordsman",
-              "count": 6
-            },
-            {
-              "type": "archer",
               "count": 4
             },
             {
-              "type": "catapult",
+              "type": "swordsman",
+              "count": 3
+            },
+            {
+              "type": "archer",
+              "count": 2
+            },
+            {
+              "type": "ballista",
               "count": 1
             }
           ],
           "entry_point": {
-            "x": 548,
-            "z": 596
+            "x": 440,
+            "z": 545
           },
           "label": "The rear guard"
         }
@@ -247,11 +267,11 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 6
+              "count": 3
             },
             {
               "type": "archer",
-              "count": 4
+              "count": 2
             }
           ],
           "entry_point": {
@@ -265,11 +285,11 @@
           "composition": [
             {
               "type": "swordsman",
-              "count": 7
+              "count": 3
             },
             {
               "type": "horse_swordsman",
-              "count": 4
+              "count": 2
             }
           ],
           "entry_point": {
@@ -289,7 +309,7 @@
         "barracks"
       ],
       "min_count": 4,
-      "description": "Seize all four Roman camps \u2014 the consular line, Masinissa's Numidians, the rear guard, and the northern camp \u2014 before the cavalry closes your rear."
+      "description": "Seize all four Roman camps — the consular line, Masinissa's Numidians, the rear guard, and the northern camp — before the cavalry closes your rear."
     },
     {
       "type": "survive_undead_wave",
@@ -306,7 +326,7 @@
     {
       "type": "lose_structure",
       "structure_type": "barracks",
-      "description": "Your command falls \u2014 and the wings fold inward."
+      "description": "Lose the camp and the road to Carthage lies open."
     },
     {
       "type": "lose_all_units",
@@ -325,22 +345,35 @@
     {
       "type": "survive_waves",
       "wave_count": 4,
-      "description": "Break four Roman and Numidian assault phases on the plain."
+      "description": "Break four Roman and Numidian waves on the plain."
     },
     {
       "type": "clear_undead_zone",
       "zone_id": "zama_desert_shrine",
-      "description": "Clear the desert shrine north-west of your camp; its hoard pays for the push east."
+      "description": "Clear the desert shrine north-west of your camp. It raises another company every three minutes and sends them at you once they are many. Its hoard pays for the push east."
     }
   ],
   "stages": [
+    {
+      "id": "lay_the_dead_to_rest",
+      "type": "survive_undead_wave",
+      "zone_id": "sepulcher_vanguard",
+      "wave_count": 2,
+      "title": "Lay the dead to rest",
+      "description": "Iron bells answer beneath the south-western crossing. Break both risings of the dead before you march east.",
+      "hint": "Hold the ruins once the last of them is down. Purified ground pays out its hoard and raises no more dead.",
+      "target": {
+        "x": 119,
+        "z": 609
+      },
+      "target_radius": 33.0
+    },
     {
       "id": "take_north_camp",
       "type": "capture_structures",
       "structure_types": [
         "barracks"
       ],
-      "required_count": 1,
       "title": "Take the northern camp",
       "description": "Turn the nearest Roman camp before the cavalry returns.",
       "hint": "It is the closest of the four camps to your line.",
@@ -356,7 +389,6 @@
       "structure_types": [
         "barracks"
       ],
-      "required_count": 2,
       "title": "Take the rearguard camp",
       "description": "Seize the camp guarding Scipio's rear.",
       "hint": "It lies south-east across the wadi; its column marches late, so strike before it does.",
@@ -372,7 +404,6 @@
       "structure_types": [
         "barracks"
       ],
-      "required_count": 3,
       "title": "Take Scipio's town",
       "description": "Break the consular line at its centre.",
       "hint": "The centre is the strongest camp; bring the elephants up first, and expect the velites in the lanes to turn them.",
@@ -388,7 +419,6 @@
       "structure_types": [
         "barracks"
       ],
-      "required_count": 4,
       "title": "Take the Numidian camp",
       "description": "Seize Masinissa's camp to finish the four. He rides for Rome now, with Syphax's kingdom as his price.",
       "hint": "The last camp lies to the north-east, beyond the consular line.",
@@ -403,19 +433,19 @@
       "type": "eliminate_commanders",
       "title": "Kill the Roman commanders",
       "description": "End the war with the men who lead it.",
-      "hint": "Both risings of the dead at the south-western ruins must also fall before the war ends."
+      "hint": "You need not hunt down the last company: a nation leaves the field with its commander."
     }
   ],
   "events": [
     {
       "trigger": {
         "type": "timer",
-        "time": 380
+        "time": 25.0
       },
       "actions": [
         {
           "type": "show_message",
-          "text": "Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together."
+          "text": "Ligurians and Gauls still take Carthage's silver. Hire them at the mercenary camp behind headquarters, before Masinissa's riders cut the roads."
         }
       ]
     },
@@ -428,54 +458,6 @@
         {
           "type": "show_message",
           "text": "Scipio has drawn his maniples up one behind another, not chequered: straight lanes run through the line, and velites wait in them for the elephants. Keep your centre steady and do not let the elephants be isolated."
-        }
-      ]
-    },
-    {
-      "trigger": {
-        "type": "timer",
-        "time": 105.0
-      },
-      "actions": [
-        {
-          "type": "show_message",
-          "text": "Iron bells answer beneath the south-western crossing. The Sepulcher is advancing on Carthage as well as Rome."
-        }
-      ]
-    },
-    {
-      "trigger": {
-        "type": "timer",
-        "time": 170.0
-      },
-      "actions": [
-        {
-          "type": "show_message",
-          "text": "Masinissa's Numidian horse is entering from the north-eastern road."
-        }
-      ]
-    },
-    {
-      "trigger": {
-        "type": "timer",
-        "time": 410.0
-      },
-      "actions": [
-        {
-          "type": "show_message",
-          "text": "Laelius and Masinissa are coming back from the cavalry fight. Collapse one flank before the rear guard arrives."
-        }
-      ]
-    },
-    {
-      "trigger": {
-        "type": "timer",
-        "time": 510.0
-      },
-      "actions": [
-        {
-          "type": "show_message",
-          "text": "Rear guard deployment detected across the southern wadi. This is the final phase."
         }
       ]
     }

@@ -27,10 +27,6 @@ namespace Game::Session {
 class SessionContext;
 }
 
-namespace Game::Map {
-class MapCatalog;
-}
-
 namespace Game::Systems {
 class PickingService;
 class SaveLoadService;
@@ -78,7 +74,6 @@ struct ClientContext {
   CursorManager* cursor = nullptr;
 
   CampaignManager* campaign = nullptr;
-  Game::Map::MapCatalog* map_catalog = nullptr;
   Game::Systems::SaveLoadService* saves = nullptr;
 
   const ViewportState* viewport = nullptr;

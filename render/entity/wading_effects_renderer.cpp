@@ -8,6 +8,7 @@
 #include <optional>
 #include <span>
 
+#include "game/core/commander_ride.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/map/render_visibility_rules.h"
@@ -50,16 +51,22 @@ struct BodySize {
   float wake_step;
 };
 
+// What stands in the water: the man, the horse under him, or neither for one who sits
+// high on an elephant, which stirs the water itself.
 auto body_size_for(Engine::Core::World& world,
                    Engine::Core::EntityID id,
-                   const Engine::Core::UnitComponent* unit) -> BodySize {
+                   const Engine::Core::UnitComponent& unit) -> std::optional<BodySize> {
+  auto const mount = Engine::Core::mount_under(world.registry(), id);
+  if (mount && mount->kind == Engine::Core::MountKind::Elephant) {
+    return std::nullopt;
+  }
   if (world.has<Engine::Core::ElephantComponent>(id)) {
-    return {0.95F, 0.9F};
+    return BodySize{0.95F, 0.9F};
   }
-  if (unit != nullptr && Game::Units::is_cavalry(unit->spawn_type)) {
-    return {0.42F, 0.55F};
+  if (mount || Game::Units::is_cavalry(unit.spawn_type)) {
+    return BodySize{0.42F, 0.55F};
   }
-  return {0.21F, 0.30F};
+  return BodySize{0.21F, 0.30F};
 }
 
 } // namespace
@@ -106,7 +113,11 @@ void render_wading_effects(FrameSubmitter* renderer,
       continue;
     }
 
-    BodySize const body = body_size_for(*world, id, unit);
+    auto const size = body_size_for(*world, id, *unit);
+    if (!size) {
+      continue;
+    }
+    BodySize const body = *size;
 
     std::span<const Engine::Core::FormationSoldierPresentation> soldiers;
     if (auto const* formation =

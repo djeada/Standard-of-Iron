@@ -38,10 +38,6 @@ public:
   [[nodiscard]] static auto
   passage_blocker_bounds(float center_x, float center_z, float rotation_y) -> WorldRect;
 
-  static void sync_gate_footprint(Engine::Core::World& world,
-                                  Engine::Core::EntityID entity_id,
-                                  float rotation_y);
-
   [[nodiscard]] static auto is_gate(const Engine::Core::Entity& entity) -> bool;
 
   [[nodiscard]] static auto serves_owner(const Engine::Core::World& world,
@@ -64,6 +60,12 @@ public:
 
   [[nodiscard]] static auto blocks_line(const QVector3D& from,
                                         const QVector3D& to) -> bool;
+
+  // The gate this side would leave by to meet somebody outside, the outermost one if it
+  // is shut in behind several. Zero when it has none on the way.
+  [[nodiscard]] static auto gate_between(const QVector3D& outside,
+                                         const QVector3D& inside,
+                                         int side) -> Engine::Core::EntityID;
 
   static auto set_manual_mode(Engine::Core::Entity& gate, ManualMode mode) -> bool;
   static auto cycle_manual_mode(Engine::Core::Entity& gate) -> ManualMode;

@@ -3,6 +3,7 @@
 #include "game/core/entity.h"
 #include "render/creature/elephant/elephant_anatomy_bake.h"
 #include "render/creature/elephant/elephant_renderer_base.h"
+#include "render/creature/elephant/prepare.h"
 #include "render/creature/humanoid/animation/animation_inputs.h"
 #include "render/creature/pipeline/creature_prepared_state.h"
 #include "render/entity/registry.h"
@@ -27,34 +28,52 @@ private:
   }
 };
 
+auto war_elephant() -> const CarthageElephantRenderer& {
+  static CarthageElephantRenderer const elephant;
+  return elephant;
+}
+
+auto profile_of(Engine::Core::Entity& elephant) -> ElephantProfile& {
+  return Render::Creature::get_or_bake_elephant_anatomy(
+             &elephant,
+             elephant_anatomy_seed(elephant),
+             Nation::k_carthage_materials.cloth,
+             Nation::k_carthage_materials.metal)
+      .profile;
+}
+
+auto inputs_of(const DrawContext& ctx) -> AnimationInputs {
+  return Render::Creature::Pipeline::resolve_elephant_animation_state(ctx).inputs;
+}
+
 } // namespace
 
 auto elephant_anatomy_seed(const Engine::Core::Entity& entity) -> std::uint32_t {
   return Render::Creature::stable_entity_seed(entity.get_id());
 }
 
+auto howdah_floor(const DrawContext& ctx) -> QMatrix4x4 {
+  Render::Elephant::ElephantPreparation unused;
+  QMatrix4x4 howdah;
+  Render::Elephant::prepare_elephant_render(war_elephant(),
+                                            ctx,
+                                            inputs_of(ctx),
+                                            profile_of(*ctx.entity),
+                                            nullptr,
+                                            nullptr,
+                                            Render::Creature::CreatureLOD::Full,
+                                            unused,
+                                            &howdah);
+  return Render::Elephant::howdah_floor(howdah);
+}
+
 void register_elephant_renderer(EntityRendererRegistry& registry) {
   registry.register_renderer(
-      "troops/carthage/elephant", [](const DrawContext& p, ISubmitter& out) {
-        static CarthageElephantRenderer const static_renderer;
-
-        if (p.entity == nullptr) {
-          return;
+      "troops/carthage/elephant", [](const DrawContext& ctx, ISubmitter& out) {
+        if (ctx.entity != nullptr) {
+          war_elephant().render(
+              ctx, inputs_of(ctx), profile_of(*ctx.entity), nullptr, nullptr, out);
         }
-
-        auto const seed = elephant_anatomy_seed(*p.entity);
-
-        auto const& fabric_base = Nation::k_carthage_materials.cloth;
-        auto const& metal_base = Nation::k_carthage_materials.metal;
-
-        ElephantProfile& profile = Render::Creature::get_or_bake_elephant_anatomy(
-                                       p.entity, seed, fabric_base, metal_base)
-                                       .profile;
-
-        AnimationInputs const anim =
-            Render::Creature::Pipeline::resolve_elephant_animation_state(p).inputs;
-
-        static_renderer.render(p, anim, profile, nullptr, nullptr, out);
       });
 }
 

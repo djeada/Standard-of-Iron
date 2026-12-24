@@ -54,11 +54,9 @@ protected:
 
   // As the route follower does at the last waypoint.
   static void end_walk(Entity* troop) {
-    MovementRoute route;
     RouteProgress::settle_arrival(*troop,
                                   *troop->get_component<MovementComponent>(),
                                   *troop->get_component<MovementFactsComponent>(),
-                                  route,
                                   false);
   }
 

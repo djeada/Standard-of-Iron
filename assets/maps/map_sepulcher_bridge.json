@@ -94,7 +94,7 @@
   ],
   "lakes": [],
   "bridges": [
-    {"id": "sepulcher_bridge", "start": [48.0, 32.5], "end": [48.0, 47.5], "width": 7.0, "height": 1.6}
+    {"id": "sepulcher_bridge", "start": [48.0, 32.5], "end": [48.0, 47.5], "width": 8, "height": 1.6}
   ],
   "spawns": [
     {"id": "p1_commander", "type": "roman_field_commander", "x": 48.0, "z": 66.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"}
@@ -165,8 +165,8 @@
     {"type": "boulder", "x": 41.92, "z": 29.62, "scale": 0.85, "rotation": 5.764, "dressing": "grey_water_bridgehead"},
     {"type": "firecamp", "x": 39.72, "z": 26.68, "scale": 1.0, "rotation": 0.0, "dressing": "grey_water_bridgehead", "radius": 3.2, "intensity": 1.15, "persistent": true},
     {"type": "supply_cart", "x": 35.59, "z": 17.1, "scale": 1.0, "rotation": -1.696, "dressing": "grey_water_bridgehead"},
-    {"type": "boulder", "x": 54.04, "z": 52.69, "scale": 1.07, "rotation": 2.046, "dressing": "grey_water_bridgehead"},
-    {"type": "boulder", "x": 43.5, "z": 51.97, "scale": 1.18, "rotation": 1.253, "dressing": "grey_water_bridgehead"},
+    {"type": "boulder", "x": 52.3, "z": 49.7, "scale": 1.07, "rotation": 2.046, "dressing": "grey_water_bridgehead"},
+    {"type": "boulder", "x": 42.9, "z": 49.6, "scale": 1.18, "rotation": 1.253, "dressing": "grey_water_bridgehead"},
     {"type": "firecamp", "x": 54.82, "z": 56.22, "scale": 1.0, "rotation": 0.0, "dressing": "grey_water_bridgehead", "radius": 3.2, "intensity": 1.15, "persistent": true},
     {"type": "boulder", "x": 6.62, "z": 47.42, "scale": 0.97, "rotation": 1.555, "dressing": "grey_water_west_bank"},
     {"type": "plant", "x": 21.73, "z": 33.24, "scale": 1.29, "rotation": 4.492, "dressing": "grey_water_west_bank"},
@@ -175,7 +175,7 @@
     {"type": "plant", "x": 76.67, "z": 28.98, "scale": 1.04, "rotation": 5.726, "dressing": "grey_water_east_bank"},
     {"type": "plant", "x": 79.07, "z": 25.99, "scale": 0.97, "rotation": 2.182, "dressing": "grey_water_east_bank"},
     {"type": "dead_tree", "x": 83.97, "z": 50.88, "scale": 1.14, "rotation": 2.57, "dressing": "grey_water_east_bank"},
-    {"type": "firecamp", "x": 43.59, "z": 55.28, "scale": 1.0, "rotation": 0.0, "dressing": "bridge_gate_approach", "radius": 3.2, "intensity": 1.15, "persistent": true},
+    {"type": "firecamp", "x": 44.2, "z": 57.7, "scale": 1.0, "rotation": 0.0, "dressing": "bridge_gate_approach", "radius": 3.2, "intensity": 1.15, "persistent": true},
     {"type": "weapon_rack", "x": 54.3, "z": 48.0, "scale": 1.0, "rotation": -1.571, "dressing": "bridge_gate_approach"},
     {"type": "ruins", "x": 26.4, "z": 25.58, "scale": 1.16, "rotation": 0.829, "dressing": "west_barrows"},
     {"type": "ruins", "x": 16.47, "z": 31.73, "scale": 0.84, "rotation": 0.571, "dressing": "west_barrows"},

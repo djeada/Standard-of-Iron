@@ -5,21 +5,16 @@
 #include <limits>
 
 #include "game/core/nav_profile.h"
-#include "game/map/bridge_geometry.h"
-#include "game/map/scatter/world_prop_clearance_index.h"
-#include "game/map/terrain.h"
-#include "game/map/terrain_service.h"
 #include "game/util/planar_math.h"
 #include "gate_service.h"
 #include "led_ground.h"
 #include "nav_grid.h"
+#include "standing_room.h"
 #include "systems/building_collision_registry.h"
 
 namespace Game::Systems::Walkability {
 
 namespace {
-
-using CellValue = Pathfinding::CellValue;
 
 auto registry() -> const BuildingCollisionRegistry& {
   return Pathfinding::building_collisions();
@@ -50,54 +45,8 @@ auto padding_covers_cell(const Pathfinding& pathfinder,
   return covered;
 }
 
-auto building_body_penetration(float x, float z, float radius) -> float {
-  float deepest = 0.0F;
-  registry().for_each_solid_body_near(
-      x,
-      z,
-      std::max(radius, 0.0F),
-      [x, z, radius, &deepest](const BuildingBodyBox& body) {
-        deepest = std::max(deepest, body.overlap_depth(x, z, radius));
-      });
-  return std::max(0.0F, deepest);
-}
-
-auto bridge_parapet_penetration(const Pathfinding* pathfinder,
-                                float x,
-                                float z,
-                                float radius) -> float {
-  auto const* terrain = pathfinder != nullptr ? pathfinder->terrain_service() : nullptr;
-  if (terrain == nullptr || !terrain->is_initialized()) {
-    return 0.0F;
-  }
-  auto const* height_map = terrain->get_height_map();
-  if (height_map == nullptr) {
-    return 0.0F;
-  }
-  float deepest = 0.0F;
-  for (auto const& bridge : height_map->get_bridges()) {
-    auto const at = Game::Map::bridge_coordinates(bridge, x, z);
-    if (at.length > 0.0F) {
-      deepest = std::max(deepest,
-                         Game::Map::bridge_rail_penetration(
-                             Game::Map::bridge_profile_at(
-                                 bridge, height_map->get_tile_size(), at.along),
-                             at.across,
-                             radius));
-    }
-  }
-  return deepest;
-}
-
-auto prop_body_penetration(float x, float z, float radius) -> float {
-  auto const props = Game::Map::shared_world_prop_clearance_index();
-  return props != nullptr ? std::max(0.0F, props->walker_overlap_depth(x, z, radius))
-                          : 0.0F;
-}
-
-// A facade body (the commander) collides with what is drawn -- building
-// bodies, bridge parapets and every solid prop as its turned box -- at his
-// real radius, where everyone else stops at whole navigation cells.
+// A facade body (the commander) collides with what is drawn, at his real radius,
+// where everyone else stops at whole navigation cells.
 auto facade_penetration(const Pathfinding* pathfinder,
                         float x,
                         float z,
@@ -105,9 +54,8 @@ auto facade_penetration(const Pathfinding* pathfinder,
   if (profile.feet.has_value()) {
     return LedGround::contact(x, z, profile.radius, *profile.feet).depth;
   }
-  return std::max({building_body_penetration(x, z, profile.radius),
-                   bridge_parapet_penetration(pathfinder, x, z, profile.radius),
-                   prop_body_penetration(x, z, profile.radius)});
+  auto const* terrain = pathfinder != nullptr ? pathfinder->terrain_service() : nullptr;
+  return StandingRoom(terrain).depth(x, z, profile.radius);
 }
 
 auto cell_is_open(const Pathfinding& pathfinder,
@@ -126,17 +74,13 @@ auto cell_is_open(const Pathfinding& pathfinder,
     return profile.feet.has_value() && grid_x >= 0 && grid_z >= 0 &&
            grid_x < pathfinder.grid_width() && grid_z < pathfinder.grid_height();
   }
-  // Prop and building-padding cells are open to a facade body: the drawn
-  // shapes in facade_penetration stop him instead.
-  auto const value = pathfinder.cell_value(grid_x, grid_z);
-  if (value == CellValue::Forest) {
+  if (pathfinder.is_forest(grid_x, grid_z)) {
     return profile.feet.has_value();
   }
-  if (value == CellValue::Tree || value == CellValue::Boulder ||
-      value == CellValue::IronOre || pathfinder.is_world_prop_cell(grid_x, grid_z)) {
-    return true;
-  }
-  return padding_covers_cell(pathfinder, grid_x, grid_z);
+  // Occupied and building-padding cells are open to a facade body: the drawn
+  // shapes in facade_penetration stop him instead.
+  return pathfinder.is_occupied(grid_x, grid_z) ||
+         padding_covers_cell(pathfinder, grid_x, grid_z);
 }
 
 template <typename Report>
@@ -191,8 +135,7 @@ auto can_stand_on(Pathfinding* pathfinder,
                   const BodyProfile& profile) -> bool {
   Engine::Core::NavScope const scope(Engine::Core::NavCounter::StandabilityTests);
   if (pathfinder == nullptr) {
-
-    return building_body_penetration(position.x(), position.z(), profile.radius) <=
+    return StandingRoom(nullptr).depth(position.x(), position.z(), profile.radius) <=
            0.0F;
   }
 

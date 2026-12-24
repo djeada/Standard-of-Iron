@@ -8,6 +8,7 @@
 #include "game/commander/commander_locomotion.h"
 #include "game/commander/commander_lunge.h"
 #include "game/commander/commander_motor.h"
+#include "game/commander/commander_riding.h"
 #include "game/commander/commander_strike.h"
 #include "game/commander/commander_targeting.h"
 #include "game/core/commander_climb.h"
@@ -75,6 +76,8 @@ public:
                              Engine::Core::EntityID commander_id,
                              int owner,
                              int direction);
+  // One key for it: he goes and gets on the animal he stands by, and off it again.
+  void ride(Engine::Core::World& world, Engine::Core::EntityID commander_id, int owner);
   void note_refusal(const char* action);
   [[nodiscard]] auto last_refusal() const -> const CommanderRefusal& {
     return m_abilities.last_refusal();
@@ -90,6 +93,7 @@ private:
     bool drawing_bow{false};
 
     float stagger_remaining{0.0F};
+    bool knocked_down{false};
     float look_delta_x{0.0F};
 
     [[nodiscard]] auto staggered() const -> bool { return stagger_remaining > 0.0F; }
@@ -103,6 +107,8 @@ private:
     MotorReport report;
     QVector3D previous_position;
     bool jump_active{false};
+    // In a saddle: the way the horse under him faces.
+    std::optional<float> saddle_yaw;
     int forward_axis{0};
     int right_axis{0};
   };
@@ -162,11 +168,59 @@ private:
                      const QVector3D& steering,
                      MotionOutcome& motion,
                      float dt);
-  // Returns how hard he came down, or nothing while he did not land.
-  static auto settle_feet(Engine::Core::World& world,
-                          const CommanderHandles& body,
+  [[nodiscard]] static auto go_and_get_on(Engine::Core::World& world,
+                                          const CommanderHandles& body) -> bool;
+  [[nodiscard]] auto get_off(Engine::Core::World& world,
+                             const CommanderHandles& body,
+                             Riding::Ride& ride) -> bool;
+  void leap_off(Engine::Core::World& world,
+                const CommanderHandles& body,
+                const Riding::Mount& mount,
+                float flank);
+  void thrown(Engine::Core::World& world, const CommanderHandles& body);
+  // Everything between setting out for an animal and standing beside it again. True
+  // while that is all there is to his motion.
+  [[nodiscard]] auto advance_ride(Engine::Core::World& world,
+                                  const CommanderHandles& body,
+                                  const TickFacts& facts,
+                                  MoveBasis& basis,
+                                  MotionOutcome& motion,
+                                  float dt) -> bool;
+  [[nodiscard]] auto walk_up(const CommanderHandles& body,
+                             const Riding::Mount& mount,
+                             Riding::Ride& ride,
+                             const TickFacts& facts,
+                             MoveBasis& basis,
+                             float dt) -> bool;
+  [[nodiscard]] auto swing(const CommanderHandles& body,
+                           const Riding::Mount& mount,
+                           Riding::Ride& ride,
+                           MotionOutcome& motion,
+                           float dt) -> bool;
+  [[nodiscard]] auto clear_way(const CommanderHandles& body,
+                               const QVector3D& way,
+                               float heading,
+                               float look) const -> QVector3D;
+  [[nodiscard]] auto take_the_reins(Engine::Core::World& world,
+                                    const CommanderHandles& body,
+                                    const Riding::Mount& mount,
+                                    const Riding::Gait& gait,
+                                    const QVector3D& wish,
+                                    float dt) const -> Riding::Gait;
+  void
+  spur(const CommanderHandles& body, const Riding::Mount& mount, Riding::Gait& gait);
+  void ride_on(Engine::Core::World& world,
+               const CommanderHandles& body,
+               const Riding::Mount& mount,
+               const QVector3D& wish,
+               MotionOutcome& motion,
+               float dt);
+  // `lift` is how high whatever he rides carries him over its own feet. Returns how
+  // hard he came down, or nothing while he did not land.
+  static auto settle_feet(const CommanderHandles& body,
                           const QVector3D& from,
                           float ground_before,
+                          float lift,
                           float dt) -> float;
   void start_dodge_stage(const CommanderHandles& body,
                          const TickFacts& facts,

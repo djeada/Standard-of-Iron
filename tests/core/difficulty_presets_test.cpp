@@ -515,17 +515,16 @@ TEST_F(DifficultyPresetsTest, NoPresetWritesToTheGlobalGameConfig) {
   }
 }
 
-TEST_F(DifficultyPresetsTest, AnAuthoredVeryHardOpponentIsUntouchedAtNormal) {
+TEST_F(DifficultyPresetsTest, AnAuthoredWaveMarchesAtNormalAndIsScaledOnce) {
   QTemporaryDir directory;
   ASSERT_TRUE(directory.isValid());
-
-  const auto write_mission = [&directory](const char* name, const char* authored) {
-    const QString path = directory.filePath(QLatin1String(name));
+  const QString path = directory.filePath(QStringLiteral("authored_wave.json"));
+  {
     QFile file(path);
-    EXPECT_TRUE(file.open(QIODevice::WriteOnly));
-    file.write(QStringLiteral(R"({
-      "id": "authored_dial",
-      "title": "Authored Dial",
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.write(R"({
+      "id": "authored_wave",
+      "title": "Authored Wave",
       "map_path": ":/assets/maps/map_tutorial.json",
       "player_setup": {"nation": "carthage", "starting_resources": {"gold": 300}},
       "ai_setups": [
@@ -533,14 +532,10 @@ TEST_F(DifficultyPresetsTest, AnAuthoredVeryHardOpponentIsUntouchedAtNormal) {
           "id": "roman_column",
           "nation": "roman_republic",
           "team_id": 2,
-          "difficulty": "%1",
-          "starting_units": [
-            {"type": "spearman", "count": 4, "position": {"x": 40, "z": 30}}
-          ],
+          "difficulty": "very_hard",
           "waves": [
             {
               "timing": 60,
-              "strength": 1.0,
               "composition": [
                 {"type": "spearman", "count": 5},
                 {"type": "archer", "count": 3}
@@ -549,45 +544,23 @@ TEST_F(DifficultyPresetsTest, AnAuthoredVeryHardOpponentIsUntouchedAtNormal) {
           ]
         }
       ]
-    })")
-                   .arg(QLatin1String(authored))
-                   .toUtf8());
-    return path;
-  };
+    })");
+  }
 
-  const QString authored_normal = write_mission("normal_dial.json", "normal");
-  const QString authored_very_hard = write_mission("very_hard_dial.json", "very_hard");
-
-  const auto run = [](const char* preset, const QString& path) {
+  const auto wave_roles = [&path](const char* preset) {
     reset_globals();
     MissionRun mission{QString::fromLatin1(preset), path};
     QString error;
     EXPECT_TRUE(mission.run(&error)) << preset << ": " << error.toStdString();
-    MatchReadout readout = mission.readout();
+    auto roles = mission.readout().wave_roles;
     reset_globals();
-    return readout;
+    return roles;
   };
 
-  const MatchReadout authored_hard_at_normal = run("normal", authored_very_hard);
-  const MatchReadout authored_hard_at_normal_again = run("normal", authored_very_hard);
-  EXPECT_EQ(authored_hard_at_normal.wave_roles,
-            authored_hard_at_normal_again.wave_roles)
-      << "the authored baseline is not even stable against itself";
-
-  const MatchReadout authored_plain_at_normal = run("normal", authored_normal);
-  EXPECT_GT(authored_hard_at_normal.wave_units, authored_plain_at_normal.wave_units)
-      << "the authored ai_setups[].difficulty stopped doing anything";
-
-  const MatchReadout authored_hard_at_brutal = run("very_hard", authored_very_hard);
-  for (const auto& [role, baseline] : authored_hard_at_normal.wave_roles) {
-    EXPECT_EQ(
-        authored_hard_at_brutal.wave_roles.at(role),
-        Game::Mission::scale_wave_composition(
-            {{.type = role, .count = baseline, .elite = false, .title = {}}}, 2.0F)
-            .front()
-            .count)
-        << "role " << role.toStdString() << " was not scaled exactly once";
-  }
+  EXPECT_EQ(wave_roles("normal"),
+            (std::map<QString, int>{{"archer", 3}, {"spearman", 5}}));
+  EXPECT_EQ(wave_roles("very_hard"),
+            (std::map<QString, int>{{"archer", 6}, {"spearman", 10}}));
 }
 
 TEST_F(DifficultyPresetsTest, AnAlliedAiIsLeftExactlyAsTheMissionAuthoredIt) {

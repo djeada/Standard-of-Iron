@@ -4,6 +4,8 @@
 #include <optional>
 #include <string_view>
 
+#include "../core/wall_walk_geometry.h"
+
 namespace Game::Units {
 
 struct BuildingBodyExtent {
@@ -14,6 +16,9 @@ struct BuildingBodyExtent {
   float offset_z;
 };
 
+// The gate is drawn half as large again as it is authored.
+inline constexpr float k_wall_gate_scale = 1.5F;
+
 inline constexpr std::array<BuildingBodyExtent, 9> k_building_body_extents{{
     {"barracks", 3.85F, 3.80F, 0.0F, -0.02F},
     {"home", 2.36F, 2.42F, 0.0F, 0.03F},
@@ -21,11 +26,27 @@ inline constexpr std::array<BuildingBodyExtent, 9> k_building_body_extents{{
     {"temple", 6.32F, 4.66F, -0.38F, 0.0F},
     {"farm", 1.98F, 2.04F, 0.0F, 0.03F},
     {"defense_tower", 2.60F, 2.60F, 0.0F, 0.0F},
-    {"wall_segment", 2.02F, 0.76F, 0.0F, 0.0F},
-    {"wall_gate", 2.02F, 0.76F, 0.0F, 0.0F},
+    {"wall_segment",
+     2.0F * Game::Systems::WallWalk::k_piece_half_length,
+     2.0F * Game::Systems::WallWalk::k_half_thickness,
+     0.0F,
+     0.0F},
+    {"wall_gate",
+     2.0F * Game::Systems::WallWalk::k_gatehouse.half_span() / k_wall_gate_scale,
+     2.0F * Game::Systems::WallWalk::k_gatehouse.tower_half / k_wall_gate_scale,
+     0.0F,
+     0.0F},
     // A barracks the Iron Sepulcher holds draws no hall, only its shrine.
     {"sepulcher_shrine", 1.2F, 1.2F, 0.0F, 0.0F},
 }};
+
+// Below this share of its health a building is drawn battered, and what it hung out
+// over the street is down.
+inline constexpr float k_whole_building = 0.70F;
+
+[[nodiscard]] constexpr auto is_battered(int health, int max_health) -> bool {
+  return static_cast<float>(health) < k_whole_building * static_cast<float>(max_health);
+}
 
 struct BuildingSpawnScale {
   std::string_view type;
@@ -42,7 +63,7 @@ inline constexpr std::array<BuildingSpawnScale, 11> k_building_spawn_scales{{
     {"marketplace", 1.95F, 2.0F},
     {"farm", 7.14F, 5.1F},
     {"defense_tower", 1.25F, 2.0F},
-    {"wall_gate", 1.5F, 1.5F},
+    {"wall_gate", k_wall_gate_scale, k_wall_gate_scale},
 
     // The four nation-unique buildings are authored in world units.
     {"mercenary_camp", 1.0F, 1.0F},

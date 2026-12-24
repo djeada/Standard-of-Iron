@@ -55,16 +55,8 @@ void OrderService::reset_movement(Engine::Core::Entity* entity) {
     return;
   }
 
-  auto* movement = entity->get_component<Engine::Core::MovementComponent>();
-  if (movement == nullptr) {
-    return;
-  }
-  auto* transform = entity->get_component<Engine::Core::TransformComponent>();
-  movement->stop();
-  if (transform != nullptr) {
-    movement->set_rest_position(transform->position.x, transform->position.z);
-  } else {
-    movement->set_rest_position(0.0F, 0.0F);
+  if (auto* movement = entity->get_component<Engine::Core::MovementComponent>()) {
+    movement->stop();
   }
 }
 

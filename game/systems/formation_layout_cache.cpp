@@ -111,6 +111,40 @@ auto build_rigid_body_layout(const Engine::Core::Entity& entity,
   return result;
 }
 
+// The men of a company on a wall, or none for any other.
+auto rows_on_a_wall(const Engine::Core::Entity& entity)
+    -> const Engine::Core::FormationPresentationComponent* {
+  return entity.has_component<Engine::Core::WallWalkerComponent>()
+             ? entity.get_component<Engine::Core::FormationPresentationComponent>()
+             : nullptr;
+}
+
+// Whoever is up on a wall stands where the way over it has led him, not in his rank.
+void stand_where_they_are_led(const Engine::Core::FormationPresentationComponent& rows,
+                              const Engine::Core::TransformComponent& transform,
+                              FormationLayout& layout) {
+  float const yaw = transform.rotation.y * std::numbers::pi_v<float> / 180.0F;
+  float const sine = std::sin(yaw);
+  float const cosine = std::cos(yaw);
+  for (auto* places : {&layout.all_slots, &layout.live_slots, &layout.occupied_slots}) {
+    for (auto& slot : *places) {
+      if (slot.index >= rows.soldiers.size() ||
+          rows.soldiers[slot.index].elevation <= 0.0F) {
+        continue;
+      }
+      auto const& man = rows.soldiers[slot.index];
+      float const off_x = man.world_x - transform.position.x;
+      float const off_z = man.world_z - transform.position.z;
+      slot.world_x = man.world_x;
+      slot.world_z = man.world_z;
+      slot.local_x = cosine * off_x - sine * off_z;
+      slot.local_z = sine * off_x + cosine * off_z;
+      slot.local_yaw = man.world_yaw - transform.rotation.y;
+      layout.world_anchored = true;
+    }
+  }
+}
+
 struct SlotPlacer {
   const FormationDefinition& definition;
   const FormationLayout& layout;
@@ -306,6 +340,9 @@ auto build_formation_layout(const Engine::Core::Entity& entity,
   bool const preserve_stable_slots =
       holds_formation_line(entity) || !remnant_closes_ranks;
   place_live_slots(result, placer, live_slots, preserve_stable_slots);
+  if (auto const* rows = rows_on_a_wall(entity)) {
+    stand_where_they_are_led(*rows, transform, result);
+  }
   append_casualty_slots(
       result, transform, casualties, live_slots, active_casualty_slots);
   return result;
@@ -405,6 +442,9 @@ auto layout_signature(const Engine::Core::Entity& entity) -> std::uint64_t {
       hash_float(signature, builder->construction_site_rotation_y);
       hash_combine(signature, builder->structure_task_entity_id);
     }
+  }
+  if (auto const* rows = rows_on_a_wall(entity)) {
+    hash_combine(signature, rows->revision);
   }
   hash_combine(signature, is_building ? 1U : 0U);
   hash_combine(signature, is_elephant ? 1U : 0U);

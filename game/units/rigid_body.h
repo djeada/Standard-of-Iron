@@ -2,6 +2,7 @@
 
 #include <optional>
 
+#include "../core/wall_walk_geometry.h"
 #include "spawn_type.h"
 
 namespace Game::Units {
@@ -31,6 +32,13 @@ rigid_body_shape(SpawnType type) -> std::optional<RigidBodyShape> {
   }
 }
 
+// The siege tower is drawn half as large again as it is authored. Its highest floor is
+// level with its bridge, and lies so far below the top of its parapet.
+inline constexpr float k_siege_tower_scale = 1.5F;
+inline constexpr float k_siege_tower_bridge_floor =
+    Game::Systems::WallWalk::k_siege_bridge_height / k_siege_tower_scale;
+inline constexpr float k_siege_tower_height = k_siege_tower_bridge_floor + 1.03F;
+
 // A siege engine, for the man led by hand, who meets the machine he can see. Men
 // in ranks still pass it as they always have. Measured from the engine as it is
 // drawn, for an engine of scale 1.
@@ -47,10 +55,22 @@ engine_body_shape(SpawnType type) -> std::optional<RigidBodyShape> {
   case SpawnType::Ram:
     return RigidBodyShape{.half_width = 0.58F, .half_length = 1.15F, .height = 1.30F};
   case SpawnType::SiegeTower:
-    return RigidBodyShape{.half_width = 0.66F, .half_length = 0.56F, .height = 2.95F};
+    return RigidBodyShape{
+        .half_width = 0.74F, .half_length = 0.66F, .height = k_siege_tower_height};
   default:
     return std::nullopt;
   }
+}
+
+// The ground a big body covers where it stands, as drawn at scale 1: the elephant
+// between its feet, an engine, a wagon with its horse.
+[[nodiscard]] constexpr auto
+standing_frame(SpawnType type) -> std::optional<RigidBodyShape> {
+  if (type == SpawnType::Elephant) {
+    return RigidBodyShape{.half_width = 0.27F, .half_length = 0.52F, .height = 1.60F};
+  }
+  auto const engine = engine_body_shape(type);
+  return engine ? engine : rigid_body_shape(type);
 }
 
 // A beast too big to step over once it is down. Measured from the carcass as it

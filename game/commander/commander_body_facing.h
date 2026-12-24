@@ -14,6 +14,8 @@ struct BodyFacingInput {
 
   bool snap_to_view{false};
 
+  // In a saddle: the way the horse faces. He only turns so far from it.
+  std::optional<float> saddle_yaw;
   std::optional<float> travel_yaw;
   float dt{0.0F};
 };

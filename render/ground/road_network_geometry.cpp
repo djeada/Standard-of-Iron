@@ -32,7 +32,6 @@ struct Station {
   float fade_scale = 1.0F;
   float deck_blend = 0.0F;
   float deck_y = 0.0F;
-  float deck_half_width = 0.0F;
 };
 
 struct LateralSample {
@@ -247,9 +246,11 @@ void apply_dead_end_fade(std::vector<Station>& stations,
   }
 }
 
+// On its last stretch a road climbs to the deck, widens to it and turns to meet its
+// edge, from whatever side it comes.
 void apply_bridge_blend(std::vector<Station>& stations,
-                        const GraphNode& start_node,
-                        const GraphNode& end_node,
+                        const std::optional<BridgeHead>& at_start,
+                        const std::optional<BridgeHead>& at_end,
                         float blend_distance) {
   if (stations.empty() || blend_distance <= k_epsilon) {
     return;
@@ -257,26 +258,23 @@ void apply_bridge_blend(std::vector<Station>& stations,
   const float first = stations.front().distance;
   const float last = stations.back().distance;
   for (auto& station : stations) {
-    auto blend_towards = [&](float weight, const GraphNode& node) {
-      const float smoothed = std::clamp(weight, 0.0F, 1.0F);
-      const float eased = smoothed * smoothed * (3.0F - 2.0F * smoothed);
-      if (eased > station.deck_blend) {
-        station.deck_blend = eased;
-        station.deck_y = node.bridge_deck_y;
-        station.deck_half_width = node.bridge_half_width;
-      }
-    };
-    if (start_node.bridge_head) {
-      blend_towards(1.0F - (station.distance - first) / blend_distance, start_node);
+    const float to_start = station.distance - first;
+    const float to_end = last - station.distance;
+    const bool starts_here = at_start && (!at_end || to_start < to_end);
+    const auto& bridge = starts_here ? at_start : at_end;
+    if (!bridge) {
+      return;
     }
-    if (end_node.bridge_head) {
-      blend_towards(1.0F - (last - station.distance) / blend_distance, end_node);
-    }
-
-    if (station.deck_blend > 0.0F && station.deck_half_width > station.half_width) {
-      station.half_width +=
-          (station.deck_half_width - station.half_width) * station.deck_blend;
-    }
+    const float nearness = std::clamp(
+        1.0F - (starts_here ? to_start : to_end) / blend_distance, 0.0F, 1.0F);
+    const float blend = nearness * nearness * (3.0F - 2.0F * nearness);
+    const bool facing = QVector2D::dotProduct(bridge->across, station.normal) >= 0.0F;
+    const QVector2D edge = facing ? bridge->across : -bridge->across;
+    station.normal = (station.normal * (1.0F - blend) + edge * blend).normalized();
+    station.half_width = std::lerp(
+        station.half_width, std::max(station.half_width, bridge->half_width), blend);
+    station.deck_blend = blend;
+    station.deck_y = bridge->deck_y;
   }
 }
 
@@ -563,9 +561,7 @@ void snap_chain_ends_to_bridges(RoadGraph& graph,
       continue;
     }
     float best_distance = std::numeric_limits<float>::max();
-    QVector2D best_position;
-    float best_deck = 0.0F;
-    float best_half_width = 0.0F;
+    QVector2D best_position = node.position;
     for (const auto& bridge : bridges) {
       QVector2D axis = flat(bridge.end) - flat(bridge.start);
       if (axis.lengthSquared() < k_epsilon) {
@@ -593,17 +589,13 @@ void snap_chain_ends_to_bridges(RoadGraph& graph,
         if (distance < tolerance && distance < best_distance) {
           best_distance = distance;
           best_position = head.anchor + head.outward * abutment;
-          best_deck = head.deck_y;
-          best_half_width = bridge.width * 0.5F;
+          node.bridge = BridgeHead{.across = perpendicular_of(head.outward),
+                                   .deck_y = head.deck_y,
+                                   .half_width = bridge.width * 0.5F};
         }
       }
     }
-    if (best_distance < std::numeric_limits<float>::max()) {
-      node.position = best_position;
-      node.bridge_head = true;
-      node.bridge_deck_y = best_deck;
-      node.bridge_half_width = best_half_width;
-    }
+    node.position = best_position;
   }
 }
 
@@ -710,12 +702,13 @@ auto build_road_network_surfaces(const std::vector<Game::Map::RoadSegment>& segm
     }
     const auto& start_graph_node = graph.nodes[static_cast<std::size_t>(start_node)];
     const auto& end_graph_node = graph.nodes[static_cast<std::size_t>(end_node)];
-    apply_dead_end_fade(
-        stations,
-        chain.width,
-        start_graph_node.incident.size() == 1U && !start_graph_node.bridge_head,
-        end_graph_node.incident.size() == 1U && !end_graph_node.bridge_head);
-    apply_bridge_blend(stations, start_graph_node, end_graph_node, landing);
+    apply_dead_end_fade(stations,
+                        chain.width,
+                        start_graph_node.incident.size() == 1U &&
+                            !start_graph_node.bridge,
+                        end_graph_node.incident.size() == 1U && !end_graph_node.bridge);
+    apply_bridge_blend(
+        stations, start_graph_node.bridge, end_graph_node.bridge, landing);
 
     for (std::size_t first = 0; first + 1U < stations.size();
          first += k_stations_per_mesh) {

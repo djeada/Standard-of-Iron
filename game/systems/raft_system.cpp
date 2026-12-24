@@ -9,6 +9,7 @@
 #include <limits>
 #include <numbers>
 
+#include "core/commander_ride.h"
 #include "core/component_core.h"
 #include "core/component_gameplay.h"
 #include "core/entity.h"
@@ -21,6 +22,7 @@
 #include "game/systems/formation_combat_geometry.h"
 #include "game/systems/movement/command_service.h"
 #include "units/spawn_type.h"
+#include "util/planar_vector.h"
 
 namespace Game::Systems {
 
@@ -93,8 +95,7 @@ void announce_context_change() {
 
 [[nodiscard]] auto can_ride(const Engine::Core::UnitComponent& unit) -> bool {
   return unit.health > 0 && Game::Units::is_troop_spawn(unit.spawn_type) &&
-         !Game::Units::is_siege_engine_spawn(unit.spawn_type) &&
-         unit.spawn_type != Game::Units::SpawnType::Elephant;
+         !Game::Units::is_siege_engine_spawn(unit.spawn_type);
 }
 
 } // namespace
@@ -324,6 +325,8 @@ void RaftSystem::prune_queue(Engine::Core::World& world, Raft& raft, float dt) {
     auto* movement = world.try_get<Engine::Core::MovementComponent>(request.unit);
     bool drop = unit == nullptr || transform == nullptr || movement == nullptr ||
                 unit->health <= 0 ||
+                // With the commander on its back an elephant goes where he turns it.
+                Engine::Core::rider_of(world.registry(), request.unit) != 0 ||
                 world.has<Engine::Core::PendingRemovalComponent>(request.unit);
 
     QVector3D const& landing = raft.landings[request.side];
@@ -332,11 +335,9 @@ void RaftSystem::prune_queue(Engine::Core::World& world, Raft& raft, float dt) {
       distance = flat_distance(
           QVector3D(transform->position.x, 0.0F, transform->position.z), landing);
       bool const sent_elsewhere =
-          movement->get_has_requested_goal() &&
-          flat_distance(QVector3D(movement->get_requested_goal_x(),
-                                  0.0F,
-                                  movement->get_requested_goal_z()),
-                        landing) > k_requested_goal_slack;
+          movement->get_sent_to() &&
+          planar_length(*movement->get_sent_to() - on_the_ground(landing)) >
+              k_requested_goal_slack;
       bool const wandered_off =
           !movement->get_has_target() && distance > k_raft_call_radius * 1.5F;
       drop = sent_elsewhere || wandered_off;

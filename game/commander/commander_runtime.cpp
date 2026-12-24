@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <utility>
 
 #include "game/audio/cue_ids.h"
@@ -9,7 +10,6 @@
 #include "game/commander/commander_heading.h"
 #include "game/commander/commander_tick_trace.h"
 #include "game/commander/commander_traversal.h"
-#include "game/commander/commander_wall_deck.h"
 #include "game/core/component.h"
 #include "game/core/fighter_cue.h"
 #include "game/core/world.h"
@@ -123,8 +123,8 @@ auto CommanderRuntime::capture_checkpoint() const -> QJsonObject {
                                          rush.target_slot)},
           {"dodge", vector(m_locomotion.m_dodge_direction)},
           {"leap",
-           Game::CheckpointValues::write(
-               m_locomotion.m_dodge_span, m_locomotion.m_dodge_reach, 0.0F)},
+           Game::CheckpointValues::write(m_locomotion.m_dodge_span,
+                                         m_locomotion.m_dodge_reach)},
           {"carried_dodge", vector(m_input_port.m_carried_dodge_direction)},
           {"carried_abilities",
            Game::CheckpointValues::write(
@@ -132,80 +132,50 @@ auto CommanderRuntime::capture_checkpoint() const -> QJsonObject {
 }
 
 auto CommanderRuntime::restore_checkpoint(const QJsonObject& state) -> bool {
-  const auto vector = [](const QJsonValue& value, QVector3D& out) {
+  using Game::CheckpointValues::read;
+  const auto vector = [&state](const char* key, QVector3D& out) {
     float x = 0.0F;
     float y = 0.0F;
     float z = 0.0F;
-    if (!Game::CheckpointValues::read(value, x, y, z)) {
-      return false;
-    }
+    bool const found = read(state.value(QLatin1String(key)), x, y, z);
     out = QVector3D(x, y, z);
-    return true;
+    return found;
   };
-  // Checkpoints from before the dodge became a leap carry no span or reach; the
-  // short leap's stand in for them.
-  QVector3D leap(m_locomotion.m_dodge_span, m_locomotion.m_dodge_reach, 0.0F);
-  if (state.contains("leap") && vector(state.value("leap"), leap)) {
-    m_locomotion.m_dodge_span = leap.x();
-    m_locomotion.m_dodge_reach = leap.y();
-  }
   auto const bearing = state.value("lock_bearing");
-  m_targeting.m_lock_bearing.reset();
-  if (bearing.isDouble()) {
-    m_targeting.m_lock_bearing = static_cast<float>(bearing.toDouble());
-  }
+  m_targeting.m_lock_bearing =
+      bearing.isDouble() ? std::optional(static_cast<float>(bearing.toDouble()))
+                         : std::nullopt;
+
   auto& rush = m_abilities.m_rush;
-  rush = {};
-  if (state.contains("rush")) {
-    float dx = 0.0F;
-    float dz = 0.0F;
-    if (!Game::CheckpointValues::read(state.value("rush"),
-                                      dx,
-                                      dz,
-                                      rush.duration,
-                                      rush.elapsed,
-                                      rush.target_id,
-                                      rush.target_slot) ||
-        rush.elapsed < 0.0F || rush.duration < rush.elapsed) {
-      return false;
-    }
-    rush.travel = {dx, 0.0F, dz};
-  }
-  m_locomotion.m_edge_grace = 0.0F;
-  m_locomotion.m_wait_for_jump_release = false;
-  if (state.contains("jump_window") &&
-      !Game::CheckpointValues::read(state.value("jump_window"),
-                                    m_locomotion.m_edge_grace,
-                                    m_locomotion.m_wait_for_jump_release)) {
-    return false;
-  }
+  float rush_x = 0.0F;
+  float rush_z = 0.0F;
+  bool const rush_makes_sense = read(state.value("rush"),
+                                     rush_x,
+                                     rush_z,
+                                     rush.duration,
+                                     rush.elapsed,
+                                     rush.target_id,
+                                     rush.target_slot) &&
+                                rush.elapsed >= 0.0F && rush.duration >= rush.elapsed;
+  rush.travel = {rush_x, 0.0F, rush_z};
+
   auto& waiting = m_input_port.m_carried_abilities;
-  waiting = {};
-  if (state.contains("carried_abilities") &&
-      !Game::CheckpointValues::read(state.value("carried_abilities"),
-                                    waiting.shield_bash,
-                                    waiting.vanguard_rush,
-                                    waiting.second_wind)) {
-    return false;
-  }
-  auto row = state.value("state").toArray();
-  if (row.size() == 46) {
-    row.removeAt(41); // Contact speed is consumed directly now.
-    row.removeAt(40);
-    row.removeAt(37); // Older runtimes also measured time since the last press.
-  }
-  if (row.size() == 43) {
-    row.removeAt(24); // Travel and aim now share the same strike sequence.
-  }
-  if (row.size() == 42) {
-    row.removeAt(21); // A step into a blow has nothing left over to give back.
-    row.removeAt(20);
-    row.removeAt(15); // How far a leap opens the lens is the camera's business.
-  }
-  return Game::CheckpointValues::read_tuple(row, checkpoint_fields(*this)) &&
-         vector(state.value("velocity"), m_locomotion.m_planar_velocity) &&
-         vector(state.value("dodge"), m_locomotion.m_dodge_direction) &&
-         vector(state.value("carried_dodge"), m_input_port.m_carried_dodge_direction);
+  return rush_makes_sense &&
+         read(state.value("leap"),
+              m_locomotion.m_dodge_span,
+              m_locomotion.m_dodge_reach) &&
+         read(state.value("jump_window"),
+              m_locomotion.m_edge_grace,
+              m_locomotion.m_wait_for_jump_release) &&
+         read(state.value("carried_abilities"),
+              waiting.shield_bash,
+              waiting.vanguard_rush,
+              waiting.second_wind) &&
+         Game::CheckpointValues::read_tuple(state.value("state"),
+                                            checkpoint_fields(*this)) &&
+         vector("velocity", m_locomotion.m_planar_velocity) &&
+         vector("dodge", m_locomotion.m_dodge_direction) &&
+         vector("carried_dodge", m_input_port.m_carried_dodge_direction);
 }
 
 void CommanderRuntime::release_all_input() {
@@ -419,21 +389,20 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
   out.right_axis = tick.right_axis();
   out.previous_position = position_of(body.transform);
 
-  auto const basis =
-      CommanderLocomotion::move_basis(m_view_yaw,
-                                      out.forward_axis,
-                                      out.right_axis,
-                                      body.transform,
-                                      m_targeting.locked_position(world));
-  auto const deck = Traversal::deck_elevation(body);
+  auto basis = CommanderLocomotion::move_basis(m_view_yaw,
+                                               out.forward_axis,
+                                               out.right_axis,
+                                               body.transform,
+                                               m_targeting.locked_position(world));
+  if (advance_ride(world, body, facts, basis, out, dt)) {
+    return out;
+  }
   bool const was_airborne = CommanderLocomotion::airborne(body);
-  auto const slope =
-      deck || was_airborne
-          ? LedGround::Slope{}
-          : LedGround::slope_at(out.previous_position.x(), out.previous_position.z());
   float const ground_before =
-      LedGround::surface_height(out.previous_position.x(), out.previous_position.z()) +
-      deck.value_or(0.0F);
+      LedGround::surface_height(out.previous_position.x(), out.previous_position.z());
+  auto const slope = was_airborne ? LedGround::Slope{}
+                                  : LedGround::slope_at(out.previous_position.x(),
+                                                        out.previous_position.z());
 
   if (!world.has<Traversal::Climb>(body.entity.get_id())) {
     out.jump_active = advance_jump_stage(world, body, facts, basis, slope.too_steep);
@@ -486,7 +455,7 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
                       out.report.source == CommanderDisplacementSource::Walk &&
                       out.report.actual_speed > 0.0F;
   float const impact =
-      settle_feet(world, body, out.previous_position, ground_before, dt);
+      settle_feet(body, out.previous_position, ground_before, 0.0F, dt);
   m_locomotion.roll_out(body, impact, basis.move);
   out.jump_active = CommanderLocomotion::airborne(body);
   if (!out.jump_active) {
@@ -501,71 +470,33 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
   return out;
 }
 
-namespace {
-
-// The boards of a wall walk catch a fall like any other floor, and from then
-// on the walk carries him.
-auto boards_below(Engine::Core::World& world,
-                  const CommanderHandles& body,
-                  float ground,
-                  float feet,
-                  float support) -> std::optional<WallDeck::Surface> {
-  float const x = body.transform.position.x;
-  float const z = body.transform.position.z;
-  auto const nodes = WallDeck::gather(world, body.unit.owner_id, x, z, 3.0F);
-  auto const nearest = WallDeck::nearest_deck_point(nodes, x, z);
-  if (!nearest ||
-      std::hypot(nearest->x - x, nearest->z - z) > LedGround::k_body_radius) {
-    return std::nullopt;
-  }
-  float const top = ground + nearest->surface.elevation;
-  return feet >= top && top > support ? std::optional(nearest->surface) : std::nullopt;
-}
-
-} // namespace
-
-auto CommanderRuntime::settle_feet(Engine::Core::World& world,
-                                   const CommanderHandles& body,
+auto CommanderRuntime::settle_feet(const CommanderHandles& body,
                                    const QVector3D& from,
                                    float ground_before,
+                                   float lift,
                                    float dt) -> float {
   if (body.commander_data == nullptr) {
     return 0.0F;
   }
-  float const x = body.transform.position.x;
-  float const z = body.transform.position.z;
-  float const feet = ground_before + body.commander_data->jump_height_offset;
-  // Street, stair and wall walk are all measured in world height, so stepping
-  // from one onto another is an ordinary step.
-  auto const deck = Traversal::deck_elevation(body);
-  float const ground = LedGround::surface_height(x, z) + deck.value_or(0.0F);
   auto& data = *body.commander_data;
-  QVector3D const step(x - from.x(), 0.0F, z - from.z());
-  auto const footing =
-      deck ? LedGround::Footing{.height = ground, .grade = WallDeck::k_stair_grade}
-           : LedGround::footing({x, ground, z},
-                                data.jump_active ? QVector3D() : step.normalized(),
-                                feet);
-  FeetTickInput tick{.feet_before = feet,
-                     .ground = ground,
-                     .support = footing.height,
-                     .grade = footing.grade,
-                     .travelled = step.length(),
-                     .dt = dt};
-  body.transform.position.y = ground;
-  bool const falling = !deck && data.fpv_controlled && data.jump_active &&
-                       data.airborne_velocity <= 0.0F;
-  auto const boards =
-      falling ? boards_below(world, body, ground, feet, tick.support) : std::nullopt;
-  if (boards) {
-    tick.support = ground + boards->elevation;
-  }
-  float const impact = CommanderLocomotion::settle_feet(body, tick);
-  if (boards && !data.jump_active) {
-    WallDeck::board(world, body.entity.get_id(), *boards);
-    body.transform.position.y = tick.support;
-    data.jump_height_offset = 0.0F;
-  }
+  auto& at = body.transform.position;
+  float const feet = ground_before + data.jump_height_offset - lift;
+  at.y = LedGround::surface_height(at.x, at.z);
+  // Street, stair, roof and wall walk are all measured in world height, so stepping
+  // from one onto another is an ordinary step.
+  QVector3D const step(at.x - from.x(), 0.0F, at.z - from.z());
+  auto const footing = LedGround::footing(
+      {at.x, at.y, at.z}, data.jump_active ? QVector3D() : step.normalized(), feet);
+  float const impact = CommanderLocomotion::settle_feet(
+      body,
+      {.feet_before = feet,
+       .ground = at.y,
+       .support = footing.height,
+       .grade = footing.grade,
+       .highest = footing.ceiling - LedGround::k_body_height - lift,
+       .travelled = step.length(),
+       .dt = dt});
+  data.jump_height_offset += lift;
   return impact;
 }
 
@@ -578,6 +509,7 @@ void CommanderRuntime::face_body(const CommanderHandles& body,
   // start during recovery, so its windup must also be free to turn.
   bool const rolling = m_locomotion.rolling();
   bool const climbing = motion.report.source == CommanderDisplacementSource::Climb;
+  bool const free_to_turn = !rolling && !climbing;
   // On the ground and on a wall he turns to where he is going, in the air to
   // where he is flying.
   auto const heading = motion.jump_active && !climbing ? m_locomotion.flight_heading()
@@ -592,8 +524,9 @@ void CommanderRuntime::face_body(const CommanderHandles& body,
        .attack_animation_active = facts.attack_animation_active,
        .action_redirect_authority = body_allows_now(body.entity).redirect_authority,
        .strike_aim_offset = m_lunge.aim_offset(),
-       .must_face_view = !rolling && !climbing && squared_up(facts),
-       .snap_to_view = !rolling && tick.primary_held,
+       .must_face_view = free_to_turn && squared_up(facts),
+       .snap_to_view = free_to_turn && tick.primary_held,
+       .saddle_yaw = motion.saddle_yaw,
        .travel_yaw = travel_yaw,
        .dt = dt});
   body.transform.rotation.y = body_yaw;
@@ -839,7 +772,9 @@ auto CommanderRuntime::read_tick_facts(const Engine::Core::World& world,
               active_action != nullptr && active_action->action_running,
           .drawing_bow = aim_state != nullptr && aim_state->is_drawing(),
           .stagger_remaining =
-              stagger != nullptr ? std::max(0.0F, stagger->remaining) : 0.0F};
+              stagger != nullptr ? std::max(0.0F, stagger->remaining) : 0.0F,
+          .knocked_down = stagger != nullptr && stagger->remaining > 0.0F &&
+                          stagger->tier == Engine::Core::StaggerTier::Knockdown};
 }
 
 auto CommanderRuntime::advance_combat(Engine::Core::World& world,
@@ -919,7 +854,6 @@ auto CommanderRuntime::advance(Engine::Core::World& world,
 
   if (body.movement != nullptr) {
     body.movement->stop();
-    body.movement->set_rest_position(transform->position.x, transform->position.z);
   }
 
   steer_view(world, *commander, dt);

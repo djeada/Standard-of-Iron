@@ -5,8 +5,8 @@
 
 namespace Render {
 
-// Field expressions, in priority order at the point where a pose is selected.
-// Scripted portraits own their expression and leave this channel disabled.
+// In priority order at the point where a pose is selected. Only a man at Rest
+// speaks: the intensity is how far he opens his mouth.
 enum class FacialExpression : std::uint8_t {
   None,
   Rest,

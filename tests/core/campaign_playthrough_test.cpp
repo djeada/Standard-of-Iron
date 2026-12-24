@@ -1,15 +1,14 @@
-
+// Plays every campaign mission to its end with a scripted general (campaign_general.h)
+// and no display. SOI_PLAYTHROUGH_NARRATE=1 prints the course of the battle.
 
 #include <algorithm>
-#include <cstdlib>
 #include <gtest/gtest.h>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 
-#include "game/command/command.h"
-#include "game/command/command_queue.h"
 #include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
 #include "game/systems/ai_system.h"
@@ -18,6 +17,8 @@
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
+#include "game/systems/undead_awakening_system.h"
+#include "tests/core/campaign_general.h"
 #include "tests/core/campaign_playthrough_harness.h"
 
 namespace {
@@ -25,15 +26,7 @@ namespace {
 using namespace Playthrough;
 
 constexpr char k_campaign[] = "second_punic_war";
-
-auto cap_seconds() -> float {
-  const char* value = std::getenv("SOI_PLAYTHROUGH_CAP");
-  return value != nullptr && std::atof(value) > 0.0
-             ? static_cast<float>(std::atof(value))
-             : 25.0F * 60.0F;
-}
-
-auto default_plan() -> Plan;
+constexpr float k_cap_seconds = 30.0F * 60.0F;
 
 class CampaignPlaythroughTest : public ::testing::Test {
 protected:
@@ -54,11 +47,6 @@ protected:
   }
 
   static auto play(const char* mission_id, Plan plan) -> Report {
-
-    if (const char* which = std::getenv("SOI_PT_PLAN");
-        which != nullptr && std::string(which) == "default") {
-      plan = default_plan();
-    }
     Mission mission;
     if (!mission.load(QString::fromLatin1(k_campaign),
                       QString::fromLatin1(mission_id))) {
@@ -68,27 +56,12 @@ protected:
     if (narrating()) {
       std::printf("== %s\n", mission_id);
     }
-    Report report = mission.run(std::move(plan), cap_seconds());
+    Report report = mission.run(std::move(plan), k_cap_seconds);
     std::printf("[playthrough] %s %s\n", mission_id, report.line().c_str());
     std::printf("[playthrough] %s objectives: %s\n",
                 mission_id,
                 report.objectives.join(QStringLiteral(", ")).toStdString().c_str());
     return report;
-  }
-
-  struct Progress {
-    int commanders_killed = 0;
-    int camps_captured = 0;
-    int stages_complete = 0;
-    float survives_seconds = 0.0F;
-  };
-  static void expect_progress(const Report& report, const Progress& floor) {
-    EXPECT_GE(report.commanders_killed, floor.commanders_killed) << report.line();
-    EXPECT_GE(report.camps_captured, floor.camps_captured) << report.line();
-    EXPECT_GE(report.stages_complete, floor.stages_complete) << report.line();
-    if (report.outcome != QStringLiteral("victory")) {
-      EXPECT_GE(report.seconds, floor.survives_seconds) << report.line();
-    }
   }
 
   static void expect_victory(const Report& report) {
@@ -98,544 +71,46 @@ protected:
   }
 };
 
-auto army_of(Mission& m) -> Ids {
-  return m.army();
-}
-
-auto knob(const char* name, float fallback) -> float {
-  const char* value = std::getenv((std::string("SOI_PT_") + name).c_str());
-  return value != nullptr ? static_cast<float>(std::atof(value)) : fallback;
-}
-
-struct Decapitate {
-  std::function<Ids(Mission&)> who = army_of;
-  std::optional<G> home;
-  int garrison = static_cast<int>(knob("GARRISON", 3));
-  float defend_radius = knob("DEFEND", 45.0F);
-  float strike_after = knob("STRIKE_AFTER", 0.0F);
-
-  float strike_radius = knob("STRIKE_RADIUS", 35.0F);
-
-  float breach_after = knob("BREACH_AFTER", 25.0F);
-
-  float engaged_radius = knob("ENGAGED_RADIUS", 10.0F);
-
-  std::vector<int> order;
-
-  struct Ambush {
-    G at;
-    float pounce = 60.0F;
+// The army stays at home until so many waves are broken.
+auto home_until_cleared(int waves) {
+  return [waves](Mission& m) -> std::optional<G> {
+    return m.waves_cleared() < waves ? std::optional(m.home()) : std::nullopt;
   };
-  std::map<int, Ambush> ambush;
-
-  float regroup_beyond = knob("REGROUP_BEYOND", 0.0F);
-  float regroup_short = knob("REGROUP_SHORT", 60.0F);
-  float every = 5.0F;
-};
-
-auto recruiting(std::vector<Game::Units::TroopType> mix = {
-                    Game::Units::TroopType::Spearman,
-                    Game::Units::TroopType::Swordsman,
-                    Game::Units::TroopType::Archer}) -> Step {
-  auto next = std::make_shared<std::size_t>(0);
-  return {"keep the camps recruiting",
-          always(),
-          [mix = std::move(mix), next](Mission& m) {
-            if (mix.empty()) {
-              return;
-            }
-            if (m.recruit(mix[*next % mix.size()]) > 0) {
-              ++*next;
-            }
-          },
-          3.0F};
 }
 
-auto fight_men_not_stones(float reach = knob("MICRO_REACH", 14.0F)) -> Step {
-  return {"turn companies from towers to the men beside them",
-          always(),
-          [reach](Mission& m) {
-            const Ids foes = m.enemy_troops();
-            for (const auto id : m.army()) {
-              auto* entity = m.world().get_entity(id);
-              const auto* attack =
-                  entity == nullptr
-                      ? nullptr
-                      : entity->get_component<Engine::Core::AttackTargetComponent>();
-              if (attack == nullptr || attack->target_id == 0 ||
-                  !m.alive(attack->target_id)) {
-                continue;
-              }
-              const auto* target = m.unit(attack->target_id);
-              if (target == nullptr ||
-                  !Game::Units::is_building_spawn(target->spawn_type) ||
-                  target->spawn_type == SpawnType::WallGate) {
-                continue;
-              }
-              if (const auto foe =
-                      m.nearest(m.near(foes, m.position(id), reach), m.position(id))) {
-                m.attack({id}, *foe);
-              }
-            }
-          },
-          2.0F};
-}
-
-auto not_fighting(Mission& m, const Ids& ids) -> Ids {
-  Ids out;
-  for (const auto id : ids) {
-    auto* entity = m.world().get_entity(id);
-    const auto* attack =
-        entity == nullptr
-            ? nullptr
-            : entity->get_component<Engine::Core::AttackTargetComponent>();
-    if (attack == nullptr || attack->target_id == 0 || !m.alive(attack->target_id)) {
-      out.push_back(id);
-    }
-  }
-  return out;
-}
-
-auto decapitate(Decapitate spec) -> Step {
-  struct State {
-    bool garrisoned = false;
-    std::optional<G> home;
-    QString mode;
-    EntityID quarry = 0;
-    G aim;
-    std::optional<G> rally;
-    float rally_until = 0.0F;
-    float close_since = -1.0F;
-    EntityID gate = 0;
-  };
-  auto state = std::make_shared<State>();
-  return {
-      "cut off the head: garrison home, break raids, hunt commanders, occupy camps",
-      always(),
-      [spec = std::move(spec), state](Mission& m) {
-        if (!state->garrisoned) {
-          state->garrisoned = true;
-          state->home = spec.home;
-          if (!state->home) {
-            for (const auto id : m.barracks()) {
-              if (m.unit(id)->owner_id == k_local_owner) {
-                state->home = m.position(id);
-                break;
-              }
-            }
-          }
-          if (state->home && spec.garrison > 0) {
-            Ids foot = m.except_types(spec.who(m),
-                                      {SpawnType::MountedSwordsman,
-                                       SpawnType::HorseArcher,
-                                       SpawnType::HorseSpearman,
-                                       SpawnType::Elephant,
-                                       SpawnType::Catapult,
-                                       SpawnType::Ballista,
-                                       SpawnType::Ram,
-                                       SpawnType::SiegeTower});
-            std::sort(foot.begin(), foot.end(), [&](EntityID a, EntityID b) {
-              return Mission::distance(m.position(a), *state->home) <
-                     Mission::distance(m.position(b), *state->home);
-            });
-            foot.resize(std::min<std::size_t>(foot.size(), spec.garrison));
-            m.tag("garrison", foot);
-            m.move(foot, *state->home);
-          }
-        }
-        const Ids garrison = m.group("garrison");
-        if (!garrison.empty() && state->home) {
-          const Ids strayed = m.idle(garrison);
-          Ids away;
-          for (const auto id : strayed) {
-            if (Mission::distance(m.position(id), *state->home) > 7.0F) {
-              away.push_back(id);
-            }
-          }
-          m.move(away, *state->home);
-        }
-        const Ids troops = m.all_but(spec.who(m), garrison);
-        if (troops.empty()) {
-          return;
-        }
-
-        auto set_mode = [&](const QString& mode, EntityID quarry) -> bool {
-          const QString kind = mode.section(QLatin1Char(' '), 0, 1);
-          const bool changed = kind != state->mode.section(QLatin1Char(' '), 0, 1) ||
-                               quarry != state->quarry;
-          state->mode = mode;
-          state->quarry = quarry;
-          if (changed && narrating()) {
-            std::printf(
-                "  [%5.0fs] plan mode: %s\n", m.seconds(), mode.toStdString().c_str());
-          }
-          return changed;
-        };
-        if (state->home) {
-          const Ids threats =
-              m.near(m.enemy_troops(), *state->home, spec.defend_radius);
-          if (!threats.empty()) {
-            const bool changed = set_mode(QStringLiteral("defend home"), 0);
-            m.attack_move(changed ? not_fighting(m, troops) : m.idle(troops),
-                          m.centroid(threats));
-            return;
-          }
-        }
-        if (m.seconds() < spec.strike_after) {
-          if (set_mode(QStringLiteral("wait at home"), 0) && state->home) {
-            m.attack_move(troops, *state->home);
-          }
-          return;
-        }
-        const G from = m.centroid(troops);
-        const Ids commanders = m.enemy_commanders();
-        std::optional<EntityID> quarry;
-        std::vector<int> order = spec.order;
-        if (const char* env = std::getenv("SOI_PT_ORDER")) {
-          order.clear();
-          for (const auto& part : QString::fromLatin1(env).split(QLatin1Char(','))) {
-            order.push_back(part.toInt());
-          }
-        }
-        for (const int owner : order) {
-          for (const auto id : commanders) {
-            if (m.unit(id)->owner_id == owner) {
-              quarry = id;
-              break;
-            }
-          }
-          if (quarry) {
-            break;
-          }
-        }
-        if (!quarry) {
-          quarry = m.nearest(commanders, from);
-        }
-        if (quarry) {
-          const G at = m.position(*quarry);
-          const auto lie_in_wait = spec.ambush.find(m.unit(*quarry)->owner_id);
-          if (lie_in_wait != spec.ambush.end() &&
-              Mission::distance(at, lie_in_wait->second.at) >
-                  lie_in_wait->second.pounce) {
-            const bool changed = set_mode(
-                QStringLiteral("lie in wait at (%1,%2) for the commander of owner %3")
-                    .arg(lie_in_wait->second.at.x, 0, 'f', 0)
-                    .arg(lie_in_wait->second.at.z, 0, 'f', 0)
-                    .arg(m.unit(*quarry)->owner_id),
-                0);
-
-            const Ids passing = m.near(
-                m.enemy_troops(), lie_in_wait->second.at, lie_in_wait->second.pounce);
-            if (!passing.empty()) {
-              m.attack_move(not_fighting(m, troops), m.centroid(passing));
-              return;
-            }
-            Ids away;
-            for (const auto id : changed ? not_fighting(m, troops) : m.idle(troops)) {
-              if (Mission::distance(m.position(id), lie_in_wait->second.at) > 15.0F) {
-                away.push_back(id);
-              }
-            }
-            m.attack_move(away, lie_in_wait->second.at);
-            return;
-          }
-          const bool changed =
-              set_mode(QStringLiteral("hunt commander of owner %1 at (%2,%3)")
-                           .arg(m.unit(*quarry)->owner_id)
-                           .arg(at.x, 0, 'f', 0)
-                           .arg(at.z, 0, 'f', 0),
-                       *quarry);
-
-          if (changed && spec.regroup_beyond > 0.0F &&
-              Mission::distance(from, at) > spec.regroup_beyond) {
-            const float d = Mission::distance(from, at);
-            const float k = (d - spec.regroup_short) / d;
-            state->rally =
-                G{from.x + (at.x - from.x) * k, from.z + (at.z - from.z) * k};
-            state->rally_until = m.seconds() + 90.0F;
-            m.attack_move(not_fighting(m, troops), *state->rally);
-            if (narrating()) {
-              std::printf("  [%5.0fs] plan: assemble at (%.0f,%.0f)\n",
-                          m.seconds(),
-                          state->rally->x,
-                          state->rally->z);
-            }
-            return;
-          }
-          if (state->rally) {
-            const auto there = m.near(troops, *state->rally, 25.0F);
-            if (m.seconds() < state->rally_until &&
-                there.size() * 10 < troops.size() * 7) {
-              m.attack_move(m.idle(m.all_but(troops, there)), *state->rally);
-              return;
-            }
-            state->rally.reset();
-            state->aim = G{-1000.0F, -1000.0F};
-          }
-
-          const Ids close = m.near(troops, at, spec.strike_radius);
-          if (changed) {
-            state->gate = 0;
-          }
-          if (changed || close.empty()) {
-            state->close_since = -1.0F;
-          } else if (state->close_since < 0.0F) {
-            state->close_since = m.seconds();
-          }
-
-          if (state->gate != 0 && !m.alive(state->gate)) {
-            state->gate = 0;
-            state->close_since = m.seconds();
-          }
-          if (state->gate == 0 && state->close_since >= 0.0F &&
-              m.seconds() - state->close_since > spec.breach_after) {
-            const Ids gates =
-                m.collect([&](EntityID, const Engine::Core::UnitComponent& u) {
-                  return u.spawn_type == SpawnType::WallGate &&
-                         m.is_enemy_owner(u.owner_id);
-                });
-            if (const auto gate =
-                    m.nearest(m.near(gates, at, 45.0F), m.centroid(close))) {
-              state->gate = *gate;
-            }
-          }
-          if (state->gate != 0) {
-            if (const std::optional<EntityID> gate = state->gate) {
-              Ids breachers;
-              const Ids foes = m.enemy_troops();
-              for (const auto id : close) {
-                if (!m.near(foes, m.position(id), spec.engaged_radius).empty()) {
-                  continue;
-                }
-                auto* entity = m.world().get_entity(id);
-                const auto* attack =
-                    entity == nullptr
-                        ? nullptr
-                        : entity->get_component<Engine::Core::AttackTargetComponent>();
-                if (attack == nullptr || attack->target_id != *gate) {
-                  breachers.push_back(id);
-                }
-              }
-              if (narrating() && !breachers.empty()) {
-                const G g = m.position(*gate);
-                std::printf("  [%5.0fs] plan: breach the gate at (%.0f,%.0f), hp %d, "
-                            "%zu companies\n",
-                            m.seconds(),
-                            g.x,
-                            g.z,
-                            m.unit(*gate)->health,
-                            breachers.size());
-              }
-              m.attack(breachers, *gate);
-              return;
-            }
-          }
-          if (!close.empty()) {
-
-            const Ids foes = m.all_but(m.enemy_troops(), {*quarry});
-            Ids retarget;
-            for (const auto id : close) {
-              if (!m.near(foes, m.position(id), spec.engaged_radius).empty()) {
-                continue;
-              }
-              auto* entity = m.world().get_entity(id);
-              const auto* attack =
-                  entity == nullptr
-                      ? nullptr
-                      : entity->get_component<Engine::Core::AttackTargetComponent>();
-              if (attack == nullptr || attack->target_id != *quarry) {
-                retarget.push_back(id);
-              }
-            }
-            m.attack(retarget, *quarry);
-          }
-
-          const bool moved = Mission::distance(at, state->aim) > 12.0F;
-          if (changed || moved) {
-            state->aim = at;
-          }
-          const Ids far = m.all_but(troops, close);
-          m.attack_move(changed || moved ? not_fighting(m, far) : m.idle(far), at);
-          return;
-        }
-
-        Ids camps;
-        for (const auto id : m.enemy_barracks()) {
-          if (m.unit(id)->nation_id != Game::Systems::NationID::IronSepulcher) {
-            camps.push_back(id);
-          }
-        }
-        std::sort(camps.begin(), camps.end(), [&](EntityID a, EntityID b) {
-          return Mission::distance(m.position(a), from) <
-                 Mission::distance(m.position(b), from);
-        });
-        if (camps.size() > 2) {
-          camps.resize(2);
-        }
-        if (camps.empty()) {
-          set_mode(QStringLiteral("mop up"), 0);
-          if (const auto straggler = m.nearest(m.enemy_troops(), from)) {
-            m.attack_move(m.idle(troops), m.position(*straggler));
-          }
-          return;
-        }
-        set_mode(QStringLiteral("occupy the camps"), 0);
-        const Ids idle = m.idle(troops);
-        for (std::size_t i = 0; i < idle.size(); ++i) {
-          m.move({idle[i]}, m.position(camps[i % camps.size()]));
-        }
-      },
-      spec.every};
-}
-
-auto default_plan() -> Plan {
-  return {recruiting(), fight_men_not_stones(), decapitate({})};
-}
-
-} // namespace
-
-auto ferry(std::string label,
-           std::function<bool(Mission&)> when,
-           std::function<Ids(Mission&)> who,
-           G bank,
-           std::function<bool(Mission&, EntityID)> across) -> Step {
-  auto called = std::make_shared<std::set<EntityID>>();
-  return {std::move(label),
+// Whoever is not across yet walks to the bank and boards the raft there.
+auto ferry(std::function<bool(Mission&)> when,
+           std::function<Ids(Mission&)> waiting,
+           G bank) -> Step {
+  return {"raft the army over",
           std::move(when),
-          [who = std::move(who), bank, across = std::move(across), called](Mission& m) {
-            Ids walk;
-            Ids board;
-            for (const auto id : who(m)) {
-              if (across(m, id) || called->count(id) > 0) {
-                continue;
-              }
-              (Mission::distance(m.position(id), bank) <= 10.0F ? board : walk)
-                  .push_back(id);
-            }
-            m.move(m.idle(walk), bank);
-            if (!board.empty() && m.cross_by_raft(board)) {
-              called->insert(board.begin(), board.end());
+          [waiting = std::move(waiting), bank](Mission& m) {
+            constexpr float k_quay = 10.0F;
+            const Ids everybody = waiting(m);
+            const Ids there = m.near(everybody, bank, k_quay);
+            m.move(m.idle(m.all_but(everybody, there)), bank);
+            if (!there.empty()) {
+              m.cross_by_raft(there);
             }
           },
           5.0F};
 }
 
-auto occupy(std::string label,
-            std::function<bool(Mission&)> when,
-            std::function<Ids(Mission&)> who,
-            G camp) -> Step {
-  return {std::move(label),
-          std::move(when),
-          [who = std::move(who), camp](Mission& m) {
-            Ids away;
-            for (const auto id : m.idle(who(m))) {
-              if (Mission::distance(m.position(id), camp) > 4.0F) {
-                away.push_back(id);
-              }
-            }
-            m.move(away, camp);
-          },
-          5.0F};
-}
-
-TEST_F(CampaignPlaythroughTest, CrossingTheRhoneKeepsItsProgress) {
-  static constexpr G k_crossing{249.0F, 190.0F};
-  static constexpr G k_hill_fort{376.0F, 38.0F};
-  static constexpr G k_branch_bank{450.0F, 222.0F};
-  static constexpr G k_island_muster{452.0F, 266.0F};
-  const auto on_island = [](Mission& m, EntityID id) {
-    const G p = m.position(id);
-    return p.x > 256.0F && p.z > 252.0F;
+// The watch keeps to its walls, the legions meet whoever breaks in, and they march out
+// when the last of the five waves is spent.
+auto defend_the_city() -> Plan {
+  const auto legions = [](Mission& m) {
+    Ids ids = m.army();
+    std::erase_if(ids, [&](EntityID id) {
+      return m.world()
+          .get_entity(id)
+          ->has_component<Engine::Core::GuardModeComponent>();
+    });
+    return ids;
   };
-  const auto fort_falls = [](Mission& m) {
-    return !m.commander_alive(2);
-  };
-  const auto reached_crossing = [](Mission& m) {
-    return m.active_stage_id() != QStringLiteral("reach_crossing");
-  };
-  const auto fort_party = [](Mission& m) {
-    if (m.group("fort").empty() && !m.commander_alive(2)) {
-      Ids party = m.local_of_type({SpawnType::Elephant});
-      Ids foot =
-          m.except_types(m.army(), {SpawnType::Elephant, SpawnType::MountedSwordsman});
-      std::sort(foot.begin(), foot.end(), [&](EntityID a, EntityID b) {
-        return Mission::distance(m.position(a), k_hill_fort) <
-               Mission::distance(m.position(b), k_hill_fort);
-      });
-      foot.resize(std::min<std::size_t>(foot.size(), 2));
-      party.insert(party.end(), foot.begin(), foot.end());
-      m.tag("fort", party);
-    }
-    return m.group("fort");
-  };
-  const auto field_army = [fort_party](Mission& m) {
-    return m.all_but(m.army(), fort_party(m));
-  };
-  expect_progress(
-      play("crossing_the_rhone",
-           {decapitate({.who =
-                            [field_army, on_island](Mission& m) {
-                              if (m.commander_alive(2)) {
-                                return m.army();
-                              }
-
-                              const Ids field = field_army(m);
-                              Ids landed;
-                              for (const auto id : field) {
-                                if (on_island(m, id)) {
-                                  landed.push_back(id);
-                                }
-                              }
-                              if (m.group("landed").empty() &&
-                                  landed.size() * 10 >= field.size() * 8 &&
-                                  !landed.empty()) {
-                                m.tag("landed", landed);
-                              }
-                              return m.group("landed").empty() ? Ids{} : landed;
-                            },
-                        .garrison = 0,
-                        .defend_radius = 0.0F,
-                        .strike_radius = 120.0F,
-                        .breach_after = cap_seconds(),
-                        .engaged_radius = 0.0F,
-                        .order = {2},
-                        .regroup_beyond = 80.0F,
-                        .regroup_short = 50.0F}),
-            {"assemble on the island by the landing",
-             [](Mission& m) {
-               return !m.commander_alive(2) && m.group("landed").empty();
-             },
-             [on_island, field_army](Mission& m) {
-               Ids waiting;
-               for (const auto id : m.idle(field_army(m))) {
-                 if (on_island(m, id) &&
-                     Mission::distance(m.position(id), k_island_muster) > 12.0F) {
-                   waiting.push_back(id);
-                 }
-               }
-               m.move(waiting, k_island_muster);
-             },
-             5.0F},
-            occupy("take the fallen hill fort", fort_falls, fort_party, k_hill_fort),
-            occupy(
-                "bring the column to the pontoon crossing",
-                [fort_falls, reached_crossing](Mission& m) {
-                  return fort_falls(m) && !reached_crossing(m);
-                },
-                field_army,
-                k_crossing),
-            ferry(
-                "raft the army over the eastern branch",
-                [fort_falls, reached_crossing](Mission& m) {
-                  return fort_falls(m) && reached_crossing(m);
-                },
-                field_army,
-                k_branch_bank,
-                on_island),
-            recruiting(),
-            fight_men_not_stones()}),
-
-      Progress{.survives_seconds = 1490.0F});
+  return Plan{fill_the_ranks()} + general({.companies = legions,
+                                           .waits_at = home_until_cleared(5),
+                                           .home_guard = 0});
 }
 
 auto gather_quota(int wood, int stone, int iron) -> Step {
@@ -670,130 +145,147 @@ auto gather_quota(int wood, int stone, int iron) -> Step {
       45.0F};
 }
 
-auto defend_camp(std::function<bool(Mission&)> when,
-                 std::function<Ids(Mission&)> who,
-                 G line) -> Step {
-  return {"defend within range of the camp towers",
-          std::move(when),
-          [who = std::move(who), line](Mission& m) {
-            const Ids troops = m.idle(who(m));
-            m.attack_move(m.all_but(troops, m.near(troops, line, 14.0F)), line);
-          },
-          5.0F};
-}
+} // namespace
 
-TEST_F(CampaignPlaythroughTest, CrossingTheAlpsKeepsItsProgress) {
-  static constexpr G k_defensive_line{92.0F, 118.0F};
-  const auto at_first_pass = [](Mission& m) {
-    return m.active_stage_id() != QStringLiteral("reach_first_pass");
+// The bridges lead to the hill fort. The river town lies beyond the eastern branch,
+// which only a raft crosses.
+TEST_F(CampaignPlaythroughTest, CrossingTheRhoneIsWinnable) {
+  static constexpr G k_near_bank{450.0F, 231.0F};
+  const auto over_there = [](Mission& m, EntityID id) {
+    const G at = m.position(id);
+    return at.x > 256.0F && at.z > 252.0F;
   };
-  expect_progress(play("crossing_the_alps",
-                       {gather_quota(400, 175, 135),
-                        recruiting(),
-                        {"send the mounted scouts to the first pass",
-                         always(),
-                         [](Mission& m) {
-                           const Ids scouts = m.local_of_type({SpawnType::HorseArcher});
-                           m.tag("pass_scouts", scouts);
-                           m.move(scouts, {108.0F, 148.0F});
-                         }},
-                        {"withdraw the scouts into the supply camp's defenses",
-                         at_first_pass,
-                         [](Mission& m) {
-                           m.move(m.group("pass_scouts"), k_defensive_line);
-                         }},
-                        defend_camp(
-                            always(),
-                            [at_first_pass](Mission& m) {
-                              return at_first_pass(m)
-                                         ? m.army()
-                                         : m.all_but(m.army(), m.group("pass_scouts"));
-                            },
-                            k_defensive_line)}),
-                  Progress{.stages_complete = 2, .survives_seconds = 1150.0F});
+  const auto landed = [=](Mission& m) {
+    Ids ids = m.army();
+    std::erase_if(ids, [&](EntityID id) { return !over_there(m, id); });
+    return ids;
+  };
+  const auto waiting = [=](Mission& m) {
+    Ids ids = m.army();
+    std::ranges::copy(m.commander(), std::back_inserter(ids));
+    std::erase_if(ids, [&](EntityID id) { return over_there(m, id); });
+    return ids;
+  };
+  const auto fort_stands = [](Mission& m) {
+    return m.commander_alive(2);
+  };
+  const auto fort_fallen = [](Mission& m) {
+    return !m.commander_alive(2);
+  };
+  const auto army_is_over = once([=](Mission& m) {
+    return fort_fallen(m) && landed(m).size() > waiting(m).size() * 4;
+  });
+  expect_victory(play(
+      "crossing_the_rhone",
+      Plan{fill_the_ranks(), ferry(fort_fallen, waiting, k_near_bank)} +
+          general({.order = {2}, .home_guard = 0, .relief = 3}, fort_stands) +
+          general({.order = {3}, .companies = landed, .home_guard = 0, .relief = 3},
+                  army_is_over)));
 }
 
-auto horse(Mission& m) -> Ids {
-  return m.local_of_type(
-      {SpawnType::MountedSwordsman, SpawnType::HorseArcher, SpawnType::HorseSpearman});
+TEST_F(CampaignPlaythroughTest, CrossingTheAlpsIsWinnable) {
+  expect_victory(play("crossing_the_alps",
+                      Plan{fill_the_ranks(), gather_quota(400, 175, 135)} +
+                          general({.order = {2, 3, 4}})));
 }
 
 TEST_F(CampaignPlaythroughTest, BattleOfTicinoIsWinnable) {
-  // Charge the nearby screen immediately. Regroup the horse before the
-  // longer ride to the reserve camp so the first riders don't breach alone.
-  expect_victory(play("battle_of_ticino",
-                      {recruiting(),
-                       fight_men_not_stones(),
-                       occupy(
-                           "the foot hold the camp yard",
-                           always(),
-                           [](Mission& m) {
-                             return m.except_types(m.army(),
-                                                   {SpawnType::MountedSwordsman,
-                                                    SpawnType::HorseArcher,
-                                                    SpawnType::HorseSpearman});
-                           },
-                           G{140.0F, 293.0F}),
-                       decapitate({.who = horse,
-                                   .garrison = 0,
-                                   .defend_radius = 0.0F,
-                                   .order = {2, 3},
-                                   .regroup_beyond = knob("TIC_REGROUP", 160.0F)})}));
+  expect_victory(
+      play("battle_of_ticino", Plan{fill_the_ranks()} + general({.order = {2, 3}})));
 }
 
-TEST_F(CampaignPlaythroughTest, BattleOfTrebiaKeepsItsProgress) {
-  expect_progress(play("battle_of_trebia", default_plan()),
-                  Progress{.commanders_killed = 1, .survives_seconds = 460.0F});
+TEST_F(CampaignPlaythroughTest, BattleOfTrebiaIsWinnable) {
+  expect_victory(
+      play("battle_of_trebia",
+           Plan{fill_the_ranks()} +
+               general({.order = {3, 2}, .waits_at = home_until_cleared(2)})));
 }
 
-TEST_F(CampaignPlaythroughTest, BattleOfTrasimeneKeepsItsProgress) {
-  expect_progress(play("battle_of_trasimene",
-                       {recruiting(), fight_men_not_stones(), decapitate({})}),
-                  Progress{.survives_seconds = 520.0F});
+// The army lies on the ridge above the lake road until the consul rides past below it.
+TEST_F(CampaignPlaythroughTest, BattleOfTrasimeneIsWinnable) {
+  static constexpr G k_ridge{326.0F, 207.0F};
+  static constexpr G k_road_below{326.0F, 180.0F};
+  static constexpr int k_flaminius = 2;
+  const auto consul = [](Mission& m) -> std::optional<EntityID> {
+    for (const auto id : m.enemy_commanders()) {
+      if (m.unit(id)->owner_id == k_flaminius) {
+        return id;
+      }
+    }
+    return std::nullopt;
+  };
+  const auto below_us = [consul](Mission& m) {
+    const auto id = consul(m);
+    return id && (m.unit(*id)->health < m.unit(*id)->max_health ||
+                  Mission::distance(m.position(*id), k_road_below) < 32.0F);
+  };
+  Step strike{"strike at the consul",
+              below_us,
+              [consul](Mission& m) {
+                const EntityID prey = *consul(m);
+                Ids everybody = m.army();
+                std::ranges::copy(m.commander(), std::back_inserter(everybody));
+                std::erase_if(everybody,
+                              [&](EntityID id) { return m.prey_of(id) == prey; });
+                m.attack(everybody, prey);
+              },
+              4.0F};
+  expect_victory(play("battle_of_trasimene",
+                      Plan{fill_the_ranks(), std::move(strike)} +
+                          general({.waits_at =
+                                       [](Mission& m) {
+                                         return m.commander_alive(k_flaminius)
+                                                    ? std::optional(k_ridge)
+                                                    : std::nullopt;
+                                       },
+                                   .home_guard = 0})));
 }
 
-TEST_F(CampaignPlaythroughTest, BattleOfCannaeKeepsItsProgress) {
-  expect_progress(
+TEST_F(CampaignPlaythroughTest, BattleOfCannaeIsWinnable) {
+  expect_victory(
       play("battle_of_cannae",
-           {recruiting(),
-            fight_men_not_stones(),
-            decapitate({.garrison = static_cast<int>(knob("CAN_GARRISON", 8)),
-                        .defend_radius = knob("CAN_DEFEND", 0.0F),
-                        .order = {2,
-                                  static_cast<int>(knob("CAN_SECOND", 3)),
-                                  static_cast<int>(knob("CAN_THIRD", 4))},
-                        .regroup_beyond = knob("CAN_REGROUP", 120.0F)})}),
-      Progress{.survives_seconds = 470.0F});
+           Plan{fill_the_ranks()} + general({.order = {4, 2, 3},
+                                             .waits_at = home_until_cleared(1),
+                                             .home_guard = 6})));
 }
 
-TEST_F(CampaignPlaythroughTest, CampaniaCampaignKeepsItsProgress) {
-  expect_progress(
-      play("campania_campaign", {recruiting(), fight_men_not_stones(), decapitate({})}),
-      Progress{.survives_seconds = 380.0F});
+TEST_F(CampaignPlaythroughTest, CampaniaCampaignIsWinnable) {
+  expect_victory(
+      play("campania_campaign",
+           Plan{fill_the_ranks()} + general({.order = {4, 2, 3},
+                                             .waits_at = home_until_cleared(3),
+                                             .home_guard = 6})));
 }
 
-TEST_F(CampaignPlaythroughTest, BattleOfZamaKeepsItsProgress) {
-  expect_progress(
-      play("battle_of_zama", {recruiting(), fight_men_not_stones(), decapitate({})}),
-      Progress{.survives_seconds = 300.0F});
+// The dead come first: those at the ruins behind the camp, whose hoard pays for the
+// push, then those at the desert shrine, who would march on the camp as soon as the
+// army left.
+TEST_F(CampaignPlaythroughTest, BattleOfZamaIsWinnable) {
+  const auto unpurified = [](Mission& m) -> std::optional<G> {
+    static const std::pair<QString, G> k_shrines[] = {
+        {QStringLiteral("sepulcher_vanguard"), {119.0F, 609.0F}},
+        {QStringLiteral("zama_desert_shrine"), {108.0F, 173.0F}}};
+    const auto* the_dead = m.world().get_system<Game::Systems::UndeadAwakeningSystem>();
+    for (const auto& [zone, place] : k_shrines) {
+      if (!the_dead->is_shrine_purified(zone)) {
+        return place;
+      }
+    }
+    return std::nullopt;
+  };
+  expect_victory(play(
+      "battle_of_zama",
+      Plan{fill_the_ranks()} +
+          general({.order = {5, 2, 4, 3}, .waits_at = unpurified, .home_guard = 5})));
 }
 
-TEST_F(CampaignPlaythroughTest, HannibalAdPortasKeepsItsProgress) {
-  auto const report = play("hannibal_ad_portas",
-                           {recruiting(), fight_men_not_stones(), decapitate({})});
-  // Wiping out the Punic army can end the siege before the first gate timer.
-  if (report.outcome == QStringLiteral("victory") && report.stages_complete == 0) {
-    expect_victory(report);
-    EXPECT_EQ(report.enemy_commanders, 0) << report.line();
-    return;
-  }
-  expect_progress(report, Progress{.stages_complete = 1, .survives_seconds = 1400.0F});
+// The citizens keep their posts on the walls. The legions meet whoever breaks in.
+TEST_F(CampaignPlaythroughTest, HannibalAdPortasIsWinnable) {
+  expect_victory(play("hannibal_ad_portas", defend_the_city()));
 }
 
-TEST_F(CampaignPlaythroughTest, HannibalComesHomeCanWinBySortie) {
-  // Capturing the last Roman camp can end the siege with Scipio still alive.
-  expect_victory(play("hannibal_comes_home",
-                      {recruiting(), fight_men_not_stones(), decapitate({})}));
+TEST_F(CampaignPlaythroughTest, HannibalComesHomeIsWinnable) {
+  expect_victory(play("hannibal_comes_home", defend_the_city()));
 }
 
 namespace {

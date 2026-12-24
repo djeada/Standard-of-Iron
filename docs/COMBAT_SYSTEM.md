@@ -49,10 +49,12 @@ account: two blocks of men meet at their fronts, not their centres.
 A wall or a shut gate between two swordsmen means they cannot fight, however
 close they are (`Combat::structure_separates_combatants()`). An ordered attack
 on a target behind a wall finds a way round, and pathfinding proves the route
-exists. Automatic engagement is more careful: an idle troop will not set off on a
-long detour round a fortification just because it can see an enemy through the
-gate. Arrows do not obey the melee wall rule; a wall that stops two swordsmen
-does not stop a volley.
+exists. When only a shut gate leads there, the men break that gate first and then
+march on to where the target stood (`apply_attack()` in
+`game/command/command_unit_orders.cpp`). Automatic engagement is more careful: an
+idle troop will not set off on a long detour round a fortification just because
+it can see an enemy through the gate. Arrows do not obey the melee wall rule; a
+wall that stops two swordsmen does not stop a volley.
 
 **Woods** hide the men inside and turn arrows. A unit standing among trees takes
 60% of normal missile damage. It is also concealed: an enemy can see it only from
@@ -248,8 +250,9 @@ Hold **Shift** to build up speed for a wider gap or a higher wall.
 - At a gap the commander leaps when he can land on the far side, and finds
   the speed it needs by himself. A tap a step or two before the edge is
   enough. You can still steer in flight. If a gap is too wide, no prompt
-  shows, and you can still walk off the edge. On a wall walk your steps keep
-  to the boards, and Jump takes you down from them.
+  shows, and you can still walk off the edge.
+- You get onto a wall by its stair or a ladder from the town, and over the parapet
+  from outside. The boards up there are a floor like any roof.
 - He runs up a wall, climbs hand over hand and pulls himself over the edge.
   Steer into a ledge in mid-air and he catches it.
 - Jump again at any height. In an alley he goes from wall to wall and gains
@@ -266,6 +269,35 @@ A leap takes stamina, climbing does not. Running costs it only while an enemy
 is within 20 m, so he can cross a city in one go. Finish your attack and lower your
 guard before climbing. A dodge on a wall lets go of it. Gates cannot be
 scaled.
+
+**Riding.** Rome, Carthage and Aurelia Magna have stables, each with three
+saddled horses in its yard. Within 2.4 m of one of them, or of an elephant of
+your own, press **J**: the commander walks to its flank and gets on. The prompt
+shows whenever an animal is in reach. The same key gets him off. He steps down
+from a horse that stands and leaps from one that runs, and it runs out a little
+without him.
+
+- A horse goes at 4.4 m/s, and at 8.8 with **Shift** held. It turns on the
+  spot, takes wide bends at a gallop, finds its own way round a post or a
+  corner and stops before a wall. **Space** jumps it. Galloping costs him no
+  stamina.
+- He looks round freely and strikes where he looks, up to 75° to either side
+  of the way the horse faces. Blows, bow and guard are his own, but there is
+  no room to dodge or to bash. **1** spurs the horse for 0.9 seconds.
+- At a gallop a horse goes over the men in its way one by one, and each costs
+  it pace. It will not go onto a levelled spear. It stops there, and he goes
+  on without it.
+- Spears and other riders reach him in the saddle. A sword finds the horse,
+  and an arrow whatever it meets. The horse has a health bar of its own under
+  his, and does not recover. When it falls he is thrown.
+- He climbs an elephant by hand and stands in its howdah, free to turn and
+  shoot as on foot. It goes at 2.6 m/s, or 5.4 with **Shift**, does not jump,
+  and walks over whoever stands before it. The attack key makes it stamp.
+  Nobody on the ground reaches him up there. While he rides, it heeds no
+  other order.
+
+The rally flag is planted on foot. Give back control in the saddle and he is
+set down beside his animal.
 
 **The view.** The camera follows the height of your feet on a spring and
 widens when you hold the run key. Press **C** to change the view. **T** locks
@@ -478,7 +510,8 @@ campaign's weapons: every commander starts with the one he is known for.
 it and serves you within four metres of his counter; an open market serves all
 round. He serves the street and the shop floor, not a man on the roof and not
 through the back wall. The compass points to the nearest one, and **Tab** in
-front of him opens the merchant's page. Fountains and quays sell nothing.
+front of him opens the merchant's page. Fountains, quays and stables sell
+nothing.
 
 **What he sells.** Three weapons, which differ between Rome and Carthage, and
 three things used on the spot: a dressing that heals half your health, a bronze

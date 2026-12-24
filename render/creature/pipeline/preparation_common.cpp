@@ -151,8 +151,10 @@ auto ground_model_contact_to_surface(const Game::Map::TerrainService& terrain,
                                      QMatrix4x4& model,
                                      float local_contact_y,
                                      float y_scale,
-                                     float entity_ground_offset) noexcept -> float {
-  float const world_y_offset = (entity_ground_offset + local_contact_y) * y_scale;
+                                     float entity_ground_offset,
+                                     float elevation) noexcept -> float {
+  float const world_y_offset =
+      ((entity_ground_offset + local_contact_y) * y_scale) - elevation;
   return ground_model_to_terrain(terrain, model, world_y_offset);
 }
 

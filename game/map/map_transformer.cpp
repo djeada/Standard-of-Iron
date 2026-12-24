@@ -28,6 +28,7 @@
 #include "../systems/owner_registry.h"
 #include "../units/factory.h"
 #include "../units/spawn_type.h"
+#include "../util/planar_vector.h"
 #include "base_options.h"
 #include "core/entity.h"
 #include "map/map_definition.h"
@@ -187,27 +188,12 @@ auto resolve_base_seating(const MapDefinition& def,
   return seating;
 }
 
-constexpr float k_runtime_grid_center_offset = 0.5F;
-
 enum class AuthoredUnitBehavior {
   Strategic,
   Guard,
   Hold,
   Patrol
 };
-
-auto runtime_grid_offset(int grid_size) -> float {
-  return -(static_cast<float>(grid_size) * k_runtime_grid_center_offset -
-           k_runtime_grid_center_offset);
-}
-
-auto runtime_world_to_grid(float world_coord, int grid_size) -> int {
-  return static_cast<int>(std::round(world_coord - runtime_grid_offset(grid_size)));
-}
-
-auto runtime_grid_to_world(int grid_coord, int grid_size) -> float {
-  return static_cast<float>(grid_coord) + runtime_grid_offset(grid_size);
-}
 
 auto effective_player_id_for_map_owner(
     int player_id, const std::unordered_map<int, int>& team_overrides) -> int {
@@ -542,13 +528,12 @@ auto MapTransformer::apply_to_world(const MapDefinition& def,
     }
     apply_authored_unit_behavior(*e, authored_behavior, s, sp.position, def);
     if (s.on_wall) {
-
-      auto* walker = world.emplace<Engine::Core::WallWalkerComponent>(e->get_id());
-      walker->phase = Engine::Core::WallWalkerComponent::Phase::OnDeck;
-      walker->wall_id = 0;
+      world.emplace<Engine::Core::WallWalkerComponent>(e->get_id());
     }
   }
 
+  const Game::Systems::WallNetworkService::MapGrid wall_grid{.width = def.grid.width,
+                                                             .height = def.grid.height};
   for (std::size_t structure_index = 0; structure_index < def.structures.size();
        ++structure_index) {
     const auto& structure = def.structures[structure_index];
@@ -577,8 +562,13 @@ auto MapTransformer::apply_to_world(const MapDefinition& def,
 
     if (const auto* point = std::get_if<PointStructureGeometry>(&structure.geometry)) {
       sp.position = point->position + structure_offset;
-
       sp.rotation_y = structure.rotation;
+      if (Game::Units::is_wall_network_spawn(structure.type) &&
+          !Engine::Core::WallSegmentComponent::is_freeform_rotation(sp.rotation_y)) {
+        sp.position =
+            Game::Systems::level(Game::Systems::WallNetworkService::on_the_grid(
+                Game::Systems::on_the_ground(sp.position), wall_grid));
+      }
       spawn_map_unit(sp, world);
       continue;
     }
@@ -593,34 +583,12 @@ auto MapTransformer::apply_to_world(const MapDefinition& def,
     const QVector3D line_start = line->start + structure_offset;
     const QVector3D line_end = line->end + structure_offset;
 
-    if (const auto pieces = Game::Systems::WallNetworkService::freeform_run(
-            line_start.x(), line_start.z(), line_end.x(), line_end.z());
-        !pieces.empty()) {
-      for (const auto& piece : pieces) {
-        sp.position = QVector3D(piece.x, 0.0F, piece.z);
-        sp.rotation_y = piece.yaw_degrees;
-        spawn_map_unit(sp, world);
-      }
-      continue;
-    }
-
-    const auto snapped_start = Game::Systems::WallGridPosition{
-        .x = Game::Systems::WallNetworkService::snap_grid_coordinate(
-            runtime_world_to_grid(line_start.x(), def.grid.width)),
-        .z = Game::Systems::WallNetworkService::snap_grid_coordinate(
-            runtime_world_to_grid(line_start.z(), def.grid.height))};
-    const auto snapped_end = Game::Systems::WallGridPosition{
-        .x = Game::Systems::WallNetworkService::snap_grid_coordinate(
-            runtime_world_to_grid(line_end.x(), def.grid.width)),
-        .z = Game::Systems::WallNetworkService::snap_grid_coordinate(
-            runtime_world_to_grid(line_end.z(), def.grid.height))};
-
-    for (const auto& segment :
-         Game::Systems::WallNetworkService::build_axis_aligned_chain(snapped_start,
-                                                                     snapped_end)) {
-      sp.position = QVector3D(runtime_grid_to_world(segment.x, def.grid.width),
-                              0.0F,
-                              runtime_grid_to_world(segment.z, def.grid.height));
+    for (const auto& piece : Game::Systems::WallNetworkService::pieces_along(
+             Game::Systems::on_the_ground(line_start),
+             Game::Systems::on_the_ground(line_end),
+             wall_grid)) {
+      sp.position = QVector3D(piece.x, 0.0F, piece.z);
+      sp.rotation_y = piece.yaw_degrees;
       spawn_map_unit(sp, world);
     }
   }

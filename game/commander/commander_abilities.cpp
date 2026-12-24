@@ -15,6 +15,7 @@
 #include "game/commander/commander_primary_scan.h"
 #include "game/commander/commander_targeting.h"
 #include "game/core/commander_ability.h"
+#include "game/core/commander_ride.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/fighter_cue.h"
 #include "game/core/world.h"
@@ -50,6 +51,7 @@ constexpr float k_rush_punish_window = 0.85F;
 constexpr float k_rush_launch_speed = 8.0F;
 constexpr float k_rush_average_speed = 9.0F;
 constexpr float k_rush_min_duration = 0.12F;
+constexpr float k_horse_rush_duration = 0.9F;
 
 constexpr float k_second_wind_posture_restore = 55.0F;
 constexpr float k_second_wind_stamina_restore = 35.0F;
@@ -175,7 +177,9 @@ auto CommanderAbilities::shield_bash(const CommanderAbilityContext& context) -> 
   auto& world = context.world;
   auto& commander = context.body.entity;
   auto const* guard = commander.get_component<Engine::Core::CommanderGuardComponent>();
-  if (guard == nullptr || !guard->active) {
+  if (guard == nullptr || !guard->active ||
+      !Engine::Core::has_room_for(Engine::Core::k_shield_bash,
+                                  Engine::Core::mount_under(commander))) {
     return std::nullopt;
   }
 
@@ -228,6 +232,15 @@ auto CommanderAbilities::vanguard_rush(const CommanderAbilityContext& context) -
     return QVector3D();
   }
 
+  if (auto const mount = Engine::Core::mount_under(commander)) {
+    if (!Engine::Core::has_room_for(Engine::Core::k_vanguard_rush, mount)) {
+      return std::nullopt;
+    }
+    m_rush = {.duration = k_horse_rush_duration};
+    data->break_combo();
+    return QVector3D();
+  }
+
   float reach = k_rush_default_distance;
   const auto target = rush_target(context, start, way);
   if (target) {
@@ -275,6 +288,14 @@ auto CommanderAbilities::rush_step(Engine::Core::World& world,
     }
   }
   return step;
+}
+
+auto CommanderAbilities::horse_rushes(float dt) -> bool {
+  m_rush.elapsed += dt;
+  if (rush_remaining() <= 0.0F) {
+    reset();
+  }
+  return rushing();
 }
 
 void CommanderAbilities::resolve_rush(Engine::Core::World& world,

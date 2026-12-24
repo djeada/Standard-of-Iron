@@ -70,9 +70,6 @@ class CameraService;
 class SaveLoadService;
 class SelectionController;
 } // namespace Systems
-namespace Map {
-class MapCatalog;
-}
 namespace Mission {
 struct MissionDefinition;
 } // namespace Mission
@@ -445,7 +442,6 @@ private:
   void route_combat_hit(const Engine::Core::CombatHitEvent& event);
   void wire_loading_and_saves();
   void wire_world_services();
-  void wire_map_catalog();
   void wire_audio();
   void wire_production_and_placement();
   void wire_command_controller();
@@ -624,7 +620,6 @@ private:
   std::unique_ptr<Game::Systems::CameraService> m_camera_service;
   std::unique_ptr<Game::Systems::SelectionController> m_selection_controller;
   std::unique_ptr<App::Controllers::CommandController> m_command_controller;
-  std::unique_ptr<Game::Map::MapCatalog> m_map_catalog;
   std::unique_ptr<App::Core::AudioServices> m_audio;
   std::unique_ptr<App::Core::SaveLoadCoordinator> m_save_load_coordinator;
   std::unique_ptr<App::Core::SaveSlotController> m_saves;

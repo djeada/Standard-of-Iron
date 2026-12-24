@@ -157,22 +157,15 @@ void read_structure_fire(Entity* entity, const QJsonObject& json) {
 }
 
 void write_wall_segment(const Entity* entity, QJsonObject& entity_obj) {
-  if (const auto* wall = entity->get_component<WallSegmentComponent>()) {
-    QJsonObject wall_obj;
-    wall_obj["grid_x"] = wall->grid_x;
-    wall_obj["grid_z"] = wall->grid_z;
-    wall_obj["freeform"] = wall->freeform;
-    entity_obj["wall_segment"] = wall_obj;
+  // The wall network finds out again how it goes on.
+  if (entity->has_component<WallSegmentComponent>()) {
+    entity_obj["wall_segment"] = QJsonObject();
   }
 }
 
 void read_wall_segment(Entity* entity, const QJsonObject& json) {
   if (json.contains("wall_segment")) {
-    const auto wall_obj = json["wall_segment"].toObject();
-    auto* wall = entity->add_component<WallSegmentComponent>();
-    wall->grid_x = wall_obj["grid_x"].toInt(0);
-    wall->grid_z = wall_obj["grid_z"].toInt(0);
-    wall->freeform = wall_obj["freeform"].toBool(false);
+    entity->add_component<WallSegmentComponent>();
   }
 }
 
@@ -281,7 +274,6 @@ void write_siege_tower(const Entity* entity, QJsonObject& entity_obj) {
     QJsonObject obj;
     obj["state"] = static_cast<int>(tower->state);
     obj["docked_wall_id"] = static_cast<qint64>(tower->docked_wall_id);
-    obj["garrison_aboard"] = tower->garrison_aboard;
     obj["ramp"] = static_cast<double>(tower->ramp);
     obj["dock_x"] = static_cast<double>(tower->dock_x);
     obj["dock_z"] = static_cast<double>(tower->dock_z);
@@ -298,7 +290,6 @@ void read_siege_tower(Entity* entity, const QJsonObject& json) {
     tower->state = static_cast<SiegeTowerComponent::State>(
         obj["state"].toInt(static_cast<int>(SiegeTowerComponent::State::Rolling)));
     tower->docked_wall_id = static_cast<EntityID>(obj["docked_wall_id"].toInteger(0));
-    tower->garrison_aboard = obj["garrison_aboard"].toBool(true);
     tower->ramp = static_cast<float>(obj["ramp"].toDouble(0.0));
     tower->dock_x = static_cast<float>(obj["dock_x"].toDouble(0.0));
     tower->dock_z = static_cast<float>(obj["dock_z"].toDouble(0.0));
@@ -309,33 +300,12 @@ void read_siege_tower(Entity* entity, const QJsonObject& json) {
 
 void write_wall_walker(const Entity* entity, QJsonObject& entity_obj) {
   if (const auto* walker = entity->get_component<WallWalkerComponent>()) {
-    QJsonObject obj;
-    obj["wall_id"] = static_cast<qint64>(walker->wall_id);
-    if (walker->player_driven) {
-      obj["player_driven"] = true;
+    QJsonArray way;
+    for (auto const& spot : walker->way.spots()) {
+      way.append(QJsonArray{spot.x, spot.y, spot.z, spot.look.x, spot.look.z});
     }
-    obj["elevation"] = static_cast<double>(walker->elevation);
-    obj["phase"] = static_cast<int>(walker->phase);
-    obj["boarding_seconds"] = static_cast<double>(walker->boarding_seconds);
-    obj["door_x"] = static_cast<double>(walker->door_x);
-    obj["door_z"] = static_cast<double>(walker->door_z);
-    obj["door_y"] = static_cast<double>(walker->door_y);
-    obj["lip_x"] = static_cast<double>(walker->lip_x);
-    obj["lip_z"] = static_cast<double>(walker->lip_z);
-    obj["crest_x"] = static_cast<double>(walker->crest_x);
-    obj["crest_z"] = static_cast<double>(walker->crest_z);
-    obj["landing_x"] = static_cast<double>(walker->landing_x);
-    obj["landing_z"] = static_cast<double>(walker->landing_z);
-    obj["tower_id"] = static_cast<qint64>(walker->tower_id);
-    obj["base_x"] = static_cast<double>(walker->base_x);
-    obj["base_z"] = static_cast<double>(walker->base_z);
-    obj["stair_wall_id"] = static_cast<qint64>(walker->stair_wall_id);
-    obj["goal_x"] = static_cast<double>(walker->goal_x);
-    obj["goal_z"] = static_cast<double>(walker->goal_z);
-    obj["has_goal"] = walker->has_goal;
-    obj["stair_progress"] = static_cast<double>(walker->stair_progress);
-    obj["saved_files_override"] = walker->saved_files_override;
-    entity_obj["wall_walker"] = obj;
+    entity_obj["wall_walker"] =
+        QJsonObject{{"way", way}, {"elevation", walker->elevation}};
   }
 }
 
@@ -343,35 +313,15 @@ void read_wall_walker(Entity* entity, const QJsonObject& json) {
   if (json.contains("wall_walker")) {
     const auto obj = json["wall_walker"].toObject();
     auto* walker = entity->add_component<WallWalkerComponent>();
-    auto real = [&obj](const char* key, double fallback = 0.0) {
-      return static_cast<float>(obj[key].toDouble(fallback));
-    };
-    walker->wall_id = static_cast<EntityID>(obj["wall_id"].toInteger(0));
-    walker->player_driven = obj["player_driven"].toBool();
-    walker->elevation = real("elevation", WallWalkerComponent::k_wall_top_height);
-    walker->phase = static_cast<WallWalkerComponent::Phase>(
-        std::clamp(obj["phase"].toInt(0),
-                   0,
-                   static_cast<int>(WallWalkerComponent::Phase::Leaving)));
-    walker->boarding_seconds = real("boarding_seconds");
-    walker->door_x = real("door_x");
-    walker->door_z = real("door_z");
-    walker->door_y = real("door_y");
-    walker->lip_x = real("lip_x");
-    walker->lip_z = real("lip_z");
-    walker->crest_x = real("crest_x");
-    walker->crest_z = real("crest_z");
-    walker->landing_x = real("landing_x", walker->crest_x);
-    walker->landing_z = real("landing_z", walker->crest_z);
-    walker->tower_id = static_cast<EntityID>(obj["tower_id"].toInteger(0));
-    walker->base_x = real("base_x");
-    walker->base_z = real("base_z");
-    walker->stair_wall_id = static_cast<EntityID>(obj["stair_wall_id"].toInteger(0));
-    walker->goal_x = real("goal_x");
-    walker->goal_z = real("goal_z");
-    walker->has_goal = obj["has_goal"].toBool(false);
-    walker->stair_progress = real("stair_progress");
-    walker->saved_files_override = obj["saved_files_override"].toInt(0);
+    walker->elevation = static_cast<float>(obj["elevation"].toDouble());
+    for (auto const row : obj["way"].toArray()) {
+      auto const spot = row.toArray();
+      auto const at = [&spot](int column) {
+        return static_cast<float>(spot[column].toDouble());
+      };
+      walker->way.add(
+          {.x = at(0), .y = at(1), .z = at(2), .look = {.x = at(3), .z = at(4)}});
+    }
   }
 }
 

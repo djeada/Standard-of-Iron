@@ -1,4 +1,5 @@
 #include "animation/combat_root_motion_manifest.h"
+#include "animation/rig/mounted_seat.h"
 #include "render/creature/humanoid/runtime/instance_prepare_stages.h"
 
 namespace Render::Humanoid {
@@ -317,6 +318,11 @@ auto resolve_soldier_locomotion(const SoldierScope& sc,
     locomotion_state.gait.has_target = false;
     locomotion_state.gait.is_airborne = true;
   }
+  if (sc.anim.astride) {
+    // The stride under him is the horse's.
+    locomotion_state.gait.cycle_phase = sc.unit.seat->stride_phase;
+    locomotion_state.gait.run_presence = sc.unit.seat->gallop;
+  }
   return locomotion_state;
 }
 
@@ -442,11 +448,34 @@ auto build_soldier_animation_context(const SoldierScope& sc,
   return anim_ctx;
 }
 
+namespace {
+
+// Hangs him in the saddle by his hips, or puts his feet on the floor that carries him.
+void seat_model(const Render::Creature::RiderSeatComponent& seat, QMatrix4x4& model) {
+  if (!seat.astride) {
+    model.setColumn(3, seat.frame.column(3));
+    return;
+  }
+  auto const size = [&](int axis) {
+    return model.column(axis).toVector3D().length();
+  };
+  auto const own = QVector3D(size(0), size(1), size(2));
+  model = seat.frame;
+  model.scale(own);
+  model.translate(0.0F, -Animation::Rig::MountedSeat::standing_hips_y, 0.0F);
+}
+
+} // namespace
+
 auto ground_soldier(const SoldierScope& sc,
                     const SoldierPlacement& p,
                     const SoldierBasis& basis,
                     const HumanoidAnimationContext& anim_ctx,
                     DrawContext& inst_ctx) -> SoldierGrounding {
+  if (sc.unit.seat != nullptr) {
+    seat_model(*sc.unit.seat, inst_ctx.model);
+    return {.world_already_grounded = sc.unit.seat->astride};
+  }
   const DrawContext& ctx = *sc.unit.ctx;
   const auto& visual_spec = sc.unit.visual_spec;
   auto* cache = sc.cache;
@@ -474,7 +503,8 @@ auto ground_soldier(const SoldierScope& sc,
                                              inst_ctx.model,
                                              grounded_contact_y,
                                              basis.combined_height_scale,
-                                             p.entity_ground_offset);
+                                             p.entity_ground_offset,
+                                             p.elevation);
     grounding.surface_height_valid = true;
   } else if (!grounding.world_already_grounded) {
     constexpr float k_ground_cache_epsilon = 1.0e-3F;
@@ -483,7 +513,7 @@ auto ground_soldier(const SoldierScope& sc,
       ground_sample = &cache->ground_samples[sc.slot];
     }
     QVector3D const pre_ground_origin = RCP::model_world_origin(inst_ctx.model);
-    if (ground_sample != nullptr && ground_sample->valid && !p.elevated &&
+    if (ground_sample != nullptr && ground_sample->valid && p.elevation <= 0.0F &&
         std::abs(ground_sample->x - pre_ground_origin.x()) < k_ground_cache_epsilon &&
         std::abs(ground_sample->z - pre_ground_origin.z()) < k_ground_cache_epsilon) {
       RCP::set_model_world_y(inst_ctx.model, ground_sample->model_y);
@@ -494,7 +524,8 @@ auto ground_soldier(const SoldierScope& sc,
                                                inst_ctx.model,
                                                0.0F,
                                                basis.combined_height_scale,
-                                               p.entity_ground_offset);
+                                               p.entity_ground_offset,
+                                               p.elevation);
       if (ground_sample != nullptr) {
         ground_sample->x = pre_ground_origin.x();
         ground_sample->z = pre_ground_origin.z();
@@ -511,7 +542,7 @@ auto ground_soldier(const SoldierScope& sc,
 void apply_soldier_wading(const SoldierScope& sc,
                           const DrawContext& inst_ctx,
                           HumanoidAnimationContext& anim_ctx) {
-  if (sc.unit.is_mounted_spawn) {
+  if (sc.unit.is_mounted_spawn || sc.unit.seat != nullptr) {
     return;
   }
   auto const& wade_terrain = sc.unit.ctx->world_view.terrain_or_empty();
@@ -565,7 +596,9 @@ auto apply_commander_airborne_pose(const SoldierScope& sc,
                                    const SoldierPersistentState& persistent,
                                    DrawContext& inst_ctx) -> bool {
   const auto* presentation = sc.unit.creature_presentation;
-  if (presentation == nullptr || !presentation->has_commander) {
+  // What carries him has him where he is, and leaps with him on its back.
+  if (presentation == nullptr || !presentation->has_commander ||
+      sc.unit.seat != nullptr) {
     return false;
   }
   if (presentation->jump_height_offset != 0.0F) {
@@ -661,7 +694,7 @@ auto wanted_combat_root(const SoldierScope& sc,
   pose.give_degrees = QVector2D(motion.give_x_degrees, motion.give_z_degrees) *
                           (in_his_own_blow ? 0.5F : 1.0F - a.defensive_layout_amount) +
                       forward * a.gesture_bow;
-  if (in_his_own_blow || a.is_in_hold_mode) {
+  if (in_his_own_blow || a.is_in_hold_mode || a.astride) {
     return pose;
   }
   pose.pitch_degrees = motion.pitch_degrees;

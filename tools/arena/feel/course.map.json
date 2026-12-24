@@ -44,7 +44,6 @@
   },
   "name": "Commander proving ground",
   "description": "Run the gate, stair and formation lanes. Cross at the ford or bridge. Find Hannibal east of the archer.",
-  "skirmish_hidden": true,
   "spawns": [
     {
       "id": "scipio",

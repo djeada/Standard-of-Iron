@@ -12,6 +12,9 @@ void fit_stride_to_pelvis(std::span<const Render::Creature::Bpat::LocalBonePose>
 void bend_trunk(std::span<Render::Creature::Bpat::LocalBonePose> pose,
                 QVector2D degrees) noexcept;
 
+void turn_trunk(std::span<Render::Creature::Bpat::LocalBonePose> pose,
+                float degrees) noexcept;
+
 inline constexpr Render::Creature::BoneMask k_upper_body_bones =
     Render::Creature::BoneMask::of({
         static_cast<std::size_t>(HumanoidBone::Spine),
@@ -52,6 +55,7 @@ inline constexpr Render::Creature::SkeletonBlendProfile k_humanoid_blend_profile
         static_cast<std::size_t>(HumanoidBone::FootR),
     }),
     .fit_stride = fit_stride_to_pelvis,
-    .bend_trunk = bend_trunk};
+    .bend_trunk = bend_trunk,
+    .turn_trunk = turn_trunk};
 
 } // namespace Render::Humanoid

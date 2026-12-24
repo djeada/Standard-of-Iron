@@ -47,6 +47,7 @@
 #include "render/entity/nations/roman/spearman_renderer.h"
 #include "render/entity/nations/roman/swordsman_renderer.h"
 #include "render/entity/philosopher_renderer.h"
+#include "render/entity/saddle_horse_renderer.h"
 #include "render/entity/siege_assault_renderer.h"
 #include "render/entity/skirmisher_renderer.h"
 #include "render/entity/supply_wagon_renderer.h"
@@ -200,6 +201,7 @@ void register_built_in_entity_renderers(EntityRendererRegistry& registry) {
   register_catapult_renderer(registry);
 
   register_elephant_renderer(registry);
+  register_saddle_horse_renderer(registry);
 
   register_ballista_renderer(registry);
   register_siege_assault_renderers(registry);

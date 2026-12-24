@@ -207,6 +207,7 @@ auto build_request(const CreatureGraphOutput& output,
   req.phase = phase;
   req.world = output.world_matrix;
   req.trunk_give_degrees = output.trunk_give_degrees;
+  req.trunk_turn_degrees = output.trunk_turn_degrees;
   req.entity_id = static_cast<std::uint32_t>(output.entity_id);
   req.instance_index = output.instance_index;
   req.seed = output.seed;

@@ -58,6 +58,7 @@
 #include "render/entity/civilian_actor_prewarm.h"
 #include "render/entity/mounted_humanoid_renderer_base.h"
 #include "render/entity/registry.h"
+#include "render/entity/saddle_horse_renderer.h"
 #include "render/entity/selection_ring_layout.h"
 #include "render/equipment/equipment_registry.h"
 #include "render/equipment/render_archetype_registry.h"
@@ -351,6 +352,13 @@ auto prewarm_humanoid_body_variants(Renderer& renderer,
   };
 
   for (const auto& target : unit_targets) {
+    bake(target, CreatureLOD::Full);
+    if (!full_lod_only) {
+      bake(target, CreatureLOD::Minimal);
+    }
+  }
+
+  for (const auto& target : saddle_horse_prewarm_targets()) {
     bake(target, CreatureLOD::Full);
     if (!full_lod_only) {
       bake(target, CreatureLOD::Minimal);

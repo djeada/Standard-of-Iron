@@ -8,6 +8,7 @@
 #include <cmath>
 #include <limits>
 #include <numbers>
+#include <set>
 
 #include "../audio/cue_ids.h"
 #include "core/component_combat.h"
@@ -135,18 +136,6 @@ void publish_cue_at(const char* cue_id, const QVector3D& where) {
   Engine::Core::EventManager::instance().publish(cue);
 }
 
-void announce_to(int owner_id, const QString& text, const char* cue_id) {
-  if (Game::Core::is_neutral_owner(owner_id)) {
-    return;
-  }
-  Engine::Core::EventManager::instance().publish(
-      Engine::Core::MissionAnnouncementEvent::for_owner(owner_id, text));
-  if (cue_id != nullptr) {
-    Engine::Core::EventManager::instance().publish(
-        Engine::Core::AudioCueEvent::for_owner(owner_id, cue_id));
-  }
-}
-
 [[nodiscard]] auto is_usable_troop(const Index::Entry& entry) -> bool {
   return entry.health > 0 && !entry.is(Index::k_building) &&
          !entry.is(Index::k_wildlife) && !entry.is(Index::k_pending_removal);
@@ -159,6 +148,21 @@ RockfallSystem::RockfallSystem(Services services)
 }
 
 RockfallSystem::~RockfallSystem() = default;
+
+// Only people read announcements: nobody and the computer hear nothing.
+void RockfallSystem::announce_to(int owner_id,
+                                 const QString& text,
+                                 const char* cue_id) const {
+  if (Game::Core::is_neutral_owner(owner_id) || m_services.owners.is_ai(owner_id)) {
+    return;
+  }
+  Engine::Core::EventManager::instance().publish(
+      Engine::Core::MissionAnnouncementEvent::for_owner(owner_id, text));
+  if (cue_id != nullptr) {
+    Engine::Core::EventManager::instance().publish(
+        Engine::Core::AudioCueEvent::for_owner(owner_id, cue_id));
+  }
+}
 
 auto RockfallSystem::to_world(const Game::Map::MapDefinition& map_definition,
                               float x,
@@ -380,6 +384,7 @@ void RockfallSystem::begin_push(Engine::Core::World& world,
                                 Engine::Core::EntityID troop) {
   trap.pusher = troop;
   trap.push_remaining = k_rockfall_push_seconds;
+  warn_climbers(world, trap);
   auto const* transform = world.try_get<Engine::Core::TransformComponent>(troop);
   QVector3D const spot = push_spot(trap);
   bool const far_off =
@@ -481,10 +486,11 @@ auto RockfallSystem::is_hostile(int trap_owner, int other_owner) const -> bool {
   return m_services.owners.are_enemies(trap_owner, other_owner);
 }
 
-auto RockfallSystem::hostile_troops_in_zone(Engine::Core::World& world,
-                                            const RuntimeTrap& trap,
-                                            float reach) const -> int {
-  int count = 0;
+template <typename Visit>
+void RockfallSystem::for_each_climber(Engine::Core::World& world,
+                                      const RuntimeTrap& trap,
+                                      float reach,
+                                      const Visit& visit) const {
   float const zone_x =
       trap.hill_cache ? trap.definition.target_x : trap.target_world.x();
   float const zone_z =
@@ -511,9 +517,34 @@ auto RockfallSystem::hostile_troops_in_zone(Engine::Core::World& world,
         if (unit == nullptr || !Game::Units::is_troop_spawn(unit->spawn_type)) {
           return;
         }
-        ++count;
+        visit(entry);
       });
+}
+
+auto RockfallSystem::hostile_troops_in_zone(Engine::Core::World& world,
+                                            const RuntimeTrap& trap,
+                                            float reach) const -> int {
+  int count = 0;
+  for_each_climber(world, trap, reach, [&](const Index::Entry&) { ++count; });
   return count;
+}
+
+// The shout goes up as somebody lays his hands on the stones, which leaves the men
+// below a moment to get out of their way.
+void RockfallSystem::warn_climbers(Engine::Core::World& world,
+                                   const RuntimeTrap& trap) const {
+  std::set<int> climbers;
+  for_each_climber(world, trap, 1.0F, [&](const Index::Entry& entry) {
+    climbers.insert(entry.owner_id);
+  });
+  for (int const owner_id : climbers) {
+    announce_to(owner_id,
+                QCoreApplication::translate(
+                    "RockfallSystem",
+                    "Stones above! The enemy is about to roll them down. Get your men "
+                    "off the slope!"),
+                Game::Audio::Cue::k_alert_enemy_reinforcements);
+  }
 }
 
 auto RockfallSystem::nearest_own_troop(Engine::Core::World& world,
@@ -584,7 +615,7 @@ void RockfallSystem::update_claim(Engine::Core::World& world, RuntimeTrap& trap)
   trap.owner_id = challenger;
   trap.ai_dwell = 0.0F;
   trap.warned_owner = false;
-  if (!m_claiming_opening_positions && !m_services.owners.is_ai(challenger)) {
+  if (!m_claiming_opening_positions) {
     announce_to(challenger,
                 QCoreApplication::translate(
                     "RockfallSystem",
@@ -592,13 +623,10 @@ void RockfallSystem::update_claim(Engine::Core::World& world, RuntimeTrap& trap)
                     "them and order Roll Stones when the enemy climbs."),
                 Game::Audio::Cue::k_alert_objective_complete);
   }
-  if (!Game::Core::is_neutral_owner(previous) && !m_services.owners.is_ai(previous)) {
-    announce_to(
-        previous,
-        QCoreApplication::translate("RockfallSystem",
-                                    "The enemy has taken your stones on the heights."),
-        nullptr);
-  }
+  announce_to(previous,
+              QCoreApplication::translate(
+                  "RockfallSystem", "The enemy has taken your stones on the heights."),
+              nullptr);
 }
 
 void RockfallSystem::warn_owner(RuntimeTrap& trap) {
@@ -607,9 +635,6 @@ void RockfallSystem::warn_owner(RuntimeTrap& trap) {
     return;
   }
   trap.warned_owner = true;
-  if (m_services.owners.is_ai(trap.owner_id)) {
-    return;
-  }
   announce_to(
       trap.owner_id,
       QCoreApplication::translate("RockfallSystem",

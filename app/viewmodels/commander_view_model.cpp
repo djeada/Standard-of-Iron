@@ -32,6 +32,7 @@
 #include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/event_manager.h"
+#include "game/core/height_over_ground.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
 #include "game/render_bridge/picking_service.h"
@@ -954,6 +955,13 @@ void CommanderViewModel::take_weapon() {
   }
 }
 
+void CommanderViewModel::ride() {
+  const auto frame_lock = m_host.lock_frame();
+  if (active() && !ignores_player_input()) {
+    (void)queue_action(Game::Command::CommanderAction::Ride);
+  }
+}
+
 auto CommanderViewModel::equipment_bag_open() const -> bool {
   return m_equipment_bag_open.load(std::memory_order_acquire);
 }
@@ -1233,10 +1241,9 @@ auto CommanderViewModel::film_trace_sample() const -> QJsonObject {
   if (active() && trace.valid) {
     const auto& terrain = session->terrain();
     const auto& pos = trace.motor.position;
-    const auto* walker = m_context.world->try_get<Engine::Core::WallWalkerComponent>(
-        m_controlled_commander_id);
-    sample.insert(QStringLiteral("wall_elevation"),
-                  walker != nullptr ? walker->elevation : 0.0F);
+    sample.insert(QStringLiteral("height_over_ground"),
+                  Engine::Core::height_over_ground(m_context.world->registry(),
+                                                   m_controlled_commander_id));
     sample.insert(QStringLiteral("commander"),
                   Game::Commander::commander_trace_json(trace));
     sample.insert(QStringLiteral("on_bridge"), terrain.is_on_bridge(pos.x(), pos.z()));
@@ -1529,6 +1536,7 @@ auto CommanderViewModel::presented_pose() const
       .entity_id = m_controlled_commander_id,
       .position = QVector3D(pose.position.x, pose.position.y, pose.position.z),
       .yaw = pose.yaw,
+      .mount_yaw = pose.mount_yaw,
       .lift = pose.lift};
 }
 

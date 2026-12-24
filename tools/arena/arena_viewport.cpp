@@ -513,13 +513,14 @@ void ArenaViewport::step_world(float simulation_dt,
     }
     // The render snapshot may already have been made on the last tick.
     // Hand it the same fractional pose the camera just sampled.
-    m_renderer->set_presented_commander_pose(
-        m_rpg_commander_id,
-        QVector3D(pose.position.x, pose.position.y, pose.position.z),
-        pose.yaw,
-        pose.lift);
+    m_renderer->set_presented_commander_pose(Engine::Core::PresentedCommanderPose{
+        .entity_id = m_rpg_commander_id,
+        .position = {pose.position.x, pose.position.y, pose.position.z},
+        .yaw = pose.yaw,
+        .mount_yaw = pose.mount_yaw,
+        .lift = pose.lift});
   } else {
-    m_renderer->clear_presented_commander_pose();
+    m_renderer->set_presented_commander_pose(std::nullopt);
   }
 }
 

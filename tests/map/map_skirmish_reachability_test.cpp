@@ -10,6 +10,8 @@
 #include <limits>
 #include <map>
 #include <optional>
+#include <ranges>
+#include <utility>
 #include <vector>
 
 #include "game/map/map_loader.h"
@@ -176,6 +178,77 @@ auto standable_cell(const Game::Map::MapDefinition& map,
     return std::nullopt;
   }
   return Game::Systems::NavGrid::world_to_grid(anchor->x(), anchor->z());
+}
+
+using Sites = std::vector<QVector3D>;
+
+auto cursed_gold(const Game::Map::MapDefinition& map) -> Sites {
+  Sites sites;
+  for (const auto& prop : map.world_props) {
+    if (prop.type == Game::Map::WorldProp::Type::CursedGoldVein) {
+      sites.push_back(
+          Game::Map::TerrainService::instance().world_prop_world_position(prop));
+    }
+  }
+  return sites;
+}
+
+auto neutral_barracks(const Game::Map::MapDefinition& map) -> Sites {
+  Sites sites;
+  for (const auto& entry : map.structures) {
+    const auto* point = std::get_if<Game::Map::PointStructureGeometry>(&entry.geometry);
+    if (entry.type == Game::Units::SpawnType::Barracks && entry.player_id <= 0 &&
+        point != nullptr) {
+      sites.push_back(point->position);
+    }
+  }
+  return sites;
+}
+
+auto woods(const Game::Map::MapDefinition& map) -> Sites {
+  Sites sites;
+  for (const auto& feature : map.terrain) {
+    if (feature.type == Game::Map::TerrainType::Forest) {
+      sites.emplace_back(feature.center_x, 0.0F, feature.center_z);
+    }
+  }
+  return sites;
+}
+
+// How far each start marches to the nearest of the sites, detours to bridges and hill
+// entrances included. Infinity when it reaches none.
+auto marches_to_nearest(const Game::Map::MapDefinition& map,
+                        Game::Systems::Pathfinding& pathfinder,
+                        const Sites& sites) -> std::vector<double> {
+  Game::Systems::BodyProfile profile;
+  profile.radius = k_heaviest_body_clearance;
+  profile.passability = Game::Systems::Pathfinding::Passability::Light;
+
+  std::vector<double> marches;
+  for (const auto& [player_id, position] : player_starts(map)) {
+    double nearest = std::numeric_limits<double>::infinity();
+    const auto start = standable_cell(map, position, profile);
+    for (const auto& site : sites) {
+      const auto goal = standable_cell(map, to_grid(map, site.x(), site.z()), profile);
+      if (!start || !goal) {
+        continue;
+      }
+      const auto route =
+          pathfinder.find_path(*start, *goal, profile.passability, profile.radius);
+      if (route.empty() || !(route.back() == *goal)) {
+        continue;
+      }
+      double length = 0.0;
+      auto previous = *start;
+      for (const auto& cell : route) {
+        length += std::hypot(cell.x - previous.x, cell.y - previous.y);
+        previous = cell;
+      }
+      nearest = std::min(nearest, length);
+    }
+    marches.push_back(nearest);
+  }
+  return marches;
 }
 
 constexpr float k_camp_road_reach = 8.0F;
@@ -385,62 +458,26 @@ TEST(MapSkirmishReachabilityTest, EveryBarracksCanBeWalkedToOnTheNavigationGrid)
   }
 }
 
-TEST(MapSkirmishReachabilityTest, StartsHaveComparableRoutesToCursedGold) {
-  // Measure the march, including detours to bridges and hill entrances. Allow
-  // one quarter extra travel for local differences in terrain and obstacles.
+TEST(MapSkirmishReachabilityTest, StartsHaveComparableRoutesToWhatTheyFightFor) {
+  // Allow one quarter extra travel for local differences in terrain and obstacles.
   constexpr double max_route_ratio = 1.25;
-  Game::Systems::BodyProfile profile;
-  profile.radius = k_heaviest_body_clearance;
-  profile.passability = Game::Systems::Pathfinding::Passability::Light;
+  constexpr std::pair<const char*, Sites (*)(const Game::Map::MapDefinition&)>
+      prizes[] = {{"cursed gold", cursed_gold},
+                  {"neutral barracks", neutral_barracks},
+                  {"wood", woods}};
 
   for (const char* file_name : k_skirmish_maps) {
-    SCOPED_TRACE(file_name);
     const auto map = load(QString::fromLatin1(file_name));
     auto* pathfinder = build_navigation_grid(map);
-    ASSERT_NE(pathfinder, nullptr);
-    auto& terrain = Game::Map::TerrainService::instance();
-    std::vector<Game::Systems::Point> veins;
-    for (const auto& prop : map.world_props) {
-      if (prop.type != Game::Map::WorldProp::Type::CursedGoldVein) {
-        continue;
-      }
-      const auto site = terrain.world_prop_world_position(prop);
-      const auto cell = standable_cell(map, to_grid(map, site.x(), site.z()), profile);
-      ASSERT_TRUE(cell.has_value());
-      veins.push_back(*cell);
+    ASSERT_NE(pathfinder, nullptr) << file_name;
+    for (const auto& [prize, sites_of] : prizes) {
+      const auto marches = marches_to_nearest(map, *pathfinder, sites_of(map));
+      const auto [shortest, longest] = std::ranges::minmax(marches);
+      EXPECT_LE(longest, shortest * max_route_ratio)
+          << file_name << ": the march to the nearest " << prize
+          << ", in start order: " << testing::PrintToString(marches);
     }
-    ASSERT_FALSE(veins.empty());
-
-    std::vector<double> distances;
-    for (const auto& [player_id, position] : player_starts(map)) {
-      SCOPED_TRACE(player_id);
-      const auto start = standable_cell(map, position, profile);
-      ASSERT_TRUE(start.has_value());
-      double nearest = std::numeric_limits<double>::infinity();
-      for (const auto& vein : veins) {
-        const auto route =
-            pathfinder->find_path(*start, vein, profile.passability, profile.radius);
-        if (route.empty() || !(route.back() == vein)) {
-          continue;
-        }
-        double length = 0.0;
-        auto previous = *start;
-        for (const auto& cell : route) {
-          length += std::hypot(cell.x - previous.x, cell.y - previous.y);
-          previous = cell;
-        }
-        nearest = std::min(nearest, length);
-      }
-      ASSERT_TRUE(std::isfinite(nearest)) << "No reachable vein";
-      distances.push_back(nearest);
-    }
-    terrain.clear();
-    ASSERT_GE(distances.size(), 2U);
-    const auto [shortest, longest] =
-        std::minmax_element(distances.begin(), distances.end());
-    EXPECT_LE(*longest, *shortest * max_route_ratio)
-        << "Nearest vein distances in start order: "
-        << testing::PrintToString(distances);
+    Game::Map::TerrainService::instance().clear();
   }
 }
 

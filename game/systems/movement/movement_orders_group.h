@@ -8,7 +8,6 @@
 #include "core/world.h"
 #include "movement_orders_prepared.h"
 #include "movement_system.h"
-#include "movement_system_path_requests.h"
 #include "systems/navigation/pathfinding.h"
 
 namespace Game::Systems {
@@ -18,21 +17,20 @@ public:
   static void issue(Engine::Core::World& world,
                     const std::vector<Engine::Core::EntityID>& units,
                     const std::vector<QVector3D>& targets,
-                    const CommandService::MoveOptions& options,
-                    PathRequestQueue* path_requests);
+                    const CommandService::MoveOptions& options);
 
 private:
   struct GroupRoute;
   class MemberRouter;
 
-  static auto prepare_all(Engine::Core::World& world,
-                          const std::vector<Engine::Core::EntityID>& units,
-                          const std::vector<QVector3D>& targets,
-                          const CommandService::MoveOptions& options,
-                          PathRequestQueue* path_requests) -> std::vector<PreparedMove>;
+  static auto
+  prepare_all(Engine::Core::World& world,
+              const std::vector<Engine::Core::EntityID>& units,
+              const std::vector<QVector3D>& targets,
+              const CommandService::MoveOptions& options) -> std::vector<PreparedMove>;
   static void declare_group_pace(Engine::Core::World& world,
                                  std::vector<PreparedMove>& prepared);
-  static void route_individually(Pathfinding* pathfinder,
+  static void route_individually(Engine::Core::World& world,
                                  std::vector<PreparedMove>& prepared,
                                  const std::vector<QVector3D>& targets);
   static auto plan_group_route(Pathfinding& pathfinder,

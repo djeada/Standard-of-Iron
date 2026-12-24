@@ -64,9 +64,6 @@ void Philosopher::init(const SpawnParams& params) {
   }
 
   m_mv = world.emplace<Engine::Core::MovementComponent>(m_id);
-  if (m_mv != nullptr) {
-    m_mv->set_rest_position(params.position.x(), params.position.z());
-  }
 
   if (profile.has_ability("thunderbolt")) {
     // He never opens a fight: may_engage only lets him answer a blow, and the

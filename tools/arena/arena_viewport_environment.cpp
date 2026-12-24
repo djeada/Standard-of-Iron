@@ -13,6 +13,7 @@
 #include "arena_scenario.h"
 #include "arena_viewport.h"
 #include "arena_viewport_internal.h"
+#include "game/core/component_gameplay.h"
 #include "game/core/ownership_constants.h"
 #include "game/core/world.h"
 #include "game/game_config.h"
@@ -29,6 +30,7 @@
 #include "game/systems/navigation/wall_network_service.h"
 #include "game/systems/owner_registry.h"
 #include "game/units/spawn_type.h"
+#include "game/util/planar_vector.h"
 #include "game/wildlife/wildlife_system.h"
 #include "render/ground/fog_renderer.h"
 #include "render/ground/map_boundary_fog_renderer.h"
@@ -806,26 +808,22 @@ void ArenaViewport::spawn_terrain_review_structures() {
     return nation_id;
   };
 
-  constexpr float k_grid_center_offset = 0.5F;
-  const auto grid_offset = [](int grid_size) {
-    return -(static_cast<float>(grid_size) * k_grid_center_offset -
-             k_grid_center_offset);
-  };
-  const auto world_to_grid = [&grid_offset](float world_coord, int grid_size) {
-    return static_cast<int>(std::round(world_coord - grid_offset(grid_size)));
-  };
-  const auto grid_to_world = [&grid_offset](int grid_coord, int grid_size) {
-    return static_cast<float>(grid_coord) + grid_offset(grid_size);
-  };
-
+  using Walls = Game::Systems::WallNetworkService;
+  const Walls::MapGrid wall_grid{.width = definition.grid.width,
+                                 .height = definition.grid.height};
   for (const auto& structure : definition.structures) {
     if (const auto* point =
             std::get_if<Game::Map::PointStructureGeometry>(&structure.geometry)) {
+      const bool on_the_grid =
+          Game::Units::is_wall_network_spawn(structure.type) &&
+          !Engine::Core::WallSegmentComponent::is_freeform_rotation(structure.rotation);
       spawn_single_building(
           structure.player_id,
           resolve_nation(structure.player_id, parse_nation(structure.nation)),
           structure.type,
-          point->position,
+          on_the_grid ? Game::Systems::level(Walls::on_the_grid(
+                            Game::Systems::on_the_ground(point->position), wall_grid))
+                      : point->position,
           false,
           0,
           structure.rotation,
@@ -840,46 +838,19 @@ void ArenaViewport::spawn_terrain_review_structures() {
                  << Game::Units::spawn_typeToQString(structure.type);
       continue;
     }
-    const auto nation_for_run =
+    const auto nation =
         resolve_nation(structure.player_id, parse_nation(structure.nation));
-    if (const auto pieces = Game::Systems::WallNetworkService::freeform_run(
-            line->start.x(), line->start.z(), line->end.x(), line->end.z());
-        !pieces.empty()) {
-      for (const auto& piece : pieces) {
-        spawn_single_building(structure.player_id,
-                              nation_for_run,
-                              Game::Units::SpawnType::WallSegment,
-                              QVector3D(piece.x, 0.0F, piece.z),
-                              false,
-                              0,
-                              piece.yaw_degrees,
-                              structure.style);
-      }
-      continue;
-    }
-    const auto start = Game::Systems::WallGridPosition{
-        .x = Game::Systems::WallNetworkService::snap_grid_coordinate(
-            world_to_grid(line->start.x(), definition.grid.width)),
-        .z = Game::Systems::WallNetworkService::snap_grid_coordinate(
-            world_to_grid(line->start.z(), definition.grid.height))};
-    const auto end = Game::Systems::WallGridPosition{
-        .x = Game::Systems::WallNetworkService::snap_grid_coordinate(
-            world_to_grid(line->end.x(), definition.grid.width)),
-        .z = Game::Systems::WallNetworkService::snap_grid_coordinate(
-            world_to_grid(line->end.z(), definition.grid.height))};
-    const auto nation_id =
-        resolve_nation(structure.player_id, parse_nation(structure.nation));
-    for (const auto& segment :
-         Game::Systems::WallNetworkService::build_axis_aligned_chain(start, end)) {
+    for (const auto& piece :
+         Walls::pieces_along(Game::Systems::on_the_ground(line->start),
+                             Game::Systems::on_the_ground(line->end),
+                             wall_grid)) {
       spawn_single_building(structure.player_id,
-                            nation_id,
+                            nation,
                             Game::Units::SpawnType::WallSegment,
-                            QVector3D(grid_to_world(segment.x, definition.grid.width),
-                                      0.0F,
-                                      grid_to_world(segment.z, definition.grid.height)),
+                            QVector3D(piece.x, 0.0F, piece.z),
                             false,
                             0,
-                            0.0F,
+                            piece.yaw_degrees,
                             structure.style);
     }
   }

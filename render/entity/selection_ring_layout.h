@@ -23,6 +23,8 @@ struct SelectionRingLayoutInput {
   float ring_size{0.5F};
   QVector3D position{0.0F, 0.0F, 0.0F};
   float yaw_degrees{0.0F};
+  // Of a troop that is a single body. Every man of a company has his own.
+  float elevation{0.0F};
   std::span<const Render::Entity::FormationInstance> body_slots{};
 };
 
@@ -30,6 +32,8 @@ struct SelectionRingPlacement {
   float world_x{0.0F};
   float world_z{0.0F};
   float ring_size{0.5F};
+  // How high he stands over the ground.
+  float elevation{0.0F};
 };
 
 namespace Detail {
@@ -71,7 +75,8 @@ selection_ring_visual_size(const Game::Units::TroopConfig& config,
     const SelectionRingLayoutInput& input) -> std::vector<SelectionRingPlacement> {
   std::vector<SelectionRingPlacement> placements;
   if (input.soldiers.empty()) {
-    placements.push_back({input.position.x(), input.position.z(), input.ring_size});
+    placements.push_back(
+        {input.position.x(), input.position.z(), input.ring_size, input.elevation});
     return placements;
   }
 
@@ -86,7 +91,8 @@ selection_ring_visual_size(const Game::Units::TroopConfig& config,
     }
 
     if (soldier.world_motion_valid) {
-      placements.push_back({soldier.world_x, soldier.world_z, input.ring_size});
+      placements.push_back(
+          {soldier.world_x, soldier.world_z, input.ring_size, soldier.elevation});
       continue;
     }
 
@@ -95,7 +101,7 @@ selection_ring_visual_size(const Game::Units::TroopConfig& config,
     float const local_z =
         use_body_slots ? input.body_slots[index].offset_z : soldier.local_z;
     auto const anchor = frame.map(QVector3D(local_x, 0.0F, local_z));
-    placements.push_back({anchor.x(), anchor.z(), input.ring_size});
+    placements.push_back({anchor.x(), anchor.z(), input.ring_size, soldier.elevation});
   }
 
   return placements;

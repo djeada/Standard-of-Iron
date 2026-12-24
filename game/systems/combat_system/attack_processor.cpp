@@ -6,6 +6,7 @@
 #include <optional>
 #include <vector>
 
+#include "../../core/commander_ride.h"
 #include "../../core/component.h"
 #include "../../core/world.h"
 #include "../../units/spawn_type.h"
@@ -149,7 +150,10 @@ auto load_eligible_attacker(Engine::Core::Entity* entity,
       attacker.unit->health <= 0) {
     return std::nullopt;
   }
-  if (entity->has_component<Engine::Core::WildlifeComponent>() ||
+  // Under a rider it strikes nobody but whom he has it stamp on.
+  bool const ridden =
+      Engine::Core::rider_of(ctx.world->registry(), entity->get_id()) != 0;
+  if (ridden || entity->has_component<Engine::Core::WildlifeComponent>() ||
       ctx.ranks.is_reserve(entity)) {
     Game::Systems::CombatRules::clear_rts_combat_tracking(entity);
     return std::nullopt;
@@ -234,7 +238,7 @@ void select_ordered_target(const Attacker& attacker,
     choice.target = target;
     choice.unit = target_unit;
     choice.transform = target_transform;
-    stop_unit_movement(attacker.entity, attacker.transform);
+    stop_unit_movement(attacker.entity);
     if (!in_melee_lock) {
       face_target(attacker.transform, target_transform);
     }
@@ -337,7 +341,7 @@ void engage_target(const Attacker& attacker,
         attacker.entity, choice.target->get_id(), TargetSource::InReach);
   }
   if (is_ranged_mode(attacker.attack)) {
-    stop_unit_movement(attacker.entity, attacker.transform);
+    stop_unit_movement(attacker.entity);
   }
   if (!in_melee_lock) {
     face_target(attacker.transform, choice.transform);

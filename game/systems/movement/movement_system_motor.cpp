@@ -9,7 +9,7 @@
 #include "core/ambient_session.h"
 #include "core/event_manager.h"
 #include "movement_system_heading.h"
-#include "route_follow_system.h"
+#include "route_follow_system_gate.h"
 #include "systems/navigation/gate_service.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
@@ -28,7 +28,7 @@ namespace {
 constexpr float k_motor_ramp_seconds = 0.12F;
 constexpr float k_heading_locked_idle_speed = 0.05F;
 
-constexpr float k_correction_window = 1.0F;
+constexpr float k_first_try_seconds = 1.0F;
 constexpr float k_max_ejection_metres = 8.0F;
 constexpr float k_combat_radius = 4.0F;
 
@@ -53,26 +53,6 @@ auto ground_exit(const Mover& mover,
                !GateService::blocks_line(here, point) &&
                (!on_land || grid->is_terrain_segment_walkable(here, point));
       });
-}
-
-// The route clock is suspended while the motor owns correction. Sample
-// the root, so a push that undoes every accepted step also counts as stuck.
-auto correction_stalled(Engine::Core::MovementStallFacts& window,
-                        const QVector3D& here,
-                        const QVector3D& exit,
-                        float dt) -> bool {
-  bool const due = window.window_valid && window.window_seconds >= k_correction_window;
-  bool const stalled = due && planar_length(exit.x() - window.window_reference_x,
-                                            exit.z() - window.window_reference_z) <
-                                  (exit - here).length() + 0.01F;
-  if (!window.window_valid || due) {
-    window.window_valid = true;
-    window.window_reference_x = here.x();
-    window.window_reference_z = here.z();
-    window.window_seconds = 0.0F;
-  }
-  window.window_seconds += dt;
-  return stalled;
 }
 
 auto safe_to_eject(Mover& mover, const QVector3D& here, const QVector3D& exit) -> bool {
@@ -336,35 +316,38 @@ void MovementSystem::Motor::recover_ground(Mover& mover) {
   auto& progress = facts.progress;
   auto& position = mover.transform.position;
   QVector3D const here(position.x, 0.0F, position.z);
-  mover.movement.end_escape();
   mover.movement.set_manual_velocity(0.0F, 0.0F);
   facts.motor = {.valid = true};
   facts.last_accepted_speed = 0.0F;
-  progress.state = MovementOrderState::Recovering;
+  progress.enter(MovementOrderState::Recovering);
   progress.blocked_steps = 0;
   if (mover.delta_time <= 0.0F) {
     return;
   }
 
-  auto& window = progress.stall;
-  bool const first = progress.invalid_ground_seconds == 0.0F;
-  bool const tried_correction = progress.invalid_ground_seconds >= k_correction_window;
-  progress.invalid_ground_seconds += mover.delta_time;
-  // A sealed map has no exit. Retry the full search once per window.
-  if (!first && !window.window_valid && window.window_seconds < k_correction_window) {
-    window.window_seconds += mover.delta_time;
+  auto& off = progress.off_ground;
+  bool const first_look = off.seconds == 0.0F || off.sealed_in;
+  bool const first_try = off.seconds < k_first_try_seconds;
+  bool const second_passed = passes_a_second(off.seconds, mover.delta_time);
+  if (off.sealed_in && !second_passed) {
     return;
   }
   auto const exit = ground_exit(mover, here);
-  if (!exit) {
-    window.window_valid = false;
-    window.window_seconds = mover.delta_time;
+  off.sealed_in = !exit.has_value();
+  if (off.sealed_in) {
     return;
   }
 
+  // Judged by where it stands: a push that undoes every accepted step counts as well.
   float const distance = (*exit - here).length();
-  bool const stalled = correction_stalled(window, here, *exit, mover.delta_time);
-  if (stalled && distance <= k_max_ejection_metres &&
+  bool const no_nearer =
+      second_passed && !first_look &&
+      planar_length(exit->x() - off.seen_x, exit->z() - off.seen_z) < distance + 0.01F;
+  if (second_passed || first_look) {
+    off.seen_x = here.x();
+    off.seen_z = here.z();
+  }
+  if (no_nearer && distance <= k_max_ejection_metres &&
       safe_to_eject(mover, here, *exit)) {
     position.x = exit->x();
     position.z = exit->z();
@@ -373,15 +356,12 @@ void MovementSystem::Motor::recover_ground(Mover& mover) {
         InvalidCellEjectedEvent(mover.entity.get_id(), here, *exit));
   } else {
     // Even an immobile unit can be eased out of a large obstacle or fight.
-    float const speed = std::max(tried_correction ? 0.5F : 0.0F, mover.unit.speed);
+    float const speed = std::max(first_try ? 0.0F : 0.5F, mover.unit.speed);
     auto const step =
         (*exit - here).normalized() * std::min(distance, speed * mover.delta_time);
     position.x += step.x();
     position.z += step.z();
     record_motion(mover, here.x(), here.z(), {});
-  }
-  if (!mover.movement.get_has_target()) {
-    mover.movement.set_rest_position(position.x, position.z);
   }
 }
 
@@ -409,7 +389,7 @@ void MovementSystem::Motor::drive(Mover& mover) {
   float const old_x = transform.position.x;
   float const old_z = transform.position.z;
   MotorCollision const collision(
-      mover.entity, old_x, old_z, false, movement.get_escape_active());
+      mover.entity, old_x, old_z, false, movement.get_route().is_breaking_out());
 
   auto* stamina =
       mover.world.try_get<Engine::Core::StaminaComponent>(mover.entity.get_id());

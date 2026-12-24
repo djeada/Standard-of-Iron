@@ -8,6 +8,7 @@
 
 #include "core/ambient_session.h"
 #include "core/entity.h"
+#include "core/wall_walk_geometry.h"
 #include "core/world.h"
 #include "nav_grid.h"
 #include "navigation_service.h"
@@ -28,10 +29,43 @@ auto blocker_storage() -> std::vector<GateBlocker>& {
   return NavigationService::active().gate_blockers();
 }
 
+auto crosses(const GateBlocker& gate,
+             const QVector3D& from,
+             const QVector3D& to) -> bool {
+  float t_enter = 0.0F;
+  float t_exit = 1.0F;
+  auto const slab = [&](float start, float end, float min_bound, float max_bound) {
+    constexpr float k_epsilon = 1.0e-5F;
+    float const delta = end - start;
+    if (std::abs(delta) <= k_epsilon) {
+      return start >= min_bound && start <= max_bound;
+    }
+    auto const [t0, t1] =
+        std::minmax({(min_bound - start) / delta, (max_bound - start) / delta});
+    t_enter = std::max(t_enter, t0);
+    t_exit = std::min(t_exit, t1);
+    return t_enter <= t_exit;
+  };
+  return slab(from.x(), to.x(), gate.min_x, gate.max_x) &&
+         slab(from.z(), to.z(), gate.min_z, gate.max_z);
+}
+
 auto same_blocker(const GateBlocker& lhs, const GateBlocker& rhs) -> bool {
   return lhs.min_x == rhs.min_x && lhs.max_x == rhs.max_x && lhs.min_z == rhs.min_z &&
          lhs.max_z == rhs.max_z && lhs.owner_id == rhs.owner_id &&
          lhs.entity_id == rhs.entity_id;
+}
+
+auto hanging_grates(const GateComponent& gate,
+                    const TransformComponent& transform) -> Mass {
+  auto grates = WallWalk::grates(
+      GateComponent::road(transform.rotation.y),
+      WallWalk::portcullis_lift(WallWalk::k_gatehouse, gate.open_amount));
+  grates.ground =
+      grates.ground.moved({.x = transform.position.x, .z = transform.position.z});
+  grates.bottom += transform.position.y;
+  grates.top += transform.position.y;
+  return grates;
 }
 
 void publish_navigation_blocker_change(std::span<const GateBlocker> previous,
@@ -70,18 +104,18 @@ void publish_navigation_blocker_change(std::span<const GateBlocker> previous,
 
 auto GateService::structure_extent(float rotation_y) -> GateExtent {
   const bool spans_x = GateComponent::spans_x_axis(rotation_y);
-  return {.half_x = spans_x ? GateComponent::k_structure_half_span
+  return {.half_x = spans_x ? WallWalk::k_gatehouse.half_span()
                             : GateComponent::k_cross_half_extent,
           .half_z = spans_x ? GateComponent::k_cross_half_extent
-                            : GateComponent::k_structure_half_span};
+                            : WallWalk::k_gatehouse.half_span()};
 }
 
 auto GateService::passage_extent(float rotation_y) -> GateExtent {
   const bool spans_x = GateComponent::spans_x_axis(rotation_y);
-  return {.half_x = spans_x ? GateComponent::k_passage_half_width
+  return {.half_x = spans_x ? WallWalk::k_gatehouse.passage_half
                             : GateComponent::k_cross_half_extent,
           .half_z = spans_x ? GateComponent::k_cross_half_extent
-                            : GateComponent::k_passage_half_width};
+                            : WallWalk::k_gatehouse.passage_half};
 }
 
 auto GateService::lane_half_width() -> float {
@@ -126,16 +160,6 @@ auto GateService::passage_blocker_bounds(float center_x,
           .max_x = axis_x + half_x,
           .min_z = axis_z - half_z,
           .max_z = axis_z + half_z};
-}
-
-void GateService::sync_gate_footprint(Engine::Core::World& world,
-                                      Engine::Core::EntityID entity_id,
-                                      float rotation_y) {
-  const auto extent = structure_extent(rotation_y);
-  Game::Session::services_for(world).building_collision->resize_building(
-      entity_id,
-      BuildingCollisionRegistry::BuildingSize{.width = extent.half_x * 2.0F,
-                                              .depth = extent.half_z * 2.0F});
 }
 
 auto GateService::is_gate(const Engine::Core::Entity& entity) -> bool {
@@ -190,18 +214,14 @@ void GateService::refresh_blockers(Engine::Core::World& world) {
         .max_z = bounds.max_z,
         .owner_id = unit.owner_id,
         .entity_id = entity_id,
+        .grates = hanging_grates(gate, transform),
     });
   }
 
-  bool const changed =
-      storage.size() != refreshed.size() ||
-      !std::equal(storage.begin(), storage.end(), refreshed.begin(), same_blocker);
-  if (!changed) {
-    return;
+  const auto previous = std::exchange(storage, std::move(refreshed));
+  if (!std::ranges::equal(previous, storage, same_blocker)) {
+    publish_navigation_blocker_change(previous, storage);
   }
-  const std::vector<GateBlocker> previous = std::move(storage);
-  storage = std::move(refreshed);
-  publish_navigation_blocker_change(previous, storage);
 }
 
 void GateService::clear_blockers() {
@@ -239,47 +259,36 @@ auto GateService::blocks_move(const QVector3D& current,
 }
 
 auto GateService::blocks_line(const QVector3D& from, const QVector3D& to) -> bool {
-  const auto& storage = blocker_storage();
-  if (storage.empty()) {
-    return false;
+  return std::ranges::any_of(blocker_storage(), [&](const GateBlocker& gate) {
+    return !gate.contains(from.x(), from.z()) && !gate.contains(to.x(), to.z()) &&
+           crosses(gate, from, to);
+  });
+}
+
+auto GateService::gate_between(const QVector3D& outside,
+                               const QVector3D& inside,
+                               int side) -> Engine::Core::EntityID {
+  auto* pathfinder = NavGrid::get_pathfinder();
+  if (pathfinder == nullptr) {
+    return Engine::Core::NULL_ENTITY;
   }
-
-  const float delta_x = to.x() - from.x();
-  const float delta_z = to.z() - from.z();
-
-  auto slab = [](float start,
-                 float delta,
-                 float min_bound,
-                 float max_bound,
-                 float& t_enter,
-                 float& t_exit) {
-    constexpr float k_epsilon = 1.0e-5F;
-    if (std::abs(delta) <= k_epsilon) {
-      return start >= min_bound && start <= max_bound;
+  Engine::Core::EntityID outermost = Engine::Core::NULL_ENTITY;
+  QVector3D at = inside;
+  for (const auto& cell :
+       pathfinder->find_path(NavGrid::world_to_grid(inside.x(), inside.z()),
+                             NavGrid::world_to_grid(outside.x(), outside.z()),
+                             Pathfinding::Passability::Light,
+                             0.0F,
+                             side)) {
+    QVector3D const next = NavGrid::grid_to_world(cell);
+    for (const auto& gate : blocker_storage()) {
+      if (opens_for(gate, side) && crosses(gate, at, next)) {
+        outermost = gate.entity_id;
+      }
     }
-    float t0 = (min_bound - start) / delta;
-    float t1 = (max_bound - start) / delta;
-    if (t0 > t1) {
-      std::swap(t0, t1);
-    }
-    t_enter = std::max(t_enter, t0);
-    t_exit = std::min(t_exit, t1);
-    return t_enter <= t_exit;
-  };
-
-  for (const auto& blocker : storage) {
-    if (blocker.contains(from.x(), from.z()) || blocker.contains(to.x(), to.z())) {
-      continue;
-    }
-    float t_enter = 0.0F;
-    float t_exit = 1.0F;
-    if (slab(from.x(), delta_x, blocker.min_x, blocker.max_x, t_enter, t_exit) &&
-        slab(from.z(), delta_z, blocker.min_z, blocker.max_z, t_enter, t_exit)) {
-      return true;
-    }
+    at = next;
   }
-
-  return false;
+  return outermost;
 }
 
 auto GateService::set_manual_mode(Engine::Core::Entity& gate, ManualMode mode) -> bool {

@@ -500,24 +500,6 @@ auto blend_stride(LocalPose& stride,
   return std::lerp(ground, contact_y_for_playback(alternate), weight);
 }
 
-// The overlay replaces only its own bones; with no profile it plays nowhere.
-auto overlay_bones(PlaybackLayerMode mode,
-                   const Render::Creature::SkeletonBlendProfile* profile) -> BoneMask {
-  if (profile == nullptr) {
-    return {};
-  }
-  switch (mode) {
-  case PlaybackLayerMode::ArmsOverlay:
-    return profile->arms;
-  case PlaybackLayerMode::LegsOverlay:
-    return profile->legs;
-  case PlaybackLayerMode::UpperBodyAndLegsOverlay:
-    return BoneMask{profile->upper_body.bits() | profile->legs.bits()};
-  default:
-    return profile->upper_body;
-  }
-}
-
 enum class LayerSlot : std::uint8_t {
   FullBody = 0U,
   Overlay = 1U,
@@ -618,6 +600,26 @@ void blend_overlay(const LayeredPose& request, LocalPose& pose) {
 
 } // namespace
 
+auto overlay_bones(PlaybackLayerMode mode,
+                   const Render::Creature::SkeletonBlendProfile* profile) noexcept
+    -> BoneMask {
+  if (profile == nullptr) {
+    return {};
+  }
+  switch (mode) {
+  case PlaybackLayerMode::ArmsOverlay:
+    return profile->arms;
+  case PlaybackLayerMode::LegsOverlay:
+    return profile->legs;
+  case PlaybackLayerMode::UpperBodyAndLegsOverlay:
+    return BoneMask{profile->upper_body.bits() | profile->legs.bits()};
+  case PlaybackLayerMode::SeatOverlay:
+    return BoneMask{~profile->upper_body.bits()};
+  default:
+    return profile->upper_body;
+  }
+}
+
 void compose_palette(const LayeredPose& request) {
   auto const& layers = request.layers;
   LocalPose pose{};
@@ -627,11 +629,22 @@ void compose_palette(const LayeredPose& request) {
   if (layers.full_body_weight > 0.0F) {
     blend_full_body(request, pose);
   }
+  // A seat belongs to the stance a transition leads into: he gets on with his legs
+  // where the climb left them. Any other overlay plays over the transition.
+  bool const seated = layers.seated();
+  if (seated) {
+    blend_overlay(request, pose);
+  }
   if (layers.transition.active()) {
     blend_transition(request, pose);
   }
-  if (layers.overlay_weight > 0.0F) {
+  if (layers.overlay_weight > 0.0F && !seated) {
     blend_overlay(request, pose);
+  }
+  if (request.blend_profile != nullptr &&
+      request.blend_profile->turn_trunk != nullptr) {
+    request.blend_profile->turn_trunk(std::span(pose).first(request.bone_count),
+                                      layers.trunk_turn_degrees);
   }
   // Last, so a blow shows at once whatever the clips are still blending.
   if (request.blend_profile != nullptr &&

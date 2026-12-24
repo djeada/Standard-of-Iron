@@ -28,6 +28,9 @@ public:
 
   [[nodiscard]] static auto main_base(const AIContext& ctx) -> const AIBase*;
 
+  // How far from a base its owner answers a threat.
+  [[nodiscard]] static auto defend_radius(const AIContext& ctx) -> float;
+
   [[nodiscard]] static auto
   base_for_position(const AIContext& ctx, float x, float z) -> const AIBase*;
 

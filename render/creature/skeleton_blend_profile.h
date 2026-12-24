@@ -55,6 +55,8 @@ struct SkeletonBlendProfile {
   // trunk carries goes with it; the hips and the legs stay.
   void (*bend_trunk)(std::span<Bpat::LocalBonePose> pose,
                      QVector2D degrees) noexcept {};
+  // Turns the trunk over the hips about the upright, as a yaw.
+  void (*turn_trunk)(std::span<Bpat::LocalBonePose> pose, float degrees) noexcept {};
 };
 
 } // namespace Render::Creature

@@ -26,6 +26,7 @@ import math
 import os
 import subprocess
 import tempfile
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -119,10 +120,17 @@ class SurfaceField:
         )
         return top * (1.0 - frac_z) + bottom * frac_z
 
-    def is_hill_entrance(self, x: float, z: float) -> bool:
+    def _cell_at(self, x: float, z: float) -> int:
         cell_x = min(max(int(round(x)), 0), self.width - 1)
         cell_z = min(max(int(round(z)), 0), self.height - 1)
-        return self.entrances[cell_z * self.width + cell_x] != 0
+        return cell_z * self.width + cell_x
+
+    def is_hill_entrance(self, x: float, z: float) -> bool:
+        return self.entrances[self._cell_at(x, z)] != 0
+
+    def can_walk(self, x: float, z: float) -> bool:
+        """Whether a man can stand at a position as the map file writes it."""
+        return self.walkable[self._cell_at(x + self.origin, z + self.origin)] != 0
 
     def footprint_samples(
         self,
@@ -185,8 +193,10 @@ class SurfaceField:
 
 
 def _probe_output(map_path: Path, probe: Path, cache_dir: Path) -> Path:
+    """The dump of one map file; two files of the same name keep their own."""
     cache_dir.mkdir(parents=True, exist_ok=True)
-    cached = cache_dir / (map_path.stem + ".terrain")
+    where = zlib.crc32(os.fsencode(map_path.resolve()))
+    cached = cache_dir / f"{map_path.stem}-{where:08x}.terrain"
     if cached.exists():
         stamp = cached.stat().st_mtime
         if stamp >= map_path.stat().st_mtime and stamp >= probe.stat().st_mtime:

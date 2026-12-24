@@ -81,9 +81,7 @@ def unwalkable_samples(roads, surface) -> list[tuple[float, float]]:
                     bad.append((x, z))
                     continue
                 for offset in (-reach, 0.0, reach):
-                    cx = min(max(int(round(x + nx * offset)), 0), surface.width - 1)
-                    cz = min(max(int(round(z + nz * offset)), 0), surface.height - 1)
-                    if not surface.walkable[cz * surface.width + cx]:
+                    if not surface.can_walk(x + nx * offset, z + nz * offset):
                         bad.append((x, z))
                         break
     return bad

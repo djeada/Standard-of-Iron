@@ -262,33 +262,56 @@ void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
   fit(Bone::HipR, Bone::KneeR, Bone::FootR, 1.0F);
 }
 
+namespace {
+
+// A joint from the hips up, and how much of a turn of the trunk it takes.
+struct TrunkJoint {
+  HumanoidBone bone;
+  float share;
+};
+
+// Turns the trunk about an axis of the figure, joint by joint, whatever way each of
+// them is bent already.
+void rotate_trunk(std::span<Creature::Bpat::LocalBonePose> pose,
+                  std::span<const TrunkJoint> joints,
+                  const QVector3D& axis,
+                  float degrees) noexcept {
+  auto const turn_of = [&](HumanoidBone bone) -> QQuaternion& {
+    return pose[static_cast<std::size_t>(bone)].rotation;
+  };
+  auto below = turn_of(HumanoidBone::Root) * turn_of(HumanoidBone::Pelvis);
+  for (auto const& joint : joints) {
+    auto& turn = turn_of(joint.bone);
+    turn = QQuaternion::fromAxisAndAngle(below.conjugated().rotatedVector(axis),
+                                         degrees * joint.share) *
+           turn;
+    below = below * turn;
+  }
+}
+
+} // namespace
+
 void bend_trunk(std::span<Creature::Bpat::LocalBonePose> pose,
                 QVector2D degrees) noexcept {
   float const bend = degrees.length();
   if (pose.size() < k_bone_count || bend <= 0.0F) {
     return;
   }
-  // The joints from the hips up, and how much of the bend each one takes.
-  struct Joint {
-    HumanoidBone bone;
-    float share;
-  };
-  constexpr std::array k_joints{Joint{HumanoidBone::Spine, 0.45F},
-                                Joint{HumanoidBone::Chest, 0.25F},
-                                Joint{HumanoidBone::Neck, 0.10F},
-                                Joint{HumanoidBone::Head, 0.20F}};
-  auto const turn_of = [&](HumanoidBone bone) -> QQuaternion& {
-    return pose[static_cast<std::size_t>(bone)].rotation;
-  };
-  QVector3D const axis(degrees.y(), 0.0F, -degrees.x());
-  auto below = turn_of(HumanoidBone::Root) * turn_of(HumanoidBone::Pelvis);
-  for (auto const& joint : k_joints) {
-    auto& turn = turn_of(joint.bone);
-    turn = QQuaternion::fromAxisAndAngle(below.conjugated().rotatedVector(axis),
-                                         bend * joint.share) *
-           turn;
-    below = below * turn;
+  constexpr std::array k_joints{TrunkJoint{HumanoidBone::Spine, 0.45F},
+                                TrunkJoint{HumanoidBone::Chest, 0.25F},
+                                TrunkJoint{HumanoidBone::Neck, 0.10F},
+                                TrunkJoint{HumanoidBone::Head, 0.20F}};
+  rotate_trunk(pose, k_joints, {degrees.y(), 0.0F, -degrees.x()}, bend);
+}
+
+void turn_trunk(std::span<Creature::Bpat::LocalBonePose> pose, float degrees) noexcept {
+  if (pose.size() < k_bone_count || degrees == 0.0F) {
+    return;
   }
+  // The shoulders take all of it, so a blade passes where its trace says.
+  constexpr std::array k_joints{TrunkJoint{HumanoidBone::Spine, 0.5F},
+                                TrunkJoint{HumanoidBone::Chest, 0.5F}};
+  rotate_trunk(pose, k_joints, {0.0F, 1.0F, 0.0F}, degrees);
 }
 
 void constrain_shoulders(Render::GL::HumanoidPose& pose) noexcept {

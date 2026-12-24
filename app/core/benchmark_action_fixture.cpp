@@ -90,6 +90,7 @@ auto action_names() -> QStringList {
           QStringLiteral("commander_toggle_weapon"),
           QStringLiteral("commander_rally"),
           QStringLiteral("commander_take_weapon"),
+          QStringLiteral("commander_ride"),
           QStringLiteral("commander_aim_drop"),
           QStringLiteral("commander_equipment_bag"),
           QStringLiteral("commander_equip"),

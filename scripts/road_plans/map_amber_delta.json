@@ -74,6 +74,13 @@
       "why": "The ferry house that takes the tolls for the southern bridge."
     },
     {
+      "id": "middle_ferry_house_spur",
+      "rank": "track",
+      "from": "road:great_ferry_road@97,204",
+      "to": "structure:ferry_house_5_barracks@south",
+      "why": "The ferry house that takes the tolls for the middle bridge."
+    },
+    {
       "id": "north_hamlet_lane",
       "rank": "track",
       "from": "road:north_ferry_road@96,80",
@@ -86,13 +93,6 @@
       "from": "road:south_ferry_road@96,325",
       "to": "landmark:south_west_hamlet",
       "why": "The southern camp's hamlet."
-    },
-    {
-      "id": "shrine_lane",
-      "rank": "track",
-      "from": "road:great_ferry_road@96,205",
-      "to": "landmark:west_sanctuary@north",
-      "why": "A lane off the ferry road to the delta shrine."
     },
     {
       "id": "north_barge_road",

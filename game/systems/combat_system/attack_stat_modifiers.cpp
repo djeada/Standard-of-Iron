@@ -5,6 +5,7 @@
 #include <optional>
 
 #include "../../core/component.h"
+#include "../../core/height_over_ground.h"
 #include "../../units/spawn_type.h"
 #include "../../units/squad.h"
 #include "../../units/troop_config.h"
@@ -39,12 +40,9 @@ auto get_base_max_health(const Engine::Core::UnitComponent* unit)
                                       rank_scale * fraction));
 }
 
-auto wall_walker_of(const Engine::Core::Entity* entity)
-    -> const Engine::Core::WallWalkerComponent* {
-  auto const* registry = entity != nullptr ? entity->registry() : nullptr;
-  return registry != nullptr
-             ? registry->try_get<Engine::Core::WallWalkerComponent>(entity->get_id())
-             : nullptr;
+auto is_up_on_a_wall(const Engine::Core::Entity* entity) -> bool {
+  return entity != nullptr && entity->registry() != nullptr &&
+         Engine::Core::stands_as_high_as_a_walk(*entity->registry(), entity->get_id());
 }
 
 auto standing_height(const Engine::Core::Entity* entity) -> std::optional<float> {
@@ -179,11 +177,10 @@ auto calculate_tactical_damage_multiplier(Engine::Core::Entity* attacker,
 
   if (archer || attacker_type == SpawnType::Spearman) {
     if (is_high_ground_advantage(attacker, target)) {
-      auto const* walker = wall_walker_of(attacker);
-      bool const from_wall = walker != nullptr && walker->aloft();
-      multiplier *= from_wall ? Constants::k_wall_walk_high_ground_multiplier
-                    : archer  ? Constants::k_archer_high_ground_multiplier
-                              : Constants::k_spearman_high_ground_multiplier;
+      multiplier *= is_up_on_a_wall(attacker)
+                        ? Constants::k_wall_walk_high_ground_multiplier
+                    : archer ? Constants::k_archer_high_ground_multiplier
+                             : Constants::k_spearman_high_ground_multiplier;
     }
   }
 
@@ -232,11 +229,7 @@ auto calculate_tactical_damage_multiplier(Engine::Core::Entity* attacker,
         cover != nullptr && cover->in_forest) {
       multiplier *= Constants::k_forest_ranged_cover_multiplier;
     }
-    auto const* target_walker = wall_walker_of(target);
-    auto const* attacker_walker = wall_walker_of(attacker);
-    if (target_walker != nullptr &&
-        target_walker->phase == Engine::Core::WallWalkerComponent::Phase::OnDeck &&
-        (attacker_walker == nullptr || !attacker_walker->aloft())) {
+    if (is_up_on_a_wall(target) && !is_up_on_a_wall(attacker)) {
       multiplier *= Constants::k_wall_walk_ranged_cover_multiplier;
     }
   }

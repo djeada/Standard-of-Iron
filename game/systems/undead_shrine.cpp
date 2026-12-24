@@ -66,6 +66,11 @@ void configure_sepulcher_shrine_production(Engine::Core::ProductionComponent& pr
 
 } // namespace
 
+auto is_sepulcher_shrine(const Engine::Core::UnitComponent& unit) -> bool {
+  return unit.spawn_type == Game::Units::SpawnType::Barracks &&
+         unit.nation_id == NationID::IronSepulcher;
+}
+
 auto roll_shrine_spoils(const ResourceAmounts& hoard,
                         std::uint64_t match_seed,
                         std::string_view shrine_key) -> ResourceAmounts {

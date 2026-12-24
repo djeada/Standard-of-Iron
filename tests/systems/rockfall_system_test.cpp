@@ -468,6 +468,31 @@ TEST_F(RockfallSystemTest, AnAiHoldingTheStonesRollsThemWhenTheEnemyClimbs) {
   EXPECT_LT(health_of(climbers), 1000);
 }
 
+TEST_F(RockfallSystemTest, TheMenOnTheSlopeAreWarnedBeforeTheStonesRoll) {
+  Engine::Core::World world;
+  RockfallSystem system(services());
+  auto const map = make_hill_map();
+  Game::Map::TerrainService::instance().initialize(map);
+  system.configure(map);
+  auto const index = first_hill_cache(system);
+  ASSERT_TRUE(index.has_value());
+  auto const cache = system.trap(*index);
+
+  std::vector<int> stones_rolled_when_warned;
+  Engine::Core::ScopedEventSubscription<Engine::Core::MissionAnnouncementEvent> const
+      subscription([&](const auto&) {
+        stones_rolled_when_warned.push_back(system.trap(*index).times_fired);
+      });
+  add_troop(world, 2, cache.release_world + QVector3D(0, 0, 1.5F));
+  run(world, system, 1.0F);
+  EXPECT_TRUE(stones_rolled_when_warned.empty()) << "nobody is below the stones";
+
+  add_troop(world, 1, (cache.release_world + cache.target_world) * 0.5F);
+  run(world, system, Game::Systems::k_rockfall_push_seconds + 4.0F);
+  EXPECT_EQ(system.trap(*index).times_fired, 1);
+  EXPECT_EQ(stones_rolled_when_warned, std::vector<int>{0});
+}
+
 TEST_F(RockfallSystemTest, AnEnemyTakesStonesTheirOwnerLeftBehind) {
   Engine::Core::World world;
   RockfallSystem system(services());

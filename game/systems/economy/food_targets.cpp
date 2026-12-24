@@ -221,7 +221,6 @@ auto food_work_position(Engine::Core::World& world,
 }
 
 void assign_food_task(Engine::Core::BuilderProductionComponent& builder,
-                      Engine::Core::MovementComponent* movement,
                       const FoodTarget& target,
                       const QVector3D& work_position) {
   builder.product_type = std::string(target.product_type);
@@ -243,9 +242,6 @@ void assign_food_task(Engine::Core::BuilderProductionComponent& builder,
   builder.task_target_z = target.z;
   builder.task_target_reserved = false;
   builder.clear_fault();
-  if (movement != nullptr) {
-    movement->set_rest_position(work_position.x(), work_position.z());
-  }
 }
 
 } // namespace Game::Systems

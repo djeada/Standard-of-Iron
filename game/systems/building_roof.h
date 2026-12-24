@@ -1,8 +1,9 @@
 #pragma once
 
 #include <algorithm>
-#include <array>
 #include <cmath>
+#include <ranges>
+#include <span>
 
 #include "building_collision_registry.h"
 #include "game/core/wall_walk_geometry.h"
@@ -16,45 +17,57 @@ has_finite_top(const BuildingFootprint& lot) noexcept -> bool {
   return lot.wall_link || lot.roof.eave > 0.0F;
 }
 
-// A gate keeps its masses with its roof, though its road stays open: the
-// two towers first, the bridge between them last, each along the gate's span.
-[[nodiscard]] constexpr auto gate_crowns(const WallWalk::GateMasses& gate) noexcept
-    -> std::array<BuildingRoofCrown, 4> {
-  auto const tower = [&gate](float side) {
-    return BuildingRoofCrown{.x = side * gate.tower_offset,
-                             .half_x = gate.tower_half_along,
-                             .half_z = gate.tower_half_across,
-                             .top = gate.tower_top};
-  };
-  return {tower(1.0F),
-          tower(-1.0F),
-          BuildingRoofCrown{.half_x = gate.tower_offset,
-                            .half_z = gate.bridge_half_across,
-                            .top = gate.bridge_top}};
+// What hangs out over the street now.
+[[nodiscard]] inline auto
+hanging_parts(const BuildingRoof& roof) -> std::span<const BuildingHanging> {
+  auto const empty = std::ranges::find_if(
+      roof.hangings, [](const BuildingHanging& part) { return part.top <= 0.0F; });
+  return roof.battered ? std::span<const BuildingHanging>{}
+                       : std::span(roof.hangings.begin(), empty);
 }
 
-struct GateMass {
-  BuildingBodyBox box;
-  float top{0.0F};
-};
+// Which way the road runs through a gate.
+[[nodiscard]] constexpr auto
+road_through(const BuildingFootprint& gate) noexcept -> PlanarPoint {
+  return gate.width >= gate.depth ? PlanarPoint{.x = 0.0F, .z = 1.0F}
+                                  : PlanarPoint{.x = 1.0F, .z = 0.0F};
+}
 
-// Where those masses stand in the world. A gate lies along x or along z.
-[[nodiscard]] inline auto
-gate_masses(const BuildingFootprint& gate) noexcept -> std::array<GateMass, 3> {
-  auto const crowns = gate.roof.crowns[0].top > 0.0F
-                          ? gate.roof.crowns
-                          : gate_crowns(WallWalk::k_stone_gate);
-  bool const along_x = gate.width >= gate.depth;
-  std::array<GateMass, 3> masses{};
-  for (std::size_t index = 0; index < masses.size(); ++index) {
-    auto const& crown = crowns[index];
-    masses[index] = {.box = {gate.center_x + (along_x ? crown.x : 0.0F),
-                             gate.center_z + (along_x ? 0.0F : crown.x),
-                             along_x ? crown.half_x : crown.half_z,
-                             along_x ? crown.half_z : crown.half_x},
-                     .top = crown.top};
+// Calls visit(mass) for every block of a wall or a gate, and for what a house hangs out
+// over the street, where it stands in the world. Heights are over the foundation. The
+// house itself is told by its roof.
+template <typename Visit>
+void for_each_mass(const BuildingFootprint& building, Visit&& visit) {
+  auto const in_its_place = [&](Mass mass) {
+    mass.ground = mass.ground.moved({.x = building.center_x, .z = building.center_z});
+    visit(mass);
+  };
+  if (building.wall_gate) {
+    WallWalk::for_each_gate_mass(road_through(building), in_its_place);
+  } else if (building.wall_link) {
+    WallWalk::for_each_mass(building.wall, in_its_place);
   }
-  return masses;
+  for (auto const& part : hanging_parts(building.roof)) {
+    visit(Mass{
+        .ground = box_on(building, part.plan), .bottom = part.bottom, .top = part.top});
+  }
+}
+
+// The ground a building takes from whoever walks: `house` where it is one, and all that
+// stands of a wall or a gate.
+template <typename Visit>
+void for_each_solid_ground(const BuildingFootprint& building,
+                           const TurnedBox& house,
+                           Visit&& visit) {
+  if (!building.wall_link) {
+    visit(house);
+    return;
+  }
+  for_each_mass(building, [&visit](const Mass& mass) {
+    if (!mass.hangs()) {
+      visit(mass.ground);
+    }
+  });
 }
 
 // Roof height above the centre of the foundation. The shoulder and camera

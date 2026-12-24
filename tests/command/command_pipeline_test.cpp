@@ -1323,7 +1323,7 @@ TEST(CommandPipelineTest, TwoHomesCannotBeRaisedOnTopOfEachOther) {
   const auto footprint =
       Game::Systems::BuildingCollisionRegistry::get_building_size(std::string("home"));
   collision.register_building(
-      match.spawn(1, 20.0F, 20.0F), std::string("home"), 20.0F, 20.0F, 1, footprint);
+      match.spawn(1, 20.0F, 20.0F), std::string("home"), 20.0F, 20.0F, 1);
 
   EXPECT_EQ(Game::Systems::assess_ground(match.session.world(), "home", 20.0F, 20.0F),
             Game::Systems::GroundVerdict::Occupied);

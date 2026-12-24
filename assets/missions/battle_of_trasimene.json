@@ -4,7 +4,7 @@
   "summary": "Spring the ambush on the fogbound shore road and capture both Roman field camps within twenty minutes, before the mist lifts and a cohort escapes the basin.",
   "teaching_goal": "A nation stands on its commander. Kill him and the camps go quiet and unclaimed - which, against a twenty-minute clock, is the only version of this battle that finishes in time.",
   "narrative_intent": "Flaminius' marching column walks blind into a geographical trap along a mist-filled shore road and is destroyed by converging attacks from the heights, while the lakeside Sepulcher altar remains an optional horror.",
-  "historical_context": "June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the column town, the shore camp and Flaminius' post at the basin watch are the game's, and so is the Sepulcher altar by the lake.",
+  "historical_context": "June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the marching town and the shore camp are the game's, and so is the Sepulcher altar by the lake.",
   "terrain_type": "lakeside_hill_country",
   "map_path": ":/assets/maps/map_battle_trasimene.json",
   "player_setup": {
@@ -36,13 +36,41 @@
         }
       },
       {
+        "type": "horse_swordsman",
+        "count": 1,
+        "nation": "gauls",
+        "position": {
+          "x": 136.0,
+          "z": 252.0
+        }
+      },
+      {
+        "type": "horse_swordsman",
+        "count": 1,
+        "nation": "gauls",
+        "position": {
+          "x": 150.0,
+          "z": 252.0
+        }
+      },
+      {
         "type": "swordsman",
         "count": 1,
         "nation": "iberians",
         "behavior": "hold",
         "position": {
-          "x": 298.0,
-          "z": 226.0
+          "x": 317.0,
+          "z": 202.0
+        }
+      },
+      {
+        "type": "swordsman",
+        "count": 1,
+        "nation": "iberians",
+        "behavior": "hold",
+        "position": {
+          "x": 340.0,
+          "z": 212.0
         }
       },
       {
@@ -50,8 +78,8 @@
         "count": 1,
         "behavior": "hold",
         "position": {
-          "x": 284.0,
-          "z": 222.0
+          "x": 343.0,
+          "z": 186.0
         }
       },
       {
@@ -59,8 +87,8 @@
         "count": 1,
         "behavior": "hold",
         "position": {
-          "x": 314.0,
-          "z": 230.0
+          "x": 327.0,
+          "z": 193.0
         }
       }
     ],
@@ -98,11 +126,11 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 8
+              "count": 4
             },
             {
               "type": "swordsman",
-              "count": 6
+              "count": 4
             }
           ],
           "entry_point": {
@@ -116,11 +144,11 @@
           "composition": [
             {
               "type": "archer",
-              "count": 4
+              "count": 2
             },
             {
               "type": "spearman",
-              "count": 6
+              "count": 4
             },
             {
               "type": "horse_swordsman",
@@ -156,7 +184,7 @@
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 4
+              "count": 2
             },
             {
               "type": "spearman",
@@ -219,15 +247,27 @@
   ],
   "stages": [
     {
+      "id": "spring_the_ambush",
+      "type": "eliminate_commanders",
+      "required_count": 1,
+      "title": "Kill the consul on the lake road",
+      "description": "Fall on Flaminius as he rides past beneath the ridge.",
+      "hint": "He rides in the middle of the column. Gather every company on the ridge first; strung out along the heights, they die one at a time.",
+      "target": {
+        "x": 326,
+        "z": 180
+      },
+      "target_radius": 30.0
+    },
+    {
       "id": "close_the_trap",
       "type": "capture_structures",
       "structure_types": [
         "barracks"
       ],
-      "required_count": 1,
-      "title": "Close the trap on the column town",
+      "title": "Take the marching town",
       "description": "Take the Roman marching town at the western mouth of the lake road.",
-      "hint": "The road runs east along the lake. Bring the Gauls down off the western heights to shut its mouth, and the column has only one way left to go.",
+      "hint": "With the consul dead, its camp belongs to nobody. Stand in the yard until it is yours.",
       "target": {
         "x": 72,
         "z": 186
@@ -240,7 +280,6 @@
       "structure_types": [
         "barracks"
       ],
-      "required_count": 2,
       "title": "Take the shore camp",
       "description": "Seize the second camp at the eastern end of the lake.",
       "hint": "Nothing on the shore road survives once both ends are held.",
@@ -254,7 +293,7 @@
       "id": "kill_commanders",
       "type": "eliminate_commanders",
       "title": "Kill the Roman commanders",
-      "description": "Flaminius rides at the basin watch south of the road; the van's tribune holds the sanctuary above the eastern ford. Take them before the column turns on your camp.",
+      "description": "The van's tribune holds the shore camp at the eastern end of the lake.",
       "hint": "Their camps fall neutral once their commander is dead."
     }
   ],
@@ -279,31 +318,19 @@
       "actions": [
         {
           "type": "show_message",
-          "text": "The Roman column enters the corridor in marching order, blind in the mist. Wait for full commitment."
+          "text": "The column is on the lake road, in marching order and blind in the mist. Bring every company to the ridge above it and wait for the consul."
         }
       ]
     },
     {
       "trigger": {
         "type": "timer",
-        "time": 140.0
+        "time": 96.0
       },
       "actions": [
         {
           "type": "show_message",
-          "text": "Strike now. Take Flaminius at the basin watch before the column finds your camp."
-        }
-      ]
-    },
-    {
-      "trigger": {
-        "type": "timer",
-        "time": 260.0
-      },
-      "actions": [
-        {
-          "type": "show_message",
-          "text": "The Roman van is cutting east along the shore road. Ride it down before it clears the basin."
+          "text": "Strike now! Flaminius is right below the ridge, in the middle of his column."
         }
       ]
     }
@@ -472,7 +499,7 @@
         "type": "mission_start",
         "delay": 16.0
       },
-      "text": "Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody moves until the whole column is inside.",
+      "text": "Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody strikes until the consul is below us.",
       "voice_cue": "alert.commander_message",
       "duration": 9.0,
       "priority": 90

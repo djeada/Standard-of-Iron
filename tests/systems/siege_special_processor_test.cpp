@@ -290,9 +290,7 @@ TEST_F(SiegeSpecialProcessorTest, TargetUnitRetaliatesAgainstAttackingDefenseTow
   ASSERT_NE(attack, nullptr);
   ASSERT_NE(movement, nullptr);
   ASSERT_NE(intent, nullptr);
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 30.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*enemy, 30.0F, 0.0F);
   intent->kind = PlayerOrderIntentKind::ManualMove;
 
   update(0.1F);
@@ -406,8 +404,7 @@ TEST_F(SiegeSpecialProcessorTest, SquadAlertReachesAnAllyUnderAManualMoveOrder) 
   ally->add_component<AttackComponent>(2.0F, 12, 1.0F);
   auto* ally_move = ally->add_component<MovementComponent>();
   auto* ally_intent = ally->add_component<PlayerOrderIntentComponent>();
-  MovementTestAccess::set_has_target(*ally_move, true);
-  MovementTestAccess::set_target_x(*ally_move, 50.0F);
+  MovementTestAccess::walk_to(*ally, 50.0F, 0.0F);
   ally_intent->kind = PlayerOrderIntentKind::ManualMove;
   auto* attacker = make_enemy(6.0F, 0.0F, 0.0F, 1);
 

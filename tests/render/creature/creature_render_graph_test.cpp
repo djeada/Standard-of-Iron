@@ -574,7 +574,7 @@ TEST(CreatureRenderBatch, HumanoidWearParamsPropagateToRequests) {
   EXPECT_FLOAT_EQ(req.wear_params.w(), variant.pattern_seed);
 }
 
-TEST(CreatureRenderBatch, BlinksAreIndividualAndRespectScriptedExpressions) {
+TEST(CreatureRenderBatch, BlinksAreIndividualAndGoOnThroughAGesture) {
   CreatureRenderBatch batch;
   CreatureGraphOutput output;
   output.culled = false;
@@ -599,8 +599,33 @@ TEST(CreatureRenderBatch, BlinksAreIndividualAndRespectScriptedExpressions) {
   ASSERT_EQ(requests.size(), 4U);
   EXPECT_FLOAT_EQ(requests[0].eyelid_closure, 1.0F);
   EXPECT_FLOAT_EQ(requests[1].eyelid_closure, 0.0F);
-  EXPECT_FLOAT_EQ(requests[2].eyelid_closure, 0.0F);
+  EXPECT_FLOAT_EQ(requests[2].eyelid_closure, 1.0F);
   EXPECT_FLOAT_EQ(requests[3].eyelid_closure, 1.0F);
+}
+
+TEST(CreatureRenderBatch, ASpeakerOpensTheMouthHisHeadHas) {
+  using Render::FacialExpression;
+  CreatureRenderBatch batch;
+  CreatureGraphOutput output;
+  output.culled = false;
+  output.lod = CreatureLOD::Full;
+  Render::GL::HumanoidPose const pose{};
+  Render::GL::HumanoidVariant const variant{};
+  Render::GL::HumanoidAnimationContext anim{};
+  anim.inputs.body_clip = Animation::k_humanoid_gesture_first_clip;
+  for (float const open : {0.0F, 0.5F, 1.0F}) {
+    anim.inputs.mouth_open = open;
+    add_humanoid(batch, output, pose, variant, anim);
+  }
+  auto const rows = batch.requests();
+  ASSERT_EQ(rows.size(), 3U);
+  auto const opening = [&](std::size_t row) {
+    EXPECT_EQ(rows[row].character_motion.expression(), FacialExpression::Rest);
+    return (static_cast<unsigned>(rows[row].character_motion.packed()) >> 1U) & 63U;
+  };
+  EXPECT_EQ(opening(0), 0U) << "a man with nothing to say keeps his mouth shut";
+  EXPECT_EQ(opening(1), 32U);
+  EXPECT_EQ(opening(2), 63U);
 }
 
 TEST(CreatureRenderBatch, MotionSurvivesAllTwentyFourBitsOfTheInstanceFloat) {
@@ -618,7 +643,7 @@ TEST(CreatureRenderBatch, MotionSurvivesAllTwentyFourBitsOfTheInstanceFloat) {
   EXPECT_EQ(bits >> 16U, 64U);
 }
 
-TEST(CreatureRenderBatch, ExpressionsFollowCombatAndYieldToTheShowcase) {
+TEST(CreatureRenderBatch, ExpressionsFollowCombatAndLastThroughAGesture) {
   using Render::FacialExpression;
   CreatureRenderBatch batch;
   CreatureGraphOutput output;
@@ -655,8 +680,8 @@ TEST(CreatureRenderBatch, ExpressionsFollowCombatAndYieldToTheShowcase) {
   EXPECT_EQ(rows[3].character_motion.expression(), FacialExpression::Alarm);
   EXPECT_EQ(rows[4].character_motion.expression(), FacialExpression::Flinch);
   EXPECT_FLOAT_EQ(rows[4].eyelid_closure, 1.0F);
-  EXPECT_EQ(rows[5].character_motion.expression(), FacialExpression::None);
-  EXPECT_FLOAT_EQ(rows[5].eyelid_closure, 0.0F);
+  EXPECT_EQ(rows[5].character_motion.expression(), FacialExpression::Flinch);
+  EXPECT_FLOAT_EQ(rows[5].eyelid_closure, 1.0F);
   EXPECT_EQ(rows[6].character_motion.expression(), FacialExpression::None);
 }
 

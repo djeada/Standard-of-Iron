@@ -7,7 +7,6 @@
 #include "game/audio/cue_ids.h"
 #include "game/commander/commander_runtime.h"
 #include "game/commander/commander_traversal.h"
-#include "game/commander/commander_wall_deck.h"
 #include "game/core/component.h"
 #include "game/core/fighter_cue.h"
 #include "game/core/world.h"
@@ -38,7 +37,7 @@ struct Landing {
 
 // Where a flight comes down with room for both feet, or nothing. It samples the same
 // arc and contacts as the motor.
-auto landing_of(const std::vector<Game::Systems::RigidBodyBox>& bodies,
+auto landing_of(const std::vector<Game::Systems::SolidBody>& bodies,
                 const QVector3D& from,
                 const QVector3D& velocity,
                 Engine::Core::CommanderComponent arc) -> std::optional<Landing> {
@@ -97,39 +96,24 @@ auto landing_share(Engine::Core::World& world,
   return std::nullopt;
 }
 
-// The boards of a wall walk are no edge, however deep the street beside them lies.
-auto at_edge(const std::vector<WallDeck::Node>& boards,
-             const QVector3D& from,
-             const QVector3D& direction) -> bool {
+auto at_edge(const QVector3D& from, const QVector3D& direction) -> bool {
   auto const edge = from + direction * k_probe;
-  if (WallDeck::surface_at(boards, edge.x(), edge.z())) {
-    return false;
-  }
-
   auto const ahead =
       Ground::contact(edge.x(), edge.z(), Ground::k_body_radius, from.y());
   return ahead.depth <= 0.0F && ahead.support <= from.y() - k_min_drop;
 }
 
-auto edge_within(const std::vector<WallDeck::Node>& boards,
-                 QVector3D from,
-                 const QVector3D& direction,
-                 float reach) -> bool {
+auto edge_within(QVector3D from, const QVector3D& direction, float reach) -> bool {
   for (float run = 0.0F; run <= reach; run += k_probe) {
-    if (at_edge(boards, from, direction)) {
+    if (at_edge(from, direction)) {
       return true;
     }
     from += direction * k_probe;
-    if (!WallDeck::surface_at(boards, from.x(), from.z())) {
-      from.setY(
-          Ground::contact(from.x(), from.z(), Ground::k_body_radius, from.y()).support);
-    }
+    from.setY(
+        Ground::contact(from.x(), from.z(), Ground::k_body_radius, from.y()).support);
   }
   return false;
 }
-
-// His steps keep to the boards of a wall walk, so there a leap takes him down as well.
-constexpr float k_down_from_a_walk = 2.6F;
 
 // How far from the edge a press of the jump key still means the gap beyond it. A key
 // held on the run takes the gap at its edge.
@@ -153,29 +137,22 @@ auto CommanderRuntime::leap_across(Engine::Core::World& world,
   constexpr float k_launch = CommanderLocomotion::k_running_takeoff_mps;
   auto const from = Traversal::feet_of(body);
   auto const direction = toward.normalized();
-  auto const boards =
-      CommanderMotor::is_on_wall(body.entity)
-          ? WallDeck::gather(
-                world, body.unit.owner_id, from.x(), from.z(), k_run_up + k_probe)
-          : std::vector<WallDeck::Node>{};
   if (direction.isNull() ||
       world.has<Engine::Core::RaftRiderComponent>(body.entity.get_id()) ||
-      !edge_within(boards, from, direction, run_up)) {
+      !edge_within(from, direction, run_up)) {
     return std::nullopt;
   }
   float const fastest = CommanderLocomotion::full_run_speed(body);
-  auto const share = landing_share(
-      world,
-      from,
-      direction * fastest,
-      k_launch,
-      pace / fastest,
-      [&](const Landing& landing) {
-        float const drop = from.y() - landing.height;
-        return boards.empty()
-                   ? drop <= k_max_drop && landing.height - landing.lowest >= k_min_drop
-                   : drop <= k_down_from_a_walk;
-      });
+  auto const share =
+      landing_share(world,
+                    from,
+                    direction * fastest,
+                    k_launch,
+                    pace / fastest,
+                    [&](const Landing& landing) {
+                      return from.y() - landing.height <= k_max_drop &&
+                             landing.height - landing.lowest >= k_min_drop;
+                    });
   return share ? std::optional((direction * (fastest * *share)) +
                                QVector3D(0.0F, k_launch, 0.0F))
                : std::nullopt;

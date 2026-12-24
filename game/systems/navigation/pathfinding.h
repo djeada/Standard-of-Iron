@@ -20,7 +20,9 @@ class QJsonObject;
 namespace Game::Map {
 class TerrainService;
 class TerrainHeightMap;
+class WorldPropClearanceIndex;
 struct FordProfile;
+struct WorldProp;
 } // namespace Game::Map
 
 namespace Game::Systems {
@@ -40,7 +42,15 @@ public:
     IronOre = 4,
 
     Forest = 5,
+
+    // Something drawn leaves no room there: a tent, a ruin, the rail of a bridge.
+    Occupied = 6,
   };
+
+  [[nodiscard]] static constexpr auto is_resource(CellValue value) -> bool {
+    return value == CellValue::Tree || value == CellValue::Boulder ||
+           value == CellValue::IronOre;
+  }
 
   enum class Passability : std::uint8_t {
     Light = 0,
@@ -115,10 +125,9 @@ public:
   auto is_boulder(int x, int y) const -> bool;
   auto is_iron_ore(int x, int y) const -> bool;
   auto cell_value(int x, int y) const -> CellValue;
-  // True when an authored solid world prop (tent, ruin, statue, cart...)
-  // claims the cell. Such cells read as Blocked like building padding does,
-  // but unlike padding no facade test stands in for them.
-  [[nodiscard]] auto is_world_prop_cell(int x, int y) const -> bool;
+  // Whether something drawn closes the cell, one of the three above or another. A body
+  // that is stopped by shapes and not by cells walks there as far as the shapes let it.
+  [[nodiscard]] auto is_occupied(int x, int y) const -> bool;
 
   [[nodiscard]] auto is_terrain_walkable(int x, int y) const -> bool;
   [[nodiscard]] auto is_terrain_square_walkable(Point center, int radius) const -> bool;
@@ -190,6 +199,11 @@ public:
                                const Point& end,
                                Passability passability = Passability::Light) -> bool;
 
+  // The same for somebody to whom a shut gate is a wall.
+  [[nodiscard]] auto can_walk_to(const Point& start,
+                                 const Point& end,
+                                 Passability passability = Passability::Light) -> bool;
+
   [[nodiscard]] auto capture_checkpoint() const -> QJsonObject;
   [[nodiscard]] auto restore_checkpoint(const QJsonObject& state) -> bool;
 
@@ -238,8 +252,6 @@ private:
 
   [[nodiscard]] auto clearance_penalty(int x, int y) const -> int;
   void rebuild_clearance(int min_x, int max_x, int min_z, int max_z);
-
-  [[nodiscard]] static auto buildings() -> BuildingCollisionRegistry&;
 
   void rebuild_elevation(int min_x, int max_x, int min_z, int max_z);
   [[nodiscard]] auto climb_penalty(int from_index, int to_index) const -> int;
@@ -428,7 +440,12 @@ private:
                      const Point& second,
                      Passability passability,
                      std::uint32_t& first_label,
-                     std::uint32_t& second_label);
+                     std::uint32_t& second_label,
+                     bool gates_seal = false);
+  auto in_one_region(const Point& start,
+                     const Point& end,
+                     Passability passability,
+                     bool gates_seal) -> bool;
   void rebuild_region_map(RegionMap& map,
                           Passability passability,
                           bool gates_seal = false) const;
@@ -477,8 +494,15 @@ private:
       const BuildingFootprint& building, int min_x, int max_x, int min_z, int max_z);
   void open_padding_lanes(
       const std::vector<CellValue>& base, int min_x, int max_x, int min_z, int max_z);
-  void apply_resource_prop_cells(int min_x, int max_x, int min_z, int max_z);
-  void rebuild_world_prop_index();
+  // The cells a prop covers, and those beside it.
+  [[nodiscard]] auto cells_near(const Game::Map::WorldProp& prop) const -> CellRange;
+  void cover_cells(const Game::Map::WorldProp& prop, const CellRange& region);
+  void apply_props(const CellRange& region);
+  // Nobody is led where the things that are drawn leave no room for a man.
+  void close_cells_without_room(const CellRange& region);
+  // The ground about every prop that came or went since the grid last looked.
+  [[nodiscard]] auto ground_of_changed_props(
+      const Game::Map::WorldPropClearanceIndex& now) const -> std::vector<DirtyRegion>;
 
   int m_width, m_height;
   NavigationGrid m_navigation_grid;
@@ -506,7 +530,8 @@ private:
   mutable std::unique_ptr<std::atomic<std::uint8_t>[]> m_terrain_walkable;
   mutable std::atomic<std::uint64_t> m_terrain_walkable_revision{0};
   mutable std::mutex m_terrain_walkable_mutex;
-  std::unordered_map<int, CellValue> m_world_prop_cells;
+  // The props as the grid has them.
+  std::shared_ptr<const Game::Map::WorldPropClearanceIndex> m_props;
   std::vector<bool> m_forest_cells;
   std::vector<std::uint32_t> m_forest_region;
   std::vector<std::uint8_t> m_clearance_penalty;

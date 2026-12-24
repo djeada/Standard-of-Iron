@@ -47,7 +47,7 @@ auto Serialization::serialize_entity(const Entity* entity,
 
   const bool replay_checkpoint = capture == WorldCapture::ReplayCheckpoint;
   EntityCodec::write_core(entity, entity_obj, replay_checkpoint);
-  write_movement(entity, entity_obj, replay_checkpoint);
+  write_movement(entity, entity_obj);
   EntityCodec::write_combat(entity, entity_obj);
   EntityCodec::write_ability(entity, entity_obj);
   EntityCodec::write_commander(entity, entity_obj, replay_checkpoint);

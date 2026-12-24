@@ -1,6 +1,5 @@
 #include <QJsonArray>
 
-#include <algorithm>
 #include <cstddef>
 #include <tuple>
 #include <type_traits>
@@ -231,12 +230,13 @@ auto fields(Component& component) {
   } else if constexpr (std::is_same_v<Type, CaptureComponent>) {
     return std::tie(component.capture_blocked);
   } else if constexpr (std::is_same_v<Type, WallSegmentComponent>) {
-    return std::tie(component.connection_mask,
-                    component.inner_x,
-                    component.inner_z,
-                    component.has_stair,
-                    component.ladder,
-                    component.ladder_id);
+    auto& piece = component.piece;
+    return std::tie(piece.connections,
+                    piece.inward.x,
+                    piece.inward.z,
+                    piece.walk,
+                    piece.stair,
+                    piece.ladder);
   } else if constexpr (std::is_same_v<Type, ConstructionPreviewComponent>) {
     return std::tie(component.owner_id,
                     component.nation_id,
@@ -250,8 +250,7 @@ auto fields(Component& component) {
   } else if constexpr (std::is_same_v<Type, UnitLayoutStateComponent>) {
     return std::tie(component.transition_seconds, component.previous_layout_id);
   } else if constexpr (std::is_same_v<Type, UnitTraversalLayoutStateComponent>) {
-    return std::tie(component.route_id,
-                    component.portal_id,
+    return std::tie(component.portal_id,
                     component.normal_layout_id,
                     component.mode,
                     component.target_mode,
@@ -477,62 +476,7 @@ auto read_component(Entity& entity, const QJsonObject& in, const char* key) -> b
     return true;
   }
   auto* component = get_or_add_component<T>(&entity);
-  if (component == nullptr) {
-    return false;
-  }
-  auto row = value.toArray();
-  if constexpr (std::is_same_v<T, CommanderComponent>) {
-    if (row.size() == 36) {
-      // Old saves started the timer on a swing, even a miss. Preserve
-      // only time earned by a clean contact. The action owns its own ID.
-      bool const connected = row[16].toBool();
-      row.removeAt(17); // last strike step
-      row.removeAt(16); // hit flag
-      row.removeAt(10); // action ID
-      row[10] =
-          connected
-              ? std::clamp(row[10].toDouble(), 0.0, double(T::k_combo_window_seconds))
-              : 0.0;
-      row[9] = connected ? std::clamp(row[9].toInt(), 0, T::k_max_combo_step) : 0;
-    }
-    if (row.size() == 33) {
-      row.removeAt(7); // Signature activity follows the action timeline.
-    }
-    if (row.size() == 32) {
-      row[15] = 0.0; // was how far through a jump he is, now follows from his height
-      row.append(0.0);
-      row.append(false);
-    }
-  } else if constexpr (std::is_same_v<T, CommanderBodyControlComponent>) {
-    if (row.size() == 25) {
-      // The end pose relaxes toward zero. It carries its own weight.
-      if (!row[21].toBool()) {
-        row[19] = 0.0;
-        row[20] = 0.0;
-      }
-      while (row.size() > 21) {
-        row.removeLast();
-      }
-    }
-  } else if constexpr (std::is_same_v<T, MotionPresentationComponent>) {
-    if (row.size() == 29) {
-      // Older snapshots stored the previous state and four presentation clocks.
-      row.removeAt(23);
-      while (row.size() > 24) {
-        row.removeLast();
-      }
-    }
-  } else if constexpr (std::is_same_v<T, CombatStateComponent>) {
-    if (row.size() == 20) {
-      row.removeAt(16); // tired swing
-      row.removeAt(15); // damage dealt this swing
-    }
-  } else if constexpr (std::is_same_v<T, RpgCommanderTargetComponent>) {
-    if (row.size() == 10) {
-      row.append(false);
-    }
-  }
-  return read_tuple(row, fields(*component));
+  return component != nullptr && read_tuple(value, fields(*component));
 }
 
 template <typename Intent>
@@ -598,22 +542,11 @@ auto read_active_action(Entity& entity, const QJsonObject& in) -> bool {
   }
   const auto value = in.value("commander_action").toObject();
   const auto hits = value.value("hits").toArray();
-  auto state = value.value("state").toArray();
-  if (state.size() == 23) {
-    // Old saves kept the last event and two flags that follow from the clock.
-    for (int const dropped : {20, 19, 18, 17}) {
-      state.removeAt(dropped);
-    }
-    state.insert(16, 0.0); // no contact yet
-  }
   auto* action = get_or_add_component<RpgCommanderActionComponent>(&entity);
-  if (action == nullptr || !read_tuple(state, action_fields(*action)) ||
+  if (action == nullptr || !read_tuple(value.value("state"), action_fields(*action)) ||
       hits.size() != static_cast<qsizetype>(action->hit_target_ids.size()) ||
       action->hit_target_count > action->hit_target_ids.size()) {
     return false;
-  }
-  if (in.value("direct_control").toArray().size() == 36) {
-    action->pending_impact_speed = 0.0F; // Old saves held the last hit indefinitely.
   }
   for (std::size_t index = 0; index < action->hit_target_ids.size(); ++index) {
     if (!read(hits.at(static_cast<qsizetype>(index)),
@@ -804,8 +737,7 @@ auto read_traversal(Entity& entity, const QJsonObject& in) -> bool {
   const auto data = in.value("traversal").toObject();
   UnitTraversalLayoutStateComponent traversal;
   if (!read_tuple(data.value("state"), fields(traversal)) ||
-      (data.contains("hilltop") &&
-       !read_tuple(data.value("hilltop"), hilltop_fields(traversal))) ||
+      !read_tuple(data.value("hilltop"), hilltop_fields(traversal)) ||
       !data.value("mapping").isArray() ||
       !read_list(data.value("soldiers"), traversal.slot_states)) {
     return false;
@@ -866,29 +798,18 @@ void write_formation(const Entity& entity, QJsonObject& out) {
   }
 }
 
-auto read_formation_hits(Entity& entity, const QJsonValue& value) -> bool {
+auto read_formation_hits(Entity& entity, const QJsonObject& data) -> bool {
   FormationHitPresentationComponent hits;
-  if (value.isArray()) {
-    // Earlier checkpoints stored just the latest blow and a revision.
-    auto row = value.toArray();
-    if (row.size() != 9 ||
-        !Game::CheckpointValues::decode(row.takeAt(8), hits.revision) ||
-        !read_tuple(row, fields(hits.slot_hits.front()))) {
+  auto const rows = data.value("hits").toArray();
+  if (!data.value("hits").isArray() ||
+      !Game::CheckpointValues::decode(data.value("revision"), hits.revision) ||
+      rows.size() > static_cast<qsizetype>(hits.slot_hits.size())) {
+    return false;
+  }
+  std::size_t index = 0;
+  for (auto const row : rows) {
+    if (!read_tuple(row, fields(hits.slot_hits[index++]))) {
       return false;
-    }
-  } else {
-    auto const data = value.toObject();
-    auto const rows = data.value("hits").toArray();
-    if (!data.value("hits").isArray() ||
-        !Game::CheckpointValues::decode(data.value("revision"), hits.revision) ||
-        rows.size() > static_cast<qsizetype>(hits.slot_hits.size())) {
-      return false;
-    }
-    std::size_t index = 0;
-    for (auto const row : rows) {
-      if (!read_tuple(row, fields(hits.slot_hits[index++]))) {
-        return false;
-      }
     }
   }
   entity.registry()->emplace<FormationHitPresentationComponent>(entity.get_id(), hits);
@@ -932,7 +853,7 @@ auto read_formation(Entity& entity, const QJsonObject& in) -> bool {
                                                                      std::move(roster));
   }
   if (in.contains("formation_hit") &&
-      !read_formation_hits(entity, in.value("formation_hit"))) {
+      !read_formation_hits(entity, in.value("formation_hit").toObject())) {
     return false;
   }
   if (in.contains("soldier_casualties")) {
@@ -970,26 +891,9 @@ auto read_engagement(Entity& entity, const QJsonObject& in) -> bool {
     return true;
   }
   const auto data = in.value("rpg_engagement").toObject();
-  auto state = data.value("state").toArray();
-  auto ring = data.value("slots").toArray();
-  if (state.size() == 4) {
-    // Old saves kept the ring's radius, and a list of their own for who presses
-    // since when.
-    state.removeFirst();
-    const auto tenure = data.value("tenure").toArray();
-    for (auto slot : ring) {
-      auto row = slot.toArray();
-      const auto since =
-          std::find_if(tenure.begin(), tenure.end(), [&row](const QJsonValue& entry) {
-            return entry.toArray().at(0) == row.at(0);
-          });
-      row.append(since != tenure.end() ? since->toArray().at(1) : QJsonValue(0.0));
-      slot = row;
-    }
-  }
   RpgEngagementComponent engagement;
-  if (!read_tuple(state, fields(engagement)) ||
-      !read_list(ring, engagement.engagement_slots)) {
+  if (!read_tuple(data.value("state"), fields(engagement)) ||
+      !read_list(data.value("slots"), engagement.engagement_slots)) {
     return false;
   }
   entity.registry()->emplace<RpgEngagementComponent>(entity.get_id(),

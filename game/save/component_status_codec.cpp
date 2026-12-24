@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <vector>
 
+#include "../core/commander_ride.h"
 #include "../core/component.h"
 #include "../core/entity.h"
 #include "entity_codec.h"
@@ -341,6 +342,28 @@ void read_wildlife(Entity* entity, const QJsonObject& json) {
   }
 }
 
+void write_saddle_horse(const Entity* entity, QJsonObject& entity_obj) {
+  if (const auto* horse =
+          entity->registry()->try_get<const SaddleHorseComponent>(entity->get_id())) {
+    entity_obj["saddle_horse"] =
+        QJsonObject{{"nation", Game::Systems::nation_id_to_qstring(horse->nation)},
+                    {"health", horse->health},
+                    {"pace", static_cast<double>(horse->pace)}};
+  }
+}
+
+void read_saddle_horse(Entity* entity, const QJsonObject& json) {
+  if (!json.contains("saddle_horse")) {
+    return;
+  }
+  const auto in = json["saddle_horse"].toObject();
+  SaddleHorseComponent horse;
+  Game::Systems::try_parse_nation_id(in["nation"].toString(), horse.nation);
+  horse.health = in["health"].toInt(horse.health);
+  horse.pace = static_cast<float>(in["pace"].toDouble());
+  entity->registry()->emplace<SaddleHorseComponent>(entity->get_id(), horse);
+}
+
 } // namespace
 
 void write_status(const Entity* entity, QJsonObject& entity_obj) {
@@ -352,6 +375,7 @@ void write_status(const Entity* entity, QJsonObject& entity_obj) {
   write_elephant_panic(entity, entity_obj);
   write_elephant_stomp_impacts(entity, entity_obj);
   write_wildlife(entity, entity_obj);
+  write_saddle_horse(entity, entity_obj);
 }
 
 void read_status(Entity* entity, const QJsonObject& json) {
@@ -363,6 +387,7 @@ void read_status(Entity* entity, const QJsonObject& json) {
   read_elephant_panic(entity, json);
   read_elephant_stomp_impacts(entity, json);
   read_wildlife(entity, json);
+  read_saddle_horse(entity, json);
 }
 
 } // namespace Engine::Core::EntityCodec

@@ -1,6 +1,6 @@
 #include <QVector3D>
 
-#include <utility>
+#include <algorithm>
 #include <vector>
 
 #include "command_service.h"
@@ -14,9 +14,7 @@
 #include "order_service.h"
 #include "systems/combat_rules.h"
 #include "systems/formation_combat_geometry.h"
-#include "systems/navigation/nav_grid.h"
-#include "systems/navigation/pathfinding.h"
-#include "systems/navigation/route_corridor_planner.h"
+#include "util/planar_vector.h"
 
 namespace Game::Systems {
 
@@ -44,12 +42,16 @@ void record_destination(Engine::Core::World& world,
       .x = spot.x(), .z = spot.z(), .shared = options.company_spot.has_value()};
 }
 
-} // namespace
+auto arrives_precisely(MoveOrderKind kind) -> bool {
+  return kind == MoveOrderKind::AttackChase || kind == MoveOrderKind::FormationMove;
+}
 
 auto issuer_retargets(MoveOrderKind kind) -> bool {
   return kind == MoveOrderKind::AttackChase || kind == MoveOrderKind::ScriptedMove ||
          kind == MoveOrderKind::GuardReturn || kind == MoveOrderKind::RecoveryMove;
 }
+
+} // namespace
 
 auto prepare_move(Engine::Core::World& world,
                   Engine::Core::EntityID unit_id,
@@ -99,24 +101,12 @@ auto prepare_move(Engine::Core::World& world,
   movement->set_navigation_clearance(
       FormationCombat::formation_navigation_clearance(*entity));
 
-  movement->begin_order();
-
-  PreparedMove result;
-  result.entity = entity;
-  result.transform = transform;
-  result.movement = movement;
-  result.traveller = traveller_for(*movement, doors_of(*entity));
-  result.previous_vx = movement->get_vx();
-  result.previous_vz = movement->get_vz();
-  result.preserve_velocity = (options.kind == MoveOrderKind::AttackChase ||
-                              options.kind == MoveOrderKind::GuardReturn) &&
-                             movement->get_has_target();
-  return result;
-}
-
-auto MovementSystem::path_requests_of(Engine::Core::World& world) -> PathRequestQueue* {
-  auto* system = world.get_system<MovementSystem>();
-  return system != nullptr ? &system->m_path_requests : nullptr;
+  movement->begin_order(arrives_precisely(options.kind),
+                        issuer_retargets(options.kind));
+  return {.entity = entity,
+          .transform = transform,
+          .movement = movement,
+          .traveller = traveller_for(*movement, doors_of(*entity))};
 }
 
 void MovementSystem::issue_move(Engine::Core::World& world,
@@ -130,27 +120,11 @@ void MovementSystem::issue_move(Engine::Core::World& world,
                                 const QVector3D& target,
                                 const MoveOptions& options) {
   PreparedMove const prepared = prepare_move(world, unit_id, target, options);
-  if (auto* requests = path_requests_of(world)) {
-    requests->cancel(unit_id);
-  }
-  if (prepared.movement == nullptr || prepared.transform == nullptr) {
+  if (!prepared.is_ready()) {
     return;
   }
-  prepared.movement->precise_arrival = options.kind == MoveOrderKind::AttackChase ||
-                                       options.kind == MoveOrderKind::FormationMove;
-  prepared.movement->issuer_retargets = issuer_retargets(options.kind);
-  Assignment::assign_navigation_target(NavGrid::get_pathfinder(),
-                                       *prepared.transform,
-                                       *prepared.movement,
-                                       target,
-                                       prepared.traveller.doors_of);
-  if (prepared.preserve_velocity && prepared.movement->get_has_target()) {
-    prepared.movement->vx = prepared.previous_vx;
-    prepared.movement->vz = prepared.previous_vz;
-  }
-  if (options.pace > 0.0F) {
-    prepared.movement->declared_group_pace = options.pace;
-  }
+  prepared.movement->declared_group_pace = std::max(0.0F, options.pace);
+  Assignment::send(world, *prepared.entity, target);
 }
 
 void MovementSystem::issue_move_units(Engine::Core::World& world,
@@ -163,7 +137,7 @@ void MovementSystem::issue_move_units(Engine::Core::World& world,
                                       const std::vector<Engine::Core::EntityID>& units,
                                       const std::vector<QVector3D>& targets,
                                       const MoveOptions& options) {
-  GroupIssue::issue(world, units, targets, options, path_requests_of(world));
+  GroupIssue::issue(world, units, targets, options);
 }
 
 void MovementSystem::issue_move_units(Engine::Core::World& world,
@@ -178,21 +152,16 @@ void MovementSystem::follow_formation_slot(Engine::Core::World& world,
   if (attack != nullptr && attack->in_melee_lock) {
     return;
   }
-  auto* movement = world.try_get<Engine::Core::MovementComponent>(intent.unit_id);
   auto* transform = world.try_get<Engine::Core::TransformComponent>(intent.unit_id);
   if (transform == nullptr) {
     return;
   }
-  bool const continuing = movement != nullptr && movement->following_formation_slot;
-  if (!continuing) {
-    const auto prepared = prepare_move(world, intent.unit_id, intent.target, options);
-    if (prepared.movement == nullptr) {
-      return;
-    }
-    movement = prepared.movement;
-    if (auto* requests = path_requests_of(world)) {
-      requests->cancel(intent.unit_id);
-    }
+  auto* movement = world.try_get<Engine::Core::MovementComponent>(intent.unit_id);
+  if (movement == nullptr || !movement->following_formation_slot) {
+    movement = prepare_move(world, intent.unit_id, intent.target, options).movement;
+  }
+  if (movement == nullptr) {
+    return;
   }
   if (intent.facing_angle.has_value()) {
     transform->desired_yaw = *intent.facing_angle;
@@ -203,40 +172,30 @@ void MovementSystem::follow_formation_slot(Engine::Core::World& world,
   movement->precise_arrival = true;
   movement->declared_group_pace = intent.pace;
 
-  const QVector3D current(transform->position.x, 0.0F, transform->position.z);
-  auto* pathfinder = NavGrid::get_pathfinder();
-  bool const direct = pathfinder == nullptr ||
-                      is_direct_path_walkable(current,
-                                              intent.target,
-                                              passability_for(*movement),
-                                              movement->get_navigation_clearance());
-  // Refreshing pace or facing must not erase rejected steps at the same slot.
-  auto const slot = std::pair{intent.target.x(), intent.target.z()};
-  bool const same_slot =
-      continuing && movement->has_target && !movement->has_requested_goal &&
-      movement->remaining_waypoints() == 1U && movement->current_waypoint() == slot;
-  auto const topology = pathfinder != nullptr ? pathfinder->navigation_revision() : 0U;
-  if (direct && same_slot && movement->get_topology_revision() == topology) {
-    return;
-  }
-  if (direct) {
-    Assignment::stamp_route_revision(*movement);
-    movement->path = {slot};
-    movement->path_index = 0;
-    movement->engage_manual_move(intent.target.x(), intent.target.z());
+  auto& entity = *world.get_entity(intent.unit_id);
+  auto const slot = on_the_ground(intent.target);
+  PlanarPoint const here{.x = transform->position.x, .z = transform->position.z};
+  bool const is_direct = !Assignment::goes_over_a_wall(world, entity, intent.target) &&
+                         is_direct_path_walkable(level(here),
+                                                 intent.target,
+                                                 passability_for(*movement),
+                                                 movement->get_navigation_clearance());
+  auto const& detour_to = movement->sent_to;
+  if (is_direct) {
+    // Refreshing pace or facing must not erase what was tried at the same slot.
+    bool const walks_there =
+        !detour_to && movement->route.is_laid() && movement->route.end() == slot;
+    if (!walks_there) {
+      movement->walk_straight(here, slot);
+    }
     return;
   }
 
   // Keep the detour until the slot has moved far enough to matter.
-  float const creep = std::hypot(intent.target.x() - movement->requested_goal_x,
-                                 intent.target.z() - movement->requested_goal_z);
-  float const tolerance = movement->has_target ? k_repath_metres : k_reached_metres;
-  if (!movement->has_requested_goal || creep > tolerance) {
-    Assignment::assign_navigation_target(pathfinder,
-                                         *transform,
-                                         *movement,
-                                         intent.target,
-                                         doors_of(*world.get_entity(intent.unit_id)));
+  float const tolerance =
+      movement->route.is_laid() ? k_repath_metres : k_reached_metres;
+  if (!detour_to || planar_length(slot - *detour_to) > tolerance) {
+    Assignment::send(world, entity, intent.target);
   }
 }
 

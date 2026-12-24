@@ -1,3 +1,4 @@
+#include "animation/rig/mounted_seat.h"
 #include "render/creature/humanoid/asset/humanoid_gait_detail.h"
 #include "render/creature/humanoid/asset/humanoid_manifest_internal.h"
 
@@ -836,21 +837,32 @@ void bake_humanoid_clip_frame(BakeProfile profile,
     out_sockets.push_back(Render::Humanoid::socket_transform(palette, spec.socket));
   }
 
-  // Bake the turn into both skinning and attachment frames so the trace follows the
-  // blade.
+  // What moves the whole figure is baked into both skinning and attachment frames,
+  // so the trace follows the blade.
+  auto const move_figure = [&](const QMatrix4x4& move) {
+    auto const move_frame = [&](auto& frames, std::size_t count) {
+      for (auto i = frames.size() - count; i < frames.size(); ++i) {
+        frames[i] = move * frames[i];
+      }
+    };
+    move_frame(out_palettes, Render::Humanoid::k_bone_count);
+    move_frame(out_sockets, k_humanoid_sockets.size());
+  };
   if (float const turn_degrees = baked_body_turn_degrees(name, phase);
       turn_degrees != 0.0F) {
     QMatrix4x4 turn;
     turn.translate(pose.foot_l);
     turn.rotate(turn_degrees, 0.0F, 1.0F, 0.0F);
     turn.translate(-pose.foot_l);
-    auto rotate_frame = [&](auto& frames, std::size_t count) {
-      for (auto i = frames.size() - count; i < frames.size(); ++i) {
-        frames[i] = turn * frames[i];
-      }
-    };
-    rotate_frame(out_palettes, Render::Humanoid::k_bone_count);
-    rotate_frame(out_sockets, k_humanoid_sockets.size());
+    move_figure(turn);
+  }
+  if (clip.hips_as_standing) {
+    auto const hips =
+        palette[static_cast<std::size_t>(HumanoidBone::Pelvis)].column(3).toVector3D();
+    QMatrix4x4 down;
+    down.translate(QVector3D(0.0F, Animation::Rig::MountedSeat::standing_hips_y, 0.0F) -
+                   hips);
+    move_figure(down);
   }
 }
 

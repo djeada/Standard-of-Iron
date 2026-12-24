@@ -255,7 +255,7 @@ t.building("bazaar_stalls_0", "marketplace", 86, 86, 0, style="stalls")
 t.building("temple_of_baal_hammon", "temple", *ag(-46, 0), (90 - 14) % 360)
 t.building("temple_of_reshef", "temple", *ag(46, 0), (270 - 14) % 360)
 
-EY = t.compound("elephant_yard", 92, 64, 124, 90, gate_side="s")
+EY = t.compound("elephant_yard", 92, 64, 124, 90)
 t.troops("war_elephants", "elephant", 108, 76, count=3, facing=180, cols=3, spacing=9)
 t.building("barracks_of_the_wall", "barracks", -234, 20, 90, max_population=120)
 
@@ -335,7 +335,9 @@ GS.append(
     t.street(
         [
             (W - 60, 126),
-            (W, 120),
+            GATES["ditch_south"],
+            GATES["outwork_south"],
+            GATES["gate_of_tunis"],
             (-180, 112),
             (-130, 92),
             (-60, 100),
@@ -350,7 +352,9 @@ GS.append(
     t.street(
         [
             (W - 60, -104),
-            (W, -100),
+            GATES["ditch_north"],
+            GATES["outwork_north"],
+            GATES["gate_of_utica"],
             (-180, -80),
             (-110, -60),
             (-30, -50),
@@ -369,7 +373,7 @@ GS.append(
     t.street([(0, NW - 22), (6, -60), (-20, -10), (BX + 30, BZ - 18)], 5.0, "stone")
 )
 GS.append(t.street([ag(-20, -15), (84, 80), (60, 40), (40, -40)], 5.0, "stone"))
-GS.append(t.street([EY, ag(-4, -15)], 4.4, "flagstone", curve=False))
+GS.append(t.street([(EY[0], EY[1] - 6), ag(-4, -15)], 4.4, "flagstone", curve=False))
 
 
 harbour_street = t.street(
@@ -986,6 +990,22 @@ for x, z, length in (
         width=length,
         depth=0.3,
     )
+
+# Horses for hire: by the merchant harbour, on the agora beside the elephants' yard
+# and inside every gate. At the Gate of Tunis the first house of the row makes way.
+p.ops[:] = [
+    o
+    for o in p.ops
+    if (o.get("json", {}).get("x"), o.get("json", {}).get("z")) != (-241.65, 112.82)
+]
+p.stables(
+    ("harbour_stable", 151.96, 157.54, 287),
+    ("agora_stable", 94.18, 99.72, 346),
+    ("megara_stable", -153.76, -107.8, 279),
+    ("gardens_stable", 6.31, -127.88, 278),
+    ("tunis_stable", -242.45, 112.3, 5.1),
+    ("utica_stable", -243.62, -92.81, 166),
+)
 
 n = p.write("tools/map_editor/plans/carthage.ops.json")
 json.dump(

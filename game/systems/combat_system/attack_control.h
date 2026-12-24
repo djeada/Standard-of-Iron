@@ -19,8 +19,7 @@ void begin_attack_animation(Engine::Core::Entity* attacker, bool preserve_seed =
 void face_target(Engine::Core::TransformComponent* attacker_transform,
                  Engine::Core::TransformComponent* target_transform);
 
-void stop_unit_movement(Engine::Core::Entity* unit,
-                        Engine::Core::TransformComponent* transform);
+void stop_unit_movement(Engine::Core::Entity* unit);
 
 void drop_attack_target(Engine::Core::World* world, Engine::Core::Entity* attacker);
 

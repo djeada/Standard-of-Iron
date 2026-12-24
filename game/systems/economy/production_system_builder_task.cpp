@@ -178,10 +178,6 @@ void advance_queued_work_if_idle(Engine::Core::World& world,
     builder.queued_structure_sites.erase(builder.queued_structure_sites.begin());
     begin_structure_site(
         worker, builder, next.construction_type, next.x, next.z, next.rotation_y);
-    if (auto* movement =
-            world.try_get<Engine::Core::MovementComponent>(worker.get_id())) {
-      movement->set_rest_position(next.x, next.z);
-    }
     return;
   }
 

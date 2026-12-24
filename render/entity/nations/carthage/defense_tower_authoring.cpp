@@ -130,7 +130,7 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                             .breast_height = 0.13F,
                             .merlon_height = 0.27F,
                             .merlon_half_length = 0.21F,
-                            .corner_half = 0.165F,
+                            .corner_half = Tower::k_punic.corner_half,
                             .colors = {c.stone_light, c.stone_light},
                             .fallen = damaged ? 0b0010'0100'1001U : 0U});
     {

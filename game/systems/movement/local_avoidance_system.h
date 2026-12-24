@@ -18,6 +18,9 @@ struct LocalAvoidanceDiagnostics {
   std::uint32_t units_steered{0};
 };
 
+// Friends walk through each other's ranks, and nobody waits for anybody. Elephants,
+// engines and beasts have no ranks to walk through: where there is room, one of them
+// leans to the side on which a friend of its kind leaves more of it. Nobody is slowed.
 class LocalAvoidanceSystem : public Engine::Core::System {
 public:
   void run(Engine::Core::SystemContext& context) override;
@@ -34,15 +37,7 @@ public:
 
   static constexpr float k_lean_gain = 0.35F;
 
-  static constexpr float k_min_speed_fraction = 0.35F;
-
   static constexpr float k_head_on_lane_fraction = 0.25F;
-
-  static constexpr float k_yield_speed_fraction = 0.5F;
-
-  static constexpr float k_follow_gap = 0.25F;
-
-  static constexpr float k_follow_close_seconds = 0.35F;
 
 private:
   LocalAvoidanceDiagnostics m_diagnostics;

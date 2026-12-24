@@ -14,9 +14,11 @@
 #include "app/commander/commander_bearings.h"
 #include "app/world/unit_queries.h"
 #include "game/commander/commander_heading.h"
+#include "game/commander/commander_riding.h"
 #include "game/core/commander_ability.h"
 #include "game/core/commander_climb.h"
 #include "game/core/commander_flight.h"
+#include "game/core/commander_ride.h"
 #include "game/core/component_commander.h"
 #include "game/core/world.h"
 #include "game/map/visibility_service.h"
@@ -129,9 +131,11 @@ void write_combo(QVariantMap& result,
       (light == QStringLiteral("finish") || heavy == QStringLiteral("finish"));
 }
 
-// How rested he is for each of the things he can do besides his blows.
+// How rested he is for each of the things he can do besides his blows, and whether he
+// can do it where he is.
 void write_abilities(QVariantMap& result,
-                     const Engine::Core::CommanderComponent& commander) {
+                     const Engine::Core::CommanderComponent& commander,
+                     const std::optional<Engine::Core::Mount>& mount) {
   struct Named {
     QString name;
     const Engine::Core::CommanderAbility& ability;
@@ -144,8 +148,32 @@ void write_abilities(QVariantMap& result,
     float const left = commander.*ability.rest_left;
     result[name + "_cooldown"] = static_cast<double>(ability.cooldown_seconds);
     result[name + "_cooldown_remaining"] = static_cast<double>(left);
-    result[name + "_ready"] = left <= 0.0F;
+    result[name + "_ready"] =
+        left <= 0.0F && Engine::Core::has_room_for(ability, mount);
   }
+}
+
+auto mount_name(const std::optional<Engine::Core::Mount>& mount) -> QString {
+  if (!mount) {
+    return {};
+  }
+  return mount->kind == Engine::Core::MountKind::Horse ? QStringLiteral("horse")
+                                                       : QStringLiteral("elephant");
+}
+
+// The animal under him and how it fares, or the one he could get on from where he is.
+void write_ride(QVariantMap& result,
+                Engine::Core::World& world,
+                const Engine::Core::Entity& commander) {
+  auto const mount = Engine::Core::mount_under(commander);
+  result["mount"] = mount_name(mount);
+  result["mount_id"] = static_cast<int>(mount ? mount->id : 0);
+  result["mount_health_ratio"] =
+      mount
+          ? static_cast<double>(Engine::Core::mount_health(world.registry(), mount->id))
+          : 1.0;
+  result["ride_offered"] =
+      mount_name(Game::Commander::Riding::animal_in_reach(world, commander));
 }
 
 } // namespace
@@ -265,6 +293,10 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["dodge_active"] = false;
 
   result["jump_offered"] = false;
+  result["mount"] = QString();
+  result["mount_id"] = 0;
+  result["mount_health_ratio"] = 1.0;
+  result["ride_offered"] = QString();
   result["aim_candidate_in_range"] = false;
   result["finisher_ready"] = false;
   result["weapon_stance"] = QStringLiteral("melee");
@@ -277,7 +309,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["bow_hold_strained"] = false;
   result["camera_fov_degrees"] = 68.0;
   result["camera_mode"] = QStringLiteral("Chase");
-  write_abilities(result, {});
+  write_abilities(result, {}, std::nullopt);
 
   auto const self_id = input.controlled_commander_id;
   if (world == nullptr || self_id == 0) {
@@ -295,7 +327,9 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   if (!App::World::describe_unit(world, self_id, described)) {
     return result;
   }
-  result["jump_offered"] = commander->jump_offered;
+  bool const riding = world->has<Engine::Core::CommanderRideComponent>(self_id);
+  result["jump_offered"] = commander->jump_offered && !riding;
+  write_ride(result, *world, *entity);
   QString name = described.name;
   const int health = described.health;
   const int max_health = described.max_health;
@@ -380,7 +414,8 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
                 0.0,
                 1.0)
           : (commander->flag_rally_flag_active ? 1.0 : 0.0);
-  result["rally_ready"] = commander->rally_cooldown_remaining <= 0.0F &&
+  // The flag is planted on foot.
+  result["rally_ready"] = commander->rally_cooldown_remaining <= 0.0F && !riding &&
                           !commander->flag_rally_in_progress && !input.rally_placing;
   result["aura_active"] = commander->aura_ability_active;
   result["aura_available"] = commander->aura_active && !commander->wounded;
@@ -484,7 +519,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["camera_mode"] =
       commander->close_camera_mode ? QStringLiteral("Close") : QStringLiteral("Chase");
 
-  write_abilities(result, *commander);
+  write_abilities(result, *commander, Engine::Core::mount_under(*entity));
 
   if (auto* guard = world->try_get<Engine::Core::CommanderGuardComponent>(self_id)) {
     result["perfect_guard_remaining"] =

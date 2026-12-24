@@ -21,15 +21,12 @@
 #include "../units/spawn_type.h"
 #include "../units/troop_type.h"
 #include "../wildlife/wildlife_species.h"
+#include "component_commander.h"
 #include "entity.h"
 #include "melee_intent.h"
 #include "movement_facts.h"
-
-namespace Game::Systems {
-class MovementSystem;
-class RouteFollowSystem;
-} // namespace Game::Systems
-#include "component_commander.h"
+#include "wall_walk_geometry.h"
+#include "wall_walk_way.h"
 
 namespace Engine::Core {
 
@@ -251,32 +248,11 @@ public:
   }
 };
 
-class WallSegmentComponent {
-public:
-  WallSegmentComponent() = default;
+struct WallSegmentComponent {
+  // Worked out for all walls at once by the wall network.
+  Game::Systems::WallWalk::WallPiece piece;
 
-  int grid_x{0};
-  int grid_z{0};
-  std::uint8_t connection_mask{0};
-
-  bool freeform{false};
-
-  std::int8_t inner_x{0};
-  std::int8_t inner_z{0};
-  bool has_stair{false};
-
-  enum class Ladder : std::uint8_t {
-    None = 0,
-    Site,
-    Standing
-  };
-  Ladder ladder{Ladder::None};
-  Engine::Core::EntityID ladder_id{0};
-
-  [[nodiscard]] auto has_access() const -> bool {
-    return has_stair || ladder == Ladder::Standing;
-  }
-
+  // Whether a wall stands at an angle to the grid.
   [[nodiscard]] static auto is_freeform_rotation(float rotation_y) -> bool {
     float angle = std::fmod(rotation_y, 90.0F);
     if (angle < 0.0F) {
@@ -320,84 +296,30 @@ struct SiegeTowerComponent {
   };
 
   static constexpr float k_ramp_drop_seconds = 1.2F;
+  // So far from the middle of a wall it stands when its bridge lies on the crest.
+  static constexpr float k_standoff = 1.80F;
 
   State state{State::Rolling};
   EntityID docked_wall_id{0};
 
-  bool garrison_aboard{true};
   float ramp{0.0F};
   float dock_x{0.0F};
   float dock_z{0.0F};
   float dock_yaw{0.0F};
   float approach_seconds{0.0F};
-};
 
-struct WallWalkSegment {
-  float ax{0.0F};
-  float az{0.0F};
-  float ay{0.0F};
-  float bx{0.0F};
-  float bz{0.0F};
-  float by{0.0F};
-
-  auto operator==(const WallWalkSegment&) const -> bool = default;
-};
-
-struct WallWalkerComponent {
-  enum class Phase : std::uint8_t {
-    OnDeck = 0,
-    Boarding,
-    Approaching,
-    Climbing,
-    Descending,
-
-    Leaving
-  };
-
-  [[nodiscard]] auto aloft() const -> bool {
-    return phase != Phase::Approaching && phase != Phase::Leaving;
+  [[nodiscard]] auto bridge_is_down() const -> bool {
+    return state == State::Docked && ramp >= 1.0F && docked_wall_id != 0;
   }
+};
 
-  static constexpr float k_wall_top_height = 2.00F;
-
-  static constexpr float k_file_out_interval = 0.45F;
-
-  EntityID wall_id{0};
-  float elevation{k_wall_top_height};
-  Phase phase{Phase::OnDeck};
-
-  bool player_driven{false};
-
-  float boarding_seconds{0.0F};
-  float door_x{0.0F};
-  float door_z{0.0F};
-  float door_y{0.0F};
-  float lip_x{0.0F};
-  float lip_z{0.0F};
-  float crest_x{0.0F};
-  float crest_z{0.0F};
-  float landing_x{0.0F};
-  float landing_z{0.0F};
-
-  EntityID tower_id{0};
-  float base_x{0.0F};
-  float base_z{0.0F};
-
-  EntityID stair_wall_id{0};
-  float goal_x{0.0F};
-  float goal_z{0.0F};
-  bool has_goal{false};
-  float stair_progress{0.0F};
-  int saved_files_override{0};
-
-  EntityID recent_stair_id{0};
-  float recent_stair_seconds{0.0F};
-
-  bool watching{false};
-  float watch_yaw{0.0F};
-  std::vector<WallWalkSegment> path;
-
-  std::vector<WallWalkSegment> exit_chain;
+// A company on a wall, or at the foot of the stair it is about to go up. Its men go
+// along the way one behind the other, and how far each has come shows in where he is.
+// Without a way yet it takes the nearest free place on a wall.
+struct WallWalkerComponent {
+  Game::Systems::WallWalk::Way way;
+  // How high the company stands over the ground.
+  float elevation{0.0F};
 };
 
 class GateComponent {
@@ -415,8 +337,7 @@ public:
     ForcedClosed
   };
 
-  static constexpr float k_structure_half_span = 4.5F;
-  static constexpr float k_passage_half_width = 2.85F;
+  // How far the ground of a gate reaches along the road, before and behind it.
   static constexpr float k_cross_half_extent = 1.5F;
 
   static constexpr float k_passable_open_amount = 0.94F;
@@ -428,9 +349,10 @@ public:
   ManualMode manual_mode{ManualMode::Automatic};
 
   float open_amount{0.0F};
-  float open_speed{2.4F};
-  float close_speed{2.0F};
-  float trigger_radius{5.0F};
+  // How much of the way the grates go in a second.
+  float open_speed{0.9F};
+  float close_speed{0.7F};
+  float trigger_radius{6.5F};
   float hold_open_seconds{2.5F};
   float hold_timer{0.0F};
   // Runs while the doors are barred against an enemy, and a while after he has gone.
@@ -450,6 +372,11 @@ public:
       angle += 180.0F;
     }
     return angle < 45.0F || angle >= 135.0F;
+  }
+  // Which way the road runs through it.
+  [[nodiscard]] static auto road(float rotation_y) -> Game::Systems::PlanarPoint {
+    return spans_x_axis(rotation_y) ? Game::Systems::PlanarPoint{.x = 0.0F, .z = 1.0F}
+                                    : Game::Systems::PlanarPoint{.x = 1.0F, .z = 0.0F};
   }
 };
 
@@ -785,7 +712,6 @@ struct UnitTraversalSlotState {
 
 class UnitTraversalLayoutStateComponent {
 public:
-  std::uint64_t route_id{0U};
   std::uint32_t portal_id{0U};
   std::uint16_t normal_layout_id{0xFFFFU};
 

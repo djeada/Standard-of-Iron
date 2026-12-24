@@ -100,4 +100,10 @@ private:
   std::array<int, k_max_cached_owner_id + 1> m_team_by_owner_id{};
 };
 
+// Of one side. Without a registry only the same owner is.
+[[nodiscard]] inline auto
+are_friends(const OwnerRegistry* owners, int one, int other) -> bool {
+  return one == other || (owners != nullptr && owners->are_allies(one, other));
+}
+
 } // namespace Game::Systems

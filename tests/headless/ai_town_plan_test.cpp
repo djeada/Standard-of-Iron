@@ -324,7 +324,7 @@ protected:
   };
 
   static auto gate_blocks(const Standing& gate, float x, float z) -> bool {
-    constexpr float k_along = Engine::Core::GateComponent::k_structure_half_span;
+    constexpr float k_along = Game::Systems::WallWalk::k_gatehouse.half_span();
     constexpr float k_across = Engine::Core::GateComponent::k_cross_half_extent;
     const float dx = x - gate.x;
     const float dz = z - gate.z;
@@ -691,7 +691,7 @@ protected:
     };
     const auto half_span = [](const Standing& piece) {
       if (piece.type == "wall_gate") {
-        return Engine::Core::GateComponent::k_structure_half_span;
+        return Game::Systems::WallWalk::k_gatehouse.half_span();
       }
       return piece.type == "prop" ? piece.span : 1.0F;
     };

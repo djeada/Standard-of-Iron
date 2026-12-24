@@ -2,8 +2,8 @@
   "id": "hannibal_ad_portas",
   "menu_order": 60,
   "title": "Hannibal ad Portas",
-  "summary": "Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.",
-  "theme": "A city of a million roofs is defended at eleven doors. Know which one he wants before he does.",
+  "summary": "Hannibal is camped three miles from the Colline Gate and Rome has nine gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.",
+  "theme": "A city of a million roofs is defended at nine doors. Know which one he wants before he does.",
   "terrain_type": "city",
   "historical_context": "211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in.",
   "narrative_intent": "A defence in depth across a whole city: raids on the north gates, a real assault at the Colline Gate, a turn east to the Esquiline, an attempt across the Tiber, and a last throw at every gate at once. The player can wait them out or take the field and end it at the Punic camp.",
@@ -49,6 +49,7 @@
       "difficulty": "medium",
       "strategy": "aggressive",
       "posture": "garrison",
+      "economy": true,
       "personality": {
         "aggression": 0.8,
         "defense": 0.45,
@@ -146,7 +147,6 @@
           }
         }
       ],
-      "wave_escalation": 0.12,
       "waves": [
         {
           "timing": 300.0,
@@ -195,15 +195,15 @@
           "composition": [
             {
               "type": "swordsman",
-              "count": 14
+              "count": 16
             },
             {
               "type": "spearman",
-              "count": 10
+              "count": 11
             },
             {
               "type": "slinger",
-              "count": 6
+              "count": 7
             },
             {
               "type": "elephant",
@@ -235,28 +235,31 @@
           "phase": 5,
           "label": "Every gate at once",
           "warning_seconds": 30.0,
-          "archetype": "elite_guard",
           "composition": [
             {
               "type": "swordsman",
-              "count": 16,
+              "count": 30,
               "elite": true
             },
             {
               "type": "spearman",
-              "count": 14
+              "count": 24
             },
             {
               "type": "archer",
-              "count": 8
+              "count": 15
             },
             {
               "type": "elephant",
-              "count": 4
+              "count": 5
             },
             {
               "type": "catapult",
               "count": 2
+            },
+            {
+              "type": "horse_swordsman",
+              "count": 4
             }
           ],
           "entry_points": [
@@ -301,7 +304,6 @@
       },
       "starting_units": [],
       "starting_buildings": [],
-      "wave_escalation": 0.15,
       "waves": [
         {
           "timing": 150.0,
@@ -336,21 +338,21 @@
           "composition": [
             {
               "type": "swordsman",
-              "count": 12,
+              "count": 14,
               "nation": "gauls"
             },
             {
               "type": "spearman",
-              "count": 6,
+              "count": 7,
               "nation": "iberians"
             },
             {
               "type": "horse_swordsman",
-              "count": 4
+              "count": 5
             },
             {
               "type": "slinger",
-              "count": 6
+              "count": 7
             }
           ],
           "entry_points": [
@@ -536,7 +538,7 @@
         "type": "mission_start",
         "delay": 2.5
       },
-      "text": "Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.",
+      "text": "Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, nine gates. Find out which one he wants before he does.",
       "voice_cue": "alert.commander_message",
       "duration": 12.0,
       "priority": 100

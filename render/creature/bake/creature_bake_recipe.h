@@ -18,6 +18,7 @@ struct BakeClipDescriptor {
   std::uint32_t frame_count{0U};
   float fps{0.0F};
   bool loops{false};
+  bool supplies_ground_contact{true};
 };
 
 struct BakeSocketDescriptor {

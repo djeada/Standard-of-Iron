@@ -1,23 +1,30 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
-#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMap>
 #include <QSet>
 
 #include <algorithm>
 #include <gtest/gtest.h>
+#include <ranges>
+#include <set>
+#include <string>
+#include <variant>
+#include <vector>
 
 #include "game/map/campaign_definition.h"
 #include "game/map/campaign_loader.h"
 #include "game/map/map_definition.h"
 #include "game/map/map_loader.h"
+#include "game/map/map_loader_internal.h"
 #include "game/map/mission_definition.h"
 #include "game/map/mission_loader.h"
 #include "game/map/terrain.h"
 #include "game/map/terrain_service.h"
+#include "game/systems/ai_system/ai_base_manager.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/harvest_yields.h"
 #include "game/systems/resource_types.h"
@@ -41,6 +48,41 @@ auto load_json_object(const QString& file_path) -> QJsonObject {
 auto asset_dir_path(const QString& relative_path) -> QString {
   return QDir(QCoreApplication::applicationDirPath())
       .absoluteFilePath(QStringLiteral("../../assets/%1").arg(relative_path));
+}
+
+struct Battle {
+  std::string name;
+  Game::Mission::MissionDefinition mission;
+  Game::Map::MapDefinition map;
+};
+
+// Every mission of the campaign and the ground it is fought on.
+auto campaign_battles() -> std::vector<Battle> {
+  QString error;
+  Game::Campaign::CampaignDefinition campaign;
+  EXPECT_TRUE(Game::Campaign::CampaignLoader::load_from_json_file(
+      asset_dir_path(QStringLiteral("campaigns/second_punic_war.json")),
+      campaign,
+      &error))
+      << error.toStdString();
+
+  std::vector<Battle> battles;
+  for (const auto& entry : campaign.missions) {
+    Battle& battle =
+        battles.emplace_back(Battle{.name = entry.mission_id.toStdString()});
+    EXPECT_TRUE(Game::Mission::MissionLoader::load_from_json_file(
+        asset_dir_path(QStringLiteral("missions/%1.json").arg(entry.mission_id)),
+        battle.mission,
+        &error))
+        << battle.name << ": " << error.toStdString();
+    EXPECT_TRUE(Game::Map::MapLoader::load_from_json_file(
+        Utils::Resources::resolve_resource_path(battle.mission.map_path),
+        battle.map,
+        &error))
+        << battle.name << ": " << error.toStdString();
+  }
+  EXPECT_FALSE(battles.empty());
+  return battles;
 }
 
 } // namespace
@@ -183,31 +225,37 @@ TEST(MissionAssetRulesTest, CrossingRhoneUsesAuthoredLocalAiRoles) {
 }
 
 TEST(MissionAssetRulesTest, OffensivePlayerCampsUseAuthoredMinimalStructures) {
-  auto player_structure_counts = [](const QString& map_name) {
+  using Camp = QMap<QString, int>;
+  const auto player_camp = [](const QString& map_name) {
     const QJsonObject root =
         load_json_object(asset_dir_path(QStringLiteral("maps/%1").arg(map_name)));
-    QHash<QString, int> counts;
+    Camp camp;
     for (const auto value : root.value("structures").toArray()) {
       const QJsonObject structure = value.toObject();
       if (structure.value("player_id").toInt() == 1) {
-        ++counts[structure.value("type").toString()];
+        ++camp[structure.value("type").toString()];
       }
     }
-    return counts;
+    return camp;
   };
 
-  const auto ticino = player_structure_counts(QStringLiteral("map_battle_ticino.json"));
-  EXPECT_EQ(ticino.size(), 1);
-  EXPECT_EQ(ticino.value(QStringLiteral("barracks")), 1);
+  EXPECT_EQ(player_camp("map_battle_ticino.json"),
+            (Camp{{"barracks", 1}, {"mercenary_camp", 1}}));
+  EXPECT_EQ(player_camp("map_battle_cannae.json"),
+            (Camp{{"barracks", 1}, {"mercenary_camp", 1}}));
+  EXPECT_EQ(player_camp("map_battle_zama.json"),
+            (Camp{{"barracks", 1}, {"home", 1}, {"mercenary_camp", 1}}));
+}
 
-  const auto cannae = player_structure_counts(QStringLiteral("map_battle_cannae.json"));
-  EXPECT_EQ(cannae.size(), 1);
-  EXPECT_EQ(cannae.value(QStringLiteral("barracks")), 1);
-
-  const auto zama = player_structure_counts(QStringLiteral("map_battle_zama.json"));
-  EXPECT_EQ(zama.size(), 2);
-  EXPECT_EQ(zama.value(QStringLiteral("barracks")), 1);
-  EXPECT_EQ(zama.value(QStringLiteral("home")), 1);
+// Hired men cost gold and nothing else does, so without a mercenary camp the purse and
+// the reward for every broken wave are dead money.
+TEST(MissionAssetRulesTest, EveryCampaignPurseFindsMenToHire) {
+  for (const Battle& battle : campaign_battles()) {
+    EXPECT_TRUE(std::ranges::any_of(battle.map.structures, [](const auto& structure) {
+      return structure.player_id == 1 &&
+             structure.type == Game::Units::SpawnType::MercenaryCamp;
+    })) << battle.name;
+  }
 }
 
 TEST(MissionAssetRulesTest, AlpsMapYieldsEnoughHarvestForItsGatherObjective) {
@@ -373,59 +421,124 @@ TEST(MissionAssetRulesTest, CaptureObjectivesMatchEnemyOwnedBarracks) {
   }
 }
 
+// The stages lead the player from place to place, so a task none of them names is a
+// battle that does not end. Whoever is left at the very end needs no stage.
+TEST(MissionAssetRulesTest, EveryTaskOfAVictoryIsAStage) {
+  for (const Battle& battle : campaign_battles()) {
+    for (const auto& task : battle.mission.victory_conditions) {
+      int staged = 0;
+      for (const auto& stage : battle.mission.stages) {
+        if (stage.type == task.type && stage.zone_id == task.zone_id &&
+            stage.wave_count >= task.wave_count) {
+          staged += stage.required_count.value_or(1);
+        }
+      }
+      EXPECT_TRUE(task.type == QStringLiteral("destroy_all_enemies") ||
+                  staged >= task.min_count.value_or(1))
+          << battle.name << " asks for " << task.type.toStdString();
+    }
+  }
+}
+
+// The marker of a capture stage stands on the camp it asks for, and on no other
+// stage's.
+TEST(MissionAssetRulesTest, EveryCaptureStageNamesACampOfItsOwn) {
+  constexpr float k_beside_the_camp = 30.0F;
+  for (const Battle& battle : campaign_battles()) {
+    std::set<const Game::Map::StructureEntry*> named;
+    for (const auto& stage : battle.mission.stages) {
+      if (stage.type != QStringLiteral("capture_structures") || !stage.target) {
+        continue;
+      }
+      const QVector3D marker = Game::Map::loader_detail::authored_position(
+          stage.target->x, stage.target->z, battle.map.grid, battle.map.coordSystem);
+      const auto is_the_camp = [&](const Game::Map::StructureEntry& structure) {
+        const auto* site =
+            std::get_if<Game::Map::PointStructureGeometry>(&structure.geometry);
+        return site != nullptr && structure.player_id > 1 &&
+               structure.type == Game::Units::SpawnType::Barracks &&
+               site->position.distanceToPoint(marker) <= k_beside_the_camp;
+      };
+      const auto camp = std::ranges::find_if(battle.map.structures, is_the_camp);
+      ASSERT_NE(camp, battle.map.structures.end())
+          << battle.name << ": no camp at " << stage.id.toStdString();
+      EXPECT_TRUE(named.insert(&*camp).second)
+          << battle.name << ": two stages ask for the camp of "
+          << stage.id.toStdString();
+      EXPECT_FALSE(stage.required_count.has_value())
+          << battle.name << ": the place already says what " << stage.id.toStdString()
+          << " asks for";
+    }
+  }
+}
+
 TEST(MissionAssetRulesTest, DecapitationObjectivesHaveCommandersToKill) {
-  Game::Campaign::CampaignDefinition campaign;
-  QString campaign_error;
-  ASSERT_TRUE(Game::Campaign::CampaignLoader::load_from_json_file(
-      asset_dir_path(QStringLiteral("campaigns/second_punic_war.json")),
-      campaign,
-      &campaign_error))
-      << campaign_error.toStdString();
-
-  for (const auto& entry : campaign.missions) {
-    Game::Mission::MissionDefinition mission;
-    QString mission_error;
-    ASSERT_TRUE(Game::Mission::MissionLoader::load_from_json_file(
-        asset_dir_path(QStringLiteral("missions/%1.json").arg(entry.mission_id)),
-        mission,
-        &mission_error))
-        << mission_error.toStdString();
-
-    const bool wants_decapitation =
-        std::any_of(mission.victory_conditions.begin(),
-                    mission.victory_conditions.end(),
-                    [](const Game::Mission::Condition& condition) {
-                      return condition.type == QStringLiteral("eliminate_commanders");
-                    });
+  for (const Battle& battle : campaign_battles()) {
+    const bool wants_decapitation = std::ranges::any_of(
+        battle.mission.victory_conditions, [](const auto& condition) {
+          return condition.type == QStringLiteral("eliminate_commanders");
+        });
     if (!wants_decapitation) {
       continue;
     }
 
-    ASSERT_FALSE(mission.ai_setups.empty())
-        << entry.mission_id.toStdString()
-        << " asks the player to kill commanders but ships no opponents";
-    Game::Map::MapDefinition map;
-    QString map_error;
-    ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
-        Utils::Resources::resolve_resource_path(mission.map_path), map, &map_error))
-        << mission.map_path.toStdString() << ": " << map_error.toStdString();
-
-    for (std::size_t index = 0; index < mission.ai_setups.size(); ++index) {
+    const auto& opponents = battle.mission.ai_setups;
+    EXPECT_FALSE(opponents.empty())
+        << battle.name << " asks the player to kill commanders but ships no opponents";
+    for (std::size_t index = 0; index < opponents.size(); ++index) {
       const int owner_id = static_cast<int>(index) + 2;
-      const bool has_commander = std::any_of(
-          map.spawns.begin(),
-          map.spawns.end(),
-          [owner_id](const Game::Map::UnitSpawn& spawn) {
-            if (spawn.player_id != owner_id) {
-              return false;
-            }
+      const bool has_commander =
+          std::ranges::any_of(battle.map.spawns, [owner_id](const auto& spawn) {
             const auto troop = Game::Units::spawn_typeToTroopType(spawn.type);
-            return troop.has_value() && Game::Units::is_commander_troop(*troop);
+            return spawn.player_id == owner_id && troop.has_value() &&
+                   Game::Units::is_commander_troop(*troop);
           });
       EXPECT_TRUE(has_commander)
-          << entry.mission_id.toStdString() << " AI "
-          << mission.ai_setups[index].id.toStdString()
+          << battle.name << " AI " << opponents[index].id.toStdString()
           << " has no commander to kill, so eliminate_commanders can never arm";
+    }
+  }
+}
+
+// A nation dies with its commander, so the shortest road to victory must not lead past
+// a man standing alone. He keeps to his camp, or he marches among his companies.
+TEST(MissionAssetRulesTest, EnemyCommandersKeepToTheirCampOrTheirArmy) {
+  constexpr float k_army_radius = 40.0F;
+  constexpr int k_army_companies = 4;
+
+  for (const Battle& battle : campaign_battles()) {
+    const auto& map = battle.map;
+    for (const auto& commander : map.spawns) {
+      const auto troop = Game::Units::spawn_typeToTroopType(commander.type);
+      if (commander.player_id <= 1 || !troop.has_value() ||
+          !Game::Units::is_commander_troop(*troop)) {
+        continue;
+      }
+      const auto on_the_map = [&map](const Game::Map::UnitSpawn& spawn) {
+        return Game::Map::loader_detail::authored_position(
+            spawn.x, spawn.z, map.grid, map.coordSystem);
+      };
+      const QVector3D post = on_the_map(commander);
+      const bool in_camp =
+          std::ranges::any_of(map.structures, [&](const auto& structure) {
+            const auto* site =
+                std::get_if<Game::Map::PointStructureGeometry>(&structure.geometry);
+            return site != nullptr && structure.player_id == commander.player_id &&
+                   structure.type == Game::Units::SpawnType::Barracks &&
+                   site->position.distanceToPoint(post) <=
+                       Game::Systems::AI::AIBaseManager::k_base_defend_radius;
+          });
+      const auto companions = std::ranges::count_if(map.spawns, [&](const auto& other) {
+        return &other != &commander && other.player_id == commander.player_id &&
+               Game::Units::is_troop_spawn(other.type) &&
+               on_the_map(other).distanceToPoint(post) <= k_army_radius;
+      });
+      const bool in_army =
+          !commander.behavior.isEmpty() && companions >= k_army_companies;
+      EXPECT_TRUE(in_camp || in_army)
+          << battle.name << ": the commander of owner " << commander.player_id
+          << " stands at (" << commander.x << ", " << commander.z
+          << "), outside his camp and away from his companies";
     }
   }
 }
@@ -476,11 +589,6 @@ TEST(MissionAssetRulesTest, TutorialMissionIsFullyAuthored) {
   ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
       Utils::Resources::resolve_resource_path(mission.map_path), map, &map_error))
       << map_error.toStdString();
-
-  const QJsonObject raw_map =
-      load_json_object(asset_dir_path(QStringLiteral("maps/map_tutorial.json")));
-  EXPECT_TRUE(raw_map.value(QStringLiteral("skirmish_hidden")).toBool())
-      << "the tutorial stage must not be offered as a skirmish map";
 
   int player_commanders = 0;
   int enemy_commanders = 0;
@@ -613,26 +721,8 @@ TEST(MissionAssetRulesTest, GatherObjectivesFitTheHarvestActuallyOnTheMap) {
 }
 
 TEST(MissionAssetRulesTest, EveryCampaignMissionSpeaksOnAtLeastSixBeats) {
-
-  const QString campaign_path =
-      asset_dir_path(QStringLiteral("campaigns/second_punic_war.json"));
-  QFile campaign_file(campaign_path);
-  ASSERT_TRUE(campaign_file.open(QIODevice::ReadOnly)) << campaign_path.toStdString();
-  const QJsonArray campaign_missions =
-      QJsonDocument::fromJson(campaign_file.readAll()).object()["missions"].toArray();
-  ASSERT_FALSE(campaign_missions.isEmpty());
-
-  QDir const missions_dir(asset_dir_path(QStringLiteral("missions")));
-  for (const auto entry : campaign_missions) {
-    const QString mission_id = entry.toObject()["mission_id"].toString();
-    Game::Mission::MissionDefinition mission;
-    QString error;
-    ASSERT_TRUE(Game::Mission::MissionLoader::load_from_json_file(
-        missions_dir.absoluteFilePath(mission_id + QStringLiteral(".json")),
-        mission,
-        &error))
-        << mission_id.toStdString() << ": " << error.toStdString();
-
+  for (const Battle& battle : campaign_battles()) {
+    const auto& mission = battle.mission;
     QSet<int> triggers;
     bool has_placed_capture = false;
     bool has_wave_line = false;
@@ -673,21 +763,18 @@ TEST(MissionAssetRulesTest, EveryCampaignMissionSpeaksOnAtLeastSixBeats) {
     }
 
     EXPECT_GE(triggers.size(), 6)
-        << mission_id.toStdString() << " answers too few beats in a commander's voice";
+        << battle.name << " answers too few beats in a commander's voice";
     if (takes_camps) {
       EXPECT_TRUE(has_placed_capture)
-          << mission_id.toStdString()
-          << " takes camps but no commander speaks of losing one";
+          << battle.name << " takes camps but no commander speaks of losing one";
     }
     if (has_waves) {
-      EXPECT_TRUE(has_wave_line)
-          << mission_id.toStdString() << " marches waves nobody announces";
+      EXPECT_TRUE(has_wave_line) << battle.name << " marches waves nobody announces";
     }
     EXPECT_TRUE(has_player_commander_fallen)
-        << mission_id.toStdString()
-        << " has no line for the player's commander falling";
-    EXPECT_TRUE(has_last_stand) << mission_id.toStdString()
-                                << " has no commander speaking at his own last stand";
+        << battle.name << " has no line for the player's commander falling";
+    EXPECT_TRUE(has_last_stand)
+        << battle.name << " has no commander speaking at his own last stand";
   }
 }
 

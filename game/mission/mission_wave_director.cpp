@@ -8,6 +8,7 @@
 #include <cmath>
 #include <limits>
 #include <set>
+#include <utility>
 
 #include "game/audio/cue_ids.h"
 #include "game/core/component_structures.h"
@@ -47,6 +48,13 @@ auto is_entity_holding_the_field(Engine::Core::World& world,
   return morale == nullptr || !morale->routing;
 }
 
+auto beat_of(const PendingMissionWave& wave) -> WaveBeat {
+  return {.owner_id = wave.owner_id,
+          .phase_index = wave.phase_index,
+          .phase_count = wave.phase_count,
+          .final_wave = wave.final_wave};
+}
+
 } // namespace
 
 void MissionWaveDirector::bind(std::vector<PendingMissionWave>* waves,
@@ -63,8 +71,6 @@ void MissionWaveDirector::reset() {
   m_waves = nullptr;
   m_world = nullptr;
   m_elapsed = 0.0F;
-  m_announced_cleared_phases = 0;
-  m_announced_all_cleared = false;
   m_settled_phases.clear();
   m_commanded_owners.clear();
   m_last_status.clear();
@@ -286,80 +292,63 @@ auto MissionWaveDirector::advance() -> Effects {
         m_elapsed >= wave.ready_at - wave.warning_seconds) {
       wave.warned = true;
       effects.announcements.append(wave_incoming_announcement(wave));
-      effects.incoming_waves.push_back({.owner_id = wave.owner_id,
-                                        .phase_index = wave.phase_index,
-                                        .phase_count = wave.phase_count,
-                                        .final_wave = wave.final_wave});
+      effects.incoming_waves.push_back(beat_of(wave));
       effects.audio_cues.append(
           QString::fromLatin1(Game::Audio::Cue::k_alert_enemy_reinforcements));
-      effects.status_changed = true;
     }
     if (m_elapsed >= wave.ready_at) {
       effects.waves_to_spawn.push_back(i);
     }
   }
 
-  const auto phases = phase_indices();
-  int cleared_phases = 0;
-  for (const int phase : phases) {
-    if (!is_phase_cleared(phase)) {
-      continue;
-    }
-    cleared_phases++;
-    if (m_settled_phases.contains(phase)) {
-      continue;
-    }
-    m_settled_phases.insert(phase);
+  settle_cleared_phases(effects);
 
-    const PendingMissionWave* representative = nullptr;
+  QVariantMap next_status = status();
+  effects.status_changed = next_status != m_last_status;
+  m_last_status = std::move(next_status);
+
+  return effects;
+}
+
+void MissionWaveDirector::settle_cleared_phases(Effects& effects) {
+  const auto phases = phase_indices();
+  const PendingMissionWave* settled = nullptr;
+  const PendingMissionWave* beaten = nullptr;
+  for (const int phase : phases) {
+    if (!is_phase_cleared(phase) || !m_settled_phases.insert(phase).second) {
+      continue;
+    }
     for (const auto& wave : *m_waves) {
       if (wave.reinforcement || wave.phase_index != phase) {
         continue;
       }
-      representative = &wave;
+      settled = &wave;
+      if (!wave.spawned_entity_ids.empty()) {
+        beaten = &wave;
+      }
       for (const auto type : Game::Systems::k_all_resource_types) {
         effects.reward.add(type, wave.clear_reward.get(type));
       }
     }
-    if (representative != nullptr) {
-      // The convoy announces its own departure. A party left behind can
-      // fall long after the column has reached a different ambush.
-      if (representative->convoy_checkpoint.isEmpty()) {
-        effects.announcements.append(wave_cleared_announcement(*representative));
-        effects.audio_cues.append(
-            QString::fromLatin1(Game::Audio::Cue::k_alert_objective_complete));
-      }
-      effects.cleared_waves.push_back({.owner_id = representative->owner_id,
-                                       .phase_index = representative->phase_index,
-                                       .phase_count = representative->phase_count,
-                                       .final_wave = representative->final_wave});
-    }
-    effects.status_changed = true;
-  }
-  m_announced_cleared_phases = cleared_phases;
-
-  const bool all_cleared =
-      !phases.empty() && cleared_phases == static_cast<int>(phases.size());
-  if (all_cleared && !m_announced_all_cleared) {
-    m_announced_all_cleared = true;
-    effects.all_cleared = true;
-    const auto last =
-        std::find_if(m_waves->rbegin(), m_waves->rend(), [](const auto& wave) {
-          return !wave.reinforcement;
-        });
-    if (last->convoy_checkpoint.isEmpty()) {
-      effects.announcements.append(all_waves_cleared_announcement(*last));
-    }
-    effects.status_changed = true;
+    effects.cleared_waves.push_back(beat_of(*settled));
   }
 
-  const QVariantMap next_status = status();
-  if (next_status != m_last_status) {
-    m_last_status = next_status;
-    effects.status_changed = true;
+  // The convoy announces its own departure. A party left behind can fall long after
+  // the column has reached a different ambush.
+  if (settled == nullptr || !settled->convoy_checkpoint.isEmpty()) {
+    return;
   }
 
-  return effects;
+  // One line per beat, and none for a column that died in its camp without marching.
+  if (m_settled_phases.size() == phases.size()) {
+    effects.announcements.append(all_waves_cleared_announcement(*settled));
+  } else if (beaten != nullptr) {
+    effects.announcements.append(wave_cleared_announcement(*beaten));
+  } else {
+    return;
+  }
+  effects.audio_cues.append(
+      QString::fromLatin1(Game::Audio::Cue::k_alert_objective_complete));
 }
 
 void MissionWaveDirector::note_spawned(
@@ -390,12 +379,7 @@ auto MissionWaveDirector::status() const -> QVariantMap {
     return map;
   }
 
-  int cleared = 0;
-  for (const int phase : phases) {
-    if (is_phase_cleared(phase)) {
-      cleared++;
-    }
-  }
+  const int cleared = cleared_wave_count();
   map["cleared"] = cleared;
 
   int engaged_phase = 0;
@@ -470,8 +454,6 @@ auto MissionWaveDirector::status() const -> QVariantMap {
 auto MissionWaveDirector::serialize() const -> QJsonObject {
   QJsonObject root;
   root["elapsed"] = static_cast<double>(m_elapsed);
-  root["announced_cleared_phases"] = m_announced_cleared_phases;
-  root["announced_all_cleared"] = m_announced_all_cleared;
 
   QJsonArray waves;
   if (m_waves != nullptr) {
@@ -519,8 +501,6 @@ auto MissionWaveDirector::serialize() const -> QJsonObject {
 
 void MissionWaveDirector::restore(const QJsonObject& state) {
   m_elapsed = static_cast<float>(state.value("elapsed").toDouble(0.0));
-  m_announced_cleared_phases = state.value("announced_cleared_phases").toInt(0);
-  m_announced_all_cleared = state.value("announced_all_cleared").toBool(false);
   m_commanded_owners.clear();
   for (const auto owner_value : state.value("commanded_owners").toArray()) {
     m_commanded_owners.insert(owner_value.toInt());

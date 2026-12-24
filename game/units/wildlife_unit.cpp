@@ -51,7 +51,6 @@ void WildlifeUnit::init(const SpawnParams& params) {
   m_u->uses_nation_formation_profile = false;
 
   m_mv = entity.add_component<Engine::Core::MovementComponent>();
-  m_mv->set_rest_position(params.position.x(), params.position.z());
 
   if (profile.combat.can_melee) {
     m_atk = entity.add_component<Engine::Core::AttackComponent>();

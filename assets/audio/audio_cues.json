@@ -714,6 +714,27 @@
       "wanted": "A heavy body blow -- tusk or trunk into shields -- with the trumpet only now and then, so a fighting elephant does not scream on every hit."
     },
     {
+      "id": "combat.trample",
+      "description": "A horse or an elephant under the commander goes over a man.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.6,
+      "priority": 5,
+      "cooldown_ms": 120,
+      "resources": [
+        "sfx.combat.land",
+        "sfx.combat.land_v2",
+        "sfx.combat.shield_bash"
+      ],
+      "spatial": true,
+      "weights": [
+        1,
+        1,
+        0.5
+      ],
+      "wanted": "A body going down under a great weight, blunt and close, now and then with a shield in it."
+    },
+    {
       "id": "combat.hit.siege",
       "description": "Catapult or ballista shot connects.",
       "category": "sfx",
@@ -1432,6 +1453,54 @@
         "sfx.movement.footstep_run_03",
         "sfx.movement.footstep_run_04"
       ]
+    },
+    {
+      "id": "move.hoof",
+      "description": "A hoof of the horse the commander rides comes down on open ground.",
+      "category": "sfx",
+      "importance": "ambient",
+      "volume": 0.6,
+      "priority": 3,
+      "cooldown_ms": 40,
+      "resources": [
+        "sfx.movement.hoof_earth_01",
+        "sfx.movement.hoof_earth_02",
+        "sfx.movement.hoof_earth_03",
+        "sfx.movement.hoof_earth_04",
+        "sfx.movement.hoof_earth_05"
+      ],
+      "wanted": "One dull thud on turf. The rhythm is the gait's, so a clip holds a single beat."
+    },
+    {
+      "id": "move.hoof_hard",
+      "description": "The same hoof on a paved street, a quay or a bridge.",
+      "category": "sfx",
+      "importance": "ambient",
+      "volume": 0.5,
+      "priority": 3,
+      "cooldown_ms": 40,
+      "resources": [
+        "sfx.movement.hoof_stone_01",
+        "sfx.movement.hoof_stone_02",
+        "sfx.movement.hoof_stone_03",
+        "sfx.movement.hoof_stone_04",
+        "sfx.movement.hoof_stone_05"
+      ],
+      "wanted": "One hollow clop on stone, dry and close."
+    },
+    {
+      "id": "move.elephant_step",
+      "description": "The elephant the commander rides puts a foot down.",
+      "category": "sfx",
+      "importance": "ambient",
+      "volume": 0.55,
+      "priority": 3,
+      "cooldown_ms": 150,
+      "resources": [
+        "sfx.movement.elephant_step_01",
+        "sfx.movement.elephant_step_02"
+      ],
+      "wanted": "A soft pad with four tonnes on it, felt more than heard."
     },
     {
       "id": "wildlife.wolf_hunt",

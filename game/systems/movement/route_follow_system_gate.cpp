@@ -203,7 +203,7 @@ auto needs_ground_recovery(const Engine::Core::Entity& entity) -> bool {
   // A planned escape may cross a building footprint, never a lost bridge.
   auto const* grid = NavGrid::get_pathfinder();
   auto const cell = NavGrid::world_to_grid(here.x(), here.z());
-  return !movement->get_escape_active() || grid == nullptr ||
+  return !movement->get_route().is_breaking_out() || grid == nullptr ||
          !grid->is_terrain_walkable(cell.x, cell.y);
 }
 
@@ -244,8 +244,7 @@ auto classify_movement_gate(const Engine::Core::Entity& entity) -> MovementGate 
     return MovementGate::DirectControl;
   }
 
-  if (auto const* walker = entity.get_component<Engine::Core::WallWalkerComponent>();
-      walker != nullptr && walker->aloft()) {
+  if (entity.has_component<Engine::Core::WallWalkerComponent>()) {
     return MovementGate::OnWall;
   }
 

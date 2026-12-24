@@ -32,7 +32,6 @@
       "difficulty": "easy",
       "strategy": "defensive",
       "posture": "garrison",
-      "economy": false,
       "personality": {
         "aggression": 0.1,
         "defense": 0.9,

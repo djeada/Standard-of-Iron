@@ -24,8 +24,8 @@ namespace {
   if (movement == nullptr || facts == nullptr || !movement->get_has_target()) {
     return false;
   }
-  return facts->progress.holding_at_obstruction ||
-         facts->progress.stall.rung >= Engine::Core::MovementRecoveryRung::Sidestep;
+  return facts->progress.holding_at_obstruction() ||
+         facts->progress.stuck_after(Engine::Core::MovementRecoveryRung::Sidestep);
 }
 
 struct KindName {

@@ -2,7 +2,6 @@
   "name": "Steam: the oasis",
   "description": "Steam store screenshot fixture: a desert town around an oasis.",
   "theme": "Water, palms and a town that grows around them.",
-  "skirmish_hidden": true,
   "coord_system": "grid",
   "grid": {
     "width": 200,

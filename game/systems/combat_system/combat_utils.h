@@ -175,6 +175,9 @@ inline constexpr float k_answering_walk_around_detour = 16.0F;
 auto melee_walk_around_length(Engine::Core::Entity* attacker,
                               Engine::Core::Entity* target) -> std::optional<float>;
 
+// Whether this one has to stand before his enemy to hurt him.
+auto fights_hand_to_hand(const Engine::Core::Entity* entity) -> bool;
+
 auto melee_walled_off_from(Engine::Core::Entity* attacker,
                            Engine::Core::Entity* target,
                            float allowed_detour = k_opportunity_walk_around_detour)

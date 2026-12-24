@@ -125,9 +125,9 @@ protected:
     return Game::Systems::Walkability::nearest_standable(position, profile, 24.0F);
   }
 
-  static auto facts_no_progress(const Engine::Core::Entity& entity) -> float {
+  static auto stalled_seconds(const Engine::Core::Entity& entity) -> float {
     const auto* facts = entity.get_component<Engine::Core::MovementFactsComponent>();
-    return facts == nullptr ? 0.0F : facts->progress.no_progress_seconds;
+    return facts == nullptr ? 0.0F : facts->progress.stalled_seconds;
   }
 
   static auto
@@ -141,7 +141,7 @@ protected:
       }
       const auto* facts = entity->get_component<Engine::Core::MovementFactsComponent>();
       if (facts != nullptr) {
-        worst = std::max(worst, facts->progress.no_progress_seconds);
+        worst = std::max(worst, facts->progress.stalled_seconds);
       }
     }
     return worst;
@@ -201,12 +201,10 @@ TEST_F(MapCrossingTraversalTest, ASquadOrderedOverEveryShippedFordReachesTheFarB
         auto* pathfinder = Game::Systems::NavGrid::get_pathfinder();
         auto* leader = world.get_entity(squad.front());
         const auto* movement = leader->get_component<Engine::Core::MovementComponent>();
-        const auto& path = movement->get_path();
-        const auto* transform =
-            leader->get_component<Engine::Core::TransformComponent>();
-        QVector3D previous(transform->position.x, 0.0F, transform->position.z);
-        for (std::size_t wp = 0; wp < path.size(); ++wp) {
-          const QVector3D point(path[wp].first, 0.0F, path[wp].second);
+        const auto road = movement->get_route().corners();
+        QVector3D previous(road.front().at.x, 0.0F, road.front().at.z);
+        for (std::size_t wp = 1; wp < road.size(); ++wp) {
+          const QVector3D point(road[wp].at.x, 0.0F, road[wp].at.z);
           const auto cell = Game::Systems::NavGrid::world_to_grid(point.x(), point.z());
           EXPECT_TRUE(pathfinder->is_walkable(cell.x, cell.y))
               << file_name.toStdString() << " crossing " << index << ": waypoint " << wp
@@ -216,7 +214,7 @@ TEST_F(MapCrossingTraversalTest, ASquadOrderedOverEveryShippedFordReachesTheFarB
               previous, point, Game::Systems::Pathfinding::Passability::Light, 0.0F))
               << file_name.toStdString() << " crossing " << index << ": leg " << wp
               << " from (" << previous.x() << "," << previous.z() << ") to ("
-              << point.x() << "," << point.z() << ") of " << path.size()
+              << point.x() << "," << point.z() << ") of " << road.size()
               << " crosses blocked ground";
           previous = point;
         }
@@ -228,10 +226,8 @@ TEST_F(MapCrossingTraversalTest, ASquadOrderedOverEveryShippedFordReachesTheFarB
           auto* first = world.get_entity(squad.front());
           const auto* t = first->get_component<Engine::Core::TransformComponent>();
           const auto* m = first->get_component<Engine::Core::MovementComponent>();
-          const auto& path = m->get_path();
-          const std::size_t wp = m->get_path_index();
-          const float wp_x = wp < path.size() ? path[wp].first : 0.0F;
-          const float wp_z = wp < path.size() ? path[wp].second : 0.0F;
+          const auto& road = m->get_route();
+          const auto [wp_x, wp_z] = road.next_corner();
           auto* pf = Game::Systems::NavGrid::get_pathfinder();
           const auto wp_cell = Game::Systems::NavGrid::world_to_grid(wp_x, wp_z);
           const auto here_cell =
@@ -250,9 +246,9 @@ TEST_F(MapCrossingTraversalTest, ASquadOrderedOverEveryShippedFordReachesTheFarB
                    m->get_goal_x(),
                    m->get_goal_y(),
                    static_cast<int>(m->get_has_target()),
-                   facts_no_progress(*first),
-                   m->get_path_index(),
-                   m->get_path().size(),
+                   stalled_seconds(*first),
+                   road.corners().size() - road.corners_ahead().size(),
+                   road.corners().size(),
                    m->get_vx(),
                    m->get_vz(),
                    wp_x,

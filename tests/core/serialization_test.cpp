@@ -291,43 +291,23 @@ TEST_F(SerializationTest, MovementComponentSerialization) {
   auto* movement = entity->add_component<MovementComponent>();
   auto* intent = entity->add_component<PlayerOrderIntentComponent>();
 
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 50.0F);
-  MovementTestAccess::set_target_y(*movement, 60.0F);
-  MovementTestAccess::set_goal_x(*movement, 55.0F);
-  MovementTestAccess::set_goal_y(*movement, 65.0F);
+  MovementTestAccess::walk_round(*entity, {{10.0F, 20.0F}, {30.0F, 40.0F}});
   MovementTestAccess::set_vx(*movement, 1.5F);
   MovementTestAccess::set_vz(*movement, 2.0F);
   ASSERT_NE(intent, nullptr);
   intent->kind = PlayerOrderIntentKind::ManualMove;
   intent->destination = {.x = 70.0F, .z = 80.0F, .shared = true};
 
-  MovementTestAccess::set_path(*movement, {{10.0F, 20.0F}, {30.0F, 40.0F}});
-
   QJsonObject json = Serialization::serialize_entity(entity);
 
   ASSERT_TRUE(json.contains("movement"));
   QJsonObject movement_obj = json["movement"].toObject();
 
-  EXPECT_TRUE(movement_obj["has_target"].toBool());
-  EXPECT_FLOAT_EQ(movement_obj["target_x"].toDouble(), 50.0);
-  EXPECT_FLOAT_EQ(movement_obj["target_y"].toDouble(), 60.0);
-  EXPECT_FLOAT_EQ(movement_obj["goal_x"].toDouble(), 55.0);
-  EXPECT_FLOAT_EQ(movement_obj["goal_y"].toDouble(), 65.0);
   EXPECT_FLOAT_EQ(movement_obj["vx"].toDouble(), 1.5);
   EXPECT_FLOAT_EQ(movement_obj["vz"].toDouble(), 2.0);
-
-  ASSERT_TRUE(movement_obj.contains("path"));
-  QJsonArray path_array = movement_obj["path"].toArray();
-  ASSERT_EQ(path_array.size(), 2);
-
-  QJsonObject waypoint1 = path_array[0].toObject();
-  EXPECT_FLOAT_EQ(waypoint1["x"].toDouble(), 10.0);
-  EXPECT_FLOAT_EQ(waypoint1["y"].toDouble(), 20.0);
-
-  QJsonObject waypoint2 = path_array[1].toObject();
-  EXPECT_FLOAT_EQ(waypoint2["x"].toDouble(), 30.0);
-  EXPECT_FLOAT_EQ(waypoint2["y"].toDouble(), 40.0);
+  EXPECT_FALSE(movement_obj.contains("sent_to")) << "nobody ordered it anywhere";
+  EXPECT_EQ(movement_obj["road"].toObject()["corners"].toArray().size(), 3)
+      << "where it was laid from, a corner and its end";
 
   ASSERT_TRUE(json.contains("player_order_intent"));
   QJsonObject intent_obj = json["player_order_intent"].toObject();
@@ -408,11 +388,15 @@ TEST_F(SerializationTest, EntityDeserializationRoundTrip) {
   EXPECT_FLOAT_EQ(deserialized_unit->speed, 6.0F);
 }
 
-TEST_F(SerializationTest, RecoveryClockReplacesUnusedRetriesInCheckpoints) {
+TEST_F(SerializationTest, HowAWalkIsGettingOnSurvivesACheckpoint) {
   auto* source = world->create_entity();
   auto& progress = source->add_component<MovementFactsComponent>()->progress;
   progress.tracked_order = 17U;
-  progress.invalid_ground_seconds = 0.75F;
+  progress.stalled_seconds = 3.5F;
+  progress.holding_seconds = 1.25F;
+  progress.off_ground = {.seconds = 0.75F, .seen_x = 4.0F, .sealed_in = true};
+  progress.stall.rung = MovementRecoveryRung::Sidestep;
+  progress.stall.stuck_z = -6.0F;
   progress.stall.abandon_count = 2U;
   QJsonObject snapshot;
   EntityCodec::write_core(source, snapshot, true);
@@ -421,38 +405,24 @@ TEST_F(SerializationTest, RecoveryClockReplacesUnusedRetriesInCheckpoints) {
   EntityCodec::read_core(current, snapshot);
   auto const* facts = current->get_component<MovementFactsComponent>();
   ASSERT_NE(facts, nullptr);
-  EXPECT_FLOAT_EQ(facts->progress.invalid_ground_seconds, 0.75F);
-
-  auto row = snapshot.value("movement_progress").toArray();
-  ASSERT_EQ(row.size(), 53);
-  row[17] = 3;
-  row.insert(35, QStringLiteral("16"));
-  snapshot["movement_progress"] = row;
-  auto* legacy = world->create_entity();
-  EntityCodec::read_core(legacy, snapshot);
-  auto const* loaded = legacy->get_component<MovementFactsComponent>();
-  ASSERT_NE(loaded, nullptr);
-  EXPECT_EQ(loaded->progress.tracked_order, 17U);
-  EXPECT_FLOAT_EQ(loaded->progress.invalid_ground_seconds, 0.0F);
-  EXPECT_EQ(loaded->progress.stall.abandon_count, 2U);
+  auto const& loaded = facts->progress;
+  EXPECT_EQ(loaded.tracked_order, 17U);
+  EXPECT_FLOAT_EQ(loaded.stalled_seconds, 3.5F);
+  EXPECT_FLOAT_EQ(loaded.holding_seconds, 1.25F);
+  EXPECT_FLOAT_EQ(loaded.off_ground.seconds, 0.75F);
+  EXPECT_FLOAT_EQ(loaded.off_ground.seen_x, 4.0F);
+  EXPECT_TRUE(loaded.off_ground.sealed_in);
+  EXPECT_EQ(loaded.stall.rung, MovementRecoveryRung::Sidestep);
+  EXPECT_FLOAT_EQ(loaded.stall.stuck_z, -6.0F);
+  EXPECT_EQ(loaded.stall.abandon_count, 2U);
 }
 
-TEST_F(SerializationTest, ReadsMotionCheckpointsWithLegacyGaitTimers) {
+TEST_F(SerializationTest, MotionSurvivesACheckpoint) {
   auto* source = world->create_entity();
   source->add_component<MotionPresentationComponent>()->set_state(
       MotionPresentationState::Recovering);
   QJsonObject snapshot;
   EntityCodec::write_checkpoint_components(*source, snapshot);
-
-  auto components = snapshot.value("checkpoint_components").toObject();
-  auto motion = components.value("motion").toArray();
-  ASSERT_EQ(motion.size(), 24);
-  motion.insert(23, static_cast<int>(MotionPresentationState::Walk));
-  for (int i = 0; i < 4; ++i) {
-    motion.append(0.5);
-  }
-  components["motion"] = motion;
-  snapshot["checkpoint_components"] = components;
 
   auto* restored = world->create_entity();
   ASSERT_TRUE(EntityCodec::read_checkpoint_components(*restored, snapshot));
@@ -806,14 +776,11 @@ TEST_F(SerializationTest, MovementComponentRoundTrip) {
   auto* original_entity = world->create_entity();
   auto* movement = original_entity->add_component<MovementComponent>();
   auto* intent = original_entity->add_component<PlayerOrderIntentComponent>();
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 100.0F);
-  MovementTestAccess::set_target_y(*movement, 200.0F);
-  MovementTestAccess::set_goal_x(*movement, 150.0F);
-  MovementTestAccess::set_goal_y(*movement, 250.0F);
+  MovementTestAccess::walk_round(*original_entity,
+                                 {{100.0F, 200.0F}, {150.0F, 250.0F}});
   MovementTestAccess::set_vx(*movement, 1.5F);
   MovementTestAccess::set_vz(*movement, 2.5F);
-  MovementTestAccess::set_path(*movement, {{10.0F, 20.0F}, {30.0F, 40.0F}});
+  movement->send_to({.x = 160.0F, .z = 250.0F});
   ASSERT_NE(intent, nullptr);
   intent->kind = PlayerOrderIntentKind::ManualMove;
   intent->destination = {.x = 70.0F, .z = 80.0F, .shared = true};
@@ -832,7 +799,8 @@ TEST_F(SerializationTest, MovementComponentRoundTrip) {
   EXPECT_FLOAT_EQ(deserialized->get_goal_y(), 250.0F);
   EXPECT_FLOAT_EQ(deserialized->get_vx(), 1.5F);
   EXPECT_FLOAT_EQ(deserialized->get_vz(), 2.5F);
-  EXPECT_EQ(deserialized->get_path().size(), 2UL);
+  EXPECT_EQ(deserialized->get_route(), movement->get_route());
+  EXPECT_EQ(deserialized->get_sent_to(), movement->get_sent_to());
 
   auto* deserialized_intent = new_entity->get_component<PlayerOrderIntentComponent>();
   ASSERT_NE(deserialized_intent, nullptr);
@@ -1328,8 +1296,7 @@ TEST_F(SerializationTest, CompleteEntityWithAllComponents) {
 
   auto* movement = entity->add_component<MovementComponent>();
   entity->add_component<PlayerOrderIntentComponent>();
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 100.0F);
+  MovementTestAccess::walk_to(*entity, 100.0F, 0.0F);
 
   auto* attack = entity->add_component<AttackComponent>();
   attack->damage = 25;
@@ -2045,20 +2012,16 @@ TEST_F(SerializationTest, UnitMovementStatePreserved) {
 
   auto* movement = entity->add_component<MovementComponent>();
   auto* intent = entity->add_component<PlayerOrderIntentComponent>();
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 50.0F);
-  MovementTestAccess::set_target_y(*movement, 60.0F);
-  MovementTestAccess::set_goal_x(*movement, 55.0F);
-  MovementTestAccess::set_goal_y(*movement, 65.0F);
+  MovementTestAccess::walk_round(*entity,
+                                 {{20.0F, 30.0F}, {35.0F, 45.0F}, {50.0F, 60.0F}});
+  static_cast<void>(movement->come_along({.x = 22.0F, .z = 32.0F}, 60.0F));
   MovementTestAccess::set_vx(*movement, 2.5F);
   MovementTestAccess::set_vz(*movement, 3.0F);
   ASSERT_NE(intent, nullptr);
   intent->kind = PlayerOrderIntentKind::ManualMove;
   intent->destination = {.x = 70.0F, .z = 80.0F, .shared = true};
 
-  MovementTestAccess::set_path(*movement,
-                               {{20.0F, 30.0F}, {35.0F, 45.0F}, {50.0F, 60.0F}});
-  const size_t expected_path_size = movement->get_path().size();
+  auto const road = movement->get_route();
 
   QJsonDocument const doc = Serialization::serialize_world(world.get());
   auto restored_world = std::make_unique<World>();
@@ -2071,21 +2034,12 @@ TEST_F(SerializationTest, UnitMovementStatePreserved) {
   ASSERT_NE(restored_movement, nullptr);
 
   EXPECT_TRUE(restored_movement->get_has_target());
-  EXPECT_FLOAT_EQ(restored_movement->get_target_x(), 50.0F);
-  EXPECT_FLOAT_EQ(restored_movement->get_target_y(), 60.0F);
-  EXPECT_FLOAT_EQ(restored_movement->get_goal_x(), 55.0F);
-  EXPECT_FLOAT_EQ(restored_movement->get_goal_y(), 65.0F);
+  EXPECT_EQ(restored_movement->get_route(), road)
+      << "it goes on from where it had got to, round the same corners";
+  EXPECT_FLOAT_EQ(restored_movement->get_target_x(), 35.0F);
+  EXPECT_FLOAT_EQ(restored_movement->get_target_y(), 45.0F);
   EXPECT_FLOAT_EQ(restored_movement->get_vx(), 2.5F);
   EXPECT_FLOAT_EQ(restored_movement->get_vz(), 3.0F);
-
-  ASSERT_EQ(restored_movement->get_path().size(), expected_path_size);
-  EXPECT_FLOAT_EQ(restored_movement->get_path()[0].first, 20.0F);
-  EXPECT_FLOAT_EQ(restored_movement->get_path()[0].second, 30.0F);
-  EXPECT_FLOAT_EQ(restored_movement->get_path()[1].first, 35.0F);
-  EXPECT_FLOAT_EQ(restored_movement->get_path()[1].second, 45.0F);
-  EXPECT_FLOAT_EQ(restored_movement->get_path()[2].first, 50.0F);
-  EXPECT_FLOAT_EQ(restored_movement->get_path()[2].second, 60.0F);
-  EXPECT_EQ(restored_movement->get_state(), MovementState::FollowingPath);
 
   auto* restored_intent = restored_entity->get_component<PlayerOrderIntentComponent>();
   ASSERT_NE(restored_intent, nullptr);
@@ -2094,41 +2048,6 @@ TEST_F(SerializationTest, UnitMovementStatePreserved) {
   EXPECT_FLOAT_EQ(restored_intent->destination->x, 70.0F);
   EXPECT_FLOAT_EQ(restored_intent->destination->z, 80.0F);
   EXPECT_TRUE(restored_intent->destination->shared);
-}
-
-TEST_F(SerializationTest, LegacyRemovedMovementStateReconstructsFromPath) {
-  auto* entity = world->create_entity();
-  ASSERT_NE(entity, nullptr);
-
-  QJsonObject json;
-  json["id"] = static_cast<qint64>(entity->get_id());
-
-  QJsonObject movement_obj;
-  movement_obj["has_target"] = true;
-  movement_obj["target_x"] = 4.0;
-  movement_obj["target_y"] = 5.0;
-  movement_obj["goal_x"] = 8.0;
-  movement_obj["goal_y"] = 9.0;
-  movement_obj["vx"] = 0.0;
-  movement_obj["vz"] = 0.0;
-  movement_obj["path_index"] = 0;
-  movement_obj["state"] = 1;
-
-  QJsonArray path;
-  QJsonObject waypoint;
-  waypoint["x"] = 4.0;
-  waypoint["y"] = 5.0;
-  path.append(waypoint);
-  movement_obj["path"] = path;
-  json["movement"] = movement_obj;
-
-  Serialization::deserialize_entity(entity, json);
-
-  auto* movement = entity->get_component<MovementComponent>();
-  ASSERT_NE(movement, nullptr);
-  EXPECT_EQ(movement->get_state(), MovementState::FollowingPath);
-  EXPECT_TRUE(movement->get_has_target());
-  ASSERT_FALSE(movement->get_path().empty());
 }
 
 TEST_F(SerializationTest, CombatStatePreserved) {
@@ -2348,10 +2267,7 @@ TEST_F(SerializationTest, WallConstructionSiteRoundTrips) {
   auto* renderable = entity->add_component<RenderableComponent>();
   renderable->renderer_id = "troops/roman/wall_segment_end";
 
-  auto* wall = entity->add_component<WallSegmentComponent>();
-  wall->grid_x = 4;
-  wall->grid_z = 6;
-  wall->connection_mask = 2;
+  entity->add_component<WallSegmentComponent>();
 
   auto* site = entity->add_component<WallConstructionSiteComponent>();
   site->owner_id = 3;
@@ -2363,12 +2279,9 @@ TEST_F(SerializationTest, WallConstructionSiteRoundTrips) {
   auto* restored = world->create_entity();
   Serialization::deserialize_entity(restored, json);
 
-  const auto* restored_wall = restored->get_component<WallSegmentComponent>();
   const auto* restored_site = restored->get_component<WallConstructionSiteComponent>();
-  ASSERT_NE(restored_wall, nullptr);
+  EXPECT_TRUE(restored->has_component<WallSegmentComponent>());
   ASSERT_NE(restored_site, nullptr);
-  EXPECT_EQ(restored_wall->grid_x, 4);
-  EXPECT_EQ(restored_wall->grid_z, 6);
   EXPECT_EQ(restored_site->owner_id, 3);
   EXPECT_EQ(restored_site->nation_id, Game::Systems::NationID::Carthage);
   EXPECT_FLOAT_EQ(restored_site->build_time, 8.0F);
@@ -2473,11 +2386,7 @@ auto build_populated_world(Engine::Core::World& world) -> std::vector<EntityID> 
   mover_unit->owner_id = 2;
   mover_unit->spawn_type = Game::Units::SpawnType::Spearman;
   auto* movement = mover->add_component<MovementComponent>();
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 45.0F);
-  MovementTestAccess::set_target_y(*movement, 12.0F);
-  MovementTestAccess::set_goal_x(*movement, 45.0F);
-  MovementTestAccess::set_goal_y(*movement, 12.0F);
+  MovementTestAccess::walk_to(*mover, 45.0F, 12.0F);
   MovementTestAccess::set_vx(*movement, 1.5F);
   MovementTestAccess::set_vz(*movement, -0.75F);
 

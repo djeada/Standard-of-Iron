@@ -34,6 +34,7 @@
 #include "raft_system.h"
 #include "rockfall_system.h"
 #include "rpg_combat_system/rpg_engagement_system.h"
+#include "saddle_horse_system.h"
 #include "settlement_life_system.h"
 #include "showcase_routine_system.h"
 #include "siege_tower_system.h"
@@ -58,6 +59,7 @@
 #include "systems/navigation/terrain_alignment_system.h"
 #include "town_growth_system.h"
 #include "undead_awakening_system.h"
+#include "wall_walk_system.h"
 
 namespace Game::Systems {
 
@@ -156,6 +158,8 @@ void register_runtime_systems(Engine::Core::World& world) {
   world.add_system(std::make_unique<LocalAvoidanceSystem>(),
                    Engine::Core::SystemPhase::Movement);
   world.add_system(std::make_unique<MovementSystem>(),
+                   Engine::Core::SystemPhase::Movement);
+  world.add_system(std::make_unique<SaddleHorseSystem>(),
                    Engine::Core::SystemPhase::Movement);
   world.add_system(std::make_unique<BodyContactSystem>(),
                    Engine::Core::SystemPhase::Movement);

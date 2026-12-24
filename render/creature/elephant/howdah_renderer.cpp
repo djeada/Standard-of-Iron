@@ -41,6 +41,7 @@ constexpr float k_howdah_half_width = 0.30F;
 constexpr float k_howdah_half_length = 0.40F;
 constexpr float k_howdah_wall_height = 0.30F;
 constexpr float k_howdah_floor_y = 0.05F;
+constexpr float k_howdah_board = 0.030F;
 constexpr float k_caparison_back = -0.505F;
 constexpr float k_caparison_hem_front = 0.36F;
 constexpr float k_caparison_hem_center =
@@ -130,10 +131,11 @@ auto howdah_archetype() -> const Render::GL::RenderArchetype& {
     }
 
     float const wall_y = k_howdah_floor_y + k_howdah_wall_height * 0.5F;
-    builder.add_palette_box(
-        QVector3D(0.0F, k_howdah_floor_y, 0.0F),
-        QVector3D(k_howdah_half_width + 0.03F, 0.030F, k_howdah_half_length + 0.03F),
-        k_howdah_wood_dark);
+    builder.add_palette_box(QVector3D(0.0F, k_howdah_floor_y, 0.0F),
+                            QVector3D(k_howdah_half_width + 0.03F,
+                                      k_howdah_board,
+                                      k_howdah_half_length + 0.03F),
+                            k_howdah_wood_dark);
     for (float const side : {-1.0F, 1.0F}) {
       builder.add_palette_box(
           QVector3D(side * k_howdah_half_width, wall_y, 0.0F),
@@ -267,6 +269,12 @@ auto veteran_canopy() -> const GL::RenderArchetype& {
 }
 
 } // namespace
+
+auto howdah_floor(const QMatrix4x4& howdah) -> QMatrix4x4 {
+  auto floor = howdah;
+  floor.translate(0.0F, k_howdah_floor_y + k_howdah_board, 0.0F);
+  return floor;
+}
 
 void submit_howdah(const Render::GL::DrawContext& ctx,
                    const Render::GL::ElephantProfile& profile,

@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <optional>
 #include <vector>
 
 #include "body_profile.h"
@@ -12,6 +11,7 @@
 #include "core/ambient_session.h"
 #include "core/commander_climb.h"
 #include "core/commander_flight.h"
+#include "core/commander_ride.h"
 #include "core/component_commander.h"
 #include "core/component_core.h"
 #include "core/component_economy.h"
@@ -27,6 +27,7 @@
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/walkability.h"
 #include "systems/owner_registry.h"
+#include "units/rigid_body.h"
 #include "wildlife/wildlife_config.h"
 
 namespace Game::Systems {
@@ -39,6 +40,7 @@ struct ContactBody {
   float radius{0.0F};
   BodyProfile profile;
   bool soft{false};
+  bool one_body{false};
   bool movable{false};
   bool locked_in_melee{false};
 
@@ -58,6 +60,14 @@ struct ContactBody {
     return CombatRules::is_player_driven(commander);
   }
 };
+
+// Friends walk through each other and their men make way man by man. Only two that
+// are both one body, like elephants or beasts, keep apart, and not even those in a
+// gateway or on a bridge, where there is no way round.
+auto friends_pass(const ContactBody& me, const ContactBody& them) -> bool {
+  return !me.one_body || !them.one_body || me.in_one_lane_passage ||
+         them.in_one_lane_passage;
+}
 
 auto can_touch(const ContactBody& me, const ContactBody& them) -> bool {
   if (them.transform == nullptr || (me.soft && them.soft)) {
@@ -92,10 +102,14 @@ auto melee_intent_of(const Engine::Core::World& world,
   return target != nullptr ? target->target_id : 0;
 }
 
+// An animal goes where its rider takes it, and he goes with it.
 auto body_stands_its_ground(const Engine::Core::World& world,
                             Engine::Core::EntityID id) -> bool {
+  auto const& registry = world.registry();
   if (world.has<Engine::Core::BuildingComponent>(id) ||
-      world.has<Engine::Core::WildlifeComponent>(id)) {
+      world.has<Engine::Core::WildlifeComponent>(id) ||
+      Engine::Core::mount_under(registry, id) ||
+      Engine::Core::rider_of(registry, id) != 0) {
     return true;
   }
   if (const auto* attack = world.try_get<Engine::Core::AttackComponent>(id);
@@ -120,6 +134,18 @@ auto body_yields_when_idle(const Engine::Core::World& world,
   return movement != nullptr && !movement->get_has_target();
 }
 
+// On a wall, on his way up an animal or down from it, or up in a howdah he is in
+// nobody's way.
+auto is_off_the_ground(const Engine::Core::World& world,
+                       Engine::Core::EntityID id) -> bool {
+  using Ride = Engine::Core::CommanderRideComponent;
+  auto const* ride = world.try_get<Ride>(id);
+  if (ride == nullptr || ride->stage == Ride::Stage::WalkingUp) {
+    return world.has<Engine::Core::CommanderClimbComponent>(id);
+  }
+  return !Engine::Core::is_on_horseback(world.registry(), id);
+}
+
 auto body_is_movable(const Engine::Core::World& world,
                      Engine::Core::EntityID id,
                      const Engine::Core::MovementFactsComponent* facts) -> bool {
@@ -129,16 +155,12 @@ auto body_is_movable(const Engine::Core::World& world,
   return world.has<Engine::Core::MovementComponent>(id);
 }
 
-void slide_along_travel(const ContactBody& body,
-                        float& dx,
-                        float& dz,
-                        bool forward_only) {
+void slide_along_travel(const ContactBody& body, float& dx, float& dz) {
   if (!body.has_travel) {
     return;
   }
   float const along = (dx * body.travel_x) + (dz * body.travel_z);
-  if (body.in_one_lane_passage || forward_only) {
-
+  if (body.in_one_lane_passage) {
     float const forward = std::max(along, 0.0F);
     dx = body.travel_x * forward;
     dz = body.travel_z * forward;
@@ -158,8 +180,8 @@ void slide_along_travel(const ContactBody& body,
   dz = perpendicular_z * lateral;
 }
 
-auto try_push(ContactBody& body, float dx, float dz, bool forward_only) -> bool {
-  slide_along_travel(body, dx, dz, forward_only);
+auto try_push(ContactBody& body, float dx, float dz) -> bool {
+  slide_along_travel(body, dx, dz);
   float const distance = Game::Systems::planar_length(dx, dz);
   float const step = std::min(distance, body.separation_remaining);
   if (step <= 1.0e-6F || distance <= 1.0e-6F) {
@@ -211,9 +233,7 @@ void resolve_duel_standoffs(
           const auto other_slot = static_cast<std::size_t>(&other - first);
           ContactBody& them = bodies[other_slot];
           if (!can_touch(me, them) || (them.commander && other.id < me_entry.id) ||
-              other.owner_id == me_entry.owner_id ||
-              (owners != nullptr &&
-               owners->are_allies(me_entry.owner_id, other.owner_id))) {
+              are_friends(owners, me_entry.owner_id, other.owner_id)) {
             return;
           }
           bool const me_can = me.movable || me.player_driven();
@@ -248,43 +268,15 @@ void resolve_duel_standoffs(
           float const their_share = 1.0F - my_share;
           ++diagnostics.duel_standoffs_resolved;
           if (my_share > 0.0F &&
-              !try_push(me, nx * overlap * my_share, nz * overlap * my_share, false)) {
+              !try_push(me, nx * overlap * my_share, nz * overlap * my_share)) {
             ++diagnostics.pushes_rejected;
           }
           if (their_share > 0.0F && !try_push(them,
                                               -nx * overlap * their_share,
-                                              -nz * overlap * their_share,
-                                              false)) {
+                                              -nz * overlap * their_share)) {
             ++diagnostics.pushes_rejected;
           }
         });
-  }
-}
-
-struct SolidFrame {
-  float half_width{0.0F};
-  float half_length{0.0F};
-};
-
-// How much ground the drawn frame of a large body covers, at its own scale:
-// the elephant between its feet, an engine between its wheels.
-auto solid_frame_of(const Engine::Core::UnitComponent& unit)
-    -> std::optional<SolidFrame> {
-  using Game::Units::SpawnType;
-  switch (unit.spawn_type) {
-  case SpawnType::Elephant:
-    return SolidFrame{0.27F, 0.52F};
-  case SpawnType::Catapult:
-  case SpawnType::Ballista:
-    return SolidFrame{0.54F, 0.44F};
-  case SpawnType::Ram:
-    return SolidFrame{0.52F, 1.05F};
-  case SpawnType::SiegeTower:
-    return SolidFrame{0.60F, 0.60F};
-  case SpawnType::SupplyWagon:
-    return SolidFrame{0.78F, 0.95F};
-  default:
-    return std::nullopt;
   }
 }
 
@@ -313,7 +305,9 @@ void keep_led_commander_outside_frames(
         [&](const auto& other) {
           ContactBody const& big = bodies[static_cast<std::size_t>(&other - first)];
           auto const* unit = world.try_get<Engine::Core::UnitComponent>(other.id);
-          auto const frame = unit != nullptr ? solid_frame_of(*unit) : std::nullopt;
+          auto const frame = unit != nullptr
+                                 ? Game::Units::standing_frame(unit->spawn_type)
+                                 : std::nullopt;
           if (!frame || !can_touch(man, big)) {
             return;
           }
@@ -399,14 +393,14 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
 
     ContactBody& body = bodies[slot];
     body.commander = world.try_get<Engine::Core::CommanderComponent>(entry.id);
-    if (body.player_driven() &&
-        world.has<Engine::Core::CommanderClimbComponent>(entry.id)) {
+    if (body.player_driven() && is_off_the_ground(world, entry.id)) {
       continue;
     }
     body.transform = transform;
     body.facts = facts;
     if (auto const* unit = world.try_get<Engine::Core::UnitComponent>(entry.id)) {
       body.soft = has_soft_body(*unit);
+      body.one_body = is_one_body(*unit);
     }
     body.radius = CommandService::get_unit_radii(world, entry.id).core;
     body.profile = body_profile_for(*entity);
@@ -471,7 +465,9 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
           }
           const auto other_slot = static_cast<std::size_t>(&other - first);
           ContactBody& them = bodies[other_slot];
-          if (!can_touch(me, them) || (!me.movable && !them.movable)) {
+          if (!can_touch(me, them) || (!me.movable && !them.movable) ||
+              (are_friends(services.owners, entries[slot].owner_id, other.owner_id) &&
+               friends_pass(me, them))) {
             return;
           }
           const float combined = me.radius + them.radius;
@@ -496,9 +492,6 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
     ContactBody& them = bodies[pair.them];
     const Engine::Core::EntityID me_id = entries[pair.me].id;
     const Engine::Core::EntityID them_id = entries[pair.them].id;
-
-    bool const me_pushable = me.movable || (them.movable && me.yields_when_idle);
-    bool const them_pushable = them.movable || (me.movable && them.yields_when_idle);
 
     const float combined = me.radius + them.radius;
     float px = me.transform->position.x - them.transform->position.x;
@@ -539,46 +532,22 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
           std::max(them.facts->steering.body_overlap, overlap);
     }
 
+    // Whoever is in the other's way without going anywhere gives a little.
     constexpr float k_idle_share = 0.35F;
-    bool const friends = entries[pair.them].owner_id == entries[pair.me].owner_id;
-    float my_share = 0.0F;
-    float their_share = 0.0F;
-    bool me_forward_only = false;
-    bool them_forward_only = false;
-    if (me.movable && them.movable) {
-      my_share = 0.5F;
-      their_share = 0.5F;
-    } else if (me.movable) {
-      their_share = them_pushable ? (friends ? 1.0F : k_idle_share) : 0.0F;
-      my_share = 1.0F - their_share;
-      me_forward_only = friends;
-    } else if (them.movable) {
-      my_share = me_pushable ? (friends ? 1.0F : k_idle_share) : 0.0F;
-      their_share = 1.0F - my_share;
-      them_forward_only = friends;
+    float my_share = 0.5F;
+    if (!them.movable) {
+      my_share = them.yields_when_idle ? 1.0F - k_idle_share : 1.0F;
+    } else if (!me.movable) {
+      my_share = me.yields_when_idle ? k_idle_share : 0.0F;
     }
-    if (me.in_one_lane_passage || them.in_one_lane_passage) {
-
-      float const me_ahead_of_them =
-          me.has_travel ? (px * me.travel_x) + (pz * me.travel_z) : 0.0F;
-      if (me_ahead_of_them > 0.0F) {
-        my_share = 0.0F;
-        their_share = them.movable ? 1.0F : 0.0F;
-      } else if (me_ahead_of_them < 0.0F) {
-        their_share = 0.0F;
-        my_share = me.movable ? 1.0F : 0.0F;
-      }
-    }
+    float const their_share = 1.0F - my_share;
 
     if (my_share > 0.0F &&
-        !try_push(
-            me, nx * overlap * my_share, nz * overlap * my_share, me_forward_only)) {
+        !try_push(me, nx * overlap * my_share, nz * overlap * my_share)) {
       ++m_diagnostics.pushes_rejected;
     }
-    if (their_share > 0.0F && !try_push(them,
-                                        -nx * overlap * their_share,
-                                        -nz * overlap * their_share,
-                                        them_forward_only)) {
+    if (their_share > 0.0F &&
+        !try_push(them, -nx * overlap * their_share, -nz * overlap * their_share)) {
       ++m_diagnostics.pushes_rejected;
     }
   }
@@ -594,6 +563,8 @@ auto BodyContactSystem::access() const -> Engine::Core::SystemAccess {
   return SystemAccess::declare(Reads<UnitComponent,
                                      CommanderComponent,
                                      CommanderClimbComponent,
+                                     CommanderRideComponent,
+                                     SaddleHorseComponent,
                                      ElephantComponent,
                                      BuildingComponent,
                                      AttackComponent,

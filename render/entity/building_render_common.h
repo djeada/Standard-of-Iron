@@ -21,7 +21,7 @@ namespace Render::GL {
 // The visible wall footprint and roof profile in the same world frame.
 struct BuildingSurface {
   Game::Systems::BuildingFootprint lot;
-  Game::Systems::BuildingBodyBox body;
+  Game::Systems::TurnedBox body;
 
   [[nodiscard]] auto roof_height(float x, float z) const -> float;
 };

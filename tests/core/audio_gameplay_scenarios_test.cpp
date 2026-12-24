@@ -249,19 +249,10 @@ protected:
     unit->owner_id = owner_id;
     unit->spawn_type = Game::Units::SpawnType::WallGate;
     entity->add_component<Engine::Core::BuildingComponent>();
-    auto* wall = entity->add_component<Engine::Core::WallSegmentComponent>();
-    const auto snapped = Game::Systems::WallNetworkService::snap_world_position(x, z);
-    wall->grid_x = snapped.x;
-    wall->grid_z = snapped.z;
+    entity->add_component<Engine::Core::WallSegmentComponent>();
     entity->add_component<Engine::Core::GateComponent>();
-    const auto extent = Game::Systems::GateService::structure_extent(0.0F);
     Game::Systems::BuildingCollisionRegistry::instance().register_building(
-        entity->get_id(),
-        "wall_gate",
-        x,
-        z,
-        owner_id,
-        {.width = extent.half_x * 2.0F, .depth = extent.half_z * 2.0F});
+        entity->get_id(), "wall_gate", x, z, owner_id);
     return entity;
   }
 

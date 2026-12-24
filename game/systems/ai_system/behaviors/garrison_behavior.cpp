@@ -48,8 +48,8 @@ void attack_with(std::vector<Engine::Core::EntityID> units,
 } // namespace
 
 auto GarrisonBehavior::is_garrison_infantry(const EntitySnapshot& unit) -> bool {
-  if (unit.is_building || unit.is_commander || unit.is_assault || unit.on_wall_stair ||
-      unit.health <= 0 || !picks_its_own_fights(unit)) {
+  if (unit.is_building || unit.is_commander || unit.is_assault || unit.health <= 0 ||
+      !picks_its_own_fights(unit)) {
     return false;
   }
   switch (unit.spawn_type) {

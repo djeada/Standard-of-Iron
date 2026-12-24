@@ -98,14 +98,7 @@ auto slope_steepness(float grade) -> float {
 
 auto slope_speed_scale(const MotionTickInput& input,
                        const QVector3D& direction) -> float {
-  float const climb = -QVector3D::dotProduct(direction, input.slope_downhill);
-  if (climb <= 0.0F) {
-    // Downhill he covers the same ground; seen from above it is less.
-    float const fall = climb * input.slope_grade;
-    return 1.0F / std::sqrt(1.0F + (fall * fall));
-  }
-  return 1.0F -
-         (k_commander_slope_uphill_cost * climb * slope_steepness(input.slope_grade));
+  return pace_on_slope(direction, input.slope_grade, input.slope_downhill);
 }
 
 // Nobody rests on a steep face, and one too steep to climb carries him down
@@ -164,6 +157,18 @@ auto plan_walk(const CommanderHandles& body,
 }
 
 } // namespace
+
+auto pace_on_slope(const QVector3D& way,
+                   float grade,
+                   const QVector3D& downhill) -> float {
+  float const climb = -QVector3D::dotProduct(way, downhill);
+  if (climb <= 0.0F) {
+    // Downhill he covers the same ground; seen from above it is less.
+    float const fall = climb * grade;
+    return 1.0F / std::sqrt(1.0F + (fall * fall));
+  }
+  return 1.0F - (k_commander_slope_uphill_cost * climb * slope_steepness(grade));
+}
 
 auto CommanderLocomotion::move_basis(
     float view_yaw,
@@ -240,7 +245,6 @@ auto CommanderLocomotion::takeoff_speed(const CommanderHandles& body) const -> f
 
 void CommanderLocomotion::take_hold(const CommanderHandles& body,
                                     const Traversal::Climb& hold) {
-  Traversal::leave_deck(body);
   auto& data = *body.commander_data;
   auto* climb =
       body.entity.registry()->emplace<Traversal::Climb>(body.entity.get_id(), hold);
@@ -305,7 +309,7 @@ auto CommanderLocomotion::settle_feet(const CommanderHandles& body,
     bool const audible =
         data->dive_attack_active || data->airborne_velocity < -k_audible_landing_speed;
     float const falling = -data->airborne_velocity;
-    feet = fly(*data, input.feet_before, input.support, input.dt);
+    feet = fly(*data, input.feet_before, input.support, input.dt, input.highest);
     if (!data->jump_active) {
       // A ledge he comes down against takes him up at the pace of a step instead of
       // all at once.
@@ -330,10 +334,16 @@ auto CommanderLocomotion::settle_feet(const CommanderHandles& body,
 void CommanderLocomotion::roll_out(const CommanderHandles& body,
                                    float impact,
                                    const QVector3D& steering) {
-  if (impact < k_tumble_impact || planar_speed() < k_tumble_pace ||
-      m_dodge_state != DodgeState::None ||
+  if (impact < k_tumble_impact || m_dodge_state != DodgeState::None ||
       QVector3D::dotProduct(steering.normalized(), m_planar_velocity.normalized()) <
           0.5F) {
+    return;
+  }
+  tumble(body);
+}
+
+void CommanderLocomotion::tumble(const CommanderHandles& body) {
+  if (planar_speed() < k_tumble_pace) {
     return;
   }
   m_dodge_direction = m_planar_velocity.normalized();
@@ -560,7 +570,6 @@ void CommanderLocomotion::walk(const CommanderHandles& body,
                                CommanderMotor& motor,
                                const MotionTickInput& input,
                                MotorReport& report) {
-  auto& transform = body.transform;
   auto plan = plan_walk(body, input, report.move);
   if (slides_down(input, plan)) {
     plan.direction = input.slope_downhill;
@@ -593,48 +602,55 @@ void CommanderLocomotion::walk(const CommanderHandles& body,
     accelerate_toward(plan.direction * plan.speed, plan.speed, input.dt);
   }
   report.requested_speed = plan.speed;
+  travel(body,
+         motor,
+         {.wish = input.jump_active ? QVector3D()
+                                    : plan.direction * (plan.speed * input.dt),
+          .source = walk_source(input),
+          .airborne = input.jump_active,
+          .running = plan.running,
+          .dt = input.dt},
+         report);
+  if (input.rush_step) {
+    // A burst has a fixed travel budget. Its last sample mustn't turn
+    // into another couple of metres of coasting on the next walking tick.
+    m_planar_velocity = {};
+  }
+}
 
+void CommanderLocomotion::travel(const CommanderHandles& body,
+                                 CommanderMotor& motor,
+                                 const TravelInput& input,
+                                 MotorReport& report) {
+  auto const from = position_of(body.transform);
   if (m_planar_velocity.length() <= 0.01F) {
     if (body.movement != nullptr) {
       body.movement->set_manual_velocity(0.0F, 0.0F);
     }
-    const auto position = position_of(transform);
-    (void)motor.advance(
-        body.entity, transform, {.from = position, .to = position, .dt = input.dt});
+    (void)motor.advance(body.entity,
+                        body.transform,
+                        {.from = from, .to = from, .dt = input.dt, .body = input.body});
     return;
   }
-
-  const float nx = transform.position.x + m_planar_velocity.x() * input.dt;
-  const float nz = transform.position.z + m_planar_velocity.z() * input.dt;
-  auto const step = motor.advance(
-      body.entity,
-      transform,
-      {.from = position_of(transform),
-       .to = QVector3D(nx, transform.position.y, nz),
-       .wish =
-           input.jump_active ? QVector3D() : plan.direction * (plan.speed * input.dt),
-       .source = walk_source(input),
-       .airborne = input.jump_active,
-       .dt = input.dt});
+  auto const step = motor.advance(body.entity,
+                                  body.transform,
+                                  {.from = from,
+                                   .to = from + (m_planar_velocity * input.dt),
+                                   .wish = input.wish,
+                                   .source = input.source,
+                                   .airborne = input.airborne,
+                                   .dt = input.dt,
+                                   .body = input.body});
   report.source = step.source;
   report.blocked = step.blocked;
   report.slid = step.slid;
-  if (step.moved) {
-    // A burst has a fixed travel budget. Its last sample mustn't turn
-    // into another couple of metres of coasting on the next walking tick.
-    m_planar_velocity = input.rush_step ? QVector3D() : step.velocity;
-    if (body.movement != nullptr) {
-      body.movement->set_manual_velocity(step.velocity.x(), step.velocity.z());
-    }
-    report.velocity = step.velocity;
-    report.actual_speed = report.velocity.length();
-    report.running = plan.running;
-  } else {
-    m_planar_velocity = QVector3D(0.0F, 0.0F, 0.0F);
-    if (body.movement != nullptr) {
-      body.movement->set_manual_velocity(0.0F, 0.0F);
-    }
+  m_planar_velocity = step.velocity;
+  if (body.movement != nullptr) {
+    body.movement->set_manual_velocity(step.velocity.x(), step.velocity.z());
   }
+  report.velocity = step.velocity;
+  report.actual_speed = report.velocity.length();
+  report.running = step.moved && input.running;
 }
 
 auto CommanderLocomotion::advance_motion(const CommanderHandles& body,
@@ -701,8 +717,9 @@ auto CommanderLocomotion::engage_manual_motion(
     const CommanderHandles& body, CommanderLatencyProbe* probe) const -> float {
   auto* stamina = body.entity.get_component<Engine::Core::StaminaComponent>();
   if (body.movement != nullptr && m_move_speed > 0.05F) {
-    body.movement->engage_manual_move(body.transform.position.x,
-                                      body.transform.position.z);
+    Game::Systems::PlanarPoint const here{.x = body.transform.position.x,
+                                          .z = body.transform.position.z};
+    body.movement->walk_straight(here, here);
     if (probe != nullptr) {
       probe->note_movement_response();
       probe->note_pose_response();

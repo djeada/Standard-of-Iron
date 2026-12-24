@@ -26,6 +26,7 @@
 #include "../../map/base_options.h"
 #include "../../map/map_loader.h"
 #include "../../units/spawn_type.h"
+#include "../../util/compass.h"
 #include "minimap_generator.h"
 #include "minimap_utils.h"
 
@@ -39,32 +40,24 @@ constexpr float INNER_OFFSET_RATIO = 0.3F;
 constexpr float FREE_BASE_SIZE = 15.0F;
 constexpr float CENTRE_BAND = 0.36F;
 
-auto compass_label(float east_offset, float north_offset) -> QString {
-  if (std::hypot(east_offset, north_offset) < CENTRE_BAND) {
-    return QCoreApplication::translate("MapBases", "Centre");
-  }
-
-  constexpr float k_pi = 3.14159265358979323846F;
-  const float angle = std::atan2(north_offset, east_offset) * 180.0F / k_pi;
-  const int octant = static_cast<int>(std::lround((angle + 360.0F) / 45.0F)) % 8;
-  switch (octant) {
-  case 0:
-    return QCoreApplication::translate("MapBases", "East");
-  case 1:
-    return QCoreApplication::translate("MapBases", "North-East");
-  case 2:
-    return QCoreApplication::translate("MapBases", "North");
-  case 3:
-    return QCoreApplication::translate("MapBases", "North-West");
-  case 4:
-    return QCoreApplication::translate("MapBases", "West");
-  case 5:
-    return QCoreApplication::translate("MapBases", "South-West");
-  case 6:
-    return QCoreApplication::translate("MapBases", "South");
-  default:
-    return QCoreApplication::translate("MapBases", "South-East");
-  }
+// Where a base lies as seen from the middle of the map.
+auto bearing_name(const QVector3D& place, const MapDefinition& map) -> QString {
+  static constexpr Game::Util::CompassNames k_names{
+      QT_TRANSLATE_NOOP("MapBases", "East"),
+      QT_TRANSLATE_NOOP("MapBases", "North-East"),
+      QT_TRANSLATE_NOOP("MapBases", "North"),
+      QT_TRANSLATE_NOOP("MapBases", "North-West"),
+      QT_TRANSLATE_NOOP("MapBases", "West"),
+      QT_TRANSLATE_NOOP("MapBases", "South-West"),
+      QT_TRANSLATE_NOOP("MapBases", "South"),
+      QT_TRANSLATE_NOOP("MapBases", "South-East")};
+  const float half_map = 0.5F * map.grid.tile_size *
+                         static_cast<float>(std::min(map.grid.width, map.grid.height));
+  const bool central = std::hypot(place.x(), place.z()) < CENTRE_BAND * half_map;
+  return QCoreApplication::translate(
+      "MapBases",
+      central ? QT_TRANSLATE_NOOP("MapBases", "Centre")
+              : Game::Util::compass_name(k_names, place.x(), place.z()));
 }
 
 auto place_name_from_key(const QString& key) -> QString {
@@ -375,8 +368,7 @@ auto MapPreviewGenerator::base_markers(const QString& map_path) -> QVariantList 
 
     QString name = place_name_from_key(option.key);
     if (name.isEmpty()) {
-
-      name = compass_label((nx - 0.5F) * 2.0F, -(ny - 0.5F) * 2.0F);
+      name = bearing_name(option.position, map_def);
     }
     const int uses = ++name_uses[name];
     if (uses > 1) {

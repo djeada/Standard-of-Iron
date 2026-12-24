@@ -19,6 +19,7 @@
 #include "render/entity/plaza_authoring.h"
 #include "render/entity/registry.h"
 #include "render/entity/settlement_birds.h"
+#include "render/entity/stable_authoring.h"
 #include "render/frame/entity_appearance.h"
 #include "render/frame/submitter.h"
 
@@ -33,6 +34,19 @@ const std::array<AmbientPerson, 1> k_shopkeeper{
                   .route = k_shop_counter,
                   .facing = QVector3D(MarketLot::k_keeper_x, 0.0F, 3.0F),
                   .serves = true}};
+
+// The groom takes hay from the heap to each of the stalls, behind the horses.
+namespace StableLot = Game::Visuals::Town::StableLot;
+constexpr float k_behind_the_horses = -0.24F;
+const std::array<QVector3D, 4> k_grooms_round{
+    QVector3D(StableLot::k_hay.x + 0.27F, StableLot::k_yard, k_behind_the_horses),
+    QVector3D(-0.45F, StableLot::k_yard, k_behind_the_horses),
+    QVector3D(0.30F, StableLot::k_yard, k_behind_the_horses),
+    QVector3D(1.05F, StableLot::k_yard, k_behind_the_horses)};
+const std::array<AmbientPerson, 1> k_groom{
+    AmbientPerson{.role = AmbientRole::Porter,
+                  .route = k_grooms_round,
+                  .facing = QVector3D(0.0F, 0.0F, -3.0F)}};
 
 } // namespace
 
@@ -156,6 +170,17 @@ void register_market_lot_renderers(EntityRendererRegistry& registry) {
                           .archetype_prefix = plaza.fountain_prefix,
                           .palette = nation.palette,
                           .selection = BuildingSelectionStyle{2.6F, 2.6F}});
+    register_lot_building_renderer(
+        registry,
+        LotBuildingConfig{
+            .nation_slug = nation.slug,
+            .building_type = "marketplace",
+            .style = "stable",
+            .archetype_prefix =
+                (roman ? roman_stable_look() : carthage_stable_look()).name_prefix,
+            .palette = nation.palette,
+            .people = k_groom,
+            .selection = BuildingSelectionStyle{3.1F, 3.1F}});
   }
 }
 

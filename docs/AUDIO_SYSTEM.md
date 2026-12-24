@@ -74,7 +74,9 @@ A cue marked spatial is heard relative to a listener, and the listener is the
 hangs tens of metres up, and measuring from the lens put everything on screen
 30–70% of the way into the fade. Volume falls off with distance from that point
 and pan follows the sound's offset along the camera's right-hand side. When you
-are fighting as the commander, the listener moves to his position.
+are fighting as the commander, the listener moves to his position. An animal
+he rides is heard hoof by hoof: `MountStride` beats out its walk, canter or
+gallop at the pace it is drawn with, and grass sounds softer than a street.
 
 ## The mix
 

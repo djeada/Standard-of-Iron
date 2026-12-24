@@ -1,6 +1,7 @@
 #include <optional>
 #include <vector>
 
+#include "../commander/commander_handoff.h"
 #include "../core/component_economy.h"
 #include "../core/component_gameplay.h"
 #include "../formation/army_formation_planner.h"
@@ -8,13 +9,18 @@
 #include "../formation/army_formation_service.h"
 #include "../session/session_context.h"
 #include "../systems/combat_rules.h"
+#include "../systems/combat_system/combat_utils.h"
+#include "../systems/combat_system/structure_combat.h"
+#include "../systems/combat_system/target_rules.h"
 #include "../systems/movement/command_service.h"
 #include "../systems/movement/order_service.h"
 #include "../systems/movement/queued_move_system.h"
 #include "../systems/navigation/gate_service.h"
-#include "../systems/navigation/led_ground.h"
+#include "../systems/navigation/nav_grid.h"
+#include "../systems/navigation/pathfinding.h"
 #include "../systems/raft_system.h"
 #include "../systems/rockfall_system.h"
+#include "../systems/siege_tower_system.h"
 #include "../systems/squad_service.h"
 #include "../systems/troop_count_registry.h"
 #include "../systems/troop_profile_service.h"
@@ -48,7 +54,99 @@ auto owned_subjects(World& world,
   return owned;
 }
 
+auto ground_of(World& world, EntityID id) -> QVector3D {
+  const auto& at = world.try_get<Engine::Core::TransformComponent>(id)->position;
+  return {at.x, 0.0F, at.z};
+}
+
+// Where a company has to stand to strike this one hand to hand.
+auto striking_place(World& world, EntityID company, EntityID target) -> QVector3D {
+  const auto& prey = *world.get_entity(target);
+  return Game::Systems::Combat::is_building(&prey)
+             ? Game::Systems::Combat::structure_navigation_melee_approach(
+                   *world.get_entity(company), prey)
+                   .destination
+             : ground_of(world, target);
+}
+
+// Shots fly over a wall. Whoever fights hand to hand needs an open way.
+auto can_get_at(World& world, EntityID company, EntityID target) -> bool {
+  using Game::Systems::NavGrid;
+  auto* pathfinder = NavGrid::get_pathfinder();
+  if (pathfinder == nullptr || world.get_entity(target) == nullptr ||
+      !Game::Systems::Combat::fights_hand_to_hand(world.get_entity(company))) {
+    return true;
+  }
+  const auto from = ground_of(world, company);
+  const auto to = striking_place(world, company, target);
+  return pathfinder->can_walk_to(NavGrid::world_to_grid(from.x(), from.z()),
+                                 NavGrid::world_to_grid(to.x(), to.z()));
+}
+
+// They break the gate that bars the way and then go for the place where the target
+// stood. Where no gate leads in they get as near as they can.
+void storm(World& world,
+           const std::vector<EntityID>& companies,
+           const AttackTarget& attack) {
+  const auto place = striking_place(world, companies.front(), attack.target);
+  const auto gate = Game::Systems::GateService::gate_between(
+      ground_of(world, companies.front()),
+      place,
+      world.try_get<Engine::Core::UnitComponent>(attack.target)->owner_id);
+  if (gate == Engine::Core::NULL_ENTITY) {
+    Game::Systems::CommandService::attack_target(
+        world, companies, attack.target, attack.should_chase);
+    return;
+  }
+  Game::Systems::CommandService::attack_target(
+      world, companies, gate, attack.should_chase);
+  for (const auto id : companies) {
+    Game::Systems::QueuedMoveSystem::enqueue(world,
+                                             id,
+                                             {.x = place.x(),
+                                              .y = place.y(),
+                                              .z = place.z(),
+                                              .attack_move = true,
+                                              .shared = companies.size() > 1});
+  }
+}
+
+auto is_siege_tower(World& world, EntityID id) -> bool {
+  const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+  return unit != nullptr && unit->spawn_type == Game::Units::SpawnType::SiegeTower;
+}
+
+void sally_forth(World& world, EntityID id) {
+  if (auto* controlled = world.try_get<Engine::Core::AIControlledComponent>(id)) {
+    controlled->sallying = true;
+    controlled->leash_half_x = 0.0F;
+    controlled->leash_half_z = 0.0F;
+  }
+}
+
 } // namespace
+
+void apply_attack(World& world, const AttackTarget& attack) {
+  Game::Formation::ArmyFormationService::release(world, attack.units);
+  std::vector<EntityID> attackers;
+  std::vector<EntityID> kept_out;
+  for (const auto id : attack.units) {
+    if (attack.sally) {
+      sally_forth(world, id);
+    }
+    if (!is_siege_tower(world, id)) {
+      (can_get_at(world, id, attack.target) ? attackers : kept_out).push_back(id);
+    } else if (const auto spot =
+                   Game::Systems::siege_tower_dock_approach(world, id, attack.target)) {
+      Game::Systems::CommandService::move_unit(world, id, *spot);
+    }
+  }
+  Game::Systems::CommandService::attack_target(
+      world, attackers, attack.target, attack.should_chase);
+  if (!kept_out.empty()) {
+    storm(world, kept_out, attack);
+  }
+}
 
 void apply_move(World& world, const Move& move) {
   std::vector<Game::Systems::CommandService::MoveIntent> intents;
@@ -316,12 +414,9 @@ void apply_commander_ability(World& world, const UseCommanderAbility& order) {
     return;
   case CommanderAbility::FlagRally: {
     // A flag order gives the body to the ground motor until it plants.
-    auto const* walker =
-        world.try_get<Engine::Core::WallWalkerComponent>(order.commander);
-    bool const raised =
-        commander->jump_active || (walker && walker->aloft()) ||
-        commander->jump_height_offset > Game::Systems::LedGround::k_step_height;
-    if (commander->flag_rally_in_progress || (commander->fpv_controlled && raised)) {
+    if (commander->flag_rally_in_progress ||
+        (commander->fpv_controlled &&
+         !Game::Commander::stands_on_the_ground(world, order.commander))) {
       return;
     }
     const std::vector<EntityID> subject{order.commander};

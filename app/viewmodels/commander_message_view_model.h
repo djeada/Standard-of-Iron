@@ -27,10 +27,11 @@ public:
   explicit CommanderMessageViewModel(QObject* parent = nullptr);
 
   void set_message(const QVariantMap& message);
-  void clear();
+  // He is done. What he said stays readable: the panel shows it until it has faded out.
+  void end_message();
   void set_outcome_line_pending(bool pending);
 
-  [[nodiscard]] auto active() const -> bool;
+  [[nodiscard]] auto active() const -> bool { return m_active; }
   [[nodiscard]] auto message_id() const -> QString;
   [[nodiscard]] auto speaker_name() const -> QString;
   [[nodiscard]] auto speaker_role() const -> QString;
@@ -54,6 +55,7 @@ signals:
 
 private:
   QVariantMap m_message;
+  bool m_active = false;
   bool m_outcome_line_pending = false;
 };
 

@@ -4078,6 +4078,222 @@
       }
     },
     {
+      "id": "sfx.movement.hoof_earth_01",
+      "path": "sfx/movement/hoof_earth_01.ogg",
+      "category": "sfx",
+      "volume": 0.8,
+      "priority": 2,
+      "cooldown_ms": 40,
+      "max_instances": 4,
+      "load_policy": "mission",
+      "tags": {
+        "surface": "grass",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from Wikimedia Commons, 'Six Horses Galloping By', Freesound Community via Pixabay",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.movement.hoof_earth_02",
+      "path": "sfx/movement/hoof_earth_02.ogg",
+      "category": "sfx",
+      "volume": 0.8,
+      "priority": 2,
+      "cooldown_ms": 40,
+      "max_instances": 4,
+      "load_policy": "mission",
+      "tags": {
+        "surface": "grass",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from Wikimedia Commons, 'Six Horses Galloping By', Freesound Community via Pixabay",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.movement.hoof_earth_03",
+      "path": "sfx/movement/hoof_earth_03.ogg",
+      "category": "sfx",
+      "volume": 0.8,
+      "priority": 2,
+      "cooldown_ms": 40,
+      "max_instances": 4,
+      "load_policy": "mission",
+      "tags": {
+        "surface": "grass",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from Wikimedia Commons, 'Six Horses Galloping By', Freesound Community via Pixabay",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.movement.hoof_earth_04",
+      "path": "sfx/movement/hoof_earth_04.ogg",
+      "category": "sfx",
+      "volume": 0.8,
+      "priority": 2,
+      "cooldown_ms": 40,
+      "max_instances": 4,
+      "load_policy": "mission",
+      "tags": {
+        "surface": "grass",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from Wikimedia Commons, 'Six Horses Galloping By', Freesound Community via Pixabay",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.movement.hoof_earth_05",
+      "path": "sfx/movement/hoof_earth_05.ogg",
+      "category": "sfx",
+      "volume": 0.8,
+      "priority": 2,
+      "cooldown_ms": 40,
+      "max_instances": 4,
+      "load_policy": "mission",
+      "tags": {
+        "surface": "grass",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from Wikimedia Commons, 'Six Horses Galloping By', Freesound Community via Pixabay",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.movement.hoof_stone_01",
+      "path": "sfx/movement/hoof_stone_01.ogg",
+      "category": "sfx",
+      "volume": 0.7,
+      "priority": 2,
+      "cooldown_ms": 40,
+      "max_instances": 4,
+      "load_policy": "mission",
+      "tags": {
+        "surface": "stone",
+        "source": "generated"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from ElevenLabs render `HoresForest_Path_Walk`",
+        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+      }
+    },
+    {
+      "id": "sfx.movement.hoof_stone_02",
+      "path": "sfx/movement/hoof_stone_02.ogg",
+      "category": "sfx",
+      "volume": 0.7,
+      "priority": 2,
+      "cooldown_ms": 40,
+      "max_instances": 4,
+      "load_policy": "mission",
+      "tags": {
+        "surface": "stone",
+        "source": "generated"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from ElevenLabs render `HoresForest_Path_Walk`",
+        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+      }
+    },
+    {
+      "id": "sfx.movement.hoof_stone_03",
+      "path": "sfx/movement/hoof_stone_03.ogg",
+      "category": "sfx",
+      "volume": 0.7,
+      "priority": 2,
+      "cooldown_ms": 40,
+      "max_instances": 4,
+      "load_policy": "mission",
+      "tags": {
+        "surface": "stone",
+        "source": "generated"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from ElevenLabs render `HoresForest_Path_Walk`",
+        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+      }
+    },
+    {
+      "id": "sfx.movement.hoof_stone_04",
+      "path": "sfx/movement/hoof_stone_04.ogg",
+      "category": "sfx",
+      "volume": 0.7,
+      "priority": 2,
+      "cooldown_ms": 40,
+      "max_instances": 4,
+      "load_policy": "mission",
+      "tags": {
+        "surface": "stone",
+        "source": "generated"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from ElevenLabs render `HoresForest_Path_Walk`",
+        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+      }
+    },
+    {
+      "id": "sfx.movement.hoof_stone_05",
+      "path": "sfx/movement/hoof_stone_05.ogg",
+      "category": "sfx",
+      "volume": 0.7,
+      "priority": 2,
+      "cooldown_ms": 40,
+      "max_instances": 4,
+      "load_policy": "mission",
+      "tags": {
+        "surface": "stone",
+        "source": "generated"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from ElevenLabs render `HoresForest_Path_Walk`",
+        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+      }
+    },
+    {
+      "id": "sfx.movement.elephant_step_01",
+      "path": "sfx/movement/elephant_step_01.ogg",
+      "category": "sfx",
+      "volume": 0.8,
+      "priority": 2,
+      "cooldown_ms": 120,
+      "max_instances": 3,
+      "load_policy": "mission",
+      "tags": {
+        "surface": "grass",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC FIGHT, 'CU_Bodyfall, On Grass'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.movement.elephant_step_02",
+      "path": "sfx/movement/elephant_step_02.ogg",
+      "category": "sfx",
+      "volume": 0.8,
+      "priority": 2,
+      "cooldown_ms": 120,
+      "max_instances": 3,
+      "load_policy": "mission",
+      "tags": {
+        "surface": "grass",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC FIGHT, 'CU_Bodyfall, On Grass'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
       "id": "sfx.build.building_burning",
       "path": "sfx/build/building_burning.ogg",
       "category": "sfx",

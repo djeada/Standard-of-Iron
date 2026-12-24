@@ -150,8 +150,7 @@ auto complete_food_harvest(Engine::Core::World* world,
 void chase_sheep(Engine::Core::World& world,
                  Engine::Core::Entity& worker,
                  Engine::Core::BuilderProductionComponent& builder,
-                 const Engine::Core::TransformComponent& transform,
-                 Engine::Core::MovementComponent* movement) {
+                 const Engine::Core::TransformComponent& transform) {
   auto const sheep_position = food_target_position(&world, &builder);
   if (!sheep_position.has_value()) {
     return;
@@ -188,9 +187,6 @@ void chase_sheep(Engine::Core::World& world,
     builder.has_construction_site = true;
   }
   builder.bypass_movement_active = false;
-  if (movement != nullptr) {
-    movement->set_rest_position(work_position.x(), work_position.z());
-  }
 }
 
 } // namespace
@@ -198,8 +194,7 @@ void chase_sheep(Engine::Core::World& world,
 auto refresh_food_task(Engine::Core::World& world,
                        Engine::Core::Entity& worker,
                        Engine::Core::BuilderProductionComponent& builder,
-                       const Engine::Core::TransformComponent* transform,
-                       Engine::Core::MovementComponent* movement) -> bool {
+                       const Engine::Core::TransformComponent* transform) -> bool {
   if (!is_food_builder_product(builder.product_type) ||
       builder.structure_task_entity_id == 0 ||
       !(builder.has_construction_site || builder.in_progress)) {
@@ -211,7 +206,7 @@ auto refresh_food_task(Engine::Core::World& world,
   }
   if (builder.product_type == k_builder_product_slaughter_sheep &&
       transform != nullptr) {
-    chase_sheep(world, worker, builder, *transform, movement);
+    chase_sheep(world, worker, builder, *transform);
   }
   return true;
 }

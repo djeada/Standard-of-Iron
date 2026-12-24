@@ -61,8 +61,7 @@ void RouteRegressionDetector::observe(const SampleFrame& frame,
   auto const& sample = frame.sample;
   auto const& thresholds = env.thresholds;
 
-  if (frame.previous != nullptr &&
-      sample.route_revision != frame.previous->route_revision) {
+  if (frame.previous != nullptr && sample.road_length != frame.previous->road_length) {
     m_has_min_remaining = false;
     m_regression_seconds = 0.0F;
     FindingSink::close(m_run);
@@ -226,7 +225,8 @@ void RouteChurnDetector::observe(const SampleFrame& frame, const DetectorEnv& en
     }
   }
 
-  if (frame.previous != nullptr && sample.route_id == frame.previous->route_id &&
+  if (frame.previous != nullptr &&
+      sample.command_sequence == frame.previous->command_sequence &&
       sample.waypoint_index < frame.previous->waypoint_index) {
     ++m_waypoint_regressions;
     if (static_cast<int>(m_waypoint_regressions) >
@@ -234,10 +234,9 @@ void RouteChurnDetector::observe(const SampleFrame& frame, const DetectorEnv& en
       env.report(MovementFindingKind::WaypointRegression,
                  sample,
                  static_cast<float>(m_waypoint_regressions),
-                 text("waypoint index fell %u -> %u on route %llu",
+                 text("waypoint index fell %u -> %u within one order",
                       frame.previous->waypoint_index,
-                      sample.waypoint_index,
-                      static_cast<unsigned long long>(sample.route_id)));
+                      sample.waypoint_index));
     }
   }
 }

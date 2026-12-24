@@ -690,9 +690,9 @@ TEST_F(CommanderMarketTest, TheShopThatServesHimComesBeforeTheNearerBackOfAnothe
   EXPECT_TRUE(market->in_reach);
 }
 
-TEST_F(CommanderMarketTest, AFountainAndAWarehouseSellNothing) {
+TEST_F(CommanderMarketTest, AFountainAWarehouseAndAStableSellNothing) {
   ASSERT_TRUE(Market::nearest(world, hero->get_id()));
-  for (const char* lot : {"fountain", "dock"}) {
+  for (const char* lot : {"fountain", "dock", "stable"}) {
     stall->get_component<Engine::Core::BuildingComponent>()->visual_style = lot;
     EXPECT_FALSE(Market::nearest(world, hero->get_id()))
         << "the commander was offered a trade at a " << lot;

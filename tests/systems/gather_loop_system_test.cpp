@@ -22,6 +22,7 @@ namespace {
 class GatherLoopSystemTest : public ::testing::Test {
 protected:
   void SetUp() override { lay_out_trees(3); }
+  void TearDown() override { Game::Map::TerrainService::instance().clear(); }
 
   static void lay_out_trees(int tree_count) {
     Game::Map::MapDefinition map_def;
@@ -334,7 +335,12 @@ void think_once(Engine::Core::World& world) {
   system.update(&world, Game::Systems::GatherLoopSystem::k_think_interval + 0.1F);
 }
 
-TEST(GatherReachabilityTest, AutoGatherPassesOverAStoneItCannotWalkTo) {
+class GatherReachabilityTest : public ::testing::Test {
+protected:
+  void TearDown() override { Game::Map::TerrainService::instance().clear(); }
+};
+
+TEST_F(GatherReachabilityTest, AutoGatherPassesOverAStoneItCannotWalkTo) {
   auto const field = lay_out_walled_off_stone();
   ASSERT_NE(Game::Systems::NavGrid::get_pathfinder(), nullptr);
 
@@ -354,7 +360,7 @@ TEST(GatherReachabilityTest, AutoGatherPassesOverAStoneItCannotWalkTo) {
       << "the unreachable stone must be remembered so later searches look past it";
 }
 
-TEST(GatherReachabilityTest, AGatherOrderMovesOnFromAnUnreachableStone) {
+TEST_F(GatherReachabilityTest, AGatherOrderMovesOnFromAnUnreachableStone) {
   auto const field = lay_out_walled_off_stone();
   ASSERT_NE(Game::Systems::NavGrid::get_pathfinder(), nullptr);
 
@@ -375,7 +381,7 @@ TEST(GatherReachabilityTest, AGatherOrderMovesOnFromAnUnreachableStone) {
   EXPECT_EQ(builder->task_target_id, field.open_id);
 }
 
-TEST(GatherReachabilityTest, ASkippedNodeComesBackWhenItsTimeRunsOut) {
+TEST_F(GatherReachabilityTest, ASkippedNodeComesBackWhenItsTimeRunsOut) {
   auto const field = lay_out_walled_off_stone();
 
   Engine::Core::World world;
@@ -403,7 +409,7 @@ TEST(GatherReachabilityTest, ASkippedNodeComesBackWhenItsTimeRunsOut) {
   EXPECT_EQ(builder->task_target_id, field.open_id);
 }
 
-TEST(GatherReachabilityTest, AWalkTheRouteGaveUpOnDropsTheNodeAndSkipsIt) {
+TEST_F(GatherReachabilityTest, AWalkTheRouteGaveUpOnDropsTheNodeAndSkipsIt) {
   auto const field = lay_out_walled_off_stone();
   auto& terrain = Game::Map::TerrainService::instance();
 
@@ -423,9 +429,9 @@ TEST(GatherReachabilityTest, AWalkTheRouteGaveUpOnDropsTheNodeAndSkipsIt) {
 
   auto* facts = worker->add_component<Engine::Core::MovementFactsComponent>();
   facts->progress.state = Engine::Core::MovementOrderState::Unreachable;
-  facts->progress.stall.objective_abandoned = true;
-  facts->progress.stall.abandoned_x = field.open.x() + 0.5F;
-  facts->progress.stall.abandoned_z = field.open.z() - 1.0F;
+  facts->progress.stall.rung = Engine::Core::MovementRecoveryRung::Abandoned;
+  facts->progress.stall.objective_x = field.open.x() + 0.5F;
+  facts->progress.stall.objective_z = field.open.z() - 1.0F;
 
   Game::Systems::ProductionTasks::advance_site_approach(
       world,
@@ -444,7 +450,7 @@ TEST(GatherReachabilityTest, AWalkTheRouteGaveUpOnDropsTheNodeAndSkipsIt) {
   EXPECT_TRUE(builder->skips_gather_node(field.open_id));
 }
 
-TEST(GatherReachabilityTest, TheSkipListStaysSmall) {
+TEST_F(GatherReachabilityTest, TheSkipListStaysSmall) {
   Engine::Core::BuilderProductionComponent builder;
   for (std::uint64_t id = 1; id <= 100; ++id) {
     builder.skip_gather_node(id, static_cast<float>(id));

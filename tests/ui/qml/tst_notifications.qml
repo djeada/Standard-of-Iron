@@ -118,6 +118,32 @@ TestCase {
         host.destroy();
     }
 
+    function test_a_newcomer_leaves_the_rows_of_older_notices_alone() {
+        Notifications.info("The graves open");
+        var host = hostComponent.createObject(testCase);
+        var row = findChild(host, "notificationRow");
+        Notifications.critical("Commander lost");
+        Notifications.info("Wave incoming");
+        compare(host.entries[1].message, "The graves open");
+        compare(row.index, 1, "the older notice moves down");
+        compare(row.message, "The graves open");
+        verify(row.dwelling, "and its clock keeps running");
+        host.destroy();
+    }
+
+    function test_a_repeat_updates_the_row_in_place() {
+        Notifications.info("Barracks under attack", {
+                "channel": "under-attack"
+            });
+        var host = hostComponent.createObject(testCase);
+        var row = findChild(host, "notificationRow");
+        Notifications.info("Barracks under attack", {
+                "channel": "under-attack"
+            });
+        compare(row.count, 2);
+        host.destroy();
+    }
+
     Component {
         id: hostComponent
 

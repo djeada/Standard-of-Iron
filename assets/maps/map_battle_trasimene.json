@@ -20,12 +20,12 @@
     "tree_mix": {"palm": 0.0, "olive": 1.3, "cypress": 1.2}
   },
   "bridges": [
-    {"end": [208.6, 173.14000000000001], "height": 0.55, "start": [201.76, 174.64000000000001], "width": 8},
-    {"end": [469.23, 150.53], "height": 0.55, "start": [462.26, 149.88], "width": 8},
-    {"end": [202.79, 405.29], "height": 0.55, "start": [196.23000000000002, 402.85], "width": 8},
-    {"end": [492.28000000000003, 277], "height": 0.55, "start": [498.8, 274.45], "width": 8},
-    {"end": [180.75, 500.72], "height": 0.55, "start": [173.93, 502.27000000000004], "width": 8},
-    {"end": [522.51, 477.16], "height": 0.55, "start": [529.4, 478.36], "width": 8}
+    {"end": [210.68, 172.79], "height": 0.55, "start": [200.19, 174.89], "width": 8},
+    {"end": [471.49, 150.74], "height": 0.55, "start": [460.59, 149.72], "width": 8},
+    {"end": [205.48, 405.15], "height": 0.55, "start": [194.7, 401.29], "width": 8},
+    {"end": [490.42, 278.03], "height": 0.55, "start": [501.04, 275.39], "width": 8},
+    {"end": [182.85, 500.35], "height": 0.55, "start": [172.13, 502.57], "width": 8},
+    {"end": [520.95, 477.12], "height": 0.55, "start": [531.56, 478.48], "width": 8}
   ],
   "camera": {
     "center": [294, 0, 174],
@@ -79,8 +79,7 @@
     {
       "facing": "west",
       "guards": [
-        {"count": 4, "type": "spearman"},
-        {"count": 2, "type": "archer"}
+        {"count": 2, "type": "spearman"}
       ],
       "id": "trasimene_shore_sanctuary",
       "kind": "sanctuary",
@@ -94,7 +93,7 @@
     {
       "facing": "north",
       "guards": [
-        {"count": 3, "type": "spearman"}
+        {"count": 2, "type": "spearman"}
       ],
       "id": "trasimene_basin_watch",
       "kind": "watch",
@@ -241,21 +240,19 @@
   ],
   "roads": [
     {
-      "end": [600, 138],
-      "start": [72, 186],
+      "end": [600.0, 138.0],
+      "start": [72.0, 186.0],
       "style": "default",
       "waypoints": [
-        [72, 186],
+        [72.0, 186.0],
         [89.7, 184.56],
         [107.4, 183.12],
         [125.10000000000001, 181.69],
         [142.8, 180.25],
         [160.5, 178.81],
         [178.20000000000002, 177.37],
-        [195.9, 175.93],
-        [201.76, 174.64000000000001],
-        [208.6, 173.14000000000001],
-        [214.46, 171.85],
+        [200.19, 174.89],
+        [210.68, 172.79],
         [231.73000000000002, 170.24],
         [249.04, 172.16],
         [266.21, 172.77],
@@ -269,34 +266,33 @@
         [404.47, 154.14000000000001],
         [422.1, 156.43],
         [439.19, 152.9],
-        [456.29, 149.32],
-        [462.26, 149.88],
-        [469.23, 150.53],
-        [475.2, 151.09],
+        [460.59, 149.72],
+        [471.49, 150.74],
         [492.87, 147.73],
         [510.47, 143.59],
         [528.29, 141.64],
         [546.35, 141.98],
         [564.34, 141.74],
-        [582.17, 139.87],
-        [600, 138]
+        [572.0, 142.0],
+        [584.0, 141.0],
+        [600.0, 138.0]
       ],
       "width": 5.5
     },
-    {"end": [2, 220], "start": [72, 186], "style": "default", "waypoints": [[72, 186], [58, 192.8], [44, 199.6], [30, 206.4], [16, 213.20000000000002], [2, 220]], "width": 3.6},
-    {"end": [648, 120], "start": [600, 138], "style": "default", "waypoints": [[600, 138], [616, 132], [632, 126], [648, 120]], "width": 3.6},
+    {"end": [2.0, 220.0], "start": [72.0, 186.0], "style": "default", "waypoints": [[72.0, 186.0], [58.0, 192.8], [44.0, 199.6], [30.0, 206.4], [16.0, 213.20000000000002], [2.0, 220.0]], "width": 3.6},
+    {"end": [648.0, 120.0], "start": [600.0, 138.0], "style": "default", "waypoints": [[600.0, 138.0], [617.0, 134.6], [628.0, 134.0], [634.0, 131.0], [648.0, 120.0]], "width": 3.6},
     {
       "end": [285.85, 550.69],
-      "start": [300, 168],
+      "start": [300.0, 168.0],
       "style": "default",
       "waypoints": [
-        [300, 168],
+        [300.0, 168.0],
         [290.6, 180.2],
         [281.2, 192.4],
         [271.8, 204.6],
         [262.4, 216.8],
-        [253, 229],
-        [253.44, 241],
+        [253.0, 229.0],
+        [253.44, 241.0],
         [255.18, 252.87],
         [256.88, 258.72],
         [262.96, 275.53],
@@ -322,10 +318,10 @@
     },
     {
       "end": [283.85, 550.88],
-      "start": [2, 420],
+      "start": [2.0, 420.0],
       "style": "default",
       "waypoints": [
-        [2, 420],
+        [2.0, 420.0],
         [16.36, 429.07],
         [29.93, 439.71],
         [43.43, 450.47],
@@ -335,30 +331,28 @@
         [105.58, 477.37],
         [122.16, 482.03],
         [137.88, 488.4],
-        [152.98, 496],
-        [168.08, 503.6],
-        [173.93, 502.27],
-        [180.75, 500.72],
-        [186.6, 499.39],
-        [184.76, 499.81],
+        [152.98, 496.0],
+        [172.13, 502.57],
+        [182.85, 500.35],
         [199.22, 507.27],
         [213.69, 514.72],
         [228.15, 522.18],
         [242.61, 529.63],
-        [257.07, 537.09],
-        [271.54, 544.54],
+        [253.0, 537.6],
+        [262.0, 542.0],
+        [271.54, 545.6],
         [283.74, 550.83],
         [283.85, 550.88]
       ],
       "width": 3.6
     },
-    {"end": [299.62, 163.92000000000002], "start": [300, 168], "style": "default", "waypoints": [[300, 168], [299.62, 163.92000000000002]], "width": 3.2},
+    {"end": [299.62, 163.92000000000002], "start": [300.0, 168.0], "style": "default", "waypoints": [[300.0, 168.0], [299.62, 163.92000000000002]], "width": 3.2},
     {
-      "end": [192.0, 402.0],
-      "start": [2, 420],
+      "end": [194.7, 401.29],
+      "start": [2.0, 420.0],
       "style": "default",
       "waypoints": [
-        [2, 420],
+        [2.0, 420.0],
         [18.12, 416.48],
         [34.2, 415.36],
         [50.22, 419.05],
@@ -369,10 +363,10 @@
         [130.53, 421.75],
         [146.6, 421.97],
         [151.17000000000002, 420.99],
-        [164, 415],
+        [164.0, 415.0],
         [176.83, 409.01],
         [181.04, 406.73],
-        [192.0, 402.0]
+        [194.7, 401.29]
       ],
       "width": 3.2
     },
@@ -395,73 +389,69 @@
       ],
       "width": 3.2
     },
-    {"end": [475.2, 151.1], "start": [515, 214], "style": "default", "waypoints": [[515, 214], [472.40000000000003, 178.37], [473.8, 164.73], [475.2, 151.1]], "width": 3.2},
-    {"end": [184.76, 499.81], "start": [182, 473], "style": "default", "waypoints": [[182, 473], [184, 486], [186, 499], [184.76, 499.81]], "width": 3.2},
-    {"end": [137.88, 488.40000000000003], "start": [168, 467], "style": "default", "waypoints": [[168, 467], [157.96, 474.13], [147.92000000000002, 481.27], [137.88, 488.40000000000003]], "width": 3.2},
+    {"end": [471.49, 150.74], "start": [515.0, 214.0], "style": "default", "waypoints": [[515.0, 214.0], [472.40000000000003, 178.37], [473.8, 164.73], [476.47, 151.21], [471.49, 150.74]], "width": 3.2},
+    {"end": [182.85, 500.35], "start": [182.0, 473.0], "style": "default", "waypoints": [[182.0, 473.0], [184.0, 486.0], [187.75, 499.34], [182.85, 500.35]], "width": 3.2},
+    {"end": [137.88, 488.40000000000003], "start": [168.0, 467.0], "style": "default", "waypoints": [[168.0, 467.0], [157.96, 474.13], [147.92000000000002, 481.27], [137.88, 488.40000000000003]], "width": 3.2},
     {"end": [567.51, 468.13], "start": [524.9, 440.79], "style": "default", "waypoints": [[524.9, 440.79], [537.06, 453.1], [552.19, 460.77], [567.51, 468.13]], "width": 3.2},
+    {"end": [536.11, 477.4], "start": [524.9, 440.79], "style": "default", "waypoints": [[524.9, 440.79], [528.57, 444.54], [530.61, 447.95], [536.0, 465.0], [536.11, 477.4]], "width": 3.2},
+    {"end": [513.0, 354.0], "start": [526.03, 441.51], "style": "default", "width": 3, "waypoints": [[526.03, 441.51], [524.22, 423.89], [525.92, 405.75], [525.26, 387.95], [519.8, 370.88], [513.0, 354.0]]},
+    {"end": [521.0, 297.0], "start": [513.0, 353.0], "style": "default", "width": 3, "waypoints": [[513.0, 353.0], [516.82, 339.26], [521.62, 325.66], [522.04, 311.43], [521.0, 297.0]]},
+    {"end": [499.0, 254.0], "start": [521.0, 297.0], "style": "default", "width": 3, "waypoints": [[521.0, 297.0], [518.0, 283.0], [511.0, 272.0], [504.0, 263.0], [499.0, 254.0]]},
+    {"end": [515.0, 214.0], "start": [499.0, 254.0], "style": "default", "width": 3, "waypoints": [[499.0, 254.0], [498.0, 244.0], [501.0, 234.0], [508.0, 222.0], [515.0, 214.0]]},
     {
-      "end": [500.12, 481.55],
-      "start": [524.9, 440.79],
+      "end": [391.0, 347.0],
+      "start": [470.0, 295.0],
       "style": "default",
+      "width": 3,
       "waypoints": [
-        [524.9, 440.79],
-        [528.57, 444.54],
-        [530.61, 447.95],
-        [536, 465],
-        [535.3100000000001, 479.39],
-        [529.4, 478.36],
-        [522.51, 477.16],
-        [516.6, 476.13],
-        [500.12, 481.55]
-      ],
-      "width": 3.2
+        [470.0, 295.0],
+        [456.8333333333333, 303.6666666666667],
+        [442.6, 310.72],
+        [427.35, 316.22],
+        [413.85, 324.37],
+        [402.51, 335.82],
+        [391.0, 347.0]
+      ]
     },
-    {"end": [513, 354], "start": [526.03, 441.51], "style": "default", "width": 3, "waypoints": [[526.03, 441.51], [524.22, 423.89], [525.92, 405.75], [525.26, 387.95], [519.8, 370.88], [513, 354]]},
-    {"end": [521, 297], "start": [513, 353], "style": "default", "width": 3, "waypoints": [[513, 353], [516.82, 339.26], [521.62, 325.66], [522.04, 311.43], [521, 297]]},
-    {"end": [499, 254], "start": [521, 297], "style": "default", "width": 3, "waypoints": [[521, 297], [518, 283], [511, 272], [504, 263], [499, 254]]},
-    {"end": [515, 214], "start": [499, 254], "style": "default", "width": 3, "waypoints": [[499, 254], [498, 244], [501, 234], [508, 222], [515, 214]]},
-    {"end": [391.0, 347.0], "start": [470, 295], "style": "default", "width": 3, "waypoints": [[470, 295], [456.8333333333333, 303.6666666666667], [442.6, 310.72], [427.35, 316.22], [413.85, 324.37], [402.51, 335.82], [391.0, 347.0]]},
-    {"end": [348, 375], "start": [391, 347], "style": "default", "width": 3, "waypoints": [[391, 347], [374.58, 353.13], [361.55, 364.47], [348, 375]]},
-    {"end": [301, 387], "start": [348, 375], "style": "default", "width": 3, "waypoints": [[348, 375], [336, 381], [324, 385], [311, 386], [301, 387]]},
-    {"end": [271, 414], "start": [301.0, 387.0], "style": "default", "width": 3},
+    {"end": [348.0, 375.0], "start": [391.0, 347.0], "style": "default", "width": 3, "waypoints": [[391.0, 347.0], [374.58, 353.13], [361.55, 364.47], [348.0, 375.0]]},
+    {"end": [301.0, 387.0], "start": [348.0, 375.0], "style": "default", "width": 3, "waypoints": [[348.0, 375.0], [336.0, 381.0], [324.0, 385.0], [311.0, 386.0], [301.0, 387.0]]},
+    {"end": [271.0, 414.0], "start": [301.0, 387.0], "style": "default", "width": 3},
     {"end": [207.05, 438.68], "start": [182.07, 473.45], "style": "default", "width": 3},
-    {"end": [212, 409], "start": [207, 439], "style": "default", "width": 3},
-    {"end": [205, 407], "start": [213, 410], "style": "default", "width": 3},
-    {"end": [192, 402], "start": [167, 465], "style": "default", "width": 3, "waypoints": [[167, 465], [172.9, 449.11], [175.39, 431.87], [181.78, 416.17], [192, 402]]},
+    {"end": [212.0, 409.0], "start": [207.0, 439.0], "style": "default", "width": 3},
+    {"end": [205.48, 405.15], "start": [213.0, 410.0], "style": "default", "width": 3},
+    {"end": [194.7, 401.29], "start": [167.0, 465.0], "style": "default", "width": 3, "waypoints": [[167.0, 465.0], [172.9, 449.11], [175.39, 431.87], [181.78, 416.17], [190, 399.61], [194.7, 401.29]]},
     {
-      "end": [290, 648],
+      "end": [290.0, 648.0],
       "start": [288.75, 558.64],
       "style": "default",
       "waypoints": [
         [288.75, 558.64],
         [288.79, 558.75],
         [292.5, 567.75],
-        [299, 583.5],
+        [299.0, 583.5],
         [305.5, 599.25],
-        [312, 615],
+        [312.0, 615.0],
         [311.28, 621.48],
         [309.33, 625.91],
         [299.67, 636.95],
-        [290, 648]
+        [290.0, 648.0]
       ],
       "width": 3.6
     },
     {
       "end": [288.49, 551.18],
-      "start": [648, 440],
+      "start": [648.0, 440.0],
       "style": "default",
       "waypoints": [
-        [648, 440],
+        [648.0, 440.0],
         [631.9, 445.63],
         [615.8, 451.25],
         [599.71, 456.88],
         [583.61, 462.51],
         [567.51, 468.13],
         [551.41, 473.76],
-        [535.31, 479.39],
-        [529.4, 478.36],
-        [522.51, 477.16],
-        [516.6, 476.13],
+        [531.56, 478.48],
+        [520.95, 477.12],
         [500.12, 481.55],
         [483.97, 487.93],
         [467.65, 493.83],
@@ -475,14 +465,15 @@
         [335.54, 536.14],
         [318.94, 541.16],
         [302.47, 546.58],
-        [288.49, 551.18],
         [288.49, 551.18]
       ],
       "width": 3.6
     },
     {"start": [283.85, 550.88], "end": [285.85, 550.69], "width": 2.6, "style": "default"},
     {"start": [285.85, 550.69], "end": [288.49, 551.18], "width": 2.6, "style": "default"},
-    {"start": [288.49, 551.18], "end": [288.75, 558.64], "width": 2.6, "style": "default"}
+    {"start": [288.49, 551.18], "end": [288.75, 558.64], "width": 2.6, "style": "default"},
+    {"start": [511.0, 272.0], "end": [501.04, 275.39], "style": "default", "width": 3},
+    {"start": [490.42, 278.03], "end": [468.27, 279.09], "style": "default", "width": 3, "waypoints": [[490.42, 278.03], [480.5, 279.8], [468.27, 279.09]]}
   ],
   "settlements": [
     {"authored": true, "facing": "north", "homes": 8, "id": "trasimene_ambush_camp", "max_population": 50, "nation": "carthage", "player_id": 1, "tier": "marching_camp", "x": 286, "z": 552},
@@ -507,44 +498,225 @@
     {"max_population": -1, "player_id": 1, "type": "archer", "x": 131, "z": 270},
     {"max_population": -1, "player_id": 1, "type": "spearman", "x": 144.7, "z": 274.1},
     {"max_population": -1, "player_id": 1, "type": "archer", "x": 117.0, "z": 273.0},
-    {"max_population": -1, "player_id": 2, "type": "horse_swordsman", "x": 55.94, "z": 145.5},
-    {"max_population": -1, "player_id": 2, "type": "archer", "x": 67.62, "z": 151.72},
-    {"max_population": -1, "player_id": 2, "type": "spearman", "x": 81.78, "z": 147},
-    {"max_population": -1, "player_id": 2, "type": "spearman", "x": 99.01, "z": 148.5},
-    {"max_population": -1, "player_id": 2, "type": "swordsman", "x": 116.24000000000001, "z": 145.5},
-    {"max_population": -1, "player_id": 2, "type": "archer", "x": 133.47, "z": 150},
-    {"max_population": -1, "player_id": 2, "type": "spearman", "x": 167.92000000000002, "z": 141},
-    {"max_population": -1, "player_id": 2, "type": "spearman", "x": 188.02, "z": 142.5},
-    {"max_population": -1, "player_id": 2, "type": "swordsman", "x": 191, "z": 147},
-    {"max_population": -1, "player_id": 2, "type": "swordsman", "x": 228.22, "z": 141},
-    {"max_population": -1, "player_id": 2, "type": "archer", "x": 248.32, "z": 144},
-    {"max_population": -1, "player_id": 2, "type": "spearman", "x": 279.90000000000003, "z": 142.5},
-    {"max_population": -1, "player_id": 2, "type": "spearman", "x": 300.2, "z": 143.4},
-    {"max_population": -1, "player_id": 2, "type": "swordsman", "x": 320.1, "z": 142.5},
-    {"max_population": -1, "player_id": 2, "type": "swordsman", "x": 340.2, "z": 145.5},
-    {"max_population": -1, "player_id": 2, "type": "archer", "x": 360.3, "z": 147},
-    {"max_population": -1, "player_id": 2, "type": "spearman", "x": 394.75, "z": 147},
-    {"max_population": -1, "player_id": 2, "type": "spearman", "x": 414.85, "z": 148.5},
-    {"max_population": -1, "player_id": 2, "type": "swordsman", "x": 434.95, "z": 147},
-    {"max_population": -1, "player_id": 2, "type": "swordsman", "x": 440, "z": 145},
-    {"max_population": -1, "player_id": 2, "type": "archer", "x": 475.15000000000003, "z": 151.5},
-    {"max_population": -1, "player_id": 2, "type": "horse_swordsman", "x": 500.99, "z": 148.5},
-    {"max_population": -1, "player_id": 2, "type": "horse_swordsman", "x": 523.96, "z": 151.5},
-    {"max_population": -1, "player_id": 2, "type": "spearman", "x": 555.54, "z": 150},
-    {"max_population": -1, "player_id": 2, "type": "swordsman", "x": 575.64, "z": 153.57},
-    {"max_population": -1, "player_id": 2, "type": "archer", "x": 590, "z": 147},
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "horse_swordsman",
+      "x": 352,
+      "z": 166.2,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 557, "z": 141.8}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "archer",
+      "x": 337,
+      "z": 168.2,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 542, "z": 141.9}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "spearman",
+      "x": 322,
+      "z": 167.3,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 527, "z": 141.8}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "swordsman",
+      "x": 307,
+      "z": 165.1,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 512, "z": 143.4}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "spearman",
+      "x": 292,
+      "z": 165.8,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 497, "z": 146.8}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "swordsman",
+      "x": 278,
+      "z": 169.4,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 483, "z": 149.6}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "archer",
+      "x": 263,
+      "z": 172.7,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 468, "z": 150.4}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "spearman",
+      "x": 248,
+      "z": 172.0,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 453, "z": 150.0}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "swordsman",
+      "x": 233,
+      "z": 170.4,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 438, "z": 153.1}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "spearman",
+      "x": 218,
+      "z": 171.5,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 423, "z": 156.2}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "swordsman",
+      "x": 195.7,
+      "z": 176.45,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 408, "z": 154.6}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "archer",
+      "x": 188,
+      "z": 176.6,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 393, "z": 154.8}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "swordsman",
+      "x": 173,
+      "z": 177.8,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 378, "z": 157.9}
+      ]
+    },
+    {
+      "commander_id": "roman_gaius_flaminius",
+      "max_population": -1,
+      "nation": "roman_republic",
+      "player_id": 2,
+      "type": "roman_legion_organizer",
+      "x": 158,
+      "z": 179.0,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 363, "z": 162.7}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "swordsman",
+      "x": 144,
+      "z": 180.2,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 349, "z": 166.6}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "spearman",
+      "x": 129,
+      "z": 181.4,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 334, "z": 168.4}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "archer",
+      "x": 114,
+      "z": 182.6,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 319, "z": 167.0}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "spearman",
+      "x": 99,
+      "z": 183.8,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 304, "z": 164.6}
+      ]
+    },
+    {
+      "max_population": -1,
+      "player_id": 2,
+      "type": "horse_swordsman",
+      "x": 84,
+      "z": 185.0,
+      "behavior": "patrol",
+      "patrol_waypoints": [
+        {"x": 289, "z": 166.5}
+      ]
+    },
     {"max_population": -1, "nation": "carthage", "player_id": 1, "type": "carthage_sword_commander", "x": 131.0, "z": 270.0},
-    {"commander_id": "roman_gaius_flaminius", "max_population": -1, "nation": "roman_republic", "player_id": 2, "type": "roman_legion_organizer", "x": 219.51, "z": 425.75},
-    {"max_population": -1, "nation": "roman_republic", "player_id": 3, "type": "roman_veteran_consul", "x": 444.67, "z": 300.0},
-    {"behavior": "guard", "landmark": "trasimene_shore_sanctuary", "max_population": -1, "player_id": 3, "type": "spearman", "x": 446, "z": 306},
+    {"max_population": -1, "nation": "roman_republic", "player_id": 3, "type": "roman_veteran_consul", "x": 611, "z": 137},
+    {"behavior": "guard", "max_population": -1, "player_id": 3, "type": "spearman", "x": 604, "z": 140},
     {"behavior": "guard", "landmark": "trasimene_shore_sanctuary", "max_population": -1, "player_id": 3, "type": "spearman", "x": 446, "z": 302},
     {"behavior": "guard", "landmark": "trasimene_shore_sanctuary", "max_population": -1, "player_id": 3, "type": "spearman", "x": 446, "z": 298},
-    {"behavior": "guard", "landmark": "trasimene_shore_sanctuary", "max_population": -1, "player_id": 3, "type": "spearman", "x": 446, "z": 294},
-    {"behavior": "guard", "landmark": "trasimene_shore_sanctuary", "max_population": -1, "player_id": 3, "type": "archer", "x": 442, "z": 302},
-    {"behavior": "guard", "landmark": "trasimene_shore_sanctuary", "max_population": -1, "player_id": 3, "type": "archer", "x": 442, "z": 298},
-    {"behavior": "guard", "landmark": "trasimene_basin_watch", "max_population": -1, "player_id": 2, "type": "spearman", "x": 216, "z": 426},
-    {"behavior": "guard", "landmark": "trasimene_basin_watch", "max_population": -1, "player_id": 2, "type": "spearman", "x": 219.51, "z": 425.75},
-    {"behavior": "guard", "landmark": "trasimene_basin_watch", "max_population": -1, "player_id": 2, "type": "spearman", "x": 224, "z": 426},
+    {"behavior": "guard", "max_population": -1, "player_id": 3, "type": "archer", "x": 589, "z": 145},
+    {"behavior": "guard", "landmark": "trasimene_basin_watch", "max_population": -1, "player_id": 2, "type": "spearman", "x": 217.0, "z": 421.0},
+    {"behavior": "guard", "landmark": "trasimene_basin_watch", "max_population": -1, "player_id": 2, "type": "spearman", "x": 223.0, "z": 421.0},
     {"behavior": "guard", "landmark": "trasimene_ridge_sanctuary", "max_population": -1, "player_id": 3, "type": "spearman", "x": 493, "z": 475},
     {"behavior": "guard", "landmark": "trasimene_ridge_sanctuary", "max_population": -1, "player_id": 3, "type": "archer", "x": 500, "z": 464}
   ],
@@ -660,7 +832,8 @@
     {"authored": true, "end": [290, 570], "nation": "carthage", "player_id": 1, "start": [262, 570], "type": "wall_segment", "width": 2},
     {"authored": true, "end": [310, 570], "nation": "carthage", "player_id": 1, "start": [298, 570], "type": "wall_segment", "width": 2},
     {"authored": true, "end": [262, 538], "nation": "carthage", "player_id": 1, "start": [262, 534], "type": "wall_segment", "width": 2},
-    {"authored": true, "end": [262, 570], "nation": "carthage", "player_id": 1, "start": [262, 546], "type": "wall_segment", "width": 2}
+    {"authored": true, "end": [262, 570], "nation": "carthage", "player_id": 1, "start": [262, 546], "type": "wall_segment", "width": 2},
+    {"type": "mercenary_camp", "x": 295.5, "z": 553.5, "player_id": 1, "authored": true, "nation": "carthage"}
   ],
   "terrain": [
     {"depth": 62, "height": 3, "type": "flat", "width": 90, "x": 325, "z": 575},
@@ -967,7 +1140,7 @@
     {"authored_camp": true, "rotation": 90, "scale": 1, "type": "weapon_rack", "x": 268.72, "z": 550.2},
     {"authored_camp": true, "scale": 1.1, "type": "statue", "x": 72, "z": 169.20000000000002},
     {"authored_camp": true, "intensity": 1.1, "persistent": true, "radius": 3.4, "scale": 1, "type": "firecamp", "x": 63.48, "z": 181.84},
-    {"authored_camp": true, "scale": 1, "type": "tent", "x": 621.6, "z": 136.8},
+    {"authored_camp": true, "scale": 1, "type": "tent", "x": 622.98, "z": 139.18},
     {"authored_camp": true, "intensity": 1.1, "persistent": true, "radius": 3.4, "scale": 1, "type": "firecamp", "x": 606, "z": 146.4},
     {"rotation": 2.34, "scale": 1.0, "type": "cursed_gold_vein", "x": 122, "z": 532},
     {"rotation": 0.68, "scale": 1.0, "type": "cursed_gold_vein", "x": 52, "z": 412},
@@ -1078,7 +1251,7 @@
     {"type": "firecamp", "x": 478.08, "z": 141.81, "scale": 1.0, "rotation": 0.0, "dressing": "trasimene_east_bridge", "radius": 3.2, "intensity": 1.15, "persistent": true},
     {"type": "dead_tree", "x": 479.35, "z": 160.51, "scale": 1.0, "rotation": 1.267, "dressing": "trasimene_east_bridge"},
     {"type": "boulder", "x": 195.05, "z": 394.55, "scale": 0.91, "rotation": 5.05, "dressing": "trasimene_south_bridge"},
-    {"type": "firecamp", "x": 182.59, "z": 409.93, "scale": 1.0, "rotation": 0.0, "dressing": "trasimene_south_bridge", "radius": 3.2, "intensity": 1.15, "persistent": true},
+    {"type": "firecamp", "x": 181.59, "z": 409.93, "scale": 1.0, "rotation": 0.0, "dressing": "trasimene_south_bridge", "radius": 3.2, "intensity": 1.15, "persistent": true},
     {"type": "dead_tree", "x": 181.06, "z": 390.58, "scale": 1.0, "rotation": 5.352, "dressing": "trasimene_south_bridge"},
     {"type": "boulder", "x": 209.08, "z": 399.85, "scale": 0.84, "rotation": 5.675, "dressing": "trasimene_south_bridge"},
     {"type": "boulder", "x": 203.93, "z": 413.71, "scale": 0.85, "rotation": 5.237, "dressing": "trasimene_south_bridge"},
@@ -1147,7 +1320,7 @@
     {"type": "plant", "x": 496.64, "z": 351.01, "scale": 0.92, "rotation": 3.038, "dressing": "trasimene_east_bank"},
     {"type": "plant", "x": 498.44, "z": 347.06, "scale": 1.35, "rotation": 5.118, "dressing": "trasimene_east_bank"},
     {"type": "boulder", "x": 483.46, "z": 311.89, "scale": 1.29, "rotation": 3.981, "dressing": "trasimene_east_bank"},
-    {"type": "plant", "x": 504.82, "z": 273.37, "scale": 1.25, "rotation": 1.979, "dressing": "trasimene_east_bank"},
+    {"type": "plant", "x": 503.44, "z": 270.99, "scale": 1.25, "rotation": 1.979, "dressing": "trasimene_east_bank"},
     {"type": "plant", "x": 505.09, "z": 271.15, "scale": 1.18, "rotation": 3.403, "dressing": "trasimene_east_bank"},
     {"type": "dead_tree", "x": 475.69, "z": 245.52, "scale": 1.27, "rotation": 0.077, "dressing": "trasimene_east_bank"},
     {"type": "plant", "x": 475.53, "z": 208.4, "scale": 0.96, "rotation": 5.995, "dressing": "trasimene_east_bank"},
@@ -1161,10 +1334,10 @@
     {"type": "supply_cart", "x": 560.02, "z": 153.09, "scale": 1.0, "rotation": 3.442, "dressing": "trasimene_gate_1"},
     {"type": "statue", "x": 551.25, "z": 150.19, "scale": 1.0, "rotation": -1.571, "dressing": "trasimene_gate_1"},
     {"type": "statue", "x": 552.0, "z": 134.75, "scale": 1.0, "rotation": 1.571, "dressing": "trasimene_gate_1"},
-    {"type": "firecamp", "x": 637.0, "z": 128.7, "scale": 1.0, "rotation": 0.0, "dressing": "trasimene_gate_2", "radius": 3.2, "intensity": 1.15, "persistent": true},
+    {"type": "firecamp", "x": 640.03, "z": 130.45, "scale": 1.0, "rotation": 0.0, "dressing": "trasimene_gate_2", "radius": 3.2, "intensity": 1.15, "persistent": true},
     {"type": "firecamp", "x": 637.0, "z": 139.3, "scale": 1.0, "rotation": 0.0, "dressing": "trasimene_gate_2", "radius": 3.2, "intensity": 1.15, "persistent": true},
     {"type": "weapon_rack", "x": 641.0, "z": 140.3, "scale": 1.0, "rotation": 0.0, "dressing": "trasimene_gate_2"},
-    {"type": "supply_cart", "x": 643.43, "z": 128.32, "scale": 1.0, "rotation": 0.3, "dressing": "trasimene_gate_2"},
+    {"type": "supply_cart", "x": 643.93, "z": 128.32, "scale": 1.0, "rotation": 0.3, "dressing": "trasimene_gate_2"},
     {"type": "statue", "x": 644.71, "z": 139.43, "scale": 1.0, "rotation": -1.571, "dressing": "trasimene_gate_2"},
     {"type": "firecamp", "x": 278.5, "z": 525.0, "scale": 1.0, "rotation": 0.0, "dressing": "trasimene_gate_3", "radius": 3.2, "intensity": 1.15, "persistent": true},
     {"type": "firecamp", "x": 289.5, "z": 525.0, "scale": 1.0, "rotation": 0.0, "dressing": "trasimene_gate_3", "radius": 3.2, "intensity": 1.15, "persistent": true},
@@ -1181,7 +1354,7 @@
     {"type": "supply_cart", "x": 304.14, "z": 581.98, "scale": 1.0, "rotation": 1.871, "dressing": "trasimene_gate_5"},
     {"type": "tent", "x": 308.59, "z": 588.87, "scale": 1.0, "rotation": -1.571, "dressing": "trasimene_gate_5"},
     {"type": "firecamp", "x": 253.0, "z": 547.3, "scale": 1.0, "rotation": 0.0, "dressing": "trasimene_gate_6", "radius": 3.2, "intensity": 1.15, "persistent": true},
-    {"type": "firecamp", "x": 252.13, "z": 539.99, "scale": 1.0, "rotation": 0.0, "dressing": "trasimene_gate_6", "radius": 3.2, "intensity": 1.15, "persistent": true},
+    {"type": "firecamp", "x": 252.13, "z": 540.74, "scale": 1.0, "rotation": 0.0, "dressing": "trasimene_gate_6", "radius": 3.2, "intensity": 1.15, "persistent": true},
     {"type": "weapon_rack", "x": 247.47, "z": 537.42, "scale": 1.0, "rotation": 3.142, "dressing": "trasimene_gate_6"},
     {"type": "supply_cart", "x": 247.0, "z": 548.8, "scale": 1.0, "rotation": 3.442, "dressing": "trasimene_gate_6"},
     {"type": "tent", "x": 244.89, "z": 556.58, "scale": 1.0, "rotation": -0.0, "dressing": "trasimene_gate_6"},
@@ -1340,7 +1513,7 @@
     {"type": "plant", "x": 446.44, "z": 463.2, "scale": 1.05, "rotation": 4.856, "dressing": "trasimene_wood_basin_east"},
     {"type": "plant", "x": 470.2, "z": 451.98, "scale": 1.16, "rotation": 0.268, "dressing": "trasimene_wood_basin_east"},
     {"type": "boulder", "x": 459.88, "z": 461.95, "scale": 0.94, "rotation": 3.278, "dressing": "trasimene_wood_basin_east"},
-    {"authored_camp": true, "scale": 1, "type": "tent", "x": 616.71, "z": 138.89},
+    {"authored_camp": true, "scale": 1, "type": "tent", "x": 611.6, "z": 130.9, "rotation": 1.5708},
     {"authored_camp": true, "scale": 1, "type": "supply_cart", "x": 593.5, "z": 145.9},
     {"dressing": "trasimene_shore_fields_1", "rotation": 0.0, "scale": 1.0, "type": "supply_cart", "x": 588.17, "z": 100.72},
     {"dressing": "trasimene_shore_fields_2", "rotation": 0.0, "scale": 1.0, "type": "supply_cart", "x": 596.17, "z": 178.72},
@@ -1357,7 +1530,7 @@
     {"landmark": "trasimene_ridge_sanctuary", "rotation": 270, "scale": 1, "type": "statue", "x": 494.5, "z": 467},
     {"landmark": "trasimene_ridge_sanctuary", "rotation": 90, "scale": 1, "type": "statue", "x": 505.5, "z": 458},
     {"landmark": "trasimene_ridge_sanctuary", "rotation": 270, "scale": 1, "type": "statue", "x": 494.5, "z": 458},
-    {"landmark": "trasimene_ridge_sanctuary", "rotation": 90, "scale": 1.1, "type": "ruins", "x": 507.09, "z": 485.28},
+    {"landmark": "trasimene_ridge_sanctuary", "rotation": 90, "scale": 1.1, "type": "ruins", "x": 507.46, "z": 485.93},
     {"landmark": "trasimene_ridge_sanctuary", "rotation": 270, "scale": 0.9, "type": "ruins", "x": 494.93, "z": 488.21},
     {"landmark": "trasimene_ridge_sanctuary", "rotation": 90, "scale": 1, "type": "dead_tree", "x": 501.04, "z": 489.89},
     {"intensity": 1.2, "landmark": "trasimene_ridge_sanctuary", "persistent": true, "radius": 3.2, "scale": 1, "type": "firecamp", "x": 500, "z": 470},

@@ -351,26 +351,79 @@ drawn_water_reach_across(const RiverSegment& river,
   return start + segment * t;
 }
 
-[[nodiscard]] inline auto bridge_oblique_half_for(const QVector3D& bridge_dir,
-                                                  const RiverSegment& river,
-                                                  float river_len) -> float {
-  float const perpendicular_half = river.width * 0.5F;
-  QVector3D const river_vec = river.end - river.start;
-  float const sin_angle = river_len < 1.0e-4F
-                              ? 1.0F
-                              : std::abs(xz_cross(bridge_dir, river_vec)) / river_len;
-  if (sin_angle < 1.0e-4F) {
-    return perpendicular_half * k_max_oblique_bridge_span;
+inline constexpr float k_bridge_widest_skew_degrees = 12.0F;
+
+// How a deck stands on the bank under its end: the dry ground between the end and
+// the water, and how far the shore runs off square to it.
+struct BridgeLanding {
+  float dry_ground{0.0F};
+  float shore_slope{0.0F};
+};
+
+[[nodiscard]] inline auto bridge_landing_at_end(const Bridge& bridge,
+                                                const std::vector<RiverSegment>& rivers)
+    -> std::optional<BridgeLanding> {
+  float const width = std::max(bridge.width, k_min_bridge_width);
+  float const length =
+      std::hypot(bridge.end.x() - bridge.start.x(), bridge.end.z() - bridge.start.z());
+  if (length < 1.0e-4F) {
+    return std::nullopt;
   }
-  return std::min(perpendicular_half / sin_angle,
-                  perpendicular_half * k_max_oblique_bridge_span);
+  QVector3D const inward((bridge.start.x() - bridge.end.x()) / length,
+                         0.0F,
+                         (bridge.start.z() - bridge.end.z()) / length);
+  QVector3D const across(-inward.z(), 0.0F, inward.x());
+  auto const covered = [&](float along, float aside) {
+    QVector3D const point = bridge.end + (inward * along) + (across * aside);
+    return drawn_water_level_at(rivers, {}, 0.0F, point.x(), point.z()).has_value();
+  };
+
+  constexpr int k_lines_each_side = 4;
+  constexpr float k_step = 0.25F;
+  float const line_spacing = width * 0.5F * k_bridge_deck_flare / k_lines_each_side;
+  BridgeLanding landing{.dry_ground = length};
+  float spread = 0.0F;
+  for (int line = -k_lines_each_side; line <= k_lines_each_side; ++line) {
+    float const aside = line_spacing * static_cast<float>(line);
+    float dry = -bridge_visual_landing_run(width);
+    while (dry <= length && !covered(dry, aside)) {
+      dry += k_step;
+    }
+    if (dry > length) {
+      return std::nullopt;
+    }
+    landing.dry_ground = std::min(landing.dry_ground, dry);
+    landing.shore_slope += aside * dry;
+    spread += aside * aside;
+  }
+  landing.shore_slope /= spread;
+  return landing;
 }
 
+// Whether a bridge already runs from bank to bank, square to its shores.
+// scripts/fix-map-bridges.py holds every shipped map to the same rule.
+[[nodiscard]] inline auto
+bridge_stands_on_both_banks(const Bridge& bridge,
+                            const std::vector<RiverSegment>& rivers) -> bool {
+  float const deepest = std::max(bridge.width, k_min_bridge_width) * 0.5F;
+  float const steepest =
+      std::tan(k_bridge_widest_skew_degrees * std::numbers::pi_v<float> / 180.0F);
+  auto const stands = [&](const Bridge& seen_from_start) {
+    auto const landing = bridge_landing_at_end(seen_from_start, rivers);
+    return landing.has_value() && landing->dry_ground >= k_water_bank_clearance &&
+           landing->dry_ground <= deepest && std::abs(landing->shore_slope) <= steepest;
+  };
+  return stands(bridge) &&
+         stands({bridge.end, bridge.start, bridge.width, bridge.height});
+}
+
+// A bridge that is only sketched, as in the map editor, is squared to the river it
+// crosses and stretched to its banks. One that stands right keeps its place.
 inline void fit_bridge_span_to_riverbanks(Bridge& bridge,
                                           const std::vector<RiverSegment>& rivers) {
   QVector3D const bridge_vec = bridge.end - bridge.start;
   float const bridge_len = std::hypot(bridge_vec.x(), bridge_vec.z());
-  if (bridge_len < 1.0e-4F) {
+  if (bridge_len < 1.0e-4F || bridge_stands_on_both_banks(bridge, rivers)) {
     return;
   }
   QVector3D const dir(bridge_vec.x() / bridge_len, 0.0F, bridge_vec.z() / bridge_len);
@@ -457,11 +510,6 @@ inline void fit_bridge_span_to_riverbanks(Bridge& bridge,
   apply(*nearest, river_t, nearest_point);
 }
 
-inline void extend_bridge_to_span_riverbanks(Bridge& bridge,
-                                             const std::vector<RiverSegment>& rivers) {
-  fit_bridge_span_to_riverbanks(bridge, rivers);
-}
-
 [[nodiscard]] inline auto bridge_arch_curve(float t) -> float {
 
   float const clamped_t = std::clamp(t, 0.0F, 1.0F);
@@ -517,15 +565,5 @@ inline constexpr float k_bridge_max_entry_grade = 0.11F;
 
 inline constexpr float k_bridge_entry_margin_tiles = 1.0F;
 inline constexpr float k_bridge_cell_half_span_tiles = 0.5F;
-
-[[nodiscard]] inline auto bridge_crossing_entry_margin(float bridge_width,
-                                                       float tile_size) -> float {
-  return std::max(tile_size * 2.0F, bridge_width);
-}
-
-[[nodiscard]] inline auto
-bridge_crossing_alignment_half_width(float bridge_width, float tile_size) -> float {
-  return std::max(bridge_width * 0.5F + tile_size, tile_size * 1.5F);
-}
 
 } // namespace Game::Map

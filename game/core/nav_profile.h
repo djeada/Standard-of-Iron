@@ -29,7 +29,6 @@ enum class NavCounter : std::uint8_t {
   DirtyCellsRebuilt,
   GridRebuilds,
   RequestsQueued,
-  RequestsDropped,
   LockWaitUs,
   RouteCacheEvictions,
   RouteCacheKept,

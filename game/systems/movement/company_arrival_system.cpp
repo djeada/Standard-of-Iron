@@ -3,7 +3,6 @@
 #include <QVector3D>
 
 #include <algorithm>
-#include <cmath>
 #include <map>
 #include <optional>
 #include <tuple>
@@ -17,7 +16,7 @@
 #include "../../formation/army_formation_tuning.h"
 #include "command_service.h"
 #include "order_service.h"
-#include "route_follow_system.h"
+#include "util/planar_vector.h"
 
 namespace Game::Systems {
 
@@ -61,17 +60,13 @@ auto companies_on_the_way(Engine::Core::SystemContext& context)
 auto somebody_is_near(World& world, const std::vector<EntityID>& company) -> bool {
   float const near = Game::Formation::Tuning::arrival_metres(company.size());
   return std::ranges::any_of(company, [&](EntityID troop) {
-    auto const& position = world.try_get<TransformComponent>(troop)->position;
-    return RouteFollowSystem::remaining_route_length(
-               *world.try_get<MovementComponent>(troop), position.x, position.z) <=
-           near;
+    return world.try_get<MovementComponent>(troop)->get_route().remaining() <= near;
   });
 }
 
 auto walks_there_already(World& world, const CommandService::GroupSlot& place) -> bool {
-  auto const& movement = *world.try_get<MovementComponent>(place.member);
-  return std::hypot(movement.get_goal_x() - place.position.x(),
-                    movement.get_goal_y() - place.position.z()) <= k_same_place_metres;
+  auto const end = world.try_get<MovementComponent>(place.member)->get_route().end();
+  return planar_length(end - on_the_ground(place.position)) <= k_same_place_metres;
 }
 
 void find_places(World& world,

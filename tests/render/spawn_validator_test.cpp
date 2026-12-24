@@ -5,6 +5,7 @@
 #include "game/map/scatter/world_prop_clearance_index.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/building_collision_registry.h"
+#include "game/util/box_walk.h"
 
 using namespace Render::Ground;
 using namespace Game::Map;
@@ -417,7 +418,7 @@ TEST(WorldPropClearanceIndexTest, ASolidPropClaimsItsGroundBody) {
       << "the corner outside both axes is open ground";
 }
 
-TEST(WorldPropClearanceIndexTest, PushOutLeavesAPointJustClearOfTheBody) {
+TEST(WorldPropClearanceIndexTest, AManInATentLeavesByItsNearestSide) {
   WorldPropClearanceIndex index;
 
   WorldProp tent;
@@ -429,18 +430,18 @@ TEST(WorldPropClearanceIndexTest, PushOutLeavesAPointJustClearOfTheBody) {
   const auto body = world_prop_ground_half_extents(WorldProp::Type::Tent, 1.0F);
   constexpr float k_radius = 0.3F;
 
-  float x = tent.x + body.x * 0.5F;
-  float z = tent.z;
-  ASSERT_TRUE(index.push_out(x, z, k_radius));
-  EXPECT_NEAR(x, tent.x + body.x + k_radius, 1.0e-4F)
-      << "a soldier inside the tent leaves by its nearest side";
-  EXPECT_NEAR(z, tent.z, 1.0e-4F);
-  EXPECT_FALSE(index.overlaps(x, z, k_radius - 0.01F));
+  auto const beside = Game::Systems::clear_place(
+      index.ground().boxes(), {.x = tent.x + body.x * 0.5F, .z = tent.z}, k_radius);
+  ASSERT_TRUE(beside.has_value());
+  EXPECT_NEAR(beside->x, tent.x + body.x + k_radius, 1.0e-4F);
+  EXPECT_NEAR(beside->z, tent.z, 1.0e-4F);
+  EXPECT_FALSE(index.overlaps(beside->x, beside->z, k_radius - 0.01F));
 
-  float clear_x = tent.x + body.x + 1.0F;
-  float clear_z = tent.z;
-  EXPECT_FALSE(index.push_out(clear_x, clear_z, k_radius));
-  EXPECT_EQ(clear_x, tent.x + body.x + 1.0F) << "open ground is left alone";
+  EXPECT_FALSE(Game::Systems::clear_place(index.ground().boxes(),
+                                          {.x = tent.x + body.x + 1.0F, .z = tent.z},
+                                          k_radius)
+                   .has_value())
+      << "open ground is left alone";
 }
 
 TEST(WorldPropClearanceIndexTest, ATreeOnlyClaimsItsStem) {

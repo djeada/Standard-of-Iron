@@ -776,7 +776,7 @@ auto ArenaViewport::spawn_scenario_group_entity(const Arena::ArenaScenarioGroup&
                                              position,
                                              group.ai_controlled,
                                              group.max_population,
-                                             0.0F,
+                                             group.facing_degrees,
                                              group.visual_style)
                      : spawn_single_unit(group.owner_id,
                                          group.nation_id,
@@ -800,15 +800,6 @@ auto ArenaViewport::spawn_scenario_group_entity(const Arena::ArenaScenarioGroup&
     transform->rotation.y = group.facing_degrees;
     transform->desired_yaw = group.facing_degrees;
     transform->has_desired_yaw = true;
-  }
-  if (building_group && entity_id != 0U) {
-    auto& collision = m_session.building_collision();
-    collision.resize_building(
-        entity_id,
-        Game::Systems::BuildingCollisionRegistry::axis_aligned_size(
-            Game::Systems::BuildingCollisionRegistry::get_building_size(
-                Game::Units::spawn_typeToQString(*group.spawn_type).toStdString()),
-            group.facing_degrees));
   }
   if (unit != nullptr) {
     unit->render_individuals_per_unit_override = group.individuals_per_unit;

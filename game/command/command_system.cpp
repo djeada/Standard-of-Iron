@@ -164,6 +164,9 @@ void CommandSystem::apply_action(Engine::Core::World& world,
   case CommanderAction::ToggleWeaponStance:
     runtime->toggle_weapon_stance(world, control.entity, owner);
     break;
+  case CommanderAction::Ride:
+    runtime->ride(world, control.entity, owner);
+    break;
   case CommanderAction::ReleaseForRally:
     runtime->release_for_rally();
     break;

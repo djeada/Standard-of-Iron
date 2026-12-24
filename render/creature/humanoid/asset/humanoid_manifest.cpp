@@ -116,6 +116,13 @@ auto bind_palette_provider() noexcept -> std::span<const QMatrix4x4> {
   return humanoid_bind_palette();
 }
 
+// The saddle, the stage or the climb has the others.
+auto finds_its_own_ground(const HumanoidClipSpec& clip) noexcept -> bool {
+  return clip.riding_type == BakerRidingType::None &&
+         clip.showcase_type == BakerShowcaseType::None &&
+         clip.traversal == Animation::TraversalMove::None;
+}
+
 auto clip_descriptors() noexcept
     -> std::span<const Render::Creature::BakeClipDescriptor> {
   static const auto descriptors = [] {
@@ -125,6 +132,7 @@ auto clip_descriptors() noexcept
       out[i].frame_count = k_humanoid_clips[i].frames;
       out[i].fps = k_humanoid_clips[i].fps;
       out[i].loops = k_humanoid_clips[i].loops;
+      out[i].supplies_ground_contact = finds_its_own_ground(k_humanoid_clips[i]);
     }
     return out;
   }();

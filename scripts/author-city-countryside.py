@@ -52,8 +52,8 @@ def same_point(a, b) -> bool:
 def tidy_rome_crossings(data: dict) -> None:
     """One bridge per crossing, as wide as a road needs.
 
-    The game stretches a bridge to the drawn banks of the river it crosses, so
-    two bridges need real ground between their rivers. The side channel that
+    A bridge stands on the drawn banks of the river it crosses, so two bridges
+    need real ground between their rivers. The side channel that
     made a Tiber island ran 25 m from the main stream, less than the two drawn
     half-widths: its little bridge butted straight into the big one. The
     channel goes; the road runs on to a single bridge. The main bridges were

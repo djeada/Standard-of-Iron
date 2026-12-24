@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -593,7 +594,7 @@ TEST_F(PathfindingTest, BridgeDeckRemainsWalkableWhenResourceMarkerOverlapsIt) {
   EXPECT_FALSE(pathfinding.find_path({2, center.y}, {18, center.y}).empty());
 }
 
-TEST_F(PathfindingTest, HillEntranceRemainsWalkableWhenResourceMarkerOverlapsIt) {
+TEST_F(PathfindingTest, ATreeOnAHillEntranceIsWalkedRound) {
   Game::Map::MapDefinition map_def;
   map_def.grid.width = 21;
   map_def.grid.height = 21;
@@ -623,10 +624,15 @@ TEST_F(PathfindingTest, HillEntranceRemainsWalkableWhenResourceMarkerOverlapsIt)
   ASSERT_TRUE(Game::Map::TerrainService::instance().get_height_map()->isHillEntrance(
       entrance.x, entrance.y));
   EXPECT_EQ(pathfinding.cell_value(entrance.x, entrance.y),
-            Game::Systems::Pathfinding::CellValue::Walkable);
-  EXPECT_TRUE(pathfinding.is_walkable(entrance.x, entrance.y));
-  EXPECT_TRUE(pathfinding.is_walkable(entrance.x, entrance.y));
-  EXPECT_FALSE(pathfinding.find_path({2, entrance.y}, hilltop).empty());
+            Game::Systems::Pathfinding::CellValue::Tree)
+      << "whoever walks there meets the tree, so the planner has to know it";
+  auto const way_up = pathfinding.find_path({2, entrance.y}, hilltop);
+  ASSERT_FALSE(way_up.empty()) << "one tree must not close the ramp";
+  EXPECT_EQ(way_up.back().x, hilltop.x);
+  EXPECT_EQ(way_up.back().y, hilltop.y);
+  EXPECT_TRUE(std::ranges::none_of(way_up, [&](const Game::Systems::Point& cell) {
+    return cell.x == entrance.x && cell.y == entrance.y;
+  }));
 }
 
 TEST_F(PathfindingTest, HillFlanksBlockTraversalAndRouteUnitsThroughEntrance) {

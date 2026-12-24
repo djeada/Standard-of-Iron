@@ -72,6 +72,7 @@ add_library(
     app/commander/commander_control_controller.cpp
     app/commander/commander_look.cpp
     app/commander/commander_pointer_capture.cpp
+    app/commander/mount_stride.cpp
     app/commander/commander_mode_coordinator.cpp
     app/commander/commander_battle_orders.cpp
     app/commander/commander_presentation.cpp

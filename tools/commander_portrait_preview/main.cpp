@@ -9,7 +9,7 @@
 //
 // --tune tries another look without a rebuild: fov, distance, direction=x,y,z,
 // drop, light=x,y,z, intensity, ambient, shadow, softness, tint, backdrop,
-// move=<showcase move number>, face=0|1.
+// move=<showcase move number>.
 //
 // --frames also writes every simulated frame of each commander as numbered
 // PNGs (for a video); the sheet alone is the quick review.
@@ -85,8 +85,6 @@ auto apply_tune(const QString& assignment) -> bool {
     tune.backdrop_gain = scalar();
   } else if (key == QStringLiteral("move")) {
     tune.forced_move = values.value(0).toInt();
-  } else if (key == QStringLiteral("face")) {
-    tune.animate_face = values.value(0).toInt() != 0;
   } else {
     return false;
   }

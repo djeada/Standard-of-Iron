@@ -7,10 +7,11 @@ CommanderMessageViewModel::CommanderMessageViewModel(QObject* parent)
 }
 
 void CommanderMessageViewModel::set_message(const QVariantMap& message) {
-  if (m_message == message) {
+  if (m_active && m_message == message) {
     return;
   }
   m_message = message;
+  m_active = !text().isEmpty();
   emit message_changed();
 }
 
@@ -22,16 +23,12 @@ void CommanderMessageViewModel::set_outcome_line_pending(bool pending) {
   emit message_changed();
 }
 
-void CommanderMessageViewModel::clear() {
-  if (m_message.isEmpty()) {
+void CommanderMessageViewModel::end_message() {
+  if (!m_active) {
     return;
   }
-  m_message.clear();
+  m_active = false;
   emit message_changed();
-}
-
-auto CommanderMessageViewModel::active() const -> bool {
-  return !m_message.isEmpty() && !text().isEmpty();
 }
 
 auto CommanderMessageViewModel::message_id() const -> QString {
@@ -76,7 +73,7 @@ auto CommanderMessageViewModel::duration() const -> qreal {
 
 auto CommanderMessageViewModel::holds_outcome() const -> bool {
   return m_outcome_line_pending ||
-         (active() && m_message.value("holds_outcome", false).toBool());
+         (m_active && m_message.value("holds_outcome", false).toBool());
 }
 
 auto CommanderMessageViewModel::request() const -> QVariantMap {
@@ -84,7 +81,7 @@ auto CommanderMessageViewModel::request() const -> QVariantMap {
 }
 
 void CommanderMessageViewModel::dismiss() {
-  if (!active()) {
+  if (!m_active) {
     return;
   }
   emit dismiss_requested();

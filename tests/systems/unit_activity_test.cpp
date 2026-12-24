@@ -146,7 +146,7 @@ TEST(UnitActivityTest, AGathererHaulingItsLoadReportsDelivery) {
   EXPECT_EQ(activity.state, ActivityState::Locked);
 
   auto* movement = entity->add_component<Engine::Core::MovementComponent>();
-  MovementTestAccess::set_has_target(*movement, true);
+  MovementTestAccess::walk_to(*entity, 10.0F, 10.0F);
 
   activity = classify_unit_activity(*entity);
   EXPECT_EQ(activity.kind, ActivityKind::Deliver);
@@ -224,9 +224,7 @@ TEST(UnitActivityTest, AWedgedUnitReportsBlockedRatherThanMoving) {
   Engine::Core::World world;
   auto* entity = make_unit(world);
   auto* movement = entity->add_component<Engine::Core::MovementComponent>();
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 10.0F);
-  MovementTestAccess::set_target_y(*movement, 10.0F);
+  MovementTestAccess::walk_to(*entity, 10.0F, 10.0F);
   auto* facts = entity->add_component<Engine::Core::MovementFactsComponent>();
 
   auto activity = classify_unit_activity(*entity);
@@ -234,8 +232,8 @@ TEST(UnitActivityTest, AWedgedUnitReportsBlockedRatherThanMoving) {
   EXPECT_FALSE(Game::Systems::activity_is_noteworthy(activity))
       << "an ordinary march must not put a marker over every soldier";
 
-  facts->progress.no_progress_seconds = 5.0F;
-  facts->progress.state = Engine::Core::MovementOrderState::Yielding;
+  facts->progress.stalled_seconds = 5.0F;
+  facts->progress.state = Engine::Core::MovementOrderState::LocallyBlocked;
   facts->progress.stall.rung = Engine::Core::MovementRecoveryRung::Replan;
   activity = classify_unit_activity(*entity);
   EXPECT_EQ(activity.kind, ActivityKind::Move)
@@ -246,6 +244,11 @@ TEST(UnitActivityTest, AWedgedUnitReportsBlockedRatherThanMoving) {
   EXPECT_EQ(activity.kind, ActivityKind::Blocked);
   EXPECT_EQ(activity.state, ActivityState::Unavailable);
   EXPECT_TRUE(Game::Systems::activity_is_noteworthy(activity));
+
+  facts->progress.stalled_seconds = 0.0F;
+  activity = classify_unit_activity(*entity);
+  EXPECT_EQ(activity.kind, ActivityKind::Move)
+      << "it is getting on again, though not yet clear of where it got stuck";
 }
 
 TEST(UnitActivityTest, ArrivingShortOfAnUnreachablePointIsNotBlocked) {

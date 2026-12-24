@@ -6,6 +6,7 @@
 #include <numbers>
 #include <optional>
 
+#include "../../core/commander_ride.h"
 #include "../../core/component_gameplay.h"
 #include "../../core/world.h"
 #include "../../units/spawn_type.h"
@@ -56,7 +57,8 @@ void launch_casualties_along(
     float direction_x,
     float direction_z,
     int casualty_count,
-    float impact_speed);
+    float impact_speed,
+    float share);
 
 } // namespace
 
@@ -86,7 +88,7 @@ void launch_new_casualties(Engine::Core::Entity& casualty_unit,
     dz = casualty_transform->position.z - source_transform->position.z;
   }
   launch_casualties_along(
-      casualties, casualty_transform, dx, dz, casualty_count, impact_speed);
+      casualties, casualty_transform, dx, dz, casualty_count, impact_speed, 1.0F);
 }
 
 void launch_new_casualties_along(Engine::Core::World& world,
@@ -94,7 +96,8 @@ void launch_new_casualties_along(Engine::Core::World& world,
                                  float direction_x,
                                  float direction_z,
                                  int casualty_count,
-                                 float impact_speed) {
+                                 float impact_speed,
+                                 float share) {
   auto* casualties =
       world.try_get<Engine::Core::SoldierCasualtyAnimationComponent>(casualty_unit);
   auto const* casualty_transform =
@@ -107,7 +110,8 @@ void launch_new_casualties_along(Engine::Core::World& world,
                           direction_x,
                           direction_z,
                           casualty_count,
-                          impact_speed);
+                          impact_speed,
+                          share);
 }
 
 namespace {
@@ -118,7 +122,8 @@ void launch_casualties_along(
     float direction_x,
     float direction_z,
     int casualty_count,
-    float impact_speed) {
+    float impact_speed,
+    float share) {
   float dx = direction_x;
   float dz = direction_z;
   float const length = std::hypot(dx, dz);
@@ -133,8 +138,9 @@ void launch_casualties_along(
   float const local_x = std::cos(yaw) * dx - std::sin(yaw) * dz;
   float const local_z = std::sin(yaw) * dx + std::cos(yaw) * dz;
   float const horizontal_impulse =
-      std::clamp(std::max(impact_speed, 4.0F) * 1.22F, 6.5F, 11.5F);
+      share * std::clamp(std::max(impact_speed, 4.0F) * 1.22F, 6.5F, 11.5F);
   float const vertical_impulse =
+      share *
       std::clamp(6.8F + std::max(impact_speed - 4.0F, 0.0F) * 0.48F, 6.8F, 9.2F);
   int remaining = casualty_count;
   int launched_index = 0;
@@ -296,11 +302,6 @@ motion_velocity(const Engine::Core::Entity& entity) -> std::pair<float, float> {
   float const rel_x = attacker_vx - target_vx;
   float const rel_z = attacker_vz - target_vz;
   return std::sqrt(rel_x * rel_x + rel_z * rel_z);
-}
-
-[[nodiscard]] auto is_mounted_target(const Engine::Core::Entity& target) -> bool {
-  auto const* unit = target.get_component<Engine::Core::UnitComponent>();
-  return unit != nullptr && Game::Units::is_cavalry(unit->spawn_type);
 }
 
 [[nodiscard]] auto resolve_special_attack(Engine::Core::World* world,
@@ -643,14 +644,8 @@ void interrupt_mount(Engine::Core::Entity& entity) {
       rider.world_velocity_z = 0.0F;
     }
   }
-  auto* movement = entity.get_component<Engine::Core::MovementComponent>();
-  if (movement == nullptr) {
-    return;
-  }
-  movement->stop();
-  if (auto const* transform =
-          entity.get_component<Engine::Core::TransformComponent>()) {
-    movement->set_rest_position(transform->position.x, transform->position.z);
+  if (auto* movement = entity.get_component<Engine::Core::MovementComponent>()) {
+    movement->stop();
   }
 }
 
@@ -658,7 +653,7 @@ auto apply_cavalry_interrupt_if_needed(const Engine::Core::Entity& attacker,
                                        Engine::Core::Entity& target,
                                        const CombatHitContact& contact) -> bool {
   float const interrupt_speed = spear_brace_interrupt_speed(attacker);
-  if (!is_spear_brace_contact(contact) || !is_mounted_target(target) ||
+  if (!is_spear_brace_contact(contact) || !Engine::Core::is_on_horseback(target) ||
       contact.relative_speed < interrupt_speed) {
     return false;
   }
@@ -719,7 +714,8 @@ void queue_melee_contact_burst(Engine::Core::Entity& target,
       point = {body->position.x,
                floor + scale * RpgCombat::k_hurt_body_chest_height,
                body->position.z};
-    } else if (!is_mounted_target(target) &&
+    } else if (!Engine::Core::is_on_horseback(target) &&
+               !Engine::Core::mount_under(target) &&
                !FormationCombat::has_formation_slots(target)) {
       point.setY(std::clamp(point.y(), floor + 0.35F * scale, floor + 1.55F * scale));
     }

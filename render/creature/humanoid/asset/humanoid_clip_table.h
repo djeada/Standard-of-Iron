@@ -161,6 +161,8 @@ struct HumanoidClipSpec {
 
   float travel_lateral{0.0F};
   Animation::TraversalMove traversal{Animation::TraversalMove::None};
+  // Baked with the hips where a standing man has his, not up on the saddle.
+  bool hips_as_standing{false};
 };
 
 // Whoever moves the body also says how far through the move he is, so frames
@@ -177,6 +179,31 @@ constexpr auto traversal_clip(const char* name,
           .cycle_time = static_cast<float>(frames) / k_fps,
           .loops = loops,
           .traversal = move};
+}
+
+constexpr auto astride_idle_clip(const char* name,
+                                 BakerRidingType pose) -> HumanoidClipSpec {
+  return {.name = name,
+          .state = Render::GL::HumanoidMotionState::Idle,
+          .riding_type = pose,
+          .frames = Animation::k_humanoid_idle_breath_frames,
+          .fps = Animation::k_humanoid_idle_breath_fps,
+          .cycle_time = Animation::k_humanoid_idle_breath_cycle_time,
+          .loops = true,
+          .hips_as_standing = true};
+}
+
+// One leap of the horse from end to end; its own clock plays it.
+constexpr auto astride_gallop_clip(const char* name,
+                                   BakerRidingType pose) -> HumanoidClipSpec {
+  return {.name = name,
+          .state = Render::GL::HumanoidMotionState::Attacking,
+          .riding_type = pose,
+          .frames = 24U,
+          .fps = 24.0F,
+          .cycle_time = 1.0F,
+          .loops = true,
+          .hips_as_standing = true};
 }
 
 constexpr auto k_humanoid_baker_clip_count = Animation::k_humanoid_clip_count;
@@ -1709,6 +1736,10 @@ constexpr std::array<HumanoidClipSpec, k_humanoid_baker_clip_count> k_humanoid_c
      .frames = 48U,
      .fps = 24.0F,
      .cycle_time = 1.3F},
+    astride_idle_clip("astride_idle", BakerRidingType::Idle),
+    astride_gallop_clip("astride_gallop", BakerRidingType::Charge),
+    astride_idle_clip("astride_idle_bow", BakerRidingType::IdleBow),
+    astride_gallop_clip("astride_gallop_bow", BakerRidingType::ChargeBow),
     traversal_clip("hop", Animation::TraversalMove::Hop, 32U),
     traversal_clip("leap", Animation::TraversalMove::Leap, 32U),
     traversal_clip("fall", Animation::TraversalMove::Fall, 24U),
@@ -1718,6 +1749,8 @@ constexpr std::array<HumanoidClipSpec, k_humanoid_baker_clip_count> k_humanoid_c
     traversal_clip("wall_run", Animation::TraversalMove::WallRun, 48U),
     traversal_clip("climb_wall", Animation::TraversalMove::Climb, 64U, true),
     traversal_clip("pull_up", Animation::TraversalMove::Mantle, 48U),
+    traversal_clip("mount_left", Animation::TraversalMove::MountLeft, 44U),
+    traversal_clip("mount_right", Animation::TraversalMove::MountRight, 44U),
 }};
 
 } // namespace Render::Humanoid::humanoid_manifest_detail

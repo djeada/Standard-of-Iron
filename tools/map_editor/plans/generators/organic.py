@@ -1739,21 +1739,26 @@ def _city_life(Town):
         else:
             self.street([gate, end], 3.0, "stone", curve=False)
 
-    def compound(self, ident, x0, z0, x1, z1, gate_side="s", style="masonry"):
-        """A walled yard with one gate (axis-aligned sides)."""
-        pts = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
-        self.wall(ident, pts, closed=True, tower_spacing=0, style=style, clear=1.5)
+    def compound(self, ident, x0, z0, x1, z1, style="masonry"):
+        """A walled yard (axis-aligned sides), open in the middle of its south side:
+        what is kept in one is too tall for a gatehouse."""
+        half = 4
+        gx = round((x0 + x1) / 4) * 2
+        pts = [(gx + half, z1), (x1, z1), (x1, z0), (x0, z0), (x0, z1), (gx - half, z1)]
+        self.wall(ident, pts, closed=False, tower_spacing=0, style=style, clear=1.5)
+        self.plaza(
+            f"{ident}_floor",
+            gx,
+            (z0 + z1) / 2,
+            x1 - x0 - 8,
+            z1 - z0 - 9,
+            style="default",
+            sides="",
+        )
+        # The floor runs up to where a street may begin.
+        self.street([(gx, z1 - 10), (gx, z1 - 6)], 9, "default", curve=False)
         self.keep_out(box(x0 + 0.5, z0 + 0.5, x1 - 0.5, z1 - 0.5))
-        if gate_side is None:
-            return None
-        gx, gz = {
-            "s": ((x0 + x1) / 2, z1),
-            "n": ((x0 + x1) / 2, z0),
-            "w": (x0, (z0 + z1) / 2),
-            "e": (x1, (z0 + z1) / 2),
-        }[gate_side]
-        self.gate(f"{ident}_gate", round(gx / 2) * 2, round(gz / 2) * 2)
-        return (round(gx / 2) * 2, round(gz / 2) * 2)
+        return (gx, z1)
 
     def troops(
         self, ident, kind, x, z, count=1, facing=0.0, spacing=7.0, cols=4, nation=None

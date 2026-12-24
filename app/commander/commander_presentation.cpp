@@ -2,11 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 #include "app/audio/city_soundscape.h"
 #include "game/audio/audio_cues.h"
 #include "game/commander/commander_motor.h"
 #include "game/core/commander_climb.h"
+#include "game/core/commander_ride.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
@@ -102,6 +104,19 @@ auto crowd_density(Engine::Core::World& world,
 
 } // namespace
 
+namespace {
+
+// From the moment he goes to get on, so that it is steady by the time it carries him.
+auto yaw_of_his_animal(const Engine::Core::Entity& commander) -> std::optional<float> {
+  auto const* ride = commander.get_component<Engine::Core::CommanderRideComponent>();
+  auto const mount = ride != nullptr && commander.registry() != nullptr
+                         ? Engine::Core::mount_at(*commander.registry(), ride->mount)
+                         : std::nullopt;
+  return mount ? std::optional(mount->yaw) : std::nullopt;
+}
+
+} // namespace
+
 void CommanderPresentation::publish_sample(
     Engine::Core::Entity& commander,
     const Engine::Core::TransformComponent& transform,
@@ -112,13 +127,10 @@ void CommanderPresentation::publish_sample(
     return;
   }
 
-  auto const* registry = commander.registry();
-  auto const* data =
-      registry != nullptr
-          ? registry->try_get<Engine::Core::CommanderComponent>(commander.get_id())
-          : nullptr;
+  auto const* data = commander.get_component<Engine::Core::CommanderComponent>();
   float const feet =
       transform.position.y + (data != nullptr ? data->jump_height_offset : 0.0F);
+  float const mount_yaw = yaw_of_his_animal(commander).value_or(transform.rotation.y);
   auto const previous = sample->position;
   float const step_x = transform.position.x - previous.x;
   float const step_z = transform.position.z - previous.z;
@@ -129,9 +141,11 @@ void CommanderPresentation::publish_sample(
 
   sample->previous_position = sample->valid ? previous : transform.position;
   sample->previous_yaw = sample->valid ? sample->yaw : transform.rotation.y;
+  sample->previous_mount_yaw = sample->valid ? sample->mount_yaw : mount_yaw;
   sample->previous_feet = sample->valid ? sample->feet : feet;
   sample->position = transform.position;
   sample->yaw = transform.rotation.y;
+  sample->mount_yaw = mount_yaw;
   sample->feet = feet;
   sample->tick_seconds = dt;
   sample->snap = teleported || m_snap_requested;
@@ -150,6 +164,7 @@ auto CommanderPresentation::advance_pose(
   if (sample == nullptr || !sample->valid) {
     m_pose.position = transform.position;
     m_pose.yaw = transform.rotation.y;
+    m_pose.mount_yaw = transform.rotation.y;
     m_pose.feet = transform.position.y;
     m_pose.lift = 0.0F;
     m_pose.alpha = 1.0F;
@@ -162,13 +177,12 @@ auto CommanderPresentation::advance_pose(
   m_pose = Engine::Core::resolve_presentation_pose(*sample, age);
   // The body is drawn on the ground it stands over. Between two ticks that
   // ground is not halfway between theirs, so the lift is measured from it here.
-  m_pose.lift = m_pose.feet - (Game::Commander::CommanderMotor::is_on_wall(commander)
-                                   ? m_pose.position.y
-                                   : Game::Systems::LedGround::surface_height(
-                                         m_pose.position.x, m_pose.position.z));
+  m_pose.lift = m_pose.feet - Game::Systems::LedGround::surface_height(
+                                  m_pose.position.x, m_pose.position.z);
   m_pose_valid = true;
   sample->presented_position = m_pose.position;
   sample->presented_yaw = m_pose.yaw;
+  sample->presented_mount_yaw = m_pose.mount_yaw;
   sample->presented_valid = true;
   return m_pose;
 }
@@ -178,6 +192,23 @@ void CommanderPresentation::snap() {
   m_pose_valid = false;
   m_clock.reset();
 }
+
+namespace {
+
+// The lens draws back while he still gets on, and in again while he gets off.
+auto carried_by(const Engine::Core::Entity& commander)
+    -> std::optional<Engine::Core::MountKind> {
+  using Ride = Engine::Core::CommanderRideComponent;
+  auto const* ride = commander.get_component<Ride>();
+  bool const carried = ride != nullptr && (ride->stage == Ride::Stage::GettingOn ||
+                                           ride->stage == Ride::Stage::Riding);
+  auto const mount = carried && commander.registry() != nullptr
+                         ? Engine::Core::mount_at(*commander.registry(), ride->mount)
+                         : std::nullopt;
+  return mount ? std::optional(mount->kind) : std::nullopt;
+}
+
+} // namespace
 
 void complete_camera_inputs(Engine::Core::World& world,
                             Engine::Core::Entity& commander,
@@ -192,10 +223,12 @@ void complete_camera_inputs(Engine::Core::World& world,
     inputs.airborne = data->jump_active;
     inputs.close_camera_mode = data->close_camera_mode;
   }
+  inputs.mount = carried_by(commander);
   // He is over what is no higher than his chest before the lens could follow.
   constexpr float k_worth_following = 1.3F;
   auto const* climb = commander.get_component<Engine::Core::CommanderClimbComponent>();
-  if (climb != nullptr && climb->lip.y() - climb->from.y() > k_worth_following) {
+  if (climb != nullptr && !inputs.mount &&
+      climb->lip.y() - climb->from.y() > k_worth_following) {
     inputs.wall_ahead = climb->inward();
   }
 
@@ -261,6 +294,22 @@ void play_footstep(const Engine::Core::World& world,
   constexpr float k_running_step_volume = 1.35F;
   Game::Audio::play_cue(footstep_cue(surface_underfoot(world, commander_id), running),
                         running ? k_running_step_volume : 1.0F);
+}
+
+void play_hoof(const Engine::Core::World& world,
+               Engine::Core::EntityID commander_id,
+               Engine::Core::MountKind kind,
+               float speed) {
+  constexpr float k_softly = 0.65F;
+  constexpr float k_flat_out = 8.0F;
+  bool const paved =
+      surface_underfoot(world, commander_id) != Game::Audio::FootstepSurface::Grass;
+  auto const* cue = kind == Engine::Core::MountKind::Elephant
+                        ? Game::Audio::Cue::k_move_elephant_step
+                    : paved ? Game::Audio::Cue::k_move_hoof_hard
+                            : Game::Audio::Cue::k_move_hoof;
+  Game::Audio::play_cue(
+      cue, std::lerp(k_softly, 1.0F, std::clamp(speed / k_flat_out, 0.0F, 1.0F)));
 }
 
 } // namespace App::Core

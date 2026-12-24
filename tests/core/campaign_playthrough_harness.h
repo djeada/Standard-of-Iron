@@ -303,6 +303,9 @@ public:
     return m_runtime;
   }
   [[nodiscard]] auto seconds() const -> float { return m_runtime.waves().elapsed(); }
+  [[nodiscard]] auto waves_cleared() -> int {
+    return m_runtime.waves().director().cleared_wave_count();
+  }
   [[nodiscard]] auto outcome() const -> QString { return m_outcome; }
 
   [[nodiscard]] auto unit(EntityID id) -> const Engine::Core::UnitComponent* {
@@ -409,19 +412,27 @@ public:
     }
     return out;
   }
+  // Whom the company is after, if anybody.
+  auto prey_of(EntityID id) -> std::optional<EntityID> {
+    const auto* order =
+        m_world.get_entity(id)->get_component<Engine::Core::AttackTargetComponent>();
+    if (order == nullptr || !alive(order->target_id)) {
+      return std::nullopt;
+    }
+    return order->target_id;
+  }
+  // Where the company is walking to, if it is.
+  auto destination(EntityID id) -> std::optional<G> {
+    const auto* movement = m_world.try_get<Engine::Core::MovementComponent>(id);
+    if (movement == nullptr || !movement->get_has_target()) {
+      return std::nullopt;
+    }
+    return to_grid({movement->get_goal_x(), 0.0F, movement->get_goal_y()});
+  }
   auto idle(const Ids& ids) -> Ids {
     Ids out;
     for (const auto id : ids) {
-      auto* entity = m_world.get_entity(id);
-      if (entity == nullptr) {
-        continue;
-      }
-      const auto* movement = entity->get_component<Engine::Core::MovementComponent>();
-      const auto* attack = entity->get_component<Engine::Core::AttackTargetComponent>();
-      const bool moving = movement != nullptr && movement->get_has_target();
-      const bool fighting =
-          attack != nullptr && attack->target_id != 0 && alive(attack->target_id);
-      if (!moving && !fighting) {
+      if (!destination(id) && !prey_of(id)) {
         out.push_back(id);
       }
     }
@@ -503,46 +514,21 @@ public:
             sum.z / static_cast<float>(ids.size())};
   }
 
-  [[nodiscard]] auto
-  stage(const QString& id) const -> const Game::Mission::StageStatus* {
-    for (const auto& status : m_runtime.stages().stages()) {
-      if (status.id == id) {
-        return &status;
-      }
-    }
-    return nullptr;
+  // Camps the player holds that were an enemy's when the battle began.
+  [[nodiscard]] auto captured_camps() -> int {
+    return static_cast<int>(
+        std::ranges::count_if(barracks(), [this](const EntityID id) {
+          return unit(id)->owner_id == k_local_owner && was_enemy_camp(id);
+        }));
   }
-  [[nodiscard]] auto stage_active(const QString& id) const -> bool {
-    const auto* status = stage(id);
-    return status != nullptr && status->active && !status->complete;
-  }
-  [[nodiscard]] auto stage_complete(const QString& id) const -> bool {
-    const auto* status = stage(id);
-    return status != nullptr && status->complete;
-  }
-
-  [[nodiscard]] auto captured_from_enemy() -> int {
-    const auto* local = m_session->nations().get_nation_for_player(k_local_owner);
-    int count = 0;
-    for (const auto id : barracks()) {
-      const auto* building =
-          m_world.get_entity(id)->get_component<Engine::Core::BuildingComponent>();
-      if (unit(id)->owner_id == k_local_owner && building != nullptr &&
-          local != nullptr && building->original_nation_id != local->id) {
-        ++count;
-      }
-    }
-    return count;
-  }
-  [[nodiscard]] auto captured_barracks() -> int {
-    int count = 0;
-    for (const auto id : barracks()) {
-      if (unit(id)->owner_id == k_local_owner &&
-          m_initial_foreign_barracks.count(id) > 0) {
-        ++count;
-      }
-    }
-    return count;
+  // Where the mission pitched the player's camp.
+  [[nodiscard]] auto home() const -> G { return m_home; }
+  // Camps the mission gave an enemy nation, whoever holds them now. The dead lead none.
+  [[nodiscard]] auto was_enemy_camp(EntityID id) -> bool {
+    const auto* building =
+        m_world.get_entity(id)->get_component<Engine::Core::BuildingComponent>();
+    return is_enemy_owner(first_owner(id)) && building != nullptr &&
+           building->original_nation_id != Game::Systems::NationID::IronSepulcher;
   }
 
   auto attack_move(const Ids& ids, G target) -> bool {
@@ -616,24 +602,37 @@ public:
     return m_session->economy().get_harvested_all(k_local_owner).get(type);
   }
 
-  auto recruit(Game::Units::TroopType product) -> int {
+  // One company from every camp that can raise it now: citizens from the barracks, or
+  // a band of another nation from the mercenary camp.
+  auto recruit(Game::Units::TroopType product,
+               std::optional<Game::Systems::NationID> band = std::nullopt) -> int {
     int queued = 0;
-    for (const auto camp : barracks()) {
-      if (unit(camp)->owner_id != k_local_owner) {
-        continue;
-      }
+    for (const auto camp : camps()) {
       if (Game::Systems::ProductionService::can_start_production(
-              m_world, camp, product) != Game::Systems::ProductionResult::Success) {
+              m_world, camp, product, band) !=
+          Game::Systems::ProductionResult::Success) {
         continue;
       }
-      Game::Command::submit(
-          m_world,
-          Game::Command::Source::LocalPlayer,
-          k_local_owner,
-          Game::Command::Produce{.building = camp, .product = product});
+      Game::Command::submit(m_world,
+                            Game::Command::Source::LocalPlayer,
+                            k_local_owner,
+                            Game::Command::Produce{.building = camp,
+                                                   .product = product,
+                                                   .band_nation = band});
       ++queued;
     }
     return queued;
+  }
+  // Where the player raises men.
+  auto camps() -> Ids {
+    return local_of_type({SpawnType::Barracks, SpawnType::MercenaryCamp});
+  }
+  auto in_training() -> bool {
+    return std::ranges::any_of(camps(), [this](EntityID id) {
+      const auto* production =
+          m_world.get_entity(id)->get_component<Engine::Core::ProductionComponent>();
+      return production != nullptr && production->in_progress;
+    });
   }
 
   auto cross_by_raft(const Ids& ids) -> bool {
@@ -656,8 +655,12 @@ public:
   auto run(Plan plan, float cap_seconds) -> Report {
     const auto wall_start = std::chrono::steady_clock::now();
     for (const auto id : barracks()) {
-      if (unit(id)->owner_id != k_local_owner) {
-        m_initial_foreign_barracks.insert(id);
+      m_first_owner[id] = unit(id)->owner_id;
+    }
+    for (const auto id : camps()) {
+      m_home = position(id);
+      if (unit(id)->spawn_type == SpawnType::Barracks) {
+        break;
       }
     }
     Report report;
@@ -675,7 +678,7 @@ public:
     while (m_outcome.isEmpty() && seconds() < cap_seconds) {
       if (seconds() >= next_plan_check) {
         next_plan_check = seconds() + 0.5F;
-        m_peak_captured = std::max(m_peak_captured, captured_from_enemy());
+        m_peak_captured = std::max(m_peak_captured, captured_camps());
         for (auto& step : plan) {
           if ((step.fired && step.every <= 0.0F) || seconds() < step.next_due) {
             continue;
@@ -701,11 +704,6 @@ public:
         if (seconds() >= next_narration) {
           next_narration = seconds() + 60.0F;
           narrate();
-        }
-        if (const char* dump_at = std::getenv("SOI_PT_DUMP_AT");
-            dump_at != nullptr && !m_dumped && seconds() >= std::atof(dump_at)) {
-          m_dumped = true;
-          dump_units();
         }
       }
 
@@ -782,12 +780,10 @@ public:
   }
 
   [[nodiscard]] auto active_stage_id() const -> QString {
-    for (const auto& status : m_runtime.stages().stages()) {
-      if (status.active && !status.complete) {
-        return status.id;
-      }
-    }
-    return QStringLiteral("(none)");
+    const auto& stages = m_runtime.stages();
+    const int active = stages.active_index();
+    return active < 0 ? QStringLiteral("(none)")
+                      : stages.stages()[static_cast<std::size_t>(active)].id;
   }
 
   void survey() {
@@ -841,57 +837,6 @@ public:
     }
   }
 
-  void dump_units() {
-    auto line = [this](EntityID id) {
-      auto* e = m_world.get_entity(id);
-      const auto* u = unit(id);
-      const auto* mv = e->get_component<Engine::Core::MovementComponent>();
-      const auto* at = e->get_component<Engine::Core::AttackTargetComponent>();
-      const auto* morale = e->get_component<Engine::Core::MoraleComponent>();
-      const G p = position(id);
-      const G goal = mv != nullptr && mv->get_has_target()
-                         ? to_grid(QVector3D(mv->get_goal_x(), 0.0F, mv->get_goal_y()))
-                         : G{-1, -1};
-      std::printf(
-          "     o%d %-16s (%.0f,%.0f) hp %d/%d men %d goal (%.0f,%.0f) target %s%s%s "
-          "morale %.0f%s\n",
-          u->owner_id,
-          std::string(Game::Units::spawn_type_name(u->spawn_type)).c_str(),
-          p.x,
-          p.z,
-          u->health,
-          u->max_health,
-          men_in(*u),
-          goal.x,
-          goal.z,
-          at != nullptr && at->target_id != 0 && alive(at->target_id)
-              ? std::string(
-                    Game::Units::spawn_type_name(unit(at->target_id)->spawn_type))
-                    .c_str()
-              : "-",
-          e->get_component<Engine::Core::HoldModeComponent>() != nullptr &&
-                  e->get_component<Engine::Core::HoldModeComponent>()->active
-              ? " HOLD"
-              : "",
-          e->has_component<Engine::Core::AIControlledComponent>() ? " AI" : "",
-          morale != nullptr ? morale->morale : -1.0F,
-          morale != nullptr && morale->routing ? " ROUT" : "");
-    };
-    std::printf("  [%5.0fs] unit dump\n", seconds());
-    const Ids troops = army();
-    for (const auto id : troops) {
-      line(id);
-    }
-    for (const auto id : enemy_troops()) {
-      for (const auto own : troops) {
-        if (distance(position(id), position(own)) < 40.0F) {
-          line(id);
-          break;
-        }
-      }
-    }
-  }
-
   void narrate() {
     int companies = 0;
     int men = 0;
@@ -922,13 +867,13 @@ public:
                 companies,
                 men,
                 own_barracks,
-                captured_barracks(),
+                captured_camps(),
                 cmd.empty() ? "DEAD" : "ok",
                 cmd_at.x,
                 cmd_at.z,
                 enemy_commanders().size(),
                 enemies.c_str(),
-                m_runtime.waves().director().cleared_wave_count());
+                waves_cleared());
     std::string camps;
     for (const auto id : barracks()) {
       const auto* u = unit(id);
@@ -988,6 +933,12 @@ public:
   }
 
 private:
+  // A camp raised during the mission counts as nobody's.
+  [[nodiscard]] auto first_owner(EntityID id) const -> int {
+    const auto found = m_first_owner.find(id);
+    return found != m_first_owner.end() ? found->second : Game::Core::NEUTRAL_OWNER_ID;
+  }
+
   auto binding() -> App::Mission::MissionBinding {
     return {.world = &m_world,
             .session = m_session.get(),
@@ -1116,12 +1067,12 @@ private:
         }
       }};
   std::function<void(Mission&, float)> m_step_observer;
-  bool m_dumped = false;
   int m_peak_captured = 0;
   int m_kills = 0;
   int m_losses = 0;
   std::map<std::string, Ids> m_groups;
-  std::set<EntityID> m_initial_foreign_barracks;
+  std::map<EntityID, int> m_first_owner;
+  G m_home;
   QVector3D m_grid_origin;
   float m_grid_scale_x = 1.0F;
   float m_grid_scale_z = 1.0F;
@@ -1134,16 +1085,16 @@ inline auto at(float seconds) -> std::function<bool(Mission&)> {
     return m.seconds() >= seconds;
   };
 }
-inline auto when_stage(const char* id) -> std::function<bool(Mission&)> {
-  return [id = QString::fromLatin1(id)](Mission& m) {
-    return m.stage_active(id);
+// True from the first moment the condition holds.
+inline auto
+once(std::function<bool(Mission&)> condition) -> std::function<bool(Mission&)> {
+  return [condition = std::move(condition),
+          held = std::make_shared<bool>(false)](Mission& m) {
+    *held = *held || condition(m);
+    return *held;
   };
 }
-inline auto after_stage(const char* id) -> std::function<bool(Mission&)> {
-  return [id = QString::fromLatin1(id)](Mission& m) {
-    return m.stage_complete(id);
-  };
-}
+
 inline auto always() -> std::function<bool(Mission&)> {
   return [](Mission&) {
     return true;

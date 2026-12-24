@@ -1,45 +1,38 @@
 #pragma once
 
 #include <QObject>
-#include <QSet>
+#include <QStringList>
 #include <QVariantList>
 #include <QVariantMap>
 
 namespace Game::Map {
 
+// The battlefields a player can pick for a skirmish: the shipped ones, and those of
+// their own folder.
 class MapCatalog : public QObject {
   Q_OBJECT
 public:
   explicit MapCatalog(QObject* parent = nullptr);
 
+  // The shipped battlefields, as assets/data/skirmish_maps.json names and orders them.
+  // The maps folder does not decide: it holds the missions' maps too, and beside a
+  // development build whatever somebody tried out there last.
   static auto available_maps() -> QVariantList;
-  // Keep local exports separate from the shared multiplayer map list.
+  static auto load_single_map(const QString& file_path) -> QVariantMap;
+
+  // The player's own battlefields. There can be many, so they are read one at a time.
   void load_player_maps_async(const QString& directory);
-  static auto load_single_map(const QString& file_path,
-                              bool player_map = false) -> QVariantMap;
-
-  Q_INVOKABLE void load_maps_async();
-
-  [[nodiscard]] auto isLoading() const -> bool { return m_loading; }
+  [[nodiscard]] auto isLoading() const -> bool { return !m_pending_files.isEmpty(); }
   [[nodiscard]] auto maps() const -> const QVariantList& { return m_maps; }
 
 signals:
-  void map_loaded(QVariantMap map_data);
-  void all_maps_loaded();
-  void loading_changed(bool loading);
+  void loading_changed();
 
 private:
-  void begin_loading(const QString& directory, bool player_maps);
   void load_next_map();
-  void ensure_mission_map_paths_loaded();
 
-  QString m_directory;
-  bool m_player_maps = false;
   QStringList m_pending_files;
   QVariantList m_maps;
-  QSet<QString> m_mission_map_paths;
-  bool m_mission_map_paths_loaded = false;
-  bool m_loading = false;
 };
 
 } // namespace Game::Map

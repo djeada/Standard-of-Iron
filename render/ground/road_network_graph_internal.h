@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <limits>
 #include <numbers>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -79,13 +80,18 @@ sample_surface_height(const Game::Map::TerrainHeightMap& height_map,
   return highest;
 }
 
+// The end of a deck, where a road runs onto the bridge.
+struct BridgeHead {
+  QVector2D across;
+  float deck_y = 0.0F;
+  float half_width = 0.0F;
+};
+
 struct GraphNode {
   QVector2D position;
   std::vector<int> incident;
   bool junction = false;
-  bool bridge_head = false;
-  float bridge_deck_y = 0.0F;
-  float bridge_half_width = 0.0F;
+  std::optional<BridgeHead> bridge;
 };
 
 struct GraphEdge {

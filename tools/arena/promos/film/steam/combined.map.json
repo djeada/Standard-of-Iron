@@ -1,7 +1,6 @@
 {
   "name": "Steam: combined arms",
   "description": "Steam store screenshot fixture.",
-  "skirmish_hidden": true,
   "coord_system": "grid",
   "max_troops_per_player": 20000,
   "grid": {

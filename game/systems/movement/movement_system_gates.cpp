@@ -27,12 +27,9 @@ void MovementSystem::Gates::hold_direct_control(Mover& mover) {
   if (auto const* commander =
           mover.world.try_get<Engine::Core::CommanderComponent>(mover.entity.get_id());
       commander != nullptr && commander->fpv_controlled && !commander->jump_active) {
-    movement.has_target = false;
-    movement.clear_path();
+    movement.stop();
     OrderService::clear_player_order_intent(&mover.entity);
-    movement.vx = 0.0F;
-    movement.vz = 0.0F;
-    mover.facts.progress.state = MovementOrderState::Cancelled;
+    mover.facts.progress.enter(MovementOrderState::Cancelled);
   }
 }
 
@@ -49,11 +46,8 @@ void MovementSystem::Gates::step_hold_mode(Mover& mover) {
     }
 
     if (hold_mode->active) {
-      movement.has_target = false;
-      movement.clear_path();
+      movement.stop();
       OrderService::clear_player_order_intent(&mover.entity);
-      movement.vx = 0.0F;
-      movement.vz = 0.0F;
       in_hold_mode = true;
 
       if (hold_mode->kneel_duration > 0.0F && hold_mode->kneel_entry_progress < 1.0F) {
@@ -73,7 +67,7 @@ void MovementSystem::Gates::step_hold_mode(Mover& mover) {
   }
 
   if (in_hold_mode) {
-    mover.facts.progress.state = MovementOrderState::Idle;
+    mover.facts.progress.enter(MovementOrderState::Idle);
     if (!mover.world.has<Engine::Core::BuildingComponent>(mover.entity.get_id())) {
       MovementHeading::apply_desired_yaw(
           &mover.transform,
@@ -92,12 +86,9 @@ void MovementSystem::Gates::step_melee_lock(Mover& mover,
   auto& movement = mover.movement;
   auto& transform = mover.transform;
   auto* atk = mover.world.try_get<Engine::Core::AttackComponent>(mover.entity.get_id());
-  movement.has_target = false;
+  movement.stop();
   OrderService::pause_for_fight(&mover.entity);
-  movement.vx = 0.0F;
-  movement.vz = 0.0F;
-  movement.clear_path();
-  mover.facts.progress.state = MovementOrderState::Idle;
+  mover.facts.progress.enter(MovementOrderState::Idle);
   if (atk != nullptr && !footwork.apply(mover, *atk) &&
       !MovementHeading::face_locked_opponent(
           &mover.world, mover.entity, transform, *atk, &mover.unit, mover.delta_time)) {
@@ -176,12 +167,9 @@ void MovementSystem::Gates::step_builder_bypass(Mover& mover) {
     transform.position.x = builder_prod->bypass_target_x;
     transform.position.z = builder_prod->bypass_target_z;
     builder_prod->bypass_movement_active = false;
-    movement.vx = 0.0F;
-    movement.vz = 0.0F;
-    movement.has_target = false;
-    movement.clear_path();
+    movement.stop();
     OrderService::clear_player_order_intent(&mover.entity);
-    facts.progress.state = MovementOrderState::Arrived;
+    facts.progress.enter(MovementOrderState::Arrived);
   } else {
     float const nx = dx / dist;
     float const nz = dz / dist;
@@ -212,11 +200,8 @@ void MovementSystem::Gates::step_builder_bypass(Mover& mover) {
     }
     if (!bypass_line_is_clear(mover.entity, here, next)) {
       builder_prod->bypass_movement_active = false;
-      movement.vx = 0.0F;
-      movement.vz = 0.0F;
-      movement.has_target = false;
-      movement.clear_path();
-      facts.progress.state = MovementOrderState::Arrived;
+      movement.stop();
+      facts.progress.enter(MovementOrderState::Arrived);
       Motor::publish_displacement(
           facts, transform, mover.previous_x, mover.previous_z, delta_time);
       return;
@@ -233,7 +218,7 @@ void MovementSystem::Gates::step_builder_bypass(Mover& mover) {
         Game::Units::body_turn_speed_degrees(mover.unit.spawn_type));
     transform.rotation.y = Game::Systems::turn_yaw_toward(
         transform.rotation.y, target_yaw, turn_speed * delta_time);
-    facts.progress.state = MovementOrderState::Following;
+    facts.progress.enter(MovementOrderState::Following);
   }
 
   Motor::publish_displacement(

@@ -2,10 +2,12 @@
 
 #include <algorithm>
 
+#include "core/commander_ride.h"
 #include "core/component_commander.h"
 #include "core/component_core.h"
 #include "core/entity.h"
 #include "systems/navigation/led_ground.h"
+#include "units/rigid_body.h"
 
 namespace Game::Systems {
 
@@ -14,6 +16,11 @@ auto has_soft_body(const Engine::Core::UnitComponent& unit) -> bool {
   return Game::Units::is_troop_spawn(type) && !Game::Units::is_cavalry(type) &&
          !Game::Units::is_siege_engine_spawn(type) &&
          type != Game::Units::SpawnType::Elephant;
+}
+
+auto is_one_body(const Engine::Core::UnitComponent& unit) -> bool {
+  return !Game::Units::is_troop_spawn(unit.spawn_type) ||
+         Game::Units::standing_frame(unit.spawn_type).has_value();
 }
 
 auto body_profile_for(const Engine::Core::Entity& entity) -> BodyProfile {
@@ -29,7 +36,6 @@ auto body_profile_for(const Engine::Core::Entity& entity) -> BodyProfile {
   }
   if (auto const* commander = entity.get_component<Engine::Core::CommanderComponent>();
       commander != nullptr) {
-    profile.radius = k_person_body_radius;
     profile.stops_at_building_facade = true;
     if (auto const* transform =
             entity.get_component<Engine::Core::TransformComponent>();
@@ -38,6 +44,11 @@ auto body_profile_for(const Engine::Core::Entity& entity) -> BodyProfile {
       profile.feet =
           LedGround::surface_height(transform->position.x, transform->position.z) +
           commander->jump_height_offset;
+      // Up there it is the flanks and the feet of the animal that meet the street.
+      if (auto const mount = Engine::Core::mount_under(entity)) {
+        profile.radius = std::max(profile.radius, mount->half_width());
+        *profile.feet -= mount->lift(transform->scale.y);
+      }
     }
   }
   return profile;

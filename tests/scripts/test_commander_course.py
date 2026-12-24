@@ -26,7 +26,7 @@ def bridge_samples():
                 "seed": course.SEED,
                 "on_bridge": 53 <= z < 75,
                 "ford_depth": 0.0,
-                "wall_elevation": 0.0,
+                "height_over_ground": 0.0,
                 "commander": {
                     "sequence": frame,
                     "input": {"jump_consumed_sequence": 0},
