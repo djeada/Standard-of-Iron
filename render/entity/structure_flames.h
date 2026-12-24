@@ -1,14 +1,14 @@
 #pragma once
 
 namespace Engine::Core {
-struct BuildingComponent;
-struct TransformComponent;
-struct UnitComponent;
+class BuildingComponent;
+class TransformComponent;
+class UnitComponent;
 } // namespace Engine::Core
 
 namespace Render::GL {
 
-struct FrameSubmitter;
+class FrameSubmitter;
 
 // Fire on a building that is alight: flames standing on its roof and licking up
 // its walls, the smoke above them and the light they throw.

@@ -927,6 +927,11 @@ POINTER_FROM_SEARCH = re.compile(
     r"(std::(?:find\w*|lower_bound|upper_bound|min_element|max_element|"
     r"adjacent_find|search|partition_point|next|prev)\(\s*[\w.>-]+?\.c?begin\(\))"
 )
+CLASS_DEFINED = re.compile(
+    r"(?<!enum )\b(class|struct)\s+(?:\[\[\w+\]\]\s+)?([\w:]+)\s*(?:final\s*)?"
+    r"(?::(?!:)[^;{}()]*)?\{"
+)
+CLASS_ANNOUNCED = re.compile(r"(?<!enum )\b(class|struct)\s+([\w:]+)\s*;")
 WINDOWS_WORD = re.compile(r"(?<![\w:])(near|far)\b(?!\s*\()")
 WINDOWS_HEADERS = re.compile(
     r"#\s*include\s*<(?:QOpenGL\w+|qopengl\w*\.h|GL/\w+\.h|windows\.h)>"
@@ -974,7 +979,29 @@ def check_msvc_names(sources):
                     f"{rel}:{number}: `{match.group(1)}` is an empty macro in "
                     "<windows.h>, which this file gets through OpenGL; rename it"
                 )
-    return errors
+    return errors + check_class_tags(texts)
+
+
+def check_class_tags(texts):
+    """`struct X;` ahead of `class X {`: MSVC writes the keyword into the name of
+    every function that takes an X, so caller and callee never meet at link time."""
+    defined = {}
+    announced = []
+    for rel, text in texts.items():
+        code = strip_noncode(text)
+        for match in CLASS_DEFINED.finditer(code):
+            name = match.group(2).split("::")[-1]
+            defined.setdefault(name, set()).add(match.group(1))
+        for match in CLASS_ANNOUNCED.finditer(code):
+            number = code.count("\n", 0, match.start()) + 1
+            name = match.group(2).split("::")[-1]
+            announced.append((rel, number, match.group(1), name))
+    return [
+        f"{rel}:{number}: `{tag} {name};` but it is defined as a "
+        f"{next(iter(defined[name]))}; MSVC then fails to link"
+        for rel, number, tag, name in announced
+        if name in defined and tag not in defined[name]
+    ]
 
 
 def check_windows():
