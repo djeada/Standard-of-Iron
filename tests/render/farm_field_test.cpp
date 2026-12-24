@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "render/cache/static_building_batch.h"
+#include "render/cache/static_mesh_pack.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/farm_activity.h"
 #include "render/entity/farm_field.h"
@@ -103,10 +104,11 @@ TEST(FarmFieldTest, BothFarmsBakeOneBatchWithTallerCropsAtEachStage) {
       const auto& set = building_archetype_set(name);
       for (const auto state :
            {BuildingState::Normal, BuildingState::Damaged, BuildingState::Destroyed}) {
-        const auto& mesh = set.for_state(state).merged_full;
+        ASSERT_NE(set.for_state(state).merged_full, nullptr);
+        const auto mesh =
+            StaticMeshLibrary::instance().load(set.for_state(state).debug_name);
         ASSERT_NE(mesh, nullptr);
-        EXPECT_EQ(mesh->ranges.size(), 1U);
-        EXPECT_TRUE(mesh->dynamic_draws.empty());
+        EXPECT_FALSE(mesh->vertices.empty());
         float height = 0.0F;
         for (const auto& vertex : mesh->vertices) {
           // The wind shader must only pick up rooted plants.

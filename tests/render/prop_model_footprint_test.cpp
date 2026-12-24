@@ -2,19 +2,18 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <gtest/gtest.h>
+#include <span>
 #include <string_view>
 #include <vector>
 
 #include "game/map/map_definition.h"
-#include "render/geom/props/abandoned_home_parts.h"
+#include "render/cache/static_mesh_pack.h"
 #include "render/geom/props/cursed_gold_vein_mesh.h"
-#include "render/geom/props/dead_tree_mesh.h"
-#include "render/geom/props/graveyard_mesh.h"
 #include "render/geom/props/magic_shrine_parts.h"
 #include "render/geom/props/prop_parts.h"
-#include "render/geom/props/ruins_parts.h"
-#include "render/geom/props/statue_parts.h"
+#include "render/geom/props/sculpted_props.h"
 #include "render/geom/props/supply_cart_parts.h"
 #include "render/geom/props/tent_mesh.h"
 #include "render/geom/props/weapon_rack_parts.h"
@@ -23,6 +22,7 @@ namespace {
 
 using Game::Map::WorldProp;
 using namespace Render::GL::BackendPipelines;
+using Render::GL::SculptedProp;
 
 struct GroundReach {
   float x = 0.0F;
@@ -39,12 +39,6 @@ void take(GroundReach& reach, const PropBoxPart& part) {
   reach.widen(part.hi.x, part.hi.z);
 }
 
-void take(GroundReach& reach, const PropOrientedBoxPart& part) {
-  float const spread = std::max(part.half_width, part.half_depth);
-  reach.widen(std::abs(part.a.x) + spread, std::abs(part.a.z) + spread);
-  reach.widen(std::abs(part.b.x) + spread, std::abs(part.b.z) + spread);
-}
-
 void take(GroundReach& reach, const PropBeamPart& part) {
   float const spread = std::max(part.half_width, part.half_depth);
   reach.widen(std::abs(part.a.x) + spread, std::abs(part.a.z) + spread);
@@ -57,23 +51,9 @@ void take(GroundReach& reach, const PropLimbPart& part) {
   reach.widen(std::abs(part.b.x) + spread, std::abs(part.b.z) + spread);
 }
 
-void take(GroundReach& reach, const PropSlabPart& part) {
-  float const spread = std::max(part.half_bottom, part.half_top);
-  reach.widen(spread, spread);
-}
-
-void take(GroundReach& reach, const PropFrustumPart& part) {
-  reach.widen(std::abs(part.cx) + std::max(part.rx0, part.rx1),
-              std::abs(part.cz) + std::max(part.rz0, part.rz1));
-}
-
 void take(GroundReach& reach, const PropTaperPart& part) {
   float const spread = std::max(part.r0, part.r1);
   reach.widen(std::abs(part.cx) + spread, std::abs(part.cz) + spread);
-}
-
-void take(GroundReach& reach, const PropVertPrismPart& part) {
-  reach.widen(std::abs(part.cx) + part.r, std::abs(part.cz) + part.r);
 }
 
 template <typename Parts>
@@ -96,25 +76,31 @@ struct MeasuredProp {
   GroundReach reach;
 };
 
-auto dead_tree_reach() -> GroundReach {
+auto baked_reach(std::span<const SculptedProp> props) -> GroundReach {
   GroundReach reach;
-  for (auto const& vertex : build_dead_tree_mesh().vertices) {
-    reach.widen(vertex.first.x(), vertex.first.z());
+  for (SculptedProp const prop : props) {
+    auto const mesh = Render::GL::StaticMeshLibrary::instance().load(name_of(prop));
+    if (mesh == nullptr) {
+      ADD_FAILURE() << name_of(prop) << " is not baked; build bake_creature_assets";
+      continue;
+    }
+    auto const& finest = mesh->levels[0];
+    for (std::uint32_t const corner :
+         std::span(mesh->indices).subspan(finest.first_index, finest.index_count)) {
+      auto const& at = mesh->vertices[corner].position;
+      reach.widen(at[0], at[2]);
+    }
   }
   return reach;
+}
+
+auto baked_reach(SculptedProp prop) -> GroundReach {
+  return baked_reach({&prop, 1});
 }
 
 auto cursed_gold_vein_reach() -> GroundReach {
   GroundReach reach;
   for (auto const& vertex : build_cursed_gold_vein_mesh().vertices) {
-    reach.widen(vertex.first.x(), vertex.first.z());
-  }
-  return reach;
-}
-
-auto graveyard_reach(const GraveyardMeshData& mesh) -> GroundReach {
-  GroundReach reach;
-  for (auto const& vertex : mesh.vertices) {
     reach.widen(vertex.first.x(), vertex.first.z());
   }
   return reach;
@@ -130,15 +116,10 @@ auto tent_reach() -> GroundReach {
 
 auto measured_props() -> std::vector<MeasuredProp> {
   return {
-      {"ruins",
-       WorldProp::Type::Ruins,
-       model_reach(RuinsParts::k_ruins_boxes,
-                   RuinsParts::k_ruins_prisms,
-                   RuinsParts::k_ruins_oriented_boxes)},
+      {"ruins", WorldProp::Type::Ruins, baked_reach(SculptedProp::RuinedTemple)},
       {"abandoned_home",
        WorldProp::Type::AbandonedHome,
-       model_reach(AbandonedHomeParts::k_abandoned_home_boxes,
-                   AbandonedHomeParts::k_abandoned_home_oriented_boxes)},
+       baked_reach(SculptedProp::AbandonedHome)},
       {"magic_shrine",
        WorldProp::Type::MagicShrine,
        model_reach(MagicShrineParts::k_magic_shrine_boxes,
@@ -156,18 +137,11 @@ auto measured_props() -> std::vector<MeasuredProp> {
        model_reach(WeaponRackParts::k_weapon_rack_boxes,
                    WeaponRackParts::k_weapon_rack_beams,
                    WeaponRackParts::k_weapon_rack_tapers)},
-      {"statue",
-       WorldProp::Type::Statue,
-       model_reach(StatueParts::k_statue_slabs,
-                   StatueParts::k_statue_beams,
-                   StatueParts::k_statue_limbs,
-                   StatueParts::k_statue_frustums)},
+      {"statue", WorldProp::Type::Statue, baked_reach(Render::GL::k_statues)},
       {"tent", WorldProp::Type::Tent, tent_reach()},
-      {"dead_tree", WorldProp::Type::DeadTree, dead_tree_reach()},
-      {"graves", WorldProp::Type::Graves, graveyard_reach(build_graves_mesh())},
-      {"mausoleum",
-       WorldProp::Type::Mausoleum,
-       graveyard_reach(build_mausoleum_mesh())},
+      {"dead_tree", WorldProp::Type::DeadTree, baked_reach(SculptedProp::FallenTree)},
+      {"graves", WorldProp::Type::Graves, baked_reach(SculptedProp::Graves)},
+      {"mausoleum", WorldProp::Type::Mausoleum, baked_reach(SculptedProp::Mausoleum)},
   };
 }
 
@@ -280,11 +254,10 @@ TEST(PropModelFootprintTest, ARectangularPropDoesNotBlockItsShortFlank) {
       << "the plinth corner is still unclaimed, so scatter may stand on it";
 }
 
-TEST(PropModelFootprintTest, TheGuardCoversEveryPropBuiltFromParts) {
+TEST(PropModelFootprintTest, TheGuardCoversEveryPropThatBlocksGround) {
   auto const props = measured_props();
-  EXPECT_EQ(props.size(), 11U)
-      << "a prop was added to or removed from render/gl/backend/*_parts.h "
-         "without updating this guard";
+  EXPECT_EQ(props.size(), 11U) << "a prop was added to or removed from render/geom "
+                                  "without updating this guard";
   for (auto const& prop : props) {
     EXPECT_GT(prop.reach.x, 0.0F) << prop.name << " measured as having no width at all";
     EXPECT_GT(prop.reach.z, 0.0F) << prop.name << " measured as having no depth at all";

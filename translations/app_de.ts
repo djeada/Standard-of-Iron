@@ -1049,18 +1049,6 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Gift</translation>
     </message>
     <message>
-        <source>Only a spear commander can fight with this.</source>
-        <translation>Damit kann nur ein Speer-Feldherr kämpfen.</translation>
-    </message>
-    <message>
-        <source>Only a commander who carries a bow can draw this.</source>
-        <translation>Nur ein Feldherr mit Bogen kann diesen spannen.</translation>
-    </message>
-    <message>
-        <source>Only a sword commander can fight with this.</source>
-        <translation>Damit kann nur ein Schwert-Feldherr kämpfen.</translation>
-    </message>
-    <message>
         <source>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</source>
         <translation>Setzt den Getroffenen %1 s in Brand und verbrennt alle %3 s %2% des Hiebs.</translation>
     </message>
@@ -15079,16 +15067,8 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>Ausweichen</translation>
     </message>
     <message>
-        <source>Let go while climbing.</source>
-        <translation>Lass beim Klettern los.</translation>
-    </message>
-    <message>
         <source>Jump</source>
         <translation>Springen</translation>
-    </message>
-    <message>
-        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
-        <translation>Lauf auf ein niedriges Hindernis zu, um es zu überspringen, oder auf eine Kante, um dich hochzuziehen.</translation>
     </message>
     <message>
         <source>Block</source>
@@ -15437,6 +15417,14 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>Point the compass at another shrine or post on the night watch.</source>
         <translation>Den Kompass während der Nachtwache auf einen anderen Schrein oder Posten ausrichten.</translation>
+    </message>
+    <message>
+        <source>Leaps clear of a blow, or off the wall he is climbing.</source>
+        <translation>Springt aus der Bahn eines Hiebs oder von der Mauer, an der er klettert.</translation>
+    </message>
+    <message>
+        <source>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</source>
+        <translation>Klettert an Mauern hoch, setzt über niedrige Hindernisse und springt über Lücken. Im Lauf gedrückt gehalten, nimmt er sie, wie sie kommen.</translation>
     </message>
 </context>
 <context>
@@ -16142,10 +16130,6 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>Eingabe rüstet aus · Entf, Rechtsklick oder ✕ legt ab · [%1] hebt vom Boden auf</translation>
     </message>
     <message>
-        <source>Added to pack · %1</source>
-        <translation>Jetzt im Gepäck · %1</translation>
-    </message>
-    <message>
         <source>Equipment</source>
         <translation>Ausrüstung</translation>
     </message>
@@ -16170,8 +16154,8 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>Pfeiltasten zur Auswahl · Eingabe setzt 1 Fertigkeitspunkt ein</translation>
     </message>
     <message>
-        <source>Arrows select · Enter buys a weapon for your pack</source>
-        <translation>Pfeiltasten zur Auswahl · Eingabe kauft die Waffe fürs Gepäck</translation>
+        <source>Arrows select · Enter buys, then puts a weapon in hand</source>
+        <translation>Pfeiltasten zur Auswahl · Eingabe kauft und nimmt die Waffe dann in die Hand</translation>
     </message>
 </context>
 <context>
@@ -16376,18 +16360,6 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>Sprinten</translation>
     </message>
     <message>
-        <source>Hold %1</source>
-        <translation>%1 halten</translation>
-    </message>
-    <message>
-        <source>Steer away to jump off</source>
-        <translation>Zum Abspringen weglenken</translation>
-    </message>
-    <message>
-        <source>Let go</source>
-        <translation>Loslassen</translation>
-    </message>
-    <message>
         <source>%1 m</source>
         <translation>%1 m</translation>
     </message>
@@ -16420,20 +16392,12 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>+%1 EP</translation>
     </message>
     <message>
-        <source>Climb</source>
-        <translation>Klettern</translation>
-    </message>
-    <message>
-        <source>Vault</source>
-        <translation>Überspringen</translation>
-    </message>
-    <message>
-        <source>Run and leap across</source>
-        <translation>Anlaufen und hinüberspringen</translation>
-    </message>
-    <message>
         <source>Camp smoke</source>
         <translation>Lagerrauch</translation>
+    </message>
+    <message>
+        <source>Jump</source>
+        <translation>Springen</translation>
     </message>
 </context>
 <context>
@@ -16505,6 +16469,22 @@ Rechtsklick zum Abbrechen.</translation>
     <message>
         <source>You are not hurt</source>
         <translation>Du bist nicht verletzt</translation>
+    </message>
+    <message>
+        <source>Learned · %1</source>
+        <translation>Erlernt · %1</translation>
+    </message>
+    <message>
+        <source>Bought · %1</source>
+        <translation>Gekauft · %1</translation>
+    </message>
+    <message>
+        <source>In hand</source>
+        <translation>In der Hand</translation>
+    </message>
+    <message>
+        <source>Equip</source>
+        <translation>Ausrüsten</translation>
     </message>
 </context>
 <context>

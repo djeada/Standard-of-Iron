@@ -1049,18 +1049,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Zehir</translation>
     </message>
     <message>
-        <source>Only a spear commander can fight with this.</source>
-        <translation>Bununla yalnızca mızraklı bir komutan dövüşebilir.</translation>
-    </message>
-    <message>
-        <source>Only a commander who carries a bow can draw this.</source>
-        <translation>Bunu yalnızca yay taşıyan bir komutan gerebilir.</translation>
-    </message>
-    <message>
-        <source>Only a sword commander can fight with this.</source>
-        <translation>Bununla yalnızca kılıçlı bir komutan dövüşebilir.</translation>
-    </message>
-    <message>
         <source>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</source>
         <translation>Vurulanı %1 sn tutuşturur, her %3 sn&apos;de darbenin %2%&apos;sini yakar.</translation>
     </message>
@@ -15168,16 +15156,8 @@ Right-click to cancel.</source>
         <translation>Sıyrıl</translation>
     </message>
     <message>
-        <source>Let go while climbing.</source>
-        <translation>Tırmanırken tutunduğun yeri bırak.</translation>
-    </message>
-    <message>
         <source>Jump</source>
         <translation>Sıçra</translation>
-    </message>
-    <message>
-        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
-        <translation>Üzerinden atlamak için alçak bir engele, tırmanmak için bir çıkıntıya doğru ilerle.</translation>
     </message>
     <message>
         <source>Heavy attack</source>
@@ -15430,6 +15410,14 @@ Right-click to cancel.</source>
     <message>
         <source>Point the compass at another shrine or post on the night watch.</source>
         <translation>Gece nöbetinde pusulayı başka bir sunağa veya karakola yönelt.</translation>
+    </message>
+    <message>
+        <source>Leaps clear of a blow, or off the wall he is climbing.</source>
+        <translation>Darbeden sıçrayarak kaçar ya da tırmandığı duvardan atlar.</translation>
+    </message>
+    <message>
+        <source>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</source>
+        <translation>Duvara tırmanır, alçak engellerin üzerinden aşar ve boşlukların üzerinden atlar. Koşarken basılı tutarsan hepsini geldikçe aşar.</translation>
     </message>
 </context>
 <context>
@@ -16135,10 +16123,6 @@ Right-click to cancel.</source>
         <translation>Enter kuşanır · Del, sağ tık veya ✕ bırakır · [%1] yerden alır</translation>
     </message>
     <message>
-        <source>Added to pack · %1</source>
-        <translation>Çantaya eklendi · %1</translation>
-    </message>
-    <message>
         <source>Equipment</source>
         <translation>Teçhizat</translation>
     </message>
@@ -16163,8 +16147,8 @@ Right-click to cancel.</source>
         <translation>Ok tuşlarıyla seç · Enter ile bir beceri puanı harca</translation>
     </message>
     <message>
-        <source>Arrows select · Enter buys a weapon for your pack</source>
-        <translation>Ok tuşlarıyla seç · Enter ile çantana silah satın al</translation>
+        <source>Arrows select · Enter buys, then puts a weapon in hand</source>
+        <translation>Ok tuşlarıyla seç · Enter satın alır, sonra silahı kuşanır</translation>
     </message>
 </context>
 <context>
@@ -16369,18 +16353,6 @@ Right-click to cancel.</source>
         <translation>Koş</translation>
     </message>
     <message>
-        <source>Hold %1</source>
-        <translation>%1 basılı tut</translation>
-    </message>
-    <message>
-        <source>Steer away to jump off</source>
-        <translation>Atlamak için duvardan uzağa yönel</translation>
-    </message>
-    <message>
-        <source>Let go</source>
-        <translation>Bırak</translation>
-    </message>
-    <message>
         <source>%1 m</source>
         <translation>%1 m</translation>
     </message>
@@ -16413,20 +16385,12 @@ Right-click to cancel.</source>
         <translation>+%1 TP</translation>
     </message>
     <message>
-        <source>Climb</source>
-        <translation>Tırman</translation>
-    </message>
-    <message>
-        <source>Vault</source>
-        <translation>Üstünden atla</translation>
-    </message>
-    <message>
-        <source>Run and leap across</source>
-        <translation>Koş ve karşıya atla</translation>
-    </message>
-    <message>
         <source>Camp smoke</source>
         <translation>Kamp dumanı</translation>
+    </message>
+    <message>
+        <source>Jump</source>
+        <translation>Sıçra</translation>
     </message>
 </context>
 <context>
@@ -16498,6 +16462,22 @@ Right-click to cancel.</source>
     <message>
         <source>You are not hurt</source>
         <translation>Yaralı değilsin</translation>
+    </message>
+    <message>
+        <source>Learned · %1</source>
+        <translation>Öğrenildi · %1</translation>
+    </message>
+    <message>
+        <source>Bought · %1</source>
+        <translation>Satın alındı · %1</translation>
+    </message>
+    <message>
+        <source>In hand</source>
+        <translation>Elde</translation>
+    </message>
+    <message>
+        <source>Equip</source>
+        <translation>Kuşan</translation>
     </message>
 </context>
 <context>

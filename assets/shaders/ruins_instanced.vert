@@ -5,13 +5,16 @@ layout(location = 1) in vec3 a_normal;
 layout(location = 2) in vec4 a_pos_scale;
 layout(location = 3) in vec4 a_color_rot;
 
+#include "carved_vertex.glsl"
 #include "frame_data.glsl"
 
 out vec3 v_world_pos;
 out vec3 v_normal;
 out vec3 v_color;
 out vec3 v_local_pos;
-flat out float v_timber;
+out float v_openness;
+flat out float v_material;
+flat out vec2 v_quarry_offset;
 
 void main() {
   float scale = a_pos_scale.w;
@@ -31,10 +34,10 @@ void main() {
   vec2 rotated_normal_xz = rot * a_normal.xz;
   v_normal = normalize(vec3(rotated_normal_xz.x, a_normal.y, rotated_normal_xz.y));
 
-  // Abandoned-home timbers carry half-length normals in this shared mesh layout.
-  v_timber = float(dot(a_normal, a_normal) < 0.5);
+  carved_unpack(a_normal, v_material, v_openness);
   v_color = a_color_rot.rgb;
   v_local_pos = a_pos;
+  v_quarry_offset = carved_quarry(world_pos);
 
   gl_Position = u_view_proj * vec4(v_world_pos, 1.0);
 }

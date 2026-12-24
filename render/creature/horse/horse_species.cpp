@@ -120,9 +120,7 @@ void describe_horse_assets(std::span<RCP::CreatureAsset> assets) {
   horse.max_bones = static_cast<std::uint8_t>(Render::Horse::k_horse_bone_count);
   horse.bind_palette = &horse_bind;
   horse.fill_role_colors = &horse_fill_roles;
-  horse.snapshot_mesh_species_id = Render::Creature::Bpat::k_species_horse;
-  horse.snapshot_mesh_lod_mask = static_cast<std::uint8_t>(
-      1U << static_cast<std::uint8_t>(Render::Creature::CreatureLOD::Minimal));
+  horse.far_shows_one_clip = true;
   horse.visual_definition = &RCP::horse_creature_visual_definition();
   assets[RCP::k_horse_asset] = horse;
 }

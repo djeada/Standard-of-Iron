@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <numbers>
 #include <string_view>
 
 #include "../../animation/action_manifest.h"
@@ -12,6 +13,7 @@
 #include "../systems/combat_actions/combat_action_id.h"
 #include "../systems/combat_rules.h"
 #include "../systems/unit_activity.h"
+#include "commander_ability.h"
 #include "commander_climb.h"
 #include "commander_flight.h"
 #include "component.h"
@@ -67,14 +69,14 @@ void publish_target(CreaturePresentationComponent& next,
                     World* world) {
   auto const* target_ref = entity.get_component<AttackTargetComponent>();
   next.target_id = target_ref != nullptr ? target_ref->target_id : 0U;
-  if (next.target_id != 0U && world != nullptr) {
-    auto* target = world->get_entity(next.target_id);
-    auto const* target_unit =
-        target != nullptr ? target->get_component<UnitComponent>() : nullptr;
-    next.target_alive = target_unit != nullptr && target_unit->health > 0 &&
-                        !target->has_component<PendingRemovalComponent>() &&
-                        !target->has_component<DeathAnimationComponent>();
-  }
+  auto const* target = next.target_id != 0U && world != nullptr
+                           ? world->get_entity(next.target_id)
+                           : nullptr;
+  auto const* target_unit =
+      target != nullptr ? target->get_component<UnitComponent>() : nullptr;
+  next.target_alive = target_unit != nullptr && target_unit->health > 0 &&
+                      !target->has_component<PendingRemovalComponent>() &&
+                      !target->has_component<DeathAnimationComponent>();
 }
 
 void add_death_inputs(Animation::HumanoidActionSampleInputs& inputs,
@@ -176,10 +178,9 @@ void add_hit_and_cast_inputs(Animation::HumanoidActionSampleInputs& inputs,
   if (hit != nullptr && hit->is_reacting) {
     inputs.hit_reaction = {
         .active = true,
+        .kind = hit->reaction_kind,
         .reaction_time = hit->reaction_time,
-        .reaction_duration = hit->reaction_duration > 0.0F
-                                 ? hit->reaction_duration
-                                 : HitFeedbackComponent::k_reaction_duration,
+        .reaction_duration = hit->reaction_duration,
         .intensity = hit->reaction_intensity,
         .knockback_x = hit->knockback_x,
         .knockback_z = hit->knockback_z,
@@ -293,33 +294,56 @@ void apply_healing(CreaturePresentationComponent& next,
   }
 }
 
-void apply_climb_pose(CreaturePresentationComponent& next,
-                      const Entity& entity,
-                      const CommanderComponent& commander) {
-  auto const* climb = entity.get_component<CommanderClimbComponent>();
+struct Traversal {
+  Animation::TraversalMove move{Animation::TraversalMove::None};
+  float phase{0.0F};
+  float lean{0.0F};
+};
+
+// A leap has him stretched out for where he is going, a hop only lifts him. Once
+// the fall has gathered speed he looks for the ground and readies his legs for it.
+auto in_the_air(const CommanderComponent& commander) -> Traversal {
+  using Animation::TraversalMove;
+  constexpr float k_leaping_mps = 1.6F;
+  constexpr float k_falling_mps = 4.0F;
+  constexpr float k_readied_height = 2.4F;
+  constexpr float k_dive_lean = 34.0F;
+  float const phase = Game::Commander::flight_phase(commander.airborne_velocity,
+                                                    commander.air_clearance);
+  float const lean = commander.dive_attack_active
+                         ? k_dive_lean * std::sin(std::numbers::pi_v<float> * phase)
+                         : 0.0F;
+  if (commander.airborne_velocity < -k_falling_mps) {
+    float const above =
+        std::clamp(commander.air_clearance / k_readied_height, 0.0F, 1.0F);
+    return {TraversalMove::Fall, 1.0F - above, lean};
+  }
+  float const pace = std::hypot(commander.fpv_motion_vx, commander.fpv_motion_vz);
+  return {pace > k_leaping_mps ? TraversalMove::Leap : TraversalMove::Hop, phase, lean};
+}
+
+// Which move has his whole body. It follows from where the simulation has him:
+// with his hands on something, on his shoulder, in the air or just out of it.
+auto traversal_of(const Entity& entity,
+                  const CommanderComponent& commander) -> Traversal {
+  using Animation::TraversalMove;
   auto const* transform = entity.get_component<TransformComponent>();
-  if (climb == nullptr || transform == nullptr) {
-    return;
+  auto const* climb = entity.get_component<CommanderClimbComponent>();
+  if (climb != nullptr && transform != nullptr) {
+    auto const now = climb_moment(*climb, transform->scale.y);
+    return {now.move, now.phase, now.lean};
   }
-  if (climb->is_vault()) {
-    next.jump_phase = climb->progress;
-    return;
+  if (commander.tumbling) {
+    return {TraversalMove::Tumble, commander.dodge_phase};
   }
-  // He goes up a face hand over hand, each pull timed to the surge that
-  // lifts him. As the body travels over the lip, release the hands and
-  // tuck the legs for the landing.
-  if (commander.jump_phase > 0.0F) {
-    constexpr float k_knees_tucked = 0.46F;
-    next.jump_phase = std::lerp(k_knees_tucked, 1.0F, commander.jump_phase);
-    return;
+  if (commander.jump_active) {
+    return in_the_air(commander);
   }
-  float const rise =
-      Game::Commander::feet_height(&commander, *transform) - climb->from.y();
-  next.jump_active = false;
-  next.is_attacking = false;
-  next.is_constructing = true;
-  next.construction_job = static_cast<std::uint8_t>(Animation::HumanoidWorkJob::Scale);
-  next.construction_progress = CommanderClimbComponent::grip_phase(rise);
+  if (commander.landing_left > 0.0F) {
+    return {TraversalMove::Land,
+            1.0F - (commander.landing_left / Game::Commander::k_landing_seconds)};
+  }
+  return {};
 }
 
 void apply_commander(CreaturePresentationComponent& next, const Entity& entity) {
@@ -329,8 +353,6 @@ void apply_commander(CreaturePresentationComponent& next, const Entity& entity) 
   if (commander == nullptr) {
     return;
   }
-  next.jump_active = commander->jump_active;
-  next.jump_phase = commander->jump_phase;
   next.jump_height_offset = commander->jump_height_offset;
   next.dodge_active = commander->dodge_active;
   next.dodge_phase = commander->dodge_phase;
@@ -339,10 +361,22 @@ void apply_commander(CreaturePresentationComponent& next, const Entity& entity) 
   next.flag_rally_planting = commander->is_flag_rally_planting();
   next.flag_rally_animation_timer = commander->flag_rally_animation_timer;
   next.flag_rally_cost = commander->flag_rally_cost;
-  if (next.fpv_controlled && next.jump_active && !next.is_dying && !next.is_dead) {
-    apply_climb_pose(next, entity, *commander);
+  if (next.is_dying || next.is_dead) {
+    return;
   }
-  if (next.dodge_active && !next.is_dying && !next.is_dead) {
+  auto const traversal = traversal_of(entity, *commander);
+  next.traversal = traversal.move;
+  next.traversal_phase = traversal.phase;
+  next.traversal_lean = traversal.lean;
+  for (auto const& ability : k_commander_abilities) {
+    next.gesture_bow += Animation::gesture_bow_degrees(
+        ability.gesture, ability.seconds_since(*commander));
+  }
+  if (entity.has_component<CommanderClimbComponent>()) {
+    next.is_attacking = false;
+    next.is_hit_reacting = false;
+  }
+  if (next.dodge_active) {
     next.is_attacking = false;
     next.is_hit_reacting = true;
     next.hit_reaction_intensity = 1.0F;
@@ -350,6 +384,18 @@ void apply_commander(CreaturePresentationComponent& next, const Entity& entity) 
     next.hit_reaction_kind = HitReactionKind::Evade;
     next.allow_full_body_hit_reaction = true;
   }
+}
+
+// A wall takes both his hands. What he slung for it stays on his back while he runs
+// and leaps on, so that he does not draw for one step between two walls.
+[[nodiscard]] auto needs_both_hands(const Entity& entity, bool slung) -> bool {
+  if (auto const* climb = entity.get_component<CommanderClimbComponent>()) {
+    return slung || !climb->is_vault();
+  }
+  auto const* commander = entity.get_component<CommanderComponent>();
+  auto const* breath = entity.get_component<StaminaComponent>();
+  return slung && commander != nullptr &&
+         (commander->jump_active || (breath != nullptr && breath->is_running));
 }
 
 // How far a defensive shell is raised, from 0 to 1. It starts slowly, while the
@@ -445,6 +491,7 @@ presentation_changed(const CreaturePresentationComponent& current,
          current.combat_active != next.combat_active ||
          current.is_attacking != next.is_attacking ||
          current.is_melee != next.is_melee ||
+         current.in_direct_fight != next.in_direct_fight ||
          current.combat_phase != next.combat_phase ||
          current.is_hit_reacting != next.is_hit_reacting ||
          current.hit_reaction_kind != next.hit_reaction_kind ||
@@ -454,6 +501,11 @@ presentation_changed(const CreaturePresentationComponent& current,
          current.defensive_layout_locked != next.defensive_layout_locked ||
          current.defensive_layout_amount != next.defensive_layout_amount ||
          current.hold_requested != next.hold_requested ||
+         current.traversal != next.traversal ||
+         current.traversal_phase != next.traversal_phase ||
+         current.traversal_lean != next.traversal_lean ||
+         current.weapons_slung != next.weapons_slung ||
+         current.gesture_bow != next.gesture_bow ||
          current.dodge_active != next.dodge_active ||
          current.dodge_phase != next.dodge_phase ||
          current.dodge_dir_x != next.dodge_dir_x ||
@@ -482,6 +534,9 @@ auto publish_creature_presentation_entity(Entity* entity, World* world)
   CreaturePresentationComponent next;
   next.snapshot_valid = true;
   publish_target(next, *entity, world);
+  next.in_direct_fight =
+      world != nullptr &&
+      Game::Systems::CombatRules::fights_in_the_ring(*world, *entity);
 
   auto const* death = entity->get_component<DeathAnimationComponent>();
   auto const* combat = entity->get_component<CombatStateComponent>();
@@ -507,6 +562,8 @@ auto publish_creature_presentation_entity(Entity* entity, World* world)
   apply_healing(next, *entity, action.is_in_melee_lock);
   apply_commander(next, *entity);
   apply_guard_and_layout(next, *entity, unit);
+  next.weapons_slung = !next.is_attacking && !next.guard_requested &&
+                       needs_both_hands(*entity, presentation->weapons_slung);
   apply_hold_showcase_authored(next, *entity, world);
   next.combat_active = next.is_attacking || next.is_hit_reacting || next.is_dying ||
                        next.is_dead || next.target_id != 0U;

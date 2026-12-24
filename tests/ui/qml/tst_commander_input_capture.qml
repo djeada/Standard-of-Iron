@@ -125,6 +125,14 @@ TestCase {
         compare(commanderStub.pace, "");
     }
 
+    function test_the_cursor_shows_while_the_bag_is_open() {
+        verify(input.cursor_hidden, "the pointer turns his view");
+        commanderStub.equipment_open = true;
+        verify(!input.cursor_hidden, "the bag needs a pointer to click with");
+        commanderStub.equipment_open = false;
+        verify(input.cursor_hidden);
+    }
+
     function test_modifier_change_does_not_swallow_release() {
         input.handle_mouse(Qt.LeftButton, Qt.NoModifier, true);
         input.handle_mouse(Qt.LeftButton, Qt.ShiftModifier, false);
@@ -178,13 +186,13 @@ TestCase {
             "isAutoRepeat": false
         };
         var second = Object.assign({}, key, {
-                "key": Qt.Key_V
+                "key": Qt.Key_Space
             });
         var repeat = Object.assign({}, key, {
                 "isAutoRepeat": true
             });
         verify(input.perform_action(action, key));
-        compare(commanderStub.lastKey, Qt.Key_V);
+        compare(commanderStub.lastKey, Qt.Key_Space);
         verify(input.handle_key_released(repeat));
         verify(input.perform_action(action, repeat));
         verify(input.perform_action(action, second));
@@ -194,7 +202,7 @@ TestCase {
         compare(commanderStub.up, 0);
         verify(input.handle_key_released(second));
         compare(commanderStub.up, 1);
-        compare(commanderStub.lastKey, Qt.Key_V);
+        compare(commanderStub.lastKey, Qt.Key_Space);
         verify(input.perform_action(action, key));
         windowState.simulation_suspended = true;
         compare(commanderStub.releasedAll, 1);

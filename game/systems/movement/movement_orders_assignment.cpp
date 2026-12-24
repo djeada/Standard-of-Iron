@@ -139,7 +139,7 @@ void MovementSystem::Assignment::skip_reached_waypoints(
 auto MovementSystem::Assignment::assign_waypoints_to_movement(
     Pathfinding& pathfinder,
     const std::vector<QVector3D>& waypoints,
-    const QVector3D& resolved_goal,
+    const QVector3D& requested_target,
     const Engine::Core::TransformComponent& transform,
     Engine::Core::MovementComponent& movement) -> bool {
   if (waypoints.empty()) {
@@ -176,10 +176,10 @@ auto MovementSystem::Assignment::assign_waypoints_to_movement(
   const auto& wp = movement.current_waypoint();
   movement.target_x = wp.first;
   movement.target_y = wp.second;
-  movement.goal_x = resolved_goal.x();
-  movement.goal_y = resolved_goal.z();
-  movement.requested_goal_x = resolved_goal.x();
-  movement.requested_goal_z = resolved_goal.z();
+  movement.goal_x = movement.path.back().first;
+  movement.goal_y = movement.path.back().second;
+  movement.requested_goal_x = requested_target.x();
+  movement.requested_goal_z = requested_target.z();
   movement.has_requested_goal = true;
   movement.has_target = true;
   return true;
@@ -225,7 +225,8 @@ void MovementSystem::Assignment::route_to_planned_target(
     const Engine::Core::TransformComponent& transform,
     Engine::Core::MovementComponent& movement,
     const QVector3D& current_pos,
-    const QVector3D& planned_target) {
+    const QVector3D& planned_target,
+    int doors_of) {
   Point const start =
       NavGrid::world_to_grid(transform.position.x, transform.position.z);
   Point const end = NavGrid::world_to_grid(planned_target.x(), planned_target.z());
@@ -244,16 +245,11 @@ void MovementSystem::Assignment::route_to_planned_target(
     return;
   }
 
-  auto const corridor = RouteCorridorPlanner::plan(pathfinder,
-                                                   current_pos,
-                                                   planned_target,
-                                                   passability_for(movement),
-                                                   movement.get_navigation_clearance());
-  if (!corridor.reachable() || !assign_waypoints_to_movement(pathfinder,
-                                                             corridor.centerline,
-                                                             corridor.centerline.back(),
-                                                             transform,
-                                                             movement)) {
+  auto const corridor = RouteCorridorPlanner::plan(
+      pathfinder, current_pos, planned_target, traveller_for(movement, doors_of));
+  if (!corridor.reachable() ||
+      !assign_waypoints_to_movement(
+          pathfinder, corridor.centerline, planned_target, transform, movement)) {
     QVector3D const fallback =
         corridor.centerline.empty()
             ? resolve_walkable_direct_target(planned_target, passability_for(movement))
@@ -266,7 +262,8 @@ void MovementSystem::Assignment::assign_navigation_target(
     Pathfinding* pathfinder,
     const Engine::Core::TransformComponent& transform,
     Engine::Core::MovementComponent& movement,
-    const QVector3D& requested_target) {
+    const QVector3D& requested_target,
+    int doors_of) {
   if (keep_route_toward(pathfinder, transform, movement, requested_target)) {
     return;
   }
@@ -277,8 +274,9 @@ void MovementSystem::Assignment::assign_navigation_target(
     QVector3D const current(transform.position.x, 0.0F, transform.position.z);
     auto const target = resolve_walkable_target_toward(
         requested_target, current, passability_for(movement));
-    if (!assign_escape_if_sealed(*pathfinder, transform, movement, target)) {
-      route_to_planned_target(*pathfinder, transform, movement, current, target);
+    if (!assign_escape_if_sealed(*pathfinder, transform, movement, target, doors_of)) {
+      route_to_planned_target(
+          *pathfinder, transform, movement, current, target, doors_of);
     }
   }
 
@@ -303,7 +301,8 @@ auto MovementSystem::Assignment::assign_escape_if_sealed(
     Pathfinding& pathfinder,
     const Engine::Core::TransformComponent& transform,
     Engine::Core::MovementComponent& movement,
-    const QVector3D& target) -> bool {
+    const QVector3D& target,
+    int doors_of) -> bool {
   Point const here = NavGrid::world_to_grid(transform.position.x, transform.position.z);
   if (!pathfinder.is_walkable(here.x, here.y, passability_for(movement))) {
     return false;
@@ -320,14 +319,10 @@ auto MovementSystem::Assignment::assign_escape_if_sealed(
   auto const corridor = RouteCorridorPlanner::plan(pathfinder,
                                                    QVector3D(exit.x(), 0.0F, exit.z()),
                                                    target,
-                                                   passability_for(movement),
-                                                   movement.get_navigation_clearance());
-  bool const routed =
-      corridor.reachable() && assign_waypoints_to_movement(pathfinder,
-                                                           corridor.centerline,
-                                                           corridor.centerline.back(),
-                                                           at_exit,
-                                                           movement);
+                                                   traveller_for(movement, doors_of));
+  bool const routed = corridor.reachable() &&
+                      assign_waypoints_to_movement(
+                          pathfinder, corridor.centerline, target, at_exit, movement);
   if (!routed) {
     assign_direct_target(movement, target);
   }
@@ -361,7 +356,8 @@ auto MovementSystem::Assignment::skip_blocked_waypoint(
 auto MovementSystem::Assignment::assign_local_recovery_move(
     const QVector3D& here,
     const QVector3D& goal,
-    Engine::Core::MovementComponent& movement) -> bool {
+    Engine::Core::MovementComponent& movement,
+    int doors_of) -> bool {
   auto* pathfinder = NavGrid::get_pathfinder();
   if (pathfinder == nullptr || movement.get_escape_active()) {
     return false;
@@ -382,7 +378,7 @@ auto MovementSystem::Assignment::assign_local_recovery_move(
     from.position.x = step.x();
     from.position.z = step.z();
     movement.clear_path();
-    assign_navigation_target(pathfinder, from, movement, goal);
+    assign_navigation_target(pathfinder, from, movement, goal, doors_of);
     prepend_waypoint(movement, step);
     return true;
   }
@@ -392,14 +388,16 @@ auto MovementSystem::Assignment::assign_local_recovery_move(
 auto MovementSystem::Assignment::retarget_unit(Engine::Core::World& world,
                                                Engine::Core::EntityID entity_id,
                                                const QVector3D& goal) -> bool {
+  auto const* entity = world.get_entity(entity_id);
   auto* movement = world.try_get<Engine::Core::MovementComponent>(entity_id);
   auto* transform = world.try_get<Engine::Core::TransformComponent>(entity_id);
-  if (movement == nullptr || transform == nullptr) {
+  if (entity == nullptr || movement == nullptr || transform == nullptr) {
     return false;
   }
 
   movement->has_requested_goal = false;
-  assign_navigation_target(NavGrid::get_pathfinder(), *transform, *movement, goal);
+  assign_navigation_target(
+      NavGrid::get_pathfinder(), *transform, *movement, goal, doors_of(*entity));
   return true;
 }
 

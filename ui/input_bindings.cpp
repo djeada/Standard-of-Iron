@@ -539,8 +539,8 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
                   commander,
                   movement,
                   QObject::tr("Dodge"),
-                  QObject::tr("Let go while climbing."),
-                  QStringLiteral("Space"),
+                  QObject::tr("Leaps clear of a blow, or off the wall he is climbing."),
+                  QStringLiteral("V"),
                   false});
 
   catalog.append(
@@ -548,8 +548,9 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
        commander,
        movement,
        QObject::tr("Jump"),
-       QObject::tr("Move toward a low obstacle to vault it or a ledge to climb it."),
-       QStringLiteral("V"),
+       QObject::tr("Climbs at a wall, vaults a low obstacle and leaps across a gap. "
+                   "Hold it on the run to take them as they come."),
+       QStringLiteral("Space"),
        false});
   catalog.append({QStringLiteral("commander.primary_action"),
                   commander,

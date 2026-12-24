@@ -317,8 +317,11 @@ TEST_F(PlayableGroundTest, AFormationKeepsItsOrderThroughANarrowLane) {
   }
   run_for(0.5);
 
-  auto const plan = CommandService::plan_ground_move(
-      m_session->world(), army, world_of(38, k_gap_z + 1), true);
+  auto const plan =
+      CommandService::plan_ground_move(m_session->world(),
+                                       army,
+                                       world_of(38, k_gap_z + 1),
+                                       CommandService::Standing::AsTheyStand);
   CommandService::issue_ground_move(m_session->world(), army, plan);
   if (std::getenv("SOI_DBG_ORDER") != nullptr) {
     for (std::size_t i = 0; i < plan.member_slots.size(); ++i) {
@@ -476,8 +479,11 @@ TEST_F(PlayableGroundTest, AnUnreachableOrderStillMovesTheGroupAsFarAsItCan) {
     starts.push_back(position_of(id));
   }
 
-  auto const plan = CommandService::plan_ground_move(
-      m_session->world(), army, world_of(40, 24), true);
+  auto const plan =
+      CommandService::plan_ground_move(m_session->world(),
+                                       army,
+                                       world_of(40, 24),
+                                       CommandService::Standing::AsTheyStand);
   CommandService::issue_ground_move(m_session->world(), army, plan);
   run_for(25.0);
 

@@ -564,9 +564,7 @@ void ArenaScenarioRunner::Impl::check_frame_expectation(
     std::uint64_t peak_draw_commands = 0U;
     std::uint64_t peak_rigged_commands = 0U;
     std::uint64_t peak_rigged_instanced_instances = 0U;
-    std::uint64_t peak_rigged_single_draws = 0U;
     std::uint64_t peak_shadow_rigged_instanced_instances = 0U;
-    std::uint64_t peak_shadow_rigged_single_draws = 0U;
     std::uint64_t prewarm_frames = 0U;
     double prewarm_max_ms = 0.0;
     std::uint64_t gpu_timed_frames = 0U;
@@ -593,13 +591,9 @@ void ArenaScenarioRunner::Impl::check_frame_expectation(
             std::max(peak_rigged_commands, frame.timings.rigged_commands);
         peak_rigged_instanced_instances = std::max(
             peak_rigged_instanced_instances, frame.timings.rigged_instanced_instances);
-        peak_rigged_single_draws =
-            std::max(peak_rigged_single_draws, frame.timings.rigged_single_draws);
         peak_shadow_rigged_instanced_instances =
             std::max(peak_shadow_rigged_instanced_instances,
                      frame.timings.shadow_rigged_instanced_instances);
-        peak_shadow_rigged_single_draws = std::max(
-            peak_shadow_rigged_single_draws, frame.timings.shadow_rigged_single_draws);
       }
     }
     if (samples.empty()) {
@@ -679,10 +673,8 @@ void ArenaScenarioRunner::Impl::check_frame_expectation(
     report.peak_draw_commands = peak_draw_commands;
     report.peak_rigged_commands = peak_rigged_commands;
     report.peak_rigged_instanced_instances = peak_rigged_instanced_instances;
-    report.peak_rigged_single_draws = peak_rigged_single_draws;
     report.peak_shadow_rigged_instanced_instances =
         peak_shadow_rigged_instanced_instances;
-    report.peak_shadow_rigged_single_draws = peak_shadow_rigged_single_draws;
 
     bool const contains_troop_groups =
         std::any_of(scenario.groups.begin(),

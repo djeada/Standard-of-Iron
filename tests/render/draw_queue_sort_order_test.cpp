@@ -91,25 +91,57 @@ TEST(DrawQueueSortOrder, PriorityDoesNotInvertTypeOrder) {
   EXPECT_EQ(queue.get_sorted(1).index(), GroundMarkerCmdIndex);
 }
 
-TEST(DrawQueueSortOrder, RiverbankVisibilityTextureAffectsSortKey) {
+TEST(DrawQueueSortOrder, RoadsStayUnderTheJunctionsHandedOverAfterThem) {
   DrawQueue queue;
 
-  TerrainFeatureCmd first;
-  first.kind = Render::GL::LinearFeatureKind::Shoreline;
-  first.visibility.texture =
-      reinterpret_cast<const TextureImage*>(static_cast<std::uintptr_t>(0x1));
-  queue.submit(first);
-
-  TerrainFeatureCmd second;
-  second.kind = Render::GL::LinearFeatureKind::Shoreline;
-  second.visibility.texture =
-      reinterpret_cast<const TextureImage*>(static_cast<std::uintptr_t>(0x2));
-  queue.submit(second);
+  // The junction lies at the lower address, and something of another kind comes in
+  // between, so that the whole queue is sorted.
+  TerrainFeatureCmd road;
+  road.kind = Render::GL::LinearFeatureKind::Road;
+  road.mesh = reinterpret_cast<Mesh*>(static_cast<std::uintptr_t>(0x9000));
+  queue.submit(road);
+  queue.submit(MeshCmd{});
+  TerrainFeatureCmd junction = road;
+  junction.mesh = reinterpret_cast<Mesh*>(static_cast<std::uintptr_t>(0x1000));
+  queue.submit(junction);
+  queue.submit(TerrainSurfaceCmd{});
 
   queue.sort_for_batching();
 
-  ASSERT_EQ(queue.size(), 2U);
-  EXPECT_NE(queue.sort_key_for_sorted(0), queue.sort_key_for_sorted(1));
+  ASSERT_EQ(queue.size(), 4U);
+  EXPECT_EQ(queue.get_sorted(0).index(), TerrainSurfaceCmdIndex);
+  EXPECT_EQ(std::get<TerrainFeatureCmdIndex>(queue.get_sorted(1)).mesh, road.mesh);
+  EXPECT_EQ(std::get<TerrainFeatureCmdIndex>(queue.get_sorted(2)).mesh, junction.mesh);
+}
+
+TEST(DrawQueuePreparedBatches, PropsThatLookAlikeAreDrawnTogether) {
+  using Render::GL::InstanceBlock;
+  using Render::GL::TerrainScatterCmd;
+  DrawQueue queue;
+  const auto submit = [&queue](TerrainScatterCmd::Species species,
+                               std::uint8_t variant,
+                               std::uintptr_t instances) {
+    TerrainScatterCmd cmd;
+    cmd.species = species;
+    cmd.variant = variant;
+    cmd.instances = reinterpret_cast<const InstanceBlock*>(instances);
+    cmd.instance_count = 3U;
+    queue.submit(cmd);
+  };
+  submit(TerrainScatterCmd::Species::Olive, 0U, 0x3000);
+  submit(TerrainScatterCmd::Species::Olive, 0U, 0x1000);
+  submit(TerrainScatterCmd::Species::Olive, 0U, 0x2000);
+  submit(TerrainScatterCmd::Species::Statue, 0U, 0x5000);
+  submit(TerrainScatterCmd::Species::Statue, 1U, 0x4000);
+
+  queue.sort_for_batching();
+
+  const auto& batches = queue.prepared_batches();
+  ASSERT_EQ(batches.size(), 3U);
+  EXPECT_EQ(batches[0].type, Render::GL::DrawCmdType::TerrainScatter);
+  EXPECT_EQ(batches[0].count, 3U) << "one draw for all the olives in sight";
+  EXPECT_EQ(batches[1].count, 1U);
+  EXPECT_EQ(batches[2].count, 1U) << "another figure is another model";
 }
 
 TEST(DrawQueuePreparedBatches, TerrainSurfaceCommandsSharePreparedBatch) {
@@ -117,12 +149,10 @@ TEST(DrawQueuePreparedBatches, TerrainSurfaceCommandsSharePreparedBatch) {
 
   TerrainSurfaceCmd first;
   first.mesh = reinterpret_cast<Mesh*>(static_cast<std::uintptr_t>(0x1));
-  first.params.is_ground_plane = false;
   queue.submit(first);
 
   TerrainSurfaceCmd second;
   second.mesh = reinterpret_cast<Mesh*>(static_cast<std::uintptr_t>(0x2));
-  second.params.is_ground_plane = false;
   queue.submit(second);
 
   queue.sort_for_batching();
@@ -134,17 +164,16 @@ TEST(DrawQueuePreparedBatches, TerrainSurfaceCommandsSharePreparedBatch) {
   EXPECT_EQ(batches[0].count, 2U);
 }
 
-TEST(DrawQueuePreparedBatches, TerrainSurfaceCommandsSplitWhenGroundPlaneStateDiffers) {
+TEST(DrawQueuePreparedBatches, TerrainSurfaceCommandsSplitWhenTheirStateDiffers) {
   DrawQueue queue;
 
   TerrainSurfaceCmd first;
   first.mesh = reinterpret_cast<Mesh*>(static_cast<std::uintptr_t>(0x1));
-  first.params.is_ground_plane = false;
   queue.submit(first);
 
   TerrainSurfaceCmd second;
   second.mesh = reinterpret_cast<Mesh*>(static_cast<std::uintptr_t>(0x2));
-  second.params.is_ground_plane = true;
+  second.wireframe = true;
   queue.submit(second);
 
   queue.sort_for_batching();

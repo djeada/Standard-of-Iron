@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QVector3D>
+
 #include <cstdint>
 
 #include "game/commander/commander_latency_probe.h"
@@ -38,11 +40,11 @@ public:
                                                 float dt) -> float;
 
   // Notices a newly resolved blow on the commander, tells the feedback bus
-  // how it ended and returns how hard the camera should feel it.
+  // how it ended and returns how hard, and which way, it pushes the camera.
   [[nodiscard]] auto observe_blow(Engine::Core::Entity& commander,
                                   Engine::Core::EntityID commander_id,
                                   const Engine::Core::TransformComponent& transform,
-                                  Game::Core::PlayerFeedbackBus* bus) -> float;
+                                  Game::Core::PlayerFeedbackBus* bus) -> QVector3D;
 
   void reset() {
     m_guard_press_consumed = false;

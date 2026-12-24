@@ -1,5 +1,9 @@
 #include "queued_move_system.h"
 
+#include <QVector3D>
+
+#include <optional>
+
 #include "../../core/component_combat.h"
 #include "../../core/component_core.h"
 #include "../../core/component_gameplay.h"
@@ -38,7 +42,7 @@ void QueuedMoveSystem::run(Engine::Core::SystemContext& context) {
     }
     if (const auto* intent =
             context.try_get<Engine::Core::PlayerOrderIntentComponent>(id);
-        intent != nullptr && intent->has_resume_goal) {
+        intent != nullptr && intent->destination) {
       continue;
     }
     if (engaged(context, id)) {
@@ -56,7 +60,9 @@ void QueuedMoveSystem::run(Engine::Core::SystemContext& context) {
         leg.attack_move ? MoveOrderKind::AttackMove : MoveOrderKind::PlayerMove;
     options.preserve_formation_mode = true;
     options.prefer_own_routes = !leg.attack_move;
-    CommandService::move_unit(world, id, QVector3D(leg.x, leg.y, leg.z), options);
+    QVector3D const goal(leg.x, leg.y, leg.z);
+    options.company_spot = leg.shared ? std::optional(goal) : std::nullopt;
+    CommandService::move_unit(world, id, goal, options);
   }
 }
 
@@ -78,8 +84,7 @@ auto QueuedMoveSystem::is_marching(const Engine::Core::World& world,
 
 void QueuedMoveSystem::enqueue(Engine::Core::World& world,
                                Engine::Core::EntityID id,
-                               const QVector3D& target,
-                               bool attack_move) {
+                               const Engine::Core::QueuedMovesComponent::Leg& leg) {
   auto* entity = world.get_entity(id);
   if (entity == nullptr) {
     return;
@@ -92,8 +97,7 @@ void QueuedMoveSystem::enqueue(Engine::Core::World& world,
       queued->legs.size() >= Engine::Core::QueuedMovesComponent::k_max_legs) {
     return;
   }
-  queued->legs.push_back(
-      {.x = target.x(), .y = target.y(), .z = target.z(), .attack_move = attack_move});
+  queued->legs.push_back(leg);
 }
 
 void QueuedMoveSystem::clear(Engine::Core::World& world,

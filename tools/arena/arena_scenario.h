@@ -759,9 +759,7 @@ struct ArenaScenarioReport {
   std::uint64_t peak_draw_commands{0};
   std::uint64_t peak_rigged_commands{0};
   std::uint64_t peak_rigged_instanced_instances{0};
-  std::uint64_t peak_rigged_single_draws{0};
   std::uint64_t peak_shadow_rigged_instanced_instances{0};
-  std::uint64_t peak_shadow_rigged_single_draws{0};
   ArenaBattleOutcome battle;
   std::vector<ArenaGroupMovementDiagnostics> movement;
   std::vector<ArenaNarrowLayoutOutcome> narrow_layout;
@@ -874,10 +872,8 @@ struct ArenaRenderedFrameTimings {
   std::uint64_t rigged_commands{0};
   std::uint64_t rigged_instanced_draws{0};
   std::uint64_t rigged_instanced_instances{0};
-  std::uint64_t rigged_single_draws{0};
   std::uint64_t shadow_rigged_instanced_draws{0};
   std::uint64_t shadow_rigged_instanced_instances{0};
-  std::uint64_t shadow_rigged_single_draws{0};
 };
 
 class ArenaScenarioRunner {

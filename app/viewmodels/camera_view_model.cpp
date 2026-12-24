@@ -2,6 +2,7 @@
 
 #include <QVector3D>
 
+#include <chrono>
 #include <cmath>
 #include <mutex>
 #include <utility>
@@ -39,6 +40,53 @@ void CameraViewModel::move(float dx, float dz) {
   const auto frame_lock = m_host.try_lock_frame();
   if (frame_lock.owns_lock()) {
     apply_pending_move();
+  }
+}
+
+void CameraViewModel::hold(HeldPan& pan, float dx, float dz) {
+  const bool moving = dx != 0.0F || dz != 0.0F;
+  {
+    const std::lock_guard<std::mutex> pending_lock(m_pending_move_mutex);
+    pan = {.dx = dx, .dz = dz, .renewed = Clock::now()};
+  }
+  if (moving) {
+    emit moved();
+  }
+}
+
+void CameraViewModel::hold_key_pan(float dx, float dz) {
+  hold(m_key_pan, dx, dz);
+}
+
+void CameraViewModel::hold_edge_pan(float dx, float dz) {
+  hold(m_edge_pan, dx, dz);
+}
+
+void CameraViewModel::steer() {
+  // The interface renews what is held many times a second. If it has gone quiet this
+  // long it has stalled, and the view must not drift off while nobody can stop it.
+  constexpr std::chrono::milliseconds k_hold_expires{400};
+  float dx = 0.0F;
+  float dz = 0.0F;
+  {
+    const std::lock_guard<std::mutex> pending_lock(m_pending_move_mutex);
+    const auto now = Clock::now();
+    const auto stronger = [](float a, float b) {
+      return std::abs(a) >= std::abs(b) ? a : b;
+    };
+    for (const HeldPan* pan : {&m_key_pan, &m_edge_pan}) {
+      if (now - pan->renewed < k_hold_expires) {
+        dx = stronger(dx, pan->dx);
+        dz = stronger(dz, pan->dz);
+      }
+    }
+  }
+  apply_pending_move();
+  if (dx == 0.0F && dz == 0.0F) {
+    return;
+  }
+  if (auto* camera = m_context.camera_controller) {
+    camera->move(dx, dz);
   }
 }
 
@@ -87,7 +135,7 @@ auto CameraViewModel::ground_under_screen(float sx,
                                           QVector3D& out) const -> bool {
   const auto* camera = m_context.active_camera;
   if (camera == nullptr || m_context.viewport == nullptr ||
-      m_context.viewport->width <= 0 || m_context.viewport->height <= 0) {
+      !m_context.viewport->known()) {
     return false;
   }
   return camera->screen_to_ground(
@@ -105,7 +153,7 @@ void CameraViewModel::zoom_at_screen(float delta, float sx, float sy) {
   }
   controller->zoom(delta);
   if (camera != nullptr && m_context.viewport != nullptr &&
-      m_context.viewport->width > 0 && m_context.viewport->height > 0) {
+      m_context.viewport->known()) {
     camera->set_zoom_anchor(sx / static_cast<float>(m_context.viewport->width),
                             sy / static_cast<float>(m_context.viewport->height));
   }
@@ -318,18 +366,35 @@ void CameraViewModel::set_follow_lerp(float alpha) {
 }
 
 void CameraViewModel::publish_frame() {
-  apply_pending_move();
   const auto* camera = m_context.active_camera;
   if (camera == nullptr || m_context.viewport == nullptr ||
-      m_context.viewport->width <= 0 || m_context.viewport->height <= 0) {
+      !m_context.viewport->known()) {
     return;
   }
-  m_projection.publish({.view_projection = camera->get_view_projection_matrix(),
+  auto lens = *camera;
+  lens.set_ground_height_sampler({});
+  m_projection.publish({.camera = lens,
+                        .motion = m_context.motion != nullptr
+                                      ? *m_context.motion
+                                      : App::Core::PacedMotion{},
                         .viewport_width = m_context.viewport->width,
                         .viewport_height = m_context.viewport->height,
                         .distance = m_context.camera_controller != nullptr
                                         ? m_context.camera_controller->distance()
                                         : camera->get_distance()});
+}
+
+auto CameraViewModel::shown_view_projection(
+    const App::Core::Published<App::Core::CameraProjection>::Snapshot& projection) const
+    -> const QMatrix4x4& {
+  constexpr std::chrono::milliseconds k_same_picture{2};
+  const auto now = Clock::now();
+  if (projection != m_shown_projection || now - m_shown_at > k_same_picture) {
+    m_shown_projection = projection;
+    m_shown_at = now;
+    m_shown_view_projection = projection->view_projection_at(now);
+  }
+  return m_shown_view_projection;
 }
 
 auto CameraViewModel::project_world(float x, float y, float z) const -> QVariantMap {
@@ -340,7 +405,9 @@ auto CameraViewModel::project_world(float x, float y, float z) const -> QVariant
   result["y"] = 0.0;
   const auto projection = m_projection.read();
   QPointF screen;
-  if (projection && projection->project(QVector3D(x, y, z), screen)) {
+  if (projection && projection->project(shown_view_projection(projection),
+                                        QVector3D(x, y, z),
+                                        screen)) {
     result["valid"] = true;
     result["x"] = screen.x();
     result["y"] = screen.y();

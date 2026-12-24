@@ -153,7 +153,7 @@ TEST(RenderPublicationTest, CommanderStrikeCuesReachTheRenderer) {
   auto* cues =
       entity->add_component<Engine::Core::CommanderSignaturePresentationComponent>();
   cues->entries.emplace_back();
-  cues->entries.back().cue = Engine::Core::CommanderStrikeCue::Swing;
+  cues->entries.back().form = Engine::Core::CommanderSignatureForm::Slam;
   world.update(1.0F / 60.0F);
 
   auto snapshot = world.acquire_render_snapshot();
@@ -165,7 +165,8 @@ TEST(RenderPublicationTest, CommanderStrikeCuesReachTheRenderer) {
   ASSERT_NE(copied_cues, nullptr)
       << "commander strike cues never reach the renderer in the real game";
   ASSERT_EQ(copied_cues->entries.size(), 1U);
-  EXPECT_EQ(copied_cues->entries.front().cue, Engine::Core::CommanderStrikeCue::Swing);
+  EXPECT_EQ(copied_cues->entries.front().form,
+            Engine::Core::CommanderSignatureForm::Slam);
 }
 
 TEST(RenderPublicationTest, AStillBuildingsCompletionFlareFadesAndEnds) {

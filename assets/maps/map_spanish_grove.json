@@ -23,6 +23,7 @@
   },
   "biome": {
     "ground_type": "grass_dry",
+    "heritage": "carthage",
     "seed": 63052,
     "patch_density": 2.8,
     "patch_jitter": 0.86,

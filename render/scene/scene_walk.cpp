@@ -51,7 +51,6 @@
 #include "render/creature/pose_intent.h"
 #include "render/creature/quadruped/render_stats.h"
 #include "render/creature/runtime_bake_guard.h"
-#include "render/creature/snapshot_mesh_registry.h"
 #include "render/creature/species/animation_state_components.h"
 #include "render/creature/wildlife/bird_flock_renderer.h"
 #include "render/entity/building_collapse.h"
@@ -92,39 +91,44 @@ namespace Render::GL {
 
 namespace {
 
+// The renderer keeps what it knows about each figure (its animation, its last
+// footfall) in the world it drew last. A new world takes that over; the old one is
+// never drawn again, so the two trade places and nothing is copied.
 template <typename ComponentType>
-void transfer_render_component(Engine::Core::Entity& previous,
-                               Engine::Core::Entity& current) {
-  if (auto const* state = previous.get_component<ComponentType>()) {
-    if (auto* current_state = current.get_component<ComponentType>()) {
-      *current_state = *state;
-    } else {
-      current.add_component<ComponentType>(*state);
-    }
+void hand_over_render_component(Engine::Core::Entity& previous,
+                                Engine::Core::Entity& current) {
+  auto* const state = previous.get_component<ComponentType>();
+  if (state == nullptr) {
+    return;
+  }
+  if (auto* const current_state = current.get_component<ComponentType>()) {
+    std::swap(*current_state, *state);
+  } else {
+    current.add_component<ComponentType>(std::move(*state));
   }
 }
 
-void transfer_render_runtime_state(Engine::Core::World& previous,
-                                   Engine::Core::World& current) {
+void hand_over_render_state(Engine::Core::World& previous,
+                            Engine::Core::World& current) {
   for (Engine::Core::EntityID const id : current.render_unit_ids()) {
     auto* previous_entity = previous.get_entity(id);
     auto* current_entity = current.get_entity(id);
     if (previous_entity == nullptr || current_entity == nullptr) {
       continue;
     }
-    transfer_render_component<Render::Creature::HumanoidAnimationStateComponent>(
+    hand_over_render_component<Render::Creature::HumanoidAnimationStateComponent>(
         *previous_entity, *current_entity);
-    transfer_render_component<Render::Creature::HorseAnimationStateComponent>(
+    hand_over_render_component<Render::Creature::HorseAnimationStateComponent>(
         *previous_entity, *current_entity);
-    transfer_render_component<Render::Creature::HorseCompanyAnimationStateComponent>(
+    hand_over_render_component<Render::Creature::HorseCompanyAnimationStateComponent>(
         *previous_entity, *current_entity);
-    transfer_render_component<Render::Creature::ElephantAnimationStateComponent>(
+    hand_over_render_component<Render::Creature::ElephantAnimationStateComponent>(
         *previous_entity, *current_entity);
-    transfer_render_component<Render::Creature::HorseAnatomyComponent>(*previous_entity,
-                                                                       *current_entity);
-    transfer_render_component<Render::Creature::ElephantAnatomyComponent>(
+    hand_over_render_component<Render::Creature::HorseAnatomyComponent>(
         *previous_entity, *current_entity);
-    transfer_render_component<Render::Humanoid::HumanoidInstanceStateComponent>(
+    hand_over_render_component<Render::Creature::ElephantAnatomyComponent>(
+        *previous_entity, *current_entity);
+    hand_over_render_component<Render::Humanoid::HumanoidInstanceStateComponent>(
         *previous_entity, *current_entity);
   }
 }
@@ -316,7 +320,7 @@ void Renderer::render_world(Engine::Core::World* world) {
     }
     if (m_render_world_snapshot != nullptr &&
         m_render_world_snapshot.get() != render_snapshot.get()) {
-      transfer_render_runtime_state(*m_render_world_snapshot, *render_snapshot);
+      hand_over_render_state(*m_render_world_snapshot, *render_snapshot);
     }
 
     m_render_world_snapshot = render_snapshot;
@@ -451,12 +455,6 @@ void Renderer::render_world(Engine::Core::World* world) {
       .full_creature_detail = full_creature_detail,
       .low_detail = gfx_settings.quality() == Render::GraphicsQuality::Low,
       .visibility_enabled = visibility_enabled};
-
-  m_creature_submission.set_reduced_geometry(
-      m_camera != nullptr
-          ? Render::Creature::Pipeline::ReducedGeometryRule(
-                m_camera->get_position(), submit_ctx.screen_metrics.focal_length_px)
-          : Render::Creature::Pipeline::ReducedGeometryRule{});
 
   static thread_local std::vector<UnitDrawPlan> unit_plans;
   unit_plans.resize(unit_entries.size());

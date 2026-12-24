@@ -399,6 +399,5 @@ void ArenaViewport::apply_attack_scrub_override() {
   combat_state->attack_variant = m_attack_scrub_variant;
   combat_state->attack_offset = m_attack_scrub_offset;
   combat_state->finisher_attack = m_attack_scrub_finisher;
-  combat_state->is_hit_paused = false;
   combat_state->hit_pause_remaining = 0.0F;
 }

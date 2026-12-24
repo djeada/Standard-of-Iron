@@ -21,7 +21,10 @@ auto framing_state_name(Game::Commander::CommanderFramingState state) -> QString
     return QStringLiteral("duel_lock");
   case Game::Commander::CommanderFramingState::BowAim:
     return QStringLiteral("bow_aim");
+  case Game::Commander::CommanderFramingState::Climb:
+    return QStringLiteral("climb");
   }
+
   return QStringLiteral("unknown");
 }
 

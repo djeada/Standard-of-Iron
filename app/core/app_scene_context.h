@@ -9,7 +9,6 @@ class World;
 namespace Render::GL {
 class Renderer;
 class Camera;
-class GroundRenderer;
 class TerrainRenderer;
 class TerrainFeatureManager;
 class TerrainScatterManager;
@@ -45,7 +44,6 @@ struct AppSceneContext {
   Engine::Core::World* world = nullptr;
   Render::GL::Renderer* renderer = nullptr;
   Render::GL::Camera* active_camera = nullptr;
-  Render::GL::GroundRenderer* ground = nullptr;
   Render::GL::TerrainRenderer* terrain = nullptr;
   Render::GL::TerrainFeatureManager* features = nullptr;
   Render::GL::TerrainScatterManager* scatter = nullptr;

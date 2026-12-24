@@ -76,26 +76,6 @@ auto rigged_cache_for(const CreatureSubmissionContext* submission)
                                : detached_rigged_mesh_cache();
 }
 
-auto make_snapshot_key(const CreatureRenderAssetHandle& handle,
-                       ArchetypeId archetype,
-                       VariantId variant,
-                       AnimationStateId state,
-                       std::uint16_t clip_id,
-                       std::uint8_t clip_variant,
-                       std::uint32_t frame_in_clip) noexcept
-    -> Render::GL::SnapshotMeshCache::Key {
-  Render::GL::SnapshotMeshCache::Key key{};
-  key.asset_id = handle.asset != nullptr ? handle.asset->id : k_invalid_creature_asset;
-  key.archetype = archetype;
-  key.attachment_set_id = handle.attachment_set_id;
-  key.variant = variant;
-  key.state = state;
-  key.clip_id = clip_id;
-  key.clip_variant = clip_variant;
-  key.frame_in_clip = frame_in_clip;
-  return key;
-}
-
 auto material_id_for_species(CreatureKind species) noexcept -> std::int32_t {
   const SpeciesContract* contract = species_contract(species);
   return contract != nullptr ? contract->material_id : 0;
@@ -209,8 +189,29 @@ auto resolve_request_playback(const CreatureRenderAssetHandle& primary_handle,
   resolved.next_global_frame = playback.next_global_frame;
   resolved.next_frame_in_clip = playback.next_frame_in_clip;
   resolved.frame_lerp = playback.frame_lerp;
-  resolved.snapshot = playback_desc.snapshot;
   return resolved;
+}
+
+auto weightiest_playback(const PlaybackLayers& layers) noexcept
+    -> const ResolvedRequestPlayback& {
+  auto const& transition = layers.transition;
+  float const outgoing =
+      transition.active() ? std::clamp(transition.upper_body_weight, 0.0F, 1.0F) : 0.0F;
+  auto const* weightiest = &layers.primary;
+  float most = (1.0F - outgoing) * (1.0F - layers.full_body_weight);
+  if (float const weight = (1.0F - outgoing) * layers.full_body_weight;
+      layers.full_body_weight > 0.0F && weight >= most) {
+    weightiest = &layers.full_body;
+    most = weight;
+  }
+  for (std::size_t index = 0; index < transition.sources.size(); ++index) {
+    float const weight = outgoing * transition.upper_shares[index];
+    if (transition.sources[index].valid() && weight > most) {
+      weightiest = &transition.sources[index];
+      most = weight;
+    }
+  }
+  return *weightiest;
 }
 
 void bump_lod_counters(CreatureLOD lod, SubmitStats& stats) {
@@ -232,10 +233,6 @@ void publish_submit_stats(const SubmitStats& stats) noexcept {
   using Render::Profiling::count_asset;
   count_asset(AssetCounter::RiggedCacheHit, stats.rigged_cache_hits);
   count_asset(AssetCounter::RiggedCacheMiss, stats.rigged_cache_misses);
-  count_asset(AssetCounter::SnapshotCacheHit, stats.snapshot_cache_hits);
-  count_asset(AssetCounter::SnapshotCacheMiss, stats.snapshot_misses);
-  count_asset(AssetCounter::SnapshotLoad, stats.snapshot_loads);
-  count_asset(AssetCounter::SnapshotEviction, stats.snapshot_evictions);
   count_asset(AssetCounter::SkinAtlasBuild, stats.skin_atlas_builds);
   count_asset(AssetCounter::SkinUboUpload, stats.skin_ubo_uploads);
   count_asset(AssetCounter::SkinUboBytes, stats.skin_ubo_bytes_uploaded);
@@ -256,9 +253,7 @@ auto CreaturePipeline::submit_requests(
   const CreatureSubmissionContext* submission = resolve_creature_submission(out);
   if (submission != nullptr) {
     submission->rigged_meshes().reset_frame_stats();
-    submission->snapshot_meshes().reset_frame_stats();
     submission->rigged_meshes().reserve_for_frame(requests.size());
-    submission->snapshot_meshes().reserve_for_frame(requests.size());
   }
 
   auto emit_request = [&](const Render::Creature::CreatureRenderRequest& req) {
@@ -280,19 +275,21 @@ auto CreaturePipeline::submit_requests(
       return;
     }
 
-    auto const primary = resolve_request_playback(*handle,
-                                                  req.creature_asset_id,
-                                                  req.archetype,
-                                                  req.state,
-                                                  req.phase,
-                                                  req.clip_variant,
-                                                  req.clip_id);
+    PlaybackLayers layers{.primary = resolve_request_playback(*handle,
+                                                              req.creature_asset_id,
+                                                              req.archetype,
+                                                              req.state,
+                                                              req.phase,
+                                                              req.clip_variant,
+                                                              req.clip_id),
+                          .trunk_give_degrees = req.trunk_give_degrees};
+    auto const& primary = layers.primary;
     if (!primary.valid()) {
       return;
     }
-    ResolvedRequestPlayback full_body{};
-    ResolvedRequestPlayback overlay{};
-    ResolvedTransition transition{};
+    auto& full_body = layers.full_body;
+    auto& overlay = layers.overlay;
+    auto& transition = layers.transition;
     {
       Render::Profiling::AccumulatorScope const playback_scope(
           &profile.bpat_playback_us);
@@ -304,6 +301,8 @@ auto CreaturePipeline::submit_requests(
                                              req.full_body_blend.phase,
                                              req.full_body_blend.clip_variant,
                                              req.full_body_blend.clip_id);
+        layers.full_body_weight =
+            full_body.valid() ? std::min(req.full_body_blend.weight, 1.0F) : 0.0F;
       }
       if (req.upper_body_overlay.active()) {
         overlay = resolve_request_playback(*handle,
@@ -315,6 +314,8 @@ auto CreaturePipeline::submit_requests(
                                            req.upper_body_overlay.clip_id);
         overlay.overlay_mode = req.upper_body_overlay.mode;
         overlay.stride_blend = req.upper_body_overlay.stride_blend;
+        layers.overlay_weight =
+            overlay.valid() ? std::min(req.upper_body_overlay.weight, 1.0F) : 0.0F;
       }
       if (req.transition.active()) {
         for (std::size_t index = 0; index < req.transition.sources.size(); ++index) {
@@ -341,11 +342,9 @@ auto CreaturePipeline::submit_requests(
     QMatrix4x4 draw_world = req.world;
     if (!req.world_already_grounded) {
       float contact_y = contact_y_for_playback(primary);
-      if (req.full_body_blend.active() && full_body.valid()) {
-        float const secondary_contact = contact_y_for_playback(full_body);
-        float const blend_weight = std::clamp(req.full_body_blend.weight, 0.0F, 1.0F);
-        contact_y =
-            contact_y * (1.0F - blend_weight) + secondary_contact * blend_weight;
+      if (layers.full_body_weight > 0.0F) {
+        contact_y = contact_y * (1.0F - layers.full_body_weight) +
+                    contact_y_for_playback(full_body) * layers.full_body_weight;
       }
       if (transition.active()) {
         float outgoing_contact = 0.0F;
@@ -382,9 +381,9 @@ auto CreaturePipeline::submit_requests(
         return (draw_world * bone_global_at(playback, *watched)).column(3).toVector3D();
       };
       QVector3D place = place_in(primary);
-      if (req.upper_body_overlay.active() && overlay.valid()) {
-        float const share = std::clamp(req.upper_body_overlay.weight, 0.0F, 1.0F);
-        place = place * (1.0F - share) + place_in(overlay) * share;
+      if (layers.overlay_weight > 0.0F) {
+        place = place * (1.0F - layers.overlay_weight) +
+                place_in(overlay) * layers.overlay_weight;
       }
       place_tracked_bone(req.entity_id, place);
     }
@@ -394,134 +393,34 @@ auto CreaturePipeline::submit_requests(
       first_use_bake.emplace();
     }
 
-    const bool prebaked_lowpoly_required =
-        req.lod == CreatureLOD::Minimal && handle->requires_prebaked_minimal_snapshot;
-    if (req.full_body_blend.active() && full_body.valid()) {
+    if (layers.full_body_weight > 0.0F) {
       ++stats.full_body_blend_requests;
     }
-    if (req.upper_body_overlay.active() && overlay.valid()) {
+    if (layers.overlay_weight > 0.0F) {
       ++stats.upper_body_overlay_requests;
     }
     if (transition.active()) {
       ++stats.transition_blend_requests;
     }
 
-    const bool use_snapshot_mesh = snapshot_mesh_serves_request(
-        req.lod,
-        primary.snapshot,
-        prebaked_lowpoly_required,
-        Render::GraphicsSettings::instance().creature_lod().snapshot_meshes);
-    if (use_snapshot_mesh) {
-      auto snapshot_playback = primary;
-      float const outgoing_weight =
-          transition.active() ? std::clamp(transition.upper_body_weight, 0.0F, 1.0F)
-                              : 0.0F;
-      float const blend_weight =
-          req.full_body_blend.active() && full_body.valid()
-              ? std::clamp(req.full_body_blend.weight, 0.0F, 1.0F)
-              : 0.0F;
-      float best_share = (1.0F - outgoing_weight) * (1.0F - blend_weight);
-      float const blend_share = (1.0F - outgoing_weight) * blend_weight;
-      if (blend_share >= best_share && blend_weight > 0.0F) {
-        snapshot_playback = full_body;
-        best_share = blend_share;
-      }
-      for (std::size_t index = 0; index < transition.sources.size(); ++index) {
-        float const share = outgoing_weight * transition.upper_shares[index];
-        if (transition.sources[index].valid() && share > best_share) {
-          snapshot_playback = transition.sources[index];
-          best_share = share;
-        }
-      }
-      if (snapshot_playback.clip_id != primary.clip_id ||
-          snapshot_playback.global_frame != primary.global_frame) {
-        ++stats.dominant_snapshot_collapses;
-      }
-      const bool emitted =
-          submit_snapshot_creature(*handle,
+    if (req.lod == CreatureLOD::Minimal && handle->far_shows_one_clip &&
+        layers.overlap()) {
+      layers = PlaybackLayers{.primary = weightiest_playback(layers)};
+      ++stats.far_blends_left_out;
+    }
+
+    auto& asset_cache = rigged_cache_for(submission);
+    if (asset_cache.find_rigged_asset(rigged_asset_key(
+            *handle, req.lod, primary.blob->species_id())) == nullptr) {
+      create_creature_render_asset(asset_cache,
+                                   *handle,
                                    req.lod,
-                                   snapshot_playback.archetype,
-                                   req.variant,
-                                   snapshot_playback.state,
-                                   snapshot_playback.clip_id,
-                                   snapshot_playback.clip_variant,
-                                   req.role_colors,
+                                   *primary.blob,
                                    static_cast<std::uint16_t>(req.variant),
-                                   req.base_color,
-                                   req.wear_params,
-                                   draw_world,
-                                   *snapshot_playback.blob,
-                                   snapshot_playback.global_frame,
-                                   snapshot_playback.frame_in_clip,
-                                   req.entity_id,
-                                   req.instance_index,
-                                   req.alpha,
-                                   req.character_motion,
-                                   req.eyelid_closure,
-                                   out,
-                                   submission,
-                                   !prebaked_lowpoly_required);
-      if (emitted) {
-        return;
-      }
-    }
-    if (prebaked_lowpoly_required) {
-      report_submit_cache_miss("snapshot_prebaked_required",
-                               *handle,
-                               req.lod,
-                               primary.archetype,
-                               req.variant,
-                               primary.state,
-                               primary.clip_id,
-                               primary.clip_variant,
-                               primary.frame_in_clip,
-                               handle->attachment_set_id,
-                               handle->attachments_hash);
-      return;
+                                   submission != nullptr);
     }
 
-    if (primary.blob != nullptr) {
-      auto& asset_cache = rigged_cache_for(submission);
-      const auto asset_key =
-          rigged_asset_key(*handle, req.lod, primary.blob->species_id());
-      if (asset_cache.find_rigged_asset(asset_key) == nullptr) {
-        create_creature_render_asset(asset_cache,
-                                     *handle,
-                                     req.lod,
-                                     *primary.blob,
-                                     static_cast<std::uint16_t>(req.variant),
-                                     submission != nullptr);
-      }
-    }
-
-    submit_rigged_creature(*handle,
-                           req.lod,
-                           primary.archetype,
-                           req.variant,
-                           primary.state,
-                           primary.clip_id,
-                           primary.clip_variant,
-                           primary.frame_in_clip,
-                           req.role_colors,
-                           static_cast<std::uint16_t>(req.variant),
-                           req.base_color,
-                           req.wear_params,
-                           draw_world,
-                           *primary.blob,
-                           primary.global_frame,
-                           primary,
-                           full_body.valid() ? &full_body : nullptr,
-                           overlay.valid() ? &overlay : nullptr,
-                           transition.active() ? &transition : nullptr,
-                           req.full_body_blend.weight,
-                           req.upper_body_overlay.weight,
-                           req.entity_id,
-                           req.instance_index,
-                           req.alpha,
-                           req.character_motion,
-                           req.eyelid_closure,
-                           out,
-                           submission);
+    submit_rigged_creature(*handle, req, layers, draw_world, out, submission);
   };
 
   for (const auto& req : requests) {
@@ -536,12 +435,6 @@ auto CreaturePipeline::submit_requests(
     stats.skin_atlas_builds = rs.skin_atlas_builds;
     stats.skin_ubo_uploads = rs.skin_ubo_uploads;
     stats.skin_ubo_bytes_uploaded = rs.skin_ubo_bytes_uploaded;
-    const auto& ss = submission->snapshot_meshes().frame_stats();
-    stats.snapshot_cache_hits = ss.hits;
-    stats.snapshot_loads = ss.loads;
-    stats.snapshot_bakes = ss.bakes;
-    stats.snapshot_misses = ss.misses;
-    stats.snapshot_evictions = ss.evictions;
     publish_submit_stats(stats);
   }
 

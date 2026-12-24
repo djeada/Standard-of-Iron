@@ -8,7 +8,10 @@
 #include <array>
 #include <cstdint>
 
+#include "render/backend/state_scopes.h"
+#include "render/gl/draw_tally.h"
 #include "render/gl/gl_resource_tracking.h"
+#include "render/gl/render_state.h"
 #include "render/gl/shader_cache.h"
 
 namespace Render::GL::BackendPipelines {
@@ -125,14 +128,12 @@ void SkyBoxPipeline::draw(const QMatrix4x4& view,
     return;
   }
 
-  const GLboolean depth_was_enabled = glIsEnabled(GL_DEPTH_TEST);
-  const GLboolean cull_was_enabled = glIsEnabled(GL_CULL_FACE);
-  const GLboolean blend_was_enabled = glIsEnabled(GL_BLEND);
-  glDisable(GL_DEPTH_TEST);
-  glDisable(GL_CULL_FACE);
-  glDepthMask(GL_FALSE);
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  DepthTestScope const depth_test(true);
+  DepthFuncScope const where_nothing_is(GL_LEQUAL);
+  DepthMaskScope const depth_mask(false);
+  CullFaceScope const cull(false);
+  BlendScope const blend_state(true);
+  render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
   m_shader->use();
   m_shader->set_uniform(m_uniforms.view_proj, projection * camera_rotation_only(view));
@@ -144,18 +145,8 @@ void SkyBoxPipeline::draw(const QMatrix4x4& view,
                  static_cast<GLsizei>(k_cube_indices.size()),
                  GL_UNSIGNED_SHORT,
                  nullptr);
+  tally_draw(k_cube_indices.size());
   glBindVertexArray(0);
-
-  glDepthMask(GL_TRUE);
-  if (blend_was_enabled != GL_TRUE) {
-    glDisable(GL_BLEND);
-  }
-  if (depth_was_enabled == GL_TRUE) {
-    glEnable(GL_DEPTH_TEST);
-  }
-  if (cull_was_enabled == GL_TRUE) {
-    glEnable(GL_CULL_FACE);
-  }
 }
 
 } // namespace Render::GL::BackendPipelines

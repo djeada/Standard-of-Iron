@@ -42,19 +42,17 @@ jobs:
 
   test:
     name: Fast build and test (ubuntu-24.04)
-    # The cheap blocking gates (formatting, policy, portability) finish in about
-    # three minutes. A formatting failure used to be reported only after the
-    # 25-45 minute build beside it had run to the end for nothing, so the build
-    # waits for them. Direct pushes to main skip the quality lane and still run.
-    needs: [quality]
-    if: ${{ !cancelled() && contains(fromJSON('["success","skipped"]'), needs.quality.result) }}
+    # Starts beside the quality lane. Waiting for it cost every good pull
+    # request its four minutes; a formatting failure still fails the run through
+    # the readiness job, and the build then reports its own result as well.
     runs-on: ubuntu-24.04
     # This lane also runs on main so a cache saved on the default branch is
     # available to new PR branches. Previously only PR branches saved caches,
     # so every new PR started cold: 33 minutes of build on 21 Sep 2026 versus
     # roughly 11 minutes with a warm ccache. Keep a cold-build-safe timeout for
-    # the first main run, cache misses and substantial source changes.
-    timeout-minutes: 60
+    # the first main run, cache misses and substantial source changes: a pull
+    # request that touched 994 files was still building after 45 minutes.
+    timeout-minutes: 90
     env:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
@@ -123,7 +121,6 @@ jobs:
           path: |
             build/baked-asset-metadata
             build/bin/assets/creatures/*.bpat
-            build/bin/assets/creatures/*.bpsm
             build/bin/assets/creatures/*.bprm
             build/bin/assets/meshes/*.smpk
             build/bin/assets/meshes/*.rmpk
@@ -170,7 +167,6 @@ jobs:
           path: |
             build/baked-asset-metadata
             build/bin/assets/creatures/*.bpat
-            build/bin/assets/creatures/*.bpsm
             build/bin/assets/creatures/*.bprm
             build/bin/assets/meshes/*.smpk
             build/bin/assets/meshes/*.rmpk

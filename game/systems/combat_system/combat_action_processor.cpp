@@ -6,7 +6,7 @@
 #include "../../audio/cue_ids.h"
 #include "../../core/component_gameplay.h"
 #include "../../core/entity.h"
-#include "../../core/event_manager.h"
+#include "../../core/fighter_cue.h"
 #include "../../core/world.h"
 #include "../combat_actions/combat_action_definition.h"
 #include "../combat_actions/combat_action_events.h"
@@ -69,27 +69,17 @@ auto update_commander_bow_draw(
     aim->spread_degrees *= bow->steadiness;
   }
 
-  const auto emit_bow_cue = [&entity](const char* cue_id) {
-    if (auto const* unit = entity.get_component<Engine::Core::UnitComponent>();
-        unit != nullptr && unit->owner_id > 0) {
-      Engine::Core::EventManager::instance().publish(
-          Engine::Core::AudioCueEvent::for_owner(unit->owner_id, cue_id));
-      return;
-    }
-    Engine::Core::EventManager::instance().publish(Engine::Core::AudioCueEvent(cue_id));
-  };
-
   if (tick.started_draw) {
-    emit_bow_cue(Game::Audio::Cue::k_combat_bow_draw);
+    Engine::Core::publish_cue(entity, Game::Audio::Cue::k_combat_bow_draw);
   }
   if (tick.reached_full_draw) {
-    emit_bow_cue(Game::Audio::Cue::k_combat_bow_full_draw);
+    Engine::Core::publish_cue(entity, Game::Audio::Cue::k_combat_bow_full_draw);
   }
   if (tick.started_straining) {
-    emit_bow_cue(Game::Audio::Cue::k_combat_bow_strain);
+    Engine::Core::publish_cue(entity, Game::Audio::Cue::k_combat_bow_strain);
   }
   if (tick.relaxed) {
-    emit_bow_cue(Game::Audio::Cue::k_combat_ability_refused);
+    Engine::Core::publish_cue(entity, Game::Audio::Cue::k_combat_ability_refused);
   }
   if (tick.at_full_draw) {
     if (auto* stamina = entity.get_component<Engine::Core::StaminaComponent>()) {
@@ -118,14 +108,13 @@ auto action_contact_event(
 void handle_rts_melee_contact_event(Engine::Core::World& world,
                                     Engine::Core::Entity& entity,
                                     Engine::Core::RpgCommanderActionComponent& action,
-                                    const CA::CombatActionDefinition& definition,
-                                    CA::CombatActionId action_id) {
+                                    const CA::CombatActionDefinition& definition) {
   if (!melee_contact_comes_from_the_sweep(world, entity, definition, action)) {
     deal_rts_melee_contact_damage(world, entity, action, definition);
   } else if (!rts_melee_target_still_stands(world, entity, action)) {
     halt_action(action);
   }
-  if (action_id == CA::CombatActionId::RtsElephantStomp &&
+  if (definition.id == CA::CombatActionId::RtsElephantStomp &&
       action.hit_target_count > 0U) {
     (void)apply_elephant_stomp_impact(&world, &entity);
   }
@@ -175,15 +164,14 @@ void loose_commander_arrow(Engine::Core::World& world,
 void handle_projectile_release_event(Engine::Core::World& world,
                                      Engine::Core::Entity& entity,
                                      Engine::Core::RpgCommanderActionComponent& action,
-                                     const CA::CombatActionDefinition& definition,
-                                     CA::CombatActionId action_id) {
-  if (action_id == CA::CombatActionId::RtsBowShot ||
-      action_id == CA::CombatActionId::RtsCommanderShot) {
+                                     const CA::CombatActionDefinition& definition) {
+  if (definition.id == CA::CombatActionId::RtsBowShot ||
+      definition.id == CA::CombatActionId::RtsCommanderShot) {
     release_rts_shot(world, entity, action, definition);
     return;
   }
   if (definition.weapon_family == CA::WeaponFamily::Bow &&
-      !is_rts_attack_action(action_id) && CombatRules::is_player_driven(&entity) &&
+      !is_rts_attack_action(definition.id) && CombatRules::is_player_driven(&entity) &&
       entity.has_component<Engine::Core::RpgCommanderAimComponent>()) {
     loose_commander_arrow(world, entity, action, definition);
     return;
@@ -196,6 +184,16 @@ void handle_projectile_release_event(Engine::Core::World& world,
   }
 }
 
+void sound_the_swing(const Engine::Core::Entity& entity,
+                     const CA::CombatActionDefinition& definition) {
+  if (CombatRules::is_player_driven(&entity) && !is_rts_attack_action(definition.id)) {
+    Engine::Core::publish_cue(entity,
+                              CA::is_heavy_blow(definition)
+                                  ? Game::Audio::Cue::k_combat_melee_swing_heavy
+                                  : Game::Audio::Cue::k_combat_melee_swing);
+  }
+}
+
 void handle_action_events(Engine::Core::World& world,
                           Engine::Core::Entity& entity,
                           Engine::Core::RpgCommanderActionComponent& action,
@@ -203,34 +201,19 @@ void handle_action_events(Engine::Core::World& world,
                           std::span<const CA::CombatActionEvent> events) {
   handle_mounted_charge_action_events(entity, action, definition, events);
   auto const contact_event = action_contact_event(definition);
-  auto const action_id = static_cast<CA::CombatActionId>(action.combat_action_id);
   for (auto const& event : events) {
     bool const advanced_rts_melee = is_advanced_rts_commander_melee(entity, definition);
     if (event.type == CA::CombatActionEventType::WeaponTraceStart) {
-      record_swing_for_weapon_trace_start(world, entity, definition, action_id);
-      if (auto const* commander =
-              world.try_get<Engine::Core::CommanderComponent>(entity.get_id());
-          commander != nullptr && commander->fpv_controlled &&
-          !is_rts_attack_action(action_id)) {
-        if (auto const* unit = entity.get_component<Engine::Core::UnitComponent>();
-            unit != nullptr && unit->owner_id > 0) {
-          Engine::Core::EventManager::instance().publish(
-              Engine::Core::AudioCueEvent::for_owner(
-                  unit->owner_id, Game::Audio::Cue::k_combat_melee_swing));
-        } else {
-          Engine::Core::EventManager::instance().publish(
-              Engine::Core::AudioCueEvent(Game::Audio::Cue::k_combat_melee_swing));
-        }
-      }
+      sound_the_swing(entity, definition);
     }
     if (event.type == contact_event &&
-        (is_rts_melee_action(action_id) || advanced_rts_melee) &&
+        (is_rts_melee_action(definition.id) || advanced_rts_melee) &&
         action.hit_target_count == 0U) {
-      handle_rts_melee_contact_event(world, entity, action, definition, action_id);
+      handle_rts_melee_contact_event(world, entity, action, definition);
       continue;
     }
     if (event.type == CA::CombatActionEventType::ProjectileRelease) {
-      handle_projectile_release_event(world, entity, action, definition, action_id);
+      handle_projectile_release_event(world, entity, action, definition);
     }
   }
 }
@@ -250,16 +233,14 @@ interrupts_rts_attack(Engine::Core::Entity& entity,
           target->target_id != action.active_target_id);
 }
 
-void deal_contact_damage_for_tick(
-    Engine::Core::World& world,
-    Engine::Core::Entity& entity,
-    Engine::Core::CombatStateComponent* presentation_state,
-    Engine::Core::RpgCommanderActionComponent& action,
-    const CA::CombatActionDefinition& definition) {
+void deal_contact_damage_for_tick(Engine::Core::World& world,
+                                  Engine::Core::Entity& entity,
+                                  Engine::Core::RpgCommanderActionComponent& action,
+                                  const CA::CombatActionDefinition& definition) {
   // Contact selection must agree with handle_rts_melee_contact_event, even
   // when the AI is playing a full commander move against a player.
   if (melee_contact_comes_from_the_sweep(world, entity, definition, action)) {
-    deal_weapon_trace_damage(world, entity, presentation_state, action, definition);
+    deal_weapon_trace_damage(world, entity, action, definition);
   }
   deal_mount_body_impact(world, entity, action, definition);
 }
@@ -280,36 +261,31 @@ void process_authored_combat_action(
   // The contact resolver finishes reporting a parried blow before this tick.
   // Stop a live swing and clear any link still waiting after recovery.
   auto const* stagger = entity.get_component<Engine::Core::StaggerComponent>();
-  auto* interrupted =
-      stagger != nullptr && stagger->tier != Engine::Core::StaggerTier::LightFlinch
-          ? entity.get_component<Engine::Core::CommanderComponent>()
-          : nullptr;
+  auto* interrupted = stagger != nullptr && stagger->off_balance()
+                          ? entity.get_component<Engine::Core::CommanderComponent>()
+                          : nullptr;
   if (interrupted != nullptr) {
     interrupted->break_combo();
     if (action != nullptr && action->action_running) {
       cancel_authored_action(*action, presentation_state);
     }
   }
-  if (action == nullptr || action->combat_action_id == 0U || !action->action_running) {
+  auto const* definition = CA::running_blow(action);
+  if (definition == nullptr) {
     if (aim != nullptr) {
       Game::Systems::RpgCombat::clear_bow_draw(*aim);
     }
     return;
   }
-  auto const action_id = static_cast<CA::CombatActionId>(action->combat_action_id);
-  auto const* definition = CA::find_combat_action_definition(action_id);
-  if (definition == nullptr) {
-    return;
-  }
 
-  if (is_rts_attack_action(action_id) &&
-      interrupts_rts_attack(entity, *action, action_id)) {
+  if (is_rts_attack_action(definition->id) &&
+      interrupts_rts_attack(entity, *action, definition->id)) {
     halt_action(*action);
     return;
   }
 
   float action_delta = delta_time;
-  if (action_id == CA::CombatActionId::RpgBowShot) {
+  if (definition->id == CA::CombatActionId::RpgBowShot) {
     auto const draw =
         update_commander_bow_draw(entity, *action, *definition, delta_time);
     if (draw.relaxed) {
@@ -323,8 +299,7 @@ void process_authored_combat_action(
       CA::advance_combat_action_events(*action, action_delta, *definition);
   apply_rts_commander_root_motion(*world, entity, *action, *definition, delta_time);
   handle_action_events(*world, entity, *action, *definition, events);
-  deal_contact_damage_for_tick(
-      *world, entity, presentation_state, *action, *definition);
+  deal_contact_damage_for_tick(*world, entity, *action, *definition);
 }
 
 } // namespace Game::Systems::Combat

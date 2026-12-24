@@ -1,8 +1,11 @@
 #include "render/creature/humanoid/runtime/skeleton_evaluator.h"
 
+#include <QQuaternion>
+#include <QVector2D>
 #include <QVector3D>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <span>
 
@@ -33,6 +36,8 @@ struct HumanoidProviderContext {
   QVector3D hip_l;
   QVector3D hip_r;
   QVector3D pelvis_right;
+  // The right of a leg below the knee.
+  QVector3D stride_right;
   QVector3D chest_right;
   QVector3D body_up;
 };
@@ -57,9 +62,8 @@ auto resolved_hand_axis(const Render::GL::HumanoidPose& pose,
   return axis;
 }
 
-auto foot_up_axis(float pitch) noexcept -> QVector3D {
-
-  return {0.0F, std::cos(pitch), -std::sin(pitch)};
+auto foot_up_axis(float pitch, float yaw) noexcept -> QVector3D {
+  return PosePrimitives::turned({0.0F, std::cos(pitch), -std::sin(pitch)}, yaw);
 }
 
 auto humanoid_provider(void* user,
@@ -163,11 +167,13 @@ auto humanoid_provider(void* user,
     r.kind = Creature::BoneBasisKind::FromHeadTail;
     r.head = p->knee_l;
     r.tail = p->foot_l;
+    r.right_hint = ctx->stride_right;
     break;
   case HumanoidBone::FootL:
     r.kind = Creature::BoneBasisKind::FromHeadTail;
     r.head = p->foot_l;
-    r.tail = p->foot_l + foot_up_axis(p->foot_pitch_l) * 0.10F;
+    r.tail = p->foot_l + foot_up_axis(p->foot_pitch_l, p->stride_yaw) * 0.10F;
+    r.right_hint = ctx->stride_right;
     break;
   case HumanoidBone::HipR:
     r.kind = Creature::BoneBasisKind::FromHeadTail;
@@ -179,11 +185,13 @@ auto humanoid_provider(void* user,
     r.kind = Creature::BoneBasisKind::FromHeadTail;
     r.head = p->knee_r;
     r.tail = p->foot_r;
+    r.right_hint = ctx->stride_right;
     break;
   case HumanoidBone::FootR:
     r.kind = Creature::BoneBasisKind::FromHeadTail;
     r.head = p->foot_r;
-    r.tail = p->foot_r + foot_up_axis(p->foot_pitch_r) * 0.10F;
+    r.tail = p->foot_r + foot_up_axis(p->foot_pitch_r, p->stride_yaw) * 0.10F;
+    r.right_hint = ctx->stride_right;
     break;
   case HumanoidBone::Count:
     break;
@@ -231,12 +239,16 @@ void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
       foot = hip + QVector3D(offset.x(), 0.0F, offset.z()).normalized() * radius;
       foot.setY(hip.y() + height);
     }
+    // A knee bends the way its toes point.
+    auto const right =
+        (lower * stride[f].rotation).rotatedVector(QVector3D(1.0F, 0.0F, 0.0F));
+    auto const toes = QVector3D(-right.z(), 0.0F, right.x()).normalized();
     auto const knee =
         PosePrimitives::solve_knee_ik(hip,
                                       foot,
                                       {.upper_leg_len = a,
                                        .lower_leg_len = b,
-                                       .bend_preference = {side * 0.12F, 0.0F, 1.0F}});
+                                       .bend_preference = toes + right * side * 0.12F});
 
     // Carry the gait's ankle pitch and leg roll over to the solved chain.
     auto const thigh_turn = QQuaternion::rotationTo(thigh_axis, knee - hip) * upper;
@@ -248,6 +260,35 @@ void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
   };
   fit(Bone::HipL, Bone::KneeL, Bone::FootL, -1.0F);
   fit(Bone::HipR, Bone::KneeR, Bone::FootR, 1.0F);
+}
+
+void bend_trunk(std::span<Creature::Bpat::LocalBonePose> pose,
+                QVector2D degrees) noexcept {
+  float const bend = degrees.length();
+  if (pose.size() < k_bone_count || bend <= 0.0F) {
+    return;
+  }
+  // The joints from the hips up, and how much of the bend each one takes.
+  struct Joint {
+    HumanoidBone bone;
+    float share;
+  };
+  constexpr std::array k_joints{Joint{HumanoidBone::Spine, 0.45F},
+                                Joint{HumanoidBone::Chest, 0.25F},
+                                Joint{HumanoidBone::Neck, 0.10F},
+                                Joint{HumanoidBone::Head, 0.20F}};
+  auto const turn_of = [&](HumanoidBone bone) -> QQuaternion& {
+    return pose[static_cast<std::size_t>(bone)].rotation;
+  };
+  QVector3D const axis(degrees.y(), 0.0F, -degrees.x());
+  auto below = turn_of(HumanoidBone::Root) * turn_of(HumanoidBone::Pelvis);
+  for (auto const& joint : k_joints) {
+    auto& turn = turn_of(joint.bone);
+    turn = QQuaternion::fromAxisAndAngle(below.conjugated().rotatedVector(axis),
+                                         bend * joint.share) *
+           turn;
+    below = below * turn;
+  }
 }
 
 void constrain_shoulders(Render::GL::HumanoidPose& pose) noexcept {
@@ -307,6 +348,7 @@ void evaluate_skeleton(const Render::GL::HumanoidPose& pose,
       (pose.hip_r_delta - pose.hip_l_delta);
   ctx.pelvis_right =
       hip_span.lengthSquared() > 1.0e-6F ? hip_span.normalized() : base_right;
+  ctx.stride_right = PosePrimitives::turned(base_right, pose.stride_yaw);
 
   QVector3D const shoulder_span = pose.shoulder_r - pose.shoulder_l;
   ctx.chest_right =

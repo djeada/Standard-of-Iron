@@ -75,27 +75,4 @@ auto resolve_humanoid_combat_micro_variation(
   return variation;
 }
 
-auto resolve_humanoid_hit_reaction_transform(
-    const HumanoidHitReactionTransformInputs& inputs) noexcept
-    -> HumanoidHitReactionTransformSample {
-  HumanoidHitReactionTransformSample sample{};
-  if (!inputs.active || inputs.intensity <= 0.01F) {
-    return sample;
-  }
-
-  float const desync =
-      0.7F + 0.6F *
-                 static_cast<float>(
-                     ((inputs.inst_seed ^ 0x68F2A3B1U) * 2654435761U) >> 24U & 0xFFU) /
-                 255.0F;
-  constexpr float k_hit_recoil_scale = 1.6F;
-  float const intensity = std::min(inputs.intensity, 1.5F);
-  sample.active = true;
-  sample.recoil_x = inputs.recoil_x * k_hit_recoil_scale * desync;
-  sample.recoil_z = inputs.recoil_z * k_hit_recoil_scale * desync;
-  sample.squash = intensity * 0.05F * desync;
-  sample.tilt_degrees = intensity * 9.0F * desync;
-  return sample;
-}
-
 } // namespace Animation

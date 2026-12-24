@@ -5,7 +5,9 @@
 
 #include <array>
 #include <cmath>
+#include <functional>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "render/geom/mesh.h"
@@ -17,10 +19,10 @@ namespace Render::GL {
 class ShieldInlay {
 public:
   using Edge = std::array<QVector2D, 2>;
-  using Project = QVector3D (*)(float, float);
+  using Project = std::function<QVector3D(float, float)>;
 
   explicit ShieldInlay(Project project)
-      : m_project(project) {}
+      : m_project(std::move(project)) {}
 
   template <typename CrossSection>
   void strip(int segments, CrossSection section) {

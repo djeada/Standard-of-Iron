@@ -27,6 +27,9 @@ public:
 
   void apply_ambient_idle_explicit(AmbientIdleType idle_type, float phase);
 
+  // Every joint at once, for a move that has the whole body.
+  void take_joints(const Animation::HumanoidJoints& joints);
+
   void apply_showcase_move(Animation::HumanoidShowcaseMove move, float phase);
 
   void apply_death_collapse(Animation::HumanoidDeathCollapse collapse, float phase);
@@ -55,7 +58,7 @@ public:
   void construction_reap(float work_phase);
 
   void climb_ladder(float cycle_phase);
-  void climb_wall(float cycle_phase);
+
   void sword_slash(float attack_phase);
   void combat_sword_slash_variant(float attack_phase,
                                   std::uint8_t variant,
@@ -95,14 +98,9 @@ public:
 
   void raise_shield_guard(float amount);
 
-  void combat_ready_stance(float phase,
-                           Animation::HumanoidReadyWeapon weapon,
-                           float reach_scale = 1.0F);
-
-  void melee_reaction(Animation::HitReactionKind kind,
-                      float phase,
-                      Animation::HumanoidReadyWeapon weapon,
-                      float reach_scale = 1.0F);
+  void take_fight_pose(const Animation::HumanoidFightPoseSample& sample,
+                       Animation::HumanoidReadyWeapon weapon,
+                       float reach_scale = 1.0F);
 
   auto solve_elbow_ik(Side side,
                       const QVector3D& shoulder,

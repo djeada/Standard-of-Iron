@@ -12,17 +12,26 @@
 #include <array>
 #include <cstdint>
 
+#include "app/core/motion_track.h"
 #include "app/core/published.h"
+#include "scene/camera.h"
 
 namespace App::Core {
 
 struct CameraProjection {
-  QMatrix4x4 view_projection;
+  Render::GL::Camera camera;
+  PacedMotion motion;
   int viewport_width = 0;
   int viewport_height = 0;
   float distance = 0.0F;
 
-  [[nodiscard]] auto project(const QVector3D& world, QPointF& out_screen) const -> bool;
+  // The view the picture drawn at this moment shows, so a label placed with it stays on
+  // the thing it names while the camera flies.
+  [[nodiscard]] auto
+  view_projection_at(MotionTrack::Clock::time_point now) const -> QMatrix4x4;
+  [[nodiscard]] auto project(const QMatrix4x4& view_projection,
+                             const QVector3D& world,
+                             QPointF& out_screen) const -> bool;
 };
 
 struct SelectionReadout {

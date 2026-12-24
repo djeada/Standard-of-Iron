@@ -6,38 +6,30 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
-#include "render/backend/instance_draw_guard.h"
+#include "render/backend/instance_levels.h"
+#include "render/backend/mesh_buffers.h"
 #include "render/backend/pipeline_interface.h"
-#include "render/gl/gl_handle.h"
-#include "render/gl/shader.h"
-#include "render/gl/shader_cache.h"
+#include "render/frame/primitive_batch.h"
+#include "render/geom/detail_view.h"
+#include "render/gl/frame_stream.h"
 
 namespace Render::GL {
 class Mesh;
+class MeshGpuTable;
 struct MergedBuildingMesh;
 } // namespace Render::GL
-
-namespace Render::GL {
-class MeshGpuTable;
-}
 
 namespace Render::GL::BackendPipelines {
 
 using Render::GL::MergedBuildingMesh;
 
-struct MeshInstanceGpu {
-  float model_col0[4]{1, 0, 0, 0};
-  float model_col1[4]{0, 1, 0, 0};
-  float model_col2[4]{0, 0, 1, 0};
-  float color_alpha[4]{1, 1, 1, 1};
-};
-
 class MeshInstancingPipeline final : public IPipeline {
 public:
-  explicit MeshInstancingPipeline(GL::ShaderCache* shader_cache);
+  explicit MeshInstancingPipeline(FrameStream& stream);
   ~MeshInstancingPipeline() override;
 
   auto initialize() -> bool override;
@@ -51,45 +43,43 @@ public:
 
   void begin_batch(Mesh* mesh);
 
-  void flush(MeshGpuTable& meshes);
+  // Each instance is drawn in the coarsest version of the mesh good enough for
+  // `detail`. See-through ones have to keep their order.
+  void flush(MeshGpuTable& meshes, const DetailView& detail, bool keep_order = false);
 
-  auto upload(const void* data, std::size_t bytes, std::size_t& byte_offset) -> bool;
+  void draw(MeshGpuTable& meshes,
+            const Mesh& mesh,
+            std::span<const PrimitiveInstanceGpu> instances,
+            const DetailView& detail,
+            bool keep_order = false);
 
   auto ensure_merged_uploaded(const MergedBuildingMesh& mesh) -> bool {
-    return m_initialized && merged_vao(mesh) != 0;
+    return m_initialized && merged(mesh).drawable();
   }
 
+  // `instances` is where the first BuildingInstanceGpu to draw lies. The caller's face
+  // culling holds for the closed shapes of the model; the open ones are drawn from
+  // both sides.
   void draw_merged(const MergedBuildingMesh& mesh,
-                   std::size_t instance_byte_offset,
+                   FrameStream::Place instances,
                    std::size_t instance_count,
-                   std::uint32_t first_index,
-                   std::uint32_t index_count);
+                   const DetailLevel& level);
 
 private:
-  struct MergedBuffers {
-    VertexArrayHandle vao;
-    BufferHandle vertices;
-    BufferHandle indices;
-  };
+  auto bind_mesh(MeshGpuTable& meshes, const Mesh& mesh) -> bool;
+  // Reads `vec4_count` vectors per instance, into the attributes from
+  // k_first_instance_loc on.
+  void point_instance_attributes(FrameStream::Place instances, unsigned int vec4_count);
+  auto merged(const MergedBuildingMesh& mesh) -> const StaticMeshBuffers&;
 
-  auto bind_mesh(MeshGpuTable& meshes, Mesh* mesh) -> bool;
-  void point_instance_attributes(std::size_t byte_offset);
-  auto merged_vao(const MergedBuildingMesh& mesh) -> GLuint;
-
+  FrameStream& m_stream;
   bool m_initialized{false};
 
   Mesh* m_current_mesh{nullptr};
+  std::vector<PrimitiveInstanceGpu> m_instances;
+  InstanceLevels<PrimitiveInstanceGpu> m_levels;
 
-  std::vector<MeshInstanceGpu> m_instances;
-  std::size_t m_instance_capacity{0};
-
-  BufferHandle m_instance_buffer;
-  std::size_t m_ring_capacity_bytes{0};
-  std::size_t m_ring_offset_bytes{0};
-
-  std::unordered_map<std::uint64_t, MergedBuffers> m_merged;
-
-  InstanceDrawGuard m_draw_guard{"MeshInstancingPipeline"};
+  std::unordered_map<std::uint64_t, StaticMeshBuffers> m_merged;
 };
 
 } // namespace Render::GL::BackendPipelines

@@ -1,0 +1,50 @@
+---
+name: Prune compiler caches
+
+# ccache-action saves a new, dated entry each time main builds and never removes
+# the one before it. Two 2.8 GB entries of the same key left so little of the
+# repository's 10 GB that GitHub evicted the baked assets, and pull requests
+# baked them again. Only the newest entry of a key is ever restored, so the
+# older ones go once main has saved a new one.
+#
+# This is a workflow of its own because deleting needs actions: write.
+# release.yml calls pr.yml with read-only permissions, and GitHub rejects a
+# called workflow in which any job, even a skipped one, asks for more.
+on:
+  workflow_run:
+    workflows: [Pull Request, Weekly]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+concurrency:
+  group: cache-prune
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    name: Keep the newest compiler cache of each key
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Delete superseded entries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # ccache-<key>-<ISO timestamp>: group by key, keep the newest entry.
+          gh cache list --ref refs/heads/main --key ccache- --limit 100 \
+            --json id,key,createdAt \
+            --jq 'map(. + {group: (.key | sub("-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z$"; ""))})
+                  | group_by(.group)[] | sort_by(.createdAt) | reverse | .[1:][]
+                  | "\(.id) \(.key)"' > superseded
+          while read -r id key; do
+            echo "Deleting ${key}"
+            gh cache delete "${id}"
+          done < superseded
+          echo "$(wc -l < superseded) superseded entries"

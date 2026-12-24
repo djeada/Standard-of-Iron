@@ -30,9 +30,6 @@ namespace {
 
 constexpr float k_degrees_to_radians = 0.017453292519943295F;
 constexpr float k_dust_y_offset = 0.05F;
-constexpr float k_dust_color_r = 0.64F;
-constexpr float k_dust_color_g = 0.54F;
-constexpr float k_dust_color_b = 0.39F;
 
 constexpr float k_flame_color_r = 1.0F;
 constexpr float k_flame_color_g = 0.4F;
@@ -120,11 +117,6 @@ struct GroundDustCluster {
   float weight{0.0F};
   int cell_x{0};
   int cell_z{0};
-};
-
-struct GroundDustAppearance {
-  QVector3D color{k_dust_color_r, k_dust_color_g, k_dust_color_b};
-  float intensity_scale{1.0F};
 };
 
 auto ground_dust_appearance(const FrameSubmitter& renderer) -> GroundDustAppearance {
@@ -224,14 +216,7 @@ void render_combat_dust(FrameSubmitter* renderer,
 
   float const animation_time = renderer->get_animation_time();
   const auto dust_appearance = ground_dust_appearance(*renderer);
-  Render::GL::CameraVisibility const visibility{renderer->camera()};
-  auto const& world_view = renderer->world_view();
-  auto fog_snapshot =
-      world_view.has_visibility() ? world_view.visibility()->snapshot_ptr() : nullptr;
-  auto is_fog_visible = [&fog_snapshot](float world_x, float world_z) -> bool {
-    return fog_snapshot == nullptr ||
-           Game::Map::should_render_combat_effect(*fog_snapshot, world_x, world_z);
-  };
+  EffectSight const sight{*renderer};
 
   std::vector<GroundDustCluster> ground_dust;
 
@@ -259,12 +244,7 @@ void render_combat_dust(FrameSubmitter* renderer,
       continue;
     }
 
-    if (!is_fog_visible(transform->position.x, transform->position.z)) {
-      continue;
-    }
-
-    if (!visibility.is_entity_visible(
-            transform->position.x, transform->position.z, k_visibility_check_radius)) {
+    if (!sight.reaches(transform->position.x, transform->position.z)) {
       continue;
     }
 
@@ -296,12 +276,7 @@ void render_combat_dust(FrameSubmitter* renderer,
       continue;
     }
 
-    if (!is_fog_visible(transform->position.x, transform->position.z)) {
-      continue;
-    }
-
-    if (!visibility.is_entity_visible(
-            transform->position.x, transform->position.z, k_visibility_check_radius)) {
+    if (!sight.reaches(transform->position.x, transform->position.z)) {
       continue;
     }
 
@@ -330,12 +305,7 @@ void render_combat_dust(FrameSubmitter* renderer,
       continue;
     }
 
-    if (!is_fog_visible(transform->position.x, transform->position.z)) {
-      continue;
-    }
-
-    if (!visibility.is_entity_visible(
-            transform->position.x, transform->position.z, k_visibility_check_radius)) {
+    if (!sight.reaches(transform->position.x, transform->position.z)) {
       continue;
     }
 
@@ -366,8 +336,7 @@ void render_combat_dust(FrameSubmitter* renderer,
     }
     for (auto const& impact : impacts->impacts) {
       if (impact.lifetime <= 0.0F || impact.age >= impact.lifetime ||
-          !is_fog_visible(impact.x, impact.z) ||
-          !visibility.is_entity_visible(
+          !sight.reaches(
               impact.x, impact.z, std::max(k_visibility_check_radius, impact.radius))) {
         continue;
       }
@@ -422,8 +391,8 @@ void render_combat_dust(FrameSubmitter* renderer,
       continue;
     }
     auto const collapse = resolve_building_collapse(*world, entity_id);
-    if (!collapse.active || !is_fog_visible(collapse.base.x(), collapse.base.z()) ||
-        !visibility.is_entity_visible(
+    if (!collapse.active ||
+        !sight.reaches(
             collapse.base.x(),
             collapse.base.z(),
             std::max(k_visibility_check_radius,
@@ -452,8 +421,7 @@ void render_combat_dust(FrameSubmitter* renderer,
     }
     for (auto const& contact : presentation->entries) {
       if (contact.lifetime <= 0.0F || contact.age >= contact.lifetime ||
-          !is_fog_visible(contact.x, contact.z) ||
-          !visibility.is_entity_visible(contact.x, contact.z, 2.0F)) {
+          !sight.reaches(contact.x, contact.z, 2.0F)) {
         continue;
       }
       auto sparks = strike_sparks(contact.outcome);
@@ -513,9 +481,7 @@ void render_combat_dust(FrameSubmitter* renderer,
       continue;
     }
 
-    if (!is_fog_visible(transform->position.x, transform->position.z) ||
-        !visibility.is_entity_visible(
-            transform->position.x, transform->position.z, k_visibility_check_radius)) {
+    if (!sight.reaches(transform->position.x, transform->position.z)) {
       continue;
     }
 
@@ -571,161 +537,7 @@ void render_combat_dust(FrameSubmitter* renderer,
   }
   Render::Creature::Pipeline::forget_unwatched_bones();
 
-  for (auto* commander : world->collect_entities_with<
-                         Engine::Core::CommanderSignaturePresentationComponent>()) {
-    if (commander == nullptr) {
-      continue;
-    }
-    auto const* presentation =
-        commander
-            ->get_component<Engine::Core::CommanderSignaturePresentationComponent>();
-    if (presentation == nullptr) {
-      continue;
-    }
-    QVector3D const accent = commander_strike_accent(commander);
-
-    for (auto const& entry : presentation->entries) {
-      float const progress =
-          std::clamp(entry.age / std::max(0.01F, entry.lifetime), 0.0F, 1.0F);
-      float const fade = (1.0F - progress) * (1.0F - progress) * entry.intensity;
-      if (fade <= 0.01F && entry.cue == Engine::Core::CommanderStrikeCue::Impact) {
-        continue;
-      }
-
-      if (!is_fog_visible(entry.x, entry.z) ||
-          !visibility.is_entity_visible(entry.x, entry.z, k_visibility_check_radius)) {
-        continue;
-      }
-
-      QVector3D const contact(entry.x, entry.y, entry.z);
-      QVector3D const forward(entry.dir_x, 0.0F, entry.dir_z);
-      QVector3D const across(-entry.dir_z, 0.0F, entry.dir_x);
-
-      if (entry.cue == Engine::Core::CommanderStrikeCue::Swing) {
-        draw_commander_swing(renderer, entry, contact, forward, accent, progress);
-        continue;
-      }
-
-      auto spark_age = [&entry](float delay) {
-        return entry.age - delay;
-      };
-      QVector3D const spark_tint = accent * 0.35F + QVector3D(0.65F, 0.62F, 0.55F);
-
-      switch (entry.form) {
-      case Engine::Core::CommanderSignatureForm::Thrust: {
-
-        for (int step = 0; step < 2; ++step) {
-          float const along = -0.10F + 0.20F * static_cast<float>(step);
-          renderer->metal_spark(
-              contact + forward * (along + progress * 0.22F) +
-                  QVector3D(0.0F, 0.05F * static_cast<float>(step % 2) - 0.03F, 0.0F),
-              QVector3D(0.86F, 0.92F, 1.0F),
-              0.10F * (0.8F + 0.2F * entry.intensity),
-              1.65F * entry.intensity,
-              spark_age(0.025F * static_cast<float>(step)),
-              forward);
-        }
-        renderer->metal_spark(contact + forward * 0.06F,
-                              QVector3D(1.0F, 0.95F, 0.82F),
-                              0.13F,
-                              2.2F * entry.intensity,
-                              spark_age(0.0F),
-                              forward);
-        break;
-      }
-      case Engine::Core::CommanderSignatureForm::Cut: {
-
-        for (int step = 0; step < 3; ++step) {
-          float const offset = -0.32F + 0.32F * static_cast<float>(step);
-          float const arc = 0.10F - 0.30F * offset * offset;
-          renderer->metal_spark(contact + across * offset * (1.0F + progress * 0.4F) +
-                                    forward * arc +
-                                    QVector3D(0.0F, 0.20F * offset, 0.0F),
-                                spark_tint,
-                                0.09F * (0.8F + 0.2F * entry.intensity),
-                                1.55F * entry.intensity,
-                                spark_age(0.035F * static_cast<float>(step)),
-                                across);
-        }
-        renderer->combat_dust(QVector3D(entry.x, entry.y - 0.55F, entry.z),
-                              QVector3D(0.52F, 0.44F, 0.34F),
-                              0.65F + 0.45F * progress,
-                              0.30F * fade,
-                              animation_time);
-        break;
-      }
-      case Engine::Core::CommanderSignatureForm::Sweep: {
-
-        for (int step = 0; step < 4; ++step) {
-          float const angle =
-              (-0.75F + 0.50F * static_cast<float>(step)) * (1.0F + progress * 0.35F);
-          QVector3D const ray = forward * std::cos(angle) + across * std::sin(angle);
-          renderer->metal_spark(contact + ray * (0.25F + 0.30F * progress) +
-                                    QVector3D(0.0F, -0.15F, 0.0F),
-                                spark_tint,
-                                0.095F,
-                                1.5F * entry.intensity,
-                                spark_age(0.02F * static_cast<float>(step)),
-                                ray);
-        }
-        renderer->combat_dust(QVector3D(entry.x, entry.y - 0.55F, entry.z),
-                              QVector3D(0.50F, 0.43F, 0.34F),
-                              0.85F + 0.65F * progress,
-                              0.36F * fade,
-                              animation_time);
-        break;
-      }
-      case Engine::Core::CommanderSignatureForm::Slam: {
-
-        for (int step = 0; step < 4; ++step) {
-          float const angle = static_cast<float>(step) * 1.571F + progress * 0.6F;
-          QVector3D const ray = forward * std::cos(angle) + across * std::sin(angle);
-          renderer->metal_spark(contact + ray * 0.18F + QVector3D(0.0F, -0.35F, 0.0F),
-                                QVector3D(1.0F, 0.90F, 0.70F),
-                                0.115F,
-                                1.9F * entry.intensity,
-                                spark_age(0.02F * static_cast<float>(step)),
-                                ray + QVector3D(0.0F, 0.35F, 0.0F));
-        }
-        renderer->stone_impact(QVector3D(entry.x, entry.y - 0.58F, entry.z),
-                               QVector3D(0.55F, 0.47F, 0.36F),
-                               0.78F * entry.intensity,
-                               0.85F * entry.intensity,
-                               entry.age);
-        break;
-      }
-      case Engine::Core::CommanderSignatureForm::Shot: {
-
-        renderer->metal_spark(contact,
-                              QVector3D(1.0F, 0.90F, 0.62F),
-                              0.150F,
-                              3.2F,
-                              spark_age(0.0F),
-                              forward);
-        for (int step = -1; step <= 1; ++step) {
-          float const spread = 0.14F * static_cast<float>(step);
-          renderer->metal_spark(contact - forward * 0.16F + across * spread +
-                                    QVector3D(0.0F, 0.06F * spread, 0.0F),
-                                QVector3D(0.95F, 0.80F, 0.48F),
-                                0.090F,
-                                1.9F,
-                                spark_age(0.045F),
-                                forward);
-        }
-        break;
-      }
-      }
-
-      Render::LocalLight strike_light;
-      strike_light.position = contact;
-      strike_light.color = entry.form == Engine::Core::CommanderSignatureForm::Thrust
-                               ? QVector3D(0.72F, 0.84F, 1.0F)
-                               : accent * 0.55F + QVector3D(0.45F, 0.35F, 0.20F);
-      strike_light.radius = 1.8F + 0.5F * entry.intensity;
-      strike_light.intensity = 0.55F * fade;
-      renderer->local_light(strike_light);
-    }
-  }
+  render_commander_strikes(*renderer, *world, sight, dust_appearance, animation_time);
 
   auto burning_units =
       world->collect_entities_with<Engine::Core::BurningStatusComponent>();
@@ -748,12 +560,7 @@ void render_combat_dust(FrameSubmitter* renderer,
       continue;
     }
 
-    if (!is_fog_visible(transform->position.x, transform->position.z)) {
-      continue;
-    }
-
-    if (!visibility.is_entity_visible(
-            transform->position.x, transform->position.z, k_visibility_check_radius)) {
+    if (!sight.reaches(transform->position.x, transform->position.z)) {
       continue;
     }
 
@@ -850,11 +657,7 @@ void render_combat_dust(FrameSubmitter* renderer,
       continue;
     }
 
-    if (!is_fog_visible(transform->position.x, transform->position.z)) {
-      continue;
-    }
-
-    if (!visibility.is_entity_visible(
+    if (!sight.reaches(
             transform->position.x, transform->position.z, fire_patch->radius)) {
       continue;
     }
@@ -924,12 +727,7 @@ void render_combat_dust(FrameSubmitter* renderer,
       QVector3D const position(
           impact.x, transform->position.y + k_stone_impact_y_offset, impact.z);
 
-      if (!is_fog_visible(position.x(), position.z())) {
-        impact.time = -1.0F;
-        continue;
-      }
-
-      if (!visibility.is_entity_visible(
+      if (!sight.reaches(
               position.x(), position.z(), k_visibility_check_radius * 2.0F)) {
         impact.time = -1.0F;
         continue;
@@ -956,12 +754,7 @@ void render_combat_dust(FrameSubmitter* renderer,
   impact_log.expire(animation_time);
 
   for (const auto& impact : impact_log.impacts()) {
-    if (!is_fog_visible(impact.position.x(), impact.position.z())) {
-      continue;
-    }
-
-    if (!visibility.is_entity_visible(
-            impact.position.x(), impact.position.z(), impact.radius)) {
+    if (!sight.reaches(impact.position.x(), impact.position.z(), impact.radius)) {
       continue;
     }
 

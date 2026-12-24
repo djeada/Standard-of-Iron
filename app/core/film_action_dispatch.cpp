@@ -82,9 +82,7 @@ auto commander_key(const QString& name) -> int {
   if (key == QLatin1String("alt")) {
     return Qt::Key_Alt;
   }
-  if (key == QLatin1String("v")) {
-    return Qt::Key_V;
-  }
+
   return 0;
 }
 

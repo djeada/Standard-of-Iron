@@ -30,15 +30,11 @@ auto TerrainPipeline::initialize() -> bool {
   }
 
   m_grass_shader = m_shader_cache->get("grass_instanced");
-  m_ground_shader = m_shader_cache->get("ground_plane");
   m_terrain_shader = m_shader_cache->get("terrain_chunk");
   m_terrain_baked_shader = m_shader_cache->get("terrain_chunk_baked");
 
   if (m_grass_shader == nullptr) {
     qWarning() << "TerrainPipeline: Failed to load grass_instanced shader";
-  }
-  if (m_ground_shader == nullptr) {
-    qWarning() << "TerrainPipeline: Failed to load ground_plane shader";
   }
   if (m_terrain_shader == nullptr) {
     qWarning() << "TerrainPipeline: Failed to load basic (terrain) shader";
@@ -54,7 +50,6 @@ auto TerrainPipeline::initialize() -> bool {
 void TerrainPipeline::shutdown() {
   shutdown_grass_geometry();
   m_grass_shader = nullptr;
-  m_ground_shader = nullptr;
   m_terrain_shader = nullptr;
   m_terrain_baked_shader = nullptr;
 }
@@ -82,13 +77,12 @@ void TerrainPipeline::sync_noise_atlas(const TerrainNoiseRequest& request) {
 
 void TerrainPipeline::cache_uniforms() {
   cache_grass_uniforms();
-  cache_ground_uniforms();
   cache_terrain_uniforms();
 }
 
 auto TerrainPipeline::is_initialized() const -> bool {
-  return m_grass_shader != nullptr && m_ground_shader != nullptr &&
-         m_terrain_shader != nullptr && m_grass_vao.valid();
+  return m_grass_shader != nullptr && m_terrain_shader != nullptr &&
+         m_grass_vao.valid();
 }
 
 void TerrainPipeline::cache_grass_uniforms() {
@@ -125,63 +119,6 @@ void TerrainPipeline::cache_grass_uniforms() {
       m_grass_shader->optional_uniform_handle("u_corruption_uv_offset");
 }
 
-void TerrainPipeline::cache_ground_uniforms() {
-  if (m_ground_shader == nullptr) {
-    return;
-  }
-
-  m_ground_uniforms.mvp = m_ground_shader->uniform_handle("u_mvp");
-  m_ground_uniforms.model = m_ground_shader->uniform_handle("u_model");
-  m_ground_uniforms.ground_type =
-      m_ground_shader->optional_uniform_handle("u_ground_type");
-  m_ground_uniforms.grass_primary = m_ground_shader->uniform_handle("u_grass_primary");
-  m_ground_uniforms.grass_secondary =
-      m_ground_shader->uniform_handle("u_grass_secondary");
-  m_ground_uniforms.grass_dry = m_ground_shader->uniform_handle("u_grass_dry");
-  m_ground_uniforms.soil_color = m_ground_shader->uniform_handle("u_soil_color");
-  m_ground_uniforms.rock_low = m_ground_shader->uniform_handle("u_rock_low");
-  m_ground_uniforms.rock_high = m_ground_shader->uniform_handle("u_rock_high");
-  m_ground_uniforms.tint = m_ground_shader->uniform_handle("u_tint");
-  m_ground_uniforms.noise_offset = m_ground_shader->uniform_handle("u_noise_offset");
-  m_ground_uniforms.noise_angle = m_ground_shader->uniform_handle("u_noise_angle");
-  m_ground_uniforms.tile_size = m_ground_shader->uniform_handle("u_tile_size");
-  m_ground_uniforms.macro_noise_scale =
-      m_ground_shader->uniform_handle("u_macro_noise_scale");
-  m_ground_uniforms.detail_noise_scale =
-      m_ground_shader->uniform_handle("u_detail_noise_scale");
-  m_ground_uniforms.soil_blend_height =
-      m_ground_shader->uniform_handle("u_soil_blend_height");
-  m_ground_uniforms.soil_blend_sharpness =
-      m_ground_shader->uniform_handle("u_soil_blend_sharpness");
-  m_ground_uniforms.height_noise_strength =
-      m_ground_shader->uniform_handle("u_height_noise_strength");
-  m_ground_uniforms.height_noise_frequency =
-      m_ground_shader->uniform_handle("u_height_noise_frequency");
-  m_ground_uniforms.ambient_boost = m_ground_shader->uniform_handle("u_ambient_boost");
-  m_ground_uniforms.light_dir = m_ground_shader->optional_uniform_handle("u_light_dir");
-
-  m_ground_uniforms.snow_coverage = m_ground_shader->uniform_handle("u_snow_coverage");
-  m_ground_uniforms.moisture_level =
-      m_ground_shader->uniform_handle("u_moisture_level");
-  m_ground_uniforms.crack_intensity =
-      m_ground_shader->uniform_handle("u_crack_intensity");
-  m_ground_uniforms.rock_exposure = m_ground_shader->uniform_handle("u_rock_exposure");
-  m_ground_uniforms.grass_saturation =
-      m_ground_shader->uniform_handle("u_grass_saturation");
-  m_ground_uniforms.soil_roughness =
-      m_ground_shader->uniform_handle("u_soil_roughness");
-
-  m_ground_uniforms.micro_bump_amp =
-      m_ground_shader->optional_uniform_handle("u_micro_bump_amp");
-  m_ground_uniforms.micro_bump_freq =
-      m_ground_shader->optional_uniform_handle("u_micro_bump_freq");
-  m_ground_uniforms.micro_normal_weight =
-      m_ground_shader->uniform_handle("u_micro_normal_weight");
-  m_ground_uniforms.albedo_jitter = m_ground_shader->uniform_handle("u_albedo_jitter");
-  m_ground_uniforms.snow_color = m_ground_shader->uniform_handle("u_snow_color");
-  m_ground_uniforms.camera_position = m_ground_shader->uniform_handle("u_camera_pos");
-}
-
 void TerrainPipeline::cache_terrain_uniforms() {
   cache_terrain_uniforms(m_terrain_shader, m_terrain_uniforms, false);
   cache_terrain_uniforms(m_terrain_baked_shader, m_terrain_baked_uniforms, true);
@@ -201,7 +138,6 @@ void TerrainPipeline::cache_terrain_uniforms(GL::Shader* shader,
   uniforms.mvp = required("u_mvp");
   uniforms.model = required("u_model");
   uniforms.ground_type = shader->optional_uniform_handle("u_ground_type");
-  uniforms.terrain_type = shader->optional_uniform_handle("u_terrain_type");
   uniforms.grass_primary = required("u_grass_primary");
   uniforms.grass_secondary = required("u_grass_secondary");
   uniforms.grass_dry = required("u_grass_dry");
@@ -249,9 +185,6 @@ void TerrainPipeline::cache_terrain_uniforms(GL::Shader* shader,
   uniforms.has_noise_atlas = shader->optional_uniform_handle("u_has_noise_atlas");
   uniforms.noise_atlas = shader->optional_uniform_handle("u_noise_atlas");
   uniforms.noise_atlas_detail = shader->optional_uniform_handle("u_noise_atlas_detail");
-  uniforms.local_light_mask = shader->optional_uniform_handle("u_local_light_mask");
-  uniforms.has_local_light_mask =
-      shader->optional_uniform_handle("u_has_local_light_mask");
   uniforms.has_microdetail = shader->optional_uniform_handle("u_has_microdetail");
   uniforms.microdetail = shader->optional_uniform_handle("u_microdetail");
   uniforms.noise_atlas_world_size =

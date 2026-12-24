@@ -61,12 +61,13 @@ set(RENDER_EQUIPMENT_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/bow_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/commander_weapon_looks.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/quiver_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/right_hand_grip.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/roman_scutum.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/shield_board.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/shield_carthage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/shield_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/spear_renderer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/sword_carthage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/sword_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/weapon_forge.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/held_prop_attachments.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/equipment/weapons/sword_roman.cpp
 )

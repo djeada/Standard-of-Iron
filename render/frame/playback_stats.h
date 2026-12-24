@@ -15,12 +15,10 @@ struct PlaybackStats {
   std::size_t rigged_prepared_batches{0};
   std::size_t rigged_instanced_draws{0};
   std::size_t rigged_instanced_instances{0};
-  std::size_t rigged_single_draws{0};
   std::array<std::uint64_t, 16> triangles_by_type{};
   std::array<std::uint64_t, 16> instances_by_type{};
   std::size_t shadow_rigged_instanced_draws{0};
   std::size_t shadow_rigged_instanced_instances{0};
-  std::size_t shadow_rigged_single_draws{0};
   std::size_t shadow_rigged_casters_dropped{0};
   std::size_t shadow_static_single_draws{0};
   std::size_t shadow_static_instanced_draws{0};

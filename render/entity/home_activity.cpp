@@ -133,7 +133,7 @@ void HomeActivity::begin_frame(Engine::Core::World* snapshot,
   smoke.begin_frame(max_plumes, seconds);
   people.begin_frame(quality == GraphicsQuality::Ultra  ? 58
                      : quality == GraphicsQuality::High ? 34
-                                                        : 0,
+                                                        : 4,
                      seconds);
   homes.clear();
   snapshot_world = (snapshot != nullptr && max_plumes > 0) ? snapshot : nullptr;

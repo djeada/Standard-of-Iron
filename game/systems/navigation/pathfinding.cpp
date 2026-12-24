@@ -373,6 +373,13 @@ auto Pathfinding::is_world_position_walkable(const QVector3D& world_position,
   return true;
 }
 
+auto Pathfinding::is_open_ground_around(const QVector3D& middle,
+                                        float reach) const -> bool {
+  const Point low = world_to_grid(middle.x() - reach, middle.z() - reach);
+  const Point high = world_to_grid(middle.x() + reach, middle.z() + reach);
+  return m_navigation_grid.open_rectangle(low.x, low.y, high.x, high.y);
+}
+
 auto Pathfinding::is_world_segment_walkable(const QVector3D& from,
                                             const QVector3D& to,
                                             Passability passability,

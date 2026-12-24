@@ -32,6 +32,7 @@ constexpr std::uint8_t k_home_wall_slot = 1;
 
 using Game::Visuals::Town::roman_home_traits;
 using Game::Visuals::Town::RomanHomeTraits;
+namespace RomanHomeLot = Game::Visuals::Town::RomanHomeLot;
 
 auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetypeDesc {
   RomanPalette const c = make_palette(QVector3D(1.0F, 1.0F, 1.0F));
@@ -232,7 +233,7 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                c.blue_light,
                k_building_state_mask_intact);
 
-  float const eave_y = cornice_y + 0.02F;
+  float const eave_y = wall_height * height_multiplier + RomanHomeLot::k_eave_line;
 
   if (traits.upper_windows && state == BuildingState::Normal) {
     BuildingPartLabel const label(desc, "upper_windows");
@@ -359,10 +360,10 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
 
     for (float const side : {-1.0F, 1.0F}) {
       add_tiled_roof(desc,
-                     QVector3D(side * 0.73F, eave_y, 0.0F),
-                     1.05F,
-                     0.31F,
-                     0.22F * height_multiplier,
+                     QVector3D(side * RomanHomeLot::k_wing, eave_y, 0.0F),
+                     RomanHomeLot::k_wing_half_length,
+                     RomanHomeLot::k_wing_half_run,
+                     traits.pitch * height_multiplier,
                      true,
                      k_building_state_mask_intact,
                      true);
@@ -372,10 +373,10 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                    k_building_state_mask_intact);
     }
     add_tiled_roof(desc,
-                   QVector3D(0.0F, eave_y, -0.73F),
-                   0.41F,
-                   0.31F,
-                   0.22F * height_multiplier,
+                   QVector3D(0.0F, eave_y, -RomanHomeLot::k_wing),
+                   RomanHomeLot::k_court_half_x - 0.01F,
+                   RomanHomeLot::k_wing_half_run,
+                   traits.pitch * height_multiplier,
                    false,
                    k_building_state_mask_intact,
                    true);
@@ -388,7 +389,9 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                      k_building_state_mask_intact);
       }
       for (int slat = 0; slat < 7; ++slat) {
-        desc.add_box(QVector3D(0.0F, eave_y + 0.085F, 0.42F + slat * 0.095F),
+        desc.add_box(QVector3D(0.0F,
+                               eave_y + RomanHomeLot::k_slats_top - 0.018F,
+                               RomanHomeLot::k_slats_from + slat * 0.095F),
                      QVector3D(0.43F, 0.018F, 0.024F),
                      c.cedar_dark * 1.22F,
                      k_building_state_mask_intact);
@@ -399,7 +402,7 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
     add_tiled_roof(desc,
                    QVector3D(0.0F, eave_y, 0.0F),
                    1.05F,
-                   1.02F,
+                   RomanHomeLot::k_eaves,
                    traits.pitch * height_multiplier,
                    traits.roof == RomanHomeTraits::Roof::GableZ,
                    k_building_state_mask_intact,

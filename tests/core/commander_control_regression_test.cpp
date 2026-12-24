@@ -295,7 +295,6 @@ TEST(CommanderControlRegressionTest,
   ASSERT_FALSE(engine_source.empty());
   ASSERT_FALSE(commander_source.empty());
 
-  EXPECT_TRUE(contains(engine_source, "apply_game_mode_render_policy();"));
   EXPECT_TRUE(
       contains(commander_source, "void CommanderViewModel::enter_rts_runtime_mode()"));
   EXPECT_FALSE(contains(engine_source, "class GameEngine::RuntimeMode"));
@@ -382,31 +381,6 @@ TEST(CommanderControlRegressionTest, CommanderAuraKeyReachesTheCommanderSlice) {
   EXPECT_TRUE(contains(layer_source, "root.commander.trigger_aura()"));
   EXPECT_TRUE(contains(view_model_header, "Q_INVOKABLE void trigger_aura();"));
   EXPECT_TRUE(contains(view_model_source, "void CommanderViewModel::trigger_aura()"));
-}
-
-TEST(CommanderControlRegressionTest, CommanderCameraUsesChaseOffsetView) {
-  const auto root = find_repo_root();
-  const auto source = app_source(root, "commander_camera_rig.cpp");
-  ASSERT_FALSE(source.empty());
-
-  EXPECT_TRUE(contains(source, "Framing{3.10F, 1.15F, 0.90F, 6.0F, 68.0F, 1.00F}"));
-  EXPECT_TRUE(contains(source, "Framing{2.25F, 0.75F, 0.72F, 5.2F, 64.0F, 1.30F}"));
-  EXPECT_TRUE(contains(source, "constexpr float k_commander_near_plane = 0.05F;"));
-  EXPECT_TRUE(contains(source, "QVector3D const flat_forward("));
-  EXPECT_TRUE(contains(source, "pivot + orbit_back * m_framing_current.back"));
-
-  EXPECT_TRUE(contains(source, "forward_vec * m_framing_current.distance -"));
-  EXPECT_TRUE(contains(source, "orbit_up * ((m_framing_current.look_drop"));
-  EXPECT_TRUE(contains(source, "target_desired = eye_desired + free_ray"));
-  EXPECT_FALSE(contains(source, "target_desired = pivot + forward_vec"));
-
-  EXPECT_TRUE(contains(
-      source,
-      "camera.look_at(m_eye_smooth, m_target_smooth, QVector3D(0.0F, 1.0F, 0.0F));"));
-  EXPECT_FALSE(contains(source, "shake_offset"));
-
-  EXPECT_TRUE(contains(source, "bob_v + breath_v"));
-  EXPECT_TRUE(contains(source, "flat_right * (side_offset + bob_l)"));
 }
 
 TEST(CommanderControlRegressionTest, CommanderModePreservesAndRestoresRtsSelection) {
@@ -696,7 +670,7 @@ TEST(CommanderControlRegressionTest, MainWindowHidesCursorDuringFpvCommanderGame
   EXPECT_TRUE(contains(main_qml, "id: commanderCursorOverlay"));
   EXPECT_TRUE(contains(main_qml, "acceptedButtons: Qt.NoButton"));
   EXPECT_TRUE(contains(main_qml, "cursorShape: Qt.BlankCursor"));
-  EXPECT_TRUE(contains(main_qml, "visible: gameViewItem.commander_pointer_owned"));
+  EXPECT_TRUE(contains(main_qml, "visible: gameViewItem.commander_cursor_hidden"));
   EXPECT_TRUE(contains(main_qml, "quickload_dialog.visible || error_dialog.visible"));
 }
 
@@ -730,8 +704,6 @@ TEST(CommanderControlRegressionTest, FpvAttackAlwaysTriggersAnimationEvenWithNoT
                        "Engine::Core::CombatAnimationState::Advance;"));
   EXPECT_TRUE(contains(action_service, "record_outcome(*attacker, result.outcome);"))
       << "a refusal must be visible to the input queue";
-  EXPECT_TRUE(
-      contains(action_service, "combat_state->damage_dealt_this_swing = false;"));
   EXPECT_FALSE(contains(source, "target_comp->target_id = target_id;"));
 }
 
@@ -821,9 +793,6 @@ TEST(CommanderControlRegressionTest, FpvCombatCameraHasNoSyntheticHitShakeOrPunc
   EXPECT_FALSE(contains(rig_hdr, "m_strike_camera_punch"));
   EXPECT_FALSE(contains(rig_hdr, "m_impact_shake"));
   EXPECT_FALSE(contains(rig_src, "shake_offset"));
-  EXPECT_TRUE(contains(
-      rig_src,
-      "camera.look_at(m_eye_smooth, m_target_smooth, QVector3D(0.0F, 1.0F, 0.0F));"));
 }
 
 TEST(CommanderControlRegressionTest, CommanderJumpKeyReachesTheController) {
@@ -936,19 +905,12 @@ TEST(CommanderControlRegressionTest, CommanderJumpAddsVisualLiftToRenderAndCamer
       read_text(runtime_dir / "instance_prepare_soldier.cpp") +
       read_text(runtime_dir / "instance_prepare_motion.cpp") +
       read_text(runtime_dir / "instance_prepare_stages.h");
-  const auto locomotion_manifest_source =
-      read_text(root / "animation" / "locomotion_manifest.cpp");
-  const auto ambient_manifest_source =
-      read_text(root / "animation" / "ambient_pose_manifest.cpp");
   ASSERT_FALSE(component_source.empty());
   ASSERT_FALSE(controller_source.empty());
   ASSERT_FALSE(commander_mode_source.empty());
   ASSERT_FALSE(prepare_submission_source.empty());
-  ASSERT_FALSE(locomotion_manifest_source.empty());
-  ASSERT_FALSE(ambient_manifest_source.empty());
 
   EXPECT_TRUE(contains(component_source, "bool jump_active{false};"));
-  EXPECT_TRUE(contains(component_source, "float jump_phase{0.0F};"));
   EXPECT_TRUE(contains(component_source, "float jump_height_offset{0.0F};"));
 
   EXPECT_TRUE(
@@ -962,17 +924,10 @@ TEST(CommanderControlRegressionTest, CommanderJumpAddsVisualLiftToRenderAndCamer
   EXPECT_TRUE(contains(prepare_submission_source, "RCP::set_model_world_y("));
   EXPECT_TRUE(contains(prepare_submission_source,
                        "RCP::model_world_origin(inst_ctx.model).y() +"));
-  EXPECT_TRUE(contains(prepare_submission_source,
-                       "resolve_humanoid_locomotion_action_override"));
-  EXPECT_TRUE(
-      contains(locomotion_manifest_source, "if (!inputs.commander_jump_active)"));
-  EXPECT_TRUE(
-      contains(locomotion_manifest_source, ".state = HumanoidMotionState::Idle,"));
-  EXPECT_TRUE(contains(locomotion_manifest_source, ".airborne = true,"));
+  EXPECT_TRUE(contains(prepare_submission_source, "off_his_feet"))
+      << "with no ground under him his stride stands still";
   EXPECT_TRUE(
       contains(prepare_submission_source, "resolve_humanoid_ambient_selection"));
-  EXPECT_TRUE(contains(ambient_manifest_source, "if (inputs.jump_active)"));
-  EXPECT_TRUE(contains(ambient_manifest_source, ".type = HumanoidAmbientIdle::Jump,"));
 }
 
 TEST(CommanderControlRegressionTest, OnlyTheMotorTranslatesTheCommander) {

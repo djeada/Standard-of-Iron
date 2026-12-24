@@ -66,7 +66,7 @@ auto first_building_body_intersection_fraction(
           return;
         }
 
-        BuildingBodyBox const body = body_box_of(building);
+        BuildingBodyBox const body = walls_of(building);
         float const half_x = body.half_x + grow;
         float const half_z = body.half_z + grow;
         auto const local_start =
@@ -118,7 +118,7 @@ auto depenetrate_from_building_bodies(const BuildingCollisionRegistry& registry,
               (skip_height_limited && has_finite_top(building))) {
             return;
           }
-          BuildingBodyBox const body = body_box_of(building);
+          BuildingBodyBox const body = walls_of(building);
           float const half_x = body.half_x + grow;
           float const half_z = body.half_z + grow;
           auto local = body.into_body(resolved.x() - body.center_x,
@@ -155,7 +155,7 @@ auto nearest_building_body_clearance(const BuildingCollisionRegistry& registry,
         (skip_height_limited && has_finite_top(building))) {
       return;
     }
-    BuildingBodyBox const body = body_box_of(building);
+    BuildingBodyBox const body = walls_of(building);
     auto const local =
         body.into_body(point.x() - body.center_x, point.z() - body.center_z);
     float const offset_x = std::abs(local.x) - body.half_x;

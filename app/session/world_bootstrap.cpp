@@ -2,14 +2,12 @@
 
 #include <QCoreApplication>
 
-#include "render/ground/ground_renderer.h"
 #include "render/scene/bootstrap.h"
 
 namespace App::Core {
 
 auto WorldBootstrap::initialize(Render::GL::Renderer& renderer,
                                 Render::GL::Camera& camera,
-                                Render::GL::GroundRenderer* ground,
                                 QString* out_error) -> bool {
   if (!Render::GL::RenderBootstrap::initialize(renderer, camera)) {
     if (out_error != nullptr) {
@@ -32,20 +30,15 @@ auto WorldBootstrap::initialize(Render::GL::Renderer& renderer,
     return false;
   }
 
-  if (ground != nullptr) {
-    ground->configure_extent(50.0F);
-  }
-
   return true;
 }
 
 void WorldBootstrap::ensure_initialized(bool& initialized,
                                         Render::GL::Renderer& renderer,
                                         Render::GL::Camera& camera,
-                                        Render::GL::GroundRenderer* ground,
                                         QString* out_error) {
   if (!initialized) {
-    initialized = initialize(renderer, camera, ground, out_error);
+    initialized = initialize(renderer, camera, out_error);
   }
 }
 

@@ -17,10 +17,11 @@ public:
   static void assign_direct_target(Engine::Core::MovementComponent& movement,
                                    const QVector3D& target);
 
+  // The walk ends where its waypoints end, wherever it was asked to go.
   [[nodiscard]] static auto
   assign_waypoints_to_movement(Pathfinding& pathfinder,
                                const std::vector<QVector3D>& waypoints,
-                               const QVector3D& resolved_goal,
+                               const QVector3D& requested_target,
                                const Engine::Core::TransformComponent& transform,
                                Engine::Core::MovementComponent& movement) -> bool;
 
@@ -28,13 +29,15 @@ public:
   assign_navigation_target(Pathfinding* pathfinder,
                            const Engine::Core::TransformComponent& transform,
                            Engine::Core::MovementComponent& movement,
-                           const QVector3D& requested_target);
+                           const QVector3D& requested_target,
+                           int doors_of);
 
   [[nodiscard]] static auto
   assign_escape_if_sealed(Pathfinding& pathfinder,
                           const Engine::Core::TransformComponent& transform,
                           Engine::Core::MovementComponent& movement,
-                          const QVector3D& target) -> bool;
+                          const QVector3D& target,
+                          int doors_of) -> bool;
 
   [[nodiscard]] static auto
   skip_blocked_waypoint(const QVector3D& here,
@@ -43,7 +46,8 @@ public:
   [[nodiscard]] static auto
   assign_local_recovery_move(const QVector3D& here,
                              const QVector3D& goal,
-                             Engine::Core::MovementComponent& movement) -> bool;
+                             Engine::Core::MovementComponent& movement,
+                             int doors_of) -> bool;
 
   static auto retarget_unit(Engine::Core::World& world,
                             Engine::Core::EntityID entity_id,
@@ -62,7 +66,8 @@ private:
                                       const Engine::Core::TransformComponent& transform,
                                       Engine::Core::MovementComponent& movement,
                                       const QVector3D& current_pos,
-                                      const QVector3D& planned_target);
+                                      const QVector3D& planned_target,
+                                      int doors_of);
   static void append_aligned_waypoints(const std::vector<QVector3D>& waypoints,
                                        Engine::Core::MovementComponent& movement);
   static void straighten_path(Pathfinding& pathfinder,

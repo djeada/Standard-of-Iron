@@ -78,11 +78,19 @@ public:
   }
 
   void rigged(const RiggedCreatureCmd& cmd) override {
-    if (cmd.mesh == nullptr || cmd.bone_palette == nullptr) {
+    if (cmd.bone_palette == nullptr) {
+      return;
+    }
+    measure(cmd, cmd.mesh);
+    measure(cmd, cmd.worn);
+  }
+
+  void measure(const RiggedCreatureCmd& cmd, const Render::GL::RiggedMesh* mesh) {
+    if (mesh == nullptr) {
       return;
     }
 
-    for (const auto& vertex : cmd.mesh->get_vertices()) {
+    for (const auto& vertex : mesh->get_vertices()) {
       QVector4D const bone_local(vertex.position_bone_local[0],
                                  vertex.position_bone_local[1],
                                  vertex.position_bone_local[2],

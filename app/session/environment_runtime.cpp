@@ -20,6 +20,7 @@
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/rain_manager.h"
 #include "game/visuals/farm_hedgerow.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/home_renderer_common.h"
 #include "render/ground/rain_renderer.h"
 #include "render/ground/terrain_scatter_manager.h"
@@ -115,7 +116,6 @@ struct LocalTree {
 constexpr std::array<LocalTree, 2> k_punic_barracks_palms{
     {{1.70F, 2.45F, 0.42F}, {-2.55F, -0.55F, 0.50F}}};
 constexpr LocalTree k_punic_roof_cypress{0.62F, 0.62F, 0.17F, 1.33F};
-constexpr int k_punic_light_well_variant = 4;
 
 auto building_is_standing(const Engine::Core::UnitComponent& unit) -> bool {
   return unit.health > 0;
@@ -202,7 +202,10 @@ auto collect_building_trees(Game::Session::SessionContext& session)
     }
     const auto seed = Render::GL::home_placement_seed(
         transform->position.x, transform->position.z, id);
-    if (Render::GL::home_visual_variant(seed) == k_punic_light_well_variant) {
+    using Terrace = Game::Visuals::Town::TerraceTraits;
+    auto const terrace =
+        Game::Visuals::Town::terrace_traits(Render::GL::home_visual_variant(seed));
+    if (terrace.feature == Terrace::Feature::LightWell) {
       anchor(trees,
              *transform,
              k_punic_roof_cypress,

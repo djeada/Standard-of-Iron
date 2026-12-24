@@ -294,11 +294,37 @@ auto Pathfinding::find_nearest_connected_point(const Point& point,
     return std::nullopt;
   }
   return nearest_cell_in_region(
-      map, target_label, point, point, max_search_radius, passability, 0.0F);
+      map, {target_label}, point, point, max_search_radius, passability, 0.0F);
+}
+
+auto Pathfinding::regions_in_reach(const RegionMap& map, const SearchRequest& request)
+    const -> std::vector<std::uint32_t> {
+  std::vector<std::uint32_t> reach{label_at(map, request.start)};
+  // Whoever gets to a door gets to all the ground around it.
+  auto doors = request.doors;
+  for (auto door = doors.begin(); door != doors.end();) {
+    std::vector<std::uint32_t> around;
+    for (int z = door->min_z - 1; z <= door->max_z + 1; ++z) {
+      for (int x = door->min_x - 1; x <= door->max_x + 1; ++x) {
+        if (auto const label = label_at(map, {x, z}); label != k_unreachable_region) {
+          around.push_back(label);
+        }
+      }
+    }
+    if (!door->covers(request.start) &&
+        std::ranges::find_first_of(around, reach) == around.end()) {
+      ++door;
+      continue;
+    }
+    reach.insert(reach.end(), around.begin(), around.end());
+    doors.erase(door);
+    door = doors.begin();
+  }
+  return reach;
 }
 
 auto Pathfinding::nearest_cell_in_region(const RegionMap& map,
-                                         std::uint32_t label,
+                                         const std::vector<std::uint32_t>& regions,
                                          const Point& point,
                                          const Point& tie_break,
                                          int max_search_radius,
@@ -314,7 +340,8 @@ auto Pathfinding::nearest_cell_in_region(const RegionMap& map,
       int const tie_y = cell.y - tie_break.y;
       std::pair<int, int> const distance{(dx * dx) + (dy * dy),
                                          (tie_x * tie_x) + (tie_y * tie_y)};
-      if (distance < best_distance && label_at(map, cell) == label &&
+      if (distance < best_distance &&
+          std::ranges::find(regions, label_at(map, cell)) != regions.end() &&
           is_world_position_walkable(
               grid_to_world(cell), passability, clearance_radius)) {
         best = cell;

@@ -6,7 +6,6 @@
 #include <QString>
 #include <QStringList>
 
-#include <array>
 #include <memory>
 #include <unordered_map>
 #include <utility>
@@ -18,9 +17,6 @@ namespace Render::GL {
 
 class ShaderCache {
 public:
-  static constexpr std::array<std::pair<const char*, int>, 4> k_character_variants{
-      {{"humanoid", 1}, {"horse", 2}, {"wildlife", 3}, {"elephant", 4}}};
-
   auto load(const QString& name,
             const QString& vert_path,
             const QString& frag_path,
@@ -84,19 +80,11 @@ public:
     const QString basic_inst_frag =
         resolve(shader_base + QStringLiteral("basic_instanced.frag"));
     load(QStringLiteral("basic_instanced"), basic_inst_vert, basic_inst_frag);
+    load(QStringLiteral("basic_per_instance"),
+         basic_inst_vert,
+         basic_frag,
+         QStringLiteral("#define SOI_PER_INSTANCE 1\n"));
 
-    const QString skinned_vert =
-        resolve(shader_base + QStringLiteral("character_skinned.vert"));
-    const QString skinned_frag =
-        resolve(shader_base + QStringLiteral("character_skinned.frag"));
-    load(QStringLiteral("character_skinned"), skinned_vert, skinned_frag);
-
-    for (const auto& [suffix, variant] : k_character_variants) {
-      load(QStringLiteral("character_skinned_") + QString::fromLatin1(suffix),
-           skinned_vert,
-           skinned_frag,
-           QStringLiteral("#define SOI_CHARACTER_VARIANT %1\n").arg(variant));
-    }
     const QString cyl_vert =
         resolve(shader_base + QStringLiteral("cylinder_instanced.vert"));
     const QString cyl_frag =
@@ -157,12 +145,6 @@ public:
     const QString firecamp_frag =
         resolve(shader_base + QStringLiteral("firecamp.frag"));
     load(QStringLiteral("firecamp"), firecamp_vert, firecamp_frag);
-
-    const QString ground_vert =
-        resolve(shader_base + QStringLiteral("ground_plane.vert"));
-    const QString ground_frag =
-        resolve(shader_base + QStringLiteral("ground_plane.frag"));
-    load(QStringLiteral("ground_plane"), ground_vert, ground_frag);
 
     const QString terrain_vert =
         resolve(shader_base + QStringLiteral("terrain_chunk.vert"));
@@ -243,7 +225,7 @@ public:
          post_vert,
          resolve(shader_base + QStringLiteral("post_godrays.frag")));
     load(QStringLiteral("sky"),
-         post_vert,
+         resolve(shader_base + QStringLiteral("sky.vert")),
          resolve(shader_base + QStringLiteral("sky.frag")));
 
     load(QStringLiteral("sky_box"),

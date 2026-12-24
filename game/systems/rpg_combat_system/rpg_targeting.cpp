@@ -166,7 +166,6 @@ auto resolve_damage_carrier(Engine::Core::Entity& entity,
 
 auto incoming_strike(Engine::Core::Entity& attacker,
                      Engine::Core::EntityID defender) -> std::optional<IncomingStrike> {
-  namespace Actions = Game::Systems::CombatActions;
   auto const* action =
       attacker.get_component<Engine::Core::RpgCommanderActionComponent>();
   auto body = resolve_damage_carrier(attacker, defender);
@@ -185,12 +184,8 @@ auto incoming_strike(Engine::Core::Entity& attacker,
   if (!body.has_value()) {
     return std::nullopt;
   }
-  auto const* definition =
-      action != nullptr && action->action_running
-          ? Actions::find_combat_action_definition(
-                static_cast<Actions::CombatActionId>(action->combat_action_id))
-          : nullptr;
-  return IncomingStrike{*body, definition != nullptr && definition->damage.unblockable};
+  auto const* blow = Game::Systems::CombatActions::running_blow(action);
+  return IncomingStrike{*body, blow != nullptr && blow->damage.unblockable};
 }
 
 auto hurt_body_contact_point(const SoldierTarget& target,

@@ -2,15 +2,14 @@
 
 #include <algorithm>
 #include <cmath>
-#include <optional>
 
 #include "app/audio/city_soundscape.h"
 #include "game/audio/audio_cues.h"
 #include "game/commander/commander_motor.h"
+#include "game/core/commander_climb.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
-#include "game/systems/combat_actions/commander_defense_timeline.h"
 #include "game/systems/navigation/gate_service.h"
 #include "game/systems/navigation/led_ground.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
@@ -22,7 +21,6 @@ namespace {
 struct EngagementFraming {
   Engine::Core::FightContext fight_context{Engine::Core::FightContext::None};
   float threat_side_bias{0.0F};
-  Engine::Core::EntityID nearest_pressing_id{0};
 };
 
 auto read_engagement(const Engine::Core::Entity& commander) -> EngagementFraming {
@@ -37,15 +35,9 @@ auto read_engagement(const Engine::Core::Entity& commander) -> EngagementFraming
   constexpr float k_bias_dead_zone_degrees = 20.0F;
   constexpr float k_bias_full_degrees = 60.0F;
   float pressure_bias = 0.0F;
-  float nearest_distance = 0.0F;
   for (auto const& slot : engagement->engagement_slots) {
     if (!slot.pressing) {
       continue;
-    }
-
-    if (framing.nearest_pressing_id == 0 || slot.distance < nearest_distance) {
-      framing.nearest_pressing_id = slot.entity_id;
-      nearest_distance = slot.distance;
     }
     float const off_axis =
         std::clamp((std::abs(slot.signed_angle_degrees) - k_bias_dead_zone_degrees) /
@@ -70,22 +62,6 @@ auto is_aiming_bow(const Engine::Core::Entity& commander) -> bool {
   return aim_state != nullptr &&
          (aim_state->is_drawing() ||
           (bow_stance && bow_action != nullptr && bow_action->action_running));
-}
-
-auto soft_focus_position(Engine::Core::World& world,
-                         Engine::Core::EntityID nearest_pressing_id)
-    -> std::optional<QVector3D> {
-  auto* front =
-      nearest_pressing_id != 0 ? world.get_entity(nearest_pressing_id) : nullptr;
-  if (front == nullptr) {
-    return std::nullopt;
-  }
-  if (auto const sample = Game::Systems::RpgCombat::resolve_soldier_target(
-          *front, Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot);
-      sample.has_value()) {
-    return sample->position;
-  }
-  return std::nullopt;
 }
 
 auto crowd_density(Engine::Core::World& world,
@@ -203,91 +179,88 @@ void CommanderPresentation::snap() {
   m_clock.reset();
 }
 
-auto build_camera_inputs(Engine::Core::World& world,
-                         Engine::Core::Entity& commander,
-                         const CameraFeed& feed,
-                         const Engine::Core::PresentationPose& pose)
-    -> CommanderCameraInputs {
-  auto const framing = read_engagement(commander);
-
-  CommanderCameraInputs inputs;
-  inputs.dt = feed.dt;
-  inputs.view_yaw_degrees = feed.view_yaw;
-  inputs.view_pitch_degrees = feed.view_pitch;
-  inputs.move_speed = feed.move_speed;
-  inputs.run_held = feed.run_held;
-  inputs.move_right_axis = feed.move_right_axis;
-  inputs.aiming_bow = is_aiming_bow(commander);
-  if (auto const* cmd = commander.get_component<Engine::Core::CommanderComponent>()) {
-    inputs.airborne = cmd->jump_active;
-    inputs.close_camera_mode = cmd->close_camera_mode;
-  }
-  inputs.lock_target_active = feed.lock_target_position.has_value();
-  inputs.dodge_fov_kick = feed.dodge_fov_kick;
-  inputs.dodge_rolling = feed.dodge_rolling;
-  inputs.dodge_tilt_progress =
-      1.0F -
-      std::clamp(feed.dodge_timer / std::max(feed.dodge_span, 0.05F), 0.0F, 1.0F);
-  inputs.dodge_direction = feed.dodge_direction;
+void complete_camera_inputs(Engine::Core::World& world,
+                            Engine::Core::Entity& commander,
+                            const Engine::Core::PresentationPose& pose,
+                            CommanderCameraInputs& inputs) {
   inputs.commander_position = QVector3D(pose.position.x, pose.feet, pose.position.z);
-  inputs.lock_target_position = feed.lock_target_position;
-  inputs.finishing_blow = feed.finishing_blow;
-  if (!feed.lock_target_position.has_value()) {
-    inputs.soft_focus_position =
-        soft_focus_position(world, framing.nearest_pressing_id);
-  } else if (auto const* targets =
-                 commander.get_component<Engine::Core::RpgCommanderTargetComponent>()) {
-    if (auto const* target = world.try_get<Engine::Core::TransformComponent>(
-            targets->explicit_lock_target_id)) {
-      inputs.lock_target_scale = std::max(0.05F, target->scale.y);
-    }
+  if (auto const* body = commander.get_component<Engine::Core::TransformComponent>()) {
+    inputs.commander_scale = std::max(0.05F, body->scale.y);
   }
+  inputs.aiming_bow = is_aiming_bow(commander);
+  if (auto const* data = commander.get_component<Engine::Core::CommanderComponent>()) {
+    inputs.airborne = data->jump_active;
+    inputs.close_camera_mode = data->close_camera_mode;
+  }
+  // He is over what is no higher than his chest before the lens could follow.
+  constexpr float k_worth_following = 1.3F;
+  auto const* climb = commander.get_component<Engine::Core::CommanderClimbComponent>();
+  if (climb != nullptr && climb->lip.y() - climb->from.y() > k_worth_following) {
+    inputs.wall_ahead = climb->inward();
+  }
+
+  auto const* targets =
+      commander.get_component<Engine::Core::RpgCommanderTargetComponent>();
+  auto const* locked = inputs.lock_target_position && targets != nullptr
+                           ? world.try_get<Engine::Core::TransformComponent>(
+                                 targets->explicit_lock_target_id)
+                           : nullptr;
+  if (locked != nullptr) {
+    inputs.lock_target_scale = std::max(0.05F, locked->scale.y);
+  }
+  auto const framing = read_engagement(commander);
   inputs.fight_context = framing.fight_context;
   inputs.threat_side_bias = framing.threat_side_bias;
   inputs.crowd_density =
       crowd_density(world, commander.get_id(), inputs.commander_position);
-  auto& camera_session = Game::Session::session_for(world);
-  inputs.terrain = &camera_session.terrain();
-  inputs.buildings = &camera_session.building_collision();
+  auto& session = Game::Session::session_for(world);
+  inputs.terrain = &session.terrain();
+  inputs.buildings = &session.building_collision();
   inputs.shut_gates = Game::Systems::GateService::blockers();
   inputs.world = &world;
-  return inputs;
 }
+
+namespace {
+
+auto surface_underfoot(const Engine::Core::World& world,
+                       Engine::Core::EntityID commander_id)
+    -> Game::Audio::FootstepSurface {
+  using Surface = Game::Audio::FootstepSurface;
+  const auto* terrain =
+      world.try_get<Engine::Core::TerrainContextComponent>(commander_id);
+  if (terrain != nullptr && terrain->is_on_bridge) {
+    return Surface::Stone;
+  }
+  const auto* transform = world.try_get<Engine::Core::TransformComponent>(commander_id);
+  return transform != nullptr ? Game::Audio::CitySoundscape::classify_footstep_surface(
+                                    world, transform->position.x, transform->position.z)
+                              : Surface::Grass;
+}
+
+auto footstep_cue(Game::Audio::FootstepSurface surface, bool running) -> const char* {
+  using Surface = Game::Audio::FootstepSurface;
+  switch (surface) {
+  case Surface::StoneInterior:
+    return Game::Audio::Cue::k_move_footstep_stone_interior;
+  case Surface::Stone:
+    return Game::Audio::Cue::k_move_footstep_hard;
+  case Surface::Gravel:
+    return Game::Audio::Cue::k_move_footstep_gravel;
+  case Surface::Grass:
+    break;
+  }
+  return running ? Game::Audio::Cue::k_move_footstep_run
+                 : Game::Audio::Cue::k_move_footstep;
+}
+
+} // namespace
 
 void play_footstep(const Engine::Core::World& world,
                    Engine::Core::EntityID commander_id,
                    bool running) {
-  if (running) {
-    Game::Audio::play_cue(Game::Audio::Cue::k_move_footstep_run);
-    return;
-  }
-
-  const auto* terrain =
-      world.try_get<Engine::Core::TerrainContextComponent>(commander_id);
-  if (terrain != nullptr && terrain->is_on_bridge) {
-    Game::Audio::play_cue(Game::Audio::Cue::k_move_footstep_hard);
-    return;
-  }
-
-  if (const auto* transform =
-          world.try_get<Engine::Core::TransformComponent>(commander_id)) {
-    using Surface = Game::Audio::FootstepSurface;
-    switch (Game::Audio::CitySoundscape::classify_footstep_surface(
-        world, transform->position.x, transform->position.z)) {
-    case Surface::StoneInterior:
-      Game::Audio::play_cue(Game::Audio::Cue::k_move_footstep_stone_interior);
-      return;
-    case Surface::Stone:
-      Game::Audio::play_cue(Game::Audio::Cue::k_move_footstep_hard);
-      return;
-    case Surface::Gravel:
-      Game::Audio::play_cue(Game::Audio::Cue::k_move_footstep_gravel);
-      return;
-    case Surface::Grass:
-      break;
-    }
-  }
-  Game::Audio::play_cue(Game::Audio::Cue::k_move_footstep);
+  constexpr float k_running_step_volume = 1.35F;
+  Game::Audio::play_cue(footstep_cue(surface_underfoot(world, commander_id), running),
+                        running ? k_running_step_volume : 1.0F);
 }
 
 } // namespace App::Core

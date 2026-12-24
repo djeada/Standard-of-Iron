@@ -9,6 +9,7 @@
 #include <iomanip>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <ostream>
 #include <stdexcept>
 #include <string_view>
@@ -29,6 +30,7 @@
 #include "../units/unit.h"
 #include "ai_system.h"
 #include "combat_actions/combat_action_definition.h"
+#include "combat_actions/combat_action_events.h"
 #include "default_content.h"
 #include "nation_registry.h"
 #include "owner_registry.h"
@@ -82,9 +84,10 @@ auto animation_name(Engine::Core::CombatAnimationState state) -> const char* {
   return "Unknown";
 }
 
-auto action_event_name(std::uint8_t type) -> const char* {
+auto action_event_name(Game::Systems::CombatActions::CombatActionEventType event)
+    -> const char* {
   using Event = Game::Systems::CombatActions::CombatActionEventType;
-  switch (static_cast<Event>(type)) {
+  switch (event) {
   case Event::WindupStart:
     return "Windup";
   case Event::ActiveStart:
@@ -105,6 +108,15 @@ auto action_event_name(std::uint8_t type) -> const char* {
     return "ExitSafe";
   }
   return {};
+}
+
+auto last_event_name(const Engine::Core::RpgCommanderActionComponent* action)
+    -> std::string {
+  namespace Actions = Game::Systems::CombatActions;
+  auto const* blow = Actions::blow_of(action);
+  auto const event =
+      blow != nullptr ? Actions::last_event(*action, *blow) : std::nullopt;
+  return event ? action_event_name(*event) : std::string{};
 }
 
 auto wrap_degrees(float value) -> double {
@@ -556,9 +568,8 @@ auto run(const RunnerConfig& config, const TickObserver& observer) -> CaptureRes
         }
       }
 
-      std::string event;
-      if (action != nullptr && action->last_event_valid) {
-        event = action_event_name(action->last_event_type);
+      std::string event = last_event_name(action);
+      if (!event.empty()) {
         ++out.performance.action_events;
       }
       if (action != nullptr && action->last_damage > 0 &&

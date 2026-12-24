@@ -9,13 +9,12 @@
 #include <span>
 #include <vector>
 
-#include "render/backend/instance_draw_guard.h"
 #include "render/backend/mesh_buffers.h"
 #include "render/backend/pipeline_draw_context.h"
 #include "render/backend/pipeline_interface.h"
 #include "render/frame/draw_queue.h"
 #include "render/geom/ground_marker_tessellation.h"
-#include "render/gl/gl_handle.h"
+#include "render/gl/frame_stream.h"
 #include "render/gl/shader.h"
 #include "render/gl/shader_cache.h"
 
@@ -66,14 +65,14 @@ private:
   void begin_batch();
   void
   add_instance(const InstanceGpu& instance, float outer_radius, float world_per_cell);
-  void flush_batch();
+  void flush_batch(FrameStream& stream);
 
   void build_meshes();
   void build_mesh(StaticMeshBuffers& mesh,
                   int angular_segments,
                   std::span<const float> radial_rows);
-  void upload_instances(std::size_t slot, std::size_t count);
-  void draw(std::size_t slot, std::size_t count);
+  void
+  draw(const StaticMeshBuffers& mesh, FrameStream::Place instances, std::size_t count);
 
   GL::ShaderCache* m_shader_cache;
   GL::Shader* m_shader{nullptr};
@@ -81,11 +80,7 @@ private:
   std::array<GL::Shader::UniformHandle, k_pattern_slots> m_pattern_handles{};
   std::array<StaticMeshBuffers, k_mesh_count> m_meshes{};
   std::array<std::vector<InstanceGpu>, k_mesh_count> m_scratch{};
-  BufferHandle m_instance_buffer;
-  std::size_t m_instance_capacity{0};
-  std::size_t m_instances_resident{0};
   bool m_initialized{false};
-  InstanceDrawGuard m_draw_guard{"GroundMarkerPipeline"};
 };
 
 } // namespace Render::GL::BackendPipelines

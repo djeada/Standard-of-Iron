@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 #include <mutex>
 #include <utility>
@@ -39,6 +40,16 @@ constexpr std::chrono::milliseconds k_min_job_interval{50};
 
 auto index_static(int grid_x, int grid_z, int width) -> int {
   return grid_z * width + grid_x;
+}
+
+auto new_land_stamp() -> std::uint64_t {
+  static std::atomic<std::uint64_t> last{0};
+  return last.fetch_add(1U, std::memory_order_relaxed) + 1U;
+}
+
+auto land_squares(int cells) -> int {
+  constexpr int k_square = VisibilityService::Snapshot::k_land_square;
+  return (cells + k_square - 1) / k_square;
 }
 
 } // namespace
@@ -337,6 +348,71 @@ auto VisibilityService::Snapshot::world_to_grid(float world_coord,
                                                 float half) const -> int {
   const float grid_coord = world_coord / tile_size + half;
   return static_cast<int>(std::floor(grid_coord + k_half_cell_offset));
+}
+
+void VisibilityService::Snapshot::stamp_land(const Snapshot* before) {
+  const int across = land_squares(width);
+  const auto squares =
+      static_cast<std::size_t>(across) * static_cast<std::size_t>(land_squares(height));
+  const std::uint64_t stamp = new_land_stamp();
+  if (before == nullptr || before->width != width || before->height != height ||
+      before->tile_size != tile_size || before->cells.size() != cells.size() ||
+      before->land_stamps.size() != squares) {
+    land_stamps.assign(squares, stamp);
+    newest_land_stamp = stamp;
+    return;
+  }
+
+  land_stamps = before->land_stamps;
+  newest_land_stamp = before->newest_land_stamp;
+  const auto is_known = [](std::uint8_t cell) {
+    return cell != static_cast<std::uint8_t>(VisibilityState::Unseen);
+  };
+  for (int grid_z = 0; grid_z < height; ++grid_z) {
+    const std::uint8_t* const old_row = before->cells.data() + index(0, grid_z);
+    const std::uint8_t* const new_row = cells.data() + index(0, grid_z);
+    if (std::memcmp(old_row, new_row, static_cast<std::size_t>(width)) == 0) {
+      continue;
+    }
+    for (int square = 0; square < across; ++square) {
+      const int first = square * k_land_square;
+      const int end = std::min(first + k_land_square, width);
+      if (std::memcmp(old_row + first,
+                      new_row + first,
+                      static_cast<std::size_t>(end - first)) == 0) {
+        continue;
+      }
+      for (int grid_x = first; grid_x < end; ++grid_x) {
+        if (is_known(old_row[grid_x]) != is_known(new_row[grid_x])) {
+          land_stamps[static_cast<std::size_t>(
+              index_static(square, grid_z / k_land_square, across))] = stamp;
+          newest_land_stamp = stamp;
+          break;
+        }
+      }
+    }
+  }
+}
+
+auto VisibilityService::Snapshot::land_stamp_within(
+    float min_x, float min_z, float max_x, float max_z) const -> std::uint64_t {
+  if (land_stamps.empty()) {
+    return 0U;
+  }
+  const int across = land_squares(width);
+  const auto square_of = [this](float world, float half, int cells_along) {
+    return std::clamp(world_to_grid(world, half), 0, cells_along - 1) / k_land_square;
+  };
+  const int last_x = square_of(max_x, half_width, width);
+  const int last_z = square_of(max_z, half_height, height);
+  std::uint64_t newest = 0U;
+  for (int z = square_of(min_z, half_height, height); z <= last_z; ++z) {
+    for (int x = square_of(min_x, half_width, width); x <= last_x; ++x) {
+      newest = std::max(
+          newest, land_stamps[static_cast<std::size_t>(index_static(x, z, across))]);
+    }
+  }
+  return newest;
 }
 
 auto VisibilityService::Snapshot::state_at(int grid_x,
@@ -646,6 +722,7 @@ auto SimulationVisibility::restore_state(const QJsonObject& state,
     auto snapshot = std::make_shared<VisibilityService::Snapshot>(service.snapshot());
     snapshot->version = version;
     snapshot->cells.assign(cells.decoded.begin(), cells.decoded.end());
+    snapshot->stamp_land(nullptr);
     service.m_published_snapshot = std::move(snapshot);
     for (const auto source_value : row.value("sources").toArray()) {
       const auto source = source_value.toArray();
@@ -690,6 +767,7 @@ void VisibilityService::publish_snapshot_locked(std::vector<std::uint8_t> cells)
   snapshot->half_width = m_half_width;
   snapshot->half_height = m_half_height;
   snapshot->cells = std::move(cells);
+  snapshot->stamp_land(previous.get());
   std::atomic_store_explicit(&m_published_snapshot,
                              std::shared_ptr<const Snapshot>(std::move(snapshot)),
                              std::memory_order_release);

@@ -826,7 +826,10 @@ void ArenaScenarioRunner::Impl::execute_step(std::size_t index,
   case ScenarioCommandKind::FormationMove: {
     auto const& group_ids = ids(step.group);
     auto plan = Game::Systems::CommandService::plan_ground_move(
-        world, group_ids, world_origin + step.destination, true);
+        world,
+        group_ids,
+        world_origin + step.destination,
+        Game::Systems::CommandService::Standing::AsTheyStand);
     Game::Systems::CommandService::issue_ground_move(world, group_ids, plan);
     arm_response(step.group, command_name(step.command));
     break;
@@ -834,7 +837,10 @@ void ArenaScenarioRunner::Impl::execute_step(std::size_t index,
   case ScenarioCommandKind::Run: {
     auto const& group_ids = ids(step.group);
     auto plan = Game::Systems::CommandService::plan_ground_move(
-        world, group_ids, world_origin + step.destination, true);
+        world,
+        group_ids,
+        world_origin + step.destination,
+        Game::Systems::CommandService::Standing::AsTheyStand);
     Game::Systems::CommandService::issue_ground_move(world, group_ids, plan);
     for (auto entity_id : group_ids) {
       if (host.find_unit) {

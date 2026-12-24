@@ -33,28 +33,8 @@ struct HumanoidCombatMicroVariation {
   float impact_stagger{0.0F};
 };
 
-struct HumanoidHitReactionTransformInputs {
-  bool active{false};
-  float intensity{0.0F};
-  float recoil_x{0.0F};
-  float recoil_z{0.0F};
-  std::uint32_t inst_seed{0U};
-};
-
-struct HumanoidHitReactionTransformSample {
-  bool active{false};
-  float recoil_x{0.0F};
-  float recoil_z{0.0F};
-  float squash{0.0F};
-  float tilt_degrees{0.0F};
-};
-
 [[nodiscard]] auto resolve_humanoid_combat_micro_variation(
     const HumanoidCombatMicroVariationInputs& inputs) noexcept
     -> HumanoidCombatMicroVariation;
-
-[[nodiscard]] auto resolve_humanoid_hit_reaction_transform(
-    const HumanoidHitReactionTransformInputs& inputs) noexcept
-    -> HumanoidHitReactionTransformSample;
 
 } // namespace Animation

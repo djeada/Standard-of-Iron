@@ -1,40 +1,13 @@
-#include <QOffscreenSurface>
-#include <QOpenGLContext>
 #include <QOpenGLFunctions_3_3_Core>
-#include <QSurfaceFormat>
 
 #include <gtest/gtest.h>
 
 #include "render/gl/shader.h"
+#include "tests/render/offscreen_gl.h"
 
 namespace {
 
-struct OffscreenGl {
-  QOffscreenSurface surface;
-  QOpenGLContext context;
-  bool ready = false;
-
-  OffscreenGl() {
-    QSurfaceFormat format;
-    format.setVersion(3, 3);
-    format.setProfile(QSurfaceFormat::CoreProfile);
-    surface.setFormat(format);
-    surface.create();
-    if (!surface.isValid()) {
-      return;
-    }
-    context.setFormat(format);
-    if (!context.create() || !context.makeCurrent(&surface)) {
-      return;
-    }
-    ready = true;
-  }
-  ~OffscreenGl() {
-    if (ready) {
-      context.doneCurrent();
-    }
-  }
-};
+using TestGl::OffscreenGl;
 
 const char* k_vertex = R"(#version 330 core
 layout(location = 0) in vec3 a_position;

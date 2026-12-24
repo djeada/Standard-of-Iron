@@ -9,6 +9,7 @@
 #include <memory>
 #include <vector>
 
+#include "game/map/visibility_service.h"
 #include "render/frame/draw_commands.h"
 #include "render/frame/i_draw_source.h"
 #include "render/geom/instance_block.h"
@@ -27,6 +28,10 @@ public:
   void set_enabled(bool enabled) { m_enabled = enabled; }
   [[nodiscard]] auto is_enabled() const -> bool { return m_enabled; }
   void set_soft_reveal_enabled(bool enabled);
+
+  // Shows this player's view of the map; null shows all of it. Asking again for the
+  // view already shown costs nothing, so it can be called for every frame.
+  void present(const Game::Map::VisibilityService::SnapshotPtr& visibility);
 
   void update_mask(int width,
                    int height,
@@ -57,10 +62,12 @@ private:
 
   bool m_enabled = true;
   bool m_soft_reveal_enabled = false;
+  Game::Map::VisibilityService::SnapshotPtr m_presented;
   int m_width = 0;
   int m_height = 0;
   float m_tile_size = 1.0F;
 
+  std::vector<std::uint8_t> m_cells;
   std::vector<float> m_fog_amount;
   std::vector<float> m_target_fog;
 

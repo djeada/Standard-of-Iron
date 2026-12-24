@@ -5,14 +5,14 @@
 
 #include <algorithm>
 #include <chrono>
-#include <thread>
 #include <utility>
+
+#include "app/core/precise_sleep.h"
 
 namespace App::Core {
 
 namespace {
 
-constexpr auto k_tick_period = std::chrono::microseconds(16667);
 constexpr float k_max_frame_seconds = 0.1F;
 
 } // namespace
@@ -54,7 +54,11 @@ auto SimulationLifecycle::lock_frame() -> std::unique_lock<std::recursive_mutex>
   const auto started = std::chrono::steady_clock::now();
   m_lock_waiters.fetch_add(1, std::memory_order_release);
   lock.lock();
-  m_lock_waiters.fetch_sub(1, std::memory_order_release);
+  {
+    const std::lock_guard<std::mutex> handoff(m_handoff_mutex);
+    m_lock_waiters.fetch_sub(1, std::memory_order_release);
+  }
+  m_waiter_came_in.notify_all();
   const auto waited_us =
       static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
                                      std::chrono::steady_clock::now() - started)
@@ -78,11 +82,27 @@ auto SimulationLifecycle::try_lock_frame() -> std::unique_lock<std::recursive_mu
   return lock;
 }
 
+// A mutex does not queue: the thread that lets go of it and asks again at once gets it
+// back before a sleeping one has woken up. When ticks run back to back that kept the
+// interface waiting for as long as they did, so the next tick starts only after
+// everyone who was waiting has had their turn.
+void SimulationLifecycle::let_waiters_in() {
+  if (m_lock_waiters.load(std::memory_order_acquire) == 0) {
+    return;
+  }
+  m_stats.simulation_handoffs.fetch_add(1, std::memory_order_relaxed);
+  std::unique_lock<std::mutex> handoff(m_handoff_mutex);
+  (void)m_waiter_came_in.wait_for(handoff, k_longest_handoff, [this]() {
+    return m_lock_waiters.load(std::memory_order_acquire) == 0;
+  });
+}
+
 void SimulationLifecycle::run() {
+  mark_thread_as_interactive();
   auto next_tick = std::chrono::steady_clock::now();
   auto last_tick = next_tick;
   while (m_running.load(std::memory_order_acquire)) {
-    std::this_thread::sleep_until(next_tick);
+    sleep_until(next_tick);
     auto const now = std::chrono::steady_clock::now();
     next_tick += k_tick_period;
     if (next_tick < now) {
@@ -98,6 +118,7 @@ void SimulationLifecycle::run() {
         continue;
       }
       auto const tick_start = std::chrono::steady_clock::now();
+      m_tick_time = now;
       m_body(dt);
       auto const tick_end = std::chrono::steady_clock::now();
       m_barrier.end_simulation();
@@ -112,12 +133,7 @@ void SimulationLifecycle::run() {
       m_after_unlock();
     }
 
-    for (int spin = 0;
-         spin < k_handoff_yields && m_lock_waiters.load(std::memory_order_acquire) > 0;
-         ++spin) {
-      m_stats.simulation_handoff_yields.fetch_add(1, std::memory_order_relaxed);
-      std::this_thread::yield();
-    }
+    let_waiters_in();
   }
 }
 

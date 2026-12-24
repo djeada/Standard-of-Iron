@@ -108,7 +108,7 @@ void stop_unit_movement(Engine::Core::Entity* unit,
   auto* movement = unit->get_component<Engine::Core::MovementComponent>();
   if ((movement != nullptr) && movement->get_has_target()) {
     movement->stop();
-    OrderService::clear_player_order_intent(unit);
+    OrderService::pause_for_fight(unit);
     if (transform != nullptr) {
       movement->set_rest_position(transform->position.x, transform->position.z);
     }
@@ -139,7 +139,6 @@ void clear_orphaned_rts_attack_presentation(Engine::Core::Entity* attacker) {
     combat->animation_state = Engine::Core::CombatAnimationState::Idle;
     combat->state_time = 0.0F;
     combat->state_duration = 0.0F;
-    combat->damage_dealt_this_swing = false;
     combat->input_buffered = false;
   }
 
@@ -170,8 +169,6 @@ void clear_orphaned_rts_attack_presentation(Engine::Core::Entity* attacker) {
   action->hit_target_count = 0U;
   action->action_running = false;
   action->action_completed = false;
-  action->action_active = false;
-  action->weapon_trace_active = false;
   action->phase = Engine::Core::RpgCommanderActionPhase::None;
   action->normalized_action_time = 0.0F;
   action->previous_normalized_action_time = 0.0F;

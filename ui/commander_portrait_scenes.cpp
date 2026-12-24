@@ -210,6 +210,9 @@ void CommanderPortraitScenes::warm(const QStringList& troop_types) {
   functions->glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous_framebuffer);
 
   target.bind();
+  // His renderer has programs of its own: they too are all drawn with once here, so
+  // that the first commander to speak does not hold up a battle.
+  m_renderer->set_loading_overlay_active(true);
   for (const QString& troop_type : troop_types) {
     const Scene scene = acquire(troop_type);
     if (scene.world == nullptr) {
@@ -235,6 +238,7 @@ void CommanderPortraitScenes::warm(const QStringList& troop_types) {
     m_renderer->render_world(scene.world);
     m_renderer->end_frame();
   }
+  m_renderer->set_loading_overlay_active(false);
   functions->glBindFramebuffer(GL_FRAMEBUFFER,
                                static_cast<GLuint>(previous_framebuffer));
 

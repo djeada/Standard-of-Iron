@@ -18,7 +18,21 @@ constexpr double k_ndc_half = 0.5;
 
 } // namespace
 
-auto CameraProjection::project(const QVector3D& world,
+auto CameraProjection::view_projection_at(MotionTrack::Clock::time_point now) const
+    -> QMatrix4x4 {
+  if (motion.track.empty()) {
+    return camera.get_view_projection_matrix();
+  }
+  const PresentedMotion shown = motion.shown_at(now);
+  Render::GL::Camera lens = camera;
+  lens.set_perspective(
+      shown.fov_degrees, lens.get_aspect(), lens.get_near(), lens.get_far());
+  lens.place(shown.eye, shown.target);
+  return lens.get_view_projection_matrix();
+}
+
+auto CameraProjection::project(const QMatrix4x4& view_projection,
+                               const QVector3D& world,
                                QPointF& out_screen) const -> bool {
   if (viewport_width <= 0 || viewport_height <= 0) {
     return false;

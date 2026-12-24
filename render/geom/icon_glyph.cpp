@@ -216,13 +216,21 @@ void GlyphBuilder::emit_glyph_walls(const std::vector<BoundaryEdge>& edges,
   }
 }
 
+// Skirts are not lit. Where one ends, its normals say which way it goes on, for the
+// shader to widen it.
 void GlyphBuilder::push_skirt_vertex(GlyphLayer layer,
-                                     QVector2D point,
+                                     QVector2D from,
+                                     QVector2D way_out,
+                                     float offset,
                                      float depth,
                                      float falloff) {
+  QVector2D const point = from + way_out * offset;
+  bool const at_end = offset > 0.0F;
   m_vertices.push_back(Render::GL::Vertex{
       .position = {point.x(), point.y(), depth},
-      .normal = {0.0F, 0.0F, 1.0F},
+      .normal = {at_end ? way_out.x() : 0.0F,
+                 at_end ? way_out.y() : 0.0F,
+                 at_end ? 0.0F : 1.0F},
       .tex_coord = {static_cast<float>(static_cast<std::size_t>(layer)), falloff},
   });
   m_indices.push_back(static_cast<unsigned int>(m_vertices.size() - 1U));
@@ -241,19 +249,20 @@ void GlyphBuilder::emit_skirt(const std::vector<BoundaryEdge>& edges,
 
   constexpr int k_corner_segments = 8;
 
+  auto const inner = [&](QVector2D from, QVector2D way_out) {
+    push_skirt_vertex(layer, from, way_out, inner_offset, depth, inner_falloff);
+  };
+  auto const outer = [&](QVector2D from, QVector2D way_out) {
+    push_skirt_vertex(layer, from, way_out, outer_offset, depth, outer_falloff);
+  };
   for (BoundaryEdge const& edge : edges) {
-    QVector2D const inner_from = edge.from + edge.outward * inner_offset;
-    QVector2D const inner_to = edge.to + edge.outward * inner_offset;
-    QVector2D const outer_from = edge.from + edge.outward * outer_offset;
-    QVector2D const outer_to = edge.to + edge.outward * outer_offset;
+    inner(edge.from, edge.outward);
+    inner(edge.to, edge.outward);
+    outer(edge.to, edge.outward);
 
-    push_skirt_vertex(layer, inner_from, depth, inner_falloff);
-    push_skirt_vertex(layer, inner_to, depth, inner_falloff);
-    push_skirt_vertex(layer, outer_to, depth, outer_falloff);
-
-    push_skirt_vertex(layer, inner_from, depth, inner_falloff);
-    push_skirt_vertex(layer, outer_to, depth, outer_falloff);
-    push_skirt_vertex(layer, outer_from, depth, outer_falloff);
+    inner(edge.from, edge.outward);
+    outer(edge.to, edge.outward);
+    outer(edge.from, edge.outward);
 
     for (int i = 0; i < k_corner_segments; ++i) {
       float const a0 = (static_cast<float>(i) / static_cast<float>(k_corner_segments)) *
@@ -264,13 +273,13 @@ void GlyphBuilder::emit_skirt(const std::vector<BoundaryEdge>& edges,
       QVector2D const d0(std::cos(a0), std::sin(a0));
       QVector2D const d1(std::cos(a1), std::sin(a1));
 
-      push_skirt_vertex(layer, edge.from + d0 * inner_offset, depth, inner_falloff);
-      push_skirt_vertex(layer, edge.from + d0 * outer_offset, depth, outer_falloff);
-      push_skirt_vertex(layer, edge.from + d1 * outer_offset, depth, outer_falloff);
+      inner(edge.from, d0);
+      outer(edge.from, d0);
+      outer(edge.from, d1);
 
-      push_skirt_vertex(layer, edge.from + d0 * inner_offset, depth, inner_falloff);
-      push_skirt_vertex(layer, edge.from + d1 * outer_offset, depth, outer_falloff);
-      push_skirt_vertex(layer, edge.from + d1 * inner_offset, depth, inner_falloff);
+      inner(edge.from, d0);
+      outer(edge.from, d1);
+      inner(edge.from, d1);
     }
   }
 }

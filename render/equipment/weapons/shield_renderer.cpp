@@ -1,16 +1,18 @@
 #include "render/equipment/weapons/shield_renderer.h"
 
 #include <QMatrix4x4>
+#include <QVector2D>
 #include <QVector3D>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <deque>
 #include <memory>
 #include <numbers>
 #include <string>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 #include "render/creature/humanoid/asset/bind_skeleton.h"
@@ -18,18 +20,13 @@
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/equipment/attachment_builder.h"
 #include "render/equipment/equipment_archetype_helpers.h"
-#include "render/equipment/equipment_cache_key.h"
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/weapons/shield_anchor.h"
+#include "render/equipment/weapons/shield_board.h"
+#include "render/equipment/weapons/weapon_forge.h"
 #include "render/frame/render_archetype.h"
-#include "render/geom/primitives.h"
-#include "render/geom/shared_geometry_cache.h"
-#include "render/geom/transforms.h"
 
 namespace Render::GL {
-
-using Render::Geom::cylinder_between;
-using Render::Geom::sphere_at;
 
 auto create_shield_grip(float x, float depth, float slope) -> std::unique_ptr<Mesh> {
   // A leather-wrapped bar bends forward outside the knuckles. Flare
@@ -89,257 +86,88 @@ enum ShieldPaletteSlot : std::uint8_t {
 };
 
 constexpr float k_scale_factor = 3.2F;
-
-struct ShieldArchetypeKey {
-  int radius_key{0};
-  int aspect_key{0};
-  bool has_cross_decal{false};
-  bool has_spine{false};
-  int dome_key{0};
-  int material_id{0};
-  bool has_radial_decoration{false};
-};
-
-auto operator==(const ShieldArchetypeKey& lhs, const ShieldArchetypeKey& rhs) -> bool {
-  return lhs.radius_key == rhs.radius_key && lhs.aspect_key == rhs.aspect_key &&
-         lhs.has_cross_decal == rhs.has_cross_decal && lhs.has_spine == rhs.has_spine &&
-         lhs.dome_key == rhs.dome_key && lhs.material_id == rhs.material_id &&
-         lhs.has_radial_decoration == rhs.has_radial_decoration;
-}
-
-auto quantize_shield_value(float value) -> int {
-  return equipment_key(value);
-}
-
+constexpr float k_board_back = -0.005F;
 constexpr QVector3D k_grip_centre{0.0F, -0.02F, -0.065F};
+constexpr float k_pi = std::numbers::pi_v<float>;
 
-auto shield_center_local(const ShieldRenderConfig& config) -> QVector3D {
-  static_cast<void>(config);
-  return {};
+// Four running curls of the La Tene kind, one in each quarter.
+void paint_curls(ShieldInlay& paint, const QVector2D& half_size) {
+  for (float const side : {-1.0F, 1.0F}) {
+    for (float const end : {-1.0F, 1.0F}) {
+      QVector2D const eye(side * 0.47F * half_size.x(), end * 0.46F * half_size.y());
+      paint.strip(20, [&](float t) {
+        float const angle = k_pi * (1.45F * t - 0.40F);
+        float const reach = half_size.x() * std::lerp(0.42F, 0.10F, t);
+        float const broad = half_size.x() * 0.125F * std::sin(k_pi * std::pow(t, 0.7F));
+        QVector2D const ray(side * end * std::sin(angle), std::cos(angle));
+        QVector2D const turned(ray.x(), ray.y() * end);
+        return ShieldInlay::Edge{eye + turned * (reach - broad),
+                                 eye + turned * (reach + broad)};
+      });
+    }
+  }
 }
 
-auto shield_archetype(const ShieldRenderConfig& config) -> const RenderArchetype& {
-  struct CachedArchetype {
-    ShieldArchetypeKey key;
-    RenderArchetype archetype;
-  };
+// Eight broad rays that narrow towards the rim.
+void paint_rays(ShieldInlay& paint, const QVector2D& half_size) {
+  constexpr int k_rays = 8;
+  for (int ray = 0; ray < k_rays; ++ray) {
+    float const angle = 2.0F * k_pi * (static_cast<float>(ray) + 0.5F) / k_rays;
+    QVector2D const along(std::cos(angle), std::sin(angle));
+    QVector2D const across(-along.y(), along.x());
+    paint.strip(5, [&](float t) {
+      QVector2D const middle = along * std::lerp(0.30F, 0.84F, t);
+      QVector2D const broad = across * (0.092F * (1.0F - t));
+      return ShieldInlay::Edge{(middle - broad) * half_size,
+                               (middle + broad) * half_size};
+    });
+  }
+}
 
-  static std::deque<CachedArchetype> cache;
+auto forged_shield(const ShieldRenderConfig& config) -> const ForgedWeapon& {
+  auto const pattern = std::tuple(
+      config.shield_radius, config.shield_aspect, config.dome_depth, config.has_spine);
+  return forged_once(pattern, [&](const auto&) {
+    float const width = config.shield_radius * k_scale_factor;
+    QVector2D const half_size(width, width * config.shield_aspect);
+    float const smaller = std::min(half_size.x(), half_size.y());
+    float const dome = smaller * config.dome_depth;
+    ShieldBoard const board(
+        half_size,
+        2.0F,
+        [=](float x, float y) {
+          float const u = x / half_size.x();
+          float const v = y / half_size.y();
+          return 0.006F + dome * std::max(0.0F, 1.0F - u * u - v * v);
+        },
+        [](float, float) { return k_board_back; });
 
-  ShieldArchetypeKey const key{quantize_shield_value(config.shield_radius),
-                               quantize_shield_value(config.shield_aspect),
-                               config.has_cross_decal,
-                               config.has_spine,
-                               quantize_shield_value(config.dome_depth),
-                               config.material_id,
-                               config.has_radial_decoration};
-  for (const auto& entry : cache) {
-    if (entry.key == key) {
-      return entry.archetype;
+    WeaponForge forge{{0.0F, 0.0F, 1.0F}};
+    board.forge_planks(forge, k_shield_slot, k_back_slot);
+    board.forge_rim(forge, k_trim_slot, 0.013F, 0.0F, 2.0F * k_pi);
+    auto paint = board.paint();
+    if (config.has_spine) {
+      paint_curls(paint, half_size);
+      board.forge_spine(forge, k_inner_ring_slot);
+      board.forge_winged_boss(forge, k_metal_slot, {smaller * 0.50F, smaller * 0.30F});
+    } else {
+      paint_rays(paint, half_size);
+      float const boss = smaller * 0.25F;
+      forge.bead(
+          k_metal_slot, board.face_point(0.0F, 0.0F), {boss, boss, boss * 0.80F});
+      forge.bead(k_metal_slot,
+                 board.face_point(0.0F, 0.0F, boss * 0.80F),
+                 {boss * 0.26F, boss * 0.26F, boss * 0.40F});
     }
-  }
-
-  float const base_extent = config.shield_radius * k_scale_factor;
-  float const shield_width = base_extent;
-  float const shield_height = base_extent * config.shield_aspect;
-  float const min_extent = std::min(shield_width, shield_height);
-  constexpr float plate_half = 0.0025F;
-  float const plate_full = plate_half * 2.0F;
-
-  QVector3D const shield_center = shield_center_local(config);
-
-  RenderArchetypeBuilder builder{
-      "shield_" + std::to_string(key.radius_key) + "_" +
-      std::to_string(key.aspect_key) + "_" +
-      std::to_string(static_cast<int>(key.has_cross_decal)) + "_" +
-      std::to_string(key.material_id) + (key.has_spine ? "_spine" : "") + "_d" +
-      std::to_string(key.dome_key) + (key.has_radial_decoration ? "_painted" : "")};
-
-  QMatrix4x4 front_plate;
-  front_plate.translate(shield_center + QVector3D(0.0F, 0.0F, plate_half));
-  front_plate.scale(shield_width, shield_height, plate_full);
-  front_plate.rotate(90.0F, 1.0F, 0.0F, 0.0F);
-  builder.add_palette_mesh(get_unit_cylinder(),
-                           front_plate,
-                           k_shield_slot,
-                           nullptr,
-                           1.0F,
-                           config.material_id);
-
-  QMatrix4x4 back_plate;
-  back_plate.translate(shield_center - QVector3D(0.0F, 0.0F, plate_half));
-  back_plate.scale(shield_width * 0.985F, shield_height * 0.985F, plate_full);
-  back_plate.rotate(90.0F, 1.0F, 0.0F, 0.0F);
-  builder.add_palette_mesh(
-      get_unit_cylinder(), back_plate, k_back_slot, nullptr, 1.0F, config.material_id);
-
-  float const dome = min_extent * std::max(0.0F, config.dome_depth);
-  if (dome > 0.0F) {
-    QMatrix4x4 dome_shell;
-    dome_shell.translate(shield_center);
-    dome_shell.scale(shield_width * 0.985F, shield_height * 0.985F, dome);
-    // Only the front is domed. A complete ellipsoid would enclose the fist.
-    builder.add_palette_mesh(shield_dome_mesh(),
-                             dome_shell,
-                             k_shield_slot,
-                             nullptr,
-                             1.0F,
-                             config.material_id);
-  }
-  auto face_z = [&](float x, float y) {
-    float const nx = x / (shield_width * 0.985F);
-    float const ny = y / (shield_height * 0.985F);
-    return plate_full + dome * std::sqrt(std::max(0.0F, 1.0F - nx * nx - ny * ny));
-  };
-  auto face_point = [&](float x, float y) {
-    return shield_center + QVector3D(x, y, face_z(x, y));
-  };
-
-  auto add_ring =
-      [&](float width, float height, float thickness, ShieldPaletteSlot slot) {
-        constexpr int k_segments = 18;
-        for (int i = 0; i < k_segments; ++i) {
-          float const a0 = static_cast<float>(i) / static_cast<float>(k_segments) *
-                           2.0F * std::numbers::pi_v<float>;
-          float const a1 = static_cast<float>(i + 1) / static_cast<float>(k_segments) *
-                           2.0F * std::numbers::pi_v<float>;
-          QVector3D const p0 = face_point(width * std::cos(a0), height * std::sin(a0));
-          QVector3D const p1 = face_point(width * std::cos(a1), height * std::sin(a1));
-          builder.add_palette_mesh(get_unit_cylinder(),
-                                   cylinder_between(p0, p1, thickness),
-                                   slot,
-                                   nullptr,
-                                   1.0F,
-                                   config.material_id);
-        }
-      };
-
-  add_ring(shield_width, shield_height, min_extent * 0.010F, k_trim_slot);
-  add_ring(shield_width * 0.72F,
-           shield_height * 0.72F,
-           min_extent * 0.006F,
-           k_inner_ring_slot);
-
-  if (config.has_radial_decoration) {
-
-    constexpr int k_rays = 8;
-    constexpr int k_ray_segments = 4;
-    for (int ray = 0; ray < k_rays; ++ray) {
-      float const angle = (static_cast<float>(ray) + 0.5F) *
-                          (2.0F * std::numbers::pi_v<float> / k_rays);
-      for (int segment = 0; segment < k_ray_segments; ++segment) {
-        float const r0 = 0.38F + 0.065F * static_cast<float>(segment);
-        float const r1 = r0 + 0.065F;
-        builder.add_palette_mesh(
-            get_unit_cylinder(),
-            cylinder_between(face_point(shield_width * r0 * std::cos(angle),
-                                        shield_height * r0 * std::sin(angle)),
-                             face_point(shield_width * r1 * std::cos(angle),
-                                        shield_height * r1 * std::sin(angle)),
-                             min_extent * 0.018F),
-            k_trim_slot,
-            nullptr,
-            1.0F,
-            0);
-      }
-      builder.add_palette_mesh(
-          get_unit_sphere(),
-          sphere_at(face_point(shield_width * 0.91F * std::cos(angle),
-                               shield_height * 0.91F * std::sin(angle)),
-                    min_extent * 0.024F),
-          k_metal_slot,
-          nullptr,
-          1.0F,
-          3);
-    }
-  }
-
-  if (config.has_spine) {
-    constexpr int k_spine_segments = 8;
-    float const spine_r = min_extent * 0.045F;
-    for (int i = 0; i < k_spine_segments; ++i) {
-      float const y0 = shield_height * 0.94F *
-                       (-1.0F + 2.0F * static_cast<float>(i) / k_spine_segments);
-      float const y1 = shield_height * 0.94F *
-                       (-1.0F + 2.0F * static_cast<float>(i + 1) / k_spine_segments);
-      builder.add_palette_mesh(
-          get_unit_cylinder(),
-          cylinder_between(
-              shield_center + QVector3D(0.0F, y0, face_z(0.0F, y0) + 0.002F),
-              shield_center + QVector3D(0.0F, y1, face_z(0.0F, y1) + 0.002F),
-              spine_r),
-          k_trim_slot,
-          nullptr,
-          1.0F,
-          config.material_id);
-    }
-
-    QMatrix4x4 boss;
-    boss.translate(shield_center + QVector3D(0.0F, 0.0F, face_z(0.0F, 0.0F)));
-    boss.scale(min_extent * 0.20F, min_extent * 0.36F, 0.018F * k_scale_factor);
-    builder.add_palette_mesh(
-        get_unit_sphere(), boss, k_metal_slot, nullptr, 1.0F, config.material_id);
-  } else if (config.has_radial_decoration) {
-
-    QMatrix4x4 flange;
-    flange.translate(face_point(0.0F, 0.0F));
-    flange.scale(min_extent * 0.29F, min_extent * 0.29F, min_extent * 0.055F);
-    builder.add_palette_mesh(get_unit_sphere(), flange, k_metal_slot, nullptr, 1.0F, 3);
-    QMatrix4x4 boss;
-    boss.translate(face_point(0.0F, 0.0F));
-    boss.scale(min_extent * 0.22F, min_extent * 0.22F, min_extent * 0.18F);
-    builder.add_palette_mesh(get_unit_sphere(), boss, k_metal_slot, nullptr, 1.0F, 3);
-  } else {
-    builder.add_palette_mesh(
-        get_unit_sphere(),
-        sphere_at(shield_center +
-                      QVector3D(0.0F, 0.0F, std::max(0.02F * k_scale_factor, dome)),
-                  0.045F * k_scale_factor),
-        k_metal_slot,
-        nullptr,
-        1.0F,
-        config.material_id);
-  }
-
-  QMatrix4x4 grip;
-  grip.translate(k_grip_centre);
-  builder.add_palette_mesh(
-      SharedGeometryCache::instance().get_or_build(
-          geometry_key("equipment/shield/grip"),
-          [] { return create_shield_grip(0.096F, -k_grip_centre.z() - plate_half); }),
-      grip,
-      k_grip_slot,
-      nullptr,
-      1.0F,
-      config.material_id);
-
-  if (config.has_cross_decal) {
-    QVector3D const center_front =
-        shield_center + QVector3D(0.0F, 0.0F, plate_full * 0.5F + 0.0015F);
-    float const bar_radius = min_extent * 0.10F;
-
-    builder.add_palette_mesh(
-        get_unit_cylinder(),
-        cylinder_between(center_front + QVector3D(0.0F, shield_height * 0.90F, 0.0F),
-                         center_front - QVector3D(0.0F, shield_height * 0.90F, 0.0F),
-                         bar_radius),
-        k_trim_slot,
-        nullptr,
-        1.0F,
-        config.material_id);
-    builder.add_palette_mesh(
-        get_unit_cylinder(),
-        cylinder_between(center_front - QVector3D(shield_width * 0.90F, 0.0F, 0.0F),
-                         center_front + QVector3D(shield_width * 0.90F, 0.0F, 0.0F),
-                         bar_radius),
-        k_trim_slot,
-        nullptr,
-        1.0F,
-        config.material_id);
-  }
-
-  cache.push_back({key, std::move(builder).build()});
-  return cache.back().archetype;
+    forge.weld(k_trim_slot, *paint.mesh());
+    forge.weld(k_grip_slot,
+               *create_shield_grip(0.096F, k_board_back + 0.0025F - k_grip_centre.z()),
+               k_grip_centre);
+    return std::move(forge).finish("shield_" + std::to_string(config.shield_radius) +
+                                   "_" + std::to_string(config.shield_aspect) + "_" +
+                                   std::to_string(config.dome_depth) +
+                                   (config.has_spine ? "_spined" : "_rayed"));
+  });
 }
 
 auto shield_basis_transform(const QMatrix4x4& parent,
@@ -380,7 +208,7 @@ void ShieldRenderer::submit(const ShieldRenderConfig& m_config,
     pose_adjustment = bind_left_shield_pose_calibration();
   }
   append_equipment_archetype(batch,
-                             shield_archetype(m_config),
+                             forged_shield(m_config).archetype,
                              shield_basis_transform(ctx.model, shield_frame) *
                                  pose_adjustment * shield_local_pose(),
                              palette_slots);
@@ -411,21 +239,16 @@ auto shield_make_static_attachment(const ShieldRenderConfig& config,
   auto const& bind_shield = Render::Humanoid::humanoid_bind_body_frames().shield_l;
   QMatrix4x4 const bind_socket = attachment_frame_transform(bind_shield);
   auto spec = Render::Equipment::build_socket_static_attachment({
-      .archetype = &shield_archetype(config),
+      .archetype = &forged_shield(config).archetype,
       .socket_bone_index = static_cast<std::uint16_t>(k_bone),
       .bind_bone_transform = bind_bone,
       .bind_socket_transform = bind_socket,
       .mesh_from_socket = bind_left_shield_pose_calibration() * shield_local_pose(),
   });
   spec.grip = Render::Creature::AttachmentGrip::Crossbar;
-  spec.palette_role_remap[k_shield_slot] = base_role_byte;
-  spec.palette_role_remap[k_back_slot] = static_cast<std::uint8_t>(base_role_byte + 1U);
-  spec.palette_role_remap[k_trim_slot] = static_cast<std::uint8_t>(base_role_byte + 2U);
-  spec.palette_role_remap[k_inner_ring_slot] =
-      static_cast<std::uint8_t>(base_role_byte + 3U);
-  spec.palette_role_remap[k_metal_slot] =
-      static_cast<std::uint8_t>(base_role_byte + 4U);
-  spec.palette_role_remap[k_grip_slot] = static_cast<std::uint8_t>(base_role_byte + 5U);
+  for (std::uint8_t slot = 0; slot < k_shield_role_count; ++slot) {
+    spec.palette_role_remap[slot] = static_cast<std::uint8_t>(base_role_byte + slot);
+  }
   polish_metal_slots(spec, {k_metal_slot});
   return spec;
 }

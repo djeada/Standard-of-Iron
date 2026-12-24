@@ -79,9 +79,8 @@ auto resolve_creature_render_asset_handle(CreatureAssetId asset_id,
   }
   handle.attachments = handle.archetype->attachments_view();
   handle.has_static_attachments = !handle.attachments.empty();
-  handle.requires_prebaked_minimal_snapshot =
-      !handle.has_static_attachments &&
-      has_prebaked_snapshot_mesh(*handle.asset, Render::Creature::CreatureLOD::Minimal);
+  handle.far_shows_one_clip =
+      handle.asset->far_shows_one_clip && !handle.has_static_attachments;
   handle.attachments_hash = Render::Creature::static_attachments_hash(
       handle.attachments.data(), handle.attachments.size());
 
@@ -92,7 +91,6 @@ auto resolve_creature_render_asset_handle(CreatureAssetId asset_id,
     auto const state = static_cast<Render::Creature::AnimationStateId>(i);
     CreatureClipPlaybackDesc desc{};
     desc.clip_id = archetype_registry.bpat_clip(archetype_id, state);
-    desc.snapshot = archetype_registry.is_snapshot(archetype_id, state);
     desc.blob = blob;
     if (blob != nullptr &&
         desc.clip_id != Render::Creature::ArchetypeDescriptor::k_unmapped_clip &&

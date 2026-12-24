@@ -355,6 +355,25 @@ void HumanoidPoseController::apply_ambient_idle_explicit(AmbientIdleType idle_ty
   apply_ambient_pose_sample(m_pose, sample);
 }
 
+void HumanoidPoseController::take_joints(const Animation::HumanoidJoints& joints) {
+  m_pose.pelvis_pos = to_qvec(joints.pelvis);
+  m_pose.neck_base = to_qvec(joints.neck_base);
+  m_pose.head_pos = to_qvec(joints.head);
+  m_pose.shoulder_l = to_qvec(joints.shoulder_l);
+  m_pose.shoulder_r = to_qvec(joints.shoulder_r);
+  m_pose.elbow_l = to_qvec(joints.elbow_l);
+  m_pose.elbow_r = to_qvec(joints.elbow_r);
+  m_pose.hand_l = to_qvec(joints.hand_l);
+  m_pose.hand_r = to_qvec(joints.hand_r);
+  m_pose.knee_l = to_qvec(joints.knee_l);
+  m_pose.knee_r = to_qvec(joints.knee_r);
+  m_pose.foot_l = to_qvec(joints.foot_l);
+  m_pose.foot_r = to_qvec(joints.foot_r);
+  m_pose.foot_pitch_l = joints.foot_pitch_l;
+  m_pose.foot_pitch_r = joints.foot_pitch_r;
+  m_pose.foot_y_offset = 0.0F;
+}
+
 void HumanoidPoseController::apply_showcase_move(Animation::HumanoidShowcaseMove move,
                                                  float phase) {
   auto const sample = Animation::resolve_humanoid_showcase_pose({
@@ -365,20 +384,7 @@ void HumanoidPoseController::apply_showcase_move(Animation::HumanoidShowcaseMove
   if (!sample.active) {
     return;
   }
-  m_pose.pelvis_pos = to_qvec(sample.pelvis);
-  m_pose.neck_base = to_qvec(sample.neck_base);
-  m_pose.head_pos = to_qvec(sample.head);
-  m_pose.shoulder_l = to_qvec(sample.shoulder_l);
-  m_pose.shoulder_r = to_qvec(sample.shoulder_r);
-  m_pose.elbow_l = to_qvec(sample.elbow_l);
-  m_pose.elbow_r = to_qvec(sample.elbow_r);
-  m_pose.hand_l = to_qvec(sample.hand_l);
-  m_pose.hand_r = to_qvec(sample.hand_r);
-  m_pose.knee_l = to_qvec(sample.knee_l);
-  m_pose.knee_r = to_qvec(sample.knee_r);
-  m_pose.foot_l = to_qvec(sample.foot_l);
-  m_pose.foot_r = to_qvec(sample.foot_r);
-  m_pose.foot_y_offset = 0.0F;
+  take_joints(sample);
   if (sample.has_grip_axis) {
     m_pose.weapon_grip = {.up = to_qvec(sample.grip_axis_r).normalized(), .right = {}};
   }
@@ -391,25 +397,9 @@ void HumanoidPoseController::apply_death_collapse(
       .phase = phase,
       .height_scale = 1.0F,
   });
-  if (!sample.active) {
-    return;
+  if (sample.active) {
+    take_joints(sample);
   }
-  m_pose.pelvis_pos = to_qvec(sample.pelvis);
-  m_pose.neck_base = to_qvec(sample.neck_base);
-  m_pose.head_pos = to_qvec(sample.head);
-  m_pose.shoulder_l = to_qvec(sample.shoulder_l);
-  m_pose.shoulder_r = to_qvec(sample.shoulder_r);
-  m_pose.elbow_l = to_qvec(sample.elbow_l);
-  m_pose.elbow_r = to_qvec(sample.elbow_r);
-  m_pose.hand_l = to_qvec(sample.hand_l);
-  m_pose.hand_r = to_qvec(sample.hand_r);
-  m_pose.knee_l = to_qvec(sample.knee_l);
-  m_pose.knee_r = to_qvec(sample.knee_r);
-  m_pose.foot_l = to_qvec(sample.foot_l);
-  m_pose.foot_r = to_qvec(sample.foot_r);
-  m_pose.foot_pitch_l = sample.foot_pitch_l;
-  m_pose.foot_pitch_r = sample.foot_pitch_r;
-  m_pose.foot_y_offset = 0.0F;
 }
 
 void HumanoidPoseController::kneel(float depth) {
@@ -831,87 +821,42 @@ void HumanoidPoseController::raise_shield_guard(float amount) {
   place_hand_at(Side::Right, preserved_right);
 }
 
-void HumanoidPoseController::combat_ready_stance(float phase,
-                                                 Animation::HumanoidReadyWeapon weapon,
-                                                 float reach_scale) {
-  auto const sample = Animation::resolve_humanoid_ready_stance({
-      .phase = phase,
-      .weapon = weapon,
-  });
-  apply_ready_weapon_carriage(*this, weapon, sample.weapon_phase, reach_scale);
-  if (weapon == Animation::HumanoidReadyWeapon::SwordAndShield &&
-      sample.shield_raise > 0.0F) {
-    raise_shield_guard(sample.shield_raise);
-  }
-  turn_carried_weapon(m_pose, sample.torso_twist);
-  apply_hip_yaw_twist(m_pose, sample.hip_twist);
-  m_pose.foot_l += to_qvec(sample.foot_l_delta);
-  m_pose.foot_r += to_qvec(sample.foot_r_delta);
-  tilt_torso(sample.torso_side, sample.torso_forward);
-  m_pose.pelvis_pos.setX(m_pose.pelvis_pos.x() + sample.sway_x);
-  m_pose.pelvis_pos.setZ(m_pose.pelvis_pos.z() + sample.sway_z);
-  place_hand_at(Side::Left, m_pose.hand_l);
-  place_hand_at(Side::Right, m_pose.hand_r);
-  crouch(sample.crouch);
-  align_carried_spear(m_pose, weapon);
-}
-
-void HumanoidPoseController::melee_reaction(Animation::HitReactionKind kind,
-                                            float phase,
-                                            Animation::HumanoidReadyWeapon weapon,
-                                            float reach_scale) {
-  auto const sample = Animation::resolve_humanoid_reaction_pose({
-      .kind = kind,
-      .phase = phase,
-      .weapon = weapon,
-  });
+void HumanoidPoseController::take_fight_pose(
+    const Animation::HumanoidFightPoseSample& sample,
+    Animation::HumanoidReadyWeapon weapon,
+    float reach_scale) {
   apply_ready_weapon_carriage(*this, weapon, sample.weapon_phase, reach_scale);
   if (weapon == Animation::HumanoidReadyWeapon::SwordAndShield) {
-    float const base_guard = 0.55F * (1.0F - sample.envelope);
-    float const guard = std::clamp(base_guard + sample.shield_raise, 0.0F, 1.0F);
-    if (guard > 0.0F) {
-      raise_shield_guard(guard);
-    }
+    raise_shield_guard(sample.shield_raise);
   }
   if (sample.flinch > 0.0F) {
     hit_flinch(sample.flinch);
   }
 
-  QVector3D const right_axis = compute_right_axis();
-  QVector3D const forward_axis = m_anim_ctx.heading_forward();
-  auto const to_world = [&](const Animation::PoseVec3& delta) {
-    return right_axis * delta.x + QVector3D(0.0F, delta.y, 0.0F) +
-           forward_axis * delta.z;
-  };
+  QVector3D const body = to_qvec(sample.body_delta);
+  for (auto* joint :
+       {&m_pose.shoulder_l, &m_pose.shoulder_r, &m_pose.neck_base, &m_pose.head_pos}) {
+    *joint += body * 0.85F;
+  }
+  m_pose.hand_l += body * 0.75F;
+  m_pose.hand_r += body * 0.75F;
+  m_pose.pelvis_pos += body + to_qvec(sample.hip_sway);
 
-  QVector3D const pelvis_shift = to_world(sample.pelvis_delta);
-  m_pose.pelvis_pos += pelvis_shift;
-  m_pose.shoulder_l += pelvis_shift * 0.85F;
-  m_pose.shoulder_r += pelvis_shift * 0.85F;
-  m_pose.neck_base += pelvis_shift * 0.85F;
-  m_pose.head_pos += pelvis_shift * 0.85F;
-  m_pose.hand_l += pelvis_shift * 0.75F;
-  m_pose.hand_r += pelvis_shift * 0.75F;
-
-  m_pose.foot_l += to_world(sample.foot_l_delta);
-  m_pose.foot_r += to_world(sample.foot_r_delta);
+  m_pose.foot_l += to_qvec(sample.foot_l_delta);
+  m_pose.foot_r += to_qvec(sample.foot_r_delta);
   m_pose.foot_pitch_l += sample.foot_pitch_l;
   m_pose.foot_pitch_r += sample.foot_pitch_r;
   apply_hip_yaw_twist(m_pose, sample.hip_twist);
 
   turn_carried_weapon(m_pose, sample.torso_twist);
   tilt_torso(sample.torso_side, sample.torso_forward);
-  if (std::abs(sample.head_back) > 1.0e-5F) {
-    Animation::HumanoidPostureDeltaSample head{};
-    head.head_z_delta = -sample.head_back;
-    head.neck_z_delta = -sample.head_back * 0.5F;
-    head.head_frame_origin_delta = {0.0F, 0.0F, -sample.head_back};
-    apply_posture_delta_sample(m_pose, head);
-  }
-  QVector3D const hand_l = m_pose.hand_l + to_world(sample.hand_l_delta);
-  QVector3D const hand_r = m_pose.hand_r + to_world(sample.hand_r_delta);
-  place_hand_at(Side::Left, hand_l);
-  place_hand_at(Side::Right, hand_r);
+  apply_posture_delta_sample(
+      m_pose,
+      {.neck_z_delta = -sample.head_back * 0.5F,
+       .head_z_delta = -sample.head_back,
+       .head_frame_origin_delta = {0.0F, 0.0F, -sample.head_back}});
+  place_hand_at(Side::Left, m_pose.hand_l + to_qvec(sample.hand_l_delta));
+  place_hand_at(Side::Right, m_pose.hand_r + to_qvec(sample.hand_r_delta));
   crouch(sample.crouch);
   align_carried_spear(m_pose, weapon);
 }

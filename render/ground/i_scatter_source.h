@@ -20,6 +20,8 @@ struct IScatterSource : IDrawSource {
 
   virtual void clear() = 0;
 
+  // The instances that stay on the graphics card, to be sent there while a map loads.
+  // Only grass is too much to go there anew with every frame it is seen in.
   virtual void prepare_instance_blocks() {}
   virtual void for_each_instance_block(const InstanceBlockVisitor& visit) const {
     (void)visit;

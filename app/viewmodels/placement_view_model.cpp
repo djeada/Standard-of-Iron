@@ -469,9 +469,7 @@ void PlacementViewModel::on_construction_mouse_move(qreal sx, qreal sy) {
   const auto frame_lock = m_host.lock_frame();
   auto* production = m_context.production;
   if (production != nullptr) {
-    const QPointF viewport_point = m_context.viewport->map_input(sx, sy);
-    production->on_construction_mouse_move(
-        viewport_point.x(), viewport_point.y(), *m_context.viewport);
+    production->on_construction_mouse_move(sx, sy, *m_context.viewport);
   }
 }
 
@@ -480,9 +478,7 @@ void PlacementViewModel::on_construction_pointer_pressed(qreal sx, qreal sy) {
   const auto frame_lock = m_host.lock_frame();
   auto* production = m_context.production;
   if (production != nullptr) {
-    const QPointF viewport_point = m_context.viewport->map_input(sx, sy);
-    production->on_construction_pointer_pressed(
-        viewport_point.x(), viewport_point.y(), *m_context.viewport);
+    production->on_construction_pointer_pressed(sx, sy, *m_context.viewport);
   }
 }
 
@@ -491,9 +487,7 @@ void PlacementViewModel::on_construction_pointer_released(qreal sx, qreal sy) {
   const auto frame_lock = m_host.lock_frame();
   auto* production = m_context.production;
   if (production != nullptr) {
-    const QPointF viewport_point = m_context.viewport->map_input(sx, sy);
-    production->on_construction_pointer_released(
-        viewport_point.x(), viewport_point.y(), *m_context.viewport);
+    production->on_construction_pointer_released(sx, sy, *m_context.viewport);
   }
   if (production == nullptr || !production->is_placing_construction()) {
     m_host.set_cursor_mode(CursorMode::Normal);

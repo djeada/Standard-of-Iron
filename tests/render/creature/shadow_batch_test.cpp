@@ -7,7 +7,6 @@
 #include <vector>
 
 #include "render/creature/gpu/rigged_mesh_cache.h"
-#include "render/creature/gpu/snapshot_mesh_cache.h"
 #include "render/creature/pipeline/creature_render_graph.h"
 #include "render/creature/pipeline/creature_submission_context.h"
 #include "render/creature/pipeline/prepared_submit.h"
@@ -92,9 +91,8 @@ public:
   }
 
   Render::GL::RiggedMeshCache rigged;
-  Render::GL::SnapshotMeshCache snapshots;
   Render::GL::Shader* current_shader{nullptr};
-  CreatureSubmissionContext context{rigged, snapshots, current_shader};
+  CreatureSubmissionContext context{rigged, current_shader};
   std::vector<RecordedShadowDraw> draws;
 };
 
@@ -326,7 +324,6 @@ TEST(CreatureSubmissionContext, ResolvesTheRendererContextThroughWrappers) {
   ASSERT_NE(context, nullptr);
   EXPECT_EQ(context, renderer.creature_submission());
   EXPECT_EQ(&context->rigged_meshes(), &renderer.rigged_mesh_cache());
-  EXPECT_EQ(&context->snapshot_meshes(), &renderer.snapshot_mesh_cache());
 
   Render::GL::Shader* const shader = fake_shader(0x400);
   context->set_current_shader(shader);

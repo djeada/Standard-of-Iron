@@ -16,7 +16,6 @@ constexpr std::size_t k_state_count = animation_state_count();
 struct ArchetypeAnimationManifest {
   std::array<std::uint16_t, k_state_count> clips{};
   std::array<std::uint8_t, k_state_count> variant_counts{};
-  std::array<bool, k_state_count> snapshot{};
 };
 
 static_assert(k_state_count == Animation::state_count(),
@@ -30,7 +29,6 @@ constexpr auto animation_manifest_to_render_manifest(
                        ? ArchetypeDescriptor::k_unmapped_clip
                        : manifest.clips[i];
     out.variant_counts[i] = manifest.variant_counts[i];
-    out.snapshot[i] = manifest.snapshot[i];
   }
   return out;
 }
@@ -60,7 +58,6 @@ auto make_baseline_archetype(std::string_view debug_name,
   desc.species = species;
   desc.bpat_clip = manifest.clips;
   desc.bpat_clip_variant_count = manifest.variant_counts;
-  desc.snapshot = manifest.snapshot;
   desc.role_count = role_count;
   return desc;
 }
@@ -249,19 +246,6 @@ auto ArchetypeRegistry::resolve_bpat_clip(ArchetypeId id,
   }
   return static_cast<std::uint16_t>(
       base_clip + std::min<std::uint8_t>(clip_variant, variant_count - 1U));
-}
-
-auto ArchetypeRegistry::is_snapshot(ArchetypeId id,
-                                    AnimationStateId state) const noexcept -> bool {
-  auto const* d = get(id);
-  if (d == nullptr) {
-    return false;
-  }
-  auto const idx = static_cast<std::size_t>(state);
-  if (idx >= k_state_count) {
-    return false;
-  }
-  return d->snapshot[idx];
 }
 
 } // namespace Render::Creature

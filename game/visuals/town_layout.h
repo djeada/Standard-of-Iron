@@ -9,6 +9,17 @@
 // renderer choose its storeys, ridge direction and pitch from this model.
 namespace Game::Visuals::Town {
 
+// Something solid on open ground or on a flat roof, square to what it stands on:
+// its middle, half its size and how high it is. `rise` is a gable above that.
+struct Block {
+  float x{0.0F};
+  float z{0.0F};
+  float half_x{0.0F};
+  float half_z{0.0F};
+  float top{0.0F};
+  float rise{0.0F};
+};
+
 [[nodiscard]] inline auto home_placement_seed(float world_x,
                                               float world_z,
                                               std::uint32_t fallback) -> std::uint32_t {
@@ -83,14 +94,96 @@ struct RomanHomeTraits {
   }
 }
 
-[[nodiscard]] constexpr auto terrace_wall_height(int variant) -> float {
+// The roof of a Roman house in mesh units, from the middle of the house and up from
+// its eave. Round a compluvium three wings leave a court open to the sky and slats
+// shade the front of it.
+namespace RomanHomeLot {
+inline constexpr float k_eaves = 1.02F;
+inline constexpr float k_eave_line = 0.20F;
+inline constexpr float k_tiles = 0.03F;
+inline constexpr float k_floor = 0.16F;
+inline constexpr float k_wing = 0.73F;
+inline constexpr float k_wing_half_run = 0.31F;
+inline constexpr float k_wing_half_length = 1.05F;
+inline constexpr float k_court_half_x = k_wing - k_wing_half_run;
+inline constexpr float k_slats_from = 0.42F;
+inline constexpr float k_slats_top = 0.103F;
+} // namespace RomanHomeLot
+
+// The flat roof of a Punic house in mesh units, from the middle of the house and
+// up from its deck.
+namespace TerraceLot {
+inline constexpr float k_walls = 1.02F;
+inline constexpr float k_deck_line = 0.29F;
+inline constexpr float k_parapet = 0.206F;
+inline constexpr float k_parapet_width = 0.125F;
+inline constexpr Block k_stair_head{0.48F, -0.46F, 0.27F, 0.27F, 0.385F};
+inline constexpr Block k_upper_room{-0.40F, -0.48F, 0.38F, 0.33F, 0.605F};
+inline constexpr Block k_cistern{0.66F, 0.10F, 0.165F, 0.165F, 0.225F};
+// A lattice lies over the light well, or somebody would be down it within the week.
+inline constexpr Block k_light_well{-0.26F, -0.35F, 0.36F, 0.27F, 0.040F};
+
+inline constexpr float k_shade_x = -0.35F;
+inline constexpr float k_awning_half_x = 0.40F;
+inline constexpr float k_awning_top = 0.457F;
+inline constexpr float k_pergola_half_x = 0.43F;
+inline constexpr float k_pergola_top = 0.485F;
+} // namespace TerraceLot
+
+struct TerraceTraits {
+  enum class Feature : std::uint8_t {
+    None,
+    UpperRoom,
+    Cistern,
+    LightWell
+  };
+  float wall_height{0.90F};
+  // The awning or the pergola to sit under: its middle and half its depth.
+  float shade_z{-0.08F};
+  float shade_half_z{0.43F};
+  bool pergola{false};
+  Feature feature{Feature::None};
+
+  [[nodiscard]] constexpr auto shade() const -> Block {
+    return {.x = TerraceLot::k_shade_x,
+            .z = shade_z,
+            .half_x =
+                pergola ? TerraceLot::k_pergola_half_x : TerraceLot::k_awning_half_x,
+            .half_z = shade_half_z,
+            .top = pergola ? TerraceLot::k_pergola_top : TerraceLot::k_awning_top};
+  }
+  [[nodiscard]] constexpr auto feature_block() const -> Block {
+    switch (feature) {
+    case Feature::UpperRoom:
+      return TerraceLot::k_upper_room;
+    case Feature::Cistern:
+      return TerraceLot::k_cistern;
+    case Feature::LightWell:
+      return TerraceLot::k_light_well;
+    default:
+      return {};
+    }
+  }
+};
+
+[[nodiscard]] constexpr auto terrace_traits(int variant) -> TerraceTraits {
+  using Feature = TerraceTraits::Feature;
   switch (variant) {
+  case 1:
+    return {.shade_half_z = 0.46F, .pergola = true};
+  case 2:
+    return {.shade_z = 0.17F, .shade_half_z = 0.18F, .feature = Feature::UpperRoom};
   case 3:
-    return 1.0F;
+    return {.wall_height = 1.0F,
+            .shade_z = 0.04F,
+            .shade_half_z = 0.31F,
+            .feature = Feature::Cistern};
+  case 4:
+    return {.shade_z = 0.21F, .shade_half_z = 0.21F, .feature = Feature::LightWell};
   case 5:
-    return 0.98F;
+    return {.wall_height = 0.98F, .shade_z = 0.02F, .shade_half_z = 0.33F};
   default:
-    return 0.90F;
+    return {};
   }
 }
 
@@ -98,11 +191,28 @@ namespace TenementLot {
 inline constexpr float k_half_width = 1.192F;
 inline constexpr float k_front = 1.08F;
 inline constexpr float k_rear = -1.20F;
+inline constexpr float k_mid_z = (k_front + k_rear) * 0.5F;
+inline constexpr float k_half_depth = (k_front - k_rear) * 0.5F;
+
 inline constexpr float k_wall = 0.08F;
 inline constexpr float k_pavement_reach = 1.50F;
 inline constexpr float k_pavement_top = 0.035F;
 inline constexpr float k_ground_storey = 1.00F;
 inline constexpr float k_upper_storey = 0.72F;
+
+// Its flat roof, up from the deck: a parapet all round and, on a terrace, a room
+// and a shade. Without them the Punic roof has the dome of its bath.
+inline constexpr float k_deck_line = 0.022F;
+inline constexpr float k_parapet_width = 0.07F;
+inline constexpr float k_punic_parapet = 0.17F;
+inline constexpr Block k_punic_room{-0.67F, k_rear + 0.435F, 0.39F, 0.385F, 0.53F};
+inline constexpr Block k_punic_awning{
+    0.52F, (k_mid_z + k_front - 0.10F) * 0.5F, 0.54F, 0.50F, 0.472F};
+inline constexpr Block k_punic_dome{-0.62F, k_rear + 0.44F, 0.17F, 0.17F, 0.17F};
+inline constexpr float k_roman_parapet = 0.188F;
+inline constexpr Block k_roman_hut{-0.72F, k_rear + 0.35F, 0.34F, 0.32F, 0.515F};
+inline constexpr Block k_roman_pergola{
+    0.54F, (k_mid_z + k_front - 0.06F) * 0.5F, 0.52F, 0.50F, 0.50F};
 } // namespace TenementLot
 
 enum class TenementGround : std::uint8_t {
@@ -238,6 +348,9 @@ inline constexpr float k_portico_roof_front = k_column_z + 0.16F;
 inline constexpr float k_portico_rise = 0.40F;
 // A basilica lifts its hall a clerestory above the gallery in front of it.
 inline constexpr float k_shop_front = 0.30F;
+// The keeper stands on the walk before his right-hand door.
+inline constexpr float k_keeper_x = 0.62F;
+inline constexpr float k_keeper_z = k_shop_front + 0.16F;
 inline constexpr float k_clerestory = 0.62F;
 inline constexpr float k_hall_roof_front = k_shop_front + 0.07F;
 } // namespace MarketLot
@@ -255,7 +368,12 @@ inline constexpr float k_ledge = 0.38F;
 // the shrine's roof.
 inline constexpr float k_shrine_front = -0.60F;
 inline constexpr float k_porch_top = 3.06F;
-inline constexpr float k_porch_half_z = 1.60F;
+inline constexpr float k_porch_half_z = 1.36F;
+// A wall closes the porch on either side and stands higher than its roof.
+inline constexpr float k_side_wall_z = 1.60F;
+inline constexpr float k_side_wall_half_z = 0.24F;
+inline constexpr float k_side_wall_top = 3.34F;
+
 inline constexpr float k_attic_x = 1.24F;
 inline constexpr float k_attic_half_x = 0.88F;
 inline constexpr float k_attic_half_z = 0.96F;
@@ -367,34 +485,27 @@ inline constexpr float k_roof_high = k_wall_top + 0.30F;
 
 // The four nation buildings stand in world units. Each is open ground with
 // a few masses on it: what a man walks between and what he has to climb.
-struct YardBlock {
-  float x;
-  float z;
-  float half_x;
-  float half_z;
-  float top;
-  float rise = 0.0F;
-};
 inline constexpr float k_yard_ground = 0.02F;
+
 // For the drawing to check itself against the lot it is drawn on.
 [[nodiscard]] constexpr auto same_measure(float a, float b) noexcept -> bool {
   return a - b < 0.001F && b - a < 0.001F;
 }
 
 namespace MercenaryCampLot {
-inline constexpr YardBlock k_pavilion{0.0F, -2.45F, 1.55F, 1.05F, 1.55F, 1.0F};
-inline constexpr YardBlock k_gallic_tent{-3.05F, -2.55F, 0.95F, 1.0F, 1.0F};
-inline constexpr YardBlock k_numidian_tent{3.05F, -2.6F, 0.85F, 1.15F, 0.9F};
-inline constexpr YardBlock k_iberian_tent{3.25F, 0.55F, 0.9F, 0.9F, 0.9F};
+inline constexpr Block k_pavilion{0.0F, -2.45F, 1.55F, 1.05F, 1.55F, 1.0F};
+inline constexpr Block k_gallic_tent{-3.05F, -2.55F, 0.95F, 1.0F, 1.0F};
+inline constexpr Block k_numidian_tent{3.05F, -2.6F, 0.85F, 1.15F, 0.9F};
+inline constexpr Block k_iberian_tent{3.25F, 0.55F, 0.9F, 0.9F, 0.9F};
 } // namespace MercenaryCampLot
 
 namespace ElephantStablesLot {
 inline constexpr float k_fence = 0.5F;
 inline constexpr float k_fence_top = 1.1F;
-inline constexpr YardBlock k_hall{0.0F, -3.35F, 5.30F, 1.65F, 3.32F};
-inline constexpr YardBlock k_ramp{-4.80F, -0.75F, 0.60F, 0.70F, 1.62F};
-inline constexpr YardBlock k_trough{5.0F, 0.55F, 0.30F, 1.45F, 0.56F};
-inline constexpr YardBlock k_gate{0.0F, 4.9F, 1.30F, 0.6F, k_yard_ground};
+inline constexpr Block k_hall{0.0F, -3.35F, 5.30F, 1.65F, 3.32F};
+inline constexpr Block k_ramp{-4.80F, -0.75F, 0.60F, 0.70F, 1.62F};
+inline constexpr Block k_trough{5.0F, 0.55F, 0.30F, 1.45F, 0.56F};
+inline constexpr Block k_gate{0.0F, 4.9F, 1.30F, 0.6F, k_yard_ground};
 } // namespace ElephantStablesLot
 
 namespace CastraLot {
@@ -402,13 +513,13 @@ namespace CastraLot {
 inline constexpr float k_half = 3.35F;
 inline constexpr float k_rampart_half_width = 0.36F;
 inline constexpr float k_palisade_top = 1.45F;
-inline constexpr YardBlock k_gate{0.0F, 3.6F, 0.85F, 0.7F, k_yard_ground};
-inline constexpr YardBlock k_tower{1.25F, 3.35F, 0.45F, 0.45F, 2.05F};
-inline constexpr YardBlock k_praetorium{0.0F, -1.75F, 1.0F, 0.9F, 1.6F};
+inline constexpr Block k_gate{0.0F, 3.6F, 0.85F, 0.7F, k_yard_ground};
+inline constexpr Block k_tower{1.25F, 3.35F, 0.45F, 0.45F, 2.05F};
+inline constexpr Block k_praetorium{0.0F, -1.75F, 1.0F, 0.9F, 1.6F};
 } // namespace CastraLot
 
 namespace FabricaLot {
-inline constexpr YardBlock k_hall{0.0F, -1.725F, 3.4F, 1.175F, 2.05F, 0.90F};
+inline constexpr Block k_hall{0.0F, -1.725F, 3.4F, 1.175F, 2.05F, 0.90F};
 } // namespace FabricaLot
 
 namespace TowerLot {

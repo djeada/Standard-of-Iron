@@ -20,7 +20,6 @@ class AudioEventHandler {
 public:
   static constexpr float UNIT_SELECTION_VOLUME = 0.85F;
   static constexpr int UNIT_SELECTION_PRIORITY = 5;
-  static constexpr float COMBAT_HIT_VOLUME = 0.6F;
   static constexpr std::chrono::milliseconds k_clash_gap_min{140};
   static constexpr std::chrono::milliseconds k_clash_gap_max{420};
 

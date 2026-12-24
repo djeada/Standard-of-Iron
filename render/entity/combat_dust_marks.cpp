@@ -24,14 +24,7 @@ void render_blood_stains(FrameSubmitter* renderer,
     return;
   }
 
-  Render::GL::CameraVisibility const visibility{renderer->camera()};
-  auto const& world_view = renderer->world_view();
-  auto fog_snapshot =
-      world_view.has_visibility() ? world_view.visibility()->snapshot_ptr() : nullptr;
-  auto is_fog_visible = [&fog_snapshot](float world_x, float world_z) -> bool {
-    return fog_snapshot == nullptr ||
-           Game::Map::should_render_combat_effect(*fog_snapshot, world_x, world_z);
-  };
+  EffectSight const sight{*renderer};
 
   auto blood_stains = world->collect_entities_with<Engine::Core::BloodStainComponent>();
   for (auto* blood_entity : blood_stains) {
@@ -53,14 +46,9 @@ void render_blood_stains(FrameSubmitter* renderer,
       continue;
     }
 
-    if (!is_fog_visible(transform->position.x, transform->position.z)) {
-      continue;
-    }
-
-    float const visibility_radius =
-        std::max(k_visibility_check_radius, blood_stain->radius);
-    if (!visibility.is_entity_visible(
-            transform->position.x, transform->position.z, visibility_radius)) {
+    if (!sight.reaches(transform->position.x,
+                       transform->position.z,
+                       std::max(k_visibility_check_radius, blood_stain->radius))) {
       continue;
     }
 

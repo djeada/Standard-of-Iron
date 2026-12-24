@@ -215,6 +215,25 @@ void Camera::look_at(const QVector3D& position,
   orthonormalize(f, m_front, m_right, m_up);
 }
 
+void Camera::place(const QVector3D& position, const QVector3D& target) {
+  if (!finite(position) || !finite(target) || position == target) {
+    return;
+  }
+  m_position = position;
+  m_target = target;
+  m_last_position = position;
+  orthonormalize(m_target - m_position, m_front, m_right, m_up);
+  invalidate_cached_geometry();
+}
+
+void Camera::set_aspect(float aspect) {
+  if (!finite(aspect) || aspect <= 0.0F || aspect == m_aspect) {
+    return;
+  }
+  m_aspect = aspect;
+  invalidate_cached_geometry();
+}
+
 void Camera::set_perspective(float fov,
                              float aspect,
                              float near_plane,

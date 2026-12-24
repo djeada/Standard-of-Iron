@@ -2,7 +2,10 @@
 
 #include <QMatrix4x4>
 
+#include <array>
 #include <condition_variable>
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <gtest/gtest.h>
 #include <memory>
@@ -13,18 +16,21 @@
 
 #include "animation/bpat/bpat_reader.h"
 #include "render/creature/elephant/elephant_spec.h"
+#include "render/creature/gpu/creature_mesh_library.h"
 #include "render/creature/gpu/rigged_mesh_cache.h"
 #include "render/creature/horse/horse_spec.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/runtime_bake_guard.h"
 #include "render/creature/spec.h"
-#include "render/frame/bone_palette_arena.h"
 #include "render/geom/instance_block.h"
+#include "render/geom/packed_pose.h"
 #include "render/geom/rigged_mesh.h"
 
 namespace {
 
 using Render::Creature::CreatureLOD;
+using Render::GL::CreatureMeshLibrary;
+using Render::GL::PoseTexel;
 using Render::GL::RiggedMeshCache;
 using Render::GL::RiggedVertex;
 
@@ -33,6 +39,21 @@ public:
   RuntimeBakeGuardReset() { Render::Creature::set_runtime_bake_forbidden(false); }
   ~RuntimeBakeGuardReset() { Render::Creature::set_runtime_bake_forbidden(false); }
 };
+
+// Nothing has been packed, so whatever is asked for has to be made.
+class WithoutPacks {
+public:
+  WithoutPacks() { CreatureMeshLibrary::instance().start_empty(); }
+  ~WithoutPacks() { CreatureMeshLibrary::instance().clear(); }
+
+  WithoutPacks(const WithoutPacks&) = delete;
+  auto operator=(const WithoutPacks&) -> WithoutPacks& = delete;
+};
+
+// The way creature_data.glsl reads a number of a pose.
+auto unpacked(std::uint16_t stored, float largest) -> float {
+  return (static_cast<float>(stored) / 65535.0F * 2.0F - 1.0F) * largest;
+}
 
 TEST(RiggedMeshCache, RepeatedCallsForSameKeyReturnSameEntry) {
   RiggedMeshCache cache;
@@ -149,7 +170,6 @@ TEST(RiggedMeshCache, IdenticalBodiesShareBuffersButKeepSeparatePosesAndLifetime
   EXPECT_NE(first, other);
   EXPECT_NE(first->skin_atlas, other->skin_atlas);
   EXPECT_EQ(first->mesh, other->mesh);
-  EXPECT_EQ(first->reduced_mesh, other->reduced_mesh);
   EXPECT_EQ(cache.residency().total_bytes(), bytes);
   auto pinned = first->mesh;
   cache.set_residency_budget_bytes(1U);
@@ -200,35 +220,6 @@ TEST(RiggedMeshCache, DifferentSpeciesProduceDistinctEntries) {
       << "spawning many units of each species must not re-bake meshes";
 }
 
-TEST(RiggedMeshCache, PartitionsExactRigidAndBlendedTriangleRanges) {
-  RiggedMeshCache cache;
-  const auto* humanoid = cache.get_or_bake(Render::Humanoid::humanoid_creature_spec(),
-                                           CreatureLOD::Full,
-                                           Render::Humanoid::humanoid_bind_palette());
-  const auto* horse = cache.get_or_bake(Render::Horse::horse_creature_spec(),
-                                        CreatureLOD::Full,
-                                        Render::Horse::horse_bind_palette());
-
-  ASSERT_NE(humanoid, nullptr);
-  ASSERT_NE(humanoid->mesh, nullptr);
-  ASSERT_NE(horse, nullptr);
-  ASSERT_NE(horse->mesh, nullptr);
-  EXPECT_GT(humanoid->mesh->rigid_index_count(), 0U);
-  EXPECT_LT(humanoid->mesh->rigid_index_count(), humanoid->mesh->index_count());
-  EXPECT_EQ(humanoid->mesh->rigid_index_count() % 3U, 0U);
-  EXPECT_FALSE(humanoid->mesh->rigid_skinning());
-  for (std::size_t i = 0; i < humanoid->mesh->index_count(); ++i) {
-    const auto vertex_index = humanoid->mesh->get_indices()[i];
-    ASSERT_LT(vertex_index, humanoid->mesh->get_vertices().size());
-    const auto& weights = humanoid->mesh->get_vertices()[vertex_index].bone_weights;
-    const bool rigid = weights == std::array<float, 4>{1.0F, 0.0F, 0.0F, 0.0F};
-    if (i < humanoid->mesh->rigid_index_count()) {
-      EXPECT_TRUE(rigid);
-    }
-  }
-  EXPECT_FALSE(horse->mesh->rigid_skinning());
-}
-
 TEST(RiggedMeshCache, BakedVertexFormatCarriesRoleIndexButNoPerUnitColour) {
 
   static_assert(sizeof(RiggedVertex) ==
@@ -249,6 +240,7 @@ TEST(RiggedMeshCache, BakedVertexFormatCarriesRoleIndexButNoPerUnitColour) {
 
 TEST(RiggedMeshCache, RuntimeBakeGuardAllowsHitsButRejectsMisses) {
   RuntimeBakeGuardReset guard_reset;
+  WithoutPacks const without_packs;
   RiggedMeshCache cache;
   auto const& spec = Render::Humanoid::humanoid_creature_spec();
   auto const bind = Render::Humanoid::humanoid_bind_palette();
@@ -347,6 +339,7 @@ TEST(RiggedMeshCache, DeferredSkinUploadRemainsQueuedWithoutRenderContext) {
 }
 TEST(RiggedMeshCache, FrameStatsMissOnRuntimeBakeRejection) {
   RuntimeBakeGuardReset guard_reset;
+  WithoutPacks const without_packs;
   RiggedMeshCache cache;
   auto const& spec = Render::Humanoid::humanoid_creature_spec();
   auto const bind = Render::Humanoid::humanoid_bind_palette();
@@ -555,15 +548,19 @@ TEST(RiggedMeshCache, APaletteBlockWritesTheBindPoseForFramesItsAtlasLacks) {
   const auto& block = *entry->skin_atlas->palette_block;
   std::vector<std::byte> bytes(block.size_bytes());
   block.write_to(bytes);
-  const auto* floats = reinterpret_cast<const float*>(bytes.data());
-  const std::size_t last_frame =
-      5U * entry->skin_atlas->frame_stride_bytes / sizeof(float);
-  EXPECT_FLOAT_EQ(floats[0], 2.0F) << "a covered frame carries the atlas pose";
-  EXPECT_FLOAT_EQ(floats[last_frame], 1.0F) << "an uncovered frame is the identity";
+  const auto first_number = [&](std::size_t frame) {
+    PoseTexel texel{};
+    std::memcpy(texel.data(),
+                bytes.data() + (frame * entry->skin_atlas->frame_stride_bytes),
+                sizeof(texel));
+    return unpacked(texel[0], entry->skin_atlas->palette_range.axes);
+  };
+  EXPECT_NEAR(first_number(0U), 2.0F, 1.0e-4F)
+      << "a covered frame carries its own pose";
+  EXPECT_NEAR(first_number(5U), 1.0F, 1.0e-4F) << "an uncovered frame is the identity";
 }
 
 TEST(RiggedMeshCache, BakedPaletteFramesTakeTheRoomTheirBonesNeed) {
-  using Arena = Render::GL::BonePaletteArena;
   RuntimeBakeGuardReset const reset;
   RiggedMeshCache cache;
   cache.set_palette_blocks_enabled(true);
@@ -599,47 +596,33 @@ TEST(RiggedMeshCache, BakedPaletteFramesTakeTheRoomTheirBonesNeed) {
   ASSERT_NE(atlas.palette_block, nullptr);
 
   const std::size_t stride = atlas.frame_stride_bytes;
-  constexpr std::size_t k_matrix_bytes = Arena::k_matrix_floats * sizeof(float);
-  EXPECT_GE(stride, atlas.bone_count * k_matrix_bytes);
-  EXPECT_LT(stride, Arena::k_palette_bytes)
-      << "a soldier has far fewer than the 64 bones the shader's block declares";
-  EXPECT_EQ(stride % Arena::k_offset_step_bytes, 0U)
-      << "every frame must start where a uniform buffer range may start";
-
+  EXPECT_EQ(stride, k_bones * Render::GL::k_bone_bytes);
   const auto& block = *atlas.palette_block;
-  EXPECT_GE(block.size_bytes(), (k_frames - 1U) * stride + Arena::k_palette_bytes)
-      << "the range a draw binds from the last frame must lie inside the buffer";
-  EXPECT_LT(block.size_bytes(), k_frames * Arena::k_palette_bytes / 2U);
+  EXPECT_EQ(block.target(), Render::GL::InstanceBlock::Target::Poses);
+  ASSERT_EQ(block.size_bytes(), k_frames * stride);
 
   std::vector<std::byte> bytes(block.size_bytes());
   block.write_to(bytes);
-  const auto* floats = reinterpret_cast<const float*>(bytes.data());
+  const auto range = atlas.palette_range;
+  EXPECT_FLOAT_EQ(range.moves, static_cast<float>(k_bones));
   for (std::uint32_t frame = 0; frame < k_frames; ++frame) {
-    for (std::uint32_t bone = 0; bone < atlas.bone_count; ++bone) {
-      const float* written =
-          floats + (frame * stride + bone * k_matrix_bytes) / sizeof(float);
-      const float* baked = atlas.palettes[frame * atlas.bone_count + bone].constData();
-      ASSERT_EQ(std::memcmp(written, baked, k_matrix_bytes), 0)
-          << "frame " << frame << " bone " << bone;
+    for (std::uint32_t bone = 0; bone < k_bones; ++bone) {
+      std::array<PoseTexel, Render::GL::k_bone_texels> written{};
+      std::memcpy(written.data(),
+                  bytes.data() + ((frame * k_bones + bone) * Render::GL::k_bone_bytes),
+                  Render::GL::k_bone_bytes);
+      const QMatrix4x4& baked = atlas.palettes[frame * k_bones + bone];
+      for (int row = 0; row < 3; ++row) {
+        for (int column = 0; column < 4; ++column) {
+          const float largest = column == 3 ? range.moves : range.axes;
+          ASSERT_NEAR(unpacked(written[static_cast<std::size_t>(row)]
+                                      [static_cast<std::size_t>(column)],
+                               largest),
+                      baked(row, column),
+                      largest * 2.0e-5F)
+              << "frame " << frame << " bone " << bone;
+        }
+      }
     }
   }
-  for (std::size_t at = k_frames * stride; at < bytes.size(); at += k_matrix_bytes) {
-    EXPECT_FLOAT_EQ(floats[at / sizeof(float)], 1.0F)
-        << "the room behind the last frame is identity, not stale memory";
-  }
-}
-
-TEST(RiggedMeshCache, BakedFrameStrideNeverLeavesTheShadersBlock) {
-  using Arena = Render::GL::BonePaletteArena;
-  for (std::size_t bones = 0; bones <= 80U; ++bones) {
-    const std::size_t stride = Arena::baked_frame_stride_bytes(bones);
-    EXPECT_EQ(stride % Arena::k_offset_step_bytes, 0U) << bones;
-    EXPECT_GT(stride, 0U) << bones;
-    EXPECT_LE(stride, Arena::k_palette_bytes) << bones;
-    if (bones <= Arena::k_palette_width) {
-      EXPECT_GE(stride, bones * Arena::k_matrix_floats * sizeof(float)) << bones;
-    }
-  }
-  EXPECT_EQ(Arena::baked_palette_bytes(0U, 20U), 0U);
-  EXPECT_EQ(Arena::baked_palette_bytes(1U, 64U), Arena::k_palette_bytes);
 }

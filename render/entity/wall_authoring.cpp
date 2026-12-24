@@ -669,6 +669,8 @@ auto build_wall_walk_span_desc(std::string_view name_prefix,
                                const WallPalette& palette) -> BuildingArchetypeDesc {
   BuildingArchetypeDesc desc(std::string(name_prefix) + "_walk_span");
   desc.set_material(k_building_material_wood);
+  desc.goes_on_at(0, 0.5F);
+  desc.goes_on_at(0, -0.5F);
   constexpr auto k_standing = static_cast<BuildingStateMask>(
       static_cast<std::uint8_t>(BuildingStateMask::Normal) |
       static_cast<std::uint8_t>(BuildingStateMask::Damaged));
@@ -884,6 +886,13 @@ auto build_wall_variant_desc(std::string_view name_prefix,
     add_masonry(desc, palette, geometry, layout);
   } else {
     add_palisade(desc, palette, geometry, layout);
+  }
+  for (std::size_t dir = 0; dir < k_dir_count; ++dir) {
+    if (layout[dir] == SpanKind::Connected) {
+      const QVector3D end = point_at(dir, k_connected_span_length, 0.0F, 0.0F);
+      const int axis = end.x() != 0.0F ? 0 : 2;
+      desc.goes_on_at(axis, end[axis]);
+    }
   }
 
   return desc;

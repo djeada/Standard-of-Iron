@@ -300,7 +300,7 @@ TEST_F(SerializationTest, MovementComponentSerialization) {
   MovementTestAccess::set_vz(*movement, 2.0F);
   ASSERT_NE(intent, nullptr);
   intent->kind = PlayerOrderIntentKind::ManualMove;
-  intent->suppress_opportunistic_combat = true;
+  intent->destination = {.x = 70.0F, .z = 80.0F, .shared = true};
 
   MovementTestAccess::set_path(*movement, {{10.0F, 20.0F}, {30.0F, 40.0F}});
 
@@ -333,7 +333,10 @@ TEST_F(SerializationTest, MovementComponentSerialization) {
   QJsonObject intent_obj = json["player_order_intent"].toObject();
   EXPECT_EQ(intent_obj["kind"].toInt(),
             static_cast<int>(PlayerOrderIntentKind::ManualMove));
-  EXPECT_TRUE(intent_obj["suppress_opportunistic_combat"].toBool());
+  QJsonObject const destination = intent_obj["destination"].toObject();
+  EXPECT_FLOAT_EQ(destination["x"].toDouble(), 70.0);
+  EXPECT_FLOAT_EQ(destination["z"].toDouble(), 80.0);
+  EXPECT_TRUE(destination["shared"].toBool());
 }
 
 TEST_F(SerializationTest, AttackComponentSerialization) {
@@ -813,7 +816,7 @@ TEST_F(SerializationTest, MovementComponentRoundTrip) {
   MovementTestAccess::set_path(*movement, {{10.0F, 20.0F}, {30.0F, 40.0F}});
   ASSERT_NE(intent, nullptr);
   intent->kind = PlayerOrderIntentKind::ManualMove;
-  intent->suppress_opportunistic_combat = true;
+  intent->destination = {.x = 70.0F, .z = 80.0F, .shared = true};
 
   QJsonObject const json = Serialization::serialize_entity(original_entity);
 
@@ -834,7 +837,10 @@ TEST_F(SerializationTest, MovementComponentRoundTrip) {
   auto* deserialized_intent = new_entity->get_component<PlayerOrderIntentComponent>();
   ASSERT_NE(deserialized_intent, nullptr);
   EXPECT_EQ(deserialized_intent->kind, PlayerOrderIntentKind::ManualMove);
-  EXPECT_TRUE(deserialized_intent->suppress_opportunistic_combat);
+  ASSERT_TRUE(deserialized_intent->destination.has_value());
+  EXPECT_FLOAT_EQ(deserialized_intent->destination->x, 70.0F);
+  EXPECT_FLOAT_EQ(deserialized_intent->destination->z, 80.0F);
+  EXPECT_TRUE(deserialized_intent->destination->shared);
 }
 
 TEST_F(SerializationTest, AttackComponentRoundTrip) {
@@ -2048,7 +2054,7 @@ TEST_F(SerializationTest, UnitMovementStatePreserved) {
   MovementTestAccess::set_vz(*movement, 3.0F);
   ASSERT_NE(intent, nullptr);
   intent->kind = PlayerOrderIntentKind::ManualMove;
-  intent->suppress_opportunistic_combat = true;
+  intent->destination = {.x = 70.0F, .z = 80.0F, .shared = true};
 
   MovementTestAccess::set_path(*movement,
                                {{20.0F, 30.0F}, {35.0F, 45.0F}, {50.0F, 60.0F}});
@@ -2084,7 +2090,10 @@ TEST_F(SerializationTest, UnitMovementStatePreserved) {
   auto* restored_intent = restored_entity->get_component<PlayerOrderIntentComponent>();
   ASSERT_NE(restored_intent, nullptr);
   EXPECT_EQ(restored_intent->kind, PlayerOrderIntentKind::ManualMove);
-  EXPECT_TRUE(restored_intent->suppress_opportunistic_combat);
+  ASSERT_TRUE(restored_intent->destination.has_value());
+  EXPECT_FLOAT_EQ(restored_intent->destination->x, 70.0F);
+  EXPECT_FLOAT_EQ(restored_intent->destination->z, 80.0F);
+  EXPECT_TRUE(restored_intent->destination->shared);
 }
 
 TEST_F(SerializationTest, LegacyRemovedMovementStateReconstructsFromPath) {

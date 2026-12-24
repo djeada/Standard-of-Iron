@@ -6,6 +6,8 @@
 #include <memory>
 #include <vector>
 
+#include "render/geom/detail_levels.h"
+
 namespace Render::GL {
 
 struct RiggedVertex {
@@ -18,23 +20,13 @@ struct RiggedVertex {
   std::array<std::uint8_t, 3> padding{};
 };
 
-// Triangles of a mesh that are drawn with the same settings.
-struct RiggedIndexRange {
-  std::size_t first{0};
-  std::size_t count{0};
-  // Every vertex follows a single bone.
-  bool rigid{false};
-  // The triangles form closed surfaces, so their back faces are never visible.
-  bool closed{false};
-};
-
 class RiggedMesh {
 public:
-  // The first closed_index_count indices must form closed surfaces that are wound
-  // outwards. Leave it at zero when that is not known.
+  // `levels` says where the versions of the mesh lie in its indices. Left out, all of
+  // them make up the only one, and any of its triangles may be seen from behind.
   RiggedMesh(std::vector<RiggedVertex> vertices,
              std::vector<std::uint32_t> indices,
-             std::size_t closed_index_count = 0U);
+             const DetailLevels& levels = {});
   ~RiggedMesh();
 
   RiggedMesh(const RiggedMesh&) = delete;
@@ -59,27 +51,17 @@ public:
   [[nodiscard]] auto index_count() const noexcept -> std::size_t {
     return m_indices.size();
   }
-  // Closed ranges come first. Some ranges may be empty.
-  [[nodiscard]] auto
-  index_ranges() const noexcept -> const std::array<RiggedIndexRange, 4>& {
-    return m_index_ranges;
-  }
-  [[nodiscard]] auto rigid_index_count() const noexcept -> std::size_t;
-  [[nodiscard]] auto rigid_skinning() const noexcept -> bool {
-    return !m_indices.empty() && rigid_index_count() == m_indices.size();
-  }
+  [[nodiscard]] auto levels() const noexcept -> const DetailLevels& { return m_levels; }
+  // How far its corners lie from the point it stands on.
+  [[nodiscard]] auto reach() const noexcept -> float { return m_reach; }
 
 private:
   std::uint64_t m_id = next_id();
   static auto next_id() noexcept -> std::uint64_t;
   std::vector<RiggedVertex> m_vertices;
   std::vector<std::uint32_t> m_indices;
-  std::array<RiggedIndexRange, 4> m_index_ranges{{
-      {.rigid = true, .closed = true},
-      {.rigid = false, .closed = true},
-      {.rigid = true, .closed = false},
-      {.rigid = false, .closed = false},
-  }};
+  DetailLevels m_levels;
+  float m_reach{0.0F};
   std::shared_ptr<const int> m_lifetime;
 };
 

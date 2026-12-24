@@ -76,7 +76,35 @@ float shadow_footprint_probe(vec3 projected,
 }
 #endif
 
-float sample_shadow_cascade(vec3 world_position, vec3 normal, int cascade) {
+float shadow_light_at(vec2 uv, float layer, float compare_depth, bool in_far_atlas) {
+  vec4 lookup = vec4(uv, layer, compare_depth);
+  return in_far_atlas ? texture(u_directional_shadow_map_far, lookup)
+                      : texture(u_directional_shadow_map, lookup);
+}
+
+// Looks for the edge of a shadow around a point: 0 is all dark, 1 is all lit, and only
+// in between is there an edge to soften. No two lookups share a row, a column or a
+// diagonal, so that not even the shadow of a spear slips through.
+#define SOI_SCOUT(x, y) shadow_light_at(uv + vec2(x, y) * reach, layer, depth, wide)
+float scout_shadow_near(vec2 uv, float layer, float depth, float reach, bool wide) {
+  return 0.25 * (SOI_SCOUT(-1.0, -0.3333) + SOI_SCOUT(-0.3333, 1.0) +
+                 SOI_SCOUT(0.3333, -1.0) + SOI_SCOUT(1.0, 0.3333));
+}
+
+float scout_shadow_wide(vec2 uv, float layer, float depth, float reach, bool wide) {
+  return 0.125 * (SOI_SCOUT(-1.0, 0.1429) + SOI_SCOUT(-0.7143, 0.7143) +
+                  SOI_SCOUT(-0.4286, -1.0) + SOI_SCOUT(-0.1429, -0.4286) +
+                  SOI_SCOUT(0.1429, 1.0) + SOI_SCOUT(0.4286, 0.4286) +
+                  SOI_SCOUT(0.7143, -0.1429) + SOI_SCOUT(1.0, -0.7143));
+}
+#undef SOI_SCOUT
+
+// `per_corner`: the result is spread over whole triangles, which hides how coarse a
+// few lookups are.
+float sample_shadow_cascade(vec3 world_position,
+                            vec3 normal,
+                            int cascade,
+                            bool per_corner) {
   vec3 n = normalize(normal);
   vec3 l = environment_primary_direction();
   float ndl = clamp(dot(n, l), 0.0, 1.0);
@@ -110,6 +138,24 @@ float sample_shadow_cascade(vec3 world_position, vec3 normal, int cascade) {
   float spread = clamp(penumbra_world / texel_world,
                        k_shadow_min_spread_texels,
                        k_shadow_max_spread_texels);
+
+#if SOI_SHADOW_PCSS
+  float light =
+      in_far_atlas
+          ? scout_shadow_near(
+                projected.xy, layer, compare_depth, spread * texel_uv, in_far_atlas)
+          : scout_shadow_wide(projected.xy,
+                              layer,
+                              compare_depth,
+                              k_shadow_pcss_max_spread_texels * texel_uv,
+                              in_far_atlas);
+#else
+  float light = scout_shadow_near(
+      projected.xy, layer, compare_depth, spread * texel_uv, in_far_atlas);
+#endif
+  if (per_corner || light < 0.001 || light > 0.999) {
+    return 1.0 - light;
+  }
 
 #if SOI_SHADOW_PCSS
 
@@ -165,7 +211,7 @@ float sample_shadow_cascade(vec3 world_position, vec3 normal, int cascade) {
   return 1.0 - lit / max(samples, 1.0);
 }
 
-float directional_shadow_occlusion(vec3 world_position, vec3 normal) {
+float directional_shadow_occlusion(vec3 world_position, vec3 normal, bool per_corner) {
 #if SOI_QUALITY_TIER <= SOI_TIER_LOW
 
   return 0.0;
@@ -185,13 +231,14 @@ float directional_shadow_occlusion(vec3 world_position, vec3 normal) {
   int cascade_count = int(u_shadow_params.y);
   cascade = min(cascade, cascade_count - 1);
 
-  float shadow = sample_shadow_cascade(world_position, normal, cascade);
+  float shadow = sample_shadow_cascade(world_position, normal, cascade, per_corner);
   if (cascade < cascade_count - 1) {
     float split = u_shadow_split_distances[cascade];
     float blend_width = max(split * u_shadow_bias.z, 0.001);
     float blend = smoothstep(split - blend_width, split, camera_distance);
     if (blend > 0.0) {
-      float next_shadow = sample_shadow_cascade(world_position, normal, cascade + 1);
+      float next_shadow =
+          sample_shadow_cascade(world_position, normal, cascade + 1, per_corner);
       shadow = mix(shadow, next_shadow, blend);
     }
   }
@@ -204,12 +251,20 @@ float directional_shadow_occlusion(vec3 world_position, vec3 normal) {
 #endif
 }
 
-float directional_shadow_amount(vec3 world_position, vec3 normal) {
-  float amount = directional_shadow_occlusion(world_position, normal) *
+float directional_shadow_occlusion(vec3 world_position, vec3 normal) {
+  return directional_shadow_occlusion(world_position, normal, false);
+}
+
+float directional_shadow_amount(vec3 world_position, vec3 normal, bool per_corner) {
+  float amount = directional_shadow_occlusion(world_position, normal, per_corner) *
                  environment_shadow_strength();
   float cloud = environment_cloud_shadow_amount(world_position);
   amount = 1.0 - (1.0 - clamp(amount, 0.0, 1.0)) * (1.0 - cloud);
   return clamp(amount, 0.0, 1.0);
+}
+
+float directional_shadow_amount(vec3 world_position, vec3 normal) {
+  return directional_shadow_amount(world_position, normal, false);
 }
 
 vec3 apply_directional_shadow(vec3 lit_color, vec3 world_position, vec3 normal) {

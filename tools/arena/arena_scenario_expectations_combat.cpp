@@ -515,7 +515,7 @@ void ArenaScenarioRunner::Impl::check_combat_expectation(
           (target != nullptr && target->target_id != 0) ||
           (combat != nullptr &&
            combat->animation_state != Engine::Core::CombatAnimationState::Idle) ||
-          (action != nullptr && (action->action_running || action->action_active)) ||
+          (action != nullptr && action->action_running) ||
           (presentation != nullptr &&
            (presentation->is_attacking || presentation->combat_active));
     }

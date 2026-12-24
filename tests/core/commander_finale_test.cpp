@@ -30,7 +30,7 @@ TEST(CommanderFinale, NothingRunsUntilItIsBegun) {
 
 TEST(CommanderFinale, TheTakeOverStartsFromThePlayersOwnView) {
   CommanderFinale finale;
-  finale.begin(CommanderFinale::Kind::Fallen, k_ground, k_eye, k_target);
+  finale.begin(CommanderFinale::Kind::Fallen, k_ground, 1.0F, k_eye, k_target);
   auto const pose = finale.pose();
   EXPECT_LT((pose.eye - k_eye).length(), 1.0e-3F)
       << "the first frame of the beat must be the frame the player was looking at";
@@ -39,7 +39,7 @@ TEST(CommanderFinale, TheTakeOverStartsFromThePlayersOwnView) {
 
 TEST(CommanderFinale, TheLensDrawsBackRisesAndSettlesOnTheCommander) {
   CommanderFinale finale;
-  finale.begin(CommanderFinale::Kind::Fallen, k_ground, k_eye, k_target);
+  finale.begin(CommanderFinale::Kind::Fallen, k_ground, 1.0F, k_eye, k_target);
   float const start_radius = planar_distance(k_eye, k_ground);
   finale.advance(CommanderFinale::k_duration_seconds);
   auto const pose = finale.pose();
@@ -54,15 +54,38 @@ TEST(CommanderFinale, TheLensDrawsBackRisesAndSettlesOnTheCommander) {
 
 TEST(CommanderFinale, AStandingCommanderIsFramedAtChestHeight) {
   CommanderFinale finale;
-  finale.begin(CommanderFinale::Kind::Victory, k_ground, k_eye, k_target);
+  finale.begin(CommanderFinale::Kind::Victory, k_ground, 1.0F, k_eye, k_target);
   finale.advance(CommanderFinale::k_duration_seconds);
   EXPECT_GT(finale.pose().target.y(), k_ground.y() + 1.0F);
+}
+
+TEST(CommanderFinale, ASmallerManGetsTheSamePictureFromCloser) {
+  constexpr float k_scale = 0.62F;
+  CommanderFinale tall;
+  CommanderFinale small;
+  tall.begin(CommanderFinale::Kind::Victory, k_ground, 1.0F, k_eye, k_target);
+  small.begin(CommanderFinale::Kind::Victory,
+              k_ground,
+              k_scale,
+              k_ground + ((k_eye - k_ground) * k_scale),
+              k_ground + ((k_target - k_ground) * k_scale));
+  for (float const seconds : {0.0F, 1.0F, 2.4F}) {
+    tall.advance(seconds);
+    small.advance(seconds);
+    EXPECT_LT((small.pose().eye - k_ground - ((tall.pose().eye - k_ground) * k_scale))
+                  .length(),
+              1.0e-3F);
+    EXPECT_LT(
+        (small.pose().target - k_ground - ((tall.pose().target - k_ground) * k_scale))
+            .length(),
+        1.0e-3F);
+  }
 }
 
 TEST(CommanderFinale, TheTurnIsContinuousAtAnyFrameRate) {
   for (float const frame_rate : {24.0F, 60.0F, 165.0F}) {
     CommanderFinale finale;
-    finale.begin(CommanderFinale::Kind::Fallen, k_ground, k_eye, k_target);
+    finale.begin(CommanderFinale::Kind::Fallen, k_ground, 1.0F, k_eye, k_target);
     float const dt = 1.0F / frame_rate;
     QVector3D previous = finale.pose().eye;
     float fastest = 0.0F;
@@ -80,8 +103,8 @@ TEST(CommanderFinale, TheTurnIsContinuousAtAnyFrameRate) {
 TEST(CommanderFinale, TheSameElapsedTimeGivesTheSamePoseHoweverItWasStepped) {
   CommanderFinale coarse;
   CommanderFinale fine;
-  coarse.begin(CommanderFinale::Kind::Victory, k_ground, k_eye, k_target);
-  fine.begin(CommanderFinale::Kind::Victory, k_ground, k_eye, k_target);
+  coarse.begin(CommanderFinale::Kind::Victory, k_ground, 1.0F, k_eye, k_target);
+  fine.begin(CommanderFinale::Kind::Victory, k_ground, 1.0F, k_eye, k_target);
   coarse.advance(1.5F);
   for (int step = 0; step < 150; ++step) {
     fine.advance(0.01F);
@@ -91,7 +114,7 @@ TEST(CommanderFinale, TheSameElapsedTimeGivesTheSamePoseHoweverItWasStepped) {
 
 TEST(CommanderFinale, ItHandsBackExactlyOnceAndOnlyWhenItHasRunItsCourse) {
   CommanderFinale finale;
-  finale.begin(CommanderFinale::Kind::Defeat, k_ground, k_eye, k_target);
+  finale.begin(CommanderFinale::Kind::Defeat, k_ground, 1.0F, k_eye, k_target);
   finale.advance(CommanderFinale::k_duration_seconds * 0.5F);
   EXPECT_FALSE(finale.take_hand_back());
   finale.advance(CommanderFinale::k_duration_seconds);
@@ -108,6 +131,7 @@ TEST(CommanderFinale, ALensStraightAboveTheCommanderStillGetsAnOrbit) {
   CommanderFinale finale;
   finale.begin(CommanderFinale::Kind::Fallen,
                k_ground,
+               1.0F,
                k_ground + QVector3D(0.0F, 6.0F, 0.0F),
                k_ground);
   finale.advance(CommanderFinale::k_duration_seconds);

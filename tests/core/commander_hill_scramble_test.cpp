@@ -256,7 +256,7 @@ TEST_F(CommanderHillScrambleTest, AJumpScramblesOverASteepBankThatRejectsAStep) 
   controller.input().forward = true;
   ASSERT_TRUE(controller.update(world, commander->get_id(), 1, camera, k_dt));
   ASSERT_TRUE(commander->has_component<Engine::Core::CommanderClimbComponent>());
-  walk(world, *commander, controller, true, 2.0F);
+  walk(world, *commander, controller, true, 1.5F);
   EXPECT_FALSE(commander->has_component<Engine::Core::CommanderClimbComponent>());
   EXPECT_FALSE(
       commander->get_component<Engine::Core::CommanderComponent>()->jump_active);

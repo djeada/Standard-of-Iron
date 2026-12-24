@@ -47,8 +47,8 @@ auto resolve_casualty_launch(
 auto humanoid_selection_is_steady(
     const Render::GL::HumanoidAnimationContext& anim_ctx) noexcept -> bool {
   auto const& in = anim_ctx.inputs;
-  if (in.is_attacking || in.is_in_melee_lock || in.is_casting || in.is_mounted ||
-      in.has_showcase_clip || in.has_authored_action_clip || in.is_in_hold_mode ||
+  if (in.is_attacking || in.keeps_weapon_ready() || in.is_casting || in.is_mounted ||
+      in.has_body_clip() || in.has_authored_action_clip || in.is_in_hold_mode ||
       in.is_exiting_hold || in.is_guarding || in.is_exiting_guard ||
       in.is_hit_reacting || in.is_healing || in.is_routing || in.is_constructing ||
       in.is_carrying_load || in.is_wading || in.is_dying || in.is_dead ||
@@ -576,7 +576,7 @@ auto resolve_unit_animation_runtime(const HumanoidUnitSnapshot& s,
                                                 ? 0.7F
                                                 : (anim.is_attacking ? 0.35F : 0.0F));
   const HumanoidPreparationModePolicy preparation_mode(ctx.entity);
-  const auto commander_jump = preparation_mode.jump_pose();
+
   const auto rally_pose = preparation_mode.flag_rally_pose();
   float const unit_health_ratio =
       (unit_comp != nullptr && unit_comp->max_health > 0)
@@ -623,11 +623,6 @@ auto resolve_unit_animation_runtime(const HumanoidUnitSnapshot& s,
 
   QMatrix4x4 const unit_base =
       Render::Entity::formation_world_frame(root_position, root_yaw);
-
-  const auto locomotion_override =
-      Animation::resolve_humanoid_locomotion_action_override({
-          .commander_jump_active = commander_jump.active,
-      });
 
   float turn_smoothing_dt = 0.0F;
   bool turn_smoothing_active = false;
@@ -698,7 +693,7 @@ auto resolve_unit_animation_runtime(const HumanoidUnitSnapshot& s,
   result.humanoid_anim_state = humanoid_anim_state;
   result.visual_movement = visual_movement;
   result.local_enemy_pressure = local_enemy_pressure;
-  result.commander_jump = commander_jump;
+
   result.rally_pose = rally_pose;
   result.unit_health_ratio = unit_health_ratio;
   result.unit_attack_target_id = unit_attack_target_id;
@@ -710,7 +705,7 @@ auto resolve_unit_animation_runtime(const HumanoidUnitSnapshot& s,
   result.unit_base = unit_base;
   result.root_position = root_position;
   result.root_yaw = root_yaw;
-  result.locomotion_override = locomotion_override;
+
   result.turn_smoothing_dt = turn_smoothing_dt;
   result.turn_smoothing_active = turn_smoothing_active;
   result.turn_smoothing_cap = turn_smoothing_cap;

@@ -70,12 +70,10 @@ struct Rig {
 
   static auto manifest() noexcept -> const RC::CreatureRuntimeManifest& {
     static const std::string poses = std::string(k_breed.name) + ".bpat";
-    static const std::string snapshots = std::string(k_breed.name) + "_minimal.bpsm";
     static const RC::CreatureRuntimeManifest manifest{
         .species_name = k_breed.name,
         .species_id = k_breed.bpat_species,
         .bpat_file_name = poses,
-        .minimal_snapshot_file_name = snapshots,
         .topology = &wildlife_topology(),
         .lod_full = whole_mesh(SkinDetail::Full, RC::k_lod_full),
         .lod_minimal = whole_mesh(SkinDetail::Minimal, RC::k_lod_minimal),
@@ -198,8 +196,7 @@ struct Rig {
     asset.max_bones = static_cast<std::uint8_t>(k_bone_count);
     asset.bind_palette = &bind_palette;
     asset.fill_role_colors = &fill_roles;
-    asset.snapshot_mesh_species_id = k_breed.bpat_species;
-    asset.snapshot_mesh_lod_mask = RCP::creature_lod_bit(RC::CreatureLOD::Minimal);
+    asset.far_shows_one_clip = true;
     asset.visual_definition = &visual();
   }
 

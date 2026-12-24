@@ -1,6 +1,5 @@
 # render/frame: draw commands, queue, submitters, per-frame values. See scripts/check-render-layers.py.
 set(RENDER_FRAME_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/frame/bone_palette_arena.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/frame/camera_visibility.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/frame/draw_queue.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/frame/effects_submitter.cpp

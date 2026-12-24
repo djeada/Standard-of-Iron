@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <optional>
 
+#include "game/commander/commander_input_snapshot.h"
+
 namespace Engine::Core {
 class World;
 class Entity;
@@ -17,25 +19,22 @@ namespace Game::Commander {
 class CommanderTargeting;
 struct CommanderHandles;
 
-struct CommanderAbilityRequest {
-  bool shield_bash{false};
-  bool vanguard_rush{false};
-  bool second_wind{false};
-
-  [[nodiscard]] auto any() const -> bool {
-    return shield_bash || vanguard_rush || second_wind;
-  }
+struct CommanderAbilityContext {
+  Engine::Core::World& world;
+  const CommanderHandles& body;
+  const CommanderTargeting& targeting;
+  Engine::Core::EntityID commander_id{0};
+  int owner{0};
+  float view_yaw{0.0F};
+  // How long until his body is free for something else.
+  float busy_seconds{0.0F};
 };
 
-struct CommanderAbilityContext {
-  Engine::Core::World* world{nullptr};
-  Engine::Core::Entity* commander{nullptr};
-  Engine::Core::EntityID commander_id{0};
-  int local_owner_id{0};
-  float view_yaw{0.0F};
-  bool dodging{false};
-  bool airborne{false};
-  const CommanderTargeting* targeting{nullptr};
+struct CommanderAbilityOutcome {
+  // Asked for a moment too early: he does it as soon as he can.
+  CommanderAbilityRequest waiting;
+  // How it pushes the lens.
+  QVector3D camera_push;
 };
 
 struct CommanderRefusal {
@@ -45,8 +44,9 @@ struct CommanderRefusal {
 
 class CommanderAbilities {
 public:
-  void activate(const CommanderAbilityRequest& request,
-                const CommanderAbilityContext& context);
+  [[nodiscard]] auto
+  activate(const CommanderAbilityRequest& request,
+           const CommanderAbilityContext& context) -> CommanderAbilityOutcome;
 
   void reset() { m_rush = {}; }
   [[nodiscard]] auto rushing() const -> bool { return m_rush.duration > 0.0F; }
@@ -67,6 +67,9 @@ public:
 private:
   friend class CommanderRuntime;
 
+  // Whether he did it, and how that pushes the lens.
+  using Deed = std::optional<QVector3D>;
+
   struct Rush {
     QVector3D travel{};
     float duration{0.0F};
@@ -74,9 +77,9 @@ private:
     Engine::Core::EntityID target_id{0};
     std::uint16_t target_slot{0};
   };
-  auto try_shield_bash(const CommanderAbilityContext& context) -> bool;
-  auto try_vanguard_rush(const CommanderAbilityContext& context) -> bool;
-  auto try_second_wind(const CommanderAbilityContext& context) -> bool;
+  auto shield_bash(const CommanderAbilityContext& context) -> Deed;
+  auto vanguard_rush(const CommanderAbilityContext& context) -> Deed;
+  auto second_wind(const CommanderAbilityContext& context) -> Deed;
 
   CommanderRefusal m_last_refusal;
   Rush m_rush;

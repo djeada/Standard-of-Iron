@@ -9,19 +9,35 @@ namespace Game::Commander::Traversal {
 
 using Climb = Engine::Core::CommanderClimbComponent;
 
+// Where his feet are in the world, on the ground, on a wall or in the air.
+[[nodiscard]] auto feet_of(const CommanderHandles& body) -> QVector3D;
+
 // Even an idle player loses footing if the supporting wall is destroyed.
 [[nodiscard]] auto deck_elevation(const CommanderHandles& body) -> std::optional<float>;
 
 // Takes him off the wall walk with his feet at the height it carried them.
 void leave_deck(const CommanderHandles& body);
 
+// What he can go up or over if he heads this way: the first thing within arm's
+// reach that has footing behind its edge.
 [[nodiscard]] auto find_hold(Engine::Core::World& world,
                              const CommanderHandles& body,
-                             const QVector3D& direction,
-                             bool running_approach = false) -> std::optional<Climb>;
+                             const QVector3D& direction) -> std::optional<Climb>;
 
-[[nodiscard]] auto remaining_seconds(const Climb& climb) -> float;
+// The face he can leap to from where he hangs, this way and no farther than this.
+[[nodiscard]] auto find_across(Engine::Core::World& world,
+                               const CommanderHandles& body,
+                               const QVector3D& direction,
+                               float reach) -> std::optional<Climb>;
 
-void advance(const CommanderHandles& body, Climb& climb, bool release, float dt);
+[[nodiscard]] auto moment_of(const CommanderHandles& body,
+                             const Climb& climb) -> Engine::Core::ClimbMoment;
+
+// Whether what he holds on to is still there.
+[[nodiscard]] auto still_there(const CommanderHandles& body,
+                               const Climb& climb) -> bool;
+
+// Moves him on by a tick. False once he stands at the end of it.
+auto advance(const CommanderHandles& body, Climb& climb, float dt) -> bool;
 
 } // namespace Game::Commander::Traversal

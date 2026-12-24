@@ -13,6 +13,7 @@
 #include "render/geom/mesh.h"
 #include "render/gl/platform_gl.h"
 #include "render/gl/render_constants.h"
+#include "render/gl/render_state.h"
 #include "render/gl/shader.h"
 #include "render/gl/texture.h"
 #include "scene/camera.h"
@@ -35,6 +36,14 @@ void set_water_environment(Shader* shader,
   }
 }
 
+// Water and roads are seen through, so their pieces are drawn in the order they are
+// listed in.
+void draw_what_is_in_view(const TerrainFeatureCmd& feature,
+                          PipelineDrawContext& context) {
+  context.meshes.draw_in_view(
+      *feature.mesh, context.view_of(feature.model), PieceOrder::AsListed);
+}
+
 } // namespace
 
 void WaterPipeline::draw_terrain_features(const PreparedBatch& prepared,
@@ -45,11 +54,7 @@ void WaterPipeline::draw_terrain_features(const PreparedBatch& prepared,
     return;
   }
 
-  bool& polygon_offset_enabled = context.state.polygon_offset_enabled;
-  if (polygon_offset_enabled) {
-    glDisable(GL_POLYGON_OFFSET_FILL);
-    polygon_offset_enabled = false;
-  }
+  render_state().disable(GL_POLYGON_OFFSET_FILL);
 
   const bool is_transparent = feature.alpha < 0.999F;
   std::optional<DepthMaskScope> transparent_depth_scope;
@@ -57,9 +62,9 @@ void WaterPipeline::draw_terrain_features(const PreparedBatch& prepared,
   if (is_transparent) {
     transparent_depth_scope.emplace(false);
     transparent_blend_scope.emplace(true);
-    glDepthFunc(GL_LEQUAL);
+    render_state().set_depth_func(GL_LEQUAL);
   } else {
-    glDepthMask(GL_TRUE);
+    render_state().set_depth_write(true);
   }
 
   switch (feature.kind) {
@@ -112,7 +117,7 @@ void WaterPipeline::draw_feature_models(const PreparedBatch& prepared,
       shader->set_uniform(road_surface_uniform,
                           static_cast<int>(single.road_surface_kind));
     }
-    context.meshes.draw(*single.mesh);
+    draw_what_is_in_view(single, context);
   }
 }
 
@@ -209,7 +214,7 @@ void WaterPipeline::draw_water(const PreparedBatch& prepared,
     if (uniforms.segment_visibility != Shader::InvalidUniform) {
       water_shader->set_uniform(uniforms.segment_visibility, single.alpha);
     }
-    context.meshes.draw(*single.mesh);
+    draw_what_is_in_view(single, context);
   }
 }
 
@@ -228,7 +233,7 @@ void WaterPipeline::draw_riverbank(const PreparedBatch& prepared,
   if (!is_transparent) {
     shore_blend_scope.emplace(true);
   }
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
   const auto& visibility = feature.visibility;
   Texture* const visibility_tex = context.textures.resolve(visibility.texture);
   if (state.bound_shader != riverbank_shader) {
@@ -309,7 +314,7 @@ void WaterPipeline::draw_riverbank(const PreparedBatch& prepared,
     if (uniforms.segment_visibility != Shader::InvalidUniform) {
       riverbank_shader->set_uniform(uniforms.segment_visibility, single.alpha);
     }
-    context.meshes.draw(*single.mesh);
+    draw_what_is_in_view(single, context);
   }
 }
 
@@ -336,8 +341,8 @@ void WaterPipeline::draw_bridge(const PreparedBatch& prepared,
   std::optional<BlendScope> reveal_blend_scope;
   if (has_fog_mask) {
     reveal_blend_scope.emplace(true);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glDepthMask(GL_TRUE);
+    render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    render_state().set_depth_write(true);
   }
   if (bridge_uniforms.has_fog_mask != Shader::InvalidUniform) {
     bridge_shader->set_uniform(bridge_uniforms.has_fog_mask, has_fog_mask ? 1 : 0);

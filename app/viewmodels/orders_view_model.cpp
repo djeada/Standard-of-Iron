@@ -387,7 +387,7 @@ void OrdersViewModel::refresh_context_intent(qreal sx, qreal sy) {
     return;
   }
 
-  const QPointF mapped = viewport->map_input(sx, sy);
+  const QPointF pointer(sx, sy);
 
   App::Core::ContextIntentRequest request;
   request.world = world;
@@ -407,8 +407,8 @@ void OrdersViewModel::refresh_context_intent(qreal sx, qreal sy) {
 
   const auto enemy_id = App::Utils::pick_enemy_unit_at_screen(world,
                                                               camera,
-                                                              mapped.x(),
-                                                              mapped.y(),
+                                                              sx,
+                                                              sy,
                                                               viewport->width,
                                                               viewport->height,
                                                               m_context.local_owner_id);
@@ -417,8 +417,8 @@ void OrdersViewModel::refresh_context_intent(qreal sx, qreal sy) {
     request.hovered_is_enemy_unit = true;
   } else {
     request.hovered_entity_id =
-        Game::Systems::PickingService::pick_unit_first(static_cast<float>(mapped.x()),
-                                                       static_cast<float>(mapped.y()),
+        Game::Systems::PickingService::pick_unit_first(static_cast<float>(sx),
+                                                       static_cast<float>(sy),
                                                        *world,
                                                        *camera,
                                                        viewport->width,
@@ -430,7 +430,7 @@ void OrdersViewModel::refresh_context_intent(qreal sx, qreal sy) {
     QString product_type;
     Engine::Core::EntityID interaction_target = 0;
     request.interaction_available = m_context.input->resolve_context_interaction(
-        mapped.x(), mapped.y(), *viewport, product_type, interaction_target);
+        sx, sy, *viewport, product_type, interaction_target);
     request.interaction_product_type = product_type;
     if (request.interaction_available && interaction_target != 0) {
       request.hovered_entity_id = interaction_target;
@@ -440,7 +440,7 @@ void OrdersViewModel::refresh_context_intent(qreal sx, qreal sy) {
   QVector3D ground;
   if (m_context.picking != nullptr &&
       m_context.picking->screen_to_ground(
-          mapped, *camera, viewport->width, viewport->height, ground)) {
+          pointer, *camera, viewport->width, viewport->height, ground)) {
     request.has_ground = true;
     request.ground = ground;
 

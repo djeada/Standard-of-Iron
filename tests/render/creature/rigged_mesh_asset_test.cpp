@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "render/creature/elephant/elephant_spec.h"
+#include "render/creature/gpu/creature_mesh_library.h"
 #include "render/creature/gpu/rigged_mesh_bake.h"
 #include "render/creature/gpu/rigged_mesh_cache.h"
 #include "render/creature/horse/horse_spec.h"
@@ -141,9 +142,13 @@ TEST(RiggedMeshAssetTest, LoadedBodiesSatisfyTheRuntimeBakeGuard) {
     ~Restore() {
 
       rigged::RiggedMeshRegistry::instance().clear();
+      Render::GL::CreatureMeshLibrary::instance().clear();
       Render::Creature::set_runtime_bake_forbidden(false);
     }
   } const restore;
+
+  // The bodies in the mesh pack would stand in for the ones looked for here.
+  Render::GL::CreatureMeshLibrary::instance().start_empty();
 
   auto const loaded =
       rigged::RiggedMeshRegistry::instance().load_all("assets/creatures");

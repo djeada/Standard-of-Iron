@@ -36,21 +36,24 @@ namespace Render::GL {
 using namespace Render::GL::BufferCapacity;
 
 template <typename T>
-auto Shader::is_uniform_dirty(GLint location, const T& value) -> bool {
-  auto it = m_uniform_value_cache.find(location);
-  if (it == m_uniform_value_cache.end()) {
-    m_uniform_value_cache[location] = value;
-    return true;
+auto Shader::is_uniform_dirty(UniformHandle handle, const T& value) -> bool {
+  const auto slot = static_cast<std::size_t>(handle);
+  if (slot >= m_uniform_values.size()) {
+    m_uniform_values.resize(std::max(slot + 1U, m_uniform_locations.size()));
   }
-  auto* cached = std::get_if<T>(&it->second);
-  if (cached == nullptr || !(*cached == value)) {
-    it->second = value;
-    return true;
+  UniformValue& last = m_uniform_values[slot];
+  if (const auto* const same_kind = std::get_if<T>(&last);
+      same_kind != nullptr && *same_kind == value) {
+    return false;
   }
-  return false;
+  last = value;
+  return true;
 }
 
 namespace {
+
+// The program the next draw on this thread runs.
+thread_local Shader* t_shader_in_use = nullptr;
 
 auto resolve_shader_includes(const QString& source,
                              const QString& base_dir,
@@ -176,6 +179,9 @@ Shader::Shader() {
 }
 
 Shader::~Shader() {
+  if (t_shader_in_use == this) {
+    t_shader_in_use = nullptr;
+  }
   {
     std::lock_guard const lock(shader_registry_mutex());
     auto& shaders = live_shaders();
@@ -218,6 +224,19 @@ auto Shader::reload_all() -> std::size_t {
   return reloaded;
 }
 
+auto Shader::never_drawn() -> std::vector<Shader*> {
+  const GlShareGroup current = current_gl_share_group();
+  std::vector<Shader*> cold;
+  std::lock_guard const lock(shader_registry_mutex());
+  for (Shader* const shader : live_shaders()) {
+    if (shader->m_drawn == 0U && shader->m_program &&
+        shader->m_program.share_group() == current) {
+      cold.push_back(shader);
+    }
+  }
+  return cold;
+}
+
 auto Shader::reload() -> bool {
   switch (m_source_kind) {
   case SourceKind::Files: {
@@ -242,21 +261,6 @@ auto Shader::reload() -> bool {
     ProgramHandle program = build_graphics_program(m_vertex_source, m_fragment_source);
     if (!program) {
       qWarning() << "Shader reload: keeping the previous program for" << m_debug_name;
-      return false;
-    }
-    adopt_program(std::move(program));
-    return true;
-  }
-  case SourceKind::Compute: {
-    initializeOpenGLFunctions();
-    constexpr GLenum k_compute_shader = 0x91B9;
-    const ShaderHandle compute_shader =
-        compile_shader(m_compute_source, k_compute_shader);
-    if (!compute_shader) {
-      return false;
-    }
-    ProgramHandle program = link_compute_program(compute_shader);
-    if (!program) {
       return false;
     }
     adopt_program(std::move(program));
@@ -340,7 +344,7 @@ auto Shader::load_from_source(const QString& vertex_source,
   m_uniform_cache.clear();
   m_uniform_names.clear();
   m_uniform_locations.clear();
-  m_uniform_value_cache.clear();
+  m_uniform_values.clear();
   m_block_bindings.clear();
   adopt_program(std::move(program));
   m_source_kind = SourceKind::Sources;
@@ -351,50 +355,10 @@ auto Shader::load_from_source(const QString& vertex_source,
   return true;
 }
 
-auto Shader::load_compute_from_source(const QString& compute_source) -> bool {
-  initializeOpenGLFunctions();
-  constexpr GLenum k_compute_shader = 0x91B9;
-  const ShaderHandle compute_shader = compile_shader(compute_source, k_compute_shader);
-  if (!compute_shader) {
-    return false;
-  }
-  ProgramHandle program = link_compute_program(compute_shader);
-  if (!program) {
-    return false;
-  }
-  m_uniform_cache.clear();
-  m_uniform_names.clear();
-  m_uniform_locations.clear();
-  m_uniform_value_cache.clear();
-  m_block_bindings.clear();
-  adopt_program(std::move(program));
-  m_source_kind = SourceKind::Compute;
-  m_compute_source = compute_source;
-  return true;
-}
-
-auto Shader::link_compute_program(const ShaderHandle& compute_shader) -> ProgramHandle {
-  initializeOpenGLFunctions();
-  ProgramHandle handle = ProgramHandle::create();
-  const GLuint program = handle.id();
-  glAttachShader(program, compute_shader.id());
-  glLinkProgram(program);
-  Render::Profiling::count_asset(Render::Profiling::AssetCounter::ProgramLinked);
-
-  GLint linked = 0;
-  glGetProgramiv(program, GL_LINK_STATUS, &linked);
-  if (linked == 0) {
-    GLchar info_log[shader_info_log_size];
-    glGetProgramInfoLog(program, shader_info_log_size, nullptr, info_log);
-    qWarning() << "Shader: compute link failed" << m_debug_name << info_log;
-    return {};
-  }
-  return handle;
-}
-
 void Shader::adopt_program(ProgramHandle program) {
   initializeOpenGLFunctions();
   m_program = std::move(program);
+  m_drawn = 0;
   {
     std::lock_guard const lock(shader_registry_mutex());
     m_defines_generation = global_defines_generation();
@@ -435,27 +399,25 @@ void Shader::replay_uniform_state() {
   glGetIntegerv(GL_CURRENT_PROGRAM, &previous_program);
   glUseProgram(m_program.id());
 
-  const UniformHandle shadow_sampler =
-      optional_uniform_handle("u_directional_shadow_map");
-  if (shadow_sampler != InvalidUniform) {
-    m_uniform_value_cache[shadow_sampler] =
-        static_cast<int>(TextureUnit::directional_shadow_map);
-  }
-  const UniformHandle far_shadow_sampler =
-      optional_uniform_handle("u_directional_shadow_map_far");
-  if (far_shadow_sampler != InvalidUniform) {
-    m_uniform_value_cache[far_shadow_sampler] =
-        static_cast<int>(TextureUnit::directional_shadow_map_far);
-  }
-  const UniformHandle shadow_depth =
-      optional_uniform_handle("u_directional_shadow_depth");
-  if (shadow_depth != InvalidUniform) {
-    m_uniform_value_cache[shadow_depth] =
-        static_cast<int>(TextureUnit::directional_shadow_depth);
-  }
+  // These samplers sit on fixed units, whatever the program was given before. They are
+  // of kinds of their own: left on the first unit they would share it with a picture or
+  // a buffer, and some drivers then draw nothing at all.
+  const auto pin_sampler = [this](const char* name, int unit) {
+    const UniformHandle handle = optional_uniform_handle(name);
+    if (handle != InvalidUniform) {
+      (void)is_uniform_dirty(handle, unit);
+    }
+  };
+  pin_sampler("u_directional_shadow_map",
+              static_cast<int>(TextureUnit::directional_shadow_map));
+  pin_sampler("u_directional_shadow_map_far",
+              static_cast<int>(TextureUnit::directional_shadow_map_far));
+  pin_sampler("u_directional_shadow_depth",
+              static_cast<int>(TextureUnit::directional_shadow_depth));
+  pin_sampler("u_wear_volume", TextureUnit::character_wear_volume);
 
-  for (const auto& [handle, value] : m_uniform_value_cache) {
-    const GLint location = location_for(handle);
+  for (std::size_t slot = 0; slot < m_uniform_values.size(); ++slot) {
+    const GLint location = location_for(static_cast<UniformHandle>(slot));
     if (location < 0) {
       continue;
     }
@@ -478,7 +440,7 @@ void Shader::replay_uniform_state() {
             glUniformMatrix4fv(location, 1, GL_FALSE, v.constData());
           }
         },
-        value);
+        m_uniform_values[slot]);
   }
 
   const auto previous = static_cast<GLuint>(previous_program);
@@ -498,10 +460,29 @@ auto Shader::preprocess_source(const QString& source) -> QString {
 
 void Shader::use() {
   glUseProgram(m_program.id());
+  t_shader_in_use = this;
 }
 
 void Shader::release() {
   glUseProgram(0);
+  t_shader_in_use = nullptr;
+}
+
+void Shader::note_draw(bool blended) {
+  Shader* const shader = t_shader_in_use;
+  const std::uint8_t bit = blended ? 2U : 1U;
+  if (shader == nullptr || (shader->m_drawn & bit) != 0U) {
+    return;
+  }
+  shader->m_drawn |= bit;
+
+  auto& counters = Render::Profiling::asset_counters();
+  if (counters.player_is_watching()) {
+    counters.add(Render::Profiling::AssetCounter::ColdDraw);
+    qWarning() << "Shader: first" << (blended ? "blended" : "solid") << "draw of"
+               << shader->m_debug_name
+               << "came during play; the loading screen should have drawn it";
+  }
 }
 
 namespace {

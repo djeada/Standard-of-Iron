@@ -42,23 +42,8 @@ struct HumanoidDeathPoseInputs {
   PoseFk::HumanoidRigMetrics rig{};
 };
 
-struct HumanoidDeathPoseSample {
+struct HumanoidDeathPoseSample : HumanoidJoints {
   bool active{false};
-  PoseVec3 pelvis{};
-  PoseVec3 neck_base{};
-  PoseVec3 head{};
-  PoseVec3 shoulder_l{};
-  PoseVec3 shoulder_r{};
-  PoseVec3 elbow_l{};
-  PoseVec3 elbow_r{};
-  PoseVec3 hand_l{};
-  PoseVec3 hand_r{};
-  PoseVec3 knee_l{};
-  PoseVec3 knee_r{};
-  PoseVec3 foot_l{};
-  PoseVec3 foot_r{};
-  float foot_pitch_l{0.0F};
-  float foot_pitch_r{0.0F};
 };
 
 [[nodiscard]] auto humanoid_death_collapse_name(HumanoidDeathCollapse collapse) noexcept

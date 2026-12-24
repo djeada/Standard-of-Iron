@@ -123,9 +123,7 @@ void describe_elephant_assets(std::span<RCP::CreatureAsset> assets) {
       static_cast<std::uint8_t>(Render::Elephant::k_elephant_bone_count);
   elephant.bind_palette = &elephant_bind;
   elephant.fill_role_colors = &elephant_fill_roles;
-  elephant.snapshot_mesh_species_id = Render::Creature::Bpat::k_species_elephant;
-  elephant.snapshot_mesh_lod_mask = static_cast<std::uint8_t>(
-      1U << static_cast<std::uint8_t>(Render::Creature::CreatureLOD::Minimal));
+  elephant.far_shows_one_clip = true;
   elephant.visual_definition = &RCP::elephant_creature_visual_definition();
   assets[RCP::k_elephant_asset] = elephant;
 }

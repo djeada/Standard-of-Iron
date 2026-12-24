@@ -18,38 +18,28 @@ struct HumanoidReadyStanceInputs {
   HumanoidReadyWeapon weapon{HumanoidReadyWeapon::None};
 };
 
-struct HumanoidReadyStanceSample {
-  float crouch{0.0F};
-  float torso_forward{0.0F};
-  float torso_side{0.0F};
-  float torso_twist{0.0F};
-  float hip_twist{0.0F};
-  float sway_x{0.0F};
-  float sway_z{0.0F};
-  float weapon_phase{0.0F};
-  float shield_raise{0.0F};
-  PoseVec3 foot_l_delta{};
-  PoseVec3 foot_r_delta{};
-};
-
 struct HumanoidReactionPoseInputs {
   HitReactionKind kind{HitReactionKind::Flinch};
   float phase{0.0F};
   HumanoidReadyWeapon weapon{HumanoidReadyWeapon::None};
 };
 
-struct HumanoidReactionPoseSample {
-  float envelope{0.0F};
+// How a man holds himself while he fights: in his guard between the blows, or under
+// a blow that disturbs it.
+struct HumanoidFightPoseSample {
+  float weapon_phase{0.0F};
+  float shield_raise{0.0F};
+  float flinch{0.0F};
   float crouch{0.0F};
   float torso_forward{0.0F};
   float torso_side{0.0F};
   float torso_twist{0.0F};
   float hip_twist{0.0F};
-  float flinch{0.0F};
-  float shield_raise{0.0F};
   float head_back{0.0F};
-  float weapon_phase{0.0F};
-  PoseVec3 pelvis_delta{};
+  // The hips alone, under a still chest.
+  PoseVec3 hip_sway{};
+  // The whole trunk over the feet.
+  PoseVec3 body_delta{};
   PoseVec3 foot_l_delta{};
   PoseVec3 foot_r_delta{};
   float foot_pitch_l{0.0F};
@@ -59,9 +49,10 @@ struct HumanoidReactionPoseSample {
 };
 
 [[nodiscard]] auto resolve_humanoid_ready_stance(
-    const HumanoidReadyStanceInputs& inputs) noexcept -> HumanoidReadyStanceSample;
+    const HumanoidReadyStanceInputs& inputs) noexcept -> HumanoidFightPoseSample;
 
+// Every blow meets him in his guard and leaves him in it.
 [[nodiscard]] auto resolve_humanoid_reaction_pose(
-    const HumanoidReactionPoseInputs& inputs) noexcept -> HumanoidReactionPoseSample;
+    const HumanoidReactionPoseInputs& inputs) noexcept -> HumanoidFightPoseSample;
 
 } // namespace Animation

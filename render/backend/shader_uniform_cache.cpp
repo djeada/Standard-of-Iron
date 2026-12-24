@@ -27,6 +27,8 @@ auto ShaderUniformCache::initialize() -> bool {
 
   BasicUniforms basic = build_uniform_set(m_basic_shader);
   basic.instanced_variant = m_shader_cache->get(QStringLiteral("basic_instanced"));
+  basic.instanced_blend_variant =
+      m_shader_cache->get(QStringLiteral("basic_per_instance"));
   m_uniform_cache[m_basic_shader] = basic;
 
   if (Shader* troop_shadow = m_shader_cache->get(QStringLiteral("troop_shadow"))) {

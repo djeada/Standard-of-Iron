@@ -8,7 +8,6 @@
 #include "animation/bpat/bpat_format.h"
 #include "animation/bpat/bpat_registry.h"
 #include "game/session/session_context.h"
-#include "render/creature/snapshot_mesh_registry.h"
 
 int main(int argc, char** argv) {
   qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -35,11 +34,9 @@ int main(int argc, char** argv) {
       fs::path("assets") / "creatures",
   };
   auto& reg = Render::Creature::Bpat::BpatRegistry::instance();
-  auto& snapshot_reg = Render::Creature::Snapshot::SnapshotMeshRegistry::instance();
   for (const auto& root : roots) {
     if (fs::exists(root / "humanoid.bpat")) {
       reg.load_all(root.string());
-      snapshot_reg.load_all(root.string());
       break;
     }
   }

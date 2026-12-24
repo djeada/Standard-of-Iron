@@ -4,7 +4,9 @@
 #include <cstddef>
 #include <gtest/gtest.h>
 
+#include "game/audio/cue_ids.h"
 #include "game/core/component.h"
+#include "game/core/event_manager.h"
 #include "game/core/world.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/combat_rules.h"
@@ -510,7 +512,14 @@ TEST_F(RpgBlowRulesTest, ShieldAndKillConfirmContactButADodgeDoesNot) {
   guard->active = false;
   health->dodge_grace_remaining = 0.0F;
   target->get_component<UnitComponent>()->health = 1;
+  int bells = 0;
+  Engine::Core::ScopedEventSubscription<Engine::Core::AudioCueEvent> const listener(
+      [&bells](const Engine::Core::AudioCueEvent& event) {
+        bells += event.cue_id == Game::Audio::Cue::k_build_unit_ready ? 1 : 0;
+      });
   EXPECT_TRUE(strike().killed);
+  EXPECT_EQ(bells, 1) << "a new level is heard once";
+
   EXPECT_EQ(feedback->hit_confirm_sequence, 2U);
   EXPECT_FALSE(feedback->recent_hit_blocked);
   EXPECT_TRUE(feedback->recent_hit_killed);

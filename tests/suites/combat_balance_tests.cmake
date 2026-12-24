@@ -29,6 +29,7 @@ add_executable(
     systems/movement_route_test.cpp
     systems/movement_orders_test.cpp
     systems/formation_combat_geometry_test.cpp
+    systems/foreign_soldier_grid_test.cpp
     systems/formation_march_keepup_test.cpp
     systems/defensive_unit_layout_test.cpp
     systems/structure_combat_test.cpp
@@ -51,6 +52,7 @@ add_executable(
     systems/rpg_engagement_system_test.cpp
     systems/commander_system_test.cpp
     systems/commander_duel_test.cpp
+    systems/blow_step_test.cpp
     systems/commander_combo_test.cpp
     systems/commander_equipment_test.cpp
     systems/commander_progression_test.cpp

@@ -12,7 +12,18 @@
 #include "render/entity/nations/carthage/elephant_renderer.h"
 #include "render/math/creature_math_utils.h"
 
+#ifdef __linux__
+#include <sys/prctl.h>
+#endif
+
 namespace {
+
+// Writing out the memory of the whole test run takes twenty seconds.
+[[maybe_unused]] void leave_no_core_dump() {
+#ifdef __linux__
+  prctl(PR_SET_DUMPABLE, 0);
+#endif
+}
 
 auto find_repo_root() -> std::filesystem::path {
   auto has_repo_markers = [](const std::filesystem::path& path) {
@@ -249,6 +260,7 @@ TEST(SceneWalkEntityHandleTest, AddingAComponentDuringParallelPrepareIsCounted) 
 TEST(SceneWalkEntityHandleTest, AddingAComponentDuringParallelPrepareAsserts) {
   EXPECT_DEATH(
       {
+        leave_no_core_dump();
         Engine::Core::World world;
         auto* entity = world.create_entity();
         const Engine::Core::Registry::StructureFreeze freeze(world.registry());

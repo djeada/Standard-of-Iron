@@ -161,47 +161,6 @@ void HumanoidPoseController::climb_ladder(float cycle_phase) {
   place_hand_at(Side::Right, QVector3D(0.19F, grip_y + k_hand_lift * left_step, 0.44F));
 }
 
-// A bare face has no rungs. He hangs from one hand and one toe while the
-// other pair reaches, his hips swinging over the foot that carries him.
-void HumanoidPoseController::climb_wall(float cycle_phase) {
-  using HP = HumanProportions;
-  float const two_pi = 2.0F * std::numbers::pi_v<float>;
-  float const s = std::sin(cycle_phase * two_pi);
-  // The left hand reaches with the right foot, as a man walks.
-  float const left_reach = std::max(0.0F, s);
-  float const right_reach = std::max(0.0F, -s);
-  float const ground = HP::GROUND_Y + m_pose.foot_y_offset;
-  constexpr float k_face = 0.30F;
-  constexpr float k_step = 0.46F;
-  constexpr float k_reach = 0.40F;
-
-  m_pose.pelvis_pos += QVector3D(0.05F * s, -0.07F + 0.05F * std::abs(s), 0.13F);
-  lean(QVector3D(0.0F, 0.0F, 1.0F), 0.55F);
-
-  m_pose.foot_l = QVector3D(-0.17F - 0.05F * right_reach,
-                            ground + 0.04F + k_step * right_reach,
-                            k_face - 0.06F);
-  m_pose.foot_r = QVector3D(
-      0.17F + 0.05F * left_reach, ground + 0.04F + k_step * left_reach, k_face - 0.06F);
-  m_pose.foot_pitch_l = -0.55F - 0.25F * right_reach;
-  m_pose.foot_pitch_r = -0.55F - 0.25F * left_reach;
-  QVector3D const hip_l =
-      Render::Humanoid::PosePrimitives::hip_position(m_pose.pelvis_pos, Side::Left);
-  QVector3D const hip_r =
-      Render::Humanoid::PosePrimitives::hip_position(m_pose.pelvis_pos, Side::Right);
-  m_pose.knee_l = solve_knee_ik(Side::Left, hip_l, m_pose.foot_l, 1.0F);
-  m_pose.knee_r = solve_knee_ik(Side::Right, hip_r, m_pose.foot_r, 1.0F);
-  // Knees turn out, flat against the stone.
-  m_pose.knee_l += QVector3D(-0.10F * right_reach, 0.0F, -0.04F * right_reach);
-  m_pose.knee_r += QVector3D(0.10F * left_reach, 0.0F, -0.04F * left_reach);
-
-  float const grip_y = HP::SHOULDER_Y + 0.22F;
-  place_hand_at(Side::Left,
-                QVector3D(-0.24F, grip_y + k_reach * left_reach, k_face + 0.04F));
-  place_hand_at(Side::Right,
-                QVector3D(0.24F, grip_y + k_reach * right_reach, k_face + 0.04F));
-}
-
 void HumanoidPoseController::construction_chisel(float work_phase, bool kneeling) {
   using HP = HumanProportions;
 

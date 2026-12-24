@@ -11,8 +11,19 @@ namespace Game::Systems {
 
 namespace {
 
-auto should_record_player_move_intent(MoveOrderKind kind) -> bool {
-  return kind == MoveOrderKind::PlayerMove || kind == MoveOrderKind::FormationMove;
+using Intent = Engine::Core::PlayerOrderIntentKind;
+
+// What a move says about the player's mind, None if it is not his doing.
+auto intent_of(MoveOrderKind kind) -> Intent {
+  switch (kind) {
+  case MoveOrderKind::PlayerMove:
+  case MoveOrderKind::FormationMove:
+    return Intent::ManualMove;
+  case MoveOrderKind::AttackMove:
+    return Intent::AttackMove;
+  default:
+    return Intent::None;
+  }
 }
 
 void prepare_guard(Engine::Core::Entity& entity, MoveOrderKind kind) {
@@ -20,7 +31,7 @@ void prepare_guard(Engine::Core::Entity& entity, MoveOrderKind kind) {
   if (guard == nullptr || !guard->active) {
     return;
   }
-  if (should_record_player_move_intent(kind) && guard->guarded_entity_id == 0 &&
+  if (intent_of(kind) == Intent::ManualMove && guard->guarded_entity_id == 0 &&
       guard->has_guard_target && DefensiveUnitLayoutService::profile_for(entity)) {
     guard->returning_to_guard_position = false;
     return;
@@ -28,16 +39,12 @@ void prepare_guard(Engine::Core::Entity& entity, MoveOrderKind kind) {
   OrderService::set_guard_mode_active(&entity, false);
 }
 
-void set_move_intent(Engine::Core::Entity* entity,
-                     Engine::Core::PlayerOrderIntentKind kind) {
+void set_intent(Engine::Core::Entity* entity, Intent kind) {
   auto* intent =
       Engine::Core::get_or_add_component<Engine::Core::PlayerOrderIntentComponent>(
           entity);
   if (intent != nullptr) {
-    intent->kind = kind;
-    intent->suppress_opportunistic_combat =
-        kind == Engine::Core::PlayerOrderIntentKind::ManualMove;
-    intent->has_resume_goal = false;
+    *intent = {.kind = kind};
   }
 }
 
@@ -112,7 +119,7 @@ void OrderService::clear_builder_gather_order(Engine::Core::Entity* entity) {
 }
 
 auto OrderService::move_ends_builder_job(MoveOrderKind kind) -> bool {
-  return should_record_player_move_intent(kind) || kind == MoveOrderKind::AttackMove;
+  return intent_of(kind) != Intent::None;
 }
 
 void OrderService::clear_builder_task(Engine::Core::World& world,
@@ -182,6 +189,29 @@ void OrderService::clear_player_order_intent(Engine::Core::Entity* entity) {
   entity->remove_component<Engine::Core::PlayerOrderIntentComponent>();
 }
 
+void OrderService::pause_for_fight(Engine::Core::Entity* entity) {
+  auto* order = entity != nullptr
+                    ? entity->get_component<Engine::Core::PlayerOrderIntentComponent>()
+                    : nullptr;
+  if (order != nullptr && order->keeps_to_the_walk()) {
+    order->kind = Intent::None;
+  }
+}
+
+void OrderService::wait_out_fight(Engine::Core::Entity* entity, MoveOrderKind kind) {
+  if (entity != nullptr && intent_of(kind) != Intent::None) {
+    set_intent(entity, intent_of(kind));
+    pause_for_fight(entity);
+  }
+}
+
+void OrderService::finish_walk(Engine::Core::Entity* entity) {
+  if (entity != nullptr &&
+      !entity->has_component<Engine::Core::AttackTargetComponent>()) {
+    clear_player_order_intent(entity);
+  }
+}
+
 void OrderService::exit_hold_mode(Engine::Core::Entity* entity) {
   if (entity == nullptr) {
     return;
@@ -232,8 +262,7 @@ void OrderService::prepare_for_move(Engine::Core::Entity* entity,
   if (entity == nullptr || kind == MoveOrderKind::RecoveryMove) {
     return;
   }
-  bool const manual = should_record_player_move_intent(kind);
-  bool const player_move = manual || kind == MoveOrderKind::AttackMove;
+  bool const player_move = intent_of(kind) != Intent::None;
   if (player_move) {
     clear_civilian_delivery(entity);
     clear_builder_gather_order(entity);
@@ -252,9 +281,9 @@ void OrderService::prepare_for_move(Engine::Core::Entity* entity,
     set_formation_mode_active(entity, false);
   }
   if (player_move) {
-    set_move_intent(entity,
-                    manual ? Engine::Core::PlayerOrderIntentKind::ManualMove
-                           : Engine::Core::PlayerOrderIntentKind::AttackMove);
+    set_intent(entity, intent_of(kind));
+  } else if (kind == MoveOrderKind::AttackChase) {
+    pause_for_fight(entity);
   } else {
     clear_player_order_intent(entity);
   }
@@ -286,6 +315,12 @@ void OrderService::apply_stop(Engine::Core::Entity* entity) {
   clear_patrol(entity);
   exit_hold_mode(entity);
   set_formation_mode_active(entity, false);
+}
+
+auto move_kind_of(const Engine::Core::PlayerOrderIntentComponent& order)
+    -> MoveOrderKind {
+  return order.kind == Intent::AttackMove ? MoveOrderKind::AttackMove
+                                          : MoveOrderKind::PlayerMove;
 }
 
 auto move_order_kind_name(MoveOrderKind kind) -> const char* {

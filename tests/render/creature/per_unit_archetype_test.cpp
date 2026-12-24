@@ -92,7 +92,8 @@ TEST(PerUnitArchetype, RegisterUnitArchetypeReturnsDistinctIdFromBaseline) {
   ASSERT_NE(base, nullptr);
   for (std::size_t i = 0; i < animation_state_count(); ++i) {
     EXPECT_EQ(desc->bpat_clip[i], base->bpat_clip[i]) << "state idx " << i;
-    EXPECT_EQ(desc->snapshot[i], base->snapshot[i]) << "snapshot idx " << i;
+    EXPECT_EQ(desc->bpat_clip_variant_count[i], base->bpat_clip_variant_count[i])
+        << "state idx " << i;
   }
 }
 
@@ -119,7 +120,7 @@ TEST(PerUnitArchetype, RegisterUnitArchetypeForHorseInheritsHorseClipTable) {
   ASSERT_NE(base, nullptr);
   for (std::size_t i = 0; i < animation_state_count(); ++i) {
     EXPECT_EQ(desc->bpat_clip[i], base->bpat_clip[i]);
-    EXPECT_EQ(desc->snapshot[i], base->snapshot[i]);
+    EXPECT_EQ(desc->bpat_clip_variant_count[i], base->bpat_clip_variant_count[i]);
   }
 }
 

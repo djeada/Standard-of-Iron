@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <iterator>
+#include <limits>
 #include <memory>
 #include <vector>
 
@@ -27,6 +29,7 @@
 #include "game/systems/default_content.h"
 #include "game/systems/movement/command_service.h"
 #include "game/systems/nation_registry.h"
+#include "game/systems/navigation/ground_around.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/owner_registry.h"
@@ -96,12 +99,15 @@ protected:
     NavGrid::get_pathfinder()->update_navigation_grid();
   }
 
-  auto spawn(Game::Units::SpawnType type, const QVector3D& at) -> EntityID {
+  auto spawn(Game::Units::SpawnType type,
+             const QVector3D& at,
+             int owner = k_attacker) -> EntityID {
     Game::Units::SpawnParams params;
     params.position = at;
-    params.player_id = k_attacker;
+    params.player_id = owner;
     params.spawn_type = type;
-    params.nation_id = Game::Systems::NationID::Carthage;
+    params.nation_id = owner == k_garrison ? Game::Systems::NationID::RomanRepublic
+                                           : Game::Systems::NationID::Carthage;
     auto unit = m_factory->create(type, m_session->world(), params);
     return unit ? unit->id() : 0;
   }
@@ -154,6 +160,19 @@ protected:
       }
     }
     return best;
+  }
+
+  auto south_gate() -> EntityID {
+    EntityID gate = 0;
+    for (auto [id, unit] :
+         m_session->world().view<const Engine::Core::UnitComponent>()) {
+      if (unit.owner_id == k_garrison &&
+          unit.spawn_type == Game::Units::SpawnType::WallGate &&
+          (gate == 0 || position_of(id).z() > position_of(gate).z())) {
+        gate = id;
+      }
+    }
+    return gate;
   }
 
   void disarm_garrison() {
@@ -253,7 +272,7 @@ TEST_F(FortressSiegeTraversalTest, PlayerMoveOrderTakesTheTowerToTheCurtain) {
   ASSERT_NE(tower, 0U);
   run(0.5);
   auto const plan = CommandService::plan_ground_move(
-      m_session->world(), {tower}, k_before_west_curtain, false);
+      m_session->world(), {tower}, k_before_west_curtain);
   std::vector<QVector3D> targets;
   for (auto const& slot : plan.member_slots) {
     targets.push_back(slot.position);
@@ -273,14 +292,7 @@ TEST_F(FortressSiegeTraversalTest, PlayerMoveOrderTakesTheTowerToTheCurtain) {
 TEST_F(FortressSiegeTraversalTest, RamOrderedOntoTheSouthGateBreaksIt) {
   auto const ram = spawn(Game::Units::SpawnType::Ram, {32.0F, 0.0F, 62.0F});
   ASSERT_NE(ram, 0U);
-  EntityID gate = 0;
-  for (auto [id, unit] : m_session->world().view<const Engine::Core::UnitComponent>()) {
-    if (unit.owner_id == k_garrison &&
-        unit.spawn_type == Game::Units::SpawnType::WallGate &&
-        (gate == 0 || position_of(id).z() > position_of(gate).z())) {
-      gate = id;
-    }
-  }
+  auto const gate = south_gate();
   ASSERT_NE(gate, 0U);
   run(0.5);
 
@@ -296,4 +308,177 @@ TEST_F(FortressSiegeTraversalTest, RamOrderedOntoTheSouthGateBreaksIt) {
   }
   EXPECT_TRUE(broken) << "the ram stopped at (" << position_of(ram).x() << ", "
                       << position_of(ram).z() << ")";
+}
+
+// South of the curtain wall and its gate lies the open country, north of it the town.
+constexpr float k_south_wall = 2.5F;
+const QVector3D k_just_inside(-12.0F, 0.0F, -1.5F);
+
+class CompanyAtTheWallTest : public FortressSiegeTraversalTest {
+protected:
+  auto company_outside(int owner) -> std::vector<EntityID> {
+    std::vector<Game::Units::SpawnType> const kinds{Game::Units::SpawnType::Swordsman,
+                                                    Game::Units::SpawnType::Spearman,
+                                                    Game::Units::SpawnType::Archer};
+    std::vector<EntityID> company;
+    for (int i = 0; i < 15; ++i) {
+      QVector3D const at(-8.0F + 4.0F * static_cast<float>(i % 5),
+                         0.0F,
+                         18.0F + 4.0F * static_cast<float>(i / 5));
+      company.push_back(
+          spawn(kinds[i % 3], NavGrid::snap_to_walkable_ground(at), owner));
+    }
+    run(0.5);
+    return company;
+  }
+
+  void
+  send(const std::vector<EntityID>& company,
+       const QVector3D& spot,
+       int owner,
+       Game::Systems::MoveOrderKind kind = Game::Systems::MoveOrderKind::PlayerMove) {
+    Game::Command::Move order;
+    order.units = company;
+    order.targets = {spot};
+    order.kind = kind;
+    Game::Command::dispatch(m_session->world(), {.owner_id = owner, .payload = order});
+  }
+
+  void form_up(const std::vector<EntityID>& company, float frontage) {
+    Game::Command::DeployFormation order;
+    order.units = company;
+    order.anchor = k_just_inside;
+    order.facing = 180.0F;
+    order.frontage = frontage;
+    Game::Command::dispatch(m_session->world(),
+                            {.owner_id = k_garrison, .payload = order});
+  }
+
+  auto left_outside(const std::vector<EntityID>& company) -> std::ptrdiff_t {
+    return std::ranges::count_if(
+        company, [&](EntityID id) { return position_of(id).z() > k_south_wall; });
+  }
+
+  // How far the closest two of them stand apart.
+  auto closest_pair(const std::vector<EntityID>& company) -> float {
+    float closest = std::numeric_limits<float>::max();
+    for (std::size_t i = 0; i < company.size(); ++i) {
+      for (std::size_t j = i + 1; j < company.size(); ++j) {
+        closest = std::min(
+            closest, (position_of(company[i]) - position_of(company[j])).length());
+      }
+    }
+    return closest;
+  }
+};
+
+TEST_F(CompanyAtTheWallTest, AWalkLeavesNobodyOutside) {
+  auto const company = company_outside(k_garrison);
+  send(company, k_just_inside, k_garrison);
+  run(60.0);
+  EXPECT_EQ(left_outside(company), 0);
+  EXPECT_GT(closest_pair(company), 2.0F);
+}
+
+TEST_F(CompanyAtTheWallTest, AnAttackMoveLeavesNobodyOutsideAndFormsALine) {
+  auto const company = company_outside(k_garrison);
+  send(company, k_just_inside, k_garrison, Game::Systems::MoveOrderKind::AttackMove);
+  run(60.0);
+  EXPECT_EQ(left_outside(company), 0);
+  EXPECT_GT(closest_pair(company), 2.0F);
+  auto const& world = m_session->world();
+  float const front = world.try_get<TransformComponent>(company.front())->rotation.y;
+  for (auto const id : company) {
+    EXPECT_NEAR(std::remainder(
+                    world.try_get<TransformComponent>(id)->rotation.y - front, 360.0F),
+                0.0F,
+                10.0F);
+  }
+}
+
+TEST_F(CompanyAtTheWallTest, AFormationLeavesNobodyOutside) {
+  auto const company = company_outside(k_garrison);
+  form_up(company, 0.0F);
+  run(60.0);
+  EXPECT_EQ(left_outside(company), 0);
+  EXPECT_GT(closest_pair(company), 2.0F);
+}
+
+TEST_F(CompanyAtTheWallTest, AnArmyWiderThanItsWayIsLongStillGetsThere) {
+  auto const company = company_outside(k_garrison);
+  form_up(company, 70.0F);
+  run(60.0);
+  EXPECT_EQ(left_outside(company), 0);
+  EXPECT_GT(closest_pair(company), 2.0F);
+}
+
+TEST_F(CompanyAtTheWallTest, APlaceTakenDuringTheMarchIsLeftToWhoeverStandsThere) {
+  auto const company = company_outside(k_garrison);
+  QVector3D const spot(0.0F, 0.0F, -14.0F);
+  send(company, spot, k_garrison);
+  run(3.0);
+  std::vector<EntityID> everybody = company;
+  for (float const x : {-4.0F, 4.0F}) {
+    everybody.push_back(spawn(Game::Units::SpawnType::Swordsman,
+                              spot + QVector3D(x, 0.0F, 0.0F),
+                              k_garrison));
+  }
+  run(60.0);
+  EXPECT_EQ(left_outside(company), 0);
+  EXPECT_GT(closest_pair(everybody), 2.0F);
+}
+
+TEST_F(CompanyAtTheWallTest, EverybodyComesInOnceTheGateIsBroken) {
+  auto const company = company_outside(k_attacker);
+  send(company, k_just_inside, k_attacker);
+  run(10.0);
+  ASSERT_EQ(left_outside(company), std::ssize(company)) << "the gate is still shut";
+  for (auto const id : company) {
+    EXPECT_TRUE(m_session->world()
+                    .try_get<Engine::Core::MovementComponent>(id)
+                    ->get_order_fell_short());
+  }
+
+  auto const gate = south_gate();
+  ASSERT_NE(gate, 0U);
+  m_session->world().try_get<Engine::Core::UnitComponent>(gate)->health = 0;
+  run(60.0);
+  EXPECT_EQ(left_outside(company), 0);
+}
+
+TEST_F(CompanyAtTheWallTest, AShutGateIsADoorOnlyToItsOwnSide) {
+  run(0.5);
+  auto& grid = *NavGrid::get_pathfinder();
+  auto const outside = grid.world_to_grid(0.5F, 20.0F);
+  auto const inside = grid.world_to_grid(0.5F, -10.0F);
+  auto const end_for = [&](int doors_of) {
+    return grid
+        .find_path(outside,
+                   inside,
+                   Game::Systems::Pathfinding::Passability::Light,
+                   0.0F,
+                   doors_of)
+        .back();
+  };
+  EXPECT_EQ(end_for(k_garrison), inside);
+  EXPECT_NE(end_for(k_attacker), inside);
+  EXPECT_NE(end_for(0), inside) << "a chase does not open a gate";
+}
+
+TEST_F(CompanyAtTheWallTest, TheGroundAroundASpotInsideTheWallIsInsideTheWall) {
+  Game::Systems::GroundAround ground(*NavGrid::get_pathfinder(),
+                                     k_just_inside,
+                                     Game::Systems::Pathfinding::Passability::Light);
+  EXPECT_TRUE(ground.holds(k_just_inside + QVector3D(6.0F, 0.0F, -2.0F)));
+  EXPECT_FALSE(ground.holds(k_just_inside + QVector3D(0.0F, 0.0F, 8.0F)))
+      << "over the wall is near only as the crow flies";
+
+  std::size_t inside = 0;
+  auto place = ground.nth(0);
+  while (place && !ground.is_beyond_a_gateway(*place)) {
+    ASSERT_LT(place->z(), k_south_wall);
+    place = ground.nth(++inside);
+  }
+  EXPECT_TRUE(place) << "the far side of the gate is ground too, if the last";
+  EXPECT_GT(inside, 1000U);
 }

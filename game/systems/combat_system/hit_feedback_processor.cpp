@@ -18,9 +18,8 @@ namespace Game::Systems::Combat {
 
 namespace {
 
-[[nodiscard]] auto locked_commander_holds_ground(
-    const Engine::Core::Entity& unit,
-    const Engine::Core::HitFeedbackComponent& feedback) -> bool {
+[[nodiscard]] auto
+locked_commander_holds_ground(const Engine::Core::Entity& unit) -> bool {
   auto const* commander = unit.get_component<Engine::Core::CommanderComponent>();
   if (commander == nullptr || commander->fpv_controlled ||
       !commander->advanced_combat_enabled) {
@@ -30,16 +29,11 @@ namespace {
   if (attack == nullptr || !attack->in_melee_lock) {
     return false;
   }
-  if (feedback.stagger_tier != Engine::Core::StaggerTier::LightFlinch) {
-    return false;
-  }
   auto const* stagger = unit.get_component<Engine::Core::StaggerComponent>();
-  return stagger == nullptr || stagger->tier == Engine::Core::StaggerTier::LightFlinch;
+  return stagger == nullptr || !stagger->off_balance();
 }
 
-[[nodiscard]] auto
-knockback_moves_body(const Engine::Core::Entity& unit,
-                     const Engine::Core::HitFeedbackComponent& feedback) -> bool {
+[[nodiscard]] auto knockback_moves_body(const Engine::Core::Entity& unit) -> bool {
   const auto* registry = unit.registry();
   if (is_building(&unit) || unit.has_component<Engine::Core::ElephantComponent>() ||
       (registry != nullptr &&
@@ -64,7 +58,7 @@ knockback_moves_body(const Engine::Core::Entity& unit,
   if (FormationCombat::has_formation_slots(unit)) {
     return false;
   }
-  if (locked_commander_holds_ground(unit, feedback)) {
+  if (locked_commander_holds_ground(unit)) {
     return false;
   }
   auto const* movement = unit.get_component<Engine::Core::MovementComponent>();
@@ -107,7 +101,7 @@ void apply_knockback_step(Engine::Core::Entity& unit,
   float const eased = 1.0F - remaining * remaining * remaining;
   float const desired = eased * total;
   auto* transform = unit.get_component<Engine::Core::TransformComponent>();
-  if (transform == nullptr || !knockback_moves_body(unit, feedback)) {
+  if (transform == nullptr || !knockback_moves_body(unit)) {
 
     feedback.knockback_applied = std::max(feedback.knockback_applied, desired);
     return;
@@ -151,11 +145,7 @@ void process_hit_feedback(Engine::Core::World* world, float delta_time) {
     }
 
     feedback.reaction_time += delta_time;
-    float const duration =
-        feedback.reaction_duration > 0.0F
-            ? feedback.reaction_duration
-            : Engine::Core::HitFeedbackComponent::k_reaction_duration;
-    float const progress = feedback.reaction_time / duration;
+    float const progress = feedback.reaction_time / feedback.reaction_duration;
 
     apply_knockback_step(unit, feedback, progress);
 
@@ -195,20 +185,48 @@ reaction_pauses_swing(Engine::Core::HitReactionKind kind) noexcept -> bool {
          kind == Engine::Core::HitReactionKind::Stagger;
 }
 
-void begin_reaction(Engine::Core::HitFeedbackComponent& feedback,
-                    Engine::Core::EntityID attacker_id,
-                    Engine::Core::HitReactionKind kind) {
+// Every reaction starts here. A man knocked off his balance shows it for as long as
+// he is off it.
+void begin_reaction(const Engine::Core::Entity& body,
+                    Engine::Core::HitFeedbackComponent& feedback,
+                    Engine::Core::HitReactionKind kind,
+                    float intensity) {
+  auto const* stagger = body.get_component<Engine::Core::StaggerComponent>();
+  float const off_balance =
+      kind == Engine::Core::HitReactionKind::Stagger && stagger != nullptr
+          ? stagger->remaining
+          : 0.0F;
   feedback.is_reacting = true;
-  feedback.recent_damage_remaining =
-      Engine::Core::HitFeedbackComponent::k_recent_damage_window;
-  feedback.source_attacker_id = attacker_id;
   feedback.reaction_time = 0.0F;
-  feedback.reaction_duration = Engine::Core::hit_reaction_duration(kind);
+  feedback.reaction_duration =
+      std::max(Engine::Core::hit_reaction_duration(kind), off_balance);
   feedback.reaction_kind = kind;
+  feedback.reaction_intensity = intensity;
   feedback.knockback_applied = 0.0F;
   feedback.knockback_x = 0.0F;
   feedback.knockback_z = 0.0F;
-  feedback.reaction_intensity = 0.85F;
+}
+
+// How hard a stagger shakes a body, and how many metres it throws it back.
+struct StaggerForce {
+  float intensity;
+  float thrown{0.0F};
+};
+
+[[nodiscard]] auto stagger_force(Engine::Core::StaggerTier tier) -> StaggerForce {
+  switch (tier) {
+  case Engine::Core::StaggerTier::LightFlinch:
+    return {.intensity = 0.4F};
+  case Engine::Core::StaggerTier::HeavyStagger:
+    return {.intensity = 0.75F};
+  case Engine::Core::StaggerTier::GuardBreak:
+    return {.intensity = 0.85F};
+  case Engine::Core::StaggerTier::Knockback:
+    return {.intensity = 1.0F, .thrown = 0.18F};
+  case Engine::Core::StaggerTier::Knockdown:
+    return {.intensity = 1.0F, .thrown = 0.12F};
+  }
+  return {.intensity = 0.4F};
 }
 
 struct ImpactStrength {
@@ -370,35 +388,23 @@ void add_or_extend_stagger(Engine::Core::Entity* entity,
   }
   stagger->tier = tier;
   announce_new_stagger(entity, existing);
-  // Start one reaction at contact. Extending an existing stagger must
-  // not restart it every frame or every time another commander sees it.
   auto* feedback = get_or_add_component<HitFeedbackComponent>(entity);
-  if (feedback == nullptr ||
-      (feedback->is_reacting && feedback->stagger_tier == tier)) {
+  if (feedback == nullptr) {
     return;
   }
-  feedback->is_reacting = true;
-  feedback->reaction_time = 0.0F;
-  feedback->stagger_tier = tier;
-  switch (tier) {
-  case StaggerTier::LightFlinch:
-    feedback->reaction_intensity = 0.4F;
-    break;
-  case StaggerTier::HeavyStagger:
-    feedback->reaction_intensity = 0.75F;
-    break;
-  case StaggerTier::GuardBreak:
-    feedback->reaction_intensity = 0.85F;
-    break;
-  case StaggerTier::Knockback:
-  case StaggerTier::Knockdown: {
-    float const distance = tier == StaggerTier::Knockback ? 0.18F : 0.12F;
-    feedback->reaction_intensity = 1.0F;
-    feedback->knockback_x = feedback->hit_direction_x * distance;
-    feedback->knockback_z = feedback->hit_direction_z * distance;
-    break;
+  bool const flinches = tier == StaggerTier::LightFlinch;
+  if (flinches && feedback->is_reacting) {
+    return;
   }
-  }
+  // One reaction, at contact. Extending a stagger must not restart it every
+  // frame or every time another commander sees it.
+  auto const force = stagger_force(tier);
+  begin_reaction(*entity,
+                 *feedback,
+                 flinches ? HitReactionKind::Flinch : HitReactionKind::Stagger,
+                 force.intensity);
+  feedback->knockback_x = feedback->hit_direction_x * force.thrown;
+  feedback->knockback_z = feedback->hit_direction_z * force.thrown;
 }
 
 void apply_hit_feedback(Engine::Core::Entity* target,
@@ -417,7 +423,10 @@ void apply_hit_feedback(Engine::Core::Entity* target,
   if (feedback == nullptr) {
     return;
   }
-  begin_reaction(*feedback, attacker_id, manner.reaction);
+  begin_reaction(*target, *feedback, manner.reaction, 0.85F);
+  feedback->source_attacker_id = attacker_id;
+  feedback->recent_damage_remaining =
+      Engine::Core::HitFeedbackComponent::k_recent_damage_window;
 
   auto* attacker =
       world != nullptr && attacker_id != 0 ? world->get_entity(attacker_id) : nullptr;
@@ -438,7 +447,6 @@ void apply_hit_feedback(Engine::Core::Entity* target,
   auto* combat_state = target->get_component<Engine::Core::CombatStateComponent>();
   if (combat_state != nullptr && reaction_pauses_swing(manner.reaction) &&
       !shrugs_off_hit(*target, attacker)) {
-    combat_state->is_hit_paused = true;
     combat_state->hit_pause_remaining =
         Engine::Core::CombatStateComponent::k_combat_animation_hit_pause_duration;
   }

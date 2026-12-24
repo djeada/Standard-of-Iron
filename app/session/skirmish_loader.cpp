@@ -65,7 +65,6 @@
 #include "render/ground/biome_renderer.h"
 #include "render/ground/firecamp_renderer.h"
 #include "render/ground/fog_renderer.h"
-#include "render/ground/ground_renderer.h"
 #include "render/ground/map_boundary_fog_renderer.h"
 #include "render/ground/mist_volume_builder.h"
 #include "render/ground/plant_renderer.h"
@@ -325,18 +324,6 @@ auto SkirmishLoader::start(const QString& map_path,
 
   auto& terrain_service = session.terrain();
 
-  if (m_ground != nullptr) {
-    if (level_result.ok) {
-      m_ground->configure(
-          level_result.tile_size, level_result.grid_width, level_result.grid_height);
-    } else {
-      m_ground->configure_extent(50.0F);
-    }
-    if (terrain_service.is_initialized()) {
-      m_ground->set_biome(terrain_service.biome_settings());
-    }
-  }
-
   if (m_terrain != nullptr) {
     if (terrain_service.is_initialized() &&
         (terrain_service.get_height_map() != nullptr)) {
@@ -368,9 +355,6 @@ auto SkirmishLoader::start(const QString& map_path,
     const auto& lighting = level_result.lighting_state;
     const QVector3D light_dir = lighting.primary_direction;
     m_renderer.set_environment_lighting(lighting);
-    if (m_ground != nullptr) {
-      m_ground->set_light_direction(light_dir);
-    }
     if (m_terrain != nullptr) {
       m_terrain->set_light_direction(light_dir);
     }

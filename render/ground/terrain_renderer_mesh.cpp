@@ -33,18 +33,9 @@
 
 namespace {
 
-constexpr float k_chunk_tint = 1.0F;
-
 using std::uint32_t;
 using namespace Render::GL::Geometry;
 using namespace Render::Ground;
-
-inline auto apply_tint(const QVector3D& color, float tint) -> QVector3D {
-  QVector3D const c = color * tint;
-  return {std::clamp(c.x(), 0.0F, 1.0F),
-          std::clamp(c.y(), 0.0F, 1.0F),
-          std::clamp(c.z(), 0.0F, 1.0F)};
-}
 
 inline auto clamp01(const QVector3D& c) -> QVector3D {
   return {std::clamp(c.x(), 0.0F, 1.0F),
@@ -56,39 +47,19 @@ inline auto clamp01(const QVector3D& c) -> QVector3D {
 
 namespace Render::GL {
 
-auto TerrainRenderer::make_chunk_params(
-    const Game::Map::TerrainSurfaceProfile& surface_profile,
-    const Game::Map::ClimateProfile& climate_profile,
-    Game::Map::TerrainType chunk_type,
-    float tint) const -> TerrainChunkParams {
-  return make_terrain_chunk_params(m_biome_settings,
-                                   surface_profile,
-                                   climate_profile,
-                                   m_tile_size,
-                                   m_noise_seed,
-                                   chunk_type,
-                                   tint);
-}
-
 auto make_terrain_chunk_params(const Game::Map::BiomeSettings& biome_settings,
                                const Game::Map::TerrainSurfaceProfile& surface_profile,
                                const Game::Map::ClimateProfile& climate_profile,
                                float tile_size,
-                               std::uint32_t noise_seed,
-                               Game::Map::TerrainType chunk_type,
-                               float tint) -> TerrainChunkParams {
+                               std::uint32_t noise_seed) -> TerrainChunkParams {
   TerrainChunkParams params;
   params.ground_type = static_cast<int>(biome_settings.ground_type);
-  params.terrain_type = static_cast<int>(chunk_type);
-  auto tint_color = [&](const QVector3D& base) {
-    return clamp01(apply_tint(base, tint));
-  };
-  params.grass_primary = tint_color(surface_profile.grass_primary);
-  params.grass_secondary = tint_color(surface_profile.grass_secondary);
-  params.grass_dry = tint_color(surface_profile.grass_dry);
-  params.soil_color = tint_color(surface_profile.soil_color);
-  params.rock_low = tint_color(surface_profile.rock_low);
-  params.rock_high = tint_color(surface_profile.rock_high);
+  params.grass_primary = clamp01(surface_profile.grass_primary);
+  params.grass_secondary = clamp01(surface_profile.grass_secondary);
+  params.grass_dry = clamp01(surface_profile.grass_dry);
+  params.soil_color = clamp01(surface_profile.soil_color);
+  params.rock_low = clamp01(surface_profile.rock_low);
+  params.rock_high = clamp01(surface_profile.rock_high);
 
   params.tile_size = std::max(0.001F, tile_size);
 
@@ -112,7 +83,7 @@ auto make_terrain_chunk_params(const Game::Map::BiomeSettings& biome_settings,
   params.ambient_boost = surface_profile.terrain_ambient_boost;
   params.rock_detail_strength = surface_profile.terrain_rock_detail_strength;
 
-  params.tint = clamp01(QVector3D(tint, tint, tint));
+  params.tint = QVector3D(1.0F, 1.0F, 1.0F);
   params.light_direction = QVector3D(0.65F, 0.50F, 0.40F);
   params.curvature_response = 0.52F;
   params.ridge_response = 0.46F;
@@ -131,33 +102,20 @@ auto make_terrain_chunk_params(const Game::Map::BiomeSettings& biome_settings,
   return params;
 }
 
-void TerrainRenderer::build_meshes() {
-  m_chunks.clear();
-  m_chunk_visibility_cache.clear();
-
-  const auto surface_profile = Game::Map::make_surface_profile(m_biome_settings);
-  const auto climate_profile = Game::Map::make_climate_profile(m_biome_settings);
-  const Render::Ground::TerrainMeshBuilder builder(
-      {.width = m_width,
-       .height = m_height,
-       .tile_size = m_tile_size,
-       .heights = m_height_data,
-       .terrain_types = m_terrain_types,
-       .hill_entrances = m_hill_entrances});
-  auto geometry = builder.build();
-  m_chunks.reserve(geometry.size());
-  for (auto& part : geometry) {
-    ChunkMesh chunk;
-    chunk.mesh = std::make_unique<Mesh>(part.vertices, part.indices);
-    chunk.type = part.type;
-    chunk.cull_center = (part.bounds_min + part.bounds_max) * 0.5F;
-    chunk.cull_radius =
-        (part.bounds_max - chunk.cull_center).length() + m_tile_size * 0.5F;
-    chunk.params =
-        make_chunk_params(surface_profile, climate_profile, chunk.type, k_chunk_tint);
-    m_chunks.push_back(std::move(chunk));
-  }
-  m_chunk_visibility_cache.assign(m_chunks.size(), {});
+void TerrainRenderer::build_mesh() {
+  m_params =
+      make_terrain_chunk_params(m_biome_settings,
+                                Game::Map::make_surface_profile(m_biome_settings),
+                                Game::Map::make_climate_profile(m_biome_settings),
+                                m_tile_size,
+                                m_noise_seed);
+  m_mesh = Render::Ground::TerrainMeshBuilder({.width = m_width,
+                                               .height = m_height,
+                                               .tile_size = m_tile_size,
+                                               .heights = m_height_data,
+                                               .terrain_types = m_terrain_types,
+                                               .hill_entrances = m_hill_entrances})
+               .build();
 }
 
 } // namespace Render::GL

@@ -2,8 +2,8 @@
 
 #include <QDebug>
 
+#include "render/geom/rigged_corner.h"
 #include "render/geom/rigged_mesh.h"
-#include "render/gl/draw_tally.h"
 #include "render/gl/gl_lifetime.h"
 
 namespace Render::GL {
@@ -41,8 +41,8 @@ auto RiggedMeshGpuTable::entry_for(const RiggedMesh& mesh) -> Entry* {
   entry.ebo = std::make_unique<Buffer>(Buffer::Type::Index);
 
   entry.vao->bind();
-  entry.vbo->set_data(mesh.get_vertices());
-  entry.ebo->set_data(mesh.get_indices());
+  entry.vbo->set_data(packed_corners(mesh.get_vertices()));
+  entry.index_type = entry.ebo->set_indices(mesh.get_indices());
   m_gpu.configure_vertex_attributes();
   entry.vao->unbind();
 
@@ -59,38 +59,13 @@ auto RiggedMeshGpuTable::ensure(const RiggedMesh& mesh) -> bool {
   return entry != nullptr && entry->vbo != nullptr && entry->ebo != nullptr;
 }
 
-void RiggedMeshGpuTable::draw(const RiggedMesh& mesh, std::size_t instances) {
+auto RiggedMeshGpuTable::bind(const RiggedMesh& mesh) -> std::optional<GLenum> {
   Entry* entry = entry_for(mesh);
   if (entry == nullptr || !gl_objects_can_be_released()) {
-    return;
+    return std::nullopt;
   }
   entry->vao->bind();
-  m_gpu.draw_triangles(mesh.index_count(), instances);
-  Render::GL::tally_draw(mesh.index_count(), instances);
-  entry->vao->unbind();
-
-#ifndef NDEBUG
-  if (const auto err = m_gpu.current_gl_error(); err != 0U) {
-    qWarning() << "RiggedMeshGpuTable::draw GL error" << err << "indices"
-               << mesh.index_count();
-  }
-#endif
-}
-
-auto RiggedMeshGpuTable::vertex_buffer(const RiggedMesh& mesh) -> Buffer* {
-  if (m_last != nullptr && m_last_id == mesh.id()) {
-    return m_last->vbo.get();
-  }
-  auto it = m_entries.find(mesh.id());
-  return it != m_entries.end() ? it->second.vbo.get() : nullptr;
-}
-
-auto RiggedMeshGpuTable::index_buffer(const RiggedMesh& mesh) -> Buffer* {
-  if (m_last != nullptr && m_last_id == mesh.id()) {
-    return m_last->ebo.get();
-  }
-  auto it = m_entries.find(mesh.id());
-  return it != m_entries.end() ? it->second.ebo.get() : nullptr;
+  return entry->index_type;
 }
 
 void RiggedMeshGpuTable::collect_retired() {

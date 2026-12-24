@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <gtest/gtest.h>
@@ -8,6 +9,7 @@
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "render/creature/archetype_registry.h"
+#include "render/entity/ambient_people.h"
 #include "render/entity/civilian_actor.h"
 #include "render/entity/home_activity.h"
 #include "render/entity/home_activity_submit.h"
@@ -325,6 +327,30 @@ TEST_F(HomeActivityTest, FogAndQualityGateEverything) {
   EXPECT_EQ(activity.max_plumes, 8);
 
   EXPECT_FALSE(activity.actors_allowed);
+}
+
+// A keeper is no passer-by: without him nobody seems to be there to sell anything.
+TEST_F(HomeActivityTest, AShopkeeperStandsAtHisCounterAtEveryQuality) {
+  const std::array<QVector3D, 1> counter{QVector3D(0.6F, 0.0F, 0.5F)};
+  const std::array<AmbientPerson, 3> people{
+      AmbientPerson{.route = counter},
+      AmbientPerson{.role = AmbientRole::Haggle, .route = counter, .serves = true},
+      AmbientPerson{.route = counter}};
+  const auto seen = [&](Render::GraphicsQuality quality) {
+    Render::GraphicsSettings::instance().set_quality(quality);
+    recorder.clear();
+    // The budget is what the frame before asked for.
+    for (float const time : {1.0F, 1.1F}) {
+      recorder.clear();
+      activity.begin_frame(&world, time);
+      submit_ambient_people(ctx, recorder, false, people);
+    }
+    return recorder.actors.size();
+  };
+  const auto alone = seen(Render::GraphicsQuality::Low);
+  EXPECT_GT(alone, 0U);
+  EXPECT_EQ(seen(Render::GraphicsQuality::Medium), alone);
+  EXPECT_EQ(seen(Render::GraphicsQuality::Ultra), 3U * alone);
 }
 
 TEST_F(HomeActivityTest, DenseStreetsStayInsideThePlumeBudget) {

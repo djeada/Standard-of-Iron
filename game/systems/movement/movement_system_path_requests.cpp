@@ -24,9 +24,8 @@ void PathRequestQueue::process(Engine::Core::World& world, ApplyRoute apply) {
       ++processed;
       continue;
     }
-    auto* transform = entity->get_component<Engine::Core::TransformComponent>();
-    auto* movement = entity->get_component<Engine::Core::MovementComponent>();
-    if (transform != nullptr && movement != nullptr) {
+    auto const* movement = entity->get_component<Engine::Core::MovementComponent>();
+    if (movement != nullptr) {
 
       if (movement->get_order_sequence() != request.order_sequence) {
         ++processed;
@@ -44,7 +43,7 @@ void PathRequestQueue::process(Engine::Core::World& world, ApplyRoute apply) {
         ++processed;
         continue;
       }
-      apply(*transform, *movement, request.target, request.precise_arrival);
+      apply(world, request.entity_id, request.target, request.precise_arrival);
     }
     ++processed;
   }

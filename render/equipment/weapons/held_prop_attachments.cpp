@@ -1,24 +1,26 @@
-#include "render/equipment/weapons/sword_renderer_internal.h"
+#include <QVector3D>
+
+#include <cstddef>
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+#include "render/creature/humanoid/asset/bind_skeleton.h"
+#include "render/creature/humanoid/asset/humanoid_spec.h"
+#include "render/creature/humanoid/runtime/sword_pose_utils.h"
+#include "render/equipment/attachment_builder.h"
+#include "render/equipment/weapons/right_hand_grip.h"
+#include "render/equipment/weapons/sword_renderer.h"
+#include "render/frame/render_archetype.h"
+#include "render/geom/primitives.h"
+#include "render/geom/transforms.h"
 
 namespace Render::GL {
-
-using namespace sword_renderer_detail;
-
 namespace {
 
 auto held_prop_attachment(const RenderArchetype& archetype)
     -> Render::Creature::StaticAttachmentSpec {
-  constexpr auto k_bone = Render::Humanoid::HumanoidBone::HandR;
-  QMatrix4x4 const bind_bone =
-      Render::Humanoid::humanoid_bind_palette()[static_cast<std::size_t>(k_bone)];
-  auto const& bind_grip = Render::Humanoid::humanoid_bind_body_frames().grip_r;
-  return Render::Equipment::build_socket_static_attachment({
-      .archetype = &archetype,
-      .socket_bone_index = static_cast<std::uint16_t>(k_bone),
-      .bind_bone_transform = bind_bone,
-      .bind_socket_transform = hand_basis_transform(QMatrix4x4{}, bind_grip),
-      .mesh_from_socket = sword_local_pose(k_sword_blade_axis_in_grip),
-  });
+  return held_in_right_hand(archetype, sword_local_pose(k_sword_blade_axis_in_grip));
 }
 
 auto scroll_archetype() -> const RenderArchetype& {

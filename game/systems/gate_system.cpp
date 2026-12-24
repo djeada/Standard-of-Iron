@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <vector>
 
+#include "../core/component_combat.h"
 #include "../core/component_commander.h"
 #include "../core/component_gameplay.h"
 #include "../core/entity.h"
@@ -25,7 +27,15 @@ using Engine::Core::UnitComponent;
 
 constexpr float k_occupancy_margin = 0.6F;
 
+// The doors are barred when an enemy comes this close, and stay barred until he is
+// clearly gone. Without the margin and the wait a raider pacing on the line swung them
+// open and shut all day, and the men behind them never got out.
 constexpr float k_barred_radius = 12.0F;
+constexpr float k_unbarred_radius = 15.0F;
+constexpr float k_barred_seconds = 3.0F;
+
+// How long the doors wait for the next man of a column marching out past an enemy.
+constexpr float k_sally_hold_seconds = 1.0F;
 
 struct GateRecord {
   GateComponent* gate{nullptr};
@@ -35,9 +45,12 @@ struct GateRecord {
   float occupancy_half_x{0.0F};
   float occupancy_half_z{0.0F};
   int owner_id{0};
+  float enemy_radius{0.0F};
   bool wants_open{false};
   bool occupied{false};
   bool enemy_at_gate{false};
+  // A company its player has sent through this gate is at the doors.
+  bool ordered_through{false};
 };
 
 auto movement_intends_to_cross(const GateRecord& gate,
@@ -68,6 +81,50 @@ auto movement_intends_to_cross(const GateRecord& gate,
               : transform.position.z + (target_z - transform.position.z) * t;
   float const gate_along = spans_x ? gate.center_x : gate.center_z;
   return std::abs(crossing_along - gate_along) <= GateComponent::k_passage_half_width;
+}
+
+auto route_leads_through(const GateRecord& gate,
+                         const TransformComponent& transform,
+                         const Engine::Core::MovementComponent& movement) -> bool {
+  bool const spans_x = GateComponent::spans_x_axis(gate.rotation_y);
+  float const gate_along = spans_x ? gate.center_x : gate.center_z;
+  float const gate_across = spans_x ? gate.center_z : gate.center_x;
+  float along = spans_x ? transform.position.x : transform.position.z;
+  float across = (spans_x ? transform.position.z : transform.position.x) - gate_across;
+  const auto& path = movement.get_path();
+  for (std::size_t index = movement.get_path_index(); index < path.size(); ++index) {
+    float const next_along = spans_x ? path[index].first : path[index].second;
+    float const next_across =
+        (spans_x ? path[index].second : path[index].first) - gate_across;
+    if (across * next_across < 0.0F) {
+      float const t = across / (across - next_across);
+      if (std::abs(along + (next_along - along) * t - gate_along) <=
+          GateComponent::k_passage_half_width) {
+        return true;
+      }
+    }
+    along = next_along;
+    across = next_across;
+  }
+  return false;
+}
+
+// Men who chase or stand guard on their own account do not open a barred gate. An order
+// from the player does: he can see who is outside.
+auto under_players_order(const Engine::Core::World& world,
+                         const OwnerRegistry& owners,
+                         Engine::Core::EntityID entity_id,
+                         int owner_id) -> bool {
+  if (!owners.is_player(owner_id)) {
+    return false;
+  }
+  if (const auto* attack =
+          world.try_get<Engine::Core::AttackTargetComponent>(entity_id)) {
+    return attack->is_player_command;
+  }
+  const auto* order =
+      world.try_get<Engine::Core::PlayerOrderIntentComponent>(entity_id);
+  return order != nullptr && order->kind != Engine::Core::PlayerOrderIntentKind::None;
 }
 
 auto derive_state(const GateComponent& gate, bool opening) -> GateComponent::State {
@@ -112,13 +169,15 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
     const bool spans_x = GateComponent::spans_x_axis(transform->rotation.y);
     const float along_margin = spans_x ? k_occupancy_margin : 0.0F;
     const float across_margin = spans_x ? 0.0F : k_occupancy_margin;
-    gates.push_back(GateRecord{.gate = gate,
-                               .center_x = transform->position.x,
-                               .center_z = transform->position.z,
-                               .rotation_y = transform->rotation.y,
-                               .occupancy_half_x = passage.half_x + along_margin,
-                               .occupancy_half_z = passage.half_z + across_margin,
-                               .owner_id = unit->owner_id});
+    gates.push_back(GateRecord{
+        .gate = gate,
+        .center_x = transform->position.x,
+        .center_z = transform->position.z,
+        .rotation_y = transform->rotation.y,
+        .occupancy_half_x = passage.half_x + along_margin,
+        .occupancy_half_z = passage.half_z + across_margin,
+        .owner_id = unit->owner_id,
+        .enemy_radius = gate->bar_timer > 0.0F ? k_unbarred_radius : k_barred_radius});
   }
 
   if (gates.empty()) {
@@ -147,7 +206,7 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
     bool const aloft = walker != nullptr && walker->aloft();
 
     for (auto& record : gates) {
-      if (record.wants_open && record.occupied && record.enemy_at_gate) {
+      if (record.ordered_through && record.occupied && record.enemy_at_gate) {
         continue;
       }
 
@@ -174,7 +233,7 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
         if (!record.enemy_at_gate && unit->owner_id > 0 &&
             !Game::Units::is_siege_engine_spawn(unit->spawn_type) &&
             owners.are_enemies(record.owner_id, unit->owner_id) &&
-            (dx * dx) + (dz * dz) <= k_barred_radius * k_barred_radius) {
+            (dx * dx) + (dz * dz) <= record.enemy_radius * record.enemy_radius) {
           record.enemy_at_gate = true;
         }
         continue;
@@ -193,6 +252,12 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
       const float radius = record.gate->trigger_radius;
       if (!loitering && (dx * dx) + (dz * dz) <= radius * radius) {
         record.wants_open = true;
+        if (!record.ordered_through && movement != nullptr &&
+            under_players_order(*world, owners, entity_id, unit->owner_id) &&
+            (movement_intends_to_cross(record, *transform, *movement) ||
+             route_leads_through(record, *transform, *movement))) {
+          record.ordered_through = true;
+        }
       }
 
       if (!record.wants_open && movement != nullptr &&
@@ -219,22 +284,31 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
 
       target_open = record.occupied;
       break;
-    case GateComponent::ManualMode::Automatic:
-      if (record.enemy_at_gate) {
-        record.wants_open = false;
-        gate.hold_timer = 0.0F;
+    case GateComponent::ManualMode::Automatic: {
+      const bool was_barred = gate.bar_timer > 0.0F;
+      gate.bar_timer = record.enemy_at_gate
+                           ? k_barred_seconds
+                           : std::max(0.0F, gate.bar_timer - delta_time);
+      const bool barred = gate.bar_timer > 0.0F;
+      if (barred) {
+        record.wants_open = record.ordered_through;
+        if (!was_barred) {
+          gate.hold_timer = 0.0F;
+        }
       }
-      if (record.wants_open || record.occupied) {
-        gate.hold_timer = gate.hold_open_seconds;
+      if (record.wants_open || (record.occupied && !barred)) {
+        gate.hold_timer = barred ? k_sally_hold_seconds : gate.hold_open_seconds;
       } else {
         gate.hold_timer = std::max(0.0F, gate.hold_timer - delta_time);
       }
       target_open = record.wants_open || record.occupied || gate.hold_timer > 0.0F;
       break;
     }
+    }
 
     if (gate.manual_mode != GateComponent::ManualMode::Automatic) {
       gate.hold_timer = 0.0F;
+      gate.bar_timer = 0.0F;
     }
 
     const float speed = target_open ? gate.open_speed : gate.close_speed;
@@ -267,6 +341,8 @@ auto GateSystem::access() const -> Engine::Core::SystemAccess {
                                      UnitComponent,
                                      CommanderComponent,
                                      MovementComponent,
+                                     PlayerOrderIntentComponent,
+                                     AttackTargetComponent,
                                      WallWalkerComponent,
                                      PendingRemovalComponent>{},
                                Writes<GateComponent>{});

@@ -10,14 +10,20 @@ Item {
 
     // The overlay that hosts the panel: its scaling, colours and key names.
     property var host: null
-    property var equipment: ({})
+    property var status: ({})
     property bool open: false
+    // What the pages show. A closed bag's status no longer says what is in it, so
+    // the last of it stays until the panel has faded.
+    property var equipment: ({})
     property int tab: 0
     readonly property var progress: equipment && equipment.progress ? equipment.progress : ({})
     readonly property var market: equipment && equipment.market ? equipment.market : ({})
     readonly property int tabCount: progress.level > 0 ? 3 : 1
     property string selectedKey: ""
-    property var pendingOrder: null
+    // The simulation may decline an order, so nothing is said on the click.
+    // Every new status is asked instead: it has the words once it shows the
+    // order done, and nothing until then.
+    property var answer: null
     property string feedback: ""
     property color feedbackColor: Design.Theme.parchment
 
@@ -37,6 +43,8 @@ Item {
     readonly property int capacity: equipment && equipment.capacity !== undefined ? Number(equipment.capacity) : 0
     readonly property int count: equipment && equipment.count !== undefined ? Number(equipment.count) : 0
     readonly property bool full: equipment && equipment.full === true
+    // Everything he carries, what he holds first.
+    readonly property var carried: hands.filter(hand => hand.filled).map(hand => hand.item).concat(bag)
     readonly property var selectedItem: find_item(selectedKey)
     readonly property int packIndex: bag.findIndex(item => item.key === selectedKey)
     readonly property bool narrow: width < s(940)
@@ -74,34 +82,15 @@ Item {
     }
 
     function find_item(key) {
-        if (!key || key.length === 0)
-            return null;
-        for (var i = 0; i < hands.length; ++i) {
-            if (hands[i].filled && hands[i].item.key === key)
-                return hands[i].item;
-        }
-        for (var j = 0; j < bag.length; ++j) {
-            if (bag[j].key === key)
-                return bag[j];
-        }
-        return null;
+        return carried.find(item => item.key === key) || null;
     }
 
-    function first_selection() {
-        var newest = null;
-        for (var j = 0; j < bag.length; ++j) {
-            if (bag[j].is_new && (!newest || bag[j].serial > newest.serial))
-                newest = bag[j];
-        }
-        if (newest)
-            return newest.key;
-        if (find_item(selectedKey))
-            return selectedKey;
-        for (var i = 0; i < hands.length; ++i) {
-            if (hands[i].filled)
-                return hands[i].item.key;
-        }
-        return bag.length > 0 ? bag[0].key : "";
+    // The newest find, else the weapon looked at last, else the one in hand.
+    function pick_first() {
+        var finds = bag.filter(item => item.is_new).sort((a, b) => b.serial - a.serial);
+        var first = finds[0] || selectedItem || carried[0];
+        if (first)
+            selectedKey = first.key;
     }
 
     function select(key) {
@@ -119,77 +108,61 @@ Item {
     onPackIndexChanged: Qt.callLater(reveal_selection)
     onSelectedKeyChanged: detailScroll.contentY = 0
 
-    // The simulation can decline an order. Only acknowledge the change
-    // when the next inventory actually contains the requested result.
-    function expect_order(action, key) {
+    // `words` is handed every new status and returns what to say about it.
+    function expect(words) {
+        Design.UiSound.activate();
         feedback = "";
-        pendingOrder = {
-            "action": action,
-            "key": key
-        };
+        answer = words;
         feedbackTimer.restart();
     }
 
-    function confirm_order(previousBag) {
-        if (!open || !pendingOrder || !hands.length)
-            return;
-        var key = pendingOrder.key;
-        var now = find_item(key);
-        if (pendingOrder.action === "buy") {
-            var received = bag.find(item => item.id === key);
-            if (!received)
-                return;
-            selectedKey = received.key;
-            show_feedback(qsTr("Added to pack · %1").arg(received.name), Design.Theme.success);
-        } else if (pendingOrder.action === "equip" && now && now.equipped) {
-            show_feedback(qsTr("Now in hand: %1").arg(now.name), Design.Theme.success);
-        } else if (pendingOrder.action === "drop" && !now) {
-            var index = previousBag.findIndex(item => item.key === key);
-            if (index < 0)
-                return;
-            if (selectedKey === key && bag.length)
-                selectedKey = bag[Math.min(index, bag.length - 1)].key;
-            show_feedback(qsTr("Left on the ground: %1").arg(previousBag[index].name), Design.Theme.textSecondary);
-        } else {
-            return;
-        }
-        pendingOrder = null;
+    function refuse(reason) {
+        Design.UiSound.warning();
+        show_feedback(reason, Design.Theme.warning);
     }
 
     function try_equip(item) {
         if (!item)
             return;
         if (item.equipped === true) {
-            panel.show_feedback(qsTr("Already in hand."), Design.Theme.textSecondary);
+            show_feedback(qsTr("Already in hand."), Design.Theme.textSecondary);
             return;
         }
-        if (item.can_wield !== true) {
-            Design.UiSound.warning();
-            panel.show_feedback(String(item.refusal), Design.Theme.warning);
-            return;
-        }
-        Design.UiSound.activate();
-        panel.expect_order("equip", item.key);
-        panel.equipRequested(item.key);
+        expect(() => {
+                var now = find_item(item.key);
+                return now && now.equipped ? qsTr("Now in hand: %1").arg(now.name) : "";
+            });
+        equipRequested(item.key);
     }
 
     function try_drop(item) {
         if (!item || item.equipped === true)
             return;
-        Design.UiSound.activate();
-        panel.expect_order("drop", item.key);
-        panel.dropRequested(item.key);
+        var place = bag.findIndex(held => held.key === item.key);
+        expect(() => {
+                if (find_item(item.key))
+                    return "";
+                if (selectedKey === item.key && bag.length)
+                    selectedKey = bag[Math.min(place, bag.length - 1)].key;
+                return qsTr("Left on the ground: %1").arg(item.name);
+            });
+        dropRequested(item.key);
+    }
+
+    function show_tab(index) {
+        if (tab === index)
+            return;
+        tab = index;
+        Design.UiSound.tabSwitch();
     }
 
     function switch_tab(step) {
-        tab = (tab + tabCount + step) % tabCount;
+        show_tab((tab + tabCount + step) % tabCount);
     }
 
     onTabChanged: {
         feedback = "";
         Qt.callLater(reveal_selection);
-        if (open)
-            Design.UiSound.tabSwitch();
     }
 
     // Keyboard: the arrows (or the movement keys) walk the selection over
@@ -197,18 +170,16 @@ Item {
     function navigate(dx, dy) {
         if (tab !== 0)
             return choices.navigate(dx, dy);
-        var filledHands = [];
-        for (var i = 0; i < hands.length; ++i) {
-            if (hands[i].filled)
-                filledHands.push(hands[i].item.key);
+        if (!selectedItem) {
+            pick_first();
+            return selectedItem !== null;
         }
+        var filledHands = hands.filter(hand => hand.filled).map(hand => hand.item.key);
         var columns = packGrid.columns;
         var handIndex = filledHands.indexOf(selectedKey);
         var bagIndex = packIndex;
         var next = "";
-        if (handIndex < 0 && bagIndex < 0) {
-            next = first_selection();
-        } else if (handIndex >= 0) {
+        if (handIndex >= 0) {
             if (dy !== 0 && handIndex + dy >= 0 && handIndex + dy < filledHands.length)
                 next = filledHands[handIndex + dy];
             else if (dx > 0 && bag.length > 0)
@@ -250,21 +221,37 @@ Item {
         feedbackTimer.restart();
     }
 
-    onOpenChanged: {
-        if (open) {
-            // The prompt at a stall offers its merchant, so that is what opens.
-            tab = market.in_reach === true ? tabCount - 1 : 0;
-            if (hands.length || bag.length)
-                selectedKey = first_selection();
-            Qt.callLater(reveal_selection);
-        } else {
-            pendingOrder = null;
-            feedback = "";
-        }
+    // The page the HUD's own hint promises: the merchant he stands before, a
+    // weapon he has just taken, a point to spend.
+    function promised_tab() {
+        if (market.in_reach === true)
+            return 2;
+        return equipment.unseen > 0 || !(progress.points > 0) ? 0 : 1;
     }
+
+    function follow_status() {
+        var opened = status && status.equipment_bag_open === true;
+        if (opened || !visible)
+            equipment = status && status.equipment ? status.equipment : ({});
+        open = opened;
+    }
+
+    onStatusChanged: follow_status()
+    onVisibleChanged: follow_status()
+
+    onOpenChanged: {
+        answer = null;
+        feedback = "";
+        if (!open)
+            return;
+        Design.UiSound.panelOpen();
+        tab = Math.min(tabCount - 1, promised_tab());
+        // What he carries comes with the same status; wait for it to arrive.
+        Qt.callLater(pick_first);
+        Qt.callLater(reveal_selection);
+    }
+
     function refresh_models() {
-        var previousBag = panel.bag;
-        var empty = !panel.hands.length && !panel.bag.length;
         var nextHands = equipment && equipment.slots ? equipment.slots : [];
         var nextBag = equipment && equipment.bag ? equipment.bag : [];
         var handsKey = JSON.stringify(nextHands);
@@ -277,11 +264,15 @@ Item {
             panel.bagSignature = bagKey;
             panel.bag = nextBag;
         }
-        if (open && (hands.length || bag.length)) {
-            confirm_order(previousBag);
-            if (empty || !find_item(selectedKey))
-                selectedKey = first_selection();
+        if (!open || !carried.length)
+            return;
+        var words = answer ? answer(equipment) : "";
+        if (words) {
+            answer = null;
+            show_feedback(words, Design.Theme.success);
         }
+        if (!selectedItem)
+            pick_first();
     }
 
     onEquipmentChanged: refresh_models()
@@ -309,7 +300,7 @@ Item {
         interval: 2600
         onTriggered: {
             panel.feedback = "";
-            panel.pendingOrder = null;
+            panel.answer = null;
         }
     }
 
@@ -411,7 +402,7 @@ Item {
                     lit: panel.tab === index
                     uiSound: "none"
                     text: index === 0 ? qsTr("Equipment") : index === 2 ? qsTr("Merchant") : panel.progress.points > 0 ? qsTr("Skills +%1").arg(panel.progress.points) : qsTr("Skills")
-                    onClicked: panel.tab = index
+                    onClicked: panel.show_tab(index)
                 }
             }
         }
@@ -677,7 +668,6 @@ Item {
                         width: s(92)
                         height: s(92)
                         icon: details.item !== null ? details.item.icon : ({})
-                        dimmed: details.item !== null && details.item.can_wield !== true
                     }
                 }
 
@@ -836,18 +826,6 @@ Item {
                     font.pixelSize: panel.fs(Design.Typography.caption)
                     font.italic: true
                 }
-
-                Text {
-                    objectName: "rpgEquipmentRefusal"
-                    visible: details.item !== null && details.item.can_wield !== true
-                    width: parent.width
-                    wrapMode: Text.WordWrap
-                    text: details.item !== null ? details.item.refusal : ""
-                    color: Design.Theme.warning
-                    font.family: Design.Typography.family
-                    font.pixelSize: panel.fs(Design.Typography.caption)
-                    font.weight: Design.Typography.bold
-                }
             }
         }
 
@@ -894,7 +872,7 @@ Item {
             Item {
                 id: equipButton
                 objectName: "rpgEquipmentEquip"
-                readonly property bool blocked: details.item === null || details.item.equipped === true || details.item.can_wield !== true
+                readonly property bool blocked: details.item === null || details.item.equipped === true
                 width: details.item !== null && details.item.equipped !== true ? (actions.width - s(10)) * 0.62 : actions.width
                 height: parent.height
 
@@ -1035,7 +1013,6 @@ Item {
                         width: Math.min(parent.width - s(16), s(86))
                         height: width
                         icon: card.parent.item !== null ? card.parent.item.icon : ({})
-                        dimmed: card.parent.item !== null && card.parent.item.can_wield !== true
                     }
 
                     Text {
@@ -1049,7 +1026,7 @@ Item {
                         maximumLineCount: 2
                         elide: Text.ElideRight
                         text: card.parent.item !== null ? card.parent.item.name : ""
-                        color: card.parent.item !== null && card.parent.item.can_wield === true ? panel.bone : alpha(panel.bone, 0.55)
+                        color: panel.bone
                         font.family: Design.Typography.family
                         font.pixelSize: panel.fs(Design.Typography.eyebrow)
                         font.weight: Design.Typography.bold
@@ -1079,17 +1056,6 @@ Item {
                         color: visible ? Qt.color(card.parent.item.magic_color) : "transparent"
                         border.width: 1
                         border.color: panel.plate
-                    }
-
-                    Text {
-                        visible: card.parent.item !== null && card.parent.item.can_wield !== true
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.margins: s(6)
-                        anchors.topMargin: s(24)
-                        text: "⊘"
-                        color: Design.Theme.warning
-                        font.pixelSize: panel.fs(Design.Typography.label)
                     }
 
                     MouseArea {
@@ -1215,7 +1181,7 @@ Item {
             wrapMode: Text.WordWrap
             maximumLineCount: 2
             elide: Text.ElideRight
-            text: panel.tab === 0 ? qsTr("Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground").arg(panel.key_for("commander.take_weapon")) : panel.tab === 1 ? qsTr("Arrows select · Enter spends one skill point") : qsTr("Arrows select · Enter buys a weapon for your pack")
+            text: panel.tab === 0 ? qsTr("Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground").arg(panel.key_for("commander.take_weapon")) : panel.tab === 1 ? qsTr("Arrows select · Enter spends one skill point") : qsTr("Arrows select · Enter buys, then puts a weapon in hand")
             color: alpha(panel.bone, 0.5)
             font.family: Design.Typography.family
             font.pixelSize: panel.fs(Design.Typography.caption)

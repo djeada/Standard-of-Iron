@@ -203,7 +203,7 @@ TEST(StaticBuildingBatchOcclusion, HiddenHousesAreSortedPastWhatIsSeen) {
   ASSERT_TRUE(batch.place(placed_at(house, 20.0F, 30.0F)));
   const OcclusionEye eye = walker_eye();
 
-  batch.finish_frame(&eye);
+  batch.finish_frame({}, &eye);
 
   ASSERT_EQ(batch.draws().size(), 1U);
   const StaticBatchDraw& draw = batch.draws().front();
@@ -236,7 +236,7 @@ TEST(StaticBuildingBatchOcclusion, AGhostedOrBrokenHouseHidesNothing) {
   ghosted.begin_frame();
   ASSERT_TRUE(ghosted.place(placed_at(house, 0.0F, 30.0F)));
   ASSERT_TRUE(ghosted.place(placed_at(house, 0.0F, 10.0F), 0.5F));
-  ghosted.finish_frame(&eye);
+  ghosted.finish_frame({}, &eye);
   EXPECT_EQ(ghosted.hidden_count(), 0U);
 
   StaticBuildingBatch broken;
@@ -245,7 +245,7 @@ TEST(StaticBuildingBatchOcclusion, AGhostedOrBrokenHouseHidesNothing) {
   RenderInstance damaged = placed_at(house, 0.0F, 10.0F);
   damaged.damage_material_id = 10;
   ASSERT_TRUE(broken.place(damaged));
-  broken.finish_frame(&eye);
+  broken.finish_frame({}, &eye);
   EXPECT_EQ(broken.hidden_count(), 0U);
 }
 
@@ -256,7 +256,7 @@ TEST(StaticBuildingBatchOcclusion, AShadowThatReachesPastTheWallIsStillCast) {
   ASSERT_TRUE(batch.place(placed_at(house, 0.0F, 30.0F)));
   ASSERT_TRUE(batch.place(placed_at(house, 0.0F, 10.0F)));
   const OcclusionEye eye = walker_eye();
-  batch.finish_frame(&eye);
+  batch.finish_frame({}, &eye);
   ASSERT_EQ(batch.hidden_count(), 1U);
   const std::size_t hidden = 1U;
 

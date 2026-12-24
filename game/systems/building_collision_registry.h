@@ -59,6 +59,14 @@ struct BuildingRoofCrown {
   bool ridge_along_z{false};
 };
 
+// A rectangle of ground in the building's own frame.
+struct BuildingPlan {
+  float x{0.0F};
+  float z{0.0F};
+  float half_x{0.0F};
+  float half_z{0.0F};
+};
+
 // Height above the foundation and pitch in the building's own frame.
 // A zero eave leaves the body solid at every height.
 struct BuildingRoof {
@@ -77,6 +85,9 @@ struct BuildingRoof {
   float rim{0.0F};
   float parapet{0.0F};
   std::array<BuildingRoofCrown, 4> crowns{};
+  // Walls that stand back from the edge of the lot. Empty when they fill it.
+  BuildingPlan walls{};
+
   // A walk under the front of the roof, open between its columns: how far
   // back it reaches from the front of the body, and the floor a man has there.
   float arcade{0.0F};
@@ -195,6 +206,22 @@ body_box_of(const BuildingFootprint& building) noexcept -> BuildingBodyBox {
           .half_z = building.body_half_z,
           .cosine = building.body_cosine,
           .sine = building.body_sine};
+}
+
+// Where the walls stand. A house keeps a strip of its lot for the plinth, the steps
+// and the jars before them.
+[[nodiscard]] inline auto
+walls_of(const BuildingFootprint& building) noexcept -> BuildingBodyBox {
+  auto box = body_box_of(building);
+  auto const& walls = building.roof.walls;
+  if (walls.half_x > 0.0F) {
+    auto const middle = box.out_of_body(walls.x, walls.z);
+    box.center_x = building.center_x + middle.x;
+    box.center_z = building.center_z + middle.z;
+    box.half_x = walls.half_x;
+    box.half_z = walls.half_z;
+  }
+  return box;
 }
 
 struct GateTowerBody {

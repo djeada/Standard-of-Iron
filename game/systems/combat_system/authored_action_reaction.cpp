@@ -21,9 +21,9 @@ void apply_hit_stop(
     const Game::Systems::CombatActions::CombatActionDefinition& definition) {
   if (auto* target_combat =
           target.get_component<Engine::Core::CombatStateComponent>()) {
-    target_combat->is_hit_paused = true;
-    target_combat->hit_pause_remaining = std::max(
-        target_combat->hit_pause_remaining, authored_hit_stop_seconds(definition));
+    target_combat->hit_pause_remaining =
+        std::max(target_combat->hit_pause_remaining,
+                 Game::Systems::CombatActions::hit_stop_seconds(definition));
   }
 }
 
@@ -42,9 +42,6 @@ void stagger_target(
                      {.contact_point = contact_point,
                       .weapon_speed = std::max(0.0F, contact_speed),
                       .reaction = Engine::Core::HitReactionKind::Stagger});
-  if (auto* feedback = target.get_component<Engine::Core::HitFeedbackComponent>()) {
-    feedback->stagger_tier = definition.reaction.stagger_tier;
-  }
 }
 
 void launch_target(
@@ -89,26 +86,6 @@ void launch_target(
 }
 
 } // namespace
-
-[[nodiscard]] auto authored_hit_stop_seconds(
-    const Game::Systems::CombatActions::CombatActionDefinition& definition) -> float {
-  using Game::Systems::CombatActions::CommanderActionRole;
-  switch (definition.role) {
-  case CommanderActionRole::Dive:
-    return 0.11F;
-  case CommanderActionRole::Finisher:
-  case CommanderActionRole::Special:
-    return 0.085F;
-  case CommanderActionRole::Launcher:
-    return 0.07F;
-  case CommanderActionRole::GapCloser:
-  case CommanderActionRole::Aerial:
-    return 0.055F;
-  case CommanderActionRole::Routine:
-    return 0.032F;
-  }
-  return 0.032F;
-}
 
 void apply_authored_action_reaction(
     Engine::Core::World& world,

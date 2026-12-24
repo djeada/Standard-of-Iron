@@ -404,15 +404,16 @@ TEST_F(InputCommandHandlerTest, DirectMovesCentreTheGroupRegardlessOfSelectionOr
   ASSERT_NE(c, nullptr);
   const QVector3D click(1.2F, 0, 0.6F);
   const std::vector ids{a->get_id(), b->get_id(), c->get_id()};
-  const auto plan = Movement::plan_direct_move(world, ids, click);
+  const auto plan =
+      Movement::plan_ground_move(world, ids, click, Movement::Standing::AnyOrder);
   ASSERT_TRUE(plan.fully_placeable_for(ids));
   const auto targets = plan.target_positions();
   EXPECT_NEAR(((targets[0] + targets[1] + targets[2]) / 3 - click).length(), 0, 0.001F);
   EXPECT_GE((targets[0] - targets[1]).length() + 0.001F,
             Movement::get_unit_radius(world, ids[0]) +
                 Movement::get_unit_radius(world, ids[1]));
-  const auto reversed =
-      Movement::plan_direct_move(world, {ids[2], ids[1], ids[0]}, click);
+  const auto reversed = Movement::plan_ground_move(
+      world, {ids[2], ids[1], ids[0]}, click, Movement::Standing::AnyOrder);
   EXPECT_EQ(reversed.target_positions(),
             (std::vector{targets[2], targets[1], targets[0]}));
 }
@@ -1077,10 +1078,10 @@ TEST_F(InputCommandHandlerTest, AttackModeClickOnGroundIssuesAttackMove) {
     auto* intent = attacker->get_component<Engine::Core::PlayerOrderIntentComponent>();
     ASSERT_NE(intent, nullptr);
     EXPECT_EQ(intent->kind, Engine::Core::PlayerOrderIntentKind::AttackMove);
-    EXPECT_FALSE(intent->suppress_opportunistic_combat);
+    EXPECT_FALSE(intent->keeps_to_the_walk());
     EXPECT_EQ(attacker->get_component<Engine::Core::AttackTargetComponent>(), nullptr);
-    EXPECT_TRUE(
-        attacker->get_component<Engine::Core::TransformComponent>()->has_desired_yaw);
+    ASSERT_TRUE(intent->destination.has_value());
+    EXPECT_TRUE(intent->destination->shared) << "they find their places on arrival";
   }
 }
 

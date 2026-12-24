@@ -1562,8 +1562,9 @@ TEST(RenderArchetypeBuildings, RomanWallCornerMeetsStraightNeighboursAtCellSeams
   const auto north = wall_mesh_bounds(record_wall_meshes(
       registry, "troops/roman/wall_segment_straight", 252, north_model));
 
-  EXPECT_NEAR(corner.max.x(), east.min.x(), k_wall_seam_epsilon);
-  EXPECT_NEAR(corner.min.z(), north.max.z(), k_wall_seam_epsilon);
+  // Each reaches a little into the other, so that no light falls through the seam.
+  EXPECT_GE(corner.max.x(), east.min.x());
+  EXPECT_LE(corner.min.z(), north.max.z());
   EXPECT_NEAR(east.min.x(), 1.0F, k_wall_seam_epsilon);
   EXPECT_NEAR(north.max.z(), -1.0F, k_wall_seam_epsilon);
 }

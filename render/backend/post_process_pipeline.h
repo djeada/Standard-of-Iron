@@ -10,6 +10,7 @@
 #include "render/backend/pipeline_interface.h"
 #include "render/frame/mist_volume.h"
 #include "render/gl/gl_handle.h"
+#include "render/gl/render_state.h"
 #include "render/gl/shader.h"
 #include "render/gl/shader_cache.h"
 
@@ -26,7 +27,8 @@ public:
   [[nodiscard]] auto is_initialized() const -> bool override { return m_initialized; }
 
   [[nodiscard]] auto begin_scene(int width, int height) -> bool;
-  void draw_sky(const QMatrix4x4& view_projection, const QVector3D& camera_position);
+  // Only where nothing nearer has been drawn yet.
+  void draw_sky(const QMatrix4x4& view_projection);
   void set_depth_range(float near_plane, float far_plane) noexcept;
   void set_portrait_lens(float focus, float aperture) noexcept {
     m_portrait_lens = QVector2D(focus, aperture);
@@ -120,8 +122,8 @@ private:
   bool m_mist_dirty{false};
   VertexArrayHandle m_empty_vao;
 
-  int m_output_fbo{0};
-  std::array<int, 4> m_output_viewport{{0, 0, 0, 0}};
+  BorrowedGlName m_output_fbo{0};
+  GL::RenderState::Viewport m_output_viewport;
   bool m_capturing{false};
   bool m_scene_is_float{false};
   bool m_initialized{false};

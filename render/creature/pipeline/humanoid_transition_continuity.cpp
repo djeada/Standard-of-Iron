@@ -318,7 +318,10 @@ auto apply_humanoid_transition_continuity(HumanoidAnimationSelection& selection,
 
   HumanoidTransitionLink link =
       continuous_history ? memory.link : HumanoidTransitionLink{};
+  auto const from_move = Animation::humanoid_traversal_move(memory.shown[0].clip_id);
+  auto const to_move = Animation::humanoid_traversal_move(*selection.clip_id);
   if (continuous_history && memory.shown[0].clip_id != Animation::k_unmapped_clip &&
+      !Animation::traversal_flows_on(from_move, to_move) &&
       Animation::clip_mix_discontinuity(memory.requested, requested) >
           Animation::humanoid_transition_snap_threshold(delta)) {
     link.outgoing = memory.shown;
@@ -336,6 +339,8 @@ auto apply_humanoid_transition_continuity(HumanoidAnimationSelection& selection,
         .to_hit_reaction = frame.hit_reaction,
         .to_dying = frame.dying,
         .to_working = frame.working,
+        .from_move = from_move,
+        .to_move = to_move,
     });
     result.started = true;
   }

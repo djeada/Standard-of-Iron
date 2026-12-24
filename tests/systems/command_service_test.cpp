@@ -1101,10 +1101,15 @@ TEST_F(CommandServiceTest, GroupSlotAssignmentIsStableAcrossSelectionOrder) {
   ASSERT_NE(right, nullptr);
 
   QVector3D const target(10.0F, 0.0F, 0.0F);
-  auto const forward = Game::Systems::CommandService::resolve_group_slots(
-      world, {left->get_id(), center->get_id(), right->get_id()}, target);
-  auto const reversed = Game::Systems::CommandService::resolve_group_slots(
-      world, {right->get_id(), center->get_id(), left->get_id()}, target);
+  auto const slots_at = [&](const std::vector<Engine::Core::EntityID>& units,
+                            const QVector3D& spot) {
+    return Game::Systems::CommandService::plan_ground_move(world, units, spot)
+        .member_slots;
+  };
+  auto const forward =
+      slots_at({left->get_id(), center->get_id(), right->get_id()}, target);
+  auto const reversed =
+      slots_at({right->get_id(), center->get_id(), left->get_id()}, target);
   ASSERT_EQ(forward.size(), 3U);
   ASSERT_EQ(reversed.size(), 3U);
 
@@ -1134,10 +1139,8 @@ TEST_F(CommandServiceTest, GroupSlotAssignmentIsStableAcrossSelectionOrder) {
   EXPECT_LT(position_for(forward, center->get_id()).z(),
             position_for(forward, right->get_id()).z());
 
-  auto const edited = Game::Systems::CommandService::resolve_group_slots(
-      world,
-      {left->get_id(), center->get_id(), right->get_id()},
-      target + QVector3D(0.2F, 0.0F, 0.1F));
+  auto const edited = slots_at({left->get_id(), center->get_id(), right->get_id()},
+                               target + QVector3D(0.2F, 0.0F, 0.1F));
   ASSERT_EQ(edited.size(), forward.size());
   for (std::size_t index = 0; index < forward.size(); ++index) {
     EXPECT_EQ(edited[index].stable_slot_id, forward[index].stable_slot_id);
@@ -1264,7 +1267,10 @@ TEST_F(CommandServiceTest, FormationMovePreservesCurrentRelativeShape) {
   std::vector<Engine::Core::EntityID> const units = {
       first->get_id(), second->get_id(), third->get_id()};
   auto const plan = Game::Systems::CommandService::plan_ground_move(
-      world, units, QVector3D(8.0F, 0.0F, 4.0F), true);
+      world,
+      units,
+      QVector3D(8.0F, 0.0F, 4.0F),
+      Game::Systems::CommandService::Standing::AsTheyStand);
 
   ASSERT_EQ(plan.member_slots.size(), 3U);
   EXPECT_TRUE(plan.preserve_formation_mode);

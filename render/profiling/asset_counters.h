@@ -11,15 +11,10 @@ namespace Render::Profiling {
 
 enum class AssetCounter : std::uint8_t {
   RiggedMeshBake = 0,
-  SnapshotMeshBake,
   RiggedMeshConstructed,
   RiggedMeshVertexBytes,
   RiggedCacheHit,
   RiggedCacheMiss,
-  SnapshotCacheHit,
-  SnapshotCacheMiss,
-  SnapshotLoad,
-  SnapshotEviction,
   SkinAtlasBuild,
   SkinUboUpload,
   SkinUboBytes,
@@ -31,9 +26,11 @@ enum class AssetCounter : std::uint8_t {
   GlProgramCreated,
   ShaderCompiled,
   ProgramLinked,
+  ColdDraw,
   GlUploadBytes,
   GlBufferStorageBytes,
   GlBufferTransferBytes,
+  GlBufferTransfers,
   GlTextureStorageBytes,
   GlTextureTransferBytes,
   GlMappedBufferBytes,
@@ -79,6 +76,17 @@ public:
     return m_barrier_marked.load(std::memory_order_acquire);
   }
 
+  // The barrier falls when everything is baked, a few frames before the loading
+  // screen lifts. Those last frames are where one of everything is drawn.
+  void set_loading_screen_up(bool up) noexcept {
+    m_loading_screen_up.store(up, std::memory_order_release);
+  }
+
+  [[nodiscard]] auto player_is_watching() const noexcept -> bool {
+    return load_barrier_marked() &&
+           !m_loading_screen_up.load(std::memory_order_acquire);
+  }
+
   void reset() noexcept;
 
   [[nodiscard]] auto post_barrier_asset_work() const noexcept -> std::uint64_t;
@@ -87,6 +95,7 @@ private:
   std::array<std::atomic<std::uint64_t>, k_count> m_total{};
   std::array<std::atomic<std::uint64_t>, k_count> m_at_barrier{};
   std::atomic_bool m_barrier_marked{false};
+  std::atomic_bool m_loading_screen_up{false};
 };
 
 [[nodiscard]] auto asset_counters() noexcept -> AssetCounters&;

@@ -6,13 +6,22 @@
 #include <cstdint>
 #include <memory>
 #include <unordered_map>
+#include <vector>
 
 #include "render/geom/gpu_lifetime.h"
+#include "render/geom/visible_pieces.h"
 #include "render/gl/buffer.h"
 
 namespace Render::GL {
 
 class Mesh;
+
+// Which of the pieces of a mesh to draw first: the near ones, so that nothing is
+// painted behind them, or the ones listed first, where a mesh is seen through.
+enum class PieceOrder {
+  NearFirst,
+  AsListed
+};
 
 class MeshGpuTable : protected QOpenGLFunctions_3_3_Core {
 public:
@@ -27,8 +36,14 @@ public:
   auto bind(const Mesh& mesh) -> bool;
   void unbind();
 
-  void draw_bound(const Mesh& mesh, std::size_t instance_count = 1);
-  void draw(const Mesh& mesh);
+  // `level` says which version of the mesh to draw.
+  void
+  draw_bound(const Mesh& mesh, std::size_t instance_count = 1, std::size_t level = 0);
+  void draw(const Mesh& mesh, std::size_t level = 0);
+
+  // Draws the pieces of a mesh, all with one call.
+  void draw(const Mesh& mesh, const VisiblePieces& pieces);
+  void draw_in_view(const Mesh& mesh, const ViewVolume& view, PieceOrder order);
 
   [[nodiscard]] auto claim_instance_layout(const Mesh& mesh) -> bool;
 
@@ -44,6 +59,7 @@ private:
     std::unique_ptr<VertexArray> vao;
     std::unique_ptr<Buffer> vbo;
     std::unique_ptr<Buffer> ebo;
+    GLenum index_type{GL_UNSIGNED_INT};
     bool instance_layout_ready = false;
   };
 
@@ -55,6 +71,8 @@ private:
   std::uint64_t m_last_id = 0;
   Entry* m_last = nullptr;
   GpuRetirementWatch m_retirements;
+  VisiblePieces m_in_view;
+  std::vector<const void*> m_offsets;
   bool m_functions_ready = false;
 };
 

@@ -188,34 +188,37 @@ void TenementBuilder::add_gable_roof() {
 
 void TenementBuilder::add_terrace_roof() {
   BuildingPartLabel const label(m_desc, "roof_terrace");
-  const float deck = m_top + 0.022F;
+  const float deck = m_top + TenementLot::k_deck_line;
   const float right = intact() ? k_half_width : k_break_x;
   box(-k_half_width, right, m_top - 0.012F, deck, k_rear, k_front, k_signinum);
-  const float parapet = deck + 0.17F;
+  constexpr float k_coping = 0.018F;
+  constexpr float k_thick = TenementLot::k_parapet_width;
+  const float parapet = deck + TenementLot::k_roman_parapet - k_coping;
   const auto wall_run = [&](float x0, float x1, float z0, float z1) {
     slot_box(x0, x1, deck, parapet, z0, z1, k_tenement_wall_slot);
     box(x0 - 0.008F,
         x1 + 0.008F,
         parapet,
-        parapet + 0.018F,
+        parapet + k_coping,
         z0 - 0.008F,
         z1 + 0.008F,
         BuildingPalette::k_limestone);
   };
-  wall_run(-k_half_width, right, k_front - 0.07F, k_front);
-  wall_run(-k_half_width, right, k_rear, k_rear + 0.07F);
-  wall_run(-k_half_width, -k_half_width + 0.07F, k_rear + 0.07F, k_front - 0.07F);
+  wall_run(-k_half_width, right, k_front - k_thick, k_front);
+  wall_run(-k_half_width, right, k_rear, k_rear + k_thick);
+  wall_run(-k_half_width, -k_half_width + k_thick, k_rear + k_thick, k_front - k_thick);
   if (intact()) {
-    wall_run(k_half_width - 0.07F, k_half_width, k_rear + 0.07F, k_front - 0.07F);
+    wall_run(k_half_width - k_thick, k_half_width, k_rear + k_thick, k_front - k_thick);
   }
 
-  const float hut_top = deck + 0.46F;
-  slot_box(-1.02F,
-           -0.42F,
+  constexpr auto hut = TenementLot::k_roman_hut;
+  const float hut_top = deck + hut.top - 0.055F;
+  slot_box(hut.x - hut.half_x + 0.04F,
+           hut.x + hut.half_x - 0.04F,
            deck,
            hut_top,
-           k_rear + 0.07F,
-           k_rear + 0.62F,
+           hut.z - hut.half_z + 0.04F,
+           hut.z + hut.half_z - 0.05F,
            k_tenement_wall_slot);
   box(-0.60F,
       -0.44F,
@@ -226,8 +229,8 @@ void TenementBuilder::add_terrace_roof() {
       BuildingPalette::k_cedar);
   {
     BuildingPartMaterial const tiles(m_desc, k_building_material_ceramic);
-    m_desc.add_rotated_box(QVector3D(-0.72F, hut_top + 0.04F, k_rear + 0.35F),
-                           QVector3D(0.34F, 0.014F, 0.32F),
+    m_desc.add_rotated_box(QVector3D(hut.x, hut_top + 0.04F, hut.z),
+                           QVector3D(hut.half_x, 0.014F, hut.half_z),
                            QVector3D(9.0F, 0.0F, 0.0F),
                            BuildingPalette::k_terracotta);
     for (int roll_index = 0; roll_index < 4; ++roll_index) {
@@ -246,8 +249,10 @@ void TenementBuilder::add_terrace_roof() {
 
   {
     BuildingPartMaterial const timber(m_desc, k_building_material_wood);
-    const float beam_y = deck + 0.44F;
-    for (const float x : {0.08F, 1.00F}) {
+    constexpr auto pergola = TenementLot::k_roman_pergola;
+    const float beam_y = deck + pergola.top - 0.06F;
+    for (const float side : {-1.0F, 1.0F}) {
+      const float x = pergola.x + (side * (pergola.half_x - 0.06F));
       for (const float z : {k_front - 0.16F, k_mid_z + 0.10F}) {
         m_desc.add_cylinder(QVector3D(x, deck, z),
                             QVector3D(x, beam_y, z),
@@ -258,14 +263,14 @@ void TenementBuilder::add_terrace_roof() {
           x + 0.016F,
           beam_y,
           beam_y + 0.026F,
-          k_mid_z + 0.04F,
-          k_front - 0.10F,
+          pergola.z - pergola.half_z,
+          pergola.z + pergola.half_z,
           BuildingPalette::k_cedar_dark);
     }
     for (int slat = 0; slat < 5; ++slat) {
       const float z = k_mid_z + 0.14F + (0.19F * static_cast<float>(slat));
-      box(0.02F,
-          1.06F,
+      box(pergola.x - pergola.half_x,
+          pergola.x + pergola.half_x,
           beam_y + 0.026F,
           beam_y + 0.044F,
           z - 0.012F,

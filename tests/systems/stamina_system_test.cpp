@@ -43,6 +43,39 @@ TEST_F(StaminaSystemTest, StaminaDepletesWhileRunning) {
   EXPECT_FLOAT_EQ(stamina->stamina, 80.0F);
 }
 
+TEST_F(StaminaSystemTest, ALedCommanderRunsFreelyUntilAnEnemyIsNear) {
+  auto const stand = [&](int owner, Game::Units::SpawnType type, float z) {
+    auto* unit = world->create_entity();
+    unit->add_component<TransformComponent>(0.0F, 0.0F, z);
+    auto* body = unit->add_component<UnitComponent>(100, 100, 1.0F, 12.0F);
+    body->owner_id = owner;
+    body->spawn_type = type;
+    return unit;
+  };
+  auto* commander = stand(1, Game::Units::SpawnType::RomanLegionOrganizer, 0.0F);
+  commander->add_component<CommanderComponent>()->fpv_controlled = true;
+  MovementTestAccess::set_vz(*commander->add_component<MovementComponent>(), 5.0F);
+  auto* stamina = commander->add_component<StaminaComponent>();
+  stamina->stamina = 50.0F;
+  stamina->max_stamina = 100.0F;
+  stamina->depletion_rate = 20.0F;
+  stamina->regen_rate = 10.0F;
+  stamina->run_requested = true;
+  auto* enemy = stand(2, Game::Units::SpawnType::Archer, 40.0F);
+
+  stamina_system.update(world.get(), 1.0F);
+  EXPECT_TRUE(stamina->is_running);
+  EXPECT_FLOAT_EQ(stamina->stamina, 60.0F)
+      << "nobody to fight: he gets his breath back";
+
+  enemy->get_component<TransformComponent>()->position.z = 12.0F;
+  world->spatial_index().invalidate();
+  stamina_system.update(world.get(), 1.0F);
+  EXPECT_TRUE(stamina->is_running);
+  EXPECT_FLOAT_EQ(stamina->stamina, 40.0F)
+      << "with an enemy near a sprint has its price";
+}
+
 TEST_F(StaminaSystemTest, StaminaRegeneratesWhenNotRunning) {
   auto* unit = world->create_entity();
   unit->add_component<TransformComponent>(0.0F, 0.0F, 0.0F);

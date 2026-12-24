@@ -9,6 +9,22 @@
 #include "game/command/commander_input.h"
 #include "game/core/entity_id.h"
 
+// Which abilities the player asks for.
+struct CommanderAbilityRequest {
+  bool shield_bash = false;
+  bool vanguard_rush = false;
+  bool second_wind = false;
+
+  [[nodiscard]] auto any() const -> bool {
+    return shield_bash || vanguard_rush || second_wind;
+  }
+  void add(const CommanderAbilityRequest& other) {
+    shield_bash |= other.shield_bash;
+    vanguard_rush |= other.vanguard_rush;
+    second_wind |= other.second_wind;
+  }
+};
+
 struct CommanderInputSnapshot {
 
   bool forward = false;
@@ -27,9 +43,7 @@ struct CommanderInputSnapshot {
   bool dodge_pressed = false;
   bool jump_pressed = false;
   bool special_pressed = false;
-  bool shield_bash_pressed = false;
-  bool vanguard_rush_pressed = false;
-  bool second_wind_pressed = false;
+  CommanderAbilityRequest abilities;
 
   bool has_dodge_direction = false;
   QVector3D dodge_direction{0.0F, 0.0F, 0.0F};
@@ -38,8 +52,7 @@ struct CommanderInputSnapshot {
 
   [[nodiscard]] auto has_pending_edge() const -> bool {
     return primary_pressed || heavy_pressed || dodge_pressed || jump_pressed ||
-           special_pressed || shield_bash_pressed || vanguard_rush_pressed ||
-           second_wind_pressed;
+           special_pressed || abilities.any();
   }
 
   [[nodiscard]] auto forward_axis() const -> int {
@@ -78,9 +91,9 @@ struct CommanderInputSnapshot {
     frame.set(Frame::DodgePressed, dodge_pressed);
     frame.set(Frame::JumpPressed, jump_pressed);
     frame.set(Frame::SpecialPressed, special_pressed);
-    frame.set(Frame::ShieldBashPressed, shield_bash_pressed);
-    frame.set(Frame::VanguardRushPressed, vanguard_rush_pressed);
-    frame.set(Frame::SecondWindPressed, second_wind_pressed);
+    frame.set(Frame::ShieldBashPressed, abilities.shield_bash);
+    frame.set(Frame::VanguardRushPressed, abilities.vanguard_rush);
+    frame.set(Frame::SecondWindPressed, abilities.second_wind);
     frame.set(Frame::HasDodgeDirection, has_dodge_direction);
     if (aim_ray.has_value()) {
       frame.aim_origin = aim_ray->first;
@@ -109,9 +122,9 @@ struct CommanderInputSnapshot {
     snapshot.dodge_pressed = frame.held(Frame::DodgePressed);
     snapshot.jump_pressed = frame.held(Frame::JumpPressed);
     snapshot.special_pressed = frame.held(Frame::SpecialPressed);
-    snapshot.shield_bash_pressed = frame.held(Frame::ShieldBashPressed);
-    snapshot.vanguard_rush_pressed = frame.held(Frame::VanguardRushPressed);
-    snapshot.second_wind_pressed = frame.held(Frame::SecondWindPressed);
+    snapshot.abilities = {.shield_bash = frame.held(Frame::ShieldBashPressed),
+                          .vanguard_rush = frame.held(Frame::VanguardRushPressed),
+                          .second_wind = frame.held(Frame::SecondWindPressed)};
     snapshot.has_dodge_direction = frame.held(Frame::HasDodgeDirection);
     snapshot.dodge_direction = frame.dodge_direction;
     snapshot.sequence = frame.sequence;

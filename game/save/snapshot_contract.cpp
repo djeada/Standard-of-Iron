@@ -135,7 +135,7 @@ constexpr std::array k_fields = std::to_array<FieldSpec>({
      "Commander identity, aura and flight."},
     {"CommanderClimbComponent",
      AuthoritativeSerialized,
-     "The ledge, crest and progress of a commander climbing a face."},
+     "How a commander took hold of a face and how long he has been on it."},
     {"CommanderGuardComponent", AuthoritativeSerialized, "Guard assignment."},
     {"CommanderEquipmentComponent",
      AuthoritativeSerialized,

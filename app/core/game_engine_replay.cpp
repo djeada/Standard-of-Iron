@@ -64,7 +64,6 @@ void GameEngine::set_replay_following_view(bool following) {
   m_replay->set_following_view(following, *m_session);
   set_active_camera(m_commander_view_model->active() ? m_commander_camera.get()
                                                      : m_rts_camera.get());
-  apply_game_mode_render_policy();
   emit replay_changed();
 }
 

@@ -632,6 +632,8 @@ TEST(AudioImportanceTest, TheCriticalPlayerFeedbackCuesAreRequired) {
                              "combat.block",
                              "combat.perfect_guard",
                              "combat.dodge",
+                             "combat.strike.sword",
+                             "combat.struck",
                              "combat.death",
                              "alert.base_under_attack",
                              "state.commander_enter",

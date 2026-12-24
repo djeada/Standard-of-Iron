@@ -66,6 +66,15 @@ struct Slope {
 // How steep the ground is there, whatever it is.
 [[nodiscard]] auto grade_at(float x, float z) -> float;
 
+// Where his feet belong on the way over a spot, and how steep that way is. They are
+// on their way up to a step before he is there, as a stride would take them.
+struct Footing {
+  float height{0.0F};
+  float grade{0.0F};
+};
+[[nodiscard]] auto
+footing(const QVector3D& at, const QVector3D& way, float feet) -> Footing;
+
 // True when a step goes up a face too steep to climb, or over an edge above
 // water that he could not climb back up.
 [[nodiscard]] auto

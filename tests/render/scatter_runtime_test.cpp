@@ -745,6 +745,80 @@ TEST(ScatterRuntimeTest, RevealingGroundOnlyDirtiesTheChunksItTouches) {
   EXPECT_LT(visible_total, instances.size());
 }
 
+TEST(ScatterRuntimeTest, OnlyLandThatWasJustFoundIsSortedAgain) {
+  using Snapshot = Game::Map::VisibilityService::Snapshot;
+  using Game::Map::VisibilityState;
+  using Render::Ground::Scatter::ScatterMemoryMode;
+  constexpr int k_cells = 160;
+  const auto set_block =
+      [](Snapshot& snapshot, int first, int end, VisibilityState to) {
+        for (int z = first; z < end; ++z) {
+          for (int x = first; x < end; ++x) {
+            snapshot.cells[static_cast<std::size_t>(z * snapshot.width + x)] =
+                static_cast<std::uint8_t>(to);
+          }
+        }
+      };
+  const auto next_after = [](const Snapshot& before) {
+    Snapshot next = before;
+    ++next.version;
+    return next;
+  };
+  const auto sync = [](auto& state, const Snapshot& snapshot) {
+    return Render::Ground::Scatter::sync_filtered_state(
+        state, fake_position, &snapshot, ScatterMemoryMode::Remembered);
+  };
+  using State =
+      Render::Ground::Scatter::FilteredRendererState<FakeScatterInstance, int>;
+  const auto fresh_state = [] {
+    State state;
+    state.instances = make_grid_instances(38, 4.0F);
+    state.instance_count = state.instances.size();
+    state.instances_dirty = true;
+    return state;
+  };
+
+  Snapshot first;
+  first.version = 1;
+  first.initialized = true;
+  first.width = first.height = k_cells;
+  first.cells.assign(static_cast<std::size_t>(k_cells * k_cells),
+                     static_cast<std::uint8_t>(VisibilityState::Unseen));
+  set_block(first, 0, 61, VisibilityState::Visible);
+  first.stamp_land(nullptr);
+
+  State state = fresh_state();
+  const std::uint32_t shown = sync(state, first);
+  ASSERT_GT(shown, 0U);
+  ASSERT_LT(shown, state.instances.size());
+
+  // An army marches over land it knows: another version, and nothing to do.
+  Snapshot marched = next_after(first);
+  set_block(marched, 0, 30, VisibilityState::Explored);
+  marched.stamp_land(&first);
+  EXPECT_EQ(sync(state, marched), shown);
+  EXPECT_EQ(state.last_sync_stats.visibility_rebuilds, 0U);
+  EXPECT_EQ(state.last_sync_stats.chunks_rescanned, 0U);
+
+  // It finds a small piece of new land: only the chunks near it are gone through, and
+  // they come out as they would if everything were done afresh.
+  Snapshot found = next_after(marched);
+  set_block(found, 100, 108, VisibilityState::Visible);
+  found.stamp_land(&marched);
+  const std::uint32_t shown_after = sync(state, found);
+  EXPECT_GT(shown_after, shown);
+  EXPECT_GT(state.last_sync_stats.chunks_rescanned, 0U);
+  EXPECT_LE(state.last_sync_stats.chunks_rescanned, 9U);
+  EXPECT_LT(state.last_sync_stats.chunks_rescanned, state.spatial_chunks.size() / 3U);
+
+  State afresh = fresh_state();
+  EXPECT_EQ(sync(afresh, found), shown_after);
+  ASSERT_EQ(afresh.spatial_chunks.size(), state.spatial_chunks.size());
+  for (std::size_t i = 0; i < state.spatial_chunks.size(); ++i) {
+    EXPECT_EQ(state.spatial_chunks[i].accepted, afresh.spatial_chunks[i].accepted);
+  }
+}
+
 } // namespace
 
 TEST(StoneGroundFit, ANormalOnALevelFieldPacksAsUprightWithNoTilt) {
@@ -866,7 +940,7 @@ TEST(ScatterRuntimeTest, HidingAChunkRetainsItsBlockWithoutDrawingStaleInstances
   EXPECT_EQ(state.last_sync_stats.buffer_resets, 0U);
 }
 
-TEST(ScatterRuntimeTest, ScatterMemoryReportsEveryLayerAndReservesExactlyItsInstances) {
+TEST(ScatterRuntimeTest, OnlyGrassKeepsItsInstancesOnTheGraphicsCard) {
   Game::Map::MapDefinition map_def;
   map_def.grid.width = 64;
   map_def.grid.height = 64;
@@ -896,9 +970,12 @@ TEST(ScatterRuntimeTest, ScatterMemoryReportsEveryLayerAndReservesExactlyItsInst
   std::size_t total_instances = 0;
   for (const auto& layer : scatter.memory()) {
     total_instances += layer.instances;
-    EXPECT_EQ(layer.gpu_reserved_bytes, layer.cpu_bytes)
+    const bool grass = layer.species == Render::GL::ScatterSpeciesId::Grass;
+    EXPECT_EQ(layer.gpu_reserved_bytes, grass ? layer.cpu_bytes : 0U)
         << Render::GL::scatter_species_name(layer.species)
-        << ": every placed instance needs exactly one reserved GPU slot";
+        << ": grass reserves exactly one slot for each blade, all else is sent with "
+           "the "
+           "frame it is seen in";
     if (layer.instances > 0) {
       EXPECT_GT(layer.cpu_bytes, 0U) << Render::GL::scatter_species_name(layer.species);
     }

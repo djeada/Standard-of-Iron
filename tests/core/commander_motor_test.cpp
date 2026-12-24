@@ -13,6 +13,7 @@
 #include "game/map/map_definition.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/building_collision_registry.h"
+#include "game/systems/camera_obstruction.h"
 #include "game/systems/ford_system.h"
 #include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
@@ -201,10 +202,12 @@ TEST_F(CommanderMotorTest, ARigidUnitBodyBlocksTheCommanderAndLiftsTheCamera) {
   EXPECT_LT(Game::Systems::first_rigid_body_intersection_fraction(
                 &world, start + eye_height, end + eye_height, 0.28F),
             0.5F);
-  const auto top = Game::Systems::rigid_body_top_under(
-      &world, start + eye_height, end + eye_height, 0.28F);
-  ASSERT_TRUE(top.has_value()) << "a camera boom over the wagon must know to rise";
-  EXPECT_NEAR(*top, 1.72F, 1.0e-4F);
+  const float lens =
+      eye_height.y() +
+      Game::Systems::camera_look_over_rise(
+          {.world = &world, .radius = 0.28F}, start + eye_height, end + eye_height);
+  EXPECT_GT(lens, 1.72F) << "a lens with the wagon in its way must look over it";
+  EXPECT_LT(lens, 1.72F + 0.6F);
 
   body.position = {};
   const auto pushed = motor.advance(*commander, body, {});
@@ -290,8 +293,11 @@ TEST_F(CommanderMotorTest, AFallingElephantShovesHimClearOfItsCarcass) {
   QVector3D man(0.5F, 0.0F, 1.0F);
   const QVector3D eye(0.0F, 1.3F, 0.0F);
   const QVector3D behind(0.5F, 0.0F, -5.0F);
-  EXPECT_FALSE(
-      Game::Systems::rigid_body_top_under(&world, man + eye, behind + eye, 0.28F));
+  const auto lens_rise = [&] {
+    return Game::Systems::camera_look_over_rise(
+        {.world = &world, .radius = 0.28F}, man + eye, behind + eye);
+  };
+  EXPECT_FLOAT_EQ(lens_rise(), 0.0F);
 
   unit->health = 0;
   auto* death = beast->add_component<DeathAnimationComponent>();
@@ -309,16 +315,12 @@ TEST_F(CommanderMotorTest, AFallingElephantShovesHimClearOfItsCarcass) {
   EXPECT_LT(longest_step, 0.12F) << "shoved, not thrown";
   EXPECT_GT(man.z(), 1.7F) << "still under the carcass";
 
-  const auto top =
-      Game::Systems::rigid_body_top_under(&world, man + eye, behind + eye, 0.28F);
-  ASSERT_TRUE(top.has_value()) << "the camera must know to look over it";
-  EXPECT_NEAR(*top, 1.9F, 0.05F);
+  EXPECT_GT(eye.y() + lens_rise(), 1.85F) << "the lens must look over it";
   EXPECT_TRUE(Game::Systems::rigid_bodies_near(&world, man, behind, 0.3F).empty())
       << "men in ranks pass it as they pass a stone";
 
   begin_death_sinking(*death);
-  EXPECT_FALSE(
-      Game::Systems::rigid_body_top_under(&world, man + eye, behind + eye, 0.28F));
+  EXPECT_FLOAT_EQ(lens_rise(), 0.0F);
 }
 
 TEST_F(CommanderMotorTest, SettledSpeedMatchesTheConfiguredSpeed) {
@@ -491,12 +493,7 @@ TEST_F(CommanderMotorTest, AWallAtAnAngleIsWalkedAlongNotBouncedOff) {
   registry.register_building(901, "home", 0.0F, 8.0F, 1, 45.0F);
   auto const* house = registry.find_building(901);
   ASSERT_NE(house, nullptr);
-  Game::Systems::BuildingBodyBox const body{house->body_center_x,
-                                            house->body_center_z,
-                                            house->body_half_x,
-                                            house->body_half_z,
-                                            house->body_cosine,
-                                            house->body_sine};
+  auto const body = Game::Systems::walls_of(*house);
 
   CommanderControlController controller;
   controller.set_presentation_trace_enabled(true);
@@ -1045,7 +1042,8 @@ TEST_F(CommanderMotorTest, AJumpRisesAndLandsWhereTheGroundIs) {
               k_commander_jump_seconds,
               0.04F);
   EXPECT_FALSE(body.commander_data->jump_active);
-  EXPECT_FLOAT_EQ(body.commander_data->jump_phase, 0.0F);
+  EXPECT_FLOAT_EQ(body.commander_data->air_clearance, 0.0F);
+  EXPECT_GT(body.commander_data->landing_left, 0.0F) << "his knees take the landing";
 }
 
 TEST_F(CommanderMotorTest, LandingOnRaisedGroundStopsAtTheSurfaceOnTheFirstTick) {
@@ -1438,6 +1436,7 @@ TEST_F(CommanderMotorTest, ALeapKeepsItsDistanceAcrossTickRatesAndHitches) {
       controller.request_dodge();
       float first_speed = 0.0F;
       float final_speed = 0.0F;
+      float landed_at = 0.0F;
       int roll_ticks = 0;
       for (int tick = 0; tick < 100; ++tick) {
         const float dt = steps[tick % steps.size()];
@@ -1446,16 +1445,59 @@ TEST_F(CommanderMotorTest, ALeapKeepsItsDistanceAcrossTickRatesAndHitches) {
         if (!data->dodge_active) {
           break;
         }
-        final_speed = (transform->position.z - before) / dt;
+        landed_at = transform->position.z;
+        final_speed = (landed_at - before) / dt;
         if (roll_ticks++ == 0) {
           first_speed = final_speed;
         }
       }
       ASSERT_GT(roll_ticks, 0);
       EXPECT_FALSE(data->dodge_active);
-      EXPECT_NEAR(transform->position.z, 2.5F * (wet ? 0.55F : 1.0F), 0.001F);
+      EXPECT_NEAR(landed_at, 2.5F * (wet ? 0.55F : 1.0F), 0.001F);
       EXPECT_GT(first_speed, final_speed * 1.3F)
           << "he must leave the ground faster than he comes down on it";
+    }
+  }
+}
+
+TEST_F(CommanderMotorTest, HisLegsAreHisOwnTheMomentHeLands) {
+  constexpr float k_dt = 1.0F / 60.0F;
+  constexpr int k_landing_ticks = 24;
+  for (const bool keeps_going : {true, false}) {
+    Engine::Core::World world;
+    auto* entity = create_commander(world, 0.0F, 0.0F);
+    auto* transform = entity->get_component<Engine::Core::TransformComponent>();
+    const auto* data = entity->get_component<Engine::Core::CommanderComponent>();
+    CommanderControlController controller;
+    Render::GL::Camera camera;
+    controller.input().forward = keeps_going;
+    controller.request_dodge();
+    float speed = 0.0F;
+    auto step = [&] {
+      float const before = transform->position.z;
+      EXPECT_TRUE(controller.update(world, entity->get_id(), 1, camera, k_dt));
+      speed = (transform->position.z - before) / k_dt;
+    };
+    do {
+      step();
+    } while (data->dodge_active);
+
+    float const landing_speed = speed;
+    float slowest = speed;
+    for (int tick = 0; tick < k_landing_ticks; ++tick) {
+      float const before = speed;
+      step();
+      slowest = std::min(slowest, speed);
+      EXPECT_LT(std::abs(speed - before), 0.8F)
+          << "tick " << tick << " after the landing jolts him";
+    }
+    ASSERT_GT(landing_speed, 1.0F);
+    if (keeps_going) {
+      EXPECT_GT(slowest, landing_speed * 0.8F)
+          << "a leap that lands in a walk never stops in between";
+    } else {
+      EXPECT_FLOAT_EQ(speed, 0.0F);
+      EXPECT_GE(slowest, 0.0F) << "coming to rest never carries him back";
     }
   }
 }
@@ -1515,8 +1557,8 @@ TEST_F(CommanderMotorTest, ARunningStartLeapsFurtherAndCostsMoreBreath) {
         break;
       }
       result.seconds += k_dt;
+      result.distance = std::abs(transform->position.z - from);
     }
-    result.distance = std::abs(transform->position.z - from);
     return result;
   };
 

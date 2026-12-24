@@ -4,6 +4,7 @@
 
 #include "render/backend/state_scopes.h"
 #include "render/geom/mesh.h"
+#include "render/gl/render_state.h"
 #include "render/gl/shader_cache.h"
 #include "render/gl/texture.h"
 #include "scene/camera.h"
@@ -19,7 +20,7 @@ void BannerPipeline::draw_banners(const PreparedBatch& prepared,
   const auto& queue = context.queue;
   const auto& banner = m_banner_uniforms;
   if (is_transparent) {
-    glDepthFunc(GL_LEQUAL);
+    render_state().set_depth_func(GL_LEQUAL);
   }
   CullFaceScope const banner_cull(false);
   if (context.state.bound_shader != active_shader) {
@@ -55,7 +56,7 @@ void BannerPipeline::draw_banners(const PreparedBatch& prepared,
     context.meshes.unbind();
   }
   if (is_transparent) {
-    glDepthFunc(GL_LESS);
+    render_state().set_depth_func(GL_LESS);
   }
 }
 

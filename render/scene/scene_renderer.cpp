@@ -49,7 +49,6 @@
 #include "render/creature/quadruped/render_stats.h"
 #include "render/creature/rigged_mesh_registry.h"
 #include "render/creature/runtime_bake_guard.h"
-#include "render/creature/snapshot_mesh_registry.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/registry.h"
 #include "render/entity/selection_ring_layout.h"
@@ -188,7 +187,6 @@ auto Renderer::initialize() -> bool {
     return false;
   }
   m_rigged_mesh_cache.set_palette_blocks_enabled(has_gpu_backend());
-  m_contact_shadow_shader = m_backend->contact_shadow_shader();
   m_backend->set_world_render_mode(m_view.world_render_mode());
   m_entity_registry = std::make_unique<EntityRendererRegistry>();
   m_quadruped_runtime_scope.emplace(m_quadruped_runtime);
@@ -207,11 +205,8 @@ auto Renderer::initialize() -> bool {
                << QString::fromStdString(std::string(
                       Render::Creature::Bpat::BpatRegistry::instance().last_error()));
   }
-  (void)Render::Creature::Snapshot::SnapshotMeshRegistry::instance().load_all(
-      creature_asset_directory);
   (void)Render::Creature::Rigged::RiggedMeshRegistry::instance().load_all(
       creature_asset_directory);
-  (void)StaticMeshLibrary::instance().size();
   m_unit_cylinder_mesh = get_unit_cylinder();
   return true;
 }
@@ -270,7 +265,10 @@ void Renderer::begin_frame() {
 
   m_active_queue = &m_queues[m_fill_queue_index];
   m_active_queue->clear();
-  if (m_loading_overlay_active && has_gpu_backend()) {
+  // Behind the loading screen everything on the map is drawn, wherever it is. All that
+  // has to be made, sent or compiled for it is done before the player sees a frame.
+  const bool draw_everything = m_loading_overlay_active && has_gpu_backend();
+  if (draw_everything || has_cold_programs()) {
     m_active_queue->enable_loading_draws();
   }
   m_active_queue->reserve_for_frame();
@@ -284,7 +282,9 @@ void Renderer::begin_frame() {
   m_frame_visibility_snapshot = m_world_view.has_visibility()
                                     ? m_world_view.visibility()->snapshot_ptr()
                                     : nullptr;
-  m_submission_visibility.reset(m_camera, m_frame_visibility_snapshot.get());
+  m_submission_visibility.reset(draw_everything ? nullptr : m_camera,
+                                draw_everything ? nullptr
+                                                : m_frame_visibility_snapshot.get());
 
   if (m_backend) {
     m_backend->begin_frame();
@@ -312,7 +312,11 @@ void Renderer::end_frame() {
       const OcclusionEye eye{.position = m_camera->get_position(),
                              .forward = m_camera->get_forward_vector(),
                              .near_plane = m_camera->get_near()};
-      m_static_buildings.finish_frame(hide_occluded_buildings ? &eye : nullptr);
+      m_static_buildings.finish_frame(
+          DetailView::from_eye(eye.position,
+                               frame_screen_metrics().focal_length_px,
+                               GraphicsSettings::instance().profile().detail_error_px),
+          hide_occluded_buildings ? &eye : nullptr);
       render_queue.set_static_batch(&m_static_buildings);
       render_queue.sort_for_batching();
     }
@@ -324,8 +328,6 @@ void Renderer::end_frame() {
     for (std::size_t i = 0; i < type_counts.size(); ++i) {
       profile.draw_cmd_counts[i] = type_counts[i];
     }
-    profile.snapshot_cache_bytes =
-        static_cast<std::uint64_t>(m_snapshot_mesh_cache.resident_bytes());
     const auto& prepared = render_queue.prepared_batches();
     profile.prepared_batches = static_cast<std::uint64_t>(prepared.size());
     profile.instanced_batches = static_cast<std::uint64_t>(
@@ -355,8 +357,6 @@ void Renderer::end_frame() {
           static_cast<std::uint64_t>(stats.rigged_instanced_draws);
       profile.rigged_instanced_instances =
           static_cast<std::uint64_t>(stats.rigged_instanced_instances);
-      profile.rigged_single_draws =
-          static_cast<std::uint64_t>(stats.rigged_single_draws);
       profile.shadow_static_cache_hits =
           static_cast<std::uint64_t>(stats.shadow_static_cache_hits);
       profile.shadow_rigged_casters_dropped =
@@ -489,8 +489,6 @@ void Renderer::mesh(Mesh* mesh,
   cmd.alpha = effective_alpha;
   cmd.material_id = resolve_material_id(material_id, color);
   cmd.shader = m_current_shader;
-  cmd.blend_batchable =
-      m_current_shader != nullptr && m_current_shader == m_contact_shadow_shader;
   if (m_active_queue != nullptr) {
     m_active_queue->submit(std::move(cmd));
   }

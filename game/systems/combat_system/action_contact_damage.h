@@ -15,7 +15,6 @@ namespace Game::Systems::Combat {
 void land_weapon_contact(
     Engine::Core::World& world,
     Engine::Core::Entity& attacker,
-    Engine::Core::CombatStateComponent* presentation_state,
     Engine::Core::RpgCommanderActionComponent& action,
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
     const Game::Systems::CombatActions::WeaponTraceContact& contact);
@@ -23,7 +22,6 @@ void land_weapon_contact(
 void deal_weapon_trace_damage(
     Engine::Core::World& world,
     Engine::Core::Entity& attacker,
-    Engine::Core::CombatStateComponent* presentation_state,
     Engine::Core::RpgCommanderActionComponent& action,
     const Game::Systems::CombatActions::CombatActionDefinition& definition);
 

@@ -33,13 +33,15 @@ void append_distinct(std::vector<QVector3D>& points, const QVector3D& point) {
 auto path_points(Pathfinding& pathfinder,
                  const QVector3D& start,
                  const QVector3D& destination,
-                 Pathfinding::Passability passability,
-                 float clearance) -> std::vector<QVector3D> {
+                 const Traveller& traveller) -> std::vector<QVector3D> {
   Point const start_cell = NavGrid::world_to_grid(start.x(), start.z());
   Point const destination_cell =
       NavGrid::world_to_grid(destination.x(), destination.z());
-  auto const cells =
-      pathfinder.find_path(start_cell, destination_cell, passability, clearance);
+  auto const cells = pathfinder.find_path(start_cell,
+                                          destination_cell,
+                                          traveller.passability,
+                                          traveller.clearance,
+                                          traveller.doors_of);
   if (cells.empty()) {
     return {};
   }
@@ -54,7 +56,7 @@ auto path_points(Pathfinding& pathfinder,
     append_distinct(points, pathfinder.path_waypoint_world_position(cell));
   }
   if (pathfinder.is_world_segment_walkable(
-          points.back(), destination, passability, clearance)) {
+          points.back(), destination, traveller.passability, traveller.clearance)) {
     append_distinct(points, destination);
   }
   return points;
@@ -64,13 +66,13 @@ auto append_connector(Pathfinding& pathfinder,
                       std::vector<QVector3D>& route,
                       const QVector3D& from,
                       const QVector3D& to,
-                      Pathfinding::Passability passability,
-                      float clearance) -> bool {
-  if (pathfinder.is_world_segment_walkable(from, to, passability, clearance)) {
+                      const Traveller& traveller) -> bool {
+  if (pathfinder.is_world_segment_walkable(
+          from, to, traveller.passability, traveller.clearance)) {
     append_distinct(route, to);
     return true;
   }
-  auto const connector = path_points(pathfinder, from, to, passability, clearance);
+  auto const connector = path_points(pathfinder, from, to, traveller);
   if (connector.size() < 2U) {
     return false;
   }
@@ -98,16 +100,22 @@ auto tangent_at(const std::vector<QVector3D>& centerline,
 
 void center_constrained_waypoints(Pathfinding& pathfinder,
                                   std::vector<QVector3D>& points,
-                                  Pathfinding::Passability passability,
-                                  float clearance) {
+                                  const Traveller& traveller) {
   if (points.size() < 3U) {
     return;
   }
+  auto const passability = traveller.passability;
+  float const clearance = traveller.clearance;
   float const probe_limit = std::clamp(clearance * 2.0F + 1.0F, 2.0F, 8.0F);
   auto const original = points;
   std::vector<float> center_offsets(points.size(), 0.0F);
   std::vector<bool> has_center_offset(points.size(), false);
   for (std::size_t index = 1U; index + 1U < points.size(); ++index) {
+    // Out in the open there is nothing to keep to the middle of.
+    if (pathfinder.is_open_ground_around(original[index],
+                                         probe_limit + k_center_probe_step)) {
+      continue;
+    }
     QVector3D const tangent = tangent_at(original, index);
     QVector3D const lateral(tangent.z(), 0.0F, -tangent.x());
     auto probe_side = [&](float sign) {
@@ -183,15 +191,13 @@ void center_constrained_waypoints(Pathfinding& pathfinder,
 auto RouteCorridorPlanner::plan(Pathfinding& pathfinder,
                                 const QVector3D& start,
                                 const QVector3D& destination,
-                                Pathfinding::Passability passability,
-                                float clearance) -> RouteCorridorPlan {
+                                const Traveller& traveller) -> RouteCorridorPlan {
   Engine::Core::NavScope const scope(Engine::Core::NavCounter::GroupRoutes);
   RouteCorridorPlan result;
   pathfinder.update_navigation_grid();
-  result.centerline =
-      path_points(pathfinder, start, destination, passability, clearance);
+  result.centerline = path_points(pathfinder, start, destination, traveller);
   if (result.reachable()) {
-    center_constrained_waypoints(pathfinder, result.centerline, passability, clearance);
+    center_constrained_waypoints(pathfinder, result.centerline, traveller);
     result.id = identity(result.centerline, pathfinder.navigation_revision());
   }
   return result;
@@ -217,8 +223,7 @@ auto RouteCorridorPlanner::fit_lane(Pathfinding& pathfinder,
                                     const QVector3D& member_start,
                                     const QVector3D& member_destination,
                                     float lateral_offset,
-                                    Pathfinding::Passability passability,
-                                    float clearance) -> RouteLanePlan {
+                                    const Traveller& traveller) -> RouteLanePlan {
   RouteLanePlan result;
   result.lateral_offset = lateral_offset;
   if (!corridor.reachable()) {
@@ -262,9 +267,10 @@ auto RouteCorridorPlanner::fit_lane(Pathfinding& pathfinder,
       }
       QVector3D const candidate =
           corridor.centerline[index] + right * (lateral_offset * scale);
-      if (!pathfinder.is_world_position_walkable(candidate, passability, clearance) ||
+      if (!pathfinder.is_world_position_walkable(
+              candidate, traveller.passability, traveller.clearance) ||
           !pathfinder.is_world_segment_walkable(
-              previous, candidate, passability, clearance)) {
+              previous, candidate, traveller.passability, traveller.clearance)) {
         continue;
       }
       append_distinct(lane_points, candidate);
@@ -286,8 +292,7 @@ auto RouteCorridorPlanner::fit_lane(Pathfinding& pathfinder,
     if (!placed) {
 
       QVector3D const center = corridor.centerline[index];
-      if (!append_connector(
-              pathfinder, lane_points, previous, center, passability, clearance)) {
+      if (!append_connector(pathfinder, lane_points, previous, center, traveller)) {
         return result;
       }
       previous_scale = k_scale_steps.back();
@@ -302,12 +307,8 @@ auto RouteCorridorPlanner::fit_lane(Pathfinding& pathfinder,
 
   result.waypoints.reserve(lane_points.size() + 4U);
   append_distinct(result.waypoints, member_start);
-  if (!append_connector(pathfinder,
-                        result.waypoints,
-                        member_start,
-                        lane_points.front(),
-                        passability,
-                        clearance)) {
+  if (!append_connector(
+          pathfinder, result.waypoints, member_start, lane_points.front(), traveller)) {
     result.waypoints.clear();
     return result;
   }
@@ -318,8 +319,7 @@ auto RouteCorridorPlanner::fit_lane(Pathfinding& pathfinder,
                         result.waypoints,
                         result.waypoints.back(),
                         member_destination,
-                        passability,
-                        clearance)) {
+                        traveller)) {
     result.waypoints.clear();
   }
   if (result.opening_point.has_value() && !result.reform_point.has_value()) {

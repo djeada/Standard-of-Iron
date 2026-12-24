@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QBasicTimer>
 #include <QQmlEngine>
 #include <QQuickFramebufferObject>
 #include <QString>
@@ -55,8 +56,15 @@ signals:
   void talking_changed();
   void live_changed();
 
+protected:
+  void timerEvent(QTimerEvent* event) override;
+
 private:
   class PortraitRenderer;
+
+  // A face the size of a stamp moves as smoothly at thirty pictures a second as
+  // at a hundred, and the battle behind it gets the rest of the frame.
+  void pace_redraws();
 
   QString m_troop_type;
   QString m_nation;
@@ -64,4 +72,5 @@ private:
   bool m_speaking = false;
   bool m_talking = false;
   bool m_live = false;
+  QBasicTimer m_redraw;
 };

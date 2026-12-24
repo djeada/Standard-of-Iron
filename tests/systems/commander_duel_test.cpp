@@ -510,11 +510,10 @@ TEST_F(CommanderDuelTest, SweepSignatureCatchesASecondFighter) {
 namespace {
 
 using Engine::Core::CommanderSignaturePresentationComponent;
-using Engine::Core::CommanderStrikeCue;
 
 } // namespace
 
-TEST_F(CommanderDuelTest, EveryCommanderLinkLeavesASwingCueNotOnlyTheSignature) {
+TEST_F(CommanderDuelTest, EveryCommanderLinkLeavesABurstWhereItLands) {
   Engine::Core::World world;
   Game::Systems::register_runtime_systems(world);
 
@@ -532,9 +531,7 @@ TEST_F(CommanderDuelTest, EveryCommanderLinkLeavesASwingCueNotOnlyTheSignature) 
   ASSERT_NE(rival, nullptr);
   order_attack(*commander, *rival);
 
-  std::set<Engine::Core::CommanderSignatureForm> swing_forms;
-  int swing_cues = 0;
-  int impact_cues = 0;
+  int bursts = 0;
   for (int tick = 0; tick < 800; ++tick) {
     world.update(0.05F);
     auto const* presentation =
@@ -546,27 +543,15 @@ TEST_F(CommanderDuelTest, EveryCommanderLinkLeavesASwingCueNotOnlyTheSignature) 
       if (entry.age > 0.0F) {
         continue;
       }
-      if (entry.cue == CommanderStrikeCue::Swing) {
-        ++swing_cues;
-        swing_forms.insert(entry.form);
-        EXPECT_GT(entry.reach,
-                  0.5F * Game::Systems::CombatActions::drawn_reach(*commander))
-            << "the arc drawn for a swing is as long as the weapon that swings it";
-        EXPECT_NEAR(std::hypot(entry.dir_x, entry.dir_z), 1.0F, 0.01F);
-      } else {
-        ++impact_cues;
-      }
+      ++bursts;
+      EXPECT_NEAR(std::hypot(entry.dir_x, entry.dir_z), 1.0F, 0.01F);
     }
   }
 
-  EXPECT_GE(swing_cues, 4) << "a commander chain left almost no swing arcs to draw";
-  EXPECT_GE(swing_forms.size(), 2U)
-      << "the chain's links all read as the same arc; the finisher and sweep "
-         "should have their own form";
-  EXPECT_GE(impact_cues, 2) << "ordinary links landed but left no impact burst";
+  EXPECT_GE(bursts, 2) << "ordinary links landed but left no impact burst";
 }
 
-TEST_F(CommanderDuelTest, APlayedCommanderLeavesTheSameStrikeCuesAsAnOrderedOne) {
+TEST_F(CommanderDuelTest, APlayedCommanderLeavesTheSameBurstAsAnOrderedOne) {
   Engine::Core::World world;
   Game::Systems::register_runtime_systems(world);
 
@@ -604,8 +589,7 @@ TEST_F(CommanderDuelTest, APlayedCommanderLeavesTheSameStrikeCuesAsAnOrderedOne)
       static_cast<std::uint8_t>(CombatActionId::RpgSwordSlashLeft);
   Game::Systems::CombatActions::reset_combat_action_event_runtime(*action);
 
-  int swing_cues = 0;
-  int impact_cues = 0;
+  int bursts = 0;
   for (int tick = 0; tick < 40; ++tick) {
     Game::Systems::Combat::process_authored_combat_action(
         &world, *commander, combat_state, 0.02F);
@@ -619,19 +603,11 @@ TEST_F(CommanderDuelTest, APlayedCommanderLeavesTheSameStrikeCuesAsAnOrderedOne)
       if (entry.age > 0.0F) {
         continue;
       }
-      if (entry.cue == Engine::Core::CommanderStrikeCue::Swing) {
-        ++swing_cues;
-        EXPECT_NEAR(std::hypot(entry.dir_x, entry.dir_z), 1.0F, 0.01F);
-      } else {
-        ++impact_cues;
-      }
+      ++bursts;
     }
   }
 
-  EXPECT_GE(swing_cues, 1)
-      << "a played commander's swing left no arc to draw, so his blows land on a "
-         "battlefield with nothing on it";
-  EXPECT_GE(impact_cues, 1) << "a played commander's hit left no impact burst";
+  EXPECT_GE(bursts, 1) << "a played commander's hit left no impact burst";
 }
 
 TEST_F(CommanderDuelTest, CommanderPressesIntoAFormationInsteadOfBeingShovedOut) {

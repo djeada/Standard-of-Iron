@@ -1,6 +1,9 @@
 #include "render/entity/lot_building_renderer.h"
 
+#include <QVector3D>
+
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -20,6 +23,18 @@
 #include "render/frame/submitter.h"
 
 namespace Render::GL {
+namespace {
+
+// The shopkeeper, where the trade is done: the simulation measures from here.
+const std::array<QVector3D, 1> k_shop_counter{
+    QVector3D(MarketLot::k_keeper_x, MarketLot::k_floor, MarketLot::k_keeper_z)};
+const std::array<AmbientPerson, 1> k_shopkeeper{
+    AmbientPerson{.role = AmbientRole::Haggle,
+                  .route = k_shop_counter,
+                  .facing = QVector3D(MarketLot::k_keeper_x, 0.0F, 3.0F),
+                  .serves = true}};
+
+} // namespace
 
 void register_lot_building_renderer(EntityRendererRegistry& registry,
                                     const LotBuildingConfig& config) {
@@ -66,6 +81,12 @@ void register_lot_building_renderer(EntityRendererRegistry& registry,
             submit_settlement_birds(ctx, out, BirdHabitat::Market, seed);
           }
         }
+        submit_ambient_people(ctx,
+                              out,
+                              config.nation_slug == "carthage",
+                              config.people,
+                              {},
+                              config.building_type);
         draw_building_selection_overlay(out, ctx, config.selection);
       });
 }
@@ -91,6 +112,7 @@ void register_market_lot_renderers(EntityRendererRegistry& registry) {
                           .variant_count = k_portico_variant_count,
                           .run_variant = &portico_run_variant,
                           .palette = nation.palette,
+                          .people = k_shopkeeper,
                           .selection = BuildingSelectionStyle{3.1F, 3.1F}});
     register_lot_building_renderer(
         registry,
@@ -102,6 +124,7 @@ void register_market_lot_renderers(EntityRendererRegistry& registry) {
             .variant_count = k_portico_variant_count,
             .run_variant = [](std::uint32_t) { return k_portico_basilica_variant; },
             .palette = nation.palette,
+            .people = k_shopkeeper,
             .selection = BuildingSelectionStyle{3.1F, 3.1F}});
     register_lot_building_renderer(
         registry,

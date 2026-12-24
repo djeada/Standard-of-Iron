@@ -331,6 +331,46 @@ TEST(CommanderStatusBuilder, OnlyShowsAffordableFollowupsAtTheCurrentHeight) {
   EXPECT_FALSE(status().contains("combo_remaining"));
 }
 
+TEST(CommanderStatusBuilder, ABlowOnItsWayAlreadyShowsWhatItOpens) {
+  using namespace Engine::Core;
+  using Id = Game::Systems::CombatActions::CombatActionId;
+  World world;
+  auto* player = make_commander(world);
+  auto* commander = player->get_component<CommanderComponent>();
+  auto* action = player->add_component<RpgCommanderActionComponent>();
+  auto status = [&] {
+    return App::Core::build_controlled_commander_status(
+        {.world = &world, .controlled_commander_id = player->get_id()});
+  };
+  action->combat_action_id = static_cast<std::uint8_t>(Id::RpgSwordSlashLeft);
+  action->action_running = true;
+  auto const coming = status();
+  EXPECT_EQ(coming.value("combo_light").toString(), "cut");
+  EXPECT_FLOAT_EQ(coming.value("combo_remaining").toFloat(), 0.0F)
+      << "nothing to use yet";
+
+  action->action_running = false;
+  EXPECT_TRUE(status().value("combo_light").toString().isEmpty())
+      << "a blow that met nobody opens nothing";
+
+  commander->combo_window_remaining = CommanderComponent::k_combo_window_seconds;
+  auto const landed = status();
+  EXPECT_EQ(landed.value("combo_light"), coming.value("combo_light"));
+  EXPECT_EQ(landed.value("combo_heavy"), coming.value("combo_heavy"));
+  EXPECT_EQ(landed.value("combo_jump"), coming.value("combo_jump"));
+}
+
+TEST(CommanderStatusBuilder, OnlyAManOffHisBalanceIsCalledStaggered) {
+  Engine::Core::StaggerComponent stagger{};
+  stagger.remaining = 0.15F;
+  stagger.tier = Engine::Core::StaggerTier::LightFlinch;
+  EXPECT_FALSE(stagger.off_balance());
+  stagger.tier = Engine::Core::StaggerTier::HeavyStagger;
+  EXPECT_TRUE(stagger.off_balance());
+  stagger.remaining = 0.0F;
+  EXPECT_FALSE(stagger.off_balance());
+}
+
 TEST(CommanderStatusBuilder, LegacyComboClockOnlySurvivesAConfirmedStrike) {
   using namespace Engine::Core;
   World world;
@@ -339,7 +379,7 @@ TEST(CommanderStatusBuilder, LegacyComboClockOnlySurvivesAConfirmedStrike) {
   fighter->combo_step = 2;
   fighter->combo_window_remaining = 0.3F;
   fighter->jump_active = true;
-  fighter->jump_phase = 0.4F;
+  fighter->air_clearance = 0.4F;
   fighter->riposte_target_id = 43;
   fighter->close_camera_mode = true;
   source->add_component<CommanderBodyControlComponent>()->rest_dir_y = 0.7F;
@@ -355,6 +395,8 @@ TEST(CommanderStatusBuilder, LegacyComboClockOnlySurvivesAConfirmedStrike) {
   auto parts = data.value("checkpoint_components").toObject();
   auto row = parts.value("direct_control").toArray();
   auto body = parts.value("commander_body").toArray();
+  row.removeLast();     // Came later: how long he takes over a landing
+  row.removeLast();     // and whether he rolls out of it
   row.insert(7, true);  // Signature strike in progress
   row.insert(10, 5);    // Previous action
   row[11] = 1.8;        // Original, longer window
@@ -374,12 +416,53 @@ TEST(CommanderStatusBuilder, LegacyComboClockOnlySurvivesAConfirmedStrike) {
     EXPECT_FLOAT_EQ(loaded->combo_window_remaining,
                     hit ? CommanderComponent::k_combo_window_seconds : 0.0F);
     EXPECT_TRUE(loaded->jump_active);
-    EXPECT_FLOAT_EQ(loaded->jump_phase, 0.4F);
+    EXPECT_FLOAT_EQ(loaded->air_clearance, 0.0F) << "the next tick measures it";
     EXPECT_EQ(loaded->riposte_target_id, 43U);
     EXPECT_TRUE(loaded->close_camera_mode);
     EXPECT_FLOAT_EQ(
         restored->get_component<CommanderBodyControlComponent>()->rest_dir_y, 0.7F);
   }
+}
+
+TEST(CommanderStatusBuilder, ASwingSavedWithTheOldFlagsStillLoads) {
+  using namespace Engine::Core;
+  World world;
+  auto* source = world.create_entity();
+  source->add_component<CombatStateComponent>()->telegraph_intensity = 0.6F;
+  auto* swing = source->add_component<RpgCommanderActionComponent>();
+  swing->action_running = true;
+  swing->normalized_action_time = 0.5F;
+  swing->next_event_index = 3U;
+  QJsonObject data;
+  EntityCodec::write_checkpoint_components(*source, data);
+
+  auto parts = data.value("checkpoint_components").toObject();
+  auto pose = parts.value("combat_state_extras").toArray();
+  pose.insert(15, true);  // Damage dealt this swing
+  pose.insert(16, false); // Tired swing
+  parts["combat_state_extras"] = pose;
+  auto action = parts.value("commander_action").toObject();
+  auto state = action.value("state").toArray();
+  state.removeAt(16);     // Where the weapon met something
+  state.insert(17, 2);    // Last event
+  state.insert(18, true); // It is valid
+  state.insert(19, true); // Active
+  state.insert(20, true); // Weapon trace active
+  action["state"] = state;
+  parts["commander_action"] = action;
+  data["checkpoint_components"] = parts;
+
+  auto* restored = world.create_entity();
+  ASSERT_TRUE(EntityCodec::read_checkpoint_components(*restored, data));
+  EXPECT_FLOAT_EQ(restored->get_component<CombatStateComponent>()->telegraph_intensity,
+                  0.6F);
+  auto const* loaded = restored->get_component<RpgCommanderActionComponent>();
+  ASSERT_NE(loaded, nullptr);
+  EXPECT_TRUE(loaded->action_running);
+  EXPECT_FALSE(loaded->action_completed);
+  EXPECT_FLOAT_EQ(loaded->normalized_action_time, 0.5F);
+  EXPECT_FLOAT_EQ(loaded->contact_normalized_time, 0.0F);
+  EXPECT_EQ(loaded->next_event_index, 3U);
 }
 
 TEST(CommanderStatusBuilder, ContactFeedbackSurvivesNewAndLegacyCheckpoints) {

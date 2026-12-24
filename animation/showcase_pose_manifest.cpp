@@ -12,7 +12,6 @@ namespace Animation {
 
 namespace {
 
-using PoseFk::add;
 using PoseFk::identity;
 using PoseFk::limb_segments;
 using PoseFk::LimbSegments;
@@ -23,7 +22,6 @@ using PoseFk::ramp;
 using PoseFk::rot_x;
 using PoseFk::rot_y;
 using PoseFk::rot_z;
-using PoseFk::scaled;
 using PoseFk::smoothstep;
 using PoseFk::sub;
 using PoseFk::transform;

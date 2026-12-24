@@ -3,6 +3,7 @@
 #include <QVector3D>
 
 #include <cmath>
+#include <optional>
 
 #include "../core/component_combat.h"
 #include "../core/component_core.h"
@@ -11,69 +12,66 @@
 #include "../core/system_context.h"
 #include "../core/world.h"
 #include "movement/command_service.h"
+#include "movement/order_service.h"
 
 namespace Game::Systems {
 
+namespace {
+
+// Long enough to look around for the next enemy.
+constexpr float k_breather_seconds = 1.0F;
+
+auto is_fighting(Engine::Core::SystemContext& context,
+                 Engine::Core::EntityID id) -> bool {
+  const auto* target = context.try_get<Engine::Core::AttackTargetComponent>(id);
+  const auto* attack = context.try_get<Engine::Core::AttackComponent>(id);
+  return (target != nullptr && target->target_id != 0) ||
+         (attack != nullptr &&
+          (attack->in_melee_lock || attack->time_since_last < k_breather_seconds));
+}
+
+auto is_holding(Engine::Core::SystemContext& context,
+                Engine::Core::EntityID id) -> bool {
+  const auto* hold = context.try_get<Engine::Core::HoldModeComponent>(id);
+  return hold != nullptr && hold->active;
+}
+
+// Getting there ends an order, so a walk that is over and left one was cut short. A
+// troop on a ladder is still on its way.
+auto was_cut_short(Engine::Core::SystemContext& context,
+                   Engine::Core::EntityID id) -> bool {
+  const auto* facts = context.try_get<Engine::Core::MovementFactsComponent>(id);
+  return facts != nullptr &&
+         !Engine::Core::is_active_movement_state(facts->progress.state);
+}
+
+} // namespace
+
 void OrderResumeSystem::run(Engine::Core::SystemContext& context) {
   auto& world = context.world();
-  for (auto [id, intent, movement, transform] :
+  for (auto [id, order, movement, transform] :
        context.view<Engine::Core::PlayerOrderIntentComponent,
                     const Engine::Core::MovementComponent,
                     const Engine::Core::TransformComponent>()) {
-    if (movement.get_has_target()) {
-      if (intent.kind == Engine::Core::PlayerOrderIntentKind::ManualMove) {
-        intent.has_resume_goal = true;
-        intent.resume_x = movement.get_has_requested_goal()
-                              ? movement.get_requested_goal_x()
-                              : movement.get_goal_x();
-        intent.resume_z = movement.get_has_requested_goal()
-                              ? movement.get_requested_goal_z()
-                              : movement.get_goal_y();
-      }
+    const auto* entity = world.get_entity(id);
+    if (!order.destination || movement.get_has_target() || is_fighting(context, id) ||
+        CommandService::awaits_route(world, id) || entity == nullptr ||
+        !Engine::Core::is_live_entity(*entity)) {
       continue;
     }
-    if (!intent.has_resume_goal) {
+    auto const [x, z, shared] = *order.destination;
+    float const remaining =
+        std::hypot(x - transform.position.x, z - transform.position.z);
+    if (is_holding(context, id) || !was_cut_short(context, id) ||
+        remaining <= k_resume_distance) {
+      order.destination.reset();
       continue;
     }
-    auto* entity = world.get_entity(id);
-    if (entity == nullptr || !Engine::Core::is_live_entity(*entity)) {
-      continue;
-    }
-    if (const auto* target = context.try_get<Engine::Core::AttackTargetComponent>(id);
-        target != nullptr && target->target_id != 0) {
-      continue;
-    }
-    if (const auto* attack = context.try_get<Engine::Core::AttackComponent>(id);
-        attack != nullptr && attack->in_melee_lock) {
-      continue;
-    }
-    if (const auto* hold = context.try_get<Engine::Core::HoldModeComponent>(id);
-        hold != nullptr && hold->active) {
-      intent.has_resume_goal = false;
-      continue;
-    }
-    float const remaining = std::hypot(intent.resume_x - transform.position.x,
-                                       intent.resume_z - transform.position.z);
-    if (remaining <= k_resume_distance) {
-      intent.has_resume_goal = false;
-      continue;
-    }
-    // A walk that ended on its own (arrived, or stopped short in a crowd) is
-    // finished; only one that a fight cancelled is picked up again.
-    const auto* facts = context.try_get<Engine::Core::MovementFactsComponent>(id);
-    bool const cut_short =
-        facts != nullptr &&
-        (facts->progress.state == Engine::Core::MovementOrderState::Cancelled ||
-         facts->progress.state == Engine::Core::MovementOrderState::Superseded ||
-         facts->progress.state == Engine::Core::MovementOrderState::Idle);
-    if (!cut_short) {
-      intent.has_resume_goal = false;
-      continue;
-    }
-    QVector3D const goal(intent.resume_x, 0.0F, intent.resume_z);
+    QVector3D const goal(x, 0.0F, z);
     CommandService::MoveOptions options;
-    options.kind = MoveOrderKind::PlayerMove;
+    options.kind = move_kind_of(order);
     options.prefer_own_routes = true;
+    options.company_spot = shared ? std::optional(goal) : std::nullopt;
     CommandService::move_unit(world, id, goal, options);
   }
 }

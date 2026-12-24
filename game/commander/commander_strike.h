@@ -76,7 +76,9 @@ public:
 
   void advance_melee(Engine::Core::Entity& commander, const MeleeAdvanceInput& input);
 
-  [[nodiscard]] static auto take_impact(Engine::Core::Entity& commander) -> float;
+  // How hard the weapon just met something, and which way it was travelling.
+  // Nothing unless it did since the last call.
+  [[nodiscard]] static auto take_impact(Engine::Core::Entity& commander) -> QVector3D;
 
   void release_input() { m_primary_held_duration = 0.0F; }
   void reset();

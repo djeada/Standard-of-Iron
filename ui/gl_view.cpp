@@ -48,6 +48,7 @@
 #endif
 
 #include "app/core/game_engine.h"
+#include "app/core/precise_sleep.h"
 #include "commander_portrait_scenes.h"
 #include "game/core/nav_profile.h"
 #include "game/core/presentation_coverage.h"
@@ -306,6 +307,13 @@ void GLView::GLRenderer::render() {
       return;
     }
 
+    // Wait before drawing and not after: a picture that is finished and then held back
+    // reaches the player that much older.
+    if (m_item_visible) {
+      App::Core::sleep_until(m_cadence.next_start(std::chrono::steady_clock::now()));
+      m_engine->wait_for_graphics_card();
+    }
+
     if (!m_engine->try_begin_render_frame()) {
       if (m_item_visible) {
         update();
@@ -339,6 +347,7 @@ void GLView::GLRenderer::render() {
     auto const frame_work_start = std::chrono::steady_clock::now();
     const double thread_cpu_start_ms = render_thread_cpu_ms();
 
+    Render::Profiling::asset_counters().set_loading_screen_up(m_engine->is_loading());
     const auto portrait_start = std::chrono::steady_clock::now();
     warm_commander_portraits();
     const auto portrait_us = std::chrono::duration_cast<std::chrono::microseconds>(
@@ -391,6 +400,7 @@ void GLView::GLRenderer::render() {
       m_resize_requested = true;
       QMetaObject::invokeMethod(m_view, "update", Qt::QueuedConnection);
     }
+    m_engine->frame_handed_over();
     auto const render_end = std::chrono::steady_clock::now();
     m_last_render_end = render_end;
     const double thread_cpu_end_ms = render_thread_cpu_ms();
@@ -424,13 +434,6 @@ void GLView::GLRenderer::render() {
     return;
   }
 
-  if (m_last_frame_time.time_since_epoch().count() != 0) {
-    const auto wait = m_cadence.wait_before_next_frame(
-        m_last_frame_time, std::chrono::steady_clock::now());
-    if (wait > std::chrono::steady_clock::duration::zero()) {
-      std::this_thread::sleep_for(wait);
-    }
-  }
   if (m_item_visible) {
     update();
   }
@@ -487,13 +490,11 @@ void GLView::GLRenderer::reset_runtime_benchmark_samples() {
   m_benchmark_soldiers_lod_full = 0;
   m_benchmark_soldiers_lod_minimal = 0;
   m_benchmark_draw_cmd_counts.fill(0);
-  m_benchmark_snapshot_cache_bytes = 0;
   m_benchmark_prepared_batches = 0;
   m_benchmark_instanced_batches = 0;
   m_benchmark_rigged_commands = 0;
   m_benchmark_rigged_instanced_draws = 0;
   m_benchmark_rigged_instanced_instances = 0;
-  m_benchmark_rigged_single_draws = 0;
   m_benchmark_shadow_cache_hits = 0;
   m_benchmark_shadow_casters_dropped = 0;
   m_benchmark_shadow_cache_misses = 0;
@@ -621,14 +622,11 @@ void GLView::GLRenderer::observe_runtime_benchmark(
   for (std::size_t i = 0; i < profile.draw_cmd_counts.size(); ++i) {
     m_benchmark_draw_cmd_counts[i] += profile.draw_cmd_counts[i];
   }
-  m_benchmark_snapshot_cache_bytes =
-      std::max(m_benchmark_snapshot_cache_bytes, profile.snapshot_cache_bytes);
   m_benchmark_prepared_batches += profile.prepared_batches;
   m_benchmark_instanced_batches += profile.instanced_batches;
   m_benchmark_rigged_commands += profile.rigged_commands;
   m_benchmark_rigged_instanced_draws += profile.rigged_instanced_draws;
   m_benchmark_rigged_instanced_instances += profile.rigged_instanced_instances;
-  m_benchmark_rigged_single_draws += profile.rigged_single_draws;
   m_benchmark_shadow_cache_hits += profile.shadow_static_cache_hits;
   m_benchmark_shadow_casters_dropped += profile.shadow_rigged_casters_dropped;
   m_benchmark_shadow_cache_misses += profile.shadow_static_cache_misses;
@@ -731,8 +729,6 @@ void GLView::GLRenderer::finish_runtime_benchmark() {
        sample_count > 0.0
            ? static_cast<double>(m_benchmark_soldiers_lod_minimal) / sample_count
            : 0.0},
-      {QStringLiteral("snapshot_cache_bytes_peak"),
-       static_cast<qint64>(m_benchmark_snapshot_cache_bytes)},
       {QStringLiteral("prepared_batches_average"),
        sample_count > 0.0
            ? static_cast<double>(m_benchmark_prepared_batches) / sample_count
@@ -762,10 +758,6 @@ void GLView::GLRenderer::finish_runtime_benchmark() {
             sample_count > 0.0
                 ? static_cast<double>(m_benchmark_rigged_instanced_instances) /
                       sample_count
-                : 0.0},
-           {QStringLiteral("single_draws"),
-            sample_count > 0.0
-                ? static_cast<double>(m_benchmark_rigged_single_draws) / sample_count
                 : 0.0}}},
       {QStringLiteral("shadow_rigged_casters_dropped"),
        static_cast<qint64>(m_benchmark_shadow_casters_dropped)}};
@@ -892,8 +884,8 @@ void GLView::GLRenderer::finish_runtime_benchmark() {
            static_cast<qint64>(lock_stats.deferred_presentations.load())},
           {"forced_presentation_waits",
            static_cast<qint64>(lock_stats.forced_presentation_waits.load())},
-          {"simulation_handoff_yields",
-           static_cast<qint64>(lock_stats.simulation_handoff_yields.load())}});
+          {"simulation_handoffs",
+           static_cast<qint64>(lock_stats.simulation_handoffs.load())}});
   report.insert(QStringLiteral("navigation"),
                 Render::Profiling::navigation_counters_json());
   const auto& graphics = Render::GraphicsSettings::instance();
@@ -1047,7 +1039,7 @@ void GLView::GLRenderer::synchronize(QQuickFramebufferObject* item) {
   m_cadence.set_frame_rate_limit(
       cadence_exempt ? 0 : Render::GraphicsSettings::instance().frame_rate_limit());
   if (m_engine != nullptr) {
-    m_engine->set_input_viewport_size(view->width(), view->height());
+    m_engine->report_view_size(view->width(), view->height());
   }
 
   if (view->window() != nullptr && m_item_pixel_size.isValid()) {

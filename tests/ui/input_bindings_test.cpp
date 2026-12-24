@@ -171,8 +171,9 @@ TEST_F(InputBindingsTest, CommandsInSeparateContextsMayShareAChord) {
 
   EXPECT_EQ(bindings->shortcut_for(QStringLiteral("rts.pause")),
             QStringLiteral("Space"));
-  EXPECT_EQ(bindings->shortcut_for(QStringLiteral("commander.dodge")),
+  EXPECT_EQ(bindings->shortcut_for(QStringLiteral("commander.jump")),
             QStringLiteral("Space"));
+
   EXPECT_EQ(bindings->shortcut_for(QStringLiteral("commander.pause")),
             QStringLiteral("P"));
   EXPECT_TRUE(
@@ -254,7 +255,7 @@ TEST_F(InputBindingsTest, KeyResolutionHonoursTheActiveContext) {
       bindings->actions_for_key(Qt::Key_Space,
                                 Qt::NoModifier,
                                 QString::fromLatin1(InputBindings::kContextCommander));
-  EXPECT_EQ(commander, QStringList{QStringLiteral("commander.dodge")});
+  EXPECT_EQ(commander, QStringList{QStringLiteral("commander.jump")});
 }
 
 TEST_F(InputBindingsTest, GlobalCommandsResolveFromEveryContext) {

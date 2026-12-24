@@ -8,8 +8,6 @@
 #include <vector>
 
 #include "game/map/world_prop_geometry.h"
-#include "render/geom/props/ruins_parts.h"
-#include "render/geom/props/statue_parts.h"
 #include "render/geom/props/supply_cart_parts.h"
 
 namespace Render::GL::BackendPipelines {
@@ -83,30 +81,51 @@ auto build_supply_cart_mesh() -> SettlementMesh {
     }
   }
 
-  auto add_barrel = [&](float cx, float cz, float r, float height) {
-    float const y0 = Props::k_cart_deck;
-    constexpr int k_profile_steps = 8;
-    for (int step = 0; step < k_profile_steps; ++step) {
-      float const t0 = static_cast<float>(step) / k_profile_steps;
-      float const t1 = static_cast<float>(step + 1) / k_profile_steps;
-      float const r0 = r * (0.86F + 0.14F * std::sin(t0 * 3.14159265F));
-      float const r1 = r * (0.86F + 0.14F * std::sin(t1 * 3.14159265F));
-      append_prop_taper(
-          verts, idx, cx, y0 + height * t0, cz, r0, r1, height * (t1 - t0), 16);
+  // Wine and oil travel in clay: a deep belly, a sharp shoulder, a long neck between
+  // two handles, and a stopper sealed with plaster.
+  auto add_amphora = [&](float cx, float cz, float r, float height, float turn) {
+    struct Girdle {
+      float at;
+      float radius;
+    };
+    constexpr std::array<Girdle, 12> k_outline{{{0.00F, 0.36F},
+                                                {0.10F, 0.61F},
+                                                {0.22F, 0.83F},
+                                                {0.35F, 0.97F},
+                                                {0.47F, 1.00F},
+                                                {0.57F, 0.91F},
+                                                {0.64F, 0.66F},
+                                                {0.69F, 0.38F},
+                                                {0.90F, 0.31F},
+                                                {0.92F, 0.43F},
+                                                {0.98F, 0.40F},
+                                                {1.00F, 0.26F}}};
+    float const foot = Props::k_cart_deck;
+    for (std::size_t i = 0; i + 1 < k_outline.size(); ++i) {
+      append_prop_taper(verts,
+                        idx,
+                        cx,
+                        foot + height * k_outline[i].at,
+                        cz,
+                        r * k_outline[i].radius,
+                        r * k_outline[i + 1].radius,
+                        height * (k_outline[i + 1].at - k_outline[i].at),
+                        16);
     }
-    for (float const t : {0.10F, 0.50F, 0.90F}) {
-      float const hoop_r = r * (0.86F + 0.14F * std::sin(t * 3.14159265F)) + 0.004F;
-      float const hoop_top_r =
-          r * (0.86F + 0.14F * std::sin((t + 0.055F) * 3.14159265F)) + 0.004F;
-      append_prop_taper(
-          verts, idx, cx, y0 + height * t, cz, hoop_r, hoop_top_r, height * 0.055F, 16);
+    QVector3D const out(std::cos(turn) * r, 0.0F, std::sin(turn) * r);
+    for (float const side : {-1.0F, 1.0F}) {
+      auto const on_handle = [&](float reach, float at) {
+        return QVector3D(cx, foot + height * at, cz) + out * (side * reach);
+      };
+      append_prop_beam(
+          verts, idx, on_handle(0.30F, 0.86F), on_handle(0.70F, 0.83F), 0.022F, 0.020F);
+      append_prop_beam(
+          verts, idx, on_handle(0.68F, 0.84F), on_handle(0.66F, 0.61F), 0.020F, 0.022F);
     }
-    append_prop_taper(
-        verts, idx, cx, y0 + height, cz, r * 0.86F, r * 0.80F, 0.020F, 16);
   };
 
-  add_barrel(-0.28F, -0.14F, 0.185F, Props::k_cart_barrel);
-  add_barrel(0.22F, 0.06F, 0.170F, 0.56F);
+  add_amphora(-0.28F, -0.14F, 0.185F, Props::k_cart_amphora, 0.35F);
+  add_amphora(0.22F, 0.06F, 0.170F, 0.56F, 2.20F);
 
   auto add_sack = [&](float cx, float cy, float cz, float r, float height) {
     constexpr std::array<float, 7> profile{
@@ -194,148 +213,6 @@ auto build_supply_cart_mesh() -> SettlementMesh {
                   p0 - lining,
                   normal * -0.5F);
     }
-  }
-  return {std::move(verts), std::move(idx)};
-}
-
-auto build_ruins_mesh() -> SettlementMesh {
-  PropMeshVerts verts;
-  PropMeshIndices idx;
-
-  using namespace Render::GL::BackendPipelines::RuinsParts;
-
-  append_parts(verts, idx, std::span{k_ruins_boxes});
-  append_parts(verts, idx, std::span{k_ruins_prisms});
-  append_parts(verts, idx, std::span{k_ruins_oriented_boxes});
-  return {std::move(verts), std::move(idx)};
-}
-
-auto build_statue_mesh() -> SettlementMesh {
-  using namespace Render::GL::BackendPipelines::StatueParts;
-
-  PropMeshVerts verts;
-  PropMeshIndices idx;
-
-  append_parts(verts, idx, std::span{k_statue_slabs});
-  append_parts(verts, idx, std::span{k_statue_beams});
-  append_parts(verts, idx, std::span{k_statue_limbs});
-  append_parts(verts, idx, std::span{k_statue_frustums});
-
-  // The face looks down local +X. Keep the brows, lids and lips shallow
-  // enough that a distant figure reads as a single piece of carved stone.
-  for (const float side : {-1.0F, 1.0F}) {
-    append_prop_limb(verts,
-                     idx,
-                     {0.079F, 2.369F, side * 0.009F},
-                     {0.065F, 2.364F, side * 0.049F},
-                     0.009F,
-                     0.005F,
-                     8);
-    append_prop_limb(verts,
-                     idx,
-                     {0.079F, 2.352F, side * 0.014F},
-                     {0.069F, 2.354F, side * 0.040F},
-                     0.004F,
-                     0.005F,
-                     8);
-    append_prop_limb(verts,
-                     idx,
-                     {0.002F, 2.327F, side * 0.067F},
-                     {0.000F, 2.363F, side * 0.069F},
-                     0.009F,
-                     0.013F,
-                     8);
-    append_prop_limb(verts,
-                     idx,
-                     {0.012F, 2.238F, side * 0.026F},
-                     {-0.005F, 2.192F, side * 0.150F},
-                     0.040F,
-                     0.053F,
-                     10);
-  }
-  append_prop_limb(verts,
-                   idx,
-                   {0.073F, 2.315F, -0.019F},
-                   {0.073F, 2.315F, 0.019F},
-                   0.005F,
-                   0.005F,
-                   8);
-  append_prop_frustum(
-      verts, idx, 0.046F, 2.276F, 0.0F, 0.021F, 0.026F, 0.029F, 0.039F, 0.032F, 12);
-
-  // The two branches of the wreath meet above the brow.
-  for (const float side : {-1.0F, 1.0F}) {
-    for (int leaf = 0; leaf < 10; ++leaf) {
-      const float a = static_cast<float>(leaf) * 0.31415927F;
-      const auto crown = [side](float angle, float y, float radius) {
-        return QVector3D(0.005F + radius * std::cos(angle),
-                         y + 0.013F * std::cos(angle),
-                         side * radius * std::sin(angle));
-      };
-      append_prop_limb(verts,
-                       idx,
-                       crown(a, 2.390F, 0.071F),
-                       crown(a + 0.32F, 2.390F, 0.071F),
-                       0.009F,
-                       0.009F,
-                       6);
-      append_prop_limb(verts,
-                       idx,
-                       crown(a + 0.33F, 2.387F, 0.071F),
-                       crown(a, 2.410F, 0.084F),
-                       0.012F,
-                       0.002F,
-                       6);
-    }
-  }
-
-  // Connected flutes flare out from the waist. The free knee lifts the hem.
-  constexpr int panels = 64;
-  const auto pleat = [](float angle, float drop) {
-    const float a = angle + 0.14F * drop;
-    const float fold = (0.004F + 0.008F * drop) *
-                       std::cos(10.0F * angle + 0.6F * std::sin(3.0F * angle));
-    const float raised = std::max(0.0F, -std::sin(a));
-    const float hem = 1.628F + 0.062F * raised + 0.012F * std::cos(4.0F * a);
-    return QVector3D(0.004F + 0.022F * drop +
-                         (0.118F + 0.034F * drop + fold) * std::cos(a),
-                     1.917F + (hem - 1.917F) * drop,
-                     (0.153F + 0.050F * drop + fold) * std::sin(a));
-  };
-  for (int i = 0; i < panels; ++i) {
-    const float a = 6.2831853F * static_cast<float>(i) / panels;
-    const float b = 6.2831853F * static_cast<float>(i + 1) / panels;
-    for (int row = 0; row < 3; ++row) {
-      const float t = static_cast<float>(row) / 3.0F;
-      const QVector3D p = pleat(a, t);
-      const QVector3D q = pleat(b, t);
-      const QVector3D r = pleat(a, t + 1.0F / 3.0F);
-      append_quad(verts,
-                  idx,
-                  p,
-                  q,
-                  pleat(b, t + 1.0F / 3.0F),
-                  r,
-                  QVector3D::crossProduct(q - p, r - p).normalized());
-    }
-    const auto hem_a = pleat(a, 1.0F);
-    const auto hem_b = pleat(b, 1.0F);
-    const auto inner = [](QVector3D point) {
-      return QVector3D(point.x() * 0.79F, point.y() + 0.008F, point.z() * 0.79F);
-    };
-    append_quad(
-        verts, idx, hem_a, hem_b, inner(hem_b), inner(hem_a), {0.0F, -1.0F, 0.0F});
-  }
-
-  // A fan of folds travels from the shoulder to the trailing mantle.
-  for (int fold = 0; fold < 6; ++fold) {
-    const float u = static_cast<float>(fold) / 5.0F;
-    const QVector3D gather(-0.102F, 2.195F, 0.025F + 0.125F * u);
-    const QVector3D waist(-0.177F, 1.925F, -0.056F + 0.240F * u);
-    const QVector3D end(
-        -0.198F, 1.458F + 0.094F * std::abs(2.0F * u - 1.0F), -0.115F + 0.310F * u);
-    append_prop_limb(verts, idx, gather, waist, 0.021F, 0.038F, 8);
-    append_prop_limb(verts, idx, waist, end, 0.038F, 0.031F, 8);
   }
   return {std::move(verts), std::move(idx)};
 }

@@ -1,135 +1,113 @@
+#include <QVector3D>
+
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <gtest/gtest.h>
 #include <limits>
+#include <memory>
+#include <set>
+#include <vector>
 
-#include "render/geom/props/dead_tree_mesh.h"
+#include "render/cache/static_mesh_pack.h"
+#include "render/geom/props/sculpted_props.h"
+#include "render/geom/sculpt/mesh.h"
 
 namespace {
 
-using Render::GL::BackendPipelines::build_dead_tree_mesh;
+using Render::GL::MergedBuildingVertex;
+using Render::GL::Sculpt::Material;
 
-TEST(DeadTreeMeshTest, SawsTheButtEndFlatAndSplintersTheTip) {
-  const auto mesh = build_dead_tree_mesh();
-
-  ASSERT_FALSE(mesh.vertices.empty());
-  ASSERT_FALSE(mesh.indices.empty());
-
-  int butt_cut_vertices = 0;
-  int tip_shard_vertices = 0;
-  int axis_aligned_tip_vertices = 0;
-
-  for (const auto& [pos, normal] : mesh.vertices) {
-    if (std::abs(pos.x() + 1.12F) < 0.001F && std::abs(normal.x() + 1.0F) < 0.001F) {
-      ++butt_cut_vertices;
+class DeadTreeMeshTest : public ::testing::Test {
+protected:
+  void SetUp() override {
+    m_mesh = Render::GL::StaticMeshLibrary::instance().load(
+        name_of(Render::GL::SculptedProp::FallenTree));
+    ASSERT_NE(m_mesh, nullptr) << "not baked; build bake_creature_assets";
+    // The finest version only: the coarser ones have lost the thin ends.
+    auto const& finest = m_mesh->levels[0];
+    std::set<std::uint32_t> const corners(m_mesh->indices.begin() + finest.first_index,
+                                          m_mesh->indices.begin() + finest.first_index +
+                                              finest.index_count);
+    for (std::uint32_t const corner : corners) {
+      m_corners.push_back(m_mesh->vertices[corner]);
     }
-    if (pos.x() > 1.13F) {
-      ++tip_shard_vertices;
-      if (std::abs(normal.x() - 1.0F) < 0.001F) {
-        ++axis_aligned_tip_vertices;
+  }
+
+  static auto position(const MergedBuildingVertex& vertex) -> QVector3D {
+    return {vertex.position[0], vertex.position[1], vertex.position[2]};
+  }
+
+  static auto is(const MergedBuildingVertex& vertex, Material material) -> bool {
+    return vertex.material.back() == static_cast<int>(material);
+  }
+
+  // How thick the bole is there, limbs and roots left out.
+  [[nodiscard]] auto girth_near(float x) const -> float {
+    float low = std::numeric_limits<float>::max();
+    float high = std::numeric_limits<float>::lowest();
+    for (auto const& vertex : m_corners) {
+      QVector3D const at = position(vertex);
+      bool const wood = is(vertex, Material::Bark) || is(vertex, Material::Heartwood);
+      if (wood && std::abs(at.x() - x) < 0.09F && at.y() < 0.40F) {
+        low = std::min(low, at.z());
+        high = std::max(high, at.z());
       }
     }
+    return high - low;
   }
 
-  EXPECT_GE(butt_cut_vertices, 12);
-  EXPECT_GE(tip_shard_vertices, 12);
-  EXPECT_EQ(axis_aligned_tip_vertices, 0);
-}
+  std::shared_ptr<const Render::GL::MergedBuildingMesh> m_mesh;
+  std::vector<MergedBuildingVertex> m_corners;
+};
 
-TEST(DeadTreeMeshTest, KeepsMainTrunkCloseToRoundThroughTheMiddle) {
-  const auto mesh = build_dead_tree_mesh();
-
-  float body_y_min = std::numeric_limits<float>::max();
-  float body_y_max = std::numeric_limits<float>::lowest();
-  float body_z_min = std::numeric_limits<float>::max();
-  float body_z_max = std::numeric_limits<float>::lowest();
-  float body_z_sum = 0.0F;
-  int body_vertex_count = 0;
-
-  for (const auto& [pos, normal] : mesh.vertices) {
-    if (std::abs(pos.x()) > 0.90F || pos.y() < -0.10F || pos.y() > 0.40F ||
-        std::abs(pos.z()) > 0.26F || std::abs(normal.x()) > 0.60F) {
-      continue;
+TEST_F(DeadTreeMeshTest, StaysAFallenLogWithNoUprightTrunk) {
+  QVector3D low(1.0F, 1.0F, 1.0F);
+  QVector3D high(-1.0F, -1.0F, -1.0F);
+  for (auto const& vertex : m_corners) {
+    QVector3D const at = position(vertex);
+    for (int axis = 0; axis < 3; ++axis) {
+      low[axis] = std::min(low[axis], at[axis]);
+      high[axis] = std::max(high[axis], at[axis]);
     }
-    body_y_min = std::min(body_y_min, pos.y());
-    body_y_max = std::max(body_y_max, pos.y());
-    body_z_min = std::min(body_z_min, pos.z());
-    body_z_max = std::max(body_z_max, pos.z());
-    body_z_sum += pos.z();
-    ++body_vertex_count;
   }
-
-  ASSERT_GE(body_vertex_count, 40);
-
-  const float body_y_span = body_y_max - body_y_min;
-  const float body_z_span = body_z_max - body_z_min;
-  const float body_aspect = body_y_span / body_z_span;
-
-  EXPECT_GT(body_y_span, 0.34F);
-  EXPECT_GT(body_z_span, 0.30F);
-  EXPECT_GT(body_aspect, 0.75F);
-  EXPECT_LT(body_aspect, 1.15F);
-  EXPECT_NEAR(body_z_sum / static_cast<float>(body_vertex_count), 0.0F, 0.06F);
+  EXPECT_LT(high.y(), 0.70F);
+  EXPECT_GT(high.x() - low.x(), 2.0F);
+  EXPECT_GT(high.x() - low.x(), (high.y() + 0.10F) * 3.0F);
 }
 
-TEST(DeadTreeMeshTest, TapersMonotonicallyFromButtToTip) {
-  const auto mesh = build_dead_tree_mesh();
+TEST_F(DeadTreeMeshTest, TapersFromTheRootsToTheTop) {
+  float const foot = girth_near(-0.75F);
+  float const middle = girth_near(0.15F);
+  float const top = girth_near(0.90F);
+  EXPECT_GT(foot, middle);
+  EXPECT_GT(middle, top);
+  EXPECT_GT(top, 0.10F);
+}
 
-  const auto radius_near = [&](float x) {
-    float max_offset = 0.0F;
-    for (const auto& [pos, normal] : mesh.vertices) {
-      if (std::abs(pos.x() - x) > 0.02F || std::abs(normal.x()) > 0.60F) {
-        continue;
-      }
-      const float dy = pos.y() - 0.150F;
-      const float dz = pos.z();
-      max_offset = std::max(max_offset, std::sqrt(dy * dy + dz * dz));
+TEST_F(DeadTreeMeshTest, LiesWithItsRootsAtOneEndAndItsBareTopAtTheOther) {
+  float root_reach = 0.0F;
+  float soil_x = 1.0F;
+  int bare_top = 0;
+  int barked_top = 0;
+  for (auto const& vertex : m_corners) {
+    QVector3D const at = position(vertex);
+    if (at.x() < -0.95F && is(vertex, Material::Bark)) {
+      root_reach = std::max(root_reach, at.y());
     }
-    return max_offset;
-  };
-
-  const float butt = radius_near(-0.75F);
-  const float middle = radius_near(0.00F);
-  const float tip = radius_near(0.75F);
-
-  ASSERT_GT(butt, 0.0F);
-  ASSERT_GT(middle, 0.0F);
-  ASSERT_GT(tip, 0.0F);
-
-  EXPECT_GT(butt, middle);
-  EXPECT_GT(middle, tip);
-}
-
-TEST(DeadTreeMeshTest, StaysAFallenLogWithNoUprightTrunk) {
-  const auto mesh = build_dead_tree_mesh();
-
-  float x_min = std::numeric_limits<float>::max();
-  float x_max = std::numeric_limits<float>::lowest();
-  float y_max = std::numeric_limits<float>::lowest();
-
-  for (const auto& [pos, normal] : mesh.vertices) {
-    x_min = std::min(x_min, pos.x());
-    x_max = std::max(x_max, pos.x());
-    y_max = std::max(y_max, pos.y());
+    if (is(vertex, Material::Earth)) {
+      soil_x = std::min(soil_x, at.x());
+    }
+    if (at.x() > 1.08F) {
+      bare_top += is(vertex, Material::Heartwood) ? 1 : 0;
+      barked_top += is(vertex, Material::Bark) ? 1 : 0;
+    }
   }
-
-  EXPECT_LT(y_max, 0.60F);
-  EXPECT_GT(x_max - x_min, 2.0F);
-  EXPECT_GT(x_max - x_min, (y_max + 0.10F) * 3.0F);
-}
-
-TEST(DeadTreeMeshTest, BuildsBranchStubsAsSolidPrisms) {
-  const auto mesh = build_dead_tree_mesh();
-
-  ASSERT_EQ(mesh.indices.size() % 3, 0U);
-
-  for (std::size_t tri = 0; tri < mesh.indices.size(); tri += 3) {
-    const auto& p0 = mesh.vertices[mesh.indices[tri]].first;
-    const auto& p1 = mesh.vertices[mesh.indices[tri + 1]].first;
-    const auto& p2 = mesh.vertices[mesh.indices[tri + 2]].first;
-    const float area = QVector3D::crossProduct(p1 - p0, p2 - p0).length() * 0.5F;
-    EXPECT_GT(area, 1.0e-6F) << "degenerate triangle at index " << tri;
-  }
+  EXPECT_GT(root_reach, 0.45F) << "the roots no longer stand up out of the ground";
+  EXPECT_LT(soil_x, -0.95F) << "no soil between the roots";
+  EXPECT_GT(bare_top, 20);
+  EXPECT_EQ(barked_top, 0) << "the bark is meant to have come off the broken top";
 }
 
 } // namespace

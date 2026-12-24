@@ -20,17 +20,9 @@ constexpr PoseVec3 k_guard_spear_dir{0.05F, 0.55F, 0.85F};
       .phase = phase, .right_hand = k_guard_right_hand, .spear_dir = k_guard_spear_dir};
 }
 
-[[nodiscard]] auto add(PoseVec3 a, PoseVec3 b) noexcept -> PoseVec3 {
-  return {a.x + b.x, a.y + b.y, a.z + b.z};
-}
-
-[[nodiscard]] auto scale(PoseVec3 v, float s) noexcept -> PoseVec3 {
-  return {v.x * s, v.y * s, v.z * s};
-}
-
 [[nodiscard]] auto normalize(PoseVec3 v) noexcept -> PoseVec3 {
   float const len = std::sqrt((v.x * v.x) + (v.y * v.y) + (v.z * v.z));
-  return len > 1.0e-6F ? scale(v, 1.0F / len) : PoseVec3{0.0F, 0.0F, 1.0F};
+  return len > 1.0e-6F ? scaled(v, 1.0F / len) : PoseVec3{0.0F, 0.0F, 1.0F};
 }
 
 const Keys k_thrust{{
@@ -249,8 +241,8 @@ using Channel = PoseVec3 CommanderSpearPoseKey::*;
     }
     float const window =
         std::max(0.001F, keys[index + 1U].phase - keys[index - 1U].phase);
-    return scale(
-        add(keys[index + 1U].*channel, scale(keys[index - 1U].*channel, -1.0F)),
+    return scaled(
+        add(keys[index + 1U].*channel, scaled(keys[index - 1U].*channel, -1.0F)),
         1.0F / window);
   };
   float const t2 = t * t;
@@ -259,8 +251,8 @@ using Channel = PoseVec3 CommanderSpearPoseKey::*;
   float const h10 = t3 - (2.0F * t2) + t;
   float const h01 = (-2.0F * t3) + (3.0F * t2);
   float const h11 = t3 - t2;
-  return add(add(scale(from.*channel, h00), scale(tangent(segment - 1U), span * h10)),
-             add(scale(to.*channel, h01), scale(tangent(segment), span * h11)));
+  return add(add(scaled(from.*channel, h00), scaled(tangent(segment - 1U), span * h10)),
+             add(scaled(to.*channel, h01), scaled(tangent(segment), span * h11)));
 }
 
 } // namespace
@@ -284,8 +276,8 @@ auto resolve_commander_spear_pose(CommanderSpearMove move,
   float const dir_t = t * t * (3.0F - (2.0F * t));
   PoseVec3 const right_hand = sample(&CommanderSpearPoseKey::right_hand);
   PoseVec3 const spear_dir =
-      normalize(add(scale(normalize(from.spear_dir), 1.0F - dir_t),
-                    scale(normalize(to.spear_dir), dir_t)));
+      normalize(add(scaled(normalize(from.spear_dir), 1.0F - dir_t),
+                    scaled(normalize(to.spear_dir), dir_t)));
 
   return {
       .phase = clamped,

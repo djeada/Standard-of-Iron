@@ -1,6 +1,6 @@
 #pragma once
 
-#include "render/geom/props/dead_tree_mesh.h"
+#include "render/geom/props/prop_mesh_data.h"
 
 namespace Render::GL::BackendPipelines {
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include "../../core/component_combat.h"
@@ -17,6 +18,15 @@ namespace Game::Systems::CombatActions {
     Engine::Core::RpgCommanderActionComponent& action,
     float delta_time,
     const CombatActionDefinition& definition) -> std::vector<CombatActionEvent>;
+
+// The event the action passed last, if it has passed any.
+[[nodiscard]] auto last_event(const Engine::Core::RpgCommanderActionComponent& action,
+                              const CombatActionDefinition& definition)
+    -> std::optional<CombatActionEventType>;
+
+// The weapon has met something. It is held there for an instant, then drives on
+// a little faster, so the recovery and every window after it keep their times.
+void hold_weapon_at_contact(Engine::Core::RpgCommanderActionComponent& action);
 
 void reset_combat_action_event_runtime(
     Engine::Core::RpgCommanderActionComponent& action,

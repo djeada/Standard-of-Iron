@@ -54,8 +54,6 @@ struct CreatureLodSettings {
 
   bool visibility_budget = true;
   int max_full_detail_units = 300;
-
-  bool snapshot_meshes = true;
 };
 
 struct BatchingConfig {
@@ -110,6 +108,11 @@ struct TemplatePrewarmBudget {
   std::size_t template_cache_budget = 512;
 };
 
+// How many pixels a model may be off its finest version. Up to about a third of one
+// nobody can tell the two apart, and further away than that nothing is worth more
+// triangles.
+inline constexpr float k_unseen_error_px = 0.36F;
+
 struct GraphicsProfile {
   GraphicsQuality quality = GraphicsQuality::High;
   ShaderTier shader_tier = ShaderTier::High;
@@ -123,6 +126,7 @@ struct GraphicsProfile {
   RenderScaleSettings render_scale{};
 
   float grass_density = 1.0F;
+  float detail_error_px = k_unseen_error_px;
 };
 
 [[nodiscard]] inline auto
@@ -163,8 +167,7 @@ inline constexpr std::array<GraphicsProfile, k_graphics_quality_count>
                              .full_distance_scale = 0.6F,
                              .cull_distance = 120.0F,
                              .visibility_budget = true,
-                             .max_full_detail_units = 120,
-                             .snapshot_meshes = false},
+                             .max_full_detail_units = 120},
             .batching = {.force_batching = true,
                          .never_batch = false,
                          .batching_unit_threshold = 0,
@@ -190,6 +193,7 @@ inline constexpr std::array<GraphicsProfile, k_graphics_quality_count>
             // Scale only the 3D framebuffer. Keep the HUD and text native.
             .render_scale = {.scale = 2.0F / 3.0F, .max_pixels = 960 * 540},
             .grass_density = 0.25F,
+            .detail_error_px = 1.0F,
         },
         GraphicsProfile{
             .quality = GraphicsQuality::Medium,
@@ -198,8 +202,7 @@ inline constexpr std::array<GraphicsProfile, k_graphics_quality_count>
                              .full_distance_scale = 1.0F,
                              .cull_distance = 200.0F,
                              .visibility_budget = true,
-                             .max_full_detail_units = 300,
-                             .snapshot_meshes = false},
+                             .max_full_detail_units = 300},
             .batching = {.force_batching = false,
                          .never_batch = false,
                          .batching_unit_threshold = 30,
@@ -224,6 +227,7 @@ inline constexpr std::array<GraphicsProfile, k_graphics_quality_count>
                         .template_cache_budget = 512},
             .render_scale = {.scale = 1.0F, .max_pixels = 2100000},
             .grass_density = 0.65F,
+            .detail_error_px = 0.5F,
         },
         GraphicsProfile{
             .quality = GraphicsQuality::High,
@@ -309,6 +313,18 @@ public:
 
   [[nodiscard]] auto quality() const noexcept -> GraphicsQuality {
     return m_quality.load(std::memory_order_acquire);
+  }
+
+  // The profile together with the generation it is at least as new as. The generation
+  // is read first and every change raises it last, so a change that comes in between
+  // leaves an old generation behind and is picked up at the next look.
+  struct Snapshot {
+    const GraphicsProfile* profile;
+    std::uint32_t generation;
+  };
+  [[nodiscard]] auto snapshot() const noexcept -> Snapshot {
+    const std::uint32_t seen = generation();
+    return {&profile(), seen};
   }
 
   void set_quality(GraphicsQuality q) noexcept {

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <QMatrix4x4>
 #include <QVector3D>
 
 #include <cstddef>
@@ -10,51 +9,25 @@
 #include "render/cache/static_attachment_spec.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/humanoid/runtime/sword_pose_utils.h"
-#include "render/equipment/i_equipment_renderer.h"
+#include "render/equipment/weapons/weapon_forge.h"
 #include "render/frame/palette.h"
 
 namespace Render::GL {
 
-class SwordRenderer : public IEquipmentRenderer {
-public:
-  explicit SwordRenderer(SwordRenderConfig config = {});
-
-  static void submit(const SwordRenderConfig& config,
-                     const DrawContext& ctx,
-                     const BodyFrames& frames,
-                     const HumanoidPalette& palette,
-                     const HumanoidAnimationContext& anim,
-                     EquipmentBatch& batch);
-
-  [[nodiscard]] auto base_config() const noexcept -> const SwordRenderConfig& {
-    return m_base;
-  }
-
-  void render(const DrawContext& ctx,
-              const BodyFrames& frames,
-              const HumanoidPalette& palette,
-              const HumanoidAnimationContext& anim,
-              EquipmentBatch& batch) override;
-
-private:
-  SwordRenderConfig m_base;
-};
-
 inline constexpr std::uint32_t k_sword_role_count = 4U;
 inline constexpr std::uint32_t k_scabbard_role_count = 2U;
 
-auto sword_fill_role_colors(const HumanoidPalette& palette,
-                            const SwordRenderConfig& config,
+// The blade points up from y = 0, its edges to x; the hand closes below it.
+[[nodiscard]] auto forged_sword(const SwordRenderConfig& config) -> const ForgedWeapon&;
+
+auto sword_fill_role_colors(const SwordRenderConfig& config,
                             QVector3D* out,
                             std::size_t max) -> std::uint32_t;
 
-auto sword_make_static_attachment(const SwordRenderConfig& config,
-                                  std::uint8_t base_role_byte)
-    -> Render::Creature::StaticAttachmentSpec;
-
-auto sword_make_static_attachment(const SwordRenderConfig& config,
-                                  std::uint8_t base_role_byte,
-                                  const QVector3D& blade_dir_local)
+auto sword_make_static_attachment(
+    const SwordRenderConfig& config,
+    std::uint8_t base_role_byte,
+    const QVector3D& blade_dir_local = k_sword_blade_axis_in_grip)
     -> Render::Creature::StaticAttachmentSpec;
 
 auto scabbard_fill_role_colors(const HumanoidPalette& palette,

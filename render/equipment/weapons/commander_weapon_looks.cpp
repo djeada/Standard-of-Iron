@@ -5,6 +5,8 @@
 
 #include "animation/rig/humanoid_proportions.h"
 #include "render/equipment/register_equipment_commander_weapons.h"
+#include "render/equipment/weapons/spear_renderer.h"
+#include "render/equipment/weapons/sword_renderer.h"
 
 namespace Render::GL {
 
@@ -16,48 +18,37 @@ using HP = HumanProportions;
   return (a * (1.0F - t)) + (b * t);
 }
 
-[[nodiscard]] auto sword_shape(const SwordRenderConfig& cfg) -> CommanderWeaponShape {
-  CommanderWeaponShape shape;
-  shape.kind = CommanderWeaponShape::Kind::Sword;
-  shape.length = cfg.sword_length;
-  shape.width = cfg.sword_width;
-  shape.guard_half_width = cfg.guard_half_width;
-  shape.curve = cfg.blade_curve;
-  shape.mid_width_scale = cfg.blade_mid_width_scale;
-  shape.tip_width_scale = cfg.blade_tip_width_scale;
-  shape.taper_bias = cfg.blade_taper_bias;
-  shape.pommel_radius = cfg.pommel_radius;
-  shape.hooked_pommel = cfg.has_hooked_pommel;
-  shape.guard_spikes = cfg.guard_spike_length > 0.08F;
-  shape.primary = cfg.metal_color;
-  shape.secondary = cfg.grip_color.lengthSquared() > 1.0e-6F
-                        ? cfg.grip_color
-                        : QVector3D(0.36F, 0.22F, 0.12F);
-  return shape;
+[[nodiscard]] auto look_of(const SwordRenderConfig& cfg) -> CommanderWeaponLook {
+  CommanderWeaponLook look;
+  look.kind = CommanderWeaponLook::Kind::Sword;
+  look.parts = {&forged_sword(cfg)};
+  look.colors.resize(k_sword_role_count);
+  sword_fill_role_colors(cfg, look.colors.data(), look.colors.size());
+  look.length = cfg.sword_length;
+  return look;
 }
 
-[[nodiscard]] auto spear_shape(const SpearRenderConfig& cfg) -> CommanderWeaponShape {
-  CommanderWeaponShape shape;
-  shape.kind = CommanderWeaponShape::Kind::Spear;
-  shape.length = cfg.spear_length;
-  shape.width = cfg.shaft_radius * 2.0F;
-  shape.head_length = cfg.spearhead_length;
-  shape.primary = cfg.spearhead_color;
-  shape.secondary = cfg.shaft_color;
-  return shape;
+[[nodiscard]] auto look_of(const SpearRenderConfig& cfg) -> CommanderWeaponLook {
+  CommanderWeaponLook look;
+  look.kind = CommanderWeaponLook::Kind::Spear;
+  look.parts = {&forged_spear(cfg)};
+  look.colors.resize(k_spear_role_count);
+  HumanoidPalette plain;
+  plain.leather = QVector3D(0.36F, 0.22F, 0.12F);
+  spear_fill_role_colors(plain, cfg, look.colors.data(), look.colors.size());
+  look.length = cfg.spear_length + cfg.spearhead_length;
+  return look;
 }
 
-[[nodiscard]] auto bow_shape(const BowLook& look) -> CommanderWeaponShape {
-  CommanderWeaponShape shape;
-  shape.kind = CommanderWeaponShape::Kind::Bow;
-  shape.length =
-      (look.config.bow_top_y - look.config.bow_bot_y) * look.config.bow_height_scale;
-  shape.width = look.config.bow_rod_radius * 2.0F;
-  shape.curve = look.config.bow_depth;
-  shape.recurve = look.config.bow_curve_factor;
-  shape.primary = look.body_color;
-  shape.secondary = look.config.string_color;
-  return shape;
+[[nodiscard]] auto look_of(const BowLook& bow) -> CommanderWeaponLook {
+  CommanderWeaponLook look;
+  look.kind = CommanderWeaponLook::Kind::Bow;
+  auto const forged = forged_bow(bow.config);
+  look.parts.assign(forged.begin(), forged.end());
+  look.colors = {bow.body_color, bow.config.string_color};
+  look.length =
+      (bow.config.bow_top_y - bow.config.bow_bot_y) * bow.config.bow_height_scale;
+  return look;
 }
 
 [[nodiscard]] auto standing_bow(float depth, float curve, float height) -> BowLook {
@@ -116,8 +107,7 @@ auto split_weapon_visual(std::string_view visual_id)
   return {visual_id.substr(0, plus), WeaponGlow::None};
 }
 
-// An enchanted blade keeps its shape and takes the colour of its magic: the
-// edge nearly all of it, the darker fuller the rest.
+// An enchanted blade keeps its shape and takes the colour of its magic.
 auto with_glow(const SwordRenderConfig& base, WeaponGlow glow) -> SwordRenderConfig {
   if (glow == WeaponGlow::None) {
     return base;
@@ -125,7 +115,6 @@ auto with_glow(const SwordRenderConfig& base, WeaponGlow glow) -> SwordRenderCon
   SwordRenderConfig cfg = base;
   const QVector3D tint = weapon_glow_tint(glow);
   cfg.metal_color = mix(base.metal_color, tint, 0.78F);
-  cfg.fuller_color = tint * 0.62F;
   return cfg;
 }
 
@@ -170,22 +159,12 @@ auto plain_spear_config() -> const SpearRenderConfig& {
 auto saguntine_sword_config() -> const SwordRenderConfig& {
   static const SwordRenderConfig config = []() {
     SwordRenderConfig cfg;
-    cfg.metal_color = QVector3D(0.90F, 0.92F, 0.96F);
-    cfg.grip_color = QVector3D(0.46F, 0.12F, 0.10F);
+    cfg.form = SwordForm::Leaf;
     cfg.sword_length = 0.80F;
-    cfg.sword_width = 0.084F;
-    cfg.guard_half_width = 0.092F;
-    cfg.handle_radius = 0.017F;
-    cfg.pommel_radius = 0.050F;
-    cfg.pommel_length = 0.060F;
-    cfg.blade_ricasso = 0.06F;
-    cfg.blade_taper_bias = 0.55F;
-    cfg.blade_mid_width_scale = 1.36F;
-    cfg.blade_tip_width_scale = 0.10F;
-    cfg.blade_curve = 0.0F;
-    cfg.guard_curve = 0.05F;
-    cfg.guard_spike_length = 0.03F;
-    cfg.material_id = 3;
+    cfg.sword_width = 0.104F;
+    cfg.metal_color = QVector3D(0.90F, 0.92F, 0.96F);
+    cfg.fitting_color = QVector3D(0.74F, 0.56F, 0.28F);
+    cfg.grip_color = QVector3D(0.46F, 0.12F, 0.10F);
     return cfg;
   }();
   return config;
@@ -200,6 +179,7 @@ auto numidian_javelin_config() -> const SpearRenderConfig& {
     cfg.spear_length = 0.98F;
     cfg.shaft_radius = 0.014F;
     cfg.spearhead_length = 0.13F;
+    cfg.spearhead_width = 0.044F;
     return cfg;
   }();
   return config;
@@ -214,6 +194,7 @@ auto gaesum_config() -> const SpearRenderConfig& {
     cfg.spear_length = 1.22F;
     cfg.shaft_radius = 0.025F;
     cfg.spearhead_length = 0.34F;
+    cfg.spearhead_width = 0.110F;
     return cfg;
   }();
   return config;
@@ -228,6 +209,7 @@ auto sarissa_config() -> const SpearRenderConfig& {
     cfg.spear_length = 1.72F;
     cfg.shaft_radius = 0.019F;
     cfg.spearhead_length = 0.22F;
+    cfg.spearhead_width = 0.056F;
     return cfg;
   }();
   return config;
@@ -242,6 +224,7 @@ auto sepulcher_spear_config() -> const SpearRenderConfig& {
     cfg.spear_length = 1.42F;
     cfg.shaft_radius = 0.020F;
     cfg.spearhead_length = 0.40F;
+    cfg.spearhead_width = 0.062F;
     return cfg;
   }();
   return config;
@@ -303,33 +286,33 @@ auto sepulcher_bow_look() -> const BowLook& {
   return look;
 }
 
-auto commander_weapon_shape(std::string_view visual_id)
-    -> std::optional<CommanderWeaponShape> {
+auto commander_weapon_look(std::string_view visual_id)
+    -> std::optional<CommanderWeaponLook> {
   const auto [plain, glow] = split_weapon_visual(visual_id);
-  std::optional<CommanderWeaponShape> shape;
-#define SOI_SWORD_SHAPE(id, config, sheathed)                                          \
+  std::optional<CommanderWeaponLook> look;
+#define SOI_SWORD_LOOK(id, config, sheathed)                                           \
   if (plain == (id)) {                                                                 \
-    shape = sword_shape(with_glow(EquipmentRegistration::config(), glow));             \
+    look = look_of(with_glow(EquipmentRegistration::config(), glow));                  \
   }
-#define SOI_SPEAR_SHAPE(id, config)                                                    \
+#define SOI_SPEAR_LOOK(id, config)                                                     \
   if (plain == (id)) {                                                                 \
-    shape = spear_shape(with_glow(EquipmentRegistration::config(), glow));             \
+    look = look_of(with_glow(EquipmentRegistration::config(), glow));                  \
   }
-#define SOI_BOW_SHAPE(id, look)                                                        \
+#define SOI_BOW_LOOK(id, bow)                                                          \
   if (plain == (id)) {                                                                 \
-    shape = bow_shape(with_glow(look(), glow));                                        \
+    look = look_of(with_glow(bow(), glow));                                            \
   }
-  SOI_COMMANDER_SWORDS(SOI_SWORD_SHAPE)
-  SOI_COMMANDER_SPEARS(SOI_SPEAR_SHAPE)
-  SOI_COMMANDER_BOWS(SOI_BOW_SHAPE)
-#undef SOI_SWORD_SHAPE
-#undef SOI_SPEAR_SHAPE
-#undef SOI_BOW_SHAPE
-  if (shape.has_value()) {
-    shape->glow = glow;
-    shape->glow_tint = weapon_glow_tint(glow);
+  SOI_COMMANDER_SWORDS(SOI_SWORD_LOOK)
+  SOI_COMMANDER_SPEARS(SOI_SPEAR_LOOK)
+  SOI_COMMANDER_BOWS(SOI_BOW_LOOK)
+#undef SOI_SWORD_LOOK
+#undef SOI_SPEAR_LOOK
+#undef SOI_BOW_LOOK
+  if (look.has_value()) {
+    look->glow = glow;
+    look->glow_tint = weapon_glow_tint(glow);
   }
-  return shape;
+  return look;
 }
 
 auto commander_weapon_visual_ids() -> std::vector<std::string> {

@@ -13,7 +13,8 @@ constexpr float k_death_seconds = 0.14F;
 // while the blade is still moving back into the chamber.
 constexpr float k_attack_entry_seconds = 0.26F;
 constexpr float k_attack_chain_seconds = 0.16F;
-constexpr float k_stance_entry_seconds = 0.28F;
+// A shield is in the way as soon as a guard counts.
+constexpr float k_stance_entry_seconds = 0.18F;
 constexpr float k_work_entry_seconds = 0.24F;
 constexpr float k_riding_seconds = 0.20F;
 constexpr float k_locomotion_seconds = 0.22F;
@@ -22,6 +23,11 @@ constexpr float k_stance_exit_seconds = 0.28F;
 constexpr float k_work_exit_seconds = 0.24F;
 constexpr float k_hit_recovery_seconds = 0.24F;
 constexpr float k_hit_reaction_footing_seconds = 0.28F;
+// He is in the air at once, and his feet take his weight at once.
+constexpr float k_traversal_entry_seconds = 0.10F;
+constexpr float k_landing_entry_seconds = 0.06F;
+constexpr float k_traversal_exit_seconds = 0.18F;
+constexpr float k_midair_seconds = 0.20F;
 
 constexpr float k_snap_floor = 0.15F;
 constexpr float k_smooth_source_tau = 0.12F;
@@ -72,8 +78,38 @@ auto transition_family(StateId state,
   }
 }
 
+auto traversal_flows_on(TraversalMove from, TraversalMove to) noexcept -> bool {
+  return (from == TraversalMove::WallRun &&
+          (to == TraversalMove::Climb || to == TraversalMove::Mantle)) ||
+         (from == TraversalMove::Climb && to == TraversalMove::Mantle);
+}
+
+namespace {
+
+auto traversal_seconds(TraversalMove to) noexcept -> float {
+  switch (to) {
+  case TraversalMove::None:
+    return k_traversal_exit_seconds;
+  case TraversalMove::Land:
+  case TraversalMove::Tumble:
+    return k_landing_entry_seconds;
+  case TraversalMove::Fall:
+    return k_midair_seconds;
+  default:
+    return k_traversal_entry_seconds;
+  }
+}
+
+} // namespace
+
 auto humanoid_transition_timing(const HumanoidTransitionInputs& inputs) noexcept
     -> HumanoidTransitionTiming {
+  bool const traverses =
+      inputs.from_move != TraversalMove::None || inputs.to_move != TraversalMove::None;
+  if (traverses && !inputs.to_hit_reaction && !inputs.to_dying) {
+    float const seconds = traversal_seconds(inputs.to_move);
+    return {.upper_body_seconds = seconds, .lower_body_seconds = seconds};
+  }
   auto const from = transition_family(inputs.from_state, false, false, false);
   auto const to = transition_family(
       inputs.to_state, inputs.to_hit_reaction, inputs.to_dying, inputs.to_working);

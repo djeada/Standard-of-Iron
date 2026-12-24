@@ -52,7 +52,6 @@
 #include "render/creature/pose_intent.h"
 #include "render/creature/quadruped/render_stats.h"
 #include "render/creature/runtime_bake_guard.h"
-#include "render/creature/snapshot_mesh_registry.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/civilian_actor.h"

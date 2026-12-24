@@ -218,13 +218,13 @@ private:
   [[nodiscard]] auto can_batch_draw_part(std::size_t sorted_idx_a,
                                          std::size_t sorted_idx_b) const -> bool;
 
-  [[nodiscard]] auto can_batch_rigged(std::size_t sorted_idx_a,
-                                      std::size_t sorted_idx_b) const -> bool;
-
   [[nodiscard]] auto can_batch_terrain_surface(std::size_t sorted_idx_a,
                                                std::size_t sorted_idx_b) const -> bool;
 
   [[nodiscard]] auto can_batch_terrain_feature(std::size_t sorted_idx_a,
+                                               std::size_t sorted_idx_b) const -> bool;
+
+  [[nodiscard]] auto can_batch_terrain_scatter(std::size_t sorted_idx_a,
                                                std::size_t sorted_idx_b) const -> bool;
 
   static auto transparency_bucket(float alpha) noexcept -> std::uint8_t {

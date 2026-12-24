@@ -1,17 +1,21 @@
 #include <QCoreApplication>
-#include <QVector3D>
+#include <QTemporaryDir>
 
-#include <cstdint>
+#include <cstddef>
 #include <filesystem>
 #include <gtest/gtest.h>
+#include <memory>
+#include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <vector>
 
-#include "animation/bpat/asset_compression.h"
+#include "render/cache/mesh_pack.h"
 #include "render/cache/static_mesh_pack.h"
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/building_archetype_library.h"
+#include "render/geom/packed_corner.h"
 
 namespace {
 
@@ -19,69 +23,89 @@ using namespace Render::GL;
 
 auto sample_mesh() -> MergedBuildingMesh {
   MergedBuildingMesh mesh;
+  mesh.name = "a/normal";
   for (int i = 0; i < 4; ++i) {
     mesh.vertices.push_back(MergedBuildingVertex{
         .position = {static_cast<float>(i), 1.0F, 2.0F},
-        .normal = {0.0F, 1.0F, 0.0F},
+        .normal = pack_direction({0.0F, 1.0F, 0.0F}),
         .tex_coord = {0.25F, 0.75F},
-        .color_alpha = {0.1F, 0.2F, 0.3F, 1.0F},
-        .material = {0.0F, 1.0F, 2.0F, 3.0F},
+        .color = pack_color({0.1F, 0.2F, 0.3F}),
+        .material = {-1, 1, 2, 3},
     });
   }
   mesh.indices = {0U, 1U, 2U, 2U, 1U, 3U};
-  mesh.ranges.push_back(MergedBuildingRange{.first_index = 0U, .index_count = 6U});
-  mesh.bounds_center = QVector3D(1.5F, 1.0F, 2.0F);
-  mesh.bounds_radius = 1.5F;
+  mesh.levels = DetailLevels(3U);
+  mesh.levels.add_coarser(
+      {.first_index = 3U, .index_count = 3U, .closed_count = 3U, .error = 0.25F});
+  measure_extent(mesh);
   return mesh;
 }
 
-auto load_shipped_pack(std::vector<StaticMeshPackEntry>& entries) -> bool {
-  std::vector<std::uint8_t> bytes;
+// A pack in a folder of its own.
+class StaticMeshPackFile : public ::testing::Test {
+protected:
+  void SetUp() override { ASSERT_TRUE(folder.isValid()); }
+
+  auto write(const MergedBuildingMesh& mesh) -> bool {
+    return write_static_mesh_pack({.file = file()}, std::span(&mesh, 1), error);
+  }
+  auto open() -> std::optional<Render::MeshPack::Archive> {
+    return Render::MeshPack::Archive::open(
+        file(), k_static_mesh_pack_magic, sizeof(MergedBuildingVertex), error);
+  }
+  [[nodiscard]] auto file() const -> std::filesystem::path {
+    return std::filesystem::path(folder.path().toStdString()) / "sample.smpk";
+  }
+
+  QTemporaryDir folder;
   std::string error;
-  const std::string path = "assets/meshes/" + std::string(k_building_mesh_pack);
-  return Render::Creature::Bpat::read_asset_file(path, bytes, error) &&
-         parse_static_mesh_pack(bytes.data(), bytes.size(), entries, error);
-}
+};
 
 } // namespace
 
-TEST(StaticMeshPack, RoundTripsEveryField) {
-  const std::vector<StaticMeshPackEntry> written{{"a/normal", sample_mesh()}};
-  const std::string bytes = serialize_static_mesh_pack(written);
-  std::vector<StaticMeshPackEntry> read;
-  std::string error;
-  ASSERT_TRUE(parse_static_mesh_pack(
-      reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size(), read, error))
-      << error;
-  ASSERT_EQ(read.size(), 1U);
-  const MergedBuildingMesh& mesh = read[0].mesh;
-  EXPECT_EQ(read[0].name, "a/normal");
-  ASSERT_EQ(mesh.vertices.size(), 4U);
-  EXPECT_FLOAT_EQ(mesh.vertices[3].position[0], 3.0F);
-  EXPECT_FLOAT_EQ(mesh.vertices[1].material[3], 3.0F);
-  EXPECT_EQ(mesh.indices, sample_mesh().indices);
-  ASSERT_EQ(mesh.ranges.size(), 1U);
-  EXPECT_EQ(mesh.ranges[0].index_count, 6U);
-  EXPECT_EQ(mesh.ranges[0].texture, nullptr);
-  EXPECT_FLOAT_EQ(mesh.bounds_radius, 1.5F);
-  EXPECT_FLOAT_EQ(mesh.bounds_center.x(), 1.5F);
+TEST_F(StaticMeshPackFile, KeepsEverythingAboutAModel) {
+  const MergedBuildingMesh written = sample_mesh();
+  ASSERT_TRUE(write(written)) << error;
+  const auto pack = open();
+  ASSERT_TRUE(pack.has_value()) << error;
+  ASSERT_EQ(pack->table().size(), 1U);
+
+  const auto& [name, entry] = *pack->table().begin();
+  EXPECT_EQ(name, written.name);
+  ASSERT_EQ(entry.levels.size(), 2U);
+  EXPECT_EQ(entry.levels[0].index_count, 3U);
+  EXPECT_EQ(entry.levels[1].first_index, 3U);
+  EXPECT_EQ(entry.levels[1].closed_count, 3U);
+  EXPECT_FLOAT_EQ(entry.levels[1].error, 0.25F);
+  EXPECT_FLOAT_EQ(entry.extent.centre[0], 1.5F);
+  EXPECT_FLOAT_EQ(entry.extent.half_size[0], 1.5F);
+  EXPECT_FLOAT_EQ(entry.extent.radius, 1.5F);
+
+  const auto shape = pack->unpack<MergedBuildingVertex>(entry, error);
+  ASSERT_TRUE(shape.has_value()) << error;
+  EXPECT_EQ(shape->indices, written.indices);
+  ASSERT_EQ(shape->corners.size(), written.vertices.size());
+  for (std::size_t i = 0; i < shape->corners.size(); ++i) {
+    EXPECT_EQ(shape->corners[i].position, written.vertices[i].position) << i;
+    EXPECT_EQ(shape->corners[i].normal, written.vertices[i].normal) << i;
+    EXPECT_EQ(shape->corners[i].tex_coord, written.vertices[i].tex_coord) << i;
+    EXPECT_EQ(shape->corners[i].color, written.vertices[i].color) << i;
+    EXPECT_EQ(shape->corners[i].material, written.vertices[i].material) << i;
+  }
 }
 
-TEST(StaticMeshPack, RejectsTruncatedAndOutOfRangeData) {
-  const std::string bytes = serialize_static_mesh_pack({{"a/normal", sample_mesh()}});
-  std::vector<StaticMeshPackEntry> read;
-  std::string error;
-  EXPECT_FALSE(
-      parse_static_mesh_pack(reinterpret_cast<const std::uint8_t*>(bytes.data()),
-                             bytes.size() - 1,
-                             read,
-                             error));
+TEST_F(StaticMeshPackFile, AModelThatIsNotWholeIsNotServed) {
+  ASSERT_TRUE(write(sample_mesh())) << error;
+  std::filesystem::resize_file(file(), std::filesystem::file_size(file()) - 1U);
+  EXPECT_FALSE(open().has_value());
 
   MergedBuildingMesh broken = sample_mesh();
   broken.indices.back() = 99U;
-  const std::string bad = serialize_static_mesh_pack({{"broken", broken}});
-  EXPECT_FALSE(parse_static_mesh_pack(
-      reinterpret_cast<const std::uint8_t*>(bad.data()), bad.size(), read, error));
+  ASSERT_TRUE(write(broken)) << error;
+  const auto pack = open();
+  ASSERT_TRUE(pack.has_value()) << error;
+  EXPECT_FALSE(
+      pack->unpack<MergedBuildingVertex>(pack->table().begin()->second, error));
 }
 
 TEST(StaticMeshPack, CatalogNamesAreTheBuildingNames) {
@@ -112,22 +136,26 @@ TEST(StaticMeshPack, ShippedBuildingPackHasEveryCatalogBuilding) {
 }
 
 TEST(StaticMeshPack, ShippedBuildingPackMatchesTheCatalog) {
-  std::vector<StaticMeshPackEntry> shipped;
-  ASSERT_TRUE(load_shipped_pack(shipped))
-      << "assets/meshes/buildings.smpk is missing; build bake_creature_assets";
+  std::string error;
+  const auto shipped = Render::MeshPack::Archive::open(
+      "assets/meshes/" + std::string(k_building_mesh_pack),
+      k_static_mesh_pack_magic,
+      sizeof(MergedBuildingVertex),
+      error);
+  ASSERT_TRUE(shipped.has_value())
+      << "assets/meshes/buildings.smpk " << error << "; build bake_creature_assets";
 
-  const std::vector<StaticMeshPackEntry> fresh = bake_building_meshes();
-  ASSERT_EQ(shipped.size(), fresh.size());
+  const std::vector<MergedBuildingMesh> fresh = bake_building_meshes();
+  EXPECT_EQ(shipped->table().size(), fresh.size());
   std::set<std::string> names;
-  for (std::size_t i = 0; i < fresh.size(); ++i) {
-    EXPECT_TRUE(names.insert(fresh[i].name).second) << "duplicate " << fresh[i].name;
-    EXPECT_EQ(shipped[i].name, fresh[i].name);
-    EXPECT_EQ(shipped[i].mesh.vertices.size(), fresh[i].mesh.vertices.size())
-        << fresh[i].name;
-    EXPECT_EQ(shipped[i].mesh.indices.size(), fresh[i].mesh.indices.size())
-        << fresh[i].name;
-    EXPECT_TRUE(fresh[i].mesh.dynamic_draws.empty()) << fresh[i].name;
-    EXPECT_FALSE(fresh[i].mesh.indices.empty()) << fresh[i].name;
+  for (const MergedBuildingMesh& mesh : fresh) {
+    EXPECT_TRUE(names.insert(mesh.name).second) << "duplicate " << mesh.name;
+    const auto found = shipped->table().find(mesh.name);
+    ASSERT_NE(found, shipped->table().end()) << mesh.name;
+    EXPECT_EQ(found->second.corner_count, mesh.vertices.size()) << mesh.name;
+    EXPECT_EQ(found->second.index_count, mesh.indices.size()) << mesh.name;
+    EXPECT_TRUE(mesh.dynamic_draws.empty()) << mesh.name;
+    EXPECT_FALSE(mesh.empty()) << mesh.name;
   }
 }
 
@@ -135,12 +163,32 @@ TEST(StaticMeshPack, LibraryServesTheShippedBakeAndAddedMeshes) {
   auto& library = StaticMeshLibrary::instance();
   const auto home =
       library.find(building_mesh_key("roman_home", BuildingState::Normal));
-  ASSERT_NE(home, nullptr) << "the library loads assets/meshes on first use";
-  EXPECT_FALSE(home->indices.empty());
+  ASSERT_NE(home, nullptr) << "the library opens assets/meshes on first use";
+  EXPECT_FALSE(home->empty());
+  EXPECT_GT(home->bounds_radius, 0.0F);
 
   library.add("static_mesh_pack_test/sample", sample_mesh());
   const auto sample = library.find("static_mesh_pack_test/sample");
   ASSERT_NE(sample, nullptr);
   EXPECT_NE(sample->id, home->id);
   EXPECT_EQ(library.find("static_mesh_pack_test/missing"), nullptr);
+}
+
+TEST(StaticMeshPack, CornersAreInMemoryOnlyAsLongAsSomebodyHoldsThem) {
+  auto& library = StaticMeshLibrary::instance();
+  const auto name = building_mesh_key("roman_home", BuildingState::Normal);
+  const auto home = library.find(name);
+  ASSERT_NE(home, nullptr);
+  EXPECT_TRUE(home->vertices.empty());
+  EXPECT_TRUE(home->indices.empty());
+
+  auto whole = library.load(name);
+  ASSERT_NE(whole, nullptr);
+  EXPECT_EQ(whole->id, home->id);
+  EXPECT_FALSE(whole->vertices.empty());
+  EXPECT_GE(whole->indices.size(), home->levels[0].index_count);
+
+  const std::weak_ptr<const MergedBuildingMesh> held = whole;
+  whole.reset();
+  EXPECT_TRUE(held.expired());
 }

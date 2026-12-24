@@ -8,6 +8,7 @@
 #include "render/backend/state_scopes.h"
 #include "render/geom/mesh.h"
 #include "render/geom/mode_indicator.h"
+#include "render/gl/render_state.h"
 #include "render/gl/shader_cache.h"
 
 namespace Render::GL::BackendPipelines {
@@ -59,6 +60,7 @@ void ModeIndicatorPipeline::cache_uniforms() {
   m_uniforms.mode_color = m_indicator_shader->uniform_handle("u_mode_color");
   m_uniforms.alpha = m_indicator_shader->uniform_handle("u_alpha");
   m_uniforms.time = m_indicator_shader->uniform_handle("u_time");
+  m_uniforms.viewport_size = m_indicator_shader->uniform_handle("u_viewport_size");
 }
 
 void ModeIndicatorPipeline::cache_instanced_uniforms() {
@@ -66,6 +68,8 @@ void ModeIndicatorPipeline::cache_instanced_uniforms() {
     return;
   }
   m_instanced_uniforms.time = m_instanced_shader->uniform_handle("u_time");
+  m_instanced_uniforms.viewport_size =
+      m_instanced_shader->uniform_handle("u_viewport_size");
 }
 
 auto ModeIndicatorPipeline::is_initialized() const -> bool {
@@ -81,6 +85,8 @@ void ModeIndicatorPipeline::draw_indicators(const PreparedBatch& prepared,
 
   const auto& queue = context.queue;
   const float animation_time = context.frame.animation_time;
+  const QVector2D viewport_size(static_cast<float>(context.frame.viewport_width),
+                                static_cast<float>(context.frame.viewport_height));
 
   if (prepared.kind == PreparedBatchKind::ModeIndicatorInstanced &&
       instancing != nullptr && instancing->is_initialized() &&
@@ -95,6 +101,7 @@ void ModeIndicatorPipeline::draw_indicators(const PreparedBatch& prepared,
       if (m_instanced_uniforms.time != GL::Shader::InvalidUniform) {
         inst_shader->set_uniform(m_instanced_uniforms.time, animation_time);
       }
+      inst_shader->set_uniform(m_instanced_uniforms.viewport_size, viewport_size);
 
       instancing->begin_batch(batch_mesh);
       for (std::size_t idx = prepared.start; idx < prepared.start + prepared.count;
@@ -107,9 +114,9 @@ void ModeIndicatorPipeline::draw_indicators(const PreparedBatch& prepared,
       BlendScope const blend(true);
       DepthTestScope const depth_test(false);
       CullFaceScope const cull(false);
-      glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+      render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-      instancing->flush(context.meshes);
+      instancing->flush(context.meshes, context.frame.detail, true);
       context.state.bound_shader = nullptr;
     }
     return;
@@ -127,7 +134,8 @@ void ModeIndicatorPipeline::draw_indicators(const PreparedBatch& prepared,
                    context.frame.view_proj,
                    mc.color,
                    mc.alpha,
-                   animation_time);
+                   animation_time,
+                   viewport_size);
 
   context.state.bound_shader = nullptr;
 }
@@ -138,7 +146,8 @@ void ModeIndicatorPipeline::render_indicator(MeshGpuTable& meshes,
                                              const QMatrix4x4& view_proj,
                                              const QVector3D& color,
                                              float alpha,
-                                             float time) {
+                                             float time,
+                                             const QVector2D& viewport_size) {
   if (!is_initialized() || mesh == nullptr) {
     return;
   }
@@ -148,7 +157,7 @@ void ModeIndicatorPipeline::render_indicator(MeshGpuTable& meshes,
   DepthTestScope const depth_test(false);
   CullFaceScope const cull(false);
 
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
   m_indicator_shader->use();
 
@@ -157,6 +166,7 @@ void ModeIndicatorPipeline::render_indicator(MeshGpuTable& meshes,
   m_indicator_shader->set_uniform(m_uniforms.mode_color, color);
   m_indicator_shader->set_uniform(m_uniforms.alpha, alpha);
   m_indicator_shader->set_uniform(m_uniforms.time, time);
+  m_indicator_shader->set_uniform(m_uniforms.viewport_size, viewport_size);
 
   meshes.draw(*mesh);
 

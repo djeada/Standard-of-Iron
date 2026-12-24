@@ -37,10 +37,18 @@ file(
 )
 # The baker updates these files in bin/assets. Exclude them from the copy so
 # source-tree copies cannot overwrite a cache restored for this build.
-set(_soi_creature_bake_outputs "assets/creatures/.*[.](bpat|bpsm|bprm)$")
+set(_soi_creature_bake_outputs "assets/creatures/.*[.](bpat|bprm)$")
 set(_soi_mesh_bake_outputs "assets/meshes/.*[.](smpk|rmpk)$")
 list(FILTER SOI_RUNTIME_ASSET_SOURCES EXCLUDE REGEX "${_soi_creature_bake_outputs}")
 list(FILTER SOI_RUNTIME_ASSET_SOURCES EXCLUDE REGEX "${_soi_mesh_bake_outputs}")
+# The shaders and the code that feeds them have to come from the same build: a game from
+# before a change draws soldiers in the wrong colors with the shaders from after it.
+# So the game gets its shaders in the step that replaces the game itself, not minutes
+# ahead of it.
+set(_soi_shaders "assets/shaders/.*")
+set(SOI_RUNTIME_SHADERS ${SOI_RUNTIME_ASSET_SOURCES})
+list(FILTER SOI_RUNTIME_SHADERS INCLUDE REGEX "/${_soi_shaders}")
+list(FILTER SOI_RUNTIME_ASSET_SOURCES EXCLUDE REGEX "/${_soi_shaders}")
 set(_soi_stage_assets_script "${CMAKE_CURRENT_BINARY_DIR}/stage_runtime_assets.cmake")
 file(
     CONFIGURE
@@ -50,7 +58,8 @@ file(
 file(COPY "@CMAKE_CURRENT_SOURCE_DIR@/assets/"
     DESTINATION "@CMAKE_BINARY_DIR@/bin/assets"
     REGEX "@_soi_creature_bake_outputs@" EXCLUDE
-    REGEX "@_soi_mesh_bake_outputs@" EXCLUDE)
+    REGEX "@_soi_mesh_bake_outputs@" EXCLUDE
+    REGEX "@_soi_shaders@" EXCLUDE)
 ]=]
     @ONLY
 )
@@ -63,19 +72,46 @@ add_custom_command(
     VERBATIM
 )
 add_custom_target(stage_runtime_assets DEPENDS "${CMAKE_BINARY_DIR}/bin/assets/.stamp")
+set(_soi_stage_shaders
+    COMMAND
+    ${CMAKE_COMMAND}
+    -E
+    copy_directory
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/shaders"
+    "${CMAKE_BINARY_DIR}/bin/assets/shaders"
+)
+add_custom_command(
+    OUTPUT "${CMAKE_BINARY_DIR}/bin/assets/.shaders_stamp" ${_soi_stage_shaders}
+    COMMAND ${CMAKE_COMMAND} -E touch "${CMAKE_BINARY_DIR}/bin/assets/.shaders_stamp"
+    DEPENDS ${SOI_RUNTIME_SHADERS}
+    COMMENT "Staging shaders into bin/assets"
+    VERBATIM
+)
+# For the tools that show the game's world.
+add_custom_target(stage_runtime_shaders DEPENDS "${CMAKE_BINARY_DIR}/bin/assets/.shaders_stamp")
+add_dependencies(stage_runtime_shaders stage_runtime_assets)
+
 add_dependencies(standard_of_iron stage_runtime_assets)
-add_dependencies(map_editor stage_runtime_assets)
+set_property(TARGET standard_of_iron APPEND PROPERTY LINK_DEPENDS ${SOI_RUNTIME_SHADERS})
+add_custom_command(
+    TARGET standard_of_iron
+    POST_BUILD
+    ${_soi_stage_shaders}
+    COMMENT "Staging the game's shaders into bin/assets"
+    VERBATIM
+)
+add_dependencies(map_editor stage_runtime_shaders)
 if(TARGET arena_app)
     # The arena reads the staged copy too -- it is the same runtime -- so
     # without this an asset edited since the last full build is invisible to
     # every arena review and every recorded promo, silently: the tool runs, the
     # capture succeeds, and the frames show the previous version of the file.
-    add_dependencies(arena_app stage_runtime_assets)
+    add_dependencies(arena_app stage_runtime_shaders)
 endif()
 if(TARGET campaign_map_film)
     # The map film reads the campaign map, its shaders and the march from the
     # staged copy, like the game; an unstaged edit would film the old file.
-    add_dependencies(campaign_map_film stage_runtime_assets)
+    add_dependencies(campaign_map_film stage_runtime_shaders)
 endif()
 if(TARGET bake_creature_assets)
     # The baker resolves creature packages against the staged copies under

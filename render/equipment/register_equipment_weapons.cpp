@@ -7,9 +7,7 @@
 #include "render/equipment/weapons/shield_carthage.h"
 #include "render/equipment/weapons/shield_renderer.h"
 #include "render/equipment/weapons/spear_renderer.h"
-#include "render/equipment/weapons/sword_carthage.h"
 #include "render/equipment/weapons/sword_renderer.h"
-#include "render/equipment/weapons/sword_roman.h"
 
 namespace Render::GL::EquipmentRegistration {
 
@@ -94,20 +92,6 @@ auto roman_sword_config() -> const SwordRenderConfig& {
   static const SwordRenderConfig config = []() {
     SwordRenderConfig cfg;
     cfg.metal_color = QVector3D(0.76F, 0.79F, 0.88F);
-    cfg.sword_length = 0.84F;
-    cfg.sword_width = 0.088F;
-    cfg.guard_half_width = 0.104F;
-    cfg.handle_radius = 0.018F;
-    cfg.pommel_radius = 0.054F;
-    cfg.pommel_length = 0.050F;
-    cfg.blade_ricasso = 0.10F;
-    cfg.blade_taper_bias = 0.32F;
-    cfg.blade_mid_width_scale = 1.18F;
-    cfg.blade_tip_width_scale = 0.22F;
-    cfg.blade_curve = 0.0F;
-    cfg.guard_curve = 0.03F;
-    cfg.guard_spike_length = 0.045F;
-    cfg.material_id = 3;
     return cfg;
   }();
   return config;
@@ -141,6 +125,7 @@ auto fabius_spear_config() -> const SpearRenderConfig& {
     cfg.spear_length = 1.30F;
     cfg.shaft_radius = 0.021F;
     cfg.spearhead_length = 0.20F;
+    cfg.spearhead_width = 0.084F;
     return cfg;
   }();
   return config;
@@ -154,6 +139,7 @@ auto hanno_spear_config() -> const SpearRenderConfig& {
     cfg.spear_length = 1.08F;
     cfg.shaft_radius = 0.017F;
     cfg.spearhead_length = 0.24F;
+    cfg.spearhead_width = 0.074F;
     return cfg;
   }();
   return config;
@@ -162,21 +148,12 @@ auto hanno_spear_config() -> const SpearRenderConfig& {
 auto carthage_sword_config() -> const SwordRenderConfig& {
   static const SwordRenderConfig config = []() {
     SwordRenderConfig cfg;
-    cfg.metal_color = QVector3D(0.78F, 0.70F, 0.56F);
+    cfg.form = SwordForm::Antennae;
     cfg.sword_length = 0.96F;
-    cfg.sword_width = 0.076F;
-    cfg.guard_half_width = 0.116F;
-    cfg.handle_radius = 0.015F;
-    cfg.pommel_radius = 0.042F;
-    cfg.pommel_length = 0.035F;
-    cfg.blade_ricasso = 0.14F;
-    cfg.blade_taper_bias = 0.80F;
-    cfg.blade_mid_width_scale = 1.10F;
-    cfg.blade_tip_width_scale = 0.12F;
-    cfg.blade_curve = 0.14F;
-    cfg.guard_curve = -0.04F;
-    cfg.guard_spike_length = 0.070F;
-    cfg.material_id = 3;
+    cfg.sword_width = 0.092F;
+    cfg.metal_color = QVector3D(0.78F, 0.76F, 0.72F);
+    cfg.fitting_color = QVector3D(0.60F, 0.46F, 0.26F);
+    cfg.grip_color = QVector3D(0.24F, 0.15F, 0.10F);
     return cfg;
   }();
   return config;
@@ -184,21 +161,12 @@ auto carthage_sword_config() -> const SwordRenderConfig& {
 
 auto scipio_sword_config() -> const SwordRenderConfig& {
   static const SwordRenderConfig config = []() {
-    SwordRenderConfig cfg = roman_sword_config();
-    cfg.metal_color = QVector3D(0.84F, 0.86F, 0.92F);
+    SwordRenderConfig cfg;
     cfg.sword_length = 0.92F;
-    cfg.sword_width = 0.100F;
-    cfg.guard_half_width = 0.140F;
-    cfg.handle_radius = 0.020F;
-    cfg.pommel_radius = 0.060F;
-    cfg.pommel_length = 0.090F;
-    cfg.blade_ricasso = 0.08F;
-    cfg.blade_taper_bias = 0.40F;
-    cfg.blade_mid_width_scale = 1.28F;
-    cfg.blade_tip_width_scale = 0.15F;
-    cfg.blade_curve = -0.02F;
-    cfg.guard_curve = 0.06F;
-    cfg.guard_spike_length = 0.090F;
+    cfg.sword_width = 0.110F;
+    cfg.metal_color = QVector3D(0.84F, 0.86F, 0.92F);
+    cfg.fitting_color = QVector3D(0.86F, 0.66F, 0.26F);
+    cfg.grip_color = QVector3D(0.80F, 0.74F, 0.62F);
     return cfg;
   }();
   return config;
@@ -207,20 +175,11 @@ auto scipio_sword_config() -> const SwordRenderConfig& {
 auto hannibal_sword_config() -> const SwordRenderConfig& {
   static const SwordRenderConfig config = []() {
     SwordRenderConfig cfg = carthage_sword_config();
-    cfg.metal_color = QVector3D(0.82F, 0.72F, 0.38F);
     cfg.sword_length = 1.00F;
-    cfg.sword_width = 0.082F;
-    cfg.guard_half_width = 0.122F;
-    cfg.handle_radius = 0.019F;
-    cfg.pommel_radius = 0.055F;
-    cfg.pommel_length = 0.055F;
-    cfg.blade_ricasso = 0.06F;
-    cfg.blade_taper_bias = 0.88F;
-    cfg.blade_mid_width_scale = 1.02F;
-    cfg.blade_tip_width_scale = 0.10F;
-    cfg.blade_curve = 0.20F;
-    cfg.guard_curve = -0.06F;
-    cfg.guard_spike_length = 0.105F;
+    cfg.sword_width = 0.100F;
+    cfg.metal_color = QVector3D(0.82F, 0.76F, 0.60F);
+    cfg.fitting_color = QVector3D(0.88F, 0.68F, 0.24F);
+    cfg.grip_color = QVector3D(0.34F, 0.08F, 0.12F);
     return cfg;
   }();
   return config;
@@ -228,22 +187,13 @@ auto hannibal_sword_config() -> const SwordRenderConfig& {
 
 auto sepulcher_sword_config() -> const SwordRenderConfig& {
   static const SwordRenderConfig config = []() {
-    SwordRenderConfig cfg = carthage_sword_config();
-    cfg.metal_color = QVector3D(0.64F, 0.68F, 0.70F);
+    SwordRenderConfig cfg;
+    cfg.form = SwordForm::Barrow;
     cfg.sword_length = 1.05F;
-    cfg.sword_width = 0.058F;
-    cfg.guard_half_width = 0.132F;
-    cfg.handle_radius = 0.014F;
-    cfg.pommel_radius = 0.040F;
-    cfg.pommel_length = 0.120F;
-    cfg.blade_ricasso = 0.05F;
-    cfg.blade_taper_bias = 0.94F;
-    cfg.blade_mid_width_scale = 0.78F;
-    cfg.blade_tip_width_scale = 0.06F;
-    cfg.blade_curve = 0.08F;
-    cfg.guard_curve = -0.08F;
-    cfg.guard_spike_length = 0.140F;
-    cfg.has_scabbard = false;
+    cfg.sword_width = 0.088F;
+    cfg.metal_color = QVector3D(0.64F, 0.68F, 0.70F);
+    cfg.fitting_color = QVector3D(0.36F, 0.40F, 0.38F);
+    cfg.grip_color = QVector3D(0.16F, 0.13F, 0.12F);
     return cfg;
   }();
   return config;
@@ -252,22 +202,12 @@ auto sepulcher_sword_config() -> const SwordRenderConfig& {
 auto gallic_sword_config() -> const SwordRenderConfig& {
   static const SwordRenderConfig config = []() {
     SwordRenderConfig cfg;
-    cfg.metal_color = QVector3D(0.72F, 0.75F, 0.78F);
-    cfg.grip_color = QVector3D(0.30F, 0.18F, 0.09F);
+    cfg.form = SwordForm::LaTene;
     cfg.sword_length = 1.10F;
-    cfg.sword_width = 0.074F;
-    cfg.guard_half_width = 0.058F;
-    cfg.handle_radius = 0.017F;
-    cfg.pommel_radius = 0.040F;
-    cfg.pommel_length = 0.040F;
-    cfg.blade_ricasso = 0.04F;
-    cfg.blade_taper_bias = 0.18F;
-    cfg.blade_mid_width_scale = 1.00F;
-    cfg.blade_tip_width_scale = 0.52F;
-    cfg.blade_curve = 0.0F;
-    cfg.guard_curve = 0.012F;
-    cfg.guard_spike_length = 0.0F;
-    cfg.material_id = 3;
+    cfg.sword_width = 0.090F;
+    cfg.metal_color = QVector3D(0.72F, 0.75F, 0.78F);
+    cfg.fitting_color = QVector3D(0.50F, 0.48F, 0.46F);
+    cfg.grip_color = QVector3D(0.40F, 0.25F, 0.13F);
     return cfg;
   }();
   return config;
@@ -276,23 +216,12 @@ auto gallic_sword_config() -> const SwordRenderConfig& {
 auto falcata_config() -> const SwordRenderConfig& {
   static const SwordRenderConfig config = []() {
     SwordRenderConfig cfg;
-    cfg.metal_color = QVector3D(0.76F, 0.78F, 0.80F);
-    cfg.grip_color = QVector3D(0.22F, 0.12F, 0.07F);
+    cfg.form = SwordForm::Falcata;
     cfg.sword_length = 0.76F;
-    cfg.sword_width = 0.094F;
-    cfg.guard_half_width = 0.050F;
-    cfg.handle_radius = 0.017F;
-    cfg.pommel_radius = 0.034F;
-    cfg.pommel_length = 0.030F;
-    cfg.blade_ricasso = 0.06F;
-    cfg.blade_taper_bias = 0.86F;
-    cfg.blade_mid_width_scale = 1.42F;
-    cfg.blade_tip_width_scale = 0.14F;
-    cfg.blade_curve = 0.20F;
-    cfg.guard_curve = 0.018F;
-    cfg.has_hooked_pommel = true;
-    cfg.guard_spike_length = 0.0F;
-    cfg.material_id = 3;
+    cfg.sword_width = 0.108F;
+    cfg.metal_color = QVector3D(0.76F, 0.78F, 0.80F);
+    cfg.fitting_color = QVector3D(0.66F, 0.62F, 0.54F);
+    cfg.grip_color = QVector3D(0.22F, 0.12F, 0.07F);
     return cfg;
   }();
   return config;
@@ -308,7 +237,6 @@ auto gallic_shield_config() -> const ShieldRenderConfig& {
     cfg.shield_aspect = 1.95F;
     cfg.has_spine = true;
     cfg.dome_depth = 0.24F;
-    cfg.has_radial_decoration = true;
     return cfg;
   }();
   return config;
@@ -323,7 +251,6 @@ auto caetra_config() -> const ShieldRenderConfig& {
     cfg.shield_radius = 0.084F;
     cfg.shield_aspect = 1.0F;
     cfg.dome_depth = 0.30F;
-    cfg.has_radial_decoration = true;
     return cfg;
   }();
   return config;
@@ -332,19 +259,19 @@ constexpr float k_scabbard_radius = 0.060F * 0.85F;
 auto build_spear_attachments(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
   const SpearRenderConfig& config = Render::GL::plain_spear_config();
-  return to_vector(Render::GL::spear_make_static_attachments(config, base_role_byte));
+  return {Render::GL::spear_make_static_attachment(config, base_role_byte)};
 }
 
 auto build_fabius_spear_attachments(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return to_vector(
-      Render::GL::spear_make_static_attachments(fabius_spear_config(), base_role_byte));
+  return {
+      Render::GL::spear_make_static_attachment(fabius_spear_config(), base_role_byte)};
 }
 
 auto build_hanno_spear_attachments(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return to_vector(
-      Render::GL::spear_make_static_attachments(hanno_spear_config(), base_role_byte));
+  return {
+      Render::GL::spear_make_static_attachment(hanno_spear_config(), base_role_byte)};
 }
 
 auto build_roman_scutum_attachment(std::uint8_t base_role_byte)
@@ -482,32 +409,32 @@ auto build_hasdrubal_bow_attachments(std::uint8_t base_role_byte)
 
 auto build_quiver_attachments(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return to_vector(Render::GL::quiver_make_static_attachments(
-      mounted_quiver_config(), humanoid_pelvis_bone(), base_role_byte));
+  return {Render::GL::quiver_make_static_attachment(
+      mounted_quiver_config(), humanoid_pelvis_bone(), base_role_byte)};
 }
 
 auto build_roman_quiver_attachments(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return to_vector(Render::GL::quiver_make_static_attachments(
-      roman_quiver_config(), humanoid_pelvis_bone(), base_role_byte));
+  return {Render::GL::quiver_make_static_attachment(
+      roman_quiver_config(), humanoid_pelvis_bone(), base_role_byte)};
 }
 
 auto build_marcellus_quiver_attachments(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return to_vector(Render::GL::quiver_make_static_attachments(
-      marcellus_quiver_config(), humanoid_pelvis_bone(), base_role_byte));
+  return {Render::GL::quiver_make_static_attachment(
+      marcellus_quiver_config(), humanoid_pelvis_bone(), base_role_byte)};
 }
 
 auto build_carthage_quiver_attachments(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return to_vector(Render::GL::quiver_make_static_attachments(
-      carthage_quiver_config(), humanoid_pelvis_bone(), base_role_byte));
+  return {Render::GL::quiver_make_static_attachment(
+      carthage_quiver_config(), humanoid_pelvis_bone(), base_role_byte)};
 }
 
 auto build_hasdrubal_quiver_attachments(std::uint8_t base_role_byte)
     -> std::vector<StaticAttachmentSpec> {
-  return to_vector(Render::GL::quiver_make_static_attachments(
-      hasdrubal_quiver_config(), humanoid_pelvis_bone(), base_role_byte));
+  return {Render::GL::quiver_make_static_attachment(
+      hasdrubal_quiver_config(), humanoid_pelvis_bone(), base_role_byte)};
 }
 template <const SwordRenderConfig& (*ConfigFn)()>
 auto sword_with_scabbard_role_colors(const void* variant_void,
@@ -520,8 +447,8 @@ auto sword_with_scabbard_role_colors(const void* variant_void,
          QVector3D* colors,
          std::uint32_t count,
          std::size_t max) {
-        count += Render::GL::sword_fill_role_colors(
-            variant.palette, ConfigFn(), colors + count, max - count);
+        count +=
+            Render::GL::sword_fill_role_colors(ConfigFn(), colors + count, max - count);
         if (max <= count) {
           return count;
         }
@@ -684,10 +611,8 @@ auto sepulcher_sword_role_colors(const void* variant_void,
          QVector3D* colors,
          std::uint32_t count,
          std::size_t max) {
-        return count + Render::GL::sword_fill_role_colors(variant.palette,
-                                                          sepulcher_sword_config(),
-                                                          colors + count,
-                                                          max - count);
+        return count + Render::GL::sword_fill_role_colors(
+                           sepulcher_sword_config(), colors + count, max - count);
       },
       out,
       base_count,

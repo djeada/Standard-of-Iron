@@ -71,7 +71,7 @@ void apply_character_motion(CreatureRenderRequest& req,
                             const Render::GL::HumanoidAnimationContext& anim) {
   auto const& input = anim.inputs;
   auto const& gait = anim.gait;
-  bool const fighting = input.is_in_melee_lock || input.is_attacking;
+  bool const fighting = input.keeps_weapon_ready() || input.is_attacking;
   bool const bone = req.creature_asset_id == k_skeleton_humanoid_asset;
   bool const full = output.lod == CreatureLOD::Full;
   bool const falling = input.is_dead || input.is_dying;
@@ -82,14 +82,14 @@ void apply_character_motion(CreatureRenderRequest& req,
                            1.0F);
   FacialExpression expression = FacialExpression::None;
   float intensity = 0.0F;
-  if (full && !input.has_showcase_clip && falling) {
+  if (full && !input.has_body_clip() && falling) {
     // The same closure channel lets the light die in a skull. Living bones
     // must never blink, even when standing in a motionless formation.
     req.eyelid_closure =
         input.is_dead
             ? 1.0F
             : std::clamp(input.death_progress * (bone ? 1.6F : 3.0F), 0.0F, 1.0F);
-  } else if (full && !input.has_showcase_clip && !bone) {
+  } else if (full && !input.has_body_clip() && !bone) {
     auto const seed = output.seed ^ (output.instance_index * 0x85EBCA6BU);
     req.eyelid_closure = Animation::humanoid_blink(input.time, seed);
     if (input.is_hit_reacting) {
@@ -111,9 +111,9 @@ void apply_character_motion(CreatureRenderRequest& req,
                      0.0F,
                      1.0F);
       intensity = 0.26F + 0.74F * (4.0F * swing * (1.0F - swing));
-    } else if (input.is_in_melee_lock || input.is_in_hold_mode) {
+    } else if (input.keeps_weapon_ready() || input.is_in_hold_mode) {
       expression = FacialExpression::Focus;
-      intensity = input.is_in_melee_lock ? 1.0F : 0.55F;
+      intensity = input.keeps_weapon_ready() ? 1.0F : 0.55F;
     } else if (input.is_healing) {
       expression = FacialExpression::Smile;
       intensity = 0.7F;

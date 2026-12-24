@@ -104,8 +104,7 @@ auto muster_footprint(const AIFormationRequest& request,
   if (layout.valid) {
     return {layout.frontage, layout.depth, true};
   }
-  auto const scattered = Game::Formation::ArmyFormationPlanner::scatter_layout(
-      members, std::max(0.5F, request.spacing));
+  auto const scattered = Game::Formation::ArmyFormationPlanner::scatter_layout(members);
   return {scattered.frontage, scattered.depth, scattered.valid};
 }
 

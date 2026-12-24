@@ -6,6 +6,7 @@ add_executable(
     ${SOI_TRANSLATIONS_QRC}
     app/benchmark_action_fixture_test.cpp
     app/achievement_tracker_test.cpp
+    app/battlefield_presentation_test.cpp
     app/match_stats_reporter_test.cpp
     app/session_timeline_test.cpp
     app/support_bundle_test.cpp

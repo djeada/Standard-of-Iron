@@ -7,117 +7,248 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
-#include <numeric>
+#include <optional>
+#include <utility>
 #include <vector>
 
 #include "../navigation/wall_walk_orders.h"
 #include "core/component_gameplay.h"
 #include "core/world.h"
+#include "formation/army_formation_march.h"
 #include "formation/army_formation_planner.h"
-#include "formation/army_formation_registry.h"
 #include "formation/army_formation_service.h"
 #include "game_config.h"
 #include "map/terrain_service.h"
+#include "movement_orders_targets.h"
 #include "movement_system.h"
 #include "systems/building_collision_registry.h"
 #include "systems/combat_rules.h"
 #include "systems/formation_combat_geometry.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
-#include "systems/navigation/walkability.h"
 #include "units/spawn_type.h"
 #include "units/troop_config.h"
 
 namespace Game::Systems {
 
 namespace {
-constexpr int k_stranded_start_recovery_cells = 8;
 
-auto resolve_walkable_target(const QVector3D& target) -> QVector3D {
-  return NavGrid::snap_to_walkable_ground(target, 8);
+using Engine::Core::EntityID;
+using Engine::Core::MovementComponent;
+using Engine::Core::TransformComponent;
+using Engine::Core::World;
+using Game::Formation::ArmyFormationMember;
+using Game::Formation::ArmyFormationPlan;
+using Game::Formation::ArmyFormationPlanner;
+using Game::Formation::ArmyFormationRequest;
+
+constexpr int k_nearest_ground_cells = 8;
+constexpr int k_nearest_reachable_cells = 128;
+
+auto stands_at(const TransformComponent& transform) -> QVector3D {
+  return {transform.position.x, 0.0F, transform.position.z};
 }
 
-auto slot_is_reachable(Engine::Core::World& world,
-                       Engine::Core::EntityID member,
-                       const QVector3D& destination) -> bool {
-  auto* pathfinder = NavGrid::get_pathfinder();
-  auto* entity = world.get_entity(member);
-  auto const* transform =
-      entity != nullptr ? entity->get_component<Engine::Core::TransformComponent>()
-                        : nullptr;
-  if (pathfinder == nullptr || entity == nullptr || transform == nullptr) {
-    return pathfinder == nullptr && entity != nullptr && transform != nullptr;
-  }
-
-  auto const* movement = entity->get_component<Engine::Core::MovementComponent>();
-  auto const passability = movement == nullptr || movement->get_can_enter_forest()
-                               ? Pathfinding::Passability::Light
-                               : Pathfinding::Passability::Heavy;
-  Point const target = NavGrid::world_to_grid(destination.x(), destination.z());
-  Point const start = Pathfinding::find_nearest_walkable_point(
-      NavGrid::world_to_grid(transform->position.x, transform->position.z),
-      k_stranded_start_recovery_cells,
-      *pathfinder,
-      passability);
-  if (pathfinder->can_reach(start, target, passability)) {
-    return true;
-  }
-
-  return pathfinder
-      ->find_escape_point(
-          NavGrid::world_to_grid(transform->position.x, transform->position.z),
-          target,
-          passability)
-      .has_value();
-}
-
-auto rescued_slot_position(Engine::Core::World& world,
-                           Engine::Core::EntityID member,
-                           const QVector3D& ideal) -> QVector3D {
-  auto* entity = world.get_entity(member);
-  auto const* transform =
-      entity != nullptr ? entity->get_component<Engine::Core::TransformComponent>()
-                        : nullptr;
-  QVector3D const home =
-      transform != nullptr
-          ? QVector3D(transform->position.x, 0.0F, transform->position.z)
-          : ideal;
-
-  BodyProfile profile;
-  if (entity != nullptr) {
-    if (auto const* movement =
-            entity->get_component<Engine::Core::MovementComponent>()) {
-      profile.radius = movement->get_navigation_clearance();
-      profile.passability = movement->get_can_enter_forest()
-                                ? Pathfinding::Passability::Light
-                                : Pathfinding::Passability::Heavy;
+// What ground one troop can get to.
+class Reach {
+public:
+  Reach(World& world, EntityID troop) {
+    auto const* transform = world.try_get<TransformComponent>(troop);
+    m_here = transform != nullptr ? std::optional(stands_at(*transform)) : std::nullopt;
+    if (auto const* movement = world.try_get<MovementComponent>(troop)) {
+      m_passability = MovementTargeting::passability_for(*movement);
     }
   }
 
-  constexpr float k_rescue_search_radius = 12.0F;
-  auto const standable =
-      Walkability::nearest_standable(ideal, profile, k_rescue_search_radius, home);
-  QVector3D const anchor = standable.value_or(ideal);
+  [[nodiscard]] auto here() const -> const std::optional<QVector3D>& { return m_here; }
 
-  if (slot_is_reachable(world, member, anchor)) {
-    return anchor;
+  [[nodiscard]] auto includes(const QVector3D& place) const -> bool {
+    auto* grid = NavGrid::get_pathfinder();
+    if (grid == nullptr || !m_here) {
+      return m_here.has_value();
+    }
+    auto const target = grid->world_to_grid(place.x(), place.z());
+    return grid->can_reach(start_on(*grid), target, m_passability) ||
+           grid->find_escape_point(
+               grid->world_to_grid(m_here->x(), m_here->z()), target, m_passability);
   }
 
-  auto* pathfinder = NavGrid::get_pathfinder();
-  if (pathfinder == nullptr) {
-    return home;
+  // The ground nearest to a place it cannot get to.
+  [[nodiscard]] auto
+  nearest_to(const QVector3D& place) const -> std::optional<QVector3D> {
+    auto* grid = NavGrid::get_pathfinder();
+    auto const cell = grid != nullptr && m_here
+                          ? grid->find_nearest_connected_point(
+                                grid->world_to_grid(place.x(), place.z()),
+                                start_on(*grid),
+                                k_nearest_reachable_cells,
+                                m_passability)
+                          : std::nullopt;
+    return cell ? std::optional(grid->grid_to_world(*cell)) : std::nullopt;
   }
-  pathfinder->update_navigation_grid();
-  auto const route =
-      pathfinder->find_path(NavGrid::world_to_grid(home.x(), home.z()),
-                            NavGrid::world_to_grid(anchor.x(), anchor.z()),
-                            profile.passability,
-                            profile.radius);
-  if (route.empty()) {
-    return home;
+
+private:
+  [[nodiscard]] auto start_on(const Pathfinding& grid) const -> Point {
+    return Pathfinding::find_nearest_walkable_point(
+        grid.world_to_grid(m_here->x(), m_here->z()),
+        k_nearest_ground_cells,
+        grid,
+        m_passability);
   }
-  QVector3D const closest = NavGrid::grid_to_world(route.back());
-  return Walkability::can_stand(closest, profile) ? closest : home;
+
+  std::optional<QVector3D> m_here;
+  Pathfinding::Passability m_passability{Pathfinding::Passability::Light};
+};
+
+// The spot itself, or the ground nearest to it that the company can get to.
+auto spot_in_reach(World& world,
+                   const std::vector<EntityID>& company,
+                   const QVector3D& target) -> QVector3D {
+  QVector3D const spot =
+      NavGrid::is_world_position_walkable(target)
+          ? target
+          : NavGrid::snap_to_walkable_ground(target, k_nearest_ground_cells);
+  bool const reached = std::ranges::any_of(
+      company, [&](EntityID troop) { return Reach(world, troop).includes(spot); });
+  return reached ? spot : Reach(world, company.front()).nearest_to(spot).value_or(spot);
+}
+
+using OthersGround = std::vector<Game::Formation::HeldGround>;
+
+// Where others of their side stand, or will once they have got there. One troop alone
+// goes right where it is sent, whoever is there.
+auto ground_of_others(World& world, std::vector<EntityID> movers) -> OthersGround {
+  OthersGround held;
+  if (movers.size() == 1U) {
+    return held;
+  }
+  std::ranges::sort(movers);
+  auto const* own = world.try_get<Engine::Core::UnitComponent>(movers.front());
+  for (auto [id, unit, transform, movement] :
+       world.view<const Engine::Core::UnitComponent,
+                  const TransformComponent,
+                  const MovementComponent>()) {
+    if (own != nullptr && unit.owner_id == own->owner_id && unit.health > 0 &&
+        !std::ranges::binary_search(movers, id)) {
+      held.push_back(
+          {movement.get_has_target()
+               ? QVector3D(movement.get_goal_x(), 0.0F, movement.get_goal_y())
+               : stands_at(transform),
+           CommandService::get_unit_radius(world, id)});
+    }
+  }
+  return held;
+}
+
+// Everybody by where he stands and how much ground he takes. What he fights with
+// does not matter to a company on a walk.
+auto walkers_of(World& world, const std::vector<EntityID>& company)
+    -> std::vector<ArmyFormationMember> {
+  std::vector<ArmyFormationMember> walkers;
+  for (auto const troop : company) {
+    auto const* unit = world.try_get<Engine::Core::UnitComponent>(troop);
+    auto const* transform = world.try_get<TransformComponent>(troop);
+    auto const* movement = world.try_get<MovementComponent>(troop);
+    if (unit == nullptr || transform == nullptr) {
+      continue;
+    }
+    ArmyFormationMember walker;
+    walker.entity_id = troop;
+    walker.troop_type = Game::Units::spawn_typeToTroopType(unit->spawn_type)
+                            .value_or(walker.troop_type);
+    walker.current_position = stands_at(*transform);
+    walker.footprint = CommandService::get_unit_radius(world, troop);
+    walker.heavy = movement != nullptr && !movement->get_can_enter_forest();
+    walkers.push_back(std::move(walker));
+  }
+  return walkers;
+}
+
+auto places_around(World& world,
+                   const std::vector<EntityID>& company,
+                   const QVector3D& spot,
+                   CommandService::Standing standing,
+                   OthersGround others) -> ArmyFormationPlan {
+  using Standing = CommandService::Standing;
+  ArmyFormationRequest request;
+  request.members = company;
+  request.anchor = spot;
+  request.spacing = Game::GameConfig::instance().gameplay().formation_spacing_default;
+  request.held_by_others = std::move(others);
+  request.facing =
+      standing == Standing::AnyOrder
+          ? 0.0F
+          : Game::Formation::ArmyFormationService::auto_facing(world, company, spot);
+
+  auto troops = walkers_of(world, company);
+  ArmyFormationPlan plan;
+  if (standing == Standing::BattleLine) {
+    troops = ArmyFormationPlanner::collect_members(world, company);
+    plan = ArmyFormationPlanner::plan(troops, request);
+  } else if (standing == Standing::AsTheyStand) {
+    plan = ArmyFormationPlanner::place(
+        ArmyFormationPlanner::present_layout(troops, request.facing), request);
+  }
+  if (!plan.valid || plan.blocked_count > 0) {
+    troops = walkers_of(world, company);
+    plan = ArmyFormationPlanner::place(ArmyFormationPlanner::scatter_layout(troops),
+                                       request);
+  }
+  plan.bend_to_ground();
+  static_cast<void>(Game::Formation::March::assemble(
+      plan, troops, std::nullopt, standing == Standing::AsTheyStand));
+  return plan;
+}
+
+// The places in the order the company was named in. Whoever cannot get to his goes
+// as near as he can, and stays where he is if that is nowhere.
+auto places_in_order(World& world,
+                     const std::vector<EntityID>& company,
+                     const ArmyFormationPlan& plan)
+    -> std::vector<CommandService::GroupSlot> {
+  std::vector<CommandService::GroupSlot> places;
+  for (auto const troop : company) {
+    CommandService::GroupSlot place{
+        .member = troop, .position = plan.anchor, .facing_angle = plan.facing};
+    if (auto const* drawn = plan.slot_for(troop)) {
+      place.position = drawn->world_position;
+      place.stable_slot_id = drawn->id;
+      place.facing_angle = drawn->facing;
+      place.placement = drawn->status == CommandService::SlotPlacement::Valid
+                            ? CommandService::SlotPlacement::Valid
+                            : CommandService::SlotPlacement::Adjusted;
+    }
+    Reach const reach(world, troop);
+    if (!reach.includes(place.position)) {
+      auto const nearest = reach.nearest_to(place.position);
+      place.placement = nearest ? CommandService::SlotPlacement::Adjusted
+                                : CommandService::SlotPlacement::Blocked;
+      place.position = nearest.value_or(reach.here().value_or(place.position));
+    }
+    places.push_back(place);
+  }
+  return places;
+}
+
+auto places_for(World& world,
+                const std::vector<EntityID>& units,
+                const QVector3D& target,
+                CommandService::Standing standing,
+                OthersGround others) -> CommandService::GroundMovePlan {
+  // The same company finds the same places in whatever order it was picked.
+  auto company = units;
+  std::ranges::sort(company);
+  CommandService::GroundMovePlan plan;
+  plan.resolved_target = spot_in_reach(world, company, target);
+  plan.member_slots = places_in_order(
+      world,
+      units,
+      places_around(world, company, plan.resolved_target, standing, std::move(others)));
+  plan.preserve_formation_mode = standing == CommandService::Standing::AsTheyStand;
+  if (units.size() == 1U) {
+    plan.resolved_target = plan.member_slots.front().position;
+  }
+  return plan;
 }
 
 } // namespace
@@ -168,190 +299,6 @@ auto CommandService::GroundMovePlan::facing_angles() const -> std::vector<float>
   return angles;
 }
 
-auto CommandService::resolve_group_slots(
-    Engine::Core::World& world,
-    const std::vector<Engine::Core::EntityID>& units,
-    const QVector3D& center,
-    bool preserve_current_shape) -> std::vector<GroupSlot> {
-  std::vector<GroupSlot> resolved_slots;
-  if (units.empty()) {
-    return resolved_slots;
-  }
-  float const formation_facing =
-      Game::Formation::ArmyFormationService::auto_facing(world, units, center);
-
-  if (!preserve_current_shape) {
-    Game::Formation::ArmyFormationRequest request;
-    request.members = units;
-    request.anchor = resolve_walkable_target(center);
-    request.facing = formation_facing;
-    request.spacing = Game::GameConfig::instance().gameplay().formation_spacing_default;
-
-    auto const result = Game::Formation::ArmyFormationService::preview(world, request);
-    if (!result.valid) {
-      return resolve_group_slots(world, units, center, true);
-    }
-    if (result.positions.size() != units.size() ||
-        result.facing_angles.size() != units.size() ||
-        result.stable_slot_ids.size() != units.size() ||
-        result.slot_status.size() != units.size()) {
-      return resolved_slots;
-    }
-
-    resolved_slots.reserve(units.size());
-    for (std::size_t index = 0; index < units.size(); ++index) {
-      GroupSlot slot;
-      slot.member = units[index];
-      slot.position = result.positions[index];
-      slot.stable_slot_id = result.stable_slot_ids[index];
-      slot.facing_angle = result.facing_angles[index];
-      slot.placement = result.slot_status[index];
-      if (slot.placement != SlotPlacement::Blocked &&
-          !slot_is_reachable(world, slot.member, slot.position)) {
-        slot.placement = SlotPlacement::Blocked;
-      }
-      if (slot.placement == SlotPlacement::Blocked) {
-
-        slot.position = rescued_slot_position(world, slot.member, slot.position);
-        if (slot_is_reachable(world, slot.member, slot.position)) {
-          slot.placement = SlotPlacement::Adjusted;
-        }
-      }
-      resolved_slots.push_back(slot);
-    }
-    return resolved_slots;
-  }
-
-  QVector3D current_center(0.0F, 0.0F, 0.0F);
-  int positioned_count = 0;
-  float max_radius = CommandService::k_unit_radius_threshold;
-  float max_core_radius = CommandService::k_unit_radius_threshold;
-  std::vector<Engine::Core::TransformComponent*> member_transforms(units.size(),
-                                                                   nullptr);
-  std::vector<QVector3D> member_positions(units.size());
-  std::vector<std::size_t> canonical_order(units.size());
-  for (std::size_t index = 0; index < units.size(); ++index) {
-    canonical_order[index] = index;
-    auto* entity = world.get_entity(units[index]);
-    member_transforms[index] =
-        entity != nullptr ? entity->get_component<Engine::Core::TransformComponent>()
-                          : nullptr;
-    if (member_transforms[index] != nullptr) {
-      member_positions[index] = QVector3D(member_transforms[index]->position.x,
-                                          0.0F,
-                                          member_transforms[index]->position.z);
-    }
-    UnitRadii const radii = get_unit_radii(world, units[index]);
-    max_radius = std::max(max_radius, radii.envelope);
-    max_core_radius = std::max(max_core_radius, radii.core);
-  }
-  std::sort(canonical_order.begin(),
-            canonical_order.end(),
-            [&](std::size_t lhs, std::size_t rhs) { return units[lhs] < units[rhs]; });
-  for (std::size_t const index : canonical_order) {
-    if (member_transforms[index] == nullptr) {
-      continue;
-    }
-    current_center += member_positions[index];
-    ++positioned_count;
-  }
-  if (positioned_count > 0) {
-    current_center /= static_cast<float>(positioned_count);
-  } else {
-    current_center = center - QVector3D(0.0F, 0.0F, 1.0F);
-  }
-  for (std::size_t index = 0; index < units.size(); ++index) {
-    if (member_transforms[index] == nullptr) {
-      member_positions[index] = current_center;
-    }
-  }
-
-  float min_separation = max_radius * 2.0F;
-  float current_min_separation = std::numeric_limits<float>::infinity();
-  for (std::size_t lhs = 0; lhs < units.size(); ++lhs) {
-    if (member_transforms[lhs] == nullptr) {
-      continue;
-    }
-    for (std::size_t rhs = lhs + 1U; rhs < units.size(); ++rhs) {
-      if (member_transforms[rhs] == nullptr) {
-        continue;
-      }
-      current_min_separation =
-          std::min(current_min_separation,
-                   std::hypot(member_positions[lhs].x() - member_positions[rhs].x(),
-                              member_positions[lhs].z() - member_positions[rhs].z()));
-    }
-  }
-  if (std::isfinite(current_min_separation)) {
-    min_separation = std::max(max_core_radius * 2.0F,
-                              std::min(min_separation, current_min_separation));
-  }
-
-  Game::Formation::ArmyFormationLayout layout;
-  layout.valid = true;
-
-  layout.spacing = min_separation / 0.6F;
-  layout.slot_list.reserve(units.size());
-  for (std::size_t const index : canonical_order) {
-    if (member_transforms[index] == nullptr) {
-      continue;
-    }
-    Game::Formation::FormationSlot slot;
-    slot.id = static_cast<int>(layout.slot_list.size());
-    slot.occupant = units[index];
-    slot.local_offset = member_positions[index] - current_center;
-    layout.slot_list.push_back(slot);
-  }
-
-  Game::Formation::ArmyFormationRequest request;
-  request.anchor = center;
-  request.facing = 0.0F;
-  request.resolve_terrain = true;
-  auto const fitted = Game::Formation::ArmyFormationPlanner::place(layout, request);
-
-  auto* pathfinder = NavGrid::get_pathfinder();
-  if (pathfinder != nullptr) {
-    pathfinder->update_navigation_grid();
-  }
-  auto member_slot = [&](std::size_t member_index) -> GroupSlot {
-    GroupSlot result;
-    result.member = units[member_index];
-    auto const* transform = member_transforms[member_index];
-    QVector3D const member_position = member_positions[member_index];
-    auto const* fitted_slot = fitted.slot_for(result.member);
-
-    if (fitted_slot == nullptr || transform == nullptr) {
-      result.position = member_position;
-      result.placement = SlotPlacement::Blocked;
-      return result;
-    }
-
-    result.position = fitted_slot->world_position;
-    result.stable_slot_id = fitted_slot->id;
-    result.facing_angle = formation_facing;
-    result.placement = fitted_slot->status;
-    if (result.placement == SlotPlacement::Blocked ||
-        !slot_is_reachable(world, result.member, result.position)) {
-
-      result.position = rescued_slot_position(world, result.member, result.position);
-      result.placement = slot_is_reachable(world, result.member, result.position)
-                             ? SlotPlacement::Adjusted
-                             : SlotPlacement::Blocked;
-      if (result.placement == SlotPlacement::Blocked) {
-        result.position = member_position;
-      }
-      return result;
-    }
-    return result;
-  };
-
-  resolved_slots.reserve(units.size());
-  for (std::size_t index = 0; index < units.size(); ++index) {
-    resolved_slots.push_back(member_slot(index));
-  }
-  return resolved_slots;
-}
-
 auto CommandService::plan_wall_walk(Engine::Core::World& world,
                                     const std::vector<Engine::Core::EntityID>& units,
                                     const QVector3D& target,
@@ -398,11 +345,12 @@ auto CommandService::plan_wall_walk(Engine::Core::World& world,
   std::vector<GroupSlot> ground;
   if (!below.empty()) {
     auto const foot = WallWalk::foot_of_wall(*order);
-    ground = resolve_group_slots(
-        world, below, resolve_walkable_target(QVector3D(foot.x, 0.0F, foot.z)), false);
-    if (ground.size() != below.size()) {
-      return false;
-    }
+    ground = places_for(world,
+                        below,
+                        {foot.x, 0.0F, foot.z},
+                        Standing::BattleLine,
+                        ground_of_others(world, units))
+                 .member_slots;
   }
 
   plan.resolved_target = QVector3D(order->x, target.y(), order->z);
@@ -423,70 +371,44 @@ auto CommandService::plan_wall_walk(Engine::Core::World& world,
   return true;
 }
 
-auto CommandService::plan_direct_move(Engine::Core::World& world,
-                                      const std::vector<Engine::Core::EntityID>& units,
-                                      const QVector3D& target) -> GroundMovePlan {
-  GroundMovePlan plan;
-  if (units.empty() || plan_wall_walk(world, units, target, plan)) {
-    return plan;
-  }
-  plan.resolved_target = NavGrid::is_world_position_walkable(target)
-                             ? target
-                             : resolve_walkable_target(target);
-  // Leave room for each troop's soldiers. The same selection, even in a
-  // different order, should send each troop to the same stopping point.
-  std::vector<std::size_t> order(units.size());
-  std::iota(order.begin(), order.end(), 0U);
-  float radius = k_unit_radius_threshold;
-  if (units.size() > 1) {
-    std::ranges::sort(order, {}, [&](std::size_t i) { return units[i]; });
-    for (auto id : units) {
-      radius = std::max(radius, get_unit_radius(world, id));
-    }
-  }
-  // Centre even an incomplete last row on the click.
-  const auto offsets = Game::Formation::ArmyFormationPlanner::scatter_offsets(
-      static_cast<int>(units.size()), 2.0F * radius);
-  QVector3D mean;
-  for (const auto& offset : offsets) {
-    mean += offset;
-  }
-  mean /= static_cast<float>(offsets.size());
-  plan.member_slots.resize(units.size());
-  for (std::size_t i = 0; i < units.size(); ++i) {
-    auto& slot = plan.member_slots[order[i]];
-    slot.member = units[order[i]];
-    slot.position = plan.resolved_target + (offsets[i] - mean);
-    if (!slot_is_reachable(world, slot.member, slot.position)) {
-      slot.position = rescued_slot_position(world, slot.member, slot.position);
-      slot.placement = slot_is_reachable(world, slot.member, slot.position)
-                           ? SlotPlacement::Adjusted
-                           : SlotPlacement::Blocked;
-    }
-  }
-  return plan;
+auto CommandService::plan_places(Engine::Core::World& world,
+                                 const std::vector<Engine::Core::EntityID>& units,
+                                 const QVector3D& target,
+                                 Standing standing) -> GroundMovePlan {
+  return units.empty()
+             ? GroundMovePlan{}
+             : places_for(
+                   world, units, target, standing, ground_of_others(world, units));
 }
 
 auto CommandService::plan_ground_move(Engine::Core::World& world,
                                       const std::vector<Engine::Core::EntityID>& units,
                                       const QVector3D& target,
-                                      bool preserve_current_shape) -> GroundMovePlan {
-  GroundMovePlan plan;
-  if (units.empty()) {
-    return plan;
-  }
+                                      Standing standing) -> GroundMovePlan {
+  GroundMovePlan climb;
+  return !units.empty() && plan_wall_walk(world, units, target, climb)
+             ? climb
+             : plan_places(world, units, target, standing);
+}
 
-  if (plan_wall_walk(world, units, target, plan)) {
-    return plan;
-  }
-  plan.resolved_target = resolve_walkable_target(target);
-  plan.member_slots =
-      resolve_group_slots(world, units, plan.resolved_target, preserve_current_shape);
-  plan.preserve_formation_mode = preserve_current_shape;
-  if (units.size() == 1 && !plan.member_slots.empty()) {
-    plan.resolved_target = plan.member_slots.front().position;
-  }
-  return plan;
+void CommandService::send_company(Engine::Core::World& world,
+                                  const std::vector<Engine::Core::EntityID>& units,
+                                  const QVector3D& spot,
+                                  MoveOrderKind kind) {
+  auto const plan = plan_ground_move(world, units, spot, standing_after(kind));
+  MoveOptions options;
+  options.kind = kind;
+  options.prefer_own_routes = kind != MoveOrderKind::AttackMove;
+  // Those who climb a wall have been given the planks to stand on.
+  options.company_spot =
+      plan.wall_climbing == 0U ? std::optional(plan.resolved_target) : std::nullopt;
+  move_units(world, units, plan.target_positions(), options);
+}
+
+auto CommandService::awaits_route(Engine::Core::World& world,
+                                  Engine::Core::EntityID unit_id) -> bool {
+  auto const* requests = MovementSystem::path_requests_of(world);
+  return requests != nullptr && requests->awaits(unit_id);
 }
 
 void CommandService::march_into_formation(
@@ -494,6 +416,10 @@ void CommandService::march_into_formation(
     const std::vector<Engine::Core::EntityID>& units,
     const Game::Formation::ArmyFormationResult& result,
     MoveOrderKind kind) {
+  // A formation steers its own troops from here on; this only takes them off
+  // whatever they were at. A lone troop walks to its place by itself.
+  bool const in_formation = result.group_id != Game::Formation::k_invalid_group;
+  auto targets = result.positions;
   for (std::size_t i = 0; i < units.size(); ++i) {
     auto* entity = world.get_entity(units[i]);
     if (entity == nullptr) {
@@ -503,18 +429,18 @@ void CommandService::march_into_formation(
       transform->desired_yaw =
           i < result.facing_angles.size() ? result.facing_angles[i] : 0.0F;
       transform->has_desired_yaw = true;
+      if (in_formation && i < targets.size()) {
+        targets[i] = stands_at(*transform);
+      }
     }
     if (auto* unit = entity->get_component<Engine::Core::UnitComponent>();
         unit != nullptr && i < result.unit_files.size()) {
       unit->formation_files_override = result.unit_files[i];
     }
   }
-  if (result.positions.size() != units.size()) {
+  if (targets.size() != units.size()) {
     return;
   }
-  // A formation steers its own troops from here on; this only takes them off
-  // whatever they were at. A lone troop walks to its place by itself.
-  bool const in_formation = result.group_id != Game::Formation::k_invalid_group;
   std::vector<MoveIntent> intents;
   intents.reserve(units.size());
   for (std::size_t i = 0; i < units.size(); ++i) {
@@ -522,7 +448,7 @@ void CommandService::march_into_formation(
       movement->begin_order();
     }
     intents.push_back({.unit_id = units[i],
-                       .target = result.positions[i],
+                       .target = targets[i],
                        .facing_angle = result.facing_angles[i]});
   }
   move_units(world,
@@ -725,8 +651,6 @@ void CommandService::attack_target(Engine::Core::World& world,
         action->active_target_id != target_id) {
       action->action_running = false;
       action->action_completed = true;
-      action->action_active = false;
-      action->weapon_trace_active = false;
     }
 
     attack_target->target_id = target_id;

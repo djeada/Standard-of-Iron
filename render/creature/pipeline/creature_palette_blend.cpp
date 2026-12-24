@@ -540,18 +540,19 @@ auto layer_flips(const LayeredPose& request,
 }
 
 void blend_full_body(const LayeredPose& request, LocalPose& pose) {
+  auto const& layers = request.layers;
   LocalPose layer{};
-  if (!sample_local_pose(*request.blob, request.full_body, request.bone_count, layer)) {
+  if (!sample_local_pose(*request.blob, layers.full_body, request.bone_count, layer)) {
     return;
   }
   auto const flips =
-      layer_flips(request, LayerSlot::FullBody, request.full_body.clip_id, pose, layer);
+      layer_flips(request, LayerSlot::FullBody, layers.full_body.clip_id, pose, layer);
   lerp_local_pose(
-      pose, layer, request.bone_count, request.full_body_weight, nullptr, flips);
+      pose, layer, request.bone_count, layers.full_body_weight, nullptr, flips);
 }
 
 void blend_transition(const LayeredPose& request, LocalPose& pose) {
-  auto const& transition = request.transition;
+  auto const& transition = request.layers.transition;
   auto const* const profile = request.blend_profile;
   auto const bone_count = request.bone_count;
   LocalPose outgoing{};
@@ -577,7 +578,7 @@ void blend_transition(const LayeredPose& request, LocalPose& pose) {
   // A whole-body turn can pass 180 degrees during the crossfade.
   // Keep the same rotation path across frames, as for the other layers.
   auto const flips = layer_flips(
-      request, LayerSlot::Transition, request.primary.clip_id, pose, outgoing);
+      request, LayerSlot::Transition, request.layers.primary.clip_id, pose, outgoing);
   lerp_local_pose_by_region(pose,
                             outgoing,
                             bone_count,
@@ -588,7 +589,7 @@ void blend_transition(const LayeredPose& request, LocalPose& pose) {
 }
 
 void blend_overlay(const LayeredPose& request, LocalPose& pose) {
-  auto const& overlay = request.overlay;
+  auto const& overlay = request.layers.overlay;
   auto const* const profile = request.blend_profile;
   auto const bone_count = request.bone_count;
   LocalPose layer{};
@@ -606,29 +607,37 @@ void blend_overlay(const LayeredPose& request, LocalPose& pose) {
                      std::clamp(overlay.stride_blend.weight, 0.0F, 1.0F));
     profile->fit_stride(std::span(pose).first(bone_count),
                         std::span(layer).first(bone_count),
-                        contact_y_for_playback(request.primary) - floor);
+                        contact_y_for_playback(request.layers.primary) - floor);
   }
   auto const flips =
       layer_flips(request, LayerSlot::Overlay, overlay.clip_id, pose, layer);
   auto const bones = overlay_bones(overlay.overlay_mode, profile);
-  lerp_local_pose(pose, layer, bone_count, request.overlay_weight, &bones, flips);
+  lerp_local_pose(
+      pose, layer, bone_count, request.layers.overlay_weight, &bones, flips);
 }
 
 } // namespace
 
 void compose_palette(const LayeredPose& request) {
+  auto const& layers = request.layers;
   LocalPose pose{};
-  if (!sample_local_pose(*request.blob, request.primary, request.bone_count, pose)) {
+  if (!sample_local_pose(*request.blob, layers.primary, request.bone_count, pose)) {
     return;
   }
-  if (request.full_body_weight > 0.0F) {
+  if (layers.full_body_weight > 0.0F) {
     blend_full_body(request, pose);
   }
-  if (request.transition.active()) {
+  if (layers.transition.active()) {
     blend_transition(request, pose);
   }
-  if (request.overlay_weight > 0.0F) {
+  if (layers.overlay_weight > 0.0F) {
     blend_overlay(request, pose);
+  }
+  // Last, so a blow shows at once whatever the clips are still blending.
+  if (request.blend_profile != nullptr &&
+      request.blend_profile->bend_trunk != nullptr) {
+    request.blend_profile->bend_trunk(std::span(pose).first(request.bone_count),
+                                      layers.trunk_give_degrees);
   }
   skin_palette_from_local_pose(
       *request.blob, pose, request.bone_count, *request.palette);

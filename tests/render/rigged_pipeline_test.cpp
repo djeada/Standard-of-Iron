@@ -1,5 +1,3 @@
-
-
 #include <QMatrix4x4>
 #include <QVector3D>
 
@@ -9,36 +7,10 @@
 #include <memory>
 #include <variant>
 
-#include "render/backend/rigged_palette_stream.h"
 #include "render/frame/draw_queue.h"
 #include "render/frame/submitter.h"
 
 namespace {
-
-TEST(RiggedPipeline, PaletteOffsetsSurvivePassesButNeverStreamReplacement) {
-  Render::GL::BackendPipelines::RiggedPaletteStream stream;
-  std::array<QMatrix4x4, 8> a;
-  std::array<QMatrix4x4, 8> b;
-  stream.begin_batch(64U, 8U);
-  EXPECT_EQ(stream.reference(a.data()), 64U);
-  EXPECT_EQ(stream.reference(b.data()), 72U);
-  EXPECT_EQ(stream.reference(a.data()), 64U);
-  EXPECT_EQ(stream.pending().size(), 2U);
-  stream.begin_batch(80U, 8U);
-  EXPECT_EQ(stream.reference(b.data()), 72U);
-  EXPECT_TRUE(stream.pending().empty());
-  stream.begin_batch(80U, 4U);
-  EXPECT_EQ(stream.reference(a.data()), 80U);
-  EXPECT_EQ(stream.pending().size(), 1U);
-  stream.reset();
-  stream.begin_batch(0U, 8U);
-  EXPECT_EQ(stream.reference(b.data()), 0U);
-  EXPECT_EQ(stream.reference(a.data()), 8U);
-  EXPECT_EQ(stream.pending().size(), 2U);
-  stream.reset();
-  stream.begin_batch(16U, 8U);
-  EXPECT_EQ(stream.reference(a.data()), 16U);
-}
 
 TEST(RiggedPipeline, VariantIndexMatchesEnum) {
   Render::GL::RiggedCreatureCmd cmd;
@@ -56,7 +28,6 @@ TEST(RiggedPipeline, DefaultsAreSane) {
   EXPECT_EQ(cmd.bone_palette, nullptr);
   EXPECT_EQ(cmd.bone_count, 0U);
   EXPECT_EQ(cmd.role_color_count, 0U);
-  EXPECT_EQ(cmd.texture, nullptr);
   EXPECT_EQ(cmd.material_id, 0);
   EXPECT_FLOAT_EQ(cmd.alpha, 1.0F);
   EXPECT_EQ(cmd.color, QVector3D(1.0F, 1.0F, 1.0F));
@@ -192,22 +163,30 @@ TEST(RiggedPipeline, QueueSubmitterShaderStateDoesNotAffectRiggedBatching) {
   EXPECT_EQ(batches.front().count, 2U);
 }
 
-TEST(RiggedPipeline, SharedEquipmentSplitsAtAnIncompatibleAnimationBlock) {
+TEST(RiggedPipeline, CreaturesStayTogetherInTheOrderTheyCame) {
   using namespace Render::GL;
   DrawQueue queue;
-  RiggedCreatureCmd cmd;
-  cmd.mesh = reinterpret_cast<RiggedMesh*>(0x1000);
-  cmd.bone_count = 12U;
-  queue.submit(cmd);
-  cmd.palette_frames_resident = true;
-  cmd.palette_block = reinterpret_cast<const InstanceBlock*>(0x2000);
-  queue.submit(cmd);
-  cmd.palette_block = reinterpret_cast<const InstanceBlock*>(0x3000);
-  queue.submit(cmd);
+  std::vector<RiggedMesh*> meshes;
+  for (std::uintptr_t i = 1; i <= 40U; ++i) {
+    // Neither their models nor how solid they are may tear them apart: the queue would
+    // have to sort everything it holds.
+    RiggedCreatureCmd cmd;
+    cmd.mesh = reinterpret_cast<RiggedMesh*>(0x1000U * ((i * 7U) % 5U + 1U));
+    cmd.alpha = i % 3U == 0U ? 0.5F : 1.0F;
+    cmd.bone_count = 12U;
+    meshes.push_back(cmd.mesh);
+    queue.submit(cmd);
+  }
+  queue.submit(GroundMarkerCmd{});
   queue.sort_for_batching();
+
   const auto& batches = queue.prepared_batches();
   ASSERT_EQ(batches.size(), 2U);
-  EXPECT_EQ(batches[0].count + batches[1].count, 3U);
+  ASSERT_EQ(batches[0].type, DrawCmdType::RiggedCreature);
+  ASSERT_EQ(batches[0].count, meshes.size());
+  for (std::size_t i = 0; i < meshes.size(); ++i) {
+    EXPECT_EQ(std::get<RiggedCreatureCmdIndex>(queue.get_sorted(i)).mesh, meshes[i]);
+  }
 }
 
 TEST(RiggedPipeline, DifferentRolePalettesShareRiggedPreparedBatch) {

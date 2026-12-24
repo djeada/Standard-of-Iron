@@ -53,6 +53,10 @@ struct CellRange {
   int max_x{0};
   int min_z{0};
   int max_z{0};
+
+  [[nodiscard]] auto covers(const Point& cell) const -> bool {
+    return min_x <= cell.x && cell.x <= max_x && min_z <= cell.y && cell.y <= max_z;
+  }
 };
 
 struct WorldRect {

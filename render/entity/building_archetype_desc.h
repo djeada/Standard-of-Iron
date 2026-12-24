@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "render/entity/building_blocks.h"
 #include "render/entity/building_state.h"
 #include "render/frame/recorded_mesh_cmd.h"
 #include "render/frame/render_archetype.h"
@@ -146,6 +147,13 @@ public:
 
   void scale_uniformly(float factor);
 
+  // The next piece of this wall or arcade begins this far from the middle along x (0)
+  // or z (2). What runs up to there goes on beneath it, so that no seam shows.
+  void goes_on_at(int axis, float at) { m_continuations.push_back({axis, at}); }
+  [[nodiscard]] auto continuations() const -> const std::vector<BuildingContinuation>& {
+    return m_continuations;
+  }
+
   [[nodiscard]] auto name() const -> const std::string& { return m_name; }
 
   void set_name(std::string name) { m_name = std::move(name); }
@@ -158,6 +166,7 @@ private:
   std::string m_label;
   int m_material{0};
   std::vector<BuildingPartDesc> m_parts;
+  std::vector<BuildingContinuation> m_continuations;
 };
 
 inline constexpr int k_building_material_stone = 5;

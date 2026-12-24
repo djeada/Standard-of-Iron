@@ -59,7 +59,7 @@ protected:
     transform->position.z = z;
     OrderService::reset_movement(troop);
     if (auto* intent = troop->get_component<PlayerOrderIntentComponent>()) {
-      intent->has_resume_goal = false;
+      intent->destination.reset();
     }
     troop->get_component<MovementFactsComponent>()->progress.state =
         MovementOrderState::Arrived;
@@ -146,8 +146,11 @@ TEST_F(QueuedMoveSystemTest, AFightPausesTheMarchUntilItIsOver) {
 
 TEST_F(QueuedMoveSystemTest, QueuedLegsSurviveASave) {
   auto* unit = troop();
-  QueuedMoveSystem::enqueue(*world, unit->get_id(), QVector3D(3.0F, 0.5F, 4.0F));
-  QueuedMoveSystem::enqueue(*world, unit->get_id(), QVector3D(6.0F, 0.0F, 7.0F), true);
+  QueuedMoveSystem::enqueue(*world, unit->get_id(), {.x = 3.0F, .y = 0.5F, .z = 4.0F});
+  QueuedMoveSystem::enqueue(
+      *world,
+      unit->get_id(),
+      {.x = 6.0F, .z = 7.0F, .attack_move = true, .shared = true});
 
   QJsonObject saved;
   EntityCodec::write_core(unit, saved, false);
@@ -161,5 +164,7 @@ TEST_F(QueuedMoveSystemTest, QueuedLegsSurviveASave) {
   EXPECT_FLOAT_EQ(legs->legs[0].y, 0.5F);
   EXPECT_FLOAT_EQ(legs->legs[0].z, 4.0F);
   EXPECT_FALSE(legs->legs[0].attack_move);
+  EXPECT_FALSE(legs->legs[0].shared);
   EXPECT_TRUE(legs->legs[1].attack_move);
+  EXPECT_TRUE(legs->legs[1].shared);
 }

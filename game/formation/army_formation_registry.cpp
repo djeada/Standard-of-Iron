@@ -11,18 +11,6 @@
 
 namespace Game::Formation {
 
-namespace {
-
-void vacate_slots(ArmyFormation& formation, EntityID member) {
-  for (auto& slot : formation.slot_list) {
-    if (slot.occupant == member) {
-      slot.occupant = 0U;
-    }
-  }
-}
-
-} // namespace
-
 auto ambient_formation_registry() -> ArmyFormationRegistry& {
   return ArmyFormationRegistry::instance();
 }
@@ -47,25 +35,6 @@ void ArmyFormationRegistry::unlink_member(EntityID member, FormationGroupID grou
   }
 }
 
-void ArmyFormationRegistry::take_from_other_group(EntityID member,
-                                                  FormationGroupID new_group) {
-  auto existing = m_membership.find(member);
-  if (existing == m_membership.end() || existing->second == new_group) {
-    return;
-  }
-  auto group = m_groups.find(existing->second);
-  if (group == m_groups.end()) {
-    return;
-  }
-  auto& old = group->second;
-  old.members.erase(std::remove(old.members.begin(), old.members.end(), member),
-                    old.members.end());
-  vacate_slots(old, member);
-  if (old.members.empty()) {
-    m_groups.erase(group);
-  }
-}
-
 auto ArmyFormationRegistry::create_group(FormationDoctrineId doctrine,
                                          ArmyFormationIntent intent,
                                          std::vector<EntityID> members)
@@ -77,7 +46,7 @@ auto ArmyFormationRegistry::create_group(FormationDoctrineId doctrine,
   formation.members = std::move(members);
 
   for (auto const member : formation.members) {
-    take_from_other_group(member, formation.id);
+    call_away(member);
     link_member(member, formation.id);
   }
 
@@ -117,7 +86,9 @@ void ArmyFormationRegistry::replace_members(FormationGroupID id,
     unlink_member(previous, id);
   }
   for (auto const member : members) {
-    take_from_other_group(member, id);
+    if (group_of(member) != id) {
+      call_away(member);
+    }
     link_member(member, id);
   }
   formation->members = std::move(members);
@@ -129,24 +100,49 @@ auto ArmyFormationRegistry::members_of(FormationGroupID id) const
   return formation == nullptr ? std::vector<EntityID>{} : formation->members;
 }
 
-auto ArmyFormationRegistry::remove_member(EntityID entity) -> bool {
-  auto membership = m_membership.find(entity);
+auto ArmyFormationRegistry::take_out(EntityID member) -> ArmyFormation* {
+  auto const membership = m_membership.find(member);
   if (membership == m_membership.end()) {
-    return false;
+    return nullptr;
   }
-  auto const group_id = membership->second;
+  auto* formation = find(membership->second);
   m_membership.erase(membership);
+  if (formation != nullptr) {
+    std::erase(formation->members, member);
+  }
+  return formation;
+}
 
-  auto* formation = find(group_id);
+void ArmyFormationRegistry::remove_if_empty(const ArmyFormation& formation) {
+  if (formation.members.empty()) {
+    auto const id = formation.id;
+    m_groups.erase(id);
+  }
+}
+
+auto ArmyFormationRegistry::remove_member(EntityID entity) -> bool {
+  auto* formation = take_out(entity);
   if (formation == nullptr) {
     return false;
   }
-  auto& list = formation->members;
-  list.erase(std::remove(list.begin(), list.end(), entity), list.end());
-  vacate_slots(*formation, entity);
-  if (list.empty()) {
-    m_groups.erase(group_id);
+  for (auto& slot : formation->slot_list) {
+    if (slot.occupant == entity) {
+      slot.occupant = 0U;
+    }
   }
+  remove_if_empty(*formation);
+  return true;
+}
+
+auto ArmyFormationRegistry::call_away(EntityID entity) -> bool {
+  auto* formation = take_out(entity);
+  if (formation == nullptr) {
+    return false;
+  }
+  std::erase_if(formation->slot_list, [entity](const FormationSlot& slot) {
+    return slot.occupant == entity;
+  });
+  remove_if_empty(*formation);
   return true;
 }
 

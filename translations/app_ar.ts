@@ -1049,18 +1049,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>سمّ</translation>
     </message>
     <message>
-        <source>Only a spear commander can fight with this.</source>
-        <translation>لا يقاتل بهذا إلا قائد يحمل الرمح.</translation>
-    </message>
-    <message>
-        <source>Only a commander who carries a bow can draw this.</source>
-        <translation>لا يشدّ هذا القوس إلا قائد يحمل قوسًا.</translation>
-    </message>
-    <message>
-        <source>Only a sword commander can fight with this.</source>
-        <translation>لا يقاتل بهذا إلا قائد يحمل السيف.</translation>
-    </message>
-    <message>
         <source>Sets the struck alight for %1 s, burning %2% of the blow every %3 s.</source>
         <translation>يُشعل النار في المضروب %1 ث، فيحرق %2% من الضربة كل %3 ث.</translation>
     </message>
@@ -15107,16 +15095,8 @@ Right-click to cancel.</source>
         <translation>مراوغة</translation>
     </message>
     <message>
-        <source>Let go while climbing.</source>
-        <translation>أفلت قبضتك أثناء التسلّق.</translation>
-    </message>
-    <message>
         <source>Jump</source>
         <translation>قفز</translation>
-    </message>
-    <message>
-        <source>Move toward a low obstacle to vault it or a ledge to climb it.</source>
-        <translation>تحرّك نحو حاجز منخفض لتقفز فوقه أو نحو حافة لتتسلّقها.</translation>
     </message>
     <message>
         <source>Block</source>
@@ -15465,6 +15445,14 @@ Right-click to cancel.</source>
     <message>
         <source>Point the compass at another shrine or post on the night watch.</source>
         <translation>وجّه البوصلة نحو مزار أو مخفر آخر أثناء الحراسة الليلية.</translation>
+    </message>
+    <message>
+        <source>Leaps clear of a blow, or off the wall he is climbing.</source>
+        <translation>يثب بعيدًا عن الضربة، أو عن الجدار الذي يتسلّقه.</translation>
+    </message>
+    <message>
+        <source>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</source>
+        <translation>يتسلّق الجدران ويقفز فوق العوائق المنخفضة وعبر الفجوات. استمر بالضغط أثناء الركض لتجاوزها تباعًا.</translation>
     </message>
 </context>
 <context>
@@ -16170,10 +16158,6 @@ Right-click to cancel.</source>
         <translation>‏Enter للتجهيز · Del أو النقر الأيمن أو ✕ للإسقاط · [%1] للالتقاط من الأرض</translation>
     </message>
     <message>
-        <source>Added to pack · %1</source>
-        <translation>أُضيف إلى الحقيبة · %1</translation>
-    </message>
-    <message>
         <source>Equipment</source>
         <translation>العتاد</translation>
     </message>
@@ -16198,8 +16182,8 @@ Right-click to cancel.</source>
         <translation>الأسهم للاختيار · Enter لإنفاق نقطة مهارة</translation>
     </message>
     <message>
-        <source>Arrows select · Enter buys a weapon for your pack</source>
-        <translation>الأسهم للاختيار · Enter لشراء سلاح ووضعه في الحقيبة</translation>
+        <source>Arrows select · Enter buys, then puts a weapon in hand</source>
+        <translation>الأسهم للاختيار · Enter للشراء ثم لحمل السلاح</translation>
     </message>
 </context>
 <context>
@@ -16404,18 +16388,6 @@ Right-click to cancel.</source>
         <translation>عَدْو</translation>
     </message>
     <message>
-        <source>Hold %1</source>
-        <translation>اضغط مطوّلًا على %1</translation>
-    </message>
-    <message>
-        <source>Steer away to jump off</source>
-        <translation>اتّجه بعيدًا عن الجدار للقفز</translation>
-    </message>
-    <message>
-        <source>Let go</source>
-        <translation>أفلت</translation>
-    </message>
-    <message>
         <source>%1 m</source>
         <translation>%1 م</translation>
     </message>
@@ -16448,20 +16420,12 @@ Right-click to cancel.</source>
         <translation>+%1 خبرة</translation>
     </message>
     <message>
-        <source>Climb</source>
-        <translation>تسلّق</translation>
-    </message>
-    <message>
-        <source>Vault</source>
-        <translation>اقفز فوقه</translation>
-    </message>
-    <message>
-        <source>Run and leap across</source>
-        <translation>اركض واقفز إلى الجهة الأخرى</translation>
-    </message>
-    <message>
         <source>Camp smoke</source>
         <translation>دخان مخيّم</translation>
+    </message>
+    <message>
+        <source>Jump</source>
+        <translation>قفز</translation>
     </message>
 </context>
 <context>
@@ -16533,6 +16497,22 @@ Right-click to cancel.</source>
     <message>
         <source>You are not hurt</source>
         <translation>لست مصابًا</translation>
+    </message>
+    <message>
+        <source>Learned · %1</source>
+        <translation>تمّ التعلّم · %1</translation>
+    </message>
+    <message>
+        <source>Bought · %1</source>
+        <translation>تمّ الشراء · %1</translation>
+    </message>
+    <message>
+        <source>In hand</source>
+        <translation>في اليد</translation>
+    </message>
+    <message>
+        <source>Equip</source>
+        <translation>تجهيز</translation>
     </message>
 </context>
 <context>

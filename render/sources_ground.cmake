@@ -9,7 +9,6 @@ set(RENDER_GROUND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/dead_tree_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/firecamp_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/fog_renderer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/ground/ground_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/iron_ore_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/linear_feature_geometry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/linear_feature_riverbank.cpp
@@ -38,6 +37,7 @@ set(RENDER_GROUND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/graveyard_scatter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/ruins_scatter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/scatter_budget.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/statue_casting.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/statue_scatter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/stone_scatter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ground/scatter/supply_cart_scatter.cpp

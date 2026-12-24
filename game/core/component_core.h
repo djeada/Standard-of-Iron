@@ -421,16 +421,27 @@ enum class PlayerOrderIntentKind : std::uint8_t {
   AttackMove
 };
 
+// What the player last told this troop. A fight may stop the troop, but only another
+// order, or getting there, ends this one.
 class PlayerOrderIntentComponent {
 public:
-  PlayerOrderIntentKind kind{PlayerOrderIntentKind::None};
-  bool suppress_opportunistic_combat{false};
+  struct Destination {
+    float x{0.0F};
+    float z{0.0F};
+    // The whole company was sent to this one spot. The troop gets a place of its
+    // own once they are there.
+    bool shared{false};
+  };
 
-  // Where the player last sent this troop. A fight it could not refuse may
-  // cancel the walk; OrderResumeSystem sends it on once the fight is over.
-  bool has_resume_goal{false};
-  float resume_x{0.0F};
-  float resume_z{0.0F};
+  PlayerOrderIntentKind kind{PlayerOrderIntentKind::None};
+
+  // None in a formation, which leads its troops itself.
+  std::optional<Destination> destination;
+
+  // It goes where it was told and starts no fights on the way.
+  [[nodiscard]] auto keeps_to_the_walk() const -> bool {
+    return kind == PlayerOrderIntentKind::ManualMove;
+  }
 };
 
 // The legs of a march the player queued with Shift, front first. The leg being
@@ -444,6 +455,8 @@ public:
     float z{0.0F};
     // Fight whatever is met on the way, as an attack-move does.
     bool attack_move{false};
+    // The whole company goes to this one spot.
+    bool shared{false};
   };
   static constexpr std::size_t k_max_legs = 16;
 

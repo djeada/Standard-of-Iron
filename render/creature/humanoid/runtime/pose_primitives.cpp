@@ -22,6 +22,12 @@ auto hip_position(const QVector3D& pelvis,
          QVector3D(sign * HP::HIP_LATERAL_OFFSET, HP::HIP_VERTICAL_OFFSET, 0.0F);
 }
 
+auto turned(const QVector3D& offset, float yaw) noexcept -> QVector3D {
+  float const c = std::cos(yaw);
+  float const s = std::sin(yaw);
+  return {offset.x() * c + offset.z() * s, offset.y(), offset.z() * c - offset.x() * s};
+}
+
 auto arm_reach_limit(float upper_arm_len,
                      float fore_arm_len,
                      float fraction) noexcept -> float {

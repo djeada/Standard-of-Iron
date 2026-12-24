@@ -19,7 +19,6 @@
 #include "render/cache/static_building_batch.h"
 #include "render/cache/static_mesh_pack.h"
 #include "render/creature/gpu/rigged_mesh_cache.h"
-#include "render/creature/gpu/snapshot_mesh_cache.h"
 #include "render/creature/humanoid/runtime/runtime_context.h"
 #include "render/creature/pipeline/creature_render_graph.h"
 #include "render/creature/pipeline/creature_submission_context.h"
@@ -28,7 +27,6 @@
 #include "render/entity/farm_activity.h"
 #include "render/entity/home_activity.h"
 #include "render/entity/registry.h"
-#include "render/frame/bone_palette_arena.h"
 #include "render/frame/draw_queue.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/frame_budget.h"
@@ -112,6 +110,11 @@ public:
   [[nodiscard]] auto has_pending_template_prewarm() const -> bool {
     return m_async_prewarm.current() != nullptr;
   }
+  // Whether a program is left that nothing was drawn with yet. The first draw can
+  // take a driver more than a second.
+  [[nodiscard]] auto has_cold_programs() const -> bool {
+    return m_backend && m_backend->has_cold_programs();
+  }
 
   void set_world_view(const Render::WorldView& view) { m_world_view = view; }
   [[nodiscard]] auto world_view() const noexcept -> const Render::WorldView& override {
@@ -151,6 +154,12 @@ public:
     m_accumulated_time += delta_time;
     m_last_frame_delta = delta_time;
   }
+  // Moves the clock to where the presented frame says it stands. The step is what
+  // passed since the last picture, so it is right at any frame rate.
+  void advance_animation_to(float seconds) {
+    m_last_frame_delta = std::max(0.0F, seconds - m_accumulated_time);
+    m_accumulated_time = seconds;
+  }
   auto get_animation_time() const -> float override { return m_accumulated_time; }
 
   void set_animation_time(float seconds) {
@@ -172,6 +181,16 @@ public:
   }
   [[nodiscard]] auto last_software_frame() const -> const QImage* {
     return m_backend ? m_backend->presented_frame() : nullptr;
+  }
+  void wait_for_graphics_card() {
+    if (m_backend) {
+      m_backend->wait_for_graphics_card();
+    }
+  }
+  void frame_handed_over() {
+    if (m_backend) {
+      m_backend->frame_handed_over();
+    }
   }
 
   [[nodiscard]] auto view() noexcept -> RenderViewState& { return m_view; }
@@ -305,7 +324,6 @@ public:
     m_unit_render_cache.clear();
     m_model_matrix_cache.clear();
     m_rigged_mesh_cache.clear();
-    m_snapshot_mesh_cache.clear();
     m_animation_time_cache.clear();
     clear_missing_body_warnings();
     if (m_backend) {
@@ -431,14 +449,12 @@ public:
                    float intensity,
                    float time,
                    const QVector3D& direction = {}) override;
-  void weapon_arc(const QVector3D& position,
+  void shock_ring(const QVector3D& position,
                   const QVector3D& color,
                   float radius,
                   float intensity,
-                  float time,
-                  const QVector3D& direction,
-                  float span,
-                  float tilt = 0.0F) override;
+                  float time) override;
+  void blade_trail(const Render::BladeSlice& slice, const QVector3D& color) override;
   void lightning(const QVector3D& from,
                  const QVector3D& struck,
                  const QVector3D& color,
@@ -507,10 +523,6 @@ public:
   }
 
   auto rigged_mesh_cache() noexcept -> RiggedMeshCache& { return m_rigged_mesh_cache; }
-
-  auto snapshot_mesh_cache() noexcept -> SnapshotMeshCache& {
-    return m_snapshot_mesh_cache;
-  }
 
   [[nodiscard]] auto building_ground() const noexcept
       -> const Render::Ground::BuildingGroundSet& override {
@@ -616,7 +628,6 @@ private:
   std::unique_ptr<IRenderBackend> m_backend;
   float m_ground_fog_scale = 1.0F;
 
-  Shader* m_contact_shadow_shader = nullptr;
   ShaderQuality m_shader_quality{ShaderQuality::Full};
   DrawQueue m_queues[2];
   DrawQueue* m_active_queue = nullptr;
@@ -680,9 +691,8 @@ private:
   std::vector<std::size_t> m_parallel_prepare_jobs;
   ModelMatrixCache m_model_matrix_cache;
   RiggedMeshCache m_rigged_mesh_cache;
-  SnapshotMeshCache m_snapshot_mesh_cache;
   Render::Creature::Pipeline::CreatureSubmissionContext m_creature_submission{
-      m_rigged_mesh_cache, m_snapshot_mesh_cache, m_current_shader};
+      m_rigged_mesh_cache, m_current_shader};
   Render::Creature::Pipeline::DeferredPoses m_deferred_poses;
   Render::Ground::BuildingGroundSet m_building_ground;
   std::uint64_t m_building_ground_signature = 0U;

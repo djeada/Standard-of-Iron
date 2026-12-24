@@ -29,7 +29,7 @@ public:
 
   void submit(FrameSubmitter& renderer, const DrawResources* resources) override;
 
-  void for_each_mesh(const MeshVisitor& visit) const;
+  void for_each_mesh(const MeshVisitor& visit) const override;
 
 private:
   void build_meshes(const Game::Map::TerrainHeightMap& height_map);
@@ -38,9 +38,10 @@ private:
   std::vector<Game::Map::Lake> m_lakes;
   float m_tile_size = 1.0F;
   Game::Map::BiomeSettings m_biome_settings;
-  std::vector<std::unique_ptr<Mesh>> m_meshes;
-  std::vector<std::vector<QVector3D>> m_visibility_samples;
-  std::vector<WaterSurfaceKind> m_water_kinds;
+
+  // The banks of all rivers and the shores of all lakes, with a piece for each of them.
+  std::unique_ptr<Mesh> m_river_banks;
+  std::unique_ptr<Mesh> m_lake_shores;
 
   float m_explored_dim_factor = 0.82F;
 };

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <initializer_list>
 #include <limits>
 #include <map>
 #include <string>
@@ -280,40 +281,126 @@ namespace {
 
 namespace Town = Game::Visuals::Town;
 
-auto home_roof(float x, float z, std::string_view style, bool terrace) -> BuildingRoof {
-  constexpr auto scale = Game::Units::building_spawn_scale("home");
-  if (style == "tenement") {
-    auto const& lot = Town::tenement_traits(Town::tenement_visual_variant(x, z));
-    bool const flat = terrace || lot.roof == Town::TenementRoof::Terrace;
-    constexpr float front = Town::TenementLot::k_front;
-    constexpr float rear = Town::TenementLot::k_rear;
-    return {.eave = (Town::tenement_wall_top(lot) + 0.022F) * scale.vertical,
-            .rise = flat ? 0.0F : lot.roof_rise * scale.vertical,
-            .ridge = (front + rear) * 0.5F * scale.horizontal,
-            .half_run = ((front - rear) * 0.5F + 0.07F) * scale.horizontal};
-  }
-  auto const variant = Town::home_visual_variant(Town::home_placement_seed(x, z, 0));
-  if (terrace) {
-    return {.eave = (Town::terrace_wall_height(variant) + 0.28F) * scale.vertical};
-  }
-  auto const lot = Town::roman_home_traits(variant);
-  using Shape = Town::RomanHomeTraits::Roof;
-  return {.eave = (lot.wall_height + 0.23F) * scale.vertical,
-          .rise = lot.roof == Shape::Compluvium ? 0.0F : lot.pitch * scale.vertical,
-          .half_run = 1.02F * scale.horizontal,
-          .ridge_along_z = lot.roof == Shape::GableZ};
+// The four nation buildings are drawn in world units, the others in their own.
+constexpr Game::Units::BuildingSpawnScale k_world_units{{}, 1.0F, 1.0F};
+
+// A block that stands `base` above the foundation.
+auto crown_of(const Town::Block& block,
+              const Game::Units::BuildingSpawnScale& scale = k_world_units,
+              float base = 0.0F,
+              bool ridge_along_z = false) -> BuildingRoofCrown {
+  return {.x = block.x * scale.horizontal,
+          .z = block.z * scale.horizontal,
+          .half_x = block.half_x * scale.horizontal,
+          .half_z = block.half_z * scale.horizontal,
+          .top = (base + block.top) * scale.vertical,
+          .rise = block.rise * scale.vertical,
+          .ridge_along_z = ridge_along_z};
 }
 
-// A block of a yard building, which stands in world units.
-auto yard_block(const Town::YardBlock& block,
-                bool ridge_along_z = false) -> BuildingRoofCrown {
-  return {.x = block.x,
-          .z = block.z,
-          .half_x = block.half_x,
-          .half_z = block.half_z,
-          .top = block.top,
-          .rise = block.rise,
-          .ridge_along_z = ridge_along_z};
+constexpr auto k_home_scale = Game::Units::building_spawn_scale("home");
+
+auto plan_of(const Town::Block& block) -> BuildingPlan {
+  return {.x = block.x * k_home_scale.horizontal,
+          .z = block.z * k_home_scale.horizontal,
+          .half_x = block.half_x * k_home_scale.horizontal,
+          .half_z = block.half_z * k_home_scale.horizontal};
+}
+
+// What is built on the deck of a flat roof.
+void stand_on(BuildingRoof& roof, std::initializer_list<Town::Block> blocks) {
+  std::ranges::transform(
+      blocks, roof.crowns.begin(), [&roof](const Town::Block& block) {
+        return crown_of(block, k_home_scale, roof.eave / k_home_scale.vertical);
+      });
+}
+
+auto tenement_roof(int variant, bool punic) -> BuildingRoof {
+  namespace Lot = Town::TenementLot;
+  auto const& traits = Town::tenement_traits(variant);
+  bool const terrace = traits.roof == Town::TenementRoof::Terrace;
+  float const deck = Town::tenement_wall_top(traits) + Lot::k_deck_line;
+  auto const walls = plan_of(
+      {.z = Lot::k_mid_z, .half_x = Lot::k_half_width, .half_z = Lot::k_half_depth});
+  if (!punic && !terrace) {
+    return {.eave = deck * k_home_scale.vertical,
+            .rise = traits.roof_rise * k_home_scale.vertical,
+            .ridge = Lot::k_mid_z * k_home_scale.horizontal,
+            .half_run = (Lot::k_half_depth + 0.07F) * k_home_scale.horizontal,
+            .walls = walls};
+  }
+  BuildingRoof roof{.eave = deck * k_home_scale.vertical,
+                    .rim = Lot::k_parapet_width * k_home_scale.horizontal,
+                    .parapet = (punic ? Lot::k_punic_parapet : Lot::k_roman_parapet) *
+                               k_home_scale.vertical,
+                    .walls = walls};
+  if (!terrace) {
+    stand_on(roof, {Lot::k_punic_dome});
+  } else if (punic) {
+    stand_on(roof, {Lot::k_punic_room, Lot::k_punic_awning});
+  } else {
+    stand_on(roof, {Lot::k_roman_hut, Lot::k_roman_pergola});
+  }
+  return roof;
+}
+
+auto punic_home_roof(int variant) -> BuildingRoof {
+  namespace Lot = Town::TerraceLot;
+  auto const traits = Town::terrace_traits(variant);
+  float const deck = traits.wall_height + Lot::k_deck_line;
+  BuildingRoof roof{.eave = deck * k_home_scale.vertical,
+                    .rim = Lot::k_parapet_width * k_home_scale.horizontal,
+                    .parapet = Lot::k_parapet * k_home_scale.vertical,
+                    .walls = plan_of({.half_x = Lot::k_walls, .half_z = Lot::k_walls})};
+  stand_on(roof, {Lot::k_stair_head, traits.shade(), traits.feature_block()});
+  return roof;
+}
+
+auto roman_home_roof(int variant) -> BuildingRoof {
+  namespace Lot = Town::RomanHomeLot;
+  using Shape = Town::RomanHomeTraits::Roof;
+  auto const traits = Town::roman_home_traits(variant);
+  auto const walls = plan_of({.half_x = Lot::k_eaves, .half_z = Lot::k_eaves});
+  float const eave = traits.wall_height + Lot::k_eave_line;
+  if (traits.roof != Shape::Compluvium) {
+    return {.eave = (eave + Lot::k_tiles) * k_home_scale.vertical,
+            .rise = traits.pitch * k_home_scale.vertical,
+            .half_run = walls.half_x,
+            .ridge_along_z = traits.roof == Shape::GableZ,
+            .walls = walls};
+  }
+  // Slats over the front, a court open down to its floor, and the three wings.
+  constexpr float back = -Lot::k_wing + Lot::k_wing_half_run;
+  Town::Block const court{.z = (back + Lot::k_slats_from) * 0.5F,
+                          .half_x = Lot::k_court_half_x,
+                          .half_z = (Lot::k_slats_from - back) * 0.5F,
+                          .top = Lot::k_floor};
+  auto const wing = [eave, &traits](const Town::Block& block, bool ridge_along_z) {
+    return crown_of(
+        {block.x, block.z, block.half_x, block.half_z, Lot::k_tiles, traits.pitch},
+        k_home_scale,
+        eave,
+        ridge_along_z);
+  };
+  Town::Block const side{.x = Lot::k_wing,
+                         .half_x = Lot::k_wing_half_run,
+                         .half_z = Lot::k_wing_half_length};
+  Town::Block const across{
+      .z = -Lot::k_wing, .half_x = Lot::k_court_half_x, .half_z = Lot::k_wing_half_run};
+  return {.eave = (eave + Lot::k_slats_top) * k_home_scale.vertical,
+          .crowns = {crown_of(court, k_home_scale),
+                     wing(side, true),
+                     wing({-side.x, side.z, side.half_x, side.half_z}, true),
+                     wing(across, false)},
+          .walls = walls};
+}
+
+auto home_roof(float x, float z, std::string_view style, bool punic) -> BuildingRoof {
+  if (style == "tenement") {
+    return tenement_roof(Town::tenement_visual_variant(x, z), punic);
+  }
+  auto const variant = Town::home_visual_variant(Town::home_placement_seed(x, z, 0));
+  return punic ? punic_home_roof(variant) : roman_home_roof(variant);
 }
 
 auto roman_temple_roof(const BuildingFootprint& lot) -> BuildingRoof {
@@ -388,20 +475,20 @@ auto yard_roof(const BuildingFootprint& lot, std::string_view type) -> BuildingR
   if (type == "mercenary_camp") {
     namespace Camp = Town::MercenaryCampLot;
     return {.eave = Town::k_yard_ground,
-            .crowns = {yard_block(Camp::k_pavilion),
-                       yard_block(Camp::k_gallic_tent),
-                       yard_block(Camp::k_numidian_tent),
-                       yard_block(Camp::k_iberian_tent)}};
+            .crowns = {crown_of(Camp::k_pavilion),
+                       crown_of(Camp::k_gallic_tent),
+                       crown_of(Camp::k_numidian_tent),
+                       crown_of(Camp::k_iberian_tent)}};
   }
   if (type == "elephant_stables") {
     namespace Stables = Town::ElephantStablesLot;
     return {.eave = Town::k_yard_ground,
             .rim = Stables::k_fence,
             .parapet = Stables::k_fence_top - Town::k_yard_ground,
-            .crowns = {yard_block(Stables::k_gate),
-                       yard_block(Stables::k_hall),
-                       yard_block(Stables::k_ramp),
-                       yard_block(Stables::k_trough)}};
+            .crowns = {crown_of(Stables::k_gate),
+                       crown_of(Stables::k_hall),
+                       crown_of(Stables::k_ramp),
+                       crown_of(Stables::k_trough)}};
   }
   if (type == "castra") {
     namespace Camp = Town::CastraLot;
@@ -413,14 +500,14 @@ auto yard_roof(const BuildingFootprint& lot, std::string_view type) -> BuildingR
                             std::min(lot.body_half_x, lot.body_half_z) -
                                 (Camp::k_half - Camp::k_rampart_half_width)),
             .parapet = Camp::k_palisade_top - Town::k_yard_ground,
-            .crowns = {yard_block(Camp::k_tower),
-                       yard_block(far_tower),
-                       yard_block(Camp::k_gate),
-                       yard_block(Camp::k_praetorium)}};
+            .crowns = {crown_of(Camp::k_tower),
+                       crown_of(far_tower),
+                       crown_of(Camp::k_gate),
+                       crown_of(Camp::k_praetorium)}};
   }
   if (type == "fabrica") {
     return {.eave = Town::k_yard_ground,
-            .crowns = {yard_block(Town::FabricaLot::k_hall)}};
+            .crowns = {crown_of(Town::FabricaLot::k_hall)}};
   }
   return {};
 }
@@ -452,6 +539,14 @@ auto roof_for(const BuildingFootprint& lot,
     constexpr float v = scale.vertical;
     float const front = Temple::k_shrine_front * h;
     float const back = lot.body_half_x + std::abs(front);
+    auto const beside_porch = [](float side) {
+      return BuildingRoofCrown{
+          .x = (Temple::k_porch_front + Temple::k_shrine_front) * 0.5F * h,
+          .z = side * Temple::k_side_wall_z * h,
+          .half_x = (Temple::k_shrine_front - Temple::k_porch_front) * 0.5F * h,
+          .half_z = Temple::k_side_wall_half_z * h,
+          .top = Temple::k_side_wall_top * v};
+    };
     return {
         .eave = Temple::k_roof * v,
         .ridge = (front + back) * 0.5F,
@@ -472,7 +567,9 @@ auto roof_for(const BuildingFootprint& lot,
                               .z = 0.0F,
                               .half_x = Temple::k_attic_half_x * h,
                               .half_z = Temple::k_attic_half_z * h,
-                              .top = Temple::k_attic_top * v}}};
+                              .top = Temple::k_attic_top * v},
+            beside_porch(-1.0F),
+            beside_porch(1.0F)}};
   }
   if (type == "temple") {
     return roman_temple_roof(lot);
@@ -1368,10 +1465,17 @@ auto footprint_shape(Footprint& footprint) {
                                  footprint.roof.porch));
 }
 
+template <typename Footprint>
+auto footprint_with_walls(Footprint& footprint) {
+  auto& walls = footprint.roof.walls;
+  return std::tuple_cat(footprint_shape(footprint),
+                        std::tie(walls.x, walls.z, walls.half_x, walls.half_z));
+}
+
 auto write_footprints(const std::vector<BuildingFootprint>& footprints) -> QJsonArray {
   QJsonArray rows;
   for (const auto& footprint : footprints) {
-    rows.append(Game::CheckpointValues::write_tuple(footprint_shape(footprint)));
+    rows.append(Game::CheckpointValues::write_tuple(footprint_with_walls(footprint)));
   }
   return rows;
 }
@@ -1384,9 +1488,10 @@ auto read_footprints(const QJsonValue& value,
   constexpr float max_coordinate = std::numeric_limits<int>::max() / 4;
   for (const auto row : value.toArray()) {
     auto& footprint = footprints.emplace_back(0.0F, 0.0F, 0.0F, 0.0F, 0, 0);
-    // Earlier snapshots saved a plain roof, and before that only the
-    // axis-aligned body, which stays solid.
-    if (!Game::CheckpointValues::read_tuple(row, footprint_shape(footprint)) &&
+    // Earlier snapshots saved walls that filled the lot, before that a plain roof, and
+    // before that only the axis-aligned body, which stays solid.
+    if (!Game::CheckpointValues::read_tuple(row, footprint_with_walls(footprint)) &&
+        !Game::CheckpointValues::read_tuple(row, footprint_shape(footprint)) &&
         !Game::CheckpointValues::read_tuple(row, footprint_terraces(footprint)) &&
         !Game::CheckpointValues::read_tuple(row, footprint_fields(footprint))) {
       if (!Game::CheckpointValues::read_tuple(row, footprint_bounds(footprint))) {

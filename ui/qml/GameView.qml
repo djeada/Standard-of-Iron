@@ -9,7 +9,7 @@ Item {
     id: game_view
 
     property bool is_paused: false
-    readonly property bool commander_pointer_owned: commanderLayer.pointer_owned
+    readonly property bool commander_cursor_hidden: commanderLayer.cursor_hidden
     readonly property bool renderer_ready: renderArea.rendererReady
     property real game_speed: 1
     property real saved_rts_speed: 0
@@ -84,6 +84,7 @@ Item {
         pan_axis[actionId] = true;
         pressed_keys[e.key] = actionId;
         renderArea.key_pan_count += 1;
+        apply_held_pan();
     }
 
     function end_pan_action(actionId) {
@@ -91,6 +92,7 @@ Item {
             return;
         delete pan_axis[actionId];
         renderArea.key_pan_count = Math.max(0, renderArea.key_pan_count - 1);
+        apply_held_pan();
         if (!any_pan_held()) {
             if (keyPanTimer.running)
                 keyPanTimer.stop();
@@ -103,6 +105,25 @@ Item {
                 return true;
         }
         return false;
+    }
+
+    // The camera is told which way is held, not to take a step: how far it moves is up
+    // to the simulation, which keeps time however busy this thread is.
+    function apply_held_pan() {
+        if (typeof game === 'undefined' || !game.camera.hold_key_pan)
+            return;
+        var step = (Qt.inputModifiers & Qt.ShiftModifier) ? 2 : 1;
+        var dx = 0;
+        var dz = 0;
+        if (pan_axis["rts.camera_pan_up"])
+            dz += step;
+        if (pan_axis["rts.camera_pan_down"])
+            dz -= step;
+        if (pan_axis["rts.camera_pan_left"])
+            dx -= step;
+        if (pan_axis["rts.camera_pan_right"])
+            dx += step;
+        game.camera.hold_key_pan(dx, dz);
     }
 
     function ensure_pan_timer_running() {
@@ -141,6 +162,7 @@ Item {
     function reset_rts_pan_keys() {
         pressed_keys = ({});
         pan_axis = ({});
+        apply_held_pan();
         if (keyPanTimer.running)
             keyPanTimer.stop();
         if (typeof renderArea !== 'undefined')
@@ -295,22 +317,26 @@ Item {
             return true;
         case "rts.camera_pan_up":
             begin_pan_action(actionId, event);
-            game.camera.move(0, inputStep);
+            if (!event.isAutoRepeat)
+                game.camera.move(0, inputStep);
             ensure_pan_timer_running();
             return true;
         case "rts.camera_pan_down":
             begin_pan_action(actionId, event);
-            game.camera.move(0, -inputStep);
+            if (!event.isAutoRepeat)
+                game.camera.move(0, -inputStep);
             ensure_pan_timer_running();
             return true;
         case "rts.camera_pan_left":
             begin_pan_action(actionId, event);
-            game.camera.move(-inputStep, 0);
+            if (!event.isAutoRepeat)
+                game.camera.move(-inputStep, 0);
             ensure_pan_timer_running();
             return true;
         case "rts.camera_pan_right":
             begin_pan_action(actionId, event);
-            game.camera.move(inputStep, 0);
+            if (!event.isAutoRepeat)
+                game.camera.move(inputStep, 0);
             ensure_pan_timer_running();
             return true;
         case "rts.camera_rotate_left":
@@ -872,25 +898,10 @@ Item {
     Timer {
         id: keyPanTimer
 
-        interval: 16
+        // Renews the hold and notices Shift going down.
+        interval: 50
         repeat: true
         running: false
-        onTriggered: {
-            if (typeof game === 'undefined')
-                return;
-            var step = (Qt.inputModifiers & Qt.ShiftModifier) ? 2 : 1;
-            var dx = 0;
-            var dz = 0;
-            if (game_view.pan_axis["rts.camera_pan_up"])
-                dz += step;
-            if (game_view.pan_axis["rts.camera_pan_down"])
-                dz -= step;
-            if (game_view.pan_axis["rts.camera_pan_left"])
-                dx -= step;
-            if (game_view.pan_axis["rts.camera_pan_right"])
-                dx += step;
-            if (dx !== 0 || dz !== 0)
-                game.camera.move(dx, dz);
-        }
+        onTriggered: game_view.apply_held_pan()
     }
 }

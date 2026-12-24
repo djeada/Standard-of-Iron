@@ -16,9 +16,12 @@
 #include <vector>
 
 #include "app/core/app_scene_context.h"
+#include "app/core/battlefield_look.h"
+#include "app/core/battlefield_presenter.h"
 #include "app/core/client_context.h"
 #include "app/core/deferred_presentation_queue.h"
 #include "app/core/entity_cache.h"
+#include "app/core/motion_track.h"
 #include "app/core/runtime_frame_orchestrator.h"
 #include "app/core/simulation_lifecycle.h"
 #include "app/input/cursor_mode.h"
@@ -360,10 +363,14 @@ public:
   void update(float dt);
   [[nodiscard]] auto render(int pixel_width, int pixel_height) -> quint64;
   void notify_loading_frame_presented(quint64 rendered_load);
-  void set_input_viewport_size(qreal width, qreal height);
+  // Safe from any thread; the simulation adopts the size between ticks.
+  void report_view_size(qreal width, qreal height);
 
   [[nodiscard]] auto try_begin_render_frame() -> bool;
   void end_render_frame();
+  // Around everything the window shows of one frame (see IRenderBackend).
+  void wait_for_graphics_card();
+  void frame_handed_over();
 
   void start_simulation_thread();
   void stop_simulation_thread();
@@ -462,7 +469,7 @@ private:
   void set_selected_player_id_for_match(int id);
   void advance_frame_orchestrator(float dt);
   void update_control_presentation(float dt);
-  void sync_render_camera();
+  void place_audio_listener();
   [[nodiscard]] static auto world_freeze_refused_message() -> QString;
 
   bool screen_to_ground(const QPointF& screen_pt, QVector3D& out_world);
@@ -472,7 +479,6 @@ private:
   [[nodiscard]] auto targeting_inputs() -> App::World::TargetingInputs;
   [[nodiscard]] auto focus_inputs() -> App::World::FocusInputs;
 
-  void apply_presentation_camera(const App::Core::PresentationFrame& presentation);
   void prewarm_overlay_gpu_resources();
   void render_effects_pass(const App::Core::PresentationFrame& presentation);
 
@@ -554,7 +560,8 @@ private:
 
   void set_cursor_mode(CursorMode mode) override;
 
-  void apply_game_mode_render_policy();
+  void adopt_view_size();
+  void record_motion();
   void set_active_camera(Render::GL::Camera* camera);
   void get_selected_unit_ids(std::vector<Engine::Core::EntityID>& out) const;
 
@@ -585,9 +592,16 @@ private:
   std::unique_ptr<Render::GL::Camera> m_rts_camera;
   std::unique_ptr<Render::GL::Camera> m_commander_camera;
   Render::GL::Camera* m_camera = nullptr;
-  Render::GL::Camera m_render_camera;
+  // Written by the simulation thread and handed over whole in m_presentation_frame.
+  App::Core::BattlefieldLook m_look;
+  App::Core::PacedMotion m_motion;
+  App::Core::PresentationDelay m_presentation_delay{
+      App::Core::SimulationLifecycle::k_tick_period};
+  std::optional<App::Core::MotionTrack::Clock::time_point> m_tick_time;
+  const Render::GL::Camera* m_recorded_camera = nullptr;
   std::shared_ptr<const App::Core::PresentationFrame> m_presentation_frame;
-  std::vector<Engine::Core::EntityID> m_drawn_selected_ids;
+  // The render thread's own; see BattlefieldPresenter.
+  App::Core::BattlefieldPresenter m_presenter;
   std::unique_ptr<Render::GL::TerrainSceneProxy> m_terrain_scene;
   std::shared_ptr<Render::GL::ResourceManager> m_resources;
   std::unique_ptr<Render::GL::TerrainSurfaceManager> m_surface;
@@ -650,6 +664,7 @@ private:
   QQuickWindow* m_window = nullptr;
   RuntimeState m_runtime;
   ViewportState m_viewport;
+  ViewportMailbox m_view_size;
   bool m_release_self_test_mode = false;
   Game::Systems::LevelSnapshot m_level;
   SelectedUnitsModel* m_selected_units_model = nullptr;

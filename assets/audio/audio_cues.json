@@ -623,7 +623,7 @@
       "description": "Sword or gladius lands on a shield or body.",
       "category": "sfx",
       "importance": "required",
-      "volume": 0.55,
+      "volume": 0.33,
       "priority": 3,
       "cooldown_ms": 90,
       "resources": [
@@ -644,7 +644,7 @@
       "description": "Spear or javelin lands.",
       "category": "sfx",
       "importance": "required",
-      "volume": 0.55,
+      "volume": 0.33,
       "priority": 3,
       "cooldown_ms": 100,
       "resources": [
@@ -658,7 +658,7 @@
       "description": "Arrow lands on a shield, armour or dirt.",
       "category": "sfx",
       "importance": "required",
-      "volume": 0.5,
+      "volume": 0.3,
       "priority": 3,
       "cooldown_ms": 120,
       "resources": [
@@ -673,7 +673,7 @@
       "description": "Mounted attack connects.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.55,
+      "volume": 0.33,
       "priority": 3,
       "cooldown_ms": 220,
       "resources": [
@@ -691,7 +691,7 @@
       "description": "War elephant attack connects.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.55,
+      "volume": 0.33,
       "priority": 3,
       "cooldown_ms": 260,
       "resources": [
@@ -718,7 +718,7 @@
       "description": "Catapult or ballista shot connects.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.5,
+      "volume": 0.3,
       "priority": 3,
       "cooldown_ms": 250,
       "resources": [
@@ -733,7 +733,7 @@
       "description": "Fallback impact for unit types with no dedicated family.",
       "category": "sfx",
       "importance": "required",
-      "volume": 0.5,
+      "volume": 0.3,
       "priority": 3,
       "cooldown_ms": 140,
       "resources": [
@@ -747,7 +747,7 @@
       "description": "A blow lands on a wall, gate or building rather than on a man.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.55,
+      "volume": 0.33,
       "priority": 3,
       "cooldown_ms": 110,
       "resources": [
@@ -762,7 +762,7 @@
       "description": "A blow is turned on a soldier's shield and only part of it gets through.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.7,
+      "volume": 0.42,
       "priority": 4,
       "cooldown_ms": 90,
       "resources": [
@@ -770,6 +770,112 @@
         "sfx.combat.block"
       ],
       "spatial": true
+    },
+    {
+      "id": "combat.strike.sword",
+      "description": "The controlled commander's blade lands on a body. His own blows are never paced against the soldiers around him.",
+      "category": "sfx",
+      "importance": "required",
+      "volume": 1.15,
+      "priority": 6,
+      "cooldown_ms": 40,
+      "resources": [
+        "sfx.combat.sword_hit_01",
+        "sfx.combat.sword_hit_02",
+        "sfx.combat.sword_hit_03",
+        "sfx.combat.sword_hit_04"
+      ],
+      "spatial": true,
+      "wanted": "An edge biting through cloth and mail with the arm behind it. No ring: a ring says the blow was parried."
+    },
+    {
+      "id": "combat.strike.spear",
+      "description": "The controlled commander's spear lands on a body.",
+      "category": "sfx",
+      "importance": "required",
+      "volume": 1.15,
+      "priority": 6,
+      "cooldown_ms": 40,
+      "resources": [
+        "sfx.combat.spear_impact_01",
+        "sfx.combat.spear_impact_02",
+        "sfx.combat.armour_hit_01"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "combat.strike.arrow",
+      "description": "The controlled commander's own arrow lands on a body.",
+      "category": "sfx",
+      "importance": "required",
+      "volume": 1.15,
+      "priority": 6,
+      "cooldown_ms": 40,
+      "resources": [
+        "sfx.combat.arrow_impact_01",
+        "sfx.combat.arrow_impact_02",
+        "sfx.combat.arrow_impact_03"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "combat.strike.shield",
+      "description": "The controlled commander's blow is turned on a shield.",
+      "category": "sfx",
+      "importance": "required",
+      "volume": 1.0,
+      "priority": 6,
+      "cooldown_ms": 40,
+      "resources": [
+        "sfx.combat.gladius_shield_impacts_close",
+        "sfx.combat.block"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "combat.strike.structure",
+      "description": "The controlled commander's weapon meets a wall, a gate or a stone.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 1.0,
+      "priority": 5,
+      "cooldown_ms": 60,
+      "resources": [
+        "sfx.combat.stone_impact_02",
+        "sfx.combat.stone_impact_03",
+        "sfx.combat.spear_impact_01"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "combat.strike.heavy",
+      "description": "The weight under the controlled commander's heavy blows, laid beneath the sound of what they met.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 1.1,
+      "priority": 6,
+      "cooldown_ms": 90,
+      "resources": [
+        "sfx.combat.armour_hit_02",
+        "sfx.combat.block"
+      ],
+      "spatial": true,
+      "wanted": "A deep, short body blow under 200 Hz. It is a layer: the edge of the weapon is heard above it."
+    },
+    {
+      "id": "combat.struck",
+      "description": "A blow gets through to the controlled commander himself.",
+      "category": "sfx",
+      "importance": "required",
+      "volume": 1.1,
+      "priority": 7,
+      "cooldown_ms": 60,
+      "resources": [
+        "sfx.combat.armour_hit_01",
+        "sfx.combat.armour_hit_02"
+      ],
+      "spatial": true,
+      "wanted": "Dull and close, on his own harness, so that being hit never sounds like hitting."
     },
     {
       "id": "combat.distant_battle",
@@ -1112,7 +1218,7 @@
       "description": "The controlled commander raises their shield.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.99,
+      "volume": 0.75,
       "priority": 4,
       "cooldown_ms": 180,
       "resources": [
@@ -1138,7 +1244,7 @@
       "description": "An attack is parried inside the perfect-guard window.",
       "category": "sfx",
       "importance": "required",
-      "volume": 1.0,
+      "volume": 0.8,
       "priority": 7,
       "cooldown_ms": 120,
       "resources": [
@@ -1151,7 +1257,7 @@
       "description": "The commander's guard is broken by posture damage.",
       "category": "sfx",
       "importance": "required",
-      "volume": 1.0,
+      "volume": 0.8,
       "priority": 7,
       "cooldown_ms": 400,
       "resources": [
@@ -1164,7 +1270,7 @@
       "description": "The commander dodge-rolls.",
       "category": "sfx",
       "importance": "required",
-      "volume": 1.0,
+      "volume": 0.85,
       "priority": 5,
       "cooldown_ms": 200,
       "resources": [
@@ -1177,7 +1283,7 @@
       "description": "The commander jumps.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.85,
+      "volume": 0.75,
       "priority": 4,
       "cooldown_ms": 250,
       "resources": [
@@ -1190,7 +1296,7 @@
       "description": "The commander lands after a jump.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 1.0,
+      "volume": 0.35,
       "priority": 4,
       "cooldown_ms": 250,
       "resources": [
@@ -1204,7 +1310,7 @@
       "description": "The commander's shield bash ability connects.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 1.0,
+      "volume": 0.75,
       "priority": 6,
       "cooldown_ms": 300,
       "resources": [
@@ -1218,7 +1324,7 @@
       "description": "The commander's vanguard rush ability fires.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 1.0,
+      "volume": 0.7,
       "priority": 6,
       "cooldown_ms": 300,
       "resources": [
@@ -1231,7 +1337,7 @@
       "description": "The commander's second wind ability restores posture and stamina.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 1.0,
+      "volume": 0.55,
       "priority": 6,
       "cooldown_ms": 300,
       "resources": [
@@ -1258,7 +1364,7 @@
       "description": "The commander cycles the lock-on target.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.76,
+      "volume": 0.5,
       "priority": 4,
       "cooldown_ms": 150,
       "resources": [
@@ -1295,6 +1401,22 @@
         "sfx.movement.footstep_stone_03",
         "sfx.movement.footstep_stone_04"
       ]
+    },
+    {
+      "id": "move.grip",
+      "description": "A commander's hand takes hold of a wall or a ledge.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.5,
+      "priority": 3,
+      "cooldown_ms": 90,
+      "resources": [
+        "sfx.movement.climb_grip_01",
+        "sfx.movement.climb_grip_02",
+        "sfx.movement.climb_grip_03",
+        "sfx.movement.climb_grip_04"
+      ],
+      "wanted": "A palm and fingers closing on dressed stone, dry and close. Under 200 ms."
     },
     {
       "id": "move.footstep_run",
@@ -1545,16 +1667,30 @@
     },
     {
       "id": "combat.melee_swing",
-      "description": "The controlled commander swings a melee weapon in RPG view.",
+      "description": "The controlled commander swings an ordinary blow.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.42,
+      "volume": 0.6,
       "priority": 3,
       "cooldown_ms": 110,
       "resources": [
         "sfx.combat.melee_swing_01",
         "sfx.combat.melee_swing_02",
         "sfx.combat.melee_swing_03"
+      ]
+    },
+    {
+      "id": "combat.melee_swing_heavy",
+      "description": "The controlled commander swings a heavy blow.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.72,
+      "priority": 4,
+      "cooldown_ms": 110,
+      "resources": [
+        "sfx.combat.melee_swing_heavy_01",
+        "sfx.combat.melee_swing_heavy_02",
+        "sfx.combat.melee_swing_heavy_03"
       ]
     },
     {

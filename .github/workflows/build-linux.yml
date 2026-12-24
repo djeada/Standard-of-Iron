@@ -178,12 +178,9 @@ jobs:
           grep -q "SOI_GL_FLOOR: PASS" ci-logs/renderer_self_test.log
           grep -q "SOI_GL_TIER_45: PASS" ci-logs/renderer_self_test.log
 
-          # GPU crowd culling needs compute shaders, SSBOs and indirect draw.
-          # OpenGL 3.3 Core stays the floor, so the renderer must present the
-          # same frame without that path -- this is the configuration every
-          # driver below 4.3 lands on, including Apple's 4.1 cap. Forcing the
-          # context down to 3.3 exercises the same fallback the pipeline takes
-          # when RiggedCullPipeline reports itself unavailable.
+          # OpenGL 3.3 Core is the floor, and Apple stops at 4.1. The renderer
+          # must present the same frame when the driver offers nothing beyond
+          # that, such as persistently mapped buffers.
           MESA_GL_VERSION_OVERRIDE=3.3 python scripts/ci-run.py renderer_fallback xvfb-run --auto-servernum -- \
             "$appimage_path" --renderer-self-test
           grep -q "SOI_RENDERER_SELF_TEST: PASS" ci-logs/renderer_fallback.log

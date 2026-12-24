@@ -142,6 +142,59 @@ Item {
         }
     }
 
+    // Where the mission sends the player next, in the gold of the ring that marks the
+    // same place on the field.
+    Item {
+        id: objectivePin
+
+        readonly property bool wanted: overlayRoot.minimap ? overlayRoot.minimap.has_objective === true : false
+        readonly property color gold: "#f2c25c"
+
+        property real pulse: 0
+
+        objectName: "objectivePin"
+        visible: overlayRoot.placeable && objectivePin.wanted
+        x: objectivePin.wanted ? overlayRoot.mapX(overlayRoot.minimap.objective.x) : 0
+        y: objectivePin.wanted ? overlayRoot.mapY(overlayRoot.minimap.objective.y) : 0
+        z: 12
+
+        NumberAnimation on pulse  {
+            running: objectivePin.visible && !Design.A11y.reducedMotion
+            loops: Animation.Infinite
+            from: 0
+            to: 1
+            duration: 2200
+            easing.type: Easing.OutQuad
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: Design.Metrics.space12 + (Design.Metrics.space16 * objectivePin.pulse)
+            height: width
+            radius: width / 2
+            color: "transparent"
+            border.width: Design.Metrics.borderThin
+            border.color: objectivePin.gold
+            opacity: 0.8 * (1 - objectivePin.pulse)
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: Design.Metrics.space12
+            height: width
+            rotation: 45
+            color: overlayRoot.inkShadow
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: Design.Metrics.space8
+            height: width
+            rotation: 45
+            color: objectivePin.gold
+        }
+    }
+
     Repeater {
         id: allyMarkerPins
 

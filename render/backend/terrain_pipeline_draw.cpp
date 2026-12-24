@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <optional>
-#include <vector>
 
 #include "render/backend/pipeline_draw_context.h"
 #include "render/backend/state_scopes.h"
@@ -14,12 +13,12 @@
 #include "render/frame/decoration_gpu.h"
 #include "render/frame/draw_commands.h"
 #include "render/frame/draw_queue.h"
-#include "render/frame/local_lighting.h"
 #include "render/geom/mesh.h"
 #include "render/gl/buffer.h"
 #include "render/gl/draw_tally.h"
 #include "render/gl/platform_gl.h"
 #include "render/gl/render_constants.h"
+#include "render/gl/render_state.h"
 #include "render/gl/texture.h"
 #include "render/gl/vertex_attrib_layout.h"
 #include "scene/camera.h"
@@ -29,144 +28,11 @@ namespace Render::GL::BackendPipelines {
 using namespace Render::GL::VertexAttrib;
 using namespace Render::GL::ComponentCount;
 
-namespace {
-
-template <typename Uniforms>
-void set_camera_uniform(Shader& shader,
-                        const Uniforms& uniforms,
-                        const QVector3D& camera_position) {
-  if (uniforms.camera_position != Shader::InvalidUniform) {
-    shader.set_uniform(uniforms.camera_position, camera_position);
-  }
-}
-
-} // namespace
-
-void TerrainPipeline::set_ground_plane_uniforms(Shader& shader,
-                                                const TerrainSurfaceCmd& single,
-                                                const QMatrix4x4& mvp,
-                                                const QVector3D& camera_position) {
-  if (m_ground_uniforms.mvp != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.mvp, mvp);
-  }
-  if (m_ground_uniforms.model != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.model, single.model);
-  }
-  if (m_ground_uniforms.ground_type != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.ground_type, single.params.ground_type);
-  }
-  if (m_ground_uniforms.grass_primary != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.grass_primary, single.params.grass_primary);
-  }
-  if (m_ground_uniforms.grass_secondary != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.grass_secondary,
-                       single.params.grass_secondary);
-  }
-  if (m_ground_uniforms.grass_dry != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.grass_dry, single.params.grass_dry);
-  }
-  if (m_ground_uniforms.soil_color != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.soil_color, single.params.soil_color);
-  }
-  if (m_ground_uniforms.rock_low != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.rock_low, single.params.rock_low);
-  }
-  if (m_ground_uniforms.rock_high != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.rock_high, single.params.rock_high);
-  }
-  if (m_ground_uniforms.tint != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.tint, single.params.tint);
-  }
-  if (m_ground_uniforms.noise_offset != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.noise_offset, single.params.noise_offset);
-  }
-  if (m_ground_uniforms.noise_angle != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.noise_angle, single.params.noise_angle);
-  }
-  if (m_ground_uniforms.tile_size != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.tile_size, single.params.tile_size);
-  }
-  if (m_ground_uniforms.macro_noise_scale != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.macro_noise_scale,
-                       single.params.macro_noise_scale);
-  }
-  if (m_ground_uniforms.detail_noise_scale != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.detail_noise_scale,
-                       single.params.detail_noise_scale);
-  }
-  if (m_ground_uniforms.soil_blend_height != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.soil_blend_height,
-                       single.params.soil_blend_height);
-  }
-  if (m_ground_uniforms.soil_blend_sharpness != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.soil_blend_sharpness,
-                       single.params.soil_blend_sharpness);
-  }
-  if (m_ground_uniforms.height_noise_strength != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.height_noise_strength,
-                       single.params.height_noise_strength);
-  }
-  if (m_ground_uniforms.height_noise_frequency != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.height_noise_frequency,
-                       single.params.height_noise_frequency);
-  }
-  if (m_ground_uniforms.ambient_boost != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.ambient_boost, single.params.ambient_boost);
-  }
-  if (m_ground_uniforms.light_dir != Shader::InvalidUniform) {
-    QVector3D light_dir = single.params.light_direction;
-    if (!light_dir.isNull()) {
-      light_dir.normalize();
-    }
-    shader.set_uniform(m_ground_uniforms.light_dir, light_dir);
-  }
-  if (m_ground_uniforms.snow_coverage != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.snow_coverage, single.params.snow_coverage);
-  }
-  if (m_ground_uniforms.moisture_level != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.moisture_level, single.params.moisture_level);
-  }
-  if (m_ground_uniforms.crack_intensity != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.crack_intensity,
-                       single.params.crack_intensity);
-  }
-  if (m_ground_uniforms.rock_exposure != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.rock_exposure, single.params.rock_exposure);
-  }
-  if (m_ground_uniforms.grass_saturation != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.grass_saturation,
-                       single.params.grass_saturation);
-  }
-  if (m_ground_uniforms.soil_roughness != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.soil_roughness, single.params.soil_roughness);
-  }
-  if (m_ground_uniforms.micro_bump_amp != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.micro_bump_amp, single.params.micro_bump_amp);
-  }
-  if (m_ground_uniforms.micro_bump_freq != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.micro_bump_freq,
-                       single.params.micro_bump_freq);
-  }
-  if (m_ground_uniforms.micro_normal_weight != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.micro_normal_weight,
-                       single.params.micro_normal_weight);
-  }
-  if (m_ground_uniforms.albedo_jitter != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.albedo_jitter, single.params.albedo_jitter);
-  }
-  if (m_ground_uniforms.snow_color != Shader::InvalidUniform) {
-    shader.set_uniform(m_ground_uniforms.snow_color, single.params.snow_color);
-  }
-  set_camera_uniform(shader, m_ground_uniforms, camera_position);
-}
-
-void TerrainPipeline::set_terrain_chunk_uniforms(
-    Shader& shader,
-    const TerrainSurfaceCmd& single,
-    const QMatrix4x4& mvp,
-    const QVector3D& camera_position,
-    PipelineDrawContext& context,
-    const std::vector<Render::LocalLight>& local_lights) {
+void TerrainPipeline::set_surface_uniforms(Shader& shader,
+                                           const TerrainSurfaceCmd& single,
+                                           const QMatrix4x4& mvp,
+                                           const QVector3D& camera_position,
+                                           PipelineDrawContext& context) {
   const auto& uniforms = terrain_uniforms_for(shader);
   const auto& visibility = single.visibility;
   Texture* const visibility_tex = context.textures.resolve(visibility.texture);
@@ -198,9 +64,6 @@ void TerrainPipeline::set_terrain_chunk_uniforms(
   }
   if (uniforms.ground_type != Shader::InvalidUniform) {
     shader.set_uniform(uniforms.ground_type, single.params.ground_type);
-  }
-  if (uniforms.terrain_type != Shader::InvalidUniform) {
-    shader.set_uniform(uniforms.terrain_type, single.params.terrain_type);
   }
   if (uniforms.grass_primary != Shader::InvalidUniform) {
     shader.set_uniform(uniforms.grass_primary, single.params.grass_primary);
@@ -427,26 +290,13 @@ void TerrainPipeline::set_terrain_chunk_uniforms(
     }
   }
 
-  if (uniforms.has_local_light_mask != Shader::InvalidUniform) {
-    const bool mask_ready = !local_lights.empty();
-    shader.set_uniform(uniforms.has_local_light_mask, mask_ready ? 1 : 0);
-    if (mask_ready && uniforms.local_light_mask != Shader::InvalidUniform) {
-      const QVector3D center = single.aabb.center();
-      const QVector3D extents = single.aabb.extents();
-      const auto mask =
-          Render::local_light_mask_for_bounds(local_lights, center, extents.length());
-      shader.set_uniform(uniforms.local_light_mask, static_cast<int>(mask));
-    }
+  if (uniforms.camera_position != Shader::InvalidUniform) {
+    shader.set_uniform(uniforms.camera_position, camera_position);
   }
-
-  set_camera_uniform(shader, uniforms, camera_position);
 }
 
 auto TerrainPipeline::surface_shader_for(const TerrainSurfaceCmd& single) const
     -> Shader* {
-  if (single.params.is_ground_plane) {
-    return m_ground_shader;
-  }
   if (m_terrain_baked_shader != nullptr && single.height.noise.enabled &&
       m_noise_atlas.atlas_texture() != 0U &&
       m_noise_atlas.atlas_detail_texture() != 0U &&
@@ -456,111 +306,73 @@ auto TerrainPipeline::surface_shader_for(const TerrainSurfaceCmd& single) const
   return m_terrain_shader;
 }
 
-void TerrainPipeline::draw_surfaces(
-    const PreparedBatch& prepared,
-    PipelineDrawContext& context,
-    const std::vector<Render::LocalLight>& local_lights) {
+void TerrainPipeline::draw_surfaces(const PreparedBatch& prepared,
+                                    PipelineDrawContext& context) {
   const auto& queue = context.queue;
-  const QMatrix4x4& view_proj = context.frame.view_proj;
+  const auto& first =
+      std::get<TerrainSurfaceCmdIndex>(queue.get_sorted(prepared.start));
+  const QVector3D camera_position = context.frame.camera->get_position();
 
-  const std::size_t i = prepared.start;
-  const std::size_t batch_end = prepared.end();
-  const auto& terrain = std::get<TerrainSurfaceCmdIndex>(queue.get_sorted(i));
-
-  if ((terrain.mesh == nullptr) || (surface_shader_for(terrain) == nullptr)) {
-    return;
-  }
-
-  QVector3D const camera_position = context.frame.camera->get_position();
-
-  auto draw_surface = [&](const TerrainSurfaceCmd& single) {
-    Shader* active_shader = surface_shader_for(single);
-    if (active_shader == nullptr) {
-      return;
-    }
-    if (context.state.bound_shader != active_shader) {
-      active_shader->use();
-      context.state.bound_shader = active_shader;
-      context.state.bound_texture = nullptr;
-    }
-    const QMatrix4x4 mvp = view_proj * single.model;
-    if (single.params.is_ground_plane) {
-      set_ground_plane_uniforms(*active_shader, single, mvp, camera_position);
-    } else {
-      set_terrain_chunk_uniforms(
-          *active_shader, single, mvp, camera_position, context, local_lights);
-    }
-
-    if (single.depth_bias != 0.0F) {
-      PolygonOffsetScope const poly_scope(single.depth_bias, single.depth_bias);
-      context.meshes.draw(*single.mesh);
-    } else {
-      context.meshes.draw(*single.mesh);
-    }
-  };
-
-  DepthMaskScope const depth_mask(terrain.depth_write);
+  DepthMaskScope const depth_mask(first.depth_write);
   std::optional<PolygonModeScope> polygon_mode_scope;
-  if (terrain.wireframe) {
+  if (first.wireframe) {
     polygon_mode_scope.emplace(GL_LINE);
   }
-  for (std::size_t j = i; j < batch_end; ++j) {
-    const auto& single = std::get<TerrainSurfaceCmdIndex>(queue.get_sorted(j));
-    draw_surface(single);
+  for (std::size_t i = prepared.start; i < prepared.end(); ++i) {
+    const auto& surface = std::get<TerrainSurfaceCmdIndex>(queue.get_sorted(i));
+    Shader* const shader = surface_shader_for(surface);
+    if (surface.mesh == nullptr || shader == nullptr) {
+      continue;
+    }
+    if (context.state.bound_shader != shader) {
+      shader->use();
+      context.state.bound_shader = shader;
+      context.state.bound_texture = nullptr;
+    }
+    const QMatrix4x4 mvp = context.frame.view_proj * surface.model;
+    set_surface_uniforms(*shader, surface, mvp, camera_position, context);
+    context.meshes.draw_in_view(
+        *surface.mesh, context.view_of(surface.model), PieceOrder::NearFirst);
   }
 }
 
-void TerrainPipeline::draw_grass(const TerrainScatterCmd& deco_cmd_,
-                                 PipelineDrawContext& context) {
-  const Camera& cam = *context.frame.camera;
-  const QMatrix4x4& view_proj = context.frame.view_proj;
-
-  struct GrassView {
-    Buffer* instance_buffer;
-    std::size_t instance_count;
-    const GrassBatchParams& params;
-  };
-  const GrassView grass{context.instances.resolve(deco_cmd_.instances),
-                        deco_cmd_.instance_count,
-                        deco_cmd_.grass};
-  if ((grass.instance_buffer == nullptr) || grass.instance_count == 0 ||
-      (m_grass_shader == nullptr) || !m_grass_vao || m_grass_vertex_count == 0) {
+void TerrainPipeline::draw_grass(ScatterRun run, PipelineDrawContext& context) {
+  if (m_grass_shader == nullptr || !m_grass_vao || m_grass_vertex_count == 0) {
     return;
   }
+  const Camera& cam = *context.frame.camera;
+  const QMatrix4x4& view_proj = context.frame.view_proj;
+  const GrassBatchParams& params = run.front()->grass;
 
   DepthMaskScope const depth_mask(true);
   BlendScope const blend(true);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  GLboolean const prev_cull = glIsEnabled(GL_CULL_FACE);
-  if (prev_cull != 0U) {
-    glDisable(GL_CULL_FACE);
-  }
+  render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  CullFaceScope const cull(false);
 
   if (context.state.bound_shader != m_grass_shader) {
     m_grass_shader->use();
     context.state.bound_shader = m_grass_shader;
     context.state.bound_texture = nullptr;
   }
-  bind_visibility_mask(*m_grass_shader, deco_cmd_.visibility, context.textures);
+  bind_visibility_mask(*m_grass_shader, run.front()->visibility, context.textures);
 
   if (m_grass_uniforms.view_proj != Shader::InvalidUniform) {
     m_grass_shader->set_uniform(m_grass_uniforms.view_proj, view_proj);
   }
   if (m_grass_uniforms.time != Shader::InvalidUniform) {
-    m_grass_shader->set_uniform(m_grass_uniforms.time, grass.params.time);
+    m_grass_shader->set_uniform(m_grass_uniforms.time, params.time);
   }
   if (m_grass_uniforms.wind_strength != Shader::InvalidUniform) {
-    m_grass_shader->set_uniform(m_grass_uniforms.wind_strength,
-                                grass.params.wind_strength);
+    m_grass_shader->set_uniform(m_grass_uniforms.wind_strength, params.wind_strength);
   }
   if (m_grass_uniforms.wind_speed != Shader::InvalidUniform) {
-    m_grass_shader->set_uniform(m_grass_uniforms.wind_speed, grass.params.wind_speed);
+    m_grass_shader->set_uniform(m_grass_uniforms.wind_speed, params.wind_speed);
   }
   if (m_grass_uniforms.soil_color != Shader::InvalidUniform) {
-    m_grass_shader->set_uniform(m_grass_uniforms.soil_color, grass.params.soil_color);
+    m_grass_shader->set_uniform(m_grass_uniforms.soil_color, params.soil_color);
   }
   if (m_grass_uniforms.light_dir != Shader::InvalidUniform) {
-    QVector3D light_dir = grass.params.light_direction;
+    QVector3D light_dir = params.light_direction;
     if (!light_dir.isNull()) {
       light_dir.normalize();
     }
@@ -577,8 +389,7 @@ void TerrainPipeline::draw_grass(const TerrainScatterCmd& deco_cmd_,
     m_grass_shader->set_uniform(m_grass_uniforms.camera_pos, cam.get_position());
   }
   if (m_grass_uniforms.ambient_boost != Shader::InvalidUniform) {
-    m_grass_shader->set_uniform(m_grass_uniforms.ambient_boost,
-                                grass.params.ambient_boost);
+    m_grass_shader->set_uniform(m_grass_uniforms.ambient_boost, params.ambient_boost);
   }
 
   {
@@ -626,38 +437,40 @@ void TerrainPipeline::draw_grass(const TerrainScatterCmd& deco_cmd_,
   }
 
   glBindVertexArray(m_grass_vao.id());
-  grass.instance_buffer->bind();
   const auto stride = static_cast<GLsizei>(sizeof(GrassInstanceGpu));
-  apply_vertex_attrib_layout({{tex_coord,
-                               vec4,
-                               GL_FLOAT,
-                               GL_FALSE,
-                               stride,
-                               offsetof(GrassInstanceGpu, pos_height)},
-                              {instance_position,
-                               vec4,
-                               GL_FLOAT,
-                               GL_FALSE,
-                               stride,
-                               offsetof(GrassInstanceGpu, color_width)},
-                              {instance_scale,
-                               vec4,
-                               GL_FLOAT,
-                               GL_FALSE,
-                               stride,
-                               offsetof(GrassInstanceGpu, sway_params)}});
-  grass.instance_buffer->unbind();
+  for (const TerrainScatterCmd* const cmd : run) {
+    Buffer* const blades = context.instances.resolve(cmd->instances);
+    if (blades == nullptr) {
+      continue;
+    }
+    blades->bind();
+    apply_vertex_attrib_layout({{tex_coord,
+                                 vec4,
+                                 GL_FLOAT,
+                                 GL_FALSE,
+                                 stride,
+                                 offsetof(GrassInstanceGpu, pos_height)},
+                                {instance_position,
+                                 vec4,
+                                 GL_FLOAT,
+                                 GL_FALSE,
+                                 stride,
+                                 offsetof(GrassInstanceGpu, color_width)},
+                                {instance_scale,
+                                 vec4,
+                                 GL_FLOAT,
+                                 GL_FALSE,
+                                 stride,
+                                 offsetof(GrassInstanceGpu, sway_params)}});
+    blades->unbind();
 
-  glDrawArraysInstanced(GL_TRIANGLES,
-                        0,
-                        m_grass_vertex_count,
-                        static_cast<GLsizei>(grass.instance_count));
-  tally_draw(static_cast<std::size_t>(m_grass_vertex_count), grass.instance_count);
-  glBindVertexArray(0);
-
-  if (prev_cull != 0U) {
-    glEnable(GL_CULL_FACE);
+    glDrawArraysInstanced(GL_TRIANGLES,
+                          0,
+                          m_grass_vertex_count,
+                          static_cast<GLsizei>(cmd->instance_count));
+    tally_draw(static_cast<std::size_t>(m_grass_vertex_count), cmd->instance_count);
   }
+  glBindVertexArray(0);
 }
 
 } // namespace Render::GL::BackendPipelines

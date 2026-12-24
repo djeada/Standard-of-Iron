@@ -26,14 +26,6 @@ namespace {
   return value.x * value.x + value.y * value.y + value.z * value.z;
 }
 
-[[nodiscard]] auto scale(PoseVec3 value, float factor) noexcept -> PoseVec3 {
-  return {value.x * factor, value.y * factor, value.z * factor};
-}
-
-[[nodiscard]] auto add(PoseVec3 lhs, PoseVec3 rhs) noexcept -> PoseVec3 {
-  return {lhs.x + rhs.x, lhs.y + rhs.y, lhs.z + rhs.z};
-}
-
 void add_axis_delta(MountedAxisDelta& target, MountedAxisDelta delta) noexcept {
   target.forward += delta.forward;
   target.right += delta.right;
@@ -55,7 +47,7 @@ void add_axis_delta(MountedAxisDelta& target, MountedAxisDelta delta) noexcept {
   if (len_sq <= 1.0e-6F) {
     return fallback;
   }
-  return scale(value, 1.0F / std::sqrt(len_sq));
+  return scaled(value, 1.0F / std::sqrt(len_sq));
 }
 
 } // namespace
@@ -270,7 +262,7 @@ auto resolve_humanoid_lean_pose(const HumanoidLeanPoseInputs& inputs) noexcept
     -> HumanoidPostureDeltaSample {
   PoseVec3 const direction = normalize_or(inputs.direction, {0.0F, 0.0F, 1.0F});
   float const amount = std::clamp(inputs.amount, 0.0F, 1.0F);
-  PoseVec3 const lean_offset = scale(direction, 0.12F * amount);
+  PoseVec3 const lean_offset = scaled(direction, 0.12F * amount);
 
   HumanoidPostureDeltaSample sample{};
   sample.shoulder_l_x_delta += lean_offset.x;
@@ -298,7 +290,7 @@ auto resolve_humanoid_look_at_pose(const HumanoidLookAtPoseInputs& inputs) noexc
   }
 
   PoseVec3 const direction = normalize_or(head_to_target, {0.0F, 0.0F, 1.0F});
-  PoseVec3 const head_offset = scale(direction, 0.03F);
+  PoseVec3 const head_offset = scaled(direction, 0.03F);
 
   HumanoidPostureDeltaSample sample{};
   sample.head_x_delta += head_offset.x;
@@ -310,8 +302,8 @@ auto resolve_humanoid_look_at_pose(const HumanoidLookAtPoseInputs& inputs) noexc
 
 auto resolve_humanoid_torso_tilt_pose(
     const HumanoidTorsoTiltPoseInputs& inputs) noexcept -> HumanoidPostureDeltaSample {
-  PoseVec3 const offset = add(scale(inputs.heading_right, inputs.side_tilt),
-                              scale(inputs.heading_forward, inputs.forward_tilt));
+  PoseVec3 const offset = add(scaled(inputs.heading_right, inputs.side_tilt),
+                              scaled(inputs.heading_forward, inputs.forward_tilt));
 
   HumanoidPostureDeltaSample sample{};
   sample.shoulder_l_x_delta += offset.x;
@@ -327,7 +319,7 @@ auto resolve_humanoid_torso_tilt_pose(
   sample.head_y_delta += offset.y * 1.5F;
   sample.head_z_delta += offset.z * 1.5F;
   sample.torso_frame_origin_delta = offset;
-  sample.head_frame_origin_delta = scale(offset, 1.5F);
+  sample.head_frame_origin_delta = scaled(offset, 1.5F);
   return sample;
 }
 

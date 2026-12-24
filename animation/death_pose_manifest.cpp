@@ -488,13 +488,11 @@ auto resolve_humanoid_death_pose(const HumanoidDeathPoseInputs& inputs) noexcept
   DeathKey const key = sample_key(keys, inputs.phase);
   PoseFk::HumanoidRigMetrics const& rig = inputs.rig;
 
-  using PoseFk::add;
   using PoseFk::multiply;
   using PoseFk::radians;
   using PoseFk::rot_x;
   using PoseFk::rot_y;
   using PoseFk::rot_z;
-  using PoseFk::scaled;
   using PoseFk::sub;
   using PoseFk::transform;
 

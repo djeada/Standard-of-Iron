@@ -55,16 +55,8 @@ struct Mat3 {
           a.m[6] * v.x + a.m[7] * v.y + a.m[8] * v.z};
 }
 
-[[nodiscard]] inline auto add(PoseVec3 a, PoseVec3 b) noexcept -> PoseVec3 {
-  return {a.x + b.x, a.y + b.y, a.z + b.z};
-}
-
 [[nodiscard]] inline auto sub(PoseVec3 a, PoseVec3 b) noexcept -> PoseVec3 {
   return {a.x - b.x, a.y - b.y, a.z - b.z};
-}
-
-[[nodiscard]] inline auto scaled(PoseVec3 a, float k) noexcept -> PoseVec3 {
-  return {a.x * k, a.y * k, a.z * k};
 }
 
 [[nodiscard]] inline auto radians(float degrees) noexcept -> float {

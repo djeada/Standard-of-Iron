@@ -14,12 +14,10 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/elephant/elephant_species.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/elephant/howdah_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/elephant/prepare.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/attachment_mesh_library.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/creature_mesh_library.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/posed_vertices.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/rigged_mesh_bake.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/rigged_mesh_cache.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/rigged_mesh_reduce.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/snapshot_mesh_bake.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/snapshot_mesh_cache.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/horse/horse_anatomy.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/horse/horse_anatomy_bake.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/horse/horse_manifest.cpp
@@ -43,6 +41,7 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_hand_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_manifest.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_manifest_bake.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_manifest_riding.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_manifest_weapon_poses.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/asset/humanoid_spec.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/humanoid_species.cpp
@@ -115,8 +114,6 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/schema/mesh_graph.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/schema/skeleton_schema_hash.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/skeleton.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/snapshot_mesh_asset.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/snapshot_mesh_registry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/spec.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/species/builtin_species.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/bird_flock_renderer.cpp

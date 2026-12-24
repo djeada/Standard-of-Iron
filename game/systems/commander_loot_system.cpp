@@ -275,8 +275,7 @@ auto CommanderLootSystem::equip(Engine::Core::World& world,
     return EquipOutcome::NotCarried;
   }
   auto const* definition = CommanderWeaponCatalog::instance().find(carried->item);
-  if (definition == nullptr ||
-      !CommanderEquipment::can_wield(unit->spawn_type, *definition)) {
+  if (definition == nullptr) {
     return EquipOutcome::WrongBody;
   }
   auto const swap = CommanderEquipment::equip(commander, *definition, carried->key);

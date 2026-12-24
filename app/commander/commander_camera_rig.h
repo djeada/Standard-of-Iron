@@ -6,6 +6,7 @@
 #include <optional>
 #include <span>
 
+#include "camera_easing.h"
 #include "game/commander/commander_presentation_trace.h"
 #include "game/systems/nav_grid_types.h"
 
@@ -20,7 +21,8 @@ class TerrainService;
 
 namespace Game::Systems {
 class BuildingCollisionRegistry;
-}
+struct CameraObstructionField;
+} // namespace Game::Systems
 
 namespace Render::GL {
 class Camera;
@@ -31,15 +33,6 @@ namespace App::Core {
 using Game::Commander::CommanderCameraTrace;
 using Game::Commander::CommanderFramingState;
 
-struct CommanderCameraState {
-  float yaw{0.0F};
-  float pitch{0.0F};
-  float yaw_velocity{0.0F};
-  float pitch_velocity{0.0F};
-  QVector3D visual_anchor{};
-  bool anchor_valid{false};
-};
-
 struct CommanderCameraInputs {
   float dt{0.0F};
   float view_yaw_degrees{0.0F};
@@ -47,20 +40,22 @@ struct CommanderCameraInputs {
   float move_speed{0.0F};
   // He is told to run, whether or not he has the breath for it.
   bool run_held{false};
+  int move_forward_axis{0};
   int move_right_axis{0};
   bool aiming_bow{false};
   bool close_camera_mode{false};
-  bool lock_target_active{false};
   bool airborne{false};
-  float dodge_fov_kick{0.0F};
   bool dodge_rolling{false};
-  float dodge_tilt_progress{0.0F};
-  QVector3D dodge_direction{};
+  // The way into the face he is climbing, level with the ground.
+  std::optional<QVector3D> wall_ahead;
+
   // Where his feet are, in the air or on the ground.
   QVector3D commander_position{};
+  // How large he is drawn. A man of full height is 1.
+  float commander_scale{1.0F};
+  // The fighter he is locked on, if any.
   std::optional<QVector3D> lock_target_position;
   float lock_target_scale{1.0F};
-  std::optional<QVector3D> soft_focus_position;
   Engine::Core::FightContext fight_context{};
   // 0 to 1: how far the lens leans in on the blow that felled a champion.
   float finishing_blow{0.0F};
@@ -72,27 +67,29 @@ struct CommanderCameraInputs {
   const Engine::Core::World* world{nullptr};
 };
 
+// The shot is laid out round a man of full height and drawn to the size he is: its
+// lengths are his own metres. What the lens must keep clear of is measured in the
+// world's.
 class CommanderCameraRig {
 public:
-  void reset();
+  void reset() { *this = CommanderCameraRig{}; }
 
   // Returns true on a grounded foot contact, even with camera bob disabled.
   auto update(Render::GL::Camera& camera, const CommanderCameraInputs& inputs) -> bool;
 
-  void add_impact_kick(float strength);
+  // A blow carries the lens a little way along with it, then lets it back. The
+  // length of `blow` is its weight: 1 for an ordinary one.
+  void push(const QVector3D& blow);
 
   [[nodiscard]] auto framing_state() const -> CommanderFramingState {
-    return m_framing_state;
+    return m_trace.framing_state;
   }
-  [[nodiscard]] auto eye() const -> const QVector3D& { return m_eye_smooth; }
-  [[nodiscard]] auto eye_valid() const -> bool { return m_smooth_valid; }
+  [[nodiscard]] auto eye() const -> const QVector3D& { return m_trace.eye_resolved; }
   [[nodiscard]] auto forward() const -> const QVector3D& { return m_forward; }
-  [[nodiscard]] auto forward_valid() const -> bool { return m_forward_valid; }
-  [[nodiscard]] auto fov() const -> float { return m_fov_current; }
+  [[nodiscard]] auto fov() const -> float { return m_fov; }
+  // 0 from the hip, 1 with the bow fully up to the eye.
   [[nodiscard]] auto aim_blend() const -> float { return m_aim_blend; }
-  [[nodiscard]] auto bob_phase() const -> float { return m_bob_phase; }
-  [[nodiscard]] auto bob_amplitude() const -> float { return m_bob_amplitude; }
-  [[nodiscard]] auto state() const -> const CommanderCameraState& { return m_state; }
+  // What the last frame showed. `valid` once there has been one.
   [[nodiscard]] auto trace() const -> const CommanderCameraTrace& { return m_trace; }
 
   static auto
@@ -101,65 +98,136 @@ public:
                  Engine::Core::FightContext fight_context) -> CommanderFramingState;
 
 private:
+  // Where the lens stands from his shoulders, how wide it sees and how many degrees
+  // below the player's line of sight it looks. It rides on him with a `leash` as
+  // long as he may get ahead of it, or, `centred`, in the middle of the lane he is in.
   struct Framing {
-    float back{3.10F};
-    float up{1.15F};
-    float side{0.90F};
-    float distance{6.0F};
-    float fov{68.0F};
-
-    float look_drop{0.0F};
+    float back{0.0F};
+    float up{0.0F};
+    float side{0.0F};
+    float fov{0.0F};
+    float look_down{0.0F};
+    float leash{0.0F};
+    float centred{0.0F};
   };
 
-  static auto framing_for(CommanderFramingState state,
-                          bool close_camera_mode) -> Framing;
+  // The locked fighter as the lens sees him: where he is from the anchor, along the
+  // view's own axes, and how large, both against the commander.
+  struct Foe {
+    QVector3D at;
+    float scale{1.0F};
+  };
 
-  CommanderCameraState m_state{};
+  struct Shot {
+    QVector3D eye;
+    QVector3D sight;
+  };
 
-  CommanderFramingState m_framing_state{CommanderFramingState::Explore};
-  Framing m_framing_current{};
-  Framing m_framing_velocity{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F};
-  bool m_framing_valid{false};
+  // The way the lens rides and the view is turning, in metres and radians a second.
+  struct Course {
+    QVector3D velocity{};
+    float turn{0.0F};
+  };
 
-  float m_bob_phase{0.0F};
-  float m_bob_amplitude{0.0F};
-  float m_breath_phase{0.0F};
-  float m_idle_presence{1.0F};
-  float m_eye_lift{0.0F};
-  float m_eye_lift_velocity{0.0F};
-  // How far the eye is held down to stay under a ceiling he has walked under.
-  float m_ceiling_drop{0.0F};
-  float m_ceiling_drop_velocity{0.0F};
+  struct Style;
+  struct Comfort;
+  struct View;
+
+  static auto style_of(CommanderFramingState state) -> Style;
+
+  void follow_course(const CommanderCameraInputs& inputs, const View& view);
+
+  auto choose_framing(const CommanderCameraInputs& inputs) -> CommanderFramingState;
+  // The chosen framing with what the moment adds to it: the wheel, the run, the
+  // foe, the crowd and the fall of a champion.
+  [[nodiscard]] auto framing_now(const CommanderCameraInputs& inputs,
+                                 const Comfort& comfort) const -> Framing;
+  // True when a foot comes down.
+  auto advance_stride(const CommanderCameraInputs& inputs) -> bool;
+  void follow_feet(const CommanderCameraInputs& inputs,
+                   const Game::Systems::CameraObstructionField& obstruction,
+                   const View& view);
+
+  void follow_lock(const CommanderCameraInputs& inputs,
+                   const View& view,
+                   float motion_scale);
+  void choose_shoulder(const Game::Systems::CameraObstructionField& obstruction,
+                       const QVector3D& pivot,
+                       const View& view,
+                       const Framing& framing,
+                       const CommanderCameraInputs& inputs);
+  void swing_round(const Game::Systems::CameraObstructionField& obstruction,
+                   const QVector3D& pivot,
+                   const Framing& framing,
+                   const CommanderCameraInputs& inputs);
+
+  [[nodiscard]] auto compose(const QVector3D& pivot,
+                             const View& view,
+                             const Framing& framing,
+                             const Comfort& comfort,
+                             float scale) const -> Shot;
+  // Keeps the lens under any roof he is under, draws it in from what stands
+  // between it and him, and lifts it over what is low.
+  void keep_clear(const CommanderCameraInputs& inputs,
+                  const Game::Systems::CameraObstructionField& obstruction,
+                  Shot& shot,
+                  CommanderCameraTrace& frame);
+  void converge_bow(const View& view, float scale, Shot& shot) const;
+  void open_lens(const CommanderCameraInputs& inputs,
+                 const Comfort& comfort,
+                 float framed_fov);
+
+  [[nodiscard]] auto anchor() const -> QVector3D;
+  // 1 with his weapon in hand, 0 with the bow up to the eye.
+  [[nodiscard]] auto from_hip() const -> float { return 1.0F - m_aim_blend; }
+  [[nodiscard]] auto lock_weight() const -> float;
+
+  Spring<Framing> m_framing{};
+  // How far off the player has set the lens.
+  Spring<float> m_zoom{};
   // 0 at a walk, 1 at a run. Out of breath with the run still held it stays.
-  float m_run_share{0.0F};
-  float m_run_share_velocity{0.0F};
-  float m_fov_current{75.0F};
+  Spring<float> m_run_share{};
+  float m_fov{75.0F};
   float m_aim_blend{0.0F};
-  float m_hit_impact_kick{0.0F};
-  float m_hit_kick_dolly_envelope{0.0F};
-  float m_threat_bias_smooth{0.0F};
-  float m_crowd_smooth{0.0F};
+
+  // 0 standing, 1 in full stride.
+  float m_stride{0.0F};
+  float m_bob_phase{0.0F};
+  float m_breath_phase{0.0F};
+
+  // The body as the lens follows it: level with the ground, and in height.
+  float m_anchor_x{0.0F};
+  float m_anchor_z{0.0F};
+  Spring<float> m_anchor_height{};
+
+  std::optional<Foe> m_foe{};
+  Spring<float> m_lock_weight{};
+  // Room left on the side he is walking to.
+  Spring<float> m_lead{};
+
+  float m_threat_bias{0.0F};
+  float m_crowd{0.0F};
+  Spring<QVector3D> m_push{};
+
   float m_shoulder{1.0F};
   float m_shoulder_target{1.0F};
   float m_shoulder_swap_cooldown{0.0F};
 
-  QVector3D m_eye_smooth{};
-  QVector3D m_target_smooth{};
-  bool m_smooth_valid{false};
+  // Degrees the lens has gone round him from behind the player's line of sight.
+  Spring<float> m_swing{};
+  float m_swing_target{0.0F};
 
-  QVector3D m_focus_offset_smooth{};
-  bool m_focus_point_valid{false};
-  float m_focus_weight_smooth{0.0F};
-  float m_focus_side_nudge_smooth{0.0F};
-  float m_focus_weight_velocity{0.0F};
-  float m_focus_side_nudge_velocity{0.0F};
-  float m_occlusion_fraction{1.0F};
+  Course m_course{};
+  // From his feet to the middle between the walls on either side of him.
+  Spring<QVector3D> m_to_the_middle{};
+
+  Spring<float> m_eye_lift{};
+  // How far the eye is held down to stay under a ceiling he has walked under.
+  Spring<float> m_ceiling_drop{};
+  // How much of the boom the lens is out on.
+  Spring<float> m_boom_share{};
 
   QVector3D m_forward{0.0F, 0.0F, 1.0F};
-  bool m_forward_valid{false};
-
-  float m_anchor_height_velocity{0.0F};
-
   CommanderCameraTrace m_trace{};
 };
 

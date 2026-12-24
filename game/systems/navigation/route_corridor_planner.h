@@ -11,6 +11,14 @@
 
 namespace Game::Systems {
 
+// Who is on the way: the ground he can cross, the room he takes, and whose gates open
+// for him.
+struct Traveller {
+  Pathfinding::Passability passability{Pathfinding::Passability::Light};
+  float clearance{0.0F};
+  int doors_of{0};
+};
+
 struct RouteCorridorPlan {
   std::uint64_t id{0};
   std::vector<QVector3D> centerline;
@@ -41,16 +49,14 @@ public:
   [[nodiscard]] static auto plan(Pathfinding& pathfinder,
                                  const QVector3D& start,
                                  const QVector3D& destination,
-                                 Pathfinding::Passability passability,
-                                 float clearance) -> RouteCorridorPlan;
+                                 const Traveller& traveller) -> RouteCorridorPlan;
 
   [[nodiscard]] static auto fit_lane(Pathfinding& pathfinder,
                                      const RouteCorridorPlan& corridor,
                                      const QVector3D& member_start,
                                      const QVector3D& member_destination,
                                      float lateral_offset,
-                                     Pathfinding::Passability passability,
-                                     float clearance) -> RouteLanePlan;
+                                     const Traveller& traveller) -> RouteLanePlan;
 };
 
 } // namespace Game::Systems

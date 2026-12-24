@@ -43,6 +43,7 @@ add_library(
     core/world.cpp
     core/world_motion_presentation.cpp
     core/world_creature_presentation.cpp
+    core/commander_climb.cpp
     core/render_phase.cpp
     core/world_render_snapshot.cpp
     core/world_spatial_index.cpp
@@ -194,6 +195,7 @@ add_library(
     systems/navigation/pathfinding_grid_build.cpp
     systems/navigation/pathfinding_regions.cpp
     systems/navigation/led_ground.cpp
+    systems/navigation/ground_around.cpp
     systems/navigation/walkability.cpp
     systems/navigation/route_corridor_planner.cpp
     systems/navigation/gate_service.cpp
@@ -327,6 +329,7 @@ add_library(
     systems/movement/order_service.cpp
     systems/movement/body_profile.cpp
     systems/movement/command_service.cpp
+    systems/movement/company_arrival_system.cpp
     systems/movement/movement_route.cpp
     systems/movement/route_follow_system.cpp
     systems/movement/route_follow_system_arrival.cpp
@@ -446,6 +449,7 @@ add_library(
     systems/combat_system/elephant_special_processor.cpp
     systems/combat_system/elephant_lane_run.cpp
     systems/combat_system/siege_special_processor.cpp
+    systems/combat_actions/blow_step.cpp
     systems/combat_actions/body_impact.cpp
     systems/combat_actions/combat_action_events.cpp
     systems/combat_actions/combat_action_service.cpp

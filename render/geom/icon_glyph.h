@@ -115,7 +115,12 @@ private:
                   float outer_offset,
                   float inner_falloff,
                   float outer_falloff);
-  void push_skirt_vertex(GlyphLayer layer, QVector2D point, float depth, float falloff);
+  void push_skirt_vertex(GlyphLayer layer,
+                         QVector2D from,
+                         QVector2D way_out,
+                         float offset,
+                         float depth,
+                         float falloff);
   void emit_positioned(const QVector3D& a,
                        const QVector3D& b,
                        const QVector3D& c,

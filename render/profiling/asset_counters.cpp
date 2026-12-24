@@ -9,15 +9,10 @@ namespace {
 
 constexpr std::array<std::string_view, AssetCounters::k_count> k_names{
     "rigged_mesh_bakes",
-    "snapshot_mesh_bakes",
     "rigged_meshes_constructed",
     "rigged_mesh_vertex_bytes",
     "rigged_cache_hits",
     "rigged_cache_misses",
-    "snapshot_cache_hits",
-    "snapshot_cache_misses",
-    "snapshot_loads",
-    "snapshot_evictions",
     "skin_atlas_builds",
     "skin_ubo_uploads",
     "skin_ubo_bytes",
@@ -29,9 +24,11 @@ constexpr std::array<std::string_view, AssetCounters::k_count> k_names{
     "gl_programs_created",
     "shaders_compiled",
     "programs_linked",
+    "cold_draws",
     "gl_upload_bytes",
     "gl_buffer_storage_bytes",
     "gl_buffer_transfer_bytes",
+    "gl_buffer_transfers",
     "gl_texture_storage_bytes",
     "gl_texture_transfer_bytes",
     "gl_mapped_buffer_bytes",
@@ -44,16 +41,17 @@ constexpr std::array<std::string_view, AssetCounters::k_count> k_names{
     "prewarm_skipped_no_registry"};
 
 constexpr std::array k_forbidden_after_barrier{AssetCounter::RiggedMeshBake,
-                                               AssetCounter::SnapshotMeshBake,
                                                AssetCounter::RiggedMeshConstructed,
                                                AssetCounter::ForbiddenBake,
                                                AssetCounter::MissingPreloadedAsset,
                                                AssetCounter::GlBufferCreated,
+                                               AssetCounter::GlBufferOrphans,
                                                AssetCounter::GlVertexArrayCreated,
                                                AssetCounter::GlTextureCreated,
                                                AssetCounter::GlProgramCreated,
                                                AssetCounter::ShaderCompiled,
-                                               AssetCounter::ProgramLinked};
+                                               AssetCounter::ProgramLinked,
+                                               AssetCounter::ColdDraw};
 
 } // namespace
 
@@ -83,6 +81,7 @@ void AssetCounters::reset() noexcept {
     m_at_barrier[i].store(0, std::memory_order_relaxed);
   }
   m_barrier_marked.store(false, std::memory_order_release);
+  m_loading_screen_up.store(false, std::memory_order_release);
 }
 
 auto AssetCounters::post_barrier_asset_work() const noexcept -> std::uint64_t {

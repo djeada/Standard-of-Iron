@@ -11,6 +11,7 @@
 #include "game/commander/commander_traversal.h"
 #include "game/commander/commander_wall_deck.h"
 #include "game/core/component.h"
+#include "game/core/fighter_cue.h"
 #include "game/core/world.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/combat_actions/melee_intent_solver.h"
@@ -18,6 +19,7 @@
 #include "game/systems/rpg_combat_system/rpg_bow_aim.h"
 #include "game/systems/rpg_combat_system/rpg_commander_damage.h"
 #include "game/util/checkpoint_values.h"
+#include "game/util/planar_math.h"
 
 namespace Game::Commander {
 namespace LedGround = Game::Systems::LedGround;
@@ -39,10 +41,6 @@ void CommanderRuntime::set_view_pitch(float pitch) {
 void CommanderRuntime::set_view(float yaw, float pitch) {
   set_view_yaw(yaw);
   set_view_pitch(pitch);
-}
-
-auto CommanderRuntime::take_impact_kick() -> float {
-  return std::exchange(m_impact_kick, 0.0F);
 }
 
 void CommanderRuntime::set_trace_enabled(bool enabled) {
@@ -76,13 +74,10 @@ auto CommanderRuntime::checkpoint_fields(Runtime& runtime) {
                   move.m_move_running,
                   move.m_dodge_state,
                   move.m_dodge_timer,
-                  move.m_dodge_fov_kick,
                   move.m_jump_followup_pending,
                   facing.m_body_yaw,
                   facing.m_body_yaw_valid,
                   lunge.m_carry.sequence,
-                  lunge.m_carry.requested,
-                  lunge.m_carry.delivered,
                   lunge.m_carry.on_target,
                   lunge.m_carry.aim_offset,
                   targets.m_locked_target_id,
@@ -107,6 +102,7 @@ auto CommanderRuntime::checkpoint_fields(Runtime& runtime) {
 
 auto CommanderRuntime::capture_checkpoint() const -> QJsonObject {
   auto const& rush = m_abilities.m_rush;
+  auto const& waiting = m_input_port.m_carried_abilities;
   const auto vector = [](const QVector3D& value) {
     return Game::CheckpointValues::write(value.x(), value.y(), value.z());
   };
@@ -129,7 +125,10 @@ auto CommanderRuntime::capture_checkpoint() const -> QJsonObject {
           {"leap",
            Game::CheckpointValues::write(
                m_locomotion.m_dodge_span, m_locomotion.m_dodge_reach, 0.0F)},
-          {"carried_dodge", vector(m_input_port.m_carried_dodge_direction)}};
+          {"carried_dodge", vector(m_input_port.m_carried_dodge_direction)},
+          {"carried_abilities",
+           Game::CheckpointValues::write(
+               waiting.shield_bash, waiting.vanguard_rush, waiting.second_wind)}};
 }
 
 auto CommanderRuntime::restore_checkpoint(const QJsonObject& state) -> bool {
@@ -180,6 +179,15 @@ auto CommanderRuntime::restore_checkpoint(const QJsonObject& state) -> bool {
                                     m_locomotion.m_wait_for_jump_release)) {
     return false;
   }
+  auto& waiting = m_input_port.m_carried_abilities;
+  waiting = {};
+  if (state.contains("carried_abilities") &&
+      !Game::CheckpointValues::read(state.value("carried_abilities"),
+                                    waiting.shield_bash,
+                                    waiting.vanguard_rush,
+                                    waiting.second_wind)) {
+    return false;
+  }
   auto row = state.value("state").toArray();
   if (row.size() == 46) {
     row.removeAt(41); // Contact speed is consumed directly now.
@@ -188,6 +196,11 @@ auto CommanderRuntime::restore_checkpoint(const QJsonObject& state) -> bool {
   }
   if (row.size() == 43) {
     row.removeAt(24); // Travel and aim now share the same strike sequence.
+  }
+  if (row.size() == 42) {
+    row.removeAt(21); // A step into a blow has nothing left over to give back.
+    row.removeAt(20);
+    row.removeAt(15); // How far a leap opens the lens is the camera's business.
   }
   return Game::CheckpointValues::read_tuple(row, checkpoint_fields(*this)) &&
          vector(state.value("velocity"), m_locomotion.m_planar_velocity) &&
@@ -207,7 +220,7 @@ void CommanderRuntime::reset() {
   release_all_input();
   m_body_facing.reset();
   m_view_yaw = m_view_pitch = m_previous_yaw = m_previous_pitch = 0.0F;
-  m_impact_kick = 0.0F;
+  m_camera_push = {};
   m_rally_view_valid = false;
   m_tick_aim_ray.reset();
   m_locomotion.reset();
@@ -247,18 +260,19 @@ void CommanderRuntime::toggle_weapon_stance(Engine::Core::World& world,
   if (commander == nullptr) {
     return;
   }
-  if (Game::Systems::RpgCombat::toggle_weapon_stance(*commander)) {
-    if (auto* intents = Engine::Core::get_or_add_component<
-            Engine::Core::CombatIntentQueueComponent>(commander)) {
-      Engine::Core::CombatActionIntent transition;
-      transition.type = Engine::Core::CommanderCombatIntentType::WeaponSwitch;
-      transition.pressed_at = intents->clock;
-      intents->push(transition);
-    }
-    publish_cue(owner, Game::Audio::Cue::k_combat_guard_raise);
-  } else {
-    publish_cue(owner, Game::Audio::Cue::k_combat_ability_refused);
+  if (!Game::Systems::RpgCombat::toggle_weapon_stance(*commander)) {
+    publish_cue(*commander, Game::Audio::Cue::k_combat_ability_refused);
+    return;
   }
+  if (auto* intents =
+          Engine::Core::get_or_add_component<Engine::Core::CombatIntentQueueComponent>(
+              commander)) {
+    Engine::Core::CombatActionIntent transition;
+    transition.type = Engine::Core::CommanderCombatIntentType::WeaponSwitch;
+    transition.pressed_at = intents->clock;
+    intents->push(transition);
+  }
+  publish_cue(*commander, Game::Audio::Cue::k_combat_guard_raise);
 }
 
 void CommanderRuntime::cycle_lock_on_target(Engine::Core::World& world,
@@ -328,12 +342,14 @@ void CommanderRuntime::follow_body_while_rallying(float body_yaw, float dt) {
   constexpr float k_idle_before_follow_seconds = 0.8F;
   constexpr float k_follow_rate = 2.5F;
   float const yaw = m_view_yaw;
-  bool const looked = !m_rally_view_valid ||
-                      std::abs(signed_angle_delta(yaw, m_rally_view_yaw)) > 0.01F;
+  bool const looked =
+      !m_rally_view_valid ||
+      std::abs(Game::Systems::signed_yaw_delta(m_rally_view_yaw, yaw)) > 0.01F;
   m_rally_look_idle = looked ? 0.0F : m_rally_look_idle + dt;
   if (m_rally_look_idle >= k_idle_before_follow_seconds) {
-    set_view_yaw(wrap_angle_degrees(yaw + (signed_angle_delta(body_yaw, yaw) *
-                                           (1.0F - std::exp(-k_follow_rate * dt)))));
+    set_view_yaw(
+        wrap_angle_degrees(yaw + (Game::Systems::signed_yaw_delta(yaw, body_yaw) *
+                                  (1.0F - std::exp(-k_follow_rate * dt)))));
   }
   m_rally_view_yaw = m_view_yaw;
   m_rally_view_valid = true;
@@ -371,10 +387,8 @@ void CommanderRuntime::start_dodge_stage(const CommanderHandles& body,
                                 ? body_allows_now(body.entity).dodge_wait_fraction *
                                       facts.active_action->action_duration
                                 : 0.0F;
-  bool const hold_press =
-      facts.recovering_soon() ||
-      m_locomotion.frees_within(body, k_commander_movement_buffer_seconds) ||
-      (strike_wait > 0.0F && strike_wait <= k_commander_movement_buffer_seconds);
+  bool const hold_press = facts.recovering_soon() || worth_waiting_for(strike_wait) ||
+                          worth_waiting_for(m_locomotion.busy_seconds(body));
   DodgeStartInput const dodge{.pressed = true,
                               .staggered = facts.staggered(),
                               .has_direction = tick.has_dodge_direction,
@@ -403,8 +417,7 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
   MotionOutcome out;
   out.forward_axis = tick.forward_axis();
   out.right_axis = tick.right_axis();
-  out.previous_position = QVector3D(
-      body.transform.position.x, body.transform.position.y, body.transform.position.z);
+  out.previous_position = position_of(body.transform);
 
   auto const basis =
       CommanderLocomotion::move_basis(m_view_yaw,
@@ -422,16 +435,16 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
       LedGround::surface_height(out.previous_position.x(), out.previous_position.z()) +
       deck.value_or(0.0F);
 
-  m_locomotion.decay_dodge_kick(dt);
   if (!world.has<Traversal::Climb>(body.entity.get_id())) {
     out.jump_active = advance_jump_stage(world, body, facts, basis, slope.too_steep);
   }
-  body.commander_data->jump_offer =
-      out.jump_active || world.has<Traversal::Climb>(body.entity.get_id())
-          ? Engine::Core::JumpOffer::None
-          : jump_offer(world, body, basis.move.isNull() ? basis.forward : basis.move);
-  if (auto* hold = world.try_get<Traversal::Climb>(body.entity.get_id())) {
-    advance_climb(body, *hold, facts, basis.move, out, dt);
+  body.commander_data->jump_offered =
+      jump_offered(world,
+                   body,
+                   basis.move.isNull() ? basis.forward : basis.move,
+                   m_locomotion.planar_speed());
+  if (auto const* climb = world.try_get<Traversal::Climb>(body.entity.get_id())) {
+    advance_climb(world, body, *climb, facts, basis.move, out, dt);
     return out;
   }
   CommanderDefence::advance_upkeep(body.entity, tick.guard_held, dt);
@@ -461,24 +474,20 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
        .holds_footing = facts.attack_animation_active || tick.guard_held,
        .dt = dt});
 
-  out.report.lunge_distance =
-      m_lunge.apply(world,
-                    body.entity,
-                    body.transform,
-                    m_motor,
-                    m_locomotion.dodge_state() == DodgeState::Rolling,
-                    body.commander_data != nullptr && body.commander_data->jump_active,
-                    m_view_yaw,
-                    dt);
+  QVector3D const lunge = m_lunge.advance(world, body, m_motor, m_view_yaw, dt);
+  out.report.lunge_distance = lunge.length();
   if (out.report.lunge_distance > 1.0e-5F) {
     out.report.source = CommanderDisplacementSource::StrikeLunge;
+    out.report.velocity += lunge / dt;
   }
   // Only walking off a lip grants a late take-off. A jump, a deliberate
   // release and a collapsing support cannot become a second jump in flight.
   bool const walked = !out.jump_active && !facts.staggered() &&
                       out.report.source == CommanderDisplacementSource::Walk &&
                       out.report.actual_speed > 0.0F;
-  settle_feet(world, body, out.previous_position, ground_before, dt);
+  float const impact =
+      settle_feet(world, body, out.previous_position, ground_before, dt);
+  m_locomotion.roll_out(body, impact, basis.move);
   out.jump_active = CommanderLocomotion::airborne(body);
   if (!out.jump_active) {
     m_locomotion.m_edge_grace = 0.0F;
@@ -515,13 +524,13 @@ auto boards_below(Engine::Core::World& world,
 
 } // namespace
 
-void CommanderRuntime::settle_feet(Engine::Core::World& world,
+auto CommanderRuntime::settle_feet(Engine::Core::World& world,
                                    const CommanderHandles& body,
                                    const QVector3D& from,
                                    float ground_before,
-                                   float dt) {
+                                   float dt) -> float {
   if (body.commander_data == nullptr) {
-    return;
+    return 0.0F;
   }
   float const x = body.transform.position.x;
   float const z = body.transform.position.z;
@@ -530,17 +539,20 @@ void CommanderRuntime::settle_feet(Engine::Core::World& world,
   // from one onto another is an ordinary step.
   auto const deck = Traversal::deck_elevation(body);
   float const ground = LedGround::surface_height(x, z) + deck.value_or(0.0F);
-  FeetTickInput tick{
-      .feet_before = feet,
-      .ground = ground,
-      .support = deck
-                     ? ground
-                     : LedGround::contact(x, z, LedGround::k_body_radius, feet).support,
-      .grade = deck ? WallDeck::k_stair_grade : LedGround::grade_at(x, z),
-      .travelled = std::hypot(x - from.x(), z - from.z()),
-      .dt = dt};
-  body.transform.position.y = ground;
   auto& data = *body.commander_data;
+  QVector3D const step(x - from.x(), 0.0F, z - from.z());
+  auto const footing =
+      deck ? LedGround::Footing{.height = ground, .grade = WallDeck::k_stair_grade}
+           : LedGround::footing({x, ground, z},
+                                data.jump_active ? QVector3D() : step.normalized(),
+                                feet);
+  FeetTickInput tick{.feet_before = feet,
+                     .ground = ground,
+                     .support = footing.height,
+                     .grade = footing.grade,
+                     .travelled = step.length(),
+                     .dt = dt};
+  body.transform.position.y = ground;
   bool const falling = !deck && data.fpv_controlled && data.jump_active &&
                        data.airborne_velocity <= 0.0F;
   auto const boards =
@@ -548,12 +560,13 @@ void CommanderRuntime::settle_feet(Engine::Core::World& world,
   if (boards) {
     tick.support = ground + boards->elevation;
   }
-  CommanderLocomotion::settle_feet(body, tick);
+  float const impact = CommanderLocomotion::settle_feet(body, tick);
   if (boards && !data.jump_active) {
     WallDeck::board(world, body.entity.get_id(), *boards);
     body.transform.position.y = tick.support;
     data.jump_height_offset = 0.0F;
   }
+  return impact;
 }
 
 void CommanderRuntime::face_body(const CommanderHandles& body,
@@ -561,34 +574,23 @@ void CommanderRuntime::face_body(const CommanderHandles& body,
                                  const MotionOutcome& motion,
                                  float dt) {
   auto const& tick = m_input_port.tick();
-  float action_redirect_authority = 1.0F;
-  if (facts.attack_animation_active) {
-    if (auto const* definition =
-            Game::Systems::CombatActions::find_combat_action_definition(
-                static_cast<Game::Systems::CombatActions::CombatActionId>(
-                    facts.active_action->combat_action_id))) {
-      action_redirect_authority =
-          Game::Systems::CombatActions::melee_interruption_at(
-              *definition, facts.active_action->normalized_action_time)
-              .redirect_authority;
-    }
-  }
-
   // The roll owns the body until the feet land. A follow-up can already
   // start during recovery, so its windup must also be free to turn.
-  bool const rolling = m_locomotion.dodge_state() == DodgeState::Rolling;
-  std::optional<float> travel_yaw;
+  bool const rolling = m_locomotion.rolling();
   bool const climbing = motion.report.source == CommanderDisplacementSource::Climb;
-  if (!rolling && (!motion.jump_active || climbing) &&
-      motion.report.move.lengthSquared() > 1.0e-4F) {
-    travel_yaw = std::atan2(motion.report.move.x(), motion.report.move.z()) *
-                 k_radians_to_degrees;
+  // On the ground and on a wall he turns to where he is going, in the air to
+  // where he is flying.
+  auto const heading = motion.jump_active && !climbing ? m_locomotion.flight_heading()
+                                                       : motion.report.move;
+  std::optional<float> travel_yaw;
+  if (!rolling && heading.lengthSquared() > 1.0e-4F) {
+    travel_yaw = std::atan2(heading.x(), heading.z()) * k_radians_to_degrees;
   }
 
   float const body_yaw = m_body_facing.advance(
       {.view_yaw = m_view_yaw,
        .attack_animation_active = facts.attack_animation_active,
-       .action_redirect_authority = action_redirect_authority,
+       .action_redirect_authority = body_allows_now(body.entity).redirect_authority,
        .strike_aim_offset = m_lunge.aim_offset(),
        .must_face_view = !rolling && !climbing && squared_up(facts),
        .snap_to_view = !rolling && tick.primary_held,
@@ -616,35 +618,38 @@ auto CommanderRuntime::sync_direct_control(
                                                     : QVector3D(0.0F, 0.0F, 1.0F),
        .camera_forward_valid = m_tick_aim_ray.has_value(),
        .camera_fov_degrees = m_camera_fov});
-  m_locomotion.publish_fpv_motion(body, motion.report.requested_speed);
+  m_locomotion.publish_fpv_motion(body, motion.report);
   sync.traced_stamina = m_locomotion.engage_manual_motion(body, m_latency_probe);
   return sync;
 }
 
 void CommanderRuntime::activate_abilities(Engine::Core::World& world,
                                           const CommanderHandles& body,
+                                          const TickFacts& facts,
                                           Engine::Core::EntityID commander_id,
                                           int owner) {
   auto const& tick = m_input_port.tick();
-  CommanderAbilityRequest request;
-  request.shield_bash = tick.shield_bash_pressed;
-  request.vanguard_rush = tick.vanguard_rush_pressed;
-  request.second_wind = tick.second_wind_pressed;
-  m_input_port.clear_ability_edges();
-
-  if (!request.any()) {
+  if (!tick.abilities.any()) {
     return;
   }
-  CommanderAbilityContext context;
-  context.world = &world;
-  context.commander = &body.entity;
-  context.commander_id = commander_id;
-  context.local_owner_id = owner;
-  context.view_yaw = m_view_yaw;
-  context.dodging = m_locomotion.dodge_state() != DodgeState::None;
-  context.airborne = CommanderLocomotion::airborne(body);
-  context.targeting = &m_targeting;
-  m_abilities.activate(request, context);
+  auto const* blow = facts.attack_animation_active ? facts.active_action : nullptr;
+  float const blow_left =
+      blow != nullptr ? (1.0F - blow->normalized_action_time) * blow->action_duration
+                      : 0.0F;
+  auto const outcome = m_abilities.activate(
+      tick.abilities,
+      {.world = world,
+       .body = body,
+       .targeting = m_targeting,
+       .commander_id = commander_id,
+       .owner = owner,
+       .view_yaw = m_view_yaw,
+       .busy_seconds = std::max({blow_left,
+                                 facts.stagger_remaining,
+                                 m_abilities.rush_remaining(),
+                                 m_locomotion.busy_seconds(body)})});
+  m_input_port.carry_abilities(outcome.waiting);
+  m_camera_push += outcome.camera_push;
 }
 
 void CommanderRuntime::queue_pressed_intents(
@@ -683,9 +688,7 @@ auto CommanderRuntime::dispatch_front_intent(
        .view_yaw = m_view_yaw,
        .move_right_axis = m_locomotion.move_right_axis(),
        .move_forward_axis = m_locomotion.move_forward_axis(),
-       .commander_position = QVector3D(body.transform.position.x,
-                                       body.transform.position.y,
-                                       body.transform.position.z)},
+       .commander_position = position_of(body.transform)},
       m_targeting,
       intents,
       {.feedback = m_feedback, .probe = m_latency_probe});
@@ -713,7 +716,7 @@ auto CommanderRuntime::advance_strike(Engine::Core::World& world,
                                       Engine::Core::EntityID commander_id,
                                       int owner,
                                       float dt) -> std::optional<QueueOutcome> {
-  m_impact_kick += CommanderStrike::take_impact(body.entity);
+  m_camera_push += CommanderStrike::take_impact(body.entity);
   m_strike.advance_hold_timers(m_input_port.tick().primary_held, dt);
 
   QueueOutcome queue;
@@ -721,7 +724,7 @@ auto CommanderRuntime::advance_strike(Engine::Core::World& world,
   queue.dodge_grace_remaining = CommanderDefence::advance_dodge_grace(body.entity, dt);
 
   bool const waiting_for_release = aim != nullptr && aim->relaxed_from_overhold;
-  bool const rolling = m_locomotion.dodge_state() == DodgeState::Rolling;
+  bool const rolling = m_locomotion.rolling();
   bool const body_can_take_input =
       !rolling && !m_abilities.rushing() && !waiting_for_release;
   float const time_to_attack =
@@ -751,7 +754,7 @@ void CommanderRuntime::advance_targeting(Engine::Core::World& world,
   auto const aim_candidate_id = m_targeting.resolve_aim_candidate(
       world, body.entity, commander_id, owner, aim, m_view_yaw);
 
-  m_impact_kick +=
+  m_camera_push +=
       m_defence.observe_blow(body.entity, commander_id, body.transform, m_feedback);
   m_targeting.publish_targets(body.entity, aim_candidate_id, dt);
 }
@@ -860,7 +863,7 @@ auto CommanderRuntime::advance_combat(Engine::Core::World& world,
     }
     return true;
   }
-  activate_abilities(world, body, commander_id, owner);
+  activate_abilities(world, body, facts, commander_id, owner);
 
   auto const queue =
       advance_strike(world, body, facts, sync.aim, commander_id, owner, dt);
@@ -904,7 +907,7 @@ auto CommanderRuntime::advance(Engine::Core::World& world,
   if (frame.held(Game::Command::CommanderInputFrame::HasAimRay)) {
     m_tick_aim_ray = std::make_pair(frame.aim_origin, frame.aim_forward);
   }
-  m_impact_kick = 0.0F;
+  m_camera_push = {};
   auto const body = resolve_handles(*commander, *transform, *unit);
   auto facts = read_tick_facts(world, *commander);
 

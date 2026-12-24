@@ -26,6 +26,7 @@
 #include "render/backend/backend.h"
 #include "render/backend/banner_pipeline.h"
 #include "render/backend/combat_dust_pipeline.h"
+#include "render/backend/creature_pipeline.h"
 #include "render/backend/cylinder_pipeline.h"
 #include "render/backend/directional_shadow_block.h"
 #include "render/backend/effects_pipeline.h"
@@ -38,8 +39,6 @@
 #include "render/backend/post_process_pipeline.h"
 #include "render/backend/primitive_batch_pipeline.h"
 #include "render/backend/rain_pipeline.h"
-#include "render/backend/rigged_character_pipeline.h"
-#include "render/backend/rigged_cull_pipeline.h"
 #include "render/backend/shader_uniform_cache.h"
 #include "render/backend/shadow_cascade_fit.h"
 #include "render/backend/sky_box_pipeline.h"
@@ -89,7 +88,17 @@ void Backend::sync_frame_resources(const DrawQueue& queue) {
         (void)textures.resolve(height.corruption_texture);
       };
 
+  for (const CreatureBatch& batch : m_creatures.batches()) {
+    if (batch.baked_poses != nullptr) {
+      (void)instances.resolve_poses(*batch.baked_poses);
+    }
+    (void)m_context.rigged_meshes().ensure(*batch.mesh);
+  }
+
   for (const PreparedBatch& batch : queue.prepared_batches()) {
+    if (batch.type == DrawCmdType::RiggedCreature) {
+      continue;
+    }
     for (std::size_t i = batch.start; i < batch.end(); ++i) {
       const DrawCmd& cmd = queue.get_sorted(i);
       switch (cmd.index()) {
@@ -118,14 +127,6 @@ void Backend::sync_frame_resources(const DrawQueue& queue) {
         const auto& feature = std::get<TerrainFeatureCmdIndex>(cmd);
         (void)textures.resolve(feature.visibility.texture);
         (void)textures.resolve(feature.fog_mask.texture);
-        break;
-      }
-      case RiggedCreatureCmdIndex: {
-        const auto& rigged = std::get<RiggedCreatureCmdIndex>(cmd);
-        (void)instances.resolve(rigged.palette_block);
-        if (rigged.mesh != nullptr) {
-          (void)m_context.rigged_meshes().ensure(*rigged.mesh);
-        }
         break;
       }
       case GroundMarkerCmdIndex:

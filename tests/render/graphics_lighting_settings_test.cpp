@@ -60,6 +60,22 @@ TEST(GraphicsLightingSettingsTest, GenerationTicksOncePerPresetChange) {
   graphics.set_quality(Render::k_default_graphics_quality);
 }
 
+TEST(GraphicsLightingSettingsTest, APresetChangedWhileItIsAppliedIsNotLost) {
+  auto& graphics = Render::GraphicsSettings::instance();
+  const auto before = graphics.quality();
+  for (int round = 0; round < 200; ++round) {
+    graphics.set_quality(Render::GraphicsQuality::Low);
+    std::thread player([&] { graphics.set_quality(Render::GraphicsQuality::Ultra); });
+    auto applied = graphics.snapshot();
+    player.join();
+    if (applied.generation != graphics.generation()) {
+      applied = graphics.snapshot();
+    }
+    ASSERT_EQ(applied.profile->shader_tier, Render::ShaderTier::Ultra);
+  }
+  graphics.set_quality(before);
+}
+
 TEST(GraphicsLightingSettingsTest, GroundingReachesTheFullyZoomedOutCamera) {
   auto& graphics = Render::GraphicsSettings::instance();
 

@@ -13,7 +13,8 @@ layout(location = 8) in vec4 a_instance_state;
 layout(location = 9) in vec4 a_instance_palette2;
 layout(location = 10) in vec4 a_instance_palette3;
 
-layout(location = 11) in vec4 a_part_color_alpha;
+// The root of half the color, which leaves dark colors as exact as light ones.
+layout(location = 11) in vec3 a_part_color;
 layout(location = 12) in vec4 a_part_material;
 
 #include "environment_lighting.glsl"
@@ -72,6 +73,7 @@ void main() {
       slot <= 0 ? a_instance_palette0
                 : (slot == 1 ? a_instance_palette1
                              : (slot == 2 ? a_instance_palette2 : a_instance_palette3));
+  vec3 part_color = 2.0 * a_part_color * a_part_color;
   int base_material = int(a_part_material.w);
   int material;
   if (slot >= 0 && palette.w >= 0.0) {
@@ -81,8 +83,7 @@ void main() {
       material += int(palette.w);
     }
   } else {
-    v_instance_color = unseen ? soi_unseen_surface_color(a_part_color_alpha.rgb)
-                              : a_part_color_alpha.rgb;
+    v_instance_color = unseen ? soi_unseen_surface_color(part_color) : part_color;
     material = int(unseen ? a_part_material.z : a_part_material.y);
   }
   if (base_material < 10) {
@@ -91,8 +92,7 @@ void main() {
   v_material_id = material;
 
   bool ghost = a_instance_state.z > 0.0 && a_instance_state.z < 1.0;
-  v_instance_alpha =
-      ghost ? 1.0 + clamp(a_instance_state.z, 0.05, 0.95) : a_part_color_alpha.a;
+  v_instance_alpha = ghost ? 1.0 + clamp(a_instance_state.z, 0.05, 0.95) : 1.0;
 
   vec4 world_pos4 = model * vec4(a_position, 1.0);
   if (base_material == k_material_plant && a_tex_coord.x == k_flexible_plant_u &&

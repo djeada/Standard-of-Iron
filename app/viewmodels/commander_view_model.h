@@ -181,7 +181,8 @@ public:
   [[nodiscard]] auto follows_replay() const -> bool;
   [[nodiscard]] auto
   presented_pose() const -> std::optional<App::Core::PresentedCommanderPose>;
-  [[nodiscard]] auto time_effect_scale(float scaled_dt, bool paused) -> float;
+  // How fast the field runs in his hands, of its set speed.
+  [[nodiscard]] auto time_effect_scale() const -> float;
 
   enum class HitRouting : std::uint8_t {
     Rts,

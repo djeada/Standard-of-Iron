@@ -1,7 +1,5 @@
-#include <QOffscreenSurface>
-#include <QOpenGLContext>
+#include <QOpenGLFunctions>
 #include <QOpenGLFunctions_3_3_Core>
-#include <QSurfaceFormat>
 
 #include <array>
 #include <gtest/gtest.h>
@@ -21,35 +19,11 @@
 #include "render/gl/shader.h"
 #include "render/gl/texture.h"
 #include "render/gl/texture_table.h"
+#include "tests/render/offscreen_gl.h"
 
 namespace {
 
-struct OffscreenGl {
-  QOffscreenSurface surface;
-  QOpenGLContext context;
-  bool ready = false;
-
-  OffscreenGl() {
-    QSurfaceFormat format;
-    format.setVersion(3, 3);
-    format.setProfile(QSurfaceFormat::CoreProfile);
-    surface.setFormat(format);
-    surface.create();
-    if (!surface.isValid()) {
-      return;
-    }
-    context.setFormat(format);
-    if (!context.create() || !context.makeCurrent(&surface)) {
-      return;
-    }
-    ready = true;
-  }
-  ~OffscreenGl() {
-    if (ready) {
-      context.doneCurrent();
-    }
-  }
-};
+using TestGl::OffscreenGl;
 
 const char* k_vertex = R"(#version 330 core
 layout(location = 0) in vec3 a_position;
@@ -60,6 +34,12 @@ const char* k_fragment = R"(#version 330 core
 out vec4 frag_color;
 void main() { frag_color = vec4(1.0); }
 )";
+
+auto bound_vertex_array(OffscreenGl& gl) -> GLint {
+  GLint name = 0;
+  gl.context.functions()->glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &name);
+  return name;
+}
 
 } // namespace
 
@@ -231,10 +211,12 @@ TEST(GlContextLifetime, ARiggedMeshTableUploadsOnceAndDropsTheCopyWithTheMesh) {
     }
     const Render::GL::RiggedMesh mesh(std::move(vertices), {0U, 1U, 2U});
     ASSERT_TRUE(table.ensure(mesh));
-    Render::GL::Buffer* vertex_buffer = table.vertex_buffer(mesh);
-    ASSERT_NE(vertex_buffer, nullptr);
+    ASSERT_TRUE(table.bind(mesh));
+    const GLint uploaded = bound_vertex_array(gl);
+    EXPECT_NE(uploaded, 0);
     ASSERT_TRUE(table.ensure(mesh));
-    EXPECT_EQ(table.vertex_buffer(mesh), vertex_buffer)
+    ASSERT_TRUE(table.bind(mesh));
+    EXPECT_EQ(bound_vertex_array(gl), uploaded)
         << "a second ensure must reuse the uploaded copy";
     EXPECT_EQ(table.size(), 1U);
   }

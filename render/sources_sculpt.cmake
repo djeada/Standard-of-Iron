@@ -1,0 +1,29 @@
+# render/geom/sculpt: props carved from distance fields. Built as a library of its
+# own, because only the baker and the tests ever carve anything.
+set(RENDER_SCULPT_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/anatomy.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/creepers.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/fallen_tree.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/figure_baal.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/figure_beasts.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/figure_colossus.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/figure_guardian.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/figure_minerva.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/figure_orator.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/figure_priest.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/figure_stela.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/figure_tanit.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/figure_victory.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/figure_wolf.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/fittings.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/graves.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/hair.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/homestead.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/masonry.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/mausoleum.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/plinth.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/ruins.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/statue.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/sculpt/workshop.cpp
+)

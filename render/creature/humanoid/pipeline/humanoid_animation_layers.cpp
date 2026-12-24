@@ -81,7 +81,7 @@ auto apply_hold_step_crossfade(HumanoidAnimationSelection& selection,
   auto const& in = anim.inputs;
   if (!in.is_in_hold_mode || in.is_exiting_hold || in.is_mounted || in.is_attacking ||
       in.is_casting || in.is_hit_reacting || in.is_healing || in.is_constructing ||
-      in.is_dying || in.is_dead || in.has_showcase_clip ||
+      in.is_dying || in.is_dead || in.has_body_clip() ||
       Render::GL::in_defensive_shell(in) ||
       Render::GL::hold_transition_amount(in) < 0.999F) {
     return false;
@@ -131,11 +131,10 @@ auto apply_locomotion_crossfade(HumanoidAnimationSelection& selection,
       (anim.inputs.is_guarding || anim.inputs.is_exiting_guard) &&
       !steps_over_ground(anim);
   if (!is_locomotion_state(selection.state) || anim.inputs.is_attacking ||
-      anim.inputs.is_casting || anim.inputs.is_mounted ||
-      anim.inputs.has_showcase_clip || anim.inputs.is_in_hold_mode ||
-      anim.inputs.is_exiting_hold || guard_stance_held || anim.inputs.is_hit_reacting ||
-      anim.inputs.is_healing || anim.inputs.is_constructing || anim.inputs.is_dying ||
-      anim.inputs.is_dead) {
+      anim.inputs.is_casting || anim.inputs.is_mounted || anim.inputs.has_body_clip() ||
+      anim.inputs.is_in_hold_mode || anim.inputs.is_exiting_hold || guard_stance_held ||
+      anim.inputs.is_hit_reacting || anim.inputs.is_healing ||
+      anim.inputs.is_constructing || anim.inputs.is_dying || anim.inputs.is_dead) {
     return false;
   }
 
@@ -294,9 +293,8 @@ auto resolve_selection_layers(const UnitVisualSpec& spec,
 
 auto gesture_rides_locomotion(const Render::GL::HumanoidAnimationContext& anim) noexcept
     -> bool {
-  auto const clip = anim.inputs.showcase_clip;
-  return anim.inputs.has_showcase_clip &&
-         clip >= Animation::k_humanoid_gesture_first_clip &&
+  auto const clip = anim.inputs.body_clip;
+  return clip >= Animation::k_humanoid_gesture_first_clip &&
          clip < Animation::k_humanoid_gesture_first_clip +
                     Animation::k_humanoid_gesture_clip_count &&
          Render::Creature::is_moving_animation(anim.inputs.movement_state) &&
@@ -315,14 +313,13 @@ auto resolve_humanoid_animation_selection(
     return resolve_selection_layers(spec, anim, seed, variant);
   }
   Render::GL::HumanoidAnimationContext walking = anim;
-  walking.inputs.has_showcase_clip = false;
-  walking.inputs.showcase_clip = Animation::k_unmapped_clip;
+  walking.inputs.body_clip = Animation::k_unmapped_clip;
   HumanoidAnimationSelection selection =
       resolve_selection_layers(spec, walking, seed, variant);
   HumanoidAnimationSelection gesture = selection;
-  gesture.clip_id = anim.inputs.showcase_clip;
+  gesture.clip_id = anim.inputs.body_clip;
   gesture.clip_variant = 0U;
-  gesture.phase = std::clamp(anim.inputs.showcase_phase, 0.0F, 1.0F);
+  gesture.phase = std::clamp(anim.inputs.body_clip_phase, 0.0F, 1.0F);
   selection.upper_body_overlay = playback_layer_from_selection(
       gesture, 1.0F, Render::Creature::PlaybackLayerMode::UpperBodyOverlay);
   return selection;
@@ -337,12 +334,9 @@ void keep_weapon_ready_while_stepping(HumanoidAnimationSelection& selection,
                        selection.state == Render::Creature::AnimationStateId::Run;
   bool const guarding = (anim.inputs.is_guarding || anim.inputs.is_exiting_guard) &&
                         !anim.inputs.is_attacking;
-  if (!steps_over_ground(anim) || (!anim.inputs.is_in_melee_lock && !guarding) ||
+  if (!steps_over_ground(anim) || (!anim.inputs.keeps_weapon_ready() && !guarding) ||
       !strides || selection.upper_body_overlay.active() ||
-      anim.inputs.is_hit_reacting || anim.inputs.is_dying || anim.inputs.is_dead ||
-      anim.inputs.is_constructing || anim.inputs.is_healing || anim.inputs.is_casting ||
-      anim.inputs.has_showcase_clip || anim.inputs.is_in_hold_mode ||
-      anim.inputs.is_exiting_hold || Render::GL::in_defensive_shell(anim.inputs)) {
+      anim.inputs.is_hit_reacting || !body_is_free(anim.inputs)) {
     return;
   }
   HumanoidAnimationSelection ready = selection;
@@ -372,9 +366,7 @@ auto combat_stride(const HumanoidAnimationSelection& action,
   auto const& in = anim.inputs;
   if (action.clip_id == Animation::k_humanoid_rpg_sword_spin_clip || in.is_mounted ||
       in.visual_movement.forced_displacement || in.is_in_hold_mode ||
-      anim.gait.is_airborne ||
-      !Render::Creature::is_moving_animation(in.movement_state) ||
-      anim.gait.locomotion_presence <= 0.0F) {
+      anim.gait.is_airborne || anim.gait.locomotion_presence <= 0.0F) {
     return {};
   }
   bool const run = Render::Creature::is_running_animation(in.movement_state) ||
@@ -422,7 +414,7 @@ void apply_hit_reaction_while_moving_or_mounted(
   if (!anim.inputs.is_hit_reacting || anim.inputs.is_attacking ||
       anim.inputs.is_dying || anim.inputs.is_dead || anim.inputs.is_in_hold_mode ||
       anim.inputs.is_exiting_hold || Render::GL::in_defensive_shell(anim.inputs) ||
-      anim.inputs.has_showcase_clip) {
+      anim.inputs.has_body_clip()) {
     return;
   }
   if (!anim.inputs.is_mounted && !steps_over_ground(anim)) {
@@ -456,11 +448,39 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
                            const Render::GL::HumanoidVariant* variant) noexcept
     -> HumanoidAnimationSelection;
 
+// A player moves his man's feet whatever the arms are about: a blow he takes, his
+// guard, his weapon at the ready.
+auto arms_and_feet_apart(const Render::GL::HumanoidAnimationContext& anim) noexcept
+    -> bool {
+  auto const& in = anim.inputs;
+  if (!in.visual_movement.facing_independent_of_travel || in.is_mounted ||
+      in.is_attacking || !body_is_free(in) || anim.gait.is_airborne ||
+      anim.gait.locomotion_presence <= 0.0F) {
+    return false;
+  }
+  if (in.is_hit_reacting) {
+    // A dodge takes the legs along.
+    return in.hit_reaction_kind != Engine::Core::HitReactionKind::Evade;
+  }
+  bool const ready_at_a_walk =
+      in.in_direct_fight && !Render::Creature::is_running_animation(in.movement_state);
+  return in.is_guarding || in.is_exiting_guard || ready_at_a_walk;
+}
+
 auto resolve_selection_layers(const UnitVisualSpec& spec,
                               const Render::GL::HumanoidAnimationContext& anim,
                               std::uint32_t seed,
                               const Render::GL::HumanoidVariant* variant) noexcept
     -> HumanoidAnimationSelection {
+  if (arms_and_feet_apart(anim)) {
+    // His arms do what they would if he stood, and the stride goes on under them.
+    auto standing = anim;
+    standing.inputs.movement_state = Render::Creature::MovementAnimationState::Idle;
+    standing.gait.locomotion_presence = 0.0F;
+    auto selection = resolve_action_layers(spec, standing, seed, variant);
+    selection.upper_body_overlay = combat_stride(selection, anim);
+    return selection;
+  }
   HumanoidAnimationSelection selection =
       resolve_action_layers(spec, anim, seed, variant);
   apply_hit_reaction_while_moving_or_mounted(selection, anim);
@@ -498,7 +518,7 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
   auto const apply_resource_carry_overlay = [&](HumanoidAnimationSelection& target) {
     if (!anim.inputs.is_carrying_load || anim.inputs.is_attacking ||
         anim.inputs.is_casting || anim.inputs.is_mounted ||
-        anim.inputs.has_showcase_clip || anim.inputs.has_authored_action_clip ||
+        anim.inputs.has_body_clip() || anim.inputs.has_authored_action_clip ||
         anim.inputs.is_in_hold_mode || anim.inputs.is_exiting_hold ||
         anim.inputs.is_guarding || anim.inputs.is_exiting_guard ||
         anim.inputs.is_hit_reacting || anim.inputs.is_healing ||
@@ -518,7 +538,7 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
   auto const apply_wade_overlay = [&](HumanoidAnimationSelection& target) {
     if (!anim.inputs.is_wading || anim.inputs.wade_amount <= 0.0F ||
         anim.inputs.is_attacking || anim.inputs.is_casting || anim.inputs.is_mounted ||
-        anim.inputs.has_showcase_clip || anim.inputs.has_authored_action_clip ||
+        anim.inputs.has_body_clip() || anim.inputs.has_authored_action_clip ||
         anim.inputs.is_guarding || anim.inputs.is_exiting_guard ||
         anim.inputs.is_in_hold_mode || anim.inputs.is_exiting_hold ||
         Render::GL::in_defensive_shell(anim.inputs) ||

@@ -95,7 +95,7 @@ TEST(InstanceBlock, ReservationOnlyGrows) {
 TEST(InstanceBlock, AGeneratedBlockWritesItsBytesOnlyWhenAsked) {
   InstanceBlock block;
   int writes = 0;
-  block.set_target(InstanceBlock::Target::Uniform);
+  block.set_target(InstanceBlock::Target::Poses);
   block.assign_generated(8, [&writes](std::span<std::byte> out) {
     ++writes;
     for (std::size_t i = 0; i < out.size(); ++i) {
@@ -110,7 +110,7 @@ TEST(InstanceBlock, AGeneratedBlockWritesItsBytesOnlyWhenAsked) {
   block.write_to(out);
   EXPECT_EQ(writes, 1);
   EXPECT_EQ(out[7], std::byte{8});
-  EXPECT_EQ(block.target(), InstanceBlock::Target::Uniform);
+  EXPECT_EQ(block.target(), InstanceBlock::Target::Poses);
 
   const std::vector<float> plain{1.0F};
   block.assign(plain);

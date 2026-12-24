@@ -189,63 +189,120 @@ TEST(MotionPresentationTest, CommanderGaitUsesItsOwnMotorInsteadOfRequestedInput
   EXPECT_FLOAT_EQ(motion->velocity_x, commander->fpv_motion_vx);
 }
 
-TEST(MotionPresentationTest, ClimbingHandsFollowTheActualRiseAndReleaseIntoFlight) {
+TEST(MotionPresentationTest, AClimbIsSeenInTheMoveItIsInAndNeverWalking) {
+  using namespace Engine::Core;
+  using Animation::TraversalMove;
+  World world;
+  auto* walker = add_walker(world);
+  walker->get_component<TransformComponent>()->scale = {0.62F, 0.62F, 0.62F};
+  auto* commander = walker->add_component<CommanderComponent>();
+  commander->fpv_controlled = true;
+  commander->jump_active = true;
+  // Whatever his legs were doing before he took hold of it.
+  commander->fpv_motion_vz = 3.6F;
+  auto* climb = walker->add_component<CommanderClimbComponent>();
+  climb->from = {0.0F, 0.0F, 0.0F};
+  climb->arrival = {0.0F, 0.0F, 3.6F};
+  climb->lip = {0.0F, 4.0F, 0.6F};
+  climb->to = {0.0F, 4.0F, 0.9F};
+
+  std::vector<TraversalMove> moves;
+  for (; climb_moment(*climb, 0.62F).seconds_left > 0.0F; climb->elapsed += k_step) {
+    auto const now = climb_moment(*climb, 0.62F);
+    world.update(k_step);
+    auto const* pose = walker->get_component<CreaturePresentationComponent>();
+    ASSERT_NE(pose, nullptr);
+    EXPECT_EQ(pose->traversal, now.move);
+    EXPECT_FLOAT_EQ(pose->traversal_phase, now.phase);
+    EXPECT_FALSE(pose->is_constructing);
+    EXPECT_TRUE(pose->weapons_slung);
+    if (moves.empty() || moves.back() != now.move) {
+      moves.push_back(now.move);
+    }
+  }
+  EXPECT_EQ(moves,
+            (std::vector{
+                TraversalMove::WallRun, TraversalMove::Climb, TraversalMove::Mantle}));
+}
+
+TEST(MotionPresentationTest, AVaultKeepsHisWeaponsInHand) {
+  using namespace Engine::Core;
+  World world;
+  auto* walker = add_walker(world);
+  walker->get_component<TransformComponent>()->scale = {0.62F, 0.62F, 0.62F};
+  auto* commander = walker->add_component<CommanderComponent>();
+  commander->fpv_controlled = true;
+  commander->jump_active = true;
+  auto* climb = walker->add_component<CommanderClimbComponent>();
+  climb->lip = {0.0F, 0.6F, 0.6F};
+  climb->to = {0.0F, 0.0F, 1.5F};
+  ASSERT_TRUE(climb->is_vault());
+  climb->elapsed = 0.2F;
+  world.update(k_step);
+  auto const* pose = walker->get_component<CreaturePresentationComponent>();
+  ASSERT_NE(pose, nullptr);
+  EXPECT_EQ(pose->traversal, Animation::TraversalMove::Vault);
+  EXPECT_FALSE(pose->weapons_slung);
+}
+
+TEST(MotionPresentationTest, HisWeaponsStayOnHisBackUntilHeNeedsThem) {
   using namespace Engine::Core;
   World world;
   auto* walker = add_walker(world);
   auto* commander = walker->add_component<CommanderComponent>();
-  auto* climb = walker->add_component<CommanderClimbComponent>();
-  climb->from.setY(3.0F);
-  climb->to = QVector3D(1.0F, 4.5F, 0.0F);
+  commander->fpv_controlled = true;
+  auto* breath = walker->add_component<StaminaComponent>();
+  auto const slung = [&] {
+    world.update(k_step);
+    return walker->get_component<CreaturePresentationComponent>()->weapons_slung;
+  };
+  auto const climbs = [&] {
+    auto* climb = walker->add_component<CommanderClimbComponent>();
+    climb->lip = {0.0F, 4.0F, 0.6F};
+    climb->to = {0.0F, 4.0F, 0.9F};
+    EXPECT_TRUE(slung());
+    world.remove<CommanderClimbComponent>(walker->get_id());
+  };
+  EXPECT_FALSE(slung());
+  climbs();
+  breath->is_running = true;
+  EXPECT_TRUE(slung()) << "he would draw for a step between two walls";
+  walker->add_component<CommanderGuardComponent>()->active = true;
+  EXPECT_FALSE(slung()) << "a shield on his back stops nothing";
+  walker->get_component<CommanderGuardComponent>()->active = false;
+  EXPECT_FALSE(slung()) << "it is in his hand now";
+  climbs();
+  breath->is_running = false;
+  EXPECT_FALSE(slung()) << "he has slowed down";
+}
+
+TEST(MotionPresentationTest, AFlightReadsAsHopLeapFallAndLanding) {
+  using namespace Engine::Core;
+  using Animation::TraversalMove;
+  World world;
+  auto* walker = add_walker(world);
+  auto* commander = walker->add_component<CommanderComponent>();
   commander->fpv_controlled = true;
   commander->jump_active = true;
-  // Half a pull past the reach of his jump: one arm at full stretch.
-  commander->jump_height_offset = 2.275F;
-  walker->get_component<TransformComponent>()->position.y = 2.0F;
-
-  world.update(k_step);
-  auto const* pose = walker->get_component<CreaturePresentationComponent>();
-  ASSERT_NE(pose, nullptr);
-  ASSERT_TRUE(pose->is_constructing);
-  auto const role = Animation::humanoid_construction_role_for_job(
-      static_cast<Animation::HumanoidWorkJob>(pose->construction_job));
-  EXPECT_EQ(Animation::humanoid_construction_clip_for_role(role),
-            Animation::k_humanoid_scale_clip);
-  EXPECT_FALSE(pose->jump_active);
-  EXPECT_FLOAT_EQ(pose->jump_height_offset, 2.275F);
-  EXPECT_NEAR(pose->construction_progress, 0.25F, 1.0e-5F);
-
-  // The hillside rises under the commander without moving his hands.
-  walker->get_component<TransformComponent>()->position.y += 0.5F;
-  commander->jump_height_offset -= 0.5F;
-  world.update(k_step);
-  EXPECT_NEAR(pose->construction_progress, 0.25F, 1.0e-5F);
-  // One pull higher the other arm is the one at full stretch.
-  commander->jump_height_offset += CommanderClimbComponent::k_pull_rise;
-  world.update(k_step);
-  EXPECT_NEAR(pose->construction_progress, 0.75F, 1.0e-5F);
-
-  commander->jump_phase = 0.5F;
-  world.update(k_step);
-  EXPECT_FALSE(pose->is_constructing);
-  EXPECT_TRUE(pose->jump_active);
-  EXPECT_NEAR(pose->jump_phase, 0.73F, 1.0e-5F);
-
-  // A low vault tucks the legs all the way through without a ladder pose.
-  climb->crest = 3.8F;
-  climb->to.setY(3.0F);
-  climb->progress = 0.27F;
-  commander->jump_phase = 0.0F;
-  world.update(k_step);
-  EXPECT_FALSE(pose->is_constructing);
-  EXPECT_TRUE(pose->jump_active);
-  EXPECT_FLOAT_EQ(pose->jump_phase, climb->progress);
-
-  commander->jump_phase = 0.0F;
-  commander->fpv_controlled = false;
-  world.update(k_step);
-  EXPECT_FALSE(pose->is_constructing);
-  EXPECT_TRUE(pose->jump_active);
+  commander->airborne_velocity = 2.0F;
+  auto const shown = [&] {
+    world.update(k_step);
+    return walker->get_component<CreaturePresentationComponent>()->traversal;
+  };
+  EXPECT_EQ(shown(), TraversalMove::Hop);
+  commander->fpv_motion_vz = 3.4F;
+  EXPECT_EQ(shown(), TraversalMove::Leap);
+  commander->airborne_velocity = -6.0F;
+  commander->air_clearance = 1.0F;
+  EXPECT_EQ(shown(), TraversalMove::Fall);
+  commander->jump_active = false;
+  commander->landing_left = 0.2F;
+  EXPECT_EQ(shown(), TraversalMove::Land);
+  commander->tumbling = true;
+  EXPECT_EQ(shown(), TraversalMove::Tumble);
+  commander->tumbling = false;
+  commander->landing_left = 0.0F;
+  EXPECT_EQ(shown(), TraversalMove::None);
 }
 
 TEST(MotionPresentationTest, NonTranslatingOrderStatesRemainDistinct) {

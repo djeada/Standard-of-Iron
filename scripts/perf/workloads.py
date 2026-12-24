@@ -8,7 +8,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BATTLE = ROOT / "tools/arena/promos/film/steam"
 CITY = ROOT / "assets/missions/siege_of_aurelia_magna.json"
-SCENARIOS = ("control", "army", "city", "players", "observer", "rpg_army", "rpg_city")
+# The commander's walk through a shipped city: its mission, and a spot in the thick of
+# the crowd on its main square.
+STREETS = {
+    "rpg_carthage": ("hannibal_comes_home", 90.0, 104.0),
+    "rpg_rome": ("hannibal_ad_portas", -34.0, 12.0),
+}
+SCENARIOS = (
+    "control",
+    "clash",
+    "army",
+    "city",
+    "players",
+    "observer",
+    "rpg_army",
+    "rpg_city",
+    *STREETS,
+)
 
 
 def save(path: Path, obj: dict) -> Path:
@@ -95,6 +111,64 @@ def battle(directory: Path) -> Path:
     return save(directory / "battle.mission.json", mission)
 
 
+def clash(directory: Path) -> Path:
+    """A thousand men a side, close enough to be fighting within seconds."""
+    level = json.loads((BATTLE / "battle.map.json").read_text())
+    ranks = (
+        ("spearman", 16, 5.0),
+        ("swordsman", 22, 11.0),
+        ("archer", 10, 18.0),
+        ("horse_swordsman", 9, 25.0),
+    )
+    spawns = [
+        s for s in level["spawns"] if "consul" in s["type"] or "commander" in s["type"]
+    ]
+    for commander in spawns:
+        commander["z"] = 127.5 + (32 if commander["player_id"] == 1 else -32)
+    for owner, sign in ((1, 1), (2, -1)):
+        for kind, companies, depth in ranks:
+            for index in range(companies):
+                spawns.append(
+                    dict(
+                        id=f"clash_{owner}_{kind}_{index}",
+                        type=kind,
+                        x=127.5 + (index - (companies - 1) / 2) * 5.0,
+                        z=127.5 + sign * depth,
+                        player_id=owner,
+                        team_id=owner,
+                    )
+                )
+    level.update(name="A thousand a side", spawns=spawns)
+    path = save(directory / "clash.map.json", level)
+    mission = json.loads((BATTLE / "battle.mission.json").read_text())
+    mission.update(id="profile_clash", map_path=path.name)
+    return save(directory / "clash.mission.json", mission)
+
+
+def streets(name: str, directory: Path) -> Path:
+    source, x, z = STREETS[name]
+    mission = json.loads((ROOT / f"assets/missions/{source}.json").read_text())
+    level = json.loads((ROOT / mission["map_path"].removeprefix(":/")).read_text())
+    commander = next(s for s in level["spawns"] if s.get("id") == "p1_commander")
+    commander.update(x=x, z=z)
+    path = save(directory / f"{name}.map.json", level)
+    mission.update(id=f"profile_{name}", map_path=path.name)
+    return save(directory / f"{name}.mission.json", mission)
+
+
+def street_walk(step) -> None:
+    """Walk, look about and jump on a busy square, in commander view throughout."""
+    step(0.1, "select_all")
+    step(0.5, "commander_enter")
+    for base in range(2, 30, 6):
+        step(base, "commander_key_down", "W")
+        step(base + 1.0, "commander_look", "160,0")
+        step(base + 2.0, "commander_look", "160,0")
+        step(base + 3.0, "commander_key_up", "W")
+        step(base + 3.4, "commander_jump")
+        step(base + 4.4, "commander_look", "420,0")
+
+
 def fixture(name: str, directory: Path) -> list[str]:
     directory.mkdir(exist_ok=True, parents=True)
     if name == "control":
@@ -135,10 +209,17 @@ def fixture(name: str, directory: Path) -> list[str]:
             str(path),
         ]
 
-    army = name.endswith("army")
-    mission = battle(directory) if army else CITY
+    army = name.endswith("army") or name == "clash"
+    if name in STREETS:
+        mission = streets(name, directory)
+    elif name == "clash":
+        mission = clash(directory)
+    else:
+        mission = battle(directory) if army else CITY
     required = ["selection_change"]
-    if army:
+    if name in STREETS:
+        street_walk(step)
+    elif army:
         step(0.1, "camera_look_at", "0,0")
         step(0.3, "select_all")
         step(0.7, "attack_at_world", "0,-15")
@@ -146,7 +227,9 @@ def fixture(name: str, directory: Path) -> list[str]:
     else:
         step(0.25, "select_owned_type", "spearman")
         step(0.6, "camera_look_at", "0,-46")
-    if name.startswith("rpg_"):
+    if name in STREETS:
+        pass
+    elif name.startswith("rpg_"):
         step(4, "commander_enter")
         if army:
             step(5, "commander_aim_enemy")

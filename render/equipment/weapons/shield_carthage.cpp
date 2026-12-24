@@ -270,7 +270,6 @@ CarthageShieldRenderer::CarthageShieldRenderer(float scale_multiplier)
       config.metal_color = Nation::k_carthage_materials.metal;
       config.shield_radius = k_base_shield_diameter * 0.5F;
       config.shield_aspect = 1.0F;
-      config.has_cross_decal = false;
       return config;
     }())
     , m_scale_multiplier(scale_multiplier) {

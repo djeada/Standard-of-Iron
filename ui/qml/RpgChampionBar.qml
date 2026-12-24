@@ -2,8 +2,7 @@ import QtQuick 2.15
 import StandardOfIron.Design 1.0 as Design
 
 // The champion in front of the commander: his name cut large over a long
-// gauge of his life, with his balance on a narrow one beneath. What a blow took
-// hangs behind the fill for a moment before it drains, and a fallen champion
+// gauge of his life, with his balance on a narrow one beneath. A fallen champion
 // keeps the bar until his name has been read.
 Item {
     id: bar
@@ -34,7 +33,6 @@ Item {
     property string _epithet: ""
     property real _health: 0
     property real _poise: -1
-    property real _trail: 0
 
     implicitHeight: column.implicitHeight
     opacity: shown ? 1 : 0
@@ -45,32 +43,16 @@ Item {
             farewell.stop();
             _slain = false;
             _stood = true;
-            if (_shownId !== championId) {
-                _shownId = championId;
-                trail.stop();
-                _trail = healthRatio;
-            }
+            _shownId = championId;
             _name = championName;
             _epithet = championEpithet;
             _poise = poise;
-            sink(healthRatio);
+            _health = healthRatio;
         } else if (present && _stood && _shownId === championId) {
             _stood = false;
             _slain = true;
-            sink(0);
+            _health = 0;
             farewell.restart();
-        }
-    }
-
-    function sink(health) {
-        if (health === _health)
-            return;
-        _health = health;
-        if (health > _trail) {
-            trail.stop();
-            _trail = health;
-        } else {
-            trail.restart();
         }
     }
 
@@ -89,32 +71,11 @@ Item {
         }
     }
 
-    SequentialAnimation {
-        id: trail
-
-        PauseAnimation {
-            duration: 420
-        }
-
-        NumberAnimation {
-            target: bar
-            property: "_trail"
-            to: bar._health
-            duration: Design.Motion.reducedMotion ? 0 : 480
-            easing.type: Design.Motion.exitEasing
-        }
-    }
-
-    SequentialAnimation {
+    Timer {
         id: farewell
 
-        PauseAnimation {
-            duration: 2600
-        }
-
-        ScriptAction {
-            script: bar._slain = false
-        }
+        interval: 2600
+        onTriggered: bar._slain = false
     }
 
     TextMetrics {
@@ -213,8 +174,8 @@ Item {
             width: parent.width
             height: Math.round(17 * bar.unit)
             value: bar._health
-            ghostValue: bar._trail
-            ghostDuration: 0
+            subject: bar._shownId
+            trails: true
             fillColor: Design.Theme.danger
             alarm: bar.open ? 1 : 0
             crest: false
@@ -228,6 +189,7 @@ Item {
             height: Math.round(7 * bar.unit)
             visible: bar._poise >= 0 && !bar.slain
             value: bar._poise
+            subject: bar._shownId
             fillColor: bar.open ? Design.Theme.warning : Design.Theme.accent
             crest: false
         }

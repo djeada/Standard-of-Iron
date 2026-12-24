@@ -138,20 +138,28 @@ void Renderer::metal_spark(const QVector3D& position,
       m_active_queue, position, color, radius, intensity, time, direction);
 }
 
-void Renderer::weapon_arc(const QVector3D& position,
+void Renderer::shock_ring(const QVector3D& position,
                           const QVector3D& color,
                           float radius,
                           float intensity,
-                          float time,
-                          const QVector3D& direction,
-                          float span,
-                          float tilt) {
+                          float time) {
   if (!m_submission_visibility.accepts_sphere(
           position, radius, SubmissionFogMode::VisibleOnly, FogExtent::Anchor)) {
     return;
   }
-  m_effects_submitter->weapon_arc(
-      m_active_queue, position, color, radius, intensity, time, direction, span, tilt);
+  m_effects_submitter->shock_ring(
+      m_active_queue, position, color, radius, intensity, time);
+}
+
+void Renderer::blade_trail(const Render::BladeSlice& slice, const QVector3D& color) {
+  if (!m_submission_visibility.accepts_sphere(
+          slice.to_tip,
+          slice.to_tip.distanceToPoint(slice.to_base),
+          SubmissionFogMode::VisibleOnly,
+          FogExtent::Anchor)) {
+    return;
+  }
+  m_effects_submitter->blade_trail(m_active_queue, slice, color);
 }
 
 void Renderer::lightning(const QVector3D& from,

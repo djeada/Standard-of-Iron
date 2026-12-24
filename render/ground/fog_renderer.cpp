@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 #include "game/map/visibility_service.h"
@@ -37,6 +38,7 @@ void FogRenderer::set_soft_reveal_enabled(bool enabled) {
 }
 
 void FogRenderer::clear_state() {
+  m_cells.clear();
   m_fog_amount.clear();
   m_target_fog.clear();
   m_seen_amount.clear();
@@ -64,6 +66,23 @@ void FogRenderer::mark_mask_dirty(int x, int z) {
   m_dirty_regions[row * k_regions_per_axis + column].include(x, z, m_width, m_height);
 }
 
+void FogRenderer::present(const Game::Map::VisibilityService::SnapshotPtr& visibility) {
+  const bool hides_something = visibility != nullptr && visibility->initialized;
+  set_enabled(hides_something);
+  if (visibility == m_presented) {
+    return;
+  }
+  m_presented = visibility;
+  if (hides_something) {
+    update_mask(visibility->width,
+                visibility->height,
+                visibility->tile_size,
+                visibility->cells);
+  } else {
+    update_mask(0, 0, 1.0F, {});
+  }
+}
+
 void FogRenderer::update_mask(int width,
                               int height,
                               float tile_size,
@@ -87,6 +106,7 @@ void FogRenderer::update_mask(int width,
   }
 
   if (geometry_changed || m_target_fog.size() != cell_count) {
+    m_cells.clear();
     m_dirty_regions = {};
     m_mask_dirty = {};
     m_fading_cells.clear();
@@ -102,32 +122,42 @@ void FogRenderer::update_mask(int width,
   }
 
   bool targets_changed = false;
-  for (std::size_t idx = 0; idx < cell_count; ++idx) {
-    const auto state = static_cast<Game::Map::VisibilityState>(cells[idx]);
-    const float target = state == Game::Map::VisibilityState::Unseen ? 1.0F : 0.0F;
-    const float seen = state == Game::Map::VisibilityState::Visible ? 1.0F : 0.0F;
-    const bool target_moved = m_target_fog[idx] != target;
-    const bool seen_moved = m_seen_amount[idx] != seen;
-    if (!target_moved && !seen_moved) {
+  const auto row_bytes = static_cast<std::size_t>(m_width);
+  const bool comparable = m_cells.size() == cell_count;
+  for (int z = 0; z < m_height; ++z) {
+    const std::size_t row = static_cast<std::size_t>(z) * row_bytes;
+    // Scouts move the edge of what is seen; most rows of a map stay as they were.
+    if (comparable &&
+        std::memcmp(m_cells.data() + row, cells.data() + row, row_bytes) == 0) {
       continue;
     }
-    const int x = static_cast<int>(idx % static_cast<std::size_t>(m_width));
-    const int z = static_cast<int>(idx / static_cast<std::size_t>(m_width));
-    if (target_moved) {
-      m_target_fog[idx] = target;
-      targets_changed = true;
-      if (!geometry_changed && m_fade_queued[idx] == 0) {
-        m_fading_cells.push_back(idx);
-        m_fade_queued[idx] = 1;
+    for (int x = 0; x < m_width; ++x) {
+      const std::size_t idx = row + static_cast<std::size_t>(x);
+      const auto state = static_cast<Game::Map::VisibilityState>(cells[idx]);
+      const float target = state == Game::Map::VisibilityState::Unseen ? 1.0F : 0.0F;
+      const float seen = state == Game::Map::VisibilityState::Visible ? 1.0F : 0.0F;
+      const bool target_moved = m_target_fog[idx] != target;
+      const bool seen_moved = m_seen_amount[idx] != seen;
+      if (!target_moved && !seen_moved) {
+        continue;
+      }
+      if (target_moved) {
+        m_target_fog[idx] = target;
+        targets_changed = true;
+        if (!geometry_changed && m_fade_queued[idx] == 0) {
+          m_fading_cells.push_back(idx);
+          m_fade_queued[idx] = 1;
+        }
+      }
+      if (seen_moved) {
+        m_seen_amount[idx] = seen;
+      }
+      if (!geometry_changed) {
+        mark_mask_dirty(x, z);
       }
     }
-    if (seen_moved) {
-      m_seen_amount[idx] = seen;
-    }
-    if (!geometry_changed) {
-      mark_mask_dirty(x, z);
-    }
   }
+  m_cells = cells;
 
   if (geometry_changed) {
 

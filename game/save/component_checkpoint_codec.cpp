@@ -39,7 +39,7 @@ auto fields(Component& component) {
                     component.vanguard_rush_cooldown_remaining,
                     component.second_wind_cooldown_remaining,
                     component.jump_active,
-                    component.jump_phase,
+                    component.air_clearance,
                     component.jump_height_offset,
                     component.airborne_velocity,
                     component.dodge_active,
@@ -55,7 +55,9 @@ auto fields(Component& component) {
                     component.punish_window_remaining,
                     component.riposte_window_remaining,
                     component.riposte_target_id,
-                    component.close_camera_mode);
+                    component.close_camera_mode,
+                    component.landing_left,
+                    component.tumbling);
   } else if constexpr (std::is_same_v<Type, CommanderBodyControlComponent>) {
     return std::tie(component.steered_intent.windup_dir_x,
                     component.steered_intent.windup_dir_y,
@@ -198,8 +200,6 @@ auto fields(Component& component) {
                     component.intent.blade_dir_x,
                     component.intent.blade_dir_y,
                     component.intent.blade_dir_z,
-                    component.damage_dealt_this_swing,
-                    component.tired_swing,
                     component.input_buffered,
                     component.telegraph_intensity,
                     component.telegraph_cue);
@@ -408,18 +408,15 @@ auto fields(Component& component) {
   } else if constexpr (std::is_same_v<Type, SquadReformSoldier>) {
     return std::tie(component.slot_index, component.world_x, component.world_z);
   } else if constexpr (std::is_same_v<Type, RpgEngagementComponent>) {
-    return std::tie(component.ring_radius,
-                    component.pressure_clock,
-                    component.fight_context,
-                    component.swing_ready_at);
+    return std::tie(
+        component.pressure_clock, component.fight_context, component.swing_ready_at);
   } else if constexpr (std::is_same_v<Type, RpgEngagementComponent::Slot>) {
     return std::tie(component.entity_id,
                     component.distance,
                     component.signed_angle_degrees,
                     component.obstructed,
-                    component.pressing);
-  } else if constexpr (std::is_same_v<Type, RpgEngagementComponent::PressTenure>) {
-    return std::tie(component.entity_id, component.started_at);
+                    component.pressing,
+                    component.pressing_since);
   } else if constexpr (std::is_same_v<Type, ThreatAlertComponent>) {
     return std::tie(component.aggressor_id, component.kind, component.cooldown);
   } else if constexpr (std::is_same_v<Type,
@@ -501,6 +498,11 @@ auto read_component(Entity& entity, const QJsonObject& in, const char* key) -> b
     if (row.size() == 33) {
       row.removeAt(7); // Signature activity follows the action timeline.
     }
+    if (row.size() == 32) {
+      row[15] = 0.0; // was how far through a jump he is, now follows from his height
+      row.append(0.0);
+      row.append(false);
+    }
   } else if constexpr (std::is_same_v<T, CommanderBodyControlComponent>) {
     if (row.size() == 25) {
       // The end pose relaxes toward zero. It carries its own weight.
@@ -519,6 +521,11 @@ auto read_component(Entity& entity, const QJsonObject& in, const char* key) -> b
       while (row.size() > 24) {
         row.removeLast();
       }
+    }
+  } else if constexpr (std::is_same_v<T, CombatStateComponent>) {
+    if (row.size() == 20) {
+      row.removeAt(16); // tired swing
+      row.removeAt(15); // damage dealt this swing
     }
   } else if constexpr (std::is_same_v<T, RpgCommanderTargetComponent>) {
     if (row.size() == 10) {
@@ -565,11 +572,8 @@ auto action_fields(Action& action) {
                   action.action_duration,
                   action.previous_normalized_action_time,
                   action.normalized_action_time,
+                  action.contact_normalized_time,
                   action.next_event_index,
-                  action.last_event_type,
-                  action.last_event_valid,
-                  action.action_active,
-                  action.weapon_trace_active,
                   action.action_running,
                   action.action_completed);
 }
@@ -594,8 +598,16 @@ auto read_active_action(Entity& entity, const QJsonObject& in) -> bool {
   }
   const auto value = in.value("commander_action").toObject();
   const auto hits = value.value("hits").toArray();
+  auto state = value.value("state").toArray();
+  if (state.size() == 23) {
+    // Old saves kept the last event and two flags that follow from the clock.
+    for (int const dropped : {20, 19, 18, 17}) {
+      state.removeAt(dropped);
+    }
+    state.insert(16, 0.0); // no contact yet
+  }
   auto* action = get_or_add_component<RpgCommanderActionComponent>(&entity);
-  if (action == nullptr || !read_tuple(value.value("state"), action_fields(*action)) ||
+  if (action == nullptr || !read_tuple(state, action_fields(*action)) ||
       hits.size() != static_cast<qsizetype>(action->hit_target_ids.size()) ||
       action->hit_target_count > action->hit_target_ids.size()) {
     return false;
@@ -949,8 +961,7 @@ void write_engagement(const Entity& entity, QJsonObject& out) {
           entity.registry()->try_get<const RpgEngagementComponent>(entity.get_id())) {
     out["rpg_engagement"] =
         QJsonObject{{"state", write_tuple(fields(*engagement))},
-                    {"slots", write_list(engagement->engagement_slots)},
-                    {"tenure", write_list(engagement->press_tenure)}};
+                    {"slots", write_list(engagement->engagement_slots)}};
   }
 }
 
@@ -959,10 +970,26 @@ auto read_engagement(Entity& entity, const QJsonObject& in) -> bool {
     return true;
   }
   const auto data = in.value("rpg_engagement").toObject();
+  auto state = data.value("state").toArray();
+  auto ring = data.value("slots").toArray();
+  if (state.size() == 4) {
+    // Old saves kept the ring's radius, and a list of their own for who presses
+    // since when.
+    state.removeFirst();
+    const auto tenure = data.value("tenure").toArray();
+    for (auto slot : ring) {
+      auto row = slot.toArray();
+      const auto since =
+          std::find_if(tenure.begin(), tenure.end(), [&row](const QJsonValue& entry) {
+            return entry.toArray().at(0) == row.at(0);
+          });
+      row.append(since != tenure.end() ? since->toArray().at(1) : QJsonValue(0.0));
+      slot = row;
+    }
+  }
   RpgEngagementComponent engagement;
-  if (!read_tuple(data.value("state"), fields(engagement)) ||
-      !read_list(data.value("slots"), engagement.engagement_slots) ||
-      !read_list(data.value("tenure"), engagement.press_tenure)) {
+  if (!read_tuple(state, fields(engagement)) ||
+      !read_list(ring, engagement.engagement_slots)) {
     return false;
   }
   entity.registry()->emplace<RpgEngagementComponent>(entity.get_id(),

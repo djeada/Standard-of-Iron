@@ -62,8 +62,9 @@ gate_masses(const BuildingFootprint& gate) noexcept -> std::array<GateMass, 3> {
 [[nodiscard]] inline auto
 building_roof_height(const BuildingFootprint& lot, float x, float z) -> float {
   auto const& roof = lot.roof;
-  auto const body = body_box_of(lot);
+  auto const body = walls_of(lot);
   auto const local = body.into_body(x - lot.center_x, z - lot.center_z);
+
   float const across = roof.ridge_along_z ? local.x : local.z;
   for (auto const& crown : roof.crowns) {
     if (crown.top > 0.0F && std::abs(local.x - crown.x) <= crown.half_x &&

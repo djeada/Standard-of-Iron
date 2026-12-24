@@ -11,10 +11,18 @@ in vec2 v_tex_coord;
 in vec3 v_world_pos;
 
 uniform sampler2D u_texture;
-uniform vec3 u_color;
 uniform bool u_use_texture;
-uniform float u_alpha;
 uniform int u_material_id;
+#ifdef SOI_PER_INSTANCE
+// One draw for a run of see-through meshes: each brings its own colour.
+flat in vec3 v_instance_color;
+flat in float v_instance_alpha;
+#define u_color v_instance_color
+#define u_alpha v_instance_alpha
+#else
+uniform vec3 u_color;
+uniform float u_alpha;
+#endif
 
 out vec4 frag_color;
 

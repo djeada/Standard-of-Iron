@@ -9,7 +9,6 @@ namespace Render::Creature {
 
 enum class RuntimeBakeOperation : std::uint8_t {
   RiggedMeshBake,
-  SnapshotMeshBake,
   SkinUboUpload,
   CreatureSubmitMiss,
   StaticArchetypeBuild

@@ -188,6 +188,34 @@ TEST(MapLoaderTest, ParsesProceduralScatterOptOuts) {
   EXPECT_TRUE(map_definition.biome.procedural_trees_enabled);
 }
 
+TEST(MapLoaderTest, TheLandBelongsToWhoeverBuiltMostOfItUnlessTheMapSaysOtherwise) {
+  auto const heritage_of = [](const QJsonArray& structures, const QJsonObject& biome) {
+    const QJsonObject root{
+        {"name", "Heritage Test"},
+        {"grid", QJsonObject{{"width", 64}, {"height", 64}, {"tile_size", 1.0}}},
+        {"biome", biome},
+        {"structures", structures}};
+    Game::Map::MapDefinition map;
+    QString error;
+    EXPECT_TRUE(Game::Map::MapLoader::load_from_json_bytes(
+        QJsonDocument(root).toJson(QJsonDocument::Compact), map, &error))
+        << error.toStdString();
+    return map.biome.heritage;
+  };
+  auto const home = [](int x, const char* nation) {
+    return QJsonObject{{"type", "home"}, {"x", x}, {"z", 20}, {"nation", nation}};
+  };
+  const QJsonArray punic_town{
+      home(10, "carthage"), home(20, "carthage"), home(30, "roman_republic")};
+  const QJsonArray contested{home(10, "carthage"), home(30, "roman_republic")};
+
+  EXPECT_EQ(heritage_of(punic_town, {}), Game::Map::Heritage::Punic);
+  EXPECT_EQ(heritage_of(contested, {}), Game::Map::Heritage::Shared);
+  EXPECT_EQ(heritage_of({}, {}), Game::Map::Heritage::Shared);
+  EXPECT_EQ(heritage_of(punic_town, {{"heritage", "roman_republic"}}),
+            Game::Map::Heritage::Roman);
+}
+
 TEST(MapLoaderTest, TreeMixLeansTheGroundTypesSpeciesWithoutReplacingIt) {
   QTemporaryFile temp_file;
   ASSERT_TRUE(temp_file.open());

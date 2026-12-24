@@ -24,7 +24,8 @@ requested_building_meshes() -> std::vector<std::shared_ptr<const MergedBuildingM
 [[nodiscard]] auto
 building_source_parts(std::string_view mesh_key) -> const RenderArchetype*;
 
-[[nodiscard]] auto bake_building_meshes() -> std::vector<StaticMeshPackEntry>;
+// Every building there is, ready to be packed.
+[[nodiscard]] auto bake_building_meshes() -> std::vector<MergedBuildingMesh>;
 
 // What the baked mesh of `desc` covers: its bounds, and for a standing building
 // the solid blocks that hide whatever is behind them.

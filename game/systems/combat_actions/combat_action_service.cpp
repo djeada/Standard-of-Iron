@@ -5,7 +5,7 @@
 
 #include "../../audio/cue_ids.h"
 #include "../../core/component.h"
-#include "../../core/event_manager.h"
+#include "../../core/fighter_cue.h"
 #include "../../core/world.h"
 #include "../../units/spawn_type.h"
 #include "../rpg_combat_system/rpg_bow_draw.h"
@@ -130,22 +130,9 @@ auto CombatActionService::request_attack(
       attacker->get_component<Engine::Core::RpgCommanderActionComponent>();
   auto* commander = attacker->get_component<Engine::Core::CommanderComponent>();
 
-  bool const chained_from_running = active_action != nullptr &&
-                                    active_action->action_running &&
-                                    active_action->combat_action_id != 0U;
-
-  MeleeInterruption interruption;
-  if (chained_from_running) {
-    auto const* running = find_combat_action_definition(
-        static_cast<CombatActionId>(active_action->combat_action_id));
-    if (running != nullptr) {
-      interruption =
-          melee_interruption_at(*running, active_action->normalized_action_time);
-    }
-  }
-
-  if (active_action != nullptr && active_action->action_running &&
-      !interruption.accepts_attack) {
+  bool const chained_from_running = running_blow(active_action) != nullptr;
+  MeleeInterruption const interruption = interruption_now(active_action);
+  if (!interruption.accepts_attack) {
     result.buffered = true;
     result.accepted = true;
     switch (interruption.phase) {
@@ -160,14 +147,6 @@ auto CombatActionService::request_attack(
       result.outcome = Engine::Core::CombatIntentOutcome::Buffered;
       break;
     }
-    record_outcome(*attacker, result.outcome);
-    return result;
-  }
-  if (combat_state != nullptr && !interruption.accepts_attack &&
-      combat_state->animation_state != Engine::Core::CombatAnimationState::Idle) {
-    result.accepted = true;
-    result.buffered = true;
-    result.outcome = Engine::Core::CombatIntentOutcome::Recovering;
     record_outcome(*attacker, result.outcome);
     return result;
   }
@@ -253,10 +232,8 @@ auto CombatActionService::request_attack(
       result.outcome = Engine::Core::CombatIntentOutcome::InsufficientStamina;
       record_outcome(*attacker, result.outcome);
       if (!already_refused) {
-        Engine::Core::EventManager::instance().publish(
-            Engine::Core::AudioCueEvent::for_owner(
-                Engine::Core::owner_id_of(attacker),
-                Game::Audio::Cue::k_combat_ability_refused));
+        Engine::Core::publish_cue(*attacker,
+                                  Game::Audio::Cue::k_combat_ability_refused);
       }
       return result;
     }
@@ -284,7 +261,6 @@ auto CombatActionService::request_attack(
   if (combat_state == nullptr) {
     combat_state = attacker->add_component<Engine::Core::CombatStateComponent>();
   }
-  combat_state->tired_swing = tired_swing;
   combat_state->animation_state = Engine::Core::CombatAnimationState::Advance;
   combat_state->state_time = 0.0F;
   combat_state->state_duration =
@@ -294,7 +270,6 @@ auto CombatActionService::request_attack(
       blow.step > 0 && (definition->role == CommanderActionRole::Finisher ||
                         definition->role == CommanderActionRole::Dive);
   combat_state->attack_variant = 0U;
-  combat_state->damage_dealt_this_swing = false;
   if (melee) {
     combat_state->intent = swing;
   }

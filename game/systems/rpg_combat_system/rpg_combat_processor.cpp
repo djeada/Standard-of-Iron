@@ -31,6 +31,9 @@ constexpr float k_degrees_to_radians = k_pi / 180.0F;
 
 constexpr float k_engaged_turn_rate_degrees = 260.0F;
 
+constexpr float k_ring_radius = 5.0F;
+constexpr float k_ring_edge = 1.5F;
+
 constexpr float k_obstruction_cone_dot = 0.93F;
 constexpr float k_obstruction_distance = 2.4F;
 
@@ -97,10 +100,10 @@ void issue_local_move(Engine::Core::World& world,
 void turn_body_toward(Engine::Core::TransformComponent& transform,
                       float target_yaw_degrees,
                       float delta_time) {
-  float const current =
-      transform.has_desired_yaw ? transform.desired_yaw : transform.rotation.y;
-  transform.desired_yaw = Game::Systems::turn_yaw_toward(
-      current, target_yaw_degrees, k_engaged_turn_rate_degrees * delta_time);
+  transform.desired_yaw =
+      Game::Systems::turn_yaw_toward(transform.rotation.y,
+                                     target_yaw_degrees,
+                                     k_engaged_turn_rate_degrees * delta_time);
   transform.has_desired_yaw = true;
 }
 
@@ -156,21 +159,13 @@ void refresh_commander_engagement(Engine::Core::World* world,
     return;
   }
 
-  std::vector<Engine::Core::EntityID> previously_pressing;
-  previously_pressing.reserve(engagement->engagement_slots.size());
-  for (auto const& slot : engagement->engagement_slots) {
-    if (slot.pressing) {
-      previously_pressing.push_back(slot.entity_id);
-    }
-  }
-
+  auto const before = *engagement;
   engagement->engagement_slots.clear();
   engagement->fight_context = Engine::Core::FightContext::None;
 
   float const yaw_radians = commander_transform->rotation.y * k_degrees_to_radians;
   float const forward_x = std::sin(yaw_radians);
   float const forward_z = std::cos(yaw_radians);
-  float const radius_sq = engagement->ring_radius * engagement->ring_radius;
   auto& owners = *Game::Session::services_for(*world).owners;
 
   std::vector<EngagedFighter> fighters;
@@ -196,8 +191,11 @@ void refresh_commander_engagement(Engine::Core::World* world,
 
     float const dx = transform->position.x - commander_transform->position.x;
     float const dz = transform->position.z - commander_transform->position.z;
+    // A man on the edge of the ring is in the fight until he has clearly left it.
+    bool const was_in = before.slot_of(candidate->get_id()) != nullptr;
+    float const reach = k_ring_radius + (was_in ? k_ring_edge : 0.0F);
     float const dist_sq = (dx * dx) + (dz * dz);
-    if (dist_sq <= 0.0001F || dist_sq > radius_sq) {
+    if (dist_sq <= 0.0001F || dist_sq > reach * reach) {
       continue;
     }
 
@@ -267,18 +265,11 @@ void refresh_commander_engagement(Engine::Core::World* world,
     score += Game::Systems::Combat::deterministic_unit_roll(
                  static_cast<std::uint32_t>(slot.entity_id), epoch) *
              1.1F;
-    if (std::find(previously_pressing.begin(),
-                  previously_pressing.end(),
-                  slot.entity_id) != previously_pressing.end()) {
-
-      auto const tenure = std::find_if(
-          engagement->press_tenure.begin(),
-          engagement->press_tenure.end(),
-          [&slot](auto const& entry) { return entry.entity_id == slot.entity_id; });
-      float const held_for = tenure != engagement->press_tenure.end()
-                                 ? engagement->pressure_clock - tenure->started_at
-                                 : 0.0F;
-      score += held_for >= k_press_tenure_seconds ? k_press_tenure_penalty : -0.55F;
+    if (auto const* then = before.slot_of(slot.entity_id);
+        then != nullptr && then->pressing) {
+      bool const had_his_turn =
+          engagement->pressure_clock - then->pressing_since >= k_press_tenure_seconds;
+      score += had_his_turn ? k_press_tenure_penalty : -0.55F;
     }
     scores[i] = score;
     order.push_back(i);
@@ -316,26 +307,12 @@ void refresh_commander_engagement(Engine::Core::World* world,
       continue;
     }
     slot.pressing = true;
+    slot.pressing_since = before.is_pressing(slot.entity_id)
+                              ? before.slot_of(slot.entity_id)->pressing_since
+                              : engagement->pressure_clock;
     offscreen_pressers += offscreen ? 1 : 0;
     taken_bearings.push_back(slot.signed_angle_degrees);
   }
-
-  std::vector<Engine::Core::RpgEngagementComponent::PressTenure> refreshed_tenure;
-  refreshed_tenure.reserve(engagement->press_tenure.size() + 1U);
-  for (auto const& slot : engagement->engagement_slots) {
-    if (!slot.pressing) {
-      continue;
-    }
-    auto const existing = std::find_if(
-        engagement->press_tenure.begin(),
-        engagement->press_tenure.end(),
-        [&slot](auto const& entry) { return entry.entity_id == slot.entity_id; });
-    refreshed_tenure.push_back({.entity_id = slot.entity_id,
-                                .started_at = existing != engagement->press_tenure.end()
-                                                  ? existing->started_at
-                                                  : engagement->pressure_clock});
-  }
-  engagement->press_tenure = std::move(refreshed_tenure);
 
   std::sort(
       engagement->engagement_slots.begin(),

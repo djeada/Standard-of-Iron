@@ -4,6 +4,7 @@
 #include <QOpenGLFramebufferObjectFormat>
 #include <QPointer>
 #include <QQuickWindow>
+#include <QTimerEvent>
 
 #include <algorithm>
 #include <chrono>
@@ -13,6 +14,7 @@
 
 namespace {
 
+constexpr int k_redraw_interval_ms = 33;
 constexpr float k_max_frame_seconds = 0.05F;
 
 constexpr int k_portrait_supersample = 2;
@@ -94,7 +96,6 @@ public:
       return;
     }
     report_live(true);
-    update();
   }
 
 private:
@@ -125,7 +126,10 @@ private:
 CommanderPortraitView::CommanderPortraitView() {
   setMirrorVertically(true);
   setTextureFollowsItemSize(false);
-  connect(this, &QQuickItem::visibleChanged, this, [this]() { update(); });
+  connect(this, &QQuickItem::visibleChanged, this, [this]() {
+    pace_redraws();
+    update();
+  });
 }
 
 CommanderPortraitView::~CommanderPortraitView() = default;
@@ -133,6 +137,22 @@ CommanderPortraitView::~CommanderPortraitView() = default;
 auto CommanderPortraitView::createRenderer() const
     -> QQuickFramebufferObject::Renderer* {
   return new PortraitRenderer();
+}
+
+void CommanderPortraitView::pace_redraws() {
+  if (!m_speaking || !isVisible()) {
+    m_redraw.stop();
+  } else if (!m_redraw.isActive()) {
+    m_redraw.start(k_redraw_interval_ms, this);
+  }
+}
+
+void CommanderPortraitView::timerEvent(QTimerEvent* event) {
+  if (event->timerId() == m_redraw.timerId()) {
+    update();
+    return;
+  }
+  QQuickFramebufferObject::timerEvent(event);
 }
 
 void CommanderPortraitView::report_live(bool value) {
@@ -175,6 +195,7 @@ void CommanderPortraitView::set_speaking(bool value) {
     return;
   }
   m_speaking = value;
+  pace_redraws();
   emit speaking_changed();
   update();
 }

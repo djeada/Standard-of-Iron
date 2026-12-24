@@ -12,7 +12,9 @@
 #include "render/backend/state_scopes.h"
 #include "render/backend/static_mesh_upload.h"
 #include "render/geom/mesh.h"
+#include "render/gl/draw_tally.h"
 #include "render/gl/render_constants.h"
+#include "render/gl/render_state.h"
 #include "render/gl/shader_cache.h"
 
 namespace Render::GL::BackendPipelines {
@@ -168,7 +170,7 @@ void HealingBeamPipeline::render_single_beam(const QVector3D& start,
   DepthTestScope const depth_test(true);
   DepthMaskScope const depth_mask(false);
   BlendScope const blend(true);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+  render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE);
 
   m_beam_shader->use();
   glBindVertexArray(m_mesh.vao.id());
@@ -183,6 +185,7 @@ void HealingBeamPipeline::render_single_beam(const QVector3D& start,
   m_beam_shader->set_uniform(m_uniforms.alpha, std::clamp(intensity, 0.0F, 1.0F));
 
   glDrawElements(GL_TRIANGLES, m_mesh.index_count, GL_UNSIGNED_INT, nullptr);
+  tally_draw(static_cast<std::size_t>(m_mesh.index_count));
 
   glBindVertexArray(0);
 }

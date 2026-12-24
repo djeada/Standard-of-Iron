@@ -1,8 +1,9 @@
 #pragma once
 
+#include <QVector3D>
+
 #include <cstdint>
 #include <optional>
-#include <source_location>
 
 #include "game/systems/combat_actions/combat_action_definition.h"
 
@@ -26,6 +27,9 @@ struct CommanderHandles {
   Engine::Core::MovementComponent* movement;
 };
 
+[[nodiscard]] auto
+position_of(const Engine::Core::TransformComponent& transform) -> QVector3D;
+
 [[nodiscard]] auto controlled_commander(Engine::Core::World& world,
                                         Engine::Core::EntityID commander_id,
                                         int local_owner_id) -> Engine::Core::Entity*;
@@ -39,13 +43,5 @@ void restore_view_preferences(Engine::Core::World& world,
                               Engine::Core::EntityID commander_id,
                               std::optional<bool> close_camera,
                               std::optional<bool> bow_stance);
-void publish_cue(
-    int owner,
-    const char* cue,
-    const std::source_location& location = std::source_location::current());
-void publish_cue(
-    const Engine::Core::Entity& commander,
-    const char* cue,
-    const std::source_location& location = std::source_location::current());
 
 } // namespace Game::Commander

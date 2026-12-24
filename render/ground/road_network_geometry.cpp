@@ -728,11 +728,6 @@ auto build_road_network_surfaces(const std::vector<Game::Map::RoadSegment>& segm
       RoadNetworkSurface surface;
       surface.mesh = std::move(mesh);
       surface.style = chain.style;
-      surface.visibility_start =
-          QVector3D(stations[first].center.x(), 0.0F, stations[first].center.y());
-      surface.visibility_end =
-          QVector3D(stations[last].center.x(), 0.0F, stations[last].center.y());
-      surface.visibility_width = chain.width;
       surfaces.push_back(std::move(surface));
     }
   }
@@ -760,9 +755,6 @@ auto build_road_network_surfaces(const std::vector<Game::Map::RoadSegment>& segm
     RoadNetworkSurface surface;
     surface.mesh = std::move(mesh);
     surface.style = chains[static_cast<std::size_t>(dominant->chain)].style;
-    surface.visibility_start = QVector3D(center.x(), 0.0F, center.y());
-    surface.visibility_end = surface.visibility_start;
-    surface.visibility_width = road_width;
     surface.junction = true;
     surfaces.push_back(std::move(surface));
   }

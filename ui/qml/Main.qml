@@ -494,7 +494,7 @@ ApplicationWindow {
 
         anchors.fill: parent
         z: 11
-        visible: gameViewItem.commander_pointer_owned
+        visible: gameViewItem.commander_cursor_hidden
         enabled: visible
         acceptedButtons: Qt.NoButton
         hoverEnabled: true
@@ -1110,19 +1110,20 @@ ApplicationWindow {
             game.orders.set_hover_at_screen(x, y);
         }
 
-        function edge_scroll_step() {
-            if (typeof game === 'undefined' || !game.camera.move)
-                return;
+        function edge_pan() {
             if (!Design.A11y.edgeScrollEnabled || mainWindow.edge_scroll_disabled)
-                return;
+                return Qt.point(0, 0);
             const cursor = EdgeScroll.cursorIn(edge_scroll_overlay);
             if (cursor.x < 0 || cursor.y < 0)
-                return;
+                return Qt.point(0, 0);
             if (hud.visible && hud.blocks_edge_scroll(cursor.x, cursor.y))
-                return;
-            const step = EdgeScroll.vector(cursor.x, cursor.y, edge_scroll_overlay.width, edge_scroll_overlay.height, Design.A11y.edgeScrollSensitivity, Design.A11y.uiScale);
-            if (step.x !== 0 || step.y !== 0)
-                game.camera.move(step.x, step.y);
+                return Qt.point(0, 0);
+            return EdgeScroll.vector(cursor.x, cursor.y, edge_scroll_overlay.width, edge_scroll_overlay.height, Design.A11y.edgeScrollSensitivity, Design.A11y.uiScale);
+        }
+
+        function hold_edge_pan(pan) {
+            if (typeof game !== 'undefined' && game.camera.hold_edge_pan)
+                game.camera.hold_edge_pan(pan.x, pan.y);
         }
 
         anchors.fill: parent
@@ -1190,9 +1191,13 @@ ApplicationWindow {
             interval: 16
             repeat: true
             running: edge_scroll_overlay.enabled && mainWindow.active
+            onRunningChanged: {
+                if (!running)
+                    edge_scroll_overlay.hold_edge_pan(Qt.point(0, 0));
+            }
             onTriggered: {
                 edge_scroll_overlay.publish_world_hover(edge_scroll_overlay.x_pos, edge_scroll_overlay.y_pos);
-                edge_scroll_overlay.edge_scroll_step();
+                edge_scroll_overlay.hold_edge_pan(edge_scroll_overlay.edge_pan());
             }
         }
     }

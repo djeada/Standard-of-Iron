@@ -425,7 +425,7 @@ TEST_F(CommanderViewModelInputTest, AWonBattleHoldsTheCommandersViewBeforeTheVer
       << "the verdict used to throw the player out of the commander's view on the "
          "frame the battle ended";
   EXPECT_EQ(m_commander->finale(), QStringLiteral("victory"));
-  EXPECT_LT(m_commander->time_effect_scale(k_tick, false), 1.0F)
+  EXPECT_LT(m_commander->time_effect_scale(), 1.0F)
       << "the closing beat plays in slow motion";
 
   m_commander->key_down(Qt::Key_W);
@@ -447,7 +447,7 @@ TEST_F(CommanderViewModelInputTest, AWonBattleHoldsTheCommandersViewBeforeTheVer
   m_commander->finish_finale();
   EXPECT_FALSE(m_commander->active());
   EXPECT_TRUE(m_commander->finale().isEmpty());
-  EXPECT_FLOAT_EQ(m_commander->time_effect_scale(k_tick, false), 1.0F);
+  EXPECT_FLOAT_EQ(m_commander->time_effect_scale(), 1.0F);
 }
 
 TEST_F(CommanderViewModelInputTest, TheCommandersDeathIsWatchedNotCutAwayFrom) {
@@ -521,17 +521,33 @@ TEST_F(CommanderViewModelInputTest, LandingAHitNeverSlowsTheSimulationClock) {
   auto* commander_data = commander->get_component<Engine::Core::CommanderComponent>();
   ASSERT_NE(commander_data, nullptr);
 
-  EXPECT_FLOAT_EQ(m_commander->time_effect_scale(k_tick, false), 1.0F);
+  EXPECT_FLOAT_EQ(m_commander->time_effect_scale(), 1.0F);
 
   commander_data->combo_window_remaining = 0.60F;
   m_commander->update_control_mode(k_tick);
 
   for (int tick = 0; tick < 30; ++tick) {
-    EXPECT_FLOAT_EQ(m_commander->time_effect_scale(k_tick, false), 1.0F)
+    EXPECT_FLOAT_EQ(m_commander->time_effect_scale(), 1.0F)
         << "a landed hit must not scale the simulation clock at tick " << tick;
   }
   EXPECT_TRUE(commander_data->has_combo_contact())
       << "the view model must preserve the window earned on contact";
+}
+
+TEST_F(CommanderViewModelInputTest, TheFieldCrawlsWhileTheBagIsOpen) {
+  ASSERT_NE(spawn_commander(0.0F, 0.0F), nullptr);
+  m_commander->enter_mode();
+  ASSERT_TRUE(m_commander->active());
+  EXPECT_FLOAT_EQ(m_commander->time_effect_scale(), 1.0F);
+
+  m_commander->toggle_equipment_bag();
+  EXPECT_LT(m_commander->time_effect_scale(), 0.5F)
+      << "he was cut down while the player read a price";
+  EXPECT_GT(m_commander->time_effect_scale(), 0.0F)
+      << "an order from the bag still has to be carried out";
+
+  m_commander->toggle_equipment_bag();
+  EXPECT_FLOAT_EQ(m_commander->time_effect_scale(), 1.0F);
 }
 
 TEST_F(CommanderViewModelInputTest, TheFightAroundTheCommanderStillShowsItsNumbers) {

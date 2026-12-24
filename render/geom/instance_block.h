@@ -32,7 +32,8 @@ public:
 
   enum class Target : std::uint8_t {
     Vertex,
-    Uniform
+    // Bones as packed_pose.h describes them, which a shader reads from a picture.
+    Poses
   };
   void set_target(Target target) noexcept { m_target = target; }
   [[nodiscard]] auto target() const noexcept -> Target { return m_target; }

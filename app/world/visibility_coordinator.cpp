@@ -2,25 +2,6 @@
 
 #include "app/world/minimap_manager.h"
 #include "game/core/world.h"
-#include "render/ground/fog_renderer.h"
-
-void VisibilityCoordinator::FogPresenterAdapter::bind(Render::GL::FogRenderer* fog) {
-  m_fog = fog;
-}
-
-void VisibilityCoordinator::FogPresenterAdapter::apply_visibility_frame(
-    const Game::Map::VisibilityService::Snapshot& snapshot) {
-  if (m_fog != nullptr) {
-    m_fog->update_mask(
-        snapshot.width, snapshot.height, snapshot.tile_size, snapshot.cells);
-  }
-}
-
-void VisibilityCoordinator::FogPresenterAdapter::clear_visibility_frame() {
-  if (m_fog != nullptr) {
-    m_fog->update_mask(0, 0, 1.0F, {});
-  }
-}
 
 void VisibilityCoordinator::MinimapPresenterAdapter::bind(MinimapManager* minimap) {
   m_minimap = minimap;
@@ -39,13 +20,10 @@ void VisibilityCoordinator::MinimapPresenterAdapter::clear_visibility_frame() {
   }
 }
 
-void VisibilityCoordinator::set_presenters(Render::GL::FogRenderer* fog,
-                                           MinimapManager* minimap) {
-  m_fog = fog;
-  m_fog_presenter_adapter.bind(fog);
+void VisibilityCoordinator::set_minimap(MinimapManager* minimap) {
   m_minimap_presenter_adapter.bind(minimap);
-  set_frame_presenters(fog != nullptr ? &m_fog_presenter_adapter : nullptr,
-                       minimap != nullptr ? &m_minimap_presenter_adapter : nullptr);
+  set_frame_presenters(minimap != nullptr ? &m_minimap_presenter_adapter : nullptr,
+                       nullptr);
 }
 
 void VisibilityCoordinator::set_frame_presenters(VisibilityFramePresenter* first,
@@ -65,10 +43,6 @@ void VisibilityCoordinator::initialize_for_world(
   m_visibility.initialize(width, height, tile_size);
   m_update_accumulator = 0.0F;
   m_presenters_hidden = spectator_mode;
-
-  if (m_fog != nullptr) {
-    m_fog->set_enabled(!spectator_mode);
-  }
 
   if (spectator_mode) {
     m_visibility.reveal_all();
@@ -105,9 +79,6 @@ void VisibilityCoordinator::update(bool spectator_mode) {
   if (spectator_mode) {
     if (!m_presenters_hidden) {
       m_presenters_hidden = true;
-      if (m_fog != nullptr) {
-        m_fog->set_enabled(false);
-      }
       clear_presenters();
     }
     return;
@@ -115,9 +86,6 @@ void VisibilityCoordinator::update(bool spectator_mode) {
 
   if (m_presenters_hidden) {
     m_presenters_hidden = false;
-    if (m_fog != nullptr) {
-      m_fog->set_enabled(true);
-    }
     publish_current_frame(true);
   }
 
@@ -144,6 +112,14 @@ void VisibilityCoordinator::clear_presenters() {
 auto VisibilityCoordinator::current_snapshot() const
     -> Game::Map::VisibilityService::SnapshotPtr {
   return m_visibility.snapshot_ptr();
+}
+
+auto VisibilityCoordinator::fog_of_war() const
+    -> Game::Map::VisibilityService::SnapshotPtr {
+  if (m_presenters_hidden || !m_visibility.is_initialized()) {
+    return nullptr;
+  }
+  return current_snapshot();
 }
 
 void VisibilityCoordinator::publish_snapshot(

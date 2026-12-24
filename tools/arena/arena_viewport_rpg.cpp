@@ -357,11 +357,8 @@ auto ArenaViewport::rpg_interactive_key_press(QKeyEvent* event) -> bool {
   case Qt::Key_Backtab:
     exit_rpg_interactive_control();
     return true;
-  case Qt::Key_Space:
+  case Qt::Key_V:
     m_rpg_commander_controller->request_dodge();
-    return true;
-  case Qt::Key_Control:
-    m_rpg_commander_controller->request_jump();
     return true;
   case Qt::Key_R:
     if (m_world != nullptr) {
@@ -384,12 +381,13 @@ auto ArenaViewport::rpg_interactive_key_press(QKeyEvent* event) -> bool {
           *m_world, m_rpg_commander_id, k_local_owner_id);
     }
     return true;
-  case Qt::Key_V:
+  case Qt::Key_1:
     m_rpg_commander_controller->request_vanguard_rush();
     return true;
-  case Qt::Key_G:
+  case Qt::Key_2:
     m_rpg_commander_controller->request_second_wind();
     return true;
+
   case Qt::Key_F1:
   case Qt::Key_Question:
     m_controls_overlay_visible = !m_controls_overlay_visible;

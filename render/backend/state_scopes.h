@@ -1,128 +1,114 @@
 #pragma once
-#include <QOpenGLFunctions_3_3_Core>
 
-#include "render/gl/platform_gl.h"
+#include "render/gl/render_state.h"
 
 namespace Render::GL {
 
-struct DepthMaskScope {
-  GLboolean prev{};
-  explicit DepthMaskScope(bool enable_write) {
-    glGetBooleanv(GL_DEPTH_WRITEMASK, &prev);
-    glDepthMask(enable_write ? GL_TRUE : GL_FALSE);
+// Each scope changes one driver state and puts the previous value back.
+
+class DepthMaskScope {
+public:
+  explicit DepthMaskScope(bool enable_write)
+      : m_previous(render_state().depth_write()) {
+    render_state().set_depth_write(enable_write);
   }
-  ~DepthMaskScope() { glDepthMask(prev); }
+  ~DepthMaskScope() { render_state().set_depth_write(m_previous); }
+
+  DepthMaskScope(const DepthMaskScope&) = delete;
+  auto operator=(const DepthMaskScope&) -> DepthMaskScope& = delete;
+
+private:
+  bool m_previous;
 };
 
-struct PolygonOffsetScope {
-  GLboolean prev_enable;
-  float factor, units;
-  PolygonOffsetScope(float f, float u)
-      : prev_enable(glIsEnabled(GL_POLYGON_OFFSET_FILL))
-      , factor(f)
-      , units(u) {
+class CapabilityScope {
+public:
+  CapabilityScope(GLenum capability, bool enable)
+      : m_capability(capability)
+      , m_previous(render_state().is_enabled(capability)) {
+    render_state().set_enabled(capability, enable);
+  }
+  ~CapabilityScope() { render_state().set_enabled(m_capability, m_previous); }
 
-    glEnable(GL_POLYGON_OFFSET_FILL);
-    glPolygonOffset(factor, units);
-  }
-  ~PolygonOffsetScope() {
-    if (prev_enable == 0U) {
-      glDisable(GL_POLYGON_OFFSET_FILL);
-    }
-    glPolygonOffset(0.0F, 0.0F);
-  }
+  CapabilityScope(const CapabilityScope&) = delete;
+  auto operator=(const CapabilityScope&) -> CapabilityScope& = delete;
+
+  [[nodiscard]] auto was_enabled() const noexcept -> bool { return m_previous; }
+
+private:
+  GLenum m_capability;
+  bool m_previous;
 };
 
-struct PolygonModeScope {
-  GLint prev_mode[2]{GL_FILL, GL_FILL};
-  explicit PolygonModeScope(GLenum mode) {
-    glGetIntegerv(GL_POLYGON_MODE, prev_mode);
-    glPolygonMode(GL_FRONT_AND_BACK, mode);
-  }
-  ~PolygonModeScope() {
-    if (prev_mode[0] == prev_mode[1]) {
-      glPolygonMode(GL_FRONT_AND_BACK, static_cast<GLenum>(prev_mode[0]));
-      return;
-    }
-    glPolygonMode(GL_FRONT, static_cast<GLenum>(prev_mode[0]));
-    glPolygonMode(GL_BACK, static_cast<GLenum>(prev_mode[1]));
-  }
-};
-
-struct BlendScope {
-  GLboolean prev_enable;
-  GLint prev_src_rgb{GL_ONE};
-  GLint prev_dst_rgb{GL_ZERO};
-  GLint prev_equation_rgb{GL_FUNC_ADD};
-  BlendScope(bool enable = true)
-      : prev_enable(glIsEnabled(GL_BLEND)) {
-
-    glGetIntegerv(GL_BLEND_SRC_RGB, &prev_src_rgb);
-    glGetIntegerv(GL_BLEND_DST_RGB, &prev_dst_rgb);
-    glGetIntegerv(GL_BLEND_EQUATION_RGB, &prev_equation_rgb);
-
-    if (enable) {
-      glEnable(GL_BLEND);
-    } else {
-      glDisable(GL_BLEND);
-    }
-  }
-  ~BlendScope() {
-    glBlendFunc(static_cast<GLenum>(prev_src_rgb), static_cast<GLenum>(prev_dst_rgb));
-    Platform::set_blend_equation(static_cast<GLenum>(prev_equation_rgb));
-    if (prev_enable != 0U) {
-      glEnable(GL_BLEND);
-    } else {
-      glDisable(GL_BLEND);
-    }
-  }
-};
-
-struct CullFaceScope {
-  GLboolean prev_enable;
+class CullFaceScope : public CapabilityScope {
+public:
   explicit CullFaceScope(bool enable)
-      : prev_enable(glIsEnabled(GL_CULL_FACE)) {
-    if (enable) {
-      glEnable(GL_CULL_FACE);
-    } else {
-      glDisable(GL_CULL_FACE);
-    }
-  }
-  ~CullFaceScope() {
-    if (prev_enable != 0U) {
-      glEnable(GL_CULL_FACE);
-    } else {
-      glDisable(GL_CULL_FACE);
-    }
-  }
+      : CapabilityScope(GL_CULL_FACE, enable) {}
 };
 
-struct DepthFuncScope {
-  GLint prev{GL_LESS};
-  explicit DepthFuncScope(GLenum func) {
-    glGetIntegerv(GL_DEPTH_FUNC, &prev);
-    glDepthFunc(func);
-  }
-  ~DepthFuncScope() { glDepthFunc(static_cast<GLenum>(prev)); }
-};
-
-struct DepthTestScope {
-  GLboolean prev_enable;
+class DepthTestScope : public CapabilityScope {
+public:
   explicit DepthTestScope(bool enable)
-      : prev_enable(glIsEnabled(GL_DEPTH_TEST)) {
+      : CapabilityScope(GL_DEPTH_TEST, enable) {}
+};
 
-    if (enable) {
-      glEnable(GL_DEPTH_TEST);
-    } else {
-      glDisable(GL_DEPTH_TEST);
-    }
-  }
-  ~DepthTestScope() {
-    if (prev_enable != 0U) {
-      glEnable(GL_DEPTH_TEST);
-    } else {
-      glDisable(GL_DEPTH_TEST);
-    }
+class PolygonOffsetScope : public CapabilityScope {
+public:
+  PolygonOffsetScope(float factor, float units)
+      : CapabilityScope(GL_POLYGON_OFFSET_FILL, true) {
+    render_state().set_polygon_offset(factor, units);
   }
 };
+
+class PolygonModeScope {
+public:
+  explicit PolygonModeScope(GLenum mode)
+      : m_previous(render_state().polygon_mode()) {
+    render_state().set_polygon_mode(mode);
+  }
+  ~PolygonModeScope() { render_state().set_polygon_mode(m_previous); }
+
+  PolygonModeScope(const PolygonModeScope&) = delete;
+  auto operator=(const PolygonModeScope&) -> PolygonModeScope& = delete;
+
+private:
+  GLenum m_previous;
+};
+
+// Whoever blends inside the scope may pick its own factors and equation; both
+// go back to what they were.
+class BlendScope : public CapabilityScope {
+public:
+  explicit BlendScope(bool enable = true)
+      : CapabilityScope(GL_BLEND, enable)
+      , m_factors(render_state().blend_func())
+      , m_equation(render_state().blend_equation()) {}
+  ~BlendScope() {
+    render_state().set_blend_func(m_factors.source, m_factors.destination);
+    render_state().set_blend_equation(m_equation);
+  }
+
+  BlendScope(const BlendScope&) = delete;
+  auto operator=(const BlendScope&) -> BlendScope& = delete;
+
+private:
+  RenderState::BlendFactors m_factors;
+  GLenum m_equation;
+};
+
+class DepthFuncScope {
+public:
+  explicit DepthFuncScope(GLenum func)
+      : m_previous(render_state().depth_func()) {
+    render_state().set_depth_func(func);
+  }
+  ~DepthFuncScope() { render_state().set_depth_func(m_previous); }
+
+  DepthFuncScope(const DepthFuncScope&) = delete;
+  auto operator=(const DepthFuncScope&) -> DepthFuncScope& = delete;
+
+private:
+  GLenum m_previous;
+};
+
 } // namespace Render::GL

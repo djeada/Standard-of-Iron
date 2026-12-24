@@ -363,6 +363,21 @@ void present_formation_hit(const HitContext& hit,
   }
 }
 
+// The bell that tells a player one of his own has risen.
+void ring_promotion(const HitContext& hit) {
+  if (!hit.world->presentation_enabled()) {
+    return;
+  }
+  auto bell = Engine::Core::AudioCueEvent::for_owner(
+      hit.attacker.owner_id, Game::Audio::Cue::k_build_unit_ready, 0.65F);
+  if (const auto* transform =
+          hit.world->try_get<Engine::Core::TransformComponent>(hit.attacker_id)) {
+    const auto& position = transform->position;
+    bell.at(position.x, position.y, position.z);
+  }
+  Engine::Core::EventManager::instance().publish(bell);
+}
+
 // Commander actions count soldiers felled. Troop experience is based on
 // health lost to any unblocked hit, including volleys and charges.
 void award_experience(const HitContext& hit, int health_lost) {
@@ -378,7 +393,11 @@ void award_experience(const HitContext& hit, int health_lost) {
       const bool rival =
           hit.world->has<Engine::Core::CommanderComponent>(hit.target->get_id());
       const int bonus = rival ? (hit.killing_blow ? 36 : 0) : 16 * hit.men_felled;
+      const int level = commander->progression.level();
       commander->progression.earn(4 + bonus);
+      if (commander->progression.level() > level) {
+        ring_promotion(hit);
+      }
     }
     return;
   }
@@ -398,14 +417,7 @@ void award_experience(const HitContext& hit, int health_lost) {
                        hit.attacker_id,
                        attacker->spawn_type,
                        Engine::Core::SpawnFlareStyle::Upgrade);
-    auto bell = Engine::Core::AudioCueEvent::for_owner(
-        attacker->owner_id, Game::Audio::Cue::k_build_unit_ready, 0.65F);
-    if (const auto* transform =
-            hit.world->try_get<Engine::Core::TransformComponent>(hit.attacker_id)) {
-      const auto& position = transform->position;
-      bell.at(position.x, position.y, position.z);
-    }
-    Engine::Core::EventManager::instance().publish(bell);
+    ring_promotion(hit);
   }
 }
 

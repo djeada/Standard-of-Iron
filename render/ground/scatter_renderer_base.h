@@ -72,14 +72,6 @@ public:
     }
   }
 
-  void prepare_instance_blocks() override {
-    Render::Ground::Scatter::prepare_filtered_blocks(m_state, &instance_position);
-  }
-
-  void for_each_instance_block(const InstanceBlockVisitor& visit) const override {
-    Render::Ground::Scatter::for_each_filtered_block(m_state, visit);
-  }
-
 protected:
   using State = Render::Ground::Scatter::FilteredRendererState<Instance, Params>;
 
@@ -136,8 +128,8 @@ protected:
   auto submit_filtered_common(FrameSubmitter& renderer,
                               const DrawResources* resources,
                               TerrainScatterCmd::Species species,
-                              void (*assign_params)(TerrainScatterCmd&,
-                                                    const Params&)) -> std::size_t {
+                              void (*assign_params)(TerrainScatterCmd&, const Params&),
+                              std::uint8_t variant = 0U) -> std::size_t {
     (void)resources;
 
     if (!m_state.instances.empty()) {
@@ -157,6 +149,7 @@ protected:
 
     TerrainScatterCmd cmd;
     cmd.species = species;
+    cmd.variant = variant;
     cmd.visibility = renderer.visibility_mask();
     if constexpr (CopyTimeToParams) {
       Params params = m_state.params;
@@ -171,12 +164,15 @@ protected:
 
   auto submit_prop_common(FrameSubmitter& renderer,
                           const DrawResources* resources,
-                          TerrainScatterCmd::Species species) -> std::size_t {
+                          TerrainScatterCmd::Species species,
+                          std::uint8_t variant = 0U) -> std::size_t {
     m_state.params.time = renderer.get_animation_time();
     return submit_filtered_common<false>(
-        renderer, resources, species, [](TerrainScatterCmd& cmd, const Params& params) {
-          cmd.prop = params;
-        });
+        renderer,
+        resources,
+        species,
+        [](TerrainScatterCmd& cmd, const Params& params) { cmd.prop = params; },
+        variant);
   }
 
   std::shared_ptr<const Render::Ground::Scatter::ScatterGridData> m_grid;

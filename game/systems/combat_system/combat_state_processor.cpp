@@ -10,6 +10,7 @@
 #include "../../core/world.h"
 #include "../combat_actions/combat_action_definition.h"
 #include "../combat_actions/combat_action_events.h"
+#include "../combat_rules.h"
 #include "combat_action_processor.h"
 #include "mounted_charge_processor.h"
 #include "spear_brace_processor.h"
@@ -39,17 +40,6 @@ auto base_phase_duration(CS state) noexcept -> float {
   default:
     return 0.0F;
   }
-}
-
-auto running_authored_action(const Engine::Core::Entity& unit) noexcept
-    -> const Game::Systems::CombatActions::CombatActionDefinition* {
-  auto const* action = unit.get_component<Engine::Core::RpgCommanderActionComponent>();
-  if (action == nullptr || action->combat_action_id == 0U) {
-    return nullptr;
-  }
-  return Game::Systems::CombatActions::find_combat_action_definition(
-      static_cast<Game::Systems::CombatActions::CombatActionId>(
-          action->combat_action_id));
 }
 
 auto commander_phase_scale(const Engine::Core::Entity& unit,
@@ -96,8 +86,9 @@ auto phase_duration_for_state(const Engine::Core::Entity& unit,
   if (commander == nullptr || !commander->fpv_controlled) {
     return base_phase_duration(state);
   }
-  if (auto const* definition = running_authored_action(unit); definition != nullptr) {
-    return Game::Systems::CombatActions::authored_phase_duration(*definition, state) /
+  if (auto const* blow = Game::Systems::CombatActions::blow_of(
+          unit.get_component<Engine::Core::RpgCommanderActionComponent>())) {
+    return Game::Systems::CombatActions::authored_phase_duration(*blow, state) /
            std::clamp(combat_state.intent.swing_speed, 0.55F, 1.85F);
   }
   return base_phase_duration(state) * commander_phase_scale(unit, combat_state, state);
@@ -105,12 +96,11 @@ auto phase_duration_for_state(const Engine::Core::Entity& unit,
 
 auto bow_draw_is_held(const Engine::Core::Entity& unit) noexcept -> bool {
   auto const* aim = unit.get_component<Engine::Core::RpgCommanderAimComponent>();
-  auto const* action = unit.get_component<Engine::Core::RpgCommanderActionComponent>();
-  return aim != nullptr && action != nullptr && action->action_running &&
+  auto const* shot = Game::Systems::CombatActions::running_blow(
+      unit.get_component<Engine::Core::RpgCommanderActionComponent>());
+  return aim != nullptr && shot != nullptr &&
          aim->draw_stage == Engine::Core::BowDrawStage::FullDraw &&
-         static_cast<Game::Systems::CombatActions::CombatActionId>(
-             action->combat_action_id) ==
-             Game::Systems::CombatActions::CombatActionId::RpgBowShot;
+         shot->id == Game::Systems::CombatActions::CombatActionId::RpgBowShot;
 }
 
 auto apply_action_timeline_phase(
@@ -176,11 +166,8 @@ auto apply_action_timeline_phase(
   if (action == nullptr || (!action->action_running && !action->action_completed)) {
     return false;
   }
-  namespace Actions = Game::Systems::CombatActions;
-  auto const* definition = Actions::find_combat_action_definition(
-      static_cast<Actions::CombatActionId>(action->combat_action_id));
-  if (definition == nullptr ||
-      !apply_action_timeline_phase(combat_state, *action, *definition)) {
+  auto const* blow = Game::Systems::CombatActions::blow_of(action);
+  if (blow == nullptr || !apply_action_timeline_phase(combat_state, *action, *blow)) {
     return false;
   }
   if (!action->action_running) {
@@ -194,15 +181,12 @@ auto apply_action_timeline_phase(
   return true;
 }
 
+// A blow checks the man it lands on. The player is excused: a crowd hacking at
+// him must not be able to stall the swing he is throwing.
 [[nodiscard]] auto hit_pause_holds_timeline(
     const Engine::Core::Entity& unit,
     const Engine::Core::CombatStateComponent& combat_state) -> bool {
-  if (!combat_state.is_hit_paused) {
-    return false;
-  }
-
-  auto const* commander = unit.get_component<Engine::Core::CommanderComponent>();
-  return commander == nullptr || !commander->fpv_controlled;
+  return combat_state.is_hit_paused() && !CombatRules::is_player_driven(&unit);
 }
 
 void reset_action_events_if_present(Engine::Core::Entity& unit) {
@@ -223,15 +207,11 @@ void process_combat_state(Engine::Core::World* world, float delta_time) {
 
   for (auto [unit, combat_state] :
        world->entity_view<Engine::Core::CombatStateComponent>()) {
-    if (unit.has_component<Engine::Core::PendingRemovalComponent>() ||
-        !combat_state.is_hit_paused) {
+    if (unit.has_component<Engine::Core::PendingRemovalComponent>()) {
       continue;
     }
-    combat_state.hit_pause_remaining -= delta_time;
-    if (combat_state.hit_pause_remaining <= 0.0F) {
-      combat_state.is_hit_paused = false;
-      combat_state.hit_pause_remaining = 0.0F;
-    }
+    combat_state.hit_pause_remaining =
+        std::max(0.0F, combat_state.hit_pause_remaining - delta_time);
   }
 
   for (auto [unit, action] :
@@ -300,7 +280,6 @@ void process_combat_state(Engine::Core::World* world, float delta_time) {
           combat_state.state_duration = phase_duration_for_state(
               unit, combat_state, combat_state.animation_state);
           combat_state.input_buffered = false;
-          combat_state.damage_dealt_this_swing = false;
           reset_action_events_if_present(unit);
         } else {
           combat_state.animation_state = CS::Reposition;

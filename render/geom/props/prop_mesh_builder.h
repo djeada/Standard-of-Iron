@@ -24,13 +24,6 @@ void append_quad(PropMeshVerts& verts,
                  const QVector3D& p3,
                  const QVector3D& n);
 
-void append_oriented_box(PropMeshVerts& verts,
-                         PropMeshIndices& idx,
-                         const QVector3D& a,
-                         const QVector3D& b,
-                         float half_width,
-                         float half_depth);
-
 void append_prop_taper(PropMeshVerts& verts,
                        PropMeshIndices& idx,
                        float cx,
@@ -47,25 +40,6 @@ void append_prop_beam(PropMeshVerts& verts,
                       const QVector3D& b,
                       float half_width,
                       float half_depth);
-
-void append_prop_slab(PropMeshVerts& verts,
-                      PropMeshIndices& idx,
-                      float y0,
-                      float y1,
-                      float half_bottom,
-                      float half_top);
-
-void append_prop_frustum(PropMeshVerts& verts,
-                         PropMeshIndices& idx,
-                         float cx,
-                         float y0,
-                         float cz,
-                         float rx0,
-                         float rz0,
-                         float rx1,
-                         float rz1,
-                         float height,
-                         int segs);
 
 void append_prop_limb(PropMeshVerts& verts,
                       PropMeshIndices& idx,
@@ -93,14 +67,5 @@ void append_spoked_wheel_xaxis(PropMeshVerts& verts,
                                float hthk,
                                int segs,
                                int spokes);
-
-void append_vert_prism(PropMeshVerts& verts,
-                       PropMeshIndices& idx,
-                       float cx,
-                       float y0,
-                       float cz,
-                       float r,
-                       float height,
-                       int segs);
 
 } // namespace Render::GL::BackendPipelines

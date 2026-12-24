@@ -7,12 +7,14 @@
 #include <cmath>
 #include <optional>
 
+#include "../../audio/cue_ids.h"
 #include "../../core/component_commander.h"
-#include "../../core/event_manager.h"
+#include "../../core/fighter_cue.h"
 #include "../../core/world.h"
 #include "../../formation/troop_role_registry.h"
 #include "../../units/spawn_type.h"
 #include "../combat_actions/melee_intent_solver.h"
+#include "../combat_rules.h"
 #include "../combat_system/damage_application.h"
 #include "../combat_system/formation_casualties.h"
 #include "../combat_system/hit_feedback_processor.h"
@@ -164,24 +166,10 @@ auto has_punish_opening(const Engine::Core::Entity& target) -> bool {
          (guard != nullptr && guard->guard_break_remaining > 0.0F);
 }
 
-auto is_player_controlled_commander(Engine::Core::Entity* entity) -> bool {
-  auto const* commander =
-      entity != nullptr ? entity->get_component<Engine::Core::CommanderComponent>()
-                        : nullptr;
-  return commander != nullptr && commander->fpv_controlled;
-}
-
-void play_guard_cue(Engine::Core::Entity* target, const char* cue_id) {
-  if (!is_player_controlled_commander(target)) {
-    return;
+void play_guard_cue(const Engine::Core::Entity& target, const char* cue) {
+  if (CombatRules::is_player_driven(&target)) {
+    Engine::Core::publish_cue(target, cue);
   }
-  if (auto const* unit = target->get_component<Engine::Core::UnitComponent>();
-      unit != nullptr && unit->owner_id > 0) {
-    Engine::Core::EventManager::instance().publish(
-        Engine::Core::AudioCueEvent::for_owner(unit->owner_id, cue_id));
-    return;
-  }
-  Engine::Core::EventManager::instance().publish(Engine::Core::AudioCueEvent(cue_id));
 }
 
 auto resolve_perfect_guard(Engine::Core::World* world,
@@ -213,7 +201,7 @@ auto resolve_perfect_guard(Engine::Core::World* world,
       world,
       {.contact_point = contact_point,
        .weapon_speed = 6.5F,
-       .reaction = Engine::Core::HitReactionKind::Recoil});
+       .reaction = Engine::Core::HitReactionKind::Stagger});
   if (auto const parried_slot =
           Game::Systems::Combat::preferred_formation_hit_slot(attacker, target);
       parried_slot.has_value()) {
@@ -548,7 +536,7 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
   if (covered && !profile.unblockable &&
       resolve_perfect_guard(world, commander, attacker, *shield, contact_point)) {
     result.contact = RpgContactOutcome::PerfectGuard;
-    play_guard_cue(commander, "combat.perfect_guard");
+    play_guard_cue(*commander, Game::Audio::Cue::k_combat_perfect_guard);
     record_blow(*commander, direction, result.contact, struck, 0);
     return result;
   }
@@ -558,9 +546,9 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
               : GuardResolution{.damage = raw_damage};
   result.contact = guard.contact;
   if (result.guard_broken()) {
-    play_guard_cue(commander, "combat.guard_break");
+    play_guard_cue(*commander, Game::Audio::Cue::k_combat_guard_break);
   } else if (result.blocked()) {
-    play_guard_cue(commander, "combat.block");
+    play_guard_cue(*commander, Game::Audio::Cue::k_combat_block);
   }
 
   auto const rpg_result = resolve_rpg_damage(

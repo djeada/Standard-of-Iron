@@ -152,3 +152,19 @@ TEST(AssetCompression, ShippedCreatureCachesAreCompressed) {
       BpatBlob::from_file((std::filesystem::path(root) / "humanoid.bpat").string());
   EXPECT_TRUE(blob.loaded()) << blob.last_error();
 }
+
+TEST(AssetCompression, AFrameComesBackOnlyAtTheSizeItWasMadeFrom) {
+  auto const original = patterned_bytes(4096U);
+  std::string error;
+  auto const frame = compress_asset(original, 3, error);
+  ASSERT_FALSE(frame.empty()) << error;
+  EXPECT_LT(frame.size(), original.size());
+
+  std::string back(original.size(), '\0');
+  EXPECT_TRUE(decompress_asset(frame, back.data(), back.size(), error)) << error;
+  EXPECT_EQ(back, original);
+
+  back.resize(original.size() + 1U);
+  EXPECT_FALSE(decompress_asset(frame, back.data(), back.size(), error));
+  EXPECT_FALSE(decompress_asset(frame, back.data(), original.size() - 1U, error));
+}

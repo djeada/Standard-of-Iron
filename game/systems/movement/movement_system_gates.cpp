@@ -12,6 +12,7 @@
 #include "order_service.h"
 #include "route_follow_system.h"
 #include "route_follow_system_gate.h"
+#include "systems/combat_actions/combat_action_definition.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "units/spawn_type.h"
@@ -92,7 +93,7 @@ void MovementSystem::Gates::step_melee_lock(Mover& mover,
   auto& transform = mover.transform;
   auto* atk = mover.world.try_get<Engine::Core::AttackComponent>(mover.entity.get_id());
   movement.has_target = false;
-  OrderService::clear_player_order_intent(&mover.entity);
+  OrderService::pause_for_fight(&mover.entity);
   movement.vx = 0.0F;
   movement.vz = 0.0F;
   movement.clear_path();
@@ -139,6 +140,15 @@ void MovementSystem::Gates::stand_through_blow(Mover& mover) {
   // swings, that is somebody else moving him, and he is drawn swinging still.
   mover.movement.vx = 0.0F;
   mover.movement.vz = 0.0F;
+  // He stands, but he keeps facing his man until the weapon is on its way.
+  auto const* blow = mover.world.try_get<Engine::Core::RpgCommanderActionComponent>(
+      mover.entity.get_id());
+  if (!CombatActions::weapon_on_its_way(blow)) {
+    MovementHeading::apply_desired_yaw(
+        &mover.transform,
+        mover.delta_time,
+        Game::Units::body_turn_speed_degrees(mover.unit.spawn_type));
+  }
 }
 
 void MovementSystem::Gates::step_builder_bypass(Mover& mover) {

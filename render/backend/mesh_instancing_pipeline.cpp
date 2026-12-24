@@ -4,27 +4,31 @@
 #include <QOpenGLContext>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <memory>
+#include <numeric>
+#include <span>
 
+#include "render/backend/state_scopes.h"
+#include "render/backend/static_mesh_upload.h"
 #include "render/cache/static_building_batch.h"
+#include "render/cache/static_mesh_pack.h"
 #include "render/geom/mesh.h"
-#include "render/gl/draw_tally.h"
-#include "render/gl/gl_resource_tracking.h"
+#include "render/geom/mesh_detail.h"
 #include "render/gl/mesh_gpu_table.h"
+#include "render/gl/render_state.h"
 
 namespace Render::GL::BackendPipelines {
 
 namespace {
 constexpr std::size_t k_initial_capacity = 512;
-constexpr std::size_t k_max_instances_per_batch = 8192;
-
-constexpr std::size_t k_ring_instances = 4U * k_max_instances_per_batch;
-constexpr std::size_t k_max_ring_instances = 32U * k_max_instances_per_batch;
 
 constexpr GLuint k_first_instance_loc = 3;
-constexpr GLuint k_instance_vec4_count = sizeof(MeshInstanceGpu) / (4U * sizeof(float));
+constexpr GLuint k_instance_vec4_count =
+    sizeof(PrimitiveInstanceGpu) / (4U * sizeof(float));
 constexpr GLuint k_building_instance_vec4_count =
     sizeof(BuildingInstanceGpu) / (4U * sizeof(float));
 constexpr GLuint k_merged_part_color_loc =
@@ -32,7 +36,8 @@ constexpr GLuint k_merged_part_color_loc =
 constexpr GLuint k_merged_part_material_loc = k_merged_part_color_loc + 1U;
 } // namespace
 
-MeshInstancingPipeline::MeshInstancingPipeline(GL::ShaderCache*) {
+MeshInstancingPipeline::MeshInstancingPipeline(FrameStream& stream)
+    : m_stream(stream) {
   m_instances.reserve(k_initial_capacity);
 }
 
@@ -53,23 +58,6 @@ auto MeshInstancingPipeline::initialize() -> bool {
 
   initializeOpenGLFunctions();
 
-  m_instance_buffer = BufferHandle::create();
-  if (!m_instance_buffer) {
-    qWarning() << "MeshInstancingPipeline: failed to create instance buffer";
-    return false;
-  }
-
-  m_instance_capacity = k_max_instances_per_batch;
-  m_ring_capacity_bytes = k_ring_instances * sizeof(MeshInstanceGpu);
-  m_ring_offset_bytes = 0;
-  glBindBuffer(GL_ARRAY_BUFFER, m_instance_buffer.id());
-  glBufferData(GL_ARRAY_BUFFER,
-               static_cast<GLsizeiptr>(m_ring_capacity_bytes),
-               nullptr,
-               GL_STREAM_DRAW);
-  note_buffer_storage(static_cast<std::size_t>(m_ring_capacity_bytes), false);
-  glBindBuffer(GL_ARRAY_BUFFER, 0);
-
   m_initialized = true;
   return true;
 }
@@ -79,12 +67,8 @@ void MeshInstancingPipeline::shutdown() {
     return;
   }
 
-  m_instance_buffer.reset();
   m_merged.clear();
   m_instances.clear();
-  m_instance_capacity = 0;
-  m_ring_capacity_bytes = 0;
-  m_ring_offset_bytes = 0;
   m_current_mesh = nullptr;
   m_initialized = false;
 }
@@ -104,20 +88,18 @@ void MeshInstancingPipeline::begin_frame() {
 void MeshInstancingPipeline::accumulate(const QMatrix4x4& model,
                                         const QVector3D& color,
                                         float alpha) {
-  const float* data = model.constData();
-  m_instances.push_back(MeshInstanceGpu{
-      .model_col0 = {data[0], data[1], data[2], data[12]},
-      .model_col1 = {data[4], data[5], data[6], data[13]},
-      .model_col2 = {data[8], data[9], data[10], data[14]},
-      .color_alpha = {color.x(), color.y(), color.z(), alpha},
-  });
+  PrimitiveInstanceGpu& instance = m_instances.emplace_back();
+  instance.set_transform(model);
+  instance.set_color(color, alpha);
 }
 
 void MeshInstancingPipeline::begin_batch(Mesh* mesh) {
   m_current_mesh = mesh;
 }
 
-void MeshInstancingPipeline::flush(MeshGpuTable& meshes) {
+void MeshInstancingPipeline::flush(MeshGpuTable& meshes,
+                                   const DetailView& detail,
+                                   bool keep_order) {
   if (m_instances.empty()) {
     return;
   }
@@ -125,136 +107,117 @@ void MeshInstancingPipeline::flush(MeshGpuTable& meshes) {
     qWarning() << "MeshInstancingPipeline::flush called with invalid state:" << "mesh="
                << m_current_mesh << "initialized=" << m_initialized
                << "instances=" << m_instances.size();
-    m_instances.clear();
-    return;
+  } else {
+    draw(meshes, *m_current_mesh, m_instances, detail, keep_order);
   }
-
-  const std::size_t count = m_instances.size();
-
-  if (m_instance_capacity == 0 || m_ring_capacity_bytes == 0) {
-    m_instances.clear();
-    return;
-  }
-
-  if (!bind_mesh(meshes, m_current_mesh)) {
-    m_instances.clear();
-    return;
-  }
-
-  for (std::size_t offset = 0; offset < count; offset += m_instance_capacity) {
-    const std::size_t chunk = std::min(count - offset, m_instance_capacity);
-    std::size_t byte_offset = 0;
-    const bool uploaded = upload(
-        m_instances.data() + offset, chunk * sizeof(MeshInstanceGpu), byte_offset);
-    const std::size_t drawable = m_draw_guard.clamp(chunk, uploaded ? chunk : 0U);
-    if (drawable > 0) {
-      point_instance_attributes(byte_offset);
-      meshes.draw_bound(*m_current_mesh, drawable);
-    }
-  }
-
-  meshes.unbind();
-  glBindBuffer(GL_ARRAY_BUFFER, 0);
-
   m_instances.clear();
 }
 
-auto MeshInstancingPipeline::merged_vao(const MergedBuildingMesh& mesh) -> GLuint {
-  auto [it, inserted] = m_merged.try_emplace(mesh.id);
-  MergedBuffers& buffers = it->second;
-  if (!inserted) {
-    return buffers.vao.id();
-  }
-  buffers.vao = VertexArrayHandle::create();
-  buffers.vertices = BufferHandle::create();
-  buffers.indices = BufferHandle::create();
-  glBindVertexArray(buffers.vao.id());
-  glBindBuffer(GL_ARRAY_BUFFER, buffers.vertices.id());
-  const std::size_t vertex_bytes = mesh.vertices.size() * sizeof(MergedBuildingVertex);
-  glBufferData(GL_ARRAY_BUFFER,
-               static_cast<GLsizeiptr>(vertex_bytes),
-               mesh.vertices.data(),
-               GL_STATIC_DRAW);
-  note_buffer_storage(vertex_bytes, true);
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, buffers.indices.id());
-  const std::size_t index_bytes = mesh.indices.size() * sizeof(std::uint32_t);
-  glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-               static_cast<GLsizeiptr>(index_bytes),
-               mesh.indices.data(),
-               GL_STATIC_DRAW);
-  note_buffer_storage(index_bytes, true);
-
-  struct Attribute {
-    GLuint location;
-    GLint components;
-    std::size_t offset;
+void MeshInstancingPipeline::draw(MeshGpuTable& meshes,
+                                  const Mesh& mesh,
+                                  std::span<const PrimitiveInstanceGpu> instances,
+                                  const DetailView& detail,
+                                  bool keep_order) {
+  const auto level_of = [&](const PrimitiveInstanceGpu& instance) {
+    return detail_level_of(
+        mesh,
+        detail,
+        instance.model_col0.toVector3D(),
+        instance.model_col1.toVector3D(),
+        instance.model_col2.toVector3D(),
+        {instance.model_col0.w(), instance.model_col1.w(), instance.model_col2.w()});
   };
-  const auto stride = static_cast<GLsizei>(sizeof(MergedBuildingVertex));
-  for (const Attribute& attribute :
-       {Attribute{0, 3, offsetof(MergedBuildingVertex, position)},
-        Attribute{1, 3, offsetof(MergedBuildingVertex, normal)},
-        Attribute{2, 2, offsetof(MergedBuildingVertex, tex_coord)},
-        Attribute{
-            k_merged_part_color_loc, 4, offsetof(MergedBuildingVertex, color_alpha)},
-        Attribute{
-            k_merged_part_material_loc, 4, offsetof(MergedBuildingVertex, material)}}) {
-    glEnableVertexAttribArray(attribute.location);
-    glVertexAttribPointer(attribute.location,
-                          attribute.components,
-                          GL_FLOAT,
-                          GL_FALSE,
-                          stride,
-                          reinterpret_cast<void*>(attribute.offset));
+  const auto sorted = m_levels.sort(instances, level_of, keep_order);
+  const auto place = m_stream.write(sorted.data(), sorted.size_bytes());
+  if (!place || !bind_mesh(meshes, mesh)) {
+    return;
   }
-  for (GLuint slot = 0; slot < k_building_instance_vec4_count; ++slot) {
-    glEnableVertexAttribArray(k_first_instance_loc + slot);
-    glVertexAttribDivisor(k_first_instance_loc + slot, 1);
-  }
-  glBindVertexArray(0);
+  m_levels.each([&](std::size_t level, std::size_t first, std::size_t count) {
+    point_instance_attributes(place.after(first * sizeof(PrimitiveInstanceGpu)),
+                              k_instance_vec4_count);
+    meshes.draw_bound(mesh, count, level);
+  });
+  meshes.unbind();
   glBindBuffer(GL_ARRAY_BUFFER, 0);
-  return buffers.vao.id();
+}
+
+auto MeshInstancingPipeline::merged(const MergedBuildingMesh& mesh)
+    -> const StaticMeshBuffers& {
+  auto [it, inserted] = m_merged.try_emplace(mesh.id);
+  if (!inserted) {
+    return it->second;
+  }
+  std::shared_ptr<const MergedBuildingMesh> unpacked;
+  if (mesh.vertices.empty()) {
+    unpacked = StaticMeshLibrary::instance().load(mesh.name);
+    if (unpacked == nullptr) {
+      return it->second;
+    }
+  }
+  const MergedBuildingMesh& whole = unpacked != nullptr ? *unpacked : mesh;
+  constexpr std::array<VertexAttributeLayout, 5> k_attributes{{
+      {0, 3, offsetof(MergedBuildingVertex, position)},
+      {1, 4, offsetof(MergedBuildingVertex, normal), GL_INT_2_10_10_10_REV, true},
+      {2, 2, offsetof(MergedBuildingVertex, tex_coord)},
+      {k_merged_part_color_loc,
+       4,
+       offsetof(MergedBuildingVertex, color),
+       GL_UNSIGNED_INT_2_10_10_10_REV,
+       true},
+      {k_merged_part_material_loc,
+       4,
+       offsetof(MergedBuildingVertex, material),
+       GL_BYTE},
+  }};
+  std::array<GLuint, k_building_instance_vec4_count> instance_locations{};
+  std::iota(instance_locations.begin(), instance_locations.end(), k_first_instance_loc);
+  upload_static_mesh(
+      *this,
+      it->second,
+      corner_rows(std::span(whole.vertices), k_attributes, instance_locations),
+      whole.indices,
+      whole.levels);
+  return it->second;
 }
 
 void MeshInstancingPipeline::draw_merged(const MergedBuildingMesh& mesh,
-                                         std::size_t instance_byte_offset,
+                                         FrameStream::Place instances,
                                          std::size_t instance_count,
-                                         std::uint32_t first_index,
-                                         std::uint32_t index_count) {
-  if (!m_initialized || instance_count == 0 || index_count == 0) {
+                                         const DetailLevel& level) {
+  if (!m_initialized || !instances || instance_count == 0 || level.index_count == 0U) {
     return;
   }
-  const GLuint vao = merged_vao(mesh);
-  if (vao == 0) {
+  const StaticMeshBuffers& buffers = merged(mesh);
+  if (!buffers.drawable()) {
     return;
   }
-  glBindVertexArray(vao);
-  glBindBuffer(GL_ARRAY_BUFFER, m_instance_buffer.id());
-  const auto stride = static_cast<GLsizei>(sizeof(BuildingInstanceGpu));
-  for (GLuint slot = 0; slot < k_building_instance_vec4_count; ++slot) {
-    glVertexAttribPointer(k_first_instance_loc + slot,
-                          4,
-                          GL_FLOAT,
-                          GL_FALSE,
-                          stride,
-                          reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                              instance_byte_offset + slot * 4U * sizeof(float))));
+  glBindVertexArray(buffers.vao.id());
+  point_instance_attributes(instances, k_building_instance_vec4_count);
+  const std::uint32_t open_count = level.index_count - level.closed_count;
+  if (open_count > 0U && render_state().is_enabled(GL_CULL_FACE)) {
+    draw_static_mesh(
+        *this,
+        buffers,
+        {.first_index = level.first_index, .index_count = level.closed_count},
+        instance_count);
+    CullFaceScope const both_sides(false);
+    draw_static_mesh(*this,
+                     buffers,
+                     {.first_index = level.first_index + level.closed_count,
+                      .index_count = open_count},
+                     instance_count);
+  } else {
+    draw_static_mesh(*this, buffers, level, instance_count);
   }
-  glDrawElementsInstanced(GL_TRIANGLES,
-                          static_cast<GLsizei>(index_count),
-                          GL_UNSIGNED_INT,
-                          reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                              std::size_t{first_index} * sizeof(std::uint32_t))),
-                          static_cast<GLsizei>(instance_count));
-  tally_draw(index_count, instance_count);
   glBindVertexArray(0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
-auto MeshInstancingPipeline::bind_mesh(MeshGpuTable& meshes, Mesh* mesh) -> bool {
-  if (mesh == nullptr || !meshes.bind(*mesh)) {
+auto MeshInstancingPipeline::bind_mesh(MeshGpuTable& meshes, const Mesh& mesh) -> bool {
+  if (!meshes.bind(mesh)) {
     return false;
   }
-  if (meshes.claim_instance_layout(*mesh)) {
+  if (meshes.claim_instance_layout(mesh)) {
     for (GLuint slot = 0; slot < k_instance_vec4_count; ++slot) {
       glEnableVertexAttribArray(k_first_instance_loc + slot);
       glVertexAttribDivisor(k_first_instance_loc + slot, 1);
@@ -263,62 +226,18 @@ auto MeshInstancingPipeline::bind_mesh(MeshGpuTable& meshes, Mesh* mesh) -> bool
   return true;
 }
 
-auto MeshInstancingPipeline::upload(const void* data,
-                                    std::size_t bytes,
-                                    std::size_t& byte_offset) -> bool {
-  byte_offset = 0;
-  if (data == nullptr || bytes == 0 || !m_instance_buffer ||
-      bytes > k_max_ring_instances * sizeof(MeshInstanceGpu)) {
-    return false;
-  }
-
-  glBindBuffer(GL_ARRAY_BUFFER, m_instance_buffer.id());
-  if (m_ring_offset_bytes + bytes > m_ring_capacity_bytes) {
-    while (m_ring_capacity_bytes < bytes) {
-      m_ring_capacity_bytes *= 2U;
-    }
-    m_ring_capacity_bytes = std::min(m_ring_capacity_bytes * 2U,
-                                     k_max_ring_instances * sizeof(MeshInstanceGpu));
-    glBufferData(GL_ARRAY_BUFFER,
-                 static_cast<GLsizeiptr>(m_ring_capacity_bytes),
-                 nullptr,
-                 GL_STREAM_DRAW);
-    note_buffer_storage(static_cast<std::size_t>(m_ring_capacity_bytes), false);
-    m_ring_offset_bytes = 0;
-  }
-
-  void* mapped = glMapBufferRange(GL_ARRAY_BUFFER,
-                                  static_cast<GLintptr>(m_ring_offset_bytes),
-                                  static_cast<GLsizeiptr>(bytes),
-                                  GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_RANGE_BIT |
-                                      GL_MAP_UNSYNCHRONIZED_BIT);
-  if (mapped != nullptr) {
-    note_mapped_buffer_range(bytes);
-    std::memcpy(mapped, data, bytes);
-    glUnmapBuffer(GL_ARRAY_BUFFER);
-  } else {
-    glBufferSubData(GL_ARRAY_BUFFER,
-                    static_cast<GLintptr>(m_ring_offset_bytes),
-                    static_cast<GLsizeiptr>(bytes),
-                    data);
-  }
-  note_buffer_transfer(bytes);
-
-  byte_offset = m_ring_offset_bytes;
-  m_ring_offset_bytes += bytes;
-  return true;
-}
-
-void MeshInstancingPipeline::point_instance_attributes(std::size_t byte_offset) {
-  const auto stride = static_cast<GLsizei>(sizeof(MeshInstanceGpu));
-  for (GLuint slot = 0; slot < k_instance_vec4_count; ++slot) {
-    glVertexAttribPointer(k_first_instance_loc + slot,
-                          4,
-                          GL_FLOAT,
-                          GL_FALSE,
-                          stride,
-                          reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                              byte_offset + slot * 4U * sizeof(float))));
+void MeshInstancingPipeline::point_instance_attributes(FrameStream::Place instances,
+                                                       unsigned int vec4_count) {
+  constexpr std::size_t k_vec4_bytes = 4U * sizeof(float);
+  glBindBuffer(GL_ARRAY_BUFFER, instances.buffer);
+  for (GLuint slot = 0; slot < vec4_count; ++slot) {
+    glVertexAttribPointer(
+        k_first_instance_loc + slot,
+        4,
+        GL_FLOAT,
+        GL_FALSE,
+        static_cast<GLsizei>(vec4_count * k_vec4_bytes),
+        reinterpret_cast<const void*>(instances.offset + slot * k_vec4_bytes));
   }
 }
 

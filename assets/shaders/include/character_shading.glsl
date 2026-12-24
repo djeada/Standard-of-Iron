@@ -1,3 +1,4 @@
+#include "character_roles.glsl"
 #include "character_wear.glsl"
 #include "environment_lighting.glsl"
 #include "local_lighting.glsl"
@@ -54,13 +55,6 @@ vec3 apply_zoom_readability(vec3 color, float zoom) {
   return clamp(saturated, 0.0, 1.0);
 }
 
-const int k_humanoid_role_cloth = 1;
-const int k_humanoid_role_skin = 2;
-const int k_humanoid_role_leather = 3;
-const int k_humanoid_role_leather_dark = 4;
-const int k_humanoid_role_metal = 6;
-const int k_humanoid_role_cloth_dark = 7;
-const int k_humanoid_last_body_role = 8;
 const float k_metal_diffuse_scale = 0.64;
 const float k_metal_environment_gain = 0.65;
 const float k_metal_sheen_gain = 0.24;
@@ -232,10 +226,6 @@ vec3 shade_readable_character(vec3 base,
   return clamp(color, 0.0, 1.0);
 }
 
-// The top two bits of the role byte: see static_attachment_spec.h.
-const int k_role_finish_mask = 192;
-const int k_role_blade_glow_flag = 128;
-const int k_role_polished_metal_flag = 192;
 const float k_blade_ambient_gain = 0.62;
 const float k_blade_reflection_gain = 0.34;
 const float k_blade_diffuse_gain = 0.46;
@@ -710,10 +700,16 @@ vec3 apply_pelt_pattern(vec3 base, vec2 tex) {
 #if SOI_QUALITY_TIER == SOI_TIER_LOW
 // Keep weapons, faces and team colors readable in commander mode. In wide
 // shots the uniform palette already contains the important color boundaries.
-vec3 shade_low_character(
-    vec3 base, vec3 normal, vec3 world_position, bool blade_glow, float zoom) {
+vec3 shade_low_character(vec3 base,
+                         vec3 normal,
+                         vec3 world_position,
+                         int material_id,
+                         int color_role,
+                         bool blade_glow,
+                         float zoom) {
   vec3 sun = environment_direct_light(normal, 0.25);
-  vec3 sky = environment_sky_color() * max(environment_ambient_intensity(), 0.29);
+  vec3 sky = character_sky_color(material_id, color_role) *
+             max(environment_ambient_intensity(), 0.29);
   vec3 light = sky * (0.90 + normal.y * 0.10) + sun;
   vec3 local = local_lighting(world_position, normal);
   vec3 color = base * (light * environment_exposure() + local / (1.0 + local * 0.55));

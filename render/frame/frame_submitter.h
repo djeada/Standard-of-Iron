@@ -96,14 +96,14 @@ public:
                            float intensity,
                            float time,
                            const QVector3D& direction = {}) = 0;
-  virtual void weapon_arc(const QVector3D& position,
+  // A ring running out over the ground, from `time` 0 to 1.
+  virtual void shock_ring(const QVector3D& position,
                           const QVector3D& color,
                           float radius,
                           float intensity,
-                          float time,
-                          const QVector3D& direction,
-                          float span,
-                          float tilt = 0.0F) = 0;
+                          float time) = 0;
+  // One slice of the light behind a moving blade; `color` is what it goes out in.
+  virtual void blade_trail(const Render::BladeSlice& slice, const QVector3D& color) = 0;
   // A jagged bolt from `from` to the point it strikes. `width` is the lit
   // thickness in metres; a new `strike` redraws the bolt along another path.
   virtual void lightning(const QVector3D& from,

@@ -44,7 +44,7 @@ void settle_arrival(Engine::Core::Entity& entity,
                     MovementRoute& route,
                     bool short_of_the_order) {
   movement.stop();
-  OrderService::clear_player_order_intent(&entity);
+  OrderService::finish_walk(&entity);
   auto& progress = facts.progress;
   progress.state = Engine::Core::MovementOrderState::Arrived;
   progress.arrived_short = short_of_the_order;

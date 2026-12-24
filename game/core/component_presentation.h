@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "../../animation/clip_manifest.h"
 #include "../../animation/combat_manifest.h"
 #include "../systems/nation_id.h"
 #include "../systems/projectile_kind.h"
@@ -398,6 +399,9 @@ public:
   bool is_attacking{false};
   bool is_melee{false};
   bool is_in_melee_lock{false};
+  // In the fight round a commander whom a player drives, as that commander or as one
+  // of the ring about him. The army's melee lock pairs only its own men.
+  bool in_direct_fight{false};
   CombatAnimationState combat_phase{CombatAnimationState::Idle};
   float combat_phase_progress{0.0F};
 
@@ -449,8 +453,15 @@ public:
 
   bool fpv_controlled{false};
   bool has_commander{false};
-  bool jump_active{false};
-  float jump_phase{0.0F};
+  // The move that has him over, up or through the air, and how far into it he is.
+  Animation::TraversalMove traversal{Animation::TraversalMove::None};
+  float traversal_phase{0.0F};
+  // Degrees his whole body leans forward with it.
+  float traversal_lean{0.0F};
+  // Both hands are on a wall, or on their way to one.
+  bool weapons_slung{false};
+  // Degrees his trunk goes forward over his hips with a shove, or back with a breath.
+  float gesture_bow{0.0F};
   float jump_height_offset{0.0F};
   bool dodge_active{false};
   float dodge_phase{0.0F};

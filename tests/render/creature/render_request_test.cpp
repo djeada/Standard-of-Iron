@@ -17,7 +17,6 @@
 #include "render/creature/archetype_registry.h"
 #include "render/creature/elephant/elephant_spec.h"
 #include "render/creature/gpu/rigged_mesh_cache.h"
-#include "render/creature/gpu/snapshot_mesh_cache.h"
 #include "render/creature/horse/horse_spec.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/humanoid_types.h"
@@ -142,39 +141,6 @@ TEST(ArchetypeRegistryBaseline, IdleClipIsZeroForEverySpecies) {
             0U);
 }
 
-TEST(ArchetypeRegistryBaseline, GameplayStatesUseSnapshotCoverage) {
-  const auto& reg = ArchetypeRegistry::instance();
-  EXPECT_TRUE(
-      reg.is_snapshot(ArchetypeRegistry::k_humanoid_base, AnimationStateId::Idle));
-  EXPECT_FALSE(
-      reg.is_snapshot(ArchetypeRegistry::k_humanoid_base, AnimationStateId::Walk));
-  EXPECT_FALSE(
-      reg.is_snapshot(ArchetypeRegistry::k_humanoid_base, AnimationStateId::Run));
-  EXPECT_TRUE(
-      reg.is_snapshot(ArchetypeRegistry::k_humanoid_base, AnimationStateId::Hold));
-  EXPECT_TRUE(reg.is_snapshot(ArchetypeRegistry::k_humanoid_base,
-                              AnimationStateId::AttackSword));
-  EXPECT_TRUE(
-      reg.is_snapshot(ArchetypeRegistry::k_humanoid_base, AnimationStateId::AttackBow));
-  EXPECT_TRUE(
-      reg.is_snapshot(ArchetypeRegistry::k_humanoid_base, AnimationStateId::Dead));
-  EXPECT_FALSE(
-      reg.is_snapshot(ArchetypeRegistry::k_humanoid_base, AnimationStateId::Die));
-  EXPECT_FALSE(reg.is_snapshot(ArchetypeRegistry::k_humanoid_base,
-                               AnimationStateId::RidingIdle));
-  EXPECT_TRUE(reg.is_snapshot(ArchetypeRegistry::k_horse_base, AnimationStateId::Run));
-  EXPECT_TRUE(
-      reg.is_snapshot(ArchetypeRegistry::k_elephant_base, AnimationStateId::Walk));
-  EXPECT_TRUE(
-      reg.is_snapshot(ArchetypeRegistry::k_rider_base, AnimationStateId::RidingIdle));
-  EXPECT_TRUE(
-      reg.is_snapshot(ArchetypeRegistry::k_rider_base, AnimationStateId::RidingCharge));
-  EXPECT_TRUE(reg.is_snapshot(ArchetypeRegistry::k_sheep_base, AnimationStateId::Die))
-      << "sheep only render from the prebaked snapshot at LOD 1, so their death "
-         "clip must be snapshot-eligible or a dying sheep vanishes";
-  EXPECT_TRUE(reg.is_snapshot(ArchetypeRegistry::k_wolf_base, AnimationStateId::Die));
-}
-
 TEST(ArchetypeRegistryBaseline, UnknownArchetypeReturnsUnmappedClip) {
   const auto& reg = ArchetypeRegistry::instance();
   EXPECT_EQ(reg.bpat_clip(9999, AnimationStateId::Idle),
@@ -212,8 +178,6 @@ TEST(ArchetypeRegistryBaseline, BaselineArchetypesUseAnimationCoreManifests) {
                                      : manifest.clips[i];
       EXPECT_EQ(reg.bpat_clip(archetype, state), expected_clip) << "state index " << i;
       EXPECT_EQ(reg.clip_variant_count(archetype, state), manifest.variant_counts[i])
-          << "state index " << i;
-      EXPECT_EQ(reg.is_snapshot(archetype, state), manifest.snapshot[i])
           << "state index " << i;
     }
   };
@@ -420,9 +384,8 @@ TEST(HumanoidAnimationSelection, GestureWhileWalkingKeepsTheWalkingLegs) {
 
   Render::GL::HumanoidAnimationContext anim{};
   anim.inputs.movement_state = Render::Creature::MovementAnimationState::Walk;
-  anim.inputs.has_showcase_clip = true;
-  anim.inputs.showcase_clip = Animation::k_humanoid_gesture_first_clip;
-  anim.inputs.showcase_phase = 0.4F;
+  anim.inputs.body_clip = Animation::k_humanoid_gesture_first_clip;
+  anim.inputs.body_clip_phase = 0.4F;
 
   auto const selection =
       Render::Creature::Pipeline::resolve_humanoid_animation_selection(spec, anim, 0U);
@@ -440,9 +403,8 @@ TEST(HumanoidAnimationSelection, GestureStandingStillPlaysFullBody) {
   spec.archetype_id = ArchetypeRegistry::k_humanoid_base;
 
   Render::GL::HumanoidAnimationContext anim{};
-  anim.inputs.has_showcase_clip = true;
-  anim.inputs.showcase_clip = Animation::k_humanoid_gesture_first_clip;
-  anim.inputs.showcase_phase = 0.4F;
+  anim.inputs.body_clip = Animation::k_humanoid_gesture_first_clip;
+  anim.inputs.body_clip_phase = 0.4F;
 
   auto const selection =
       Render::Creature::Pipeline::resolve_humanoid_animation_selection(spec, anim, 0U);
@@ -933,10 +895,9 @@ class PaletteKeepingSubmitter : public CountingSubmitter {
 public:
   std::vector<Render::GL::RiggedCreatureCmd> commands;
   Render::GL::RiggedMeshCache rigged_meshes;
-  Render::GL::SnapshotMeshCache snapshot_meshes;
   Render::GL::Shader* shader{nullptr};
-  Render::Creature::Pipeline::CreatureSubmissionContext submission{
-      rigged_meshes, snapshot_meshes, shader};
+  Render::Creature::Pipeline::CreatureSubmissionContext submission{rigged_meshes,
+                                                                   shader};
 
   void rigged(const Render::GL::RiggedCreatureCmd& cmd) override {
     commands.push_back(cmd);

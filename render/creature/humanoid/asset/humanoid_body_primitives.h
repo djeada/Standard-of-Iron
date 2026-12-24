@@ -24,7 +24,6 @@
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/humanoid/runtime/skeleton_evaluator.h"
 #include "render/creature/spec.h"
-#include "render/frame/bone_palette_arena.h"
 #include "render/frame/submitter.h"
 #include "render/geom/garment_shell.h"
 #include "render/geom/mesh.h"

@@ -1,14 +1,15 @@
 #pragma once
 
 #include <array>
-#include <cmath>
+#include <cstdint>
 #include <deque>
-#include <numbers>
 #include <string>
-#include <vector>
+#include <string_view>
+#include <utility>
 
 #include "render/equipment/equipment_cache_key.h"
 #include "render/equipment/generated_equipment.h"
+#include "render/equipment/weapons/weapon_forge.h"
 
 namespace Render::GL {
 
@@ -57,6 +58,23 @@ inline auto arrow_shaft_archetype(float radius,
   return cache.back().archetype;
 }
 
+// A unit arrowhead: a ridged leaf from its socket at y = 0 to the point at
+// y = 1, one unit to either side.
+inline auto arrow_point_mesh() -> Mesh* {
+  static const ForgedWeapon point = [] {
+    WeaponForge forge{{0.0F, 0.0F, 1.0F}};
+    forge.draw_out(0U,
+                   ForgeStock::Blade,
+                   {{{0.0F, 0.00F, 0.0F}, 0.44F, 0.44F},
+                    {{0.0F, 0.16F, 0.0F}, 0.50F, 0.46F},
+                    {{0.0F, 0.36F, 0.0F}, 1.00F, 0.46F},
+                    {{0.0F, 0.64F, 0.0F}, 0.70F, 0.38F},
+                    {{0.0F, 1.00F, 0.0F}, 0.00F, 0.00F}});
+    return std::move(forge).finish("arrow_point");
+  }();
+  return point.meshes.front().get();
+}
+
 inline auto arrow_head_archetype(float base_radius,
                                  int material_id,
                                  std::string_view debug_prefix = "arrow_head")
@@ -75,56 +93,43 @@ inline auto arrow_head_archetype(float base_radius,
     }
   }
 
-  std::array<GeneratedEquipmentPrimitive, 1> const primitives{{
-      generated_cone(QVector3D(0.0F, 0.0F, 0.0F),
-                     QVector3D(0.0F, 1.0F, 0.0F),
-                     base_radius,
-                     k_arrow_head_slot,
-                     1.0F,
-                     material_id),
-  }};
-  cache.push_back({radius_key,
-                   material_id,
-                   build_generated_equipment_archetype(
-                       std::string(debug_prefix) + "_" + std::to_string(radius_key) +
-                           "_" + std::to_string(material_id),
-                       primitives)});
+  RenderArchetypeBuilder builder{std::string(debug_prefix) + "_" +
+                                 std::to_string(radius_key) + "_" +
+                                 std::to_string(material_id)};
+  QMatrix4x4 scale;
+  scale.scale(base_radius, 1.0F, base_radius);
+  builder.add_palette_mesh(
+      arrow_point_mesh(), scale, k_arrow_head_slot, nullptr, 1.0F, material_id);
+  cache.push_back({radius_key, material_id, std::move(builder).build()});
   return cache.back().archetype;
 }
 
-// Unit feather profile runs from the nock at y = 0 toward the point at y = 1.
+// Feathers on a shaft, two crossed vanes from the nock along `along`.
+inline void fletch(WeaponForge& forge,
+                   std::uint8_t slot,
+                   const QVector3D& nock,
+                   const QVector3D& along,
+                   float radius) {
+  for (auto const& [reach, depth] : {std::pair{1.0F, 0.10F}, std::pair{0.10F, 1.0F}}) {
+    auto const vane = [&](float t, float height) {
+      return ForgeCut{
+          nock + along * t, radius * reach * height, radius * depth * height};
+    };
+    forge.draw_out(
+        slot,
+        ForgeStock::Blade,
+        {vane(0.0F, 0.30F), vane(0.12F, 1.0F), vane(0.62F, 0.70F), vane(1.0F, 0.0F)});
+  }
+}
+
+// Feathers one unit long, one unit to either side, the nock at y = 0.
 inline auto arrow_feathers_mesh() -> Mesh* {
-  static const auto mesh = [] {
-    std::vector<Vertex> vertices;
-    std::vector<unsigned int> indices;
-    for (int vane = 0; vane < 3; ++vane) {
-      float const angle =
-          static_cast<float>(vane) * 2.0F * std::numbers::pi_v<float> / 3.0F;
-      QVector3D const radial(std::cos(angle), 0.0F, std::sin(angle));
-      QVector3D const normal(-radial.z(), 0.0F, radial.x());
-      std::array const corners{QVector3D{},
-                               radial + QVector3D(0, 0.12F, 0),
-                               radial * 0.70F + QVector3D(0, 0.62F, 0),
-                               QVector3D(0, 1, 0)};
-      for (float side : {1.0F, -1.0F}) {
-        auto const base = static_cast<unsigned int>(vertices.size());
-        for (const auto& p : corners) {
-          vertices.push_back({{p.x(), p.y(), p.z()},
-                              {normal.x() * side, 0.0F, normal.z() * side},
-                              {}});
-        }
-        if (side > 0.0F) {
-          indices.insert(indices.end(),
-                         {base, base + 1, base + 2, base, base + 2, base + 3});
-        } else {
-          indices.insert(indices.end(),
-                         {base, base + 2, base + 1, base, base + 3, base + 2});
-        }
-      }
-    }
-    return std::make_unique<Mesh>(vertices, indices);
+  static const ForgedWeapon feathers = [] {
+    WeaponForge forge{{0.0F, 0.0F, 1.0F}};
+    fletch(forge, 0U, {}, {0.0F, 1.0F, 0.0F}, 1.0F);
+    return std::move(forge).finish("arrow_feathers");
   }();
-  return mesh.get();
+  return feathers.meshes.front().get();
 }
 
 inline auto arrow_fletching_archetype(float base_radius,

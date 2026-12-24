@@ -68,7 +68,21 @@ enum class HumanoidConstructionRole : std::uint8_t {
   Reap,
   Push,
   Climb,
-  Scale,
+};
+
+// How a man gets over, up and down things on his own hands and feet.
+enum class TraversalMove : std::uint8_t {
+  None,
+  Hop,
+  Leap,
+  Fall,
+  Land,
+  Tumble,
+  Vault,
+  WallRun,
+  Climb,
+  Mantle,
+  Count
 };
 
 enum class HumanoidWorkJob : std::uint8_t {
@@ -79,8 +93,6 @@ enum class HumanoidWorkJob : std::uint8_t {
   Butcher,
   Push,
   Climb,
-  // Hand over hand up a bare face, with no rungs to stand on.
-  Scale,
 };
 
 [[nodiscard]] auto humanoid_construction_clip_for_role(
@@ -307,10 +319,25 @@ inline constexpr std::uint16_t k_humanoid_rpg_sword_spin_clip = 112U;
 inline constexpr std::uint16_t k_humanoid_rpg_spear_step_clip = 113U;
 inline constexpr std::uint16_t k_humanoid_rpg_bow_power_clip = 114U;
 
-// One cycle is a pull with each hand.
-inline constexpr std::uint16_t k_humanoid_scale_clip = 115U;
-inline constexpr float k_humanoid_scale_cycle_time = 0.66F;
-inline constexpr std::uint16_t k_humanoid_clip_count = 116U;
+inline constexpr std::uint16_t k_humanoid_traversal_first_clip = 115U;
+inline constexpr std::uint16_t k_humanoid_clip_count = 124U;
+static_assert(k_humanoid_clip_count - k_humanoid_traversal_first_clip ==
+              static_cast<std::uint16_t>(TraversalMove::Count) - 1U);
+
+[[nodiscard]] constexpr auto
+humanoid_traversal_clip(TraversalMove move) noexcept -> std::uint16_t {
+  return move == TraversalMove::None
+             ? k_unmapped_clip
+             : static_cast<std::uint16_t>(k_humanoid_traversal_first_clip - 1U +
+                                          static_cast<std::uint16_t>(move));
+}
+
+[[nodiscard]] constexpr auto
+humanoid_traversal_move(std::uint16_t clip) noexcept -> TraversalMove {
+  return clip >= k_humanoid_traversal_first_clip && clip < k_humanoid_clip_count
+             ? static_cast<TraversalMove>(clip - k_humanoid_traversal_first_clip + 1U)
+             : TraversalMove::None;
+}
 
 [[nodiscard]] constexpr auto
 humanoid_archer_melee_clip(std::uint8_t variant) noexcept -> std::uint16_t {
@@ -428,7 +455,6 @@ inline constexpr std::array k_monkey_clip_states{StateId::Idle,
 struct ClipManifest {
   std::array<std::uint16_t, state_count()> clips{};
   std::array<std::uint8_t, state_count()> variant_counts{};
-  std::array<bool, state_count()> snapshot{};
 };
 
 struct HumanoidClipVariantInputs {
@@ -462,17 +488,6 @@ make_unmapped_clip_table() noexcept -> std::array<std::uint16_t, state_count()> 
   for (std::size_t i = 0; i < state_count(); ++i) {
     t[i] = (clips[i] != k_unmapped_clip) ? 1U : 0U;
   }
-  return t;
-}
-
-[[nodiscard]] constexpr auto make_snapshot_table_for_clips(
-    const std::array<std::uint16_t, state_count()>& clips) noexcept
-    -> std::array<bool, state_count()> {
-  std::array<bool, state_count()> t{};
-  for (std::size_t i = 0; i < state_count(); ++i) {
-    t[i] = (clips[i] != k_unmapped_clip);
-  }
-  t[state_index(StateId::Die)] = false;
   return t;
 }
 
@@ -515,21 +530,8 @@ humanoid_variant_count_table() noexcept -> std::array<std::uint8_t, state_count(
   return t;
 }
 
-[[nodiscard]] constexpr auto
-humanoid_snapshot_table() noexcept -> std::array<bool, state_count()> {
-  auto t = make_snapshot_table_for_clips(humanoid_clip_table());
-  t[state_index(StateId::Walk)] = false;
-  t[state_index(StateId::Run)] = false;
-  t[state_index(StateId::WalkStrafeLeft)] = false;
-  t[state_index(StateId::WalkStrafeRight)] = false;
-  t[state_index(StateId::RunStrafeLeft)] = false;
-  t[state_index(StateId::RunStrafeRight)] = false;
-  return t;
-}
-
 [[nodiscard]] constexpr auto humanoid_clip_manifest() noexcept -> ClipManifest {
-  return {
-      humanoid_clip_table(), humanoid_variant_count_table(), humanoid_snapshot_table()};
+  return {humanoid_clip_table(), humanoid_variant_count_table()};
 }
 
 [[nodiscard]] constexpr auto
@@ -562,8 +564,7 @@ rider_variant_count_table() noexcept -> std::array<std::uint8_t, state_count()> 
 }
 
 [[nodiscard]] constexpr auto rider_clip_manifest() noexcept -> ClipManifest {
-  auto const clips = rider_clip_table();
-  return {clips, rider_variant_count_table(), make_snapshot_table_for_clips(clips)};
+  return {rider_clip_table(), rider_variant_count_table()};
 }
 
 [[nodiscard]] constexpr auto
@@ -586,9 +587,7 @@ horse_clip_table() noexcept -> std::array<std::uint16_t, state_count()> {
 
 [[nodiscard]] constexpr auto horse_clip_manifest() noexcept -> ClipManifest {
   auto const clips = horse_clip_table();
-  return {clips,
-          make_variant_count_table_for_clips(clips),
-          make_snapshot_table_for_clips(clips)};
+  return {clips, make_variant_count_table_for_clips(clips)};
 }
 
 [[nodiscard]] constexpr auto
@@ -611,9 +610,7 @@ elephant_clip_table() noexcept -> std::array<std::uint16_t, state_count()> {
 
 [[nodiscard]] constexpr auto elephant_clip_manifest() noexcept -> ClipManifest {
   auto const clips = elephant_clip_table();
-  return {clips,
-          make_variant_count_table_for_clips(clips),
-          make_snapshot_table_for_clips(clips)};
+  return {clips, make_variant_count_table_for_clips(clips)};
 }
 
 [[nodiscard]] constexpr auto
@@ -622,9 +619,7 @@ wildlife_clip_manifest(std::span<const StateId> states) noexcept -> ClipManifest
   for (std::size_t i = 0; i < states.size(); ++i) {
     clips[state_index(states[i])] = static_cast<std::uint16_t>(i);
   }
-  auto snapshots = make_snapshot_table_for_clips(clips);
-  snapshots[state_index(StateId::Die)] = true;
-  return {clips, make_variant_count_table_for_clips(clips), snapshots};
+  return {clips, make_variant_count_table_for_clips(clips)};
 }
 
 [[nodiscard]] auto humanoid_attack_clip(AttackClipFamily family,

@@ -12,11 +12,13 @@
 
 #include "render/backend/gl_error_check.h"
 #include "render/backend/spark_orientation.h"
+#include "render/backend/state_scopes.h"
 #include "render/backend/static_mesh_upload.h"
 #include "render/frame/graphics_settings.h"
 #include "render/gl/draw_tally.h"
 #include "render/gl/gl_resource_tracking.h"
 #include "render/gl/render_constants.h"
+#include "render/gl/render_state.h"
 #include "render/gl/shader_cache.h"
 
 namespace Render::GL::BackendPipelines {
@@ -28,65 +30,21 @@ namespace {
 
 constexpr float k_min_dust_intensity = 0.01F;
 
-struct EffectRenderState {
-  GLboolean cull_enabled{GL_FALSE};
-  GLboolean depth_test_enabled{GL_FALSE};
-  GLboolean blend_enabled{GL_FALSE};
-  GLboolean depth_mask_enabled{GL_TRUE};
-  GLint blend_src_rgb{GL_ONE};
-  GLint blend_dst_rgb{GL_ZERO};
-  GLint blend_equation_rgb{GL_FUNC_ADD};
+// Every effect is drawn over the solid world: tested against its depth without
+// writing any, blended, and seen from both sides.
+struct EffectStateScope {
+  CullFaceScope cull{false};
+  DepthTestScope depth_test{true};
+  DepthMaskScope depth_mask{false};
+  BlendScope blend{true};
+
+  explicit EffectStateScope(GLenum source_factor) {
+    render_state().set_blend_func(source_factor, GL_ONE_MINUS_SRC_ALPHA);
+  }
 };
 
-auto capture_effect_render_state() -> EffectRenderState {
-  EffectRenderState state;
-  state.cull_enabled = glIsEnabled(GL_CULL_FACE);
-  state.depth_test_enabled = glIsEnabled(GL_DEPTH_TEST);
-  state.blend_enabled = glIsEnabled(GL_BLEND);
-  glGetBooleanv(GL_DEPTH_WRITEMASK, &state.depth_mask_enabled);
-  glGetIntegerv(GL_BLEND_SRC_RGB, &state.blend_src_rgb);
-  glGetIntegerv(GL_BLEND_DST_RGB, &state.blend_dst_rgb);
-  glGetIntegerv(GL_BLEND_EQUATION_RGB, &state.blend_equation_rgb);
-  return state;
-}
-
-void apply_alpha_blend_effect_state() {
-  glDisable(GL_CULL_FACE);
-  glEnable(GL_DEPTH_TEST);
-  glDepthMask(GL_FALSE);
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-}
-
-void apply_additive_effect_state() {
-  glDisable(GL_CULL_FACE);
-  glEnable(GL_DEPTH_TEST);
-  glDepthMask(GL_FALSE);
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-}
-
-void restore_effect_render_state(const EffectRenderState& state) {
-  glDepthMask(state.depth_mask_enabled);
-  glBlendFunc(static_cast<GLenum>(state.blend_src_rgb),
-              static_cast<GLenum>(state.blend_dst_rgb));
-  Platform::set_blend_equation(static_cast<GLenum>(state.blend_equation_rgb));
-  if (state.blend_enabled != 0U) {
-    glEnable(GL_BLEND);
-  } else {
-    glDisable(GL_BLEND);
-  }
-  if (state.depth_test_enabled != 0U) {
-    glEnable(GL_DEPTH_TEST);
-  } else {
-    glDisable(GL_DEPTH_TEST);
-  }
-  if (state.cull_enabled != 0U) {
-    glEnable(GL_CULL_FACE);
-  } else {
-    glDisable(GL_CULL_FACE);
-  }
-}
+constexpr GLenum k_alpha_blend_source = GL_SRC_ALPHA;
+constexpr GLenum k_additive_source = GL_ONE;
 
 } // namespace
 
@@ -99,28 +57,31 @@ auto CombatDustPipeline::initialize() -> bool {
   initializeOpenGLFunctions();
   clear_gl_errors();
 
-  m_dust_shader = m_shader_cache->get("combat_dust");
-  if (m_dust_shader == nullptr) {
-    m_dust_shader =
-        m_shader_cache->load("combat_dust",
-                             QStringLiteral(":/assets/shaders/combat_dust.vert"),
-                             QStringLiteral(":/assets/shaders/combat_dust.frag"));
-  }
+  m_dust_shader =
+      m_shader_cache->load("combat_dust",
+                           QStringLiteral(":/assets/shaders/combat_dust.vert"),
+                           QStringLiteral(":/assets/shaders/combat_dust.frag"));
   if (m_dust_shader == nullptr) {
     qWarning() << "CombatDustPipeline: Failed to get combat_dust shader";
     return false;
   }
 
-  m_blood_shader = m_shader_cache->get("blood_pool");
+  m_blood_shader =
+      m_shader_cache->load("blood_pool",
+                           QStringLiteral(":/assets/shaders/blood_pool.vert"),
+                           QStringLiteral(":/assets/shaders/blood_pool.frag"));
   if (m_blood_shader == nullptr) {
-    m_blood_shader =
-        m_shader_cache->load("blood_pool",
-                             QStringLiteral(":/assets/shaders/blood_pool.vert"),
-                             QStringLiteral(":/assets/shaders/blood_pool.frag"));
-    if (m_blood_shader == nullptr) {
-      qWarning() << "CombatDustPipeline: Blood pools disabled; failed to load "
-                    "blood_pool shader";
-    }
+    qWarning() << "CombatDustPipeline: Blood pools disabled; failed to load "
+                  "blood_pool shader";
+  }
+
+  m_blade_shader =
+      m_shader_cache->load("blade_trail",
+                           QStringLiteral(":/assets/shaders/blade_trail.vert"),
+                           QStringLiteral(":/assets/shaders/blade_trail.frag"));
+  if (m_blade_shader == nullptr) {
+    qWarning() << "CombatDustPipeline: Blade trails disabled; failed to load "
+                  "blade_trail shader";
   }
 
   cache_uniforms();
@@ -146,8 +107,13 @@ auto CombatDustPipeline::initialize() -> bool {
     return false;
   }
 
-  if (!create_weapon_arc_geometry()) {
-    qWarning() << "CombatDustPipeline: Failed to create weapon arc geometry";
+  if (!create_shock_ring_geometry()) {
+    qWarning() << "CombatDustPipeline: Failed to create shock ring geometry";
+    return false;
+  }
+
+  if (!create_blade_trail_geometry()) {
+    qWarning() << "CombatDustPipeline: Failed to create blade trail geometry";
     return false;
   }
 
@@ -156,20 +122,7 @@ auto CombatDustPipeline::initialize() -> bool {
     return false;
   }
 
-  for (auto* mesh : {&m_dust_mesh,
-                     &m_coarse_dust_mesh,
-                     &m_hearth_smoke_mesh,
-                     &m_fireball_mesh,
-                     &m_metal_spark_mesh,
-                     &m_weapon_arc_mesh,
-                     &m_lightning_mesh}) {
-    if (!bind_instances(*mesh, false)) {
-      return false;
-    }
-  }
-
-  if (m_blood_shader != nullptr &&
-      (!create_blood_geometry() || !bind_instances(m_blood_mesh, true))) {
+  if (m_blood_shader != nullptr && !create_blood_geometry()) {
     qWarning() << "CombatDustPipeline: Blood pools disabled; failed to create "
                   "blood geometry";
     m_blood_mesh.reset();
@@ -181,6 +134,7 @@ auto CombatDustPipeline::initialize() -> bool {
 
 void CombatDustPipeline::shutdown() {
   release_geometry();
+  m_blade_shader = nullptr;
   m_blood_shader = nullptr;
   m_dust_shader = nullptr;
 }
@@ -191,7 +145,8 @@ void CombatDustPipeline::release_geometry() {
                                   &m_hearth_smoke_mesh,
                                   &m_fireball_mesh,
                                   &m_metal_spark_mesh,
-                                  &m_weapon_arc_mesh,
+                                  &m_shock_ring_mesh,
+                                  &m_blade_trail_mesh,
                                   &m_lightning_mesh,
                                   &m_blood_mesh}) {
     mesh->reset();
@@ -200,21 +155,24 @@ void CombatDustPipeline::release_geometry() {
 
 void CombatDustPipeline::cache_uniforms() {
   m_uniforms = {};
+  m_blade_uniforms = {};
 
   if (m_dust_shader != nullptr) {
     m_uniforms.effect_type = m_dust_shader->uniform_handle("u_effect_type");
     m_uniforms.camera_pos = m_dust_shader->uniform_handle("u_camera_pos");
   }
+  if (m_blade_shader != nullptr) {
+    m_blade_uniforms.view_proj = m_blade_shader->uniform_handle("u_view_proj");
+    m_blade_uniforms.camera_pos = m_blade_shader->uniform_handle("u_camera_pos");
+  }
 }
 
 auto CombatDustPipeline::is_initialized() const -> bool {
-  return m_dust_shader != nullptr && m_dust_mesh.vao.valid() &&
-         m_hearth_smoke_mesh.vao.valid() && m_hearth_smoke_mesh.index_count > 0 &&
-         m_dust_mesh.index_count > 0 && m_fireball_mesh.vao.valid() &&
-         m_fireball_mesh.index_count > 0 && m_metal_spark_mesh.vao.valid() &&
-         m_metal_spark_mesh.index_count > 0 && m_weapon_arc_mesh.vao.valid() &&
-         m_weapon_arc_mesh.index_count > 0 && m_lightning_mesh.vao.valid() &&
-         m_lightning_mesh.index_count > 0;
+  return m_dust_shader != nullptr && m_dust_mesh.drawable() &&
+         m_coarse_dust_mesh.drawable() && m_hearth_smoke_mesh.drawable() &&
+         m_fireball_mesh.drawable() && m_metal_spark_mesh.drawable() &&
+         m_shock_ring_mesh.drawable() && m_blade_trail_mesh.drawable() &&
+         m_lightning_mesh.drawable();
 }
 
 struct DustVertex {
@@ -460,9 +418,9 @@ auto CombatDustPipeline::create_metal_spark_geometry() -> bool {
   return upload_dust_mesh(*this, m_metal_spark_mesh, "metal spark", vertices, indices);
 }
 
-auto CombatDustPipeline::create_weapon_arc_geometry() -> bool {
+auto CombatDustPipeline::create_shock_ring_geometry() -> bool {
   initializeOpenGLFunctions();
-  m_weapon_arc_mesh.reset();
+  m_shock_ring_mesh.reset();
   clear_gl_errors();
 
   std::vector<DustVertex> vertices;
@@ -506,7 +464,44 @@ auto CombatDustPipeline::create_weapon_arc_geometry() -> bool {
     }
   }
 
-  return upload_dust_mesh(*this, m_weapon_arc_mesh, "weapon arc", vertices, indices);
+  return upload_dust_mesh(*this, m_shock_ring_mesh, "shock ring", vertices, indices);
+}
+
+// The surface between a blade where it was and where it went, and along the
+// path of its point a line the shader turns to the eye. A vertex says which
+// instant it belongs to, how far up the blade it is and which side of the line.
+auto CombatDustPipeline::create_blade_trail_geometry() -> bool {
+  initializeOpenGLFunctions();
+  m_blade_trail_mesh.reset();
+  clear_gl_errors();
+
+  constexpr int bands = 4;
+  std::vector<DustVertex> vertices;
+  std::vector<unsigned int> indices;
+  auto const add_pair = [&](float along_blade, float side) {
+    for (float const instant : {0.0F, 1.0F}) {
+      vertices.push_back({.position = {instant, along_blade, side},
+                          .normal = {0.0F, 1.0F, 0.0F},
+                          .tex_coord = {instant, along_blade}});
+    }
+  };
+  auto const add_quad = [&](unsigned int first) {
+    indices.insert(indices.end(),
+                   {first, first + 1U, first + 2U, first + 2U, first + 1U, first + 3U});
+  };
+
+  for (int band = 0; band <= bands; ++band) {
+    add_pair(static_cast<float>(band) / static_cast<float>(bands), 0.0F);
+  }
+  for (unsigned int band = 0; band < static_cast<unsigned int>(bands); ++band) {
+    add_quad(band * 2U);
+  }
+  auto const line = static_cast<unsigned int>(vertices.size());
+  add_pair(1.0F, -1.0F);
+  add_pair(1.0F, 1.0F);
+  add_quad(line);
+
+  return upload_dust_mesh(*this, m_blade_trail_mesh, "blade trail", vertices, indices);
 }
 
 // One ribbon for the trunk and one for each fork. The shader bends them, so a
@@ -600,57 +595,22 @@ auto CombatDustPipeline::create_blood_geometry() -> bool {
   return upload_dust_mesh(*this, m_blood_mesh, "blood", vertices, indices);
 }
 
-auto CombatDustPipeline::bind_instances(StaticMeshBuffers& mesh, bool blood) -> bool {
-  mesh.instance_buffer = BufferHandle::create();
-  if (!mesh.instance_buffer) {
-    return false;
-  }
-  glBindVertexArray(mesh.vao.id());
-  glBindBuffer(GL_ARRAY_BUFFER, mesh.instance_buffer.id());
-  const GLsizei stride = blood ? sizeof(BloodInstance) : sizeof(DustInstance);
-  const auto bind = [&](GLuint slot, GLint size, std::size_t offset) {
-    glEnableVertexAttribArray(slot);
-    glVertexAttribPointer(
-        slot, size, GL_FLOAT, GL_FALSE, stride, reinterpret_cast<const void*>(offset));
-    glVertexAttribDivisor(slot, 1U);
-  };
-  static_assert(offsetof(BloodInstance, mvp) == offsetof(DustInstance, mvp));
-  for (GLuint i = 0U; i < 4U; ++i) {
-    bind(3U + i, 4, offsetof(DustInstance, mvp) + 4U * i * sizeof(float));
-  }
-  if (blood) {
-    bind(7U, 4, offsetof(BloodInstance, shape));
-    bind(8U, 1, offsetof(BloodInstance, seed));
-  } else {
-    for (GLuint i = 0U; i < 4U; ++i) {
-      bind(7U + i, 4, offsetof(DustInstance, model) + 4U * i * sizeof(float));
-    }
-    bind(11U, 4, offsetof(DustInstance, center_radius));
-    bind(12U, 4, offsetof(DustInstance, color_time));
-    bind(13U, 2, offsetof(DustInstance, intensity_span));
-  }
-  glBindVertexArray(0);
-  glBindBuffer(GL_ARRAY_BUFFER, 0);
-  return check_gl_error("CombatDustPipeline", "effect instance attributes");
-}
-
 void CombatDustPipeline::draw_instances(const StaticMeshBuffers& mesh,
-                                        const void* instances,
-                                        std::size_t count,
-                                        std::size_t stride) {
+                                        FrameStream::Place instances,
+                                        std::size_t stride,
+                                        std::span<const InstanceAttrib> attribs,
+                                        std::size_t count) {
+  if (!mesh.drawable() || !instances || count == 0) {
+    return;
+  }
   glBindVertexArray(mesh.vao.id());
-  glBindBuffer(GL_ARRAY_BUFFER, mesh.instance_buffer.id());
-  const auto bytes = count * stride;
-  glBufferData(
-      GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(bytes), instances, GL_STREAM_DRAW);
-  note_buffer_storage(bytes, true);
-  glBindBuffer(GL_ARRAY_BUFFER, 0);
-  tally_draw(static_cast<std::size_t>(mesh.index_count), count);
+  point_instance_attribs(instances, stride, attribs);
   glDrawElementsInstanced(GL_TRIANGLES,
                           mesh.index_count,
                           GL_UNSIGNED_INT,
                           nullptr,
                           static_cast<GLsizei>(count));
+  tally_draw(static_cast<std::size_t>(mesh.index_count), count);
   glBindVertexArray(0);
 }
 
@@ -668,8 +628,8 @@ auto billboard_effect_type(EffectBatchCmd::Kind kind) -> EffectType {
     return EffectType::StoneImpact;
   case EffectBatchCmd::Kind::MetalSpark:
     return EffectType::MetalSpark;
-  case EffectBatchCmd::Kind::WeaponArc:
-    return EffectType::WeaponArc;
+  case EffectBatchCmd::Kind::ShockRing:
+    return EffectType::ShockRing;
   case EffectBatchCmd::Kind::HearthSmoke:
     return EffectType::HearthSmoke;
   case EffectBatchCmd::Kind::Lightning:
@@ -687,8 +647,8 @@ auto CombatDustPipeline::effect_mesh(EffectType type) -> StaticMeshBuffers& {
     return m_fireball_mesh;
   case EffectType::MetalSpark:
     return m_metal_spark_mesh;
-  case EffectType::WeaponArc:
-    return m_weapon_arc_mesh;
+  case EffectType::ShockRing:
+    return m_shock_ring_mesh;
   case EffectType::Lightning:
     return m_lightning_mesh;
   case EffectType::HearthSmoke:
@@ -721,9 +681,6 @@ void CombatDustPipeline::draw_dust_effects(const PreparedBatch& prepared,
     QMatrix4x4 model;
     if (type == EffectType::MetalSpark) {
       model = spark_model_matrix(cmd.position, cmd.radius, cmd.direction);
-    } else if (type == EffectType::WeaponArc) {
-      model =
-          weapon_arc_model_matrix(cmd.position, cmd.radius, cmd.direction, cmd.tilt);
     } else if (type == EffectType::Lightning) {
       model = lightning_model_matrix(cmd.position, cmd.direction);
     } else {
@@ -742,21 +699,32 @@ void CombatDustPipeline::draw_dust_effects(const PreparedBatch& prepared,
   if (m_dust_instances.empty()) {
     return;
   }
-  const auto state = capture_effect_render_state();
+  const bool additive = type == EffectType::Fireball ||
+                        type == EffectType::MetalSpark ||
+                        type == EffectType::ShockRing || type == EffectType::Lightning;
+  EffectStateScope const effect(additive ? k_additive_source : k_alpha_blend_source);
   m_dust_shader->use();
-  if (type == EffectType::Fireball || type == EffectType::MetalSpark ||
-      type == EffectType::WeaponArc || type == EffectType::Lightning) {
-    apply_additive_effect_state();
-  } else {
-    apply_alpha_blend_effect_state();
-  }
   m_dust_shader->set_uniform(m_uniforms.effect_type, static_cast<int>(type));
   m_dust_shader->set_uniform(m_uniforms.camera_pos, m_view_position);
+  constexpr std::size_t k_column = 4U * sizeof(float);
+  static constexpr std::array k_attribs{
+      InstanceAttrib{3, 4, offsetof(DustInstance, mvp)},
+      InstanceAttrib{4, 4, offsetof(DustInstance, mvp) + k_column},
+      InstanceAttrib{5, 4, offsetof(DustInstance, mvp) + 2U * k_column},
+      InstanceAttrib{6, 4, offsetof(DustInstance, mvp) + 3U * k_column},
+      InstanceAttrib{7, 4, offsetof(DustInstance, model)},
+      InstanceAttrib{8, 4, offsetof(DustInstance, model) + k_column},
+      InstanceAttrib{9, 4, offsetof(DustInstance, model) + 2U * k_column},
+      InstanceAttrib{10, 4, offsetof(DustInstance, model) + 3U * k_column},
+      InstanceAttrib{11, 4, offsetof(DustInstance, center_radius)},
+      InstanceAttrib{12, 4, offsetof(DustInstance, color_time)},
+      InstanceAttrib{13, 2, offsetof(DustInstance, intensity_span)}};
   draw_instances(effect_mesh(type),
-                 m_dust_instances.data(),
-                 m_dust_instances.size(),
-                 sizeof(DustInstance));
-  restore_effect_render_state(state);
+                 context.stream.write(m_dust_instances.data(),
+                                      m_dust_instances.size() * sizeof(DustInstance)),
+                 sizeof(DustInstance),
+                 k_attribs,
+                 m_dust_instances.size());
   context.state.bound_shader = nullptr;
 }
 
@@ -788,49 +756,65 @@ void CombatDustPipeline::draw_blood_pools(const PreparedBatch& prepared,
     return;
   }
 
-  GLboolean const cull_enabled = glIsEnabled(GL_CULL_FACE);
-  GLboolean const depth_test_enabled = glIsEnabled(GL_DEPTH_TEST);
-  GLboolean const blend_enabled = glIsEnabled(GL_BLEND);
-  GLboolean const polygon_offset_enabled = glIsEnabled(GL_POLYGON_OFFSET_FILL);
-  GLboolean depth_mask_enabled = GL_TRUE;
-  glGetBooleanv(GL_DEPTH_WRITEMASK, &depth_mask_enabled);
-
-  GLfloat polygon_offset_factor = 0.0F;
-  GLfloat polygon_offset_units = 0.0F;
-  glGetFloatv(GL_POLYGON_OFFSET_FACTOR, &polygon_offset_factor);
-  glGetFloatv(GL_POLYGON_OFFSET_UNITS, &polygon_offset_units);
-
-  glDisable(GL_CULL_FACE);
-  glEnable(GL_DEPTH_TEST);
-  glDepthMask(GL_FALSE);
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  glEnable(GL_POLYGON_OFFSET_FILL);
-  glPolygonOffset(-1.0F, -1.0F);
+  EffectStateScope const effect(k_alpha_blend_source);
+  PolygonOffsetScope const poly(-1.0F, -1.0F);
 
   m_blood_shader->use();
+  constexpr std::size_t k_column = 4U * sizeof(float);
+  static constexpr std::array k_attribs{
+      InstanceAttrib{3, 4, offsetof(BloodInstance, mvp)},
+      InstanceAttrib{4, 4, offsetof(BloodInstance, mvp) + k_column},
+      InstanceAttrib{5, 4, offsetof(BloodInstance, mvp) + 2U * k_column},
+      InstanceAttrib{6, 4, offsetof(BloodInstance, mvp) + 3U * k_column},
+      InstanceAttrib{7, 4, offsetof(BloodInstance, shape)},
+      InstanceAttrib{8, 1, offsetof(BloodInstance, seed)}};
   draw_instances(m_blood_mesh,
-                 m_blood_instances.data(),
-                 m_blood_instances.size(),
-                 sizeof(BloodInstance));
+                 context.stream.write(m_blood_instances.data(),
+                                      m_blood_instances.size() * sizeof(BloodInstance)),
+                 sizeof(BloodInstance),
+                 k_attribs,
+                 m_blood_instances.size());
   context.state.bound_shader = nullptr;
+}
 
-  glPolygonOffset(polygon_offset_factor, polygon_offset_units);
-  if (polygon_offset_enabled == 0U) {
-    glDisable(GL_POLYGON_OFFSET_FILL);
+void CombatDustPipeline::draw_blade_trails(const PreparedBatch& prepared,
+                                           PipelineDrawContext& context) {
+  if (!is_initialized() || m_blade_shader == nullptr || prepared.count == 0) {
+    return;
   }
-  glDepthMask(depth_mask_enabled);
-  if (blend_enabled == 0U) {
-    glDisable(GL_BLEND);
+  auto const corner = [](const QVector3D& at, float light) -> std::array<float, 4> {
+    return {at.x(), at.y(), at.z(), light};
+  };
+  m_blade_instances.clear();
+  m_blade_instances.reserve(prepared.count);
+  for (std::size_t idx = prepared.start; idx < prepared.end(); ++idx) {
+    auto const& cmd = std::get<EffectBatchCmdIndex>(context.queue.get_sorted(idx));
+    auto const& slice = cmd.blade;
+    m_blade_instances.push_back(
+        {.from_base = corner(slice.from_base, slice.from_light),
+         .from_tip = corner(slice.from_tip, slice.from_light),
+         .to_base = corner(slice.to_base, slice.to_light),
+         .to_tip = corner(slice.to_tip, slice.to_light),
+         .color = {cmd.color.x(), cmd.color.y(), cmd.color.z()}});
   }
-  if (depth_test_enabled != 0U) {
-    glEnable(GL_DEPTH_TEST);
-  } else {
-    glDisable(GL_DEPTH_TEST);
-  }
-  if (cull_enabled != 0U) {
-    glEnable(GL_CULL_FACE);
-  }
+
+  EffectStateScope const effect(k_additive_source);
+  m_blade_shader->use();
+  m_blade_shader->set_uniform(m_blade_uniforms.view_proj, context.frame.view_proj);
+  m_blade_shader->set_uniform(m_blade_uniforms.camera_pos, m_view_position);
+  static constexpr std::array k_attribs{
+      InstanceAttrib{3, 4, offsetof(BladeInstance, from_base)},
+      InstanceAttrib{4, 4, offsetof(BladeInstance, from_tip)},
+      InstanceAttrib{5, 4, offsetof(BladeInstance, to_base)},
+      InstanceAttrib{6, 4, offsetof(BladeInstance, to_tip)},
+      InstanceAttrib{7, 3, offsetof(BladeInstance, color)}};
+  draw_instances(m_blade_trail_mesh,
+                 context.stream.write(m_blade_instances.data(),
+                                      m_blade_instances.size() * sizeof(BladeInstance)),
+                 sizeof(BladeInstance),
+                 k_attribs,
+                 m_blade_instances.size());
+  context.state.bound_shader = nullptr;
 }
 
 } // namespace Render::GL::BackendPipelines

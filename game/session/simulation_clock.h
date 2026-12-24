@@ -3,11 +3,13 @@
 #include <cstdint>
 #include <optional>
 
+#include "../core/simulation_timing.h"
+
 namespace Game::Session {
 
 class SimulationClock {
 public:
-  static constexpr double k_default_tick_seconds = 1.0 / 60.0;
+  static constexpr double k_default_tick_seconds = Engine::Core::Timing::k_tick_seconds;
 
   static constexpr double k_max_frame_seconds = 0.25;
 

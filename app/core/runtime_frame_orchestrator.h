@@ -10,6 +10,10 @@
 class AmbientStateManager;
 class QString;
 
+namespace App::Core {
+struct BattlefieldLook;
+}
+
 struct FrameUpdateCallbacks {
   std::function<void()> on_minimap_image_changed;
   std::function<void()> on_selected_units_data_changed;
@@ -28,6 +32,9 @@ struct RuntimeFrameState {
   std::optional<double> playback_speed = {};
 
   std::uint64_t dropped_simulation_ticks = 0;
+
+  // Where the light, the weather and the animation clock of this moment are written.
+  App::Core::BattlefieldLook* look = nullptr;
 };
 
 class RuntimeFrameOrchestrator {

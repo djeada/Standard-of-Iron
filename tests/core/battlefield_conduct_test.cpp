@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <deque>
 #include <gtest/gtest.h>
+#include <initializer_list>
 #include <map>
 #include <set>
 #include <string>
@@ -293,7 +294,7 @@ public:
                              unit.spawn_type != Game::Units::SpawnType::Healer &&
                              !entity->has_component<Engine::Core::CommanderComponent>();
       const bool told_to_ignore =
-          intent != nullptr && intent->suppress_opportunistic_combat && has_goal;
+          intent != nullptr && intent->keeps_to_the_walk() && has_goal;
       bool passive = false;
       if (can_fight && !fighting && !routing && !told_to_ignore) {
         const float reach =

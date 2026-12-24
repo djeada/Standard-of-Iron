@@ -10,7 +10,7 @@
 #include "../../core/component_combat.h"
 #include "../../core/component_commander.h"
 #include "../../core/component_core.h"
-#include "../../core/event_manager.h"
+#include "../../core/fighter_cue.h"
 #include "../../core/world.h"
 #include "../combat_actions/body_impact.h"
 #include "../combat_actions/combat_action_events.h"
@@ -181,12 +181,7 @@ void record_commander_contact(Engine::Core::World& world,
     return;
   }
   if (definition.commander_only) {
-    record_signature_contact(attacker,
-                             *transform,
-                             contact_point,
-                             commander_strike_form(definition, commander),
-                             commander_strike_intensity(definition),
-                             std::max(definition.hit_shape.reach, 1.2F));
+    record_signature_contact(attacker, *transform, contact_point, definition);
   }
 }
 
@@ -210,27 +205,9 @@ void refund_connected_blow(Engine::Core::Entity& attacker,
               : Engine::Core::CombatStateComponent::k_connected_blow_stamina_refund));
 }
 
-void present_trace_impact(Engine::Core::CombatStateComponent& presentation_state,
-                          const CA::CombatActionDefinition& definition,
-                          float contact_speed) {
-  presentation_state.damage_dealt_this_swing = true;
-  presentation_state.is_hit_paused = true;
-  presentation_state.hit_pause_remaining = std::max(
-      presentation_state.hit_pause_remaining,
-      definition.commander_only
-          ? authored_hit_stop_seconds(definition)
-          : Engine::Core::CombatStateComponent::k_combat_animation_hit_pause_duration *
-                std::clamp(contact_speed /
-                               Game::Systems::Combat::k_reference_weapon_speed,
-                           0.5F,
-                           1.6F));
-  presentation_state.telegraph_cue = Engine::Core::TelegraphCue::Impact;
-}
-
 [[nodiscard]] auto
 resolve_rts_swing_contact(Engine::Core::World& world,
                           Engine::Core::Entity& attacker,
-                          Engine::Core::CombatStateComponent* presentation_state,
                           ActionRef& action,
                           const CA::CombatActionDefinition& definition,
                           const CA::WeaponTraceContact& contact) -> bool {
@@ -246,24 +223,35 @@ resolve_rts_swing_contact(Engine::Core::World& world,
       hit.soldier_slot = contact.target_soldier_slot;
     }
     resolve_rts_melee_contact(world, attacker, action, definition, *struck, hit);
-    if (presentation_state != nullptr) {
-      presentation_state->damage_dealt_this_swing = true;
-    }
   }
   return true;
 }
 
+// A weapon meets something solid: it is held there for a moment, the view is
+// nudged along the stroke, and a heavy blow is heard for its weight.
+void meet_resistance(const Engine::Core::Entity& attacker,
+                     ActionRef& action,
+                     const CA::CombatActionDefinition& definition,
+                     const QVector3D& point,
+                     float speed) {
+  CA::hold_weapon_at_contact(action);
+  if (!CombatRules::is_player_driven(&attacker)) {
+    return;
+  }
+  action.pending_impact_speed = std::max(action.pending_impact_speed, speed);
+  if (CA::is_heavy_blow(definition)) {
+    Engine::Core::publish_cue(attacker, Game::Audio::Cue::k_combat_strike_heavy, point);
+  }
+}
+
 auto strike_structure_in_reach(Engine::Core::World& world,
                                Engine::Core::Entity& attacker,
-                               Engine::Core::CombatStateComponent* presentation_state,
                                ActionRef& action,
                                const CA::CombatActionDefinition& definition) -> bool {
   constexpr float k_structure_reach_slack = 0.35F;
   constexpr float k_structure_arc_cosine = 0.42F;
   constexpr float k_structure_contact_speed = 4.0F;
-  bool const blade = definition.weapon_family == CA::WeaponFamily::Sword ||
-                     definition.weapon_family == CA::WeaponFamily::Spear;
-  if (!blade || action.hit_target_count > 0U ||
+  if (!definition.melee_weapon() || action.hit_target_count > 0U ||
       !Game::Systems::CombatRules::is_player_driven(&attacker)) {
     return false;
   }
@@ -283,6 +271,7 @@ auto strike_structure_in_reach(Engine::Core::World& world,
       std::max(definition.hit_shape.reach, 1.2F) + k_structure_reach_slack;
 
   Engine::Core::Entity* struck = nullptr;
+  QVector3D struck_at;
   float nearest = reach;
   for (auto [candidate, candidate_unit] :
        world.entity_view<Engine::Core::UnitComponent>()) {
@@ -306,6 +295,7 @@ auto strike_structure_in_reach(Engine::Core::World& world,
     }
     nearest = distance;
     struck = &candidate;
+    struck_at = surface.point;
   }
   if (struck == nullptr) {
     return false;
@@ -317,10 +307,7 @@ auto strike_structure_in_reach(Engine::Core::World& world,
     damage = std::max(1, attack->get_current_damage());
   }
   deal_damage(&world, struck, damage, attacker.get_id());
-  if (presentation_state != nullptr) {
-    present_trace_impact(*presentation_state, definition, k_structure_contact_speed);
-  }
-  action.pending_impact_speed = k_structure_contact_speed;
+  meet_resistance(attacker, action, definition, struck_at, k_structure_contact_speed);
   record_hit_on_action(action,
                        struck->get_id(),
                        Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot,
@@ -332,7 +319,6 @@ auto strike_structure_in_reach(Engine::Core::World& world,
 // stall, the paving. It bites, throws grit and jars the arm, once a swing.
 void strike_scenery(Engine::Core::World& world,
                     Engine::Core::Entity& attacker,
-                    Engine::Core::CombatStateComponent* presentation_state,
                     ActionRef& action,
                     const CA::CombatActionDefinition& definition,
                     CA::WeaponTraceTimeSpan span) {
@@ -340,9 +326,7 @@ void strike_scenery(Engine::Core::World& world,
   using Shown = Engine::Core::RpgContactPresentationComponent;
   constexpr float k_scenery_contact_speed = 3.0F;
   constexpr float k_blade_radius = 0.05F;
-  bool const blade = definition.weapon_family == CA::WeaponFamily::Sword ||
-                     definition.weapon_family == CA::WeaponFamily::Spear;
-  if (!blade || action.hit_target_count > 0U ||
+  if (!definition.melee_weapon() || action.hit_target_count > 0U ||
       !Game::Systems::CombatRules::is_player_driven(&attacker)) {
     return;
   }
@@ -387,21 +371,9 @@ void strike_scenery(Engine::Core::World& world,
                               .intensity = paving ? 0.7F : 1.0F,
                               .outcome = Engine::Core::RpgContactOutcome::Block,
                               .scenery = true});
-    action.pending_impact_speed =
-        std::max(action.pending_impact_speed, k_scenery_contact_speed);
-    if (presentation_state != nullptr) {
-      presentation_state->is_hit_paused = true;
-      presentation_state->hit_pause_remaining =
-          std::max(presentation_state->hit_pause_remaining,
-                   0.5F * Engine::Core::CombatStateComponent::
-                              k_combat_animation_hit_pause_duration);
-    }
-    if (auto const* unit =
-            world.try_get<Engine::Core::UnitComponent>(attacker.get_id())) {
-      Engine::Core::EventManager::instance().publish(
-          Engine::Core::AudioCueEvent::for_owner(
-              unit->owner_id, Game::Audio::Cue::k_combat_hit_structure));
-    }
+    meet_resistance(attacker, action, definition, point, k_scenery_contact_speed);
+    Engine::Core::publish_cue(
+        attacker, Game::Audio::Cue::k_combat_strike_structure, point);
     return;
   }
 }
@@ -463,7 +435,6 @@ void deal_radial_action_damage(Engine::Core::World& world,
 
 void land_weapon_contact(Engine::Core::World& world,
                          Engine::Core::Entity& attacker,
-                         Engine::Core::CombatStateComponent* presentation_state,
                          ActionRef& action,
                          const CA::CombatActionDefinition& definition,
                          const CA::WeaponTraceContact& contact) {
@@ -481,13 +452,11 @@ void land_weapon_contact(Engine::Core::World& world,
   if (result.damage.dodged()) {
     return;
   }
-  float const speed = contact.contact_speed * (result.damage.blocked() ? 0.5F : 1.0F);
-  if (CombatRules::is_player_driven(&attacker)) {
-    action.pending_impact_speed = std::max(action.pending_impact_speed, speed);
-  }
-  if (presentation_state != nullptr) {
-    present_trace_impact(*presentation_state, definition, speed);
-  }
+  meet_resistance(attacker,
+                  action,
+                  definition,
+                  contact.contact_point,
+                  contact.contact_speed * (result.damage.blocked() ? 0.5F : 1.0F));
   if (!result.applied() || result.damage.blocked()) {
     return;
   }
@@ -511,7 +480,6 @@ void land_weapon_contact(Engine::Core::World& world,
 void deal_weapon_trace_damage(
     Engine::Core::World& world,
     Engine::Core::Entity& attacker,
-    Engine::Core::CombatStateComponent* presentation_state,
     Engine::Core::RpgCommanderActionComponent& action,
     const Game::Systems::CombatActions::CombatActionDefinition& definition) {
   auto const window = swept_window(action, definition);
@@ -534,11 +502,9 @@ void deal_weapon_trace_damage(
       ignored.ids,
       ignored.slot_span);
   if (contact.target_id == 0) {
-    if (!strike_structure_in_reach(
-            world, attacker, presentation_state, action, definition)) {
+    if (!strike_structure_in_reach(world, attacker, action, definition)) {
       strike_scenery(world,
                      attacker,
-                     presentation_state,
                      action,
                      definition,
                      {.previous_normalized_time = window->from,
@@ -546,12 +512,11 @@ void deal_weapon_trace_damage(
     }
     return;
   }
-  if (resolve_rts_swing_contact(
-          world, attacker, presentation_state, action, definition, contact)) {
+  if (resolve_rts_swing_contact(world, attacker, action, definition, contact)) {
     return;
   }
 
-  land_weapon_contact(world, attacker, presentation_state, action, definition, contact);
+  land_weapon_contact(world, attacker, action, definition, contact);
 }
 
 void deal_mount_body_impact(
@@ -559,7 +524,10 @@ void deal_mount_body_impact(
     Engine::Core::Entity& attacker,
     Engine::Core::RpgCommanderActionComponent& action,
     const Game::Systems::CombatActions::CombatActionDefinition& definition) {
-  if (!action.action_active ||
+  bool const striking =
+      CA::action_timing(definition).phase_at(action.normalized_action_time).state ==
+      Engine::Core::CombatAnimationState::Strike;
+  if (!striking ||
       definition.weapon_family != Game::Systems::CombatActions::WeaponFamily::Mount) {
     return;
   }

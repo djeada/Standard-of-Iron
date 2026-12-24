@@ -2,8 +2,12 @@
 
 #include <QDebug>
 
+#include <array>
 #include <cstddef>
+#include <cstdint>
+#include <iterator>
 #include <sstream>
+#include <vector>
 
 #include "render/geom/mesh.h"
 #include "render/gl/draw_tally.h"
@@ -13,6 +17,34 @@
 #include "render/profiling/gl_creation_trace.h"
 
 namespace Render::GL {
+
+namespace {
+
+// What of a vertex the graphics card gets to see.
+struct Corner {
+  std::array<float, 3> position;
+  std::array<float, 3> normal;
+  std::array<float, 2> tex_coord;
+};
+
+auto corners_of(const Mesh& mesh) -> std::vector<Corner> {
+  std::vector<Corner> corners;
+  corners.reserve(mesh.get_vertices().size() + mesh.coarser().vertices.size());
+  for (const auto* const vertices : {&mesh.get_vertices(), &mesh.coarser().vertices}) {
+    for (const Vertex& vertex : *vertices) {
+      corners.push_back({vertex.position, vertex.normal, vertex.tex_coord});
+    }
+  }
+  return corners;
+}
+
+// Where in the index buffer of a mesh this index is.
+auto offset_of(std::uint32_t index, GLenum index_type) -> const void* {
+  return reinterpret_cast<const void*>(std::size_t{index} *
+                                       bytes_per_index(index_type));
+}
+
+} // namespace
 
 MeshGpuTable::MeshGpuTable() = default;
 
@@ -48,21 +80,20 @@ auto MeshGpuTable::upload(const Mesh& mesh, Entry& entry) -> bool {
   entry.ebo = std::make_unique<Buffer>(Buffer::Type::Index);
 
   entry.vao->bind();
-  entry.vbo->set_data(vertices);
-  entry.ebo->set_data(indices);
+  entry.vbo->set_data(corners_of(mesh));
+  if (const auto& coarser = mesh.coarser().indices; coarser.empty()) {
+    entry.index_type = entry.ebo->set_indices(indices);
+  } else {
+    std::vector<unsigned int> all = indices;
+    all.insert(all.end(), coarser.begin(), coarser.end());
+    entry.index_type = entry.ebo->set_indices(all);
+  }
 
-  constexpr GLsizei k_stride = sizeof(Vertex);
-  constexpr auto offset_of = [](auto member_ptr) -> std::size_t {
-    return reinterpret_cast<std::size_t>(
-        &(reinterpret_cast<Vertex const*>(0)->*member_ptr));
-  };
-  auto const pos_off = offset_of(&Vertex::position);
-  auto const norm_off = offset_of(&Vertex::normal);
-  auto const tex_off = offset_of(&Vertex::tex_coord);
-
-  apply_vertex_attrib_layout({{0, 3, GL_FLOAT, GL_FALSE, k_stride, pos_off},
-                              {1, 3, GL_FLOAT, GL_FALSE, k_stride, norm_off},
-                              {2, 2, GL_FLOAT, GL_FALSE, k_stride, tex_off}});
+  constexpr GLsizei k_stride = sizeof(Corner);
+  apply_vertex_attrib_layout(
+      {{0, 3, GL_FLOAT, GL_FALSE, k_stride, offsetof(Corner, position)},
+       {1, 3, GL_FLOAT, GL_FALSE, k_stride, offsetof(Corner, normal)},
+       {2, 2, GL_FLOAT, GL_FALSE, k_stride, offsetof(Corner, tex_coord)}});
   entry.vao->set_index_buffer(*entry.ebo);
 
   entry.vao->unbind();
@@ -122,25 +153,34 @@ auto MeshGpuTable::bind(const Mesh& mesh) -> bool {
 }
 
 void MeshGpuTable::unbind() {
-  if (!gl_objects_can_be_released()) {
-    return;
+  // Only a mesh that was bound needs unbinding, and binding one readied the
+  // driver functions.
+  if (m_functions_ready) {
+    glBindVertexArray(0);
   }
-  initializeOpenGLFunctions();
-  glBindVertexArray(0);
 }
 
-void MeshGpuTable::draw_bound(const Mesh& mesh, std::size_t instance_count) {
-  const auto index_count = static_cast<GLsizei>(mesh.get_indices().size());
+void MeshGpuTable::draw_bound(const Mesh& mesh,
+                              std::size_t instance_count,
+                              std::size_t level) {
+  if (m_last == nullptr || m_last_id != mesh.id()) {
+    qWarning() << "MeshGpuTable::draw_bound: another mesh is bound";
+    return;
+  }
+  const DetailLevel& version = mesh.levels()[level];
+  const auto index_count = static_cast<GLsizei>(version.index_count);
+  const GLenum index_type = m_last->index_type;
+  const auto* const first = offset_of(version.first_index, index_type);
   if (instance_count == 1U) {
-    glDrawElements(GL_TRIANGLES, index_count, GL_UNSIGNED_INT, nullptr);
+    glDrawElements(GL_TRIANGLES, index_count, index_type, first);
   } else {
     glDrawElementsInstanced(GL_TRIANGLES,
                             index_count,
-                            GL_UNSIGNED_INT,
-                            nullptr,
+                            index_type,
+                            first,
                             static_cast<GLsizei>(instance_count));
   }
-  tally_draw(mesh.get_indices().size(), instance_count);
+  tally_draw(version.index_count, instance_count);
 #ifndef NDEBUG
   GLenum const err = glGetError();
   if (err != GL_NO_ERROR) {
@@ -150,12 +190,46 @@ void MeshGpuTable::draw_bound(const Mesh& mesh, std::size_t instance_count) {
 #endif
 }
 
-void MeshGpuTable::draw(const Mesh& mesh) {
+void MeshGpuTable::draw(const Mesh& mesh, std::size_t level) {
   if (prepare(mesh, "MeshGpuTable::draw") == nullptr) {
     return;
   }
-  draw_bound(mesh);
+  draw_bound(mesh, 1U, level);
   glBindVertexArray(0);
+}
+
+void MeshGpuTable::draw(const Mesh& mesh, const VisiblePieces& pieces) {
+  if (pieces.empty()) {
+    return;
+  }
+  const Entry* const entry = prepare(mesh, "MeshGpuTable::draw");
+  if (entry == nullptr) {
+    return;
+  }
+  m_offsets.clear();
+  for (const std::uint32_t first : pieces.firsts()) {
+    m_offsets.push_back(offset_of(first, entry->index_type));
+  }
+  glMultiDrawElements(GL_TRIANGLES,
+                      pieces.counts().data(),
+                      entry->index_type,
+                      m_offsets.data(),
+                      static_cast<GLsizei>(pieces.stretches()));
+  tally_draw(pieces.index_count(), 1U);
+  glBindVertexArray(0);
+}
+
+void MeshGpuTable::draw_in_view(const Mesh& mesh,
+                                const ViewVolume& view,
+                                PieceOrder order) {
+  if (order == PieceOrder::NearFirst) {
+    m_in_view.find_near_first(mesh, view);
+  } else {
+    m_in_view.find(mesh, [&view](const MeshPiece& piece) {
+      return view.shows(piece.low, piece.high);
+    });
+  }
+  draw(mesh, m_in_view);
 }
 
 auto MeshGpuTable::claim_instance_layout(const Mesh& mesh) -> bool {

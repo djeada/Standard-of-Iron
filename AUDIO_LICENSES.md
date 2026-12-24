@@ -51,7 +51,7 @@ The ElevenLabs renders were generated under a licence held by the project author
 
 | Licence | Files |
 | --- | ---: |
-| CC0 1.0 | 125 |
+| CC0 1.0 | 132 |
 | ElevenLabs licence held by the project author; commercial use permitted | 66 |
 | Own work (MIT) | 63 |
 | CC Public Domain Mark 1.0 | 22 |
@@ -277,6 +277,9 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `melee_swing_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, CU_Stick, Small, Swishes, X4', by Nicholas A. Judy; The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, MCU_Swishes, Medium Low', by Nicholas A. Judy | CC0 1.0 |
 | `melee_swing_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, CU_Stick, Small, Swishes, X4', by Nicholas A. Judy; The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, MCU_Swishes, Medium Low', by Nicholas A. Judy | CC0 1.0 |
 | `melee_swing_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, CU_Stick, Small, Swishes, X4', by Nicholas A. Judy; The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, MCU_Swishes, Medium Low', by Nicholas A. Judy | CC0 1.0 |
+| `melee_swing_heavy_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, CU_Swishes, Big, Low', by Nicholas A. Judy | CC0 1.0 |
+| `melee_swing_heavy_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, CU_Swishes, Big, Low', by Nicholas A. Judy | CC0 1.0 |
+| `melee_swing_heavy_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, CU_Swishes, Big, Low', by Nicholas A. Judy | CC0 1.0 |
 | `perfect_guard.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'Metal, Clang, Thin 01' | CC0 1.0 |
 | `roman_shield_wall_impact.ogg` | Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here. | Proprietary -- supplied by the project owner |
 | `roman_war_horns_orders.ogg` | Composed by `tools/audio_field/build_battle.py` from Wikimedia Commons, 'File:Hunting horn tone.ogg', by Alon-De-Lon | CC0 1.0 |
@@ -318,6 +321,10 @@ The ElevenLabs renders were generated under a licence held by the project author
 
 | File | Origin | Licence |
 | --- | --- | --- |
+| `climb_grip_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface' | CC0 1.0 |
+| `climb_grip_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface' | CC0 1.0 |
+| `climb_grip_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface' | CC0 1.0 |
+| `climb_grip_04.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface' | CC0 1.0 |
 | `footstep_grass_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'MCU_Footsteps, On Grass' | CC0 1.0 |
 | `footstep_grass_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'MCU_Footsteps, On Grass' | CC0 1.0 |
 | `footstep_grass_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'MCU_Footsteps, On Grass' | CC0 1.0 |

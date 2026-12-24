@@ -7,12 +7,12 @@
 #include <QVector3D>
 
 #include <array>
+#include <atomic>
 #include <memory>
 #include <type_traits>
-#include <unordered_map>
-#include <utility>
 #include <vector>
 
+#include "render/backend/creature_frame.h"
 #include "render/backend/directional_shadow_block.h"
 #include "render/backend/frame_environment.h"
 #include "render/backend/pipeline_draw_context.h"
@@ -32,9 +32,12 @@
 #include "render/frame/playback_stats.h"
 #include "render/frame/world_chunk.h"
 #include "render/frame/world_render_mode.h"
+#include "render/geom/visible_pieces.h"
+#include "render/gl/frame_stream.h"
+#include "render/gl/frames_in_flight.h"
 #include "render/gl/gl_handle.h"
-#include "render/gl/persistent_buffer.h"
 #include "render/gl/render_context.h"
+#include "render/gl/render_state.h"
 #include "render/gl/resources.h"
 #include "render/gl/shader.h"
 #include "render/gl/shader_cache.h"
@@ -45,8 +48,7 @@ namespace Render::GL::BackendPipelines {
 class CylinderPipeline;
 class VegetationPipeline;
 class TerrainPipeline;
-class RiggedCharacterPipeline;
-class RiggedCullPipeline;
+class CreaturePipeline;
 class WaterPipeline;
 class EffectsPipeline;
 class PrimitiveBatchPipeline;
@@ -111,6 +113,8 @@ public:
     return &m_environment_lighting;
   }
   void reset_local_lights() noexcept override { m_local_light_fader.reset(); }
+  void wait_for_graphics_card() override { m_frames_in_flight.wait_for_room(); }
+  void frame_handed_over() override { m_frames_in_flight.frame_submitted(); }
   void set_mist_volumes(const std::vector<Render::MistVolume>& volumes) override {
     m_mist_volumes = volumes;
     m_mist_volumes_dirty = true;
@@ -159,9 +163,6 @@ public:
   [[nodiscard]] auto troop_shadow_shader() const noexcept -> Shader* {
     return m_shadow_shader;
   }
-  [[nodiscard]] auto contact_shadow_shader() const noexcept -> Shader* override {
-    return m_shadow_shader;
-  }
 
   [[nodiscard]] auto supports_static_batch() const noexcept -> bool;
 
@@ -169,6 +170,9 @@ public:
                                  meshes) -> bool override;
   auto prewarm_meshes(const MeshSource& source) -> bool override;
   auto prewarm_instance_blocks(const InstanceBlockSource& source) -> bool override;
+  [[nodiscard]] auto has_cold_programs() const noexcept -> bool override {
+    return m_has_cold_programs.load(std::memory_order_acquire);
+  }
   auto prewarm_rigged_meshes(const RiggedMeshSource& source) -> bool override;
 
   void set_frame_budget(const Render::FrameBudgetConfig& config) override {
@@ -186,14 +190,29 @@ private:
 
   void execute_cylinder_commands(const PreparedBatch& prepared,
                                  PipelineDrawContext& context);
+  // Draws one of everything outside the picture while the loading screen is up, so
+  // that no driver has to finish a program in the middle of a battle.
   void prewarm_draws(PipelineDrawContext& context, bool shadow);
+  void prewarm_building_draws(PipelineDrawContext& context);
+  void prewarm_shadow_casters(const QMatrix4x4& light_view_projection);
+  // Every program that nothing was drawn with by then, so that none can be forgotten.
+  void try_out_remaining_programs();
   std::unique_ptr<InstanceBlock> m_scatter_sample;
-  std::uint32_t m_warmed_scatter{0U};
-  std::uint32_t m_warmed_shadow_scatter{0U};
-  bool m_warmed_effects{false};
-  bool m_warmed_features{false};
-  bool m_warmed_rigged{false};
+  // What was drawn that way since the programs were compiled.
+  struct WarmUp {
+    std::uint32_t scatter{0U};
+    std::uint32_t shadow_scatter{0U};
+    bool effects{false};
+    bool features{false};
+    bool buildings{false};
+    bool shadow_casters{false};
+  };
+  WarmUp m_warm_up;
+  std::atomic_bool m_has_cold_programs{true};
+  VertexArrayHandle m_no_corners;
 
+  std::vector<const TerrainScatterCmd*> m_scatter_run;
+  void draw_scatter(ScatterRun run, PipelineDrawContext& context);
   void execute_scatter_commands(const PreparedBatch& prepared,
                                 PipelineDrawContext& context);
   void execute_terrain_commands(const PreparedBatch& prepared,
@@ -207,6 +226,7 @@ private:
   using ShadowCascadeCull = ::Render::GL::ShadowCascadeCull;
   auto collect_static_batch_shadow(const StaticBuildingBatch& batch,
                                    const ShadowCascadeCull& cull,
+                                   const DetailView& detail,
                                    float blur_reach) -> std::uint64_t;
   void draw_collected_static_batch_shadow();
 
@@ -215,22 +235,32 @@ private:
     const ShaderUniformCache::BasicUniforms* uniforms = nullptr;
     bool instanced = false;
   };
+  enum class MeshDrawMode : std::uint8_t {
+    Single,
+    Instanced,
+    InstancedBlend
+  };
   void bind_mesh_texture(Texture* texture);
   auto bind_mesh_shader(Shader* active_shader,
                         Texture* texture,
                         int material_id,
-                        bool want_instanced,
+                        MeshDrawMode mode,
                         PipelineDrawContext& context) -> MeshShaderBinding;
   void execute_effects_commands(const PreparedBatch& prepared,
                                 PipelineDrawContext& context);
-  void execute_rigged_commands(const PreparedBatch& prepared,
-                               PipelineDrawContext& context);
+  void draw_creatures(PipelineDrawContext& context);
+  void draw_sky(const QMatrix4x4& view,
+                const QMatrix4x4& projection,
+                const QMatrix4x4& view_proj);
+  void aim_post_process(const Camera& cam,
+                        const QMatrix4x4& projection,
+                        const QMatrix4x4& view_proj);
 
   void sync_graphics_profile();
   void update_contact_shadow_uniforms();
-  void apply_graphics_profile(const Render::GraphicsProfile& profile, bool initial);
+  void apply_graphics_profile(const Render::GraphicsSettings::Snapshot& settings,
+                              bool initial);
 
-  void render_directional_shadows(const DrawQueue& queue, const Camera& cam);
   void ensure_directional_shadow_resources(int resolution, int cascades);
   void release_directional_shadow_resources();
   void bind_directional_shadow_textures();
@@ -241,17 +271,21 @@ private:
     const QMatrix4x4* model = nullptr;
     QVector3D world_center;
     float world_radius = 0.0F;
-    bool terrain = false;
+  };
+  struct ShadowGround {
+    const TerrainSurfaceCmd* surface = nullptr;
+    VisiblePieces pieces;
   };
   struct ShadowPassRestore {
-    GLint framebuffer{0};
-    std::array<GLint, 4> viewport{};
+    BorrowedGlName framebuffer{0};
+    RenderState::Viewport viewport;
     bool blend{false};
     bool cull{false};
   };
   struct ShadowDepthBinding {
     Shader* bound{nullptr};
     QMatrix4x4 light_view_projection;
+    DetailView detail;
   };
   struct ShadowCascadeTarget {
     int cascade{0};
@@ -261,18 +295,28 @@ private:
     BorrowedGlName static_texture{0};
     GLint layer{0};
   };
-  struct ShadowCascadeRange {
-    float near_distance{0.0F};
-    float far_distance{0.0F};
-    float rigged_slack{0.0F};
+  struct ShadowCascade {
+    ShadowCascadeTarget target;
+    ShadowCascadeFrame frame;
+    ShadowCascadeCull cull;
+    DetailView detail;
   };
+  struct FrameGpuTiming;
+  struct ShadowPlan {
+    // Zero when the sun throws no shadows in this frame.
+    int cascade_count{0};
+    std::array<ShadowCascade, k_max_shadow_cascades> cascades{};
+  };
+  auto plan_directional_shadows(const DrawQueue& queue,
+                                const Camera& cam) -> ShadowPlan;
+  void render_directional_shadows(const DrawQueue& queue,
+                                  const Camera& cam,
+                                  const ShadowPlan& plan,
+                                  FrameGpuTiming& timing);
   void upload_directional_shadow_block(const DirectionalShadowBlock& block);
-  void publish_directional_shadow_block(
-      const Camera& cam,
-      int cascade_count,
-      const std::array<float, k_max_shadow_cascades>& cascade_texel_world,
-      const std::array<float, k_max_shadow_cascades>& cascade_depth_span);
-  auto measure_shadow_receiver_slab(const DrawQueue& queue) -> ShadowReceiverSlab;
+  void publish_directional_shadow_block(const Camera& cam, const ShadowPlan& plan);
+  auto measure_shadow_receiver_slab(const DrawQueue& queue,
+                                    const Camera& cam) -> ShadowReceiverSlab;
   void collect_shadow_static_casters(const DrawQueue& queue);
   void park_directional_shadow_textures();
   auto begin_directional_shadow_pass() -> ShadowPassRestore;
@@ -282,34 +326,26 @@ private:
   void bind_shadow_depth_shader(ShadowDepthBinding& binding,
                                 Shader* shader,
                                 Shader::UniformHandle light_vp_handle);
+  void draw_shadow_ground(ShadowDepthBinding& binding);
   void draw_shadow_casters(const std::vector<const ShadowStaticCaster*>& casters,
                            ShadowDepthBinding& binding);
-  void render_shadow_cascade_static(const ShadowCascadeTarget& target,
-                                    const ShadowCascadeCull& cull,
+  void render_shadow_cascade_static(const ShadowCascade& cascade,
                                     const StaticBuildingBatch* static_batch,
                                     ShadowDepthBinding& binding);
-  void collect_rigged_casters(const DrawQueue& queue, const Camera& cam);
-  void render_shadow_cascade_rigged(const ShadowCascadeTarget& target,
-                                    const QMatrix4x4& light_view_projection,
-                                    const ShadowCascadeRange& range);
   void render_shadow_cascade_scatter(const DrawQueue& queue,
                                      const Camera& cam,
-                                     const ShadowCascadeFrame& frame,
-                                     const ShadowCascadeCull& cull);
+                                     const ShadowCascade& cascade);
   void render_shadow_cascade(const DrawQueue& queue,
                              const Camera& cam,
-                             const ShadowCascadeTarget& target,
-                             const ShadowCascadeFrame& frame,
-                             const ShadowCascadeCull& cull,
-                             const ShadowCascadeRange& range);
+                             std::size_t index,
+                             const ShadowCascade& cascade);
 
   template <typename Visitor>
   void for_each_pipeline_slot(Visitor&& visit) {
     visit(m_cylinder_pipeline);
     visit(m_vegetation_pipeline);
     visit(m_terrain_pipeline);
-    visit(m_rigged_character_pipeline);
-    visit(m_rigged_cull_pipeline);
+    visit(m_creature_pipeline);
     visit(m_water_pipeline);
     visit(m_effects_pipeline);
     visit(m_primitive_batch_pipeline);
@@ -345,6 +381,8 @@ private:
 
   std::array<float, 4> m_clear_color{0.055F, 0.065F, 0.05F, 1.0F};
   RenderContext m_context;
+  FrameStream m_frame_stream;
+  FramesInFlight m_frames_in_flight;
 
   DrawResources m_draw_resources;
   void refresh_draw_resources();
@@ -354,9 +392,7 @@ private:
   std::unique_ptr<BackendPipelines::VegetationPipeline> m_vegetation_pipeline;
   std::unique_ptr<BackendPipelines::TerrainPipeline> m_terrain_pipeline;
   std::unique_ptr<ShaderUniformCache> m_shader_uniform_cache;
-  std::unique_ptr<BackendPipelines::RiggedCharacterPipeline>
-      m_rigged_character_pipeline;
-  std::unique_ptr<BackendPipelines::RiggedCullPipeline> m_rigged_cull_pipeline;
+  std::unique_ptr<BackendPipelines::CreaturePipeline> m_creature_pipeline;
   std::unique_ptr<BackendPipelines::WaterPipeline> m_water_pipeline;
   std::unique_ptr<BackendPipelines::EffectsPipeline> m_effects_pipeline;
   std::unique_ptr<BackendPipelines::PrimitiveBatchPipeline> m_primitive_batch_pipeline;
@@ -388,7 +424,6 @@ private:
   BufferHandle m_environment_lighting_ubo;
   BufferHandle m_local_lighting_ubo;
   Render::LocalLightFader m_local_light_fader{};
-  std::vector<Render::LocalLight> m_active_local_lights{};
   BufferHandle m_directional_shadow_ubo;
   FramebufferHandle m_directional_shadow_fbo;
   TextureHandle m_directional_shadow_static_texture;
@@ -405,6 +440,7 @@ private:
   bool m_graphics_profile_applied{false};
   Render::ShaderTier m_shader_tier{Render::ShaderTier::High};
   Render::DirectionalShadowSettings m_shadow_settings{};
+  float m_detail_error_px{0.0F};
   TextureHandle m_directional_shadow_texture;
   TextureHandle m_directional_shadow_far_texture;
   SamplerHandle m_directional_shadow_compare_sampler;
@@ -419,21 +455,11 @@ private:
   std::vector<StaticBatchDraw> m_static_shadow_draws;
   std::size_t m_static_shadow_triangles{0};
 
-  struct RiggedCaster {
-    const RiggedCreatureCmd* command;
-    float distance;
-  };
-  std::vector<RiggedCaster> m_rigged_casters;
-  std::vector<std::size_t> m_rigged_batch_ends;
+  CreatureFrame m_creatures;
   std::vector<ShadowStaticCaster> m_shadow_static_casters;
   std::vector<const ShadowStaticCaster*> m_shadow_cascade_casters;
-  std::vector<const ShadowStaticCaster*> m_shadow_cascade_terrain_casters;
+  std::vector<ShadowGround> m_shadow_ground;
 
-  std::unordered_map<const Mesh*, std::pair<float, float>>
-      m_shadow_terrain_height_cache;
-
-  std::size_t m_rigged_drawn_this_frame = 0;
-  std::vector<std::uint8_t> m_opaque_first_batches;
   PlaybackStats m_last_playback_stats{};
 
   std::array<QMatrix4x4, k_max_shadow_cascades> m_directional_shadow_matrices{};
@@ -442,7 +468,6 @@ private:
   Shader* m_directional_shadow_depth_instanced_shader = nullptr;
   Shader* m_building_merged_shader = nullptr;
   Shader* m_building_ghost_shader = nullptr;
-  Shader* m_directional_shadow_rigged_shader = nullptr;
   Shader::UniformHandle m_shadow_depth_light_vp = Shader::InvalidUniform;
   Shader::UniformHandle m_shadow_depth_model = Shader::InvalidUniform;
   Shader::UniformHandle m_shadow_depth_instanced_light_vp = Shader::InvalidUniform;
@@ -458,6 +483,18 @@ private:
   Render::FrameTimeTracker m_frame_tracker;
 
   static constexpr std::size_t k_frames_in_flight = 3;
+  // What a frame does besides drawing one kind of command after the other.
+  enum class GpuStage : std::uint8_t {
+    Prepare = k_draw_cmd_type_count,
+    SendCreatures,
+    SendResources,
+    Sky,
+    // One for each cascade, the nearest first.
+    Shadows
+  };
+  static constexpr std::size_t k_gpu_stage_count =
+      static_cast<std::size_t>(GpuStage::Shadows) + k_max_shadow_cascades;
+  [[nodiscard]] static auto gpu_stage_name(std::size_t stage) -> const char*;
   static constexpr std::size_t k_gpu_breakdown_marks = 48;
   struct FrameGpuTiming {
     FenceHandle fence;
@@ -475,10 +512,13 @@ private:
   bool m_gpu_breakdown_enabled{false};
 
   bool m_frame_timing_active{false};
-  std::array<double, 32> m_gpu_breakdown_ms{};
+  std::array<double, k_gpu_stage_count> m_gpu_breakdown_ms{};
   double m_gpu_breakdown_post_ms{0.0};
   std::size_t m_gpu_breakdown_frames{0};
   void gpu_breakdown_mark(FrameGpuTiming& slot, std::uint8_t type);
+  void gpu_breakdown_mark(FrameGpuTiming& slot, GpuStage stage) {
+    gpu_breakdown_mark(slot, static_cast<std::uint8_t>(stage));
+  }
   std::array<FrameGpuTiming, k_frames_in_flight> m_frame_timings{};
   std::size_t m_frame_timing_slot{0};
   FrameGpuTiming* m_active_frame_timing{nullptr};

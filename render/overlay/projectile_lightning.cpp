@@ -73,13 +73,11 @@ void render_thunderbolt_impact(FrameSubmitter* renderer,
   }
 
   float const spread = std::clamp(age / 0.42F, 0.0F, 1.0F);
-  renderer->weapon_arc(impact.position + QVector3D(0.0F, 0.05F, 0.0F),
+  renderer->shock_ring(impact.position + QVector3D(0.0F, 0.05F, 0.0F),
                        blue,
                        1.35F * scale,
                        0.85F * (1.0F - spread),
-                       spread,
-                       QVector3D(0.0F, 0.0F, 1.0F),
-                       1.0F);
+                       spread);
   if (reduced_effects) {
     return;
   }

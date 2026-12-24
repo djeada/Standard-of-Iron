@@ -33,6 +33,8 @@ struct AmbientPerson {
   AmbientRole linger{AmbientRole::Stand};
 
   bool priest{false};
+  // The player deals with him, so he is there at every quality.
+  bool serves{false};
 };
 
 struct WalkSurface {

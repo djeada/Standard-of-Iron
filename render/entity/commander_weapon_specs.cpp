@@ -30,12 +30,6 @@ auto commander_weapon_visual(const Engine::Core::Entity* entity,
   return slot.visual;
 }
 
-auto climbs_with_his_hands(const AnimationInputs& anim) -> bool {
-  return anim.is_constructing &&
-         anim.construction_job ==
-             static_cast<std::uint8_t>(Animation::HumanoidWorkJob::Scale);
-}
-
 } // namespace
 
 auto commander_draws_bow(const Engine::Core::Entity* entity,
@@ -79,7 +73,7 @@ auto CommanderWeaponSpecs::resolve(
     const AnimationInputs& anim) const noexcept
     -> const Render::Creature::Pipeline::UnitVisualSpec& {
   const std::string weapon(commander_weapon_visual(entity, hand));
-  const bool slung = climbs_with_his_hands(anim);
+  const bool slung = anim.weapons_slung;
   if (weapon.empty() && !slung) {
     return base;
   }

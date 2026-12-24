@@ -47,17 +47,70 @@ auto height_map() -> const Game::Map::TerrainHeightMap* {
   return service != nullptr ? service->get_height_map() : nullptr;
 }
 
-// Lots in a row stand a finger apart. A foot on that seam is on the row.
+// Shops in a row stand a finger apart, under one roof.
 constexpr float k_lot_seam = 0.06F;
+
+// His feet stand this far to either side of him. One of them on the edge holds him,
+// so he crosses the slot between two houses in a row and does not drop into it.
+constexpr float k_foothold = 0.14F;
+
+// How deep a shoulder is in whatever stands higher than he steps: a wall, a parapet
+// or a room on the roof. All of it lies square to the walls of the lot.
+auto shoulder_depth(const BuildingFootprint& lot,
+                    const BuildingBodyBox& walls,
+                    const BuildingBodyBox::Planar& at,
+                    float radius,
+                    float level) -> float {
+  auto const stopped = [&](float side_x, float side_z) {
+    float const x = at.x + side_x;
+    float const z = at.z + side_z;
+    constexpr float k_rounding = 1.0e-4F;
+    if (std::abs(x) > walls.half_x + k_rounding ||
+        std::abs(z) > walls.half_z + k_rounding) {
+      return false;
+    }
+    auto const out = walls.out_of_body(x, z);
+    return building_height_at_level(
+               lot, walls.center_x + out.x, walls.center_z + out.z, level) > level;
+  };
+  if (stopped(0.0F, 0.0F)) {
+    return radius;
+  }
+  // The nearest spot of the lot first: from the street that is its face or corner.
+  float const near_x = std::clamp(at.x, -walls.half_x, walls.half_x) - at.x;
+  float const near_z = std::clamp(at.z, -walls.half_z, walls.half_z) - at.z;
+  float depth = stopped(near_x, near_z) ? radius - std::hypot(near_x, near_z) : 0.0F;
+  constexpr float k_slant = 0.70711F;
+  for (auto const [way_x, way_z] : {std::pair{1.0F, 0.0F},
+                                    {-1.0F, 0.0F},
+                                    {0.0F, 1.0F},
+                                    {0.0F, -1.0F},
+                                    {k_slant, k_slant},
+                                    {k_slant, -k_slant},
+                                    {-k_slant, k_slant},
+                                    {-k_slant, -k_slant}}) {
+    if (!stopped(way_x * radius, way_z * radius)) {
+      continue;
+    }
+    float clear = 0.0F;
+    float wall = radius;
+    for (int halving = 0; halving < 6; ++halving) {
+      float const middle = 0.5F * (clear + wall);
+      (stopped(way_x * middle, way_z * middle) ? wall : clear) = middle;
+    }
+    depth = std::max(depth, radius - wall);
+  }
+  return depth;
+}
 
 // A quay has a shed at its back. Only that part of the lot has a facade.
 void meet_building(const BuildingFootprint& lot,
-                   const BuildingBodyBox& body,
                    float x,
                    float z,
                    float radius,
                    float reach,
                    Contact& met) {
+  auto const body = walls_of(lot);
   float const depth = body.overlap_depth(x, z, radius);
   if (depth <= 0.0F) {
     return;
@@ -82,30 +135,23 @@ void meet_building(const BuildingFootprint& lot,
   float const foundation = surface_height(lot.center_x, lot.center_z);
   // Under an arcade he has its floor, and the shops behind it for a wall.
   float const level = reach - foundation;
-  float const top = foundation + building_height_at_level(lot, x, z, level);
-  // A higher part of the same roof stops the shoulder, not the spine.
-  float wall = top;
-  for (auto const [side_x, side_z] :
-       {std::pair{radius, 0.0F}, {-radius, 0.0F}, {0.0F, radius}, {0.0F, -radius}}) {
-    auto const out = body.out_of_body(side_x, side_z);
-    if (body.overlap_depth(x + out.x, z + out.z, 0.0F) >= 0.0F) {
-      wall = std::max(wall,
-                      foundation +
-                          building_height_at_level(lot, x + out.x, z + out.z, level));
-    }
-  }
   if (roof.dock && reach < foundation + roof.eave) {
     auto const local = body.into_body(x - lot.center_x, z - lot.center_z);
     float const overlap = radius + (roof.ridge + roof.half_run) - local.z;
     met.depth = std::max(met.depth, std::min(depth, overlap));
   }
-  if (wall > reach) {
-    met.depth = std::max(met.depth, depth);
-    return;
-  }
-  // The shoulder can overlap the eave before the feet cross its edge.
-  if (depth >= radius - k_lot_seam) {
-    met.support = std::max(met.support, top);
+  met.depth =
+      std::max(met.depth,
+               shoulder_depth(lot,
+                              body,
+                              body.into_body(x - body.center_x, z - body.center_z),
+                              radius,
+                              level));
+  // The deck is under his feet even where a room on it stops his shoulder. The
+  // shoulder can overlap the eave before the feet cross its edge.
+  float const top = building_height_at_level(lot, x, z, level);
+  if (depth >= radius - k_foothold && top <= level) {
+    met.support = std::max(met.support, foundation + top);
   }
 }
 
@@ -122,7 +168,7 @@ void meet_gate(const BuildingFootprint& gate,
   auto const masses = gate_masses(gate);
   float const foundation = surface_height(gate.center_x, gate.center_z);
   auto const stand = [&](const GateMass& mass, float depth) {
-    if (depth >= radius - k_lot_seam) {
+    if (depth >= radius - k_foothold) {
       met.support = std::max(met.support, foundation + mass.top);
     }
   };
@@ -230,10 +276,9 @@ auto contact(float x, float z, float radius, float feet, std::uint64_t climbing_
           }
           return;
         }
-        BuildingCollisionRegistry::for_each_solid_body(
-            lot, [&](const BuildingBodyBox& body) {
-              meet_building(lot, body, x, z, radius, feet + k_step_height, met);
-            });
+        if (lot.blocks_navigation) {
+          meet_building(lot, x, z, radius, feet + k_step_height, met);
+        }
       });
   if (auto const props = Game::Map::shared_world_prop_clearance_index();
       props != nullptr) {
@@ -314,6 +359,31 @@ auto slope_at(float x, float z) -> Slope {
 
 auto grade_at(float x, float z) -> float {
   return rise_at(x, z).length();
+}
+
+auto footing(const QVector3D& at, const QVector3D& way, float feet) -> Footing {
+  // How steeply his feet rise to a step before him, and how often he looks at the
+  // stride ahead.
+  constexpr float k_lift = 0.9F;
+  constexpr int k_looks = 5;
+  float const ground = surface_height(at.x(), at.z());
+  float rise = contact(at.x(), at.z(), k_body_radius, feet).support - ground;
+  float grade = grade_at(at.x(), at.z());
+  for (int look = 1; look <= k_looks && !way.isNull(); ++look) {
+    float const ahead = k_stride * static_cast<float>(look) / k_looks;
+    auto const spot = at + (way * ahead);
+    auto const met = contact(spot.x(), spot.z(), k_body_radius, feet);
+    if (met.depth > 0.0F) {
+      break;
+    }
+    float const lifted =
+        met.support - surface_height(spot.x(), spot.z()) - (ahead * k_lift);
+    if (lifted > rise) {
+      rise = lifted;
+      grade = std::max(grade, k_lift);
+    }
+  }
+  return {.height = ground + rise, .grade = grade};
 }
 
 auto refuses_step(const QVector3D& from, const QVector3D& to, float feet) -> bool {

@@ -366,10 +366,11 @@ TEST(HumanoidAnimationInputs, FpvCommanderGuardSetsGuardingWithoutHoldMode) {
   EXPECT_FLOAT_EQ(anim.guard_pose_progress, 0.0F);
   EXPECT_FALSE(anim.is_in_hold_mode);
 
-  ctx.animation_time = 1.75F;
+  // His shield is up at a word. The change of clips carries his arm there.
+  ctx.animation_time += 1.0F / 60.0F;
   anim = Render::GL::sample_anim_state(ctx);
   EXPECT_TRUE(anim.is_guarding);
-  EXPECT_NEAR(anim.guard_pose_progress, 5.0F / 12.0F, 1.0e-3F);
+  EXPECT_FLOAT_EQ(anim.guard_pose_progress, 1.0F);
   EXPECT_FALSE(anim.is_in_hold_mode);
 }
 

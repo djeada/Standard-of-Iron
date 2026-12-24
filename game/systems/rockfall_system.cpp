@@ -916,8 +916,7 @@ void RockfallSystem::strike(Engine::Core::World& world,
   if (unit->health > 0) {
     Game::Systems::Combat::add_or_extend_stagger(
         &target,
-        Engine::Core::HitFeedbackComponent::duration_for_tier(
-            Engine::Core::StaggerTier::Knockdown),
+        Engine::Core::stagger_seconds(Engine::Core::StaggerTier::Knockdown),
         Engine::Core::StaggerTier::Knockdown);
   }
 

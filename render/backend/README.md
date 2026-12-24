@@ -19,7 +19,7 @@ The following pipeline modules reduce backend.cpp complexity (2055 → 973 lines
 - ✅ `cylinder_pipeline.h/.cpp` - Cylinder and fog-of-war instanced rendering (350 lines)
 - ✅ `terrain_pipeline.h/.cpp` - Ground plane, terrain chunks, and grass instanced rendering (220 lines)
 - ✅ `vegetation_pipeline.h/.cpp` - Trees (stone, plant, pine) and firecamp instanced rendering (533 lines)
-- ✅ `character_pipeline.h/.cpp` - Character rendering (archer, swordsman, spearman, basic) (115 lines)
+- ✅ `creature_pipeline.h/.cpp` - Every person and animal, in the picture and in the shadow maps. `creature_frame.h/.cpp` gathers them from the draw queue without touching OpenGL
 - ✅ `water_pipeline.h/.cpp` - River, riverbank, and bridge rendering (90 lines)
 - ✅ `effects_pipeline.h/.cpp` - Grid, selection rings, selection smoke (75 lines)
 
@@ -62,7 +62,7 @@ python3 scripts/validate_shader_uniforms.py
 - [x] Cylinder pipeline extracted (350 lines)
 - [x] Vegetation pipeline extracted (533 lines)
 - [x] Terrain pipeline extracted (220 lines)
-- [x] Character pipeline extracted (115 lines)
+- [x] Creature pipeline: one path for every OpenGL version
 - [x] Water pipeline extracted (90 lines)
 - [x] Effects pipeline extracted (75 lines)
 - [x] **Backend.cpp refactoring COMPLETE** (2055 → 973 lines, -53%)

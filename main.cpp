@@ -246,7 +246,9 @@ auto main(int argc, char* argv[]) -> int {
   fmt.setRedBufferSize(8);
   fmt.setGreenBufferSize(8);
   fmt.setBlueBufferSize(8);
-  fmt.setAlphaBufferSize(8);
+  // No alpha: with one, whatever is drawn half transparent leaves the finished picture
+  // half transparent too, and the desktop shows through the window.
+  fmt.setAlphaBufferSize(0);
   fmt.setDepthBufferSize(k_depth_buffer_bits);
   fmt.setStencilBufferSize(k_stencil_buffer_bits);
   fmt.setSamples(0);

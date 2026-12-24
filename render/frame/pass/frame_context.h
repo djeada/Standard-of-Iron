@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "render/frame/primitive_batch.h"
+#include "render/geom/detail_view.h"
 
 namespace Engine::Core {
 class World;
@@ -54,6 +55,8 @@ struct FrameContext {
   const Render::GL::Camera* camera{nullptr};
   QMatrix4x4 view;
   QMatrix4x4 projection;
+  // How coarse a version of its model anything may be drawn in.
+  Render::GL::DetailView detail;
   int viewport_width{0};
   int viewport_height{0};
   float animation_time{0.0F};

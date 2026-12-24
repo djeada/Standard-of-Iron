@@ -14,12 +14,15 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <utility>
 #include <vector>
 
-#include "render/backend/mesh_buffers.h"
-#include "render/geom/props/prop_mesh_builder.h"
-#include "render/gl/gl_resource_tracking.h"
+#include "render/backend/static_mesh_upload.h"
+#include "render/cache/static_mesh_pack.h"
+#include "render/geom/packed_corner.h"
+#include "render/geom/props/carved_corner.h"
+#include "render/geom/props/sculpted_props.h"
 #include "render/gl/platform_gl.h"
 #include "render/gl/render_constants.h"
 #include "render/gl/shader_cache.h"
@@ -95,33 +98,25 @@ auto VegetationPipeline::initialize() -> bool {
   return true;
 }
 
-auto VegetationPipeline::all_meshes() -> std::array<StaticMeshBuffers*, k_mesh_count> {
-  return {&m_stone_mesh,
-          &m_plant_mesh,
-          &m_pine_mesh,
-          &m_olive_mesh,
-          &m_cypress_mesh,
-          &m_palm_mesh,
-          &m_firecamp_mesh,
-          &m_tent_mesh,
-          &m_supply_cart_mesh,
-          &m_weapon_rack_mesh,
-          &m_ruins_mesh,
-          &m_dead_tree_mesh,
-          &m_iron_ore_mesh,
-          &m_magic_shrine_mesh,
-          &m_cursed_gold_vein_mesh,
-          &m_abandoned_home_mesh,
-          &m_statue_mesh,
-          &m_graves_mesh,
-          &m_mausoleum_mesh};
-}
-
 void VegetationPipeline::shutdown() {
-  for (StaticMeshBuffers* mesh : all_meshes()) {
-    mesh->reset();
+  for (auto& variants : m_models) {
+    variants.clear();
   }
   m_initialized = false;
+}
+
+auto VegetationPipeline::add_model(Species species) -> StaticMeshBuffers& {
+  return m_models[static_cast<std::size_t>(species)].emplace_back();
+}
+
+auto VegetationPipeline::model_of(const TerrainScatterCmd& cmd) const
+    -> const StaticMeshBuffers* {
+  const auto& variants = m_models[static_cast<std::size_t>(cmd.species)];
+  if (variants.empty()) {
+    return nullptr;
+  }
+  const StaticMeshBuffers& model = variants[cmd.variant % variants.size()];
+  return model.drawable() ? &model : nullptr;
 }
 
 void VegetationPipeline::cache_uniforms() {
@@ -198,150 +193,65 @@ void VegetationPipeline::cache_uniforms() {
   cache_prop_uniforms(m_statue_uniforms, m_statue_shader);
 }
 
-void VegetationPipeline::upload_prop_mesh_impl(
+void VegetationPipeline::upload_prop(
+    Species species,
     const std::vector<std::pair<QVector3D, QVector3D>>& verts,
-    const std::vector<uint16_t>& idx,
-    StaticMeshBuffers& mesh) {
-
-  using namespace Render::GL::VertexAttrib;
-  using namespace Render::GL::ComponentCount;
-
-  struct V {
-    QVector3D pos;
-    QVector3D nrm;
+    const std::vector<uint16_t>& idx) {
+  struct Corner {
+    QVector3D position;
+    QVector3D normal;
   };
-  std::vector<V> flat;
-  flat.reserve(verts.size());
-  for (const auto& [p, n] : verts) {
-    flat.push_back({p, n});
+  std::vector<Corner> corners;
+  corners.reserve(verts.size());
+  for (const auto& [at, facing] : verts) {
+    corners.push_back({at, facing});
   }
-
-  mesh.vao = VertexArrayHandle::create();
-  glBindVertexArray(mesh.vao.id());
-
-  mesh.vertex_buffer = BufferHandle::create();
-  glBindBuffer(GL_ARRAY_BUFFER, mesh.vertex_buffer.id());
-  glBufferData(GL_ARRAY_BUFFER,
-               static_cast<GLsizeiptr>(flat.size() * sizeof(V)),
-               flat.data(),
-               GL_STATIC_DRAW);
-  note_buffer_storage(static_cast<std::size_t>(flat.size() * sizeof(V)),
-                      flat.data() != nullptr);
-  mesh.vertex_count = static_cast<GLsizei>(flat.size());
-
-  glEnableVertexAttribArray(position);
-  glVertexAttribPointer(position,
-                        vec3,
-                        GL_FLOAT,
-                        GL_FALSE,
-                        sizeof(V),
-                        reinterpret_cast<void*>(offsetof(V, pos)));
-  glEnableVertexAttribArray(normal);
-  glVertexAttribPointer(normal,
-                        vec3,
-                        GL_FLOAT,
-                        GL_FALSE,
-                        sizeof(V),
-                        reinterpret_cast<void*>(offsetof(V, nrm)));
-
-  mesh.index_buffer = BufferHandle::create();
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.index_buffer.id());
-  glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-               static_cast<GLsizeiptr>(idx.size() * sizeof(uint16_t)),
-               idx.data(),
-               GL_STATIC_DRAW);
-  note_buffer_storage(static_cast<std::size_t>(idx.size() * sizeof(uint16_t)),
-                      idx.data() != nullptr);
-  mesh.index_count = static_cast<GLsizei>(idx.size());
-
-  glEnableVertexAttribArray(tex_coord);
-  glVertexAttribDivisor(tex_coord, 1);
-  glEnableVertexAttribArray(instance_position);
-  glVertexAttribDivisor(instance_position, 1);
-
-  glBindVertexArray(0);
-  glBindBuffer(GL_ARRAY_BUFFER, 0);
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+  constexpr std::array<VertexAttributeLayout, 2> k_attributes{{
+      {position, vec3, offsetof(Corner, position)},
+      {normal, vec3, offsetof(Corner, normal)},
+  }};
+  constexpr std::array<GLuint, 2> k_instance_locations{tex_coord, instance_position};
+  upload_static_model(
+      *this,
+      add_model(species),
+      corner_rows(std::span<const Corner>(corners), k_attributes, k_instance_locations),
+      {idx.begin(), idx.end()},
+      {.words = sizeof(Corner) / sizeof(std::uint32_t)});
 }
 
-void VegetationPipeline::upload_prop_mesh_with_surface_impl(
-    const std::vector<std::pair<QVector3D, QVector3D>>& verts,
-    const std::vector<QVector4D>& surface,
-    const std::vector<uint16_t>& idx,
-    StaticMeshBuffers& mesh) {
-
-  using namespace Render::GL::VertexAttrib;
-  using namespace Render::GL::ComponentCount;
-
-  constexpr GLuint k_surface_attrib = 4;
-
-  struct V {
-    QVector3D pos;
-    QVector3D nrm;
-    QVector4D surface;
-  };
-  std::vector<V> flat;
-  flat.reserve(verts.size());
-  for (std::size_t i = 0; i < verts.size(); ++i) {
-    flat.push_back({verts[i].first,
-                    verts[i].second,
-                    i < surface.size() ? surface[i] : QVector4D()});
+void VegetationPipeline::upload_sculpted_prop(Species species, SculptedProp prop) {
+  StaticMeshBuffers& model = add_model(species);
+  auto const mesh = StaticMeshLibrary::instance().load(name_of(prop));
+  if (mesh == nullptr) {
+    qWarning() << "VegetationPipeline: no baked mesh for"
+               << QByteArray(name_of(prop).data(),
+                             static_cast<qsizetype>(name_of(prop).size()));
+    return;
   }
-
-  mesh.vao = VertexArrayHandle::create();
-  glBindVertexArray(mesh.vao.id());
-
-  mesh.vertex_buffer = BufferHandle::create();
-  glBindBuffer(GL_ARRAY_BUFFER, mesh.vertex_buffer.id());
-  glBufferData(GL_ARRAY_BUFFER,
-               static_cast<GLsizeiptr>(flat.size() * sizeof(V)),
-               flat.data(),
-               GL_STATIC_DRAW);
-  note_buffer_storage(static_cast<std::size_t>(flat.size() * sizeof(V)),
-                      flat.data() != nullptr);
-  mesh.vertex_count = static_cast<GLsizei>(flat.size());
-
-  glEnableVertexAttribArray(position);
-  glVertexAttribPointer(position,
-                        vec3,
-                        GL_FLOAT,
-                        GL_FALSE,
-                        sizeof(V),
-                        reinterpret_cast<void*>(offsetof(V, pos)));
-  glEnableVertexAttribArray(normal);
-  glVertexAttribPointer(normal,
-                        vec3,
-                        GL_FLOAT,
-                        GL_FALSE,
-                        sizeof(V),
-                        reinterpret_cast<void*>(offsetof(V, nrm)));
-  glEnableVertexAttribArray(k_surface_attrib);
-  glVertexAttribPointer(k_surface_attrib,
-                        vec4,
-                        GL_FLOAT,
-                        GL_FALSE,
-                        sizeof(V),
-                        reinterpret_cast<void*>(offsetof(V, surface)));
-  glVertexAttribDivisor(k_surface_attrib, 0);
-
-  mesh.index_buffer = BufferHandle::create();
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.index_buffer.id());
-  glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-               static_cast<GLsizeiptr>(idx.size() * sizeof(uint16_t)),
-               idx.data(),
-               GL_STATIC_DRAW);
-  note_buffer_storage(static_cast<std::size_t>(idx.size() * sizeof(uint16_t)),
-                      idx.data() != nullptr);
-  mesh.index_count = static_cast<GLsizei>(idx.size());
-
-  glEnableVertexAttribArray(tex_coord);
-  glVertexAttribDivisor(tex_coord, 1);
-  glEnableVertexAttribArray(instance_position);
-  glVertexAttribDivisor(instance_position, 1);
-
-  glBindVertexArray(0);
-  glBindBuffer(GL_ARRAY_BUFFER, 0);
-  glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+  struct Corner {
+    std::array<float, 3> position;
+    std::array<float, 3> normal;
+  };
+  std::vector<Corner> corners;
+  corners.reserve(mesh->vertices.size());
+  for (const MergedBuildingVertex& vertex : mesh->vertices) {
+    QVector3D const normal =
+        carved_normal(unpack_direction(vertex.normal),
+                      {.material = vertex.material.back(),
+                       .openness = unpack_color(vertex.color).x()});
+    corners.push_back({vertex.position, {normal.x(), normal.y(), normal.z()}});
+  }
+  constexpr std::array<VertexAttributeLayout, 2> k_attributes{{
+      {position, vec3, offsetof(Corner, position)},
+      {normal, vec3, offsetof(Corner, normal)},
+  }};
+  constexpr std::array<GLuint, 2> k_instance_locations{tex_coord, instance_position};
+  upload_static_mesh(
+      *this,
+      model,
+      corner_rows(std::span<const Corner>(corners), k_attributes, k_instance_locations),
+      mesh->indices,
+      mesh->levels);
 }
 
 } // namespace Render::GL::BackendPipelines

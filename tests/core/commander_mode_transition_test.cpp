@@ -365,7 +365,7 @@ TEST_F(CommanderModeResourcesTest, ReleasingALedgeClearsTheFacadeBeforeFalling) 
   auto* data = commander->get_component<Engine::Core::CommanderComponent>();
   data->jump_active = true;
   data->jump_height_offset = 3.0F;
-  commander->add_component<Engine::Core::CommanderClimbComponent>()->progress = 0.8F;
+  commander->add_component<Engine::Core::CommanderClimbComponent>()->elapsed = 0.8F;
   Game::Command::handlers::apply_commander_ability(
       world,
       {.commander = id,

@@ -561,7 +561,7 @@ TEST(MinimapManagerTest, RepeatedRestoresKeepRebuildingTheMinimap) {
   MinimapManager manager;
   VisibilityCoordinator coordinator(
       Game::Session::SessionContext::active().visibility());
-  coordinator.set_presenters(nullptr, &manager);
+  coordinator.set_minimap(&manager);
 
   AppSceneContext scene;
   scene.world = world.get();
@@ -825,7 +825,7 @@ TEST(VisibilityCoordinatorTest, ForceRepublishSyncsFogAfterMinimapGeneration) {
   VisibilityCoordinator coordinator(
       Game::Session::SessionContext::active().visibility());
   MinimapManager manager;
-  coordinator.set_presenters(nullptr, &manager);
+  coordinator.set_minimap(&manager);
   coordinator.initialize_for_world(*world, 1, 64, 64, 1.0F, false);
 
   manager.generate_for_map(make_test_map(64, 64));

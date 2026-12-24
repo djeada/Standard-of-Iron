@@ -13,9 +13,6 @@ namespace Render::GL {
 
 namespace TenementShellDims {
 inline constexpr float k_inner_half = TenementLot::k_half_width - TenementLot::k_wall;
-inline constexpr float k_mid_z = (TenementLot::k_front + TenementLot::k_rear) * 0.5F;
-inline constexpr float k_half_depth =
-    (TenementLot::k_front - TenementLot::k_rear) * 0.5F;
 
 inline constexpr float k_dado_top = TenementLot::k_pavement_top + 0.50F;
 

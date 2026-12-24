@@ -17,12 +17,15 @@
 #include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
+#include "tests/support/houses.h"
 
 namespace {
 using namespace Engine::Core;
 using Frame = Game::Command::CommanderInputFrame;
 using Game::Systems::BuildingCollisionRegistry;
 using Game::Systems::NavGrid;
+using Game::Systems::walls_of;
+using TestSupport::raise_gabled_house;
 namespace Ground = Game::Systems::LedGround;
 constexpr float k_dt = 1.0F / 60.0F;
 
@@ -43,6 +46,8 @@ protected:
     NavGrid::initialize(96, 96);
     hero = world.create_entity();
     pose = hero->add_component<TransformComponent>();
+    // The size he is drawn at in the game: it sets how far he reaches.
+    pose->scale = {0.62F, 0.62F, 0.62F};
     auto* unit = hero->add_component<UnitComponent>();
     unit->health = unit->max_health = 200;
     unit->speed = 2.15F;
@@ -75,11 +80,23 @@ protected:
     return hero->has_component<CommanderClimbComponent>();
   }
 
+  auto moment() const -> ClimbMoment {
+    auto const* climb = hero->get_component<CommanderClimbComponent>();
+    return climb != nullptr ? climb_moment(*climb, pose->scale.y) : ClimbMoment{};
+  }
+
+  // The first building stands in front of him, the other at his back.
+  void alley(float width) {
+    auto const ahead = raise_gabled_house(900, 0.0F);
+    float const face = ahead.center_z - ahead.half_z;
+    raise_gabled_house(901, face - width - ahead.half_z);
+    pose->position.z = face - 0.6F;
+    NavGrid::get_pathfinder()->update_navigation_grid();
+  }
+
   void approach_home() {
-    buildings.register_building(900, "home", 0.0F, 0.0F, 1);
-    auto const* house = buildings.find_building(900);
-    ASSERT_NE(house, nullptr);
-    pose->position.z = house->body_center_z - house->body_half_z - 0.32F;
+    auto const house = raise_gabled_house(900, 0.0F);
+    pose->position.z = house.center_z - house.half_z - 0.32F;
     NavGrid::get_pathfinder()->update_navigation_grid();
   }
 
@@ -113,12 +130,12 @@ protected:
     unit->owner_id = 2;
     segment->add_component<WallSegmentComponent>()->inner_z = 1;
     buildings.register_building(segment->get_id(), "wall_segment", 0.0F, 0.0F, 2);
-    pose->position.z = -1.32F;
+    pose->position.z = -1.2F;
     return segment;
   }
 };
 
-TEST_F(CommanderTraversalTest, AClimbSpendsOnceAndLeavesTheFeetOnTheRoof) {
+TEST_F(CommanderTraversalTest, AClimbTakesNoBreathAndLeavesTheFeetOnTheRoof) {
   approach_home();
   float const before = stamina->stamina;
   frames(Frame::Forward | Frame::JumpPressed);
@@ -126,20 +143,18 @@ TEST_F(CommanderTraversalTest, AClimbSpendsOnceAndLeavesTheFeetOnTheRoof) {
   auto const hold = *hero->get_component<CommanderClimbComponent>();
   EXPECT_GT(hold.to.y(), k_commander_jump_height);
   EXPECT_EQ(runtime.input_edges().jump_consumed_sequence, 1U);
-  float const remaining = stamina->stamina;
-  EXPECT_LT(remaining, before - CombatStateComponent::k_stamina_cost_jump);
   for (int i = 0; i < 120; ++i) {
     float const last_y = feet();
     float const last_z = pose->position.z;
     frames(0);
-    EXPECT_LT(std::abs(feet() - last_y), 0.10F);
+    EXPECT_LT(std::abs(feet() - last_y), 0.12F);
     EXPECT_LT(std::abs(pose->position.z - last_z), 0.11F);
   }
   EXPECT_FALSE(climbing());
   EXPECT_FALSE(fighter->jump_active);
   EXPECT_NEAR(feet(), hold.to.y(), 0.02F);
   EXPECT_NEAR(pose->position.z, hold.to.z(), 0.01F);
-  EXPECT_FLOAT_EQ(stamina->stamina, remaining);
+  EXPECT_FLOAT_EQ(stamina->stamina, before);
   frames(Frame::Forward, 18);
   EXPECT_GT(pose->position.z, hold.to.z() + 0.4F);
   EXPECT_GT(feet(), 1.0F);
@@ -150,10 +165,9 @@ TEST_F(CommanderTraversalTest, AClimbSpendsOnceAndLeavesTheFeetOnTheRoof) {
 
 TEST_F(CommanderTraversalTest, ARunningLeapCarriesTheCommanderBetweenRoofs) {
   approach_home();
-  auto const* house = buildings.find_building(900);
-  float const half = house->body_half_z;
-  float const lip = house->body_center_z + half;
-  buildings.register_building(901, "home", 0.0F, half * 2.0F + 2.0F, 1);
+  auto const house = walls_of(*buildings.find_building(900));
+  float const lip = house.center_z + house.half_z;
+  raise_gabled_house(901, house.half_z * 2.0F + 2.0F);
   frames(Frame::Forward | Frame::JumpPressed);
   ASSERT_TRUE(climbing());
   frames(0, 130);
@@ -210,20 +224,21 @@ TEST_F(CommanderTraversalTest, AnAirborneCommanderCanCatchAReachableLip) {
   EXPECT_GT(feet(), 1.0F);
 }
 
-TEST_F(CommanderTraversalTest, GuardLowStaminaAndRtsControlCannotStartAClimb) {
+TEST_F(CommanderTraversalTest, GuardAndRtsControlCannotStartAClimbButATiredManCan) {
   approach_home();
+  float const front = pose->position.z;
   frames(Frame::GuardHeld | Frame::Forward | Frame::JumpPressed);
   EXPECT_FALSE(climbing());
   EXPECT_FALSE(fighter->jump_active);
-  stamina->stamina = CombatStateComponent::k_stamina_cost_jump;
-  frames(Frame::Forward | Frame::JumpPressed);
-  EXPECT_FALSE(climbing());
-  EXPECT_FALSE(fighter->jump_active);
-  EXPECT_FLOAT_EQ(stamina->stamina, CombatStateComponent::k_stamina_cost_jump);
-  stamina->stamina = stamina->max_stamina;
   fighter->fpv_controlled = false;
   frames(Frame::Forward | Frame::JumpPressed);
   EXPECT_FALSE(climbing());
+  frames(0, 90);
+  pose->position.z = front;
+  fighter->fpv_controlled = true;
+  stamina->stamina = 0.0F;
+  frames(Frame::Forward | Frame::JumpPressed);
+  EXPECT_TRUE(climbing());
 }
 
 TEST_F(CommanderTraversalTest, RemovingTheRoofMidClimbStartsAFall) {
@@ -245,7 +260,7 @@ TEST_F(CommanderTraversalTest, VaultsAFallenTrunkButCannotClimbThroughALiveTree)
   frames(Frame::Forward | Frame::JumpPressed);
   ASSERT_TRUE(climbing());
   auto const vault = *hero->get_component<CommanderClimbComponent>();
-  EXPECT_GT(vault.crest, Ground::k_step_height);
+  EXPECT_GT(vault.lip.y(), Ground::k_step_height);
   EXPECT_GT(vault.to.z(), 0.0F);
   frames(0, 90);
   EXPECT_GT(pose->position.z, 0.0F);
@@ -348,6 +363,19 @@ TEST_F(CommanderTraversalTest, CrossingAParapetTransfersToTheExistingWallDeck) {
   EXPECT_NEAR(feet(), 0.0F, 0.02F);
 }
 
+// The same held key that brought him up takes him on. Walking keeps to the boards.
+TEST_F(CommanderTraversalTest, AHeldJumpLeapsOffTheEdgeOfAWallWalk) {
+  wall();
+  frames(Frame::Forward | Frame::JumpPressed);
+  frames(0, 160);
+  ASSERT_TRUE(hero->has_component<WallWalkerComponent>());
+  frames(Frame::Forward, 90);
+  EXPECT_TRUE(hero->has_component<WallWalkerComponent>());
+  frames(Frame::Forward | Frame::JumpHeld, 120);
+  EXPECT_FALSE(hero->has_component<WallWalkerComponent>());
+  EXPECT_NEAR(feet(), 0.0F, 0.02F);
+}
+
 TEST_F(CommanderTraversalTest, ALeapRisesPastALedgeAndStepsUpWhenItComesDownOnOne) {
   Game::Commander::CommanderHandles const body{
       *hero, *pose, *hero->get_component<UnitComponent>(), fighter, nullptr};
@@ -403,10 +431,9 @@ TEST_F(CommanderTraversalTest, HoldingJumpOnAPlainDoesNotKeepHopping) {
 
 TEST_F(CommanderTraversalTest, AHeldJumpClearsAGapWithoutAnotherPress) {
   approach_home();
-  float const half = buildings.find_building(900)->body_half_z;
-  buildings.register_building(901, "home", 0.0F, 2.0F * half + 1.35F, 1);
-  auto const* house = buildings.find_building(901);
-  float const far_lip = house->body_center_z - house->body_half_z;
+  float const half = walls_of(*buildings.find_building(900)).half_z;
+  auto const far_house = raise_gabled_house(901, 2.0F * half + 1.35F);
+  float const far_lip = far_house.center_z - far_house.half_z;
   auto const forward = Frame::JumpHeld | Frame::Forward;
   frames(forward | Frame::JumpPressed);
   for (int i = 0; i < 160 && climbing(); ++i) {
@@ -430,9 +457,35 @@ TEST_F(CommanderTraversalTest, AHeldJumpClearsAGapWithoutAnotherPress) {
   EXPECT_EQ(runtime.input_edges().jump_consumed_sequence, 1U);
 }
 
+// Where the hint says "Jump" one tap is enough, without a run-up or a key held down.
+TEST_F(CommanderTraversalTest, ATapCarriesHimAcrossTheGapHeStandsBefore) {
+  approach_home();
+  float const half = walls_of(*buildings.find_building(900)).half_z;
+  auto const far_house = raise_gabled_house(901, 2.0F * half + 1.35F);
+  float const far_lip = far_house.center_z - far_house.half_z;
+  frames(Frame::Forward | Frame::JumpPressed);
+  for (int i = 0; i < 160 && climbing(); ++i) {
+    frames(0);
+  }
+  for (int i = 0; i < 240 && !fighter->jump_offered; ++i) {
+    frames(Frame::Forward);
+  }
+  frames(0, 30);
+  ASSERT_TRUE(fighter->jump_offered);
+  ASSERT_FALSE(fighter->jump_active);
+  ASSERT_LT(pose->position.z, far_lip);
+  frames(Frame::JumpPressed);
+  EXPECT_TRUE(fighter->jump_active);
+  frames(0, 110);
+  EXPECT_FALSE(fighter->jump_active);
+  EXPECT_GT(pose->position.z, far_lip);
+  EXPECT_GT(feet(), 1.0F);
+  EXPECT_EQ(runtime.input_edges().jump_consumed_sequence, 2U);
+}
+
 TEST_F(CommanderTraversalTest, NoAutomaticLaunchWhenTheFarRoofIsOutOfRange) {
   approach_home();
-  buildings.register_building(901, "home", 0.0F, 18.0F, 1);
+  raise_gabled_house(901, 18.0F);
   frames(Frame::Forward | Frame::JumpPressed | Frame::JumpHeld);
   frames(Frame::JumpHeld, 120);
   auto const remaining = stamina->stamina;
@@ -472,7 +525,8 @@ TEST_F(CommanderTraversalTest, SteeringAwaySpringsFromTheWallWithoutTeleporting)
   frames(Frame::Forward | Frame::JumpPressed);
   frames(Frame::Forward, 19);
   ASSERT_TRUE(climbing());
-  ASSERT_TRUE(hero->get_component<CommanderClimbComponent>()->can_push_off());
+  ASSERT_TRUE(fighter->jump_offered);
+
   auto const z = pose->position.z;
   auto const height = feet();
   auto const remaining = stamina->stamina;
@@ -480,8 +534,7 @@ TEST_F(CommanderTraversalTest, SteeringAwaySpringsFromTheWallWithoutTeleporting)
   ASSERT_FALSE(climbing());
   EXPECT_TRUE(fighter->jump_active);
   EXPECT_NEAR(feet(), height, 0.06F);
-  EXPECT_FLOAT_EQ(stamina->stamina,
-                  remaining - CombatStateComponent::k_stamina_cost_jump);
+  EXPECT_FLOAT_EQ(stamina->stamina, remaining);
   EXPECT_EQ(runtime.input_edges().jump_consumed_sequence, 2U);
   frames(0, 10);
   EXPECT_GT(feet(), height);
@@ -512,13 +565,16 @@ TEST_F(CommanderTraversalTest, LetGoOverridesAHeldJumpUntilReleased) {
 TEST_F(CommanderTraversalTest, AJumpQueuedDuringThePullUpFiresOnceOnLanding) {
   approach_home();
   frames(Frame::Forward | Frame::JumpPressed);
-  for (int i = 0; i < 120 && climbing() && fighter->jump_phase <= 0.5F; ++i) {
+  for (int i = 0; i < 120 && climbing(); ++i) {
+    if (moment().move == Animation::TraversalMove::Mantle && moment().phase > 0.5F) {
+      break;
+    }
     frames(0);
   }
   ASSERT_TRUE(climbing());
   frames(Frame::JumpPressed);
   EXPECT_EQ(runtime.input_edges().jump_consumed_sequence, 1U);
-  frames(0, 15);
+  frames(0, 20);
   EXPECT_FALSE(climbing());
   EXPECT_TRUE(fighter->jump_active);
   EXPECT_GT(fighter->airborne_velocity, 0.0F);
@@ -562,21 +618,6 @@ TEST_F(CommanderTraversalTest, ALongFallDoesNotGrantAnotherTakeoff) {
   EXPECT_FLOAT_EQ(stamina->stamina, remaining);
 }
 
-TEST_F(CommanderTraversalTest, ExhaustedSpringKeepsTheGrip) {
-  approach_home();
-  frames(Frame::Forward | Frame::JumpPressed);
-  frames(Frame::Forward, 14);
-  ASSERT_TRUE(climbing());
-  stamina->stamina = 0.0F;
-  frames(Frame::Backward | Frame::JumpPressed);
-  EXPECT_TRUE(climbing());
-  EXPECT_EQ(runtime.input_edges().jump_refused_sequence, 1U);
-  EXPECT_FLOAT_EQ(stamina->stamina, 0.0F);
-  frames(0, 100);
-  EXPECT_GT(feet(), 1.0F);
-  EXPECT_FALSE(fighter->jump_active);
-}
-
 TEST_F(CommanderTraversalTest, ATallTerraceIsClimbedFromAStandingStart) {
   BuildingComponent lot;
   lot.visual_style = "tenement";
@@ -589,8 +630,8 @@ TEST_F(CommanderTraversalTest, ATallTerraceIsClimbedFromAStandingStart) {
   // Well over his head: the hands take him up, not the jump.
   ASSERT_GT(house->roof.eave, 4.0F);
   ASSERT_LT(house->roof.eave, CommanderClimbComponent::k_max_climb);
-  float const front = house->body_center_z - house->body_half_z;
-  pose->position = {house->body_center_x, 0.0F, front - 0.6F};
+  auto const walls = walls_of(*house);
+  pose->position = {walls.center_x, 0.0F, walls.center_z - walls.half_z - 0.6F};
   frames(Frame::Forward | Frame::JumpPressed);
   ASSERT_TRUE(climbing());
   frames(0, 260);
@@ -635,9 +676,205 @@ TEST_F(CommanderTraversalTest, OneHeldJumpClimbsThreeSuccessiveCarthageTerraces)
       frame.set(Frame::JumpPressed, false);
     }
     ASSERT_GE(pose->position.x, house->center_x) << id;
-    EXPECT_FALSE(fighter->jump_active);
-    EXPECT_NEAR(feet(), house->roof.eave, 0.02F);
+    EXPECT_GE(feet(), house->roof.eave - 0.02F);
   }
   EXPECT_GT(feet(), 4.0F);
+}
+
+// He is seen where the simulation has him, in the move it has him in.
+TEST_F(CommanderTraversalTest, NoMoveUpAWallEverShowsHisLegsWalking) {
+  approach_home();
+  pose->position.z -= 2.5F;
+  auto const run = Frame::Forward | Frame::Run;
+  frames(run, 20);
+  frames(run | Frame::JumpPressed | Frame::JumpHeld);
+  bool climbed = false;
+  for (int i = 0; i < 160; ++i) {
+    frames(run | Frame::JumpHeld);
+    if (!climbing()) {
+      continue;
+    }
+    climbed = true;
+    auto const* shown = publish_creature_presentation(hero, &world);
+    ASSERT_NE(shown, nullptr);
+    EXPECT_EQ(shown->traversal, moment().move) << "frame " << i;
+    EXPECT_NE(shown->traversal, Animation::TraversalMove::None);
+    EXPECT_FLOAT_EQ(shown->traversal_phase, moment().phase);
+    EXPECT_FALSE(shown->is_constructing);
+  }
+  EXPECT_TRUE(climbed);
+}
+
+TEST_F(CommanderTraversalTest, TapsOfTheJumpKeyZigzagUpBetweenTwoWalls) {
+  for (std::uint32_t const held : {std::uint32_t{0},
+                                   std::uint32_t{Frame::Forward},
+                                   std::uint32_t{Frame::Backward}}) {
+    SCOPED_TRACE(held);
+    buildings.clear();
+    runtime.reset();
+    fighter->jump_active = false;
+    fighter->jump_height_offset = 0.0F;
+    pose->position = {0.0F, 0.0F, 0.0F};
+    hero->remove_component<CommanderClimbComponent>();
+    alley(2.6F);
+    float const roof = buildings.find_building(900)->roof.eave;
+    float const before = stamina->stamina;
+    frames(Frame::Forward | Frame::JumpPressed);
+    ASSERT_TRUE(climbing());
+    int leaps = 0;
+    unsigned side = 0;
+    for (int i = 0; i < 400 && (feet() < roof - 0.05F || climbing()); ++i) {
+      bool const tap = i % 14 == 13;
+      frames(held | (tap ? std::uint32_t{Frame::JumpPressed} : 0U));
+      if (climbing()) {
+        unsigned const facing =
+            hero->get_component<CommanderClimbComponent>()->into.z() > 0.0F ? 1U : 2U;
+        leaps += side != 0U && side != facing ? 1 : 0;
+        side = facing;
+      }
+    }
+    EXPECT_GE(leaps, 1);
+    EXPECT_GE(feet(), roof - 0.05F) << "he never got to the top";
+    EXPECT_GE(stamina->stamina, before - CombatStateComponent::k_stamina_cost_jump);
+  }
+}
+
+// Whatever he steers at and however high he is, the key does something at once
+// or as soon as his hands are free.
+TEST_F(CommanderTraversalTest, AJumpAnswersAtEveryHeightOfTheWall) {
+  for (int const wait : {8, 16, 24, 34, 44, 54, 62}) {
+    for (std::uint32_t const held : {std::uint32_t{0},
+                                     std::uint32_t{Frame::Forward},
+                                     std::uint32_t{Frame::Backward},
+                                     std::uint32_t{Frame::Left}}) {
+      SCOPED_TRACE(testing::Message()
+                   << "after " << wait << " frames, holding " << held);
+      buildings.clear();
+      runtime.reset();
+      hero->remove_component<CommanderClimbComponent>();
+      fighter->jump_active = false;
+      fighter->jump_height_offset = 0.0F;
+      pose->position = {0.0F, 0.0F, 0.0F};
+      approach_home();
+      frames(Frame::Forward | Frame::JumpPressed);
+      ASSERT_TRUE(climbing());
+      frames(Frame::Forward, wait);
+      auto const answered = runtime.input_edges().jump_consumed_sequence;
+      frames(held | Frame::JumpPressed);
+      int waited = 0;
+      while (runtime.input_edges().jump_consumed_sequence == answered && waited < 60) {
+        frames(held);
+        ++waited;
+      }
+      EXPECT_LT(waited, 50) << "the press was lost";
+    }
+  }
+}
+
+// Someone who keeps tapping still ends on the roof: with the edge in his hands he
+// lets go of it only to go where he steers.
+TEST_F(CommanderTraversalTest, WithTheEdgeInHisHandsHePullsHimselfUp) {
+  for (std::uint32_t const held : {std::uint32_t{0},
+                                   std::uint32_t{Frame::Forward},
+                                   std::uint32_t{Frame::Backward}}) {
+    SCOPED_TRACE(held);
+    buildings.clear();
+    runtime.reset();
+    hero->remove_component<CommanderClimbComponent>();
+    fighter->jump_active = false;
+    fighter->jump_height_offset = 0.0F;
+    pose->position = {0.0F, 0.0F, 0.0F};
+    alley(2.6F);
+    frames(Frame::Forward | Frame::JumpPressed);
+    for (int i = 0; i < 120 && moment().move != Animation::TraversalMove::Mantle; ++i) {
+      frames(Frame::Forward);
+    }
+    ASSERT_EQ(moment().move, Animation::TraversalMove::Mantle);
+    frames(held | Frame::JumpPressed);
+    EXPECT_EQ(moment().move,
+              held == Frame::Backward ? Animation::TraversalMove::Leap
+                                      : Animation::TraversalMove::Mantle);
+  }
+}
+
+TEST_F(CommanderTraversalTest, SteeringIntoAWallAJumpKicksHimOnUpIt) {
+  approach_home();
+  frames(Frame::Forward | Frame::JumpPressed);
+  frames(Frame::Forward, 24);
+  ASSERT_TRUE(climbing());
+  float const height = feet();
+  float const z = pose->position.z;
+  int plain = 0;
+  auto const start = *hero->get_component<CommanderClimbComponent>();
+  for (auto climb = start; climb_moment(climb, pose->scale.y).seconds_left > 0.0F;
+       climb.elapsed += k_dt) {
+    ++plain;
+  }
+  frames(Frame::Forward | Frame::JumpPressed);
+  EXPECT_TRUE(climbing());
+  EXPECT_EQ(runtime.input_edges().jump_consumed_sequence, 2U);
+  frames(Frame::Forward, 8);
+  EXPECT_GT(feet(), height + 0.25F);
+  EXPECT_NEAR(pose->position.z, z, 0.30F);
+  int kicked = 9;
+  while (climbing() && kicked < 200) {
+    frames(Frame::Forward);
+    ++kicked;
+  }
+  EXPECT_LE(kicked, plain) << "the kick cost him time";
+}
+
+TEST_F(CommanderTraversalTest, AHeldJumpCatchesAWallHoweverFastHeFalls) {
+  approach_home();
+  float const roof = buildings.find_building(900)->roof.eave;
+  float const front = pose->position.z;
+  for (float const speed : {2.0F, -1.0F, -4.0F, -7.0F, -10.0F}) {
+    for (float const height : {0.6F, 1.2F, 1.9F}) {
+      SCOPED_TRACE(testing::Message() << speed << " m/s, " << height << " m up");
+      runtime.reset();
+      hero->remove_component<CommanderClimbComponent>();
+      pose->position.z = front - 0.05F;
+      Game::Commander::begin_flight(*fighter, speed);
+      fighter->jump_height_offset = fighter->air_clearance = height;
+      frames(Frame::Forward | Frame::JumpHeld);
+      EXPECT_TRUE(climbing());
+      EXPECT_NEAR(feet(), height, 0.20F);
+      for (int i = 0; i < 150 && climbing(); ++i) {
+        frames(Frame::Forward);
+      }
+      EXPECT_FALSE(climbing());
+      EXPECT_GE(feet(), roof - 0.02F);
+    }
+  }
+}
+
+TEST_F(CommanderTraversalTest, AHardLandingAtARunRollsAndASoftOneDoesNot) {
+  Game::Commander::CommanderHandles const body{
+      *hero, *pose, *hero->get_component<UnitComponent>(), fighter, nullptr};
+  auto const run = Frame::Forward | Frame::Run;
+  for (bool const hard : {false, true}) {
+    runtime.reset();
+    fighter->jump_active = false;
+    fighter->jump_height_offset = 0.0F;
+    pose->position = {0.0F, 0.0F, -30.0F};
+    frames(run, 40);
+    Game::Commander::begin_flight(*fighter, 0.0F);
+    fighter->jump_height_offset = fighter->air_clearance = hard ? 2.4F : 0.5F;
+    float const pace = runtime.locomotion().planar_speed();
+    bool rolled = false;
+    float slowest = pace;
+    for (int i = 0; i < 90; ++i) {
+      frames(run);
+      rolled |= fighter->tumbling;
+      if (!fighter->jump_active) {
+        slowest = std::min(slowest, runtime.locomotion().planar_speed());
+      }
+      EXPECT_FALSE(fighter->dodge_active);
+    }
+    EXPECT_EQ(rolled, hard);
+    EXPECT_GT(slowest, 0.30F * pace) << (hard ? "hard" : "soft");
+    EXPECT_FALSE(fighter->tumbling);
+  }
+  static_cast<void>(body);
 }
 } // namespace

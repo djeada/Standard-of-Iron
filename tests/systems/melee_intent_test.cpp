@@ -254,7 +254,7 @@ TEST(MeleeIntentTest, GroundComboLinksAdvanceAndHeaviesCommitLonger) {
                   CombatActionId::RpgSpearFinisher}) {
     auto const* link = find_combat_action_definition(id);
     ASSERT_NE(link, nullptr);
-    EXPECT_GT(link->movement.distance, 0.0F) << static_cast<int>(id);
+    EXPECT_GT(link->step, 0.0F) << static_cast<int>(id);
   }
 
   auto const* sword_light =

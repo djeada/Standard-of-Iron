@@ -297,11 +297,9 @@ public:
   float action_duration{0.0F};
   float previous_normalized_action_time{0.0F};
   float normalized_action_time{0.0F};
+  // Where in the action the weapon first met something; 0 while it has not.
+  float contact_normalized_time{0.0F};
   std::uint8_t next_event_index{0};
-  std::uint8_t last_event_type{0};
-  bool last_event_valid{false};
-  bool action_active{false};
-  bool weapon_trace_active{false};
   bool action_running{false};
   bool action_completed{false};
 };
@@ -458,16 +456,12 @@ enum class CommanderSignatureForm : std::uint8_t {
   Shot,
   Sweep,
   Slam,
+  // Not a blow: his own feet, coming down hard.
+  Landing,
 };
 
-enum class CommanderStrikeCue : std::uint8_t {
-  Impact = 0,
-  Swing,
-};
-
-// A swing's cue sits this share of the weapon's reach in front of the body
-// that swings it; the arc drawn round it takes up the rest.
-inline constexpr float k_swing_cue_lead = 0.30F;
+// Where a commander's blows landed a moment ago, and he himself. The light behind
+// his weapon is not kept here: it is read off the blow itself.
 
 class CommanderSignaturePresentationComponent {
 public:
@@ -479,19 +473,16 @@ public:
     float dir_x{0.0F};
     float dir_z{1.0F};
     float age{0.0F};
-    float lifetime{0.34F};
     float intensity{1.0F};
-    // How far from the body the point of the weapon gets: where a swing's arc
-    // ends.
-    float reach{1.8F};
-    float span{0.55F};
     CommanderSignatureForm form{CommanderSignatureForm::Cut};
-    CommanderStrikeCue cue{CommanderStrikeCue::Impact};
-    std::uint8_t combo_step{0U};
+
+    // 0 as it lands, 1 when nothing is left of it. Dust hangs longer than sparks.
+    [[nodiscard]] auto progress() const -> float {
+      return age / (form == CommanderSignatureForm::Landing ? 0.70F : 0.34F);
+    }
   };
 
   static constexpr std::size_t k_max_entries = 6U;
-  static constexpr float k_swing_lifetime = 0.46F;
   std::vector<Entry> entries;
 };
 
@@ -630,11 +621,12 @@ public:
   float attack_offset{0.0F};
   std::uint8_t attack_variant{0};
   bool finisher_attack{false};
-  bool is_hit_paused{false};
+  // How much longer the last blow he took holds him.
   float hit_pause_remaining{0.0F};
-  bool damage_dealt_this_swing{false};
+  [[nodiscard]] auto is_hit_paused() const noexcept -> bool {
+    return hit_pause_remaining > 0.0F;
+  }
 
-  bool tired_swing{false};
   bool input_buffered{false};
 
   float telegraph_intensity{0.0F};
@@ -642,7 +634,6 @@ public:
 
   static constexpr float k_combat_animation_hit_pause_duration = 0.10F;
 
-  static constexpr float k_player_hit_pause_duration = 0.045F;
   static constexpr float k_advance_duration = 0.22F;
   static constexpr float k_wind_up_duration = 0.42F;
   static constexpr float k_strike_duration = 0.34F;
@@ -677,6 +668,23 @@ enum class StaggerTier : std::uint8_t {
   GuardBreak = 4
 };
 
+// How long a blow keeps a man off his balance when it does not say so itself.
+[[nodiscard]] constexpr auto stagger_seconds(StaggerTier tier) noexcept -> float {
+  switch (tier) {
+  case StaggerTier::LightFlinch:
+    return 0.15F;
+  case StaggerTier::HeavyStagger:
+    return 0.40F;
+  case StaggerTier::Knockback:
+    return 0.55F;
+  case StaggerTier::Knockdown:
+    return 0.90F;
+  case StaggerTier::GuardBreak:
+    return 0.65F;
+  }
+  return 0.15F;
+}
+
 using Animation::hit_reaction_duration;
 using Animation::HitReactionKind;
 
@@ -687,12 +695,11 @@ public:
   EntityID source_attacker_id{0};
   bool is_reacting{false};
   float reaction_time{0.0F};
-  float reaction_duration{k_reaction_duration};
+  float reaction_duration{hit_reaction_duration(HitReactionKind::Flinch)};
   float reaction_intensity{0.0F};
   float knockback_x{0.0F};
   float knockback_z{0.0F};
   float knockback_applied{0.0F};
-  StaggerTier stagger_tier{StaggerTier::LightFlinch};
   HitReactionKind reaction_kind{HitReactionKind::Flinch};
   float hit_direction_x{0.0F};
   float hit_direction_z{0.0F};
@@ -700,29 +707,7 @@ public:
   float recent_damage_remaining{0.0F};
 
   static constexpr float k_recent_damage_window = 3.0F;
-  static constexpr float k_reaction_duration = 0.25F;
   static constexpr float k_max_knockback = 0.15F;
-  static constexpr float k_light_flinch_duration = 0.15F;
-  static constexpr float k_heavy_stagger_duration = 0.40F;
-  static constexpr float k_knockback_duration = 0.55F;
-  static constexpr float k_knockdown_duration = 0.90F;
-  static constexpr float k_guard_break_duration = 0.65F;
-
-  [[nodiscard]] static auto duration_for_tier(StaggerTier tier) noexcept -> float {
-    switch (tier) {
-    case StaggerTier::LightFlinch:
-      return k_light_flinch_duration;
-    case StaggerTier::HeavyStagger:
-      return k_heavy_stagger_duration;
-    case StaggerTier::Knockback:
-      return k_knockback_duration;
-    case StaggerTier::Knockdown:
-      return k_knockdown_duration;
-    case StaggerTier::GuardBreak:
-      return k_guard_break_duration;
-    }
-    return k_reaction_duration;
-  }
 };
 
 class PatrolComponent {

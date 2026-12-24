@@ -107,20 +107,6 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
     return;
   }
 
-  float const hit_reaction_tilt_degrees =
-      record_animation_diagnostics
-          ? Animation::resolve_humanoid_hit_reaction_transform(
-                {
-                    .active = soldier_render_anim.is_hit_reacting ||
-                              reaction.swing_recoil_active,
-                    .intensity = soldier_render_anim.hit_reaction_intensity,
-                    .recoil_x = soldier_render_anim.hit_recoil_x,
-                    .recoil_z = soldier_render_anim.hit_recoil_z,
-                    .inst_seed = sc.layout.inst_seed,
-                })
-                .tilt_degrees
-          : Animation::HumanoidHitReactionTransformSample{}.tilt_degrees;
-
   DrawContext& inst_ctx = u.inst_ctx;
   inst_ctx.model = placement.model;
   SoldierBasis const basis =
@@ -139,16 +125,15 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
   bool const dodging = apply_commander_airborne_pose(sc, basis, persistent, inst_ctx);
   apply_casualty_settle(
       sc, placement, casualty.offset_y, soldier_render_anim, inst_ctx);
-  apply_soldier_combat_root(sc, placement, basis, persistent, reaction, inst_ctx);
+  QVector2D const trunk_give =
+      apply_soldier_combat_root(sc, placement, basis, persistent, reaction, inst_ctx);
   anim_ctx.instance_position = inst_ctx.model.map(QVector3D(0.0F, 0.0F, 0.0F));
 
   QVector3D const soldier_world_pos = anim_ctx.instance_position;
   SoldierDebugRoot debug_root;
   if (record_animation_diagnostics) {
-    debug_root = measure_debug_root(inst_ctx.model,
-                                    soldier_world_pos,
-                                    placement.yaw_degrees,
-                                    hit_reaction_tilt_degrees);
+    debug_root = measure_debug_root(
+        inst_ctx.model, soldier_world_pos, placement.yaw_degrees, trunk_give.length());
   }
 
   RCP::HumanoidLodStateInputs lod_inputs{};
@@ -190,6 +175,7 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
                                                grounding.world_already_grounded,
                                                lod_decision,
                                                anim_ctx);
+  graph_output.trunk_give_degrees = trunk_give;
   advance_soldier_full_body(sc, persistent, graph_output);
   apply_soldier_transition_link(sc, persistent, graph_output, anim_ctx);
   advance_soldier_overlay(sc, persistent, dodging, anim_ctx, graph_output);

@@ -64,7 +64,6 @@ enum class BakerWorkType : std::uint8_t {
   CrewCrank,
   CrewHeave,
   Climb,
-  Scale,
 };
 
 enum class BakerCombatPoseType : std::uint8_t {
@@ -161,7 +160,24 @@ struct HumanoidClipSpec {
   BakerCombatPoseType combat_pose_type{BakerCombatPoseType::None};
 
   float travel_lateral{0.0F};
+  Animation::TraversalMove traversal{Animation::TraversalMove::None};
 };
+
+// Whoever moves the body also says how far through the move he is, so frames
+// and times only decide how finely the poses are sampled.
+constexpr auto traversal_clip(const char* name,
+                              Animation::TraversalMove move,
+                              std::uint32_t frames,
+                              bool loops = false) -> HumanoidClipSpec {
+  constexpr float k_fps = 48.0F;
+  return {.name = name,
+          .state = Render::GL::HumanoidMotionState::Idle,
+          .frames = frames,
+          .fps = k_fps,
+          .cycle_time = static_cast<float>(frames) / k_fps,
+          .loops = loops,
+          .traversal = move};
+}
 
 constexpr auto k_humanoid_baker_clip_count = Animation::k_humanoid_clip_count;
 
@@ -1693,13 +1709,15 @@ constexpr std::array<HumanoidClipSpec, k_humanoid_baker_clip_count> k_humanoid_c
      .frames = 48U,
      .fps = 24.0F,
      .cycle_time = 1.3F},
-    {.name = "climb_wall",
-     .state = Render::GL::HumanoidMotionState::Idle,
-     .frames = 32U,
-     .fps = 24.0F,
-     .cycle_time = Animation::k_humanoid_scale_cycle_time,
-     .loops = true,
-     .work_type = BakerWorkType::Scale},
+    traversal_clip("hop", Animation::TraversalMove::Hop, 32U),
+    traversal_clip("leap", Animation::TraversalMove::Leap, 32U),
+    traversal_clip("fall", Animation::TraversalMove::Fall, 24U),
+    traversal_clip("land", Animation::TraversalMove::Land, 24U),
+    traversal_clip("tumble", Animation::TraversalMove::Tumble, 48U),
+    traversal_clip("vault", Animation::TraversalMove::Vault, 40U),
+    traversal_clip("wall_run", Animation::TraversalMove::WallRun, 48U),
+    traversal_clip("climb_wall", Animation::TraversalMove::Climb, 64U, true),
+    traversal_clip("pull_up", Animation::TraversalMove::Mantle, 48U),
 }};
 
 } // namespace Render::Humanoid::humanoid_manifest_detail

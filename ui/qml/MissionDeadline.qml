@@ -31,6 +31,7 @@ Item {
         id: panel
 
         raised: true
+        still: true
         contentPadding: 0
         implicitWidth: Math.max(Design.A11y.scaled(236), content.implicitWidth + Design.Metrics.space24)
         implicitHeight: Math.max(Design.Metrics.controlHeight + Design.Metrics.space16, content.implicitHeight + Design.Metrics.space16)

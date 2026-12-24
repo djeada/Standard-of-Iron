@@ -19,6 +19,15 @@ enum class TreeSpecies : std::uint8_t {
 
 inline constexpr std::size_t k_tree_species_count = 4;
 
+// Whose gods and great men the statues of a land show.
+enum class Heritage : std::uint8_t {
+  Shared = 0,
+  Roman,
+  Punic
+};
+
+inline constexpr int k_heritage_count = 3;
+
 struct BiomeSettings {
   GroundType ground_type = GroundType::ForestMud;
   QVector3D grass_primary{0.27F, 0.52F, 0.25F};
@@ -69,6 +78,7 @@ struct BiomeSettings {
 
   std::array<float, k_tree_species_count> tree_density_scale{1.0F, 1.0F, 1.0F, 1.0F};
   float forest_density = 1.0F;
+  Heritage heritage = Heritage::Shared;
 };
 
 inline constexpr float k_max_forest_density = 6.0F;

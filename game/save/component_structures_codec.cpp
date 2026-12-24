@@ -252,6 +252,7 @@ void write_gate(const Entity* entity, QJsonObject& entity_obj) {
     gate_obj["trigger_radius"] = static_cast<double>(gate->trigger_radius);
     gate_obj["hold_open_seconds"] = static_cast<double>(gate->hold_open_seconds);
     gate_obj["hold_timer"] = static_cast<double>(gate->hold_timer);
+    gate_obj["bar_timer"] = static_cast<double>(gate->bar_timer);
     entity_obj["gate"] = gate_obj;
   }
 }
@@ -271,6 +272,7 @@ void read_gate(Entity* entity, const QJsonObject& json) {
     gate->hold_open_seconds =
         static_cast<float>(gate_obj["hold_open_seconds"].toDouble(1.25));
     gate->hold_timer = static_cast<float>(gate_obj["hold_timer"].toDouble(0.0));
+    gate->bar_timer = static_cast<float>(gate_obj["bar_timer"].toDouble(0.0));
   }
 }
 

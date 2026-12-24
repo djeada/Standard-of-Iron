@@ -143,7 +143,7 @@ TEST(BuildingRenderCommon, WallArchetypeSetDiffersPerState) {
     ASSERT_NE(set_for_variant, nullptr);
     const auto indices = [&](BuildingState state) {
       const auto& mesh = set_for_variant->for_state(state).merged_full;
-      return mesh != nullptr ? mesh->indices.size() : 0U;
+      return mesh != nullptr ? mesh->levels[0].index_count : 0U;
     };
     EXPECT_GT(indices(BuildingState::Normal), 0U);
     EXPECT_NE(indices(BuildingState::Normal), indices(BuildingState::Damaged));

@@ -6,33 +6,40 @@ namespace Game::Systems::CombatActions {
 
 namespace {
 
-void apply_event_side_effect(Engine::Core::RpgCommanderActionComponent& action,
-                             CombatActionEventType event_type) {
-  action.last_event_type = static_cast<std::uint8_t>(event_type);
-  action.last_event_valid = true;
-
-  switch (event_type) {
-  case CombatActionEventType::ActiveStart:
-    action.action_active = true;
-    break;
-  case CombatActionEventType::WeaponTraceStart:
-    action.action_active = true;
-    action.weapon_trace_active = true;
-    break;
-  case CombatActionEventType::WeaponTraceEnd:
-    action.action_active = false;
-    action.weapon_trace_active = false;
-    break;
-  case CombatActionEventType::RecoveryStart:
-  case CombatActionEventType::CancelWindowStart:
-  case CombatActionEventType::CancelWindowEnd:
-  case CombatActionEventType::ExitSafe:
-    action.action_active = false;
-    action.weapon_trace_active = false;
-    break;
-  default:
-    break;
+// The moment of the stroke that is shown and traced, `elapsed` into the action.
+// It is behind for as long as the weapon is held and has caught up at `recovery`,
+// fastest as the weapon breaks free and at its own pace again by then.
+auto stroke_time(float elapsed, float contact, float held, float recovery) -> float {
+  constexpr float k_creep = 0.10F;
+  constexpr float k_longest_hold_share = 0.35F;
+  if (contact <= 0.0F || elapsed <= contact || elapsed >= recovery) {
+    return elapsed;
   }
+  float const since = elapsed - contact;
+  float const hold = std::min(held, (recovery - contact) * k_longest_hold_share);
+  if (since <= hold) {
+    return contact + (since * k_creep);
+  }
+  float const released_at = contact + (hold * k_creep);
+  float const left = recovery - released_at;
+  float const time_left = recovery - contact - hold;
+  float const u = (since - hold) / time_left;
+  float const lag = 1.0F - (time_left / left);
+  return released_at + (left * u * (1.0F + lag - (lag * u)));
+}
+
+auto shown_time(const Engine::Core::RpgCommanderActionComponent& action,
+                const CombatActionDefinition& definition) -> float {
+  float const duration = action.action_duration;
+  if (duration <= 0.0F) {
+    return 1.0F;
+  }
+  return std::clamp(stroke_time(action.action_elapsed_time / duration,
+                                action.contact_normalized_time,
+                                hit_stop_seconds(definition) / duration,
+                                action_timing(definition).recovery),
+                    0.0F,
+                    1.0F);
 }
 
 } // namespace
@@ -81,40 +88,45 @@ auto advance_combat_action_events(Engine::Core::RpgCommanderActionComponent& act
                                                          : definition.duration_seconds;
   action.action_elapsed_time = std::min(
       action.action_duration, action.action_elapsed_time + std::max(0.0F, delta_time));
-  float const current =
-      action.action_duration > 0.0F
-          ? std::clamp(action.action_elapsed_time / action.action_duration, 0.0F, 1.0F)
-          : 1.0F;
-  float previous = action.normalized_action_time;
+  float const current = shown_time(action, definition);
   if (current < action.normalized_action_time) {
+    // The clock was wound back, as a jolted bow draw is.
     action.next_event_index = 0U;
-    action.action_active = false;
-    action.weapon_trace_active = false;
-    previous = 0.0F;
     action.normalized_action_time = 0.0F;
   }
 
-  auto crossed =
-      crossed_events_between(definition, previous, current, action.next_event_index);
-  for (auto const& event : crossed) {
-    apply_event_side_effect(action, event.type);
-    while (action.next_event_index < definition.events.size() &&
-           definition.events[action.next_event_index].normalized_time <=
-               event.normalized_time) {
-      ++action.next_event_index;
-    }
+  auto crossed = crossed_events_between(
+      definition, action.normalized_action_time, current, action.next_event_index);
+  while (action.next_event_index < definition.events.size() &&
+         definition.events[action.next_event_index].normalized_time <= current) {
+    ++action.next_event_index;
   }
 
-  action.previous_normalized_action_time = previous;
+  action.previous_normalized_action_time = action.normalized_action_time;
   action.normalized_action_time = current;
   if (current >= 1.0F) {
     action.action_running = false;
     action.action_completed = true;
-    action.action_active = false;
-    action.weapon_trace_active = false;
     action.phase = Engine::Core::RpgCommanderActionPhase::None;
   }
   return crossed;
+}
+
+auto last_event(const Engine::Core::RpgCommanderActionComponent& action,
+                const CombatActionDefinition& definition)
+    -> std::optional<CombatActionEventType> {
+  auto const passed =
+      std::min<std::size_t>(action.next_event_index, definition.events.size());
+  if (passed == 0U) {
+    return std::nullopt;
+  }
+  return definition.events[passed - 1U].type;
+}
+
+void hold_weapon_at_contact(Engine::Core::RpgCommanderActionComponent& action) {
+  if (action.contact_normalized_time <= 0.0F) {
+    action.contact_normalized_time = action.normalized_action_time;
+  }
 }
 
 void reset_combat_action_event_runtime(
@@ -122,12 +134,9 @@ void reset_combat_action_event_runtime(
   float const entry = std::clamp(entry_normalized_time, 0.0F, 0.9F);
   action.normalized_action_time = entry;
   action.previous_normalized_action_time = entry;
+  action.contact_normalized_time = 0.0F;
   action.action_elapsed_time = action.action_duration * entry;
   action.next_event_index = 0U;
-  action.last_event_type = 0U;
-  action.last_event_valid = false;
-  action.action_active = false;
-  action.weapon_trace_active = false;
   action.action_running = true;
   action.action_completed = false;
   action.hit_target_ids.fill(0U);

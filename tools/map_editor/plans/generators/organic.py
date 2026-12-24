@@ -447,38 +447,45 @@ class Town:
         grand="",
         strip=10.0,
         statues=0,
+        pool=None,
     ):
         """A paved square turned by `rotation`, stoas on the named sides fronting inward.
 
         Local frame: +u along the square's width (east at rotation 0), +v its depth (south).
+        `pool` is the width and depth of a basin in the middle that stays unpaved.
         """
         c, s = math.cos(math.radians(rotation)), math.sin(math.radians(rotation))
 
         def W(u, v):
             return (round(cx + c * u - s * v, 2), round(cz + s * u + c * v, 2))
 
-        n = max(1, math.ceil(d / (strip - 1.2)))
-        sw = min(strip, d)
-        pitch = (d - sw) / (n - 1) if n > 1 else 0
-        for i in range(n):
-            v = -d / 2 + sw / 2 + pitch * i
+        def pave(start, end, width):
             self.street(
-                [W(-w / 2, v), W(w / 2, v)],
-                sw,
+                [W(*start), W(*end)],
+                width,
                 style,
                 curve=False,
                 mark=False,
                 plaza=True,
             )
-        if n > 1:
-            self.street(
-                [W(0, -d / 2 + sw / 2), W(0, d / 2 - sw / 2)],
-                min(strip, w),
-                style,
-                curve=False,
-                mark=False,
-                plaza=True,
-            )
+
+        if pool is not None:
+            # The water is drawn a little past the basin's edge.
+            hu, hv = pool[0] / 2 + 0.9, pool[1] / 2 + 0.9
+            band = d / 2 - hv
+            for side in (-1, 1):
+                v = side * (hv + band / 2)
+                pave((-w / 2, v), (w / 2, v), band)
+                pave((side * w / 2, 0), (side * hu, 0), 2 * hv)
+        else:
+            n = max(1, math.ceil(d / (strip - 1.2)))
+            sw = min(strip, d)
+            pitch = (d - sw) / (n - 1) if n > 1 else 0
+            for i in range(n):
+                v = -d / 2 + sw / 2 + pitch * i
+                pave((-w / 2, v), (w / 2, v), sw)
+            if n > 1:
+                pave((0, -d / 2 + sw / 2), (0, d / 2 - sw / 2), min(strip, w))
         L = SHOP_D / 2 + 0.3
         if "n" in sides:
             self.run(

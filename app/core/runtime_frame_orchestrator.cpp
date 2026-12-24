@@ -5,6 +5,7 @@
 #include <memory>
 
 #include "app/audio/weather_audio.h"
+#include "app/core/battlefield_look.h"
 #include "app/world/ambient_state_manager.h"
 #include "app/world/minimap_manager.h"
 #include "app/world/visibility_coordinator.h"
@@ -18,9 +19,7 @@
 #include "game/systems/rain_manager.h"
 #include "game/systems/victory_service.h"
 #include "game/wildlife/wildlife_system.h"
-#include "render/ground/rain_renderer.h"
 #include "render/profiling/frame_profile.h"
-#include "render/scene/scene_renderer.h"
 #include "scene/camera.h"
 
 namespace {
@@ -105,8 +104,8 @@ void RuntimeFrameOrchestrator::update(const AppSceneContext& scene,
     scene.environment_clock->update(frame_seconds, false);
   }
 
-  if (scene.renderer != nullptr) {
-    scene.renderer->update_animation_time(dt);
+  if (state.look != nullptr) {
+    state.look->animation_time += dt;
   }
 
   if (scene.active_camera != nullptr) {
@@ -185,19 +184,17 @@ void RuntimeFrameOrchestrator::update(const AppSceneContext& scene,
     if (scene.rain_manager->is_enabled()) {
       Engine::Core::note_coverage(Engine::Core::CoverageEvent::WeatherActive);
     }
-    if (scene.rain != nullptr) {
-      scene.rain->set_enabled(scene.rain_manager->is_enabled());
-      scene.rain->set_intensity(scene.rain_manager->get_intensity());
-      scene.rain->set_weather_type(scene.rain_manager->get_weather_type());
-      scene.rain->set_wind_strength(scene.rain_manager->get_wind_strength());
-      scene.rain->set_wind_direction_deg(scene.rain_manager->get_wind_direction_deg());
-      if (scene.active_camera != nullptr) {
-        scene.rain->set_camera_position(scene.active_camera->get_position());
-      }
+    if (state.look != nullptr) {
+      state.look->weather = App::Core::WeatherLook{
+          .enabled = scene.rain_manager->is_enabled(),
+          .type = scene.rain_manager->get_weather_type(),
+          .intensity = scene.rain_manager->get_intensity(),
+          .wind_strength = std::max(0.0F, scene.rain_manager->get_wind_strength()),
+          .wind_direction_deg = scene.rain_manager->get_wind_direction_deg()};
     }
   }
 
-  if (scene.environment_clock != nullptr && scene.renderer != nullptr) {
+  if (scene.environment_clock != nullptr && state.look != nullptr) {
     Render::Profiling::AccumulatorScope const lighting_scope(
         &Render::Profiling::global_profile().weather_lighting_us);
     Game::Map::WeatherLightingInput weather;
@@ -211,10 +208,13 @@ void RuntimeFrameOrchestrator::update(const AppSceneContext& scene,
       }
     }
     auto lighting = scene.environment_clock->lighting(weather);
-    if (scene.rain != nullptr) {
-      lighting.surface_wind = scene.rain->surface_wind();
+    if (const auto& falling = state.look->weather;
+        falling.has_value() && falling->enabled) {
+      lighting.surface_wind =
+          Game::Map::weather_wind_vector(falling->wind_direction_deg) *
+          falling->wind_strength;
     }
-    scene.renderer->set_environment_lighting(lighting);
+    state.look->lighting = lighting;
   }
 
   if (!state.selection_refresh_enabled || scene.world == nullptr) {

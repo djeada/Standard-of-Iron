@@ -10,6 +10,8 @@ set(RENDER_BACKEND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_layers.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/combat_dust_pipeline.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/backend/creature_frame.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/backend/creature_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/cylinder_command_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/cylinder_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/cylinder_pipeline_draw.cpp
@@ -19,7 +21,6 @@ set(RENDER_BACKEND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/ground_marker_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/healer_aura_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/healing_beam_pipeline.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/instance_draw_guard.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/mesh_command_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/mesh_instancing_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/mode_indicator_pipeline.cpp
@@ -27,9 +28,6 @@ set(RENDER_BACKEND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/primitive_batch_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/rain_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/render_backend_factory.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/rigged_character_pipeline.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/rigged_command_executor.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/backend/rigged_cull_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/scatter_command_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/shader_uniform_cache.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/sky_box_pipeline.cpp

@@ -123,6 +123,15 @@ Item {
         return fallback;
     }
 
+    // What the match knows of one kind of resource; null while it has no use for it.
+    function resource_entry(key) {
+        for (var i = 0; i < topRoot.resource_entries.length; ++i) {
+            if (topRoot.resource_entries[i].key === key)
+                return topRoot.resource_entries[i];
+        }
+        return null;
+    }
+
     function resource_status(entry) {
         if (!entry || !entry.shortfall || entry.shortfall <= 0)
             return "default";
@@ -232,6 +241,7 @@ Item {
         height: 2 * contentPadding + Design.Metrics.controlHeight + extraRows * (Design.Metrics.controlHeight + barContent.rowSpacing)
         contentPadding: topRoot.directControl ? Design.Metrics.space4 : Design.Metrics.panelPadding
         raised: false
+        still: true
         translucent: true
         chamfer: topRoot.directControl ? Design.Metrics.chamferSmall : 0
 
@@ -613,17 +623,21 @@ Item {
                 Layout.columnSpan: topRoot.stacked ? 2 : 1
 
                 Repeater {
-                    model: topRoot.directControl || topRoot.convoyEscort ? [] : topRoot.resource_entries
+                    // One counter per kind for the life of the bar, shown or hidden.
+                    // Rebuilding them on a change destroys items the bar is measuring.
+                    model: EconomyGuide.resourceOrder
 
                     delegate: Design.IronResourceCounter {
-                        required property var modelData
+                        required property string modelData
+                        readonly property var entry: topRoot.resource_entry(modelData)
 
-                        iconId: modelData.key
-                        iconText: Design.Icons.resourceGlyph(modelData.key)
-                        label: EconomyGuide.resource_label(modelData.key)
-                        amount: modelData.amount || 0
-                        status: topRoot.resource_status(modelData)
-                        tooltipText: EconomyGuide.resource_tooltip(modelData)
+                        visible: entry !== null && !topRoot.convoyEscort
+                        iconId: modelData
+                        iconText: Design.Icons.resourceGlyph(modelData)
+                        label: EconomyGuide.resource_label(modelData)
+                        amount: entry ? entry.amount || 0 : 0
+                        status: topRoot.resource_status(entry)
+                        tooltipText: EconomyGuide.resource_tooltip(entry)
                     }
                 }
 
@@ -728,6 +742,7 @@ Item {
         anchors.topMargin: Design.Metrics.space8
         z: 100
         raised: true
+        still: true
         accessibleName: qsTr("Minimap")
 
         Image {

@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include <memory>
+#include <random>
 #include <utility>
 #include <vector>
 
@@ -183,7 +184,8 @@ TEST(RouteCorridorPlannerTest, TheOnlyWayOutMayLeadAwayFromTheGoal) {
   auto const start = NavGrid::grid_to_world({28, 28});
   auto const goal = NavGrid::grid_to_world({47, 28});
   constexpr auto pass = Game::Systems::Pathfinding::Passability::Light;
-  auto const path = RouteCorridorPlanner::plan(*pathfinder, start, goal, pass, 0.0F);
+  auto const path =
+      RouteCorridorPlanner::plan(*pathfinder, start, goal, {.passability = pass});
   ASSERT_TRUE(path.reachable());
   EXPECT_EQ(path.centerline.back(), goal);
   for (std::size_t i = 1; i < path.centerline.size(); ++i) {
@@ -191,6 +193,41 @@ TEST(RouteCorridorPlannerTest, TheOnlyWayOutMayLeadAwayFromTheGoal) {
         path.centerline[i - 1], path.centerline[i], pass, 0.0F))
         << i;
   }
+}
+
+TEST(RouteCorridorPlannerTest, OpenGroundIsWalkableWhereverItIsProbed) {
+  NavGrid::initialize(64, 64);
+  auto* pathfinder = NavGrid::get_pathfinder();
+  ASSERT_NE(pathfinder, nullptr);
+  pathfinder->update_navigation_grid();
+  std::mt19937 random(7U);
+  std::uniform_int_distribution<int> cell(0, 63);
+  for (int i = 0; i < 40; ++i) {
+    pathfinder->set_obstacle(cell(random), cell(random), true);
+  }
+
+  std::uniform_real_distribution<float> share(-1.0F, 1.0F);
+  int open = 0;
+  for (int i = 0; i < 2000; ++i) {
+    const float reach = 1.0F + (3.0F * std::abs(share(random)));
+    const QVector3D middle =
+        NavGrid::grid_to_world({cell(random), cell(random)}) +
+        QVector3D(0.49F * share(random), 0.0F, 0.49F * share(random));
+    if (!pathfinder->is_open_ground_around(middle, reach)) {
+      continue;
+    }
+    ++open;
+    for (int probe = 0; probe < 50; ++probe) {
+      EXPECT_TRUE(pathfinder->is_world_position_walkable(
+          middle + QVector3D(reach * share(random), 0.0F, reach * share(random))));
+    }
+  }
+  EXPECT_GT(open, 200);
+
+  const QVector3D wall = NavGrid::grid_to_world({32, 32});
+  pathfinder->set_obstacle(32, 32, true);
+  EXPECT_FALSE(
+      pathfinder->is_open_ground_around(wall + QVector3D(3.0F, 0.0F, 0.0F), 4.0F));
 }
 
 TEST(RouteCorridorPlannerTest, MembersReceiveDistinctLanesWithValidConnectors) {
@@ -201,12 +238,8 @@ TEST(RouteCorridorPlannerTest, MembersReceiveDistinctLanesWithValidConnectors) {
 
   QVector3D const center_start = NavGrid::grid_to_world({12, 32});
   QVector3D const center_destination = NavGrid::grid_to_world({52, 32});
-  auto const corridor =
-      RouteCorridorPlanner::plan(*pathfinder,
-                                 center_start,
-                                 center_destination,
-                                 Game::Systems::Pathfinding::Passability::Light,
-                                 0.25F);
+  auto const corridor = RouteCorridorPlanner::plan(
+      *pathfinder, center_start, center_destination, {.clearance = 0.25F});
   ASSERT_TRUE(corridor.reachable());
 
   QVector3D const left_start = center_start + QVector3D(-2.0F, 0.0F, -3.0F);
@@ -214,22 +247,14 @@ TEST(RouteCorridorPlannerTest, MembersReceiveDistinctLanesWithValidConnectors) {
   QVector3D const left_destination = center_destination + QVector3D(2.0F, 0.0F, -3.0F);
   QVector3D const right_destination = center_destination + QVector3D(2.0F, 0.0F, 3.0F);
 
-  auto const left =
-      RouteCorridorPlanner::fit_lane(*pathfinder,
-                                     corridor,
-                                     left_start,
-                                     left_destination,
-                                     3.0F,
-                                     Game::Systems::Pathfinding::Passability::Light,
-                                     0.25F);
-  auto const right =
-      RouteCorridorPlanner::fit_lane(*pathfinder,
-                                     corridor,
-                                     right_start,
-                                     right_destination,
-                                     -3.0F,
-                                     Game::Systems::Pathfinding::Passability::Light,
-                                     0.25F);
+  auto const left = RouteCorridorPlanner::fit_lane(
+      *pathfinder, corridor, left_start, left_destination, 3.0F, {.clearance = 0.25F});
+  auto const right = RouteCorridorPlanner::fit_lane(*pathfinder,
+                                                    corridor,
+                                                    right_start,
+                                                    right_destination,
+                                                    -3.0F,
+                                                    {.clearance = 0.25F});
   ASSERT_TRUE(left.valid());
   ASSERT_TRUE(right.valid());
 
@@ -291,8 +316,7 @@ TEST(RouteCorridorPlannerTest, NarrowPortalDeclaresControlledLaneCompression) {
                                      start + QVector3D(0.0F, 0.0F, 12.0F),
                                      destination + QVector3D(0.0F, 0.0F, 12.0F),
                                      -12.0F,
-                                     Game::Systems::Pathfinding::Passability::Light,
-                                     0.25F);
+                                     {.clearance = 0.25F});
   ASSERT_TRUE(lane.valid());
   EXPECT_TRUE(lane.requires_controlled_break());
   EXPECT_LT(lane.minimum_lateral_scale, 1.0F);

@@ -1,7 +1,3 @@
-#include <QOffscreenSurface>
-#include <QOpenGLContext>
-#include <QSurfaceFormat>
-
 #include <array>
 #include <gtest/gtest.h>
 #include <memory>
@@ -14,10 +10,12 @@
 #include "render/gl/resources.h"
 #include "render/profiling/frame_profile.h"
 #include "scene/camera.h"
+#include "tests/render/offscreen_gl.h"
 
 namespace {
 
 using Render::GL::DeferredGlObject;
+using TestGl::OffscreenGl;
 
 constexpr std::array k_kinds{DeferredGlObject::Buffer,
                              DeferredGlObject::VertexArray,
@@ -62,34 +60,6 @@ auto gl_required() -> bool {
     }                                                                                  \
     GTEST_SKIP() << (reason);                                                          \
   } while (false)
-
-struct OffscreenGl {
-  QOffscreenSurface surface;
-  QOpenGLContext context;
-  bool ready = false;
-
-  OffscreenGl() {
-    QSurfaceFormat format;
-    format.setVersion(3, 3);
-    format.setProfile(QSurfaceFormat::CoreProfile);
-    format.setDepthBufferSize(24);
-    surface.setFormat(format);
-    surface.create();
-    if (!surface.isValid()) {
-      return;
-    }
-    context.setFormat(format);
-    if (!context.create() || !context.makeCurrent(&surface)) {
-      return;
-    }
-    ready = true;
-  }
-  ~OffscreenGl() {
-    if (ready) {
-      context.doneCurrent();
-    }
-  }
-};
 
 void render_frames(Render::GL::Backend& backend, int frames) {
   Render::GL::Camera camera;

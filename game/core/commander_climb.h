@@ -2,99 +2,93 @@
 
 #include <QVector3D>
 
-#include <algorithm>
 #include <cmath>
 
-#include "commander_flight.h"
+#include "animation/traversal_manifest.h"
 #include "entity_id.h"
 
 namespace Engine::Core {
 
-// Present only while a led commander is attached to a face. Both endpoints
-// are world-space foot positions. A parapet can rise above its landing.
+// Present only while a led commander goes over, up or across to something by
+// hand. It says where and how he took hold. What he is doing at any moment
+// follows from that alone, see `climb_moment`. Points are where his feet are.
 struct CommanderClimbComponent {
   // Any face he can scale: a jump takes the first hold and the hands do the
   // rest, so the tallest tenement in a city is still a way up, not a wall.
-  static constexpr float k_max_climb = 6.80F;
-  static constexpr float k_running_climb = 7.40F;
-  static constexpr float k_vault_height = 1.20F;
-  // The jump carries him this far up a face. Past it he goes hand over hand,
-  // each pull lifting him this much.
-  static constexpr float k_jump_reach = 1.00F;
-  static constexpr float k_pull_rise = 0.55F;
-  static constexpr float k_climb_speed = 1.80F;
+  static constexpr float k_max_climb = 7.40F;
+  // He swings himself over anything up to his chest.
+  static constexpr float k_vault_height = 0.90F;
   static constexpr float k_max_span = 2.20F;
+  // From one wall he can leap to another this far away. In an alley he goes from
+  // face to face whichever way he steers.
+  static constexpr float k_max_leap = 6.00F;
+  static constexpr float k_alley = 3.40F;
 
   QVector3D from;
+  // How fast he was going when he took hold.
+  QVector3D arrival;
+  // The edge his hands go for, and the way into the face below it.
+  QVector3D lip;
+  QVector3D into{0.0F, 0.0F, 1.0F};
   QVector3D to;
-  float crest{0.0F};
-  float progress{0.0F};
+  float elapsed{0.0F};
   EntityID wall_id{0};
 
+  // The same way on the level. Only a hillside leans back from him.
+  [[nodiscard]] auto inward() const -> QVector3D {
+    return QVector3D(into.x(), 0.0F, into.z()).normalized();
+  }
+  // How far in front of him the face was, at the height of his feet.
+  [[nodiscard]] auto distance() const -> float {
+    float const level = std::hypot(into.x(), into.z());
+    return QVector3D::dotProduct(lip - from, inward()) +
+           ((lip.y() - from.y()) * into.y() / level);
+  }
   [[nodiscard]] auto is_vault() const -> bool {
-    return wall_id == 0 && crest > to.y() && crest - from.y() <= k_vault_height;
-  }
-
-  struct Timing {
-    float lift;
-    float across;
-    float drop;
-    float crest_speed;
-    // The part of the lift that is still the jump, and how high it reaches.
-    float leap{0.0F};
-    float jumped{0.0F};
-
-    [[nodiscard]] auto duration() const -> float { return lift + across + drop; }
-  };
-
-  // Keep the crossing, release window and input buffer on the same clock.
-  // The hands take some of the weight as the jump slows at the lip.
-  [[nodiscard]] auto timing() const -> Timing {
-    bool const vault = is_vault();
-    float const launch = k_commander_jump_speed_mps * (vault ? 1.3F : 1.0F);
-    float const speed = 0.5F * launch;
-    float const span = std::hypot(to.x() - from.x(), to.z() - from.z());
-    float const drop = crest - to.y();
-    float const landing =
-        std::sqrt(speed * speed + 2.0F * k_commander_fall_gravity_mps2 * drop);
-    float const rise = crest - from.y();
-    float const jumped = vault ? rise : std::min(rise, k_jump_reach);
-    float const leap = 2.0F * jumped / (launch + speed);
-    return {.lift = leap + (rise - jumped) / k_climb_speed,
-            .across = std::max(0.18F, span / (vault ? 4.25F : 3.5F)),
-            .drop = 2.0F * drop / (speed + landing),
-            .crest_speed = speed,
-            .leap = leap,
-            .jumped = jumped};
-  }
-
-  // Where the hands and feet are in their cycle once he is `rise` up the face.
-  [[nodiscard]] static auto grip_phase(float rise) noexcept -> float {
-    float const pulls = std::max(0.0F, rise - k_jump_reach) / k_pull_rise;
-    return 0.5F * pulls - std::floor(0.5F * pulls);
-  }
-
-  [[nodiscard]] auto can_release() const -> bool {
-    auto const time = timing();
-    return progress * time.duration() < time.lift;
-  }
-
-  [[nodiscard]] auto can_push_off() const -> bool {
-    return crest - from.y() > k_vault_height && can_release();
-  }
-
-  // An interrupted climb can only resume between its original handholds.
-  [[nodiscard]] auto can_resume_at(float x, float z) const -> bool {
-    constexpr float tolerance = 0.001F;
-    float const rise = crest - from.y();
-    float const drop = crest - to.y();
-    return progress >= 0.0F && progress < 1.0F && rise > 0.0F &&
-           rise <= k_running_climb + tolerance && drop >= 0.0F &&
-           drop <= k_running_climb + tolerance &&
-           std::hypot(to.x() - from.x(), to.z() - from.z()) <= k_max_span + tolerance &&
-           std::hypot(from.x() - x, from.z() - z) <= k_max_span + tolerance &&
-           std::hypot(to.x() - x, to.z() - z) <= k_max_span + tolerance;
+    return wall_id == 0 && to.y() < lip.y() - 0.2F &&
+           lip.y() - from.y() <= k_vault_height;
   }
 };
+
+// One moment of a climb: which move he is in, where that has his feet, and how
+// long it is until he stands.
+struct ClimbMoment {
+  Animation::TraversalMove move{Animation::TraversalMove::None};
+  float phase{0.0F};
+  QVector3D feet;
+  // Degrees he leans forward with a hillside.
+  float lean{0.0F};
+  // How long the wall has had his weight, and how far up it the edge still is
+  // out of his reach.
+  float seconds_on{0.0F};
+  float out_of_reach{0.0F};
+  float seconds_left{0.0F};
+
+  // Until his chest is over the edge his hands can still let go of it.
+  [[nodiscard]] auto can_let_go() const -> bool;
+  // It takes a foot planted on the wall to leap from it.
+  [[nodiscard]] auto can_push_off() const -> bool {
+    return Animation::traversal_is_on_wall(move) && can_let_go() && seconds_on > 0.10F;
+  }
+  // His hands are on the edge or will be with the next pull.
+  [[nodiscard]] auto edge_at_hand() const -> bool { return out_of_reach < 0.30F; }
+  // With wall left above his reach he can kick himself on up it, once a stride.
+  [[nodiscard]] auto can_bound() const -> bool {
+    return (move == Animation::TraversalMove::WallRun ||
+            move == Animation::TraversalMove::Climb) &&
+           seconds_on > 0.35F && !edge_at_hand();
+  }
+};
+
+// `scale` is the size the man is drawn at: a small one takes shorter pulls.
+[[nodiscard]] auto climb_moment(const CommanderClimbComponent& climb,
+                                float scale) -> ClimbMoment;
+
+// How fast that is taking him, for when he lets go or comes off the end of it.
+[[nodiscard]] auto climb_velocity(const CommanderClimbComponent& climb,
+                                  float scale) -> QVector3D;
+
+// How far in front of the edge a move ends for a man of this size.
+[[nodiscard]] auto climb_reach(Animation::TraversalMove move, float scale) -> float;
 
 } // namespace Engine::Core

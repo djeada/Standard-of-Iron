@@ -20,7 +20,6 @@ using EntityID = std::uint64_t;
 namespace Render::GL {
 class Renderer;
 class Camera;
-class GroundRenderer;
 class TerrainRenderer;
 class TerrainFeatureManager;
 class FogRenderer;
@@ -78,7 +77,6 @@ public:
                  Render::GL::Renderer& renderer,
                  Render::GL::Camera& camera);
 
-  void set_ground_renderer(Render::GL::GroundRenderer* ground) { m_ground = ground; }
   void set_terrain_renderer(Render::GL::TerrainRenderer* terrain) {
     m_terrain = terrain;
   }
@@ -122,7 +120,6 @@ private:
   Engine::Core::World& m_world;
   Render::GL::Renderer& m_renderer;
   Render::GL::Camera& m_camera;
-  Render::GL::GroundRenderer* m_ground = nullptr;
   Render::GL::TerrainRenderer* m_terrain = nullptr;
   Render::GL::TerrainFeatureManager* m_features = nullptr;
   Render::GL::TerrainScatterManager* m_scatter = nullptr;

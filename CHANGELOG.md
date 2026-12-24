@@ -9,6 +9,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ## [Unreleased]
 
+## [0.4.2] — 2026-12-23
+
 ### Added
 
 - **Monkeys.** Troops of Barbary macaques live on Zama, Copper Canyons and Amber
@@ -24,6 +26,14 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Changed
 
+- **Faster, on every computer.** Soldiers, houses, trees and props are drawn with as
+  much detail as the screen can show, where every soldier on the horizon used to be drawn
+  down to the buckles. The ground, the streets of the cities and the interface cost less
+  too, and more soldiers in a big battle throw a shadow.
+- **Workers stay near their work.** When a field or a mine is used up, they look for
+  the next one close by instead of crossing the map.
+- **The minimap shows where the mission wants you.** The place of the current
+  objective is marked on it.
 - **Commanders look the part.** They wear shaped cuirasses and richer regalia, and
   polished metal catches the light.
 - **Fights are easier on the ears.** Sword, shield and armour hits are softer, and a
@@ -51,10 +61,87 @@ may change in any release — see [Save compatibility](#save-compatibility).
   light, take the warmth of the local soil and carry grass on their shelves,
   where they used to show a flat pattern of cracks. The turf ends along the
   stones.
+- **The commander climbs and leaps.** Leading him in person:
+    - He runs up a wall, climbs it hand over hand and pulls himself over the
+      edge, his hands and feet on the stone. He jumps again at any height: from
+      wall to wall up an alley, off a wall to a ledge behind him, or further up
+      the wall he is on. Climbing takes no stamina, and running takes it only
+      with an enemy near.
+    - **One key, one meaning.** `Space` always jumps, whether that takes him up a
+      wall, over a cart or across a street, and the prompt always says **Jump**.
+      `V` always dodges. `V` used to jump or climb and `Space` to dodge or let go
+      of a wall. Keys you have changed yourself stay as they are.
+    - A tap before the edge of a roof carries him across when he can make it. He
+      finds the speed the gap needs by himself.
+    - Roofs are as solid as they are drawn. He steps over a parapet, vaults the
+      head of a staircase and climbs a roof room or a pergola. He used to run
+      through all of them, and to hang a hand's breadth in front of the walls he
+      climbed.
+    - From a height he lands on his knees in a cloud of dust, or rolls out of it
+      if he keeps running.
+    - What he held is slung across his back while he climbs and runs on, until he
+      strikes, guards or slows down.
+    - The camera backs off to show the wall, and looks along it when he turns to
+      leap, so that he stays in the picture all the way across.
+    - `Space` held at the edge of a wall walk takes him down from it, as it does
+      from a roof.
+- **Fights in person carry weight.**
+    - A strike steps into the man it is meant for. The blade stops for a moment in
+      what it hits, longer for a heavier blow, and the man struck is thrown back
+      from where he stands. The trail follows the edge of the blade.
+    - A man who comes out of a flinch or drops a lunge settles into his stance. His
+      whole body used to jump back for a single frame.
+    - An ability pressed a moment too early follows as soon as he is free.
+    - Walking and running no longer stretch the commander's neck, and his back
+      moves as one.
+    - The camera looks a moment ahead, keeps its distance to walls and no longer
+      sways with every step.
+- **Merchants, the pack and training work.**
+    - The mouse pointer shows while the pack is open, so its buttons can be
+      clicked. The battle slows down around it.
+    - A keeper stands before every shop, at every graphics quality, and it serves
+      from the street before its counter. `Tab` there opens the merchant's page.
+    - What he buys goes into the pack and can be put on straight away. A new level
+      rings a bell and says what it is for.
+- **Statues and props of their time.** Twelve new figures: a magistrate in his toga,
+  Minerva, Victory, a lion, the she-wolf with the twins, Charun at the graves and a
+  fallen Hercules on Roman land; Baal Hammon, Tanit, a priest and an elephant with
+  its driver on Punic land; rows of votive stones by the harbours of Carthage. Each
+  map puts up the statues of the people who live there. Carts carry amphorae where
+  they had barrels.
+- **Weapons are forged anew.** Swords, spears, bows, shields, javelins and quivers
+  have the shapes of the peoples who carry them, from the hooked grip of the
+  falcata to the tall oval Roman shield with its wooden spine. The pack shows the
+  outline of the weapon you hold.
 - Snow on the alpine maps thins out into bleached winter turf in broad drifts,
   not in hard-edged green patches.
 - Generated maps raise their mountains as ranges, highest in the middle, with
   lower spurs reaching towards the battlefield.
+
+### Fixed
+
+- **The picture no longer wobbles.** The camera, the light and the fog could change
+  while a picture was being drawn, on any computer and at every quality level. The view
+  now also moves by exactly the time that has passed, so it glides at any frame rate.
+- **Clicks land where the mouse points.** On Low, and in windows that are not 16:9, a
+  click could select or order a troop next to the one under the pointer.
+- **Soldiers keep their colours on Low.** Their shaded side was tinted deep blue and
+  their helmets bright yellow.
+- **Ordering one troop leaves the others alone.** Sending a troop out of a formation
+  made the whole army line up anew.
+- A mission starts on slow computers too, where the first picture takes more than two
+  seconds. It used to stop with an error.
+- The frame rate limit is timed more exactly on Windows.
+- The game window can no longer turn see-through during a skirmish.
+- City gates stay open while a column passes through them.
+- The frame rate counter shows when it is switched on, and the hint on moving the
+  camera no longer covers the card of the order being given.
+- **Armies take their places when they arrive.** An order sends a company to the
+  spot you clicked; who stands where is settled when the first troops come near,
+  by the ground they find there. A large army sent to a place just inside a city
+  wall used to be spread over both sides of it. Your own gates count as doors on
+  the way, a fight on the march pauses an order instead of ending it, and an order
+  given in a melee is carried out once the fight is over.
 
 ## [0.4.1] — 2026-12-20
 
@@ -1864,7 +1951,8 @@ While the project is at 0.x this is the intended behaviour, and any release may
 trigger it. Before 1.0 the policy needs to become one of: migrate forward, or
 warn the player before the wipe rather than only writing to the log.
 
-[unreleased]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.1...HEAD
+[unreleased]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/djeada/Standard-of-Iron/compare/v0.3.0...v0.4.1
 [0.4.0]: https://github.com/djeada/Standard-of-Iron/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/djeada/Standard-of-Iron/compare/v0.2.0...v0.3.0

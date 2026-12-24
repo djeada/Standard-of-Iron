@@ -173,13 +173,13 @@ auto spearman_archetypes() -> const SpearmanArchetypeSet& {
     static const Render::Creature::StaticAttachmentSpec k_shoulder_r_spec =
         Render::GL::carthage_shoulder_cover_make_static_attachment(
             k_shoulder_r_bone, k_shoulder_base_role_byte, k_shoulder_r_bind_matrix);
-    static const std::array<Render::Creature::StaticAttachmentSpec, 4> k_spear_specs =
-        Render::GL::spear_make_static_attachments(canonical_spear_cfg(),
-                                                  k_spear_base_role_byte);
+    static const Render::Creature::StaticAttachmentSpec k_spear_spec =
+        Render::GL::spear_make_static_attachment(canonical_spear_cfg(),
+                                                 k_spear_base_role_byte);
     static const Render::Creature::StaticAttachmentSpec k_armor_spec =
         Render::GL::armor_light_carthage_make_static_attachment(k_chest_bone,
                                                                 k_armor_base_role_byte);
-    static const std::array<Render::Creature::StaticAttachmentSpec, 13>
+    static const std::array<Render::Creature::StaticAttachmentSpec, 10>
         k_base_attachments{
             Render::GL::carthage_heavy_helmet_make_static_attachment(
                 Render::GL::carthage_heavy_helmet_shell_archetype(),
@@ -213,10 +213,7 @@ auto spearman_archetypes() -> const SpearmanArchetypeSet& {
                 k_head_bind_matrix),
             k_shoulder_l_spec,
             k_shoulder_r_spec,
-            k_spear_specs[0],
-            k_spear_specs[1],
-            k_spear_specs[2],
-            k_spear_specs[3],
+            k_spear_spec,
             k_armor_spec,
         };
 

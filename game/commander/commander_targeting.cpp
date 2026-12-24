@@ -14,6 +14,7 @@
 #include "game/commander/commander_heading.h"
 #include "game/commander/commander_primary_scan.h"
 #include "game/core/component.h"
+#include "game/core/fighter_cue.h"
 #include "game/core/simulation_timing.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
@@ -23,6 +24,7 @@
 #include "game/systems/rpg_combat_system/rpg_bow_draw.h"
 #include "game/systems/rpg_combat_system/rpg_commander_damage.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
+#include "game/util/planar_math.h"
 
 namespace Game::Commander {
 
@@ -66,8 +68,8 @@ auto best_soldier_in_reach(Engine::Core::World& world,
     if (distance_sq > k_lock_range_sq) {
       continue;
     }
-    const float angle_diff =
-        signed_angle_delta(std::atan2(dx, dz) * k_radians_to_degrees, view_yaw);
+    const float angle_diff = Game::Systems::signed_yaw_delta(
+        view_yaw, std::atan2(dx, dz) * k_radians_to_degrees);
     if (std::abs(angle_diff) > k_lock_max_angle_degrees ||
         !has_clear_sight(world, origin, soldier.position, candidate.get_id())) {
       continue;
@@ -331,8 +333,8 @@ auto CommanderTargeting::switch_lock(Engine::Core::World& world,
           if (distance_sq > k_lock_range_sq) {
             continue;
           }
-          float const offset = signed_angle_delta(
-              std::atan2(dx, dz) * k_radians_to_degrees, locked_bearing);
+          float const offset = Game::Systems::signed_yaw_delta(
+              locked_bearing, std::atan2(dx, dz) * k_radians_to_degrees);
 
           bool const on_side = direction > 0 ? offset < -k_same_bearing_degrees
                                              : offset > k_same_bearing_degrees;
@@ -391,8 +393,8 @@ auto CommanderTargeting::measure_lock(Engine::Core::World& world,
   const QVector3D origin(body.position.x, 0.0F, body.position.z);
   geometry.visible =
       has_clear_sight(world, origin, target_sample->position, m_locked_target_id);
-  geometry.yaw_error = signed_angle_delta(
-      std::atan2(geometry.dx, geometry.dz) * k_radians_to_degrees, view_yaw);
+  geometry.yaw_error = Game::Systems::signed_yaw_delta(
+      view_yaw, std::atan2(geometry.dx, geometry.dz) * k_radians_to_degrees);
   return geometry;
 }
 
@@ -437,9 +439,11 @@ auto CommanderTargeting::spring_view(const LockGeometry& geometry,
                  0.0F,
                  1.0F);
 
-  float const manual_look = std::abs(signed_angle_delta(view_yaw, m_lock_spring_yaw));
+  float const manual_look =
+      std::abs(Game::Systems::signed_yaw_delta(m_lock_spring_yaw, view_yaw));
   float const bearing = wrap_angle_degrees(view_yaw + geometry.yaw_error);
-  float const motion = signed_angle_delta(bearing, m_lock_bearing.value_or(bearing));
+  float const motion =
+      Game::Systems::signed_yaw_delta(m_lock_bearing.value_or(bearing), bearing);
   if (geometry.visible && close_range_authority > 0.0F) {
     m_lock_bearing = bearing;
   } else {

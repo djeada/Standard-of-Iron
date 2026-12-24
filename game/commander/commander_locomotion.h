@@ -14,7 +14,9 @@
 enum class DodgeState {
   None,
   Rolling,
-  Recovering
+  Recovering,
+  // The roll he comes out of a long drop with. It saves him from nothing.
+  Tumbling
 };
 
 inline constexpr float k_commander_ground_acceleration_mps2 = 30.0F;
@@ -26,6 +28,11 @@ inline constexpr float k_commander_air_acceleration_mps2 = 4.0F;
 inline constexpr float k_commander_ease_to_walk_mps2 = 7.0F;
 
 inline constexpr float k_commander_movement_buffer_seconds = 0.20F;
+
+// Whether a press that comes this much too early waits for its moment.
+[[nodiscard]] constexpr auto worth_waiting_for(float seconds) -> bool {
+  return seconds > 0.0F && seconds <= k_commander_movement_buffer_seconds;
+}
 
 inline constexpr float k_commander_slope_easy_grade = 0.35F;
 inline constexpr float k_commander_slope_hard_grade = 2.0F;
@@ -47,6 +54,8 @@ struct MotorReport {
   bool slid{false};
   float requested_speed{0.0F};
   float actual_speed{0.0F};
+  // What the tick covered, his stride and the step into a blow together.
+  QVector3D velocity{0.0F, 0.0F, 0.0F};
   bool running{false};
   float lunge_distance{0.0F};
   float snap_back_distance{0.0F};
@@ -63,7 +72,8 @@ struct JumpTickInput {
 
   bool staggered{false};
   bool slipping{false};
-  bool gap_ahead{false};
+  // The take-off that carries him over a gap, and the wall he can lay hands on.
+  std::optional<QVector3D> leap{};
   const Engine::Core::CommanderClimbComponent* hold{nullptr};
 };
 
@@ -136,6 +146,11 @@ public:
              const std::optional<QVector3D>& lock_target_position) -> MoveBasis;
 
   [[nodiscard]] auto dodge_state() const -> DodgeState { return m_dodge_state; }
+  // Head over heels, whether he dodges or lands that way.
+  [[nodiscard]] auto rolling() const -> bool {
+    return m_dodge_state == DodgeState::Rolling ||
+           m_dodge_state == DodgeState::Tumbling;
+  }
   [[nodiscard]] auto dodge_timer() const -> float { return m_dodge_timer; }
   // How long the leap under way lasts, and how far it carries on open ground.
   [[nodiscard]] auto dodge_span() const -> float { return m_dodge_span; }
@@ -143,7 +158,6 @@ public:
   [[nodiscard]] auto dodge_direction() const -> const QVector3D& {
     return m_dodge_direction;
   }
-  [[nodiscard]] auto dodge_fov_kick() const -> float { return m_dodge_fov_kick; }
   [[nodiscard]] auto move_speed() const -> float { return m_move_speed; }
   [[nodiscard]] auto planar_speed() const -> float {
     return m_planar_velocity.length();
@@ -152,15 +166,15 @@ public:
   [[nodiscard]] auto move_forward_axis() const -> int { return m_move_forward_axis; }
   [[nodiscard]] auto move_running() const -> bool { return m_move_running; }
   [[nodiscard]] static auto airborne(const CommanderHandles& body) -> bool;
+  // Where he is flying, once that is fast enough to give him a front.
+  [[nodiscard]] auto flight_heading() const -> QVector3D;
   [[nodiscard]] auto jump_followup_pending() const -> bool {
     return m_jump_followup_pending;
   }
   void clear_jump_followup() { m_jump_followup_pending = false; }
 
-  [[nodiscard]] auto frees_within(const CommanderHandles& body,
-                                  float seconds) const -> bool;
-
-  void decay_dodge_kick(float dt);
+  // How long until he has both feet on the ground again, out of a leap or a dodge.
+  [[nodiscard]] auto busy_seconds(const CommanderHandles& body) const -> float;
 
   [[nodiscard]] auto advance_jump(const CommanderHandles& body,
                                   const JumpTickInput& input) -> JumpTickResult;
@@ -174,13 +188,19 @@ public:
                                     const MotionTickInput& input) -> MotorReport;
 
   // Settles his feet after the tick's horizontal movement: on the ground they
-  // follow it, in the air they fall, and past an edge they leave it.
-  static void settle_feet(const CommanderHandles& body, const FeetTickInput& input);
+  // follow it, in the air they fall, and past an edge they leave it. Returns how
+  // hard he came down, or nothing while he did not land.
+  static auto settle_feet(const CommanderHandles& body,
+                          const FeetTickInput& input) -> float;
+
+  // Out of a long drop he rolls on in the direction he is heading.
+  void roll_out(const CommanderHandles& body, float impact, const QVector3D& steering);
 
   void
   commit_motion(const MotorReport& report, int forward_axis, int right_axis, float dt);
 
-  void publish_fpv_motion(const CommanderHandles& body, float requested_speed) const;
+  void publish_fpv_motion(const CommanderHandles& body,
+                          const MotorReport& report) const;
 
   [[nodiscard]] auto engage_manual_motion(const CommanderHandles& body,
                                           CommanderLatencyProbe* probe) const -> float;
@@ -196,21 +216,20 @@ private:
   static constexpr float k_running_takeoff_mps = 1.20F * k_commander_jump_speed_mps;
   [[nodiscard]] static auto full_run_speed(const CommanderHandles& body) -> float;
   [[nodiscard]] auto takeoff_speed(const CommanderHandles& body) const -> float;
-  [[nodiscard]] auto push_off(const CommanderHandles& body,
-                              const QVector3D& direction) -> EdgeOutcome;
-  void begin_jump(const CommanderHandles& body, bool followup);
+  void take_hold(const CommanderHandles& body,
+                 const Engine::Core::CommanderClimbComponent& hold);
+  void leave_hold(const CommanderHandles& body, const QVector3D& velocity);
+
   void steer_airborne(const QVector3D& desired_velocity, float target_speed, float dt);
 
   void roll(const CommanderHandles& body,
             CommanderMotor& motor,
             const MotionTickInput& input,
             MotorReport& report);
-  void recover_roll(const CommanderHandles& body,
-                    CommanderMotor& motor,
-                    const MotionTickInput& input,
-                    MotorReport& report);
   void
   accelerate_toward(const QVector3D& desired_velocity, float target_speed, float dt);
+  [[nodiscard]] auto
+  walk_source(const MotionTickInput& input) const -> CommanderDisplacementSource;
   void walk(const CommanderHandles& body,
             CommanderMotor& motor,
             const MotionTickInput& input,
@@ -228,7 +247,6 @@ private:
   float m_dodge_span = 0.5F;
   float m_dodge_reach = 2.5F;
   QVector3D m_dodge_direction{0.0F, 0.0F, 1.0F};
-  float m_dodge_fov_kick = 0.0F;
 
   bool m_jump_followup_pending = false;
   float m_edge_grace = 0.0F;

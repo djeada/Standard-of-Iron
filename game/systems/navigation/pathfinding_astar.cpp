@@ -24,7 +24,8 @@ namespace Game::Systems {
 auto Pathfinding::find_path(const Point& start,
                             const Point& end,
                             Passability passability,
-                            float clearance_radius) -> std::vector<Point> {
+                            float clearance_radius,
+                            int doors_of) -> std::vector<Point> {
   Engine::Core::NavScope const scope(Engine::Core::NavCounter::IndividualRoutes);
 
   if (m_navigation_grid_dirty.load(std::memory_order_acquire)) {
@@ -34,8 +35,17 @@ auto Pathfinding::find_path(const Point& start,
   std::uint64_t const revision = navigation_revision();
   int const clearance_quarters =
       static_cast<int>(std::ceil(std::max(0.0F, clearance_radius) * 4.0F));
-  PathCacheKey const key{
-      start.x, start.y, end.x, end.y, passability, clearance_quarters};
+  auto request = make_search_request(
+      start, end, passability, static_cast<float>(clearance_quarters) * 0.25F);
+  PathCacheKey key{start.x, start.y, end.x, end.y, passability, clearance_quarters, 0U};
+  if (doors_of > 0) {
+    for (auto const& gate : GateService::blockers()) {
+      if (GateService::opens_for(gate, doors_of)) {
+        request.doors.push_back(gate_cells(gate));
+        key.doors = key.doors * 31U + gate.entity_id;
+      }
+    }
+  }
   {
     std::lock_guard<std::mutex> const cache_lock(m_path_cache_mutex);
     if (m_path_cache_revision != revision) {
@@ -51,8 +61,7 @@ auto Pathfinding::find_path(const Point& start,
   Engine::Core::count_nav(Engine::Core::NavCounter::RouteCacheMisses);
 
   std::shared_lock<std::shared_mutex> const navigation_lock(m_navigation_mutex);
-  auto path = find_path_internal(
-      start, end, passability, static_cast<float>(clearance_quarters) * 0.25F);
+  auto path = search(std::move(request));
 
   std::lock_guard<std::mutex> const cache_lock(m_path_cache_mutex);
   if (m_path_cache_revision != revision || navigation_revision() != revision) {
@@ -87,6 +96,7 @@ auto Pathfinding::PathCacheKeyHash::operator()(const PathCacheKey& key) const no
   combine(key.end_y);
   combine(static_cast<int>(key.passability));
   combine(key.clearance_quarters);
+  combine(static_cast<int>(key.doors));
   return result;
 }
 
@@ -107,11 +117,14 @@ auto Pathfinding::make_search_request(const Point& start,
 auto Pathfinding::search_cell_walkable(const SearchRequest& request,
                                        int x,
                                        int y) const -> bool {
-  if (request.centre_clear_of_neighbours) {
-    return is_walkable(x, y, request.passability);
-  }
-  return is_world_position_walkable(
-      grid_to_world({x, y}), request.passability, request.one_man);
+  bool const open = request.centre_clear_of_neighbours
+                        ? is_walkable(x, y, request.passability)
+                        : is_world_position_walkable(grid_to_world({x, y}),
+                                                     request.passability,
+                                                     request.one_man);
+  return open || std::ranges::any_of(request.doors, [x, y](const CellRange& door) {
+           return door.covers({x, y});
+         });
 }
 
 auto Pathfinding::search_clearance_cost(int x, int y) const -> int {
@@ -120,19 +133,20 @@ auto Pathfinding::search_clearance_cost(int x, int y) const -> int {
   return reach == 1 ? k_edge_step_penalty : 0;
 }
 
-auto Pathfinding::goal_in_start_region(const Point& start,
-                                       const Point& end,
-                                       Passability passability,
-                                       float one_man) -> Point {
+auto Pathfinding::goal_in_reach(const SearchRequest& request) -> Point {
+  Point const& start = request.start;
+  Point const& goal = request.goal;
   std::lock_guard<std::mutex> const region_lock(m_region_mutex);
-  auto const& map = current_gate_sealed_region_map(passability);
-  std::uint32_t const start_region = label_at(map, start);
-  if (label_at(map, end) == start_region) {
-    return end;
+  auto const& map = current_gate_sealed_region_map(request.passability);
+  auto const regions = regions_in_reach(map, request);
+  bool const in_a_door = std::ranges::any_of(
+      request.doors, [&goal](const CellRange& door) { return door.covers(goal); });
+  if (in_a_door || std::ranges::find(regions, label_at(map, goal)) != regions.end()) {
+    return goal;
   }
-  int const reach = std::max(std::abs(end.x - start.x), std::abs(end.y - start.y));
+  int const rings = std::max(std::abs(goal.x - start.x), std::abs(goal.y - start.y));
   return nearest_cell_in_region(
-             map, start_region, end, start, reach, passability, one_man)
+             map, regions, goal, start, rings, request.passability, request.one_man)
       .value_or(start);
 }
 
@@ -146,8 +160,8 @@ auto Pathfinding::run_search(SearchBuffers& buffers,
 
   buffers.open_heap.clear();
 
-  set_g_cost(buffers, start_idx, generation, 0);
-  set_parent(buffers, start_idx, generation, start_idx);
+  buffers.cells[static_cast<std::size_t>(start_idx)] = {
+      .reached_in = generation, .g_cost = 0, .parent = start_idx};
 
   push_open_node(buffers, {start_idx, calculate_heuristic(start, goal), 0});
 
@@ -159,16 +173,13 @@ auto Pathfinding::run_search(SearchBuffers& buffers,
   while (!buffers.open_heap.empty()) {
     QueueNode const current = pop_open_node(buffers);
 
-    if (current.g_cost > get_g_cost(buffers, current.index, generation)) {
-      continue;
-    }
-
-    if (is_closed(buffers, current.index, generation)) {
+    SearchCell& cell = buffers.cells[static_cast<std::size_t>(current.index)];
+    if (current.g_cost > cell.g_cost || cell.closed_in == generation) {
       continue;
     }
 
     Engine::Core::count_nav(Engine::Core::NavCounter::CellsExpanded);
-    set_closed(buffers, current.index, generation);
+    cell.closed_in = generation;
 
     Point const current_point = to_point(current.index);
     int const current_h = calculate_heuristic(current_point, goal);
@@ -198,51 +209,65 @@ void Pathfinding::relax_neighbors(SearchBuffers& buffers,
   int arrival_x = 0;
   int arrival_z = 0;
   if (current.index != start_idx) {
-    Point const came_from = to_point(get_parent(buffers, current.index, generation));
+    Point const came_from =
+        to_point(buffers.cells[static_cast<std::size_t>(current.index)].parent);
     arrival_x = current_point.x - came_from.x;
     arrival_z = current_point.y - came_from.y;
   }
 
-  std::array<Point, 8> neighbors{};
-  const std::size_t neighbor_count =
-      collect_neighbors(current_point, neighbors, request.passability);
+  // What is known of a neighbour and what the step would cost is cheap to look up;
+  // whether one can stand there is not, and most neighbours never need the question.
+  for (int step_x = -1; step_x <= 1; ++step_x) {
+    for (int step_z = -1; step_z <= 1; ++step_z) {
+      Point const neighbor{current_point.x + step_x, current_point.y + step_z};
+      if ((step_x == 0 && step_z == 0) || !in_bounds(neighbor.x, neighbor.y)) {
+        continue;
+      }
+      const int neighbor_idx = to_index(neighbor);
+      SearchCell& cell = buffers.cells[static_cast<std::size_t>(neighbor_idx)];
+      if (cell.closed_in == generation) {
+        continue;
+      }
 
-  for (std::size_t i = 0; i < neighbor_count; ++i) {
-    const Point& neighbor = neighbors[i];
-    if (!search_cell_walkable(request, neighbor.x, neighbor.y)) {
-      continue;
+      const bool diagonal = step_x != 0 && step_z != 0;
+      const bool turns = (arrival_x != 0 || arrival_z != 0) &&
+                         (step_x != arrival_x || step_z != arrival_z);
+      const int tentative_gcost =
+          current.g_cost + (diagonal ? k_diagonal_step_cost : k_straight_step_cost) +
+          search_clearance_cost(neighbor.x, neighbor.y) +
+          climb_penalty(current.index, neighbor_idx) + wade_penalty(neighbor_idx) +
+          (turns ? k_turn_penalty : 0);
+      if (cell.reached_in == generation && tentative_gcost >= cell.g_cost) {
+        continue;
+      }
+      if (!step_is_open(request, current_point, step_x, step_z)) {
+        continue;
+      }
+
+      cell.reached_in = generation;
+      cell.g_cost = tentative_gcost;
+      cell.parent = current.index;
+      const int h_cost = calculate_heuristic(neighbor, request.goal);
+      push_open_node(buffers,
+                     {neighbor_idx, tentative_gcost + h_cost, tentative_gcost});
     }
-
-    const int neighbor_idx = to_index(neighbor);
-    if (is_closed(buffers, neighbor_idx, generation)) {
-      continue;
-    }
-
-    const int step_x = neighbor.x - current_point.x;
-    const int step_z = neighbor.y - current_point.y;
-    if (step_x != 0 && step_z != 0 &&
-        (!search_cell_walkable(request, current_point.x + step_x, current_point.y) ||
-         !search_cell_walkable(request, current_point.x, current_point.y + step_z))) {
-      continue;
-    }
-    const bool turns = (arrival_x != 0 || arrival_z != 0) &&
-                       (step_x != arrival_x || step_z != arrival_z);
-    const int tentative_gcost =
-        current.g_cost +
-        ((step_x != 0 && step_z != 0) ? k_diagonal_step_cost : k_straight_step_cost) +
-        search_clearance_cost(neighbor.x, neighbor.y) +
-        climb_penalty(current.index, neighbor_idx) + wade_penalty(neighbor_idx) +
-        (turns ? k_turn_penalty : 0);
-    if (tentative_gcost >= get_g_cost(buffers, neighbor_idx, generation)) {
-      continue;
-    }
-
-    set_g_cost(buffers, neighbor_idx, generation, tentative_gcost);
-    set_parent(buffers, neighbor_idx, generation, current.index);
-
-    const int h_cost = calculate_heuristic(neighbor, request.goal);
-    push_open_node(buffers, {neighbor_idx, tentative_gcost + h_cost, tentative_gcost});
   }
+}
+
+auto Pathfinding::step_is_open(const SearchRequest& request,
+                               const Point& from,
+                               int step_x,
+                               int step_z) const -> bool {
+  if (step_x != 0 && step_z != 0) {
+    for (Point const& beside :
+         {Point{from.x + step_x, from.y}, Point{from.x, from.y + step_z}}) {
+      if (!is_walkable(beside.x, beside.y, request.passability) ||
+          !search_cell_walkable(request, beside.x, beside.y)) {
+        return false;
+      }
+    }
+  }
+  return search_cell_walkable(request, from.x + step_x, from.y + step_z);
 }
 
 auto Pathfinding::path_from_outcome(const SearchBuffers& buffers,
@@ -267,41 +292,21 @@ auto Pathfinding::path_from_outcome(const SearchBuffers& buffers,
   return path;
 }
 
-auto Pathfinding::find_path_internal(const Point& start,
-                                     const Point& end,
-                                     Passability passability,
-                                     float clearance_radius) -> std::vector<Point> {
+auto Pathfinding::search(SearchRequest request) -> std::vector<Point> {
   SearchBuffers& buffers = search_buffers_for(this);
   ensure_working_buffers(buffers);
 
-  SearchRequest request =
-      make_search_request(start, end, passability, clearance_radius);
-
-  if (!search_cell_walkable(request, start.x, start.y) ||
-      !search_cell_walkable(request, end.x, end.y)) {
-    Point resolved_start = start;
-    Point resolved_end = end;
-
-    if ((!search_cell_walkable(request, start.x, start.y) &&
-         !resolve_walkable_endpoint(
-             start, resolved_start, passability, request.one_man)) ||
-        (!search_cell_walkable(request, end.x, end.y) &&
-         !resolve_walkable_endpoint(end, resolved_end, passability, request.one_man))) {
+  for (Point* endpoint : {&request.start, &request.goal}) {
+    Point const asked = *endpoint;
+    if (!search_cell_walkable(request, asked.x, asked.y) &&
+        !resolve_walkable_endpoint(
+            asked, *endpoint, request.passability, request.one_man)) {
       return {};
     }
-
-    if (resolved_start == start && resolved_end == end) {
-      return {};
-    }
-
-    return find_path_internal(
-        resolved_start, resolved_end, passability, clearance_radius);
   }
-
-  request.goal = goal_in_start_region(start, end, passability, request.one_man);
-
-  if (to_index(start) == to_index(request.goal)) {
-    return {start};
+  request.goal = goal_in_reach(request);
+  if (request.start == request.goal) {
+    return {request.start};
   }
 
   std::uint32_t const generation = next_generation(buffers);
@@ -411,12 +416,8 @@ void Pathfinding::ensure_working_buffers(SearchBuffers& buffers) const {
   const std::size_t total_cells =
       static_cast<std::size_t>(m_width) * static_cast<std::size_t>(m_height);
 
-  if (buffers.closed_generation.size() != total_cells) {
-    buffers.closed_generation.assign(total_cells, 0);
-    buffers.g_cost_generation.assign(total_cells, 0);
-    buffers.g_cost_values.assign(total_cells, std::numeric_limits<int>::max());
-    buffers.parent_generation.assign(total_cells, 0);
-    buffers.parent_values.assign(total_cells, -1);
+  if (buffers.cells.size() != total_cells) {
+    buffers.cells.assign(total_cells, SearchCell{});
     buffers.generation_counter = 0;
   }
 
@@ -436,85 +437,8 @@ auto Pathfinding::next_generation(SearchBuffers& buffers) -> std::uint32_t {
 }
 
 void Pathfinding::reset_generations(SearchBuffers& buffers) {
-  std::fill(buffers.closed_generation.begin(), buffers.closed_generation.end(), 0);
-  std::fill(buffers.g_cost_generation.begin(), buffers.g_cost_generation.end(), 0);
-  std::fill(buffers.parent_generation.begin(), buffers.parent_generation.end(), 0);
-  std::fill(buffers.g_cost_values.begin(),
-            buffers.g_cost_values.end(),
-            std::numeric_limits<int>::max());
-  std::fill(buffers.parent_values.begin(), buffers.parent_values.end(), -1);
+  std::fill(buffers.cells.begin(), buffers.cells.end(), SearchCell{});
   buffers.generation_counter = 0;
-}
-
-auto Pathfinding::is_closed(const SearchBuffers& buffers,
-                            int index,
-                            std::uint32_t generation) -> bool {
-  return index >= 0 &&
-         static_cast<std::size_t>(index) < buffers.closed_generation.size() &&
-         buffers.closed_generation[static_cast<std::size_t>(index)] == generation;
-}
-
-void Pathfinding::set_closed(SearchBuffers& buffers,
-                             int index,
-                             std::uint32_t generation) {
-  if (index >= 0 &&
-      static_cast<std::size_t>(index) < buffers.closed_generation.size()) {
-    buffers.closed_generation[static_cast<std::size_t>(index)] = generation;
-  }
-}
-
-auto Pathfinding::get_g_cost(const SearchBuffers& buffers,
-                             int index,
-                             std::uint32_t generation) -> int {
-  if (index < 0 ||
-      static_cast<std::size_t>(index) >= buffers.g_cost_generation.size()) {
-    return std::numeric_limits<int>::max();
-  }
-  if (buffers.g_cost_generation[static_cast<std::size_t>(index)] == generation) {
-    return buffers.g_cost_values[static_cast<std::size_t>(index)];
-  }
-  return std::numeric_limits<int>::max();
-}
-
-void Pathfinding::set_g_cost(SearchBuffers& buffers,
-                             int index,
-                             std::uint32_t generation,
-                             int cost) {
-  if (index >= 0 &&
-      static_cast<std::size_t>(index) < buffers.g_cost_generation.size()) {
-    const auto idx = static_cast<std::size_t>(index);
-    buffers.g_cost_generation[idx] = generation;
-    buffers.g_cost_values[idx] = cost;
-  }
-}
-
-auto Pathfinding::has_parent(const SearchBuffers& buffers,
-                             int index,
-                             std::uint32_t generation) -> bool {
-  return index >= 0 &&
-         static_cast<std::size_t>(index) < buffers.parent_generation.size() &&
-         buffers.parent_generation[static_cast<std::size_t>(index)] == generation;
-}
-
-auto Pathfinding::get_parent(const SearchBuffers& buffers,
-                             int index,
-                             std::uint32_t generation) -> int {
-  if (has_parent(buffers, index, generation)) {
-    return buffers.parent_values[static_cast<std::size_t>(index)];
-  }
-  return -1;
-}
-
-void Pathfinding::set_parent(SearchBuffers& buffers,
-                             int index,
-                             std::uint32_t generation,
-                             int parent_index) {
-  if (index >= 0 &&
-      static_cast<std::size_t>(index) < buffers.parent_generation.size()) {
-    const auto idx = static_cast<std::size_t>(index);
-    buffers.parent_generation[idx] = generation;
-    buffers.parent_values[idx] = parent_index;
-  }
 }
 
 auto Pathfinding::collect_neighbors(const Point& point,
@@ -566,12 +490,13 @@ void Pathfinding::build_path(int start_index,
       return;
     }
 
-    if (!has_parent(buffers, current, generation)) {
+    SearchCell const& cell = buffers.cells[static_cast<std::size_t>(current)];
+    if (cell.reached_in != generation) {
       out_path.clear();
       return;
     }
 
-    const int parent = get_parent(buffers, current, generation);
+    const int parent = cell.parent;
     if (parent == current || parent < 0) {
       out_path.clear();
       return;

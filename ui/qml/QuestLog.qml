@@ -81,6 +81,7 @@ Design.IronPanel {
     implicitHeight: content.implicitHeight + contentPadding * 2
     plateColor: Design.Theme.backgroundRaised
     translucent: true
+    still: true
 
     ColumnLayout {
         id: content

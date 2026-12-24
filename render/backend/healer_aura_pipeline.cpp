@@ -13,7 +13,9 @@
 #include "render/backend/gl_error_check.h"
 #include "render/backend/state_scopes.h"
 #include "render/backend/static_mesh_upload.h"
+#include "render/gl/draw_tally.h"
 #include "render/gl/render_constants.h"
+#include "render/gl/render_state.h"
 #include "render/gl/shader_cache.h"
 
 namespace Render::GL::BackendPipelines {
@@ -168,7 +170,7 @@ void HealerAuraPipeline::render_aura_batch(const AuraInstanceData* instances,
   DepthTestScope const depth_test(true);
   DepthMaskScope const depth_mask(false);
   BlendScope const blend(true);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+  render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE);
 
   m_aura_shader->use();
   glBindVertexArray(m_mesh.vao.id());
@@ -202,6 +204,7 @@ void HealerAuraPipeline::render_aura_batch(const AuraInstanceData* instances,
     m_aura_shader->set_uniform(m_uniforms.aura_color, inst.color);
 
     glDrawElements(GL_TRIANGLES, m_mesh.index_count, GL_UNSIGNED_INT, nullptr);
+    tally_draw(static_cast<std::size_t>(m_mesh.index_count));
   }
 
   glBindVertexArray(0);

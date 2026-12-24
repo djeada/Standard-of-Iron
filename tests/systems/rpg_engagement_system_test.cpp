@@ -3,10 +3,17 @@
 #include <gtest/gtest.h>
 #include <vector>
 
+#include "core/component_combat.h"
 #include "core/component_commander.h"
+#include "core/component_presentation.h"
 #include "core/world.h"
+#include "systems/combat_actions/combat_action_definition.h"
+#include "systems/combat_rules.h"
+#include "systems/movement/movement_system.h"
+#include "systems/movement/movement_system_heading.h"
 #include "systems/owner_registry.h"
 #include "systems/rpg_combat_system/rpg_combat_processor.h"
+#include "util/planar_math.h"
 
 using namespace Engine::Core;
 
@@ -136,6 +143,125 @@ TEST_F(RpgEngagementSystemTest, EnemiesTurnAtABodysRateNotInstantly) {
   EXPECT_GT(turned, 0.0F) << "the body did not begin to come round at all";
   EXPECT_LT(turned, 10.0F)
       << "the body snapped a half turn in one frame instead of turning at a rate";
+}
+
+// The player walks round a rival who is throwing blow after blow. One who only
+// turned between them stood with his back to the player and struck thin air.
+TEST_F(RpgEngagementSystemTest, ARivalFacesHisManUntilTheWeaponIsOnItsWay) {
+  namespace Actions = Game::Systems::CombatActions;
+  constexpr float k_tick = 1.0F / 60.0F;
+  auto* player = create_unit(world, 0.0F, 0.0F, 1);
+  player->add_component<CommanderComponent>()->fpv_controlled = true;
+  auto* rival = create_unit(world, 0.0F, 1.5F, 2);
+  rival->get_component<UnitComponent>()->render_individuals_per_unit_override = 1;
+  rival->add_component<MovementComponent>();
+  auto* action = rival->add_component<RpgCommanderActionComponent>();
+  action->combat_action_id =
+      static_cast<std::uint8_t>(Actions::CombatActionId::RtsSwordStrike);
+  action->active_target_id = player->get_id();
+  action->action_running = true;
+  auto const timing = Actions::action_timing(*Actions::running_blow(action));
+
+  Game::Systems::MovementSystem movement;
+  auto const turned_in_a_tick = [&](float phase) {
+    auto* body = rival->get_component<TransformComponent>();
+    body->rotation.y = 90.0F;
+    body->has_desired_yaw = false;
+    action->normalized_action_time = phase;
+    Game::Systems::RpgCombat::tick_rpg_combat(&world, player->get_id(), k_tick);
+    movement.update(&world, k_tick);
+    return body->rotation.y - 90.0F;
+  };
+
+  EXPECT_GT(turned_in_a_tick(0.5F * timing.strike), 3.0F);
+  EXPECT_FLOAT_EQ(turned_in_a_tick(0.5F * (timing.strike + timing.strike_end)), 0.0F)
+      << "a weapon on its way lands where it was aimed";
+  EXPECT_GT(turned_in_a_tick(0.5F * (timing.strike_end + 1.0F)), 3.0F);
+}
+
+// He used to look where he walked, and showed the player his flank on the way round.
+TEST_F(RpgEngagementSystemTest, AManWhoCirclesTheCommanderKeepsHisEyesOnHim) {
+  constexpr float k_tick = 1.0F / 60.0F;
+  auto* player = create_unit(world, 0.0F, 0.0F, 1);
+  auto* led = player->add_component<CommanderComponent>();
+  led->fpv_controlled = true;
+  auto* rival = create_unit(world, 0.0F, 3.0F, 2);
+  rival->get_component<UnitComponent>()->render_individuals_per_unit_override = 1;
+  rival->add_component<AttackComponent>()->current_mode =
+      AttackComponent::CombatMode::Melee;
+  auto* legs = rival->add_component<MovementComponent>();
+  auto* body = rival->get_component<TransformComponent>();
+  body->rotation.y = 180.0F;
+
+  auto const looks_after_a_second_sideways = [&] {
+    for (int tick = 0; tick < 60; ++tick) {
+      Game::Systems::RpgCombat::tick_rpg_combat(&world, player->get_id(), k_tick);
+      legs->set_manual_velocity(1.5F, 0.0F);
+      (void)Game::Systems::MovementHeading::finalize_orientation(
+          world, rival, body, legs, nullptr, k_tick);
+    }
+    return Game::Systems::signed_yaw_delta(0.0F, body->rotation.y);
+  };
+  EXPECT_NEAR(std::abs(looks_after_a_second_sideways()), 180.0F, 1.0F);
+
+  led->fpv_controlled = false;
+  EXPECT_NEAR(looks_after_a_second_sideways(), 90.0F, 1.0F)
+      << "an army's man looks where he goes";
+}
+
+// On the edge of the ring he was in the fight and out of it with every pace, and the
+// camera and the player's stance with him.
+TEST_F(RpgEngagementSystemTest, AManOnTheEdgeOfTheRingIsInItUntilHeHasLeft) {
+  auto* commander = create_unit(world, 0.0F, 0.0F, 1);
+  auto* foe = create_unit(world, 0.0F, 5.2F, 2);
+  auto const is_in_it_at = [&](float distance) {
+    foe->get_component<TransformComponent>()->position.z = distance;
+    Game::Systems::RpgCombat::refresh_commander_engagement(&world, commander->get_id());
+    return commander->get_component<RpgEngagementComponent>()->slot_of(foe->get_id()) !=
+           nullptr;
+  };
+  EXPECT_FALSE(is_in_it_at(5.2F));
+  EXPECT_TRUE(is_in_it_at(4.8F));
+  EXPECT_TRUE(is_in_it_at(5.2F));
+  EXPECT_TRUE(is_in_it_at(6.4F));
+  EXPECT_FALSE(is_in_it_at(6.6F));
+  EXPECT_FALSE(is_in_it_at(5.2F));
+}
+
+TEST_F(RpgEngagementSystemTest, OnlyMenOnFootAndHandToHandFightInTheRing) {
+  using Game::Systems::CombatRules::fights_in_the_ring;
+  auto* player = create_unit(world, 0.0F, 0.0F, 1);
+  auto* led = player->add_component<CommanderComponent>();
+  player->add_component<AttackComponent>()->current_mode =
+      AttackComponent::CombatMode::Melee;
+  auto const joins_at = [&](float x) {
+    auto* man = create_unit(world, x, 2.0F, 2);
+    man->get_component<UnitComponent>()->spawn_type = Game::Units::SpawnType::Swordsman;
+    man->add_component<AttackComponent>()->current_mode =
+        AttackComponent::CombatMode::Melee;
+    return man;
+  };
+  auto* swordsman = joins_at(0.0F);
+  auto* rider = joins_at(1.0F);
+  rider->get_component<UnitComponent>()->spawn_type =
+      Game::Units::SpawnType::MountedSwordsman;
+  auto* archer = joins_at(-1.0F);
+  archer->get_component<AttackComponent>()->current_mode =
+      AttackComponent::CombatMode::Ranged;
+  auto* company = joins_at(2.0F);
+  company->add_component<FormationPresentationComponent>();
+  auto* far_off = joins_at(20.0F);
+  Game::Systems::RpgCombat::refresh_commander_engagement(&world, player->get_id());
+
+  EXPECT_FALSE(fights_in_the_ring(world, *player)) << "nobody drives him yet";
+  EXPECT_FALSE(fights_in_the_ring(world, *swordsman));
+  led->fpv_controlled = true;
+  EXPECT_TRUE(fights_in_the_ring(world, *player));
+  EXPECT_TRUE(fights_in_the_ring(world, *swordsman));
+  EXPECT_FALSE(fights_in_the_ring(world, *rider)) << "a horse does not step sideways";
+  EXPECT_FALSE(fights_in_the_ring(world, *archer));
+  EXPECT_FALSE(fights_in_the_ring(world, *company)) << "it draws up its own men";
+  EXPECT_FALSE(fights_in_the_ring(world, *far_off));
 }
 
 TEST_F(RpgEngagementSystemTest, IgnoresAlliesDeadUnitsAndUnitsOutsideRing) {

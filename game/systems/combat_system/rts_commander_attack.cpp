@@ -205,11 +205,7 @@ auto routine_melee_action(Engine::Core::Entity* attacker,
 
 auto running_commander_move(const Engine::Core::RpgCommanderActionComponent& action)
     -> const CA::CombatActionDefinition* {
-  if (!action.action_running) {
-    return nullptr;
-  }
-  auto const* move =
-      CA::find_combat_action_definition(static_cast<Id>(action.combat_action_id));
+  auto const* move = CA::running_blow(&action);
   return move != nullptr && move->commander_only ? move : nullptr;
 }
 
@@ -310,9 +306,7 @@ auto resolve_melee_swing_cadence(Engine::Core::Entity* attacker,
   }
 
   using Game::Systems::CombatActions::CombatActionEventType;
-  auto const* definition = Game::Systems::CombatActions::find_combat_action_definition(
-      static_cast<Game::Systems::CombatActions::CombatActionId>(
-          action->combat_action_id));
+  auto const* definition = CA::blow_of(action);
   auto const blow_time_at = [&](CombatActionEventType event, float fallback) {
     return definition != nullptr
                ? action->action_duration *

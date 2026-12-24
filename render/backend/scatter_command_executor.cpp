@@ -4,53 +4,56 @@ namespace Render::GL {
 
 void Backend::execute_scatter_commands(const PreparedBatch& prepared,
                                        PipelineDrawContext& context) {
-  const auto& cmd = context.queue.get_sorted(prepared.start);
-  switch (cmd.index()) {
-  case TerrainScatterCmdIndex: {
-    const auto& deco_cmd_ = std::get<TerrainScatterCmdIndex>(cmd);
-    switch (deco_cmd_.species) {
-    case TerrainScatterCmd::Species::Grass:
-      m_terrain_pipeline->draw_grass(deco_cmd_, context);
-      break;
-    case TerrainScatterCmd::Species::Stone:
-      if (m_vegetation_pipeline) {
-        m_vegetation_pipeline->draw_stone(deco_cmd_, context);
-      }
-      break;
-    case TerrainScatterCmd::Species::Plant:
-    case TerrainScatterCmd::Species::Pine:
-    case TerrainScatterCmd::Species::Olive:
-    case TerrainScatterCmd::Species::Cypress:
-    case TerrainScatterCmd::Species::Palm:
-      if (m_vegetation_pipeline) {
-        m_vegetation_pipeline->draw_foliage(deco_cmd_, context);
-      }
-      break;
-    case TerrainScatterCmd::Species::FireCamp:
-      if (m_vegetation_pipeline) {
-        m_vegetation_pipeline->draw_firecamp(deco_cmd_, context);
-      }
-      break;
-    case TerrainScatterCmd::Species::Tent:
-    case TerrainScatterCmd::Species::SupplyCart:
-    case TerrainScatterCmd::Species::WeaponRack:
-    case TerrainScatterCmd::Species::Ruins:
-    case TerrainScatterCmd::Species::DeadTree:
-    case TerrainScatterCmd::Species::IronOre:
-    case TerrainScatterCmd::Species::MagicShrine:
-    case TerrainScatterCmd::Species::CursedGoldVein:
-    case TerrainScatterCmd::Species::AbandonedHome:
-    case TerrainScatterCmd::Species::Statue:
-    case TerrainScatterCmd::Species::Graves:
-    case TerrainScatterCmd::Species::Mausoleum:
-      if (m_vegetation_pipeline) {
-        m_vegetation_pipeline->draw_prop(deco_cmd_, context);
-      }
-      break;
-    }
-    break;
+  m_scatter_run.clear();
+  for (std::size_t i = 0; i < prepared.count; ++i) {
+    m_scatter_run.push_back(&std::get<TerrainScatterCmdIndex>(
+        context.queue.get_sorted(prepared.start + i)));
   }
-  default:
+  draw_scatter(m_scatter_run, context);
+}
+
+void Backend::draw_scatter(ScatterRun run, PipelineDrawContext& context) {
+  if (run.empty()) {
+    return;
+  }
+  using Species = TerrainScatterCmd::Species;
+  const Species species = run.front()->species;
+  if (species == Species::Grass) {
+    m_terrain_pipeline->draw_grass(run, context);
+    return;
+  }
+  if (!m_vegetation_pipeline) {
+    return;
+  }
+  switch (species) {
+  case Species::Grass:
+    break;
+  case Species::Stone:
+    m_vegetation_pipeline->draw_stone(run, context);
+    break;
+  case Species::Plant:
+  case Species::Pine:
+  case Species::Olive:
+  case Species::Cypress:
+  case Species::Palm:
+    m_vegetation_pipeline->draw_foliage(run, context);
+    break;
+  case Species::FireCamp:
+    m_vegetation_pipeline->draw_firecamp(run, context);
+    break;
+  case Species::Tent:
+  case Species::SupplyCart:
+  case Species::WeaponRack:
+  case Species::Ruins:
+  case Species::DeadTree:
+  case Species::IronOre:
+  case Species::MagicShrine:
+  case Species::CursedGoldVein:
+  case Species::AbandonedHome:
+  case Species::Statue:
+  case Species::Graves:
+  case Species::Mausoleum:
+    m_vegetation_pipeline->draw_prop(run, context);
     break;
   }
 }

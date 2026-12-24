@@ -198,16 +198,6 @@ auto resolve_humanoid_ambient_selection(
   HumanoidAmbientTickSample scripted{};
   scripted.state = inputs.ambient_state;
 
-  if (inputs.jump_active) {
-    scripted.sample = {
-        .active = true,
-        .type = HumanoidAmbientIdle::Jump,
-        .phase = std::clamp(inputs.jump_phase, 0.0F, 1.0F),
-        .blend = 1.0F,
-    };
-    return scripted;
-  }
-
   if (inputs.flag_rally_active) {
     scripted.sample = {
         .active = true,

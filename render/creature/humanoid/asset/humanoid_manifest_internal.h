@@ -20,6 +20,7 @@
 #include "animation/pose_curve.h"
 #include "animation/rig/humanoid_proportions.h"
 #include "animation/showcase_pose_manifest.h"
+#include "animation/traversal_manifest.h"
 #include "render/creature/horse/dimensions.h"
 #include "render/creature/horse/horse_motion.h"
 #include "render/creature/humanoid/asset/humanoid_clip_table.h"
@@ -189,6 +190,13 @@ auto weapon_socket_in_hand(HumanoidSocketSpec::Kind kind) -> QMatrix4x4;
 auto transition_phase(std::uint32_t frame_index, std::uint32_t frame_count) -> float;
 
 auto hold_gait_descriptor() -> Render::GL::HumanoidGaitDescriptor;
+
+// Seats him on his horse. True if his weapon was turned with the seat.
+auto bake_riding_pose(BakeProfile profile,
+                      const HumanoidClipSpec& clip,
+                      float phase,
+                      const Render::GL::VariationParams& variation,
+                      Render::GL::HumanoidPose& pose) -> bool;
 
 auto rpg_sword_guard_key(float phase) -> AuthoredSwordPoseKey;
 

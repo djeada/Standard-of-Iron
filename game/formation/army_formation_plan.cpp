@@ -4,6 +4,7 @@
 #include <ranges>
 
 #include "army_formation_planner.h"
+#include "formation_frame.h"
 
 namespace Game::Formation {
 
@@ -12,6 +13,14 @@ namespace {
 constexpr float k_tolerated_displaced_share = 0.12F;
 
 } // namespace
+
+void ArmyFormationPlan::bend_to_ground() {
+  for (auto& slot : slot_list) {
+    QVector3D const offset = slot.world_position - anchor;
+    slot.local_offset =
+        planning::rotate_offset(QVector3D(offset.x(), 0.0F, offset.z()), -facing);
+  }
+}
 
 auto ArmyFormationPlan::slot_for(EntityID entity) const -> const FormationSlot* {
   auto it =

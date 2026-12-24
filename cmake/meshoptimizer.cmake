@@ -27,5 +27,9 @@ set_target_properties(
 if(MSVC)
     target_compile_options(soi_meshoptimizer PRIVATE /W0)
 else()
-    target_compile_options(soi_meshoptimizer PRIVATE -w)
+    # Optimised in Debug too: see soi_mesh_packs in render/CMakeLists.txt.
+    target_compile_options(
+        soi_meshoptimizer
+        PRIVATE -w $<$<CONFIG:Debug>:-O2> $<$<CONFIG:Debug>:-finline>
+    )
 endif()

@@ -3,9 +3,12 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <limits>
+#include <numbers>
+#include <optional>
 #include <vector>
 
 #include "animation/locomotion_manifest.h"
+#include "animation/rig/humanoid_proportions.h"
 #include "app/commander/commander_camera_rig.h"
 #include "app/commander/commander_control_controller.h"
 #include "app/commander/rts_camera_bookmark.h"
@@ -21,8 +24,12 @@
 #include "game/systems/building_line_of_sight.h"
 #include "game/systems/camera_obstruction.h"
 #include "game/systems/navigation/gate_service.h"
+#include "game/systems/navigation/led_ground.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
+#include "game/units/building_body.h"
+#include "game/visuals/town_layout.h"
 #include "scene/camera.h"
+#include "tests/support/houses.h"
 
 using App::Core::CommanderCameraInputs;
 using App::Core::CommanderCameraRig;
@@ -31,9 +38,16 @@ using Game::Commander::CommanderFramingState;
 
 namespace {
 
+// How large commanders are drawn (render_scale in their troop files). The shot is
+// laid out in his own metres, so the tests measure in those.
+constexpr float k_commander_scale = 0.62F;
+constexpr float k_commander_height =
+    Render::GL::HumanProportions::TOTAL_HEIGHT * k_commander_scale;
+
 auto default_inputs() -> CommanderCameraInputs {
   CommanderCameraInputs inputs;
   inputs.dt = 1.0F / 60.0F;
+  inputs.commander_scale = k_commander_scale;
   inputs.fight_context = FightContext::None;
   return inputs;
 }
@@ -82,8 +96,7 @@ TEST(CommanderCameraRig, AimingTightensTheFieldOfView) {
   settle(rig, camera, inputs);
   float const aim_fov = rig.fov();
 
-  EXPECT_GT(hip_fov, 60.0F);
-  EXPECT_LT(aim_fov, 55.0F);
+  EXPECT_LT(aim_fov, hip_fov - 8.0F);
   EXPECT_GT(rig.aim_blend(), 0.9F);
   EXPECT_EQ(rig.framing_state(), CommanderFramingState::BowAim);
 }
@@ -248,63 +261,94 @@ TEST(CommanderCameraRig, TheAnchorTrailsTheSameDistanceInEveryDirection) {
          "teleport clamp";
 }
 
-TEST(CommanderCameraRig, ImpactKickDecaysBackToRest) {
-  CommanderCameraRig rig;
+namespace {
+
+// What a blow does to the lens in the second after it lands, against a twin
+// that takes none, in the commander's own metres.
+struct Pushed {
+  QVector3D furthest{};
+  QVector3D last{};
+  float longest_step{0.0F};
+  float turned{0.0F};
+  float zoomed{0.0F};
+};
+
+auto push_lens(const QVector3D& blow, const CommanderCameraInputs& inputs) -> Pushed {
+  CommanderCameraRig struck;
+  CommanderCameraRig calm;
   Render::GL::Camera camera;
-
-  auto inputs = default_inputs();
-  settle(rig, camera, inputs);
-  float const rest_fov = rig.fov();
-
-  rig.add_impact_kick(1.0F);
-  rig.update(camera, inputs);
-  float const kicked_fov = rig.fov();
-  EXPECT_GT(kicked_fov, rest_fov);
-
-  settle(rig, camera, inputs);
-  EXPECT_NEAR(rig.fov(), rest_fov, 0.1F);
-}
-
-TEST(CommanderCameraRig, ImpactKickRespectsItsAmplitudeAndVelocityBudget) {
-  CommanderCameraRig rig;
-  Render::GL::Camera camera;
-
-  auto inputs = default_inputs();
-  settle(rig, camera, inputs);
-  float const rest_fov = rig.fov();
-
-  rig.add_impact_kick(20.0F);
-  float previous = rest_fov;
-  float peak = rest_fov;
+  settle(struck, camera, inputs);
+  settle(calm, camera, inputs);
+  struck.push(blow);
+  Pushed out;
   for (int frame = 0; frame < 60; ++frame) {
-    rig.update(camera, inputs);
-    float const now = rig.fov();
-    EXPECT_LE(std::abs(now - previous), (45.0F * inputs.dt) + 1.0e-3F)
-        << "the impulse may not move the FOV faster than its velocity budget";
-    peak = std::max(peak, now);
-    previous = now;
+    struck.update(camera, inputs);
+    calm.update(camera, inputs);
+    QVector3D const moved = (struck.eye() - calm.eye()) / inputs.commander_scale;
+    out.longest_step = std::max(out.longest_step, (moved - out.last).length());
+    out.furthest =
+        moved.lengthSquared() > out.furthest.lengthSquared() ? moved : out.furthest;
+    out.turned = std::max(out.turned, (struck.forward() - calm.forward()).length());
+    out.zoomed = std::max(out.zoomed, std::abs(struck.fov() - calm.fov()));
+    out.last = moved;
   }
-
-  EXPECT_LE(peak - rest_fov, 3.0F + 1.0e-3F)
-      << "an oversized impact must still clamp to the authored amplitude budget";
+  return out;
 }
 
-TEST(CommanderCameraRig, ImpactKickIsOffWhenTheCameraImpulseIsDisabled) {
+} // namespace
+
+TEST(CommanderCameraRig, ABlowCarriesTheLensAlongWithItAndLetsItBack) {
+  auto const inputs = default_inputs();
+  for (QVector3D const& way : {QVector3D(1.0F, 0.0F, 0.0F),
+                               QVector3D(0.0F, 0.0F, 1.0F),
+                               QVector3D(-0.6F, -0.8F, 0.0F)}) {
+    auto const pushed = push_lens(way, inputs);
+    EXPECT_GT(QVector3D::dotProduct(pushed.furthest, way), 0.03F)
+        << "an ordinary blow must be felt, the way it was struck";
+    EXPECT_LT(pushed.furthest.length(), 0.04F);
+    EXPECT_LT(pushed.last.length(), 0.001F) << "the lens never came back";
+    EXPECT_LT(pushed.turned, 1.0e-4F) << "a blow must not turn the player's view";
+    EXPECT_LT(pushed.zoomed, 1.0e-3F) << "a blow must not pump the lens";
+  }
+}
+
+TEST(CommanderCameraRig, EvenTheHeaviestBlowOnlyNudgesTheLens) {
+  auto const pushed = push_lens(QVector3D(20.0F, 0.0F, 0.0F), default_inputs());
+  EXPECT_LT(pushed.furthest.length(), 0.105F);
+  EXPECT_LT(pushed.longest_step, 0.06F) << "the lens jumped instead of being carried";
+}
+
+TEST(CommanderCameraRig, ABlowLeavesTheLensAloneWhenTheCameraImpulseIsDisabled) {
   Game::Accessibility::CommanderInput::reset_to_defaults();
   Game::Accessibility::CommanderInput::set_camera_impulse_enabled(false);
+  auto inputs = default_inputs();
+  auto const pushed = push_lens(QVector3D(1.0F, 0.0F, 0.0F), inputs);
+  EXPECT_FLOAT_EQ(pushed.furthest.length(), 0.0F);
 
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  settle(rig, camera, inputs);
+  float const rest_fov = rig.fov();
+  inputs.dodge_rolling = true;
+  settle(rig, camera, inputs, 30);
+  EXPECT_NEAR(rig.fov(), rest_fov, 0.05F) << "a leap opened the lens all the same";
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+TEST(CommanderCameraRig, ALeapOpensTheLensALittleAndClosesItAgain) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
   CommanderCameraRig rig;
   Render::GL::Camera camera;
   auto inputs = default_inputs();
   settle(rig, camera, inputs);
   float const rest_fov = rig.fov();
-
-  rig.add_impact_kick(1.0F);
-  inputs.dodge_fov_kick = 4.5F;
-  rig.update(camera, inputs);
+  inputs.dodge_rolling = true;
+  settle(rig, camera, inputs, 24);
+  EXPECT_GT(rig.fov(), rest_fov + 1.0F);
+  EXPECT_LT(rig.fov(), rest_fov + 2.1F);
+  inputs.dodge_rolling = false;
+  settle(rig, camera, inputs);
   EXPECT_NEAR(rig.fov(), rest_fov, 0.05F);
-
-  Game::Accessibility::CommanderInput::reset_to_defaults();
 }
 
 TEST(CommanderCameraRig, BothFootfallsSurviveDisablingBobButStopOffTheGround) {
@@ -352,8 +396,6 @@ namespace {
   return 0.5F - (ndc_y * 0.5F);
 }
 
-inline constexpr float k_commander_render_height = 1.36F;
-
 struct BodyFraming {
   float feet{0.0F};
   float head{0.0F};
@@ -366,7 +408,7 @@ struct BodyFraming {
   settle(rig, camera, inputs);
   auto const& trace = rig.trace();
   QVector3D const feet = inputs.commander_position;
-  QVector3D const head = feet + QVector3D(0.0F, k_commander_render_height, 0.0F);
+  QVector3D const head = feet + QVector3D(0.0F, k_commander_height, 0.0F);
   return {.feet = screen_fraction_y(trace, feet, aspect),
           .head = screen_fraction_y(trace, head, aspect)};
 }
@@ -398,8 +440,7 @@ TEST(CommanderCameraRig, TheOrdinaryViewKeepsTheWholeCommanderInFrame) {
       inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
       inputs.close_camera_mode = one.close_mode;
       inputs.fight_context = one.context;
-      inputs.lock_target_active = one.context == FightContext::Duel;
-      if (inputs.lock_target_active) {
+      if (one.context == FightContext::Duel) {
         inputs.lock_target_position = QVector3D(0.0F, 0.0F, 4.0F);
       }
       auto const framing = body_framing(rig, camera, inputs, aspect);
@@ -414,11 +455,105 @@ TEST(CommanderCameraRig, TheOrdinaryViewKeepsTheWholeCommanderInFrame) {
       EXPECT_GT(framing.head, 0.15F)
           << one.name << " at aspect " << aspect
           << ": the head is crowding the top edge at " << framing.head;
-      EXPECT_GT(framing.feet - framing.head, 0.20F)
+      EXPECT_GT(framing.feet - framing.head, 0.29F)
           << one.name << " at aspect " << aspect << ": the commander only fills "
           << (framing.feet - framing.head) << " of the frame height";
     }
   }
+}
+
+TEST(CommanderCameraRig, AManOfAnySizeGetsTheSamePicture) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  for (auto const context : {FightContext::None, FightContext::Skirmish}) {
+    auto framing_at = [&](float scale) {
+      CommanderCameraRig rig;
+      Render::GL::Camera camera;
+      auto inputs = default_inputs();
+      inputs.commander_scale = scale;
+      inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
+      inputs.fight_context = context;
+      settle(rig, camera, inputs);
+      float const height = Render::GL::HumanProportions::TOTAL_HEIGHT * scale;
+      return BodyFraming{
+          .feet = screen_fraction_y(rig.trace(), {}, 16.0F / 9.0F),
+          .head = screen_fraction_y(rig.trace(), {0.0F, height, 0.0F}, 16.0F / 9.0F)};
+    };
+    auto const small = framing_at(k_commander_scale);
+    auto const large = framing_at(1.3F);
+    EXPECT_NEAR(small.feet, large.feet, 0.002F);
+    EXPECT_NEAR(small.head, large.head, 0.002F);
+  }
+}
+
+TEST(CommanderCameraRig, TheCloseViewIsATurnOfTheWheel) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  auto lens_at = [](bool close, float wheel) {
+    Game::Accessibility::CommanderInput::set_camera_distance_scale(wheel);
+    CommanderCameraRig rig;
+    Render::GL::Camera camera;
+    auto inputs = default_inputs();
+    inputs.close_camera_mode = close;
+    settle(rig, camera, inputs);
+    return rig.trace();
+  };
+  auto const close = lens_at(true, 1.0F);
+  auto const wheel = lens_at(false, 0.7F);
+  auto const rest = lens_at(false, 1.0F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  EXPECT_LT((close.eye_resolved - wheel.eye_resolved).length(), 1.0e-3F);
+  EXPECT_LT(close.boom_resolved, rest.boom_resolved * 0.8F);
+}
+
+// Men come and go at the edge of a fight. The view may not go in and out with them.
+TEST(CommanderCameraRig, AManAtTheEdgeOfAFightDoesNotPumpTheView) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = default_inputs();
+  settle(rig, camera, inputs);
+  float const outside = rig.eye().y();
+  inputs.fight_context = FightContext::Skirmish;
+  settle(rig, camera, inputs);
+  float const apart = rig.eye().y() - outside;
+  float lowest = rig.eye().y();
+  float highest = lowest;
+  float worst_step = 0.0F;
+  QVector3D previous = rig.eye();
+  for (int frame = 0; frame < 480; ++frame) {
+    inputs.fight_context =
+        (frame / 24) % 2 == 0 ? FightContext::None : FightContext::Skirmish;
+    rig.update(camera, inputs);
+    if (frame >= 120) {
+      lowest = std::min(lowest, rig.eye().y());
+      highest = std::max(highest, rig.eye().y());
+    }
+    worst_step = std::max(worst_step, (rig.eye() - previous).length());
+    previous = rig.eye();
+  }
+  EXPECT_LT(highest - lowest, 0.5F * apart);
+  EXPECT_LT(worst_step, 0.012F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+TEST(CommanderCameraRig, ALockedElephantIsSeenWhole) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  auto lens_on = [](float foe_scale) {
+    CommanderCameraRig rig;
+    Render::GL::Camera camera;
+    auto inputs = default_inputs();
+    inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
+    inputs.fight_context = FightContext::Duel;
+    inputs.lock_target_position = QVector3D(0.0F, 0.0F, 3.5F);
+    inputs.lock_target_scale = foe_scale;
+    settle(rig, camera, inputs);
+    return rig.trace();
+  };
+  auto const man = lens_on(k_commander_scale);
+  auto const elephant = lens_on(2.0F);
+  EXPECT_GT(elephant.boom_resolved, man.boom_resolved * 1.4F);
+  float const back = screen_fraction_y(elephant, {0.0F, 3.0F, 3.5F}, 16.0F / 9.0F);
+  EXPECT_GT(back, 0.0F) << "its back is out of the top of the picture";
 }
 
 TEST(CommanderCameraRig, ACrowdLiftsTheLensOverTheHeadsWithoutLosingTheCommander) {
@@ -443,10 +578,10 @@ TEST(CommanderCameraRig, ACrowdLiftsTheLensOverTheHeadsWithoutLosingTheCommander
     worst_step = std::max(worst_step, std::abs(eye_y - previous_y));
     previous_y = eye_y;
   }
-  EXPECT_GT(previous_y, open_eye_y + 0.4F)
+  EXPECT_GT(previous_y, open_eye_y + (0.4F * k_commander_scale))
       << "a commander buried in a melee was framed from shoulder height, behind a "
          "wall of helmets";
-  EXPECT_LT(previous_y, open_eye_y + 1.0F)
+  EXPECT_LT(previous_y, open_eye_y + (1.0F * k_commander_scale))
       << "a crowd must not turn the chase camera into an aerial view of the melee";
   EXPECT_LT(worst_step, 0.05F) << "the crowd lift must ease in, not jump";
 
@@ -463,7 +598,6 @@ TEST(CommanderCameraRig, LockingOnEasesTheViewInsteadOfJoltingIt) {
   inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
   settle(rig, camera, inputs);
 
-  inputs.lock_target_active = true;
   inputs.lock_target_position = QVector3D(1.5F, 0.0F, 8.0F);
   QVector3D previous = rig.trace().target_resolved;
   float first_step = -1.0F;
@@ -549,7 +683,6 @@ TEST(CommanderCameraRig, ALockedBowConvergesFromTheShoulderAndAllowsManualAim) {
       auto inputs = default_inputs();
       inputs.dt = 1.0F / hz;
       inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
-      inputs.lock_target_active = true;
       inputs.lock_target_position = QVector3D(0.0F, 0.3F, distance);
       inputs.lock_target_scale = 0.62F;
       settle(rig, camera, inputs, static_cast<int>(hz));
@@ -584,16 +717,15 @@ TEST(CommanderCameraRig, AnEnemyAtArmsLengthDoesNotTipTheLensIntoTheGround) {
     inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
     inputs.fight_context = FightContext::Skirmish;
     inputs.crowd_density = 1.0F;
-    inputs.lock_target_active = true;
     inputs.lock_target_position = QVector3D(0.0F, 0.0F, distance);
     settle(rig, camera, inputs);
     return rig.forward().y();
   };
-  float const point_blank = forward_y_with_lock_at(1.2F);
-  float const at_reach = forward_y_with_lock_at(4.5F);
+  float const point_blank = forward_y_with_lock_at(1.2F * k_commander_scale);
+  float const at_reach = forward_y_with_lock_at(4.5F * k_commander_scale);
   EXPECT_NEAR(point_blank, at_reach, 0.02F)
       << "a skeleton a pace away pulled the look point down to the commander's feet";
-  EXPECT_GT(point_blank, std::sin(-26.0F * 0.017453292519943295F))
+  EXPECT_GT(point_blank, std::sin(-30.0F * 0.017453292519943295F))
       << "a melee lock framed the fight from above, looking at the ground";
 }
 
@@ -605,7 +737,6 @@ TEST(CommanderCameraRig, CirclingKeepsBothFightersOnEitherSideOfTheCentre) {
     auto inputs = default_inputs();
     inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
     inputs.fight_context = FightContext::Duel;
-    inputs.lock_target_active = true;
     inputs.lock_target_position = QVector3D(0.0F, 0.0F, 1.25F);
     settle(rig, camera, inputs);
     for (int step = 0; step <= 120; ++step) {
@@ -621,7 +752,11 @@ TEST(CommanderCameraRig, CirclingKeepsBothFightersOnEitherSideOfTheCentre) {
       auto const right =
           QVector3D::crossProduct(forward, {0.0F, 1.0F, 0.0F}).normalized();
       auto const screen_x = [&](const QVector3D& feet) {
-        auto const chest = feet + QVector3D(0.0F, 0.9F, 0.0F) - trace.eye_resolved;
+        auto const chest =
+            feet +
+            QVector3D(
+                0.0F, Render::GL::HumanProportions::CHEST_Y * k_commander_scale, 0.0F) -
+            trace.eye_resolved;
         float const half_width =
             QVector3D::dotProduct(chest, forward) *
             std::tan(trace.fov * 0.5F * Game::Commander::k_degrees_to_radians) *
@@ -646,7 +781,6 @@ TEST(CommanderCameraRig, LookingAwayFromALockedTargetKeepsTheHorizon) {
     auto inputs = default_inputs();
     inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
     inputs.fight_context = FightContext::Skirmish;
-    inputs.lock_target_active = true;
     inputs.lock_target_position = target;
     settle(rig, camera, inputs);
     return rig.forward().y();
@@ -691,11 +825,11 @@ TEST(CommanderCameraRig, TheWheelStandsTheCameraOffWithoutLosingTheCommander) {
   for (auto const* trace : {&near, &rest, &far}) {
     QVector3D const forward =
         (trace->target_unconstrained - trace->eye_unconstrained).normalized();
-    QVector3D const to_chest = (trace->commander_position +
-                                QVector3D(0.0F, 1.1F, 0.0F) - trace->eye_unconstrained)
-                                   .normalized();
+    QVector3D const to_shoulders =
+        (trace->pivot - trace->eye_unconstrained).normalized();
     float const off_axis_degrees =
-        std::acos(std::clamp(QVector3D::dotProduct(forward, to_chest), -1.0F, 1.0F)) *
+        std::acos(
+            std::clamp(QVector3D::dotProduct(forward, to_shoulders), -1.0F, 1.0F)) *
         57.29577951308232F;
     EXPECT_LT(off_axis_degrees, 30.0F);
   }
@@ -829,13 +963,18 @@ TEST(CommanderCameraRig, ResetClearsSmoothedState) {
   auto inputs = default_inputs();
   inputs.move_speed = 2.0F;
   settle(rig, camera, inputs, 30);
-  EXPECT_TRUE(rig.eye_valid());
+  EXPECT_TRUE(rig.trace().valid);
 
   rig.reset();
-  EXPECT_FALSE(rig.eye_valid());
+  EXPECT_FALSE(rig.trace().valid);
   EXPECT_EQ(rig.aim_blend(), 0.0F);
-  EXPECT_EQ(rig.bob_amplitude(), 0.0F);
   EXPECT_EQ(rig.framing_state(), CommanderFramingState::Explore);
+
+  CommanderCameraRig fresh;
+  rig.update(camera, inputs);
+  fresh.update(camera, inputs);
+  EXPECT_EQ(rig.eye(), fresh.eye()) << "something survived the reset";
+  EXPECT_EQ(rig.fov(), fresh.fov());
 }
 
 namespace {
@@ -845,6 +984,7 @@ auto rig_inputs_at(float yaw,
                    float dt) -> App::Core::CommanderCameraInputs {
   App::Core::CommanderCameraInputs inputs;
   inputs.dt = dt;
+  inputs.commander_scale = k_commander_scale;
   inputs.view_yaw_degrees = yaw;
   inputs.view_pitch_degrees = 0.0F;
   inputs.commander_position = position;
@@ -911,12 +1051,11 @@ TEST(CommanderCameraRigFeelTest, TheVisualAnchorLagsTheSimulationPositionButIsBo
 
   static_cast<void>(rig.update(
       camera, rig_inputs_at(0.0F, QVector3D(0.0F, 0.0F, 0.0F), 1.0F / 60.0F)));
-  EXPECT_TRUE(rig.state().anchor_valid);
-  EXPECT_FLOAT_EQ(rig.state().visual_anchor.x(), 0.0F);
+  EXPECT_FLOAT_EQ(rig.trace().visual_anchor.x(), 0.0F);
 
   static_cast<void>(rig.update(
       camera, rig_inputs_at(0.0F, QVector3D(4.0F, 0.0F, 0.0F), 1.0F / 60.0F)));
-  const float lagged_x = rig.state().visual_anchor.x();
+  const float lagged_x = rig.trace().visual_anchor.x();
   EXPECT_GT(lagged_x, 0.0F) << "the anchor never followed the commander";
   EXPECT_LT(lagged_x, 4.0F) << "the anchor snapped instead of easing";
   EXPECT_GE(lagged_x, 4.0F - 0.31F) << "the anchor lagged further than the cap allows";
@@ -925,7 +1064,7 @@ TEST(CommanderCameraRigFeelTest, TheVisualAnchorLagsTheSimulationPositionButIsBo
     static_cast<void>(rig.update(
         camera, rig_inputs_at(0.0F, QVector3D(4.0F, 0.0F, 0.0F), 1.0F / 60.0F)));
   }
-  EXPECT_NEAR(rig.state().visual_anchor.x(), 4.0F, 0.01F);
+  EXPECT_NEAR(rig.trace().visual_anchor.x(), 4.0F, 0.01F);
 }
 
 TEST(CommanderCameraRigFeelTest, LookVelocityIsReportedForTheFrame) {
@@ -935,11 +1074,11 @@ TEST(CommanderCameraRigFeelTest, LookVelocityIsReportedForTheFrame) {
 
   static_cast<void>(rig.update(camera, rig_inputs_at(0.0F, anchor, 1.0F / 60.0F)));
   static_cast<void>(rig.update(camera, rig_inputs_at(6.0F, anchor, 1.0F / 60.0F)));
-  EXPECT_NEAR(rig.state().yaw_velocity, 360.0F, 1.0F);
-  EXPECT_FLOAT_EQ(rig.state().yaw, 6.0F);
+  EXPECT_NEAR(rig.trace().yaw_velocity, 360.0F, 1.0F);
+  EXPECT_FLOAT_EQ(rig.trace().yaw, 6.0F);
 
   static_cast<void>(rig.update(camera, rig_inputs_at(6.0F, anchor, 1.0F / 60.0F)));
-  EXPECT_FLOAT_EQ(rig.state().yaw_velocity, 0.0F);
+  EXPECT_FLOAT_EQ(rig.trace().yaw_velocity, 0.0F);
 }
 
 TEST(CommanderCameraRigFeelTest, YawVelocityCrossesTheSeamWithoutASpike) {
@@ -949,7 +1088,7 @@ TEST(CommanderCameraRigFeelTest, YawVelocityCrossesTheSeamWithoutASpike) {
 
   static_cast<void>(rig.update(camera, rig_inputs_at(358.0F, anchor, 1.0F / 60.0F)));
   static_cast<void>(rig.update(camera, rig_inputs_at(2.0F, anchor, 1.0F / 60.0F)));
-  EXPECT_NEAR(rig.state().yaw_velocity, 240.0F, 1.0F);
+  EXPECT_NEAR(rig.trace().yaw_velocity, 240.0F, 1.0F);
 }
 
 TEST(RtsCameraBookmarkTest, EnteringAndLeavingCommanderModeKeepsTheStrategicView) {
@@ -991,6 +1130,10 @@ TEST(RtsCameraBookmarkTest, AnEmptyBookmarkLeavesTheCameraAlone) {
 
 namespace {
 
+// How far the drawn walls of a house stand from its middle.
+constexpr float k_house_wall = Game::Visuals::Town::RomanHomeLot::k_eaves *
+                               Game::Units::building_spawn_scale("home").horizontal;
+
 class CommanderCameraCollisionTest : public ::testing::Test {
 protected:
   void SetUp() override {
@@ -1031,6 +1174,7 @@ protected:
                             bool with_terrain) -> CommanderCameraInputs {
     CommanderCameraInputs inputs;
     inputs.dt = 1.0F / 60.0F;
+    inputs.commander_scale = k_commander_scale;
     inputs.view_yaw_degrees = 180.0F;
     inputs.commander_position = position;
     inputs.fight_context = FightContext::None;
@@ -1047,6 +1191,17 @@ protected:
       static_cast<void>(rig.update(camera, inputs));
     }
     return rig.trace();
+  }
+
+  // A point `share` of the way from the shoulders of a man at the origin, who looks
+  // south, to a lens that nothing stands in the way of.
+  static auto on_the_free_boom(float share) -> QVector3D {
+    auto const free = settled_trace(looking_south({}, false));
+    return free.pivot + ((free.eye_resolved - free.pivot) * share);
+  }
+
+  static void load_one_prop(Game::Map::WorldProp::Type type, const QVector3D& at) {
+    load_flat_ground_with_props({prop_at(type, at.x(), at.z())});
   }
 };
 
@@ -1107,7 +1262,8 @@ TEST_F(CommanderCameraCollisionTest, TheLensStaysUnderAnArcadeWithHim) {
   auto const trace = settled_trace(inputs);
   EXPECT_LT(trace.eye_resolved.y(), *ceiling)
       << "the lens rose through the roof he is standing under";
-  EXPECT_GT(trace.boom_resolved, 2.5F) << "an open walk crushed the lens into his head";
+  EXPECT_GT(trace.boom_resolved, trace.boom_unconstrained * 0.85F)
+      << "an open walk crushed the lens into his head";
 }
 
 TEST_F(CommanderCameraCollisionTest, TheLensDoesNotGoUnderAnArcadeWithoutHim) {
@@ -1141,7 +1297,8 @@ TEST_F(CommanderCameraCollisionTest, TheLensDoesNotGoUnderAnArcadeWithoutHim) {
 }
 
 TEST_F(CommanderCameraCollisionTest, ATallPropRetractsTheBoomAndAShortOneIsFlownOver) {
-  load_flat_ground_with_props({prop_at(Game::Map::WorldProp::Type::Ruins, 0.9F, 3.1F)});
+  QVector3D const lens = on_the_free_boom(1.0F);
+  load_one_prop(Game::Map::WorldProp::Type::Ruins, lens);
   auto const behind_ruins =
       settled_trace(looking_south(QVector3D(0.0F, 0.0F, 0.0F), true));
   EXPECT_LT(behind_ruins.boom_resolved, behind_ruins.boom_unconstrained - 0.5F)
@@ -1149,13 +1306,13 @@ TEST_F(CommanderCameraCollisionTest, ATallPropRetractsTheBoomAndAShortOneIsFlown
          "them";
   EXPECT_TRUE(behind_ruins.sight_line_clear);
 
-  load_flat_ground_with_props(
-      {prop_at(Game::Map::WorldProp::Type::Boulder, 0.9F, 3.1F)});
+  load_one_prop(Game::Map::WorldProp::Type::Boulder, lens);
   auto const behind_boulder =
       settled_trace(looking_south(QVector3D(0.0F, 0.0F, 0.0F), true));
   EXPECT_NEAR(behind_boulder.boom_resolved, behind_boulder.boom_unconstrained, 1.0e-3F)
-      << "the eye rides 2.6 m up and a boulder tops out below one, so nothing "
-         "about it may move the camera";
+      << "the eye rides nearly two metres up and a boulder tops out below one, so "
+         "nothing about it may move the camera";
+  EXPECT_FLOAT_EQ(behind_boulder.eye_lift, 0.0F);
 }
 
 TEST_F(CommanderCameraCollisionTest, AStatueAtHisBackIsSeenOverNotRetractedInto) {
@@ -1176,35 +1333,358 @@ TEST_F(CommanderCameraCollisionTest, AStatueAtHisBackIsSeenOverNotRetractedInto)
       Game::Map::world_prop_occluder_height(Game::Map::WorldProp::Type::Statue, 0.8F));
 }
 
+namespace {
+
+// The way a lens moves against the man it follows. His own walk and the turning of
+// the player's view are not in it.
+struct Glide {
+  float worst_step{0.0F};
+  float shortest_share{1.0F};
+  float highest_lift{0.0F};
+  std::optional<QVector3D> before{};
+
+  void follow(const Game::Commander::CommanderCameraTrace& trace) {
+    float const yaw = trace.yaw * Game::Commander::k_degrees_to_radians;
+    QVector3D const ahead(std::sin(yaw), 0.0F, std::cos(yaw));
+    QVector3D const right(-ahead.z(), 0.0F, ahead.x());
+    QVector3D const from_him = trace.eye_resolved - trace.visual_anchor;
+    QVector3D const now(QVector3D::dotProduct(from_him, right),
+                        from_him.y(),
+                        QVector3D::dotProduct(from_him, ahead));
+    worst_step = std::max(worst_step, (now - before.value_or(now)).length());
+    shortest_share = std::min(shortest_share, trace.occlusion_fraction);
+    highest_lift = std::max(highest_lift, trace.eye_lift);
+    before = now;
+  }
+};
+
+} // namespace
+
+TEST_F(CommanderCameraCollisionTest, RunningPastWhatIsLowTheLensGlidesOverIt) {
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  auto statue = prop_at(Game::Map::WorldProp::Type::Statue, 0.0F, 0.9F);
+  statue.scale = 0.8F;
+  load_flat_ground_with_props({statue});
+  float const ground = Game::Map::TerrainService::instance().resolve_surface_world_y(
+      0.0F, 0.0F, 0.0F, 0.0F);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = looking_south(QVector3D(-6.0F, ground, 0.0F), true);
+  inputs.view_yaw_degrees = 90.0F;
+  inputs.move_speed = 4.5F;
+  settle(rig, camera, inputs);
+  Glide glide;
+  while (inputs.commander_position.x() < 11.0F) {
+    inputs.commander_position += QVector3D(inputs.move_speed * inputs.dt, 0.0F, 0.0F);
+    rig.update(camera, inputs);
+    glide.follow(rig.trace());
+  }
+  EXPECT_GT(glide.highest_lift, 0.3F) << "nothing was in the way of this lens";
+  EXPECT_LT(glide.worst_step, 0.06F) << "the lens hopped over the statue";
+  EXPECT_NEAR(glide.shortest_share, 1.0F, 1.0e-3F);
+  EXPECT_LT(rig.trace().eye_lift, 0.01F) << "the lens never came down again";
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+TEST_F(CommanderCameraCollisionTest, JumpingBesideAStatueDoesNotThrowTheLens) {
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  // Too tall to be looked over, and close by, but not in the way.
+  QVector3D const beside = on_the_free_boom(0.8F) + QVector3D(1.3F, 0.0F, 0.0F);
+  load_one_prop(Game::Map::WorldProp::Type::Statue, beside);
+  float const ground = Game::Map::TerrainService::instance().resolve_surface_world_y(
+      0.0F, 0.0F, 0.0F, 0.0F);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = looking_south(QVector3D(0.0F, ground, 0.0F), true);
+  settle(rig, camera, inputs);
+  Glide glide;
+  glide.follow(rig.trace());
+  for (int frame = 1; frame <= 60; ++frame) {
+    float const phase = static_cast<float>(frame) / 60.0F;
+    inputs.airborne = frame < 60;
+    inputs.commander_position.setY(ground + (4.8F * phase * (1.0F - phase)));
+    rig.update(camera, inputs);
+    glide.follow(rig.trace());
+  }
+  EXPECT_LT(glide.worst_step, 0.02F);
+  EXPECT_FLOAT_EQ(glide.highest_lift, 0.0F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+TEST_F(CommanderCameraCollisionTest, PastACornerTheLensIsInBeforeItGetsBetweenThem) {
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  auto const home = TestSupport::raise_gabled_house(1U, 0.0F);
+  // Along the front of the house, with its wall on the side the lens is on.
+  float const lane = home.center_z - home.half_z - 0.45F;
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = looking_south(QVector3D(-8.0F, 0.0F, lane), false);
+  inputs.view_yaw_degrees = 90.0F;
+  inputs.move_speed = 4.5F;
+  inputs.run_held = true;
+  settle(rig, camera, inputs);
+  Glide glide;
+  while (inputs.commander_position.x() < 3.0F) {
+    inputs.commander_position += QVector3D(inputs.move_speed * inputs.dt, 0.0F, 0.0F);
+    rig.update(camera, inputs);
+    glide.follow(rig.trace());
+    EXPECT_GE(rig.trace().eye_clearance, 0.0F);
+  }
+  EXPECT_LT(glide.shortest_share, 0.85F) << "the corner never got between them";
+  EXPECT_LT(glide.worst_step, 0.12F) << "the lens jumped in at the corner";
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+TEST_F(CommanderCameraCollisionTest, TurningHisBackToAWallBringsTheLensInSmoothly) {
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  auto const home = TestSupport::raise_gabled_house(1U, 0.0F);
+  float const lane = home.center_z - home.half_z - 1.2F;
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = looking_south(QVector3D(0.0F, 0.0F, lane), false);
+  inputs.view_yaw_degrees = 90.0F;
+  settle(rig, camera, inputs);
+  Glide glide;
+  for (int frame = 0; frame < 90; ++frame) {
+    inputs.view_yaw_degrees = std::min(180.0F, inputs.view_yaw_degrees + 2.0F);
+    rig.update(camera, inputs);
+    glide.follow(rig.trace());
+    EXPECT_GE(rig.trace().eye_clearance, 0.0F);
+  }
+  EXPECT_LT(glide.shortest_share, 0.6F) << "the wall never got between them";
+  EXPECT_LT(glide.worst_step, 0.20F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+TEST_F(CommanderCameraCollisionTest, RunningAtAHouseAndUpItLeavesTheLensWhereItIs) {
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  load_flat_ground_with_props({});
+  auto const home = TestSupport::raise_gabled_house(1U, 0.0F);
+  float const face = home.center_z - home.half_z;
+  auto const on_the_roof = [](QVector3D at) {
+    namespace Ground = Game::Systems::LedGround;
+    at.setY(std::max(at.y(),
+                     Ground::contact(at.x(), at.z(), 0.05F, at.y() + 0.2F).support));
+    return at;
+  };
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = looking_south(QVector3D(0.0F, 0.0F, face - 5.0F), true);
+  inputs.view_yaw_degrees = 0.0F;
+  inputs.move_speed = 4.8F;
+  settle(rig, camera, inputs);
+  Glide glide;
+  glide.follow(rig.trace());
+  auto const goes = [&](const QVector3D& velocity, int frames) {
+    for (int frame = 0; frame < frames; ++frame) {
+      inputs.commander_position =
+          on_the_roof(inputs.commander_position + velocity * inputs.dt);
+      rig.update(camera, inputs);
+      glide.follow(rig.trace());
+    }
+  };
+  goes({0.0F, 0.0F, 4.8F}, 59);
+  ASSERT_LT(inputs.commander_position.z(), face - 0.24F);
+  inputs.wall_ahead = QVector3D(0.0F, 0.0F, 1.0F);
+  goes({0.0F, 2.2F, 0.0F}, 72);
+  inputs.wall_ahead.reset();
+  goes({0.0F, 0.0F, 4.8F}, 60);
+  EXPECT_GT(inputs.commander_position.z(), face + 4.0F);
+  EXPECT_GT(glide.shortest_share, 0.97F) << "the lens rushed at his back";
+  EXPECT_LT(glide.worst_step, 0.12F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+namespace {
+
+// A man of the commander's size on the wall of one of two houses that face each
+// other across a lane `width` wide. He looks at the one to the north.
+struct Lane {
+  explicit Lane(float width) {
+    auto const home = TestSupport::raise_gabled_house(1U, 0.0F);
+    north = home.center_z - home.half_z;
+    south = north - width;
+    TestSupport::raise_gabled_house(2U, south - home.half_z);
+  }
+
+  // Where his feet are with the hands on one of the two walls.
+  [[nodiscard]] auto on_wall(bool northern, float height) const -> QVector3D {
+    return {0.0F, height, northern ? north - 0.30F : south + 0.30F};
+  }
+
+  float north{0.0F};
+  float south{0.0F};
+};
+
+} // namespace
+
+TEST_F(CommanderCameraCollisionTest, InALaneTheLensGoesRoundToLookAlongTheWall) {
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  Lane const lane(2.4F);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = looking_south(lane.on_wall(true, 0.0F), false);
+
+  inputs.view_yaw_degrees = 0.0F;
+  settle(rig, camera, inputs);
+  ASSERT_LT(rig.trace().occlusion_fraction, 0.75F) << "nothing stood behind him";
+
+  inputs.wall_ahead = QVector3D(0.0F, 0.0F, 1.0F);
+  Glide glide;
+  for (int frame = 0; frame < 120; ++frame) {
+    inputs.commander_position.setY(
+        std::min(1.2F, inputs.commander_position.y() + 0.02F));
+    rig.update(camera, inputs);
+    glide.follow(rig.trace());
+    EXPECT_GE(rig.trace().eye_clearance, 0.0F);
+  }
+  EXPECT_LT(glide.worst_step, 0.20F);
+  EXPECT_GT(rig.trace().occlusion_fraction, 0.80F);
+  EXPECT_NEAR(std::abs(rig.trace().yaw), 90.0F, 3.0F);
+
+  // Standing on the roof he has it behind him again.
+  inputs.wall_ahead.reset();
+  inputs.commander_position = QVector3D(0.0F, 2.6F, lane.north + 0.6F);
+  settle(rig, camera, inputs);
+  EXPECT_NEAR(rig.trace().yaw, 0.0F, 1.0F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+TEST_F(CommanderCameraCollisionTest, WithTheStreetBehindHimTheLensStaysAtHisBack) {
+  Lane const street(9.0F);
+  auto inputs = looking_south(street.on_wall(true, 1.0F), false);
+  inputs.view_yaw_degrees = 0.0F;
+  inputs.wall_ahead = QVector3D(0.0F, 0.0F, 1.0F);
+  auto const trace = settled_trace(inputs);
+  EXPECT_NEAR(trace.yaw, 0.0F, 0.01F);
+  EXPECT_FLOAT_EQ(trace.occlusion_fraction, 1.0F);
+}
+
+TEST_F(CommanderCameraCollisionTest, LeapingAcrossAStreetHeStaysInThePicture) {
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  Lane const street(5.2F);
+  auto const from = street.on_wall(true, 1.6F);
+  auto const to = street.on_wall(false, 1.6F);
+  auto inputs = looking_south(from, false);
+  inputs.view_yaw_degrees = 0.0F;
+  inputs.wall_ahead = QVector3D(0.0F, 0.0F, 1.0F);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  settle(rig, camera, inputs);
+
+  // He turns to leap, hangs there for a moment and goes.
+  constexpr int k_turning = 24;
+  constexpr int k_in_the_air = 54;
+  inputs.move_forward_axis = -1;
+  for (int frame = 0; frame <= k_turning + k_in_the_air; ++frame) {
+    float const flown =
+        std::max(0.0F, static_cast<float>(frame - k_turning) / k_in_the_air);
+    inputs.airborne = flown > 0.0F;
+    if (inputs.airborne) {
+      inputs.wall_ahead.reset();
+    }
+    inputs.commander_position = from + ((to - from) * flown);
+    rig.update(camera, inputs);
+    QVector3D const to_him = inputs.commander_position + QVector3D(0.0F, 0.6F, 0.0F) -
+                             rig.trace().eye_resolved;
+    EXPECT_GT(QVector3D::dotProduct(camera.get_forward_vector(), to_him.normalized()),
+              std::cos(32.0F * std::numbers::pi_v<float> / 180.0F))
+        << "frame " << frame;
+  }
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+TEST_F(CommanderCameraCollisionTest, FromWallToWallTheLensGlidesDownTheMiddle) {
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  Lane const lane(2.8F);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = looking_south(lane.on_wall(true, 0.6F), false);
+  inputs.view_yaw_degrees = 0.0F;
+  inputs.wall_ahead = QVector3D(0.0F, 0.0F, 1.0F);
+  settle(rig, camera, inputs);
+
+  constexpr int k_on_the_wall = 20;
+  constexpr int k_in_the_air = 28;
+  float const looks_along = rig.trace().yaw;
+  bool northern = true;
+  Glide glide;
+  float nearest_north = lane.south;
+  float nearest_south = lane.north;
+  for (int leap = 0; leap < 6; ++leap) {
+    auto const from = lane.on_wall(northern, 0.6F);
+    auto const to = lane.on_wall(!northern, 0.6F);
+    for (int frame = 0; frame < k_on_the_wall + k_in_the_air; ++frame) {
+      float const flown =
+          std::max(0.0F, static_cast<float>(frame - k_on_the_wall) / k_in_the_air);
+      inputs.airborne = flown > 0.0F;
+      inputs.wall_ahead =
+          inputs.airborne
+              ? std::nullopt
+              : std::optional(QVector3D(0.0F, 0.0F, northern ? 1.0F : -1.0F));
+      inputs.commander_position = from + ((to - from) * flown);
+      rig.update(camera, inputs);
+      glide.follow(rig.trace());
+      EXPECT_NEAR(rig.trace().yaw, looks_along, 1.0F);
+      if (leap >= 2) {
+        nearest_north = std::max(nearest_north, rig.trace().eye_resolved.z());
+        nearest_south = std::min(nearest_south, rig.trace().eye_resolved.z());
+      }
+    }
+    northern = !northern;
+  }
+  float const he_goes = lane.on_wall(true, 0.0F).z() - lane.on_wall(false, 0.0F).z();
+  EXPECT_LT(nearest_north - nearest_south, 0.75F * he_goes);
+  EXPECT_LT(glide.worst_step, 0.12F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
 TEST_F(CommanderCameraCollisionTest, AFallenLogIsNotAnObstructionToAChaseLens) {
-  load_flat_ground_with_props(
-      {prop_at(Game::Map::WorldProp::Type::DeadTree, 0.9F, 3.1F)});
+  load_one_prop(Game::Map::WorldProp::Type::DeadTree, on_the_free_boom(1.0F));
   auto const trace = settled_trace(looking_south(QVector3D(0.0F, 0.0F, 0.0F), true));
-  EXPECT_NEAR(trace.boom_resolved, trace.boom_unconstrained, 1.0e-3F);
+  EXPECT_FLOAT_EQ(trace.occlusion_fraction, 1.0F);
+  EXPECT_LT(trace.eye_lift, 0.25F) << "it takes no more than a look over the log";
   EXPECT_TRUE(trace.sight_line_clear);
 }
 
 TEST_F(CommanderCameraCollisionTest, ATreeTrunkBesideTheBoomDoesNotPullTheLensIn) {
-  load_flat_ground_with_props(
-      {prop_at(Game::Map::WorldProp::Type::PineTree, 0.9F, 2.0F)});
+  load_one_prop(Game::Map::WorldProp::Type::PineTree, on_the_free_boom(0.65F));
   auto const trace = settled_trace(looking_south(QVector3D(0.0F, 0.0F, 0.0F), true));
-  EXPECT_NEAR(trace.boom_resolved, trace.boom_unconstrained, 1.0e-3F)
+  EXPECT_NEAR(trace.boom_resolved, trace.boom_unconstrained, 0.05F)
       << "walking past a pine snapped the chase camera a metre forward in one "
          "frame; a slender trunk may cross the sight line";
 }
 
-TEST_F(CommanderCameraCollisionTest, TheLensNeverStandsInsideATreeTrunk) {
-  auto const free = settled_trace(looking_south(QVector3D(0.0F, 0.0F, 0.0F), false));
-  QVector3D const eye = free.eye_resolved;
-  load_flat_ground_with_props(
-      {prop_at(Game::Map::WorldProp::Type::PineTree, eye.x(), eye.z())});
-  auto const trace = settled_trace(looking_south(QVector3D(0.0F, 0.0F, 0.0F), true));
-  EXPECT_GT(trace.eye_clearance, 0.0F);
+TEST_F(CommanderCameraCollisionTest, TheLensSlidesRoundATrunkInItsWay) {
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  auto inputs = looking_south(QVector3D(-4.0F, 0.0F, 0.0F), true);
+  inputs.view_yaw_degrees = 90.0F;
+  inputs.move_speed = 4.5F;
+  auto const free = settled_trace(inputs);
+  QVector3D const trunk(0.0F, 0.0F, free.eye_resolved.z() + 0.25F);
+  load_one_prop(Game::Map::WorldProp::Type::PineTree, trunk);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  settle(rig, camera, inputs);
+  Glide glide;
+  float nearest = 10.0F;
+  while (inputs.commander_position.x() < 7.0F) {
+    inputs.commander_position += QVector3D(inputs.move_speed * inputs.dt, 0.0F, 0.0F);
+    rig.update(camera, inputs);
+    glide.follow(rig.trace());
+    QVector3D const apart = rig.trace().eye_resolved - trunk;
+    nearest = std::min(nearest, std::hypot(apart.x(), apart.z()));
+  }
+  EXPECT_LT(nearest, 0.8F) << "the trunk was never in its way";
+  EXPECT_GT(nearest, 0.4F) << "the lens went through the trunk";
+  EXPECT_LT(glide.worst_step, 0.25F);
+  EXPECT_FLOAT_EQ(glide.shortest_share, 1.0F) << "a tree is no reason to come in";
+  Game::Accessibility::CommanderInput::reset_to_defaults();
 }
 
 TEST_F(CommanderCameraCollisionTest, AHouseAtTheShoulderSwapsTheLensToTheOtherSide) {
   Game::Systems::BuildingCollisionRegistry::instance().register_building(
-      1U, "home", 2.55F, 3.0F, 1, 0.0F);
+      1U, "home", k_house_wall + 0.42F, k_house_wall + 0.82F, 1, 0.0F);
   CommanderCameraRig rig;
   Render::GL::Camera camera;
   auto const inputs = looking_south(QVector3D(0.0F, 0.0F, 0.0F), false);
@@ -1226,7 +1706,7 @@ TEST_F(CommanderCameraCollisionTest, AHouseAtTheShoulderSwapsTheLensToTheOtherSi
   EXPECT_LT(worst_step, 0.2F) << "the shoulder swap must glide, not cut";
 }
 
-TEST_F(CommanderCameraCollisionTest, TheBoomRetractsAtOnceButIsReleasedInMetres) {
+TEST_F(CommanderCameraCollisionTest, TheLensGoesOutAgainAtLeisure) {
   Game::Systems::BuildingCollisionRegistry::instance().register_building(
       1U, "temple", 0.0F, 0.0F, 1, 0.0F);
 
@@ -1252,8 +1732,7 @@ TEST_F(CommanderCameraCollisionTest, TheBoomRetractsAtOnceButIsReleasedInMetres)
   EXPECT_GT(previous, retracted + 1.0F) << "the boom never came back out";
   EXPECT_LT(worst_step, 0.12F)
       << "the boom extended " << worst_step
-      << " m in one frame; release is damped in metres so an obstruction "
-         "leaving the frame does not pop the camera";
+      << " m in one frame: an obstruction leaving the frame popped the camera";
 }
 
 TEST_F(CommanderCameraCollisionTest, AWallOnlyEverShortensTheBoomAlongItsOwnAxis) {
@@ -1305,7 +1784,7 @@ TEST_F(CommanderCameraCollisionTest, AFacadeCloserThanTheMinimumBoomKeepsTheLens
 
   CommanderCameraRig rig;
   Render::GL::Camera camera;
-  auto inputs = looking_south(QVector3D(-0.075F, 0.0F, -2.48F), false);
+  auto inputs = looking_south(QVector3D(-0.075F, 0.0F, -k_house_wall - 0.30F), false);
   inputs.dt = 1.0F / 30.0F;
   inputs.view_yaw_degrees = 0.0F;
   settle(rig, camera, inputs);
@@ -1324,21 +1803,44 @@ TEST_F(CommanderCameraCollisionTest, WithAWallAtHisBackHeStaysInThePicture) {
   Game::Systems::BuildingCollisionRegistry::instance().register_building(
       1U, "home", 0.0F, 0.0F, 1, 0.0F);
 
-  // From one hand's breadth off the wall at z = -2.5 to a pace and a half.
-  for (float const z : {-2.75F, -3.0F, -3.5F, -4.0F}) {
-    SCOPED_TRACE(z);
+  for (float const gap : {0.70F, 0.85F, 1.05F, 1.40F}) {
+    SCOPED_TRACE(gap);
     CommanderCameraRig rig;
     Render::GL::Camera camera;
-    settle(rig, camera, looking_south(QVector3D(-0.075F, 0.0F, z), false));
+    settle(rig,
+           camera,
+           looking_south(QVector3D(-0.075F, 0.0F, -k_house_wall - gap), false));
     ASSERT_LT(rig.trace().occlusion_fraction, 0.5F) << "the wall no longer squeezes";
 
-    QVector3D const head = rig.trace().visual_anchor + QVector3D(0.0F, 1.7F, 0.0F);
+    QVector3D const head =
+        rig.trace().visual_anchor + QVector3D(0.0F, k_commander_height, 0.0F);
     QVector3D const to_head = (head - rig.trace().eye_resolved).normalized();
     float const off_centre = std::acos(
         std::clamp(QVector3D::dotProduct(rig.forward(), to_head), -1.0F, 1.0F));
     EXPECT_LT(off_centre * 57.2958F, rig.trace().fov * 0.5F)
         << "the lens looks straight over the commander's head";
   }
+}
+
+TEST_F(CommanderCameraCollisionTest, WithHisHeelsToAWallTheLensLooksAheadWithHim) {
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  auto const home = TestSupport::raise_gabled_house(1U, 0.0F);
+  float const face = home.center_z - home.half_z;
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = looking_south(QVector3D(0.0F, 0.0F, face - 1.6F), false);
+  settle(rig, camera, inputs);
+  float previous = rig.forward().y();
+  while (inputs.commander_position.z() < face - 0.24F) {
+    inputs.commander_position += QVector3D(0.0F, 0.0F, 1.4F * inputs.dt);
+    rig.update(camera, inputs);
+    EXPECT_NEAR(rig.forward().y(), previous, 0.06F) << "the lens nodded";
+    previous = rig.forward().y();
+  }
+  settle(rig, camera, inputs);
+  EXPECT_GT(rig.forward().y(), -0.22F) << "the lens looks at the ground before him";
+  EXPECT_GE(rig.trace().eye_clearance, 0.0F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
 }
 
 TEST_F(CommanderCameraCollisionTest, AGatePassageIsOpenAndOnlyItsTowersBlock) {
@@ -1425,7 +1927,7 @@ TEST_F(CommanderCameraCollisionTest, HoldingTheWaystationKeepsTheCommanderInView
   ASSERT_TRUE(outside.valid);
   EXPECT_FLOAT_EQ(outside.boom_clear_fraction, 1.0F);
   EXPECT_TRUE(outside.sight_line_clear);
-  EXPECT_GT(outside.boom_resolved, 3.0F);
+  EXPECT_GT(outside.boom_resolved, outside.boom_unconstrained - 0.1F);
   inputs.view_yaw_degrees = 0.0F;
   const auto inside = settled_trace(inputs);
   EXPECT_LT(inside.boom_clear_fraction, 0.1F)
@@ -1478,9 +1980,7 @@ TEST(CommanderCameraRigFeelTest, StrafingAndDodgingKeepTheHorizonLevel) {
   inputs.move_right_axis = 1;
   inputs.move_speed = 5.0F;
   inputs.dodge_rolling = true;
-  inputs.dodge_direction = QVector3D(-1.0F, 0.0F, 0.0F);
   for (int frame = 0; frame < 60; ++frame) {
-    inputs.dodge_tilt_progress = static_cast<float>(frame) / 60.0F;
     rig.update(camera, inputs);
     EXPECT_NEAR(camera.get_up_vector().x(), 0.0F, 1.0e-6F);
   }
@@ -1491,23 +1991,30 @@ TEST(CommanderCameraRigFeelTest, NearbyEnemiesDoNotSteerFreeLook) {
   Render::GL::Camera camera;
   auto inputs = default_inputs();
   settle(rig, camera, inputs);
-  QVector3D const direction = rig.forward();
-  inputs.soft_focus_position = QVector3D(4.0F, 0.0F, 1.0F);
+  QVector3D const heading = QVector3D(rig.forward().x(), 0.0F, rig.forward().z());
+  inputs.fight_context = Engine::Core::FightContext::Skirmish;
+  inputs.crowd_density = 1.0F;
+  inputs.threat_side_bias = 1.0F;
   settle(rig, camera, inputs);
-  EXPECT_LT((rig.forward() - direction).length(), 1.0e-5F);
+  QVector3D const pressed = QVector3D(rig.forward().x(), 0.0F, rig.forward().z());
+  EXPECT_LT((pressed.normalized() - heading.normalized()).length(), 1.0e-5F);
 }
 
-TEST_F(CommanderCameraCollisionTest, RetractionDoesNotSteerTheViewingDirection) {
-  load_flat_ground_with_props({prop_at(Game::Map::WorldProp::Type::Ruins, 0.9F, 3.1F)});
+// Drawn in, the lens may look down to keep him in the picture. Which way the player
+// looks is his own affair.
+TEST_F(CommanderCameraCollisionTest, DrawnInTheLensKeepsThePlayersHeading) {
+  load_one_prop(Game::Map::WorldProp::Type::Ruins, on_the_free_boom(1.0F));
   CommanderCameraRig rig;
   Render::GL::Camera camera;
   auto inputs = looking_south(QVector3D(0.0F, 0.0F, 0.0F), true);
   for (int frame = 0; frame < 120; ++frame) {
     rig.update(camera, inputs);
     auto const& trace = rig.trace();
-    QVector3D const intended =
-        (trace.target_unconstrained - trace.eye_unconstrained).normalized();
-    EXPECT_LT((rig.forward() - intended).length(), 1.0e-5F);
+    QVector3D const intended = trace.target_unconstrained - trace.eye_unconstrained;
+    EXPECT_NEAR(std::atan2(rig.forward().x(), rig.forward().z()),
+                std::atan2(intended.x(), intended.z()),
+                1.0e-5F);
+    EXPECT_LE(rig.forward().y(), intended.normalized().y() + 1.0e-5F);
   }
   EXPECT_LT(rig.trace().occlusion_fraction, 0.95F);
 }

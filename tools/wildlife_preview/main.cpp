@@ -20,8 +20,8 @@
 #include "game/session/session_context.h"
 #include "render/creature/bake/creature_bake_recipe.h"
 #include "render/creature/elephant/elephant_bake_recipe.h"
+#include "render/creature/gpu/posed_vertices.h"
 #include "render/creature/gpu/rigged_mesh_bake.h"
-#include "render/creature/gpu/snapshot_mesh_bake.h"
 #include "render/creature/horse/horse_bake_recipe.h"
 #include "render/creature/pipeline/creature_prepared_state.h"
 #include "render/creature/schema/creature_runtime_manifest.h"
@@ -141,7 +141,7 @@ auto skin(const BakedRiggedMeshCpu& baked,
   for (std::size_t i = 0; i < bind.size(); ++i) {
     delta[i] = frame[i] * bind[i].inverted();
   }
-  auto const skinned = Render::GL::bake_snapshot_vertices(
+  auto const skinned = Render::GL::posed_vertices(
       baked.vertices, std::span<const QMatrix4x4>(delta.data(), delta.size()));
   std::vector<QVector3D> positions;
   positions.reserve(skinned.size());

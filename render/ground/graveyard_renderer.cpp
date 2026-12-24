@@ -12,7 +12,7 @@
 #include "map/terrain_service.h"
 #include "render/frame/decoration_gpu.h"
 #include "render/frame/frame_submitter.h"
-#include "render/geom/props/graveyard_mesh.h"
+#include "render/geom/props/sculpted_props.h"
 #include "render/ground/scatter/scatter_generators.h"
 #include "render/ground/scatter_runtime.h"
 
@@ -103,7 +103,6 @@ void GraveyardRenderer::submit_soul_light(FrameSubmitter& renderer,
 
 void GraveyardRenderer::submit_bowl_fires(FrameSubmitter& renderer,
                                           const PropInstanceGpu& inst) {
-  namespace Mesh = Render::GL::BackendPipelines;
   const QVector3D at = inst.pos_scale.toVector3D();
   const float scale = std::max(inst.pos_scale.w(), 0.1F);
   if (!renderer.submission_visibility().accepts_sphere(
@@ -116,12 +115,11 @@ void GraveyardRenderer::submit_bowl_fires(FrameSubmitter& renderer,
   const float sine = std::sin(rotation);
   const float time = m_state.params.time;
   for (float const side : {-1.0F, 1.0F}) {
-    const float lx = side * Mesh::k_mausoleum_bowl_x * scale;
-    const float lz = Mesh::k_mausoleum_bowl_z * scale;
-    const QVector3D bowl =
-        at + QVector3D(cosine * lx + sine * lz,
-                       (Mesh::k_mausoleum_bowl_height + 0.08F) * scale,
-                       -sine * lx + cosine * lz);
+    const float lx = side * k_mausoleum_bowl_x * scale;
+    const float lz = k_mausoleum_bowl_z * scale;
+    const QVector3D bowl = at + QVector3D(cosine * lx + sine * lz,
+                                          (k_mausoleum_bowl_height + 0.08F) * scale,
+                                          -sine * lx + cosine * lz);
     const float phase = rotation + side * 1.7F + at.z() * 0.13F;
     const float flicker = 0.86F + 0.10F * std::sin(time * 7.1F + phase) +
                           0.04F * std::sin(time * 13.3F + phase * 1.7F);

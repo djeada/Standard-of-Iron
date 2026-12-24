@@ -13,6 +13,7 @@
 #include "game/systems/combat_actions/combat_action_service.h"
 #include "game/systems/combat_actions/commander_combo.h"
 #include "game/systems/combat_actions/melee_intent_solver.h"
+#include "game/systems/combat_actions/weapon_trace.h"
 #include "game/systems/combat_system/damage_application.h"
 #include "game/systems/combat_system/damage_processor.h"
 #include "game/systems/duel_spacing.h"
@@ -52,25 +53,6 @@ auto pressed_intent_type(const CommanderInputSnapshot& tick, bool jump_followup)
                             : Engine::Core::CommanderCombatIntentType::Light;
 }
 
-auto hit_role_boost(const Engine::Core::RpgCommanderActionComponent& struck) -> float {
-  auto const* definition = Game::Systems::CombatActions::find_combat_action_definition(
-      static_cast<Game::Systems::CombatActions::CombatActionId>(
-          struck.combat_action_id));
-  if (definition == nullptr) {
-    return 1.0F;
-  }
-  using Game::Systems::CombatActions::CommanderActionRole;
-  if (definition->role == CommanderActionRole::Dive ||
-      definition->role == CommanderActionRole::Finisher) {
-    return 1.55F;
-  }
-  if (definition->role == CommanderActionRole::Launcher ||
-      definition->role == CommanderActionRole::Special) {
-    return 1.3F;
-  }
-  return 1.0F;
-}
-
 } // namespace
 
 void CommanderStrike::reset() {
@@ -95,6 +77,29 @@ auto CommanderStrike::open_queue(Engine::Core::Entity& commander, float dt)
   return intents;
 }
 
+namespace {
+
+// A held button links on a hit. Misses, blocks and the last blow of a route must
+// recover before the next automatic opener.
+auto held_button_follows(const Engine::Core::Entity& commander,
+                         const Engine::Core::RpgCommanderActionComponent& action)
+    -> bool {
+  namespace CA = Game::Systems::CombatActions;
+  auto const* swing = CA::running_blow(&action);
+  if (swing == nullptr || !swing->melee_weapon()) {
+    return false;
+  }
+  auto const* fighter = commander.get_component<Engine::Core::CommanderComponent>();
+  bool const link = fighter != nullptr && fighter->has_combo_contact() &&
+                    swing->next_light != CA::CombatActionId::None;
+  auto const event = link ? CA::CombatActionEventType::RecoveryStart
+                          : CA::CombatActionEventType::ExitSafe;
+  return action.normalized_action_time >=
+         CA::action_event_normalized_time(*swing, event, 1.0F);
+}
+
+} // namespace
+
 void CommanderStrike::queue_held_continuation(
     Engine::Core::Entity& commander,
     Engine::Core::CombatIntentQueueComponent& intents,
@@ -104,26 +109,11 @@ void CommanderStrike::queue_held_continuation(
       gate.guarding || gate.bow_stance || !gate.dodge_clear) {
     return;
   }
-  namespace CA = Game::Systems::CombatActions;
   auto const* action =
       commander.get_component<Engine::Core::RpgCommanderActionComponent>();
-  if (action != nullptr && action->action_running) {
-    auto const* swing = CA::find_combat_action_definition(
-        static_cast<CA::CombatActionId>(action->combat_action_id));
-    if (swing == nullptr || !swing->melee_weapon()) {
-      return;
-    }
-    // A held button links on a hit. Misses, blocks and the last blow
-    // of a route must recover before the next automatic opener.
-    auto const* fighter = commander.get_component<Engine::Core::CommanderComponent>();
-    bool const link = fighter != nullptr && fighter->has_combo_contact() &&
-                      swing->next_light != CA::CombatActionId::None;
-    auto const event = link ? CA::CombatActionEventType::RecoveryStart
-                            : CA::CombatActionEventType::ExitSafe;
-    if (action->normalized_action_time <
-        CA::action_event_normalized_time(*swing, event, 1.0F)) {
-      return;
-    }
+  if (action != nullptr && action->action_running &&
+      !held_button_follows(commander, *action)) {
+    return;
   }
 
   auto const* body =
@@ -239,17 +229,21 @@ void CommanderStrike::advance_melee(Engine::Core::Entity& commander,
        .delta_time = input.dt});
 }
 
-auto CommanderStrike::take_impact(Engine::Core::Entity& commander) -> float {
+auto CommanderStrike::take_impact(Engine::Core::Entity& commander) -> QVector3D {
+  namespace CA = Game::Systems::CombatActions;
   auto* action = commander.get_component<Engine::Core::RpgCommanderActionComponent>();
   if (action == nullptr || action->pending_impact_speed <= 0.0F) {
-    return 0.0F;
+    return {};
   }
   // An avoided swing reserves a body slot too. Only physical contact
   // deposits an impulse, consumed exactly once, even on a multi-hit sweep.
   float const speed = std::exchange(action->pending_impact_speed, 0.0F);
-  return hit_role_boost(*action) *
-         std::clamp(
-             speed / Game::Systems::Combat::k_reference_weapon_speed, 0.35F, 1.8F);
+  float const speed_share =
+      std::clamp(speed / Game::Systems::Combat::k_reference_weapon_speed, 0.35F, 1.8F);
+  auto const* blow = CA::blow_of(action);
+  auto const stroke = CA::weapon_being_swung(commander);
+  return (stroke.current_tip - stroke.previous_tip).normalized() * speed_share *
+         (blow != nullptr ? CA::blow_weight(*blow) : 1.0F);
 }
 
 } // namespace Game::Commander

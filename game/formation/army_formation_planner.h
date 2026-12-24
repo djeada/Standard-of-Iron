@@ -40,6 +40,12 @@ struct ArmyFormationMember {
   bool allied{false};
 };
 
+// Ground that is somebody else's.
+struct HeldGround {
+  QVector3D centre;
+  float radius{0.5F};
+};
+
 struct ArmyFormationRequest {
   std::vector<EntityID> members;
 
@@ -53,6 +59,7 @@ struct ArmyFormationRequest {
 
   float spacing{1.0F};
   bool resolve_terrain{true};
+  std::vector<HeldGround> held_by_others;
 };
 
 struct ArmyFormationLayout {
@@ -67,6 +74,8 @@ struct ArmyFormationLayout {
   float frontage{0.0F};
   float depth{0.0F};
   float footprint_gap{0.0F};
+  // Drawn with less of a front than asked for.
+  bool narrowed{false};
 
   std::vector<FormationSlot> slot_list;
 
@@ -80,8 +89,9 @@ struct ArmyFormationPlan : ArmyFormationLayout {
 
   int blocked_count{0};
   int adjusted_count{0};
-  float displacement{0.0F};
-  bool narrowed{false};
+
+  // Makes the steps aside that the ground asked for part of the shape.
+  void bend_to_ground();
 
   [[nodiscard]] auto keeps_shape() const -> bool;
   [[nodiscard]] auto slot_for(EntityID entity) const -> const FormationSlot*;
@@ -122,16 +132,28 @@ public:
   build_layout(const std::vector<ArmyFormationMember>& members,
                const ArmyFormationRequest& request) -> ArmyFormationLayout;
 
+  // Stands a layout on the ground. Whoever cannot stand where he is drawn gets the
+  // nearest room there is. If that is not enough for all of them they stand closer,
+  // before anybody stays outside.
   [[nodiscard]] static auto
   place(const ArmyFormationLayout& layout,
         const ArmyFormationRequest& request) -> ArmyFormationPlan;
 
+  // Whether everybody can stand right where he is drawn.
+  [[nodiscard]] static auto fits(const ArmyFormationLayout& layout,
+                                 const ArmyFormationRequest& request) -> bool;
+
   [[nodiscard]] static auto scatter_offsets(int count,
                                             float spacing) -> std::vector<QVector3D>;
 
+  // Close together in no particular order, everybody on as much ground as he takes.
+  [[nodiscard]] static auto scatter_layout(
+      const std::vector<ArmyFormationMember>& members) -> ArmyFormationLayout;
+
+  // As they stand now, seen by somebody looking along `facing`.
   [[nodiscard]] static auto
-  scatter_layout(const std::vector<ArmyFormationMember>& members,
-                 float spacing) -> ArmyFormationLayout;
+  present_layout(const std::vector<ArmyFormationMember>& members,
+                 float facing) -> ArmyFormationLayout;
 
   [[nodiscard]] static auto
   layout_signature(const std::vector<ArmyFormationMember>& members,

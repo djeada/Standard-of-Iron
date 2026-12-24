@@ -82,10 +82,15 @@ TEST_F(CommanderStateRoundTripTest, SaveAndReplayRestoreTheSameClimb) {
   body->jump_height_offset = 1.75F;
   auto* climb = hero->add_component<CommanderClimbComponent>();
   climb->from = {3.0F, 0.0F, 4.0F};
+  climb->arrival = {0.0F, 0.0F, 3.5F};
+  climb->lip = {3.0F, 3.2F, 4.6F};
   climb->to = {3.0F, 3.0F, 5.5F};
-  climb->crest = 3.2F;
-  climb->progress = 0.45F;
+  climb->elapsed = 0.45F;
   climb->wall_id = 123U;
+  auto& pose = hero->get_component<TransformComponent>()->position;
+  auto const feet = climb_moment(*climb, 1.0F).feet;
+  pose = {feet.x(), 0.0F, feet.z()};
+  body->jump_height_offset = feet.y();
 
   auto const replay = Serialization::serialize_world(
                           world.get(), Serialization::WorldCapture::ReplayCheckpoint)
@@ -99,13 +104,14 @@ TEST_F(CommanderStateRoundTripTest, SaveAndReplayRestoreTheSameClimb) {
   for (auto* restored : {loaded, replayed}) {
     auto const* data = restored->get_component<CommanderComponent>();
     EXPECT_TRUE(data->jump_active);
-    EXPECT_FLOAT_EQ(data->jump_height_offset, 1.75F);
+    EXPECT_FLOAT_EQ(data->jump_height_offset, feet.y());
     auto const* held = restored->get_component<CommanderClimbComponent>();
     ASSERT_NE(held, nullptr);
     EXPECT_EQ(held->from, QVector3D(3.0F, 0.0F, 4.0F));
+    EXPECT_EQ(held->arrival, QVector3D(0.0F, 0.0F, 3.5F));
+    EXPECT_EQ(held->lip, QVector3D(3.0F, 3.2F, 4.6F));
     EXPECT_EQ(held->to, QVector3D(3.0F, 3.0F, 5.5F));
-    EXPECT_FLOAT_EQ(held->crest, 3.2F);
-    EXPECT_FLOAT_EQ(held->progress, 0.45F);
+    EXPECT_FLOAT_EQ(held->elapsed, 0.45F);
     EXPECT_EQ(held->wall_id, 123U);
   }
 }
@@ -114,8 +120,8 @@ TEST_F(CommanderStateRoundTripTest, RejectsSavedHandholdsBeyondReach) {
   auto* hero = make_commander();
   auto* climb = hero->add_component<CommanderClimbComponent>();
   climb->from = {3.0F, 0.0F, 4.0F};
+  climb->lip = {3.0F, 3.2F, 39.5F};
   climb->to = {3.0F, 3.0F, 40.0F};
-  climb->crest = 3.2F;
   EXPECT_FALSE(round_trip(hero)->has_component<CommanderClimbComponent>());
 }
 

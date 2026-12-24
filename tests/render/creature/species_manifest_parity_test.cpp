@@ -11,8 +11,8 @@
 #include "render/creature/bake/creature_bake_recipe.h"
 #include "render/creature/elephant/elephant_bake_recipe.h"
 #include "render/creature/elephant/elephant_manifest.h"
+#include "render/creature/gpu/posed_vertices.h"
 #include "render/creature/gpu/rigged_mesh_bake.h"
-#include "render/creature/gpu/snapshot_mesh_bake.h"
 #include "render/creature/horse/horse_bake_recipe.h"
 #include "render/creature/horse/horse_manifest.h"
 #include "render/creature/humanoid/asset/humanoid_manifest.h"
@@ -92,18 +92,6 @@ TEST(SpeciesManifestParityTest, SocketsAreBakedAlongsidePalettes) {
   }
 }
 
-TEST(SpeciesManifestParityTest, OnlySpeciesNamingASnapshotShipOne) {
-
-  EXPECT_FALSE(
-      Render::Horse::horse_runtime_manifest().minimal_snapshot_file_name.empty());
-  EXPECT_FALSE(
-      Render::Elephant::elephant_runtime_manifest().minimal_snapshot_file_name.empty());
-  for (auto const profile : Render::Humanoid::humanoid_bake_profiles()) {
-    EXPECT_TRUE(Render::Humanoid::humanoid_runtime_manifest(profile)
-                    .minimal_snapshot_file_name.empty());
-  }
-}
-
 } // namespace
 
 TEST(SpeciesManifestParityTest, AnimalDeathEndsExactlyAtTheCorpsePose) {
@@ -155,7 +143,7 @@ TEST(SpeciesManifestParityTest, ElephantFallsOntoGroundInsteadOfRemainingSeated)
     for (std::size_t bone = 0; bone < palette.size(); ++bone) {
       palette[bone] *= bind[bone].inverted();
     }
-    auto const vertices = Render::GL::bake_snapshot_vertices(mesh.vertices, palette);
+    auto const vertices = Render::GL::posed_vertices(mesh.vertices, palette);
     float lowest = std::numeric_limits<float>::max();
     float highest = std::numeric_limits<float>::lowest();
     for (auto const& vertex : vertices) {

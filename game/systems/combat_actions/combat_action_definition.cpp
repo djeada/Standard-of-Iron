@@ -154,9 +154,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .next_light = CombatActionId::RpgSwordSlashRight,
         .next_heavy = CombatActionId::CommanderSwordLauncher,
         .next_jump = CombatActionId::CommanderSwordAirLight,
-        .movement = {.distance = 0.90F,
-                     .start_normalized = 0.08F,
-                     .end_normalized = 0.58F},
+        .step = 0.90F,
         .target_assist = {.acquisition_range = 2.6F,
                           .cone_degrees = 55.0F,
                           .maximum_turn_degrees = 30.0F,
@@ -183,9 +181,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .next_light = CombatActionId::CommanderSwordSpin,
         .next_heavy = CombatActionId::RpgSwordFinisher,
         .next_jump = CombatActionId::CommanderSwordAirLight,
-        .movement = {.distance = 1.05F,
-                     .start_normalized = 0.08F,
-                     .end_normalized = 0.58F},
+        .step = 1.05F,
         .target_assist = {.acquisition_range = 2.8F,
                           .cone_degrees = 60.0F,
                           .maximum_turn_degrees = 32.0F,
@@ -210,9 +206,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .commander_only = true,
         .locomotion = ActionLocomotionRequirement::Grounded,
         .role = CommanderActionRole::Finisher,
-        .movement = {.distance = 1.30F,
-                     .start_normalized = 0.1F,
-                     .end_normalized = 0.6F},
+        .step = 1.30F,
         .target_assist = {.acquisition_range = 3.2F,
                           .cone_degrees = 42.0F,
                           .maximum_turn_degrees = 22.0F,
@@ -239,9 +233,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .locomotion = ActionLocomotionRequirement::Grounded,
         .next_light = CombatActionId::RpgSwordSlashLeft,
         .next_heavy = CombatActionId::CommanderSwordLauncher,
-        .movement = {.distance = 1.25F,
-                     .start_normalized = 0.06F,
-                     .end_normalized = 0.5F},
+        .step = 1.25F,
         .target_assist = {.acquisition_range = 3.1F,
                           .cone_degrees = 36.0F,
                           .maximum_turn_degrees = 34.0F,
@@ -266,9 +258,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .commander_only = true,
         .locomotion = ActionLocomotionRequirement::Grounded,
         .role = CommanderActionRole::Finisher,
-        .movement = {.distance = 1.60F,
-                     .start_normalized = 0.08F,
-                     .end_normalized = 0.68F},
+        .step = 1.60F,
         .target_assist = {.acquisition_range = 3.4F,
                           .cone_degrees = 65.0F,
                           .maximum_turn_degrees = 28.0F,
@@ -299,9 +289,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .next_light = CombatActionId::RpgSwordFinisher,
         .next_heavy = CombatActionId::RpgSwordFinisher,
         .next_jump = CombatActionId::CommanderSwordAirLight,
-        .movement = {.distance = 0.70F,
-                     .start_normalized = 0.1F,
-                     .end_normalized = 0.7F},
+        .step = 0.70F,
         .target_assist = {.acquisition_range = 3.0F,
                           .cone_degrees = 120.0F,
                           .maximum_turn_degrees = 18.0F,
@@ -329,9 +317,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .locomotion = ActionLocomotionRequirement::Grounded,
         .role = CommanderActionRole::Launcher,
         .next_jump = CombatActionId::CommanderSwordAirLight,
-        .movement = {.distance = 0.75F,
-                     .start_normalized = 0.08F,
-                     .end_normalized = 0.58F},
+        .step = 0.75F,
         .target_assist = {.acquisition_range = 2.8F,
                           .cone_degrees = 48.0F,
                           .maximum_turn_degrees = 32.0F,
@@ -360,9 +346,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .role = CommanderActionRole::GapCloser,
         .next_light = CombatActionId::RpgSwordSlashLeft,
         .next_heavy = CombatActionId::RpgSwordFinisher,
-        .movement = {.distance = 3.10F,
-                     .start_normalized = 0.02F,
-                     .end_normalized = 0.5F},
+        .step = 3.10F,
         .target_assist = {.acquisition_range = 5.0F,
                           .cone_degrees = 42.0F,
                           .maximum_turn_degrees = 40.0F,
@@ -390,9 +374,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .role = CommanderActionRole::Aerial,
         .next_light = CombatActionId::CommanderSwordAirReverse,
         .next_heavy = CombatActionId::CommanderSwordDive,
-        .movement = {.distance = 0.80F,
-                     .start_normalized = 0.08F,
-                     .end_normalized = 0.58F},
+        .step = 0.80F,
         .target_assist = {.acquisition_range = 3.0F,
                           .cone_degrees = 70.0F,
                           .maximum_turn_degrees = 35.0F,
@@ -418,9 +400,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .locomotion = ActionLocomotionRequirement::Airborne,
         .role = CommanderActionRole::Aerial,
         .next_heavy = CombatActionId::CommanderSwordDive,
-        .movement = {.distance = 0.90F,
-                     .start_normalized = 0.08F,
-                     .end_normalized = 0.60F},
+        .step = 0.90F,
         .target_assist = {.acquisition_range = 3.0F,
                           .cone_degrees = 80.0F,
                           .maximum_turn_degrees = 32.0F,
@@ -447,9 +427,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .commander_only = true,
         .locomotion = ActionLocomotionRequirement::Airborne,
         .role = CommanderActionRole::Dive,
-        .movement = {.distance = 2.20F,
-                     .start_normalized = 0.06F,
-                     .end_normalized = 0.66F},
+        .step = 2.20F,
         .target_assist = {.acquisition_range = 4.4F,
                           .cone_degrees = 60.0F,
                           .maximum_turn_degrees = 36.0F,
@@ -479,9 +457,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .next_light = CombatActionId::CommanderSpearStepThrust,
         .next_heavy = CombatActionId::RpgSpearSweep,
         .next_jump = CombatActionId::CommanderSpearAirThrust,
-        .movement = {.distance = 0.85F,
-                     .start_normalized = 0.08F,
-                     .end_normalized = 0.52F},
+        .step = 0.85F,
         .target_assist = {.acquisition_range = 3.5F,
                           .cone_degrees = 32.0F,
                           .maximum_turn_degrees = 38.0F,
@@ -508,9 +484,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .next_light = CombatActionId::RpgSpearSweep,
         .next_heavy = CombatActionId::CommanderSpearLauncher,
         .next_jump = CombatActionId::CommanderSpearAirThrust,
-        .movement = {.distance = 1.30F,
-                     .start_normalized = 0.06F,
-                     .end_normalized = 0.52F},
+        .step = 1.30F,
         .target_assist = {.acquisition_range = 3.8F,
                           .cone_degrees = 30.0F,
                           .maximum_turn_degrees = 40.0F,
@@ -538,9 +512,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .next_light = CombatActionId::RpgSpearFinisher,
         .next_heavy = CombatActionId::RpgSpearFinisher,
         .next_jump = CombatActionId::CommanderSpearAirThrust,
-        .movement = {.distance = 0.70F,
-                     .start_normalized = 0.1F,
-                     .end_normalized = 0.65F},
+        .step = 0.70F,
         .target_assist = {.acquisition_range = 3.5F,
                           .cone_degrees = 100.0F,
                           .maximum_turn_degrees = 24.0F,
@@ -567,9 +539,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .commander_only = true,
         .locomotion = ActionLocomotionRequirement::Grounded,
         .role = CommanderActionRole::Finisher,
-        .movement = {.distance = 1.75F,
-                     .start_normalized = 0.06F,
-                     .end_normalized = 0.66F},
+        .step = 1.75F,
         .target_assist = {.acquisition_range = 4.4F,
                           .cone_degrees = 28.0F,
                           .maximum_turn_degrees = 36.0F,
@@ -597,9 +567,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .locomotion = ActionLocomotionRequirement::Grounded,
         .role = CommanderActionRole::Launcher,
         .next_jump = CombatActionId::CommanderSpearAirThrust,
-        .movement = {.distance = 0.70F,
-                     .start_normalized = 0.08F,
-                     .end_normalized = 0.58F},
+        .step = 0.70F,
         .target_assist = {.acquisition_range = 3.6F,
                           .cone_degrees = 38.0F,
                           .maximum_turn_degrees = 38.0F,
@@ -628,9 +596,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .role = CommanderActionRole::GapCloser,
         .next_light = CombatActionId::RpgSpearThrust,
         .next_heavy = CombatActionId::RpgSpearFinisher,
-        .movement = {.distance = 3.40F,
-                     .start_normalized = 0.02F,
-                     .end_normalized = 0.5F},
+        .step = 3.40F,
         .target_assist = {.acquisition_range = 6.0F,
                           .cone_degrees = 30.0F,
                           .maximum_turn_degrees = 44.0F,
@@ -657,9 +623,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .locomotion = ActionLocomotionRequirement::Airborne,
         .role = CommanderActionRole::Aerial,
         .next_heavy = CombatActionId::CommanderSpearDive,
-        .movement = {.distance = 1.00F,
-                     .start_normalized = 0.05F,
-                     .end_normalized = 0.54F},
+        .step = 1.00F,
         .target_assist = {.acquisition_range = 4.0F,
                           .cone_degrees = 36.0F,
                           .maximum_turn_degrees = 42.0F,
@@ -686,9 +650,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .commander_only = true,
         .locomotion = ActionLocomotionRequirement::Airborne,
         .role = CommanderActionRole::Dive,
-        .movement = {.distance = 2.40F,
-                     .start_normalized = 0.06F,
-                     .end_normalized = 0.66F},
+        .step = 2.40F,
         .target_assist = {.acquisition_range = 4.8F,
                           .cone_degrees = 52.0F,
                           .maximum_turn_degrees = 34.0F,
@@ -760,9 +722,7 @@ constexpr std::array<CombatActionDefinition, 33> k_definitions{{
         .requires_projectile_release = true,
         .commander_only = true,
         .role = CommanderActionRole::Special,
-        .movement = {.distance = -1.8F,
-                     .start_normalized = 0.02F,
-                     .end_normalized = 0.45F},
+        .step = -1.8F,
         .target_assist = {.acquisition_range = 16.0F,
                           .cone_degrees = 35.0F,
                           .maximum_turn_degrees = 22.0F},
@@ -1016,6 +976,42 @@ auto find_combat_action_definition(CombatActionId id) -> const CombatActionDefin
   return nullptr;
 }
 
+auto blow_of(const Engine::Core::RpgCommanderActionComponent* action)
+    -> const CombatActionDefinition* {
+  return action != nullptr ? find_combat_action_definition(
+                                 static_cast<CombatActionId>(action->combat_action_id))
+                           : nullptr;
+}
+
+auto running_blow(const Engine::Core::RpgCommanderActionComponent* action)
+    -> const CombatActionDefinition* {
+  return action != nullptr && action->action_running ? blow_of(action) : nullptr;
+}
+
+auto running_signature(const Engine::Core::RpgCommanderActionComponent* action)
+    -> bool {
+  auto const* blow = running_blow(action);
+  return blow != nullptr && is_commander_signature(blow->id);
+}
+
+auto interruption_now(const Engine::Core::RpgCommanderActionComponent* action)
+    -> MeleeInterruption {
+  auto const* blow = running_blow(action);
+  return blow != nullptr ? melee_interruption_at(*blow, action->normalized_action_time)
+                         : MeleeInterruption{};
+}
+
+auto weapon_on_its_way(const Engine::Core::RpgCommanderActionComponent* action)
+    -> bool {
+  auto const* blow = running_blow(action);
+  if (blow == nullptr) {
+    return false;
+  }
+  auto const timing = action_timing(*blow);
+  return action->normalized_action_time >= timing.strike &&
+         action->normalized_action_time < timing.strike_end;
+}
+
 auto drawn_clip(const CombatActionDefinition& definition) -> std::uint16_t {
   if (definition.authored_clip_id != Animation::k_unmapped_clip) {
     return definition.authored_clip_id;
@@ -1122,6 +1118,34 @@ auto authored_phase_duration(const CombatActionDefinition& definition,
   constexpr float k_min_phase_span = 0.01F;
   return std::max(phase.end - phase.start, k_min_phase_span) *
          definition.duration_seconds;
+}
+
+auto blow_weight(const CombatActionDefinition& definition) noexcept -> float {
+  switch (definition.role) {
+  case CommanderActionRole::Dive:
+    return 2.0F;
+  case CommanderActionRole::Finisher:
+    return 1.7F;
+  case CommanderActionRole::Special:
+  case CommanderActionRole::Launcher:
+    return 1.4F;
+  case CommanderActionRole::GapCloser:
+  case CommanderActionRole::Aerial:
+    return 1.2F;
+  case CommanderActionRole::Routine:
+    break;
+  }
+  return 1.0F;
+}
+
+auto is_heavy_blow(const CombatActionDefinition& definition) noexcept -> bool {
+  constexpr float k_heavy = 1.4F;
+  return blow_weight(definition) >= k_heavy;
+}
+
+auto hit_stop_seconds(const CombatActionDefinition& definition) noexcept -> float {
+  constexpr float k_ordinary_blow_seconds = 0.05F;
+  return k_ordinary_blow_seconds * blow_weight(definition);
 }
 
 auto melee_interruption_at(const CombatActionDefinition& definition,

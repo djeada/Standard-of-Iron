@@ -1,9 +1,8 @@
 #pragma once
 
-#include <QVector3D>
-
 #include <span>
 
+#include "../../core/component_core.h"
 #include "../../core/entity.h"
 #include "../../core/system.h"
 
@@ -34,8 +33,7 @@ public:
   // Appends a leg (dropped beyond QueuedMovesComponent::k_max_legs).
   static void enqueue(Engine::Core::World& world,
                       Engine::Core::EntityID id,
-                      const QVector3D& target,
-                      bool attack_move = false);
+                      const Engine::Core::QueuedMovesComponent::Leg& leg);
 
   static void clear(Engine::Core::World& world,
                     std::span<const Engine::Core::EntityID> units);

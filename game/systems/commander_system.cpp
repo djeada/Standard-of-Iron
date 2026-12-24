@@ -7,6 +7,7 @@
 #include <optional>
 
 #include "../core/ambient_session.h"
+#include "../core/commander_ability.h"
 #include "../core/commander_flight.h"
 #include "../core/component_gameplay.h"
 #include "../core/event_manager.h"
@@ -366,12 +367,11 @@ void CommanderSystem::update(Engine::Core::World* world, float delta_time) {
       guard->guard_break_remaining =
           std::max(0.0F, guard->guard_break_remaining - std::max(0.0F, delta_time));
     }
-    commander->shield_bash_cooldown_remaining =
-        std::max(0.0F, commander->shield_bash_cooldown_remaining - delta_time);
-    commander->vanguard_rush_cooldown_remaining =
-        std::max(0.0F, commander->vanguard_rush_cooldown_remaining - delta_time);
-    commander->second_wind_cooldown_remaining =
-        std::max(0.0F, commander->second_wind_cooldown_remaining - delta_time);
+    for (auto const& ability : Engine::Core::k_commander_abilities) {
+      float& left = commander->*ability.rest_left;
+      left = std::max(0.0F, left - delta_time);
+    }
+
     commander->punish_window_remaining =
         std::max(0.0F, commander->punish_window_remaining - delta_time);
     commander->riposte_window_remaining =
@@ -396,6 +396,7 @@ void CommanderSystem::update(Engine::Core::World* world, float delta_time) {
 
     commander->signature_cooldown_remaining =
         std::max(0.0F, commander->signature_cooldown_remaining - delta_time);
+    commander->landing_left = std::max(0.0F, commander->landing_left - delta_time);
     CombatActions::advance_combo(
         *commander,
         commander_entity->get_component<Engine::Core::RpgCommanderActionComponent>(),
@@ -513,9 +514,8 @@ void CommanderSystem::update(Engine::Core::World* world, float delta_time) {
             stamina->is_running = false;
           }
         }
-        auto const move_plan =
-            CommandService::plan_ground_move(*world, rallied_units, rally_pos);
-        CommandService::issue_ground_move(*world, rallied_units, move_plan);
+        CommandService::send_company(
+            *world, rallied_units, rally_pos, MoveOrderKind::PlayerMove);
       }
     }
 

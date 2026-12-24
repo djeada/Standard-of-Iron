@@ -30,7 +30,7 @@ public:
 
   void submit(FrameSubmitter& renderer, const DrawResources* resources) override;
 
-  void for_each_mesh(const MeshVisitor& visit) const;
+  void for_each_mesh(const MeshVisitor& visit) const override;
 
 private:
   void build_meshes();

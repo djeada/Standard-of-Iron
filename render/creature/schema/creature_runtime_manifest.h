@@ -34,7 +34,6 @@ struct CreatureRuntimeManifest {
   std::string_view species_name{};
   std::uint32_t species_id{0U};
   std::string_view bpat_file_name{};
-  std::string_view minimal_snapshot_file_name{};
 
   const SkeletonTopology* topology{nullptr};
   WholeMeshLodManifest lod_full{};

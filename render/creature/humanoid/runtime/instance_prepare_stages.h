@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QVector2D>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -13,7 +15,6 @@
 
 #include "animation/bpat/bpat_format.h"
 #include "animation/clip_manifest.h"
-#include "animation/combat_root_motion_manifest.h"
 #include "animation/layout_manifest.h"
 #include "animation/locomotion_manifest.h"
 #include "animation/micro_variation_manifest.h"
@@ -30,6 +31,7 @@
 #include "render/creature/humanoid/animation/animation_inputs.h"
 #include "render/creature/humanoid/humanoid_constants.h"
 #include "render/creature/humanoid/pipeline/humanoid_playback.h"
+#include "render/creature/humanoid/runtime/combat_root_smoothing.h"
 #include "render/creature/humanoid/runtime/formation_instance_layout.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/creature/humanoid/runtime/humanoid_runtime_types.h"
@@ -149,7 +151,7 @@ struct HumanoidUnitAnimationRuntime {
   Render::Creature::HumanoidAnimationStateComponent* humanoid_anim_state{nullptr};
   Render::GL::VisualMovementState visual_movement{};
   float local_enemy_pressure{0.0F};
-  Animation::HumanoidCommanderJumpPose commander_jump{};
+
   Animation::HumanoidCommanderFlagRallyPose rally_pose{};
   float unit_health_ratio{1.0F};
   std::uint64_t unit_attack_target_id{0U};
@@ -163,7 +165,6 @@ struct HumanoidUnitAnimationRuntime {
   QMatrix4x4 unit_base{};
   QVector3D root_position{};
   float root_yaw{0.0F};
-  Animation::HumanoidLocomotionActionOverrideSample locomotion_override{};
 
   float turn_smoothing_dt{0.0F};
   bool turn_smoothing_active{false};
@@ -248,7 +249,6 @@ struct SoldierDebugRecord {
 struct SoldierReaction {
   AnimationInputs anim;
   bool follows_authoritative_strike{true};
-  float hit_reaction_base_intensity{0.0F};
   bool swing_recoil_active{false};
 };
 
@@ -470,8 +470,6 @@ void apply_dodge_leap(const Engine::Core::CreaturePresentationComponent& present
                       const QVector3D& fallback_axis,
                       DrawContext& inst_ctx);
 
-auto commander_jump_pitch_target(const SoldierScope& sc) -> float;
-
 auto apply_commander_airborne_pose(const SoldierScope& sc,
                                    const SoldierBasis& basis,
                                    const SoldierPersistentState& persistent,
@@ -483,18 +481,20 @@ void apply_casualty_settle(const SoldierScope& sc,
                            const AnimationInputs& a,
                            DrawContext& inst_ctx);
 
-auto resolve_soldier_root_motion(const SoldierScope& sc,
-                                 const SoldierPlacement& p,
-                                 const SoldierBasis& basis,
-                                 const SoldierReaction& reaction)
-    -> Animation::CombatRootMotionSample;
+// Where his lunge, his swing or the blow he took wants his body.
+auto wanted_combat_root(const SoldierScope& sc,
+                        const SoldierPlacement& p,
+                        const SoldierBasis& basis,
+                        const SoldierReaction& reaction) -> CombatRootPose;
 
-void apply_soldier_combat_root(const SoldierScope& sc,
-                               const SoldierPlacement& p,
-                               const SoldierBasis& basis,
-                               const SoldierPersistentState& persistent,
-                               const SoldierReaction& reaction,
-                               DrawContext& inst_ctx);
+// Stands him there, and returns how far his trunk bends over his hips: degrees
+// in his own frame, x to his side and y ahead.
+[[nodiscard]] auto apply_soldier_combat_root(const SoldierScope& sc,
+                                             const SoldierPlacement& p,
+                                             const SoldierBasis& basis,
+                                             const SoldierPersistentState& persistent,
+                                             const SoldierReaction& reaction,
+                                             DrawContext& inst_ctx) -> QVector2D;
 
 auto select_soldier_animation(const SoldierScope& sc,
                               const DrawContext& inst_ctx,

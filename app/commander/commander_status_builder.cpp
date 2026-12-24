@@ -5,6 +5,7 @@
 #include <QVariantMap>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <optional>
 
@@ -13,6 +14,7 @@
 #include "app/commander/commander_bearings.h"
 #include "app/world/unit_queries.h"
 #include "game/commander/commander_heading.h"
+#include "game/core/commander_ability.h"
 #include "game/core/commander_climb.h"
 #include "game/core/commander_flight.h"
 #include "game/core/component_commander.h"
@@ -77,7 +79,12 @@ void write_combo(QVariantMap& result,
   using Intent = Engine::Core::CommanderCombatIntentType;
   auto const* action =
       fighter.get_component<Engine::Core::RpgCommanderActionComponent>();
-  auto const* source = Actions::combo_source(commander, action);
+  // While a blow is on its way he is shown what it opens if it lands.
+  auto landed = commander;
+  if (Actions::running_blow(action) != nullptr) {
+    landed.combo_window_remaining = landed.k_combo_window_seconds;
+  }
+  auto const* source = Actions::combo_source(landed, action);
   result["combo_step"] = Actions::confirmed_hits(commander);
   if (source == nullptr ||
       commander.jump_active !=
@@ -88,7 +95,7 @@ void write_combo(QVariantMap& result,
   auto const* weapon = Engine::Core::melee_weapon_effect(&fighter);
   auto const preview = [&](Intent intent) -> QString {
     auto const blow =
-        Actions::plan_commander_blow(commander, action, source->weapon_family, intent);
+        Actions::plan_commander_blow(landed, action, source->weapon_family, intent);
     if (blow.step == 0) {
       return {};
     }
@@ -118,21 +125,27 @@ void write_combo(QVariantMap& result,
   result["combo_remaining"] = commander.combo_window_remaining /
                               Engine::Core::CommanderComponent::k_combo_window_seconds;
   result["finisher_ready"] =
-      light == QStringLiteral("finish") || heavy == QStringLiteral("finish");
+      commander.has_combo_contact() &&
+      (light == QStringLiteral("finish") || heavy == QStringLiteral("finish"));
 }
 
-auto jump_offer_name(Engine::Core::JumpOffer offer) -> QString {
-  switch (offer) {
-  case Engine::Core::JumpOffer::Climb:
-    return QStringLiteral("climb");
-  case Engine::Core::JumpOffer::Vault:
-    return QStringLiteral("vault");
-  case Engine::Core::JumpOffer::Leap:
-    return QStringLiteral("leap");
-  case Engine::Core::JumpOffer::None:
-    break;
+// How rested he is for each of the things he can do besides his blows.
+void write_abilities(QVariantMap& result,
+                     const Engine::Core::CommanderComponent& commander) {
+  struct Named {
+    QString name;
+    const Engine::Core::CommanderAbility& ability;
+  };
+  std::array const named{
+      Named{QStringLiteral("shield_bash"), Engine::Core::k_shield_bash},
+      Named{QStringLiteral("vanguard_rush"), Engine::Core::k_vanguard_rush},
+      Named{QStringLiteral("second_wind"), Engine::Core::k_second_wind}};
+  for (auto const& [name, ability] : named) {
+    float const left = commander.*ability.rest_left;
+    result[name + "_cooldown"] = static_cast<double>(ability.cooldown_seconds);
+    result[name + "_cooldown_remaining"] = static_cast<double>(left);
+    result[name + "_ready"] = left <= 0.0F;
   }
-  return {};
 }
 
 } // namespace
@@ -250,8 +263,8 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["attack_direction"] = 0;
   result["is_attacking"] = false;
   result["dodge_active"] = false;
-  result["can_push_off"] = false;
-  result["jump_offer"] = QString();
+
+  result["jump_offered"] = false;
   result["aim_candidate_in_range"] = false;
   result["finisher_ready"] = false;
   result["weapon_stance"] = QStringLiteral("melee");
@@ -264,15 +277,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["bow_hold_strained"] = false;
   result["camera_fov_degrees"] = 68.0;
   result["camera_mode"] = QStringLiteral("Chase");
-  result["shield_bash_cooldown"] = 3.0;
-  result["shield_bash_cooldown_remaining"] = 0.0;
-  result["shield_bash_ready"] = true;
-  result["vanguard_rush_cooldown"] = 4.5;
-  result["vanguard_rush_cooldown_remaining"] = 0.0;
-  result["vanguard_rush_ready"] = true;
-  result["second_wind_cooldown"] = 8.0;
-  result["second_wind_cooldown_remaining"] = 0.0;
-  result["second_wind_ready"] = true;
+  write_abilities(result, {});
 
   auto const self_id = input.controlled_commander_id;
   if (world == nullptr || self_id == 0) {
@@ -290,7 +295,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   if (!App::World::describe_unit(world, self_id, described)) {
     return result;
   }
-  result["jump_offer"] = jump_offer_name(commander->jump_offer);
+  result["jump_offered"] = commander->jump_offered;
   QString name = described.name;
   const int health = described.health;
   const int max_health = described.max_health;
@@ -479,18 +484,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["camera_mode"] =
       commander->close_camera_mode ? QStringLiteral("Close") : QStringLiteral("Chase");
 
-  result["shield_bash_cooldown"] = 3.0;
-  result["shield_bash_cooldown_remaining"] =
-      static_cast<double>(commander->shield_bash_cooldown_remaining);
-  result["shield_bash_ready"] = commander->shield_bash_cooldown_remaining <= 0.0F;
-  result["vanguard_rush_cooldown"] = 4.5;
-  result["vanguard_rush_cooldown_remaining"] =
-      static_cast<double>(commander->vanguard_rush_cooldown_remaining);
-  result["vanguard_rush_ready"] = commander->vanguard_rush_cooldown_remaining <= 0.0F;
-  result["second_wind_cooldown"] = 8.0;
-  result["second_wind_cooldown_remaining"] =
-      static_cast<double>(commander->second_wind_cooldown_remaining);
-  result["second_wind_ready"] = commander->second_wind_cooldown_remaining <= 0.0F;
+  write_abilities(result, *commander);
 
   if (auto* guard = world->try_get<Engine::Core::CommanderGuardComponent>(self_id)) {
     result["perfect_guard_remaining"] =
@@ -511,10 +505,6 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   }
 
   result["dodge_active"] = input.dodge_active;
-  if (auto const* climb =
-          world->try_get<Engine::Core::CommanderClimbComponent>(self_id)) {
-    result["can_push_off"] = climb->can_push_off();
-  }
 
   {
     auto const* aim = world->try_get<Engine::Core::RpgCommanderAimComponent>(self_id);
@@ -647,7 +637,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
       auto const* focus_stagger =
           world->try_get<Engine::Core::StaggerComponent>(focus_id);
       result["focus_target_staggered"] =
-          focus_stagger != nullptr && focus_stagger->remaining > 0.0F;
+          focus_stagger != nullptr && focus_stagger->off_balance();
       auto const* focus_guard =
           world->try_get<Engine::Core::CommanderGuardComponent>(focus_id);
       result["focus_target_guard_broken"] =

@@ -554,7 +554,6 @@ void make_horse_spec_pose_animated(const Render::GL::HorseDimensions& dims,
 } // namespace Render::Horse
 
 #include "render/creature/gpu/rigged_mesh_cache.h"
-#include "render/frame/bone_palette_arena.h"
 
 namespace Render::Horse {
 

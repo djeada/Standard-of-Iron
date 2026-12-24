@@ -322,9 +322,12 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   wall(k_dado, 1.0F, c.sandstone_light);
 
   for (float const side : {-1.0F, 1.0F}) {
-    desc.add_box(QVector3D(-0.565F, podium_y + (wall_h * 0.5F), side * 0.80F),
-                 QVector3D(0.315F, wall_h * 0.5F, 0.12F),
-                 c.sandstone);
+    desc.add_box(
+        QVector3D(-0.565F,
+                  podium_y + (wall_h * 0.5F),
+                  side * Lot::k_side_wall_z / k_temple_mesh_scale),
+        QVector3D(0.315F, wall_h * 0.5F, Lot::k_side_wall_half_z / k_temple_mesh_scale),
+        c.sandstone);
     desc.add_box(QVector3D(-0.86F, podium_y + (wall_h * 0.5F), side * 0.80F),
                  QVector3D(0.026F, wall_h * 0.5F, 0.14F),
                  c.sandstone_light,

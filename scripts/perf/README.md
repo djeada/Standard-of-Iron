@@ -40,8 +40,11 @@ Defaults are Ultra, 1920×1080, VSync off, offline audio, two seconds of warm-up
 | `city`     | Siege of Aurelia Magna, garrison selection and the same pan schedule across the city                    |
 | `players`  | Four fronts, one local seat and seven AI seats, selection and attack                                    |
 | `observer` | Eight AI seats on the same map with a spectator camera. Projectile events verify combat                 |
+| `clash`    | A thousand against a thousand in the open, all of them in view and fighting from the first seconds      |
 | `rpg_army` | Enter at 4 s, approach, lock on, attack, guard and dodge, change views at 12.5 and 20.5 s, exit at 28 s |
 | `rpg_city` | Enter at 4 s, walk, turn, jump, change views and exit on the same schedule                              |
+
+`rpg_carthage` and `rpg_rome` lead the commander down the busiest street of each city, so that crowds, houses and shops are close by and the whole town lies ahead. `clash`, `players` and these two are the scenes every change to the renderer is measured in. Each of them has to keep a hundred pictures a second.
 
 The two eight-seat fixtures measure local simulation and rendering. They open no network connections. Each RPG run also contains RTS frames. Use the nested `rpg` results for the time actually spent in commander view.
 
@@ -59,7 +62,7 @@ Each trial has its own directory, such as `army.1`.
 - `pre_ms` is the gap between the previous swap and this render starting. `tail_ms` covers the time from the end of scene rendering to the swap notification, including Qt and driver work. A driver may spin on the render thread. GPU timestamps include queue stalls. CPU, GPU and simulation can overlap. Compare their intervals instead of adding them.
 - `soldiers` counts submitted color-pass bodies including mounts. `commands` counts queued commands. Use `rigged_draws_average` in `report.json` for actual instanced and individual rigged draws. `triangles` estimates submitted geometry for tracked types. GPU culling can reject some of it.
 - `sim_us` accumulates simulation work between render samples. Per-tick timings live in `report.json` under `simulation_profile`. `ticks_per_second` uses simulation clock progress between observations. Commander counters are deltas, and preparation times may include parallel work.
-- The `record` pass samples user CPU at 399 Hz with frame pointers. Inspect `hotspots.txt` for the measured window and `worst-frame.txt` for the worst interval above 33.34 ms. The latter can contain very few samples. The `stat` pass records half-second intervals including startup. Use the matching monotonic window and account for hybrid CPU counters. The `gpu` pass adds GL timestamp markers and logs `SOI_GPU_BREAKDOWN` in `game.log`. Draw type IDs come from `DrawCmdType`. Portrait renderers can emit their own small groups.
+- The `record` pass samples user CPU at 399 Hz with frame pointers. Inspect `hotspots.txt` for the measured window and `worst-frame.txt` for the worst interval above 33.34 ms. The latter can contain very few samples. The `stat` pass records half-second intervals including startup. Use the matching monotonic window and account for hybrid CPU counters. The `gpu` pass adds GL timestamp markers and logs `SOI_GPU_BREAKDOWN` in `game.log`. The names are those of `DrawCmdType` and of the stages before it: `sky`, `prepare`, `send_creatures`, `send_resources` and `shadows_1` to `shadows_4`. Portrait renderers can emit their own small groups.
 
 To inspect a particular swap, divide its `previous_swap_ns` and `swap_ns` by one billion and pass those absolute seconds to `perf report --time`. Replace the trial or the offset in `worst` as needed.
 

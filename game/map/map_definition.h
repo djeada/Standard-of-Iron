@@ -615,9 +615,11 @@ world_prop_navigation_half_extents(WorldProp::Type type,
   case WorldProp::Type::CursedGoldVein:
     return 1.26F;
   case WorldProp::Type::Statue:
-    return 2.62F;
+    // The head of a standing figure. Raised wings and a spear reach higher, but
+    // nobody is hidden behind those.
+    return 2.76F;
   case WorldProp::Type::Graves:
-    return 0.75F;
+    return 0.84F;
   case WorldProp::Type::Mausoleum:
     return 1.98F;
   case WorldProp::Type::Tent:
@@ -629,6 +631,7 @@ world_prop_navigation_half_extents(WorldProp::Type type,
   case WorldProp::Type::IronOre:
     return 0.78F;
   case WorldProp::Type::DeadTree:
+    // The trunk. Its roots stand higher, but one sees between those.
     return 0.50F;
   case WorldProp::Type::PineTree:
     return 1.42F;
@@ -778,7 +781,7 @@ world_prop_footing_boxes(WorldProp::Type type) -> std::span<const WorldPropSolid
        -0.64F,
        0.66F,
        Props::k_cart_cover_front,
-       Props::k_cart_deck + Props::k_cart_barrel},
+       Props::k_cart_deck + Props::k_cart_amphora},
       {-0.66F,
        Props::k_cart_cover_front,
        0.66F,

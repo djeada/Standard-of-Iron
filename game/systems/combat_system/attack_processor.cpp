@@ -329,9 +329,7 @@ auto select_target(const Attacker& attacker,
 void engage_target(const Attacker& attacker,
                    const TargetChoice& choice,
                    bool in_melee_lock) {
-  if (attacker.entity->has_component<Engine::Core::MovementComponent>()) {
-    OrderService::clear_player_order_intent(attacker.entity);
-  }
+  OrderService::pause_for_fight(attacker.entity);
   auto const* existing =
       attacker.entity->get_component<Engine::Core::AttackTargetComponent>();
   if (existing == nullptr || existing->target_id != choice.target->get_id()) {

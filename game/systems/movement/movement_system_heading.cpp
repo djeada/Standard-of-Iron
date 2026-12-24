@@ -6,6 +6,7 @@
 
 #include "core/component_economy.h"
 #include "map/terrain_service.h"
+#include "systems/combat_rules.h"
 #include "systems/defensive_unit_layout_service.h"
 #include "systems/formation_combat_geometry.h"
 #include "units/spawn_type.h"
@@ -58,7 +59,8 @@ auto aligned_with_slot(float travel_yaw,
   return travel_yaw + blended;
 }
 
-auto heading_reference(const Engine::Core::Entity& entity,
+auto heading_reference(const Engine::Core::World& world,
+                       const Engine::Core::Entity& entity,
                        const Engine::Core::TransformComponent& transform,
                        const Engine::Core::MovementComponent& movement,
                        const Engine::Core::MovementFactsComponent* facts,
@@ -66,9 +68,12 @@ auto heading_reference(const Engine::Core::Entity& entity,
   bool const formation =
       unit != nullptr && FormationCombat::has_formation_slots(entity);
   // A troop marching in formation faces the way its formation tells it to; only
-  // on a detour around something does it look where it walks.
-  if (movement.get_following_formation_slot() && transform.has_desired_yaw &&
-      movement.remaining_waypoints() <= 1U) {
+  // on a detour around something does it look where it walks. And a man who circles
+  // a commander keeps his eyes on him.
+  bool const keeps_his_front =
+      movement.get_following_formation_slot() && movement.remaining_waypoints() <= 1U;
+  if (transform.has_desired_yaw &&
+      (keeps_his_front || CombatRules::fights_in_the_ring(world, entity))) {
     return {true, transform.desired_yaw};
   }
   bool const steers_by_heading =
@@ -123,7 +128,8 @@ public:
              const Engine::Core::MovementFactsComponent* facts,
              const Engine::Core::UnitComponent* unit,
              float delta_time)
-      : m_entity(entity)
+      : m_world(world)
+      , m_entity(entity)
       , m_transform(transform)
       , m_movement(movement)
       , m_facts(facts)
@@ -167,7 +173,7 @@ public:
       return;
     }
     auto const reference =
-        heading_reference(m_entity, m_transform, m_movement, m_facts, m_unit);
+        heading_reference(m_world, m_entity, m_transform, m_movement, m_facts, m_unit);
     if (reference.valid && (!m_in_shell || m_movement.get_has_target())) {
       turn_toward_heading(reference);
     } else if (m_transform.has_desired_yaw) {
@@ -243,6 +249,7 @@ private:
     }
   }
 
+  const Engine::Core::World& m_world;
   Engine::Core::Entity& m_entity;
   Engine::Core::TransformComponent& m_transform;
   Engine::Core::MovementComponent& m_movement;

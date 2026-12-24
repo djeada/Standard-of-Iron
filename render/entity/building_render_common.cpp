@@ -74,7 +74,7 @@ auto lot_surface(const Engine::Core::UnitComponent& unit,
       at.z,
       transform.rotation.y,
       building);
-  auto body = Game::Systems::body_box_of(lot);
+  auto body = Game::Systems::walls_of(lot);
   if (body.half_x <= 0.0F || body.half_z <= 0.0F) {
     body.half_x = lot.width * 0.5F;
     body.half_z = lot.depth * 0.5F;

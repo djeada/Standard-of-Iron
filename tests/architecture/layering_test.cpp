@@ -110,6 +110,7 @@ const std::set<std::string>& render_files_using_game_systems() {
   static const std::set<std::string> entries{
       "render/entity/ballista_renderer.cpp",
       "render/entity/barracks_stockpile.cpp",
+      "render/entity/blade_trail.cpp",
       "render/entity/building_render_common.cpp",
       "render/entity/building_render_common.h",
       "render/entity/carried_load_renderer.cpp",

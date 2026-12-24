@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include "animation/ambient_pose_manifest.h"
 #include "animation/playback_manifest.h"
@@ -24,13 +25,13 @@ struct HumanoidAnimationStateComponent {
   Animation::HumanoidAmbientRuntimeState ambient_idle{};
   Animation::HumanoidConstructionTransitionState construction_transition{};
   CombatVisualPersistentState combat_visual{};
-  Render::Humanoid::CombatRootSmoothingState combat_root{};
+  std::optional<Render::Humanoid::CombatRootMemory> combat_root{};
 
   Pipeline::HumanoidTransitionMemory transition{};
-  float jump_pitch_degrees{0.0F};
-  float jump_pitch_time{-1.0F};
+  // How far he leaned with a dive or a hillside when he was drawn last.
+  float lean_degrees{0.0F};
+  float lean_time{0.0F};
 
-  float last_reaction_time{-1.0F};
   Pipeline::HumanoidOverlayMemory overlay{};
   Pipeline::HumanoidFullBodyMemory full_body{};
 };

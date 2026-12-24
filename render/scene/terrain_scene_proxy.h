@@ -9,7 +9,6 @@
 #include "render/ground/bridge_renderer.h"
 #include "render/ground/firecamp_renderer.h"
 #include "render/ground/fog_renderer.h"
-#include "render/ground/ground_renderer.h"
 #include "render/ground/map_boundary_fog_renderer.h"
 #include "render/ground/plant_renderer.h"
 #include "render/ground/rain_renderer.h"
@@ -80,6 +79,15 @@ public:
     }
   }
 
+  // Every mesh of every layer, for sending them while a map loads.
+  void for_each_mesh(const MeshVisitor& visit) const {
+    for (const auto* const source : m_sources) {
+      if (source != nullptr) {
+        source->for_each_mesh(visit);
+      }
+    }
+  }
+
   void submit(Renderer& renderer,
               const DrawResources* resources,
               TerrainSceneSubmitOptions options = {}) const {
@@ -106,9 +114,6 @@ public:
   }
 
   [[nodiscard]] auto surface() const -> TerrainSurfaceManager* { return m_surface; }
-  [[nodiscard]] auto ground() const -> GroundRenderer* {
-    return m_surface != nullptr ? m_surface->ground() : nullptr;
-  }
   [[nodiscard]] auto terrain() const -> TerrainRenderer* {
     return m_surface != nullptr ? m_surface->terrain() : nullptr;
   }
@@ -157,24 +162,6 @@ public:
   [[nodiscard]] auto
   road_segments() const -> const std::vector<Game::Map::RoadSegment>& {
     return m_world_view.terrain_or_empty().road_segments();
-  }
-
-  [[nodiscard]] auto surface_chunks() const -> std::vector<TerrainSurfaceChunk> {
-    const auto& terrain_service = m_world_view.terrain_or_empty();
-    TerrainSurfaceShaderParams base_params;
-    if (terrain_service.is_initialized()) {
-      base_params.biome_settings = &terrain_service.biome_settings();
-      base_params.field = &terrain_service.terrain_field();
-    }
-
-    return {{TerrainSurfaceKind::GroundPlane,
-             ground(),
-             TerrainSurfaceShaderParams{
-                 base_params.biome_settings, base_params.field, true}},
-            {TerrainSurfaceKind::TerrainMesh,
-             terrain(),
-             TerrainSurfaceShaderParams{
-                 base_params.biome_settings, base_params.field, false}}};
   }
 
   [[nodiscard]] auto feature_chunks() const -> std::vector<LinearFeatureChunk> {

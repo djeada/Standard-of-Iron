@@ -14,6 +14,7 @@
   },
   "biome": {
     "ground_type": "soil_fertile",
+    "heritage": "roman_republic",
     "seed": 4471,
     "patch_density": 3.0,
     "patch_jitter": 0.85,

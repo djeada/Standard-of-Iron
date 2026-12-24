@@ -6,7 +6,6 @@
 #include "game/session/session_context.h"
 #include "render/ground/cursed_gold_vein_renderer.h"
 #include "render/ground/fog_renderer.h"
-#include "render/ground/ground_renderer.h"
 #include "render/ground/map_boundary_fog_renderer.h"
 #include "render/ground/rain_renderer.h"
 #include "render/ground/terrain_feature_manager.h"
@@ -62,9 +61,8 @@ TEST(TerrainSceneProxyTest, GroupsTerrainPassesInLegacySubmissionOrder) {
 
   const auto& sources = proxy.sources();
 
-  ASSERT_EQ(sources.size(), 31U);
+  ASSERT_EQ(sources.size(), 30U);
   EXPECT_EQ(proxy.surface(), &surface);
-  EXPECT_EQ(proxy.ground(), surface.ground());
   EXPECT_EQ(proxy.terrain(), surface.terrain());
   EXPECT_EQ(proxy.water(), features.water());
   EXPECT_EQ(proxy.road(), features.road());
@@ -86,39 +84,38 @@ TEST(TerrainSceneProxyTest, GroupsTerrainPassesInLegacySubmissionOrder) {
   auto* shoreline = proxy.shoreline();
   auto* bridge = proxy.bridge();
 
-  EXPECT_EQ(sources[0], static_cast<Render::GL::IDrawSource*>(surface.ground()));
-  EXPECT_EQ(sources[1], static_cast<Render::GL::IDrawSource*>(surface.terrain()));
-  EXPECT_EQ(sources[2], static_cast<Render::GL::IDrawSource*>(water));
-  EXPECT_EQ(sources[3], static_cast<Render::GL::IDrawSource*>(road));
-  EXPECT_EQ(sources[4], static_cast<Render::GL::IDrawSource*>(shoreline));
-  EXPECT_EQ(sources[5], static_cast<Render::GL::IDrawSource*>(bridge));
-  EXPECT_EQ(sources[6], static_cast<Render::GL::IDrawSource*>(proxy.biome()));
-  EXPECT_EQ(sources[7], static_cast<Render::GL::IDrawSource*>(proxy.stone()));
-  EXPECT_EQ(sources[8], static_cast<Render::GL::IDrawSource*>(proxy.plant()));
+  EXPECT_EQ(sources[0], static_cast<Render::GL::IDrawSource*>(surface.terrain()));
+  EXPECT_EQ(sources[1], static_cast<Render::GL::IDrawSource*>(water));
+  EXPECT_EQ(sources[2], static_cast<Render::GL::IDrawSource*>(road));
+  EXPECT_EQ(sources[3], static_cast<Render::GL::IDrawSource*>(shoreline));
+  EXPECT_EQ(sources[4], static_cast<Render::GL::IDrawSource*>(bridge));
+  EXPECT_EQ(sources[5], static_cast<Render::GL::IDrawSource*>(proxy.biome()));
+  EXPECT_EQ(sources[6], static_cast<Render::GL::IDrawSource*>(proxy.stone()));
+  EXPECT_EQ(sources[7], static_cast<Render::GL::IDrawSource*>(proxy.plant()));
   EXPECT_EQ(
-      sources[9],
+      sources[8],
       static_cast<Render::GL::IDrawSource*>(proxy.tree(Game::Map::TreeSpecies::Pine)));
   EXPECT_EQ(
-      sources[10],
+      sources[9],
       static_cast<Render::GL::IDrawSource*>(proxy.tree(Game::Map::TreeSpecies::Olive)));
-  EXPECT_EQ(sources[11],
+  EXPECT_EQ(sources[10],
             static_cast<Render::GL::IDrawSource*>(
                 proxy.tree(Game::Map::TreeSpecies::Cypress)));
   EXPECT_EQ(
-      sources[12],
+      sources[11],
       static_cast<Render::GL::IDrawSource*>(proxy.tree(Game::Map::TreeSpecies::Palm)));
-  EXPECT_EQ(sources[13], static_cast<Render::GL::IDrawSource*>(proxy.firecamp()));
-  for (std::size_t i = 14; i <= 23; ++i) {
+  EXPECT_EQ(sources[12], static_cast<Render::GL::IDrawSource*>(proxy.firecamp()));
+  for (std::size_t i = 13; i <= 22; ++i) {
     EXPECT_NE(sources[i], nullptr);
   }
-  EXPECT_EQ(sources[24],
+  EXPECT_EQ(sources[23],
             static_cast<Render::GL::IDrawSource*>(scatter.cursed_gold_vein()));
+  EXPECT_NE(sources[24], nullptr);
   EXPECT_NE(sources[25], nullptr);
-  EXPECT_NE(sources[26], nullptr);
-  EXPECT_EQ(sources[27], &rain);
-  EXPECT_EQ(sources[28], &fog);
-  EXPECT_EQ(sources[29], &boundary_fog);
-  EXPECT_EQ(sources[30], nullptr);
+  EXPECT_EQ(sources[26], &rain);
+  EXPECT_EQ(sources[27], &fog);
+  EXPECT_EQ(sources[28], &boundary_fog);
+  EXPECT_EQ(sources[29], nullptr);
 }
 
 TEST_F(TerrainSceneProxyServiceTest, ExposesTerrainFieldAndRoadSegments) {
@@ -149,18 +146,6 @@ TEST_F(TerrainSceneProxyServiceTest, ExposesTerrainFieldAndRoadSegments) {
   EXPECT_EQ(field.height, 8);
   ASSERT_EQ(proxy.road_segments().size(), 1U);
   EXPECT_FLOAT_EQ(proxy.road_segments().front().width, 2.5F);
-
-  const auto surfaces = proxy.surface_chunks();
-  ASSERT_EQ(surfaces.size(), 2U);
-  EXPECT_EQ(surfaces[0].kind, Render::GL::TerrainSurfaceKind::GroundPlane);
-  EXPECT_EQ(surfaces[0].source, static_cast<Render::GL::IDrawSource*>(proxy.ground()));
-  EXPECT_TRUE(surfaces[0].params.is_ground_plane);
-  EXPECT_EQ(surfaces[0].params.field, &field);
-  EXPECT_NE(surfaces[0].params.biome_settings, nullptr);
-  EXPECT_EQ(surfaces[1].kind, Render::GL::TerrainSurfaceKind::TerrainMesh);
-  EXPECT_EQ(surfaces[1].source, static_cast<Render::GL::IDrawSource*>(proxy.terrain()));
-  EXPECT_FALSE(surfaces[1].params.is_ground_plane);
-  EXPECT_EQ(surfaces[1].params.field, &field);
 
   const auto feature_chunks = proxy.feature_chunks();
   ASSERT_EQ(feature_chunks.size(), 4U);

@@ -11,17 +11,9 @@ namespace Animation {
 
 namespace {
 
-[[nodiscard]] auto add(PoseVec3 a, PoseVec3 b) noexcept -> PoseVec3 {
-  return {a.x + b.x, a.y + b.y, a.z + b.z};
-}
-
 [[nodiscard]] auto add(MountedSeatOffset a,
                        MountedSeatOffset b) noexcept -> MountedSeatOffset {
   return {a.forward + b.forward, a.right + b.right, a.up + b.up};
-}
-
-[[nodiscard]] auto scale(PoseVec3 v, float s) noexcept -> PoseVec3 {
-  return {v.x * s, v.y * s, v.z * s};
 }
 
 [[nodiscard]] auto length_squared(PoseVec3 v) noexcept -> float {
@@ -34,15 +26,15 @@ namespace {
     return {};
   }
   float const inv_len = 1.0F / std::sqrt(len_sq);
-  return scale(v, inv_len);
+  return scaled(v, inv_len);
 }
 
-[[nodiscard]] auto scale(MountedSeatOffset v, float s) noexcept -> MountedSeatOffset {
+[[nodiscard]] auto scaled(MountedSeatOffset v, float s) noexcept -> MountedSeatOffset {
   return {v.forward * s, v.right * s, v.up * s};
 }
 
 [[nodiscard]] auto lerp(PoseVec3 a, PoseVec3 b, float t) noexcept -> PoseVec3 {
-  return add(scale(a, 1.0F - t), scale(b, t));
+  return add(scaled(a, 1.0F - t), scaled(b, t));
 }
 
 [[nodiscard]] auto smoothstep(float t) noexcept -> float {
@@ -90,7 +82,7 @@ mounted_spear_direction_for_thrust(float attack_phase) noexcept -> PoseVec3 {
 
 [[nodiscard]] auto
 lerp(MountedSeatOffset a, MountedSeatOffset b, float t) noexcept -> MountedSeatOffset {
-  return add(scale(a, 1.0F - t), scale(b, t));
+  return add(scaled(a, 1.0F - t), scaled(b, t));
 }
 
 [[nodiscard]] auto ease_out(float t) noexcept -> float {
@@ -625,7 +617,7 @@ resolve_bow_melee_pose(const HumanoidWeaponAttackPoseInputs& inputs) noexcept
   PoseVec3 const bow_axis = normalize(axis);
   HumanoidWeaponAttackPoseSample sample{};
   sample.right_hand = right;
-  sample.left_hand = add(right, scale(bow_axis, keys.offhand_along));
+  sample.left_hand = add(right, scaled(bow_axis, keys.offhand_along));
   sample.has_blade_direction = true;
   sample.blade_direction = bow_axis;
 
@@ -661,7 +653,7 @@ auto resolve_humanoid_weapon_attack_pose(
     auto sample = resolve_spear_thrust_pose(inputs);
     sample.left_hand =
         add(sample.right_hand,
-            scale(sample.spear_grip.direction, sample.spear_grip.spacing));
+            scaled(sample.spear_grip.direction, sample.spear_grip.spacing));
     return sample;
   }
   case HumanoidWeaponAttackKind::BasicMeleeStrike:

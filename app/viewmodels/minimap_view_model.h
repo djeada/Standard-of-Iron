@@ -3,6 +3,7 @@
 #include <QElapsedTimer>
 #include <QImage>
 #include <QObject>
+#include <QPointF>
 #include <QString>
 #include <QVariantList>
 #include <QVector3D>
@@ -40,6 +41,9 @@ class MinimapViewModel : public QObject {
   Q_PROPERTY(QVariantList destinations READ destinations NOTIFY destinations_changed)
   Q_PROPERTY(QVariantList landmarks READ landmarks NOTIFY landmarks_changed)
   Q_PROPERTY(QVariantList ally_markers READ ally_markers NOTIFY ally_markers_changed)
+  // The place of the mission's current objective, from 0 to 1 across the map.
+  Q_PROPERTY(bool has_objective READ has_objective NOTIFY objective_changed)
+  Q_PROPERTY(QPointF objective READ objective NOTIFY objective_changed)
 
 public:
   MinimapViewModel(const App::Core::ClientContext& context,
@@ -56,6 +60,10 @@ public:
   [[nodiscard]] auto destinations() const -> QVariantList { return m_destinations; }
   [[nodiscard]] auto landmarks() const -> QVariantList { return m_landmarks; }
   [[nodiscard]] auto ally_markers() const -> QVariantList { return m_ally_markers; }
+  [[nodiscard]] auto has_objective() const -> bool { return m_objective.has_value(); }
+  [[nodiscard]] auto objective() const -> QPointF {
+    return m_objective.value_or(QPointF());
+  }
 
   void note_order_marker(const App::Core::OrderMarker& marker);
 
@@ -73,6 +81,7 @@ public:
 
   void set_destinations(QVariantList destinations);
   void set_landmarks(QVariantList landmarks);
+  void set_objective(std::optional<QPointF> place);
   void set_ally_markers(const QVariantList& world_markers);
   void refresh_ally_markers();
   void clear_overlays();
@@ -84,6 +93,7 @@ signals:
   void destinations_changed();
   void landmarks_changed();
   void ally_markers_changed();
+  void objective_changed();
 
   void order_ping(
       qreal nx, qreal ny, const QString& color, bool rejected, qreal lifetime_seconds);
@@ -122,6 +132,7 @@ private:
   QVariantList m_landmarks;
   QVariantList m_ally_world_markers;
   QVariantList m_ally_markers;
+  std::optional<QPointF> m_objective;
   std::set<quint32> m_announced_ally_markers;
 
   QElapsedTimer m_alert_clock;

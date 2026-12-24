@@ -3,9 +3,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <limits>
 #include <ranges>
 #include <string>
+#include <tuple>
 
 #include "../audio/cue_ids.h"
 #include "../core/ambient_session.h"
@@ -14,14 +14,18 @@
 #include "../core/event_manager.h"
 #include "../core/world.h"
 #include "../units/commander_weapon_catalog.h"
+#include "../util/planar_math.h"
+#include "../visuals/town_layout.h"
 #include "commander_loot_system.h"
 #include "player_resource_registry.h"
 
 namespace Game::Systems::CommanderMarket {
 namespace {
 
-// Includes the 5.5 m square marketplace's footprint and room for the street.
-constexpr float k_reach = 6.0F;
+// An open market serves all round: its own 5.5 m square and the street beside
+// it. A shop serves those who stand before its front.
+constexpr float k_square_reach = 6.0F;
+constexpr float k_shop_reach = 4.0F;
 // The keeper serves the street and the shop floor, not whoever is on the roof.
 constexpr float k_counter_rise = 1.2F;
 // The last weapon on each list is the city's rarity, and priced like one.
@@ -48,6 +52,36 @@ constexpr float k_cloak_stamina = 1.25F;
 // A fountain and a quay's warehouse stand on market lots without a counter.
 auto keeps_shop(std::string_view style) -> bool {
   return style != "fountain" && style != "dock";
+}
+
+// Where the trade is done, how far off that is, and whether he is served there.
+struct Counter {
+  float x = 0.0F;
+  float z = 0.0F;
+  float distance = 0.0F;
+  bool in_reach = false;
+};
+
+auto counter_of(const Engine::Core::TransformComponent& lot,
+                std::string_view style,
+                const QVector3D& buyer) -> Counter {
+  namespace Shop = Game::Visuals::Town::MarketLot;
+  const bool shop = style == "portico" || style == "basilica";
+  const auto front = direction_from_yaw_degrees(lot.rotation.y);
+  const float aside = shop ? Shop::k_keeper_x * lot.scale.x : 0.0F;
+  const float ahead = shop ? Shop::k_keeper_z * lot.scale.z : 0.0F;
+  Counter counter{.x = lot.position.x + (front.z * aside) + (front.x * ahead),
+                  .z = lot.position.z - (front.x * aside) + (front.z * ahead)};
+  const float dx = buyer.x() - counter.x;
+  const float dz = buyer.z() - counter.z;
+  counter.distance = std::hypot(dx, dz);
+  // Nothing is sold through the shop's own wall.
+  const bool walled_off =
+      shop && (dx * front.x) + (dz * front.z) <
+                  (Shop::k_shop_front - Shop::k_keeper_z) * lot.scale.z;
+  counter.in_reach = !walled_off && buyer.y() - lot.position.y <= k_counter_rise &&
+                     counter.distance <= (shop ? k_shop_reach : k_square_reach);
+  return counter;
 }
 
 auto keeper_of(float x, float z) -> std::uint32_t {
@@ -156,10 +190,16 @@ auto nearest(const Engine::Core::World& world,
     return std::nullopt;
   }
 
-  const float feet = Game::Commander::feet_height(
-      world.try_get<Engine::Core::CommanderComponent>(commander_id), *origin);
+  const QVector3D standing(
+      origin->position.x,
+      Game::Commander::feet_height(
+          world.try_get<Engine::Core::CommanderComponent>(commander_id), *origin),
+      origin->position.z);
+  // One that serves him where he stands comes before a nearer one that cannot.
+  const auto rank = [](const Market& market) {
+    return std::tuple(!market.in_reach, market.distance, market.id);
+  };
   std::optional<Market> result;
-  float best = std::numeric_limits<float>::max();
   for (const auto id : world.entities_with<Engine::Core::BuildingComponent>()) {
     const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
     if (unit == nullptr || unit->owner_id != buyer->owner_id ||
@@ -171,22 +211,19 @@ auto nearest(const Engine::Core::World& world,
     }
     const auto* stall = world.try_get<Engine::Core::TransformComponent>(id);
     const auto* lot = world.try_get<Engine::Core::BuildingComponent>(id);
-    if (stall == nullptr || (lot != nullptr && !keeps_shop(lot->visual_style))) {
+    if (stall == nullptr || lot == nullptr || !keeps_shop(lot->visual_style)) {
       continue;
     }
-    const float dx = stall->position.x - origin->position.x;
-    const float dz = stall->position.z - origin->position.z;
-    const float squared = dx * dx + dz * dz;
-    if (squared < best || (squared == best && result && id < result->id)) {
-      best = squared;
-      result = Market{.id = id,
-                      .x = stall->position.x,
-                      .z = stall->position.z,
-                      .distance = std::sqrt(squared),
-                      .in_reach = squared <= k_reach * k_reach &&
-                                  feet - stall->position.y <= k_counter_rise,
-                      .carthaginian = unit->nation_id == NationID::Carthage,
-                      .keeper = keeper_of(stall->position.x, stall->position.z)};
+    const auto counter = counter_of(*stall, lot->visual_style, standing);
+    const Market found{.id = id,
+                       .x = counter.x,
+                       .z = counter.z,
+                       .distance = counter.distance,
+                       .in_reach = counter.in_reach,
+                       .carthaginian = unit->nation_id == NationID::Carthage,
+                       .keeper = keeper_of(stall->position.x, stall->position.z)};
+    if (!result || rank(found) < rank(*result)) {
+      result = found;
     }
   }
   if (result && detail == Detail::Trade) {

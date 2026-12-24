@@ -6,12 +6,17 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <functional>
 #include <limits>
+#include <numeric>
+#include <optional>
 #include <unordered_map>
+#include <utility>
 
 #include "../core/world.h"
 #include "../systems/navigation/nav_grid.h"
 #include "formation_frame.h"
+#include "formation_ground.h"
 #include "formation_seed.h"
 #include "formation_silhouette.h"
 #include "formation_slot_adjust.h"
@@ -86,24 +91,20 @@ void hash_options(Hasher& hasher, const ArmyFormationOptions& options) {
   hasher.mix(static_cast<std::uint64_t>(options.doctrine_locked));
 }
 
-auto displacement_score(const ArmyFormationPlan& plan,
-                        const QVector3D& requested_anchor) -> float {
+// How badly a formation sits: by who has to leave his place and how far it moved over.
+auto misfit(const ArmyFormationPlan& plan, const QVector3D& spot) -> float {
   float const pitch = std::max(1.0F, plan.slot_spacing);
-  QVector3D const moved(plan.anchor.x() - requested_anchor.x(),
-                        0.0F,
-                        plan.anchor.z() - requested_anchor.z());
-  return static_cast<float>(plan.blocked_count * 4 + plan.adjusted_count) +
-         plan.displacement / pitch + (plan.narrowed ? 1.0F : 0.0F) +
-         moved.length() / pitch * 0.5F;
+  return static_cast<float>(4 * plan.adjusted_count) + (plan.narrowed ? 1.0F : 0.0F) +
+         (plan.anchor - spot).length() / pitch * 0.5F;
 }
 
-auto anchor_shifts(const ArmyFormationPlan& best,
+auto anchor_shifts(const ArmyFormationLayout& layout,
                    float facing) -> std::array<QVector3D, 6> {
   float const yaw = facing * k_deg_to_rad;
   QVector3D const forward(std::sin(yaw), 0.0F, std::cos(yaw));
   QVector3D const lateral(std::cos(yaw), 0.0F, -std::sin(yaw));
-  float const depth = std::max(best.depth, best.slot_spacing);
-  float const frontage = std::max(best.frontage, best.slot_spacing);
+  float const depth = std::max(layout.depth, layout.slot_spacing);
+  float const frontage = std::max(layout.frontage, layout.slot_spacing);
   return {forward * (-0.25F * depth),
           forward * (-0.5F * depth),
           lateral * (-0.25F * frontage),
@@ -154,59 +155,187 @@ auto reject(ArmyFormationLayout& layout, std::string reason) -> ArmyFormationLay
   return std::move(layout);
 }
 
+// Everybody at the offset given for him, whatever his part in a battle.
+auto loose_layout(const std::vector<ArmyFormationMember>& members,
+                  const std::function<QVector3D(std::size_t)>& offset_of)
+    -> ArmyFormationLayout {
+  ArmyFormationLayout layout;
+  layout.valid = !members.empty();
+  Bounds bounds;
+  for (std::size_t i = 0; i < members.size(); ++i) {
+    FormationSlot slot;
+    slot.id = static_cast<int>(i);
+    slot.occupant = members[i].entity_id;
+    slot.local_offset = offset_of(i);
+    slot.heavy = members[i].heavy;
+    bounds.expand(slot.local_offset);
+    layout.slot_list.push_back(slot);
+  }
+  layout.frontage = bounds.width();
+  layout.depth = bounds.depth();
+  planning::recentre_on_centroid(layout.slot_list);
+  return layout;
+}
+
+using Ground = std::optional<planning::FormationGround>;
+
+auto ground_for(const ArmyFormationRequest& request) -> Ground {
+  auto* grid = Game::Systems::NavGrid::get_pathfinder();
+  return request.resolve_terrain && grid != nullptr
+             ? Ground(std::in_place, *grid, request.anchor)
+             : std::nullopt;
+}
+
+// Where the army is sent, or the nearest ground to it.
+auto spot_on(Ground& ground, const ArmyFormationRequest& request) -> QVector3D {
+  return ground ? ground->under(false).centre() : request.anchor;
+}
+
+auto front_to_back_slot_order(const std::vector<FormationSlot>& placed)
+    -> std::vector<std::size_t> {
+  std::vector<std::size_t> ordered(placed.size());
+  std::iota(ordered.begin(), ordered.end(), 0U);
+  std::ranges::stable_sort(ordered, {}, [&placed](std::size_t i) {
+    const auto& offset = placed[i].local_offset;
+    return std::pair(-offset.z(), std::abs(offset.x()));
+  });
+  return ordered;
+}
+
+// A formation as it is drawn on the ground, and the ground it takes up.
+struct Drawing {
+  ArmyFormationPlan plan;
+  planning::SlotTerrainFitter fitter;
+};
+
+auto footprint_of(const FormationSlot& slot) -> planning::Footprint {
+  return {slot.half_width, slot.half_depth, slot.heavy};
+}
+
+// Whoever cannot stand where he is drawn is marked as adjusted.
+auto draw(Ground& ground,
+          const ArmyFormationLayout& layout,
+          const ArmyFormationRequest& request,
+          const QVector3D& anchor) -> Drawing {
+  Drawing drawing{.plan = {},
+                  .fitter = {layout.slot_spacing,
+                             layout.footprint_gap,
+                             request.facing,
+                             ground ? &*ground : nullptr}};
+  auto& [plan, fitter] = drawing;
+  static_cast<ArmyFormationLayout&>(plan) = layout;
+  plan.anchor = anchor;
+  plan.facing = request.facing;
+  for (const auto& held : request.held_by_others) {
+    fitter.leave_to_others(held.centre, held.radius);
+  }
+  for (auto const i : front_to_back_slot_order(plan.slot_list)) {
+    auto& slot = plan.slot_list[i];
+    QVector3D const offset = planning::rotate_offset(slot.local_offset, request.facing);
+    slot.world_position = {
+        anchor.x() + offset.x(), anchor.y(), anchor.z() + offset.z()};
+    slot.facing = request.facing + slot.local_facing;
+    bool const stands = fitter.stands_at(slot.world_position, footprint_of(slot));
+    slot.status = stands ? SlotStatus::Valid : SlotStatus::Adjusted;
+    plan.adjusted_count += stands ? 0 : 1;
+  }
+  return drawing;
+}
+
+// Finds room for whoever cannot stand where he is drawn.
+auto find_room(Ground& ground, Drawing drawing) -> ArmyFormationPlan {
+  auto& [plan, fitter] = drawing;
+  for (auto const i : front_to_back_slot_order(plan.slot_list)) {
+    auto& slot = plan.slot_list[i];
+    if (slot.status != SlotStatus::Adjusted) {
+      continue;
+    }
+    auto const room = fitter.room_for(slot.world_position, footprint_of(slot));
+    slot.world_position = room.value_or(plan.anchor);
+    // Over a gateway is not where the army was sent, but near enough to wait.
+    if (!room || ground->under(slot.heavy).is_beyond_a_gateway(*room)) {
+      slot.status = SlotStatus::Blocked;
+      --plan.adjusted_count;
+      ++plan.blocked_count;
+    }
+  }
+  plan.valid = plan.valid && plan.placed_count() > 0;
+  if (!plan.valid && plan.rejection_reason.empty()) {
+    plan.rejection_reason =
+        QCoreApplication::translate(
+            "Formation", "No part of this formation fits on the chosen ground.")
+            .toStdString();
+  }
+  return std::move(plan);
+}
+
+// The same formation with everybody that much closer to the others.
+auto closed_up(ArmyFormationLayout layout, float share) -> ArmyFormationLayout {
+  for (auto& slot : layout.slot_list) {
+    slot.local_offset *= share;
+    slot.half_width *= share;
+    slot.half_depth *= share;
+  }
+  layout.frontage *= share;
+  layout.depth *= share;
+  layout.slot_spacing *= share;
+  layout.footprint_gap *= share;
+  return layout;
+}
+
+// Before anybody stays outside they all stand closer.
+auto settle(Ground& ground,
+            const Drawing& drawing,
+            const ArmyFormationRequest& request) -> ArmyFormationPlan {
+  auto const& drawn = drawing.plan;
+  auto plan = find_room(ground, drawing);
+  for (float const share : {0.75F, 0.5F}) {
+    if (plan.blocked_count > 0) {
+      plan = find_room(ground,
+                       draw(ground, closed_up(drawn, share), request, drawn.anchor));
+    }
+  }
+  return plan;
+}
+
 } // namespace
 
 auto ArmyFormationPlanner::fit_to_ground(
     const ArmyFormationLayout& first_layout,
     const std::vector<ArmyFormationMember>& members,
     const ArmyFormationRequest& request) -> ArmyFormationPlan {
-  constexpr int k_attempts = 4;
+  constexpr int k_narrower_attempts = 3;
   constexpr float k_narrowing = 0.62F;
 
-  ArmyFormationPlan best = place(first_layout, request);
-  if (!best.valid || best.keeps_shape() || !request.resolve_terrain) {
-    return best;
+  auto ground = ground_for(request);
+  QVector3D const spot = spot_on(ground, request);
+  Drawing best = draw(ground, first_layout, request, spot);
+  if (!ground || !first_layout.valid) {
+    return settle(ground, best, request);
   }
-  QVector3D const requested_anchor = best.anchor;
-  auto adopt_if_better = [&](ArmyFormationPlan&& plan) {
-    if (displacement_score(plan, requested_anchor) <
-        displacement_score(best, requested_anchor)) {
-      best = std::move(plan);
+  auto const keep_the_better = [&](Drawing&& drawing) {
+    if (misfit(drawing.plan, spot) < misfit(best.plan, spot)) {
+      best = std::move(drawing);
     }
   };
 
-  for (const auto& shift : anchor_shifts(best, request.facing)) {
-    ArmyFormationRequest shifted = request;
-    shifted.anchor = request.anchor + shift;
-    auto plan = place(first_layout, shifted);
-    if (!plan.valid) {
-      continue;
-    }
-    adopt_if_better(std::move(plan));
-    if (best.keeps_shape()) {
-      return best;
+  for (const auto& shift : anchor_shifts(first_layout, request.facing)) {
+    // An army that moves over a little does not move over a wall.
+    if (!best.plan.keeps_shape() && ground->under(false).holds(spot + shift)) {
+      keep_the_better(draw(ground, first_layout, request, spot + shift));
     }
   }
 
-  ArmyFormationRequest attempt = request;
-  float current = request.frontage > 0.01F ? request.frontage : best.frontage;
-  for (int index = 1; index < k_attempts; ++index) {
-    attempt.frontage = std::max(1.0F, current * k_narrowing);
-    if (attempt.frontage >= current - 0.01F) {
-      break;
-    }
-    current = attempt.frontage;
-    auto plan = place(build_layout(members, attempt), attempt);
-    if (!plan.valid) {
-      break;
-    }
-    plan.narrowed = true;
-    adopt_if_better(std::move(plan));
-    if (best.keeps_shape()) {
-      break;
-    }
+  ArmyFormationRequest narrower = request;
+  narrower.frontage =
+      request.frontage > 0.01F ? request.frontage : first_layout.frontage;
+  for (int i = 0; i < k_narrower_attempts && !best.plan.keeps_shape(); ++i) {
+    narrower.frontage = std::max(1.0F, narrower.frontage * k_narrowing);
+    auto layout = build_layout(members, narrower);
+    layout.narrowed = true;
+    keep_the_better(draw(ground, layout, request, spot));
   }
-  return best;
+  return settle(ground, best, request);
 }
 
 auto ArmyFormationPlanner::plan(const std::vector<ArmyFormationMember>& members,
@@ -351,91 +480,18 @@ auto ArmyFormationPlanner::build_layout(const std::vector<ArmyFormationMember>& 
   return layout;
 }
 
-namespace {
-
-auto walkable_anchor(const ArmyFormationRequest& request) -> QVector3D {
-  return request.resolve_terrain &&
-                 !Game::Systems::NavGrid::is_world_position_walkable(request.anchor)
-             ? Game::Systems::NavGrid::snap_to_walkable_ground(request.anchor, 15)
-             : request.anchor;
-}
-
-auto front_to_back_slot_order(const std::vector<FormationSlot>& placed)
-    -> std::vector<std::size_t> {
-  std::vector<std::size_t> ordered;
-  ordered.reserve(placed.size());
-  for (std::size_t i = 0; i < placed.size(); ++i) {
-    ordered.push_back(i);
-  }
-  std::stable_sort(
-      ordered.begin(), ordered.end(), [&placed](std::size_t ia, std::size_t ib) {
-        const auto* a = &placed[ia];
-        const auto* b = &placed[ib];
-        if (a->local_offset.z() != b->local_offset.z()) {
-          return a->local_offset.z() > b->local_offset.z();
-        }
-        return std::abs(a->local_offset.x()) < std::abs(b->local_offset.x());
-      });
-  return ordered;
-}
-
-void fit_slot_to_ground(ArmyFormationPlan& plan,
-                        std::size_t index,
-                        const ArmyFormationRequest& request,
-                        const QVector3D& anchor,
-                        planning::SlotTerrainFitter& fitter) {
-  auto* slot = &plan.slot_list[index];
-  QVector3D const rotated = planning::rotate_offset(slot->local_offset, request.facing);
-  QVector3D const ideal(anchor.x() + rotated.x(), anchor.y(), anchor.z() + rotated.z());
-  SlotStatus status = SlotStatus::Valid;
-  slot->world_position =
-      fitter.fit(ideal, slot->half_width, slot->half_depth, slot->heavy, status);
-  slot->status = status;
-  slot->facing = request.facing + slot->local_facing;
-  if (status == SlotStatus::Adjusted) {
-    plan.displacement += (slot->world_position - ideal).length();
-    ++plan.adjusted_count;
-  } else if (status == SlotStatus::Blocked) {
-    ++plan.blocked_count;
-  }
-}
-
-} // namespace
-
 auto ArmyFormationPlanner::place(const ArmyFormationLayout& layout,
                                  const ArmyFormationRequest& request)
     -> ArmyFormationPlan {
-  ArmyFormationPlan plan;
-  static_cast<ArmyFormationLayout&>(plan) = layout;
-  plan.valid = false;
-  plan.anchor = request.anchor;
-  plan.facing = request.facing;
-  if (!layout.valid) {
-    return plan;
-  }
+  auto ground = ground_for(request);
+  return settle(
+      ground, draw(ground, layout, request, spot_on(ground, request)), request);
+}
 
-  QVector3D const anchor = walkable_anchor(request);
-  plan.anchor = anchor;
-  planning::SlotTerrainFitter fitter(layout.slot_spacing,
-                                     layout.footprint_gap,
-                                     request.facing,
-                                     anchor,
-                                     request.resolve_terrain,
-                                     plan.slot_list.size());
-
-  for (auto const index : front_to_back_slot_order(plan.slot_list)) {
-    fit_slot_to_ground(plan, index, request, anchor, fitter);
-  }
-
-  if (plan.blocked_count == static_cast<int>(plan.slot_list.size())) {
-    plan.rejection_reason =
-        QCoreApplication::translate(
-            "Formation", "No part of this formation fits on the chosen ground.")
-            .toStdString();
-    return plan;
-  }
-  plan.valid = true;
-  return plan;
+auto ArmyFormationPlanner::fits(const ArmyFormationLayout& layout,
+                                const ArmyFormationRequest& request) -> bool {
+  auto ground = ground_for(request);
+  return draw(ground, layout, request, request.anchor).plan.adjusted_count == 0;
 }
 
 auto ArmyFormationPlanner::scatter_offsets(int count,
@@ -456,32 +512,51 @@ auto ArmyFormationPlanner::scatter_offsets(int count,
 }
 
 auto ArmyFormationPlanner::scatter_layout(
-    const std::vector<ArmyFormationMember>& members,
-    float spacing) -> ArmyFormationLayout {
-  ArmyFormationLayout layout;
-  layout.spacing = spacing;
-  layout.slot_spacing = spacing;
-  layout.doctrine = k_neutral_doctrine;
-  auto const offsets = scatter_offsets(static_cast<int>(members.size()), spacing);
-  layout.slot_list.reserve(members.size());
-  Bounds bounds;
-  for (std::size_t i = 0; i < members.size() && i < offsets.size(); ++i) {
-    FormationSlot slot;
-    slot.id = static_cast<int>(i);
-    slot.occupant = members[i].entity_id;
-    slot.local_offset = offsets[i];
-    slot.half_width = spacing * 0.5F;
-    slot.half_depth = spacing * 0.5F;
-    layout.slot_list.push_back(slot);
-    bounds.expand(offsets[i]);
+    const std::vector<ArmyFormationMember>& members) -> ArmyFormationLayout {
+  auto const side_of = [&](std::size_t i) {
+    return 2.0F * members[i].footprint;
+  };
+  float ground = 0.0F;
+  std::vector<std::size_t> widest_first(members.size());
+  for (std::size_t i = 0; i < members.size(); ++i) {
+    widest_first[i] = i;
+    ground += side_of(i) * side_of(i);
   }
-  layout.frontage = bounds.width();
-  layout.depth = bounds.depth();
-  layout.valid = !layout.slot_list.empty();
-  if (!layout.valid) {
-    layout.rejection_reason = "No members to scatter.";
+  std::ranges::stable_sort(widest_first, std::greater<>{}, side_of);
+
+  // In rows about as long as the whole block is deep.
+  constexpr float k_rounding = 0.01F;
+  float const row_length = std::sqrt(ground) - k_rounding;
+  std::vector<QVector3D> offsets(members.size());
+  QVector3D corner;
+  float row_depth = 0.0F;
+  for (auto const i : widest_first) {
+    if (corner.x() >= row_length) {
+      corner = {0.0F, 0.0F, corner.z() + row_depth};
+      row_depth = 0.0F;
+    }
+    float const side = side_of(i);
+    offsets[i] = corner + QVector3D(side, 0.0F, side) * 0.5F;
+    corner.setX(corner.x() + side);
+    row_depth = std::max(row_depth, side);
   }
+
+  auto layout = loose_layout(members, [&offsets](std::size_t i) { return offsets[i]; });
+  for (std::size_t i = 0; i < members.size(); ++i) {
+    layout.slot_list[i].half_width = side_of(i) * 0.5F;
+    layout.slot_list[i].half_depth = side_of(i) * 0.5F;
+  }
+  layout.slot_spacing = members.empty() ? 1.0F : side_of(widest_first.back());
+  layout.spacing = layout.slot_spacing;
   return layout;
+}
+
+auto ArmyFormationPlanner::present_layout(
+    const std::vector<ArmyFormationMember>& members,
+    float facing) -> ArmyFormationLayout {
+  return loose_layout(members, [&members, facing](std::size_t i) {
+    return planning::rotate_offset(members[i].current_position, -facing);
+  });
 }
 
 } // namespace Game::Formation

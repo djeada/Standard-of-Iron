@@ -12,7 +12,6 @@ class World;
 namespace Render::GL {
 class Renderer;
 class Camera;
-class GroundRenderer;
 class TerrainRenderer;
 class TerrainFeatureManager;
 class TerrainScatterManager;
