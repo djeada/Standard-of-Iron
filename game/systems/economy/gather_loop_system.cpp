@@ -14,6 +14,7 @@
 #include "food_targets.h"
 #include "map/terrain_service.h"
 #include "map/visibility_service.h"
+#include "production_system_builder_task.h"
 #include "systems/builder_product_types.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
@@ -258,19 +259,10 @@ auto node_is_workable(const Game::Map::WorldPropTarget& node,
 }
 
 void assign_node(Engine::Core::BuilderProductionComponent& builder,
-                 std::string_view product_type,
                  const Game::Map::WorldPropTarget& node,
                  const QVector3D& work_position) {
-  builder.product_type = std::string(product_type);
-  builder.time_remaining = builder.build_time;
-  builder.has_construction_site = true;
-  builder.construction_site_x = work_position.x();
-  builder.construction_site_z = work_position.z();
-  builder.construction_site_rotation_y = 0.0F;
-  builder.at_construction_site = false;
-  builder.in_progress = false;
-  builder.construction_complete = false;
-  builder.bypass_movement_active = false;
+  ProductionTasks::begin_job(
+      builder, harvest_product_for(node.type), work_position.x(), work_position.z());
   builder.has_task_target = true;
   builder.task_target_id = node.id;
   builder.task_target_x = node.x;
@@ -328,10 +320,7 @@ auto claim_from(Engine::Core::World& world,
       continue;
     }
 
-    assign_node(builder,
-                harvest_product_for(candidate.target.type),
-                candidate.target,
-                work_position);
+    assign_node(builder, candidate.target, work_position);
     return {
         .claimed = true, .node_x = candidate.target.x, .node_z = candidate.target.z};
   }

@@ -110,6 +110,11 @@ may change in any release — see [Save compatibility](#save-compatibility).
   house went up next to it.
 - **After a load, crews still know the ground you have scouted.** They found no trees
   there and stood idle.
+- **The work of a lost crew is not lost with it.** A house that nobody is left to build
+  gives back what it cost, and its trees and stones are free for other crews. The same
+  goes for a crew that joins another, which also brings home what it carries.
+- **Auto Gather takes as long as an ordered harvest.** A crew that had built a barracks
+  cut its next trees at the pace of a barracks.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23

@@ -16,6 +16,7 @@
 #include "production_system_shared_site.h"
 #include "production_system_wall.h"
 #include "systems/builder_product_types.h"
+#include "systems/movement/order_service.h"
 
 namespace Game::Systems::ProductionTasks {
 
@@ -272,7 +273,20 @@ void advance_builder(Engine::Core::World& world,
 
 } // namespace
 
+void leave_jobs(Engine::Core::World& world, Engine::Core::Entity& crew) {
+  static_cast<void>(refund_abandoned_site(world, crew.get_id()));
+  refund_queued_sites(world, crew.get_id());
+  release_wall_sites(world, crew.get_id());
+  OrderService::clear_builder_task(world, &crew);
+}
+
 void advance_builders(Engine::Core::World& world, float delta_time) {
+  for (auto [crew, builder] :
+       world.entity_view<Engine::Core::BuilderProductionComponent>()) {
+    if (!Engine::Core::is_live_entity(crew)) {
+      leave_jobs(world, crew);
+    }
+  }
   const auto finishing_sites = advance_shared_sites(world, delta_time);
   std::vector<Engine::Core::EntityID> disbanding_crews;
   for (auto [entity_ref, builder_ref] :
@@ -292,8 +306,7 @@ void advance_builders(Engine::Core::World& world, float delta_time) {
     }
   }
   for (const auto id : disbanding_crews) {
-    static_cast<void>(refund_abandoned_site(world, id));
-    refund_queued_sites(world, id);
+    leave_jobs(world, *world.get_entity(id));
     world.destroy_entity(id);
   }
 }

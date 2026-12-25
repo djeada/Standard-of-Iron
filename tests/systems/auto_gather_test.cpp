@@ -23,6 +23,7 @@
 #include "game/systems/player_resource_registry.h"
 #include "game/systems/resource_types.h"
 #include "game/systems/unit_activity.h"
+#include "game/systems/world_restore.h"
 #include "game/units/spawn_type.h"
 #include "save/serialization.h"
 #include "tests/support/movement_test_access.h"
@@ -262,6 +263,27 @@ TEST_F(AutoGatherTest, TwoBuildersSpreadOverTwoNodesInsteadOfOne) {
   ASSERT_TRUE(first_builder->has_task_target);
   ASSERT_TRUE(second_builder->has_task_target);
   EXPECT_NE(first_builder->task_target_id, second_builder->task_target_id);
+}
+
+TEST_F(AutoGatherTest, ACrewFromASaveStillHasItsTreeToItself) {
+  lay_out({{.x = 4.0F, .z = 0.0F}, {.x = 8.0F, .z = 0.0F}});
+  Engine::Core::World world;
+  auto* first = add_builder(world, 0.0F, 0.0F);
+  order_auto_gather(world, first);
+  think(world);
+  const auto tree = builder_of(first)->task_target_id;
+  ASSERT_NE(tree, 0U);
+
+  // A loaded battlefield brings its trees back, but not who was on them.
+  Game::Map::TerrainService::instance().release_world_prop(tree);
+  Game::Persistence::rebuild_gather_claims(world);
+
+  auto* second = add_builder(world, 1.0F, 0.0F);
+  order_auto_gather(world, second);
+  think(world);
+  ASSERT_NE(builder_of(second)->task_target_id, 0U);
+  EXPECT_NE(builder_of(second)->task_target_id, tree)
+      << "two crews were sent to one tree after loading";
 }
 
 TEST_F(AutoGatherTest, EquallyDistantNodesDoNotMakeTheWorkerDither) {

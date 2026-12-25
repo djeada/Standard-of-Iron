@@ -326,6 +326,19 @@ void ResourceDeliverySystem::update(Engine::Core::World* world, float delta_time
   }
 }
 
+void ResourceDeliverySystem::bank_load(Engine::Core::World& world,
+                                       Engine::Core::EntityID hauler) {
+  const auto* unit = world.try_get<Engine::Core::UnitComponent>(hauler);
+  const auto* transform = world.try_get<Engine::Core::TransformComponent>(hauler);
+  const auto* carry = world.try_get<Engine::Core::ResourceCarryComponent>(hauler);
+  if (unit == nullptr || transform == nullptr || carry == nullptr) {
+    return;
+  }
+  auto const& at = transform->position;
+  credit_load_at_yard(unit->owner_id, *carry, at.x, at.y, at.z);
+  world.remove<Engine::Core::ResourceCarryComponent>(hauler);
+}
+
 auto ResourceDeliverySystem::access() const -> Engine::Core::SystemAccess {
   using namespace Engine::Core;
   return SystemAccess::declare(Reads<UnitComponent,

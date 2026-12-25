@@ -17,7 +17,7 @@
 #include "resource_types.h"
 #include "systems/economy/build_site.h"
 #include "systems/economy/construction_cost_catalog.h"
-#include "systems/economy/production_system_shared_site.h"
+#include "systems/economy/production_system_builder.h"
 #include "systems/movement/order_service.h"
 #include "systems/navigation/nav_grid.h"
 #include "visuals/building_asset_key.h"
@@ -388,9 +388,7 @@ auto WallPlanService::commit(Engine::Core::World& world,
           assignments[index].end());
       continue;
     }
-    static_cast<void>(ProductionTasks::refund_abandoned_site(world, builders[index]));
-    ProductionTasks::refund_queued_sites(world, builders[index]);
-    OrderService::clear_builder_task(world, entity);
+    ProductionTasks::leave_jobs(world, *entity);
     OrderService::clear_builder_gather_order(entity);
     OrderService::clear_patrol(entity);
     builder->clear_auto_gather();

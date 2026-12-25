@@ -17,7 +17,6 @@
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "systems/player_resource_registry.h"
-#include "units/squad.h"
 
 namespace Game::Systems::ProductionTasks {
 
@@ -67,19 +66,13 @@ void load_onto_hauler(Engine::Core::Entity* worker,
   carry->amounts.add(resource_type, amount);
 }
 
-void begin_structure_site(const Engine::Core::Entity& worker,
-                          Engine::Core::BuilderProductionComponent& builder,
-                          const std::string& construction_type,
-                          float x,
-                          float z,
-                          float rotation_y) {
-  builder.clear_auto_gather();
-  builder.product_type = construction_type;
-
-  const auto* unit = worker.get_component<Engine::Core::UnitComponent>();
-  const float hands =
-      unit != nullptr ? std::max(0.05F, Game::Units::squad_fraction(*unit)) : 1.0F;
-  builder.build_time = construction_build_time(construction_type) / hands;
+void begin_job(Engine::Core::BuilderProductionComponent& builder,
+               std::string_view product_type,
+               float x,
+               float z,
+               float rotation_y) {
+  builder.product_type = std::string(product_type);
+  builder.build_time = construction_build_time(product_type);
   builder.time_remaining = builder.build_time;
   builder.has_construction_site = true;
   builder.construction_site_x = x;
@@ -176,8 +169,8 @@ void advance_queued_work_if_idle(Engine::Core::World& world,
   if (!builder.queued_structure_sites.empty()) {
     const auto next = builder.queued_structure_sites.front();
     builder.queued_structure_sites.erase(builder.queued_structure_sites.begin());
-    begin_structure_site(
-        worker, builder, next.construction_type, next.x, next.z, next.rotation_y);
+    builder.clear_auto_gather();
+    begin_job(builder, next.construction_type, next.x, next.z, next.rotation_y);
     return;
   }
 

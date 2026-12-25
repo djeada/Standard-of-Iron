@@ -3,6 +3,7 @@
 #include "../core/ambient_session.h"
 #include "../core/component_gameplay.h"
 #include "../core/world.h"
+#include "../map/terrain_service.h"
 #include "../systems/building_collision_registry.h"
 #include "../systems/global_stats_registry.h"
 #include "../systems/owner_registry.h"
@@ -23,6 +24,7 @@ auto rebuild_registries_after_load(Engine::Core::World* world,
 
   rebuild_world_counts(*world);
   rebuild_building_collisions(world);
+  rebuild_gather_claims(*world);
 
   for (auto [entity_id, unit] : world->view<Engine::Core::UnitComponent>()) {
     if (unit.owner_id == local_owner_id) {
@@ -48,6 +50,16 @@ void rebuild_world_counts(Engine::Core::World& world) {
     if (owner.type == Game::Systems::OwnerType::Player ||
         owner.type == Game::Systems::OwnerType::AI) {
       stats_registry.mark_game_start(owner.owner_id);
+    }
+  }
+}
+
+// Which trees and stones are taken is told by the crews that are on them.
+void rebuild_gather_claims(Engine::Core::World& world) {
+  auto& terrain = *Game::Session::services_for(world).terrain;
+  for (auto [crew, builder] : world.view<Engine::Core::BuilderProductionComponent>()) {
+    if (builder.task_target_reserved) {
+      static_cast<void>(terrain.reserve_world_prop(builder.task_target_id));
     }
   }
 }

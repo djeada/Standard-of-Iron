@@ -16,9 +16,9 @@
 #include "../systems/economy/construction_cost_catalog.h"
 #include "../systems/economy/food_targets.h"
 #include "../systems/economy/nation_recruitment.h"
+#include "../systems/economy/production_system_builder.h"
 #include "../systems/economy/production_system_builder_task.h"
 #include "../systems/economy/production_system_shared_site.h"
-#include "../systems/economy/production_system_wall.h"
 #include "../systems/movement/command_service.h"
 #include "../systems/movement/order_service.h"
 #include "../systems/player_feedback.h"
@@ -50,42 +50,16 @@ auto builder_of(World& world, EntityID id, int owner_id)
   }
   return {entity, entity->get_component<Engine::Core::BuilderProductionComponent>()};
 }
-void release_task_target(Game::Map::TerrainService& terrain,
-                         Engine::Core::BuilderProductionComponent& builder) {
-  if (builder.task_target_reserved) {
-    terrain.release_world_prop(builder.task_target_id);
-  }
-  builder.has_task_target = false;
-  builder.task_target_id = 0;
-  builder.task_target_x = 0.0F;
-  builder.task_target_z = 0.0F;
-  builder.task_target_reserved = false;
-}
 void leave_army_formation(World& world, EntityID id) {
   Game::Formation::ArmyFormationService::release(world, {id});
-}
-void drop_builder_job(World& world, Entity& entity) {
-  static_cast<void>(
-      Game::Systems::ProductionTasks::refund_abandoned_site(world, entity.get_id()));
-  Game::Systems::ProductionTasks::refund_queued_sites(world, entity.get_id());
-  Game::Systems::ProductionTasks::release_wall_sites(world, entity.get_id());
-  Game::Systems::OrderService::clear_builder_task(world, &entity);
 }
 void take_off_current_task(World& world, Entity* entity) {
   if (entity == nullptr) {
     return;
   }
-  drop_builder_job(world, *entity);
+  Game::Systems::ProductionTasks::leave_jobs(world, *entity);
   Game::Systems::OrderService::clear_patrol(entity);
   leave_army_formation(world, entity->get_id());
-}
-void begin_site_work(const Engine::Core::Entity& worker,
-                     Engine::Core::BuilderProductionComponent& builder,
-                     const std::string& construction_type,
-                     const QVector3D& site,
-                     float rotation_y) {
-  Game::Systems::ProductionTasks::begin_structure_site(
-      worker, builder, construction_type, site.x(), site.z(), rotation_y);
 }
 auto worker_position_or(const Entity& worker, const QVector3D& fallback) -> QVector3D {
   const auto* transform = worker.get_component<Engine::Core::TransformComponent>();
@@ -100,7 +74,6 @@ void apply_start_food_harvest(World& world, int owner_id, const StartHarvest& or
     return;
   }
 
-  auto& terrain = Game::Session::session_for(world).terrain();
   bool assigned = false;
   for (const EntityID id : order.units) {
     auto [entity, builder] = builder_of(world, id, owner_id);
@@ -112,7 +85,7 @@ void apply_start_food_harvest(World& world, int owner_id, const StartHarvest& or
           Game::Systems::ProductionTasks::refund_abandoned_site(world, id));
       builder->has_construction_site = false;
       builder->product_type.clear();
-      release_task_target(terrain, *builder);
+      Game::Systems::ProductionTasks::clear_builder_task_target(world, builder);
       continue;
     }
     if (Game::Systems::food_target_claimed(world, target->id, id)) {
@@ -142,7 +115,7 @@ void drop_builder_jobs(World& world, const std::vector<EntityID>& units) {
          builder->queued_construction_site_ids.empty())) {
       continue;
     }
-    drop_builder_job(world, *entity);
+    Game::Systems::ProductionTasks::leave_jobs(world, *entity);
   }
 }
 
@@ -254,8 +227,11 @@ void apply_start_construction(World& world,
     }
     take_off_current_task(world, entity);
     Game::Systems::OrderService::clear_builder_gather_order(entity);
-    begin_site_work(
-        *entity, *builder, order.construction_type, order.site, order.rotation_y);
+    Game::Systems::ProductionTasks::begin_job(*builder,
+                                              order.construction_type,
+                                              order.site.x(),
+                                              order.site.z(),
+                                              order.rotation_y);
     builder->resume_gather_order = resume.resume_gather_order;
     builder->resume_gather_product_type = resume.resume_gather_product_type;
     builder->resume_gather_anchor_x = resume.resume_gather_anchor_x;
@@ -284,7 +260,7 @@ void apply_start_harvest(World& world, int owner_id, const StartHarvest& order) 
     auto [entity, builder] = builder_of(world, id, owner_id);
     if (builder != nullptr && builder->task_target_reserved &&
         builder->task_target_id == order.resource_target) {
-      release_task_target(terrain, *builder);
+      Game::Systems::ProductionTasks::clear_builder_task_target(world, builder);
     }
   }
   if (!terrain.reserve_world_prop(order.resource_target)) {
@@ -301,7 +277,6 @@ void apply_start_harvest(World& world, int owner_id, const StartHarvest& order) 
 
       take_off_current_task(world, entity);
       Game::Systems::OrderService::clear_builder_gather_order(entity);
-      release_task_target(terrain, *builder);
       builder->auto_gather = true;
       builder->auto_gather_priority = order.construction_type;
       continue;
@@ -312,7 +287,8 @@ void apply_start_harvest(World& world, int owner_id, const StartHarvest& order) 
     const QVector3D work_position =
         Game::Systems::CommandService::world_prop_work_position(
             terrain, worker_position_or(*entity, order.site), order.resource_target);
-    begin_site_work(*entity, *builder, order.construction_type, work_position, 0.0F);
+    Game::Systems::ProductionTasks::begin_job(
+        *builder, order.construction_type, work_position.x(), work_position.z());
     builder->has_task_target = true;
     builder->task_target_id = order.resource_target;
     builder->task_target_x = order.site.x();
