@@ -678,8 +678,8 @@ auto action_context(const App::Core::ClientContext& context)
           : QString{};
   out.placing_formation = context.commands != nullptr &&
                           context.commands->formation().is_placing_formation();
-  out.has_patrol_first_waypoint =
-      context.commands != nullptr && context.commands->has_patrol_first_waypoint();
+  out.has_patrol_first_waypoint = context.commands != nullptr &&
+                                  context.commands->patrol_first_waypoint().has_value();
   return out;
 }
 

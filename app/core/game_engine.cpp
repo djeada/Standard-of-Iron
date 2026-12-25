@@ -1020,9 +1020,8 @@ void GameEngine::publish_presentation_frame() {
   frame->formation_placement =
       App::Core::FrameUiCoordinator::capture_formation_placement(
           m_command_controller.get(), m_session.get(), m_runtime.local_owner_id);
-  if (m_command_controller != nullptr &&
-      m_command_controller->has_patrol_first_waypoint()) {
-    frame->patrol_preview_waypoint = m_command_controller->get_patrol_first_waypoint();
+  if (m_command_controller != nullptr) {
+    frame->patrol_preview_waypoint = m_command_controller->patrol_first_waypoint();
   }
   if (m_hover_tracker != nullptr) {
     frame->hovered_entity_id = m_hover_tracker->get_last_hovered_entity();
@@ -1328,9 +1327,6 @@ void GameEngine::sync_selection_flags() {
     m_commander_view_model->cancel_flag_rally();
     break;
   case App::Core::FrameUiCoordinator::CursorResolution::ResetToNormal:
-    if (prune_effects.clear_patrol_first_waypoint && m_command_controller) {
-      m_command_controller->clear_patrol_first_waypoint();
-    }
     set_cursor_mode(CursorMode::Normal);
     break;
   case App::Core::FrameUiCoordinator::CursorResolution::None:

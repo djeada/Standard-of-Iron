@@ -10,7 +10,6 @@
 #include <qobject.h>
 #include <qpoint.h>
 #include <qtmetamacros.h>
-#include <qvectornd.h>
 
 #include "app/input/cursor_mode.h"
 
@@ -45,10 +44,6 @@ void CursorManager::set_mode(CursorMode mode) {
     return;
   }
 
-  if (m_cursor_mode == CursorMode::Patrol && mode != CursorMode::Patrol) {
-    m_has_first_waypoint = false;
-  }
-
   m_cursor_mode = mode;
 
   emit mode_changed();
@@ -67,13 +62,4 @@ auto CursorManager::global_cursor_x(QQuickWindow* window) -> qreal {
 auto CursorManager::global_cursor_y(QQuickWindow* window) -> qreal {
   QPoint const local_pos = window_local_cursor_pos(window);
   return local_pos.y();
-}
-
-void CursorManager::set_patrol_first_waypoint(const QVector3D& waypoint) {
-  m_first_waypoint = waypoint;
-  m_has_first_waypoint = true;
-}
-
-void CursorManager::clear_patrol_first_waypoint() {
-  m_has_first_waypoint = false;
 }

@@ -268,7 +268,7 @@ auto CommandController::on_patrol_click(qreal sx,
 }
 
 void CommandController::reset_transient_state() {
-  m_patrol.reset();
+  m_patrol.clear_first_waypoint();
   m_formation.reset_transient_state();
 }
 

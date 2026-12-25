@@ -83,7 +83,6 @@ struct SelectionPruneContext {
 struct SelectionPruneEffects {
   bool cancel_construction = false;
   bool cancel_formation = false;
-  bool clear_patrol_first_waypoint = false;
   CursorResolution cursor_resolution = CursorResolution::None;
 };
 

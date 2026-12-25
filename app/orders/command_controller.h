@@ -8,6 +8,7 @@
 #include <QVector3D>
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "app/orders/army_formation_controller.h"
@@ -131,10 +132,7 @@ public:
                              int local_owner_id,
                              RecruitClick click = RecruitClick::Single);
 
-  [[nodiscard]] bool has_patrol_first_waypoint() const {
-    return m_patrol.has_first_waypoint();
-  }
-  [[nodiscard]] QVector3D get_patrol_first_waypoint() const {
+  [[nodiscard]] auto patrol_first_waypoint() const -> const std::optional<QVector3D>& {
     return m_patrol.first_waypoint();
   }
   void clear_patrol_first_waypoint() { m_patrol.clear_first_waypoint(); }

@@ -499,12 +499,6 @@ auto prune_selection_action_context(const SelectionPruneContext& context)
     return effects;
   }
 
-  if ((context.cursor_manager->mode() == CursorMode::Patrol) &&
-      context.command_controller != nullptr &&
-      context.command_controller->has_patrol_first_waypoint()) {
-    effects.clear_patrol_first_waypoint = true;
-  }
-
   effects.cursor_resolution = CursorResolution::ResetToNormal;
   return effects;
 }

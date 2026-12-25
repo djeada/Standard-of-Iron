@@ -80,6 +80,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
   panel behind there, and it swallowed every click on the ground under it.
 - **The battle stays in sight behind a question.** "Leave this battle?" and every other
   question stood on a black screen.
+- **A patrol asks for its second flag** once the first one stands. A first flag you then
+  gave up for another order is taken away; it used to begin the next patrol.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23

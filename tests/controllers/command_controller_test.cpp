@@ -7,6 +7,7 @@
 #include "game/audio/cue_trace.h"
 #include "game/command/command_queue.h"
 #include "game/core/component_economy.h"
+#include "game/core/event_manager.h"
 #include "game/core/ownership_constants.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
@@ -170,10 +171,20 @@ TEST_F(CommandControllerTest, PatrolClickAppliesOnlyToEligibleUnits) {
   QPointF const first_screen = world_to_screen(QVector3D(1.0F, 0.0F, 1.0F));
   QPointF const second_screen = world_to_screen(QVector3D(4.0F, 0.0F, 2.0F));
 
+  int announced = 0;
+  Engine::Core::ScopedEventSubscription<Engine::Core::ContextActionsChangedEvent> const
+      hears([&announced](const Engine::Core::ContextActionsChangedEvent&) {
+        ++announced;
+      });
+
   auto const first_result = command_controller->on_patrol_click(
       first_screen.x(), first_screen.y(), viewport_width, viewport_height, &camera);
+  EXPECT_TRUE(command_controller->patrol_first_waypoint().has_value());
+  EXPECT_EQ(announced, 1) << "the HUD goes on asking for the first flag";
+
   auto const second_result = command_controller->on_patrol_click(
       second_screen.x(), second_screen.y(), viewport_width, viewport_height, &camera);
+  EXPECT_FALSE(command_controller->patrol_first_waypoint().has_value());
 
   EXPECT_TRUE(first_result.input_consumed);
   EXPECT_TRUE(second_result.input_consumed);

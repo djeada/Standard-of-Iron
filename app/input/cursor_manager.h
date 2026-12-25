@@ -2,7 +2,6 @@
 
 #include <QObject>
 #include <QString>
-#include <QVector3D>
 
 #include "app/input/cursor_mode.h"
 
@@ -23,21 +22,10 @@ public:
   static auto global_cursor_x(QQuickWindow* window) -> qreal;
   static auto global_cursor_y(QQuickWindow* window) -> qreal;
 
-  [[nodiscard]] auto has_patrol_first_waypoint() const -> bool {
-    return m_has_first_waypoint;
-  }
-  void set_patrol_first_waypoint(const QVector3D& waypoint);
-  void clear_patrol_first_waypoint();
-  [[nodiscard]] auto get_patrol_first_waypoint() const -> QVector3D {
-    return m_first_waypoint;
-  }
-
 signals:
   void mode_changed();
   void global_cursor_changed();
 
 private:
   CursorMode m_cursor_mode{CursorMode::Normal};
-  bool m_has_first_waypoint = false;
-  QVector3D m_first_waypoint;
 };
