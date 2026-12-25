@@ -431,4 +431,32 @@ TestCase {
         compare(asked.count, 1);
         verify(!wall.more_open);
     }
+
+    Component {
+        id: loose_stone
+
+        WallStone {
+            sentence: true
+            nation: "roman_republic"
+            small_words: ""
+        }
+    }
+
+    function test_a_long_task_is_written_smaller_before_it_is_cut() {
+        for (const task of ["Töte den römischen Befehlshaber und nimm den Vorposten", "Cut timber for the sledges and break stone for the road"]) {
+            const stone = createTemporaryObject(loose_stone, testCase, {
+                    "unit": 0.68,
+                    "words": task
+                });
+            stone.width = 284 * stone.unit;
+            tryVerify(() => !stone.cut_off, 500, "'" + task + "' is cut off");
+        }
+    }
+
+    function test_a_house_only_one_people_builds_keeps_its_look() {
+        for (const [house, builders] of [["mercenary_camp", "carthage"], ["elephant_stables", "carthage"], ["castra", "rome"], ["fabrica", "rome"]])
+            for (const nation of ["roman_republic", "carthage"])
+                verify(WallStyle.picture("buildings/" + house, nation, false).endsWith("/" + house + "_" + builders + ".png"), house + " for " + nation);
+        verify(WallStyle.picture("buildings/temple", "carthage", false).endsWith("/temple_carthage.png"));
+    }
 }

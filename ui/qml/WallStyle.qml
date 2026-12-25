@@ -87,6 +87,15 @@ QtObject {
         return "qrc:/assets/ui/wall/rubble_" + style.quarry_of(nation) + ".png";
     }
 
+    // What only one people has. Whoever takes it from them still has theirs.
+    readonly property var only_built_by: ({
+            "troops/elephant": "carthage",
+            "buildings/elephant_stables": "carthage",
+            "buildings/mercenary_camp": "carthage",
+            "buildings/castra": "rome",
+            "buildings/fabrica": "rome"
+        })
+
     // Which figure stands for a kind of troops. A commander is always himself.
     function figure(kind) {
         if (!kind)
@@ -95,8 +104,7 @@ QtObject {
     }
 
     function picture(name, nation, bare) {
-        // Nobody but Carthage has elephants.
-        const side = name.startsWith("goods/") ? "" : name === "troops/elephant" ? "_carthage" : "_" + style.builders_of(nation);
+        const side = name.startsWith("goods/") ? "" : "_" + (style.only_built_by[name] || style.builders_of(nation));
         return "qrc:/assets/visuals/miniatures/" + name + side + (bare ? "_bare" : "") + ".png";
     }
 }

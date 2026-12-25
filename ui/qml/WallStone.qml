@@ -180,8 +180,10 @@ Item {
         fontSizeMode: stone.sentence ? Text.Fit : stone.two_lines ? Text.FixedSize : Text.HorizontalFit
         lineHeight: stone.two_lines || stone.sentence ? 0.84 : 1
         wrapMode: stone.sentence ? Text.WordWrap : Text.NoWrap
-        maximumLineCount: stone.sentence || stone.two_lines ? 2 : 1
-        minimumPixelSize: Math.round((stone.sentence ? 16 : 19) * stone.unit)
+        // A sentence may break as often as it likes: its height keeps it to two lines, and
+        // only so does Qt make the letters smaller before it cuts the words off.
+        maximumLineCount: stone.sentence ? 9 : stone.two_lines ? 2 : 1
+        minimumPixelSize: stone.sentence ? Math.max(12, Math.round(16 * stone.unit)) : Math.round(19 * stone.unit)
         font.bold: true
         elide: stone.two_lines ? Text.ElideNone : Text.ElideRight
     }
