@@ -105,6 +105,9 @@ may change in any release — see [Save compatibility](#save-compatibility).
   selected your troops anew.
 - **The report of a loaded battle tells how long it lasted.** It counted from the moment
   you loaded it.
+- **Tents, carts and weapon racks stand where you see them.** Some were drawn up to two
+  metres beside the place where they block the way, and one would jump aside when a
+  house went up next to it.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23

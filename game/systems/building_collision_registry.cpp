@@ -1143,7 +1143,7 @@ auto BuildingCollisionRegistry::footprint_snapshot() const
   for (auto const* list : {&m_buildings, &m_authored_obstacles}) {
     std::ranges::transform(*list, std::back_inserter(lots), lot_of);
   }
-  BuildingFootprintSnapshot snapshot{.buildings = m_buildings, .lots = {}};
+  BuildingFootprintSnapshot snapshot;
   snapshot.lots.build(std::move(lots), k_field_cell_size);
   return snapshot;
 }
