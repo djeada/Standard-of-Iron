@@ -120,6 +120,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
 - **A crew with a load builds the house you order.** It could walk off the site after a
   while to bring its load home, and the site was given up. It also turned back from a
   long march.
+- **A speaking commander stays in his picture.** When he shifted his weight, half his
+  face slid out of it.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23
