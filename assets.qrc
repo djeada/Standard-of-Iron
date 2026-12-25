@@ -12,6 +12,13 @@
         <file>assets/fonts/Alegreya-Regular.ttf</file>
         <file>assets/fonts/Alegreya-Bold.ttf</file>
 
+        <!-- The painted line of the menus -->
+        <file>assets/ui/bare_cell.png</file>
+        <file>assets/ui/brush_line.png</file>
+        <file>assets/ui/brush_line_short.png</file>
+        <file>assets/ui/brush_mark.png</file>
+        <file>assets/ui/wall_piece.png</file>
+
         <!-- Generated internal creature packages -->
         <file>assets/creatures/horse/horse.cmesh</file>
         <file>assets/creatures/elephant/elephant.cmesh</file>
@@ -66,8 +73,12 @@
         <file>assets/shaders/campaign_badge.frag</file>
         <file>assets/shaders/campaign_badge.vert</file>
         <file>assets/shaders/campaign_coastline.frag</file>
+        <file>assets/shaders/campaign_ground.frag</file>
+        <file>assets/shaders/campaign_ground.vert</file>
         <file>assets/shaders/campaign_label.frag</file>
         <file>assets/shaders/campaign_label.vert</file>
+        <file>assets/shaders/campaign_march.frag</file>
+        <file>assets/shaders/campaign_march.vert</file>
         <file>assets/shaders/campaign_province.frag</file>
         <file>assets/shaders/campaign_province.vert</file>
         <file>assets/shaders/campaign_stroke.frag</file>
@@ -195,6 +206,15 @@
              rivers_uv, land_mesh, provinces) are embedded via the generated
              campaign_map_generated.qrc, because they are absent on CI. -->
         <file>assets/campaign_map/hannibal_path.json</file>
+        <file>assets/campaign_map/battles/battle_of_cannae.png</file>
+        <file>assets/campaign_map/battles/battle_of_ticino.png</file>
+        <file>assets/campaign_map/battles/battle_of_trasimene.png</file>
+        <file>assets/campaign_map/battles/battle_of_trebia.png</file>
+        <file>assets/campaign_map/battles/battle_of_zama.png</file>
+        <file>assets/campaign_map/battles/campania_campaign.png</file>
+        <file>assets/campaign_map/battles/crossing_the_alps.png</file>
+        <file>assets/campaign_map/battles/crossing_the_rhone.png</file>
+        <file>assets/campaign_map/battles/standard.png</file>
         <file>assets/campaign_map/campaign_state.json</file>
         <file>assets/campaign_map/valid_provinces.json</file>
         <file>assets/world/second_punic_war.json</file>

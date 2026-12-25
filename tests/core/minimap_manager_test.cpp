@@ -19,6 +19,7 @@
 #include "map/render_visibility_rules.h"
 #include "map/visibility_service.h"
 #include "render_bridge/game_state_serializer.h"
+#include "render_bridge/minimap/minimap_palette.h"
 #include "render_bridge/minimap/minimap_utils.h"
 #include "scene/camera.h"
 #include "tests/support/movement_test_access.h"
@@ -363,13 +364,12 @@ TEST(MinimapManagerTest, VisiblePatchClearsFogAtTheMatchingMinimapPixels) {
     const QRgb patch_pixel = image.pixel(patch_x, patch_y);
     const QRgb far_pixel = image.pixel(far_x, far_y);
 
-    EXPECT_NE(qRgb(45, 38, 30),
-              qRgb(qRed(patch_pixel), qGreen(patch_pixel), qBlue(patch_pixel)))
+    const QRgb unknown = Game::Map::Minimap::Palette::PLASTER.rgb();
+    EXPECT_NE(unknown, qRgb(qRed(patch_pixel), qGreen(patch_pixel), qBlue(patch_pixel)))
         << "Currently visible cells must clear the minimap fog at the pixels "
            "they map to (yaw "
         << yaw << ").";
-    EXPECT_EQ(qRgb(45, 38, 30),
-              qRgb(qRed(far_pixel), qGreen(far_pixel), qBlue(far_pixel)))
+    EXPECT_EQ(unknown, qRgb(qRed(far_pixel), qGreen(far_pixel), qBlue(far_pixel)))
         << "Cells far from the visible patch must stay fully fogged (yaw " << yaw
         << ").";
   }

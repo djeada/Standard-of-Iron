@@ -59,6 +59,19 @@ To look at the result:
 It renders the fills and borders over the land mask, so a province that strays
 into the sea shows up as missing colour instead of being hidden by the water.
 
+### The painting
+
+The interactive map is drawn from pictures painted offline, from the files above
+and the march in `hannibal_path.json`:
+
+```bash
+./tools/map_pipeline/paint_campaign_map.py
+```
+
+Run it again after a change to the coasts, the heights, the provinces or the
+march. `paint_campaign_battles.py` paints the small battles and the standard; its
+header says which game meshes it needs. Both outputs are committed.
+
 ### Hannibal's Campaign Path
 
 Generate progressive path lines for Hannibal's 8-mission campaign:

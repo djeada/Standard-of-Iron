@@ -887,26 +887,85 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
 </context>
 <context>
+    <name>CampaignOrders</name>
+    <message>
+        <source>To win, do all of this</source>
+        <translation>Kazanmak için bunların hepsini yap</translation>
+    </message>
+    <message>
+        <source>To win, do one of these</source>
+        <translation>Kazanmak için bunlardan birini yap</translation>
+    </message>
+    <message>
+        <source>If you can</source>
+        <translation>Yapabilirsen</translation>
+    </message>
+    <message>
+        <source>How it can be lost</source>
+        <translation>Nasıl kaybedilir</translation>
+    </message>
+    <message>
+        <source>Your army</source>
+        <translation>Ordun</translation>
+    </message>
+    <message>
+        <source>In command</source>
+        <translation>Komuta eden</translation>
+    </message>
+    <message>
+        <source>Against you</source>
+        <translation>Karşında</translation>
+    </message>
+    <message>
+        <source>What really happened</source>
+        <translation>Gerçekte ne oldu</translation>
+    </message>
+</context>
+<context>
     <name>CampaignScreen</name>
     <message>
-        <source>Campaign</source>
-        <translation>Sefer</translation>
+        <source>%1, won on %2</source>
+        <translation>%1, %2 zorlukta kazanıldı</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>← Geri</translation>
+        <source>Orders</source>
+        <translation>Emirler</translation>
     </message>
     <message>
-        <source>Campaign Chronicle</source>
-        <translation>Sefer Vakayinamesi</translation>
+        <source>Record</source>
+        <translation>Kaydet</translation>
     </message>
     <message>
-        <source>Progress</source>
-        <translation>İlerleme</translation>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>Bu maçın komut günlüğünü bu cihazda sakla.</translation>
     </message>
     <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
+        <source>Enter</source>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Fight again</source>
+        <translation>Yeniden savaş</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Başla</translation>
+    </message>
+    <message>
+        <source>Win the battles before this one first.</source>
+        <translation>Önce bundan önceki muharebeleri kazan.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Geri</translation>
+    </message>
+    <message>
+        <source>With camera and selection</source>
+        <translation>Kamera ve seçimle</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>Kamerayı, seçimleri ve imleci maçın yanında ayrı bir dosyaya kaydet.</translation>
     </message>
 </context>
 <context>
@@ -9674,40 +9733,16 @@ bir harita seç</translation>
 <context>
     <name>MediterraneanMapPanel</name>
     <message>
-        <source>Rhône</source>
-        <translation>Rhône</translation>
-    </message>
-    <message>
         <source>The Alps</source>
         <translation>Alpler</translation>
-    </message>
-    <message>
-        <source>N. Italy</source>
-        <translation>K. İtalya</translation>
-    </message>
-    <message>
-        <source>Trasimene</source>
-        <translation>Trasimeno</translation>
     </message>
     <message>
         <source>Cannae</source>
         <translation>Cannae</translation>
     </message>
     <message>
-        <source>Campania</source>
-        <translation>Campania</translation>
-    </message>
-    <message>
-        <source>S. Italy</source>
-        <translation>G. İtalya</translation>
-    </message>
-    <message>
         <source>Zama</source>
         <translation>Zama</translation>
-    </message>
-    <message>
-        <source>Mission Region</source>
-        <translation>Görev Bölgesi</translation>
     </message>
     <message>
         <source>Rome</source>
@@ -9718,48 +9753,60 @@ bir harita seç</translation>
         <translation>Kartaca</translation>
     </message>
     <message>
-        <source>Neutral</source>
-        <translation>Tarafsız</translation>
+        <source>The Rhône</source>
+        <translation>Rhône</translation>
     </message>
     <message>
-        <source>Loading map…</source>
-        <translation>Harita yükleniyor…</translation>
+        <source>September 218 BC</source>
+        <translation>MÖ 218 Eylül</translation>
     </message>
     <message>
-        <source>Tilt -</source>
-        <translation>Eğim -</translation>
+        <source>October 218 BC</source>
+        <translation>MÖ 218 Ekim</translation>
     </message>
     <message>
-        <source>Tilt +</source>
-        <translation>Eğim +</translation>
+        <source>Ticinus</source>
+        <translation>Ticino</translation>
     </message>
     <message>
-        <source>Reset view</source>
-        <translation>Görüşü sıfırla</translation>
+        <source>November 218 BC</source>
+        <translation>MÖ 218 Kasım</translation>
     </message>
     <message>
-        <source>Control: </source>
-        <translation>Denetim: </translation>
+        <source>Trebia</source>
+        <translation>Trebia</translation>
     </message>
     <message>
-        <source>Legend</source>
-        <translation>Açıklama</translation>
+        <source>December 218 BC</source>
+        <translation>MÖ 218 Aralık</translation>
     </message>
     <message>
-        <source>Arrows pan  ·  Drag to rotate  ·  Scroll or +/- to zoom  ·  Home resets</source>
-        <translation>Oklar kaydırır  ·  Döndürmek için sürükle  ·  Yakınlaştırmak için tekerlek ya da +/-  ·  Home sıfırlar</translation>
+        <source>Lake Trasimene</source>
+        <translation>Trasimeno Gölü</translation>
     </message>
     <message>
-        <source>Map controls</source>
-        <translation>Harita kontrolleri</translation>
+        <source>June 217 BC</source>
+        <translation>MÖ 217 Haziran</translation>
     </message>
     <message>
-        <source>Controls ?</source>
-        <translation>Kontroller ?</translation>
+        <source>August 216 BC</source>
+        <translation>MÖ 216 Ağustos</translation>
     </message>
     <message>
-        <source>Cleared on %1</source>
-        <translation>%1 zorluğunda tamamlandı</translation>
+        <source>Capua</source>
+        <translation>Capua</translation>
+    </message>
+    <message>
+        <source>216 BC</source>
+        <translation>MÖ 216</translation>
+    </message>
+    <message>
+        <source>202 BC</source>
+        <translation>MÖ 202</translation>
+    </message>
+    <message>
+        <source>Nobody&apos;s land</source>
+        <translation>Kimsenin toprağı değil</translation>
     </message>
 </context>
 <context>

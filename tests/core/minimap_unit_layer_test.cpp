@@ -23,8 +23,8 @@ TEST(MinimapUnitLayerTest, MovingTroopsDoNotRepaintTheStructures) {
   layer.init(96, 96, 96.0F, 96.0F);
 
   std::vector<UnitMarker> markers{marker(-20.0F, -20.0F, 1, MarkerClass::Stronghold),
-                                  marker(15.0F, 10.0F, 2, MarkerClass::Tower),
-                                  marker(5.0F, 5.0F, 1, MarkerClass::MinorStructure),
+                                  marker(15.0F, 10.0F, 2, MarkerClass::Building),
+                                  marker(5.0F, 5.0F, 1, MarkerClass::Building),
                                   marker(0.0F, 0.0F, 1, MarkerClass::Troop)};
   layer.update(markers);
   EXPECT_EQ(layer.structure_redraws(), 1U);
@@ -49,8 +49,8 @@ TEST(MinimapUnitLayerTest, MovingTroopsDoNotRepaintTheStructures) {
 
 TEST(MinimapUnitLayerTest, TheCompositeMatchesAFreshLayerAfterTroopMoves) {
   std::vector<UnitMarker> markers{marker(-20.0F, -20.0F, 1, MarkerClass::Stronghold),
-                                  marker(15.0F, 10.0F, 2, MarkerClass::Tower),
-                                  marker(5.0F, 5.0F, 1, MarkerClass::MinorStructure),
+                                  marker(15.0F, 10.0F, 2, MarkerClass::Building),
+                                  marker(5.0F, 5.0F, 1, MarkerClass::Building),
                                   marker(0.0F, 0.0F, 1, MarkerClass::Troop)};
   UnitLayer reused;
   reused.init(96, 96, 96.0F, 96.0F);
@@ -65,6 +65,38 @@ TEST(MinimapUnitLayerTest, TheCompositeMatchesAFreshLayerAfterTroopMoves) {
 
   EXPECT_EQ(reused.get_image(), fresh.get_image())
       << "cached structure layers composite to the same pixels as a full repaint";
+}
+
+TEST(MinimapUnitLayerTest, ARepaintedPartOfATownMatchesAFreshLayer) {
+  std::vector<UnitMarker> town;
+  for (int row = 0; row < 20; ++row) {
+    for (int column = 0; column < 20; ++column) {
+      town.push_back(marker(static_cast<float>(column) * 4.3F - 42.0F,
+                            static_cast<float>(row) * 4.1F - 40.0F,
+                            1 + (row + column) % 2,
+                            MarkerClass::Building));
+      town.back().building_type = Game::Units::SpawnType::Home;
+      town.back().rotation_deg = static_cast<float>(row * 7);
+    }
+  }
+  UnitLayer reused;
+  reused.init(216, 216, 96.0F, 96.0F);
+  reused.update(town);
+
+  for (std::size_t change = 0; change < 6; ++change) {
+    const std::size_t place = (change * 137U) % town.size();
+    if (change % 2 == 0) {
+      town.erase(town.begin() + static_cast<std::ptrdiff_t>(place));
+    } else {
+      town[place].burning = true;
+    }
+    reused.update(town);
+
+    UnitLayer fresh;
+    fresh.init(216, 216, 96.0F, 96.0F);
+    fresh.update(town);
+    EXPECT_EQ(reused.get_image(), fresh.get_image()) << "after change " << change;
+  }
 }
 
 } // namespace

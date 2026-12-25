@@ -887,26 +887,85 @@ This may be a skirmish, or objectives have not been configured.</translation>
     </message>
 </context>
 <context>
+    <name>CampaignOrders</name>
+    <message>
+        <source>To win, do all of this</source>
+        <translation>To win, do all of this</translation>
+    </message>
+    <message>
+        <source>To win, do one of these</source>
+        <translation>To win, do one of these</translation>
+    </message>
+    <message>
+        <source>If you can</source>
+        <translation>If you can</translation>
+    </message>
+    <message>
+        <source>How it can be lost</source>
+        <translation>How it can be lost</translation>
+    </message>
+    <message>
+        <source>Your army</source>
+        <translation>Your army</translation>
+    </message>
+    <message>
+        <source>In command</source>
+        <translation>In command</translation>
+    </message>
+    <message>
+        <source>Against you</source>
+        <translation>Against you</translation>
+    </message>
+    <message>
+        <source>What really happened</source>
+        <translation>What really happened</translation>
+    </message>
+</context>
+<context>
     <name>CampaignScreen</name>
     <message>
-        <source>Campaign</source>
-        <translation>Campaign</translation>
+        <source>%1, won on %2</source>
+        <translation>%1, won on %2</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>← Back</translation>
+        <source>Orders</source>
+        <translation>Orders</translation>
     </message>
     <message>
-        <source>Campaign Chronicle</source>
-        <translation>Campaign Chronicle</translation>
+        <source>Record</source>
+        <translation>Record</translation>
     </message>
     <message>
-        <source>Progress</source>
-        <translation>Progress</translation>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>Keep this match’s command log on this device.</translation>
     </message>
     <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
+        <source>Enter</source>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Fight again</source>
+        <translation>Fight again</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Win the battles before this one first.</source>
+        <translation>Win the battles before this one first.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Back</translation>
+    </message>
+    <message>
+        <source>With camera and selection</source>
+        <translation>With camera and selection</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>Save the camera, selections and pointer in a separate file beside the match.</translation>
     </message>
 </context>
 <context>
@@ -9680,56 +9739,12 @@ to see preview</translation>
 <context>
     <name>MediterraneanMapPanel</name>
     <message>
-        <source>Loading map…</source>
-        <translation>Loading map…</translation>
-    </message>
-    <message>
-        <source>Tilt -</source>
-        <translation>Tilt -</translation>
-    </message>
-    <message>
-        <source>Tilt +</source>
-        <translation>Tilt +</translation>
-    </message>
-    <message>
-        <source>Reset view</source>
-        <translation>Reset view</translation>
-    </message>
-    <message>
-        <source>Control: </source>
-        <translation>Control: </translation>
-    </message>
-    <message>
-        <source>Legend</source>
-        <translation>Legend</translation>
-    </message>
-    <message>
         <source>Rome</source>
         <translation>Rome</translation>
     </message>
     <message>
         <source>Carthage</source>
         <translation>Carthage</translation>
-    </message>
-    <message>
-        <source>Neutral</source>
-        <translation>Neutral</translation>
-    </message>
-    <message>
-        <source>Mission Region</source>
-        <translation>Mission Region</translation>
-    </message>
-    <message>
-        <source>Rhône</source>
-        <translation>Rhône</translation>
-    </message>
-    <message>
-        <source>N. Italy</source>
-        <translation>N. Italy</translation>
-    </message>
-    <message>
-        <source>Trasimene</source>
-        <translation>Trasimene</translation>
     </message>
     <message>
         <source>Cannae</source>
@@ -9744,28 +9759,60 @@ to see preview</translation>
         <translation>The Alps</translation>
     </message>
     <message>
-        <source>Campania</source>
-        <translation>Campania</translation>
+        <source>The Rhône</source>
+        <translation>The Rhône</translation>
     </message>
     <message>
-        <source>S. Italy</source>
-        <translation>S. Italy</translation>
+        <source>September 218 BC</source>
+        <translation>September 218 BC</translation>
     </message>
     <message>
-        <source>Arrows pan  ·  Drag to rotate  ·  Scroll or +/- to zoom  ·  Home resets</source>
-        <translation>Arrows pan  ·  Drag to rotate  ·  Scroll or +/- to zoom  ·  Home resets</translation>
+        <source>October 218 BC</source>
+        <translation>October 218 BC</translation>
     </message>
     <message>
-        <source>Map controls</source>
-        <translation>Map controls</translation>
+        <source>Ticinus</source>
+        <translation>Ticinus</translation>
     </message>
     <message>
-        <source>Controls ?</source>
-        <translation>Controls ?</translation>
+        <source>November 218 BC</source>
+        <translation>November 218 BC</translation>
     </message>
     <message>
-        <source>Cleared on %1</source>
-        <translation>Cleared on %1</translation>
+        <source>Trebia</source>
+        <translation>Trebia</translation>
+    </message>
+    <message>
+        <source>December 218 BC</source>
+        <translation>December 218 BC</translation>
+    </message>
+    <message>
+        <source>Lake Trasimene</source>
+        <translation>Lake Trasimene</translation>
+    </message>
+    <message>
+        <source>June 217 BC</source>
+        <translation>June 217 BC</translation>
+    </message>
+    <message>
+        <source>August 216 BC</source>
+        <translation>August 216 BC</translation>
+    </message>
+    <message>
+        <source>Capua</source>
+        <translation>Capua</translation>
+    </message>
+    <message>
+        <source>216 BC</source>
+        <translation>216 BC</translation>
+    </message>
+    <message>
+        <source>202 BC</source>
+        <translation>202 BC</translation>
+    </message>
+    <message>
+        <source>Nobody&apos;s land</source>
+        <translation>Nobody&apos;s land</translation>
     </message>
 </context>
 <context>

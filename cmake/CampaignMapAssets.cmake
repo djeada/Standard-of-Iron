@@ -13,6 +13,10 @@ option(
 set(GENERATED_CAMPAIGN_MAP_RESOURCES
     assets/campaign_map/campaign_base_color.png
     assets/campaign_map/campaign_water.png
+    assets/campaign_map/campaign_painted.jpg
+    assets/campaign_map/campaign_fields.png
+    assets/campaign_map/campaign_provinces.png
+    assets/campaign_map/campaign_arrival.png
     assets/campaign_map/coastlines_uv.json
     assets/campaign_map/rivers_uv.json
     assets/campaign_map/land_mesh.bin

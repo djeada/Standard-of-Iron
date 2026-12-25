@@ -40,11 +40,6 @@ private:
                          const std::vector<PlayerConfig>& player_configs);
   [[nodiscard]] auto
   parse_player_configs(const QVariantList& configs) const -> std::vector<PlayerConfig>;
-  [[nodiscard]] auto
-  world_to_pixel(float world_x,
-                 float world_z,
-                 const GridDefinition& grid,
-                 float pixels_per_tile) const -> std::pair<float, float>;
 };
 
 } // namespace Game::Map::Minimap

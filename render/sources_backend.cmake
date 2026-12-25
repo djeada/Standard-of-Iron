@@ -7,6 +7,7 @@ set(RENDER_BACKEND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/banner_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_draw.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_film_draw.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_ground.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_layers.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/campaign_map/campaign_map_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/combat_dust_pipeline.cpp

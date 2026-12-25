@@ -9,14 +9,13 @@
 #include <vector>
 
 #include "game/map/visibility_service.h"
+#include "game/render_bridge/minimap/camera_viewport_layer.h"
 #include "game/render_bridge/minimap/minimap_fog_compositor.h"
 #include "game/render_bridge/minimap/unit_layer.h"
 
 namespace Game::Map {
 struct MapDefinition;
-namespace Minimap {
-class CameraViewportLayer;
-} // namespace Minimap
+class TerrainHeightMap;
 } // namespace Game::Map
 
 namespace Engine::Core {
@@ -51,7 +50,12 @@ public:
   MinimapManager();
   ~MinimapManager();
 
-  void generate_for_map(const Game::Map::MapDefinition& map_def);
+  // `ground` is the land of the match, if it has been built already.
+  void generate_for_map(const Game::Map::MapDefinition& map_def,
+                        const Game::Map::TerrainHeightMap* ground = nullptr);
+  // The size in real pixels at which the HUD shows the picture. It is made in
+  // exactly that size, so that nothing has to scale it later.
+  void set_display_size(int longest_side);
   void update_fog(const Game::Map::VisibilityService::Snapshot& snapshot);
   void clear_fog();
   void update_units(Engine::Core::World* world,
@@ -106,6 +110,7 @@ private:
   };
 
   void mark_dirty() { m_dirty = true; }
+  void fit_to_display();
   void publish_image();
   void paint_staged_units();
   void paint_staged_camera_viewport();
@@ -123,13 +128,18 @@ private:
   bool m_camera_viewport_staged = false;
   bool m_staged_camera_changed = false;
 
+  static constexpr int k_default_display_size = 216;
+  int m_display_size = k_default_display_size;
+
+  // The map painted once, finer than any HUD shows it.
+  QImage m_painting;
   QImage m_minimap_image;
   QImage m_minimap_base_image;
   QImage m_minimap_fog_image;
   QImage m_minimap_units_image;
   Game::Map::Minimap::MinimapFogCompositor m_fog_compositor;
-  std::unique_ptr<Game::Map::Minimap::UnitLayer> m_unit_layer;
-  std::unique_ptr<Game::Map::Minimap::CameraViewportLayer> m_camera_viewport_layer;
+  Game::Map::Minimap::UnitLayer m_unit_layer;
+  Game::Map::Minimap::CameraViewportLayer m_camera_viewport_layer;
   float m_world_width = 0.0F;
   float m_world_height = 0.0F;
   float m_tile_size = 1.0F;
@@ -142,10 +152,7 @@ private:
   std::uint64_t m_last_fog_composite_version =
       std::numeric_limits<std::uint64_t>::max();
   bool m_camera_viewport_valid = false;
-  float m_last_camera_x = 0.0F;
-  float m_last_camera_z = 0.0F;
-  float m_last_viewport_w = 0.0F;
-  float m_last_viewport_h = 0.0F;
+  Game::Map::Minimap::ViewCorners m_view_corners;
 
   std::vector<Game::Map::Minimap::UnitMarker> m_marker_scratch;
   std::vector<Engine::Core::EntityID> m_selected_scratch;
@@ -169,5 +176,4 @@ private:
   std::vector<std::uint64_t> m_destination_cell_scratch;
   std::uint64_t m_destination_hash = 0;
   bool m_destinations_dirty = false;
-  float m_hash_position_scale = 1.0F;
 };

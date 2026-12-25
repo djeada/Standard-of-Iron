@@ -21,22 +21,25 @@
 #include <memory>
 #include <mutex>
 #include <unordered_map>
+#include <unordered_set>
+#include <variant>
 #include <vector>
 
 #include "../../map/base_options.h"
 #include "../../map/map_loader.h"
 #include "../../util/compass.h"
 #include "minimap_generator.h"
+#include "minimap_marks.h"
+#include "minimap_palette.h"
+#include "minimap_projection.h"
 #include "minimap_utils.h"
 
 namespace Game::Map::Minimap {
 
 namespace {
 
-constexpr float BASE_SIZE = 16.0F;
-constexpr float INNER_SIZE_RATIO = 0.35F;
-constexpr float INNER_OFFSET_RATIO = 0.3F;
-constexpr float FREE_BASE_SIZE = 15.0F;
+// The start of a side is what the preview is for, so its mark is larger than in play.
+constexpr float k_seat_size = 1.4F;
 constexpr float CENTRE_BAND = 0.36F;
 
 // Where a base lies as seen from the middle of the map.
@@ -88,6 +91,7 @@ namespace {
 auto preview_config() -> MinimapGenerator::Config {
   MinimapGenerator::Config config;
   config.pixels_per_tile = 4.0F;
+  config.supersampling = 1;
   return config;
 }
 
@@ -250,8 +254,7 @@ void MapPreviewGenerator::draw_player_bases(
   QPainter painter(&image);
   painter.setRenderHint(QPainter::Antialiasing, true);
 
-  const float pixels_per_tile =
-      static_cast<float>(image.width()) / static_cast<float>(map_def.grid.width);
+  const MinimapProjection projection(map_def.grid, image.size());
 
   std::unordered_map<QString, QColor> color_by_base_key;
   std::unordered_map<int, QColor> color_by_authored_owner;
@@ -268,46 +271,62 @@ void MapPreviewGenerator::draw_player_bases(
     color_by_base_key.emplace(config.base_key, config.color);
   }
 
+  struct Seat {
+    QPointF place;
+    QColor color;
+  };
+  std::vector<QPointF> free_bases;
+  std::vector<Seat> seats;
+  std::unordered_set<std::size_t> base_structures;
+  std::unordered_set<int> owners_with_base;
+
   for (const auto& option : collect_base_options(map_def)) {
-    QColor player_color;
+    base_structures.insert(option.structure_index);
+    const auto [px, py] =
+        projection.to_pixel(option.position.x(), option.position.z());
+    const QPointF place(px, py);
+
     const auto seated = color_by_base_key.find(option.key);
+    const auto authored = any_base_seated
+                              ? color_by_authored_owner.end()
+                              : color_by_authored_owner.find(option.default_player_id);
     if (seated != color_by_base_key.end()) {
-      player_color = seated->second;
-    } else if (!any_base_seated && option.default_player_id > 0) {
-      const auto authored = color_by_authored_owner.find(option.default_player_id);
-      if (authored != color_by_authored_owner.end()) {
-        player_color = authored->second;
-      }
+      seats.push_back({place, seated->second});
+    } else if (authored != color_by_authored_owner.end()) {
+      seats.push_back({place, authored->second});
+      owners_with_base.insert(option.default_player_id);
+    } else {
+      free_bases.push_back(place);
     }
+  }
 
-    const auto [px, py] = world_to_pixel(
-        option.position.x(), option.position.z(), map_def.grid, pixels_per_tile);
-
-    if (!player_color.isValid()) {
-      constexpr float FREE_HALF = FREE_BASE_SIZE * 0.5F;
-      painter.setBrush(QColor(26, 20, 15, 150));
-      painter.setPen(QPen(QColor(20, 15, 10, 190), 3.5));
-      painter.drawEllipse(QPointF(px, py), FREE_HALF, FREE_HALF);
-      painter.setPen(QPen(QColor(240, 220, 180), 2.0));
-      painter.drawEllipse(QPointF(px, py), FREE_HALF, FREE_HALF);
+  // A side without a base is marked at its first building.
+  for (std::size_t index = 0; index < map_def.structures.size(); ++index) {
+    const auto& structure = map_def.structures[index];
+    const auto* point = std::get_if<PointStructureGeometry>(&structure.geometry);
+    const auto color = color_by_authored_owner.find(structure.player_id);
+    if (point == nullptr || color == color_by_authored_owner.end() ||
+        base_structures.contains(index) ||
+        !owners_with_base.insert(structure.player_id).second) {
       continue;
     }
+    const auto [px, py] = projection.to_pixel(point->position.x(), point->position.z());
+    seats.push_back({QPointF(px, py), color->second});
+  }
 
-    constexpr float HALF = BASE_SIZE * 0.5F;
-
-    QColor border_color = player_color.darker(150);
-
-    painter.setBrush(player_color);
-    painter.setPen(QPen(border_color, 2.5));
-    painter.drawEllipse(QPointF(px, py), HALF, HALF);
-
-    painter.setBrush(player_color.lighter(130));
-    painter.setPen(Qt::NoPen);
-    constexpr float INNER_SIZE = BASE_SIZE * INNER_SIZE_RATIO;
-    painter.drawEllipse(
-        QPointF(px - HALF * INNER_OFFSET_RATIO, py - HALF * INNER_OFFSET_RATIO),
-        INNER_SIZE * 0.5F,
-        INNER_SIZE * 0.5F);
+  // The bases that are taken lie over the free ones.
+  const float unit = stroke_unit(image.width());
+  for (const QPointF& place : free_bases) {
+    draw_place(painter, place, unit, MarkSide::Neutral, Palette::NEUTRAL);
+  }
+  for (const Seat& seat : seats) {
+    draw_place(painter,
+               seat.place,
+               unit * k_seat_size,
+               MarkSide::Own,
+               Pigment{static_cast<float>(seat.color.red()),
+                       static_cast<float>(seat.color.green()),
+                       static_cast<float>(seat.color.blue())});
   }
 }
 
@@ -361,27 +380,6 @@ auto MapPreviewGenerator::base_markers(const QString& map_path) -> QVariantList 
   }
 
   return markers;
-}
-
-auto MapPreviewGenerator::world_to_pixel(float world_x,
-                                         float world_z,
-                                         const GridDefinition& grid,
-                                         float pixels_per_tile) const
-    -> std::pair<float, float> {
-
-  const auto& orient = MinimapOrientation::instance();
-  const float rotated_x = world_x * orient.cos_yaw() - world_z * orient.sin_yaw();
-  const float rotated_z = world_x * orient.sin_yaw() + world_z * orient.cos_yaw();
-
-  const auto [extent_width, extent_height] =
-      rotated_world_bounds(grid.width * grid.tile_size, grid.height * grid.tile_size);
-  const float img_width = grid.width * pixels_per_tile;
-  const float img_height = grid.height * pixels_per_tile;
-
-  const float px = (rotated_x + extent_width * 0.5F) * (img_width / extent_width);
-  const float py = (rotated_z + extent_height * 0.5F) * (img_height / extent_height);
-
-  return {px, py};
 }
 
 } // namespace Game::Map::Minimap

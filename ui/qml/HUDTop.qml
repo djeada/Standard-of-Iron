@@ -31,7 +31,7 @@ Item {
 
     readonly property real minimapLegendHeight: fogLegend.visible ? Design.Metrics.space4 + fogLegend.implicitHeight + Design.Metrics.space8 : 0
 
-    readonly property bool minimapDragActive: minimap.visible && minimapMouse.pressed
+    readonly property bool minimapDragActive: minimap.visible && minimap.pressed
 
     property bool camera_legend_visible: false
     property bool objectives_visible: false
@@ -728,12 +728,13 @@ Item {
         }
     }
 
-    Design.IronPanel {
+    MinimapView {
         id: minimap
 
-        visible: !topRoot.ultraCompact
         readonly property real screenHeight: topRoot.Window.height > 0 ? topRoot.Window.height : 900
-        width: topRoot.directControl ? Math.max(Design.Metrics.space24 * 5, Math.min(Design.Metrics.space24 * 8, screenHeight * 0.19)) : Math.max(Design.Metrics.space24 * 8, Math.min(Design.Metrics.space24 * 10, screenHeight * 0.28))
+
+        visible: !topRoot.ultraCompact
+        width: Math.round(screenHeight * (topRoot.directControl ? 0.16 : 0.2))
         height: width
         anchors.right: parent.right
 
@@ -741,360 +742,31 @@ Item {
         anchors.rightMargin: Design.Metrics.hudZoneMargin
         anchors.topMargin: Design.Metrics.space8
         z: 100
-        raised: true
-        still: true
         accessibleName: qsTr("Minimap")
-
-        Image {
-            id: minimapImage
-
-            property int image_version: 0
-
-            function bump_version() {
-                minimapImage.image_version++;
-            }
-
-            anchors.fill: parent
-            source: image_version > 0 ? "image://minimap/v" + image_version : ""
-            fillMode: Image.PreserveAspectFit
-            smooth: true
-            cache: false
-            asynchronous: false
-
-            Connections {
-                function onImage_changed() {
-                    Qt.callLater(minimapImage.bump_version);
-                }
-
-                target: topRoot.game_ready() ? game.minimap : null
-            }
-
-            Text {
-                anchors.centerIn: parent
-                visible: parent.status !== Image.Ready
-                text: qsTr("MINIMAP")
-                color: Design.Theme.textDisabled
-                font.family: Design.Typography.family
-                font.pixelSize: Design.Typography.caption
-                font.weight: Design.Typography.medium
-            }
-
-            Repeater {
-                id: waveAlerts
-
-                model: (topRoot.game_ready() && game.waves) ? game.waves.alerts : []
-
-                delegate: Item {
-                    required property var modelData
-
-                    readonly property real paintedW: minimapImage.paintedWidth
-                    readonly property real paintedH: minimapImage.paintedHeight
-
-                    visible: paintedW > 0 && paintedH > 0
-                    x: ((minimapImage.width - paintedW) / 2) + (modelData.nx || 0) * paintedW
-                    y: ((minimapImage.height - paintedH) / 2) + (modelData.ny || 0) * paintedH
-                    z: 10
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: Design.Metrics.space8
-                        height: width
-                        radius: width / 2
-                        color: "transparent"
-                        border.width: Design.Metrics.borderThin
-                        border.color: Design.Theme.danger
-
-                        SequentialAnimation on scale  {
-                            running: !Design.A11y.reducedMotion
-                            loops: Animation.Infinite
-
-                            NumberAnimation {
-                                from: 0.7
-                                to: 2.2
-                                duration: 900
-                                easing.type: Easing.OutQuad
-                            }
-
-                            NumberAnimation {
-                                to: 0.7
-                                duration: 0
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: Design.Metrics.space4
-                        height: width
-                        radius: width / 2
-                        color: Design.Theme.danger
-                    }
-                }
-            }
-
-            Repeater {
-                id: objectivePins
-
-                model: {
-                    if (!topRoot.game_ready() || !game.mission)
-                        return [];
-                    var pins = topRoot.convoyStatus.pins;
-                    if (pins)
-                        return pins;
-                    var watch = game.mission.watch;
-                    return watch && watch.pins ? watch.pins : game.mission.markers;
-                }
-
-                delegate: Item {
-                    id: objectivePin
-
-                    required property var modelData
-
-                    readonly property real paintedW: minimapImage.paintedWidth
-                    readonly property real paintedH: minimapImage.paintedHeight
-                    readonly property bool current: modelData.id ? modelData.id === topRoot.watchTarget : modelData.active !== false
-                    readonly property color tint: modelData.lost ? Design.Theme.danger : (modelData.post ? Design.Theme.success : (modelData.optional ? Design.Theme.parchment : Design.Theme.accent))
-
-                    property real pulse: 1
-
-                    SequentialAnimation on pulse  {
-                        running: objectivePin.current && !Design.A11y.reducedMotion
-                        loops: Animation.Infinite
-
-                        NumberAnimation {
-                            from: 1
-                            to: 0.25
-                            duration: 1100
-                            easing.type: Easing.InOutQuad
-                        }
-
-                        NumberAnimation {
-                            to: 1
-                            duration: 1100
-                            easing.type: Easing.InOutQuad
-                        }
-                    }
-
-                    visible: paintedW > 0 && paintedH > 0
-                    opacity: objectivePin.current || modelData.wagon ? 1 : 0.6
-                    x: ((minimapImage.width - paintedW) / 2) + (modelData.nx || 0) * paintedW
-                    y: ((minimapImage.height - paintedH) / 2) + (modelData.ny || 0) * paintedH
-                    z: objectivePin.current ? 12 : 11
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: objectivePin.current ? Design.Metrics.space12 : Design.Metrics.space8
-                        height: width
-                        radius: modelData.wagon || modelData.post ? 0 : width / 2
-                        rotation: modelData.wagon ? 45 : 0
-                        color: "transparent"
-                        border.width: Design.Metrics.borderThin
-                        border.color: objectivePin.tint
-                        opacity: objectivePin.current ? objectivePin.pulse : 1
-                    }
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: objectivePin.current ? Design.Metrics.space4 : Design.Metrics.space2
-                        height: width
-                        radius: modelData.wagon || modelData.post ? 0 : width / 2
-                        color: objectivePin.tint
-                    }
-                }
-            }
-
-            Repeater {
-                id: tutorialPins
-
-                model: topRoot.tutorialFocusPoints
-
-                delegate: Item {
-                    id: tutorialPin
-
-                    required property var modelData
-
-                    readonly property real paintedW: minimapImage.paintedWidth
-                    readonly property real paintedH: minimapImage.paintedHeight
-
-                    property real pulse: 1
-
-                    SequentialAnimation on pulse  {
-                        running: tutorialPin.visible && !Design.A11y.reducedMotion
-                        loops: Animation.Infinite
-
-                        NumberAnimation {
-                            from: 1
-                            to: 0.25
-                            duration: 900
-                            easing.type: Easing.InOutQuad
-                        }
-
-                        NumberAnimation {
-                            to: 1
-                            duration: 900
-                            easing.type: Easing.InOutQuad
-                        }
-                    }
-
-                    visible: paintedW > 0 && paintedH > 0 && modelData.nx !== undefined
-                    x: ((minimapImage.width - paintedW) / 2) + (modelData.nx || 0) * paintedW
-                    y: ((minimapImage.height - paintedH) / 2) + (modelData.ny || 0) * paintedH
-                    z: 13
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: Design.Metrics.space12
-                        height: width
-                        radius: width / 2
-                        color: "transparent"
-                        border.width: Design.Metrics.borderFocus
-                        border.color: Design.Theme.focus
-                        opacity: tutorialPin.pulse
-                    }
-                }
-            }
-
-            ListModel {
-                id: minimapOrderPingModel
-            }
-
-            Connections {
-                function onOrder_ping(nx, ny, color, rejected, lifetime_seconds) {
-                    while (minimapOrderPingModel.count >= 12)
-                        minimapOrderPingModel.remove(0);
-                    minimapOrderPingModel.append({
-                            "nx": nx,
-                            "ny": ny,
-                            "pingColor": color,
-                            "rejected": rejected,
-                            "lifetimeMs": Math.max(200, lifetime_seconds * 1000)
-                        });
-                }
-
-                target: topRoot.game_ready() ? game.minimap : null
-            }
-
-            Repeater {
-                id: minimapOrderPings
-
-                model: minimapOrderPingModel
-
-                delegate: Item {
-                    id: orderPing
-
-                    required property int index
-                    required property real nx
-                    required property real ny
-                    required property string pingColor
-                    required property bool rejected
-                    required property real lifetimeMs
-
-                    readonly property real paintedW: minimapImage.paintedWidth
-                    readonly property real paintedH: minimapImage.paintedHeight
-
-                    property real ease: 0
-
-                    function retire() {
-                        if (orderPing.index >= 0 && orderPing.index < minimapOrderPingModel.count)
-                            minimapOrderPingModel.remove(orderPing.index);
-                    }
-
-                    visible: paintedW > 0 && paintedH > 0
-                    x: ((minimapImage.width - paintedW) / 2) + orderPing.nx * paintedW
-                    y: ((minimapImage.height - paintedH) / 2) + orderPing.ny * paintedH
-                    z: 14
-
-                    SequentialAnimation {
-                        running: true
-
-                        NumberAnimation {
-                            target: orderPing
-                            property: "ease"
-                            from: 0
-                            to: 1
-                            duration: Design.A11y.reducedMotion ? 1 : orderPing.lifetimeMs
-                            easing.type: Easing.OutQuad
-                        }
-
-                        ScriptAction {
-                            script: orderPing.retire()
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.centerIn: parent
-
-                        readonly property real span: Design.Metrics.space16
-
-                        width: orderPing.rejected ? span * (1 + 0.3 * orderPing.ease) : span * (1 - 0.4 * orderPing.ease)
-                        height: width
-                        radius: width / 2
-                        color: "transparent"
-                        border.width: Math.max(1, Design.Metrics.borderFocus)
-                        border.color: orderPing.pingColor
-                        opacity: 1 - orderPing.ease
-                    }
-                }
-            }
-
-            MinimapOverlay {
-                minimap: topRoot.game_ready() ? game.minimap : null
-                paintedW: minimapImage.paintedWidth
-                paintedH: minimapImage.paintedHeight
-            }
-
-            MouseArea {
-                id: minimapMouse
-
-                property bool tipDismissed: false
-
-                Design.IronTooltip {
-                    visible: minimapMouse.containsMouse && !minimapMouse.pressed && !minimapMouse.tipDismissed
-                    text: qsTr("Left click moves the camera, right click orders selected troops.\nVisible: currently scouted, enemies shown.\nExplored: seen before, terrain only.\nUnseen: never scouted.")
-                }
-
-                function dispatch(button, x, y) {
-                    if (!topRoot.game_ready())
-                        return;
-                    var paintedW = minimapImage.paintedWidth;
-                    var paintedH = minimapImage.paintedHeight;
-                    if (paintedW === 0 || paintedH === 0)
-                        return;
-                    var imgX = x - (minimapImage.width - paintedW) / 2;
-                    var imgY = y - (minimapImage.height - paintedH) / 2;
-                    if (imgX < 0 || imgX >= paintedW || imgY < 0 || imgY >= paintedH)
-                        return;
-                    if (button === Qt.LeftButton)
-                        game.minimap.on_left_click(imgX, imgY, paintedW, paintedH);
-                    else
-                        game.minimap.on_right_click(imgX, imgY, paintedW, paintedH);
-                }
-
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                hoverEnabled: true
-                cursorShape: containsMouse ? Qt.PointingHandCursor : Qt.ArrowCursor
-                onPressed: function (mouse) {
-                    minimapMouse.tipDismissed = true;
-                    minimapMouse.dispatch(mouse.button, mouse.x, mouse.y);
-                }
-                onExited: minimapMouse.tipDismissed = false
-                onPositionChanged: function (mouse) {
-                    if (mouse.buttons & Qt.LeftButton)
-                        minimapMouse.dispatch(Qt.LeftButton, mouse.x, mouse.y);
-                }
-            }
+        tip: qsTr("Left click moves the camera, right click orders selected troops.\nVisible: currently scouted, enemies shown.\nExplored: seen before, terrain only.\nUnseen: never scouted.")
+        minimap: topRoot.game_ready() ? game.minimap : null
+        waveAlerts: (topRoot.game_ready() && game.waves) ? game.waves.alerts : []
+        currentTask: topRoot.watchTarget
+        tutorialPins: topRoot.tutorialFocusPoints
+        taskPins: {
+            if (!topRoot.game_ready() || !game.mission)
+                return [];
+            var pins = topRoot.convoyStatus.pins;
+            if (pins)
+                return pins;
+            var watch = game.mission.watch;
+            return watch && watch.pins ? watch.pins : game.mission.markers;
         }
     }
 
     Flow {
         id: fogLegend
 
-        readonly property color visibleSwatch: "#ff5e754c"
-        readonly property color exploredSwatch: "#ff524f4c"
-        readonly property color unseenSwatch: "#ff2d261e"
+        readonly property color visibleSwatch: "#ff9ea452"
+        readonly property color exploredSwatch: "#ffc4be8e"
+        readonly property color unseenSwatch: "#ffe4d6ba"
 
-        visible: minimap.visible && !(topRoot.game_ready() && game.is_spectator_mode) && !topRoot.commander_rpg_mode && (minimapMouse.containsMouse || topRoot.camera_legend_visible)
+        visible: minimap.visible && !(topRoot.game_ready() && game.is_spectator_mode) && !topRoot.commander_rpg_mode && (minimap.hovered || topRoot.camera_legend_visible)
         anchors.right: minimap.right
         anchors.top: minimap.bottom
         anchors.topMargin: Design.Metrics.space4

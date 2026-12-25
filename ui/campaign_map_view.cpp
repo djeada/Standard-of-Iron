@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -132,6 +133,14 @@ public:
     state.hover_province_id = view->hover_province_id();
     state.selected_province_id = view->selected_province_id();
     state.current_mission = view->current_mission();
+    state.reached_mission = view->reached_mission();
+    const qreal wide = qMax<qreal>(1.0, view->width());
+    const qreal high = qMax<qreal>(1.0, view->height());
+    for (const QVariant& place : view->quiet_places()) {
+      const QRectF rect = place.toRectF();
+      state.quiet_places.emplace_back(
+          rect.x() / wide, rect.y() / high, rect.width() / wide, rect.height() / high);
+    }
     state.terrain_height_scale = view->terrain_height_scale();
     state.show_province_fills = view->show_province_fills();
     state.film_state = view->film_state();
@@ -508,7 +517,13 @@ QPointF CampaignMapView::screen_pos_for_uv(float u, float v) {
 
   const QMatrix4x4 mvp = build_mvp_matrix(
       w, h, m_orbit_yaw, m_orbit_pitch, m_orbit_distance, m_pan_u, m_pan_v);
-  const QVector4D world(1.0F - clamped_u, 0.0F, clamped_v, 1.0F);
+  if (!m_heights_tried) {
+    m_heights_tried = true;
+    m_heights.load_default();
+  }
+  const float height = m_heights.smoothed_height_at({clamped_u, clamped_v}, 0.006F);
+  const QVector4D world(
+      1.0F - clamped_u, height * m_terrain_height_scale, clamped_v, 1.0F);
   const QVector4D clip = mvp * world;
   if (qFuzzyIsNull(clip.w())) {
     return {};
@@ -580,6 +595,72 @@ QPointF CampaignMapView::hannibal_icon_position() {
 
   const QVector2D& endpoint = path.back();
   return screen_pos_for_uv(endpoint.x(), endpoint.y());
+}
+
+namespace {
+
+auto read_march() -> QJsonObject {
+  QFile file(Utils::Resources::resolve_resource_path(
+      QStringLiteral(":/assets/campaign_map/hannibal_path.json")));
+  if (!file.open(QIODevice::ReadOnly)) {
+    return {};
+  }
+  return QJsonDocument::fromJson(file.readAll()).object().value("march").toObject();
+}
+
+} // namespace
+
+QVariantList CampaignMapView::march_battles() {
+  QVariantList battles;
+  for (const auto stop_value : read_march().value("stops").toArray()) {
+    const QJsonObject stop = stop_value.toObject();
+    if (stop.contains("order")) {
+      battles.push_back(stop.toVariantMap());
+    }
+  }
+  return battles;
+}
+
+QVariantList CampaignMapView::road_on_screen() {
+  if (m_road.empty()) {
+    constexpr float k_step = 0.008F;
+    std::optional<QVector2D> before;
+    for (const auto point_value : read_march().value("points").toArray()) {
+      const QJsonArray point = point_value.toArray();
+      const QVector2D here(static_cast<float>(point.at(0).toDouble()),
+                           static_cast<float>(point.at(1).toDouble()));
+      const QVector2D leg = here - before.value_or(here);
+      const int steps = qMax(1, qCeil(leg.length() / k_step));
+      for (int step = 1; step <= steps; ++step) {
+        m_road.push_back(here - leg * (1.0F - static_cast<float>(step) / steps));
+      }
+      before = here;
+    }
+  }
+  QVariantList points;
+  points.reserve(static_cast<qsizetype>(m_road.size()));
+  for (const QVector2D& place : m_road) {
+    points.push_back(screen_pos_for_uv(place.x(), place.y()));
+  }
+  return points;
+}
+
+void CampaignMapView::set_quiet_places(const QVariantList& places) {
+  if (m_quiet_places == places) {
+    return;
+  }
+  m_quiet_places = places;
+  emit quiet_places_changed();
+  update();
+}
+
+void CampaignMapView::set_reached_mission(int mission) {
+  if (m_reached_mission == mission) {
+    return;
+  }
+  m_reached_mission = mission;
+  emit reached_mission_changed();
+  update();
 }
 
 void CampaignMapView::set_orbit_yaw(float yaw) {

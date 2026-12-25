@@ -3,10 +3,14 @@
 #include <QImage>
 #include <QRect>
 
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <utility>
 #include <vector>
+
+#include "../../units/spawn_type.h"
+#include "minimap_marks.h"
 
 class QPainter;
 
@@ -14,10 +18,8 @@ namespace Game::Map::Minimap {
 
 enum class MarkerClass : std::uint8_t {
   Troop = 0,
-  MinorStructure = 1,
-  Tower = 2,
-  Landmark = 3,
-  Stronghold = 4,
+  Building = 1,
+  Stronghold = 2,
 };
 
 inline constexpr std::uint8_t k_capture_steps = 12;
@@ -28,11 +30,16 @@ struct UnitMarker {
   int owner_id = 0;
   bool is_selected = false;
   MarkerClass marker_class = MarkerClass::Troop;
+  MarkSide side = MarkSide::Own;
+  // What the building is and how it is turned, which decide its outline.
+  Game::Units::SpawnType building_type = Game::Units::SpawnType::Home;
+  float rotation_deg = 0.0F;
   std::uint8_t capture_step = 0;
   int capture_owner_id = 0;
   bool contested = false;
-  // One of the viewer's own or allied troops hiding in a wood: drawn with a
-  // leaf-green ring. Never set for an enemy.
+  bool burning = false;
+  // One of the viewer's own or allied troops hiding in a wood: its edge is leaf
+  // green. Never set for an enemy.
   bool sheltered = false;
 };
 
@@ -41,57 +48,25 @@ using VisibilityCheckFn = std::function<bool(float world_x, float world_z)>;
 using PlayerColorFn = std::function<bool(
     int owner_id, std::uint8_t& r, std::uint8_t& g, std::uint8_t& b)>;
 
-struct TeamColors {
-  struct ColorSet {
-    std::uint8_t r, g, b;
-    std::uint8_t border_r, border_g, border_b;
-  };
-
-  static constexpr ColorSet PLAYER_1 = {46, 74, 140, 17, 26, 54};
-
-  static constexpr ColorSet PLAYER_2 = {156, 46, 34, 56, 17, 12};
-
-  static constexpr ColorSet PLAYER_3 = {58, 112, 70, 20, 42, 26};
-
-  static constexpr ColorSet PLAYER_4 = {176, 138, 46, 70, 53, 16};
-
-  static constexpr ColorSet PLAYER_5 = {112, 52, 116, 41, 18, 43};
-
-  static constexpr ColorSet PLAYER_6 = {46, 122, 124, 16, 45, 46};
-
-  static constexpr ColorSet NEUTRAL = {170, 154, 124, 52, 43, 32};
-
-  static constexpr std::uint8_t SELECT_R = 226;
-  static constexpr std::uint8_t SELECT_G = 190;
-  static constexpr std::uint8_t SELECT_B = 108;
-
-  static constexpr std::uint8_t CONTESTED_R = 206;
-  static constexpr std::uint8_t CONTESTED_G = 138;
-  static constexpr std::uint8_t CONTESTED_B = 46;
-
-  static constexpr std::uint8_t INK_R = 44;
-  static constexpr std::uint8_t INK_G = 34;
-  static constexpr std::uint8_t INK_B = 24;
-
-  static constexpr auto get_color(int owner_id) -> ColorSet {
-    switch (owner_id) {
-    case 1:
-      return PLAYER_1;
-    case 2:
-      return PLAYER_2;
-    case 3:
-      return PLAYER_3;
-    case 4:
-      return PLAYER_4;
-    case 5:
-      return PLAYER_5;
-    case 6:
-      return PLAYER_6;
-    default:
-      return NEUTRAL;
-    }
+// Who holds a marker when nobody has registered a colour for them.
+[[nodiscard]] constexpr auto default_owner_pigment(int owner_id) -> Pigment {
+  switch (owner_id) {
+  case 1:
+    return {46.0F, 74.0F, 140.0F};
+  case 2:
+    return {156.0F, 46.0F, 34.0F};
+  case 3:
+    return {58.0F, 112.0F, 70.0F};
+  case 4:
+    return {176.0F, 138.0F, 46.0F};
+  case 5:
+    return {112.0F, 52.0F, 116.0F};
+  case 6:
+    return {46.0F, 122.0F, 124.0F};
+  default:
+    return Palette::NEUTRAL;
   }
-};
+}
 
 class UnitLayer {
 public:
@@ -116,10 +91,6 @@ public:
 
   [[nodiscard]] auto content_rect() const -> const QRect& { return m_content_rect; }
 
-  void set_unit_radius(float radius) { m_unit_radius = radius; }
-
-  void set_building_size(float size) { m_building_half_size = size; }
-
   [[nodiscard]] auto world_to_pixel(float world_x,
                                     float world_z) const -> std::pair<float, float>;
 
@@ -131,56 +102,43 @@ private:
   struct PlacedMarker {
     float px = 0.0F;
     float py = 0.0F;
-    int owner_id = 0;
     const UnitMarker* marker = nullptr;
+    // How far it can change the picture around it, in pixels.
+    float reach = 0.0F;
+    // What it looks like. Buildings only.
+    std::uint64_t signature = 0;
   };
 
-  [[nodiscard]] auto
-  get_color_for_owner(int owner_id,
-                      const PlayerColorFn& player_color_fn) -> TeamColors::ColorSet;
+  // Every owner's colour, looked up once for each update.
+  class OwnerColors {
+  public:
+    void start(const PlayerColorFn* player_color_fn);
+    [[nodiscard]] auto of(int owner_id) -> Pigment;
 
-  struct StructureLayer {
-    QImage image;
-    QRect rect;
+  private:
+    const PlayerColorFn* m_player_color_fn = nullptr;
+    std::vector<std::pair<int, Pigment>> m_known;
   };
 
-  [[nodiscard]] auto
-  structure_signature(const PlayerColorFn& player_color_fn) -> std::uint64_t;
-  void redraw_structure_layers(const PlayerColorFn& player_color_fn);
-  void redraw_structure_layer(StructureLayer& layer,
-                              const std::vector<PlacedMarker>& placed,
-                              const std::function<void(QPainter&)>& draw);
-  [[nodiscard]] auto marker_bounds(const PlacedMarker& placed) const -> QRect;
+  // Buildings are painted once and laid under the troops. The picture is divided into
+  // tiles, and a tile is painted again only when something that reaches into it is new,
+  // gone or different.
+  void refresh_structures();
+  void repaint_structures(const QRect& part);
+  [[nodiscard]] auto structure_signature(const PlacedMarker& placed) -> std::uint64_t;
+  [[nodiscard]] auto reach_of(const UnitMarker& marker) -> float;
 
-  void draw_troops(QPainter& painter, const PlayerColorFn& player_color_fn);
-  void draw_minor_structures(QPainter& painter, const PlayerColorFn& player_color_fn);
-  void draw_structures(QPainter& painter, const PlayerColorFn& player_color_fn);
-  void draw_strongholds(QPainter& painter, const PlayerColorFn& player_color_fn);
-  void draw_selected(QPainter& painter, const PlayerColorFn& player_color_fn);
-
-  void draw_stronghold_shape(QPainter& painter,
-                             float px,
-                             float py,
-                             const TeamColors::ColorSet& colors,
-                             bool neutral);
-  void draw_keep_outline(QPainter& painter, float px, float py, float half) const;
-  void draw_temple_shape(QPainter& painter, float px, float py) const;
-  void draw_capture_ring(QPainter& painter,
-                         const PlacedMarker& placed,
-                         const PlayerColorFn& player_color_fn);
-  void draw_tower_shape(QPainter& painter, float px, float py) const;
-  void draw_selection_halo(QPainter& painter, const PlacedMarker& placed);
-
-  [[nodiscard]] auto stronghold_half_size() const -> float;
+  void draw_stronghold(QPainter& painter, const PlacedMarker& placed);
+  void draw_capture_ring(QPainter& painter, const PlacedMarker& placed);
+  // Men inside their own stronghold are part of its mark, unless they are selected.
+  void leave_out_garrisons();
+  void draw_troops(QPainter& painter);
 
   QImage m_image;
   int m_width = 0;
   int m_height = 0;
-  float m_world_width = 0.0F;
-  float m_world_height = 0.0F;
+  float m_unit = 1.0F;
   float m_inv_tile_size = 1.0F;
-  float m_unit_radius = 3.0F;
-  float m_building_half_size = 4.25F;
 
   float m_scale_x = 1.0F;
   float m_scale_y = 1.0F;
@@ -188,18 +146,27 @@ private:
   float m_offset_y = 0.0F;
 
   QRect m_content_rect;
+  QRect m_troop_rect;
 
-  StructureLayer m_structures_below;
-  StructureLayer m_structures_above;
-  std::uint64_t m_structure_signature = 0;
-  bool m_structure_signature_valid = false;
+  QImage m_structure_image;
+  QRect m_structure_rect;
+  int m_tile_size = 1;
+  int m_tiles_across = 0;
+  int m_tiles_down = 0;
+  std::vector<std::uint64_t> m_tile_signatures;
+  std::vector<std::uint64_t> m_new_tile_signatures;
+  std::uint64_t m_all_signatures = 0;
+  std::vector<QRect> m_repainted;
   std::uint64_t m_structure_redraws = 0;
+  // By type of building, nought until it is asked for.
+  std::array<float, 256> m_building_reach{};
 
-  std::vector<PlacedMarker> m_minor_structures;
+  OwnerColors m_owner_colors;
+  // The strongholds come after all other buildings.
   std::vector<PlacedMarker> m_structures;
-  std::vector<PlacedMarker> m_strongholds;
+  std::size_t m_first_stronghold = 0;
+  std::vector<PlacedMarker> m_stronghold_scratch;
   std::vector<PlacedMarker> m_troops;
-  std::vector<PlacedMarker> m_selected;
 };
 
 } // namespace Game::Map::Minimap

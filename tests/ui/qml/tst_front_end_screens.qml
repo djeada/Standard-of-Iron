@@ -271,14 +271,6 @@ TestCase {
                     "selected_index": 0
                 }
             }, {
-                "name": "campaign",
-                "component": campaignComponent,
-                "props": {
-                    "campaigns": [c],
-                    "current_campaign": c,
-                    "selected_mission_index": 0
-                }
-            }, {
                 "name": "help",
                 "component": helpComponent,
                 "props": {}
@@ -447,46 +439,30 @@ TestCase {
         compare(opponent.text, Design.FactionTheme.glyphFor(data.expected));
     }
 
-    function test_campaign_war_table_fits_720p() {
+    function test_campaign_map_fills_the_window_at_720p() {
         var host = make(campaignComponent, {
                 "campaigns": [testCase.campaign],
                 "current_campaign": testCase.campaign,
                 "selected_mission_index": 2
             });
-        findChild(host, "campaignDifficultySelector").presets = testCase.presets;
-        wait(200);
-        compare(findChild(host, "campaignProgressCount").text, "2 / 8");
-        var description = findChild(host, "campaignDescription");
-        verify(!description.truncated, "the campaign description is cut off");
+        var screen = host.children[0];
         var map = findChild(host, "campaignMapPanel");
-        verify(map.height >= 240, "the war table map is a strip: " + map.height);
-        var selector = findChild(host, "campaignDifficultySelector");
-        verify(selector.mapToItem(host, 0, selector.height).y <= host.height, "the difficulty summary spills below the campaign");
-        for (var preset of selector.entries) {
-            var choice = findChild(selector, "difficultySegment_" + preset.id);
-            verify(choice && choice.visible, preset.id + " is unavailable at 720p");
-            var at = choice.mapToItem(host, 0, 0);
-            verify(at.y >= map.mapToItem(host, 0, map.height).y && at.y + choice.height <= host.height, preset.id + " is outside the space below the map");
+        compare(map.width, host.width);
+        compare(map.height, host.height);
+        compare(map.reached_mission, 2, "the map does not know which battles are won");
+        var names = ["campaignOrdersWord", "recordMatchWord", "campaignStartWord", "campaignBackWord"];
+        for (var preset of testCase.presets)
+            names.push("difficultyWord_" + preset.id);
+        for (var name of names) {
+            var word = findChild(host, name);
+            verify(word && word.visible, name + " is missing at 720p");
+            var at = word.mapToItem(host, 0, 0);
+            verify(at.x >= 0 && at.x + word.width <= host.width && at.y + word.height <= host.height, name + " runs off the screen");
         }
-        var legend = findChild(host, "campaignMapLegend");
-        verify(legend.mapToItem(map, 0, 0).y >= 0, "the legend is clipped at the top of the map");
-        var legendTitle = findChild(legend, "campaignMapLegendTitle");
-        legendTitle.text = "Long translated legend heading";
-        wait(50);
-        var titleLeft = legendTitle.mapToItem(legend, 0, 0).x;
-        verify(titleLeft >= 0 && titleLeft + legendTitle.width <= legend.width, "the translated heading spills off its backing");
-        var hint = findChild(host, "campaignMapControlsHint");
-        verify(!hint.visible, "the controls hint covers the map until asked for");
-        var list = findChild(host, "campaignMissionList");
-        verify(list.height > 300, "the chronicle shows a single mission card: " + list.height);
-        verify(findChild(host, "campaignMissionListScrollBar").visible, "the chronicle scrolls without a scrollbar");
-        var detail = findChild(host, "missionDetailPanel");
-        verify(detail.mapToItem(host, 0, detail.height).y <= host.height, "the mission detail spills off the screen");
-        var texts = visible_texts(host, []);
-        for (var i = 0; i < texts.length; ++i) {
-            if (texts[i].objectName === "difficultyCompactSummary")
-                verify(!texts[i].truncated, "difficulty summary clipped: " + texts[i].text);
-        }
+        findChild(host, "campaignOrdersWord").chosen();
+        verify(findChild(host, "campaignOrders").visible, "the orders do not open");
+        map.mission_chosen(0);
+        compare(screen.selected_mission_index, 0, "a battle picked on the map is not opened");
         host.destroy();
     }
 

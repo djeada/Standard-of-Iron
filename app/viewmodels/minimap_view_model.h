@@ -56,6 +56,12 @@ public:
   Q_INVOKABLE void
   on_right_click(qreal mx, qreal my, qreal minimap_width, qreal minimap_height);
 
+  // The picture is square and the map may stand in it at an angle.
+  Q_INVOKABLE [[nodiscard]] bool
+  is_on_map(qreal mx, qreal my, qreal minimap_width, qreal minimap_height) const;
+  // How many real pixels the HUD gives the minimap.
+  Q_INVOKABLE void set_display_size(int pixels);
+
   [[nodiscard]] auto image() const -> QImage;
   [[nodiscard]] auto destinations() const -> QVariantList { return m_destinations; }
   [[nodiscard]] auto landmarks() const -> QVariantList { return m_landmarks; }

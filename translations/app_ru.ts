@@ -887,26 +887,85 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
+    <name>CampaignOrders</name>
+    <message>
+        <source>To win, do all of this</source>
+        <translation>Для победы сделайте всё это</translation>
+    </message>
+    <message>
+        <source>To win, do one of these</source>
+        <translation>Для победы хватит одного из этого</translation>
+    </message>
+    <message>
+        <source>If you can</source>
+        <translation>Если сможете</translation>
+    </message>
+    <message>
+        <source>How it can be lost</source>
+        <translation>Как можно проиграть</translation>
+    </message>
+    <message>
+        <source>Your army</source>
+        <translation>Ваше войско</translation>
+    </message>
+    <message>
+        <source>In command</source>
+        <translation>Командует</translation>
+    </message>
+    <message>
+        <source>Against you</source>
+        <translation>Против вас</translation>
+    </message>
+    <message>
+        <source>What really happened</source>
+        <translation>Что было на самом деле</translation>
+    </message>
+</context>
+<context>
     <name>CampaignScreen</name>
     <message>
-        <source>Campaign</source>
-        <translation>Кампания</translation>
+        <source>%1, won on %2</source>
+        <translation>%1, победа на уровне «%2»</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>← Назад</translation>
+        <source>Orders</source>
+        <translation>Приказы</translation>
     </message>
     <message>
-        <source>Campaign Chronicle</source>
-        <translation>Хроника кампании</translation>
+        <source>Record</source>
+        <translation>Записать</translation>
     </message>
     <message>
-        <source>Progress</source>
-        <translation>Прогресс</translation>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>Сохранить журнал команд этого матча на этом устройстве.</translation>
     </message>
     <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
+        <source>Enter</source>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Fight again</source>
+        <translation>Сразиться снова</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Начать</translation>
+    </message>
+    <message>
+        <source>Win the battles before this one first.</source>
+        <translation>Сначала выиграйте предыдущие битвы.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>With camera and selection</source>
+        <translation>С камерой и выделением</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>Сохранять камеру, выделения и указатель в отдельном файле рядом с матчем.</translation>
     </message>
 </context>
 <context>
@@ -9686,40 +9745,16 @@ to see preview</source>
 <context>
     <name>MediterraneanMapPanel</name>
     <message>
-        <source>Rhône</source>
-        <translation>Родан</translation>
-    </message>
-    <message>
         <source>The Alps</source>
         <translation>Альпы</translation>
-    </message>
-    <message>
-        <source>N. Italy</source>
-        <translation>Сев. Италия</translation>
-    </message>
-    <message>
-        <source>Trasimene</source>
-        <translation>Тразимен</translation>
     </message>
     <message>
         <source>Cannae</source>
         <translation>Канны</translation>
     </message>
     <message>
-        <source>Campania</source>
-        <translation>Кампания</translation>
-    </message>
-    <message>
-        <source>S. Italy</source>
-        <translation>Юж. Италия</translation>
-    </message>
-    <message>
         <source>Zama</source>
         <translation>Зама</translation>
-    </message>
-    <message>
-        <source>Mission Region</source>
-        <translation>Область задания</translation>
     </message>
     <message>
         <source>Rome</source>
@@ -9730,48 +9765,60 @@ to see preview</source>
         <translation>Карфаген</translation>
     </message>
     <message>
-        <source>Neutral</source>
-        <translation>Нейтральный</translation>
+        <source>The Rhône</source>
+        <translation>Родан</translation>
     </message>
     <message>
-        <source>Loading map…</source>
-        <translation>Загрузка карты…</translation>
+        <source>September 218 BC</source>
+        <translation>сентябрь 218 г. до н. э.</translation>
     </message>
     <message>
-        <source>Tilt -</source>
-        <translation>Наклон -</translation>
+        <source>October 218 BC</source>
+        <translation>октябрь 218 г. до н. э.</translation>
     </message>
     <message>
-        <source>Tilt +</source>
-        <translation>Наклон +</translation>
+        <source>Ticinus</source>
+        <translation>Тицин</translation>
     </message>
     <message>
-        <source>Reset view</source>
-        <translation>Сбросить вид</translation>
+        <source>November 218 BC</source>
+        <translation>ноябрь 218 г. до н. э.</translation>
     </message>
     <message>
-        <source>Control: </source>
-        <translation>Под властью: </translation>
+        <source>Trebia</source>
+        <translation>Требия</translation>
     </message>
     <message>
-        <source>Legend</source>
-        <translation>Условные знаки</translation>
+        <source>December 218 BC</source>
+        <translation>декабрь 218 г. до н. э.</translation>
     </message>
     <message>
-        <source>Arrows pan  ·  Drag to rotate  ·  Scroll or +/- to zoom  ·  Home resets</source>
-        <translation>Стрелки двигают  ·  Тяните, чтобы повернуть  ·  Колесо или +/- приближает  ·  Home сбрасывает</translation>
+        <source>Lake Trasimene</source>
+        <translation>Тразименское озеро</translation>
     </message>
     <message>
-        <source>Map controls</source>
-        <translation>Управление картой</translation>
+        <source>June 217 BC</source>
+        <translation>июнь 217 г. до н. э.</translation>
     </message>
     <message>
-        <source>Controls ?</source>
-        <translation>Управление ?</translation>
+        <source>August 216 BC</source>
+        <translation>август 216 г. до н. э.</translation>
     </message>
     <message>
-        <source>Cleared on %1</source>
-        <translation>Пройдено на уровне «%1»</translation>
+        <source>Capua</source>
+        <translation>Капуя</translation>
+    </message>
+    <message>
+        <source>216 BC</source>
+        <translation>216 г. до н. э.</translation>
+    </message>
+    <message>
+        <source>202 BC</source>
+        <translation>202 г. до н. э.</translation>
+    </message>
+    <message>
+        <source>Nobody&apos;s land</source>
+        <translation>Ничья земля</translation>
     </message>
 </context>
 <context>

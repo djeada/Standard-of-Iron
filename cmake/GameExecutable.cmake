@@ -64,6 +64,9 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/PlayerConfigPanel.qml
             ui/qml/MissionsScreen.qml
             ui/qml/MissionOrderList.qml
+            ui/qml/BrushLine.qml
+            ui/qml/BrushWord.qml
+            ui/qml/CampaignOrders.qml
             ui/qml/CampaignScreen.qml
             ui/qml/MissionListItem.qml
             ui/qml/MissionDetailPanel.qml
@@ -73,7 +76,9 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/StyledComboBox.qml
             ui/qml/HUD.qml
             ui/qml/HUDTop.qml
+            ui/qml/MinimapView.qml
             ui/qml/MinimapOverlay.qml
+            ui/qml/MinimapMark.qml
             ui/qml/SystemVoice.qml
             ui/qml/CameraGuide.qml
             ui/qml/CameraLegend.qml
@@ -150,6 +155,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/BootScreen.qml
         RESOURCES
             ui/qml/ui_audio.js
+            ui/qml/map_names.js
             ui/qml/contributors.js
         assets/shaders/include/environment_lighting.glsl
         assets/shaders/include/local_lighting.glsl

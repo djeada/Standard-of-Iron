@@ -1,32 +1,25 @@
 #include "camera_viewport_layer.h"
 
 #include <QPainter>
-#include <QPainterPath>
 #include <QPen>
+#include <QPolygonF>
 
-#include <algorithm>
-#include <cmath>
-
+#include "minimap_palette.h"
 #include "minimap_utils.h"
 
 namespace Game::Map::Minimap {
 
 namespace {
-constexpr float k_corner_size_ratio = 0.25F;
-constexpr int k_outline_alpha = 110;
-constexpr float k_min_corner_size = 4.0F;
-constexpr float k_halo_pen_offset = 1.75F;
+constexpr float k_line_width = 1.5F;
+constexpr float k_casing_width = 3.5F;
+constexpr int k_casing_alpha = 150;
 } // namespace
 
 void CameraViewportLayer::init(int width,
                                int height,
                                float world_width,
                                float world_height) {
-  m_width = width;
-  m_height = height;
-  m_world_width = world_width;
-  m_world_height = world_height;
-
+  m_unit = stroke_unit(width);
   const auto [extent_width, extent_height] =
       rotated_world_bounds(world_width, world_height);
   m_scale_x = static_cast<float>(width) / extent_width;
@@ -39,113 +32,44 @@ void CameraViewportLayer::init(int width,
   m_content_rect = QRect();
 }
 
-auto CameraViewportLayer::world_to_pixel(float world_x, float world_z) const
-    -> std::pair<float, float> {
-
-  const auto& orient = MinimapOrientation::instance();
-  const float rotated_x = world_x * orient.cos_yaw() - world_z * orient.sin_yaw();
-  const float rotated_z = world_x * orient.sin_yaw() + world_z * orient.cos_yaw();
-
-  const float px = (rotated_x + m_offset_x) * m_scale_x;
-  const float py = (rotated_z + m_offset_y) * m_scale_y;
-
-  return {px, py};
-}
-
-void CameraViewportLayer::update(float camera_x,
-                                 float camera_z,
-                                 float viewport_width,
-                                 float viewport_height) {
+void CameraViewportLayer::update(const ViewCorners& corners) {
   if (m_image.isNull()) {
     return;
   }
 
-  const QRect previous_content = m_content_rect;
-  m_content_rect = QRect();
-
-  if (viewport_width <= 0.0F || viewport_height <= 0.0F) {
-    if (!previous_content.isEmpty()) {
-      QPainter clear_painter(&m_image);
-      clear_painter.setCompositionMode(QPainter::CompositionMode_Source);
-      clear_painter.fillRect(previous_content, Qt::transparent);
-    }
-    return;
-  }
-
   QPainter painter(&m_image);
-  if (!previous_content.isEmpty()) {
+  if (!m_content_rect.isEmpty()) {
     painter.setCompositionMode(QPainter::CompositionMode_Source);
-    painter.fillRect(previous_content, Qt::transparent);
+    painter.fillRect(m_content_rect, Qt::transparent);
     painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
   }
   painter.setRenderHint(QPainter::Antialiasing, true);
 
-  const auto [px, py] = world_to_pixel(camera_x, camera_z);
+  const auto& orient = MinimapOrientation::instance();
+  QPolygonF outline;
+  outline.reserve(static_cast<qsizetype>(corners.size()));
+  for (const QPointF& corner : corners) {
+    const qreal x = corner.x() * orient.cos_yaw() - corner.y() * orient.sin_yaw();
+    const qreal y = corner.x() * orient.sin_yaw() + corner.y() * orient.cos_yaw();
+    outline << QPointF((x + m_offset_x) * m_scale_x, (y + m_offset_y) * m_scale_y);
+  }
 
-  const float pixel_width = viewport_width * m_scale_x;
-  const float pixel_height = viewport_height * m_scale_y;
-
-  draw_viewport_rect(painter, px, py, pixel_width, pixel_height);
-
-  const float margin = m_border_width + k_halo_pen_offset + 2.0F;
-  const QRect drawn(
-      QPoint(static_cast<int>(std::floor(px - pixel_width * 0.5F - margin)),
-             static_cast<int>(std::floor(py - pixel_height * 0.5F - margin))),
-      QPoint(static_cast<int>(std::ceil(px + pixel_width * 0.5F + margin)),
-             static_cast<int>(std::ceil(py + pixel_height * 0.5F + margin))));
-  m_content_rect = drawn.intersected(m_image.rect());
-}
-
-void CameraViewportLayer::draw_viewport_rect(QPainter& painter,
-                                             float px,
-                                             float py,
-                                             float pixel_width,
-                                             float pixel_height) const {
-
-  const float half_w = pixel_width * 0.5F;
-  const float half_h = pixel_height * 0.5F;
-
-  QRectF const rect(static_cast<qreal>(px - half_w),
-                    static_cast<qreal>(py - half_h),
-                    static_cast<qreal>(pixel_width),
-                    static_cast<qreal>(pixel_height));
-
-  const float corner_size = std::min(pixel_width, pixel_height) * k_corner_size_ratio;
-  const float actual_corner = std::min(std::max(corner_size, k_min_corner_size),
-                                       std::min(pixel_width, pixel_height) * 0.45F);
-
-  QPainterPath brackets;
-  brackets.moveTo(rect.left() + actual_corner, rect.top());
-  brackets.lineTo(rect.left(), rect.top());
-  brackets.lineTo(rect.left(), rect.top() + actual_corner);
-  brackets.moveTo(rect.right() - actual_corner, rect.top());
-  brackets.lineTo(rect.right(), rect.top());
-  brackets.lineTo(rect.right(), rect.top() + actual_corner);
-  brackets.moveTo(rect.left() + actual_corner, rect.bottom());
-  brackets.lineTo(rect.left(), rect.bottom());
-  brackets.lineTo(rect.left(), rect.bottom() - actual_corner);
-  brackets.moveTo(rect.right() - actual_corner, rect.bottom());
-  brackets.lineTo(rect.right(), rect.bottom());
-  brackets.lineTo(rect.right(), rect.bottom() - actual_corner);
-
-  QPen outline(QColor(m_border_r, m_border_g, m_border_b, k_outline_alpha));
-  outline.setWidthF(1.0);
-  painter.setPen(outline);
+  const auto line = [this](const QColor& color, float width) {
+    QPen pen(color, width * m_unit);
+    pen.setJoinStyle(Qt::MiterJoin);
+    return pen;
+  };
   painter.setBrush(Qt::NoBrush);
-  painter.drawRect(rect);
+  painter.setPen(line(Palette::RIM_FOE.ink(k_casing_alpha), k_casing_width));
+  painter.drawPolygon(outline);
+  painter.setPen(line(Palette::RIM_FRIEND.ink(), k_line_width));
+  painter.drawPolygon(outline);
 
-  QPen halo(QColor(25, 20, 15, 135));
-  halo.setWidthF(static_cast<qreal>(m_border_width + k_halo_pen_offset));
-  halo.setJoinStyle(Qt::MiterJoin);
-  painter.setPen(halo);
-  painter.setBrush(Qt::NoBrush);
-  painter.drawPath(brackets);
-
-  QPen border(QColor(m_border_r, m_border_g, m_border_b, m_border_a));
-  border.setWidthF(static_cast<qreal>(m_border_width));
-  border.setJoinStyle(Qt::MiterJoin);
-  painter.setPen(border);
-  painter.drawPath(brackets);
+  const int margin = static_cast<int>(k_casing_width * m_unit) + 2;
+  m_content_rect = outline.boundingRect()
+                       .toAlignedRect()
+                       .adjusted(-margin, -margin, margin, margin)
+                       .intersected(m_image.rect());
 }
 
 } // namespace Game::Map::Minimap

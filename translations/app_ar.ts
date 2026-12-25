@@ -887,26 +887,85 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
+    <name>CampaignOrders</name>
+    <message>
+        <source>To win, do all of this</source>
+        <translation>للفوز، أنجز كل هذا</translation>
+    </message>
+    <message>
+        <source>To win, do one of these</source>
+        <translation>للفوز، يكفي واحد من هذه</translation>
+    </message>
+    <message>
+        <source>If you can</source>
+        <translation>إن استطعت</translation>
+    </message>
+    <message>
+        <source>How it can be lost</source>
+        <translation>كيف تُخسر المعركة</translation>
+    </message>
+    <message>
+        <source>Your army</source>
+        <translation>جيشك</translation>
+    </message>
+    <message>
+        <source>In command</source>
+        <translation>القيادة</translation>
+    </message>
+    <message>
+        <source>Against you</source>
+        <translation>ضدك</translation>
+    </message>
+    <message>
+        <source>What really happened</source>
+        <translation>ما حدث حقًا</translation>
+    </message>
+</context>
+<context>
     <name>CampaignScreen</name>
     <message>
-        <source>Campaign</source>
-        <translation>الحملة</translation>
+        <source>%1, won on %2</source>
+        <translation>%1، فوز على مستوى %2</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>→ رجوع</translation>
+        <source>Orders</source>
+        <translation>الأوامر</translation>
     </message>
     <message>
-        <source>Campaign Chronicle</source>
-        <translation>سجل الحملة</translation>
+        <source>Record</source>
+        <translation>تسجيل</translation>
     </message>
     <message>
-        <source>Progress</source>
-        <translation>التقدّم</translation>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>الاحتفاظ بسجل أوامر هذه المباراة على هذا الجهاز.</translation>
     </message>
     <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
+        <source>Enter</source>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Fight again</source>
+        <translation>قاتل مجددًا</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>ابدأ</translation>
+    </message>
+    <message>
+        <source>Win the battles before this one first.</source>
+        <translation>اربح المعارك السابقة أولًا.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>رجوع</translation>
+    </message>
+    <message>
+        <source>With camera and selection</source>
+        <translation>مع الكاميرا والتحديد</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>حفظ الكاميرا والتحديدات والمؤشر في ملف منفصل بجانب المباراة.</translation>
     </message>
 </context>
 <context>
@@ -9704,56 +9763,12 @@ to see preview</source>
 <context>
     <name>MediterraneanMapPanel</name>
     <message>
-        <source>Loading map…</source>
-        <translation>جارٍ تحميل الخريطة…</translation>
-    </message>
-    <message>
-        <source>Tilt -</source>
-        <translation>إمالة -</translation>
-    </message>
-    <message>
-        <source>Tilt +</source>
-        <translation>إمالة +</translation>
-    </message>
-    <message>
-        <source>Reset view</source>
-        <translation>إعادة ضبط العرض</translation>
-    </message>
-    <message>
-        <source>Control: </source>
-        <translation>السيطرة: </translation>
-    </message>
-    <message>
-        <source>Legend</source>
-        <translation>مفتاح الرموز</translation>
-    </message>
-    <message>
         <source>Rome</source>
         <translation>روما</translation>
     </message>
     <message>
         <source>Carthage</source>
         <translation>قرطاج</translation>
-    </message>
-    <message>
-        <source>Neutral</source>
-        <translation>محايد</translation>
-    </message>
-    <message>
-        <source>Mission Region</source>
-        <translation>منطقة المهمة</translation>
-    </message>
-    <message>
-        <source>Rhône</source>
-        <translation>الرون</translation>
-    </message>
-    <message>
-        <source>N. Italy</source>
-        <translation>شمال إيطاليا</translation>
-    </message>
-    <message>
-        <source>Trasimene</source>
-        <translation>تراسيميني</translation>
     </message>
     <message>
         <source>Cannae</source>
@@ -9768,28 +9783,60 @@ to see preview</source>
         <translation>جبال الألب</translation>
     </message>
     <message>
-        <source>Campania</source>
-        <translation>كامبانيا</translation>
+        <source>The Rhône</source>
+        <translation>الرون</translation>
     </message>
     <message>
-        <source>S. Italy</source>
-        <translation>جنوب إيطاليا</translation>
+        <source>September 218 BC</source>
+        <translation>سبتمبر 218 ق.م.</translation>
     </message>
     <message>
-        <source>Arrows pan  ·  Drag to rotate  ·  Scroll or +/- to zoom  ·  Home resets</source>
-        <translation>الأسهم للتحريك  ·  السحب للتدوير  ·  العجلة أو +/- للتقريب  ·  Home لإعادة الضبط</translation>
+        <source>October 218 BC</source>
+        <translation>أكتوبر 218 ق.م.</translation>
     </message>
     <message>
-        <source>Map controls</source>
-        <translation>عناصر التحكّم بالخريطة</translation>
+        <source>Ticinus</source>
+        <translation>تيتشينو</translation>
     </message>
     <message>
-        <source>Controls ?</source>
-        <translation>التحكّم ؟</translation>
+        <source>November 218 BC</source>
+        <translation>نوفمبر 218 ق.م.</translation>
     </message>
     <message>
-        <source>Cleared on %1</source>
-        <translation>أُنجزت على مستوى %1</translation>
+        <source>Trebia</source>
+        <translation>تريبيا</translation>
+    </message>
+    <message>
+        <source>December 218 BC</source>
+        <translation>ديسمبر 218 ق.م.</translation>
+    </message>
+    <message>
+        <source>Lake Trasimene</source>
+        <translation>بحيرة تراسيميني</translation>
+    </message>
+    <message>
+        <source>June 217 BC</source>
+        <translation>يونيو 217 ق.م.</translation>
+    </message>
+    <message>
+        <source>August 216 BC</source>
+        <translation>أغسطس 216 ق.م.</translation>
+    </message>
+    <message>
+        <source>Capua</source>
+        <translation>كابوا</translation>
+    </message>
+    <message>
+        <source>216 BC</source>
+        <translation>216 ق.م.</translation>
+    </message>
+    <message>
+        <source>202 BC</source>
+        <translation>202 ق.م.</translation>
+    </message>
+    <message>
+        <source>Nobody&apos;s land</source>
+        <translation>أرض بلا سيد</translation>
     </message>
 </context>
 <context>

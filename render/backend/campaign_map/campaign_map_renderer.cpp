@@ -115,6 +115,7 @@ auto CampaignMapRenderer::render() -> bool {
   }
 
   if (m_film.active) {
+    ensure_film_layers();
     render_film();
     return false;
   }
@@ -123,46 +124,19 @@ auto CampaignMapRenderer::render() -> bool {
   glEnable(GL_DEPTH_TEST);
   glDisable(GL_CULL_FACE);
   glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  // The picture stays opaque: what is behind the item must not shine through it.
+  glBlendFuncSeparate(
+      GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 
-  glClearColor(0.157F, 0.267F, 0.361F, 1.0F);
-  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+  glClearColor(0.937F, 0.890F, 0.796F, 1.0F);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
   QMatrix4x4 mvp;
   compute_mvp(mvp);
-
-  draw_textured_layer(m_water_texture.get(), m_ocean_vao.id(), 6, mvp, 1.0F, -0.01F);
-  if (m_terrain_mesh.ready && m_terrain_program.isLinked()) {
-    draw_terrain_layer(m_terrain_mesh, mvp);
-  } else if (m_land_vertex_count > 0) {
-    draw_textured_layer(
-        m_base_texture.get(), m_land_vao.id(), m_land_vertex_count, mvp, 1.0F, 0.0F);
-  } else {
-    draw_textured_layer(m_base_texture.get(), m_quad_vao.id(), 6, mvp, 1.0F, 0.0F);
-  }
-
+  draw_ground(mvp);
   glDisable(GL_DEPTH_TEST);
-  if (m_show_province_fills) {
-    draw_province_layer(m_province_layer, mvp, 0.002F);
-  }
-  draw_line_layer(m_province_border_layer, mvp, 0.0045F);
-  draw_line_layer(m_coast_layer, mvp, 0.004F);
-  draw_line_layer(m_river_layer, mvp, 0.003F);
-  draw_progressive_path_layers(m_path_layer, mvp, 0.006F);
-
-  draw_symbol_layer(m_symbol_layer, mvp, 0.007F);
-
-  draw_mission_badge(m_mission_badge, mvp, 0.008F);
-
-  draw_label_layer(m_label_layer, mvp, 0.009F);
-
-  if (!m_hover_province_id.isEmpty()) {
-    qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (now - m_last_update_time >= 16) {
-      m_last_update_time = now;
-      m_wants_update = true;
-    }
-  }
+  draw_march(mvp);
+  draw_quiet_places(mvp);
   return m_wants_update;
 }
 
@@ -182,6 +156,8 @@ void CampaignMapRenderer::synchronize(const CampaignMapViewState& view) {
   m_selected_province_id = view.selected_province_id;
 
   m_current_mission = view.current_mission;
+  m_reached_mission = view.reached_mission;
+  m_quiet_places = view.quiet_places;
 
   m_film = view.film_state;
   if (m_film.active) {
@@ -219,10 +195,28 @@ auto CampaignMapRenderer::ensure_initialized() -> bool {
 
   initializeOpenGLFunctions();
 
+  auto pictures = read_ground_pictures();
   if (!init_shaders()) {
     return false;
   }
 
+  init_province_layer(m_province_layer,
+                      QStringLiteral(":/assets/campaign_map/provinces.json"));
+
+  init_terrain_mesh(m_terrain_mesh, 128);
+
+  init_ground(std::move(pictures));
+
+  m_initialized = true;
+  return true;
+}
+
+// The coasts, borders, rivers and symbols that only the campaign film draws.
+void CampaignMapRenderer::ensure_film_layers() {
+  if (m_film_layers_ready) {
+    return;
+  }
+  m_film_layers_ready = true;
   init_quad();
 
   m_water_texture =
@@ -247,9 +241,6 @@ auto CampaignMapRenderer::ensure_initialized() -> bool {
 
   init_path_layer(m_path_layer,
                   QStringLiteral(":/assets/campaign_map/hannibal_path.json"));
-  init_province_layer(m_province_layer,
-                      QStringLiteral(":/assets/campaign_map/provinces.json"));
-
   init_borders_layer(m_province_border_layer,
                      QStringLiteral(":/assets/campaign_map/provinces.json"),
                      QVector4D(0.25F, 0.22F, 0.20F, 0.65F),
@@ -260,16 +251,6 @@ auto CampaignMapRenderer::ensure_initialized() -> bool {
 
   init_symbol_layer(m_symbol_layer,
                     QStringLiteral(":/assets/campaign_map/provinces.json"));
-
-  init_terrain_mesh(m_terrain_mesh, 128);
-
-  init_hillshade_layer(m_hillshade, 256, 256);
-
-  init_label_layer(m_label_layer,
-                   QStringLiteral(":/assets/campaign_map/provinces.json"));
-
-  m_initialized = true;
-  return true;
 }
 
 auto CampaignMapRenderer::init_shaders() -> bool {

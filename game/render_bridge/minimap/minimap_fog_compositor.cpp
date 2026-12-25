@@ -1,57 +1,55 @@
 #include "minimap_fog_compositor.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 
+#include "minimap_palette.h"
 #include "minimap_utils.h"
 
 namespace Game::Map::Minimap {
 
 namespace {
-constexpr int k_fog_r = 45;
-constexpr int k_fog_g = 38;
-constexpr int k_fog_b = 30;
-constexpr int k_outside_map = -1;
-constexpr int k_alpha_outside = 150;
-constexpr int k_alpha_unseen = 255;
-constexpr int k_alpha_explored = 96;
-constexpr int k_alpha_visible = 0;
-constexpr int k_bilinear_scale = 256;
 
-constexpr int k_luma_r = 77;
-constexpr int k_luma_g = 151;
-constexpr int k_luma_b = 28;
+constexpr int k_full = 256;
+constexpr int k_whole = 128;
+constexpr QRgb k_unknown = Palette::PLASTER.rgb();
 
-[[nodiscard]] auto alpha_from_cell(std::uint8_t state) noexcept -> int {
-  if (state == static_cast<std::uint8_t>(VisibilityState::Visible)) {
-    return k_alpha_visible;
-  }
-  if (state == static_cast<std::uint8_t>(VisibilityState::Explored)) {
-    return k_alpha_explored;
-  }
-  return k_alpha_unseen;
+// How a remembered place differs from one in sight.
+constexpr float k_wash_grey = 0.05F;
+constexpr float k_wash_plaster = 0.58F;
+constexpr float k_wash_shade = 0.985F;
+
+[[nodiscard]] auto remembered(QRgb premultiplied) -> QRgb {
+  const QRgb painted = qUnpremultiply(premultiplied);
+  Pigment wash{static_cast<float>(qRed(painted)),
+               static_cast<float>(qGreen(painted)),
+               static_cast<float>(qBlue(painted))};
+  const float grey = 0.30F * wash.r + 0.59F * wash.g + 0.11F * wash.b;
+  wash.lay({grey, grey, grey}, k_wash_grey);
+  wash.lay(Palette::PLASTER, k_wash_plaster);
+  wash.lay({}, 1.0F - k_wash_shade);
+  const QRgb faded = wash.rgb();
+  return qPremultiply(
+      qRgba(qRed(faded), qGreen(faded), qBlue(faded), qAlpha(premultiplied)));
 }
+
+// `amount` of 256 parts of `over`.
+[[nodiscard]] auto blend(QRgb under, QRgb over, int amount) -> QRgb {
+  const auto part = [amount](int from, int to) {
+    return from + ((to - from) * amount) / k_full;
+  };
+  return qRgba(part(qRed(under), qRed(over)),
+               part(qGreen(under), qGreen(over)),
+               part(qBlue(under), qBlue(over)),
+               qAlpha(over));
+}
+
 } // namespace
 
 void MinimapFogCompositor::reset() {
-  m_visibility_version = 0;
-  m_snapshot_version = 0;
-  m_lookup_vis_width = 0;
-  m_lookup_vis_height = 0;
-  m_lookup_img_width = 0;
-  m_lookup_img_height = 0;
-  m_lookup_cos = std::numeric_limits<float>::quiet_NaN();
-  m_lookup_sin = std::numeric_limits<float>::quiet_NaN();
-  m_lookup_entries.clear();
-  m_previous_cells.clear();
-  m_reverse_offsets.clear();
-  m_reverse_pixels.clear();
-  m_dirty_pixel_stamps.clear();
-  m_dirty_pixels.clear();
-  m_dirty_generation = 0;
+  *this = MinimapFogCompositor{};
 }
 
 auto MinimapFogCompositor::apply(const QImage& base_image,
@@ -71,50 +69,21 @@ auto MinimapFogCompositor::apply(const QImage& base_image,
     return clear(base_image, fogged_image);
   }
 
-  const auto& orientation = MinimapOrientation::instance();
-  const float orient_cos = orientation.cos_yaw();
-  const float orient_sin = orientation.sin_yaw();
-  const int img_width = base_image.width();
-  const int img_height = base_image.height();
-  const bool lookup_stale =
-      m_lookup_vis_width != snapshot.width || m_lookup_vis_height != snapshot.height ||
-      m_lookup_img_width != img_width || m_lookup_img_height != img_height ||
-      m_lookup_entries.size() != static_cast<std::size_t>(img_width * img_height) ||
-      m_lookup_cos != orient_cos || m_lookup_sin != orient_sin;
-
-  if (!lookup_stale && snapshot.version == m_snapshot_version &&
-      !fogged_image.isNull() && fogged_image.size() == base_image.size() &&
-      fogged_image.format() == base_image.format()) {
-    return false;
-  }
-
-  if (lookup_stale) {
-    rebuild_lookup(snapshot.width, snapshot.height, img_width, img_height);
-  }
-
   const bool image_stale = fogged_image.isNull() ||
                            fogged_image.size() != base_image.size() ||
                            fogged_image.format() != base_image.format();
-  if (image_stale) {
-    fogged_image = base_image.copy();
-  }
-
-  const bool full_recompose =
-      lookup_stale || image_stale || m_previous_cells.size() != snapshot.cells.size();
-  if (full_recompose) {
-    std::size_t pixel = 0;
-    for (int y = 0; y < img_height; ++y) {
-      const auto* base_scanline =
-          reinterpret_cast<const QRgb*>(base_image.constScanLine(y));
-      auto* fog_scanline = reinterpret_cast<QRgb*>(fogged_image.scanLine(y));
-      for (int x = 0; x < img_width; ++x, ++pixel) {
-        fog_scanline[x] = compose_pixel(pixel, base_scanline[x], snapshot);
-      }
-    }
-    m_previous_cells = snapshot.cells;
+  const bool land_stale =
+      m_vis_width != snapshot.width || m_vis_height != snapshot.height;
+  if (land_stale || image_stale || m_cells.empty() || !samples_fit(base_image)) {
+    m_vis_width = snapshot.width;
+    m_vis_height = snapshot.height;
+    m_cells = snapshot.cells;
     m_snapshot_version = snapshot.version;
-    ++m_visibility_version;
+    repaint(base_image, fogged_image);
     return true;
+  }
+  if (snapshot.version == m_snapshot_version) {
+    return false;
   }
 
   ++m_dirty_generation;
@@ -125,104 +94,112 @@ auto MinimapFogCompositor::apply(const QImage& base_image,
 
   m_dirty_pixels.clear();
   for (std::size_t cell = 0; cell < snapshot.cells.size(); ++cell) {
-    if (snapshot.cells[cell] == m_previous_cells[cell]) {
+    if (snapshot.cells[cell] == m_cells[cell]) {
       continue;
     }
     for (std::uint32_t cursor = m_reverse_offsets[cell];
          cursor < m_reverse_offsets[cell + 1U];
          ++cursor) {
       const std::uint32_t pixel = m_reverse_pixels[cursor];
-      if (m_dirty_pixel_stamps[pixel] == m_dirty_generation) {
-        continue;
+      if (m_dirty_pixel_stamps[pixel] != m_dirty_generation) {
+        m_dirty_pixel_stamps[pixel] = m_dirty_generation;
+        m_dirty_pixels.push_back(pixel);
       }
-      m_dirty_pixel_stamps[pixel] = m_dirty_generation;
-      m_dirty_pixels.push_back(pixel);
     }
   }
 
-  m_previous_cells = snapshot.cells;
+  m_cells = snapshot.cells;
   m_snapshot_version = snapshot.version;
   if (m_dirty_pixels.empty()) {
     return false;
   }
 
-  if (m_dirty_pixels.size() * 3U >= m_lookup_entries.size()) {
-    std::size_t pixel = 0;
-    for (int y = 0; y < img_height; ++y) {
-      const auto* base_scanline =
-          reinterpret_cast<const QRgb*>(base_image.constScanLine(y));
-      auto* fog_scanline = reinterpret_cast<QRgb*>(fogged_image.scanLine(y));
-      for (int x = 0; x < img_width; ++x, ++pixel) {
-        fog_scanline[x] = compose_pixel(pixel, base_scanline[x], snapshot);
-      }
-    }
+  if (m_dirty_pixels.size() * 3U >= m_samples.size()) {
+    compose_all(base_image, fogged_image);
   } else {
-    std::sort(m_dirty_pixels.begin(), m_dirty_pixels.end());
-    int current_y = -1;
-    const QRgb* base_scanline = nullptr;
-    QRgb* fog_scanline = nullptr;
+    const auto img_width = static_cast<std::uint32_t>(base_image.width());
+    const auto stride = static_cast<std::size_t>(fogged_image.bytesPerLine());
+    const uchar* painted = base_image.constBits();
+    uchar* fogged = fogged_image.bits();
+    const auto base_stride = static_cast<std::size_t>(base_image.bytesPerLine());
     for (const std::uint32_t pixel : m_dirty_pixels) {
-      const int y = static_cast<int>(pixel / static_cast<std::uint32_t>(img_width));
-      const int x = static_cast<int>(pixel % static_cast<std::uint32_t>(img_width));
-      if (y != current_y) {
-        current_y = y;
-        base_scanline = reinterpret_cast<const QRgb*>(base_image.constScanLine(y));
-        fog_scanline = reinterpret_cast<QRgb*>(fogged_image.scanLine(y));
-      }
-      fog_scanline[x] = compose_pixel(pixel, base_scanline[x], snapshot);
+      const std::size_t y = pixel / img_width;
+      const std::size_t x = pixel % img_width;
+      reinterpret_cast<QRgb*>(fogged + y * stride)[x] = compose_pixel(
+          pixel, reinterpret_cast<const QRgb*>(painted + y * base_stride)[x]);
     }
   }
   ++m_visibility_version;
   return true;
 }
 
-auto MinimapFogCompositor::compose_pixel(
-    std::size_t pixel_index,
-    QRgb original,
-    const VisibilityService::Snapshot& snapshot) const -> QRgb {
-  const LookupEntry& sample = m_lookup_entries[pixel_index];
-  if (sample.idx00 == k_outside_map) {
-    const int keep = 255 - k_alpha_outside;
-    return qRgba((qRed(original) * keep + k_fog_r * k_alpha_outside) / 255,
-                 (qGreen(original) * keep + k_fog_g * k_alpha_outside) / 255,
-                 (qBlue(original) * keep + k_fog_b * k_alpha_outside) / 255,
-                 255);
+void MinimapFogCompositor::repaint(const QImage& base_image, QImage& fogged_image) {
+  fogged_image = base_image.copy();
+  if (m_cells.empty()) {
+    return;
   }
-  const int a00 =
-      alpha_from_cell(snapshot.cells[static_cast<std::size_t>(sample.idx00)]);
-  const int a10 =
-      alpha_from_cell(snapshot.cells[static_cast<std::size_t>(sample.idx10)]);
-  const int a01 =
-      alpha_from_cell(snapshot.cells[static_cast<std::size_t>(sample.idx01)]);
-  const int a11 =
-      alpha_from_cell(snapshot.cells[static_cast<std::size_t>(sample.idx11)]);
+  if (!samples_fit(base_image)) {
+    rebuild_samples(base_image);
+  }
+  rebuild_remembered(base_image);
+  compose_all(base_image, fogged_image);
+  ++m_visibility_version;
+}
 
-  const int inverse_x = k_bilinear_scale - static_cast<int>(sample.fx);
-  const int inverse_y = k_bilinear_scale - static_cast<int>(sample.fy);
-  const int alpha_top = a00 * inverse_x + a10 * static_cast<int>(sample.fx);
-  const int alpha_bottom = a01 * inverse_x + a11 * static_cast<int>(sample.fx);
-  const int fog_alpha =
-      (alpha_top * inverse_y + alpha_bottom * static_cast<int>(sample.fy)) >> 16;
-  if (fog_alpha <= 0) {
-    return original;
+auto MinimapFogCompositor::samples_fit(const QImage& base_image) const -> bool {
+  const auto& orientation = MinimapOrientation::instance();
+  return m_img_width == base_image.width() && m_img_height == base_image.height() &&
+         m_cos == orientation.cos_yaw() && m_sin == orientation.sin_yaw() &&
+         m_reverse_offsets.size() == m_cells.size() + 1U;
+}
+
+void MinimapFogCompositor::compose_all(const QImage& base_image,
+                                       QImage& fogged_image) const {
+  std::size_t pixel = 0;
+  for (int y = 0; y < base_image.height(); ++y) {
+    const auto* painted = reinterpret_cast<const QRgb*>(base_image.constScanLine(y));
+    auto* fogged = reinterpret_cast<QRgb*>(fogged_image.scanLine(y));
+    for (int x = 0; x < base_image.width(); ++x, ++pixel) {
+      fogged[x] = compose_pixel(pixel, painted[x]);
+    }
+  }
+}
+
+auto MinimapFogCompositor::compose_pixel(std::size_t pixel,
+                                         QRgb painted) const -> QRgb {
+  const Sample& sample = m_samples[pixel];
+  if (qAlpha(painted) == 0) {
+    return painted;
+  }
+  // The edge of the map runs through some pixels.
+  const QRgb unknown =
+      qAlpha(painted) == 255
+          ? k_unknown
+          : qPremultiply(qRgba(
+                qRed(k_unknown), qGreen(k_unknown), qBlue(k_unknown), qAlpha(painted)));
+
+  int known = 0;
+  int in_sight = 0;
+  for (std::size_t i = 0; i < sample.cells.size(); ++i) {
+    const std::uint8_t state = m_cells[static_cast<std::size_t>(sample.cells[i])];
+    known += state != static_cast<std::uint8_t>(VisibilityState::Unseen)
+                 ? sample.weights[i]
+                 : 0;
+    in_sight += state == static_cast<std::uint8_t>(VisibilityState::Visible)
+                    ? sample.weights[i]
+                    : 0;
+  }
+  if (known == 0) {
+    return unknown;
   }
 
-  const int red = qRed(original);
-  const int green = qGreen(original);
-  const int blue = qBlue(original);
-
-  const int desaturation = std::min((fog_alpha * 255) / k_alpha_explored, 255);
-  const int luma = (red * k_luma_r + green * k_luma_g + blue * k_luma_b) >> 8;
-  const int keep_chroma = 255 - desaturation;
-  const int grey_r = (red * keep_chroma + luma * desaturation) / 255;
-  const int grey_g = (green * keep_chroma + luma * desaturation) / 255;
-  const int grey_b = (blue * keep_chroma + luma * desaturation) / 255;
-
-  const int inverse_alpha = 255 - fog_alpha;
-  const int new_r = (grey_r * inverse_alpha + k_fog_r * fog_alpha) / 255;
-  const int new_g = (grey_g * inverse_alpha + k_fog_g * fog_alpha) / 255;
-  const int new_b = (grey_b * inverse_alpha + k_fog_b * fog_alpha) / 255;
-  return qRgba(new_r, new_g, new_b, 255);
+  // The weights add up to a whole. An edge is one pixel wide, however big a cell is.
+  const auto sharpen = [this](int cover) {
+    return std::clamp(
+        ((cover * 2 - k_full / 2) * m_edge_gain) / k_full + k_full / 2, 0, k_full);
+  };
+  const QRgb seen = blend(m_remembered[pixel], painted, sharpen(in_sight));
+  return blend(unknown, seen, sharpen(known));
 }
 
 auto MinimapFogCompositor::clear(const QImage& base_image,
@@ -240,131 +217,130 @@ auto MinimapFogCompositor::clear(const QImage& base_image,
   fogged_image = base_image.copy();
   m_visibility_version = 0;
   m_snapshot_version = 0;
-  m_previous_cells.clear();
+  m_cells.clear();
   return true;
 }
 
-void MinimapFogCompositor::rebuild_lookup(int vis_width,
-                                          int vis_height,
-                                          int img_width,
-                                          int img_height) {
-  if (vis_width <= 0 || vis_height <= 0 || img_width <= 0 || img_height <= 0) {
-    reset();
-    return;
+void MinimapFogCompositor::rebuild_remembered(const QImage& base_image) {
+  m_remembered.clear();
+  m_remembered.reserve(m_samples.size());
+  for (int y = 0; y < base_image.height(); ++y) {
+    const auto* painted = reinterpret_cast<const QRgb*>(base_image.constScanLine(y));
+    for (int x = 0; x < base_image.width(); ++x) {
+      m_remembered.push_back(remembered(painted[x]));
+    }
   }
+}
 
-  m_lookup_vis_width = vis_width;
-  m_lookup_vis_height = vis_height;
-  m_lookup_img_width = img_width;
-  m_lookup_img_height = img_height;
+void MinimapFogCompositor::rebuild_samples(const QImage& base_image) {
+  const int img_width = base_image.width();
+  const int img_height = base_image.height();
+  const int vis_width = m_vis_width;
+  const int vis_height = m_vis_height;
+  m_img_width = img_width;
+  m_img_height = img_height;
 
   const auto& orientation = MinimapOrientation::instance();
-  const float inv_cos = orientation.cos_yaw();
-  const float inv_sin = -orientation.sin_yaw();
-  m_lookup_cos = orientation.cos_yaw();
-  m_lookup_sin = orientation.sin_yaw();
+  m_cos = orientation.cos_yaw();
+  m_sin = orientation.sin_yaw();
 
-  m_lookup_entries.resize(static_cast<std::size_t>(img_width * img_height));
+  const auto pixel_count =
+      static_cast<std::size_t>(img_width) * static_cast<std::size_t>(img_height);
+  m_samples.assign(pixel_count, Sample{});
 
   const auto [extent_width, extent_height] = rotated_world_bounds(
       static_cast<float>(vis_width), static_cast<float>(vis_height));
   const float scale_x = extent_width / static_cast<float>(img_width);
   const float scale_y = extent_height / static_cast<float>(img_height);
-  const float half_img_w = static_cast<float>(img_width) * 0.5F;
-  const float half_img_h = static_cast<float>(img_height) * 0.5F;
-  const float half_vis_w = static_cast<float>(vis_width) * 0.5F;
-  const float half_vis_h = static_cast<float>(vis_height) * 0.5F;
+  const float cells_per_pixel = std::max(scale_x, scale_y);
 
-  std::size_t lookup_index = 0;
+  // Between big cells the four samples are the neighbours of the pixel. Of small
+  // cells many share a pixel, and the four are spread over its area.
+  const float spread = std::max(1.0F, cells_per_pixel * 0.6F);
+  m_edge_gain = static_cast<int>(
+      std::lround(std::max(1.0F, 1.0F / cells_per_pixel) * static_cast<float>(k_full)));
+
+  std::size_t index = 0;
   for (int y = 0; y < img_height; ++y) {
-    const float centered_y = static_cast<float>(y) - half_img_h;
-    for (int x = 0; x < img_width; ++x) {
-      const float centered_x = static_cast<float>(x) - half_img_w;
-      const float rotated_x = centered_x * scale_x;
-      const float rotated_y = centered_y * scale_y;
-      const float world_x = rotated_x * inv_cos - rotated_y * inv_sin;
-      const float world_y = rotated_x * inv_sin + rotated_y * inv_cos;
-
-      const float vis_x = world_x + half_vis_w;
-      const float vis_y = world_y + half_vis_h;
-
-      const int base_vx = static_cast<int>(std::floor(vis_x));
-      const int base_vy = static_cast<int>(std::floor(vis_y));
-      const int vx0 = std::clamp(base_vx, 0, vis_width - 1);
-      const int vx1 = std::clamp(base_vx + 1, 0, vis_width - 1);
-      const int vy0 = std::clamp(base_vy, 0, vis_height - 1);
-      const int vy1 = std::clamp(base_vy + 1, 0, vis_height - 1);
-
-      LookupEntry& entry = m_lookup_entries[lookup_index++];
-      if (vis_x < 0.0F || vis_y < 0.0F || vis_x > static_cast<float>(vis_width) ||
-          vis_y > static_cast<float>(vis_height)) {
-        entry = LookupEntry{.idx00 = k_outside_map,
-                            .idx10 = k_outside_map,
-                            .idx01 = k_outside_map,
-                            .idx11 = k_outside_map};
+    const float rotated_y =
+        (static_cast<float>(y) + 0.5F - static_cast<float>(img_height) * 0.5F) *
+        scale_y;
+    const auto* painted = reinterpret_cast<const QRgb*>(base_image.constScanLine(y));
+    for (int x = 0; x < img_width; ++x, ++index) {
+      if (qAlpha(painted[x]) == 0) {
         continue;
       }
-      entry.idx00 = vy0 * vis_width + vx0;
-      entry.idx10 = vy0 * vis_width + vx1;
-      entry.idx01 = vy1 * vis_width + vx0;
-      entry.idx11 = vy1 * vis_width + vx1;
-      const float fx = std::clamp(vis_x - static_cast<float>(base_vx), 0.0F, 1.0F);
-      const float fy = std::clamp(vis_y - static_cast<float>(base_vy), 0.0F, 1.0F);
-      entry.fx = static_cast<std::uint16_t>(
-          std::lround(fx * static_cast<float>(k_bilinear_scale)));
-      entry.fy = static_cast<std::uint16_t>(
-          std::lround(fy * static_cast<float>(k_bilinear_scale)));
+      const float rotated_x =
+          (static_cast<float>(x) + 0.5F - static_cast<float>(img_width) * 0.5F) *
+          scale_x;
+      const float vis_x =
+          rotated_x * m_cos + rotated_y * m_sin + static_cast<float>(vis_width) * 0.5F;
+      const float vis_y = -rotated_x * m_sin + rotated_y * m_cos +
+                          static_cast<float>(vis_height) * 0.5F;
+      Sample& sample = m_samples[index];
+      const float left = std::floor((vis_x - 0.5F) / spread) * spread;
+      const float top = std::floor((vis_y - 0.5F) / spread) * spread;
+      const float fx = (vis_x - 0.5F - left) / spread;
+      const float fy = (vis_y - 0.5F - top) / spread;
+      const auto cell_at = [&](float cx, float cy) {
+        const int column = std::clamp(static_cast<int>(cx), 0, vis_width - 1);
+        const int line = std::clamp(static_cast<int>(cy), 0, vis_height - 1);
+        return line * vis_width + column;
+      };
+      sample.cells = {cell_at(left, top),
+                      cell_at(left + spread, top),
+                      cell_at(left, top + spread),
+                      cell_at(left + spread, top + spread)};
+      constexpr auto k_weight_sum = static_cast<float>(k_whole);
+      const auto right_part = static_cast<int>(std::lround(fx * k_weight_sum));
+      const auto lower_part = static_cast<int>(std::lround(fy * k_weight_sum));
+      const auto weight = [](int a, int b) {
+        return (a * b) / k_whole;
+      };
+      const int lower_right = weight(right_part, lower_part);
+      const int lower_left = lower_part - lower_right;
+      const int upper_right = right_part - lower_right;
+      sample.weights = {
+          static_cast<std::uint8_t>(k_whole - lower_right - lower_left - upper_right),
+          static_cast<std::uint8_t>(upper_right),
+          static_cast<std::uint8_t>(lower_left),
+          static_cast<std::uint8_t>(lower_right)};
     }
   }
 
-  const std::size_t visibility_cell_count =
+  const std::size_t cell_count =
       static_cast<std::size_t>(vis_width) * static_cast<std::size_t>(vis_height);
-  m_reverse_offsets.assign(visibility_cell_count + 1U, 0U);
-  for (const LookupEntry& entry : m_lookup_entries) {
-    if (entry.idx00 == k_outside_map) {
-      continue;
+  const auto for_each_cell = [](const Sample& sample, const auto& visit) {
+    if (sample.weights == decltype(sample.weights){}) {
+      return;
     }
-    const std::array<int, 4> ids{entry.idx00, entry.idx10, entry.idx01, entry.idx11};
-    for (std::size_t i = 0; i < ids.size(); ++i) {
-      bool duplicate = false;
-      for (std::size_t j = 0; j < i; ++j) {
-        duplicate = duplicate || ids[j] == ids[i];
+    for (std::size_t i = 0; i < sample.cells.size(); ++i) {
+      if (std::find(sample.cells.begin(),
+                    sample.cells.begin() + static_cast<std::ptrdiff_t>(i),
+                    sample.cells[i]) ==
+          sample.cells.begin() + static_cast<std::ptrdiff_t>(i)) {
+        visit(static_cast<std::size_t>(sample.cells[i]));
       }
-      if (duplicate) {
-        continue;
-      }
-      ++m_reverse_offsets[static_cast<std::size_t>(ids[i]) + 1U];
     }
+  };
+  m_reverse_offsets.assign(cell_count + 1U, 0U);
+  for (const Sample& sample : m_samples) {
+    for_each_cell(sample, [&](std::size_t cell) { ++m_reverse_offsets[cell + 1U]; });
   }
   for (std::size_t cell = 1; cell < m_reverse_offsets.size(); ++cell) {
     m_reverse_offsets[cell] += m_reverse_offsets[cell - 1U];
   }
   m_reverse_pixels.resize(m_reverse_offsets.back());
   auto cursors = m_reverse_offsets;
-  for (std::uint32_t pixel = 0;
-       pixel < static_cast<std::uint32_t>(m_lookup_entries.size());
-       ++pixel) {
-    const LookupEntry& entry = m_lookup_entries[pixel];
-    if (entry.idx00 == k_outside_map) {
-      continue;
-    }
-    const std::array<int, 4> ids{entry.idx00, entry.idx10, entry.idx01, entry.idx11};
-    for (std::size_t i = 0; i < ids.size(); ++i) {
-      bool duplicate = false;
-      for (std::size_t j = 0; j < i; ++j) {
-        duplicate = duplicate || ids[j] == ids[i];
-      }
-      if (duplicate) {
-        continue;
-      }
-      const auto cell = static_cast<std::size_t>(ids[i]);
-      m_reverse_pixels[cursors[cell]++] = pixel;
-    }
+  for (std::size_t pixel = 0; pixel < m_samples.size(); ++pixel) {
+    for_each_cell(m_samples[pixel], [&](std::size_t cell) {
+      m_reverse_pixels[cursors[cell]++] = static_cast<std::uint32_t>(pixel);
+    });
   }
-  m_dirty_pixel_stamps.assign(m_lookup_entries.size(), 0U);
+  m_dirty_pixel_stamps.assign(m_samples.size(), 0U);
+  m_dirty_generation = 0;
   m_dirty_pixels.clear();
-  m_dirty_pixels.reserve(m_lookup_entries.size() / 3U);
-  m_previous_cells.clear();
+  m_dirty_pixels.reserve(m_samples.size() / 3U);
 }
 
 } // namespace Game::Map::Minimap

@@ -4,6 +4,7 @@
 #include <QPainter>
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstdint>
@@ -32,11 +33,6 @@ namespace {
   return seed;
 }
 
-[[nodiscard]] auto quantize(float value, float scale) noexcept -> std::uint64_t {
-  return static_cast<std::uint64_t>(
-      static_cast<std::int64_t>(std::lround(value * scale)));
-}
-
 [[nodiscard]] auto classify_marker(Game::Units::SpawnType type) noexcept
     -> Game::Map::Minimap::MarkerClass {
   using Game::Map::Minimap::MarkerClass;
@@ -45,22 +41,65 @@ namespace {
   case Game::Units::SpawnType::MercenaryCamp:
   case Game::Units::SpawnType::Castra:
     return MarkerClass::Stronghold;
-  case Game::Units::SpawnType::DefenseTower:
-    return MarkerClass::Tower;
-  case Game::Units::SpawnType::Temple:
-  case Game::Units::SpawnType::Marketplace:
-  case Game::Units::SpawnType::ElephantStables:
-  case Game::Units::SpawnType::Fabrica:
-    return MarkerClass::Landmark;
-  case Game::Units::SpawnType::Home:
-  case Game::Units::SpawnType::Farm:
-  case Game::Units::SpawnType::WallSegment:
-  case Game::Units::SpawnType::WallGate:
-  case Game::Units::SpawnType::WallLadder:
-    return MarkerClass::MinorStructure;
   default:
-    return MarkerClass::Troop;
+    return Game::Units::is_building_spawn(type) ? MarkerClass::Building
+                                                : MarkerClass::Troop;
   }
+}
+
+[[nodiscard]] auto
+side_of(int owner_id,
+        int local_owner_id,
+        const Game::Systems::OwnerRegistry& owners) -> Game::Map::Minimap::MarkSide {
+  using Game::Map::Minimap::MarkSide;
+  if (owner_id <= 0) {
+    return MarkSide::Neutral;
+  }
+  // Someone who only watches has no foes.
+  if (owner_id == local_owner_id || local_owner_id <= 0) {
+    return MarkSide::Own;
+  }
+  return owners.are_allies(local_owner_id, owner_id) ? MarkSide::Ally : MarkSide::Foe;
+}
+
+// Where the edges of the screen meet the ground, in map cells. A camera that looks
+// towards the horizon would see for ever, so the view ends after a few times its
+// distance.
+[[nodiscard]] auto view_corners(const Render::GL::Camera& camera,
+                                float screen_width,
+                                float screen_height,
+                                float tile_size) -> Game::Map::Minimap::ViewCorners {
+  constexpr float k_farthest = 4.0F;
+  const QVector3D& target = camera.get_target();
+  const float farthest = camera.get_distance() * k_farthest;
+  const std::array<QPointF, 4> screen{QPointF(0.0, screen_height),
+                                      QPointF(0.0, 0.0),
+                                      QPointF(screen_width, 0.0),
+                                      QPointF(screen_width, screen_height)};
+  Game::Map::Minimap::ViewCorners corners;
+  for (std::size_t i = 0; i < screen.size(); ++i) {
+    QVector3D offset;
+    QVector3D origin;
+    QVector3D direction;
+    if (camera.screen_to_world_ray(screen[i].x(),
+                                   screen[i].y(),
+                                   screen_width,
+                                   screen_height,
+                                   origin,
+                                   direction)) {
+      const float drop = target.y() - origin.y();
+      const bool meets_ground = drop * direction.y() > 1.0e-4F;
+      offset = meets_ground ? origin + direction * (drop / direction.y()) - target
+                            : direction * (farthest * 1000.0F);
+      offset.setY(0.0F);
+      if (offset.length() > farthest) {
+        offset = offset.normalized() * farthest;
+      }
+    }
+    corners[i] = QPointF((target.x() + offset.x()) / tile_size,
+                         (target.z() + offset.z()) / tile_size);
+  }
+  return corners;
 }
 
 [[nodiscard]] auto
@@ -104,11 +143,14 @@ bool MinimapManager::consume_dirty_flag() {
 
 namespace {
 
-constexpr int k_hud_minimap_max_dimension = 320;
+// Nearly three times what most screens show, which leaves clean edges when it is
+// reduced.
+constexpr int k_painting_size = 600;
 
 } // namespace
 
-void MinimapManager::generate_for_map(const Game::Map::MapDefinition& map_def) {
+void MinimapManager::generate_for_map(const Game::Map::MapDefinition& map_def,
+                                      const Game::Map::TerrainHeightMap* ground) {
   const std::lock_guard<std::recursive_mutex> state_lock(m_state_mutex);
 
   Game::Map::Minimap::MinimapOrientation::instance().set_yaw_degrees(
@@ -117,70 +159,66 @@ void MinimapManager::generate_for_map(const Game::Map::MapDefinition& map_def) {
   Game::Map::Minimap::MinimapGenerator::Config config;
   config.structure_bake =
       Game::Map::Minimap::MinimapGenerator::StructureBake::LandmarksOnly;
-  config.max_image_dimension = k_hud_minimap_max_dimension;
+  config.pixels_per_tile = static_cast<float>(k_painting_size);
+  config.max_image_dimension = k_painting_size;
+  config.supersampling = 1;
   Game::Map::Minimap::MinimapGenerator generator(config);
-  m_minimap_base_image = generator.generate(map_def);
-  // Premultiplied: the unit and camera overlays are composited onto these
-  // images every time the camera moves, and QPainter only blends premultiplied
-  // pixels -- onto plain ARGB32 it converted the whole destination there and
-  // back on each draw, 14% of the simulation thread on the 801 m city maps.
-  // The base is opaque, so its pixels are the same bytes either way.
-  if (!m_minimap_base_image.isNull() &&
-      m_minimap_base_image.format() != QImage::Format_ARGB32_Premultiplied) {
-    m_minimap_base_image =
-        m_minimap_base_image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
-  }
-
-  if (!m_minimap_base_image.isNull()) {
-
-    m_world_width = static_cast<float>(map_def.grid.width);
-    m_world_height = static_cast<float>(map_def.grid.height);
-    m_tile_size = map_def.grid.tile_size;
-
-    m_fog_compositor.reset();
-    m_minimap_fog_image = m_minimap_base_image.copy();
-    m_minimap_units_image = m_minimap_fog_image;
-    m_minimap_image = m_minimap_units_image;
-
-    const float inv_tile =
-        1.0F / std::max(m_tile_size, Game::Map::Minimap::Constants::k_min_tile_size);
-    m_hash_position_scale =
-        (static_cast<float>(m_minimap_base_image.width() - 1) / m_world_width) *
-        inv_tile;
-
-    m_capture_watch.clear();
-    m_capture_alerts.clear();
-    m_destinations.clear();
-    m_destination_hash = 0;
-    m_destinations_dirty = true;
-
-    m_unit_layer = std::make_unique<Game::Map::Minimap::UnitLayer>();
-    m_unit_layer->init(m_minimap_base_image.width(),
-                       m_minimap_base_image.height(),
-                       m_world_width,
-                       m_world_height,
-                       m_tile_size);
-
-    m_camera_viewport_layer =
-        std::make_unique<Game::Map::Minimap::CameraViewportLayer>();
-    m_camera_viewport_layer->init(m_minimap_base_image.width(),
-                                  m_minimap_base_image.height(),
-                                  m_world_width,
-                                  m_world_height);
-
-    m_last_fog_composite_version = std::numeric_limits<std::uint64_t>::max();
-    m_last_unit_hash = 0;
-    m_camera_viewport_valid = false;
-    m_viewport_composite_dirty = true;
-    m_units_staged = false;
-    m_camera_viewport_staged = false;
-    m_staged_markers.clear();
-    m_staged_visibility.reset();
-    mark_dirty();
-    publish_image();
-  } else {
+  m_painting = generator.generate(map_def, ground);
+  if (m_painting.isNull()) {
     qWarning() << "MinimapManager: Failed to generate minimap";
+    return;
   }
+
+  m_world_width = static_cast<float>(map_def.grid.width);
+  m_world_height = static_cast<float>(map_def.grid.height);
+  m_tile_size = map_def.grid.tile_size;
+  m_capture_watch.clear();
+  m_capture_alerts.clear();
+  m_destinations.clear();
+  m_destination_hash = 0;
+  m_destinations_dirty = true;
+  m_fog_compositor.reset();
+  fit_to_display();
+}
+
+void MinimapManager::set_display_size(int longest_side) {
+  const std::lock_guard<std::recursive_mutex> state_lock(m_state_mutex);
+  if (longest_side <= 0 || longest_side == m_display_size) {
+    return;
+  }
+  m_display_size = longest_side;
+  if (!m_painting.isNull()) {
+    fit_to_display();
+  }
+}
+
+void MinimapManager::fit_to_display() {
+  // Premultiplied: the unit and camera overlays are composited onto these images
+  // every time the camera moves, and QPainter only blends premultiplied pixels.
+  m_minimap_base_image = m_painting
+                             .scaled(QSize(m_display_size, m_display_size),
+                                     Qt::KeepAspectRatio,
+                                     Qt::SmoothTransformation)
+                             .convertToFormat(QImage::Format_ARGB32_Premultiplied);
+  m_fog_compositor.repaint(m_minimap_base_image, m_minimap_fog_image);
+  m_minimap_units_image = m_minimap_fog_image;
+  m_minimap_image = m_minimap_units_image;
+
+  const int width = m_minimap_base_image.width();
+  const int height = m_minimap_base_image.height();
+  m_unit_layer.init(width, height, m_world_width, m_world_height, m_tile_size);
+  m_camera_viewport_layer.init(width, height, m_world_width, m_world_height);
+
+  m_last_fog_composite_version = std::numeric_limits<std::uint64_t>::max();
+  m_last_unit_hash = 0;
+  m_camera_viewport_valid = false;
+  m_viewport_composite_dirty = true;
+  m_units_staged = false;
+  m_camera_viewport_staged = false;
+  m_staged_markers.clear();
+  m_staged_visibility.reset();
+  mark_dirty();
+  publish_image();
 }
 
 void MinimapManager::update_fog(
@@ -271,7 +309,7 @@ void MinimapManager::stage_units(Engine::Core::World* world,
                                  Game::Session::SelectionService* selection_system,
                                  int local_owner_id) {
   const std::lock_guard<std::recursive_mutex> state_lock(m_state_mutex);
-  if (m_minimap_fog_image.isNull() || !m_unit_layer || (world == nullptr)) {
+  if (m_minimap_fog_image.isNull() || world == nullptr) {
     return;
   }
 
@@ -296,6 +334,9 @@ void MinimapManager::stage_units(Engine::Core::World* world,
   std::uint64_t destination_hash = 0;
 
   std::uint64_t unit_hash = hash_combine(0, static_cast<std::uint64_t>(local_owner_id));
+  const auto& owners = Game::Session::session_for(*world).owners();
+  int last_owner = local_owner_id;
+  auto last_side = side_of(local_owner_id, local_owner_id, owners);
 
   {
     const std::lock_guard<std::recursive_mutex> lock(world->get_entity_mutex());
@@ -305,7 +346,11 @@ void MinimapManager::stage_units(Engine::Core::World* world,
       if (unit.health <= 0 || Game::Units::is_wildlife_spawn(unit.spawn_type)) {
         continue;
       }
-      const auto* cover = world->try_get<Engine::Core::ForestCoverComponent>(entity_id);
+      const auto marker_class = classify_marker(unit.spawn_type);
+      const bool troop = marker_class == Game::Map::Minimap::MarkerClass::Troop;
+      const auto* cover =
+          troop ? world->try_get<Engine::Core::ForestCoverComponent>(entity_id)
+                : nullptr;
       if (cover != nullptr && cover->hidden_from(local_owner_id)) {
         continue;
       }
@@ -317,7 +362,19 @@ void MinimapManager::stage_units(Engine::Core::World* world,
       marker.owner_id = unit.owner_id;
       marker.is_selected =
           std::binary_search(selected_ids.begin(), selected_ids.end(), entity_id);
-      marker.marker_class = classify_marker(unit.spawn_type);
+      marker.marker_class = marker_class;
+      if (unit.owner_id != last_owner) {
+        last_owner = unit.owner_id;
+        last_side = side_of(unit.owner_id, local_owner_id, owners);
+      }
+      marker.side = last_side;
+      if (!troop) {
+        marker.building_type = unit.spawn_type;
+        marker.rotation_deg = transform.rotation.y;
+        const auto* fire =
+            world->try_get<Engine::Core::StructureFireComponent>(entity_id);
+        marker.burning = fire != nullptr && fire->is_burning();
+      }
 
       if (marker.marker_class == Game::Map::Minimap::MarkerClass::Stronghold) {
         if (const auto* capture =
@@ -369,18 +426,24 @@ void MinimapManager::stage_units(Engine::Core::World* world,
       markers.push_back(marker);
 
       unit_hash = hash_combine(unit_hash, static_cast<std::uint64_t>(entity_id));
-      unit_hash =
-          hash_combine(unit_hash, quantize(marker.world_x, m_hash_position_scale));
-      unit_hash =
-          hash_combine(unit_hash, quantize(marker.world_z, m_hash_position_scale));
-      unit_hash = hash_combine(unit_hash, static_cast<std::uint64_t>(marker.owner_id));
+      // Only a step to another pixel is worth a new picture.
+      const auto [px, py] = m_unit_layer.world_to_pixel(marker.world_x, marker.world_z);
+      unit_hash = hash_combine(
+          unit_hash,
+          (static_cast<std::uint64_t>(static_cast<std::int64_t>(std::floor(px)))
+           << 32U) ^
+              static_cast<std::uint32_t>(static_cast<std::int32_t>(std::floor(py))));
+      unit_hash = hash_combine(unit_hash,
+                               static_cast<std::uint64_t>(marker.owner_id) ^
+                                   (static_cast<std::uint64_t>(marker.side) << 32U));
       unit_hash = hash_combine(unit_hash, marker.is_selected ? 1ULL : 0ULL);
       unit_hash =
           hash_combine(unit_hash, static_cast<std::uint64_t>(marker.marker_class));
       unit_hash = hash_combine(unit_hash,
                                static_cast<std::uint64_t>(marker.capture_step) |
                                    (marker.contested ? 0x100ULL : 0ULL) |
-                                   (marker.sheltered ? 0x200ULL : 0ULL));
+                                   (marker.sheltered ? 0x200ULL : 0ULL) |
+                                   (marker.burning ? 0x400ULL : 0ULL));
     }
   }
   unit_hash = hash_combine(unit_hash, static_cast<std::uint64_t>(markers.size()));
@@ -410,7 +473,6 @@ void MinimapManager::stage_units(Engine::Core::World* world,
     }
 
     m_staged_owner_colors.clear();
-    const auto& owners = Game::Session::session_for(*world).owners();
     for (const auto& info : owners.get_all_owners()) {
       if (Game::Core::is_neutral_owner(info.owner_id)) {
         continue;
@@ -435,10 +497,6 @@ void MinimapManager::paint_staged_units() {
     return;
   }
   m_units_staged = false;
-  if (!m_unit_layer) {
-    return;
-  }
-
   Game::Map::Minimap::VisibilityCheckFn visibility_check = nullptr;
   if (m_staged_visibility != nullptr) {
     const auto* snapshot = m_staged_visibility.get();
@@ -462,13 +520,13 @@ void MinimapManager::paint_staged_units() {
         b = found->b;
         return true;
       };
-  m_unit_layer->update(
+  m_unit_layer.update(
       m_staged_markers, m_staged_local_owner_id, visibility_check, player_color);
   m_staged_visibility.reset();
 
   m_minimap_units_image = m_minimap_fog_image;
-  const QImage& unit_overlay = m_unit_layer->get_image();
-  const QRect& overlay_rect = m_unit_layer->content_rect();
+  const QImage& unit_overlay = m_unit_layer.get_image();
+  const QRect& overlay_rect = m_unit_layer.content_rect();
   if (!unit_overlay.isNull() && !overlay_rect.isEmpty()) {
     QPainter painter(&m_minimap_units_image);
     painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
@@ -511,37 +569,24 @@ void MinimapManager::stage_camera_viewport(const Render::GL::Camera* camera,
                                            float screen_width,
                                            float screen_height) {
   const std::lock_guard<std::recursive_mutex> state_lock(m_state_mutex);
-  if (m_minimap_image.isNull() || !m_camera_viewport_layer || (camera == nullptr)) {
+  if (m_minimap_image.isNull() || camera == nullptr) {
     return;
   }
 
-  const QVector3D& target = camera->get_target();
-
-  const float distance = camera->get_distance();
-  const float fov_rad =
-      camera->get_fov() * Game::Map::Minimap::Constants::k_degrees_to_radians;
-  const float aspect = screen_width / std::max(screen_height, 1.0F);
-
-  const float viewport_half_height = distance * std::tan(fov_rad * 0.5F);
-  const float viewport_half_width = viewport_half_height * aspect;
-
-  const float viewport_width = viewport_half_width * 2.0F / m_tile_size;
-  const float viewport_height = viewport_half_height * 2.0F / m_tile_size;
-
-  const float camera_x = target.x() / m_tile_size;
-  const float camera_z = target.z() / m_tile_size;
-
-  constexpr float EPSILON = 0.01F;
-  const bool camera_changed = !m_camera_viewport_valid ||
-                              std::abs(camera_x - m_last_camera_x) > EPSILON ||
-                              std::abs(camera_z - m_last_camera_z) > EPSILON ||
-                              std::abs(viewport_width - m_last_viewport_w) > EPSILON ||
-                              std::abs(viewport_height - m_last_viewport_h) > EPSILON;
-  if (camera_changed) {
-    m_last_camera_x = camera_x;
-    m_last_camera_z = camera_z;
-    m_last_viewport_w = viewport_width;
-    m_last_viewport_h = viewport_height;
+  const auto corners = view_corners(
+      *camera,
+      screen_width,
+      std::max(screen_height, 1.0F),
+      std::max(m_tile_size, Game::Map::Minimap::Constants::k_min_tile_size));
+  constexpr qreal k_still = 0.01;
+  const bool moved = !std::equal(corners.begin(),
+                                 corners.end(),
+                                 m_view_corners.begin(),
+                                 [](const QPointF& now, const QPointF& before) {
+                                   return (now - before).manhattanLength() <= k_still;
+                                 });
+  if (moved || !m_camera_viewport_valid) {
+    m_view_corners = corners;
     m_camera_viewport_valid = true;
     m_staged_camera_changed = true;
   }
@@ -557,20 +602,19 @@ void MinimapManager::paint_staged_camera_viewport() {
   if (!m_staged_camera_changed && !m_viewport_composite_dirty) {
     return;
   }
-  if (m_minimap_image.isNull() || !m_camera_viewport_layer) {
+  if (m_minimap_image.isNull()) {
     return;
   }
 
   if (m_staged_camera_changed) {
     m_staged_camera_changed = false;
-    m_camera_viewport_layer->update(
-        m_last_camera_x, m_last_camera_z, m_last_viewport_w, m_last_viewport_h);
+    m_camera_viewport_layer.update(m_view_corners);
   }
 
   m_minimap_image = m_minimap_units_image;
 
-  const QImage& viewport_overlay = m_camera_viewport_layer->get_image();
-  const QRect& overlay_rect = m_camera_viewport_layer->content_rect();
+  const QImage& viewport_overlay = m_camera_viewport_layer.get_image();
+  const QRect& overlay_rect = m_camera_viewport_layer.content_rect();
   if (!viewport_overlay.isNull() && !overlay_rect.isEmpty()) {
     QPainter painter(&m_minimap_image);
     painter.setCompositionMode(QPainter::CompositionMode_SourceOver);

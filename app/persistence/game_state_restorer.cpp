@@ -119,7 +119,7 @@ void GameStateRestorer::restore_environment_from_metadata(
   }
 
   if (def != nullptr && minimap_manager != nullptr) {
-    minimap_manager->generate_for_map(*def);
+    minimap_manager->generate_for_map(*def, terrain_service.get_height_map());
   }
 
   if (terrain_service.is_initialized()) {

@@ -887,26 +887,85 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     </message>
 </context>
 <context>
+    <name>CampaignOrders</name>
+    <message>
+        <source>To win, do all of this</source>
+        <translation>Para vencer, haz todo esto</translation>
+    </message>
+    <message>
+        <source>To win, do one of these</source>
+        <translation>Para vencer, basta una de estas cosas</translation>
+    </message>
+    <message>
+        <source>If you can</source>
+        <translation>Si puedes</translation>
+    </message>
+    <message>
+        <source>How it can be lost</source>
+        <translation>Cómo se puede perder</translation>
+    </message>
+    <message>
+        <source>Your army</source>
+        <translation>Tu ejército</translation>
+    </message>
+    <message>
+        <source>In command</source>
+        <translation>Al mando</translation>
+    </message>
+    <message>
+        <source>Against you</source>
+        <translation>Contra ti</translation>
+    </message>
+    <message>
+        <source>What really happened</source>
+        <translation>Lo que ocurrió de verdad</translation>
+    </message>
+</context>
+<context>
     <name>CampaignScreen</name>
     <message>
-        <source>Campaign</source>
-        <translation>Campaña</translation>
+        <source>%1, won on %2</source>
+        <translation>%1, ganada en %2</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>← Atrás</translation>
+        <source>Orders</source>
+        <translation>Órdenes</translation>
     </message>
     <message>
-        <source>Campaign Chronicle</source>
-        <translation>Crónica de la campaña</translation>
+        <source>Record</source>
+        <translation>Grabar</translation>
     </message>
     <message>
-        <source>Progress</source>
-        <translation>Progreso</translation>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>Conservar el registro de órdenes de esta partida en este dispositivo.</translation>
     </message>
     <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
+        <source>Enter</source>
+        <translation>Intro</translation>
+    </message>
+    <message>
+        <source>Fight again</source>
+        <translation>Volver a luchar</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Empezar</translation>
+    </message>
+    <message>
+        <source>Win the battles before this one first.</source>
+        <translation>Gana primero las batallas anteriores.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Atrás</translation>
+    </message>
+    <message>
+        <source>With camera and selection</source>
+        <translation>Con cámara y selección</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>Guardar la cámara, las selecciones y el puntero en un archivo aparte junto a la partida.</translation>
     </message>
 </context>
 <context>
@@ -9680,56 +9739,12 @@ para ver la vista previa</translation>
 <context>
     <name>MediterraneanMapPanel</name>
     <message>
-        <source>Loading map…</source>
-        <translation>Cargando mapa…</translation>
-    </message>
-    <message>
-        <source>Tilt -</source>
-        <translation>Inclinar -</translation>
-    </message>
-    <message>
-        <source>Tilt +</source>
-        <translation>Inclinar +</translation>
-    </message>
-    <message>
-        <source>Reset view</source>
-        <translation>Restablecer la vista</translation>
-    </message>
-    <message>
-        <source>Control: </source>
-        <translation>Control: </translation>
-    </message>
-    <message>
-        <source>Legend</source>
-        <translation>Leyenda</translation>
-    </message>
-    <message>
         <source>Rome</source>
         <translation>Roma</translation>
     </message>
     <message>
         <source>Carthage</source>
         <translation>Cartago</translation>
-    </message>
-    <message>
-        <source>Neutral</source>
-        <translation>Neutral</translation>
-    </message>
-    <message>
-        <source>Mission Region</source>
-        <translation>Región de la misión</translation>
-    </message>
-    <message>
-        <source>Rhône</source>
-        <translation>Ródano</translation>
-    </message>
-    <message>
-        <source>N. Italy</source>
-        <translation>Italia sept.</translation>
-    </message>
-    <message>
-        <source>Trasimene</source>
-        <translation>Trasimeno</translation>
     </message>
     <message>
         <source>Cannae</source>
@@ -9744,28 +9759,60 @@ para ver la vista previa</translation>
         <translation>Los Alpes</translation>
     </message>
     <message>
-        <source>Campania</source>
-        <translation>Campania</translation>
+        <source>The Rhône</source>
+        <translation>El Ródano</translation>
     </message>
     <message>
-        <source>S. Italy</source>
-        <translation>Italia mer.</translation>
+        <source>September 218 BC</source>
+        <translation>septiembre de 218 a. C.</translation>
     </message>
     <message>
-        <source>Arrows pan  ·  Drag to rotate  ·  Scroll or +/- to zoom  ·  Home resets</source>
-        <translation>Flechas para desplazar  ·  Arrastra para rotar  ·  Rueda o +/- para el zoom  ·  Inicio restablece</translation>
+        <source>October 218 BC</source>
+        <translation>octubre de 218 a. C.</translation>
     </message>
     <message>
-        <source>Map controls</source>
-        <translation>Controles del mapa</translation>
+        <source>Ticinus</source>
+        <translation>Tesino</translation>
     </message>
     <message>
-        <source>Controls ?</source>
-        <translation>Controles ?</translation>
+        <source>November 218 BC</source>
+        <translation>noviembre de 218 a. C.</translation>
     </message>
     <message>
-        <source>Cleared on %1</source>
-        <translation>Superado en %1</translation>
+        <source>Trebia</source>
+        <translation>Trebia</translation>
+    </message>
+    <message>
+        <source>December 218 BC</source>
+        <translation>diciembre de 218 a. C.</translation>
+    </message>
+    <message>
+        <source>Lake Trasimene</source>
+        <translation>Lago Trasimeno</translation>
+    </message>
+    <message>
+        <source>June 217 BC</source>
+        <translation>junio de 217 a. C.</translation>
+    </message>
+    <message>
+        <source>August 216 BC</source>
+        <translation>agosto de 216 a. C.</translation>
+    </message>
+    <message>
+        <source>Capua</source>
+        <translation>Capua</translation>
+    </message>
+    <message>
+        <source>216 BC</source>
+        <translation>216 a. C.</translation>
+    </message>
+    <message>
+        <source>202 BC</source>
+        <translation>202 a. C.</translation>
+    </message>
+    <message>
+        <source>Nobody&apos;s land</source>
+        <translation>Tierra de nadie</translation>
     </message>
 </context>
 <context>

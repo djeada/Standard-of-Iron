@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QHash>
+#include <QRectF>
 #include <QString>
 #include <QVector2D>
 #include <QVector4D>
@@ -32,6 +33,10 @@ struct CampaignMapViewState {
   QString hover_province_id;
   QString selected_province_id;
   int current_mission = 7;
+  // How many missions are won: the land is painted that far.
+  int reached_mission = 0;
+  // Where names stand, as shares of the view: the ground is quiet under them.
+  std::vector<QRectF> quiet_places;
   float terrain_height_scale = 0.15F;
   bool show_province_fills = true;
   CampaignMapFilm::FrameState film_state;

@@ -38,6 +38,10 @@ class BuildIncrementalityTest(unittest.TestCase):
         for name in (
             "campaign_base_color.png",
             "campaign_water.png",
+            "campaign_painted.jpg",
+            "campaign_fields.png",
+            "campaign_provinces.png",
+            "campaign_arrival.png",
             "coastlines_uv.json",
             "rivers_uv.json",
             "land_mesh.bin",

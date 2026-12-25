@@ -19,7 +19,7 @@ QImage MinimapImageProvider::requestImage(const QString& id,
   if (image_copy.isNull()) {
 
     QImage placeholder(64, 64, QImage::Format_RGBA8888);
-    placeholder.fill(QColor(15, 26, 34));
+    placeholder.fill(Qt::transparent);
     if (size) {
       *size = placeholder.size();
     }
