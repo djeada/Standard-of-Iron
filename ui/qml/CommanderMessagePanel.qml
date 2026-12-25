@@ -47,7 +47,6 @@ Item {
 
     implicitWidth: panel.implicitWidth
     implicitHeight: panel.implicitHeight
-    visible: opacity > 0
     opacity: showing ? 1 : 0
 
     Behavior on opacity  {
@@ -112,6 +111,9 @@ Item {
     Design.IronPanel {
         id: panel
 
+        // A plate takes every click on it, so a faded one has to go. The rule stands here
+        // because the root's own "visible" belongs to whoever puts him on the screen.
+        visible: messageRoot.opacity > 0
         raised: true
         still: true
         translucent: true
@@ -227,7 +229,7 @@ Item {
                         visible: Design.Motion.allowAmbientLoops
 
                         SequentialAnimation on opacity  {
-                            running: Design.Motion.allowAmbientLoops && messageRoot.visible
+                            running: Design.Motion.allowAmbientLoops && panel.visible
                             loops: Animation.Infinite
 
                             NumberAnimation {

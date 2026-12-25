@@ -76,6 +76,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
 - The marker of a place you had to reach goes away once you hold a place further on.
 - Archers told to attack something on a hill no longer pace up and down in front of it.
 - Notices of the battle line up under each other instead of covering one another.
+- **Orders given below the minimap arrive.** A commander's message left an invisible
+  panel behind there, and it swallowed every click on the ground under it.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23

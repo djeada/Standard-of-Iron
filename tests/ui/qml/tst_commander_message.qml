@@ -129,6 +129,24 @@ TestCase {
         source.destroy();
     }
 
+    function test_a_panel_that_has_faded_away_lets_clicks_through() {
+        var source = testCase.makeSource("Advance.");
+        var stage = stageComponent.createObject(testCase, {
+                "source": source
+            });
+        verify(stage !== null, "the stage was not created");
+        wait(1);
+        mouseClick(stage, 60, 60);
+        compare(stage.clicks, 0, "the panel is not on top of the ground: the test proves nothing");
+        compare(source.dismissed, 1, "a click on the panel must dismiss him");
+        source.active = false;
+        tryCompare(stage.panel, "opacity", 0, 5000, "the panel did not fade away");
+        mouseClick(stage, 60, 60);
+        compare(stage.clicks, 1, "a panel nobody can see swallowed an order");
+        stage.destroy();
+        source.destroy();
+    }
+
     function test_painted_art_holds_the_frame_until_the_live_bust_is_drawn() {
         var source = testCase.makeSource("Advance.");
         source.speaker_id = "carthage_sword_commander";
@@ -258,6 +276,29 @@ TestCase {
         id: panelComponent
 
         CommanderMessagePanel {
+        }
+    }
+
+    // As the battle holds him: over the ground, with a say of its own in when he is
+    // to be seen.
+    Component {
+        id: stageComponent
+
+        MouseArea {
+            id: stage
+
+            property int clicks: 0
+            property alias source: stagePanel.source
+            property alias panel: stagePanel
+
+            anchors.fill: parent
+            onClicked: stage.clicks += 1
+
+            CommanderMessagePanel {
+                id: stagePanel
+
+                visible: stage.enabled
+            }
         }
     }
 }
