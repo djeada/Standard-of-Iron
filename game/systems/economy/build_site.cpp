@@ -155,12 +155,9 @@ reserved_footprint(const std::string& building_type,
                    float z,
                    float facing_degrees,
                    Engine::Core::EntityID holder) -> BuildingFootprint {
-  const auto size = BuildingCollisionRegistry::axis_aligned_size(
-      BuildingCollisionRegistry::get_building_size(building_type), facing_degrees);
-  BuildingFootprint footprint(x, z, size.width, size.depth, 0, holder);
-  footprint.wall_link = is_wall_link_building_type(building_type);
-  footprint.wall_gate = building_type == "wall_gate";
-  footprint.wall_tower = is_wall_tower_building_type(building_type);
+  auto footprint =
+      BuildingCollisionRegistry::describe_building(building_type, x, z, facing_degrees);
+  footprint.entity_id = holder;
   return footprint;
 }
 
@@ -540,9 +537,9 @@ auto assess_fortification_site(Engine::Core::World& world,
             ? Network::k_connection_north | Network::k_connection_south
             : Network::k_connection_east | Network::k_connection_west;
     for (const auto id : site.replaced) {
-      const auto* wall = world.try_get<Engine::Core::WallSegmentComponent>(id);
-      if (Network::compute_connection_mask(owned, wall->grid_x, wall->grid_z) &
-          transverse) {
+      const auto& at = world.try_get<Engine::Core::TransformComponent>(id)->position;
+      const auto cell = Network::snap_world_position(at.x, at.z);
+      if (Network::compute_connection_mask(owned, cell.x, cell.z) & transverse) {
         return site;
       }
     }

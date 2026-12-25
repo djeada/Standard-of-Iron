@@ -18,6 +18,7 @@
 #include "render/entity/building_state.h"
 #include "render/entity/nations/carthage/home_authoring.h"
 #include "render/entity/nations/carthage/tenement_authoring.h"
+#include "render/entity/nations/roman/defense_tower_authoring.h"
 #include "render/entity/nations/roman/home_authoring.h"
 #include "render/entity/nations/roman/tenement_authoring.h"
 #include "render/geom/mesh.h"
@@ -30,6 +31,26 @@ using Game::Systems::NationID;
 using Render::GL::BuildingArchetypeDesc;
 using Render::GL::BuildingState;
 
+template <typename Fn>
+void for_each_triangle(const Render::GL::RenderArchetype& archetype, Fn&& fn) {
+  for (auto const& draw :
+       archetype.lods[static_cast<std::size_t>(Render::GL::RenderArchetypeLod::Full)]
+           .draws) {
+    if (draw.mesh == nullptr) {
+      continue;
+    }
+    auto const& vertices = draw.mesh->get_vertices();
+    auto const& indices = draw.mesh->get_indices();
+    auto const corner = [&](std::size_t index) {
+      auto const& at = vertices[indices[index]].position;
+      return draw.local_model.map(QVector3D(at[0], at[1], at[2]));
+    };
+    for (std::size_t i = 0; i + 2 < indices.size(); i += 3) {
+      fn(corner(i), corner(i + 1), corner(i + 2));
+    }
+  }
+}
+
 // The highest thing drawn over each spot of a building, in the units it is drawn in.
 class HeightMap {
 public:
@@ -39,22 +60,10 @@ public:
 
   explicit HeightMap(const Render::GL::RenderArchetype& archetype) {
     m_top.fill(0.0F);
-    for (auto const& draw :
-         archetype.lods[static_cast<std::size_t>(Render::GL::RenderArchetypeLod::Full)]
-             .draws) {
-      if (draw.mesh == nullptr) {
-        continue;
-      }
-      auto const& vertices = draw.mesh->get_vertices();
-      auto const& indices = draw.mesh->get_indices();
-      auto const corner = [&](std::size_t index) {
-        auto const& at = vertices[indices[index]].position;
-        return draw.local_model.map(QVector3D(at[0], at[1], at[2]));
-      };
-      for (std::size_t i = 0; i + 2 < indices.size(); i += 3) {
-        cover(corner(i), corner(i + 1), corner(i + 2));
-      }
-    }
+    for_each_triangle(
+        archetype, [this](const QVector3D& a, const QVector3D& b, const QVector3D& c) {
+          cover(a, b, c);
+        });
   }
 
   static auto middle_of(int cell) -> float {
@@ -210,4 +219,88 @@ TEST(DrawnRoof, HousesAreSolidWhereTheyAreDrawn) {
       EXPECT_LT(share(on_air), 1.0F) << "he stands on air";
     }
   }
+}
+
+// Whoever jumps up to an awning or climbs beside a balcony meets what the registry
+// says hangs there. Nothing bigger than a shutter may be drawn without it.
+TEST(DrawnRoof, WhatHangsOverTheStreetIsWhereItIsDrawn) {
+  constexpr auto scale = Game::Units::building_spawn_scale("home");
+  constexpr float k_shutter = 0.20F;
+  // A pole, a lamp or a shop's sign is no hindrance to anybody.
+  constexpr float k_slight = 0.04F;
+  constexpr float k_overhead = 1.0F;
+  constexpr float k_near = 0.13F;
+  for (auto const& house : k_houses) {
+    if (std::string(house.style).empty()) {
+      continue;
+    }
+    for (int variant = 0; variant < house.variants; ++variant) {
+      SCOPED_TRACE(std::string(house.name) + " " + std::to_string(variant));
+      auto const lot = lot_with(house, variant);
+      auto const& walls = lot.roof.walls;
+      auto const outside = [&walls](const QVector3D& at) {
+        return std::abs(at.z() - walls.z) - walls.half_z;
+      };
+      std::array<float, 3> furthest{};
+      for_each_triangle(
+          Render::GL::build_building_archetype(
+              house.draw(BuildingState::Normal, variant), BuildingState::Normal),
+          [&](const QVector3D& a, const QVector3D& b, const QVector3D& c) {
+            QVector3D const grown(scale.horizontal, scale.vertical, scale.horizontal);
+            QVector3D const at = (a + b + c) / 3.0F * grown;
+            if (outside(at) <= 0.0F || at.y() < k_overhead || at.y() > lot.roof.eave) {
+              return;
+            }
+            float const area =
+                QVector3D::crossProduct((b - a) * grown, (c - a) * grown).length() *
+                0.5F;
+            bool described = outside(at) < k_shutter || area < k_slight;
+            for (std::size_t i = 0; i < lot.roof.hangings.size(); ++i) {
+              auto const& hanging = lot.roof.hangings[i];
+              if (hanging.top > 0.0F &&
+                  std::abs(at.x() - hanging.plan.x) < hanging.plan.half_x + k_near &&
+                  std::abs(at.z() - hanging.plan.z) < hanging.plan.half_z + k_near &&
+                  at.y() > hanging.bottom - k_near && at.y() < hanging.top + k_near) {
+                described = true;
+                furthest[i] = std::max(furthest[i], outside(at));
+              }
+            }
+            EXPECT_TRUE(described) << at.x() << " " << at.y() << " " << at.z();
+          });
+      for (std::size_t i = 0; i < lot.roof.hangings.size(); ++i) {
+        auto const& hanging = lot.roof.hangings[i];
+        if (hanging.top > 0.0F) {
+          EXPECT_GT(furthest[i], (2.0F * hanging.plan.half_z) - k_near)
+              << "nothing is drawn where hanging " << i << " is";
+        }
+      }
+    }
+  }
+}
+
+TEST(DrawnRoof, TheLookoutRoofIsWhereItIsDrawn) {
+  constexpr auto scale = Game::Units::building_spawn_scale("defense_tower");
+  constexpr float k_near = 0.13F;
+  Engine::Core::BuildingComponent building;
+  building.original_nation_id = NationID::RomanRepublic;
+  auto const lot = BuildingCollisionRegistry::describe_building(
+      "defense_tower", 0.0F, 0.0F, 0.0F, &building);
+  auto const& tiles = lot.roof.hangings.front();
+  float lowest = 100.0F;
+  float widest = 0.0F;
+  for_each_triangle(Render::GL::build_building_archetype(
+                        Render::GL::Roman::build_tower_desc(BuildingState::Normal),
+                        BuildingState::Normal),
+                    [&](const QVector3D& a, const QVector3D& b, const QVector3D& c) {
+                      for (auto const& corner : {a, b, c}) {
+                        if (std::abs(corner.x()) > Town::TowerLot::k_roman.half &&
+                            corner.y() > Town::TowerLot::k_roman.top + 0.5F) {
+                          lowest = std::min(lowest, corner.y() * scale.vertical);
+                          widest =
+                              std::max(widest, std::abs(corner.x()) * scale.horizontal);
+                        }
+                      }
+                    });
+  EXPECT_NEAR(tiles.bottom, lowest, k_near);
+  EXPECT_NEAR(tiles.plan.half_x, widest, k_near);
 }

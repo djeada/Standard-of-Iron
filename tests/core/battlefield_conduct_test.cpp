@@ -399,7 +399,7 @@ public:
         std::printf(
             "  [%6.1fs] stuck-dump %s o%d id %llu at (%.2f,%.2f) goal "
             "(%.2f,%.2f) state=%s rung=%d blocked=%u stalled=%.1f "
-            "no_progress=%.1f repaths=%u steer=%d desired=%d speed_lim=%.2f "
+            "repaths=%u steer=%d desired=%d speed_lim=%.2f "
             "guard=%d returning=%d hold=%d melee=%d target=%llu "
             "waypoints=%d\n",
             now,
@@ -414,8 +414,7 @@ public:
                              : "-",
             facts != nullptr ? static_cast<int>(facts->progress.stall.rung) : -1,
             facts != nullptr ? facts->progress.blocked_steps : 0U,
-            facts != nullptr ? facts->progress.stall.stalled_seconds : 0.0F,
-            facts != nullptr ? facts->progress.no_progress_seconds : 0.0F,
+            facts != nullptr ? facts->progress.stalled_seconds : 0.0F,
             facts != nullptr ? facts->progress.repath_count : 0U,
             facts != nullptr ? static_cast<int>(facts->steering.result) : -1,
             facts != nullptr && facts->desired.valid ? 1 : 0,
@@ -428,7 +427,7 @@ public:
                 : 0,
             attack != nullptr && attack->in_melee_lock ? 1 : 0,
             static_cast<unsigned long long>(target != nullptr ? target->target_id : 0U),
-            movement->has_waypoints() ? 1 : 0);
+            movement->get_has_target() ? 1 : 0);
       }
       if (wants_to_travel && step < 0.004F * 60.0F * dt) {
         t.stuck_seconds += dt;

@@ -25,6 +25,11 @@ TestCase {
         property int switched: 0
         property int heavy: 0
         property int dodges: 0
+        property int rides: 0
+
+        function ride() {
+            rides++;
+        }
 
         function lock_active() {
             return locked;
@@ -123,6 +128,19 @@ TestCase {
         commanderStub.driversNear = false;
         input.shout_battle_order("hold", "Hold the line!", press);
         compare(commanderStub.pace, "");
+    }
+
+    function test_one_key_gets_him_on_an_animal_and_off_it() {
+        var press = {
+            "isAutoRepeat": false
+        };
+        commanderStub.rides = 0;
+        verify(input.perform_action("commander.ride", press));
+        compare(commanderStub.rides, 1);
+        verify(input.perform_action("commander.ride", {
+                    "isAutoRepeat": true
+                }));
+        compare(commanderStub.rides, 1, "a key held down asks once");
     }
 
     function test_the_cursor_shows_while_the_bag_is_open() {

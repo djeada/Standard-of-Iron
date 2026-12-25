@@ -42,36 +42,10 @@
 #include "game/units/spawn_type.h"
 #include "game/units/troop_type.h"
 #include "game/util/asset_text.h"
+#include "game/util/compass.h"
 #include "utils/resource_utils.h"
 
 namespace Game::Mission {
-
-auto classify_wave_direction(const QVector3D& entry_point) -> QString {
-  const float x = entry_point.x();
-  const float z = entry_point.z();
-  const float ax = std::abs(x);
-  const float az = std::abs(z);
-
-  constexpr float k_direction_bias = 1.25F;
-  if (ax > az * k_direction_bias) {
-    return x >= 0.0F ? QCoreApplication::translate("MissionSetupCoordinator", "east")
-                     : QCoreApplication::translate("MissionSetupCoordinator", "west");
-  }
-  if (az > ax * k_direction_bias) {
-    return z >= 0.0F ? QCoreApplication::translate("MissionSetupCoordinator", "south")
-                     : QCoreApplication::translate("MissionSetupCoordinator", "north");
-  }
-  if (x >= 0.0F && z >= 0.0F) {
-    return QCoreApplication::translate("MissionSetupCoordinator", "southeast");
-  }
-  if (x >= 0.0F && z < 0.0F) {
-    return QCoreApplication::translate("MissionSetupCoordinator", "northeast");
-  }
-  if (x < 0.0F && z >= 0.0F) {
-    return QCoreApplication::translate("MissionSetupCoordinator", "southwest");
-  }
-  return QCoreApplication::translate("MissionSetupCoordinator", "northwest");
-}
 
 void assign_wave_phases(std::vector<PendingMissionWave>& waves, std::size_t begin) {
   std::vector<int> authored;
@@ -226,10 +200,20 @@ auto wave_display_name(const PendingMissionWave& wave) -> QString {
 }
 
 auto wave_direction(const PendingMissionWave& wave) -> QString {
+  static constexpr Game::Util::CompassNames k_names{
+      QT_TRANSLATE_NOOP("MissionSetupCoordinator", "east"),
+      QT_TRANSLATE_NOOP("MissionSetupCoordinator", "northeast"),
+      QT_TRANSLATE_NOOP("MissionSetupCoordinator", "north"),
+      QT_TRANSLATE_NOOP("MissionSetupCoordinator", "northwest"),
+      QT_TRANSLATE_NOOP("MissionSetupCoordinator", "west"),
+      QT_TRANSLATE_NOOP("MissionSetupCoordinator", "southwest"),
+      QT_TRANSLATE_NOOP("MissionSetupCoordinator", "south"),
+      QT_TRANSLATE_NOOP("MissionSetupCoordinator", "southeast")};
   QStringList directions;
   for (const auto& entry : wave.entry_positions()) {
-    const auto direction =
-        classify_wave_direction(entry - wave.defense_reference_world_position);
+    const QVector3D way = entry - wave.defense_reference_world_position;
+    const QString direction = QCoreApplication::translate(
+        "MissionSetupCoordinator", Game::Util::compass_name(k_names, way.x(), way.z()));
     if (!directions.contains(direction)) {
       directions.append(direction);
     }
@@ -271,6 +255,22 @@ void order_wave_advance(Engine::Core::World& world,
       world, Game::Command::Source::Script, wave.owner_id, std::move(move));
 }
 
+auto authored_composition(const Wave& wave) -> std::vector<WaveComposition> {
+  auto composition = wave.composition;
+  if (wave.archetype.isEmpty()) {
+    return composition;
+  }
+  const auto* archetype = WaveArchetypeCatalog::instance().find(wave.archetype);
+  if (archetype == nullptr) {
+    qWarning() << "Mission wave" << wave.label << "names unknown archetype"
+               << wave.archetype;
+    return composition;
+  }
+  composition.insert(
+      composition.end(), archetype->composition.begin(), archetype->composition.end());
+  return composition;
+}
+
 } // namespace
 
 auto wave_incoming_announcement(const PendingMissionWave& wave) -> QString {
@@ -299,9 +299,8 @@ auto all_waves_cleared_announcement(const PendingMissionWave& wave) -> QString {
     return QCoreApplication::translate(
         "MissionSetupCoordinator", "The assault is broken. Nothing else is coming.");
   }
-  return QCoreApplication::translate(
-             "MissionSetupCoordinator",
-             "All %1 assault phases broken. Nothing else is coming.")
+  return QCoreApplication::translate("MissionSetupCoordinator",
+                                     "All %1 waves broken. Nothing else is coming.")
       .arg(wave.phase_count);
 }
 
@@ -483,18 +482,6 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
             << "):" << spawned_units << "units at t=" << ctx.campaign_mission_elapsed;
 
     order_wave_advance(ctx.world, wave, effects.spawned_entity_ids);
-
-    if (!wave.convoy_checkpoint.isEmpty()) {
-      return effects;
-    }
-    const QString announcement =
-        QCoreApplication::translate("MissionSetupCoordinator",
-                                    "Assault phase %1/%2: %3 from the %4 (%5 units)")
-            .arg(wave.phase_index)
-            .arg(wave.phase_count)
-            .arg(wave_display_name(wave), wave_direction(wave))
-            .arg(spawned_units);
-    effects.mission_announcements.append(announcement);
   }
   return effects;
 }
@@ -545,61 +532,27 @@ auto build_pending_mission_waves(const MissionWaveBuildContext& ctx)
     return pending;
   };
 
-  const float player_selected_multiplier =
+  const float player_multiplier =
       Game::Mission::resolve_difficulty(ctx.mission_difficulty).wave_multiplier;
-
   const auto player_team = ctx.mission.player_setup.team_id;
 
   int ai_owner_id = 2;
   for (const auto& ai_setup : ctx.mission.ai_setups) {
-    const bool allied_with_player = player_team.has_value() &&
-                                    ai_setup.team_id.has_value() &&
-                                    *ai_setup.team_id == *player_team;
-
-    const float reinforcement_multiplier =
-        (ai_setup.difficulty_scaling && !allied_with_player)
-            ? player_selected_multiplier
-            : 1.0F;
-    const float ai_strength_multiplier =
-        reinforcement_multiplier *
-        Game::Mission::difficulty_strength_multiplier(ai_setup.difficulty);
+    const bool allied_with_player =
+        player_team.has_value() && ai_setup.team_id == player_team;
+    const float multiplier =
+        ai_setup.difficulty_scaling && !allied_with_player ? player_multiplier : 1.0F;
     const auto ai_nation_id = resolve_nation(ai_setup.nation);
 
-    int wave_ordinal = 0;
     for (const auto& wave : ai_setup.waves) {
       auto pending_wave = build_wave(wave);
       pending_wave.owner_id = ai_owner_id;
       pending_wave.nation_id = ai_nation_id;
       pending_wave.ai_id = ai_setup.id;
-
-      const float escalation = 1.0F + (std::max(0.0F, ai_setup.wave_escalation) *
-                                       static_cast<float>(wave_ordinal));
-      const float strength =
-          std::max(0.1F, wave.strength) * ai_strength_multiplier * escalation;
-      const float baseline_strength =
-          std::max(0.1F, wave.strength) *
-          Game::Mission::difficulty_strength_multiplier(ai_setup.difficulty) *
-          escalation;
-
-      std::vector<Game::Mission::WaveComposition> composition = wave.composition;
-      if (!wave.archetype.isEmpty()) {
-        auto expanded = Game::Mission::WaveArchetypeCatalog::instance().expand(
-            wave.archetype, 1.0F);
-        if (expanded.empty()) {
-          qWarning() << "Mission wave for AI" << ai_setup.id
-                     << "names unknown archetype" << wave.archetype;
-        }
-        composition.insert(composition.end(),
-                           std::make_move_iterator(expanded.begin()),
-                           std::make_move_iterator(expanded.end()));
-      }
-      pending_wave.composition =
-          Game::Mission::scale_wave_composition(composition, strength);
-      pending_wave.baseline_composition =
-          Game::Mission::scale_wave_composition(composition, baseline_strength);
-
+      pending_wave.baseline_composition = authored_composition(wave);
+      pending_wave.composition = Game::Mission::scale_wave_composition(
+          pending_wave.baseline_composition, multiplier);
       waves.push_back(std::move(pending_wave));
-      wave_ordinal++;
     }
 
     ai_owner_id++;

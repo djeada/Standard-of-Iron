@@ -8,6 +8,7 @@
 #include "game/core/component.h"
 
 namespace Engine::Core {
+enum class MountKind : std::uint8_t;
 class World;
 class Entity;
 class TransformComponent;
@@ -50,5 +51,11 @@ void complete_camera_inputs(Engine::Core::World& world,
 void play_footstep(const Engine::Core::World& world,
                    Engine::Core::EntityID commander_id,
                    bool running);
+
+// A foot of the animal under him comes down.
+void play_hoof(const Engine::Core::World& world,
+               Engine::Core::EntityID commander_id,
+               Engine::Core::MountKind kind,
+               float speed);
 
 } // namespace App::Core

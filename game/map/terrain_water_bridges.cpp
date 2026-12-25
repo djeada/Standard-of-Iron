@@ -414,8 +414,6 @@ void TerrainHeightMap::precompute_bridge_data() {
   m_bridge_walkable.resize(grid_size, false);
   m_bridge_centerline.clear();
   m_bridge_centerline.resize(grid_size, false);
-  m_bridge_centers.clear();
-  m_bridge_centers.resize(grid_size, QVector3D(0.0F, 0.0F, 0.0F));
   for (const auto& bridge : m_bridges) {
     stamp_bridge_cells(bridge);
   }
@@ -495,9 +493,6 @@ void TerrainHeightMap::stamp_bridge_cells(const Bridge& bridge) {
         if (dist_along_perp <= walkable_half_width) {
           m_bridge_walkable[idx] = true;
         }
-
-        float const clamped_along = std::clamp(center_along, 0.0F, length);
-        m_bridge_centers[idx] = bridge.start + dir * clamped_along;
       }
     }
   }
@@ -579,66 +574,6 @@ auto TerrainHeightMap::isBridgeCenterline(int grid_x, int grid_z) const -> bool 
     return false;
   }
   return m_bridge_centerline[indexAt(grid_x, grid_z)];
-}
-
-auto TerrainHeightMap::getBridgeCenterPosition(float world_x, float world_z) const
-    -> std::optional<QVector3D> {
-
-  if (m_on_bridge.empty()) {
-    return std::nullopt;
-  }
-
-  const float grid_half_width = m_width * 0.5F - 0.5F;
-  const float grid_half_height = m_height * 0.5F - 0.5F;
-  const int grid_x =
-      static_cast<int>(std::round((world_x / m_tile_size) + grid_half_width));
-  const int grid_z =
-      static_cast<int>(std::round((world_z / m_tile_size) + grid_half_height));
-
-  if (!in_bounds(grid_x, grid_z)) {
-    return std::nullopt;
-  }
-
-  const int idx = indexAt(grid_x, grid_z);
-  if (!m_on_bridge[idx]) {
-    return std::nullopt;
-  }
-
-  return m_bridge_centers[idx];
-}
-
-auto TerrainHeightMap::getBridgeTraversalPosition(float world_x, float world_z) const
-    -> std::optional<QVector3D> {
-
-  for (const auto& bridge : m_bridges) {
-    QVector3D dir = bridge.end - bridge.start;
-    float const length = dir.length();
-    if (length < 0.01F) {
-      continue;
-    }
-
-    dir.normalize();
-    QVector3D const perpendicular(-dir.z(), 0.0F, dir.x());
-    float const entry_margin = bridge_crossing_entry_margin(bridge.width, m_tile_size);
-    float const alignment_half_width =
-        bridge_crossing_alignment_half_width(bridge.width, m_tile_size);
-
-    QVector3D const query_point(world_x, 0.0F, world_z);
-    QVector3D const to_query = query_point - bridge.start;
-    float const along = QVector3D::dotProduct(to_query, dir);
-    if (along < -entry_margin || along > length + entry_margin) {
-      continue;
-    }
-
-    float const perp_dist = std::abs(QVector3D::dotProduct(to_query, perpendicular));
-    if (perp_dist > alignment_half_width) {
-      continue;
-    }
-
-    return bridge.start + dir * along;
-  }
-
-  return std::nullopt;
 }
 
 } // namespace Game::Map

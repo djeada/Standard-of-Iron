@@ -43,6 +43,9 @@ void prepare_elephant_render(
     QMatrix4x4* out_howdah_world = nullptr,
     Render::Creature::ElephantAnimationStateComponent* clip_state = nullptr);
 
+// The boards a man stands on in it.
+[[nodiscard]] auto howdah_floor(const QMatrix4x4& howdah) -> QMatrix4x4;
+
 void submit_howdah(const Render::GL::DrawContext& ctx,
                    const Render::GL::ElephantProfile& profile,
                    const QMatrix4x4& world,

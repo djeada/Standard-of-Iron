@@ -60,6 +60,16 @@ file(COPY "@CMAKE_CURRENT_SOURCE_DIR@/assets/"
     REGEX "@_soi_creature_bake_outputs@" EXCLUDE
     REGEX "@_soi_mesh_bake_outputs@" EXCLUDE
     REGEX "@_soi_shaders@" EXCLUDE)
+# The game lists whole folders. A file the repository does not have would show up there:
+# 64 test versions of one city once filled the skirmish menu.
+file(GLOB_RECURSE staged RELATIVE "@CMAKE_BINARY_DIR@/bin" "@CMAKE_BINARY_DIR@/bin/assets/*")
+list(FILTER staged EXCLUDE REGEX
+    "@_soi_creature_bake_outputs@|@_soi_mesh_bake_outputs@|@_soi_shaders@|stamp$")
+foreach(asset IN LISTS staged)
+    if(NOT EXISTS "@CMAKE_CURRENT_SOURCE_DIR@/${asset}")
+        file(REMOVE "@CMAKE_BINARY_DIR@/bin/${asset}")
+    endif()
+endforeach()
 ]=]
     @ONLY
 )

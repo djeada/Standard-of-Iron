@@ -286,7 +286,8 @@ TEST_F(CommanderModeResourcesTest, AColumnBelowCannotPushSomeoneOffAClimbOrRoof)
   horse->add_component<Engine::Core::TransformComponent>(0.1F, 0.0F, 0.0F);
   auto* unit = horse->add_component<Engine::Core::UnitComponent>();
   unit->health = 100;
-  unit->owner_id = 1;
+  // A friend would pass him wherever he stands.
+  unit->owner_id = 2;
   unit->spawn_type = Game::Units::SpawnType::HorseArcher;
   horse->add_component<Engine::Core::MovementComponent>();
   horse->add_component<Engine::Core::MovementFactsComponent>()->desired.valid = true;
@@ -354,12 +355,8 @@ TEST_F(CommanderModeResourcesTest, ReleasingALedgeClearsTheFacadeBeforeFalling) 
   Game::Systems::NavGrid::initialize(32, 32);
   auto& world = session.world();
   auto const id = commander->get_id();
-  session.building_collision().register_building(world.create_entity()->get_id(),
-                                                 "house",
-                                                 0.0F,
-                                                 0.0F,
-                                                 1,
-                                                 {.width = 4.0F, .depth = 4.0F});
+  session.building_collision().register_footprint(
+      {0.0F, 0.0F, 4.0F, 4.0F, 1, world.create_entity()->get_id()});
   commander->get_component<Engine::Core::UnitComponent>()->speed = 2.0F;
   ASSERT_TRUE(coordinator.enter_commander_control_mode(context()).entered);
   auto* data = commander->get_component<Engine::Core::CommanderComponent>();

@@ -111,12 +111,13 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                             .breast_height = 0.12F,
                             .merlon_height = 0.30F,
                             .merlon_half_length = 0.23F,
-                            .corner_half = 0.17F,
+                            .corner_half = Tower::k_roman.corner_half,
                             .colors = {c.limestone, c.marble},
                             .fallen = damaged ? 0b0100'0010'0101U : 0U});
 
     if (!damaged) {
-      const float roof_y = shaft_top + 0.96F;
+      constexpr auto shelter = Tower::k_roman_shelter;
+      constexpr float roof_y = shelter.eave;
       const float post_offset = k_crown - k_wall * 2.0F - 0.085F;
       BuildingPartMaterial const timber(desc, k_building_material_wood);
       for (const float px : {-post_offset, post_offset}) {
@@ -128,15 +129,15 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                        BuildingStateMask::Normal);
         }
       }
-      desc.add_box(QVector3D(0.0F, roof_y - 0.045F, 0.0F),
+      desc.add_box(QVector3D(0.0F, shelter.bottom + 0.03F, 0.0F),
                    QVector3D(1.08F, 0.03F, 1.08F),
                    c.cedar_dark,
                    BuildingStateMask::Normal);
       add_tiled_hip_roof(desc,
                          QVector3D(0.0F, roof_y, 0.0F),
-                         1.15F,
-                         1.15F,
-                         0.42F,
+                         shelter.half,
+                         shelter.half,
+                         shelter.rise,
                          BuildingStateMask::Normal);
     }
   }

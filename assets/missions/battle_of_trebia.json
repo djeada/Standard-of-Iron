@@ -84,19 +84,19 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 7
-            },
-            {
-              "type": "swordsman",
-              "count": 5
-            },
-            {
-              "type": "archer",
               "count": 3
             },
             {
+              "type": "swordsman",
+              "count": 2
+            },
+            {
+              "type": "archer",
+              "count": 1
+            },
+            {
               "type": "velites",
-              "count": 4
+              "count": 2
             }
           ],
           "entry_point": {
@@ -112,19 +112,19 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 8
+              "count": 4
             },
             {
               "type": "swordsman",
-              "count": 6
+              "count": 2
             },
             {
               "type": "horse_swordsman",
-              "count": 3
+              "count": 2
             },
             {
               "type": "swordsman",
-              "count": 2,
+              "count": 1,
               "nation": "gauls"
             }
           ],
@@ -147,19 +147,19 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 9
-            },
-            {
-              "type": "swordsman",
-              "count": 7
-            },
-            {
-              "type": "archer",
               "count": 4
             },
             {
+              "type": "swordsman",
+              "count": 3
+            },
+            {
+              "type": "archer",
+              "count": 2
+            },
+            {
               "type": "spearman",
-              "count": 4,
+              "count": 2,
               "elite": true,
               "title": "Triarii of the last line"
             }
@@ -211,16 +211,16 @@
           "composition": [
             {
               "type": "swordsman",
-              "count": 4
+              "count": 2
             },
             {
               "type": "archer",
-              "count": 2
+              "count": 1
             }
           ],
           "entry_point": {
-            "x": 118,
-            "z": 100
+            "x": 130,
+            "z": 350
           },
           "phase": 1,
           "label": "The western reserve",
@@ -231,20 +231,20 @@
           "composition": [
             {
               "type": "swordsman",
-              "count": 5
+              "count": 2
             },
             {
               "type": "spearman",
-              "count": 4
+              "count": 1
             },
             {
               "type": "archer",
-              "count": 2
+              "count": 1
             }
           ],
           "entry_point": {
-            "x": 118,
-            "z": 100
+            "x": 130,
+            "z": 350
           },
           "phase": 2,
           "trigger": "after_previous_cleared",
@@ -257,16 +257,16 @@
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 4
+              "count": 2
             },
             {
               "type": "swordsman",
-              "count": 6
+              "count": 3
             }
           ],
           "entry_point": {
-            "x": 118,
-            "z": 100
+            "x": 130,
+            "z": 350
           },
           "phase": 3,
           "trigger": "after_previous_cleared",
@@ -323,7 +323,7 @@
       "type": "survive_waves",
       "wave_count": 3,
       "title": "Break the three crossings",
-      "description": "Hold the southern bank through every Roman assault phase.",
+      "description": "Hold the southern bank through every Roman crossing.",
       "hint": "Stay out of the water. Every Roman who wades it reaches you cold and slow. Mago's men lie hidden in the wood east of the second crossing; loose them on the Roman rear once the line is engaged."
     },
     {

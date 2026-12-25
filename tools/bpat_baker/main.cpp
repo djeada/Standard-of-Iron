@@ -238,6 +238,7 @@ bool bake_species_manifest(const std::filesystem::path& out_dir,
     desc.frame_count = clip.frame_count;
     desc.fps = clip.fps;
     desc.loops = clip.loops;
+    desc.supplies_ground_contact = clip.supplies_ground_contact;
     desc.variant_family = variant_table[i].family;
     desc.variant_ordinal = variant_table[i].ordinal;
     if (recipe.clip_markers != nullptr) {

@@ -98,12 +98,7 @@ auto walking_to_site(const Engine::Core::BuilderProductionComponent& builder,
   if (!movement.get_has_target()) {
     return false;
   }
-  const float goal_x = movement.get_has_requested_goal()
-                           ? movement.get_requested_goal_x()
-                           : movement.get_goal_x();
-  const float goal_z = movement.get_has_requested_goal()
-                           ? movement.get_requested_goal_z()
-                           : movement.get_goal_y();
+  const auto [goal_x, goal_z] = movement.get_destination();
   const float dx = goal_x - builder.construction_site_x;
   const float dz = goal_z - builder.construction_site_z;
 
@@ -159,7 +154,6 @@ void arrive_at_site(const SiteApproachActor& actor,
   }
 
   if (actor.movement != nullptr) {
-    actor.movement->set_rest_position(transform.position.x, transform.position.z);
     actor.movement->stop();
   }
 
@@ -188,9 +182,6 @@ void walk_onto_field(Engine::Core::World& world,
   }
   builder.construction_site_x = field.x();
   builder.construction_site_z = field.z();
-  if (actor.movement != nullptr) {
-    actor.movement->set_rest_position(field.x(), field.z());
-  }
   activate_bypass_movement(&builder, field.x(), field.z());
 }
 
@@ -201,12 +192,9 @@ void record_approach_progress(Engine::Core::World& world,
                               float delta_time) {
   float const distance = std::sqrt(dist_sq);
 
-  auto const* facts = world.try_get<Engine::Core::MovementFactsComponent>(actor.id);
-  bool const on_route = !builder.bypass_movement_active && actor.movement != nullptr &&
-                        actor.movement->get_has_target() && facts != nullptr &&
-                        facts->progress.remaining_arclength > 0.0F;
-  float const approach =
-      on_route ? std::max(facts->progress.remaining_arclength, distance) : distance;
+  bool const on_route = !builder.bypass_movement_active && actor.movement != nullptr;
+  float const left_to_walk = on_route ? actor.movement->get_route().remaining() : 0.0F;
+  float const approach = std::max(left_to_walk, distance);
   if (builder.site_closest_approach <= 0.0F ||
       approach < builder.site_closest_approach - k_site_progress_epsilon) {
     builder.site_closest_approach = approach;
@@ -258,13 +246,13 @@ auto route_gave_up_on_node(Engine::Core::World& world,
     return false;
   }
   auto const& stall = facts->progress.stall;
-  if (!stall.objective_abandoned) {
+  if (!stall.abandoned()) {
     return false;
   }
   float const match = std::sqrt(site_bypass_radius_sq(builder, actor.movement)) +
                       k_abandoned_route_slack_metres;
-  float const dx = stall.abandoned_x - builder.construction_site_x;
-  float const dz = stall.abandoned_z - builder.construction_site_z;
+  float const dx = stall.objective_x - builder.construction_site_x;
+  float const dz = stall.objective_z - builder.construction_site_z;
   return (dx * dx) + (dz * dz) <= match * match;
 }
 

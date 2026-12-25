@@ -241,16 +241,16 @@ TEST_F(StructureCombatTest, RotatedFootprintReturnsTheVisibleFacade) {
 TEST_F(StructureCombatTest, RegisteredGateFootprintIsNotRotatedTwice) {
   Engine::Core::World world;
   auto* gate =
-      add_structure(world, Game::Units::SpawnType::WallGate, 0.0F, 6.0F, 90.0F);
-  Game::Systems::BuildingCollisionRegistry::instance().resize_building(
-      gate->get_id(), {.width = 3.0F, .depth = 9.0F});
+      add_structure(world, Game::Units::SpawnType::WallGate, 0.0F, 12.0F, 90.0F);
+  // Its road runs along x, so that it is as long along z as it is wide.
+  float const face = 12.0F - Game::Systems::WallWalk::k_gatehouse.half_span();
 
   auto const contact = Game::Systems::Combat::closest_structure_surface(
       *gate, QVector3D(0.0F, 0.0F, -2.0F));
 
   EXPECT_NEAR(contact.point.x(), 0.0F, 0.001F);
-  EXPECT_NEAR(contact.point.z(), 1.5F, 0.001F);
-  EXPECT_NEAR(contact.distance, 3.5F, 0.001F);
+  EXPECT_NEAR(contact.point.z(), face, 0.001F);
+  EXPECT_NEAR(contact.distance, face + 2.0F, 0.001F);
   EXPECT_NEAR(contact.outward_normal.x(), 0.0F, 0.001F);
   EXPECT_NEAR(contact.outward_normal.z(), -1.0F, 0.001F);
 }

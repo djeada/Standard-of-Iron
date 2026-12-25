@@ -181,9 +181,10 @@ void render_commander_auras(FrameSubmitter* renderer,
                                                          .yaw_degrees = root.yaw});
     for (auto const& placement : placements) {
       GroundMarkerCmd ring;
-      ring.center = QVector3D(placement.world_x,
-                              transform->position.y + k_aura_ring_lift,
-                              placement.world_z);
+      ring.center =
+          QVector3D(placement.world_x,
+                    transform->position.y + placement.elevation + k_aura_ring_lift,
+                    placement.world_z);
       ring.outer_radius = placement.ring_size;
       ring.thickness = k_buff_ring_thickness;
       ring.color = get_commander_aura_color(glow_nation);

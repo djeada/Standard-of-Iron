@@ -6724,6 +6724,10 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
         <translation>[%1] Colocar reunión  [%2] Cámara  [%3] Volver al RTS</translation>
     </message>
+    <message>
+        <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
+        <translation>[%1] Esquivar  [%2] Saltar  [%3] Montar</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottomSpectator</name>
@@ -9424,6 +9428,10 @@ para ver la vista previa</translation>
         <source>Refresh</source>
         <translation>Actualizar</translation>
     </message>
+    <message>
+        <source>Rival players</source>
+        <translation>Jugadores rivales</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>
@@ -10082,20 +10090,12 @@ para ver la vista previa</translation>
         <translation>Enemigo</translation>
     </message>
     <message>
-        <source>Assault phase %1/%2: %3 from the %4 (%5 units)</source>
-        <translation>Fase de asalto %1/%2: %3 desde el %4 (%5 unidades)</translation>
-    </message>
-    <message>
         <source>Wave %1/%2 forming to the %3: %4, roughly %5 troops. Brace.</source>
         <translation>Oleada %1/%2 formándose al %3: %4, unas %5 tropas. Prepárate.</translation>
     </message>
     <message>
         <source>Wave %1/%2 broken. The line holds.</source>
         <translation>Oleada %1/%2 quebrada. La línea aguanta.</translation>
-    </message>
-    <message>
-        <source>All %1 assault phases broken. Nothing else is coming.</source>
-        <translation>Las %1 fases de asalto han sido quebradas. No viene nada más.</translation>
     </message>
     <message>
         <source>Player %1</source>
@@ -10132,6 +10132,10 @@ para ver la vista previa</translation>
     <message>
         <source>%1 joined your company.</source>
         <translation>%1 se ha unido a tu compañía.</translation>
+    </message>
+    <message>
+        <source>All %1 waves broken. Nothing else is coming.</source>
+        <translation>Las %1 oleadas han sido quebradas. No viene nada más.</translation>
     </message>
 </context>
 <context>
@@ -10171,10 +10175,6 @@ para ver la vista previa</translation>
     <message>
         <source>Battle of Zama</source>
         <translation>Batalla de Zama</translation>
-    </message>
-    <message>
-        <source>Break all three Roman assault phases. The quarter holds when the last consular column is dead in the streets.</source>
-        <translation>Quiebra las tres fases de asalto romanas. El barrio resistirá cuando la última columna consular yazca muerta en las calles.</translation>
     </message>
     <message>
         <source>Crossing the Alps</source>
@@ -10333,10 +10333,6 @@ para ver la vista previa</translation>
         <translation>Luces sepulcrales se mueven entre los huertos occidentales. El Sepulcro de Hierro observa, pero las legiones siguen siendo el mayor peligro.</translation>
     </message>
     <message>
-        <source>Roman cavalry screens the field. Punch through before reserves arrive.</source>
-        <translation>La caballería romana cubre el campo. Ábrete paso antes de que lleguen las reservas.</translation>
-    </message>
-    <message>
         <source>Take the first pass quickly before the next ambush line assembles.</source>
         <translation>Toma el primer paso rápidamente, antes de que se reúna la siguiente línea de emboscada.</translation>
     </message>
@@ -10353,24 +10349,12 @@ para ver la vista previa</translation>
         <translation>El terreno elevado duplica a un arquero y lo endurece frente a lo que le dispara. La loma sobre el campamento romano vale más que el escuadrón extra que habrías reclutado en esos mismos minutos.</translation>
     </message>
     <message>
-        <source>Iron bells answer beneath the south-western crossing. The Sepulcher is advancing on Carthage as well as Rome.</source>
-        <translation>Campanas de hierro responden bajo el vado suroccidental. El Sepulcro avanza contra Cartago tanto como contra Roma.</translation>
-    </message>
-    <message>
         <source>Kill every enemy commander. A nation dies with the man who leads it: its camps fall neutral, its works come down and its troops leave the field.</source>
         <translation>Mata a todos los comandantes enemigos. Una nación muere con el hombre que la dirige: sus campamentos quedan neutrales, sus obras caen y sus tropas abandonan el campo.</translation>
     </message>
     <message>
-        <source>Masinissa&apos;s Numidian horse is entering from the north-eastern road.</source>
-        <translation>La caballería númida de Masinisa entra por el camino nororiental.</translation>
-    </message>
-    <message>
         <source>Nothing new is taught here. The ridge, the bait and the beheading are all things you already know; Cannae only asks whether you can run three of them at once against four times your number.</source>
         <translation>Aquí no se enseña nada nuevo. La loma, el cebo y la decapitación son cosas que ya sabes; Cannas solo pregunta si puedes ejecutar las tres a la vez contra cuatro veces tu número.</translation>
-    </message>
-    <message>
-        <source>Rear guard deployment detected across the southern wadi. This is the final phase.</source>
-        <translation>Se ha detectado el despliegue de la retaguardia al otro lado de la rambla meridional. Esta es la fase final.</translation>
     </message>
     <message>
         <source>Supply is a target - and it cuts both ways. Your market and your homes are what the Romans are actually marching at, and their siege camp keeps its own stockpile within reach of a raid.</source>
@@ -10421,20 +10405,12 @@ para ver la vista previa</translation>
         <translation>Rompe el campamento de asedio cuando los asaltos se hayan agotado.</translation>
     </message>
     <message>
-        <source>Break the three assault phases</source>
-        <translation>Romper las tres fases de asalto</translation>
-    </message>
-    <message>
         <source>Break the three crossings</source>
         <translation>Romper los tres cruces</translation>
     </message>
     <message>
         <source>Bring the column to the first pass</source>
         <translation>Llevar la columna al primer paso</translation>
-    </message>
-    <message>
-        <source>Close the trap on the column town</source>
-        <translation>Cerrar la trampa sobre la ciudad de la columna</translation>
     </message>
     <message>
         <source>Cut the stores for the road</source>
@@ -10449,20 +10425,12 @@ para ver la vista previa</translation>
         <translation>Los campamentos enemigos quedan neutrales en cuanto muere su comandante.</translation>
     </message>
     <message>
-        <source>Finish the consular officers on the field.</source>
-        <translation>Acaba con los oficiales consulares en el campo.</translation>
-    </message>
-    <message>
         <source>Hold the Punic quarter through every consular column.</source>
         <translation>Mantén el barrio púnico frente a cada columna consular.</translation>
     </message>
     <message>
         <source>Hold the gate yard of Scipio&apos;s forward town.</source>
         <translation>Mantén el patio de la puerta de la ciudad avanzada de Escipión.</translation>
-    </message>
-    <message>
-        <source>Hold the southern bank through every Roman assault phase.</source>
-        <translation>Mantén la orilla sur durante cada fase de asalto romana.</translation>
     </message>
     <message>
         <source>It is the closest camp to your hill; take it before the wings close.</source>
@@ -10559,10 +10527,6 @@ para ver la vista previa</translation>
     <message>
         <source>The last camp lies to the north-east, beyond the consular line.</source>
         <translation>El último campamento queda al noreste, más allá de la línea consular.</translation>
-    </message>
-    <message>
-        <source>The reserve feeds the consular line; cut it and the line thins.</source>
-        <translation>La reserva alimenta la línea consular; córtala y la línea se adelgaza.</translation>
     </message>
     <message>
         <source>The winter camp lies north across the river.</source>
@@ -10913,10 +10877,6 @@ para ver la vista previa</translation>
         <translation>No puedes cubrir todas las puertas. Vigila el aviso previo y muévete por líneas interiores.</translation>
     </message>
     <message>
-        <source>Both risings of the dead at the south-western ruins must also fall before the war ends.</source>
-        <translation>Ambos alzamientos de los muertos en las ruinas del suroeste también deben caer antes de que termine la guerra.</translation>
-    </message>
-    <message>
         <source>Break both risings of the dead at the sepulcher ruins by the south-western crossing. The war does not end while they stand.</source>
         <translation>Quiebra ambos alzamientos de los muertos en las ruinas del sepulcro junto al cruce del suroeste. La guerra no termina mientras sigan en pie.</translation>
     </message>
@@ -10925,24 +10885,12 @@ para ver la vista previa</translation>
         <translation>Quiebra la guardia del túmulo al sur del campamento. Los muertos guardan oro que ningún romano ha contado.</translation>
     </message>
     <message>
-        <source>Break the old grave west of your hill before the Romans count its dead as theirs.</source>
-        <translation>Quiebra la vieja tumba al oeste de tu colina antes de que los romanos cuenten a sus muertos como propios.</translation>
-    </message>
-    <message>
         <source>Break two Roman waves in the field.</source>
         <translation>Quiebra dos oleadas romanas en el campo.</translation>
     </message>
     <message>
         <source>Break two of the Roman columns on the shore road.</source>
         <translation>Quiebra dos de las columnas romanas en el camino de la orilla.</translation>
-    </message>
-    <message>
-        <source>Clear the desert shrine north-west of your camp; its hoard pays for the push east.</source>
-        <translation>Limpia el santuario del desierto al noroeste de tu campamento; su tesoro paga el avance hacia el este.</translation>
-    </message>
-    <message>
-        <source>Fresh Roman horse is coming up from the consular town and the allied camp. Keep your own cavalry between it and your centre.</source>
-        <translation>Caballería romana de refresco sube desde la ciudad consular y el campamento aliado. Mantén tu propia caballería entre ella y tu centro.</translation>
     </message>
     <message>
         <source>Hannibal falls at the Rhône. Then Rome never sees the elephants, and no one ever learns the name Cannae. I shall spend the rest of my life not knowing what I was spared.</source>
@@ -10997,14 +10945,6 @@ para ver la vista previa</translation>
         <translation>Roma ha pagado a las tribus y ha enviado oficiales para que cumplan el trato. Mata a los oficiales y las tribus se irán a casa.</translation>
     </message>
     <message>
-        <source>Scipio holds the forest sanctuary north-east of your camp; the reserve&apos;s officer waits at the bridge below his camp.</source>
-        <translation>Escipión ocupa el santuario del bosque al noreste de tu campamento; el oficial de la reserva aguarda en el puente bajo su campamento.</translation>
-    </message>
-    <message>
-        <source>Scipio&apos;s reserve is crossing the bridge road from the east.</source>
-        <translation>La reserva de Escipión cruza el camino del puente desde el este.</translation>
-    </message>
-    <message>
         <source>Seize the hill fort and the river town. Leave no crossing for Scipio&apos;s army to inherit.</source>
         <translation>Toma el fuerte de la colina y la ciudad del río. No dejes ningún cruce que herede el ejército de Escipión.</translation>
     </message>
@@ -11029,20 +10969,8 @@ para ver la vista previa</translation>
         <translation>Ese era el camino de vuelta de la vanguardia. Maharbal recogerá mañana a quien siga caminando.</translation>
     </message>
     <message>
-        <source>The Rhône runs north to south through the valley. Roman pickets watch every approach on the near bank.</source>
-        <translation>El Ródano corre de norte a sur por el valle. Piquetes romanos vigilan cada acceso en la orilla cercana.</translation>
-    </message>
-    <message>
-        <source>The Roman van is cutting east along the shore road. Ride it down before it clears the basin.</source>
-        <translation>La vanguardia romana se abre paso hacia el este por el camino de la orilla. Arróllala antes de que salga de la cuenca.</translation>
-    </message>
-    <message>
         <source>The Volturnus legion is coming down through the orchards. Slowly. I ordered slowly. Every tree they pass is one you will not harvest.</source>
         <translation>La legión del Volturno baja entre los huertos. Despacio. Ordené despacio. Cada árbol que dejan atrás es uno que no cosecharás.</translation>
-    </message>
-    <message>
-        <source>The descent garrison is marching up from the south-east. Hold the camp and keep the sledges loading.</source>
-        <translation>La guarnición del descenso sube desde el sureste. Mantén el campamento y sigue cargando los trineos.</translation>
     </message>
     <message>
         <source>The descent is nearly yours. I came up to shut this door and it would not shut. Very well - I shall wait at the Ticinus with a great many more men than this.</source>
@@ -11051,10 +10979,6 @@ para ver la vista previa</translation>
     <message>
         <source>The fort is ours. Hold the gate - its barracks will give us the men the river took.</source>
         <translation>El fuerte es nuestro. Mantened la puerta - su cuartel nos dará los hombres que el río se llevó.</translation>
-    </message>
-    <message>
-        <source>The high pass fort is sending spears and bows down the southern track. Get the builders behind the palisade.</source>
-        <translation>El fuerte del paso alto envía lanzas y arcos por la senda del sur. Pon a los constructores tras la empalizada.</translation>
     </message>
     <message>
         <source>The lower pass camp lies just south of your palisade. Roman-paid tribesmen hold it - go in together.</source>
@@ -11067,10 +10991,6 @@ para ver la vista previa</translation>
     <message>
         <source>The men have eaten and oiled their limbs by the fires, and Mago is in the stream bed with two thousand. Let the Romans come to us wet.</source>
         <translation>Los hombres han comido y se han untado de aceite junto a las hogueras, y Magón está en el cauce con dos mil. Que los romanos vengan a nosotros mojados.</translation>
-    </message>
-    <message>
-        <source>The screen&apos;s cavalry comes again from the east. Rotate quickly.</source>
-        <translation>La caballería de la pantalla vuelve desde el este. Rota rápido.</translation>
     </message>
     <message>
         <source>Their centre has nowhere left to step back. Open the ring for no one.</source>
@@ -11191,10 +11111,6 @@ para ver la vista previa</translation>
     <message>
         <source>The column&apos;s second line</source>
         <translation>Segunda línea de la columna</translation>
-    </message>
-    <message>
-        <source>The consul&apos;s screen</source>
-        <translation>La pantalla del cónsul</translation>
     </message>
     <message>
         <source>The consular horse</source>
@@ -11521,10 +11437,6 @@ para ver la vista previa</translation>
         <translation>Lleva la columna al puente de barcas de la orilla cercana. Los volcos dominan su otro extremo.</translation>
     </message>
     <message>
-        <source>Cavalry reaches it first. The javelin-men screening the gate break if you charge them; hold the yard until the standard changes.</source>
-        <translation>La caballería llega primero. Los lanzadores de jabalina que cubren la puerta se quiebran si los cargas; mantén el patio hasta que cambie el estandarte.</translation>
-    </message>
-    <message>
         <source>Close the encirclement on Paullus&apos; camp across the Aufidus to the north.</source>
         <translation>Cierra el cerco sobre el campamento de Paulo, al otro lado del Áufido, al norte.</translation>
     </message>
@@ -11555,10 +11467,6 @@ para ver la vista previa</translation>
     <message>
         <source>Finish the officers inside the ring: Paullus by the river, Varro with the allied horse, and the commander of the centre.</source>
         <translation>Acaba con los oficiales dentro del cerco: Paulo junto al río, Varrón con la caballería aliada y el comandante del centro.</translation>
-    </message>
-    <message>
-        <source>Flaminius rides at the basin watch south of the road; the van&apos;s tribune holds the sanctuary above the eastern ford. Take them before the column turns on your camp.</source>
-        <translation>Flaminio cabalga en la atalaya de la cuenca, al sur del camino; el tribuno de la vanguardia ocupa el santuario sobre el vado oriental. Tómalos antes de que la columna se vuelva contra tu campamento.</translation>
     </message>
     <message>
         <source>Flaminius&apos; marching column walks blind into a geographical trap along a mist-filled shore road and is destroyed by converging attacks from the heights, while the lakeside Sepulcher altar remains an optional horror.</source>
@@ -11601,20 +11509,8 @@ para ver la vista previa</translation>
         <translation>Al agua. Sí, fría, y antes del desayuno. El año de un cónsul acaba en marzo, y tendré mi batalla antes de que acabe.</translation>
     </message>
     <message>
-        <source>June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the column town, the shore camp and Flaminius&apos; post at the basin watch are the game&apos;s, and so is the Sepulcher altar by the lake.</source>
-        <translation>Junio del 217 a. C.: Aníbal atrajo al cónsul Cayo Flaminio por la estrecha orilla norte del lago Trasimeno. La niebla de la mañana cubría espesa el camino del lago mientras las cumbres seguían despejadas. Galos y caballería aguardaban en las alturas junto a la entrada, honderos baleáricos y tropas ligeras a lo largo de la cresta, africanos e íberos en la colina frente a la salida. La columna, estirada en orden de marcha, no tenía espacio para desplegarse. Flaminio fue abatido por un jinete ínsubre, Ducario; murieron unos quince mil romanos, y seis mil que rompieron por la vanguardia se rindieron a Maharbal al día siguiente. Alterado aquí: la ciudad de la columna, el campamento de la orilla y el puesto de Flaminio en la atalaya de la cuenca son cosa del juego, igual que el altar del Sepulcro junto al lago.</translation>
-    </message>
-    <message>
         <source>Keep Capua, then. I shall come back after the harvest, and after the one following it. I watched Sempronius, Flaminius and Varro hurry to their battles. Patience is cheaper, and it does not require a triumph.</source>
         <translation>Quédate con Capua, pues. Volveré después de la cosecha, y después de la siguiente. Vi a Sempronio, a Flaminio y a Varrón apresurarse hacia sus batallas. La paciencia sale más barata, y no exige un triunfo.</translation>
-    </message>
-    <message>
-        <source>Laelius and Masinissa are coming back from the cavalry fight. Collapse one flank before the rear guard arrives.</source>
-        <translation>Lelio y Masinisa vuelven del combate de caballería. Hunde un flanco antes de que llegue la retaguardia.</translation>
-    </message>
-    <message>
-        <source>Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody moves until the whole column is inside.</source>
-        <translation>El lago a su izquierda, las colinas a su derecha, niebla sobre ambos. Galos en las alturas junto a la entrada, honderos a lo largo de la cresta. Nadie se mueve hasta que toda la columna esté dentro.</translation>
     </message>
     <message>
         <source>Late 218 BC: Publius Cornelius Scipio crossed the Ticinus with his cavalry and velites to find Hannibal and met Hannibal&apos;s horse coming the other way. Scipio put the javelin-men and his Gallic horse in front; the velites fled through their own squadrons at the first charge without throwing. Hannibal sent his bridled Iberian heavy horse straight at the Roman centre and the Numidians round both wings into the Roman rear. Scipio was wounded and carried out of the fight, by his seventeen-year-old son in the account Polybius heard, and the Romans fell back across the Po to Placentia. Altered: the consular town, the reserve camp and the river-shades are this campaign&apos;s invention, and here the consul&apos;s fall stands for his wounding: his force breaks as it did, and he is carried from the field.</source>
@@ -11653,10 +11549,6 @@ para ver la vista previa</translation>
         <translation>Paulo ha muerto. No quiso tomar un caballo para abandonar el campo. Encontrad su cuerpo y enterradlo con honores; Roma se quedó con el cónsul equivocado.</translation>
     </message>
     <message>
-        <source>Paullus&apos; reserves are crossing the Aufidus from the northern camp. Close the pocket faster.</source>
-        <translation>Las reservas de Paulo cruzan el Áufido desde el campamento del norte. Cierra la bolsa más deprisa.</translation>
-    </message>
-    <message>
         <source>Provision the column for the descent: harvest timber, stone and iron from the pass while Allobroges war bands and Roman-paid camps contest every switchback and roll stones from the heights.</source>
         <translation>Aprovisiona la columna para el descenso: recoge madera, piedra y hierro del paso mientras bandas guerreras alóbroges y campamentos a sueldo de Roma disputan cada revuelta y hacen rodar piedras desde las alturas.</translation>
     </message>
@@ -11685,20 +11577,12 @@ para ver la vista previa</translation>
         <translation>No te metas en el agua. Cada romano que la vadea te llega frío y lento. Los hombres de Magón se ocultan en el bosque al este del segundo cruce; suéltalos sobre la retaguardia romana en cuanto la línea esté trabada.</translation>
     </message>
     <message>
-        <source>Strike now. Take Flaminius at the basin watch before the column finds your camp.</source>
-        <translation>Golpea ahora. Toma a Flaminio en la atalaya de la cuenca antes de que la columna encuentre tu campamento.</translation>
-    </message>
-    <message>
         <source>The African dies in his own fog by his own lake. Tell the Senate it was done by the new man they never wanted for consul.</source>
         <translation>El africano muere en su propia niebla junto a su propio lago. Decid al Senado que lo hizo el hombre nuevo al que nunca quisieron como cónsul.</translation>
     </message>
     <message>
         <source>The Aufidus camp. So the ring closes. Tell the Senate to fortify the city. Tell Fabius I kept his counsel to the end. I stay here with my men.</source>
         <translation>El campamento del Áufido. Así se cierra el cerco. Decid al Senado que fortifique la ciudad. Decid a Fabio que seguí su consejo hasta el final. Yo me quedo aquí con mis hombres.</translation>
-    </message>
-    <message>
-        <source>The Roman column enters the corridor in marching order, blind in the mist. Wait for full commitment.</source>
-        <translation>La columna romana entra en el corredor en orden de marcha, ciega en la niebla. Espera a que se comprometa por completo.</translation>
     </message>
     <message>
         <source>The Roman horse is with me by the river. Varro wanted this battle; I will fight it properly all the same. Close up on the bank. Do not let Hasdrubal through.</source>
@@ -11775,10 +11659,6 @@ para ver la vista previa</translation>
     <message>
         <source>The river runs north to south across the middle of the valley; the nearest crossing is due east of camp. Upstream of Hanno&apos;s Iberians the Rhône runs wide and shallow enough to wade - strike the Volcae from both sides at once.</source>
         <translation>El río corre de norte a sur por el centro del valle; el cruce más cercano está justo al este del campamento. Río arriba de los íberos de Hanón, el Ródano se ensancha y es lo bastante bajo para vadearlo: golpea a los volcos por ambos lados a la vez.</translation>
-    </message>
-    <message>
-        <source>The road runs east along the lake. Bring the Gauls down off the western heights to shut its mouth, and the column has only one way left to go.</source>
-        <translation>El camino corre hacia el este a lo largo del lago. Baja a los galos de las alturas occidentales para cerrarle la boca, y a la columna solo le quedará un camino.</translation>
     </message>
     <message>
         <source>The screen is coming across the flats. Javelin-men and the Gallic horse in front, my own horse behind them, the usual arrangement. Please try to stand still; it makes the reports so much tidier.</source>
@@ -12029,12 +11909,12 @@ para ver la vista previa</translation>
         <translation>Aníbal cae en las murallas de su propia ciudad.</translation>
     </message>
     <message>
-        <source>Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
-        <translation>Aníbal acampa a tres millas de la puerta Colina, y Roma tiene once puertas, dos campamentos y un cónsul. Defiende la ciudad durante cinco asaltos, o sal y quema su campamento junto al Anio.</translation>
+        <source>Hannibal is camped three miles from the Colline Gate and Rome has nine gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
+        <translation>Aníbal acampa a tres millas de la puerta Colina, y Roma tiene nueve puertas, dos campamentos y un cónsul. Defiende la ciudad durante cinco asaltos, o sal y quema su campamento junto al Anio.</translation>
     </message>
     <message>
-        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.</source>
-        <translation>Aníbal está en el Anio. El Senado ha decidido mantener la calma, por eso el Senado está en la Curia y yo en la muralla. Dos campamentos, once puertas. Averigua cuál quiere antes de que lo sepa él.</translation>
+        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, nine gates. Find out which one he wants before he does.</source>
+        <translation>Aníbal está en el Anio. El Senado ha decidido mantener la calma, por eso el Senado está en la Curia y yo en la muralla. Dos campamentos, nueve puertas. Averigua cuál quiere antes de que lo sepa él.</translation>
     </message>
     <message>
         <source>Hannibal. At the gates of Rome, exactly as promised. Somebody buy the field back.</source>
@@ -12257,10 +12137,6 @@ para ver la vista previa</translation>
         <translation>Tras quince años en Italia, Aníbal es llamado para defender Cartago. Escipión acampa en Túnez. Mantén la triple muralla durante cinco asaltos, o sal y quema el campamento romano.</translation>
     </message>
     <message>
-        <source>Break four Roman and Numidian assault phases on the plain.</source>
-        <translation>Rompe cuatro fases de asalto romanas y númidas en la llanura.</translation>
-    </message>
-    <message>
         <source>Break the first three attacks to secure the isthmus before committing the veterans to a sortie.</source>
         <translation>Rechaza los tres primeros ataques para asegurar el istmo antes de lanzar a los veteranos a una salida.</translation>
     </message>
@@ -12341,10 +12217,6 @@ para ver la vista previa</translation>
         <translation>Únete a Hannón en la orilla este</translation>
     </message>
     <message>
-        <source>Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together.</source>
-        <translation>Deja una fuerza en casa. Masinisa regresa primero; después la reserva del norte y la caballería itálica atacan juntas.</translation>
-    </message>
-    <message>
         <source>Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold.</source>
         <translation>Mantén a los constructores trabajando detrás de la línea de cobertura. El cómputo del camino cuenta todo lo recolectado, incluso los materiales que gastes. Romper a los primeros saqueadores trae comida y oro.</translation>
     </message>
@@ -12373,10 +12245,6 @@ para ver la vista previa</translation>
         <translation>Escipión dejó una pequeña guardia entre dos torres al oeste de la Puerta de Túnez. Decídete por una salida temprana o espera a que pasen las columnas de asalto.</translation>
     </message>
     <message>
-        <source>Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps.</source>
-        <translation>La caballería de cobertura de Escipión sale al galope. Acórrala contra el río para conseguir monturas de reserva y provisiones, o rebásala y cabalga hasta los campamentos.</translation>
-    </message>
-    <message>
         <source>Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.</source>
         <translation>Selecciona a los íberos detrás de los defensores o avanza por el puente de barcas. Cualquiera de las dos fuerzas puede asegurar el desembarco.</translation>
     </message>
@@ -12387,10 +12255,6 @@ para ver la vista previa</translation>
     <message>
         <source>Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing.</source>
         <translation>¡Humo río arriba! Los íberos de Hannón están detrás de los volcos. Selecciónalos al este del puente de barcas y cierra sobre el desembarco.</translation>
-    </message>
-    <message>
-        <source>The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns.</source>
-        <translation>El centro y la infantería aliada marchan juntos. Mantén una reserva junto al río. Recupera su grano derrotando a ambas columnas.</translation>
     </message>
     <message>
         <source>The civic levy</source>
@@ -12751,6 +12615,138 @@ para ver la vista previa</translation>
     <message>
         <source>He shuts the book and is gone. He has not finished the page.</source>
         <translation>Cierra el libro de golpe y desaparece. No ha terminado la página.</translation>
+    </message>
+    <message>
+        <source>Break all three Roman assaults. The quarter holds when the last consular column is dead in the streets.</source>
+        <translation>Quiebra los tres asaltos romanos. El barrio resistirá cuando la última columna consular yazca muerta en las calles.</translation>
+    </message>
+    <message>
+        <source>Break four Roman and Numidian waves on the plain.</source>
+        <translation>Quiebra cuatro oleadas romanas y númidas en la llanura.</translation>
+    </message>
+    <message>
+        <source>Break the Roman horse on the town road and cut down the consul.</source>
+        <translation>Quiebra la caballería romana en el camino de la villa y abate al cónsul.</translation>
+    </message>
+    <message>
+        <source>Break the three assaults</source>
+        <translation>Romper los tres asaltos</translation>
+    </message>
+    <message>
+        <source>Fall on Flaminius as he rides past beneath the ridge.</source>
+        <translation>Cae sobre Flaminio cuando pase a caballo al pie de la cresta.</translation>
+    </message>
+    <message>
+        <source>Gallic warbands watch from the woods to see who pays. Punic silver settles it: hire them at the mercenary camp behind your lines.</source>
+        <translation>Bandas de guerreros galos observan desde el bosque a ver quién paga. La plata púnica lo decide: contrátalas en el campamento mercenario tras tus líneas.</translation>
+    </message>
+    <message>
+        <source>He rides in the middle of the column. Gather every company on the ridge first; strung out along the heights, they die one at a time.</source>
+        <translation>Cabalga en medio de la columna. Reúne antes todas las compañías en la cresta; desperdigadas por las alturas, mueren una a una.</translation>
+    </message>
+    <message>
+        <source>Hold the southern bank through every Roman crossing.</source>
+        <translation>Mantén la orilla sur durante cada cruce romano.</translation>
+    </message>
+    <message>
+        <source>Its picket holds the far end of the bridge. Break it there before you go for the gate.</source>
+        <translation>Su piquete guarda el otro extremo del puente. Quiébralo allí antes de ir a por la puerta.</translation>
+    </message>
+    <message>
+        <source>June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the marching town and the shore camp are the game&apos;s, and so is the Sepulcher altar by the lake.</source>
+        <translation>Junio del 217 a. C.: Aníbal atrajo al cónsul Cayo Flaminio por la estrecha orilla norte del lago Trasimeno. La niebla de la mañana cubría espesa el camino del lago mientras las cumbres seguían despejadas. Galos y caballería aguardaban en las alturas junto a la entrada, honderos baleáricos y tropas ligeras a lo largo de la cresta, africanos e íberos en la colina frente a la salida. La columna, estirada en orden de marcha, no tenía espacio para desplegarse. Flaminio fue abatido por un jinete ínsubre, Ducario; murieron unos quince mil romanos, y seis mil que rompieron por la vanguardia se rindieron a Maharbal al día siguiente. Alterado aquí: la ciudad de la columna y el campamento de la orilla son cosa del juego, igual que el altar del Sepulcro junto al lago.</translation>
+    </message>
+    <message>
+        <source>Kill the consul on the lake road</source>
+        <translation>Matar al cónsul en el camino del lago</translation>
+    </message>
+    <message>
+        <source>Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody strikes until the consul is below us.</source>
+        <translation>El lago a su izquierda, las colinas a su derecha, niebla sobre ambos. Galos en las alturas junto a la entrada, honderos a lo largo de la cresta. Nadie ataca hasta que el cónsul esté debajo de nosotros.</translation>
+    </message>
+    <message>
+        <source>Ligurians and Gauls still take Carthage&apos;s silver. Hire them at the mercenary camp behind headquarters, before Masinissa&apos;s riders cut the roads.</source>
+        <translation>Ligures y galos aún aceptan la plata de Cartago. Contrátalos en el campamento mercenario detrás del cuartel general, antes de que los jinetes de Masinisa corten los caminos.</translation>
+    </message>
+    <message>
+        <source>Lose the camp and the road to Carthage lies open.</source>
+        <translation>Si pierdes el campamento, el camino a Cartago queda abierto.</translation>
+    </message>
+    <message>
+        <source>Scipio has ridden out to count us, with all his horse and his javelin-men. Take him in the open, before his infantry comes up.</source>
+        <translation>Escipión ha salido a contarnos, con toda su caballería y sus lanzadores de jabalina. Tómalo en campo abierto, antes de que llegue su infantería.</translation>
+    </message>
+    <message>
+        <source>Scipio stands behind his javelin-men. Hold his front with the heavy horse and send the Numidians round the flank, straight at him.</source>
+        <translation>Escipión está detrás de sus lanzadores de jabalina. Sujeta su frente con la caballería pesada y envía a los númidas por el flanco, directos hacia él.</translation>
+    </message>
+    <message>
+        <source>Strike now! Flaminius is right below the ridge, in the middle of his column.</source>
+        <translation>¡Golpea ahora! Flaminio está justo al pie de la cresta, en medio de su columna.</translation>
+    </message>
+    <message>
+        <source>Take the marching town</source>
+        <translation>Tomar la ciudad de la columna</translation>
+    </message>
+    <message>
+        <source>The Gauls of this bank will fight for coin. Open the mercenary camp among your tents and hire a warband: gold is all they ask.</source>
+        <translation>Los galos de esta orilla lucharán por dinero. Abre el campamento mercenario entre tus tiendas y contrata una banda de guerreros: oro es todo lo que piden.</translation>
+    </message>
+    <message>
+        <source>The column is on the lake road, in marching order and blind in the mist. Bring every company to the ridge above it and wait for the consul.</source>
+        <translation>La columna está en el camino del lago, en orden de marcha y ciega en la niebla. Lleva todas las compañías a la cresta que lo domina y espera al cónsul.</translation>
+    </message>
+    <message>
+        <source>The consul&apos;s infantry</source>
+        <translation>La infantería del cónsul</translation>
+    </message>
+    <message>
+        <source>The reserve&apos;s officer holds the camp across the bridge.</source>
+        <translation>El oficial de la reserva guarda el campamento al otro lado del puente.</translation>
+    </message>
+    <message>
+        <source>The van&apos;s tribune holds the shore camp at the eastern end of the lake.</source>
+        <translation>El tribuno de la vanguardia guarda el campamento de la orilla en el extremo oriental del lago.</translation>
+    </message>
+    <message>
+        <source>The war chest is full. The mercenary camp at headquarters turns it into warbands, and every Roman assault you break pays for another.</source>
+        <translation>El tesoro de guerra está lleno. El campamento mercenario del cuartel general lo convierte en bandas de guerreros, y cada asalto romano que quiebres paga otra más.</translation>
+    </message>
+    <message>
+        <source>Win the cavalry duel</source>
+        <translation>Ganar el duelo de caballería</translation>
+    </message>
+    <message>
+        <source>With the consul dead, its camp belongs to nobody. Stand in the yard until it is yours.</source>
+        <translation>Muerto el cónsul, el campamento no es de nadie. Mantente en el patio hasta que sea tuyo.</translation>
+    </message>
+    <message>
+        <source>With the consul down, the town belongs to nobody. Hold the yard until the standard changes.</source>
+        <translation>Caído el cónsul, la villa no es de nadie. Mantén el patio hasta que cambie el estandarte.</translation>
+    </message>
+    <message>
+        <source>Iron bells answer beneath the south-western crossing. Break both risings of the dead before you march east.</source>
+        <translation>Campanas de hierro responden bajo el cruce del suroeste. Quiebra ambos alzamientos de los muertos antes de marchar hacia el este.</translation>
+    </message>
+    <message>
+        <source>Lay the dead to rest</source>
+        <translation>Dar descanso a los muertos</translation>
+    </message>
+    <message>
+        <source>You need not hunt down the last company: a nation leaves the field with its commander.</source>
+        <translation>No hace falta cazar hasta la última compañía: una nación abandona el campo con su comandante.</translation>
+    </message>
+    <message>
+        <source>Clear the desert shrine north-west of your camp. It raises another company every three minutes and sends them at you once they are many. Its hoard pays for the push east.</source>
+        <translation>Limpia el santuario del desierto al noroeste de tu campamento. Cada tres minutos levanta otra compañía y las lanza contra ti en cuanto son muchas. Su tesoro paga el avance hacia el este.</translation>
+    </message>
+    <message>
+        <source>Hold the ruins once the last of them is down. Purified ground pays out its hoard and raises no more dead.</source>
+        <translation>Mantén las ruinas cuando caiga el último de ellos. La tierra purificada entrega su tesoro y no levanta más muertos.</translation>
+    </message>
+    <message>
+        <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
+        <translation>Quiebra la vieja tumba al norte de tu colina antes de que los romanos cuenten a sus muertos como propios.</translation>
     </message>
 </context>
 <context>
@@ -15426,6 +15422,14 @@ Clic derecho para cancelar.</translation>
         <source>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</source>
         <translation>Trepa por los muros, salva los obstáculos bajos y salta sobre los huecos. Mantenla pulsada al correr para superarlos según aparecen.</translation>
     </message>
+    <message>
+        <source>Get on or off a horse or an elephant</source>
+        <translation>Montar en un caballo o un elefante, o desmontar</translation>
+    </message>
+    <message>
+        <source>Horses stand at the stables of a city. An elephant has to be one of your own.</source>
+        <translation>Hay caballos en los establos de las ciudades. El elefante tiene que ser uno de los tuyos.</translation>
+    </message>
 </context>
 <context>
     <name>QuestLog</name>
@@ -15792,6 +15796,10 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>Enemies are climbing below your stones. Roll them!</source>
         <translation>Hay enemigos subiendo bajo tus piedras. ¡Hazlas rodar!</translation>
+    </message>
+    <message>
+        <source>Stones above! The enemy is about to roll them down. Get your men off the slope!</source>
+        <translation>¡Piedras arriba! El enemigo está a punto de hacerlas rodar. ¡Saca a tus hombres de la ladera!</translation>
     </message>
 </context>
 <context>
@@ -16398,6 +16406,46 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>Jump</source>
         <translation>Saltar</translation>
+    </message>
+    <message>
+        <source>Ride the horse</source>
+        <translation>Montar a caballo</translation>
+    </message>
+    <message>
+        <source>Ride the elephant</source>
+        <translation>Montar en el elefante</translation>
+    </message>
+    <message>
+        <source>Get off</source>
+        <translation>Desmontar</translation>
+    </message>
+    <message>
+        <source>Stamp</source>
+        <translation>Pisotear</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>Correr</translation>
+    </message>
+    <message>
+        <source>Gallop</source>
+        <translation>Galopar</translation>
+    </message>
+    <message>
+        <source>Spur</source>
+        <translation>Espolear</translation>
+    </message>
+    <message>
+        <source>Elephant</source>
+        <translation>Elefante</translation>
+    </message>
+    <message>
+        <source>Horse</source>
+        <translation>Caballo</translation>
+    </message>
+    <message>
+        <source>NOTHING TO RIDE IN REACH</source>
+        <translation>NINGUNA MONTURA AL ALCANCE</translation>
     </message>
 </context>
 <context>

@@ -51,8 +51,8 @@ The ElevenLabs renders were generated under a licence held by the project author
 
 | Licence | Files |
 | --- | ---: |
-| CC0 1.0 | 132 |
-| ElevenLabs licence held by the project author; commercial use permitted | 66 |
+| CC0 1.0 | 139 |
+| ElevenLabs licence held by the project author; commercial use permitted | 71 |
 | Own work (MIT) | 63 |
 | CC Public Domain Mark 1.0 | 22 |
 | Public Domain Mark 1.0 | 11 |
@@ -325,6 +325,8 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `climb_grip_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface' | CC0 1.0 |
 | `climb_grip_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface' | CC0 1.0 |
 | `climb_grip_04.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'CU_Footsteps, Rocky Surface' | CC0 1.0 |
+| `elephant_step_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FIGHT, 'CU_Bodyfall, On Grass' | CC0 1.0 |
+| `elephant_step_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FIGHT, 'CU_Bodyfall, On Grass' | CC0 1.0 |
 | `footstep_grass_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'MCU_Footsteps, On Grass' | CC0 1.0 |
 | `footstep_grass_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'MCU_Footsteps, On Grass' | CC0 1.0 |
 | `footstep_grass_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC FOOTSTEPS, 'MCU_Footsteps, On Grass' | CC0 1.0 |
@@ -345,6 +347,16 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `footstep_stone_interior_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - FOOTSTEPS, 'FEETHmn-Samsung Galaxy Smartphone, CU_Footsteps, Rocky Surface', by Nicholas A. Judy | CC0 1.0 |
 | `footstep_stone_interior_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - FOOTSTEPS, 'FEETHmn-Samsung Galaxy Smartphone, CU_Footsteps, Rocky Surface', by Nicholas A. Judy | CC0 1.0 |
 | `footstep_stone_interior_04.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - FOOTSTEPS, 'FEETHmn-Samsung Galaxy Smartphone, CU_Footsteps, Rocky Surface', by Nicholas A. Judy | CC0 1.0 |
+| `hoof_earth_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from Wikimedia Commons, 'Six Horses Galloping By', Freesound Community via Pixabay | CC0 1.0 |
+| `hoof_earth_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from Wikimedia Commons, 'Six Horses Galloping By', Freesound Community via Pixabay | CC0 1.0 |
+| `hoof_earth_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from Wikimedia Commons, 'Six Horses Galloping By', Freesound Community via Pixabay | CC0 1.0 |
+| `hoof_earth_04.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from Wikimedia Commons, 'Six Horses Galloping By', Freesound Community via Pixabay | CC0 1.0 |
+| `hoof_earth_05.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from Wikimedia Commons, 'Six Horses Galloping By', Freesound Community via Pixabay | CC0 1.0 |
+| `hoof_stone_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from ElevenLabs render `HoresForest_Path_Walk` | ElevenLabs licence held by the project author; commercial use permitted |
+| `hoof_stone_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from ElevenLabs render `HoresForest_Path_Walk` | ElevenLabs licence held by the project author; commercial use permitted |
+| `hoof_stone_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from ElevenLabs render `HoresForest_Path_Walk` | ElevenLabs licence held by the project author; commercial use permitted |
+| `hoof_stone_04.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from ElevenLabs render `HoresForest_Path_Walk` | ElevenLabs licence held by the project author; commercial use permitted |
+| `hoof_stone_05.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from ElevenLabs render `HoresForest_Path_Walk` | ElevenLabs licence held by the project author; commercial use permitted |
 | `hooves_gallop.ogg` | ElevenLabs render `Galloping_Hooves`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 | `hooves_walk.ogg` | ElevenLabs render `HoresForest_Path_Walk`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 

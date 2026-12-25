@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <deque>
 #include <gtest/gtest.h>
+#include <ranges>
 #include <vector>
 
 #include "game/map/map_definition.h"
@@ -14,6 +15,8 @@
 #include "game/map/mission_definition.h"
 #include "game/map/mission_loader.h"
 #include "game/map/terrain.h"
+#include "game/units/spawn_type.h"
+#include "game/units/troop_type.h"
 #include "utils/resource_utils.h"
 
 namespace {
@@ -136,10 +139,25 @@ struct Objective {
   std::string what;
 };
 
+auto wave_entries_of(const Game::Map::MapDefinition& map,
+                     const Game::Mission::MissionDefinition& mission)
+    -> std::vector<Objective> {
+  std::vector<Objective> points;
+  for (const auto& ai_setup : mission.ai_setups) {
+    for (const auto& wave : ai_setup.waves) {
+      for (const auto& entry : wave.resolved_entry_points()) {
+        points.push_back({authored_cell(map, entry.x, entry.z),
+                          "wave entry for " + ai_setup.id.toStdString()});
+      }
+    }
+  }
+  return points;
+}
+
 auto objectives_of(const Game::Map::MapDefinition& map,
                    const Game::Mission::MissionDefinition& mission)
     -> std::vector<Objective> {
-  std::vector<Objective> points;
+  std::vector<Objective> points = wave_entries_of(map, mission);
 
   for (const auto& spawn : map.spawns) {
     points.push_back({authored_cell(map, spawn.x, spawn.z),
@@ -168,16 +186,45 @@ auto objectives_of(const Game::Map::MapDefinition& map,
     points.push_back({authored_cell(map, unit.position.x, unit.position.z),
                       "mission start " + unit.type.toStdString()});
   }
-  for (const auto& ai_setup : mission.ai_setups) {
-    for (const auto& wave : ai_setup.waves) {
-      for (const auto& entry : wave.resolved_entry_points()) {
-        points.push_back({authored_cell(map, entry.x, entry.z),
-                          "wave entry for " + ai_setup.id.toStdString()});
-      }
-    }
-  }
-
   return points;
+}
+
+auto commander_cell(const Game::Map::MapDefinition& map) -> GridPoint {
+  const auto commander = std::ranges::find_if(map.spawns, [](const auto& spawn) {
+    const auto troop = Game::Units::spawn_typeToTroopType(spawn.type);
+    return spawn.player_id == 1 && troop && Game::Units::is_commander_troop(*troop);
+  });
+  EXPECT_NE(commander, map.spawns.end()) << map.name.toStdString();
+  return authored_cell(map, commander->x, commander->z);
+}
+
+auto load_mission(const QString& file_path) -> Game::Mission::MissionDefinition {
+  Game::Mission::MissionDefinition mission;
+  QString error;
+  EXPECT_TRUE(
+      Game::Mission::MissionLoader::load_from_json_file(file_path, mission, &error))
+      << file_path.toStdString() << ": " << error.toStdString();
+  return mission;
+}
+
+void expect_a_way(const Game::Map::TerrainHeightMap& terrain,
+                  GridPoint from,
+                  const std::vector<Objective>& objectives,
+                  const QString& mission) {
+  const auto reachable = flood(terrain, from);
+  for (const auto& objective : objectives) {
+    const auto landing = nearest_walkable(terrain, objective.cell, 6);
+    const auto index = static_cast<std::size_t>(landing.z) *
+                           static_cast<std::size_t>(terrain.get_width()) +
+                       static_cast<std::size_t>(landing.x);
+    ASSERT_LT(index, reachable.size())
+        << mission.toStdString() << ": " << objective.what << " at ("
+        << objective.cell.x << ", " << objective.cell.z << ") is off the map";
+    EXPECT_NE(reachable[index], 0U)
+        << mission.toStdString() << ": " << objective.what << " at ("
+        << objective.cell.x << ", " << objective.cell.z
+        << ") is walled off from the player";
+  }
 }
 
 } // namespace
@@ -187,33 +234,31 @@ TEST(MissionMapReachabilityTest, EveryStandaloneMissionCanWalkToItsOwnObjectives
   ASSERT_FALSE(missions.isEmpty()) << "the Missions menu would be empty";
 
   for (const QVariant& entry : missions) {
-    const QVariantMap row = entry.toMap();
-    const QString file_path = row.value(QStringLiteral("file_path")).toString();
-
-    Game::Mission::MissionDefinition mission;
-    QString error;
-    ASSERT_TRUE(
-        Game::Mission::MissionLoader::load_from_json_file(file_path, mission, &error))
-        << file_path.toStdString() << ": " << error.toStdString();
-
+    const auto mission =
+        load_mission(entry.toMap().value(QStringLiteral("file_path")).toString());
     const auto map = load_map(mission.map_path);
     const auto terrain = build_walkable_terrain(map);
-    const auto camp = nearest_walkable(terrain, camp_cell(map), 24);
-    const auto reachable = flood(terrain, camp);
+    expect_a_way(terrain,
+                 nearest_walkable(terrain, camp_cell(map), 24),
+                 objectives_of(map, mission),
+                 mission.id);
+  }
+}
 
-    for (const auto& objective : objectives_of(map, mission)) {
-      const auto landing = nearest_walkable(terrain, objective.cell, 6);
-      const auto index = static_cast<std::size_t>(landing.z) *
-                             static_cast<std::size_t>(terrain.get_width()) +
-                         static_cast<std::size_t>(landing.x);
-      ASSERT_LT(index, reachable.size())
-          << mission.id.toStdString() << ": " << objective.what << " at ("
-          << objective.cell.x << ", " << objective.cell.z << ") is off the map";
-      EXPECT_NE(reachable[index], 0U)
-          << mission.id.toStdString() << ": " << objective.what << " at ("
-          << objective.cell.x << ", " << objective.cell.z
-          << ") is walled off from the camp";
-    }
+// A wave without a way to the player stands where it came in until the mission ends.
+TEST(MissionMapReachabilityTest, EveryCampaignWaveCanWalkToThePlayer) {
+  const auto missions = Game::Map::MissionCatalog::campaign_mission_ids();
+  ASSERT_FALSE(missions.isEmpty());
+
+  for (const QString& id : missions) {
+    const auto mission =
+        load_mission(Game::Map::MissionCatalog::resolve_mission_file(id));
+    const auto map = load_map(mission.map_path);
+    const auto terrain = build_walkable_terrain(map);
+    expect_a_way(terrain,
+                 nearest_walkable(terrain, commander_cell(map), 6),
+                 wave_entries_of(map, mission),
+                 id);
   }
 }
 

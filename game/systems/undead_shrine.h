@@ -12,8 +12,9 @@
 #include "undead_zone_runtime.h"
 
 namespace Engine::Core {
+class UnitComponent;
 class World;
-}
+} // namespace Engine::Core
 
 namespace Game::Map {
 class TerrainService;
@@ -29,6 +30,10 @@ namespace Game::Systems {
 class GlobalStatsRegistry;
 class NationRegistry;
 class OwnerRegistry;
+
+// A shrine stays a shrine whoever holds it: purified, it is a landmark and nobody's
+// camp.
+[[nodiscard]] auto is_sepulcher_shrine(const Engine::Core::UnitComponent& unit) -> bool;
 
 // What a purified shrine gives up: each resource of the hoard lands within a
 // quarter either side of its authored amount, in fives. The roll depends only on

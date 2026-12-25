@@ -25,11 +25,12 @@ struct PresentedAttackerFrame {
 
 [[nodiscard]] auto
 presented_attacker_frame(Engine::Core::Entity& attacker,
+                         const CombatActionDefinition& blow,
                          Engine::Core::EntityID target_id) -> PresentedAttackerFrame {
   auto const soldier =
       Game::Systems::RpgCombat::resolve_damage_carrier(attacker, target_id);
   if (!soldier.has_value()) {
-    return {.frame = attacker_frame(attacker)};
+    return {.frame = attacker_frame(attacker, blow)};
   }
   AttackerFrame frame;
   if (soldier->entity != nullptr) {
@@ -349,7 +350,7 @@ auto sample_authored_weapon_trace_segment(const Engine::Core::Entity& attacker,
                                           const CombatActionDefinition& authored,
                                           WeaponTraceTimeSpan time_span)
     -> WeaponTraceSegment {
-  return sample_segment_in_frame(attacker_frame(attacker),
+  return sample_segment_in_frame(attacker_frame(attacker, authored),
                                  authored,
                                  live_intent_of(attacker, authored),
                                  time_span);
@@ -392,7 +393,8 @@ auto find_weapon_trace_contact(
                                   ignored_target_slots);
   }
 
-  auto const presented_attacker = presented_attacker_frame(attacker, target_hint_id);
+  auto const presented_attacker =
+      presented_attacker_frame(attacker, definition, target_hint_id);
   auto const segment = sample_segment_in_frame(presented_attacker.frame,
                                                definition,
                                                live_intent_of(attacker, definition),
@@ -442,7 +444,8 @@ auto find_weapon_trace_contact(
   if (attacker_unit == nullptr || !definition.melee_weapon()) {
     return contact;
   }
-  auto const presented_attacker = presented_attacker_frame(attacker, target_hint_id);
+  auto const presented_attacker =
+      presented_attacker_frame(attacker, definition, target_hint_id);
   contact.attacker_soldier_slot = presented_attacker.soldier_slot;
   auto const intent = live_intent_of(attacker, definition);
 

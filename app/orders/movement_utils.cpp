@@ -284,27 +284,25 @@ auto wall_walk_hover(Engine::Core::World& world,
     if (unit == nullptr || unit->health <= 0) {
       continue;
     }
-    if (WallWalk::can_climb_walls(unit->spawn_type) ||
-        world.has<Engine::Core::WallWalkerComponent>(id)) {
+    if (WallWalk::can_climb_walls(unit->spawn_type)) {
       ++climbers;
     } else {
       ++cannot;
     }
   }
-  if (climbers > 0U &&
-      WallWalk::is_wall_walk_without_access(world, owner_id, ground.x(), ground.z())) {
+  Game::Systems::PlanarPoint const at{.x = ground.x(), .z = ground.z()};
+  if (climbers > 0U && WallWalk::is_wall_walk_without_access(world, owner_id, at)) {
     hover.refusal = App::Core::wall_without_stair_reason().text;
     return hover;
   }
-  if (!WallWalk::wall_walk_order_at(world, owner_id, ground.x(), ground.z())) {
+  if (!WallWalk::wall_walk_order_at(world, owner_id, at)) {
     return hover;
   }
   if (climbers == 0U) {
     hover.refusal = App::Core::cannot_climb_walls_reason().text;
     return hover;
   }
-  auto const posts = WallWalk::wall_walk_posts(
-      world, owner_id, ground.x(), ground.z(), climbers, units);
+  auto const posts = WallWalk::wall_walk_posts(world, owner_id, at, climbers, units);
   std::size_t const full = climbers - std::min(posts.size(), climbers);
   hover.hint = QCoreApplication::translate("OrderFeedback", "Climb the wall");
   if (auto const note = App::Core::wall_walk_note(cannot, full); !note.isEmpty()) {
@@ -339,7 +337,7 @@ auto standing_army_order(Engine::Core::World& world,
            !world.has<Engine::Core::WallWalkerComponent>(id);
   });
   if (!deployed || Game::Systems::WallWalk::wall_walk_order_at(
-                       world, owner_id, destination.x(), destination.z())) {
+                       world, owner_id, {.x = destination.x(), .z = destination.z()})) {
     return std::nullopt;
   }
   auto const order = Game::Formation::ArmyFormationService::standing_order(
@@ -403,17 +401,13 @@ auto submit_ground_move(Engine::Core::World& world,
   const std::vector<Engine::Core::EntityID>& orderable = movable;
 
   namespace WallWalk = Game::Systems::WallWalk;
-  bool const climbers = WallWalk::any_can_climb_walls(world, orderable) ||
-                        std::any_of(orderable.begin(), orderable.end(), [&](auto id) {
-                          return world.has<Engine::Core::WallWalkerComponent>(id);
-                        });
-  if (climbers && WallWalk::is_wall_walk_without_access(
-                      world, owner_id, destination.x(), destination.z())) {
+  bool const climbers = WallWalk::any_can_climb_walls(world, orderable);
+  Game::Systems::PlanarPoint const at{.x = destination.x(), .z = destination.z()};
+  if (climbers && WallWalk::is_wall_walk_without_access(world, owner_id, at)) {
     return App::Core::rejected_order_at(
         OrderKind::Move, App::Core::wall_without_stair_reason(), destination);
   }
-  if (!climbers &&
-      WallWalk::wall_walk_order_at(world, owner_id, destination.x(), destination.z())) {
+  if (!climbers && WallWalk::wall_walk_order_at(world, owner_id, at)) {
     return App::Core::rejected_order_at(
         OrderKind::Move, App::Core::cannot_climb_walls_reason(), destination);
   }

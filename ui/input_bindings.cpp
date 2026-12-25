@@ -598,6 +598,14 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
                               "the commander's pack."),
                   QStringLiteral("G"),
                   false});
+  catalog.append({QStringLiteral("commander.ride"),
+                  commander,
+                  combat,
+                  QObject::tr("Get on or off a horse or an elephant"),
+                  QObject::tr("Horses stand at the stables of a city. An elephant "
+                              "has to be one of your own."),
+                  QStringLiteral("J"),
+                  false});
   catalog.append({QStringLiteral("commander.special_action"),
                   commander,
                   combat,

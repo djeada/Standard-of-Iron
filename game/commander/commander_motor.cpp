@@ -4,7 +4,6 @@
 #include <array>
 #include <cmath>
 
-#include "game/commander/commander_wall_deck.h"
 #include "game/core/component_core.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/entity.h"
@@ -28,8 +27,6 @@ auto walkable_point(const Game::Systems::BodyProfile& profile,
                     float z) -> bool {
   return Game::Systems::Walkability::can_stand(QVector3D(x, 0.0F, z), profile);
 }
-
-// How far above the wall walk a falling body is taken onto its boards.
 
 struct GroundMove {
   float x{0.0F};
@@ -152,6 +149,12 @@ auto step_past(const Game::Systems::BodyProfile& profile,
   return std::nullopt;
 }
 
+// Among carts and engines a man keeps the berth of his shoulders, and what he rides
+// that of its flanks.
+auto berth_of(const Game::Systems::BodyProfile& profile) -> float {
+  return std::max(CommanderMotor::body_radius(), profile.radius);
+}
+
 auto step_is_free(const Game::Systems::BodyProfile& profile,
                   const Engine::Core::World* world,
                   const QVector3D& from,
@@ -159,7 +162,58 @@ auto step_is_free(const Game::Systems::BodyProfile& profile,
   return Game::Systems::Walkability::can_traverse(
              {from.x(), 0.0F, from.z()}, {to.x(), 0.0F, to.z()}, profile) &&
          Game::Systems::first_rigid_body_intersection_fraction(
-             world, from, to, CommanderMotor::body_radius()) >= 1.0F;
+             world, from, to, berth_of(profile)) >= 1.0F;
+}
+
+// The shortest way out of everything one end of a long body stands in, or nothing if
+// there is none.
+auto way_out(const Game::Systems::BodyProfile& profile,
+             const Engine::Core::World* world,
+             const QVector3D& end) -> std::optional<QVector3D> {
+  auto const beside = pushed_out(profile, end.x(), end.z());
+  if (!beside) {
+    return std::nullopt;
+  }
+  return Game::Systems::depenetrate_rigid_bodies(
+             world, {beside->x, end.y(), beside->z}, profile.radius) -
+         end;
+}
+
+// Where a long body stands once it has given way at its nose and its croup, or nothing
+// if there is no room for all of it.
+auto with_room(const Game::Systems::BodyProfile& profile,
+               const Engine::Core::World* world,
+               QVector3D at,
+               const LongBody& body) -> std::optional<QVector3D> {
+  constexpr int k_passes = 4;
+  constexpr float k_clear = 0.002F;
+  for (int pass = 0; pass < k_passes; ++pass) {
+    auto const before = way_out(profile, world, at + body.nose);
+    auto const behind = way_out(profile, world, at + body.croup);
+    if (!before || !behind) {
+      return std::nullopt;
+    }
+    if (before->length() + behind->length() <= k_clear) {
+      return walkable_point(profile, at.x(), at.z()) ? std::optional(at) : std::nullopt;
+    }
+    at += *before + *behind;
+  }
+  return std::nullopt;
+}
+
+// How far its ends stand in things: what it is caught in it may still work its way
+// out of.
+auto crowding(const Game::Systems::BodyProfile& profile,
+              const Engine::Core::World* world,
+              const QVector3D& at,
+              const LongBody& body) -> float {
+  constexpr float k_wedged = 100.0F;
+  float depth = 0.0F;
+  for (auto const& end : {body.nose, body.croup}) {
+    auto const out = way_out(profile, world, at + end);
+    depth += out ? out->length() : k_wedged;
+  }
+  return depth;
 }
 
 auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
@@ -174,8 +228,8 @@ auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
   const auto traversable = [&](float x, float z) {
     return step_is_free(profile, world, from, {x, to.y(), z});
   };
-  const auto body_step = Game::Systems::slide_along_rigid_bodies(
-      world, from, to, CommanderMotor::body_radius());
+  const auto body_step =
+      Game::Systems::slide_along_rigid_bodies(world, from, to, berth_of(profile));
   if (Game::Systems::Walkability::can_traverse(
           {from_x, 0.0F, from_z}, {body_step.x(), 0.0F, body_step.z()}, profile)) {
     return {.x = body_step.x(),
@@ -282,144 +336,22 @@ auto CommanderMotor::is_walkable_at(const Engine::Core::Entity& commander,
   return walkable_point(Game::Systems::motor_profile_for(commander), x, z);
 }
 
-auto CommanderMotor::is_on_wall(const Engine::Core::Entity& commander) -> bool {
-  auto const* registry = commander.registry();
-  auto const* walker =
-      registry == nullptr
-          ? nullptr
-          : registry->try_get<Engine::Core::WallWalkerComponent>(commander.get_id());
-  return walker != nullptr && walker->player_driven;
+auto CommanderMotor::way_is_clear(const Engine::Core::Entity& commander,
+                                  const QVector3D& from,
+                                  const QVector3D& to) const -> bool {
+  auto const profile = Game::Systems::motor_profile_for(commander);
+  float const feet = profile.feet.value_or(from.y());
+  return step_is_free(
+      profile, m_world, {from.x(), feet, from.z()}, {to.x(), feet, to.z()});
 }
 
-auto CommanderMotor::wall_step(const Engine::Core::Entity& commander,
-                               Engine::Core::TransformComponent& transform,
-                               const CommanderMotorRequest& request)
-    -> std::optional<CommanderMotorResult> {
-  constexpr float k_wall_reach = 14.0F;
-  auto const commander_id = commander.get_id();
-  auto const* unit = m_world->try_get<Engine::Core::UnitComponent>(commander_id);
-  if (m_world->get_entity(commander_id) == nullptr || unit == nullptr) {
-    return std::nullopt;
-  }
-  auto* walker = m_world->try_get<Engine::Core::WallWalkerComponent>(commander_id);
-  if (walker != nullptr && !walker->player_driven) {
-    if (!walker->aloft()) {
-      m_world->remove<Engine::Core::WallWalkerComponent>(commander_id);
-      walker = nullptr;
-    } else {
-      WallDeck::board(*m_world,
-                      commander_id,
-                      {.elevation = walker->elevation, .node_id = walker->wall_id});
-    }
-  }
-  bool const aloft = walker != nullptr;
-  auto const nodes = WallDeck::gather(
-      *m_world, unit->owner_id, request.from.x(), request.from.z(), k_wall_reach);
-  if (nodes.empty()) {
-    if (aloft) {
-      m_world->remove<Engine::Core::WallWalkerComponent>(commander_id);
-    }
-    return std::nullopt;
-  }
-
-  auto settle = [&](float x, float z, const WallDeck::Surface& surface) {
-    CommanderMotorResult result;
-    result.source = request.source;
-    result.moved = true;
-    result.slid = std::abs(x - request.to.x()) > 1.0e-5F ||
-                  std::abs(z - request.to.z()) > 1.0e-5F;
-    float const inverse_dt = request.dt > 0.0F ? 1.0F / request.dt : 0.0F;
-    result.velocity = QVector3D(
-        (x - request.from.x()) * inverse_dt, 0.0F, (z - request.from.z()) * inverse_dt);
-    transform.position.x = x;
-    transform.position.z = z;
-    WallDeck::board(*m_world, commander_id, surface);
-    result.position = QVector3D(x, transform.position.y, z);
-    return result;
-  };
-
-  // A tower or a house built against the wall stands in the walk. He goes
-  // round it on the boards or over it with his hands.
-  auto const open = [&](float x, float z, const WallDeck::Surface& surface) {
-    namespace Ground = Game::Systems::LedGround;
-    float const feet = Ground::surface_height(x, z) + surface.elevation;
-    return Ground::contact(x, z, Ground::k_body_radius, feet, Ground::k_every_wall)
-               .depth <= 0.0F;
-  };
-  auto target = WallDeck::surface_at(nodes, request.to.x(), request.to.z());
-  if (!aloft) {
-    auto const here = WallDeck::surface_at(nodes, request.from.x(), request.from.z());
-    bool const boarding = target.has_value() && target->on_access &&
-                          target->elevation <= WallDeck::k_board_elevation &&
-                          (!here.has_value() || target->elevation >= here->elevation);
-    if (!boarding || request.airborne) {
-      return std::nullopt;
-    }
-    return settle(request.to.x(), request.to.z(), *target);
-  }
-  if (target.has_value() && !open(request.to.x(), request.to.z(), *target)) {
-    target.reset();
-  }
-
-  // Walking stays on the deck. A deliberate leap can leave its edge
-  // where the first airborne step clears the parapet and the gate.
-  auto const* data = m_world->try_get<Engine::Core::CommanderComponent>(commander_id);
-  if (!target && request.airborne && data && data->fpv_controlled &&
-      !Game::Systems::GateService::blocks_line(request.from, request.to)) {
-    auto profile = Game::Systems::motor_profile_for(commander);
-    profile.feet =
-        Game::Systems::LedGround::surface_height(request.from.x(), request.from.z()) +
-        walker->elevation + data->jump_height_offset;
-    if (Game::Systems::Walkability::can_stand(request.to, profile)) {
-      m_world->remove<Engine::Core::WallWalkerComponent>(commander_id);
-      return std::nullopt;
-    }
-  }
-
-  if (target.has_value()) {
-    return settle(request.to.x(), request.to.z(), *target);
-  }
-
-  auto const here = WallDeck::surface_at(nodes, request.from.x(), request.from.z());
-  if (here.has_value() && here->on_access &&
-      here->elevation <= WallDeck::k_board_elevation) {
-    m_world->remove<Engine::Core::WallWalkerComponent>(commander_id);
-    return std::nullopt;
-  }
-
-  bool const x_first = std::abs(request.to.x() - request.from.x()) >=
-                       std::abs(request.to.z() - request.from.z());
-  for (int pass = 0; pass < 2; ++pass) {
-    bool const along_x = (pass == 0) == x_first;
-    float const x = along_x ? request.to.x() : request.from.x();
-    float const z = along_x ? request.from.z() : request.to.z();
-    if (auto const slide = WallDeck::surface_at(nodes, x, z);
-        slide.has_value() && open(x, z, *slide)) {
-      return settle(x, z, *slide);
-    }
-  }
-
-  if (!here.has_value()) {
-    if (auto const deck =
-            WallDeck::nearest_deck_point(nodes, request.from.x(), request.from.z());
-        deck.has_value()) {
-      // Come down on the lip of the walk, he is drawn in at his own pace.
-      QVector3D const inward(
-          deck->x - request.from.x(), 0.0F, deck->z - request.from.z());
-      float const pace = std::hypot(request.to.x() - request.from.x(),
-                                    request.to.z() - request.from.z());
-      float const share = std::min(1.0F, pace / std::max(inward.length(), 1.0e-4F));
-      return settle(request.from.x() + (inward.x() * share),
-                    request.from.z() + (inward.z() * share),
-                    deck->surface);
-    }
-  }
-
-  CommanderMotorResult blocked;
-  blocked.source = request.source;
-  blocked.blocked = true;
-  blocked.position = request.from;
-  return blocked;
+auto CommanderMotor::finds_room(const Engine::Core::Entity& commander,
+                                const QVector3D& at,
+                                const LongBody& body) const -> bool {
+  auto const profile = Game::Systems::motor_profile_for(commander);
+  return with_room(
+             profile, m_world, {at.x(), profile.feet.value_or(at.y()), at.z()}, body)
+      .has_value();
 }
 
 auto CommanderMotor::advance(const Engine::Core::Entity& commander,
@@ -430,14 +362,6 @@ auto CommanderMotor::advance(const Engine::Core::Entity& commander,
       Engine::Core::Timing::commander_motor());
   const bool moving =
       request.from.x() != request.to.x() || request.from.z() != request.to.z();
-  if (moving && m_world != nullptr) {
-    if (auto const on_wall = wall_step(commander, transform, request);
-        on_wall.has_value()) {
-      m_last = *on_wall;
-      return *on_wall;
-    }
-  }
-
   auto const profile = Game::Systems::motor_profile_for(commander);
   // Rigid bodies are finite in height. Sweep at the feet, including
   // the lift of a roof or jump, without changing the terrain transform.
@@ -463,9 +387,19 @@ auto CommanderMotor::advance(const Engine::Core::Entity& commander,
                                request.airborne);
   } else {
     auto const separated =
-        Game::Systems::depenetrate_rigid_bodies(m_world, from, body_radius());
+        Game::Systems::depenetrate_rigid_bodies(m_world, from, berth_of(profile));
     if (separated != from && walkable_point(profile, separated.x(), separated.z())) {
       step = {.x = separated.x(), .z = separated.z(), .moved = true};
+    }
+  }
+  if (request.body.is_ridden()) {
+    QVector3D const at =
+        step.moved ? QVector3D(step.x, from.y(), step.z) : QVector3D(from);
+    if (auto const room = with_room(profile, m_world, at, request.body)) {
+      step = {.x = room->x(), .z = room->z(), .moved = *room != from};
+    } else if (crowding(profile, m_world, at, request.body) >=
+               crowding(profile, m_world, from, request.body)) {
+      step = {};
     }
   }
 

@@ -8,6 +8,7 @@
 #include "../../core/world.h"
 #include "../../formation/army_formation_registry.h"
 #include "../../formation/formation_frame.h"
+#include "../../util/planar_vector.h"
 
 namespace Game::Systems::Combat {
 
@@ -246,16 +247,12 @@ void steer_down_lane(Engine::Core::Entity& elephant,
       return;
     }
   }
-  if (movement->get_has_target() || movement->has_waypoints()) {
-    QVector3D const planned =
-        movement->get_has_requested_goal()
-            ? QVector3D(movement->get_requested_goal_x(),
-                        0.0F,
-                        movement->get_requested_goal_z())
-            : QVector3D(movement->get_goal_x(), 0.0F, movement->get_goal_y());
-    if ((planned - goal).lengthSquared() <= k_requeue_distance * k_requeue_distance) {
-      return;
-    }
+  bool const runs_there_already =
+      movement->get_has_target() &&
+      planar_length(movement->get_destination() - on_the_ground(goal)) <=
+          k_requeue_distance;
+  if (runs_there_already) {
+    return;
   }
   intents.push_back({elephant.get_id(), goal});
 }

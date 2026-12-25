@@ -12,11 +12,11 @@ using Climb = Engine::Core::CommanderClimbComponent;
 // Where his feet are in the world, on the ground, on a wall or in the air.
 [[nodiscard]] auto feet_of(const CommanderHandles& body) -> QVector3D;
 
-// Even an idle player loses footing if the supporting wall is destroyed.
-[[nodiscard]] auto deck_elevation(const CommanderHandles& body) -> std::optional<float>;
-
-// Takes him off the wall walk with his feet at the height it carried them.
-void leave_deck(const CommanderHandles& body);
+// Ground he can stand on at a spot no higher than this above his feet.
+[[nodiscard]] auto footing_at(const Engine::Core::Entity& man,
+                              const QVector3D& at,
+                              float feet,
+                              float reach) -> std::optional<QVector3D>;
 
 // What he can go up or over if he heads this way: the first thing within arm's
 // reach that has footing behind its edge.

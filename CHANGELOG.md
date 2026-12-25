@@ -9,6 +9,75 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ## [Unreleased]
 
+### Added
+
+- **Horses and elephants to ride.** When you lead a commander yourself, press J beside a
+  horse or one of your own elephants to get on. Rome, Carthage and Aurelia Magna have
+  stables where horses stand ready. A horse gallops, jumps and rides men down, but a
+  braced spear throws its rider. From the back of an elephant you shoot, and it tramples
+  whoever stands in its way.
+
+### Changed
+
+- **Friendly companies walk through each other.** They no longer stop, queue or push
+  one another aside, in the open, in a gate or past a company at rest. The men step
+  round each other one by one. Only elephants, siege engines and wagons still keep apart.
+- **Walls are half as high again and gates nearly twice as high.** An elephant passes
+  under a gate with its flag up. Stairs of stone lead up to the walks, a ladder does it
+  where there is none, and a company goes up them one man behind the other. The gates
+  take longer to open and to close.
+- **The Barcid Road is fought as it is written.**
+    - A wave is as strong as its mission says, and only the difficulty you choose
+      changes it. Three other factors used to be multiplied on top.
+    - A camp you have beaten stays beaten. The enemy raises new men only where the
+      mission gives him a town to live off.
+    - Gold buys help: every map of the campaign has a camp that hires out
+      mercenaries.
+    - Most waves arrive one or two minutes after they are announced, and one message
+      tells you about them where there used to be three.
+    - The passes of the Alps are open. Mountains had grown across three of them, so
+      every march went round by the edge of the map.
+    - At Cannae a third way leads up to the camp, on the side of the battlefield.
+- **The middle camps of Amber Delta** have wood and a barracks to win as close by as
+  their neighbours.
+
+### Fixed
+
+- **Troops keep out of walls, gates and stairs.** Soldiers go up a stair step by step,
+  keep to the boards of the walk and come down the way they went up. A commander you
+  lead yourself takes the same stairs, and from outside he climbs over the parapet.
+- **A commander who leaps and climbs through a city meets what he sees.** He no longer
+  passes through awnings, balconies, gate towers and stairs, sinks into the street when
+  he rolls, or drags the camera through a wall.
+- **The dust under an elephant's feet settles.** The rings its footfalls throw up stayed on
+  the ground for good and grew brighter with every step. They now fade within five seconds.
+- **Commanders speak with one mouth.** In his messages a second mouth and second eyelids
+  were drawn over a commander's face, and slid off it when he moved. He now talks and
+  blinks with the face he has, and his message fades out in one piece.
+- **Bridges stand on both banks.** Most of them were turned a little or ended in the
+  river. They now run from shore to shore, and the roads lead onto them.
+- **A commander sent off a bridge walks round its railing.** His road could lead through
+  the end of it, and there he stood.
+- Men on a wall stand on the boards. Tall ones used to float above them and short ones
+  to sink in, and the rings of selected men lay on the grass below.
+- Roads no longer run through palisades or over cliffs. Camps have a gate wherever
+  one of their streets meets the wall.
+- **The skirmish list names every map once,** and only maps made for skirmish.
+- **Zama ends when you have won it.** The dead at the ruins behind your camp must fall
+  too, but no marker led to them. They are now the first stage of the battle.
+- **Men ordered at somebody behind a wall take the gate first.** They used to walk up
+  to the wall and stand there while the towers shot at them.
+- Camps may fall in any order. A stage asks for the camp its marker shows, and a
+  purified shrine no longer counts as a captured camp.
+- A loaded game remembers how many enemy commanders have already fallen.
+- The skirmish menu no longer asks for a rival when one is already in play.
+- The skirmish menu names the bases by the compass rose on its map. It used to call
+  the base on the right "East" although north lies at the lower left there.
+- The marker of a place you had to reach goes away once you hold a place further on.
+- Archers told to attack something on a hill no longer pace up and down in front of it.
+- Notices of the battle line up under each other instead of covering one another.
+- Rafts carry war elephants.
+
 ## [0.4.2] — 2026-12-23
 
 ### Added

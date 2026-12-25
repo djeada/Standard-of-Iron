@@ -5,9 +5,11 @@
 #include <tuple>
 
 #include "../../core/commander_flight.h"
+#include "../../core/commander_ride.h"
 #include "../../core/world.h"
 #include "../../units/spawn_type.h"
 #include "../combat_actions/combat_action_definition.h"
+#include "../combat_system/ridden_animal.h"
 #include "../combat_system/target_rules.h"
 #include "../formation_combat_geometry.h"
 #include "commander_sight.h"
@@ -22,6 +24,9 @@ auto hurt_radius(const Engine::Core::Entity& entity,
                  const Engine::Core::UnitComponent& unit,
                  float spacing_radius,
                  float scale) -> float {
+  if (auto const mount = Engine::Core::mount_under(entity)) {
+    return std::max(mount->half_width(), k_hurt_body_radius * scale);
+  }
   bool const on_foot = !Game::Units::is_cavalry(unit.spawn_type) &&
                        !Game::Units::is_siege_engine_spawn(unit.spawn_type) &&
                        !Game::Units::is_wildlife_spawn(unit.spawn_type) &&
@@ -166,6 +171,11 @@ auto resolve_damage_carrier(Engine::Core::Entity& entity,
 
 auto incoming_strike(Engine::Core::Entity& attacker,
                      Engine::Core::EntityID defender) -> std::optional<IncomingStrike> {
+  // What finds the animal under him is not his to parry.
+  if (auto const mount = Engine::Core::mount_under(*attacker.registry(), defender);
+      mount && Combat::finds_the_animal(*mount, &attacker, {})) {
+    return std::nullopt;
+  }
   auto const* action =
       attacker.get_component<Engine::Core::RpgCommanderActionComponent>();
   auto body = resolve_damage_carrier(attacker, defender);

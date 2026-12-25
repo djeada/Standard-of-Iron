@@ -77,6 +77,7 @@ void rebuild_building_collisions(Engine::Core::World* world) {
                                unit.owner_id,
                                transform.rotation.y,
                                &building);
+    registry.show_wear(entity_id, unit.health, unit.max_health);
     if (unit.spawn_type == Game::Units::SpawnType::Barracks &&
         unit.nation_id == Game::Systems::NationID::IronSepulcher) {
       registry.set_barracks_guise(entity_id, true, transform.rotation.y);

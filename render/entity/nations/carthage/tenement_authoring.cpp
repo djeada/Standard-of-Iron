@@ -373,9 +373,9 @@ private:
     accent(Side::Front, cursor, k_inner_half, y0, y1, 0.010F, 0.03F);
   }
 
-  void
-  add_reed_awning(float x0, float x1, float wall_y, float edge_y, float reach = 0.38F) {
+  void add_reed_awning(const Game::Visuals::Town::Canopy& awning) {
     BuildingPartLabel const label(m_desc, "awning");
+    const auto [x0, x1, wall_y, edge_y, reach] = awning;
     const float wall_z = k_front + 0.012F;
     const float edge_z = k_front + reach;
     const float run = edge_z - wall_z;
@@ -549,17 +549,7 @@ private:
                -0.036F,
                0.014F);
 
-        constexpr std::array<float, k_tenement_variant_count> k_lift{
-            0.0F, 0.09F, -0.015F, 0.13F, 0.04F, -0.01F, 0.11F, 0.06F};
-        constexpr std::array<float, k_tenement_variant_count> k_reach{
-            0.38F, 0.52F, 0.30F, 0.46F, 0.42F, 0.28F, 0.50F, 0.34F};
-        const auto look =
-            static_cast<std::size_t>(m_variant % k_tenement_variant_count);
-        add_reed_awning(shop.x0 - 0.06F,
-                        shop.x1 + 0.08F,
-                        p + 0.92F + k_lift[look],
-                        p + 0.76F + (k_lift[look] * 0.8F),
-                        k_reach[look]);
+        add_reed_awning(Game::Visuals::Town::shop_awning(m_variant, true));
       }
       add_door(Side::Front, door, true);
       accent(Side::Front,
@@ -577,10 +567,11 @@ private:
 
   void add_bay(int storey) {
     BuildingPartLabel const label(m_desc, "screened_bay");
+    constexpr auto bay = Game::Visuals::Town::k_punic_bay;
     const float fy = floor_y(storey);
-    const float y0 = fy + 0.14F;
-    const float y1 = fy + 0.62F;
-    const float reach = k_front + 0.20F;
+    const float y0 = fy + bay.below + 0.03F;
+    const float y1 = fy + bay.above - 0.03F;
+    const float reach = k_front + bay.reach - 0.02F;
     BuildingPartMaterial const timber(m_desc, k_building_material_wood);
     box(-0.30F, 0.30F, y0 - 0.03F, y0, k_front, reach, BuildingPalette::k_wood_dark);
     box(-0.32F,

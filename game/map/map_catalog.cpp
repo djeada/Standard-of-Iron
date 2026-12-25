@@ -1,37 +1,20 @@
 #include "map_catalog.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonParseError>
-#include <QSet>
-#include <QStringList>
 #include <QTimer>
-#include <QVariantMap>
-#include <qdir.h>
-#include <qfiledevice.h>
-#include <qglobal.h>
-#include <qjsonarray.h>
-#include <qjsondocument.h>
-#include <qjsonobject.h>
-#include <qlist.h>
-#include <qobject.h>
-#include <qset.h>
-#include <qstringliteral.h>
-#include <qstringview.h>
-#include <qtimer.h>
-#include <qtmetamacros.h>
 
-#include <algorithm>
-#include <string_view>
+#include <set>
 
 #include "authored_city.h"
 #include "game/util/asset_text.h"
+#include "json_file.h"
 #include "json_keys.h"
-#include "mission_catalog.h"
 #include "player_maps.h"
 #include "utils/resource_utils.h"
 
@@ -41,18 +24,53 @@ using namespace JsonKeys;
 
 namespace {
 
-auto is_hidden_from_skirmish(const QJsonObject& map_object) -> bool {
-  return map_object.value(SKIRMISH_HIDDEN).toBool(false);
+// What the battlefield list shows of a map, in the words of the map itself.
+auto describe(const QJsonObject& map, const QString& path) -> QVariantMap {
+  std::set<int> sides;
+  AuthoredCityTally cities;
+  for (const char* placed : {SPAWNS, STRUCTURES}) {
+    const QJsonArray entries = map.value(QLatin1String(placed)).toArray();
+    for (const QJsonValue value : entries) {
+      const auto entry = value.toObject();
+      const int side = entry.value(PLAYER_ID).toInt();
+      if (side <= 0) {
+        continue;
+      }
+      sides.insert(side);
+      cities.add(side, entry.value(TYPE).toString(), entry.value(NATION).toString());
+    }
+  }
+
+  QVariantMap city_nations;
+  for (const auto& [side, nation] : cities.city_nations()) {
+    city_nations[QString::number(side)] = nation;
+  }
+
+  return {
+      {NAME, map.value(NAME).toString()},
+      {DESCRIPTION, map.value(DESCRIPTION).toString()},
+      {QStringLiteral("path"), path},
+      {QStringLiteral("playerCount"), static_cast<int>(sides.size())},
+      {QStringLiteral("player_ids"), QVariantList(sides.begin(), sides.end())},
+      {QStringLiteral("city_nations"), city_nations},
+      {QStringLiteral("soloPlayable"), !map.value(UNDEAD_ZONES).toArray().isEmpty()}};
 }
 
-auto has_scripted_opposition(const QJsonObject& map_object) -> bool {
-  return map_object.contains(UNDEAD_ZONES) &&
-         map_object.value(UNDEAD_ZONES).isArray() &&
-         !map_object.value(UNDEAD_ZONES).toArray().isEmpty();
-}
-
-auto maps_dir() -> QDir {
-  return QDir(Utils::Resources::resolve_resource_path(QStringLiteral(":/assets/maps")));
+// A battlefield somebody made, checked before anything is built from it.
+auto load_player_map(const QString& path) -> QVariantMap {
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly)) {
+    return {};
+  }
+  const auto bytes = file.read(PlayerMaps::k_max_bytes + 1);
+  if (bytes.size() > PlayerMaps::k_max_bytes) {
+    return {};
+  }
+  const auto map = QJsonDocument::fromJson(bytes).object();
+  if (!PlayerMaps::validation_error(map, bytes).isEmpty()) {
+    return {};
+  }
+  return describe(map, path);
 }
 
 } // namespace
@@ -62,209 +80,67 @@ MapCatalog::MapCatalog(QObject* parent)
 }
 
 auto MapCatalog::available_maps() -> QVariantList {
-  QVariantList list;
-  const QSet<QString> mission_map_paths = MissionCatalog::mission_map_paths();
-  QSet<QString> mission_map_names;
-  for (const QString& mp : mission_map_paths) {
-    mission_map_names.insert(QFileInfo(mp).fileName());
-  }
-  QDir const dir = maps_dir();
-  if (!dir.exists()) {
-    return list;
-  }
-
-  for (const QString& file_name :
-       dir.entryList(QStringList() << "*.json", QDir::Files, QDir::Name)) {
-    QString const path =
-        Utils::Resources::resolve_resource_path(dir.filePath(file_name));
-    if (mission_map_paths.contains(path) || mission_map_names.contains(file_name)) {
+  const QJsonArray listed =
+      read_json_object(Utils::Resources::resolve_resource_path(
+                           QStringLiteral(":/assets/data/skirmish_maps.json")))
+          .value(QStringLiteral("maps"))
+          .toArray();
+  QVariantList maps;
+  for (const QJsonValue file_name : listed) {
+    const auto map =
+        load_single_map(QStringLiteral(":/assets/maps/") + file_name.toString());
+    if (map.isEmpty()) {
+      qWarning() << "The skirmish list names a map that cannot be read:" << file_name;
       continue;
     }
-    QVariantMap const entry = load_single_map(path);
-    if (!entry.isEmpty()) {
-      list.append(entry);
-    }
+    maps.append(map);
   }
-  return list;
+  return maps;
 }
 
-void MapCatalog::load_maps_async() {
-  begin_loading(maps_dir().path(), false);
-}
-
-void MapCatalog::load_player_maps_async(const QString& directory) {
-  begin_loading(directory, true);
-}
-
-void MapCatalog::begin_loading(const QString& directory, bool player_maps) {
-  if (m_loading) {
-    return;
-  }
-  m_maps.clear();
-  m_pending_files.clear();
-  m_directory = directory;
-  m_player_maps = player_maps;
-  m_loading = true;
-  emit loading_changed(true);
-
-  if (!player_maps) {
-    ensure_mission_map_paths_loaded();
-  }
-  if (!player_maps ||
-      (QDir::isAbsolutePath(directory) && !QFileInfo(directory).isSymLink())) {
-    QDir::Filters filters = QDir::Files;
-    if (player_maps) {
-      filters |= QDir::NoSymLinks;
-    }
-    m_pending_files =
-        QDir(directory).entryList({QStringLiteral("*.json")}, filters, QDir::Name);
-  }
-  QTimer::singleShot(0, this, &MapCatalog::load_next_map);
-}
-
-void MapCatalog::load_next_map() {
-  if (m_pending_files.isEmpty()) {
-    m_loading = false;
-    emit loading_changed(false);
-    emit all_maps_loaded();
-    return;
-  }
-
-  const auto file_name = m_pending_files.takeFirst();
-  const auto file_path = QDir(m_directory).filePath(file_name);
-  const auto path =
-      m_player_maps ? file_path : Utils::Resources::resolve_resource_path(file_path);
-  const bool skip =
-      !m_player_maps && (m_mission_map_paths.contains(path) ||
-                         std::any_of(m_mission_map_paths.cbegin(),
-                                     m_mission_map_paths.cend(),
-                                     [&](const QString& mp) {
-                                       return QFileInfo(mp).fileName() == file_name;
-                                     }));
-  if (!skip) {
-    const auto entry = load_single_map(path, m_player_maps);
-    if (!entry.isEmpty()) {
-      m_maps.append(entry);
-      emit map_loaded(entry);
-    }
-  }
-
-  // Yield between files, even for large collections of local exports.
-  QTimer::singleShot(m_player_maps || m_pending_files.isEmpty() ? 0 : 10,
-                     this,
-                     &MapCatalog::load_next_map);
-}
-
-auto MapCatalog::load_single_map(const QString& path, bool player_map) -> QVariantMap {
-  if (player_map && QFileInfo(path).isSymLink()) {
+auto MapCatalog::load_single_map(const QString& file_path) -> QVariantMap {
+  const auto path = Utils::Resources::resolve_resource_path(file_path);
+  const auto map = read_json_object(path);
+  if (map.isEmpty()) {
     return {};
   }
-  const QString resolved_path =
-      player_map ? path : Utils::Resources::resolve_resource_path(path);
-  QFile file(resolved_path);
-  QString name = QFileInfo(resolved_path).fileName();
-  QString desc;
-  QSet<int> player_ids;
-  AuthoredCityTally cities;
-  bool solo_playable = false;
-  QString thumbnail;
-
-  if (file.open(QIODevice::ReadOnly)) {
-    const auto data =
-        player_map ? file.read(PlayerMaps::k_max_bytes + 1) : file.readAll();
-    if (player_map && data.size() > PlayerMaps::k_max_bytes) {
-      return {};
-    }
-    file.close();
-    QJsonParseError err;
-    QJsonDocument const doc = QJsonDocument::fromJson(data, &err);
-    if (err.error == QJsonParseError::NoError && doc.isObject()) {
-      QJsonObject obj = doc.object();
-      if (is_hidden_from_skirmish(obj)) {
-        return {};
-      }
-      if (player_map && !PlayerMaps::validation_error(obj, data).isEmpty()) {
-        return {};
-      }
-      if (obj.contains(NAME) && obj[NAME].isString()) {
-        name = obj[NAME].toString();
-      }
-      if (obj.contains(DESCRIPTION) && obj[DESCRIPTION].isString()) {
-        desc = obj[DESCRIPTION].toString();
-      }
-      if (!player_map && obj.contains(THUMBNAIL) && obj[THUMBNAIL].isString()) {
-        thumbnail = obj[THUMBNAIL].toString();
-      }
-      solo_playable = has_scripted_opposition(obj);
-
-      for (const char* collection : {SPAWNS, STRUCTURES}) {
-        if (obj.contains(collection) && obj[collection].isArray()) {
-          QJsonArray const entries = obj[collection].toArray();
-          for (const QJsonValue entry_val : entries) {
-            if (entry_val.isObject()) {
-              QJsonObject entry = entry_val.toObject();
-              if (entry.contains(PLAYER_ID)) {
-                int const player_id = entry[PLAYER_ID].toInt();
-                if (player_id > 0) {
-                  player_ids.insert(player_id);
-                }
-                if (std::string_view(collection) == STRUCTURES) {
-                  cities.add(player_id,
-                             entry.value(QStringLiteral("type")).toString(),
-                             entry.value(QStringLiteral("nation")).toString());
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-
-  if (player_ids.size() < 2 && (player_map || !solo_playable)) {
-    return {};
-  }
-
-  QVariantMap entry;
-  entry[NAME] = player_map ? name : Util::tr_asset(Util::k_maps_context, name);
-  entry[DESCRIPTION] = player_map ? desc : Util::tr_asset(Util::k_maps_context, desc);
-  entry["path"] = resolved_path;
-  entry["playerCount"] = player_ids.size();
-  entry["soloPlayable"] = solo_playable;
-
-  QVariantList player_id_list;
-  QList<int> sorted_ids = player_ids.values();
-  std::sort(sorted_ids.begin(), sorted_ids.end());
-  for (int const id : sorted_ids) {
-    player_id_list.append(id);
-  }
-  entry["player_ids"] = player_id_list;
-
-  QVariantMap city_nations;
-  for (const auto& [player_id, nation] : cities.city_nations()) {
-    city_nations[QString::number(player_id)] = nation;
-  }
-  entry["city_nations"] = city_nations;
-
-  if (!player_map && thumbnail.isEmpty()) {
-    QString const base_name = QFileInfo(resolved_path).baseName();
-    QString const thumb_candidate = Utils::Resources::resolve_resource_path(
-        QString(":/assets/maps/%1_thumb.png").arg(base_name));
-    if (QFileInfo::exists(thumb_candidate)) {
-      thumbnail = thumb_candidate;
-    }
-  }
-  entry["thumbnail"] = thumbnail;
-
+  auto entry = describe(map, path);
+  entry[NAME] = Util::tr_asset(Util::k_maps_context, map.value(NAME).toString());
+  entry[DESCRIPTION] =
+      Util::tr_asset(Util::k_maps_context, map.value(DESCRIPTION).toString());
+  entry[THUMBNAIL] = map.value(THUMBNAIL).toString();
   return entry;
 }
 
-void MapCatalog::ensure_mission_map_paths_loaded() {
-  if (m_mission_map_paths_loaded) {
+void MapCatalog::load_player_maps_async(const QString& directory) {
+  if (isLoading()) {
     return;
   }
-  m_mission_map_paths = MissionCatalog::mission_map_paths();
-  m_mission_map_paths_loaded = true;
+  m_maps.clear();
+  if (QDir::isAbsolutePath(directory) && !QFileInfo(directory).isSymLink()) {
+    const QDir folder(directory);
+    for (const QString& file_name : folder.entryList(
+             {QStringLiteral("*.json")}, QDir::Files | QDir::NoSymLinks, QDir::Name)) {
+      m_pending_files.append(folder.filePath(file_name));
+    }
+  }
+  emit loading_changed();
+  if (isLoading()) {
+    QTimer::singleShot(0, this, &MapCatalog::load_next_map);
+  }
+}
+
+void MapCatalog::load_next_map() {
+  const auto map = load_player_map(m_pending_files.first());
+  if (!map.isEmpty()) {
+    m_maps.append(map);
+  }
+  m_pending_files.removeFirst();
+  if (!isLoading()) {
+    emit loading_changed();
+    return;
+  }
+  QTimer::singleShot(0, this, &MapCatalog::load_next_map);
 }
 
 } // namespace Game::Map

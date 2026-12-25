@@ -96,9 +96,7 @@ auto add_wall_piece(SessionContext& session,
   unit->spawn_type = spawn_type;
   entity->add_component<Engine::Core::BuildingComponent>();
 
-  auto* wall = entity->add_component<Engine::Core::WallSegmentComponent>();
-  wall->grid_x = snapped.x;
-  wall->grid_z = snapped.z;
+  entity->add_component<Engine::Core::WallSegmentComponent>();
 
   const bool is_gate = spawn_type == Game::Units::SpawnType::WallGate;
   if (is_gate) {
@@ -110,10 +108,6 @@ auto add_wall_piece(SessionContext& session,
                                                  center.x(),
                                                  center.z(),
                                                  k_defender);
-  if (is_gate) {
-    Game::Systems::GateService::sync_gate_footprint(
-        session.world(), entity->get_id(), transform->rotation.y);
-  }
   return entity->get_id();
 }
 
@@ -272,14 +266,11 @@ TEST_F(GateTraversalTest, GroupMembersIndividuallyUseTheGateCenterline) {
                              : "?")
         << " rung "
         << (facts != nullptr ? static_cast<int>(facts->progress.stall.rung) : -1)
-        << " abandoned "
-        << (facts != nullptr && facts->progress.stall.objective_abandoned)
         << " arrived_short " << (facts != nullptr && facts->progress.arrived_short)
         << " steer "
         << (facts != nullptr ? static_cast<int>(facts->steering.result) : -1)
         << " overlap " << (facts != nullptr ? facts->steering.body_overlap : -1.0F)
-        << " no_closer "
-        << (facts != nullptr ? facts->progress.stall.no_closer_seconds : -1.0F)
+        << " stalled " << (facts != nullptr ? facts->progress.stalled_seconds : -1.0F)
         << " target " << (movement != nullptr && movement->get_has_target())
         << " goal (" << (movement != nullptr ? movement->get_goal_x() : 0.0F) << ", "
         << (movement != nullptr ? movement->get_goal_y() : 0.0F) << ")";

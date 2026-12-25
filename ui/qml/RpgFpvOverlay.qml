@@ -134,6 +134,9 @@ Item {
     readonly property real incomingStrength: Math.min(1, Number(status_value("incoming_tell_intensity", 0)))
     readonly property bool unblockable: incomingStrength > 0 && status_value("incoming_unblockable", false) === true
     readonly property bool lockedOn: status_value("focus_marker_locked", false) === true
+    // The animal under him, "horse" or "elephant".
+    readonly property string mount: String(status_value("mount", ""))
+    readonly property real mountHealth: Math.max(0.0, Math.min(1.0, Number(status_value("mount_health_ratio", 1.0))))
     readonly property bool skirmishContext: String(status_value("fight_context", "none")) === "skirmish"
 
     function status_value(key, fallback) {
@@ -993,7 +996,8 @@ Item {
                     "text": qsTr("GUARD BROKEN"),
                     "danger": true
                 };
-            if (root.unblockable)
+            // There is no dodging in a saddle.
+            if (root.unblockable && root.mount === "")
                 return {
                     "text": qsTr("%1  DODGE").arg(root.key_for("commander.dodge")),
                     "danger": true
@@ -1343,8 +1347,9 @@ Item {
         guardBroken: root.status_value("champion_guard_broken", false) === true
     }
 
-    // The basics on taking the reins. After that only the jump key, wherever a jump
-    // takes him up, over or across something. A key has one name wherever it is shown.
+    // The basics on taking command and again on taking the reins. After that only the
+    // key for what is right before him: an animal to ride, or a jump that takes him up,
+    // over or across something. A key has one name wherever it is shown.
     Passing {
         id: controlsStrip
         objectName: "rpgControlsStrip"
@@ -1360,16 +1365,35 @@ Item {
         readonly property bool inCombat: root.lockedOn || root.guarding || root.bowDrawing || root.incomingStrength > 0 || root.status_value("is_attacking", false) === true
         // Read by itself, so that the hints are not built anew with every status.
         readonly property string offer: {
+            var animal = String(root.status_value("ride_offered", ""));
+            if (animal !== "")
+                return animal;
             if (inCombat)
                 return "";
             if (root.status_value("jump_offered", false) === true)
                 return "jump";
+            if (firstRide.running)
+                return "riding";
             return introduction.running ? "basics" : "";
         }
+        // Once anything else is said the introduction is over.
+        onOfferChanged: if (offer !== "basics")
+            introduction.stop()
 
         readonly property var entries: {
             var jump = [root.key_for("commander.jump"), qsTr("Jump")];
+            var ride = root.key_for("commander.ride");
             switch (offer) {
+            case "horse":
+                return [[ride, qsTr("Ride the horse")]];
+            case "elephant":
+                return [[ride, qsTr("Ride the elephant")]];
+            case "riding":
+                var sprint = root.key_for("commander.sprint");
+                var getOff = [ride, qsTr("Get off")];
+                if (root.mount === "elephant")
+                    return [[root.key_for("commander.primary_action"), root.bowStance ? qsTr("Draw, release to shoot") : qsTr("Stamp")], [sprint, qsTr("Run")], getOff];
+                return [[sprint, qsTr("Gallop")], jump, [root.key_for("commander.ability_vanguard_rush"), qsTr("Spur")], getOff];
             case "jump":
                 return [jump];
             case "basics":
@@ -1382,6 +1406,11 @@ Item {
         Timer {
             id: introduction
             interval: 5000
+        }
+
+        Timer {
+            id: firstRide
+            interval: 6000
         }
 
         Slip {
@@ -1417,11 +1446,19 @@ Item {
         }
     }
 
+    onMountChanged: {
+        if (root.mount !== "")
+            firstRide.restart();
+        else
+            firstRide.stop();
+    }
+
     onVisibleChanged: {
         if (root.visible) {
             introduction.restart();
         } else {
             introduction.stop();
+            firstRide.stop();
             reset_feedback();
             _prevCommanderId = -1;
         }
@@ -1609,6 +1646,36 @@ Item {
 
                         text: root.breathless ? qsTr("Winded") : qsTr("Stamina")
                         color: root.breathless ? root.ember : Design.Theme.textSecondary
+                        elide: Text.ElideRight
+                        font.family: Design.Typography.family
+                        font.pixelSize: root.fontSize(Design.Typography.caption)
+                        font.weight: Design.Typography.bold
+                    }
+                }
+
+                RowLayout {
+                    objectName: "rpgMountBar"
+
+                    visible: root.mount !== ""
+                    Layout.fillWidth: true
+                    spacing: root.scaled(6)
+
+                    RpgMeter {
+                        objectName: "rpgMountMeter"
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.scaled(10)
+                        value: root.mountHealth
+                        subject: Number(root.status_value("mount_id", 0))
+                        trails: true
+                        fillColor: root.mountHealth < 0.3 ? root.ember : root.bronze
+                        crest: false
+                    }
+
+                    Text {
+                        objectName: "rpgMountLabel"
+                        text: root.mount === "elephant" ? qsTr("Elephant") : qsTr("Horse")
+                        color: root.mountHealth < 0.3 ? root.ember : Design.Theme.textSecondary
                         elide: Text.ElideRight
                         font.family: Design.Typography.family
                         font.pixelSize: root.fontSize(Design.Typography.caption)
@@ -1899,13 +1966,17 @@ Item {
                         readonly property bool bash: special && root.guarding
                         readonly property string title: bash ? qsTr("BASH") : abilityTile.modelData.name
                         readonly property bool isReady: !isActive && ((special && !bash) || root.status_value(modelData.readyKey, true) === true)
+                        // What is left of its time or its rest. A tile that counts nothing down
+                        // and is not ready cannot be used where he is.
+                        readonly property real seconds: Number(root.status_value(isActive && modelData.activeRemainingKey ? modelData.activeRemainingKey : modelData.cdKey, 0))
+                        readonly property bool counting: !isReady && (isActive || seconds > 0)
                         readonly property real cdRatio: isReady ? 0 : isActive ? (abilityTile.modelData.activeRemainingKey !== undefined ? 1.0 - root.cooldown_ratio(abilityTile.modelData.activeRemainingKey, abilityTile.modelData.activeTotalKey) : 0.0) : root.cooldown_ratio(abilityTile.modelData.cdKey, abilityTile.modelData.totalKey)
 
                         objectName: "rpgAbilityTile_" + abilityTile.modelData.action
                         width: abilityColumn.tileSize
                         height: root.scaled(82)
                         Accessible.name: keycapLabel.text + " " + title
-                        Accessible.description: isReady ? qsTr("Ready") : cooldownLabel.text
+                        Accessible.description: isReady ? qsTr("Ready") : counting ? cooldownLabel.text : ""
                         transform: Translate {
                             x: Design.Motion.reducedMotion ? 0 : Math.sin(abilityTile.denied * Math.PI * 6.0) * root.scaled(3) * abilityTile.denied
                         }
@@ -1925,7 +1996,7 @@ Item {
                             width: parent.width - 4
                             height: (parent.height - 4) * (1.0 - abilityTile.cdRatio)
                             y: parent.height - 2 - height
-                            visible: !abilityTile.isReady
+                            visible: abilityTile.counting
                             color: root.shade(abilityTile.isActive ? root.bronzeBright : root.bone, 0.11)
 
                             Rectangle {
@@ -1947,14 +2018,14 @@ Item {
 
                         Text {
                             id: cooldownLabel
-                            visible: !abilityTile.isReady
+                            objectName: "rpgAbilityRest_" + abilityTile.modelData.action
+                            visible: abilityTile.counting
                             anchors.centerIn: parent
                             anchors.verticalCenterOffset: -root.scaled(10)
                             text: {
                                 if (abilityTile.isActive && !abilityTile.modelData.activeRemainingKey)
                                     return qsTr("ON");
-                                var key = abilityTile.isActive ? abilityTile.modelData.activeRemainingKey : abilityTile.modelData.cdKey;
-                                var seconds = Number(root.status_value(key, 0));
+                                var seconds = abilityTile.seconds;
                                 return seconds > 0 && seconds < 1 ? seconds.toFixed(1) : String(Math.ceil(seconds));
                             }
                             color: abilityTile.isActive ? root.bronzeBright : root.bone
@@ -2014,8 +2085,17 @@ Item {
             modeToast.show(qsTr("NO TARGET IN REACH"));
             return;
         }
+        if (action === "commander.ride") {
+            if (root.mount === "")
+                modeToast.show(qsTr("NOTHING TO RIDE IN REACH"));
+            return;
+        }
         if (action === "commander.jump" || action === "commander.dodge") {
-            staminaDeniedFade.restart();
+            // Up there it is not breath he lacks: show him what he can do instead.
+            if (root.mount === "")
+                staminaDeniedFade.restart();
+            else
+                firstRide.restart();
             return;
         }
         root.deniedAction = action;

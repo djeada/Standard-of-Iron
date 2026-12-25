@@ -6,7 +6,9 @@
 
 namespace Game::Systems::ObjectiveStall {
 
-void reset(Engine::Core::MovementStallFacts& stall);
+// It is not on its own way any more, or gets on again elsewhere: what was tried counts
+// no longer. An objective it gave up stays given up until it is sent out anew.
+void forget(Engine::Core::MovementProgressFacts& progress);
 
 void abandon(Engine::Core::Entity& entity,
              Engine::Core::MovementComponent& movement,

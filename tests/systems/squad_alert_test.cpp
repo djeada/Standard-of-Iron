@@ -120,8 +120,7 @@ TEST_F(SquadAlertTest, ASightingPullsIdleNeighboursButNotMarchingOnes) {
   auto* enemy = make_soldier(2.0F, 0.0F, 2);
 
   auto* marcher_move = marcher->get_component<MovementComponent>();
-  MovementTestAccess::set_has_target(*marcher_move, true);
-  MovementTestAccess::set_target_x(*marcher_move, 60.0F);
+  MovementTestAccess::walk_to(*marcher, 60.0F, 0.0F);
 
   Combat::note_threat(
       world.get(), scout, enemy, ThreatAlertComponent::Kind::EnemySighted);
@@ -255,8 +254,7 @@ TEST_F(SquadAlertTest, BeingHitPullsAMarchingAllyOffItsOrder) {
   auto* enemy = make_soldier(2.0F, 0.0F, 2);
 
   auto* marcher_move = marcher->get_component<MovementComponent>();
-  MovementTestAccess::set_has_target(*marcher_move, true);
-  MovementTestAccess::set_target_x(*marcher_move, 60.0F);
+  MovementTestAccess::walk_to(*marcher, 60.0F, 0.0F);
 
   Combat::deal_damage(world.get(), defender, 5, enemy->get_id());
 
@@ -301,8 +299,7 @@ TEST_F(SquadAlertTest, BeingHitEscalatesPastASightingRaisedTheSameSecond) {
   auto* enemy = make_soldier(2.0F, 0.0F, 2);
 
   auto* marcher_move = marcher->get_component<MovementComponent>();
-  MovementTestAccess::set_has_target(*marcher_move, true);
-  MovementTestAccess::set_target_x(*marcher_move, 60.0F);
+  MovementTestAccess::walk_to(*marcher, 60.0F, 0.0F);
 
   Combat::note_threat(
       world.get(), defender, enemy, ThreatAlertComponent::Kind::EnemySighted);

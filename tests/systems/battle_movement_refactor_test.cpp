@@ -43,10 +43,9 @@ TEST_F(LocalAvoidanceTest, LargeGroupProducesSteeringWithoutTeleportingUnits) {
                                               5.0F + static_cast<float>(i / 16) * 0.8F);
     auto* unit = entity->add_component<UnitComponent>(100, 100, 2.0F, 12.0F);
     unit->owner_id = 1;
+    unit->spawn_type = Game::Units::SpawnType::Elephant;
     auto* movement = entity->add_component<MovementComponent>();
-    MovementTestAccess::set_has_target(*movement, true);
-    MovementTestAccess::set_target_x(*movement, 20.0F);
-    MovementTestAccess::set_target_y(*movement, 5.0F);
+    MovementTestAccess::walk_to(*entity, 20.0F, 5.0F);
     MovementTestAccess::set_vx(*movement, 1.0F);
     MovementTestAccess::set_vz(*movement, 0.0F);
 
@@ -86,9 +85,7 @@ TEST_F(LocalAvoidanceTest, LargeGroupProducesSteeringWithoutTeleportingUnits) {
     ASSERT_TRUE(facts->steering.valid);
     const float steered =
         std::hypot(facts->steering.velocity_x, facts->steering.velocity_z);
-    EXPECT_GE(steered,
-              Game::Systems::LocalAvoidanceSystem::k_min_speed_fraction - 1.0e-3F)
-        << "traffic brought a body to a standstill";
+    EXPECT_GE(steered, 1.0F - 1.0e-3F) << "traffic held a body up";
     EXPECT_LE(steered, 1.0F + 1.0e-3F) << "steering handed out free speed";
   }
   for (const auto* entity : units) {
@@ -173,7 +170,7 @@ TEST_F(LocalAvoidanceTest, DenseContactsShareOneBoundedCorrectionPerBody) {
   for (int i = 0; i < 16; ++i) {
     auto* entity = world->create_entity();
     entity->add_component<TransformComponent>(5.0F, 0.0F, 5.0F);
-    entity->add_component<UnitComponent>(100, 100, 2.0F, 12.0F)->owner_id = 1;
+    entity->add_component<UnitComponent>(100, 100, 2.0F, 12.0F)->owner_id = 1 + i % 2;
     entity->get_component<UnitComponent>()->spawn_type =
         Game::Units::SpawnType::HorseArcher;
     entity->add_component<MovementComponent>();
@@ -191,6 +188,32 @@ TEST_F(LocalAvoidanceTest, DenseContactsShareOneBoundedCorrectionPerBody) {
   EXPECT_GT(contact.diagnostics().pairs_resolved, 0U);
 }
 
+TEST_F(LocalAvoidanceTest, FriendsWalkThroughEachOtherUnlessBothAreHuge) {
+  using Game::Units::SpawnType;
+  auto const pushed_apart = [](SpawnType one, SpawnType other, int other_owner) {
+    World field;
+    auto const stand = [&field](SpawnType type, int owner, float x) {
+      auto* entity = field.create_entity();
+      entity->add_component<TransformComponent>(x, 0.0F, 5.0F);
+      auto* unit = entity->add_component<UnitComponent>(100, 100, 2.0F, 12.0F);
+      unit->owner_id = owner;
+      unit->spawn_type = type;
+      entity->add_component<MovementComponent>();
+      entity->add_component<MovementFactsComponent>()->desired.valid = true;
+    };
+    stand(one, 1, 5.0F);
+    stand(other, other_owner, 5.1F);
+    BodyContactSystem contact;
+    contact.update(&field, 1.0F / 60.0F);
+    return contact.diagnostics().pairs_resolved > 0U;
+  };
+  EXPECT_FALSE(pushed_apart(SpawnType::HorseArcher, SpawnType::HorseArcher, 1));
+  EXPECT_FALSE(pushed_apart(SpawnType::HorseArcher, SpawnType::Spearman, 1));
+  EXPECT_FALSE(pushed_apart(SpawnType::Elephant, SpawnType::Spearman, 1));
+  EXPECT_TRUE(pushed_apart(SpawnType::Elephant, SpawnType::Elephant, 1));
+  EXPECT_TRUE(pushed_apart(SpawnType::HorseArcher, SpawnType::Spearman, 2));
+}
+
 TEST_F(LocalAvoidanceTest, ContactCorrectionSettlesWithoutMovingALockedFighter) {
   auto* fighter = world->create_entity();
   auto* fixed = fighter->add_component<TransformComponent>(5.0F, 0.0F, 5.0F);
@@ -200,7 +223,7 @@ TEST_F(LocalAvoidanceTest, ContactCorrectionSettlesWithoutMovingALockedFighter) 
   fighter->add_component<AttackComponent>()->in_melee_lock = true;
   auto* walker = world->create_entity();
   auto* moved = walker->add_component<TransformComponent>(5.05F, 0.0F, 5.0F);
-  walker->add_component<UnitComponent>(100, 100, 2.0F, 12.0F);
+  walker->add_component<UnitComponent>(100, 100, 2.0F, 12.0F)->owner_id = 1;
   walker->get_component<UnitComponent>()->spawn_type =
       Game::Units::SpawnType::HorseArcher;
   walker->add_component<MovementComponent>();
@@ -219,6 +242,29 @@ TEST_F(LocalAvoidanceTest, ContactCorrectionSettlesWithoutMovingALockedFighter) 
   EXPECT_GT(settled_x, 5.1F);
 }
 
+TEST_F(LocalAvoidanceTest, CompaniesNeverLeanAndTheirMenMakeWay) {
+  auto const walks_at = [this](float x, float speed) {
+    auto* entity = world->create_entity();
+    entity->add_component<TransformComponent>(x, 0.0F, 10.0F);
+    auto* unit = entity->add_component<UnitComponent>(100, 100, 2.0F, 12.0F);
+    unit->owner_id = 1;
+    unit->spawn_type = Game::Units::SpawnType::Swordsman;
+    auto* facts = entity->add_component<MovementFactsComponent>();
+    facts->desired.valid = true;
+    facts->desired.velocity_x = speed;
+    return facts;
+  };
+  auto const* east = walks_at(9.0F, 1.0F);
+  auto const* west = walks_at(11.0F, -1.0F);
+  LocalAvoidanceSystem system;
+  system.update(world.get(), 0.1F);
+  EXPECT_FLOAT_EQ(east->steering.velocity_x, 1.0F);
+  EXPECT_FLOAT_EQ(east->steering.velocity_z, 0.0F);
+  EXPECT_FLOAT_EQ(west->steering.velocity_x, -1.0F);
+  EXPECT_FLOAT_EQ(west->steering.velocity_z, 0.0F);
+  EXPECT_EQ(system.diagnostics().units_steered, 0U);
+}
+
 TEST_F(LocalAvoidanceTest, StationaryUnitsNotDisplaced) {
 
   auto* stationary = world->create_entity();
@@ -232,7 +278,7 @@ TEST_F(LocalAvoidanceTest, StationaryUnitsNotDisplaced) {
   auto* mover_unit = mover->add_component<UnitComponent>(100, 100, 1.0F, 12.0F);
   mover_unit->owner_id = 1;
   auto* movement = mover->add_component<MovementComponent>();
-  MovementTestAccess::set_has_target(*movement, true);
+  MovementTestAccess::walk_to(*mover, 20.1F, 10.1F);
   MovementTestAccess::set_vx(*movement, 1.0F);
 
   auto* transform = stationary->get_component<TransformComponent>();
@@ -251,8 +297,8 @@ TEST_F(LocalAvoidanceTest, DiagnosticsReported) {
   entity->add_component<TransformComponent>(5.0F, 0.0F, 5.0F);
   auto* unit = entity->add_component<UnitComponent>(100, 100, 1.0F, 12.0F);
   unit->owner_id = 1;
-  auto* movement = entity->add_component<MovementComponent>();
-  MovementTestAccess::set_has_target(*movement, true);
+  entity->add_component<MovementComponent>();
+  MovementTestAccess::walk_to(*entity, 15.0F, 5.0F);
 
   LocalAvoidanceSystem system;
   system.update(world.get(), 0.016F);

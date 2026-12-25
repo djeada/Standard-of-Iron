@@ -58,6 +58,11 @@ CaptureScenarios/MovementQualityGateTest.*
 # combat_balance_tests
 BattleSpeedLoadTest.*
 BattlefieldCaptureTest.*
+# Marches a full line across a bridge and waits for it to reform (11.4 s).
+ArmyFormationMarchTest.ALineCrossesABridgeInOrderAndReformsBeyondIt
+# Compares a lone company with twenty crossing in opposite directions (11.1 s).
+# The resting-company and narrow-gate cases stay in the fast profile.
+FriendlyPassageTest.TwoArmiesChangePlacesAsFastAsOneCompanyAlone
 # Loads two full cities and marches through them for up to seven game minutes.
 CityMapPassageTest.*
 GateTraversalTest.*
@@ -109,6 +114,8 @@ EnclosureEntryTest.*
 BattleScriptDeterminismTest.CannaePlaysThroughItsPhasesIdenticallyTwice
 
 # app_tests
+# Simulates 240 frames per approach at two nations' shop fronts (20.8 s).
+CommanderTraversalTest.LeapingAtAShopFrontHeClimbsTheWallAndNotTheAir
 # Loads Iron Sepulcher Watch and simulates up to 60 s of fighting at the
 # shrine. The two approaches took 10.8 s and 11.8 s in the fast Debug lane.
 ZonesAndApproaches/IronSepulcherWatchDefenceTest.NoGuardianStandsIdleWhileItsZoneIsStormed/shrine_sentinels_first_approach
@@ -170,7 +177,8 @@ CursedGoldVeinSystemTest.EveryShippedVeinStandsOnClearGround
 HillCrownGeometryTest.CrownHalfExtentTracksAuthoredDimension
 HillNavigationTest.HillEntrancesNeverOpenWaterOrMountain
 HillNavigationTest.RoutesAcrossOneHilltopKeepToTheHighGround
-MapBridgeCoverageTest.RuntimeDecksAreLongerThanTheyAreWide
+# Builds terrain for every map with a bridge and compares all decks (13.3 s).
+MapBridgeCoverageTest.TheGameDrawsEveryBridgeWhereItsMapWritesIt
 PathfindingTest.CrossingRhoneAuthoredBridgeRoutesAcrossRiver
 # Loads every shipped map and raises terrain for each authored raft crossing;
 # measured 25.8 s in the pull-request Debug profile.
@@ -182,6 +190,8 @@ UndeadShrinePlacementTest.EveryShippedUndeadZoneCanPlaceItsShrine
 
 # campaign_tests
 CampaignContentIntegrationTest.*
+# Builds every campaign map and checks all wave routes to the player (32.4 s).
+MissionMapReachabilityTest.EveryCampaignWaveCanWalkToThePlayer
 # Loads and simulates the harvest on every mission map on disk. It measured
 # 10.4 s on a pull-request runner against the 10 s fast budget.
 MissionAssetRulesTest.GatherObjectivesFitTheHarvestActuallyOnTheMap

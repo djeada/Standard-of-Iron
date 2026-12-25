@@ -12,6 +12,8 @@
 #include "game/core/component_gameplay.h"
 #include "game/core/component_presentation.h"
 #include "game/core/entity.h"
+#include "game/core/wall_walk_geometry.h"
+#include "game/units/building_body.h"
 #include "render/cache/static_building_batch.h"
 #include "render/entity/building_collapse.h"
 #include "render/entity/building_render_common.h"
@@ -310,6 +312,7 @@ TEST(BuildingRenderCommon, RoomsRiseBeforeTheRoofAndReducedMotionShowsTheResult)
 
 TEST(BuildingRenderCommon, ReinforcedGateTowersLeaveThePassageClear) {
   using namespace Render::GL;
+  constexpr auto const& k_gate = Game::Systems::WallWalk::k_gatehouse;
   Engine::Core::StandaloneEntity gate(105);
   auto* unit = gate.entity().add_component<Engine::Core::UnitComponent>();
   unit->spawn_type = Game::Units::SpawnType::WallGate;
@@ -317,6 +320,7 @@ TEST(BuildingRenderCommon, ReinforcedGateTowersLeaveThePassageClear) {
   DrawContext ctx;
   ctx.entity = &gate.entity();
   ctx.model.rotate(90.0F, 0, 1, 0);
+  ctx.model.scale(Game::Units::k_wall_gate_scale);
   for (const auto* slug : {"roman", "carthage_masonry"}) {
     EntityRendererRegistry registry;
     register_building_renderer(
@@ -328,7 +332,10 @@ TEST(BuildingRenderCommon, ReinforcedGateTowersLeaveThePassageClear) {
       for (const auto& vertex : draw.mesh->get_vertices()) {
         const auto& p = vertex.position;
         const float z = draw.model.map(QVector3D(p[0], p[1], p[2])).z();
-        ASSERT_GT(std::abs(z), Engine::Core::GateComponent::k_passage_half_width);
+        const float y = draw.model.map(QVector3D(p[0], p[1], p[2])).y();
+        // What hangs over the road hangs over an elephant and its flag.
+        ASSERT_TRUE(std::abs(z) >= k_gate.passage_half || y >= k_gate.passage_top)
+            << slug << " at " << z << ", " << y;
       }
     }
   }

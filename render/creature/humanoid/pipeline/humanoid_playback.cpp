@@ -209,6 +209,10 @@ auto humanoid_clip_contact_y(Render::Creature::ArchetypeId archetype_id,
     return std::nullopt;
   }
 
+  if (!blob->clip_supplies_ground_contact(playback->clip_id)) {
+    return 0.0F;
+  }
+
   auto const clip = blob->clip(playback->clip_id);
   if (clip.frame_count == 0U) {
     return std::nullopt;

@@ -34,11 +34,7 @@ struct MovementTroopSample {
   float resolved_goal_x{0.0F};
   float resolved_goal_z{0.0F};
 
-  std::uint64_t route_id{0};
-  std::uint64_t route_revision{0};
-  std::uint64_t topology_revision{0};
-  float lane_offset{0.0F};
-  float lane_scale{1.0F};
+  float road_length{0.0F};
   float cohesion_pace{0.0F};
   std::uint32_t waypoint_index{0};
   std::uint32_t waypoint_count{0};
@@ -69,7 +65,6 @@ struct MovementTroopSample {
 
   float route_advance{0.0F};
   float lateral_route_error{0.0F};
-  float no_progress_seconds{0.0F};
   float order_seconds{0.0F};
   std::uint32_t blocked_steps{0};
   std::uint32_t repath_count{0};
@@ -78,7 +73,6 @@ struct MovementTroopSample {
   MovementRecoveryRung recovery_rung{MovementRecoveryRung::None};
   std::uint32_t recovery_attempts{0};
   std::uint32_t abandon_count{0};
-  bool objective_abandoned{false};
 
   std::uint32_t neighbor_count{0};
   float body_overlap{0.0F};

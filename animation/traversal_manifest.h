@@ -35,9 +35,13 @@ traversal_holds(TraversalMove move) noexcept -> std::span<const TraversalHold>;
 
 // Where the body stands on its way through a move, in its own metres from the
 // edge it is about: the lip of a wall, the top of whatever is vaulted, the hold
-// a hand has just taken. Whoever moves the body follows this and the hands and
-// feet keep their places on the stone.
+// a hand has just taken, the place it stands in astride a horse. Whoever moves the
+// body follows this and the hands and feet keep their places on the stone.
 [[nodiscard]] auto traversal_path(TraversalMove move, float phase) noexcept -> PoseVec3;
+
+// How many degrees he is turned from the way the thing faces that he moves about.
+// Only a horse has a head to turn to.
+[[nodiscard]] auto traversal_turn(TraversalMove move, float phase) noexcept -> float;
 
 // How far up a move takes him from beginning to end, in his own metres.
 [[nodiscard]] inline auto traversal_rise(TraversalMove move) noexcept -> float {

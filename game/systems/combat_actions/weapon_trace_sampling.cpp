@@ -9,6 +9,7 @@
 #include "../../../animation/attack_pose_manifest.h"
 #include "../../../animation/melee_swing_manifest.h"
 #include "../../core/commander_flight.h"
+#include "../../core/commander_ride.h"
 #include "../../core/component_commander.h"
 #include "animation/rig/humanoid_proportions.h"
 #include "animation/rig/issue_weapons.h"
@@ -244,6 +245,21 @@ auto attacker_frame(const Engine::Core::Entity& attacker) -> AttackerFrame {
   frame.scale = std::max(0.05F, transform->scale.y);
   frame.weapon_longer = weapon_longer_than_issue(attacker);
   frame.valid = true;
+  return frame;
+}
+
+auto attacker_frame(const Engine::Core::Entity& attacker,
+                    const CombatActionDefinition& blow) -> AttackerFrame {
+  auto frame = attacker_frame(attacker);
+  auto const mount = is_mounted_weapon_action(blow.id)
+                         ? Engine::Core::mount_under(attacker)
+                         : std::nullopt;
+  if (mount && frame.valid) {
+    auto const& seat = mount->build();
+    frame.origin += frame.forward * (seat.saddle_behind * frame.scale);
+    frame.origin.setY(mount->stands.y() +
+                      (seat.saddle_height * (mount->scale - frame.scale)));
+  }
   return frame;
 }
 

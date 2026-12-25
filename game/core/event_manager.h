@@ -607,7 +607,8 @@ public:
                  bool on_shield = false,
                  std::optional<QVector3D> contact_point = std::nullopt,
                  LayoutImpact layout_impact = LayoutImpact::Neutral,
-                 bool over_time = false)
+                 bool over_time = false,
+                 bool trampled = false)
       : attacker_id(attacker_id)
       , target_id(target_id)
       , damage(damage)
@@ -620,7 +621,8 @@ public:
       , on_shield(on_shield)
       , contact_point(contact_point)
       , layout_impact(layout_impact)
-      , over_time(over_time) {}
+      , over_time(over_time)
+      , trampled(trampled) {}
   EntityID attacker_id;
   EntityID target_id;
   int damage;
@@ -638,6 +640,8 @@ public:
   LayoutImpact layout_impact;
   // Health lost to a burn: nothing struck, so nothing rings.
   bool over_time;
+  // He went under the animal the attacker rides.
+  bool trampled;
   [[nodiscard]] auto get_type_name() const -> const char* override {
     return "COMBAT_HIT";
   }

@@ -709,6 +709,11 @@ TEST_F(CommanderVoiceDirectorTest, AMissionLineSilencesTheGenericOneForTheSameBe
   generic.condition.subject_role = Game::Mission::CommanderMessageRole::Self;
   generic.priority = 90;
   m_scipio.lines.push_back(generic);
+  m_hannibal.lines.push_back(
+      make_line(QStringLiteral("hannibal.ally.player_took_camp"),
+                Game::Mission::CommanderRelationship::Ally,
+                Game::Mission::CommanderMessageTrigger::StructureCaptured,
+                {QStringLiteral("Generic, from the other commander.")}));
 
   auto authored =
       make_message(QStringLiteral("river_town"),
@@ -725,7 +730,27 @@ TEST_F(CommanderVoiceDirectorTest, AMissionLineSilencesTheGenericOneForTheSameBe
   EXPECT_STREQ(m_director.active().text_context, Game::Util::k_missions_context);
   m_director.dismiss_active();
   m_director.update(20.0F);
-  EXPECT_FALSE(m_director.has_active()) << "the generic line must not queue behind it";
+  EXPECT_FALSE(m_director.has_active()) << "no generic line must queue behind it";
+}
+
+TEST_F(CommanderVoiceDirectorTest, AMissionThatOpensInItsOwnWordsNeedsNoIntroductions) {
+  m_hannibal.lines.push_back(
+      make_line(QStringLiteral("hannibal.ally.match_start"),
+                Game::Mission::CommanderRelationship::Ally,
+                Game::Mission::CommanderMessageTrigger::MissionStart,
+                {QStringLiteral("Generic opening.")}));
+  auto authored = make_message(QStringLiteral("scipio_open"),
+                               Game::Mission::CommanderMessageTrigger::MissionStart);
+  authored.text = QStringLiteral("Authored opening.");
+  configure_script({authored});
+
+  m_director.notify_mission_start();
+  m_director.update(0.0F);
+  ASSERT_TRUE(m_director.has_active());
+  EXPECT_EQ(m_director.active().text, QStringLiteral("Authored opening."));
+  m_director.dismiss_active();
+  m_director.update(20.0F);
+  EXPECT_FALSE(m_director.has_active());
 }
 
 TEST_F(CommanderVoiceDirectorTest, ChatterRespectsTheMinimumGapButOutcomesDoNot) {

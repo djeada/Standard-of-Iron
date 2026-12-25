@@ -11,7 +11,9 @@ enum class CommanderFramingState : std::uint8_t {
   Melee,
   DuelLock,
   BowAim,
-  Climb
+  Climb,
+  Saddle,
+  Howdah
 };
 
 struct CommanderCameraTrace {
@@ -55,7 +57,8 @@ enum class CommanderDisplacementSource : std::uint8_t {
   JumpRecovery,
   Airborne,
   VanguardRush,
-  Climb
+  Climb,
+  Ride
 };
 
 [[nodiscard]] inline auto
@@ -81,6 +84,8 @@ displacement_source_name(CommanderDisplacementSource source) -> const char* {
     return "climb";
   case CommanderDisplacementSource::VanguardRush:
     return "vanguard_rush";
+  case CommanderDisplacementSource::Ride:
+    return "ride";
   }
   return "unknown";
 }

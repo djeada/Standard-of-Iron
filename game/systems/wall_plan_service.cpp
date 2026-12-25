@@ -341,10 +341,6 @@ auto WallPlanService::commit(Engine::Core::World& world,
                                                                segment.connection_mask))
             .renderer_id;
 
-    wall->grid_x = segment.grid_x;
-    wall->grid_z = segment.grid_z;
-    wall->connection_mask = segment.connection_mask;
-
     site->owner_id = request.owner_id;
     site->nation_id = nation_id;
     site->build_time = build_time;
@@ -421,10 +417,6 @@ auto WallPlanService::commit(Engine::Core::World& world,
     builder->construction_site_x = site_transform->position.x;
     builder->construction_site_z = site_transform->position.z;
     builder->construction_site_rotation_y = site_transform->rotation.y;
-    if (auto* movement = entity->get_component<Engine::Core::MovementComponent>()) {
-      movement->set_rest_position(builder->construction_site_x,
-                                  builder->construction_site_z);
-    }
   }
   return site_ids;
 }

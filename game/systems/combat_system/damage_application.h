@@ -41,6 +41,8 @@ struct HitManner {
   bool direct_attack{false};
   // A burn eating at the body. It takes health; it does not land like a blow.
   bool over_time{false};
+  // The weight of the animal he rides and no weapon.
+  bool trampled{false};
 
   [[nodiscard]] auto on_shield() const -> bool {
     return reaction == Engine::Core::HitReactionKind::Block;

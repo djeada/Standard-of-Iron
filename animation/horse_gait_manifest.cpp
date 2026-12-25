@@ -2,6 +2,9 @@
 
 #include <algorithm>
 
+#include "quadruped_gait_manifest.h"
+#include "rig/horse_gait.h"
+
 namespace Animation {
 
 auto resolve_horse_desired_gait(const HorseGaitSelectionInputs& inputs) noexcept
@@ -157,6 +160,24 @@ auto horse_reference_speed_for_gait(HorseGaitType gait) noexcept -> float {
     return 11.0F;
   }
   return 0.0F;
+}
+
+auto horse_gait_for_speed(float speed) noexcept -> HorseGaitType {
+  return resolve_horse_desired_gait(
+      {.has_locomotion_input = true, .anim_has_motion = true, .speed = speed});
+}
+
+auto horse_cycle_seconds_for_speed(float speed) noexcept -> float {
+  using Render::GL::GaitType;
+  static_assert(static_cast<int>(GaitType::GALLOP) ==
+                static_cast<int>(HorseGaitType::Gallop));
+  auto const gait = horse_gait_for_speed(speed);
+  auto const authored = Render::GL::gait_for_type(static_cast<GaitType>(gait), {});
+  return resolve_quadruped_cadence(
+             {.ground_speed = speed,
+              .reference_speed = horse_reference_speed_for_gait(gait),
+              .authored_cycle_time = authored.cycle_time})
+      .cycle_time;
 }
 
 auto horse_stance_fraction_for_cycle(float cycle_time) noexcept -> float {

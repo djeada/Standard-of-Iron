@@ -1,10 +1,12 @@
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 
 #include <gtest/gtest.h>
 
 #include "commander/commander_handoff.h"
 #include "core/commander_climb.h"
+#include "core/commander_ride.h"
 #include "core/component_commander.h"
 #include "core/entity.h"
 #include "core/world.h"
@@ -86,7 +88,6 @@ TEST_F(CommanderStateRoundTripTest, SaveAndReplayRestoreTheSameClimb) {
   climb->lip = {3.0F, 3.2F, 4.6F};
   climb->to = {3.0F, 3.0F, 5.5F};
   climb->elapsed = 0.45F;
-  climb->wall_id = 123U;
   auto& pose = hero->get_component<TransformComponent>()->position;
   auto const feet = climb_moment(*climb, 1.0F).feet;
   pose = {feet.x(), 0.0F, feet.z()};
@@ -112,7 +113,41 @@ TEST_F(CommanderStateRoundTripTest, SaveAndReplayRestoreTheSameClimb) {
     EXPECT_EQ(held->lip, QVector3D(3.0F, 3.2F, 4.6F));
     EXPECT_EQ(held->to, QVector3D(3.0F, 3.0F, 5.5F));
     EXPECT_FLOAT_EQ(held->elapsed, 0.45F);
-    EXPECT_EQ(held->wall_id, 123U);
+  }
+}
+
+TEST_F(CommanderStateRoundTripTest, SaveAndReplayKeepHimInTheSaddleOfTheSameHorse) {
+  auto const horse = world->create_entity()->get_id();
+  world->emplace<TransformComponent>(horse, 3.0F, 0.0F, 4.0F);
+  auto* kept = world->emplace<SaddleHorseComponent>(horse);
+  kept->nation = Game::Systems::NationID::Carthage;
+  kept->health = 640;
+  kept->pace = 2.5F;
+  auto* hero = make_commander();
+  auto* ride = world->emplace<CommanderRideComponent>(hero->get_id());
+  ride->mount = horse;
+  ride->stage = CommanderRideComponent::Stage::GettingOff;
+  ride->ground = {2.5F, 0.0F, 4.25F};
+  ride->elapsed = 0.35F;
+
+  auto const replay = Serialization::serialize_world(
+                          world.get(), Serialization::WorldCapture::ReplayCheckpoint)
+                          .object();
+  auto const saved = Serialization::serialize_world(world.get());
+  for (auto const& document : {QJsonDocument(replay), saved}) {
+    World restored;
+    Serialization::deserialize_world(&restored, document);
+    auto const* on = restored.try_get<CommanderRideComponent>(hero->get_id());
+    ASSERT_NE(on, nullptr);
+    EXPECT_EQ(on->mount, horse);
+    EXPECT_EQ(on->stage, CommanderRideComponent::Stage::GettingOff);
+    EXPECT_EQ(on->ground, QVector3D(2.5F, 0.0F, 4.25F));
+    EXPECT_FLOAT_EQ(on->elapsed, 0.35F);
+    auto const* loaded = restored.try_get<SaddleHorseComponent>(horse);
+    ASSERT_NE(loaded, nullptr) << "a horse is no unit, and is saved all the same";
+    EXPECT_EQ(loaded->nation, Game::Systems::NationID::Carthage);
+    EXPECT_EQ(loaded->health, 640);
+    EXPECT_FLOAT_EQ(loaded->pace, 2.5F);
   }
 }
 

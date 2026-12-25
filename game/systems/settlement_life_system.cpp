@@ -517,7 +517,7 @@ void SettlementLifeSystem::update(Engine::Core::World* world, float delta_time) 
         resident->focus_id = 0;
 
         if (!already_fleeing || resident->errand_remaining <= 0.0F ||
-            movement->get_state() == Engine::Core::MovementState::Idle) {
+            !movement->get_has_target()) {
           run_from(*world, *entity, *transform, *resident, *danger);
         }
         continue;
@@ -569,7 +569,7 @@ void SettlementLifeSystem::update(Engine::Core::World* world, float delta_time) 
         resident->errand_remaining = resident->planned_dwell;
         resident->work_elapsed = 0.0F;
         face_focus(*transform, *resident);
-      } else if (movement->get_state() == Engine::Core::MovementState::Idle) {
+      } else if (!movement->get_has_target()) {
         rest_briefly(*resident);
       } else if (resident->errand_remaining <= 0.0F) {
         pick_new_errand = true;

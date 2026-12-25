@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "core/ambient_session.h"
 #include "core/component_gameplay.h"
 #include "core/component_presentation.h"
 #include "core/death_sequence.h"
@@ -9,6 +10,7 @@
 #include "core/world.h"
 #include "production_system_builder_task.h"
 #include "systems/builder_product_types.h"
+#include "systems/building_collision_registry.h"
 #include "systems/player_feedback.h"
 
 namespace Game::Systems::ProductionTasks {
@@ -54,6 +56,8 @@ auto apply_structure_repair_tick(Engine::Core::World* world,
                                                  k_repair_fraction_per_tick));
   restore_health(
       unit->owner_id, structure->get_id(), *unit, per_tick, unit->max_health);
+  Game::Session::services_for(*world).building_collision->show_wear(
+      structure->get_id(), unit->health, unit->max_health);
   if (auto* shown = Engine::Core::get_or_add_component<
           Engine::Core::StructureRepairPresentationComponent>(*structure)) {
     shown->since_restore = 0.0F;

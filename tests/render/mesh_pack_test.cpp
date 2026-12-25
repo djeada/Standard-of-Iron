@@ -32,8 +32,8 @@ auto model_of(std::string name, std::uint32_t corners) -> Model<Corner> {
   model.name = std::move(name);
   std::mt19937 random(corners);
   for (std::uint32_t i = 0; i < corners; ++i) {
-    model.shape.corners.push_back(
-        {.position = {static_cast<float>(i), -0.5F}, .mark = random()});
+    model.shape.corners.push_back({.position = {static_cast<float>(i), -0.5F},
+                                   .mark = static_cast<std::uint32_t>(random())});
   }
   // From one end of the list to the other and back, as no real model would.
   for (std::uint32_t i = 0; i < corners; ++i) {

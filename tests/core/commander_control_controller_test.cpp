@@ -330,11 +330,7 @@ TEST_F(CommanderControlControllerTest,
                                                              transform->position.z);
   pathfinder->set_obstacle(blocked.x, blocked.y, true);
 
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 0.0F);
-  MovementTestAccess::set_target_y(*movement, 3.0F);
-  MovementTestAccess::set_goal_x(*movement, 0.0F);
-  MovementTestAccess::set_goal_y(*movement, 3.0F);
+  MovementTestAccess::walk_to(*commander, 0.0F, 3.0F);
   MovementTestAccess::set_vx(*movement, 1.5F);
   MovementTestAccess::set_vz(*movement, 1.5F);
   commander_data->jump_active = true;

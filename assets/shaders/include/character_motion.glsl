@@ -4,6 +4,20 @@
 // Only the detail head has the local coordinates from humanoid_face_mesh.cpp.
 uniform vec3 u_camera_position;
 
+int facial_expression(float motion) {
+  return (int(motion) >> 7) & 7;
+}
+
+float expression_strength(float motion) {
+  return float((int(motion) >> 1) & 63) / 63.0;
+}
+
+// How far apart the lips of a man at rest are in the middle, in metres. He opens
+// them by the strength of that expression, and that is how he speaks.
+float spoken_gap(float motion) {
+  return facial_expression(motion) == 1 ? 0.018 * expression_strength(motion) : 0.0;
+}
+
 vec3 character_position(
     vec3 position, vec2 uv, vec3 root, float motion, float seed, inout vec3 normal) {
   position = cloak_position(position, uv, root.xz, motion, normal);
@@ -11,7 +25,7 @@ vec3 character_position(
   if (!brow && abs(uv.x + 3.0) > 0.5) {
     return position;
   }
-  int expression = (int(motion) >> 7) & 7;
+  int expression = facial_expression(motion);
   vec3 to_camera = root - u_camera_position;
   float distance2 = dot(to_camera, to_camera);
   if (expression == 0 || distance2 >= 100.0) {
@@ -19,7 +33,7 @@ vec3 character_position(
   }
 
   float fade = 1.0 - smoothstep(25.0, 100.0, distance2);
-  float strength = float((int(motion) >> 1) & 63) / 63.0;
+  float strength = expression_strength(motion);
   float focus = expression == 2 ? strength : 0.0;
   float effort = expression == 3 ? strength : 0.0;
   float alarm = expression == 4 ? strength : 0.0;
@@ -48,6 +62,11 @@ vec3 character_position(
       shift.y = (0.011 * smile - 0.005 * alarm - 0.003 * pain) * corner +
                 open * (0.008 * y - 0.003) + 0.001 * focus;
       shift.x = x * (0.005 * smile + 0.002 * pain - 0.002 * breath);
+      // A spoken word takes the lower lip down with the jaw. The upper one lifts a
+      // little, and the corners draw in as the mouth grows round.
+      float gap = spoken_gap(motion);
+      shift.y += gap * sqrt(1.0 - 0.992 * corner) * (y < 0.0 ? -0.78 : 0.22);
+      shift.x -= 0.30 * gap * x;
     } else {
       y += 0.16 * x * x;
       // Move the entire iris with its catchlight. The outside edge of

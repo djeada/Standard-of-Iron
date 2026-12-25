@@ -76,7 +76,7 @@ def inspect_trace(name, route, samples):
         raise ValueError("unexpected commander start")
     max_z = max(m["position"][2] + 63.5 for m in motors)
     max_y = max(m["position"][1] for m in motors)
-    wall_height = max(s["wall_elevation"] for s in direct)
+    height = max(s["height_over_ground"] for s in direct)
     crossed_water = any(s["ford_depth"] > 0 for s in direct)
     crossed_deck = any(s["on_bridge"] for s in direct)
     damage = max(c["damaging_contacts"] for c in combat)
@@ -88,7 +88,7 @@ def inspect_trace(name, route, samples):
         and any(t["input"]["jump_consumed_sequence"] > 0 for t in traces)
         and any(not m["grounded"] for m in motors)
         and motors[-1]["grounded"],
-        "stairs": wall_height > 1.8,
+        "stairs": height > 3.0,
         "bridge": crossed_deck and not crossed_water and max_z > 89 and max_y > 1,
         "ford": crossed_water and not crossed_deck and max_z > 69,
         "deep": 57 < max_z < 64 and not (crossed_water or crossed_deck),
@@ -103,7 +103,7 @@ def inspect_trace(name, route, samples):
         "last_tick": samples[-1]["tick"],
         "max_grid_z": max_z,
         "max_world_y": max_y,
-        "max_wall_elevation": wall_height,
+        "max_height_over_ground": height,
         "ford": crossed_water,
         "bridge": crossed_deck,
         "attacked": attacked,

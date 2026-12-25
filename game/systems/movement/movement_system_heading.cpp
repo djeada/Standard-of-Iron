@@ -71,7 +71,7 @@ auto heading_reference(const Engine::Core::World& world,
   // on a detour around something does it look where it walks. And a man who circles
   // a commander keeps his eyes on him.
   bool const keeps_his_front =
-      movement.get_following_formation_slot() && movement.remaining_waypoints() <= 1U;
+      movement.get_following_formation_slot() && movement.get_route().on_last_leg();
   if (transform.has_desired_yaw &&
       (keeps_his_front || CombatRules::fights_in_the_ring(world, entity))) {
     return {true, transform.desired_yaw};

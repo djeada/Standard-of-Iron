@@ -6736,6 +6736,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
         <translation>[%1] وضع التجميع  [%2] الكاميرا  [%3] العودة إلى وضع RTS</translation>
     </message>
+    <message>
+        <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
+        <translation>[%1] مراوغة  [%2] قفز  [%3] ركوب</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottomSpectator</name>
@@ -9448,6 +9452,10 @@ to see preview</source>
         <source>Refresh</source>
         <translation>تحديث</translation>
     </message>
+    <message>
+        <source>Rival players</source>
+        <translation>لاعبون خصوم</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>
@@ -10106,20 +10114,12 @@ to see preview</source>
         <translation>العدو</translation>
     </message>
     <message>
-        <source>Assault phase %1/%2: %3 from the %4 (%5 units)</source>
-        <translation>مرحلة الاقتحام %1/%2: %3 من %4 (%5 وحدة)</translation>
-    </message>
-    <message>
         <source>Wave %1/%2 forming to the %3: %4, roughly %5 troops. Brace.</source>
         <translation>الموجة %1/%2 تتشكّل في %3: %4، نحو %5 من المقاتلين. استعدّ.</translation>
     </message>
     <message>
         <source>Wave %1/%2 broken. The line holds.</source>
         <translation>انكسرت الموجة %1/%2. الخط صامد.</translation>
-    </message>
-    <message>
-        <source>All %1 assault phases broken. Nothing else is coming.</source>
-        <translation>انكسرت مراحل الاقتحام الـ%1 كلها. لن يأتي شيء آخر.</translation>
     </message>
     <message>
         <source>Player %1</source>
@@ -10156,6 +10156,10 @@ to see preview</source>
     <message>
         <source>%1 joined your company.</source>
         <translation>انضم إلى سريتك %1.</translation>
+    </message>
+    <message>
+        <source>All %1 waves broken. Nothing else is coming.</source>
+        <translation>انكسرت الموجات الـ%1 كلها. لن يأتي شيء آخر.</translation>
     </message>
 </context>
 <context>
@@ -10195,10 +10199,6 @@ to see preview</source>
     <message>
         <source>Battle of Zama</source>
         <translation>معركة زاما</translation>
-    </message>
-    <message>
-        <source>Break all three Roman assault phases. The quarter holds when the last consular column is dead in the streets.</source>
-        <translation>اكسر مراحل الاقتحام الرومانية الثلاث. لا يصمد الحي إلا حين يسقط آخر رتل قنصلي صريعاً في الشوارع.</translation>
     </message>
     <message>
         <source>Crossing the Alps</source>
@@ -10357,10 +10357,6 @@ to see preview</source>
         <translation>تتحرك أضواء القبور بين البساتين الغربية. ضريح الحديد يراقب، لكن الفيالق تبقى الخطر الأكبر.</translation>
     </message>
     <message>
-        <source>Roman cavalry screens the field. Punch through before reserves arrive.</source>
-        <translation>الفرسان الرومان يسترون الميدان. اخترقهم قبل وصول الاحتياط.</translation>
-    </message>
-    <message>
         <source>Take the first pass quickly before the next ambush line assembles.</source>
         <translation>خذ الممر الأول سريعاً قبل أن يتجمع خط الكمين التالي.</translation>
     </message>
@@ -10377,24 +10373,12 @@ to see preview</source>
         <translation>المرتفع يضاعف الرامي ويحصّنه ممن يرمونه. والحافة المشرفة على المعسكر الروماني أثمن من السرية الإضافية التي كنت ستنفق الدقائق نفسها في تجنيدها.</translation>
     </message>
     <message>
-        <source>Iron bells answer beneath the south-western crossing. The Sepulcher is advancing on Carthage as well as Rome.</source>
-        <translation>أجراس حديدية تجيب تحت المعبر الجنوبي الغربي. الضريح يزحف على قرطاج كما يزحف على روما.</translation>
-    </message>
-    <message>
         <source>Kill every enemy commander. A nation dies with the man who leads it: its camps fall neutral, its works come down and its troops leave the field.</source>
         <translation>اقتل كل قائد معادٍ. تموت الأمة بموت من يقودها: تصير معسكراتها محايدة، وتنهار أعمالها، وتترك قواتها الميدان.</translation>
     </message>
     <message>
-        <source>Masinissa&apos;s Numidian horse is entering from the north-eastern road.</source>
-        <translation>فرسان ماسينيسا النوميديون يدخلون من الطريق الشمالي الشرقي.</translation>
-    </message>
-    <message>
         <source>Nothing new is taught here. The ridge, the bait and the beheading are all things you already know; Cannae only asks whether you can run three of them at once against four times your number.</source>
         <translation>لا جديد يُعلَّم هنا. الحافة والطُّعم وقطع الرأس كلها أمور تعرفها؛ وكانّاي لا تسألك إلا إن كنت تستطيع تنفيذ ثلاثتها معاً أمام أربعة أضعاف عددك.</translation>
-    </message>
-    <message>
-        <source>Rear guard deployment detected across the southern wadi. This is the final phase.</source>
-        <translation>رُصد انتشار مؤخرة الجيش عبر الوادي الجنوبي. هذه هي المرحلة الأخيرة.</translation>
     </message>
     <message>
         <source>Supply is a target - and it cuts both ways. Your market and your homes are what the Romans are actually marching at, and their siege camp keeps its own stockpile within reach of a raid.</source>
@@ -10445,20 +10429,12 @@ to see preview</source>
         <translation>اكسر معسكر الحصار متى نفدت الهجمات.</translation>
     </message>
     <message>
-        <source>Break the three assault phases</source>
-        <translation>صد موجات الهجوم الثلاث</translation>
-    </message>
-    <message>
         <source>Break the three crossings</source>
         <translation>صد العبورات الثلاثة</translation>
     </message>
     <message>
         <source>Bring the column to the first pass</source>
         <translation>قيادة الرتل إلى الممر الأول</translation>
-    </message>
-    <message>
-        <source>Close the trap on the column town</source>
-        <translation>إطباق الكمين على مدينة الرتل</translation>
     </message>
     <message>
         <source>Cut the stores for the road</source>
@@ -10473,20 +10449,12 @@ to see preview</source>
         <translation>تصير معسكرات العدو محايدة متى مات قائدها.</translation>
     </message>
     <message>
-        <source>Finish the consular officers on the field.</source>
-        <translation>أجهز على الضباط القنصليين في الميدان.</translation>
-    </message>
-    <message>
         <source>Hold the Punic quarter through every consular column.</source>
         <translation>احتفظ بالحي القرطاجي أمام كل رتل قنصلي.</translation>
     </message>
     <message>
         <source>Hold the gate yard of Scipio&apos;s forward town.</source>
         <translation>احتفظ بساحة بوابة مدينة سكيبيو المتقدمة.</translation>
-    </message>
-    <message>
-        <source>Hold the southern bank through every Roman assault phase.</source>
-        <translation>احتفظ بالضفة الجنوبية خلال كل موجة هجوم رومانية.</translation>
     </message>
     <message>
         <source>It is the closest camp to your hill; take it before the wings close.</source>
@@ -10583,10 +10551,6 @@ to see preview</source>
     <message>
         <source>The last camp lies to the north-east, beyond the consular line.</source>
         <translation>يقع المعسكر الأخير في الشمال الشرقي، خلف الخط القنصلي.</translation>
-    </message>
-    <message>
-        <source>The reserve feeds the consular line; cut it and the line thins.</source>
-        <translation>الاحتياط يغذي الخط القنصلي؛ اقطعه يرقّ الخط.</translation>
     </message>
     <message>
         <source>The winter camp lies north across the river.</source>
@@ -10937,10 +10901,6 @@ to see preview</source>
         <translation>لا تستطيع تغطية كل بوابة. راقب الإنذار المسبق وتحرّك على الخطوط الداخلية.</translation>
     </message>
     <message>
-        <source>Both risings of the dead at the south-western ruins must also fall before the war ends.</source>
-        <translation>يجب أن تسقط أيضاً نهضتا الموتى عند الأطلال الجنوبية الغربية قبل أن تنتهي الحرب.</translation>
-    </message>
-    <message>
         <source>Break both risings of the dead at the sepulcher ruins by the south-western crossing. The war does not end while they stand.</source>
         <translation>اكسر نهضتَي الموتى عند أطلال الضريح قرب المعبر الجنوبي الغربي. لا تنتهي الحرب ما داموا واقفين.</translation>
     </message>
@@ -10949,24 +10909,12 @@ to see preview</source>
         <translation>اكسر حرس الرابية جنوب المعسكر. يحرس الموتى ذهباً لم يُحصِه روماني.</translation>
     </message>
     <message>
-        <source>Break the old grave west of your hill before the Romans count its dead as theirs.</source>
-        <translation>اكسر القبر القديم غرب تلّك قبل أن يعدّ الرومان موتاه من موتاهم.</translation>
-    </message>
-    <message>
         <source>Break two Roman waves in the field.</source>
         <translation>اكسر موجتين رومانيتين في الميدان.</translation>
     </message>
     <message>
         <source>Break two of the Roman columns on the shore road.</source>
         <translation>اكسر رتلين من الأرتال الرومانية على طريق الشاطئ.</translation>
-    </message>
-    <message>
-        <source>Clear the desert shrine north-west of your camp; its hoard pays for the push east.</source>
-        <translation>طهّر المزار الصحراوي شمال غرب معسكرك؛ فكنزه يموّل الزحف شرقاً.</translation>
-    </message>
-    <message>
-        <source>Fresh Roman horse is coming up from the consular town and the allied camp. Keep your own cavalry between it and your centre.</source>
-        <translation>فرسان رومان جدد قادمون من المدينة القنصلية ومعسكر الحلفاء. أبقِ فرسانك بينهم وبين قلبك.</translation>
     </message>
     <message>
         <source>Hannibal falls at the Rhône. Then Rome never sees the elephants, and no one ever learns the name Cannae. I shall spend the rest of my life not knowing what I was spared.</source>
@@ -11021,14 +10969,6 @@ to see preview</source>
         <translation>دفعت روما للقبائل وأرسلت ضباطاً يُلزمونها بالصفقة. اقتل الضباط فتعود القبائل إلى ديارها.</translation>
     </message>
     <message>
-        <source>Scipio holds the forest sanctuary north-east of your camp; the reserve&apos;s officer waits at the bridge below his camp.</source>
-        <translation>يمسك سكيبيو معبد الغابة شمال شرق معسكرك؛ وضابط الاحتياط ينتظر عند الجسر أسفل معسكره.</translation>
-    </message>
-    <message>
-        <source>Scipio&apos;s reserve is crossing the bridge road from the east.</source>
-        <translation>احتياط سكيبيو يعبر طريق الجسر من الشرق.</translation>
-    </message>
-    <message>
         <source>Seize the hill fort and the river town. Leave no crossing for Scipio&apos;s army to inherit.</source>
         <translation>استولِ على حصن التل ومدينة النهر. لا تترك معبراً يرثه جيش سكيبيو.</translation>
     </message>
@@ -11053,20 +10993,8 @@ to see preview</source>
         <translation>كان ذلك طريق الطليعة إلى الديار. سيجمع مهربعل من بقي يمشي في الصباح.</translation>
     </message>
     <message>
-        <source>The Rhône runs north to south through the valley. Roman pickets watch every approach on the near bank.</source>
-        <translation>يجري الرون من الشمال إلى الجنوب عبر الوادي. تراقب المخافر الرومانية كل مقترب على الضفة القريبة.</translation>
-    </message>
-    <message>
-        <source>The Roman van is cutting east along the shore road. Ride it down before it clears the basin.</source>
-        <translation>الطليعة الرومانية تشقّ طريقها شرقاً على طريق الشاطئ. الحق بها قبل أن تخرج من الحوض.</translation>
-    </message>
-    <message>
         <source>The Volturnus legion is coming down through the orchards. Slowly. I ordered slowly. Every tree they pass is one you will not harvest.</source>
         <translation>فيلق فولتورنوس ينزل عبر البساتين. ببطء. أمرتُ بالبطء. كل شجرة يمرّون بها شجرةٌ لن تحصدها.</translation>
-    </message>
-    <message>
-        <source>The descent garrison is marching up from the south-east. Hold the camp and keep the sledges loading.</source>
-        <translation>حامية المنحدر تزحف صعوداً من الجنوب الشرقي. اثبت في المعسكر وأبقِ الزلاجات تُحمَّل.</translation>
     </message>
     <message>
         <source>The descent is nearly yours. I came up to shut this door and it would not shut. Very well - I shall wait at the Ticinus with a great many more men than this.</source>
@@ -11075,10 +11003,6 @@ to see preview</source>
     <message>
         <source>The fort is ours. Hold the gate - its barracks will give us the men the river took.</source>
         <translation>الحصن لنا. اثبت عند البوابة - ثكنته ستعطينا الرجال الذين أخذهم النهر.</translation>
-    </message>
-    <message>
-        <source>The high pass fort is sending spears and bows down the southern track. Get the builders behind the palisade.</source>
-        <translation>حصن الممر العالي يرسل الرماح والأقواس عبر المسلك الجنوبي. أدخل البنّائين خلف السياج.</translation>
     </message>
     <message>
         <source>The lower pass camp lies just south of your palisade. Roman-paid tribesmen hold it - go in together.</source>
@@ -11091,10 +11015,6 @@ to see preview</source>
     <message>
         <source>The men have eaten and oiled their limbs by the fires, and Mago is in the stream bed with two thousand. Let the Romans come to us wet.</source>
         <translation>أكل الرجال ودهنوا أطرافهم عند النيران، وماغو في مجرى الجدول مع ألفين. دع الرومان يأتوننا مبتلّين.</translation>
-    </message>
-    <message>
-        <source>The screen&apos;s cavalry comes again from the east. Rotate quickly.</source>
-        <translation>فرسان الستار يعودون من الشرق. بدّل بسرعة.</translation>
     </message>
     <message>
         <source>Their centre has nowhere left to step back. Open the ring for no one.</source>
@@ -11215,10 +11135,6 @@ to see preview</source>
     <message>
         <source>The column&apos;s second line</source>
         <translation>الخط الثاني للرتل</translation>
-    </message>
-    <message>
-        <source>The consul&apos;s screen</source>
-        <translation>ستار القنصل</translation>
     </message>
     <message>
         <source>The consular horse</source>
@@ -11545,10 +11461,6 @@ to see preview</source>
         <translation>قُد الرتل إلى الجسر العائم على الضفة القريبة. الفولكاي يمسكون طرفه البعيد.</translation>
     </message>
     <message>
-        <source>Cavalry reaches it first. The javelin-men screening the gate break if you charge them; hold the yard until the standard changes.</source>
-        <translation>الفرسان يبلغونه أولًا. رماة الحراب الذين يسترون البوابة ينكسرون إن هاجمتهم؛ أمسك الساحة حتى تتبدّل الراية.</translation>
-    </message>
-    <message>
         <source>Close the encirclement on Paullus&apos; camp across the Aufidus to the north.</source>
         <translation>أحكم الطوق على معسكر باولوس عبر الأوفيدوس في الشمال.</translation>
     </message>
@@ -11579,10 +11491,6 @@ to see preview</source>
     <message>
         <source>Finish the officers inside the ring: Paullus by the river, Varro with the allied horse, and the commander of the centre.</source>
         <translation>أجهِز على الضباط داخل الطوق: باولوس عند النهر، وفارو مع خيالة الحلفاء، وقائد القلب.</translation>
-    </message>
-    <message>
-        <source>Flaminius rides at the basin watch south of the road; the van&apos;s tribune holds the sanctuary above the eastern ford. Take them before the column turns on your camp.</source>
-        <translation>فلامينيوس عند مرقب الحوض جنوب الطريق؛ وتريبيون الطليعة يمسك المعبد فوق المخاضة الشرقية. خذهما قبل أن يستدير الرتل نحو معسكرك.</translation>
     </message>
     <message>
         <source>Flaminius&apos; marching column walks blind into a geographical trap along a mist-filled shore road and is destroyed by converging attacks from the heights, while the lakeside Sepulcher altar remains an optional horror.</source>
@@ -11625,20 +11533,8 @@ to see preview</source>
         <translation>إلى الماء. نعم، بارد، وقبل الإفطار. تنتهي سنة القنصل في مارس، وسأخوض معركتي قبل ذلك.</translation>
     </message>
     <message>
-        <source>June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the column town, the shore camp and Flaminius&apos; post at the basin watch are the game&apos;s, and so is the Sepulcher altar by the lake.</source>
-        <translation>يونيو 217 ق.م: استدرج حنبعل القنصل غايوس فلامينيوس على الشاطئ الشمالي الضيق لبحيرة تراسيميني. كان ضباب الصباح كثيفًا فوق طريق البحيرة بينما وقفت قمم التلال صافية. انتظر الغاليون والفرسان على المرتفعات عند المدخل، ومقلاعيو البليار والقوات الخفيفة على امتداد الحافة، والأفارقة والأيبيريون على التل المقابل للمخرج. ولم يكن للرتل، الممتد في نظام المسير، متّسع لينتشر. صرع فلامينيوسَ فارسٌ إنسوبري يُدعى دوكاريوس؛ وهلك نحو خمسة عشر ألف روماني، واستسلم في اليوم التالي لمهربعل ستة آلاف ممن اخترقوا من الطليعة. المعدّل هنا: مدينة الرتل ومعسكر الشاطئ وموقع فلامينيوس عند مرقب الحوض من صنع اللعبة، وكذلك مذبح الضريح بجوار البحيرة.</translation>
-    </message>
-    <message>
         <source>Keep Capua, then. I shall come back after the harvest, and after the one following it. I watched Sempronius, Flaminius and Varro hurry to their battles. Patience is cheaper, and it does not require a triumph.</source>
         <translation>احتفظ بكابوا إذن. سأعود بعد الحصاد، وبعد الذي يليه. رأيت سمبرونيوس وفلامينيوس وفارو يهرعون إلى معاركهم. الصبر أرخص، ولا يحتاج إلى موكب نصر.</translation>
-    </message>
-    <message>
-        <source>Laelius and Masinissa are coming back from the cavalry fight. Collapse one flank before the rear guard arrives.</source>
-        <translation>لاليوس وماسينيسا عائدان من معركة الفرسان. أسقِط أحد الجناحين قبل أن تصل المؤخرة.</translation>
-    </message>
-    <message>
-        <source>Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody moves until the whole column is inside.</source>
-        <translation>البحيرة على يسارهم، والتلال على يمينهم، والضباب فوقهما. الغاليون على المرتفعات عند المدخل، والمقلاعيون على امتداد الحافة. لا يتحرك أحد حتى يدخل الرتل كله.</translation>
     </message>
     <message>
         <source>Late 218 BC: Publius Cornelius Scipio crossed the Ticinus with his cavalry and velites to find Hannibal and met Hannibal&apos;s horse coming the other way. Scipio put the javelin-men and his Gallic horse in front; the velites fled through their own squadrons at the first charge without throwing. Hannibal sent his bridled Iberian heavy horse straight at the Roman centre and the Numidians round both wings into the Roman rear. Scipio was wounded and carried out of the fight, by his seventeen-year-old son in the account Polybius heard, and the Romans fell back across the Po to Placentia. Altered: the consular town, the reserve camp and the river-shades are this campaign&apos;s invention, and here the consul&apos;s fall stands for his wounding: his force breaks as it did, and he is carried from the field.</source>
@@ -11677,10 +11573,6 @@ to see preview</source>
         <translation>باولوس مات. أبى أن يأخذ جوادًا ليغادر الميدان. اعثر على جثته وادفنه بإكرام؛ لقد أبقت روما القنصل الخطأ.</translation>
     </message>
     <message>
-        <source>Paullus&apos; reserves are crossing the Aufidus from the northern camp. Close the pocket faster.</source>
-        <translation>احتياط باولوس يعبر الأوفيدوس من المعسكر الشمالي. أطبق الجيب أسرع.</translation>
-    </message>
-    <message>
         <source>Provision the column for the descent: harvest timber, stone and iron from the pass while Allobroges war bands and Roman-paid camps contest every switchback and roll stones from the heights.</source>
         <translation>زوّد الرتل بالمؤن للنزول: احصد الخشب والحجر والحديد من الممر، بينما تنازعك عصابات الألوبروج الحربية والمعسكرات المأجورة لروما على كل منعطف، وتدحرج الحجارة من المرتفعات.</translation>
     </message>
@@ -11709,20 +11601,12 @@ to see preview</source>
         <translation>ابقَ خارج الماء. كل روماني يخوضه يصلك باردًا بطيئًا. رجال ماغون مختبئون في الغابة شرق المعبر الثاني؛ أطلقهم على المؤخرة الرومانية حالما يشتبك الخط.</translation>
     </message>
     <message>
-        <source>Strike now. Take Flaminius at the basin watch before the column finds your camp.</source>
-        <translation>اضرب الآن. خذ فلامينيوس عند مرقب الحوض قبل أن يجد الرتل معسكرك.</translation>
-    </message>
-    <message>
         <source>The African dies in his own fog by his own lake. Tell the Senate it was done by the new man they never wanted for consul.</source>
         <translation>يموت الأفريقي في ضبابه عند بحيرته. قولوا لمجلس الشيوخ إن من فعلها هو الرجل الجديد الذي لم يريدوه قنصلًا قط.</translation>
     </message>
     <message>
         <source>The Aufidus camp. So the ring closes. Tell the Senate to fortify the city. Tell Fabius I kept his counsel to the end. I stay here with my men.</source>
         <translation>معسكر الأوفيدوس. هكذا ينغلق الطوق. قولوا لمجلس الشيوخ أن يحصّن المدينة. قولوا لفابيوس إنني عملتُ بمشورته حتى النهاية. أنا باقٍ هنا مع رجالي.</translation>
-    </message>
-    <message>
-        <source>The Roman column enters the corridor in marching order, blind in the mist. Wait for full commitment.</source>
-        <translation>يدخل الرتل الروماني الممر في نظام المسير، أعمى في الضباب. انتظر حتى يلتزم بالكامل.</translation>
     </message>
     <message>
         <source>The Roman horse is with me by the river. Varro wanted this battle; I will fight it properly all the same. Close up on the bank. Do not let Hasdrubal through.</source>
@@ -11799,10 +11683,6 @@ to see preview</source>
     <message>
         <source>The river runs north to south across the middle of the valley; the nearest crossing is due east of camp. Upstream of Hanno&apos;s Iberians the Rhône runs wide and shallow enough to wade - strike the Volcae from both sides at once.</source>
         <translation>يجري النهر من الشمال إلى الجنوب عبر وسط الوادي؛ وأقرب معبر شرق المعسكر مباشرة. أعلى النهر بعد أيبيريي حنون يتّسع الرون ويضحل بما يكفي لخوضه - اضرب الفولكاي من الجانبين معًا.</translation>
-    </message>
-    <message>
-        <source>The road runs east along the lake. Bring the Gauls down off the western heights to shut its mouth, and the column has only one way left to go.</source>
-        <translation>يمتد الطريق شرقًا على طول البحيرة. أنزِل الغاليين من المرتفعات الغربية ليسدّوا مدخله، فلا يبقى للرتل إلا طريق واحد.</translation>
     </message>
     <message>
         <source>The screen is coming across the flats. Javelin-men and the Gallic horse in front, my own horse behind them, the usual arrangement. Please try to stand still; it makes the reports so much tidier.</source>
@@ -12053,12 +11933,12 @@ to see preview</source>
         <translation>يسقط هانيبال على أسوار مدينته.</translation>
     </message>
     <message>
-        <source>Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
-        <translation>هانيبال معسكر على بعد ثلاثة أميال من البوابة الكولينية، ولروما إحدى عشرة بوابة ومعسكران وقنصل واحد. اصمد في المدينة خلال خمس هجمات، أو اخرج وأحرق معسكره على نهر أنيو.</translation>
+        <source>Hannibal is camped three miles from the Colline Gate and Rome has nine gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
+        <translation>هانيبال معسكر على بعد ثلاثة أميال من البوابة الكولينية، ولروما تسع بوابات ومعسكران وقنصل واحد. اصمد في المدينة خلال خمس هجمات، أو اخرج وأحرق معسكره على نهر أنيو.</translation>
     </message>
     <message>
-        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.</source>
-        <translation>هانيبال عند أنيو. قرر مجلس الشيوخ أن يلتزم الهدوء، ولهذا المجلس في الكوريا وأنا على السور. معسكران، إحدى عشرة بوابة. اعرف أيّها يريد قبل أن يعرف هو.</translation>
+        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, nine gates. Find out which one he wants before he does.</source>
+        <translation>هانيبال عند أنيو. قرر مجلس الشيوخ أن يلتزم الهدوء، ولهذا المجلس في الكوريا وأنا على السور. معسكران، تسع بوابات. اعرف أيّها يريد قبل أن يعرف هو.</translation>
     </message>
     <message>
         <source>Hannibal. At the gates of Rome, exactly as promised. Somebody buy the field back.</source>
@@ -12281,10 +12161,6 @@ to see preview</source>
         <translation>بعد خمسة عشر عامًا في إيطاليا، يُستدعى حنبعل للدفاع عن قرطاج. وسكيبيو معسكر عند تونس. اصمد بالسور الثلاثي أمام خمس هجمات، أو اخرج وأحرق المعسكر الروماني.</translation>
     </message>
     <message>
-        <source>Break four Roman and Numidian assault phases on the plain.</source>
-        <translation>اكسر أربع مراحل هجوم رومانية ونوميدية في السهل.</translation>
-    </message>
-    <message>
         <source>Break the first three attacks to secure the isthmus before committing the veterans to a sortie.</source>
         <translation>صُدّ الهجمات الثلاث الأولى لتأمين البرزخ قبل الزجّ بالمخضرمين في غارة.</translation>
     </message>
@@ -12365,10 +12241,6 @@ to see preview</source>
         <translation>انضم إلى حانون على الضفة الشرقية</translation>
     </message>
     <message>
-        <source>Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together.</source>
-        <translation>أبقِ قوة في الداخل. يعود ماسينيسا أولًا، ثم يضرب احتياط الشمال والخيالة الإيطالية معًا.</translation>
-    </message>
-    <message>
         <source>Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold.</source>
         <translation>أبقِ البنّائين يعملون خلف الستار. يحتسب إحصاء الطريق كل ما جُمع، حتى المواد التي تنفقها. ويجلب صدّ أول المغيرين الطعام والذهب.</translation>
     </message>
@@ -12397,10 +12269,6 @@ to see preview</source>
         <translation>ترك سكيبيو حرسًا صغيرًا بين برجين غرب بوابة تونس. إما أن تقرر غارة مبكرة أو تنتظر حتى تعبر أرتال الهجوم.</translation>
     </message>
     <message>
-        <source>Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps.</source>
-        <translation>ستار سكيبيو يخرج على صهوات الخيل. حاصره عند النهر لتظفر بالخيول البديلة والمؤن، أو تجاوزه واندفع نحو المعسكرات.</translation>
-    </message>
-    <message>
         <source>Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.</source>
         <translation>حدّد الإيبيريين خلف المدافعين أو تقدّم عبر الجسر العائم. وأي من القوتين قادر على تأمين مرسى الإنزال.</translation>
     </message>
@@ -12411,10 +12279,6 @@ to see preview</source>
     <message>
         <source>Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing.</source>
         <translation>دخان في أعلى النهر! إيبيريو حانون خلف الفولكاي. حدّدهم شرق الجسر العائم وتقدّم نحو مرسى الإنزال.</translation>
-    </message>
-    <message>
-        <source>The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns.</source>
-        <translation>يزحف القلب والمشاة الحلفاء معًا. أبقِ احتياطًا عند النهر. استرد حبوبهم بهزيمة الرتلين كليهما.</translation>
     </message>
     <message>
         <source>The civic levy</source>
@@ -12775,6 +12639,138 @@ to see preview</source>
     <message>
         <source>He shuts the book and is gone. He has not finished the page.</source>
         <translation>يطوي الكتاب ويختفي. لم يُنهِ الصفحة بعد.</translation>
+    </message>
+    <message>
+        <source>Break all three Roman assaults. The quarter holds when the last consular column is dead in the streets.</source>
+        <translation>اكسر الهجمات الرومانية الثلاث. لا يصمد الحي إلا حين يسقط آخر رتل قنصلي صريعاً في الشوارع.</translation>
+    </message>
+    <message>
+        <source>Break four Roman and Numidian waves on the plain.</source>
+        <translation>اكسر أربع موجات رومانية ونوميدية في السهل.</translation>
+    </message>
+    <message>
+        <source>Break the Roman horse on the town road and cut down the consul.</source>
+        <translation>اكسر الخيالة الرومانية على طريق البلدة واصرع القنصل.</translation>
+    </message>
+    <message>
+        <source>Break the three assaults</source>
+        <translation>صد الهجمات الثلاث</translation>
+    </message>
+    <message>
+        <source>Fall on Flaminius as he rides past beneath the ridge.</source>
+        <translation>انقضّ على فلامينيوس وهو يمر راكبًا أسفل الحافة.</translation>
+    </message>
+    <message>
+        <source>Gallic warbands watch from the woods to see who pays. Punic silver settles it: hire them at the mercenary camp behind your lines.</source>
+        <translation>فرق المحاربين الغاليين تراقب من الغابة لترى من يدفع. الفضة البونية تحسم الأمر: استأجرها في معسكر المرتزقة خلف صفوفك.</translation>
+    </message>
+    <message>
+        <source>He rides in the middle of the column. Gather every company on the ridge first; strung out along the heights, they die one at a time.</source>
+        <translation>إنه يركب وسط الرتل. اجمع كل السرايا على الحافة أولًا؛ فإن تفرّقت على المرتفعات هلكت واحدة تلو الأخرى.</translation>
+    </message>
+    <message>
+        <source>Hold the southern bank through every Roman crossing.</source>
+        <translation>احتفظ بالضفة الجنوبية خلال كل عبور روماني.</translation>
+    </message>
+    <message>
+        <source>Its picket holds the far end of the bridge. Break it there before you go for the gate.</source>
+        <translation>مخفره يمسك الطرف البعيد من الجسر. اكسره هناك قبل أن تتوجه إلى البوابة.</translation>
+    </message>
+    <message>
+        <source>June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the marching town and the shore camp are the game&apos;s, and so is the Sepulcher altar by the lake.</source>
+        <translation>يونيو 217 ق.م: استدرج حنبعل القنصل غايوس فلامينيوس على الشاطئ الشمالي الضيق لبحيرة تراسيميني. كان ضباب الصباح كثيفًا فوق طريق البحيرة بينما وقفت قمم التلال صافية. انتظر الغاليون والفرسان على المرتفعات عند المدخل، ومقلاعيو البليار والقوات الخفيفة على امتداد الحافة، والأفارقة والأيبيريون على التل المقابل للمخرج. ولم يكن للرتل، الممتد في نظام المسير، متّسع لينتشر. صرع فلامينيوسَ فارسٌ إنسوبري يُدعى دوكاريوس؛ وهلك نحو خمسة عشر ألف روماني، واستسلم في اليوم التالي لمهربعل ستة آلاف ممن اخترقوا من الطليعة. المعدّل هنا: مدينة الرتل ومعسكر الشاطئ من صنع اللعبة، وكذلك مذبح الضريح بجوار البحيرة.</translation>
+    </message>
+    <message>
+        <source>Kill the consul on the lake road</source>
+        <translation>قتل القنصل على طريق البحيرة</translation>
+    </message>
+    <message>
+        <source>Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody strikes until the consul is below us.</source>
+        <translation>البحيرة على يسارهم، والتلال على يمينهم، والضباب فوقهما. الغاليون على المرتفعات عند المدخل، والمقلاعيون على امتداد الحافة. لا يضرب أحد حتى يصبح القنصل تحتنا.</translation>
+    </message>
+    <message>
+        <source>Ligurians and Gauls still take Carthage&apos;s silver. Hire them at the mercenary camp behind headquarters, before Masinissa&apos;s riders cut the roads.</source>
+        <translation>ما زال الليغوريون والغاليون يقبلون فضة قرطاج. استأجرهم في معسكر المرتزقة خلف مقر القيادة قبل أن يقطع فرسان ماسينيسا الطرق.</translation>
+    </message>
+    <message>
+        <source>Lose the camp and the road to Carthage lies open.</source>
+        <translation>إن خسرت المعسكر انفتح الطريق إلى قرطاج.</translation>
+    </message>
+    <message>
+        <source>Scipio has ridden out to count us, with all his horse and his javelin-men. Take him in the open, before his infantry comes up.</source>
+        <translation>خرج سكيبيو ليعدّنا، ومعه كل خيالته ورماة حرابه. خذه في العراء قبل أن تصل مشاته.</translation>
+    </message>
+    <message>
+        <source>Scipio stands behind his javelin-men. Hold his front with the heavy horse and send the Numidians round the flank, straight at him.</source>
+        <translation>يقف سكيبيو خلف رماة حرابه. ثبّت جبهته بالخيالة الثقيلة وأرسل النوميديين حول الجناح، نحوه مباشرة.</translation>
+    </message>
+    <message>
+        <source>Strike now! Flaminius is right below the ridge, in the middle of his column.</source>
+        <translation>اضرب الآن! فلامينيوس أسفل الحافة مباشرة، وسط رتله.</translation>
+    </message>
+    <message>
+        <source>Take the marching town</source>
+        <translation>الاستيلاء على مدينة الرتل</translation>
+    </message>
+    <message>
+        <source>The Gauls of this bank will fight for coin. Open the mercenary camp among your tents and hire a warband: gold is all they ask.</source>
+        <translation>غاليو هذه الضفة يقاتلون مقابل المال. افتح معسكر المرتزقة بين خيامك واستأجر فرقة محاربين: الذهب كل ما يطلبونه.</translation>
+    </message>
+    <message>
+        <source>The column is on the lake road, in marching order and blind in the mist. Bring every company to the ridge above it and wait for the consul.</source>
+        <translation>الرتل على طريق البحيرة، في نظام المسير وأعمى في الضباب. اجلب كل السرايا إلى الحافة فوقه وانتظر القنصل.</translation>
+    </message>
+    <message>
+        <source>The consul&apos;s infantry</source>
+        <translation>مشاة القنصل</translation>
+    </message>
+    <message>
+        <source>The reserve&apos;s officer holds the camp across the bridge.</source>
+        <translation>ضابط الاحتياط يمسك المعسكر الواقع عبر الجسر.</translation>
+    </message>
+    <message>
+        <source>The van&apos;s tribune holds the shore camp at the eastern end of the lake.</source>
+        <translation>تريبيون الطليعة يمسك معسكر الشاطئ عند الطرف الشرقي للبحيرة.</translation>
+    </message>
+    <message>
+        <source>The war chest is full. The mercenary camp at headquarters turns it into warbands, and every Roman assault you break pays for another.</source>
+        <translation>خزينة الحرب ممتلئة. معسكر المرتزقة عند مقر القيادة يحوّلها إلى فرق من المحاربين، وكل هجوم روماني تكسره يدفع ثمن فرقة أخرى.</translation>
+    </message>
+    <message>
+        <source>Win the cavalry duel</source>
+        <translation>الفوز بمبارزة الفرسان</translation>
+    </message>
+    <message>
+        <source>With the consul dead, its camp belongs to nobody. Stand in the yard until it is yours.</source>
+        <translation>بموت القنصل لم يعد المعسكر لأحد. قف في الساحة حتى يصبح لك.</translation>
+    </message>
+    <message>
+        <source>With the consul down, the town belongs to nobody. Hold the yard until the standard changes.</source>
+        <translation>بسقوط القنصل لم تعد البلدة لأحد. أمسك الساحة حتى تتبدّل الراية.</translation>
+    </message>
+    <message>
+        <source>Iron bells answer beneath the south-western crossing. Break both risings of the dead before you march east.</source>
+        <translation>أجراس حديدية تجيب تحت المعبر الجنوبي الغربي. اكسر نهضتَي الموتى قبل أن تزحف شرقاً.</translation>
+    </message>
+    <message>
+        <source>Lay the dead to rest</source>
+        <translation>أعد الموتى إلى رقادهم</translation>
+    </message>
+    <message>
+        <source>You need not hunt down the last company: a nation leaves the field with its commander.</source>
+        <translation>لست بحاجة إلى مطاردة آخر سرية: فالأمة تترك الميدان مع قائدها.</translation>
+    </message>
+    <message>
+        <source>Clear the desert shrine north-west of your camp. It raises another company every three minutes and sends them at you once they are many. Its hoard pays for the push east.</source>
+        <translation>طهّر المزار الصحراوي شمال غرب معسكرك. إنه يبعث سرية أخرى كل ثلاث دقائق ويرسلها عليك متى كثرت. وكنزه يموّل الزحف شرقاً.</translation>
+    </message>
+    <message>
+        <source>Hold the ruins once the last of them is down. Purified ground pays out its hoard and raises no more dead.</source>
+        <translation>أمسك الأطلال بعد سقوط آخرهم. فالأرض المطهّرة تسلّم كنزها ولا تُنهض مزيداً من الموتى.</translation>
+    </message>
+    <message>
+        <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
+        <translation>اكسر القبر القديم شمال تلّك قبل أن يعدّ الرومان موتاه من موتاهم.</translation>
     </message>
 </context>
 <context>
@@ -15454,6 +15450,14 @@ Right-click to cancel.</source>
         <source>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</source>
         <translation>يتسلّق الجدران ويقفز فوق العوائق المنخفضة وعبر الفجوات. استمر بالضغط أثناء الركض لتجاوزها تباعًا.</translation>
     </message>
+    <message>
+        <source>Get on or off a horse or an elephant</source>
+        <translation>امتطاء حصان أو فيل أو الترجل عنه</translation>
+    </message>
+    <message>
+        <source>Horses stand at the stables of a city. An elephant has to be one of your own.</source>
+        <translation>تقف الخيول في إسطبلات المدن. أما الفيل فيجب أن يكون من فيلتك.</translation>
+    </message>
 </context>
 <context>
     <name>QuestLog</name>
@@ -15820,6 +15824,10 @@ Right-click to cancel.</source>
     <message>
         <source>Enemies are climbing below your stones. Roll them!</source>
         <translation>الأعداء يصعدون أسفل حجارتك. دحرجها!</translation>
+    </message>
+    <message>
+        <source>Stones above! The enemy is about to roll them down. Get your men off the slope!</source>
+        <translation>حجارة في الأعلى! العدو على وشك دحرجتها. أخرج رجالك من المنحدر!</translation>
     </message>
 </context>
 <context>
@@ -16426,6 +16434,46 @@ Right-click to cancel.</source>
     <message>
         <source>Jump</source>
         <translation>قفز</translation>
+    </message>
+    <message>
+        <source>Ride the horse</source>
+        <translation>امتطِ الحصان</translation>
+    </message>
+    <message>
+        <source>Ride the elephant</source>
+        <translation>امتطِ الفيل</translation>
+    </message>
+    <message>
+        <source>Get off</source>
+        <translation>ترجّل</translation>
+    </message>
+    <message>
+        <source>Stamp</source>
+        <translation>دَوْس</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>ركض</translation>
+    </message>
+    <message>
+        <source>Gallop</source>
+        <translation>عَدْو سريع</translation>
+    </message>
+    <message>
+        <source>Spur</source>
+        <translation>همز</translation>
+    </message>
+    <message>
+        <source>Elephant</source>
+        <translation>فيل</translation>
+    </message>
+    <message>
+        <source>Horse</source>
+        <translation>حصان</translation>
+    </message>
+    <message>
+        <source>NOTHING TO RIDE IN REACH</source>
+        <translation>لا شيء لامتطائه في المتناول</translation>
     </message>
 </context>
 <context>

@@ -15,12 +15,14 @@ void launch_new_casualties(Engine::Core::Entity& casualty_unit,
                            int casualty_count,
                            float impact_speed);
 
+// `share` is how much of the toss of an elephant or a boulder the blow has in it.
 void launch_new_casualties_along(Engine::Core::World& world,
                                  Engine::Core::EntityID casualty_unit,
                                  float direction_x,
                                  float direction_z,
                                  int casualty_count,
-                                 float impact_speed);
+                                 float impact_speed,
+                                 float share = 1.0F);
 
 struct CombatHitResult {
   CombatHitContact contact;

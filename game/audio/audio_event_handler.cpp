@@ -227,6 +227,9 @@ auto own_blow_cue(const Engine::Core::World* world,
 // it met, then the kind of attacker, then the weapon.
 auto impact_cue_for(const Engine::Core::World* world,
                     const Engine::Core::CombatHitEvent& event) -> const char* {
+  if (event.trampled) {
+    return Cue::k_combat_trample;
+  }
   if (is_led_in_person(world, event.attacker_id)) {
     return own_blow_cue(world, event);
   }

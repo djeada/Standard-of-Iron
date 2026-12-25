@@ -21,6 +21,7 @@
 #include "render_bridge/game_state_serializer.h"
 #include "render_bridge/minimap/minimap_utils.h"
 #include "scene/camera.h"
+#include "tests/support/movement_test_access.h"
 
 using namespace Game::Map;
 
@@ -739,7 +740,7 @@ TEST(MinimapManagerTest, SelectedTroopDestinationsArePublished) {
   Game::Session::SelectionService test_selection;
   auto* unit = add_unit(*world, 0.0F, 0.0F, 1);
   auto* movement = unit->add_component<Engine::Core::MovementComponent>();
-  movement->engage_manual_move(8.0F, -6.0F);
+  MovementTestAccess::walk_to(*unit, 8.0F, -6.0F);
 
   auto* selection = &test_selection;
   selection->select_unit(unit->get_id());

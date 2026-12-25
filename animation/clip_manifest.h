@@ -82,6 +82,9 @@ enum class TraversalMove : std::uint8_t {
   WallRun,
   Climb,
   Mantle,
+  // Up on a horse from its left flank, and from its right.
+  MountLeft,
+  MountRight,
   Count
 };
 
@@ -319,8 +322,15 @@ inline constexpr std::uint16_t k_humanoid_rpg_sword_spin_clip = 112U;
 inline constexpr std::uint16_t k_humanoid_rpg_spear_step_clip = 113U;
 inline constexpr std::uint16_t k_humanoid_rpg_bow_power_clip = 114U;
 
-inline constexpr std::uint16_t k_humanoid_traversal_first_clip = 115U;
-inline constexpr std::uint16_t k_humanoid_clip_count = 124U;
+// How a man sits on a horse when his arms have nothing to do, and at a gallop, with
+// his hips as high as if he stood.
+inline constexpr std::uint16_t k_humanoid_astride_idle_clip = 115U;
+inline constexpr std::uint16_t k_humanoid_astride_gallop_clip = 116U;
+inline constexpr std::uint16_t k_humanoid_astride_idle_bow_clip = 117U;
+inline constexpr std::uint16_t k_humanoid_astride_gallop_bow_clip = 118U;
+
+inline constexpr std::uint16_t k_humanoid_traversal_first_clip = 119U;
+inline constexpr std::uint16_t k_humanoid_clip_count = 130U;
 static_assert(k_humanoid_clip_count - k_humanoid_traversal_first_clip ==
               static_cast<std::uint16_t>(TraversalMove::Count) - 1U);
 

@@ -8,6 +8,7 @@
 #include <optional>
 
 #include "../../core/ambient_session.h"
+#include "../../core/commander_ride.h"
 #include "../../core/component.h"
 #include "../../core/death_sequence.h"
 #include "../../core/event_manager.h"
@@ -189,13 +190,11 @@ apply_defensive_unit_layout_damage_scaling(const Engine::Core::Entity& target,
     multiplier *= *manner.projectile_multiplier;
   } else if (attacker != nullptr) {
     const auto* transform = attacker->get_component<Engine::Core::TransformComponent>();
-    const auto* unit = attacker->get_component<Engine::Core::UnitComponent>();
     if (transform != nullptr) {
       auto const& pos = transform->position;
       multiplier *= DefensiveUnitLayoutService::damage_multiplier(
           target,
-          {.is_cavalry_impact =
-               unit != nullptr && Game::Units::is_cavalry(unit->spawn_type),
+          {.is_cavalry_impact = Engine::Core::is_on_horseback(*attacker),
            .attack_origin = QVector3D(pos.x, pos.y, pos.z)});
     }
     float const output =
@@ -452,7 +451,8 @@ void publish_hit_event(const HitContext& hit,
                                    hit.manner.on_shield(),
                                    hit.manner.contact_point,
                                    impact,
-                                   hit.manner.over_time));
+                                   hit.manner.over_time,
+                                   hit.manner.trampled));
 }
 
 void react_to_survived_hit(const HitContext& hit) {
@@ -572,6 +572,10 @@ DamageApplicationResult apply_unit_damage(Engine::Core::World* world,
   }
   if (unit->health > 0) {
     react_to_survived_hit(hit);
+    if (hit.structure && world != nullptr) {
+      Game::Session::services_for(*world).building_collision->show_wear(
+          target->get_id(), unit->health, unit->max_health);
+    }
     if (hit.structure) {
       Engine::Core::EventManager::instance().publish(
           Engine::Core::BuildingAttackedEvent(target->get_id(),

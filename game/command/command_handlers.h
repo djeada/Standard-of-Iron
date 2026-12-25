@@ -31,6 +31,7 @@ void for_each_subject(Engine::Core::World& world,
 }
 
 void apply_move(Engine::Core::World& world, const Move& move);
+void apply_attack(Engine::Core::World& world, const AttackTarget& attack);
 void apply_stop(Engine::Core::World& world, const Stop& stop);
 void drop_builder_jobs(Engine::Core::World& world,
                        const std::vector<Engine::Core::EntityID>& units);

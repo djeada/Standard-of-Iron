@@ -18,7 +18,7 @@ struct CommanderActionName {
   const char* name;
 };
 
-constexpr std::array<CommanderActionName, 17> k_commander_action_names{{
+constexpr std::array<CommanderActionName, 18> k_commander_action_names{{
     {CommanderAction::EnterControl, "enter_control"},
     {CommanderAction::ExitControl, "exit_control"},
     {CommanderAction::ToggleControl, "toggle_control"},
@@ -36,6 +36,7 @@ constexpr std::array<CommanderActionName, 17> k_commander_action_names{{
     {CommanderAction::LearnSkill, "learn_skill"},
     {CommanderAction::BuyWeapon, "buy_weapon"},
     {CommanderAction::HailWagons, "hail_wagons"},
+    {CommanderAction::Ride, "ride"},
 }};
 
 [[nodiscard]] auto names_an_item(CommanderAction action) -> bool {

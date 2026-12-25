@@ -10,6 +10,7 @@
 #include "game/systems/building_collision_registry.h"
 #include "game/units/building_spawn_setup.h"
 #include "game/visuals/building_asset_key.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_state.h"
@@ -17,6 +18,7 @@
 #include "render/entity/market_goods.h"
 #include "render/entity/market_lot.h"
 #include "render/entity/portico_authoring.h"
+#include "render/entity/stable_authoring.h"
 #include "render/geom/mesh.h"
 
 namespace {
@@ -77,7 +79,8 @@ TEST(MarketLot, BothAmphoraShapesStandOnTheirFootAndStayOnTheCounter) {
 
 TEST(MarketStyles, EveryStyleHasARendererKeyForBothNations) {
   using Game::Systems::NationID;
-  for (const char* style : {"portico", "basilica", "dock", "stalls", "fountain"}) {
+  for (const char* style :
+       {"portico", "basilica", "dock", "stalls", "fountain", "stable"}) {
     EXPECT_TRUE(Game::Visuals::is_building_visual_style("marketplace", style)) << style;
     EXPECT_EQ(Game::Visuals::styled_building_asset_key(
                   NationID::RomanRepublic, "marketplace", style),
@@ -138,6 +141,29 @@ TEST(MarketLot, AStoaClosesUpOnTheMarketplaceFootprint) {
           BuildingState::Normal);
       EXPECT_LE(extent.reach_x, Lot::k_half + 0.02F)
           << look->name_prefix << variant << " stands in its neighbour's lot";
+    }
+  }
+}
+
+TEST(MarketLot, AStableKeepsItsYardClearForTheHorses) {
+  namespace Stable = Game::Visuals::Town::StableLot;
+  // A horse is this long and this wide on the lot.
+  constexpr float k_long = 0.33F;
+  constexpr float k_wide = 0.13F;
+  for (const auto* look :
+       {&Render::GL::roman_stable_look(), &Render::GL::carthage_stable_look()}) {
+    const auto desc = Render::GL::build_stable_desc(*look, BuildingState::Normal);
+    EXPECT_LE(extent_of(desc, BuildingState::Normal).reach_x, Lot::k_half + 0.02F)
+        << look->name_prefix << " stands in its neighbour's lot";
+    for (const auto& stand : Stable::k_stands) {
+      EXPECT_LE(std::abs(stand.z) + k_long, Lot::k_half);
+      for (const Game::Visuals::Town::Block& block :
+           {Stable::k_stalls, Stable::k_trough, Stable::k_hay}) {
+        const bool beside = std::abs(stand.x - block.x) > block.half_x + k_wide;
+        const bool before = std::abs(stand.z - block.z) > block.half_z + k_long;
+        EXPECT_TRUE(beside || before)
+            << "the horse at " << stand.x << " stands in the furniture";
+      }
     }
   }
 }

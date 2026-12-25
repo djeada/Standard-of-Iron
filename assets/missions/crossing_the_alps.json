@@ -53,11 +53,11 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 6
+              "count": 3
             },
             {
               "type": "archer",
-              "count": 3
+              "count": 2
             }
           ],
           "entry_point": {
@@ -71,17 +71,17 @@
           "composition": [
             {
               "type": "swordsman",
-              "count": 5,
+              "count": 3,
               "nation": "gauls"
             },
             {
               "type": "spearman",
-              "count": 5
+              "count": 2
             }
           ],
           "entry_point": {
-            "x": 172,
-            "z": 216
+            "x": 150,
+            "z": 252
           },
           "label": "Lower-pass war band"
         }
@@ -108,16 +108,16 @@
           "composition": [
             {
               "type": "archer",
-              "count": 4
+              "count": 2
             },
             {
               "type": "spearman",
-              "count": 6
+              "count": 4
             }
           ],
           "entry_point": {
-            "x": 196,
-            "z": 316
+            "x": 168,
+            "z": 292
           },
           "label": "High-pass skirmishers"
         },
@@ -126,18 +126,18 @@
           "composition": [
             {
               "type": "horse_swordsman",
-              "count": 3,
+              "count": 2,
               "nation": "gauls"
             },
             {
               "type": "swordsman",
-              "count": 5,
+              "count": 3,
               "nation": "gauls"
             }
           ],
           "entry_point": {
-            "x": 216,
-            "z": 336
+            "x": 160,
+            "z": 284
           },
           "label": "High-pass riders"
         }
@@ -164,20 +164,20 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 8
+              "count": 4
             },
             {
               "type": "swordsman",
-              "count": 6
+              "count": 3
             },
             {
               "type": "archer",
-              "count": 4
+              "count": 2
             }
           ],
           "entry_point": {
-            "x": 540,
-            "z": 512
+            "x": 318,
+            "z": 404
           },
           "label": "Descent garrison sortie"
         },
@@ -186,22 +186,22 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 8
+              "count": 4
             },
             {
               "type": "swordsman",
-              "count": 8,
+              "count": 4,
               "nation": "gauls"
             },
             {
               "type": "horse_swordsman",
-              "count": 3,
+              "count": 2,
               "nation": "gauls"
             }
           ],
           "entry_point": {
-            "x": 508,
-            "z": 536
+            "x": 400,
+            "z": 447
           },
           "label": "The Roman-paid host"
         }
@@ -309,30 +309,6 @@
         {
           "type": "show_message",
           "text": "Take the first pass quickly before the next ambush line assembles."
-        }
-      ]
-    },
-    {
-      "trigger": {
-        "type": "timer",
-        "time": 230.0
-      },
-      "actions": [
-        {
-          "type": "show_message",
-          "text": "The high pass fort is sending spears and bows down the southern track. Get the builders behind the palisade."
-        }
-      ]
-    },
-    {
-      "trigger": {
-        "type": "timer",
-        "time": 580.0
-      },
-      "actions": [
-        {
-          "type": "show_message",
-          "text": "The descent garrison is marching up from the south-east. Hold the camp and keep the sledges loading."
         }
       ]
     },

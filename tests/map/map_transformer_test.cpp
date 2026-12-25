@@ -481,7 +481,7 @@ TEST_F(MapTransformerStructureTest,
     walls.push_back({
         .x = transform->position.x,
         .z = transform->position.z,
-        .connection_mask = wall->connection_mask,
+        .connection_mask = wall->piece.connections,
         .owner_id = unit->owner_id,
         .nation_id = unit->nation_id,
     });

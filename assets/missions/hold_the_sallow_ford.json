@@ -66,7 +66,6 @@
       },
       "starting_units": [],
       "starting_buildings": [],
-      "wave_escalation": 0.1,
       "waves": [
         {
           "timing": 75.0,
@@ -93,7 +92,7 @@
           "composition": [
             {
               "type": "swordsman",
-              "count": 6
+              "count": 7
             },
             {
               "type": "archer",
@@ -119,15 +118,15 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 6
+              "count": 7
             },
             {
               "type": "swordsman",
-              "count": 5
+              "count": 6
             },
             {
               "type": "archer",
-              "count": 3
+              "count": 4
             }
           ],
           "entry_point": {
@@ -160,15 +159,15 @@
           "composition": [
             {
               "type": "swordsman",
-              "count": 7
+              "count": 9
             },
             {
               "type": "spearman",
-              "count": 6
+              "count": 8
             },
             {
               "type": "horse_swordsman",
-              "count": 3
+              "count": 4
             }
           ],
           "entry_point": {
@@ -201,23 +200,23 @@
           "composition": [
             {
               "type": "spearman",
-              "count": 8
+              "count": 11
             },
             {
               "type": "swordsman",
-              "count": 8
+              "count": 11
             },
             {
               "type": "archer",
-              "count": 4
+              "count": 6
             },
             {
               "type": "horse_swordsman",
-              "count": 4
+              "count": 6
             },
             {
               "type": "swordsman",
-              "count": 3,
+              "count": 4,
               "elite": true,
               "title": "The Sacred Band detachment"
             }

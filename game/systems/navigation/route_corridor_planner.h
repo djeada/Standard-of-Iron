@@ -2,9 +2,7 @@
 
 #include <QVector3D>
 
-#include <cmath>
-#include <cstdint>
-#include <optional>
+#include <algorithm>
 #include <vector>
 
 #include "pathfinding.h"
@@ -19,44 +17,52 @@ struct Traveller {
   int doors_of{0};
 };
 
-struct RouteCorridorPlan {
-  std::uint64_t id{0};
-  std::vector<QVector3D> centerline;
+// One place of a road, a step from the next. The road may pass to the left or the right
+// of it as far as it has room to spare there: what lies beyond that belongs to a wall,
+// a rail or a slope.
+struct Waymark {
+  static constexpr float k_open = 1.0e6F;
 
-  [[nodiscard]] auto reachable() const noexcept -> bool {
-    return centerline.size() >= 2U;
+  QVector3D place;
+  QVector3D right;
+  float spare_left{k_open};
+  float spare_right{k_open};
+
+  // What stands beside the road stays where it is.
+  [[nodiscard]] auto moved_right(float metres) const -> Waymark {
+    return {.place = place + (right * metres),
+            .right = right,
+            .spare_left = std::max(0.0F, spare_left + metres),
+            .spare_right = std::max(0.0F, spare_right - metres)};
   }
 };
-
-struct RouteLanePlan {
-  std::vector<QVector3D> waypoints;
-  float lateral_offset{0.0F};
-  float minimum_lateral_scale{1.0F};
-  std::optional<QVector3D> opening_point;
-  std::optional<QVector3D> reform_point;
-
-  [[nodiscard]] auto valid() const noexcept -> bool { return waypoints.size() >= 2U; }
-  [[nodiscard]] auto requires_controlled_break() const noexcept -> bool {
-    return std::abs(lateral_offset) > 0.1F && minimum_lateral_scale < 0.99F;
-  }
-};
+using Road = std::vector<Waymark>;
 
 class RouteCorridorPlanner {
 public:
-  [[nodiscard]] static auto identity(const std::vector<QVector3D>& points,
-                                     std::uint64_t topology_revision) -> std::uint64_t;
+  // Step by step from here to there: a company's width off everything that closes the
+  // ground, and down the middle where there is less room than that. Empty if no way
+  // leads out of here.
+  [[nodiscard]] static auto lay(Pathfinding& pathfinder,
+                                const QVector3D& start,
+                                const QVector3D& destination,
+                                const Traveller& traveller) -> Road;
 
+  // The corners of that road, one after the other, without the place it starts from.
   [[nodiscard]] static auto plan(Pathfinding& pathfinder,
                                  const QVector3D& start,
                                  const QVector3D& destination,
-                                 const Traveller& traveller) -> RouteCorridorPlan;
+                                 const Traveller& traveller) -> std::vector<QVector3D>;
 
-  [[nodiscard]] static auto fit_lane(Pathfinding& pathfinder,
-                                     const RouteCorridorPlan& corridor,
-                                     const QVector3D& member_start,
-                                     const QVector3D& member_destination,
-                                     float lateral_offset,
-                                     const Traveller& traveller) -> RouteLanePlan;
+  // The corners for one of many who go along a common road, `offset` to the right of
+  // its middle where there is room for that. Empty if he cannot get onto it or off it.
+  [[nodiscard]] static auto
+  plan_beside(Pathfinding& pathfinder,
+              const Road& common,
+              const QVector3D& start,
+              const QVector3D& destination,
+              float offset,
+              const Traveller& traveller) -> std::vector<QVector3D>;
 };
 
 } // namespace Game::Systems

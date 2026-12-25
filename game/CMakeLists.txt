@@ -44,6 +44,7 @@ add_library(
     core/world_motion_presentation.cpp
     core/world_creature_presentation.cpp
     core/commander_climb.cpp
+    core/commander_ride.cpp
     core/render_phase.cpp
     core/world_render_snapshot.cpp
     core/world_spatial_index.cpp
@@ -57,6 +58,7 @@ add_library(
     core/event_manager.cpp
     core/simulation_timing.cpp
     core/movement_facts.cpp
+    core/route.cpp
     core/presentation_coverage.cpp
     core/movement_trace.cpp
     core/movement_trace_analysis.cpp
@@ -69,6 +71,8 @@ add_library(
     session/simulation_clock.cpp
     systems/unit_activity.cpp
     util/asset_text.cpp
+    util/box_field.cpp
+    util/box_walk.cpp
     util/json_vec_utils.cpp
     systems/resource_types.cpp
     systems/resource_json.cpp
@@ -196,10 +200,15 @@ add_library(
     systems/navigation/pathfinding_regions.cpp
     systems/navigation/led_ground.cpp
     systems/navigation/ground_around.cpp
+    systems/navigation/standing_room.cpp
     systems/navigation/walkability.cpp
     systems/navigation/route_corridor_planner.cpp
     systems/navigation/gate_service.cpp
     systems/navigation/wall_network_service.cpp
+    systems/navigation/wall_town_side.cpp
+    systems/navigation/wall_walk_file.cpp
+    systems/navigation/wall_walk_layer.cpp
+    systems/navigation/wall_walk_network.cpp
     systems/navigation/wall_walk_orders.cpp
     systems/navigation/terrain_alignment_system.cpp
 )
@@ -250,6 +259,7 @@ add_library(
     units/defense_tower.cpp
     units/home.cpp
     units/marketplace.cpp
+    units/saddle_horses.cpp
     units/temple.cpp
     units/nation_building.cpp
     units/farm.cpp
@@ -330,7 +340,6 @@ add_library(
     systems/movement/body_profile.cpp
     systems/movement/command_service.cpp
     systems/movement/company_arrival_system.cpp
-    systems/movement/movement_route.cpp
     systems/movement/route_follow_system.cpp
     systems/movement/route_follow_system_arrival.cpp
     systems/movement/route_follow_system_gate.cpp
@@ -343,7 +352,6 @@ add_library(
     systems/movement/movement_system_gates.cpp
     systems/movement/movement_system_heading.cpp
     systems/movement/movement_system_motor.cpp
-    systems/movement/movement_system_path_requests.cpp
     systems/movement/unit_traversal_layout_system.cpp
     systems/movement/hilltop_fit.cpp
     systems/movement/movement_pipeline.cpp
@@ -413,7 +421,7 @@ add_library(
     systems/combat_system/formation_contact_fronts.cpp
     systems/combat_system/formation_combat_roles.cpp
     systems/combat_system/formation_soldier_walk.cpp
-    systems/combat_system/formation_foreign_grid.cpp
+    systems/combat_system/formation_crowd.cpp
     systems/combat_system/formation_surround.cpp
     systems/combat_system/formation_reform_walk.cpp
     systems/combat_system/formation_slot_directive.cpp
@@ -447,6 +455,7 @@ add_library(
     systems/combat_system/rts_commander_attack.cpp
     systems/combat_system/melee_exchange.cpp
     systems/combat_system/elephant_special_processor.cpp
+    systems/combat_system/ridden_animal.cpp
     systems/combat_system/elephant_lane_run.cpp
     systems/combat_system/siege_special_processor.cpp
     systems/combat_actions/blow_step.cpp
@@ -534,6 +543,7 @@ add_library(
     commander/commander_handoff.cpp
     commander/commander_input_port.cpp
     commander/commander_jump.cpp
+    commander/commander_riding.cpp
     commander/wagon_hail.cpp
     commander/commander_latency_probe.cpp
     commander/commander_locomotion.cpp
@@ -546,7 +556,6 @@ add_library(
     commander/commander_targeting.cpp
     commander/commander_tick_trace.cpp
     commander/commander_trace_json.cpp
-    commander/commander_wall_deck.cpp
     command/command.cpp
     command/command_codec.cpp
     command/command_log.cpp
@@ -579,6 +588,8 @@ add_library(
     systems/cleanup_system.cpp
     systems/gate_system.cpp
     systems/siege_tower_system.cpp
+    systems/wall_garrison.cpp
+    systems/wall_walk_system.cpp
     systems/home_system.cpp
     systems/town_growth_system.cpp
     systems/rain_manager.cpp
@@ -590,6 +601,7 @@ add_library(
     systems/commander_loot_system.cpp
     systems/commander_market.cpp
     systems/raft_system.cpp
+    systems/saddle_horse_system.cpp
     systems/undead_awakening_system.cpp
     systems/undead_guardians.cpp
     systems/undead_shrine.cpp

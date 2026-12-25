@@ -20,6 +20,8 @@ struct ClipDescriptor {
   std::uint32_t frame_count{0U};
   float fps{30.0F};
   bool loops{true};
+  // His feet find the ground. Without it whoever plays the clip places the body.
+  bool supplies_ground_contact{true};
 
   float marker_anticipation_start{-1.0F};
   float marker_weapon_release{-1.0F};

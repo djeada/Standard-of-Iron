@@ -19,7 +19,6 @@ auto is_active_movement_state(MovementOrderState state) noexcept -> bool {
   case MovementOrderState::Following:
   case MovementOrderState::Turning:
   case MovementOrderState::LocallyBlocked:
-  case MovementOrderState::Yielding:
   case MovementOrderState::Repathing:
   case MovementOrderState::Recovering:
     return true;
@@ -38,8 +37,6 @@ auto movement_state_name(MovementOrderState state) noexcept -> const char* {
     return "Turning";
   case MovementOrderState::LocallyBlocked:
     return "LocallyBlocked";
-  case MovementOrderState::Yielding:
-    return "Yielding";
   case MovementOrderState::Repathing:
     return "Repathing";
   case MovementOrderState::Recovering:

@@ -223,7 +223,7 @@ Item {
         recentOrderClear.interval = accepted ? 2800 : 4200;
         recentOrderClear.restart();
         if (!accepted && current_command_mode !== "normal")
-            Design.Notifications.warning(message);
+            Design.Notifications.urgent(message);
     }
 
     function cycle_subgroup(reverse) {

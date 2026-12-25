@@ -2,13 +2,13 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include "app/core/benchmark_action_fixture.h"
 #include "game/commander/commander_handoff.h"
 #include "game/commander/commander_runtime.h"
 #include "game/commander/commander_trace_json.h"
-#include "game/commander/commander_wall_deck.h"
 #include "game/core/system_context.h"
 #include "game/core/world.h"
 #include "game/map/map_loader.h"
@@ -19,8 +19,10 @@
 #include "game/systems/default_content.h"
 #include "game/systems/ford_system.h"
 #include "game/systems/navigation/nav_grid.h"
+#include "game/systems/navigation/navigation_service.h"
 #include "game/systems/navigation/walkability.h"
 #include "game/systems/navigation/wall_network_service.h"
+#include "game/systems/navigation/wall_walk_network.h"
 #include "game/systems/stamina_system.h"
 #include "game/units/factory.h"
 
@@ -66,13 +68,11 @@ TEST(ArenaCommanderCourseTest, ProductionMissionHasStairsDryBridgeAndWetFord) {
   EXPECT_GT(terrain.get_terrain_height(w(110), w(82)), 4.0F);
   EXPECT_GT(terrain.get_terrain_height(w(31), w(45)), 0.1F);
 
-  namespace deck = Game::Commander::WallDeck;
-  const auto nodes = deck::gather(world, 1, w(26), w(36), 8.0F);
-  const auto stair = deck::surface_at(nodes, w(26), w(34));
-  ASSERT_TRUE(stair.has_value());
-  EXPECT_TRUE(stair->on_access);
-  EXPECT_GT(stair->elevation, 0.0F);
-  EXPECT_FALSE(deck::surface_at(nodes, w(30), w(35)).has_value());
+  // A stair leads up to the walk of the wall he runs along.
+  const auto& walls = session.navigation().wall_walks().places();
+  EXPECT_TRUE(std::ranges::any_of(walls, [&](const auto& place) {
+    return place.piece.stair != 0 && place.middle.z == w(36);
+  }));
 }
 
 auto course_routes() -> QJsonObject {

@@ -4,6 +4,7 @@
 #include <limits>
 #include <memory>
 #include <numbers>
+#include <utility>
 #include <vector>
 
 #include "game/command/command.h"
@@ -113,9 +114,7 @@ protected:
     unit->spawn_type = spawn_type;
     entity->add_component<Engine::Core::BuildingComponent>();
 
-    auto* wall = entity->add_component<Engine::Core::WallSegmentComponent>();
-    wall->grid_x = snapped.x;
-    wall->grid_z = snapped.z;
+    entity->add_component<Engine::Core::WallSegmentComponent>();
 
     const bool is_gate = spawn_type == Game::Units::SpawnType::WallGate;
     if (is_gate) {
@@ -155,6 +154,22 @@ protected:
     }
     Game::Systems::WallNetworkService::refresh_world(session.world());
     return center_segment;
+  }
+
+  static auto build_wall_with_shut_gate(SessionContext& session,
+                                        int gate_grid_x) -> EntityID {
+    for (int grid_x = -8; grid_x <= k_map_size + 8; grid_x += k_wall_pitch) {
+      if (grid_x != gate_grid_x) {
+        add_wall_segment(session, grid_x, k_wall_grid_z);
+      }
+    }
+    const EntityID gate = add_wall_piece(
+        session, Game::Units::SpawnType::WallGate, gate_grid_x, k_wall_grid_z);
+    Game::Systems::WallNetworkService::refresh_world(session.world());
+    Game::Systems::GateService::set_manual_mode(
+        *session.world().get_entity(gate),
+        Engine::Core::GateComponent::ManualMode::ForcedClosed);
+    return gate;
   }
 
   auto spawn_troop(SessionContext& session,
@@ -206,6 +221,12 @@ protected:
     const auto* unit_comp =
         entity != nullptr ? entity->get_component<UnitComponent>() : nullptr;
     return unit_comp != nullptr ? unit_comp->health : 0;
+  }
+
+  static auto prey_of(SessionContext& session, EntityID unit) -> EntityID {
+    const auto* order =
+        session.world().try_get<Engine::Core::AttackTargetComponent>(unit);
+    return order != nullptr ? order->target_id : 0;
   }
 
   static auto melee_locked(SessionContext& session, EntityID unit) -> bool {
@@ -486,22 +507,8 @@ TEST_F(WallSiegeTest, AnAssaultOnAnUnbreachedWallNeverGetsBehindIt) {
 TEST_F(WallSiegeTest, ShutGateKeepsRaidersOffTheTroopsBehindIt) {
   auto session = make_match();
   const ScopedSession scope(*session);
-
-  constexpr int k_gate_grid_x = k_map_size / 2;
-  for (int grid_x = -8; grid_x <= k_map_size + 8; grid_x += k_wall_pitch) {
-    if (grid_x == k_gate_grid_x) {
-      continue;
-    }
-    add_wall_segment(*session, grid_x, k_wall_grid_z);
-  }
-  const EntityID gate = add_wall_piece(
-      *session, Game::Units::SpawnType::WallGate, k_gate_grid_x, k_wall_grid_z);
-  Game::Systems::WallNetworkService::refresh_world(session->world());
+  const EntityID gate = build_wall_with_shut_gate(*session, k_map_size / 2);
   ASSERT_NE(gate, 0U);
-
-  Game::Systems::GateService::set_manual_mode(
-      *session->world().get_entity(gate),
-      Engine::Core::GateComponent::ManualMode::ForcedClosed);
 
   const QVector3D gate_position = position_of(*session, gate);
   const EntityID raider = spawn_troop(*session,
@@ -541,24 +548,79 @@ TEST_F(WallSiegeTest, ShutGateKeepsRaidersOffTheTroopsBehindIt) {
       << "raider walked in through a shut gate";
 }
 
+TEST_F(WallSiegeTest, MenSentAtSomebodyBehindAWallTakeTheGateFirst) {
+  auto session = make_match();
+  const ScopedSession scope(*session);
+  const EntityID gate = build_wall_with_shut_gate(*session, k_map_size - 8);
+  ASSERT_NE(gate, 0U);
+  run_for(*session, 0.5);
+
+  const auto post = [&](Game::Units::SpawnType type, int owner, float x, float z) {
+    return spawn_troop(*session, type, owner, x, z);
+  };
+  const EntityID outside =
+      post(Game::Units::SpawnType::Swordsman, k_raider, 0.0F, besieged_face_z() - 6.0F);
+  const EntityID archer =
+      post(Game::Units::SpawnType::Archer, k_raider, -6.0F, besieged_face_z() - 6.0F);
+  const EntityID inside = post(
+      Game::Units::SpawnType::Swordsman, k_raider, -20.0F, defended_face_z() + 14.0F);
+  const EntityID defender = post(
+      Game::Units::SpawnType::Swordsman, k_defender, 0.0F, defended_face_z() + 3.0F);
+  Game::Command::submit(session->world(),
+                        Game::Command::Source::Script,
+                        k_defender,
+                        Game::Command::SetHold{.units = {defender}, .active = true});
+  const int unhurt = health_of(*session, defender);
+  Game::Command::submit(session->world(),
+                        Game::Command::Source::Script,
+                        k_raider,
+                        Game::Command::AttackTarget{.units = {archer, outside, inside},
+                                                    .target = defender});
+  run_for(*session, session->clock().tick_seconds() * 2.0);
+
+  EXPECT_EQ(prey_of(*session, outside), gate)
+      << "he would stand at the wall under the towers";
+  EXPECT_EQ(prey_of(*session, archer), defender) << "arrows fly over a wall";
+  EXPECT_EQ(prey_of(*session, inside), defender) << "he is through already";
+
+  session->world().destroy_entity(archer);
+  session->world().destroy_entity(inside);
+  demolish(*session, gate);
+  run_for(*session, 40.0);
+  EXPECT_LT(health_of(*session, defender), unhurt)
+      << "with the gate down he goes for the man he was sent at";
+}
+
+TEST_F(WallSiegeTest, AHouseBehindAWallIsReachedThroughTheGateAndTheWallIsNot) {
+  auto session = make_match();
+  const ScopedSession scope(*session);
+  const EntityID gate = build_wall_with_shut_gate(*session, k_map_size - 8);
+  const EntityID house = spawn_troop(*session,
+                                     Game::Units::SpawnType::Barracks,
+                                     k_defender,
+                                     0.0F,
+                                     defended_face_z() + 12.0F);
+  const EntityID segment = add_wall_segment(*session, 0, k_wall_grid_z);
+  run_for(*session, 0.5);
+
+  for (const auto& [target, struck_first] :
+       {std::pair{house, gate}, std::pair{segment, segment}, std::pair{gate, gate}}) {
+    const EntityID raider = spawn_troop(*session,
+                                        Game::Units::SpawnType::Swordsman,
+                                        k_raider,
+                                        0.0F,
+                                        besieged_face_z() - 6.0F);
+    order_attack(*session, raider, target);
+    run_for(*session, session->clock().tick_seconds() * 2.0);
+    EXPECT_EQ(prey_of(*session, raider), struck_first);
+    session->world().destroy_entity(raider);
+  }
+}
+
 TEST_F(WallSiegeTest, AWallStillSeparatesFightersWithinContactReachOfIt) {
   auto session = make_match();
   const ScopedSession scope(*session);
-
-  constexpr int k_gate_grid_x = k_map_size - 8;
-  for (int grid_x = -8; grid_x <= k_map_size + 8; grid_x += k_wall_pitch) {
-    if (grid_x == k_gate_grid_x) {
-      continue;
-    }
-    add_wall_segment(*session, grid_x, k_wall_grid_z);
-  }
-  const EntityID gate = add_wall_piece(
-      *session, Game::Units::SpawnType::WallGate, k_gate_grid_x, k_wall_grid_z);
-  Game::Systems::WallNetworkService::refresh_world(session->world());
-  ASSERT_NE(gate, 0U);
-  Game::Systems::GateService::set_manual_mode(
-      *session->world().get_entity(gate),
-      Engine::Core::GateComponent::ManualMode::ForcedClosed);
+  ASSERT_NE(build_wall_with_shut_gate(*session, k_map_size - 8), 0U);
   run_for(*session, 0.5);
 
   for (const auto type : {Game::Units::SpawnType::Spearman,

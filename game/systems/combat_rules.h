@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../core/commander_ride.h"
 #include "../core/component_combat.h"
 #include "../core/component_commander.h"
 #include "../core/component_core.h"
@@ -47,7 +48,7 @@ fights_in_the_ring(const Engine::Core::World& world,
   auto const* unit = fighter.get_component<UnitComponent>();
   if (attack == nullptr || unit == nullptr ||
       attack->current_mode != AttackComponent::CombatMode::Melee ||
-      Game::Units::is_cavalry(unit->spawn_type) ||
+      is_on_horseback(fighter) ||
       Game::Units::heading_locked_locomotion(unit->spawn_type) ||
       fighter.has_component<FormationPresentationComponent>()) {
     return false;

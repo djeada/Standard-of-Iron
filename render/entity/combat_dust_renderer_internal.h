@@ -22,9 +22,6 @@ namespace Render::GL::combat_dust_detail {
 
 constexpr float k_visibility_check_radius = 3.0F;
 constexpr float k_blood_y_offset = 0.02F;
-constexpr float k_stone_impact_intensity = 1.5F;
-constexpr float k_stone_impact_y_offset = 0.1F;
-constexpr float k_stone_impact_duration = 10.0F;
 
 inline auto blood_alpha_scale(float elapsed_time, float lifetime) -> float {
   if (lifetime <= 0.0F) {

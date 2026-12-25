@@ -13,11 +13,13 @@
 #include "game/core/component_structures.h"
 #include "game/core/death_sequence.h"
 #include "game/core/entity.h"
+#include "game/core/wall_walk_geometry.h"
 #include "game/core/world.h"
 #include "render/frame/submitter.h"
 #include "render/geom/primitives.h"
 
 namespace Render::GL {
+namespace WallWalk = Game::Systems::WallWalk;
 namespace {
 
 constexpr float k_pi = std::numbers::pi_v<float>;
@@ -130,7 +132,7 @@ auto building_collapse_footprint(Game::Units::SpawnType type) noexcept
   case SpawnType::WallSegment:
     return {.half_width = 1.1F,
             .half_depth = 1.0F,
-            .height = 2.4F,
+            .height = WallWalk::k_deck_height,
             .timber_share = 0.92F,
             .rubble_mass = 0.70F};
   case SpawnType::Castra:
@@ -142,13 +144,13 @@ auto building_collapse_footprint(Game::Units::SpawnType type) noexcept
   case SpawnType::WallLadder:
     return {.half_width = 0.4F,
             .half_depth = 0.6F,
-            .height = 1.6F,
+            .height = WallWalk::k_deck_height * 0.67F,
             .timber_share = 1.0F,
             .rubble_mass = 0.60F};
   case SpawnType::WallGate:
-    return {.half_width = Engine::Core::GateComponent::k_structure_half_span,
-            .half_depth = Engine::Core::GateComponent::k_cross_half_extent,
-            .height = 3.2F,
+    return {.half_width = WallWalk::k_gatehouse.half_span(),
+            .half_depth = WallWalk::k_gatehouse.tower_half,
+            .height = WallWalk::k_gatehouse.passage_top,
             .timber_share = 0.88F,
             .rubble_mass = 0.70F};
   default:

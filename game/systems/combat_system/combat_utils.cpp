@@ -6,10 +6,12 @@
 #include <numbers>
 #include <optional>
 
+#include "../../core/commander_ride.h"
 #include "../../core/component_commander.h"
 #include "../../core/component_economy.h"
 #include "../../core/component_gameplay.h"
 #include "../../core/component_structures.h"
+#include "../../core/height_over_ground.h"
 #include "../../core/world.h"
 #include "../../core/world_spatial_index.h"
 #include "../../formation/army_formation_registry.h"
@@ -581,16 +583,22 @@ auto melee_walk_around_length(Engine::Core::Entity* attacker,
 
 namespace {
 
-auto stands_on_wall(const Engine::Core::Entity* entity) -> bool {
-  auto const* registry = entity != nullptr ? entity->registry() : nullptr;
-  auto const* walker =
-      registry != nullptr
-          ? registry->try_get<Engine::Core::WallWalkerComponent>(entity->get_id())
-          : nullptr;
-  return walker != nullptr && walker->aloft();
+auto height_of(const Engine::Core::Entity* entity) -> float {
+  return entity != nullptr && entity->registry() != nullptr
+             ? Engine::Core::height_over_ground(*entity->registry(), entity->get_id())
+             : 0.0F;
 }
 
 } // namespace
+
+auto fights_hand_to_hand(const Engine::Core::Entity* entity) -> bool {
+  auto const* attack = entity != nullptr
+                           ? entity->get_component<Engine::Core::AttackComponent>()
+                           : nullptr;
+  return attack != nullptr &&
+         (!attack->can_ranged ||
+          attack->preferred_mode == Engine::Core::AttackComponent::CombatMode::Melee);
+}
 
 auto melee_walled_off_from(Engine::Core::Entity* attacker,
                            Engine::Core::Entity* target,
@@ -598,16 +606,17 @@ auto melee_walled_off_from(Engine::Core::Entity* attacker,
   if (attacker == nullptr) {
     return false;
   }
-  auto const* attack = attacker->get_component<Engine::Core::AttackComponent>();
-  const bool melee_only =
-      attack != nullptr &&
-      (!attack->can_ranged ||
-       attack->preferred_mode == Engine::Core::AttackComponent::CombatMode::Melee);
+  const bool melee_only = fights_hand_to_hand(attacker);
 
-  bool const attacker_on_wall = stands_on_wall(attacker);
-  bool const target_on_wall = stands_on_wall(target);
-  if (attacker_on_wall || target_on_wall) {
-    return melee_only && attacker_on_wall != target_on_wall;
+  // Nobody strikes at a man so far above him or below him, and up there no wall stands
+  // between two men.
+  constexpr float k_out_of_reach = 1.5F;
+  float const height = height_of(attacker);
+  if (std::abs(height - height_of(target)) >= k_out_of_reach) {
+    return melee_only;
+  }
+  if (height >= k_out_of_reach) {
+    return false;
   }
   if (!melee_only || !structure_separates_combatants(attacker, target)) {
     return false;
@@ -736,7 +745,7 @@ auto suppresses_opportunistic_combat(Engine::Core::Entity* unit) -> bool {
   auto* intent = unit->get_component<Engine::Core::PlayerOrderIntentComponent>();
   auto* movement = unit->get_component<Engine::Core::MovementComponent>();
   return (intent != nullptr) && intent->keeps_to_the_walk() && (movement != nullptr) &&
-         (movement->get_has_target() || movement->has_waypoints());
+         movement->get_has_target();
 }
 
 auto runs_an_open_lane(const Engine::Core::Entity* entity) -> bool {
@@ -1037,7 +1046,9 @@ auto auto_acquires_targets(Engine::Core::Entity* entity) -> bool {
   if (!Game::Units::acquires_targets(combat_role_of(entity))) {
     return false;
   }
-  if (entity->get_component<Engine::Core::AttackComponent>() == nullptr) {
+  // Under a rider it goes for nobody he does not point it at.
+  if (entity->get_component<Engine::Core::AttackComponent>() == nullptr ||
+      Engine::Core::rider_of(*entity->registry(), entity->get_id()) != 0) {
     return false;
   }
 

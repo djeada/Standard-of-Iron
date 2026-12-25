@@ -411,9 +411,11 @@ auto structure_schema(const QString& sub_type) -> JsonSchema {
         "warehouse and a vessel alongside, its front to the water. All fill the "
         "5.5-cell lot, so a row of them is one stoa or one harbour front. "
         "'stalls' is a pitch of booths under ridge tents and 'fountain' a public "
-        "fountain, both for the open of a square.",
+        "fountain, both for the open of a square. 'stable' keeps three saddled "
+        "horses in the yard before it, for a commander led in person: leave the "
+        "street in front of it open.",
         QStringLiteral("portico"),
-        {"portico", "basilica", "dock", "stalls", "fountain"}));
+        {"portico", "basilica", "dock", "stalls", "fountain", "stable"}));
   }
 
   return schema;

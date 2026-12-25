@@ -51,22 +51,16 @@ void WallGate::init(const SpawnParams& params) {
 
   m_r = add_building_renderable(*e, nation_id, m_type_string, params.visual_style);
 
-  auto* wall = e->add_component<Engine::Core::WallSegmentComponent>();
-  const auto snapped = Game::Systems::WallNetworkService::snap_world_position(
-      m_t->position.x, m_t->position.z);
-  wall->grid_x = snapped.x;
-  wall->grid_z = snapped.z;
-
+  e->add_component<Engine::Core::WallSegmentComponent>();
   e->add_component<Engine::Core::GateComponent>();
 
-  const auto extent = Game::Systems::GateService::structure_extent(m_t->rotation.y);
   Game::Systems::BuildingCollisionRegistry::instance().register_building(
       m_id,
       m_type_string,
       m_t->position.x,
       m_t->position.z,
       m_u->owner_id,
-      {.width = extent.half_x * 2.0F, .depth = extent.half_z * 2.0F});
+      m_t->rotation.y);
   Game::Systems::WallNetworkService::refresh_world(*m_world);
 
   Engine::Core::EventManager::instance().publish(Engine::Core::UnitSpawnedEvent(

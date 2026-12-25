@@ -134,6 +134,8 @@ public:
   Q_INVOKABLE void buy_weapon(const QString& id);
   // Takes up the weapon lying nearest, within reach.
   Q_INVOKABLE void take_weapon();
+  // Gets on the horse or the elephant beside him, or off the one he rides.
+  Q_INVOKABLE void ride();
 
   Q_INVOKABLE void start_flag_rally();
   Q_INVOKABLE void confirm_flag_rally(qreal sx, qreal sy);

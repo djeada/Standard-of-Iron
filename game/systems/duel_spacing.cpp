@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "../core/commander_ride.h"
 #include "../core/component_combat.h"
 #include "../core/component_commander.h"
 #include "../core/component_core.h"
@@ -37,7 +38,8 @@ auto is_duel_body(const Engine::Core::Entity& entity) -> bool {
     return false;
   }
   auto const* unit = entity.get_component<Engine::Core::UnitComponent>();
-  if (unit == nullptr || Game::Units::is_cavalry(unit->spawn_type)) {
+  if (unit == nullptr || Game::Units::is_cavalry(unit->spawn_type) ||
+      Engine::Core::mount_under(entity)) {
     return false;
   }
   return !FormationCombat::has_formation_slots(entity);

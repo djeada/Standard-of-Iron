@@ -247,7 +247,7 @@ void advance_builder(Engine::Core::World& world,
   drop_lost_wall_site(world, builder);
   assign_queued_wall_site_if_idle(world, entity, builder);
   advance_queued_work_if_idle(world, entity, builder, delta_time);
-  if (!refresh_food_task(world, entity, builder, transform, movement)) {
+  if (!refresh_food_task(world, entity, builder, transform)) {
     return;
   }
 

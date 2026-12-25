@@ -29,35 +29,17 @@ auto span_seed(std::size_t dir, int index) -> int {
   return (static_cast<int>(dir) * 101) + (index * 7) + 3;
 }
 
-constexpr std::uint8_t k_connection_north = 1U << 0U;
-constexpr std::uint8_t k_connection_east = 1U << 1U;
-constexpr std::uint8_t k_connection_south = 1U << 2U;
-constexpr std::uint8_t k_connection_west = 1U << 3U;
-
 constexpr std::size_t k_dir_north = 0U;
 constexpr std::size_t k_dir_east = 1U;
 constexpr std::size_t k_dir_south = 2U;
 constexpr std::size_t k_dir_west = 3U;
-constexpr std::size_t k_dir_count = 4U;
+constexpr std::size_t k_dir_count = WW::k_arms.size();
 
-constexpr float k_connected_span_length = 1.0F;
+constexpr float k_span_length = WW::k_piece_half_length;
 constexpr float k_stake_spacing = 0.25F;
 
 constexpr float k_span_end_plank = 0.008F;
 constexpr float k_span_end_seam = -0.012F;
-
-struct PlanarDir {
-  float x{0.0F};
-  float z{0.0F};
-};
-
-constexpr std::array<PlanarDir, k_dir_count> k_directions{PlanarDir{0.0F, -1.0F},
-                                                          PlanarDir{1.0F, 0.0F},
-                                                          PlanarDir{0.0F, 1.0F},
-                                                          PlanarDir{-1.0F, 0.0F}};
-
-constexpr std::array<std::uint8_t, k_dir_count> k_direction_bits{
-    k_connection_north, k_connection_east, k_connection_south, k_connection_west};
 
 enum class SpanKind : std::uint8_t {
   None,
@@ -75,62 +57,35 @@ struct SpanAxis {
 constexpr std::array<SpanAxis, 2> k_span_axes{SpanAxis{k_dir_east, k_dir_west},
                                               SpanAxis{k_dir_south, k_dir_north}};
 
-auto variant_mask(WallVariant variant) -> std::uint8_t {
+// Which ways each variant goes on, and which of its ends stand open.
+auto layout_for(WallVariant variant) -> WallLayout {
+  constexpr auto k_on = SpanKind::Connected;
+  constexpr auto k_open = SpanKind::Open;
+  constexpr auto k_none = SpanKind::None;
   switch (variant) {
   case WallVariant::End:
-    return k_connection_east;
+    return {k_none, k_on, k_none, k_open};
   case WallVariant::Straight:
-    return k_connection_east | k_connection_west;
+    return {k_none, k_on, k_none, k_on};
   case WallVariant::Corner:
-    return k_connection_east | k_connection_north;
+    return {k_on, k_on, k_none, k_none};
   case WallVariant::Tee:
-    return k_connection_east | k_connection_north | k_connection_south;
+    return {k_on, k_on, k_on, k_none};
   case WallVariant::Cross:
-    return k_connection_north | k_connection_east | k_connection_south |
-           k_connection_west;
+    return {k_on, k_on, k_on, k_on};
   case WallVariant::Isolated:
   default:
-    return 0;
+    return {k_none, k_open, k_none, k_open};
   }
-}
-
-auto layout_for(WallVariant variant) -> WallLayout {
-  WallLayout layout{};
-  layout.fill(SpanKind::None);
-
-  const auto mask = variant_mask(variant);
-  for (std::size_t dir = 0; dir < k_dir_count; ++dir) {
-    if ((mask & k_direction_bits[dir]) != 0U) {
-      layout[dir] = SpanKind::Connected;
-    }
-  }
-
-  if (variant == WallVariant::Isolated) {
-    layout[k_dir_east] = SpanKind::Open;
-    layout[k_dir_west] = SpanKind::Open;
-  } else if (variant == WallVariant::End) {
-    layout[k_dir_west] = SpanKind::Open;
-  }
-  return layout;
 }
 
 auto is_present(const WallLayout& layout, std::size_t dir) -> bool {
   return layout[dir] != SpanKind::None;
 }
 
-auto span_length(const WallLayout& layout,
-                 std::size_t dir,
-                 const WallGeometry& geometry) -> float {
-  return layout[dir] == SpanKind::Open ? geometry.open_span_length
-                                       : k_connected_span_length;
-}
-
 // Stakes stand half a pitch either side of the node, so the row keeps one even
 // rhythm straight through it and into the next cell.
-auto span_slot_count(float length) -> int {
-  const int slot_total = static_cast<int>(std::lround(length / k_stake_spacing));
-  return slot_total < 1 ? 1 : slot_total;
-}
+constexpr int k_stakes_per_span = static_cast<int>(k_span_length / k_stake_spacing);
 
 auto slot_offset(int slot) -> float {
   return (static_cast<float>(slot) + 0.5F) * k_stake_spacing;
@@ -157,21 +112,19 @@ auto terminal_post_radius(const WallGeometry& geometry) -> float {
   return geometry.post_radius * 0.66F;
 }
 
-auto terminal_post_offset(const WallGeometry& geometry, float length) -> float {
-  return length - terminal_post_radius(geometry);
+auto terminal_post_offset(const WallGeometry& geometry) -> float {
+  return k_span_length - terminal_post_radius(geometry);
 }
 
 auto rail_reach(const WallLayout& layout,
                 std::size_t dir,
                 const WallGeometry& geometry) -> float {
-  const float length = span_length(layout, dir, geometry);
-  return layout[dir] == SpanKind::Open ? terminal_post_offset(geometry, length)
-                                       : length;
+  return layout[dir] == SpanKind::Open ? terminal_post_offset(geometry) : k_span_length;
 }
 
 auto point_at(std::size_t dir, float along, float lateral, float height) -> QVector3D {
-  const PlanarDir forward = k_directions[dir];
-  const PlanarDir side = k_directions[(dir + 1U) % k_dir_count];
+  const Game::Systems::PlanarPoint forward = WW::k_arms[dir].run;
+  const Game::Systems::PlanarPoint side = WW::k_arms[(dir + 1U) % k_dir_count].run;
   return {(forward.x * along) + (side.x * lateral),
           height,
           (forward.z * along) + (side.z * lateral)};
@@ -181,8 +134,9 @@ auto extents_at(std::size_t dir,
                 float along_half,
                 float height_half,
                 float lateral_half) -> QVector3D {
-  return k_directions[dir].x != 0.0F ? QVector3D(along_half, height_half, lateral_half)
-                                     : QVector3D(lateral_half, height_half, along_half);
+  return WW::k_arms[dir].run.x != 0.0F
+             ? QVector3D(along_half, height_half, lateral_half)
+             : QVector3D(lateral_half, height_half, along_half);
 }
 
 auto alternating_stake_color(const WallPalette& palette, int index) -> QVector3D {
@@ -229,9 +183,8 @@ void add_snapped_stake(BuildingArchetypeDesc& desc,
 void add_span_debris(BuildingArchetypeDesc& desc,
                      const WallPalette& palette,
                      std::size_t dir,
-                     float length,
                      float lateral_half) {
-  const float along_half = length * 0.5F;
+  constexpr float along_half = k_span_length * 0.5F;
   const QVector3D center = point_at(dir, along_half, 0.0F, 0.0F);
   const QVector3D extent = extents_at(dir, along_half * 0.86F, 0.0F, lateral_half);
 
@@ -278,10 +231,8 @@ void add_span_stakes(BuildingArchetypeDesc& desc,
                      const WallPalette& palette,
                      const WallGeometry& geometry,
                      std::size_t dir,
-                     float length,
                      bool capped) {
-  const int slot_total = span_slot_count(length);
-  const int stakes = capped ? slot_total - 1 : slot_total;
+  const int stakes = capped ? k_stakes_per_span - 1 : k_stakes_per_span;
 
   for (int i = 0; i < stakes; ++i) {
     const float along = slot_offset(i);
@@ -333,7 +284,7 @@ void add_span_stakes(BuildingArchetypeDesc& desc,
     return;
   }
 
-  const float along = terminal_post_offset(geometry, length);
+  const float along = terminal_post_offset(geometry);
   const float radius = terminal_post_radius(geometry);
   const float top = geometry.stake_height + (geometry.post_extra_height * 0.5F);
   desc.add_cylinder(point_at(dir, along, 0.0F, 0.02F),
@@ -406,7 +357,7 @@ void add_span_backing(BuildingArchetypeDesc& desc,
                       const WallGeometry& geometry,
                       std::size_t dir,
                       float reach) {
-  const float bottom = geometry.earthwork_base ? geometry.berm_height * 0.5F : 0.02F;
+  const float bottom = geometry.berm_height * 0.5F;
   const float top = geometry.upper_rail_y + 0.16F;
   const float half_height = (top - bottom) * 0.5F;
   const float lateral_half = geometry.stake_radius * 0.62F;
@@ -440,7 +391,7 @@ void add_span_braces(BuildingArchetypeDesc& desc,
   const float radius = geometry.rail_radius * 0.90F;
   const float foot_lateral = std::min(geometry.berm_half_width * 1.30F - 0.06F, 0.33F);
   const float head_lateral = rail_offset(geometry) + (geometry.rail_radius * 0.6F);
-  const float foot_y = geometry.earthwork_base ? geometry.berm_height * 0.55F : 0.02F;
+  const float foot_y = geometry.berm_height * 0.55F;
   const float head_y = geometry.upper_rail_y - 0.04F;
 
   BuildingPartLabel const label(desc, "span_brace");
@@ -503,9 +454,9 @@ void add_earth_berm(BuildingArchetypeDesc& desc,
     if (!is_present(layout, dir)) {
       continue;
     }
-    const float along_half = span_length(layout, dir, geometry) * 0.5F;
+    constexpr float along_half = k_span_length * 0.5F;
     BuildingTaper taper;
-    (k_directions[dir].x != 0.0F ? taper.top_z : taper.top_x) = slope;
+    (WW::k_arms[dir].run.x != 0.0F ? taper.top_z : taper.top_x) = slope;
     desc.add_tapered_box(point_at(dir, along_half, 0.0F, center_y),
                          extents_at(dir, along_half, half_height, foot),
                          taper,
@@ -523,10 +474,9 @@ void add_masonry(BuildingArchetypeDesc& desc,
   const float face = pier * 0.86F;
   // Bury the footing without moving the coping, deck or battlements.
   constexpr float k_footing_depth = 0.24F;
-  constexpr float k_talus = 0.50F;
+  constexpr float k_talus = 0.75F;
   constexpr float k_pier_cope = 0.035F;
   constexpr float k_ruin = 0.58F;
-  constexpr float k_merlon_pitch = 1.0F;
   constexpr float k_merlon_half = 0.28F;
   constexpr float k_merlon_depth = 0.20F;
   constexpr float k_merlon_height = 0.42F;
@@ -564,13 +514,8 @@ void add_masonry(BuildingArchetypeDesc& desc,
       continue;
     }
 
-    const float length = span_length(layout, dir, geometry);
-    if (length - pier < 0.05F) {
-      continue;
-    }
-
-    const bool along_x = k_directions[dir].x != 0.0F;
-    const float along_half = (length - pier) * 0.5F;
+    const bool along_x = WW::k_arms[dir].run.x != 0.0F;
+    const float along_half = (k_span_length - pier) * 0.5F;
     const float along_center = pier + along_half;
     const float foot = face + 0.085F;
     BuildingTaper lean;
@@ -601,30 +546,25 @@ void add_masonry(BuildingArchetypeDesc& desc,
                  palette.masonry_accent,
                  k_mask_intact);
 
-    for (float along = k_merlon_pitch * 0.5F; along + k_merlon_half < length + 0.01F;
-         along += k_merlon_pitch) {
-      const int index = static_cast<int>(std::lround(along / k_merlon_pitch));
-      const bool survives_damage =
-          (((dir / 2U) + static_cast<std::size_t>(index)) % 2U) == 0U;
-      Battlement::add_merlon(desc,
-                             palette.crenel,
-                             point_at(dir, along, 0.0F, coping_top),
-                             extents_at(dir, k_merlon_half, 0.0F, k_merlon_depth),
-                             k_merlon_height,
-                             merlon,
-                             survives_damage ? k_mask_intact
-                                             : BuildingStateMask::Normal,
-                             !along_x);
-      if (!survives_damage) {
-        desc.add_box(
-            point_at(dir, along, 0.0F, coping_top + 0.04F),
-            extents_at(dir, k_merlon_half * 0.8F, 0.04F, k_merlon_depth * 0.8F),
-            palette.rubble,
-            BuildingStateMask::Damaged);
-      }
+    // One merlon to a span, so that they keep one pitch along the whole wall.
+    constexpr float k_merlon_along = k_span_length * 0.5F;
+    const bool survives_damage = dir >= 2U;
+    Battlement::add_merlon(desc,
+                           palette.crenel,
+                           point_at(dir, k_merlon_along, 0.0F, coping_top),
+                           extents_at(dir, k_merlon_half, 0.0F, k_merlon_depth),
+                           k_merlon_height,
+                           merlon,
+                           survives_damage ? k_mask_intact : BuildingStateMask::Normal,
+                           !along_x);
+    if (!survives_damage) {
+      desc.add_box(point_at(dir, k_merlon_along, 0.0F, coping_top + 0.04F),
+                   extents_at(dir, k_merlon_half * 0.8F, 0.04F, k_merlon_depth * 0.8F),
+                   palette.rubble,
+                   BuildingStateMask::Damaged);
     }
 
-    add_span_debris(desc, palette, dir, length, pier);
+    add_span_debris(desc, palette, dir, pier);
   }
 }
 
@@ -634,9 +574,7 @@ void add_palisade(BuildingArchetypeDesc& desc,
                   const WallLayout& layout) {
 
   BuildingPartMaterial const timber(desc, k_building_material_wood);
-  if (geometry.earthwork_base) {
-    add_earth_berm(desc, palette, geometry, layout);
-  }
+  add_earth_berm(desc, palette, geometry, layout);
 
   if (!runs_straight(layout)) {
     add_junction_post(desc, palette, geometry);
@@ -647,20 +585,26 @@ void add_palisade(BuildingArchetypeDesc& desc,
     if (!is_present(layout, dir)) {
       continue;
     }
-    const float length = span_length(layout, dir, geometry);
-    add_span_stakes(
-        desc, palette, geometry, dir, length, layout[dir] == SpanKind::Open);
+    add_span_stakes(desc, palette, geometry, dir, layout[dir] == SpanKind::Open);
     add_span_backing(desc, palette, geometry, dir, rail_reach(layout, dir, geometry));
     add_span_braces(desc, palette, geometry, dir, rail_reach(layout, dir, geometry));
-    add_span_debris(desc, palette, dir, length, rail_offset(geometry) * 1.6F);
+    add_span_debris(desc, palette, dir, rail_offset(geometry) * 1.6F);
     // One whole stake lies where the row went down.
     desc.add_cylinder(
-        point_at(dir, length * 0.5F - 0.30F, 0.16F, geometry.stake_radius),
-        point_at(dir, length * 0.5F + 0.30F, 0.36F, geometry.stake_radius),
+        point_at(dir, k_span_length * 0.5F - 0.30F, 0.16F, geometry.stake_radius),
+        point_at(dir, k_span_length * 0.5F + 0.30F, 0.36F, geometry.stake_radius),
         geometry.stake_radius,
         palette.wood_mid * 0.8F,
         BuildingStateMask::Destroyed);
   }
+}
+
+void add_fallen_board(BuildingArchetypeDesc& desc, const WallPalette& palette) {
+  desc.add_rotated_box(QVector3D(0.05F, 0.04F, 0.55F),
+                       QVector3D(0.42F, 0.025F, 0.06F),
+                       QVector3D(0.0F, 17.0F, 6.0F),
+                       palette.wood_dark,
+                       BuildingStateMask::Destroyed);
 }
 
 } // namespace
@@ -671,9 +615,6 @@ auto build_wall_walk_span_desc(std::string_view name_prefix,
   desc.set_material(k_building_material_wood);
   desc.goes_on_at(0, 0.5F);
   desc.goes_on_at(0, -0.5F);
-  constexpr auto k_standing = static_cast<BuildingStateMask>(
-      static_cast<std::uint8_t>(BuildingStateMask::Normal) |
-      static_cast<std::uint8_t>(BuildingStateMask::Damaged));
   const float top = WW::k_deck_height;
   const float inner = WW::k_deck_inner_edge;
   const float outer = WW::k_deck_outer_edge;
@@ -685,43 +626,27 @@ auto build_wall_walk_span_desc(std::string_view name_prefix,
     desc.add_box(QVector3D(0.0F, top - WW::k_deck_thickness * 0.5F, z),
                  QVector3D(0.5F, WW::k_deck_thickness * 0.5F, board * 0.47F),
                  tone,
-                 k_standing);
+                 k_mask_intact);
   }
   desc.add_box(QVector3D(0.0F, top - 0.11F, outer - 0.03F),
                QVector3D(0.5F, 0.05F, 0.035F),
                palette.wood_dark,
-               k_standing);
+               k_mask_intact);
   desc.add_box(QVector3D(0.0F, top - 0.10F, inner + 0.02F),
                QVector3D(0.5F, 0.045F, 0.03F),
                palette.wood_dark,
-               k_standing);
-
+               k_mask_intact);
   desc.add_box(QVector3D(0.0F, top - 0.11F, (inner + outer) * 0.5F),
                QVector3D(0.04F, 0.045F, (outer - inner) * 0.5F + 0.02F),
                palette.wood_mid,
-               k_standing);
-  desc.add_cylinder(QVector3D(0.0F, 0.0F, outer - 0.05F),
-                    QVector3D(0.0F, top - 0.10F, outer - 0.05F),
+               k_mask_intact);
+  // The walk hangs on struts off the wall, so that the lane beneath it stays free.
+  desc.add_cylinder(QVector3D(0.0F, WW::k_strut_foot, inner),
+                    QVector3D(0.0F, top - 0.12F, outer - 0.08F),
                     0.055F,
                     palette.wood_dark,
-                    k_standing);
-  desc.add_cylinder(QVector3D(0.0F, top * 0.52F, outer - 0.05F),
-                    QVector3D(0.0F, top - 0.14F, inner + 0.10F),
-                    0.026F,
-                    palette.wood_mid,
-                    k_standing);
-  {
-    BuildingPartMaterial const lashing(desc, k_building_material_cloth);
-    desc.add_box(QVector3D(0.0F, top * 0.30F, outer - 0.05F),
-                 QVector3D(0.07F, 0.018F, 0.07F),
-                 palette.rope,
-                 k_standing);
-  }
-  desc.add_rotated_box(QVector3D(0.05F, 0.04F, 0.55F),
-                       QVector3D(0.42F, 0.025F, 0.06F),
-                       QVector3D(0.0F, 17.0F, 6.0F),
-                       palette.wood_dark,
-                       BuildingStateMask::Destroyed);
+                    k_mask_intact);
+  add_fallen_board(desc, palette);
   return desc;
 }
 
@@ -729,87 +654,73 @@ auto build_wall_walk_landing_desc(std::string_view name_prefix,
                                   const WallPalette& palette) -> BuildingArchetypeDesc {
   BuildingArchetypeDesc desc(std::string(name_prefix) + "_walk_landing");
   desc.set_material(k_building_material_wood);
-  constexpr auto k_standing = static_cast<BuildingStateMask>(
-      static_cast<std::uint8_t>(BuildingStateMask::Normal) |
-      static_cast<std::uint8_t>(BuildingStateMask::Damaged));
-  const float top = WW::k_deck_height;
-  const float half = (WW::k_deck_outer_edge - WW::k_deck_inner_edge) * 0.5F;
-  desc.add_box(QVector3D(0.0F, top - WW::k_deck_thickness * 0.5F, 0.0F),
-               QVector3D(half, WW::k_deck_thickness * 0.5F, half),
+  // A hair above the boards it lies on, so that the two never show through each other.
+  constexpr float k_proud = 0.012F;
+  constexpr float k_half = WW::k_corner_plate * 0.5F;
+  desc.add_box(QVector3D(k_half,
+                         WW::k_deck_height + k_proud - WW::k_deck_thickness * 0.5F,
+                         k_half),
+               QVector3D(k_half, WW::k_deck_thickness * 0.5F, k_half),
                palette.wood_light * 0.96F,
-               k_standing);
-  desc.add_cylinder(QVector3D(half - 0.05F, 0.0F, half - 0.05F),
-                    QVector3D(half - 0.05F, top - 0.08F, half - 0.05F),
+               k_mask_intact);
+  desc.add_cylinder(QVector3D(0.0F, WW::k_strut_foot, 0.0F),
+                    QVector3D(WW::k_corner_plate - 0.10F,
+                              WW::k_deck_height - 0.10F,
+                              WW::k_corner_plate - 0.10F),
                     0.06F,
                     palette.wood_dark,
-                    k_standing);
-  desc.add_rotated_box(QVector3D(0.05F, 0.04F, 0.55F),
-                       QVector3D(0.42F, 0.025F, 0.06F),
-                       QVector3D(0.0F, 17.0F, 6.0F),
-                       palette.wood_dark,
-                       BuildingStateMask::Destroyed);
+                    k_mask_intact);
+  add_fallen_board(desc, palette);
   return desc;
 }
 
 auto build_wall_walk_stair_desc(std::string_view name_prefix,
-                                const WallPalette& palette) -> BuildingArchetypeDesc {
-  BuildingArchetypeDesc desc(std::string(name_prefix) + "_walk_stair");
-  desc.set_material(k_building_material_wood);
-  constexpr auto k_standing = static_cast<BuildingStateMask>(
-      static_cast<std::uint8_t>(BuildingStateMask::Normal) |
-      static_cast<std::uint8_t>(BuildingStateMask::Damaged));
-  const float top = WW::k_deck_height;
-  const float head = WW::k_deck_outer_edge;
-  const float foot = head + WW::k_stair_run;
-  const float half_width = WW::k_stair_half_width;
-  const int steps = WW::k_stair_steps;
-  const float rise = top / static_cast<float>(steps);
-  const float run = WW::k_stair_run / static_cast<float>(steps);
-
-  for (float side : {-1.0F, 1.0F}) {
-    const float x = side * (half_width + 0.01F);
-    desc.add_cylinder(QVector3D(x, 0.02F, foot + 0.04F),
-                      QVector3D(x, top - 0.04F, head - 0.02F),
-                      0.045F,
-                      palette.wood_dark,
-                      k_standing);
-    desc.add_cylinder(QVector3D(x * 1.06F, 0.0F, foot),
-                      QVector3D(x * 1.06F, 0.95F, foot),
-                      0.045F,
-                      palette.wood_dark,
-                      k_standing);
-    desc.add_cylinder(QVector3D(x * 1.06F, 0.93F, foot),
-                      QVector3D(x * 1.06F, top + 0.62F, head + 0.20F),
-                      0.022F,
-                      palette.wood_mid,
-                      k_standing);
-    desc.add_cylinder(QVector3D(x * 1.06F, top - 0.10F, head + 0.20F),
-                      QVector3D(x * 1.06F, top + 0.64F, head + 0.20F),
-                      0.035F,
-                      palette.wood_dark,
-                      k_standing);
+                                const WallPalette& palette,
+                                int material,
+                                int hand) -> BuildingArchetypeDesc {
+  BuildingArchetypeDesc desc(wall_stair_name(name_prefix, hand));
+  desc.set_material(material);
+  const auto down = static_cast<float>(hand);
+  constexpr float k_slab = 0.05F;
+  // Set into the ground, so that no gap shows where it falls away.
+  constexpr float k_footing = 0.40F;
+  constexpr float k_nosing = 0.02F;
+  constexpr float k_under_the_boards = WW::k_deck_underside - 0.02F;
+  const auto pier = WW::stair_pier({}, {.x = 0.0F, .z = 1.0F}, hand);
+  // Of timber it shows the boards it is made of, one darker than the next.
+  const int boards = material == k_building_material_wood ? 3 : 1;
+  const float half_board = pier.half_z / static_cast<float>(boards);
+  for (int board = 0; board < boards; ++board) {
+    const float across = static_cast<float>((2 * board) + 1 - boards) * half_board;
+    desc.add_box(
+        QVector3D(pier.center_x,
+                  (k_under_the_boards - k_footing) * 0.5F,
+                  pier.center_z + across),
+        QVector3D(pier.half_x, (k_under_the_boards + k_footing) * 0.5F, half_board),
+        palette.wood_mid * (0.94F - (0.09F * static_cast<float>(board % 2))),
+        k_mask_intact);
   }
-  for (int i = 0; i < steps; ++i) {
-    const float y = rise * static_cast<float>(i + 1) - 0.025F;
-    const float z = foot - run * (static_cast<float>(i) + 0.5F);
-    const QVector3D tone = (i % 2 == 0) ? palette.wood_light : palette.wood_mid * 1.06F;
-    desc.add_box(QVector3D(0.0F, y, z),
-                 QVector3D(half_width, 0.025F, run * 0.62F),
-                 tone,
-                 k_standing);
+  for (int step = 0; step < WW::k_stair_blocks; ++step) {
+    const WW::StairBlock block = WW::stair_block(step);
+    const float body_top = block.top - k_slab;
+    desc.add_box(QVector3D(block.middle() * down,
+                           (body_top - k_footing) * 0.5F,
+                           WW::k_stair_lane),
+                 QVector3D(block.half_depth(),
+                           (body_top + k_footing) * 0.5F,
+                           WW::k_stair_half_width - k_nosing),
+                 palette.wood_mid,
+                 k_mask_intact);
+    desc.add_box(QVector3D((block.middle() + k_nosing * 0.5F) * down,
+                           block.top - k_slab * 0.5F,
+                           WW::k_stair_lane),
+                 QVector3D(block.half_depth() + k_nosing * 0.5F,
+                           k_slab * 0.5F,
+                           WW::k_stair_half_width),
+                 palette.wood_light,
+                 k_mask_intact);
   }
-  {
-    BuildingPartMaterial const earth(desc, k_building_material_stone);
-    desc.add_box(QVector3D(0.0F, 0.02F, foot + 0.12F),
-                 QVector3D(half_width + 0.06F, 0.02F, 0.16F),
-                 palette.earth_dark,
-                 k_standing);
-  }
-  desc.add_rotated_box(QVector3D(0.05F, 0.04F, 0.55F),
-                       QVector3D(0.42F, 0.025F, 0.06F),
-                       QVector3D(0.0F, 17.0F, 6.0F),
-                       palette.wood_dark,
-                       BuildingStateMask::Destroyed);
+  add_fallen_board(desc, palette);
   return desc;
 }
 
@@ -817,9 +728,6 @@ auto build_wall_ladder_desc(std::string_view name_prefix,
                             const WallPalette& palette) -> BuildingArchetypeDesc {
   BuildingArchetypeDesc desc(std::string(name_prefix) + "_ladder");
   desc.set_material(k_building_material_wood);
-  constexpr auto k_standing = static_cast<BuildingStateMask>(
-      static_cast<std::uint8_t>(BuildingStateMask::Normal) |
-      static_cast<std::uint8_t>(BuildingStateMask::Damaged));
   const float top = WW::k_deck_height;
   const float half_run = WW::k_ladder_run * 0.5F;
   const float half_width = WW::k_ladder_half_width;
@@ -834,7 +742,7 @@ auto build_wall_ladder_desc(std::string_view name_prefix,
     const QVector3D offset(side * half_width, 0.0F, 0.0F);
     const QVector3D axis = (head - foot).normalized();
     desc.add_cylinder(
-        foot + offset, head + offset, 0.061F, palette.wood_mid, k_standing);
+        foot + offset, head + offset, 0.061F, palette.wood_mid, k_mask_intact);
     {
       BuildingPartMaterial const binding(desc, k_building_material_metal);
       for (const QVector3D& anchor : {foot + 0.115F * axis, lip, head - 0.06F * axis}) {
@@ -842,7 +750,7 @@ auto build_wall_ladder_desc(std::string_view name_prefix,
                           anchor + offset + 0.055F * axis,
                           0.071F,
                           palette.iron,
-                          k_standing);
+                          k_mask_intact);
       }
     }
     {
@@ -850,7 +758,7 @@ auto build_wall_ladder_desc(std::string_view name_prefix,
       desc.add_box(foot + offset + QVector3D(0, 0.015F, 0),
                    QVector3D(0.07F, 0.015F, 0.07F),
                    palette.earth_dark,
-                   k_standing);
+                   k_mask_intact);
     }
   }
   const int rungs = WW::k_ladder_rungs;
@@ -858,7 +766,7 @@ auto build_wall_ladder_desc(std::string_view name_prefix,
     const float t = (static_cast<float>(i) + 0.75F) / static_cast<float>(rungs);
     const QVector3D at = foot + (lip - foot) * t;
     const QVector3D tone = alternating_stake_color(palette, i);
-    desc.add_box(at, {half_width, 0.035F, 0.052F}, tone, k_standing);
+    desc.add_box(at, {half_width, 0.035F, 0.052F}, tone, k_mask_intact);
   }
 
   desc.add_rotated_box(QVector3D(-0.12F, 0.04F, -0.1F),
@@ -889,7 +797,7 @@ auto build_wall_variant_desc(std::string_view name_prefix,
   }
   for (std::size_t dir = 0; dir < k_dir_count; ++dir) {
     if (layout[dir] == SpanKind::Connected) {
-      const QVector3D end = point_at(dir, k_connected_span_length, 0.0F, 0.0F);
+      const QVector3D end = point_at(dir, k_span_length, 0.0F, 0.0F);
       const int axis = end.x() != 0.0F ? 0 : 2;
       desc.goes_on_at(axis, end[axis]);
     }

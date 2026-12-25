@@ -251,26 +251,22 @@ void TenementBuilder::add_shop_front() {
   {
     BuildingPartLabel const label(m_desc, "awning");
 
-    constexpr std::array<float, k_tenement_variant_count> k_lift{
-        0.0F, 0.08F, -0.04F, 0.12F, 0.03F, -0.02F, 0.10F, 0.05F};
-    constexpr std::array<float, k_tenement_variant_count> k_reach{
-        0.40F, 0.54F, 0.32F, 0.48F, 0.44F, 0.30F, 0.52F, 0.36F};
-    const auto look = static_cast<std::size_t>(m_variant % k_tenement_variant_count);
-    const float wall_y = p + 0.95F + k_lift[look];
-    const float edge_y = p + 0.75F + (k_lift[look] * 0.8F);
+    const auto [x0, x1, wall_y, edge_y, reach] =
+        Game::Visuals::Town::shop_awning(m_variant, false);
     const float wall_z = k_front + 0.012F;
-    const float edge_z = k_front + k_reach[look];
+    const float edge_z = k_front + reach;
     const float run = edge_z - wall_z;
     const float drop = wall_y - edge_y;
     const float length = std::sqrt((run * run) + (drop * drop));
     const float angle = std::atan2(drop, run) * 180.0F / k_pi;
     {
       BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
-      m_desc.add_palette_rotated_box(
-          QVector3D(-0.36F, (wall_y + edge_y) * 0.5F, (wall_z + edge_z) * 0.5F),
-          QVector3D(0.70F, 0.006F, length * 0.5F),
-          QVector3D(angle, 0.0F, 0.0F),
-          k_tenement_cloth_slot);
+      m_desc.add_palette_rotated_box(QVector3D((x0 + x1) * 0.5F,
+                                               (wall_y + edge_y) * 0.5F,
+                                               (wall_z + edge_z) * 0.5F),
+                                     QVector3D((x1 - x0) * 0.5F, 0.006F, length * 0.5F),
+                                     QVector3D(angle, 0.0F, 0.0F),
+                                     k_tenement_cloth_slot);
       for (int stripe = 0; stripe < 4; ++stripe) {
         m_desc.add_rotated_box(QVector3D(-0.885F + (0.35F * static_cast<float>(stripe)),
                                          ((wall_y + edge_y) * 0.5F) + 0.0075F,
@@ -279,8 +275,8 @@ void TenementBuilder::add_shop_front() {
                                QVector3D(angle, 0.0F, 0.0F),
                                k_linen);
       }
-      slot_box(-1.06F,
-               0.34F,
+      slot_box(x0,
+               x1,
                edge_y - 0.062F,
                edge_y - 0.004F,
                edge_z - 0.006F,
@@ -466,12 +462,13 @@ void TenementBuilder::add_ground_storey_dressing() {
 void TenementBuilder::add_balcony(int storey) {
   BuildingPartLabel const label(m_desc, "balcony");
   BuildingPartMaterial const timber(m_desc, k_building_material_wood);
+  constexpr auto balcony = Game::Visuals::Town::k_roman_balcony;
   const float fy = floor_y(storey);
-  const float reach = k_front + 0.29F;
+  const float reach = k_front + balcony.reach;
   for (const float x : {-0.84F, -0.28F, 0.28F, 0.84F}) {
     box(x - 0.022F,
         x + 0.022F,
-        fy - 0.058F,
+        fy + balcony.below,
         fy - 0.012F,
         k_front - 0.03F,
         reach - 0.01F,
@@ -491,7 +488,7 @@ void TenementBuilder::add_balcony(int storey) {
       reach,
       BuildingPalette::k_cedar);
 
-  const float rail_top = fy + 0.29F;
+  const float rail_top = fy + balcony.above - 0.02F;
   for (const float x : {-0.91F, -0.30F, 0.30F, 0.91F}) {
     box(x - 0.014F,
         x + 0.014F,
@@ -659,7 +656,6 @@ void TenementBuilder::add_upper_storey_dressing() {
 }
 
 void TenementBuilder::add_rear_dressing() {
-  const float p = k_pavement_top;
   BuildingPartLabel const label(m_desc, "court_side");
   const auto ground = rear_openings(0);
   const Opening& door =
@@ -718,17 +714,15 @@ void TenementBuilder::add_rear_dressing() {
       0.018F,
       BuildingPalette::k_terracotta_dark);
 
-  if ((m_variant % 2) == 0) {
+  if (Game::Visuals::Town::has_woodshed(m_variant)) {
 
     if (intact()) {
-      const float high = p + 0.90F;
-      const float low = p + 0.80F;
-      const float run = 0.24F;
+      const auto [x0, x1, high, low, run] = Game::Visuals::Town::k_roman_woodshed;
       const float angle = std::atan2(high - low, run) * 180.0F / k_pi;
       BuildingPartMaterial const tiles(m_desc, k_building_material_ceramic);
       m_desc.add_rotated_box(
-          QVector3D(0.44F, (high + low) * 0.5F, k_rear - (run * 0.5F)),
-          QVector3D(0.42F, 0.012F, std::sqrt((run * run) + 0.01F) * 0.5F),
+          QVector3D((x0 + x1) * 0.5F, (high + low) * 0.5F, k_rear - (run * 0.5F)),
+          QVector3D((x1 - x0) * 0.5F, 0.012F, std::sqrt((run * run) + 0.01F) * 0.5F),
           QVector3D(-angle, 0.0F, 0.0F),
           BuildingPalette::k_terracotta);
     }

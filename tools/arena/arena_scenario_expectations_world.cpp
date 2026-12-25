@@ -116,9 +116,7 @@ void ArenaScenarioRunner::Impl::check_movement_expectation(
       if (movement == nullptr || movement_facts == nullptr) {
         continue;
       }
-      auto const& stall = movement_facts->progress.stall;
-      float const going_nowhere =
-          std::max(stall.stalled_seconds, stall.no_closer_seconds);
+      float const going_nowhere = movement_facts->progress.stalled_seconds;
       if (movement->get_has_target() && going_nowhere > budget) {
         wedged.push_back(QStringLiteral("%1 (%2 s in %3)")
                              .arg(entity_id)

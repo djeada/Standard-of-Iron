@@ -4,6 +4,7 @@ import importlib.util
 import math
 import sys
 import unittest
+from array import array
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -140,7 +141,7 @@ class MapPropRepairTest(unittest.TestCase):
         self.assertEqual(found, [])
 
 
-def audit(data, clearance=0.15):
+def audit(data, clearance=0.15, surface=None):
     return REPAIR.audit(
         data,
         "map.json",
@@ -148,6 +149,7 @@ def audit(data, clearance=0.15):
         REPAIR.ROAD_MARGIN,
         REPAIR.SLOPE_STRADDLE_MARGIN,
         REPAIR.CANOPY_OVERHANG_FRACTION,
+        surface=surface,
     )
 
 
@@ -155,8 +157,8 @@ def world(**entries):
     return {"coord_system": "world", "grid": {"width": 200, "height": 200}, **entries}
 
 
-def kinds(data):
-    return sorted(violation.kind for violation in audit(data)[2])
+def kinds(data, surface=None):
+    return sorted(violation.kind for violation in audit(data, surface=surface)[2])
 
 
 def tent(x, z):
@@ -236,10 +238,54 @@ class WaterTest(unittest.TestCase):
         self.assertEqual(found(12, 10), ["water"])
 
 
+class CliffTest(unittest.TestCase):
+    ACROSS = {"start": [-40, 0], "end": [40, 0], "width": 4}
+
+    def found(self, **entries):
+        """What the audit says when nobody can walk the 20 m in the map's middle."""
+        size = 200
+        cells = size * size
+        ground = REPAIR.SurfaceField(
+            width=size,
+            height=size,
+            tile_size=1.0,
+            heights=array("f", bytes(4 * cells)),
+            entrances=bytes(cells),
+            origin=size * 0.5 - 0.5,
+            walkable=bytes(not 90 <= cell % size < 110 for cell in range(cells)),
+        )
+        return kinds(world(**entries), ground)
+
+    def test_a_road_over_ground_nobody_can_walk_is_found(self):
+        self.assertEqual(self.found(roads=[self.ACROSS]), ["cliff"])
+
+    def test_a_road_beside_it_or_on_a_bridge_over_it_is_fine(self):
+        beside = {"start": [-15, -40], "end": [-15, 40], "width": 4}
+        bridge = {"start": [-12, 0], "end": [12, 0], "width": 6}
+        self.assertEqual(self.found(roads=[beside]), [])
+        self.assertEqual(self.found(roads=[self.ACROSS], bridges=[bridge]), [])
+
+
 class StructureTest(unittest.TestCase):
     def test_buildings_are_measured_at_the_size_the_engine_draws(self):
         body = REPAIR.building_body("home")
         self.assertAlmostEqual(body.width, 2.36 * 1.8, places=2)
+
+    def test_wall_bodies_use_world_dimensions_including_both_gate_towers(self):
+        panel = REPAIR.building_body("wall_segment")
+        self.assertAlmostEqual(panel.width, 2.0)
+        self.assertAlmostEqual(panel.depth, 0.96)
+        gate = REPAIR.building_body("wall_gate")
+        self.assertAlmostEqual(gate.width, 10.8)
+        self.assertAlmostEqual(gate.depth, 2.4)
+
+    def test_gate_towers_block_spawns_along_the_wall(self):
+        gate = {"type": "wall_gate", "x": 0, "z": 0, "rotation": 0}
+        spawn = {"type": "civilian", "x": 4.2, "z": 0}
+        data = world(structures=[gate], spawns=[spawn])
+        self.assertEqual(kinds(data), ["overlap"])
+        gate["rotation"] = 90
+        self.assertEqual(kinds(data), [])
 
     def test_turning_a_building_turns_its_footprint(self):
         def found(rotation):
@@ -276,6 +322,23 @@ class StructureTest(unittest.TestCase):
 
         self.assertEqual(kinds(street(3.0)), [])
         self.assertEqual(kinds(street(-30.0)), ["road"])
+
+    def test_a_road_passes_a_wall_only_through_a_gate(self):
+        def street(end_z, *walls):
+            return kinds(
+                world(
+                    structures=list(walls),
+                    roads=[{"start": [0, 30], "end": [0, end_z], "width": 4}],
+                )
+            )
+
+        def wall(start_x, end_x):
+            return {"type": "wall_segment", "start": [start_x, 0], "end": [end_x, 0]}
+
+        gate = {"type": "wall_gate", "x": 0, "z": 0, "rotation": 0}
+        self.assertEqual(street(-30, wall(-20, 20)), ["wall"])
+        self.assertEqual(street(-30, wall(-20, -4), gate, wall(4, 20)), [])
+        self.assertEqual(street(1, wall(-20, 20)), [])
 
     def test_only_square_furniture_may_stand_on_a_plaza(self):
         def on_paving(kind, plaza):

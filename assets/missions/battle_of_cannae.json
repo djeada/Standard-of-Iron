@@ -23,7 +23,7 @@
         "nation": "gauls",
         "position": {
           "x": 199.6,
-          "z": 292.4
+          "z": 327.4
         }
       },
       {
@@ -32,7 +32,7 @@
         "nation": "gauls",
         "position": {
           "x": 214.6,
-          "z": 276.7
+          "z": 311.7
         }
       },
       {
@@ -41,7 +41,7 @@
         "nation": "iberians",
         "position": {
           "x": 208.2,
-          "z": 285.6
+          "z": 320.6
         }
       },
       {
@@ -50,7 +50,7 @@
         "nation": "iberians",
         "position": {
           "x": 218.4,
-          "z": 266.5
+          "z": 301.5
         }
       },
       {
@@ -58,7 +58,7 @@
         "count": 1,
         "position": {
           "x": 213.7,
-          "z": 291.5
+          "z": 326.5
         }
       },
       {
@@ -66,7 +66,7 @@
         "count": 1,
         "position": {
           "x": 222.0,
-          "z": 280.2
+          "z": 315.2
         }
       },
       {
@@ -111,26 +111,47 @@
       "starting_units": [],
       "starting_buildings": [],
       "waves": [
-{"timing": 35.0, "clear_reward": {"gold": 120}, "composition": [{"type": "velites", "count": 3}, {"type": "horse_swordsman", "count": 1}], "entry_point": {"x": 257.0, "z": 306.9}, "label": "The velites come out"},
+        {
+          "timing": 35.0,
+          "clear_reward": {
+            "gold": 120
+          },
+          "composition": [
+            {
+              "type": "velites",
+              "count": 3
+            },
+            {
+              "type": "horse_swordsman",
+              "count": 1
+            }
+          ],
+          "entry_point": {
+            "x": 257.0,
+            "z": 306.9
+          },
+          "label": "The velites come out"
+        },
         {
           "timing": 210.0,
           "clear_reward": {
+            "gold": 120,
             "food": 150
           },
           "composition": [
             {
               "type": "spearman",
-              "count": 10
+              "count": 6
             },
             {
               "type": "swordsman",
-              "count": 8
+              "count": 5
             },
             {
               "type": "archer",
-              "count": 3
+              "count": 2
             }
-             ],
+          ],
           "entry_point": {
             "x": 486,
             "z": 330
@@ -139,6 +160,9 @@
         },
         {
           "timing": 420.0,
+          "clear_reward": {
+            "gold": 120
+          },
           "composition": [
             {
               "type": "horse_swordsman",
@@ -146,7 +170,7 @@
             },
             {
               "type": "spearman",
-              "count": 6
+              "count": 4
             }
           ],
           "entry_point": {
@@ -178,18 +202,21 @@
       "waves": [
         {
           "timing": 300.0,
+          "clear_reward": {
+            "gold": 120
+          },
           "composition": [
             {
               "type": "spearman",
-              "count": 6
+              "count": 3
             },
             {
               "type": "swordsman",
-              "count": 6
+              "count": 3
             },
             {
               "type": "horse_swordsman",
-              "count": 3
+              "count": 2
             }
           ],
           "entry_point": {
@@ -200,18 +227,21 @@
         },
         {
           "timing": 540.0,
+          "clear_reward": {
+            "gold": 120
+          },
           "composition": [
             {
               "type": "spearman",
-              "count": 8
+              "count": 4
             },
             {
               "type": "swordsman",
-              "count": 8
+              "count": 4
             },
             {
               "type": "archer",
-              "count": 4
+              "count": 2
             }
           ],
           "entry_point": {
@@ -243,18 +273,21 @@
       "waves": [
         {
           "timing": 210.0,
+          "clear_reward": {
+            "gold": 120
+          },
           "composition": [
             {
               "type": "spearman",
-              "count": 5
+              "count": 3
             },
             {
               "type": "archer",
-              "count": 4
+              "count": 2
             },
             {
               "type": "velites",
-              "count": 2
+              "count": 1
             }
           ],
           "entry_point": {
@@ -265,14 +298,17 @@
         },
         {
           "timing": 420.0,
+          "clear_reward": {
+            "gold": 120
+          },
           "composition": [
             {
               "type": "swordsman",
-              "count": 6
+              "count": 3
             },
             {
               "type": "horse_swordsman",
-              "count": 4
+              "count": 3
             }
           ],
           "entry_point": {
@@ -302,7 +338,7 @@
     {
       "type": "lose_structure",
       "structure_type": "barracks",
-      "description": "Your command falls \u2014 and the wings fold inward."
+      "description": "Your command falls — and the wings fold inward."
     },
     {
       "type": "lose_all_units",
@@ -326,7 +362,7 @@
     {
       "type": "clear_undead_zone",
       "zone_id": "cannae_old_grave",
-      "description": "Break the old grave west of your hill before the Romans count its dead as theirs."
+      "description": "Break the old grave north of your hill before the Romans count its dead as theirs."
     }
   ],
   "stages": [
@@ -336,7 +372,6 @@
       "structure_types": [
         "barracks"
       ],
-      "required_count": 1,
       "title": "Take the allied camp",
       "description": "Turn the Roman allied camp south of the field, where Varro leads the allied horse.",
       "hint": "It is the closest camp to your hill; take it before the wings close.",
@@ -352,7 +387,6 @@
       "structure_types": [
         "barracks"
       ],
-      "required_count": 2,
       "title": "Take the consular town",
       "description": "Seize the consular town at the centre of the Roman line, behind the legions.",
       "hint": "The centre gives way once the wings are wrapped around it. Put the Gauls and Iberians in Convex Crescent from the Formation panel: the centre bows out toward the enemy and gives ground under pressure while the Africans on the wings hold, as Hannibal's did.",
@@ -368,7 +402,6 @@
       "structure_types": [
         "barracks"
       ],
-      "required_count": 3,
       "title": "Take the river camp",
       "description": "Close the encirclement on Paullus' camp across the Aufidus to the north.",
       "hint": "The ford below the old wreck is shallow in August. With the river camp taken there is nowhere left for the legions to reform.",
@@ -390,12 +423,12 @@
     {
       "trigger": {
         "type": "timer",
-        "time": 180
+        "time": 20.0
       },
       "actions": [
         {
           "type": "show_message",
-          "text": "The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns."
+          "text": "The war chest is full. The mercenary camp at headquarters turns it into warbands, and every Roman assault you break pays for another."
         }
       ]
     },
@@ -408,30 +441,6 @@
         {
           "type": "show_message",
           "text": "Let the Gallic and Iberian crescent take the Roman centre and give ground slowly. Keep both cavalry wings active."
-        }
-      ]
-    },
-    {
-      "trigger": {
-        "type": "timer",
-        "time": 240.0
-      },
-      "actions": [
-        {
-          "type": "show_message",
-          "text": "Paullus' reserves are crossing the Aufidus from the northern camp. Close the pocket faster."
-        }
-      ]
-    },
-    {
-      "trigger": {
-        "type": "timer",
-        "time": 420.0
-      },
-      "actions": [
-        {
-          "type": "show_message",
-          "text": "Fresh Roman horse is coming up from the consular town and the allied camp. Keep your own cavalry between it and your centre."
         }
       ]
     }

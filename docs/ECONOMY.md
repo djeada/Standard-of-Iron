@@ -166,7 +166,9 @@ presentation-only life:
 - **Farms** are worked by presentation-only field hands, drawn as the nation's
   own civilians, and now and then one of them stops for a nap.
 - **Marketplaces** are open courts with billowing awnings, stall sellers,
-  haggling buyers and porters.
+  haggling buyers and porters. A city map can give one another `style`: a
+  portico, a basilica, a quay, open stalls, a fountain, or a stable with three
+  horses that a commander can ride.
 
 All of this is skipped for buildings too small on screen to read, is cut back
 under Reduced effects, and never touches the simulation.

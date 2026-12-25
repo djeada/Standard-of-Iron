@@ -9,80 +9,43 @@
 #include <utility>
 #include <vector>
 
+#include "game/core/nav_profile.h"
 #include "game/util/checkpoint_values.h"
 #include "movement_orders_assignment.h"
 #include "movement_system_gates.h"
 #include "movement_system_motor.h"
 #include "movement_system_mover.h"
 #include "route_follow_system.h"
+#include "route_follow_system_gate.h"
 #include "systems/combat_system/structure_combat.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
+#include "util/planar_vector.h"
 
 namespace Game::Systems {
 
-namespace {
-
-constexpr float k_escape_arrival_radius = 0.6F;
-
-}
-
 auto MovementSystem::capture_checkpoint() const -> QJsonObject {
   using Game::CheckpointValues::write;
-  QJsonArray requests;
-  for (const auto& request : m_path_requests.m_requests) {
-    const auto it = m_path_requests.m_generations.find(request.entity_id);
-    requests.append(write(request.entity_id,
-                          request.target.x(),
-                          request.target.y(),
-                          request.target.z(),
-                          request.navigation_revision,
-                          request.order_sequence,
-                          request.generation,
-                          request.precise_arrival,
-                          it != m_path_requests.m_generations.end() &&
-                              it->second == request.generation));
+  QJsonArray waiting;
+  for (auto const id : m_waiting_for_a_road) {
+    waiting.append(write(id));
   }
   return {{"state", write(m_obstruction_revision, m_duel_footwork.m_clock)},
-          {"requests", requests}};
+          {"waiting_for_a_road", waiting}};
 }
 
 auto MovementSystem::restore_checkpoint(const QJsonObject& state) -> bool {
   using Game::CheckpointValues::read;
   if (!read(state.value("state"), m_obstruction_revision, m_duel_footwork.m_clock) ||
-      !state.value("requests").isArray()) {
+      !state.value("waiting_for_a_road").isArray()) {
     return false;
   }
-  const auto requests = state.value("requests").toArray();
-  if (requests.size() > static_cast<qsizetype>(PathRequestQueue::k_max_pending)) {
-    return false;
-  }
-  PathRequestQueue pending;
-  for (const auto value : requests) {
-    auto& request = pending.m_requests.emplace_back();
-    float x = 0.0F;
-    float y = 0.0F;
-    float z = 0.0F;
-    bool current = false;
-    if (!read(value,
-              request.entity_id,
-              x,
-              y,
-              z,
-              request.navigation_revision,
-              request.order_sequence,
-              request.generation,
-              request.precise_arrival,
-              current)) {
+  m_waiting_for_a_road.clear();
+  for (const auto value : state.value("waiting_for_a_road").toArray()) {
+    if (!read(value, m_waiting_for_a_road.emplace_back())) {
       return false;
     }
-    if (current &&
-        !pending.m_generations.emplace(request.entity_id, request.generation).second) {
-      return false;
-    }
-    request.target = QVector3D(x, y, z);
   }
-  m_path_requests = std::move(pending);
   return true;
 }
 
@@ -111,62 +74,57 @@ void MovementSystem::prepare_routes(Engine::Core::World& world) {
       m_obstruction_revision = revision;
 
       pathfinder->update_navigation_grid();
-      repath_after_obstruction_release(world, *pathfinder);
+      look_again_after_a_release(world, *pathfinder);
     }
   }
-
-  m_path_requests.process(world, &MovementSystem::apply_deferred_route);
+  search_for_roads(world);
 }
 
-void MovementSystem::repath_after_obstruction_release(Engine::Core::World& world,
-                                                      const Pathfinding& pathfinder) {
-  struct RepathCandidate {
-    Engine::Core::EntityID entity_id{0};
-    const Engine::Core::MovementComponent* movement{nullptr};
-    float distance_to_release_sq{0.0F};
-  };
-
+void MovementSystem::look_again_after_a_release(Engine::Core::World& world,
+                                                const Pathfinding& pathfinder) {
   auto const release = pathfinder.last_obstruction_release();
-  std::vector<RepathCandidate> candidates;
-  for (auto [entity_id, movement, transform, unit] :
+  std::vector<std::pair<float, Engine::Core::EntityID>> held_up;
+  for (auto [id, movement, transform, unit] :
        world.view<const Engine::Core::MovementComponent,
                   const Engine::Core::TransformComponent,
                   const Engine::Core::UnitComponent>()) {
-    if (unit.health <= 0 || !movement.get_has_target() ||
-        !movement.get_order_fell_short() ||
-        world.has<Engine::Core::PendingRemovalComponent>(entity_id)) {
+    if (unit.health <= 0 || !movement.falls_short() ||
+        world.has<Engine::Core::WallWalkerComponent>(id) ||
+        world.has<Engine::Core::PendingRemovalComponent>(id)) {
       continue;
     }
     float const dx = transform.position.x - release.center.x();
     float const dz = transform.position.z - release.center.z();
-    candidates.push_back(
-        {.entity_id = entity_id,
-         .movement = &movement,
-         .distance_to_release_sq = release.located ? (dx * dx) + (dz * dz) : 0.0F});
+    held_up.emplace_back(release.located ? (dx * dx) + (dz * dz) : 0.0F, id);
   }
 
-  // The nearest go first, the others get their turn in the next ticks.
-  std::ranges::sort(candidates, {}, [](const RepathCandidate& candidate) {
-    return std::pair{candidate.distance_to_release_sq, candidate.entity_id};
-  });
-  for (auto const& [entity_id, movement, distance_sq] : candidates) {
-    m_path_requests.enqueue(entity_id,
-                            QVector3D(movement->get_requested_goal_x(),
-                                      0.0F,
-                                      movement->get_requested_goal_z()),
-                            movement->get_precise_arrival(),
-                            pathfinder.navigation_revision(),
-                            movement->get_order_sequence());
+  // The nearest go first.
+  std::ranges::sort(held_up);
+  for (auto const& [distance_sq, id] : held_up) {
+    look_for_a_road_later(id);
   }
 }
 
-void MovementSystem::apply_deferred_route(Engine::Core::World& world,
-                                          Engine::Core::EntityID entity_id,
-                                          const QVector3D& target,
-                                          bool precise_arrival) {
-  Assignment::retarget_unit(world, entity_id, target);
-  if (auto* movement = world.try_get<Engine::Core::MovementComponent>(entity_id)) {
-    movement->precise_arrival = precise_arrival;
+void MovementSystem::look_for_a_road_later(Engine::Core::EntityID entity_id) {
+  if (std::ranges::find(m_waiting_for_a_road, entity_id) ==
+      m_waiting_for_a_road.end()) {
+    m_waiting_for_a_road.push_back(entity_id);
+    Engine::Core::count_nav(Engine::Core::NavCounter::RequestsQueued);
+  }
+}
+
+void MovementSystem::search_for_roads(Engine::Core::World& world) {
+  std::size_t searches = 0;
+  while (searches < k_searches_per_tick && !m_waiting_for_a_road.empty()) {
+    auto const id = m_waiting_for_a_road.front();
+    m_waiting_for_a_road.pop_front();
+    auto* entity = world.get_entity(id);
+    auto const* movement = world.try_get<Engine::Core::MovementComponent>(id);
+    if (entity == nullptr || movement == nullptr || !movement->falls_short()) {
+      continue;
+    }
+    Assignment::send(world, *entity, level(*movement->get_sent_to()));
+    ++searches;
   }
 }
 
@@ -197,16 +155,6 @@ void MovementSystem::move_unit(Engine::Core::Entity* entity,
               delta_time,
               transform->position.x,
               transform->position.z};
-
-  if (movement->get_escape_active()) {
-    float const to_exit_x = movement->get_escape_x() - transform->position.x;
-    float const to_exit_z = movement->get_escape_z() - transform->position.z;
-    if ((to_exit_x * to_exit_x) + (to_exit_z * to_exit_z) <=
-            k_escape_arrival_radius * k_escape_arrival_radius ||
-        !movement->get_has_target()) {
-      movement->end_escape();
-    }
-  }
 
   switch (classify_movement_gate(*entity)) {
   case MovementGate::InvalidGround:

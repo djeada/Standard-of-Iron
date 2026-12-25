@@ -2372,6 +2372,41 @@ TEST_F(AISystemTest, BaseManagerMigratesStrategicCenterToStrongerForwardBase) {
   EXPECT_FLOAT_EQ(context.base_pos_x, 100.0F);
 }
 
+TEST_F(AISystemTest, HomeIsTheCampTheCommanderHoldsEvenIfAnotherIsLarger) {
+  auto commander = make_unit(1, 48.0F, 44.0F);
+  commander.is_commander = true;
+
+  Game::Systems::AI::AISnapshot snapshot;
+  snapshot.player_id = 3;
+  snapshot.game_time = 10.0F;
+  snapshot.friendly_units = {
+      make_barracks(50, 40.0F, 40.0F),
+      make_barracks(70, 200.0F, 40.0F),
+      make_building(71, 196.0F, 44.0F, Game::Units::SpawnType::Home),
+      make_building(72, 203.0F, 36.0F, Game::Units::SpawnType::Home),
+      make_building(73, 206.0F, 44.0F, Game::Units::SpawnType::DefenseTower),
+      commander,
+  };
+
+  Game::Systems::AI::AIContext context;
+  context.player_id = 3;
+
+  for (const float now : {10.0F, 12.0F}) {
+    snapshot.game_time = now;
+    Game::Systems::AI::AIReasoner::update_context(snapshot, context);
+    const auto* home = Game::Systems::AI::AIBaseManager::main_base(context);
+    ASSERT_NE(home, nullptr);
+    EXPECT_EQ(home->primary_barracks, 50U) << "at " << now;
+  }
+
+  snapshot.game_time = 14.0F;
+  snapshot.friendly_units.pop_back();
+  Game::Systems::AI::AIReasoner::update_context(snapshot, context);
+  const auto* heaviest = Game::Systems::AI::AIBaseManager::main_base(context);
+  ASSERT_NE(heaviest, nullptr);
+  EXPECT_EQ(heaviest->primary_barracks, 70U) << "weight decides once nobody holds it";
+}
+
 TEST_F(AISystemTest, IsolatedBaseKeepsOwnRallyAndReportsItsOwnThreat) {
   Game::Systems::AI::AISnapshot snapshot;
   snapshot.player_id = 3;
@@ -3460,10 +3495,9 @@ TEST_F(AISystemTest, SnapshotOffersTheWallWalkAndWardOfAWalledTown) {
     ASSERT_NE(wall, nullptr);
     wall->get_component<Engine::Core::UnitComponent>()->spawn_type =
         Game::Units::SpawnType::WallSegment;
-    auto* segment = wall->add_component<Engine::Core::WallSegmentComponent>();
-    segment->inner_z = 1;
-    segment->has_stair = step == 4;
+    wall->add_component<Engine::Core::WallSegmentComponent>();
   }
+  Game::Systems::WallNetworkService::refresh_world(world);
 
   const auto snapshot = Game::Systems::AI::AISnapshotBuilder::build(world, 3);
   EXPECT_EQ(snapshot.wall_posts.size(), 12U)
@@ -3476,6 +3510,7 @@ TEST_F(AISystemTest, SnapshotOffersTheWallWalkAndWardOfAWalledTown) {
   Engine::Core::World bare;
   auto* lone = add_world_unit(bare, 3, 10.0F, 10.0F, 20.0F, true);
   ASSERT_NE(lone, nullptr);
+  Game::Systems::WallNetworkService::refresh_world(bare);
   const auto bare_snapshot = Game::Systems::AI::AISnapshotBuilder::build(bare, 3);
   EXPECT_FALSE(bare_snapshot.has_ward);
   EXPECT_TRUE(bare_snapshot.wall_posts.empty());
@@ -5785,7 +5820,7 @@ TEST_F(AISystemTest, ApplierDropsSubjectsAStaleSnapshotNoLongerOwns) {
       << "a rival's unit and a dead id are not this AI's to steer";
 
   const auto* rival_movement = theirs->get_component<Engine::Core::MovementComponent>();
-  EXPECT_TRUE(rival_movement == nullptr || !rival_movement->get_has_requested_goal())
+  EXPECT_TRUE(rival_movement == nullptr || !rival_movement->is_under_way())
       << "the rival unit must not have been given an order";
 }
 

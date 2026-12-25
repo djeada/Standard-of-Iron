@@ -30,6 +30,11 @@ struct AttackerFrame {
 [[nodiscard]] auto
 attacker_frame(const Engine::Core::Entity& attacker) -> AttackerFrame;
 
+// The same while he strikes this blow. One struck from a saddle is authored on the back
+// of a horse, and its clip is drawn from there.
+[[nodiscard]] auto attacker_frame(const Engine::Core::Entity& attacker,
+                                  const CombatActionDefinition& blow) -> AttackerFrame;
+
 // How much longer than the issue weapon the one in his hand is.
 [[nodiscard]] auto
 weapon_longer_than_issue(const Engine::Core::Entity& fighter) -> float;

@@ -302,7 +302,7 @@ void MissionRuntime::publish_stages(const MissionBinding& binding) {
     entry["progress"] = status.progress;
     entry["required"] = status.required;
     entry["complete"] = status.complete;
-    entry["active"] = status.active;
+    entry["active"] = index == m_stages.active_index();
     entry["has_target"] = status.has_target;
     entry["target_structure_present"] = status.target_structure_present;
     entry["target_structure_is_local"] = status.target_structure_is_local;

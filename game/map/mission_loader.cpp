@@ -192,7 +192,6 @@ auto MissionLoader::parse_wave(const QJsonObject& obj) -> Wave {
     wave.phase = obj["phase"].toInt();
   }
   wave.archetype = obj["archetype"].toString().trimmed().toLower();
-  wave.strength = static_cast<float>(obj["strength"].toDouble(1.0));
   wave.label = obj["label"].toString();
   wave.convoy_checkpoint = obj["convoy_checkpoint"].toString().trimmed();
   if (obj.contains("camp")) {
@@ -238,13 +237,11 @@ auto MissionLoader::parse_ai_setup(const QJsonObject& obj) -> AISetup {
     setup.posture = obj["posture"].toString();
   }
 
-  setup.economy = obj["economy"].toBool(true);
+  setup.economy = obj["economy"].toBool();
 
   if (obj.contains("personality")) {
     setup.personality = parse_ai_personality(obj["personality"].toObject());
   }
-
-  setup.wave_escalation = static_cast<float>(obj["wave_escalation"].toDouble(0.0));
 
   if (obj.contains("starting_units")) {
     const QJsonArray units = obj["starting_units"].toArray();
@@ -326,7 +323,9 @@ auto MissionLoader::parse_stage(const QJsonObject& obj) -> MissionStage {
     stage.structure_types.push_back(obj["structure_type"].toString());
   }
 
-  stage.required_count = obj["required_count"].toInt(stage.required_count);
+  if (obj.contains("required_count")) {
+    stage.required_count = obj["required_count"].toInt();
+  }
 
   if (obj.contains("duration")) {
     stage.duration = static_cast<float>(obj["duration"].toDouble());
@@ -334,6 +333,10 @@ auto MissionLoader::parse_stage(const QJsonObject& obj) -> MissionStage {
 
   if (obj.contains("wave_count")) {
     stage.wave_count = obj["wave_count"].toInt();
+  }
+
+  if (obj.contains("zone_id")) {
+    stage.zone_id = obj["zone_id"].toString();
   }
 
   if (obj.contains("resources")) {
@@ -346,13 +349,6 @@ auto MissionLoader::parse_stage(const QJsonObject& obj) -> MissionStage {
 
   if (obj.contains("target_radius")) {
     stage.target_radius = static_cast<float>(obj["target_radius"].toDouble());
-  }
-
-  if (obj.contains("route") && obj["route"].isArray()) {
-    const QJsonArray route = obj["route"].toArray();
-    for (const auto point_val : route) {
-      stage.route.push_back(parse_position(point_val.toObject()));
-    }
   }
 
   return stage;

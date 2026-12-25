@@ -48,7 +48,6 @@ constexpr float k_burning_body_radius = 0.27F;
 constexpr float k_burning_lower_radius = 0.22F;
 constexpr float k_burning_shoulder_radius = 0.20F;
 
-constexpr float k_elephant_stomp_impact_radius = 0.52F;
 struct StrikeSparks {
   QVector3D color;
   float radius;
@@ -204,6 +203,34 @@ void emit_ground_dust(FrameSubmitter* renderer,
                           intensity * appearance.intensity_scale,
                           animation_time +
                               dust_cell_phase(cluster.cell_x, cluster.cell_z));
+  }
+}
+
+// Each foot an elephant brings down throws up a ring of dust.
+void emit_footfall_dust(FrameSubmitter& renderer,
+                        Engine::Core::World& world,
+                        const EffectSight& sight) {
+  constexpr float k_radius = 0.52F;
+  constexpr float k_intensity = 1.5F;
+  constexpr float k_y_offset = 0.1F;
+  const QVector3D color(0.75F, 0.65F, 0.45F);
+  const auto& terrain = renderer.world_view().terrain_or_empty();
+  for (auto const* elephant :
+       world.collect_entities_with<Engine::Core::ElephantStompImpactComponent>()) {
+    auto const* footfalls =
+        elephant->get_component<Engine::Core::ElephantStompImpactComponent>();
+    auto const* transform = elephant->get_component<Engine::Core::TransformComponent>();
+    if (footfalls == nullptr || transform == nullptr) {
+      continue;
+    }
+    for (auto const& footfall : footfalls->impacts) {
+      if (!sight.reaches(footfall.x, footfall.z, k_radius)) {
+        continue;
+      }
+      auto const position = terrain.resolve_surface_world_position(
+          footfall.x, footfall.z, k_y_offset, transform->position.y);
+      renderer.stone_impact(position, color, k_radius, k_intensity, footfall.time);
+    }
   }
 }
 
@@ -706,63 +733,7 @@ void render_combat_dust(FrameSubmitter* renderer,
     }
   }
 
-  auto& impact_log = renderer->stone_impacts();
-
-  auto elephants =
-      world->collect_entities_with<Engine::Core::ElephantStompImpactComponent>();
-  for (auto* elephant : elephants) {
-    auto* stomp_impact =
-        elephant->get_component<Engine::Core::ElephantStompImpactComponent>();
-    auto* transform = elephant->get_component<Engine::Core::TransformComponent>();
-
-    if (stomp_impact == nullptr || transform == nullptr) {
-      continue;
-    }
-
-    for (auto& impact : stomp_impact->impacts) {
-      if (impact.time < 0.0F) {
-        continue;
-      }
-
-      QVector3D const position(
-          impact.x, transform->position.y + k_stone_impact_y_offset, impact.z);
-
-      if (!sight.reaches(
-              position.x(), position.z(), k_visibility_check_radius * 2.0F)) {
-        impact.time = -1.0F;
-        continue;
-      }
-
-      impact_log.add(StoneImpactEffect{.position = position,
-                                       .start_time = animation_time,
-                                       .duration = k_stone_impact_duration,
-                                       .radius = k_elephant_stomp_impact_radius,
-                                       .intensity = k_stone_impact_intensity});
-      impact.time = -1.0F;
-    }
-
-    stomp_impact->impacts.erase(
-        std::remove_if(
-            stomp_impact->impacts.begin(),
-            stomp_impact->impacts.end(),
-            [](const Engine::Core::ElephantStompImpactComponent::ImpactRecord& impact) {
-              return impact.time < 0.0F;
-            }),
-        stomp_impact->impacts.end());
-  }
-
-  impact_log.expire(animation_time);
-
-  for (const auto& impact : impact_log.impacts()) {
-    if (!sight.reaches(impact.position.x(), impact.position.z(), impact.radius)) {
-      continue;
-    }
-
-    float const impact_time = animation_time - impact.start_time;
-
-    renderer->stone_impact(
-        impact.position, impact.color, impact.radius, impact.intensity, impact_time);
-  }
+  emit_footfall_dust(*renderer, *world, sight);
 }
 
 } // namespace Render::GL

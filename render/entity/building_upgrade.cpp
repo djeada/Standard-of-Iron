@@ -27,6 +27,7 @@
 #include "render/entity/tenement_layout.h"
 #include "render/entity/town_roof.h"
 #include "render/entity/wall_authoring.h"
+#include "render/entity/wall_gate_authoring.h"
 #include "render/frame/draw_context.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/entity_appearance.h"
@@ -290,24 +291,31 @@ auto tower_bastions(bool punic) -> Parts {
   return parts;
 }
 
+// A buttress on either outer face of both towers. It stands out a hand's breadth, so
+// that whoever walks along the tower does not walk through it.
 auto gate_bastions(bool stone_wall) -> Parts {
   Parts parts("gate_bastions");
-  // Keep the passage and the entire swept arc of each leaf open.
-  const float x =
-      Engine::Core::GateComponent::k_passage_half_width + (stone_wall ? 0.80F : 0.54F);
-  const float z = stone_wall ? 0.84F : 0.472F;
+  constexpr float k_width = 0.26F;
+  constexpr float k_z = k_gatehouse.tower_half - 0.14F;
+  const float height = k_gatehouse.tower_top * (stone_wall ? 0.70F : 0.62F);
   for (float s : {-1.0F, 1.0F}) {
     for (float d : {-1.0F, 1.0F}) {
-      add_pier(parts, x * s, z * d, 0.331F, stone_wall ? 4.21F : 3.88F, true);
+      add_pier(parts, k_gatehouse.tower_offset() * s, k_z * d, k_width, height, true);
     }
   }
   return parts;
 }
 
 auto reinforcing_post(bool stone_wall) -> Parts {
+  namespace Walk = Game::Systems::WallWalk;
   Parts parts("masonry_post");
   // Symmetric at corners and junctions. Keep the inner wall walk unobstructed.
-  add_pier(parts, 0, 0, stone_wall ? 0.475F : 0.288F, stone_wall ? 3.13F : 2.79F, true);
+  add_pier(parts,
+           0,
+           0,
+           stone_wall ? 0.475F : 0.288F,
+           Walk::k_crest_height - (stone_wall ? 0.22F : 0.56F),
+           true);
   return parts;
 }
 

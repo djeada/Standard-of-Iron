@@ -1,15 +1,14 @@
 #include "game/commander/commander_traversal.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 #include "game/audio/cue_ids.h"
-#include "game/commander/commander_motor.h"
-#include "game/commander/commander_wall_deck.h"
 #include "game/core/commander_flight.h"
+#include "game/core/commander_ride.h"
 #include "game/core/component.h"
 #include "game/core/fighter_cue.h"
-#include "game/core/wall_walk_geometry.h"
 #include "game/core/world.h"
 #include "game/systems/movement/body_profile.h"
 #include "game/systems/navigation/gate_service.h"
@@ -21,9 +20,7 @@ namespace Game::Commander::Traversal {
 namespace {
 
 namespace Ground = Game::Systems::LedGround;
-namespace Wall = Game::Systems::WallWalk;
 using Animation::TraversalMove;
-using Engine::Core::WallWalkerComponent;
 using Game::Systems::GateService;
 
 constexpr float k_reach = 0.64F;
@@ -54,8 +51,7 @@ auto clear_crossing(Engine::Core::World& world, const Climb& climb) -> bool {
   int const steps = static_cast<int>(std::ceil((end - start).length() / k_probe));
   for (int i = 1; i <= steps; ++i) {
     auto const at = start + (end - start) * (static_cast<float>(i) / steps);
-    auto const hit =
-        Ground::contact(at.x(), at.z(), Ground::k_body_radius, at.y(), climb.wall_id);
+    auto const hit = Ground::contact(at.x(), at.z(), Ground::k_body_radius, at.y());
     if (hit.depth > 0.0F || hit.support > at.y() + Ground::k_step_height) {
       return false;
     }
@@ -99,23 +95,6 @@ auto face_ahead(const QVector3D& from,
   return std::nullopt;
 }
 
-// Ground he can stand on at a spot no higher than his reach.
-auto footing_at(const CommanderHandles& body,
-                const QVector3D& at,
-                float feet,
-                float reach) -> std::optional<QVector3D> {
-  auto const height =
-      Ground::ledge_height(at.x(), at.z(), Ground::k_body_radius, feet, reach);
-  if (!height || Ground::slope_at(at.x(), at.z()).too_steep) {
-    return std::nullopt;
-  }
-  auto profile = Game::Systems::motor_profile_for(body.entity);
-  profile.feet = *height;
-  QVector3D const spot(at.x(), *height, at.z());
-  return Game::Systems::Walkability::can_stand(spot, profile) ? std::optional(spot)
-                                                              : std::nullopt;
-}
-
 // Something low and narrow with clear ground behind it, not a parapet over a drop.
 // He keeps going the way he was, whatever way it lies. His hands go down on its
 // highest part, so that has to be near him.
@@ -153,7 +132,8 @@ auto vault_over(const CommanderHandles& body,
       continue;
     }
     auto const footing =
-        top ? footing_at(body, at, from.y(), Ground::k_step_height) : std::nullopt;
+        top ? footing_at(body.entity, at, from.y(), Ground::k_step_height)
+            : std::nullopt;
     if (!footing) {
       continue;
     }
@@ -178,7 +158,8 @@ auto behind_a_parapet(const CommanderHandles& body,
                       const QVector3D& lip,
                       const QVector3D& into) -> std::optional<QVector3D> {
   constexpr float k_parapet = 1.0F;
-  constexpr float k_thickest = 0.60F;
+  // The crest of a town wall.
+  constexpr float k_thickest = 1.20F;
   for (float in = k_probe; in <= k_thickest; in += k_probe) {
     auto const at = lip + into * in;
     auto const floor =
@@ -190,7 +171,7 @@ auto behind_a_parapet(const CommanderHandles& body,
       continue;
     }
     auto const clear_of_it =
-        footing_at(body, at + into * Ground::k_body_radius, *floor, 0.0F);
+        footing_at(body.entity, at + into * Ground::k_body_radius, *floor, 0.0F);
     return clear_of_it && std::abs(clear_of_it->y() - *floor) < 0.01F ? clear_of_it
                                                                       : std::nullopt;
   }
@@ -206,10 +187,11 @@ auto lean_of_the_face(const Climb& climb, float foot) -> QVector3D {
   return (inward * rise - QVector3D(0.0F, run, 0.0F)).normalized();
 }
 
-auto surface_hold(const CommanderHandles& body,
-                  const QVector3D& from,
-                  const QVector3D& direction,
-                  float near) -> std::optional<Climb> {
+// The way up from one spot at the foot of a face.
+auto way_up(const CommanderHandles& body,
+            const QVector3D& from,
+            const QVector3D& direction,
+            float near) -> std::optional<Climb> {
   // Nothing is climbed from under a roof. From the street, the columns of an
   // arcade are a face like any other, with the roof for its ledge.
   if (Ground::under_roof(from.x(), from.z(), from.y())) {
@@ -265,7 +247,7 @@ auto surface_hold(const CommanderHandles& body,
       top = at;
     }
     auto const footing =
-        top ? footing_at(body, at, from.y(), Climb::k_max_climb) : std::nullopt;
+        top ? footing_at(body.entity, at, from.y(), Climb::k_max_climb) : std::nullopt;
     if (!footing) {
       continue;
     }
@@ -287,8 +269,8 @@ auto surface_hold(const CommanderHandles& body,
     return climb;
   }
   // Where the pull-up leaves him, if there is room for him there.
-  auto const inside =
-      footing_at(body, climb.lip + climb.into * step_in, from.y(), Climb::k_max_climb);
+  auto const inside = footing_at(
+      body.entity, climb.lip + climb.into * step_in, from.y(), Climb::k_max_climb);
   if (inside && std::abs(inside->y() - climb.lip.y()) <= Ground::k_step_height) {
     climb.to = *inside;
   }
@@ -296,62 +278,59 @@ auto surface_hold(const CommanderHandles& body,
   return climb;
 }
 
-// The same wall lane takes over whether reached by a stair, ladder or climb.
-// Aim through the face, so running alongside a wall never drags the player up.
-auto wall_hold(Engine::Core::World& world,
-               const CommanderHandles& body,
-               const QVector3D& from,
-               const QVector3D& direction,
-               float near) -> std::optional<Climb> {
-  auto const nodes =
-      WallDeck::gather(world, body.unit.owner_id, from.x(), from.z(), 3.0F);
-  std::optional<Climb> best;
-  float nearest = Climb::k_max_span;
-  for (auto const& node : nodes) {
-    auto const inside = QVector3D(node.inner_x, 0.0F, node.inner_z).normalized();
-    float const toward = QVector3D::dotProduct(direction, inside);
-    if (std::abs(toward) < 0.65F) {
+// True where something besides the face is in his way up to its edge: it hangs over
+// him, or stands out of the wall beside him.
+auto is_barred(const CommanderHandles& body, Climb climb) -> bool {
+  // His shoulder may brush it as he goes by.
+  constexpr float k_brush = 0.08F;
+  constexpr float k_look = 0.06F;
+  constexpr float k_shoulders = Ground::k_body_radius - k_brush;
+  auto const off_the_face = climb.inward() * Ground::k_body_radius;
+  auto now = Engine::Core::climb_moment(climb, body.transform.scale.y);
+  while (now.can_let_go()) {
+    auto const& feet = now.feet;
+    auto const behind = feet - off_the_face;
+    if (Ground::hung_over(feet.x(),
+                          feet.z(),
+                          k_shoulders,
+                          feet.y() + k_brush,
+                          feet.y() + Ground::k_body_height - k_brush) ||
+        Ground::contact(behind.x(), behind.z(), k_shoulders, feet.y()).depth > 0.0F) {
+      return true;
+    }
+    climb.elapsed += k_look;
+    now = Engine::Core::climb_moment(climb, body.transform.scale.y);
+  }
+  return false;
+}
+
+// He goes up where the wall is clear: right before him, or else at the nearest spot to
+// either side of an awning, a bay or a corner. `way_up_from` finds the way up from one
+// spot, into the face the way it is told.
+template <typename WayUpFrom>
+auto clear_way_up(const CommanderHandles& body,
+                  const QVector3D& from,
+                  const QVector3D& direction,
+                  WayUpFrom&& way_up_from) -> std::optional<Climb> {
+  constexpr std::array k_aside{
+      0.35F, -0.35F, 0.70F, -0.70F, 1.05F, -1.05F, 1.40F, -1.40F};
+  std::optional<Climb> const straight = way_up_from(from, direction);
+  if (!straight || straight->is_vault() || !is_barred(body, *straight)) {
+    return straight;
+  }
+  auto const into = straight->inward();
+  QVector3D const along(into.z(), 0.0F, -into.x());
+  for (float const aside : k_aside) {
+    std::optional<Climb> beside = way_up_from(from + along * aside, into);
+    if (!beside) {
       continue;
     }
-    QVector3D const center(node.x, 0.0F, node.z);
-    float const across = QVector3D::dotProduct(from - center, inside);
-    float const distance = (Wall::k_deck_lane - across) / toward;
-    if (distance < -Wall::k_deck_lane || distance > nearest ||
-        (best && distance == nearest && node.id > best->wall_id)) {
-      continue;
-    }
-    auto target = from + inside * (Wall::k_deck_lane - across);
-    auto const deck = WallDeck::surface_at(nodes, target.x(), target.z());
-    if (!deck || deck->node_id != node.id || deck->on_access) {
-      continue;
-    }
-    float const base = Ground::surface_height(target.x(), target.z());
-    target.setY(base + deck->elevation);
-    // From outside he goes over the crest. From the town it is the edge of the
-    // walk itself that his hands take, out in front of the wall.
-    bool const outside = toward > 0.0F;
-    auto const face = face_ahead(from, direction, near);
-    if (outside && !face) {
-      continue;
-    }
-    auto const into = outside ? inside : -inside;
-    auto lip = outside ? from + into * face->distance
-                       : from + into * (across - Wall::k_deck_outer_edge);
-    lip.setY(outside ? base + Wall::k_crest_height : target.y());
-    bool const at_hand =
-        QVector3D::dotProduct(lip - from, into) <= near + Ground::k_body_radius;
-    if (!at_hand || lip.y() - from.y() > Climb::k_max_climb ||
-        lip.y() <= from.y() + Ground::k_step_height) {
-      continue;
-    }
-    Climb const plan{
-        .from = from, .lip = lip, .into = into, .to = target, .wall_id = node.id};
-    if (clear_crossing(world, plan)) {
-      nearest = distance;
-      best = plan;
+    beside->from = from;
+    if (!is_barred(body, *beside)) {
+      return beside;
     }
   }
-  return best;
+  return std::nullopt;
 }
 
 auto hold_from(Engine::Core::World& world,
@@ -359,23 +338,11 @@ auto hold_from(Engine::Core::World& world,
                const QVector3D& from,
                const QVector3D& direction,
                float near) -> std::optional<Climb> {
-  // A wall with a walk behind its crest is climbed onto the walk. From the walk
-  // the only way further up is a face beside the deck.
-  if (!CommanderMotor::is_on_wall(body.entity)) {
-    if (auto const hold = wall_hold(world, body, from, direction, near)) {
-      return hold;
-    }
-  }
-  auto const hold = surface_hold(body, from, direction, near);
-  return hold && clear_crossing(world, *hold) ? hold : std::nullopt;
-}
-
-auto wall_standing(const Engine::Core::Registry& registry,
-                   Engine::Core::EntityID id) -> bool {
-  auto const* unit = registry.try_get<Engine::Core::UnitComponent>(id);
-  return unit && unit->health > 0 &&
-         registry.has<Engine::Core::WallSegmentComponent>(id) &&
-         !registry.has<Engine::Core::PendingRemovalComponent>(id);
+  auto const onto_a_ledge = [&](const QVector3D& spot, const QVector3D& way) {
+    auto const hold = way_up(body, spot, way, near);
+    return hold && clear_crossing(world, *hold) ? hold : std::nullopt;
+  };
+  return clear_way_up(body, from, direction, onto_a_ledge);
 }
 
 // Every hand and foot is heard as it takes its place on the stone.
@@ -405,38 +372,25 @@ void sound_the_holds(const Engine::Core::Entity& entity,
 
 } // namespace
 
+auto footing_at(const Engine::Core::Entity& man,
+                const QVector3D& at,
+                float feet,
+                float reach) -> std::optional<QVector3D> {
+  auto const height =
+      Ground::ledge_height(at.x(), at.z(), Ground::k_body_radius, feet, reach);
+  if (!height || Ground::slope_at(at.x(), at.z()).too_steep) {
+    return std::nullopt;
+  }
+  auto profile = Game::Systems::motor_profile_for(man);
+  profile.feet = *height;
+  QVector3D const spot(at.x(), *height, at.z());
+  return Game::Systems::Walkability::can_stand(spot, profile) ? std::optional(spot)
+                                                              : std::nullopt;
+}
+
 auto feet_of(const CommanderHandles& body) -> QVector3D {
   auto const& p = body.transform.position;
   return {p.x, feet_height(body.commander_data, body.transform), p.z};
-}
-
-void leave_deck(const CommanderHandles& body) {
-  auto* registry = body.entity.registry();
-  auto const id = body.entity.get_id();
-  auto const* walker = registry->try_get<WallWalkerComponent>(id);
-  if (walker == nullptr || !walker->player_driven || body.commander_data == nullptr) {
-    return;
-  }
-  body.commander_data->jump_height_offset += walker->elevation;
-  registry->remove<WallWalkerComponent>(id);
-}
-
-auto deck_elevation(const CommanderHandles& body) -> std::optional<float> {
-  auto* registry = body.entity.registry();
-  auto const id = body.entity.get_id();
-  auto const* walker = registry->try_get<WallWalkerComponent>(id);
-  if (!walker || !walker->player_driven) {
-    return std::nullopt;
-  }
-  auto* data = body.commander_data;
-  if (!data || !data->fpv_controlled || wall_standing(*registry, walker->wall_id)) {
-    return walker->elevation;
-  }
-  leave_deck(body);
-  if (!data->jump_active) {
-    begin_flight(*data, 0.0F);
-  }
-  return std::nullopt;
 }
 
 auto find_hold(Engine::Core::World& world,
@@ -447,10 +401,6 @@ auto find_hold(Engine::Core::World& world,
   if (!data || !data->fpv_controlled || data->dive_attack_active ||
       direction.lengthSquared() < 0.01F ||
       world.has<Engine::Core::RaftRiderComponent>(id)) {
-    return std::nullopt;
-  }
-  if (auto const* walker = world.try_get<WallWalkerComponent>(id);
-      walker != nullptr && !walker->player_driven) {
     return std::nullopt;
   }
   // The hands find the same holds from a jump as from the street. A face met in
@@ -499,8 +449,10 @@ auto still_there(const CommanderHandles& body, const Climb& climb) -> bool {
   if (GateService::blocks_line(climb.from, climb.to)) {
     return false;
   }
-  if (climb.wall_id != 0) {
-    return wall_standing(*body.entity.registry(), climb.wall_id);
+  auto const& registry = *body.entity.registry();
+  if (auto const* ride = registry.try_get<Engine::Core::CommanderRideComponent>(
+          body.entity.get_id())) {
+    return Engine::Core::mount_at(registry, ride->mount).has_value();
   }
   auto const& p = climb.to;
   auto const hit = Ground::contact(p.x(), p.z(), Ground::k_body_radius, p.y());
@@ -523,14 +475,6 @@ auto advance(const CommanderHandles& body, Climb& climb, float dt) -> bool {
   data.jump_height_offset = std::max(0.0F, feet.y() - ground);
   if (goes_on) {
     return true;
-  }
-  if (climb.wall_id != 0) {
-    auto* walker = registry->emplace<WallWalkerComponent>(id);
-    walker->player_driven = true;
-    walker->wall_id = climb.wall_id;
-    walker->elevation = climb.to.y() - ground;
-    body.transform.position.y = climb.to.y();
-    data.jump_height_offset = 0.0F;
   }
   data.jump_active = false;
   data.airborne_velocity = 0.0F;

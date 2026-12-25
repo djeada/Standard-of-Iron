@@ -313,13 +313,8 @@ TEST_F(BuilderCrewsTest, ACrewThatCannotWalkStraightToItsTreeWorksFromWhereItSta
   const QVector3D start = position_of(crew);
   const QVector3D tree_spot(start.x() + 4.0F, 0.0F, start.z());
   const auto tree = tree_at(tree_spot.x(), tree_spot.z());
-  m_session->building_collision().register_building(
-      9999U,
-      "shed",
-      start.x() + 2.0F,
-      start.z(),
-      k_player,
-      Game::Systems::BuildingCollisionRegistry::BuildingSize{1.0F, 4.0F});
+  m_session->building_collision().register_footprint(
+      {start.x() + 2.0F, start.z(), 1.0F, 4.0F, k_player, 9999U});
   if (auto* pathfinder = Game::Systems::NavGrid::get_pathfinder()) {
     pathfinder->update_navigation_grid();
   }

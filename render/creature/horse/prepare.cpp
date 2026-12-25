@@ -26,7 +26,6 @@
 #include "render/creature/pipeline/preparation_common.h"
 #include "render/creature/pipeline/prepared_submit.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
-#include "render/creature/quadruped/clip_set.h"
 #include "render/creature/quadruped/mount_scale.h"
 #include "render/creature/quadruped/quadruped_prepare.h"
 #include "render/creature/quadruped/render_stats.h"
@@ -41,7 +40,7 @@ namespace Render::Horse {
 
 namespace {
 
-constexpr Render::Creature::Quadruped::ClipSet k_horse_clips{0U, 1U, 2U, 3U, 4U, 5U};
+constexpr auto k_horse_clips = Animation::horse_clip_table();
 constexpr float k_ground_clearance_epsilon = 1.0e-5F;
 constexpr float k_horse_max_ground_pitch_degrees = 22.0F;
 
@@ -57,38 +56,50 @@ auto default_full_horse_request_seed(const Render::GL::DrawContext& ctx) noexcep
 // clock, including when a galloping horse begins to fall.
 struct HorsePlayback {
   Render::Creature::AnimationStateId state;
-  std::uint16_t clip;
   float phase;
 };
+
+auto playback_of(const Render::GL::HorseClipMoment& clip) noexcept -> HorsePlayback {
+  return {Render::GL::horse_state_of(clip), clip.phase};
+}
 
 auto horse_playback(const Render::GL::AnimationInputs& anim,
                     const Render::GL::HorseMotionSample& motion) noexcept
     -> HorsePlayback {
   using State = Render::Creature::AnimationStateId;
   if (anim.is_dying) {
-    return {State::Die, Animation::k_horse_die_clip, anim.death_progress};
+    return {State::Die, anim.death_progress};
   }
   if (anim.is_dead) {
-    return {State::Dead, Animation::k_horse_dead_clip, 1.0F};
+    return {State::Dead, 1.0F};
   }
-  auto const gait = motion.playback_gait_type;
-  auto const state = motion.is_fighting
-                         ? State::AttackMelee
-                         : Render::Creature::animation_state_for_movement(
-                               Render::GL::movement_animation_for_horse_gait(gait));
-  return {state,
-          Render::Creature::Quadruped::clip_for_motion(
-              k_horse_clips, gait, motion.is_fighting),
-          motion.phase};
+  return playback_of(motion.clip());
+}
+
+// How much of the gait it is leaving a horse still shows. A fall has the whole body.
+auto outgoing_share(const Render::GL::AnimationInputs& anim,
+                    const Render::GL::HorseMotionSample& motion) noexcept -> float {
+  return anim.is_dying || anim.is_dead ? 0.0F : motion.outgoing_weight;
+}
+
+// How high the lowest hoof is over the model's origin.
+auto horse_contact_y(const Render::GL::AnimationInputs& anim,
+                     const Render::GL::HorseMotionSample& motion) noexcept -> float {
+  auto const contact = [](const HorsePlayback& playback) {
+    return Render::Creature::Pipeline::horse_clip_contact_y(
+               k_horse_clips[Animation::state_index(playback.state)], playback.phase)
+        .value_or(0.0F);
+  };
+  float const now = contact(horse_playback(anim, motion));
+  float const share = outgoing_share(anim, motion);
+  return share > 0.0F ? std::lerp(now, contact(playback_of(motion.outgoing)), share)
+                      : now;
 }
 
 void ground_horse_model(const Game::Map::TerrainService& terrain,
                         QMatrix4x4& model,
-                        std::uint16_t clip_id,
-                        float phase) noexcept {
+                        float contact_y) noexcept {
   float const y_scale = model.mapVector(QVector3D(0.0F, 1.0F, 0.0F)).length();
-  float const contact_y =
-      Render::Creature::Pipeline::horse_clip_contact_y(clip_id, phase).value_or(0.0F);
   Render::Creature::Pipeline::ground_model_contact_to_surface(
       terrain, model, contact_y, y_scale);
   auto const grounded_origin = Render::Creature::Pipeline::model_world_origin(model);
@@ -103,9 +114,8 @@ auto grounded_horse_world(const Render::GL::DrawContext& ctx,
                           const Render::GL::HorseMotionSample& motion) noexcept
     -> QMatrix4x4 {
   QMatrix4x4 world = ctx.model;
-  auto const playback = horse_playback(anim, motion);
   ground_horse_model(
-      ctx.world_view.terrain_or_empty(), world, playback.clip, playback.phase);
+      ctx.world_view.terrain_or_empty(), world, horse_contact_y(anim, motion));
 
   Render::pitch_model_to_ground(
       world, ctx.world_view.terrain_or_empty(), k_horse_max_ground_pitch_degrees);
@@ -253,8 +263,6 @@ void prepare_horse_render(const Render::Creature::Pipeline::UnitVisualSpec& spec
   const float horse_y_scale =
       horse_ctx.model.mapVector(QVector3D(0.0F, 1.0F, 0.0F)).length();
   auto const playback = horse_playback(anim, motion);
-  const float horse_contact_y =
-      RCP::horse_clip_contact_y(playback.clip, playback.phase).value_or(0.0F);
 
   RCQ::QuadrupedRuntimeInput input{};
   input.ctx = &horse_ctx;
@@ -266,8 +274,13 @@ void prepare_horse_render(const Render::Creature::Pipeline::UnitVisualSpec& spec
   input.phase = playback.phase;
   input.world = horse_ctx.model;
   input.seed = request_seed.value_or(default_full_horse_request_seed(ctx));
-  input.surface_world_y = horse_world_pos.y() - k_ground_clearance_epsilon +
-                          horse_contact_y * horse_y_scale;
+  float const hooves_y = horse_world_pos.y() - k_ground_clearance_epsilon +
+                         horse_contact_y(anim, motion) * horse_y_scale;
+  // Its shadow stays on the ground when it leaps.
+  input.surface_world_y =
+      motion.is_leaping ? ctx.world_view.terrain_or_empty().resolve_surface_world_y(
+                              horse_world_pos.x(), horse_world_pos.z(), 0.0F, hooves_y)
+                        : hooves_y;
   input.surface_height_valid = true;
   input.shadow_intensity_scale = ((anim.is_dying || anim.is_dead) ? 0.45F : 1.0F) *
                                  RCP::corpse_shadow_scale(anim.death_sink_progress);
@@ -279,6 +292,13 @@ void prepare_horse_render(const Render::Creature::Pipeline::UnitVisualSpec& spec
   body_state.variant = v;
   body_state.animation_state = input.animation;
   body_state.phase = input.phase;
+  // Far off nobody sees which way a leg is going.
+  if (lod == Render::Creature::CreatureLOD::Full) {
+    auto const leaving = playback_of(motion.outgoing);
+    body_state.outgoing_state = leaving.state;
+    body_state.outgoing_phase = leaving.phase;
+    body_state.outgoing_weight = outgoing_share(anim, motion);
+  }
   add_quadruped(out.bodies, body_state);
 
   RCQ::add_quadruped_shadow(input, body, out);

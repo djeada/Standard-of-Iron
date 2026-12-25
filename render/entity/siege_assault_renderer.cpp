@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <initializer_list>
 #include <memory>
 #include <numbers>
@@ -16,6 +17,7 @@
 #include "game/core/component_core.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
+#include "game/units/rigid_body.h"
 #include "render/entity/siege_renderer_common.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/entity_appearance.h"
@@ -29,7 +31,7 @@ namespace Render::GL {
 namespace {
 
 constexpr float k_ram_wreck_sink_depth = 1.4F;
-constexpr float k_tower_wreck_sink_depth = 2.6F;
+constexpr float k_tower_wreck_sink_depth = 3.5F;
 constexpr float k_assault_crew_sink_depth = 0.6F;
 
 using Render::Geom::clamp_vec_01;
@@ -305,13 +307,20 @@ void draw_ram_body(const DrawContext& p,
       g, c, {-W + 0.04F, k_ram_eave, -L + 0.05F}, 0.80F, p.animation_time, seed);
 }
 
-constexpr float k_tower_base_half = 0.52F;
-constexpr float k_tower_top_half = 0.44F;
+constexpr float k_tower_base_half = 0.60F;
+constexpr float k_tower_top_half = 0.46F;
 constexpr float k_tower_chassis = 0.32F;
-constexpr float k_tower_floor_one = 1.05F;
-constexpr float k_tower_bridge_floor = 1.94F;
-constexpr float k_tower_top = 2.62F;
-constexpr float k_tower_parapet = 2.95F;
+constexpr float k_tower_bridge_floor = Game::Units::k_siege_tower_bridge_floor;
+constexpr float k_tower_parapet = Game::Units::k_siege_tower_height;
+constexpr float k_tower_top = k_tower_parapet - 0.33F;
+// Its storeys from the ground up. The men go in at the back of the lowest and out over
+// the bridge from the highest.
+constexpr std::array k_tower_floors{k_tower_chassis + 0.04F,
+                                    1.05F,
+                                    (1.05F + k_tower_bridge_floor) * 0.5F,
+                                    k_tower_bridge_floor,
+                                    k_tower_top};
+constexpr std::size_t k_tower_storeys = k_tower_floors.size() - 1U;
 constexpr float k_tower_door_half = 0.32F;
 constexpr float k_tower_bridge_length = 0.86F;
 
@@ -422,10 +431,7 @@ void draw_tower_body(const DrawContext& p,
             c.wood_dark);
     }
   }
-  for (float y : {k_tower_chassis + 0.02F,
-                  k_tower_floor_one,
-                  k_tower_bridge_floor,
-                  k_tower_top}) {
+  for (float y : k_tower_floors) {
     float const h = tower_half(y);
     for (float s : {-1.0F, 1.0F}) {
       g.box({0.0F, y, s * h}, {h, 0.032F, 0.032F}, c.wood_frame);
@@ -434,27 +440,30 @@ void draw_tower_body(const DrawContext& p,
     g.box({0.0F, y - 0.02F, 0.0F}, {h - 0.03F, 0.015F, h - 0.03F}, c.wood_light * 0.9F);
   }
 
-  clad_band(g, c, 0, k_tower_chassis + 0.05F, k_tower_floor_one, 0.0F, 0);
-  clad_band(g, c, 0, k_tower_floor_one, k_tower_bridge_floor, 0.0F, 2);
-  clad_band(g, c, 0, k_tower_bridge_floor, k_tower_top, k_tower_door_half, 4);
-  for (int face : {2, 3}) {
-    clad_band(g, c, face, k_tower_chassis + 0.05F, k_tower_floor_one, 0.0F, 1 + face);
-    clad_band(g, c, face, k_tower_floor_one, k_tower_bridge_floor, 0.0F, 3 + face);
-    clad_band(g, c, face, k_tower_bridge_floor, k_tower_top, 0.0F, face);
+  for (std::size_t storey = 0; storey < k_tower_storeys; ++storey) {
+    float const floor = k_tower_floors[storey];
+    float const ceiling = k_tower_floors[storey + 1U];
+    float const door = storey + 1U == k_tower_storeys ? k_tower_door_half : 0.0F;
+    int const tone = 2 * static_cast<int>(storey);
+    clad_band(g, c, 0, floor, ceiling, door, tone);
+    if (storey > 0U) {
+      clad_band(g, c, 1, floor, ceiling, 0.0F, tone + 1);
+    }
+    for (int face : {2, 3}) {
+      clad_band(g, c, face, floor, ceiling, 0.0F, tone + 1 + face);
+    }
   }
-  clad_band(g, c, 1, k_tower_floor_one, k_tower_bridge_floor, 0.0F, 1);
-  clad_band(g, c, 1, k_tower_bridge_floor, k_tower_top, 0.0F, 3);
 
   float const ladder_z = -B + 0.10F;
   for (float x : {0.12F, 0.32F}) {
     g.cyl({x, k_tower_chassis, ladder_z},
-          {x, k_tower_floor_one, ladder_z + 0.08F},
+          {x, k_tower_floors[1], ladder_z + 0.08F},
           0.016F,
           c.wood_light);
   }
   for (int rung = 1; rung < 6; ++rung) {
     float const t = static_cast<float>(rung) / 6.0F;
-    float const y = k_tower_chassis + (k_tower_floor_one - k_tower_chassis) * t;
+    float const y = k_tower_chassis + (k_tower_floors[1] - k_tower_chassis) * t;
     g.cyl({0.12F, y, ladder_z + 0.08F * t},
           {0.32F, y, ladder_z + 0.08F * t},
           0.011F,

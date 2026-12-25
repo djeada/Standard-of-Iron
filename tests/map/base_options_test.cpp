@@ -1,5 +1,6 @@
 #include <QDir>
 #include <QFileInfo>
+#include <QHash>
 #include <QSet>
 #include <QString>
 #include <QStringList>
@@ -154,6 +155,20 @@ TEST(BaseMarkersTest, NoSkirmishMapOffersTwoBasesUnderTheSameName) {
     EXPECT_EQ(names.size(), markers.size())
         << path.toStdString() << " names two of its bases the same way";
   }
+}
+
+// The preview is turned like the camera, and so is its compass rose: on The Two Fords
+// north lies at the lower left and the first seat on the right.
+TEST(BaseMarkersTest, ASeatIsNamedByTheCompassRoseAndNotByItsPlaceOnThePicture) {
+  QHash<QString, QString> name_of;
+  for (const QVariant& entry : Game::Map::Minimap::MapPreviewGenerator::base_markers(
+           map_path(QStringLiteral("map_rivers.json")))) {
+    const QVariantMap marker = entry.toMap();
+    name_of.insert(marker.value(QStringLiteral("key")).toString(),
+                   marker.value(QStringLiteral("name")).toString());
+  }
+  EXPECT_EQ(name_of.value(QStringLiteral("p1_barracks")), QStringLiteral("South-West"));
+  EXPECT_EQ(name_of.value(QStringLiteral("p2_barracks")), QStringLiteral("North-East"));
 }
 
 TEST(BaseMarkersTest, AnAuthoredPlaceKeepsItsNameAndASlotBaseGetsItsBearing) {

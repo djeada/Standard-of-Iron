@@ -37,11 +37,7 @@ auto TenementShell::storeys() const -> int {
 }
 
 auto TenementShell::floor_y(int storey) const -> float {
-  if (storey <= 0) {
-    return k_pavement_top;
-  }
-  return k_pavement_top + k_ground_storey +
-         (static_cast<float>(storey - 1) * k_upper_storey);
+  return Game::Visuals::Town::tenement_floor(storey);
 }
 
 auto TenementShell::ceiling_y(int storey) const -> float {

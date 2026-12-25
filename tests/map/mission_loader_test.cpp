@@ -175,6 +175,24 @@ TEST_F(MissionLoaderTest, ParsesAISetups) {
   EXPECT_EQ(mission.ai_setups[0].waves.size(), 1);
 }
 
+TEST_F(MissionLoaderTest, AnEnemyRaisesMenOnlyWhenTheMissionSaysSo) {
+  const auto raises_men = [this](const QString& extra) {
+    QTemporaryFile file;
+    EXPECT_TRUE(file.open());
+    file.write(createTestMission()
+                   .replace(QStringLiteral("\"id\": \"enemy_1\","),
+                            QStringLiteral("\"id\": \"enemy_1\",") + extra)
+                   .toUtf8());
+    file.close();
+    MissionDefinition mission;
+    EXPECT_TRUE(MissionLoader::load_from_json_file(file.fileName(), mission));
+    return !mission.ai_setups.empty() && mission.ai_setups.front().economy;
+  };
+
+  EXPECT_FALSE(raises_men({}));
+  EXPECT_TRUE(raises_men(QStringLiteral("\"economy\": true,")));
+}
+
 TEST_F(MissionLoaderTest, ParsesPerUnitAlliedNations) {
   QJsonObject root = QJsonDocument::fromJson(createTestMission().toUtf8()).object();
   QJsonArray ai_setups = root.value("ai_setups").toArray();
@@ -506,7 +524,7 @@ TEST_F(MissionLoaderTest, ParsesMissionStages) {
   ASSERT_NE(capture_it, mission.stages.end());
   ASSERT_EQ(capture_it->structure_types.size(), 1U);
   EXPECT_EQ(capture_it->structure_types.front(), QStringLiteral("barracks"));
-  EXPECT_GE(capture_it->required_count, 1);
+  EXPECT_TRUE(capture_it->target.has_value());
 }
 
 TEST_F(MissionLoaderTest,

@@ -23,6 +23,10 @@ auto framing_state_name(Game::Commander::CommanderFramingState state) -> QString
     return QStringLiteral("bow_aim");
   case Game::Commander::CommanderFramingState::Climb:
     return QStringLiteral("climb");
+  case Game::Commander::CommanderFramingState::Saddle:
+    return QStringLiteral("saddle");
+  case Game::Commander::CommanderFramingState::Howdah:
+    return QStringLiteral("howdah");
   }
 
   return QStringLiteral("unknown");

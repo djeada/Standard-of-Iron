@@ -91,7 +91,7 @@ TestCase {
                     "name": "Carthage"
                 }]
 
-            function start_loading_maps() {
+            function refresh_maps() {
             }
 
             function map_bases(path) {

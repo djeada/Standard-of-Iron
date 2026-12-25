@@ -179,7 +179,7 @@ void Pathfinding::rebuild_clearance(int min_x, int max_x, int min_z, int max_z) 
     }
   }
 
-  auto const& passages = buildings().navigation_passages();
+  auto const& passages = building_collisions().navigation_passages();
 
   for (int z = min_z; z <= max_z; ++z) {
     for (int x = min_x; x <= max_x; ++x) {

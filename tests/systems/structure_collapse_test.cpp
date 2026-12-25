@@ -3,13 +3,17 @@
 #include <memory>
 #include <numbers>
 
+#include "game/core/ambient_session.h"
 #include "game/core/component.h"
 #include "game/core/death_sequence.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
+#include "game/systems/building_collision_registry.h"
+#include "game/systems/building_roof.h"
 #include "game/systems/cleanup_system.h"
 #include "game/systems/combat_system/damage_application.h"
 #include "game/systems/economy/production_system.h"
+#include "game/systems/economy/production_system_repair.h"
 
 namespace {
 
@@ -84,6 +88,37 @@ TEST_F(StructureCollapseTest, ADestroyedStructureCollapsesInsteadOfVanishing) {
   EXPECT_TRUE(barracks->get_component<RenderableComponent>()->visible)
       << "the ruin stays drawn while it comes down";
   EXPECT_FALSE(Engine::Core::is_live_entity(*barracks));
+}
+
+TEST_F(StructureCollapseTest, ABatteredHouseLosesItsAwnings) {
+  auto* house = add_structure(SpawnType::Home);
+  auto* lot = house->get_component<Engine::Core::BuildingComponent>();
+  lot->visual_style = "tenement";
+  lot->original_nation_id = Game::Systems::NationID::Carthage;
+  auto& ground = *Game::Session::services_for(world()).building_collision;
+  auto const awning = [&] {
+    return !Game::Systems::hanging_parts(ground.find_building(house->get_id())->roof)
+                .empty();
+  };
+  // Where it stands decides which house it is, and not every one keeps a shop.
+  for (float x = 0.0F; x < 20.0F; x += 0.5F) {
+    ground.unregister_building(house->get_id());
+    ground.register_building(house->get_id(), "home", x, 0.0F, k_owner, 0.0F, lot);
+    if (awning()) {
+      break;
+    }
+  }
+  ASSERT_TRUE(awning());
+  Game::Systems::Combat::apply_unit_damage(&world(), house, 40);
+  EXPECT_TRUE(awning()) << "a scratch does not bring it down";
+  Game::Systems::Combat::apply_unit_damage(&world(), house, 100);
+  EXPECT_FALSE(awning()) << "nothing is drawn there any more";
+  auto* builder = world().create_entity();
+  auto* work = builder->add_component<Engine::Core::BuilderProductionComponent>();
+  work->structure_task_entity_id = house->get_id();
+  while (Game::Systems::ProductionTasks::apply_structure_repair_tick(&world(), work)) {
+  }
+  EXPECT_TRUE(awning()) << "repaired, it hangs there again";
 }
 
 TEST_F(StructureCollapseTest, TheRuinIsRemovedOnlyAfterItHasSunk) {

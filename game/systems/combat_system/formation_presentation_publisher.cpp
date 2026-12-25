@@ -24,6 +24,7 @@
 #include "../rigid_bodies.h"
 #include "combat_utils.h"
 #include "formation_combat_roles.h"
+#include "formation_crowd.h"
 #include "formation_local_frame.h"
 #include "formation_slot_directive.h"
 #include "formation_structure_facade.h"
@@ -36,40 +37,6 @@ namespace Game::Systems::Combat {
 namespace {
 
 using Soldier = Engine::Core::FormationSoldierPresentation;
-
-void collect_foreign_fighters(Engine::Core::World& world, ForeignSoldierGrid& grid) {
-  grid.clear();
-  for (auto [entity_ref, entity_unit] :
-       world.entity_view<Engine::Core::UnitComponent>()) {
-    auto const* published = world.try_get<Engine::Core::FormationPresentationComponent>(
-        entity_ref.get_id());
-    if (published == nullptr || !published->melee_ordered) {
-      continue;
-    }
-    auto const* published_attack =
-        world.try_get<Engine::Core::AttackComponent>(entity_ref.get_id());
-    auto const* published_contact =
-        world.try_get<Engine::Core::FormationContactComponent>(entity_ref.get_id());
-    bool const fighting =
-        (published_attack != nullptr && published_attack->in_melee_lock) ||
-        (published_contact != nullptr &&
-         std::any_of(published_contact->fronts.begin(),
-                     published_contact->fronts.end(),
-                     [](auto const& front) { return front.in_contact; }));
-    if (!fighting) {
-      continue;
-    }
-    for (auto const& soldier : published->soldiers) {
-      if (soldier.alive && soldier.world_motion_valid) {
-        grid.insert({entity_ref.get_id(),
-                     soldier.slot_index,
-                     soldier.world_x,
-                     soldier.world_z});
-      }
-    }
-  }
-  grid.index();
-}
 
 void tick_formation_hit(Engine::Core::Entity& entity, float delta_time) {
   auto* hit = entity.get_component<Engine::Core::FormationHitPresentationComponent>();
@@ -111,6 +78,31 @@ auto collect_damage_carriers(Engine::Core::Entity& entity,
   return carriers;
 }
 
+// What every company is published from in the same tick.
+struct Tick {
+  LayoutCache& layouts;
+  const CrowdBoard& crowd;
+  const SurroundBoard& surrounds;
+  const BoxField& props;
+  const BoxField& walls;
+  // Wagons and stairs, which come and go without a prop or a house changing.
+  const BoxField& standing;
+  // The tick, the props and the houses, as one number.
+  std::uint64_t rest_key{0U};
+  float delta_time{0.0F};
+};
+
+// What stands round one company while it is published.
+struct Surroundings {
+  std::vector<TurnedBox> obstacles;
+  std::vector<TurnedBox> walls;
+};
+
+auto place_of(const Engine::Core::TransformComponent& transform) -> PlanarPoint {
+  return {.x = transform.position.x, .z = transform.position.z};
+}
+
+// From the middle of the company to the furthest side of its furthest man.
 auto soldier_reach(const EntityFrame& frame) -> float {
   float reach_sq = 0.0F;
   for (auto const& slot : frame.layout.all_slots) {
@@ -124,98 +116,39 @@ auto soldier_reach(const EntityFrame& frame) -> float {
       reach_sq = std::max(reach_sq, dx * dx + dz * dz);
     }
   }
-  return std::sqrt(reach_sq);
+  return std::sqrt(reach_sq) + frame.layout.body_radius;
 }
 
-void join_touching_bodies(std::vector<SolidBody>& bodies) {
-  constexpr float k_touching = 1.0e-3F;
-  auto const same = [](float a, float b) {
-    return std::abs(a - b) <= k_touching;
-  };
-  auto const join_runs =
-      [&](auto lane_low, auto lane_high, auto run_low, auto run_high) {
-        std::sort(
-            bodies.begin(), bodies.end(), [&](const SolidBody& a, const SolidBody& b) {
-              if (!same(a.*lane_low, b.*lane_low)) {
-                return a.*lane_low < b.*lane_low;
-              }
-              if (!same(a.*lane_high, b.*lane_high)) {
-                return a.*lane_high < b.*lane_high;
-              }
-              return a.*run_low < b.*run_low;
-            });
-        std::size_t kept = 0;
-        for (std::size_t index = 1; index < bodies.size(); ++index) {
-          SolidBody& run = bodies[kept];
-          SolidBody const& next = bodies[index];
-          if (same(run.*lane_low, next.*lane_low) &&
-              same(run.*lane_high, next.*lane_high) &&
-              next.*run_low <= run.*run_high + k_touching) {
-            run.*run_high = std::max(run.*run_high, next.*run_high);
-          } else {
-            bodies[++kept] = next;
-          }
-        }
-        bodies.resize(kept + 1U);
-      };
-  if (bodies.size() < 2U) {
-    return;
+// The wagons and stairs his men could walk into. A company does not rest through a
+// change of these, so they are looked for before it is asked whether it may.
+void look_for_standing(EntityFrame& frame,
+                       const BoxField& standing,
+                       Surroundings& around) {
+  around.obstacles.clear();
+  if (frame.actor != nullptr && !standing.boxes().empty()) {
+    float const reach = soldier_reach(frame) + k_obstacle_awareness;
+    standing.gather_near(place_of(*frame.actor), reach, around.obstacles);
   }
-  join_runs(&SolidBody::min_z, &SolidBody::max_z, &SolidBody::min_x, &SolidBody::max_x);
-  join_runs(&SolidBody::min_x, &SolidBody::max_x, &SolidBody::min_z, &SolidBody::max_z);
+  frame.obstacles = around.obstacles;
 }
 
-auto buildings_around(const EntityFrame& frame,
-                      float reach) -> const std::vector<SolidBody>* {
-  if (frame.wall_walker != nullptr || frame.structure.attacks_structure ||
-      frame.unit.spawn_type == Game::Units::SpawnType::Builder) {
-    return nullptr;
-  }
-  thread_local std::vector<SolidBody> bodies;
-  bodies.clear();
-  Pathfinding::building_collisions().for_each_solid_body_near(
-      frame.actor->position.x,
-      frame.actor->position.z,
-      reach * 2.0F + k_soldier_building_awareness,
-      [](const BuildingBodyBox& body) {
-        float const half_x = body.bounds_half_x();
-        float const half_z = body.bounds_half_z();
-        bodies.push_back({body.center_x - half_x,
-                          body.center_x + half_x,
-                          body.center_z - half_z,
-                          body.center_z + half_z});
-      });
-  join_touching_bodies(bodies);
-  return bodies.empty() ? nullptr : &bodies;
-}
-
-void survey_surroundings(EntityFrame& frame,
-                         const Game::Map::WorldPropClearanceIndex& props) {
+// Everything else they step round or keep to one side of.
+void look_round(EntityFrame& frame, const Tick& tick, Surroundings& around) {
   if (frame.actor == nullptr) {
     return;
   }
+  auto const company = place_of(*frame.actor);
   float const reach = soldier_reach(frame);
-  frame.solid_bodies = buildings_around(frame, reach);
-  if (frame.has_rigid_bodies) {
-    thread_local std::vector<Game::Systems::RigidBodyBox> boxes;
-    QVector3D const centre(
-        frame.actor->position.x, frame.actor->position.y, frame.actor->position.z);
-    boxes = Game::Systems::rigid_bodies_near(&frame.world,
-                                             centre,
-                                             centre,
-                                             reach + k_soldier_rigid_body_awareness,
-                                             frame.entity.get_id());
-    frame.rigid_bodies = boxes.empty() ? nullptr : &boxes;
+  tick.props.gather_near(company, reach + k_obstacle_awareness, around.obstacles);
+  around.walls.clear();
+  // Whoever builds or storms a wall stands against it.
+  bool const against_a_wall = frame.structure.attacks_structure ||
+                              frame.unit.spawn_type == Game::Units::SpawnType::Builder;
+  if (!against_a_wall) {
+    tick.walls.gather_near(company, reach * 2.0F + k_wall_awareness, around.walls);
   }
-  float const prop_reach = reach + frame.layout.body_radius + k_soldier_prop_awareness;
-  if (!props.anything_near(
-          frame.actor->position.x, frame.actor->position.z, prop_reach)) {
-    return;
-  }
-  thread_local Game::Map::WorldPropClearanceIndex nearby;
-  props.gather_near(
-      frame.actor->position.x, frame.actor->position.z, prop_reach, nearby);
-  frame.props = nearby.empty() ? nullptr : &nearby;
+  frame.obstacles = around.obstacles;
+  frame.walls = around.walls;
 }
 
 void advance_squad_reform(Engine::Core::SquadReformComponent* reform,
@@ -378,8 +311,8 @@ auto passability_of(Engine::Core::World& world,
 // what it reads and of the soldiers it published last, so once a full pass has
 // changed nothing, the next pass over the same inputs changes nothing either
 // and can be left out. RestKey gathers every input of that pass; anything it
-// cannot hash (a fight, a reform, a wall walk, a raft, a rigid body to walk
-// round) makes the company ineligible instead.
+// cannot hash (a fight, a reform, a raft) makes the company
+// ineligible instead.
 class RestKey {
 public:
   template <std::integral Value>
@@ -396,6 +329,14 @@ public:
     add(slot.world_x);
     add(slot.world_z);
   }
+  void add(const TurnedBox& box) noexcept {
+    add(box.center_x);
+    add(box.center_z);
+    add(box.half_x);
+    add(box.half_z);
+    add(box.cosine);
+    add(box.sine);
+  }
   [[nodiscard]] auto value() const noexcept -> std::uint64_t {
     return m_hash == 0U ? 1U : m_hash;
   }
@@ -408,15 +349,9 @@ private:
   std::uint64_t m_hash{0xcbf29ce484222325ULL};
 };
 
-struct RestSurroundings {
-  std::uint64_t key{0U};
-  bool has_rigid_bodies{false};
-};
-
-auto rest_surroundings(Engine::Core::World& world,
-                       const Game::Map::WorldPropClearanceIndex* props,
-                       bool has_rigid_bodies,
-                       float delta_time) -> RestSurroundings {
+auto still_world_key(Engine::Core::World& world,
+                     const Game::Map::WorldPropClearanceIndex* props,
+                     float delta_time) -> std::uint64_t {
   RestKey key;
   key.add(delta_time);
   auto const* terrain = Game::Session::services_for(world).terrain;
@@ -436,36 +371,45 @@ auto rest_surroundings(Engine::Core::World& world,
   key.add(static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(&buildings)));
   key.add(buildings.blocker_revision());
   key.add(Game::Systems::BuildingCollisionRegistry::get_grid_padding());
-  return {.key = key.value(), .has_rigid_bodies = has_rigid_bodies};
+  return key.value();
 }
 
-struct RestInputs {
-  const Engine::Core::AttackComponent* attack{nullptr};
-  const Engine::Core::FormationContactComponent* contact{nullptr};
-  const FrontFacts* facts{nullptr};
-};
+constexpr std::size_t k_rest_obstacles = 9U;
+
+// The first thing that keeps a company from resting, by its place in the verification
+// report. Nothing for one that may rest.
+auto rest_obstacle(const EntityFrame& frame,
+                   const FrontFacts& facts) -> std::optional<std::size_t> {
+  std::array<bool, k_rest_obstacles> const obstacles{
+      frame.actor == nullptr,
+      facts.display_target != 0U || facts.outgoing_target != 0U,
+      facts.melee_ordered,
+      facts.in_melee_contact,
+      frame.contact != nullptr &&
+          (frame.contact->in_contact || !frame.contact->fronts.empty()),
+      frame.reform != nullptr,
+      frame.raft_rider != nullptr,
+      frame.layout.all_slots.empty() ||
+          frame.presentation.soldiers.size() != frame.layout.all_slots.size(),
+      frame.world.has<Engine::Core::FormationHitPresentationComponent>(
+          frame.entity.get_id())};
+  auto const first = std::ranges::find(obstacles, true);
+  return first == obstacles.end()
+             ? std::nullopt
+             : std::optional(static_cast<std::size_t>(first - obstacles.begin()));
+}
 
 auto resting_key(const EntityFrame& frame,
-                 const RestInputs& inputs,
-                 const RestSurroundings& surroundings) -> std::uint64_t {
-  auto const& facts = *inputs.facts;
+                 const Engine::Core::AttackComponent* attack,
+                 std::uint64_t world_key) -> std::uint64_t {
   auto const id = frame.entity.get_id();
   auto const& layout = frame.layout;
-  if (frame.actor == nullptr || surroundings.has_rigid_bodies ||
-      facts.display_target != 0U || facts.outgoing_target != 0U ||
-      facts.melee_ordered || facts.in_melee_contact ||
-      (inputs.contact != nullptr &&
-       (inputs.contact->in_contact || !inputs.contact->fronts.empty())) ||
-      frame.reform != nullptr || frame.wall_walker != nullptr ||
-      frame.raft_rider != nullptr || frame.display_opponent != nullptr ||
-      layout.all_slots.empty() ||
-      frame.presentation.soldiers.size() != layout.all_slots.size() ||
-      frame.world.has<Engine::Core::FormationHitPresentationComponent>(id)) {
-    return 0U;
-  }
-
   RestKey key;
-  key.add(surroundings.key);
+  key.add(world_key);
+  for (auto const& standing : frame.obstacles) {
+    key.add(standing);
+  }
+  key.add(frame.among_others != nullptr ? frame.among_others->friends_places : 0U);
   key.add(id);
   auto const& actor = *frame.actor;
   key.add(actor.position.x);
@@ -485,14 +429,21 @@ auto resting_key(const EntityFrame& frame,
           (frame.passability == Pathfinding::Passability::Light ? 2U : 0U) |
           (frame.target_alive ? 4U : 0U) | (layout.world_anchored ? 8U : 0U));
   key.add(frame.combat_motion_time);
+  if (frame.wall_walker != nullptr) {
+    key.add(frame.wall_walker->elevation > 0.0F ? 1U : 0U);
+    for (auto const& spot : frame.wall_walker->way.spots()) {
+      key.add(spot.x);
+      key.add(spot.y);
+      key.add(spot.z);
+    }
+  }
 
-  if (inputs.attack != nullptr) {
-    key.add(1U + (static_cast<std::uint64_t>(inputs.attack->current_mode) << 8U) +
-            (inputs.attack->can_melee ? 2U : 0U) +
-            (inputs.attack->can_ranged ? 4U : 0U) +
-            (inputs.attack->in_melee_lock ? 16U : 0U));
-    key.add(inputs.attack->range);
-    key.add(inputs.attack->melee_range);
+  if (attack != nullptr) {
+    key.add(1U + (static_cast<std::uint64_t>(attack->current_mode) << 8U) +
+            (attack->can_melee ? 2U : 0U) + (attack->can_ranged ? 4U : 0U) +
+            (attack->in_melee_lock ? 16U : 0U));
+    key.add(attack->range);
+    key.add(attack->melee_range);
   }
   if (auto const* builder =
           frame.world.try_get<Engine::Core::BuilderProductionComponent>(id)) {
@@ -607,50 +558,18 @@ struct RestTally {
   std::uint64_t published{0};
   std::uint64_t broken{0};
   std::array<std::uint64_t, static_cast<std::size_t>(RestOutcome::Count)> outcomes{};
-  std::array<std::uint64_t, 12> obstacles{};
+  std::array<std::uint64_t, k_rest_obstacles> obstacles{};
 };
-
-// The first thing that keeps a company from being eligible, as an index into
-// the report's obstacle row.
-auto rest_obstacle(const EntityFrame& frame,
-                   const RestInputs& inputs,
-                   const RestSurroundings& surroundings) -> std::size_t {
-  auto const& facts = *inputs.facts;
-  const bool obstacles[] = {
-      frame.actor == nullptr,
-      surroundings.has_rigid_bodies,
-      facts.display_target != 0U || facts.outgoing_target != 0U,
-      facts.melee_ordered,
-      facts.in_melee_contact,
-      inputs.contact != nullptr &&
-          (inputs.contact->in_contact || !inputs.contact->fronts.empty()),
-      frame.reform != nullptr,
-      frame.wall_walker != nullptr,
-      frame.raft_rider != nullptr,
-      frame.layout.all_slots.empty() ||
-          frame.presentation.soldiers.size() != frame.layout.all_slots.size(),
-      frame.world.has<Engine::Core::FormationHitPresentationComponent>(
-          frame.entity.get_id()),
-  };
-  std::size_t index = 0;
-  for (bool const obstacle : obstacles) {
-    if (obstacle) {
-      break;
-    }
-    ++index;
-  }
-  return index;
-}
 
 void note_rest_verification(RestTally& tally,
                             const EntityFrame& frame,
                             RestOutcome outcome,
-                            std::size_t obstacle,
+                            std::optional<std::size_t> obstacle,
                             bool broken) {
   ++tally.published;
   ++tally.outcomes[static_cast<std::size_t>(outcome)];
-  if (outcome == RestOutcome::Ineligible) {
-    ++tally.obstacles[std::min(obstacle, tally.obstacles.size() - 1U)];
+  if (obstacle.has_value()) {
+    ++tally.obstacles[*obstacle];
   }
   if (broken) {
     ++tally.broken;
@@ -723,19 +642,14 @@ void commit_presentation(const EntityFrame& frame, bool soldiers_changed) {
 void publish_entity(Engine::Core::World& world,
                     Engine::Core::Entity& entity,
                     const Engine::Core::UnitComponent& unit,
-                    LayoutCache& layouts,
-                    ForeignFighters& foreign,
-                    const SurroundBoard& board,
-                    const Game::Map::WorldPropClearanceIndex& props,
-                    const RestSurroundings& surroundings,
-                    float delta_time) {
-  bool const has_rigid_bodies = surroundings.has_rigid_bodies;
+                    const Tick& tick) {
   if (!FormationCombat::has_formation_slots(entity)) {
     return;
   }
+  float const delta_time = tick.delta_time;
   tick_formation_hit(entity, delta_time);
 
-  auto const& layout = layouts.for_entity(entity);
+  auto const& layout = tick.layouts.for_entity(entity);
   auto* presentation =
       Engine::Core::get_or_add_component<Engine::Core::FormationPresentationComponent>(
           &entity);
@@ -755,8 +669,8 @@ void publish_entity(Engine::Core::World& world,
                     .entity = entity,
                     .unit = unit,
                     .layout = layout,
-                    .layouts = layouts,
-                    .foreign = foreign,
+                    .layouts = tick.layouts,
+                    .crowd = tick.crowd,
                     .presentation = *presentation};
   frame.contact = contact;
   frame.traversal = traversal;
@@ -774,12 +688,15 @@ void publish_entity(Engine::Core::World& world,
   frame.wall_walker = world.try_get<Engine::Core::WallWalkerComponent>(id);
   frame.raft_rider = world.try_get<Engine::Core::RaftRiderComponent>(id);
   frame.squad_speed = squad_speed_of(world, id);
+  frame.among_others = tick.crowd.among_others(world, id);
   frame.passability = passability_of(world, id);
   frame.mounted = Game::Units::is_cavalry(unit.spawn_type);
-  frame.has_rigid_bodies = has_rigid_bodies;
+  thread_local Surroundings around;
+  look_for_standing(frame, tick.standing, around);
 
-  std::uint64_t const rest_key = resting_key(
-      frame, {.attack = attack, .contact = contact, .facts = &facts}, surroundings);
+  auto const unrest = rest_obstacle(frame, facts);
+  std::uint64_t const rest_key =
+      unrest.has_value() ? 0U : resting_key(frame, attack, tick.rest_key);
   bool const would_rest = rest_key != 0U && presentation->rest_key == rest_key;
   if (would_rest && !verifying_rest()) {
     commit_presentation(frame, false);
@@ -801,16 +718,16 @@ void publish_entity(Engine::Core::World& world,
   }
   frame.damage_carriers = collect_damage_carriers(entity, contact);
   advance_squad_reform(frame.reform, frame.actor, delta_time);
-  survey_surroundings(frame, props);
+  look_round(frame, tick, around);
   frame.frame_sign = FormationCombat::layout_frame_sign(
       layout, traversal != nullptr && traversal->about_faced);
   thread_local std::vector<SurroundSpot> surround_spots;
-  if (auto const sector = board.sector_of(facts.display_target, id);
+  if (auto const sector = tick.surrounds.sector_of(facts.display_target, id);
       sector.has_value() && frame.actor != nullptr &&
       frame.display_opponent != nullptr) {
     auto const& target = *world.try_get<Engine::Core::TransformComponent>(
         frame.display_opponent->get_id());
-    auto const& opponent_layout = layouts.for_entity(*frame.display_opponent);
+    auto const& opponent_layout = tick.layouts.for_entity(*frame.display_opponent);
     float const weapon_reach = attack != nullptr ? attack->melee_range : 1.5F;
     plan_surround(
         {.actor = *frame.actor,
@@ -845,40 +762,35 @@ void publish_entity(Engine::Core::World& world,
                                 : stored_key == 0U       ? RestOutcome::FirstLook
                                 : stored_key != rest_key ? RestOutcome::InputsMoved
                                                          : RestOutcome::Settled;
-    note_rest_verification(
-        tally,
-        frame,
-        outcome,
-        rest_obstacle(frame,
-                      {.attack = attack, .contact = contact, .facts = &facts},
-                      surroundings),
-        would_rest && !held);
+    note_rest_verification(tally, frame, outcome, unrest, would_rest && !held);
   }
 }
 
 } // namespace
 
 void publish_formation_presentation(Engine::Core::World& world, float delta_time) {
+  // About as far as one company looks for what stands round it.
+  constexpr float k_standing_cell = 8.0F;
   thread_local LayoutCache layouts;
-  thread_local ForeignFighters foreign;
-  thread_local SurroundBoard board;
+  thread_local CrowdBoard crowd;
+  thread_local SurroundBoard surrounds;
+  thread_local BoxField standing;
   layouts.begin_tick();
-  collect_foreign_fighters(world, foreign.grid);
-  enlist_surrounders(world, layouts, board);
+  crowd.survey(world);
+  enlist_surrounders(world, layouts, surrounds);
   auto const props = Game::Map::shared_world_prop_clearance_index();
-  RestSurroundings const surroundings = rest_surroundings(
-      world, props.get(), Game::Systems::any_rigid_bodies(world), delta_time);
+  standing.build(standing_grounds(world), k_standing_cell);
+  Tick const tick{.layouts = layouts,
+                  .crowd = crowd,
+                  .surrounds = surrounds,
+                  .props = props->ground(),
+                  .walls = Pathfinding::building_collisions().solid_bodies(),
+                  .standing = standing,
+                  .rest_key = still_world_key(world, props.get(), delta_time),
+                  .delta_time = delta_time};
   for (auto [entity_ref, entity_unit] :
        world.entity_view<Engine::Core::UnitComponent>()) {
-    publish_entity(world,
-                   entity_ref,
-                   entity_unit,
-                   layouts,
-                   foreign,
-                   board,
-                   *props,
-                   surroundings,
-                   delta_time);
+    publish_entity(world, entity_ref, entity_unit, tick);
   }
   exchange_soldier_blows(world);
 }

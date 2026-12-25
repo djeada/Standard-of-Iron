@@ -10,6 +10,7 @@
 #include "game/core/world.h"
 #include "game/systems/economy/building_research.h"
 #include "game/systems/nation_id.h"
+#include "game/systems/undead_shrine.h"
 
 namespace App::Core {
 
@@ -176,13 +177,8 @@ auto building_display_name(Game::Units::SpawnType type) -> QString {
   return {};
 }
 
-auto is_sepulcher_shrine(const Engine::Core::UnitComponent& unit) -> bool {
-  return unit.spawn_type == Game::Units::SpawnType::Barracks &&
-         unit.nation_id == Game::Systems::NationID::IronSepulcher;
-}
-
 auto building_display_name(const Engine::Core::UnitComponent& unit) -> QString {
-  if (is_sepulcher_shrine(unit)) {
+  if (Game::Systems::is_sepulcher_shrine(unit)) {
     return QCoreApplication::translate("FocusTarget", "Sepulcher Shrine");
   }
 

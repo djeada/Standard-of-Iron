@@ -349,11 +349,11 @@ TEST(CommanderControlRegressionTest, CommanderPortraitShowsTheUnitNotAPaintedOnF
   const auto stage = read_text(root / "ui" / "commander_portrait_stage.cpp");
   ASSERT_FALSE(stage.empty());
 
-  // The face the portrait animates is the one the unit's head already has:
-  // every piece is placed from the baked face's own layout and skin, never
-  // from numbers of its own.
-  EXPECT_TRUE(contains(stage, "Render::Humanoid::humanoid_face_layout()"));
-  EXPECT_TRUE(contains(stage, "Render::Humanoid::humanoid_face_point("));
+  // He speaks with the mouth of the unit's own head. A mouth drawn over it shows as a
+  // second one as soon as the head is remodelled or two gestures blend.
+  EXPECT_TRUE(contains(stage, "routine->mouth_open = "));
+  EXPECT_FALSE(contains(stage, "humanoid_face_mesh.h"));
+  EXPECT_FALSE(contains(stage, "m_renderer->mesh("));
 }
 
 TEST(CommanderControlRegressionTest, CommanderRallyKeyReachesTheCommanderSlice) {
@@ -679,7 +679,7 @@ TEST(CommanderControlRegressionTest, FpvMovementSetsHasTargetForAnimationSystem)
   const auto source = commander_control_source(root);
   ASSERT_FALSE(source.empty());
 
-  EXPECT_TRUE(contains(source, "movement->engage_manual_move("));
+  EXPECT_TRUE(contains(source, "movement->walk_straight("));
 
   EXPECT_TRUE(contains(source, "stamina->run_requested = m_move_running;"));
   EXPECT_TRUE(contains(source, "stamina->run_requested = false;"));

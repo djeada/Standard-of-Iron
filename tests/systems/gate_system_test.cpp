@@ -15,6 +15,7 @@
 #include "systems/navigation/wall_network_service.h"
 #include "systems/owner_registry.h"
 #include "systems/world_restore.h"
+#include "tests/support/movement_test_access.h"
 #include "units/spawn_type.h"
 #include "units/troop_config.h"
 #include "units/troop_type.h"
@@ -27,6 +28,12 @@ namespace {
 constexpr int k_gate_owner = 1;
 constexpr int k_ally_owner = 3;
 constexpr int k_enemy_owner = 2;
+
+// A little more than the time they need.
+constexpr float k_grates_go_up = 1.0F / GateComponent{}.open_speed + 0.1F;
+constexpr float k_grates_come_down = 1.0F / GateComponent{}.close_speed + 0.1F;
+// So long an open gate stays open behind them.
+constexpr float k_men_are_through = 1.0F;
 
 class GateSystemTest : public ::testing::Test {
 protected:
@@ -61,10 +68,7 @@ protected:
     unit->owner_id = owner_id;
     unit->spawn_type = Game::Units::SpawnType::WallSegment;
     entity->add_component<BuildingComponent>();
-    auto* wall = entity->add_component<WallSegmentComponent>();
-    const auto snapped = WallNetworkService::snap_world_position(x, z);
-    wall->grid_x = snapped.x;
-    wall->grid_z = snapped.z;
+    entity->add_component<WallSegmentComponent>();
     BuildingCollisionRegistry::instance().register_building(
         entity->get_id(), "wall_segment", x, z, owner_id);
     return entity;
@@ -78,19 +82,10 @@ protected:
     unit->owner_id = owner_id;
     unit->spawn_type = Game::Units::SpawnType::WallGate;
     entity->add_component<BuildingComponent>();
-    auto* wall = entity->add_component<WallSegmentComponent>();
-    const auto snapped = WallNetworkService::snap_world_position(x, z);
-    wall->grid_x = snapped.x;
-    wall->grid_z = snapped.z;
+    entity->add_component<WallSegmentComponent>();
     entity->add_component<GateComponent>();
-    const auto extent = GateService::structure_extent(0.0F);
     BuildingCollisionRegistry::instance().register_building(
-        entity->get_id(),
-        "wall_gate",
-        x,
-        z,
-        owner_id,
-        {.width = extent.half_x * 2.0F, .depth = extent.half_z * 2.0F});
+        entity->get_id(), "wall_gate", x, z, owner_id);
     return entity;
   }
 
@@ -137,7 +132,7 @@ TEST_F(GateSystemTest, GateFootprintSpansTheWallLineItInterrupts) {
 
   EXPECT_GT(gate.width, wall.width);
   EXPECT_GE(gate.depth, wall.depth);
-  EXPECT_FLOAT_EQ(gate.width, GateComponent::k_structure_half_span * 2.0F);
+  EXPECT_FLOAT_EQ(gate.width, WallWalk::k_gatehouse.half_span() * 2.0F);
   EXPECT_FLOAT_EQ(gate.depth, GateComponent::k_cross_half_extent * 2.0F);
 }
 
@@ -151,7 +146,7 @@ TEST_F(GateSystemTest, GatehouseIsSolidAcrossThreeCellsAndOpensOnlyInTheMiddle) 
   ASSERT_NE(footprint, nullptr);
 
   EXPECT_TRUE(footprint->blocks_navigation);
-  EXPECT_FLOAT_EQ(footprint->width, GateComponent::k_structure_half_span * 2.0F);
+  EXPECT_FLOAT_EQ(footprint->width, WallWalk::k_gatehouse.half_span() * 2.0F);
   EXPECT_FLOAT_EQ(footprint->depth, GateComponent::k_cross_half_extent * 2.0F);
 
   WallNetworkService::refresh_world(world);
@@ -170,10 +165,10 @@ TEST_F(GateSystemTest, SingleFileLaneKeepsTheLargestUnitClearOfTheJambs) {
       Game::Units::TroopConfig::instance().get_selection_ring_size(
           Game::Units::TroopType::Elephant);
 
-  EXPECT_GT(GateComponent::k_passage_half_width * 2.0F, elephant_width * 1.5F);
+  EXPECT_GT(WallWalk::k_gatehouse.passage_half * 2.0F, elephant_width * 1.5F);
 
   const float widest_reach = GateService::lane_half_width() + (elephant_width * 0.5F);
-  EXPECT_LT(widest_reach, GateComponent::k_passage_half_width);
+  EXPECT_LT(widest_reach, WallWalk::k_gatehouse.passage_half);
 }
 
 TEST_F(GateSystemTest, OpensForOwnerTroopInRange) {
@@ -209,7 +204,7 @@ TEST_F(GateSystemTest, ConvoyHoldsPassageForTheTeamDuringAPursuit) {
       Game::Units::SpawnType::SupplyWagon;
   make_troop(world, 0.0F, -9.0F, k_enemy_owner);
 
-  tick(world, 0.6F);
+  tick(world, k_grates_go_up);
   EXPECT_TRUE(gate->is_passable());
   wagon->get_component<TransformComponent>()->position.z = 8.0F;
   tick(world, 1.0F);
@@ -275,7 +270,8 @@ TEST_F(GateSystemTest, ARaiderPacingUpAndDownDoesNotSwingTheDoors) {
   World world;
   auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_gate_owner);
   auto* troop = make_troop(world, 0.0F, -3.0F, k_gate_owner);
-  troop->add_component<MovementComponent>()->engage_manual_move(3.0F, -3.0F);
+  troop->add_component<MovementComponent>();
+  MovementTestAccess::walk_to(*troop, 3.0F, -3.0F);
   auto* enemy = make_troop(world, 0.0F, 11.0F, k_enemy_owner);
 
   GateSystem system;
@@ -299,16 +295,17 @@ TEST_F(GateSystemTest, ACompanyItsPlayerSendsOutIsLetThroughUnderTheEnemysEyes) 
   World world;
   auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_gate_owner);
   auto* troop = make_troop(world, 0.0F, -4.0F, k_gate_owner);
-  troop->add_component<MovementComponent>()->engage_manual_move(0.0F, 20.0F);
+  troop->add_component<MovementComponent>();
+  MovementTestAccess::walk_to(*troop, 0.0F, 20.0F);
   troop->add_component<PlayerOrderIntentComponent>()->kind =
       PlayerOrderIntentKind::ManualMove;
   make_troop(world, 0.0F, 9.0F, k_enemy_owner);
 
-  tick(world, 1.0F);
+  tick(world, k_grates_go_up);
   EXPECT_TRUE(gate_entity->get_component<GateComponent>()->is_passable());
 
   troop->get_component<TransformComponent>()->position.z = 12.0F;
-  tick(world, 2.0F);
+  tick(world, k_men_are_through + k_grates_come_down);
   EXPECT_FLOAT_EQ(gate_entity->get_component<GateComponent>()->open_amount, 0.0F)
       << "and it shuts again behind them";
 }
@@ -317,13 +314,14 @@ TEST_F(GateSystemTest, AnAttackOrderedAcrossTheWallAlsoOpensTheDoors) {
   World world;
   auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_gate_owner);
   auto* troop = make_troop(world, 0.0F, -4.0F, k_gate_owner);
-  troop->add_component<MovementComponent>()->engage_manual_move(0.0F, 9.0F);
+  troop->add_component<MovementComponent>();
+  MovementTestAccess::walk_to(*troop, 0.0F, 9.0F);
   auto* enemy = make_troop(world, 0.0F, 9.0F, k_enemy_owner);
   auto* attack = troop->add_component<AttackTargetComponent>();
   attack->target_id = enemy->get_id();
   attack->is_player_command = true;
 
-  tick(world, 1.0F);
+  tick(world, k_grates_go_up);
   EXPECT_TRUE(gate_entity->get_component<GateComponent>()->is_passable());
 }
 
@@ -331,7 +329,8 @@ TEST_F(GateSystemTest, MenWhoChaseOnTheirOwnAccountDoNotOpenABarredGate) {
   World world;
   auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_gate_owner);
   auto* troop = make_troop(world, 0.0F, -4.0F, k_gate_owner);
-  troop->add_component<MovementComponent>()->engage_manual_move(0.0F, 9.0F);
+  troop->add_component<MovementComponent>();
+  MovementTestAccess::walk_to(*troop, 0.0F, 9.0F);
   auto* enemy = make_troop(world, 0.0F, 9.0F, k_enemy_owner);
   auto* attack = troop->add_component<AttackTargetComponent>();
   attack->target_id = enemy->get_id();
@@ -345,7 +344,8 @@ TEST_F(GateSystemTest, AnAiGarrisonStaysBehindItsBarredGate) {
   World world;
   auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_ally_owner);
   auto* troop = make_troop(world, 0.0F, -4.0F, k_ally_owner);
-  troop->add_component<MovementComponent>()->engage_manual_move(0.0F, 20.0F);
+  troop->add_component<MovementComponent>();
+  MovementTestAccess::walk_to(*troop, 0.0F, 20.0F);
   troop->add_component<PlayerOrderIntentComponent>()->kind =
       PlayerOrderIntentKind::ManualMove;
   make_troop(world, 0.0F, 9.0F, k_enemy_owner);
@@ -383,7 +383,8 @@ TEST_F(GateSystemTest, AManWalkingUpToTheGateOpensIt) {
   World world;
   auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_gate_owner);
   auto* troop = make_troop(world, 3.0F, -3.0F, k_gate_owner);
-  troop->add_component<MovementComponent>()->engage_manual_move(3.0F, -12.0F);
+  troop->add_component<MovementComponent>();
+  MovementTestAccess::walk_to(*troop, 3.0F, -12.0F);
 
   tick(world, 2.0F);
 
@@ -394,7 +395,8 @@ TEST_F(GateSystemTest, MenOnTheWallWalkOverTheGateDoNotOpenIt) {
   World world;
   auto* gate_entity = make_gate(world, 0.0F, 0.0F, k_gate_owner);
   auto* troop = make_troop(world, 1.0F, 0.0F, k_gate_owner);
-  troop->add_component<MovementComponent>()->engage_manual_move(4.0F, 0.0F);
+  troop->add_component<MovementComponent>();
+  MovementTestAccess::walk_to(*troop, 4.0F, 0.0F);
   world.emplace<WallWalkerComponent>(troop->get_id());
 
   tick(world, 3.0F);
@@ -535,8 +537,7 @@ TEST_F(GateSystemTest, DestroyedGateLeavesAPassableBreach) {
 
   WallNetworkService::refresh_world(world);
   ASSERT_EQ(BuildingCollisionRegistry::instance().navigation_passages().size(), 1U);
-  const auto* wall = gate_entity->get_component<WallSegmentComponent>();
-  const auto cell = Point{wall->grid_x, wall->grid_z};
+  const auto cell = NavGrid::world_to_grid(0.0F, 0.0F);
 
   BuildingCollisionRegistry::instance().unregister_building(gate_entity->get_id());
   world.destroy_entity(gate_entity->get_id());

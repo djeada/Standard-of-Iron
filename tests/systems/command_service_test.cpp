@@ -157,11 +157,7 @@ TEST_F(CommandServiceTest, InfantryMovementPublishesWalkAnimationStateImmediatel
 
   auto* movement = unit->get_component<Engine::Core::MovementComponent>();
   ASSERT_NE(movement, nullptr);
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 5.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 5.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*unit, 5.0F, 0.0F);
 
   world.add_system(std::make_unique<Game::Systems::MovementPipeline>());
   world.update(0.1F);
@@ -188,11 +184,7 @@ TEST_F(CommandServiceTest, ContinuousAttackChaseRetargetPreservesVelocity) {
 
   auto* movement = unit->get_component<Engine::Core::MovementComponent>();
   ASSERT_NE(movement, nullptr);
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 4.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 4.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*unit, 4.0F, 0.0F);
   movement->set_manual_velocity(1.25F, -0.5F);
 
   Game::Systems::CommandService::MoveOptions options;
@@ -234,11 +226,7 @@ TEST_F(CommandServiceTest, ArrivalStopsNavigationWalkAnimationImmediately) {
 
   auto* movement = unit->get_component<Engine::Core::MovementComponent>();
   ASSERT_NE(movement, nullptr);
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 0.25F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 5.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*unit, 0.25F, 0.0F);
   MovementTestAccess::set_vx(*movement, 1.0F);
 
   auto* motion = unit->add_component<Engine::Core::MotionPresentationComponent>();
@@ -253,7 +241,6 @@ TEST_F(CommandServiceTest, ArrivalStopsNavigationWalkAnimationImmediately) {
   world.update(0.1F);
 
   EXPECT_FALSE(movement->get_has_target());
-  EXPECT_FALSE(movement->has_waypoints());
   EXPECT_FALSE(motion->has_locomotion());
   EXPECT_TRUE(motion->is_idle_state());
   EXPECT_EQ(motion->source, Engine::Core::MotionPresentationSource::None);
@@ -281,11 +268,7 @@ TEST_F(CommandServiceTest, StationaryNavigationIntentDoesNotFakeLocomotion) {
   ASSERT_NE(attack, nullptr);
   ASSERT_NE(attack_target, nullptr);
 
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 5.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 5.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*unit, 5.0F, 0.0F);
 
   attack->current_mode = Engine::Core::AttackComponent::CombatMode::Melee;
   attack->melee_range = 1.5F;
@@ -315,11 +298,7 @@ TEST_F(CommandServiceTest, ChasePublishesWalkOnTheFirstAcceptedStep) {
   ASSERT_NE(attack, nullptr);
   ASSERT_NE(attack_target, nullptr);
 
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 4.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 4.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*unit, 4.0F, 0.0F);
   movement->set_manual_velocity(0.0F, 0.0F);
   attack->current_mode = Engine::Core::AttackComponent::CombatMode::Melee;
   attack->range = 1.5F;
@@ -357,11 +336,7 @@ TEST_F(CommandServiceTest, ASidewaysOrderSetsOffDownTheRouteAndTurnsIntoIt) {
   ASSERT_NE(transform, nullptr);
 
   transform->rotation.y = 0.0F;
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 10.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 10.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*entity, 10.0F, 0.0F);
 
   Game::Systems::MovementPipeline movement_system;
   movement_system.update(&world, 0.1F);
@@ -416,9 +391,7 @@ TEST_F(CommandServiceTest, FormationFacesItsRouteAroundAnObstacleInsteadOfTheGoa
   ASSERT_TRUE(Game::Systems::FormationCombat::has_formation_slots(*entity));
   auto* movement = entity->get_component<Engine::Core::MovementComponent>();
   auto* transform = entity->get_component<Engine::Core::TransformComponent>();
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 0.0F);
-  MovementTestAccess::set_target_y(*movement, -10.0F);
+  MovementTestAccess::walk_to(*entity, 0.0F, -10.0F);
 
   auto* facts = entity->add_component<Engine::Core::MovementFactsComponent>();
   facts->desired.valid = true;
@@ -511,8 +484,8 @@ TEST_F(CommandServiceTest, IdleMovementDoesNotResurrectStaleGoal) {
 
   auto* movement = entity->get_component<Engine::Core::MovementComponent>();
   ASSERT_NE(movement, nullptr);
-  MovementTestAccess::set_goal_x(*movement, 12.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*entity, 12.0F, 0.0F);
+  movement->stop();
 
   world.add_system(std::make_unique<Game::Systems::MovementPipeline>());
   world.update(0.1F);
@@ -558,11 +531,7 @@ TEST_F(CommandServiceTest, InvalidTileRecoveryKeepsActiveOrder) {
   auto* transform = entity->get_component<Engine::Core::TransformComponent>();
   ASSERT_NE(movement, nullptr);
   ASSERT_NE(transform, nullptr);
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 6.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 6.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*entity, 6.0F, 0.0F);
 
   auto* pathfinder = Game::Systems::NavGrid::get_pathfinder();
   ASSERT_NE(pathfinder, nullptr);
@@ -589,11 +558,7 @@ TEST_F(CommandServiceTest, RepeatedInvalidTileRecoveryKeepsOrder) {
   auto* transform = entity->get_component<Engine::Core::TransformComponent>();
   ASSERT_NE(movement, nullptr);
   ASSERT_NE(transform, nullptr);
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 6.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 6.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*entity, 6.0F, 0.0F);
 
   auto* pathfinder = Game::Systems::NavGrid::get_pathfinder();
   ASSERT_NE(pathfinder, nullptr);
@@ -620,8 +585,7 @@ TEST_F(CommandServiceTest, NewMoveOrderAssignsFreshTarget) {
 
   auto* movement = entity->get_component<Engine::Core::MovementComponent>();
   ASSERT_NE(movement, nullptr);
-  MovementTestAccess::set_goal_x(*movement, 1.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*entity, 1.0F, 0.0F);
 
   Game::Systems::CommandService::move_unit(
       world, entity->get_id(), QVector3D(4.0F, 0.0F, 0.0F));
@@ -672,16 +636,12 @@ TEST_F(CommandServiceTest, BlockedSegmentKeepsDirectOrderForRecovery) {
       Game::Systems::NavGrid::world_to_grid(0.0F, 0.0F);
   pathfinder->set_obstacle(obstacle.x, obstacle.y, true);
 
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 4.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 4.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*entity, 4.0F, 0.0F);
   Game::Systems::MovementPipeline movement_system;
   movement_system.update(&world, 0.1F);
 
   EXPECT_TRUE(movement->get_has_target());
-  EXPECT_TRUE(movement->get_path().empty());
+  EXPECT_TRUE(movement->get_route().on_last_leg());
 }
 
 TEST_F(CommandServiceTest, BlockedSegmentMoveKeepsOrderAndRoutesAroundObstacle) {
@@ -944,33 +904,38 @@ TEST_F(CommandServiceTest, GroupMoveOwnsOneCorridorWithStableMemberLaneOffsets) 
   ASSERT_NE(center_movement, nullptr);
   ASSERT_NE(right_movement, nullptr);
 
-  std::uint64_t const corridor_id = center_movement->get_route_id();
-  EXPECT_NE(corridor_id, 0U);
-  EXPECT_EQ(left_movement->get_route_id(), corridor_id);
-  EXPECT_EQ(right_movement->get_route_id(), corridor_id);
-  EXPECT_NE(left_movement->get_route_lane_offset(),
-            center_movement->get_route_lane_offset());
-  EXPECT_NE(center_movement->get_route_lane_offset(),
-            right_movement->get_route_lane_offset());
-  EXPECT_TRUE(left_movement->get_has_target());
-  EXPECT_TRUE(center_movement->get_has_target());
-  EXPECT_TRUE(right_movement->get_has_target());
+  auto const left_road = left_movement->get_route();
+  auto const center_road = center_movement->get_route();
+  auto const right_road = right_movement->get_route();
+  EXPECT_LT(left_road.end().z, center_road.end().z);
+  EXPECT_LT(center_road.end().z, right_road.end().z);
+  // All three pass the wall round the same end of it, each in a lane of his own.
+  auto const passes_the_wall_at = [](const Engine::Core::Route& road) {
+    Engine::Core::PlanarPoint nearest = road.point_at(0.0F);
+    for (float along = 0.0F; along < road.length(); along += 0.1F) {
+      auto const here = road.point_at(along);
+      nearest = std::abs(here.x) < std::abs(nearest.x) ? here : nearest;
+    }
+    return nearest.z;
+  };
+  float const left_lane = passes_the_wall_at(left_road);
+  float const center_lane = passes_the_wall_at(center_road);
+  float const right_lane = passes_the_wall_at(right_road);
+  EXPECT_GT(std::abs(center_lane), 4.0F);
+  EXPECT_GT(left_lane * center_lane, 0.0F);
+  EXPECT_GT(right_lane * center_lane, 0.0F);
+  EXPECT_LT(left_lane, center_lane);
+  EXPECT_LT(center_lane, right_lane);
 
-  float const left_lane = left_movement->get_route_lane_offset();
-  float const center_lane = center_movement->get_route_lane_offset();
-  float const right_lane = right_movement->get_route_lane_offset();
   Game::Systems::CommandService::move_units(
       world,
       std::vector<Game::Systems::CommandService::MoveIntent>{
           {.unit_id = left->get_id(), .target = QVector3D(10.0F, 0.0F, -3.0F)},
           {.unit_id = center->get_id(), .target = QVector3D(10.0F, 0.0F, 0.0F)},
           {.unit_id = right->get_id(), .target = QVector3D(10.0F, 0.0F, 3.0F)}});
-  EXPECT_EQ(left_movement->get_route_id(), corridor_id);
-  EXPECT_EQ(center_movement->get_route_id(), corridor_id);
-  EXPECT_EQ(right_movement->get_route_id(), corridor_id);
-  EXPECT_FLOAT_EQ(left_movement->get_route_lane_offset(), left_lane);
-  EXPECT_FLOAT_EQ(center_movement->get_route_lane_offset(), center_lane);
-  EXPECT_FLOAT_EQ(right_movement->get_route_lane_offset(), right_lane);
+  EXPECT_EQ(left_movement->get_route(), left_road);
+  EXPECT_EQ(center_movement->get_route(), center_road);
+  EXPECT_EQ(right_movement->get_route(), right_road);
 }
 
 TEST_F(CommandServiceTest, MixedSpeedGroupPublishesAndUsesOneDeclaredPace) {
@@ -996,7 +961,6 @@ TEST_F(CommandServiceTest, MixedSpeedGroupPublishesAndUsesOneDeclaredPace) {
     ASSERT_NE(movement, nullptr);
     ASSERT_NE(facts, nullptr);
     EXPECT_FLOAT_EQ(movement->get_declared_group_pace(), 2.0F);
-    EXPECT_FLOAT_EQ(facts->route.cohesion_pace, 2.0F);
     EXPECT_NEAR(facts->desired.speed_limit, 2.0F, 0.001F);
   }
 }
@@ -1420,8 +1384,8 @@ TEST_F(CommandServiceTest, IdleRecoveryAtMapEdgeIgnoresAStaleGoal) {
   auto* transform = unit->get_component<Engine::Core::TransformComponent>();
   ASSERT_NE(movement, nullptr);
   ASSERT_NE(transform, nullptr);
-  MovementTestAccess::set_goal_x(*movement, 5.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*unit, 5.0F, 0.0F);
+  movement->stop();
 
   auto* pathfinder = Game::Systems::NavGrid::get_pathfinder();
   ASSERT_NE(pathfinder, nullptr);
@@ -1451,11 +1415,7 @@ TEST_F(CommandServiceTest, InvalidPositionRecoversWithoutDiscardingTheGoal) {
   auto* transform = unit->get_component<Engine::Core::TransformComponent>();
   ASSERT_NE(movement, nullptr);
   ASSERT_NE(transform, nullptr);
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, 6.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 6.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
+  MovementTestAccess::walk_to(*unit, 6.0F, 0.0F);
 
   auto* pathfinder = Game::Systems::NavGrid::get_pathfinder();
   ASSERT_NE(pathfinder, nullptr);
@@ -1505,19 +1465,19 @@ TEST_F(CommandServiceTest, RoutedPathIsPulledTautInsteadOfFollowedCellByCell) {
   Game::Systems::CommandService::move_unit(world, unit->get_id(), goal, {});
 
   ASSERT_TRUE(movement->get_has_target());
-  auto const& path = movement->get_path();
-  ASSERT_GE(path.size(), 2U);
-  EXPECT_LE(path.size(), 4U);
+  auto const ahead = movement->get_route().corners_ahead();
+  ASSERT_GE(ahead.size(), 2U);
+  EXPECT_LE(ahead.size(), 4U);
 
   QVector3D previous(0.0F, 0.0F, 0.0F);
-  for (auto const& [x, z] : path) {
-    QVector3D const waypoint(x, 0.0F, z);
+  for (auto const& corner : ahead) {
+    QVector3D const waypoint(corner.at.x, 0.0F, corner.at.z);
     EXPECT_TRUE(pathfinder->is_world_segment_walkable(
         previous, waypoint, Game::Systems::Pathfinding::Passability::Heavy));
     previous = waypoint;
   }
-  EXPECT_NEAR(path.back().first, goal.x(), 0.6F);
-  EXPECT_NEAR(path.back().second, goal.z(), 0.6F);
+  EXPECT_NEAR(movement->get_goal_x(), goal.x(), 0.6F);
+  EXPECT_NEAR(movement->get_goal_y(), goal.z(), 0.6F);
 }
 
 TEST_F(CommandServiceTest, LocalRecoveryDoesNotSpliceBlockedGoalBackIntoPath) {
@@ -1543,18 +1503,22 @@ TEST_F(CommandServiceTest, LocalRecoveryDoesNotSpliceBlockedGoalBackIntoPath) {
       Game::Systems::NavGrid::world_to_grid(requested_goal.x(), requested_goal.z());
   pathfinder->set_obstacle(current_grid.x, current_grid.y, true);
   pathfinder->set_obstacle(blocked_goal.x, blocked_goal.y, true);
-  MovementTestAccess::set_goal_x(*movement, requested_goal.x());
-  MovementTestAccess::set_goal_y(*movement, requested_goal.z());
+  MovementTestAccess::walk_to(*unit, requested_goal.x(), requested_goal.z());
+  movement->send_to({.x = requested_goal.x(), .z = requested_goal.z()});
 
   Game::Systems::MovementPipeline movement_system;
-  movement_system.update(&world, 0.3F);
+  for (int tick = 0; tick < 12; ++tick) {
+    movement_system.update(&world, 0.1F);
+  }
+  ASSERT_TRUE(movement->get_has_target());
 
   auto const stored_goal = Game::Systems::NavGrid::world_to_grid(
       movement->get_goal_x(), movement->get_goal_y());
   EXPECT_TRUE(pathfinder->is_walkable(stored_goal.x, stored_goal.y));
   EXPECT_FALSE(stored_goal == blocked_goal);
-  for (auto const& [x, z] : movement->get_path()) {
-    auto const waypoint_grid = Game::Systems::NavGrid::world_to_grid(x, z);
+  for (auto const& corner : movement->get_route().corners()) {
+    auto const waypoint_grid =
+        Game::Systems::NavGrid::world_to_grid(corner.at.x, corner.at.z);
     EXPECT_TRUE(pathfinder->is_walkable(waypoint_grid.x, waypoint_grid.y));
   }
 }
@@ -1700,11 +1664,7 @@ TEST_F(CommandServiceTest, RuntimeLocalAvoidanceKeepsBridgeEntrantsOnWalkableCel
     ASSERT_NE(unit, nullptr);
     auto* movement = unit->get_component<Engine::Core::MovementComponent>();
     ASSERT_NE(movement, nullptr);
-    MovementTestAccess::set_has_target(*movement, true);
-    MovementTestAccess::set_target_x(*movement, 1.5F);
-    MovementTestAccess::set_target_y(*movement, 0.0F);
-    MovementTestAccess::set_goal_x(*movement, 4.0F);
-    MovementTestAccess::set_goal_y(*movement, 0.0F);
+    MovementTestAccess::walk_round(*unit, {{1.5F, 0.0F}, {4.0F, 0.0F}});
     units.push_back(unit);
   }
 
@@ -1752,11 +1712,7 @@ TEST_F(CommandServiceTest, UnitApproachingBridgeMovesOnWalkableCells) {
   ASSERT_NE(transform, nullptr);
   ASSERT_NE(movement, nullptr);
 
-  MovementTestAccess::set_target_x(*movement, -1.5F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 6.0F);
-  MovementTestAccess::set_goal_y(*movement, 0.0F);
-  MovementTestAccess::set_has_target(*movement, true);
+  MovementTestAccess::walk_round(*unit, {{-1.5F, 0.0F}, {6.0F, 0.0F}});
 
   Game::Systems::MovementPipeline movement_system;
   movement_system.update(&world, 0.1F);

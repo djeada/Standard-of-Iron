@@ -8,6 +8,7 @@
 #include "../core/world.h"
 #include "../systems/building_collision_registry.h"
 #include "building_spawn_setup.h"
+#include "saddle_horses.h"
 #include "units/unit.h"
 
 namespace Game::Units {
@@ -60,6 +61,10 @@ void Marketplace::init(const SpawnParams& params) {
       m_u->owner_id,
       m_t->rotation.y,
       m_world->try_get<Engine::Core::BuildingComponent>(m_id));
+
+  if (params.visual_style == "stable") {
+    put_out_horses(*m_world, *m_t, nation_id);
+  }
 
   Engine::Core::EventManager::instance().publish(Engine::Core::UnitSpawnedEvent(
       m_id, m_u->owner_id, m_u->spawn_type, params.is_initial_spawn));

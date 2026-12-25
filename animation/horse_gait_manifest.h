@@ -52,6 +52,12 @@ horse_playback_gait_for_transition(HorseGaitType current,
 
 [[nodiscard]] auto horse_reference_speed_for_gait(HorseGaitType gait) noexcept -> float;
 
+// The gait of a horse that keeps going at this speed.
+[[nodiscard]] auto horse_gait_for_speed(float speed) noexcept -> HorseGaitType;
+
+// How long it takes over a stride of that gait.
+[[nodiscard]] auto horse_cycle_seconds_for_speed(float speed) noexcept -> float;
+
 [[nodiscard]] auto horse_stance_fraction_for_cycle(float cycle_time) noexcept -> float;
 
 } // namespace Animation

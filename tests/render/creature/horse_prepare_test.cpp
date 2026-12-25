@@ -414,6 +414,38 @@ TEST(HorsePrepare, MoveToIdleTransitionKeepsLocomotionPoseActiveUntilBlendEnds) 
   EXPECT_TRUE(stop_sample.is_moving);
 }
 
+TEST(HorsePrepare, AHorseGetsIntoItsGallopAndIntoALeapWithoutASnap) {
+  constexpr float k_dt = 1.0F / 60.0F;
+  auto const profile = Render::GL::make_horse_profile(0U, {}, {});
+  Render::Creature::HorseAnimationStateComponent state{};
+  Render::GL::HumanoidAnimationContext going{};
+  going.gait.state = Render::GL::HumanoidMotionState::Walk;
+  Render::GL::AnimationInputs inputs{};
+  inputs.movement_state = Render::Creature::MovementAnimationState::Walk;
+  inputs.time = 1.0F;
+  auto const seat = [&] {
+    auto const motion =
+        Render::GL::evaluate_horse_motion(profile, inputs, going, &state, 0.66F);
+    auto frame = Render::GL::compute_mount_frame(profile);
+    EXPECT_TRUE(Render::GL::apply_authored_horse_mount_pose(motion, frame));
+    return frame.seat_position;
+  };
+  auto last = seat();
+  int changes = 0;
+  for (int i = 0; i < 360; ++i) {
+    inputs.time += k_dt;
+    // From a walk into a gallop, over something, and on.
+    going.gait.speed = i < 60 ? 2.0F : 8.8F;
+    going.gait.is_airborne = i >= 200 && i < 260;
+    going.gait.cycle_phase = static_cast<float>(i - 200) / 60.0F;
+    auto const now = seat();
+    EXPECT_LT((now - last).length(), 0.09F) << "the saddle snaps at frame " << i;
+    changes += state.clip_changed_at == inputs.time ? 1 : 0;
+    last = now;
+  }
+  EXPECT_GE(changes, 3) << "it never changed its clip, so this shows nothing";
+}
+
 TEST(HorsePrepare, OneRiderOnTheMoveLeavesTheRestOfTheCompanyStanding) {
   Render::GL::HorseProfile const profile = Render::GL::make_horse_profile(
       17U, QVector3D(0.4F, 0.3F, 0.2F), QVector3D(0.6F, 0.1F, 0.1F));

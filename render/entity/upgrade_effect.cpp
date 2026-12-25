@@ -6,6 +6,7 @@
 #include <cmath>
 #include <numbers>
 
+#include "game/core/wall_walk_geometry.h"
 #include "render/frame/local_lighting.h"
 #include "render/frame/submitter.h"
 #include "render/geom/icon_glyph.h"
@@ -63,7 +64,10 @@ auto crown_height(SpawnType type, float radius) -> float {
   if (type == SpawnType::Elephant) {
     return 4.8F;
   }
-  if (type == SpawnType::DefenseTower || type == SpawnType::WallGate) {
+  if (type == SpawnType::WallGate) {
+    return Game::Systems::WallWalk::k_gatehouse.tower_top;
+  }
+  if (type == SpawnType::DefenseTower) {
     return 5.2F;
   }
   if (Game::Units::is_building_spawn(type)) {

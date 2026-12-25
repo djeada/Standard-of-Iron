@@ -605,8 +605,8 @@ protected:
                       movement.get_goal_x(),
                       movement.get_goal_y(),
                       movement.get_has_target() ? 1 : 0,
-                      movement.get_path_index(),
-                      movement.get_path().size(),
+                      movement.get_route().corners_ahead().size(),
+                      movement.get_route().corners().size(),
                       to_objective.c_str(),
                       to_bridge.c_str());
         }
@@ -632,8 +632,8 @@ protected:
                       movement.get_goal_x(),
                       movement.get_goal_y(),
                       movement.get_has_target() ? 1 : 0,
-                      movement.get_path_index(),
-                      movement.get_path().size());
+                      movement.get_route().corners_ahead().size(),
+                      movement.get_route().corners().size());
         }
         for (auto [id, unit, transform, prod] :
              session.world()
@@ -680,8 +680,8 @@ protected:
               movement.get_goal_y(),
               Game::Systems::NavGrid::is_grid_walkable(goal) ? 1 : 0,
               movement.get_has_target() ? 1 : 0,
-              movement.get_path_index(),
-              movement.get_path().size());
+              movement.get_route().corners_ahead().size(),
+              movement.get_route().corners().size());
           if (const auto* b =
                   session.world().try_get<Engine::Core::BuilderProductionComponent>(
                       id)) {

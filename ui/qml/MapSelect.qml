@@ -18,7 +18,8 @@ Item {
     property var player_maps: (typeof game !== "undefined" && game.setup.player_maps) ? game.setup.player_maps : []
     property string editor_error: ""
     readonly property var catalog: show_player_maps ? player_maps : maps_model
-    property bool maps_loading: typeof game !== "undefined" && (show_player_maps ? !!game.setup.player_maps_loading : !!game.setup.maps_loading)
+    // Only the player's own folder can take a while; the shipped maps are there at once.
+    readonly property bool maps_loading: show_player_maps && typeof game !== "undefined" && !!game.setup.player_maps_loading
     property int selected_map_index: -1
     property var selected_map_data: null
     property string selected_map_path: ""
@@ -1035,8 +1036,8 @@ Item {
             refresh_available_nations();
             if (show_player_maps)
                 refresh_player_maps();
-            if (typeof game !== "undefined" && game.setup.start_loading_maps)
-                game.setup.start_loading_maps();
+            if (typeof game !== "undefined" && game.setup.refresh_maps)
+                game.setup.refresh_maps();
         }
     }
     Keys.onPressed: function (event) {
@@ -1479,7 +1480,7 @@ Item {
                                         Layout.fillWidth: true
                                         visible: !root.economy_only
                                         caption: qsTr("Opposition")
-                                        value: map_is_solo_playable(selected_map_data) ? qsTr("Built-in foes") : qsTr("Needs a rival")
+                                        value: map_is_solo_playable(selected_map_data) ? qsTr("Built-in foes") : distinct_team_count() >= 2 ? qsTr("Rival players") : qsTr("Needs a rival")
                                         tooltip_text: map_is_solo_playable(selected_map_data) ? qsTr("This battlefield brings its own enemies, so you can start alone") : qsTr("This battlefield needs at least two opposing players")
                                     }
 

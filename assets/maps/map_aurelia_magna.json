@@ -15,8 +15,8 @@
     "seed": 20260819
   },
   "bridges": [
-    {"end": [0, 199.66], "height": 0.6, "start": [0, 152.34], "width": 16},
-    {"end": [-120, 199.66], "height": 0.6, "start": [-120, 152.34], "width": 12}
+    {"end": [0, 191.41], "height": 0.6, "start": [0, 158.28], "width": 16},
+    {"end": [-120, 192.66], "height": 0.6, "start": [-120, 160.62], "width": 12}
   ],
   "camera": {
     "center": [0, 0, -40],
@@ -50,9 +50,9 @@
     {"end": [-206, 176], "start": [-236, -170], "width": 14}
   ],
   "roads": [
-    {"end": [0, -68], "start": [0, 152.34], "style": "stone", "width": 6.1000000000000005},
+    {"end": [0, -68], "start": [0, 158.28], "style": "stone", "width": 6.1000000000000005},
     {"end": [0, -258], "start": [0, -114], "style": "stone", "width": 6.1000000000000005},
-    {"end": [0, 300], "start": [0, 199.66], "style": "stone", "width": 4.8},
+    {"end": [0, 300], "start": [0, 191.41], "style": "stone", "width": 4.8},
     {"end": [-164, -32], "start": [164, -32], "style": "stone", "width": 5.4},
     {"end": [-96, -124], "start": [-170, -124], "style": "stone", "width": 4.1},
     {"end": [170, -124], "start": [96, -124], "style": "stone", "width": 4.1},
@@ -76,8 +76,8 @@
     {"end": [-292, 140], "start": [-170, 60], "style": "stone", "width": 3.4, "waypoints": [[-170, 60], [-186, 136], [-198, 141], [-224, 142], [-262, 144], [-292, 140]]},
     {"end": [213.2, 236], "start": [-280, 236], "style": "stone", "width": 3.4},
     {"end": [252, 292], "start": [-260, 292], "style": "stone", "width": 3.4},
-    {"end": [-120, 100], "start": [-120, 152.34], "style": "stone", "width": 4.1},
-    {"end": [-120, 236], "start": [-120, 199.66], "style": "stone", "width": 4.1},
+    {"end": [-120, 133], "start": [-120, 160.62], "style": "stone", "width": 4.1},
+    {"end": [-120, 236], "start": [-120, 192.66], "style": "stone", "width": 4.1},
     {"end": [-240, 60], "start": [-250, -150], "style": "stone", "width": 3, "waypoints": [[-250, -150], [-250, 44], [-240, 56], [-240, 60]]},
     {"end": [206, 60], "start": [206, -140], "style": "stone", "width": 3},
     {"end": [-200, -200], "start": [-300, -200], "style": "stone", "width": 3},
@@ -485,8 +485,8 @@
     {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_5", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -2.1},
     {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_6", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -0.3},
     {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_7", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": 1.5},
-    {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_8", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": -0.18, "z": 2.77},
-    {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_9", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0.22, "z": 5.23},
+    {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_8", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": -1.1, "z": 2.1},
+    {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_9", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 1.1, "z": 5.9},
     {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_10", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": 6.9},
     {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_11", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": 8.700000000000001},
     {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_12", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": 10.5},
@@ -497,8 +497,8 @@
     {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_17", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": 19.5},
     {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_18", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": 21.3},
     {"behavior": "guard", "group": "capital_avenue_folk_c", "guard_radius": 20, "id": "capital_avenue_folk_c_19", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": 23.1},
-    {"behavior": "guard", "group": "capital_avenue_folk_n", "guard_radius": 20, "id": "capital_avenue_folk_n_0", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -65.3},
-    {"behavior": "guard", "group": "capital_avenue_folk_n", "guard_radius": 20, "id": "capital_avenue_folk_n_1", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0.18, "z": -62.77},
+    {"behavior": "guard", "group": "capital_avenue_folk_n", "guard_radius": 20, "id": "capital_avenue_folk_n_0", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -65.9},
+    {"behavior": "guard", "group": "capital_avenue_folk_n", "guard_radius": 20, "id": "capital_avenue_folk_n_1", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 1.1, "z": -62.1},
     {"behavior": "guard", "group": "capital_avenue_folk_n", "guard_radius": 20, "id": "capital_avenue_folk_n_2", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -61.7},
     {"behavior": "guard", "group": "capital_avenue_folk_n", "guard_radius": 20, "id": "capital_avenue_folk_n_3", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -59.9},
     {"behavior": "guard", "group": "capital_avenue_folk_n", "guard_radius": 20, "id": "capital_avenue_folk_n_4", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -58.1},
@@ -522,8 +522,8 @@
     {"behavior": "guard", "group": "capital_sacred_way_folk", "guard_radius": 20, "id": "capital_sacred_way_folk_4", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -158.1},
     {"behavior": "guard", "group": "capital_sacred_way_folk", "guard_radius": 20, "id": "capital_sacred_way_folk_5", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -156.3},
     {"behavior": "guard", "group": "capital_sacred_way_folk", "guard_radius": 20, "id": "capital_sacred_way_folk_6", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -154.5},
-    {"behavior": "guard", "group": "capital_sacred_way_folk", "guard_radius": 20, "id": "capital_sacred_way_folk_7", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": -0.18, "z": -153.23},
-    {"behavior": "guard", "group": "capital_sacred_way_folk", "guard_radius": 20, "id": "capital_sacred_way_folk_8", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0.22, "z": -150.78},
+    {"behavior": "guard", "group": "capital_sacred_way_folk", "guard_radius": 20, "id": "capital_sacred_way_folk_7", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": -1.1, "z": -153.9},
+    {"behavior": "guard", "group": "capital_sacred_way_folk", "guard_radius": 20, "id": "capital_sacred_way_folk_8", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 1.1, "z": -150.1},
     {"behavior": "guard", "group": "capital_sacred_way_folk", "guard_radius": 20, "id": "capital_sacred_way_folk_9", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -149.1},
     {"behavior": "guard", "group": "capital_sacred_way_folk", "guard_radius": 20, "id": "capital_sacred_way_folk_10", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -147.3},
     {"behavior": "guard", "group": "capital_sacred_way_folk", "guard_radius": 20, "id": "capital_sacred_way_folk_11", "nation": "roman_republic", "player_id": 1, "type": "civilian", "x": 0, "z": -145.5},
@@ -2218,7 +2218,12 @@
     {"group": "capital_theatre_15", "id": "capital_theatre_15", "nation": "roman_republic", "player_id": 1, "rotation": 422.78000000000003, "type": "home", "x": -148.98, "z": 74.88},
     {"group": "capital_theatre_16", "id": "capital_theatre_16", "nation": "roman_republic", "player_id": 1, "rotation": 438.43, "type": "home", "x": -142.81, "z": 73.35000000000001},
     {"group": "capital_theatre_17", "id": "capital_theatre_17", "nation": "roman_republic", "player_id": 1, "rotation": 454.09000000000003, "type": "home", "x": -136.29, "z": 73.04},
-    {"group": "capital_theatre_19", "id": "capital_theatre_19", "nation": "roman_republic", "player_id": 1, "rotation": 485.39, "type": "home", "x": -124.10000000000001, "z": 76.14}
+    {"group": "capital_theatre_19", "id": "capital_theatre_19", "nation": "roman_republic", "player_id": 1, "rotation": 485.39, "type": "home", "x": -124.10000000000001, "z": 76.14},
+    {"id": "capital_stable_forum", "nation": "roman_republic", "player_id": 1, "rotation": 0, "style": "stable", "type": "marketplace", "x": 12.44, "z": -46.03},
+    {"id": "capital_stable_circus", "nation": "roman_republic", "player_id": 1, "rotation": 270, "style": "stable", "type": "marketplace", "x": 101.08, "z": 7.29},
+    {"id": "capital_stable_docks", "nation": "roman_republic", "player_id": 1, "rotation": 90, "style": "stable", "type": "marketplace", "x": -6.08, "z": 124.5},
+    {"id": "capital_stable_east", "nation": "roman_republic", "player_id": 1, "rotation": 180, "style": "stable", "type": "marketplace", "x": 159.49, "z": -26.27},
+    {"id": "capital_stable_old_east", "nation": "roman_republic", "player_id": 1, "rotation": 0, "style": "stable", "type": "marketplace", "x": 87.27, "z": -37.73}
   ],
   "terrain": [
     {"depth": 116, "height": 37.89, "rotation": 78, "type": "mountain", "width": 100, "x": -104, "z": -318},
@@ -2757,7 +2762,7 @@
     {"scale": 0.9500000000000001, "type": "supply_cart", "x": -118, "z": -132},
     {"scale": 0.9500000000000001, "type": "supply_cart", "x": -112, "z": -132},
     {"scale": 0.9500000000000001, "type": "supply_cart", "x": -106.26, "z": -133.59},
-    {"scale": 0.9500000000000001, "type": "supply_cart", "x": -63.01, "z": -67},
+    {"scale": 0.9500000000000001, "type": "supply_cart", "x": -63.01, "z": -67.15},
     {"scale": 0.9500000000000001, "type": "supply_cart", "x": -54, "z": -68},
     {"scale": 0.9500000000000001, "type": "supply_cart", "x": -48, "z": -68},
     {"scale": 0.9500000000000001, "type": "supply_cart", "x": -42.84, "z": -68},

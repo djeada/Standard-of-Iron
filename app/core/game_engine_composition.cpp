@@ -31,7 +31,6 @@
 #include "app/world/targeting_presentation.h"
 #include "game/command/command_queue.h"
 #include "game/core/world.h"
-#include "game/map/map_catalog.h"
 #include "game/render_bridge/camera_service.h"
 #include "game/render_bridge/picking_service.h"
 #include "game/session/session_context.h"
@@ -227,7 +226,6 @@ void GameEngine::build_services_and_controllers() {
   wire_victory_service();
   wire_loading_and_saves();
   wire_world_services();
-  wire_map_catalog();
   wire_audio();
   wire_production_and_placement();
   wire_command_controller();

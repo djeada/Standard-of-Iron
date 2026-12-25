@@ -80,6 +80,7 @@ inline constexpr const char* k_combat_strike_shield = "combat.strike.shield";
 inline constexpr const char* k_combat_strike_structure = "combat.strike.structure";
 inline constexpr const char* k_combat_strike_heavy = "combat.strike.heavy";
 inline constexpr const char* k_combat_struck = "combat.struck";
+inline constexpr const char* k_combat_trample = "combat.trample";
 inline constexpr const char* k_combat_distant_battle = "combat.distant_battle";
 inline constexpr const char* k_combat_death = "combat.death";
 inline constexpr const char* k_combat_arrow_launch = "combat.arrow_launch";
@@ -123,6 +124,9 @@ inline constexpr const char* k_combat_melee_swing_heavy = "combat.melee_swing_he
 inline constexpr const char* k_move_footstep = "move.footstep";
 inline constexpr const char* k_move_footstep_hard = "move.footstep_hard";
 inline constexpr const char* k_move_grip = "move.grip";
+inline constexpr const char* k_move_hoof = "move.hoof";
+inline constexpr const char* k_move_hoof_hard = "move.hoof_hard";
+inline constexpr const char* k_move_elephant_step = "move.elephant_step";
 inline constexpr const char* k_move_footstep_run = "move.footstep_run";
 inline constexpr const char* k_move_footstep_gravel = "move.footstep_gravel";
 inline constexpr const char* k_move_footstep_stone_interior =
@@ -171,7 +175,7 @@ inline constexpr const char* k_loot_weapon_taken = "loot.weapon_taken";
 inline constexpr const char* k_move_army_march = "move.army_march";
 inline constexpr const char* k_move_cavalry_march = "move.cavalry_march";
 
-inline constexpr std::array<const char*, 142> k_all = {
+inline constexpr std::array<const char*, 146> k_all = {
     k_ui_hover,
     k_ui_click,
     k_ui_back,
@@ -235,6 +239,7 @@ inline constexpr std::array<const char*, 142> k_all = {
     k_combat_strike_structure,
     k_combat_strike_heavy,
     k_combat_struck,
+    k_combat_trample,
     k_combat_distant_battle,
     k_combat_death,
     k_combat_arrow_launch,
@@ -274,6 +279,9 @@ inline constexpr std::array<const char*, 142> k_all = {
     k_move_footstep,
     k_move_footstep_hard,
     k_move_grip,
+    k_move_hoof,
+    k_move_hoof_hard,
+    k_move_elephant_step,
     k_move_footstep_run,
     k_alert_undead_awakening,
     k_build_building_burning,

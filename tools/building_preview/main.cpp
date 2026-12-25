@@ -25,7 +25,9 @@
 #include "game/systems/nation_id.h"
 #include "game/units/building_spawn_setup.h"
 #include "game/visuals/town_layout.h"
+#include "render/cache/static_mesh_pack.h"
 #include "render/entity/building_archetype_catalog.h"
+#include "render/entity/building_archetype_library.h"
 #include "render/entity/building_geometry_audit.h"
 #include "render/entity/building_state.h"
 #include "render/entity/home_renderer_common.h"
@@ -259,7 +261,7 @@ auto render_building(EntityRendererRegistry& registry,
   ctx.resources = resources;
   ctx.model = QMatrix4x4{};
   if (type == "tenement" || type == "portico" || type == "basilica" || type == "dock" ||
-      type == "stalls" || type == "fountain") {
+      type == "stalls" || type == "fountain" || type == "stable") {
 
     const bool home = type == "tenement";
     const auto variant_at = [&](float x, float z) {
@@ -273,7 +275,8 @@ auto render_building(EntityRendererRegistry& registry,
                                : Render::GL::dock_visual_variant(x, z);
     };
     QVector3D at(g_at_x, 0.0F, g_at_z);
-    if (g_tenement_variant >= 0 && type != "basilica" && type != "fountain") {
+    if (g_tenement_variant >= 0 && type != "basilica" && type != "fountain" &&
+        type != "stable") {
       const float pitch = home ? 4.3F : 5.5F;
       for (int step = 0; step < 4000; ++step) {
         const float x = pitch * static_cast<float>(step % 64);
@@ -370,6 +373,7 @@ auto main(int argc, char** argv) -> int {
   bool show_states = false;
   bool report_bounds = false;
   bool audit = false;
+  bool unbaked = false;
   for (int i = 1; i < argc; ++i) {
     std::string const arg = argv[i];
     if (arg == "--only" && i + 1 < argc) {
@@ -395,6 +399,8 @@ auto main(int argc, char** argv) -> int {
       g_at_z = QString::fromLatin1(argv[++i]).toFloat();
     } else if (arg == "--audit") {
       audit = true;
+    } else if (arg == "--unbaked") {
+      unbaked = true;
     } else if (arg == "--variant" && i + 1 < argc) {
       g_tenement_variant = QString::fromLatin1(argv[++i]).toInt();
     } else if (arg == "--tile" && i + 1 < argc) {
@@ -437,6 +443,14 @@ auto main(int argc, char** argv) -> int {
 
   std::filesystem::create_directories(out_dir);
 
+  if (unbaked) {
+    // As its parts are written now, before the asset baker has seen them.
+    for (auto& mesh : Render::GL::bake_building_meshes()) {
+      auto name = mesh.name;
+      Render::GL::StaticMeshLibrary::instance().add(std::move(name), std::move(mesh));
+    }
+  }
+
   EntityRendererRegistry registry;
   Render::GL::register_built_in_entity_renderers(registry);
 
@@ -453,10 +467,13 @@ auto main(int argc, char** argv) -> int {
                                        .wear_volume = resources.wear_volume()});
 
   std::vector<std::string> types = {
-      "home",         "tenement", "portico", "basilica",       "dock",
-      "stalls",       "fountain", "farm",    "barracks",       "defense_tower",
-      "marketplace",  "temple",   "wall",    "gate",           "masonry_wall",
-      "masonry_gate", "castra",   "fabrica", "mercenary_camp", "elephant_stables"};
+      "home",         "tenement",       "portico",
+      "basilica",     "dock",           "stalls",
+      "fountain",     "stable",         "farm",
+      "barracks",     "defense_tower",  "marketplace",
+      "temple",       "wall",           "gate",
+      "masonry_wall", "masonry_gate",   "castra",
+      "fabrica",      "mercenary_camp", "elephant_stables"};
   std::vector<std::string> keys = {"home",
                                    "home_tenement",
                                    "marketplace_portico",
@@ -464,6 +481,7 @@ auto main(int argc, char** argv) -> int {
                                    "marketplace_dock",
                                    "marketplace_stalls",
                                    "marketplace_fountain",
+                                   "marketplace_stable",
                                    "farm",
                                    "barracks",
                                    "defense_tower",

@@ -62,7 +62,7 @@ auto classify(const Pathfinding& paths,
               int x,
               int z) -> WalkCell {
   if (!paths.is_walkable(x, z)) {
-    if (paths.is_world_prop_cell(x, z)) {
+    if (paths.is_occupied(x, z)) {
       return WalkCell::Prop;
     }
     if (paths.is_terrain_walkable(x, z)) {

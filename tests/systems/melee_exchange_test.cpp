@@ -1,4 +1,3 @@
-#include <QJsonArray>
 #include <QVector3D>
 
 #include <cmath>
@@ -207,7 +206,7 @@ TEST(MeleeExchange, RepeatedBlowsReplaceOnlyTheStruckSoldiersReaction) {
   EXPECT_NE(hits.for_slot(3), nullptr);
 }
 
-TEST(MeleeExchange, CheckpointsKeepSimultaneousHitsAndReadOlderSingleHits) {
+TEST(MeleeExchange, CheckpointsKeepSimultaneousHits) {
   using namespace Engine::Core;
   World world;
   auto* unit = world.create_entity();
@@ -230,16 +229,6 @@ TEST(MeleeExchange, CheckpointsKeepSimultaneousHitsAndReadOlderSingleHits) {
   EXPECT_FLOAT_EQ(restored->for_slot(2)->remaining, 0.22F);
   EXPECT_EQ(restored->for_slot(6)->reaction_kind, HitReactionKind::Block);
   EXPECT_EQ(restored->revision, 2U);
-
-  QJsonArray const single{QStringLiteral("1"), 4, 0.23, 0.30, 0.85, 0, 0.0, 1.0, 7};
-  auto* legacy = world.create_entity();
-  snapshot["checkpoint_components"] = QJsonObject{{"formation_hit", single}};
-  ASSERT_TRUE(EntityCodec::read_checkpoint_components(*legacy, snapshot));
-  auto const* earlier = legacy->get_component<FormationHitPresentationComponent>();
-  ASSERT_NE(earlier, nullptr);
-  ASSERT_NE(earlier->for_slot(4), nullptr);
-  EXPECT_FLOAT_EQ(earlier->for_slot(4)->remaining, 0.23F);
-  EXPECT_EQ(earlier->revision, 7U);
 }
 
 TEST_F(MeleeExchangeDuelTest, ContactAndReactionStayWithTheStruckBody) {

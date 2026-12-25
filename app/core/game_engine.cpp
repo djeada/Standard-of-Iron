@@ -90,7 +90,6 @@
 #include "game/core/world.h"
 #include "game/game_config.h"
 #include "game/map/environment_lighting.h"
-#include "game/map/map_catalog.h"
 #include "game/map/map_context.h"
 #include "game/mission/campaign_manager.h"
 #include "game/mission/difficulty_forces.h"
@@ -2560,7 +2559,6 @@ void GameEngine::publish_client_context() {
   m_client.cursor = m_cursor_manager.get();
 
   m_client.campaign = m_campaign_manager.get();
-  m_client.map_catalog = m_map_catalog.get();
   m_client.saves = m_save_load_service;
 
   m_client.viewport = &m_viewport;

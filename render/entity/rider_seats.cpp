@@ -1,0 +1,147 @@
+#include "render/entity/rider_seats.h"
+
+#include <QMatrix4x4>
+#include <QVector3D>
+#include <QVector4D>
+
+#include <algorithm>
+#include <cmath>
+#include <vector>
+
+#include "game/core/commander_ride.h"
+#include "game/core/component.h"
+#include "game/core/entity.h"
+#include "game/core/world.h"
+#include "game/map/terrain_service.h"
+#include "game/util/planar_math.h"
+#include "render/creature/horse/horse_motion.h"
+#include "render/creature/humanoid/rider_seat.h"
+#include "render/creature/humanoid/runtime/formation_instance_layout.h"
+#include "render/entity/nations/carthage/elephant_renderer.h"
+#include "render/entity/saddle_horse_renderer.h"
+#include "render/frame/draw_context.h"
+#include "render/frame/world_view.h"
+
+namespace Render::GL {
+namespace {
+
+using Engine::Core::EntityID;
+using Engine::Core::Mount;
+using Engine::Core::TransformComponent;
+using Render::Creature::RiderSeatComponent;
+
+// A rider as he is drawn at this moment, and the way his animal faces.
+struct Shown {
+  QVector3D position;
+  float yaw{0.0F};
+  float mount_yaw{0.0F};
+};
+
+auto shown(Engine::Core::World& world, EntityID rider, const Mount& mount) -> Shown {
+  auto const root = Render::Entity::resolve_formation_root(
+      world.get_entity(rider), *world.try_get<TransformComponent>(rider));
+  auto const* sample =
+      world.try_get<Engine::Core::CommanderPresentationSampleComponent>(rider);
+  bool const between_ticks = sample != nullptr && sample->presented_valid;
+  return {.position = root.position,
+          .yaw = root.yaw,
+          .mount_yaw = between_ticks ? sample->presented_mount_yaw : mount.yaw};
+}
+
+// How far off the ground a leap has the two of them.
+auto air_under(const Engine::Core::Registry& registry, EntityID rider) -> float {
+  auto const* pose =
+      registry.try_get<Engine::Core::CreaturePresentationComponent>(rider);
+  float const lift = pose != nullptr ? pose->jump_height_offset : 0.0F;
+  return std::max(0.0F, lift - Engine::Core::rider_lift(registry, rider));
+}
+
+// Stands the animal under him and says how it is to be drawn there.
+auto bring_under(TransformComponent& body,
+                 Mount mount,
+                 const Shown& rider,
+                 float air,
+                 const Render::WorldView& view) -> QMatrix4x4 {
+  mount.yaw = rider.mount_yaw;
+  auto const stands = mount.stands_under(rider.position);
+  float const ground = view.terrain_or_empty().resolve_surface_world_y(
+      stands.x(), stands.z(), 0.0F, stands.y());
+  body.position = {stands.x(), ground + air, stands.z()};
+  body.rotation.y = mount.yaw;
+
+  QMatrix4x4 model;
+  model.translate(body.position.x, body.position.y, body.position.z);
+  model.rotate(body.rotation.y, 0.0F, 1.0F, 0.0F);
+  model.scale(body.scale.x, body.scale.y, body.scale.z);
+  return model;
+}
+
+auto saddle_of(const MountedAttachmentFrame& frame) -> QMatrix4x4 {
+  QMatrix4x4 saddle;
+  saddle.setColumn(0, QVector4D(frame.seat_right, 0.0F));
+  saddle.setColumn(1, QVector4D(frame.seat_up, 0.0F));
+  saddle.setColumn(2, QVector4D(frame.seat_forward, 0.0F));
+  saddle.setColumn(3, QVector4D(frame.seat_position, 1.0F));
+  return saddle;
+}
+
+// The same place and tilt without the size of the animal.
+auto without_size(QMatrix4x4 frame) -> QMatrix4x4 {
+  for (int const axis : {0, 1, 2}) {
+    frame.setColumn(axis,
+                    QVector4D(frame.column(axis).toVector3D().normalized(), 0.0F));
+  }
+  return frame;
+}
+
+auto seat_on_horse(const DrawContext& horse, const Shown& rider) -> RiderSeatComponent {
+  constexpr float k_sits_easy = 2.5F;
+  constexpr float k_rides_hard = 7.5F;
+  auto const pose = pose_saddle_horse(horse);
+  auto frame = compute_mount_frame(pose.profile);
+  (void)apply_authored_horse_mount_pose(pose.motion, frame);
+  auto const& gait = pose.going.gait;
+  float const hard = (gait.speed - k_sits_easy) / (k_rides_hard - k_sits_easy);
+  return {.astride = true,
+          .frame = without_size(pose.world * saddle_of(frame)),
+          .turn_degrees = Game::Systems::signed_yaw_delta(rider.mount_yaw, rider.yaw),
+          .stride_phase = pose.motion.phase,
+          .gallop = gait.is_airborne ? 1.0F : std::clamp(hard, 0.0F, 1.0F)};
+}
+
+} // namespace
+
+void seat_riders(Engine::Core::World& world,
+                 const Render::WorldView& view,
+                 float animation_time) {
+  auto const& registry = world.registry();
+  auto const ids_of = [](std::span<const EntityID> ids) {
+    return std::vector<EntityID>(ids.begin(), ids.end());
+  };
+  for (auto const id : ids_of(registry.entities_with<RiderSeatComponent>())) {
+    world.remove<RiderSeatComponent>(id);
+  }
+  for (auto const id :
+       ids_of(registry.entities_with<Engine::Core::CommanderRideComponent>())) {
+    auto const mount = Engine::Core::mount_under(registry, id);
+    if (!mount) {
+      continue;
+    }
+    auto const rider = shown(world, id, *mount);
+    DrawContext under{
+        .entity = world.get_entity(mount->id), .world = &world, .world_view = view};
+    under.model = bring_under(*world.try_get<TransformComponent>(mount->id),
+                              *mount,
+                              rider,
+                              air_under(registry, id),
+                              view);
+    under.animation_time = animation_time;
+    world.emplace<RiderSeatComponent>(
+        id,
+        mount->build().astride
+            ? seat_on_horse(under, rider)
+            : RiderSeatComponent{.frame = Carthage::howdah_floor(under)});
+  }
+}
+
+} // namespace Render::GL

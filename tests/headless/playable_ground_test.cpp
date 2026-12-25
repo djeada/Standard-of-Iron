@@ -290,13 +290,8 @@ TEST_F(PlayableGroundTest, AFormationKeepsItsOrderThroughANarrowLane) {
     unit->owner_id = k_player;
     unit->spawn_type = Game::Units::SpawnType::WallSegment;
     wall->add_component<Engine::Core::BuildingComponent>();
-    Game::Systems::BuildingCollisionRegistry::instance().register_building(
-        wall->get_id(),
-        "wall_segment",
-        at.x(),
-        at.z(),
-        k_player,
-        {.width = 1.0F, .depth = 1.0F});
+    Game::Systems::BuildingCollisionRegistry::instance().register_footprint(
+        {at.x(), at.z(), 1.0F, 1.0F, k_player, wall->get_id(), 0.0F});
   }
   if (auto* pathfinder = NavGrid::get_pathfinder()) {
     pathfinder->mark_navigation_grid_dirty();
@@ -451,13 +446,8 @@ TEST_F(PlayableGroundTest, AnUnreachableOrderStillMovesTheGroupAsFarAsItCan) {
     unit->owner_id = k_player;
     unit->spawn_type = Game::Units::SpawnType::WallSegment;
     wall->add_component<Engine::Core::BuildingComponent>();
-    Game::Systems::BuildingCollisionRegistry::instance().register_building(
-        wall->get_id(),
-        "wall_segment",
-        at.x(),
-        at.z(),
-        k_player,
-        {.width = 1.0F, .depth = 1.0F});
+    Game::Systems::BuildingCollisionRegistry::instance().register_footprint(
+        {at.x(), at.z(), 1.0F, 1.0F, k_player, wall->get_id(), 0.0F});
   }
   if (auto* pathfinder = NavGrid::get_pathfinder()) {
     pathfinder->mark_navigation_grid_dirty();

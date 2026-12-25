@@ -998,6 +998,42 @@ TEST(ArchetypeRegistry, RegisterArchetypeAssignsStableId) {
 
 } // namespace
 
+// With his feet over his head in a roll, or a hand on a ledge, the feet say nothing
+// about where the ground is.
+TEST(SubmitRequests, ARollOrAClimbKeepsTheBodyWhereItWasPut) {
+  auto const root = TestAssets::find_creature_assets_dir("humanoid_sword.bpat");
+  if (root.empty()) {
+    GTEST_SKIP() << "baked .bpat assets not found";
+  }
+  auto& reg = BpatRegistry::instance();
+  ASSERT_TRUE(
+      reg.load_species(k_species_humanoid_sword, root + "/humanoid_sword.bpat"));
+
+  constexpr float k_put_at = 2.0F;
+  CreaturePipeline const pipeline;
+  for (auto const move : {Animation::TraversalMove::Leap,
+                          Animation::TraversalMove::Tumble,
+                          Animation::TraversalMove::Climb,
+                          Animation::TraversalMove::Mantle}) {
+    for (float const phase : {0.0F, 0.2F, 0.4F, 0.6F, 0.8F}) {
+      CreatureRenderRequest req{};
+      req.archetype = ArchetypeRegistry::k_humanoid_base;
+      req.state = AnimationStateId::Idle;
+      req.clip_id = Animation::humanoid_traversal_clip(move);
+      req.phase = phase;
+      req.world.translate(0.0F, k_put_at, 0.0F);
+      req.lod = Render::Creature::CreatureLOD::Full;
+      req.creature_asset_id = Render::Creature::Pipeline::k_humanoid_sword_asset;
+      CountingSubmitter sink;
+      std::array<CreatureRenderRequest, 1> reqs{req};
+      pipeline.submit_requests(reqs, sink);
+      ASSERT_EQ(sink.rigged_world_y.size(), 1U);
+      EXPECT_NEAR(sink.rigged_world_y.front(), k_put_at, 1.0e-4F)
+          << "move " << static_cast<int>(move) << " phase " << phase;
+    }
+  }
+}
+
 TEST(SubmitRequests, AuthoredSwordStepsLeaveTheGroundInsteadOfSkating) {
   auto const root = TestAssets::find_creature_assets_dir("humanoid_sword.bpat");
   if (root.empty()) {

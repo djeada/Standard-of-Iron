@@ -22,6 +22,7 @@ add_executable(
     core/movement_trace_test.cpp
     core/ground_type_test.cpp
     core/building_spawn_setup_test.cpp
+    core/wall_walk_way_test.cpp
     map/terrain_profiles_test.cpp
     map/map_loader_test.cpp
     map/explored_mask_codec_test.cpp
@@ -58,6 +59,7 @@ add_executable(
     systems/building_research_test.cpp
     systems/town_growth_system_test.cpp
     systems/farm_hedgerow_test.cpp
+    systems/box_field_test.cpp
     systems/building_collision_test.cpp
     systems/pathfinding_test.cpp
     core/render_publication_test.cpp

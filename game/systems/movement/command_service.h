@@ -130,9 +130,6 @@ public:
                            const QVector3D& spot,
                            MoveOrderKind kind);
 
-  // The way for its last order is still being worked out.
-  [[nodiscard]] static auto awaits_route(Engine::Core::World& world,
-                                         Engine::Core::EntityID unit_id) -> bool;
   static void issue_ground_move(Engine::Core::World& world,
                                 const std::vector<Engine::Core::EntityID>& units,
                                 const GroundMovePlan& plan);

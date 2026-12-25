@@ -106,7 +106,6 @@
       },
       "starting_units": [],
       "starting_buildings": [],
-      "wave_escalation": 0.0,
       "waves": [
         {
           "timing": 45.0,

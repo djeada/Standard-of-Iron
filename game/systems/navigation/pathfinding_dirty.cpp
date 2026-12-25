@@ -18,6 +18,7 @@
 #include "game/util/checkpoint_values.h"
 #include "gate_service.h"
 #include "map/forest_outline.h"
+#include "map/scatter/world_prop_clearance_index.h"
 #include "map/terrain.h"
 #include "map/terrain_service.h"
 #include "pathfinding.h"
@@ -136,8 +137,18 @@ auto Pathfinding::capture_checkpoint() const -> QJsonObject {
             .toBase64());
   };
   const auto release = last_obstruction_release();
+  const bool props_pending =
+      m_terrain->is_initialized() &&
+      m_applied_world_props_revision.load(std::memory_order_acquire) !=
+          m_terrain->world_props_revision();
+  auto pending = m_dirty_regions;
+  if (props_pending) {
+    const auto props = Game::Map::shared_world_prop_clearance_index(*m_terrain);
+    const auto changed = ground_of_changed_props(*props);
+    pending.insert(pending.end(), changed.begin(), changed.end());
+  }
   QJsonArray dirty_regions;
-  for (const auto& region : m_dirty_regions) {
+  for (const auto& region : pending) {
     dirty_regions.append(write(region.min_x, region.max_x, region.min_z, region.max_z));
   }
   QJsonArray changes;
@@ -148,31 +159,20 @@ auto Pathfinding::capture_checkpoint() const -> QJsonObject {
   const bool topology_pending =
       m_applied_terrain_topology_revision.load(std::memory_order_acquire) !=
       m_terrain->navigation_topology_revision();
-  const bool props_pending =
-      m_terrain->is_initialized() &&
-      m_applied_world_props_revision.load(std::memory_order_acquire) !=
-          m_terrain->world_props_revision();
-  QJsonObject state{{"cells", encode_grid(m_navigation_grid.m_cells)},
-                    {"clearance", encode_grid(m_clearance_penalty)},
-                    {"revisions",
-                     write(navigation_revision(),
-                           obstruction_revision(),
-                           release.located,
-                           release.center.x(),
-                           release.center.z(),
-                           m_navigation_grid_dirty.load(std::memory_order_acquire),
-                           m_full_update_required,
-                           topology_pending)},
-                    {"dirty_regions", dirty_regions},
-                    {"changes", changes}};
-  if (props_pending) {
-    QJsonObject old_props;
-    for (const auto& [cell, value] : m_world_prop_cells) {
-      old_props[QString::number(cell)] = static_cast<int>(value);
-    }
-    state["old_props"] = old_props;
-  }
-  return state;
+  return {
+      {"cells", encode_grid(m_navigation_grid.m_cells)},
+      {"clearance", encode_grid(m_clearance_penalty)},
+      {"revisions",
+       write(navigation_revision(),
+             obstruction_revision(),
+             release.located,
+             release.center.x(),
+             release.center.z(),
+             props_pending || m_navigation_grid_dirty.load(std::memory_order_acquire),
+             m_full_update_required,
+             topology_pending)},
+      {"dirty_regions", dirty_regions},
+      {"changes", changes}};
 }
 
 auto Pathfinding::restore_checkpoint(const QJsonObject& state) -> bool {
@@ -209,7 +209,7 @@ auto Pathfinding::restore_checkpoint(const QJsonObject& state) -> bool {
   if (!cells || cells.decoded.size() != area || !clearance ||
       (!clearance.decoded.isEmpty() && clearance.decoded.size() != area) ||
       std::any_of(cells.decoded.cbegin(), cells.decoded.cend(), [](unsigned char cell) {
-        return cell > static_cast<unsigned char>(CellValue::Forest);
+        return cell > static_cast<unsigned char>(CellValue::Occupied);
       })) {
     return false;
   }
@@ -243,26 +243,6 @@ auto Pathfinding::restore_checkpoint(const QJsonObject& state) -> bool {
       return false;
     }
   }
-  const bool props_pending = state.contains("old_props");
-  std::unordered_map<int, CellValue> old_props;
-  if (props_pending) {
-    const auto encoded = state.value("old_props");
-    if (!encoded.isObject()) {
-      return false;
-    }
-    const auto props = encoded.toObject();
-    for (auto it = props.begin(); it != props.end(); ++it) {
-      bool ok = false;
-      const int cell = it.key().toInt(&ok);
-      const int value = it.value().toInt(-1);
-      if (!ok || cell < 0 || cell >= area || value < 0 ||
-          value > static_cast<int>(CellValue::Forest)) {
-        return false;
-      }
-      old_props.emplace(cell, static_cast<CellValue>(value));
-    }
-  }
-
   update_navigation_grid();
   const std::unique_lock grid_lock(m_navigation_mutex);
   const std::scoped_lock pending_lock(m_dirty_mutex, m_nav_change_mutex);
@@ -272,10 +252,6 @@ auto Pathfinding::restore_checkpoint(const QJsonObject& state) -> bool {
   m_dirty_regions = std::move(dirty_regions);
   m_full_update_required = full_update;
   m_nav_changes = std::move(changes);
-  if (props_pending) {
-    m_world_prop_cells = std::move(old_props);
-    m_applied_world_props_revision.store(0, std::memory_order_release);
-  }
   if (topology_pending) {
     m_applied_terrain_topology_revision.store(0, std::memory_order_release);
   }

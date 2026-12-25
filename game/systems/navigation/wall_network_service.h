@@ -10,6 +10,7 @@
 
 #include "systems/ground_verdict.h"
 #include "systems/nation_id.h"
+#include "util/planar_math.h"
 
 namespace Engine::Core {
 class World;
@@ -82,16 +83,20 @@ public:
                           const WallGridPosition& end,
                           WallCorner corner) -> std::vector<WallGridPosition>;
 
-  struct FreeformPiece {
+  // Where a map lays its walls: on the grid the pieces stand on, or at an angle to it.
+  struct MapGrid {
+    int width{0};
+    int height{0};
+  };
+  struct LaidPiece {
     float x{0.0F};
     float z{0.0F};
     float yaw_degrees{0.0F};
   };
-
-  static auto freeform_run(float start_x,
-                           float start_z,
-                           float end_x,
-                           float end_z) -> std::vector<FreeformPiece>;
+  static auto on_the_grid(PlanarPoint place, MapGrid grid) -> PlanarPoint;
+  static auto pieces_along(PlanarPoint from,
+                           PlanarPoint to,
+                           MapGrid grid) -> std::vector<LaidPiece>;
 
   static auto encode_key(int grid_x, int grid_z) -> std::uint64_t;
   static void add_world_occupancy(Engine::Core::World& world,
@@ -145,7 +150,10 @@ public:
                         float world_z,
                         Engine::Core::EntityID ignore_entity_id = 0) -> LadderPlacement;
 
+  // Finds out how every wall goes on and which way its town lies, and lays the walks.
   static void refresh_world(Engine::Core::World& world);
+  // The walks, stairs and ladders of the walls as they are.
+  static void lay_walks(Engine::Core::World& world);
 };
 
 } // namespace Game::Systems

@@ -419,9 +419,8 @@ auto place_soldier(const SoldierScope& sc,
   p.entity_ground_offset = sc.unit.entity_ground_offset;
   p.casualty_body = a.is_dying || a.is_dead;
   if (sc.presented != nullptr) {
-    p.elevated = sc.presented->elevation > 0.0F;
-
-    p.entity_ground_offset = -sc.presented->elevation;
+    p.elevation = sc.presented->elevation;
+    p.entity_ground_offset = 0.0F;
   }
   p.has_shared_footsteps = sc.presented != nullptr &&
                            sc.presented->world_motion_valid && !p.casualty_body &&
@@ -441,7 +440,8 @@ auto evaluate_soldier_visibility(const SoldierScope& sc,
 
   constexpr float k_soldier_cull_center_y = 0.9F;
   constexpr float k_soldier_cull_radius = 1.4F;
-  auto cull_center = p.model.map(QVector3D(0.0F, k_soldier_cull_center_y, 0.0F));
+  auto cull_center = p.model.map(QVector3D(0.0F, k_soldier_cull_center_y, 0.0F)) +
+                     QVector3D(0.0F, p.elevation, 0.0F);
   // The airborne pose raises the model after culling, including while
   // standing on a roof. Test the figure at its drawn height.
   if (sc.anim.simulation_owns_root_motion) {

@@ -37,7 +37,7 @@ For a fight against the dead, try [Iron Sepulcher Watch](docs/WORLD_AND_MISSIONS
 
 ![A legion marches down the Forum Romanum toward the Temple of Saturn, with the Capitol above it and a basilica colonnade along the square](docs/screenshots/city-walk.webp)
 
-Start a single-player skirmish on **Rome** or **Carthage** from the city side. Press **Enter** to take control, walk with **WASD** and hold **Shift** to run. Watch the compass for district names and the diamond that points to your nearest market.
+Open **Missions** and start **Hannibal ad Portas** to defend Rome or **Hannibal Comes Home** to defend Carthage. Press **Enter** to take control, walk with **WASD** and hold **Shift** to run. Press **J** beside a horse at a stable, or beside one of your own elephants, to ride it. Watch the compass for district names and the diamond that points to your nearest market.
 
 Within six metres of your market, press **Tab** and choose **Merchant**. Lucius and Hanno each sell a different sword, spear and bow. Purchases use your army’s gold. Switch to **Equipment** to put a weapon in your hand.
 

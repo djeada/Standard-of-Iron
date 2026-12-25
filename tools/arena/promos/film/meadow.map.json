@@ -1,7 +1,6 @@
 {
   "name": "Trailer: the meadow",
   "description": "The tutorial meadow with the sides swapped: Scipio's outpost for the player, Hannibal's camp for the computer.",
-  "skirmish_hidden": true,
   "coord_system": "grid",
   "max_troops_per_player": 400,
   "grid": {

@@ -174,7 +174,6 @@
       "structure_types": [
         "barracks"
       ],
-      "required_count": 1,
       "title": "Seize the Roman hill fort",
       "description": "Stand in the gate yard of the northern advance camp until it falls to Carthage.",
       "hint": "A camp is taken by holding its yard, not by levelling it.",
@@ -190,7 +189,6 @@
       "structure_types": [
         "barracks"
       ],
-      "required_count": 2,
       "title": "Seize the river town",
       "description": "Hold both camps: the hill fort, and now the river town on the southern supply road. No bridge reaches its bank of the river.",
       "hint": "Ferry your companies over on the rafts, one at a time - the elephants too, as Hannibal floated his across: one below the Gaulish landing, one further south, one across the eastern branch.",
@@ -229,7 +227,7 @@
       "actions": [
         {
           "type": "show_message",
-          "text": "The Rh\u00f4ne runs north to south through the valley. Roman pickets watch every approach on the near bank."
+          "text": "The Gauls of this bank will fight for coin. Open the mercenary camp among your tents and hire a warband: gold is all they ask."
         }
       ]
     },

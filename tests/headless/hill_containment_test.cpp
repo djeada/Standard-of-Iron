@@ -117,8 +117,8 @@ protected:
     unit->owner_id = k_enemy;
     unit->spawn_type = SpawnType::Barracks;
     entity->add_component<Engine::Core::BuildingComponent>();
-    Game::Systems::BuildingCollisionRegistry::instance().register_building(
-        entity->get_id(), "house", x, z, k_enemy, {.width = width, .depth = depth});
+    Game::Systems::BuildingCollisionRegistry::instance().register_footprint(
+        {x, z, width, depth, k_enemy, entity->get_id()});
     auto* pathfinder = NavGrid::get_pathfinder();
     pathfinder->mark_navigation_grid_dirty();
     pathfinder->update_navigation_grid();

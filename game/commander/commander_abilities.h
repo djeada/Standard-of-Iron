@@ -58,6 +58,8 @@ public:
                                float dt) -> std::optional<QVector3D>;
   void
   resolve_rush(Engine::Core::World& world, const CommanderHandles& body, bool blocked);
+  // On horseback it is the horse that rushes. Whether it still does.
+  [[nodiscard]] auto horse_rushes(float dt) -> bool;
 
   void refuse(const char* action, int owner = 0);
   [[nodiscard]] auto last_refusal() const -> const CommanderRefusal& {

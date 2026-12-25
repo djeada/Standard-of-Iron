@@ -55,13 +55,9 @@ void copy_standing_orders(Engine::Core::World& world,
     }
   }
 
-  if (const auto* walker = world.try_get<Engine::Core::WallWalkerComponent>(source);
-      walker != nullptr &&
-      walker->phase == Engine::Core::WallWalkerComponent::Phase::OnDeck &&
+  if (world.has<Engine::Core::WallWalkerComponent>(source) &&
       !world.has<Engine::Core::WallWalkerComponent>(clone)) {
-    auto* copy = world.emplace<Engine::Core::WallWalkerComponent>(clone);
-    copy->phase = Engine::Core::WallWalkerComponent::Phase::OnDeck;
-    copy->wall_id = 0;
+    world.emplace<Engine::Core::WallWalkerComponent>(clone);
   }
 
   if (const auto* hold = world.try_get<Engine::Core::HoldModeComponent>(source)) {

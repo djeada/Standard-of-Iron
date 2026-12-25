@@ -15,13 +15,17 @@ performance is harder than the cue wants.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 ARCHIVE = "https://archive.org/download"
 COMMONS = "https://upload.wikimedia.org/wikipedia/commons"
 
+SHIPPED = Path(__file__).resolve().parent.parent.parent / "assets" / "audio"
+
 CC0 = "CC0 1.0"
 PD_MARK = "CC Public Domain Mark 1.0"
 PD = "Public domain"
+ELEVENLABS = "ElevenLabs licence held by the project author; commercial use permitted"
 
 TDC = "The Designer's Choice UCS Collection"
 TDC_AUTHOR = "by Nicholas A. Judy"
@@ -52,6 +56,11 @@ def aporee(item: str, filename: str, place: str, title: str) -> tuple[str, str]:
 
 def commons(path: str, title: str) -> tuple[str, str]:
     return f"{COMMONS}/{path}", f"Wikimedia Commons, 'File:{title}'"
+
+
+def shipped(path: str, origin: str) -> tuple[str, str]:
+    """A clip the game already has, for the short sounds inside it."""
+    return (SHIPPED / path).as_uri(), origin
 
 
 @dataclass(frozen=True)
@@ -262,6 +271,62 @@ TAKES: dict[str, Take] = {
         peak=0.6,
         notes="A hand closing on dressed stone: the same rock as the steps, but "
         "smaller and drier, with no weight under it.",
+    ),
+    "hoof_earth": Take(
+        sources=[
+            shipped(
+                "sfx/combat/horse_gallop_close_pass.ogg",
+                "Wikimedia Commons, 'Six Horses Galloping By', Freesound Community "
+                "via Pixabay",
+            )
+        ],
+        licence=CC0,
+        prefix="sfx/movement/hoof_earth",
+        count=5,
+        length_ms=128.0,
+        windows=(0.697, 1.042, 1.177, 1.519, 1.654),
+        fade_out_ms=42.0,
+        highpass=45.0,
+        peak=0.7,
+        notes="One hoof on turf: nearly all of it under 300 Hz. The gait of the "
+        "horse he rides sets the rhythm, so no variant may hold a second beat.",
+    ),
+    "hoof_stone": Take(
+        sources=[
+            shipped(
+                "sfx/movement/hooves_walk.ogg",
+                "ElevenLabs render `HoresForest_Path_Walk`",
+            )
+        ],
+        licence=ELEVENLABS,
+        prefix="sfx/movement/hoof_stone",
+        count=5,
+        length_ms=170.0,
+        windows=(0.791, 1.212, 2.280, 2.554, 2.720),
+        fade_out_ms=60.0,
+        highpass=200.0,
+        peak=0.6,
+        notes="The hollow clop of a hoof on paving.",
+    ),
+    "elephant_step": Take(
+        sources=[
+            shipped(
+                "sfx/combat/land_thud.ogg", f"{TDC} - FIGHT, 'CU_Bodyfall, On Grass'"
+            ),
+            shipped(
+                "sfx/combat/land_thud_v2.ogg", f"{TDC} - FIGHT, 'CU_Bodyfall, On Grass'"
+            ),
+        ],
+        licence=CC0,
+        prefix="sfx/movement/elephant_step",
+        count=2,
+        length_ms=360.0,
+        windows=(0.29, 0.0),
+        speed=0.55,
+        lowpass=620.0,
+        fade_out_ms=210.0,
+        peak=0.7,
+        notes="A soft pad with four tonnes on it: a push of air and no click.",
     ),
     "footstep_run": Take(
         sources=[

@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSet>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QVariantList>
@@ -10,6 +11,7 @@
 
 #include <gtest/gtest.h>
 
+#include "game/map/json_file.h"
 #include "game/map/map_catalog.h"
 
 namespace {
@@ -44,11 +46,27 @@ TEST(MapCatalogTest, ConventionalSkirmishMapsAreNotSoloPlayable) {
   EXPECT_GE(entry.value(QStringLiteral("playerCount")).toInt(), 2);
 }
 
-TEST(MapCatalogTest, MapsHiddenFromSkirmishAreNotListed) {
-  const QVariantMap entry = load_map_entry(QStringLiteral("map_tutorial.json"));
+TEST(MapCatalogTest, ASkirmishOffersTheMapsOfItsListEachOnceAndNoOthers) {
+  const QStringList listed =
+      Game::Map::read_json_object(QStringLiteral("assets/data/skirmish_maps.json"))
+          .value(QStringLiteral("maps"))
+          .toVariant()
+          .toStringList();
+  QStringList offered;
+  QSet<QString> names;
+  for (const QVariant& row : Game::Map::MapCatalog::available_maps()) {
+    const QVariantMap map = row.toMap();
+    const QString name = map.value(QStringLiteral("name")).toString();
+    offered.append(QFileInfo(map.value(QStringLiteral("path")).toString()).fileName());
+    names.insert(name);
+    EXPECT_TRUE(map.value(QStringLiteral("playerCount")).toInt() >= 2 ||
+                map.value(QStringLiteral("soloPlayable")).toBool())
+        << name.toStdString() << " has nobody to fight";
+  }
 
-  EXPECT_TRUE(entry.isEmpty())
-      << "the tutorial map is a scripted mission stage, not a free-play choice";
+  EXPECT_EQ(offered, listed);
+  EXPECT_EQ(names.size(), listed.size())
+      << "the player sees the same battlefield in two rows";
 }
 
 TEST(MapCatalogTest, AnAuthoredCityFixesItsSidesNation) {
@@ -99,7 +117,7 @@ TEST(MapCatalogTest, OnlySupportedLocalExportsAppearInMyMaps) {
   Game::Map::MapCatalog catalog;
   QEventLoop loop;
   QObject::connect(
-      &catalog, &Game::Map::MapCatalog::all_maps_loaded, &loop, &QEventLoop::quit);
+      &catalog, &Game::Map::MapCatalog::loading_changed, &loop, &QEventLoop::quit);
   QTimer::singleShot(5000, &loop, &QEventLoop::quit);
   catalog.load_player_maps_async(dir.path());
   EXPECT_TRUE(catalog.isLoading());

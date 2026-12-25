@@ -17,6 +17,7 @@
 #include "game/units/spawn_type.h"
 #include "game/units/troop_config.h"
 #include "game/units/troop_type.h"
+#include "tests/support/movement_test_access.h"
 
 namespace {
 
@@ -508,7 +509,7 @@ struct GateFixture {
     unit->spawn_type = Game::Units::SpawnType::Civilian;
     unit->owner_id = 1;
     delivery->target_barracks_id = barracks->get_id();
-    movement->engage_manual_move(at.x() + 6.0F, at.z());
+    MovementTestAccess::walk_to(*civilian, at.x() + 6.0F, at.z());
     return civilian->get_id();
   }
 };

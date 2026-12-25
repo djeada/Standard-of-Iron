@@ -25,6 +25,7 @@ NavigationService::~NavigationService() = default;
 
 void NavigationService::initialize(int world_width, int world_height) {
   m_gate_blockers.clear();
+  m_wall_walks.lay({}, {}, {});
   m_pathfinder = std::make_unique<Pathfinding>(world_width, world_height);
 
   const float offset_x = -((static_cast<float>(world_width) * 0.5F) - 0.5F);
@@ -34,6 +35,7 @@ void NavigationService::initialize(int world_width, int world_height) {
 
 void NavigationService::clear() {
   m_gate_blockers.clear();
+  m_wall_walks.lay({}, {}, {});
   m_pathfinder.reset();
 }
 

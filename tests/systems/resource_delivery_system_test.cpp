@@ -21,6 +21,7 @@
 #include "game/systems/player_resource_registry.h"
 #include "game/systems/resource_stockpile.h"
 #include "game/units/spawn_type.h"
+#include "tests/support/movement_test_access.h"
 
 namespace {
 
@@ -268,8 +269,7 @@ TEST_F(ResourceDeliverySystemTest,
     Engine::Core::World world;
     add_barracks(world, 1, 0.0F, 0.0F);
     auto* hauler = add_hauler(world, 1, drop.x + 3.5F, drop.z, ResourceType::Wood, 40);
-    hauler->get_component<Engine::Core::MovementComponent>()->engage_manual_move(
-        drop.x, drop.z);
+    MovementTestAccess::walk_to(*hauler, drop.x, drop.z);
     hauler->add_component<Engine::Core::MovementFactsComponent>()->progress.state =
         state;
     Game::Systems::ResourceDeliverySystem system;

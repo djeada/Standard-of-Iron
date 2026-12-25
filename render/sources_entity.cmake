@@ -151,6 +151,9 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/production_completion_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/upgrade_effect.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/registry.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/rider_seats.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/saddle_horse_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nation_horse_coat.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/rig_dsl/rig_interpreter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/rpg_telegraph_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/siege_assault_renderer.cpp
@@ -174,6 +177,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/market_lot.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/masonry_wall_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/plaza_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/stable_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/portico_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/dock_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/dock_ship.cpp

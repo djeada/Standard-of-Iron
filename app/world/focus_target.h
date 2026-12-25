@@ -81,8 +81,6 @@ count_selection_attacking(Engine::Core::World* world,
 [[nodiscard]] auto
 building_display_name(const Engine::Core::UnitComponent& unit) -> QString;
 
-[[nodiscard]] auto is_sepulcher_shrine(const Engine::Core::UnitComponent& unit) -> bool;
-
 [[nodiscard]] auto focus_target_to_variant(const FocusTargetInfo& info) -> QVariantMap;
 
 } // namespace App::Core

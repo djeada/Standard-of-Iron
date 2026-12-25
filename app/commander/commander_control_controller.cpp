@@ -11,6 +11,7 @@
 #include "game/commander/commander_entity_access.h"
 #include "game/commander/commander_heading.h"
 #include "game/commander/commander_runtime.h"
+#include "game/core/commander_ride.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
@@ -251,6 +252,22 @@ void CommanderControlController::update_camera_presentation(
   if (foot_landed) {
     App::Core::play_footstep(
         world, commander_id, m_runtime->locomotion().move_running());
+  }
+  hear_the_mount(world, commander_id, dt);
+}
+
+void CommanderControlController::hear_the_mount(const Engine::Core::World& world,
+                                                Engine::Core::EntityID commander_id,
+                                                float dt) {
+  auto const mount = Engine::Core::mount_under(world.registry(), commander_id);
+  auto const* data = world.try_get<Engine::Core::CommanderComponent>(commander_id);
+  if (!mount || data == nullptr || data->jump_active) {
+    m_mount_stride.halt();
+    return;
+  }
+  float const speed = m_runtime->locomotion().move_speed();
+  if (m_mount_stride.advance(*mount, speed, dt)) {
+    App::Core::play_hoof(world, commander_id, mount->kind, speed);
   }
 }
 

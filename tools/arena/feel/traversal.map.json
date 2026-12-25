@@ -44,7 +44,6 @@
   },
   "name": "Commander traversal: ford and bridge",
   "description": "Focused manual traversal course. Ford at x=48; bridge at x=72; river at z=48.",
-  "skirmish_hidden": true,
   "spawns": [
     {
       "id": "scipio",

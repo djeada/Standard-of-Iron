@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "../../core/commander_flight.h"
+#include "../../core/commander_ride.h"
 #include "../../core/component_gameplay.h"
 #include "../../core/world.h"
 #include "../formation_combat_geometry.h"
@@ -48,6 +49,13 @@ void launch_target(
     Engine::Core::Entity& attacker,
     Engine::Core::Entity& target,
     const Game::Systems::CombatActions::CombatActionDefinition& definition) {
+  // Out of a saddle he is thrown rather than lifted.
+  if (Engine::Core::mount_under(target)) {
+    add_or_extend_stagger(&target,
+                          definition.reaction.stagger_seconds,
+                          Engine::Core::StaggerTier::Knockdown);
+    return;
+  }
   // Commanders already have an airborne motor. Giving them a second
   // launch component would move the ground anchor and the pose twice.
   if (auto* commander = target.get_component<Engine::Core::CommanderComponent>()) {

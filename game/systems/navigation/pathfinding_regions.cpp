@@ -150,14 +150,16 @@ void Pathfinding::region_labels(const Point& first,
                                 const Point& second,
                                 Passability passability,
                                 std::uint32_t& first_label,
-                                std::uint32_t& second_label) {
+                                std::uint32_t& second_label,
+                                bool gates_seal) {
   if (m_navigation_grid_dirty.load(std::memory_order_acquire)) {
     update_navigation_grid();
   }
 
   std::shared_lock<std::shared_mutex> const navigation_lock(m_navigation_mutex);
   std::lock_guard<std::mutex> const region_lock(m_region_mutex);
-  auto const& map = current_region_map(passability);
+  auto const& map = gates_seal ? current_gate_sealed_region_map(passability)
+                               : current_region_map(passability);
   first_label = label_at(map, first);
   second_label = label_at(map, second);
 }
@@ -355,13 +357,26 @@ auto Pathfinding::nearest_cell_in_region(const RegionMap& map,
   return std::nullopt;
 }
 
+auto Pathfinding::in_one_region(const Point& start,
+                                const Point& end,
+                                Passability passability,
+                                bool gates_seal) -> bool {
+  std::uint32_t start_label = k_unreachable_region;
+  std::uint32_t end_label = k_unreachable_region;
+  region_labels(start, end, passability, start_label, end_label, gates_seal);
+  return start_label != k_unreachable_region && start_label == end_label;
+}
+
 auto Pathfinding::can_reach(const Point& start,
                             const Point& end,
                             Passability passability) -> bool {
-  std::uint32_t start_label = k_unreachable_region;
-  std::uint32_t end_label = k_unreachable_region;
-  region_labels(start, end, passability, start_label, end_label);
-  return start_label != k_unreachable_region && start_label == end_label;
+  return in_one_region(start, end, passability, false);
+}
+
+auto Pathfinding::can_walk_to(const Point& start,
+                              const Point& end,
+                              Passability passability) -> bool {
+  return in_one_region(start, end, passability, true);
 }
 
 auto Pathfinding::find_nearest_walkable_point(const Point& point,

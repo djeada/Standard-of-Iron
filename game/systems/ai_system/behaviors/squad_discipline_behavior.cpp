@@ -28,7 +28,7 @@ auto is_mergeable(const EntitySnapshot& entity, const AIContext& context) -> boo
     return false;
   }
   if (entity.is_assault || entity.engaged || entity.fighting_troops ||
-      entity.on_wall_stair || is_harass_unit(entity.id, context)) {
+      is_harass_unit(entity.id, context)) {
     return false;
   }
   if (std::find(context.wave.withdrawing.begin(),

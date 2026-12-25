@@ -61,6 +61,15 @@ struct ReinState {
   float tension = 0.0F;
 };
 
+// What a horse's body does, and how far through it is.
+struct HorseClipMoment {
+  GaitType gait{GaitType::IDLE};
+  bool fighting{false};
+  // The gallop stretched over a leap: its legs follow the flight and not the ground.
+  bool leaping{false};
+  float phase{0.0F};
+};
+
 struct HorseMotionSample {
   HorseGait gait{};
   GaitType gait_type{GaitType::IDLE};
@@ -69,6 +78,7 @@ struct HorseMotionSample {
   float bob = 0.0F;
   bool is_moving = false;
   bool is_fighting = false;
+  bool is_leaping = false;
   float rider_intensity = 0.0F;
   float turn_amount = 0.0F;
   float stop_intent = 0.0F;
@@ -77,6 +87,16 @@ struct HorseMotionSample {
   float head_nod = 0.0F;
   float head_lateral = 0.0F;
   float spine_flex = 0.0F;
+  // The clip the body is on its way out of, and how much of it still shows.
+  HorseClipMoment outgoing{};
+  float outgoing_weight = 0.0F;
+
+  [[nodiscard]] auto clip() const -> HorseClipMoment {
+    return {.gait = playback_gait_type,
+            .fighting = is_fighting,
+            .leaping = is_leaping,
+            .phase = phase};
+  }
 };
 
 } // namespace Render::GL

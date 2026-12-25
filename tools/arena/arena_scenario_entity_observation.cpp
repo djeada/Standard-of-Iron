@@ -679,8 +679,7 @@ void ArenaScenarioRunner::Impl::observe_entity(Engine::Core::EntityID entity_id,
           world.try_get<Engine::Core::MovementFactsComponent>(entity_id)) {
     auto const& stall = movement_facts->progress.stall;
     auto& observation = stall_observations[group];
-    float const going_nowhere =
-        std::max(stall.stalled_seconds, stall.no_closer_seconds);
+    float const going_nowhere = movement_facts->progress.stalled_seconds;
     if (going_nowhere > observation.worst_stalled_seconds) {
       observation.worst_stalled_seconds = going_nowhere;
       observation.worst_stalled_at = elapsed;

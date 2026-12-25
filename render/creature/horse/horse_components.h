@@ -9,6 +9,7 @@
 #include "animation/rig/horse_attachment_frames.h"
 #include "animation/rig/horse_gait.h"
 #include "render/creature/horse/dimensions.h"
+#include "render/creature/quadruped/turn_watch.h"
 
 namespace Render::Creature {
 
@@ -24,6 +25,11 @@ struct HorseAnimationStateComponent {
   float locomotion_phase{0.0F};
   float locomotion_phase_time{0.0F};
   bool locomotion_phase_valid{false};
+  Render::GL::HorseClipMoment shown_clip{};
+  Render::GL::HorseClipMoment outgoing_clip{};
+  float clip_shown_at{-1.0F};
+  float clip_changed_at{-1.0F};
+  Quadruped::TurnWatch turn;
 };
 
 // A company of riders is one entity with a horse under every soldier, and each

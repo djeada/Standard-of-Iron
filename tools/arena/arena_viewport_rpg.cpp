@@ -257,7 +257,7 @@ void ArenaViewport::clear_rpg_scenario_state() {
   if (m_renderer != nullptr) {
     m_renderer->set_world_render_mode(Render::GL::Renderer::WorldRenderMode::Rts);
     m_renderer->set_rpg_camera_focus(0);
-    m_renderer->clear_presented_commander_pose();
+    m_renderer->set_presented_commander_pose(std::nullopt);
   }
 }
 

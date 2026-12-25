@@ -479,6 +479,8 @@ void apply_benchmark_action(GameEngine* engine,
     commander->trigger_rally();
   } else if (commander != nullptr && name == QLatin1String("commander_take_weapon")) {
     commander->take_weapon();
+  } else if (commander != nullptr && name == QLatin1String("commander_ride")) {
+    commander->ride();
   } else if (commander != nullptr && name == QLatin1String("commander_aim_drop")) {
     const QVariantMap nearby = commander->status()
                                    .value(QStringLiteral("equipment"))

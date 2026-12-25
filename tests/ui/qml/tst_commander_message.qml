@@ -92,6 +92,30 @@ TestCase {
         source.destroy();
     }
 
+    function test_the_same_line_said_again_is_typed_and_spoken_again() {
+        var source = testCase.makeSource("Hold the line.");
+        var panel = testCase.makePanel(source);
+        source.active = false;
+        panel.revealed = 9;
+        panel.speakingLine = false;
+        source.active = true;
+        compare(panel.revealed, A11y.reducedMotion ? 9999 : 0, "the line stood there in full before he said it");
+        compare(panel.speakingLine, true, "he must talk when he says the same line again");
+        panel.destroy();
+        source.destroy();
+    }
+
+    function test_what_he_said_stays_on_the_panel_while_it_fades_out() {
+        var source = testCase.makeSource("Hold the line.");
+        var panel = testCase.makePanel(source);
+        panel.revealed = 9;
+        source.active = false;
+        wait(1);
+        compare(panel.revealed, 9, "his words must not vanish before the panel does");
+        panel.destroy();
+        source.destroy();
+    }
+
     function test_a_hidden_message_takes_the_commander_off_screen() {
         var source = testCase.makeSource("Advance.");
         var panel = testCase.makePanel(source);
@@ -193,6 +217,10 @@ TestCase {
         panel.answer_request(true);
         compare(answeredSpy.signalArguments[1][0], true);
         compare(source.dismissed, 2, "sending must close the message");
+        source.active = false;
+        compare(panel.asking, true, "the buttons must not vanish before the panel does");
+        panel.answer_request(true);
+        compare(answeredSpy.count, 2, "a click on the fading panel must not send the goods twice");
         panel.destroy();
         source.destroy();
     }

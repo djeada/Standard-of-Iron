@@ -12,6 +12,7 @@
 #include "core/component_gameplay.h"
 #include "core/death_sequence.h"
 #include "core/entity.h"
+#include "core/wall_walk_geometry.h"
 #include "core/world.h"
 #include "game/map/map_transformer.h"
 #include "map/terrain_service.h"
@@ -30,9 +31,11 @@
 #include "systems/navigation/pathfinding.h"
 #include "systems/navigation/wall_network_service.h"
 #include "systems/player_resource_registry.h"
+#include "systems/rigid_bodies.h"
 #include "systems/wall_plan_service.h"
 #include "units/factory.h"
 #include "units/spawn_type.h"
+#include "util/box_walk.h"
 
 using namespace Engine::Core;
 using namespace Game::Systems;
@@ -73,10 +76,7 @@ protected:
     unit->spawn_type = Game::Units::SpawnType::WallSegment;
     unit->nation_id = Game::Systems::NationID::RomanRepublic;
     wall->add_component<BuildingComponent>();
-    auto* wall_segment = wall->add_component<WallSegmentComponent>();
-    auto snapped = WallNetworkService::snap_world_position(x, z);
-    wall_segment->grid_x = snapped.x;
-    wall_segment->grid_z = snapped.z;
+    wall->add_component<WallSegmentComponent>();
     BuildingCollisionRegistry::instance().register_building(
         wall->get_id(), "wall_segment", x, z, owner_id);
     return wall;
@@ -107,10 +107,7 @@ protected:
     transform->rotation.y = 0.0F;
     auto* renderable = site->add_component<RenderableComponent>();
     renderable->visible = false;
-    auto* wall = site->add_component<WallSegmentComponent>();
-    auto snapped = WallNetworkService::snap_world_position(x, z);
-    wall->grid_x = snapped.x;
-    wall->grid_z = snapped.z;
+    site->add_component<WallSegmentComponent>();
     auto* construction = site->add_component<WallConstructionSiteComponent>();
     construction->owner_id = owner_id;
     construction->nation_id = Game::Systems::NationID::RomanRepublic;
@@ -195,7 +192,7 @@ TEST_F(WallMechanicsTest, GateReplacesOnlyItsThreeSocketsWhenConstructionFinishe
     EXPECT_EQ(BuildingCollisionRegistry::instance().find_building(id), nullptr);
   }
   EXPECT_NE(world.get_entity(end), nullptr);
-  EXPECT_EQ(world.try_get<WallSegmentComponent>(end)->connection_mask,
+  EXPECT_EQ(world.try_get<WallSegmentComponent>(end)->piece.connections,
             WallNetworkService::k_connection_south);
   const auto gates = world.entities_with<GateComponent>();
   ASSERT_EQ(gates.size(), 1U);
@@ -268,7 +265,7 @@ TEST_F(WallMechanicsTest, TowerCompletesInPlaceAndJoinsTheRemainingWall) {
   system.update(&world, 0.1F);
   EXPECT_EQ(world.get_entity(wall), nullptr);
   EXPECT_EQ(world.get_entity(sites.front()), nullptr);
-  EXPECT_EQ(world.try_get<WallSegmentComponent>(end)->connection_mask,
+  EXPECT_EQ(world.try_get<WallSegmentComponent>(end)->piece.connections,
             WallNetworkService::k_connection_east);
   const auto units = world.entities_with<UnitComponent>();
   EXPECT_EQ(
@@ -426,10 +423,51 @@ TEST_F(WallMechanicsTest, AdjacentWallsRefreshConnectionVisuals) {
   ASSERT_NE(left_renderable, nullptr);
   ASSERT_NE(right_renderable, nullptr);
 
-  EXPECT_EQ(left_wall->connection_mask, WallNetworkService::k_connection_east);
-  EXPECT_EQ(right_wall->connection_mask, WallNetworkService::k_connection_west);
+  EXPECT_EQ(left_wall->piece.connections, WallNetworkService::k_connection_east);
+  EXPECT_EQ(right_wall->piece.connections, WallNetworkService::k_connection_west);
   EXPECT_NE(left_renderable->renderer_id.find("wall_segment_end"), std::string::npos);
   EXPECT_NE(right_renderable->renderer_id.find("wall_segment_end"), std::string::npos);
+}
+
+TEST_F(WallMechanicsTest, MenWalkRoundTheStairThatIsDrawnBeforeAWall) {
+  for (bool const along_x : {true, false}) {
+    BuildingCollisionRegistry::instance().clear();
+    Engine::Core::World world;
+    for (int piece = 0; piece < 9; ++piece) {
+      float const along = 2.0F * static_cast<float>(piece) - 8.0F;
+      make_wall(world, along_x ? along : 0.0F, 0.0F, along_x ? 0.0F : along, 1);
+    }
+    WallNetworkService::refresh_world(world);
+
+    auto const solid = [](PlanarPoint at, float radius) {
+      auto const& bodies = BuildingCollisionRegistry::instance().solid_bodies();
+      return deepest_overlap(bodies.boxes(), at, radius);
+    };
+    std::size_t stairs = 0;
+    for (auto [id, wall, transform] :
+         world.view<const WallSegmentComponent, const TransformComponent>()) {
+      if (wall.piece.stair == 0) {
+        continue;
+      }
+      ++stairs;
+      PlanarPoint const middle{.x = transform.position.x, .z = transform.position.z};
+      auto const beside_the_wall = [&](int step, float across) {
+        float const along = WallWalk::stair_block(step).middle();
+        return WallWalk::beside(middle,
+                                wall.piece.inward,
+                                along * static_cast<float>(wall.piece.stair),
+                                across);
+      };
+      for (int step = 0; step < WallWalk::k_stair_blocks; ++step) {
+        EXPECT_GT(solid(beside_the_wall(step, WallWalk::k_stair_lane), 0.01F), 0.0F)
+            << "along x " << along_x << ": step " << step << " is open ground";
+        EXPECT_FLOAT_EQ(
+            solid(beside_the_wall(step, WallWalk::k_stair_lane + 0.9F), 0.4F), 0.0F)
+            << "along x " << along_x << ": and beside it he has room";
+      }
+    }
+    EXPECT_EQ(stairs, 1U) << "along x " << along_x;
+  }
 }
 
 TEST_F(WallMechanicsTest, PerpendicularWallsFormSingleCornerAndUpdateOnConnectivity) {
@@ -446,7 +484,7 @@ TEST_F(WallMechanicsTest, PerpendicularWallsFormSingleCornerAndUpdateOnConnectiv
   ASSERT_NE(center_wall, nullptr);
   ASSERT_NE(center_renderable, nullptr);
 
-  EXPECT_EQ(center_wall->connection_mask,
+  EXPECT_EQ(center_wall->piece.connections,
             static_cast<std::uint8_t>(WallNetworkService::k_connection_east |
                                       WallNetworkService::k_connection_north));
   EXPECT_NE(center_renderable->renderer_id.find("wall_segment_corner"),
@@ -455,7 +493,7 @@ TEST_F(WallMechanicsTest, PerpendicularWallsFormSingleCornerAndUpdateOnConnectiv
   auto* south = make_wall(world, 0.0F, 0.0F, 2.0F, 1);
   WallNetworkService::refresh_world(world);
 
-  EXPECT_EQ(center_wall->connection_mask,
+  EXPECT_EQ(center_wall->piece.connections,
             static_cast<std::uint8_t>(WallNetworkService::k_connection_east |
                                       WallNetworkService::k_connection_north |
                                       WallNetworkService::k_connection_south));
@@ -466,7 +504,7 @@ TEST_F(WallMechanicsTest, PerpendicularWallsFormSingleCornerAndUpdateOnConnectiv
   north_unit->health = 0;
   WallNetworkService::refresh_world(world);
 
-  EXPECT_EQ(center_wall->connection_mask,
+  EXPECT_EQ(center_wall->piece.connections,
             static_cast<std::uint8_t>(WallNetworkService::k_connection_east |
                                       WallNetworkService::k_connection_south));
   EXPECT_NE(center_renderable->renderer_id.find("wall_segment_corner"),
@@ -557,8 +595,8 @@ TEST_F(WallMechanicsTest, EnemyWallsDoNotMergeConnectionVisuals) {
   ASSERT_NE(left_wall, nullptr);
   ASSERT_NE(right_wall, nullptr);
 
-  EXPECT_EQ(left_wall->connection_mask, 0);
-  EXPECT_EQ(right_wall->connection_mask, 0);
+  EXPECT_EQ(left_wall->piece.connections, 0);
+  EXPECT_EQ(right_wall->piece.connections, 0);
 }
 
 TEST_F(WallMechanicsTest, WallConnectionsIncludeFriendlyTowerSockets) {
@@ -571,7 +609,7 @@ TEST_F(WallMechanicsTest, WallConnectionsIncludeFriendlyTowerSockets) {
 
   const auto* wall_segment = wall->get_component<WallSegmentComponent>();
   ASSERT_NE(wall_segment, nullptr);
-  EXPECT_EQ(wall_segment->connection_mask, WallNetworkService::k_connection_east);
+  EXPECT_EQ(wall_segment->piece.connections, WallNetworkService::k_connection_east);
 }
 
 TEST_F(WallMechanicsTest, ConstructionSitesUseSiteOwnerForFriendlyTowerSockets) {
@@ -584,7 +622,7 @@ TEST_F(WallMechanicsTest, ConstructionSitesUseSiteOwnerForFriendlyTowerSockets) 
 
   const auto* wall_segment = site->get_component<WallSegmentComponent>();
   ASSERT_NE(wall_segment, nullptr);
-  EXPECT_EQ(wall_segment->connection_mask, WallNetworkService::k_connection_east);
+  EXPECT_EQ(wall_segment->piece.connections, WallNetworkService::k_connection_east);
 }
 
 TEST_F(WallMechanicsTest, TowerSnapSocketFindsNearestFriendlyWallEndpoint) {
@@ -781,7 +819,6 @@ TEST_F(WallMechanicsTest, FreeformWallsKeepTheirBearingAndStayOutOfTheNetwork) {
   auto* angled_transform = angled->get_component<TransformComponent>();
   ASSERT_NE(angled_transform, nullptr);
   angled_transform->rotation.y = 37.0F;
-  angled->get_component<WallSegmentComponent>()->freeform = true;
 
   auto* neighbour = make_wall(world, 2.0F, 0.0F, 0.0F, 1);
 
@@ -789,8 +826,8 @@ TEST_F(WallMechanicsTest, FreeformWallsKeepTheirBearingAndStayOutOfTheNetwork) {
 
   EXPECT_FLOAT_EQ(angled_transform->rotation.y, 37.0F)
       << "a refresh must not snap a freeform wall back onto a quarter turn";
-  EXPECT_EQ(angled->get_component<WallSegmentComponent>()->connection_mask, 0U);
-  EXPECT_EQ(neighbour->get_component<WallSegmentComponent>()->connection_mask, 0U)
+  EXPECT_EQ(angled->get_component<WallSegmentComponent>()->piece.connections, 0U);
+  EXPECT_EQ(neighbour->get_component<WallSegmentComponent>()->piece.connections, 0U)
       << "an angled link is not a network neighbour of an axis-aligned one";
   EXPECT_TRUE(WallSegmentComponent::is_freeform_rotation(37.0F));
   EXPECT_FALSE(WallSegmentComponent::is_freeform_rotation(270.0F));

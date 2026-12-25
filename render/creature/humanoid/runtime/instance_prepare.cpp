@@ -176,6 +176,8 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
                                                lod_decision,
                                                anim_ctx);
   graph_output.trunk_give_degrees = trunk_give;
+  graph_output.trunk_turn_degrees =
+      soldier_render_anim.astride ? s.seat->turn_degrees : 0.0F;
   advance_soldier_full_body(sc, persistent, graph_output);
   apply_soldier_transition_link(sc, persistent, graph_output, anim_ctx);
   advance_soldier_overlay(sc, persistent, dodging, anim_ctx, graph_output);
@@ -219,8 +221,9 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
     record.gait = debug_gait_of(anim_ctx);
     record.animation_clip = graph_output.humanoid_selection->clip_id;
     auto const& overlay = graph_output.humanoid_selection->upper_body_overlay;
-    if (overlay.active() &&
-        overlay.mode != Render::Creature::PlaybackLayerMode::LegsOverlay) {
+    using Render::Creature::PlaybackLayerMode;
+    if (overlay.active() && overlay.mode != PlaybackLayerMode::LegsOverlay &&
+        overlay.mode != PlaybackLayerMode::SeatOverlay) {
       record.upper_body_clip = overlay.clip_id;
       record.upper_body_weight = overlay.weight;
     }

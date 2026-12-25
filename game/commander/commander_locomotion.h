@@ -48,6 +48,10 @@ class WadingComponent;
 
 namespace Game::Commander {
 
+// How much of his pace the hillside leaves him that way.
+[[nodiscard]] auto
+pace_on_slope(const QVector3D& way, float grade, const QVector3D& downhill) -> float;
+
 struct MotorReport {
   CommanderDisplacementSource source{CommanderDisplacementSource::None};
   bool blocked{false};
@@ -83,6 +87,8 @@ struct FeetTickInput {
   float ground{0.0F};
   float support{0.0F};
   float grade{0.0F};
+  // How high his feet can go before his head meets something.
+  float highest{std::numeric_limits<float>::infinity()};
   float travelled{0.0F};
   float dt{0.0F};
 };
@@ -129,6 +135,16 @@ struct MotionTickInput {
   bool slope_too_steep{false};
   bool holds_footing{false};
   float dt{0.0F};
+};
+
+struct TravelInput {
+  // The step he would take at the pace and heading he asks for.
+  QVector3D wish{0.0F, 0.0F, 0.0F};
+  CommanderDisplacementSource source{CommanderDisplacementSource::None};
+  bool airborne{false};
+  bool running{false};
+  float dt{0.0F};
+  LongBody body{};
 };
 
 struct MoveBasis {
@@ -195,6 +211,8 @@ public:
 
   // Out of a long drop he rolls on in the direction he is heading.
   void roll_out(const CommanderHandles& body, float impact, const QVector3D& steering);
+  // Head over heels the way he is going, if he is going anywhere.
+  void tumble(const CommanderHandles& body);
 
   void
   commit_motion(const MotorReport& report, int forward_axis, int right_axis, float dt);
@@ -234,6 +252,12 @@ private:
             CommanderMotor& motor,
             const MotionTickInput& input,
             MotorReport& report);
+  // Goes on at the velocity he has now, as far as the motor lets him, and keeps what
+  // is left of it.
+  void travel(const CommanderHandles& body,
+              CommanderMotor& motor,
+              const TravelInput& input,
+              MotorReport& report);
 
   float m_move_speed = 0.0F;
   QVector3D m_planar_velocity{0.0F, 0.0F, 0.0F};

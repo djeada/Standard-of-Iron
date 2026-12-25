@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QVector3D>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -18,17 +20,13 @@
 #include "../systems/unit_activity.h"
 #include "../units/spawn_type.h"
 #include "../units/troop_type.h"
+#include "../util/planar_math.h"
 #include "../wildlife/wildlife_species.h"
+#include "component_economy.h"
 #include "entity.h"
 #include "melee_intent.h"
 #include "movement_facts.h"
 #include "presentation_clock.h"
-
-namespace Game::Systems {
-class MovementSystem;
-class RouteFollowSystem;
-} // namespace Game::Systems
-#include "component_economy.h"
 
 namespace Engine::Core {
 
@@ -330,6 +328,10 @@ public:
   Vec3 position{0.0F, 0.0F, 0.0F};
   float yaw{0.0F};
 
+  // The way whatever he rides faces. On foot it is his own.
+  float previous_mount_yaw{0.0F};
+  float mount_yaw{0.0F};
+
   // The height of his feet: the ground's, and more in a jump or on a stone.
   float previous_feet{0.0F};
   float feet{0.0F};
@@ -337,11 +339,23 @@ public:
   bool presented_valid{false};
   Vec3 presented_position{0.0F, 0.0F, 0.0F};
   float presented_yaw{0.0F};
+  float presented_mount_yaw{0.0F};
+};
+
+// Where a led commander is drawn at one frame's own moment.
+struct PresentedCommanderPose {
+  EntityID entity_id{0};
+  QVector3D position{0.0F, 0.0F, 0.0F};
+  float yaw{0.0F};
+  float mount_yaw{0.0F};
+  // How far his feet are off the ground.
+  float lift{0.0F};
 };
 
 struct PresentationPose {
   TransformComponent::Vec3 position{0.0F, 0.0F, 0.0F};
   float yaw{0.0F};
+  float mount_yaw{0.0F};
   float feet{0.0F};
   // How far the feet are off the ground under the presented position.
   float lift{0.0F};
@@ -355,6 +369,7 @@ resolve_presentation_pose(const CommanderPresentationSampleComponent& sample,
   PresentationPose pose;
   pose.position = sample.position;
   pose.yaw = sample.yaw;
+  pose.mount_yaw = sample.mount_yaw;
   pose.feet = sample.feet;
   if (!sample.valid || sample.snap || sample.tick_seconds <= 0.0F) {
     return pose;
@@ -373,14 +388,11 @@ resolve_presentation_pose(const CommanderPresentationSampleComponent& sample,
 
   pose.feet = sample.previous_feet + ((sample.feet - sample.previous_feet) * alpha);
 
-  float delta = sample.yaw - sample.previous_yaw;
-  while (delta > 180.0F) {
-    delta -= 360.0F;
-  }
-  while (delta < -180.0F) {
-    delta += 360.0F;
-  }
-  pose.yaw = sample.previous_yaw + (delta * alpha);
+  auto const turned = [alpha](float from, float to) {
+    return from + (Game::Systems::signed_yaw_delta(from, to) * alpha);
+  };
+  pose.yaw = turned(sample.previous_yaw, sample.yaw);
+  pose.mount_yaw = turned(sample.previous_mount_yaw, sample.mount_yaw);
   return pose;
 }
 
@@ -482,6 +494,8 @@ public:
   bool showcase_active{false};
   std::uint8_t showcase_move{0};
   float showcase_phase{0.0F};
+  // How far he opens his mouth with the word he is saying, from 0 to 1.
+  float mouth_open{0.0F};
 };
 
 class ShowcaseRoutineComponent {
@@ -505,6 +519,7 @@ public:
   bool active{false};
   float phase{0.0F};
   std::uint8_t current_move{0};
+  float mouth_open{0.0F};
   float applied_travel_x{0.0F};
   float applied_travel_z{0.0F};
   float facing_sin{0.0F};

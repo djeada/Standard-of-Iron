@@ -33,9 +33,12 @@ depenetrate_from_building_bodies(const BuildingCollisionRegistry& buildings,
                                  float radius,
                                  bool skip_height_limited = false) -> QVector3D;
 
+// How far the nearest walls are, looking no further than `reach`, and below zero how
+// deep the point lies in them.
 [[nodiscard]] auto
 nearest_building_body_clearance(const BuildingCollisionRegistry& buildings,
                                 const QVector3D& point,
+                                float reach,
                                 bool skip_height_limited = false) -> float;
 
 } // namespace Game::Systems

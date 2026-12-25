@@ -231,10 +231,8 @@ TEST_F(PatrolSystemTest, AWaypointOnBlockedGroundIsPassedFromTheNearestReachable
   patrol->patrolling = true;
   patrol->current_waypoint = 0;
 
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_requested_goal(*movement, 10.0F, 0.0F);
-  MovementTestAccess::set_goal_x(*movement, 6.0F);
-  MovementTestAccess::set_goal_y(*movement, 2.0F);
+  MovementTestAccess::walk_to(*rider, 6.0F, 2.0F);
+  movement->send_to({.x = 10.0F, .z = 0.0F});
 
   patrol_system->update(world.get(), 0.1F);
 

@@ -12,6 +12,7 @@
 
 namespace Engine::Core {
 enum class FightContext : std::uint8_t;
+enum class MountKind : std::uint8_t;
 class World;
 } // namespace Engine::Core
 
@@ -48,6 +49,8 @@ struct CommanderCameraInputs {
   bool dodge_rolling{false};
   // The way into the face he is climbing, level with the ground.
   std::optional<QVector3D> wall_ahead;
+  // The animal that carries him, from the moment he gets on it.
+  std::optional<Engine::Core::MountKind> mount;
 
   // Where his feet are, in the air or on the ground.
   QVector3D commander_position{};
@@ -216,6 +219,8 @@ private:
   // Degrees the lens has gone round him from behind the player's line of sight.
   Spring<float> m_swing{};
   float m_swing_target{0.0F};
+  // Where he looked a frame ago.
+  float m_looked{0.0F};
 
   Course m_course{};
   // From his feet to the middle between the walls on either side of him.

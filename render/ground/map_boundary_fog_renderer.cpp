@@ -220,12 +220,6 @@ auto sample_boundary_mountain(float world_x,
                   smoothstep(config.foothill * 0.4F, config.foothill * 2.6F, distance)};
 }
 
-inline auto clamp01(const QVector3D& color) -> QVector3D {
-  return {std::clamp(color.x(), 0.0F, 1.0F),
-          std::clamp(color.y(), 0.0F, 1.0F),
-          std::clamp(color.z(), 0.0F, 1.0F)};
-}
-
 auto build_boundary_mountain_params(const Game::Map::TerrainService& terrain_service,
                                     float tile_size) -> TerrainChunkParams {
   Game::Map::BiomeSettings biome;

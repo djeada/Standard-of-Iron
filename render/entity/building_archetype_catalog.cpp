@@ -35,6 +35,7 @@
 #include "render/entity/nations/roman/wall_authoring.h"
 #include "render/entity/plaza_authoring.h"
 #include "render/entity/portico_authoring.h"
+#include "render/entity/stable_authoring.h"
 #include "render/entity/tenement_layout.h"
 #include "render/entity/wall_authoring.h"
 #include "render/entity/wall_gate_authoring.h"
@@ -86,7 +87,7 @@ void add_nation_walls(std::vector<BuildingArchetypeCatalogEntry>& out,
                       const WallPalette& palette,
                       const WallGeometry& geometry,
                       const WallPalette* timber_palette = nullptr) {
-  // Masonry walls still use timber for doors, decking and ladders.
+  // Masonry walls still use timber for grates, decking and ladders.
   const WallPalette& timber = timber_palette != nullptr ? *timber_palette : palette;
   const std::string prefix = nation + "_wall_variant";
 
@@ -109,8 +110,8 @@ void add_nation_walls(std::vector<BuildingArchetypeCatalogEntry>& out,
                  },
                  {kind_of(nation, "wall_gate")}});
   out.push_back({prefix + "_gate_leaf",
-                 [prefix, &timber, &geometry](BuildingState) {
-                   return build_wall_gate_leaf_desc(prefix, timber, geometry);
+                 [prefix, &timber](BuildingState) {
+                   return build_wall_gate_leaf_desc(prefix, timber);
                  },
                  {kind_of(nation, "wall_gate")}});
   out.push_back({prefix + "_walk_span",
@@ -123,11 +124,18 @@ void add_nation_walls(std::vector<BuildingArchetypeCatalogEntry>& out,
                    return build_wall_walk_landing_desc(prefix, timber);
                  },
                  segment_kinds});
-  out.push_back({prefix + "_walk_stair",
-                 [prefix, &timber](BuildingState) {
-                   return build_wall_walk_stair_desc(prefix, timber);
-                 },
-                 segment_kinds});
+  for (const int hand : {1, -1}) {
+    out.push_back({wall_stair_name(prefix, hand),
+                   [prefix, &palette, &geometry, hand](BuildingState) {
+                     return build_wall_walk_stair_desc(prefix,
+                                                       palette,
+                                                       geometry.solid_masonry
+                                                           ? k_building_material_stone
+                                                           : k_building_material_wood,
+                                                       hand);
+                   },
+                   segment_kinds});
+  }
   out.push_back({prefix + "_ladder",
                  [prefix, &timber](BuildingState) {
                    return build_wall_ladder_desc(prefix, timber);
@@ -218,6 +226,14 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
          [look](BuildingState state) { return build_fountain_desc(*look, state); },
          {kind_of(nation,
                   Game::Visuals::styled_building_type("marketplace", "fountain"))}});
+  }
+
+  for (const StableLook* look : {&roman_stable_look(), &carthage_stable_look()}) {
+    out.push_back(
+        {std::string(look->name_prefix) + "0",
+         [look](BuildingState state) { return build_stable_desc(*look, state); },
+         {kind_of(look->tiled_roof ? "roman" : "carthage",
+                  Game::Visuals::styled_building_type("marketplace", "stable"))}});
   }
 
   out.push_back({"carthage_barracks_palms",

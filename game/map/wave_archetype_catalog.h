@@ -23,9 +23,6 @@ public:
   [[nodiscard]] auto find(const QString& id) const -> const WaveArchetype*;
   [[nodiscard]] auto ids() const -> std::vector<QString>;
 
-  [[nodiscard]] auto expand(const QString& id,
-                            float strength) const -> std::vector<WaveComposition>;
-
 private:
   WaveArchetypeCatalog();
 
@@ -35,8 +32,7 @@ private:
   std::vector<WaveArchetype> m_archetypes;
 };
 
-[[nodiscard]] auto difficulty_strength_multiplier(const QString& difficulty) -> float;
-
+// The wave is scaled as a whole: what one role gains by rounding, the next gives back.
 [[nodiscard]] auto
 scale_wave_composition(const std::vector<WaveComposition>& source,
                        float multiplier) -> std::vector<WaveComposition>;

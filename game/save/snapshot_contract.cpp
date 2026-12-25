@@ -136,6 +136,12 @@ constexpr std::array k_fields = std::to_array<FieldSpec>({
     {"CommanderClimbComponent",
      AuthoritativeSerialized,
      "How a commander took hold of a face and how long he has been on it."},
+    {"CommanderRideComponent",
+     AuthoritativeSerialized,
+     "The animal a commander is on, and how far he is with getting on or off it."},
+    {"SaddleHorseComponent",
+     AuthoritativeSerialized,
+     "A horse ready to ride: whose it is, how it fares and whether it still runs."},
     {"CommanderGuardComponent", AuthoritativeSerialized, "Guard assignment."},
     {"CommanderEquipmentComponent",
      AuthoritativeSerialized,
@@ -156,13 +162,12 @@ constexpr std::array k_fields = std::to_array<FieldSpec>({
     {"CatapultLoadingComponent", AuthoritativeSerialized, "Reload progress."},
     {"SiegeTowerComponent",
      AuthoritativeSerialized,
-     "Whether a siege tower is still rolling or docked at a wall, which wall, and "
-     "whether its sealed company is still aboard; losing it would let a spent tower "
-     "unload a second garrison."},
+     "Whether a siege tower is still rolling or docked at a wall, which wall, and how "
+     "far its bridge is down."},
     {"WallWalkerComponent",
      AuthoritativeSerialized,
-     "Marks a troop standing on a wall-top walkway and which wall it is anchored "
-     "to; losing it would drop the troop through the parapet."},
+     "The way of a troop over a wall and how high it stands; losing it would drop "
+     "the troop through the walk."},
     {"ElephantComponent", AuthoritativeSerialized, "Elephant state."},
     {"ElephantPanicComponent", AuthoritativeSerialized, "Panic timer."},
     {"ElephantStompImpactComponent", AuthoritativeSerialized, "Pending stomp impact."},

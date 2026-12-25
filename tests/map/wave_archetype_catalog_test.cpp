@@ -52,53 +52,7 @@ TEST(WaveArchetypeCatalog, BuiltInArchetypesExpandToRealSpawnTypes) {
   EXPECT_EQ(catalog.find(QStringLiteral("no_such_archetype")), nullptr);
 }
 
-TEST(WaveArchetypeCatalog, UnknownArchetypeExpandsToNothing) {
-  EXPECT_TRUE(WaveArchetypeCatalog::instance()
-                  .expand(QStringLiteral("no_such_archetype"), 1.0F)
-                  .empty());
-}
-
-TEST(WaveArchetypeCatalog, StrengthScalesEveryEntryButNeverBelowOne) {
-  const auto base =
-      WaveArchetypeCatalog::instance().expand(QStringLiteral("assault"), 1.0F);
-  const auto heavy =
-      WaveArchetypeCatalog::instance().expand(QStringLiteral("assault"), 2.0F);
-  const auto tiny =
-      WaveArchetypeCatalog::instance().expand(QStringLiteral("assault"), 0.1F);
-
-  ASSERT_EQ(base.size(), heavy.size());
-  EXPECT_GT(total_units(heavy), total_units(base));
-  for (const auto& entry : tiny) {
-    EXPECT_GE(entry.count, 1);
-  }
-}
-
-TEST(WaveArchetypeCatalog, DifficultyMultipliersRankFromEasyToVeryHard) {
-  const float easy = difficulty_strength_multiplier(QStringLiteral("easy"));
-  const float normal = difficulty_strength_multiplier(QStringLiteral("normal"));
-  const float medium = difficulty_strength_multiplier(QStringLiteral("medium"));
-  const float hard = difficulty_strength_multiplier(QStringLiteral("hard"));
-  const float very_hard = difficulty_strength_multiplier(QStringLiteral("very_hard"));
-
-  EXPECT_LT(easy, normal);
-  EXPECT_FLOAT_EQ(normal, medium);
-  EXPECT_LT(normal, hard);
-  EXPECT_LT(hard, very_hard);
-
-  EXPECT_FLOAT_EQ(difficulty_strength_multiplier(QString()), 1.0F);
-  EXPECT_FLOAT_EQ(difficulty_strength_multiplier(QStringLiteral("nonsense")), 1.0F);
-}
-
-TEST(WaveArchetypeCatalog, TheAuthoredCurveIsNotThePlayerPresetCurve) {
-  EXPECT_FLOAT_EQ(difficulty_strength_multiplier(QStringLiteral("easy")), 0.75F);
-  EXPECT_FLOAT_EQ(difficulty_strength_multiplier(QStringLiteral("hard")), 1.2F);
-  EXPECT_FLOAT_EQ(difficulty_strength_multiplier(QStringLiteral("very_hard")), 1.4F);
-
-  EXPECT_NE(difficulty_strength_multiplier(QStringLiteral("hard")), 1.5F);
-  EXPECT_NE(difficulty_strength_multiplier(QStringLiteral("very_hard")), 2.0F);
-}
-
-TEST(WaveArchetypeCatalog, SmallWavesRoundRoleByRoleAndSaySo) {
+TEST(WaveArchetypeCatalog, AWaveIsScaledAsAWholeAndNoRoleIsLost) {
   std::vector<WaveComposition> source;
   for (const int count : {1, 3, 5}) {
     WaveComposition role;
@@ -107,20 +61,16 @@ TEST(WaveArchetypeCatalog, SmallWavesRoundRoleByRoleAndSaySo) {
     source.push_back(role);
   }
 
+  EXPECT_EQ(total_units(scale_wave_composition(source, 1.0F)), 9);
+  EXPECT_EQ(total_units(scale_wave_composition(source, 2.0F)), 18);
+
   const auto hard = scale_wave_composition(source, 1.5F);
   ASSERT_EQ(hard.size(), 3U);
-
   EXPECT_EQ(hard[0].count, 2);
-  EXPECT_EQ(hard[1].count, 5);
+  EXPECT_EQ(hard[1].count, 4) << "it gives back what the first role gained";
   EXPECT_EQ(hard[2].count, 8);
-  EXPECT_EQ(total_units(hard), 15);
-  EXPECT_NE(total_units(hard), static_cast<int>(total_units(source) * 1.5F));
 
-  const auto brutal = scale_wave_composition(source, 2.0F);
-  EXPECT_EQ(total_units(brutal), total_units(source) * 2);
-
-  const auto easy = scale_wave_composition(source, 0.1F);
-  for (const auto& role : easy) {
+  for (const auto& role : scale_wave_composition(source, 0.1F)) {
     EXPECT_GE(role.count, 1);
   }
 }
@@ -154,7 +104,6 @@ TEST(MissionLoaderWaves, ParsesStateDrivenTriggerFields) {
         "nation": "roman_republic",
         "faction": "roman",
         "color": "red",
-        "wave_escalation": 0.25,
         "waves": [
           {
             "timing": 60.0,
@@ -164,7 +113,6 @@ TEST(MissionLoaderWaves, ParsesStateDrivenTriggerFields) {
             "grace_seconds": 30.0,
             "warning_seconds": 12.0,
             "archetype": "assault",
-            "strength": 1.5,
             "entry_points": [{"x": 10, "z": 20}, {"x": 30, "z": 40}],
             "clear_reward": {"gold": 150, "food": 75},
             "composition": [
@@ -185,14 +133,12 @@ TEST(MissionLoaderWaves, ParsesStateDrivenTriggerFields) {
   ASSERT_EQ(mission.ai_setups.size(), 1U);
 
   const auto& ai = mission.ai_setups[0];
-  EXPECT_FLOAT_EQ(ai.wave_escalation, 0.25F);
   ASSERT_EQ(ai.waves.size(), 1U);
 
   const auto& wave = ai.waves[0];
   EXPECT_EQ(wave.trigger, WaveTriggerMode::AfterPreviousCleared);
   EXPECT_FLOAT_EQ(wave.grace_seconds, 30.0F);
   EXPECT_FLOAT_EQ(wave.warning_seconds, 12.0F);
-  EXPECT_FLOAT_EQ(wave.strength, 1.5F);
   EXPECT_EQ(wave.archetype, QStringLiteral("assault"));
   EXPECT_EQ(wave.label, QStringLiteral("Second crossing"));
   ASSERT_TRUE(wave.phase.has_value());
@@ -244,7 +190,6 @@ TEST(MissionLoaderWaves, OmittedTriggerFieldsFallBackToTheTimedSchedule) {
   EXPECT_EQ(wave.trigger, WaveTriggerMode::Time);
   EXPECT_FLOAT_EQ(wave.grace_seconds, k_default_wave_grace_seconds);
   EXPECT_FLOAT_EQ(wave.warning_seconds, k_default_wave_warning_seconds);
-  EXPECT_FLOAT_EQ(wave.strength, 1.0F);
   EXPECT_FALSE(wave.phase.has_value());
   EXPECT_TRUE(wave.archetype.isEmpty());
   EXPECT_TRUE(wave.clear_reward.empty());

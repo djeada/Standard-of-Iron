@@ -16,27 +16,33 @@ class SessionContext;
 
 namespace Game::Mission {
 
-struct StageStatus {
+// How far a stage has come.
+struct StageProgress {
+  int progress = 0;
+  int required = 1;
+  // The share done where progress out of required is too coarse, else below zero.
+  double fraction = -1.0;
+  QString detail;
+  QString compact_detail;
+
+  auto operator==(const StageProgress&) const -> bool = default;
+};
+
+struct StageStatus : StageProgress {
   QString id;
   QString title;
   QString description;
   QString hint;
-
-  QString detail;
-  QString compact_detail;
   QString type;
 
-  double fraction = -1.0;
-  int progress = 0;
-  int required = 1;
   bool complete = false;
-  bool active = false;
   bool has_target = false;
 
   bool target_structure_present = false;
   bool target_structure_is_local = false;
   QVector3D target;
-  std::vector<QVector3D> route;
+
+  auto operator==(const StageStatus&) const -> bool = default;
 };
 
 struct StageWorldFacts {
@@ -61,7 +67,8 @@ public:
     return m_stages;
   }
 
-  [[nodiscard]] auto active_index() const -> int { return m_active_index; }
+  // The first stage that is not done yet, or -1.
+  [[nodiscard]] auto active_index() const -> int;
 
   [[nodiscard]] auto active_target() const -> std::optional<QVector3D>;
 
@@ -71,18 +78,21 @@ public:
 private:
   struct StageRule {
     MissionStage authored;
-    QVector3D target;
-    float target_radius = 0.0F;
-    int baseline = 0;
-    bool baseline_captured = false;
+    // How many enemies of the wanted kind there were to begin with.
+    std::optional<int> baseline;
   };
+  struct StageTally;
 
-  void refresh_active_index();
+  [[nodiscard]] auto
+  take_stock(Game::Session::SessionContext& session) const -> std::vector<StageTally>;
+  auto measure(std::size_t index,
+               const StageTally& tally,
+               const StageWorldFacts& facts,
+               Game::Session::SessionContext& session) -> StageProgress;
 
   std::vector<StageRule> m_rules;
   std::vector<StageStatus> m_stages;
   int m_local_owner_id = 1;
-  int m_active_index = -1;
 };
 
 } // namespace Game::Mission

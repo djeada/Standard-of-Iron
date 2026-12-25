@@ -3,30 +3,20 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <unordered_map>
 #include <vector>
 
 #include "../../core/component.h"
+#include "../../util/box_walk.h"
 #include "../hill_footing.h"
 #include "../navigation/pathfinding.h"
-#include "../rigid_bodies.h"
-#include "formation_foreign_grid.h"
-
-namespace Game::Map {
-class WorldPropClearanceIndex;
-}
-
-namespace Engine::Core {
-class World;
-}
+#include "formation_crowd.h"
 
 namespace Game::Systems::Combat {
 
-inline constexpr float k_soldier_prop_awareness = 4.0F;
-inline constexpr float k_soldier_building_awareness = 1.5F;
-inline constexpr float k_soldier_rigid_body_awareness = 6.0F;
-
-[[nodiscard]] auto foreign_gather_radius(float spacing, bool mounted) -> float;
+// How far round its men a company looks for things to step round, and beyond twice
+// their reach for walls.
+inline constexpr float k_obstacle_awareness = 4.0F;
+inline constexpr float k_wall_awareness = 1.5F;
 
 // Two men of one company never take places closer together than this. A unit
 // layout packed tighter leaves the men who arrive last with nowhere to stand.
@@ -35,18 +25,19 @@ inline constexpr float k_soldier_rigid_body_awareness = 6.0F;
   return std::max(0.28F, std::min(spacing * 0.5F, body_radius * 1.25F));
 }
 
-struct SolidBody {
-  float min_x{0.0F};
-  float max_x{0.0F};
-  float min_z{0.0F};
-  float max_z{0.0F};
-};
-
 struct SlotWalk {
   const Engine::Core::TransformComponent& actor;
+  // The company as it was drawn last, its soldiers with it.
   const Engine::Core::FormationPresentationComponent& formation;
-  const std::vector<Engine::Core::FormationSoldierPresentation>& neighbors;
-  const std::vector<ForeignSoldier>& foreign_neighbors;
+  // Whoever he would walk into, of his own rank or another company.
+  const std::vector<Passerby>& in_the_way;
+  // Trees, stones and carts: he steps round them on the side that is nearer.
+  Boxes obstacles;
+  // Houses, towers and runs of wall: he stays on the side his company is on.
+  Boxes walls;
+  // How far ahead he looks for somebody he would walk into. None in a fight, where
+  // everybody is close and only who stands too near matters.
+  float foresight_seconds{0.0F};
   float crowd_step_budget{0.0F};
   float squad_speed{0.0F};
   float march_speed{0.0F};
@@ -61,21 +52,18 @@ struct SlotWalk {
   bool position_is_authored{false};
   bool walking_to_work_posts{false};
   bool worker{false};
-  const std::vector<SolidBody>* solid_bodies{nullptr};
-  const Engine::Core::World* rigid_body_world{nullptr};
-  const std::vector<Game::Systems::RigidBodyBox>* rigid_bodies{nullptr};
-  const Game::Map::WorldPropClearanceIndex* props{nullptr};
   Pathfinding::Passability passability{Pathfinding::Passability::Light};
   HillFooting footing;
   float delta_time{0.0F};
-  std::vector<QVector3D>* reserved_destinations{nullptr};
+  // The places his company has given out this tick.
+  std::vector<PlanarPoint>* reserved_places{nullptr};
 
   // Valid only during this company's publication. Terrain probes outside
-  // the square and all hill, prop and building constraints remain exact.
+  // the square and all hill, obstacle and wall constraints remain exact.
   float open_terrain_half_width{0.0F};
-  [[nodiscard]] auto on_open_terrain(float x, float z) const noexcept -> bool {
-    return std::abs(x - actor.position.x) < open_terrain_half_width &&
-           std::abs(z - actor.position.z) < open_terrain_half_width;
+  [[nodiscard]] auto on_open_terrain(PlanarPoint place) const noexcept -> bool {
+    return std::abs(place.x - actor.position.x) < open_terrain_half_width &&
+           std::abs(place.z - actor.position.z) < open_terrain_half_width;
   }
 };
 

@@ -65,10 +65,9 @@ constexpr float k_foe_near = 20.0F;
   if (motion != nullptr && motion->has_locomotion()) {
     return true;
   }
-  return movement != nullptr &&
-         ((movement->get_vx() * movement->get_vx() +
-           movement->get_vz() * movement->get_vz()) > 1.0e-5F ||
-          movement->get_has_target() || movement->has_waypoints());
+  return movement != nullptr && ((movement->get_vx() * movement->get_vx() +
+                                  movement->get_vz() * movement->get_vz()) > 1.0e-5F ||
+                                 movement->get_has_target());
 }
 // A torso wound starves the breath a fighter gets back.
 void regenerate_stamina(const Engine::Core::Entity& fighter,

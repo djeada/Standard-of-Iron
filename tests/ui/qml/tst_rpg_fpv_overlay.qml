@@ -405,6 +405,11 @@ TestCase {
         verify(tell.visible && !window.visible);
         compare(tell.rotation, -65);
         verify(label.text.indexOf(overlay.key_for("commander.dodge")) >= 0);
+        overlay.status = Object.assign({}, overlay.status, {
+                "mount": "horse"
+            });
+        verify(tell.visible);
+        verify(label.text.indexOf(overlay.key_for("commander.dodge")) < 0, "there is no dodging in a saddle");
         overlay.status = Object.assign({}, status, {
                 "punish_window_remaining": 0.25
             });
@@ -594,6 +599,23 @@ TestCase {
         host.destroy();
     }
 
+    function test_a_tile_counts_only_while_it_rests() {
+        var status = quietStatus();
+        status["second_wind_ready"] = false;
+        status["second_wind_cooldown"] = 8.0;
+        status["second_wind_cooldown_remaining"] = 5.0;
+        status["vanguard_rush_ready"] = false;
+        status["vanguard_rush_cooldown_remaining"] = 0.0;
+        var host = makeOverlay(1280, 720, status);
+        var resting = findChild(host.overlay, "rpgAbilityRest_commander.ability_second_wind");
+        var out_of_place = findChild(host.overlay, "rpgAbilityRest_commander.ability_vanguard_rush");
+        verify(resting !== null && out_of_place !== null, "ability tiles are missing");
+        verify(resting.visible, "an ability at rest shows no time");
+        compare(resting.text, "5");
+        verify(!out_of_place.visible, "an ability that has no use in the howdah counts down from nothing");
+        host.destroy();
+    }
+
     function test_a_lock_on_with_nothing_in_reach_says_so() {
         var status = quietStatus();
         status["refusal_sequence"] = 0;
@@ -683,6 +705,120 @@ TestCase {
             InputBindings.assign(action, original, 0);
             host.destroy();
         }
+    }
+
+    function labelsOf(strip) {
+        return strip.entries.map(function (entry) {
+                return entry[1];
+            });
+    }
+
+    function ridingStatus(animal) {
+        return Object.assign(quietStatus(), {
+                "mount": animal,
+                "mount_id": 7,
+                "mount_health_ratio": 0.6
+            });
+    }
+
+    function test_an_animal_in_reach_shows_the_key_to_ride_it() {
+        var host = makeOverlay(1280, 720, quietStatus());
+        var strip = findChild(host.overlay, "rpgControlsStrip");
+        compare(strip.entries.length, 0);
+        host.overlay.status = Object.assign(quietStatus(), {
+                "ride_offered": "horse",
+                "jump_offered": true
+            });
+        compare(strip.entries.length, 1, "one offer at a time");
+        compare(strip.entries[0][0], InputBindings.display_shortcut_for("commander.ride"));
+        compare(strip.entries[0][1], qsTranslate("RpgFpvOverlay", "Ride the horse"));
+        host.overlay.status = Object.assign(quietStatus(), {
+                "ride_offered": "elephant"
+            });
+        compare(strip.entries[0][1], qsTranslate("RpgFpvOverlay", "Ride the elephant"));
+        host.destroy();
+    }
+
+    function test_the_basics_do_not_come_back_once_something_else_was_said() {
+        var host = makeOverlay(1280, 720, quietStatus());
+        var overlay = host.overlay;
+        var strip = findChild(overlay, "rpgControlsStrip");
+        overlay.visible = false;
+        overlay.visible = true;
+        verify(strip.entries.length > 1, "entering direct control did not show the controls");
+        overlay.status = Object.assign(quietStatus(), {
+                "ride_offered": "horse"
+            });
+        compare(strip.entries.length, 1);
+        overlay.status = quietStatus();
+        compare(strip.entries.length, 0, "he is getting on: nothing to read now");
+        host.destroy();
+    }
+
+    function test_taking_the_reins_names_the_keys_that_work_up_there() {
+        var host = makeOverlay(1280, 720, quietStatus());
+        var overlay = host.overlay;
+        var strip = findChild(overlay, "rpgControlsStrip");
+        overlay.status = ridingStatus("horse");
+        compare(labelsOf(strip), ["Gallop", "Jump", "Spur", "Get off"].map(function (label) {
+                    return qsTranslate("RpgFpvOverlay", label);
+                }));
+        overlay.status = ridingStatus("elephant");
+        compare(labelsOf(strip), ["Stamp", "Run", "Get off"].map(function (label) {
+                    return qsTranslate("RpgFpvOverlay", label);
+                }), "an elephant does not jump");
+        overlay.status = Object.assign(ridingStatus("elephant"), {
+                "weapon_stance": "bow"
+            });
+        compare(labelsOf(strip)[0], qsTranslate("RpgFpvOverlay", "Draw, release to shoot"));
+        tryVerify(function () {
+                return strip.entries.length === 0;
+            }, 7000, "the keys should clear once he has had time to read them");
+        overlay.status = Object.assign(ridingStatus("horse"), {
+                "refusal_sequence": 1,
+                "refusal_action": "commander.dodge"
+            });
+        compare(overlay.staminaDenied, 0.0, "it is not his breath that is wanting");
+        compare(strip.entries.length, 4, "a key that does nothing up there shows those that do");
+        overlay.status = quietStatus();
+        compare(strip.entries.length, 0, "back on his feet he needs none of it");
+        host.destroy();
+    }
+
+    function test_the_animal_under_him_has_its_own_bar() {
+        var host = makeOverlay(1280, 720, quietStatus());
+        var overlay = host.overlay;
+        var bar = findChild(overlay, "rpgMountBar");
+        var meter = findChild(overlay, "rpgMountMeter");
+        var label = findChild(overlay, "rpgMountLabel");
+        verify(bar !== null && meter !== null && label !== null, "the bar of the mount is missing");
+        verify(!bar.visible, "on foot there is nothing to show");
+        overlay.status = ridingStatus("horse");
+        tryVerify(function () {
+                return bar.visible && meter.width > 40 && label.width > 0;
+            }, 1000);
+        compare(meter.value, 0.6);
+        compare(label.text, qsTranslate("RpgFpvOverlay", "Horse"));
+        var r = rectIn(overlay, bar);
+        verify(r.left >= 0 && r.right <= overlay.width && r.bottom <= overlay.height, "the bar leaves the screen");
+        overlay.status = ridingStatus("elephant");
+        compare(label.text, qsTranslate("RpgFpvOverlay", "Elephant"));
+        host.destroy();
+    }
+
+    function test_with_nothing_to_ride_the_key_says_so() {
+        var host = makeOverlay(1280, 720, Object.assign(quietStatus(), {
+                    "refusal_sequence": 0
+                }));
+        var toast = findChild(host.overlay, "rpgModeToast");
+        host.overlay.status = Object.assign(quietStatus(), {
+                "refusal_sequence": 1,
+                "refusal_action": "commander.ride"
+            });
+        tryVerify(function () {
+                return toast.visible && toast.text === qsTranslate("RpgFpvOverlay", "NOTHING TO RIDE IN REACH");
+            }, 1000, "the key gave no answer");
+        host.destroy();
     }
 
     function test_combat_hints_follow_the_equipped_weapon() {

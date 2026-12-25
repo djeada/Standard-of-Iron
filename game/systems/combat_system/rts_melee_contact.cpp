@@ -19,6 +19,7 @@
 #include "formation_casualties.h"
 #include "game/util/planar_math.h"
 #include "melee_exchange.h"
+#include "ridden_animal.h"
 
 namespace Game::Systems::Combat {
 
@@ -36,7 +37,11 @@ namespace {
   bool const mounted = unit != nullptr && Game::Units::is_cavalry(unit->spawn_type);
   float const scale = std::max(0.05F, to.scale.y);
   float const height = mounted ? 1.58F : (on_shield ? 1.24F : 1.12F);
-  QVector3D point(to.position.x, to.position.y + scale * height, to.position.z);
+  // A man up on an animal is struck where he sits, unless the blow finds the animal.
+  auto const mount = Engine::Core::mount_under(target);
+  float const lift =
+      mount && !finds_the_animal(*mount, &attacker, {}) ? mount->lift(scale) : 0.0F;
+  QVector3D point(to.position.x, to.position.y + lift + scale * height, to.position.z);
   auto const* formation =
       target.get_component<Engine::Core::FormationPresentationComponent>();
   if (slot && formation && *slot < formation->soldiers.size() &&

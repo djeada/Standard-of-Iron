@@ -142,7 +142,6 @@ struct MovementSnapshot {
   bool has_target = false;
 
   bool stalled = false;
-  float stalled_seconds = 0.0F;
   bool objective_abandoned = false;
   int abandon_count = 0;
   float objective_x = 0.0F;
@@ -204,8 +203,6 @@ struct EntitySnapshot {
   bool engaged = false;
 
   bool fighting_troops = false;
-
-  bool on_wall_stair = false;
 
   float pos_x = 0.0F;
   float pos_y = 0.0F;

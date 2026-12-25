@@ -1,7 +1,5 @@
 #include "route_follow_system_progress.h"
 
-#include <algorithm>
-
 #include "movement_orders_assignment.h"
 #include "order_service.h"
 
@@ -9,138 +7,83 @@ namespace Game::Systems::RouteProgress {
 
 namespace {
 
-constexpr float k_progress_window_metres = 0.03F;
 constexpr float k_launch_grace_seconds = 0.60F;
 constexpr float k_block_declare_seconds = 0.35F;
 constexpr float k_repath_settle_seconds = 0.60F;
 
 } // namespace
 
-auto order_goal_of(const Engine::Core::MovementComponent& movement) -> QVector3D {
-  if (movement.get_has_requested_goal()) {
-    return {movement.get_requested_goal_x(), 0.0F, movement.get_requested_goal_z()};
-  }
-  return {movement.get_goal_x(), 0.0F, movement.get_goal_y()};
-}
-
 void record_repath(Engine::Core::MovementProgressFacts& progress,
                    Engine::Core::MovementRepathReason reason) {
   progress.blocked_steps = 0;
   ++progress.repath_count;
   progress.repath_reason = reason;
-  progress.state = Engine::Core::MovementOrderState::Repathing;
+  progress.enter(Engine::Core::MovementOrderState::Repathing);
 }
 
 void repath_to(FollowFrame& frame,
                const QVector3D& goal,
                Engine::Core::MovementRepathReason reason) {
-  MovementSystem::Assignment::retarget_unit(frame.world, frame.entity.get_id(), goal);
+  MovementSystem::Assignment::send(frame.world, frame.entity, goal);
   record_repath(frame.facts.progress, reason);
 }
 
 void settle_arrival(Engine::Core::Entity& entity,
                     Engine::Core::MovementComponent& movement,
                     Engine::Core::MovementFactsComponent& facts,
-                    MovementRoute& route,
                     bool short_of_the_order) {
   movement.stop();
   OrderService::finish_walk(&entity);
   auto& progress = facts.progress;
-  progress.state = Engine::Core::MovementOrderState::Arrived;
+  progress.enter(Engine::Core::MovementOrderState::Arrived);
   progress.arrived_short = short_of_the_order;
-  progress.no_progress_seconds = 0.0F;
-  progress.no_progress_advance = 0.0F;
+  progress.stalled_seconds = 0.0F;
   progress.remaining_arclength = 0.0F;
-  route.clear();
 }
 
 namespace {
 
-void advance_state(Engine::Core::MovementProgressFacts& progress,
-                   bool yielding_to_traffic) {
+auto state_after(const Engine::Core::MovementProgressFacts& progress)
+    -> Engine::Core::MovementOrderState {
   using Engine::Core::MovementOrderState;
+  if (progress.stalled_seconds == 0.0F) {
+    return MovementOrderState::Following;
+  }
+  bool blocked = false;
   switch (progress.state) {
-  case MovementOrderState::Following:
-  case MovementOrderState::Turning:
-    if (progress.order_seconds > k_launch_grace_seconds &&
-        progress.no_progress_seconds > k_block_declare_seconds) {
-      progress.state = MovementOrderState::LocallyBlocked;
-    }
-    break;
-
-  case MovementOrderState::Yielding:
-    if (!yielding_to_traffic) {
-      progress.state = MovementOrderState::Following;
-    }
-    break;
-
+  case MovementOrderState::LocallyBlocked:
+    return progress.state;
   case MovementOrderState::Repathing:
   case MovementOrderState::Recovering:
-    if (progress.state_seconds > k_repath_settle_seconds) {
-      progress.state = MovementOrderState::LocallyBlocked;
-    }
-    break;
-
-  case MovementOrderState::LocallyBlocked:
-    break;
-
+    blocked = progress.state_seconds > k_repath_settle_seconds;
+    return blocked ? MovementOrderState::LocallyBlocked : progress.state;
   default:
-    progress.state = MovementOrderState::Following;
-    break;
+    blocked = progress.order_seconds > k_launch_grace_seconds &&
+              progress.stalled_seconds > k_block_declare_seconds;
+    return blocked ? MovementOrderState::LocallyBlocked : MovementOrderState::Following;
   }
 }
 
 } // namespace
 
-auto update_progress(Engine::Core::MovementComponent& movement,
-                     Engine::Core::MovementFactsComponent& facts,
-                     float remaining,
-                     bool route_changed,
-                     float delta_time) -> bool {
-  using Engine::Core::MovementOrderState;
+void note_road(Engine::Core::MovementProgressFacts& progress,
+               const Engine::Core::Route& route) {
+  if (route.remaining() == progress.remaining_arclength) {
+    return;
+  }
+  progress.remaining_arclength = route.remaining();
+  progress.blocked_steps = 0;
+  progress.holding_seconds = 0.0F;
+}
 
-  auto& progress = facts.progress;
-  MovementOrderState const entry_state = progress.state;
-
-  float const previous_remaining = progress.remaining_arclength;
-  bool const comparable = !route_changed && previous_remaining > 0.0F;
-  float const advance = comparable ? previous_remaining - remaining : 0.0F;
-  progress.route_advance = advance;
+void note_progress(Engine::Core::MovementProgressFacts& progress,
+                   float remaining,
+                   float delta_time) {
+  progress.route_advance = progress.remaining_arclength - remaining;
   progress.remaining_arclength = remaining;
-
   progress.order_seconds += delta_time;
-
-  bool const yielding_to_traffic =
-      facts.steering.valid &&
-      facts.steering.result == Engine::Core::SteeringResult::Yielded &&
-      progress.state != MovementOrderState::Recovering;
-
-  progress.no_progress_seconds += delta_time;
-  progress.no_progress_advance += std::max(0.0F, advance);
-  bool const covered_ground = progress.no_progress_advance >= k_progress_window_metres;
-  if (route_changed || covered_ground) {
-    progress.no_progress_seconds = 0.0F;
-    progress.no_progress_advance = 0.0F;
-
-    if (progress.state != MovementOrderState::Yielding &&
-        (covered_ground || progress.state != MovementOrderState::Recovering)) {
-      progress.state = MovementOrderState::Following;
-    }
-  }
-
-  if (yielding_to_traffic && (progress.state == MovementOrderState::Following ||
-                              progress.state == MovementOrderState::Turning ||
-                              progress.state == MovementOrderState::Yielding)) {
-    progress.state = MovementOrderState::Yielding;
-  }
-
-  advance_state(progress, yielding_to_traffic);
-
-  progress.previous_state = entry_state;
-  progress.state_seconds =
-      progress.state == entry_state ? progress.state_seconds + delta_time : 0.0F;
-
-  return movement.get_has_target();
+  progress.state_seconds += delta_time;
+  progress.enter(state_after(progress));
 }
 
 } // namespace Game::Systems::RouteProgress

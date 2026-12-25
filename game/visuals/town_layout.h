@@ -268,10 +268,78 @@ inline constexpr std::array<TenementTraits, k_tenement_variant_count> k_tenement
       variant < 0 || variant >= k_tenement_variant_count ? 0 : variant)];
 }
 
-[[nodiscard]] constexpr auto tenement_wall_top(const TenementTraits& traits) -> float {
-  return TenementLot::k_pavement_top + TenementLot::k_ground_storey +
-         (static_cast<float>(traits.storeys - 1) * TenementLot::k_upper_storey);
+// Where the floor of a storey lies. The one above the last is the top of the walls.
+[[nodiscard]] constexpr auto tenement_floor(int storey) -> float {
+  return TenementLot::k_pavement_top +
+         (storey > 0 ? TenementLot::k_ground_storey + (static_cast<float>(storey - 1) *
+                                                       TenementLot::k_upper_storey)
+                     : 0.0F);
 }
+
+[[nodiscard]] constexpr auto tenement_wall_top(const TenementTraits& traits) -> float {
+  return tenement_floor(traits.storeys);
+}
+
+// A slanted cover fixed to a wall: from where to where it runs along it, how high it
+// is at the wall and at its edge, and how far out that edge is.
+struct Canopy {
+  float x0{0.0F};
+  float x1{0.0F};
+  float wall_y{0.0F};
+  float edge_y{0.0F};
+  float reach{0.0F};
+};
+
+// The tiles over the firewood behind every other Roman tenement.
+inline constexpr Canopy k_roman_woodshed{.x0 = 0.02F,
+                                         .x1 = 0.86F,
+                                         .wall_y = TenementLot::k_pavement_top + 0.90F,
+                                         .edge_y = TenementLot::k_pavement_top + 0.80F,
+                                         .reach = 0.24F};
+[[nodiscard]] constexpr auto has_woodshed(int variant) -> bool {
+  return variant % 2 == 0;
+}
+
+// The cloth over a shop.
+[[nodiscard]] constexpr auto shop_awning(int variant, bool punic) -> Canopy {
+  constexpr std::array<float, k_tenement_variant_count> k_punic_lift{
+      0.0F, 0.09F, -0.015F, 0.13F, 0.04F, -0.01F, 0.11F, 0.06F};
+  constexpr std::array<float, k_tenement_variant_count> k_punic_reach{
+      0.38F, 0.52F, 0.30F, 0.46F, 0.42F, 0.28F, 0.50F, 0.34F};
+  constexpr std::array<float, k_tenement_variant_count> k_roman_lift{
+      0.0F, 0.08F, -0.04F, 0.12F, 0.03F, -0.02F, 0.10F, 0.05F};
+  constexpr std::array<float, k_tenement_variant_count> k_roman_reach{
+      0.40F, 0.54F, 0.32F, 0.48F, 0.44F, 0.30F, 0.52F, 0.36F};
+  constexpr float p = TenementLot::k_pavement_top;
+  auto const look = static_cast<std::size_t>(variant % k_tenement_variant_count);
+  if (punic) {
+    float const lift = k_punic_lift[look];
+    return {.x0 = -1.02F,
+            .x1 = 0.18F,
+            .wall_y = p + 0.92F + lift,
+            .edge_y = p + 0.76F + (lift * 0.8F),
+            .reach = k_punic_reach[look]};
+  }
+  float const lift = k_roman_lift[look];
+  return {.x0 = -1.06F,
+          .x1 = 0.34F,
+          .wall_y = p + 0.95F + lift,
+          .edge_y = p + 0.75F + (lift * 0.8F),
+          .reach = k_roman_reach[look]};
+}
+
+// A barred bay or a railed balcony: how far it goes to either side of the middle,
+// from where to where over the floor of its storey, and how far out.
+struct StreetBalcony {
+  float half_x{0.0F};
+  float below{0.0F};
+  float above{0.0F};
+  float reach{0.0F};
+};
+inline constexpr StreetBalcony k_punic_bay{
+    .half_x = 0.32F, .below = 0.11F, .above = 0.65F, .reach = 0.22F};
+inline constexpr StreetBalcony k_roman_balcony{
+    .half_x = 0.93F, .below = -0.058F, .above = 0.31F, .reach = 0.29F};
 
 [[nodiscard]] inline auto mix_lot(std::uint32_t value) -> std::uint32_t {
   value ^= value >> 16U;
@@ -527,16 +595,42 @@ struct Deck {
   float top;
   float half;
   float parapet;
+  // The block on each corner, from its middle to its face, and how high it stands.
+  float corner_half;
+  float corner_top;
 };
 inline constexpr float k_punic_shaft_top = 2.24F;
 inline constexpr float k_punic_cornice = 0.26F;
-inline constexpr Deck k_punic{.top = k_punic_shaft_top + k_punic_cornice + 0.07F,
+inline constexpr float k_punic_top = k_punic_shaft_top + k_punic_cornice + 0.07F;
+inline constexpr Deck k_punic{.top = k_punic_top,
                               .half = 0.91F,
-                              .parapet = 0.30F};
+                              .parapet = 0.30F,
+                              .corner_half = 0.165F,
+                              .corner_top = k_punic_top + 0.33F};
 inline constexpr float k_roman_shaft_top = 2.90F;
 inline constexpr float k_roman_crown = 1.04F;
-inline constexpr Deck k_roman{
-    .top = k_roman_shaft_top + 0.17F, .half = k_roman_crown, .parapet = 0.30F};
+inline constexpr float k_roman_top = k_roman_shaft_top + 0.17F;
+inline constexpr float k_roman_parapet = 0.30F;
+
+// The tiled roof over the Roman lookout. Whoever comes over the parapet stands clear
+// of it.
+struct Shelter {
+  float bottom;
+  float eave;
+  float rise;
+  float half;
+};
+inline constexpr float k_shelter_bottom = k_roman_top + k_roman_parapet + 0.60F;
+inline constexpr Shelter k_roman_shelter{.bottom = k_shelter_bottom,
+                                         .eave = k_shelter_bottom + 0.075F,
+                                         .rise = 0.42F,
+                                         .half = 1.15F};
+// A post that carries it stands inside each corner.
+inline constexpr Deck k_roman{.top = k_roman_top,
+                              .half = k_roman_crown,
+                              .parapet = k_roman_parapet,
+                              .corner_half = 0.17F,
+                              .corner_top = k_shelter_bottom};
 // The parapet wall stands this far inside the crown's edge.
 inline constexpr float k_parapet_wall = 0.09F;
 } // namespace TowerLot
@@ -634,6 +728,25 @@ inline constexpr float k_bowl_radius = 0.52F;
 inline constexpr float k_bowl_top = 1.04F;
 inline constexpr float k_finial_top = 1.50F;
 } // namespace FountainLot
+
+// A city's stable in lot units: a row of stalls behind half-doors along the back, and
+// the yard where its horses stand ready, their noses to the street.
+namespace StableLot {
+inline constexpr float k_yard = 0.025F;
+inline constexpr Block k_stalls{
+    0.0F, -0.9125F, MarketLot::k_half, 0.4925F, 0.94F, 0.30F};
+inline constexpr Block k_trough{1.26F, 0.88F, 0.11F, 0.36F, 0.22F};
+inline constexpr Block k_hay{-1.17F, -0.17F, 0.19F, 0.19F, 0.32F};
+
+struct Stand {
+  float x;
+  float z;
+  // Degrees from the way the stable faces.
+  float yaw;
+};
+inline constexpr std::array<Stand, 3> k_stands{
+    {{-0.70F, 0.32F, -13.0F}, {0.02F, 0.24F, 5.0F}, {0.70F, 0.34F, 11.0F}}};
+} // namespace StableLot
 
 [[nodiscard]] inline auto portico_run_variant(std::uint32_t run_seed) -> int {
   return static_cast<int>(run_seed %

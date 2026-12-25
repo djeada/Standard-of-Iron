@@ -74,12 +74,7 @@ constexpr float k_river_z = 176.0F;
 constexpr float k_river_width = 26.0F;
 constexpr float k_main_bridge_width = 16.0F;
 constexpr float k_second_bridge_width = 12.0F;
-
-constexpr float k_bridge_reach =
-    Game::Map::river_bank_standing_half_width(k_river_width) +
-    Game::Map::bridge_bank_landing(k_main_bridge_width, k_river_width);
-constexpr float k_bridge_north_z = k_river_z - k_bridge_reach;
-constexpr float k_bridge_south_z = k_river_z + k_bridge_reach;
+constexpr float k_second_bridge_x = -120.0F;
 
 constexpr float k_quay_z = 148.0F;
 constexpr float k_dock_row_z = 141.0F;
@@ -1127,6 +1122,7 @@ struct Landmark {
   float x;
   float z;
   float facing;
+  const char* style = "";
 };
 
 void add_monuments(ArenaScenarioDefinition& scenario, CityPlanner& planner) {
@@ -1208,12 +1204,46 @@ void add_monuments(ArenaScenarioDefinition& scenario, CityPlanner& planner) {
            Landmark{"capital_site_circus", Spawn::Marketplace, 108.0F, 8.0F, 90.0F},
            Landmark{"capital_site_avenue", Spawn::Marketplace, -8.0F, 46.0F, 90.0F},
            Landmark{"capital_site_theatre", Spawn::Temple, -106.0F, 112.0F, 0.0F},
+
+           Landmark{"capital_stable_forum",
+                    Spawn::Marketplace,
+                    12.44F,
+                    -46.03F,
+                    0.0F,
+                    "stable"},
+           Landmark{"capital_stable_circus",
+                    Spawn::Marketplace,
+                    101.08F,
+                    7.29F,
+                    270.0F,
+                    "stable"},
+           Landmark{"capital_stable_docks",
+                    Spawn::Marketplace,
+                    -6.08F,
+                    124.5F,
+                    90.0F,
+                    "stable"},
+           Landmark{"capital_stable_east",
+                    Spawn::Marketplace,
+                    159.49F,
+                    -26.27F,
+                    180.0F,
+                    "stable"},
+           Landmark{"capital_stable_old_east",
+                    Spawn::Marketplace,
+                    87.27F,
+                    -37.73F,
+                    0.0F,
+                    "stable"},
        }) {
-    planner.place(QString::fromLatin1(landmark.name),
-                  landmark.type,
-                  {landmark.x, 0.0F, landmark.z},
-                  landmark.facing,
-                  true);
+    if (planner.place(QString::fromLatin1(landmark.name),
+                      landmark.type,
+                      {landmark.x, 0.0F, landmark.z},
+                      landmark.facing,
+                      true)) {
+      planner.scenario().groups.back().visual_style =
+          QString::fromLatin1(landmark.style);
+    }
   }
 
   for (int index = 0; index < 5; ++index) {
@@ -1530,10 +1560,12 @@ void add_quarters(CityPlanner& planner) {
 }
 
 void add_roads(ArenaScenarioDefinition& scenario) {
+  const auto& main_bridge = scenario.bridges.front();
+  const auto& second_bridge = scenario.bridges.back();
   scenario.roads = {
-      street({k_avenue_x, 0.0F, k_bridge_north_z}, {k_avenue_x, 0.0F, -68.0F}, 6.1F),
+      street(main_bridge.start, {k_avenue_x, 0.0F, -68.0F}, 6.1F),
       street({k_avenue_x, 0.0F, -114.0F}, {k_avenue_x, 0.0F, -258.0F}, 6.1F),
-      street({k_avenue_x, 0.0F, k_bridge_south_z}, {k_avenue_x, 0.0F, 300.0F}, 4.8F),
+      street(main_bridge.end, {k_avenue_x, 0.0F, 300.0F}, 4.8F),
       street({164.0F, 0.0F, k_decumanus_z}, {-164.0F, 0.0F, k_decumanus_z}, 5.4F),
       street({k_wall_west, 0.0F, k_militaris_z},
              {k_cardo_west_x, 0.0F, k_militaris_z},
@@ -1572,8 +1604,8 @@ void add_roads(ArenaScenarioDefinition& scenario) {
       street({k_wall_west, 0.0F, k_ring_south_z}, {-292.0F, 0.0F, 140.0F}, 3.4F),
       street({-280.0F, 0.0F, 236.0F}, {268.0F, 0.0F, 236.0F}, 3.4F),
       street({-260.0F, 0.0F, 292.0F}, {252.0F, 0.0F, 292.0F}, 3.4F),
-      street({-120.0F, 0.0F, k_bridge_north_z}, {-120.0F, 0.0F, 100.0F}, 4.1F),
-      street({-120.0F, 0.0F, k_bridge_south_z}, {-120.0F, 0.0F, 236.0F}, 4.1F),
+      street(second_bridge.start, {k_second_bridge_x, 0.0F, k_vicus_lane_z}, 4.1F),
+      street(second_bridge.end, {k_second_bridge_x, 0.0F, 236.0F}, 4.1F),
       street({-240.0F, 0.0F, -150.0F}, {-240.0F, 0.0F, 60.0F}, 3.0F),
       street({206.0F, 0.0F, -140.0F}, {206.0F, 0.0F, 60.0F}, 3.0F),
       street({-300.0F, 0.0F, -200.0F}, {-200.0F, 0.0F, -200.0F}, 3.0F),
@@ -1607,14 +1639,16 @@ void add_water(ArenaScenarioDefinition& scenario) {
       Game::Map::Lake{{-246.0F, 0.0F, 96.0F}, 92.0F, 66.0F, 12.0F});
   scenario.lakes.push_back(
       Game::Map::Lake{{252.0F, 0.0F, 214.0F}, 84.0F, 58.0F, -22.0F});
-  scenario.bridges.push_back(Game::Map::Bridge{{k_avenue_x, 0.0F, k_bridge_north_z},
-                                               {k_avenue_x, 0.0F, k_bridge_south_z},
-                                               k_main_bridge_width,
-                                               0.6F});
-  scenario.bridges.push_back(Game::Map::Bridge{{-120.0F, 0.0F, k_bridge_north_z},
-                                               {-120.0F, 0.0F, k_bridge_south_z},
-                                               k_second_bridge_width,
-                                               0.6F});
+  const auto bank_to_bank = [&scenario](float x, float width) {
+    Game::Map::Bridge bridge{{x, 0.0F, k_river_z - k_river_width},
+                             {x, 0.0F, k_river_z + k_river_width},
+                             width,
+                             0.6F};
+    Game::Map::fit_bridge_span_to_riverbanks(bridge, scenario.rivers);
+    return bridge;
+  };
+  scenario.bridges = {bank_to_bank(k_avenue_x, k_main_bridge_width),
+                      bank_to_bank(k_second_bridge_x, k_second_bridge_width)};
 }
 
 void add_relief(ArenaScenarioDefinition& scenario) {
@@ -2340,8 +2374,8 @@ auto authored_city_plan() -> CityPlan {
   s.environment.start_time = 11.4F;
   s.environment.time_mode = Game::Map::TimeMode::Locked;
 
-  add_roads(s);
   add_water(s);
+  add_roads(s);
   add_relief(s);
   add_crags(s);
   add_walls(s);

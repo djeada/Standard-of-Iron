@@ -55,6 +55,25 @@ TEST(SelectionRingLayout,
   }
 }
 
+TEST(SelectionRingLayout, AManOnAWallHasHisRingUnderHisFeet) {
+  Engine::Core::FormationPresentationComponent presentation;
+  presentation.soldiers.resize(2);
+  presentation.soldiers[0].alive = true;
+  presentation.soldiers[0].elevation = 3.6F;
+  presentation.soldiers[1].alive = true;
+  presentation.soldiers[1].world_motion_valid = true;
+
+  auto const rings =
+      Render::GL::build_selection_ring_layout({.soldiers = presentation.soldiers});
+  ASSERT_EQ(rings.size(), 2U);
+  EXPECT_FLOAT_EQ(rings[0].elevation, 3.6F);
+  EXPECT_FLOAT_EQ(rings[1].elevation, 0.0F);
+
+  auto const alone = Render::GL::build_selection_ring_layout({.elevation = 3.6F});
+  ASSERT_EQ(alone.size(), 1U);
+  EXPECT_FLOAT_EQ(alone[0].elevation, 3.6F);
+}
+
 TEST(SelectionRingLayout, EmptyPublishedFormationUsesUnitRoot) {
   Render::GL::SelectionRingLayoutInput input;
   input.position = QVector3D(4.0F, 0.0F, -3.0F);

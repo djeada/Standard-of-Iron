@@ -18,10 +18,10 @@ The design splits the problem in two and keeps the halves apart:
 ## The grid
 
 `Game::Systems::Pathfinding` keeps a flat array with one byte per cell. Each
-cell says what the ground is: `Walkable`, `Blocked`, `Forest`, or the kind of
-resource standing there (`Tree`, `Boulder`, `IronOre`). Resource cells are
-blocked but named, because the gather cursor needs to know it is pointing at a
-tree.
+cell says what the ground is: `Walkable`, `Blocked`, `Forest`, `Occupied` by
+something drawn, or the kind of resource standing there (`Tree`, `Boulder`,
+`IronOre`). Resource cells are blocked but named, because the gather cursor needs
+to know it is pointing at a tree.
 
 Units move in continuous world space; the grid is integer cells.
 `CommandService` owns the conversion, and gameplay code asks its shared queries
@@ -33,16 +33,29 @@ order where each layer may overrule the ones before it:
 ```text
 1. everything starts walkable
 2. terrain: mountains and slopes block, rivers block except at fords
-3. harvestable resources
-4. finished building footprints
+3. forests, which only light troops enter
+4. finished building footprints, with a margin round them
 5. doorways: gates, and the gaps a wall network leaves
 6. map crossings: bridge decks and hill entrances
+7. props: trees, boulders, ore, tents, carts
+8. room: cells in which the drawn things leave no place for a man
+9. gates that are shut
 ```
 
-Two rules stop a later layer from quietly deleting an earlier one. A doorway
-reopens only the structure it belongs to: a gate never punches through the wall
-beside it. A map crossing beats terrain (that is the point of a bridge) but
-never a building standing on it.
+A doorway reopens only the structure it belongs to: a gate never punches through
+the wall beside it. A map crossing beats terrain (that is the point of a bridge)
+and the margin round a building, but never the building itself. Props come after
+both, because whoever walks there meets them: when a boulder on a ramp was open
+ground to the grid and solid to the body, a commander sent up that ramp walked
+into the boulder and stayed there.
+
+The room comes last because it looks at all of them together. Two tents 28 cm apart
+each leave the ground between them open, and a rail takes the edge of a bridge.
+`StandingRoom` knows the houses, the rails and the props as the boxes they are drawn
+as, and the grid closes every cell in which a man finds no place among them. It also
+closes each cell a rail runs through, even where a man would fit beside it: open cells
+on both sides of a rail would make a road through it. The commander is stopped by the
+same boxes, so nobody is led where he cannot walk.
 
 Anything that needs to agree with the grid about where a rectangle _is_ goes
 through `Pathfinding::cells_covering`: footprints, doorways, crossings, gate
@@ -77,9 +90,7 @@ given two routes of similar length, troops take the flatter one.
 Rivers block, except at authored bridges and fords. The blocked band is as wide
 as the water _drawn on screen_, including its meander, rather than the
 authored half-width, which used to leave walkable ground under visible water.
-Bridge decks are forced back to walkable at the end of the composition. Paths
-that cross a bridge or a hill entrance keep their waypoints cell by cell across
-the portal, so troops line up with the deck instead of clipping its rails.
+Bridge decks are open ground whatever forest or margin reaches over them.
 
 ## Enemies are not empty ground
 
@@ -136,20 +147,28 @@ Some smaller rules keep it fast:
 - **Partial results are cached**, and a chasing unit that re-issues its move
   every few ticks keeps the route it has while it is still good.
 
-### Paths are pulled taut
+### One rule lays every road
 
-A grid path is a staircase: a goal 27° off-axis comes back as diagonal cells,
-then straight cells, then diagonals again. Followed cell by cell, a column of
-twenty horses swung 45° one way and back about once a second. Before a path is
-handed to movement it is _string-pulled_: from the unit's position, the next
-waypoint is advanced as long as the straight line to it stays walkable, and only
-the last reachable one is kept. On a 1,000-unit battle this took the cavalry
-from up to eight sharp heading reversals per approach down to the two or three
-the trees actually force.
+A grid path is a staircase that scrapes along walls. `RouteCorridorPlanner` makes
+a road of it. Every step is moved sideways until a company has its own width and a
+little more on either side, or to the middle where there is less room than that.
+What closes the ground a few steps ahead or behind counts as well, because a
+company has depth. A tree or a boulder does not count: men walk round those.
 
-The first leg can lead away from the destination when the only way out is
-a ramp or a gate behind the unit. The planner keeps that detour until the
-follower finds a walkable shortcut.
+Then the road is pulled taut. A place is left out as long as the straight line
+past it stays within the room that was found there. A goal 27° off-axis comes
+back from the grid as diagonal cells, then straight cells, then diagonals again,
+and a column of twenty horses following them cell by cell swung 45° one way and
+back about once a second.
+
+Bridges, ramps, gateways and streets need no rule of their own. They had one: the
+middle line of every bridge and ramp was kept in a second place, and each new road
+began by stepping onto it. A commander who had just left a bridge was led back to
+it and out again, for ever.
+
+A road starts where the company stands and ends where it was sent, so it closes in
+on its line over the first and the last few metres. The first leg can lead away
+from the destination when the only way out is a ramp or a gate behind the unit.
 
 ## Moving a group
 
@@ -160,10 +179,9 @@ peels off to its own slot at the exit. The lane offset is measured across the
 direction of the whole march, from the group's centre at the start to its
 centre at the destination. Measuring it across the corridor's last leg once
 flattened a broad line into single file whenever the route ended by turning
-along the line. In a narrow street the lanes fold towards the centreline, and
+along the line. In a narrow street the lanes fold towards the middle, and
 they open again once the street widens. Members that cannot share (a different
-start region, a sealed pocket) get their own search through a bounded queue,
-serviced a few per tick.
+start region, a sealed pocket) get their own search, a few of them per tick.
 
 An order onto ground nobody can stand on (a slope, a wall, water) is first
 moved to standable ground on the unit's own side, the same way for a single
@@ -193,47 +211,80 @@ Only arriving or another order ends an order. A fight interrupts it: whoever was
 caught up in one, or was held in a melee when the order came, goes on once it is
 over (`OrderResumeSystem`).
 
-A route that cannot reach the spot ends as near as it can, and the troop keeps
-in mind where it was sent. When something gives way (a gate broken, a tree
-felled), everybody who fell short gets a new route, the nearest first and a few
-per tick.
+A troop has one road (`Route`) and one place it is sent to, both in its
+`MovementComponent`. The road is its corners and how far along them the troop has
+come. Everything else follows from the two: whether it is walking, where to, what is
+left, and whether the road falls short of the order. The route follower, the save, the
+AI and the trace all read them there, and nobody keeps a copy.
+
+A road that cannot reach the spot ends as near as it can. When something gives way (a
+gate broken, a tree felled), everybody who fell short gets a new road, the nearest
+first and a few per tick.
 
 How the formation itself is shaped, fitted to the ground and kept together on
 the march is in [FORMATION_ARCHITECTURE.md](FORMATION_ARCHITECTURE.md).
 
 ## Keeping bodies apart
 
-Since the grid ignores units, two stages beside it keep bodies out of each
-other. The movement pipeline runs, every tick: **route following → avoidance →
-motor → contact → formation layout**.
+**Friends never block friends.** Two friendly companies that meet walk through one
+another at the pace each would march alone, in the open, in a gate and through a
+company at rest. It is their men who make way. So the pathfinder never has to know
+about troops, and no unit waits, queues or plans again because of a friend.
 
-**Avoidance** (`LocalAvoidanceSystem`) moves nothing; it only decides how fast a
-body may go and which way it leans. It is one stateless rule. A friend in your
-lane ahead makes you lean towards the side it is not on. Head-on, both lean to
-their own right and pass. A friend walking the same way is followed at its pace
-when the gap is about to close. Four bounds keep it honest:
+The movement pipeline runs, every tick: **route following → avoidance → motor →
+contact → formation layout**.
 
-- **A friend is never a wall.** A standing friend never slows you; you lean
-  round it or walk through it, and an idle friend steps aside. Only terrain can
-  stop a body behind a friend. The game's rule: troops never block other troops.
-- **When two bodies converge, one goes first**, the one with the lower id.
-- **Traffic rules are for your own side.** An enemy is something to fight, not
-  to give way to; giving way let bodies slide through the line they were meant
-  to meet.
-- **The lane is the two bodies**, not their formations' envelopes. Reacting to
-  a squad's whole width made men brake for things they would never touch.
+**Avoidance** (`LocalAvoidanceSystem`) is for whatever is drawn as one body: an
+elephant, an engine, a wagon, a beast. It has no men to make way, so where there is
+room it leans to the side on which a friend of its kind leaves more of it. Head-on,
+both lean to their own right. Companies never lean, and nobody is slowed.
 
-**Contact** (`BodyContactSystem`) is the only authority on overlap. Two
-overlapping bodies on the move are pushed apart by half the overlap each. A body
-that is anchored (a rank holding, a builder at work, a duellist in a melee lock)
-takes no push, and the mover goes round it. A moving body's correction is taken
-sideways, never along its travel, so contact can nudge it aside but never brake
-it; otherwise a body dead ahead cancels the step every tick, and the pair stands
-still in a way that looks exactly like terrain. Every push is checked against the
-ground first, so a crowd can never shove anyone into a wall or off a bridge.
+**Contact** (`BodyContactSystem`) keeps apart the bodies that must not pass: enemies,
+and two friends that are both drawn as one body. Two that overlap on the move are
+pushed apart by half the overlap each. A body that is anchored (a rank holding, a
+builder at work, a duellist in a melee lock) takes no push, and the mover goes round
+it. A moving body's correction is taken sideways, never along its travel, so contact
+can nudge it aside but never brake it. Every push is checked against the ground first,
+so a crowd can never shove anyone into a wall or off a bridge.
 
-Neither stage keeps its own spatial structure; both query the one
-`WorldSpatialIndex` over units.
+### Men make way
+
+`walk_formation_slot()` gives every man the same rule. He looks one second ahead for
+anybody he would walk into, his own rank included, and steps aside by what room will
+be missing as they pass. The other does the same from his side. Two who come straight
+at each other both go to their own right. When it is clear he comes back to his place.
+In a fight nobody looks ahead: men only keep off those who stand too close.
+
+`CrowdBoard` answers who is in the way, and is built so that thousands of men stay
+cheap:
+
+- Companies are asked before men. Each has a box round its men and the range of their
+  speeds. Two companies meet only when the gap between the boxes can close within the
+  second they look ahead, so an army that marches together, however tightly, hardly
+  meets itself.
+- The men lie in flat columns, company after company. A man is held against a whole
+  company in one short loop.
+- A company at rest is not walked at all until a friend beside it visibly moves.
+
+The board is rebuilt every tick from where the men are. Nothing about a passage is
+remembered between ticks or saved.
+
+### What stands about
+
+What a man meets that stands still is one of two things, and he is given the few of
+each that stand near his company:
+
+- An **obstacle** is walked round: a tree, a rock, a cart, a tent, a wagon, the stair up
+  to a wall walk. Nobody's place lies in one. A file on the march leans aside before it
+  gets there, and a man takes the corner when one stands between him and his place.
+- A **wall** parts the ground: a house, a tower of a gate, a run of wall. His place stays
+  on his company's side of it, and his step stops at the face and goes on along it.
+
+Both are a `TurnedBox`, turned as it is drawn, and `box_walk.h` holds every rule about
+getting past one. A `BoxField` finds those that stand near. The props keep one, the
+building registry keeps another, and each is built again only when a prop or a building
+changes. Wagons and stairs come and go while those stand, so `standing_grounds()` lists
+them every tick. A company at rest is woken when something near it changes.
 
 The **motor** integrates velocity towards the steered target. Because every
 body uses the same motor, a body's radius, passability and facade rules come
@@ -257,9 +308,10 @@ opponent. See
 A building can finish on top of a troop, or a bridge can disappear under one.
 The movement gate suspends route following while the **motor** corrects the
 position. An idle unit stays idle and an ordered unit keeps the player's
-objective. Once clear, the follower plans from the new position. A planned
-escape from a sealed pocket can still cross building cells. Direct control,
-wall walking and raft riding keep their own movement rules.
+objective. Once clear, the follower plans from the new position. Troops on the
+march who are walled in walk out through the building cells around them. Nobody
+does that to get at an enemy. Direct control, wall walking and raft riding keep
+their own movement rules.
 
 The motor checks the nearest standable cell for this body each tick, using
 grid order to break ties. It excludes routes through a closed gate or from
@@ -288,12 +340,15 @@ rung. A unit that moves but makes too little progress along its route climbs
 the same ladder on the ordinary clock.
 
 1. **Replan** after 1.5 seconds. For a blocked turn, first try a later
-   waypoint with a clear approach and keep the remaining formation lane.
+   corner with a clear approach and keep the rest of the road.
    Otherwise plan again to the requested objective.
 2. **Sidestep** after 4 seconds. Try a clear step to either side and resume
-   the order from there. A troop queued behind friends keeps its place.
+   the order from there.
 3. **Abandon** after 12 seconds. Report an unreachable objective once.
-   Waiting for traffic alone cannot abandon an order.
+
+A walk that needed help 24 times on one order is going round in circles and is
+abandoned too. Its road always starts on open ground the troop can walk to: whoever
+stands close beside a tent is not sent off from the tent's far side.
 
 A replan preserves the time already spent pinned. Real route progress resets
 the ladder. A moving formation slot can stay the same distance ahead for an
@@ -313,6 +368,24 @@ the world records its initial pose.
 The headless recovery, tight-gap and motion presentation tests cover these
 rules. The eleven `stuck_*` Arena scenarios include a blocked spawn, a house
 placed across an active march, a sealed objective and a narrow gate.
+
+## On the walls
+
+`wall_walk_geometry.h` says what a wall is made of: the crest, the boards behind it,
+the solid stair and the towers of a gate, each a box with a bottom and a top. The
+drawing, the grid, soldiers' feet, the camera, sight and the mouse all read those same
+boxes, so nothing is drawn where nothing stands and nobody stands in what is drawn.
+
+- `WallWalkNetwork` has one place to stand behind each piece of wall and joins the
+  places a man can step between. It also decides where the stairs stand: one for every
+  16 m of wall, and one at least for each walk that has room for it. It is laid anew
+  only when a wall, a gate or a ladder comes or goes.
+- A company bound for a wall gets one **way**: a line of spots in the world, up the
+  stair, along the boards and down again. Its men follow one behind the other, and how
+  far each has come is all that is kept.
+- `WallWalkSystem` moves the companies along their ways, one company to a stair at a
+  time. The others wait before it.
+- A gate's towers are not part of any walk, so a walk ends beside them.
 
 ## The commander on foot
 
@@ -366,6 +439,17 @@ the renderer, camera and bow. Cart loads, canvas covers and broken walls
 provide flat footholds at their drawn heights. Narrow columns stay solid.
 Small details such as chimneys have no separate foothold.
 
+What hangs over the street, an awning, a bay or a balcony, is part of the same roof
+profile (`BuildingRoof::hangings`), and so is the tiled roof over a Roman watchtower.
+`town_layout.h` gives its measures to the renderer and to the registry alike. The
+commander meets such a part at the height he is at: it stops his head from below and his
+shoulder from the side, and it carries him when he comes down on it. It is never a face or
+a ledge to climb, so he goes up the wall beside it. A building battered below 70 % health
+is drawn without its hanging parts, and `BuildingRoof::battered` keeps them off the
+profile until it is repaired. A gate's bridge is a floor above and a ceiling below in the same way. The treads of a wall
+stair stand in the way from the side and catch whoever falls onto them, whoever owns the
+wall.
+
 A climb costs the usual jump plus 8 stamina per metre of ascent. Catching
 a ledge in flight only charges for the remaining climb. Dodge releases a
 grip before the feet cross the lip. Stagger or loss of support can also
@@ -373,10 +457,29 @@ break the climb. Steering away and pressing Jump during a high climb spends
 one jump to spring away. Low vaults preserve speed while moving forward.
 
 The temporary `CommanderClimbComponent` records one crossing. It disappears
-on release or landing. The ordinary foot offset carries roof height and the
-existing wall walker carries deck height. No building changes its grid
-passability. Releasing control on a roof uses the same ground recovery as
+on release or landing. The ordinary foot offset carries the height of roofs and
+wall walks alike. No building changes its grid passability. Releasing control on a roof uses the same ground recovery as
 other obstructed positions, then the commander drops to street level.
+
+### On the back of an animal
+
+`CommanderRideComponent` names the animal a led commander is on and how far he
+is with getting on or off it. It is all the state there is: `mount_under()`,
+`rider_of()` and the rest in `game/core/commander_ride.h` are read from it.
+While he rides, his own position stays the truth. The motor moves the seat
+with the long body of the animal round it, and the animal is put under him at
+the end of the tick. The rider's own yaw is the way he looks. The animal keeps
+its own, and turns no faster than `MountBuild` allows at its pace.
+
+`CommanderRuntime::clear_way()` looks ahead as far as the animal gets in a third
+of a second and takes the nearest way round what stands there. Where it has no
+room to turn it goes straight on, or backs out.
+
+An elephant stays the unit it is, with its owner and its health. Only its
+orders are dropped, every tick, and a raft no longer waits for it. A horse from
+a stable is no unit. Nobody selects it, counts it or attacks it, and
+`SaddleHorseSystem` moves it only when it has lost its rider at speed: it runs
+out, and pulls up before whatever is in its way.
 
 ## Changing movement safely
 
@@ -397,4 +500,7 @@ other obstructed positions, then the commander drops to street level.
 | `game/systems/movement/command_service.*`         | order entry, shared walkability queries                    |
 | `game/systems/movement/`                          | route following, avoidance, motor, contact, stall recovery |
 | `game/systems/movement/movement_orders_group.cpp` | group corridors and lanes                                  |
-| `game/systems/navigation/wall_walk_orders.cpp`    | boarding walls by stair and ladder                         |
+| `game/core/wall_walk_geometry.h`                  | the measures of walls, walks, stairs and gatehouses        |
+| `game/systems/navigation/wall_walk_*.{h,cpp}`     | the walks on the walls, and the ways up, along and down    |
+| `game/systems/wall_walk_system.cpp`               | leading companies over them                                |
+| `game/util/{turned_box,box_field,box_walk}.h`     | boxes on the ground, finding the near ones, passing them   |

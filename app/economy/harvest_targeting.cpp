@@ -174,6 +174,7 @@ auto harvest_target_kind_for_cell_value(
   case Game::Systems::Pathfinding::CellValue::Walkable:
   case Game::Systems::Pathfinding::CellValue::Blocked:
   case Game::Systems::Pathfinding::CellValue::Forest:
+  case Game::Systems::Pathfinding::CellValue::Occupied:
     break;
   }
   return std::nullopt;

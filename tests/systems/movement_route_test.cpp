@@ -10,6 +10,7 @@
 #include "game/core/component_structures.h"
 #include "game/core/movement_trace.h"
 #include "game/core/movement_trace_analysis.h"
+#include "game/core/route.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
 #include "game/map/terrain_service.h"
@@ -18,7 +19,6 @@
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/default_content.h"
 #include "game/systems/movement/command_service.h"
-#include "game/systems/movement/movement_route.h"
 #include "game/systems/movement/movement_system_motor.h"
 #include "game/systems/movement/movement_system_mover.h"
 #include "game/systems/nation_registry.h"
@@ -29,170 +29,311 @@
 #include "game/systems/runtime_system_registry.h"
 #include "game/units/factory.h"
 #include "game/units/spawn_type.h"
-#include "tests/support/movement_test_access.h"
 
 namespace {
 
 using Engine::Core::EntityID;
 using Engine::Core::MovementFactsComponent;
 using Engine::Core::MovementOrderState;
+using Engine::Core::PlanarPoint;
+using Engine::Core::Route;
 using Engine::Core::TransformComponent;
 using Engine::Core::UnitComponent;
 using Game::Session::SessionContext;
 using Game::Systems::CommandService;
-using Game::Systems::MovementRoute;
 using Game::Systems::NavGrid;
 using Game::Systems::Point;
 using Game::Systems::RouteCorridorPlanner;
 
-auto corner_route() -> MovementRoute {
-  MovementRoute route;
-  const std::vector<std::pair<float, float>> waypoints{{5.0F, 0.0F}, {5.0F, 5.0F}};
-  EXPECT_TRUE(route.build(1U, 0U, 0.0F, 0.0F, waypoints, 0U, 0.0F, 0.0F));
+auto corner_route() -> Route {
+  Route route;
+  route.lay({0.0F, 0.0F}, {5.0F, 0.0F});
+  route.go_on_to({5.0F, 5.0F});
   return route;
 }
 
+constexpr auto k_always_clear = [](PlanarPoint, PlanarPoint) {
+  return true;
+};
+constexpr auto k_never_clear = [](PlanarPoint, PlanarPoint) {
+  return false;
+};
+
 } // namespace
 
-TEST(MovementRouteTest, ArclengthIsTheSumOfTheSegments) {
+TEST(RouteTest, ItsLengthIsTheSumOfItsLegs) {
   const auto route = corner_route();
-  EXPECT_EQ(route.point_count(), 3U);
+  EXPECT_EQ(route.corners().size(), 3U);
   EXPECT_FLOAT_EQ(route.length(), 10.0F);
   EXPECT_FLOAT_EQ(route.remaining(), 10.0F);
 }
 
-TEST(MovementRouteTest, ProgressNeverRunsBackwards) {
+TEST(RouteTest, NobodyWalksBackAlongIt) {
   auto route = corner_route();
 
-  route.advance_to(route.project(4.0F, 0.0F, 6.0F).s);
+  route.advance_to(route.project({4.0F, 0.0F}, 6.0F).along);
   const float advanced = route.travelled();
   EXPECT_NEAR(advanced, 4.0F, 1.0e-3F);
 
-  route.advance_to(route.project(1.0F, 0.0F, 6.0F).s);
+  route.advance_to(route.project({1.0F, 0.0F}, 6.0F).along);
   EXPECT_GE(route.travelled(), advanced);
 }
 
-TEST(MovementRouteTest, ProjectionOnlySearchesForwardWithinItsWindow) {
+TEST(RouteTest, TheNearestPlaceIsLookedForAheadAndWithinTheWindow) {
   auto route = corner_route();
-  route.advance_to(route.project(5.0F, 4.0F, 12.0F).s);
+  route.advance_to(route.project({5.0F, 4.0F}, 12.0F).along);
   EXPECT_NEAR(route.travelled(), 9.0F, 1.0e-3F);
 
-  const auto projection = route.project(1.0F, 0.0F, 1.0F);
-  EXPECT_GE(projection.s, 9.0F);
+  EXPECT_GE(route.project({1.0F, 0.0F}, 1.0F).along, 9.0F);
 }
 
-TEST(MovementRouteTest, LateralErrorIsTheDistanceOffTheLine) {
+TEST(RouteTest, WhoeverIsBesideItIsThatFarAside) {
+  const auto projection = corner_route().project({2.0F, 1.5F}, 6.0F);
+  EXPECT_NEAR(projection.along, 2.0F, 1.0e-3F);
+  EXPECT_NEAR(projection.aside, 1.5F, 1.0e-3F);
+}
+
+TEST(RouteTest, TheCornersAheadGetFewerOnTheWay) {
   auto route = corner_route();
-  const auto projection = route.project(2.0F, 1.5F, 6.0F);
-  EXPECT_NEAR(projection.s, 2.0F, 1.0e-3F);
-  EXPECT_NEAR(projection.lateral, 1.5F, 1.0e-3F);
+  EXPECT_EQ(route.corners_ahead().size(), 2U);
+  EXPECT_EQ(route.next_corner(), (PlanarPoint{5.0F, 0.0F}));
+  EXPECT_FALSE(route.on_last_leg());
+
+  route.advance_to(6.0F);
+  EXPECT_EQ(route.next_corner(), (PlanarPoint{5.0F, 5.0F}));
+  EXPECT_TRUE(route.on_last_leg());
+
+  route.advance_to(10.0F);
+  EXPECT_EQ(route.next_corner(), route.end()) << "at the end there is still the end";
 }
 
-TEST(MovementRouteTest, SteeringNeverAimsPastTheCorner) {
+TEST(RouteTest, SteeringNeverAimsPastTheCorner) {
   const auto route = corner_route();
 
-  EXPECT_NEAR(route.next_vertex_s(2.0F), 5.0F, 1.0e-3F);
-  EXPECT_NEAR(route.next_vertex_s(5.0F), 10.0F, 1.0e-3F);
+  EXPECT_NEAR(route.next_corner_after(2.0F), 5.0F, 1.0e-3F);
+  EXPECT_NEAR(route.next_corner_after(5.0F), 10.0F, 1.0e-3F);
 
   const auto tangent = route.tangent_at(2.0F);
-  EXPECT_NEAR(tangent.first, 1.0F, 1.0e-3F);
-  EXPECT_NEAR(tangent.second, 0.0F, 1.0e-3F);
+  EXPECT_NEAR(tangent.x, 1.0F, 1.0e-3F);
+  EXPECT_NEAR(tangent.z, 0.0F, 1.0e-3F);
 }
 
-TEST(MovementRouteTest, TheAimLooksPastCloseCornersOnlyWhereTheWayIsClear) {
-
-  MovementRoute route;
-  std::vector<std::pair<float, float>> zigzag;
-  for (int step = 1; step <= 12; ++step) {
-    zigzag.emplace_back(static_cast<float>(step), (step % 2 == 1) ? 0.4F : 0.0F);
+TEST(RouteTest, TheAimLooksPastCloseCornersOnlyWhereTheWayIsClear) {
+  Route route;
+  route.lay({0.0F, 0.0F}, {1.0F, 0.4F});
+  for (int step = 2; step <= 12; ++step) {
+    route.go_on_to({static_cast<float>(step), (step % 2 == 1) ? 0.4F : 0.0F});
   }
-  ASSERT_TRUE(route.build(1U, 0U, 0.0F, 0.0F, zigzag, 0U, 12.0F, 0.0F));
-  route.advance_to(route.project(0.8F, 0.3F, 2.0F).s);
+  route.advance_to(route.project({0.8F, 0.3F}, 2.0F).along);
 
-  auto const always_clear = [](float, float, float, float) {
-    return true;
+  auto const heading_from = [&](PlanarPoint here) {
+    auto const aim =
+        route.point_at(route.steering_aim(here, 1.6F, 1.2F, k_always_clear));
+    return std::atan2(aim.x - here.x, aim.z - here.z) * 180.0F / 3.14159265F;
   };
-  auto const heading_from = [&](float x, float z, const auto& clear) {
-    float const aim_s = route.steering_aim_s(x, z, 1.6F, 1.2F, clear);
-    auto const aim = route.point_at(aim_s);
-    return std::atan2(aim.first - x, aim.second - z) * 180.0F / 3.14159265F;
-  };
-  float const left = heading_from(0.8F, 0.38F, always_clear);
-  float const right = heading_from(0.8F, 0.22F, always_clear);
+  float const left = heading_from({0.8F, 0.38F});
+  float const right = heading_from({0.8F, 0.22F});
   EXPECT_LT(std::fabs(left - right), 15.0F)
       << "a 16 cm sideways nudge swung the aim by " << std::fabs(left - right)
       << " degrees";
-  float const aim_s = route.steering_aim_s(0.8F, 0.3F, 1.6F, 1.2F, always_clear);
-  EXPECT_GT(aim_s, route.next_vertex_s(route.travelled()))
+  EXPECT_GT(route.steering_aim({0.8F, 0.3F}, 1.6F, 1.2F, k_always_clear),
+            route.next_corner_after(route.travelled()))
       << "with the way clear the aim still stopped at the nearest corner";
-
-  auto const never_clear = [](float, float, float, float) {
-    return false;
-  };
-  float const blocked_s = route.steering_aim_s(0.8F, 0.3F, 1.6F, 1.2F, never_clear);
-  EXPECT_LE(blocked_s, route.next_vertex_s(route.travelled()) + 1.0e-4F)
+  EXPECT_LE(route.steering_aim({0.8F, 0.3F}, 1.6F, 1.2F, k_never_clear),
+            route.next_corner_after(route.travelled()) + 1.0e-4F)
       << "the aim went past a corner the body cannot see round";
 }
 
-TEST(MovementRouteTest, ANonFiniteLookaheadStillAimsDownTheRoute) {
-
+TEST(RouteTest, ANonFiniteLookaheadStillAimsDownTheRoute) {
   const auto route = corner_route();
   float const nan = std::numeric_limits<float>::quiet_NaN();
-  float const aim_s = route.steering_aim_s(
-      0.0F, 0.0F, nan, nan, [](float, float, float, float) { return true; });
-  EXPECT_GT(aim_s, route.travelled() + 0.1F)
+  EXPECT_GT(route.steering_aim({0.0F, 0.0F}, nan, nan, k_always_clear),
+            route.travelled() + 0.1F)
       << "a non-finite look-ahead put the aim point on the body";
 }
 
-TEST(MovementRouteTest, ADirectTargetIsAOneSegmentRoute) {
-  MovementRoute route;
-  ASSERT_TRUE(route.build(1U, 0U, 0.0F, 0.0F, {}, 0U, 3.0F, 4.0F));
-  EXPECT_EQ(route.point_count(), 2U);
-  EXPECT_FLOAT_EQ(route.length(), 5.0F);
+TEST(RouteTest, WhoeverStandsAtItsEndHasNothingLeftToWalk) {
+  Route route;
+  EXPECT_FALSE(route.is_laid());
+  route.lay({1.0F, 1.0F}, {1.0F, 1.0F});
+  EXPECT_TRUE(route.is_laid());
+  EXPECT_FLOAT_EQ(route.remaining(), 0.0F);
+  EXPECT_EQ(route.tangent_at(0.0F), PlanarPoint{});
 }
 
-TEST(MovementRouteTest, ADegenerateBuildStillRecordsItsRevision) {
-  MovementRoute route;
-  EXPECT_FALSE(route.build(7U, 0U, 1.0F, 1.0F, {}, 0U, 1.0F, 1.0F));
-  EXPECT_FALSE(route.valid());
+TEST(RouteTest, ABreakoutIsOverOnceTheFirstLegIsBehind) {
+  Route route;
+  route.lay({0.0F, 0.0F}, {3.0F, 0.0F}, Route::FirstLeg::BreaksOut);
+  route.go_on_to({9.0F, 0.0F});
+  EXPECT_TRUE(route.is_breaking_out());
+  route.advance_to(3.0F);
+  EXPECT_FALSE(route.is_breaking_out());
 
-  EXPECT_EQ(route.route_revision(), 7U);
+  route.lay({3.0F, 0.0F}, {9.0F, 0.0F});
+  EXPECT_FALSE(route.is_breaking_out());
 }
 
-TEST(MovementRouteTest, AMovingGoalKeepsTheArclengthAlreadyTravelled) {
-  auto route = corner_route();
-  route.advance_to(route.project(5.0F, 2.0F, 8.0F).s);
-  const float travelled = route.travelled();
+namespace {
 
-  route.update_final_point(5.0F, 6.0F);
-  EXPECT_FLOAT_EQ(route.length(), 11.0F);
-  EXPECT_FLOAT_EQ(route.travelled(), travelled);
+using Game::Systems::Pathfinding;
+constexpr float k_company = 2.4F;
+constexpr float k_one_man = 0.3F;
+
+auto bare_ground() -> Pathfinding& {
+  NavGrid::initialize(64, 64);
+  auto& ground = *NavGrid::get_pathfinder();
+  ground.update_navigation_grid();
+  return ground;
 }
+
+// Everything from one column to another but the rows between.
+void wall_with_a_gap(Pathfinding& ground, int from_x, int to_x, int from_z, int to_z) {
+  for (int x = from_x; x <= to_x; ++x) {
+    for (int z = 0; z < 64; ++z) {
+      ground.set_obstacle(x, z, z < from_z || z > to_z);
+    }
+  }
+}
+
+// Every ten centimetres of the walk from the start round these corners.
+auto walked(QVector3D here,
+            const std::vector<QVector3D>& corners) -> std::vector<QVector3D> {
+  std::vector<QVector3D> places;
+  for (const auto& corner : corners) {
+    int const steps = 1 + static_cast<int>((corner - here).length() / 0.1F);
+    for (int step = 1; step <= steps; ++step) {
+      places.push_back(here + ((corner - here) *
+                               (static_cast<float>(step) / static_cast<float>(steps))));
+    }
+    here = corner;
+  }
+  return places;
+}
+
+// The rows, lowest and highest, on which a walk passes between two columns.
+auto rows_between(const std::vector<QVector3D>& places,
+                  int from_x,
+                  int to_x) -> std::pair<float, float> {
+  std::pair rows{64.0F, 0.0F};
+  auto const corner = NavGrid::grid_to_world({0, 0});
+  for (const auto& place : places) {
+    if (place.x() - corner.x() >= static_cast<float>(from_x) &&
+        place.x() - corner.x() <= static_cast<float>(to_x)) {
+      rows.first = std::min(rows.first, place.z() - corner.z());
+      rows.second = std::max(rows.second, place.z() - corner.z());
+    }
+  }
+  return rows;
+}
+
+void expect_open_for_one_man(const Pathfinding& ground,
+                             QVector3D here,
+                             const std::vector<QVector3D>& corners) {
+  for (const auto& corner : corners) {
+    EXPECT_TRUE(ground.is_world_segment_walkable(
+        here, corner, Pathfinding::Passability::Light, k_one_man))
+        << here.x() << "," << here.z() << " to " << corner.x() << "," << corner.z();
+    here = corner;
+  }
+}
+
+} // namespace
 
 TEST(RouteCorridorPlannerTest, TheOnlyWayOutMayLeadAwayFromTheGoal) {
-  NavGrid::initialize(64, 64);
-  auto* pathfinder = NavGrid::get_pathfinder();
-  ASSERT_NE(pathfinder, nullptr);
-  pathfinder->update_navigation_grid();
-
+  auto& ground = bare_ground();
   // The squad starts inside a three-sided enclosure open to the west.
   for (int i = 20; i <= 36; ++i) {
-    pathfinder->set_obstacle(i, 20, true);
-    pathfinder->set_obstacle(i, 36, true);
-    pathfinder->set_obstacle(36, i, true);
+    ground.set_obstacle(i, 20, true);
+    ground.set_obstacle(i, 36, true);
+    ground.set_obstacle(36, i, true);
   }
   auto const start = NavGrid::grid_to_world({28, 28});
   auto const goal = NavGrid::grid_to_world({47, 28});
-  constexpr auto pass = Game::Systems::Pathfinding::Passability::Light;
-  auto const path =
-      RouteCorridorPlanner::plan(*pathfinder, start, goal, {.passability = pass});
-  ASSERT_TRUE(path.reachable());
-  EXPECT_EQ(path.centerline.back(), goal);
-  for (std::size_t i = 1; i < path.centerline.size(); ++i) {
-    EXPECT_TRUE(pathfinder->is_world_segment_walkable(
-        path.centerline[i - 1], path.centerline[i], pass, 0.0F))
-        << i;
+  for (float const clearance : {k_one_man, k_company}) {
+    auto const corners =
+        RouteCorridorPlanner::plan(ground, start, goal, {.clearance = clearance});
+    ASSERT_FALSE(corners.empty());
+    EXPECT_EQ(corners.back(), goal);
+    EXPECT_LE(corners.size(), 8U);
+    expect_open_for_one_man(ground, start, corners);
   }
+}
+
+TEST(RouteCorridorPlannerTest, ARoadIsStraightWhereNothingStands) {
+  auto& ground = bare_ground();
+  wall_with_a_gap(ground, 60, 62, 1, 0);
+  auto const goal = NavGrid::grid_to_world({50, 41});
+  auto const corners = RouteCorridorPlanner::plan(
+      ground, NavGrid::grid_to_world({8, 20}), goal, {.clearance = k_company});
+  EXPECT_EQ(corners, std::vector{goal});
+}
+
+TEST(RouteCorridorPlannerTest, ARoadGoesDownTheMiddleOfAPass) {
+  auto& ground = bare_ground();
+  wall_with_a_gap(ground, 28, 36, 30, 34);
+  auto const start = NavGrid::grid_to_world({12, 20});
+  auto const corners = RouteCorridorPlanner::plan(
+      ground, start, NavGrid::grid_to_world({52, 44}), {.clearance = k_company});
+  ASSERT_FALSE(corners.empty());
+  EXPECT_LE(corners.size(), 4U);
+  auto const [lowest, highest] = rows_between(walked(start, corners), 28, 36);
+  EXPECT_GE(lowest, 31.4F);
+  EXPECT_LE(highest, 32.6F);
+  expect_open_for_one_man(ground, start, corners);
+}
+
+TEST(RouteCorridorPlannerTest, EvenAStraightWayThroughAPassKeepsOffItsSides) {
+  auto& ground = bare_ground();
+  wall_with_a_gap(ground, 28, 36, 28, 36);
+  auto const start = NavGrid::grid_to_world({12, 29});
+  auto const goal = NavGrid::grid_to_world({52, 29});
+  ASSERT_TRUE(ground.is_world_segment_walkable(
+      start, goal, Pathfinding::Passability::Light, k_one_man));
+
+  auto const corners =
+      RouteCorridorPlanner::plan(ground, start, goal, {.clearance = k_company});
+  auto const [lowest, highest] = rows_between(walked(start, corners), 28, 36);
+  EXPECT_GE(lowest, 27.5F + k_company);
+  EXPECT_LE(highest, 36.5F - k_company);
+  EXPECT_EQ(corners.back(), goal);
+}
+
+TEST(RouteCorridorPlannerTest, ARoadLeavesACompanyItsWidthBesideAHouse) {
+  auto& ground = bare_ground();
+  for (int x = 20; x <= 44; ++x) {
+    for (int z = 30; z <= 34; ++z) {
+      ground.set_obstacle(x, z, true);
+    }
+  }
+  auto const start = NavGrid::grid_to_world({8, 28});
+  auto const goal = NavGrid::grid_to_world({56, 28});
+  auto const corners =
+      RouteCorridorPlanner::plan(ground, start, goal, {.clearance = k_company});
+  auto const nearest = rows_between(walked(start, corners), 20, 44).second;
+  EXPECT_LE(nearest, 29.5F - k_company);
+  EXPECT_LE(corners.size(), 4U);
+
+  EXPECT_EQ(RouteCorridorPlanner::plan(ground, start, goal, {.clearance = k_one_man}),
+            std::vector{goal})
+      << "a man alone needs no more room than there is";
+}
+
+TEST(RouteCorridorPlannerTest, ATreeInAPassDoesNotBendTheRoadOfTheOthers) {
+  auto& ground = bare_ground();
+  wall_with_a_gap(ground, 20, 44, 28, 36);
+  auto const start = NavGrid::grid_to_world({8, 32});
+  auto const goal = NavGrid::grid_to_world({56, 32});
+  EXPECT_EQ(RouteCorridorPlanner::plan(ground, start, goal, {.clearance = k_company}),
+            std::vector{goal});
+
+  ground.set_obstacle(32, 32, true);
+  auto const corners =
+      RouteCorridorPlanner::plan(ground, start, goal, {.clearance = k_company});
+  expect_open_for_one_man(ground, start, corners);
+  EXPECT_EQ(corners.back(), goal);
+  auto const before = rows_between(walked(start, corners), 20, 26);
+  EXPECT_GE(before.first, 31.0F) << "the whole pass gave way to one thing in it";
+  EXPECT_LE(before.second, 33.0F) << "the whole pass gave way to one thing in it";
 }
 
 TEST(RouteCorridorPlannerTest, OpenGroundIsWalkableWhereverItIsProbed) {
@@ -230,114 +371,46 @@ TEST(RouteCorridorPlannerTest, OpenGroundIsWalkableWhereverItIsProbed) {
       pathfinder->is_open_ground_around(wall + QVector3D(3.0F, 0.0F, 0.0F), 4.0F));
 }
 
-TEST(RouteCorridorPlannerTest, MembersReceiveDistinctLanesWithValidConnectors) {
-  NavGrid::initialize(64, 64);
-  auto* pathfinder = NavGrid::get_pathfinder();
-  ASSERT_NE(pathfinder, nullptr);
-  pathfinder->update_navigation_grid();
+TEST(RouteCorridorPlannerTest, ThoseWhoGoTogetherPassAWideGapSideBySide) {
+  auto& ground = bare_ground();
+  wall_with_a_gap(ground, 29, 35, 25, 39);
+  auto const start = NavGrid::grid_to_world({12, 32});
+  auto const goal = NavGrid::grid_to_world({52, 32});
+  auto const common =
+      RouteCorridorPlanner::lay(ground, start, goal, {.clearance = k_company});
+  ASSERT_GE(common.size(), 2U);
 
-  QVector3D const center_start = NavGrid::grid_to_world({12, 32});
-  QVector3D const center_destination = NavGrid::grid_to_world({52, 32});
-  auto const corridor = RouteCorridorPlanner::plan(
-      *pathfinder, center_start, center_destination, {.clearance = 0.25F});
-  ASSERT_TRUE(corridor.reachable());
-
-  QVector3D const left_start = center_start + QVector3D(-2.0F, 0.0F, -3.0F);
-  QVector3D const right_start = center_start + QVector3D(-2.0F, 0.0F, 3.0F);
-  QVector3D const left_destination = center_destination + QVector3D(2.0F, 0.0F, -3.0F);
-  QVector3D const right_destination = center_destination + QVector3D(2.0F, 0.0F, 3.0F);
-
-  auto const left = RouteCorridorPlanner::fit_lane(
-      *pathfinder, corridor, left_start, left_destination, 3.0F, {.clearance = 0.25F});
-  auto const right = RouteCorridorPlanner::fit_lane(*pathfinder,
-                                                    corridor,
-                                                    right_start,
-                                                    right_destination,
-                                                    -3.0F,
-                                                    {.clearance = 0.25F});
-  ASSERT_TRUE(left.valid());
-  ASSERT_TRUE(right.valid());
-
-  EXPECT_EQ(left.waypoints.front(), left_start);
-  EXPECT_EQ(right.waypoints.front(), right_start);
-  EXPECT_EQ(left.waypoints.back(), left_destination);
-  EXPECT_EQ(right.waypoints.back(), right_destination);
-  ASSERT_GT(left.waypoints.size(), 3U);
-  ASSERT_GT(right.waypoints.size(), 3U);
-  EXPECT_LT(left.waypoints[left.waypoints.size() / 2U].z(),
-            right.waypoints[right.waypoints.size() / 2U].z());
-
-  auto expect_route_clear = [&](auto const& lane) {
-    for (std::size_t index = 1; index < lane.waypoints.size(); ++index) {
-      EXPECT_TRUE(pathfinder->is_world_segment_walkable(
-          lane.waypoints[index - 1U],
-          lane.waypoints[index],
-          Game::Systems::Pathfinding::Passability::Light,
-          0.25F));
-    }
-  };
-  expect_route_clear(left);
-  expect_route_clear(right);
-}
-
-TEST(RouteCorridorPlannerTest, NarrowPortalDeclaresControlledLaneCompression) {
-  NavGrid::initialize(64, 64);
-  auto* pathfinder = NavGrid::get_pathfinder();
-  ASSERT_NE(pathfinder, nullptr);
-  pathfinder->update_navigation_grid();
-  for (int x = 29; x <= 35; ++x) {
-    for (int z = 0; z < 64; ++z) {
-      if (z >= 29 && z <= 35) {
-        continue;
-      }
-      pathfinder->set_obstacle(x, z, true);
-    }
+  float previous = 0.0F;
+  for (float const row : {-4.0F, 0.0F, 4.0F}) {
+    QVector3D const beside(0.0F, 0.0F, row);
+    auto const corners = RouteCorridorPlanner::plan_beside(
+        ground, common, start + beside, goal + beside, -row, {.clearance = k_company});
+    ASSERT_FALSE(corners.empty());
+    EXPECT_EQ(corners.back(), goal + beside);
+    expect_open_for_one_man(ground, start + beside, corners);
+    auto const [lowest, highest] =
+        rows_between(walked(start + beside, corners), 29, 35);
+    EXPECT_GE(lowest, previous + 2.0F) << "on top of the one before";
+    EXPECT_GE(lowest, 24.5F + k_company);
+    EXPECT_LE(highest, 39.5F - k_company);
+    previous = highest;
   }
-
-  QVector3D const start = NavGrid::grid_to_world({12, 32});
-  QVector3D const destination = NavGrid::grid_to_world({52, 32});
-  EXPECT_FALSE(pathfinder->is_world_position_walkable(
-      NavGrid::grid_to_world({32, 38}),
-      Game::Systems::Pathfinding::Passability::Light,
-      0.25F));
-  EXPECT_FALSE(pathfinder->is_world_segment_walkable(
-      start + QVector3D(0.0F, 0.0F, 12.0F),
-      destination + QVector3D(0.0F, 0.0F, 12.0F),
-      Game::Systems::Pathfinding::Passability::Light,
-      0.25F));
-  Game::Systems::RouteCorridorPlan corridor;
-  corridor.id = 1U;
-  corridor.centerline = {start, destination};
-  ASSERT_TRUE(corridor.reachable());
-
-  auto const lane =
-      RouteCorridorPlanner::fit_lane(*pathfinder,
-                                     corridor,
-                                     start + QVector3D(0.0F, 0.0F, 12.0F),
-                                     destination + QVector3D(0.0F, 0.0F, 12.0F),
-                                     -12.0F,
-                                     {.clearance = 0.25F});
-  ASSERT_TRUE(lane.valid());
-  EXPECT_TRUE(lane.requires_controlled_break());
-  EXPECT_LT(lane.minimum_lateral_scale, 1.0F);
-  EXPECT_TRUE(lane.opening_point.has_value());
-  EXPECT_TRUE(lane.reform_point.has_value());
 }
 
-TEST(RouteCorridorPlannerTest, LaneScaleReformsAfterTheExitWaypoint) {
-  Engine::Core::MovementComponent movement;
-  MovementTestAccess::set_path(
-      movement, {{0.0F, 0.0F}, {1.0F, 0.0F}, {2.0F, 0.0F}, {3.0F, 0.0F}});
-  MovementTestAccess::set_route_lane_state(movement, 0.25F, 1U, 3U);
+TEST(RouteCorridorPlannerTest, ALaneClosesUpWhereItDoesNotFit) {
+  auto& ground = bare_ground();
+  wall_with_a_gap(ground, 29, 35, 29, 35);
+  auto const start = NavGrid::grid_to_world({12, 32});
+  auto const goal = NavGrid::grid_to_world({52, 32});
+  QVector3D const beside(0.0F, 0.0F, 12.0F);
+  auto const common =
+      RouteCorridorPlanner::lay(ground, start, goal, {.clearance = k_one_man});
 
-  MovementTestAccess::set_path_index(movement, 0U);
-  EXPECT_FLOAT_EQ(movement.get_route_lane_scale(), 1.0F);
-  MovementTestAccess::set_path_index(movement, 1U);
-  EXPECT_FLOAT_EQ(movement.get_route_lane_scale(), 0.25F);
-  MovementTestAccess::set_path_index(movement, 2U);
-  EXPECT_FLOAT_EQ(movement.get_route_lane_scale(), 0.25F);
-  MovementTestAccess::set_path_index(movement, 3U);
-  EXPECT_FLOAT_EQ(movement.get_route_lane_scale(), 1.0F);
+  auto const corners = RouteCorridorPlanner::plan_beside(
+      ground, common, start + beside, goal + beside, -12.0F, {.clearance = k_one_man});
+  ASSERT_FALSE(corners.empty());
+  EXPECT_EQ(corners.back(), goal + beside);
+  expect_open_for_one_man(ground, start + beside, corners);
 }
 
 namespace {
@@ -407,13 +480,8 @@ protected:
     unit->owner_id = k_owner;
     unit->spawn_type = Game::Units::SpawnType::WallSegment;
     entity->add_component<Engine::Core::BuildingComponent>();
-    Game::Systems::BuildingCollisionRegistry::instance().register_building(
-        entity->get_id(),
-        "wall_segment",
-        position.x(),
-        position.z(),
-        k_owner,
-        {.width = 1.0F, .depth = 1.0F});
+    Game::Systems::BuildingCollisionRegistry::instance().register_footprint(
+        {position.x(), position.z(), 1.0F, 1.0F, k_owner, entity->get_id(), 0.0F});
   }
 
   void seal_column(int grid_x) {
@@ -738,31 +806,42 @@ TEST_F(MovementMotorTest, OpenGroundTravelIsUnconstrainedBesideACrowd) {
 }
 
 TEST_F(MovementMotorTest, HeadOnBodiesPassEachOtherInsteadOfJamming) {
-  const EntityID west = spawn(Game::Units::SpawnType::Spearman, world_of(16, 24));
-  const EntityID east = spawn(Game::Units::SpawnType::Spearman, world_of(32, 24));
-  ASSERT_NE(west, 0U);
-  ASSERT_NE(east, 0U);
+  using Game::Units::SpawnType;
+  struct Meeting {
+    SpawnType type;
+    float room;
+  };
+  // The men of a company make way one by one. An elephant has to go round the other.
+  for (auto const& meeting :
+       {Meeting{SpawnType::Spearman, 0.0F}, Meeting{SpawnType::Elephant, 0.5F}}) {
+    reset_session();
+    const EntityID west = spawn(meeting.type, world_of(16, 24));
+    const EntityID east = spawn(meeting.type, world_of(32, 24));
+    ASSERT_NE(west, 0U);
+    ASSERT_NE(east, 0U);
 
-  CommandService::move_unit(m_session->world(), west, world_of(34, 24));
-  CommandService::move_unit(m_session->world(), east, world_of(14, 24));
+    CommandService::move_unit(m_session->world(), west, world_of(34, 24));
+    CommandService::move_unit(m_session->world(), east, world_of(14, 24));
 
-  float closest_approach = std::numeric_limits<float>::max();
-  const double step = m_session->clock().tick_seconds();
-  for (double elapsed = 0.0; elapsed < 12.0; elapsed += step) {
-    m_session->clock().advance(step);
-    while (m_session->clock().consume_tick()) {
-      m_session->world().update(static_cast<float>(step));
+    float closest_approach = std::numeric_limits<float>::max();
+    const double step = m_session->clock().tick_seconds();
+    for (double elapsed = 0.0; elapsed < 20.0; elapsed += step) {
+      m_session->clock().advance(step);
+      while (m_session->clock().consume_tick()) {
+        m_session->world().update(static_cast<float>(step));
+      }
+      const QVector3D separation = position_of(west) - position_of(east);
+      closest_approach =
+          std::min(closest_approach, std::hypot(separation.x(), separation.z()));
     }
-    const QVector3D separation = position_of(west) - position_of(east);
-    closest_approach =
-        std::min(closest_approach, std::hypot(separation.x(), separation.z()));
-  }
 
-  EXPECT_GT(position_of(west).x(), world_of(30, 24).x())
-      << "the westward body never got past the one walking at it";
-  EXPECT_LT(position_of(east).x(), world_of(18, 24).x())
-      << "the eastward body never got past the one walking at it";
-  EXPECT_GT(closest_approach, 0.1F) << "the two bodies passed through the same ground";
+    EXPECT_GT(position_of(west).x(), world_of(30, 24).x())
+        << "the one bound east never got past the other";
+    EXPECT_LT(position_of(east).x(), world_of(18, 24).x())
+        << "the one bound west never got past the other";
+    EXPECT_GE(closest_approach, meeting.room)
+        << "the two bodies passed through the same ground";
+  }
 }
 
 TEST_F(MovementMotorTest, RepeatedRunsAgreeOnTheMovementDigest) {

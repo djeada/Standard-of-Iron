@@ -16,6 +16,7 @@
 #include "commander_ability.h"
 #include "commander_climb.h"
 #include "commander_flight.h"
+#include "commander_ride.h"
 #include "component.h"
 #include "core/entity.h"
 #include "death_sequence.h"
@@ -323,7 +324,8 @@ auto in_the_air(const CommanderComponent& commander) -> Traversal {
 }
 
 // Which move has his whole body. It follows from where the simulation has him:
-// with his hands on something, on his shoulder, in the air or just out of it.
+// with his hands on something, on his shoulder, in the air or just out of it. On an
+// animal's back it is the animal that leaps and lands.
 auto traversal_of(const Entity& entity,
                   const CommanderComponent& commander) -> Traversal {
   using Animation::TraversalMove;
@@ -332,6 +334,12 @@ auto traversal_of(const Entity& entity,
   if (climb != nullptr && transform != nullptr) {
     auto const now = climb_moment(*climb, transform->scale.y);
     return {now.move, now.phase, now.lean};
+  }
+  if (auto const now = swing_of(*entity.registry(), entity.get_id())) {
+    return {now->move, now->phase};
+  }
+  if (mount_under(entity)) {
+    return {};
   }
   if (commander.tumbling) {
     return {TraversalMove::Tumble, commander.dodge_phase};
@@ -344,6 +352,12 @@ auto traversal_of(const Entity& entity,
             1.0F - (commander.landing_left / Game::Commander::k_landing_seconds)};
   }
   return {};
+}
+
+// On a wall and on the way up a horse he has to hold on.
+[[nodiscard]] auto holds_on(const Entity& entity) -> bool {
+  return entity.has_component<CommanderClimbComponent>() ||
+         swing_of(*entity.registry(), entity.get_id()).has_value();
 }
 
 void apply_commander(CreaturePresentationComponent& next, const Entity& entity) {
@@ -372,7 +386,7 @@ void apply_commander(CreaturePresentationComponent& next, const Entity& entity) 
     next.gesture_bow += Animation::gesture_bow_degrees(
         ability.gesture, ability.seconds_since(*commander));
   }
-  if (entity.has_component<CommanderClimbComponent>()) {
+  if (holds_on(entity)) {
     next.is_attacking = false;
     next.is_hit_reacting = false;
   }
@@ -391,6 +405,9 @@ void apply_commander(CreaturePresentationComponent& next, const Entity& entity) 
 [[nodiscard]] auto needs_both_hands(const Entity& entity, bool slung) -> bool {
   if (auto const* climb = entity.get_component<CommanderClimbComponent>()) {
     return slung || !climb->is_vault();
+  }
+  if (holds_on(entity)) {
+    return true;
   }
   auto const* commander = entity.get_component<CommanderComponent>();
   auto const* breath = entity.get_component<StaminaComponent>();
@@ -457,6 +474,7 @@ void apply_hold_showcase_authored(CreaturePresentationComponent& next,
     next.showcase_active = showcase->active;
     next.showcase_move = showcase->current_move;
     next.showcase_phase = showcase->phase;
+    next.mouth_open = showcase->mouth_open;
   }
   auto const* authored = entity.get_component<RpgCommanderActionComponent>();
   if (authored == nullptr ||
@@ -513,6 +531,7 @@ presentation_changed(const CreaturePresentationComponent& current,
          current.showcase_active != next.showcase_active ||
          current.showcase_move != next.showcase_move ||
          current.showcase_phase != next.showcase_phase ||
+         current.mouth_open != next.mouth_open ||
          current.authored_action_id != next.authored_action_id ||
          current.authored_action_running != next.authored_action_running ||
          current.attack_variant != next.attack_variant ||

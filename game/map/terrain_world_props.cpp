@@ -169,18 +169,20 @@ auto find_world_prop_near_grid(const TerrainHeightMap* height_map,
   return make_world_prop_target(height_map, coord_system, *best);
 }
 
-auto lies_in_fields(const TerrainHeightMap& height_map,
-                    float world_x,
-                    float world_z,
-                    float reach) -> bool {
+template <typename Cell>
+auto touches_cell(const TerrainHeightMap& height_map,
+                  float world_x,
+                  float world_z,
+                  float reach,
+                  Cell&& wanted) -> bool {
   const float tile = std::max(height_map.get_tile_size(), 0.0001F);
   const float grid_x = (world_x / tile) + (height_map.get_width() * 0.5F - 0.5F);
   const float grid_z = (world_z / tile) + (height_map.get_height() * 0.5F - 0.5F);
   const float step = std::ceil(reach / tile);
   for (const float dz : {-step, 0.0F, step}) {
     for (const float dx : {-step, 0.0F, step}) {
-      if (height_map.is_fields(static_cast<int>(std::lround(grid_x + dx)),
-                               static_cast<int>(std::lround(grid_z + dz)))) {
+      if (wanted(static_cast<int>(std::lround(grid_x + dx)),
+                 static_cast<int>(std::lround(grid_z + dz)))) {
         return true;
       }
     }
@@ -245,11 +247,16 @@ auto build_runtime_world_props(const TerrainHeightMap& height_map,
         SpawnClearance{.x = wx, .z = wz, .radius = spawn_clearance_radius(spawn.type)});
   }
 
+  // Fields are tilled, and the planner leads everybody up a hill by its entrances.
+  auto const kept_clear = [&height_map](int grid_x, int grid_z) {
+    return height_map.is_fields(grid_x, grid_z) ||
+           height_map.isHillEntrance(grid_x, grid_z);
+  };
   std::erase_if(generated_world_props, [&](const WorldProp& prop) {
     const auto [world_x, world_z] =
         authored_prop_world_xz(&height_map, coord_system, prop);
     const float prop_radius = world_prop_ground_radius(prop.type, prop.scale);
-    if (lies_in_fields(height_map, world_x, world_z, prop_radius)) {
+    if (touches_cell(height_map, world_x, world_z, prop_radius, kept_clear)) {
       return true;
     }
     for (const auto& clearance : spawn_clearances) {

@@ -16,6 +16,18 @@ constexpr float k_travel_turn_rate_degrees = 720.0F;
 
 constexpr float k_face_view_turn_rate_degrees = 1080.0F;
 
+// How far round a man gets his shoulders without leaving the saddle.
+constexpr float k_saddle_turn_degrees = 75.0F;
+
+auto turned_in_saddle(const std::optional<float>& saddle_yaw, float yaw) -> float {
+  if (!saddle_yaw) {
+    return yaw;
+  }
+  float const turn = Game::Systems::signed_yaw_delta(*saddle_yaw, yaw);
+  return wrap_angle_degrees(
+      *saddle_yaw + std::clamp(turn, -k_saddle_turn_degrees, k_saddle_turn_degrees));
+}
+
 auto turn_toward(float& body_yaw, float view_yaw, float step) -> bool {
   if (step <= 0.0F) {
     return false;
@@ -32,15 +44,17 @@ auto turn_toward(float& body_yaw, float view_yaw, float step) -> bool {
 } // namespace
 
 auto CommanderBodyFacing::advance(const BodyFacingInput& input) -> float {
-  const float view_yaw =
+  const float view_yaw = turned_in_saddle(
+      input.saddle_yaw,
       input.attack_animation_active
           ? wrap_angle_degrees(input.view_yaw + input.strike_aim_offset)
-          : input.view_yaw;
+          : input.view_yaw);
   const float dt = input.dt;
   if (!m_body_yaw_valid) {
     m_body_yaw = view_yaw;
     m_body_yaw_valid = true;
   }
+  m_body_yaw = turned_in_saddle(input.saddle_yaw, m_body_yaw);
 
   if (input.attack_animation_active && input.action_redirect_authority < 1.0F) {
     float const step = k_strike_redirect_turn_rate_degrees *

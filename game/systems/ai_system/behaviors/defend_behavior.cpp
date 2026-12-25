@@ -205,10 +205,7 @@ void DefendBehavior::execute(const AISnapshot& snapshot,
     std::vector<const ContactSnapshot*> nearby_threats;
     nearby_threats.reserve(snapshot.visible_enemies.size());
 
-    constexpr float k_base_defend_radius = 30.0F;
-    const float defend_radius =
-        k_base_defend_radius +
-        10.0F * std::min(2.0F, context.strategy_config.defense_modifier);
+    const float defend_radius = AIBaseManager::defend_radius(context);
     const float defend_radius_sq = defend_radius * defend_radius;
 
     for (const auto& enemy : snapshot.visible_enemies) {

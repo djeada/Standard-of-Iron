@@ -9,15 +9,19 @@
 #include <limits>
 #include <numbers>
 #include <optional>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 #include "../../core/ambient_session.h"
 #include "../../map/terrain_service.h"
 #include "../../util/planar_math.h"
+#include "../navigation/led_ground.h"
 #include "../navigation/nav_grid.h"
-#include "../navigation/wall_walk_path.h"
+#include "../navigation/navigation_service.h"
+#include "../navigation/wall_walk_file.h"
+#include "../owner_registry.h"
 #include "combat_utils.h"
-#include "core/wall_walk_geometry.h"
 #include "formation_combat_roles.h"
 #include "formation_local_frame.h"
 #include "formation_reform_walk.h"
@@ -50,6 +54,8 @@ struct SlotContext {
   const Soldier* previous{nullptr};
   const Engine::Core::UnitTraversalSlotState* traversal_slot{nullptr};
   const SurroundSpot* surround{nullptr};
+  // What the way of his company over a wall makes of him.
+  const WallWalk::FileMan* on_the_way{nullptr};
   SoldierAssignment assignment;
   float anchor_local_x{0.0F};
   float anchor_local_z{0.0F};
@@ -719,8 +725,31 @@ auto closed_with_target(const EntityFrame& frame) -> bool {
              k_contact_slot_range;
 }
 
+// In a fight he minds everybody who stands too close now. On the march he looks ahead
+// for friends, and an enemy is met, not dodged.
+auto foresight_of(const EntityFrame& frame) -> float {
+  return frame.in_melee_contact ? 0.0F : k_make_way_seconds;
+}
+
+void look_round(const EntityFrame& frame,
+                const Soldier* previous,
+                std::vector<Passerby>& others) {
+  others.clear();
+  if (frame.among_others == nullptr || previous == nullptr ||
+      !previous->world_motion_valid) {
+    return;
+  }
+  frame.crowd.look_ahead(*previous,
+                         *frame.among_others,
+                         {.room = soldier_room(frame.layout.spacing, frame.mounted),
+                          .seconds = foresight_of(frame),
+                          .enemies_too = frame.in_melee_contact},
+                         others);
+}
+
 auto company_walk(const EntityFrame& frame,
-                  std::vector<QVector3D>& reserved) -> std::optional<SlotWalk> {
+                  std::vector<Passerby>& others,
+                  std::vector<PlanarPoint>& reserved) -> std::optional<SlotWalk> {
   if (frame.actor == nullptr || frame.layout.all_slots.size() <= 1U) {
     return std::nullopt;
   }
@@ -739,8 +768,10 @@ auto company_walk(const EntityFrame& frame,
   }
   return SlotWalk{.actor = *frame.actor,
                   .formation = frame.presentation,
-                  .neighbors = frame.presentation.soldiers,
-                  .foreign_neighbors = frame.foreign.scratch,
+                  .in_the_way = others,
+                  .obstacles = frame.obstacles,
+                  .walls = frame.walls,
+                  .foresight_seconds = foresight_of(frame),
                   .squad_speed = frame.squad_speed,
                   .march_speed = frame.unit.speed,
                   // Ranks closed up to fit a hilltop must not be pushed apart again.
@@ -756,20 +787,22 @@ auto company_walk(const EntityFrame& frame,
                   .external_reform = frame.reform != nullptr,
                   .walking_to_work_posts = works_a_site(frame),
                   .worker = frame.unit.spawn_type == Game::Units::SpawnType::Builder,
-                  .solid_bodies = frame.solid_bodies,
-                  .rigid_body_world = frame.has_rigid_bodies ? &frame.world : nullptr,
-                  .rigid_bodies = frame.rigid_bodies,
-                  .props = frame.props,
                   .passability = frame.passability,
                   .footing = frame.footing,
                   .delta_time = frame.delta_time,
-                  .reserved_destinations = &reserved,
+                  .reserved_places = &reserved,
                   .open_terrain_half_width = open_terrain};
+}
+
+auto joins_the_line(const SlotContext& slot) -> bool {
+  return slot.on_the_way != nullptr &&
+         slot.on_the_way->hold == WallWalk::Hold::Queueing;
 }
 
 void walk_slot(const EntityFrame& frame,
                const SlotContext& slot,
                std::optional<SlotWalk>& walk,
+               std::vector<Passerby>& others,
                Soldier& directive) {
   if (!directive.alive || !walk) {
     return;
@@ -779,16 +812,7 @@ void walk_slot(const EntityFrame& frame,
     directive.local_yaw =
         slot.live != nullptr ? slot.live->local_yaw : slot.original.local_yaw;
   }
-  auto& foreign = frame.foreign;
-  foreign.scratch.clear();
-  if (frame.in_melee_contact && previous != nullptr && previous->world_motion_valid) {
-    foreign.grid.gather(frame.entity.get_id(),
-                        slot.original.index,
-                        previous->world_x,
-                        previous->world_z,
-                        foreign_gather_radius(frame.layout.spacing, frame.mounted),
-                        foreign.scratch);
-  }
+  look_round(frame, previous, others);
   float const contact_step =
       previous != nullptr ? Game::Systems::planar_length(
                                 directive.contact_offset_x - previous->contact_offset_x,
@@ -796,540 +820,114 @@ void walk_slot(const EntityFrame& frame,
                           : 0.0F;
   walk->crowd_step_budget =
       k_engage_close_speed * std::max(0.0F, frame.delta_time) - contact_step;
-  walk->position_is_authored =
-      slot.traversal_slot != nullptr && !frame.mounted && slot.surround == nullptr;
+  walk->position_is_authored = slot.traversal_slot != nullptr && !frame.mounted &&
+                               slot.surround == nullptr && slot.on_the_way == nullptr;
   walk_formation_slot(*walk, previous, directive);
 }
 
-auto arc_along(const Engine::Core::WallWalkSegment* chain,
-               std::size_t links,
-               float x,
-               float z,
-               float y) -> std::optional<float> {
-  constexpr float k_on_chain = 0.3F;
-  float travelled = 0.0F;
-  float best_d2 = k_on_chain * k_on_chain;
-  std::optional<float> arc;
-  for (std::size_t i = 0; i < links; ++i) {
-    auto const& link = chain[i];
-    float const dx = link.bx - link.ax;
-    float const dz = link.bz - link.az;
-    float const dy = link.by - link.ay;
-    float const length = std::sqrt(dx * dx + dz * dz + dy * dy);
-    float t = 0.0F;
-    if (length > 1.0e-4F) {
-      t = std::clamp(((x - link.ax) * dx + (z - link.az) * dz + (y - link.ay) * dy) /
-                         (length * length),
-                     0.0F,
-                     1.0F);
-    }
-    float const px = link.ax + dx * t - x;
-    float const pz = link.az + dz * t - z;
-    float const py = link.ay + dy * t - y;
-    float const d2 = px * px + pz * pz + py * py;
-    if (d2 <= best_d2) {
-      best_d2 = d2;
-      arc = travelled + length * t;
-    }
-    travelled += length;
-  }
-  return arc;
-}
-
-auto room_ahead(const Engine::Core::WallWalkSegment* chain,
-                std::size_t links,
-                float my_arc,
-                std::uint16_t my_index,
-                const std::vector<Soldier>& others) -> float {
-  constexpr float k_file_gap = 0.75F;
-  float room = std::numeric_limits<float>::max();
-  for (auto const& other : others) {
-
-    if (other.slot_index == my_index || !other.alive || !other.world_motion_valid ||
-        std::abs(other.elevation - Game::Systems::WallWalk::k_deck_height) < 1.0e-4F ||
-        other.elevation <= 5.0e-4F) {
-      continue;
-    }
-    auto const arc =
-        arc_along(chain, links, other.world_x, other.world_z, other.elevation);
-    if (!arc.has_value()) {
-      continue;
-    }
-    bool const ahead = *arc > my_arc || (*arc == my_arc && other.slot_index < my_index);
-    if (ahead) {
-      room = std::min(room, *arc - my_arc - k_file_gap);
-    }
-  }
-  return std::max(0.0F, room);
-}
-
-// A small step towards a place off to one side projects straight back onto
-// the segment a man stands on when that segment meets the walk at a right
-// angle - the stub from a stair head to the deck, the foot of a ladder - and he
-// would mark time there forever. When the step gains nothing, he walks his own
-// segment towards whichever end lies nearer his place instead.
-auto through_junction(const std::vector<Engine::Core::WallWalkSegment>& walk,
-                      const Game::Systems::WallWalk::PathPoint& stepped,
-                      float from_x,
-                      float from_z,
-                      float target_x,
-                      float target_z,
-                      float step_time) -> Game::Systems::WallWalk::PathPoint {
-  namespace WW = Game::Systems::WallWalk;
-  constexpr float k_wall_run_speed = 2.4F;
-  constexpr float k_arrived = 0.05F;
-  auto const place = WW::project_onto_path(walk, target_x, target_z);
-  if (!place.valid) {
-    return stepped;
-  }
-  float const before = Game::Systems::planar_length(place.x - from_x, place.z - from_z);
-  float const after =
-      Game::Systems::planar_length(place.x - stepped.x, place.z - stepped.z);
-  if (before <= k_arrived || after < before - 1.0e-4F) {
-    return stepped;
-  }
-  Engine::Core::WallWalkSegment const* own = nullptr;
-  float own_t = 0.0F;
-  float best_d2 = std::numeric_limits<float>::max();
-  for (auto const& segment : walk) {
-    float const dx = segment.bx - segment.ax;
-    float const dz = segment.bz - segment.az;
-    float const length2 = (dx * dx) + (dz * dz);
-    float const t =
-        length2 > 1.0e-8F
-            ? std::clamp((((from_x - segment.ax) * dx) + ((from_z - segment.az) * dz)) /
-                             length2,
-                         0.0F,
-                         1.0F)
-            : 0.0F;
-    float const px = segment.ax + (dx * t) - from_x;
-    float const pz = segment.az + (dz * t) - from_z;
-    float const d2 = (px * px) + (pz * pz);
-    if (d2 < best_d2) {
-      best_d2 = d2;
-      own = &segment;
-      own_t = t;
-    }
-  }
-  if (own == nullptr) {
-    return stepped;
-  }
-  float const to_a = Game::Systems::planar_length(place.x - own->ax, place.z - own->az);
-  float const to_b = Game::Systems::planar_length(place.x - own->bx, place.z - own->bz);
-  float const end_t = to_b < to_a ? 1.0F : 0.0F;
-  float const dx = own->bx - own->ax;
-  float const dz = own->bz - own->az;
-  float const dy = own->by - own->ay;
-  float const length = std::sqrt((dx * dx) + (dz * dz) + (dy * dy));
-  if (length < 1.0e-4F || std::abs(end_t - own_t) < 1.0e-5F) {
-    return stepped;
-  }
-  float const speed =
-      WW::segment_is_steep(*own) ? WW::k_ladder_climb_speed : k_wall_run_speed;
-  float const reach = speed * std::max(0.0F, step_time) / length;
-  float const t =
-      end_t > own_t ? std::min(end_t, own_t + reach) : std::max(end_t, own_t - reach);
-  WW::PathPoint moved = stepped;
-  moved.x = own->ax + (dx * t);
-  moved.z = own->az + (dz * t);
-  moved.y = own->ay + (dy * t);
-  moved.steep = WW::segment_is_steep(*own);
-  if (moved.steep) {
-    float const run = Game::Systems::planar_length(dx, dz);
-    float const up = own->by >= own->ay ? 1.0F : -1.0F;
-    moved.face_x = run > 1.0e-4F ? dx / run * up : 0.0F;
-    moved.face_z = run > 1.0e-4F ? dz / run * up : 0.0F;
-  }
-  return moved;
-}
-
-void pin_to_wall_walk(const EntityFrame& frame,
-                      const SlotContext& slot,
-                      const std::vector<Soldier>& others,
-                      Soldier& directive) {
+// The men of a company whose way goes over a wall, each at the index of his slot. None
+// for a company that has all its men in ranks.
+auto men_on_the_way(const EntityFrame& frame) -> std::vector<WallWalk::FileMan> {
+  std::vector<WallWalk::FileMan> by_slot;
   auto const* walker = frame.wall_walker;
-  directive.climbing = false;
-  if (walker == nullptr ||
-      walker->phase == Engine::Core::WallWalkerComponent::Phase::Approaching ||
-      walker->path.empty()) {
-    directive.elevation = 0.0F;
-    return;
+  if (walker == nullptr || walker->way.spots().empty() || frame.actor == nullptr) {
+    return by_slot;
   }
-  if (!directive.alive) {
-
-    if (slot.previous != nullptr && slot.previous->world_motion_valid) {
-      directive.world_x = slot.previous->world_x;
-      directive.world_z = slot.previous->world_z;
-      directive.world_motion_valid = true;
+  auto const& soldiers = frame.presentation.soldiers;
+  std::vector<WallWalk::FileMan> men;
+  men.reserve(frame.layout.live_slots.size());
+  for (auto const& slot : frame.layout.live_slots) {
+    if (slot.index < soldiers.size() && soldiers[slot.index].world_motion_valid) {
+      men.push_back(WallWalk::file_man(soldiers[slot.index]));
+      continue;
     }
-    directive.elevation = slot.previous != nullptr ? slot.previous->elevation : 0.0F;
-    return;
+    float const ground = LedGround::surface_height(slot.world_x, slot.world_z);
+    men.push_back({.slot = slot.index,
+                   .feet = {.x = slot.world_x, .y = ground, .z = slot.world_z},
+                   .fresh = walker->elevation > 0.0F});
   }
-  constexpr float k_wall_run_speed = 2.4F;
-  constexpr float k_bridge_speed = 1.7F;
-  constexpr float k_deck_band = 0.004F;
-  namespace WW = Game::Systems::WallWalk;
-  auto const* previous = slot.previous;
-  bool const boarding =
-      walker->phase == Engine::Core::WallWalkerComponent::Phase::Boarding;
-  bool const tower_climb = boarding && walker->tower_id != 0;
-  // The ground walk solver sees the deck and the stair as blocked cells and
-  // would hold a man wherever he stepped onto them, so on the wall his goal is
-  // his own place in the file, laid along the walk.
-  float target_x = directive.world_x;
-  float target_z = directive.world_z;
-  if (frame.actor != nullptr) {
-    QVector3D const place =
-        local_to_world(*frame.actor, slot.anchor_local_x, slot.anchor_local_z);
-    target_x = place.x();
-    target_z = place.z();
+  auto const& walks = Game::Session::services_for(frame.world).navigation->wall_walks();
+  WallWalk::File file(walker->way, walks, std::move(men));
+  file.advance(std::max(0.0F, frame.delta_time));
+  by_slot.resize(frame.layout.all_slots.size());
+  for (auto const& man : file.men()) {
+    by_slot[man.slot] = man;
   }
-  directive.climbing = false;
+  return by_slot;
+}
 
-  std::array<Engine::Core::WallWalkSegment, 4> chain{};
-  std::size_t links = 0;
-  if (tower_climb) {
-    chain[links++] = {walker->base_x,
-                      walker->base_z,
-                      0.0F,
-                      walker->door_x,
-                      walker->door_z,
-                      walker->door_y};
+// Puts a soldier down at a place in the world that his rank has no say in.
+void put_at(const EntityFrame& frame,
+            const Soldier* previous,
+            PlanarPoint at,
+            float yaw,
+            Soldier& directive) {
+  if (previous != nullptr && previous->world_motion_valid && frame.delta_time > 0.0F) {
+    directive.world_velocity_x = (at.x - previous->world_x) / frame.delta_time;
+    directive.world_velocity_z = (at.z - previous->world_z) / frame.delta_time;
   }
-  chain[links++] = {walker->door_x,
-                    walker->door_z,
-                    walker->door_y,
-                    walker->lip_x,
-                    walker->lip_z,
-                    walker->door_y};
-  chain[links++] = {walker->lip_x,
-                    walker->lip_z,
-                    walker->door_y,
-                    walker->crest_x,
-                    walker->crest_z,
-                    WW::k_crest_height};
-  chain[links++] = {walker->crest_x,
-                    walker->crest_z,
-                    WW::k_crest_height,
-                    walker->landing_x,
-                    walker->landing_z,
-                    WW::k_deck_height};
-  WW::PathPoint const start{chain[0].ax, chain[0].az, chain[0].ay, true};
-
-  auto const index = static_cast<float>(slot.original.index);
-  bool const fresh = previous == nullptr || !previous->world_motion_valid;
-  bool const released =
-      !boarding || walker->boarding_seconds >=
-                       index * Engine::Core::WallWalkerComponent::k_file_out_interval;
-  float const chain_step_time = std::max(frame.delta_time, 1.0e-4F);
-  auto settle = [&](float x, float z, float y) {
-    if (!fresh) {
-      directive.world_velocity_x = (x - previous->world_x) / chain_step_time;
-      directive.world_velocity_z = (z - previous->world_z) / chain_step_time;
-    } else {
-      directive.world_velocity_x = 0.0F;
-      directive.world_velocity_z = 0.0F;
-    }
-    directive.world_x = x;
-    directive.world_z = z;
-    directive.elevation = y;
-    directive.world_motion_valid = true;
-  };
-
-  bool const coming_down =
-      (walker->phase == Engine::Core::WallWalkerComponent::Phase::Descending ||
-       walker->phase == Engine::Core::WallWalkerComponent::Phase::Leaving) &&
-      !walker->exit_chain.empty() && !fresh && previous->elevation > 0.0005F;
-  if (coming_down) {
-
-    auto const& down = walker->exit_chain;
-    auto const& top = down.front();
-    float const to_top = Game::Systems::planar_length(top.ax - previous->world_x,
-                                                      top.az - previous->world_z);
-    bool const on_planks = std::abs(previous->elevation - WW::k_deck_height) < 1.0e-4F;
-    if (on_planks && to_top > 0.12F) {
-      float allowed = k_wall_run_speed * std::max(0.0F, frame.delta_time);
-
-      if (to_top < 0.9F &&
-          room_ahead(down.data(), down.size(), -to_top, slot.original.index, others) <
-              to_top) {
-        allowed = 0.0F;
-      }
-      // Men waiting their turn for the stair queue along the planks a pace
-      // apart instead of all closing on the same spot short of its head.
-      constexpr float k_queue_gap = 0.75F;
-      float const along_x = (top.ax - previous->world_x) / to_top;
-      float const along_z = (top.az - previous->world_z) / to_top;
-      for (auto const& other : others) {
-        if (other.slot_index == slot.original.index || !other.alive ||
-            !other.world_motion_valid ||
-            std::abs(other.elevation - WW::k_deck_height) > 1.0e-3F) {
-          continue;
-        }
-        float const ox = top.ax - other.world_x;
-        float const oz = top.az - other.world_z;
-        float const other_to_top = Game::Systems::planar_length(ox, oz);
-        bool const same_side = other_to_top < 1.0e-3F ||
-                               ((ox * along_x) + (oz * along_z)) / other_to_top > 0.7F;
-        bool const ahead = other_to_top < to_top - 1.0e-3F ||
-                           (std::abs(other_to_top - to_top) <= 1.0e-3F &&
-                            other.slot_index < slot.original.index);
-        if (same_side && ahead) {
-          allowed =
-              std::min(allowed, std::max(0.0F, to_top - other_to_top - k_queue_gap));
-        }
-      }
-      float const t = std::min(1.0F, allowed / to_top);
-      float const x = previous->world_x + (top.ax - previous->world_x) * t;
-      float const z = previous->world_z + (top.az - previous->world_z) * t;
-      settle(x, z, WW::k_deck_height);
-      directive.world_yaw = Game::Systems::yaw_degrees_from_direction(
-          top.ax - previous->world_x, top.az - previous->world_z);
-      return;
-    }
-    float travelled = 0.0F;
-    float best_d2 = std::numeric_limits<float>::max();
-    float arc = 0.0F;
-    std::size_t on_link = 0;
-    for (std::size_t i = 0; i < down.size(); ++i) {
-      auto const& link = down[i];
-      float const dx = link.bx - link.ax;
-      float const dz = link.bz - link.az;
-      float const dy = link.by - link.ay;
-      float const length = std::sqrt(dx * dx + dz * dz + dy * dy);
-      float t = 0.0F;
-      if (length > 1.0e-4F) {
-        t = std::clamp(((previous->world_x - link.ax) * dx +
-                        (previous->world_z - link.az) * dz +
-                        (previous->elevation - link.ay) * dy) /
-                           (length * length),
-                       0.0F,
-                       1.0F);
-      }
-      float const px = link.ax + dx * t - previous->world_x;
-      float const pz = link.az + dz * t - previous->world_z;
-      float const py = link.ay + dy * t - previous->elevation;
-      float const d2 = px * px + pz * pz + py * py;
-      if (d2 < best_d2) {
-        best_d2 = d2;
-        arc = travelled + length * t;
-        on_link = i;
-      }
-      travelled += length;
-    }
-    bool const ladder = WW::segment_is_steep(down[on_link]);
-    float const speed = ladder ? WW::k_ladder_climb_speed : 1.4F;
-    float const room =
-        room_ahead(down.data(), down.size(), arc, slot.original.index, others);
-    arc = std::min(
-        {travelled, arc + speed * std::max(0.0F, frame.delta_time), arc + room});
-    float remaining = arc;
-    for (std::size_t i = 0; i < down.size(); ++i) {
-      auto const& link = down[i];
-      float const dx = link.bx - link.ax;
-      float const dz = link.bz - link.az;
-      float const dy = link.by - link.ay;
-      float const length = std::sqrt(dx * dx + dz * dz + dy * dy);
-      if (remaining <= length || i + 1 == down.size()) {
-        float const t =
-            length > 1.0e-4F ? std::clamp(remaining / length, 0.0F, 1.0F) : 1.0F;
-        float y = link.ay + dy * t;
-        if (std::abs(y - WW::k_deck_height) < 1.0e-3F) {
-
-          y = WW::k_deck_height - 1.0e-3F;
-        }
-        bool const steep = WW::segment_is_steep(link);
-        settle(link.ax + dx * t, link.az + dz * t, std::max(y, 0.0F));
-        directive.climbing = steep && y > 0.0F;
-        directive.world_yaw = steep
-                                  ? Game::Systems::yaw_degrees_from_direction(-dx, -dz)
-                                  : Game::Systems::yaw_degrees_from_direction(dx, dz);
-        return;
-      }
-      remaining -= length;
-    }
-  }
-  if (walker->phase == Engine::Core::WallWalkerComponent::Phase::Leaving) {
-
-    directive.elevation = 0.0F;
-    return;
-  }
-
-  if (boarding) {
-
-    bool const on_chain = !fresh && std::abs(previous->elevation - WW::k_deck_height) >
-                                        k_deck_band * 0.5F;
-    if (!released || (fresh && !tower_climb)) {
-
-      if (tower_climb && !fresh) {
-        settle(previous->world_x, previous->world_z, previous->elevation);
-      } else {
-        settle(start.x + 0.16F * std::sin(index * 2.39F),
-               start.z + 0.16F * std::cos(index * 2.39F),
-               start.y);
-      }
-      return;
-    }
-    if (tower_climb && (fresh || previous->elevation <= 0.0F)) {
-
-      float const from_x = fresh ? start.x : previous->world_x;
-      float const from_z = fresh ? start.z : previous->world_z;
-      float const dx = start.x - from_x;
-      float const dz = start.z - from_z;
-      float const gap = Game::Systems::planar_length(dx, dz);
-      float const allowed = k_wall_run_speed * std::max(0.0F, frame.delta_time);
-      if (gap > allowed) {
-        settle(from_x + dx / gap * allowed, from_z + dz / gap * allowed, 0.0F);
-        directive.world_yaw = Game::Systems::yaw_degrees_from_direction(dx, dz);
-        return;
-      }
-      if (room_ahead(chain.data(), links, 0.0F, slot.original.index, others) <= 0.0F) {
-
-        settle(start.x, start.z, 0.0F);
-        return;
-      }
-      settle(start.x, start.z, 0.001F);
-      directive.climbing = true;
-      directive.world_yaw = Game::Systems::yaw_degrees_from_direction(
-          walker->lip_x - walker->base_x, walker->lip_z - walker->base_z);
-      return;
-    }
-    if (on_chain) {
-
-      float travelled = 0.0F;
-      float best_d2 = std::numeric_limits<float>::max();
-      float arc = 0.0F;
-      std::size_t on_link = 0;
-      for (std::size_t i = 0; i < links; ++i) {
-        auto const& link = chain[i];
-        float const dx = link.bx - link.ax;
-        float const dz = link.bz - link.az;
-        float const dy = link.by - link.ay;
-        float const length = std::sqrt(dx * dx + dz * dz + dy * dy);
-        float t = 0.0F;
-        if (length > 1.0e-4F) {
-          t = std::clamp(((previous->world_x - link.ax) * dx +
-                          (previous->world_z - link.az) * dz +
-                          (previous->elevation - link.ay) * dy) /
-                             (length * length),
-                         0.0F,
-                         1.0F);
-        }
-        float const px = link.ax + dx * t - previous->world_x;
-        float const pz = link.az + dz * t - previous->world_z;
-        float const py = link.ay + dy * t - previous->elevation;
-        float const d2 = px * px + pz * pz + py * py;
-        if (d2 < best_d2) {
-          best_d2 = d2;
-          arc = travelled + length * t;
-          on_link = i;
-        }
-        travelled += length;
-      }
-      bool const climbing_link = WW::segment_is_steep(chain[on_link]);
-      float const speed = climbing_link ? WW::k_tower_climb_speed : k_bridge_speed;
-      float const room =
-          room_ahead(chain.data(), links, arc, slot.original.index, others);
-      arc = std::min(
-          {travelled, arc + speed * std::max(0.0F, frame.delta_time), arc + room});
-      float remaining = arc;
-      for (std::size_t i = 0; i < links; ++i) {
-        auto const& link = chain[i];
-        float const dx = link.bx - link.ax;
-        float const dz = link.bz - link.az;
-        float const dy = link.by - link.ay;
-        float const length = std::sqrt(dx * dx + dz * dz + dy * dy);
-        bool const last = i + 1 == links;
-        if (remaining <= length || last) {
-          float const t =
-              length > 1.0e-4F ? std::clamp(remaining / length, 0.0F, 1.0F) : 1.0F;
-          float y = link.ay + dy * t;
-          bool const landed = last && t >= 1.0F;
-          if (landed) {
-            y = WW::k_deck_height;
-          } else if (std::abs(y - WW::k_deck_height) <= k_deck_band) {
-            y = WW::k_deck_height + (dy >= 0.0F ? k_deck_band : -k_deck_band) * 1.5F;
-          }
-          settle(link.ax + dx * t, link.az + dz * t, y);
-          bool const steep = WW::segment_is_steep(link);
-          directive.climbing = steep && !landed;
-          directive.world_yaw =
-              steep
-                  ? Game::Systems::yaw_degrees_from_direction(
-                        walker->lip_x - walker->base_x, walker->lip_z - walker->base_z)
-                  : Game::Systems::yaw_degrees_from_direction(dx, dz);
-          return;
-        }
-        remaining -= length;
-      }
-    }
-  }
-
-  float const from_x = fresh ? target_x : previous->world_x;
-  float const from_z = fresh ? target_z : previous->world_z;
-  float const dx = target_x - from_x;
-  float const dz = target_z - from_z;
-  float const want = Game::Systems::planar_length(dx, dz);
-  float const step_time = std::max(0.0F, frame.delta_time);
-  float const allowed = k_wall_run_speed * step_time;
-  float x = target_x;
-  float z = target_z;
-  if (want > allowed && want > 1.0e-4F) {
-    x = from_x + dx / want * allowed;
-    z = from_z + dz / want * allowed;
-  }
-
-  std::vector<Engine::Core::WallWalkSegment> deck_only;
-  auto const* walk = &walker->path;
-  if (boarding && walker->path.size() > links) {
-    deck_only.assign(walker->path.begin(),
-                     walker->path.end() - static_cast<std::ptrdiff_t>(links));
-    walk = &deck_only;
-  }
-  auto point = Game::Systems::WallWalk::project_onto_path(*walk, x, z);
-  if (!fresh && point.valid) {
-    point =
-        through_junction(*walk, point, from_x, from_z, target_x, target_z, step_time);
-  }
-  if (!point.valid) {
-    directive.elevation = 0.0F;
-    return;
-  }
-  directive.world_x = point.x;
-  directive.world_z = point.z;
-  directive.elevation = point.y;
+  directive.world_x = at.x;
+  directive.world_z = at.z;
+  directive.world_yaw = yaw;
   directive.world_motion_valid = true;
-  if (point.steep) {
+  auto const [local_x, local_z] = world_to_local(*frame.actor, at.x, at.z);
+  directive.local_x = directive.previous_local_x = local_x;
+  directive.local_z = directive.previous_local_z = local_z;
+}
 
-    directive.climbing = true;
-    if (std::abs(point.face_x) + std::abs(point.face_z) > 1.0e-4F) {
-      directive.world_yaw =
-          Game::Systems::yaw_degrees_from_direction(point.face_x, point.face_z);
-    }
-  } else if (!fresh && point.y > k_deck_band &&
-             point.y < WW::k_deck_height - k_deck_band) {
-    // On the stair a man faces the way he climbs, not his rank's facing.
-    float const step_x = point.x - from_x;
-    float const step_z = point.z - from_z;
-    if (Game::Systems::planar_length(step_x, step_z) > 1.0e-3F) {
-      directive.world_yaw = Game::Systems::yaw_degrees_from_direction(step_x, step_z);
-    } else {
-      directive.world_yaw = previous->world_yaw;
-    }
-  }
-  bool const settled =
-      Game::Systems::planar_length(point.x - from_x, point.z - from_z) < 0.01F;
-  if (walker->watching && settled && directive.opponent_id == 0U) {
-    directive.world_yaw = walker->watch_yaw;
-  }
-  if (step_time > 0.0F && !fresh) {
-    directive.world_velocity_x = (point.x - from_x) / step_time;
-    directive.world_velocity_z = (point.z - from_z) / step_time;
+// The way over the wall says where he is: up on it, or standing before it until it is
+// his turn. All others are in the ranks or in the line, and go there as they always do.
+auto is_led(const SlotContext& slot) -> bool {
+  return slot.on_the_way != nullptr &&
+         (slot.on_the_way->hold == WallWalk::Hold::Led ||
+          slot.on_the_way->hold == WallWalk::Hold::Waiting);
+}
 
+void join_the_line(const EntityFrame& frame,
+                   const SlotContext& slot,
+                   Soldier& directive) {
+  if (joins_the_line(slot)) {
+    auto const& there = slot.on_the_way->feet;
+    std::tie(directive.local_x, directive.local_z) =
+        world_to_local(*frame.actor, there.x, there.z);
+  }
+}
+
+void go_as_led(const EntityFrame& frame, const SlotContext& slot, Soldier& directive) {
+  auto const& man = *slot.on_the_way;
+  auto const* previous = slot.previous;
+  float yaw = man.yaw;
+  if (previous != nullptr && directive.opponent_id != 0U && !man.climbs) {
+    yaw = turn_yaw_toward(previous->world_yaw,
+                          frame.actor->rotation.y + directive.local_yaw,
+                          k_contact_turn_degrees * std::max(0.0F, frame.delta_time));
+  }
+  put_at(frame, previous, {.x = man.feet.x, .z = man.feet.z}, yaw, directive);
+  directive.elevation = man.elevation;
+  directive.climbing = man.climbs;
+  if (previous != nullptr && !man.fresh && frame.delta_time > 0.0F) {
     directive.angular_speed =
-        std::abs(signed_yaw_delta(previous->world_yaw, directive.world_yaw)) /
-        step_time;
+        std::abs(signed_yaw_delta(previous->world_yaw, yaw)) / frame.delta_time;
   }
+}
+
+// What he stood on is gone from under him, and no way leads him.
+auto is_falling(const EntityFrame& frame, const SlotContext& slot) -> bool {
+  return frame.actor != nullptr && frame.raft_rider == nullptr && !is_led(slot) &&
+         slot.previous != nullptr && slot.previous->world_motion_valid &&
+         slot.previous->elevation > 0.0F;
+}
+
+void fall(const EntityFrame& frame, const Soldier& previous, Soldier& directive) {
+  constexpr float k_metres_per_second = 8.0F;
+  put_at(frame,
+         &previous,
+         {.x = previous.world_x, .z = previous.world_z},
+         previous.world_yaw,
+         directive);
+  directive.elevation = std::max(
+      0.0F,
+      previous.elevation - (k_metres_per_second * std::max(0.0F, frame.delta_time)));
 }
 
 void pin_to_raft(const EntityFrame& frame,
@@ -1341,21 +939,13 @@ void pin_to_raft(const EntityFrame& frame,
     return;
   }
   auto const fit = Game::Systems::raft_deck_fit(frame.layout);
-  directive.local_x = fit.fit_x(slot.anchor_local_x);
-  directive.local_z = fit.fit_z(slot.anchor_local_z);
-  QVector3D const deck =
-      local_to_world(*frame.actor, directive.local_x, directive.local_z);
-  float const step_time = std::max(0.0F, frame.delta_time);
-  auto const* previous = slot.previous;
-  bool const fresh = previous == nullptr || !previous->world_motion_valid;
-  directive.world_velocity_x =
-      !fresh && step_time > 0.0F ? (deck.x() - previous->world_x) / step_time : 0.0F;
-  directive.world_velocity_z =
-      !fresh && step_time > 0.0F ? (deck.z() - previous->world_z) / step_time : 0.0F;
-  directive.world_x = deck.x();
-  directive.world_z = deck.z();
-  directive.world_yaw = frame.actor->rotation.y + directive.local_yaw;
-  directive.world_motion_valid = true;
+  QVector3D const deck = local_to_world(
+      *frame.actor, fit.fit_x(slot.anchor_local_x), fit.fit_z(slot.anchor_local_z));
+  put_at(frame,
+         slot.previous,
+         {.x = deck.x(), .z = deck.z()},
+         frame.actor->rotation.y + directive.local_yaw,
+         directive);
   directive.climbing = false;
   directive.carried = rider->afloat;
   auto const* terrain = Game::Session::services_for(frame.world).terrain;
@@ -1410,9 +1000,11 @@ void wait_in_the_outer_rings(const EntityFrame& frame,
 
 auto build_slot_directive(const EntityFrame& frame,
                           SlotContext& slot,
-                          std::optional<SlotWalk>& walk) -> Soldier {
+                          std::optional<SlotWalk>& walk,
+                          std::vector<Passerby>& others) -> Soldier {
   Soldier directive = seed_directive(frame, slot);
   take_surround_spot(slot, directive);
+  join_the_line(frame, slot, directive);
   slot.anchor_local_x = directive.local_x;
   slot.anchor_local_z = directive.local_z;
   slot.assignment =
@@ -1424,6 +1016,16 @@ auto build_slot_directive(const EntityFrame& frame,
   hold_unassigned_yaw(frame, slot, directive);
   wait_in_the_outer_rings(frame, slot, directive);
   carry_fallen_soldier_offset(frame, slot, directive);
+  if (!directive.alive) {
+    // He lies where he fell, on the walk too.
+    directive.elevation = slot.previous != nullptr ? slot.previous->elevation : 0.0F;
+  } else if (is_led(slot)) {
+    go_as_led(frame, slot, directive);
+    return directive;
+  } else if (is_falling(frame, slot)) {
+    fall(frame, *slot.previous, directive);
+    return directive;
+  }
   limit_contact_close_speed(frame, slot, directive);
   if (frame.reform != nullptr && directive.alive && frame.actor != nullptr) {
     directive.reforming = walk_to_new_slot(*frame.reform,
@@ -1435,9 +1037,8 @@ auto build_slot_directive(const EntityFrame& frame,
   }
   track_relocation(frame, slot, directive);
   keep_directive_off_facade(frame, directive);
-  walk_slot(frame, slot, walk, directive);
+  walk_slot(frame, slot, walk, others, directive);
   keep_walk_off_facade(frame, directive);
-  pin_to_wall_walk(frame, slot, frame.presentation.soldiers, directive);
   pin_to_raft(frame, slot, directive);
   return directive;
 }
@@ -1453,11 +1054,13 @@ auto publish_soldiers(const EntityFrame& frame) -> bool {
   // Every slot reads the same pre-tick neighbors. Keep that buffer in place
   // until the last walk, then reuse the old allocation for the next company.
   thread_local std::vector<Soldier> next;
-  thread_local std::vector<QVector3D> reserved;
+  thread_local std::vector<PlanarPoint> reserved;
+  thread_local std::vector<Passerby> others;
   next.clear();
   next.reserve(layout.all_slots.size());
   reserved.clear();
-  auto walk = company_walk(frame, reserved);
+  auto walk = company_walk(frame, others, reserved);
+  auto const over_the_wall = men_on_the_way(frame);
   // The layout builder emits both lists in stable slot order, even when
   // casualties cause the surviving soldiers to close ranks.
   auto live = layout.live_slots.begin();
@@ -1473,12 +1076,15 @@ auto publish_soldiers(const EntityFrame& frame) -> bool {
         .traversal_slot = frame.traversal != nullptr
                               ? frame.traversal->slot_for(original_slot.index)
                               : nullptr,
+        .on_the_way = alive && !over_the_wall.empty()
+                          ? &over_the_wall[original_slot.index]
+                          : nullptr,
     };
     if (frame.surround != nullptr && original_slot.index < frame.surround->size() &&
         (*frame.surround)[original_slot.index].active) {
       slot.surround = &(*frame.surround)[original_slot.index];
     }
-    Soldier const directive = build_slot_directive(frame, slot, walk);
+    Soldier const directive = build_slot_directive(frame, slot, walk, others);
     soldiers_changed =
         soldiers_changed || slot.previous == nullptr || *slot.previous != directive;
     next.push_back(directive);

@@ -352,11 +352,7 @@ TEST_F(ProductionSystemTest, HarvestingBuilderStaysCenteredOnResourceAnchor) {
     ASSERT_NE(production, nullptr);
 
     unit->spawn_type = Game::Units::SpawnType::Builder;
-    MovementTestAccess::set_goal_x(*movement, target_world.x());
-    MovementTestAccess::set_goal_y(*movement, target_world.z());
-    MovementTestAccess::set_target_x(*movement, target_world.x());
-    MovementTestAccess::set_target_y(*movement, target_world.z());
-    MovementTestAccess::set_has_target(*movement, false);
+    movement->stop();
 
     production->in_progress = true;
     production->build_time = 6.0F;

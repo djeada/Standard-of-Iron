@@ -303,70 +303,54 @@ auto CommandService::plan_wall_walk(Engine::Core::World& world,
                                     const std::vector<Engine::Core::EntityID>& units,
                                     const QVector3D& target,
                                     GroundMovePlan& plan) -> bool {
+  PlanarPoint const at{.x = target.x(), .z = target.z()};
   auto const* first = world.try_get<Engine::Core::UnitComponent>(units.front());
-  if (first == nullptr) {
+  auto const order = first != nullptr
+                         ? WallWalk::wall_walk_order_at(world, first->owner_id, at)
+                         : std::nullopt;
+  auto const climbs = [&world](Engine::Core::EntityID id) {
+    auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    return unit != nullptr && WallWalk::can_climb_walls(unit->spawn_type);
+  };
+  auto const climbers = static_cast<std::size_t>(std::ranges::count_if(units, climbs));
+  if (!order || climbers == 0U) {
     return false;
   }
-  auto const order =
-      WallWalk::wall_walk_order_at(world, first->owner_id, target.x(), target.z());
-  if (!order.has_value()) {
-    return false;
-  }
-  std::vector<bool> climbs(units.size(), false);
-  std::size_t climbers = 0;
-  for (std::size_t i = 0; i < units.size(); ++i) {
-    auto const* unit = world.try_get<Engine::Core::UnitComponent>(units[i]);
-    climbs[i] = unit != nullptr && WallWalk::can_climb_walls(unit->spawn_type);
-    climbers += climbs[i] ? 1U : 0U;
-  }
-  if (climbers == 0U) {
-    return false;
-  }
-  auto const posts = WallWalk::wall_walk_posts(
-      world, first->owner_id, target.x(), target.z(), climbers, units);
+  auto const posts =
+      WallWalk::wall_walk_posts(world, first->owner_id, at, climbers, units);
+  plan.wall_climbing = posts.size();
+  plan.wall_full = climbers - posts.size();
+  plan.wall_cannot_climb = units.size() - climbers;
+  plan.resolved_target = QVector3D(order->at.x, target.y(), order->at.z);
 
   // Whoever cannot go up - mounted men, engines, or companies the wall has no
-  // room left for - waits at its foot on the town face, not wherever the
-  // click happened to land below the planks.
+  // room left for - waits at its foot, not wherever the click happened to land
+  // below the planks.
   std::vector<Engine::Core::EntityID> below;
-  std::size_t next_post = 0;
-  for (std::size_t i = 0; i < units.size(); ++i) {
-    if (!climbs[i]) {
-      below.push_back(units[i]);
-      ++plan.wall_cannot_climb;
-    } else if (next_post < posts.size()) {
-      ++next_post;
-    } else {
-      climbs[i] = false;
-      below.push_back(units[i]);
-      ++plan.wall_full;
-    }
-  }
-  std::vector<GroupSlot> ground;
-  if (!below.empty()) {
-    auto const foot = WallWalk::foot_of_wall(*order);
-    ground = places_for(world,
-                        below,
-                        {foot.x, 0.0F, foot.z},
-                        Standing::BattleLine,
-                        ground_of_others(world, units))
-                 .member_slots;
-  }
-
-  plan.resolved_target = QVector3D(order->x, target.y(), order->z);
-  plan.wall_climbing = next_post;
-  next_post = 0;
-  std::size_t next_ground = 0;
-  for (std::size_t i = 0; i < units.size(); ++i) {
-    if (!climbs[i]) {
-      plan.member_slots.push_back(ground[next_ground++]);
-      continue;
-    }
-    auto const& post = posts[next_post++];
+  auto post = posts.begin();
+  for (auto const id : units) {
     GroupSlot slot;
-    slot.member = units[i];
-    slot.position = QVector3D(post.x, target.y(), post.z);
+    slot.member = id;
+    if (climbs(id) && post != posts.end()) {
+      slot.position = QVector3D(post->at.x, target.y(), post->at.z);
+      ++post;
+    } else {
+      below.push_back(id);
+    }
     plan.member_slots.push_back(slot);
+  }
+  if (below.empty()) {
+    return true;
+  }
+  auto const foot = WallWalk::foot_of_wall(world, first->owner_id, *order);
+  auto const ground = places_for(world,
+                                 below,
+                                 {foot.x, 0.0F, foot.z},
+                                 Standing::BattleLine,
+                                 ground_of_others(world, units));
+  for (std::size_t i = 0; i < below.size(); ++i) {
+    *std::ranges::find(plan.member_slots, below[i], &GroupSlot::member) =
+        ground.member_slots[i];
   }
   return true;
 }
@@ -403,12 +387,6 @@ void CommandService::send_company(Engine::Core::World& world,
   options.company_spot =
       plan.wall_climbing == 0U ? std::optional(plan.resolved_target) : std::nullopt;
   move_units(world, units, plan.target_positions(), options);
-}
-
-auto CommandService::awaits_route(Engine::Core::World& world,
-                                  Engine::Core::EntityID unit_id) -> bool {
-  auto const* requests = MovementSystem::path_requests_of(world);
-  return requests != nullptr && requests->awaits(unit_id);
 }
 
 void CommandService::march_into_formation(

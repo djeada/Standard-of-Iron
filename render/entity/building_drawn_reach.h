@@ -18,11 +18,11 @@ building_drawn_reach(Game::Units::SpawnType type) noexcept -> float {
   case SpawnType::Farm:
     return 10.1F;
   case SpawnType::DefenseTower:
-    return 8.7F;
+    return 9.1F;
   case SpawnType::WallGate:
-    return 8.4F;
+    return 13.0F;
   case SpawnType::WallSegment:
-    return 3.5F;
+    return 5.9F;
   case SpawnType::ElephantStables:
     return 8.3F;
   case SpawnType::Marketplace:

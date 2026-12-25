@@ -36,8 +36,7 @@ auto is_holding(Engine::Core::SystemContext& context,
   return hold != nullptr && hold->active;
 }
 
-// Getting there ends an order, so a walk that is over and left one was cut short. A
-// troop on a ladder is still on its way.
+// Getting there ends an order, so a walk that is over and left one was cut short.
 auto was_cut_short(Engine::Core::SystemContext& context,
                    Engine::Core::EntityID id) -> bool {
   const auto* facts = context.try_get<Engine::Core::MovementFactsComponent>(id);
@@ -54,9 +53,8 @@ void OrderResumeSystem::run(Engine::Core::SystemContext& context) {
                     const Engine::Core::MovementComponent,
                     const Engine::Core::TransformComponent>()) {
     const auto* entity = world.get_entity(id);
-    if (!order.destination || movement.get_has_target() || is_fighting(context, id) ||
-        CommandService::awaits_route(world, id) || entity == nullptr ||
-        !Engine::Core::is_live_entity(*entity)) {
+    if (!order.destination || movement.is_under_way() || is_fighting(context, id) ||
+        entity == nullptr || !Engine::Core::is_live_entity(*entity)) {
       continue;
     }
     auto const [x, z, shared] = *order.destination;

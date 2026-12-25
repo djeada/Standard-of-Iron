@@ -20,6 +20,7 @@
 
 #include "render/backend/creature_frame.h"
 #include "render/backend/directional_shadow_block.h"
+#include "render/creature/humanoid/asset/humanoid_face_mesh.h"
 #include "render/equipment/armor/cloak_renderer.h"
 #include "render/frame/local_lighting.h"
 #include "render/frame/portrait_lens.h"
@@ -281,7 +282,23 @@ TEST(ShaderSource, ACreaturesLidClosureReachesItsFace) {
   const auto vert = read_text(shaders / "creature.vert");
   const auto frag = read_text(shaders / "creature.frag");
   EXPECT_NE(vert.find("v_eyelid_closure = traits.w;"), std::string::npos);
-  EXPECT_NE(frag.find("color_role, v_tex, v_eyelid_closure)"), std::string::npos);
+  EXPECT_NE(frag.find("v_tex, v_eyelid_closure, v_mouth_gap)"), std::string::npos);
+}
+
+TEST(ShaderSource, ASpokenWordOpensTheLipsByTheGapThatIsPaintedAsHisMouth) {
+  const auto shaders = find_repo_root() / "assets" / "shaders";
+  const auto vert = read_text(shaders / "creature.vert");
+  const auto motion = read_text(shaders / "include" / "character_motion.glsl");
+  const auto shading = read_text(shaders / "include" / "character_shading.glsl");
+  EXPECT_NE(vert.find("v_mouth_gap = spoken_gap(traits.z);"), std::string::npos);
+  EXPECT_NE(motion.find("float gap = spoken_gap(motion);"), std::string::npos);
+
+  const auto lips = Render::Humanoid::humanoid_face_layout().mouth_extent.y();
+  const std::string name = "const float k_lip_height = ";
+  const auto at = shading.find(name);
+  ASSERT_NE(at, std::string::npos);
+  EXPECT_NEAR(std::stof(shading.substr(at + name.size())), lips, 1.0e-5F)
+      << "the shader tells the inside of the mouth from the lower lip by its height";
 }
 
 TEST(ShaderSource, CharacterMotionIsSharedAcrossClothShadowsAndPaintedUnits) {

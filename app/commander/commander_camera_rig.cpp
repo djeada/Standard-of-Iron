@@ -1,6 +1,7 @@
 #include "app/commander/commander_camera_rig.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 
@@ -10,10 +11,13 @@
 #include "game/accessibility/motion_settings.h"
 #include "game/commander/commander_heading.h"
 #include "game/core/commander_climb.h"
+#include "game/core/commander_flight.h"
+#include "game/core/commander_ride.h"
 #include "game/core/component_commander.h"
 #include "game/core/simulation_timing.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/camera_obstruction.h"
+#include "game/systems/navigation/led_ground.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 #include "game/util/planar_math.h"
 #include "scene/camera.h"
@@ -76,6 +80,7 @@ constexpr float k_lock_side = 1.0F;
 constexpr float k_lead_side = 0.40F;
 
 constexpr float k_fov_run_boost = 3.0F;
+constexpr float k_fov_gallop_boost = 7.0F;
 // A leap opens the lens a little for as long as he is in the air.
 constexpr float k_fov_leap_boost = 2.0F;
 constexpr float k_fov_lerp = 5.0F;
@@ -287,8 +292,18 @@ auto shoulders_of(const CommanderCameraInputs& inputs) -> QVector3D {
       0.0F, Render::GL::HumanProportions::SHOULDER_Y * inputs.commander_scale, 0.0F};
 }
 
-auto on_his_feet(const CommanderCameraInputs& inputs) -> bool {
+auto goes_over_ground(const CommanderCameraInputs& inputs) -> bool {
   return inputs.move_speed > 0.05F && !inputs.airborne && !inputs.dodge_rolling;
+}
+
+auto on_his_feet(const CommanderCameraInputs& inputs) -> bool {
+  return goes_over_ground(inputs) && !inputs.mount;
+}
+
+// How much higher he is in that time. The ground `below` him ends the fall.
+auto flown(float speed, float below, float seconds) -> float {
+  float const drop = 0.5F * Game::Commander::flight_gravity(speed) * seconds * seconds;
+  return std::max((speed * seconds) - drop, -below);
 }
 
 // The right shoulder, unless what stands there leaves much less of the boom than
@@ -486,6 +501,12 @@ auto CommanderCameraRig::style_of(CommanderFramingState state) -> Style {
   // Low and further off, to see the wall above him.
   case CommanderFramingState::Climb:
     return {{4.90F, 0.85F, 0.0F, 62.0F, -2.0F, 1.0F, 1.0F}, 3.5F};
+  // Over his head and past the ears of the horse.
+  case CommanderFramingState::Saddle:
+    return {{5.60F, 1.55F, 0.80F, 62.0F, 11.0F, 0.50F, 0.0F}, 3.0F};
+  // The whole elephant under him.
+  case CommanderFramingState::Howdah:
+    return {{12.50F, 3.20F, 2.00F, 62.0F, 15.0F, 0.60F, 0.0F}, 2.6F};
   case CommanderFramingState::Explore:
     break;
   }
@@ -515,10 +536,17 @@ auto CommanderCameraRig::choose_framing(const CommanderCameraInputs& inputs)
   bool const climbing =
       inputs.wall_ahead ||
       (inputs.airborne && m_trace.framing_state == CommanderFramingState::Climb);
-  auto const state = climbing ? CommanderFramingState::Climb
-                              : select_framing(inputs.aiming_bow,
-                                               inputs.lock_target_position.has_value(),
-                                               inputs.fight_context);
+  auto const on_foot = climbing
+                           ? CommanderFramingState::Climb
+                           : select_framing(inputs.aiming_bow,
+                                            inputs.lock_target_position.has_value(),
+                                            inputs.fight_context);
+  // Up there one wide view serves for the road and the fight. Only the bow wants its
+  // own.
+  auto const state = !inputs.mount || inputs.aiming_bow ? on_foot
+                     : inputs.mount == Engine::Core::MountKind::Horse
+                         ? CommanderFramingState::Saddle
+                         : CommanderFramingState::Howdah;
 
   Style const style = style_of(state);
   float const zoom = Game::Accessibility::CommanderInput::camera_distance_scale() *
@@ -664,9 +692,10 @@ void CommanderCameraRig::follow_course(const CommanderCameraInputs& inputs,
   if (!m_trace.valid || inputs.dt <= 0.0F) {
     return;
   }
-  // On a slope or a pitched roof his way goes up with the ground.
+  // On a slope or a pitched roof his way goes up with the ground, and off its edge
+  // down.
   QVector3D const gone = anchor() - m_trace.visual_anchor;
-  float const climbed = on_his_feet(inputs) ? gone.y() : 0.0F;
+  float const climbed = inputs.airborne || goes_over_ground(inputs) ? gone.y() : 0.0F;
 
   float const turned =
       Game::Systems::signed_yaw_delta(m_trace.yaw, view.yaw) * k_deg2rad;
@@ -683,8 +712,9 @@ void CommanderCameraRig::follow_lock(const CommanderCameraInputs& inputs,
                                      const View& view,
                                      float motion_scale) {
   if (!inputs.lock_target_position.has_value()) {
-    float const travel =
-        on_his_feet(inputs) ? std::clamp(inputs.move_speed / 3.0F, 0.0F, 1.0F) : 0.0F;
+    float const travel = goes_over_ground(inputs)
+                             ? std::clamp(inputs.move_speed / 3.0F, 0.0F, 1.0F)
+                             : 0.0F;
     float const room = static_cast<float>(inputs.move_right_axis) * k_lead_side *
                        travel * motion_scale * from_hip();
     m_lead.pull(room, k_lock_omega, inputs.dt);
@@ -745,13 +775,18 @@ void CommanderCameraRig::swing_round(const Obstruction& obstruction,
                                      const CommanderCameraInputs& inputs) {
   constexpr float k_steered_off = -0.35F;
   auto const room = [&](float swing) {
-    return Game::Systems::camera_boom_clear_fraction(
-        obstruction,
-        pivot,
-        pivot + (View(inputs, swing).to_lens(framing, 0.0F) * inputs.commander_scale));
+    Boom const boom{.pivot = pivot,
+                    .eye = pivot + (View(inputs, swing).to_lens(framing, 0.0F) *
+                                    inputs.commander_scale)};
+    float const clear =
+        Game::Systems::camera_boom_clear_fraction(obstruction, boom.pivot, boom.eye);
+    return open_share(obstruction, boom, clear, 0.0F);
+  };
+  auto const has_room = [&](float swing) {
+    return room(swing) >= k_swing_room;
   };
   auto const must_go_round = [&](const QVector3D& into) {
-    if (room(m_swing_target) < k_swing_room) {
+    if (!has_room(m_swing_target)) {
       return true;
     }
     if (m_swing_target != 0.0F) {
@@ -768,6 +803,18 @@ void CommanderCameraRig::swing_round(const Obstruction& obstruction,
                obstruction, pivot, pivot - (into * k_alley)) < 1.0F;
   };
 
+  float const turned =
+      Game::Systems::signed_yaw_delta(m_looked, inputs.view_yaw_degrees);
+  m_looked = inputs.view_yaw_degrees;
+  // Gone round, it turns with his look until the next step would have a wall draw it
+  // in. There, and on its way round, it keeps to the world while his look goes on.
+  constexpr float k_there = 2.0F;
+  bool const turns_with_him = std::abs(m_swing_target - m_swing.value) < k_there &&
+                              room(m_swing.value + turned) >= 1.0F;
+  if (m_swing_target != 0.0F && !turns_with_him) {
+    m_swing_target -= turned;
+    m_swing.value -= turned;
+  }
   if (m_trace.framing_state != CommanderFramingState::Climb) {
     m_swing_target = 0.0F;
   } else if (inputs.wall_ahead && must_go_round(*inputs.wall_ahead)) {
@@ -778,9 +825,10 @@ void CommanderCameraRig::swing_round(const Obstruction& obstruction,
     };
     float const near =
         std::abs(along(90.0F)) <= std::abs(along(-90.0F)) ? 90.0F : -90.0F;
-    for (float const swing : {along(-near), along(near)}) {
-      m_swing_target = room(swing) >= k_swing_room ? swing : m_swing_target;
-    }
+    // In a corner there may be no room along the wall either way, only straight behind.
+    std::array const ways{along(near), along(-near), m_swing_target, along(0.0F)};
+    auto const open = std::ranges::find_if(ways, has_room);
+    m_swing_target = open != ways.end() ? *open : m_swing_target;
   }
   m_swing.pull(m_swing_target, k_swing_omega, inputs.dt);
 }
@@ -853,13 +901,30 @@ void CommanderCameraRig::keep_clear(const CommanderCameraInputs& inputs,
       frame.terrain_clear_fraction);
   // The boom as it will be if he goes on as he does, up to the wall he runs at, and the
   // player turns the view as he does.
-  QVector3D const onward = m_course.velocity * k_foresight_seconds;
+  QVector3D onward = m_course.velocity * k_foresight_seconds;
+  if (inputs.airborne) {
+    onward.setY(0.0F);
+  }
   float const way = Game::Systems::building_clear_fraction(
       obstruction, boom.pivot, boom.pivot + onward);
+  QVector3D const feet = inputs.commander_position;
+  float const below = inputs.airborne
+                          ? feet.y() - Game::Systems::LedGround::contact(
+                                           feet.x() + (onward.x() * way),
+                                           feet.z() + (onward.z() * way),
+                                           Game::Systems::LedGround::k_body_radius,
+                                           feet.y())
+                                           .support
+                          : 0.0F;
   auto const boom_in = [&](float seconds) {
-    return boom.moved(
-        onward * std::min(way, seconds / k_foresight_seconds),
-        std::clamp(m_course.turn * seconds, -k_foreseen_turn_max, k_foreseen_turn_max));
+    QVector3D travel = onward * std::min(way, seconds / k_foresight_seconds);
+    if (inputs.airborne) {
+      travel.setY(flown(m_course.velocity.y(), below, seconds));
+    }
+    // Gone round to look along a wall it turns only as far as it has room.
+    float const turn = m_swing_target != 0.0F ? 0.0F : m_course.turn * seconds;
+    return boom.moved(travel,
+                      std::clamp(turn, -k_foreseen_turn_max, k_foreseen_turn_max));
   };
   float const open = open_share(obstruction, boom, frame.boom_clear_fraction, shortest);
   if (!m_trace.valid) {
@@ -935,7 +1000,8 @@ void CommanderCameraRig::open_lens(const CommanderCameraInputs& inputs,
                                    float framed_fov) {
   float const wanted =
       (framed_fov * comfort.fov) +
-      (k_fov_run_boost * comfort.motion * std::clamp(m_run_share.value, 0.0F, 1.0F)) +
+      ((inputs.mount ? k_fov_gallop_boost : k_fov_run_boost) * comfort.motion *
+       std::clamp(m_run_share.value, 0.0F, 1.0F)) +
       (inputs.dodge_rolling ? k_fov_leap_boost * comfort.impulse : 0.0F);
   if (!m_trace.valid) {
     m_fov = wanted;

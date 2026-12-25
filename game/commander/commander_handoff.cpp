@@ -1,13 +1,20 @@
 #include "game/commander/commander_handoff.h"
 
 #include <algorithm>
+#include <cmath>
+#include <utility>
 
 #include "game/commander/commander_entity_access.h"
+#include "game/commander/commander_riding.h"
+#include "game/core/ambient_session.h"
 #include "game/core/commander_climb.h"
 #include "game/core/component.h"
+#include "game/core/height_over_ground.h"
 #include "game/core/world.h"
 #include "game/systems/movement/order_service.h"
 #include "game/systems/navigation/led_ground.h"
+#include "game/systems/navigation/navigation_service.h"
+#include "game/systems/navigation/wall_walk_layer.h"
 
 namespace Game::Commander {
 namespace {
@@ -42,6 +49,40 @@ void settle_body_on_handoff(Engine::Core::CommanderComponent& data) {
   data.dodge_phase = 0.0F;
 }
 
+// From here on he goes where he is led, from as high up as he stands.
+void leave_the_way(Engine::Core::Entity& commander,
+                   Engine::Core::CommanderComponent& data) {
+  if (auto const* walker =
+          commander.get_component<Engine::Core::WallWalkerComponent>()) {
+    data.jump_height_offset = walker->elevation;
+    commander.remove_component<Engine::Core::WallWalkerComponent>();
+  }
+}
+
+// Set free on a wall walk, he waits there for orders.
+void wait_on_the_walk(Engine::Core::World& world,
+                      const Engine::Core::Entity& commander,
+                      Engine::Core::CommanderComponent& data) {
+  constexpr float k_beside_the_lane = 1.3F;
+  constexpr float k_level = 0.4F;
+  auto const& at =
+      commander.get_component<Engine::Core::TransformComponent>()->position;
+  float const feet =
+      Game::Systems::LedGround::surface_height(at.x, at.z) + data.jump_height_offset;
+  auto const& walks = Game::Session::services_for(world).navigation->wall_walks();
+  auto const place =
+      walks.near({.x = at.x, .z = at.z}, k_beside_the_lane, [&](const auto& candidate) {
+        return std::abs(candidate.deck() - feet) < k_level;
+      });
+  if (!place) {
+    return;
+  }
+  int const owner_id = commander.get_component<Engine::Core::UnitComponent>()->owner_id;
+  auto* walker = world.emplace<Engine::Core::WallWalkerComponent>(commander.get_id());
+  walker->way = Game::Systems::WallWalk::WayLayer(walks, owner_id, 1U).at(*place);
+  walker->elevation = std::exchange(data.jump_height_offset, 0.0F);
+}
+
 void clear_target_state(Engine::Core::RpgCommanderTargetComponent& targets) {
   targets = {};
 }
@@ -61,6 +102,16 @@ auto find_commander(Engine::Core::World& world, int owner) -> Engine::Core::Enti
   return world.get_entity(found);
 }
 
+auto stands_on_the_ground(const Engine::Core::World& world,
+                          Engine::Core::EntityID commander_id) -> bool {
+  auto const* data =
+      world.try_get<const Engine::Core::CommanderComponent>(commander_id);
+  return data != nullptr && !data->jump_active &&
+         Engine::Core::height_over_ground(world.registry(), commander_id) <=
+             Game::Systems::LedGround::k_step_height &&
+         !world.has<Engine::Core::CommanderRideComponent>(commander_id);
+}
+
 void begin_control(Engine::Core::Entity& commander) {
   auto const* existing_action =
       commander.get_component<Engine::Core::RpgCommanderActionComponent>();
@@ -76,6 +127,7 @@ void begin_control(Engine::Core::Entity& commander) {
     if (!preserve_advanced_action && !resuming) {
       settle_body_on_handoff(*commander_data);
     }
+    leave_the_way(commander, *commander_data);
   }
 
   if (auto* stamina =
@@ -135,6 +187,7 @@ void end_control(Engine::Core::World* world,
   }
 
   world->remove<Engine::Core::CommanderClimbComponent>(controlled_commander_id);
+  Riding::set_down(*world, *commander);
   cancel_held_bow_draw(*commander);
   auto const* existing_action =
       commander->get_component<Engine::Core::RpgCommanderActionComponent>();
@@ -149,6 +202,7 @@ void end_control(Engine::Core::World* world,
     if (!preserve_advanced_action) {
       settle_body_on_handoff(*commander_data);
     }
+    wait_on_the_walk(*world, *commander, *commander_data);
   }
   if (auto* guard = commander->get_component<Engine::Core::CommanderGuardComponent>()) {
 

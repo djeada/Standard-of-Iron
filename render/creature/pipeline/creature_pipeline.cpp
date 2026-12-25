@@ -194,6 +194,9 @@ auto resolve_request_playback(const CreatureRenderAssetHandle& primary_handle,
 
 auto weightiest_playback(const PlaybackLayers& layers) noexcept
     -> const ResolvedRequestPlayback& {
+  if (layers.seated()) {
+    return layers.overlay;
+  }
   auto const& transition = layers.transition;
   float const outgoing =
       transition.active() ? std::clamp(transition.upper_body_weight, 0.0F, 1.0F) : 0.0F;
@@ -282,7 +285,8 @@ auto CreaturePipeline::submit_requests(
                                                               req.phase,
                                                               req.clip_variant,
                                                               req.clip_id),
-                          .trunk_give_degrees = req.trunk_give_degrees};
+                          .trunk_give_degrees = req.trunk_give_degrees,
+                          .trunk_turn_degrees = req.trunk_turn_degrees};
     auto const& primary = layers.primary;
     if (!primary.valid()) {
       return;
@@ -381,7 +385,9 @@ auto CreaturePipeline::submit_requests(
         return (draw_world * bone_global_at(playback, *watched)).column(3).toVector3D();
       };
       QVector3D place = place_in(primary);
-      if (layers.overlay_weight > 0.0F) {
+      if (layers.overlay_weight > 0.0F &&
+          overlay_bones(overlay.overlay_mode, handle->asset->blend_profile)
+              .contains(*watched)) {
         place = place * (1.0F - layers.overlay_weight) +
                 place_in(overlay) * layers.overlay_weight;
       }

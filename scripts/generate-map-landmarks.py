@@ -59,6 +59,8 @@ ROAD_KEEP_OUT = 3.0
 SETTLEMENT_KEEP_OUT = 12.0
 
 PROP_SPACING = 3.5
+# Room for the ranks of one company beside the next, and clear of its own tents.
+COMPANY_SPACING = 6.0
 
 LANDMARK_SPACING = 60.0
 
@@ -146,7 +148,7 @@ KIND_SPECS: dict[str, KindSpec] = {
             Piece("firecamp", -8.0, 0.0),
             Piece("ruins", 12.0, -6.0, 0.9),
         ),
-        guard_along=-14.0,
+        guard_along=-19.0,
     ),
 }
 
@@ -459,8 +461,8 @@ def place(landmark: Landmark, site: Site) -> None:
     guard_row = 0
     for unit_type, count in landmark.guards:
         for index in range(count):
-            along = spec.guard_along - guard_row * 4.0
-            across = (index - (count - 1) * 0.5) * 4.0
+            along = spec.guard_along - guard_row * COMPANY_SPACING
+            across = (index - (count - 1) * 0.5) * COMPANY_SPACING
             x, z = to_world(along, across)
             settled = site.settle(x, z, False, 2.5)
             if settled is None:

@@ -6724,6 +6724,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
         <translation>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</translation>
     </message>
+    <message>
+        <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
+        <translation>[%1] Dodge  [%2] Jump  [%3] Ride</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottomSpectator</name>
@@ -9424,6 +9428,10 @@ to see preview</translation>
         <source>Refresh</source>
         <translation>Refresh</translation>
     </message>
+    <message>
+        <source>Rival players</source>
+        <translation>Rival players</translation>
+    </message>
 </context>
 <context>
     <name>MapTransformer</name>
@@ -10082,20 +10090,12 @@ to see preview</translation>
         <translation>Enemy</translation>
     </message>
     <message>
-        <source>Assault phase %1/%2: %3 from the %4 (%5 units)</source>
-        <translation>Assault phase %1/%2: %3 from the %4 (%5 units)</translation>
-    </message>
-    <message>
         <source>Wave %1/%2 forming to the %3: %4, roughly %5 troops. Brace.</source>
         <translation>Wave %1/%2 forming to the %3: %4, roughly %5 troops. Brace.</translation>
     </message>
     <message>
         <source>Wave %1/%2 broken. The line holds.</source>
         <translation>Wave %1/%2 broken. The line holds.</translation>
-    </message>
-    <message>
-        <source>All %1 assault phases broken. Nothing else is coming.</source>
-        <translation>All %1 assault phases broken. Nothing else is coming.</translation>
     </message>
     <message>
         <source>Player %1</source>
@@ -10132,6 +10132,10 @@ to see preview</translation>
     <message>
         <source>%1 joined your company.</source>
         <translation>%1 joined your company.</translation>
+    </message>
+    <message>
+        <source>All %1 waves broken. Nothing else is coming.</source>
+        <translation>All %1 waves broken. Nothing else is coming.</translation>
     </message>
 </context>
 <context>
@@ -10171,10 +10175,6 @@ to see preview</translation>
     <message>
         <source>Battle of Zama</source>
         <translation>Battle of Zama</translation>
-    </message>
-    <message>
-        <source>Break all three Roman assault phases. The quarter holds when the last consular column is dead in the streets.</source>
-        <translation>Break all three Roman assault phases. The quarter holds when the last consular column is dead in the streets.</translation>
     </message>
     <message>
         <source>Crossing the Alps</source>
@@ -10333,10 +10333,6 @@ to see preview</translation>
         <translation>Grave-lights move among the western orchards. The Iron Sepulcher is watching, but the legions remain the greater danger.</translation>
     </message>
     <message>
-        <source>Roman cavalry screens the field. Punch through before reserves arrive.</source>
-        <translation>Roman cavalry screens the field. Punch through before reserves arrive.</translation>
-    </message>
-    <message>
         <source>Take the first pass quickly before the next ambush line assembles.</source>
         <translation>Take the first pass quickly before the next ambush line assembles.</translation>
     </message>
@@ -10353,24 +10349,12 @@ to see preview</translation>
         <translation>High ground doubles a bowman and hardens him against what shoots back. The ridge over the Roman camp is worth more than the extra squadron you would have spent the same minutes recruiting.</translation>
     </message>
     <message>
-        <source>Iron bells answer beneath the south-western crossing. The Sepulcher is advancing on Carthage as well as Rome.</source>
-        <translation>Iron bells answer beneath the south-western crossing. The Sepulcher is advancing on Carthage as well as Rome.</translation>
-    </message>
-    <message>
         <source>Kill every enemy commander. A nation dies with the man who leads it: its camps fall neutral, its works come down and its troops leave the field.</source>
         <translation>Kill every enemy commander. A nation dies with the man who leads it: its camps fall neutral, its works come down and its troops leave the field.</translation>
     </message>
     <message>
-        <source>Masinissa&apos;s Numidian horse is entering from the north-eastern road.</source>
-        <translation>Masinissa&apos;s Numidian horse is entering from the north-eastern road.</translation>
-    </message>
-    <message>
         <source>Nothing new is taught here. The ridge, the bait and the beheading are all things you already know; Cannae only asks whether you can run three of them at once against four times your number.</source>
         <translation>Nothing new is taught here. The ridge, the bait and the beheading are all things you already know; Cannae only asks whether you can run three of them at once against four times your number.</translation>
-    </message>
-    <message>
-        <source>Rear guard deployment detected across the southern wadi. This is the final phase.</source>
-        <translation>Rear guard deployment detected across the southern wadi. This is the final phase.</translation>
     </message>
     <message>
         <source>Supply is a target - and it cuts both ways. Your market and your homes are what the Romans are actually marching at, and their siege camp keeps its own stockpile within reach of a raid.</source>
@@ -10421,20 +10405,12 @@ to see preview</translation>
         <translation>Break the siege camp once the assaults are spent.</translation>
     </message>
     <message>
-        <source>Break the three assault phases</source>
-        <translation>Break the three assault phases</translation>
-    </message>
-    <message>
         <source>Break the three crossings</source>
         <translation>Break the three crossings</translation>
     </message>
     <message>
         <source>Bring the column to the first pass</source>
         <translation>Bring the column to the first pass</translation>
-    </message>
-    <message>
-        <source>Close the trap on the column town</source>
-        <translation>Close the trap on the column town</translation>
     </message>
     <message>
         <source>Cut the stores for the road</source>
@@ -10449,20 +10425,12 @@ to see preview</translation>
         <translation>Enemy camps fall neutral once their commander is dead.</translation>
     </message>
     <message>
-        <source>Finish the consular officers on the field.</source>
-        <translation>Finish the consular officers on the field.</translation>
-    </message>
-    <message>
         <source>Hold the Punic quarter through every consular column.</source>
         <translation>Hold the Punic quarter through every consular column.</translation>
     </message>
     <message>
         <source>Hold the gate yard of Scipio&apos;s forward town.</source>
         <translation>Hold the gate yard of Scipio&apos;s forward town.</translation>
-    </message>
-    <message>
-        <source>Hold the southern bank through every Roman assault phase.</source>
-        <translation>Hold the southern bank through every Roman assault phase.</translation>
     </message>
     <message>
         <source>It is the closest camp to your hill; take it before the wings close.</source>
@@ -10559,10 +10527,6 @@ to see preview</translation>
     <message>
         <source>The last camp lies to the north-east, beyond the consular line.</source>
         <translation>The last camp lies to the north-east, beyond the consular line.</translation>
-    </message>
-    <message>
-        <source>The reserve feeds the consular line; cut it and the line thins.</source>
-        <translation>The reserve feeds the consular line; cut it and the line thins.</translation>
     </message>
     <message>
         <source>The winter camp lies north across the river.</source>
@@ -10913,10 +10877,6 @@ to see preview</translation>
         <translation>You cannot cover every gate. Watch the telegraph and move on interior lines.</translation>
     </message>
     <message>
-        <source>Both risings of the dead at the south-western ruins must also fall before the war ends.</source>
-        <translation>Both risings of the dead at the south-western ruins must also fall before the war ends.</translation>
-    </message>
-    <message>
         <source>Break both risings of the dead at the sepulcher ruins by the south-western crossing. The war does not end while they stand.</source>
         <translation>Break both risings of the dead at the sepulcher ruins by the south-western crossing. The war does not end while they stand.</translation>
     </message>
@@ -10925,24 +10885,12 @@ to see preview</translation>
         <translation>Break the barrow-guard south of the camp. The dead keep gold no Roman has counted.</translation>
     </message>
     <message>
-        <source>Break the old grave west of your hill before the Romans count its dead as theirs.</source>
-        <translation>Break the old grave west of your hill before the Romans count its dead as theirs.</translation>
-    </message>
-    <message>
         <source>Break two Roman waves in the field.</source>
         <translation>Break two Roman waves in the field.</translation>
     </message>
     <message>
         <source>Break two of the Roman columns on the shore road.</source>
         <translation>Break two of the Roman columns on the shore road.</translation>
-    </message>
-    <message>
-        <source>Clear the desert shrine north-west of your camp; its hoard pays for the push east.</source>
-        <translation>Clear the desert shrine north-west of your camp; its hoard pays for the push east.</translation>
-    </message>
-    <message>
-        <source>Fresh Roman horse is coming up from the consular town and the allied camp. Keep your own cavalry between it and your centre.</source>
-        <translation>Fresh Roman horse is coming up from the consular town and the allied camp. Keep your own cavalry between it and your centre.</translation>
     </message>
     <message>
         <source>Hannibal falls at the Rhône. Then Rome never sees the elephants, and no one ever learns the name Cannae. I shall spend the rest of my life not knowing what I was spared.</source>
@@ -10997,14 +10945,6 @@ to see preview</translation>
         <translation>Rome has paid the tribes and sent officers to hold them to the bargain. Kill the officers and the tribes go home.</translation>
     </message>
     <message>
-        <source>Scipio holds the forest sanctuary north-east of your camp; the reserve&apos;s officer waits at the bridge below his camp.</source>
-        <translation>Scipio holds the forest sanctuary north-east of your camp; the reserve&apos;s officer waits at the bridge below his camp.</translation>
-    </message>
-    <message>
-        <source>Scipio&apos;s reserve is crossing the bridge road from the east.</source>
-        <translation>Scipio&apos;s reserve is crossing the bridge road from the east.</translation>
-    </message>
-    <message>
         <source>Seize the hill fort and the river town. Leave no crossing for Scipio&apos;s army to inherit.</source>
         <translation>Seize the hill fort and the river town. Leave no crossing for Scipio&apos;s army to inherit.</translation>
     </message>
@@ -11029,20 +10969,8 @@ to see preview</translation>
         <translation>That was the van&apos;s road home. Maharbal will collect whoever is still walking in the morning.</translation>
     </message>
     <message>
-        <source>The Rhône runs north to south through the valley. Roman pickets watch every approach on the near bank.</source>
-        <translation>The Rhône runs north to south through the valley. Roman pickets watch every approach on the near bank.</translation>
-    </message>
-    <message>
-        <source>The Roman van is cutting east along the shore road. Ride it down before it clears the basin.</source>
-        <translation>The Roman van is cutting east along the shore road. Ride it down before it clears the basin.</translation>
-    </message>
-    <message>
         <source>The Volturnus legion is coming down through the orchards. Slowly. I ordered slowly. Every tree they pass is one you will not harvest.</source>
         <translation>The Volturnus legion is coming down through the orchards. Slowly. I ordered slowly. Every tree they pass is one you will not harvest.</translation>
-    </message>
-    <message>
-        <source>The descent garrison is marching up from the south-east. Hold the camp and keep the sledges loading.</source>
-        <translation>The descent garrison is marching up from the south-east. Hold the camp and keep the sledges loading.</translation>
     </message>
     <message>
         <source>The descent is nearly yours. I came up to shut this door and it would not shut. Very well - I shall wait at the Ticinus with a great many more men than this.</source>
@@ -11051,10 +10979,6 @@ to see preview</translation>
     <message>
         <source>The fort is ours. Hold the gate - its barracks will give us the men the river took.</source>
         <translation>The fort is ours. Hold the gate - its barracks will give us the men the river took.</translation>
-    </message>
-    <message>
-        <source>The high pass fort is sending spears and bows down the southern track. Get the builders behind the palisade.</source>
-        <translation>The high pass fort is sending spears and bows down the southern track. Get the builders behind the palisade.</translation>
     </message>
     <message>
         <source>The lower pass camp lies just south of your palisade. Roman-paid tribesmen hold it - go in together.</source>
@@ -11067,10 +10991,6 @@ to see preview</translation>
     <message>
         <source>The men have eaten and oiled their limbs by the fires, and Mago is in the stream bed with two thousand. Let the Romans come to us wet.</source>
         <translation>The men have eaten and oiled their limbs by the fires, and Mago is in the stream bed with two thousand. Let the Romans come to us wet.</translation>
-    </message>
-    <message>
-        <source>The screen&apos;s cavalry comes again from the east. Rotate quickly.</source>
-        <translation>The screen&apos;s cavalry comes again from the east. Rotate quickly.</translation>
     </message>
     <message>
         <source>Their centre has nowhere left to step back. Open the ring for no one.</source>
@@ -11191,10 +11111,6 @@ to see preview</translation>
     <message>
         <source>The column&apos;s second line</source>
         <translation>The column&apos;s second line</translation>
-    </message>
-    <message>
-        <source>The consul&apos;s screen</source>
-        <translation>The consul&apos;s screen</translation>
     </message>
     <message>
         <source>The consular horse</source>
@@ -11521,10 +11437,6 @@ to see preview</translation>
         <translation>Bring the column to the pontoon bridge on the near bank. The Volcae hold its far end.</translation>
     </message>
     <message>
-        <source>Cavalry reaches it first. The javelin-men screening the gate break if you charge them; hold the yard until the standard changes.</source>
-        <translation>Cavalry reaches it first. The javelin-men screening the gate break if you charge them; hold the yard until the standard changes.</translation>
-    </message>
-    <message>
         <source>Close the encirclement on Paullus&apos; camp across the Aufidus to the north.</source>
         <translation>Close the encirclement on Paullus&apos; camp across the Aufidus to the north.</translation>
     </message>
@@ -11555,10 +11467,6 @@ to see preview</translation>
     <message>
         <source>Finish the officers inside the ring: Paullus by the river, Varro with the allied horse, and the commander of the centre.</source>
         <translation>Finish the officers inside the ring: Paullus by the river, Varro with the allied horse, and the commander of the centre.</translation>
-    </message>
-    <message>
-        <source>Flaminius rides at the basin watch south of the road; the van&apos;s tribune holds the sanctuary above the eastern ford. Take them before the column turns on your camp.</source>
-        <translation>Flaminius rides at the basin watch south of the road; the van&apos;s tribune holds the sanctuary above the eastern ford. Take them before the column turns on your camp.</translation>
     </message>
     <message>
         <source>Flaminius&apos; marching column walks blind into a geographical trap along a mist-filled shore road and is destroyed by converging attacks from the heights, while the lakeside Sepulcher altar remains an optional horror.</source>
@@ -11601,20 +11509,8 @@ to see preview</translation>
         <translation>Into the water. Yes, cold, and before breakfast. A consul&apos;s year ends in March, and I will have my battle before it does.</translation>
     </message>
     <message>
-        <source>June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the column town, the shore camp and Flaminius&apos; post at the basin watch are the game&apos;s, and so is the Sepulcher altar by the lake.</source>
-        <translation>June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the column town, the shore camp and Flaminius&apos; post at the basin watch are the game&apos;s, and so is the Sepulcher altar by the lake.</translation>
-    </message>
-    <message>
         <source>Keep Capua, then. I shall come back after the harvest, and after the one following it. I watched Sempronius, Flaminius and Varro hurry to their battles. Patience is cheaper, and it does not require a triumph.</source>
         <translation>Keep Capua, then. I shall come back after the harvest, and after the one following it. I watched Sempronius, Flaminius and Varro hurry to their battles. Patience is cheaper, and it does not require a triumph.</translation>
-    </message>
-    <message>
-        <source>Laelius and Masinissa are coming back from the cavalry fight. Collapse one flank before the rear guard arrives.</source>
-        <translation>Laelius and Masinissa are coming back from the cavalry fight. Collapse one flank before the rear guard arrives.</translation>
-    </message>
-    <message>
-        <source>Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody moves until the whole column is inside.</source>
-        <translation>Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody moves until the whole column is inside.</translation>
     </message>
     <message>
         <source>Late 218 BC: Publius Cornelius Scipio crossed the Ticinus with his cavalry and velites to find Hannibal and met Hannibal&apos;s horse coming the other way. Scipio put the javelin-men and his Gallic horse in front; the velites fled through their own squadrons at the first charge without throwing. Hannibal sent his bridled Iberian heavy horse straight at the Roman centre and the Numidians round both wings into the Roman rear. Scipio was wounded and carried out of the fight, by his seventeen-year-old son in the account Polybius heard, and the Romans fell back across the Po to Placentia. Altered: the consular town, the reserve camp and the river-shades are this campaign&apos;s invention, and here the consul&apos;s fall stands for his wounding: his force breaks as it did, and he is carried from the field.</source>
@@ -11653,10 +11549,6 @@ to see preview</translation>
         <translation>Paullus is dead. He would not take a horse to leave the field. Find his body and bury it with honour; Rome kept the wrong consul.</translation>
     </message>
     <message>
-        <source>Paullus&apos; reserves are crossing the Aufidus from the northern camp. Close the pocket faster.</source>
-        <translation>Paullus&apos; reserves are crossing the Aufidus from the northern camp. Close the pocket faster.</translation>
-    </message>
-    <message>
         <source>Provision the column for the descent: harvest timber, stone and iron from the pass while Allobroges war bands and Roman-paid camps contest every switchback and roll stones from the heights.</source>
         <translation>Provision the column for the descent: harvest timber, stone and iron from the pass while Allobroges war bands and Roman-paid camps contest every switchback and roll stones from the heights.</translation>
     </message>
@@ -11685,20 +11577,12 @@ to see preview</translation>
         <translation>Stay out of the water. Every Roman who wades it reaches you cold and slow. Mago&apos;s men lie hidden in the wood east of the second crossing; loose them on the Roman rear once the line is engaged.</translation>
     </message>
     <message>
-        <source>Strike now. Take Flaminius at the basin watch before the column finds your camp.</source>
-        <translation>Strike now. Take Flaminius at the basin watch before the column finds your camp.</translation>
-    </message>
-    <message>
         <source>The African dies in his own fog by his own lake. Tell the Senate it was done by the new man they never wanted for consul.</source>
         <translation>The African dies in his own fog by his own lake. Tell the Senate it was done by the new man they never wanted for consul.</translation>
     </message>
     <message>
         <source>The Aufidus camp. So the ring closes. Tell the Senate to fortify the city. Tell Fabius I kept his counsel to the end. I stay here with my men.</source>
         <translation>The Aufidus camp. So the ring closes. Tell the Senate to fortify the city. Tell Fabius I kept his counsel to the end. I stay here with my men.</translation>
-    </message>
-    <message>
-        <source>The Roman column enters the corridor in marching order, blind in the mist. Wait for full commitment.</source>
-        <translation>The Roman column enters the corridor in marching order, blind in the mist. Wait for full commitment.</translation>
     </message>
     <message>
         <source>The Roman horse is with me by the river. Varro wanted this battle; I will fight it properly all the same. Close up on the bank. Do not let Hasdrubal through.</source>
@@ -11775,10 +11659,6 @@ to see preview</translation>
     <message>
         <source>The river runs north to south across the middle of the valley; the nearest crossing is due east of camp. Upstream of Hanno&apos;s Iberians the Rhône runs wide and shallow enough to wade - strike the Volcae from both sides at once.</source>
         <translation>The river runs north to south across the middle of the valley; the nearest crossing is due east of camp. Upstream of Hanno&apos;s Iberians the Rhône runs wide and shallow enough to wade - strike the Volcae from both sides at once.</translation>
-    </message>
-    <message>
-        <source>The road runs east along the lake. Bring the Gauls down off the western heights to shut its mouth, and the column has only one way left to go.</source>
-        <translation>The road runs east along the lake. Bring the Gauls down off the western heights to shut its mouth, and the column has only one way left to go.</translation>
     </message>
     <message>
         <source>The screen is coming across the flats. Javelin-men and the Gallic horse in front, my own horse behind them, the usual arrangement. Please try to stand still; it makes the reports so much tidier.</source>
@@ -12029,12 +11909,12 @@ to see preview</translation>
         <translation>Hannibal falls on the walls of his own city.</translation>
     </message>
     <message>
-        <source>Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
-        <translation>Hannibal is camped three miles from the Colline Gate and Rome has eleven gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</translation>
+        <source>Hannibal is camped three miles from the Colline Gate and Rome has nine gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</source>
+        <translation>Hannibal is camped three miles from the Colline Gate and Rome has nine gates, two castra and one consul. Hold the city through five assaults, or march out and burn his camp on the Anio.</translation>
     </message>
     <message>
-        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.</source>
-        <translation>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, eleven gates. Find out which one he wants before he does.</translation>
+        <source>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, nine gates. Find out which one he wants before he does.</source>
+        <translation>Hannibal is on the Anio. The Senate has decided to be calm about it, which is why the Senate is in the Curia and I am on the wall. Two castra, nine gates. Find out which one he wants before he does.</translation>
     </message>
     <message>
         <source>Hannibal. At the gates of Rome, exactly as promised. Somebody buy the field back.</source>
@@ -12257,10 +12137,6 @@ to see preview</translation>
         <translation>After fifteen years in Italy, Hannibal is recalled to defend Carthage. Scipio is camped at Tunis. Hold the triple wall through five assaults, or go out and burn the Roman camp.</translation>
     </message>
     <message>
-        <source>Break four Roman and Numidian assault phases on the plain.</source>
-        <translation>Break four Roman and Numidian assault phases on the plain.</translation>
-    </message>
-    <message>
         <source>Break the first three attacks to secure the isthmus before committing the veterans to a sortie.</source>
         <translation>Break the first three attacks to secure the isthmus before committing the veterans to a sortie.</translation>
     </message>
@@ -12341,10 +12217,6 @@ to see preview</translation>
         <translation>Join Hanno on the east bank</translation>
     </message>
     <message>
-        <source>Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together.</source>
-        <translation>Keep a force at home. Masinissa returns first, then the northern reserve and Italian horse strike together.</translation>
-    </message>
-    <message>
         <source>Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold.</source>
         <translation>Keep builders working behind the screen. The road tally counts everything harvested, even materials you spend. Breaking the first raiders brings food and gold.</translation>
     </message>
@@ -12373,10 +12245,6 @@ to see preview</translation>
         <translation>Scipio left a small guard between two towers west of the Gate of Tunis. Commit to an early sortie or wait until the assault columns pass.</translation>
     </message>
     <message>
-        <source>Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps.</source>
-        <translation>Scipio’s screen is riding out. Trap it against the river for remounts and provisions, or ride past it to the camps.</translation>
-    </message>
-    <message>
         <source>Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.</source>
         <translation>Select the Iberians behind the defenders or advance across the pontoon. Either force can secure the landing.</translation>
     </message>
@@ -12387,10 +12255,6 @@ to see preview</translation>
     <message>
         <source>Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing.</source>
         <translation>Smoke upstream! Hanno’s Iberians are behind the Volcae. Select them east of the pontoon and close on the landing.</translation>
-    </message>
-    <message>
-        <source>The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns.</source>
-        <translation>The centre and allied foot march together. Keep a reserve by the river. Recover their grain by defeating both columns.</translation>
     </message>
     <message>
         <source>The civic levy</source>
@@ -12751,6 +12615,138 @@ to see preview</translation>
     <message>
         <source>He shuts the book and is gone. He has not finished the page.</source>
         <translation>He shuts the book and is gone. He has not finished the page.</translation>
+    </message>
+    <message>
+        <source>Break all three Roman assaults. The quarter holds when the last consular column is dead in the streets.</source>
+        <translation>Break all three Roman assaults. The quarter holds when the last consular column is dead in the streets.</translation>
+    </message>
+    <message>
+        <source>Break four Roman and Numidian waves on the plain.</source>
+        <translation>Break four Roman and Numidian waves on the plain.</translation>
+    </message>
+    <message>
+        <source>Break the Roman horse on the town road and cut down the consul.</source>
+        <translation>Break the Roman horse on the town road and cut down the consul.</translation>
+    </message>
+    <message>
+        <source>Break the three assaults</source>
+        <translation>Break the three assaults</translation>
+    </message>
+    <message>
+        <source>Fall on Flaminius as he rides past beneath the ridge.</source>
+        <translation>Fall on Flaminius as he rides past beneath the ridge.</translation>
+    </message>
+    <message>
+        <source>Gallic warbands watch from the woods to see who pays. Punic silver settles it: hire them at the mercenary camp behind your lines.</source>
+        <translation>Gallic warbands watch from the woods to see who pays. Punic silver settles it: hire them at the mercenary camp behind your lines.</translation>
+    </message>
+    <message>
+        <source>He rides in the middle of the column. Gather every company on the ridge first; strung out along the heights, they die one at a time.</source>
+        <translation>He rides in the middle of the column. Gather every company on the ridge first; strung out along the heights, they die one at a time.</translation>
+    </message>
+    <message>
+        <source>Hold the southern bank through every Roman crossing.</source>
+        <translation>Hold the southern bank through every Roman crossing.</translation>
+    </message>
+    <message>
+        <source>Its picket holds the far end of the bridge. Break it there before you go for the gate.</source>
+        <translation>Its picket holds the far end of the bridge. Break it there before you go for the gate.</translation>
+    </message>
+    <message>
+        <source>June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the marching town and the shore camp are the game&apos;s, and so is the Sepulcher altar by the lake.</source>
+        <translation>June 217 BC: Hannibal drew the consul Gaius Flaminius along the narrow northern shore of Lake Trasimene. Morning mist lay thick over the lake road while the hilltops stood clear. Gauls and cavalry waited on the heights by the entrance, Balearic slingers and light troops along the ridge, Africans and Iberians on the hill across the exit. The column, strung out in marching order, had no room to deploy. Flaminius was cut down by an Insubrian horseman, Ducarius; some fifteen thousand Romans died, and six thousand who broke out of the van surrendered to Maharbal the next day. Altered here: the marching town and the shore camp are the game&apos;s, and so is the Sepulcher altar by the lake.</translation>
+    </message>
+    <message>
+        <source>Kill the consul on the lake road</source>
+        <translation>Kill the consul on the lake road</translation>
+    </message>
+    <message>
+        <source>Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody strikes until the consul is below us.</source>
+        <translation>Lake on their left, hills on their right, mist over both. Gauls on the heights by the entrance, slingers along the ridge. Nobody strikes until the consul is below us.</translation>
+    </message>
+    <message>
+        <source>Ligurians and Gauls still take Carthage&apos;s silver. Hire them at the mercenary camp behind headquarters, before Masinissa&apos;s riders cut the roads.</source>
+        <translation>Ligurians and Gauls still take Carthage&apos;s silver. Hire them at the mercenary camp behind headquarters, before Masinissa&apos;s riders cut the roads.</translation>
+    </message>
+    <message>
+        <source>Lose the camp and the road to Carthage lies open.</source>
+        <translation>Lose the camp and the road to Carthage lies open.</translation>
+    </message>
+    <message>
+        <source>Scipio has ridden out to count us, with all his horse and his javelin-men. Take him in the open, before his infantry comes up.</source>
+        <translation>Scipio has ridden out to count us, with all his horse and his javelin-men. Take him in the open, before his infantry comes up.</translation>
+    </message>
+    <message>
+        <source>Scipio stands behind his javelin-men. Hold his front with the heavy horse and send the Numidians round the flank, straight at him.</source>
+        <translation>Scipio stands behind his javelin-men. Hold his front with the heavy horse and send the Numidians round the flank, straight at him.</translation>
+    </message>
+    <message>
+        <source>Strike now! Flaminius is right below the ridge, in the middle of his column.</source>
+        <translation>Strike now! Flaminius is right below the ridge, in the middle of his column.</translation>
+    </message>
+    <message>
+        <source>Take the marching town</source>
+        <translation>Take the marching town</translation>
+    </message>
+    <message>
+        <source>The Gauls of this bank will fight for coin. Open the mercenary camp among your tents and hire a warband: gold is all they ask.</source>
+        <translation>The Gauls of this bank will fight for coin. Open the mercenary camp among your tents and hire a warband: gold is all they ask.</translation>
+    </message>
+    <message>
+        <source>The column is on the lake road, in marching order and blind in the mist. Bring every company to the ridge above it and wait for the consul.</source>
+        <translation>The column is on the lake road, in marching order and blind in the mist. Bring every company to the ridge above it and wait for the consul.</translation>
+    </message>
+    <message>
+        <source>The consul&apos;s infantry</source>
+        <translation>The consul&apos;s infantry</translation>
+    </message>
+    <message>
+        <source>The reserve&apos;s officer holds the camp across the bridge.</source>
+        <translation>The reserve&apos;s officer holds the camp across the bridge.</translation>
+    </message>
+    <message>
+        <source>The van&apos;s tribune holds the shore camp at the eastern end of the lake.</source>
+        <translation>The van&apos;s tribune holds the shore camp at the eastern end of the lake.</translation>
+    </message>
+    <message>
+        <source>The war chest is full. The mercenary camp at headquarters turns it into warbands, and every Roman assault you break pays for another.</source>
+        <translation>The war chest is full. The mercenary camp at headquarters turns it into warbands, and every Roman assault you break pays for another.</translation>
+    </message>
+    <message>
+        <source>Win the cavalry duel</source>
+        <translation>Win the cavalry duel</translation>
+    </message>
+    <message>
+        <source>With the consul dead, its camp belongs to nobody. Stand in the yard until it is yours.</source>
+        <translation>With the consul dead, its camp belongs to nobody. Stand in the yard until it is yours.</translation>
+    </message>
+    <message>
+        <source>With the consul down, the town belongs to nobody. Hold the yard until the standard changes.</source>
+        <translation>With the consul down, the town belongs to nobody. Hold the yard until the standard changes.</translation>
+    </message>
+    <message>
+        <source>Iron bells answer beneath the south-western crossing. Break both risings of the dead before you march east.</source>
+        <translation>Iron bells answer beneath the south-western crossing. Break both risings of the dead before you march east.</translation>
+    </message>
+    <message>
+        <source>Lay the dead to rest</source>
+        <translation>Lay the dead to rest</translation>
+    </message>
+    <message>
+        <source>You need not hunt down the last company: a nation leaves the field with its commander.</source>
+        <translation>You need not hunt down the last company: a nation leaves the field with its commander.</translation>
+    </message>
+    <message>
+        <source>Clear the desert shrine north-west of your camp. It raises another company every three minutes and sends them at you once they are many. Its hoard pays for the push east.</source>
+        <translation>Clear the desert shrine north-west of your camp. It raises another company every three minutes and sends them at you once they are many. Its hoard pays for the push east.</translation>
+    </message>
+    <message>
+        <source>Hold the ruins once the last of them is down. Purified ground pays out its hoard and raises no more dead.</source>
+        <translation>Hold the ruins once the last of them is down. Purified ground pays out its hoard and raises no more dead.</translation>
+    </message>
+    <message>
+        <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
+        <translation>Break the old grave north of your hill before the Romans count its dead as theirs.</translation>
     </message>
 </context>
 <context>
@@ -15426,6 +15422,14 @@ Right-click to cancel.</translation>
         <source>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</source>
         <translation>Climbs at a wall, vaults a low obstacle and leaps across a gap. Hold it on the run to take them as they come.</translation>
     </message>
+    <message>
+        <source>Get on or off a horse or an elephant</source>
+        <translation>Get on or off a horse or an elephant</translation>
+    </message>
+    <message>
+        <source>Horses stand at the stables of a city. An elephant has to be one of your own.</source>
+        <translation>Horses stand at the stables of a city. An elephant has to be one of your own.</translation>
+    </message>
 </context>
 <context>
     <name>QuestLog</name>
@@ -15792,6 +15796,10 @@ Right-click to cancel.</translation>
     <message>
         <source>Enemies are climbing below your stones. Roll them!</source>
         <translation>Enemies are climbing below your stones. Roll them!</translation>
+    </message>
+    <message>
+        <source>Stones above! The enemy is about to roll them down. Get your men off the slope!</source>
+        <translation>Stones above! The enemy is about to roll them down. Get your men off the slope!</translation>
     </message>
 </context>
 <context>
@@ -16398,6 +16406,46 @@ Right-click to cancel.</translation>
     <message>
         <source>Jump</source>
         <translation>Jump</translation>
+    </message>
+    <message>
+        <source>Ride the horse</source>
+        <translation>Ride the horse</translation>
+    </message>
+    <message>
+        <source>Ride the elephant</source>
+        <translation>Ride the elephant</translation>
+    </message>
+    <message>
+        <source>Get off</source>
+        <translation>Get off</translation>
+    </message>
+    <message>
+        <source>Stamp</source>
+        <translation>Stamp</translation>
+    </message>
+    <message>
+        <source>Run</source>
+        <translation>Run</translation>
+    </message>
+    <message>
+        <source>Gallop</source>
+        <translation>Gallop</translation>
+    </message>
+    <message>
+        <source>Spur</source>
+        <translation>Spur</translation>
+    </message>
+    <message>
+        <source>Elephant</source>
+        <translation>Elephant</translation>
+    </message>
+    <message>
+        <source>Horse</source>
+        <translation>Horse</translation>
+    </message>
+    <message>
+        <source>NOTHING TO RIDE IN REACH</source>
+        <translation>NOTHING TO RIDE IN REACH</translation>
     </message>
 </context>
 <context>

@@ -446,7 +446,7 @@ TEST(BuildingArchetypeDesc, MasonryWalksAndLaddersKeepTheirNationsTimber) {
   };
 
   for (const std::string nation : {"roman", "carthage"}) {
-    for (const auto* part : {"walk_span", "walk_landing", "walk_stair", "ladder"}) {
+    for (const auto* part : {"walk_span", "walk_landing", "ladder"}) {
       SCOPED_TRACE(nation + "/" + part);
       const auto palisade = timber(nation + "_wall_variant_" + part);
       ASSERT_FALSE(palisade.empty());

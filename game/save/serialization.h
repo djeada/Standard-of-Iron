@@ -66,9 +66,7 @@ public:
 private:
   static auto serialize_entity(const class Entity* entity,
                                WorldCapture capture) -> QJsonObject;
-  static void write_movement(const class Entity* entity,
-                             QJsonObject& entity_obj,
-                             bool replay_checkpoint);
+  static void write_movement(const class Entity* entity, QJsonObject& entity_obj);
   static void read_movement(class Entity* entity, const QJsonObject& json);
 };
 

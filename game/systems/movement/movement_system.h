@@ -2,7 +2,10 @@
 
 #include <QVector3D>
 
+#include <cstddef>
 #include <cstdint>
+#include <deque>
+#include <limits>
 #include <vector>
 
 #include "command_service.h"
@@ -10,7 +13,6 @@
 #include "core/system.h"
 #include "core/world.h"
 #include "movement_system_duel_footwork.h"
-#include "movement_system_path_requests.h"
 
 class QJsonObject;
 
@@ -43,12 +45,9 @@ private:
   friend class CommandService;
   friend class RouteFollowSystem;
 
-  static void apply_deferred_route(Engine::Core::World& world,
-                                   Engine::Core::EntityID entity_id,
-                                   const QVector3D& target,
-                                   bool precise_arrival);
-
-  static auto path_requests_of(Engine::Core::World& world) -> PathRequestQueue*;
+  // A search for a road that is not straight takes a while: so many at once, the rest
+  // in the ticks after.
+  static constexpr std::size_t k_searches_per_tick = 8U;
 
   static void follow_formation_slot(Engine::Core::World& world,
                                     const MoveIntent& intent,
@@ -79,12 +78,17 @@ private:
 
   void prepare_routes(Engine::Core::World& world);
 
-  void repath_after_obstruction_release(Engine::Core::World& world,
-                                        const Pathfinding& pathfinder);
+  // Something opened up: whoever's road falls short may get further now.
+  void look_again_after_a_release(Engine::Core::World& world,
+                                  const Pathfinding& pathfinder);
+  void look_for_a_road_later(Engine::Core::EntityID entity_id);
+  void search_for_roads(Engine::Core::World& world);
 
-  std::uint64_t m_obstruction_revision{0};
+  // Every world is looked over once before anything in it has opened up.
+  std::uint64_t m_obstruction_revision{std::numeric_limits<std::uint64_t>::max()};
   DuelFootwork m_duel_footwork;
-  PathRequestQueue m_path_requests;
+  // They look for a road one after the other, if their orders still need one by then.
+  std::deque<Engine::Core::EntityID> m_waiting_for_a_road;
 };
 
 } // namespace Game::Systems

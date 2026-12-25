@@ -80,8 +80,8 @@ struct EntityLine {
 
   std::int64_t goal_x = 0;
   std::int64_t goal_z = 0;
-  std::int64_t path_index = -1;
-  int movement_state = -1;
+  std::int64_t road_ahead = -1;
+  int walks = -1;
   std::int64_t stamina = -1;
   int running = -1;
   int hold_active = -1;
@@ -155,10 +155,11 @@ auto collect(const Engine::Core::World& world) -> std::vector<EntityLine> {
     }
     if (const auto* movement =
             world.try_get<Engine::Core::MovementComponent>(line.id)) {
-      line.goal_x = quantise(movement->get_goal_x());
-      line.goal_z = quantise(movement->get_goal_y());
-      line.path_index = static_cast<std::int64_t>(movement->get_path_index());
-      line.movement_state = static_cast<int>(movement->get_state());
+      auto const destination = movement->get_destination();
+      line.goal_x = quantise(destination.x);
+      line.goal_z = quantise(destination.z);
+      line.road_ahead = quantise(movement->get_route().remaining());
+      line.walks = static_cast<int>(movement->get_has_target());
     }
     if (const auto* stamina = world.try_get<Engine::Core::StaminaComponent>(line.id)) {
       line.stamina = quantise(stamina->stamina);
@@ -259,8 +260,8 @@ void mix_movement(std::uint64_t& digest, const EntityLine& line) {
   mix(digest, line.id);
   mix(digest, static_cast<std::uint64_t>(line.goal_x));
   mix(digest, static_cast<std::uint64_t>(line.goal_z));
-  mix(digest, static_cast<std::uint64_t>(line.path_index));
-  mix(digest, static_cast<std::uint64_t>(line.movement_state));
+  mix(digest, static_cast<std::uint64_t>(line.road_ahead));
+  mix(digest, static_cast<std::uint64_t>(line.walks));
   mix(digest, static_cast<std::uint64_t>(line.stamina));
   mix(digest, static_cast<std::uint64_t>(line.running));
   mix(digest, static_cast<std::uint64_t>(line.hold_active));

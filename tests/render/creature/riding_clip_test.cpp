@@ -1,11 +1,19 @@
 #include <QMatrix4x4>
+#include <QQuaternion>
 
 #include <array>
+#include <cmath>
+#include <cstdint>
 #include <gtest/gtest.h>
 #include <string>
+#include <vector>
 
 #include "animation/bpat/bpat_format.h"
 #include "animation/bpat/bpat_registry.h"
+#include "animation/clip_manifest.h"
+#include "animation/rig/mounted_seat.h"
+#include "render/creature/humanoid/schema/blend_profile.h"
+#include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/creature/humanoid_clip_ids.h"
 #include "tests/render/test_asset_paths.h"
 
@@ -81,6 +89,95 @@ TEST(RidingClip, RidingChargeClipIsNonLooping) {
   auto const clip = blob->clip(k_riding_charge_clip);
   EXPECT_FALSE(clip.loops) << "riding_charge must be non-looping";
   EXPECT_GT(clip.frame_count, 0U);
+}
+
+TEST(RidingClip, ARiderWithHisArmsFreeHasHisHipsWhereAStandingManHasThem) {
+  auto const root = TestAssets::find_creature_assets_dir("humanoid_sword.bpat");
+  if (root.empty()) {
+    GTEST_SKIP() << "baked .bpat assets not found";
+  }
+  auto& reg = BpatRegistry::instance();
+  ASSERT_TRUE(
+      reg.load_species(k_species_humanoid_sword, root + "/humanoid_sword.bpat"));
+  auto const* blob = reg.blob(k_species_humanoid_sword);
+  ASSERT_NE(blob, nullptr);
+  ASSERT_EQ(blob->clip_count(),
+            static_cast<std::uint32_t>(Animation::k_humanoid_clip_count));
+  struct Astride {
+    std::uint16_t clip;
+    const char* name;
+  };
+  constexpr auto k_hips =
+      static_cast<std::size_t>(Render::Humanoid::HumanoidBone::Pelvis);
+  auto const bind = blob->bind_palette()[k_hips];
+  for (auto const& [id, name] :
+       {Astride{Animation::k_humanoid_astride_idle_clip, "astride_idle"},
+        Astride{Animation::k_humanoid_astride_gallop_clip, "astride_gallop"},
+        Astride{Animation::k_humanoid_astride_idle_bow_clip, "astride_idle_bow"},
+        Astride{Animation::k_humanoid_astride_gallop_bow_clip, "astride_gallop_bow"}}) {
+    auto const clip = blob->clip(id);
+    EXPECT_EQ(clip.name, name);
+    EXPECT_TRUE(clip.loops) << name;
+    for (std::uint32_t frame = 0; frame < clip.frame_count; ++frame) {
+      auto const hips =
+          (blob->frame_palette_view(clip.frame_offset + frame)[k_hips] * bind)
+              .column(3)
+              .toVector3D();
+      EXPECT_NEAR(hips.x(), 0.0F, 0.01F) << name;
+      EXPECT_NEAR(hips.y(), Animation::Rig::MountedSeat::standing_hips_y, 0.01F)
+          << name;
+      EXPECT_NEAR(hips.z(), 0.0F, 0.01F) << name;
+    }
+  }
+}
+
+TEST(RidingClip, ARiderTurnsAtTheWaistAndKeepsHisSeat) {
+  using Render::Humanoid::HumanoidBone;
+  auto const root = TestAssets::find_creature_assets_dir("humanoid_sword.bpat");
+  if (root.empty()) {
+    GTEST_SKIP() << "baked .bpat assets not found";
+  }
+  auto& reg = BpatRegistry::instance();
+  ASSERT_TRUE(
+      reg.load_species(k_species_humanoid_sword, root + "/humanoid_sword.bpat"));
+  auto const* blob = reg.blob(k_species_humanoid_sword);
+  ASSERT_NE(blob, nullptr);
+  auto const clip = blob->clip(Animation::k_humanoid_astride_gallop_clip);
+  auto const sampled =
+      blob->frame_local_pose_view(clip.frame_offset + (clip.frame_count / 3U));
+  std::vector<LocalBonePose> pose(sampled.begin(), sampled.end());
+  ASSERT_GE(pose.size(), Render::Humanoid::k_bone_count);
+
+  auto const way_of = [&pose](HumanoidBone bone) {
+    QQuaternion way;
+    for (auto at = static_cast<std::uint8_t>(bone);
+         at != Render::Humanoid::k_invalid_bone;
+         at = Render::Humanoid::k_bone_parents[at]) {
+      way = pose[at].rotation * way;
+    }
+    return way;
+  };
+  auto const agree = [](const QQuaternion& a, const QQuaternion& b) {
+    return std::abs(QQuaternion::dotProduct(a.normalized(), b.normalized()));
+  };
+  auto const chest = way_of(HumanoidBone::Chest);
+  std::array const seat{HumanoidBone::Pelvis, HumanoidBone::KneeL, HumanoidBone::KneeR};
+  std::vector<QQuaternion> before;
+  for (auto const bone : seat) {
+    before.push_back(way_of(bone));
+  }
+
+  constexpr float k_turn = 60.0F;
+  Render::Humanoid::turn_trunk(pose, k_turn);
+
+  EXPECT_GT(agree(way_of(HumanoidBone::Chest),
+                  QQuaternion::fromAxisAndAngle(0.0F, 1.0F, 0.0F, k_turn) * chest),
+            0.99999F)
+      << "his shoulders go all the way round, however he leans in the saddle";
+  for (std::size_t i = 0; i < seat.size(); ++i) {
+    EXPECT_GT(agree(way_of(seat[i]), before[i]), 0.99999F)
+        << "his hips and legs stay with the horse";
+  }
 }
 
 TEST(RidingClip, RidingSwordStrikeClipIsNonLooping) {

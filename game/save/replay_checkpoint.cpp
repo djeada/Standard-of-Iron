@@ -29,9 +29,9 @@
 #include "../systems/economy/marketplace_system.h"
 #include "../systems/global_stats_registry.h"
 #include "../systems/movement/movement_system.h"
-#include "../systems/movement/route_follow_system.h"
 #include "../systems/navigation/navigation_service.h"
 #include "../systems/navigation/pathfinding.h"
+#include "../systems/navigation/wall_network_service.h"
 #include "../systems/player_resource_registry.h"
 #include "../systems/projectile_system.h"
 #include "../systems/settlement_life_system.h"
@@ -173,7 +173,6 @@ auto capture_replay_checkpoint(Game::Session::SessionContext& session,
   auto& world = session.world();
   const auto& clock = session.clock();
   const auto rng = session.rng().state();
-  const auto* routes = world.get_system<Game::Systems::RouteFollowSystem>();
   const auto* commands = world.get_system<Game::Command::CommandSystem>();
   const auto* projectiles = world.get_system<Game::Systems::ProjectileSystem>();
   const auto* combat = world.get_system<Game::Systems::CombatSystem>();
@@ -193,7 +192,7 @@ auto capture_replay_checkpoint(Game::Session::SessionContext& session,
     words.append(u64_to_json(word));
   }
   QJsonObject state{
-      {"version", 4},
+      {"version", 5},
       {"tick", u64_to_json(clock.tick())},
       {"world_tick", u64_to_json(world.tick_id())},
       {"speed", clock.time_scale()},
@@ -210,8 +209,6 @@ auto capture_replay_checkpoint(Game::Session::SessionContext& session,
       {"projectiles",
        projectiles != nullptr ? QJsonValue(projectiles->capture_checkpoint())
                               : QJsonValue()},
-      {"routes",
-       routes != nullptr ? QJsonValue(routes->capture_checkpoint()) : QJsonValue()},
       {"movement",
        movement != nullptr ? QJsonValue(movement->capture_checkpoint()) : QJsonValue()},
       {"navigation",
@@ -261,7 +258,7 @@ auto restore_replay_checkpoint(
   const auto speed = state.value(QLatin1String("speed")).toDouble();
   const auto world = state.value(QLatin1String("world")).toObject();
   const auto registry = decode_registry(state.value("registry").toObject());
-  if (state.value(QLatin1String("version")).toInt() != 4 || !tick || !world_tick ||
+  if (state.value(QLatin1String("version")).toInt() != 5 || !tick || !world_tick ||
       !rng || !std::isfinite(speed) || speed <= 0.0 || !registry ||
       !world.value(QLatin1String("entities")).isArray()) {
     return false;
@@ -328,11 +325,6 @@ auto restore_replay_checkpoint(
       !projectiles->restore_checkpoint(state.value("projectiles").toObject())) {
     return false;
   }
-  if (auto* routes = target.get_system<Game::Systems::RouteFollowSystem>();
-      routes != nullptr &&
-      !routes->restore_checkpoint(state.value("routes").toObject())) {
-    return false;
-  }
   if (const auto* map = session.terrain().get_height_map()) {
     session.navigation().initialize(map->get_width(), map->get_height());
     session.terrain().seal();
@@ -353,6 +345,7 @@ auto restore_replay_checkpoint(
       !pathfinder->restore_checkpoint(state.value("navigation").toObject())) {
     return false;
   }
+  Game::Systems::WallNetworkService::lay_walks(target);
   if (auto* movement = target.get_system<Game::Systems::MovementSystem>();
       movement != nullptr &&
       !movement->restore_checkpoint(state.value("movement").toObject())) {

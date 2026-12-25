@@ -19,6 +19,7 @@ flat in vec3 v_team_color;
 flat in vec4 v_wear_params;
 flat in float v_team_emphasis;
 flat in float v_eyelid_closure;
+flat in float v_mouth_gap;
 in float v_shadow;
 
 out vec4 frag_color;
@@ -43,8 +44,8 @@ void main() {
 #if SOI_QUALITY_TIER == SOI_TIER_LOW
   float zoom = readable_zoom(v_pos_ws);
   if (zoom < 0.5) {
-    base =
-        apply_face_features(base, v_material_id, color_role, v_tex, v_eyelid_closure);
+    base = apply_face_features(
+        base, v_material_id, color_role, v_tex, v_eyelid_closure, v_mouth_gap);
   }
   vec3 surface_normal = normalize(v_normal_ws);
   vec3 color = shade_low_character(
@@ -55,7 +56,8 @@ void main() {
   base = apply_cloak_trim(base, v_tex);
   base = apply_garment_detail(base, v_tex);
   base = apply_pelt_pattern(base, v_tex);
-  base = apply_face_features(base, v_material_id, color_role, v_tex, v_eyelid_closure);
+  base = apply_face_features(
+      base, v_material_id, color_role, v_tex, v_eyelid_closure, v_mouth_gap);
   float zoom = readable_zoom(v_pos_ws);
 
   vec4 readable_wear = v_wear_params;

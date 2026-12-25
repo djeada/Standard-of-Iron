@@ -1,0 +1,10 @@
+{
+  "maps": [
+    "map_rivers.json",
+    "map_forest.json",
+    "map_mountain.json",
+    "map_spanish_grove.json",
+    "map_copper_canyons.json",
+    "map_amber_delta.json"
+  ]
+}

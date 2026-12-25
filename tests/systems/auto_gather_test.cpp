@@ -25,6 +25,7 @@
 #include "game/systems/unit_activity.h"
 #include "game/units/spawn_type.h"
 #include "save/serialization.h"
+#include "tests/support/movement_test_access.h"
 
 namespace {
 
@@ -425,8 +426,8 @@ TEST_F(AutoGatherTest, RepeatingTheOrderLeavesAWorkerWalkingToItsNodeAlone) {
   auto* builder = builder_of(worker);
   ASSERT_TRUE(builder->has_construction_site);
   auto* movement = worker->get_component<Engine::Core::MovementComponent>();
-  movement->engage_manual_move(builder->construction_site_x,
-                               builder->construction_site_z);
+  MovementTestAccess::walk_to(
+      *worker, builder->construction_site_x, builder->construction_site_z);
 
   order_auto_gather(world, worker);
 
@@ -446,8 +447,8 @@ TEST_F(AutoGatherTest, ANewPriorityCallsOffTheWalkWithTheNode) {
   ASSERT_EQ(builder->product_type,
             std::string(Game::Systems::k_builder_product_cut_tree));
   auto* movement = worker->get_component<Engine::Core::MovementComponent>();
-  movement->engage_manual_move(builder->construction_site_x,
-                               builder->construction_site_z);
+  MovementTestAccess::walk_to(
+      *worker, builder->construction_site_x, builder->construction_site_z);
 
   order_auto_gather(
       world, worker, std::string(Game::Systems::k_builder_product_collect_iron_ore));

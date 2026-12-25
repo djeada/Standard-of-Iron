@@ -221,7 +221,6 @@
       "difficulty": "normal",
       "difficulty_scaling": false,
       "team_id": 99,
-      "economy": false,
       "strategy": "defensive",
       "posture": "garrison",
       "starting_units": [

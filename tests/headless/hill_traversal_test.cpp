@@ -442,9 +442,7 @@ auto stall_report(Game::Session::SessionContext& session, EntityID id) -> std::s
   out << "repaths=" << facts->progress.repath_count
       << " repath_reason=" << static_cast<int>(facts->progress.repath_reason)
       << " rung=" << static_cast<int>(facts->progress.stall.rung)
-      << " stalled=" << facts->progress.stall.stalled_seconds
-      << "s no_closer=" << facts->progress.stall.no_closer_seconds
-      << "s queued=" << facts->progress.stall.queued_seconds
+      << " stalled=" << facts->progress.stalled_seconds
       << "s blocked_steps=" << facts->progress.blocked_steps
       << " recovery_attempts=" << facts->progress.stall.recovery_attempts
       << " order_goal=(" << movement->get_goal_x() << ", " << movement->get_goal_y()

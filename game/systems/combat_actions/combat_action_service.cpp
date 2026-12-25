@@ -4,10 +4,11 @@
 #include <cmath>
 
 #include "../../audio/cue_ids.h"
+#include "../../core/commander_ride.h"
 #include "../../core/component.h"
 #include "../../core/fighter_cue.h"
 #include "../../core/world.h"
-#include "../../units/spawn_type.h"
+#include "../combat_system/ridden_animal.h"
 #include "../rpg_combat_system/rpg_bow_draw.h"
 #include "combat_action_events.h"
 #include "commander_combo.h"
@@ -33,10 +34,6 @@ constexpr float k_heavy_follow_through = 0.78F;
   }
   return !attack->can_melee ||
          attack->preferred_mode == Engine::Core::AttackComponent::CombatMode::Ranged;
-}
-
-[[nodiscard]] auto is_mounted_unit(const Engine::Core::UnitComponent* unit) -> bool {
-  return unit != nullptr && Game::Units::is_cavalry(unit->spawn_type);
 }
 
 [[nodiscard]] auto target_outside_normal_reach(Engine::Core::World& world,
@@ -178,10 +175,22 @@ auto CombatActionService::request_attack(
     return result;
   }
 
+  // No blade gets down to anybody from a howdah: his elephant strikes for him.
+  if (auto const mount = Engine::Core::mount_under(*attacker);
+      mount && !mount->build().astride && mode == Mode::Melee) {
+    result.accepted = true;
+    result.outcome = Combat::begin_stamp(world, mount->id)
+                         ? Engine::Core::CombatIntentOutcome::Accepted
+                         : Engine::Core::CombatIntentOutcome::Committed;
+    record_outcome(*attacker, result.outcome);
+    return result;
+  }
+
   auto const attack_family =
       Engine::Core::attack_family_of(*attacker, unit->spawn_type, mode);
   auto const weapon = weapon_family_of(attack_family);
   bool const melee = weapon == WeaponFamily::Sword || weapon == WeaponFamily::Spear;
+  bool const on_horseback = Engine::Core::is_on_horseback(*attacker);
   Engine::Core::MeleeIntent swing{};
   CombatActionId opener = CombatActionId::None;
   if (melee) {
@@ -190,13 +199,13 @@ auto CombatActionService::request_attack(
         attacker->get_component<Engine::Core::CommanderBodyControlComponent>(),
         weapon,
         attack->melee_range);
-    opener = select_melee_action(swing, attack_family, is_mounted_unit(unit), false);
+    opener = select_melee_action(swing, attack_family, on_horseback, false);
   }
   bool const outside =
       melee && target_outside_normal_reach(
                    world, *attacker, request.target_hint_id, attack->melee_range);
   auto const blow =
-      melee && is_mounted_unit(unit)
+      melee && on_horseback
           ? CommanderBlow{.id = opener,
                           .heavy = request.intent_type ==
                                    Engine::Core::CommanderCombatIntentType::Heavy}

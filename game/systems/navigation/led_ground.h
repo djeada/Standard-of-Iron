@@ -2,8 +2,10 @@
 
 #include <QVector3D>
 
-#include <cstdint>
+#include <limits>
 #include <optional>
+
+#include "game/core/commander_flight.h"
 
 namespace Game::Systems {
 
@@ -14,9 +16,10 @@ namespace Game::Systems {
 namespace LedGround {
 
 inline constexpr float k_body_radius = 0.24F;
+inline constexpr float k_body_height = 1.12F;
+inline constexpr float k_open_sky = std::numeric_limits<float>::infinity();
 
-// What he steps onto without breaking stride, and tucks his feet over in a jump.
-inline constexpr float k_step_height = 0.45F;
+inline constexpr float k_step_height = k_commander_step_height;
 
 // Steeper ground than this he can only go down or along.
 inline constexpr float k_hill_climb_grade = 2.0F;
@@ -29,30 +32,23 @@ struct Contact {
   float depth{0.0F};
   // World height of the highest reachable surface directly under the feet.
   float support{0.0F};
+  // World height of the lowest thing that hangs over his head.
+  float ceiling{k_open_sky};
 };
 
-// Stands for every curtain wall at once: a body on the wall walk is beside
-// them all, and only what rises beside the deck can stop it.
-inline constexpr std::uint64_t k_every_wall = ~std::uint64_t{0};
+[[nodiscard]] auto contact(float x, float z, float radius, float feet) -> Contact;
 
-// Only the wall being crested may be ignored. Gate towers always stay solid.
-[[nodiscard]] auto contact(float x,
-                           float z,
-                           float radius,
-                           float feet,
-                           std::uint64_t climbing_wall = 0) -> Contact;
+// True where a building hangs something over the street between these two heights.
+[[nodiscard]] auto
+hung_over(float x, float z, float radius, float low, float high) -> bool;
 
 // True where a roof stands over open floor at this height: under an arcade.
 [[nodiscard]] auto under_roof(float x, float z, float feet) -> bool;
 
-// Probe a landing with the same collisions and support as an ordinary step.
-[[nodiscard]] auto
-ledge_height(float x,
-             float z,
-             float radius,
-             float feet,
-             float max_rise,
-             std::uint64_t climbing_wall = 0) -> std::optional<float>;
+// Probe a landing with the same collisions and support as an ordinary step. What hangs
+// over the street is met from where his feet are now: it is no ledge to climb to.
+[[nodiscard]] auto ledge_height(
+    float x, float z, float radius, float feet, float max_rise) -> std::optional<float>;
 
 struct Slope {
   float grade{0.0F};
@@ -71,6 +67,7 @@ struct Slope {
 struct Footing {
   float height{0.0F};
   float grade{0.0F};
+  float ceiling{k_open_sky};
 };
 [[nodiscard]] auto
 footing(const QVector3D& at, const QVector3D& way, float feet) -> Footing;

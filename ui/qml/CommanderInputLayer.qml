@@ -252,6 +252,10 @@ Item {
             if (root.commander.take_weapon)
                 root.commander.take_weapon();
             return true;
+        case "commander.ride":
+            if (root.commander.ride)
+                root.commander.ride();
+            return true;
         case "commander.toggle_camera_mode":
             if (root.commander.toggle_camera_mode)
                 root.commander.toggle_camera_mode();

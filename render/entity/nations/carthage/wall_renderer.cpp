@@ -19,19 +19,13 @@ const WallPalette k_wall_palette{.wood_light = BuildingPalette::k_palisade_light
                                  .earth_dark = BuildingPalette::k_earth_dark,
                                  .rubble = BuildingPalette::k_sandstone_dark,
                                  .alternate_starts_light = false};
-const WallGeometry k_wall_geometry{.earthwork_base = true,
-                                   .irregular_stakes = true,
-                                   .open_span_length = 1.00F,
-                                   .stake_height = 2.44F,
-                                   .stake_radius = 0.120F,
-                                   .tip_height = 0.38F,
-                                   .post_radius = 0.220F,
-                                   .post_extra_height = 0.22F,
-                                   .lower_rail_y = 0.70F,
-                                   .upper_rail_y = 1.52F,
-                                   .rail_radius = 0.070F,
-                                   .berm_half_width = 0.40F,
-                                   .berm_height = 0.26F};
+const WallGeometry k_wall_geometry{
+    .irregular_stakes = true,
+    .stake_height = Game::Systems::WallWalk::k_deck_height + 0.44F,
+    .tip_height = 0.38F,
+    .post_extra_height = 0.22F,
+    .lower_rail_y = Game::Systems::WallWalk::k_deck_height * 0.35F,
+    .upper_rail_y = Game::Systems::WallWalk::k_deck_height * 0.76F};
 auto wall_archetypes() -> const WallArchetypeSet& {
   static const WallArchetypeSet archetypes =
       wall_archetype_set("carthage_wall_variant");

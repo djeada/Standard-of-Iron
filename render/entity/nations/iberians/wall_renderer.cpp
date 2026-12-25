@@ -22,13 +22,9 @@ const WallPalette k_wall_palette{.wood_light = Stone::k_sandstone_light,
                                  .rubble = Stone::k_sandstone_dark,
                                  .alternate_starts_light = false};
 const WallGeometry k_wall_geometry{.solid_masonry = true,
-                                   .earthwork_base = false,
-                                   .open_span_length = 1.00F,
-                                   .stake_height = 2.80F,
-                                   .post_radius = 0.30F,
-                                   .post_extra_height = 0.30F,
                                    .masonry_half_width = 0.46F,
-                                   .masonry_height = 2.60F};
+                                   .masonry_height =
+                                       Game::Systems::WallWalk::k_deck_height + 0.60F};
 
 auto wall_archetypes() -> const WallArchetypeSet& {
   static const WallArchetypeSet archetypes =

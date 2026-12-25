@@ -64,9 +64,6 @@ void Healer::init(const SpawnParams& params) {
   }
 
   m_mv = e->add_component<Engine::Core::MovementComponent>();
-  if (m_mv != nullptr) {
-    m_mv->set_rest_position(params.position.x(), params.position.z());
-  }
 
   m_atk = e->add_component<Engine::Core::AttackComponent>();
   if (m_atk != nullptr) {

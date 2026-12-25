@@ -1,3 +1,6 @@
+#include <QDir>
+#include <QFileInfo>
+#include <QJsonObject>
 #include <QSet>
 #include <QString>
 #include <QVariantList>
@@ -7,6 +10,7 @@
 #include <limits>
 #include <string>
 
+#include "game/map/json_file.h"
 #include "game/map/map_catalog.h"
 #include "game/map/mission_catalog.h"
 
@@ -72,12 +76,19 @@ TEST(MissionCatalogTest, StandaloneMissionsAreOrderedByTheirAuthoredMenuOrder) {
 }
 
 TEST(MissionCatalogTest, NoMissionMapIsOfferedAsASkirmishField) {
-  const QSet<QString> mission_maps = Game::Map::MissionCatalog::mission_map_paths();
-  ASSERT_FALSE(mission_maps.isEmpty());
+  QSet<QString> mission_maps;
+  const QDir missions(QStringLiteral("assets/missions"));
+  for (const QString& file : missions.entryList({QStringLiteral("*.json")})) {
+    const QString map = Game::Map::read_json_object(missions.filePath(file))
+                            .value(QStringLiteral("map_path"))
+                            .toString();
+    mission_maps.insert(QFileInfo(map).fileName());
+  }
+  ASSERT_GE(mission_maps.size(), 15);
 
   for (const QVariant& entry : Game::Map::MapCatalog::available_maps()) {
     const QString path = entry.toMap().value(QStringLiteral("path")).toString();
-    EXPECT_FALSE(mission_maps.contains(path))
+    EXPECT_FALSE(mission_maps.contains(QFileInfo(path).fileName()))
         << path.toStdString()
         << " is authored around one mission's objective; offering it as a free-play "
            "field puts the player on a board with nothing to do";
@@ -87,5 +98,5 @@ TEST(MissionCatalogTest, NoMissionMapIsOfferedAsASkirmishField) {
 TEST(MissionCatalogTest, TheSkirmishRosterIsStillWorthOpening) {
   const QVariantList maps = Game::Map::MapCatalog::available_maps();
   EXPECT_GE(maps.size(), 6)
-      << "subtracting the mission maps has emptied the skirmish roster";
+      << "there is too little to choose from in the skirmish list";
 }

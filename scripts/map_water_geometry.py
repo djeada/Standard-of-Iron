@@ -12,6 +12,14 @@ against the tools' moat lands in the engine's water.
 from __future__ import annotations
 
 import math
+import re
+from collections.abc import Callable
+from functools import lru_cache
+from itertools import pairwise
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+RIBBON_HEADER = REPO_ROOT / "game/map/river_ribbon.h"
 
 RING_DEFAULT_SEGMENTS = 48
 RING_MIN_SEGMENTS = 12
@@ -158,3 +166,142 @@ def map_lakes(map_data: dict) -> list[Lake]:
             )
         )
     return lakes
+
+
+@lru_cache(maxsize=1)
+def river_ribbon_shape() -> dict[str, tuple[float, ...]]:
+    """`k_river_ribbon_shape`, every field as the header writes it."""
+    source = RIBBON_HEADER.read_text(encoding="utf-8")
+    start = source.index("k_river_ribbon_shape{")
+    fields = re.findall(
+        r"\.(\w+) = (\{[^}]*\}|[^,]*),", source[start : source.index("};", start)]
+    )
+    return {
+        name: tuple(float(value) for value in re.findall(r"[\d.]+", values))
+        for name, values in fields
+    }
+
+
+def value_noise(x: float, z: float) -> float:
+    """`Render::Ground::value_noise` from game/map/scatter/value_noise.h."""
+
+    def corner(cx: int, cz: int) -> float:
+        h = (cx * 73856093 ^ cz * 19349663) & 0xFFFFFFFF
+        h = (h ^ h >> 17) * 0xED5AD4BB & 0xFFFFFFFF
+        h = (h ^ h >> 11) * 0xAC4C1B51 & 0xFFFFFFFF
+        h = (h ^ h >> 15) * 0x31848BAB & 0xFFFFFFFF
+        return ((h ^ h >> 14) >> 8) / 0xFFFFFF
+
+    x0, z0 = math.floor(x), math.floor(z)
+    tx, tz = x - x0, z - z0
+    near = corner(x0, z0) * (1.0 - tx) + corner(x0 + 1, z0) * tx
+    far = corner(x0, z0 + 1) * (1.0 - tx) + corner(x0 + 1, z0 + 1) * tx
+    return near * (1.0 - tz) + far * tz
+
+
+class DrawnReach:
+    """One straight piece of a river with its banks where the engine draws them.
+
+    World metres. The water wanders off the authored line and swells and narrows,
+    `sample_ribbon_cross_section` in game/map/river_ribbon.h.
+    """
+
+    SECTION_SPACING = 0.5
+
+    def __init__(self, start: list[float], end: list[float], width: float):
+        self.start = start
+        self.end = end
+        self.width = width
+        self.length = math.hypot(end[0] - start[0], end[1] - start[1])
+        self.axis = (
+            (end[0] - start[0]) / self.length,
+            (end[1] - start[1]) / self.length,
+        )
+        self._sections: dict[int, tuple[float, float]] = {}
+
+    def _measure(self, along: float) -> tuple[float, float]:
+        shape = river_ribbon_shape()
+        t = min(1.0, max(0.0, along / self.length))
+        x = self.start[0] + self.axis[0] * self.length * t
+        z = self.start[1] + self.axis[1] * self.length * t
+        weights = shape["edge_noise_weights"]
+        ripple = sum(
+            value_noise(x * frequency, z * frequency) * weight
+            for frequency, weight in zip(
+                shape["edge_noise_frequencies"], weights, strict=True
+            )
+        )
+        ripple = ripple / sum(weights) * 2.0 - 1.0
+        bend = value_noise(
+            t * shape["meander_frequency"][0],
+            self.length * shape["meander_length_scale"][0],
+        )
+        offset = (
+            (bend * 2.0 - 1.0)
+            * self.width
+            * shape["meander_amplitude"][0]
+            * math.sin(math.pi * t)
+        )
+        half = self.width * 0.5 * shape["width_scale"][0]
+        return offset, half + ripple * half * shape["width_variation_scale"][0]
+
+    def section(self, along: float) -> tuple[float, float]:
+        """The water's middle, off the authored line, and its half width."""
+        place = min(self.length, max(0.0, along)) / self.SECTION_SPACING
+        index = math.floor(place)
+        for step in (index, index + 1):
+            if step not in self._sections:
+                self._sections[step] = self._measure(step * self.SECTION_SPACING)
+        (offset, half), (next_offset, next_half) = (
+            self._sections[index],
+            self._sections[index + 1],
+        )
+        share = place - index
+        return (
+            offset + (next_offset - offset) * share,
+            half + (next_half - half) * share,
+        )
+
+    def locate(self, x: float, z: float) -> tuple[float, float]:
+        """How far along the authored line a point lies, and how far off it."""
+        dx, dz = x - self.start[0], z - self.start[1]
+        return (
+            dx * self.axis[0] + dz * self.axis[1],
+            dz * self.axis[0] - dx * self.axis[1],
+        )
+
+    def covers(self, x: float, z: float) -> bool:
+        """`drawn_water_level_at` in game/map/bridge_geometry.h."""
+        along, across = self.locate(x, z)
+        offset, half = self.section(along)
+        beyond = along - min(self.length, max(0.0, along))
+        return math.hypot(beyond, across - offset) <= half
+
+
+def world_frame(
+    map_data: dict,
+) -> tuple[Callable[[list[float]], list[float]], Callable[[list[float]], list[float]]]:
+    """From authored coordinates to world metres, and back."""
+    if str(map_data.get("coord_system", "grid")).lower() == "world":
+        return (lambda point: [*point[:2]],) * 2
+    grid = map_data["grid"]
+    tile = float(grid.get("tile_size", 1.0))
+    middle = [float(grid[side]) * 0.5 - 0.5 for side in ("width", "height")]
+    return (
+        lambda point: [(p - m) * tile for p, m in zip(point, middle, strict=False)],
+        lambda point: [p / tile + m for p, m in zip(point, middle, strict=False)],
+    )
+
+
+DEFAULT_RIVER_WIDTH = 2.0
+
+
+def drawn_reaches(map_data: dict) -> list[DrawnReach]:
+    """Every river of a map, piece by piece, in world metres."""
+    to_world, _ = world_frame(map_data)
+    return [
+        DrawnReach(start, end, float(river.get("width", DEFAULT_RIVER_WIDTH)))
+        for river in map_data.get("rivers") or []
+        for start, end in pairwise(map(to_world, river_points(river)))
+        if math.dist(start, end) >= 0.01
+    ]

@@ -78,10 +78,7 @@ protected:
     entity->add_component<BuildingComponent>();
 
     if (spawn_type == Game::Units::SpawnType::WallSegment) {
-      auto* wall = entity->add_component<WallSegmentComponent>();
-      auto const snapped = WallNetworkService::snap_world_position(x, z);
-      wall->grid_x = snapped.x;
-      wall->grid_z = snapped.z;
+      entity->add_component<WallSegmentComponent>();
     }
 
     BuildingCollisionRegistry::instance().register_building(
@@ -381,9 +378,7 @@ TEST_F(BuildingObstructionLifecycleTest, UnitsRerouteThroughNewlyOpenedBreach) {
                              : "?")
         << " rung "
         << (facts != nullptr ? static_cast<int>(facts->progress.stall.rung) : -1)
-        << " holding " << (facts != nullptr && facts->progress.holding_at_obstruction)
-        << " abandoned "
-        << (facts != nullptr && facts->progress.stall.objective_abandoned)
+        << " holding " << (facts != nullptr && facts->progress.holding_at_obstruction())
         << " repaths " << (facts != nullptr ? facts->progress.repath_count : 0U)
         << " target " << (movement != nullptr && movement->get_has_target())
         << " goal (" << (movement != nullptr ? movement->get_goal_x() : 0.0F) << ", "
@@ -395,8 +390,8 @@ TEST_F(BuildingObstructionLifecycleTest, UnitsRerouteThroughNewlyOpenedBreach) {
         << " blocked_steps " << (facts != nullptr ? facts->progress.blocked_steps : 0U)
         << " clearance "
         << (movement != nullptr ? movement->get_navigation_clearance() : -1.0F)
-        << " path " << (movement != nullptr ? movement->get_path_index() : 0U) << "/"
-        << (movement != nullptr ? movement->get_path().size() : 0U);
+        << " left to walk "
+        << (movement != nullptr ? movement->get_route().remaining() : 0.0F);
   }
 }
 

@@ -13,6 +13,7 @@
 #include "combat_system/target_assignment.h"
 #include "combat_system/target_rules.h"
 #include "systems/movement/command_service.h"
+#include "util/planar_math.h"
 
 namespace Game::Systems {
 
@@ -20,26 +21,17 @@ namespace {
 
 constexpr float k_patrol_engagement_radius = 5.0F;
 
-constexpr float k_patrol_goal_epsilon_sq = 0.01F;
+constexpr float k_same_waypoint_metres = 0.1F;
 
 constexpr std::uint64_t k_enemy_scan_interval_ticks = 8;
-
-auto ordered_to(const Engine::Core::MovementComponent& movement,
-                float target_x,
-                float target_z) -> bool {
-  if (!movement.get_has_requested_goal()) {
-    return false;
-  }
-  float const dx = movement.get_requested_goal_x() - target_x;
-  float const dz = movement.get_requested_goal_z() - target_z;
-  return (dx * dx) + (dz * dz) <= k_patrol_goal_epsilon_sq;
-}
 
 auto already_walking_to(const Engine::Core::MovementComponent& movement,
                         float target_x,
                         float target_z) -> bool {
-  return movement.get_has_target() && movement.has_waypoints() &&
-         ordered_to(movement, target_x, target_z);
+  auto const& sent_to = movement.get_sent_to();
+  PlanarPoint const waypoint{.x = target_x, .z = target_z};
+  return movement.get_has_target() && sent_to &&
+         planar_length(*sent_to - waypoint) <= k_same_waypoint_metres;
 }
 
 } // namespace
@@ -135,11 +127,10 @@ void PatrolSystem::run(Engine::Core::SystemContext& context) {
     float const dz = target_z - transform.position.z;
     float const dist_sq = dx * dx + dz * dz;
 
-    float const to_goal_x = movement.get_goal_x() - transform.position.x;
-    float const to_goal_z = movement.get_goal_y() - transform.position.z;
+    PlanarPoint const here{.x = transform.position.x, .z = transform.position.z};
     bool const as_near_as_it_can_get =
-        movement.get_order_fell_short() && ordered_to(movement, target_x, target_z) &&
-        (to_goal_x * to_goal_x) + (to_goal_z * to_goal_z) < 1.0F;
+        movement.falls_short() && already_walking_to(movement, target_x, target_z) &&
+        planar_length(movement.get_route().end() - here) < 1.0F;
     if (dist_sq < 1.0F || as_near_as_it_can_get) {
 
       patrol->current_waypoint =

@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "../../core/component.h"
+#include "../../util/planar_vector.h"
 #include "../formation_combat_geometry.h"
 #include "../navigation/nav_grid.h"
 #include "../navigation/pathfinding.h"
@@ -79,38 +80,37 @@ auto chase_destination(const QVector3D& attacker_pos,
   return target_pos + approach * desired_distance;
 }
 
-auto should_queue_chase_command(Engine::Core::MovementComponent* movement,
-                                const QVector3D& target_pos,
-                                const QVector3D& desired_pos,
-                                bool goal_follows_attacker,
-                                float delta_time) -> bool {
-  if (movement == nullptr) {
-    return false;
-  }
+// How far a place lies from what is attacked: a building is as near as its nearest
+// wall.
+auto standoff(const ChaseInputs& in,
+              const ChaseGeometry& geo,
+              const QVector3D& place) -> float {
+  return is_building(in.target) ? structure_surface_distance(*in.target, place)
+                                : (place - geo.target_pos).length();
+}
 
-  if (!movement->get_has_target() && !movement->has_waypoints()) {
+auto should_queue_chase_command(const ChaseInputs& in,
+                                const ChaseGeometry& geo,
+                                const ChasePlan& plan,
+                                const Engine::Core::MovementComponent& movement)
+    -> bool {
+  if (!movement.get_has_target()) {
     return true;
   }
 
-  QVector3D const planned_target =
-      movement->get_has_requested_goal()
-          ? QVector3D(movement->get_requested_goal_x(),
-                      0.0F,
-                      movement->get_requested_goal_z())
-          : QVector3D(movement->get_goal_x(), 0.0F, movement->get_goal_y());
+  QVector3D const planned_target = level(movement.get_destination());
 
+  // A goal that follows the attacker round his target shifts with every step he takes.
+  // His order stands for as long as it leads him to the right distance.
+  float const off_plan = plan.goal_follows_attacker
+                             ? std::abs(standoff(in, geo, planned_target) -
+                                        standoff(in, geo, plan.desired_pos))
+                             : (planned_target - plan.desired_pos).length();
   float const frame_scale =
-      std::clamp(delta_time * Constants::k_reference_frames_per_second,
+      std::clamp(in.delta_time * Constants::k_reference_frames_per_second,
                  1.0F,
                  Constants::k_max_chase_threshold_scale);
-  float const threshold = Constants::k_new_command_threshold * frame_scale;
-  if (!goal_follows_attacker) {
-    return (planned_target - desired_pos).lengthSquared() > threshold * threshold;
-  }
-
-  float const planned_standoff = (planned_target - target_pos).length();
-  float const desired_standoff = (desired_pos - target_pos).length();
-  return std::abs(planned_standoff - desired_standoff) > threshold;
+  return off_plan > Constants::k_new_command_threshold * frame_scale;
 }
 
 auto plan_structure_chase(const ChaseInputs& in,
@@ -122,6 +122,7 @@ auto plan_structure_chase(const ChaseInputs& in,
     if (surface.distance > optimal_range + Constants::k_optimal_range_buffer) {
       plan.desired_pos = surface.point + surface.outward_normal * optimal_range;
       plan.desired_pos.setY(0.0F);
+      plan.goal_follows_attacker = true;
     } else {
       plan.hold_position = true;
     }
@@ -282,13 +283,7 @@ void steer_toward_target(const ChaseInputs& in,
   }
   if (plan.hold_position) {
     movement->stop();
-    movement->set_rest_position(in.attacker_transform->position.x,
-                                in.attacker_transform->position.z);
-  } else if (should_queue_chase_command(movement,
-                                        geo.target_pos,
-                                        plan.desired_pos,
-                                        plan.goal_follows_attacker,
-                                        in.delta_time)) {
+  } else if (should_queue_chase_command(in, geo, plan, *movement)) {
     chase_move_intents.push_back({attacker->get_id(), plan.desired_pos});
   }
 }

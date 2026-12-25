@@ -228,6 +228,13 @@ auto movement_animation_for_horse_gait(GaitType gait) noexcept
   return Render::Creature::MovementAnimationState::Idle;
 }
 
+auto horse_state_of(const HorseClipMoment& clip) noexcept
+    -> Render::Creature::AnimationStateId {
+  return clip.fighting ? Render::Creature::AnimationStateId::AttackMelee
+                       : Render::Creature::animation_state_for_movement(
+                             movement_animation_for_horse_gait(clip.gait));
+}
+
 namespace {
 
 constexpr float k_idle_breathing_primary_freq = 0.4F;
@@ -289,6 +296,41 @@ auto gait_has_motion(const Render::Creature::HorseAnimationStateComponent& state
          (state.gait_transition_progress < 1.0F && state.transition_has_motion);
 }
 
+// A new clip is a new pose from one frame to the next. This gives the body a moment to
+// get into it.
+void ease_clip(Render::Creature::HorseAnimationStateComponent& state,
+               HorseMotionSample& sample,
+               float time) noexcept {
+  constexpr float k_ease_seconds = 0.22F;
+  constexpr float k_longest_gap_seconds = 0.5F;
+  auto const now = sample.clip();
+  auto& shown = state.shown_clip;
+  float const since = time - state.clip_shown_at;
+  bool const seen_lately =
+      state.clip_shown_at >= 0.0F && since >= 0.0F && since <= k_longest_gap_seconds;
+  bool const goes_on =
+      horse_state_of(now) == horse_state_of(shown) && now.leaping == shown.leaping;
+  if (!seen_lately) {
+    state.clip_changed_at = -1.0F;
+  } else if (!goes_on) {
+    state.outgoing_clip = shown;
+    state.clip_changed_at = time;
+  } else {
+    // The old stride goes on with the new one, so no hoof drags through the change.
+    state.outgoing_clip.phase = Quadruped::wrap_phase(state.outgoing_clip.phase +
+                                                      now.phase - shown.phase + 1.0F);
+  }
+  shown = now;
+  state.clip_shown_at = time;
+  if (state.clip_changed_at < 0.0F) {
+    return;
+  }
+  float const left =
+      1.0F - std::clamp((time - state.clip_changed_at) / k_ease_seconds, 0.0F, 1.0F);
+  sample.outgoing = state.outgoing_clip;
+  sample.outgoing_weight = left * left * (3.0F - (2.0F * left));
+}
+
 void evaluate_phase_and_bob(Render::Creature::HorseAnimationStateComponent& state,
                             const HorseProfile& profile,
                             const AnimationInputs& anim,
@@ -303,8 +345,10 @@ void evaluate_phase_and_bob(Render::Creature::HorseAnimationStateComponent& stat
   if (is_moving) {
     float const cycle_time = std::max(resolved.cycle_time, 0.0001F);
     if (state.locomotion_phase_valid) {
-      float const elapsed = std::max(anim.time - state.locomotion_phase_time, 0.0F);
-      out_phase = Quadruped::wrap_phase(state.locomotion_phase + elapsed / cycle_time);
+      float const cycles =
+          std::max(anim.time - state.locomotion_phase_time, 0.0F) / cycle_time;
+      out_phase = Quadruped::wrap_phase(
+          state.locomotion_phase + (rider_ctx.gait.reverse_gait ? -cycles : cycles));
     } else {
       out_phase = Quadruped::wrap_phase(anim.time / cycle_time + phase_offset);
     }
@@ -531,28 +575,63 @@ auto evaluate_horse_motion(const HorseProfile& profile,
     sample.body_pitch += 0.002F;
   }
 
+  sample.is_leaping = rider_ctx.gait.is_airborne;
+  if (sample.is_leaping) {
+    // In that part of the gallop it pushes off with its hind legs, stretches out and
+    // comes down on its forelegs. The stride goes on from there.
+    constexpr float k_pushes_off = 0.52F;
+    constexpr float k_comes_down = 0.93F;
+    sample.playback_gait_type = GaitType::GALLOP;
+    sample.phase = std::lerp(k_pushes_off, k_comes_down, rider_ctx.gait.cycle_phase);
+    state.locomotion_phase = sample.phase;
+  }
+  ease_clip(state, sample, anim.time);
   return sample;
 }
 
+namespace {
+
+auto mount_pose_of(const HorseClipMoment& clip,
+                   MountedAttachmentFrame& frame) noexcept -> bool {
+  using State = Render::Creature::AnimationStateId;
+  auto const state = horse_state_of(clip);
+  std::string_view const source_clip = state == State::AttackMelee ? "Attack_Headbutt"
+                                       : state == State::Run       ? "Gallop"
+                                       : state == State::Walk      ? "Walk"
+                                                                   : "Idle";
+  return Render::Horse::horse_source_pose_mount_frame(source_clip, clip.phase, frame);
+}
+
+} // namespace
+
 auto apply_authored_horse_mount_pose(const HorseMotionSample& motion,
                                      MountedAttachmentFrame& frame) noexcept -> bool {
-  std::string_view source_clip = "Idle";
-  switch (motion.playback_gait_type) {
-  case GaitType::WALK:
-  case GaitType::TROT:
-    source_clip = "Walk";
-    break;
-  case GaitType::CANTER:
-  case GaitType::GALLOP:
-    source_clip = "Gallop";
-    break;
-  case GaitType::IDLE:
-    break;
+  auto leaving = frame;
+  if (!mount_pose_of(motion.clip(), frame)) {
+    return false;
   }
-  if (motion.is_fighting) {
-    source_clip = "Attack_Headbutt";
+  if (motion.outgoing_weight <= 0.0F || !mount_pose_of(motion.outgoing, leaving)) {
+    return true;
   }
-  return Render::Horse::horse_source_pose_mount_frame(source_clip, motion.phase, frame);
+  auto const ease = [&](QVector3D& now, const QVector3D& before) {
+    now += (before - now) * motion.outgoing_weight;
+  };
+  ease(frame.saddle_center, leaving.saddle_center);
+  ease(frame.seat_position, leaving.seat_position);
+  ease(frame.stirrup_attach_left, leaving.stirrup_attach_left);
+  ease(frame.stirrup_attach_right, leaving.stirrup_attach_right);
+  ease(frame.stirrup_bottom_left, leaving.stirrup_bottom_left);
+  ease(frame.stirrup_bottom_right, leaving.stirrup_bottom_right);
+  ease(frame.rein_bit_left, leaving.rein_bit_left);
+  ease(frame.rein_bit_right, leaving.rein_bit_right);
+  ease(frame.bridle_base, leaving.bridle_base);
+  ease(frame.seat_forward, leaving.seat_forward);
+  ease(frame.seat_up, leaving.seat_up);
+  frame.seat_forward.normalize();
+  frame.seat_right =
+      QVector3D::crossProduct(frame.seat_up, frame.seat_forward).normalized();
+  frame.seat_up = QVector3D::crossProduct(frame.seat_forward, frame.seat_right);
+  return true;
 }
 
 } // namespace Render::GL

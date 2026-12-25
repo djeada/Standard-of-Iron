@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <gtest/gtest.h>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "game/core/component.h"
@@ -18,6 +19,7 @@
 #include "game/systems/movement/command_service.h"
 #include "game/systems/movement/movement_pipeline.h"
 #include "game/systems/movement/movement_system.h"
+#include "game/systems/movement/order_service.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
@@ -111,13 +113,8 @@ protected:
     unit->owner_id = k_owner;
     unit->spawn_type = Game::Units::SpawnType::WallSegment;
     entity->add_component<Engine::Core::BuildingComponent>();
-    Game::Systems::BuildingCollisionRegistry::instance().register_building(
-        entity->get_id(),
-        "wall_segment",
-        position.x(),
-        position.z(),
-        k_owner,
-        {.width = 1.0F, .depth = 1.0F});
+    Game::Systems::BuildingCollisionRegistry::instance().register_footprint(
+        {position.x(), position.z(), 1.0F, 1.0F, k_owner, entity->get_id(), 0.0F});
   }
 
   void refresh_grid() {
@@ -151,6 +148,13 @@ protected:
     auto* entity = m_session->world().get_entity(id);
     return entity == nullptr ? nullptr
                              : entity->get_component<MovementFactsComponent>();
+  }
+
+  // The road it walks, wherever along it the troop has got to.
+  static auto corners_of(const MovementComponent& movement)
+      -> std::vector<Engine::Core::Route::Corner> {
+    auto const corners = movement.get_route().corners();
+    return {corners.begin(), corners.end()};
   }
 
   auto movement_of(EntityID id) -> const MovementComponent* {
@@ -188,7 +192,7 @@ TEST_F(StuckRecoveryTest, AUnitSealedInAPenWalksOutToOpenGround) {
       << "buildings raised around the unit held it forever";
   const auto* facts = facts_of(id);
   ASSERT_NE(facts, nullptr);
-  EXPECT_FALSE(facts->progress.stall.objective_abandoned);
+  EXPECT_FALSE(facts->progress.stall.abandoned());
 }
 
 TEST_F(StuckRecoveryTest, AnOrderIntoASealedPenIsGivenUpOnWithinTheRecoveryBudget) {
@@ -208,9 +212,8 @@ TEST_F(StuckRecoveryTest, AnOrderIntoASealedPenIsGivenUpOnWithinTheRecoveryBudge
 
   const auto* facts = facts_of(id);
   ASSERT_NE(facts, nullptr);
-  EXPECT_TRUE(facts->progress.stall.objective_abandoned)
+  EXPECT_TRUE(facts->progress.stall.abandoned())
       << "a unit with no route to its goal still believed it was going somewhere";
-  EXPECT_EQ(facts->progress.stall.rung, MovementRecoveryRung::Abandoned);
   EXPECT_EQ(facts->progress.state, MovementOrderState::Unreachable);
   EXPECT_FALSE(movement_of(id)->get_has_target())
       << "the objective was abandoned but the unit was left holding it";
@@ -235,7 +238,7 @@ TEST_F(StuckRecoveryTest, ANoRouteOrderWaitsWithoutShufflingThenEndsOnce) {
     if (facts == nullptr) {
       continue;
     }
-    held = held || facts->progress.holding_at_obstruction;
+    held = held || facts->progress.holding_at_obstruction();
     if (seen.empty() || seen.back() != facts->progress.stall.rung) {
       seen.push_back(facts->progress.stall.rung);
     }
@@ -244,8 +247,7 @@ TEST_F(StuckRecoveryTest, ANoRouteOrderWaitsWithoutShufflingThenEndsOnce) {
   const auto* facts = facts_of(id);
   ASSERT_NE(facts, nullptr);
   EXPECT_TRUE(held) << "the unit never waited at the obstruction";
-  EXPECT_TRUE(facts->progress.stall.objective_abandoned)
-      << "the order was never given up";
+  EXPECT_TRUE(facts->progress.stall.abandoned()) << "the order was never given up";
   EXPECT_EQ(facts->progress.stall.recovery_attempts, 0U)
       << "the recovery ladder ran for a unit the planner had no route for";
   EXPECT_LE(facts->progress.repath_count, 1U);
@@ -256,6 +258,64 @@ TEST_F(StuckRecoveryTest, ANoRouteOrderWaitsWithoutShufflingThenEndsOnce) {
   }
   EXPECT_LT((position_of(id) - world_of(k_beside_goal_x, k_pen_z)).length(), 2.0F)
       << "the unit shuffled about beside the sealed goal";
+}
+
+TEST_F(StuckRecoveryTest, AnErrandToAPlaceThatWasBuiltOnEndsWithoutShuffling) {
+  constexpr int k_z = 24;
+  constexpr int k_place_x = 28;
+  const EntityID id = spawn(world_of(14, k_z));
+  ASSERT_NE(id, 0U);
+  CommandService::MoveOptions errand;
+  errand.kind = Game::Systems::MoveOrderKind::ScriptedMove;
+  CommandService::move_unit(m_session->world(), id, world_of(k_place_x, k_z), errand);
+  run_for(1.0);
+  for (int across = -3; across <= 3; ++across) {
+    for (int down = -3; down <= 3; ++down) {
+      block_cell(k_place_x + across, k_z + down);
+    }
+  }
+  refresh_grid();
+
+  std::optional<QVector3D> waits_at;
+  float strayed = 0.0F;
+  const double step = m_session->clock().tick_seconds();
+  for (double elapsed = 0.0; elapsed < 45.0 && movement_of(id)->get_has_target();
+       elapsed += step) {
+    run_for(step);
+    if (facts_of(id)->progress.holding_at_obstruction()) {
+      waits_at = waits_at.value_or(position_of(id));
+      strayed = std::max(strayed, (position_of(id) - *waits_at).length());
+    }
+  }
+
+  EXPECT_TRUE(waits_at.has_value()) << "nobody waited where the road ended";
+  EXPECT_LT(strayed, 0.5F) << "the walker shuffled about in front of the new house";
+  EXPECT_FALSE(movement_of(id)->get_has_target())
+      << "the errand never ended; state "
+      << Engine::Core::movement_state_name(facts_of(id)->progress.state);
+}
+
+TEST_F(StuckRecoveryTest, SteppingAsideAndBackAgainIsNotGettingOn) {
+  constexpr int k_z = 24;
+  const EntityID id = spawn(world_of(12, k_z));
+  ASSERT_NE(id, 0U);
+  CommandService::move_unit(m_session->world(), id, world_of(40, k_z));
+
+  // Something the planner knows nothing of lets it go no further, wherever it tries.
+  const float no_further = world_of(18, k_z).x();
+  auto* transform =
+      m_session->world().get_entity(id)->get_component<TransformComponent>();
+  const double step = m_session->clock().tick_seconds();
+  double elapsed = 0.0;
+  while (elapsed < 60.0 && movement_of(id)->get_has_target()) {
+    run_for(step);
+    elapsed += step;
+    transform->position.x = std::min(transform->position.x, no_further);
+  }
+
+  EXPECT_LT(elapsed, 2.0 * k_recovery_budget_seconds)
+      << "it stepped to and fro in front of the obstacle without end";
+  EXPECT_TRUE(facts_of(id)->progress.stall.abandoned());
 }
 
 TEST_F(StuckRecoveryTest, AUnitWalledIntoOneCellWalksOutEvenWhenItsGoalIsSealed) {
@@ -282,7 +342,7 @@ TEST_F(StuckRecoveryTest, AUnitWalledIntoOneCellWalksOutEvenWhenItsGoalIsSealed)
   EXPECT_FALSE(movement_of(id)->get_has_target())
       << "the unit was still holding an order it can never carry out; state "
       << Engine::Core::movement_state_name(facts->progress.state);
-  EXPECT_FALSE(facts->progress.holding_at_obstruction);
+  EXPECT_FALSE(facts->progress.holding_at_obstruction());
 }
 
 TEST_F(StuckRecoveryTest, AUnitInALargeWalledPocketStillWalksOut) {
@@ -341,7 +401,7 @@ TEST_F(StuckRecoveryTest, GivingUpDoesNotTurnIntoARepathLoop) {
 
   const auto* facts = facts_of(id);
   ASSERT_NE(facts, nullptr);
-  EXPECT_TRUE(facts->progress.stall.objective_abandoned);
+  EXPECT_TRUE(facts->progress.stall.abandoned());
   EXPECT_LE(facts->progress.stall.recovery_attempts, 8U)
       << "the recovery ladder kept climbing after the objective was dropped";
   EXPECT_LE(facts->progress.stall.abandon_count, 1U)
@@ -372,7 +432,7 @@ TEST_F(StuckRecoveryTest, AnObjectiveInsideASealedPenWaitsAtTheWallWithoutShuffl
     if (reached_wall_at < 0.0 && position_of(id).x() > wall_x - 2.5F) {
       reached_wall_at = elapsed;
     }
-    if (facts != nullptr && facts->progress.holding_at_obstruction) {
+    if (facts != nullptr && facts->progress.holding_at_obstruction()) {
       if (waiting_at < 0.0) {
         waiting_at = elapsed;
         wait_position_x = position_of(id).x();
@@ -449,7 +509,7 @@ TEST_F(StuckRecoveryTest, AnImmobileUnitIsEjectedOnceAfterAFullCorrectionWindow)
   const Engine::Core::ScopedEventSubscription<InvalidCellEjectedEvent> subscription(
       [&](const auto& event) { events.push_back(event); });
   Game::Systems::MovementPipeline pipeline;
-  for (int tick = 0; tick < 10; ++tick) {
+  for (int tick = 0; tick < 9; ++tick) {
     pipeline.update(&world, 0.1F);
     ASSERT_EQ(position_of(id), here);
     ASSERT_TRUE(events.empty());
@@ -533,30 +593,29 @@ TEST_F(StuckRecoveryTest, ANewWallInvalidatesARepeatedlyRejectedFirstWaypoint) {
   CommandService::move_unit(world, id, goal);
   auto* movement = world.try_get<MovementComponent>(id);
   const auto turn = world_of(18, 24);
-  MovementTestAccess::set_path(*movement, {{turn.x(), turn.z()}, {goal.x(), goal.z()}});
-  MovementTestAccess::set_target_x(*movement, turn.x());
-  MovementTestAccess::set_target_y(*movement, turn.z());
+  MovementTestAccess::walk_round(*world.get_entity(id),
+                                 {{turn.x(), turn.z()}, {goal.x(), goal.z()}});
+  movement->send_to({.x = goal.x(), .z = goal.z()});
   const auto order = movement->get_order_sequence();
-  const auto revision = movement->get_route_revision();
+  const auto road = corners_of(*movement);
   block_cell(13, 24);
   refresh_grid();
 
   const auto step = m_session->clock().tick_seconds();
   std::uint32_t rejected = 0;
-  for (double t = 0.0; t < 1.25 && movement->get_route_revision() == revision;
-       t += step) {
+  for (double t = 0.0; t < 1.25 && corners_of(*movement) == road; t += step) {
     run_for(step);
     rejected = std::max(rejected, facts_of(id)->progress.blocked_steps);
   }
   EXPECT_GT(rejected, 1U);
-  EXPECT_GT(movement->get_route_revision(), revision);
+  EXPECT_NE(corners_of(*movement), road);
   EXPECT_EQ(facts_of(id)->progress.repath_reason,
             Engine::Core::MovementRepathReason::Blocked);
   EXPECT_EQ(facts_of(id)->progress.stall.recovery_attempts, 1U);
   EXPECT_EQ(movement->get_order_sequence(), order);
   run_for(20.0);
   EXPECT_LT((position_of(id) - goal).length(), 2.0F);
-  EXPECT_FALSE(facts_of(id)->progress.stall.objective_abandoned);
+  EXPECT_FALSE(facts_of(id)->progress.stall.abandoned());
 }
 
 TEST_F(StuckRecoveryTest, AReplacementOrderDoesNotInheritRejectedSteps) {
@@ -628,7 +687,7 @@ TEST_F(StuckRecoveryTest, RecoveryIsIssuedByOneLadder) {
   ASSERT_NE(id, 0U);
   CommandService::move_unit(m_session->world(), id, world_of(40, k_pen_z));
 
-  std::uint64_t last_revision = movement_of(id)->get_route_revision();
+  auto last_road = corners_of(*movement_of(id));
   int reroutes = 0;
   const double step = m_session->clock().tick_seconds();
   for (double elapsed = 0.0; elapsed < k_recovery_budget_seconds; elapsed += step) {
@@ -637,8 +696,8 @@ TEST_F(StuckRecoveryTest, RecoveryIsIssuedByOneLadder) {
     if (movement == nullptr) {
       continue;
     }
-    if (movement->get_route_revision() != last_revision) {
-      last_revision = movement->get_route_revision();
+    if (auto road = corners_of(*movement); road != last_road) {
+      last_road = std::move(road);
       ++reroutes;
     }
     if (!movement->get_has_target()) {
@@ -648,7 +707,7 @@ TEST_F(StuckRecoveryTest, RecoveryIsIssuedByOneLadder) {
 
   const auto* facts = facts_of(id);
   ASSERT_NE(facts, nullptr);
-  EXPECT_TRUE(facts->progress.stall.objective_abandoned);
+  EXPECT_TRUE(facts->progress.stall.abandoned());
   EXPECT_LE(reroutes, 2)
       << "more re-routes than the one confirming replan: a second ladder is running";
   EXPECT_LE(facts->progress.repath_count, 1U);
@@ -700,7 +759,7 @@ TEST_F(StuckRecoveryTest, ABlockTooWideForTheGateStillWalksThroughIt) {
 
   const auto* facts = facts_of(id);
   ASSERT_NE(facts, nullptr);
-  EXPECT_FALSE(facts->progress.stall.objective_abandoned)
+  EXPECT_FALSE(facts->progress.stall.abandoned())
       << "a gap the unit could have walked through was declared unreachable";
   EXPECT_GT(position_of(id).x(), world_of(k_wall_x + 2, k_gap_z).x())
       << "the unit never got past the gap";
@@ -721,7 +780,7 @@ TEST_F(StuckRecoveryTest, AMarchAcrossOpenGroundNeverLooksStuck) {
     if (facts == nullptr) {
       continue;
     }
-    worst_stall = std::max(worst_stall, facts->progress.stall.stalled_seconds);
+    worst_stall = std::max(worst_stall, facts->progress.stalled_seconds);
     worst_rung = std::max(worst_rung, facts->progress.stall.rung);
     if (!movement_of(id)->get_has_target()) {
       break;

@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "app/mission/commander_message_runtime.h"
+#include "app/viewmodels/commander_message_view_model.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_core.h"
 #include "game/core/world.h"
@@ -118,6 +119,29 @@ TEST_F(CommanderMessageRuntimeSkirmishTest, IntroIsReleasedByTheStartCue) {
     m_runtime.update(binding(), {.may_release_start_cue = true}, 0.5F);
   }
   EXPECT_TRUE(m_runtime.director().has_active());
+}
+
+// The panel takes a moment to fade out, and it shows what the model holds.
+TEST(CommanderMessageViewModel, WhatHeSaidStaysReadableWhenHeIsDone) {
+  const QVariantMap line{{"speaker_name", "Hannibal Barca"},
+                         {"nation", "carthage"},
+                         {"text", "Somebody else's barley."}};
+  App::ViewModels::CommanderMessageViewModel model;
+  int changes = 0;
+  QObject::connect(&model,
+                   &App::ViewModels::CommanderMessageViewModel::message_changed,
+                   [&changes] { ++changes; });
+
+  model.set_message(line);
+  model.end_message();
+  EXPECT_FALSE(model.active());
+  EXPECT_EQ(model.speaker_name(), "Hannibal Barca");
+  EXPECT_EQ(model.nation(), "carthage");
+  EXPECT_EQ(model.text(), "Somebody else's barley.");
+
+  model.set_message(line);
+  EXPECT_TRUE(model.active()) << "he may say the same line twice";
+  EXPECT_EQ(changes, 3);
 }
 
 } // namespace

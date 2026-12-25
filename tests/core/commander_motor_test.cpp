@@ -269,7 +269,7 @@ TEST_F(CommanderMotorTest, ASiegeEngineIsSolidToHimButNotToMenInRanks) {
     const auto out = Game::Systems::depenetrate_rigid_bodies(
         &world, QVector3D(0.1F, 0.0F, 0.0F), 0.23F);
     EXPECT_GT(std::hypot(out.x(), out.z()), 0.8F) << "standing inside the machine";
-    EXPECT_TRUE(Game::Systems::rigid_bodies_near(&world, from, through, 0.3F).empty());
+    EXPECT_TRUE(Game::Systems::standing_grounds(world).empty());
 
     unit->health = 0;
     world.spatial_index().rebuild(world);
@@ -307,7 +307,7 @@ TEST_F(CommanderMotorTest, AFallingElephantShovesHimClearOfItsCarcass) {
   float longest_step = 0.0F;
   constexpr float dt = 1.0F / 60.0F;
   while (death->state == DeathSequenceState::Dying) {
-    advance_death_sequence(*death, dt);
+    static_cast<void>(advance_death_sequence(*death, dt));
     const auto next = Game::Systems::slide_along_rigid_bodies(&world, man, man, 0.23F);
     longest_step = std::max(longest_step, (next - man).length());
     man = next;
@@ -316,7 +316,7 @@ TEST_F(CommanderMotorTest, AFallingElephantShovesHimClearOfItsCarcass) {
   EXPECT_GT(man.z(), 1.7F) << "still under the carcass";
 
   EXPECT_GT(eye.y() + lens_rise(), 1.85F) << "the lens must look over it";
-  EXPECT_TRUE(Game::Systems::rigid_bodies_near(&world, man, behind, 0.3F).empty())
+  EXPECT_TRUE(Game::Systems::standing_grounds(world).empty())
       << "men in ranks pass it as they pass a stone";
 
   begin_death_sinking(*death);
@@ -437,9 +437,8 @@ TEST_F(CommanderMotorTest, AStackOfBouldersIsWalkedRoundAtHisOwnPace) {
        .downhill = QVector3D(0.0F, 0.0F, 1.0F),
        .boulder_radius = 0.6F,
        .boulders_left = 5});
-  EXPECT_FALSE(Game::Systems::any_rigid_bodies(world))
-      << "a stack on a hill must not cost every resting troop its rest";
-  EXPECT_TRUE(Game::Systems::rigid_bodies_near(&world, stack, stack, 1.0F).empty());
+  EXPECT_TRUE(Game::Systems::standing_grounds(world).empty())
+      << "a stack on a hill is not a wagon for every troop to look out for";
   EXPECT_EQ(Game::Systems::solid_bodies_near(&world, stack, stack, 1.0F).size(), 1U);
 
   CommanderControlController controller;

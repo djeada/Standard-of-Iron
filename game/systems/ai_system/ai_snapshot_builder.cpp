@@ -12,10 +12,10 @@
 #include <utility>
 #include <vector>
 
+#include "../../core/ambient_session.h"
 #include "../../core/component_combat.h"
 #include "../../core/component_commander.h"
 #include "../../core/component_economy.h"
-#include "../../core/wall_walk_geometry.h"
 #include "../../core/world.h"
 #include "../../game_config.h"
 #include "../../map/terrain_service.h"
@@ -25,6 +25,7 @@
 #include "../nation_registry.h"
 #include "../navigation/gate_service.h"
 #include "../navigation/nav_grid.h"
+#include "../navigation/navigation_service.h"
 #include "../navigation/pathfinding.h"
 #include "../owner_queries.h"
 #include "../owner_registry.h"
@@ -446,12 +447,10 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
       continue;
     }
 
-    const auto* walker =
-        world.try_get<Engine::Core::WallWalkerComponent>(entity->get_id());
-    if (walker != nullptr && walker->aloft()) {
-      if (const auto* aloft_at =
+    if (world.has<Engine::Core::WallWalkerComponent>(entity->get_id())) {
+      if (const auto* place =
               world.try_get<Engine::Core::TransformComponent>(entity->get_id())) {
-        snapshot.wall_garrison.push_back({aloft_at->position.x, aloft_at->position.z});
+        snapshot.wall_garrison.push_back({place->position.x, place->position.z});
       }
       continue;
     }
@@ -484,7 +483,6 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
     data.squad_strength = Game::Units::squad_strength(*unit);
     data.squad_establishment = Game::Units::squad_establishment(unit->spawn_type);
     data.is_assault = is_assault;
-    data.on_wall_stair = walker != nullptr;
     data.has_delivery_order =
         world.has<Engine::Core::CivilianDeliveryComponent>(data.id);
     if (const auto* contract =
@@ -528,18 +526,19 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
             world.try_get<Engine::Core::MovementComponent>(entity->get_id())) {
       data.movement.has_component = true;
       data.movement.has_target = movement->get_has_target();
-      data.movement.has_objective = movement->get_has_requested_goal();
-      data.movement.objective_x = movement->get_requested_goal_x();
-      data.movement.objective_z = movement->get_requested_goal_z();
+      auto const& sent_to = movement->get_sent_to();
+      data.movement.has_objective = sent_to.has_value();
+      data.movement.objective_x = sent_to ? sent_to->x : 0.0F;
+      data.movement.objective_z = sent_to ? sent_to->z : 0.0F;
     }
 
     if (auto* facts =
             world.try_get<Engine::Core::MovementFactsComponent>(entity->get_id())) {
       const auto& stall = facts->progress.stall;
-      data.movement.stalled_seconds = stall.stalled_seconds;
-      data.movement.stalled = stall.rung != Engine::Core::MovementRecoveryRung::None &&
-                              data.movement.has_target;
-      data.movement.objective_abandoned = stall.objective_abandoned;
+      data.movement.stalled =
+          data.movement.has_target &&
+          facts->progress.stuck_after(Engine::Core::MovementRecoveryRung::Replan);
+      data.movement.objective_abandoned = stall.abandoned();
       data.movement.abandon_count = static_cast<int>(stall.abandon_count);
     }
 
@@ -608,19 +607,13 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
     snapshot.friendly_units.push_back(std::move(data));
   }
 
-  for (auto [id, unit, transform, wall] :
-       world.view<const Engine::Core::UnitComponent,
-                  const Engine::Core::TransformComponent,
-                  const Engine::Core::WallSegmentComponent>()) {
-    if (unit.owner_id != ai_owner_id || unit.health <= 0 ||
-        unit.spawn_type != Game::Units::SpawnType::WallSegment ||
-        (wall.inner_x == 0 && wall.inner_z == 0) ||
-        world.has<Engine::Core::PendingRemovalComponent>(id)) {
-      continue;
+  // Where his men can stand on a wall.
+  const auto& walks = Game::Session::services_for(world).navigation->wall_walks();
+  for (const auto& place : walks.places()) {
+    if (place.owner_id == ai_owner_id && walks.has_access(place)) {
+      const auto lane = place.lane();
+      snapshot.wall_posts.push_back({lane.x, lane.z});
     }
-    const auto lane = Game::Systems::WallWalk::lane_point(
-        transform.position.x, transform.position.z, wall.inner_x, wall.inner_z);
-    snapshot.wall_posts.push_back({lane.x, lane.z});
   }
   {
     constexpr int k_least_walls_for_a_ward = 8;
@@ -650,20 +643,6 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
       snapshot.ward.wall_half_x = 0.5F * (max_x - min_x);
       snapshot.ward.wall_half_z = 0.5F * (max_z - min_z);
     }
-  }
-
-  const bool wall_is_climbable = [&world, ai_owner_id]() {
-    for (auto [id, unit, wall] :
-         world.view<const Engine::Core::UnitComponent,
-                    const Engine::Core::WallSegmentComponent>()) {
-      if (unit.owner_id == ai_owner_id && unit.health > 0 && wall.has_access()) {
-        return true;
-      }
-    }
-    return false;
-  }();
-  if (!wall_is_climbable) {
-    snapshot.wall_posts.clear();
   }
 
   auto enemies = Game::Systems::Combat::collect_hostile_contacts(world, ai_owner_id);

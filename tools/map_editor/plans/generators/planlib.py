@@ -357,6 +357,12 @@ class Plan:
             j["style"] = style
         self.add("structure", **j)
 
+    def stables(self, *lots):
+        """Stables with horses to ride, each `(ident, x, z, rotation)`, yard to the
+        street."""
+        for ident, x, z, rotation in lots:
+            self.structure(ident, "marketplace", x, z, rotation, style="stable")
+
     def wall(self, ident, points, closed=True, tower_spacing=44, style="masonry"):
         legs = list(
             zip(points, points[1:] + (points[:1] if closed else []), strict=False)

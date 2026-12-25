@@ -1,254 +1,168 @@
 #include "wall_walk_orders.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
-#include <cstdint>
+#include <iterator>
 #include <limits>
 #include <utility>
-#include <vector>
 
 #include "core/ambient_session.h"
 #include "core/component_core.h"
 #include "core/component_gameplay.h"
 #include "core/wall_walk_geometry.h"
 #include "core/world.h"
+#include "led_ground.h"
+#include "navigation_service.h"
 #include "systems/owner_registry.h"
-#include "units/spawn_type.h"
 
 namespace Game::Systems::WallWalk {
 
 namespace {
 
-constexpr float k_tower_bridge_reach = 30.0F;
-constexpr float k_wall_link_reach = 2.7F;
-// A company files along the deck single file, about six metres of it; posts
-// any closer put two companies on the same planks.
-constexpr float k_post_spacing = 6.0F;
-constexpr float k_foot_reach = k_deck_outer_edge + k_stair_run + 1.5F;
+using Engine::Core::EntityID;
+using Engine::Core::World;
+using Index = WallWalkNetwork::Index;
 
-struct BridgeHead {
-  int wall_owner{0};
-  float x{0.0F};
-  float z{0.0F};
+auto walks_of(const World& world) -> const WallWalkNetwork& {
+  return Game::Session::services_for(world).navigation->wall_walks();
+}
+
+auto allied(const World& world, int one, int other) -> bool {
+  auto const* owners = Game::Session::services_for(world).owners;
+  return one == other || (owners != nullptr && owners->are_allies(one, other));
+}
+
+// A siege tower whose bridge lies on a wall.
+struct Bridge {
+  PlanarPoint middle;
+  PlanarPoint heading;
+  // The place on the walk beside its end.
+  Index landing{0};
+
+  [[nodiscard]] auto ahead(float reach) const -> PlanarPoint {
+    return middle + heading * reach;
+  }
 };
 
-struct DeckNode {
-  float x{0.0F};
-  float z{0.0F};
-  std::int8_t inner_x{0};
-  std::int8_t inner_z{0};
-  bool access{false};
-};
+auto bridge_of(const World& world,
+               const Engine::Core::SiegeTowerComponent& tower,
+               const Engine::Core::TransformComponent& transform)
+    -> std::optional<Bridge> {
+  auto const* wall =
+      world.try_get<Engine::Core::TransformComponent>(tower.docked_wall_id);
+  if (!tower.bridge_is_down() || wall == nullptr) {
+    return std::nullopt;
+  }
+  auto const landing = walks_of(world).near(
+      {.x = wall->position.x, .z = wall->position.z},
+      k_piece_half_length,
+      [&](const auto& place) { return place.wall == tower.docked_wall_id; });
+  if (!landing) {
+    return std::nullopt;
+  }
+  return Bridge{.middle = {.x = transform.position.x, .z = transform.position.z},
+                .heading = direction_from_yaw_degrees(transform.rotation.y),
+                .landing = *landing};
+}
 
-auto bridge_heads(Engine::Core::World& world, int owner_id) -> std::vector<BridgeHead> {
-  std::vector<BridgeHead> heads;
-  auto const* services = Game::Session::services_for_or_null(world);
-  auto allied = [&](int a, int b) {
-    return a == b || (services != nullptr && services->owners != nullptr &&
-                      services->owners->are_allies(a, b));
-  };
+// The bridges that troops of this owner may cross.
+auto bridges_for(const World& world, int owner_id) -> std::vector<Bridge> {
+  std::vector<Bridge> bridges;
   for (auto [id, tower, unit, transform] :
        world.view<const Engine::Core::SiegeTowerComponent,
                   const Engine::Core::UnitComponent,
                   const Engine::Core::TransformComponent>()) {
-    (void)id;
-    if (unit.health <= 0 || !allied(unit.owner_id, owner_id) ||
-        tower.state != Engine::Core::SiegeTowerComponent::State::Docked ||
-        tower.ramp < 1.0F) {
+    if (unit.health <= 0 || !allied(world, unit.owner_id, owner_id)) {
       continue;
     }
-    auto const* wall_unit =
-        world.try_get<Engine::Core::UnitComponent>(tower.docked_wall_id);
-    if (wall_unit == nullptr || wall_unit->health <= 0 ||
-        allied(wall_unit->owner_id, owner_id)) {
-      continue;
-    }
-    heads.push_back({wall_unit->owner_id, transform.position.x, transform.position.z});
-  }
-  return heads;
-}
-
-auto deck_nodes(Engine::Core::World& world, int wall_owner) -> std::vector<DeckNode> {
-  std::vector<DeckNode> nodes;
-  for (auto [id, unit, transform, wall] :
-       world.view<const Engine::Core::UnitComponent,
-                  const Engine::Core::TransformComponent,
-                  const Engine::Core::WallSegmentComponent>()) {
-    if (unit.owner_id != wall_owner || unit.health <= 0 ||
-        unit.spawn_type != Game::Units::SpawnType::WallSegment ||
-        world.has<Engine::Core::PendingRemovalComponent>(id) ||
-        (wall.inner_x == 0 && wall.inner_z == 0)) {
-      continue;
-    }
-    nodes.push_back({transform.position.x,
-                     transform.position.z,
-                     wall.inner_x,
-                     wall.inner_z,
-                     wall.has_access()});
-  }
-  return nodes;
-}
-
-auto connected_run(const std::vector<DeckNode>& nodes,
-                   std::size_t from) -> std::vector<DeckNode> {
-  std::vector<bool> taken(nodes.size(), false);
-  std::vector<std::size_t> open{from};
-  taken[from] = true;
-  std::vector<DeckNode> run;
-  while (!open.empty()) {
-    auto const at = open.back();
-    open.pop_back();
-    run.push_back(nodes[at]);
-    for (std::size_t i = 0; i < nodes.size(); ++i) {
-      if (!taken[i] && std::hypot(nodes[i].x - nodes[at].x, nodes[i].z - nodes[at].z) <=
-                           k_wall_link_reach) {
-        taken[i] = true;
-        open.push_back(i);
-      }
+    if (auto const bridge = bridge_of(world, tower, transform)) {
+      bridges.push_back(*bridge);
     }
   }
-  return run;
+  return bridges;
 }
 
-auto has_access(const std::vector<DeckNode>& run) -> bool {
-  return std::any_of(
-      run.begin(), run.end(), [](const DeckNode& node) { return node.access; });
+// In at the back of the tower, up the ladder inside it, over the bridge to the crest of
+// the wall and down on the walk behind.
+auto over(const WallWalkNetwork& walks, const Bridge& bridge) -> WayUp {
+  constexpr float k_open_ground = -3.5F;
+  constexpr float k_rear = -2.1F;
+  constexpr float k_ladder = -0.45F;
+  constexpr float k_door = 0.20F;
+  constexpr float k_lip = 0.80F;
+  constexpr float k_crest = Engine::Core::SiegeTowerComponent::k_standoff;
+  auto const& landing = walks[bridge.landing];
+  float const boards = landing.foot + k_siege_bridge_height;
+  auto const on_the_ground = [&](float reach) {
+    auto const at = bridge.ahead(reach);
+    return WaySpot{.x = at.x, .y = LedGround::surface_height(at.x, at.z), .z = at.z};
+  };
+  auto const aloft = [&](float reach, float y) {
+    auto const at = bridge.ahead(reach);
+    return WaySpot{.x = at.x, .y = y, .z = at.z};
+  };
+  auto const lane = lane_point(bridge.ahead(k_crest), landing.piece.inward);
+  return {.spots = {on_the_ground(k_open_ground),
+                    on_the_ground(k_rear),
+                    on_the_ground(k_ladder),
+                    aloft(k_door, boards),
+                    aloft(k_lip, boards),
+                    aloft(k_crest, landing.foot + k_crest_height),
+                    {.x = lane.x, .y = landing.deck(), .z = lane.z}},
+          .top = bridge.landing};
 }
 
-auto nearest_ordered_node(const std::vector<DeckNode>& nodes,
-                          float x,
-                          float z) -> std::optional<std::size_t> {
-  std::optional<std::size_t> best;
-  float best_distance = std::numeric_limits<float>::max();
-  for (std::size_t i = 0; i < nodes.size(); ++i) {
-    auto const& node = nodes[i];
-    if (!is_wall_walk_order(node.x, node.z, node.inner_x, node.inner_z, x, z)) {
-      continue;
-    }
-    float const distance = std::hypot(node.x - x, node.z - z);
-    if (distance < best_distance) {
-      best_distance = distance;
-      best = i;
-    }
-  }
-  return best;
-}
-
-auto order_on(const DeckNode& node, float x, float z) -> WallWalkOrder {
-  auto const lane = lane_point(node.x, node.z, node.inner_x, node.inner_z);
-  bool const runs_x = node.inner_z != 0;
-  WallWalkOrder order;
-  order.along_x = runs_x ? 1.0F : 0.0F;
-  order.along_z = runs_x ? 0.0F : 1.0F;
-  order.x = runs_x ? x : lane.x;
-  order.z = runs_x ? lane.z : z;
-  order.inner_x = static_cast<float>(node.inner_x);
-  order.inner_z = static_cast<float>(node.inner_z);
-  return order;
-}
-
-struct DeckTarget {
-  WallWalkOrder order;
-  std::vector<DeckNode> run;
+struct Choice {
+  std::optional<WayUp> way;
+  float effort{std::numeric_limits<float>::max()};
 };
 
-auto deck_target_at(Engine::Core::World& world,
-                    int owner_id,
-                    float x,
-                    float z) -> std::optional<DeckTarget> {
-  std::optional<DeckTarget> best;
-  float best_distance = std::numeric_limits<float>::max();
-  auto consider = [&](std::vector<DeckNode> const& nodes, std::size_t at, auto usable) {
-    auto const& node = nodes[at];
-    float const distance = std::hypot(node.x - x, node.z - z);
-    if (distance >= best_distance) {
-      return;
-    }
-    auto run = connected_run(nodes, at);
-    if (!usable(node, run)) {
-      return;
-    }
-    best_distance = distance;
-    best = DeckTarget{order_on(node, x, z), std::move(run)};
-  };
-
-  auto const own = deck_nodes(world, owner_id);
-  if (auto const at = nearest_ordered_node(own, x, z)) {
-    consider(own, *at, [](const DeckNode&, const std::vector<DeckNode>& run) {
-      return has_access(run);
-    });
+// The bridge over which it is shortest between a place on the wall and one on the
+// ground.
+auto best_bridge(const World& world,
+                 int owner_id,
+                 Index place,
+                 PlanarPoint ground,
+                 std::span<const PlanarPoint> taken) -> Choice {
+  Choice best;
+  auto const& walks = walks_of(world);
+  auto const bridges = bridges_for(world, owner_id);
+  if (bridges.empty()) {
+    return best;
   }
-  auto const heads = bridge_heads(world, owner_id);
-  std::vector<int> visited;
-  for (auto const& head : heads) {
-    if (std::find(visited.begin(), visited.end(), head.wall_owner) != visited.end()) {
-      continue;
-    }
-    visited.push_back(head.wall_owner);
-    auto const hostile = deck_nodes(world, head.wall_owner);
-    if (auto const at = nearest_ordered_node(hostile, x, z)) {
-      consider(hostile, *at, [&](const DeckNode& node, const std::vector<DeckNode>&) {
-        return std::any_of(heads.begin(), heads.end(), [&](const BridgeHead& other) {
-          return other.wall_owner == head.wall_owner &&
-                 std::hypot(other.x - node.x, other.z - node.z) <= k_tower_bridge_reach;
-        });
-      });
+  auto const distances = walks.distances_from(place);
+  for (auto const& bridge : bridges) {
+    auto way = over(walks, bridge);
+    float const along_the_wall = distances[bridge.landing];
+    float const effort = along_the_wall + planar_length(way.foot() - ground) +
+                         wait_at(way.foot(), taken);
+    if (along_the_wall >= 0.0F && effort < best.effort) {
+      best = {.way = std::move(way), .effort = effort};
     }
   }
   return best;
 }
 
-auto posts_along(const DeckTarget& target,
-                 std::size_t count,
-                 const std::vector<WallWalkOrder>& taken)
-    -> std::vector<WallWalkOrder> {
-  std::vector<WallWalkOrder> posts;
-  auto const clear = [&](const WallWalkOrder& post) {
-    auto const apart = [&](const WallWalkOrder& other) {
-      return std::hypot(other.x - post.x, other.z - post.z) >= k_post_spacing * 0.99F;
-    };
-    return std::all_of(taken.begin(), taken.end(), apart) &&
-           std::all_of(posts.begin(), posts.end(), apart);
-  };
-  // Walk outwards from the clicked spot both ways, half a file at a time, so a
-  // post can slot in beside a company already standing there.
-  auto const reach = static_cast<int>(target.run.size()) * 2 + 4;
-  for (int step = 0; step <= reach * 2 && posts.size() < count; ++step) {
-    int const slot = (step % 2 == 1) ? (step + 1) / 2 : -(step / 2);
-    float const offset = static_cast<float>(slot) * k_post_spacing * 0.5F;
-    float const x = target.order.x + target.order.along_x * offset;
-    float const z = target.order.z + target.order.along_z * offset;
-    if (auto const at = nearest_ordered_node(target.run, x, z)) {
-      auto const post = order_on(target.run[*at], x, z);
-      if (post.along_x == target.order.along_x && clear(post)) {
-        posts.push_back(post);
-      }
-    }
+auto best_stair(const World& world,
+                Index place,
+                PlanarPoint ground,
+                std::span<const PlanarPoint> taken) -> Choice {
+  auto const& walks = walks_of(world);
+  auto const access = walks.access_between(ground, place, taken);
+  if (!access) {
+    return {};
   }
-  return posts;
+  return {.way = WayUp{.spots = walks.way_up(access->place), .top = access->place},
+          .effort = access->effort};
 }
 
-// Where companies of `owner_id` already stand on, or are bound for, the walls.
-auto companies_on_walls(Engine::Core::World& world,
-                        int owner_id,
-                        const std::vector<Engine::Core::EntityID>& movers)
-    -> std::vector<WallWalkOrder> {
-  std::vector<WallWalkOrder> held;
-  for (auto [id, walker, unit, transform] :
-       world.view<const Engine::Core::WallWalkerComponent,
-                  const Engine::Core::UnitComponent,
-                  const Engine::Core::TransformComponent>()) {
-    if (unit.owner_id != owner_id || unit.health <= 0 ||
-        std::find(movers.begin(), movers.end(), id) != movers.end()) {
-      continue;
-    }
-    WallWalkOrder at;
-    bool const bound = walker.has_goal && walker.stair_wall_id == 0;
-    at.x = bound ? walker.goal_x : transform.position.x;
-    at.z = bound ? walker.goal_z : transform.position.z;
-    held.push_back(at);
-  }
-  return held;
+// A company stands shoulder to shoulder on some six metres of a wall. Any closer, and
+// two of them would share the same boards.
+constexpr float k_posts_apart = 6.0F;
+
+auto post_at(const WallWalkNetwork& walks, Index place) -> Post {
+  return {.place = place, .at = walks[place].lane()};
 }
 
 } // namespace
@@ -260,59 +174,155 @@ auto can_climb_walls(Game::Units::SpawnType type) -> bool {
          type != Game::Units::SpawnType::Builder;
 }
 
-auto any_can_climb_walls(const Engine::Core::World& world,
-                         const std::vector<Engine::Core::EntityID>& units) -> bool {
-  return std::any_of(units.begin(), units.end(), [&world](auto id) {
+auto any_can_climb_walls(const World& world,
+                         const std::vector<EntityID>& units) -> bool {
+  return std::ranges::any_of(units, [&world](EntityID id) {
     auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
     return unit != nullptr && unit->health > 0 && can_climb_walls(unit->spawn_type);
   });
 }
 
-auto wall_walk_order_at(Engine::Core::World& world,
+auto wall_walk_order_at(const World& world,
                         int owner_id,
-                        float x,
-                        float z) -> std::optional<WallWalkOrder> {
-  auto const target = deck_target_at(world, owner_id, x, z);
-  if (!target.has_value()) {
-    return std::nullopt;
+                        PlanarPoint at) -> std::optional<Post> {
+  constexpr float k_at_a_tower = 2.6F;
+  auto const& walks = walks_of(world);
+  auto const own = walks.pointed_at(at, [&](const WallWalkNetwork::Place& place) {
+    return place.owner_id == owner_id && walks.has_access(place);
+  });
+  if (own) {
+    return post_at(walks, *own);
   }
-  return target->order;
+  auto const bridges = bridges_for(world, owner_id);
+  auto const beyond_a_bridge =
+      walks.pointed_at(at, [&](const WallWalkNetwork::Place& place) {
+        return std::ranges::any_of(bridges, [&](const Bridge& bridge) {
+          return walks[bridge.landing].walk == place.walk;
+        });
+      });
+  if (beyond_a_bridge) {
+    return post_at(walks, *beyond_a_bridge);
+  }
+  auto const tower = std::ranges::find_if(bridges, [&](const Bridge& bridge) {
+    return planar_length(bridge.middle - at) < k_at_a_tower;
+  });
+  return tower != bridges.end() ? std::optional(post_at(walks, tower->landing))
+                                : std::nullopt;
 }
 
-auto foot_of_wall(const WallWalkOrder& order) -> WallWalkOrder {
-  WallWalkOrder foot = order;
-  foot.x = order.x + order.inner_x * k_foot_reach;
-  foot.z = order.z + order.inner_z * k_foot_reach;
-  return foot;
+auto is_wall_walk_without_access(const World& world,
+                                 int owner_id,
+                                 PlanarPoint at) -> bool {
+  auto const own =
+      walks_of(world).pointed_at(at, [&](const WallWalkNetwork::Place& place) {
+        return place.owner_id == owner_id;
+      });
+  return own.has_value() && !wall_walk_order_at(world, owner_id, at).has_value();
 }
 
-auto wall_walk_posts(Engine::Core::World& world,
+auto wall_walk_posts(const World& world,
                      int owner_id,
-                     float x,
-                     float z,
+                     PlanarPoint at,
                      std::size_t count,
-                     const std::vector<Engine::Core::EntityID>& movers)
-    -> std::vector<WallWalkOrder> {
-  auto const target = deck_target_at(world, owner_id, x, z);
-  if (!target.has_value() || count == 0U) {
-    return {};
+                     const std::vector<EntityID>& movers) -> std::vector<Post> {
+  auto const middle = wall_walk_order_at(world, owner_id, at);
+  std::vector<Post> posts;
+  if (!middle) {
+    return posts;
   }
-  auto posts = posts_along(*target, count, companies_on_walls(world, owner_id, movers));
-  std::sort(posts.begin(), posts.end(), [&target](auto const& a, auto const& b) {
-    return a.x * target->order.along_x + a.z * target->order.along_z <
-           b.x * target->order.along_x + b.z * target->order.along_z;
+  auto const& walks = walks_of(world);
+  auto const distances = walks.distances_from(middle->place);
+  std::vector<Index> nearest_first;
+  for (Index place = 0; place < distances.size(); ++place) {
+    if (distances[place] >= 0.0F) {
+      nearest_first.push_back(place);
+    }
+  }
+  std::ranges::stable_sort(nearest_first, {}, [&](Index i) { return distances[i]; });
+
+  auto held = companies_on_walls(world, movers);
+  for (Index const place : nearest_first) {
+    if (posts.size() >= count) {
+      break;
+    }
+    auto const post = post_at(walks, place);
+    bool const free = std::ranges::none_of(held, [&](PlanarPoint other) {
+      return planar_length(other - post.at) < k_posts_apart * 0.99F;
+    });
+    if (free) {
+      posts.push_back(post);
+      held.push_back(post.at);
+    }
+  }
+  auto const inward = walks[middle->place].piece.inward;
+  std::ranges::stable_sort(posts, {}, [&](const Post& post) {
+    return planar_dot(post.at, beside({}, inward, 1.0F, 0.0F));
   });
   return posts;
 }
 
-auto is_wall_walk_without_access(Engine::Core::World& world,
-                                 int owner_id,
-                                 float x,
-                                 float z) -> bool {
-  auto const own = deck_nodes(world, owner_id);
-  auto const at = nearest_ordered_node(own, x, z);
-  return at.has_value() && !has_access(connected_run(own, *at)) &&
-         !deck_target_at(world, owner_id, x, z).has_value();
+auto companies_on_walls(const World& world,
+                        const std::vector<EntityID>& but) -> std::vector<PlanarPoint> {
+  std::vector<PlanarPoint> held;
+  for (auto [id, walker, movement, transform] :
+       world.view<const Engine::Core::WallWalkerComponent,
+                  const Engine::Core::MovementComponent,
+                  const Engine::Core::TransformComponent>()) {
+    if (std::ranges::find(but, id) != but.end()) {
+      continue;
+    }
+    PlanarPoint const here{.x = transform.position.x, .z = transform.position.z};
+    held.push_back(movement.get_sent_to().value_or(here));
+  }
+  return held;
+}
+
+auto foot_of_wall(const World& world, int owner_id, const Post& post) -> PlanarPoint {
+  constexpr float k_clear_of_the_stair = k_stair_lane + k_stair_half_width + 2.5F;
+  auto const& place = walks_of(world)[post.place];
+  bool const their_own = place.owner_id == owner_id;
+  return beside(place.middle,
+                place.piece.inward,
+                0.0F,
+                their_own ? k_clear_of_the_stair : -k_clear_of_the_stair);
+}
+
+auto way_up_to(const World& world,
+               int owner_id,
+               PlanarPoint from,
+               Index place) -> std::optional<WayUp> {
+  return walks_of(world)[place].owner_id == owner_id
+             ? best_stair(world, place, from, {}).way
+             : best_bridge(world, owner_id, place, from, {}).way;
+}
+
+auto way_down_from(const World& world,
+                   int owner_id,
+                   Index place,
+                   PlanarPoint to,
+                   std::span<const PlanarPoint> taken) -> std::optional<WayUp> {
+  auto stair = best_stair(world, place, to, taken);
+  auto bridge = best_bridge(world, owner_id, place, to, taken);
+  return stair.effort <= bridge.effort ? std::move(stair.way) : std::move(bridge.way);
+}
+
+auto way_up_from(const World& world,
+                 int owner_id,
+                 PlanarPoint here,
+                 float reach,
+                 Index place) -> std::optional<WayUp> {
+  auto const& walks = walks_of(world);
+  if (auto const access = walks.access_before(here, reach, walks[place].walk)) {
+    return WayUp{.spots = walks.way_up(*access), .top = *access};
+  }
+  for (auto const& bridge : bridges_for(world, owner_id)) {
+    auto way = over(walks, bridge);
+    if (walks[bridge.landing].walk == walks[place].walk &&
+        planar_length(way.foot() - here) <= reach) {
+      return way;
+    }
+  }
+  return std::nullopt;
 }
 
 } // namespace Game::Systems::WallWalk

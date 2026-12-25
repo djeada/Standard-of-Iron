@@ -16,12 +16,15 @@
 #include "game/accessibility/commander_input_settings.h"
 #include "game/accessibility/motion_settings.h"
 #include "game/commander/commander_heading.h"
+#include "game/core/commander_flight.h"
+#include "game/core/commander_ride.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/building_line_of_sight.h"
+#include "game/systems/building_roof.h"
 #include "game/systems/camera_obstruction.h"
 #include "game/systems/navigation/gate_service.h"
 #include "game/systems/navigation/led_ground.h"
@@ -460,6 +463,59 @@ TEST(CommanderCameraRig, TheOrdinaryViewKeepsTheWholeCommanderInFrame) {
           << (framing.feet - framing.head) << " of the frame height";
     }
   }
+}
+
+TEST(CommanderCameraRig, UnderARiderTheWholeAnimalIsInThePicture) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  struct Case {
+    Engine::Core::MountKind kind;
+    float scale;
+    CommanderFramingState framing;
+  };
+  for (auto const& one :
+       {Case{Engine::Core::MountKind::Horse,
+             Engine::Core::SaddleHorseComponent::k_scale,
+             CommanderFramingState::Saddle},
+        Case{Engine::Core::MountKind::Elephant, 2.0F, CommanderFramingState::Howdah}}) {
+    Engine::Core::Mount const mount{.kind = one.kind, .scale = one.scale};
+    float const seat = mount.lift(k_commander_scale);
+    CommanderCameraRig rig;
+    Render::GL::Camera camera;
+    auto inputs = default_inputs();
+    inputs.mount = one.kind;
+    inputs.commander_position = {0.0F, seat, 0.0F};
+    inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
+    settle(rig, camera, inputs, 600);
+    EXPECT_EQ(rig.framing_state(), one.framing);
+    auto const row = [&](float height) {
+      return screen_fraction_y(rig.trace(), {0.0F, height, 0.0F}, 16.0F / 9.0F);
+    };
+    float const hooves = row(0.0F);
+    float const head = row(seat + k_commander_height);
+    EXPECT_LT(hooves, 0.96F) << "its feet are below the edge";
+    EXPECT_GT(head, 0.12F) << "his head is against the top";
+    EXPECT_GT(hooves - head, 0.25F) << "they are lost in the landscape";
+
+    inputs.aiming_bow = true;
+    settle(rig, camera, inputs);
+    EXPECT_EQ(rig.framing_state(), CommanderFramingState::BowAim);
+  }
+}
+
+TEST(CommanderCameraRig, GettingOnAHorseEasesTheViewOut) {
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = default_inputs();
+  settle(rig, camera, inputs);
+  QVector3D eye = camera.get_position();
+  inputs.mount = Engine::Core::MountKind::Horse;
+  float furthest = 0.0F;
+  for (int frame = 0; frame < 180; ++frame) {
+    rig.update(camera, inputs);
+    furthest = std::max(furthest, (camera.get_position() - eye).length());
+    eye = camera.get_position();
+  }
+  EXPECT_LT(furthest, 0.10F) << "the lens jumped";
 }
 
 TEST(CommanderCameraRig, AManOfAnySizeGetsTheSamePicture) {
@@ -1234,6 +1290,28 @@ TEST_F(CommanderCameraCollisionTest, TheLensCanFollowARoofButCannotCutAcrossItsR
   EXPECT_TRUE(trace.sight_line_clear);
 }
 
+TEST_F(CommanderCameraCollisionTest, TheEdgeHeClimbsOverIsNotBetweenHimAndTheLens) {
+  using namespace Game::Systems;
+  load_flat_ground_with_props({});
+  auto const home = TestSupport::raise_gabled_house(1U, 0.0F);
+  auto const& buildings = BuildingCollisionRegistry::instance();
+  auto const& terrain = Game::Map::TerrainService::instance();
+  CameraObstructionField const field{.buildings = &buildings, .terrain = &terrain};
+  // His shoulders `above` the roof and `inside` its edge, the lens out over the street.
+  auto const clear = [&](float inside, float above) {
+    float const z = home.center_z - home.half_z + inside;
+    float const roof =
+        terrain.resolve_surface_world_y(home.center_x, home.center_z, 0.0F, 0.0F) +
+        building_roof_height(*buildings.find_building(1U), home.center_x, z);
+    QVector3D const shoulders(home.center_x, roof + above, z);
+    return camera_boom_clear_fraction(
+        field, shoulders, shoulders + QVector3D(0.0F, 0.8F, -3.0F));
+  };
+  EXPECT_FLOAT_EQ(clear(0.1F, 0.1F), 1.0F) << "his shoulders are just over the edge";
+  EXPECT_FLOAT_EQ(clear(0.1F, -0.3F), 1.0F) << "his chest is still against it";
+  EXPECT_LT(clear(1.5F, -1.0F), 0.1F) << "a room is no edge";
+}
+
 TEST_F(CommanderCameraCollisionTest, TheLensStaysUnderAnArcadeWithHim) {
   using namespace Game::Systems;
   load_flat_ground_with_props({});
@@ -1495,6 +1573,41 @@ TEST_F(CommanderCameraCollisionTest, RunningAtAHouseAndUpItLeavesTheLensWhereItI
   Game::Accessibility::CommanderInput::reset_to_defaults();
 }
 
+TEST_F(CommanderCameraCollisionTest, DroppingOffARoofTheLensComesInBeforeTheEdge) {
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  load_flat_ground_with_props({});
+  auto const home = TestSupport::raise_gabled_house(1U, 0.0F);
+  float const face = home.center_z - home.half_z;
+  auto const beneath = [](const QVector3D& at) {
+    return Game::Systems::LedGround::contact(at.x(), at.z(), 0.05F, at.y() + 0.2F)
+        .support;
+  };
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = looking_south(QVector3D(0.0F, 6.0F, face + 0.3F), true);
+  inputs.commander_position.setY(beneath(inputs.commander_position));
+  inputs.move_speed = 1.5F;
+  settle(rig, camera, inputs);
+  Glide glide;
+  glide.follow(rig.trace());
+  // A hop over the eaves.
+  float speed = 1.5F;
+  inputs.airborne = true;
+  while (inputs.airborne) {
+    speed -= Game::Commander::flight_gravity(speed) * inputs.dt;
+    inputs.commander_position += QVector3D(0.0F, speed, -inputs.move_speed) * inputs.dt;
+    inputs.airborne =
+        inputs.commander_position.y() > beneath(inputs.commander_position);
+    rig.update(camera, inputs);
+    glide.follow(rig.trace());
+    EXPECT_GE(rig.trace().eye_clearance, 0.0F);
+  }
+  EXPECT_LT(inputs.commander_position.z(), face) << "he never left the roof";
+  EXPECT_LT(glide.shortest_share, 0.9F) << "the edge never got between them";
+  EXPECT_LT(glide.worst_step, 0.20F) << "the lens jumped in at the edge";
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
 namespace {
 
 // A man of the commander's size on the wall of one of two houses that face each
@@ -1547,6 +1660,37 @@ TEST_F(CommanderCameraCollisionTest, InALaneTheLensGoesRoundToLookAlongTheWall) 
   inputs.commander_position = QVector3D(0.0F, 2.6F, lane.north + 0.6F);
   settle(rig, camera, inputs);
   EXPECT_NEAR(rig.trace().yaw, 0.0F, 1.0F);
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+}
+
+TEST_F(CommanderCameraCollisionTest, LookingRoundFromAWallNeverPutsTheLensInIt) {
+  Game::Accessibility::CommanderInput::set_head_bob_enabled(false);
+  Lane const lane(2.4F);
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = looking_south(lane.on_wall(true, 1.2F), false);
+  inputs.view_yaw_degrees = 0.0F;
+  inputs.wall_ahead = QVector3D(0.0F, 0.0F, 1.0F);
+  settle(rig, camera, inputs);
+  float const along = rig.trace().yaw;
+  ASSERT_NEAR(std::abs(along), 90.0F, 3.0F);
+  // He turns his look right round, past the open end of the lane and on.
+  float const turn = std::copysign(1.5F, along);
+  Glide glide;
+  for (int frame = 0; frame < 110; ++frame) {
+    inputs.view_yaw_degrees += turn;
+    rig.update(camera, inputs);
+    glide.follow(rig.trace());
+    EXPECT_GT(rig.trace().occlusion_fraction, 0.75F) << "frame " << frame;
+    EXPECT_NEAR(rig.trace().yaw, along, 20.0F) << "frame " << frame;
+  }
+  EXPECT_LT(glide.worst_step, 0.12F);
+  // Once it has come to rest it goes with him again.
+  settle(rig, camera, inputs);
+  float const held = rig.trace().yaw;
+  inputs.view_yaw_degrees -= turn;
+  rig.update(camera, inputs);
+  EXPECT_NEAR(rig.trace().yaw, held - turn, 0.2F);
   Game::Accessibility::CommanderInput::reset_to_defaults();
 }
 

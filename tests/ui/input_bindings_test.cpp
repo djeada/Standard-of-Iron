@@ -176,6 +176,8 @@ TEST_F(InputBindingsTest, CommandsInSeparateContextsMayShareAChord) {
 
   EXPECT_EQ(bindings->shortcut_for(QStringLiteral("commander.pause")),
             QStringLiteral("P"));
+  EXPECT_EQ(bindings->shortcut_for(QStringLiteral("commander.ride")),
+            QStringLiteral("J"));
   EXPECT_TRUE(
       bindings->conflicts_for(QStringLiteral("rts.pause"), QStringLiteral("Space"))
           .isEmpty());

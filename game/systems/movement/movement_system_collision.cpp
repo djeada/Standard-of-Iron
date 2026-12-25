@@ -4,7 +4,7 @@
 #include <cmath>
 
 #include "game/util/planar_math.h"
-#include "route_follow_system.h"
+#include "route_follow_system_gate.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "systems/navigation/walkability.h"

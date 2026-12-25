@@ -23,6 +23,7 @@
 #include "animation/bpat/bpat_registry.h"
 #include "game/accessibility/team_identity.h"
 #include "game/core/component.h"
+#include "game/core/height_over_ground.h"
 #include "game/core/world.h"
 #include "game/formation/unit_layout.h"
 #include "game/map/render_visibility_rules.h"
@@ -261,8 +262,10 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
       }
 
       std::span<const Render::Entity::FormationInstance> body_slots;
+      float elevation = 0.0F;
       if (entity != nullptr && entity->registry() != nullptr) {
         auto const& registry = *entity->registry();
+        elevation = Engine::Core::height_over_ground(registry, entity->get_id());
         auto const* creature =
             registry.try_get<Engine::Core::CreaturePresentationComponent>(
                 entity->get_id());
@@ -281,6 +284,7 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
                                                 .ring_size = ring_size,
                                                 .position = root.position,
                                                 .yaw_degrees = root.yaw,
+                                                .elevation = elevation,
                                                 .body_slots = body_slots});
     } else {
 
@@ -315,17 +319,17 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
   for (std::size_t sample = 0; sample < count; ++sample) {
     const auto& placement = placements[Render::Pipeline::representative_slot(
         sample, count, placements.size())];
-    QVector3D const grounded_center = terrain_service.resolve_surface_world_position(
+    QVector3D const under_his_feet = terrain_service.resolve_surface_world_position(
         placement.world_x,
         placement.world_z,
-        0.0F,
+        placement.elevation,
         transform->position.y - ground_offset * scale_y);
 
     if (!selected && !hovered && !sheltered) {
       continue;
     }
     if (hide_in_fog && !m_submission_visibility
-                            .evaluate_sphere(grounded_center,
+                            .evaluate_sphere(under_his_feet,
                                              placement.ring_size,
                                              SubmissionFogMode::VisibleOnly,
                                              FogExtent::Anchor)
@@ -334,8 +338,7 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
     }
 
     GroundMarkerCmd marker;
-    marker.center = QVector3D(
-        grounded_center.x(), grounded_center.y() + ring_offset, grounded_center.z());
+    marker.center = under_his_feet + QVector3D(0.0F, ring_offset, 0.0F);
     marker.outer_radius = placement.ring_size;
     marker.thickness = std::max(k_selection_marker_min_thickness,
                                 placement.ring_size * k_selection_marker_thickness);

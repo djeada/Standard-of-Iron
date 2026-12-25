@@ -1,7 +1,6 @@
 {
   "name": "Training Meadow",
   "description": "A quiet meadow between a Carthaginian camp and a Roman outpost, laid out for the tutorial: timber, stone and ore within a short walk of the barracks, a scouting party to practise on, and a small enemy camp to take once the army is ready.",
-  "skirmish_hidden": true,
   "coord_system": "grid",
   "max_troops_per_player": 900,
   "grid": {"width": 96, "height": 96, "tile_size": 1.0},
@@ -104,7 +103,7 @@
   ],
   "world_props": [
     {"type": "tent", "x": 18.37, "z": 74.98, "scale": 1.0, "rotation": 0.4},
-    {"type": "tent", "x": 30.45, "z": 77.69, "scale": 0.9, "rotation": 2.3},
+    {"type": "tent", "x": 28.9, "z": 80.3, "scale": 0.9, "rotation": 2.3},
     {"type": "supply_cart", "x": 26.26, "z": 63.43, "scale": 1.0, "rotation": 1.1},
     {"type": "weapon_rack", "x": 32, "z": 64, "scale": 1.0, "rotation": 4.0},
     {"type": "tent", "x": 79.43, "z": 21.23, "scale": 1.0, "rotation": 1.4},

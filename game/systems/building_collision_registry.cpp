@@ -29,25 +29,6 @@
 
 namespace Game::Systems {
 
-auto gate_tower_bodies(const BuildingFootprint& gate) -> std::array<GateTowerBody, 2> {
-  constexpr float k_passage_half = Engine::Core::GateComponent::k_passage_half_width;
-  constexpr float k_span_half = Engine::Core::GateComponent::k_structure_half_span;
-  constexpr float k_tower_half_along = (k_span_half - k_passage_half) * 0.5F;
-  constexpr float k_tower_offset = k_passage_half + k_tower_half_along;
-  constexpr float k_tower_half_across = 0.6F;
-  bool const along_x = gate.width >= gate.depth;
-  std::array<GateTowerBody, 2> towers{};
-  for (std::size_t side = 0; side < towers.size(); ++side) {
-    float const sign = side == 0 ? -1.0F : 1.0F;
-    towers[side] = {
-        .center_x = gate.center_x + (along_x ? sign * k_tower_offset : 0.0F),
-        .center_z = gate.center_z + (along_x ? 0.0F : sign * k_tower_offset),
-        .half_x = along_x ? k_tower_half_along : k_tower_half_across,
-        .half_z = along_x ? k_tower_half_across : k_tower_half_along};
-  }
-  return towers;
-}
-
 auto BuildingCollisionRegistry::instance() -> BuildingCollisionRegistry& {
   return *Game::Session::ambient_services().building_collision;
 }
@@ -66,7 +47,7 @@ const std::map<std::string, BuildingCollisionRegistry::BuildingSize, std::less<>
         {"wall_segment", {2.0F, 2.0F}},
         {"wall_ladder", {0.6F, 0.9F}},
         {"wall_gate",
-         {Engine::Core::GateComponent::k_structure_half_span * 2.0F,
+         {WallWalk::k_gatehouse.half_span() * 2.0F,
           Engine::Core::GateComponent::k_cross_half_extent * 2.0F}},
 
 };
@@ -195,86 +176,54 @@ auto BuildingCollisionRegistry::get_building_grid_padding(
   return s_grid_padding;
 }
 
-auto BuildingCollisionRegistry::bucket_coord(float coordinate) -> int {
-  return static_cast<int>(std::floor(coordinate / k_spatial_bucket_size));
+namespace {
+
+constexpr float k_field_cell_size = 8.0F;
+
+// All the ground it stands on or hangs over, with `margin` round its lot.
+auto reach_of(const BuildingFootprint& building, float margin) -> TurnedBox {
+  auto reach = ground_of(building, margin);
+  for_each_mass(building,
+                [&](const Mass& mass) { reach = box_around(reach, mass.ground); });
+  return reach;
 }
 
-auto BuildingCollisionRegistry::bucket_key(int bucket_x, int bucket_z) -> std::int64_t {
-  auto const high = static_cast<std::uint64_t>(static_cast<std::uint32_t>(bucket_x));
-  auto const low = static_cast<std::uint32_t>(bucket_z);
-  return static_cast<std::int64_t>((high << 32U) | low);
+void announce_reach_dirty(BuildingCollisionRegistry& source,
+                          const BuildingFootprint& building) {
+  auto const reach = reach_of(building, 0.0F);
+  announce_region_dirty(
+      source, reach.center_x, reach.center_z, reach.half_x * 2.0F, reach.half_z * 2.0F);
 }
 
-auto BuildingCollisionRegistry::blocker_cell(float coordinate) -> int {
-  return static_cast<int>(std::floor(coordinate / k_blocker_cell_size));
-}
+} // namespace
 
-void BuildingCollisionRegistry::ensure_blocker_index() const {
-  if (!m_blocker_index_stale.load(std::memory_order_acquire) &&
-      m_blocker_padding == s_grid_padding) {
+void BuildingCollisionRegistry::refresh_fields() const {
+  if (!m_fields_stale.load(std::memory_order_acquire)) {
     return;
   }
-  const std::lock_guard<std::mutex> lock(m_blocker_mutex);
-  if (!m_blocker_index_stale.load(std::memory_order_relaxed) &&
-      m_blocker_padding == s_grid_padding) {
+  const std::lock_guard<std::mutex> lock(m_fields_mutex);
+  if (!m_fields_stale.load(std::memory_order_relaxed)) {
     return;
   }
-  m_blocker_cells.clear();
-  auto const insert = [this](const BuildingFootprint& footprint, std::uint32_t ref) {
-    if (!footprint.blocks_navigation) {
-      return;
+  std::vector<TurnedBox> grounds;
+  std::vector<TurnedBox> bodies;
+  grounds.reserve(m_buildings.size() + m_authored_obstacles.size());
+  for (auto const* list : {&m_buildings, &m_authored_obstacles}) {
+    for (auto const& footprint : *list) {
+      grounds.push_back(reach_of(footprint, footprint.grid_padding));
     }
-
-    float const pad = std::max(footprint.grid_padding, s_grid_padding);
-    float const fp_half_x = (footprint.width * 0.5F) + pad;
-    float const fp_half_z = (footprint.depth * 0.5F) + pad;
-    float const min_x = std::min(footprint.center_x - fp_half_x,
-                                 footprint.body_center_x - footprint.body_width * 0.5F);
-    float const max_x = std::max(footprint.center_x + fp_half_x,
-                                 footprint.body_center_x + footprint.body_width * 0.5F);
-    float const min_z = std::min(footprint.center_z - fp_half_z,
-                                 footprint.body_center_z - footprint.body_depth * 0.5F);
-    float const max_z = std::max(footprint.center_z + fp_half_z,
-                                 footprint.body_center_z + footprint.body_depth * 0.5F);
-    for (int cell_z = blocker_cell(min_z); cell_z <= blocker_cell(max_z); ++cell_z) {
-      for (int cell_x = blocker_cell(min_x); cell_x <= blocker_cell(max_x); ++cell_x) {
-        m_blocker_cells[bucket_key(cell_x, cell_z)].push_back(ref);
-      }
+  }
+  // An authored obstacle only keeps the ground until its building stands there.
+  for (auto const& building : m_buildings) {
+    if (building.blocks_navigation) {
+      for_each_solid_ground(building,
+                            body_box_of(building),
+                            [&](const TurnedBox& ground) { bodies.push_back(ground); });
     }
-  };
-  for (std::uint32_t i = 0; i < m_buildings.size(); ++i) {
-    insert(m_buildings[i], i);
   }
-  for (std::uint32_t i = 0; i < m_authored_obstacles.size(); ++i) {
-    insert(m_authored_obstacles[i], i | k_authored_ref);
-  }
-  m_blocker_padding = s_grid_padding;
-  m_blocker_index_stale.store(false, std::memory_order_release);
-}
-
-void BuildingCollisionRegistry::add_to_spatial_index(
-    const BuildingFootprint& footprint) {
-  int const bucket_x = bucket_coord(footprint.center_x);
-  int const bucket_z = bucket_coord(footprint.center_z);
-  m_spatial_buckets[bucket_key(bucket_x, bucket_z)].push_back(footprint.entity_id);
-  invalidate_blockers();
-  m_max_half_extent =
-      std::max(m_max_half_extent, std::max(footprint.width, footprint.depth) * 0.5F);
-}
-
-void BuildingCollisionRegistry::remove_from_spatial_index(
-    const BuildingFootprint& footprint) {
-  invalidate_blockers();
-  auto const key =
-      bucket_key(bucket_coord(footprint.center_x), bucket_coord(footprint.center_z));
-  auto bucket = m_spatial_buckets.find(key);
-  if (bucket == m_spatial_buckets.end()) {
-    return;
-  }
-  std::erase(bucket->second, footprint.entity_id);
-  if (bucket->second.empty()) {
-    m_spatial_buckets.erase(bucket);
-  }
+  m_grounds.build(std::move(grounds), k_field_cell_size);
+  m_solid_bodies.build(joined_end_to_end(std::move(bodies)), k_field_cell_size);
+  m_fields_stale.store(false, std::memory_order_release);
 }
 
 namespace {
@@ -315,7 +264,48 @@ void stand_on(BuildingRoof& roof, std::initializer_list<Town::Block> blocks) {
       });
 }
 
-auto tenement_roof(int variant, bool punic) -> BuildingRoof {
+// Something a tenement hangs out, from `x0` to `x1` along the wall and from `z0` to
+// `z1` away from it.
+auto hung_out(float x0, float x1, float z0, float z1, float bottom, float top)
+    -> BuildingHanging {
+  return {.plan = plan_of({.x = (x0 + x1) * 0.5F,
+                           .z = (z0 + z1) * 0.5F,
+                           .half_x = (x1 - x0) * 0.5F,
+                           .half_z = (z1 - z0) * 0.5F}),
+          .bottom = bottom * k_home_scale.vertical,
+          .top = top * k_home_scale.vertical};
+}
+
+auto hung_out(const Town::Canopy& cover, float z0, float z1) -> BuildingHanging {
+  return hung_out(
+      cover.x0, cover.x1, z0, z1, cover.edge_y, (cover.wall_y + cover.edge_y) * 0.5F);
+}
+
+void hang_over_the_street(BuildingRoof& roof, int variant, bool punic) {
+  namespace Lot = Town::TenementLot;
+  auto const& traits = Town::tenement_traits(variant);
+  auto next = roof.hangings.begin();
+  if (traits.ground == Town::TenementGround::Shop) {
+    auto const cloth = Town::shop_awning(variant, punic);
+    *next++ = hung_out(cloth, Lot::k_front, Lot::k_front + cloth.reach);
+  }
+  if (traits.balcony_storey > 0) {
+    auto const& bay = punic ? Town::k_punic_bay : Town::k_roman_balcony;
+    float const floor = Town::tenement_floor(traits.balcony_storey);
+    *next++ = hung_out(-bay.half_x,
+                       bay.half_x,
+                       Lot::k_front,
+                       Lot::k_front + bay.reach,
+                       floor + bay.below,
+                       floor + bay.above);
+  }
+  if (!punic && Town::has_woodshed(variant)) {
+    auto const& tiles = Town::k_roman_woodshed;
+    *next = hung_out(tiles, Lot::k_rear - tiles.reach, Lot::k_rear);
+  }
+}
+
+auto tenement_deck(int variant, bool punic) -> BuildingRoof {
   namespace Lot = Town::TenementLot;
   auto const& traits = Town::tenement_traits(variant);
   bool const terrace = traits.roof == Town::TenementRoof::Terrace;
@@ -341,6 +331,12 @@ auto tenement_roof(int variant, bool punic) -> BuildingRoof {
   } else {
     stand_on(roof, {Lot::k_roman_hut, Lot::k_roman_pergola});
   }
+  return roof;
+}
+
+auto tenement_roof(int variant, bool punic) -> BuildingRoof {
+  auto roof = tenement_deck(variant, punic);
+  hang_over_the_street(roof, variant, punic);
   return roof;
 }
 
@@ -512,6 +508,37 @@ auto yard_roof(const BuildingFootprint& lot, std::string_view type) -> BuildingR
   return {};
 }
 
+// Its walls stand under the crown, inside the steps of its foot.
+auto watchtower_roof(bool punic) -> BuildingRoof {
+  namespace Lot = Town::TowerLot;
+  constexpr auto scale = Game::Units::building_spawn_scale("defense_tower");
+  auto const& deck = punic ? Lot::k_punic : Lot::k_roman;
+  float const wall = deck.half * scale.horizontal;
+  BuildingRoof roof{.eave = deck.top * scale.vertical,
+                    .rim = 2.0F * Lot::k_parapet_wall * scale.horizontal,
+                    .parapet = deck.parapet * scale.vertical,
+                    .walls = {.half_x = wall, .half_z = wall}};
+  float const at = deck.half - deck.corner_half;
+  auto const corner = [&](float side_x, float side_z) {
+    return crown_of(
+        {side_x * at, side_z * at, deck.corner_half, deck.corner_half, deck.corner_top},
+        scale);
+  };
+  roof.crowns = {corner(1.0F, 1.0F),
+                 corner(-1.0F, 1.0F),
+                 corner(1.0F, -1.0F),
+                 corner(-1.0F, -1.0F)};
+  if (!punic) {
+    constexpr auto shelter = Lot::k_roman_shelter;
+    constexpr float half = shelter.half * scale.horizontal;
+    roof.hangings.front() = {.plan = {.half_x = half, .half_z = half},
+                             .bottom = shelter.bottom * scale.vertical,
+                             .top = (shelter.eave + (shelter.rise * 0.5F)) *
+                                    scale.vertical};
+  }
+  return roof;
+}
+
 auto roof_for(const BuildingFootprint& lot,
               std::string_view type,
               const Engine::Core::BuildingComponent* building) -> BuildingRoof {
@@ -524,13 +551,7 @@ auto roof_for(const BuildingFootprint& lot,
     return home_roof(lot.center_x, lot.center_z, style, terrace);
   }
   if (type == "defense_tower") {
-    constexpr auto scale = Game::Units::building_spawn_scale("defense_tower");
-    auto const& deck = terrace ? Town::TowerLot::k_punic : Town::TowerLot::k_roman;
-    float const clear =
-        (deck.half - 2.0F * Town::TowerLot::k_parapet_wall) * scale.horizontal;
-    return {.eave = deck.top * scale.vertical,
-            .rim = std::max(0.0F, std::min(lot.body_half_x, lot.body_half_z) - clear),
-            .parapet = deck.parapet * scale.vertical};
+    return watchtower_roof(terrace);
   }
   if (type == "temple" && terrace) {
     namespace Temple = Town::PunicTempleLot;
@@ -573,10 +594,6 @@ auto roof_for(const BuildingFootprint& lot,
   }
   if (type == "temple") {
     return roman_temple_roof(lot);
-  }
-  if (type == "wall_gate") {
-    return {.crowns = gate_crowns(style == "masonry" ? WallWalk::k_stone_gate
-                                                     : WallWalk::k_timber_gate)};
   }
   if (type == "barracks" && !terrace) {
     return roman_barracks_roof();
@@ -685,6 +702,22 @@ auto roof_for(const BuildingFootprint& lot,
                                      .half_z = basin,
                                      .top = Fountain::k_basin_top * scale.vertical}}};
   }
+  if (style == "stable") {
+    namespace Stable = Town::StableLot;
+    static constexpr auto scale = Game::Units::building_spawn_scale("marketplace");
+    auto const crown = [](const Town::Block& block, float rise) {
+      return BuildingRoofCrown{.x = block.x * scale.horizontal,
+                               .z = block.z * scale.horizontal,
+                               .half_x = block.half_x * scale.horizontal,
+                               .half_z = block.half_z * scale.horizontal,
+                               .top = block.top * scale.vertical,
+                               .rise = rise * scale.vertical};
+    };
+    return {.eave = Stable::k_yard * scale.vertical,
+            .crowns = {crown(Stable::k_stalls, terrace ? 0.0F : Stable::k_stalls.rise),
+                       crown(Stable::k_trough, 0.0F),
+                       crown(Stable::k_hay, 0.0F)}};
+  }
   namespace Market = Town::MarketLot;
   auto const roof = [terrace](float eave, float front, float rise, bool dock) {
     constexpr auto scale = Game::Units::building_spawn_scale("marketplace");
@@ -755,6 +788,12 @@ auto BuildingCollisionRegistry::describe_building(
   BuildingSize const size =
       axis_aligned_size(get_building_size(building_type), facing_degrees);
   BuildingFootprint lot(center_x, center_z, size.width, size.depth, 0, 0);
+  lot.wall_link = is_wall_link_building_type(building_type);
+  lot.wall_gate = building_type == "wall_gate";
+  lot.wall_tower = is_wall_tower_building_type(building_type);
+  // Until the wall network knows better, a piece of wall just runs on.
+  auto const facing = direction_from_yaw_degrees(facing_degrees);
+  lot.wall.inward = {.x = facing.x, .z = facing.z};
   lay_body(lot, get_building_body(building_type), facing_degrees);
   lot.roof = roof_for(lot, building_type, building);
   return lot;
@@ -775,12 +814,43 @@ void BuildingCollisionRegistry::register_building(
     return;
   }
 
-  BuildingSize const size =
-      axis_aligned_size(get_building_size(building_type), facing_degrees);
-  register_building(entity_id, building_type, center_x, center_z, owner_id, size);
-  apply_building_body(entity_id, building_type, facing_degrees);
-  auto& lot = m_buildings[m_entity_to_index.at(entity_id)];
-  lot.roof = roof_for(lot, building_type, building);
+  auto footprint =
+      describe_building(building_type, center_x, center_z, facing_degrees, building);
+  footprint.owner_id = owner_id;
+  footprint.entity_id = entity_id;
+  footprint.grid_padding = get_building_grid_padding(building_type);
+  register_footprint(footprint);
+}
+
+void BuildingCollisionRegistry::register_footprint(const BuildingFootprint& footprint) {
+  m_buildings.push_back(footprint);
+  m_entity_to_index[footprint.entity_id] = m_buildings.size() - 1;
+  invalidate_fields();
+  announce_reach_dirty(*this, footprint);
+}
+
+void BuildingCollisionRegistry::shape_wall(Engine::Core::EntityID entity_id,
+                                           const WallWalk::WallPiece& piece,
+                                           float facing_degrees) {
+  auto const at = m_entity_to_index.find(entity_id);
+  if (at == m_entity_to_index.end()) {
+    return;
+  }
+  auto& wall = m_buildings[at->second];
+  std::string const type = wall.wall_gate ? "wall_gate" : "wall_segment";
+  auto shaped = describe_building(type, wall.center_x, wall.center_z, facing_degrees);
+  shaped.wall = piece;
+  if (wall.wall == shaped.wall && wall.width == shaped.width &&
+      wall.depth == shaped.depth) {
+    return;
+  }
+  shaped.owner_id = wall.owner_id;
+  shaped.entity_id = wall.entity_id;
+  shaped.grid_padding = wall.grid_padding;
+  auto const before = std::exchange(wall, shaped);
+  invalidate_fields();
+  announce_reach_dirty(*this, before);
+  announce_reach_dirty(*this, shaped);
 }
 
 auto BuildingCollisionRegistry::axis_aligned_size(BuildingSize size,
@@ -794,37 +864,6 @@ auto BuildingCollisionRegistry::axis_aligned_size(BuildingSize size,
           (sine * size.width) + (cosine * size.depth)};
 }
 
-void BuildingCollisionRegistry::register_building(Engine::Core::EntityID entity_id,
-                                                  const std::string& building_type,
-                                                  float center_x,
-                                                  float center_z,
-                                                  int owner_id,
-                                                  BuildingSize size) {
-
-  if (m_entity_to_index.find(entity_id) != m_entity_to_index.end()) {
-
-    update_building_position(entity_id, center_x, center_z);
-    return;
-  }
-
-  BuildingFootprint footprint(center_x,
-                              center_z,
-                              size.width,
-                              size.depth,
-                              owner_id,
-                              entity_id,
-                              get_building_grid_padding(building_type));
-  footprint.wall_link = is_wall_link_building_type(building_type);
-  footprint.wall_gate = building_type == "wall_gate";
-  footprint.wall_tower = is_wall_tower_building_type(building_type);
-
-  m_buildings.push_back(footprint);
-  m_entity_to_index[entity_id] = m_buildings.size() - 1;
-  add_to_spatial_index(m_buildings.back());
-
-  announce_region_dirty(*this, center_x, center_z, size.width, size.depth);
-}
-
 void BuildingCollisionRegistry::apply_building_body(Engine::Core::EntityID entity_id,
                                                     const std::string& building_type,
                                                     float facing_degrees) {
@@ -833,7 +872,20 @@ void BuildingCollisionRegistry::apply_building_body(Engine::Core::EntityID entit
     return;
   }
   lay_body(m_buildings[it->second], get_building_body(building_type), facing_degrees);
-  invalidate_blockers();
+  invalidate_fields();
+}
+
+void BuildingCollisionRegistry::show_wear(Engine::Core::EntityID entity_id,
+                                          int health,
+                                          int max_health) {
+  bool const battered = Game::Units::is_battered(health, max_health);
+  auto const it = m_entity_to_index.find(entity_id);
+  if (it == m_entity_to_index.end() ||
+      m_buildings[it->second].roof.battered == battered) {
+    return;
+  }
+  m_buildings[it->second].roof.battered = battered;
+  invalidate_fields();
 }
 
 void BuildingCollisionRegistry::set_barracks_guise(Engine::Core::EntityID entity_id,
@@ -860,35 +912,6 @@ void BuildingCollisionRegistry::set_barracks_guise(Engine::Core::EntityID entity
       *this, footprint.center_x, footprint.center_z, reach_width, reach_depth);
 }
 
-void BuildingCollisionRegistry::set_building_body(Engine::Core::EntityID entity_id,
-                                                  float min_x,
-                                                  float max_x,
-                                                  float min_z,
-                                                  float max_z) {
-  auto it = m_entity_to_index.find(entity_id);
-  if (it == m_entity_to_index.end()) {
-    return;
-  }
-  auto& footprint = m_buildings[it->second];
-  float const center_x = (min_x + max_x) * 0.5F;
-  float const center_z = (min_z + max_z) * 0.5F;
-  float const width = max_x - min_x;
-  float const depth = max_z - min_z;
-  if (footprint.body_center_x == center_x && footprint.body_center_z == center_z &&
-      footprint.body_width == width && footprint.body_depth == depth) {
-    return;
-  }
-  footprint.body_center_x = center_x;
-  footprint.body_center_z = center_z;
-  footprint.body_width = width;
-  footprint.body_depth = depth;
-  footprint.body_half_x = width * 0.5F;
-  footprint.body_half_z = depth * 0.5F;
-  footprint.body_cosine = 1.0F;
-  footprint.body_sine = 0.0F;
-  invalidate_blockers();
-}
-
 void BuildingCollisionRegistry::unregister_building(Engine::Core::EntityID entity_id) {
   auto it = m_entity_to_index.find(entity_id);
   if (it == m_entity_to_index.end()) {
@@ -897,12 +920,7 @@ void BuildingCollisionRegistry::unregister_building(Engine::Core::EntityID entit
 
   size_t const index = it->second;
 
-  remove_from_spatial_index(m_buildings[index]);
-
-  float const center_x = m_buildings[index].center_x;
-  float const center_z = m_buildings[index].center_z;
-  float const width = m_buildings[index].width;
-  float const depth = m_buildings[index].depth;
+  auto const gone = m_buildings[index];
 
   if (index != m_buildings.size() - 1) {
     std::swap(m_buildings[index], m_buildings.back());
@@ -913,10 +931,11 @@ void BuildingCollisionRegistry::unregister_building(Engine::Core::EntityID entit
   m_buildings.pop_back();
   m_entity_to_index.erase(entity_id);
 
-  release_authored_obstacles_within(center_x, center_z, width, depth);
+  release_authored_obstacles_within(
+      gone.center_x, gone.center_z, gone.width, gone.depth);
 
-  announce_region_dirty(*this, center_x, center_z, width, depth);
-  announce_obstruction_released_at(*this, center_x, center_z);
+  announce_reach_dirty(*this, gone);
+  announce_obstruction_released_at(*this, gone.center_x, gone.center_z);
 }
 
 void BuildingCollisionRegistry::release_authored_obstacles_within(float center_x,
@@ -927,7 +946,7 @@ void BuildingCollisionRegistry::release_authored_obstacles_within(float center_x
   float const half_width = width / 2.0F;
   float const half_depth = depth / 2.0F;
 
-  invalidate_blockers();
+  invalidate_fields();
   std::erase_if(m_authored_obstacles, [&](const BuildingFootprint& obstacle) {
     return std::fabs(obstacle.center_x - center_x) <= half_width &&
            std::fabs(obstacle.center_z - center_z) <= half_depth;
@@ -951,42 +970,14 @@ void BuildingCollisionRegistry::update_building_position(
   float const body_offset_x = m_buildings[index].body_center_x - old_x;
   float const body_offset_z = m_buildings[index].body_center_z - old_z;
 
-  remove_from_spatial_index(m_buildings[index]);
   m_buildings[index].center_x = center_x;
   m_buildings[index].center_z = center_z;
   m_buildings[index].body_center_x = center_x + body_offset_x;
   m_buildings[index].body_center_z = center_z + body_offset_z;
-  add_to_spatial_index(m_buildings[index]);
+  invalidate_fields();
 
   announce_region_dirty(*this, old_x, old_z, width, depth);
   announce_region_dirty(*this, center_x, center_z, width, depth);
-}
-
-void BuildingCollisionRegistry::resize_building(Engine::Core::EntityID entity_id,
-                                                BuildingSize size) {
-  auto it = m_entity_to_index.find(entity_id);
-  if (it == m_entity_to_index.end()) {
-    return;
-  }
-
-  size_t const index = it->second;
-  if (m_buildings[index].width == size.width &&
-      m_buildings[index].depth == size.depth) {
-    return;
-  }
-
-  float const center_x = m_buildings[index].center_x;
-  float const center_z = m_buildings[index].center_z;
-  float const old_width = m_buildings[index].width;
-  float const old_depth = m_buildings[index].depth;
-
-  remove_from_spatial_index(m_buildings[index]);
-  m_buildings[index].width = size.width;
-  m_buildings[index].depth = size.depth;
-  add_to_spatial_index(m_buildings[index]);
-
-  announce_region_dirty(*this, center_x, center_z, old_width, old_depth);
-  announce_region_dirty(*this, center_x, center_z, size.width, size.depth);
 }
 
 void BuildingCollisionRegistry::update_building_owner(Engine::Core::EntityID entity_id,
@@ -1012,7 +1003,7 @@ void BuildingCollisionRegistry::set_building_navigation_blocking(
     return;
   }
   footprint.blocks_navigation = blocks_navigation;
-  invalidate_blockers();
+  invalidate_fields();
 
   announce_region_dirty(
       *this, footprint.center_x, footprint.center_z, footprint.width, footprint.depth);
@@ -1024,74 +1015,13 @@ auto BuildingCollisionRegistry::find_building(Engine::Core::EntityID entity_id) 
   return it == m_entity_to_index.end() ? nullptr : &m_buildings[it->second];
 }
 
-namespace {
-
-[[nodiscard]] auto
-point_inside_footprint(const BuildingFootprint& footprint, float x, float z) -> bool {
-  float const half_width = footprint.width / 2.0F;
-  float const half_depth = footprint.depth / 2.0F;
-  return x >= footprint.center_x - half_width && x <= footprint.center_x + half_width &&
-         z >= footprint.center_z - half_depth && z <= footprint.center_z + half_depth;
-}
-
-[[nodiscard]] auto
-footprint_penetration(const BuildingFootprint& footprint, float x, float z) -> float {
-  if (!point_inside_footprint(footprint, x, z)) {
-    return 0.0F;
-  }
-  float const half_width = footprint.width / 2.0F;
-  float const half_depth = footprint.depth / 2.0F;
-  return std::min(half_width - std::abs(x - footprint.center_x),
-                  half_depth - std::abs(z - footprint.center_z));
-}
-
-[[nodiscard]] auto footprint_overlaps_rect(const BuildingFootprint& footprint,
-                                           float min_x,
-                                           float max_x,
-                                           float min_z,
-                                           float max_z) -> bool {
-  float const half_width = footprint.width / 2.0F;
-  float const half_depth = footprint.depth / 2.0F;
-  return footprint.center_x - half_width < max_x &&
-         footprint.center_x + half_width > min_x &&
-         footprint.center_z - half_depth < max_z &&
-         footprint.center_z + half_depth > min_z;
-}
-
-[[nodiscard]] auto segment_hits_footprint(const BuildingFootprint& footprint,
-                                          float start_x,
-                                          float start_z,
-                                          float delta_x,
-                                          float delta_z) -> bool {
-  return segment_box_span(start_x - footprint.center_x,
-                          start_z - footprint.center_z,
-                          delta_x,
-                          delta_z,
-                          footprint.width / 2.0F,
-                          footprint.depth / 2.0F)
-      .has_value();
-}
-
-} // namespace
-
 auto BuildingCollisionRegistry::is_point_in_blocking_building(float x,
                                                               float z) const -> bool {
-  bool blocked = false;
-  for_each_building_in_region(x, x, z, z, [&](const BuildingFootprint& footprint) {
-    if (blocked || !footprint.blocks_navigation) {
-      return;
-    }
-    blocked = point_inside_footprint(footprint, x, z);
+  bool inside = false;
+  for_each_blocker_near(x, z, 0.0F, [&](const BuildingFootprint& footprint) {
+    inside = inside || lot_of(footprint).distance_to({.x = x, .z = z}) <= 0.0F;
   });
-  if (blocked) {
-    return true;
-  }
-
-  return std::any_of(m_authored_obstacles.begin(),
-                     m_authored_obstacles.end(),
-                     [x, z](const BuildingFootprint& obstacle) {
-                       return point_inside_footprint(obstacle, x, z);
-                     });
+  return inside;
 }
 
 auto BuildingCollisionRegistry::is_rect_overlapping_blocking_building(
@@ -1100,78 +1030,69 @@ auto BuildingCollisionRegistry::is_rect_overlapping_blocking_building(
     float min_z,
     float max_z,
     Engine::Core::EntityID ignore_entity_id) const -> bool {
+  float const half_x = (max_x - min_x) * 0.5F;
+  float const half_z = (max_z - min_z) * 0.5F;
+  float const x = min_x + half_x;
+  float const z = min_z + half_z;
   bool overlapping = false;
-  for_each_building_in_region(
-      min_x, max_x, min_z, max_z, [&](const BuildingFootprint& footprint) {
-        if (overlapping || !footprint.blocks_navigation ||
-            (ignore_entity_id != 0 && footprint.entity_id == ignore_entity_id)) {
-          return;
-        }
-        overlapping = footprint_overlaps_rect(footprint, min_x, max_x, min_z, max_z);
+  for_each_blocker_near(
+      x, z, std::max(half_x, half_z), [&](const BuildingFootprint& footprint) {
+        auto const lot = lot_of(footprint);
+        overlapping =
+            overlapping ||
+            ((ignore_entity_id == 0 || footprint.entity_id != ignore_entity_id) &&
+             std::abs(lot.center_x - x) < lot.half_x + half_x &&
+             std::abs(lot.center_z - z) < lot.half_z + half_z);
       });
-  if (overlapping) {
-    return true;
-  }
-
-  return std::any_of(m_authored_obstacles.begin(),
-                     m_authored_obstacles.end(),
-                     [&](const BuildingFootprint& obstacle) {
-                       return footprint_overlaps_rect(
-                           obstacle, min_x, max_x, min_z, max_z);
-                     });
+  return overlapping;
 }
 
 auto BuildingCollisionRegistry::blocking_penetration_depth(float x,
                                                            float z) const -> float {
   float depth = 0.0F;
-  for_each_building_in_region(x, x, z, z, [&](const BuildingFootprint& footprint) {
-    if (!footprint.blocks_navigation) {
-      return;
-    }
-    depth = std::max(depth, footprint_penetration(footprint, x, z));
+  for_each_blocker_near(x, z, 0.0F, [&](const BuildingFootprint& footprint) {
+    depth = std::max(depth, -lot_of(footprint).distance_to({.x = x, .z = z}));
   });
-  for (const auto& obstacle : m_authored_obstacles) {
-    depth = std::max(depth, footprint_penetration(obstacle, x, z));
-  }
   return depth;
 }
 
+namespace {
+
+[[nodiscard]] auto
+line_meets(const TurnedBox& box, PlanarPoint start, PlanarPoint end) -> bool {
+  auto const from = box.local(start);
+  auto const to = box.local(end);
+  return segment_box_span(
+             from.x, from.z, to.x - from.x, to.z - from.z, box.half_x, box.half_z)
+      .has_value();
+}
+
+} // namespace
+
 auto BuildingCollisionRegistry::segment_crosses_blocking_building(
     float start_x, float start_z, float end_x, float end_z) const -> bool {
-  float const delta_x = end_x - start_x;
-  float const delta_z = end_z - start_z;
-
-  auto separates = [&](const BuildingFootprint& footprint) {
-    return !point_inside_footprint(footprint, start_x, start_z) &&
-           !point_inside_footprint(footprint, end_x, end_z) &&
-           segment_hits_footprint(footprint, start_x, start_z, delta_x, delta_z);
-  };
-
+  PlanarPoint const start{.x = start_x, .z = start_z};
+  PlanarPoint const end{.x = end_x, .z = end_z};
+  auto const middle = (start + end) * 0.5F;
   bool crossed = false;
-  for_each_building_in_region(std::min(start_x, end_x),
-                              std::max(start_x, end_x),
-                              std::min(start_z, end_z),
-                              std::max(start_z, end_z),
-                              [&](const BuildingFootprint& footprint) {
-                                if (crossed || !footprint.blocks_navigation) {
-                                  return;
-                                }
-                                crossed = separates(footprint);
-                              });
-  if (crossed) {
-    return true;
-  }
-
-  return std::any_of(
-      m_authored_obstacles.begin(), m_authored_obstacles.end(), separates);
+  for_each_blocker_near(middle.x,
+                        middle.z,
+                        planar_length(end - start) * 0.5F,
+                        [&](const BuildingFootprint& footprint) {
+                          auto const lot = lot_of(footprint);
+                          crossed = crossed || (lot.distance_to(start) > 0.0F &&
+                                                lot.distance_to(end) > 0.0F &&
+                                                line_meets(lot, start, end));
+                        });
+  return crossed;
 }
 
 auto BuildingCollisionRegistry::segment_crosses_wall(float start_x,
                                                      float start_z,
                                                      float end_x,
                                                      float end_z) const -> bool {
-  float const delta_x = end_x - start_x;
-  float const delta_z = end_z - start_z;
+  PlanarPoint const start{.x = start_x, .z = start_z};
+  PlanarPoint const end{.x = end_x, .z = end_z};
   bool crossed = false;
   for_each_building_in_region(
       std::min(start_x, end_x),
@@ -1179,10 +1100,8 @@ auto BuildingCollisionRegistry::segment_crosses_wall(float start_x,
       std::min(start_z, end_z),
       std::max(start_z, end_z),
       [&](const BuildingFootprint& footprint) {
-        if (crossed || !(footprint.wall_link || footprint.wall_tower)) {
-          return;
-        }
-        crossed = segment_hits_footprint(footprint, start_x, start_z, delta_x, delta_z);
+        crossed = crossed || ((footprint.wall_link || footprint.wall_tower) &&
+                              line_meets(lot_of(footprint), start, end));
       });
   return crossed;
 }
@@ -1190,180 +1109,17 @@ auto BuildingCollisionRegistry::segment_crosses_wall(float start_x,
 void BuildingCollisionRegistry::set_authored_obstacles(
     std::vector<BuildingFootprint> obstacles) {
   m_authored_obstacles = std::move(obstacles);
-  invalidate_blockers();
+  invalidate_fields();
 }
 
 void BuildingCollisionRegistry::clear_authored_obstacles() {
   m_authored_obstacles.clear();
-  invalidate_blockers();
-}
-
-namespace {
-
-[[nodiscard]] auto circle_overlaps_footprint(const BuildingFootprint& building,
-                                             float x,
-                                             float z,
-                                             float radius) -> bool {
-  float const half_width = building.width / 2.0F;
-  float const half_depth = building.depth / 2.0F;
-
-  float const min_x = building.center_x - half_width;
-  float const max_x = building.center_x + half_width;
-  float const min_z = building.center_z - half_depth;
-  float const max_z = building.center_z + half_depth;
-
-  float const closest_x = std::clamp(x, min_x, max_x);
-  float const closest_z = std::clamp(z, min_z, max_z);
-
-  float const dx = x - closest_x;
-  float const dz = z - closest_z;
-
-  return (dx * dx) + (dz * dz) <= radius * radius;
-}
-
-[[nodiscard]] auto
-point_in_footprint(const BuildingFootprint& building, float x, float z) -> bool {
-  float const half_width = building.width / 2.0F;
-  float const half_depth = building.depth / 2.0F;
-  return x >= building.center_x - half_width && x <= building.center_x + half_width &&
-         z >= building.center_z - half_depth && z <= building.center_z + half_depth;
-}
-
-[[nodiscard]] auto point_in_footprints(const std::vector<BuildingFootprint>& footprints,
-                                       float x,
-                                       float z) -> bool {
-  return std::ranges::any_of(footprints, [x, z](const BuildingFootprint& footprint) {
-    return point_in_footprint(footprint, x, z);
-  });
-}
-
-[[nodiscard]] auto
-circle_in_footprints(const std::vector<BuildingFootprint>& footprints,
-                     float x,
-                     float z,
-                     float radius) -> bool {
-  return std::ranges::any_of(
-      footprints, [x, z, radius](const BuildingFootprint& footprint) {
-        return circle_overlaps_footprint(footprint, x, z, radius);
-      });
-}
-
-} // namespace
-
-void FootprintGrid::build(const std::vector<BuildingFootprint>& buildings,
-                          const std::vector<BuildingFootprint>& obstacles) {
-  // Above this the footprints are spread too thin for a dense grid to pay;
-  // the snapshot keeps scanning its lists instead.
-  constexpr std::size_t k_max_cells = std::size_t{1} << 20U;
-
-  m_built = false;
-  m_cols = 0;
-  m_rows = 0;
-  m_cell_start.clear();
-  m_refs.clear();
-  m_building_count = buildings.size();
-  m_obstacle_count = obstacles.size();
-  if (buildings.size() >= k_obstacle_ref || obstacles.size() >= k_obstacle_ref) {
-    return;
-  }
-  if (buildings.empty() && obstacles.empty()) {
-    m_built = true;
-    return;
-  }
-
-  float min_x = std::numeric_limits<float>::max();
-  float min_z = std::numeric_limits<float>::max();
-  float max_x = std::numeric_limits<float>::lowest();
-  float max_z = std::numeric_limits<float>::lowest();
-  auto const widen = [&](const BuildingFootprint& footprint) {
-    min_x = std::min(min_x, footprint.center_x - footprint.width / 2.0F);
-    max_x = std::max(max_x, footprint.center_x + footprint.width / 2.0F);
-    min_z = std::min(min_z, footprint.center_z - footprint.depth / 2.0F);
-    max_z = std::max(max_z, footprint.center_z + footprint.depth / 2.0F);
-  };
-  std::ranges::for_each(buildings, widen);
-  std::ranges::for_each(obstacles, widen);
-  if (!std::isfinite(min_x) || !std::isfinite(max_x) || !std::isfinite(min_z) ||
-      !std::isfinite(max_z)) {
-    return;
-  }
-
-  double const span_x = static_cast<double>(max_x) - static_cast<double>(min_x);
-  double const span_z = static_cast<double>(max_z) - static_cast<double>(min_z);
-  double const cols = std::floor(span_x / k_cell_size) + 1.0;
-  double const rows = std::floor(span_z / k_cell_size) + 1.0;
-  if (cols * rows > static_cast<double>(k_max_cells)) {
-    return;
-  }
-  m_origin_x = min_x;
-  m_origin_z = min_z;
-  m_cols = static_cast<int>(cols);
-  m_rows = static_cast<int>(rows);
-
-  auto const cell_count =
-      static_cast<std::size_t>(m_cols) * static_cast<std::size_t>(m_rows);
-  auto const for_each_cell = [this](const BuildingFootprint& footprint, auto&& visit) {
-    int const first_col =
-        std::clamp(cell_of(footprint.center_x - footprint.width / 2.0F, m_origin_x),
-                   0,
-                   m_cols - 1);
-    int const last_col =
-        std::clamp(cell_of(footprint.center_x + footprint.width / 2.0F, m_origin_x),
-                   0,
-                   m_cols - 1);
-    int const first_row =
-        std::clamp(cell_of(footprint.center_z - footprint.depth / 2.0F, m_origin_z),
-                   0,
-                   m_rows - 1);
-    int const last_row =
-        std::clamp(cell_of(footprint.center_z + footprint.depth / 2.0F, m_origin_z),
-                   0,
-                   m_rows - 1);
-    for (int row = first_row; row <= last_row; ++row) {
-      for (int col = first_col; col <= last_col; ++col) {
-        visit(static_cast<std::size_t>(row) * static_cast<std::size_t>(m_cols) +
-              static_cast<std::size_t>(col));
-      }
-    }
-  };
-
-  m_cell_start.assign(cell_count + 1, 0U);
-  auto const count = [&](const BuildingFootprint& footprint) {
-    for_each_cell(footprint, [this](std::size_t cell) { ++m_cell_start[cell + 1]; });
-  };
-  std::ranges::for_each(buildings, count);
-  std::ranges::for_each(obstacles, count);
-  for (std::size_t cell = 0; cell < cell_count; ++cell) {
-    m_cell_start[cell + 1] += m_cell_start[cell];
-  }
-
-  m_refs.resize(m_cell_start[cell_count]);
-  std::vector<std::uint32_t> next(m_cell_start.begin(), m_cell_start.end() - 1);
-  auto const place = [&](const BuildingFootprint& footprint, std::uint32_t ref) {
-    for_each_cell(footprint,
-                  [this, &next, ref](std::size_t cell) { m_refs[next[cell]++] = ref; });
-  };
-  for (std::uint32_t i = 0; i < buildings.size(); ++i) {
-    place(buildings[i], i);
-  }
-  for (std::uint32_t i = 0; i < obstacles.size(); ++i) {
-    place(obstacles[i], i | k_obstacle_ref);
-  }
-  m_built = true;
+  invalidate_fields();
 }
 
 auto BuildingCollisionRegistry::is_point_in_building(
     float x, float z, Engine::Core::EntityID ignore_entity_id) const -> bool {
-  bool inside = false;
-  for_each_building_in_region(
-      x, x, z, z, [&inside, x, z, ignore_entity_id](const BuildingFootprint& building) {
-        if (inside ||
-            (ignore_entity_id != 0 && building.entity_id == ignore_entity_id)) {
-          return;
-        }
-        inside = point_in_footprint(building, x, z);
-      });
-  return inside || point_in_footprints(m_authored_obstacles, x, z);
+  return is_circle_overlapping_building(x, z, 0.0F, ignore_entity_id);
 }
 
 auto BuildingCollisionRegistry::is_circle_overlapping_building(
@@ -1372,73 +1128,31 @@ auto BuildingCollisionRegistry::is_circle_overlapping_building(
     float radius,
     Engine::Core::EntityID ignore_entity_id) const -> bool {
   bool overlapping = false;
-  float const reach = std::max(radius, 0.0F);
-  for_each_building_in_region(
-      x - reach,
-      x + reach,
-      z - reach,
-      z + reach,
-      [&overlapping, x, z, radius, ignore_entity_id](
-          const BuildingFootprint& building) {
-        if (overlapping ||
-            (ignore_entity_id != 0 && building.entity_id == ignore_entity_id)) {
-          return;
-        }
-        overlapping = circle_overlaps_footprint(building, x, z, radius);
-      });
-  return overlapping || circle_in_footprints(m_authored_obstacles, x, z, radius);
+  for_each_footprint_near(x, z, radius, [&](const BuildingFootprint& footprint) {
+    overlapping = overlapping ||
+                  ((ignore_entity_id == 0 || footprint.entity_id != ignore_entity_id) &&
+                   lot_of(footprint).distance_to({.x = x, .z = z}) <= radius);
+  });
+  return overlapping;
 }
 
 auto BuildingCollisionRegistry::footprint_snapshot() const
     -> BuildingFootprintSnapshot {
-  BuildingFootprintSnapshot snapshot{m_buildings, m_authored_obstacles, {}};
-  snapshot.build_grid();
+  std::vector<TurnedBox> lots;
+  lots.reserve(m_buildings.size() + m_authored_obstacles.size());
+  for (auto const* list : {&m_buildings, &m_authored_obstacles}) {
+    std::ranges::transform(*list, std::back_inserter(lots), lot_of);
+  }
+  BuildingFootprintSnapshot snapshot{.buildings = m_buildings, .lots = {}};
+  snapshot.lots.build(std::move(lots), k_field_cell_size);
   return snapshot;
 }
 
 namespace {
 
-template <typename Footprint>
-auto footprint_bounds(Footprint& footprint) {
-  return std::tie(footprint.center_x,
-                  footprint.center_z,
-                  footprint.width,
-                  footprint.depth,
-                  footprint.owner_id,
-                  footprint.entity_id,
-                  footprint.grid_padding,
-                  footprint.blocks_navigation,
-                  footprint.wall_link,
-                  footprint.wall_gate,
-                  footprint.wall_tower,
-                  footprint.body_center_x,
-                  footprint.body_center_z,
-                  footprint.body_width,
-                  footprint.body_depth);
-}
-
-template <typename Footprint>
-auto footprint_fields(Footprint& footprint) {
-  return std::tuple_cat(footprint_bounds(footprint),
-                        std::tie(footprint.body_half_x,
-                                 footprint.body_half_z,
-                                 footprint.body_cosine,
-                                 footprint.body_sine,
-                                 footprint.roof.eave,
-                                 footprint.roof.rise,
-                                 footprint.roof.ridge,
-                                 footprint.roof.half_run,
-                                 footprint.roof.ridge_along_z,
-                                 footprint.roof.dock));
-}
-
-template <typename Footprint>
-auto footprint_terraces(Footprint& footprint) {
-  return std::tuple_cat(footprint_fields(footprint),
-                        std::tie(footprint.roof.apron,
-                                 footprint.roof.apron_low,
-                                 footprint.roof.rim,
-                                 footprint.roof.parapet));
+template <typename Plan>
+auto plan_fields(Plan& plan) {
+  return std::tie(plan.x, plan.z, plan.half_x, plan.half_z);
 }
 
 template <typename Crown>
@@ -1452,30 +1166,76 @@ auto crown_fields(Crown& crown) {
                   crown.ridge_along_z);
 }
 
-template <typename Footprint>
-auto footprint_shape(Footprint& footprint) {
-  return std::tuple_cat(footprint_terraces(footprint),
-                        crown_fields(footprint.roof.crowns[0]),
-                        crown_fields(footprint.roof.crowns[1]),
-                        crown_fields(footprint.roof.crowns[2]),
-                        crown_fields(footprint.roof.crowns[3]),
-                        std::tie(footprint.roof.arcade,
-                                 footprint.roof.arcade_floor,
-                                 footprint.roof.arcade_ceiling,
-                                 footprint.roof.porch));
+template <typename Hanging>
+auto hanging_fields(Hanging& hanging) {
+  return std::tuple_cat(plan_fields(hanging.plan),
+                        std::tie(hanging.bottom, hanging.top));
 }
 
+template <typename Roof>
+auto roof_fields(Roof& roof) {
+  auto const crowns =
+      std::apply([](auto&... crown) { return std::tuple_cat(crown_fields(crown)...); },
+                 roof.crowns);
+  auto const hangings = std::apply(
+      [](auto&... hanging) { return std::tuple_cat(hanging_fields(hanging)...); },
+      roof.hangings);
+  return std::tuple_cat(std::tie(roof.eave,
+                                 roof.rise,
+                                 roof.ridge,
+                                 roof.half_run,
+                                 roof.ridge_along_z,
+                                 roof.dock,
+                                 roof.apron,
+                                 roof.apron_low,
+                                 roof.rim,
+                                 roof.parapet,
+                                 roof.arcade,
+                                 roof.arcade_floor,
+                                 roof.arcade_ceiling,
+                                 roof.porch,
+                                 roof.battered),
+                        plan_fields(roof.walls),
+                        crowns,
+                        hangings);
+}
+
+// A footprint as a checkpoint keeps it. No other build than the one that wrote it reads
+// it again.
 template <typename Footprint>
-auto footprint_with_walls(Footprint& footprint) {
-  auto& walls = footprint.roof.walls;
-  return std::tuple_cat(footprint_shape(footprint),
-                        std::tie(walls.x, walls.z, walls.half_x, walls.half_z));
+auto footprint_fields(Footprint& footprint) {
+  return std::tuple_cat(std::tie(footprint.center_x,
+                                 footprint.center_z,
+                                 footprint.width,
+                                 footprint.depth,
+                                 footprint.owner_id,
+                                 footprint.entity_id,
+                                 footprint.grid_padding,
+                                 footprint.blocks_navigation,
+                                 footprint.wall_link,
+                                 footprint.wall_gate,
+                                 footprint.wall_tower,
+                                 footprint.wall.connections,
+                                 footprint.wall.inward.x,
+                                 footprint.wall.inward.z,
+                                 footprint.wall.walk,
+                                 footprint.wall.stair,
+                                 footprint.wall.ladder,
+                                 footprint.body_center_x,
+                                 footprint.body_center_z,
+                                 footprint.body_width,
+                                 footprint.body_depth,
+                                 footprint.body_half_x,
+                                 footprint.body_half_z,
+                                 footprint.body_cosine,
+                                 footprint.body_sine),
+                        roof_fields(footprint.roof));
 }
 
 auto write_footprints(const std::vector<BuildingFootprint>& footprints) -> QJsonArray {
   QJsonArray rows;
   for (const auto& footprint : footprints) {
-    rows.append(Game::CheckpointValues::write_tuple(footprint_with_walls(footprint)));
+    rows.append(Game::CheckpointValues::write_tuple(footprint_fields(footprint)));
   }
   return rows;
 }
@@ -1488,19 +1248,8 @@ auto read_footprints(const QJsonValue& value,
   constexpr float max_coordinate = std::numeric_limits<int>::max() / 4;
   for (const auto row : value.toArray()) {
     auto& footprint = footprints.emplace_back(0.0F, 0.0F, 0.0F, 0.0F, 0, 0);
-    // Earlier snapshots saved walls that filled the lot, before that a plain roof, and
-    // before that only the axis-aligned body, which stays solid.
-    if (!Game::CheckpointValues::read_tuple(row, footprint_with_walls(footprint)) &&
-        !Game::CheckpointValues::read_tuple(row, footprint_shape(footprint)) &&
-        !Game::CheckpointValues::read_tuple(row, footprint_terraces(footprint)) &&
-        !Game::CheckpointValues::read_tuple(row, footprint_fields(footprint))) {
-      if (!Game::CheckpointValues::read_tuple(row, footprint_bounds(footprint))) {
-        return false;
-      }
-      footprint.body_half_x = footprint.body_width * 0.5F;
-      footprint.body_half_z = footprint.body_depth * 0.5F;
-    }
-    if (std::abs(footprint.center_x) > max_coordinate ||
+    if (!Game::CheckpointValues::read_tuple(row, footprint_fields(footprint)) ||
+        std::abs(footprint.center_x) > max_coordinate ||
         std::abs(footprint.center_z) > max_coordinate) {
       return false;
     }
@@ -1556,44 +1305,18 @@ auto BuildingCollisionRegistry::restore_checkpoint(const QJsonObject& state) -> 
   m_authored_obstacles = std::move(obstacles);
   m_navigation_passages = std::move(passages);
   m_entity_to_index = std::move(indices);
-  m_spatial_buckets.clear();
-  m_max_half_extent = 0.0F;
-  for (const auto& footprint : m_buildings) {
-    add_to_spatial_index(footprint);
-  }
-  invalidate_blockers();
+  invalidate_fields();
   return true;
-}
-
-auto BuildingFootprintSnapshot::is_point_in_building(float x, float z) const -> bool {
-  if (!grid.covers(buildings.size(), obstacles.size())) {
-    return point_in_footprints(buildings, x, z) || point_in_footprints(obstacles, x, z);
-  }
-  return grid.any_near(x, z, 0.0F, [this, x, z](std::uint32_t ref) {
-    return point_in_footprint((ref & FootprintGrid::k_obstacle_ref) != 0U
-                                  ? obstacles[ref & ~FootprintGrid::k_obstacle_ref]
-                                  : buildings[ref],
-                              x,
-                              z);
-  });
 }
 
 auto BuildingFootprintSnapshot::is_circle_overlapping_building(
     float x, float z, float radius) const -> bool {
-  if (!grid.covers(buildings.size(), obstacles.size())) {
-    return circle_in_footprints(buildings, x, z, radius) ||
-           circle_in_footprints(obstacles, x, z, radius);
-  }
-  return grid.any_near(
-      x, z, std::max(radius, 0.0F), [this, x, z, radius](std::uint32_t ref) {
-        return circle_overlaps_footprint(
-            (ref & FootprintGrid::k_obstacle_ref) != 0U
-                ? obstacles[ref & ~FootprintGrid::k_obstacle_ref]
-                : buildings[ref],
-            x,
-            z,
-            radius);
-      });
+  bool overlapping = false;
+  lots.for_each_within({.x = x, .z = z}, radius, radius, [&](std::uint32_t index) {
+    overlapping =
+        overlapping || lots.boxes()[index].distance_to({.x = x, .z = z}) <= radius;
+  });
+  return overlapping;
 }
 
 auto BuildingCollisionRegistry::point_in_navigation_passage(float x,
@@ -1643,9 +1366,7 @@ void BuildingCollisionRegistry::clear() {
   m_entity_to_index.clear();
   m_navigation_passages.clear();
   m_authored_obstacles.clear();
-  m_spatial_buckets.clear();
-  m_max_half_extent = 0.0F;
-  invalidate_blockers();
+  invalidate_fields();
 
   announce_grid_dirty(*this);
   announce_obstruction_released_everywhere(*this);

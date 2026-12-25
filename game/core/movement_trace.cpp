@@ -203,11 +203,7 @@ auto to_json(const MovementTroopSample& s) -> std::string {
   w.field("req_goal_z", s.requested_goal_z);
   w.field("goal_x", s.resolved_goal_x);
   w.field("goal_z", s.resolved_goal_z);
-  w.field("route_id", s.route_id);
-  w.field("route_rev", s.route_revision);
-  w.field("topo_rev", s.topology_revision);
-  w.field("lane_offset", s.lane_offset);
-  w.field("lane_scale", s.lane_scale);
+  w.field("road_length", s.road_length);
   w.field("cohesion_pace", s.cohesion_pace);
   w.field("wp_index", s.waypoint_index);
   w.field("wp_count", s.waypoint_count);
@@ -236,7 +232,6 @@ auto to_json(const MovementTroopSample& s) -> std::string {
   w.field("penetration", s.penetration_depth);
   w.field("advance", s.route_advance);
   w.field("lat_err", s.lateral_route_error);
-  w.field("no_progress", s.no_progress_seconds);
   w.field("order_seconds", s.order_seconds);
   w.field("blocked_steps", s.blocked_steps);
   w.field("repaths", s.repath_count);
@@ -245,7 +240,6 @@ auto to_json(const MovementTroopSample& s) -> std::string {
   w.field("recovery_rung", static_cast<std::uint32_t>(s.recovery_rung));
   w.field("recovery_attempts", s.recovery_attempts);
   w.field("abandons", s.abandon_count);
-  w.field("abandoned", s.objective_abandoned ? 1U : 0U);
   w.field("neighbors", s.neighbor_count);
   w.field("body_overlap", s.body_overlap);
   w.field("solver", static_cast<std::uint32_t>(s.solver_result));
@@ -360,11 +354,7 @@ auto parse_troop_sample(const std::string& line, MovementTroopSample& out) -> bo
   read_float(line, "req_goal_z", out.requested_goal_z);
   read_float(line, "goal_x", out.resolved_goal_x);
   read_float(line, "goal_z", out.resolved_goal_z);
-  read_u64(line, "route_id", out.route_id);
-  read_u64(line, "route_rev", out.route_revision);
-  read_u64(line, "topo_rev", out.topology_revision);
-  read_float(line, "lane_offset", out.lane_offset);
-  read_float(line, "lane_scale", out.lane_scale);
+  read_float(line, "road_length", out.road_length);
   read_float(line, "cohesion_pace", out.cohesion_pace);
   read_small(line, "wp_index", out.waypoint_index);
   read_small(line, "wp_count", out.waypoint_count);
@@ -393,7 +383,6 @@ auto parse_troop_sample(const std::string& line, MovementTroopSample& out) -> bo
   read_float(line, "penetration", out.penetration_depth);
   read_float(line, "advance", out.route_advance);
   read_float(line, "lat_err", out.lateral_route_error);
-  read_float(line, "no_progress", out.no_progress_seconds);
   read_float(line, "order_seconds", out.order_seconds);
   read_small(line, "blocked_steps", out.blocked_steps);
   read_small(line, "repaths", out.repath_count);
@@ -402,11 +391,6 @@ auto parse_troop_sample(const std::string& line, MovementTroopSample& out) -> bo
   read_small(line, "recovery_rung", out.recovery_rung);
   read_small(line, "recovery_attempts", out.recovery_attempts);
   read_small(line, "abandons", out.abandon_count);
-  {
-    std::uint32_t abandoned = 0;
-    read_small(line, "abandoned", abandoned);
-    out.objective_abandoned = abandoned != 0U;
-  }
   read_small(line, "neighbors", out.neighbor_count);
   read_float(line, "body_overlap", out.body_overlap);
   read_small(line, "solver", out.solver_result);

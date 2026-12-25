@@ -2,12 +2,9 @@
 
 #include <QDebug>
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
-#include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonParseError>
 
 #include <algorithm>
 
@@ -19,6 +16,7 @@
 #include "game/units/commander_catalog.h"
 #include "game/units/troop_type.h"
 #include "game/util/asset_text.h"
+#include "json_file.h"
 #include "json_keys.h"
 #include "mission_loader.h"
 #include "utils/resource_utils.h"
@@ -30,21 +28,6 @@ using namespace JsonKeys;
 namespace {
 
 constexpr const char* k_menu_order = "menu_order";
-
-auto read_json_object(const QString& path) -> QJsonObject {
-  QFile file(path);
-  if (!file.open(QIODevice::ReadOnly)) {
-    return {};
-  }
-  const QByteArray data = file.readAll();
-  file.close();
-  QJsonParseError error{};
-  const QJsonDocument document = QJsonDocument::fromJson(data, &error);
-  if (error.error != QJsonParseError::NoError || !document.isObject()) {
-    return {};
-  }
-  return document.object();
-}
 
 auto missions_dir() -> QDir {
   return QDir(
@@ -193,16 +176,7 @@ auto build_map_summary(const QString& map_path,
   summary[QStringLiteral("map_width")] = grid.value(WIDTH).toInt();
   summary[QStringLiteral("map_height")] = grid.value(HEIGHT).toInt();
 
-  QString thumbnail = map_object.value(THUMBNAIL).toString();
-  if (thumbnail.isEmpty()) {
-    const QString candidate = Utils::Resources::resolve_resource_path(
-        QStringLiteral(":/assets/maps/%1_thumb.png")
-            .arg(QFileInfo(resolved).baseName()));
-    if (QFileInfo::exists(candidate)) {
-      thumbnail = candidate;
-    }
-  }
-  summary[QStringLiteral("thumbnail")] = thumbnail;
+  summary[QStringLiteral("thumbnail")] = map_object.value(THUMBNAIL).toString();
   return summary;
 }
 
@@ -337,21 +311,6 @@ auto MissionCatalog::standalone_missions() -> QVariantList {
   });
 
   return entries;
-}
-
-auto MissionCatalog::mission_map_paths() -> QSet<QString> {
-  QSet<QString> map_paths;
-  for (const QString& path : mission_files()) {
-    Game::Mission::MissionDefinition mission;
-    if (!load_mission(path, mission)) {
-      continue;
-    }
-    const QString map_path = Utils::Resources::resolve_resource_path(mission.map_path);
-    if (!map_path.isEmpty()) {
-      map_paths.insert(map_path);
-    }
-  }
-  return map_paths;
 }
 
 } // namespace Game::Map

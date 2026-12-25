@@ -207,10 +207,9 @@ void ArrivalDetector::observe(const SampleFrame& frame, const DetectorEnv& env) 
 
   // A rank can reach its slot and then get a new destination as the
   // formation turns. Only flag a restart toward the same destination.
-  if (sample.route_revision != previous->route_revision &&
-      std::hypot(sample.resolved_goal_x - previous->resolved_goal_x,
+  if (std::hypot(sample.resolved_goal_x - previous->resolved_goal_x,
                  sample.resolved_goal_z - previous->resolved_goal_z) >
-          thresholds.progress_stall_advance_metres) {
+      thresholds.progress_stall_advance_metres) {
     return;
   }
   env.report(MovementFindingKind::ArrivalRestart,

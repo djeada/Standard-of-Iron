@@ -450,8 +450,27 @@ const vec3 k_face_feature_tones[6] = vec3[6](vec3(0.63, 0.66, 0.73),
                                              vec3(0.31, 0.075, 0.085),
                                              vec3(0.041, 0.020, 0.023));
 
-vec3 apply_face_features(
-    vec3 base, int material_id, int color_role, vec2 tex, float closure) {
+// The lower lip of humanoid_face_mesh.cpp, in metres.
+const float k_lip_height = 0.0046;
+
+// What shows between the lips of a man who speaks, `deep` metres below the upper one:
+// his teeth, then his tongue. The rest stays as dark as the line of a closed mouth.
+vec4 inside_the_mouth(float deep, float gap, float across, float soft) {
+  float middle = 1.0 - smoothstep(0.50, 0.78, abs(across));
+  float teeth = (1.0 - smoothstep(0.0024 - soft, 0.0024 + soft, deep)) *
+                smoothstep(0.0030, 0.0055, gap);
+  float tongue = smoothstep(0.52, 0.80, deep / gap) * smoothstep(0.0050, 0.0080, gap);
+  vec3 color = mix(vec3(0.34, 0.085, 0.075), vec3(0.66, 0.61, 0.52), teeth);
+  float shown = middle * max(teeth, tongue) * (1.0 - smoothstep(gap - soft, gap, deep));
+  return vec4(color, shown);
+}
+
+vec3 apply_face_features(vec3 base,
+                         int material_id,
+                         int color_role,
+                         vec2 tex,
+                         float closure,
+                         float mouth_gap) {
   float height = (tex.x - k_face_feature_uv) * 4.0;
   float aa = clamp(0.55 * fwidth(height), 0.02, 0.34);
 #if SOI_SURFACE_DETAIL
@@ -487,14 +506,32 @@ vec3 apply_face_features(
   int tone = clamp(int(tex.y + 0.5), 0, 5);
   vec3 feature = k_face_feature_tones[tone];
   float across = (tex.y - float(tone)) * 4.0;
-#if SOI_SURFACE_DETAIL
   if (tone == 4) {
+    vec4 inside = vec4(0.0);
+    if (mouth_gap > 0.0 && height < 0.0) {
+      // The strip below the line of the lips is stretched over an open mouth: first
+      // comes the inside, then the lower lip, painted as if it had never moved.
+      float metres = mouth_gap + k_lip_height;
+      float gap = mouth_gap * sqrt(1.0 - 0.992 * across * across);
+      float deep = -height * metres;
+      float soft = aa * metres;
+      inside = inside_the_mouth(deep, gap, across, soft);
+      height = min(0.0, gap - deep) / k_lip_height;
+      aa = soft / k_lip_height;
+    }
+#if SOI_SURFACE_DETAIL
     float line = 1.0 - smoothstep(0.060, 0.29 + aa, abs(height));
     float gloss = (1.0 - smoothstep(0.06, 0.22 + aa, abs(height + 0.61))) *
                   (1.0 - smoothstep(0.20, 0.53, abs(across + 0.09)));
-    vec3 lip = portrait_lip(base, gloss);
-    return mix(lip, vec3(0.058, 0.006, 0.008), line);
+    vec3 lips = mix(portrait_lip(base, gloss), vec3(0.058, 0.006, 0.008), line);
+#else
+    float lip = smoothstep(0.24, 0.92, abs(height) + 0.38 * across * across);
+    vec3 tint = mix(feature, base * vec3(0.88, 0.51, 0.48), 0.50);
+    vec3 lips = mix(vec3(0.044, 0.009, 0.011), tint, lip);
+#endif
+    return mix(lips, inside.rgb, inside.a);
   }
+#if SOI_SURFACE_DETAIL
   if (tone <= 2) {
     // Deproject the blink coordinates, then shade continuously across the
     // ring boundaries. A single eye space keeps the highlights registered.
@@ -505,11 +542,6 @@ vec3 apply_face_features(
     feature += vec3(1.52, 1.42, 1.31) * portrait_sky_spot(eye, eye_pixel);
   }
 #else
-  if (tone == 4) {
-    float lip = smoothstep(0.24, 0.92, abs(height) + 0.38 * across * across);
-    vec3 tint = mix(feature, base * vec3(0.88, 0.51, 0.48), 0.50);
-    return mix(vec3(0.044, 0.009, 0.011), tint, lip);
-  }
   if (tone < 2) {
     // The upper lid shades the iris. The lower iris catches a warm bounce.
     feature *= 1.0 - 0.58 * smoothstep(0.05, 0.94, height);

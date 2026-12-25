@@ -2,7 +2,6 @@
   "name": "Beacon Pass",
   "description": "An old road cuts between quarried ridges and olive terraces before climbing to the fires of Beacon Post.",
   "coord_system": "grid",
-  "skirmish_hidden": true,
   "hill_rockfall_caches": false,
   "max_troops_per_player": 300,
   "grid": {"width": 128, "height": 82, "tile_size": 1.0},
@@ -95,7 +94,7 @@
         [82, 35],
         [86, 35],
         [93, 35],
-        [101, 35],
+        [106, 36],
         [120, 35]
       ]
     },

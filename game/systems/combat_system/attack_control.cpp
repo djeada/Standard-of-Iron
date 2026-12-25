@@ -103,15 +103,11 @@ void begin_attack_animation(Engine::Core::Entity* attacker, bool preserve_seed) 
   }
 }
 
-void stop_unit_movement(Engine::Core::Entity* unit,
-                        Engine::Core::TransformComponent* transform) {
+void stop_unit_movement(Engine::Core::Entity* unit) {
   auto* movement = unit->get_component<Engine::Core::MovementComponent>();
   if ((movement != nullptr) && movement->get_has_target()) {
     movement->stop();
     OrderService::pause_for_fight(unit);
-    if (transform != nullptr) {
-      movement->set_rest_position(transform->position.x, transform->position.z);
-    }
   }
 }
 
@@ -121,12 +117,9 @@ void drop_attack_target(Engine::Core::World* world, Engine::Core::Entity* attack
   }
   attacker->remove_component<Engine::Core::AttackTargetComponent>();
   auto* movement = world->try_get<Engine::Core::MovementComponent>(attacker->get_id());
-  if (movement == nullptr || !movement->get_has_target() ||
-      !movement->get_issuer_retargets() || !movement->get_precise_arrival()) {
-    return;
+  if (movement != nullptr && movement->keeps_at_something_that_moves()) {
+    stop_unit_movement(attacker);
   }
-  stop_unit_movement(
-      attacker, world->try_get<Engine::Core::TransformComponent>(attacker->get_id()));
 }
 
 void clear_orphaned_rts_attack_presentation(Engine::Core::Entity* attacker) {

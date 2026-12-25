@@ -573,6 +573,10 @@ auto authored_humanoid_clip_markers(
   case k_humanoid_riding_idle_bow_clip:
   case k_humanoid_riding_charge_bow_clip:
   case k_humanoid_riding_reining_bow_clip:
+  case k_humanoid_astride_idle_clip:
+  case k_humanoid_astride_gallop_clip:
+  case k_humanoid_astride_idle_bow_clip:
+  case k_humanoid_astride_gallop_bow_clip:
     return locomotion_markers();
   case k_humanoid_showcase_spear_throw_clip:
     return ClipMarkers{0.16F, 0.58F, 0.58F, 0.72F, 0.92F};

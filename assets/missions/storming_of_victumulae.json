@@ -34,8 +34,8 @@
         "type": "archer",
         "count": 6,
         "position": {
-          "x": 72.0,
-          "z": 138.0
+          "x": 106.0,
+          "z": 132.0
         }
       },
       {
@@ -74,6 +74,7 @@
       "difficulty": "medium",
       "strategy": "defensive",
       "posture": "garrison",
+      "economy": true,
       "personality": {
         "aggression": 0.25,
         "defense": 0.95,
@@ -81,7 +82,6 @@
       },
       "starting_units": [],
       "starting_buildings": [],
-      "wave_escalation": 0.1,
       "waves": [
         {
           "timing": 540.0,
@@ -237,7 +237,6 @@
       "structure_types": [
         "barracks"
       ],
-      "required_count": 1,
       "title": "Storm the citadel",
       "description": "One narrow ramp climbs from the lower ward to the citadel gate. Break that gate as well, and hold the garrison hall's yard until it falls to Carthage.",
       "hint": "The citadel wall is a second ring: bring the ram up the inner ramp, or tower the wall beside the gate.",

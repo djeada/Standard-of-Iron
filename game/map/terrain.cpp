@@ -215,11 +215,9 @@ void TerrainHeightMap::restore_from_data(const std::vector<float>& heights,
       m_hill_walkable[i] = hills.walkable[i] != 0U;
     }
   }
-  m_has_hill_entrances = false;
   if (hills.entrances.size() == expected_size) {
     for (size_t i = 0; i < expected_size; ++i) {
       m_hill_entrances[i] = hills.entrances[i] != 0U;
-      m_has_hill_entrances |= hills.entrances[i] != 0U;
     }
   }
   m_hill_entrance_centerlines = hills.entrance_centerlines;

@@ -43,10 +43,7 @@ auto movement_digest(const std::vector<MovementTroopSample>& troops,
     mix(sample->entity_id);
     mix(static_cast<std::uint64_t>(sample->state));
     mix(sample->command_sequence);
-    mix(sample->route_id);
-    mix(sample->route_revision);
-    mix_position(sample->lane_offset);
-    mix_position(sample->lane_scale);
+    mix_position(sample->road_length);
     mix_position(sample->cohesion_pace);
     mix(sample->portal_id);
     mix(static_cast<std::uint64_t>(sample->traversal_mode));

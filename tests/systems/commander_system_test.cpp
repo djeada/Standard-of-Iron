@@ -850,11 +850,7 @@ TEST(CommanderFlagRallyTest, DivergentMoveOrderCancelsFlagRally) {
   commander_data->flag_rally_pending_x = 10.0F;
   commander_data->flag_rally_pending_z = 0.0F;
   commander_data->flag_rally_in_progress = true;
-  MovementTestAccess::set_has_target(*commander_movement, true);
-  MovementTestAccess::set_goal_x(*commander_movement, 25.0F);
-  MovementTestAccess::set_goal_y(*commander_movement, 0.0F);
-  MovementTestAccess::set_target_x(*commander_movement, 25.0F);
-  MovementTestAccess::set_target_y(*commander_movement, 0.0F);
+  MovementTestAccess::walk_to(*commander, 25.0F, 0.0F);
 
   Game::Systems::CommanderSystem system;
   system.update(&world, 0.1F);

@@ -45,7 +45,7 @@ void CommanderMessageRuntime::clear() {
   m_director.clear();
   m_observer.clear();
   if (m_view_model != nullptr) {
-    m_view_model->clear();
+    m_view_model->end_message();
     m_view_model->set_outcome_line_pending(false);
   }
 }
@@ -166,7 +166,7 @@ void CommanderMessageRuntime::publish(const CommanderMessageBinding& binding) {
     return;
   }
   if (!m_director.has_active()) {
-    m_view_model->clear();
+    m_view_model->end_message();
     return;
   }
 

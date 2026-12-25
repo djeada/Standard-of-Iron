@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <utility>
 
 #include "../util/planar_math.h"
+#include "commander_ride.h"
 #include "component.h"
 #include "core/entity.h"
 #include "movement_trace.h"
@@ -75,7 +77,6 @@ stationary_state(MovementOrderState order) noexcept -> MotionPresentationState {
   case MovementOrderState::Turning:
     return MotionPresentationState::Turning;
   case MovementOrderState::LocallyBlocked:
-  case MovementOrderState::Yielding:
     return MotionPresentationState::Yielding;
   case MovementOrderState::Repathing:
   case MovementOrderState::Recovering:
@@ -92,7 +93,12 @@ struct MotionParts {
   MovementComponent* movement{nullptr};
   AttackComponent* attack{nullptr};
   AttackTargetComponent* attack_target{nullptr};
-  CommanderComponent* direct_control{nullptr};
+  // Whoever leads this body: the commander himself, or the one on its back.
+  const CommanderComponent* direct_control{nullptr};
+  // The animal it is under him, or he on it.
+  std::optional<Mount> ridden;
+  // Up in a howdah he only stands, whatever the elephant does.
+  bool carried{false};
   BuilderProductionComponent* bypass{nullptr};
   StaminaComponent* stamina{nullptr};
   MovementFactsComponent* facts{nullptr};
@@ -109,10 +115,12 @@ gather_motion_parts(Entity& entity,
   parts.movement = entity.get_component<MovementComponent>();
   parts.attack = entity.get_component<AttackComponent>();
   parts.attack_target = entity.get_component<AttackTargetComponent>();
-  if (auto* commander = entity.get_component<CommanderComponent>();
-      commander != nullptr && commander->fpv_controlled) {
-    parts.direct_control = commander;
-  }
+  auto const& registry = std::as_const(*entity.registry());
+  auto const id = entity.get_id();
+  auto const under_him = mount_under(registry, id);
+  parts.direct_control = leader_of(registry, id);
+  parts.carried = under_him && !under_him->build().astride;
+  parts.ridden = rider_of(registry, id) != 0 ? mount_at(registry, id) : under_him;
   if (auto* builder = entity.get_component<BuilderProductionComponent>();
       builder != nullptr && builder->bypass_movement_active) {
     parts.bypass = builder;
@@ -133,6 +141,9 @@ void update_chase_intent(World& world, const MotionParts& parts) {
 
 [[nodiscard]] auto accepted_displacement(const MotionParts& parts,
                                          float dt) -> std::pair<float, float> {
+  if (parts.carried) {
+    return {};
+  }
   // The commander motor can run before the world takes its initial snapshot.
   // It publishes the velocity of the accepted step, even when RTS is idle.
   if (auto const* direct = parts.direct_control) {
@@ -192,6 +203,12 @@ void observe_motion(const MotionParts& parts, float dt) {
              : MotionPresentationSource::None;
 }
 
+// A man runs when he says so, an animal under him as fast as it goes.
+[[nodiscard]] auto is_running(const MotionParts& parts) -> bool {
+  return parts.ridden ? parts.ridden->build().runs_at(parts.motion->speed)
+                      : parts.stamina != nullptr && parts.stamina->is_running;
+}
+
 [[nodiscard]] auto classify_motion_state(const MotionParts& parts, bool moved_last_tick)
     -> MotionPresentationState {
   auto const& motion = *parts.motion;
@@ -211,9 +228,8 @@ void observe_motion(const MotionParts& parts, float dt) {
   if (motion.source == MotionPresentationSource::ForcedDisplacement) {
     return MotionPresentationState::ForcedDisplacement;
   }
-  return parts.stamina != nullptr && parts.stamina->is_running
-             ? MotionPresentationState::Run
-             : MotionPresentationState::Walk;
+  return is_running(parts) ? MotionPresentationState::Run
+                           : MotionPresentationState::Walk;
 }
 
 void apply_motion_target(World& world, const MotionParts& parts) {
@@ -221,7 +237,7 @@ void apply_motion_target(World& world, const MotionParts& parts) {
   auto const* movement = parts.movement;
   if (auto const* direct = parts.direct_control) {
     motion.has_movement_target = false;
-    motion.has_navigation_intent = direct->fpv_motion_requested;
+    motion.has_navigation_intent = direct->fpv_motion_requested && !parts.carried;
     return;
   }
   motion.has_movement_target = true;
@@ -229,12 +245,6 @@ void apply_motion_target(World& world, const MotionParts& parts) {
   if (parts.bypass != nullptr) {
     motion.movement_target_x = parts.bypass->bypass_target_x;
     motion.movement_target_z = parts.bypass->bypass_target_z;
-    return;
-  }
-  if (movement != nullptr && movement->has_waypoints()) {
-    auto const& waypoint = movement->current_waypoint();
-    motion.movement_target_x = waypoint.first;
-    motion.movement_target_z = waypoint.second;
     return;
   }
   if (movement != nullptr && movement->get_has_target()) {
@@ -341,22 +351,22 @@ void publish_movement_trace_sample(World& world,
     sample.presentation_dir_x = motion->direction_x;
     sample.presentation_dir_z = motion->direction_z;
   }
-  sample.command_sequence = facts.route.command_sequence;
-  sample.route_id = facts.route.route_id;
-  sample.route_revision = facts.route.route_revision;
-  sample.topology_revision = facts.route.topology_revision;
-  sample.lane_offset = facts.route.lane_offset;
-  sample.lane_scale = facts.route.lane_scale;
-  sample.cohesion_pace = facts.route.cohesion_pace;
-  sample.requested_goal_x = facts.route.requested_goal_x;
-  sample.requested_goal_z = facts.route.requested_goal_z;
-  sample.resolved_goal_x = facts.route.resolved_goal_x;
-  sample.resolved_goal_z = facts.route.resolved_goal_z;
   if (movement != nullptr) {
-    sample.waypoint_index = static_cast<std::uint32_t>(movement->get_path_index());
-    sample.waypoint_count = static_cast<std::uint32_t>(movement->get_path().size());
-    sample.waypoint_x = movement->get_target_x();
-    sample.waypoint_z = movement->get_target_y();
+    auto const& route = movement->get_route();
+    auto const corners = route.corners().size();
+    auto const destination = movement->get_destination();
+    sample.command_sequence = movement->get_order_sequence();
+    sample.cohesion_pace = movement->get_declared_group_pace();
+    sample.requested_goal_x = destination.x;
+    sample.requested_goal_z = destination.z;
+    sample.resolved_goal_x = route.end().x;
+    sample.resolved_goal_z = route.end().z;
+    sample.road_length = route.length();
+    sample.waypoint_index =
+        static_cast<std::uint32_t>(corners - route.corners_ahead().size());
+    sample.waypoint_count = static_cast<std::uint32_t>(corners);
+    sample.waypoint_x = route.next_corner().x;
+    sample.waypoint_z = route.next_corner().z;
     sample.envelope_radius = movement->get_navigation_clearance();
   }
   sample.lookahead_x = facts.desired.lookahead_x;
@@ -385,16 +395,14 @@ void publish_movement_trace_sample(World& world,
   sample.remaining_arclength = facts.progress.remaining_arclength;
   sample.route_advance = facts.progress.route_advance;
   sample.lateral_route_error = facts.progress.lateral_route_error;
-  sample.no_progress_seconds = facts.progress.no_progress_seconds;
   sample.order_seconds = facts.progress.order_seconds;
   sample.blocked_steps = facts.progress.blocked_steps;
   sample.repath_count = facts.progress.repath_count;
   sample.repath_reason = facts.progress.repath_reason;
-  sample.stalled_seconds = facts.progress.stall.stalled_seconds;
+  sample.stalled_seconds = facts.progress.stalled_seconds;
   sample.recovery_rung = facts.progress.stall.rung;
   sample.recovery_attempts = facts.progress.stall.recovery_attempts;
   sample.abandon_count = facts.progress.stall.abandon_count;
-  sample.objective_abandoned = facts.progress.stall.objective_abandoned;
   sample.traversal_mode = facts.traversal.mode;
   sample.portal_id = facts.traversal.portal_id;
   sample.current_files = facts.traversal.current_files;

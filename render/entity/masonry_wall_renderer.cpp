@@ -43,15 +43,7 @@ const WallPalette k_carthage_palette{.wood_light = Punic::k_sandstone_light,
                                      .painted_band = true,
                                      .band = Punic::k_teal};
 
-const WallGeometry k_geometry{.solid_masonry = true,
-                              .earthwork_base = false,
-                              .open_span_length = 1.00F,
-                              .stake_height = 2.90F,
-                              .post_radius = 0.30F,
-                              .post_extra_height = 0.30F,
-                              .masonry_half_width = 0.48F,
-                              .masonry_height = 2.70F,
-                              .stone_gatehouse = true};
+const WallGeometry k_geometry{.solid_masonry = true};
 
 void register_family(EntityRendererRegistry& registry, std::string_view slug) {
   const std::string prefix = std::string(slug) + "_wall_variant";

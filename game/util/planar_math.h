@@ -36,10 +36,41 @@ namespace Game::Systems {
   return current_degrees + std::clamp(delta, -step, step);
 }
 
+// A place on the ground, or the way from one to another.
 struct PlanarPoint {
   float x{0.0F};
   float z{0.0F};
+
+  auto operator==(const PlanarPoint&) const -> bool = default;
 };
+
+[[nodiscard]] constexpr auto operator+(PlanarPoint a,
+                                       PlanarPoint b) noexcept -> PlanarPoint {
+  return {.x = a.x + b.x, .z = a.z + b.z};
+}
+[[nodiscard]] constexpr auto operator-(PlanarPoint a,
+                                       PlanarPoint b) noexcept -> PlanarPoint {
+  return {.x = a.x - b.x, .z = a.z - b.z};
+}
+[[nodiscard]] constexpr auto operator*(PlanarPoint way,
+                                       float times) noexcept -> PlanarPoint {
+  return {.x = way.x * times, .z = way.z * times};
+}
+
+[[nodiscard]] constexpr auto planar_dot(PlanarPoint a,
+                                        PlanarPoint b) noexcept -> float {
+  return (a.x * b.x) + (a.z * b.z);
+}
+
+[[nodiscard]] inline auto planar_length(PlanarPoint way) noexcept -> float {
+  return planar_length(way.x, way.z);
+}
+
+[[nodiscard]] inline auto no_longer_than(PlanarPoint way,
+                                         float limit) noexcept -> PlanarPoint {
+  float const length = planar_length(way);
+  return length > limit ? way * (limit / length) : way;
+}
 
 // The way a body turned to `yaw_degrees` faces.
 [[nodiscard]] inline auto
@@ -86,6 +117,25 @@ enum class BoxEdges : std::uint8_t {
     return std::nullopt;
   }
   return span;
+}
+
+// What is left of `span` where a way that climbs by `rise` from `start` runs between
+// two heights.
+[[nodiscard]] inline auto
+between_heights(SegmentSpan span,
+                float start,
+                float rise,
+                float bottom,
+                float top) noexcept -> std::optional<SegmentSpan> {
+  constexpr float k_level = 1.0e-5F;
+  if (std::abs(rise) <= k_level) {
+    return start >= bottom && start <= top ? std::optional(span) : std::nullopt;
+  }
+  auto const [at_one, at_the_other] =
+      std::minmax({(bottom - start) / rise, (top - start) / rise});
+  span.enter = std::max(span.enter, at_one);
+  span.exit = std::min(span.exit, at_the_other);
+  return span.enter <= span.exit ? std::optional(span) : std::nullopt;
 }
 
 [[nodiscard]] inline auto

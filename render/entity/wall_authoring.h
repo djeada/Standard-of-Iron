@@ -3,9 +3,11 @@
 #include <QVector3D>
 
 #include <array>
+#include <string>
 #include <string_view>
 #include <utility>
 
+#include "game/core/wall_walk_geometry.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_battlements.h"
 
@@ -37,25 +39,25 @@ struct WallPalette {
   QVector3D band{0.5F, 0.5F, 0.5F};
 };
 
+// How a nation builds its walls. Heights are set against the walk behind the wall, so
+// that a man on it always has the same cover.
 struct WallGeometry {
+  // Of stone, or a palisade on a bank of earth.
   bool solid_masonry{false};
-  bool earthwork_base{false};
-  bool irregular_stakes{false};
-  float open_span_length{1.0F};
-  float stake_height{2.36F};
-  float stake_radius{0.10F};
-  float tip_height{0.36F};
-  float post_radius{0.20F};
-  float post_extra_height{0.12F};
-  float lower_rail_y{0.74F};
-  float upper_rail_y{1.52F};
-  float rail_radius{0.058F};
-  float berm_half_width{0.30F};
-  float berm_height{0.18F};
-  float masonry_half_width{0.28F};
-  float masonry_height{1.34F};
+  float masonry_half_width{0.48F};
+  float masonry_height{Game::Systems::WallWalk::k_deck_height + 0.70F};
 
-  bool stone_gatehouse{false};
+  bool irregular_stakes{false};
+  float stake_height{Game::Systems::WallWalk::k_deck_height + 0.48F};
+  float stake_radius{0.12F};
+  float tip_height{0.40F};
+  float post_radius{0.22F};
+  float post_extra_height{0.14F};
+  float lower_rail_y{Game::Systems::WallWalk::k_deck_height * 0.39F};
+  float upper_rail_y{Game::Systems::WallWalk::k_deck_height * 0.79F};
+  float rail_radius{0.07F};
+  float berm_half_width{0.40F};
+  float berm_height{0.26F};
 };
 
 // Punic merlons are whitewashed whole; Roman ones are wall stone under a
@@ -76,8 +78,15 @@ auto build_wall_walk_span_desc(std::string_view name_prefix,
                                const WallPalette& palette) -> BuildingArchetypeDesc;
 auto build_wall_walk_landing_desc(std::string_view name_prefix,
                                   const WallPalette& palette) -> BuildingArchetypeDesc;
+// The stair on either hand of a man who looks out of the town: 1 right, -1 left.
+inline auto wall_stair_name(std::string_view name_prefix, int hand) -> std::string {
+  return std::string(name_prefix) +
+         (hand > 0 ? "_walk_stair_right" : "_walk_stair_left");
+}
 auto build_wall_walk_stair_desc(std::string_view name_prefix,
-                                const WallPalette& palette) -> BuildingArchetypeDesc;
+                                const WallPalette& palette,
+                                int material,
+                                int hand) -> BuildingArchetypeDesc;
 auto build_wall_ladder_desc(std::string_view name_prefix,
                             const WallPalette& palette) -> BuildingArchetypeDesc;
 auto build_wall_variant_desc(std::string_view name_prefix,

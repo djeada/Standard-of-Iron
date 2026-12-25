@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "../core/commander_climb.h"
+#include "../core/commander_ride.h"
 #include "../core/component.h"
 #include "../core/entity.h"
 #include "../util/checkpoint_values.h"
@@ -41,8 +42,16 @@ auto climb_fields(CommanderClimbComponent& climb) {
                   climb.to[0],
                   climb.to[1],
                   climb.to[2],
-                  climb.elapsed,
-                  climb.wall_id);
+                  climb.elapsed);
+}
+
+auto ride_fields(CommanderRideComponent& ride) {
+  return std::tie(ride.mount,
+                  ride.stage,
+                  ride.ground[0],
+                  ride.ground[1],
+                  ride.ground[2],
+                  ride.elapsed);
 }
 
 void write_traversal(const Entity& entity,
@@ -63,6 +72,11 @@ void write_traversal(const Entity& entity,
           entity.registry()->try_get<const CommanderClimbComponent>(entity.get_id())) {
     auto held = *climb;
     out["climb"] = Game::CheckpointValues::write_tuple(climb_fields(held));
+  }
+  if (const auto* ride =
+          entity.registry()->try_get<const CommanderRideComponent>(entity.get_id())) {
+    auto kept = *ride;
+    out["ride"] = Game::CheckpointValues::write_tuple(ride_fields(kept));
   }
 }
 
@@ -100,6 +114,13 @@ void read_traversal(Entity& entity, CommanderComponent& body, const QJsonObject&
       Game::CheckpointValues::read_tuple(in["climb"], climb_fields(climb)) &&
       holds_on(climb, *pose)) {
     entity.registry()->emplace<CommanderClimbComponent>(entity.get_id(), climb);
+  }
+  // Whether the animal is still there shows once all of the world is.
+  CommanderRideComponent ride;
+  if (body.fpv_controlled &&
+      Game::CheckpointValues::read_tuple(in["ride"], ride_fields(ride)) &&
+      ride.stage <= CommanderRideComponent::Stage::GettingOff) {
+    entity.registry()->emplace<CommanderRideComponent>(entity.get_id(), ride);
   }
 }
 

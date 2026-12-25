@@ -139,8 +139,7 @@ void RampartBehavior::execute(const AISnapshot& snapshot,
 
   std::vector<const EntitySnapshot*> idle_archers;
   for (const auto& unit : snapshot.friendly_units) {
-    if (!is_wall_archer(unit) || unit.on_wall_stair || unit.fighting_troops ||
-        m_postings.contains(unit.id)) {
+    if (!is_wall_archer(unit) || unit.fighting_troops || m_postings.contains(unit.id)) {
       continue;
     }
     const auto assigned = context.assigned_units.find(unit.id);

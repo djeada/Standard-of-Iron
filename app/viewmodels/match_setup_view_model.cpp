@@ -3,10 +3,6 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
-#include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QPointF>
 #include <QProcess>
 #include <QSet>
@@ -60,41 +56,6 @@ auto commander_entry(const Game::Units::CommanderDefinition& definition,
   return entry;
 }
 
-auto map_slot_player_ids(const QString& map_path) -> QList<int> {
-  const QString resolved = Utils::Resources::resolve_resource_path(map_path);
-  QFile file(resolved);
-  if (!file.open(QIODevice::ReadOnly)) {
-    qWarning() << "Observer setup: cannot read map" << resolved;
-    return {};
-  }
-  QJsonParseError error{};
-  const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &error);
-  file.close();
-  if (error.error != QJsonParseError::NoError || !doc.isObject()) {
-    qWarning() << "Observer setup: cannot parse map" << resolved << error.errorString();
-    return {};
-  }
-
-  const QJsonObject root = doc.object();
-  QSet<int> ids;
-  for (const auto* collection : {"spawns", "structures"}) {
-    const QJsonArray entries = root.value(QLatin1String(collection)).toArray();
-    for (const QJsonValue entry_value : entries) {
-      if (!entry_value.isObject()) {
-        continue;
-      }
-      const int player_id = entry_value.toObject().value("player_id").toInt(0);
-      if (player_id > 0) {
-        ids.insert(player_id);
-      }
-    }
-  }
-
-  QList<int> sorted = ids.values();
-  std::sort(sorted.begin(), sorted.end());
-  return sorted;
-}
-
 } // namespace
 
 MatchSetupViewModel::MatchSetupViewModel(const App::Core::ClientContext& context,
@@ -123,38 +84,10 @@ auto MatchSetupViewModel::open_map_editor() -> bool {
   return QProcess::startDetached(editor, {}, bin.absolutePath());
 }
 
-void MatchSetupViewModel::start_loading_maps() {
-  m_maps.begin_loading();
+void MatchSetupViewModel::refresh_maps() {
+  m_maps = Game::Map::MapCatalog::available_maps();
   emit maps_changed();
-  if (auto* catalog = m_context.map_catalog) {
-    catalog->load_maps_async();
-  }
   load_campaigns();
-}
-
-void MatchSetupViewModel::set_maps(const QVariantList& maps) {
-  m_maps.replace(maps);
-  emit maps_changed();
-}
-
-void MatchSetupViewModel::append_map(const QVariantMap& map) {
-  m_maps.append(map);
-  emit maps_changed();
-}
-
-void MatchSetupViewModel::set_maps_loading(bool loading) {
-  if (m_maps_loading == loading) {
-    return;
-  }
-  m_maps_loading = loading;
-
-  if (loading) {
-    m_maps.begin_loading();
-    emit maps_changed();
-  } else {
-    m_maps.end_loading();
-  }
-  emit maps_loading_changed();
 }
 
 auto MatchSetupViewModel::nations() const -> QVariantList {
@@ -460,8 +393,10 @@ void MatchSetupViewModel::start_skirmish(const QString& map_path,
 auto MatchSetupViewModel::build_observer_player_configs(
     const QString& map_path, bool seat_human) const -> QVariantList {
   QVariantList configs;
-  const QList<int> slot_ids = map_slot_player_ids(map_path);
-  if (slot_ids.size() < 2) {
+  const QVariantList seats = Game::Map::MapCatalog::load_single_map(map_path)
+                                 .value(QStringLiteral("player_ids"))
+                                 .toList();
+  if (seats.size() < 2) {
     return configs;
   }
 
@@ -489,7 +424,8 @@ auto MatchSetupViewModel::build_observer_player_configs(
 
   int index = 0;
   std::map<QString, int> seats_by_nation;
-  for (const int player_id : slot_ids) {
+  for (const QVariant& seat : seats) {
+    const int player_id = seat.toInt();
     const int side = index % 2;
     const QString nation_id = nation_ids.at(side % nation_ids.size());
     QVariantMap config;

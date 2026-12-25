@@ -7,16 +7,11 @@
 #include <cstddef>
 #include <optional>
 
-#include "game/core/entity_id.h"
+#include "game/core/component_presentation.h"
 
 namespace App::Core {
 
-struct PresentedCommanderPose {
-  Engine::Core::EntityID entity_id{0};
-  QVector3D position{0.0F, 0.0F, 0.0F};
-  float yaw{0.0F};
-  float lift{0.0F};
-};
+using Engine::Core::PresentedCommanderPose;
 
 // Everything on screen that moves without a break, at one moment: the camera, the
 // commander it may be following, and the clock the animations run on.

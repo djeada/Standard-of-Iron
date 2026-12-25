@@ -7,15 +7,9 @@
 #include <optional>
 #include <string>
 
-namespace Game::Systems {
+#include "../core/nation_id.h"
 
-enum class NationID : std::uint8_t {
-  RomanRepublic,
-  Carthage,
-  IronSepulcher,
-  Gauls,
-  Iberians
-};
+namespace Game::Systems {
 
 inline auto nation_id_to_qstring(NationID id) -> QString {
   switch (id) {

@@ -59,7 +59,6 @@ food_target_claimed(Engine::Core::World& world,
                                       const FoodTarget& target) -> QVector3D;
 
 void assign_food_task(Engine::Core::BuilderProductionComponent& builder,
-                      Engine::Core::MovementComponent* movement,
                       const FoodTarget& target,
                       const QVector3D& work_position);
 

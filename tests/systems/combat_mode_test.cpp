@@ -1306,7 +1306,51 @@ TEST_F(CombatModeTest, ChasingUnitDoesNotRequestNewPathEveryFrame) {
   EXPECT_FLOAT_EQ(movement->get_target_y(), first_target_y);
 }
 
-TEST_F(CombatModeTest, ShortUnobstructedChaseUsesDirectMovement) {
+TEST_F(CombatModeTest, ArchersKeepTheirOrderWhileTheRoadLeadsThemRoundABuilding) {
+  auto* archers = world->create_entity();
+  auto* place = archers->add_component<TransformComponent>(-25.0F, 0.0F, 0.0F);
+  auto* archers_unit = archers->add_component<UnitComponent>(100, 100, 1.0F, 40.0F);
+  archers_unit->owner_id = 1;
+  archers_unit->spawn_type = Game::Units::SpawnType::Archer;
+  auto* attack = archers->add_component<AttackComponent>();
+  attack->can_melee = false;
+  attack->can_ranged = true;
+  attack->range = 8.0F;
+  attack->preferred_mode = AttackComponent::CombatMode::Ranged;
+  attack->current_mode = AttackComponent::CombatMode::Ranged;
+
+  auto* gate = world->create_entity();
+  gate->add_component<TransformComponent>(5.0F, 0.0F, 0.0F);
+  auto* gate_unit = gate->add_component<UnitComponent>(500, 500, 0.0F, 0.0F);
+  gate_unit->owner_id = 2;
+  gate_unit->spawn_type = Game::Units::SpawnType::WallGate;
+  gate->add_component<BuildingComponent>();
+
+  auto* attack_target = archers->add_component<AttackTargetComponent>();
+  attack_target->target_id = gate->get_id();
+  attack_target->should_chase = true;
+
+  auto const tick = [&] {
+    Game::Systems::Combat::process_attacks(
+        world.get(),
+        Game::Systems::Combat::build_combat_query_context(world.get()),
+        0.016F);
+  };
+  tick();
+  auto const* movement = archers->get_component<MovementComponent>();
+  ASSERT_NE(movement, nullptr);
+  ASSERT_TRUE(movement->get_has_target());
+  auto const first_order = movement->get_order_sequence();
+
+  for (float sideways = 2.0F; sideways <= 20.0F; sideways += 2.0F) {
+    place->position.z = sideways;
+    tick();
+  }
+  EXPECT_EQ(movement->get_order_sequence(), first_order)
+      << "every step to the side gave the archers a new road to begin";
+}
+
+TEST_F(CombatModeTest, ShortUnobstructedChaseGoesStraightThere) {
   auto* attacker = world->create_entity();
   attacker->add_component<TransformComponent>(0.0F, 0.0F, 0.0F);
   auto* attacker_unit = attacker->add_component<UnitComponent>(100, 100, 1.0F, 12.0F);
@@ -1334,7 +1378,7 @@ TEST_F(CombatModeTest, ShortUnobstructedChaseUsesDirectMovement) {
   auto* movement = attacker->get_component<MovementComponent>();
   ASSERT_NE(movement, nullptr);
   EXPECT_TRUE(movement->get_has_target());
-  EXPECT_TRUE(movement->get_path().empty());
+  EXPECT_TRUE(movement->get_route().on_last_leg()) << "open ground has no corners";
 }
 
 TEST_F(CombatModeTest, MeleeChaseHasNoTooFarToStrikeTooCloseToMoveDeadZone) {
@@ -1430,9 +1474,8 @@ TEST_F(CombatModeTest, ChasingUnitRequestsNewPathWhenTargetMovesFarEnough) {
   ASSERT_NE(movement, nullptr);
   float const first_goal_x = movement->get_goal_x();
 
-  MovementTestAccess::set_has_target(*movement, true);
-  MovementTestAccess::set_target_x(*movement, movement->get_goal_x());
-  MovementTestAccess::set_target_y(*movement, movement->get_goal_y());
+  MovementTestAccess::walk_to(
+      *attacker, movement->get_goal_x(), movement->get_goal_y());
 
   enemy_transform->position.x = 16.0F;
   enemy_transform->position.z = 0.0F;
@@ -2637,7 +2680,7 @@ TEST_F(CombatModeTest, LethalDamageStartsDeathSequenceBeforeCleanup) {
   target->add_component<TransformComponent>(1.0F, 0.0F, 0.0F);
   target->add_component<RenderableComponent>();
   auto* movement = target->add_component<MovementComponent>();
-  MovementTestAccess::set_has_target(*movement, true);
+  MovementTestAccess::walk_to(*target, 6.0F, 5.0F);
   MovementTestAccess::set_vx(*movement, 1.0F);
   MovementTestAccess::set_vz(*movement, 1.0F);
   auto* target_unit = target->add_component<UnitComponent>(30, 100, 1.0F, 12.0F);
@@ -5101,7 +5144,7 @@ TEST_F(CombatModeTest, SpearThrustInterruptsFastMountedTarget) {
 
   auto* cavalry = make_enemy_cavalry(*world, 0.0F, 2.4F);
   auto* movement = cavalry->add_component<MovementComponent>();
-  movement->engage_manual_move(0.0F, -6.0F);
+  MovementTestAccess::walk_to(*cavalry, 0.0F, -6.0F);
   ASSERT_TRUE(movement->get_has_target());
 
   auto* cavalry_motion = cavalry->add_component<MotionPresentationComponent>();
@@ -5139,7 +5182,7 @@ TEST_F(CombatModeTest, UnbracedSpearThrustDoesNotInterruptFastMountedTarget) {
   auto* commander = make_fpv_spear_commander(*world, 0.0F, 0.0F);
   auto* cavalry = make_enemy_cavalry(*world, 0.0F, 2.4F);
   auto* movement = cavalry->add_component<MovementComponent>();
-  movement->engage_manual_move(0.0F, -6.0F);
+  MovementTestAccess::walk_to(*cavalry, 0.0F, -6.0F);
   ASSERT_TRUE(movement->get_has_target());
 
   auto* cavalry_motion = cavalry->add_component<MotionPresentationComponent>();
@@ -5184,7 +5227,7 @@ TEST_F(CombatModeTest, HoldModeSpearBraceInterruptsFastMountedTarget) {
 
   auto* cavalry = make_enemy_cavalry(*world, 0.0F, 2.4F);
   auto* movement = cavalry->add_component<MovementComponent>();
-  movement->engage_manual_move(0.0F, -6.0F);
+  MovementTestAccess::walk_to(*cavalry, 0.0F, -6.0F);
   ASSERT_TRUE(movement->get_has_target());
 
   auto result = Game::Systems::Combat::resolve_commander_action_hit(
@@ -5259,7 +5302,7 @@ TEST_F(CombatModeTest, SpearThrustDoesNotInterruptSlowMountedTarget) {
 
   auto* cavalry = make_enemy_cavalry(*world, 0.0F, 2.4F);
   auto* movement = cavalry->add_component<MovementComponent>();
-  movement->engage_manual_move(0.0F, -6.0F);
+  MovementTestAccess::walk_to(*cavalry, 0.0F, -6.0F);
   ASSERT_TRUE(movement->get_has_target());
 
   auto result = Game::Systems::Combat::resolve_commander_action_hit(
@@ -5517,7 +5560,7 @@ TEST_F(CombatModeTest, HeldSpearsCheckAnOrderedChargeAtTheFirstOccupiedRank) {
   auto* mounted_unit = riders->get_component<UnitComponent>();
   mounted_unit->render_individuals_per_unit_override = 6;
   auto* movement = riders->add_component<MovementComponent>();
-  movement->engage_manual_move(0.0F, 10.0F);
+  MovementTestAccess::walk_to(*riders, 0.0F, 10.0F);
   movement->set_manual_velocity(0.0F, 6.5F);
   auto* ranks = riders->add_component<FormationPresentationComponent>();
   ranks->soldiers.resize(6);

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <limits>
 #include <optional>
@@ -17,12 +18,16 @@
 #include "core/wall_walk_geometry.h"
 #include "core/world.h"
 #include "gate_service.h"
-#include "map/terrain_service.h"
+#include "led_ground.h"
+#include "map/scatter/world_prop_clearance_index.h"
 #include "nav_grid.h"
+#include "navigation_service.h"
 #include "systems/building_collision_registry.h"
 #include "units/spawn_type.h"
 #include "util/planar_math.h"
 #include "visuals/building_asset_key.h"
+#include "wall_town_side.h"
+#include "wall_walk_network.h"
 
 namespace Game::Systems {
 
@@ -81,6 +86,18 @@ auto is_live_tower_socket_entity(Engine::Core::Entity* entity) -> bool {
          unit->health > 0;
 }
 
+auto walks_of(const Engine::Core::World& world) -> WallWalkNetwork& {
+  return Game::Session::services_for(world).navigation->wall_walks();
+}
+
+// Whether one leans on this piece of wall, or is being built there.
+auto carries_a_ladder(const Engine::Core::World& world,
+                      Engine::Core::EntityID wall) -> bool {
+  return std::ranges::any_of(walks_of(world).places(), [wall](const auto& place) {
+    return place.wall == wall && place.ladder != 0U;
+  });
+}
+
 auto resolve_wall_network_owner_id(const Engine::Core::Entity* entity)
     -> std::optional<int> {
   if (entity == nullptr) {
@@ -96,26 +113,38 @@ auto resolve_wall_network_owner_id(const Engine::Core::Entity* entity)
   return std::nullopt;
 }
 
-auto wall_network_cells(const Engine::Core::Entity* entity,
-                        const WallGridPosition& center)
+auto cell_of(const TransformComponent& transform) -> WallGridPosition {
+  return WallNetworkService::snap_world_position(transform.position.x,
+                                                 transform.position.z);
+}
+
+// Standing or still being built.
+auto is_gate(const Engine::Core::Entity& entity) -> bool {
+  const auto* site = entity.get_component<WallConstructionSiteComponent>();
+  return entity.has_component<GateComponent>() ||
+         (site != nullptr && site->product_type == Game::Units::SpawnType::WallGate);
+}
+
+auto wall_network_cells(const Engine::Core::Entity& entity,
+                        const TransformComponent& transform)
     -> std::vector<WallGridPosition> {
-  const auto* transform =
-      entity != nullptr ? entity->get_component<TransformComponent>() : nullptr;
-  const bool is_gate =
-      entity != nullptr &&
-      (entity->has_component<GateComponent>() ||
-       (entity->get_component<WallConstructionSiteComponent>() != nullptr &&
-        entity->get_component<WallConstructionSiteComponent>()->product_type ==
-            Game::Units::SpawnType::WallGate));
-  if (!is_gate || transform == nullptr) {
+  const auto center = cell_of(transform);
+  if (!is_gate(entity)) {
     return {center};
   }
 
   constexpr int k_spacing = WallNetworkService::k_segment_spacing;
-  if (GateComponent::spans_x_axis(transform->rotation.y)) {
+  if (GateComponent::spans_x_axis(transform.rotation.y)) {
     return {{center.x - k_spacing, center.z}, center, {center.x + k_spacing, center.z}};
   }
   return {{center.x, center.z - k_spacing}, center, {center.x, center.z + k_spacing}};
+}
+
+// Such a wall is no part of the grid: it keeps the way it was built, and joins nothing.
+auto stands_at_an_angle(const Engine::Core::Entity& entity,
+                        const TransformComponent& transform) -> bool {
+  return !is_gate(entity) &&
+         WallSegmentComponent::is_freeform_rotation(transform.rotation.y);
 }
 
 auto decode_key(std::uint64_t key) -> WallGridPosition {
@@ -140,20 +169,14 @@ auto is_wall_key_occupied(Engine::Core::World& world,
                           int grid_z,
                           bool include_construction_sites,
                           Engine::Core::EntityID ignore_entity_id = 0) -> bool {
-  for (auto [entity, wall_ref, transform_ref] :
+  for (auto [entity, wall, transform] :
        world.entity_view<WallSegmentComponent, TransformComponent>()) {
-    auto* wall = &wall_ref;
-    const auto* transform = &transform_ref;
     if (entity.get_id() == ignore_entity_id ||
         !is_live_wall_entity(&entity, include_construction_sites)) {
       continue;
     }
-
-    const auto snapped = WallNetworkService::snap_world_position(transform->position.x,
-                                                                 transform->position.z);
-    wall->grid_x = snapped.x;
-    wall->grid_z = snapped.z;
-    if (snapped.x == grid_x && snapped.z == grid_z) {
+    const auto cell = cell_of(transform);
+    if (cell.x == grid_x && cell.z == grid_z) {
       return true;
     }
   }
@@ -224,6 +247,9 @@ auto canonical_variant_for_mask(std::uint8_t mask)
   return {k_wall_variant_tee, -90.0F};
 }
 
+constexpr std::uint8_t k_runs_on_both_ways =
+    WallNetworkService::k_connection_east | WallNetworkService::k_connection_west;
+
 auto normalize_rotation_degrees(float angle) -> float {
   while (angle < 0.0F) {
     angle += 360.0F;
@@ -240,103 +266,38 @@ auto preserved_isolated_rotation(float current_rotation_y) -> float {
   return (quarter_turns % 2) == 0 ? 0.0F : 90.0F;
 }
 
-void sync_wall_body(Engine::Core::World& world,
-                    Engine::Core::EntityID entity_id,
-                    std::uint8_t connection_mask,
-                    float yaw) {
-  using Service = WallNetworkService;
-  auto* registry = Game::Session::services_for(world).building_collision;
-  auto const* footprint =
-      registry != nullptr ? registry->find_building(entity_id) : nullptr;
-  if (footprint == nullptr || footprint->wall_gate) {
-    return;
-  }
-  if (connection_mask == 0U) {
-    registry->apply_building_body(entity_id, "wall_segment", yaw);
-    return;
-  }
-  auto const body = BuildingCollisionRegistry::get_building_body("wall_segment");
-  float const reach = body.width * 0.5F;
-  float const thickness = std::min(body.width, body.depth) * 0.5F;
-  auto const joined = [connection_mask](std::uint8_t bit) {
-    return (connection_mask & bit) != 0U;
-  };
-  bool east = joined(Service::k_connection_east);
-  bool west = joined(Service::k_connection_west);
-  bool north = joined(Service::k_connection_north);
-  bool south = joined(Service::k_connection_south);
-  if (!north && !south) {
-    east = true;
-    west = true;
-  } else if (!east && !west) {
-    north = true;
-    south = true;
-  }
-  registry->set_building_body(entity_id,
-                              footprint->center_x - (west ? reach : thickness),
-                              footprint->center_x + (east ? reach : thickness),
-                              footprint->center_z - (north ? reach : thickness),
-                              footprint->center_z + (south ? reach : thickness));
-}
+// Which ways a wall goes on, how it looks and how it is turned for that.
+void shape_wall(Engine::Core::World& world,
+                Engine::Core::Entity& entity,
+                WallSegmentComponent& wall,
+                TransformComponent& transform,
+                std::uint8_t connections) {
+  const bool gate = is_gate(entity);
+  const bool at_an_angle = stands_at_an_angle(entity, transform);
+  wall.piece.connections = at_an_angle ? 0U : connections;
 
-void update_wall_entity_visuals(Engine::Core::World& world,
-                                Engine::Core::Entity* entity,
-                                WallSegmentComponent* wall,
-                                std::uint8_t connection_mask) {
-  if (entity == nullptr || wall == nullptr) {
-    return;
-  }
-
-  auto* transform = entity->get_component<TransformComponent>();
-  auto* renderable = entity->get_component<RenderableComponent>();
-  if (transform == nullptr || renderable == nullptr) {
-    wall->connection_mask = connection_mask;
-    return;
-  }
-
-  Game::Systems::NationID nation_id = Game::Systems::NationID::RomanRepublic;
-  bool is_gate = entity->has_component<GateComponent>();
-  if (const auto* unit = entity->get_component<UnitComponent>()) {
+  auto nation_id = Game::Systems::NationID::RomanRepublic;
+  if (const auto* unit = entity.get_component<UnitComponent>()) {
     nation_id = unit->nation_id;
-  } else if (const auto* site =
-                 entity->get_component<WallConstructionSiteComponent>()) {
+  } else if (const auto* site = entity.get_component<WallConstructionSiteComponent>()) {
     nation_id = site->nation_id;
-
-    is_gate = site->product_type == Game::Units::SpawnType::WallGate;
   }
-
-  if (wall->freeform && !is_gate) {
-
-    connection_mask = 0U;
+  const auto look =
+      gate ? WallNetworkService::resolve_gate_appearance(
+                 nation_id, connections, transform.rotation.y)
+           : WallNetworkService::resolve_appearance(
+                 nation_id, at_an_angle ? k_runs_on_both_ways : connections);
+  if (!at_an_angle) {
+    transform.rotation.y = connections == 0U && !gate
+                               ? preserved_isolated_rotation(transform.rotation.y)
+                               : look.rotation_y;
   }
-
-  const std::uint8_t look_mask =
-      (wall->freeform && !is_gate)
-          ? static_cast<std::uint8_t>(WallNetworkService::k_connection_east |
-                                      WallNetworkService::k_connection_west)
-          : connection_mask;
-  const auto appearance =
-      is_gate ? WallNetworkService::resolve_gate_appearance(
-                    nation_id, connection_mask, transform->rotation.y)
-              : WallNetworkService::resolve_appearance(nation_id, look_mask);
-  const bool keeps_authored_yaw = wall->freeform && !is_gate;
-  if (!keeps_authored_yaw) {
-    transform->rotation.y = (connection_mask == 0U && !is_gate)
-                                ? preserved_isolated_rotation(transform->rotation.y)
-                                : appearance.rotation_y;
-  }
-  const auto* building = world.try_get<BuildingComponent>(entity->get_id());
-  renderable->renderer_id =
-      building != nullptr ? Game::Visuals::apply_wall_style(appearance.renderer_id,
-                                                            building->visual_style)
-                          : appearance.renderer_id;
-  wall->connection_mask = connection_mask;
-  if (!is_gate) {
-    sync_wall_body(world, entity->get_id(), connection_mask, transform->rotation.y);
-  }
-
-  if (is_gate && entity->has_component<GateComponent>()) {
-    GateService::sync_gate_footprint(world, entity->get_id(), transform->rotation.y);
+  if (auto* renderable = entity.get_component<RenderableComponent>()) {
+    const auto* building = world.try_get<BuildingComponent>(entity.get_id());
+    renderable->renderer_id =
+        building != nullptr
+            ? Game::Visuals::apply_wall_style(look.renderer_id, building->visual_style)
+            : look.renderer_id;
   }
 }
 
@@ -354,30 +315,37 @@ auto WallNetworkService::snap_world_position(float world_x,
   return {.x = snap_grid_coordinate(grid.x), .z = snap_grid_coordinate(grid.y)};
 }
 
-auto WallNetworkService::freeform_run(float start_x,
-                                      float start_z,
-                                      float end_x,
-                                      float end_z) -> std::vector<FreeformPiece> {
-  const float run_dx = end_x - start_x;
-  const float run_dz = end_z - start_z;
-  const float run_length = std::hypot(run_dx, run_dz);
-  constexpr float k_rad_to_deg = 57.29577951308232F;
-  const float yaw = std::atan2(-run_dz, run_dx) * k_rad_to_deg;
-  std::vector<FreeformPiece> pieces;
-  if (run_length <= static_cast<float>(k_segment_spacing) ||
-      !Engine::Core::WallSegmentComponent::is_freeform_rotation(yaw)) {
-    return pieces;
-  }
+auto WallNetworkService::on_the_grid(PlanarPoint place, MapGrid grid) -> PlanarPoint {
+  const auto settled = [](float at, int cells) {
+    const float first_cell = 0.5F - (static_cast<float>(cells) * 0.5F);
+    const auto cell = static_cast<int>(std::round(at - first_cell));
+    return static_cast<float>(snap_grid_coordinate(cell)) + first_cell;
+  };
+  return {.x = settled(place.x, grid.width), .z = settled(place.z, grid.height)};
+}
 
+auto WallNetworkService::pieces_along(PlanarPoint from,
+                                      PlanarPoint to,
+                                      MapGrid grid) -> std::vector<LaidPiece> {
+  // Pieces at an angle reach a little into each other.
   constexpr float k_freeform_pitch = 1.9F;
-  const int count =
-      std::max(1, static_cast<int>(std::ceil(run_length / k_freeform_pitch)));
-  pieces.reserve(static_cast<std::size_t>(count) + 1U);
-  for (int piece = 0; piece <= count; ++piece) {
-    const float along = static_cast<float>(piece) / static_cast<float>(count);
-    pieces.push_back({.x = start_x + (run_dx * along),
-                      .z = start_z + (run_dz * along),
-                      .yaw_degrees = yaw});
+  auto way = to - from;
+  float yaw = yaw_degrees_from_direction(-way.z, way.x);
+  float pitch = k_freeform_pitch;
+  if (planar_length(way) <= static_cast<float>(k_segment_spacing) ||
+      !WallSegmentComponent::is_freeform_rotation(yaw)) {
+    from = on_the_grid(from, grid);
+    way = on_the_grid(to, grid) - from;
+    (std::abs(way.x) >= std::abs(way.z) ? way.z : way.x) = 0.0F;
+    yaw = 0.0F;
+    pitch = static_cast<float>(k_segment_spacing);
+  }
+  const float steps = std::ceil(planar_length(way) / pitch);
+  const auto step = way * (1.0F / std::max(steps, 1.0F));
+  std::vector<LaidPiece> pieces;
+  for (int piece = 0; piece <= static_cast<int>(steps); ++piece) {
+    const auto at = from + (step * static_cast<float>(piece));
+    pieces.push_back({.x = at.x, .z = at.z, .yaw_degrees = yaw});
   }
   return pieces;
 }
@@ -444,26 +412,17 @@ void WallNetworkService::add_world_occupancy(Engine::Core::World& world,
       if (site.replaced_walls.empty()) {
         continue;
       }
-      const auto center =
-          snap_world_position(transform.position.x, transform.position.z);
-      for (const auto& cell : wall_network_cells(&entity, center)) {
+      for (const auto& cell : wall_network_cells(entity, transform)) {
         out.insert(encode_key(cell.x, cell.z));
       }
     }
   }
-  for (auto [entity, wall_ref, transform_ref] :
+  for (auto [entity, wall, transform] :
        world.entity_view<WallSegmentComponent, TransformComponent>()) {
-    auto* wall = &wall_ref;
-    const auto* transform = &transform_ref;
     if (!is_live_wall_entity(&entity, include_construction_sites)) {
       continue;
     }
-
-    const auto snapped =
-        snap_world_position(transform->position.x, transform->position.z);
-    wall->grid_x = snapped.x;
-    wall->grid_z = snapped.z;
-    for (const auto& cell : wall_network_cells(&entity, snapped)) {
+    for (const auto& cell : wall_network_cells(entity, transform)) {
       out.insert(encode_key(cell.x, cell.z));
     }
   }
@@ -475,28 +434,14 @@ void WallNetworkService::build_connection_occupancy(Engine::Core::World& world,
                                                     bool include_towers) {
   out.clear();
 
-  for (auto [entity, wall_ref, transform_ref] :
+  for (auto [entity, wall, transform] :
        world.entity_view<WallSegmentComponent, TransformComponent>()) {
-    auto* wall = &wall_ref;
-    const auto* transform = &transform_ref;
-    if (!is_live_wall_entity(&entity, include_construction_sites)) {
+    const auto owner_id = resolve_wall_network_owner_id(&entity);
+    if (!is_live_wall_entity(&entity, include_construction_sites) ||
+        !owner_id.has_value() || stands_at_an_angle(entity, transform)) {
       continue;
     }
-
-    auto owner_id = resolve_wall_network_owner_id(&entity);
-    if (!owner_id.has_value()) {
-      continue;
-    }
-
-    const auto snapped =
-        snap_world_position(transform->position.x, transform->position.z);
-    wall->grid_x = snapped.x;
-    wall->grid_z = snapped.z;
-    if (wall->freeform) {
-
-      continue;
-    }
-    for (const auto& cell : wall_network_cells(&entity, snapped)) {
+    for (const auto& cell : wall_network_cells(entity, transform)) {
       add_owner_occupancy(out, *owner_id, cell.x, cell.z);
     }
   }
@@ -666,9 +611,7 @@ auto WallNetworkService::replacement_walls(Engine::Core::World& world,
   // Gate piers reserve the two sockets on either side of their center.
   const auto overlaps = [&](Engine::Core::Entity& entity,
                             const TransformComponent& transform) {
-    const auto cell = snap_world_position(transform.position.x, transform.position.z);
-    const auto sockets = wall_network_cells(&entity, cell);
-    return std::ranges::any_of(sockets, covers);
+    return std::ranges::any_of(wall_network_cells(entity, transform), covers);
   };
   for (auto [entity, site, transform] :
        world.entity_view<WallConstructionSiteComponent, TransformComponent>()) {
@@ -690,9 +633,9 @@ auto WallNetworkService::replacement_walls(Engine::Core::World& world,
       continue;
     }
     const auto id = entity.get_id();
-    const auto cell = snap_world_position(transform.position.x, transform.position.z);
+    const auto cell = cell_of(transform);
     const auto* unit = world.try_get<UnitComponent>(id);
-    if (wall.freeform || wall.ladder != WallSegmentComponent::Ladder::None || !unit ||
+    if (stands_at_an_angle(entity, transform) || carries_a_ladder(world, id) || !unit ||
         unit->spawn_type != Game::Units::SpawnType::WallSegment ||
         unit->owner_id != owner_id ||
         world.has<Engine::Core::DismantleSiteComponent>(id) ||
@@ -790,22 +733,16 @@ auto collect_navigation_passages(
                           .depth = spans_east_west ? crossing_depth : 2.0F});
   };
 
-  for (auto [entity, gate, wall_ref, transform_ref] :
+  for (auto [entity, gate, wall, transform] :
        world.entity_view<GateComponent, WallSegmentComponent, TransformComponent>()) {
-    (void)gate;
-    const auto* wall = &wall_ref;
-    const auto* transform = &transform_ref;
-    if (!is_live_wall_entity(&entity, false)) {
-      continue;
-    }
-
-    if (!emitted.insert(WallNetworkService::encode_key(wall->grid_x, wall->grid_z))
-             .second) {
+    const auto cell = cell_of(transform);
+    if (!is_live_wall_entity(&entity, false) ||
+        !emitted.insert(WallNetworkService::encode_key(cell.x, cell.z)).second) {
       continue;
     }
     const auto lane =
-        GateService::lane_center(transform->position.x, transform->position.z);
-    const auto extent = GateService::lane_extent(transform->rotation.y);
+        GateService::lane_center(transform.position.x, transform.position.z);
+    const auto extent = GateService::lane_extent(transform.rotation.y);
 
     passages.push_back(NavigationPassage{.center_x = lane.x(),
                                          .center_z = lane.z(),
@@ -855,215 +792,201 @@ auto collect_navigation_passages(
   return passages;
 }
 
-struct TownCentre {
-  double x{0.0};
-  double z{0.0};
-  int count{0};
+// Where the town of every owner lies: in the middle of what he built, or of his walls
+// while they are all he has.
+class Towns {
+public:
+  explicit Towns(Engine::Core::World& world) {
+    for (auto [id, unit, transform] :
+         world.view<const UnitComponent, const TransformComponent>()) {
+      const bool wall = Game::Units::is_wall_network_spawn(unit.spawn_type);
+      if (unit.health <= 0 || world.has<PendingRemovalComponent>(id) ||
+          world.has<ConstructionPreviewComponent>(id) ||
+          unit.spawn_type == Game::Units::SpawnType::WallLadder ||
+          (!wall && !world.has<BuildingComponent>(id))) {
+        continue;
+      }
+      auto& sum = (wall ? m_walls : m_buildings)[unit.owner_id];
+      sum.x += transform.position.x;
+      sum.z += transform.position.z;
+      ++sum.count;
+    }
+  }
+
+  [[nodiscard]] auto way_there(int owner_id, PlanarPoint from) const -> PlanarPoint {
+    const auto built = m_buildings.find(owner_id);
+    const auto walls = m_walls.find(owner_id);
+    if (built == m_buildings.end() && walls == m_walls.end()) {
+      return {};
+    }
+    const auto& sum = built != m_buildings.end() ? built->second : walls->second;
+    return {.x = static_cast<float>(sum.x / sum.count) - from.x,
+            .z = static_cast<float>(sum.z / sum.count) - from.z};
+  }
+
+private:
+  struct Sum {
+    double x{0.0};
+    double z{0.0};
+    int count{0};
+  };
+  std::unordered_map<int, Sum> m_buildings;
+  std::unordered_map<int, Sum> m_walls;
 };
 
-auto lateral_sign(float town, float wall) -> std::int8_t {
-  constexpr float k_on_line = 0.05F;
-  if (town > wall + k_on_line) {
-    return 1;
+// Square to a straight piece, and into the corner of one that turns. Where walls cross,
+// the town may lie on either side of each of them.
+auto across_of(std::uint8_t connections, float yaw_degrees) -> PlanarPoint {
+  using Service = WallNetworkService;
+  const bool along_x =
+      (connections & (Service::k_connection_east | Service::k_connection_west)) != 0U;
+  const bool along_z =
+      (connections & (Service::k_connection_north | Service::k_connection_south)) != 0U;
+  if (along_x != along_z) {
+    return along_x ? PlanarPoint{.x = 0.0F, .z = 1.0F}
+                   : PlanarPoint{.x = 1.0F, .z = 0.0F};
   }
-  if (town < wall - k_on_line) {
-    return -1;
+  if (!along_x) {
+    return direction_from_yaw_degrees(yaw_degrees);
   }
-  return 1;
+  PlanarPoint corner;
+  for (const auto& arm : WallWalk::k_arms) {
+    if ((connections & arm.bit) != 0U) {
+      corner = corner + arm.run;
+    }
+  }
+  return std::popcount(connections) == 2 ? corner : PlanarPoint{};
 }
 
-void assign_wall_walk_sides(Engine::Core::World& world) {
-  std::unordered_map<int, TownCentre> buildings;
-  std::unordered_map<int, TownCentre> walls;
-  for (auto [id, unit, transform] :
-       world.view<const UnitComponent, const TransformComponent>()) {
-    if (unit.health <= 0 || world.has<PendingRemovalComponent>(id) ||
-        world.has<ConstructionPreviewComponent>(id)) {
-      continue;
-    }
-    const bool wall_piece = Game::Units::is_wall_network_spawn(unit.spawn_type);
-    if (unit.spawn_type == Game::Units::SpawnType::WallLadder ||
-        (!wall_piece && !world.has<BuildingComponent>(id))) {
-      continue;
-    }
-    auto& bucket = wall_piece ? walls[unit.owner_id] : buildings[unit.owner_id];
-    bucket.x += transform.position.x;
-    bucket.z += transform.position.z;
-    ++bucket.count;
-  }
-
-  for (auto [id, wall, transform] :
-       world.view<WallSegmentComponent, const TransformComponent>()) {
-    wall.inner_x = 0;
-    wall.inner_z = 0;
-    wall.has_stair = false;
-    wall.ladder = WallSegmentComponent::Ladder::None;
-    wall.ladder_id = 0;
-    std::optional<int> owner_id;
-    if (const auto* unit = world.try_get<UnitComponent>(id)) {
-      owner_id = unit->owner_id;
-    } else if (const auto* site = world.try_get<WallConstructionSiteComponent>(id)) {
-      owner_id = site->owner_id;
-    }
-    if (!owner_id.has_value() || world.has<GateComponent>(id)) {
-      continue;
-    }
-    const auto building = buildings.find(*owner_id);
-    const auto& centre = building != buildings.end() && building->second.count > 0
-                             ? building->second
-                             : walls[*owner_id];
-    if (centre.count <= 0) {
-      continue;
-    }
-    const auto town_x = static_cast<float>(centre.x / centre.count);
-    const auto town_z = static_cast<float>(centre.z / centre.count);
-
-    const std::uint8_t mask = wall.connection_mask;
-    bool runs_east_west = (mask & (WallNetworkService::k_connection_east |
-                                   WallNetworkService::k_connection_west)) != 0U;
-    bool runs_north_south = (mask & (WallNetworkService::k_connection_north |
-                                     WallNetworkService::k_connection_south)) != 0U;
-    if (!runs_east_west && !runs_north_south) {
-      const bool quarter =
-          static_cast<int>(std::lround(transform.rotation.y / 90.0F)) % 2 != 0;
-      runs_east_west = !quarter;
-      runs_north_south = quarter;
-    }
-    if (runs_east_west) {
-      wall.inner_z = lateral_sign(town_z, transform.position.z);
-    }
-    if (runs_north_south) {
-      wall.inner_x = lateral_sign(town_x, transform.position.x);
-    }
-
-    const bool straight_east_west = mask == (WallNetworkService::k_connection_east |
-                                             WallNetworkService::k_connection_west);
-    const bool straight_north_south = mask == (WallNetworkService::k_connection_north |
-                                               WallNetworkService::k_connection_south);
-    wall.has_stair =
-        !wall.freeform && ((straight_east_west && WallWalk::stair_slot(wall.grid_x)) ||
-                           (straight_north_south && WallWalk::stair_slot(wall.grid_z)));
-  }
+auto line_piece_of(const Engine::Core::Entity& entity,
+                   int owner_id,
+                   const TransformComponent& transform,
+                   std::uint8_t connections) -> WallLinePiece {
+  const bool gate = is_gate(entity);
+  return {.owner_id = owner_id,
+          .middle = {.x = transform.position.x, .z = transform.position.z},
+          .across = gate ? GateComponent::road(transform.rotation.y)
+                         : across_of(connections, transform.rotation.y),
+          .reach =
+              gate ? WallWalk::k_gatehouse.half_span() : WallWalk::k_piece_half_length};
 }
 
-auto ladder_owner(Engine::Core::World& world,
-                  Engine::Core::EntityID id,
-                  bool& standing) -> std::optional<int> {
-  if (world.has<PendingRemovalComponent>(id) ||
-      world.has<ConstructionPreviewComponent>(id)) {
-    return std::nullopt;
+// Where walls cross, the walk lies towards the middle of the town.
+auto inward_of(const WallLinePiece& piece,
+               float side,
+               PlanarPoint town) -> WallWalk::Inward {
+  if (side == 0.0F) {
+    return {.x = std::copysign(1.0F, town.x), .z = std::copysign(1.0F, town.z)};
   }
-  if (const auto* unit = world.try_get<UnitComponent>(id)) {
-    if (unit->spawn_type != Game::Units::SpawnType::WallLadder || unit->health <= 0) {
-      return std::nullopt;
-    }
-    standing = true;
-    return unit->owner_id;
-  }
-  if (const auto* site = world.try_get<WallConstructionSiteComponent>(id);
-      site != nullptr && site->product_type == Game::Units::SpawnType::WallLadder) {
-    standing = false;
-    return site->owner_id;
-  }
-  return std::nullopt;
+  return {.x = piece.across.x * side, .z = piece.across.z * side};
 }
 
-struct LadderHostCandidate {
-  Engine::Core::EntityID id{0};
-  float node_x{0.0F};
-  float node_z{0.0F};
-  std::int8_t inner_x{0};
-  std::int8_t inner_z{0};
-  float along{0.0F};
-  float across{0.0F};
-  bool has_stair{false};
-  WallSegmentComponent::Ladder ladder{WallSegmentComponent::Ladder::None};
-  Engine::Core::EntityID ladder_id{0};
-};
-
-auto nearest_ladder_host(Engine::Core::World& world,
-                         int owner_id,
-                         float x,
-                         float z) -> std::optional<LadderHostCandidate> {
-  std::optional<LadderHostCandidate> best;
-  float best_score = std::numeric_limits<float>::max();
-  for (auto [id, unit, transform, wall] : world.view<const UnitComponent,
-                                                     const TransformComponent,
-                                                     WallSegmentComponent>()) {
-    if (unit.owner_id != owner_id || unit.health <= 0 ||
-        unit.spawn_type != Game::Units::SpawnType::WallSegment ||
-        world.has<PendingRemovalComponent>(id) ||
-        world.has<WallConstructionSiteComponent>(id) || wall.freeform) {
-      continue;
-    }
-    bool const runs_x = wall.inner_z != 0 && wall.inner_x == 0;
-    bool const runs_z = wall.inner_x != 0 && wall.inner_z == 0;
-    if (!runs_x && !runs_z) {
-      continue;
-    }
-    float const dx = x - transform.position.x;
-    float const dz = z - transform.position.z;
-    float const along = runs_x ? dx : dz;
-    float const across = runs_x ? dz * static_cast<float>(wall.inner_z)
-                                : dx * static_cast<float>(wall.inner_x);
-    if (std::abs(along) > WallWalk::k_ladder_host_reach || across < -3.0F ||
-        across > 3.5F) {
-      continue;
-    }
-    float const score = std::abs(along) + std::abs(across - 1.2F) * 0.5F;
-    if (score < best_score) {
-      best_score = score;
-      best = LadderHostCandidate{id,
-                                 transform.position.x,
-                                 transform.position.z,
-                                 wall.inner_x,
-                                 wall.inner_z,
-                                 along,
-                                 across,
-                                 wall.has_stair,
-                                 wall.ladder,
-                                 wall.ladder_id};
+// Everything that ends a walk or leaves no room for a stair: the crests of the walls,
+// the gatehouses and the roads through them, the towers and houses that stand against a
+// wall, and the trees and stones about it.
+auto stones_of(Engine::Core::World& world) -> std::vector<TurnedBox> {
+  std::vector<TurnedBox> stones =
+      Game::Map::shared_world_prop_clearance_index()->ground().boxes();
+  const auto& buildings = *Game::Session::services_for(world).building_collision;
+  for (const auto& building : buildings.get_all_buildings()) {
+    if (!building.wall_link) {
+      stones.push_back(body_box_of(building));
     }
   }
-  return best;
+  for (auto [entity, wall, transform] :
+       world.entity_view<WallSegmentComponent, TransformComponent>()) {
+    if (!is_live_wall_entity(&entity, false)) {
+      continue;
+    }
+    const PlanarPoint middle{.x = transform.position.x, .z = transform.position.z};
+    if (is_gate(entity)) {
+      constexpr float k_road_kept_clear = 6.0F;
+      const auto road = GateComponent::road(transform.rotation.y);
+      stones.push_back(box_facing(middle,
+                                  road,
+                                  WallWalk::k_gatehouse.half_span(),
+                                  WallWalk::k_gatehouse.tower_half));
+      stones.push_back(box_facing(
+          middle, road, WallWalk::k_gatehouse.passage_half, k_road_kept_clear));
+      continue;
+    }
+    WallWalk::for_each_stone(wall.piece, [&](const TurnedBox& stone) {
+      stones.push_back(stone.moved(middle));
+    });
+  }
+  return stones;
 }
 
-auto ladder_spot(const LadderHostCandidate& host) -> std::pair<float, float> {
-  float const reach = WallWalk::k_deck_outer_edge + WallWalk::k_ladder_run * 0.5F;
-  return {host.node_x + static_cast<float>(host.inner_x) * reach,
-          host.node_z + static_cast<float>(host.inner_z) * reach};
+auto towers_of(Engine::Core::World& world) -> std::vector<TurnedBox> {
+  std::vector<TurnedBox> towers;
+  for (const auto& building :
+       Game::Session::services_for(world).building_collision->get_all_buildings()) {
+    if (building.wall_tower) {
+      towers.push_back(body_box_of(building));
+    }
+  }
+  return towers;
 }
 
-void hang_ladders(Engine::Core::World& world) {
-  std::vector<Engine::Core::EntityID> ladders;
+auto ladders_of(Engine::Core::World& world) -> std::vector<WallWalkNetwork::Ladder> {
+  std::vector<WallWalkNetwork::Ladder> ladders;
   for (auto [id, transform] : world.view<const TransformComponent>()) {
-    (void)transform;
-    bool standing = false;
-    if (ladder_owner(world, id, standing).has_value()) {
-      ladders.push_back(id);
+    const auto* unit = world.try_get<UnitComponent>(id);
+    const auto* site = world.try_get<WallConstructionSiteComponent>(id);
+    const bool standing = unit != nullptr && unit->health > 0 &&
+                          unit->spawn_type == Game::Units::SpawnType::WallLadder;
+    const bool being_built = unit == nullptr && site != nullptr &&
+                             site->product_type == Game::Units::SpawnType::WallLadder;
+    if ((standing || being_built) && !world.has<PendingRemovalComponent>(id) &&
+        !world.has<ConstructionPreviewComponent>(id)) {
+      ladders.push_back({.id = id,
+                         .owner_id = standing ? unit->owner_id : site->owner_id,
+                         .at = {.x = transform.position.x, .z = transform.position.z},
+                         .standing = standing});
     }
   }
-  for (auto const id : ladders) {
-    bool standing = false;
-    auto const owner = ladder_owner(world, id, standing);
-    auto const* transform = world.try_get<TransformComponent>(id);
-    if (!owner.has_value() || transform == nullptr) {
+  return ladders;
+}
+
+// The finished pieces of wall whose walk a man can stand on. Those within a gatehouse
+// have none.
+auto places_of(Engine::Core::World& world) -> std::vector<WallWalkNetwork::Place> {
+  std::vector<WallWalkNetwork::Place> places;
+  const auto within_a_gatehouse = [&world](PlanarPoint middle) {
+    for (auto [id, gate, transform] :
+         world.view<const GateComponent, const TransformComponent>()) {
+      const auto off =
+          middle - PlanarPoint{.x = transform.position.x, .z = transform.position.z};
+      const auto road = GateComponent::road(transform.rotation.y);
+      if (std::abs((off.x * road.z) + (off.z * road.x)) <
+              WallWalk::k_gatehouse.half_span() &&
+          std::abs(planar_dot(off, road)) < WallWalk::k_gatehouse.tower_half) {
+        return true;
+      }
+    }
+    return false;
+  };
+  for (auto [entity, wall, transform] :
+       world.entity_view<WallSegmentComponent, TransformComponent>()) {
+    const PlanarPoint middle{.x = transform.position.x, .z = transform.position.z};
+    if (is_gate(entity) || !is_live_wall_entity(&entity, false) ||
+        within_a_gatehouse(middle)) {
       continue;
     }
-    auto const host = nearest_ladder_host(
-        world, *owner, transform->position.x, transform->position.z);
-    if (!host.has_value() || host->across < 0.2F) {
-      continue;
-    }
-    auto* wall = world.try_get<WallSegmentComponent>(host->id);
-    if (wall == nullptr ||
-        (wall->ladder == WallSegmentComponent::Ladder::Standing && !standing)) {
-      continue;
-    }
-    wall->ladder = standing ? WallSegmentComponent::Ladder::Standing
-                            : WallSegmentComponent::Ladder::Site;
-    wall->ladder_id = id;
+    places.push_back({.wall = entity.get_id(),
+                      .owner_id = *resolve_wall_network_owner_id(&entity),
+                      .middle = middle,
+                      .foot = LedGround::surface_height(middle.x, middle.z),
+                      .piece = wall.piece});
+    places.back().piece.walk = true;
   }
+  return places;
+}
+
+auto refused(QString why) -> LadderPlacement {
+  LadderPlacement placement;
+  placement.failure_reason = why.toStdString();
+  return placement;
 }
 
 } // namespace
@@ -1074,81 +997,88 @@ auto WallNetworkService::find_ladder_placement(Engine::Core::World& world,
                                                float world_z,
                                                Engine::Core::EntityID ignore_entity_id)
     -> LadderPlacement {
-  LadderPlacement out;
-  auto const host = nearest_ladder_host(world, owner_id, world_x, world_z);
+  const auto& walks = walks_of(world);
+  const auto host = walks.ladder_host(owner_id, {.x = world_x, .z = world_z});
   if (!host.has_value()) {
-    out.failure_reason =
-        QCoreApplication::translate("WallNetworkService",
-                                    "A ladder leans on the town side of your own wall.")
-            .toStdString();
-    return out;
+    return refused(QCoreApplication::translate(
+        "WallNetworkService", "A ladder leans on the town side of your own wall."));
   }
-  if (host->across < -0.3F) {
-    out.failure_reason = QCoreApplication::translate(
-                             "WallNetworkService",
-                             "Ladders go on the town side of the wall, not outside it.")
-                             .toStdString();
-    return out;
+  constexpr float k_outside = -0.3F;
+  if (host->across < k_outside) {
+    return refused(QCoreApplication::translate(
+        "WallNetworkService",
+        "Ladders go on the town side of the wall, not outside it."));
   }
-  if (host->has_stair) {
-    out.failure_reason =
-        QCoreApplication::translate("WallNetworkService",
-                                    "This stretch of wall already has a stair.")
-            .toStdString();
-    return out;
+  if (walks.beside_a_stair(host->place)) {
+    return refused(QCoreApplication::translate(
+        "WallNetworkService", "This stretch of wall already has a stair."));
   }
-  if (host->ladder != WallSegmentComponent::Ladder::None &&
-      host->ladder_id != ignore_entity_id) {
-    out.failure_reason =
-        QCoreApplication::translate("WallNetworkService",
-                                    "This stretch of wall already has a ladder.")
-            .toStdString();
-    return out;
+  const auto& place = walks[host->place];
+  if (place.ladder != 0U && place.ladder != ignore_entity_id) {
+    return refused(QCoreApplication::translate(
+        "WallNetworkService", "This stretch of wall already has a ladder."));
   }
-  auto const [x, z] = ladder_spot(*host);
-  out.valid = true;
-  out.host_id = host->id;
-  out.x = x;
-  out.z = z;
-
-  out.rotation_y = yaw_degrees_from_direction(-static_cast<float>(host->inner_x),
-                                              -static_cast<float>(host->inner_z));
-  return out;
+  const auto inward = place.piece.inward;
+  const auto at = WallWalk::beside(place.middle, inward, 0.0F, WallWalk::k_ladder_lane);
+  return {.valid = true,
+          .host_id = place.wall,
+          .x = at.x,
+          .z = at.z,
+          .rotation_y = yaw_degrees_from_direction(-inward.x, -inward.z)};
 }
 
 void WallNetworkService::refresh_world(Engine::Core::World& world) {
   OwnerOccupancyMap connection_occupancy;
   build_connection_occupancy(world, connection_occupancy, true, true);
-  OccupancySet const empty_occupancy;
 
-  for (auto [entity, wall_ref] : world.entity_view<WallSegmentComponent>()) {
-    auto* wall = &wall_ref;
-    if (!is_live_wall_entity(&entity, true)) {
+  std::vector<WallLinePiece> line;
+  std::vector<WallSegmentComponent*> walls;
+  for (auto [entity, wall, transform] :
+       world.entity_view<WallSegmentComponent, TransformComponent>()) {
+    wall.piece = {};
+    const auto owner_id = resolve_wall_network_owner_id(&entity);
+    if (!is_live_wall_entity(&entity, true) || !owner_id.has_value()) {
       continue;
     }
-
-    auto owner_id = resolve_wall_network_owner_id(&entity);
-
-    const auto occupancy_it = owner_id.has_value()
-                                  ? connection_occupancy.find(*owner_id)
-                                  : connection_occupancy.end();
-    const auto& occupancy = occupancy_it != connection_occupancy.end()
-                                ? occupancy_it->second
-                                : empty_occupancy;
     OccupancySet self_cells;
-    for (const auto& cell :
-         wall_network_cells(&entity, {.x = wall->grid_x, .z = wall->grid_z})) {
+    for (const auto& cell : wall_network_cells(entity, transform)) {
       self_cells.insert(encode_key(cell.x, cell.z));
     }
-    const auto mask =
-        compute_connection_mask(occupancy, wall->grid_x, wall->grid_z, self_cells);
-    update_wall_entity_visuals(world, &entity, wall, mask);
+    const auto cell = cell_of(transform);
+    shape_wall(world,
+               entity,
+               wall,
+               transform,
+               compute_connection_mask(
+                   connection_occupancy[*owner_id], cell.x, cell.z, self_cells));
+    line.push_back(line_piece_of(entity, *owner_id, transform, wall.piece.connections));
+    walls.push_back(&wall);
   }
-  assign_wall_walk_sides(world);
-  hang_ladders(world);
 
+  const Towns towns(world);
+  const auto way_to_town = [&towns](const WallLinePiece& piece) {
+    return towns.way_there(piece.owner_id, piece.middle);
+  };
+  const auto sides = town_sides(line, towers_of(world), way_to_town);
+  for (std::size_t at = 0; at < walls.size(); ++at) {
+    walls[at]->piece.inward = inward_of(line[at], sides[at], way_to_town(line[at]));
+  }
+  lay_walks(world);
   Game::Session::services_for(world).building_collision->set_navigation_passages(
       collect_navigation_passages(world, connection_occupancy));
+}
+
+void WallNetworkService::lay_walks(Engine::Core::World& world) {
+  auto& walks = walks_of(world);
+  walks.lay(places_of(world), stones_of(world), ladders_of(world));
+  for (const auto& place : walks.places()) {
+    world.try_get<WallSegmentComponent>(place.wall)->piece = place.piece;
+  }
+  auto& buildings = *Game::Session::services_for(world).building_collision;
+  for (auto [id, wall, transform] :
+       world.view<const WallSegmentComponent, const TransformComponent>()) {
+    buildings.shape_wall(id, wall.piece, transform.rotation.y);
+  }
 }
 
 } // namespace Game::Systems

@@ -142,6 +142,24 @@ TEST_F(ElephantSpecialProcessorTest,
   EXPECT_TRUE(casualties->entries.front().launched);
 }
 
+TEST_F(ElephantSpecialProcessorTest, TheDustOfItsFeetSettles) {
+  auto* elephant = add_elephant(*world, 1);
+  elephant->get_component<MotionPresentationComponent>()->set_state(
+      MotionPresentationState::Idle);
+  add_unit(*world, Game::Units::SpawnType::Spearman, 2, 1.0F, 0.0F);
+  EXPECT_TRUE(Combat::apply_elephant_stomp_impact(world.get(), elephant));
+  auto const& footfalls =
+      elephant->get_component<ElephantStompImpactComponent>()->impacts;
+
+  update(1.0F);
+  ASSERT_EQ(footfalls.size(), 4U);
+  EXPECT_FLOAT_EQ(footfalls.front().time, 1.0F);
+
+  elephant->get_component<UnitComponent>()->health = 0;
+  update(4.5F);
+  EXPECT_TRUE(footfalls.empty()) << "also when it has fallen meanwhile";
+}
+
 TEST_F(ElephantSpecialProcessorTest, PanicDoesNotCreateHiddenRandomMoveTarget) {
   auto* elephant = add_elephant(*world, 1);
   auto* panic = elephant->add_component<ElephantPanicComponent>();
@@ -150,9 +168,7 @@ TEST_F(ElephantSpecialProcessorTest, PanicDoesNotCreateHiddenRandomMoveTarget) {
 
   auto* movement = elephant->get_component<MovementComponent>();
   ASSERT_NE(movement, nullptr);
-  MovementTestAccess::set_has_target(*movement, false);
-  MovementTestAccess::set_target_x(*movement, 0.0F);
-  MovementTestAccess::set_target_y(*movement, 0.0F);
+  movement->stop();
 
   update(3.0F);
 

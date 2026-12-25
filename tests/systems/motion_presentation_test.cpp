@@ -8,7 +8,7 @@
 #include "game/core/commander_climb.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/component_presentation.h"
-#include "game/systems/movement/route_follow_system.h"
+#include "game/systems/movement/route_follow_system_gate.h"
 #include "game/units/spawn_type.h"
 #include "tests/support/movement_test_access.h"
 
@@ -54,7 +54,7 @@ TEST(MotionPresentationTest, AUnitThatCannotAdvanceStopsPresentingAWalk) {
   Engine::Core::World world;
   auto* walker = add_walker(world);
   auto* movement = walker->get_component<Engine::Core::MovementComponent>();
-  movement->engage_manual_move(40.0F, 0.0F);
+  MovementTestAccess::walk_to(*walker, 40.0F, 0.0F);
   movement->set_manual_velocity(1.7F, 0.0F);
 
   world.update(k_step);
@@ -75,7 +75,7 @@ TEST(MotionPresentationTest, AUnitThatKeepsMovingKeepsWalking) {
   world.add_system(std::move(glide));
   auto* walker = add_walker(world);
   auto* movement = walker->get_component<Engine::Core::MovementComponent>();
-  movement->engage_manual_move(40.0F, 0.0F);
+  MovementTestAccess::walk_to(*walker, 40.0F, 0.0F);
   glide_ref->speed = 1.7F;
 
   for (int tick = 0; tick < 30; ++tick) {
@@ -119,7 +119,7 @@ TEST(MotionPresentationTest, RevertedStepsStopTheRunUntilTheBodyAdvancesAgain) {
   world.add_system(std::move(glide));
   auto* walker = add_walker(world);
   auto* movement = walker->get_component<Engine::Core::MovementComponent>();
-  movement->engage_manual_move(40.0F, 0.0F);
+  MovementTestAccess::walk_to(*walker, 40.0F, 0.0F);
   auto* facts = walker->add_component<Engine::Core::MovementFactsComponent>();
   auto* stamina = walker->add_component<Engine::Core::StaminaComponent>();
   stamina->is_running = true;
@@ -324,7 +324,7 @@ TEST(MotionPresentationTest, NonTranslatingOrderStatesRemainDistinct) {
   EXPECT_EQ(facts->direction_source,
             Engine::Core::MovementDirectionSource::RouteTangent);
 
-  facts->progress.state = Engine::Core::MovementOrderState::Yielding;
+  facts->progress.state = Engine::Core::MovementOrderState::LocallyBlocked;
   world.update(k_step);
   EXPECT_EQ(motion->state, Engine::Core::MotionPresentationState::Yielding);
   EXPECT_FALSE(motion->has_locomotion());
@@ -342,7 +342,7 @@ TEST(MotionPresentationTest, AStalledUnitWalksAgainOnceItIsFreed) {
   world.add_system(std::move(glide));
   auto* walker = add_walker(world);
   auto* movement = walker->get_component<Engine::Core::MovementComponent>();
-  movement->engage_manual_move(40.0F, 0.0F);
+  MovementTestAccess::walk_to(*walker, 40.0F, 0.0F);
 
   for (int tick = 0; tick < 30; ++tick) {
     movement->set_manual_velocity(1.7F, 0.0F);
@@ -366,8 +366,7 @@ TEST(MotionPresentationTest, OneStillTickUnderOrdersIsNotAStop) {
   auto* glide_ref = glide.get();
   world.add_system(std::move(glide));
   auto* walker = add_walker(world);
-  walker->get_component<Engine::Core::MovementComponent>()->engage_manual_move(40.0F,
-                                                                               0.0F);
+  MovementTestAccess::walk_to(*walker, 40.0F, 0.0F);
   auto* facts = walker->add_component<Engine::Core::MovementFactsComponent>();
   facts->motor.valid = true;
   auto const step = [&](float speed) {

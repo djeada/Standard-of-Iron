@@ -75,10 +75,6 @@ public:
 
   [[nodiscard]] auto isHillEntrance(int grid_x, int grid_z) const -> bool;
 
-  [[nodiscard]] auto
-  getHillEntranceTraversalPosition(float world_x,
-                                   float world_z) const -> std::optional<QVector3D>;
-
   [[nodiscard]] auto getTerrainType(int grid_x, int grid_z) const -> TerrainType;
 
   [[nodiscard]] auto is_fields(int grid_x, int grid_z) const -> bool;
@@ -95,11 +91,6 @@ public:
   }
   [[nodiscard]] auto getTerrainTypes() const -> const std::vector<TerrainType>& {
     return m_terrain_types;
-  }
-  // River carving can subsequently remove an entrance, which only leaves
-  // an extra exact check. Both feature builds and restored maps refresh it.
-  [[nodiscard]] auto may_have_navigation_portals() const noexcept -> bool {
-    return m_has_hill_entrances || !m_bridges.empty();
   }
   [[nodiscard]] auto getHillEntrances() const -> const std::vector<bool>& {
     return m_hill_entrances;
@@ -122,12 +113,6 @@ public:
 
   [[nodiscard]] auto isBridgeCenterline(int grid_x, int grid_z) const -> bool;
 
-  [[nodiscard]] auto getBridgeCenterPosition(float world_x, float world_z) const
-      -> std::optional<QVector3D>;
-
-  [[nodiscard]] auto getBridgeTraversalPosition(float world_x, float world_z) const
-      -> std::optional<QVector3D>;
-
   [[nodiscard]] auto getBridgeDeckHeight(float world_x,
                                          float world_z) const -> std::optional<float>;
 
@@ -147,7 +132,6 @@ private:
   int m_width;
   int m_height;
   float m_tile_size;
-  bool m_has_hill_entrances{false};
 
   std::vector<float> m_heights;
   std::vector<TerrainType> m_terrain_types;
@@ -163,7 +147,6 @@ private:
   std::vector<bool> m_bridge_walkable;
   std::vector<bool> m_water_blocked;
   std::vector<bool> m_bridge_centerline;
-  std::vector<QVector3D> m_bridge_centers;
 
   struct FordCell {
     FordProfile profile;

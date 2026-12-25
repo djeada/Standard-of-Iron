@@ -384,7 +384,7 @@ TEST(HumanoidAnimationInputs, FpvCommanderVelocityTriggersMovementAnimation) {
   ASSERT_NE(movement, nullptr);
   ASSERT_NE(motion, nullptr);
   commander->fpv_controlled = true;
-  MovementTestAccess::set_has_target(*movement, false);
+  movement->stop();
   MovementTestAccess::set_vx(*movement, 1.4F);
   MovementTestAccess::set_vz(*movement, 0.0F);
   motion->set_state(Engine::Core::MotionPresentationState::Walk);
