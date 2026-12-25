@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include "game/systems/nation_id.h"
+#include "game/core/nation_id.h"
 
 namespace Render::GL {
 

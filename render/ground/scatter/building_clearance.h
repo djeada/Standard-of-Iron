@@ -3,7 +3,6 @@
 #include <QVector3D>
 
 #include "game/map/scatter/scatter_world.h"
-#include "game/systems/building_collision_registry.h"
 #include "game/util/planar_vector.h"
 #include "render/ground/scatter/scatter_request.h"
 
@@ -19,18 +18,12 @@ namespace Render::Ground::Scatter {
   if (request.world == nullptr) {
     return position;
   }
-  QVector3D out = position;
-  for (const auto& building : request.world->buildings().buildings) {
-    if (!building.wall_link) {
-      auto const ground = Game::Systems::ground_of(building, building.grid_padding);
-      out += Game::Systems::level(
-          ground.way_out(Game::Systems::on_the_ground(out), radius));
-    }
+  auto const at = Game::Systems::on_the_ground(position);
+  auto const out = request.world->buildings().clear_prop(at, radius);
+  if (out == at) {
+    return position;
   }
-  if (out != position) {
-    out.setY(request.terrain.get_terrain_height(out.x(), out.z()));
-  }
-  return out;
+  return {out.x, request.terrain.get_terrain_height(out.x, out.z), out.z};
 }
 
 } // namespace Render::Ground::Scatter
