@@ -56,8 +56,7 @@ struct PlayerStats {
   int commander_men_felled = 0;
   int commander_structure_damage = 0;
 
-  double game_start_sim_sec = 0.0;
-  double game_end_sim_sec = 0.0;
+  // How long the match had run when it ended.
   float play_time_sec = 0.0F;
   bool game_ended = false;
 };

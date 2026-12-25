@@ -1,6 +1,7 @@
 #include <QJsonArray>
 
 #include <algorithm>
+#include <cstdint>
 #include <gtest/gtest.h>
 #include <string>
 #include <thread>
@@ -290,6 +291,26 @@ TEST(SessionStatsTest, PlayTimeFollowsSimulationTimeNotWallClock) {
   const auto* player = stats.get_stats(1);
   ASSERT_NE(player, nullptr);
   EXPECT_NEAR(player->play_time_sec, 2.0F, 0.02F);
+}
+
+TEST(SessionStatsTest, ALoadedBattleCountsTheTimeBeforeItsSave) {
+  SessionContext session;
+  const ScopedSession scope(session);
+  const double tick = session.clock().tick_seconds();
+  session.clock().restore(static_cast<std::uint64_t>(600.0 / tick));
+
+  auto& stats = session.stats();
+  stats.mark_game_start(1);
+  for (double elapsed = 0.0; elapsed < 2.0; elapsed += tick) {
+    session.clock().advance(tick);
+    while (session.clock().consume_tick()) {
+    }
+  }
+
+  stats.mark_game_end(1);
+  const auto* player = stats.get_stats(1);
+  ASSERT_NE(player, nullptr);
+  EXPECT_NEAR(player->play_time_sec, 602.0F, 0.1F);
 }
 
 TEST(SessionStatsTest, PausedTimeDoesNotCountAsPlayTime) {

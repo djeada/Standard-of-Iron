@@ -103,6 +103,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
   animals. Saves made before this version stay tied to their old folder.
 - **The aura's button counts down while the aura runs.** It said "Ready" until you
   selected your troops anew.
+- **The report of a loaded battle tells how long it lasted.** It counted from the moment
+  you loaded it.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23
