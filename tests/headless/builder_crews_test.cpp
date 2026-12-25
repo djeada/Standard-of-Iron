@@ -74,26 +74,32 @@ protected:
     m_session.reset();
   }
 
-  auto spawn_builder(int grid_x, int grid_z, int owner_id = k_player) -> EntityID {
+  auto spawn(Game::Units::SpawnType type,
+             int grid_x,
+             int grid_z,
+             int owner_id = k_player) -> EntityID {
     Game::Units::SpawnParams params;
     params.position = Game::Systems::NavGrid::grid_to_world({grid_x, grid_z});
     params.player_id = owner_id;
-    params.spawn_type = Game::Units::SpawnType::Builder;
+    params.spawn_type = type;
     params.is_initial_spawn = true;
-    auto unit =
-        m_factory->create(Game::Units::SpawnType::Builder, m_session->world(), params);
+    auto unit = m_factory->create(type, m_session->world(), params);
     return unit ? unit->id() : 0;
   }
 
+  auto spawn_builder(int grid_x, int grid_z, int owner_id = k_player) -> EntityID {
+    return spawn(Game::Units::SpawnType::Builder, grid_x, grid_z, owner_id);
+  }
+
   auto spawn_squad(int grid_x, int grid_z, int owner_id = k_player) -> EntityID {
-    Game::Units::SpawnParams params;
-    params.position = Game::Systems::NavGrid::grid_to_world({grid_x, grid_z});
-    params.player_id = owner_id;
-    params.spawn_type = Game::Units::SpawnType::Spearman;
-    params.is_initial_spawn = true;
-    auto unit =
-        m_factory->create(Game::Units::SpawnType::Spearman, m_session->world(), params);
-    return unit ? unit->id() : 0;
+    return spawn(Game::Units::SpawnType::Spearman, grid_x, grid_z, owner_id);
+  }
+
+  void load(EntityID crew, int amount) {
+    m_session->world()
+        .get_entity(crew)
+        ->add_component<Engine::Core::ResourceCarryComponent>()
+        ->amounts.add(Game::Systems::ResourceType::Wood, amount);
   }
 
   auto builder_of(EntityID id) -> Engine::Core::BuilderProductionComponent* {
@@ -898,9 +904,7 @@ TEST_F(BuilderCrewsTest, ACrewThatJoinsAnotherLeavesItsTreeAndBringsItsLoad) {
   gather(joining);
   run(1.0);
   ASSERT_EQ(builder_of(joining)->task_target_id, tree);
-  world.get_entity(joining)
-      ->add_component<Engine::Core::ResourceCarryComponent>()
-      ->amounts.add(Game::Systems::ResourceType::Wood, 7);
+  load(joining, 7);
   const int wood_before = wood();
 
   ASSERT_TRUE(Game::Command::submit(world,
@@ -911,6 +915,47 @@ TEST_F(BuilderCrewsTest, ACrewThatJoinsAnotherLeavesItsTreeAndBringsItsLoad) {
   ASSERT_EQ(world.get_entity(joining), nullptr) << "the two half crews did not join";
   EXPECT_FALSE(m_session->terrain().is_world_prop_reserved(tree));
   EXPECT_EQ(wood(), wood_before + 7) << "the load went up in smoke";
+}
+
+TEST_F(BuilderCrewsTest, ALoadWaitsUntilItsCrewHasBuilt) {
+  m_session->economy().add(k_player, Game::Systems::ResourceType::Wood, 2000);
+  m_session->economy().add(k_player, Game::Systems::ResourceType::Stone, 2000);
+  ASSERT_NE(spawn(Game::Units::SpawnType::Barracks, 14, 14), 0U);
+  const EntityID crew = spawn_builder(48, 48);
+  load(crew, 7);
+  run(1.0);
+  ASSERT_TRUE(Game::Command::submit(
+      m_session->world(),
+      Game::Command::Source::LocalPlayer,
+      k_player,
+      Game::Command::StartConstruction{
+          .units = {crew},
+          .construction_type = "home",
+          .site = Game::Systems::NavGrid::grid_to_world({80, 80})}));
+  run(1.0);
+  const int paid_wood = wood();
+  run(120.0);
+  EXPECT_EQ(count_of(Game::Units::SpawnType::Home), 1)
+      << "the crew left its building site to bring home what it carried";
+  EXPECT_EQ(wood(), paid_wood + 7) << "the load never came home";
+}
+
+TEST_F(BuilderCrewsTest, ALoadedCrewGoesWhereItIsSentBeforeItGoesHome) {
+  ASSERT_NE(spawn(Game::Units::SpawnType::Barracks, 14, 14), 0U);
+  const EntityID crew = spawn_builder(24, 24);
+  load(crew, 7);
+  const QVector3D target = Game::Systems::NavGrid::grid_to_world({86, 86});
+  ASSERT_TRUE(
+      Game::Command::submit(m_session->world(),
+                            Game::Command::Source::LocalPlayer,
+                            k_player,
+                            Game::Command::Move{.units = {crew}, .targets = {target}}));
+  float closest = (position_of(crew) - target).length();
+  for (int second = 0; second < 60; ++second) {
+    run(1.0);
+    closest = std::min(closest, (position_of(crew) - target).length());
+  }
+  EXPECT_LT(closest, 3.0F) << "the crew turned back on its way to deliver its load";
 }
 
 } // namespace

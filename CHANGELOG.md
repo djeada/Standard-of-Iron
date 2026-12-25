@@ -117,6 +117,9 @@ may change in any release — see [Save compatibility](#save-compatibility).
   cut its next trees at the pace of a barracks.
 - **Crews that find nothing to gather count as idle.** The pebble for idle builders and
   its key passed them by.
+- **A crew with a load builds the house you order.** It could walk off the site after a
+  while to bring its load home, and the site was given up. It also turned back from a
+  long march.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23

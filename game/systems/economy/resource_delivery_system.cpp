@@ -179,7 +179,9 @@ auto delivery_stand_position(const Engine::Core::TransformComponent& depot,
   return stand;
 }
 
-auto hauler_is_free_to_walk(const Engine::Core::Entity& hauler) -> bool {
+// A load waits for whatever else its carriers were told to do: a job, a fight or a
+// march to some other place.
+auto is_hauling(const Engine::Core::Entity& hauler, const QVector3D& stand) -> bool {
   const auto* builder =
       hauler.get_component<Engine::Core::BuilderProductionComponent>();
   if (builder != nullptr &&
@@ -192,7 +194,12 @@ auto hauler_is_free_to_walk(const Engine::Core::Entity& hauler) -> bool {
     return false;
   }
   const auto* movement = hauler.get_component<Engine::Core::MovementComponent>();
-  return movement != nullptr && !movement->get_has_target();
+  if (movement == nullptr || !movement->is_under_way()) {
+    return true;
+  }
+  const auto [goal_x, goal_z] = movement->get_destination();
+  return std::hypot(goal_x - stand.x(), goal_z - stand.z()) <=
+         k_stockpile_depot_arrival_radius;
 }
 
 auto haul_ended_short(Engine::Core::World* world,
@@ -267,7 +274,8 @@ void ResourceDeliverySystem::update(Engine::Core::World* world, float delta_time
     float const depot_dz = depot_transform->position.z - transform->position.z;
     float const depot_dist_sq = (depot_dx * depot_dx) + (depot_dz * depot_dz);
 
-    carry->haul_seconds += delta_time;
+    bool const hauling = is_hauling(*hauler, stand);
+    carry->haul_seconds = hauling ? carry->haul_seconds + delta_time : 0.0F;
     bool const out_of_patience =
         carry->haul_seconds >= k_stockpile_haul_patience_seconds;
 
@@ -310,7 +318,9 @@ void ResourceDeliverySystem::update(Engine::Core::World* world, float delta_time
       continue;
     }
 
-    if (!out_of_patience && !hauler_is_free_to_walk(*hauler)) {
+    const auto* movement = world->try_get<Engine::Core::MovementComponent>(hauler_id);
+    if (!hauling || movement == nullptr ||
+        (movement->is_under_way() && !out_of_patience)) {
       continue;
     }
 
