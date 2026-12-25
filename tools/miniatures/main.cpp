@@ -5,9 +5,9 @@
 //
 // docs/UI_DESIGN_SYSTEM.md says how the pictures are used and how to add one.
 
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QDir>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -113,11 +113,11 @@ public:
   }
 
   // Takes the picture so that the middle of the ground stands at the feet.
-  auto shoot(const Figure& figure, const Frame& frame, int samples)
-      -> std::optional<Miniatures::Shot> {
+  auto shoot(const Figure& figure,
+             const Frame& frame,
+             int samples) -> std::optional<Miniatures::Shot> {
     const QVector3D dye = Miniatures::dye_of(figure.nation);
-    m_session.owners().set_owner_color(
-        Miniatures::k_owner, dye.x(), dye.y(), dye.z());
+    m_session.owners().set_owner_color(Miniatures::k_owner, dye.x(), dye.y(), dye.z());
     Miniatures::Cast cast;
     if (!cast.assemble(figure.plan.value("cast").toArray(), figure.nation)) {
       return std::nullopt;
@@ -159,8 +159,8 @@ private:
     // A narrow lens from far away, and not a flat one: how finely the renderer draws a
     // model follows from the angle under which it is seen.
     const float height = metres(frame.above + frame.below);
-    m_camera.set_perspective(2.0F * std::atan(0.5F * height / k_camera_distance) * 180.0F /
-                                 std::numbers::pi_v<float>,
+    m_camera.set_perspective(2.0F * std::atan(0.5F * height / k_camera_distance) *
+                                 180.0F / std::numbers::pi_v<float>,
                              static_cast<float>(frame.left + frame.right) /
                                  static_cast<float>(frame.above + frame.below),
                              1.0F,
@@ -207,6 +207,13 @@ private:
     if (beside == QStringLiteral("raft")) {
       Miniatures::float_raft(*m_renderer);
     }
+    const QString prop = figure.plan.value("prop").toString();
+    if (prop.startsWith(QStringLiteral("jug"))) {
+      Miniatures::set_down_jug(*m_renderer, prop == QStringLiteral("jug_empty"));
+    }
+    if (prop == QStringLiteral("shield")) {
+      Miniatures::stand_shield(*m_renderer, figure.nation);
+    }
     m_renderer->end_frame();
   }
 
@@ -219,8 +226,10 @@ private:
 };
 
 // How large a thing of any size has to be drawn to be `wide` and at most `tall` pixels.
-auto fit(Studio& studio, const Figure& figure, int wide, int tall)
-    -> std::optional<Frame> {
+auto fit(Studio& studio,
+         const Figure& figure,
+         int wide,
+         int tall) -> std::optional<Frame> {
   Frame survey{.pixels_per_metre = k_survey_pixels_per_metre,
                .left = 400,
                .right = 400,
@@ -234,7 +243,8 @@ auto fit(Studio& studio, const Figure& figure, int wide, int tall)
   int above = 1;
   for (int y = 0; y < shot->on_dark.height(); ++y) {
     for (int x = 0; x < shot->on_dark.width(); ++x) {
-      if (Miniatures::is_figure(shot->on_dark.pixel(x, y), shot->on_light.pixel(x, y))) {
+      if (Miniatures::is_figure(shot->on_dark.pixel(x, y),
+                                shot->on_light.pixel(x, y))) {
         side = std::max(side, std::abs(x - survey.left));
         above = std::max(above, survey.above - y);
       }
@@ -265,12 +275,14 @@ auto save(const QImage& picture, const QString& path) -> bool {
 auto photograph(Studio& studio, const Figure& figure, const QDir& output) -> bool {
   Frame frame{.left = 260, .right = 260, .above = 420, .below = 160};
   if (const int wide = figure.plan.value("wide").toInt(); wide > 0) {
-    const auto fitted = fit(studio, figure, wide, figure.plan.value("tall").toInt(wide));
+    const auto fitted =
+        fit(studio, figure, wide, figure.plan.value("tall").toInt(wide));
     if (!fitted) {
       return false;
     }
     frame = *fitted;
-  } else if (const double scale = figure.plan.value("scale").toDouble(1.0); scale > 0.0) {
+  } else if (const double scale = figure.plan.value("scale").toDouble(1.0);
+             scale > 0.0) {
     frame.pixels_per_metre *= static_cast<float>(scale);
   }
   const auto shot = studio.shoot(figure, frame, k_samples);
@@ -282,9 +294,10 @@ auto photograph(Studio& studio, const Figure& figure, const QDir& output) -> boo
   if (is_sign(figure.name)) {
     return save(Miniatures::finish_sign(*shot), path + QStringLiteral(".png"));
   }
-  const auto pair = Miniatures::finish_pair(*shot);
+  const auto pair = Miniatures::finish_pair(*shot, figure.plan.value("broken").toInt());
   return save(pair.painted, path + QStringLiteral(".png")) &&
-         save(pair.bare, path + QStringLiteral("_bare.png"));
+         (figure.plan.value("always_painted").toBool() ||
+          save(pair.bare, path + QStringLiteral("_bare.png")));
 }
 
 auto short_name(NationID nation) -> QString {
@@ -345,7 +358,8 @@ auto main(int argc, char** argv) -> int {
 
   const auto arguments = QCoreApplication::arguments();
   if (arguments.size() < 3) {
-    std::cerr << "Usage: miniatures FIGURES.json OUTPUT_DIRECTORY [PART_OF_A_NAME]...\n";
+    std::cerr
+        << "Usage: miniatures FIGURES.json OUTPUT_DIRECTORY [PART_OF_A_NAME]...\n";
     return 2;
   }
   const auto wanted = arguments.mid(3);

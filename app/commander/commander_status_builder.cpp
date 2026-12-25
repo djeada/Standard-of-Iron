@@ -66,6 +66,7 @@ void write_champion(QVariantMap& result, const std::optional<ChampionFoe>& foe) 
   result["champion_id"] = static_cast<int>(foe->id);
   result["champion_name"] = foe->name;
   result["champion_epithet"] = foe->epithet;
+  result["champion_nation"] = foe->nation;
   result["champion_hp"] = foe->health;
   result["champion_max_hp"] = foe->max_health;
   result["champion_hp_ratio"] =
@@ -575,6 +576,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["locked_target_guard_broken"] = false;
 
   result["focus_target_name"] = QString();
+  result["focus_target_nation"] = QString();
   result["focus_target_hp"] = 0;
   result["focus_target_max_hp"] = 0;
   result["focus_target_hp_ratio"] = 0.0;
@@ -662,6 +664,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
         }
         result["focus_target_id"] = static_cast<int>(focus_id);
         result["focus_target_name"] = focus_name;
+        result["focus_target_nation"] = focus.nation;
         result["focus_target_hp"] = focus_hp;
         result["focus_target_max_hp"] = focus_max_hp;
         result["focus_target_hp_ratio"] =

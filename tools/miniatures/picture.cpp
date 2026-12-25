@@ -2,10 +2,15 @@
 
 #include <QColor>
 #include <QPainter>
+#include <QPainterPath>
+#include <QPen>
+#include <QPolygonF>
 #include <QTransform>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 
 namespace Miniatures {
 
@@ -31,7 +36,9 @@ auto cut_out(const Shot& shot) -> QImage {
     }
   }
   return figure.convertToFormat(QImage::Format_ARGB32_Premultiplied)
-      .scaled(figure.size() / shot.samples, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+      .scaled(figure.size() / shot.samples,
+              Qt::IgnoreAspectRatio,
+              Qt::SmoothTransformation);
 }
 
 // Where the light falls stays; what colour it falls on goes.
@@ -74,7 +81,8 @@ auto shadow_of(const QImage& figure, const QPoint& feet) -> QImage {
   painter.setRenderHint(QPainter::SmoothPixmapTransform);
   // Up in the figure becomes left and a little up along the ground.
   painter.translate(feet);
-  painter.setTransform(QTransform(1.0, 0.0, k_shadow_left, k_shadow_up, 0.0, 0.0), true);
+  painter.setTransform(QTransform(1.0, 0.0, k_shadow_left, k_shadow_up, 0.0, 0.0),
+                       true);
   painter.translate(-feet);
   painter.drawImage(0, 0, dark);
   painter.end();
@@ -94,6 +102,93 @@ auto drawn_bounds(const QImage& image) -> QRect {
   return bounds;
 }
 
+// Strikes pieces off along jagged lines. The torn edge shows the pale wood, and the
+// pieces lie flat on the ground beside the thing.
+auto break_off(const QImage& whole, int pieces) -> QImage {
+  static const std::array<QPolygonF, k_most_broken> k_cuts{{{{-0.1, -0.1},
+                                                             {0.44, -0.1},
+                                                             {0.36, 0.12},
+                                                             {0.25, 0.10},
+                                                             {0.19, 0.28},
+                                                             {-0.1, 0.36}},
+                                                            {{1.1, 0.18},
+                                                             {0.80, 0.26},
+                                                             {0.71, 0.44},
+                                                             {0.60, 0.47},
+                                                             {0.72, 0.60},
+                                                             {0.80, 0.74},
+                                                             {1.1, 0.80}},
+                                                            {{0.44, -0.1},
+                                                             {0.36, 0.12},
+                                                             {0.50, 0.24},
+                                                             {0.47, 0.36},
+                                                             {0.60, 0.47},
+                                                             {0.71, 0.44},
+                                                             {0.80, 0.26},
+                                                             {1.1, 0.18},
+                                                             {1.1, -0.1}},
+                                                            {{-0.1, 0.36},
+                                                             {0.19, 0.28},
+                                                             {0.30, 0.44},
+                                                             {0.26, 0.60},
+                                                             {0.41, 0.72},
+                                                             {0.36, 1.1},
+                                                             {-0.1, 1.1}}}};
+  struct Place {
+    double x;
+    double y;
+    double turn;
+  };
+  static constexpr std::array<Place, k_most_broken> k_places{{{-0.20, 0.95, 24.0},
+                                                              {1.16, 0.93, -38.0},
+                                                              {1.06, 0.99, 24.0},
+                                                              {-0.02, 1.00, -20.0}}};
+
+  const QRectF box = drawn_bounds(whole);
+  const auto on_the_thing = [&box](const QPolygonF& cut) {
+    return QTransform(box.width(), 0, 0, box.height(), box.x(), box.y()).map(cut);
+  };
+  QImage rest = whole;
+  QPainterPath gone;
+  QImage picture(whole.size(), QImage::Format_ARGB32_Premultiplied);
+  picture.fill(Qt::transparent);
+  QPainter ground(&picture);
+  ground.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+  for (int i = 0; i < std::clamp(pieces, 0, k_most_broken); ++i) {
+    const auto index = static_cast<std::size_t>(i);
+    const QPolygonF cut = on_the_thing(k_cuts.at(index));
+    QPainterPath piece;
+    piece.addPolygon(cut);
+    piece.closeSubpath();
+
+    const Place& place = k_places.at(index);
+    const QPointF middle = cut.intersected(QPolygonF(box)).boundingRect().center();
+    ground.save();
+    ground.translate(box.x() + (place.x * box.width()),
+                     box.y() + (place.y * box.height()));
+    ground.scale(0.62, 0.30);
+    ground.rotate(place.turn);
+    ground.translate(-middle);
+    ground.setClipPath(piece);
+    ground.drawImage(0, 0, whole);
+    ground.restore();
+
+    QPainter knife(&rest);
+    knife.setRenderHint(QPainter::Antialiasing);
+    knife.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+    knife.strokePath(piece, QPen(QColor(206, 176, 128), box.width() * 0.045));
+    gone = gone.united(piece);
+  }
+  // Cut in one go: where two pieces met, two soft edges would leave a hair.
+  QPainter knife(&rest);
+  knife.setRenderHint(QPainter::Antialiasing);
+  knife.setCompositionMode(QPainter::CompositionMode_DestinationOut);
+  knife.fillPath(gone, Qt::black);
+  knife.end();
+  ground.drawImage(0, 0, rest);
+  return picture;
+}
+
 } // namespace
 
 auto is_figure(QRgb on_dark, QRgb on_light) -> bool {
@@ -103,11 +198,12 @@ auto is_figure(QRgb on_dark, QRgb on_light) -> bool {
          std::abs(qBlue(on_dark) - qBlue(on_light)) <= k_same;
 }
 
-auto finish_pair(const Shot& shot) -> Pair {
-  const QImage painted = cut_out(shot);
+auto finish_pair(const Shot& shot, int broken) -> Pair {
+  const QImage whole = cut_out(shot);
+  const QImage painted = broken > 0 ? break_off(whole, broken) : whole;
   const QImage bare = bare_plaster(painted);
   // A thing stands on its foremost edge, whatever its middle is.
-  const QPoint feet(shot.feet.x(), drawn_bounds(painted).bottom() - k_toes);
+  const QPoint feet(shot.feet.x(), drawn_bounds(whole).bottom() - k_toes);
   const QImage shadow = shadow_of(painted, feet);
 
   const QRect bounds = drawn_bounds(painted) | drawn_bounds(shadow);
@@ -116,10 +212,8 @@ auto finish_pair(const Shot& shot) -> Pair {
   }
   const int half =
       std::max({feet.x() - bounds.left(), bounds.right() + 1 - feet.x(), 1});
-  const QRect kept(feet.x() - half,
-                   bounds.top(),
-                   2 * half,
-                   feet.y() + k_below_feet - bounds.top());
+  const QRect kept(
+      feet.x() - half, bounds.top(), 2 * half, feet.y() + k_below_feet - bounds.top());
 
   const auto on_its_shadow = [&](const QImage& figure) {
     QImage picture(kept.size(), QImage::Format_ARGB32_Premultiplied);

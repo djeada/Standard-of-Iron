@@ -125,6 +125,16 @@ TEST_F(ContextIntentTest, InteractModesNeedATargetUnderTheCursor) {
   EXPECT_EQ(resolution.target, 42U);
 }
 
+TEST_F(ContextIntentTest, BuildRefusesNothingBeforeABuildingIsChosen) {
+  add_selected_unit();
+  auto request = base_request();
+  request.cursor_mode = CursorMode::Build;
+  EXPECT_EQ(resolve_context_intent(request).intent, ContextIntent::None);
+
+  request.hovered_entity_id = 42;
+  EXPECT_EQ(resolve_context_intent(request).intent, ContextIntent::None);
+}
+
 TEST_F(ContextIntentTest, AttackCursorModeReadsAsAttackEvenOverBareGround) {
   add_selected_unit();
   auto request = base_request();

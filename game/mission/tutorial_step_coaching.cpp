@@ -57,8 +57,8 @@ auto build_home_hint(const TutorialObservation& o) -> QString {
   const int stone_cost = cost.get(Game::Systems::ResourceType::Stone);
   if (o.wood < wood_cost || o.stone < stone_cost) {
     return TutorialDirector::tr(
-               "A Home costs %1 wood and %2 stone; you have %3 wood and %4 stone. "
-               "The Build card stays grey until the yard holds enough - send a "
+               "A Home costs %1 wood and %2 stone; you have %3 wood and %4 stone. It "
+               "stays bare plaster on the wall until the yard holds enough - send a "
                "builder to collect the difference.")
         .arg(wood_cost)
         .arg(stone_cost)
@@ -91,8 +91,8 @@ auto recruit_hint(const TutorialObservation& o) -> QString {
   }
   if (o.selected_barracks_count == 0) {
     return TutorialDirector::tr(
-        "Recruits come from the barracks. Left-click your barracks to open "
-        "its production panel on the right.");
+        "Recruits come from the barracks. Left-click your barracks and its recruits "
+        "line up on the wall.");
   }
   if (o.barracks_manpower < 20) {
     return TutorialDirector::tr(
@@ -104,9 +104,8 @@ auto recruit_hint(const TutorialObservation& o) -> QString {
   }
   if (o.wood < 30 || o.iron < 15) {
     return TutorialDirector::tr(
-        "A recruit card turns grey when a resource is short: soldiers need "
-        "wood for shafts and iron for blades. Send a builder to collect "
-        "more.");
+        "A recruit stands in bare plaster when a resource is short: soldiers need "
+        "wood for shafts and iron for blades. Send a builder to collect more.");
   }
   return {};
 }
@@ -119,8 +118,8 @@ auto defend_camp_hint(const TutorialObservation& o) -> QString {
         "close so his aura reaches them.");
   }
   return TutorialDirector::tr(
-      "The Roman raid is on its way. The wave tracker under the top bar "
-      "counts it down and the minimap marks where it will enter.");
+      "The Roman raid is on its way. The Roman on the wall counts it down and the "
+      "minimap marks where it will enter.");
 }
 
 auto commander_hint(const TutorialObservation& o) -> QString {

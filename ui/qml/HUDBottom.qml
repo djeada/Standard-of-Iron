@@ -60,9 +60,9 @@ Item {
     // The wall turns its page: the words of the game itself in place of the match.
     property bool more_open: false
 
-    readonly property var inspected: ready && game.activity ? game.activity.inspect_target : null
-    readonly property bool inspecting: book.selection_count === 0 && !!inspected && inspected.valid === true
-    readonly property var target: ready && game.activity ? game.activity.selection_target : null
+    // While men are selected, whom they fight; else the one thing that was clicked.
+    readonly property var inspected: !ready || !game.activity ? null : book.selection_count > 0 ? game.activity.selection_target : game.activity.inspect_target
+    readonly property bool inspecting: !!inspected && inspected.valid === true
     // What the building being placed costs, for the note beside its site.
     readonly property var site_costs: {
         const placed = wall.placement ? wall.placement.pending_builder_construction_type || wall.placement.pending_building_type || "" : "";
@@ -76,8 +76,8 @@ Item {
     readonly property bool stores_needed: !has_movable_units || crew_selected
 
     readonly property real standing_height: Math.round((WallStyle.stone_height + WallStyle.rise) * unit)
-    readonly property rect map_zone: Qt.rect(map.x, map.y, map.width, map.height)
-    readonly property bool map_drag_active: map.pressed
+    readonly property rect map_zone: Qt.rect(map_stone.map_zone.x, row.y + map_stone.map_zone.y, map_stone.map_zone.width, map_stone.map_zone.height)
+    readonly property bool map_drag_active: map_stone.map_drag_active
 
     property int focused_group: -1
 
@@ -107,7 +107,8 @@ Item {
     function blocks_pointer(px, py) {
         for (let i = 0; i < row.children.length; ++i) {
             const stone = row.children[i];
-            if (!stone.shown || !stone.visible)
+            // Among the stones are the repeaters that lay them.
+            if (stone.rise === undefined || !stone.visible)
                 continue;
             const at = stone.mapFromItem(wall, px, py);
             if (at.x >= 0 && at.x < stone.width && at.y >= -stone.rise * wall.unit)
@@ -318,49 +319,6 @@ Item {
         tooltip.status: qsTr("Double-click to look at them. Right-click to read what they are for.")
     }
 
-    // A word of the small line of the map stone that can be clicked.
-    component Word: Text {
-        id: word
-
-        property string about: ""
-        property bool chosen: false
-
-        signal taken
-
-        color: WallStyle.ink(wall.nation)
-        font.family: Design.Typography.family
-        font.pixelSize: Math.max(14, Math.round(20 * wall.unit))
-        font.bold: true
-        font.underline: word_pointer.containsMouse || activeFocus || chosen
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: text
-        Accessible.description: about
-        Accessible.onPressAction: word.taken()
-        Keys.onSpacePressed: word.taken()
-        Keys.onReturnPressed: word.taken()
-
-        MouseArea {
-            id: word_pointer
-
-            anchors.fill: parent
-            anchors.margins: -7 * wall.unit
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                Design.UiSound.activate();
-                word.taken();
-            }
-        }
-
-        Design.IronTooltip {
-            // Clear of the wall, whose words it would cover.
-            y: -height - word.mapToItem(wall, 0, 0).y + wall.height - (WallStyle.stone_height + 8) * wall.unit
-            visible: word_pointer.containsMouse && word.about !== ""
-            text: word.about
-        }
-    }
-
     Row {
         id: row
 
@@ -368,22 +326,38 @@ Item {
         anchors.bottom: parent.bottom
         height: Math.round(WallStyle.stone_height * wall.unit)
 
-        Stone {
+        MapStone {
             id: map_stone
 
             readonly property bool has_target: wall.facts.missionStaged && game.mission.active_has_target
 
+            function width_at(level) {
+                return implicitWidth / unit;
+            }
+
             objectName: "mapStone"
-            pattern: 0
-            implicitWidth: Math.round((WallStyle.map_side + 12) * wall.unit)
-            rise: 0
-            sentence: true
+            unit: wall.unit
+            nation: wall.nation
+            facts: wall.facts
+            game_is_paused: wall.game_is_paused
+            current_speed: wall.current_speed
+            speed_locked: wall.speed_locked
+            has_more: true
+            more_open: wall.more_open
+            watch_target: wall.watch_target
+            tutorial_pins: book.tutorial && book.tutorial.active ? book.tutorial.focus_points : []
+            map_pointed_out: book.tutorialFocusRegion === "minimap"
             words: [wall.facts.primaryObjectiveText, wall.facts.objectiveCompactText].filter(part => part !== "").join("  ")
             live: wall.facts.objectivesAvailable
             about: wall.facts.objective_tooltip(has_target)
             tooltip.summary: about
             tooltip.status: qsTr("Right-click for every objective and defeat condition") + " (O)"
-            pointed_out: false
+            onImplicitWidthChanged: wall.relay()
+            onPause_toggled: wall.pause_toggled()
+            onSpeed_changed: function (speed) {
+                wall.speed_changed(speed);
+            }
+            onMore_toggled: wall.more_open = !wall.more_open
             onTaken: function (button) {
                 if (has_target && button === Qt.LeftButton)
                     game.mission.focus_active_stage();
@@ -394,40 +368,6 @@ Item {
             Design.IronSpotlight {
                 parent: map_stone
                 active: ["speed", "camera", "objective"].includes(book.tutorialFocusRegion)
-            }
-
-            Row {
-                parent: map_stone
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: Math.round((map_stone.words === "" ? 65 : 85) * wall.unit - height / 2)
-                spacing: 24 * wall.unit
-
-                Word {
-                    objectName: "pauseWord"
-                    text: wall.game_is_paused ? qsTr("Resume") : qsTr("Pause")
-                    chosen: wall.game_is_paused
-                    about: (wall.game_is_paused ? qsTr("Resume (%1)") : qsTr("Pause (%1)")).arg(InputBindings.display_shortcut_for("rts.pause"))
-                    onTaken: wall.pause_toggled()
-                }
-
-                Word {
-                    objectName: "speedWord"
-                    visible: !wall.speed_locked
-                    text: qsTr("Speed %1").arg(GameSpeeds.label(wall.current_speed))
-                    about: qsTr("Click for the next speed.") + "\n" + qsTr("Speed up %1, slow down %2").arg(InputBindings.display_shortcut_for("rts.speed_up")).arg(InputBindings.display_shortcut_for("rts.speed_down"))
-                    onTaken: {
-                        const all = GameSpeeds.options;
-                        wall.speed_changed(all[(GameSpeeds.index_of(wall.current_speed) + 1) % all.length]);
-                    }
-                }
-
-                Word {
-                    objectName: "moreWord"
-                    text: wall.more_open ? qsTr("Back") : qsTr("More")
-                    chosen: wall.more_open
-                    about: qsTr("Objectives, camera, and the field manual")
-                    onTaken: wall.more_open = !wall.more_open
-                }
             }
         }
 
@@ -687,59 +627,6 @@ Item {
             }
         }
 
-        // The one thing that is looked at: a house of ours, or somebody else.
-        Stone {
-            id: looked_at
-
-            readonly property var info: wall.inspecting ? wall.inspected : ({})
-            readonly property string kind: info.typeKey || ""
-            readonly property var farm: offer_book.farm
-            readonly property bool own: info.isOwn === true
-
-            objectName: "inspectedStone"
-            pattern: 1
-            least_width: 150
-            shown: wall.inspecting && info.isBuilding === true && !wall.more_open
-            words: info.name || ""
-            small_words: {
-                if (own && offer_book.barracks.has_barracks)
-                    return qsTr("Reserve %1 / %2").arg(offer_book.barracks.manpower_available || 0).arg(offer_book.barracks.max_units || 0);
-                if (own && offer_book.temple.has_temple)
-                    return qsTr("Reserve %1 / %2").arg(offer_book.temple.manpower_available || 0).arg(offer_book.temple.max_units || 0);
-                if (own && farm.has_farm)
-                    return farm.ripe ? qsTr("Ripe") : qsTr("%1% grown").arg(Math.round((farm.growth || 0) * 100));
-                return own ? report.percent(info.healthRatio) : report.side_of(info) + " · " + report.percent(info.healthRatio);
-            }
-            about: wall.inspecting ? report.inspected_summary(info) : ""
-            tooltip.summary: about
-            tooltip.details: tooltip.visible ? report.inspected_facts(info) : []
-            tooltip.status: info.allyCall === "attack" ? qsTr("Click to ask your allies to attack it.") : info.allyCall === "defend" && kind !== "barracks" ? qsTr("Click to ask your allies to defend it.") : ""
-            onTaken: {
-                if (info.allyCall)
-                    game.production.call_allies(info.id);
-            }
-
-            Miniature {
-                x: -width / 2
-                y: below_feet - height
-                unit: wall.unit
-                picture: looked_at.kind !== "" ? "buildings/" + looked_at.kind : ""
-                nation: looked_at.info.nation || wall.nation
-                painted: looked_at.info.healthRatio === undefined ? 1 : looked_at.info.healthRatio
-                otherwise: Design.Icons.unit(looked_at.kind, looked_at.info.nation || "")
-            }
-        }
-
-        Squad {
-            objectName: "inspectedTroops"
-            pattern: 1
-            shown: wall.inspecting && wall.inspected.isBuilding !== true && !wall.more_open
-            group: shown ? wall.troop_record(wall.inspected) : ({})
-            tooltip.summary: tooltip.visible && wall.inspecting ? report.inspected_summary(wall.inspected) : ""
-            tooltip.details: tooltip.visible && wall.inspecting ? report.inspected_facts(wall.inspected) : []
-            onTaken: wall.unit_profile_requested(group.typeKey, group.nation, false)
-        }
-
         // --- The orders: each is a man who does it
         Repeater {
             model: wall.order_ids
@@ -794,6 +681,59 @@ Item {
                     otherwise: Design.Icons.command(order.modelData)
                 }
             }
+        }
+
+        // --- The one thing that is looked at, or whom the selected men fight
+        Stone {
+            id: looked_at
+
+            readonly property var info: wall.inspecting ? wall.inspected : ({})
+            readonly property string kind: info.typeKey || ""
+            readonly property var farm: offer_book.farm
+            readonly property bool own: info.isOwn === true
+
+            objectName: "inspectedStone"
+            pattern: 1
+            least_width: 150
+            shown: wall.inspecting && info.isBuilding === true && !wall.more_open
+            words: info.name || ""
+            small_words: {
+                if (own && offer_book.barracks.has_barracks)
+                    return qsTr("Reserve %1 / %2").arg(offer_book.barracks.manpower_available || 0).arg(offer_book.barracks.max_units || 0);
+                if (own && offer_book.temple.has_temple)
+                    return qsTr("Reserve %1 / %2").arg(offer_book.temple.manpower_available || 0).arg(offer_book.temple.max_units || 0);
+                if (own && farm.has_farm)
+                    return farm.ripe ? qsTr("Ripe") : qsTr("%1% grown").arg(Math.round((farm.growth || 0) * 100));
+                return own ? report.percent(info.healthRatio) : report.side_of(info) + " · " + report.percent(info.healthRatio);
+            }
+            about: wall.inspecting ? report.inspected_summary(info) : ""
+            tooltip.summary: about
+            tooltip.details: tooltip.visible ? report.inspected_facts(info) : []
+            tooltip.status: info.allyCall === "attack" ? qsTr("Click to ask your allies to attack it.") : info.allyCall === "defend" && kind !== "barracks" ? qsTr("Click to ask your allies to defend it.") : ""
+            onTaken: {
+                if (info.allyCall)
+                    game.production.call_allies(info.id);
+            }
+
+            Miniature {
+                x: -width / 2
+                y: below_feet - height
+                unit: wall.unit
+                picture: looked_at.kind !== "" ? "buildings/" + looked_at.kind : ""
+                nation: looked_at.info.nation || wall.nation
+                painted: looked_at.info.healthRatio === undefined ? 1 : looked_at.info.healthRatio
+                otherwise: Design.Icons.unit(looked_at.kind, looked_at.info.nation || "")
+            }
+        }
+
+        Squad {
+            objectName: "inspectedTroops"
+            pattern: 1
+            shown: wall.inspecting && wall.inspected.isBuilding !== true && !wall.more_open
+            group: shown ? wall.troop_record(wall.inspected) : ({})
+            tooltip.summary: tooltip.visible && wall.inspecting ? report.inspected_summary(wall.inspected) : ""
+            tooltip.details: tooltip.visible && wall.inspecting ? report.inspected_facts(wall.inspected) : []
+            onTaken: wall.unit_profile_requested(group.typeKey, group.nation, false)
         }
 
         // --- What the selected house or crew can make
@@ -856,7 +796,7 @@ Item {
                     y: -78 * wall.unit
                     visible: (offer_stone.offer.waiting || 0) > 0
                     text: "+" + offer_stone.offer.waiting
-                    color: "#fbf1dc"
+                    color: Design.Theme.limewash
                     style: Text.Outline
                     styleColor: WallStyle.ink(wall.nation)
                     font.family: Design.Typography.family
@@ -901,50 +841,11 @@ Item {
         };
     }
 
-    // The wall ends in two broken courses.
-    Repeater {
-        model: 2
-
-        delegate: Item {
-            required property int index
-
-            anchors.bottom: parent.bottom
-            anchors.left: row.right
-            anchors.leftMargin: index * 48 * wall.unit
-            width: (index === 0 ? 48 : 26) * wall.unit
-            height: (index === 0 ? 72 : 44) * wall.unit
-            clip: true
-
-            Image {
-                width: parent.width
-                height: Math.round(WallStyle.stone_height * wall.unit)
-                source: WallStyle.stone(wall.nation, parent.index + 1)
-                sourceClipRect: Qt.rect(parent.index === 0 ? 0 : 440 - 100, 0, 100, 220)
-                mipmap: true
-            }
-        }
-    }
-
-    MinimapView {
-        id: map
-
-        objectName: "minimap"
-        x: 6 * wall.unit
+    WallEnd {
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Math.round((WallStyle.stone_height - WallStyle.feet) * wall.unit)
-        width: Math.round(WallStyle.map_side * wall.unit)
-        height: width
-        accessibleName: qsTr("Minimap")
-        tip: qsTr("Left click moves the camera, right click orders selected troops.\nVisible: currently scouted, enemies shown.\nExplored: seen before, terrain only.\nUnseen: never scouted.")
-        minimap: wall.ready ? game.minimap : null
-        waveAlerts: wall.ready && game.waves ? game.waves.alerts : []
-        currentTask: wall.watch_target
-        tutorialPins: book.tutorial && book.tutorial.active ? book.tutorial.focus_points : []
-        taskPins: wall.facts.task_pins
-
-        Design.IronSpotlight {
-            active: book.tutorialFocusRegion === "minimap"
-        }
+        anchors.left: row.right
+        unit: wall.unit
+        nation: wall.nation
     }
 
     // What an order still needs, or why it was refused: one line over the wall.
@@ -952,15 +853,16 @@ Item {
         id: word_line
 
         objectName: "wallLine"
-        readonly property bool wants_target: wall.current_command_mode !== "normal"
+        // An open "Build" asks on its own stone.
+        readonly property bool wants_target: wall.current_command_mode !== "normal" && wall.current_command_mode !== "build"
         readonly property bool wants_site: wall.placement !== null && wall.placement.is_placing_construction === true
         readonly property string asks: wants_site ? book.placing_text(wall.placement.pending_builder_construction_type || wall.placement.pending_building_type || "") : wants_target ? book.command_banner_text() : ""
 
-        x: Math.max(map.x + map.width + 24 * wall.unit, Math.min(row.width - width, wall.width - width - 24 * wall.unit))
+        x: Math.max(map_stone.map_right + 24 * wall.unit, Math.min(row.width - width, wall.width - width - 24 * wall.unit))
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Math.round((WallStyle.stone_height + (wall.offers_open && wall.crew_selected ? WallStyle.building_rise : WallStyle.rise - 14)) * wall.unit)
         visible: text !== ""
-        text: book.recent_order_text !== "" ? book.recent_order_text : asks !== "" ? asks + "  ·  " + qsTr("Right-click to cancel") : ""
+        text: book.recent_order_text !== "" ? book.recent_order_text : asks !== "" ? asks.replace(/\.$/, "") + "  ·  " + qsTr("Right-click to cancel") : ""
         refused: book.recent_order_text !== "" && !book.recent_order_accepted
         font.pixelSize: Math.max(15, Math.round(25 * wall.unit))
         Accessible.role: Accessible.StaticText

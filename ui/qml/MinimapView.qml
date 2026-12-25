@@ -70,9 +70,9 @@ Item {
         x: place.x * view.width - width / 2
         y: place.y * view.height - height / 2
         text: qsTr("N", "north, one letter on the minimap")
-        color: "#fbf4e2"
+        color: Design.Theme.limewash
         style: Text.Outline
-        styleColor: "#c02a1810"
+        styleColor: Design.Theme.limewashEdge
         font.family: Design.Typography.family
         font.pixelSize: Math.max(12, Math.round(17 * view.unit))
         font.bold: true

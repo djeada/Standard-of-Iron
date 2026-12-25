@@ -5,14 +5,23 @@
 -->
 <RCC>
     <qresource prefix="/arena_rpg_hud">
+        <file alias="qmldir">promo_rpg_hud.qmldir</file>
         <file alias="RpgBearingStrip.qml">../../ui/qml/RpgBearingStrip.qml</file>
-        <file alias="RpgChampionBar.qml">../../ui/qml/RpgChampionBar.qml</file>
         <file alias="RpgFpvOverlay.qml">../../ui/qml/RpgFpvOverlay.qml</file>
         <file alias="RpgMeter.qml">../../ui/qml/RpgMeter.qml</file>
         <file alias="RpgEquipmentPanel.qml">../../ui/qml/RpgEquipmentPanel.qml</file>
         <file alias="RpgSkillsAndMarket.qml">../../ui/qml/RpgSkillsAndMarket.qml</file>
         <file alias="WeaponIcon.qml">../../ui/qml/WeaponIcon.qml</file>
         <file alias="WorldProjector.qml">../../ui/qml/WorldProjector.qml</file>
+        <file alias="Battlements.qml">../../ui/qml/Battlements.qml</file>
+        <file alias="BreakingShield.qml">../../ui/qml/BreakingShield.qml</file>
+        <file alias="CommanderWall.qml">../../ui/qml/CommanderWall.qml</file>
+        <file alias="Lime.qml">../../ui/qml/Lime.qml</file>
+        <file alias="Miniature.qml">../../ui/qml/Miniature.qml</file>
+        <file alias="RpgOpponent.qml">../../ui/qml/RpgOpponent.qml</file>
+        <file alias="WallEnd.qml">../../ui/qml/WallEnd.qml</file>
+        <file alias="WallStone.qml">../../ui/qml/WallStone.qml</file>
+        <file alias="WallStyle.qml">../../ui/qml/WallStyle.qml</file>
         <file alias="FloatingNumbers.qml">../../ui/qml/FloatingNumbers.qml</file>
     </qresource>
     <!-- The Design typography loads the brand title face from the game's path. -->

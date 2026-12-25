@@ -23,6 +23,7 @@
 static void init_rpg_hud_resources() {
   Q_INIT_RESOURCE(promo_rpg_hud);
   Q_INIT_RESOURCE(design_resources);
+  Q_INIT_RESOURCE(arena_wall_pictures);
 }
 
 namespace Arena::Promo {

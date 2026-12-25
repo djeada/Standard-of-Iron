@@ -34,7 +34,10 @@ TestCase {
                     game.guard_toggles++;
                 }
             })
-        property var activity: null
+        property QtObject activity: QtObject {
+            property var inspect_target: null
+            property var selection_target: null
+        }
         property var production: null
         property var placement: null
         property var commander: null
@@ -335,6 +338,33 @@ TestCase {
         tryVerify(() => !stones("groupStone_")[0].two_lines);
     }
 
+    function test_the_names_of_a_mixed_army_are_written_out() {
+        const names = ["Phoenician Craftsman", "Citizen Infantry", "Balearic Slinger", "Hanno the Great"];
+        game.select(1, 18);
+        game.selected_units_model.groups = names.map((name, index) => ({
+                    "typeKey": "swordsman",
+                    "name": name,
+                    "nation": "carthage",
+                    "count": 3,
+                    "soldiers": 48,
+                    "maxSoldiers": 48,
+                    "health": 1
+                }));
+        for (let i = 0; i < 6; ++i)
+            game.selected_units_model.append({
+                    "unit_id": 10 + i
+                });
+        game.selected_units_model.modelReset();
+        poll(orders(soldier_orders.concat(["lead_commander", "formation", "build", "collect", "auto_gather", "repair", "dismantle", "divide", "rally", "aura"])));
+        tryVerify(() => stones("groupStone_").length === 4 && stones("order_").length === 15);
+        for (const scale of [1, 1.25, 1]) {
+            Core.UiPreferences.uiScale = scale;
+            for (const squad of stones("groupStone_"))
+                tryVerify(() => !squad.cut_off, 500, "'" + squad.words + "' is cut off at " + squad.width + ", unit " + squad.unit);
+        }
+        tryVerify(() => right_end() <= wall.width);
+    }
+
     function test_the_fallen_leave_empty_places() {
         game.select(1, 18);
         tryVerify(() => stones("groupStone_").length === 1);
@@ -343,6 +373,36 @@ TestCase {
         game.select(1, 9);
         compare(squad.standing, squad.spots / 2);
         compare(squad.small_words, "9 of 18");
+    }
+
+    function test_whom_the_men_fight_stands_on_the_far_side_of_the_orders() {
+        const enemy = {
+            "valid": true,
+            "isEnemy": true,
+            "typeKey": "swordsman",
+            "name": "Libyans",
+            "nation": "carthage",
+            "soldiers": 9,
+            "maxSoldiers": 18,
+            "health": 90,
+            "maxHealth": 180,
+            "healthRatio": 0.5
+        };
+        game.activity.inspect_target = enemy;
+        tryVerify(() => stone("inspectedTroops") !== null);
+        game.select(1, 18);
+        poll(orders(soldier_orders));
+        tryVerify(() => stones("order_").length === 5);
+        compare(stone("inspectedTroops"), null, "what was clicked before is still shown");
+        game.activity.selection_target = enemy;
+        tryVerify(() => stone("inspectedTroops") !== null);
+        const foe = stone("inspectedTroops");
+        compare(foe.small_words, "9 of 18");
+        compare(foe.standing, foe.spots / 2);
+        tryVerify(() => foe.x >= stone("order_stop").x + stone("order_stop").width);
+        verify(foe.x + foe.width <= wall.width);
+        game.activity.selection_target = null;
+        game.activity.inspect_target = null;
     }
 
     function test_facing_a_single_troop_has_its_own_name() {

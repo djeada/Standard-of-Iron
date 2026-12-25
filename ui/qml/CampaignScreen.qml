@@ -310,15 +310,20 @@ Item {
     Stretch {
         id: dispatch_line
 
+        // Too long to stand beside the deeds: a line of its own above them.
+        readonly property bool alone: dispatch.implicitWidth > deeds_line.x - 100 * root.unit
+
+        objectName: "campaignDispatch"
         visible: root.mission !== null
         x: -30 * root.unit
         before: 56 * root.unit
-        anchors.bottom: parent.bottom
+        anchors.bottom: !alone ? parent.bottom : difficulty_line.beside ? deeds_line.top : difficulty_line.top
+        anchors.bottomMargin: alone ? 3 * root.unit : 0
 
         Lettering {
             id: dispatch
 
-            width: Math.min(implicitWidth, deeds_line.x - 100 * root.unit)
+            width: Math.min(implicitWidth, (dispatch_line.alone ? root.width : deeds_line.x) - 100 * root.unit)
             text: root.mission ? root.first_sentence(root.mission.intro_text) : ""
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 13
@@ -329,13 +334,15 @@ Item {
     Stretch {
         id: difficulty_line
 
-        // Beside the dispatch when both fit, else on a stroke of its own.
-        readonly property real gap_from: dispatch.implicitWidth + 66 * root.unit
+        // Beside the deeds when there is room, else on a stroke of its own.
+        readonly property bool first: dispatch_line.alone && beside
+        readonly property real gap_from: dispatch_line.alone ? 0 : dispatch.implicitWidth + 66 * root.unit
         readonly property bool beside: gap_from + words_width + 96 * root.unit < deeds_line.x
 
         objectName: "campaignDifficultySelector"
         visible: root.mission !== null
-        x: beside ? Math.round((gap_from + deeds_line.x - width) / 2) : root.width - width + 30 * root.unit
+        x: first ? -30 * root.unit : beside ? Math.round((gap_from + deeds_line.x - width) / 2) : root.width - width + 30 * root.unit
+        before: (first ? 56 : 40) * root.unit
         after: beside ? 40 * root.unit : 56 * root.unit
         anchors.bottom: beside ? parent.bottom : deeds_line.top
         anchors.bottomMargin: beside ? 0 : 3 * root.unit
@@ -367,7 +374,7 @@ Item {
 
         visible: about.length > 0
         x: Math.round(Math.min(root.width - width, difficulty_line.x + (difficulty_line.width - width) / 2))
-        anchors.bottom: difficulty_line.top
+        anchors.bottom: dispatch_line.alone ? title_line.top : difficulty_line.top
         anchors.bottomMargin: 3 * root.unit
 
         Lettering {

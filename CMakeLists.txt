@@ -75,6 +75,16 @@ add_subdirectory(game)
 # how a renderer test ended up linking the save database.
 target_link_libraries(render_gl PUBLIC game_sim)
 
+# The wall at the foot of the screen: its stones, and the figures that stand on it. Both
+# folders are embedded whole; a figure missing from a hand-kept list would only show up
+# as an empty stone.
+file(
+    GLOB_RECURSE SOI_WALL_PICTURES
+    CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/ui/wall/*.png"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/visuals/miniatures/*.png"
+)
+
 add_subdirectory(ui)
 add_subdirectory(tools)
 
@@ -83,17 +93,13 @@ add_subdirectory(tools)
 add_library(soi_resources OBJECT assets.qrc design_resources.qrc)
 target_link_libraries(soi_resources PRIVATE Qt6::Core)
 
-# The wall at the foot of the screen: its stones, and the figures that stand on it. Both
-# folders are embedded whole; a figure missing from a hand-kept list would only show up
-# as an empty stone.
-file(
-    GLOB_RECURSE SOI_WALL_PICTURES
-    RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}"
-    CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/assets/ui/wall/*.png"
-    "${CMAKE_CURRENT_SOURCE_DIR}/assets/visuals/miniatures/*.png"
+qt_add_resources(
+    soi_resources
+    wall_pictures
+    PREFIX "/"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}"
+    FILES ${SOI_WALL_PICTURES}
 )
-qt_add_resources(soi_resources wall_pictures PREFIX "/" FILES ${SOI_WALL_PICTURES})
 set_target_properties(soi_resources PROPERTIES AUTOMOC OFF)
 
 if(BUILD_TESTING)

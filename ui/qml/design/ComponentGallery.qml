@@ -179,114 +179,6 @@ ScrollView {
                 Design.IronPanel {
                     Layout.fillWidth: true
                     Layout.preferredHeight: implicitHeight
-                    implicitHeight: orders.implicitHeight + Design.Metrics.space24
-
-                    Column {
-                        id: orders
-
-                        width: parent.width
-                        spacing: Design.Metrics.space8
-
-                        Text {
-                            text: qsTr("Orders")
-                            color: Design.Theme.textSecondary
-                            font.family: Design.Typography.family
-                            font.pixelSize: Design.Typography.caption
-                            font.weight: Design.Typography.bold
-                        }
-
-                        Flow {
-                            width: parent.width
-                            spacing: Design.Metrics.space4
-
-                            Design.IronCommandButton {
-                                actionId: "attack"
-                                label: qsTr("Attack")
-                                hotkey: "A"
-                            }
-                            Design.IronCommandButton {
-                                actionId: "guard"
-                                label: qsTr("Guard")
-                                hotkey: "G"
-                                active: true
-                                hint: qsTr("Anchor troops to a spot. They step out to meet what comes near, then walk back.")
-                                statusText: qsTr("Holding a spot")
-                                details: [{
-                                        "term": qsTr("Reach"),
-                                        "text": qsTr("They fight what comes within 10 m of that spot, and drop a target that leaves it.")
-                                    }, {
-                                        "term": qsTr("Release"),
-                                        "text": qsTr("Press Guard again, or order a move or attack.")
-                                    }]
-                            }
-                            Design.IronCommandButton {
-                                actionId: "patrol"
-                                label: qsTr("Patrol")
-                                hotkey: "P"
-                                eligibleCount: 8
-                                activeCount: 3
-                            }
-                            Design.IronCommandButton {
-                                actionId: "rally"
-                                label: qsTr("Rally")
-                                hotkey: "R"
-                                placing: true
-                            }
-                            Design.IronCommandButton {
-                                actionId: "build"
-                                label: qsTr("Build")
-                                enabled: false
-                                disabledReason: qsTr("Build is only available to builders")
-                            }
-                        }
-
-                        Text {
-                            text: qsTr("Unit activities")
-                            color: Design.Theme.textSecondary
-                            font.family: Design.Typography.family
-                            font.pixelSize: Design.Typography.caption
-                            font.weight: Design.Typography.bold
-                        }
-
-                        Flow {
-                            width: parent.width
-                            spacing: Design.Metrics.space8
-
-                            Repeater {
-                                model: Design.ActivityIcons.ids()
-
-                                delegate: Design.IronActivityIcon {
-                                    required property string modelData
-
-                                    activity: modelData
-                                    showLabel: true
-                                }
-                            }
-                        }
-
-                        Flow {
-                            width: parent.width
-                            spacing: Design.Metrics.space8
-
-                            Repeater {
-                                model: Design.ActivityIcons.stateIds()
-
-                                delegate: Design.IronActivityIcon {
-                                    required property string modelData
-
-                                    activity: "mine_iron"
-                                    state_id: modelData
-                                    count: 4
-                                    showLabel: true
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Design.IronPanel {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: implicitHeight
                     implicitHeight: factions.implicitHeight + Design.Metrics.space24
 
                     Column {
@@ -363,12 +255,6 @@ ScrollView {
                             font.weight: Design.Typography.bold
                         }
 
-                        Design.IronUnitCard {
-                            width: parent.width
-                            unitName: qsTr("Roman Spearmen ×24")
-                            subtitle: qsTr("Defense formation")
-                            health: 0.78
-                        }
 
                         Design.IronInspectorSection {
                             width: parent.width
@@ -384,31 +270,6 @@ ScrollView {
                             }
                         }
 
-                        Design.IronSelectionSummary {
-                            width: parent.width
-                            unitCount: 64
-                            groups: [{
-                                    "typeKey": "spearman",
-                                    "name": qsTr("Spearmen"),
-                                    "nation": "roman_republic",
-                                    "count": 40,
-                                    "woundedCount": 7,
-                                    "soldiers": 592,
-                                    "maxSoldiers": 720,
-                                    "health": 0.82,
-                                    "stamina": 0.65
-                                }, {
-                                    "typeKey": "archer",
-                                    "name": qsTr("Archers"),
-                                    "nation": "roman_republic",
-                                    "count": 24,
-                                    "woundedCount": 0,
-                                    "soldiers": 360,
-                                    "maxSoldiers": 360,
-                                    "health": 1,
-                                    "stamina": 0.9
-                                }]
-                        }
                     }
                 }
             }

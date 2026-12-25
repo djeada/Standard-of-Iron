@@ -70,6 +70,8 @@ class Theme : public QObject {
   Q_PROPERTY(QColor parchment READ parchment CONSTANT)
   Q_PROPERTY(QColor ink READ ink CONSTANT)
   Q_PROPERTY(QColor inkMuted READ inkMuted CONSTANT)
+  Q_PROPERTY(QColor limewash READ limewash CONSTANT)
+  Q_PROPERTY(QColor limewashEdge READ limewashEdge CONSTANT)
   Q_PROPERTY(QColor rubric READ rubric CONSTANT)
 
   Q_PROPERTY(QString textFamily READ textFamily CONSTANT)
@@ -120,6 +122,9 @@ public:
   [[nodiscard]] static auto parchment() -> QColor { return {"#E4CA96"}; }
   [[nodiscard]] static auto ink() -> QColor { return {"#271B13"}; }
   [[nodiscard]] static auto inkMuted() -> QColor { return {"#56412A"}; }
+  // Words over the open field, and the dark line that sets them off from it.
+  [[nodiscard]] static auto limewash() -> QColor { return {"#FBF4E2"}; }
+  [[nodiscard]] static auto limewashEdge() -> QColor { return {"#C02A1810"}; }
   [[nodiscard]] static auto rubric() -> QColor { return {"#92231F"}; }
 
   // The face everything is read in. main() makes it the application font, so

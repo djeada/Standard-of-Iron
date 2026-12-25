@@ -9,6 +9,8 @@ Item {
 
     property real bottomInset: 0
     property real topInset: 0
+    // He points at the ground to plant his flag, and does not aim at anybody.
+    property bool plantingFlag: false
     property real topSideInset: 0
     property var status: ({})
     property var projector: null
@@ -71,7 +73,7 @@ Item {
         return marked;
     }
 
-    readonly property real reservedTop: championBar.shown ? championBar.y + championBar.height + root.scaled(10) : bearingStrip.y + bearingStrip.height + root.scaled(35)
+    readonly property real reservedTop: bearingStrip.y + bearingStrip.height + root.scaled(35)
     readonly property real topWidth: Math.max(0, width - 2 * topSideInset)
 
     readonly property real resolutionScale: Math.max(0.75, Math.min(2.0, height / 1080))
@@ -93,6 +95,7 @@ Item {
     readonly property color bronze: Design.Theme.accent
     readonly property color bronzeBright: Design.Theme.focus
     readonly property color bone: Design.Theme.textPrimary
+    readonly property color lime: Design.Theme.limewash
     readonly property color iron: Design.Theme.backgroundDeep
     readonly property color steel: Qt.rgba(0.63, 0.69, 0.75, 1.0)
 
@@ -137,6 +140,24 @@ Item {
     // The animal under him, "horse" or "elephant".
     readonly property string mount: String(status_value("mount", ""))
     readonly property real mountHealth: Math.max(0.0, Math.min(1.0, Number(status_value("mount_health_ratio", 1.0))))
+    // Whom he is up against. A champion is the one enemy on this ground worth naming.
+    readonly property var champion: status_value("champion_present", false) === true && !equipmentOpen ? opponent_record("champion_", "champion_hp") : null
+    readonly property var focusTarget: Number(status_value("focus_target_max_hp", 0)) > 0 && !equipmentOpen ? opponent_record("focus_target_", "focus_target_hp") : null
+
+    function opponent_record(key, health) {
+        return {
+            "id": Number(status_value(key + "id", 0)),
+            "name": String(status_value(key + "name", "")),
+            "nation": String(status_value(key + "nation", "")),
+            "epithet": String(status_value(key + "epithet", "")),
+            "health": Number(status_value(health, 0)),
+            "max_health": Number(status_value(key + "max_hp", 0)),
+            "ratio": Math.max(0, Math.min(1, Number(status_value(key + "hp_ratio", 0)))),
+            "poise": Number(status_value(key + "poise", -1)),
+            "state": status_value(key + "guard_broken", false) === true ? qsTr("Guard broken") : status_value(key + "staggered", false) === true ? qsTr("Staggered") : ""
+        };
+    }
+
     readonly property bool skirmishContext: String(status_value("fight_context", "none")) === "skirmish"
 
     function status_value(key, fallback) {
@@ -405,48 +426,15 @@ Item {
         }
     }
 
-    // Every word the fight throws up (a prompt, a warning, a change of stance)
-    // is stamped on the same slip of iron. Its edge is painted only when the
-    // slip has a tone to carry: danger, an opening, the grade of a weapon.
-    component Slip: Design.IronPlate {
-        property color tone: "transparent"
-
-        anchors.fill: parent
-        fill: Design.Theme.backgroundRaised
-        fillOpacity: 0.9
-        chamfer: Design.Metrics.chamferSmall
-        edge: tone
-        edgeWidth: tone.a > 0 ? Math.max(1, root.scaled(2)) : 0
-    }
-
-    component Plate: Item {
-        Design.IronShadow {
-            chamfer: Design.Metrics.chamferMedium
-        }
-
-        Design.IronPlate {
-            anchors.fill: parent
-            fill: Design.Theme.backgroundRaised
-            fillOpacity: 0.94
-            chamfer: Design.Metrics.chamferMedium
-        }
+    // Every word the fight throws up (a prompt, a warning, a change of stance) is written
+    // over the field in limewash, with nothing behind it.
+    component Word: Lime {
+        font.pixelSize: root.fontSize(Design.Typography.label)
     }
 
     component Keycap: Design.IronHotkeyLabel {
+        lime: true
         pixelSize: root.fontSize(Design.Typography.label)
-    }
-
-    component BodyPart: Rectangle {
-        required property int region
-
-        radius: width / 2
-        color: woundFigure.tone(region)
-
-        Behavior on color  {
-            ColorAnimation {
-                duration: Design.Motion.fast
-            }
-        }
     }
 
     // A single, interruptible fade per impact. Raising a guard or starting a
@@ -740,7 +728,7 @@ Item {
         width: root.scaled(44)
         height: width
         anchors.centerIn: parent
-        says: !root.equipmentOpen && (root.bowStance || !root.lockedOn)
+        says: !root.equipmentOpen && !root.plantingFlag && (root.bowStance || !root.lockedOn)
         goes: Design.Motion.fast
 
         property real strength: root.guarding ? 0.44 : 0.96
@@ -833,10 +821,6 @@ Item {
         width: Math.min(root.width - inset * 2, options.implicitWidth + inset * 2)
         height: Math.max(root.scaled(36), options.implicitHeight + root.scaled(10))
 
-        Slip {
-            tone: comboIndicator.said.finisher ? root.bronzeBright : "transparent"
-        }
-
         Row {
             id: options
             anchors.centerIn: parent
@@ -853,13 +837,12 @@ Item {
                     delegate: Rectangle {
                         required property int index
                         readonly property bool lit: index < comboIndicator.step
-                        width: root.scaled(index === 3 ? 10 : 8)
-                        height: width
+                        width: root.scaled(6)
+                        height: root.scaled(index === 3 ? 20 : 15)
                         anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                        rotation: 45
-                        radius: 1
-                        color: lit ? root.bronzeBright : root.shade(root.bone, 0.18)
-                        border.color: lit ? root.bone : root.shade(root.bone, 0.5)
+                        rotation: 12
+                        color: lit ? comboIndicator.said.finisher ? root.bronzeBright : root.lime : root.shade(root.lime, 0.2)
+                        border.color: root.shade(root.iron, 0.55)
                         antialiasing: true
 
                         Behavior on color  {
@@ -897,13 +880,9 @@ Item {
                         text: parent.shortcut
                     }
 
-                    Text {
+                    Word {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.combo_move(parent.move)
-                        color: root.bone
-                        font.family: Design.Typography.family
-                        font.pixelSize: root.fontSize(Design.Typography.label)
-                        font.weight: Design.Typography.bold
                     }
                 }
             }
@@ -916,7 +895,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width * comboIndicator.remaining
             height: Math.max(2, root.scaled(3))
-            color: root.bronzeBright
+            color: root.lime
         }
     }
 
@@ -983,8 +962,7 @@ Item {
         objectName: "rpgCombatCallout"
 
         anchors.horizontalCenter: parent.horizontalCenter
-        // On a short screen it stops below the champion's bar.
-        y: Math.max(parent.height / 2 - root.scaled(128) - height, championBar.shown ? championBar.y + championBar.height + root.scaled(8) : 0)
+        y: parent.height / 2 - root.scaled(128) - height
         width: calloutLabel.implicitWidth + root.scaled(34)
         height: calloutLabel.implicitHeight + root.scaled(12)
         comes: 0
@@ -1004,28 +982,20 @@ Item {
                 };
             if (root.punishActive && !root.bowStance)
                 return {
-                    "text": qsTr("%1  RIPOSTE").arg(root.key_for("commander.primary_action")),
+                    "text": qsTr("%1  RIPOSTE").arg(root.combo_key("commander.primary_action")),
                     "window": root.cooldown_ratio("punish_window_remaining", "punish_window_duration")
                 };
             return null;
         }
         readonly property color toneColor: said.danger ? root.ember : root.bronzeBright
 
-        Slip {
-            tone: combatCallout.toneColor
-        }
-
-        Text {
+        Word {
             id: calloutLabel
             anchors.centerIn: parent
             objectName: "rpgCombatCalloutLabel"
             text: combatCallout.said.text || ""
             color: combatCallout.toneColor
-            font.family: Design.Typography.family
-            font.pixelSize: root.fontSize(Design.Typography.label)
-            font.weight: Design.Typography.bold
-            style: Text.Outline
-            styleColor: root.shade(root.iron, 0.8)
+            font.pixelSize: root.fontSize(Design.Typography.subheading)
         }
 
         Rectangle {
@@ -1061,20 +1031,11 @@ Item {
         opacity: 0.0
         visible: opacity > 0.0
 
-        Slip {
-            tone: modeToast.won ? root.bronze : "transparent"
-        }
-
-        Text {
+        Word {
             id: toastLabel
             anchors.centerIn: parent
             text: modeToast.text
-            color: modeToast.won ? root.bronzeBright : root.bone
-            font.family: Design.Typography.family
             font.pixelSize: root.fontSize(modeToast.won ? Design.Typography.subheading : Design.Typography.label)
-            font.weight: Design.Typography.bold
-            style: Text.Outline
-            styleColor: root.shade(root.iron, 0.92)
         }
 
         SequentialAnimation {
@@ -1196,10 +1157,6 @@ Item {
             }
         }
 
-        Slip {
-            tone: takePrompt.inReach ? takePrompt.tierColor : "transparent"
-        }
-
         Row {
             id: takeRow
             anchors.centerIn: parent
@@ -1221,15 +1178,11 @@ Item {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
 
-                Text {
+                Word {
                     text: takePrompt.inReach ? qsTr("Take %1").arg(takePrompt.nearby.name) : String(takePrompt.nearby.name)
-                    color: root.shade(root.bone, 0.97)
-                    font.family: Design.Typography.family
-                    font.pixelSize: root.fontSize(Design.Typography.label)
-                    font.weight: Design.Typography.bold
                 }
 
-                Text {
+                Word {
                     text: {
                         var parts = [String(takePrompt.nearby.tier_label), String(takePrompt.nearby.family_label)];
                         if (takePrompt.nearby.magic_label !== undefined && String(takePrompt.nearby.magic_label).length > 0)
@@ -1240,10 +1193,8 @@ Item {
                             parts.push(qsTr("%1 m away").arg(Number(takePrompt.nearby.distance || 0).toFixed(0)));
                         return parts.join(" \u00b7 ");
                     }
-                    color: takePrompt.tierColor
-                    font.family: Design.Typography.family
+                    color: Qt.lighter(takePrompt.tierColor, 1.25)
                     font.pixelSize: root.fontSize(Design.Typography.caption)
-                    font.weight: Design.Typography.bold
                 }
             }
         }
@@ -1264,17 +1215,10 @@ Item {
         width: newWeaponLabel.implicitWidth + root.scaled(26)
         height: newWeaponLabel.implicitHeight + root.scaled(10)
 
-        Slip {
-        }
-
-        Text {
+        Word {
             id: newWeaponLabel
             anchors.centerIn: parent
             text: newWeaponBadge.said === 1 ? qsTr("New weapon in the pack \u00b7 [%1]").arg(root.key_for("commander.equipment_bag")) : qsTr("%1 new weapons in the pack \u00b7 [%2]").arg(newWeaponBadge.said).arg(root.key_for("commander.equipment_bag"))
-            color: root.shade(root.bronzeBright, 0.98)
-            font.family: Design.Typography.family
-            font.pixelSize: root.fontSize(Design.Typography.caption)
-            font.weight: Design.Typography.bold
         }
     }
 
@@ -1289,21 +1233,13 @@ Item {
         readonly property bool overlapsToast: modeToast.visible && modeToast.y < y + height && modeToast.y + modeToast.height > y
         says: root.market.in_reach === true && !root.equipmentOpen && !comboIndicator.visible && !controlsStrip.inCombat && !overlapsToast ? root.market : null
 
-        Slip {
-            tone: root.bronze
-        }
-
-        Text {
+        Word {
             id: tradeHint
             anchors.centerIn: parent
             width: parent.width - root.scaled(28)
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             text: qsTr("[%1] Merchant  ·  %2").arg(root.key_for("commander.equipment_bag")).arg(merchantPrompt.said.name || "")
-            color: root.bronzeBright
-            font.family: Design.Typography.family
-            font.pixelSize: root.fontSize(Design.Typography.label)
-            font.weight: Design.Typography.bold
         }
     }
 
@@ -1320,31 +1256,9 @@ Item {
         fontPixels: root.fontSize(Design.Typography.caption)
         bearings: root.compass_bearings()
         district: root.status_value("district", "")
-        championNamed: championBar.shown
-        focusName: targetPlate.visible ? targetPlate.said.name || "" : ""
+        opponentName: hudBand.opponent.shown ? hudBand.opponent.said.name || "" : ""
         viewYaw: Number(root.status_value("view_yaw", 0))
         visible: width >= root.scaled(120) && root.status_value("has_commander", false) === true
-    }
-
-    RpgChampionBar {
-        id: championBar
-        objectName: "rpgChampionBar"
-
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: bearingStrip.visible ? bearingStrip.bottom : parent.top
-        anchors.topMargin: bearingStrip.visible ? root.scaled(12) : root.topInset + root.scaled(26)
-        width: Math.min(root.width * 0.5, root.scaled(640))
-        unit: root.uiScale
-        namePixels: root.fontSize(Design.Typography.title)
-        captionPixels: root.fontSize(Design.Typography.label)
-        present: root.status_value("champion_present", false) === true && !root.equipmentOpen
-        championId: Number(root.status_value("champion_id", 0))
-        championName: String(root.status_value("champion_name", ""))
-        championEpithet: String(root.status_value("champion_epithet", ""))
-        healthRatio: Math.max(0.0, Math.min(1.0, Number(root.status_value("champion_hp_ratio", 0))))
-        poise: Number(root.status_value("champion_poise", -1))
-        staggered: root.status_value("champion_staggered", false) === true
-        guardBroken: root.status_value("champion_guard_broken", false) === true
     }
 
     // The basics on taking command and again on taking the reins. After that only the
@@ -1413,10 +1327,6 @@ Item {
             interval: 6000
         }
 
-        Slip {
-            fillOpacity: 0.82
-        }
-
         Flow {
             id: controlsFlow
 
@@ -1437,7 +1347,7 @@ Item {
                     width: Math.min(implicitWidth, controlsFlow.width)
                     key: modelData[0]
                     action: modelData[1]
-                    color: root.shade(root.bone, 0.9)
+                    lime: true
                     columnSpacing: root.scaled(5)
                     keySize: root.fontSize(Design.Typography.caption)
                     actionSize: root.fontSize(Design.Typography.caption)
@@ -1464,607 +1374,15 @@ Item {
         }
     }
 
-    Item {
+    CommanderWall {
         id: hudBand
         objectName: "rpgHudBand"
 
+        host: root
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.bottomInset + root.scaled(20)
-        height: Math.max(vitalsPlate.height, Math.max(abilityColumn.height, targetPlate.height))
-
-        readonly property int edgeMargin: root.scaled(24)
-
-        Plate {
-            id: vitalsPlate
-            objectName: "rpgVitalsPlate"
-
-            anchors.left: parent.left
-            anchors.leftMargin: hudBand.edgeMargin
-            anchors.bottom: parent.bottom
-            width: Math.min(root.scaled(372), root.width * 0.36)
-            height: vitalsColumn.implicitHeight + 2 * root.scaled(11)
-
-            ColumnLayout {
-                id: vitalsColumn
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: root.scaled(11)
-                spacing: root.scaled(6)
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: root.scaled(8)
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: String(root.status_value("name", ""))
-                        color: root.shade(root.bone, 0.88)
-                        elide: Text.ElideRight
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: Math.round(root.fontSize(Design.Typography.caption) * 0.78)
-                        font.family: Design.Typography.titleFamily
-                        font.pixelSize: root.fontSize(Design.Typography.caption)
-                        font.letterSpacing: Design.Typography.trackingNormal
-                        font.capitalization: Font.AllUppercase
-                        font.hintingPreference: Design.Typography.titleHinting
-                        font.kerning: true
-                    }
-
-                    // The body, part by part. A part reddens as blows landing
-                    // there take health, and turns solid once it is wounded
-                    // and its penalty applies.
-                    Item {
-                        id: woundFigure
-
-                        readonly property var wounds: root.status_value("wounds", [0, 0, 0, 0])
-                        readonly property real unit: root.scaled(4)
-                        property int struckRegion: -1
-
-                        function flash(region) {
-                            struckRegion = region;
-                            woundFlashFade.restart();
-                        }
-
-                        function tone(region) {
-                            var level = Math.min(1.0, Number(wounds[region] || 0));
-                            if (region === struckRegion)
-                                return root.bone;
-                            if (level >= 1.0)
-                                return root.ember;
-                            return Qt.tint(root.shade(root.bone, 0.38), root.shade(root.ember, level * 0.75));
-                        }
-
-                        objectName: "rpgWoundFigure"
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: unit * 5
-                        Layout.preferredHeight: unit * 6.5
-                        visible: Number(root.status_value("max_health", 0)) > 0
-
-                        Timer {
-                            id: woundFlashFade
-
-                            interval: 260
-                            onTriggered: woundFigure.struckRegion = -1
-                        }
-
-                        BodyPart {
-                            objectName: "rpgWoundHead"
-                            region: 0
-                            x: woundFigure.unit * 1.75
-                            width: woundFigure.unit * 1.5
-                            height: width
-                        }
-
-                        BodyPart {
-                            objectName: "rpgWoundTorso"
-                            region: 1
-                            x: woundFigure.unit * 1.5
-                            y: woundFigure.unit * 1.75
-                            width: woundFigure.unit * 2
-                            height: woundFigure.unit * 2.25
-                            radius: woundFigure.unit * 0.3
-                        }
-
-                        Repeater {
-                            model: [0.25, 3.75]
-
-                            delegate: BodyPart {
-                                required property real modelData
-
-                                objectName: "rpgWoundArm"
-                                region: 2
-                                x: woundFigure.unit * modelData
-                                y: woundFigure.unit * 1.75
-                                width: woundFigure.unit
-                                height: woundFigure.unit * 2.4
-                            }
-                        }
-
-                        Repeater {
-                            model: [1.5, 2.6]
-
-                            delegate: BodyPart {
-                                required property real modelData
-
-                                objectName: "rpgWoundLeg"
-                                region: 3
-                                x: woundFigure.unit * modelData
-                                y: woundFigure.unit * 4.2
-                                width: woundFigure.unit * 0.9
-                                height: woundFigure.unit * 2.3
-                            }
-                        }
-                    }
-
-                    Text {
-                        objectName: "rpgHealthValue"
-                        Layout.alignment: Qt.AlignVCenter
-                        visible: Number(root.status_value("max_health", 0)) > 0
-                        text: qsTr("HP %1/%2").arg(Number(root.status_value("health", 0))).arg(Number(root.status_value("max_health", 0)))
-                        color: root.shade(root.bone, 0.96)
-                        font.family: Design.Typography.family
-                        font.pixelSize: root.fontSize(Design.Typography.caption)
-                        font.weight: Design.Typography.bold
-                    }
-                }
-
-                RpgMeter {
-                    objectName: "rpgHealthMeter"
-
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: root.scaled(19)
-                    value: root.healthRatio
-                    subject: Number(root.status_value("id", 0))
-                    trails: true
-                    fillColor: Qt.darker(root.ember, 1.18)
-                    segments: 4
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: root.scaled(6)
-
-                    RpgMeter {
-                        objectName: "rpgStaminaMeter"
-
-                        Layout.fillWidth: true
-                        Layout.maximumWidth: vitalsColumn.width * 0.84
-                        Layout.preferredHeight: root.scaled(10)
-                        value: root.staminaRatio
-                        fillColor: Qt.darker(Design.Theme.success, 1.35)
-                        alarm: Math.max(root.staminaDenied, root.winded ? 0.7 : 0.0)
-                        crest: false
-                        starved: root.winded || root.staminaRatio < 0.2
-                    }
-
-                    Text {
-                        objectName: "rpgStaminaDenied"
-
-                        text: root.breathless ? qsTr("Winded") : qsTr("Stamina")
-                        color: root.breathless ? root.ember : Design.Theme.textSecondary
-                        elide: Text.ElideRight
-                        font.family: Design.Typography.family
-                        font.pixelSize: root.fontSize(Design.Typography.caption)
-                        font.weight: Design.Typography.bold
-                    }
-                }
-
-                RowLayout {
-                    objectName: "rpgMountBar"
-
-                    visible: root.mount !== ""
-                    Layout.fillWidth: true
-                    spacing: root.scaled(6)
-
-                    RpgMeter {
-                        objectName: "rpgMountMeter"
-
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.scaled(10)
-                        value: root.mountHealth
-                        subject: Number(root.status_value("mount_id", 0))
-                        trails: true
-                        fillColor: root.mountHealth < 0.3 ? root.ember : root.bronze
-                        crest: false
-                    }
-
-                    Text {
-                        objectName: "rpgMountLabel"
-                        text: root.mount === "elephant" ? qsTr("Elephant") : qsTr("Horse")
-                        color: root.mountHealth < 0.3 ? root.ember : Design.Theme.textSecondary
-                        elide: Text.ElideRight
-                        font.family: Design.Typography.family
-                        font.pixelSize: root.fontSize(Design.Typography.caption)
-                        font.weight: Design.Typography.bold
-                    }
-                }
-
-                RowLayout {
-                    id: postureBar
-                    objectName: "rpgPostureBar"
-
-                    Layout.fillWidth: true
-                    spacing: root.scaled(6)
-                    opacity: root.postureRatio > 0.05 || root.guardBroken || root.guarding ? 1.0 : 0.56
-
-                    Behavior on opacity  {
-                        NumberAnimation {
-                            duration: Design.Motion.normal
-                        }
-                    }
-
-                    RpgMeter {
-                        Layout.fillWidth: true
-                        Layout.maximumWidth: vitalsColumn.width * 0.84
-                        Layout.preferredHeight: root.scaled(10)
-                        value: root.postureRatio
-                        fillColor: root.postureRatio > 0.75 ? root.ember : Design.Theme.warning
-                        crest: false
-                        segments: 6
-                    }
-
-                    Text {
-                        objectName: "rpgPostureLabel"
-                        text: root.guardBroken ? qsTr("Guard broken") : qsTr("Posture")
-                        color: root.guardBroken || root.postureRatio > 0.75 ? root.ember : Design.Theme.textSecondary
-                        elide: Text.ElideRight
-                        font.family: Design.Typography.family
-                        font.pixelSize: root.fontSize(Design.Typography.caption)
-                        font.weight: Design.Typography.bold
-                    }
-                }
-
-                RowLayout {
-                    visible: root.progress.level > 0
-                    Layout.fillWidth: true
-                    spacing: root.scaled(6)
-
-                    Text {
-                        objectName: "rpgLevel"
-                        text: xpBurst.running ? qsTr("+%1 XP").arg(xpBurst.gain) : qsTr("Level %1").arg(root.progress.level || 1)
-                        color: xpBurst.running ? Design.Theme.success : root.bronzeBright
-                        font.family: Design.Typography.family
-                        font.pixelSize: root.fontSize(Design.Typography.caption)
-                        font.weight: Design.Typography.bold
-                    }
-
-                    RpgMeter {
-                        objectName: "rpgExperience"
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.scaled(10)
-                        value: root.progress.next_xp > 0 ? root.progress.xp / root.progress.next_xp : 1
-                        // A new level is a new measure, not a fall.
-                        subject: root.progress.level || 0
-                        fillColor: root.bronze
-                        crest: false
-                    }
-
-                    Text {
-                        visible: root.progress.points > 0
-                        text: qsTr("[%1] Skills +%2").arg(root.key_for("commander.equipment_bag")).arg(root.progress.points || 0)
-                        color: root.bronzeBright
-                        font.family: Design.Typography.family
-                        font.pixelSize: root.fontSize(Design.Typography.caption)
-                    }
-                }
-            }
-        }
-
-        Passing {
-            id: targetPlate
-            objectName: "rpgTargetPlate"
-
-            readonly property int sideWidth: Math.max(vitalsPlate.width, abilityColumn.width)
-            readonly property int available: root.width - 2 * (sideWidth + hudBand.edgeMargin + root.scaled(16))
-
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            width: Math.max(0, Math.min(root.scaled(330), available))
-            height: targetColumn.implicitHeight + 2 * root.scaled(10)
-            // A champion has his own bar over the field.
-            readonly property bool onChampion: championBar.shown && Number(root.status_value("focus_target_id", 0)) === championBar.championId
-            says: Number(root.status_value("focus_target_max_hp", 0)) > 0 && width >= root.scaled(150) && !onChampion ? {
-                "id": Number(root.status_value("focus_target_id", 0)),
-                "name": String(root.status_value("focus_target_name", "")),
-                "distance": Number(root.status_value("focus_distance", 0)),
-                "hp": Number(root.status_value("focus_target_hp", 0)),
-                "ratio": Number(root.status_value("focus_target_hp_ratio", 0)),
-                "opening": root.status_value("focus_target_guard_broken", false) === true ? qsTr("GUARD BROKEN") : root.status_value("focus_target_staggered", false) === true ? qsTr("STAGGERED") : ""
-            } : null
-
-            Plate {
-                anchors.fill: parent
-            }
-
-            ColumnLayout {
-                id: targetColumn
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: root.scaled(10)
-                spacing: root.scaled(5)
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: root.scaled(6)
-
-                    Rectangle {
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: root.scaled(8)
-                        Layout.preferredHeight: root.scaled(8)
-                        rotation: 45
-                        radius: 1
-                        color: root.lockedOn ? root.bronzeBright : root.shade(root.bone, 0.45)
-                    }
-
-                    Text {
-                        text: targetPlate.said.distance > 0 ? qsTr("%1 m").arg(targetPlate.said.distance.toFixed(1)) : qsTr("TARGET")
-                        color: root.targetInReach ? root.bronzeBright : root.shade(root.bone, 0.75)
-                        font.family: Design.Typography.family
-                        font.pixelSize: root.fontSize(Design.Typography.caption)
-                        font.weight: Design.Typography.bold
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: targetPlate.said.name || ""
-                        color: root.shade(root.bone, 0.95)
-                        elide: Text.ElideRight
-                        fontSizeMode: Text.HorizontalFit
-                        minimumPixelSize: Math.round(root.fontSize(Design.Typography.label) * 0.74)
-                        horizontalAlignment: Text.AlignRight
-                        font.family: Design.Typography.titleFamily
-                        font.pixelSize: root.fontSize(Design.Typography.label)
-                        font.letterSpacing: Design.Typography.trackingTitle
-                        font.capitalization: Font.AllUppercase
-                        font.hintingPreference: Design.Typography.titleHinting
-                        font.kerning: true
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: root.scaled(6)
-
-                    RpgMeter {
-                        objectName: "rpgTargetMeter"
-
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.scaled(12)
-                        value: targetPlate.said.ratio || 0
-                        subject: targetPlate.said.id || 0
-                        trails: true
-                        fillColor: targetPlate.said.opening ? root.bronzeBright : root.shade(root.bone, 0.78)
-                        crest: false
-                    }
-
-                    Text {
-                        text: String(targetPlate.said.hp || 0)
-                        color: root.shade(root.bone, 0.8)
-                        horizontalAlignment: Text.AlignRight
-                        font.family: Design.Typography.family
-                        font.pixelSize: root.fontSize(Design.Typography.label)
-                        font.weight: Design.Typography.bold
-                    }
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: targetPlate.said.opening || ""
-                    color: Design.Theme.warning
-                    elide: Text.ElideRight
-                    visible: text.length > 0
-                    font.family: Design.Typography.family
-                    font.pixelSize: root.fontSize(Design.Typography.caption)
-                    font.weight: Design.Typography.bold
-                }
-            }
-        }
-
-        Column {
-            id: abilityColumn
-
-            anchors.right: parent.right
-            anchors.rightMargin: hudBand.edgeMargin
-            anchors.bottom: parent.bottom
-            spacing: root.scaled(7)
-
-            readonly property int tileCount: root.auraAvailable ? 5 : 4
-            readonly property real available: root.width - vitalsPlate.width - 2 * hudBand.edgeMargin - root.scaled(12) - (tileCount - 1) * abilityCooldowns.spacing
-            readonly property int tileSize: Math.min(root.scaled(86), Math.floor(available / tileCount))
-
-            Item {
-                id: weaponStanceChip
-                objectName: "rpgWeaponStanceChip"
-
-                anchors.right: parent.right
-                width: stanceLabel.implicitWidth + root.scaled(18)
-                height: root.scaled(22)
-                visible: root.canSwitchWeapon
-
-                Slip {
-                }
-
-                Text {
-                    id: stanceLabel
-                    anchors.centerIn: parent
-                    text: qsTr("%1  ·  %2 to swap").arg(root.bowStance ? qsTr("BOW") : qsTr("BLADE")).arg(root.key_for("commander.toggle_weapon"))
-                    color: root.shade(root.bone, 0.85)
-                    font.family: Design.Typography.family
-                    font.pixelSize: root.fontSize(Design.Typography.caption)
-                    font.weight: Design.Typography.bold
-                }
-            }
-
-            Row {
-                id: abilityCooldowns
-                objectName: "rpgAbilityCooldowns"
-
-                anchors.right: parent.right
-                spacing: Math.max(1, root.scaled(2))
-
-                Repeater {
-                    model: {
-                        var tiles = [{
-                                "name": qsTr("SPECIAL"),
-                                "icon": "attack",
-                                "action": "commander.special_action",
-                                "cdKey": "shield_bash_cooldown_remaining",
-                                "totalKey": "shield_bash_cooldown",
-                                "readyKey": "shield_bash_ready"
-                            }, {
-                                "name": qsTr("RUSH"),
-                                "icon": "run",
-                                "action": "commander.ability_vanguard_rush",
-                                "cdKey": "vanguard_rush_cooldown_remaining",
-                                "totalKey": "vanguard_rush_cooldown",
-                                "readyKey": "vanguard_rush_ready"
-                            }, {
-                                "name": qsTr("WIND"),
-                                "icon": "heal",
-                                "action": "commander.ability_second_wind",
-                                "cdKey": "second_wind_cooldown_remaining",
-                                "totalKey": "second_wind_cooldown",
-                                "readyKey": "second_wind_ready"
-                            }];
-                        if (root.auraAvailable)
-                            tiles.push({
-                                    "name": qsTr("AURA"),
-                                    "icon": "aura",
-                                    "action": "commander.ability_aura",
-                                    "cdKey": "aura_cooldown_remaining",
-                                    "totalKey": "aura_cooldown",
-                                    "readyKey": "aura_ready",
-                                    "activeKey": "aura_active",
-                                    "activeRemainingKey": "aura_remaining",
-                                    "activeTotalKey": "aura_duration"
-                                });
-                        tiles.push({
-                                "name": qsTr("RALLY"),
-                                "icon": "rally",
-                                "action": "commander.rally",
-                                "cdKey": "rally_cooldown_remaining",
-                                "totalKey": "rally_cooldown",
-                                "readyKey": "rally_ready",
-                                "activeKey": "rally_in_progress"
-                            });
-                        return tiles;
-                    }
-
-                    delegate: Item {
-                        id: abilityTile
-                        required property var modelData
-
-                        readonly property real denied: root.deniedAction === abilityTile.modelData.action ? root.deniedPulse : 0.0
-                        readonly property bool isActive: abilityTile.modelData.activeKey !== undefined && root.status_value(abilityTile.modelData.activeKey, false) === true
-                        readonly property bool special: abilityTile.modelData.action === "commander.special_action"
-                        readonly property bool bash: special && root.guarding
-                        readonly property string title: bash ? qsTr("BASH") : abilityTile.modelData.name
-                        readonly property bool isReady: !isActive && ((special && !bash) || root.status_value(modelData.readyKey, true) === true)
-                        // What is left of its time or its rest. A tile that counts nothing down
-                        // and is not ready cannot be used where he is.
-                        readonly property real seconds: Number(root.status_value(isActive && modelData.activeRemainingKey ? modelData.activeRemainingKey : modelData.cdKey, 0))
-                        readonly property bool counting: !isReady && (isActive || seconds > 0)
-                        readonly property real cdRatio: isReady ? 0 : isActive ? (abilityTile.modelData.activeRemainingKey !== undefined ? 1.0 - root.cooldown_ratio(abilityTile.modelData.activeRemainingKey, abilityTile.modelData.activeTotalKey) : 0.0) : root.cooldown_ratio(abilityTile.modelData.cdKey, abilityTile.modelData.totalKey)
-
-                        objectName: "rpgAbilityTile_" + abilityTile.modelData.action
-                        width: abilityColumn.tileSize
-                        height: root.scaled(82)
-                        Accessible.name: keycapLabel.text + " " + title
-                        Accessible.description: isReady ? qsTr("Ready") : counting ? cooldownLabel.text : ""
-                        transform: Translate {
-                            x: Design.Motion.reducedMotion ? 0 : Math.sin(abilityTile.denied * Math.PI * 6.0) * root.scaled(3) * abilityTile.denied
-                        }
-
-                        Design.IronPlate {
-                            anchors.fill: parent
-                            fill: abilityTile.isActive ? Design.Theme.rowSelectedFill : Design.Theme.backgroundRaised
-                            fillOpacity: abilityTile.isReady ? 0.94 : 0.87
-                            recessed: !abilityTile.isReady
-                            bevel: 0
-                            edge: abilityTile.denied > 0.0 ? root.ember : "transparent"
-                            edgeWidth: abilityTile.denied > 0.0 ? Design.Metrics.borderFocus : 0
-                        }
-
-                        Rectangle {
-                            x: 2
-                            width: parent.width - 4
-                            height: (parent.height - 4) * (1.0 - abilityTile.cdRatio)
-                            y: parent.height - 2 - height
-                            visible: abilityTile.counting
-                            color: root.shade(abilityTile.isActive ? root.bronzeBright : root.bone, 0.11)
-
-                            Rectangle {
-                                width: parent.width
-                                height: Math.max(1, root.scaled(2))
-                                color: root.shade(root.bone, 0.45)
-                            }
-                        }
-
-                        Design.IronVectorIcon {
-                            anchors.centerIn: parent
-                            anchors.verticalCenterOffset: -root.scaled(11)
-                            width: root.scaled(36)
-                            height: width
-                            iconId: abilityTile.bash ? "guard" : abilityTile.modelData.icon
-                            accent: abilityTile.modelData.icon === "heal" ? Design.Theme.success : Design.Theme.accent
-                            opacity: abilityTile.isReady ? 1 : 0.18
-                        }
-
-                        Text {
-                            id: cooldownLabel
-                            objectName: "rpgAbilityRest_" + abilityTile.modelData.action
-                            visible: abilityTile.counting
-                            anchors.centerIn: parent
-                            anchors.verticalCenterOffset: -root.scaled(10)
-                            text: {
-                                if (abilityTile.isActive && !abilityTile.modelData.activeRemainingKey)
-                                    return qsTr("ON");
-                                var seconds = abilityTile.seconds;
-                                return seconds > 0 && seconds < 1 ? seconds.toFixed(1) : String(Math.ceil(seconds));
-                            }
-                            color: abilityTile.isActive ? root.bronzeBright : root.bone
-                            font.family: Design.Typography.family
-                            font.pixelSize: root.fontSize(Design.Typography.heading)
-                            font.weight: Design.Typography.bold
-                        }
-
-                        Keycap {
-                            id: keycapLabel
-                            objectName: "rpgAbilityKey_" + abilityTile.modelData.action
-                            anchors.top: parent.top
-                            anchors.right: parent.right
-                            anchors.margins: root.scaled(5)
-                            opacity: abilityTile.isReady ? 1 : 0.6
-                            text: root.key_for(abilityTile.modelData.action)
-                            pixelSize: root.fontSize(Design.Typography.caption)
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: root.scaled(8)
-                            width: abilityTile.width - root.scaled(6)
-                            text: abilityTile.title
-                            horizontalAlignment: Text.AlignHCenter
-                            fontSizeMode: Text.HorizontalFit
-                            minimumPixelSize: Math.round(root.fontSize(Design.Typography.label) * 0.8)
-                            elide: Text.ElideRight
-                            color: abilityTile.isReady ? root.bone : Design.Theme.textSecondary
-                            font.family: Design.Typography.family
-                            font.pixelSize: root.fontSize(Design.Typography.label)
-                            font.weight: Design.Typography.bold
-                            font.letterSpacing: Design.Typography.trackingNormal
-                        }
-                    }
-                }
-            }
-        }
+        anchors.bottomMargin: root.bottomInset
     }
 
     property real staminaDenied: 0.0
@@ -2115,6 +1433,9 @@ Item {
     property int _prevLevel: 0
     property int _prevXp: -1
 
+    // What he has just learned, while it is still being counted.
+    readonly property int xpGain: xpBurst.running ? xpBurst.gain : 0
+
     // A flurry of hits gives one running total, even across a level boundary.
     Timer {
         id: xpBurst
@@ -2145,8 +1466,6 @@ Item {
         combatEntryFlash.clear();
         damageDecay.stop();
         damageVignette.opacity = 0;
-        woundFlashFade.stop();
-        woundFigure.struckRegion = -1;
         modeToastFade.stop();
         modeToast.opacity = 0;
         deniedPulseFade.stop();
@@ -2168,8 +1487,6 @@ Item {
             var hurt = outcome !== 1;
             var weight = hurt ? Math.min(1, 0.35 + Number(status_value("blow_severity", 0)) * 8) : 0.4;
             damageVignette.flash(true, Number(status_value("blow_screen_bearing", 0)), hurt ? ember : bronze, weight * 0.85);
-            if (hurt)
-                woundFigure.flash(Number(status_value("blow_region", 1)));
             if (outcome === 4)
                 guardBreakShock.play();
         }

@@ -29,6 +29,8 @@ Iron game screens and tools.
   `IronScrollBar` supply the common input and feedback controls.
 - `ComponentGallery.qml` displays representative normal, focused, destructive,
   disabled, progress, objective, resource, and notification states.
+- The battle screen has its own parts: stones and miniatures, described in
+  `docs/UI_DESIGN_SYSTEM.md` under "The low wall".
 
 The game shell is atmospheric and spacious. The tool shell and generated
 QWidget stylesheet use the same language at a denser, utilitarian scale.

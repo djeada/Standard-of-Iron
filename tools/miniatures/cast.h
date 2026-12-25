@@ -1,8 +1,8 @@
 #pragma once
 
 #include <QJsonArray>
-#include <QVector3D>
 #include <QString>
+#include <QVector3D>
 
 #include <memory>
 #include <vector>

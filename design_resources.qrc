@@ -57,17 +57,13 @@
         <file alias="controls/IronSearchField.qml">ui/qml/design/controls/IronSearchField.qml</file>
         <file alias="controls/IronHotkeyLabel.qml">ui/qml/design/controls/IronHotkeyLabel.qml</file>
         <file alias="controls/IronKeyHint.qml">ui/qml/design/controls/IronKeyHint.qml</file>
-        <file alias="controls/IronUnitCard.qml">ui/qml/design/controls/IronUnitCard.qml</file>
-        <file alias="controls/IronCommandButton.qml">ui/qml/design/controls/IronCommandButton.qml</file>
         <file alias="controls/IronVectorIcon.qml">ui/qml/design/controls/IronVectorIcon.qml</file>
         <file alias="controls/IronHudIcon.qml">ui/qml/design/controls/IronHudIcon.qml</file>
-        <file alias="controls/IronActivityIcon.qml">ui/qml/design/controls/IronActivityIcon.qml</file>
         <file alias="controls/IronOutcomeOverlay.qml">ui/qml/design/controls/IronOutcomeOverlay.qml</file>
         <file alias="controls/IronObjectiveRow.qml">ui/qml/design/controls/IronObjectiveRow.qml</file>
         <file alias="controls/IronResourceCounter.qml">ui/qml/design/controls/IronResourceCounter.qml</file>
         <file alias="controls/IronInspectorSection.qml">ui/qml/design/controls/IronInspectorSection.qml</file>
         <file alias="controls/IronCheckBox.qml">ui/qml/design/controls/IronCheckBox.qml</file>
-        <file alias="controls/IronSelectionSummary.qml">ui/qml/design/controls/IronSelectionSummary.qml</file>
         <file alias="controls/IronUpgrade.qml">ui/qml/design/controls/IronUpgrade.qml</file>
         <file alias="controls/IronSpotlight.qml">ui/qml/design/controls/IronSpotlight.qml</file>
         <file alias="controls/IronScrollBar.qml">ui/qml/design/controls/IronScrollBar.qml</file>

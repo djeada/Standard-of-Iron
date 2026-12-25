@@ -48,7 +48,7 @@ Item {
 
     // The words as they are painted: in one line, or parted where both lines come out shortest.
     function set_in_lines(words) {
-        if (!stone.most_width || main_letters.advanceWidth(words) / stone.unit + 24 <= stone.most_width)
+        if (!stone.most_width || WallStyle.length_of(words) + 24 <= stone.most_width)
             return words;
         const parts = words.replace(/[ -]/g, gap => gap + "\n").split("\n");
         const settings = parts.slice(1).map((part, index) => parts.slice(0, index + 1).join("").trim() + "\n" + parts.slice(index + 1).join(""));
@@ -56,14 +56,14 @@ Item {
     }
 
     function longest_line(setting) {
-        return Math.max(...setting.split("\n").map(line => main_letters.advanceWidth(line)));
+        return Math.max(...setting.split("\n").map(line => WallStyle.length_of(line)));
     }
 
     // How long the stone has to be, in units, to carry these words in its first line. The
     // second line makes do with that: it changes while the stone is being clicked.
     function length_with(words) {
         const setting = stone.set_in_lines(words);
-        return Math.max(stone.least_width, stone.longest_line(setting) * (setting.includes("\n") ? stone.two_line_letters : 1) / stone.unit + 24);
+        return Math.max(stone.least_width, stone.longest_line(setting) * (setting.includes("\n") ? stone.two_line_letters : 1) + 24);
     }
 
     function take(button) {
@@ -89,14 +89,6 @@ Item {
     Keys.onSpacePressed: stone.take(Qt.LeftButton)
     Keys.onReturnPressed: stone.take(Qt.LeftButton)
     Keys.onEnterPressed: stone.take(Qt.LeftButton)
-
-    FontMetrics {
-        id: main_letters
-
-        font.family: Design.Typography.family
-        font.pixelSize: Math.round(27 * stone.unit)
-        font.bold: true
-    }
 
     // Two worn ends, and a middle as long as it has to be.
     component Piece: Image {
@@ -184,7 +176,7 @@ Item {
         textFormat: Text.PlainText
         color: stone.pressing && stone.possible ? WallStyle.paint : stone.possible ? WallStyle.ink(stone.nation) : WallStyle.faded_ink(stone.nation)
         font.family: Design.Typography.family
-        font.pixelSize: Math.round(27 * (stone.two_lines ? stone.two_line_letters : 1) * stone.unit)
+        font.pixelSize: Math.round(WallStyle.letter_height * (stone.two_lines ? stone.two_line_letters : 1) * stone.unit)
         fontSizeMode: stone.sentence ? Text.Fit : stone.two_lines ? Text.FixedSize : Text.HorizontalFit
         lineHeight: stone.two_lines || stone.sentence ? 0.84 : 1
         wrapMode: stone.sentence ? Text.WordWrap : Text.NoWrap

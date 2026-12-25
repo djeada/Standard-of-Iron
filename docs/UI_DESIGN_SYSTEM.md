@@ -43,14 +43,55 @@ screen.
   player colours. Preserve the map's proportions. Keep orders visible while
   the rest of the dispatch scrolls. A warning in the briefing marks a
   possible loss. The cross means the objective has already failed.
-- The battle HUD leaves space for the field. With nothing selected the lower
-  tray becomes a short selection hint. The convoy and watch displays show the
-  next decision, while `IronKeyHint` and `IronHotkeyLabel` show the keys.
-
 - A battle panel that changes now and then, and not all the time, sets `still` on
   its `IronPanel`. It is then painted once and shown as a picture until something in
   it changes, which costs a frame one draw instead of dozens. `IronStill` does the
   same for anything else.
+
+## The low wall
+
+In battle there are no panels. A low wall of plastered stones stands at the foot of
+the screen, and little men, houses and goods stand on it: photographs of the game's
+own models. It is only as long as what it has to carry, and the field beside it stays
+open to the eye and to the mouse.
+
+- **One stone carries one thing.** Its name is painted on the face, a short second line
+  gives the key, the number or the price, and the thing itself is what you click. An
+  order is a man doing it. Goods are a heap of what is in store.
+- **The thing is the gauge.** A squad that lost men shows empty rings in its ranks. A
+  figure loses its paint as it is wounded and is painted from the feet up as a skill
+  comes back or a recruit is trained. A shield breaks, jugs of stamina are emptied, and
+  a commander's life is a row of battlements. There are no bars.
+- **Painted means ready, bare plaster means not yet.** A red ring lies round what is
+  chosen. Red letters mean that something runs short.
+- **What you command is on stone, what is told to you is on parchment.** Tooltips, tasks
+  and messages are slips of parchment. A few words over the open field, such as a
+  refused order, are painted in limewash with a dark edge (`Lime`) and have no box.
+- **The wall is built by whoever you lead.** Roman stones are warm with red letters,
+  Carthaginian ones pale with a purple band. The Iron Sepulcher brings gravestones.
+
+`WallStyle` holds the measures, inks and picture paths. `WallStone` is one stone and
+`SquadStone` one with ranks on it. `HUDBottom` lays the stones for the army view,
+`CommanderWall` for the commander's own view and `HUDBottomSpectator` for somebody who
+watches. All three put the map on `MapStone` or, for the commander, in the corner.
+`OrderBook`, `OfferBook`, `StateBook` and `TroopReport` know what can be ordered, what
+can be made, how the match stands and what there is to read about troops. They draw
+nothing, so they are tested without a screen.
+
+A crowded wall folds in steps. First the men stand closer, then squads of one kind share
+a stone, then the stores go, and at last the stones get smaller. What a step saves is
+asked of the step and never of the wall as it stands, or it would swing between two
+lengths. The stones keep their place and width while numbers change, so a click always
+lands on what was aimed at.
+
+The pictures are taken by `tools/miniatures` from `figures.json`, each once painted and
+once as bare plaster. After a change to a model or a pose, take them again:
+
+```sh
+cmake --build build --target miniatures
+build/bin/miniatures --help
+python3 tools/miniatures/paint_stones.py assets/ui/wall
+```
 
 ## Controls explain themselves
 
@@ -59,7 +100,7 @@ receives hover and focus, so its tooltip can say _why_ ("Not enough reserve: 7
 / 18 men", "Requires a siege engine in the selection"). A greyed-out control
 that will not tell you why is treated as a bug.
 
-`IronCommandTooltip` is the long form of that idea for the command grid: the
+`IronCommandTooltip` is the long form of that idea for a stone of the wall: the
 action, its hotkey, a summary, rule rows, current availability, and the refusal
 in words. Selection and inspection panels follow a fixed order: who it is, its
 health and current activity, what it is doing to whom, the commands available,
@@ -122,14 +163,13 @@ change. Both faces are OFL-licensed.
 The game is translated into eight languages, including Arabic, which lays the
 interface out right to left. Components must not assume that left comes first.
 
-## HUD icons
+## Small icons
 
-Use `Design.IronHudIcon` for orders and counters. It draws a command-gold
-silhouette in a 20-pixel square at the default interface scale. Buttons keep
-their own hit areas. The top bar wraps its counters when it runs out of room.
-Small inline costs use `Design.Metrics.iconCost`.
+Use `Design.IronHudIcon` on small buttons and beside numbers in a guide. It draws a
+command-gold silhouette in a 20-pixel square at the default interface scale. Buttons
+keep their own hit areas. Small inline costs use `Design.Metrics.iconCost`.
 
-The PNGs in `assets/visuals/icons` are transparent 48 × 48 exports. The HUD
+The PNGs in `assets/visuals/icons` are transparent 48 × 48 exports. The
 drawings come from `ui/icon_art.cpp`, and the unit and building silhouettes
 come from `tools/icon_export/unit_marks.cpp`. To regenerate them, run
 
@@ -153,8 +193,8 @@ Camera tab):
 | Rotate       | Q / E                                       |
 | Tilt         | Ctrl+Up / Ctrl+Down                         |
 | Minimap jump | click or drag the minimap                   |
-| Follow       | the button in the top bar                   |
-| Reset        | Home, or the Reset button                   |
+| Follow       | More, then Follow, on the wall              |
+| Reset        | Home, or More, then To the camp             |
 
 Pan, rotate and tilt are different operations, kept apart in the code and in
 the wording: pan moves the point you look at, rotate swings round it, tilt
@@ -169,9 +209,8 @@ Edge scrolling is computed in `ui/edge_scroll.cpp` and tested on its own: a
 26-pixel band on every side, scaled with the interface. The cursor position is
 polled rather than taken from hover events, which are unreliable at window
 edges. Edge scrolling stops over the minimap, which is a camera control of
-its own, so the two never fight. Two rules look alike but must stay separate: the full-width top and
-bottom HUD panels stop _world hover_ (you cannot select a unit through the
-command panel), but camera edge scrolling keeps working behind them, so every
+its own, so the two never fight. Two rules look alike but must stay separate: the wall
+stops _world hover_ (you cannot select a unit through a stone), but camera edge scrolling keeps working behind them, so every
 screen edge remains useful.
 
 ## Accessibility

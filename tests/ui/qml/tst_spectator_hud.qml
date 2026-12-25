@@ -108,14 +108,33 @@ TestCase {
         host.destroy();
     }
 
-    function test_a_four_army_board_shows_one_side_per_row() {
-        var engine = engineComponent.createObject(testCase, {
-                "owner_info": testCase.fourArmyField()
+    function test_a_click_on_an_army_follows_it() {
+        const engine = engineComponent.createObject(testCase, {
+                "owner_info": testCase.fourArmyField(),
+                "selected_player_id": 1
             });
-        var host = testCase.makeHud(engine);
-        var board = findChild(host.hud, "spectatorBoard");
-        verify(board !== null);
-        compare(board.columns, 2, "four armies should share the board two to a row");
+        const host = testCase.makeHud(engine);
+        const asked = [];
+        host.hud.follow_requested.connect(id => asked.push(id));
+        const second = findChild(host.hud, "armyStone_1");
+        verify(findChild(host.hud, "armyStone_0").chosen);
+        verify(!second.chosen);
+        mouseClick(second, second.width / 2, second.height / 2);
+        compare(asked, [3]);
+        engine.destroy();
+        host.destroy();
+    }
+
+    function test_a_beaten_army_is_washed_out() {
+        const owners = testCase.fourArmyField();
+        owners[0].state.manpower = 0;
+        const engine = engineComponent.createObject(testCase, {
+                "owner_info": owners,
+                "holdings": 0
+            });
+        const host = testCase.makeHud(engine);
+        verify(!findChild(host.hud, "armyStone_0").possible);
+        verify(findChild(host.hud, "armyStone_1").possible);
         engine.destroy();
         host.destroy();
     }
@@ -139,30 +158,33 @@ TestCase {
         host.destroy();
     }
 
-    function test_full_commander_names_fit_on_a_wide_screen() {
-        var owners = [testCase.owner(1, "Quintus Fabius Maximus", 1, "roman_republic", true), testCase.owner(2, "Hannibal Barca of Carthage", 2, "carthage", true), testCase.owner(3, "Publius Cornelius Scipio", 1, "roman_republic", true), testCase.owner(4, "Hasdrubal Barca", 2, "carthage", true)];
-        var engine = engineComponent.createObject(testCase, {
-                "owner_info": owners
+    function test_every_name_is_written_out_data() {
+        return [{
+                "tag": "1920",
+                "width": 1920
+            }, {
+                "tag": "1280",
+                "width": 1280
+            }];
+    }
+
+    function test_every_name_is_written_out(data) {
+        const engine = engineComponent.createObject(testCase, {
+                "owner_info": [testCase.owner(1, "Quintus Fabius Maximus", 1, "roman_republic", true), testCase.owner(2, "Hannibal Barca of Carthage", 2, "carthage", true), testCase.owner(3, "Publius Cornelius Scipio", 1, "roman_republic", true), testCase.owner(4, "Hasdrubal Barca", 2, "carthage", true)]
             });
-        var host = hostComponent.createObject(testCase, {
-                "width": 1920,
+        const host = hostComponent.createObject(testCase, {
+                "width": data.width,
                 "height": 360
             });
         host.hud.engine = engine;
         host.hud.refresh();
         wait(50);
-        var board = findChild(host.hud, "spectatorBoard");
-        var seen = 0;
-        for (var i = 0; i < board.contentItem.children.length; ++i) {
-            var row = board.contentItem.children[i];
-            if (row.objectName !== "spectatorArmyRow")
-                continue;
-            var label = findChild(row, "spectatorArmyName");
-            verify(label !== null);
-            verify(!label.truncated, "'" + label.text + "' was elided with room to spare");
-            ++seen;
+        for (let i = 0; i < 4; ++i) {
+            const stone = findChild(host.hud, "armyStone_" + i);
+            verify(!stone.cut_off, "'" + stone.words + "' was cut off");
+            const right = stone.mapToItem(host.hud, stone.width, 0).x;
+            verify(right <= data.width, stone.words + " leaves the screen at " + right);
         }
-        compare(seen, 4);
         engine.destroy();
         host.destroy();
     }
@@ -175,6 +197,7 @@ TestCase {
 
             property var owner_info: []
             property int selected_player_id: 1
+            property int holdings: -1
             property bool is_spectator_mode: true
 
             function get_player_stats(ownerId) {
@@ -183,7 +206,7 @@ TestCase {
                     "losses": ownerId * 2,
                     "lossesToWild": ownerId === 2 ? 3 : 0,
                     "troopsRecruited": ownerId * 3,
-                    "barracksOwned": ownerId,
+                    "barracksOwned": fakeEngine.holdings >= 0 ? fakeEngine.holdings : ownerId,
                     "playTimeSec": 60,
                     "gameEnded": false
                 };
@@ -201,6 +224,8 @@ TestCase {
                 id: spectator
 
                 anchors.fill: parent
+                facts: StateBook {
+                }
             }
         }
     }

@@ -1293,7 +1293,10 @@ ApplicationWindow {
         onPrimaryActivated: {
             if (renderer_failed)
                 game.exit_game();
-            else if (game)
+        }
+        // However it is closed: the same error must be able to show again.
+        onClosed: {
+            if (!renderer_failed && game)
                 game.clear_error();
         }
     }

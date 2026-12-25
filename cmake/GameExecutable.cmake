@@ -76,7 +76,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/StyledButton.qml
             ui/qml/StyledComboBox.qml
             ui/qml/HUD.qml
-            ui/qml/HUDTop.qml
+            ui/qml/MapStone.qml
             ui/qml/MinimapView.qml
             ui/qml/MinimapOverlay.qml
             ui/qml/MinimapMark.qml
@@ -100,16 +100,16 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/TroopReport.qml
             ui/qml/WallStyle.qml
             ui/qml/Miniature.qml
+            ui/qml/Battlements.qml
+            ui/qml/BreakingShield.qml
+            ui/qml/CommanderWall.qml
+            ui/qml/RpgOpponent.qml
+            ui/qml/WallEnd.qml
             ui/qml/WallStone.qml
             ui/qml/SquadStone.qml
-            ui/qml/HudConsolePlate.qml
-            ui/qml/HUDBottomCommander.qml
             ui/qml/HUDBottomSpectator.qml
             ui/qml/UnitInspectPanel.qml
-            ui/qml/BarracksProductionView.qml
-            ui/qml/RecruitCard.qml
             ui/qml/RpgBearingStrip.qml
-            ui/qml/RpgChampionBar.qml
             ui/qml/RpgFinaleOverlay.qml
             ui/qml/RpgFpvOverlay.qml
             ui/qml/RpgMeter.qml
@@ -127,20 +127,6 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/ControlGroupStrip.qml
             ui/qml/HintCard.qml
             ui/qml/SiteNote.qml
-            ui/qml/ProductionPanel.qml
-            ui/qml/ProductionBarracksQueue.qml
-            ui/qml/ProductionBarracksRoster.qml
-            ui/qml/ProductionHomeSection.qml
-            ui/qml/ProductionRallySection.qml
-            ui/qml/ProductionBuilderSection.qml
-            ui/qml/ProductionConstructionCard.qml
-            ui/qml/ProductionMarketplaceSection.qml
-            ui/qml/ProductionTempleSection.qml
-            ui/qml/ProductionResearchSection.qml
-            ui/qml/ProductionHiringSection.qml
-            ui/qml/ProductionBuildingHeader.qml
-            ui/qml/ProductionFarmSection.qml
-            ui/qml/ProductionEmptyHint.qml
             ui/qml/SaveGamePanel.qml
             ui/qml/LoadGamePanel.qml
             ui/qml/SaveSlotRow.qml

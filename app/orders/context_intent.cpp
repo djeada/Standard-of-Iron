@@ -16,7 +16,6 @@ auto rally_placement_mode(CursorMode mode) -> bool {
 auto interact_mode(CursorMode mode) -> bool {
   switch (mode) {
   case CursorMode::Heal:
-  case CursorMode::Build:
   case CursorMode::Deliver:
   case CursorMode::Collect:
   case CursorMode::Repair:
@@ -25,6 +24,7 @@ auto interact_mode(CursorMode mode) -> bool {
   case CursorMode::PlaceBuilding:
     return true;
   case CursorMode::Normal:
+  case CursorMode::Build:
   case CursorMode::Patrol:
   case CursorMode::Attack:
   case CursorMode::PlaceCommanderRally:
@@ -140,6 +140,11 @@ auto resolve_context_intent(const ContextIntentRequest& request)
       request.selection != nullptr && !request.selection->empty();
   if (!has_selection) {
     return nothing_to_advise(QObject::tr("Nothing selected"));
+  }
+
+  // The order waits for a building to be chosen, not for anything on the field.
+  if (request.cursor_mode == CursorMode::Build) {
+    return nothing_to_advise(QObject::tr("Choose a building first"));
   }
 
   if (interact_mode(request.cursor_mode)) {

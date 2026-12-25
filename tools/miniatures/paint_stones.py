@@ -25,9 +25,13 @@ SHADOW = np.array([64, 40, 36], float)
 STONES = {
     "rome": ["#e3d3b0", "#d9c69f", "#e9dcbd", "#d3bf97"],
     "carthage": ["#ece4d2", "#e2d7c0", "#f1ead9", "#dfd3bb"],
+    # Stones the dead have dragged from their own graves.
+    "grave": ["#a9a896", "#9d9c8b", "#b2b1a0", "#979686"],
 }
 PAINT_RED = np.array([163, 32, 42], float)
 PURPLE = np.array([91, 42, 134], float)
+SOOT = np.array([44, 46, 40], float)
+BANDS = {"rome": PAINT_RED, "carthage": PURPLE, "grave": SOOT}
 
 
 def colour(text: str) -> np.ndarray:
@@ -93,6 +97,61 @@ def paint(tint: np.ndarray, seed: int, band: bool) -> Image.Image:
     return Image.fromarray(picture.astype(np.uint8), "RGBA")
 
 
+def paint_block(tint: np.ndarray, band: np.ndarray, seed: int) -> Image.Image:
+    """One block of the battlements that stand for a man's life."""
+    rng = np.random.default_rng(seed)
+    columns, rows, top = 31 * SCALE, 35 * SCALE, 8 * SCALE
+    shape = (rows, columns)
+    y, x = np.mgrid[0:rows, 0:columns].astype(float)
+    left = x - 1.5 + cloud(rng, shape, 14) * 0.9
+    right = columns - 2.5 - x + cloud(rng, shape, 14) * 0.9
+    far = y - 1.5 + cloud(rng, shape, 16) * 0.8
+    near = rows - 1.5 - y + cloud(rng, shape, 16) * 0.8
+    lip = y - top + cloud(rng, shape, 18) * 0.9
+    light = np.where(lip < 0, 1.05, 0.90)
+    light += 0.10 * np.exp(-((lip / (0.4 * ROUNDING)) ** 2))
+    light -= 0.26 * (1 - smooth(0, ROUNDING, left))
+    light += 0.05 * (1 - smooth(0, ROUNDING, right))
+    light -= 0.16 * (1 - smooth(0, ROUNDING, near))
+    light += 0.02 * cloud(rng, shape, 30) + 0.007 * rng.normal(0, 1, shape)
+    rgb = tint * light[..., None]
+    edge = lip / SCALE + 0.4 * cloud(rng, shape, 12)
+    stripe = smooth(8.6, 9.6, edge) * (1 - smooth(14.0, 15.0, edge))
+    stripe *= np.clip(0.86 + 0.25 * cloud(rng, shape, 6), 0, 1)
+    rgb = rgb * (1 - stripe[..., None]) + band * light[..., None] * stripe[..., None]
+    solid = np.ones(shape)
+    for side in (left, right, far, near):
+        solid = solid * smooth(-0.7, 0.7, side)
+    return Image.fromarray(
+        np.dstack([np.clip(rgb, 0, 255), solid * 255]).astype(np.uint8), "RGBA"
+    )
+
+
+def paint_rubble(tint: np.ndarray, seed: int) -> Image.Image:
+    """What is left where such a block has fallen."""
+    rng = np.random.default_rng(seed)
+    columns, rows = 31 * SCALE, 14 * SCALE
+    y, x = np.mgrid[0:rows, 0:columns].astype(float)
+    rgb = np.broadcast_to(SHADOW, (rows, columns, 3)).copy()
+    alpha = np.zeros((rows, columns))
+    middles = sorted(rng.uniform(0.3, 0.86, 6))
+    for depth in middles:
+        cx, cy = rng.uniform(6, columns - 6), depth * rows
+        rx = rng.uniform(1.6, 4.4) * SCALE * (0.6 + 0.5 * depth)
+        ry = rx * rng.uniform(0.55, 0.75)
+        off = np.hypot((x - cx) / rx, (y - cy) / ry)
+        fallen = 0.32 * (1 - smooth(0.7, 1.5, np.hypot((x - cx + rx * 0.5) / rx, (y - cy - ry * 0.45) / ry)))
+        rgb = np.where((fallen > alpha)[..., None], SHADOW, rgb)
+        alpha = np.maximum(alpha, fallen)
+        body = 1 - smooth(1 - 1.2 / ry, 1 + 0.6 / ry, off)
+        light = 0.93 + 0.16 * (x - cx) / rx - 0.22 * (y - cy) / ry
+        rgb = rgb * (1 - body[..., None]) + tint * light[..., None] * body[..., None]
+        alpha = np.maximum(alpha, body)
+    return Image.fromarray(
+        np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8), "RGBA"
+    )
+
+
 def paint_ring(size: tuple[int, int], width: float, seed: int, strength: float) -> Image.Image:
     """A ring laid down with one pull of the brush, seen from the height of the camera."""
     rng = np.random.default_rng(seed)
@@ -124,6 +183,11 @@ def main() -> int:
             seed = 100 * (nation == "carthage") + index
             picture = paint(colour(tint), seed, nation == "carthage")
             picture.save(output / f"stone_{nation}_{index + 1}.png", optimize=True)
+        seed = sum(map(ord, nation))
+        paint_block(colour(tints[0]), BANDS[nation], seed).save(
+            output / f"block_{nation}.png", optimize=True
+        )
+        paint_rubble(colour(tints[1]), seed).save(output / f"rubble_{nation}.png", optimize=True)
     paint_ring((88, 26), 3.2, 7, 1.0).save(output / "ring.png", optimize=True)
     paint_ring((20, 8), 1.5, 8, 0.85).save(output / "empty.png", optimize=True)
     return 0

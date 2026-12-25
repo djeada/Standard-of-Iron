@@ -196,14 +196,14 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
                   rts,
                   system,
                   QObject::tr("Speed up the battle"),
-                  QObject::tr("Steps through the speeds shown on the top bar"),
+                  QObject::tr("Steps through the speeds, from half up to quadruple"),
                   QStringLiteral("+"),
                   false});
   catalog.append({QStringLiteral("rts.speed_down"),
                   rts,
                   system,
                   QObject::tr("Slow down the battle"),
-                  QObject::tr("Steps through the speeds shown on the top bar"),
+                  QObject::tr("Steps through the speeds, from half up to quadruple"),
                   QStringLiteral("-"),
                   false});
   catalog.append({QStringLiteral("rts.camera_pan_up"),
@@ -291,7 +291,7 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
                   camera,
                   QObject::tr("Reset camera"),
                   QObject::tr("Returns to your own camp at the framing the mission "
-                              "opened with. The top bar has the same button."),
+                              "opened with."),
                   QStringLiteral("Home"),
                   false});
   catalog.append({QStringLiteral("rts.select"),

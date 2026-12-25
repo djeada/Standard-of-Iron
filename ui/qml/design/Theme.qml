@@ -28,6 +28,9 @@ QtObject {
     // the letters of an inscription for anything that heads a passage.
     readonly property color ink: highContrast ? "#000000" : Core.Theme.ink
     readonly property color inkMuted: highContrast ? "#1a1a1a" : Core.Theme.inkMuted
+    // Words over the open field, and the dark line that sets them off from it.
+    readonly property color limewash: Core.Theme.limewash
+    readonly property color limewashEdge: Core.Theme.limewashEdge
     readonly property color rubric: highContrast ? "#5a0000" : Core.Theme.rubric
 
     readonly property string grainTexture: "qrc:/assets/visuals/ui/iron_grain.png"

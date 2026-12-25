@@ -5,8 +5,8 @@ Item {
     id: root
 
     property var bearings: []
-    property string focusName: ""
-    property bool championNamed: false
+    // Who is named on the wall at the foot of the screen.
+    property string opponentName: ""
     property string district: ""
     readonly property var districtNames: ({
             "emporium_quay": qsTr("Emporium quay"),
@@ -74,9 +74,9 @@ Item {
     readonly property real halfSpanDegrees: 90
     readonly property real pixelsPerDegree: (width * 0.5 - root.edgeInset) / halfSpanDegrees
     readonly property real edgeInset: Math.round(14 * unit)
-    readonly property color plate: Design.Theme.backgroundDeep
+    readonly property color plate: Design.Theme.limewashEdge
     readonly property color bronze: Design.Theme.accent
-    readonly property color bone: Design.Theme.textPrimary
+    readonly property color bone: Design.Theme.limewash
     readonly property color ember: Design.Theme.danger
 
     // Choose one legible glyph where bearings meet, including at the
@@ -209,14 +209,7 @@ Item {
 
     implicitHeight: Math.round(36 * unit)
 
-    // A graduated rule laid across the top of the view, as on a groma.
-    Design.IronPlate {
-        anchors.fill: parent
-        fill: Design.Theme.backgroundRaised
-        fillOpacity: 0.90
-        chamfer: Design.Metrics.chamferSmall
-    }
-
+    // A graduated rule in limewash across the top of the view, as on a groma.
     Item {
         id: dial
 
@@ -241,17 +234,14 @@ Item {
                 y: major ? dial.height * 0.5 - height * 0.5 : dial.height - height - Math.round(5 * root.unit)
                 width: Math.max(1, Math.round((major ? 2 : 1) * root.unit))
                 height: Math.round((major ? 14 : 8) * root.unit)
-                color: cardinal ? "transparent" : Qt.rgba(root.bone.r, root.bone.g, root.bone.b, major ? 0.6 : 0.36)
+                color: cardinal ? "transparent" : Qt.rgba(root.bone.r, root.bone.g, root.bone.b, major ? 0.9 : 0.6)
 
-                Text {
+                Lime {
                     anchors.centerIn: parent
                     visible: parent.cardinal
                     // Commander yaw starts at +Z (south) and increases toward +X (east).
                     text: [qsTr("S"), qsTr("E"), qsTr("N"), qsTr("W")][Math.floor(parent.index / 6)]
-                    color: root.bone
-                    font.family: Design.Typography.family
-                    font.pixelSize: root.fontPixels
-                    font.weight: Design.Typography.bold
+                    font.pixelSize: Math.round(root.fontPixels * 1.2)
                 }
             }
         }
@@ -335,9 +325,7 @@ Item {
         anchors.topMargin: Math.round(6 * root.unit)
         width: Math.min(root.width, captionLabel.implicitWidth + Math.round(18 * root.unit))
         height: captionLabel.implicitHeight + Math.round(6 * root.unit)
-        // The champion's own bar hangs right under the strip and names him.
-        readonly property bool named: root.championNamed && entry !== null && (entry.kind === "enemy" || entry.kind === "enemy_commander")
-        opacity: entry !== null ? (!named && (!root.focusName || root.focusName !== entry.label) ? 1.0 : 0.0) : (arrival.running ? 1.0 : 0.0)
+        opacity: entry !== null ? (!root.opponentName || root.opponentName !== entry.label ? 1.0 : 0.0) : (arrival.running ? 1.0 : 0.0)
         visible: opacity > 0.0
 
         Behavior on opacity  {
@@ -346,14 +334,7 @@ Item {
             }
         }
 
-        Design.IronPlate {
-            anchors.fill: parent
-            fill: Design.Theme.backgroundRaised
-            fillOpacity: 0.90
-            chamfer: Design.Metrics.chamferSmall
-        }
-
-        Text {
+        Lime {
             id: captionLabel
 
             objectName: "rpgBearingCaptionLabel"
@@ -364,9 +345,7 @@ Item {
             elide: Text.ElideRight
             text: caption.entry !== null ? root.caption_for(caption.entry) : arrival.running ? arrival.name : ""
             color: caption.entry !== null ? Qt.lighter(root.color_for(caption.entry.kind), 1.25) : root.bone
-            font.family: Design.Typography.family
-            font.pixelSize: root.fontPixels
-            font.weight: Design.Typography.bold
+            font.pixelSize: Math.round(root.fontPixels * 1.15)
         }
     }
 }

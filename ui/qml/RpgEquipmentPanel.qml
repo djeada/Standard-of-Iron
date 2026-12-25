@@ -789,7 +789,6 @@ Item {
                             height: Math.max(6, s(7))
                             value: Math.max(0.04, Number(modelData.bar))
                             fillColor: modelData.trend > 0 ? Design.Theme.success : (modelData.trend < 0 ? Design.Theme.danger : details.tierColor)
-                            crest: false
                         }
                     }
                 }

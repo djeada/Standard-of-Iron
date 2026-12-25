@@ -12,36 +12,38 @@ Item {
     property bool speed_locked: false
     readonly property real current_speed: (typeof game !== 'undefined' && game && game.time_scale > 0) ? game.time_scale : 1
     property string current_command_mode: "normal"
-    // In the field everything stands on the wall at the foot of the screen; the bar at the
-    // top is for watching a match and for leading the commander in person.
-    readonly property bool wall_stands: !hud.commander_rpg_mode && !(typeof game !== 'undefined' && game && (game.is_spectator_mode || game.commander.mode_state === "active"))
-    readonly property Item wall: hud.wall_stands ? bottomPanelLoader.item : null
+    // Everything stands on the wall at the foot of the screen. The commander brings a wall of
+    // his own and has the map in the corner.
+    readonly property Item wall: bottomPanelLoader.item
     readonly property rect map_zone: {
         if (!hud.wall)
-            return hudTop.minimapZone;
+            return field_map.visible ? Qt.rect(field_map.x, field_map.y, field_map.width, field_map.height) : Qt.rect(0, 0, 0, 0);
         const on_wall = hud.wall.map_zone;
         return Qt.rect(on_wall.x, bottomPanel.y + on_wall.y, on_wall.width, on_wall.height);
     }
+    // The task whose mark on the map stands out.
+    readonly property string watch_target: questLog.visible ? questLog.target.id || "" : ""
+    // How much of the right edge the map in the corner takes.
+    readonly property real field_map_inset: field_map.visible ? hud.width - field_map.x : 0
     // What stands over the left end of the bottom panel has to clear the map there.
     readonly property int bottom_left_margin: hud.wall ? Math.round(hud.map_zone.x + hud.map_zone.width) + Design.Metrics.space12 : Design.Metrics.hudZoneMargin
 
     // Where the mouse is over the field.
 
-    property int top_panel_height: topPanel.height
     property int bottom_panel_height: bottomPanel.height
 
     readonly property int bottom_reserved_height: rpgFpvOverlay.visible ? Math.max(bottomPanel.height, Math.ceil(rpgFpvOverlay.reservedBottom)) : bottomPanel.height
-    readonly property real top_reserved_height: rpgFpvOverlay.visible ? rpgFpvOverlay.reservedTop : hud.wall_stands ? 0 : Math.max(topPanel.height, hudTop.barHeight)
+    readonly property real top_reserved_height: rpgFpvOverlay.visible ? rpgFpvOverlay.reservedTop : 0
 
-    readonly property int left_stack_bottom: left_stack.height > 0 ? Math.round(left_stack.y + left_stack.height) : topPanel.height
+    readonly property int left_stack_bottom: left_stack.height > 0 ? Math.round(left_stack.y + left_stack.height) : 0
     readonly property int left_stack_right: left_stack.height > 0 ? Math.round(left_stack.x + left_stack.width) : 0
     property int left_overlay_right: 0
     // What else is stacked on the bottom panel's left end, for overlays to clear.
     readonly property int bottom_left_badge_height: formationPanel.visible ? formationPanel.height + Design.Metrics.space12 : (formationStatusBadge.visible ? formationStatusBadge.height + Design.Metrics.space12 : 0)
 
-    readonly property int right_stack_bottom: hudTop.minimapZone.height > 0 ? Math.round(hudTop.minimapZone.y + hudTop.minimapZone.height + Design.Metrics.space8) : topPanel.height + Design.Metrics.space8
+    readonly property int right_stack_bottom: (field_map.visible ? Math.round(field_map.y + field_map.height) : 0) + Design.Metrics.space8
 
-    readonly property bool minimap_drag_active: hud.wall ? hud.wall.map_drag_active : hudTop.minimapDragActive
+    readonly property bool minimap_drag_active: hud.wall ? hud.wall.map_drag_active : field_map.pressed
 
     readonly property bool commander_message_showing: commanderMessage.showing
 
@@ -85,7 +87,7 @@ Item {
         return Math.max(0, hud.appeal_wanted_shift);
     }
 
-    readonly property int center_stack_bottom: allyAppeals.visible && allyAppeals.height > 0 && !hud.appeal_docked ? Math.round(allyAppeals.y + allyAppeals.height) : topPanel.height
+    readonly property int center_stack_bottom: allyAppeals.visible && allyAppeals.height > 0 && !hud.appeal_docked ? Math.round(allyAppeals.y + allyAppeals.height) : 0
 
     readonly property Item keyboard_owner: (hudVictory.visible && !hudVictory.collapsed) ? hudVictory : null
 
@@ -126,9 +128,8 @@ Item {
     }
 
     function right_stack_margin(card_height) {
-        var preferred = hud.right_stack_bottom - topPanel.height;
-        var latest = hud.height - topPanel.height - hud.bottom_reserved_height - Design.Metrics.space8 - card_height;
-        return Math.max(Design.Metrics.space8, Math.min(preferred, latest));
+        const latest = hud.height - hud.bottom_reserved_height - Design.Metrics.space8 - card_height;
+        return Math.max(Design.Metrics.space8, Math.min(hud.right_stack_bottom, latest));
     }
     property int selection_tick: 0
     property bool has_production_selection: false
@@ -193,7 +194,7 @@ Item {
     function blocks_world_pointer(x, y) {
         if (!hud.visible)
             return false;
-        if (y < hud.top_panel_height || hud.blocks_edge_scroll(x, y))
+        if (hud.blocks_edge_scroll(x, y))
             return true;
         if (y > (hud.height - hud.bottom_panel_height)) {
             var bottomHud = bottomPanelLoader.item;
@@ -333,47 +334,23 @@ Item {
         id: match_facts
     }
 
-    Item {
-        id: topPanel
+    // The commander's map: smaller, and out of the way of the fight.
+    MinimapView {
+        id: field_map
 
-        anchors.top: parent.top
-        anchors.left: parent.left
+        objectName: "fieldMap"
+        visible: hud.commander_rpg_mode && !hud.commander_finale && hud.width >= 620
+        width: Math.round(hud.height * 0.16)
+        height: width
         anchors.right: parent.right
-        height: hud.wall_stands ? 0 : hudTop.directControl ? hudTop.barHeight + Design.Metrics.space8 : Math.max(hudTop.barHeight, parent.height * 0.08)
-        opacity: hud.commander_finale ? 0.0 : 1.0
-        enabled: !hud.commander_finale
-
-        Behavior on opacity  {
-            NumberAnimation {
-                duration: Design.Motion.reducedMotion ? 0 : Design.Motion.normal
-            }
-        }
-
-        HUDTop {
-            id: hudTop
-
-            anchors.fill: parent
-            visible: !hud.wall_stands
-            facts: match_facts
-            game_is_paused: hud.game_is_paused
-            current_speed: hud.current_speed
-            speed_locked: hud.speed_locked
-            commander_rpg_mode: hud.commander_rpg_mode
-            directControl: hud.commander_rpg_mode && !hud.commander_rally_overlay_blocked
-            watchTarget: questLog.visible ? (questLog.target.id || "") : ""
-            onPause_toggled: {
-                hud.pause_toggled();
-            }
-            onSpeed_changed: function (s) {
-                hud.speed_changed(s);
-            }
-            onEconomy_help_requested: economyHelpPanel.visible = true
-            onHelp_requested: hud.help_requested()
-            objectives_visible: hud.objectives_visible
-            onObjectives_toggled: hud.toggle_objectives()
-            camera_legend_visible: hud.camera_legend_visible
-            onCamera_legend_toggled: hud.toggle_camera_legend()
-        }
+        anchors.top: parent.top
+        anchors.margins: Design.Metrics.space8
+        z: 100
+        accessibleName: qsTr("Minimap")
+        minimap: match_facts.game_ready() ? game.minimap : null
+        waveAlerts: match_facts.game_ready() && game.waves ? game.waves.alerts : []
+        currentTask: hud.watch_target
+        taskPins: match_facts.task_pins
     }
 
     Item {
@@ -383,32 +360,19 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
 
-        readonly property int baseHeight: Design.Metrics.bottomBarHeight(parent.height, hud.commander_rpg_mode)
-
-        height: {
-            if (hud.wall)
-                return hud.wall.standing_height;
-            if (hud.commander_rpg_mode && !hud.commander_rally_overlay_blocked)
-                return 0;
-            return baseHeight;
-        }
+        height: hud.wall ? hud.wall.standing_height : 0
         visible: height > 0
-        clip: !hud.wall_stands
 
-        Design.IronStill {
+        Loader {
+            id: bottomPanelLoader
+
             anchors.fill: parent
-            active: !hud.wall_stands
-
-            Loader {
-                id: bottomPanelLoader
-                anchors.fill: parent
-                sourceComponent: {
-                    if (typeof game === 'undefined')
-                        return rtsBottomHudComponent;
-                    if (game.is_spectator_mode)
-                        return spectatorBottomHudComponent;
-                    return game.commander.mode_state === "active" ? commanderBottomHudComponent : rtsBottomHudComponent;
-                }
+            sourceComponent: {
+                if (typeof game === 'undefined')
+                    return rtsBottomHudComponent;
+                if (game.is_spectator_mode)
+                    return spectatorBottomHudComponent;
+                return hud.commander_rpg_mode ? null : rtsBottomHudComponent;
             }
         }
 
@@ -418,7 +382,15 @@ Item {
             HUDBottomSpectator {
                 objectName: "spectatorBottomHud"
                 anchors.fill: parent
+                facts: match_facts
                 selection_tick: hud.selection_tick
+                game_is_paused: hud.game_is_paused
+                current_speed: hud.current_speed
+                speed_locked: hud.speed_locked
+                onPause_toggled: hud.pause_toggled()
+                onSpeed_changed: function (speed) {
+                    hud.speed_changed(speed);
+                }
                 onFollow_requested: function (owner_id) {
                     if (typeof game === 'undefined')
                         return;
@@ -443,7 +415,7 @@ Item {
                 speed_locked: hud.speed_locked
                 objectives_visible: hud.objectives_visible
                 camera_legend_visible: hud.camera_legend_visible
-                watch_target: questLog.visible ? (questLog.target.id || "") : ""
+                watch_target: hud.watch_target
                 onPause_toggled: hud.pause_toggled()
                 onSpeed_changed: function (speed) {
                     hud.speed_changed(speed);
@@ -464,23 +436,14 @@ Item {
                 }
             }
         }
-
-        Component {
-            id: commanderBottomHudComponent
-
-            HUDBottomCommander {
-                anchors.fill: parent
-                external_status: hud.commander_status
-            }
-        }
     }
 
     // What is written down for the player, one slip under the other.
     Column {
         id: left_stack
 
-        anchors.top: topPanel.bottom
-        anchors.topMargin: (hud.wall_stands ? 0 : Math.max(0, hudTop.barHeight - topPanel.height)) + Design.Metrics.space8
+        anchors.top: parent.top
+        anchors.topMargin: Design.Metrics.space8
         anchors.left: parent.left
         anchors.leftMargin: Design.Metrics.hudZoneMargin
         z: 1
@@ -498,7 +461,7 @@ Item {
             paper: true
             still: true
 
-            visible: !hud.wall_stands && !convoyTracker.active && !hudTop.objectiveShownInline && !questLog.visible && match_facts.primaryObjectiveText !== "" && !hud.commander_finale && !(typeof game !== 'undefined' && game.is_spectator_mode)
+            visible: hud.commander_rpg_mode && !convoyTracker.active && !questLog.visible && match_facts.primaryObjectiveText !== "" && !hud.commander_finale
 
             RowLayout {
                 id: objectiveCardContent
@@ -580,7 +543,7 @@ Item {
             id: matchClock
 
             facts: match_facts
-            visible: !hud.wall_stands && (match_facts.timed || match_facts.waves !== null) && !hud.commander_finale
+            visible: hud.commander_rpg_mode && (match_facts.timed || match_facts.waves !== null) && !hud.commander_finale
         }
 
         QuestLog {
@@ -748,7 +711,7 @@ Item {
 
         // While goods are fetched the pointer itself says what is wrong.
         placement: typeof game !== 'undefined' && hud.current_command_mode !== "collect" ? game.placement : null
-        costs: hud.wall ? hud.wall.site_costs : []
+        costs: hud.wall && hud.wall.site_costs || []
         pointer: typeof game !== 'undefined' ? Qt.point(game.global_cursor_x, game.global_cursor_y) : Qt.point(0, 0)
         room: Qt.rect(Design.Metrics.hudZoneMargin, Design.Metrics.hudZoneMargin, hud.width - 2 * Design.Metrics.hudZoneMargin, bottomPanel.y - 2 * Design.Metrics.hudZoneMargin)
         unit: hud.wall ? hud.wall.unit : 1
@@ -758,12 +721,12 @@ Item {
         id: allyAppeals
 
         objectName: "allyAppealPanel"
-        anchors.top: topPanel.bottom
+        anchors.top: parent.top
         anchors.horizontalCenter: hud.appeal_docked ? undefined : parent.horizontalCenter
         anchors.horizontalCenterOffset: -hud.appeal_clearance_shift
         anchors.right: hud.appeal_docked ? parent.right : undefined
         anchors.rightMargin: Design.Metrics.hudZoneMargin
-        anchors.topMargin: hud.appeal_docked ? Math.max(Design.Metrics.space8, hud.right_message_bottom - topPanel.height + Design.Metrics.space8) : Design.Metrics.space8
+        anchors.topMargin: hud.appeal_docked ? Math.max(Design.Metrics.space8, hud.right_message_bottom + Design.Metrics.space8) : Design.Metrics.space8
 
         gate: !hud.commander_rpg_mode
 
@@ -784,7 +747,7 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: Design.Metrics.hudZoneMargin
 
-        readonly property real rightLimit: hudTop.minimapZone.width > 0 ? hudTop.minimapZone.x : hud.width
+        readonly property real rightLimit: hud.width - hud.field_map_inset
         width: Math.min(cameraLegend.implicitWidth, Math.max(0, rightLimit - anchors.leftMargin - Design.Metrics.space8))
         height: Math.min(cameraLegend.implicitHeight, Math.max(0, bottomPanel.y - hud.bottom_left_badge_height - y - Design.Metrics.space12))
         contentWidth: width
@@ -894,7 +857,7 @@ Item {
 
         anchors.fill: parent
         camera: typeof game !== 'undefined' ? game.camera : null
-        topInset: rpgFpvOverlay.visible ? hud.top_reserved_height : topPanel.height
+        topInset: hud.top_reserved_height
         bottomInset: hud.bottom_reserved_height
         active: floatingNumbers.visible || rpgFpvOverlay.visible || tutorialFocusOverlay.visible || commanderMarks.visible || missionWaymark.tracking
     }
@@ -906,25 +869,24 @@ Item {
         projector: worldProjector
         active: convoyTracker.visible || questLog.visible
         leftInset: hud.left_stack_right
-        rightInset: hudTop.minimapZone.width > 0 ? hud.width - hudTop.minimapZone.x : 0
+        rightInset: hud.field_map_inset
     }
 
     RpgFpvOverlay {
         id: rpgFpvOverlay
         anchors.fill: parent
         bottomInset: bottomPanel.height
-        topInset: hudTop.directControl && topWidth >= scaled(180) ? 0 : Math.max(topPanel.height, hudTop.barHeight)
         topSideInset: {
             var leftInset = hud.left_stack_right;
-            var minimapInset = hudTop.minimapZone.width > 0 ? hud.width - hudTop.minimapZone.x : 0;
-            var maxInset = Math.max(leftInset, minimapInset, hudTop.directControl ? hudTop.barRight : 0);
+            var maxInset = Math.max(leftInset, hud.field_map_inset);
             return maxInset > 0 ? maxInset + Design.Metrics.space8 : 0;
         }
         status: hud.commander_status
         missionTarget: hud.missionTarget
         commander: typeof game !== 'undefined' && game !== null ? game.commander : null
         projector: worldProjector
-        visible: hud.commander_rpg_mode && !hud.commander_rally_overlay_blocked && !hud.commander_finale
+        plantingFlag: hud.commander_rally_overlay_blocked
+        visible: hud.commander_rpg_mode && !hud.commander_finale
     }
 
     RpgFinaleOverlay {
@@ -942,7 +904,6 @@ Item {
         anchors.fill: parent
         projector: worldProjector
         points: (typeof game !== 'undefined' && game.tutorial && game.tutorial.active) ? game.tutorial.focus_points : []
-        topInset: topPanel.height
         bottomInset: bottomPanel.height
         z: 1
         visible: !hud.commander_rpg_mode && points.length > 0
@@ -974,7 +935,7 @@ Item {
 
         // Led in person, the player reads him as a subtitle under the compass.
         x: compact ? Math.round((parent.width - width) / 2) : parent.width - width - Design.Metrics.hudZoneMargin
-        y: compact ? Math.ceil(rpgFpvOverlay.reservedTop) + Design.Metrics.space8 : topPanel.height + hud.right_stack_margin(commanderMessage.height)
+        y: compact ? Math.ceil(rpgFpvOverlay.reservedTop) + Design.Metrics.space8 : hud.right_stack_margin(commanderMessage.height)
         maxHeight: Math.max(Design.Metrics.space24 * 6, hud.height - hud.bottom_reserved_height - hud.right_stack_bottom - Design.Metrics.space16)
         compact: hud.commander_rpg_mode
         // He waits his turn while the commander goes through his pack.
@@ -987,7 +948,7 @@ Item {
         id: hudVictory
 
         anchors.fill: parent
-        strip_top_margin: topPanel.height + Design.Metrics.space8
+        strip_top_margin: Design.Metrics.space8
         onReturn_to_main_menu_requested: {
             hud.return_to_main_menu_requested();
         }

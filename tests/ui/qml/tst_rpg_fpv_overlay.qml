@@ -422,7 +422,7 @@ TestCase {
         host.destroy();
     }
 
-    function test_guarded_special_uses_the_shield_bash_cooldown_without_rebuilding_the_bar() {
+    function test_guarded_special_uses_the_shield_bash_cooldown_without_rebuilding_the_wall() {
         var status = quietStatus();
         status.shield_bash_ready = false;
         status.shield_bash_cooldown = 5;
@@ -430,17 +430,17 @@ TestCase {
         var host = makeOverlay(1280, 720, status);
         var overlay = host.overlay;
         var key = "rpgAbilityTile_commander.special_action";
-        var tile = findChild(overlay, key);
-        verify(tile.isReady && !tile.bash);
-        compare(tile.cdRatio, 0);
+        var stone = findChild(overlay, key);
+        verify(stone.ready && !stone.bash);
+        compare(stone.share, 1);
         overlay.status = Object.assign({}, status, {
                 "guard_active": true
             });
-        verify(findChild(overlay, key) === tile, "polling the guard must preserve the tile");
-        verify(tile.bash && !tile.isReady);
-        compare(tile.cdRatio, 0.6);
+        verify(findChild(overlay, key) === stone, "polling the guard must preserve the stone");
+        verify(stone.bash && !stone.ready);
+        compare(stone.share, 0.4, "he is painted as far as he has recovered");
         overlay.status = status;
-        verify(tile.isReady && !tile.bash);
+        verify(stone.ready && !stone.bash);
         host.destroy();
     }
 
@@ -487,7 +487,7 @@ TestCase {
         host.destroy();
     }
 
-    function test_ability_keycaps_follow_the_bindings() {
+    function test_ability_keys_follow_the_bindings() {
         var status = quietStatus();
         status["aura_available"] = true;
         status["aura_ready"] = true;
@@ -496,16 +496,16 @@ TestCase {
         var overlay = host.overlay;
         var actions = ["commander.special_action", "commander.ability_vanguard_rush", "commander.ability_second_wind", "commander.ability_aura", "commander.rally"];
         for (var i = 0; i < actions.length; ++i) {
-            var keycap = findChild(overlay, "rpgAbilityKey_" + actions[i]);
-            verify(keycap !== null, actions[i] + " has no ability tile");
-            compare(keycap.text, InputBindings.display_shortcut_for(actions[i]), actions[i] + " advertises a key the player did not bind");
+            var stone = findChild(overlay, "rpgAbilityTile_" + actions[i]);
+            verify(stone !== null, actions[i] + " has no stone");
+            compare(stone.small_words, InputBindings.display_shortcut_for(actions[i]), actions[i] + " advertises a key the player did not bind");
         }
         host.destroy();
     }
 
-    function test_the_aura_tile_needs_an_aura() {
+    function test_the_aura_stone_needs_an_aura() {
         var host = makeOverlay(1280, 720, quietStatus());
-        verify(findChild(host.overlay, "rpgAbilityKey_commander.ability_aura") === null, "a commander without an aura shows an aura tile");
+        verify(findChild(host.overlay, "rpgAbilityTile_commander.ability_aura") === null, "a commander without an aura has a stone for it");
         host.destroy();
     }
 
@@ -515,15 +515,15 @@ TestCase {
         status["last_input_outcome_age"] = 0.5;
         var host = makeOverlay(1280, 720, status);
         var overlay = host.overlay;
-        var label = findChild(overlay, "rpgStaminaDenied");
-        verify(label !== null, "stamina refusal label is missing");
-        compare(label.text, qsTr("Stamina"), "an old refusal must clear");
+        var label = findChild(overlay, "rpgStaminaMeter");
+        verify(label !== null, "the stamina stone is missing");
+        compare(label.words, qsTr("Stamina"), "an old refusal must clear");
         var refused = quietStatus();
         refused["last_input_outcome"] = 2;
         refused["last_input_outcome_age"] = 0.0;
         overlay.status = refused;
         wait(30);
-        compare(label.text, qsTr("Winded"), "a fresh stamina refusal gave no feedback");
+        compare(label.words, qsTr("Winded"), "a fresh stamina refusal gave no feedback");
         host.destroy();
     }
 
@@ -532,14 +532,14 @@ TestCase {
         status["winded"] = true;
         status["stamina_ratio"] = 0.2;
         var host = makeOverlay(1280, 720, status);
-        var label = findChild(host.overlay, "rpgStaminaDenied");
+        var label = findChild(host.overlay, "rpgStaminaMeter");
         verify(label !== null, "stamina label is missing");
-        compare(label.text, qsTr("Winded"), "nothing tells the player why the commander will not run");
+        compare(label.words, qsTr("Winded"), "nothing tells the player why the commander will not run");
         var rested = quietStatus();
         rested["winded"] = false;
         host.overlay.status = rested;
         wait(30);
-        compare(label.text, qsTr("Stamina"), "he has his breath back and is still called winded");
+        compare(label.words, qsTr("Stamina"), "he has his breath back and is still called winded");
         host.destroy();
     }
 
@@ -548,28 +548,38 @@ TestCase {
                     "refusal_sequence": 0
                 }));
         var overlay = host.overlay;
-        var label = findChild(overlay, "rpgStaminaDenied");
+        var label = findChild(overlay, "rpgStaminaMeter");
         overlay.status = Object.assign(quietStatus(), {
                 "refusal_sequence": 1,
                 "refusal_action": "commander.dodge"
             });
-        tryCompare(label, "text", qsTr("Winded"));
-        tryCompare(label, "text", qsTr("Stamina"), 1500);
+        tryCompare(label, "words", qsTr("Winded"));
+        tryCompare(label, "words", qsTr("Stamina"), 1500);
         overlay.status = Object.assign(quietStatus(), {
                 "refusal_sequence": 2,
                 "refusal_action": "commander.jump"
             });
-        tryCompare(label, "text", qsTr("Winded"));
+        tryCompare(label, "words", qsTr("Winded"));
         host.destroy();
     }
 
-    function test_the_stamina_meter_spans_the_vitals_plate() {
+    function test_his_guard_breaks_piece_by_piece() {
         var host = makeOverlay(1280, 720, quietStatus());
-        var health = findChild(host.overlay, "rpgHealthMeter");
-        var stamina = findChild(host.overlay, "rpgStaminaMeter");
-        verify(health !== null && stamina !== null, "vitals meters are missing");
-        verify(health.width > 0, "the health meter collapsed");
-        verify(stamina.width > health.width * 0.6, "the stamina meter collapsed to " + stamina.width + " px");
+        var overlay = host.overlay;
+        var guard = findChild(overlay, "rpgPostureBar");
+        var said = [];
+        [0, 0.3, 0.6, 0.9].forEach(strain => {
+                overlay.status = Object.assign(quietStatus(), {
+                        "posture_ratio": strain
+                    });
+                said.push(guard.small_words);
+            });
+        compare(said, ["sound", "cracked", "cracked", "almost broken"]);
+        verify(guard.pressing, "a guard about to break is written in red");
+        overlay.status = Object.assign(quietStatus(), {
+                "guard_broken": true
+            });
+        compare(guard.small_words, "broken");
         host.destroy();
     }
 
@@ -599,7 +609,7 @@ TestCase {
         host.destroy();
     }
 
-    function test_a_tile_counts_only_while_it_rests() {
+    function test_a_skill_counts_only_while_it_rests() {
         var status = quietStatus();
         status["second_wind_ready"] = false;
         status["second_wind_cooldown"] = 8.0;
@@ -607,12 +617,28 @@ TestCase {
         status["vanguard_rush_ready"] = false;
         status["vanguard_rush_cooldown_remaining"] = 0.0;
         var host = makeOverlay(1280, 720, status);
-        var resting = findChild(host.overlay, "rpgAbilityRest_commander.ability_second_wind");
-        var out_of_place = findChild(host.overlay, "rpgAbilityRest_commander.ability_vanguard_rush");
-        verify(resting !== null && out_of_place !== null, "ability tiles are missing");
-        verify(resting.visible, "an ability at rest shows no time");
-        compare(resting.text, "5");
-        verify(!out_of_place.visible, "an ability that has no use in the howdah counts down from nothing");
+        var resting = findChild(host.overlay, "rpgAbilityTile_commander.ability_second_wind");
+        var out_of_place = findChild(host.overlay, "rpgAbilityTile_commander.ability_vanguard_rush");
+        verify(resting !== null && out_of_place !== null, "skills are missing");
+        verify(resting.small_words.includes("5"), "a skill at rest shows no time");
+        verify(!resting.possible && !out_of_place.possible);
+        compare(out_of_place.small_words, out_of_place.shortcut, "a skill that has no use in the howdah counts down from nothing");
+        compare(out_of_place.share, 0);
+        host.destroy();
+    }
+
+    function test_an_aura_shows_how_long_it_lasts() {
+        var host = makeOverlay(1280, 720, Object.assign(quietStatus(), {
+                    "aura_available": true,
+                    "aura_ready": false,
+                    "aura_active": true,
+                    "aura_remaining": 6.0,
+                    "aura_duration": 12.0
+                }));
+        var aura = findChild(host.overlay, "rpgAbilityTile_commander.ability_aura");
+        verify(aura.chosen && aura.possible);
+        compare(aura.share, 0.5);
+        verify(aura.small_words.includes("6"));
         host.destroy();
     }
 
@@ -785,24 +811,18 @@ TestCase {
         host.destroy();
     }
 
-    function test_the_animal_under_him_has_its_own_bar() {
+    function test_the_animal_under_him_has_its_own_stone() {
         var host = makeOverlay(1280, 720, quietStatus());
         var overlay = host.overlay;
-        var bar = findChild(overlay, "rpgMountBar");
-        var meter = findChild(overlay, "rpgMountMeter");
-        var label = findChild(overlay, "rpgMountLabel");
-        verify(bar !== null && meter !== null && label !== null, "the bar of the mount is missing");
-        verify(!bar.visible, "on foot there is nothing to show");
+        var stone = findChild(overlay, "rpgMountBar");
+        verify(stone !== null, "the stone of the animal is missing");
+        verify(!stone.visible, "on foot there is nothing to show");
         overlay.status = ridingStatus("horse");
-        tryVerify(function () {
-                return bar.visible && meter.width > 40 && label.width > 0;
-            }, 1000);
-        compare(meter.value, 0.6);
-        compare(label.text, qsTranslate("RpgFpvOverlay", "Horse"));
-        var r = rectIn(overlay, bar);
-        verify(r.left >= 0 && r.right <= overlay.width && r.bottom <= overlay.height, "the bar leaves the screen");
+        verify(stone.visible);
+        compare(stone.words, "Horse");
+        compare(stone.small_words, "60%");
         overlay.status = ridingStatus("elephant");
-        compare(label.text, qsTranslate("RpgFpvOverlay", "Elephant"));
+        compare(stone.words, "Elephant");
         host.destroy();
     }
 
@@ -1231,7 +1251,6 @@ TestCase {
         var overlay = host.overlay;
         var toast = findChild(overlay, "rpgModeToast");
         verify(!toast.visible);
-        compare(findChild(overlay, "rpgExperience").value, 0.25);
         var prompt = findChild(overlay, "rpgMerchantPrompt");
         verify(prompt.visible);
         var status = careerStatus(false);
@@ -1734,7 +1753,7 @@ TestCase {
         var host = makeOverlay(1280, 720, ({}));
         var hp = findChild(host.overlay, "rpgHealthValue");
         verify(hp !== null, "health readout is missing");
-        verify(!hp.visible, "HP 0/0 must not show before commander status arrives");
+        compare(hp.text, "", "0 of 0 must not show before commander status arrives");
         var vignette = findChild(host.overlay, "rpgBlowVignette");
         verify(vignette !== null, "blow vignette is missing");
         verify(!vignette.visible, "nothing has struck the commander yet");
@@ -1799,19 +1818,16 @@ TestCase {
         host.destroy();
     }
 
-    function test_the_wound_figure_marks_the_struck_part_and_the_wounded_part() {
+    function test_a_wound_says_what_it_costs_him() {
         var status = struckStatus(1, 0, 0, 1);
         status["wounds"] = [0.0, 0.2, 0.0, 1.3];
         var host = makeOverlay(1280, 720, status);
-        var figure = findChild(host.overlay, "rpgWoundFigure");
-        verify(figure !== null && figure.visible, "the wound figure belongs beside the health readout");
-        verify(Qt.colorEqual(figure.tone(3), host.overlay.ember), "legs past the wound threshold are shown wounded");
-        verify(!Qt.colorEqual(figure.tone(1), host.overlay.ember), "a bruised torso is not yet a wound");
-        var head = struckStatus(2, 0, 0, 0);
-        head["wounds"] = status["wounds"];
-        host.overlay.status = head;
-        compare(figure.struckRegion, 0, "the part just struck flashes");
-        tryCompare(figure, "struckRegion", -1, 1500, "and the flash passes");
+        var wounds = findChild(host.overlay, "rpgWounds");
+        verify(wounds.visible);
+        verify(wounds.text.startsWith("Leg wounded"), "legs past the wound threshold are named");
+        verify(!wounds.text.includes("Body"), "a bruised torso is not yet a wound");
+        host.overlay.status = quietStatus();
+        verify(!wounds.visible);
         host.destroy();
     }
 
@@ -1910,26 +1926,6 @@ TestCase {
                 "focus_target_max_hp": 200,
                 "focus_target_hp_ratio": ratio
             });
-    }
-
-    function test_a_blow_hangs_behind_the_fill_and_the_next_man_is_read_off() {
-        var host = makeOverlay(1280, 720, facing(7, "Hanno", 1.0));
-        var meter = findChild(host.overlay, "rpgTargetMeter");
-        tryCompare(meter, "level", 1.0);
-        host.overlay.status = facing(7, "Hanno", 0.6);
-        tryCompare(meter, "level", 0.6, 300);
-        compare(meter.trail, 1.0, "what the blow took is there to be seen");
-        host.overlay.status = facing(7, "Hanno", 0.4);
-        tryCompare(meter, "level", 0.4, 300);
-        compare(meter.trail, 1.0, "and the next blow adds to it");
-        tryCompare(meter, "trail", 0.4, 1500, "before it drains");
-        host.overlay.status = facing(9, "Mago", 0.9);
-        tryCompare(meter, "level", 0.9, 300);
-        host.overlay.status = facing(7, "Hanno", 0.4);
-        wait(1);
-        compare(meter.level, 0.4, "nobody struck him");
-        compare(meter.trail, 0.4);
-        host.destroy();
     }
 
     function test_what_goes_keeps_its_words_until_it_has_gone() {

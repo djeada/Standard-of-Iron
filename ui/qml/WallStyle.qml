@@ -22,6 +22,19 @@ QtObject {
 
     readonly property color paint: "#a3202a"
 
+    // The letters of a name, measured large and once. Measured at the size in which they
+    // are painted, they would still have the old size while a wall is laid anew.
+    readonly property int letter_height: 27
+    readonly property FontMetrics letters: FontMetrics {
+        font.family: Design.Typography.family
+        font.pixelSize: 4 * style.letter_height
+        font.bold: true
+    }
+
+    function length_of(words) {
+        return style.letters.advanceWidth(words) / 4;
+    }
+
     function unit_for(screen_height) {
         return Math.max(screen_height / 1440, 0.68) * Design.A11y.uiScale;
     }
@@ -30,25 +43,53 @@ QtObject {
         return ["carthage", "gauls", "iberians"].includes(nation) ? "carthage" : "rome";
     }
 
+    // Whose stones they are. The dead have some of their own, but no little men.
+    function quarry_of(nation) {
+        return nation === "iron_sepulcher" ? "grave" : style.builders_of(nation);
+    }
+
     function ink(nation) {
         if (Design.A11y.highContrast)
             return "#1c0a08";
-        return style.builders_of(nation) === "carthage" ? "#3d1a4e" : "#5b1614";
+        return {
+            "rome": "#5b1614",
+            "carthage": "#3d1a4e",
+            "grave": "#23251e"
+        }[style.quarry_of(nation)];
     }
 
     // The ink of what cannot be had now: the same words, washed out.
     function faded_ink(nation) {
         if (Design.A11y.highContrast)
             return "#4a3a30";
-        return style.builders_of(nation) === "carthage" ? "#75647c" : "#7d5f4c";
+        return {
+            "rome": "#7d5f4c",
+            "carthage": "#75647c",
+            "grave": "#5f6152"
+        }[style.quarry_of(nation)];
+    }
+
+    // How a guard stands that has taken this much of the strain it can bear.
+    function guard_words(strain, broken) {
+        return broken ? qsTr("broken") : strain > 0.75 ? qsTr("almost broken") : strain > 0.25 ? qsTr("cracked") : qsTr("sound");
     }
 
     function stone(nation, pattern) {
-        return "qrc:/assets/ui/wall/stone_" + style.builders_of(nation) + "_" + (1 + (pattern + 4) % 4) + ".png";
+        return "qrc:/assets/ui/wall/stone_" + style.quarry_of(nation) + "_" + (1 + (pattern + 4) % 4) + ".png";
+    }
+
+    // The battlements that stand for a life, and what is left of a fallen one.
+    function block(nation) {
+        return "qrc:/assets/ui/wall/block_" + style.quarry_of(nation) + ".png";
+    }
+
+    function rubble(nation) {
+        return "qrc:/assets/ui/wall/rubble_" + style.quarry_of(nation) + ".png";
     }
 
     function picture(name, nation, bare) {
-        const side = name.startsWith("goods/") ? "" : "_" + style.builders_of(nation);
+        // Nobody but Carthage has elephants.
+        const side = name.startsWith("goods/") ? "" : name === "troops/elephant" ? "_carthage" : "_" + style.builders_of(nation);
         return "qrc:/assets/visuals/miniatures/" + name + side + (bare ? "_bare" : "") + ".png";
     }
 }

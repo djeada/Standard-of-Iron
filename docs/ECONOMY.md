@@ -73,7 +73,7 @@ interface uses two words for it and never says "population":
 - **Manpower**: men in the field, shown against how many more you could raise
   under the map's cap.
 
-The same count appears in the top bar, the AI's budget, the refusal message
+The same count appears on the wall, the AI's budget, the refusal message
 ("Not enough reserve: 7 / 18 men") and the battle report's recruits, kills and
 losses. A recruit you cannot pay for in men is refused for reserve, never for
 resources, so the message always names the real shortage.

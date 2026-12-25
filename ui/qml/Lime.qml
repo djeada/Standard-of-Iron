@@ -6,9 +6,9 @@ import StandardOfIron.Design 1.0 as Design
 Text {
     property bool refused: false
 
-    color: refused ? "#ffd0bd" : "#fbf4e2"
+    color: refused ? "#ffd0bd" : Design.Theme.limewash
     style: Text.Outline
-    styleColor: "#c02a1810"
+    styleColor: Design.Theme.limewashEdge
     font.family: Design.Typography.family
     font.pixelSize: Design.Typography.label
     font.bold: true

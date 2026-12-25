@@ -123,18 +123,6 @@ Item {
         return book.tutorialFocusActions.indexOf(actionId) >= 0;
     }
 
-    function gather_priority_short(priority) {
-        if (priority === "cut_tree")
-            return qsTr("Wood");
-        if (priority === "collect_stone")
-            return qsTr("Stone");
-        if (priority === "collect_iron_ore")
-            return qsTr("Iron");
-        if (priority === "harvest_grain")
-            return qsTr("Food");
-        return qsTr("Any");
-    }
-
     function gather_priority_label(priority) {
         if (priority === "cut_tree")
             return qsTr("Wood only");
@@ -247,7 +235,6 @@ Item {
         var labels = ({
                 "attack": qsTr("Attack order"),
                 "heal": qsTr("Medic order"),
-                "build": qsTr("Engineer order"),
                 "repair": qsTr("Repair order"),
                 "dismantle": qsTr("Dismantle order"),
                 "collect": qsTr("Collection order"),
@@ -745,7 +732,7 @@ Item {
         var one_faces = entry.id === "formation" && state.eligibleCount === 1;
         var here = entry.mode && book.current_command_mode === entry.mode && book.has_movable_units;
         return {
-            "label": one_faces ? qsTr("Face troop") : entry.id === "auto_gather" && state.active ? entry.label + " · " + book.gather_priority_short(book.detail_of(state).priority || "") : entry.label,
+            "label": one_faces ? qsTr("Face troop") : entry.label,
             "short_label": one_faces ? qsTr("Face") : entry.shortLabel || entry.label,
             "hotkey": book.hotkey_for(entry),
             "details": book.command_details(entry, state),

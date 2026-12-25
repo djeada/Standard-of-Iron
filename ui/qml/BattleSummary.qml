@@ -273,7 +273,7 @@ Item {
         durationText: summaryOverlay.durationText
         armies: summaryOverlay.armies
         wildLosses: summaryOverlay.wildLosses
-        retryAvailable: !summaryOverlay.is_spectator
+        retryAvailable: !summaryOverlay.is_spectator && !!summaryOverlay.engine && !!summaryOverlay.engine.setup && summaryOverlay.engine.setup.can_restart === true
         retryAction: summaryOverlay.is_mission ? qsTr("Retry mission") : qsTr("Fight it again")
         onDismissed: summaryOverlay.hide()
         onMenuRequested: summaryOverlay.return_to_main_menu()

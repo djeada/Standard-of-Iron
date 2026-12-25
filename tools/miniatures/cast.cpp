@@ -46,7 +46,8 @@ void strike(Pose& pose, Game::Systems::CombatActions::CombatActionId action) {
   pose.body.authored_action_phase = pose.moment;
   pose.body.authored_action_seen_from_the_ground = true;
   pose.body.is_attacking = true;
-  pose.body.is_melee = true;
+  pose.body.is_melee =
+      action != Game::Systems::CombatActions::CombatActionId::RpgBowShot;
   pose.body.combat_active = true;
 }
 
@@ -142,7 +143,8 @@ auto dye_of(Game::Systems::NationID nation) -> QVector3D {
 }
 
 Cast::Cast()
-    : m_world(std::make_unique<Engine::Core::World>()) {}
+    : m_world(std::make_unique<Engine::Core::World>()) {
+}
 
 Cast::~Cast() = default;
 
@@ -189,10 +191,11 @@ auto Cast::assemble(const QJsonArray& members, Game::Systems::NationID nation) -
         Engine::Core::get_or_add_component<MotionPresentationComponent>(entity);
     const QString pose = member.value("pose").toString(QStringLiteral("stand"));
     if (body != nullptr && motion != nullptr &&
-        !strike_a_pose(pose,
-                       {.body = *body,
-                        .motion = *motion,
-                        .moment = static_cast<float>(member.value("moment").toDouble())})) {
+        !strike_a_pose(
+            pose,
+            {.body = *body,
+             .motion = *motion,
+             .moment = static_cast<float>(member.value("moment").toDouble())})) {
       std::cerr << "Nobody can " << pose.toStdString() << "\n";
       return false;
     }

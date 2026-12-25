@@ -165,11 +165,12 @@ TestCase {
         screen.mission_selected.connect(function (campaign_id, mission_id, difficulty) {
                 launches.push([campaign_id, mission_id, difficulty]);
             });
-        screen.selected_difficulty = "very_hard";
-        var panel = findChild(screen, "missionDetailPanel");
-        verify(panel !== null, "the mission detail panel must be on the war table");
-        compare(panel.difficulty_id, "very_hard", "the panel reports the chosen preset");
-        panel.start_mission_clicked();
+        var word = findChild(screen, "difficultyWord_very_hard");
+        verify(word !== null, "the map must offer a word for every preset");
+        word.chosen();
+        compare(screen.selected_difficulty, "very_hard");
+        verify(word.in_force);
+        screen.start();
         compare(launches.length, 1);
         compare(launches[0][1], "crossing_the_rhone");
         compare(launches[0][2], "very_hard", "the launch carries the chosen preset");

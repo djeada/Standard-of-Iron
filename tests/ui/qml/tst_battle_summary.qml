@@ -160,6 +160,15 @@ TestCase {
         host.destroy();
     }
 
+    function test_a_battle_that_cannot_be_set_up_again_offers_no_retry() {
+        const engine = testCase.standardMatch("victory");
+        engine.setup.can_restart = false;
+        const host = testCase.makeSummary(engine);
+        verify(!findChild(host.summary, "battleReport").retryAvailable);
+        engine.destroy();
+        host.destroy();
+    }
+
     function test_a_spectated_match_offers_no_retry() {
         var owners = [testCase.owner(1, "CPU I", 1, "AI", false, "roman_republic", "#c9a227"), testCase.owner(2, "CPU II", 2, "AI", false, "carthage", "#9b59b6")];
         var byOwner = {
@@ -366,6 +375,7 @@ TestCase {
             property int stats_reads: 0
             property QtObject setup: QtObject {
                 readonly property bool is_mission_match: mission_title !== ""
+                property bool can_restart: true
 
                 function current_mission_objectives() {
                     return {

@@ -96,17 +96,8 @@ TestCase {
                 "tag": "IronHotkeyLabel",
                 "qml": "IronHotkeyLabel { text: \"Q\" }"
             }, {
-                "tag": "IronUnitCard",
-                "qml": "IronUnitCard { unitName: \"Spearmen\" }"
-            }, {
-                "tag": "IronCommandButton",
-                "qml": "IronCommandButton {}"
-            }, {
                 "tag": "IronVectorIcon",
                 "qml": "IronVectorIcon { iconId: \"repair\" }"
-            }, {
-                "tag": "IronActivityIcon",
-                "qml": "IronActivityIcon { activity: \"chop_wood\" }"
             }, {
                 "tag": "IronOutcomeOverlay",
                 "qml": "IronOutcomeOverlay {}"
@@ -122,9 +113,6 @@ TestCase {
             }, {
                 "tag": "IronCheckBox",
                 "qml": "IronCheckBox { text: \"Reduced motion\" }"
-            }, {
-                "tag": "IronSelectionSummary",
-                "qml": "IronSelectionSummary {}"
             }, {
                 "tag": "IronSpotlight",
                 "qml": "IronSpotlight {}"

@@ -246,7 +246,7 @@ QtObject {
         case "build":
             return qsTr("With a builder selected, press Build and place a Home to raise your reserve, or a Barracks to recruit from.");
         case "recruit":
-            return qsTr("Select a barracks and recruit troops. Each one costs reserve and resources, both shown on its card. Shift-click a card to queue five; Ctrl-click to keep recruiting until you click again.");
+            return qsTr("Select a barracks and recruit troops. Each one costs reserve and resources, both written on the slip over him. Shift-click him to queue five; Ctrl-click to keep recruiting until you click again.");
         case "army":
             return qsTr("Keep recruiting while your builders gather. Raise Homes and Farms when reserve or food runs out.");
         }
