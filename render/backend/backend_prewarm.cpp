@@ -170,7 +170,9 @@ void Backend::try_out_remaining_programs() {
   OutsideThePicture const outside;
   glBindVertexArray(m_no_corners.id());
   bool all = true;
-  for (Shader* const shader : Shader::never_drawn()) {
+  // Its own ones only: a portrait has a backend too, and does not know which plants the
+  // battle beside it left out.
+  for (Shader* const shader : m_context.shaders()->cold()) {
     // No need to wait for plants and props that this map does not have.
     if (m_vegetation_pipeline != nullptr &&
         m_vegetation_pipeline->is_for_scatter(*shader)) {
