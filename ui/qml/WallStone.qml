@@ -172,7 +172,7 @@ Item {
 
         // Two lines of a name stand on the same two lines in every script, however tall its letters.
         y: stone.two_lines ? Math.round(61 * stone.unit - stone.two_line_step / 2 - baselineOffset) : Math.round((stone.sentence ? 55 : 59) * stone.unit - height / 2)
-        width: stone.width - 10 * stone.unit
+        width: stone.width - (stone.sentence ? 22 : 10) * stone.unit
         height: stone.sentence ? 42 * stone.unit : implicitHeight
         verticalAlignment: Text.AlignVCenter
         anchors.horizontalCenter: parent.horizontalCenter
