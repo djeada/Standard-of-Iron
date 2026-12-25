@@ -427,8 +427,9 @@ void GatherLoopSystem::update(Engine::Core::World* world, float delta_time) {
       if (!take_next_auto_gather_node(
               *world, *entity, *builder, *transform, *movement)) {
 
+        // It lasts until the next search has reported again.
         builder->report_fault(Engine::Core::BuilderTaskFault::TargetLost,
-                              k_think_interval);
+                              2.0F * k_think_interval);
       }
       continue;
     }

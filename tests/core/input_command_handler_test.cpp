@@ -1349,6 +1349,12 @@ TEST_F(InputCommandHandlerTest, SelectIdleBuildersTakesOnlyBuildersWithNoJob) {
   EXPECT_EQ(input_handler->select_idle_builders(1), 0);
   EXPECT_EQ(selection_system->get_selected_units().size(), 1U)
       << "with nobody idle the selection must be left alone";
+
+  gather->report_fault(Engine::Core::BuilderTaskFault::TargetLost);
+  EXPECT_EQ(input_handler->select_idle_builders(1), 1);
+  EXPECT_EQ(selection_system->get_selected_units(),
+            (std::vector<Engine::Core::EntityID>{gathering->get_id()}))
+      << "a crew that finds nothing left to gather stands idle";
 }
 
 TEST_F(InputCommandHandlerTest, TheControlGroupStripCountsOnlyTheLivingAndOwned) {

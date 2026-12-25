@@ -11,7 +11,6 @@
 #include "core/component_gameplay.h"
 #include "core/world.h"
 #include "map/terrain_service.h"
-#include "systems/builder_idle.h"
 #include "systems/builder_product_types.h"
 #include "systems/harvest_yields.h"
 #include "systems/navigation/nav_grid.h"
@@ -139,7 +138,7 @@ void start_idle_auto_gather(Engine::Core::World& world,
       (carry == nullptr || carry->empty()) && builder.queued_structure_sites.empty() &&
       !builder.has_construction_site && !builder.in_progress &&
       !builder.has_task_target && !builder.has_work_to_resume() &&
-      builder_is_idle(&builder);
+      !builder.has_gather_order && !builder.auto_gather;
   if (!eligible) {
     builder.idle_seconds = 0.0F;
     return;

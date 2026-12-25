@@ -115,6 +115,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
   goes for a crew that joins another, which also brings home what it carries.
 - **Auto Gather takes as long as an ordered harvest.** A crew that had built a barracks
   cut its next trees at the pace of a barracks.
+- **Crews that find nothing to gather count as idle.** The pebble for idle builders and
+  its key passed them by.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23
