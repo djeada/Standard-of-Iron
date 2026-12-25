@@ -2,8 +2,8 @@
 
 #include <QJsonObject>
 
-#include <unordered_map>
-#include <unordered_set>
+#include <map>
+#include <set>
 
 #include "building_research.h"
 #include "core/entity_id.h"
@@ -72,13 +72,11 @@ private:
     float quiet = 0.0F;
     int last_health = 0;
   };
-  std::unordered_map<Engine::Core::EntityID, BattleWatch> m_battles;
-  float m_slow_tick{0.0F};
+  std::map<Engine::Core::EntityID, BattleWatch> m_battles;
 
   BuildingResearch m_research;
   float m_elapsed{0.0F};
-  float m_refund_scan{0.0F};
-  std::unordered_set<Engine::Core::EntityID> m_refunded;
+  std::set<Engine::Core::EntityID> m_refunded;
 };
 
 } // namespace Game::Systems

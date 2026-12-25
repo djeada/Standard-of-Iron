@@ -597,4 +597,31 @@ TEST_F(NationAsymmetryTest, HastatiThatSurviveTwoBattlesBecomePrincipes) {
   EXPECT_EQ(restored->get_component<UnitComponent>()->battles_survived, 2);
 }
 
+TEST_F(NationAsymmetryTest, ALoadKnowsTheBattlesOfItsSaveAndNoOthers) {
+  constexpr double k_until_over =
+      Game::Systems::NationEconomySystem::k_battle_over_seconds + 2.5;
+  auto* economy = world().get_system<Game::Systems::NationEconomySystem>();
+  const EntityID hastati = spawn(SpawnType::Swordsman, k_rome, 40, 40);
+  auto* unit = unit_of(hastati);
+  ASSERT_NE(unit, nullptr);
+  run_for(1.2);
+  const int unhurt = unit->health;
+  const QJsonObject before_the_battle = economy->serialize_state();
+  unit->health -= 10;
+  run_for(1.2);
+  const QJsonObject in_the_battle = economy->serialize_state();
+
+  unit->health = unhurt;
+  economy->restore_state(before_the_battle);
+  EXPECT_EQ(economy->serialize_state(), before_the_battle);
+  run_for(k_until_over);
+  EXPECT_EQ(unit->battles_survived, 0);
+
+  unit->health = unhurt - 10;
+  economy->restore_state(in_the_battle);
+  EXPECT_EQ(economy->serialize_state(), in_the_battle);
+  run_for(k_until_over);
+  EXPECT_EQ(unit->battles_survived, 1);
+}
+
 } // namespace

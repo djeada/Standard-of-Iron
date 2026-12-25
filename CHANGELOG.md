@@ -128,6 +128,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
   week they were offered in the settings and did nothing.
 - **Buildings on hills glow when you select them.** The glow lay at the height of the
   plain, buried under the hill.
+- **A load remembers which battles your hastati are in.** They were promoted for battles
+  the load had undone, and the battle they were in when you saved did not count.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23
