@@ -52,6 +52,31 @@ QtObject {
     readonly property color rowSelectedFill: highContrast ? "#17375a" : Qt.tint(backgroundRaised, Qt.alpha(selection, 0.65))
     readonly property color orderFill: highContrast || A11y.blueYellowImpaired ? Qt.darker(selection, 2.4) : selection
 
+    // Whether something lies on parchment: the nearest surface around it says so.
+    function on_paper(item) {
+        for (let around = item; around; around = around.parent) {
+            if (around.paper !== undefined)
+                return around.paper;
+        }
+        return false;
+    }
+
+    // A colour of writing, as it stands on the surface under "item": on parchment every
+    // tone has its ink.
+    function written(item, tone) {
+        if (!root.on_paper(item))
+            return tone;
+        if (Qt.colorEqual(tone, root.textPrimary))
+            return root.ink;
+        if (Qt.colorEqual(tone, root.textSecondary) || Qt.colorEqual(tone, root.borderStrong))
+            return root.inkMuted;
+        if (Qt.colorEqual(tone, root.textDisabled))
+            return Qt.alpha(root.inkMuted, 0.6);
+        if (Qt.colorEqual(tone, root.success))
+            return root.highContrast ? "#003a10" : "#2f4d1c";
+        return root.rubric;
+    }
+
     function rowColor(selected, hovered) {
         return selected ? root.rowSelectedFill : hovered ? root.rowHoverFill : root.rowFill;
     }

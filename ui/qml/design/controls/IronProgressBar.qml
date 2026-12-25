@@ -5,7 +5,7 @@ import ".." as Design
 ProgressBar {
     id: control
 
-    property bool paper: false
+    property bool paper: Design.Theme.on_paper(parent)
     property color fillColor: control.paper ? Design.Theme.rubric : Design.Theme.accent
 
     // What the bar is counting, lettered over the metal when the bar is tall enough to carry it.

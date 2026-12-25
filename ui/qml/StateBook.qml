@@ -24,8 +24,8 @@ Item {
             return "";
         if (game.mission.active_index < 0)
             return qsTr("All objectives complete");
-        // The full stop goes: a count may follow.
-        var staged = game.mission.active_title.replace(/[.。]\s*$/, "");
+        // The task alone, without its full stop: a count may follow, and the rest is in the tooltip.
+        var staged = game.mission.active_title.split(/[.。](?:\s|$)/)[0];
         if (game.mission.active_detail !== "")
             return staged;
         if (game.mission.active_required > 1)
@@ -41,7 +41,9 @@ Item {
 
     function objective_tooltip(canFocusTarget) {
         var lines = [];
-        if (book.primaryObjectiveText !== "")
+        if (book.missionStaged && game.mission.active_index >= 0)
+            lines.push(game.mission.active_title);
+        else if (book.primaryObjectiveText !== "")
             lines.push(book.primaryObjectiveText);
         if (book.objectiveDetailText !== "")
             lines.push(book.objectiveDetailText);

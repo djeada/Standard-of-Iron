@@ -9,7 +9,7 @@ Item {
     property alias text: label.text
     property alias pixelSize: label.font.pixelSize
     // On parchment the key is drawn in ink, over the open field in limewash.
-    property bool paper: false
+    property bool paper: Design.Theme.on_paper(parent)
     property bool lime: false
 
     implicitWidth: Math.max(label.implicitWidth + Design.Metrics.space8, label.implicitHeight + Design.Metrics.space2)

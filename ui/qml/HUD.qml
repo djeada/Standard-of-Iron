@@ -576,6 +576,7 @@ Item {
             id: objectivesCard
 
             still: true
+            paper: true
 
             property var mission_objectives: null
 
@@ -664,7 +665,7 @@ Item {
 
                     Text {
                         text: Design.Icons.briefing
-                        color: Design.Theme.accent
+                        color: Design.Theme.rubric
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.label
                     }
@@ -672,7 +673,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: (objectivesCard.mission_objectives && objectivesCard.mission_objectives.title) ? objectivesCard.mission_objectives.title : qsTr("Objectives")
-                        color: Design.Theme.textPrimary
+                        color: Design.Theme.ink
                         elide: Text.ElideRight
                         font.family: Design.Typography.displayFamily
                         font.pixelSize: Design.Typography.subheading

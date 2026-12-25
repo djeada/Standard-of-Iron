@@ -21,8 +21,8 @@ Rectangle {
     property var chamfer: raised ? Design.Metrics.chamferLarge : Design.Metrics.chamferMedium
     property bool rivets: false
     // A sheet of parchment instead of a plate, for what is told to the player during a
-    // battle. The writing on it is ink, and the buttons on it are told so (paper: true).
-    property bool paper: false
+    // battle. What lies on it writes in ink (Theme.on_paper, Theme.written).
+    property bool paper: Design.Theme.on_paper(parent)
     // A state colour painted round the inside of the plate (danger, a nation).
     property color markColor: "transparent"
     // A panel can stand bare (letters straight on whatever is behind it) and

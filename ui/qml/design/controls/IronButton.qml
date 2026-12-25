@@ -24,7 +24,7 @@ Button {
     property bool compact: false
 
     // On parchment a choice is a word in ink; only the first choice keeps its stroke of red.
-    property bool paper: false
+    property bool paper: Design.Theme.on_paper(parent)
 
     implicitHeight: compact ? Math.round(Design.Metrics.controlHeight * 0.78) : Design.Metrics.controlHeight
     implicitWidth: compact ? contentItem.implicitWidth + Design.Metrics.space12 * 2 : Math.max(112, contentItem.implicitWidth + Design.Metrics.space24 * 2)

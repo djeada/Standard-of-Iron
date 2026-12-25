@@ -2,7 +2,7 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import StandardOfIron.Design 1.0 as Design
 
-Design.IronPlate {
+Item {
     id: strip
 
     objectName: "controlGroupStrip"
@@ -35,8 +35,6 @@ Design.IronPlate {
     implicitHeight: chips.implicitHeight + Design.Metrics.space8
     width: implicitWidth
     height: implicitHeight
-    fillOpacity: 0.9
-    chamfer: Design.Metrics.chamferSmall
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Control groups")
 
@@ -67,16 +65,12 @@ Design.IronPlate {
                 width: chipHint.implicitWidth + Design.Metrics.space8
                 height: chipHint.implicitHeight + Design.Metrics.space4
 
-                Design.IronRowFace {
-                    anchors.fill: parent
-                    visible: chipArea.containsMouse
-                    hovered: true
-                }
-
                 Design.IronKeyHint {
                     id: chipHint
 
                     anchors.centerIn: parent
+                    lime: true
+                    opacity: chipArea.containsMouse ? 1 : 0.85
                     key: chip.modelData.group
                     action: Design.Numerals.grouped(chip.modelData.count)
                 }

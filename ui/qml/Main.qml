@@ -1378,12 +1378,13 @@ ApplicationWindow {
     }
 
     Connections {
+        // Whoever fights as the commander reads his wounds on the wall.
         function onCommander_endangered(text, world_x, world_z) {
-            if (!text || !mainWindow.game_started)
+            if (!text || !mainWindow.game_started || hud.commander_rpg_mode)
                 return;
             Design.Notifications.urgent(text, {
                     "channel": "commander-danger",
-                    "detail": hud.commander_rpg_mode ? "" : qsTr("Click to look"),
+                    "detail": qsTr("Click to look"),
                     "icon": Design.Icons.warning,
                     "activate": function () {
                         if (typeof game !== 'undefined' && game.camera && game.camera.look_at_world && !hud.commander_rpg_mode)

@@ -7,7 +7,7 @@ import ".." as Design
 TextField {
     id: control
 
-    color: Design.Theme.textPrimary
+    color: Design.Theme.written(control, Design.Theme.textPrimary)
     placeholderTextColor: Design.Theme.textDisabled
     selectionColor: Design.Theme.accent
     selectedTextColor: Design.Theme.backgroundDeep
@@ -24,7 +24,7 @@ TextField {
     property bool invalid: false
 
     background: Design.IronWell {
-        fill: control.hovered || control.activeFocus ? Design.Theme.backgroundRaised : Design.Theme.backgroundDeep
+        fill: paper ? Qt.alpha(Design.Theme.ink, control.hovered || control.activeFocus ? 0.16 : 0.1) : control.hovered || control.activeFocus ? Design.Theme.backgroundRaised : Design.Theme.backgroundDeep
         edge: control.invalid ? Design.Theme.danger : control.activeFocus ? Design.Theme.focus : "transparent"
         edgeWidth: control.invalid || control.activeFocus ? Design.Metrics.borderFocus : 0
     }

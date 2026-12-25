@@ -117,6 +117,8 @@ Item {
     Design.IronPanel {
         id: container
 
+        paper: true
+
         objectName: "unitInspectCard"
 
         width: Math.min(parent.width * 0.68, Design.Metrics.space24 * 30)
@@ -163,7 +165,7 @@ Item {
                         objectName: "unitInspectName"
                         Layout.fillWidth: true
                         text: root.stat("display_name", root.unit_type)
-                        color: Design.Theme.textPrimary
+                        color: Design.Theme.ink
                         font.family: Design.Typography.displayFamily
                         font.pixelSize: Design.Typography.heading
                         font.weight: Design.Typography.bold
@@ -175,7 +177,7 @@ Item {
                         Layout.fillWidth: true
                         visible: text !== ""
                         text: root.stat("role", "")
-                        color: Design.Theme.accent
+                        color: Design.Theme.rubric
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.label
                         wrapMode: Text.WordWrap
@@ -226,7 +228,7 @@ Item {
                         Layout.fillWidth: true
                         visible: !root.has_profile
                         text: qsTr("No details are available for this unit.")
-                        color: Design.Theme.textDisabled
+                        color: Qt.alpha(Design.Theme.inkMuted, 0.6)
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.label
                         wrapMode: Text.WordWrap
@@ -275,7 +277,7 @@ Item {
                                     Text {
                                         width: parent.width
                                         text: parent.modelData.label
-                                        color: Design.Theme.textSecondary
+                                        color: Design.Theme.inkMuted
                                         font.family: Design.Typography.family
                                         font.pixelSize: Design.Typography.caption
                                         elide: Text.ElideRight
@@ -284,7 +286,7 @@ Item {
                                     Text {
                                         width: parent.width
                                         text: parent.modelData.value
-                                        color: Design.Theme.textPrimary
+                                        color: Design.Theme.ink
                                         font.family: Design.Typography.family
                                         font.pixelSize: Design.Typography.bodyLarge
                                         font.weight: Design.Typography.bold
@@ -313,7 +315,7 @@ Item {
                                 Text {
                                     width: parent.width
                                     text: parent.modelData.name
-                                    color: Design.Theme.accent
+                                    color: Design.Theme.rubric
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.label
                                     font.weight: Design.Typography.bold
@@ -324,7 +326,7 @@ Item {
                                     width: parent.width
                                     visible: text !== ""
                                     text: parent.modelData.effect
-                                    color: Design.Theme.textSecondary
+                                    color: Design.Theme.inkMuted
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.caption
                                     wrapMode: Text.WordWrap
@@ -353,7 +355,7 @@ Item {
                             width: parent.width
                             visible: root.available_orders.length > 0
                             text: qsTr("Highlighted orders are the ones this selection can carry out right now.")
-                            color: Design.Theme.textDisabled
+                            color: Qt.alpha(Design.Theme.inkMuted, 0.6)
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             wrapMode: Text.WordWrap
@@ -369,7 +371,7 @@ Item {
                         Text {
                             width: parent.width
                             text: qsTr("Reserve %1  ·  Build time %2s").arg(root.stat("cost", 0)).arg(root.number("build_time", 0))
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.label
                             wrapMode: Text.WordWrap
@@ -378,7 +380,7 @@ Item {
                         Text {
                             width: parent.width
                             text: EconomyGuide.cost_summary(root.stat("resource_costs", ({})))
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.label
                             wrapMode: Text.WordWrap
@@ -388,7 +390,7 @@ Item {
                             width: parent.width
                             visible: root.stat("individuals_per_unit", 1) > 1
                             text: qsTr("Fields %n soldier(s) in one squad.", "", root.stat("individuals_per_unit", 1))
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             wrapMode: Text.WordWrap
@@ -421,7 +423,7 @@ Item {
 
                                 Text {
                                     text: parent.modelData.glyph
-                                    color: parent.modelData.tone
+                                    color: Design.Theme.written(root, parent.modelData.tone)
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.label
                                 }
@@ -429,7 +431,7 @@ Item {
                                 Text {
                                     width: parent.width - Design.Metrics.space24
                                     text: parent.modelData.body
-                                    color: Design.Theme.textSecondary
+                                    color: Design.Theme.inkMuted
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.label
                                     wrapMode: Text.WordWrap
@@ -447,7 +449,7 @@ Item {
                         Text {
                             width: parent.width
                             text: root.stat("history", "")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.label
                             wrapMode: Text.WordWrap

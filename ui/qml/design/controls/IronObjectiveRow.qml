@@ -10,7 +10,7 @@ Item {
 
     property real progress: -1
     property bool inlineOrder: false
-    property bool paper: false
+    property bool paper: Design.Theme.on_paper(parent)
 
     readonly property string marker: objectiveState === "complete" ? "✓" : objectiveState === "failed" ? "✕" : objectiveState === "current" ? "▶" : objectiveState === "optional" ? Design.Icons.objective : objectiveState === "risk" ? "!" : "◇"
     readonly property color tone: paper ? (objectiveState === "complete" ? Design.Theme.ink : Design.Theme.rubric) : objectiveState === "complete" ? Design.Theme.success : objectiveState === "failed" ? Design.Theme.danger : objectiveState === "risk" ? Design.Theme.warning : objectiveState === "current" || objectiveState === "optional" ? Design.Theme.accent : Design.Theme.textSecondary
@@ -81,7 +81,6 @@ Item {
                 width: parent.width
                 visible: root.progress >= 0
                 value: Math.max(0, Math.min(1, root.progress))
-                paper: root.paper
                 fillColor: root.tone
             }
         }

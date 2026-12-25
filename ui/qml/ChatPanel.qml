@@ -70,7 +70,7 @@ Item {
                 text: qsTr("No messages yet.")
                 textFormat: Text.PlainText
                 horizontalAlignment: Text.AlignHCenter
-                color: Design.Theme.textDisabled
+                color: Design.Theme.written(history, Design.Theme.textDisabled)
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
             }

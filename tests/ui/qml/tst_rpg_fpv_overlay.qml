@@ -396,7 +396,7 @@ TestCase {
         var window = findChild(overlay, "rpgRiposteWindow");
         verify(!tell.visible && window.visible);
         compare(window.width, window.parent.width * 0.5);
-        verify(label.text.indexOf(overlay.key_for("commander.primary_action")) >= 0);
+        verify(label.text.indexOf(overlay.combo_key("commander.primary_action")) >= 0);
         overlay.status = Object.assign({}, status, {
                 "incoming_tell_intensity": 0.75,
                 "incoming_tell_bearing": -65,

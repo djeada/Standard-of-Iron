@@ -67,7 +67,7 @@ ComboBox {
 
     contentItem: Text {
         text: control.displayText
-        color: control.interactive ? Design.Theme.textPrimary : Design.Theme.textDisabled
+        color: Design.Theme.written(control, control.interactive ? Design.Theme.textPrimary : Design.Theme.textDisabled)
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.label
         verticalAlignment: Text.AlignVCenter
@@ -77,7 +77,9 @@ ComboBox {
     }
 
     background: Design.IronPlate {
-        fill: !control.interactive ? Design.Theme.surfaceDisabled : (control.hovered || control.popup.visible) ? Design.Theme.panelLeather : Qt.lighter(Design.Theme.panelIron, 1.16)
+        readonly property bool paper: Design.Theme.on_paper(control.parent)
+
+        fill: paper ? Qt.alpha(Design.Theme.ink, control.hovered || control.popup.visible ? 0.16 : 0.1) : !control.interactive ? Design.Theme.surfaceDisabled : (control.hovered || control.popup.visible) ? Design.Theme.panelLeather : Qt.lighter(Design.Theme.panelIron, 1.16)
         bevel: control.interactive ? 1 : 0.4
         chamfer: Design.Metrics.chamferSmall
         edge: control.showFocusRing && control.interactive ? Design.Theme.focus : "transparent"
@@ -88,7 +90,7 @@ ComboBox {
         x: control.width - width - Design.Metrics.space8
         y: control.topPadding + (control.availableHeight - height) / 2
         text: Design.Icons.disclosureOpen
-        color: control.interactive ? Design.Theme.textSecondary : Design.Theme.textDisabled
+        color: Design.Theme.written(control, control.interactive ? Design.Theme.textSecondary : Design.Theme.textDisabled)
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.body
     }

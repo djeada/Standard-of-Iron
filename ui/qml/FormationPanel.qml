@@ -193,6 +193,9 @@ Item {
     Rectangle {
         id: card
 
+        // The plan of a battle is sketched in ink.
+        readonly property bool paper: true
+
         color: "transparent"
         height: viewport.height + Design.Metrics.space16 * 2
         width: viewport.width + Design.Metrics.space16 * 2
@@ -200,10 +203,8 @@ Item {
         Design.IronShadow {
         }
 
-        Design.IronPlate {
+        Design.IronParchment {
             anchors.fill: parent
-            fill: Qt.lighter(Design.Theme.panelIron, 1.1)
-            chamfer: Design.Metrics.chamferMedium
         }
 
         MouseArea {
@@ -253,7 +254,7 @@ Item {
                         anchors.right: roster.left
                         anchors.rightMargin: Design.Metrics.space8
                         anchors.verticalCenter: parent.verticalCenter
-                        color: Design.Theme.textPrimary
+                        color: Design.Theme.ink
                         elide: Text.ElideRight
                         font.family: Design.Typography.displayFamily
                         font.pixelSize: Design.Typography.bodyLarge
@@ -271,7 +272,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, parent.width * 0.4)
                         elide: Text.ElideRight
-                        color: Design.Theme.textSecondary
+                        color: Design.Theme.inkMuted
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         text: formationPanel.unit_count > 1 ? qsTr("%1 · %2 units").arg(formationPanel.doctrine_name).arg(formationPanel.unit_count) : formationPanel.doctrine_name
@@ -320,7 +321,7 @@ Item {
                         anchors.leftMargin: Design.Metrics.space8
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        color: Design.Theme.textPrimary
+                        color: Design.Theme.ink
                         elide: Text.ElideRight
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
@@ -361,7 +362,7 @@ Item {
                                     game.placement.set_formation_intent(modelData);
                             }
 
-                            color: Design.Theme.backgroundRaised
+                            color: "transparent"
                             height: Design.A11y.scaled(70)
                             width: choices.cellWidth
 
@@ -372,14 +373,6 @@ Item {
                                 pressed: hover.pressed && choice.available
                             }
 
-                            Rectangle {
-                                anchors.bottom: parent.bottom
-                                color: Design.Theme.accent
-                                height: Design.Metrics.borderFocus
-                                visible: choice.selected
-                                width: parent.width
-                            }
-
                             Design.IronVectorIcon {
                                 anchors.right: parent.right
                                 anchors.top: parent.top
@@ -388,8 +381,8 @@ Item {
                                 width: Design.Metrics.iconSmall
                                 height: width
                                 visible: !choice.available
-                                tint: Design.Theme.textDisabled
-                                accent: Design.Theme.textDisabled
+                                tint: Qt.alpha(Design.Theme.inkMuted, 0.6)
+                                accent: Qt.alpha(Design.Theme.inkMuted, 0.6)
                             }
 
                             Accessible.name: formationPanel.intent_label(modelData)
@@ -402,14 +395,14 @@ Item {
                             FormationShape {
                                 id: glyph
 
-                                accentTone: choice.available ? Design.Theme.accent : Design.Theme.textDisabled
+                                accentTone: !choice.available ? Qt.alpha(Design.Theme.inkMuted, 0.6) : choice.selected ? Design.Theme.accent : Design.Theme.rubric
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.top: parent.top
                                 anchors.topMargin: Design.Metrics.space8
                                 dotSize: Design.A11y.scaled(5)
                                 gap: Design.A11y.scaled(2)
                                 pattern: formationPanel.intent_shape(modelData)
-                                tone: !choice.available ? Design.Theme.textDisabled : choice.selected ? Design.Theme.textPrimary : Design.Theme.textSecondary
+                                tone: !choice.available ? Qt.alpha(Design.Theme.inkMuted, 0.6) : choice.selected ? Design.Theme.textPrimary : Design.Theme.ink
                             }
 
                             Text {
@@ -420,7 +413,7 @@ Item {
                                 anchors.leftMargin: Design.Metrics.space2
                                 anchors.right: parent.right
                                 anchors.rightMargin: Design.Metrics.space2
-                                color: !choice.available ? Design.Theme.textDisabled : choice.selected ? Design.Theme.textPrimary : Design.Theme.textSecondary
+                                color: !choice.available ? Qt.alpha(Design.Theme.inkMuted, 0.6) : choice.selected ? Design.Theme.textPrimary : Design.Theme.ink
                                 elide: Text.ElideRight
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.caption
@@ -490,7 +483,7 @@ Item {
                                 objectName: "formationPurpose_" + modelData
                                 readonly property string blocked_reason: formationPanel.intent_blocked_reason(modelData)
 
-                                color: blocked_reason.length > 0 ? Design.Theme.warning : Design.Theme.textSecondary
+                                color: blocked_reason.length > 0 ? Design.Theme.rubric : Design.Theme.inkMuted
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.caption
                                 opacity: modelData === formationPanel.described_intent ? 1 : 0
@@ -521,7 +514,7 @@ Item {
 
                         FormationReadoutCell {
                             label: qsTr("Shape")
-                            tone: Design.Theme.textPrimary
+                            tone: Design.Theme.ink
                             value: qsTr("%1 × %2").arg(formationPanel.ranks).arg(formationPanel.files)
                             visible: !formationPanel.single_unit
                             width: readout.cellWidth
@@ -529,7 +522,7 @@ Item {
 
                         FormationReadoutCell {
                             label: qsTr("Frontage")
-                            tone: Design.Theme.textPrimary
+                            tone: Design.Theme.ink
                             value: formationPanel.measure(formationPanel.plan_frontage)
                             visible: !formationPanel.single_unit
                             width: readout.cellWidth
@@ -537,7 +530,7 @@ Item {
 
                         FormationReadoutCell {
                             label: qsTr("Depth")
-                            tone: Design.Theme.textPrimary
+                            tone: Design.Theme.ink
                             value: formationPanel.measure(formationPanel.plan_depth)
                             visible: !formationPanel.single_unit
                             width: readout.cellWidth
@@ -547,7 +540,7 @@ Item {
                             id: facingCell
 
                             label: formationPanel.facing_explicit ? qsTr("Facing") : qsTr("Facing (auto)")
-                            tone: formationPanel.facing_explicit ? Design.Theme.textPrimary : Design.Theme.textSecondary
+                            tone: formationPanel.facing_explicit ? Design.Theme.ink : Design.Theme.inkMuted
                             value: formationPanel.heading_text()
                             width: readout.cellWidth
                         }
@@ -566,7 +559,7 @@ Item {
                 }
 
                 Text {
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                     lineHeight: 1.25

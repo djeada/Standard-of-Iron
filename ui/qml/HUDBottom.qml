@@ -687,7 +687,7 @@ Item {
         Stone {
             id: looked_at
 
-            readonly property var info: wall.inspecting ? wall.inspected : ({})
+            readonly property var info: wall.inspecting && wall.inspected.isBuilding === true ? wall.inspected : ({})
             readonly property string kind: info.typeKey || ""
             readonly property var farm: offer_book.farm
             readonly property bool own: info.isOwn === true
@@ -695,7 +695,7 @@ Item {
             objectName: "inspectedStone"
             pattern: 1
             least_width: 150
-            shown: wall.inspecting && info.isBuilding === true && !wall.more_open
+            shown: info.isBuilding === true && !wall.more_open
             words: info.name || ""
             small_words: {
                 if (own && offer_book.barracks.has_barracks)

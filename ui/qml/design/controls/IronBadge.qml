@@ -9,12 +9,14 @@ Item {
     property alias text: label.text
     property alias pixelSize: label.font.pixelSize
     property color tone: Design.Theme.accent
+    readonly property bool paper: Design.Theme.on_paper(parent)
 
-    implicitWidth: label.implicitWidth + Design.Metrics.space16
+    implicitWidth: label.implicitWidth + (paper ? 0 : Design.Metrics.space16)
     implicitHeight: label.implicitHeight + Design.Metrics.space4 + 2
 
     Design.IronPlate {
         anchors.fill: parent
+        visible: !root.paper
         fill: Qt.darker(Design.Theme.panelIron, 1.4)
         recessed: true
         outlined: false
@@ -25,7 +27,7 @@ Item {
     Text {
         id: label
         anchors.centerIn: parent
-        color: Design.Theme.highContrast ? root.tone : Qt.lighter(root.tone, 1.12)
+        color: root.paper ? Design.Theme.written(root, root.tone) : Design.Theme.highContrast ? root.tone : Qt.lighter(root.tone, 1.12)
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.caption
         font.weight: Design.Typography.bold
