@@ -207,13 +207,21 @@
              campaign_map_generated.qrc, because they are absent on CI. -->
         <file>assets/campaign_map/hannibal_path.json</file>
         <file>assets/campaign_map/battles/battle_of_cannae.png</file>
+        <file>assets/campaign_map/battles/battle_of_cannae_bare.png</file>
         <file>assets/campaign_map/battles/battle_of_ticino.png</file>
+        <file>assets/campaign_map/battles/battle_of_ticino_bare.png</file>
         <file>assets/campaign_map/battles/battle_of_trasimene.png</file>
+        <file>assets/campaign_map/battles/battle_of_trasimene_bare.png</file>
         <file>assets/campaign_map/battles/battle_of_trebia.png</file>
+        <file>assets/campaign_map/battles/battle_of_trebia_bare.png</file>
         <file>assets/campaign_map/battles/battle_of_zama.png</file>
+        <file>assets/campaign_map/battles/battle_of_zama_bare.png</file>
         <file>assets/campaign_map/battles/campania_campaign.png</file>
+        <file>assets/campaign_map/battles/campania_campaign_bare.png</file>
         <file>assets/campaign_map/battles/crossing_the_alps.png</file>
+        <file>assets/campaign_map/battles/crossing_the_alps_bare.png</file>
         <file>assets/campaign_map/battles/crossing_the_rhone.png</file>
+        <file>assets/campaign_map/battles/crossing_the_rhone_bare.png</file>
         <file>assets/campaign_map/battles/standard.png</file>
         <file>assets/campaign_map/campaign_state.json</file>
         <file>assets/campaign_map/valid_provinces.json</file>

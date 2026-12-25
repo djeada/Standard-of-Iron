@@ -78,18 +78,6 @@ Item {
         select_next_unlocked_mission();
     }
 
-    function select_mission_by_region(region_id) {
-        if (!current_campaign || !current_campaign.missions || !region_id)
-            return;
-        for (var i = 0; i < current_campaign.missions.length; i++) {
-            var mission = current_campaign.missions[i];
-            if (mission.world_region_id === region_id) {
-                selected_mission_index = i;
-                return;
-            }
-        }
-    }
-
     function build_campaign_state() {
         if (!current_campaign || !current_campaign.missions) {
             campaign_map_state = null;
@@ -280,9 +268,6 @@ Item {
         campaign_state: root.campaign_map_state
         onMission_chosen: function (order) {
             root.selected_mission_index = order;
-        }
-        onRegion_selected: function (region_id) {
-            select_mission_by_region(region_id);
         }
     }
 

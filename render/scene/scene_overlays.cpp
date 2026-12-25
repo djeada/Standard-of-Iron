@@ -452,6 +452,13 @@ void Renderer::enqueue_activity_indicator(Engine::Core::EntityID entity_id,
       entity_id);
 }
 
+namespace {
+
+constexpr QVector3D k_lime(0.96F, 0.94F, 0.88F);
+constexpr float k_plot_margin = 0.35F;
+
+} // namespace
+
 void Renderer::render_construction_previews(Engine::Core::World* world,
                                             const Game::Map::VisibilityService* vis,
                                             bool visibility_enabled) {
@@ -463,10 +470,9 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
 
   auto render_preview_like_entity = [&](Engine::Core::Entity* entity,
                                         float alpha_multiplier,
-                                        const QVector3D& marker_color,
-                                        float marker_alpha,
                                         float progress,
-                                        bool under_construction) {
+                                        bool under_construction,
+                                        bool allowed) {
     if (entity == nullptr) {
       return;
     }
@@ -537,25 +543,6 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
       preview_distance_sq = dx * dx + dz * dz;
     }
 
-    if (auto* quad = (resources() != nullptr) ? resources()->quad() : nullptr;
-        quad != nullptr) {
-      QMatrix4x4 marker_model;
-      marker_model.translate(
-          transform->position.x, transform->position.y + 0.03F, transform->position.z);
-
-      marker_model.rotate(
-          QQuaternion::rotationTo(QVector3D(0.0F, 1.0F, 0.0F),
-                                  world_view().terrain_or_empty().sample_ground_normal(
-                                      transform->position.x, transform->position.z)));
-      marker_model.rotate(-90.0F, 1.0F, 0.0F, 0.0F);
-      marker_model.scale(1.15F, 1.15F, 1.0F);
-      mesh(quad,
-           marker_model,
-           marker_color,
-           (resources() != nullptr) ? resources()->white() : nullptr,
-           marker_alpha);
-    }
-
     DrawContext ctx{resources(), entity, world, world_view(), model_matrix};
     ctx.humanoid_runtime = &m_humanoid_runtime;
     ctx.selected = false;
@@ -581,22 +568,24 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
           *this,
           nullptr,
           (resources() != nullptr) ? resources()->white() : nullptr);
+      // A run of wall shows its own course, so only the pieces that cannot stand are
+      // marked in it.
       if (!under_construction && foundation.half_width > 0.0F &&
-          !Game::Units::is_wall_network_spawn(*ghost_type)) {
+          !(allowed && Game::Units::is_wall_network_spawn(*ghost_type))) {
         QVector3D const centre =
             model_matrix.map(QVector3D(foundation.center_x, 0.0F, foundation.center_z));
-        QVector3D const corner =
-            model_matrix.map(QVector3D(foundation.center_x + foundation.half_width,
-                                       0.0F,
-                                       foundation.center_z + foundation.half_depth));
         GroundMarkerCmd outline;
         outline.center =
             QVector3D(centre.x(), transform->position.y + 0.06F, centre.z());
         outline.outer_radius =
-            std::hypot(corner.x() - centre.x(), corner.z() - centre.z()) + 0.2F;
-        outline.thickness = 0.18F;
-        outline.color = marker_color;
-        outline.alpha = 0.85F;
+            foundation.half_width * std::abs(transform->scale.x) + k_plot_margin;
+        outline.half_depth =
+            foundation.half_depth * std::abs(transform->scale.z) + k_plot_margin;
+        outline.facing_degrees = transform->rotation.y;
+        outline.shape =
+            allowed ? GroundMarkerShape::Plot : GroundMarkerShape::RefusedPlot;
+        outline.color = k_lime;
+        outline.alpha = 0.95F;
         ground_marker(outline);
       }
     }
@@ -652,19 +641,16 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
           0.45F + 0.40F * std::clamp(preview->progress, 0.0F, 1.0F);
       render_preview_like_entity(entity,
                                  ghost_alpha,
-                                 QVector3D(0.78F, 0.60F, 0.20F),
-                                 0.26F,
                                  preview->progress,
+                                 true,
                                  true);
       continue;
     }
     render_preview_like_entity(entity,
-                               0.62F,
-                               preview->valid ? QVector3D(0.24F, 0.75F, 0.30F)
-                                              : QVector3D(0.82F, 0.24F, 0.24F),
-                               preview->valid ? 0.28F : 0.36F,
+                               preview->valid ? 0.62F : 0.34F,
                                0.0F,
-                               false);
+                               false,
+                               preview->valid);
   }
 
   auto site_entities =
@@ -676,7 +662,7 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
       continue;
     }
     render_preview_like_entity(
-        entity, 0.82F, QVector3D(0.78F, 0.60F, 0.20F), 0.22F, site->progress, true);
+        entity, 0.82F, site->progress, true, true);
   }
 }
 

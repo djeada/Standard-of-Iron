@@ -52,7 +52,7 @@ HintCard {
     Text {
         Layout.fillWidth: true
         text: EconomyGuide.coach_body(root.step, root.state)
-        color: Design.Theme.textSecondary
+        color: Design.Theme.inkMuted
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.caption
         wrapMode: Text.WordWrap
@@ -71,7 +71,7 @@ HintCard {
 
                 width: Design.Metrics.space16
                 height: Design.Metrics.space4
-                color: modelData.done ? Design.Theme.success : (index === root.stepIndex ? Design.Theme.accent : Design.Theme.borderStrong)
+                color: modelData.done ? Design.Theme.ink : (index === root.stepIndex ? Design.Theme.rubric : Qt.alpha(Design.Theme.ink, 0.25))
             }
         }
 
@@ -80,6 +80,8 @@ HintCard {
         }
 
         Design.IronButton {
+
+            paper: true
             text: qsTr("How it works")
             onClicked: root.help_requested()
         }

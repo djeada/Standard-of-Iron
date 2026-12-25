@@ -3,6 +3,7 @@ singleton DifficultyCatalog 1.0 DifficultyCatalog.qml
 singleton ScenarioChallenge 1.0 ScenarioChallenge.qml
 singleton EconomyGuide 1.0 EconomyGuide.qml
 singleton CameraGuide 1.0 CameraGuide.qml
+singleton WallStyle 1.0 WallStyle.qml
 StyledButton 1.0 StyledButton.qml
 StyledComboBox 1.0 StyledComboBox.qml
 ProductionPanel 1.0 ProductionPanel.qml
@@ -19,7 +20,7 @@ ProductionHiringSection 1.0 ProductionHiringSection.qml
 ProductionBuildingHeader 1.0 ProductionBuildingHeader.qml
 ProductionFarmSection 1.0 ProductionFarmSection.qml
 ProductionEmptyHint 1.0 ProductionEmptyHint.qml
-PlacementHintBar 1.0 PlacementHintBar.qml
+SiteNote 1.0 SiteNote.qml
 SaveGamePanel 1.0 SaveGamePanel.qml
 LoadGamePanel 1.0 LoadGamePanel.qml
 SaveSlotRow 1.0 SaveSlotRow.qml
@@ -55,3 +56,12 @@ EconomyCoach 1.0 EconomyCoach.qml
 EconomyHelpPanel 1.0 EconomyHelpPanel.qml
 UnitInspectPanel 1.0 UnitInspectPanel.qml
 RecruitCard 1.0 RecruitCard.qml
+StateBook 1.0 StateBook.qml
+OrderBook 1.0 OrderBook.qml
+OfferBook 1.0 OfferBook.qml
+TroopReport 1.0 TroopReport.qml
+Miniature 1.0 Miniature.qml
+WallStone 1.0 WallStone.qml
+SquadStone 1.0 SquadStone.qml
+MatchClock 1.0 MatchClock.qml
+Lime 1.0 Lime.qml

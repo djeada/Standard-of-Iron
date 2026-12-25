@@ -9,6 +9,9 @@ import StandardOfIron.Core 1.0
 Item {
     id: topRoot
 
+    // What there is to tell of the match.
+    required property StateBook facts
+
     property bool game_is_paused: false
     property real current_speed: 1
     // A match shared with others runs at one speed for everybody.
@@ -17,7 +20,7 @@ Item {
     property bool directControl: false
 
     readonly property bool compact: width < Design.A11y.scaled(1240) || directControl
-    readonly property bool splitCounters: !directControl && !convoyEscort && width < Design.A11y.scaled(620)
+    readonly property bool splitCounters: !directControl && !topRoot.facts.convoyEscort && width < Design.A11y.scaled(620)
     readonly property bool stacked: splitCounters || (!directControl && controlsRow.implicitWidth + countersRow.implicitWidth + objectiveZone.Layout.minimumWidth + 2 * barContent.columnSpacing > barContent.width)
     readonly property bool ultraCompact: width < 620
     readonly property var speedOptions: GameSpeeds.options
@@ -42,10 +45,6 @@ Item {
     signal camera_legend_toggled
     signal objectives_toggled
 
-    function game_ready() {
-        return typeof game !== 'undefined' && game !== null;
-    }
-
     function speed_label(speed) {
         return GameSpeeds.label(speed);
     }
@@ -59,175 +58,11 @@ Item {
     }
 
     property string watchTarget: ""
-    readonly property bool missionStaged: game_ready() && game.mission && game.mission.staged
-    readonly property var convoyStatus: game_ready() && game.mission && game.mission.convoy ? game.mission.convoy : ({})
-    readonly property bool convoyEscort: (convoyStatus.wagons || []).length > 0
     readonly property bool objectiveShownInline: objectiveRow.visible
-    readonly property bool objectivesAvailable: game_ready() && !game.is_spectator_mode && (topRoot.missionStaged || (!!game.setup && game.setup.is_mission_match === true))
-
-    readonly property string primaryObjectiveText: {
-        if (!missionStaged)
-            return "";
-        if (game.mission.active_index < 0)
-            return qsTr("All objectives complete");
-        var staged = game.mission.active_title;
-        if (game.mission.active_detail !== "")
-            return staged;
-        if (game.mission.active_required > 1)
-            staged += qsTr(" (%1/%2)").arg(game.mission.active_progress).arg(game.mission.active_required);
-        return staged;
-    }
-
-    readonly property string objectiveDetailText: (topRoot.missionStaged && game.mission.active_detail) ? game.mission.active_detail : ""
-    readonly property string objectiveCompactText: (topRoot.missionStaged && game.mission.active_compact_detail) ? game.mission.active_compact_detail : ""
-    readonly property string objectivePercentText: topRoot.objectiveDetailText !== "" ? qsTr("%1%").arg(Math.floor(game.mission.active_fraction * 100)) : ""
-
-    function objective_tooltip(canFocusTarget) {
-        var lines = [];
-        if (topRoot.primaryObjectiveText !== "")
-            lines.push(topRoot.primaryObjectiveText);
-        if (topRoot.objectiveDetailText !== "")
-            lines.push(topRoot.objectiveDetailText);
-        if (topRoot.missionStaged && game.mission.active_hint !== "" && lines.indexOf(game.mission.active_hint) < 0)
-            lines.push(game.mission.active_hint);
-        if (canFocusTarget)
-            lines.push(qsTr("Click to look at the objective."));
-        return lines.join("\n");
-    }
-
-    function resource_amount(kind) {
-        if (!game_ready() || !game.selected_player_state || !game.selected_player_state.resources)
-            return 0;
-        return game.selected_player_state.resources[kind] || 0;
-    }
-
-    readonly property var economy: game_ready() && game.economy ? game.economy : null
-
-    readonly property var resource_entries: {
-        var entries = economy && economy.resources ? economy.resources : [];
-        var shown = [];
-        for (var i = 0; i < entries.length; ++i) {
-            if (entries[i].relevant !== false)
-                shown.push(entries[i]);
-        }
-        if (shown.length > 0)
-            return shown;
-        var fallback = [];
-        for (var k = 0; k < EconomyGuide.resourceOrder.length; ++k) {
-            var key = EconomyGuide.resourceOrder[k];
-            fallback.push({
-                    "key": key,
-                    "amount": resource_amount(key)
-                });
-        }
-        return fallback;
-    }
 
     // What the match knows of one kind of resource; null while it has no use for it.
-    function resource_entry(key) {
-        for (var i = 0; i < topRoot.resource_entries.length; ++i) {
-            if (topRoot.resource_entries[i].key === key)
-                return topRoot.resource_entries[i];
-        }
-        return null;
-    }
-
-    function resource_status(entry) {
-        if (!entry || !entry.shortfall || entry.shortfall <= 0)
-            return "default";
-        return "warning";
-    }
 
     signal economy_help_requested
-
-    property bool idle_selection_pending_focus: false
-
-    function select_idle_builders() {
-        if (!game_ready() || !game.orders || !game.orders.select_idle_builders)
-            return;
-        // First click selects them; a second click while they are still the
-        // selection brings the camera to them.
-        if (topRoot.idle_selection_pending_focus && game.has_units_selected && game.camera && game.camera.center_on_selection) {
-            game.camera.center_on_selection();
-            topRoot.idle_selection_pending_focus = false;
-            return;
-        }
-        if (game.orders.select_idle_builders() > 0) {
-            topRoot.idle_selection_pending_focus = true;
-            idleFocusReset.restart();
-        } else {
-            Design.Notifications.ambient(qsTr("No idle builders"));
-        }
-    }
-
-    function cycle_production_building(focus_camera) {
-        if (!game_ready() || !game.orders || !game.orders.cycle_production_building)
-            return;
-        if (game.orders.cycle_production_building("") > 0) {
-            if (focus_camera && game.camera && game.camera.center_on_selection)
-                game.camera.center_on_selection();
-        } else {
-            Design.Notifications.ambient(qsTr("No production buildings available"));
-        }
-    }
-
-    Timer {
-        id: idleFocusReset
-
-        interval: 4000
-        onTriggered: topRoot.idle_selection_pending_focus = false
-    }
-
-    function manpower() {
-        return game_ready() && game.selected_player_state ? (game.selected_player_state.manpower || 0) : 0;
-    }
-
-    function manpower_tooltip() {
-        var state = game_ready() ? game.selected_player_state : null;
-        if (state && state.manpower_tooltip)
-            return state.manpower_tooltip;
-        return qsTr("Men in the field: %1 of %2.\nEvery recruit costs the men in its squad; reserve held at a barracks raises the cap.").arg(topRoot.manpower()).arg(topRoot.manpower_cap());
-    }
-
-    function manpower_cap() {
-        return game_ready() && game.selected_player_state ? (game.selected_player_state.manpower_cap || 0) : 0;
-    }
-
-    function manpower_status() {
-        var cap = manpower_cap();
-        if (cap <= 0)
-            return "disabled";
-        var count = manpower();
-        if (count >= cap)
-            return "danger";
-        if (count >= cap * 0.8)
-            return "warning";
-        return "default";
-    }
-
-    function owner_count(type) {
-        var owners = game_ready() ? (game.owner_info || []) : [];
-        var count = 0;
-        for (var i = 0; i < owners.length; ++i) {
-            if (owners[i].type === type && owners[i].is_contender !== false)
-                count++;
-        }
-        return count;
-    }
-
-    function owners_tooltip() {
-        var owners = game_ready() ? (game.owner_info || []) : [];
-        var lines = [];
-        for (var i = 0; i < owners.length; ++i) {
-            if (owners[i].is_contender === false || (owners[i].type !== "Player" && owners[i].type !== "AI"))
-                continue;
-            var line = owners[i].name;
-            if (owners[i].isLocal)
-                line += qsTr(" [You]");
-            lines.push(line);
-        }
-        return lines.join("\n");
-    }
 
     Design.IronPanel {
         id: bar
@@ -275,7 +110,7 @@ Item {
 
                         Design.IronIconButton {
                             iconId: topRoot.game_is_paused ? "play" : "pause"
-                            tooltip: (topRoot.game_is_paused ? qsTr("Resume (%1)") : qsTr("Pause (%1)")).arg(InputBindings.display_shortcut_for(topRoot.game_ready() && game.commander.mode_state === "active" ? "commander.pause" : "rts.pause"))
+                            tooltip: (topRoot.game_is_paused ? qsTr("Resume (%1)") : qsTr("Pause (%1)")).arg(InputBindings.display_shortcut_for(topRoot.facts.game_ready() && game.commander.mode_state === "active" ? "commander.pause" : "rts.pause"))
                             onClicked: topRoot.pause_toggled()
                         }
 
@@ -376,10 +211,10 @@ Item {
                             iconId: "follow"
                             tooltip: qsTr("Follow the selection with the camera")
                             checkable: true
-                            checked: topRoot.game_ready() && game.camera.following_selection === true
+                            checked: topRoot.facts.game_ready() && game.camera.following_selection === true
                             tone: checked ? "primary" : "secondary"
                             onToggled: {
-                                if (topRoot.game_ready() && game.camera.follow_selection)
+                                if (topRoot.facts.game_ready() && game.camera.follow_selection)
                                     game.camera.follow_selection(checked);
                             }
 
@@ -388,7 +223,7 @@ Item {
                                     followButton.checked = game.camera.following_selection === true;
                                 }
 
-                                target: topRoot.game_ready() ? game.camera : null
+                                target: topRoot.facts.game_ready() ? game.camera : null
                                 ignoreUnknownSignals: true
                             }
                         }
@@ -397,7 +232,7 @@ Item {
                             iconId: "reset"
                             tooltip: qsTr("Return the camera to your camp (%1)").arg(InputBindings.display_shortcut_for("rts.camera_reset"))
                             onClicked: {
-                                if (topRoot.game_ready() && game.camera.reset)
+                                if (topRoot.facts.game_ready() && game.camera.reset)
                                     game.camera.reset();
                             }
                         }
@@ -440,13 +275,13 @@ Item {
                     readonly property real budget: Math.max(0, objectiveZone.width - (objectivesButton.visible ? objectivesButton.width + Design.Metrics.space8 : 0))
 
                     readonly property real minimumTextWidth: Design.Metrics.space24 * 5
-                    readonly property bool fits: objectiveGlyph.implicitWidth + spacing + Math.min(objectiveText.implicitWidth, minimumTextWidth) <= budget && (topRoot.objectiveDetailText === "" || objectiveGlyph.implicitWidth + spacing + objectivePercentMetrics.advanceWidth <= budget)
+                    readonly property bool fits: objectiveGlyph.implicitWidth + spacing + Math.min(objectiveText.implicitWidth, minimumTextWidth) <= budget && (topRoot.facts.objectiveDetailText === "" || objectiveGlyph.implicitWidth + spacing + objectivePercentMetrics.advanceWidth <= budget)
 
                     anchors.verticalCenter: parent.verticalCenter
                     x: Math.max(0, (budget - width) / 2)
                     spacing: Design.Metrics.space8
                     width: Math.min(objectiveGlyph.implicitWidth + spacing + objectiveText.implicitWidth + (objectiveDetail.visible ? spacing + objectiveDetail.implicitWidth : 0), objectiveRow.budget)
-                    visible: topRoot.primaryObjectiveText !== "" && fits && !(topRoot.game_ready() && game.is_spectator_mode)
+                    visible: topRoot.facts.primaryObjectiveText !== "" && fits && !(topRoot.facts.game_ready() && game.is_spectator_mode)
 
                     Design.IronHudIcon {
                         id: objectiveGlyph
@@ -459,21 +294,21 @@ Item {
                         id: objectiveDetailFullMetrics
 
                         font: objectiveDetail.font
-                        text: topRoot.objectiveDetailText
+                        text: topRoot.facts.objectiveDetailText
                     }
 
                     TextMetrics {
                         id: objectivePercentMetrics
 
                         font: objectiveDetail.font
-                        text: topRoot.objectivePercentText
+                        text: topRoot.facts.objectivePercentText
                     }
 
                     TextMetrics {
                         id: objectiveDetailCompactMetrics
 
                         font: objectiveDetail.font
-                        text: topRoot.objectiveCompactText
+                        text: topRoot.facts.objectiveCompactText
                     }
 
                     Text {
@@ -484,13 +319,13 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
 
                         width: Math.min(implicitWidth, room)
-                        visible: topRoot.objectiveDetailText !== "" && width > 0
+                        visible: topRoot.facts.objectiveDetailText !== "" && width > 0
                         text: {
-                            if (objectiveDetailFullMetrics.advanceWidth <= room || topRoot.objectiveCompactText === "")
-                                return objectiveDetailFullMetrics.advanceWidth <= room || topRoot.objectivePercentText === "" ? topRoot.objectiveDetailText : topRoot.objectivePercentText;
+                            if (objectiveDetailFullMetrics.advanceWidth <= room || topRoot.facts.objectiveCompactText === "")
+                                return objectiveDetailFullMetrics.advanceWidth <= room || topRoot.facts.objectivePercentText === "" ? topRoot.facts.objectiveDetailText : topRoot.facts.objectivePercentText;
                             if (objectiveDetailCompactMetrics.advanceWidth <= room)
-                                return topRoot.objectiveCompactText;
-                            return topRoot.objectivePercentText;
+                                return topRoot.facts.objectiveCompactText;
+                            return topRoot.facts.objectivePercentText;
                         }
                         color: Design.Theme.accent
                         font.family: Design.Typography.family
@@ -504,7 +339,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.min(implicitWidth, Math.max(0, objectiveRow.budget - objectiveGlyph.width - objectiveRow.spacing - (objectiveDetail.visible ? objectiveDetail.width + objectiveRow.spacing : 0)))
                         visible: width > 0
-                        text: topRoot.primaryObjectiveText
+                        text: topRoot.facts.primaryObjectiveText
                         color: Design.Theme.textSecondary
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.label
@@ -515,7 +350,7 @@ Item {
                 MouseArea {
                     id: objectiveFocusArea
 
-                    readonly property bool canFocusTarget: topRoot.missionStaged && topRoot.game_ready() && game.mission.active_has_target
+                    readonly property bool canFocusTarget: topRoot.facts.missionStaged && topRoot.facts.game_ready() && game.mission.active_has_target
 
                     anchors.fill: objectiveRow
                     enabled: objectiveRow.visible
@@ -524,7 +359,7 @@ Item {
 
                     Design.IronTooltip {
                         visible: objectiveFocusArea.containsMouse && text !== ""
-                        text: topRoot.objective_tooltip(objectiveFocusArea.canFocusTarget)
+                        text: topRoot.facts.objective_tooltip(objectiveFocusArea.canFocusTarget)
                     }
 
                     onClicked: {
@@ -544,9 +379,9 @@ Item {
                     objectName: "objectivesToggleButton"
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: topRoot.objectivesAvailable
+                    visible: topRoot.facts.objectivesAvailable
                     iconId: "briefing"
-                    tooltip: ((!objectiveRow.fits && topRoot.primaryObjectiveText !== "") ? topRoot.primaryObjectiveText + (topRoot.objectiveDetailText !== "" ? "\n" + topRoot.objectiveDetailText : "") + "\n\n" : "") + (topRoot.objectives_visible ? qsTr("Hide the objectives list") : qsTr("Show every objective and defeat condition")) + " (O)"
+                    tooltip: ((!objectiveRow.fits && topRoot.facts.primaryObjectiveText !== "") ? topRoot.facts.primaryObjectiveText + (topRoot.facts.objectiveDetailText !== "" ? "\n" + topRoot.facts.objectiveDetailText : "") + "\n\n" : "") + (topRoot.objectives_visible ? qsTr("Hide the objectives list") : qsTr("Show every objective and defeat condition")) + " (O)"
                     accessibleName: qsTr("Objectives")
                     checkable: true
                     uiSound: "none"
@@ -570,11 +405,11 @@ Item {
                         anchors.bottom: parent.bottom
                         anchors.leftMargin: Design.Metrics.space4
                         anchors.bottomMargin: Design.Metrics.space4
-                        width: (parent.width - Design.Metrics.space4 * 2) * (topRoot.missionStaged ? game.mission.active_fraction : 0)
+                        width: (parent.width - Design.Metrics.space4 * 2) * (topRoot.facts.missionStaged ? game.mission.active_fraction : 0)
                         height: 3
                         radius: 1
                         color: Design.Theme.accent
-                        visible: !objectiveRow.fits && topRoot.missionStaged && topRoot.objectiveDetailText !== ""
+                        visible: !objectiveRow.fits && topRoot.facts.missionStaged && topRoot.facts.objectiveDetailText !== ""
                     }
                 }
 
@@ -582,7 +417,7 @@ Item {
                     id: spectatorBadge
 
                     anchors.centerIn: parent
-                    visible: topRoot.game_ready() && game.is_spectator_mode
+                    visible: topRoot.facts.game_ready() && game.is_spectator_mode
                     spacing: Design.Metrics.space4
                     Accessible.name: spectatorLabel.text
 
@@ -616,7 +451,7 @@ Item {
 
                 visible: !topRoot.directControl
                 // At high UI scales give the five resources and their guide a row.
-                columns: topRoot.splitCounters ? topRoot.resource_entries.length + 1 : -1
+                columns: topRoot.splitCounters ? topRoot.facts.resource_entries.length + 1 : -1
                 columnSpacing: topRoot.splitCounters ? Design.Metrics.space4 : topRoot.compact ? Design.Metrics.space8 : Design.Metrics.space12
                 rowSpacing: barContent.rowSpacing
                 Layout.alignment: Qt.AlignVCenter | (topRoot.stacked ? Qt.AlignHCenter : Qt.AlignRight)
@@ -629,21 +464,21 @@ Item {
 
                     delegate: Design.IronResourceCounter {
                         required property string modelData
-                        readonly property var entry: topRoot.resource_entry(modelData)
+                        readonly property var entry: topRoot.facts.resource_entry(modelData)
 
-                        visible: entry !== null && !topRoot.convoyEscort
+                        visible: entry !== null && !topRoot.facts.convoyEscort
                         iconId: modelData
                         iconText: Design.Icons.resourceGlyph(modelData)
                         label: EconomyGuide.resource_label(modelData)
                         amount: entry ? entry.amount || 0 : 0
-                        status: topRoot.resource_status(entry)
+                        status: topRoot.facts.resource_status(entry)
                         tooltipText: EconomyGuide.resource_tooltip(entry)
                     }
                 }
 
                 Design.IronIconButton {
                     iconId: "economy"
-                    visible: !topRoot.convoyEscort
+                    visible: !topRoot.facts.convoyEscort
                     tooltip: qsTr("Resource and building guide")
                     onClicked: topRoot.economy_help_requested()
                 }
@@ -651,43 +486,43 @@ Item {
                 Design.IronDivider {
                     vertical: true
                     Layout.fillHeight: true
-                    visible: !topRoot.compact && !topRoot.convoyEscort
+                    visible: !topRoot.compact && !topRoot.facts.convoyEscort
                 }
 
                 Design.IronResourceCounter {
                     iconId: "population"
-                    visible: !topRoot.convoyEscort
+                    visible: !topRoot.facts.convoyEscort
                     label: qsTr("Manpower")
-                    amountText: topRoot.manpower() + " / " + topRoot.manpower_cap()
-                    status: topRoot.manpower_status()
-                    tooltipText: topRoot.manpower_tooltip()
+                    amountText: topRoot.facts.manpower() + " / " + topRoot.facts.manpower_cap()
+                    status: topRoot.facts.manpower_status()
+                    tooltipText: topRoot.facts.manpower_tooltip()
                 }
 
                 Design.IronDivider {
                     vertical: true
                     Layout.fillHeight: true
-                    visible: !topRoot.compact && !topRoot.convoyEscort
+                    visible: !topRoot.compact && !topRoot.facts.convoyEscort
                 }
 
                 RowLayout {
-                    visible: !topRoot.compact && !topRoot.convoyEscort
+                    visible: !topRoot.compact && !topRoot.facts.convoyEscort
                     spacing: Design.Metrics.space8
 
                     Design.IronResourceCounter {
                         iconId: "human"
                         label: qsTr("Human players")
-                        amount: topRoot.owner_count("Player")
+                        amount: topRoot.facts.owner_count("Player")
                     }
 
                     Design.IronResourceCounter {
                         iconId: "ai"
                         label: qsTr("AI players")
-                        amount: topRoot.owner_count("AI")
+                        amount: topRoot.facts.owner_count("AI")
                     }
 
                     Design.IronTooltip {
                         visible: ownersHover.hovered
-                        text: topRoot.owners_tooltip()
+                        text: topRoot.facts.owners_tooltip()
                     }
 
                     HoverHandler {
@@ -698,31 +533,31 @@ Item {
                 Design.IronResourceCounter {
                     id: idleBuilderBadge
 
-                    readonly property int idleCount: topRoot.economy && topRoot.economy.help && topRoot.economy.help.idle_builder_count !== undefined ? topRoot.economy.help.idle_builder_count : 0
+                    readonly property int idleCount: topRoot.facts.economy && topRoot.facts.economy.help && topRoot.facts.economy.help.idle_builder_count !== undefined ? topRoot.facts.economy.help.idle_builder_count : 0
 
                     objectName: "hudIdleBuilderBadge"
-                    visible: !topRoot.convoyEscort && !(topRoot.game_ready() && game.is_spectator_mode)
+                    visible: !topRoot.facts.convoyEscort && !(topRoot.facts.game_ready() && game.is_spectator_mode)
                     iconId: "builder"
                     label: qsTr("Idle builders")
                     amount: idleCount
                     status: idleCount > 0 ? "warning" : "default"
                     clickable: true
                     tooltipText: idleCount > 0 ? qsTr("%1 idle builders. Click to select them; click again to look at them (%2).").arg(idleCount).arg(InputBindings.display_shortcut_for("rts.select_idle_builders")) : qsTr("Every builder is at work.")
-                    onClicked: topRoot.select_idle_builders()
+                    onClicked: topRoot.facts.select_idle_builders()
                 }
 
                 Design.IronIconButton {
                     objectName: "hudCycleProductionButton"
                     iconId: "rally"
-                    visible: !topRoot.convoyEscort && !(topRoot.game_ready() && game.is_spectator_mode)
+                    visible: !topRoot.facts.convoyEscort && !(topRoot.facts.game_ready() && game.is_spectator_mode)
                     tooltip: qsTr("Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.").arg(InputBindings.display_shortcut_for("rts.cycle_production_building"))
-                    onClicked: topRoot.cycle_production_building(false)
+                    onClicked: topRoot.facts.cycle_production_building(false)
                 }
 
                 Design.IronResourceCounter {
                     iconId: "defeated"
                     label: qsTr("Enemies defeated")
-                    amount: topRoot.game_ready() ? game.enemy_troops_defeated : 0
+                    amount: topRoot.facts.game_ready() ? game.enemy_troops_defeated : 0
                 }
             }
         }
@@ -744,19 +579,11 @@ Item {
         z: 100
         accessibleName: qsTr("Minimap")
         tip: qsTr("Left click moves the camera, right click orders selected troops.\nVisible: currently scouted, enemies shown.\nExplored: seen before, terrain only.\nUnseen: never scouted.")
-        minimap: topRoot.game_ready() ? game.minimap : null
-        waveAlerts: (topRoot.game_ready() && game.waves) ? game.waves.alerts : []
+        minimap: topRoot.facts.game_ready() ? game.minimap : null
+        waveAlerts: (topRoot.facts.game_ready() && game.waves) ? game.waves.alerts : []
         currentTask: topRoot.watchTarget
         tutorialPins: topRoot.tutorialFocusPoints
-        taskPins: {
-            if (!topRoot.game_ready() || !game.mission)
-                return [];
-            var pins = topRoot.convoyStatus.pins;
-            if (pins)
-                return pins;
-            var watch = game.mission.watch;
-            return watch && watch.pins ? watch.pins : game.mission.markers;
-        }
+        taskPins: topRoot.facts.task_pins
     }
 
     Flow {
@@ -766,7 +593,7 @@ Item {
         readonly property color exploredSwatch: "#ffc4be8e"
         readonly property color unseenSwatch: "#ffe4d6ba"
 
-        visible: minimap.visible && !(topRoot.game_ready() && game.is_spectator_mode) && !topRoot.commander_rpg_mode && (minimap.hovered || topRoot.camera_legend_visible)
+        visible: minimap.visible && !(topRoot.facts.game_ready() && game.is_spectator_mode) && !topRoot.commander_rpg_mode && (minimap.hovered || topRoot.camera_legend_visible)
         anchors.right: minimap.right
         anchors.top: minimap.bottom
         anchors.topMargin: Design.Metrics.space4

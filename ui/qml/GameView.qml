@@ -14,6 +14,8 @@ Item {
     property real game_speed: 1
     property real saved_rts_speed: 0
     property string cursor_mode: "normal"
+    // Whether a point belongs to the interface over the field rather than to the field.
+    property var under_interface: (x, y) => false
     property bool is_placing_formation: false
     property bool is_placing_construction: false
     property bool construction_preview_active: typeof game !== 'undefined' && game.placement.construction_preview_active
@@ -889,7 +891,8 @@ Item {
 
     Connections {
         function onOrder_feedback(kind, accepted, message, failure) {
-            cursorLayer.report_order_feedback(kind, accepted, message);
+            if (accepted || !game_view.under_interface(game.global_cursor_x, game.global_cursor_y))
+                cursorLayer.report_order_feedback(kind, accepted, message);
         }
 
         target: typeof game !== 'undefined' ? game : null

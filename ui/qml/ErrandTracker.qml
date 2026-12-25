@@ -17,8 +17,7 @@ Design.IronPanel {
     accessibleName: qsTr("City errand")
     implicitWidth: Design.A11y.scaled(274)
     implicitHeight: content.implicitHeight + contentPadding * 2
-    plateColor: Design.Theme.backgroundRaised
-    translucent: true
+    paper: true
     still: true
     visible: active
 
@@ -39,7 +38,7 @@ Design.IronPanel {
                 Layout.fillWidth: true
                 text: root.active ? root.errand.name : ""
                 elide: Text.ElideRight
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.displayFamily
                 font.pixelSize: Design.Typography.body
                 font.weight: Design.Typography.bold
@@ -48,7 +47,7 @@ Design.IronPanel {
             Text {
                 objectName: "errandClock"
                 text: root.seconds > 0 ? Math.floor(root.seconds / 60) + ":" + String(root.seconds % 60).padStart(2, "0") : qsTr("Bonus")
-                color: root.seconds > 0 && root.seconds <= 10 ? Design.Theme.danger : Design.Theme.accent
+                color: root.seconds > 0 && root.seconds <= 10 ? Design.Theme.rubric : Design.Theme.rubric
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
                 font.weight: Design.Typography.bold
@@ -60,7 +59,7 @@ Design.IronPanel {
             Layout.fillWidth: true
             text: root.active ? root.errand.brief : ""
             wrapMode: Text.WordWrap
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
         }

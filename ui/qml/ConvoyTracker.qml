@@ -44,8 +44,7 @@ Design.IronPanel {
     accessibleName: qsTr("Supply convoy")
     implicitWidth: Design.A11y.scaled(274)
     implicitHeight: content.implicitHeight + contentPadding * 2
-    plateColor: Design.Theme.backgroundRaised
-    translucent: true
+    paper: true
     still: true
     visible: active
 
@@ -70,7 +69,7 @@ Design.IronPanel {
                 Layout.fillWidth: true
                 text: qsTr("Convoy")
                 elide: Text.ElideRight
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.displayFamily
                 font.pixelSize: Design.Typography.body
                 font.weight: Design.Typography.bold
@@ -78,7 +77,7 @@ Design.IronPanel {
 
             Text {
                 text: root.needed && !root.convoy.delivered ? qsTr("%1 left · %2 needed").arg(root.available).arg(root.needed) : qsTr("%1 delivered").arg(root.convoy.delivered || 0)
-                color: root.available <= root.needed ? Design.Theme.warning : Design.Theme.accent
+                color: root.available <= root.needed ? Design.Theme.rubric : Design.Theme.rubric
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
             }
@@ -88,7 +87,7 @@ Design.IronPanel {
             Layout.fillWidth: true
             text: root.holding ? qsTr("Ambush at %1").arg(root.convoy.destination || "") : qsTr("Onward to %1").arg(root.convoy.destination || "")
             elide: Text.ElideRight
-            color: root.holding ? Design.Theme.danger : Design.Theme.textSecondary
+            color: root.holding ? Design.Theme.rubric : Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             font.weight: Design.Typography.medium
@@ -99,14 +98,14 @@ Design.IronPanel {
 
             Layout.fillWidth: true
             Layout.preferredHeight: Design.Metrics.space4
-            color: Design.Theme.backgroundDeep
+            color: Qt.alpha(Design.Theme.ink, 0.25)
 
             Rectangle {
                 anchors.left: parent.left
                 height: parent.height
                 width: parent.width * Math.max(0, Math.min(1, Number(root.convoy.fraction) || 0))
 
-                color: root.holding ? Design.Theme.danger : Design.Theme.accent
+                color: root.holding ? Design.Theme.rubric : Design.Theme.rubric
             }
 
             Repeater {
@@ -120,8 +119,8 @@ Design.IronPanel {
                     rotation: 45
                     x: Math.round(road.width * modelData - width / 2)
                     anchors.verticalCenter: parent.verticalCenter
-                    color: modelData <= root.convoy.fraction ? Design.Theme.accent : Design.Theme.backgroundDeep
-                    border.color: Design.Theme.accent
+                    color: modelData <= root.convoy.fraction ? Design.Theme.rubric : Qt.alpha(Design.Theme.ink, 0.25)
+                    border.color: Design.Theme.rubric
                     border.width: Design.Metrics.borderThin
                 }
             }
@@ -138,7 +137,7 @@ Design.IronPanel {
                 readonly property bool lost: modelData.state === "lost"
                 readonly property bool hit: modelData.under_fire === true && !safe && !lost
                 readonly property real health: Math.max(0, Math.min(1, Number(modelData.health) || 0))
-                readonly property color conditionColor: safe ? Design.Theme.success : (hit || lost || health <= 0.33 ? Design.Theme.danger : Design.Theme.accent)
+                readonly property color conditionColor: safe ? Design.Theme.ink : (hit || lost || health <= 0.33 ? Design.Theme.rubric : Design.Theme.rubric)
 
                 Layout.fillWidth: true
                 spacing: Design.Metrics.space8
@@ -159,8 +158,8 @@ Design.IronPanel {
                             return "deliver";
                         }
                     }
-                    tint: wagon.modelData.cargo === "medicine" ? Design.Theme.success : Design.Theme.textPrimary
-                    timber: Design.Theme.accent
+                    tint: wagon.modelData.cargo === "medicine" ? Design.Theme.ink : Design.Theme.ink
+                    timber: Design.Theme.rubric
                     opacity: wagon.lost ? 0.35 : 1
                 }
 
@@ -168,7 +167,7 @@ Design.IronPanel {
                     Layout.fillWidth: true
                     text: wagon.modelData.name
                     elide: Text.ElideRight
-                    color: wagon.lost ? Design.Theme.textSecondary : Design.Theme.textPrimary
+                    color: wagon.lost ? Design.Theme.inkMuted : Design.Theme.ink
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                 }
@@ -177,7 +176,7 @@ Design.IronPanel {
                     Layout.preferredWidth: Design.A11y.scaled(72)
                     Layout.preferredHeight: Design.Metrics.space4
                     visible: !wagon.safe && !wagon.lost
-                    color: Design.Theme.backgroundDeep
+                    color: Qt.alpha(Design.Theme.ink, 0.25)
 
                     Rectangle {
                         anchors.left: parent.left
@@ -203,7 +202,7 @@ Design.IronPanel {
             visible: root.hasReliefEta || (root.holding && root.totalPhases > 0)
             text: root.hasReliefEta ? qsTr("%1 in %2 s").arg(root.convoy.relief_name).arg(root.convoy.relief_eta) : qsTr("Ambush %1 of %2").arg(root.convoy.phase || root.engagedPhase).arg(root.totalPhases)
             elide: Text.ElideRight
-            color: root.hasReliefEta ? Design.Theme.success : Design.Theme.textSecondary
+            color: root.hasReliefEta ? Design.Theme.ink : Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
         }
@@ -214,7 +213,7 @@ Design.IronPanel {
             visible: text.length > 0
             text: root.pace_order()
             elide: Text.ElideRight
-            color: root.convoy.pace === "hurry" ? Design.Theme.warning : Design.Theme.textSecondary
+            color: root.convoy.pace === "hurry" ? Design.Theme.rubric : Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
         }
@@ -224,7 +223,7 @@ Design.IronPanel {
             visible: root.signal
             text: root.signal_order()
             wrapMode: Text.WordWrap
-            color: root.held > 0 ? Design.Theme.success : Design.Theme.accent
+            color: root.held > 0 ? Design.Theme.ink : Design.Theme.rubric
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             font.weight: Design.Typography.medium
@@ -234,12 +233,12 @@ Design.IronPanel {
             visible: root.held > 0
             Layout.fillWidth: true
             Layout.preferredHeight: Design.Metrics.space4
-            color: Design.Theme.backgroundDeep
+            color: Qt.alpha(Design.Theme.ink, 0.25)
 
             Rectangle {
                 width: parent.width * root.held / Math.max(0.01, root.signalTime)
                 height: parent.height
-                color: Design.Theme.success
+                color: Design.Theme.ink
             }
         }
     }

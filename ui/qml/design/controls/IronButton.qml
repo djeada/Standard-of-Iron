@@ -23,6 +23,9 @@ Button {
     // A small key set into another surface (a map, a rail): sized to its word.
     property bool compact: false
 
+    // On parchment a choice is a word in ink; only the first choice keeps its stroke of red.
+    property bool paper: false
+
     implicitHeight: compact ? Math.round(Design.Metrics.controlHeight * 0.78) : Design.Metrics.controlHeight
     implicitWidth: compact ? contentItem.implicitWidth + Design.Metrics.space12 * 2 : Math.max(112, contentItem.implicitWidth + Design.Metrics.space24 * 2)
     hoverEnabled: true
@@ -58,10 +61,12 @@ Button {
 
     contentItem: Text {
         text: control.text
-        color: !control.interactive ? Design.Theme.textDisabled : control.destructive && !Design.Theme.highContrast ? Qt.lighter(Design.Theme.danger, 1.8) : control.primary ? Design.Theme.textPrimary : (control.hovered || control.lit) ? Design.Theme.accent : Design.Theme.textPrimary
+        opacity: control.paper && !control.interactive ? 0.6 : 1
+        color: control.paper && !control.primary ? (!control.interactive ? Design.Theme.inkMuted : control.hovered || control.destructive ? Design.Theme.rubric : Design.Theme.ink) : !control.interactive ? Design.Theme.textDisabled : control.destructive && !Design.Theme.highContrast ? Qt.lighter(Design.Theme.danger, 1.8) : control.primary ? Design.Theme.textPrimary : (control.hovered || control.lit) ? Design.Theme.accent : Design.Theme.textPrimary
         font.family: Design.Typography.displayFamily
         font.letterSpacing: Design.Typography.trackingNormal
-        style: control.interactive && !Design.Theme.highContrast ? Text.Sunken : Text.Normal
+        font.underline: control.paper && !control.primary && control.interactive
+        style: control.interactive && !Design.Theme.highContrast && (!control.paper || control.primary) ? Text.Sunken : Text.Normal
         styleColor: Qt.rgba(0, 0, 0, 0.8)
         font.pixelSize: Design.Typography.label
         font.weight: Design.Typography.bold
@@ -84,7 +89,7 @@ Button {
 
         Design.IronPlate {
             anchors.fill: parent
-            visible: !control.primary && !face.chosen && (!control.flat || control.hovered || control.down)
+            visible: !control.paper && !control.primary && !face.chosen && (!control.flat || control.hovered || control.down)
             fill: face.fill
             chamfer: Design.Metrics.chamferSmall
             recessed: control.down

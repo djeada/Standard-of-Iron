@@ -219,6 +219,7 @@ void SelectionController::select_all_player_units_of_type(const QString& unit_ty
     }
   }
   sync_selection_flags();
+  emit selection_changed();
 }
 
 void SelectionController::select_all_player_troops(int local_owner_id) {

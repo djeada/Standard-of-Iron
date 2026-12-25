@@ -20,6 +20,9 @@ Rectangle {
     property color plateColor: raised ? Qt.lighter(Design.Theme.panelIron, 1.1) : Design.Theme.panelIron
     property var chamfer: raised ? Design.Metrics.chamferLarge : Design.Metrics.chamferMedium
     property bool rivets: false
+    // A sheet of parchment instead of a plate, for what is told to the player during a
+    // battle. The writing on it is ink, and the buttons on it are told so (paper: true).
+    property bool paper: false
     // A state colour painted round the inside of the plate (danger, a nation).
     property color markColor: "transparent"
     // A panel can stand bare (letters straight on whatever is behind it) and
@@ -49,13 +52,21 @@ Rectangle {
 
         Design.IronPlate {
             anchors.fill: parent
-            visible: root.plated
+            visible: root.plated && !root.paper
             fill: root.plateColor
             fillOpacity: root.translucent ? 0.94 : 1
             chamfer: root.chamfer
             rivets: root.rivets
             edge: root.markColor
             edgeWidth: root.markColor.a > 0 ? Design.Metrics.borderFocus : 0
+        }
+
+        Loader {
+            anchors.fill: parent
+            active: root.plated && root.paper
+
+            sourceComponent: Design.IronParchment {
+            }
         }
 
         MouseArea {

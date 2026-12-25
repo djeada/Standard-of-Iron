@@ -44,6 +44,8 @@ class MinimapViewModel : public QObject {
   // The place of the mission's current objective, from 0 to 1 across the map.
   Q_PROPERTY(bool has_objective READ has_objective NOTIFY objective_changed)
   Q_PROPERTY(QPointF objective READ objective NOTIFY objective_changed)
+  // Just outside the middle of the northern edge, from 0 to 1 across the picture.
+  Q_PROPERTY(QPointF north_mark READ north_mark NOTIFY image_changed)
 
 public:
   MinimapViewModel(const App::Core::ClientContext& context,
@@ -70,6 +72,8 @@ public:
   [[nodiscard]] auto objective() const -> QPointF {
     return m_objective.value_or(QPointF());
   }
+
+  [[nodiscard]] auto north_mark() const -> QPointF;
 
   void note_order_marker(const App::Core::OrderMarker& marker);
 

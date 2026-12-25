@@ -5,7 +5,8 @@ import ".." as Design
 ProgressBar {
     id: control
 
-    property color fillColor: Design.Theme.accent
+    property bool paper: false
+    property color fillColor: control.paper ? Design.Theme.rubric : Design.Theme.accent
 
     // What the bar is counting, lettered over the metal when the bar is tall enough to carry it.
     property string label: ""
@@ -23,8 +24,10 @@ ProgressBar {
 
     // A channel cut into the plate, filled like poured metal.
     background: Design.IronPlate {
-        fill: Design.Theme.backgroundDeep
-        recessed: true
+        fill: control.paper ? Design.Theme.ink : Design.Theme.backgroundDeep
+        fillOpacity: control.paper ? 0.22 : 1
+        recessed: !control.paper
+        bevel: control.paper ? 0 : 1
         grain: 0
         chamfer: 0
     }

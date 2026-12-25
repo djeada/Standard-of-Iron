@@ -329,6 +329,11 @@ ApplicationWindow {
         }
         if (mainWindow.overlay_active)
             return false;
+        // An order that still waits for its target is put away before the menu opens.
+        if (typeof game !== 'undefined' && game.cursor_mode !== "normal") {
+            game.cursor_mode = "normal";
+            return true;
+        }
         mainWindow.return_to_main_menu();
         return true;
     }
@@ -407,6 +412,8 @@ ApplicationWindow {
 
     GameView {
         id: gameViewItem
+
+        under_interface: (x, y) => hud.blocks_world_pointer(x, y)
 
         anchors.fill: parent
         z: 0

@@ -30,7 +30,7 @@ Design.IronPanel {
     }
     readonly property int lost: has_quests ? mission.outposts_lost : 0
     readonly property int limit: has_quests ? mission.outposts_limit : 0
-    readonly property color pressure: lost >= limit - 1 ? Design.Theme.danger : (lost > 0 ? Design.Theme.warning : Design.Theme.textSecondary)
+    readonly property color pressure: lost >= limit - 1 ? Design.Theme.rubric : (lost > 0 ? Design.Theme.rubric : Design.Theme.inkMuted)
     readonly property var shrines: (watch.sites || []).filter(function (site) {
             return !site.post;
         })
@@ -79,8 +79,7 @@ Design.IronPanel {
     accessibleName: qsTr("Night watch")
     implicitWidth: Design.A11y.scaled(274)
     implicitHeight: content.implicitHeight + contentPadding * 2
-    plateColor: Design.Theme.backgroundRaised
-    translucent: true
+    paper: true
     still: true
 
     ColumnLayout {
@@ -105,7 +104,7 @@ Design.IronPanel {
                 Layout.fillWidth: true
                 text: root.target.name || ""
                 elide: Text.ElideRight
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.displayFamily
                 font.pixelSize: Design.Typography.body
                 font.weight: Design.Typography.bold
@@ -114,7 +113,7 @@ Design.IronPanel {
             Text {
                 visible: root.target.distance >= 0
                 text: qsTr("%1 m").arg(root.target.distance || 0)
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
             }
@@ -125,7 +124,7 @@ Design.IronPanel {
             Layout.fillWidth: true
             text: root.order()
             wrapMode: Text.WordWrap
-            color: root.target.progress ? Design.Theme.success : Design.Theme.textPrimary
+            color: root.target.progress ? Design.Theme.ink : Design.Theme.ink
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
         }
@@ -133,12 +132,12 @@ Design.IronPanel {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: root.target.progress ? Design.Metrics.space4 : 1
-            color: Design.Theme.borderSubtle
+            color: Qt.alpha(Design.Theme.ink, 0.25)
 
             Rectangle {
                 height: parent.height
                 width: parent.width * (root.target.progress || 0) / 100
-                color: Design.Theme.success
+                color: Design.Theme.ink
             }
         }
 
@@ -152,7 +151,7 @@ Design.IronPanel {
                 readonly property var modelData: root.shrines[index] || ({})
                 readonly property bool selected: root.target.id === modelData.id
                 readonly property bool done: modelData.complete
-                readonly property color tint: done ? Design.Theme.success : (selected || hover.hovered ? Design.Theme.accent : (modelData.optional ? Design.Theme.textSecondary : Design.Theme.textPrimary))
+                readonly property color tint: done ? Design.Theme.ink : (selected || hover.hovered ? Design.Theme.rubric : (modelData.optional ? Design.Theme.inkMuted : Design.Theme.ink))
 
                 Layout.fillWidth: true
                 spacing: Design.Metrics.space8
@@ -204,7 +203,7 @@ Design.IronPanel {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 1
-            color: Design.Theme.borderSubtle
+            color: Qt.alpha(Design.Theme.ink, 0.25)
         }
 
         RowLayout {
@@ -228,7 +227,7 @@ Design.IronPanel {
                 Rectangle {
                     Layout.preferredWidth: cycleLabel.implicitWidth + Design.Metrics.space8
                     Layout.preferredHeight: cycleLabel.implicitHeight + Design.Metrics.space2
-                    color: Design.Theme.accent
+                    color: Design.Theme.rubric
                     radius: Design.Metrics.radiusSmall
 
                     Text {
@@ -236,7 +235,7 @@ Design.IronPanel {
 
                         anchors.centerIn: parent
                         text: root.cycleKey
-                        color: Design.Theme.backgroundDeep
+                        color: Design.Theme.parchment
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
@@ -245,7 +244,7 @@ Design.IronPanel {
 
                 Text {
                     text: qsTr("Next target")
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                 }
@@ -259,8 +258,8 @@ Design.IronPanel {
 
                     Layout.preferredWidth: Design.Metrics.space8
                     Layout.preferredHeight: Design.Metrics.space8
-                    color: index < root.lost ? Design.Theme.danger : Design.Theme.backgroundDeep
-                    border.color: index < root.lost ? Design.Theme.danger : Design.Theme.textSecondary
+                    color: index < root.lost ? Design.Theme.rubric : Qt.alpha(Design.Theme.ink, 0.25)
+                    border.color: index < root.lost ? Design.Theme.rubric : Design.Theme.inkMuted
                     border.width: Design.Metrics.borderThin
                 }
             }

@@ -690,10 +690,26 @@ SCENES = dict(
     battle_of_zama=zama,
 )
 W, H = round(8.9 * SC), round(5.2 * SC)
+
+
+# A battle that is still ahead: the same figures before anybody has painted them.
+def bare(path):
+    from PIL import Image
+
+    rgba = np.asarray(Image.open(path).convert("RGBA")).astype(float)
+    light = (rgba[..., :3] @ (0.344, 0.5, 0.156) / 255) ** 0.62
+    shade, lime = np.array([116, 92, 70.0]), np.array([253, 247, 231.0])
+    rgba[..., :3] = shade + (lime - shade) * light[..., None]
+    Image.fromarray(rgba.round().astype("uint8")).save(
+        path.replace(".png", "_bare.png"), optimize=True
+    )
+
+
 for name, f in SCENES.items():
     if ONLY and name not in ONLY:
         continue
     save(render(f(), W, H, SC, (3.76 * SC, H * 0.66)), f"{OUT}/{name}.png")
+    bare(f"{OUT}/{name}.png")
     print(name, W, H, flush=True)
 
 

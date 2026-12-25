@@ -82,6 +82,20 @@ auto MinimapViewModel::image() const -> QImage {
   return {};
 }
 
+auto MinimapViewModel::north_mark() const -> QPointF {
+  constexpr float k_beyond_the_edge = 0.06F;
+  const auto* minimap = m_context.minimap;
+  if (minimap == nullptr || !minimap->has_minimap()) {
+    return {};
+  }
+  const auto [width, height] = Game::Map::Minimap::rotated_world_bounds(
+      minimap->get_world_width(), minimap->get_world_height());
+  const float edge = -0.5F * minimap->get_world_height();
+  const auto [x, y] = Game::Map::Minimap::world_to_pixel(
+      0.0F, edge - k_beyond_the_edge * height, width, height, 1.0F, 1.0F);
+  return {x, y};
+}
+
 void MinimapViewModel::set_display_size(int pixels) {
   if (auto* minimap = m_context.minimap) {
     minimap->set_display_size(pixels);

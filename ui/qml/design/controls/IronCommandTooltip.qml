@@ -89,6 +89,7 @@ ToolTip {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 visible: control.hotkey !== ""
+                paper: true
                 text: control.hotkey
             }
         }

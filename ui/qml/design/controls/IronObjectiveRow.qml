@@ -10,9 +10,10 @@ Item {
 
     property real progress: -1
     property bool inlineOrder: false
+    property bool paper: false
 
     readonly property string marker: objectiveState === "complete" ? "✓" : objectiveState === "failed" ? "✕" : objectiveState === "current" ? "▶" : objectiveState === "optional" ? Design.Icons.objective : objectiveState === "risk" ? "!" : "◇"
-    readonly property color tone: objectiveState === "complete" ? Design.Theme.success : objectiveState === "failed" ? Design.Theme.danger : objectiveState === "risk" ? Design.Theme.warning : objectiveState === "current" || objectiveState === "optional" ? Design.Theme.accent : Design.Theme.textSecondary
+    readonly property color tone: paper ? (objectiveState === "complete" ? Design.Theme.ink : Design.Theme.rubric) : objectiveState === "complete" ? Design.Theme.success : objectiveState === "failed" ? Design.Theme.danger : objectiveState === "risk" ? Design.Theme.warning : objectiveState === "current" || objectiveState === "optional" ? Design.Theme.accent : Design.Theme.textSecondary
 
     implicitHeight: body.implicitHeight + (inlineOrder ? Design.Metrics.space8 : Design.Metrics.space16)
     implicitWidth: Design.Metrics.space24 * 10
@@ -23,7 +24,7 @@ Item {
 
     Design.IronPlate {
         anchors.fill: parent
-        visible: !root.inlineOrder
+        visible: !root.inlineOrder && !root.paper
         fill: Design.Theme.panelIron
         chamfer: Design.Metrics.chamferSmall
         recessed: root.objectiveState === "complete"
@@ -59,7 +60,7 @@ Item {
             Text {
                 width: parent.width
                 text: root.objectiveText
-                color: root.objectiveState === "failed" ? Design.Theme.danger : Design.Theme.textPrimary
+                color: root.paper ? Design.Theme.ink : root.objectiveState === "failed" ? Design.Theme.danger : Design.Theme.textPrimary
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
                 font.strikeout: root.objectiveState === "complete"
@@ -70,7 +71,7 @@ Item {
                 width: parent.width
                 visible: root.detail !== ""
                 text: root.detail
-                color: Design.Theme.textSecondary
+                color: root.paper ? Design.Theme.inkMuted : Design.Theme.textSecondary
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
                 wrapMode: Text.WordWrap
@@ -80,6 +81,7 @@ Item {
                 width: parent.width
                 visible: root.progress >= 0
                 value: Math.max(0, Math.min(1, root.progress))
+                paper: root.paper
                 fillColor: root.tone
             }
         }

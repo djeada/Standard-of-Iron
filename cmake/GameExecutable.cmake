@@ -31,6 +31,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
         ui/qml/StyleGuide.qml
         ui/qml/EconomyGuide.qml
         ui/qml/CameraGuide.qml
+        ui/qml/WallStyle.qml
         PROPERTIES QT_QML_SINGLETON_TYPE TRUE
     )
 
@@ -86,13 +87,21 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/AllyAppealPanel.qml
             ui/qml/EconomyCoach.qml
             ui/qml/EconomyHelpPanel.qml
-            ui/qml/WaveTracker.qml
             ui/qml/ConvoyTracker.qml
             ui/qml/ErrandTracker.qml
-            ui/qml/MissionDeadline.qml
+            ui/qml/MatchClock.qml
+            ui/qml/Lime.qml
             ui/qml/QuestLog.qml
             ui/qml/MissionWaymark.qml
             ui/qml/HUDBottom.qml
+            ui/qml/StateBook.qml
+            ui/qml/OrderBook.qml
+            ui/qml/OfferBook.qml
+            ui/qml/TroopReport.qml
+            ui/qml/WallStyle.qml
+            ui/qml/Miniature.qml
+            ui/qml/WallStone.qml
+            ui/qml/SquadStone.qml
             ui/qml/HudConsolePlate.qml
             ui/qml/HUDBottomCommander.qml
             ui/qml/HUDBottomSpectator.qml
@@ -117,7 +126,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/FormationStatusBadge.qml
             ui/qml/ControlGroupStrip.qml
             ui/qml/HintCard.qml
-            ui/qml/PlacementHintBar.qml
+            ui/qml/SiteNote.qml
             ui/qml/ProductionPanel.qml
             ui/qml/ProductionBarracksQueue.qml
             ui/qml/ProductionBarracksRoster.qml

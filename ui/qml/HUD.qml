@@ -12,20 +12,36 @@ Item {
     property bool speed_locked: false
     readonly property real current_speed: (typeof game !== 'undefined' && game && game.time_scale > 0) ? game.time_scale : 1
     property string current_command_mode: "normal"
+    // In the field everything stands on the wall at the foot of the screen; the bar at the
+    // top is for watching a match and for leading the commander in person.
+    readonly property bool wall_stands: !hud.commander_rpg_mode && !(typeof game !== 'undefined' && game && (game.is_spectator_mode || game.commander.mode_state === "active"))
+    readonly property Item wall: hud.wall_stands ? bottomPanelLoader.item : null
+    readonly property rect map_zone: {
+        if (!hud.wall)
+            return hudTop.minimapZone;
+        const on_wall = hud.wall.map_zone;
+        return Qt.rect(on_wall.x, bottomPanel.y + on_wall.y, on_wall.width, on_wall.height);
+    }
+    // What stands over the left end of the bottom panel has to clear the map there.
+    readonly property int bottom_left_margin: hud.wall ? Math.round(hud.map_zone.x + hud.map_zone.width) + Design.Metrics.space12 : Design.Metrics.hudZoneMargin
+
+    // Where the mouse is over the field.
+
     property int top_panel_height: topPanel.height
     property int bottom_panel_height: bottomPanel.height
 
     readonly property int bottom_reserved_height: rpgFpvOverlay.visible ? Math.max(bottomPanel.height, Math.ceil(rpgFpvOverlay.reservedBottom)) : bottomPanel.height
-    readonly property real top_reserved_height: rpgFpvOverlay.visible ? rpgFpvOverlay.reservedTop : Math.max(topPanel.height, hudTop.barHeight)
+    readonly property real top_reserved_height: rpgFpvOverlay.visible ? rpgFpvOverlay.reservedTop : hud.wall_stands ? 0 : Math.max(topPanel.height, hudTop.barHeight)
 
-    readonly property int left_stack_bottom: questLog.visible ? questLog.y + questLog.height : (convoyTracker.visible ? convoyTracker.y + convoyTracker.height : (waveTracker.visible ? waveTracker.y + waveTracker.height : topPanel.height))
+    readonly property int left_stack_bottom: left_stack.height > 0 ? Math.round(left_stack.y + left_stack.height) : topPanel.height
+    readonly property int left_stack_right: left_stack.height > 0 ? Math.round(left_stack.x + left_stack.width) : 0
     property int left_overlay_right: 0
     // What else is stacked on the bottom panel's left end, for overlays to clear.
     readonly property int bottom_left_badge_height: formationPanel.visible ? formationPanel.height + Design.Metrics.space12 : (formationStatusBadge.visible ? formationStatusBadge.height + Design.Metrics.space12 : 0)
 
     readonly property int right_stack_bottom: hudTop.minimapZone.height > 0 ? Math.round(hudTop.minimapZone.y + hudTop.minimapZone.height + Design.Metrics.space8) : topPanel.height + Design.Metrics.space8
 
-    readonly property bool minimap_drag_active: hudTop.minimapDragActive
+    readonly property bool minimap_drag_active: hud.wall ? hud.wall.map_drag_active : hudTop.minimapDragActive
 
     readonly property bool commander_message_showing: commanderMessage.showing
 
@@ -102,6 +118,13 @@ Item {
             Design.UiSound.panelClose();
     }
 
+    function toggle_camera_legend() {
+        if (hud.camera_legend_visible)
+            Core.UiHints.dismiss("camera_legend");
+        else
+            Core.UiHints.reveal("camera_legend");
+    }
+
     function right_stack_margin(card_height) {
         var preferred = hud.right_stack_bottom - topPanel.height;
         var latest = hud.height - topPanel.height - hud.bottom_reserved_height - Design.Metrics.space8 - card_height;
@@ -148,17 +171,29 @@ Item {
         return local.x >= 0 && local.y >= 0 && local.x < item.width && local.y < item.height;
     }
 
+    // A refusal is said where the order was given: over the wall if it came from the
+    // interface, and by the pointer if it was given in the field, which GameView does.
+    Connections {
+        function onOrder_feedback(kind, accepted, message, failure) {
+            const wall = bottomPanelLoader.item;
+            if (!accepted && message && wall && wall.refuse && hud.blocks_world_pointer(game.global_cursor_x, game.global_cursor_y))
+                wall.refuse(message);
+        }
+
+        target: typeof game !== 'undefined' ? game : null
+    }
+
     function blocks_edge_scroll(x, y) {
         if (!hud.visible)
             return false;
-        var minimapZone = hudTop.minimapZone;
+        var minimapZone = hud.map_zone;
         return minimapZone.width > 0 && x >= minimapZone.x && y >= minimapZone.y && x < minimapZone.x + minimapZone.width && y < minimapZone.y + minimapZone.height;
     }
 
     function blocks_world_pointer(x, y) {
         if (!hud.visible)
             return false;
-        if (y < hud.top_panel_height)
+        if (y < hud.top_panel_height || hud.blocks_edge_scroll(x, y))
             return true;
         if (y > (hud.height - hud.bottom_panel_height)) {
             var bottomHud = bottomPanelLoader.item;
@@ -168,9 +203,7 @@ Item {
             }
             return true;
         }
-        if (hud.blocks_edge_scroll(x, y))
-            return true;
-        var floating = [cameraLegendDock, commanderMessage, questLog, convoyTracker, waveTracker, economyCoach, allyAppeals, objectivesCard, placementHintBar, hudVictory.strip];
+        var floating = [cameraLegendDock, commanderMessage, questLog, convoyTracker, economyCoach, allyAppeals, objectivesCard, hudVictory.strip];
         for (var i = 0; i < floating.length; ++i) {
             if (hud.item_covers_pointer(floating[i], x, y))
                 return true;
@@ -287,7 +320,7 @@ Item {
         objectName: "fpsReadout"
         anchors.left: parent.left
         anchors.bottom: parent.bottom
-        anchors.leftMargin: Design.Metrics.hudZoneMargin
+        anchors.leftMargin: hud.bottom_left_margin
         anchors.bottomMargin: hud.bottom_panel_height + hud.bottom_left_badge_height + Design.Metrics.space8
         visible: Core.UiPreferences.showFps
         text: ""
@@ -296,13 +329,17 @@ Item {
         font.pixelSize: Design.Typography.caption
     }
 
+    StateBook {
+        id: match_facts
+    }
+
     Item {
         id: topPanel
 
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        height: hudTop.directControl ? hudTop.barHeight + Design.Metrics.space8 : Math.max(hudTop.barHeight, parent.height * 0.08)
+        height: hud.wall_stands ? 0 : hudTop.directControl ? hudTop.barHeight + Design.Metrics.space8 : Math.max(hudTop.barHeight, parent.height * 0.08)
         opacity: hud.commander_finale ? 0.0 : 1.0
         enabled: !hud.commander_finale
 
@@ -316,6 +353,8 @@ Item {
             id: hudTop
 
             anchors.fill: parent
+            visible: !hud.wall_stands
+            facts: match_facts
             game_is_paused: hud.game_is_paused
             current_speed: hud.current_speed
             speed_locked: hud.speed_locked
@@ -333,12 +372,7 @@ Item {
             objectives_visible: hud.objectives_visible
             onObjectives_toggled: hud.toggle_objectives()
             camera_legend_visible: hud.camera_legend_visible
-            onCamera_legend_toggled: {
-                if (hud.camera_legend_visible)
-                    Core.UiHints.dismiss("camera_legend");
-                else
-                    Core.UiHints.reveal("camera_legend");
-            }
+            onCamera_legend_toggled: hud.toggle_camera_legend()
         }
     }
 
@@ -350,20 +384,20 @@ Item {
         anchors.right: parent.right
 
         readonly property int baseHeight: Design.Metrics.bottomBarHeight(parent.height, hud.commander_rpg_mode)
-        readonly property int extraHeight: (!hud.commander_rpg_mode && bottomPanelLoader.item && bottomPanelLoader.item.extra_height !== undefined) ? bottomPanelLoader.item.extra_height : 0
 
         height: {
+            if (hud.wall)
+                return hud.wall.standing_height;
             if (hud.commander_rpg_mode && !hud.commander_rally_overlay_blocked)
                 return 0;
-            if (bottomPanelLoader.item && bottomPanelLoader.item.idle_height > 0)
-                return bottomPanelLoader.item.idle_height;
-            return Math.round(Design.Metrics.grownBottomBarHeight(parent.height, baseHeight, extraHeight));
+            return baseHeight;
         }
         visible: height > 0
-        clip: true
+        clip: !hud.wall_stands
 
         Design.IronStill {
             anchors.fill: parent
+            active: !hud.wall_stands
 
             Loader {
                 id: bottomPanelLoader
@@ -403,6 +437,21 @@ Item {
                 current_command_mode: hud.current_command_mode
                 selection_tick: hud.selection_tick
                 has_movable_units: hud.has_movable_units
+                facts: match_facts
+                game_is_paused: hud.game_is_paused
+                current_speed: hud.current_speed
+                speed_locked: hud.speed_locked
+                objectives_visible: hud.objectives_visible
+                camera_legend_visible: hud.camera_legend_visible
+                watch_target: questLog.visible ? (questLog.target.id || "") : ""
+                onPause_toggled: hud.pause_toggled()
+                onSpeed_changed: function (speed) {
+                    hud.speed_changed(speed);
+                }
+                onHelp_requested: hud.help_requested()
+                onEconomy_help_requested: economyHelpPanel.visible = true
+                onObjectives_toggled: hud.toggle_objectives()
+                onCamera_legend_toggled: hud.toggle_camera_legend()
                 onCommand_mode_changed: function (m) {
                     hud.current_command_mode = m;
                     hud.command_mode_changed(m);
@@ -426,177 +475,283 @@ Item {
         }
     }
 
-    Design.IronPanel {
-        id: activeObjectiveCard
+    // What is written down for the player, one slip under the other.
+    Column {
+        id: left_stack
 
-        readonly property bool canFocusTarget: hudTop.missionStaged && game.mission.active_has_target
-
-        objectName: "activeObjectiveCard"
         anchors.top: topPanel.bottom
+        anchors.topMargin: (hud.wall_stands ? 0 : Math.max(0, hudTop.barHeight - topPanel.height)) + Design.Metrics.space8
         anchors.left: parent.left
-        anchors.topMargin: Design.Metrics.space8
         anchors.leftMargin: Design.Metrics.hudZoneMargin
-        width: Math.min(Design.A11y.scaled(320), Math.max(Design.A11y.scaled(200), objectiveCardContent.implicitWidth + Design.Metrics.space24))
-        implicitHeight: objectiveCardContent.implicitHeight + Design.Metrics.space16
-        raised: true
-        still: true
+        z: 1
+        spacing: Design.Metrics.space8
 
-        visible: !convoyTracker.active && !hudTop.objectiveShownInline && !questLog.visible && hudTop.primaryObjectiveText !== "" && !hud.commander_finale && !(typeof game !== 'undefined' && game.is_spectator_mode)
+        Design.IronPanel {
+            id: activeObjectiveCard
 
-        RowLayout {
-            id: objectiveCardContent
+            readonly property bool canFocusTarget: match_facts.missionStaged && game.mission.active_has_target
 
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Design.Metrics.space12
-            anchors.rightMargin: Design.Metrics.space12
-            spacing: Design.Metrics.space8
+            objectName: "activeObjectiveCard"
+            width: Math.min(Design.A11y.scaled(320), Math.max(Design.A11y.scaled(200), objectiveCardContent.implicitWidth + Design.Metrics.space24))
+            implicitHeight: objectiveCardContent.implicitHeight + Design.Metrics.space16
+            raised: true
+            paper: true
+            still: true
 
-            Text {
-                Layout.alignment: Qt.AlignTop
-                text: Design.Icons.objective
-                color: Design.Theme.accent
-                font.family: Design.Typography.family
-                font.pixelSize: Design.Typography.body
+            visible: !hud.wall_stands && !convoyTracker.active && !hudTop.objectiveShownInline && !questLog.visible && match_facts.primaryObjectiveText !== "" && !hud.commander_finale && !(typeof game !== 'undefined' && game.is_spectator_mode)
+
+            RowLayout {
+                id: objectiveCardContent
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: Design.Metrics.space12
+                anchors.rightMargin: Design.Metrics.space12
+                spacing: Design.Metrics.space8
+
+                Text {
+                    Layout.alignment: Qt.AlignTop
+                    text: Design.Icons.objective
+                    color: Design.Theme.rubric
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.body
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Design.Metrics.space2
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: Design.A11y.scaled(270)
+                        text: match_facts.primaryObjectiveText
+                        color: Design.Theme.ink
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.body
+                        font.weight: Design.Typography.medium
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.maximumWidth: Design.A11y.scaled(270)
+                        visible: text !== ""
+                        text: match_facts.objectiveCompactText !== "" ? match_facts.objectiveCompactText : match_facts.objectiveDetailText
+                        color: Design.Theme.rubric
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        elide: Text.ElideRight
+                    }
+                }
+            }
+
+            MouseArea {
+                id: objectiveCardArea
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: activeObjectiveCard.canFocusTarget ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onClicked: {
+                    if (activeObjectiveCard.canFocusTarget)
+                        game.mission.focus_active_stage();
+                }
+
+                Design.IronTooltip {
+                    visible: objectiveCardArea.containsMouse && text !== ""
+                    text: match_facts.objective_tooltip(activeObjectiveCard.canFocusTarget)
+                }
+            }
+        }
+
+        ConvoyTracker {
+            id: convoyTracker
+
+            width: Math.min(implicitWidth, Math.max(Design.A11y.scaled(190), hud.width * 0.31))
+            convoy: hud.convoy
+            engagedPhase: (typeof game !== 'undefined' && game && game.waves) ? game.waves.current_phase : 0
+            totalPhases: (typeof game !== 'undefined' && game && game.waves) ? game.waves.total_phases : 0
+            visible: active && !hud.commander_finale && (typeof game === 'undefined' || game.victory_state === "")
+        }
+
+        MatchClock {
+            id: matchClock
+
+            facts: match_facts
+            visible: !hud.wall_stands && (match_facts.timed || match_facts.waves !== null) && !hud.commander_finale
+        }
+
+        QuestLog {
+            id: questLog
+
+            directControl: hud.commander_rpg_mode
+            width: Math.min(implicitWidth, Math.max(Design.A11y.scaled(190), hud.width * 0.31))
+
+            visible: has_quests && !hud.commander_finale && (typeof game === 'undefined' || (game.victory_state === "" && !game.is_spectator_mode))
+        }
+
+        ErrandTracker {
+            id: errandTracker
+
+            width: Math.min(implicitWidth, Math.max(Design.A11y.scaled(190), hud.width * 0.2))
+
+            errands: (typeof game !== 'undefined' && game && game.mission && game.mission.errands) || []
+            visible: active && hud.commander_rpg_mode && !hud.commander_finale && (typeof game === 'undefined' || game.victory_state === "")
+        }
+
+        EconomyCoach {
+            id: economyCoach
+
+            economy: hud.economy
+            gate: !convoyTracker.active && !hud.commander_rpg_mode && !!hud.economy && hud.economy.coach_visible
+            onHelp_requested: economyHelpPanel.visible = true
+        }
+
+        Design.IronPanel {
+            id: objectivesCard
+
+            still: true
+
+            property var mission_objectives: null
+
+            readonly property var mission: (typeof game !== 'undefined' && game && game.mission) ? game.mission : null
+            readonly property bool staged: objectivesCard.mission !== null && objectivesCard.mission.staged
+            readonly property int max_height: Math.max(Design.Metrics.space24 * 6, bottomPanel.y - left_stack.y - objectivesCard.y - Design.Metrics.space16 - (formationStatusBadge.visible ? formationStatusBadge.height + Design.Metrics.space12 : 0))
+            readonly property int natural_height: objectivesHeader.implicitHeight + objectivesLayout.spacing + objectivesBody.contentHeight + objectivesCard.contentPadding * 2 + Design.Metrics.space4
+
+            function refresh() {
+                objectivesCard.mission_objectives = (typeof game !== 'undefined' && game && game.setup && game.setup.current_mission_objectives) ? game.setup.current_mission_objectives() : null;
+            }
+
+            function objective_list(key) {
+                return (objectivesCard.mission_objectives && objectivesCard.mission_objectives[key]) ? objectivesCard.mission_objectives[key] : [];
+            }
+
+            function optional_objectives_with_progress() {
+                var list = objectivesCard.objective_list("optional_objectives");
+                var waves = (typeof game !== 'undefined' && game && game.waves) ? game.waves : null;
+                var live = {};
+                var tracked = objectivesCard.mission ? objectivesCard.mission.optional : [];
+                for (var t = 0; t < tracked.length; ++t)
+                    live[tracked[t].index] = tracked[t];
+                var out = [];
+                for (var i = 0; i < list.length; ++i) {
+                    var entry = list[i];
+                    var row = {
+                        "description": entry.description,
+                        "state": "optional"
+                    };
+                    var status = live[i];
+                    if (status) {
+                        if (status.detail)
+                            row.detail = status.detail;
+                        else if (status.required > 1)
+                            row.detail = qsTr("%1 of %2").arg(status.progress).arg(status.required);
+                        if (status.detail || status.required > 1)
+                            row.progress = status.fraction;
+                        if (status.complete)
+                            row.state = "complete";
+                    }
+                    var wave_count = entry.wave_count !== undefined ? Number(entry.wave_count) : 0;
+                    if (waves && wave_count > 0) {
+                        var cleared = Math.max(0, Math.min(wave_count, waves.cleared_phases || 0));
+                        row.detail = qsTr("Waves %1 of %2").arg(cleared).arg(wave_count);
+                        row.progress = cleared / wave_count;
+                        if (cleared >= wave_count)
+                            row.state = "complete";
+                    }
+                    out.push(row);
+                }
+                return out;
+            }
+
+            width: Math.max(Design.Metrics.space24 * 10, Math.min(Design.A11y.scaled(380), Math.round(hud.width * 0.36)))
+            height: Math.min(objectivesCard.max_height, objectivesCard.natural_height)
+            visible: hud.objectives_visible && !hud.commander_rpg_mode && !formationPanel.placing && !hud.tutorial_active && !(typeof game !== 'undefined' && game.is_spectator_mode)
+            raised: true
+            accessibleName: qsTr("Objectives")
+
+            onVisibleChanged: {
+                if (visible)
+                    objectivesCard.refresh();
+            }
+
+            Connections {
+                function onCurrent_mission_changed() {
+                    objectivesCard.refresh();
+                }
+
+                ignoreUnknownSignals: true
+                target: (typeof game !== 'undefined' && game && game.setup) ? game.setup : null
             }
 
             ColumnLayout {
-                Layout.fillWidth: true
-                spacing: Design.Metrics.space2
+                id: objectivesLayout
 
-                Text {
+                anchors.fill: parent
+                spacing: Design.Metrics.space8
+
+                RowLayout {
+                    id: objectivesHeader
+
                     Layout.fillWidth: true
-                    Layout.maximumWidth: Design.A11y.scaled(270)
-                    text: hudTop.primaryObjectiveText
-                    color: Design.Theme.textPrimary
-                    font.family: Design.Typography.family
-                    font.pixelSize: Design.Typography.body
-                    font.weight: Design.Typography.medium
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 2
-                    elide: Text.ElideRight
+                    spacing: Design.Metrics.space8
+
+                    Text {
+                        text: Design.Icons.briefing
+                        color: Design.Theme.accent
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.label
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: (objectivesCard.mission_objectives && objectivesCard.mission_objectives.title) ? objectivesCard.mission_objectives.title : qsTr("Objectives")
+                        color: Design.Theme.textPrimary
+                        elide: Text.ElideRight
+                        font.family: Design.Typography.displayFamily
+                        font.pixelSize: Design.Typography.subheading
+                        font.weight: Design.Typography.bold
+                    }
+
+                    Design.IronIconButton {
+                        iconText: Design.Icons.close
+                        tooltip: qsTr("Hide the objectives (O)")
+                        onClicked: hud.objectives_visible = false
+                    }
                 }
 
-                Text {
+                Design.BriefingLayout {
+                    id: objectivesBody
+
                     Layout.fillWidth: true
-                    Layout.maximumWidth: Design.A11y.scaled(270)
-                    visible: text !== ""
-                    text: hudTop.objectiveCompactText !== "" ? hudTop.objectiveCompactText : hudTop.objectiveDetailText
-                    color: Design.Theme.accent
-                    font.family: Design.Typography.family
-                    font.pixelSize: Design.Typography.caption
-                    elide: Text.ElideRight
+                    Layout.fillHeight: true
+
+                    factionId: typeof game !== 'undefined' && game ? game.local_player_nation : ""
+                    title: ""
+                    summary: ""
+                    victoryConditions: objectivesCard.objective_list("victory_conditions")
+                    defeatConditions: objectivesCard.objective_list("defeat_conditions")
+                    optionalObjectives: objectivesCard.optional_objectives_with_progress()
+                    stages: objectivesCard.staged ? objectivesCard.mission.stages : objectivesCard.objective_list("stages")
+                    stagesAreVictoryConditions: objectivesCard.staged && objectivesCard.mission.stages_mirror_victory_conditions
+                    victoryMode: (objectivesCard.mission_objectives && objectivesCard.mission_objectives.victory_mode) ? objectivesCard.mission_objectives.victory_mode : "any"
                 }
             }
         }
-
-        MouseArea {
-            id: objectiveCardArea
-
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: activeObjectiveCard.canFocusTarget ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: {
-                if (activeObjectiveCard.canFocusTarget)
-                    game.mission.focus_active_stage();
-            }
-
-            Design.IronTooltip {
-                visible: objectiveCardArea.containsMouse && text !== ""
-                text: hudTop.objective_tooltip(activeObjectiveCard.canFocusTarget)
-            }
-        }
     }
 
-    ConvoyTracker {
-        id: convoyTracker
+    SiteNote {
+        id: siteNote
 
-        anchors.top: topPanel.bottom
-        anchors.topMargin: Math.max(0, hudTop.barHeight - topPanel.height) + Design.Metrics.space8
-        anchors.left: parent.left
-        anchors.leftMargin: Design.Metrics.hudZoneMargin
-        width: Math.min(implicitWidth, Math.max(Design.A11y.scaled(190), hud.width * 0.31))
-        convoy: hud.convoy
-        engagedPhase: (typeof game !== 'undefined' && game && game.waves) ? game.waves.current_phase : 0
-        totalPhases: (typeof game !== 'undefined' && game && game.waves) ? game.waves.total_phases : 0
-        visible: active && !hud.commander_finale && (typeof game === 'undefined' || game.victory_state === "")
-    }
-
-    WaveTracker {
-        id: waveTracker
-
-        anchors.top: topPanel.bottom
-        anchors.left: parent.left
-        anchors.topMargin: Design.Metrics.space8 + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0)
-        anchors.leftMargin: Design.Metrics.hudZoneMargin
-
-        visible: has_waves && !convoyTracker.active && !hud.commander_finale && !(typeof game !== 'undefined' && game.tutorial && game.tutorial.holds_mission_clock)
-    }
-
-    MissionDeadline {
-        id: missionDeadline
-
-        anchors.top: topPanel.bottom
-        anchors.left: parent.left
-        anchors.leftMargin: Design.Metrics.hudZoneMargin
-        anchors.topMargin: Design.Metrics.space8 + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0) + (waveTracker.visible ? waveTracker.height + Design.Metrics.space8 : 0)
-
-        visible: has_deadline && !hud.commander_finale
-    }
-
-    QuestLog {
-        id: questLog
-
-        directControl: hud.commander_rpg_mode
-        width: Math.min(implicitWidth, Math.max(Design.A11y.scaled(190), hud.width * 0.31))
-
-        anchors.top: topPanel.bottom
-        anchors.left: parent.left
-        anchors.leftMargin: Design.Metrics.hudZoneMargin
-        anchors.topMargin: Design.Metrics.space8 + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0) + (waveTracker.visible ? waveTracker.height + Design.Metrics.space8 : 0) + (missionDeadline.visible ? missionDeadline.height + Design.Metrics.space8 : 0)
-
-        visible: has_quests && !hud.commander_finale && (typeof game === 'undefined' || (game.victory_state === "" && !game.is_spectator_mode))
-    }
-
-    ErrandTracker {
-        id: errandTracker
-
-        anchors.top: topPanel.bottom
-        anchors.left: parent.left
-        anchors.leftMargin: Design.Metrics.hudZoneMargin
-        anchors.topMargin: Design.Metrics.space8 + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0) + (waveTracker.visible ? waveTracker.height + Design.Metrics.space8 : 0) + (missionDeadline.visible ? missionDeadline.height + Design.Metrics.space8 : 0)
-        width: Math.min(implicitWidth, Math.max(Design.A11y.scaled(190), hud.width * 0.2))
-
-        errands: (typeof game !== 'undefined' && game && game.mission && game.mission.errands) || []
-        visible: active && hud.commander_rpg_mode && !hud.commander_finale && (typeof game === 'undefined' || game.victory_state === "")
-    }
-
-    EconomyCoach {
-        id: economyCoach
-
-        anchors.top: topPanel.bottom
-        anchors.left: parent.left
-        anchors.leftMargin: Design.Metrics.hudZoneMargin
-        anchors.topMargin: Design.Metrics.space8 + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0) + (waveTracker.visible ? waveTracker.height + Design.Metrics.space8 : 0) + (missionDeadline.visible ? missionDeadline.height + Design.Metrics.space8 : 0) + (questLog.visible ? questLog.height + Design.Metrics.space8 : 0)
-
-        economy: hud.economy
-        gate: !convoyTracker.active && !hud.commander_rpg_mode && !!hud.economy && hud.economy.coach_visible
-        onHelp_requested: economyHelpPanel.visible = true
-    }
-
-    PlacementHintBar {
-        id: placementHintBar
-
-        readonly property int leftClearance: Math.max(Design.Metrics.hudZoneMargin, hud.left_overlay_right)
-        readonly property int availableCenterWidth: Math.max(0, hud.width - leftClearance - Design.Metrics.hudZoneMargin)
-
-        anchors.bottom: bottomPanel.top
-        anchors.bottomMargin: Design.Metrics.space12
-        x: Math.round(leftClearance + Math.max(0, (availableCenterWidth - width) / 2))
-
-        placement: typeof game !== 'undefined' ? game.placement : null
-        maximumWidth: Math.min(Design.Metrics.space24 * 30, availableCenterWidth)
+        // While goods are fetched the pointer itself says what is wrong.
+        placement: typeof game !== 'undefined' && hud.current_command_mode !== "collect" ? game.placement : null
+        costs: hud.wall ? hud.wall.site_costs : []
+        pointer: typeof game !== 'undefined' ? Qt.point(game.global_cursor_x, game.global_cursor_y) : Qt.point(0, 0)
+        room: Qt.rect(Design.Metrics.hudZoneMargin, Design.Metrics.hudZoneMargin, hud.width - 2 * Design.Metrics.hudZoneMargin, bottomPanel.y - 2 * Design.Metrics.hudZoneMargin)
+        unit: hud.wall ? hud.wall.unit : 1
     }
 
     AllyAppealPanel {
@@ -625,7 +780,7 @@ Item {
         objectName: "cameraLegendDock"
 
         anchors.top: parent.top
-        anchors.topMargin: Math.max(hud.top_reserved_height, hud.left_stack_bottom, activeObjectiveCard.visible ? activeObjectiveCard.y + activeObjectiveCard.height : 0, missionDeadline.visible ? missionDeadline.y + missionDeadline.height : 0, economyCoach.visible ? economyCoach.y + economyCoach.height : 0) + Design.Metrics.space8
+        anchors.topMargin: Math.max(hud.top_reserved_height, hud.left_stack_bottom) + Design.Metrics.space8
         anchors.left: parent.left
         anchors.leftMargin: Design.Metrics.hudZoneMargin
 
@@ -708,9 +863,9 @@ Item {
         anchors.bottom: bottomPanel.top
         anchors.bottomMargin: 12
         anchors.left: parent.left
-        anchors.leftMargin: 16
+        anchors.leftMargin: hud.bottom_left_margin
 
-        max_height: Math.max(0, bottomPanel.y - (waveTracker.y + waveTracker.height) - Design.Metrics.space16)
+        max_height: Math.max(0, bottomPanel.y - hud.left_stack_bottom - Design.Metrics.space16)
         placing: typeof game !== 'undefined' && game.placement !== undefined && game.placement.is_placing_formation
         visible: placing && !hud.commander_rpg_mode
     }
@@ -730,146 +885,8 @@ Item {
         anchors.bottom: bottomPanel.top
         anchors.bottomMargin: 12
         anchors.left: parent.left
-        anchors.leftMargin: 16
+        anchors.leftMargin: hud.bottom_left_margin
         gate: has_formation && any_selected && !formationPanel.placing && !hud.commander_rpg_mode
-    }
-
-    Design.IronPanel {
-        id: objectivesCard
-
-        still: true
-
-        property var mission_objectives: null
-
-        readonly property var mission: (typeof game !== 'undefined' && game && game.mission) ? game.mission : null
-        readonly property bool staged: objectivesCard.mission !== null && objectivesCard.mission.staged
-        readonly property int max_height: Math.max(Design.Metrics.space24 * 6, bottomPanel.y - objectivesCard.y - Design.Metrics.space16 - (formationStatusBadge.visible ? formationStatusBadge.height + Design.Metrics.space12 : 0))
-        readonly property int natural_height: objectivesHeader.implicitHeight + objectivesLayout.spacing + objectivesBody.contentHeight + objectivesCard.contentPadding * 2 + Design.Metrics.space4
-
-        function refresh() {
-            objectivesCard.mission_objectives = (typeof game !== 'undefined' && game && game.setup && game.setup.current_mission_objectives) ? game.setup.current_mission_objectives() : null;
-        }
-
-        function objective_list(key) {
-            return (objectivesCard.mission_objectives && objectivesCard.mission_objectives[key]) ? objectivesCard.mission_objectives[key] : [];
-        }
-
-        function optional_objectives_with_progress() {
-            var list = objectivesCard.objective_list("optional_objectives");
-            var waves = (typeof game !== 'undefined' && game && game.waves) ? game.waves : null;
-            var live = {};
-            var tracked = objectivesCard.mission ? objectivesCard.mission.optional : [];
-            for (var t = 0; t < tracked.length; ++t)
-                live[tracked[t].index] = tracked[t];
-            var out = [];
-            for (var i = 0; i < list.length; ++i) {
-                var entry = list[i];
-                var row = {
-                    "description": entry.description,
-                    "state": "optional"
-                };
-                var status = live[i];
-                if (status) {
-                    if (status.detail)
-                        row.detail = status.detail;
-                    else if (status.required > 1)
-                        row.detail = qsTr("%1 of %2").arg(status.progress).arg(status.required);
-                    if (status.detail || status.required > 1)
-                        row.progress = status.fraction;
-                    if (status.complete)
-                        row.state = "complete";
-                }
-                var wave_count = entry.wave_count !== undefined ? Number(entry.wave_count) : 0;
-                if (waves && wave_count > 0) {
-                    var cleared = Math.max(0, Math.min(wave_count, waves.cleared_phases || 0));
-                    row.detail = qsTr("Waves %1 of %2").arg(cleared).arg(wave_count);
-                    row.progress = cleared / wave_count;
-                    if (cleared >= wave_count)
-                        row.state = "complete";
-                }
-                out.push(row);
-            }
-            return out;
-        }
-
-        anchors.top: topPanel.bottom
-        anchors.left: parent.left
-        anchors.leftMargin: Design.Metrics.hudZoneMargin
-        anchors.topMargin: Design.Metrics.space8 + (convoyTracker.visible ? convoyTracker.height + Design.Metrics.space8 : 0) + (activeObjectiveCard.visible ? activeObjectiveCard.height + Design.Metrics.space8 : 0) + (waveTracker.visible ? waveTracker.height + Design.Metrics.space8 : 0) + (missionDeadline.visible ? missionDeadline.height + Design.Metrics.space8 : 0) + (questLog.visible ? questLog.height + Design.Metrics.space8 : 0) + (economyCoach.visible ? economyCoach.height + Design.Metrics.space8 : 0)
-        width: Math.max(Design.Metrics.space24 * 10, Math.min(Design.A11y.scaled(380), Math.round(hud.width * 0.36)))
-        height: Math.min(objectivesCard.max_height, objectivesCard.natural_height)
-        visible: hud.objectives_visible && !hud.commander_rpg_mode && !formationPanel.placing && !hud.tutorial_active && !(typeof game !== 'undefined' && game.is_spectator_mode)
-        raised: true
-        z: 50
-        accessibleName: qsTr("Objectives")
-
-        onVisibleChanged: {
-            if (visible)
-                objectivesCard.refresh();
-        }
-
-        Connections {
-            function onCurrent_mission_changed() {
-                objectivesCard.refresh();
-            }
-
-            ignoreUnknownSignals: true
-            target: (typeof game !== 'undefined' && game && game.setup) ? game.setup : null
-        }
-
-        ColumnLayout {
-            id: objectivesLayout
-
-            anchors.fill: parent
-            spacing: Design.Metrics.space8
-
-            RowLayout {
-                id: objectivesHeader
-
-                Layout.fillWidth: true
-                spacing: Design.Metrics.space8
-
-                Text {
-                    text: Design.Icons.briefing
-                    color: Design.Theme.accent
-                    font.family: Design.Typography.family
-                    font.pixelSize: Design.Typography.label
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: (objectivesCard.mission_objectives && objectivesCard.mission_objectives.title) ? objectivesCard.mission_objectives.title : qsTr("Objectives")
-                    color: Design.Theme.textPrimary
-                    elide: Text.ElideRight
-                    font.family: Design.Typography.displayFamily
-                    font.pixelSize: Design.Typography.subheading
-                    font.weight: Design.Typography.bold
-                }
-
-                Design.IronIconButton {
-                    iconText: Design.Icons.close
-                    tooltip: qsTr("Hide the objectives (O)")
-                    onClicked: hud.objectives_visible = false
-                }
-            }
-
-            Design.BriefingLayout {
-                id: objectivesBody
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                factionId: typeof game !== 'undefined' && game ? game.local_player_nation : ""
-                title: ""
-                summary: ""
-                victoryConditions: objectivesCard.objective_list("victory_conditions")
-                defeatConditions: objectivesCard.objective_list("defeat_conditions")
-                optionalObjectives: objectivesCard.optional_objectives_with_progress()
-                stages: objectivesCard.staged ? objectivesCard.mission.stages : objectivesCard.objective_list("stages")
-                stagesAreVictoryConditions: objectivesCard.staged && objectivesCard.mission.stages_mirror_victory_conditions
-                victoryMode: (objectivesCard.mission_objectives && objectivesCard.mission_objectives.victory_mode) ? objectivesCard.mission_objectives.victory_mode : "any"
-            }
-        }
     }
 
     WorldProjector {
@@ -888,7 +905,7 @@ Item {
         target: hud.missionTarget
         projector: worldProjector
         active: convoyTracker.visible || questLog.visible
-        leftInset: convoyTracker.visible ? convoyTracker.x + convoyTracker.width : questLog.x + questLog.width
+        leftInset: hud.left_stack_right
         rightInset: hudTop.minimapZone.width > 0 ? hud.width - hudTop.minimapZone.x : 0
     }
 
@@ -898,7 +915,7 @@ Item {
         bottomInset: bottomPanel.height
         topInset: hudTop.directControl && topWidth >= scaled(180) ? 0 : Math.max(topPanel.height, hudTop.barHeight)
         topSideInset: {
-            var leftInset = questLog.visible ? questLog.x + questLog.width : (convoyTracker.visible ? convoyTracker.x + convoyTracker.width : (activeObjectiveCard.visible ? activeObjectiveCard.x + activeObjectiveCard.width : 0));
+            var leftInset = hud.left_stack_right;
             var minimapInset = hudTop.minimapZone.width > 0 ? hud.width - hudTop.minimapZone.x : 0;
             var maxInset = Math.max(leftInset, minimapInset, hudTop.directControl ? hudTop.barRight : 0);
             return maxInset > 0 ? maxInset + Design.Metrics.space8 : 0;

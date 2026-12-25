@@ -79,9 +79,9 @@ Item {
         width: Design.A11y.scaled(480)
         height: column.implicitHeight + Design.Metrics.space16 * 2
         raised: true
-        translucent: true
+        paper: true
         contentPadding: 0
-        markColor: root.ended ? Design.Theme.danger : root.has_warning ? Design.Theme.warning : "transparent"
+        markColor: root.ended ? Design.Theme.rubric : root.has_warning ? Design.Theme.rubric : "transparent"
 
         ColumnLayout {
             id: column
@@ -97,7 +97,7 @@ Item {
             Label {
                 Layout.fillWidth: true
                 text: root.headline
-                color: root.ended ? Design.Theme.danger : (root.has_warning ? Design.Theme.warning : Design.Theme.accent)
+                color: root.ended ? Design.Theme.rubric : (root.has_warning ? Design.Theme.rubric : Design.Theme.rubric)
                 font.family: Design.Typography.displayFamily
                 font.pixelSize: Design.Typography.bodyLarge
                 font.bold: true
@@ -112,7 +112,7 @@ Item {
                     Layout.fillWidth: true
                     text: modelData
                     textFormat: Text.PlainText
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.label
                     wrapMode: Text.WordWrap
@@ -126,6 +126,8 @@ Item {
                 spacing: Design.Metrics.space8
 
                 Design.IronButton {
+
+                    paper: true
                     visible: root.info.can_rejoin === true
                     text: qsTr("Rejoin Battle")
                     tone: "primary"
@@ -133,6 +135,8 @@ Item {
                 }
 
                 Design.IronButton {
+
+                    paper: true
                     text: qsTr("Leave Match")
                     tone: "secondary"
                     onClicked: root.leave_requested()

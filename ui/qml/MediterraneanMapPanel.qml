@@ -134,7 +134,6 @@ Item {
         font.pixelSize: root.name_size
     }
 
-    signal region_selected(string region_id)
     signal mission_chosen(int order)
 
     function owner_name(owner) {
@@ -182,7 +181,8 @@ Item {
             var on_dot = Math.hypot(x - mark.spot.x, y - mark.spot.y);
             var on_picture = mark.picture !== null && x > mark.picture.x && x < mark.picture.x + mark.picture.width * 0.85 && y > mark.picture.y + mark.picture.height * 0.2 && y < mark.picture.y + mark.picture.height;
             var on_standard = mark.next && x > mark.spot.x - 6 && x < mark.spot.x + mark.tall * 0.7 && y > mark.spot.y - mark.tall && y < mark.spot.y;
-            var far = on_dot < room ? on_dot : on_picture || on_standard ? room + on_dot : 1e9;
+            var on_name = mark.label.shown && x > mark.label.x - 4 && x < mark.label.x + mark.label.width + 4 && y > mark.label.y && y < mark.label.y + mark.label.height;
+            var far = on_dot < room ? on_dot : on_picture || on_standard || on_name ? room + on_dot : 1e9;
             if (far < least) {
                 least = far;
                 found = i;
@@ -238,11 +238,13 @@ Item {
             var fought = battle.order < reached_mission;
             var next = battle.order === reached_mission;
             var selected = battle.order === selected_order;
+            // A battle that has not been reached yet stands there in bare plaster.
             var painted = fought || (selected && next);
+            var stands_there = fought || selected;
             var where = picture_places[battle.mission][selected ? "large" : "past"];
             var width = Math.round((selected ? 196 : 92) * mark_scale);
             var height = Math.round(width * 229 / 392);
-            var picture = painted ? Qt.rect(Math.round(spot.x - width * (0.4225 - where[0] * 0.375)), Math.round(spot.y - height * (0.82 + where[1])), width, height) : null;
+            var picture = stands_there ? Qt.rect(Math.round(spot.x - width * (0.4225 - where[0] * 0.375)), Math.round(spot.y - height * (0.82 + where[1])), width, height) : null;
             var tall = Math.round(66 * mark_scale);
             var reach = {
                 "left": dot + 4,
@@ -286,6 +288,7 @@ Item {
             laid_battles.push({
                     "spot": spot,
                     "picture": picture,
+                    "painted": painted,
                     "tall": tall,
                     "fought": fought,
                     "next": next,
@@ -548,8 +551,6 @@ Item {
                 var battle = root.battle_at(mouse.x, mouse.y);
                 if (battle >= 0)
                     root.mission_chosen(root.battles[battle].order);
-                else if (root.hover_province_id !== "")
-                    root.region_selected(root.hover_province_id);
             }
             onWheel: function (wheel) {
                 root.zoom_at(wheel.angleDelta.y > 0 ? 0.9 : 1.1, wheel.x, wheel.y);
@@ -611,7 +612,7 @@ Item {
 
                 Image {
                     visible: battle.picture !== null
-                    source: "qrc:/assets/campaign_map/battles/" + battle.modelData.mission + ".png"
+                    source: "qrc:/assets/campaign_map/battles/" + battle.modelData.mission + (battle.ready && !battle.mark.painted ? "_bare.png" : ".png")
                     x: battle.picture ? battle.picture.x : 0
                     y: battle.picture ? battle.picture.y : 0
                     width: battle.picture ? battle.picture.width : 0

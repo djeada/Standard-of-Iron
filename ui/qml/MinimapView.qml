@@ -25,10 +25,11 @@ Item {
 
     // The picture is made at the size at which it is shown.
     function fit_picture() {
-        if (view.minimap && view.realPixels > 0)
+        if (view.visible && view.minimap && view.realPixels > 0)
             view.minimap.set_display_size(view.realPixels);
     }
 
+    onVisibleChanged: view.fit_picture()
     onRealPixelsChanged: view.fit_picture()
     onMinimapChanged: view.fit_picture()
     Accessible.role: Accessible.Graphic
@@ -57,6 +58,24 @@ Item {
 
             target: view.minimap
         }
+    }
+
+    // The map lies as the camera looks, so north is seldom up. The warnings name the
+    // directions, and this is where they are counted from.
+    Text {
+        readonly property point place: view.minimap && view.minimap.north_mark ? view.minimap.north_mark : Qt.point(0, 0)
+
+        objectName: "minimapNorth"
+        visible: view.ready && place.x > 0
+        x: place.x * view.width - width / 2
+        y: place.y * view.height - height / 2
+        text: qsTr("N", "north, one letter on the minimap")
+        color: "#fbf4e2"
+        style: Text.Outline
+        styleColor: "#c02a1810"
+        font.family: Design.Typography.family
+        font.pixelSize: Math.max(12, Math.round(17 * view.unit))
+        font.bold: true
     }
 
     // The lists of marks are published anew whenever anything in them moves, so a mark
