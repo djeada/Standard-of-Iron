@@ -181,12 +181,6 @@ resolve_death_timing(DeathSequenceProfile profile,
          !entity.has_component<DeathAnimationComponent>();
 }
 
-[[nodiscard]] inline auto
-is_collapsing_structure(const Entity& entity) noexcept -> bool {
-  auto const* death = entity.get_component<DeathAnimationComponent>();
-  return death != nullptr && death->profile == DeathSequenceProfile::Structure;
-}
-
 inline auto begin_death_sequence(Entity& entity, std::uint8_t variant) noexcept
     -> DeathAnimationComponent* {
   auto* death = get_or_add_component<DeathAnimationComponent>(&entity);

@@ -122,6 +122,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
   long march.
 - **A speaking commander stays in his picture.** When he shifted his weight, half his
   face slid out of it.
+- **The fallen stay fallen after a load.** A squad that lay dead while you saved stayed
+  in the battle unseen, and Rome was paid for its loss again with every load.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23

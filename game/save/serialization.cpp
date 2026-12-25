@@ -20,7 +20,6 @@
 
 #include "../core/component_economy.h"
 #include "../core/component_gameplay.h"
-#include "../core/death_sequence.h"
 #include "../core/entity.h"
 #include "../core/world.h"
 #include "../formation/army_formation_registry.h"
@@ -267,17 +266,12 @@ auto Serialization::serialize_world(const World* world,
   world->for_each_entity([&entities_array, capture](Entity& entity) {
     const auto id = entity.get_id();
     const auto& registry = *entity.registry();
-    if (capture == WorldCapture::Save) {
-      const auto* unit = registry.try_get<UnitComponent>(id);
-      const bool removed_recruitment =
-          registry.has<PendingRemovalComponent>(id) && unit != nullptr &&
-          (unit->spawn_type == Game::Units::SpawnType::Healer ||
-           unit->spawn_type == Game::Units::SpawnType::Philosopher ||
-           registry.has<ProductionComponent>(id));
-      if (registry.has<ConstructionPreviewComponent>(id) ||
-          is_collapsing_structure(entity) || removed_recruitment) {
-        return;
-      }
+    // Nothing in a save would clear away what has fallen, so it is left out of it.
+    if (capture == WorldCapture::Save &&
+        (registry.has<ConstructionPreviewComponent>(id) ||
+         registry.has<DeathAnimationComponent>(id) ||
+         registry.has<PendingRemovalComponent>(id))) {
+      return;
     }
     auto snapshot = serialize_entity(&entity, capture);
     if (capture == WorldCapture::ReplayCheckpoint) {
