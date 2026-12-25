@@ -142,7 +142,6 @@ Column {
 
                 Design.IronProgressBar {
 
-                    paper: true
                     Layout.fillWidth: true
                     value: card.seconds > 0 ? card.remaining / card.seconds : 0
                 }
@@ -153,7 +152,6 @@ Column {
 
                     Design.IronButton {
 
-                        paper: true
                         objectName: "allyAppealAccept"
                         text: card.acceptLabel
                         tone: "primary"
@@ -162,7 +160,6 @@ Column {
 
                     Design.IronButton {
 
-                        paper: true
                         objectName: "allyAppealDecline"
                         text: card.declineLabel
                         onClicked: root.answer(card.appealId, false)
@@ -174,7 +171,6 @@ Column {
 
                     Design.IronButton {
 
-                        paper: true
                         objectName: "allyAppealShow"
                         visible: card.kind === "defend" || card.kind === "attack"
                         text: qsTr("Show")

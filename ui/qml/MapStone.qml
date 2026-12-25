@@ -44,7 +44,7 @@ WallStone {
 
         color: WallStyle.ink(root.nation)
         font.family: Design.Typography.family
-        font.pixelSize: Math.max(14, Math.round(20 * root.unit))
+        font.pixelSize: Design.Typography.painted(20, root.unit)
         font.bold: true
         font.underline: word_pointer.containsMouse || activeFocus || chosen
         activeFocusOnTab: true

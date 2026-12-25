@@ -106,6 +106,7 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        hoverEnabled: true
         onClicked: root.close_requested()
     }
 
@@ -139,22 +140,14 @@ Item {
                 Layout.fillWidth: true
                 spacing: Design.Metrics.space12
 
-                Design.IronPlate {
-                    Layout.preferredWidth: Design.Metrics.space24 * 3
+                // The men themselves, as they stand on the wall.
+                Image {
+                    Layout.preferredWidth: Design.Metrics.space24 * 5
                     Layout.preferredHeight: Design.Metrics.space24 * 3
-                    fill: Design.Theme.backgroundDeep
-                    recessed: true
-                    grain: 0
-                    chamfer: 0
-
-                    Image {
-                        anchors.fill: parent
-                        anchors.margins: Design.Metrics.space4
-                        fillMode: Image.PreserveAspectFit
-                        source: Design.Icons.unit(root.unit_type, root.nation)
-                        smooth: true
-                        mipmap: false
-                    }
+                    fillMode: Image.PreserveAspectFit
+                    source: root.unit_type === "" ? "" : WallStyle.picture(WallStyle.figure(root.unit_type), root.nation, false)
+                    smooth: true
+                    mipmap: true
                 }
 
                 ColumnLayout {
@@ -183,20 +176,15 @@ Item {
                         wrapMode: Text.WordWrap
                     }
 
-                    Flow {
+                    Text {
+                        objectName: "unitInspectKinds"
                         Layout.fillWidth: true
-                        spacing: Design.Metrics.space4
-
-                        Repeater {
-                            model: root.role_tags
-
-                            delegate: Design.IronBadge {
-                                required property var modelData
-
-                                tone: Design.Theme.borderStrong
-                                text: modelData
-                            }
-                        }
+                        visible: text !== ""
+                        text: root.role_tags.join(" · ")
+                        color: Design.Theme.inkMuted
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        wrapMode: Text.WordWrap
                     }
                 }
 
@@ -336,7 +324,7 @@ Item {
 
                         Flow {
                             width: parent.width
-                            spacing: Design.Metrics.space4
+                            spacing: Design.Metrics.space12
                             visible: root.available_orders.length > 0
 
                             Repeater {

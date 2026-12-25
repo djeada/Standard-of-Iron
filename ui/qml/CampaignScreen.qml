@@ -218,7 +218,7 @@ Item {
         color: "#f6ecd6"
         font.family: Design.Typography.family
         font.bold: true
-        font.pixelSize: Math.round(23 * root.unit)
+        font.pixelSize: Design.Typography.painted(23, root.unit)
         y: 22.5 * root.unit - baselineOffset
     }
 
@@ -295,7 +295,7 @@ Item {
         Lettering {
             objectName: "campaignMissionTitle"
             text: root.definition && root.definition.title ? root.definition.title : ""
-            font.pixelSize: Math.round(28 * root.unit)
+            font.pixelSize: Design.Typography.painted(28, root.unit)
         }
 
         Lettering {

@@ -66,6 +66,7 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        hoverEnabled: true
         onClicked: root.close_requested()
     }
 

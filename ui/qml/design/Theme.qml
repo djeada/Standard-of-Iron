@@ -74,7 +74,9 @@ QtObject {
             return Qt.alpha(root.inkMuted, 0.6);
         if (Qt.colorEqual(tone, root.success))
             return root.highContrast ? "#003a10" : "#2f4d1c";
-        return root.rubric;
+        if ([root.accent, root.warning, root.danger].some(loud => Qt.colorEqual(tone, loud)))
+            return root.rubric;
+        return tone;
     }
 
     function rowColor(selected, hovered) {

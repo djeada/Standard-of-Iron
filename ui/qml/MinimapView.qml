@@ -74,7 +74,7 @@ Item {
         style: Text.Outline
         styleColor: Design.Theme.limewashEdge
         font.family: Design.Typography.family
-        font.pixelSize: Math.max(12, Math.round(17 * view.unit))
+        font.pixelSize: Design.Typography.painted(17, view.unit)
         font.bold: true
     }
 

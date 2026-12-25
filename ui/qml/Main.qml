@@ -548,7 +548,7 @@ ApplicationWindow {
         }
     }
 
-    Design.IronPlate {
+    Column {
         id: pause_overlay
 
         objectName: "pauseBanner"
@@ -557,31 +557,16 @@ ApplicationWindow {
         anchors.topMargin: Math.max(hud.center_stack_bottom, hud.top_reserved_height) + Design.Metrics.space8
         z: 10
         visible: mainWindow.game_paused && game_started && mainWindow.network_phase === "idle" && !mainWindow.watching_replay && !mainWindow.overlay_active && !hud.modal_panel_open
-        width: pauseRow.implicitWidth + Design.Metrics.space24 * 2
-        height: pauseRow.implicitHeight + Design.Metrics.space12
-        chamfer: Design.Metrics.chamferMedium
-        fillOpacity: 0.94
 
-        Row {
-            id: pauseRow
+        Lime {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: qsTr("PAUSED")
+            font.pixelSize: Design.Typography.title
+        }
 
-            anchors.centerIn: parent
-            spacing: Design.Metrics.space12
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("PAUSED")
-                color: Theme.textMain
-                font.pixelSize: Design.Typography.label
-                font.bold: true
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Press %1 to resume").arg(InputBindings.display_shortcut_for(hud.commander_rpg_mode ? "commander.pause" : "rts.pause"))
-                color: Theme.textSubLite
-                font.pixelSize: Design.Typography.caption
-            }
+        Lime {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: qsTr("Press %1 to resume").arg(InputBindings.display_shortcut_for(hud.commander_rpg_mode ? "commander.pause" : "rts.pause"))
         }
     }
 

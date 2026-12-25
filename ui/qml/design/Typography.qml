@@ -51,6 +51,12 @@ QtObject {
         return A11y.scaledFont(px);
     }
 
+    // Letters painted on something that is measured for a screen 1440 high, like the wall
+    // of a battle. The unit is that thing's own and holds the interface scale already.
+    function painted(px, unit) {
+        return Math.max(root.minimumSize, Math.round(px * unit));
+    }
+
     readonly property int eyebrow: scaled(12)
     readonly property int caption: scaled(13)
     readonly property int label: scaled(15)

@@ -125,7 +125,7 @@ public:
   // Words over the open field, and the dark line that sets them off from it.
   [[nodiscard]] static auto limewash() -> QColor { return {"#FBF4E2"}; }
   [[nodiscard]] static auto limewashEdge() -> QColor { return {"#C02A1810"}; }
-  [[nodiscard]] static auto rubric() -> QColor { return {"#92231F"}; }
+  [[nodiscard]] static auto rubric() -> QColor { return {"#841C19"}; }
 
   // The face everything is read in. main() makes it the application font, so
   // text that names no family gets it too.

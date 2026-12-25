@@ -19,6 +19,20 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Changed
 
+- **A wall of little men instead of the grey bars.** The controls of a battle stand on a
+  low wall at the foot of the screen, and the rest of the picture belongs to the field.
+    - An order is a man doing it, goods are a heap of what you own, and a squad stands
+      there in its ranks. Painted means ready, bare plaster means not yet.
+    - There are no bars to read. Figures lose their paint with their wounds, shields
+      break, jugs of stamina empty, and a commander's life is a row of battlements.
+    - Rome builds the wall of warm stone with red letters, Carthage of pale stone with a
+      purple band.
+    - The commander's own view and the spectator's have the same wall.
+    - Messages, tasks and the formation plan are slips of parchment.
+- **A new minimap**, drawn like a small painted map, with a mark for north.
+- **The campaign map fills the screen**, and the mission you choose is written on it as a
+  dispatch.
+- **A building site is outlined in white lime** with its price beside the pointer.
 - **Friendly companies walk through each other.** They no longer stop, queue or push
   one another aside, in the open, in a gate or past a company at rest. The men step
   round each other one by one. Only elephants, siege engines and wagons still keep apart.

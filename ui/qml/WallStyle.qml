@@ -27,7 +27,7 @@ QtObject {
     readonly property int letter_height: 27
     readonly property FontMetrics letters: FontMetrics {
         font.family: Design.Typography.family
-        font.pixelSize: 4 * style.letter_height
+        font.pixelSize: Design.Typography.painted(4 * style.letter_height, 1)
         font.bold: true
     }
 
@@ -85,6 +85,13 @@ QtObject {
 
     function rubble(nation) {
         return "qrc:/assets/ui/wall/rubble_" + style.quarry_of(nation) + ".png";
+    }
+
+    // Which figure stands for a kind of troops. A commander is always himself.
+    function figure(kind) {
+        if (!kind)
+            return "";
+        return (["commander", "consul", "organizer"].some(rank => kind.includes(rank)) ? "commanders/" : "troops/") + kind;
     }
 
     function picture(name, nation, bare) {

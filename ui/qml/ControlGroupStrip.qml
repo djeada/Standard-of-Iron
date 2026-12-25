@@ -70,6 +70,8 @@ Item {
 
                     anchors.centerIn: parent
                     lime: true
+                    keySize: Design.Typography.body
+                    actionSize: Design.Typography.body
                     opacity: chipArea.containsMouse ? 1 : 0.85
                     key: chip.modelData.group
                     action: Design.Numerals.grouped(chip.modelData.count)

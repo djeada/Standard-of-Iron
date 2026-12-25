@@ -127,7 +127,6 @@ Item {
 
                 Design.IronButton {
 
-                    paper: true
                     visible: root.info.can_rejoin === true
                     text: qsTr("Rejoin Battle")
                     tone: "primary"
@@ -136,7 +135,6 @@ Item {
 
                 Design.IronButton {
 
-                    paper: true
                     text: qsTr("Leave Match")
                     tone: "secondary"
                     onClicked: root.leave_requested()

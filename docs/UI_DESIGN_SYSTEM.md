@@ -67,6 +67,8 @@ open to the eye and to the mouse.
 - **What you command is on stone, what is told to you is on parchment.** Tooltips, tasks
   and messages are slips of parchment. A few words over the open field, such as a
   refused order, are painted in limewash with a dark edge (`Lime`) and have no box.
+  A panel becomes parchment with `paper: true`. What lies on it finds out by itself
+  (`Theme.on_paper`) and writes in ink; `Theme.written` turns any tone into its ink.
 - **The wall is built by whoever you lead.** Roman stones are warm with red letters,
   Carthaginian ones pale with a purple band. The Iron Sepulcher brings gravestones.
 

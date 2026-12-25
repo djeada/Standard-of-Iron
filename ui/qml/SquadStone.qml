@@ -71,7 +71,7 @@ WallStone {
                 x: -width / 2
                 y: below_feet - height
                 visible: spot.here
-                picture: root.kind === "" ? "" : (root.kind.includes("commander") || root.kind.includes("consul") || root.kind.includes("organizer") ? "commanders/" : "troops/") + root.kind
+                picture: WallStyle.figure(root.kind)
                 nation: root.group.nation || ""
                 unit: root.unit * (root.alone ? 1 : 0.56)
                 painted: root.counted || root.group.count > 1 ? 1 : root.group.health || 0

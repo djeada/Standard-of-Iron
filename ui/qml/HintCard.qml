@@ -80,7 +80,6 @@ Design.IronPanel {
 
             Design.IronIconButton {
 
-                paper: true
                 uiSound: "back"
                 iconText: Design.Icons.close
                 tooltip: hintCard.closeTooltip

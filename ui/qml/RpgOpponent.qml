@@ -143,6 +143,6 @@ Item {
         anchors.bottomMargin: 20 * opponent.unit
         text: opponent.said.epithet || ""
         visible: text !== ""
-        font.pixelSize: Math.max(13, Math.round(24 * opponent.unit))
+        font.pixelSize: Design.Typography.painted(24, opponent.unit)
     }
 }

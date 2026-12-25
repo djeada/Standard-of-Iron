@@ -433,6 +433,7 @@ Item {
                                 anchors.top: parent.top
                                 anchors.topMargin: Design.Metrics.space2
                                 enabled: choice.available
+                                paper: !choice.selected
                                 text: String((index + 1) % 10)
                                 visible: index < 10
                             }

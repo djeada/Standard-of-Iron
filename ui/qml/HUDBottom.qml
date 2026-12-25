@@ -800,7 +800,7 @@ Item {
                     style: Text.Outline
                     styleColor: WallStyle.ink(wall.nation)
                     font.family: Design.Typography.family
-                    font.pixelSize: Math.round(25 * wall.unit)
+                    font.pixelSize: Design.Typography.painted(25, wall.unit)
                     font.bold: true
                 }
             }
@@ -864,7 +864,7 @@ Item {
         visible: text !== ""
         text: book.recent_order_text !== "" ? book.recent_order_text : asks !== "" ? asks.replace(/\.$/, "") + "  ·  " + qsTr("Right-click to cancel") : ""
         refused: book.recent_order_text !== "" && !book.recent_order_accepted
-        font.pixelSize: Math.max(15, Math.round(25 * wall.unit))
+        font.pixelSize: Design.Typography.painted(25, wall.unit)
         Accessible.role: Accessible.StaticText
         Accessible.name: text
     }

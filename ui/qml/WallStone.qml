@@ -176,7 +176,7 @@ Item {
         textFormat: Text.PlainText
         color: stone.pressing && stone.possible ? WallStyle.paint : stone.possible ? WallStyle.ink(stone.nation) : WallStyle.faded_ink(stone.nation)
         font.family: Design.Typography.family
-        font.pixelSize: Math.round(WallStyle.letter_height * (stone.two_lines ? stone.two_line_letters : 1) * stone.unit)
+        font.pixelSize: Design.Typography.painted(WallStyle.letter_height * (stone.two_lines ? stone.two_line_letters : 1), stone.unit)
         fontSizeMode: stone.sentence ? Text.Fit : stone.two_lines ? Text.FixedSize : Text.HorizontalFit
         lineHeight: stone.two_lines || stone.sentence ? 0.84 : 1
         wrapMode: stone.sentence ? Text.WordWrap : Text.NoWrap
@@ -198,7 +198,7 @@ Item {
         textFormat: Text.PlainText
         color: main_line.color
         font.family: Design.Typography.family
-        font.pixelSize: Math.max(13, Math.round(19.5 * stone.unit))
+        font.pixelSize: Design.Typography.painted(19.5, stone.unit)
         fontSizeMode: Text.HorizontalFit
         minimumPixelSize: Math.max(11, Math.round(16 * stone.unit))
         font.bold: true
@@ -236,7 +236,7 @@ Item {
                     text: parent.cost.amount !== undefined ? parent.cost.amount : ""
                     color: parent.cost.lacking ? WallStyle.paint : main_line.color
                     font.family: Design.Typography.family
-                    font.pixelSize: Math.max(13, Math.round(19.5 * stone.unit))
+                    font.pixelSize: Design.Typography.painted(19.5, stone.unit)
                     font.bold: true
                     font.underline: !!parent.cost.lacking
                 }

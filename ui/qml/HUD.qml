@@ -71,7 +71,8 @@ Item {
         return questLog.has_quests && questLog.target.name ? questLog.target : null;
     }
 
-    readonly property bool modal_panel_open: unitInspectPanel.visible || economyHelpPanel.visible
+    readonly property Item modal_panel: unitInspectPanel.visible ? unitInspectPanel : economyHelpPanel.visible ? economyHelpPanel : null
+    readonly property bool modal_panel_open: modal_panel !== null
 
     // The centred appeal cards and the commander panel share the top of the screen. How far
     // the cards would have to move left to clear the panel, and how far they can go.
@@ -89,7 +90,7 @@ Item {
 
     readonly property int center_stack_bottom: allyAppeals.visible && allyAppeals.height > 0 && !hud.appeal_docked ? Math.round(allyAppeals.y + allyAppeals.height) : 0
 
-    readonly property Item keyboard_owner: (hudVictory.visible && !hudVictory.collapsed) ? hudVictory : null
+    readonly property Item keyboard_owner: (hudVictory.visible && !hudVictory.collapsed) ? hudVictory : hud.modal_panel
 
     function equipment_key(command, dx, dy) {
         return rpgFpvOverlay.visible && rpgFpvOverlay.equipment_key(command, dx, dy);

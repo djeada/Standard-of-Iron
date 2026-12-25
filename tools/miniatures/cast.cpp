@@ -176,10 +176,11 @@ auto Cast::assemble(const QJsonArray& members, Game::Systems::NationID nation) -
       return false;
     }
     auto* entity = m_world->get_entity(unit->id());
-    if (auto* body = entity->get_component<Engine::Core::UnitComponent>()) {
+    if (auto* body = m_world->try_get<Engine::Core::UnitComponent>(unit->id())) {
       body->render_individuals_per_unit_override = 1;
     }
-    if (auto* transform = entity->get_component<Engine::Core::TransformComponent>()) {
+    if (auto* transform =
+            m_world->try_get<Engine::Core::TransformComponent>(unit->id())) {
       transform->rotation.y = params.rotation_y;
       transform->desired_yaw = params.rotation_y;
       transform->has_desired_yaw = true;

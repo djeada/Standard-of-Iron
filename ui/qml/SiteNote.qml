@@ -41,7 +41,7 @@ Item {
     Accessible.name: note.said
 
     component Figure: Lime {
-        font.pixelSize: Math.max(17, Math.round(30 * note.unit))
+        font.pixelSize: Design.Typography.painted(30, note.unit)
     }
 
     Row {
@@ -89,6 +89,6 @@ Item {
         wrapMode: Text.WordWrap
         text: note.said
         refused: note.refused
-        font.pixelSize: Math.max(15, Math.round(24 * note.unit))
+        font.pixelSize: Design.Typography.painted(24, note.unit)
     }
 }

@@ -268,14 +268,12 @@ Item {
                     }
 
                     Design.IronButton {
-                        paper: true
                         objectName: "commanderRequestDecline"
                         text: qsTr("Decline")
                         onClicked: messageRoot.answer_request(false)
                     }
 
                     Design.IronButton {
-                        paper: true
                         objectName: "commanderRequestSend"
                         tone: "primary"
                         text: qsTr("Send %1 %2").arg(messageRoot.request.amount || 0).arg(messageRoot.request.resource_label || "")

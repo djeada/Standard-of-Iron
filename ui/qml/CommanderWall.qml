@@ -171,14 +171,14 @@ Item {
             visible: text !== ""
             text: wall.wounds.join("\n")
             refused: true
-            font.pixelSize: Math.max(13, Math.round(24 * wall.unit))
+            font.pixelSize: Design.Typography.painted(24, wall.unit)
         }
 
         Lime {
             objectName: "rpgSkillPoints"
             visible: wall.progress.points > 0
             text: qsTr("[%1] Skills +%2").arg(wall.host.key_for("commander.equipment_bag")).arg(wall.progress.points || 0)
-            font.pixelSize: Math.max(13, Math.round(24 * wall.unit))
+            font.pixelSize: Design.Typography.painted(24, wall.unit)
         }
     }
 

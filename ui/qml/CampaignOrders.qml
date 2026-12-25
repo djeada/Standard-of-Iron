@@ -150,7 +150,7 @@ Item {
                         color: "#6c1c5c"
                         font.family: Design.Typography.family
                         font.bold: true
-                        font.pixelSize: Math.round(23 * root.unit)
+                        font.pixelSize: Design.Typography.painted(23, root.unit)
                     }
 
                     Repeater {

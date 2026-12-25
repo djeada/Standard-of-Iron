@@ -113,7 +113,6 @@ Item {
 
             Design.IronButton {
 
-                paper: true
                 text: qsTr("Show")
                 tone: "primary"
                 implicitWidth: Math.max(72, contentItem.implicitWidth + Design.Metrics.space16)
@@ -182,7 +181,6 @@ Item {
 
                     Design.IronIconButton {
 
-                        paper: true
                         iconText: "?"
                         tooltip: qsTr("Open the help screen")
                         implicitHeight: Design.Metrics.toolControlHeight
@@ -191,7 +189,6 @@ Item {
 
                     Design.IronIconButton {
 
-                        paper: true
                         iconText: Design.Icons.disclosureOpen
                         tooltip: qsTr("Hide the tutorial card (it can be shown again)")
                         implicitHeight: Design.Metrics.toolControlHeight
@@ -201,7 +198,6 @@ Item {
 
                 Design.IronProgressBar {
 
-                    paper: true
                     Layout.fillWidth: true
                     value: root.tutorial ? (root.tutorial.step_index + (root.tutorial.step_complete ? 1 : 0)) / Math.max(1, root.tutorial.step_count) : 0
                     fillColor: Design.Theme.rubric
@@ -228,7 +224,6 @@ Item {
 
                 Design.IronObjectiveRow {
 
-                    paper: true
                     Layout.fillWidth: true
                     objectiveText: root.tutorial ? root.tutorial.objective : ""
                     objectiveState: root.tutorial ? root.tutorial.objective_state : "active"
@@ -291,7 +286,6 @@ Item {
 
             Design.IronButton {
 
-                paper: true
                 text: root.game_is_paused ? qsTr("Resume") : qsTr("Pause")
                 tone: root.game_is_paused ? "primary" : "secondary"
                 visible: !root.confirming_end
@@ -301,7 +295,6 @@ Item {
 
             Design.IronButton {
 
-                paper: true
                 objectName: "tutorialShowMeButton"
                 text: qsTr("Show me")
                 tone: "secondary"
@@ -313,7 +306,6 @@ Item {
 
             Design.IronButton {
 
-                paper: true
                 text: qsTr("Replay step")
                 visible: !root.confirming_end
                 implicitWidth: Math.max(88, contentItem.implicitWidth + Design.Metrics.space16)
@@ -322,7 +314,6 @@ Item {
 
             Design.IronButton {
 
-                paper: true
                 id: skipButton
 
                 objectName: "tutorialSkipButton"
@@ -334,7 +325,6 @@ Item {
 
             Design.IronButton {
 
-                paper: true
                 id: continueButton
 
                 objectName: "tutorialContinueButton"
@@ -347,7 +337,6 @@ Item {
 
             Design.IronButton {
 
-                paper: true
                 text: qsTr("Keep tutorial")
                 tone: "secondary"
                 visible: root.confirming_end
@@ -357,7 +346,6 @@ Item {
 
             Design.IronButton {
 
-                paper: true
                 objectName: "tutorialEndButton"
                 text: root.confirming_end ? qsTr("Confirm end") : qsTr("End tutorial")
                 tone: "destructive"
