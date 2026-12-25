@@ -3615,13 +3615,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
-    <name>CompletedDifficultyChip</name>
-    <message>
-        <source>Cleared on %1</source>
-        <translation>Пройдено на уровне «%1»</translation>
-    </message>
-</context>
-<context>
     <name>ComponentGallery</name>
     <message>
         <source>Iron and Ember</source>
@@ -5806,18 +5799,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Pick a target</source>
         <translation>Укажите цель</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Резерв %1 / %2</translation>
-    </message>
-    <message>
-        <source>Ripe</source>
-        <translation>Созрело</translation>
-    </message>
-    <message>
-        <source>%1% grown</source>
-        <translation>созрело: %1%</translation>
     </message>
     <message>
         <source>Click to ask your allies to attack it.</source>
@@ -8391,216 +8372,6 @@ Unseen: never scouted.</source>
     <message>
         <source>Raider camp found! They come for you, not the wagons.</source>
         <translation>Лагерь налётчиков найден! Они идут на вас, а не на обоз.</translation>
-    </message>
-</context>
-<context>
-    <name>MissionDetailPanel</name>
-    <message>
-        <source>Suffete Command</source>
-        <translation>Командование суффетов</translation>
-    </message>
-    <message>
-        <source>Consular Command</source>
-        <translation>Консульское командование</translation>
-    </message>
-    <message>
-        <source>Carthaginian High Command</source>
-        <translation>Верховное командование Карфагена</translation>
-    </message>
-    <message>
-        <source>Roman High Command</source>
-        <translation>Верховное командование Рима</translation>
-    </message>
-    <message>
-        <source>its shortcut</source>
-        <translation>его сокращение</translation>
-    </message>
-    <message>
-        <source>Apulian river plain</source>
-        <translation>Апулийская речная равнина</translation>
-    </message>
-    <message>
-        <source>Campanian plain</source>
-        <translation>Кампанская равнина</translation>
-    </message>
-    <message>
-        <source>Lakeside hill country</source>
-        <translation>Холмистый край у озера</translation>
-    </message>
-    <message>
-        <source>Mountain</source>
-        <translation>Горы</translation>
-    </message>
-    <message>
-        <source>North African plain</source>
-        <translation>Североафриканская равнина</translation>
-    </message>
-    <message>
-        <source>Po valley river plain</source>
-        <translation>Речная равнина долины По</translation>
-    </message>
-    <message>
-        <source>River valley</source>
-        <translation>Речная долина</translation>
-    </message>
-    <message>
-        <source>Winter river plain</source>
-        <translation>Зимняя речная равнина</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Неизвестно</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>Запечатано</translation>
-    </message>
-    <message>
-        <source>In Progress</source>
-        <translation>Идёт</translation>
-    </message>
-    <message>
-        <source>Rewards: Sealed until prior victories</source>
-        <translation>Награды: запечатаны до прежних побед</translation>
-    </message>
-    <message>
-        <source>Rewards: Laurels Inscribed • Veteran Honors Claimed</source>
-        <translation>Награды: лавры высечены • почести ветеранов получены</translation>
-    </message>
-    <message>
-        <source>Rewards: Bronze Standard • Veteran Cohort</source>
-        <translation>Награды: бронзовое знамя • ветеранская когорта</translation>
-    </message>
-    <message>
-        <source>Dispatch: </source>
-        <translation>Донесение: </translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete all):</source>
-        <translation>Задачи кампании (выполнить все):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete any):</source>
-        <translation>Задачи кампании (выполнить любую):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives:</source>
-        <translation>Задачи кампании:</translation>
-    </message>
-    <message>
-        <source>Complete mission objective</source>
-        <translation>Выполните задачу задания</translation>
-    </message>
-    <message>
-        <source>Optional:</source>
-        <translation>Дополнительно:</translation>
-    </message>
-    <message>
-        <source>Complete optional objective</source>
-        <translation>Выполните дополнительную задачу</translation>
-    </message>
-    <message>
-        <source>Failure:</source>
-        <translation>Поражение:</translation>
-    </message>
-    <message>
-        <source>Avoid mission failure</source>
-        <translation>Не допустите провала задания</translation>
-    </message>
-    <message>
-        <source>• Complete the mission successfully</source>
-        <translation>• Успешно завершите задание</translation>
-    </message>
-    <message>
-        <source>Army Composition:</source>
-        <translation>Состав армии:</translation>
-    </message>
-    <message>
-        <source>Historical Ledger:</source>
-        <translation>Историческая запись:</translation>
-    </message>
-    <message>
-        <source>Casualties Forecast: </source>
-        <translation>Ожидаемые потери: </translation>
-    </message>
-    <message>
-        <source>Tactical Rating: </source>
-        <translation>Тактическая оценка: </translation>
-    </message>
-    <message>
-        <source>Campaign Success: </source>
-        <translation>Успех кампании: </translation>
-    </message>
-    <message>
-        <source>Opposition Command</source>
-        <translation>Командование противника</translation>
-    </message>
-    <message>
-        <source>Field Command Pending</source>
-        <translation>Полевое командование ещё не назначено</translation>
-    </message>
-    <message>
-        <source>No named commander assigned to this force.</source>
-        <translation>Именованный полководец этим силам не назначен.</translation>
-    </message>
-    <message>
-        <source>Orders sealed until prior victories are secured.</source>
-        <translation>Приказы запечатаны, пока не одержаны прежние победы.</translation>
-    </message>
-    <message>
-        <source>Victory recorded. You may replay this engagement at will.</source>
-        <translation>Победа записана. Это сражение можно переиграть в любой миг.</translation>
-    </message>
-    <message>
-        <source>Orders issued. Deploy when ready.</source>
-        <translation>Приказы отданы. Разворачивайтесь, когда будете готовы.</translation>
-    </message>
-    <message>
-        <source>Replay Mission</source>
-        <translation>Переиграть задание</translation>
-    </message>
-    <message>
-        <source>Start Mission</source>
-        <translation>Начать задание</translation>
-    </message>
-    <message>
-        <source>Complete previous missions to unlock</source>
-        <translation>Пройдите предыдущие задания, чтобы открыть</translation>
-    </message>
-    <message>
-        <source>Locked</source>
-        <translation>Закрыто</translation>
-    </message>
-    <message>
-        <source>✓ Completed</source>
-        <translation>✓ Пройдено</translation>
-    </message>
-    <message>
-        <source>Also in command: %1</source>
-        <translation>Также командуют: %1</translation>
-    </message>
-    <message>
-        <source>Battle tempo: click Speed under the minimap, from %1 up to %2. Press %3 or %4 to change speed without leaving the field.</source>
-        <translation>Темп боя: щёлкните «Скорость» под мини-картой, от %1 до %2. Клавиши %3 и %4 меняют её, не отвлекая от поля.</translation>
-    </message>
-</context>
-<context>
-    <name>MissionListItem</name>
-    <message>
-        <source>✓ Archived</source>
-        <translation>✓ В архиве</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>Запечатано</translation>
-    </message>
-    <message>
-        <source>Open Order</source>
-        <translation>Открыть приказ</translation>
-    </message>
-    <message>
-        <source>Challenge:</source>
-        <translation>Испытание:</translation>
     </message>
 </context>
 <context>
@@ -12571,6 +12342,98 @@ Build time: %3s</source>
 Стоимость: %2
 Время постройки: %3 с</translation>
     </message>
+    <message>
+        <source>Send civilians</source>
+        <translation>Отправлять жителей</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>сам</translation>
+    </message>
+    <message>
+        <source>on your word</source>
+        <translation>по вашему слову</translation>
+    </message>
+    <message>
+        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
+        <translation>Этот дом растит жителей, пока хватает еды, и они сами идут в казарму со свободным местом. Щёлкните, чтобы набирать и доставлять их самому.</translation>
+    </message>
+    <message>
+        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
+        <translation>Этот дом ждёт вас. Набирайте здесь жителей и отправляйте их в казарму командой «Доставить». Щёлкните, чтобы он делал и то и другое сам.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 raised</source>
+        <translation>Выращено %1 из %2</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>Резерв %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next levy</source>
+        <translation>Следующий набор</translation>
+    </message>
+    <message>
+        <source>in %1 s</source>
+        <translation>через %1 с</translation>
+    </message>
+    <message>
+        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
+        <translation>Резерв исчерпан: в запасе %1 чел., самый дешёвый рекрут требует %2. Гражданские, нанятые в Доме, приводят больше людей.</translation>
+    </message>
+    <message>
+        <source>Harvest</source>
+        <translation>Урожай</translation>
+    </message>
+    <message>
+        <source>%1 food</source>
+        <translation>%1 еды</translation>
+    </message>
+    <message>
+        <source>Ripe</source>
+        <translation>Созрело</translation>
+    </message>
+    <message>
+        <source>%1% grown</source>
+        <translation>созрело: %1%</translation>
+    </message>
+    <message>
+        <source>A builder is on its way to harvest.</source>
+        <translation>Строитель уже идёт на жатву.</translation>
+    </message>
+    <message>
+        <source>Send a builder with Collect, or leave Auto Gather running.</source>
+        <translation>Отправьте строителя приказом «Собрать» либо оставьте автосбор включённым.</translation>
+    </message>
+    <message>
+        <source>Upkeep</source>
+        <translation>Содержание</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute</source>
+        <translation>%1 золота в минуту</translation>
+    </message>
+    <message>
+        <source>Trade brings</source>
+        <translation>Торговля приносит</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>В очереди</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 из %2</translation>
+    </message>
+    <message>
+        <source>Elephants %1 / %2</source>
+        <translation>Слоны %1 / %2</translation>
+    </message>
+    <message>
+        <source>Harvests so far</source>
+        <translation>Собрано урожаев</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -16526,10 +16389,6 @@ Build time: %3s</source>
         <translation> (%1/%2)</translation>
     </message>
     <message>
-        <source>%1%</source>
-        <translation>%1%</translation>
-    </message>
-    <message>
         <source>Click to look at the objective.</source>
         <translation>Щёлкните, чтобы взглянуть на задачу.</translation>
     </message>
@@ -16907,14 +16766,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Speed %1%  ·  Melee damage %2%</source>
         <translation>Скорость %1%  ·  Урон в ближнем бою %2%</translation>
-    </message>
-    <message>
-        <source>Strong: %1</source>
-        <translation>Силён: %1</translation>
-    </message>
-    <message>
-        <source>Weak: %1</source>
-        <translation>Слаб: %1</translation>
     </message>
     <message>
         <source>Can be captured: keep your troops beside it, three times its defenders, for %1 s.</source>

@@ -689,26 +689,19 @@ Item {
 
             readonly property var info: wall.inspecting && wall.inspected.isBuilding === true ? wall.inspected : ({})
             readonly property string kind: info.typeKey || ""
-            readonly property var farm: offer_book.farm
-            readonly property bool own: info.isOwn === true
+            readonly property var house: info.isOwn === true ? offer_book.house : ({})
 
             objectName: "inspectedStone"
             pattern: 1
             least_width: 150
             shown: info.isBuilding === true && !wall.more_open
             words: info.name || ""
-            small_words: {
-                if (own && offer_book.barracks.has_barracks)
-                    return qsTr("Reserve %1 / %2").arg(offer_book.barracks.manpower_available || 0).arg(offer_book.barracks.max_units || 0);
-                if (own && offer_book.temple.has_temple)
-                    return qsTr("Reserve %1 / %2").arg(offer_book.temple.manpower_available || 0).arg(offer_book.temple.max_units || 0);
-                if (own && farm.has_farm)
-                    return farm.ripe ? qsTr("Ripe") : qsTr("%1% grown").arg(Math.round((farm.growth || 0) * 100));
-                return own ? report.percent(info.healthRatio) : report.side_of(info) + " · " + report.percent(info.healthRatio);
-            }
+            small_words: house.line || (info.isOwn ? "" : report.side_of(info) + " · ") + report.percent(info.healthRatio)
+            pressing: house.short === true
             about: wall.inspecting ? report.inspected_summary(info) : ""
             tooltip.summary: about
-            tooltip.details: tooltip.visible ? report.inspected_facts(info) : []
+            tooltip.details: tooltip.visible ? report.inspected_facts(info).concat(house.facts || []) : []
+            tooltip.warning: house.advice || ""
             tooltip.status: info.allyCall === "attack" ? qsTr("Click to ask your allies to attack it.") : info.allyCall === "defend" && kind !== "barracks" ? qsTr("Click to ask your allies to defend it.") : ""
             onTaken: {
                 if (info.allyCall)

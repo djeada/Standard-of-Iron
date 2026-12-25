@@ -56,7 +56,6 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/ScenarioChallenge.qml
             ui/qml/DifficultySelector.qml
             ui/qml/DifficultyBadge.qml
-            ui/qml/CompletedDifficultyChip.qml
             ui/qml/DifficultyStars.qml
             ui/qml/SkirmishChip.qml
             ui/qml/MapListPanel.qml
@@ -69,8 +68,6 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/BrushWord.qml
             ui/qml/CampaignOrders.qml
             ui/qml/CampaignScreen.qml
-            ui/qml/MissionListItem.qml
-            ui/qml/MissionDetailPanel.qml
             ui/qml/MediterraneanMapPanel.qml
             ui/qml/StyleGuide.qml
             ui/qml/StyledButton.qml

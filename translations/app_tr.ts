@@ -3615,13 +3615,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
 </context>
 <context>
-    <name>CompletedDifficultyChip</name>
-    <message>
-        <source>Cleared on %1</source>
-        <translation>%1 zorluğunda tamamlandı</translation>
-    </message>
-</context>
-<context>
     <name>ComponentGallery</name>
     <message>
         <source>Iron and Ember</source>
@@ -5802,18 +5795,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Pick a target</source>
         <translation>Bir hedef seç</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Yedek %1 / %2</translation>
-    </message>
-    <message>
-        <source>Ripe</source>
-        <translation>Olgun</translation>
-    </message>
-    <message>
-        <source>%1% grown</source>
-        <translation>%%1 olgun</translation>
     </message>
     <message>
         <source>Click to ask your allies to attack it.</source>
@@ -8387,216 +8368,6 @@ Görülmemiş: hiç gözetlenmedi.</translation>
     <message>
         <source>Raider camp found! They come for you, not the wagons.</source>
         <translation>Akıncı kampı bulundu! Arabalara değil, sana geliyorlar.</translation>
-    </message>
-</context>
-<context>
-    <name>MissionDetailPanel</name>
-    <message>
-        <source>Suffete Command</source>
-        <translation>Sufet Komutası</translation>
-    </message>
-    <message>
-        <source>Consular Command</source>
-        <translation>Konsül Komutası</translation>
-    </message>
-    <message>
-        <source>Carthaginian High Command</source>
-        <translation>Kartaca Başkomutanlığı</translation>
-    </message>
-    <message>
-        <source>Roman High Command</source>
-        <translation>Roma Başkomutanlığı</translation>
-    </message>
-    <message>
-        <source>its shortcut</source>
-        <translation>kısayolu</translation>
-    </message>
-    <message>
-        <source>Apulian river plain</source>
-        <translation>Apulia nehir ovası</translation>
-    </message>
-    <message>
-        <source>Campanian plain</source>
-        <translation>Campania ovası</translation>
-    </message>
-    <message>
-        <source>Lakeside hill country</source>
-        <translation>Göl kıyısı tepelik arazi</translation>
-    </message>
-    <message>
-        <source>Mountain</source>
-        <translation>Dağ</translation>
-    </message>
-    <message>
-        <source>North African plain</source>
-        <translation>Kuzey Afrika ovası</translation>
-    </message>
-    <message>
-        <source>Po valley river plain</source>
-        <translation>Po vadisi nehir ovası</translation>
-    </message>
-    <message>
-        <source>River valley</source>
-        <translation>Nehir vadisi</translation>
-    </message>
-    <message>
-        <source>Winter river plain</source>
-        <translation>Kış nehir ovası</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Bilinmiyor</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>Mühürlü</translation>
-    </message>
-    <message>
-        <source>In Progress</source>
-        <translation>Sürüyor</translation>
-    </message>
-    <message>
-        <source>Rewards: Sealed until prior victories</source>
-        <translation>Ödüller: Önceki zaferlere kadar mühürlü</translation>
-    </message>
-    <message>
-        <source>Rewards: Laurels Inscribed • Veteran Honors Claimed</source>
-        <translation>Ödüller: Defne Yazıtı • Kıdemli Onurları Alındı</translation>
-    </message>
-    <message>
-        <source>Rewards: Bronze Standard • Veteran Cohort</source>
-        <translation>Ödüller: Tunç Sancak • Kıdemli Kohort</translation>
-    </message>
-    <message>
-        <source>Dispatch: </source>
-        <translation>Emir: </translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete all):</source>
-        <translation>Sefer Hedefleri (hepsini tamamla):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete any):</source>
-        <translation>Sefer Hedefleri (herhangi birini tamamla):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives:</source>
-        <translation>Sefer Hedefleri:</translation>
-    </message>
-    <message>
-        <source>Complete mission objective</source>
-        <translation>Görev hedefini tamamla</translation>
-    </message>
-    <message>
-        <source>Optional:</source>
-        <translation>İsteğe bağlı:</translation>
-    </message>
-    <message>
-        <source>Complete optional objective</source>
-        <translation>İsteğe bağlı hedefi tamamla</translation>
-    </message>
-    <message>
-        <source>Failure:</source>
-        <translation>Başarısızlık:</translation>
-    </message>
-    <message>
-        <source>Avoid mission failure</source>
-        <translation>Görev başarısızlığından kaçın</translation>
-    </message>
-    <message>
-        <source>• Complete the mission successfully</source>
-        <translation>• Görevi başarıyla tamamla</translation>
-    </message>
-    <message>
-        <source>Army Composition:</source>
-        <translation>Ordu Bileşimi:</translation>
-    </message>
-    <message>
-        <source>Historical Ledger:</source>
-        <translation>Tarihsel Kayıt:</translation>
-    </message>
-    <message>
-        <source>Casualties Forecast: </source>
-        <translation>Kayıp Öngörüsü: </translation>
-    </message>
-    <message>
-        <source>Tactical Rating: </source>
-        <translation>Taktik Değerlendirme: </translation>
-    </message>
-    <message>
-        <source>Campaign Success: </source>
-        <translation>Sefer Başarısı: </translation>
-    </message>
-    <message>
-        <source>Opposition Command</source>
-        <translation>Karşı Komuta</translation>
-    </message>
-    <message>
-        <source>Field Command Pending</source>
-        <translation>Sahra Komutası Bekleniyor</translation>
-    </message>
-    <message>
-        <source>No named commander assigned to this force.</source>
-        <translation>Bu kuvvete adlandırılmış bir komutan atanmadı.</translation>
-    </message>
-    <message>
-        <source>Orders sealed until prior victories are secured.</source>
-        <translation>Emirler, önceki zaferler güvenceye alınana kadar mühürlü.</translation>
-    </message>
-    <message>
-        <source>Victory recorded. You may replay this engagement at will.</source>
-        <translation>Zafer kaydedildi. Bu çarpışmayı dilediğin zaman yeniden oynayabilirsin.</translation>
-    </message>
-    <message>
-        <source>Orders issued. Deploy when ready.</source>
-        <translation>Emirler verildi. Hazır olduğunda yerleş.</translation>
-    </message>
-    <message>
-        <source>Replay Mission</source>
-        <translation>Görevi Yeniden Oyna</translation>
-    </message>
-    <message>
-        <source>Start Mission</source>
-        <translation>Görevi Başlat</translation>
-    </message>
-    <message>
-        <source>Complete previous missions to unlock</source>
-        <translation>Kilidi açmak için önceki görevleri tamamla</translation>
-    </message>
-    <message>
-        <source>Locked</source>
-        <translation>Kilitli</translation>
-    </message>
-    <message>
-        <source>✓ Completed</source>
-        <translation>✓ Tamamlandı</translation>
-    </message>
-    <message>
-        <source>Also in command: %1</source>
-        <translation>Komutada ayrıca: %1</translation>
-    </message>
-    <message>
-        <source>Battle tempo: click Speed under the minimap, from %1 up to %2. Press %3 or %4 to change speed without leaving the field.</source>
-        <translation>Savaş temposu: mini haritanın altındaki Hız yazısına tıkla, %1 ile %2 arası. Sahadan ayrılmadan değiştirmek için %3 ya da %4 tuşuna bas.</translation>
-    </message>
-</context>
-<context>
-    <name>MissionListItem</name>
-    <message>
-        <source>✓ Archived</source>
-        <translation>✓ Arşivlendi</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>Mühürlü</translation>
-    </message>
-    <message>
-        <source>Open Order</source>
-        <translation>Emri Aç</translation>
-    </message>
-    <message>
-        <source>Challenge:</source>
-        <translation>Zorluk:</translation>
     </message>
 </context>
 <context>
@@ -12567,6 +12338,98 @@ Build time: %3s</source>
 Bedel: %2
 İnşa süresi: %3sn</translation>
     </message>
+    <message>
+        <source>Send civilians</source>
+        <translation>Sivil gönder</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>kendiliğinden</translation>
+    </message>
+    <message>
+        <source>on your word</source>
+        <translation>senin sözünle</translation>
+    </message>
+    <message>
+        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
+        <translation>Bu ev yiyecek yettikçe sivillerini yetiştirir ve onlar kendiliğinden yeri olan bir kışlaya yürür. Onları kendin toplayıp teslim etmek için tıkla.</translation>
+    </message>
+    <message>
+        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
+        <translation>Bu ev seni bekler. Sivilleri burada topla ve Teslim ile bir kışlaya gönder. İkisini de kendiliğinden yapması için tıkla.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 raised</source>
+        <translation>%1 / %2 yetişti</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>Yedek %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next levy</source>
+        <translation>Sonraki asker toplama</translation>
+    </message>
+    <message>
+        <source>in %1 s</source>
+        <translation>%1 sn sonra</translation>
+    </message>
+    <message>
+        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
+        <translation>Yedek tükendi: %1 adam elde, en ucuz asker %2 gerektirir. Bir Evde yetişen siviller daha fazla adam getirir.</translation>
+    </message>
+    <message>
+        <source>Harvest</source>
+        <translation>Hasat</translation>
+    </message>
+    <message>
+        <source>%1 food</source>
+        <translation>%1 yiyecek</translation>
+    </message>
+    <message>
+        <source>Ripe</source>
+        <translation>Olgun</translation>
+    </message>
+    <message>
+        <source>%1% grown</source>
+        <translation>%%1 olgun</translation>
+    </message>
+    <message>
+        <source>A builder is on its way to harvest.</source>
+        <translation>Bir inşaatçı hasat için yolda.</translation>
+    </message>
+    <message>
+        <source>Send a builder with Collect, or leave Auto Gather running.</source>
+        <translation>Topla ile bir inşaatçı yolla ya da Otomatik Topla&apos;yı açık bırak.</translation>
+    </message>
+    <message>
+        <source>Upkeep</source>
+        <translation>Bakım</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute</source>
+        <translation>Dakikada %1 altın</translation>
+    </message>
+    <message>
+        <source>Trade brings</source>
+        <translation>Ticaret getirisi</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>Sırada</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Elephants %1 / %2</source>
+        <translation>Filler %1 / %2</translation>
+    </message>
+    <message>
+        <source>Harvests so far</source>
+        <translation>Şimdiye dek hasat</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -16518,10 +16381,6 @@ Bedel: %2
         <translation> (%1/%2)</translation>
     </message>
     <message>
-        <source>%1%</source>
-        <translation>%%1</translation>
-    </message>
-    <message>
         <source>Click to look at the objective.</source>
         <translation>Hedefe bakmak için tıkla.</translation>
     </message>
@@ -16897,14 +16756,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Speed %1%  ·  Melee damage %2%</source>
         <translation>Hız %%1  ·  Yakın dövüş hasarı %%2</translation>
-    </message>
-    <message>
-        <source>Strong: %1</source>
-        <translation>Güçlü: %1</translation>
-    </message>
-    <message>
-        <source>Weak: %1</source>
-        <translation>Zayıf: %1</translation>
     </message>
     <message>
         <source>Can be captured: keep your troops beside it, three times its defenders, for %1 s.</source>

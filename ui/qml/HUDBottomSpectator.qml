@@ -64,14 +64,6 @@ Item {
         wall.board = wall.contenders();
     }
 
-    function follow_next(step) {
-        const count = wall.board.length;
-        if (count === 0)
-            return;
-        const at = Math.max(0, wall.board.findIndex(army => army.ownerId === wall.followed));
-        wall.follow_requested(wall.board[(at + step + count) % count].ownerId);
-    }
-
     function blocks_pointer(px, py) {
         return px < row.width && py >= row.y;
     }

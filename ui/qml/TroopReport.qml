@@ -202,17 +202,6 @@ Item {
         return protection;
     }
 
-    function countersSummary(profile) {
-        if (!profile)
-            return "";
-        var parts = [];
-        if (profile.strengths)
-            parts.push(qsTr("Strong: %1").arg(profile.strengths));
-        if (profile.weaknesses)
-            parts.push(qsTr("Weak: %1").arg(profile.weaknesses));
-        return parts.join("\n");
-    }
-
     function captureHint(info) {
         if (!info || !(info.captureSeconds > 0))
             return "";

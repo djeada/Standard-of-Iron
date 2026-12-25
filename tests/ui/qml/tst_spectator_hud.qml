@@ -139,25 +139,6 @@ TestCase {
         host.destroy();
     }
 
-    function test_cycling_the_camera_walks_the_board() {
-        var engine = engineComponent.createObject(testCase, {
-                "owner_info": testCase.fourArmyField(),
-                "selected_player_id": 1
-            });
-        var host = testCase.makeHud(engine);
-        var asked = [];
-        host.hud.follow_requested.connect(function (ownerId) {
-                asked.push(ownerId);
-            });
-        host.hud.follow_next(1);
-        compare(asked.length, 1);
-        compare(asked[0], 3, "following forward should reach the next army on the board");
-        host.hud.follow_next(-1);
-        compare(asked[1], 4, "following back from the first army should wrap to the last");
-        engine.destroy();
-        host.destroy();
-    }
-
     function test_every_name_is_written_out_data() {
         return [{
                 "tag": "1920",

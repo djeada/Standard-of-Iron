@@ -68,6 +68,14 @@ TestCase {
             testCase.calls.push("cancel " + type);
         }
 
+        function set_home_reporting(active) {
+            testCase.calls.push("home by itself " + active);
+        }
+
+        function selected_farm_state() {
+            return states.farm || ({});
+        }
+
         function start_research(key) {
             testCase.calls.push("study " + key);
         }
@@ -397,6 +405,81 @@ TestCase {
         verify(book.trigger_hotkey_slot(4, true));
         verify(!book.trigger_hotkey_slot(5, true));
         compare(testCase.calls, ["build temple"]);
+    }
+
+    function test_a_home_can_be_told_to_wait_for_a_word() {
+        const home = {
+            "has_home": true,
+            "nation_id": "carthage",
+            "produced_count": 2,
+            "max_units": 5
+        };
+        show("home", {
+                "home": Object.assign({
+                        "reports_to_barracks": true
+                    }, home)
+            });
+        verify(offer("sending").chosen, "a home that sends its people is not ringed");
+        verify(book.house.line.includes("2") && book.house.line.includes("5"), book.house.line);
+        book.take(offer("sending"));
+        show("home", {
+                "home": Object.assign({
+                        "reports_to_barracks": false
+                    }, home)
+            });
+        verify(!offer("sending").chosen);
+        book.take(offer("sending"));
+        compare(testCase.calls, ["home by itself false", "home by itself true"]);
+    }
+
+    function test_a_house_tells_what_it_is_short_of_data() {
+        return [{
+                "tag": "barracks",
+                "states": {
+                    "barracks": {
+                        "has_barracks": true,
+                        "manpower_available": 7,
+                        "max_units": 150,
+                        "reserve_short": true,
+                        "cheapest_recruit_cost": 18,
+                        "levy_seconds": 11.2
+                    }
+                },
+                "short": true,
+                "says": ["12", "18"]
+            }, {
+                "tag": "ripe farm",
+                "states": {
+                    "farm": {
+                        "has_farm": true,
+                        "ripe": true,
+                        "yield": 40,
+                        "harvests": 3
+                    }
+                },
+                "short": false,
+                "says": ["40", "3", "Collect"]
+            }, {
+                "tag": "mercenary camp",
+                "states": {
+                    "hiring": {
+                        "has_hiring": true,
+                        "building_type": "mercenary_camp",
+                        "upkeep_per_minute": 25,
+                        "income_per_minute": 31
+                    }
+                },
+                "short": false,
+                "says": ["25", "31"]
+            }];
+    }
+
+    function test_a_house_tells_what_it_is_short_of(data) {
+        show(data.tag, data.states);
+        compare(book.house.short === true, data.short);
+        const told = book.house.facts.map(entry => entry.term + " " + entry.text).join("; ") + " " + (book.house.advice || "");
+        for (const word of data.says)
+            verify(told.includes(word), word + " is missing in: " + told);
     }
 
     function test_a_busy_crew_still_takes_the_next_site_but_no_wall() {

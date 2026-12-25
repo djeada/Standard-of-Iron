@@ -3615,13 +3615,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
-    <name>CompletedDifficultyChip</name>
-    <message>
-        <source>Cleared on %1</source>
-        <translation>أُنجزت على مستوى %1</translation>
-    </message>
-</context>
-<context>
     <name>ComponentGallery</name>
     <message>
         <source>Iron and Ember</source>
@@ -5812,18 +5805,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Pick a target</source>
         <translation>اختر هدفاً</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>الاحتياطي %1 / %2</translation>
-    </message>
-    <message>
-        <source>Ripe</source>
-        <translation>ناضج</translation>
-    </message>
-    <message>
-        <source>%1% grown</source>
-        <translation>نما %1%</translation>
     </message>
     <message>
         <source>Click to ask your allies to attack it.</source>
@@ -8397,216 +8378,6 @@ Unseen: never scouted.</source>
     <message>
         <source>Raider camp found! They come for you, not the wagons.</source>
         <translation>عُثر على مخيّم المغيرين! إنهم قادمون إليك لا إلى العربات.</translation>
-    </message>
-</context>
-<context>
-    <name>MissionDetailPanel</name>
-    <message>
-        <source>Suffete Command</source>
-        <translation>قيادة الشوفيطين</translation>
-    </message>
-    <message>
-        <source>Consular Command</source>
-        <translation>القيادة القنصلية</translation>
-    </message>
-    <message>
-        <source>Carthaginian High Command</source>
-        <translation>القيادة القرطاجية العليا</translation>
-    </message>
-    <message>
-        <source>Roman High Command</source>
-        <translation>القيادة الرومانية العليا</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>مجهول</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>مختومة</translation>
-    </message>
-    <message>
-        <source>In Progress</source>
-        <translation>قيد التنفيذ</translation>
-    </message>
-    <message>
-        <source>Rewards: Sealed until prior victories</source>
-        <translation>المكافآت: مختومة حتى تتحقق الانتصارات السابقة</translation>
-    </message>
-    <message>
-        <source>Rewards: Laurels Inscribed • Veteran Honors Claimed</source>
-        <translation>المكافآت: أكاليل منقوشة • أوسمة المحاربين القدامى مُنحت</translation>
-    </message>
-    <message>
-        <source>Rewards: Bronze Standard • Veteran Cohort</source>
-        <translation>المكافآت: راية برونزية • كتيبة مخضرمة</translation>
-    </message>
-    <message>
-        <source>Dispatch: </source>
-        <translation>البلاغ: </translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete all):</source>
-        <translation>أهداف الحملة (أنجزها كلها):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete any):</source>
-        <translation>أهداف الحملة (أنجز أياً منها):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives:</source>
-        <translation>أهداف الحملة:</translation>
-    </message>
-    <message>
-        <source>Complete mission objective</source>
-        <translation>أنجز هدف المهمة</translation>
-    </message>
-    <message>
-        <source>Optional:</source>
-        <translation>اختياري:</translation>
-    </message>
-    <message>
-        <source>Complete optional objective</source>
-        <translation>أنجز الهدف الاختياري</translation>
-    </message>
-    <message>
-        <source>Failure:</source>
-        <translation>الإخفاق:</translation>
-    </message>
-    <message>
-        <source>Avoid mission failure</source>
-        <translation>تجنّب إخفاق المهمة</translation>
-    </message>
-    <message>
-        <source>• Complete the mission successfully</source>
-        <translation>• أنجز المهمة بنجاح</translation>
-    </message>
-    <message>
-        <source>Army Composition:</source>
-        <translation>تركيب الجيش:</translation>
-    </message>
-    <message>
-        <source>Historical Ledger:</source>
-        <translation>السجل التاريخي:</translation>
-    </message>
-    <message>
-        <source>Casualties Forecast: </source>
-        <translation>تقدير الخسائر: </translation>
-    </message>
-    <message>
-        <source>Tactical Rating: </source>
-        <translation>التقييم التكتيكي: </translation>
-    </message>
-    <message>
-        <source>Campaign Success: </source>
-        <translation>نجاح الحملة: </translation>
-    </message>
-    <message>
-        <source>Opposition Command</source>
-        <translation>قيادة الخصم</translation>
-    </message>
-    <message>
-        <source>Field Command Pending</source>
-        <translation>قيادة الميدان قيد التعيين</translation>
-    </message>
-    <message>
-        <source>No named commander assigned to this force.</source>
-        <translation>لم يُعيَّن قائد مسمّى لهذه القوة.</translation>
-    </message>
-    <message>
-        <source>Orders sealed until prior victories are secured.</source>
-        <translation>الأوامر مختومة حتى تتحقق الانتصارات السابقة.</translation>
-    </message>
-    <message>
-        <source>Victory recorded. You may replay this engagement at will.</source>
-        <translation>سُجِّل النصر. يمكنك إعادة خوض هذه المعركة متى شئت.</translation>
-    </message>
-    <message>
-        <source>Orders issued. Deploy when ready.</source>
-        <translation>صدرت الأوامر. انشر قواتك عندما تجهز.</translation>
-    </message>
-    <message>
-        <source>Replay Mission</source>
-        <translation>إعادة المهمة</translation>
-    </message>
-    <message>
-        <source>Start Mission</source>
-        <translation>بدء المهمة</translation>
-    </message>
-    <message>
-        <source>Complete previous missions to unlock</source>
-        <translation>أنجز المهام السابقة لفتحها</translation>
-    </message>
-    <message>
-        <source>Locked</source>
-        <translation>مقفلة</translation>
-    </message>
-    <message>
-        <source>✓ Completed</source>
-        <translation>✓ مكتملة</translation>
-    </message>
-    <message>
-        <source>Apulian river plain</source>
-        <translation>سهل أبوليا النهري</translation>
-    </message>
-    <message>
-        <source>Campanian plain</source>
-        <translation>سهل كامبانيا</translation>
-    </message>
-    <message>
-        <source>Lakeside hill country</source>
-        <translation>تلال ضفة البحيرة</translation>
-    </message>
-    <message>
-        <source>Mountain</source>
-        <translation>جبل</translation>
-    </message>
-    <message>
-        <source>North African plain</source>
-        <translation>سهل شمال أفريقيا</translation>
-    </message>
-    <message>
-        <source>Po valley river plain</source>
-        <translation>سهل وادي البو النهري</translation>
-    </message>
-    <message>
-        <source>River valley</source>
-        <translation>وادٍ نهري</translation>
-    </message>
-    <message>
-        <source>Winter river plain</source>
-        <translation>سهل نهري شتوي</translation>
-    </message>
-    <message>
-        <source>its shortcut</source>
-        <translation>الاختصار الخاص به</translation>
-    </message>
-    <message>
-        <source>Also in command: %1</source>
-        <translation>في القيادة أيضًا: %1</translation>
-    </message>
-    <message>
-        <source>Battle tempo: click Speed under the minimap, from %1 up to %2. Press %3 or %4 to change speed without leaving the field.</source>
-        <translation>إيقاع المعركة: انقر على السرعة أسفل الخريطة المصغّرة، من %1 إلى %2. اضغط %3 أو %4 لتغييرها دون ترك الميدان.</translation>
-    </message>
-</context>
-<context>
-    <name>MissionListItem</name>
-    <message>
-        <source>✓ Archived</source>
-        <translation>✓ مؤرشفة</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>مختومة</translation>
-    </message>
-    <message>
-        <source>Open Order</source>
-        <translation>أمر مفتوح</translation>
-    </message>
-    <message>
-        <source>Challenge:</source>
-        <translation>التحدي:</translation>
     </message>
 </context>
 <context>
@@ -12577,6 +12348,98 @@ Build time: %3s</source>
 التكلفة: %2
 مدة البناء: %3 ث</translation>
     </message>
+    <message>
+        <source>Send civilians</source>
+        <translation>إرسال المدنيين</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>تلقائيًا</translation>
+    </message>
+    <message>
+        <source>on your word</source>
+        <translation>بأمرك</translation>
+    </message>
+    <message>
+        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
+        <translation>يربّي هذا البيت مدنييه ما دام الطعام يكفي، ويمشون وحدهم إلى ثكنة فيها متسع. انقر لتجنّدهم وتوصلهم بنفسك.</translation>
+    </message>
+    <message>
+        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
+        <translation>ينتظرك هذا البيت. جنّد المدنيين هنا وأرسلهم إلى ثكنة بأمر «أوصل». انقر ليفعل الأمرين تلقائيًا.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 raised</source>
+        <translation>نشأ %1 من %2</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>الاحتياطي %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next levy</source>
+        <translation>التجنيد التالي</translation>
+    </message>
+    <message>
+        <source>in %1 s</source>
+        <translation>بعد %1 ث</translation>
+    </message>
+    <message>
+        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
+        <translation>نفد الاحتياطي: %1 رجلاً متاحين، وأرخص مجنّد يحتاج %2. المدنيون الذين يُربَّون في منزل يجلبون مزيداً من الرجال.</translation>
+    </message>
+    <message>
+        <source>Harvest</source>
+        <translation>الحصاد</translation>
+    </message>
+    <message>
+        <source>%1 food</source>
+        <translation>%1 طعام</translation>
+    </message>
+    <message>
+        <source>Ripe</source>
+        <translation>ناضج</translation>
+    </message>
+    <message>
+        <source>%1% grown</source>
+        <translation>نما %1%</translation>
+    </message>
+    <message>
+        <source>A builder is on its way to harvest.</source>
+        <translation>بنّاء في طريقه للحصاد.</translation>
+    </message>
+    <message>
+        <source>Send a builder with Collect, or leave Auto Gather running.</source>
+        <translation>أرسل بنّاءً بأمر جمع، أو اترك الجمع التلقائي يعمل.</translation>
+    </message>
+    <message>
+        <source>Upkeep</source>
+        <translation>الإعالة</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute</source>
+        <translation>%1 ذهب في الدقيقة</translation>
+    </message>
+    <message>
+        <source>Trade brings</source>
+        <translation>التجارة تجلب</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>في الطابور</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 من %2</translation>
+    </message>
+    <message>
+        <source>Elephants %1 / %2</source>
+        <translation>الفيلة %1 / %2</translation>
+    </message>
+    <message>
+        <source>Harvests so far</source>
+        <translation>مرات الحصاد حتى الآن</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -16538,10 +16401,6 @@ Build time: %3s</source>
         <translation> (%1/%2)</translation>
     </message>
     <message>
-        <source>%1%</source>
-        <translation>%1%</translation>
-    </message>
-    <message>
         <source>Click to look at the objective.</source>
         <translation>انقر للنظر إلى الهدف.</translation>
     </message>
@@ -16922,14 +16781,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Speed %1%  ·  Melee damage %2%</source>
         <translation>السرعة %1%  ·  ضرر القتال القريب %2%</translation>
-    </message>
-    <message>
-        <source>Strong: %1</source>
-        <translation>قوي: %1</translation>
-    </message>
-    <message>
-        <source>Weak: %1</source>
-        <translation>ضعيف: %1</translation>
     </message>
     <message>
         <source>Can be captured: keep your troops beside it, three times its defenders, for %1 s.</source>

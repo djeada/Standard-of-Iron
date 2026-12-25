@@ -68,6 +68,16 @@ auto missing_from(const QString& family, const QString& sample) -> QString {
   return missing;
 }
 
+TEST(BrandFontsTest, ArabicIsWrittenWithAFaceOfOurs) {
+  const QString arabic = QStringLiteral("Noto Naskh Arabic");
+  ASSERT_TRUE(Ui::BrandFonts::register_bundled().contains(arabic));
+  EXPECT_EQ(missing_from(arabic, QStringLiteral("سيراكوزا الأوامر")), QString());
+  for (const auto* family : {"Alegreya Sans", "Alegreya", "Standard Iron Display"}) {
+    EXPECT_TRUE(QFont::substitutes(QString::fromLatin1(family)).contains(arabic))
+        << family << " leaves its Arabic to whatever the machine has";
+  }
+}
+
 TEST(BrandFontsTest, TheBundledSerifCoversWhatTheDisplayFaceCannot) {
 
   ASSERT_TRUE(

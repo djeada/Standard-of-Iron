@@ -398,47 +398,6 @@ TestCase {
         host.destroy();
     }
 
-    function test_mission_command_glyphs_follow_both_armies_data() {
-        return [{
-                "tag": "rome",
-                "player": "carthage",
-                "opponent": {
-                    "faction": "roman"
-                },
-                "expected": "roman_republic"
-            }, {
-                "tag": "carthage",
-                "player": "roman_republic",
-                "opponent": {
-                    "faction": "carthaginian"
-                },
-                "expected": "carthage"
-            }, {
-                "tag": "nation",
-                "player": "iron_sepulcher",
-                "opponent": {
-                    "nation": "iberians"
-                },
-                "expected": "iberians"
-            }];
-    }
-
-    function test_mission_command_glyphs_follow_both_armies(data) {
-        var detail = createTemporaryObject(missionDetailComponent, testCase, {
-                "mission_definition": {
-                    "player_setup": {
-                        "nation": data.player
-                    },
-                    "ai_setups": [data.opponent]
-                }
-            });
-        verify(detail !== null);
-        compare(detail.command_glyph, Design.FactionTheme.glyphFor(data.player));
-        var opponent = findChild(detail, "opposingCommandGlyph");
-        verify(opponent !== null);
-        compare(opponent.text, Design.FactionTheme.glyphFor(data.expected));
-    }
-
     function test_campaign_map_fills_the_window_at_720p() {
         var host = make(campaignComponent, {
                 "campaigns": [testCase.campaign],
@@ -466,34 +425,6 @@ TestCase {
         host.destroy();
     }
 
-    function make_mission_row(data) {
-        var row = missionRowComponent.createObject(testCase, {
-                "width": 640,
-                "mission_data": data
-            });
-        verify(row !== null);
-        wait(30);
-        return row;
-    }
-
-    function test_a_won_mission_names_the_difficulty_it_was_won_on() {
-        var ids = ["easy", "normal", "hard", "very_hard"];
-        var names = [DifficultyCatalog.name_for("easy"), DifficultyCatalog.name_for("normal"), DifficultyCatalog.name_for("hard"), DifficultyCatalog.name_for("very_hard")];
-        for (var i = 0; i < ids.length; ++i) {
-            var row = make_mission_row({
-                    "mission_id": "ticinus",
-                    "order_index": 2,
-                    "unlocked": true,
-                    "completed": true,
-                    "completed_difficulty": ids[i]
-                });
-            var chip = findChild(row, "missionCompletedDifficulty");
-            verify(chip !== null && chip.visible, ids[i] + " shows no completion difficulty");
-            compare(chip.Accessible.name, qsTr("Cleared on %1").arg(names[i]), "the cue must be readable without colour");
-            row.destroy();
-        }
-    }
-
     function test_each_difficulty_is_marked_with_its_own_icon_not_only_a_colour() {
         var seen = {};
         var ids = ["easy", "normal", "hard", "very_hard"];
@@ -502,43 +433,6 @@ TestCase {
             verify(icon !== "", ids[i] + " has no icon");
             verify(!seen[icon], ids[i] + " reuses another difficulty's icon");
             seen[icon] = true;
-        }
-    }
-
-    function test_a_win_with_no_recorded_difficulty_claims_none() {
-        var row = make_mission_row({
-                "mission_id": "ticinus",
-                "order_index": 2,
-                "unlocked": true,
-                "completed": true,
-                "completed_difficulty": ""
-            });
-        verify(!findChild(row, "missionCompletedDifficulty").visible, "an old save must not be awarded a difficulty");
-        row.destroy();
-    }
-
-    function test_only_won_missions_show_a_difficulty() {
-        var cases = [{
-                "unlocked": false,
-                "completed": false
-            }, {
-                "unlocked": true,
-                "completed": false
-            }];
-        for (var i = 0; i < cases.length; ++i) {
-            var row = make_mission_row({
-                    "mission_id": "ticinus",
-                    "order_index": 2,
-                    "unlocked": cases[i].unlocked,
-                    "completed": cases[i].completed,
-                    "completed_difficulty": "hard",
-                    "difficulty_modifier": 1.2
-                });
-            verify(!findChild(row, "missionCompletedDifficulty").visible, "an unwon mission shows a difficulty");
-            var challengeLabel = findChild(row, "missionChallengeLabel");
-            verify(challengeLabel !== null && challengeLabel.visible);
-            compare(challengeLabel.text, qsTr("Challenge:"));
-            row.destroy();
         }
     }
 
@@ -657,22 +551,6 @@ TestCase {
         id: missionsComponent
 
         MissionsScreen {
-        }
-    }
-
-    Component {
-        id: missionDetailComponent
-
-        MissionDetailPanel {
-            width: 420
-            height: 640
-        }
-    }
-
-    Component {
-        id: missionRowComponent
-
-        MissionListItem {
         }
     }
 

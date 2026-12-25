@@ -231,45 +231,6 @@ void look_at_ground(Render::GL::Camera& camera, const QVector3D& target) {
 
 } // namespace
 
-auto OrdersViewModel::owned_building_count(const QString& building_type) const -> int {
-  if (m_context.world == nullptr) {
-    return 0;
-  }
-  const auto frame_lock = m_host.try_lock_frame();
-  if (!frame_lock.owns_lock()) {
-    return -1;
-  }
-  return static_cast<int>(
-      owned_buildings_of_type(*m_context.world, m_context.local_owner_id, building_type)
-          .size());
-}
-
-auto OrdersViewModel::focus_owned_building(const QString& building_type) -> bool {
-  m_host.ensure_initialized();
-  const auto frame_lock = m_host.lock_frame();
-  if (m_context.world == nullptr || m_context.input == nullptr) {
-    return false;
-  }
-  const auto buildings = owned_buildings_of_type(
-      *m_context.world, m_context.local_owner_id, building_type);
-  if (buildings.empty()) {
-    return false;
-  }
-  auto next = buildings.front();
-  for (const auto& candidate : buildings) {
-    if (candidate.id > m_last_focused_building) {
-      next = candidate;
-      break;
-    }
-  }
-  m_last_focused_building = next.id;
-  m_context.input->select_unit_by_id(next.id, m_context.local_owner_id);
-  if (auto* camera = m_context.active_camera) {
-    look_at_ground(*camera, next.position);
-  }
-  return true;
-}
-
 auto OrdersViewModel::cycle_production_building(const QString& building_type) -> int {
   Engine::Core::note_coverage(Engine::Core::CoverageEvent::SelectionChange);
   m_host.ensure_initialized();

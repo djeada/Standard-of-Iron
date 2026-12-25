@@ -3615,13 +3615,6 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
 </context>
 <context>
-    <name>CompletedDifficultyChip</name>
-    <message>
-        <source>Cleared on %1</source>
-        <translation>Vencida em %1</translation>
-    </message>
-</context>
-<context>
     <name>ComponentGallery</name>
     <message>
         <source>Iron and Ember</source>
@@ -5804,18 +5797,6 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>Pick a target</source>
         <translation>Escolha um alvo</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Reserva %1 / %2</translation>
-    </message>
-    <message>
-        <source>Ripe</source>
-        <translation>Maduro</translation>
-    </message>
-    <message>
-        <source>%1% grown</source>
-        <translation>%1% crescido</translation>
     </message>
     <message>
         <source>Click to ask your allies to attack it.</source>
@@ -8389,216 +8370,6 @@ Não visto: nunca explorado.</translation>
     <message>
         <source>Raider camp found! They come for you, not the wagons.</source>
         <translation>Acampamento inimigo encontrado! Eles vêm atrás de você, não das carroças.</translation>
-    </message>
-</context>
-<context>
-    <name>MissionDetailPanel</name>
-    <message>
-        <source>Suffete Command</source>
-        <translation>Comando dos sufetas</translation>
-    </message>
-    <message>
-        <source>Consular Command</source>
-        <translation>Comando consular</translation>
-    </message>
-    <message>
-        <source>Carthaginian High Command</source>
-        <translation>Alto-comando cartaginês</translation>
-    </message>
-    <message>
-        <source>Roman High Command</source>
-        <translation>Alto-comando romano</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Desconhecido</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>Selada</translation>
-    </message>
-    <message>
-        <source>In Progress</source>
-        <translation>Em andamento</translation>
-    </message>
-    <message>
-        <source>Rewards: Sealed until prior victories</source>
-        <translation>Recompensas: seladas até vitórias anteriores</translation>
-    </message>
-    <message>
-        <source>Rewards: Laurels Inscribed • Veteran Honors Claimed</source>
-        <translation>Recompensas: louros inscritos • honras de veterano recebidas</translation>
-    </message>
-    <message>
-        <source>Rewards: Bronze Standard • Veteran Cohort</source>
-        <translation>Recompensas: estandarte de bronze • coorte veterana</translation>
-    </message>
-    <message>
-        <source>Dispatch: </source>
-        <translation>Despacho: </translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete all):</source>
-        <translation>Objetivos da campanha (cumpra todos):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete any):</source>
-        <translation>Objetivos da campanha (cumpra qualquer um):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives:</source>
-        <translation>Objetivos da campanha:</translation>
-    </message>
-    <message>
-        <source>Complete mission objective</source>
-        <translation>Cumpra o objetivo da missão</translation>
-    </message>
-    <message>
-        <source>Optional:</source>
-        <translation>Opcional:</translation>
-    </message>
-    <message>
-        <source>Complete optional objective</source>
-        <translation>Cumpra o objetivo opcional</translation>
-    </message>
-    <message>
-        <source>Failure:</source>
-        <translation>Derrota:</translation>
-    </message>
-    <message>
-        <source>Avoid mission failure</source>
-        <translation>Evite o fracasso da missão</translation>
-    </message>
-    <message>
-        <source>• Complete the mission successfully</source>
-        <translation>• Conclua a missão com sucesso</translation>
-    </message>
-    <message>
-        <source>Army Composition:</source>
-        <translation>Composição do exército:</translation>
-    </message>
-    <message>
-        <source>Historical Ledger:</source>
-        <translation>Registro histórico:</translation>
-    </message>
-    <message>
-        <source>Casualties Forecast: </source>
-        <translation>Previsão de baixas: </translation>
-    </message>
-    <message>
-        <source>Tactical Rating: </source>
-        <translation>Classificação tática: </translation>
-    </message>
-    <message>
-        <source>Campaign Success: </source>
-        <translation>Sucesso da campanha: </translation>
-    </message>
-    <message>
-        <source>Opposition Command</source>
-        <translation>Comando adversário</translation>
-    </message>
-    <message>
-        <source>Field Command Pending</source>
-        <translation>Comando de campo pendente</translation>
-    </message>
-    <message>
-        <source>No named commander assigned to this force.</source>
-        <translation>Nenhum comandante nomeado foi designado a esta força.</translation>
-    </message>
-    <message>
-        <source>Orders sealed until prior victories are secured.</source>
-        <translation>Ordens seladas até que as vitórias anteriores sejam garantidas.</translation>
-    </message>
-    <message>
-        <source>Victory recorded. You may replay this engagement at will.</source>
-        <translation>Vitória registrada. Você pode rejogar este confronto quando quiser.</translation>
-    </message>
-    <message>
-        <source>Orders issued. Deploy when ready.</source>
-        <translation>Ordens emitidas. Posicione suas tropas quando estiver pronto.</translation>
-    </message>
-    <message>
-        <source>Replay Mission</source>
-        <translation>Rejogar missão</translation>
-    </message>
-    <message>
-        <source>Start Mission</source>
-        <translation>Iniciar missão</translation>
-    </message>
-    <message>
-        <source>Complete previous missions to unlock</source>
-        <translation>Conclua as missões anteriores para desbloquear</translation>
-    </message>
-    <message>
-        <source>Locked</source>
-        <translation>Bloqueada</translation>
-    </message>
-    <message>
-        <source>✓ Completed</source>
-        <translation>✓ Concluída</translation>
-    </message>
-    <message>
-        <source>Apulian river plain</source>
-        <translation>Planície fluvial da Apúlia</translation>
-    </message>
-    <message>
-        <source>Campanian plain</source>
-        <translation>Planície da Campânia</translation>
-    </message>
-    <message>
-        <source>Lakeside hill country</source>
-        <translation>Colinas à beira do lago</translation>
-    </message>
-    <message>
-        <source>Mountain</source>
-        <translation>Montanha</translation>
-    </message>
-    <message>
-        <source>North African plain</source>
-        <translation>Planície norte-africana</translation>
-    </message>
-    <message>
-        <source>Po valley river plain</source>
-        <translation>Planície fluvial do vale do Pó</translation>
-    </message>
-    <message>
-        <source>River valley</source>
-        <translation>Vale fluvial</translation>
-    </message>
-    <message>
-        <source>Winter river plain</source>
-        <translation>Planície fluvial de inverno</translation>
-    </message>
-    <message>
-        <source>its shortcut</source>
-        <translation>o atalho correspondente</translation>
-    </message>
-    <message>
-        <source>Also in command: %1</source>
-        <translation>Também no comando: %1</translation>
-    </message>
-    <message>
-        <source>Battle tempo: click Speed under the minimap, from %1 up to %2. Press %3 or %4 to change speed without leaving the field.</source>
-        <translation>Ritmo da batalha: clique em Velocidade sob o minimapa, de %1 até %2. Pressione %3 ou %4 para mudar sem deixar o campo.</translation>
-    </message>
-</context>
-<context>
-    <name>MissionListItem</name>
-    <message>
-        <source>✓ Archived</source>
-        <translation>✓ Arquivada</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>Selada</translation>
-    </message>
-    <message>
-        <source>Open Order</source>
-        <translation>Ordem aberta</translation>
-    </message>
-    <message>
-        <source>Challenge:</source>
-        <translation>Desafio:</translation>
     </message>
 </context>
 <context>
@@ -12569,6 +12340,98 @@ Build time: %3s</source>
 Custo: %2
 Tempo de construção: %3s</translation>
     </message>
+    <message>
+        <source>Send civilians</source>
+        <translation>Enviar civis</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>sozinha</translation>
+    </message>
+    <message>
+        <source>on your word</source>
+        <translation>às suas ordens</translation>
+    </message>
+    <message>
+        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
+        <translation>Esta casa cria seus civis enquanto houver comida, e eles vão sozinhos a um quartel com espaço. Clique para recrutá-los e entregá-los você mesmo.</translation>
+    </message>
+    <message>
+        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
+        <translation>Esta casa espera por você. Recrute civis aqui e mande-os a um quartel com Entregar. Clique para que ela faça as duas coisas sozinha.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 raised</source>
+        <translation>%1 de %2 criados</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>Reserva %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next levy</source>
+        <translation>Próximo recrutamento</translation>
+    </message>
+    <message>
+        <source>in %1 s</source>
+        <translation>em %1 s</translation>
+    </message>
+    <message>
+        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
+        <translation>Reserva esgotada: %1 homens disponíveis, o recruta mais barato precisa de %2. Civis criados numa Casa trazem mais homens.</translation>
+    </message>
+    <message>
+        <source>Harvest</source>
+        <translation>Colheita</translation>
+    </message>
+    <message>
+        <source>%1 food</source>
+        <translation>%1 de comida</translation>
+    </message>
+    <message>
+        <source>Ripe</source>
+        <translation>Maduro</translation>
+    </message>
+    <message>
+        <source>%1% grown</source>
+        <translation>%1% crescido</translation>
+    </message>
+    <message>
+        <source>A builder is on its way to harvest.</source>
+        <translation>Um construtor está a caminho para colher.</translation>
+    </message>
+    <message>
+        <source>Send a builder with Collect, or leave Auto Gather running.</source>
+        <translation>Envie um construtor com Coletar ou deixe a Coleta automática ativa.</translation>
+    </message>
+    <message>
+        <source>Upkeep</source>
+        <translation>Manutenção</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute</source>
+        <translation>%1 de ouro por minuto</translation>
+    </message>
+    <message>
+        <source>Trade brings</source>
+        <translation>O comércio rende</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>Na fila</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <source>Elephants %1 / %2</source>
+        <translation>Elefantes %1 / %2</translation>
+    </message>
+    <message>
+        <source>Harvests so far</source>
+        <translation>Colheitas até agora</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -16522,10 +16385,6 @@ Tempo de construção: %3s</translation>
         <translation> (%1/%2)</translation>
     </message>
     <message>
-        <source>%1%</source>
-        <translation>%1%</translation>
-    </message>
-    <message>
         <source>Click to look at the objective.</source>
         <translation>Clique para olhar o objetivo.</translation>
     </message>
@@ -16902,14 +16761,6 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
     <message>
         <source>Speed %1%  ·  Melee damage %2%</source>
         <translation>Velocidade %1%  ·  Dano corpo a corpo %2%</translation>
-    </message>
-    <message>
-        <source>Strong: %1</source>
-        <translation>Forte: %1</translation>
-    </message>
-    <message>
-        <source>Weak: %1</source>
-        <translation>Fraco: %1</translation>
     </message>
     <message>
         <source>Can be captured: keep your troops beside it, three times its defenders, for %1 s.</source>

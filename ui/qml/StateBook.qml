@@ -37,8 +37,6 @@ Item {
 
     readonly property string objectiveCompactText: (book.missionStaged && game.mission.active_compact_detail) ? game.mission.active_compact_detail : ""
 
-    readonly property string objectivePercentText: book.objectiveDetailText !== "" ? qsTr("%1%").arg(Math.floor(game.mission.active_fraction * 100)) : ""
-
     function objective_tooltip(canFocusTarget) {
         var lines = [];
         if (book.missionStaged && game.mission.active_index >= 0)
@@ -105,12 +103,6 @@ Item {
         return null;
     }
 
-    function resource_status(entry) {
-        if (!entry || !entry.shortfall || entry.shortfall <= 0)
-            return "default";
-        return "warning";
-    }
-
     function select_idle_builders() {
         if (!game_ready() || !game.orders || !game.orders.select_idle_builders)
             return;
@@ -155,28 +147,6 @@ Item {
 
     function manpower_cap() {
         return game_ready() && game.selected_player_state ? (game.selected_player_state.manpower_cap || 0) : 0;
-    }
-
-    function manpower_status() {
-        var cap = manpower_cap();
-        if (cap <= 0)
-            return "disabled";
-        var count = manpower();
-        if (count >= cap)
-            return "danger";
-        if (count >= cap * 0.8)
-            return "warning";
-        return "default";
-    }
-
-    function owner_count(type) {
-        var owners = game_ready() ? (game.owner_info || []) : [];
-        var count = 0;
-        for (var i = 0; i < owners.length; ++i) {
-            if (owners[i].type === type && owners[i].is_contender !== false)
-                count++;
-        }
-        return count;
     }
 
     function owners_tooltip() {

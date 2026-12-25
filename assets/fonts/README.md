@@ -17,11 +17,12 @@ nothing in the output saying which face it got.
 | `EBGaramond12-Bold.ttf` | The text and fallback face. Covers lowercase, accents and everything the display face has no glyph for. OFL-1.1, Georg Duffner. |
 | `AlegreyaSans-{Regular,Medium,Bold,Italic}.ttf` | The interface's text face (`Typography.family`): menus, HUD, settings, tooltips. OFL-1.1, Juan Pablo del Peral / Huerta Tipográfica. |
 | `Alegreya-{Regular,Bold}.ttf` | The interface's serif (`Typography.displayFamily`): headings, buttons, chosen titles. Static instances cut from the variable font. OFL-1.1, Juan Pablo del Peral / Huerta Tipográfica. |
+| `NotoNaskhArabic-{Regular,Bold}.ttf` | Arabic for all three families above and below, which have no Arabic letters of their own. `register_bundled()` names it as their substitute. OFL-1.1, Google. |
 | `StandardIronDisplay-Bold.ttf` | The brand face: titles, headings, outcome screens, big numbers, reel captions. **Caps, digits, punctuation, Latin-1 accented capitals, the Turkish `Ğ İ Ş`, the Polish `Ą Ć Ę Ł Ń Ś Ź Ż` and the Russian `А–Я` only — no lowercase.** Generated; see below. |
 
-`OFL-EBGaramond.txt` and `OFL-Alegreya.txt` are the licenses the bundled EB
-Garamond and Alegreya faces are redistributed under; they have to travel with
-the files.
+`OFL-EBGaramond.txt`, `OFL-Alegreya.txt` and `OFL-NotoNaskhArabic.txt` are the
+licenses the bundled EB Garamond, Alegreya and Noto faces are redistributed under;
+they have to travel with the files.
 
 In all six Alegreya files the digits are mapped to the tabular lining figures
 (the `.tf` glyphs the fonts already contain) rather than the default old-style

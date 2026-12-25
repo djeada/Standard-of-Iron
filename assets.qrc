@@ -11,6 +11,8 @@
         <file>assets/fonts/AlegreyaSans-Italic.ttf</file>
         <file>assets/fonts/Alegreya-Regular.ttf</file>
         <file>assets/fonts/Alegreya-Bold.ttf</file>
+        <file>assets/fonts/NotoNaskhArabic-Regular.ttf</file>
+        <file>assets/fonts/NotoNaskhArabic-Bold.ttf</file>
 
         <!-- The painted line of the menus -->
         <file>assets/ui/bare_cell.png</file>

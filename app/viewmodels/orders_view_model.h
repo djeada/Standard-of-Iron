@@ -46,9 +46,6 @@ public:
   Q_INVOKABLE int assign_control_group(int group);
   Q_INVOKABLE bool recall_control_group(int group, bool additive = false);
   Q_INVOKABLE [[nodiscard]] QVariantList control_group_sizes() const;
-  Q_INVOKABLE [[nodiscard]] int
-  owned_building_count(const QString& building_type) const;
-  Q_INVOKABLE bool focus_owned_building(const QString& building_type);
   // Selects the next of the player's production buildings (any that recruits,
   // trains or trades; only `building_type` when given) without moving the
   // camera. Returns how many such buildings the player owns.

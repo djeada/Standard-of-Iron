@@ -429,8 +429,7 @@ TEST(CommanderControlRegressionTest, BarracksRallyPlacementUsesDedicatedCursorMo
   EXPECT_TRUE(contains(game_view_source,
                        "game.commander.confirm_barracks_rally(mouse.x, mouse.y);"));
   EXPECT_TRUE(contains(game_view_source, "game.commander.cancel_barracks_rally();"));
-  EXPECT_TRUE(
-      contains(hud_source, "game.cursor_mode === \"place_barracks_rally\""));
+  EXPECT_TRUE(contains(hud_source, "game.cursor_mode === \"place_barracks_rally\""));
   EXPECT_TRUE(contains(hud_source, "game.commander.begin_barracks_rally();"));
 }
 
@@ -535,10 +534,10 @@ TEST(CommanderControlRegressionTest, CommanderRpgHudUsesSingleOverlayPresentatio
                "\"place_commander_rally\" || game.cursor_mode === "
                "\"place_barracks_rally\")"));
   EXPECT_TRUE(contains(hud_source, "bottomInset: bottomPanel.height"));
-  EXPECT_TRUE(contains(hud_source,
-                       "plantingFlag: hud.commander_rally_overlay_blocked"));
-  EXPECT_TRUE(contains(hud_source,
-                       "visible: hud.commander_rpg_mode && !hud.commander_finale"));
+  EXPECT_TRUE(
+      contains(hud_source, "plantingFlag: hud.commander_rally_overlay_blocked"));
+  EXPECT_TRUE(
+      contains(hud_source, "visible: hud.commander_rpg_mode && !hud.commander_finale"));
 
   EXPECT_TRUE(contains(game_view_source,
                        "visible: game_view.is_commander_mode() && "
@@ -552,13 +551,10 @@ TEST(CommanderControlRegressionTest, CommanderRpgHudUsesSingleOverlayPresentatio
   EXPECT_TRUE(contains(fpv_overlay_source, "property real bottomInset: 0"));
 
   EXPECT_TRUE(contains(fpv_overlay_source, "id: hudBand"));
-  EXPECT_TRUE(contains(fpv_overlay_source,
-                       "anchors.bottomMargin: root.bottomInset + root.scaled(20)"));
   EXPECT_EQ(1,
-            occurrences(fpv_overlay_source,
-                        "anchors.bottomMargin: root.bottomInset + root.scaled(20)"))
-      << "the commander HUD is one bottom band; every plate hangs off it so a "
-         "single inset keeps them all clear of the RTS panel";
+            occurrences(fpv_overlay_source, "anchors.bottomMargin: root.bottomInset"))
+      << "everything the commander is told at the foot of the screen hangs off one "
+         "band, so a single inset keeps it clear of the wall";
 }
 
 TEST(CommanderControlRegressionTest,

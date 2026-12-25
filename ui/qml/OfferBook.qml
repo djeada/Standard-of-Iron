@@ -253,7 +253,80 @@ Item {
             }, "");
         const raised = (prod.produced_count || 0) + (prod.in_progress ? 1 : 0) + (prod.queue_size || 0);
         offer.enabled = offer.enabled && prod.has_home === true && raised < (prod.max_units || 0);
-        return [offer];
+        return [offer, book.sending_offer(prod)];
+    }
+
+    // Whether a home raises its people and sends them off by itself.
+    function sending_offer(prod) {
+        const by_itself = prod.reports_to_barracks !== false;
+        return {
+            "key": "sending",
+            "group": "orders",
+            "picture": "deliver",
+            "nation": prod.nation_id,
+            "label": qsTr("Send civilians"),
+            "note": by_itself ? qsTr("by itself") : qsTr("on your word"),
+            "enabled": prod.has_home === true,
+            "chosen": by_itself,
+            "tooltip": by_itself ? qsTr("This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.") : qsTr("This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself."),
+            "run": () => book.production.set_home_reporting(!by_itself)
+        };
+    }
+
+    // What the selected house has to tell besides its walls: a line for its stone, whether
+    // something runs short there, the facts to read, and what to do about it.
+    readonly property var house: {
+        if (book.barracks.has_barracks === true)
+            return book.troop_house(book.barracks);
+        if (book.temple.has_temple === true)
+            return book.troop_house(book.temple);
+        if (book.home.has_home === true)
+            return {
+                "line": qsTr("%1 of %2 raised").arg(book.home.produced_count || 0).arg(book.home.max_units || 0)
+            };
+        if (book.farm.has_farm === true)
+            return book.farm_house(book.farm);
+        if (book.hiring.has_hiring === true)
+            return book.hiring_house(book.hiring);
+        return ({});
+    }
+
+    function fact(term, text) {
+        return {
+            "term": term,
+            "text": String(text)
+        };
+    }
+
+    function troop_house(prod) {
+        return {
+            "line": qsTr("Reserve %1 / %2").arg(prod.manpower_available || 0).arg(prod.max_units || 0),
+            "short": prod.reserve_short === true,
+            "facts": prod.levy_seconds >= 0 ? [book.fact(qsTr("Next levy"), qsTr("in %1 s").arg(Math.ceil(prod.levy_seconds)))] : [],
+            "advice": prod.reserve_short === true ? qsTr("Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.").arg(prod.manpower_available || 0).arg(prod.cheapest_recruit_cost || 0) : ""
+        };
+    }
+
+    function farm_house(farm) {
+        const facts = [book.fact(qsTr("Harvest"), qsTr("%1 food").arg(farm.yield || 0)), book.fact(qsTr("Harvests so far"), farm.harvests || 0)];
+        return {
+            "line": farm.ripe ? qsTr("Ripe") : qsTr("%1% grown").arg(Math.round((farm.growth || 0) * 100)),
+            "facts": farm.ripe ? facts : [book.fact(qsTr("Ripe"), qsTr("in %1 s").arg(Math.ceil(farm.seconds_to_ripe || 0)))].concat(facts),
+            "advice": !farm.ripe ? "" : farm.claimed ? qsTr("A builder is on its way to harvest.") : qsTr("Send a builder with Collect, or leave Auto Gather running.")
+        };
+    }
+
+    function hiring_house(camp) {
+        const facts = [];
+        if (camp.building_type === "mercenary_camp")
+            facts.push(book.fact(qsTr("Upkeep"), qsTr("%1 gold a minute").arg(camp.upkeep_per_minute || 0)), book.fact(qsTr("Trade brings"), qsTr("%1 gold a minute").arg(camp.income_per_minute || 0)));
+        const waiting = (camp.in_progress ? 1 : 0) + Array.from(camp.production_queue || []).length;
+        if (waiting > 0)
+            facts.push(book.fact(qsTr("Queued"), qsTr("%1 of %2").arg(waiting).arg(camp.queue_limit || 0)));
+        return {
+            "line": camp.squad_limit > 0 ? qsTr("Elephants %1 / %2").arg(camp.committed_squads || 0).arg(camp.squad_limit) : "",
+            "facts": facts
+        };
     }
 
     function crew_offers() {
