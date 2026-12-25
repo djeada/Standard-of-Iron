@@ -23,6 +23,7 @@ Item {
     readonly property real two_line_letters: 20 / 27
     // The same as they are painted: on a crowded wall letters stop shrinking before the stones do.
     readonly property int two_line_size: Design.Typography.painted(WallStyle.letter_height * two_line_letters, unit)
+    readonly property int two_line_step: Math.round(Math.max(19 * unit, 0.87 * two_line_size))
     readonly property real two_line_share: Math.max(two_line_letters, two_line_size / (WallStyle.letter_height * unit))
 
     // The words are written in red: something runs short, or out.
@@ -169,7 +170,8 @@ Item {
     Text {
         id: main_line
 
-        y: Math.round((stone.sentence || stone.two_lines ? 55 : 59) * stone.unit - height / 2)
+        // Two lines of a name stand on the same two lines in every script, however tall its letters.
+        y: stone.two_lines ? Math.round(61 * stone.unit - stone.two_line_step / 2 - baselineOffset) : Math.round((stone.sentence ? 55 : 59) * stone.unit - height / 2)
         width: stone.width - 10 * stone.unit
         height: stone.sentence ? 42 * stone.unit : implicitHeight
         verticalAlignment: Text.AlignVCenter
@@ -181,7 +183,8 @@ Item {
         font.family: Design.Typography.family
         font.pixelSize: stone.two_lines ? stone.two_line_size : Design.Typography.painted(WallStyle.letter_height, stone.unit)
         fontSizeMode: stone.sentence ? Text.Fit : stone.two_lines ? Text.FixedSize : Text.HorizontalFit
-        lineHeight: stone.two_lines || stone.sentence ? 0.84 : 1
+        lineHeightMode: stone.two_lines ? Text.FixedHeight : Text.ProportionalHeight
+        lineHeight: stone.two_lines ? stone.two_line_step : stone.sentence ? 0.84 : 1
         wrapMode: stone.sentence ? Text.WordWrap : Text.NoWrap
         // A sentence may break as often as it likes: its height keeps it to two lines, and
         // only so does Qt make the letters smaller before it cuts the words off.
