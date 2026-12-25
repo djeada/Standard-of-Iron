@@ -66,6 +66,7 @@ ToolTip {
         Item {
             width: parent.width
             height: Math.max(titleText.implicitHeight, hotkeyChip.height)
+            visible: control.title !== "" || control.hotkey !== ""
 
             Text {
                 id: titleText
@@ -80,7 +81,7 @@ ToolTip {
                 font.family: Design.Typography.displayFamily
                 font.pixelSize: Design.Typography.body
                 font.weight: Design.Typography.bold
-                elide: Text.ElideRight
+                wrapMode: Text.WordWrap
             }
 
             Design.IronHotkeyLabel {

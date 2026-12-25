@@ -21,6 +21,9 @@ Item {
     readonly property string set_words: set_in_lines(words)
     readonly property bool two_lines: set_words.includes("\n")
     readonly property real two_line_letters: 20 / 27
+    // The same as they are painted: on a crowded wall letters stop shrinking before the stones do.
+    readonly property int two_line_size: Design.Typography.painted(WallStyle.letter_height * two_line_letters, unit)
+    readonly property real two_line_share: Math.max(two_line_letters, two_line_size / (WallStyle.letter_height * unit))
 
     // The words are written in red: something runs short, or out.
     property bool pressing: false
@@ -44,7 +47,7 @@ Item {
 
     readonly property bool lit: pointer.containsMouse || activeFocus
     readonly property real words_width: Math.max(sentence ? 0 : (length_with(words) - 24) * unit, small_line.visible ? small_line.implicitWidth : 0, price.visible ? price.implicitWidth : 0)
-    readonly property bool cut_off: main_line.truncated || small_line.truncated
+    readonly property bool cut_off: main_line.truncated || small_line.truncated || main_line.contentWidth > width - 6 * unit
 
     // The words as they are painted: in one line, or parted where both lines come out shortest.
     function set_in_lines(words) {
@@ -63,7 +66,7 @@ Item {
     // second line makes do with that: it changes while the stone is being clicked.
     function length_with(words) {
         const setting = stone.set_in_lines(words);
-        return Math.max(stone.least_width, stone.longest_line(setting) * (setting.includes("\n") ? stone.two_line_letters : 1) + 24);
+        return Math.max(stone.least_width, stone.longest_line(setting) * (setting.includes("\n") ? stone.two_line_share : 1) + 24);
     }
 
     function take(button) {
@@ -176,7 +179,7 @@ Item {
         textFormat: Text.PlainText
         color: stone.pressing && stone.possible ? WallStyle.paint : stone.possible ? WallStyle.ink(stone.nation) : WallStyle.faded_ink(stone.nation)
         font.family: Design.Typography.family
-        font.pixelSize: Design.Typography.painted(WallStyle.letter_height * (stone.two_lines ? stone.two_line_letters : 1), stone.unit)
+        font.pixelSize: stone.two_lines ? stone.two_line_size : Design.Typography.painted(WallStyle.letter_height, stone.unit)
         fontSizeMode: stone.sentence ? Text.Fit : stone.two_lines ? Text.FixedSize : Text.HorizontalFit
         lineHeight: stone.two_lines || stone.sentence ? 0.84 : 1
         wrapMode: stone.sentence ? Text.WordWrap : Text.NoWrap
@@ -269,6 +272,7 @@ Item {
         parent: stone
         y: -height - stone.rise * stone.unit - Design.Metrics.space4
         visible: stone.lit && stone.visible && (title !== "" || hasBody)
-        title: stone.words
+        // A task is read out in full below; its first words need not stand over it.
+        title: stone.sentence && stone.about !== "" ? "" : stone.words
     }
 }

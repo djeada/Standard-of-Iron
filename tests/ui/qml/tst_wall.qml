@@ -338,8 +338,21 @@ TestCase {
         tryVerify(() => !stones("groupStone_")[0].two_lines);
     }
 
-    function test_the_names_of_a_mixed_army_are_written_out() {
-        const names = ["Phoenician Craftsman", "Citizen Infantry", "Balearic Slinger", "Hanno the Great"];
+    function test_the_names_of_a_mixed_army_are_written_out_data() {
+        return [
+            {
+                "tag": "Carthage",
+                "names": ["Phoenician Craftsman", "Citizen Infantry", "Balearic Slinger", "Hanno the Great"]
+            },
+            {
+                "tag": "Rome in German",
+                "names": ["Marcus Claudius Marcellus", "Triarier", "Kretische Bogenschützen", "Karthagische Schwertkämpfer"]
+            }
+        ];
+    }
+
+    function test_the_names_of_a_mixed_army_are_written_out(data) {
+        const names = data.names;
         game.select(1, 18);
         game.selected_units_model.groups = names.map((name, index) => ({
                     "typeKey": "swordsman",
@@ -359,6 +372,8 @@ TestCase {
         tryVerify(() => stones("groupStone_").length === 4 && stones("order_").length === 15);
         for (const scale of [1, 1.25, 1]) {
             Core.UiPreferences.uiScale = scale;
+            // The stones are longer before the wall has found out how crowded it is.
+            wait(100);
             for (const squad of stones("groupStone_"))
                 tryVerify(() => !squad.cut_off, 500, "'" + squad.words + "' is cut off at " + squad.width + ", unit " + squad.unit);
         }
