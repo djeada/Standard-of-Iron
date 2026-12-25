@@ -583,7 +583,7 @@
     {"max_population": -1, "player_id": 2, "type": "archer", "x": 391, "z": 314},
     {"max_population": -1, "player_id": 2, "type": "horse_swordsman", "x": 399.38, "z": 185.43},
     {"max_population": -1, "player_id": 3, "type": "spearman", "x": 553, "z": 202, "behavior": "guard", "guard_radius": 30.0},
-    {"max_population": -1, "player_id": 2, "type": "horse_swordsman", "x": 399.38, "z": 301.33},
+    {"max_population": -1, "player_id": 2, "type": "horse_swordsman", "x": 398.0, "z": 301.33},
     {"max_population": -1, "player_id": 3, "type": "spearman", "x": 560, "z": 215, "behavior": "guard", "guard_radius": 30.0},
     {"max_population": -1, "player_id": 3, "type": "spearman", "x": 577, "z": 168, "behavior": "guard", "guard_radius": 30.0},
     {"max_population": -1, "player_id": 3, "type": "swordsman", "x": 585, "z": 168, "behavior": "guard", "guard_radius": 30.0},

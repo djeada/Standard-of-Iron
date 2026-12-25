@@ -271,6 +271,22 @@ class StructureTest(unittest.TestCase):
         body = REPAIR.building_body("home")
         self.assertAlmostEqual(body.width, 2.36 * 1.8, places=2)
 
+    def test_wall_bodies_use_world_dimensions_including_both_gate_towers(self):
+        panel = REPAIR.building_body("wall_segment")
+        self.assertAlmostEqual(panel.width, 2.0)
+        self.assertAlmostEqual(panel.depth, 0.96)
+        gate = REPAIR.building_body("wall_gate")
+        self.assertAlmostEqual(gate.width, 10.8)
+        self.assertAlmostEqual(gate.depth, 2.4)
+
+    def test_gate_towers_block_spawns_along_the_wall(self):
+        gate = {"type": "wall_gate", "x": 0, "z": 0, "rotation": 0}
+        spawn = {"type": "civilian", "x": 4.2, "z": 0}
+        data = world(structures=[gate], spawns=[spawn])
+        self.assertEqual(kinds(data), ["overlap"])
+        gate["rotation"] = 90
+        self.assertEqual(kinds(data), [])
+
     def test_turning_a_building_turns_its_footprint(self):
         def found(rotation):
             return kinds(

@@ -1023,7 +1023,7 @@
     {"authored_camp": true, "scale": 1, "type": "supply_cart", "x": 386.8, "z": 97.9},
     {"authored_camp": true, "scale": 1, "type": "supply_cart", "x": 417, "z": 481.01},
     {"authored_camp": true, "scale": 1, "type": "supply_cart", "x": 428.47, "z": 483.36},
-    {"authored_camp": true, "scale": 1, "type": "supply_cart", "x": 449.75, "z": 481.01},
+    {"authored_camp": true, "scale": 1, "type": "supply_cart", "x": 449.75, "z": 480.75},
     {"authored_camp": true, "scale": 1, "type": "weapon_rack", "x": 423, "z": 477.2},
     {"authored_camp": true, "scale": 1, "type": "weapon_rack", "x": 441, "z": 477.2},
     {"authored_camp": true, "intensity": 1.1, "persistent": true, "radius": 3.4, "scale": 1, "type": "firecamp", "x": 427.5, "z": 455.6},

@@ -17,6 +17,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BODY_HEADER = REPO_ROOT / "game/units/building_body.h"
+WALL_HEADER = REPO_ROOT / "game/core/wall_walk_geometry.h"
 REGISTRY_SOURCE = REPO_ROOT / "game/systems/building_collision_registry.cpp"
 
 FALLBACK_BODY = (2.0, 2.0, 0.0, 0.0)
@@ -45,6 +46,28 @@ def _rows(block: str, values: int) -> dict[str, tuple[float, ...]]:
     }
 
 
+def _wall_bodies() -> dict[str, BuildingBody]:
+    """WallWalk gives world metres directly, before any mesh conversion."""
+    source = WALL_HEADER.read_text(encoding="utf-8")
+    start = source.index("k_gatehouse{")
+    gate = source[start : source.index("};", start)]
+
+    def measure(text: str, name: str, suffix: str) -> float:
+        match = re.search(rf"\b{name}\s*=\s*([\d.]+)F\s*{suffix}", text)
+        if not match:
+            raise ValueError(f"Cannot read {name} from {WALL_HEADER}")
+        return float(match.group(1))
+
+    length = measure(source, "k_piece_half_length", ";")
+    thickness = measure(source, "k_half_thickness", ";")
+    passage = measure(gate, "passage_half", r"\*\s*k_piece_half_length\s*,") * length
+    tower = measure(gate, "tower_half", ",")
+    return {
+        "wall_segment": BuildingBody(2 * length, 2 * thickness),
+        "wall_gate": BuildingBody(2 * (passage + 2 * tower), 2 * tower),
+    }
+
+
 @lru_cache(maxsize=1)
 def building_bodies() -> dict[str, BuildingBody]:
     header = BODY_HEADER.read_text(encoding="utf-8")
@@ -63,6 +86,7 @@ def building_bodies() -> dict[str, BuildingBody]:
     for name, values in extents.items():
         scale = scales.get(name, (1.0, 1.0))[0]
         bodies[name] = BuildingBody(*(value * scale for value in values))
+    bodies.update(_wall_bodies())
     return bodies
 
 
