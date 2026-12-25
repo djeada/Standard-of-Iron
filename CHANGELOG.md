@@ -101,6 +101,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
 - **Skirmish saves find their battlefield when the game's folder has moved**, as it does
   each time an AppImage starts. They came back without minimap, ground colours and
   animals. Saves made before this version stay tied to their old folder.
+- **The aura's button counts down while the aura runs.** It said "Ready" until you
+  selected your troops anew.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23
