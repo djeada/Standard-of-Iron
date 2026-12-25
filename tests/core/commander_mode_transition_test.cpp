@@ -132,8 +132,7 @@ TEST(CommanderModeTransitionTest, ModeSignalsAreEmittedOnceTheTransitionIsFinish
 
 TEST(CommanderModeTransitionTest, QmlReadsTheCoordinatorStateInsteadOfPairedFlags) {
   const auto root = find_repo_root();
-  for (const char* name :
-       {"GameView.qml", "HUD.qml", "Main.qml"}) {
+  for (const char* name : {"GameView.qml", "HUD.qml", "Main.qml"}) {
     const auto source = read_text(root / "ui" / "qml" / name);
     ASSERT_FALSE(source.empty()) << name;
     EXPECT_FALSE(contains(source, R"(game.commander.control_mode === "commander")"))

@@ -313,7 +313,6 @@ Item {
             }
 
             Design.IronButton {
-
                 id: skipButton
 
                 objectName: "tutorialSkipButton"
@@ -324,7 +323,6 @@ Item {
             }
 
             Design.IronButton {
-
                 id: continueButton
 
                 objectName: "tutorialContinueButton"

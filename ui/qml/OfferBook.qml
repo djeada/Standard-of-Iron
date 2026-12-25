@@ -90,10 +90,10 @@ Item {
     function priced(costs, reserve_held) {
         const held = book.current_resources();
         return costs.map(cost => ({
-                    "key": cost.key,
-                    "amount": cost.amount,
-                    "lacking": cost.key === "reserve" ? (reserve_held || 0) < cost.amount : book.resource_amount(held, cost.key) < cost.amount
-                }));
+                        "key": cost.key,
+                        "amount": cost.amount,
+                        "lacking": cost.key === "reserve" ? (reserve_held || 0) < cost.amount : book.resource_amount(held, cost.key) < cost.amount
+                    }));
     }
 
     function recruit_offer(prod, card, tooltip) {

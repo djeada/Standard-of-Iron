@@ -282,8 +282,7 @@ void MapPreviewGenerator::draw_player_bases(
 
   for (const auto& option : collect_base_options(map_def)) {
     base_structures.insert(option.structure_index);
-    const auto [px, py] =
-        projection.to_pixel(option.position.x(), option.position.z());
+    const auto [px, py] = projection.to_pixel(option.position.x(), option.position.z());
     const QPointF place(px, py);
 
     const auto seated = color_by_base_key.find(option.key);

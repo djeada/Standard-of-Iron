@@ -32,5 +32,6 @@ void main() {
   float core = mix(1.0, 2.5, current);
   float ink = 1.0 - smoothstep(core - blur, core + blur, across);
   float line = 1.0 - smoothstep(core + 1.3 - blur, core + 1.3 + blur, across);
-  frag_color = vec4(mix(u_plaster, u_ink, ink), max(ink * mix(0.8, 1.0, current), line * 0.75));
+  frag_color =
+      vec4(mix(u_plaster, u_ink, ink), max(ink * mix(0.8, 1.0, current), line * 0.75));
 }

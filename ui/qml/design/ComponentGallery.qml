@@ -255,7 +255,6 @@ ScrollView {
                             font.weight: Design.Typography.bold
                         }
 
-
                         Design.IronInspectorSection {
                             width: parent.width
                             title: qsTr("In the field")
@@ -269,7 +268,6 @@ ScrollView {
                                 wrapMode: Text.WordWrap
                             }
                         }
-
                     }
                 }
             }

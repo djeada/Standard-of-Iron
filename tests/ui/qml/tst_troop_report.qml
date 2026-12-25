@@ -77,13 +77,13 @@ TestCase {
 
     function test_the_numbers_come_from_the_profile() {
         report.profile_lookup = (type, nation) => ({
-                "valid": type === "swordsman" && nation === "roman_republic",
-                "attack_damage": 24,
-                "attack_range": 1.5,
-                "speed": 3,
-                "strengths": "Spearmen",
-                "weaknesses": "Archers"
-            });
+                    "valid": type === "swordsman" && nation === "roman_republic",
+                    "attack_damage": 24,
+                    "attack_range": 1.5,
+                    "speed": 3,
+                    "strengths": "Spearmen",
+                    "weaknesses": "Archers"
+                });
         const facts = report.group_facts(troop());
         compare(text_of(facts, "Attack"), "24");
         compare(text_of(facts, "Range"), "1.5");

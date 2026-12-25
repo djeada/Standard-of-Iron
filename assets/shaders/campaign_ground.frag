@@ -29,8 +29,8 @@ const vec3 k_drawn_coast = vec3(0.54, 0.36, 0.33);
 void read_owner(vec2 uv, vec2 reach, out vec4 owner, out float border) {
   owner = vec4(0.0);
   border = 0.0;
-  vec2 taps[4] = vec2[4](
-      vec2(0.5, 0.2), vec2(-0.2, 0.5), vec2(-0.5, -0.2), vec2(0.2, -0.5));
+  vec2 taps[4] =
+      vec2[4](vec2(0.5, 0.2), vec2(-0.2, 0.5), vec2(-0.5, -0.2), vec2(0.2, -0.5));
   for (int i = 0; i < 4; ++i) {
     ivec2 pair = ivec2(texture(u_provinces, uv + taps[i] * reach).rg * 255.0 + 0.5);
     vec4 here = u_owner[clamp(pair.x, 0, 16)];
@@ -60,7 +60,8 @@ void main() {
   vec4 owner;
   float border;
   read_owner(uv, reach, owner, border);
-  float edge = (1.0 - smoothstep(0.0, 1.0, field.b * 1.7)) * max(border, 0.6) * (1.0 - u_calm);
+  float edge =
+      (1.0 - smoothstep(0.0, 1.0, field.b * 1.7)) * max(border, 0.6) * (1.0 - u_calm);
 
   // Bare plaster in the same light as the painting.
   vec3 wall = u_plaster * (1.0 - owner.a * (0.42 + 0.58 * edge));
@@ -71,7 +72,8 @@ void main() {
   wall += glow * 0.30 * k_sun * (1.04 - wall);
 
   // The holder's colour stays on painted land as a band along the border.
-  float band = (1.0 - smoothstep(0.0, 1.0, field.b * mix(4.2, 2.4, border))) * border * (1.0 - u_calm);
+  float band = (1.0 - smoothstep(0.0, 1.0, field.b * mix(4.2, 2.4, border))) * border *
+               (1.0 - u_calm);
   float value = dot(painted, vec3(0.33));
   float amount = min(owner.a * 1.7, 0.85) * band * land;
   painted = mix(painted, owner.rgb / max(owner.a, 0.001) * (value * 1.45), amount);

@@ -85,13 +85,20 @@ def paint(tint: np.ndarray, seed: int, band: bool) -> Image.Image:
     if band:
         dry = 0.80 + 0.35 * cloud(rng, shape, 6) + 0.2 * cloud(rng, shape, 30)
         edge = lip / SCALE + 0.7 * cloud(rng, shape, 18)
-        stripe = smooth(4.5, 5.7, edge) * (1 - smooth(9.6, 10.8, edge)) * np.clip(dry, 0, 1)
-        rgb = rgb * (1 - stripe[..., None]) + PURPLE * light[..., None] * stripe[..., None]
+        stripe = (
+            smooth(4.5, 5.7, edge) * (1 - smooth(9.6, 10.8, edge)) * np.clip(dry, 0, 1)
+        )
+        rgb = (
+            rgb * (1 - stripe[..., None])
+            + PURPLE * light[..., None] * stripe[..., None]
+        )
 
     solid = smooth(-0.7, 0.7, left) * smooth(-0.7, 0.7, right) * smooth(-0.7, 0.7, far)
     # Behind the joint it is dark, so two stones never show the grass between them.
     joint = (lip >= -ROUNDING) & (solid < 1)
-    rgb = np.where(joint[..., None], rgb * solid[..., None] + SHADOW * (1 - solid[..., None]), rgb)
+    rgb = np.where(
+        joint[..., None], rgb * solid[..., None] + SHADOW * (1 - solid[..., None]), rgb
+    )
     alpha = np.where(lip >= -ROUNDING, 1.0, solid)
     picture = np.dstack([np.clip(rgb, 0, 255), alpha * 255])
     return Image.fromarray(picture.astype(np.uint8), "RGBA")
@@ -140,7 +147,12 @@ def paint_rubble(tint: np.ndarray, seed: int) -> Image.Image:
         rx = rng.uniform(1.6, 4.4) * SCALE * (0.6 + 0.5 * depth)
         ry = rx * rng.uniform(0.55, 0.75)
         off = np.hypot((x - cx) / rx, (y - cy) / ry)
-        fallen = 0.32 * (1 - smooth(0.7, 1.5, np.hypot((x - cx + rx * 0.5) / rx, (y - cy - ry * 0.45) / ry)))
+        fallen = 0.32 * (
+            1
+            - smooth(
+                0.7, 1.5, np.hypot((x - cx + rx * 0.5) / rx, (y - cy - ry * 0.45) / ry)
+            )
+        )
         rgb = np.where((fallen > alpha)[..., None], SHADOW, rgb)
         alpha = np.maximum(alpha, fallen)
         body = 1 - smooth(1 - 1.2 / ry, 1 + 0.6 / ry, off)
@@ -152,7 +164,9 @@ def paint_rubble(tint: np.ndarray, seed: int) -> Image.Image:
     )
 
 
-def paint_ring(size: tuple[int, int], width: float, seed: int, strength: float) -> Image.Image:
+def paint_ring(
+    size: tuple[int, int], width: float, seed: int, strength: float
+) -> Image.Image:
     """A ring laid down with one pull of the brush, seen from the height of the camera."""
     rng = np.random.default_rng(seed)
     columns, rows = (n * SCALE for n in size)
@@ -162,11 +176,14 @@ def paint_ring(size: tuple[int, int], width: float, seed: int, strength: float) 
     dy = (y - rows / 2 + 0.5) / (rows / 2 - width * SCALE)
     turn = np.arctan2(dy, dx)
     off = (np.hypot(dx, dy) - 1) * np.hypot(
-        (columns / 2 - width * SCALE) * np.cos(turn), (rows / 2 - width * SCALE) * np.sin(turn)
+        (columns / 2 - width * SCALE) * np.cos(turn),
+        (rows / 2 - width * SCALE) * np.sin(turn),
     )
     # The brush runs a little dry on its way round.
     thick = width * SCALE * (0.62 - 0.16 * np.sin(turn / 2 + 0.6))
-    alpha = 1 - smooth(thick - 0.8, thick + 0.8, np.abs(off + 0.5 * cloud(rng, shape, 12)))
+    alpha = 1 - smooth(
+        thick - 0.8, thick + 0.8, np.abs(off + 0.5 * cloud(rng, shape, 12))
+    )
     alpha *= np.clip(0.92 + 0.2 * cloud(rng, shape, 7), 0, 1) * strength
     rgb = np.broadcast_to(PAINT_RED, (*shape, 3))
     return Image.fromarray(np.dstack([rgb, alpha * 255]).astype(np.uint8), "RGBA")
@@ -187,7 +204,9 @@ def main() -> int:
         paint_block(colour(tints[0]), BANDS[nation], seed).save(
             output / f"block_{nation}.png", optimize=True
         )
-        paint_rubble(colour(tints[1]), seed).save(output / f"rubble_{nation}.png", optimize=True)
+        paint_rubble(colour(tints[1]), seed).save(
+            output / f"rubble_{nation}.png", optimize=True
+        )
     paint_ring((88, 26), 3.2, 7, 1.0).save(output / "ring.png", optimize=True)
     paint_ring((20, 8), 1.5, 8, 0.85).save(output / "empty.png", optimize=True)
     return 0

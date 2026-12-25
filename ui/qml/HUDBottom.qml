@@ -118,7 +118,6 @@ Item {
     }
 
     // --- How the stones are laid -------------------------------------------------------
-
     function measure(level) {
         let total = 0;
         for (let i = 0; i < row.children.length; ++i) {
@@ -271,7 +270,6 @@ Item {
     }
 
     // --- The stones --------------------------------------------------------------------
-
     component Stone: WallStone {
         property bool shown: true
         // The step of folding at which it goes.

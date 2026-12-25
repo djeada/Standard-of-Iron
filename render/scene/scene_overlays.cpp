@@ -639,18 +639,11 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
 
       const float ghost_alpha =
           0.45F + 0.40F * std::clamp(preview->progress, 0.0F, 1.0F);
-      render_preview_like_entity(entity,
-                                 ghost_alpha,
-                                 preview->progress,
-                                 true,
-                                 true);
+      render_preview_like_entity(entity, ghost_alpha, preview->progress, true, true);
       continue;
     }
-    render_preview_like_entity(entity,
-                               preview->valid ? 0.62F : 0.34F,
-                               0.0F,
-                               false,
-                               preview->valid);
+    render_preview_like_entity(
+        entity, preview->valid ? 0.62F : 0.34F, 0.0F, false, preview->valid);
   }
 
   auto site_entities =
@@ -661,8 +654,7 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
         entity->has_component<Engine::Core::PendingRemovalComponent>()) {
       continue;
     }
-    render_preview_like_entity(
-        entity, 0.82F, site->progress, true, true);
+    render_preview_like_entity(entity, 0.82F, site->progress, true, true);
   }
 }
 

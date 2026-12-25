@@ -40,7 +40,6 @@ Item {
     }
 
     // --- The man himself ---------------------------------------------------------------
-
     Row {
         id: man
 
@@ -183,7 +182,6 @@ Item {
     }
 
     // --- What he can do ----------------------------------------------------------------
-
     WallEnd {
         anchors.right: skills.left
         anchors.bottom: skills.bottom
@@ -307,7 +305,6 @@ Item {
     }
 
     // --- Whom he is up against ---------------------------------------------------------
-
     RpgOpponent {
         id: opponent
 

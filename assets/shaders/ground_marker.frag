@@ -75,8 +75,8 @@ vec4 plot_mark(bool refused) {
     float from_corner = half_side - abs(side.x > side.y ? p.y : p.x);
     float strokes = max(1.0, floor(half_side / 0.9 + 0.5));
     float step_length = half_side / (strokes - 0.5);
-    float inside = abs(mod(from_corner + step_length * 0.5, step_length) -
-                       step_length * 0.5);
+    float inside =
+        abs(mod(from_corner + step_length * 0.5, step_length) - step_length * 0.5);
     d = max(d, inside - step_length * 0.29);
   }
   return ink(d, 1.0, 0.0, pixel);

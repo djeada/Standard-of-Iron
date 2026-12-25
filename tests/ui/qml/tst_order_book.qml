@@ -153,8 +153,8 @@ TestCase {
 
     function test_what_lies_beside_the_troops_is_offered_only_there_data() {
         return ["roll_stones", "cross_raft"].map(id => ({
-                    "tag": id
-                }));
+                        "tag": id
+                    }));
     }
 
     function test_what_lies_beside_the_troops_is_offered_only_there(data) {

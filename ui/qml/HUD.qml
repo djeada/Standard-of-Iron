@@ -29,7 +29,6 @@ Item {
     readonly property int bottom_left_margin: hud.wall ? Math.round(hud.map_zone.x + hud.map_zone.width) + Design.Metrics.space12 : Design.Metrics.hudZoneMargin
 
     // Where the mouse is over the field.
-
     property int bottom_panel_height: bottomPanel.height
 
     readonly property int bottom_reserved_height: rpgFpvOverlay.visible ? Math.max(bottomPanel.height, Math.ceil(rpgFpvOverlay.reservedBottom)) : bottomPanel.height

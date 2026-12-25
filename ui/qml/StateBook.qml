@@ -53,7 +53,6 @@ Item {
     }
 
     // --- What time it is: the end of the mission, and the next wave
-
     function countdown(seconds) {
         const whole = Math.max(0, Math.ceil(seconds));
         return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");

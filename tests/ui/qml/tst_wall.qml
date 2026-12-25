@@ -339,30 +339,27 @@ TestCase {
     }
 
     function test_the_names_of_a_mixed_army_are_written_out_data() {
-        return [
-            {
+        return [{
                 "tag": "Carthage",
                 "names": ["Phoenician Craftsman", "Citizen Infantry", "Balearic Slinger", "Hanno the Great"]
-            },
-            {
+            }, {
                 "tag": "Rome in German",
                 "names": ["Marcus Claudius Marcellus", "Triarier", "Kretische Bogenschützen", "Karthagische Schwertkämpfer"]
-            }
-        ];
+            }];
     }
 
     function test_the_names_of_a_mixed_army_are_written_out(data) {
         const names = data.names;
         game.select(1, 18);
         game.selected_units_model.groups = names.map((name, index) => ({
-                    "typeKey": "swordsman",
-                    "name": name,
-                    "nation": "carthage",
-                    "count": 3,
-                    "soldiers": 48,
-                    "maxSoldiers": 48,
-                    "health": 1
-                }));
+                        "typeKey": "swordsman",
+                        "name": name,
+                        "nation": "carthage",
+                        "count": 3,
+                        "soldiers": 48,
+                        "maxSoldiers": 48,
+                        "health": 1
+                    }));
         for (let i = 0; i < 6; ++i)
             game.selected_units_model.append({
                     "unit_id": 10 + i
