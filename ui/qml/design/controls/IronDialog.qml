@@ -48,9 +48,9 @@ Dialog {
         }
     }
 
+    // Qt fades the shade in through its opacity, so the glass is in the colour.
     Overlay.modal: Rectangle {
-        color: Design.Theme.backgroundDeep
-        opacity: 0.6
+        color: Qt.alpha(Design.Theme.backgroundDeep, 0.6)
     }
 
     header: Item {

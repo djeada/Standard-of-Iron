@@ -78,6 +78,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
 - Notices of the battle line up under each other instead of covering one another.
 - **Orders given below the minimap arrive.** A commander's message left an invisible
   panel behind there, and it swallowed every click on the ground under it.
+- **The battle stays in sight behind a question.** "Leave this battle?" and every other
+  question stood on a black screen.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23
