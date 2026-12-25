@@ -82,6 +82,11 @@ may change in any release — see [Save compatibility](#save-compatibility).
   question stood on a black screen.
 - **A patrol asks for its second flag** once the first one stands. A first flag you then
   gave up for another order is taken away; it used to begin the next patrol.
+- **A loaded battle can be fought again.** After you loaded a save, Restart Battle and
+  "Fight it again" found no battle, or began the one you had fought before it.
+- **Skirmish saves find their battlefield when the game's folder has moved**, as it does
+  each time an AppImage starts. They came back without minimap, ground colours and
+  animals. Saves made before this version stay tied to their old folder.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23

@@ -1,7 +1,11 @@
+#include <QJsonObject>
 #include <QString>
+#include <QVariantList>
+#include <QVariantMap>
 
 #include <gtest/gtest.h>
 
+#include "app/core/client_context.h"
 #include "app/persistence/save_load_coordinator.h"
 #include "game/session/session_context.h"
 #include "game/systems/match_snapshot.h"
@@ -63,6 +67,38 @@ TEST(SaveRuntimeRestoreTest, ARunningSaveAlsoResumes) {
   coordinator.apply_runtime_snapshot(snapshot, runtime.as_context(session));
 
   EXPECT_FALSE(runtime.paused);
+}
+
+TEST(SaveRuntimeRestoreTest, ASaveBringsBackTheLaunchOfItsBattle) {
+  const QString map = QStringLiteral(":/assets/maps/map_rivers.json");
+  const App::Core::MatchLaunch launch{
+      .kind = QStringLiteral("skirmish"),
+      .reference = map,
+      .map_path = map,
+      .player_configs = {QVariantMap{{"player_id", 2},
+                                     {"team_id", 1},
+                                     {"isHuman", true},
+                                     {"nationId", "carthaginian_empire"}}},
+      .starting_gold = 2000};
+  QJsonObject saved{{"economy_only", true}, {"difficulty", "hard"}};
+  App::Core::write_launch(launch, saved);
+
+  const auto loaded = App::Core::read_launch(saved, map);
+  ASSERT_TRUE(loaded.has_value());
+  EXPECT_EQ(loaded->kind, launch.kind);
+  EXPECT_EQ(loaded->reference, map);
+  EXPECT_EQ(loaded->map_path, map);
+  EXPECT_EQ(loaded->starting_gold, 2000);
+  EXPECT_TRUE(loaded->economy_only);
+  EXPECT_EQ(loaded->difficulty, QStringLiteral("hard"));
+  ASSERT_EQ(loaded->player_configs.size(), 1);
+  const QVariantMap seat = loaded->player_configs.front().toMap();
+  EXPECT_EQ(seat.value("player_id").toInt(), 2);
+  EXPECT_TRUE(seat.value("isHuman").toBool());
+  EXPECT_EQ(seat.value("nationId").toString(), QStringLiteral("carthaginian_empire"));
+
+  EXPECT_FALSE(App::Core::read_launch({}, map).has_value())
+      << "a save without a launch has nothing to repeat";
 }
 
 } // namespace

@@ -5,6 +5,7 @@
 #include "app/persistence/game_state_restorer.h"
 #include "app/session/multiplayer_coordinator.h"
 #include "app/viewmodels/commander_view_model.h"
+#include "app/viewmodels/match_setup_view_model.h"
 #include "app/viewmodels/multiplayer_view_model.h"
 #include "game/core/world.h"
 #include "game/net/lobby_builder.h"
@@ -35,11 +36,13 @@ void GameEngine::launch_multiplayer_match(const Game::Net::MatchStart& start) {
     m_commander_view_model->leave_commander_mode();
   }
 
+  m_match_setup_view_model->set_current_launch(std::nullopt);
   m_launching_multiplayer = true;
   launch_match({.kind = QStringLiteral("skirmish"),
                 .reference = map,
                 .map_path = map,
-                .player_configs = start.lobby.player_configs()});
+                .player_configs = start.lobby.player_configs(),
+                .starting_gold = start.lobby.starting_gold});
   m_launching_multiplayer = false;
   if (!m_runtime.loading) {
     drop_multiplayer_match();

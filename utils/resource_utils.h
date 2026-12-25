@@ -150,4 +150,15 @@ inline auto resolve_resource_path(const QString& path) -> QString {
   return resolution.path;
 }
 
+// The reverse of resolve_resource_path: one of the game's own files by the name it
+// keeps wherever the game is installed. Any other file keeps its path.
+[[nodiscard]] inline auto portable_resource_path(const QString& path) -> QString {
+  const QDir assets(resolve_resource_path(QStringLiteral(":/assets")));
+  const QString relative = assets.relativeFilePath(QFileInfo(path).absoluteFilePath());
+  if (QDir::isAbsolutePath(relative) || relative.startsWith(QStringLiteral("../"))) {
+    return path;
+  }
+  return QStringLiteral(":/assets/") + relative;
+}
+
 } // namespace Utils::Resources

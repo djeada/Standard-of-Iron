@@ -8,6 +8,7 @@
 #include <optional>
 
 #include "app/core/app_scene_context.h"
+#include "app/core/client_context.h"
 #include "app/core/entity_cache.h"
 #include "app/input/cursor_mode.h"
 #include "game/map/mission_context.h"
@@ -69,6 +70,7 @@ struct SaveToSlotContext {
   QString title;
   QString map_name;
   std::optional<Game::Mission::MissionContext> mission_context;
+  std::optional<MatchLaunch> launch;
 
   const Game::Mission::MatchDifficulty* difficulty = nullptr;
 
@@ -119,6 +121,7 @@ struct LoadFromSlotEffects {
   bool success = false;
 
   Game::Mission::MatchDifficulty match_difficulty;
+  std::optional<MatchLaunch> launch;
   QJsonObject commander_view_state;
 
   bool emit_selected_units_changed = false;
@@ -129,6 +132,11 @@ struct LoadFromSlotEffects {
 
   QString warning;
 };
+
+// A save carries the launch of its battle, so that the battle can be fought again.
+void write_launch(const MatchLaunch& launch, QJsonObject& saved);
+[[nodiscard]] auto read_launch(const QJsonObject& saved,
+                               const QString& map_path) -> std::optional<MatchLaunch>;
 
 class SaveLoadCoordinator {
 public:

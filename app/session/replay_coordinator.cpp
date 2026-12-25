@@ -128,6 +128,7 @@ auto ReplayCoordinator::arm_for_started_match(
   }
   header.launch["player_configs"] =
       QJsonArray::fromVariantList(m_launch.player_configs);
+  header.launch["starting_gold"] = m_launch.starting_gold;
   header.launch["difficulty"] = m_launch.difficulty;
   header.launch["game_version"] = QCoreApplication::applicationVersion();
   header.launch["recorded_utc"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);

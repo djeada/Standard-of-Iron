@@ -1,11 +1,13 @@
 #include "app/persistence/save_load_coordinator.h"
 
 #include <QDebug>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QObject>
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 
 #include "app/audio/audio_coordinator.h"
 #include "app/audio/audio_resource_loader.h"
@@ -85,6 +87,29 @@ auto restore_match_context(const Game::Systems::Save::Record& record,
 }
 
 } // namespace
+
+void write_launch(const MatchLaunch& launch, QJsonObject& saved) {
+  saved["kind"] = launch.kind;
+  saved["reference"] = launch.reference;
+  saved["player_configs"] = QJsonArray::fromVariantList(launch.player_configs);
+  saved["starting_gold"] = launch.starting_gold;
+}
+
+auto read_launch(const QJsonObject& saved,
+                 const QString& map_path) -> std::optional<MatchLaunch> {
+  const QString reference = saved.value("reference").toString();
+  if (reference.isEmpty()) {
+    return std::nullopt;
+  }
+  return MatchLaunch{.kind = saved.value("kind").toString(),
+                     .reference = reference,
+                     .map_path = map_path,
+                     .player_configs =
+                         saved.value("player_configs").toArray().toVariantList(),
+                     .economy_only = saved.value("economy_only").toBool(),
+                     .starting_gold = saved.value("starting_gold").toInt(-1),
+                     .difficulty = saved.value("difficulty").toString()};
+}
 
 auto SaveLoadCoordinator::to_runtime_snapshot(const SaveRuntimeContext& context) const
     -> Game::Systems::RuntimeSnapshot {
@@ -176,6 +201,9 @@ auto SaveLoadCoordinator::begin_save_to_slot(const SaveToSlotContext& context) c
     request.difficulty = context.mission_context->difficulty;
     launch["mission_file"] = context.mission_context->mission_file;
   }
+  if (context.launch.has_value()) {
+    write_launch(*context.launch, launch);
+  }
   if (context.difficulty != nullptr) {
     launch["difficulty"] = context.difficulty->baseline_id();
     QJsonObject by_owner;
@@ -245,6 +273,8 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) con
   auto& session = Game::Session::session_for(context.world);
   effects.match_difficulty =
       restore_match_context(record, session, context.campaign_manager);
+  effects.launch = read_launch(
+      metadata.value(QLatin1String(k_match_launch_key)).toObject(), record.map_path);
   effects.commander_view_state = metadata.value("commander_view").toObject();
 
   Game::Systems::GameStateSerializer::restore_player_nations_from_metadata(
