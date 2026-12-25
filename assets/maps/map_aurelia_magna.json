@@ -2221,7 +2221,7 @@
     {"group": "capital_theatre_19", "id": "capital_theatre_19", "nation": "roman_republic", "player_id": 1, "rotation": 485.39, "type": "home", "x": -124.10000000000001, "z": 76.14},
     {"id": "capital_stable_forum", "nation": "roman_republic", "player_id": 1, "rotation": 0, "style": "stable", "type": "marketplace", "x": 12.44, "z": -46.03},
     {"id": "capital_stable_circus", "nation": "roman_republic", "player_id": 1, "rotation": 270, "style": "stable", "type": "marketplace", "x": 101.08, "z": 7.29},
-    {"id": "capital_stable_docks", "nation": "roman_republic", "player_id": 1, "rotation": 90, "style": "stable", "type": "marketplace", "x": -6.08, "z": 124},
+    {"id": "capital_stable_docks", "nation": "roman_republic", "player_id": 1, "rotation": 90, "style": "stable", "type": "marketplace", "x": -6.08, "z": 124.5},
     {"id": "capital_stable_east", "nation": "roman_republic", "player_id": 1, "rotation": 180, "style": "stable", "type": "marketplace", "x": 159.49, "z": -26.27},
     {"id": "capital_stable_old_east", "nation": "roman_republic", "player_id": 1, "rotation": 0, "style": "stable", "type": "marketplace", "x": 87.27, "z": -37.73}
   ],

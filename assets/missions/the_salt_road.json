@@ -43,7 +43,7 @@
       { "x": 82, "z": 35 },
       { "x": 86, "z": 35, "id": "approach", "name": "Beacon Rise", "signal": { "x": 96, "z": 41 } },
       { "x": 93, "z": 35 },
-      { "x": 101, "z": 35 },
+      { "x": 106, "z": 36 },
       { "x": 120, "z": 35, "name": "Beacon Post" }
     ],
     "reinforcements": [

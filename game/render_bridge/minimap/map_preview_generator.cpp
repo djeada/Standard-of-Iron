@@ -25,7 +25,6 @@
 
 #include "../../map/base_options.h"
 #include "../../map/map_loader.h"
-#include "../../units/spawn_type.h"
 #include "../../util/compass.h"
 #include "minimap_generator.h"
 #include "minimap_utils.h"
@@ -269,52 +268,28 @@ void MapPreviewGenerator::draw_player_bases(
     color_by_base_key.emplace(config.base_key, config.color);
   }
 
-  std::unordered_map<std::size_t, QString> base_key_by_index;
   for (const auto& option : collect_base_options(map_def)) {
-    base_key_by_index.emplace(option.structure_index, option.key);
-  }
-
-  for (std::size_t index = 0; index < map_def.structures.size(); ++index) {
-    const auto& structure = map_def.structures[index];
-    const auto* point = std::get_if<PointStructureGeometry>(&structure.geometry);
-    if (point == nullptr) {
-      continue;
-    }
-
-    const auto key_it = base_key_by_index.find(index);
-    const bool is_base = key_it != base_key_by_index.end();
-
     QColor player_color;
-    if (is_base) {
-      const auto seated = color_by_base_key.find(key_it->second);
-      if (seated != color_by_base_key.end()) {
-        player_color = seated->second;
-      } else if (!any_base_seated && structure.player_id > 0) {
-        const auto authored = color_by_authored_owner.find(structure.player_id);
-        if (authored != color_by_authored_owner.end()) {
-          player_color = authored->second;
-        }
-      }
-    } else if (structure.player_id > 0) {
-      const auto authored = color_by_authored_owner.find(structure.player_id);
+    const auto seated = color_by_base_key.find(option.key);
+    if (seated != color_by_base_key.end()) {
+      player_color = seated->second;
+    } else if (!any_base_seated && option.default_player_id > 0) {
+      const auto authored = color_by_authored_owner.find(option.default_player_id);
       if (authored != color_by_authored_owner.end()) {
         player_color = authored->second;
       }
     }
 
     const auto [px, py] = world_to_pixel(
-        point->position.x(), point->position.z(), map_def.grid, pixels_per_tile);
+        option.position.x(), option.position.z(), map_def.grid, pixels_per_tile);
 
     if (!player_color.isValid()) {
-
-      if (is_base) {
-        constexpr float FREE_HALF = FREE_BASE_SIZE * 0.5F;
-        painter.setBrush(QColor(26, 20, 15, 150));
-        painter.setPen(QPen(QColor(20, 15, 10, 190), 3.5));
-        painter.drawEllipse(QPointF(px, py), FREE_HALF, FREE_HALF);
-        painter.setPen(QPen(QColor(240, 220, 180), 2.0));
-        painter.drawEllipse(QPointF(px, py), FREE_HALF, FREE_HALF);
-      }
+      constexpr float FREE_HALF = FREE_BASE_SIZE * 0.5F;
+      painter.setBrush(QColor(26, 20, 15, 150));
+      painter.setPen(QPen(QColor(20, 15, 10, 190), 3.5));
+      painter.drawEllipse(QPointF(px, py), FREE_HALF, FREE_HALF);
+      painter.setPen(QPen(QColor(240, 220, 180), 2.0));
+      painter.drawEllipse(QPointF(px, py), FREE_HALF, FREE_HALF);
       continue;
     }
 

@@ -1220,7 +1220,7 @@ void add_monuments(ArenaScenarioDefinition& scenario, CityPlanner& planner) {
            Landmark{"capital_stable_docks",
                     Spawn::Marketplace,
                     -6.08F,
-                    124.0F,
+                    124.5F,
                     90.0F,
                     "stable"},
            Landmark{"capital_stable_east",
