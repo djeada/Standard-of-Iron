@@ -124,6 +124,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
   face slid out of it.
 - **The fallen stay fallen after a load.** A squad that lay dead while you saved stayed
   in the battle unseen, and Rome was paid for its loss again with every load.
+- **The speed keys work again.** Plus and minus change the speed of a battle; for a
+  week they were offered in the settings and did nothing.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23

@@ -1,6 +1,7 @@
 #include <QCoreApplication>
 #include <QSet>
 #include <QSettings>
+#include <QStringList>
 #include <QTemporaryDir>
 #include <QTranslator>
 #include <Qt>
@@ -8,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <gtest/gtest.h>
+#include <iterator>
 #include <regex>
 #include <set>
 #include <sstream>
@@ -438,6 +440,26 @@ TEST_F(InputBindingsTest, TheFormationOrderOwnsTheKeyItIsDocumentedWith) {
   EXPECT_EQ(resolved.at(0), QStringLiteral("rts.order_formation"));
   EXPECT_EQ(bindings->display_shortcut_for(QStringLiteral("rts.order_formation")),
             QStringLiteral("V"));
+}
+
+TEST_F(InputBindingsTest, EveryCatalogedCommandHasSomethingThatAnswersIt) {
+  std::string answers;
+  for (const char* view : {"GameView.qml", "CommanderInputLayer.qml"}) {
+    std::ifstream source(find_repo_root() / "ui" / "qml" / view);
+    ASSERT_TRUE(source.is_open()) << view;
+    answers.append(std::istreambuf_iterator<char>(source), {});
+  }
+
+  // The battlefield takes these two straight from the mouse.
+  const QStringList by_mouse{QStringLiteral("rts.select"),
+                             QStringLiteral("rts.command")};
+  for (const auto& spec : InputBindings::catalog()) {
+    if (by_mouse.contains(spec.id) || InputBindings::control_group_of(spec.id) > 0) {
+      continue;
+    }
+    EXPECT_NE(answers.find('"' + spec.id.toStdString() + '"'), std::string::npos)
+        << spec.id.toStdString() << " is offered in the settings but does nothing";
+  }
 }
 
 TEST_F(InputBindingsTest, BattleSpeedIsReachableFromTheKeyboardInBothDirections) {

@@ -265,6 +265,10 @@ Item {
             if (!event.isAutoRepeat)
                 mainWindow.game_paused = !mainWindow.game_paused;
             return true;
+        case "rts.speed_up":
+        case "rts.speed_down":
+            game.set_game_speed(GameSpeeds.stepped(game.time_scale, actionId === "rts.speed_up" ? 1 : -1));
+            return true;
         case "rts.order_stop":
             if (!game.has_units_selected)
                 return false;
