@@ -39,9 +39,9 @@ Item {
 
     BorderImage {
         anchors.fill: parent
-        anchors.topMargin: 1
-        anchors.leftMargin: -9 * root.unit
-        anchors.rightMargin: -9 * root.unit
+        anchors.topMargin: -3 * root.unit
+        anchors.leftMargin: -15 * root.unit
+        anchors.rightMargin: -15 * root.unit
         visible: !root.painted
         source: "qrc:/assets/ui/bare_cell.png"
         border.left: 8

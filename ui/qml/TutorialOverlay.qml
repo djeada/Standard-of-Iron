@@ -216,7 +216,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     text: root.tutorial ? root.tutorial.body : ""
-                    color: Design.Theme.inkMuted
+                    color: Design.Theme.ink
                     font.family: Design.Typography.family
                     font.pixelSize: root.compactHeight ? Design.Typography.label : Design.Typography.body
                     wrapMode: Text.WordWrap
