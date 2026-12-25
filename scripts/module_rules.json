@@ -28,6 +28,7 @@
         "a cycle, component.h naming an enum is not."
       ],
       "files": [
+        "game/core/nation_id",
         "game/systems/nation_id",
         "game/systems/ground_verdict",
         "game/systems/site_keep_out",
