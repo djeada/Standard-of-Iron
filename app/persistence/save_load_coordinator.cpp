@@ -296,7 +296,7 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) con
       metadata, context.camera, context.viewport_width, context.viewport_height);
 
   Game::Systems::GameStateSerializer::restore_visibility_from_metadata(
-      session.visibility(), metadata);
+      session, context.runtime_snapshot.local_owner_id, metadata);
   if (context.scene.visibility_coordinator != nullptr) {
     context.scene.visibility_coordinator->publish_current_frame(true);
   }

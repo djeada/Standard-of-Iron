@@ -183,7 +183,9 @@ auto GameStateSerializer::build_metadata(const Engine::Core::World& world,
 }
 
 void GameStateSerializer::restore_visibility_from_metadata(
-    Game::Map::VisibilityService& visibility, const QJsonObject& metadata) {
+    Game::Session::SessionContext& session,
+    int local_owner_id,
+    const QJsonObject& metadata) {
   if (!metadata.contains("visibility")) {
     return;
   }
@@ -200,10 +202,18 @@ void GameStateSerializer::restore_visibility_from_metadata(
     return;
   }
 
-  if (!visibility.restore_explored(mask.explored, mask.width, mask.height)) {
+  auto& picture = session.visibility();
+  if (!picture.restore_explored(mask.explored, mask.width, mask.height)) {
     qWarning() << "GameStateSerializer: saved exploration mask does not match the "
                   "restored map grid; ignoring it";
+    return;
   }
+
+  // Crews that look for work on their own go by the simulation's record.
+  auto& known = session.simulation_visibility().grid_for(local_owner_id);
+  known.initialize(mask.width, mask.height, picture.get_tile_size());
+  known.compute_immediate(session.world(), local_owner_id);
+  static_cast<void>(known.restore_explored(mask.explored, mask.width, mask.height));
 }
 
 void GameStateSerializer::restore_camera_from_metadata(const QJsonObject& metadata,

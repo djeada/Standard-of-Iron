@@ -3,10 +3,15 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <cstdint>
 #include <gtest/gtest.h>
+#include <utility>
+#include <vector>
 
 #include "app/core/client_context.h"
 #include "app/persistence/save_load_coordinator.h"
+#include "game/map/visibility_service.h"
+#include "game/render_bridge/game_state_serializer.h"
 #include "game/session/session_context.h"
 #include "game/systems/match_snapshot.h"
 
@@ -67,6 +72,33 @@ TEST(SaveRuntimeRestoreTest, ARunningSaveAlsoResumes) {
   coordinator.apply_runtime_snapshot(snapshot, runtime.as_context(session));
 
   EXPECT_FALSE(runtime.paused);
+}
+
+TEST(SaveRuntimeRestoreTest, CrewsStillKnowTheGroundThatWasScoutedBeforeTheSave) {
+  constexpr int k_size = 16;
+  std::vector<std::uint8_t> scouted(static_cast<std::size_t>(k_size) * k_size, 0U);
+  scouted[(3 * k_size) + 5] = 1U;
+
+  Game::Session::SessionContext fought;
+  QJsonObject metadata;
+  {
+    const Game::Session::ScopedSession scope(fought);
+    fought.visibility().initialize(k_size, k_size, 1.0F);
+    ASSERT_TRUE(fought.visibility().restore_explored(scouted, k_size, k_size));
+    metadata = Game::Systems::GameStateSerializer::build_metadata(
+        fought.world(), nullptr, {}, {});
+  }
+
+  Game::Session::SessionContext loaded;
+  const Game::Session::ScopedSession scope(loaded);
+  loaded.visibility().initialize(k_size, k_size, 1.0F);
+  Game::Systems::GameStateSerializer::restore_visibility_from_metadata(
+      loaded, 1, metadata);
+
+  const auto* known = std::as_const(loaded.simulation_visibility()).grid_for(1);
+  ASSERT_NE(known, nullptr) << "a crew would gather only what is in sight";
+  EXPECT_EQ(known->state_at(5, 3), Game::Map::VisibilityState::Explored);
+  EXPECT_EQ(known->state_at(9, 9), Game::Map::VisibilityState::Unseen);
 }
 
 TEST(SaveRuntimeRestoreTest, ASaveBringsBackTheLaunchOfItsBattle) {

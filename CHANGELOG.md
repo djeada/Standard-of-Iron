@@ -108,6 +108,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
 - **Tents, carts and weapon racks stand where you see them.** Some were drawn up to two
   metres beside the place where they block the way, and one would jump aside when a
   house went up next to it.
+- **After a load, crews still know the ground you have scouted.** They found no trees
+  there and stood idle.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23
