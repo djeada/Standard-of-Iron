@@ -13,6 +13,10 @@
 #include "game/core/component_presentation.h"
 #include "game/core/entity.h"
 #include "game/core/wall_walk_geometry.h"
+#include "game/map/map_definition.h"
+#include "game/map/terrain.h"
+#include "game/map/terrain_service.h"
+#include "game/session/session_context.h"
 #include "game/units/building_body.h"
 #include "render/cache/static_building_batch.h"
 #include "render/entity/building_collapse.h"
@@ -21,6 +25,7 @@
 #include "render/entity/wall_renderer_common.h"
 #include "render/frame/entity_appearance.h"
 #include "render/frame/submitter.h"
+#include "render/frame/world_view.h"
 #include "render/geom/mesh.h"
 
 namespace {
@@ -35,6 +40,7 @@ struct RecordedMesh {
 class RecordingSubmitter final : public Render::GL::ISubmitter {
 public:
   std::vector<RecordedMesh> meshes;
+  QMatrix4x4 glow;
 
   void mesh(Render::GL::Mesh* mesh,
             const QMatrix4x4& model,
@@ -49,7 +55,9 @@ public:
       const QVector3D&, const QVector3D&, float, const QVector3D&, float) override {}
   void ground_marker(const Render::GL::GroundMarkerCmd&) override {}
   void grid(const QMatrix4x4&, const QVector3D&, float, float, float) override {}
-  void selection_smoke(const QMatrix4x4&, const QVector3D&, float) override {}
+  void selection_smoke(const QMatrix4x4& model, const QVector3D&, float) override {
+    glow = model;
+  }
   void healing_beam(const QVector3D&,
                     const QVector3D&,
                     const QVector3D&,
@@ -308,6 +316,43 @@ TEST(BuildingRenderCommon, RoomsRiseBeforeTheRoofAndReducedMotionShowsTheResult)
   Motion::set_reduced_motion(true);
   EXPECT_FLOAT_EQ(at(0.0F), complete);
   Motion::set_reduced_motion(reduced);
+}
+
+TEST(BuildingRenderCommon, TheGlowOfABuildingLiesOnTheHillsideItStandsOn) {
+  Game::Map::TerrainFeature hill{};
+  hill.type = Game::Map::TerrainType::Hill;
+  hill.radius = 8.0F;
+  hill.width = 16.0F;
+  hill.depth = 16.0F;
+  hill.height = 3.0F;
+  Game::Map::MapDefinition map;
+  map.grid.width = 28;
+  map.grid.height = 28;
+  map.grid.tile_size = 1.0F;
+  map.biome.ground_irregularity_enabled = false;
+  map.terrain.push_back(hill);
+  Game::Session::SessionContext session;
+  auto& terrain = session.terrain();
+  terrain.initialize(map);
+  QVector3D const site(6.0F, terrain.get_terrain_height(6.0F, 0.0F), 0.0F);
+  ASSERT_GT(site.y(), 0.3F);
+  ASSERT_LT(terrain.sample_ground_normal(site.x(), site.z()).y(), 0.98F);
+
+  Render::GL::DrawContext ctx;
+  ctx.world_view = Render::WorldView::of(session);
+  ctx.model.translate(site);
+  ctx.hovered = true;
+  RecordingSubmitter sink;
+  Render::GL::draw_building_selection_overlay(sink, ctx, {});
+
+  // A flat glow cannot follow the round of a hill exactly.
+  for (QVector3D const& rim : {QVector3D(0.4F, 0.0F, 0.0F),
+                               QVector3D(-0.4F, 0.0F, 0.0F),
+                               QVector3D(0.0F, 0.0F, 0.4F),
+                               QVector3D(0.0F, 0.0F, -0.4F)}) {
+    QVector3D const at = sink.glow.map(rim);
+    EXPECT_NEAR(at.y(), terrain.get_terrain_height(at.x(), at.z()), 0.2F);
+  }
 }
 
 TEST(BuildingRenderCommon, ReinforcedGateTowersLeaveThePassageClear) {

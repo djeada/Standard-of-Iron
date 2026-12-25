@@ -126,6 +126,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
   in the battle unseen, and Rome was paid for its loss again with every load.
 - **The speed keys work again.** Plus and minus change the speed of a battle; for a
   week they were offered in the settings and did nothing.
+- **Buildings on hills glow when you select them.** The glow lay at the height of the
+  plain, buried under the hill.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23
