@@ -72,6 +72,7 @@ TEST(GlContextLifetime, BuildingPreviewReadsBackEachFrameBeforeContextTeardown) 
         << preview.readAll().toStdString();
     ASSERT_EQ(preview.exitCode(), 0) << preview.readAll().toStdString();
 
+    QImage previous;
     for (const auto* state : {"intact", "damaged", "destroyed"}) {
       SCOPED_TRACE(state);
       const auto name = QStringLiteral("roman_temple_%1.png").arg(state);
@@ -84,6 +85,8 @@ TEST(GlContextLifetime, BuildingPreviewReadsBackEachFrameBeforeContextTeardown) 
         }
       }
       EXPECT_GT(colors.size(), 8U) << "The shader pass returned a blank frame";
+      EXPECT_NE(tile, previous) << "The previous damage state was read back twice";
+      previous = tile;
     }
   }
 }

@@ -84,9 +84,9 @@ void add_hanging(Parts& parts,
   parts.add_palette_box(centre, size(width * .91F, height * .90F, .016F), k_team);
   const float diamond = std::min(width, height) * .41F;
   const auto turn = Detail::facade_rotation(plane, 45);
-  parts.add_rotated_box(centre, size(diamond, diamond, .021F), turn, k_gilt);
   parts.add_palette_rotated_box(
       centre, size(diamond * .50F, diamond * .50F, .026F), turn, k_team);
+  parts.add_rotated_box(centre, size(diamond, diamond, .021F), turn, k_gilt);
 }
 
 void add_window(Parts& parts, const QVector3D& centre, bool side, bool lit) {

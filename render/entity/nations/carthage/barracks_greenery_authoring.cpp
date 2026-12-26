@@ -29,6 +29,7 @@ namespace {
 
 constexpr auto k_mask_intact = k_building_state_mask_intact;
 constexpr auto k_mask_normal = BuildingStateMask::Normal;
+constexpr QVector3D k_snow{0.86F, 0.89F, 0.94F};
 
 // The local Y axis follows the stem. A folded section carries the blade
 // up to the middle of the frond, then narrows to a drooping point.
@@ -105,12 +106,9 @@ void add_palm(BuildingArchetypeDesc& desc,
     const float yaw = i * 2.4F + .29F * seed;
     const float reach = .58F - .023F * i;
     const QVector3D tip(std::sin(yaw) * reach, -.36F + .05F * i, std::cos(yaw) * reach);
-    desc.add_axial_mesh(palm_frond,
-                        crown,
-                        crown + tip,
-                        .095F,
-                        weathered(i < 6 ? c.frond_dark : c.frond, seed + i, .12F),
-                        k_mask_intact);
+    // The lower, older leaves weather more than the fresh green crown.
+    const auto color = i < 6 ? weathered(c.frond_dark, seed + i, .12F) : c.frond;
+    desc.add_axial_mesh(palm_frond, crown, crown + tip, .095F, color, k_mask_intact);
   }
   for (float side : {-1.F, 1.F}) {
     desc.add_axial_mesh(fir_boughs,
@@ -129,7 +127,6 @@ void add_fir(BuildingArchetypeDesc& desc,
              int seed) {
   const QVector3D needle{0.13F, 0.24F, 0.17F};
   const QVector3D needle_dark{0.09F, 0.18F, 0.13F};
-  const QVector3D snow{0.86F, 0.89F, 0.94F};
   {
     BuildingPartMaterial const timber(desc, k_building_material_wood);
     desc.add_cylinder(base,
@@ -156,7 +153,7 @@ void add_fir(BuildingArchetypeDesc& desc,
                         at(low + .052F),
                         at(high + .016F),
                         radius * .865F,
-                        snow,
+                        k_snow,
                         k_mask_intact);
   }
 }
@@ -169,6 +166,18 @@ auto build_barracks_greenery_desc_impl(bool cold_climate) -> BuildingArchetypeDe
     const bool front = side > 0.F;
     const QVector3D base =
         front ? QVector3D(1.74F, 0, 1.44F) : QVector3D(-1.80F, 0, -.42F);
+    // Carry the planting bed up through the steps to the platform surface.
+    {
+      BuildingPartMaterial const curb(desc, k_building_material_stone);
+      desc.add_box(base + QVector3D(0, .125F, 0),
+                   {.155F, .125F, .155F},
+                   c.sandstone_light,
+                   k_mask_intact);
+      desc.add_box(base + QVector3D(0, .252F, 0),
+                   {.124F, .008F, .124F},
+                   cold_climate ? k_snow : BuildingPalette::k_earth_dark,
+                   k_mask_intact);
+    }
     if (cold_climate) {
       add_fir(desc, c, base, front ? 1.85F : 2.10F, front ? 3 : 7);
     } else {
