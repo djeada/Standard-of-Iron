@@ -11739,14 +11739,6 @@ by zobaczyć podgląd</translation>
         <translation>Wycofaj rozbite szeregi za bramę i postaw świeżych ludzi na grzbiecie. Nikt nie walczy z umarłymi w otwartym polu.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>To już wszystko, co było w kurhanach, razem z królami. Utrzymaj tę falę, a do wiosny nic więcej nie wyjdzie z ziemi.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>Kurhany się otwierają. Niech przyjdą do mostu; każdy z nich musi go przejść, a ma on tylko siedem kroków szerokości.</translation>
-    </message>
-    <message>
         <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
         <translation>Kurhany na północnym brzegu się otworzyły i wszystko, co w nich było, idzie na południe. Nad Szarą Wodą jest tylko jeden most. Utrzymaj go przez cztery powstania umarłych, każde większe od poprzedniego, mając mur, dwa grzbiety i stu ludzi.</translation>
     </message>
@@ -12371,10 +12363,6 @@ by zobaczyć podgląd</translation>
         <translation>Teraz do kapliczki. Utrzymajcie ją, aż zawiśnie nasz sztandar.</translation>
     </message>
     <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>Powstaje ostatni szereg. Zewrzyjcie szyki. Chcę was wszystkich widzieć na apelu.</translation>
-    </message>
-    <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
         <translation>Oczyść Stary Cmentarz, by odciąć Grobowiec od łuczników.</translation>
     </message>
@@ -12753,6 +12741,18 @@ by zobaczyć podgląd</translation>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>Rozbij stary grób na północ od twojego wzgórza, zanim Rzymianie policzą jego zmarłych jako swoich.</translation>
+    </message>
+    <message>
+        <source>The barrow kings are on the road. That dragon can fly straight over the gate. Archers, spread out on the ridges and bring it down first!</source>
+        <translation>Królowie kurhanów są już na drodze. Ten smok może przelecieć prosto nad bramą. Łucznicy, rozproszcie się na grzbietach wzgórz i najpierw go strąćcie!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>Kurhany się otwierają. Niech pierwsze szeregi podejdą do mostu. Ma siedem kroków szerokości i nie oddamy ani jednego.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs. Open the ranks before it breathes fire. Archers, aim between the ribs!</source>
+        <translation>Skrzydła nad grobowcami. Rozluźnić szeregi, zanim zionie ogniem. Łucznicy, celować między żebra!</translation>
     </message>
 </context>
 <context>
@@ -18877,6 +18877,26 @@ Prawy przycisk anuluje.</translation>
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>Wybierz filozofa, aby badać mieszkalnictwo lub murarstwo. Dwóch filozofów może jednocześnie pracować nad różnymi projektami. Każ mu zaatakować, a przywoła piorun, który rani i spowalnia wszystkich wokół celu.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers. Its fire bursts among packed ranks and leaves the ground alight.</source>
+        <translation>Przelatuje nad murami i rzekami. Jego ogień wybucha wśród zwartych szeregów, a ziemia dalej płonie.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>Żelazny smok</translation>
+    </message>
+    <message>
+        <source>Spread out and loose arrows from beyond its reach while it draws its next breath.</source>
+        <translation>Rozproszcie się i zasypcie go strzałami spoza jego zasięgu, gdy nabiera tchu.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>Kapłani grobowi spięli kości smoka żelaznymi okuciami zerwanymi ze strzaskanej bramy. Między jego żebrami zawiesili kosz z żarem i karmili płomienie imionami pogrzebanych.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>Skrzydlaty strażnik grobowców</translation>
     </message>
 </context>
 <context>

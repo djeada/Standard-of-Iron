@@ -13,7 +13,7 @@ namespace {
 
 // clang-format off
 [[maybe_unused]] const char* const k_asset_strings[] = {
-    // 1465 strings across 10 contexts.
+    // 1470 strings across 10 contexts.
     // ---- Missions (652) ----
     QT_TRANSLATE_NOOP("Missions", "202 BC, near Zama in Africa: Publius Cornelius Scipio - son of the consul of 218, soon to be called Africanus - drew up his maniples one behind another instead of in the usual chequer, leaving straight lanes held by velites through which Hannibal's eighty elephants could be driven or let pass. Masinissa's Numidian horse on the right and Laelius's Italian cavalry on the left drove Hannibal's cavalry off the field. Hannibal's three lines - Ligurian, Gallic, Balearic and Moorish mercenaries; Carthaginian and African levies; his veterans of Italy held back in the third - fought the legions to a standstill until the Roman and Numidian cavalry returned and struck the third line from behind. The Iron Sepulcher's intervention is the campaign's deliberate dark-fantasy break from history."),
     QT_TRANSLATE_NOOP("Missions", "203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold."),
@@ -330,7 +330,6 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "One consul and an empty city is not a garrison."),
     QT_TRANSLATE_NOOP("Missions", "One crossing broken. Nobody follows them into the water; the river is ours only while we stay out of it."),
     QT_TRANSLATE_NOOP("Missions", "One general and an empty city is not a defence."),
-    QT_TRANSLATE_NOOP("Missions", "One last rank coming up. Close the gaps. I want every man here for the count."),
     QT_TRANSLATE_NOOP("Missions", "One narrow ramp climbs from the lower ward to the citadel gate. Break that gate as well, and hold the garrison hall's yard until it falls to Carthage."),
     QT_TRANSLATE_NOOP("Missions", "One officer and no line. The dead do not slow down for one man."),
     QT_TRANSLATE_NOOP("Missions", "One officer, no line. The next column will not even slow down."),
@@ -430,7 +429,6 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "Terrace skirmishers"),
     QT_TRANSLATE_NOOP("Missions", "That gate holds. Count the men, mend the gate, and send the reserve back to the Esquiline. He is not finished; he is looking for the next door."),
     QT_TRANSLATE_NOOP("Missions", "That gate holds. Do not stand there admiring it — the crews go out now, and they come back before the next horn."),
-    QT_TRANSLATE_NOOP("Missions", "That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring."),
     QT_TRANSLATE_NOOP("Missions", "That was the screen. Put the archers on the ridge before the reserve remembers it is there."),
     QT_TRANSLATE_NOOP("Missions", "That was the van's road home. Maharbal will collect whoever is still walking in the morning."),
     QT_TRANSLATE_NOOP("Missions", "The African dies in his own fog by his own lake. Tell the Senate it was done by the new man they never wanted for consul."),
@@ -469,7 +467,8 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "The allied wing is on the southern road. They know this country - they own most of it, or did, before you started eating it."),
     QT_TRANSLATE_NOOP("Missions", "The assault is spent and there is nobody left to carry a ladder."),
     QT_TRANSLATE_NOOP("Missions", "The barrow diggers"),
-    QT_TRANSLATE_NOOP("Missions", "The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide."),
+    QT_TRANSLATE_NOOP("Missions", "The barrow kings are on the road. That dragon can fly straight over the gate. Archers, spread out on the ridges and bring it down first!"),
+    QT_TRANSLATE_NOOP("Missions", "The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one."),
     QT_TRANSLATE_NOOP("Missions", "The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men."),
     QT_TRANSLATE_NOOP("Missions", "The bridge column"),
     QT_TRANSLATE_NOOP("Missions", "The bridge is gone. Take the south road and do not stop, and do not look back at who is following."),
@@ -640,6 +639,7 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "We will not climb your wall, consul. We will stand on your fields and wait, and you will open the gate yourself to go and cut your own wheat."),
     QT_TRANSLATE_NOOP("Missions", "We're through! Anyone who can walk, come help us unload."),
     QT_TRANSLATE_NOOP("Missions", "Win the cavalry duel"),
+    QT_TRANSLATE_NOOP("Missions", "Wings above the tombs. Open the ranks before it breathes fire. Archers, aim between the ribs!"),
     QT_TRANSLATE_NOOP("Missions", "Winter 218 BC: after the victory on the Trebia, Hannibal attacked the depot near Placentia and then stormed Victumulae, a fortified market of the Insubrian plain where the people of the district had gathered for safety. Livy records that it fell to assault and was sacked. This altered history gives the town a Roman praefect, a citadel garrison and a relief force on the Placentia road."),
     QT_TRANSLATE_NOOP("Missions", "With the consul dead, its camp belongs to nobody. Stand in the yard until it is yours."),
     QT_TRANSLATE_NOOP("Missions", "With the consul down, the town belongs to nobody. Hold the yard until the standard changes."),
@@ -743,7 +743,7 @@ namespace {
     QT_TRANSLATE_NOOP("Nations", "Testudo"),
     QT_TRANSLATE_NOOP("Nations", "The Iron Sepulcher"),
 
-    // ---- Units (155) ----
+    // ---- Units (160) ----
     QT_TRANSLATE_NOOP("Units", "A tower rolled up to the curtain turned a wall from a barrier into a road."),
     QT_TRANSLATE_NOOP("Units", "African War Elephant"),
     QT_TRANSLATE_NOOP("Units", "An ancient army marched with its own carpenters and masons, raising and fortifying a camp every night."),
@@ -794,6 +794,7 @@ namespace {
     QT_TRANSLATE_NOOP("Units", "Fast enough to choose its own fight, and it rides down archers left without a screen."),
     QT_TRANSLATE_NOOP("Units", "Field surgeon"),
     QT_TRANSLATE_NOOP("Units", "Fireball"),
+    QT_TRANSLATE_NOOP("Units", "Flies over walls and rivers. Its fire bursts among packed ranks and leaves the ground alight."),
     QT_TRANSLATE_NOOP("Units", "For the scholars of the ancient Mediterranean, the question of how to live well began with the city itself."),
     QT_TRANSLATE_NOOP("Units", "Fragile once contacted. Cavalry overruns it whenever it has no melee screen."),
     QT_TRANSLATE_NOOP("Units", "Gallic Cavalry"),
@@ -819,6 +820,7 @@ namespace {
     QT_TRANSLATE_NOOP("Units", "Iberian Cavalry"),
     QT_TRANSLATE_NOOP("Units", "Iberian Swordsmen"),
     QT_TRANSLATE_NOOP("Units", "Iberian horsemen carried the small round caetra and the falcata. At Cannae they rode beside the Gauls on the left wing and helped ride down the Roman cavalry."),
+    QT_TRANSLATE_NOOP("Units", "Iron Dragon"),
     QT_TRANSLATE_NOOP("Units", "Its arrows carry a curse that drains the will of everything they strike."),
     QT_TRANSLATE_NOOP("Units", "Its quiver was buried with it, and the curse worked into the shafts outlasted the hand that drew the bow."),
     QT_TRANSLATE_NOOP("Units", "Lancer cavalry"),
@@ -866,6 +868,7 @@ namespace {
     QT_TRANSLATE_NOOP("Units", "Slow, blind to what is beside it, and helpless once swordsmen reach the crew."),
     QT_TRANSLATE_NOOP("Units", "Slower and weaker than the living line it imitates, and nothing in the field can mend it."),
     QT_TRANSLATE_NOOP("Units", "Spearman"),
+    QT_TRANSLATE_NOOP("Units", "Spread out and loose arrows from beyond its reach while it draws its next breath."),
     QT_TRANSLATE_NOOP("Units", "Still cavalry. A braced spear line stops it, and it cannot trade with archers at range."),
     QT_TRANSLATE_NOOP("Units", "Swordsman"),
     QT_TRANSLATE_NOOP("Units", "The Barcids raised their best foot in Spain. Iberian swordsmen wore white tunics edged in crimson and fought with the curved falcata."),
@@ -876,6 +879,7 @@ namespace {
     QT_TRANSLATE_NOOP("Units", "The bolt throwers of Carthage were built in the same yards as its fleet, by the same shipwrights."),
     QT_TRANSLATE_NOOP("Units", "The equites were drawn from the wealthiest citizens, and Rome's cavalry was never the equal of its infantry."),
     QT_TRANSLATE_NOOP("Units", "The fabri built the roads, the bridges and the fortified camp that went up every single night of a march."),
+    QT_TRANSLATE_NOOP("Units", "The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried."),
     QT_TRANSLATE_NOOP("Units", "The legionary's short sword and heavy javelin were built for one thing: closing the last twenty paces and winning there."),
     QT_TRANSLATE_NOOP("Units", "The longest reach in any army, and quick enough to loose again before its target closes."),
     QT_TRANSLATE_NOOP("Units", "The longest reach of any mounted troop, striking before the enemy line can answer."),
@@ -898,6 +902,7 @@ namespace {
     QT_TRANSLATE_NOOP("Units", "Vulnerable to cavalry and sustained melee."),
     QT_TRANSLATE_NOOP("Units", "War Elephant"),
     QT_TRANSLATE_NOOP("Units", "War elephants terrified armies that had never met them, and were nearly useless against those that had."),
+    QT_TRANSLATE_NOOP("Units", "Winged tomb guardian"),
     QT_TRANSLATE_NOOP("Units", "Wins the straight infantry fight against spears, and overruns unescorted siege in seconds."),
 
     // ---- Formation (9) ----

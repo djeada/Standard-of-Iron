@@ -11757,14 +11757,6 @@ to see preview</source>
         <translation>اسحب الصفوف المكسورة خلف البوابة وضع رجالًا جددًا على التل. لا أحد يقاتل الموتى في أرض مكشوفة.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>هذه كل ما في المدافن على الطريق، ملوكها وكل شيء. اصمد أمام هذه، ولن يخرج شيء آخر من الأرض حتى الربيع.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>المدافن تنفتح. دعهم يأتون إلى الجسر؛ على كل واحد منهم أن يعبره، وعرضه سبع خطوات فقط.</translation>
-    </message>
-    <message>
         <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
         <translation>انفتحت المدافن على الضفة الشمالية، وكل ما كان فيها يسير جنوبًا. ثمة جسر واحد فوق المياه الرمادية. احمِه في وجه أربع نهضات للموتى، كل واحدة أكبر من سابقتها، بسور وتلّين ومئة رجل.</translation>
     </message>
@@ -12389,10 +12381,6 @@ to see preview</source>
         <translation>إلى المزار الآن. اثبتوا حتى ترتفع رايتنا.</translation>
     </message>
     <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>ينهض صفّ أخير. سدّوا الثغرات. أريد الجميع هنا حين أنادي الأسماء.</translation>
-    </message>
-    <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
         <translation>طهّر المقبرة القديمة لتحرم الضريح من رماته.</translation>
     </message>
@@ -12771,6 +12759,18 @@ to see preview</source>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>اكسر القبر القديم شمال تلّك قبل أن يعدّ الرومان موتاه من موتاهم.</translation>
+    </message>
+    <message>
+        <source>The barrow kings are on the road. That dragon can fly straight over the gate. Archers, spread out on the ridges and bring it down first!</source>
+        <translation>ملوك المدافن على الطريق. ذاك التنين قادر على الطيران فوق البوابة مباشرةً. أيها الرماة، انتشروا على قمم التلال وأسقطوه أولًا!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>المدافن تنفتح. دعوا الصفوف الأولى تتقدّم إلى الجسر. عرضه سبع خطوات، ولن نفرّط في خطوة واحدة.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs. Open the ranks before it breathes fire. Archers, aim between the ribs!</source>
+        <translation>أجنحة فوق القبور. افتحوا الصفوف قبل أن ينفث النار. أيها الرماة، سدّدوا بين أضلاعه!</translation>
     </message>
 </context>
 <context>
@@ -18904,6 +18904,26 @@ Right-click to cancel.</source>
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>اختر فيلسوفًا لدراسة الإسكان أو البناء بالحجر. يمكن لفيلسوفين العمل على مشروعين مختلفين في الوقت نفسه. مُره بالهجوم فيستدعي صاعقة تؤذي وتبطئ كل من حول الهدف.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers. Its fire bursts among packed ranks and leaves the ground alight.</source>
+        <translation>يطير فوق الأسوار والأنهار. تنفجر نيرانه بين الصفوف المتراصّة وتترك الأرض مشتعلة.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>التنين الحديدي</translation>
+    </message>
+    <message>
+        <source>Spread out and loose arrows from beyond its reach while it draws its next breath.</source>
+        <translation>تفرّقوا وأمطروه بالسهام من خارج مدى نيرانه وهو يلتقط أنفاسه.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>شدّ كهنة القبور عظام تنين بعضها إلى بعض بأطواق حديدية انتزعوها من بوابة محطّمة. وعلّقوا بين أضلاعه مجمرةً وأطعموا نارها أسماء المدفونين.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>حارس القبور المجنّح</translation>
     </message>
 </context>
 <context>

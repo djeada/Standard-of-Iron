@@ -11739,14 +11739,6 @@ to see preview</source>
         <translation>Отведите разбитые ряды за ворота и поставьте на гребень свежих людей. С мёртвыми никто не дерётся в открытом поле.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>Это все курганы разом, вместе с королями. Выдержите эту волну, и до весны из земли больше ничего не выйдет.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>Курганы раскрываются. Пусть идут к мосту: каждому из них придётся по нему пройти, а он всего семь шагов в ширину.</translation>
-    </message>
-    <message>
         <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
         <translation>Курганы на северном берегу раскрылись, и всё, что в них лежало, идёт на юг. Через Серую Воду ведёт лишь один мост. Удержите его против четырёх восстаний мёртвых, каждое больше предыдущего, имея стену, два гребня и слишком мало людей.</translation>
     </message>
@@ -12371,10 +12363,6 @@ to see preview</source>
         <translation>Теперь к святилищу. Держитесь, пока не поднимется наше знамя.</translation>
     </message>
     <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>Поднимается последняя шеренга. Сомкните ряды. Хочу видеть всех на перекличке.</translation>
-    </message>
-    <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
         <translation>Очистите Старое кладбище, чтобы лишить Гробницу лучников.</translation>
     </message>
@@ -12753,6 +12741,18 @@ to see preview</source>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>Разорите старую могилу к северу от вашего холма, пока римляне не записали её мёртвых в свои.</translation>
+    </message>
+    <message>
+        <source>The barrow kings are on the road. That dragon can fly straight over the gate. Archers, spread out on the ridges and bring it down first!</source>
+        <translation>Курганные короли уже на дороге. Этот дракон может перелететь прямо через ворота. Лучники, рассредоточьтесь по гребням холмов и первым делом сбейте его!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>Курганы раскрываются. Пусть первые ряды подойдут к мосту. Семь шагов в ширину, и ни шагу мы не уступим.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs. Open the ranks before it breathes fire. Archers, aim between the ribs!</source>
+        <translation>Крылья над гробницами. Разомкните ряды, пока он не выдохнул пламя. Лучники, цельтесь между рёбер!</translation>
     </message>
 </context>
 <context>
@@ -18877,6 +18877,26 @@ Right-click to cancel.</source>
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>Выберите философа, чтобы изучать жилищное строительство или каменную кладку. Два философа могут одновременно работать над разными проектами. Прикажите ему атаковать, и он призовёт молнию, которая ранит и замедляет всех вокруг цели.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers. Its fire bursts among packed ranks and leaves the ground alight.</source>
+        <translation>Перелетает через стены и реки. Его пламя взрывается в гуще сомкнутых рядов и поджигает землю.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>Железный дракон</translation>
+    </message>
+    <message>
+        <source>Spread out and loose arrows from beyond its reach while it draws its next breath.</source>
+        <translation>Рассредоточьтесь и, пока дракон набирает воздух, осыпайте его стрелами оттуда, где он вас не достанет.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>Могильные жрецы скрепили кости дракона железными полосами, сорванными с разбитых ворот. Между рёбер они подвесили жаровню и кормили её огонь именами погребённых.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>Крылатый страж гробниц</translation>
     </message>
 </context>
 <context>

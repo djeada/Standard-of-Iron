@@ -11727,14 +11727,6 @@ bir harita seç</translation>
         <translation>Dağılan sıraları kapının arkasına çek ve sırta taze adamlar koy. Kimse ölülerle açık arazide savaşmaz.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>Yoldakiler höyüklerin hepsi, kralları dahil. Bunu tutarsan bahara kadar yerden başka hiçbir şey çıkmaz.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>Höyükler açılıyor. Köprüye gelsinler; her biri onu geçmek zorunda ve köprü yalnızca yedi adım genişliğinde.</translation>
-    </message>
-    <message>
         <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
         <translation>Kuzey kıyısındaki höyükler açıldı ve içlerindeki her şey güneye yürüyor. Gri Su&apos;nun üzerinde tek bir köprü var. Bir sur, iki sırt ve yüz adamla, her biri öncekinden büyük dört ölü dirilişine karşı onu tut.</translation>
     </message>
@@ -12359,10 +12351,6 @@ bir harita seç</translation>
         <translation>Şimdi sunağa. Sancağımız yükselene kadar orayı tutun.</translation>
     </message>
     <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>Son bir sıra daha diriliyor. Safları sıklaştırın. Yoklamada herkesi burada istiyorum.</translation>
-    </message>
-    <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
         <translation>Eski Mezarlık’ı arındırarak Kabir’i okçusuz bırak.</translation>
     </message>
@@ -12741,6 +12729,18 @@ bir harita seç</translation>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>Romalılar ölülerini kendilerininmiş gibi saymadan önce tepenin kuzeyindeki eski mezarı kır.</translation>
+    </message>
+    <message>
+        <source>The barrow kings are on the road. That dragon can fly straight over the gate. Archers, spread out on the ridges and bring it down first!</source>
+        <translation>Höyük kralları yolda. O ejderha kapının üzerinden uçup geçebilir. Okçular, sırtlara yayılın ve önce onu indirin!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>Höyükler açılıyor. Bırakın ön saflar köprüye gelsin. Köprünün eni yedi adım, tek adımını bile vermeyiz.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs. Open the ranks before it breathes fire. Archers, aim between the ribs!</source>
+        <translation>Mezarların üstünde kanatlar var. Ateş püskürtmeden safları açın. Okçular, kaburgalarının arasına nişan alın!</translation>
     </message>
 </context>
 <context>
@@ -18859,6 +18859,26 @@ Right-click to cancel.</source>
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>Konut veya Taş İşçiliği araştırmak için bir filozof seçin. İki filozof aynı anda farklı projeler üzerinde çalışabilir. Saldırmasını emredin, hedefin çevresindeki herkesi yaralayan ve yavaşlatan bir yıldırım çağırsın.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers. Its fire bursts among packed ranks and leaves the ground alight.</source>
+        <translation>Surların ve nehirlerin üzerinden uçar. Püskürttüğü ateş sık safların arasında patlar ve yerde yanmaya devam eder.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>Demir Ejderha</translation>
+    </message>
+    <message>
+        <source>Spread out and loose arrows from beyond its reach while it draws its next breath.</source>
+        <translation>Dağılın ve ejderha yeniden soluk alırken menzilinin dışından ona ok yağdırın.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>Mezar rahipleri bir ejderhanın kemiklerini kırık bir kapıdan söktükleri demir kuşaklarla birbirine bağladılar. Kaburgalarının arasına bir mangal astılar ve közlerini toprağa gömülenlerin adlarıyla beslediler.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>Kanatlı mezar muhafızı</translation>
     </message>
 </context>
 <context>

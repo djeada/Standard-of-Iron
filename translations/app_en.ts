@@ -11733,14 +11733,6 @@ to see preview</translation>
         <translation>Pull the broken files back behind the gate and put fresh men on the ridge. Nobody fights the dead on open ground.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</translation>
-    </message>
-    <message>
         <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
         <translation>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</translation>
     </message>
@@ -12365,10 +12357,6 @@ to see preview</translation>
         <translation>Now to the shrine. Hold it until our standard goes up.</translation>
     </message>
     <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>One last rank coming up. Close the gaps. I want every man here for the count.</translation>
-    </message>
-    <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
         <translation>Purify the Old Graveyard to cut off the Sepulcher’s archers.</translation>
     </message>
@@ -12747,6 +12735,18 @@ to see preview</translation>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>Break the old grave north of your hill before the Romans count its dead as theirs.</translation>
+    </message>
+    <message>
+        <source>The barrow kings are on the road. That dragon can fly straight over the gate. Archers, spread out on the ridges and bring it down first!</source>
+        <translation>The barrow kings are on the road. That dragon can fly straight over the gate. Archers, spread out on the ridges and bring it down first!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs. Open the ranks before it breathes fire. Archers, aim between the ribs!</source>
+        <translation>Wings above the tombs. Open the ranks before it breathes fire. Archers, aim between the ribs!</translation>
     </message>
 </context>
 <context>
@@ -18868,6 +18868,26 @@ Right-click to cancel.</translation>
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers. Its fire bursts among packed ranks and leaves the ground alight.</source>
+        <translation>Flies over walls and rivers. Its fire bursts among packed ranks and leaves the ground alight.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>Iron Dragon</translation>
+    </message>
+    <message>
+        <source>Spread out and loose arrows from beyond its reach while it draws its next breath.</source>
+        <translation>Spread out and loose arrows from beyond its reach while it draws its next breath.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>Winged tomb guardian</translation>
     </message>
 </context>
 <context>

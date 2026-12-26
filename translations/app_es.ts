@@ -11733,14 +11733,6 @@ para ver la vista previa</translation>
         <translation>Retira las filas rotas detrás de la puerta y pon hombres frescos en la cresta. Nadie lucha contra los muertos en campo abierto.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>Ahí va todo lo que había en los túmulos, reyes incluidos. Resiste esta y nada más saldrá de la tierra hasta la primavera.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>Los túmulos se abren. Que vengan al puente; todos tienen que cruzarlo, y solo mide siete pasos de ancho.</translation>
-    </message>
-    <message>
         <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
         <translation>Los túmulos de la orilla norte se han abierto y todo lo que contenían camina hacia el sur. Solo hay un puente sobre el Agua Gris. Defiéndelo durante cuatro alzamientos de muertos, cada uno mayor que el anterior, con un muro, dos crestas y cien hombres.</translation>
     </message>
@@ -12365,10 +12357,6 @@ para ver la vista previa</translation>
         <translation>Ahora, al santuario. Mantened la posición hasta que ondee nuestro estandarte.</translation>
     </message>
     <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>Se alza una última fila. Cerrad los huecos. Quiero a todos presentes cuando pase lista.</translation>
-    </message>
-    <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
         <translation>Purifica el Viejo Cementerio para dejar al Sepulcro sin arqueros.</translation>
     </message>
@@ -12747,6 +12735,18 @@ para ver la vista previa</translation>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>Quiebra la vieja tumba al norte de tu colina antes de que los romanos cuenten a sus muertos como propios.</translation>
+    </message>
+    <message>
+        <source>The barrow kings are on the road. That dragon can fly straight over the gate. Archers, spread out on the ridges and bring it down first!</source>
+        <translation>Los reyes de los túmulos ya están en el camino. Ese dragón puede pasar volando por encima del portón. ¡Arqueros, dispersaos por las crestas y derribadlo primero!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>Los túmulos se abren. Dejad que las primeras filas lleguen al puente. Tiene siete pasos de ancho y defenderemos cada uno de ellos.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs. Open the ranks before it breathes fire. Archers, aim between the ribs!</source>
+        <translation>¡Alas sobre las tumbas! Abrid las filas antes de que escupa fuego. ¡Arqueros, apuntad entre las costillas!</translation>
     </message>
 </context>
 <context>
@@ -18868,6 +18868,26 @@ Clic derecho para cancelar.</translation>
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>Selecciona un filósofo para estudiar Vivienda o Albañilería. Dos filósofos pueden trabajar a la vez en proyectos distintos. Ordénale atacar e invocará un rayo que hiere y ralentiza a todos los que rodean al objetivo.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers. Its fire bursts among packed ranks and leaves the ground alight.</source>
+        <translation>Sobrevuela murallas y ríos. Su fuego estalla entre las filas apretadas y deja el suelo en llamas.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>Dragón de hierro</translation>
+    </message>
+    <message>
+        <source>Spread out and loose arrows from beyond its reach while it draws its next breath.</source>
+        <translation>Dispersa a tus tropas y dispara flechas desde fuera de su alcance mientras toma aire de nuevo.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>Los sacerdotes sepulcrales unieron los huesos de un dragón con los herrajes de un portón destrozado. Colgaron un brasero entre sus costillas y alimentaron las brasas con los nombres de los difuntos.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>Guardián alado de las tumbas</translation>
     </message>
 </context>
 <context>
