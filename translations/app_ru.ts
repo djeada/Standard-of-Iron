@@ -1110,7 +1110,7 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Close weapon</source>
-        <translation>Ближнее оружие</translation>
+        <translation>Оружие ближнего боя</translation>
     </message>
     <message>
         <source>Favoured weapon: includes the %1% mastery bonus.</source>
@@ -6106,7 +6106,7 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Split</source>
-        <translation>Поровну</translation>
+        <translation>Разделить</translation>
     </message>
     <message>
         <source>Break the selected squad into two smaller ones so they can work or fight in two places at once.</source>
@@ -6134,7 +6134,7 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Join</source>
-        <translation>Слить</translation>
+        <translation>Объединить</translation>
     </message>
     <message>
         <source>Result</source>
@@ -6366,7 +6366,7 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Lead Commander</source>
-        <translation>Вести полководца</translation>
+        <translation>Управлять полководцем</translation>
     </message>
     <message>
         <source>Lead</source>
@@ -6381,8 +6381,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Режим</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>Переключает между тактическим видом и прямым боем полководцем от третьего лица.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Переключайтесь между тактическим обзором и боем за полководца от третьего лица.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -6469,7 +6469,7 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Planting flag</source>
-        <translation>Водружает знамя</translation>
+        <translation>Установка знамени</translation>
     </message>
     <message>
         <source>Moving commander</source>
@@ -6477,71 +6477,71 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Flag active</source>
-        <translation>Знамя стоит</translation>
+        <translation>Знамя установлено</translation>
     </message>
     <message>
         <source>Ready</source>
         <translation>Готово</translation>
     </message>
     <message>
-        <source>Left-click a destination to confirm the rally flag.</source>
-        <translation>Щёлкните левой по месту, чтобы утвердить знамя сбора.</translation>
+        <source>Left-click where you want the commander to plant the rally flag.</source>
+        <translation>Щёлкните левой кнопкой мыши там, где полководец должен установить знамя сбора.</translation>
     </message>
     <message>
-        <source>The commander is planting the flag. Interruptions will cancel the rally.</source>
-        <translation>Полководец водружает знамя. Помеха отменит сбор.</translation>
+        <source>The commander is planting the flag. Interrupting him cancels the rally.</source>
+        <translation>Полководец устанавливает знамя. Если ему помешают, сбор отменится.</translation>
     </message>
     <message>
-        <source>The commander is marching to the chosen point before planting the flag.</source>
-        <translation>Полководец идёт к выбранной точке, прежде чем водрузить знамя.</translation>
+        <source>The commander is on the way to plant the flag.</source>
+        <translation>Полководец идёт к месту установки знамени.</translation>
     </message>
     <message>
-        <source>Troops have already received a normal move order to this rally flag.</source>
-        <translation>Отряды уже получили обычный приказ идти к этому знамени сбора.</translation>
+        <source>Your troops have orders to move to this flag.</source>
+        <translation>Ваши отряды получили приказ идти к этому знамени.</translation>
     </message>
     <message>
-        <source>Choose a destination, march there, plant the flag, then order all controllable troops there.</source>
-        <translation>Выберите место, дойдите туда, водрузите знамя, а затем пошлите туда все подвластные отряды.</translation>
+        <source>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</source>
+        <translation>Выберите место. Полководец отправится туда, установит знамя и прикажет всем подконтрольным вам отрядам собраться у него.</translation>
     </message>
     <message>
-        <source>Cancel Rally Placement</source>
-        <translation>Отменить установку сбора</translation>
+        <source>Cancel Flag Placement</source>
+        <translation>Отменить установку знамени</translation>
     </message>
     <message>
-        <source>Rally In Progress</source>
-        <translation>Сбор идёт</translation>
+        <source>Rally in Progress</source>
+        <translation>Идёт сбор войск</translation>
     </message>
     <message>
-        <source>Reposition Rally [R]</source>
-        <translation>Переставить сбор [R]</translation>
+        <source>Move Rally Flag [%1]</source>
+        <translation>Перенести знамя [%1]</translation>
     </message>
     <message>
-        <source>Place Rally [R]</source>
-        <translation>Поставить сбор [R]</translation>
+        <source>Place Rally Flag [%1]</source>
+        <translation>Установить знамя [%1]</translation>
     </message>
     <message>
         <source>Vanguard Rush</source>
         <translation>Рывок авангарда</translation>
     </message>
     <message>
-        <source>Explode forward into the focused enemy and open a punish.</source>
-        <translation>Рванитесь вперёд на выбранного врага и откройте окно расплаты.</translation>
+        <source>Rush your target to knock them back and leave them briefly vulnerable.</source>
+        <translation>Совершите рывок к цели, чтобы отбросить её и ненадолго сделать уязвимой.</translation>
     </message>
     <message>
         <source>Second Wind</source>
         <translation>Второе дыхание</translation>
     </message>
     <message>
-        <source>Recover posture and stamina, then steady yourself for the next exchange.</source>
-        <translation>Верните стойку и выносливость, затем соберитесь перед новым разменом.</translation>
+        <source>Regain your balance and stamina and prepare to block the next blow.</source>
+        <translation>Восстановите равновесие и выносливость и приготовьтесь отразить следующий удар.</translation>
     </message>
     <message>
         <source>Weapon Special / Shield Bash</source>
         <translation>Приём оружием / Удар щитом</translation>
     </message>
     <message>
-        <source>Use your weapon technique, or hold guard for a shield-bash stagger burst.</source>
-        <translation>Примените приём оружием или удерживайте защиту, чтобы ударом щита сбить врага с ног.</translation>
+        <source>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</source>
+        <translation>Примените приём оружием или удерживайте блок и ударьте щитом, чтобы вывести врага из равновесия.</translation>
     </message>
     <message>
         <source>Command Aura</source>
@@ -6560,8 +6560,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Защита сломана</translation>
     </message>
     <message>
-        <source>Punish window</source>
-        <translation>Окно расплаты</translation>
+        <source>Counterattack now</source>
+        <translation>Пора контратаковать</translation>
     </message>
     <message>
         <source>Sprinting</source>
@@ -6612,11 +6612,11 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Состояние: %1</translation>
     </message>
     <message>
-        <source>Perfect guard live</source>
-        <translation>Идеальная защита открыта</translation>
+        <source>Perfect guard active</source>
+        <translation>Идеальный блок активен</translation>
     </message>
     <message>
-        <source>Finisher primed</source>
+        <source>Finishing blow ready</source>
         <translation>Добивание готово</translation>
     </message>
     <message>
@@ -6656,8 +6656,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Аура командования действует · %1 с</translation>
     </message>
     <message>
-        <source>Activate Command Aura [3]</source>
-        <translation>Включить ауру командования [3]</translation>
+        <source>Activate Command Aura [%1]</source>
+        <translation>Включить ауру командования [%1]</translation>
     </message>
     <message>
         <source>Command Aura · %1s cooldown</source>
@@ -6684,8 +6684,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>УПРАВЛЕНИЕ В БОЮ</translation>
     </message>
     <message>
-        <source>Rally autopilot engaged until the flag is planted</source>
-        <translation>Автопилот сбора включён, пока знамя не водружено</translation>
+        <source>The commander moves automatically until the flag is planted.</source>
+        <translation>Полководец движется сам, пока не установит знамя.</translation>
     </message>
     <message>
         <source>Combat HUD synced for close-quarters command</source>
@@ -6712,8 +6712,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>[%1] Захват  [%2] Аура  [%3] Камера</translation>
     </message>
     <message>
-        <source>[%1] Rally Orders  [%2] Return to RTS</source>
-        <translation>[%1] Приказы сбора  [%2] Назад в RTS</translation>
+        <source>[%1] Rally Orders  [%2] Tactical View</source>
+        <translation>[%1] Приказы о сборе  [%2] Тактический обзор</translation>
     </message>
     <message>
         <source>[%1] Bash  [%2] Rush  [%3] Second Wind</source>
@@ -6724,8 +6724,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>[%1] Захват  [%2] Натиск  [%3] Второе дыхание  [%4] Аура  [%5] Удар щитом</translation>
     </message>
     <message>
-        <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
-        <translation>[%1] Точка сбора  [%2] Камера  [%3] Назад в RTS</translation>
+        <source>[%1] Place Flag  [%2] Camera  [%3] Tactical View</source>
+        <translation>[%1] Установить знамя  [%2] Камера  [%3] Тактический обзор</translation>
     </message>
     <message>
         <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
@@ -7952,11 +7952,11 @@ Veteran bonuses · %1</source>
     </message>
     <message>
         <source>This save will load</source>
-        <translation>Это сохранение загрузится</translation>
+        <translation>Это сохранение можно загрузить</translation>
     </message>
     <message>
         <source>This save will not load</source>
-        <translation>Это сохранение не загрузится</translation>
+        <translation>Это сохранение нельзя загрузить</translation>
     </message>
     <message>
         <source>&quot;%1&quot; decompressed cleanly and contains a complete battlefield.</source>
@@ -8664,7 +8664,7 @@ Veteran bonuses · %1</source>
     </message>
     <message>
         <source>Commander</source>
-        <translation>Командир</translation>
+        <translation>Полководец</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -8782,11 +8782,11 @@ Veteran bonuses · %1</source>
     <name>MainMenu</name>
     <message>
         <source>Play Skirmish</source>
-        <translation>Сыграть стычку</translation>
+        <translation>Начать стычку</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>Выберите поле и расставьте армии</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>Выберите поле боя и расставьте войска</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -8797,8 +8797,8 @@ Veteran bonuses · %1</source>
         <translation>Задания</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>Одно небольшое поле, один приказ к исполнению</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>Выберите отдельную миссию и выполните все задачи</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -8809,8 +8809,8 @@ Veteran bonuses · %1</source>
         <translation>Кампания</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>Пройдите Вторую Пуническую войну</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>Примите участие в сражениях Второй Пунической войны</translation>
     </message>
     <message>
         <source>War Map</source>
@@ -8821,8 +8821,8 @@ Veteran bonuses · %1</source>
         <translation>Обучение</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>Научитесь командовать в первом бою</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>Научитесь командовать войсками в учебном бою</translation>
     </message>
     <message>
         <source>Training</source>
@@ -8841,16 +8841,16 @@ Veteran bonuses · %1</source>
         <translation>Приказы</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>Записать нынешнее состояние кампании</translation>
+        <source>Save your progress in this battle</source>
+        <translation>Сохраните ход текущего сражения</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Архив</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>Вернуться к сохранённому командованию</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>Выберите сохранение, чтобы продолжить игру</translation>
     </message>
     <message>
         <source>Return</source>
@@ -8941,8 +8941,8 @@ Veteran bonuses · %1</source>
         <translation>Далее</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>Вернуться к последнему сохранению</translation>
+        <source>Resume from your latest save</source>
+        <translation>Продолжите игру с последнего сохранения</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -8961,8 +8961,8 @@ Veteran bonuses · %1</source>
         <translation>Закрыть меню и продолжить бой</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>Провести эту битву с самого начала</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>Начните этот бой заново</translation>
     </message>
     <message>
         <source>Again</source>
@@ -10611,8 +10611,8 @@ to see preview</source>
         <translation>Ваше командование падает — и крылья складываются внутрь.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>Восемьсот древесины и двести камня, а ближнюю рощу свела прошлая артель. Значит, глубокие сосны, значит, долгая дорога, значит, то, что живёт в глубоких соснах, на нас поглядит. Колонна возвращается в сумерках и не ждёт. Раздели артель. Дай дальней охрану.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>800 единиц древесины и 210 камня до сумерек. Прошлая бригада вырубила ближнюю рощу. Разделитесь и сопроводите тех, кто пойдёт дальней дорогой в сосновый бор. Колонна ждать не будет.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
@@ -11728,7 +11728,7 @@ to see preview</source>
     </message>
     <message>
         <source>One bridge, two ridges and a gate. Bows on both ridges, spears behind the gate, and nobody stands on that bridge unless I am standing on it with him. The dead do not tire, so we do not stand where they can reach us for longer than we must.</source>
-        <translation>Один мост, два гребня и сотню человек.</translation>
+        <translation>Один мост, две гряды холмов и ворота. Лучников — на обе гряды, копейщиков — за ворота. Никому не стоять на мосту, если я сам не стою рядом. Мёртвые не знают усталости, так что не остаёмся в пределах их досягаемости ни мгновением дольше, чем нужно.</translation>
     </message>
     <message>
         <source>One officer and no line. The dead do not slow down for one man.</source>
@@ -12874,7 +12874,7 @@ to see preview</source>
     </message>
     <message>
         <source>Commander</source>
-        <translation>Командир</translation>
+        <translation>Полководец</translation>
     </message>
     <message>
         <source>Battlefield</source>
@@ -15107,7 +15107,7 @@ Right-click to cancel.</source>
     </message>
     <message>
         <source>Place commander rally flag</source>
-        <translation>Поставить знамя сбора полководца</translation>
+        <translation>Установить знамя сбора полководца</translation>
     </message>
     <message>
         <source>Takes priority over anything else on its key while a rally can be placed</source>
@@ -18524,7 +18524,7 @@ Right-click to cancel.</source>
     </message>
     <message>
         <source>Liby-Phoenician Spear</source>
-        <translation>Ливо-финикийское копьё</translation>
+        <translation>Ливийско-финикийский копейщик</translation>
     </message>
     <message>
         <source>Libyan Archer</source>

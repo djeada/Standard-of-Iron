@@ -644,7 +644,7 @@ Item {
             "hint": qsTr("Step into your commander's boots to fight and lead troops directly from the battlefield."),
             "details": [{
                     "term": qsTr("Mode"),
-                    "text": qsTr("Switches between tactical RTS view and 3rd-person direct commander combat.")
+                    "text": qsTr("Switch between the tactical view and fighting as your commander in third person.")
                 }, {
                     "term": qsTr("Return"),
                     "text": qsTr("Press %1 again at any time to return to the tactical battle view.").arg(InputBindings.display_shortcut_for("global.toggle_control_mode"))

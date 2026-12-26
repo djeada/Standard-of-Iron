@@ -6378,8 +6378,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Mode</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>Switches between tactical RTS view and 3rd-person direct commander combat.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Switch between the tactical view and fighting as your commander in third person.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -6481,56 +6481,56 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Ready</translation>
     </message>
     <message>
-        <source>Left-click a destination to confirm the rally flag.</source>
-        <translation>Left-click a destination to confirm the rally flag.</translation>
+        <source>Left-click where you want the commander to plant the rally flag.</source>
+        <translation>Left-click where you want the commander to plant the rally flag.</translation>
     </message>
     <message>
-        <source>The commander is planting the flag. Interruptions will cancel the rally.</source>
-        <translation>The commander is planting the flag. Interruptions will cancel the rally.</translation>
+        <source>The commander is planting the flag. Interrupting him cancels the rally.</source>
+        <translation>The commander is planting the flag. Interrupting him cancels the rally.</translation>
     </message>
     <message>
-        <source>The commander is marching to the chosen point before planting the flag.</source>
-        <translation>The commander is marching to the chosen point before planting the flag.</translation>
+        <source>The commander is on the way to plant the flag.</source>
+        <translation>The commander is on the way to plant the flag.</translation>
     </message>
     <message>
-        <source>Troops have already received a normal move order to this rally flag.</source>
-        <translation>Troops have already received a normal move order to this rally flag.</translation>
+        <source>Your troops have orders to move to this flag.</source>
+        <translation>Your troops have orders to move to this flag.</translation>
     </message>
     <message>
-        <source>Choose a destination, march there, plant the flag, then order all controllable troops there.</source>
-        <translation>Choose a destination, march there, plant the flag, then order all controllable troops there.</translation>
+        <source>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</source>
+        <translation>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</translation>
     </message>
     <message>
-        <source>Cancel Rally Placement</source>
-        <translation>Cancel Rally Placement</translation>
+        <source>Cancel Flag Placement</source>
+        <translation>Cancel Flag Placement</translation>
     </message>
     <message>
-        <source>Rally In Progress</source>
-        <translation>Rally In Progress</translation>
+        <source>Rally in Progress</source>
+        <translation>Rally in Progress</translation>
     </message>
     <message>
-        <source>Reposition Rally [R]</source>
-        <translation>Reposition Rally [R]</translation>
+        <source>Move Rally Flag [%1]</source>
+        <translation>Move Rally Flag [%1]</translation>
     </message>
     <message>
-        <source>Place Rally [R]</source>
-        <translation>Place Rally [R]</translation>
+        <source>Place Rally Flag [%1]</source>
+        <translation>Place Rally Flag [%1]</translation>
     </message>
     <message>
         <source>Vanguard Rush</source>
         <translation>Vanguard Rush</translation>
     </message>
     <message>
-        <source>Explode forward into the focused enemy and open a punish.</source>
-        <translation>Explode forward into the focused enemy and open a punish.</translation>
+        <source>Rush your target to knock them back and leave them briefly vulnerable.</source>
+        <translation>Rush your target to knock them back and leave them briefly vulnerable.</translation>
     </message>
     <message>
         <source>Second Wind</source>
         <translation>Second Wind</translation>
     </message>
     <message>
-        <source>Recover posture and stamina, then steady yourself for the next exchange.</source>
-        <translation>Recover posture and stamina, then steady yourself for the next exchange.</translation>
+        <source>Regain your balance and stamina and prepare to block the next blow.</source>
+        <translation>Regain your balance and stamina and prepare to block the next blow.</translation>
     </message>
     <message>
         <source>Command Aura</source>
@@ -6549,8 +6549,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Guard broken</translation>
     </message>
     <message>
-        <source>Punish window</source>
-        <translation>Punish window</translation>
+        <source>Counterattack now</source>
+        <translation>Counterattack now</translation>
     </message>
     <message>
         <source>Sprinting</source>
@@ -6605,12 +6605,12 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>State: %1</translation>
     </message>
     <message>
-        <source>Perfect guard live</source>
-        <translation>Perfect guard live</translation>
+        <source>Perfect guard active</source>
+        <translation>Perfect guard active</translation>
     </message>
     <message>
-        <source>Finisher primed</source>
-        <translation>Finisher primed</translation>
+        <source>Finishing blow ready</source>
+        <translation>Finishing blow ready</translation>
     </message>
     <message>
         <source>Aura %1</source>
@@ -6645,8 +6645,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Command Aura Active · %1s</translation>
     </message>
     <message>
-        <source>Activate Command Aura [3]</source>
-        <translation>Activate Command Aura [3]</translation>
+        <source>Activate Command Aura [%1]</source>
+        <translation>Activate Command Aura [%1]</translation>
     </message>
     <message>
         <source>Command Aura · %1s cooldown</source>
@@ -6669,8 +6669,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>COMBAT CONTROLS</translation>
     </message>
     <message>
-        <source>Rally autopilot engaged until the flag is planted</source>
-        <translation>Rally autopilot engaged until the flag is planted</translation>
+        <source>The commander moves automatically until the flag is planted.</source>
+        <translation>The commander moves automatically until the flag is planted.</translation>
     </message>
     <message>
         <source>Combat HUD synced for close-quarters command</source>
@@ -6689,8 +6689,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Weapon Special / Shield Bash</translation>
     </message>
     <message>
-        <source>Use your weapon technique, or hold guard for a shield-bash stagger burst.</source>
-        <translation>Use your weapon technique, or hold guard for a shield-bash stagger burst.</translation>
+        <source>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</source>
+        <translation>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</translation>
     </message>
     <message>
         <source>[%1] Strike  [%2] Guard</source>
@@ -6709,8 +6709,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>[%1] Lock On  [%2] Aura  [%3] Camera</translation>
     </message>
     <message>
-        <source>[%1] Rally Orders  [%2] Return to RTS</source>
-        <translation>[%1] Rally Orders  [%2] Return to RTS</translation>
+        <source>[%1] Rally Orders  [%2] Tactical View</source>
+        <translation>[%1] Rally Orders  [%2] Tactical View</translation>
     </message>
     <message>
         <source>[%1] Bash  [%2] Rush  [%3] Second Wind</source>
@@ -6721,8 +6721,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>[%1] Lock On  [%2] Rush  [%3] Second Wind  [%4] Aura  [%5] Bash</translation>
     </message>
     <message>
-        <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
-        <translation>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</translation>
+        <source>[%1] Place Flag  [%2] Camera  [%3] Tactical View</source>
+        <translation>[%1] Place Flag  [%2] Camera  [%3] Tactical View</translation>
     </message>
     <message>
         <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
@@ -8791,8 +8791,8 @@ Veteran bonuses · %1</translation>
         <translation>Play Skirmish</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>Choose the field and deploy armies</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>Choose a battlefield and deploy your armies</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -8803,8 +8803,8 @@ Veteran bonuses · %1</translation>
         <translation>Campaign</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>March through the Second Punic War</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>Fight the battles of the Second Punic War</translation>
     </message>
     <message>
         <source>Start here</source>
@@ -8827,16 +8827,16 @@ Veteran bonuses · %1</translation>
         <translation>Orders</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>Record the current campaign state</translation>
+        <source>Save your progress in this battle</source>
+        <translation>Save your progress in this battle</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Archive</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>Return to a saved command</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>Choose a saved game to resume</translation>
     </message>
     <message>
         <source>Return</source>
@@ -8899,8 +8899,8 @@ Veteran bonuses · %1</translation>
         <translation>Tutorial</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>Learn to command in a guided first battle</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>Learn to command your troops in a guided battle</translation>
     </message>
     <message>
         <source>Training</source>
@@ -8923,8 +8923,8 @@ Veteran bonuses · %1</translation>
         <translation>Missions</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>One small field, one order to carry out</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>Choose a standalone mission and complete its objectives</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -8935,8 +8935,8 @@ Veteran bonuses · %1</translation>
         <translation>Continue</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>Return to the most recent save</translation>
+        <source>Resume from your latest save</source>
+        <translation>Resume from your latest save</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -8955,8 +8955,8 @@ Veteran bonuses · %1</translation>
         <translation>Close this menu and carry on fighting</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>Fight this battle again from the start</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>Restart this battle from the beginning</translation>
     </message>
     <message>
         <source>Again</source>
@@ -10605,8 +10605,8 @@ to see preview</translation>
         <translation>The spur splits them for us, which is the only kindness this ground offers. Cart gate west, goat path east, and they only meet where we are standing. You cannot hold both mouths. Pick one, hold it, and move when the horns tell you to.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
