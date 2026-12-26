@@ -9,6 +9,7 @@
 #include "game/systems/render_effects_frame.h"
 #include "game/systems/stone_projectile.h"
 #include "render/entity/barracks_flag_renderer.h"
+#include "render/entity/spell_effects.h"
 #include "render/frame/draw_context.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/entity_appearance.h"
@@ -348,84 +349,67 @@ void render_projectile_impact(FrameSubmitter* renderer,
 
   if (impact.kind == Game::Systems::ProjectileKind::Fireball) {
 
-    float const flame_envelope = fireball_impact_envelope(progress);
-    float const growth = 1.0F - std::pow(1.0F - progress, 2.4F);
-    float const cooling = 1.0F - progress;
-    float const flash_life = std::clamp(1.0F - progress * 3.2F, 0.0F, 1.0F);
+    float const envelope = fireball_impact_envelope(progress);
+    float const growth = 1.0F - std::pow(fade, 2.4F);
+    float const flash = std::max(0.0F, 1.0F - progress * 3.2F);
     float const scale = std::max(0.35F, impact.scale);
-    float const time = renderer->get_animation_time();
+    float const radius = (0.22F + 0.82F * growth) * scale;
+    float const time = reduced_effects ? 0.0F : impact.age;
+    float const heat = envelope * (reduced_effects ? 0.62F : 1.0F);
 
-    float const outer_radius = (0.22F + 0.82F * growth) * scale;
-
-    renderer->fireball(impact.position + QVector3D(0.0F, 0.26F * growth, 0.0F),
+    // The bright centre stays at the strike while the cooling shell rises.
+    auto const rise = QVector3D(0.0F, growth * scale, 0.0F);
+    renderer->fireball(impact.position + rise * (0.24F + 0.48F * progress),
                        QVector3D(0.34F, 0.085F, 0.02F),
-                       outer_radius * 1.12F,
-                       (0.40F + 1.05F * cooling * cooling) * 1.25F * flame_envelope,
-                       time + impact.age * 1.9F);
-
-    renderer->fireball(impact.position + QVector3D(0.0F, 0.22F * growth, 0.0F),
+                       radius * 1.12F,
+                       (0.52F + 1.0F * fade * fade) * heat,
+                       time * 2.3F);
+    renderer->fireball(impact.position + rise * 0.20F,
                        QVector3D(0.92F, 0.30F, 0.05F),
-                       outer_radius,
-                       (0.45F + 1.25F * cooling * cooling) * 1.35F * flame_envelope,
-                       time * 1.13F + impact.age * 2.3F);
+                       radius * (1.0F - 0.28F * progress),
+                       (0.55F + 1.45F * fade * fade) * heat,
+                       time * 2.8F + 1.9F);
+    renderer->fireball(impact.position + rise * 0.10F,
+                       QVector3D(1.0F, 0.72F, 0.29F),
+                       radius * (0.32F + 0.22F * fade),
+                       (1.55F * fade + 0.80F * flash) * heat,
+                       time * 3.1F + 4.4F);
 
-    renderer->fireball(impact.position + QVector3D(0.0F, 0.14F * growth, 0.0F),
-                       QVector3D(1.0F, 0.52F, 0.10F),
-                       outer_radius * 0.58F,
-                       (0.35F + 1.55F * cooling) * 1.25F * flame_envelope,
-                       time * 1.37F + impact.age);
-
-    if (flash_life > 0.0F) {
-
-      QVector3D const heart_offset(0.10F * scale * std::sin(impact.age * 9.0F),
-                                   0.08F + 0.16F * growth * scale,
-                                   0.10F * scale * std::cos(impact.age * 7.0F));
-      renderer->fireball(impact.position + heart_offset,
-                         QVector3D(1.0F, 0.82F, 0.44F),
-                         outer_radius * (0.14F + 0.14F * flash_life),
-                         2.1F * flash_life * flash_life,
-                         time * 1.71F);
-    }
-
-    constexpr int k_ember_count = 9;
-    for (int ember = 0; ember < k_ember_count; ++ember) {
-      float const seed = static_cast<float>(ember) * 2.399963F;
-      float const spread = (0.55F + 0.75F * std::sin(seed * 3.1F)) * scale;
-      float const travel = growth * (0.9F + 0.5F * std::cos(seed * 1.7F));
-      QVector3D const offset(std::cos(seed) * spread * travel,
-                             (0.40F + 0.60F * std::sin(seed * 2.3F)) * travel * scale,
-                             std::sin(seed) * spread * travel);
-      renderer->metal_spark(impact.position + offset,
-                            QVector3D(1.0F, 0.42F, 0.09F),
-                            0.085F * scale,
-                            1.15F * cooling,
-                            impact.age + seed * 0.05F,
-                            offset);
+    if (!reduced_effects) {
+      for (int ember = 0; ember < 9; ++ember) {
+        float const age = Spells::ember_age(impact.age, ember);
+        if (age < 0.0F || age >= 0.24F) {
+          continue;
+        }
+        float const angle = static_cast<float>(ember) * 2.399963F;
+        QVector3D const spray(std::cos(angle),
+                              0.52F + 0.32F * std::sin(angle * 2.3F),
+                              std::sin(angle));
+        float const travel = (0.15F + 3.8F * age) * scale;
+        renderer->metal_spark(impact.position + spray * travel,
+                              QVector3D(1.0F, 0.46F, 0.09F),
+                              0.12F * scale,
+                              1.15F * fade,
+                              age,
+                              spray);
+      }
     }
 
     float const smoke = std::clamp((progress - 0.12F) * 1.7F, 0.0F, 1.0F);
-    if (smoke > 0.0F) {
+    if (smoke > 0.0F && !reduced_effects) {
       renderer->combat_dust(
           impact.position + QVector3D(0.0F, (0.30F + 0.95F * progress) * scale, 0.0F),
           QVector3D(0.30F, 0.26F, 0.24F),
           (0.70F + 1.25F * progress) * scale,
-          1.25F * smoke * cooling,
+          1.25F * smoke * fade,
           impact.age);
-      renderer->combat_dust(impact.position +
-                                QVector3D(0.28F * scale,
-                                          (0.55F + 1.20F * progress) * scale,
-                                          -0.20F * scale),
-                            QVector3D(0.24F, 0.21F, 0.20F),
-                            (0.45F + 0.95F * progress) * scale,
-                            0.85F * smoke * cooling,
-                            impact.age * 1.3F + 0.7F);
     }
 
     Render::LocalLight blast;
     blast.position = impact.position + QVector3D(0.0F, 0.35F * scale, 0.0F);
     blast.color = QVector3D(1.0F, 0.42F, 0.13F);
     blast.radius = std::clamp((3.2F + 2.4F * growth) * scale, 3.0F, 7.5F);
-    blast.intensity = (0.35F + 1.25F * flash_life) * cooling;
+    blast.intensity = (0.35F + 1.25F * flash) * fade * heat;
     renderer->local_light(blast);
     return;
   }
@@ -569,72 +553,60 @@ void render_arrow_projectile(FrameSubmitter* renderer,
       return;
     }
 
-    float const animation_time = renderer->get_animation_time();
-    float const pulse =
-        0.94F + 0.08F * std::sin(animation_time * 12.0F + projectile.progress * 32.0F);
-    float const spell_phase = animation_time + projectile.progress * 3.7F;
+    float const time = reduced_effects ? 0.0F : renderer->get_animation_time();
+    float const pulse = 1.0F + 0.045F * std::sin(time * 8.0F);
+    float const heat = reduced_effects ? 0.72F : 1.0F;
+    Spells::draw_fireball(*renderer, pos, 0.205F * pulse, heat, time);
 
-    renderer->fireball(
-        pos, QVector3D(0.34F, 0.09F, 0.02F), 0.205F * pulse, 0.72F, spell_phase);
-    renderer->fireball(pos,
-                       QVector3D(1.0F, 0.42F, 0.07F),
-                       0.128F * pulse,
-                       1.25F,
-                       spell_phase * 1.37F + 1.9F);
-    renderer->fireball(pos,
-                       QVector3D(1.0F, 0.88F, 0.55F),
-                       0.058F * pulse,
-                       2.15F,
-                       spell_phase * 1.83F + 4.4F);
-
-    constexpr int k_trail_segments = 18;
-    for (int trail_idx = 1; trail_idx <= k_trail_segments; ++trail_idx) {
-      float const trail_t =
-          projectile.progress - static_cast<float>(trail_idx) * 0.013F;
-      if (trail_t < 0.0F) {
-        continue;
+    // A close, hot wake narrows and lifts as it cools. Limit its length in
+    // world units so long throws never leave a string of disconnected balls.
+    float const step = Spells::trail_step(delta, projectile.arc_height);
+    int const segments = reduced_effects ? 5 : 14;
+    for (int i = 1; i <= segments; ++i) {
+      float const offset = static_cast<float>(i) * step;
+      float const t = projectile.progress - offset;
+      if (t <= 0.0F) {
+        break;
       }
-
-      QVector3D trail_pos = projectile.start + delta * trail_t;
-      float const trail_h = projectile.arc_height * 4.0F * trail_t * (1.0F - trail_t);
-      float const age =
-          static_cast<float>(trail_idx) / static_cast<float>(k_trail_segments);
-      trail_pos.setY(trail_pos.y() + trail_h + age * 0.055F);
-
-      float const heat = (1.0F - age) * (1.0F - age);
-      QVector3D const trail_color = QVector3D(0.95F, 0.30F, 0.05F) * heat +
-                                    QVector3D(0.075F, 0.065F, 0.060F) * (1.0F - heat);
-      renderer->fireball(trail_pos,
-                         trail_color,
-                         (0.105F + 0.155F * age) * pulse,
-                         std::max(0.09F, 0.85F * heat),
-                         spell_phase - static_cast<float>(trail_idx) * 0.13F);
+      float const age = static_cast<float>(i) / static_cast<float>(segments + 1);
+      float const glow = (1.0F - age) * heat;
+      float const appear = std::min(t / step, 1.0F);
+      QVector3D tail = projectile.start + delta * t;
+      float const arc = projectile.arc_height * 4.0F * t * (1.0F - t);
+      tail.setY(tail.y() + arc + 0.19F * age * age);
+      auto const tint = QVector3D(0.30F, 0.06F, 0.02F) +
+                        QVector3D(0.68F, 0.30F, 0.05F) * glow;
+      renderer->fireball(tail,
+                         tint,
+                         (0.18F - 0.09F * age) * pulse,
+                         0.88F * glow * appear,
+                         time - 0.42F * age);
     }
 
     QMatrix4x4 core_model = model;
-    core_model.scale(0.026F * pulse, 0.026F * pulse, 0.026F * pulse);
+    core_model.scale(0.026F * pulse);
     renderer->mesh(
         fireball_mesh, core_model, QVector3D(1.0F, 0.96F, 0.80F), nullptr, 1.0F);
 
-    for (int spark_idx = 0; spark_idx < 3; ++spark_idx) {
-      float const seed = spell_phase * (5.2F + static_cast<float>(spark_idx) * 1.7F) +
-                         static_cast<float>(spark_idx) * 2.1F;
-      QVector3D const orbit(std::sin(seed) * 0.070F,
-                            std::cos(seed * 0.83F) * 0.042F + 0.02F,
-                            std::cos(seed * 1.13F) * 0.070F);
-      renderer->metal_spark(
-          pos + orbit,
-          QVector3D(1.0F, 0.50F, 0.12F),
-          0.045F,
-          0.9F,
-          std::fmod(spell_phase * 0.7F + static_cast<float>(spark_idx), 0.28F));
+    if (!reduced_effects) {
+      auto const back = -flight_tangent(projectile);
+      for (int i = 0; i < 3; ++i) {
+        float const age = std::fmod(time + 0.07F * static_cast<float>(i), 0.21F);
+        float const travel = std::min(age * 3.2F, projectile.progress * dist);
+        renderer->metal_spark(pos + back * travel,
+                              QVector3D(1.0F, 0.55F, 0.12F),
+                              0.095F,
+                              0.75F,
+                              age,
+                              back);
+      }
     }
 
     Render::LocalLight spell_light;
     spell_light.position = pos;
     spell_light.color = QVector3D(1.0F, 0.46F, 0.15F);
     spell_light.radius = 3.4F;
-    spell_light.intensity = 0.85F * pulse;
+    spell_light.intensity = 0.85F * pulse * heat;
     renderer->local_light(spell_light);
     return;
   }
