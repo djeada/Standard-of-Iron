@@ -52,6 +52,4 @@ target_link_libraries(
         campaign_film_core
 )
 soi_register_test_binary(tools_tests)
-if(TARGET bake_creature_assets)
-    add_dependencies(tools_tests bake_creature_assets)
-endif()
+soi_require_baked_assets(tools_tests)

@@ -100,6 +100,76 @@ class BuildIncrementalityTest(unittest.TestCase):
                 self.assertEqual(manifest.with_suffix(".copied").read_text(), expected)
 
     @unittest.skipUnless(shutil.which("make"), "GNU Make is required")
+    def test_fast_build_only_builds_the_game_and_reuses_configuration(self):
+        shutil.copy(ROOT / "Makefile", self.source)
+        shutil.copytree(ROOT / "make", self.source / "make")
+        (self.source / "scripts").mkdir()
+        shutil.copy(ROOT / "scripts/run-map-pipeline.sh", self.source / "scripts")
+        (self.source / "CMakeLists.txt").write_text(
+            """cmake_minimum_required(VERSION 3.21)
+project(FastBuild NONE)
+if(BUILD_TESTING OR SOI_ENABLE_LTO OR SOI_PRECOMPILE_QML
+   OR NOT CMAKE_BUILD_TYPE STREQUAL "Debug" OR NOT SOI_DEBUG_INFO STREQUAL "lines")
+    message(FATAL_ERROR "Unexpected fast build options")
+endif()
+file(APPEND "${CMAKE_BINARY_DIR}/configures" "${DEFAULT_LANG},")
+add_custom_target(standard_of_iron COMMAND "${CMAKE_COMMAND}" -E touch game)
+add_custom_target(unrelated ALL COMMAND "${CMAKE_COMMAND}" -E false)
+"""
+        )
+        env = {**os.environ, "SKIP_MAP_PIPELINE": "1"}
+        self.run_command("make", "build-fast", env=env)
+        fast = self.source / "build-fast"
+        self.assertTrue((fast / "game").is_file())
+        self.assertFalse(self.build.exists())
+        (fast / "game").unlink()
+        self.run_command("make", "build-fast", env=env)
+        self.assertTrue((fast / "game").is_file())
+        self.assertEqual((fast / "configures").read_text(), "en,")
+        self.run_command("make", "build-fast", "DEFAULT_LANG=de", env=env)
+        self.assertEqual((fast / "configures").read_text(), "en,de,")
+
+    @unittest.skipUnless(
+        shutil.which("ninja") and shutil.which("c++"), "Ninja and C++ are required"
+    )
+    def test_ninja_needs_assets_for_linking_but_not_compiling(self):
+        (self.source / "main.cpp").write_text("int main() {}")
+        recipe = self.source / "recipe"
+        recipe.write_text("first")
+        (self.source / "CMakeLists.txt").write_text(
+            "cmake_minimum_required(VERSION 3.21)\n"
+            "project(BakeOrder LANGUAGES CXX)\n"
+            f'include("{ROOT.as_posix()}/cmake/BuildSpeed.cmake")\n'
+            """set(recipe "${CMAKE_SOURCE_DIR}/recipe")
+add_custom_command(OUTPUT pack
+    COMMAND "${CMAKE_COMMAND}" -E copy "${recipe}" pack DEPENDS "${recipe}")
+add_custom_target(bake_creature_assets DEPENDS pack)
+add_executable(game main.cpp)
+soi_require_baked_assets(game)
+add_custom_command(TARGET game PRE_LINK
+    COMMAND "${CMAKE_COMMAND}" -E compare_files "${recipe}" pack
+    COMMAND "${CMAKE_COMMAND}" -E touch linked)
+"""
+        )
+        self.configure()
+
+        def build(target):
+            self.run_command("cmake", "--build", str(self.build), "--target", target)
+
+        build("CMakeFiles/game.dir/main.cpp.o")
+        pack = self.build / "pack"
+        self.assertFalse(pack.exists())
+        build("game")
+        self.assertEqual(pack.read_text(), "first")
+        linked = self.build / "linked"
+        linked.unlink()
+        recipe.write_text("second")
+        pack.unlink()
+        build("game")
+        self.assertEqual(pack.read_text(), "second")
+        self.assertFalse(linked.exists())
+
+    @unittest.skipUnless(shutil.which("make"), "GNU Make is required")
     def test_make_reuses_the_incremental_bake_with_each_generator(self):
         shutil.copy(ROOT / "Makefile", self.source)
         shutil.copytree(ROOT / "make", self.source / "make")

@@ -18,7 +18,7 @@ set_target_properties(icon_export PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_B
 
 # Arena scenarios inspect the baked clips, so an Arena-only build must never
 # run against assets produced by an older pose controller.
-add_dependencies(arena_app bake_creature_assets)
+soi_require_baked_assets(arena_app)
 add_subdirectory(mesh_preview)
 add_subdirectory(building_preview)
 add_subdirectory(humanoid_preview)
@@ -97,7 +97,7 @@ set_target_properties(soi_headless PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_
 # port, so a script or an agent can play against another peer.
 add_executable(soi_netplay netplay/main.cpp netplay/match_view.cpp)
 # Headless melee uses the same baked weapon sockets as graphical clients.
-add_dependencies(soi_netplay bake_creature_assets)
+soi_require_baked_assets(soi_netplay)
 target_link_libraries(
     soi_netplay
     PRIVATE

@@ -155,6 +155,4 @@ target_link_libraries(
 set_target_properties(app_tests PROPERTIES AUTORCC ON)
 soi_register_test_binary(app_tests)
 add_dependencies(app_tests translations_qm)
-if(TARGET bake_creature_assets)
-    add_dependencies(app_tests bake_creature_assets)
-endif()
+soi_require_baked_assets(app_tests)

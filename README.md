@@ -83,6 +83,8 @@ If you need packages, `make install` runs the [dependency installer](scripts/set
 
 On Linux, launch `./build/bin/standard_of_iron`. On macOS, use `open build/bin/standard_of_iron.app`.
 
+For quick edits, run `make build-fast` and launch the game from `build-fast/bin/`. This builds only the game and its assets, with line numbers for backtraces. It uses Ninja and ccache when available, skips GoogleTest and link-time optimization, and leaves QML compilation to startup. The first launch can take longer. Use `make build-app` for the optimized game.
+
 The first configuration fetches GoogleTest by default. The campaign map ships with the source. If the [map pipeline](scripts/run-map-pipeline.sh) detects missing or older outputs, it may download data to rebuild them.
 
 On Linux, `make run` rebuilds and launches the game. It also [backs up the save database and removes slots](scripts/purge-stale-saves.py) whose source maps are newer than their saves. Launch the binary directly to skip that cleanup. For graphics troubleshooting, pass `--force-software` to use the CPU renderer.

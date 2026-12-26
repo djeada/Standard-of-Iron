@@ -36,3 +36,30 @@ function(soi_select_linker)
     message(STATUS "Linking with ${SOI_LINKER}")
     add_link_options("-fuse-ld=${SOI_LINKER}")
 endfunction()
+
+# Baked meshes are runtime data. An ordinary target dependency makes Ninja
+# hold even the first object file until the last mesh has been staged.
+function(soi_require_baked_assets target)
+    if(NOT TARGET bake_creature_assets)
+        return()
+    endif()
+    if(NOT CMAKE_GENERATOR STREQUAL "Ninja")
+        add_dependencies(${target} bake_creature_assets)
+        return()
+    endif()
+
+    # Ninja orders this stamp after the entire bake target, including props
+    # and staging. A target-only dependency leaves the stamp current on asset
+    # edits so that an asset-only rebuild does not relink every executable.
+    set(ready "${CMAKE_BINARY_DIR}/baked-assets.ready")
+    if(NOT TARGET soi_baked_assets_ready)
+        add_custom_command(
+            OUTPUT "${ready}"
+            COMMAND "${CMAKE_COMMAND}" -E touch "${ready}"
+            DEPENDS bake_creature_assets
+            VERBATIM
+        )
+        add_custom_target(soi_baked_assets_ready DEPENDS "${ready}")
+    endif()
+    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${ready}")
+endfunction()
