@@ -6,6 +6,8 @@
 #include <string>
 
 #include "render/entity/building_ornaments.h"
+#include "render/entity/camp_hearth.h"
+#include "render/entity/garrison_facade.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/roman/building_architecture.h"
 #include "render/entity/nations/roman/building_palette.h"
@@ -79,26 +81,31 @@ void add_papilio(Author& a,
                QVector3D(0.0F, 0.0F, -side * slope_deg),
                weathered(k_leather, salt * 3 + (side > 0.0F ? 1 : 2), 0.07F),
                k_intact);
-      // Stitched leather panel seams across the tent slope.
+      // Lift each seam along the panel normal so it clears the leather.
+      const QVector3D lift = QVector3D(side * top, half_w, 0) * (.030F / slope_len);
       for (const float dz : {-half_l * 0.45F, 0.0F, half_l * 0.45F}) {
-        a.turned(c + QVector3D(side * half_w * 0.5F, top * 0.5F + 0.015F, dz),
+        a.turned(c + lift + QVector3D(side * half_w * .5F, top * .5F, dz),
                  QVector3D(slope_len * 0.50F, 0.012F, 0.018F),
                  QVector3D(0.0F, 0.0F, -side * slope_deg),
                  k_leather_dark,
                  k_normal);
       }
     }
-    // Back gable leather closure and shadowed front doorway.
-    for (int step = 0; step < 3; ++step) {
-      const float t = (static_cast<float>(step) + 0.5F) / 3.0F;
-      a.box(c + QVector3D(0.0F, top * t, -half_l + 0.018F),
-            QVector3D(half_w * (1.0F - t) * 0.92F, top / 6.0F, 0.016F),
-            k_leather_dark,
-            k_intact);
-      a.box(c + QVector3D(0.0F, top * t, half_l - 0.015F),
-            QVector3D(half_w * (1.0F - t) * 0.72F, top / 6.0F, 0.014F),
-            k_shadow,
-            k_intact);
+    // A continuous triangular back flap and a recessed opening up front.
+    for (float end : {-1.F, 1.F}) {
+      a.desc().add_tapered_box(
+          c + QVector3D(0, top * .5F, end * (half_l - .036F)),
+          {half_w, top * .5F, .015F},
+          BuildingTaper{.top_x = 0},
+          end < 0.F ? k_leather_dark : k_shadow,
+          k_intact);
+    }
+    for (float side : {-1.F, 1.F}) {
+      a.turned(c + QVector3D(side * half_w * .47F, top * .49F, half_l),
+               {slope_len * .49F, .046F, .022F},
+               {0, 0, -side * slope_deg},
+               k_leather_dark,
+               k_intact);
     }
   }
   {
@@ -555,7 +562,8 @@ void add_castra_gate(Author& a, BuildingState state) {
 
   // Twin bronze braziers flank the approach to the Porta Praetoria.
   for (const float side : {-1.0F, 1.0F}) {
-    add_roman_brazier(a, QVector3D(side * (k_tower_x + 0.55F), 0.0F, k_half + 0.78F));
+    Motif::add_roman_tripod_fire(
+        a.desc(), {side * (k_tower_x + .55F), 0, k_half + .78F}, 2.24F);
   }
   Motif::add_roman_bucranium(
       a.desc(), QVector3D(0.0F, k_tower_deck + 0.22F, k_half + 0.37F), 2.0F, 1.0F);
@@ -567,9 +575,7 @@ void add_castra_interior(Author& a, BuildingState state) {
     add_papilio(a, k_tents[i], 0.42F, 0.55F, 0.78F, state, static_cast<int>(i) + 3);
   }
 
-  // Praetorium / Principia headquarters pavilion: stepped tufa podium, oxblood dado,
-  // warm Roman plaster walls, colonnaded front portico, ribbed terracotta tiled roof,
-  // and team-colored imperial awning valance.
+  // The commander's pavilion faces the standards across the central road.
   const QVector3D p = k_praetorium;
   if (state == BuildingState::Destroyed) {
     a.turned(p + QVector3D(0.0F, 0.07F, 0.0F),
@@ -643,23 +649,13 @@ void add_castra_interior(Author& a, BuildingState state) {
       }
     }
 
-    // Shadowed ceremonial doorway with stone lintel.
-    a.span(p.x() - 0.34F,
-           p.x() + 0.34F,
-           podium_y,
-           podium_y + 0.88F,
-           p.z() + 0.45F,
-           p.z() + 0.495F,
-           k_shadow,
-           k_intact);
-    a.span(p.x() - 0.42F,
-           p.x() + 0.42F,
-           podium_y + 0.88F,
-           podium_y + 0.96F,
-           p.z() + 0.42F,
-           p.z() + 0.51F,
-           Pal::k_limestone,
-           k_intact);
+    Garrison::add_door(a.desc(),
+                       {p.x(), podium_y, p.z() + .47F},
+                       .26F,
+                       .88F,
+                       Pal::k_limestone,
+                       Pal::k_cedar,
+                       Pal::k_bronze);
 
     // Colonnaded front portico (4 classical columns supporting the front architrave).
     for (const float cx : {-0.90F, -0.34F, 0.34F, 0.90F}) {
@@ -682,50 +678,14 @@ void add_castra_interior(Author& a, BuildingState state) {
                                      k_normal);
   }
 
-  // Ribbed Roman terracotta roof over the Praetorium.
-  {
-    BuildingPartMaterial const tiles(a.desc(), k_building_material_ceramic);
-    const float mid_z = p.z() + 0.08F;
-    const float half_d = 0.96F;
-    const float rise = ridge_y - eave_y;
-    const float slope_len = std::hypot(rise, half_d);
-    const float tilt = std::atan2(rise, half_d) * k_deg;
-    for (const float side : {-1.0F, 1.0F}) {
-      a.turned(
-          QVector3D(p.x(), eave_y + rise * 0.5F + 0.03F, mid_z + side * half_d * 0.5F),
-          QVector3D(1.16F, 0.045F, slope_len * 0.52F),
-          QVector3D(side * tilt, 0.0F, 0.0F),
-          Pal::k_terracotta,
-          k_intact);
-      for (int rib = 0; rib < 9; ++rib) {
-        const float rx = p.x() - 1.04F + static_cast<float>(rib) * (2.08F / 8.0F);
-        a.turned(
-            QVector3D(rx, eave_y + rise * 0.5F + 0.075F, mid_z + side * half_d * 0.5F),
-            QVector3D(0.036F, 0.025F, slope_len * 0.51F),
-            QVector3D(side * tilt, 0.0F, 0.0F),
-            weathered(Pal::k_terracotta_dark, rib, 0.07F),
-            k_normal);
-      }
-    }
-    a.span(p.x() - 1.18F,
-           p.x() + 1.18F,
-           ridge_y,
-           ridge_y + 0.08F,
-           mid_z - 0.07F,
-           mid_z + 0.07F,
-           Pal::k_terracotta_dark,
-           k_intact);
-    // Plastered gables close both ends under the tiles.
-    BuildingPartMaterial const stone(a.desc(), k_building_material_stone);
-    for (const float sx : {-1.0F, 1.0F}) {
-      a.desc().add_tapered_box(
-          QVector3D(p.x() + sx * 0.95F, eave_y + rise * 0.5F, mid_z),
-          QVector3D(0.05F, rise * 0.5F, half_d - 0.14F),
-          BuildingTaper{.top_z = 0.0F},
-          Pal::k_plaster,
-          k_intact);
-    }
-  }
+  add_tiled_roof(a.desc(),
+                 {p.x(), eave_y + .04F, p.z() + .08F},
+                 1.16F,
+                 .96F,
+                 ridge_y - eave_y,
+                 false,
+                 k_intact,
+                 true);
 
   // Standards (aquila & vexilla) planted before the Praetorium.
   {
@@ -774,40 +734,10 @@ void add_castra_interior(Author& a, BuildingState state) {
   }
   Motif::add_roman_trophy(a.desc(), p + QVector3D(1.42F, 0.0F, 0.85F), 2.3F, 3);
 
-  // Cook fire, kettle, and neatly stacked shields & pila along the camp roads.
-  {
-    BuildingPartMaterial const stone(a.desc(), k_building_material_stone);
-    for (int s = 0; s < 8; ++s) {
-      const float angle = static_cast<float>(s) * 0.785F;
-      a.turned(k_fire +
-                   QVector3D(std::cos(angle) * 0.34F, 0.05F, std::sin(angle) * 0.34F),
-               QVector3D(0.08F, 0.06F, 0.07F),
-               QVector3D(0.0F, angle * k_deg, 0.0F),
-               weathered(Pal::k_limestone_dark, s, 0.1F),
-               k_intact);
-    }
-  }
-  {
-    BuildingPartLabel const flame(a.desc(), std::string(Motif::k_fire_label));
-    a.cone(k_fire + QVector3D(0.0F, 0.08F, 0.0F),
-           k_fire + QVector3D(0.0F, 0.52F, 0.0F),
-           Motif::k_fire_radius * 2.8F,
-           k_fire,
-           k_normal);
-  }
-  for (int leg = 0; leg < 3; ++leg) {
-    const float angle = static_cast<float>(leg) * 2.094F;
-    a.rod(k_fire + QVector3D(std::cos(angle) * 0.5F, 0.0F, std::sin(angle) * 0.5F),
-          k_fire + QVector3D(0.0F, 1.05F, 0.0F),
-          0.018F,
-          k_iron,
-          k_intact);
-  }
-  a.rod(k_fire + QVector3D(0.0F, 0.52F, 0.0F),
-        k_fire + QVector3D(0.0F, 0.70F, 0.0F),
-        0.16F,
-        k_iron * 0.8F,
-        k_normal);
+  Camp::add_hearth(
+      a.desc(), RomanCastra::k_fire, .34F, Pal::k_limestone_dark, Pal::k_cedar_dark);
+
+  // Stacked shields and pila along the camp roads.
   BuildingPartMaterial const wood(a.desc(), k_building_material_wood);
   for (const QVector3D& stack :
        {QVector3D(-2.55F, 0.0F, 2.25F), QVector3D(0.75F, 0.0F, -0.55F)}) {

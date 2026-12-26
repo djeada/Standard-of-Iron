@@ -10,6 +10,7 @@
 
 #include "render/entity/basin.h"
 #include "render/entity/building_ornaments.h"
+#include "render/entity/camp_hearth.h"
 #include "render/entity/mercenary_camp_layout.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
@@ -45,7 +46,6 @@ const QVector3D k_straw{0.80F, 0.68F, 0.40F};
 const QVector3D k_silver{0.80F, 0.80F, 0.78F};
 const QVector3D k_gold{0.86F, 0.68F, 0.30F};
 const QVector3D k_iron{0.25F, 0.24F, 0.23F};
-const QVector3D k_flame_color{0.98F, 0.52F, 0.14F};
 
 class Author {
 public:
@@ -602,19 +602,6 @@ void add_iberian_tent(Author& a, BuildingState state) {
   }
 }
 
-auto cauldron() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("camp/cauldron"), [] {
-        constexpr std::array<ProfileRing, 11> rings{{
-            {0, .21F},    {.07F, .54F}, {.25F, .86F}, {.48F, 1},
-            {.68F, .99F}, {.86F, .87F}, {.93F, .95F}, {1, .94F},
-            {1, .80F},    {.86F, .77F}, {.46F, .84F},
-        }};
-        return turned_profile(rings, 12);
-      });
-  return mesh;
-}
-
 auto basket_seat() -> Mesh* {
   static auto* mesh = SharedGeometryCache::instance().get_or_build(
       geometry_key("camp/basket"), [] {
@@ -640,64 +627,10 @@ auto basket_binding() -> Mesh* {
 
 void add_campfire(Author& a, BuildingState state) {
   const QVector3D c = MercenaryCamp::k_fire;
-  {
-    BuildingPartMaterial const stone(a.desc(), k_building_material_stone);
-    for (int s = 0; s < 10; ++s) {
-      const float angle = static_cast<float>(s) / 10.0F * 6.2831853F;
-      a.turned(c + QVector3D(std::cos(angle) * k_fire_ring,
-                             0.06F,
-                             std::sin(angle) * k_fire_ring),
-               QVector3D(0.10F, 0.07F, 0.08F),
-               QVector3D(0.0F, angle * k_deg, 0.0F),
-               weathered(Motif::Carthage::k_basalt_light, s + 11, 0.12F));
-    }
-    a.rod(c, c + QVector3D(0.0F, 0.03F, 0.0F), k_fire_ring - 0.05F, k_ash);
-  }
+  Camp::add_hearth(a.desc(), c, k_fire_ring, Motif::Carthage::k_basalt_light,
+                   Pal::k_wood_dark);
   if (state == BuildingState::Destroyed) {
     return;
-  }
-  BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-  for (int log = 0; log < 4; ++log) {
-    const float angle = static_cast<float>(log) * 0.785F;
-    const QVector3D d(std::cos(angle) * 0.26F, 0.0F, std::sin(angle) * 0.26F);
-    a.rod(c - d + QVector3D(0.0F, 0.07F, 0.0F),
-          c + d + QVector3D(0.0F, 0.12F, 0.0F),
-          0.045F,
-          weathered(Pal::k_wood_dark, log, 0.1F) * 0.7F,
-          k_intact);
-  }
-  {
-    BuildingPartLabel const flame(a.desc(), std::string(Motif::k_fire_label));
-    a.cone(c + QVector3D(0.0F, 0.12F, 0.0F),
-           c + QVector3D(0.0F, 0.62F, 0.0F),
-           Motif::k_fire_radius * 3.2F,
-           k_flame_color,
-           k_normal);
-  }
-  // Iron tripod and cauldron.
-  BuildingPartMaterial const metal(a.desc(), k_building_material_metal);
-  const QVector3D apex = c + QVector3D(0.0F, 1.25F, 0.0F);
-  for (int leg = 0; leg < 3; ++leg) {
-    const float angle = static_cast<float>(leg) * 2.094F + 0.3F;
-    a.rod(c + QVector3D(std::cos(angle) * 0.62F, 0.0F, std::sin(angle) * 0.62F),
-          apex,
-          0.02F,
-          k_iron,
-          k_intact);
-  }
-  const auto at = [&](float y) { return c + QVector3D(0, y, 0); };
-  a.desc().add_axial_mesh(cauldron, at(.52F), at(.84F), .20F, k_iron * .76F, k_normal);
-  a.rod(at(.70F), at(.72F), .184F, k_hide_dark * .55F, k_normal);
-  // A bent iron bail takes the weight on opposite sides below the rolled lip.
-  auto const wire = [&](const QVector3D& start, const QVector3D& end) {
-    a.desc().add_axial_mesh(Basin::strand, start, end, .010F, k_iron, k_normal);
-  };
-  wire(apex, at(1.02F));
-  for (float side : {-1.F, 1.F}) {
-    QVector3D const reach(.153F * side, 0, .12F * side);
-    auto const elbow = at(.953F) + reach * .79F;
-    wire(at(1.02F), elbow);
-    wire(elbow, at(.76F) + reach);
   }
   // Seats: two logs and an upturned basket.
   BuildingPartMaterial const seats(a.desc(), k_building_material_wood);

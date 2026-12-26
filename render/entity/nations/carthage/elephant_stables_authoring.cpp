@@ -644,45 +644,22 @@ void add_fence(Author& a, BuildingState state) {
 void add_trough(Author& a, BuildingState state) {
   const bool ruined = state == BuildingState::Destroyed;
   BuildingPartMaterial const masonry(a.desc(), k_building_material_stone);
-  // A low bed with a separate curb leaves the drinking surface exposed.
-  constexpr float bed = k_trough_top - 0.145F;
-  a.span(k_trough_x - 0.36F,
-         k_trough_x + 0.36F,
-         0.0F,
-         ruined ? 0.30F : bed,
-         k_trough_z0,
-         k_trough_z1,
-         Motif::Carthage::k_basalt_light);
-  if (!ruined) {
-    for (float side : {-1.0F, 1.0F}) {
-      float const x = k_trough_x + side * 0.315F;
-      float const z = side < 0.0F ? k_trough_z0 : k_trough_z1;
-      a.span(x - 0.063F,
-             x + 0.063F,
-             bed - 0.006F,
-             k_trough_top,
-             k_trough_z0,
-             k_trough_z1,
-             Motif::Carthage::k_basalt,
-             k_intact);
-      a.span(k_trough_x - 0.252F,
-             k_trough_x + 0.252F,
-             bed - 0.006F,
-             k_trough_top,
-             z - 0.05F * side - 0.07F,
-             z - 0.05F * side + 0.07F,
-             Motif::Carthage::k_basalt,
-             k_intact);
-    }
-    BuildingPartMaterial const liquid(a.desc(), k_building_material_metal);
-    a.span(k_trough_x - 0.26F,
-           k_trough_x + 0.26F,
-           bed,
-           k_trough_top - 0.052F,
-           k_trough_z0 + 0.11F,
-           k_trough_z1 - 0.11F,
-           k_water,
-           k_intact);
+  if (ruined) {
+    a.span(k_trough_x - .36F,
+           k_trough_x + .36F,
+           0.F,
+           .30F,
+           k_trough_z0,
+           k_trough_z1,
+           Motif::Carthage::k_basalt_light);
+  } else {
+    Basin::add_trough(a.desc(),
+                      {k_trough_x, 0, (k_trough_z0 + k_trough_z1) * .5F},
+                      {.378F, k_trough_top * .5F, (k_trough_z1 - k_trough_z0) * .5F},
+                      Motif::Carthage::k_basalt,
+                      k_water,
+                      k_intact,
+                      .126F);
   }
   // Cistern head and its sweep for refilling the trough.
   const QVector3D well(k_trough_x - 0.05F, 0.0F, k_trough_z1 + 0.85F);

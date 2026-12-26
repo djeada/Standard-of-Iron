@@ -10,11 +10,13 @@
 #include "game/core/component.h"
 #include "game/visuals/team_colors.h"
 #include "game/visuals/town_layout.h"
+#include "render/entity/basin.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
 #include "render/entity/building_state.h"
+#include "render/entity/garrison_facade.h"
 #include "render/entity/nations/roman/building_architecture.h"
 #include "render/entity/nations/roman/building_palette.h"
 #include "render/frame/render_archetype.h"
@@ -110,46 +112,6 @@ void add_walls_and_dado(BuildingArchetypeDesc& desc,
   }
 }
 
-void add_window_x_face(BuildingArchetypeDesc& desc,
-                       const RomanPalette& c,
-                       float x,
-                       float y,
-                       float z,
-                       float outward) {
-  desc.add_box(QVector3D(x + outward * 0.012F, y, z),
-               QVector3D(0.015F, 0.12F, 0.10F),
-               c.shadow,
-               k_mask_intact);
-  desc.add_box(QVector3D(x + outward * 0.022F, y - 0.14F, z),
-               QVector3D(0.022F, 0.02F, 0.13F),
-               c.limestone_shade,
-               k_mask_intact);
-  desc.add_box(QVector3D(x + outward * 0.018F, y + 0.14F, z),
-               QVector3D(0.018F, 0.02F, 0.12F),
-               c.cedar_dark,
-               k_mask_intact);
-}
-
-void add_window_z_face(BuildingArchetypeDesc& desc,
-                       const RomanPalette& c,
-                       float x,
-                       float y,
-                       float z,
-                       float outward) {
-  desc.add_box(QVector3D(x, y, z + outward * 0.012F),
-               QVector3D(0.10F, 0.12F, 0.015F),
-               c.shadow,
-               k_mask_intact);
-  desc.add_box(QVector3D(x, y - 0.14F, z + outward * 0.022F),
-               QVector3D(0.13F, 0.02F, 0.022F),
-               c.limestone_shade,
-               k_mask_intact);
-  desc.add_box(QVector3D(x, y + 0.14F, z + outward * 0.018F),
-               QVector3D(0.12F, 0.02F, 0.018F),
-               c.cedar_dark,
-               k_mask_intact);
-}
-
 void add_door_z_face(BuildingArchetypeDesc& desc,
                      const RomanPalette& c,
                      float x,
@@ -174,68 +136,6 @@ void add_door_z_face(BuildingArchetypeDesc& desc,
                k_mask_intact);
 }
 
-constexpr float k_pediment_half_thickness = 0.05F;
-constexpr float k_pediment_recess = 0.01F;
-
-struct GableWedge {
-  float theta_deg;
-  float half_len;
-  float depth;
-  float along_offset;
-  float y;
-};
-
-auto gable_wedge(float eave_y, float half_w, float rise) -> GableWedge {
-  const float theta = std::atan2(rise, half_w);
-  const float slope_len = std::sqrt(half_w * half_w + rise * rise);
-  const float depth = 1.3F * half_w * std::sin(theta);
-  return {theta * 180.0F / k_pi,
-          slope_len * 0.5F,
-          depth,
-          half_w * 0.5F - depth * 0.5F * std::sin(theta),
-          eave_y + rise * 0.5F - depth * 0.5F * std::cos(theta)};
-}
-
-void add_pediment_z_face(BuildingArchetypeDesc& desc,
-                         const QVector3D& color,
-                         float cx,
-                         float z,
-                         float outward,
-                         float eave_y,
-                         float half_w,
-                         float rise) {
-  const GableWedge w = gable_wedge(eave_y, half_w, rise);
-  const float zc = z - outward * (k_pediment_half_thickness + k_pediment_recess);
-  for (const float side : {-1.0F, 1.0F}) {
-    desc.add_rotated_box(
-        QVector3D(cx + side * w.along_offset, w.y, zc),
-        QVector3D(w.half_len, w.depth * 0.5F, k_pediment_half_thickness),
-        QVector3D(0.0F, 0.0F, -side * w.theta_deg),
-        color,
-        k_mask_intact);
-  }
-}
-
-void add_pediment_x_face(BuildingArchetypeDesc& desc,
-                         const QVector3D& color,
-                         float x,
-                         float cz,
-                         float outward,
-                         float eave_y,
-                         float half_d,
-                         float rise) {
-  const GableWedge w = gable_wedge(eave_y, half_d, rise);
-  const float xc = x - outward * (k_pediment_half_thickness + k_pediment_recess);
-  for (const float side : {-1.0F, 1.0F}) {
-    desc.add_rotated_box(
-        QVector3D(xc, w.y, cz + side * w.along_offset),
-        QVector3D(k_pediment_half_thickness, w.depth * 0.5F, w.half_len),
-        QVector3D(side * w.theta_deg, 0.0F, 0.0F),
-        color,
-        k_mask_intact);
-  }
-}
-
 void add_scutum_z_face(BuildingArchetypeDesc& desc,
                        const RomanPalette& c,
                        const QVector3D& center,
@@ -245,18 +145,20 @@ void add_scutum_z_face(BuildingArchetypeDesc& desc,
   const QVector3D rot(tilt_deg, 0.0F, 0.0F);
   desc.add_rotated_box(
       center, QVector3D(0.13F, 0.21F, 0.016F) * scale, rot, c.cedar_dark, states);
-  desc.add_palette_box(center + QVector3D(0.0F, 0.0F, 0.012F * scale),
-                       QVector3D(0.115F, 0.195F, 0.010F) * scale,
-                       k_team_slot,
+  const float angle = tilt_deg * k_pi / 180.F;
+  const QVector3D out = QVector3D(0, -std::sin(angle), std::cos(angle)) * scale;
+  desc.add_palette_rotated_box(center + out * .012F,
+                               QVector3D(.115F, .195F, .010F) * scale,
+                               rot,
+                               k_team_slot,
+                               states);
+  desc.add_rotated_box(center + out * .024F,
+                       QVector3D(.014F, .19F, .008F) * scale,
+                       rot,
+                       c.bronze,
                        states);
-  desc.add_box(center + QVector3D(0.0F, 0.0F, 0.024F * scale),
-               QVector3D(0.014F, 0.19F, 0.008F) * scale,
-               c.bronze,
-               states);
-  desc.add_box(center + QVector3D(0.0F, 0.0F, 0.030F * scale),
-               QVector3D(0.036F, 0.036F, 0.010F) * scale,
-               c.gold,
-               states);
+  desc.add_cylinder(
+      center + out * .022F, center + out * .047F, .036F * scale, c.gold, states);
 }
 
 void add_range(BuildingArchetypeDesc& desc,
@@ -278,11 +180,12 @@ void add_range(BuildingArchetypeDesc& desc,
                c.cedar_dark,
                k_mask_intact);
 
+  const Garrison::Window window{.10F, .12F, c.shadow, c.limestone_shade, c.cedar_dark};
   for (const float wx : {-0.30F, 0.20F, 0.70F}) {
-    add_window_z_face(desc, c, wx, 1.10F, k_range_z0, -1.0F);
+    window.add(desc, {wx, 1.10F, k_range_z0}, BuildingFacadePlane::XY, -1.0F);
   }
-  add_window_x_face(desc, c, k_range_x1, 1.10F, -1.10F, 1.0F);
-  add_window_x_face(desc, c, k_range_x1, 1.10F, -0.30F, 1.0F);
+  window.add(desc, {k_range_x1, 1.10F, -1.10F}, BuildingFacadePlane::ZY, 1.0F);
+  window.add(desc, {k_range_x1, 1.10F, -0.30F}, BuildingFacadePlane::ZY, 1.0F);
 
   for (const float dx : {-0.38F, 0.08F, 0.54F, 1.00F}) {
     add_door_z_face(desc, c, dx, k_range_z1, 1.0F, 0.10F, 0.92F);
@@ -293,15 +196,13 @@ void add_range(BuildingArchetypeDesc& desc,
   }
 
   const float range_hz = half(k_range_z0, k_range_z1);
-  add_pediment_x_face(desc,
-                      c.plaster,
-                      k_range_x1,
-                      cz,
-                      1.0F,
-                      k_range_wall_top,
-                      range_hz,
-                      k_range_roof_rise * range_hz /
-                          (range_hz + k_range_roof_overhang));
+  const float rise =
+      k_range_roof_rise * range_hz / (range_hz + k_range_roof_overhang);
+  desc.add_tapered_box({k_range_x1 - .06F, k_range_wall_top + rise * .5F, cz},
+                       {.05F, rise * .5F, range_hz},
+                       BuildingTaper{.top_z = 0},
+                       c.plaster,
+                       k_mask_intact);
 }
 
 void add_veranda(BuildingArchetypeDesc& desc,
@@ -476,20 +377,25 @@ void add_quarters(BuildingArchetypeDesc& desc,
                c.blue_accent,
                k_mask_intact);
 
+  const Garrison::Window window{.10F, .12F, c.shadow, c.limestone_shade, c.cedar_dark};
   for (const float wx : {cx - 0.22F, cx + 0.22F}) {
-    add_window_z_face(desc, c, wx, 1.74F, k_quarters_z1, 1.0F);
-    add_window_z_face(desc, c, wx, 1.74F, k_quarters_z0, -1.0F);
+    window.add(desc, {wx, 1.74F, k_quarters_z1}, BuildingFacadePlane::XY, 1.0F);
+    window.add(desc, {wx, 1.74F, k_quarters_z0}, BuildingFacadePlane::XY, -1.0F);
   }
   for (const float wz : {-1.10F, -0.45F, 0.20F}) {
-    add_window_x_face(desc, c, k_quarters_x0, 1.74F, wz, -1.0F);
-    add_window_x_face(desc, c, k_quarters_x0, 0.98F, wz, -1.0F);
+    window.add(desc, {k_quarters_x0, 1.74F, wz}, BuildingFacadePlane::ZY, -1.0F);
+    window.add(desc, {k_quarters_x0, 0.98F, wz}, BuildingFacadePlane::ZY, -1.0F);
   }
 
   const float gable_rise = k_quarters_roof_rise * hx / (hx + k_quarters_overhang);
-  add_pediment_z_face(
-      desc, c.plaster, cx, k_quarters_z1, 1.0F, k_quarters_wall_top, hx, gable_rise);
-  add_pediment_z_face(
-      desc, c.plaster, cx, k_quarters_z0, -1.0F, k_quarters_wall_top, hx, gable_rise);
+  for (float side : {-1.F, 1.F}) {
+    desc.add_tapered_box(
+        {cx, k_quarters_wall_top + gable_rise * .5F, cz + side * (hz - .06F)},
+        {hx, gable_rise * .5F, .05F},
+        BuildingTaper{.top_x = 0},
+        c.plaster,
+        k_mask_intact);
+  }
   add_roman_aquila_relief(
       desc,
       QVector3D(cx, k_quarters_wall_top + 0.20F, k_quarters_z1 + 0.06F),
@@ -722,16 +628,11 @@ void add_drill_yard(BuildingArchetypeDesc& desc,
         k_mask_normal);
   }
 
-  const float trough_x = 1.54F;
-  const float trough_z = 0.34F;
-  desc.add_box(QVector3D(trough_x, k_platform_top + 0.12F, trough_z),
-               QVector3D(0.13F, 0.12F, 0.28F),
-               c.limestone_dark,
-               k_mask_intact);
-  desc.add_box(QVector3D(trough_x, k_platform_top + 0.22F, trough_z),
-               QVector3D(0.10F, 0.012F, 0.25F),
-               c.water,
-               k_mask_intact);
+  Basin::add_trough(desc,
+                    {1.54F, k_platform_top, .34F},
+                    {.13F, .12F, .28F},
+                    c.limestone_dark,
+                    c.water);
 
   const float tent_x = -0.32F;
   const float tent_z = 0.66F;
