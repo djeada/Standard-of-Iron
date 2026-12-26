@@ -7,10 +7,12 @@
 #include <cmath>
 #include <cstdint>
 
+#include "render/entity/basin.h"
 #include "render/entity/building_ornaments.h"
 #include "render/entity/elephant_stables_layout.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
+#include "render/entity/pottery.h"
 
 namespace Render::GL::Carthage {
 
@@ -642,72 +644,90 @@ void add_fence(Author& a, BuildingState state) {
 void add_trough(Author& a, BuildingState state) {
   const bool ruined = state == BuildingState::Destroyed;
   BuildingPartMaterial const masonry(a.desc(), k_building_material_stone);
+  // A low bed with a separate curb leaves the drinking surface exposed.
+  constexpr float bed = k_trough_top - 0.145F;
   a.span(k_trough_x - 0.36F,
          k_trough_x + 0.36F,
          0.0F,
-         ruined ? 0.30F : k_trough_top,
+         ruined ? 0.30F : bed,
          k_trough_z0,
          k_trough_z1,
          Motif::Carthage::k_basalt_light);
   if (!ruined) {
+    for (float side : {-1.0F, 1.0F}) {
+      float const x = k_trough_x + side * 0.315F;
+      float const z = side < 0.0F ? k_trough_z0 : k_trough_z1;
+      a.span(x - 0.063F,
+             x + 0.063F,
+             bed - 0.006F,
+             k_trough_top,
+             k_trough_z0,
+             k_trough_z1,
+             Motif::Carthage::k_basalt,
+             k_intact);
+      a.span(k_trough_x - 0.252F,
+             k_trough_x + 0.252F,
+             bed - 0.006F,
+             k_trough_top,
+             z - 0.05F * side - 0.07F,
+             z - 0.05F * side + 0.07F,
+             Motif::Carthage::k_basalt,
+             k_intact);
+    }
+    BuildingPartMaterial const liquid(a.desc(), k_building_material_metal);
     a.span(k_trough_x - 0.26F,
            k_trough_x + 0.26F,
-           k_trough_top - 0.10F,
-           k_trough_top - 0.04F,
-           k_trough_z0 + 0.10F,
-           k_trough_z1 - 0.10F,
+           bed,
+           k_trough_top - 0.052F,
+           k_trough_z0 + 0.11F,
+           k_trough_z1 - 0.11F,
            k_water,
-           k_intact);
-    a.span(k_trough_x - 0.40F,
-           k_trough_x + 0.40F,
-           k_trough_top - 0.02F,
-           k_trough_top + 0.04F,
-           k_trough_z0 - 0.04F,
-           k_trough_z1 + 0.04F,
-           Motif::Carthage::k_basalt,
            k_intact);
   }
   // Cistern head and its sweep for refilling the trough.
   const QVector3D well(k_trough_x - 0.05F, 0.0F, k_trough_z1 + 0.85F);
-  a.desc().add_cylinder(well,
-                        well + QVector3D(0.0F, 0.70F, 0.0F),
-                        0.48F,
-                        Motif::Carthage::k_whitewash * 0.92F,
-                        k_all);
+  a.desc().add_axial_mesh(Basin::curb,
+                          well,
+                          well + QVector3D(0.0F, 0.70F, 0.0F),
+                          0.48F,
+                          Motif::Carthage::k_whitewash * 0.92F,
+                          k_all);
   if (ruined) {
     return;
   }
-  a.desc().add_cylinder(well + QVector3D(0.0F, 0.66F, 0.0F),
-                        well + QVector3D(0.0F, 0.72F, 0.0F),
-                        0.40F,
-                        k_stall_shadow,
-                        k_intact);
-  BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-  a.rod(well + QVector3D(-0.5F, 0.0F, 0.42F),
-        well + QVector3D(-0.5F, 1.9F, 0.42F),
-        0.07F,
-        Pal::k_wood_dark,
-        k_intact);
-  a.rod(well + QVector3D(-1.2F, 1.20F, 0.42F),
-        well + QVector3D(0.15F, 2.25F, 0.42F),
-        0.05F,
-        Pal::k_wood,
-        k_normal);
-  BuildingPartMaterial const ceramic(a.desc(), k_building_material_ceramic);
+  Basin::fill(a.desc(), well + QVector3D(0.0F, 0.43F, 0.0F), 0.48F, k_water, k_intact);
+  {
+    BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
+    QVector3D const pivot = well + QVector3D(-0.5F, 1.78F, 0.42F);
+    QVector3D const tip = well + QVector3D(0.0F, 2.25F, 0.0F);
+    QVector3D const tail = pivot + (pivot - tip) * 1.20F;
+    QVector3D const knot = well + QVector3D(0.0F, 1.28F, 0.0F);
+    a.rod(
+        pivot - QVector3D(0.0F, 1.78F, 0.0F), pivot, 0.07F, Pal::k_wood_dark, k_intact);
+    a.rod(tail, tip, 0.05F, Pal::k_wood, k_normal);
+    a.desc().add_axial_mesh(Basin::strand, tip, knot, 0.014F, Pal::k_rope, k_normal);
+    Basin::add_pail(a.desc(), knot, 0.145F, Pal::k_wood, Pal::k_rope);
+    // A stone tied to the other end balances the pail.
+    a.rod(tail, tail - QVector3D(0.0F, 0.13F, 0.0F), 0.024F, Pal::k_rope, k_normal);
+    BuildingPartMaterial const weight(a.desc(), k_building_material_stone);
+    a.desc().add_tapered_box(tail - QVector3D(0.0F, 0.19F, 0.0F),
+                             QVector3D(0.14F, 0.095F, 0.11F),
+                             {.top_x = 0.76F, .top_z = 0.78F},
+                             Pal::k_sandstone_shade,
+                             k_normal);
+  }
   for (int jar = 0; jar < 3; ++jar) {
-    const QVector3D at(k_trough_x - 0.15F + static_cast<float>(jar) * 0.0F,
-                       0.0F,
-                       k_trough_z0 - 0.45F - static_cast<float>(jar) * 0.42F);
-    a.desc().add_cylinder(at,
-                          at + QVector3D(0.0F, 0.52F, 0.0F),
-                          0.17F,
-                          weathered(Pal::k_brick, jar + 9, 0.10F),
-                          k_intact);
-    a.desc().add_cone(at + QVector3D(0.0F, 0.52F, 0.0F),
-                      at + QVector3D(0.0F, 0.68F, 0.0F),
-                      0.15F,
-                      weathered(Pal::k_brick, jar + 9, 0.10F),
-                      k_intact);
+    const QVector3D at(k_trough_x - (jar == 1 ? .055F : .15F),
+                       .03F,
+                       k_trough_z0 - .45F - static_cast<float>(jar) * .42F);
+    add_pottery(a.desc(),
+                jar == 1 ? VesselForm::StoreJar : VesselForm::WaterJar,
+                at,
+                at + QVector3D(0, jar == 1 ? .51F : .65F, 0),
+                .17F,
+                weathered(Pal::k_brick, jar + 9, .10F),
+                Pal::k_brick * .58F,
+                k_intact);
   }
 }
 

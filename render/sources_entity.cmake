@@ -63,6 +63,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/horse_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/horse_spearman_renderer_base.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/market_goods.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/pottery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/marketplace_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/marketplace_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/mounted_humanoid_renderer_base.cpp

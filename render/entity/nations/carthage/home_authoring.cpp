@@ -9,15 +9,18 @@
 
 #include "game/core/component.h"
 #include "game/visuals/town_layout.h"
+#include "render/entity/basin.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_decay.h"
 #include "render/entity/building_facade_depth.h"
 #include "render/entity/building_ornaments.h"
 #include "render/entity/building_state.h"
+#include "render/entity/garden_herbs.h"
 #include "render/entity/home_activity.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
+#include "render/entity/pottery.h"
 #include "render/math/math_utils.h"
 
 namespace Render::GL::Carthage {
@@ -224,23 +227,15 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
     add_well_lattice(desc, deck, c.wood);
     {
       BuildingPartLabel const pot_label(desc, "roof_cypress_pot");
-      BuildingPartMaterial const ceramic(desc, k_building_material_ceramic);
       QVector3D const pot(0.62F, roof_y + 0.05F, 0.62F);
-      desc.add_cylinder(pot,
-                        pot + QVector3D(0.0F, 0.13F, 0.0F),
-                        0.10F,
-                        QVector3D(0.68F, 0.40F, 0.25F),
-                        k_building_state_mask_intact);
-      desc.add_cylinder(pot + QVector3D(0.0F, 0.12F, 0.0F),
-                        pot + QVector3D(0.0F, 0.15F, 0.0F),
-                        0.115F,
-                        QVector3D(0.60F, 0.34F, 0.21F),
-                        k_building_state_mask_intact);
-      desc.add_cylinder(pot + QVector3D(0.0F, 0.145F, 0.0F),
-                        pot + QVector3D(0.0F, 0.152F, 0.0F),
-                        0.095F,
-                        QVector3D(0.30F, 0.22F, 0.14F),
-                        k_building_state_mask_intact);
+      add_pottery(desc,
+                  VesselForm::Planter,
+                  pot,
+                  pot + QVector3D(0, .152F, 0),
+                  .115F,
+                  {.68F, .40F, .25F},
+                  {.30F, .22F, .14F},
+                  k_building_state_mask_intact);
     }
   } else {
     desc.add_palette_box(QVector3D(0.0F, roof_y, 0.0F),
@@ -445,28 +440,35 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
     constexpr auto cistern = TerraceLot::k_cistern;
     QVector3D const base(cistern.x, deck, cistern.z);
     QVector3D const brim(cistern.x, deck + cistern.top, cistern.z);
-    QVector3D const under_brim = brim - QVector3D(0.0F, 0.025F, 0.0F);
-    desc.add_cylinder(base,
-                      under_brim,
-                      cistern.half_x - 0.015F,
-                      c.stone_base,
-                      k_building_state_mask_intact);
-    desc.add_cylinder(
-        under_brim, brim, cistern.half_x, c.stone_light, k_building_state_mask_intact);
+    BuildingPartMaterial const stone(desc, k_building_material_stone);
+    desc.add_axial_mesh(Basin::curb,
+                        base,
+                        brim,
+                        cistern.half_x,
+                        c.stone_light,
+                        k_building_state_mask_intact);
+    Basin::fill(desc,
+                brim - QVector3D(0.0F, cistern.top * 0.26F, 0.0F),
+                cistern.half_x,
+                BuildingPalette::k_teal_dark);
   }
   if (looks.roof_planters) {
     BuildingPartLabel const label(desc, "roof_planters");
     for (int pot = 0; pot < 4; ++pot) {
       QVector3D const base(
           -0.75F + 0.5F * static_cast<float>(pot), roof_y + 0.05F, 0.78F);
-      desc.add_cylinder(base,
-                        base + QVector3D(0.0F, 0.11F, 0.0F),
-                        0.065F,
-                        QVector3D(0.66F, 0.42F, 0.27F),
-                        k_building_state_mask_intact);
+      add_pottery(desc,
+                  VesselForm::Planter,
+                  base,
+                  base + QVector3D(0, .11F, 0),
+                  .065F,
+                  {.66F, .42F, .27F},
+                  {.30F, .22F, .14F},
+                  k_building_state_mask_intact);
       BuildingPartMaterial const plant(desc, k_building_material_plant);
-      desc.add_cone(
-          base + QVector3D(0.0F, 0.10F, 0.0F),
+      desc.add_axial_mesh(
+          garden_herbs,
+          base + QVector3D(0.0F, 0.088F, 0.0F),
           base + QVector3D(0.0F, 0.26F + 0.04F * static_cast<float>(pot % 2), 0.0F),
           0.085F,
           QVector3D(0.26F + 0.03F * static_cast<float>(pot % 3), 0.43F, 0.18F),
@@ -564,6 +566,30 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                          0.28F,
                          c.bronze,
                          c.stone_dark);
+  add_door_fittings(desc, 1.044F, .135F, c.wood_dark, c.bronze);
+  // Project rainwater away from the limewash and the entrance steps.
+  {
+    BuildingPartLabel const label(desc, "terrace_spouts");
+    BuildingPartMaterial const clay(desc, k_building_material_ceramic);
+    for (float x : {-.78F, .78F}) {
+      QVector3D const mouth(x, deck - .025F, 1.125F);
+      desc.add_cylinder({x, deck + .012F, .94F},
+                        mouth,
+                        .044F,
+                        c.tile_red,
+                        k_building_state_mask_intact);
+      desc.add_cylinder(mouth - QVector3D(0, -.002F, .012F),
+                        mouth + QVector3D(0, -.001F, .005F),
+                        .049F,
+                        BuildingPalette::k_tile_dark,
+                        k_building_state_mask_intact);
+      desc.add_cylinder(mouth,
+                        mouth + QVector3D(0, -.002F, .008F),
+                        .033F,
+                        c.wood_dark * .31F,
+                        k_building_state_mask_intact);
+    }
+  }
   add_home_yard(desc,
                 HomeYardStyle{.plinth_half = 1.14F,
                               .wall_half = 1.04F,
@@ -591,12 +617,11 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                                  .seed = 137});
 
   {
-
     const Motif::Setter set(desc, state);
     Motif::add_plinth(
         desc, -1.04F, 1.04F, -1.04F, 1.04F, 0.10F, 0.13F, Motif::Carthage::k_basalt);
     Motif::add_punic_incense_stand(
-        desc, set.at((variant % 2 == 0 ? 0.64F : -0.64F), 1.10F, 0.4F), 1.05F);
+        desc, set.at(variant % 2 == 0 ? 0.86F : -0.64F, 1.10F, 0.4F), 1.05F);
   }
   return desc;
 }

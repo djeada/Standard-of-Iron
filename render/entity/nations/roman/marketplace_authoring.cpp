@@ -12,6 +12,7 @@
 #include "game/core/component.h"
 #include "game/visuals/team_colors.h"
 #include "game/visuals/town_layout.h"
+#include "render/entity/basin.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_decay.h"
@@ -20,6 +21,7 @@
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/roman/building_architecture.h"
 #include "render/entity/nations/roman/building_palette.h"
+#include "render/entity/pottery.h"
 #include "render/frame/render_archetype.h"
 #include "render/geom/primitives.h"
 #include "render/geom/transforms.h"
@@ -93,22 +95,14 @@ void add_small_jar(BuildingArchetypeDesc& desc,
                    float radius,
                    float height,
                    const QVector3D& clay) {
-  BuildingPartMaterial ceramic(desc, k_building_material_ceramic);
-  desc.add_cylinder(base,
-                    base + QVector3D(0.0F, height * 0.78F, 0.0F),
-                    radius,
-                    clay,
-                    BuildingStateMask::Normal);
-  desc.add_cone(base + QVector3D(0.0F, height * 0.74F, 0.0F),
-                base + QVector3D(0.0F, height, 0.0F),
-                radius * 1.02F,
-                clay,
-                BuildingStateMask::Normal);
-  desc.add_cylinder(base + QVector3D(0.0F, height * 0.90F, 0.0F),
-                    base + QVector3D(0.0F, height * 1.06F, 0.0F),
-                    radius * 0.52F,
-                    clay * 0.66F,
-                    BuildingStateMask::Normal);
+  add_pottery(desc,
+              VesselForm::StoreJar,
+              base,
+              base + QVector3D(0, height, 0),
+              radius,
+              clay,
+              clay * .62F,
+              BuildingStateMask::Normal);
 }
 
 void add_lean_to_roof(BuildingArchetypeDesc& desc,
@@ -327,64 +321,55 @@ void add_shop_bays(BuildingArchetypeDesc& desc,
 void add_forum_fountain(BuildingArchetypeDesc& desc,
                         float hm,
                         const RomanMarketPalette& c) {
-  const float cx = -0.30F;
+  constexpr float cx = -0.30F;
+  constexpr float radius = 0.212F;
+  float const rim = 0.166F + 0.102F * hm;
+  float const level = rim - 0.021F;
+  constexpr auto intact = k_building_state_mask_intact;
+  BuildingPartMaterial const stone(desc, k_building_material_stone);
   desc.add_cylinder(QVector3D(cx, k_slab_top, 0.0F),
                     QVector3D(cx, 0.166F, 0.0F),
                     0.30F,
-                    c.limestone_dark,
-                    BuildingStateMask::All);
-  desc.add_cylinder(QVector3D(cx, k_slab_top, 0.0F),
-                    QVector3D(cx, 0.26F * std::max(hm, 0.65F), 0.0F),
-                    0.20F,
-                    c.marble);
-  desc.add_cylinder(QVector3D(cx, 0.255F, 0.0F),
-                    QVector3D(cx, 0.268F, 0.0F),
-                    0.212F,
-                    c.marble * 1.03F,
-                    k_building_state_mask_intact);
-  {
-    BuildingPartMaterial water(desc, k_building_material_metal);
-    desc.add_cylinder(QVector3D(cx, k_slab_top, 0.0F),
-                      QVector3D(cx, 0.252F, 0.0F),
-                      0.172F,
-                      c.water,
-                      k_building_state_mask_intact);
-  }
-  desc.add_cylinder(QVector3D(cx, 0.24F, 0.0F),
-                    QVector3D(cx, 0.29F, 0.0F),
-                    0.058F,
-                    c.marble * 0.96F,
-                    k_building_state_mask_intact);
-  desc.add_cylinder(QVector3D(cx, 0.28F, 0.0F),
-                    QVector3D(cx, 0.46F, 0.0F),
-                    0.033F,
-                    c.marble,
-                    k_building_state_mask_intact);
-  desc.add_cone(QVector3D(cx, 0.44F, 0.0F),
-                QVector3D(cx, 0.40F, 0.0F),
-                0.10F,
-                c.marble,
-                k_building_state_mask_intact);
-  desc.add_cone(QVector3D(cx, 0.452F, 0.0F),
-                QVector3D(cx, 0.505F, 0.0F),
-                0.018F,
-                c.marble * 1.02F,
-                k_building_state_mask_intact);
-  BuildingPartMaterial water(desc, k_building_material_metal);
-  desc.add_cylinder(QVector3D(cx, 0.44F, 0.0F),
-                    QVector3D(cx, 0.455F, 0.0F),
-                    0.09F,
-                    c.water_light,
-                    BuildingStateMask::Normal);
-  for (int i = 0; i < 4; ++i) {
-    const float angle = 0.785398F + static_cast<float>(i) * 1.570796F;
-    const float ca = std::cos(angle);
-    const float sa = std::sin(angle);
-    desc.add_cylinder(QVector3D(cx + ca * 0.095F, 0.446F, sa * 0.095F),
-                      QVector3D(cx + ca * 0.140F, 0.253F, sa * 0.140F),
-                      0.0055F,
-                      c.water_light,
-                      BuildingStateMask::Normal);
+                    c.limestone_dark);
+  desc.add_axial_mesh(Basin::curb,
+                      QVector3D(cx, 0.165F, 0.0F),
+                      QVector3D(cx, rim, 0.0F),
+                      radius,
+                      c.limestone);
+  Basin::fill(desc, QVector3D(cx, level, 0.0F), radius, c.water);
+
+  // A capped limestone post with two low bronze outlets. The shaft continues
+  // down through the surface so the damaged basin still supports the spouts.
+  desc.add_box(QVector3D(cx, 0.324F, 0.0F),
+               QVector3D(0.041F, 0.126F, 0.041F),
+               c.limestone_shade,
+               intact);
+  desc.add_tapered_box(QVector3D(cx, 0.461F, 0.0F),
+                       QVector3D(0.058F, 0.016F, 0.058F),
+                       {.top_x = 0.79F, .top_z = 0.79F},
+                       c.limestone,
+                       intact);
+  BuildingPartMaterial const metal(desc, k_building_material_metal);
+  for (float side : {-1.0F, 1.0F}) {
+    auto const at = [&](float reach, float y) {
+      return QVector3D(cx + side * reach, y, 0.0F);
+    };
+    desc.add_cylinder(at(0.038F, 0.40F), at(0.052F, 0.40F), 0.024F, c.bronze, intact);
+    desc.add_cylinder(at(0.05F, 0.40F), at(0.10F, 0.395F), 0.013F, c.bronze, intact);
+    // Gravity bends the stream towards the pool. Let the short segments
+    // overlap at the joints so there are no gaps from a low camera angle.
+    auto const stream = [&](float t) {
+      return at(0.098F + 0.046F * t, 0.395F - (0.399F - level) * t * t);
+    };
+    for (int i = 0; i < 4; ++i) {
+      float const t = 0.25F * static_cast<float>(i);
+      desc.add_axial_mesh(Basin::strand,
+                          stream(t),
+                          stream(t + 0.27F),
+                          0.007F - 0.0025F * t,
+                          c.water_light,
+                          BuildingStateMask::Normal);
+    }
   }
 }
 
@@ -452,20 +437,24 @@ void add_gateway(BuildingArchetypeDesc& desc, float hm, const RomanMarketPalette
                BuildingStateMask::Normal);
   {
     BuildingPartMaterial paint(desc, k_building_material_stone);
-    for (int letter = 0; letter < 7; ++letter) {
-      const float z = -0.27F + 0.09F * static_cast<float>(letter);
-      desc.add_box(QVector3D(-1.1985F, gate_y - 0.004F, z),
-                   QVector3D(0.0015F, 0.013F, 0.026F),
-                   c.pompeian_red * 0.85F,
-                   BuildingStateMask::Normal);
+    // A repeating lozenge frieze on the lintel.
+    for (int i = -3; i <= 3; ++i) {
+      float const z = .10F * static_cast<float>(i);
+      desc.add_rotated_box({-1.20F, gate_y - .004F, z},
+                           {.004F, .018F, .018F},
+                           {45, 0, 0},
+                           c.pompeian_red,
+                           BuildingStateMask::Normal);
     }
   }
   add_roman_aquila_relief(desc,
-                          QVector3D(-1.15F, gate_y + 0.21F, 0.0F),
+                          QVector3D(-1.15F, gate_y + .255F, 0),
                           BuildingFacadePlane::ZY,
-                          0.30F,
+                          .30F,
                           c.gold,
-                          c.terracotta_dark);
+                          c.terracotta_dark,
+                          k_building_state_mask_intact,
+                          -1.0F);
   BuildingPartMaterial cloth(desc, k_building_material_cloth);
   desc.add_palette_box(QVector3D(-1.10F, gate_y - 0.15F, 0.0F),
                        QVector3D(0.006F, 0.085F, 0.075F),
