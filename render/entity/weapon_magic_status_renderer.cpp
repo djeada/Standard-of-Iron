@@ -4,7 +4,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
+#include "game/accessibility/motion_settings.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/map/render_visibility_rules.h"
@@ -18,30 +20,14 @@ namespace {
 
 constexpr float k_visibility_radius = 3.0F;
 constexpr float k_min_body_scale = 1.0F;
-constexpr float k_degrees_to_radians = 3.14159265F / 180.0F;
+constexpr float k_turn = 2.0F * std::numbers::pi_v<float>;
 const QVector3D k_venom(0.45F, 0.95F, 0.25F);
 const QVector3D k_frost(0.62F, 0.88F, 1.0F);
 
-// A point beside a unit, turned with it.
-[[nodiscard]] auto beside(const Engine::Core::TransformComponent& transform,
-                          float local_x,
-                          float local_y,
-                          float local_z,
-                          float scale) -> QVector3D {
-  const float yaw = transform.rotation.y * k_degrees_to_radians;
-  const float sin_yaw = std::sin(yaw);
-  const float cos_yaw = std::cos(yaw);
-  const float x = local_x * scale;
-  const float z = local_z * scale;
-  return {transform.position.x + x * cos_yaw + z * sin_yaw,
-          transform.position.y + local_y * scale,
-          transform.position.z - x * sin_yaw + z * cos_yaw};
-}
-
-// Sparks live 0.28 s; staggering their age keeps a few in the air at once.
-[[nodiscard]] auto spark_age(float time, float phase) -> float {
-  return 0.02F + std::fmod(time + phase * 0.28F, 0.25F);
-}
+enum class Affliction {
+  Venom,
+  Frost
+};
 
 } // namespace
 
@@ -50,6 +36,7 @@ void render_weapon_magic_statuses(FrameSubmitter* renderer,
   if (renderer == nullptr || world == nullptr) {
     return;
   }
+  const bool reduced = Game::Accessibility::MotionSettings::reduced_motion();
   const float time = renderer->get_animation_time();
   const CameraVisibility visibility{renderer->camera()};
   const auto& world_view = renderer->world_view();
@@ -70,81 +57,84 @@ void render_weapon_magic_statuses(FrameSubmitter* renderer,
     return (fog == nullptr || Game::Map::should_render_combat_effect(*fog, x, z)) &&
            visibility.is_entity_visible(x, z, k_visibility_radius);
   };
-  auto fade_of = [](float remaining, float duration) {
-    const float life = std::clamp(remaining / std::max(0.05F, duration), 0.0F, 1.0F);
-    return std::clamp(life / 0.2F, 0.0F, 1.0F);
+  auto draw = [&](Engine::Core::EntityID id,
+                  const Engine::Core::TransformComponent& transform,
+                  const auto& status,
+                  Affliction kind) {
+    if (status.remaining_duration <= 0.0F || !shown(id, transform)) {
+      return;
+    }
+    const float life = status.remaining_duration / std::max(0.05F, status.duration);
+    const float fade = std::clamp(life / 0.2F, 0.0F, 1.0F);
+    const float size =
+        std::max(k_min_body_scale, std::max(transform.scale.x, transform.scale.z));
+    const auto& pos = transform.position;
+    const QVector3D center(pos.x, pos.y, pos.z);
+    const QVector3D up(0.0F, 1.0F, 0.0F);
+    // Keep the effect anchored when the unit turns, and stagger nearby units.
+    const float seed = static_cast<float>(id % 127U) * 0.37F;
+    const bool frost = kind == Affliction::Frost;
+    if (frost) {
+      // Rime spreads out from the feet, then the facets glint in place.
+      const float elapsed = status.duration - status.remaining_duration;
+      const float spread = reduced ? 1.0F : std::clamp(elapsed * 4.0F, 0.0F, 1.0F);
+      GroundMarkerCmd rime;
+      rime.center = center + up * 0.05F;
+      rime.outer_radius = (0.33F + 0.22F * spread) * size;
+      rime.thickness = rime.outer_radius;
+      rime.color = k_frost;
+      rime.alpha = 0.22F * fade;
+      renderer->ground_marker(rime);
+      for (int glint = 0; glint < 4; ++glint) {
+        const float angle = seed + static_cast<float>(glint) * k_turn * 0.25F;
+        const QVector3D radial(std::sin(angle), 0.0F, std::cos(angle));
+        const float height = glint % 2 == 0 ? 0.12F : 0.23F;
+        const float shimmer = reduced ? 0.0F : std::sin(time * 4.0F + angle);
+        const QVector3D at =
+            center + radial * (0.6F * rime.outer_radius) + up * (height * size);
+        renderer->metal_spark(at,
+                              k_frost,
+                              0.10F * size,
+                              0.9F * fade,
+                              0.065F + 0.025F * shimmer,
+                              radial + up * 0.4F);
+      }
+    } else {
+      // Vapour rises in three staggered curls. Fade each one before it resets.
+      for (int mote = 0; mote < 3; ++mote) {
+        const float offset = (static_cast<float>(mote) + 0.5F) / 3.0F;
+        const float phase = time * 0.85F + seed + offset;
+        const float rise = reduced ? offset : phase - std::floor(phase);
+        const float angle = seed + offset * k_turn + rise * 1.35F;
+        const QVector3D radial(std::sin(angle), 0.0F, std::cos(angle));
+        const QVector3D offset_xz = radial * (0.20F + 0.07F * rise);
+        const QVector3D offset_y = up * (0.26F + 0.76F * rise);
+        const float envelope = 4.0F * rise * (1.0F - rise);
+        renderer->metal_spark(center + (offset_xz + offset_y) * size,
+                              k_venom,
+                              0.12F * size,
+                              0.8F * fade * envelope,
+                              0.035F + 0.06F * rise,
+                              up);
+      }
+    }
+    Render::LocalLight light;
+    light.position = center + up * (frost ? 0.5F : 0.6F);
+    light.color = frost ? k_frost : k_venom;
+    light.radius = (frost ? 1.5F : 1.6F) + 0.4F * size;
+    light.intensity = (frost ? 0.28F : 0.32F) * fade;
+    renderer->local_light(light);
   };
 
   for (auto [id, poisoned, transform] :
        world->view<const Engine::Core::PoisonedStatusComponent,
                    const Engine::Core::TransformComponent>()) {
-    if (poisoned.remaining_duration <= 0.0F || !shown(id, transform)) {
-      continue;
-    }
-    const float fade = fade_of(poisoned.remaining_duration, poisoned.duration);
-    const float size =
-        std::max(k_min_body_scale, std::max(transform.scale.x, transform.scale.z));
-    for (int mote = 0; mote < 3; ++mote) {
-      const float phase =
-          static_cast<float>(mote) * 2.1F + static_cast<float>(id) * 0.37F;
-      renderer->metal_spark(beside(transform,
-                                   0.22F * std::sin(phase),
-                                   0.38F + 0.25F * static_cast<float>(mote),
-                                   0.18F * std::cos(phase),
-                                   size),
-                            k_venom,
-                            0.12F * size,
-                            0.8F * fade,
-                            spark_age(time, phase),
-                            QVector3D(0.0F, 1.0F, 0.0F));
-    }
-    Render::LocalLight light;
-    light.position = QVector3D(
-        transform.position.x, transform.position.y + 0.6F, transform.position.z);
-    light.color = k_venom;
-    light.radius = 1.6F + 0.4F * size;
-    light.intensity = 0.32F * fade;
-    renderer->local_light(light);
+    draw(id, transform, poisoned, Affliction::Venom);
   }
-
   for (auto [id, chilled, transform] :
        world->view<const Engine::Core::ChilledStatusComponent,
                    const Engine::Core::TransformComponent>()) {
-    if (chilled.remaining_duration <= 0.0F || !shown(id, transform)) {
-      continue;
-    }
-    const float fade = fade_of(chilled.remaining_duration, chilled.duration);
-    const float size =
-        std::max(k_min_body_scale, std::max(transform.scale.x, transform.scale.z));
-    GroundMarkerCmd rime;
-    rime.center = QVector3D(
-        transform.position.x, transform.position.y + 0.05F, transform.position.z);
-    rime.outer_radius = 0.55F * size;
-    rime.thickness = rime.outer_radius;
-    rime.color = k_frost;
-    rime.alpha = 0.22F * fade;
-    renderer->ground_marker(rime);
-    for (int glint = 0; glint < 4; ++glint) {
-      const float phase =
-          static_cast<float>(glint) * 1.57F + static_cast<float>(id) * 0.53F;
-      renderer->metal_spark(beside(transform,
-                                   0.3F * std::sin(phase),
-                                   0.12F + 0.12F * static_cast<float>(glint % 2),
-                                   0.3F * std::cos(phase),
-                                   size),
-                            k_frost,
-                            0.10F * size,
-                            0.9F * fade,
-                            spark_age(time, phase),
-                            QVector3D(0.0F, 0.4F, 0.0F));
-    }
-    Render::LocalLight light;
-    light.position = QVector3D(
-        transform.position.x, transform.position.y + 0.5F, transform.position.z);
-    light.color = k_frost;
-    light.radius = 1.5F + 0.4F * size;
-    light.intensity = 0.28F * fade;
-    renderer->local_light(light);
+    draw(id, transform, chilled, Affliction::Frost);
   }
 }
 

@@ -1,10 +1,38 @@
 #include <gtest/gtest.h>
 
+#include "render/entity/spell_effects.h"
 #include "render/overlay/projectile_renderer.h"
 
 using Render::GL::classify_projectile_relation;
 using Render::GL::ProjectileRelation;
 using Render::GL::ProjectileViewContext;
+
+TEST(FireballPresentationTest, CastIsLoadedUntilTheProjectileLeavesTheHand) {
+  using Render::GL::Spells::gather;
+  EXPECT_FLOAT_EQ(gather(0.0F), 0.0F);
+  EXPECT_FLOAT_EQ(gather(0.17F), 0.5F);
+  EXPECT_FLOAT_EQ(gather(0.34F), 1.0F);
+  EXPECT_FLOAT_EQ(gather(0.45F), 1.0F);
+  EXPECT_FLOAT_EQ(gather(0.46F), 0.0F);
+  EXPECT_FLOAT_EQ(gather(0.80F), 0.0F);
+}
+
+TEST(FireballPresentationTest, TrailSpacingStaysBoundedOnLongAndSteepShots) {
+  using Render::GL::Spells::trail_step;
+  for (float height : {0.0F, 8.0F, -8.0F}) {
+    for (float range : {0.0F, 4.0F, 80.0F}) {
+      QVector3D const delta(range, height, 0.0F);
+      float const step = trail_step(delta, 3.0F);
+      ASSERT_GT(step, 0.0F);
+      for (float t : {0.0F, 0.5F, 1.0F - step}) {
+        auto const point = [&](float u) {
+          return delta * u + QVector3D(0.0F, 12.0F * u * (1.0F - u), 0.0F);
+        };
+        EXPECT_LE((point(t + step) - point(t)).length(), 0.1101F);
+      }
+    }
+  }
+}
 
 TEST(FireballPresentationTest, ImpactKeepsItsFlashAndFadesToZeroBeforeRetirement) {
   using Render::GL::fireball_impact_envelope;

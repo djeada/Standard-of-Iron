@@ -6,6 +6,7 @@
 #include <unordered_set>
 
 #include "animation/ambient_pose_manifest.h"
+#include "animation/attack_pose_manifest.h"
 #include "animation/hold_pose_manifest.h"
 #include "animation/rig/humanoid_proportions.h"
 #include "game/core/component_economy.h"
@@ -1111,6 +1112,65 @@ TEST_F(HumanoidPoseControllerTest, ArcherHoldKneelsDeeperThanSpearmanHold) {
 
   EXPECT_GT(spear_pose.pelvis_pos.y(), archer_pose.pelvis_pos.y())
       << "Spearman (0.875) should kneel less deeply than archer (1.125)";
+}
+
+TEST(CombatFootwork, LeadFootLandsBeforeContactAndLiftsOnReturn) {
+  using Kind = Animation::HumanoidWeaponAttackKind;
+  for (auto kind : {Kind::SwordSlash,
+                    Kind::CombatSwordSlash,
+                    Kind::SpearThrust,
+                    Kind::BasicMeleeStrike,
+                    Kind::BowMeleeStrike}) {
+    SCOPED_TRACE(static_cast<int>(kind));
+    for (unsigned variant = 0; variant < 3; ++variant) {
+      SCOPED_TRACE(variant);
+      auto const at = [&](float phase) {
+        return Animation::resolve_humanoid_weapon_attack_pose(
+            {.kind = kind,
+             .attack_phase = phase,
+             .variant = static_cast<std::uint8_t>(variant),
+             .shoulder_y = HumanProportions::SHOULDER_Y});
+      };
+      auto const start = at(0.0F);
+      auto const contact = at(0.50F);
+      auto const end = at(1.0F);
+      bool const left = contact.foot_l_z_delta > start.foot_l_z_delta;
+      for (float phase : {0.30F, 0.81F}) {
+        auto const step = at(phase);
+        EXPECT_GT(left ? step.foot_l_y_delta : step.foot_r_y_delta, 0.03F);
+        EXPECT_FLOAT_EQ(left ? step.foot_r_y_delta : step.foot_l_y_delta, 0.0F);
+      }
+      for (float phase : {0.45F, 0.50F, 0.58F, 0.64F}) {
+        auto const plant = at(phase);
+        EXPECT_FLOAT_EQ(plant.foot_l_z_delta, contact.foot_l_z_delta);
+        EXPECT_FLOAT_EQ(plant.foot_r_z_delta, contact.foot_r_z_delta);
+        EXPECT_FLOAT_EQ(plant.foot_l_y_delta, 0.0F);
+        EXPECT_FLOAT_EQ(plant.foot_r_y_delta, 0.0F);
+        EXPECT_FLOAT_EQ(left ? plant.foot_pitch_l_delta : plant.foot_pitch_r_delta,
+                        0.0F);
+      }
+      EXPECT_FLOAT_EQ(start.foot_l_z_delta, end.foot_l_z_delta);
+      EXPECT_FLOAT_EQ(start.foot_r_z_delta, end.foot_r_z_delta);
+    }
+  }
+}
+
+TEST(MountedAttack, RidersSightTheTargetBeforeTheWeaponExtends) {
+  auto const sword = [](float phase) {
+    return Animation::resolve_mounted_sword_strike_pose({phase});
+  };
+  auto const spear = [](float phase) {
+    return Animation::resolve_mounted_spear_thrust_pose({phase});
+  };
+  EXPECT_GT(sword(0.42F).head_side_tilt, 0.03F);
+  EXPECT_GT(sword(0.68F).head_forward_tilt, sword(0.42F).head_forward_tilt);
+  EXPECT_GT(spear(0.30F).head_forward_tilt, spear(0.20F).head_forward_tilt);
+  EXPECT_LT(spear(0.65F).head_forward_tilt, spear(0.44F).head_forward_tilt);
+  for (float phase : {0.0F, 1.0F}) {
+    EXPECT_NEAR(sword(phase).head_forward_tilt, 0.0F, 1.0e-5F);
+    EXPECT_NEAR(sword(phase).head_side_tilt, 0.0F, 1.0e-5F);
+    EXPECT_NEAR(spear(phase).head_forward_tilt, 0.0F, 1.0e-5F);
+  }
 }
 
 TEST(ShieldPoseContinuity, SwordCutsKeepTheShieldSupportedBesideTheSwordArm) {

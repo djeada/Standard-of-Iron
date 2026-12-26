@@ -28,20 +28,37 @@ using PoseInterpolation::smoothstep;
   return scaled(v, inv_len);
 }
 
-// Move and lift the foot on the same curve. The flat interval covers contact.
+enum class LeadFoot {
+  Right,
+  Left
+};
+
+// Keep the supporting sole in place. Roll the moving foot through the air
+// and set it flat before the weapon arrives. Reverse that arc on recovery.
 void plant_lead_foot(HumanoidWeaponAttackPoseSample& sample,
                      float phase,
                      float start,
                      float land,
                      float release,
                      float width,
-                     float reach) noexcept {
-  float const step = smoothstep((phase - start) / (land - start)) -
-                     smoothstep((phase - release) / (0.96F - release));
-  sample.foot_r_x_delta += width * step;
-  sample.foot_r_y_delta += 0.34F * step * (1.0F - step);
-  sample.foot_r_z_delta += reach * step;
-  sample.knee_r_z_delta += reach * 0.65F * step;
+                     float reach,
+                     LeadFoot lead = LeadFoot::Right) noexcept {
+  bool const left = lead == LeadFoot::Left;
+  float const progress = smoothstep((phase - start) / (land - start)) -
+                         smoothstep((phase - release) / (0.96F - release));
+  auto const step = plant_step(progress);
+  float const height = std::min(0.085F, 0.025F + 0.36F * reach);
+  // Long lunges already have an eased stride. Easing them twice makes the
+  // foot rush through mid-swing. Let the toe dip once at the top of the arc
+  // so a hit interrupting the step cannot flip its pitch back and forth.
+  float const travel = reach > 0.12F ? progress : step.travel;
+  float const pitch = -0.065F * step.lift * step.lift;
+  (left ? sample.foot_l_x_delta : sample.foot_r_x_delta) += width * travel;
+  (left ? sample.foot_l_y_delta : sample.foot_r_y_delta) += height * step.lift;
+  (left ? sample.foot_l_z_delta : sample.foot_r_z_delta) += reach * travel;
+  (left ? sample.foot_pitch_l_delta : sample.foot_pitch_r_delta) += pitch;
+  float& knee = left ? sample.knee_l_z_delta : sample.knee_r_z_delta;
+  knee += reach * 0.65F * travel;
 }
 
 [[nodiscard]] auto spear_direction_for_thrust(float attack_phase) noexcept -> PoseVec3 {
@@ -394,8 +411,8 @@ struct Strike {
   StrikeFrame chamber;
   StrikeFrame contact;
   StrikeFrame follow;
-  float step_l{0.0F};
-  float step_r{0.0F};
+  float stride;
+  LeadFoot lead;
   float crouch{0.0F};
 };
 
@@ -409,21 +426,22 @@ auto punch(std::uint8_t variant, float shoulder_y) -> Strike {
             {guard_r, {-0.20F, shoulder_y + 0.12F, 0.20F}, -0.035F},
             {guard_r, {-0.055F, shoulder_y + 0.055F, 0.735F}, 0.045F, 0.040F},
             {guard_r, {-0.035F, shoulder_y + 0.035F, 0.665F}, 0.030F, 0.032F},
-            0.075F};
+            0.075F,
+            LeadFoot::Left};
   case 1U:
     return {guard,
             {{0.25F, shoulder_y + 0.08F, 0.16F}, guard_l, -0.080F},
             {{0.045F, shoulder_y + 0.035F, 0.765F}, guard_l, 0.135F, 0.070F},
             {{-0.015F, shoulder_y + 0.005F, 0.685F}, guard_l, 0.095F, 0.052F},
-            0.018F,
-            0.070F};
+            0.070F,
+            LeadFoot::Right};
   default:
     return {guard,
             {guard_r, {-0.30F, shoulder_y + 0.06F, 0.30F}, -0.105F},
             {guard_r, {0.115F, shoulder_y + 0.035F, 0.555F}, 0.155F, 0.050F},
             {guard_r, {0.175F, shoulder_y - 0.015F, 0.475F}, 0.105F, 0.038F},
             0.048F,
-            0.018F};
+            LeadFoot::Left};
   }
 }
 
@@ -437,7 +455,7 @@ auto bow_strike(std::uint8_t variant, float shoulder_y) -> Strike {
         {{-0.06F, shoulder_y + 0.02F, 0.56F}, {-0.75F, 0.10F, 0.65F}, 0.20F, 0.06F},
         {{-0.14F, shoulder_y - 0.05F, 0.40F}, {-0.95F, -0.05F, 0.25F}, 0.20F, 0.06F},
         0.09F,
-        0.0F,
+        LeadFoot::Left,
         0.025F};
   case 2U:
     return {guard,
@@ -445,15 +463,15 @@ auto bow_strike(std::uint8_t variant, float shoulder_y) -> Strike {
             {{0.06F, shoulder_y - 0.02F, 0.50F}, {0.0F, -0.35F, 0.94F}, 0.06F, 0.12F},
             {{0.05F, shoulder_y - 0.16F, 0.42F}, {0.0F, -0.65F, 0.76F}, 0.06F, 0.12F},
             0.08F,
-            0.0F,
+            LeadFoot::Left,
             0.06F};
   default:
     return {guard,
             {{0.04F, shoulder_y + 0.04F, 0.14F}, {1.0F, 0.05F, 0.0F}, -0.08F},
             {{0.10F, shoulder_y + 0.10F, 0.62F}, {1.0F, 0.08F, 0.0F}, 0.04F, 0.12F},
             {{0.10F, shoulder_y + 0.13F, 0.58F}, {1.0F, 0.12F, 0.05F}, 0.04F, 0.12F},
-            0.0F,
             0.10F,
+            LeadFoot::Right,
             0.03F};
   }
 }
@@ -503,8 +521,8 @@ auto resolve_melee_pose(const HumanoidWeaponAttackPoseInputs& inputs)
   bool const bow = inputs.kind == HumanoidWeaponAttackKind::BowMeleeStrike;
   auto const keys = bow ? bow_strike(inputs.variant, inputs.shoulder_y)
                         : punch(inputs.variant, inputs.shoulder_y);
-  auto const [frame, commit] =
-      strike_at(keys, std::clamp(inputs.attack_phase, 0.0F, 1.0F), bow);
+  float const phase = std::clamp(inputs.attack_phase, 0.0F, 1.0F);
+  auto const [frame, commit] = strike_at(keys, phase, bow);
   float const rotation = frame.rotation;
   HumanoidWeaponAttackPoseSample sample{};
   sample.right_hand = frame.right;
@@ -523,27 +541,20 @@ auto resolve_melee_pose(const HumanoidWeaponAttackPoseInputs& inputs)
     sample.pelvis_y_delta -= keys.crouch * commit;
     sample.neck_z_delta += keys.contact.lean * 0.72F * commit;
     sample.head_z_delta += keys.contact.lean * 0.48F * commit;
-    sample.foot_l_z_delta += keys.step_l * commit;
-    sample.knee_l_z_delta += keys.step_l * 0.55F * commit;
-    sample.foot_r_z_delta += keys.step_r * commit;
-    sample.knee_r_z_delta += keys.step_r * 0.55F * commit;
+    plant_lead_foot(sample, phase, 0.17F, 0.42F, 0.68F, 0.0F, keys.stride, keys.lead);
     return sample;
   }
 
   sample.left_hand = frame.support;
-  float const step_l = keys.step_l * commit;
-  float const step_r = keys.step_r * commit;
   sample.pelvis_y_delta -= 0.035F;
   sample.pelvis_z_delta += rotation * 0.24F;
   sample.neck_z_delta += frame.lean * 0.72F;
   sample.head_z_delta += frame.lean * 0.48F;
-  sample.foot_l_z_delta += 0.055F + step_l;
-  sample.knee_l_z_delta += 0.032F + step_l * 0.55F;
+  sample.foot_l_z_delta += 0.055F;
+  sample.knee_l_z_delta += 0.032F;
   sample.foot_r_z_delta -= 0.045F;
-  sample.foot_r_z_delta += step_r;
   sample.knee_r_z_delta -= 0.025F;
-  sample.knee_r_z_delta += step_r * 0.55F;
-
+  plant_lead_foot(sample, phase, 0.19F, 0.44F, 0.65F, 0.0F, keys.stride, keys.lead);
   return sample;
 }
 
@@ -604,13 +615,17 @@ auto draw_bow(const HumanoidBowDrawPoseInputs& inputs) -> BowDraw {
         .pelvis_setback = -0.016F * t,
     };
   }
+  // Hold the anchor through the loose. The string hand moves first and
+  // the head settles back a beat later, well before the bow is lowered.
+  float const head_recoil = 0.022F * (smoothstep((draw_phase - 0.52F) / 0.10F) -
+                                      smoothstep((draw_phase - 0.65F) / 0.29F));
   if (draw_phase < 0.58F) {
     float const t = ease_out((draw_phase - 0.50F) / 0.08F);
     return {
         .right = lerp(full_bow, loosed_bow, t),
         .left = lerp(anchor_string, loosed_string, t),
         .side_on = 0.08F * (1.0F - t * 0.35F),
-        .head_recoil = t * 0.045F,
+        .head_recoil = head_recoil,
         .forward_lean = 0.043F * (1.0F - t),
         .exhale_dip = t * 0.014F,
         .tension = 0.080F * (1.0F - t),
@@ -623,7 +638,7 @@ auto draw_bow(const HumanoidBowDrawPoseInputs& inputs) -> BowDraw {
       .right = lerp(loosed_bow, rest_bow, t),
       .left = lerp(loosed_string, rest_string, t),
       .side_on = 0.052F * (1.0F - t),
-      .head_recoil = 0.045F * (1.0F - t),
+      .head_recoil = head_recoil,
       .exhale_dip = 0.014F * (1.0F - t),
       .elbow_raise = 1.0F - t,
   };

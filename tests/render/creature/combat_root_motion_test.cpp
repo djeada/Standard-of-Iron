@@ -206,6 +206,29 @@ TEST(ReactionPose, ReadyStanceLoopsSeamlesslyAndCrouches) {
       << "the stance must sit on the opening frame of the swing";
 }
 
+TEST(ReactionPose, RearFootPlantsFlatAndUnloadsBeforeTheReturnStep) {
+  for (auto const kind : {HitReactionKind::Flinch,
+                          HitReactionKind::Block,
+                          HitReactionKind::Evade,
+                          HitReactionKind::Stagger}) {
+    SCOPED_TRACE(static_cast<int>(kind));
+    auto const at = [kind](float phase) {
+      return Animation::resolve_humanoid_reaction_pose({.kind = kind, .phase = phase});
+    };
+    auto const planted = at(0.40F);
+    for (float const phase : {0.40F, 0.50F, 0.60F, 0.64F}) {
+      auto const pose = at(phase);
+      EXPECT_FLOAT_EQ(pose.foot_r_delta.x, planted.foot_r_delta.x);
+      EXPECT_FLOAT_EQ(pose.foot_r_delta.z, planted.foot_r_delta.z);
+      EXPECT_FLOAT_EQ(pose.foot_r_delta.y, 0.0F);
+      EXPECT_FLOAT_EQ(pose.foot_pitch_r, 0.0F);
+    }
+    EXPECT_LT(std::abs(at(0.64F).body_delta.z), 0.5F * std::abs(planted.body_delta.z));
+    EXPECT_GT(at(0.79F).foot_r_delta.y, 0.02F);
+    EXPECT_LT(at(0.79F).foot_r_delta.y, at(0.17F).foot_r_delta.y);
+  }
+}
+
 TEST(ReactionPose, EveryBlowMeetsHimInHisGuardAndLeavesHimInIt) {
   using Weapon = Animation::HumanoidReadyWeapon;
   for (auto const weapon : {Weapon::None, Weapon::SwordAndShield, Weapon::Spear}) {
@@ -238,8 +261,7 @@ TEST(ReactionPose, EveryBlowMeetsHimInHisGuardAndLeavesHimInIt) {
       EXPECT_GT(mid.crouch, guard.crouch + 0.03F) << "his knees take the blow";
     }
   }
-  // Sampled at each reaction's peak: the block goes out over 30% of its clip,
-  // the evade over 38%.
+  // The shield stays up through the plant. The evade peaks later.
   auto const block = Animation::resolve_humanoid_reaction_pose(
       {.kind = Animation::HitReactionKind::Block,
        .phase = 0.30F,

@@ -4,6 +4,8 @@
 #include <cmath>
 #include <numbers>
 
+#include "pose_curve.h"
+
 namespace Animation {
 
 namespace {
@@ -22,25 +24,6 @@ namespace {
     return value >= end ? 1.0F : 0.0F;
   }
   return clamp01((value - start) / (end - start));
-}
-
-[[nodiscard]] auto airborne_step(float phase,
-                                 float out_start,
-                                 float out_end,
-                                 float back_start,
-                                 float back_end,
-                                 PoseVec3 target,
-                                 float lift_height) noexcept -> PoseVec3 {
-  float const u_out = segment(phase, out_start, out_end);
-  float const u_back = segment(phase, back_start, back_end);
-  float const amount = smooth01(u_out) - smooth01(u_back);
-  float lift = 0.0F;
-  if (phase > out_start && phase < out_end) {
-    lift = std::sin(std::numbers::pi_v<float> * u_out) * lift_height;
-  } else if (phase > back_start && phase < back_end) {
-    lift = std::sin(std::numbers::pi_v<float> * u_back) * lift_height;
-  }
-  return {target.x * amount, lift, target.z * amount};
 }
 
 constexpr float k_two_pi = 2.0F * std::numbers::pi_v<float>;
@@ -84,23 +67,21 @@ auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) no
   bool const shield = inputs.weapon == HumanoidReadyWeapon::SwordAndShield;
   bool const spear = inputs.weapon == HumanoidReadyWeapon::Spear;
   float const env = impact_response(inputs.kind, q);
-  // A planted stance takes the weight a beat after the head and hands.
-  float const settle = inputs.kind == HitReactionKind::Evade
-                           ? env
-                           : smooth01(segment(q, 0.025F, 0.32F)) *
-                                 (1.0F - smooth01(segment(q, 0.32F, 1.0F)));
-  float const rebound = std::sin(std::numbers::pi_v<float> * segment(q, 0.46F, 0.96F));
+  float const rebound = pose_arc(smooth01(segment(q, 0.46F, 0.96F)));
   auto sample = resolve_humanoid_ready_stance({.weapon = inputs.weapon});
-  // The rear foot catches him and comes back to its place.
-  auto const step_back = [&](float out_end,
-                             float back_start,
-                             float back_end,
-                             PoseVec3 target,
-                             float lift) {
-    sample.foot_r_delta =
-        add(sample.foot_r_delta,
-            airborne_step(q, 0.04F, out_end, back_start, back_end, target, lift));
-  };
+  auto const step_back =
+      [&](float land, float push_off, float home, PoseVec3 target, float lift) {
+        // Let the foot land flat and bring it back in a lower arc.
+        float const out = smooth01(segment(q, 0.04F, land));
+        float const back = smooth01(segment(q, push_off, home));
+        sample.foot_r_delta = add(sample.foot_r_delta, scaled(target, out - back));
+        sample.foot_r_delta.y += lift * (pose_arc(out) + 0.70F * pose_arc(back));
+
+        // The knees take the weight once the foot lands, after the initial shock.
+        float const peak = std::max(land, impact_peak(inputs.kind));
+        float const sink = smooth01(segment(q, 0.025F, peak));
+        return sink * (1.0F - smooth01(segment(q, peak, 1.0F)));
+      };
   // The shield drops away with the arm unless it is what meets the blow.
   sample.shield_raise *= 1.0F - env;
   switch (inputs.kind) {
@@ -108,6 +89,7 @@ auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) no
     // Recoil moves the attacker with the same held swing.
     break;
   case HitReactionKind::Flinch: {
+    float const settle = step_back(0.32F, 0.64F, 0.94F, {0.045F, 0.0F, -0.14F}, 0.085F);
     sample.flinch += 0.80F * env;
     sample.crouch += 0.060F * settle;
     sample.torso_forward -= 0.095F * env;
@@ -116,13 +98,13 @@ auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) no
     sample.hip_twist -= 0.14F * settle;
     sample.head_back += 0.060F * env - 0.021F * rebound;
     sample.body_delta = scaled({0.035F, 0.0F, -0.085F}, settle);
-    step_back(0.32F, 0.64F, 0.94F, {0.045F, 0.0F, -0.14F}, 0.085F);
     sample.foot_pitch_l += 0.14F * env;
     sample.hand_r_delta = scaled({0.12F, -0.08F, -0.16F}, env);
     sample.hand_l_delta = scaled({-0.08F, 0.06F, -0.08F}, env);
     break;
   }
   case HitReactionKind::Block: {
+    float const settle = step_back(0.28F, 0.64F, 0.94F, {0.050F, 0.0F, -0.15F}, 0.085F);
     sample.crouch += 0.085F * settle;
     sample.torso_forward += 0.085F * env;
     sample.torso_side -= 0.050F * env;
@@ -130,8 +112,6 @@ auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) no
     sample.hip_twist += 0.14F * settle;
     sample.head_back += 0.024F * env - 0.018F * settle;
     sample.body_delta = scaled({-0.028F, 0.0F, -0.050F}, settle);
-    step_back(0.28F, 0.64F, 0.94F, {0.050F, 0.0F, -0.15F}, 0.085F);
-    sample.foot_pitch_r -= 0.12F * env;
     if (shield) {
       sample.shield_raise += env;
       // Meet the cut in front of the ribs. Let the elbow yield on contact
@@ -149,6 +129,7 @@ auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) no
     break;
   }
   case HitReactionKind::Evade: {
+    float const settle = step_back(0.34F, 0.64F, 0.94F, {0.125F, 0.0F, -0.14F}, 0.090F);
     sample.crouch += 0.28F * settle;
     sample.torso_forward += 0.22F * env;
     sample.torso_side += 0.095F * env;
@@ -156,13 +137,12 @@ auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) no
     sample.hip_twist -= 0.16F * settle;
     sample.head_back += 0.025F * env;
     sample.body_delta = scaled({0.10F, 0.0F, -0.08F}, settle);
-    step_back(0.34F, 0.64F, 0.94F, {0.125F, 0.0F, -0.14F}, 0.090F);
-    sample.foot_pitch_r -= 0.14F * env;
     sample.hand_l_delta = scaled({-0.09F, -0.14F, 0.16F}, env);
     sample.hand_r_delta = scaled({0.13F, -0.16F, 0.13F}, env);
     break;
   }
   case HitReactionKind::Stagger: {
+    float const settle = step_back(0.36F, 0.66F, 0.95F, {0.070F, 0.0F, -0.20F}, 0.095F);
     sample.flinch += 0.85F * env;
     sample.crouch += 0.13F * settle;
     sample.torso_forward -= 0.120F * env;
@@ -171,14 +151,15 @@ auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) no
     sample.hip_twist -= 0.18F * settle;
     sample.head_back += 0.072F * env - 0.028F * rebound;
     sample.body_delta = scaled({0.060F, 0.0F, -0.14F}, settle);
-    step_back(0.36F, 0.66F, 0.95F, {0.070F, 0.0F, -0.20F}, 0.095F);
     sample.foot_pitch_l += 0.16F * env;
-    sample.foot_pitch_r -= 0.10F * env;
     sample.hand_r_delta = scaled({0.19F, 0.12F, -0.16F}, env);
     sample.hand_l_delta = scaled({-0.14F, -0.07F, -0.12F}, env);
     break;
   }
   }
+  // Shift back over the front leg before bringing the rear foot home.
+  float const unload = smooth01(segment(q, 0.42F, 0.82F));
+  sample.body_delta = scaled(sample.body_delta, 1.0F - 0.60F * unload);
   return sample;
 }
 

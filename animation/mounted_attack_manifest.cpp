@@ -19,12 +19,6 @@ struct SpearKey {
   MountedSeatOffset direction;
 };
 
-auto aim(SpearKey from, SpearKey to, float t) -> MountedSpearThrustPoseSample {
-  return {.right_hand = lerp(from.hand, to.hand, t),
-          .left_hand = {0.26F, -0.08F, 0.02F},
-          .spear_direction = lerp(from.direction, to.direction, t)};
-}
-
 } // namespace
 
 auto resolve_mounted_sword_strike_pose(
@@ -39,9 +33,16 @@ auto resolve_mounted_sword_strike_pose(
   constexpr MountedSeatOffset strike_pos{0.58F, 0.52F, 0.18F};
   constexpr MountedSeatOffset followthrough_pos{0.66F, 0.62F, 0.08F};
 
+  MountedSwordStrikePoseSample sample{};
+  // Sight the cut before the arm descends. Follow the opponent briefly
+  // past contact, then look up before the sword returns to guard.
+  float const sight = smoothstep((attack_phase - 0.28F) / 0.34F);
+  float const recover = smoothstep((attack_phase - 0.70F) / 0.26F);
+  sample.head_forward_tilt = 0.38F * (sight - recover);
+  sample.head_side_tilt = 0.14F * (sight - recover);
+
   if (attack_phase < 0.22F) {
     float const t = smoothstep(attack_phase / 0.22F);
-    MountedSwordStrikePoseSample sample{};
     sample.right_hand = lerp(rest_pos, chamber_pos, t);
     // Lift the hilt clear of the rider before drawing it back.
     sample.right_hand.forward += 0.10F * 4.0F * t * (1.0F - t);
@@ -53,7 +54,6 @@ auto resolve_mounted_sword_strike_pose(
   }
   if (attack_phase < 0.42F) {
     float const t = smoothstep((attack_phase - 0.22F) / 0.20F);
-    MountedSwordStrikePoseSample sample{};
     sample.right_hand = lerp(chamber_pos, apex_pos, t);
     sample.torso_twist = -0.05F;
     sample.forward_lean = 0.02F * t;
@@ -65,7 +65,6 @@ auto resolve_mounted_sword_strike_pose(
   }
   if (attack_phase < 0.68F) {
     float const t = smoothstep((attack_phase - 0.42F) / 0.26F);
-    MountedSwordStrikePoseSample sample{};
     sample.right_hand = lerp(apex_pos, strike_pos, t);
     sample.torso_twist = -0.05F + 0.17F * t;
     sample.side_lean = 0.11F * t;
@@ -74,14 +73,11 @@ auto resolve_mounted_sword_strike_pose(
     sample.counter_lift = 0.02F + 0.06F * t;
     sample.shoulder_dip = 0.07F - 0.12F * t;
     sample.left_hand_up_offset = -0.02F - 0.05F * t;
-    sample.head_forward_tilt = 0.40F * t;
-    sample.head_side_tilt = 0.16F * t;
     sample.debug_label = "sword_strike";
     return sample;
   }
   if (attack_phase < 0.84F) {
     float const t = smoothstep((attack_phase - 0.68F) / 0.16F);
-    MountedSwordStrikePoseSample sample{};
     sample.right_hand = lerp(strike_pos, followthrough_pos, t);
     sample.torso_twist = 0.12F - 0.03F * t;
     sample.side_lean = 0.11F - 0.04F * t;
@@ -90,13 +86,10 @@ auto resolve_mounted_sword_strike_pose(
     sample.counter_lift = 0.08F - 0.02F * t;
     sample.shoulder_dip = -0.05F;
     sample.left_hand_up_offset = -0.07F + 0.03F * t;
-    sample.head_forward_tilt = 0.40F - 0.18F * t;
-    sample.head_side_tilt = 0.16F - 0.04F * t;
     sample.debug_label = "sword_followthrough";
     return sample;
   }
   float const t = smoothstep((attack_phase - 0.84F) / 0.16F);
-  MountedSwordStrikePoseSample sample{};
   sample.right_hand = lerp(followthrough_pos, rest_pos, t);
   sample.torso_twist = 0.09F * (1.0F - t);
   sample.side_lean = 0.07F * (1.0F - t);
@@ -105,8 +98,6 @@ auto resolve_mounted_sword_strike_pose(
   sample.counter_lift = 0.06F * (1.0F - t);
   sample.shoulder_dip = -0.05F * (1.0F - t);
   sample.left_hand_up_offset = -0.04F + 0.02F * t;
-  sample.head_forward_tilt = 0.22F * (1.0F - t);
-  sample.head_side_tilt = 0.12F * (1.0F - t);
   sample.debug_label = "sword_recover";
   return sample;
 }
@@ -123,13 +114,25 @@ auto resolve_mounted_spear_thrust_pose(
 
   // Level the point and commit the shoulder before the active window closes.
   constexpr float contact = 0.44F;
+  // Lower the chin into the charge and track the point through extension.
+  float const head_tilt =
+      0.10F * smoothstep(attack_phase / 0.20F) +
+      0.20F * smoothstep((attack_phase - 0.24F) / (contact - 0.24F)) -
+      0.30F * smoothstep((attack_phase - 0.56F) / 0.38F);
+  auto const aim = [head_tilt](SpearKey from, SpearKey to, float t) {
+    return MountedSpearThrustPoseSample{.right_hand = lerp(from.hand, to.hand, t),
+                                        .left_hand = {0.26F, -0.08F, 0.02F},
+                                        .head_forward_tilt = head_tilt,
+                                        .spear_direction =
+                                            lerp(from.direction, to.direction, t)};
+  };
+
   if (attack_phase < 0.30F) {
     bool const drawing = attack_phase < 0.20F;
     float const t = drawing ? smoothstep(attack_phase / 0.20F) : 1.0F;
     auto sample = aim(guard, couch, t);
     sample.torso_compression = 0.03F * t;
     sample.forward_lean = 0.04F * t;
-    sample.head_forward_tilt = 0.1F * t;
     sample.debug_label = drawing ? "spear_couch" : "spear_tension";
     return sample;
   }
@@ -140,7 +143,6 @@ auto resolve_mounted_spear_thrust_pose(
     sample.torso_twist = 0.05F * t;
     sample.shoulder_drop = 0.04F * t;
     sample.torso_compression = 0.03F * (1.0F - t * 0.5F);
-    sample.head_forward_tilt = 0.10F + 0.20F * t;
     sample.debug_label = "spear_thrust";
     return sample;
   }
@@ -150,7 +152,6 @@ auto resolve_mounted_spear_thrust_pose(
     sample.forward_lean = 0.14F;
     sample.torso_twist = 0.05F;
     sample.shoulder_drop = 0.04F;
-    sample.head_forward_tilt = 0.30F;
     sample.torso_compression = 0.015F * (1.0F - t);
     sample.debug_label = "spear_extend";
     return sample;
@@ -160,7 +161,6 @@ auto resolve_mounted_spear_thrust_pose(
   sample.forward_lean = 0.14F * (1.0F - t);
   sample.torso_twist = 0.05F * (1.0F - t);
   sample.shoulder_drop = 0.04F * (1.0F - t);
-  sample.head_forward_tilt = 0.30F * (1.0F - t);
   sample.debug_label = "spear_recover";
   return sample;
 }

@@ -353,9 +353,12 @@ void main() {
                          (detail_noise - 0.5) * 0.13 - 0.04;
     pos += normal_dir * shell_offset * pulse;
 
-    vec3 tangent = normalize(vec3(-normal_dir.z, 0.0, normal_dir.x));
-    if (length(tangent) < 0.001) {
+    // The top and bottom vertices have no horizontal tangent.
+    vec3 tangent = vec3(-normal_dir.z, 0.0, normal_dir.x);
+    if (dot(tangent, tangent) < 1.0e-6) {
       tangent = vec3(1.0, 0.0, 0.0);
+    } else {
+      tangent = normalize(tangent);
     }
     vec3 bitangent = normalize(cross(normal_dir, tangent));
     pos += tangent * (detail_noise - 0.5) * 0.07 * pulse;

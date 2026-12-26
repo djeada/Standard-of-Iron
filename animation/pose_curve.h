@@ -9,6 +9,22 @@
 
 namespace Animation {
 
+[[nodiscard]] constexpr auto pose_arc(float amount) noexcept -> float {
+  return 4.0F * amount * (1.0F - amount);
+}
+
+struct StepSample {
+  float travel;
+  float lift;
+};
+
+// Feed in eased progress, increasing on the way out and decreasing on return.
+// Lift the sole before moving it forward and finish the stride as it lands.
+[[nodiscard]] constexpr auto plant_step(float progress) noexcept -> StepSample {
+  float const t = std::clamp(progress, 0.0F, 1.0F);
+  return {t * t * (3.0F - 2.0F * t), pose_arc(t)};
+}
+
 // All channels of a pose share the same interval and Hermite basis. The keys
 // must outlive the sampler and have strictly increasing phases.
 template <typename Key>
