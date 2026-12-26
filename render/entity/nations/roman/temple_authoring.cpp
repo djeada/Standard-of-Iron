@@ -12,8 +12,10 @@
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
 #include "render/entity/building_state.h"
+#include "render/entity/classical_column.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/roman/building_palette.h"
+#include "render/entity/temple_parts.h"
 #include "render/frame/render_archetype.h"
 
 namespace Render::GL::Roman {
@@ -42,10 +44,9 @@ struct RomanTemplePalette {
   QVector3D flame{0.88F, 0.47F, 0.12F};
 };
 
-constexpr std::uint8_t k_temple_team_slot = 1;
+constexpr std::uint8_t k_temple_team_slot = 0;
 
 constexpr float k_shaft_radius = 0.072F;
-constexpr int k_flute_count = 8;
 
 // The masses the commander collides with are the ones drawn here.
 namespace Lot = Game::Visuals::Town::RomanTempleLot;
@@ -56,132 +57,27 @@ constexpr float k_roof_half_span_x = Lot::k_roof_half_x;
 constexpr float k_roof_half_thick = 0.026F;
 constexpr float k_roof_overhang = 0.030F;
 
-auto shaft_radius_at(float t) -> float {
-  float const taper = 1.0F - (0.155F * t * t);
-  float const swell = 1.0F + (0.022F * std::sin(k_pi * t));
-  return k_shaft_radius * taper * swell;
-}
-
-void add_column_base(BuildingArchetypeDesc& desc,
-                     const RomanTemplePalette& c,
-                     float x,
-                     float z,
-                     float base_y) {
-  desc.add_box(QVector3D(x, base_y + 0.024F, z),
-               QVector3D(k_shaft_radius * 1.78F, 0.024F, k_shaft_radius * 1.78F),
-               c.marble_shade);
-  desc.add_cylinder(QVector3D(x, base_y + 0.048F, z),
-                    QVector3D(x, base_y + 0.082F, z),
-                    k_shaft_radius * 1.44F,
-                    c.marble,
-                    BuildingStateMask::All);
-  desc.add_cylinder(QVector3D(x, base_y + 0.082F, z),
-                    QVector3D(x, base_y + 0.108F, z),
-                    k_shaft_radius * 1.18F,
-                    c.marble_shade,
-                    k_building_state_mask_intact);
-  desc.add_cylinder(QVector3D(x, base_y + 0.108F, z),
-                    QVector3D(x, base_y + 0.136F, z),
-                    k_shaft_radius * 1.34F,
-                    c.marble,
-                    k_building_state_mask_intact);
-  desc.add_cylinder(QVector3D(x, base_y + 0.136F, z),
-                    QVector3D(x, base_y + 0.158F, z),
-                    k_shaft_radius * 1.10F,
-                    c.marble,
-                    k_building_state_mask_intact);
-}
-
-void add_column_capital(BuildingArchetypeDesc& desc,
-                        const RomanTemplePalette& c,
-                        float x,
-                        float z,
-                        float cap_y) {
-  desc.add_cylinder(QVector3D(x, cap_y - 0.022F, z),
-                    QVector3D(x, cap_y, z),
-                    k_shaft_radius * 1.02F,
-                    c.marble_shade,
-                    k_building_state_mask_intact);
-
-  desc.add_cylinder(QVector3D(x, cap_y, z),
-                    QVector3D(x, cap_y + 0.062F, z),
-                    k_shaft_radius * 1.12F,
-                    c.marble,
-                    k_building_state_mask_intact);
-  desc.add_cylinder(QVector3D(x, cap_y + 0.062F, z),
-                    QVector3D(x, cap_y + 0.112F, z),
-                    k_shaft_radius * 1.34F,
-                    c.marble,
-                    k_building_state_mask_intact);
-
-  for (int leaf = 0; leaf < 6; ++leaf) {
-    float const angle = (k_pi * 2.0F * static_cast<float>(leaf)) / 6.0F;
-    float const radius = k_shaft_radius * 1.20F;
-    desc.add_rotated_box(QVector3D(x + (std::cos(angle) * radius),
-                                   cap_y + 0.036F,
-                                   z + (std::sin(angle) * radius)),
-                         QVector3D(0.014F, 0.040F, 0.020F),
-                         QVector3D(0.0F, -angle * k_rad_to_deg, 0.0F),
-                         c.marble_shade,
-                         k_building_state_mask_intact);
-  }
-
-  for (float const sx : {-1.0F, 1.0F}) {
-    for (float const sz : {-1.0F, 1.0F}) {
-      desc.add_box(QVector3D(x + (sx * k_shaft_radius * 1.26F),
-                             cap_y + 0.098F,
-                             z + (sz * k_shaft_radius * 1.26F)),
-                   QVector3D(0.026F, 0.024F, 0.026F),
-                   c.marble_shade,
-                   k_building_state_mask_intact);
-    }
-  }
-
-  desc.add_box(QVector3D(x, cap_y + 0.132F, z),
-               QVector3D(k_shaft_radius * 1.58F, 0.020F, k_shaft_radius * 1.58F),
-               c.marble,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(x, cap_y + 0.160F, z),
-               QVector3D(k_shaft_radius * 1.66F, 0.014F, k_shaft_radius * 1.66F),
-               c.marble_shade,
-               k_building_state_mask_intact);
-}
-
-void add_fluted_column(BuildingArchetypeDesc& desc,
-                       const RomanTemplePalette& c,
-                       float x,
-                       float z,
-                       float base_y,
-                       float height) {
-  add_column_base(desc, c, x, z, base_y);
-
-  float const shaft_bottom = base_y + 0.158F;
-  float const shaft_top = base_y + height - 0.196F;
-  float const shaft_span = std::max(shaft_top - shaft_bottom, 0.04F);
-
-  constexpr int k_drums = 5;
-  for (int drum = 0; drum < k_drums; ++drum) {
-    float const t0 = static_cast<float>(drum) / k_drums;
-    float const t1 = static_cast<float>(drum + 1) / k_drums;
-    desc.add_cylinder(QVector3D(x, shaft_bottom + (shaft_span * t0), z),
-                      QVector3D(x, shaft_bottom + (shaft_span * t1) + 0.004F, z),
-                      shaft_radius_at((t0 + t1) * 0.5F),
-                      c.marble);
-  }
-
-  for (int flute = 0; flute < k_flute_count; ++flute) {
-    float const angle = (k_pi * 2.0F * static_cast<float>(flute)) / k_flute_count;
-    float const radius = k_shaft_radius * 0.90F;
-    desc.add_rotated_box(QVector3D(x + (std::cos(angle) * radius),
-                                   shaft_bottom + (shaft_span * 0.5F),
-                                   z + (std::sin(angle) * radius)),
-                         QVector3D(0.010F, shaft_span * 0.47F, 0.007F),
-                         QVector3D(0.0F, -angle * k_rad_to_deg, 0.0F),
-                         c.marble * 0.91F,
-                         k_building_state_mask_intact);
-  }
-
-  add_column_capital(desc, c, x, z, shaft_top);
+// A smooth tapered shaft on a moulded foot. The abacus meets the underside
+// of the architrave, and the broken columns retain their bases.
+void add_column(BuildingArchetypeDesc& desc,
+                const RomanTemplePalette& c,
+                float x,
+                float z,
+                float base,
+                float height) {
+  constexpr auto intact = k_building_state_mask_intact;
+  BuildingPartMaterial const stone(desc, k_building_material_stone);
+  auto const at = [&](float y) {
+    return QVector3D(x, base + y, z);
+  };
+  desc.add_box(at(.024F), {.128F, .024F, .128F}, c.marble_shade);
+  desc.add_axial_mesh(Column::echinus, at(.132F), at(.048F), .103F, c.marble);
+  float const neck = std::max(height - .16F, .17F);
+  desc.add_axial_mesh(Column::shaft, at(.128F), at(neck), k_shaft_radius, c.marble);
+  desc.add_axial_mesh(
+      Column::echinus, at(neck - .008F), at(neck + .108F), .098F, c.marble, intact);
+  desc.add_box(at(neck + .128F), {.112F, .020F, .112F}, c.marble_shade, intact);
+  desc.add_box(at(neck + .161F), {.120F, .013F, .120F}, c.marble, intact);
 }
 
 void add_roof_field(BuildingArchetypeDesc& desc,
@@ -332,32 +228,21 @@ void add_tympanum(BuildingArchetypeDesc& desc,
                   float face_x,
                   float face_dir,
                   const QVector3D& field) {
-  auto add_triangle = [&](float x,
-                          float half_thick,
-                          float base_inset,
-                          float z_inset,
-                          const QVector3D& color) {
-    constexpr int k_bands = 22;
-    float const usable_rise = k_pediment_rise - (base_inset * 2.0F);
-    for (int band = 0; band < k_bands; ++band) {
-      float const base =
-          base_inset + (usable_rise * static_cast<float>(band) / k_bands);
-      float const top =
-          base_inset + (usable_rise * static_cast<float>(band + 1) / k_bands);
-      float const half_z =
-          (k_pediment_half_z * (1.0F - (base / k_pediment_rise))) - z_inset;
-      if (half_z <= 0.02F) {
-        continue;
-      }
-      desc.add_box(QVector3D(x, pediment_y + ((base + top) * 0.5F), 0.0F),
-                   QVector3D(half_thick, ((top - base) * 0.5F) + 0.002F, half_z),
-                   color,
-                   k_building_state_mask_intact);
-    }
-  };
-
-  add_triangle(face_x, 0.034F, 0.0F, 0.0F, c.marble);
-  add_triangle(face_x + (face_dir * 0.028F), 0.008F, 0.050F, 0.170F, field);
+  // Cut the painted inset to the same slope as the two rakes.
+  constexpr auto triangle = BuildingTaper{.top_z = 0.F};
+  constexpr auto intact = k_building_state_mask_intact;
+  desc.add_tapered_box({face_x, pediment_y + k_pediment_rise * .5F, 0},
+                       {.034F, k_pediment_rise * .5F, k_pediment_half_z},
+                       triangle,
+                       c.marble,
+                       intact);
+  constexpr float inset = k_pediment_half_z - .17F;
+  constexpr float half_rise = k_pediment_rise * inset / (2.F * k_pediment_half_z);
+  desc.add_tapered_box({face_x + face_dir * .028F, pediment_y + .032F + half_rise, 0},
+                       {.008F, half_rise, inset},
+                       triangle,
+                       field,
+                       intact);
 
   float const rake_theta =
       std::atan2(k_pediment_rise, k_pediment_half_z) * k_rad_to_deg;
@@ -457,63 +342,6 @@ void add_cella(BuildingArchetypeDesc& desc,
                QVector3D(0.012F, cella_h * 0.040F, 0.565F),
                c.cloth_red,
                BuildingStateMask::Normal);
-}
-
-void add_cella_doorway(BuildingArchetypeDesc& desc,
-                       const RomanTemplePalette& c,
-                       float podium_y,
-                       float cella_h) {
-  float const jamb_h = cella_h * 0.36F;
-
-  desc.add_box(QVector3D(-0.192F, podium_y + jamb_h, 0.0F),
-               QVector3D(0.026F, jamb_h + 0.030F, 0.360F),
-               c.marble,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(-0.206F, podium_y + jamb_h, 0.0F),
-               QVector3D(0.016F, jamb_h + 0.010F, 0.330F),
-               c.marble_shade,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(-0.198F, podium_y + (jamb_h * 2.0F) + 0.052F, 0.0F),
-               QVector3D(0.034F, 0.026F, 0.400F),
-               c.marble,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(-0.206F, podium_y + (jamb_h * 2.0F) + 0.092F, 0.0F),
-               QVector3D(0.042F, 0.020F, 0.300F),
-               c.marble_shade,
-               k_building_state_mask_intact);
-
-  desc.add_box(QVector3D(-0.185F, podium_y + (jamb_h * 0.98F), 0.0F),
-               QVector3D(0.030F, jamb_h * 0.98F, 0.290F),
-               c.soot,
-               k_building_state_mask_intact);
-  for (float const leaf : {-1.0F, 1.0F}) {
-    desc.add_box(QVector3D(-0.200F, podium_y + (jamb_h * 0.94F), leaf * 0.132F),
-                 QVector3D(0.020F, jamb_h * 0.94F, 0.116F),
-                 c.bronze,
-                 k_building_state_mask_intact);
-    for (int panel = 0; panel < 3; ++panel) {
-      float const panel_y =
-          podium_y + (jamb_h * (0.32F + (0.60F * static_cast<float>(panel))));
-      desc.add_box(QVector3D(-0.222F, panel_y, leaf * 0.132F),
-                   QVector3D(0.008F, 0.052F, 0.086F),
-                   c.gold,
-                   k_building_state_mask_intact);
-    }
-    desc.add_box(QVector3D(-0.224F, podium_y + (jamb_h * 0.94F), leaf * 0.026F),
-                 QVector3D(0.008F, jamb_h * 0.90F, 0.012F),
-                 c.gold,
-                 k_building_state_mask_intact);
-  }
-
-  for (int step = 0; step < 2; ++step) {
-    float const t = static_cast<float>(step);
-    desc.add_box(QVector3D(-0.230F - (0.052F * t),
-                           podium_y + 0.012F + (0.026F * (1.0F - t)),
-                           0.0F),
-                 QVector3D(0.052F, 0.014F, 0.330F + (0.020F * t)),
-                 c.marble,
-                 k_building_state_mask_intact);
-  }
 }
 
 void add_roman_temple_ruin(BuildingArchetypeDesc& desc,
@@ -645,29 +473,18 @@ void add_roman_temple_ruin(BuildingArchetypeDesc& desc,
 
 auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   RomanTemplePalette const c;
-  float height_multiplier = 1.0F;
-  if (state == BuildingState::Damaged) {
-    height_multiplier = 0.74F;
-  } else if (state == BuildingState::Destroyed) {
-    height_multiplier = 0.42F;
-  }
-
+  float const height_multiplier = TempleParts::height_scale(state);
   BuildingArchetypeDesc desc("roman_temple");
 
-  desc.add_box(
-      QVector3D(0.0F, 0.055F, 0.0F), QVector3D(1.38F, 0.055F, 1.10F), c.limestone_dark);
-  desc.add_box(
-      QVector3D(0.0F, 0.195F, 0.0F), QVector3D(1.33F, 0.085F, 1.05F), c.limestone);
-  desc.add_box(
-      QVector3D(0.0F, 0.345F, 0.0F), QVector3D(1.29F, 0.065F, 1.01F), c.limestone);
-  desc.add_box(
-      QVector3D(0.0F, 0.428F, 0.0F), QVector3D(1.25F, 0.030F, 0.97F), c.marble_shade);
-  desc.add_box(
-      QVector3D(0.0F, 0.466F, 0.0F), QVector3D(1.30F, 0.014F, 1.02F), c.marble);
-  desc.add_box(
-      QVector3D(0.0F, 0.484F, 0.0F), QVector3D(1.27F, 0.008F, 0.99F), c.marble);
-
-  float const podium_y = Lot::k_podium;
+  constexpr float podium_y = Lot::k_podium;
+  TempleParts::podium(desc,
+                      podium_y,
+                      .99F,
+                      c.limestone_dark,
+                      c.limestone,
+                      c.limestone,
+                      c.marble_shade,
+                      c.marble);
 
   for (int course = 0; course < 4; ++course) {
     float const course_y = 0.110F + (0.048F * static_cast<float>(course));
@@ -750,18 +567,27 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   };
 
   for (float const cz : {-0.76F, -0.26F, 0.26F, 0.76F}) {
-    add_fluted_column(desc, c, -1.10F, cz, podium_y, snapped_height(column_index++));
-    add_fluted_column(desc, c, -0.56F, cz, podium_y, snapped_height(column_index++));
+    add_column(desc, c, -1.10F, cz, podium_y, snapped_height(column_index++));
+    add_column(desc, c, -0.56F, cz, podium_y, snapped_height(column_index++));
   }
   for (float const cx : {-0.02F, 0.52F, 1.06F}) {
     for (float const cz : {-0.76F, 0.76F}) {
-      add_fluted_column(desc, c, cx, cz, podium_y, snapped_height(column_index++));
+      add_column(desc, c, cx, cz, podium_y, snapped_height(column_index++));
     }
   }
 
   float const cella_h = 1.12F * height_multiplier;
   add_cella(desc, c, podium_y, cella_h);
-  add_cella_doorway(desc, c, podium_y, cella_h);
+  TempleParts::doorway(desc,
+                       podium_y,
+                       {.face = -.204F,
+                        .width = .54F,
+                        .height = cella_h * .72F,
+                        .stone = c.marble,
+                        .shadow = c.soot,
+                        .leaf = c.bronze,
+                        .strap = c.gold,
+                        .material = k_building_material_metal});
 
   static_assert(k_temple_mesh_scale == Lot::k_mesh_scale);
   float const entablature_y = podium_y + column_height + 0.014F;
@@ -774,33 +600,34 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
 
   add_roof_field(desc, c, pediment_y);
 
-  for (float const side : {-1.0F, 1.0F}) {
-    desc.add_cylinder(
-        QVector3D(-1.33F, podium_y, side * 0.60F),
-        QVector3D(-1.33F, podium_y + (0.72F * height_multiplier), side * 0.60F),
-        0.024F,
-        c.bronze,
-        k_building_state_mask_intact);
-    desc.add_palette_box(
-        QVector3D(-1.33F, podium_y + (0.52F * height_multiplier), side * 0.60F),
-        QVector3D(0.012F, 0.17F, 0.12F),
-        k_temple_team_slot,
-        BuildingStateMask::Normal | BuildingStateMask::Damaged);
+  for (float side : {-1.F, 1.F}) {
+    constexpr auto intact = k_building_state_mask_intact;
+    const auto at = [&](float h) {
+      return QVector3D(-1.33F, podium_y + h * height_multiplier, side * .60F);
+    };
+    BuildingPartMaterial const metal(desc, k_building_material_metal);
+    desc.add_cylinder(at(0), at(.74F), .024F, c.bronze, intact);
+    desc.add_box(at(.75F), {.032F, .032F, .032F}, c.gold, BuildingStateMask::Normal);
+    // Set the hanging in front of its pole and support it on a crossbar.
     desc.add_box(
-        QVector3D(-1.33F, podium_y + (0.75F * height_multiplier), side * 0.60F),
-        QVector3D(0.032F, 0.032F, 0.032F),
-        c.gold,
-        BuildingStateMask::Normal);
+        at(.69F) + QVector3D(-.026F, 0, 0), {.017F, .016F, .146F}, c.bronze, intact);
+    desc.add_box(
+        at(.35F) + QVector3D(-.036F, 0, 0), {.012F, .011F, .12F}, c.gold, intact);
+    desc.add_rotated_box(at(.52F) + QVector3D(-.052F, 0, 0),
+                         {.008F, .045F, .045F},
+                         {45, 0, 0},
+                         c.gold,
+                         intact);
+    BuildingPartMaterial const textile(desc, k_building_material_cloth);
+    desc.add_palette_box(at(.52F) + QVector3D(-.036F, 0, 0),
+                         {.009F, .17F * height_multiplier, .12F},
+                         k_temple_team_slot,
+                         intact);
+    desc.add_palette_box({.52F, podium_y + cella_h * .74F, side * .615F},
+                         {.36F, .15F, .014F},
+                         k_temple_team_slot,
+                         intact);
   }
-
-  desc.add_palette_box(QVector3D(0.52F, podium_y + (cella_h * 0.74F), 0.615F),
-                       QVector3D(0.36F, 0.15F, 0.014F),
-                       k_temple_team_slot,
-                       BuildingStateMask::Normal | BuildingStateMask::Damaged);
-  desc.add_palette_box(QVector3D(0.52F, podium_y + (cella_h * 0.74F), -0.615F),
-                       QVector3D(0.36F, 0.15F, 0.014F),
-                       k_temple_team_slot,
-                       BuildingStateMask::Normal | BuildingStateMask::Damaged);
 
   // The eagle of Jupiter fills the gable and nothing stands above the roof.
   Detail::add_eagle_silhouette(
@@ -830,7 +657,6 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   desc.scale_uniformly(k_temple_mesh_scale);
 
   {
-
     const Motif::Setter set(desc, state);
     for (const float side : {-1.0F, 1.0F}) {
       Motif::add_roman_tripod_fire(desc, set.at(-3.0F, side * 1.25F, 1.2F), 1.7F);

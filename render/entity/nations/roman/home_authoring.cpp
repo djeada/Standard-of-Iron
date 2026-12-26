@@ -18,6 +18,7 @@
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/roman/building_architecture.h"
 #include "render/entity/nations/roman/building_palette.h"
+#include "render/entity/pottery.h"
 #include "render/math/math_utils.h"
 
 namespace Render::GL::Roman {
@@ -347,11 +348,14 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
     }
     for (int jar = 0; jar < 3; ++jar) {
       QVector3D const at(x0 + 0.20F + 0.24F * static_cast<float>(jar), 0.12F, -1.07F);
-      desc.add_cylinder(at,
-                        at + QVector3D(0.0F, 0.19F, 0.0F),
-                        0.052F,
-                        c.terracotta * (0.94F + 0.04F * static_cast<float>(jar)),
-                        k_building_state_mask_intact);
+      add_pottery(desc,
+                  jar == 1 ? VesselForm::WaterJar : VesselForm::StoreJar,
+                  at,
+                  at + QVector3D(0, jar == 1 ? .21F : .174F, 0),
+                  .052F,
+                  c.terracotta * (0.94F + 0.04F * static_cast<float>(jar)),
+                  c.terracotta_dark,
+                  k_building_state_mask_intact);
     }
   }
 
@@ -429,6 +433,24 @@ auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetype
                {0.282F, 0.014F, 0.014F},
                BuildingPalette::k_gold,
                k_building_state_mask_intact);
+  add_door_fittings(desc, .982F, .124F, c.cedar_dark, BuildingPalette::k_bronze);
+  // A small bronze boss and lozenges leave the player's cloth visible.
+  {
+    BuildingPartMaterial const metal(desc, k_building_material_metal);
+    for (float x : {-.145F, 0.F, .145F}) {
+      float const half = x == 0 ? .054F : .026F;
+      desc.add_rotated_box({x, .76F, .994F},
+                           {half, half, .008F},
+                           {0, 0, 45},
+                           BuildingPalette::k_gold,
+                           k_building_state_mask_intact);
+    }
+    desc.add_cylinder({0, .76F, 1.F},
+                      {0, .76F, 1.020F},
+                      .032F,
+                      BuildingPalette::k_bronze,
+                      k_building_state_mask_intact);
+  }
   add_home_yard(desc,
                 HomeYardStyle{.plinth_half = 1.18F,
                               .wall_half = 0.96F,

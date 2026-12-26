@@ -8,10 +8,15 @@
 #include <cstdint>
 #include <string>
 
+#include "render/entity/basin.h"
 #include "render/entity/building_ornaments.h"
+#include "render/entity/camp_hearth.h"
 #include "render/entity/mercenary_camp_layout.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
+#include "render/entity/pottery.h"
+#include "render/entity/turned_profile.h"
+#include "render/geom/shared_geometry_cache.h"
 
 namespace Render::GL::Carthage {
 
@@ -41,7 +46,6 @@ const QVector3D k_straw{0.80F, 0.68F, 0.40F};
 const QVector3D k_silver{0.80F, 0.80F, 0.78F};
 const QVector3D k_gold{0.86F, 0.68F, 0.30F};
 const QVector3D k_iron{0.25F, 0.24F, 0.23F};
-const QVector3D k_fire{0.98F, 0.52F, 0.14F};
 
 class Author {
 public:
@@ -514,6 +518,41 @@ void add_numidian_tent(Author& a, BuildingState state) {
   }
 }
 
+// Leave two lower panels open towards the campfire. On a vertical axial mesh
+// the starting meridian is +Z, increasing towards +X.
+auto tent_cover() -> Mesh* {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("camp/cover"), [] {
+        constexpr std::array<ProfileRing, 6> rings{{
+            {0, 1},
+            {.06F, .98F},
+            {.44F, .54F},
+            {.52F, .45F},
+            {.80F, .18F},
+            {1, .03F},
+        }};
+        auto cloth = turned_profile(rings, 16, false);
+        return cloth->clone_with_filtered_indices(
+            [](unsigned i, unsigned j, unsigned k, const auto& vertices) {
+              auto const in_door = [&](unsigned index) {
+                auto const& uv = vertices[index].tex_coord;
+                return uv[1] <= .44F && uv[0] >= 13.F / 16.F && uv[0] <= 15.F / 16.F;
+              };
+              return in_door(i) && in_door(j) && in_door(k);
+            });
+      });
+  return mesh;
+}
+
+auto tent_border() -> Mesh* {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("camp/border"), [] {
+        constexpr std::array<ProfileRing, 2> rings{{{0, .548F}, {1, .458F}}};
+        return turned_profile(rings, 16, false);
+      });
+  return mesh;
+}
+
 void add_iberian_tent(Author& a, BuildingState state) {
   const QVector3D c = k_iberian_tent;
   if (state == BuildingState::Destroyed) {
@@ -526,18 +565,27 @@ void add_iberian_tent(Author& a, BuildingState state) {
   }
   const float tip = state == BuildingState::Damaged ? 1.45F : 2.05F;
   BuildingPartMaterial const cloth(a.desc(), k_building_material_cloth);
-  a.cone(
-      c, c + QVector3D(0.0F, tip, 0.0F), 0.98F, weathered(k_ochre, 6, 0.05F), k_intact);
-  a.cone(c + QVector3D(0.0F, tip * 0.36F, 0.0F),
-         c + QVector3D(0.0F, tip * 0.44F, 0.0F),
-         0.64F,
-         QVector3D(0.48F, 0.14F, 0.10F),
-         k_normal);
-  a.turned(c + QVector3D(-0.62F, 0.42F, 0.62F),
-           QVector3D(0.24F, 0.42F, 0.02F),
-           QVector3D(0.0F, -45.0F, 0.0F),
-           k_shadow,
-           k_intact);
+  const auto at = [&](float t) {
+    return c + QVector3D(0, t * tip, 0);
+  };
+  a.desc().add_axial_mesh(
+      tent_cover, c, at(1), .98F, weathered(k_ochre, 6, .05F), k_intact);
+  a.desc().add_axial_mesh(
+      tent_border, at(.44F), at(.52F), .98F, QVector3D(.48F, .14F, .10F), k_normal);
+  // Recess the dim interior behind the hems. Both folded edges follow the
+  // pegged skirt and the pitch of the cloth, even when the pole sags.
+  a.cone(c, at(.94F), .82F, k_shadow, k_intact);
+  for (float side : {-1.F, 1.F}) {
+    float const angle = (-45.F + side * 22.5F) / k_deg;
+    QVector3D const radial(std::sin(angle), 0, std::cos(angle));
+    a.desc().add_axial_mesh(Basin::strand,
+                            at(.04F) + radial * .966F,
+                            at(.44F) + radial * .530F,
+                            .031F,
+                            k_canvas_shade,
+                            k_intact);
+    a.rod(c + radial * .98F, at(.068F) + radial * .96F, .025F, k_hide_dark, k_intact);
+  }
   BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
   a.rod(c + QVector3D(0.0F, tip - 0.1F, 0.0F),
         c + QVector3D(0.0F, tip + 0.35F, 0.0F),
@@ -561,64 +609,45 @@ void add_iberian_tent(Author& a, BuildingState state) {
   }
 }
 
+auto basket_seat() -> Mesh* {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("camp/basket"), [] {
+        constexpr std::array<ProfileRing, 8> rings{{
+            {0, .97F},
+            {.08F, 1},
+            {.17F, .96F},
+            {.41F, .92F},
+            {.45F, .89F},
+            {.50F, .91F},
+            {.94F, .77F},
+            {1, .70F},
+        }};
+        return turned_profile(rings, 12);
+      });
+  return mesh;
+}
+
+auto basket_binding() -> Mesh* {
+  static auto* mesh = SharedGeometryCache::instance().get_or_build(
+      geometry_key("camp/basket_binding"), [] {
+        constexpr std::array<ProfileRing, 4> rings{{
+            {0, .93F},
+            {.17F, 1},
+            {.78F, .99F},
+            {1, .90F},
+        }};
+        return turned_profile(rings, 12, false);
+      });
+  return mesh;
+}
+
 void add_campfire(Author& a, BuildingState state) {
-  const QVector3D c = k_fire;
-  {
-    BuildingPartMaterial const stone(a.desc(), k_building_material_stone);
-    for (int s = 0; s < 10; ++s) {
-      const float angle = static_cast<float>(s) / 10.0F * 6.2831853F;
-      a.turned(c + QVector3D(std::cos(angle) * k_fire_ring,
-                             0.06F,
-                             std::sin(angle) * k_fire_ring),
-               QVector3D(0.10F, 0.07F, 0.08F),
-               QVector3D(0.0F, angle * k_deg, 0.0F),
-               weathered(Motif::Carthage::k_basalt_light, s + 11, 0.12F));
-    }
-    a.rod(c, c + QVector3D(0.0F, 0.03F, 0.0F), k_fire_ring - 0.05F, k_ash);
-  }
+  const QVector3D c = MercenaryCamp::k_fire;
+  Camp::add_hearth(
+      a.desc(), c, k_fire_ring, Motif::Carthage::k_basalt_light, Pal::k_wood_dark);
   if (state == BuildingState::Destroyed) {
     return;
   }
-  BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-  for (int log = 0; log < 4; ++log) {
-    const float angle = static_cast<float>(log) * 0.785F;
-    const QVector3D d(std::cos(angle) * 0.26F, 0.0F, std::sin(angle) * 0.26F);
-    a.rod(c - d + QVector3D(0.0F, 0.07F, 0.0F),
-          c + d + QVector3D(0.0F, 0.12F, 0.0F),
-          0.045F,
-          weathered(Pal::k_wood_dark, log, 0.1F) * 0.7F,
-          k_intact);
-  }
-  {
-    BuildingPartLabel const flame(a.desc(), std::string(Motif::k_fire_label));
-    a.cone(c + QVector3D(0.0F, 0.12F, 0.0F),
-           c + QVector3D(0.0F, 0.62F, 0.0F),
-           Motif::k_fire_radius * 3.2F,
-           k_fire,
-           k_normal);
-  }
-  // Iron tripod and cauldron.
-  BuildingPartMaterial const metal(a.desc(), k_building_material_metal);
-  const QVector3D apex = c + QVector3D(0.0F, 1.25F, 0.0F);
-  for (int leg = 0; leg < 3; ++leg) {
-    const float angle = static_cast<float>(leg) * 2.094F + 0.3F;
-    a.rod(c + QVector3D(std::cos(angle) * 0.62F, 0.0F, std::sin(angle) * 0.62F),
-          apex,
-          0.02F,
-          k_iron,
-          k_intact);
-  }
-  a.rod(apex, apex - QVector3D(0.0F, 0.42F, 0.0F), 0.008F, k_iron, k_normal);
-  a.rod(c + QVector3D(0.0F, 0.62F, 0.0F),
-        c + QVector3D(0.0F, 0.84F, 0.0F),
-        0.20F,
-        k_iron * 0.8F,
-        k_normal);
-  a.cone(c + QVector3D(0.0F, 0.62F, 0.0F),
-         c + QVector3D(0.0F, 0.52F, 0.0F),
-         0.20F,
-         k_iron * 0.8F,
-         k_normal);
   // Seats: two logs and an upturned basket.
   BuildingPartMaterial const seats(a.desc(), k_building_material_wood);
   a.rod(c + QVector3D(-1.55F, 0.16F, -0.45F),
@@ -631,34 +660,30 @@ void add_campfire(Author& a, BuildingState state) {
         0.15F,
         weathered(Pal::k_wood, 33, 0.08F),
         k_intact);
-  a.rod(c + QVector3D(1.35F, 0.0F, 0.75F),
-        c + QVector3D(1.35F, 0.30F, 0.75F),
-        0.2F,
-        Pal::k_rope,
-        k_intact);
-  // Amphorae of wine, one tipped over.
-  BuildingPartMaterial const ceramic(a.desc(), k_building_material_ceramic);
+  const auto seat = [&](float y) {
+    return c + QVector3D(1.35F, y, .75F);
+  };
+  a.desc().add_axial_mesh(
+      basket_seat, seat(.02F), seat(.30F), .20F, Pal::k_rope, k_intact);
+  a.desc().add_axial_mesh(
+      basket_binding, seat(.026F), seat(.053F), .208F, k_hide_dark, k_intact);
+  a.desc().add_axial_mesh(
+      basket_binding, seat(.253F), seat(.276F), .169F, k_hide_dark, k_intact);
+  // Two jars on stands and one on its side, clear of the fire.
   for (int jar = 0; jar < 3; ++jar) {
-    const QVector3D at =
-        c + QVector3D(-1.45F + static_cast<float>(jar) * 0.32F, 0.0F, -1.15F);
-    if (jar == 2) {
-      a.rod(at + QVector3D(0.0F, 0.16F, 0.0F),
-            at + QVector3D(0.42F, 0.16F, 0.25F),
-            0.15F,
-            weathered(Pal::k_brick, jar, 0.1F),
-            k_normal);
-      continue;
-    }
-    a.rod(at,
-          at + QVector3D(0.0F, 0.46F, 0.0F),
-          0.15F,
-          weathered(Pal::k_brick, jar, 0.1F),
-          k_intact);
-    a.cone(at + QVector3D(0.0F, 0.46F, 0.0F),
-           at + QVector3D(0.0F, 0.64F, 0.0F),
-           0.13F,
-           weathered(Pal::k_brick, jar, 0.1F),
-           k_intact);
+    const bool fallen = jar == 2;
+    const auto foot = c + QVector3D(-1.45F + static_cast<float>(jar) * .35F,
+                                    fallen ? .175F : .03F,
+                                    jar == 1 ? -1.26F : -1.15F);
+    const auto axis = fallen ? QVector3D(.42F, 0, .25F) : QVector3D(0, .64F, 0);
+    add_pottery(a.desc(),
+                VesselForm::Punic,
+                foot,
+                foot + axis,
+                .145F,
+                weathered(Pal::k_brick, jar, .10F),
+                k_ochre,
+                fallen ? k_normal : k_intact);
   }
 }
 

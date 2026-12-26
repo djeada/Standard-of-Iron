@@ -208,23 +208,7 @@ private:
           m_desc, {.x = 0.62F, .foot = k_quay, .face = -k_half, .out = -1.0F}, look);
       // High slatted vents above the painted warehouse dado.
       for (const float x : {-0.91F, 0.91F}) {
-        m_parts.box(x - 0.22F,
-                    x + 0.22F,
-                    k_quay + 0.49F,
-                    k_quay + 0.69F,
-                    k_shed_front,
-                    k_shed_front + 0.006F,
-                    k_void);
-        BuildingPartMaterial const timber(m_desc, k_building_material_wood);
-        for (const float y : {0.49F, 0.55F, 0.61F, 0.67F}) {
-          m_parts.box(x - 0.23F,
-                      x + 0.23F,
-                      k_quay + y,
-                      k_quay + y + 0.022F,
-                      k_shed_front + 0.006F,
-                      k_shed_front + 0.036F,
-                      m_look.timber);
-        }
+        m_parts.vent({x, k_quay + .59F, k_shed_front}, .22F, .10F, m_look.timber);
       }
     }
     m_parts.slot(-inner,
@@ -274,20 +258,25 @@ private:
                   k_shed_front - 0.03F,
                   k_shed_front + 0.02F,
                   m_look.timber_dark);
-      m_parts.box(-0.52F,
-                  -0.50F,
-                  k_quay,
-                  door_top,
-                  k_shed_front - 0.02F,
-                  k_shed_front + 0.30F,
-                  m_look.timber);
-      m_parts.box(0.50F,
-                  0.52F,
-                  k_quay,
-                  door_top,
-                  k_shed_front - 0.02F,
-                  k_shed_front + 0.28F,
-                  m_look.timber);
+      // Open leaves are visible edge-on from the quay. Run the grain down
+      // the planks with two rails and wrought straps crossing the joints.
+      for (float side : {-1.F, 1.F}) {
+        for (int i = 0; i < 4; ++i) {
+          float const z = k_shed_front - .02F + .08F * static_cast<float>(i);
+          m_desc.add_box({side * .51F, (k_quay + door_top) * .5F, z + .04F},
+                         {.010F, (door_top - k_quay) * .5F, .039F},
+                         weathered(m_look.timber, 55 + i, .10F));
+        }
+        for (float y : {k_quay + .125F, door_top - .125F}) {
+          m_desc.add_box({side * .522F, y, k_shed_front + .14F},
+                         {.008F, .024F, .16F},
+                         m_look.timber_dark);
+          BuildingPartMaterial const iron(m_desc, k_building_material_metal);
+          m_desc.add_box({side * .532F, y, k_shed_front + .065F},
+                         {.005F, .013F, .085F},
+                         k_charred);
+        }
+      }
     }
     if (intact()) {
       m_desc.add_palette_box(QVector3D(0.0F, door_top + 0.13F, k_shed_front + 0.006F),

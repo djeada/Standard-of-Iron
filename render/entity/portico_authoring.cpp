@@ -8,14 +8,16 @@
 
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
+#include "render/entity/classical_column.h"
+#include "render/entity/garden_herbs.h"
 #include "render/entity/lot_parts.h"
 #include "render/entity/market_goods.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
 #include "render/entity/nations/roman/building_palette.h"
+#include "render/entity/pottery.h"
 #include "render/entity/street_features.h"
 #include "render/entity/town_roof.h"
-#include "render/geom/primitives.h"
 
 namespace Render::GL {
 namespace {
@@ -35,10 +37,6 @@ constexpr float k_aisle_roof_rise = 0.20F;
 constexpr float k_wall = 0.08F;
 constexpr QVector3D k_void{0.11F, 0.095F, 0.08F};
 constexpr QVector3D k_charred{0.15F, 0.12F, 0.10F};
-
-auto round_clump() -> Mesh* {
-  return get_unit_sphere();
-}
 
 class PorticoBuilder {
 public:
@@ -115,39 +113,32 @@ private:
 
   void add_column(float x, float base, float height, int salt) {
     const float top = base + height;
-    if (!standing(x)) {
-
-      m_parts.box(x - 0.075F,
-                  x + 0.075F,
+    BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+    bool const broken = !standing(x);
+    if (m_look.round_columns || broken) {
+      m_parts.box(x - .075F,
+                  x + .075F,
                   base,
-                  base + 0.035F,
-                  k_column_z - 0.075F,
-                  k_column_z + 0.075F,
+                  base + .035F,
+                  k_column_z - .075F,
+                  k_column_z + .075F,
                   m_look.stone_shade);
-      m_parts.post(x,
-                   k_column_z,
-                   base + 0.035F,
-                   base + (height * (0.22F + (0.3F * roll(salt)))),
-                   0.052F,
-                   m_look.marble * 0.92F);
-      return;
-    }
-    if (m_look.round_columns) {
-      m_parts.box(x - 0.075F,
-                  x + 0.075F,
-                  base,
-                  base + 0.035F,
-                  k_column_z - 0.075F,
-                  k_column_z + 0.075F,
-                  m_look.stone_shade);
-      m_parts.post(x, k_column_z, base + 0.035F, base + 0.06F, 0.064F, m_look.marble);
-      m_parts.post(x,
-                   k_column_z,
-                   base + 0.06F,
-                   top - 0.07F,
-                   0.052F,
-                   weathered(m_look.marble, salt, 0.04F));
-      m_parts.post(x, k_column_z, top - 0.07F, top - 0.04F, 0.066F, m_look.marble);
+      auto const at = [&](float y) {
+        return QVector3D(x, y, k_column_z);
+      };
+      float const neck =
+          broken ? base + height * (.22F + .30F * roll(salt)) : top - .095F;
+      m_parts.post(x, k_column_z, base + .035F, base + .06F, .064F, m_look.marble);
+      m_desc.add_axial_mesh(Column::shaft,
+                            at(base + .06F),
+                            at(neck),
+                            .052F,
+                            weathered(m_look.marble, salt, .04F));
+      if (broken) {
+        return;
+      }
+      m_desc.add_axial_mesh(
+          Column::echinus, at(neck), at(top - .04F), .067F, m_look.marble);
       m_parts.box(x - 0.082F,
                   x + 0.082F,
                   top - 0.04F,
@@ -156,13 +147,10 @@ private:
                   k_column_z + 0.082F,
                   m_look.marble);
     } else {
-      m_parts.box(x - 0.07F,
-                  x + 0.07F,
-                  base,
-                  top - 0.10F,
-                  k_column_z - 0.07F,
-                  k_column_z + 0.07F,
-                  weathered(m_look.stone, salt, 0.04F));
+      m_desc.add_tapered_box({x, (base + top - .10F) * .5F, k_column_z},
+                             {.07F, (height - .10F) * .5F, .07F},
+                             BuildingTaper{.top_x = .83F, .top_z = .83F},
+                             weathered(m_look.stone, salt, .04F));
       m_parts.slot(x - 0.078F,
                    x + 0.078F,
                    top - 0.10F,
@@ -483,24 +471,20 @@ private:
   }
 
   void add_potted_shrub(float x, float z) {
-    constexpr QVector3D k_leaf{0.16F, 0.30F, 0.12F};
-    constexpr float k_rim = k_floor + 0.17F;
-    {
-      BuildingPartMaterial const clay(m_desc, k_building_material_ceramic);
-      m_parts.post(x, z, k_floor, k_rim, 0.075F, m_look.tile);
-      m_parts.post(x, z, k_rim - 0.03F, k_rim, 0.09F, m_look.tile_dark);
-    }
+    add_pottery(m_desc,
+                VesselForm::Planter,
+                {x, k_floor, z},
+                {x, k_floor + .17F, z},
+                .09F,
+                m_look.tile,
+                m_look.tile_dark * .64F,
+                k_building_state_mask_intact);
     BuildingPartMaterial const leaves(m_desc, k_building_material_plant);
-    // Clipped oleander: one broad ball with a smaller one grown out of its top.
-    const auto clump = [&](float y, float radius, const QVector3D& color) {
-      m_desc.add_axial_mesh(round_clump,
-                            QVector3D(x, y - (radius * 0.5F), z),
-                            QVector3D(x, y + (radius * 0.5F), z),
-                            radius,
-                            color);
-    };
-    clump(k_rim + 0.10F, 0.14F, k_leaf);
-    clump(k_rim + 0.25F, 0.095F, k_leaf * 1.2F);
+    m_desc.add_axial_mesh(garden_herbs,
+                          {x, k_floor + .14F, z},
+                          {x, k_floor + .51F, z},
+                          .14F,
+                          {.22F, .41F, .14F});
   }
 
   void add_gallery(float base) {

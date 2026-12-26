@@ -17,6 +17,7 @@
 #include "game/units/building_body.h"
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/building_archetype_library.h"
+#include "render/entity/building_ornaments.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/elephant_stables_layout.h"
 #include "render/entity/home_activity.h"
@@ -56,39 +57,79 @@ auto ease(float progress, float start, float end) -> float {
   return t * t * (3.0F - 2.0F * t);
 }
 
+// A socket and a faceted point pick up the diamond on the hangings.
+void add_finial(Parts& parts, const QVector3D& foot, float height, float half) {
+  const BuildingPartMaterial metal(parts, k_building_material_metal);
+  parts.add_tapered_box(foot + QVector3D(0, .15F * height, 0),
+                        {half, .15F * height, half},
+                        BuildingTaper{.bottom_x = .62F, .bottom_z = .62F},
+                        Rome::k_bronze);
+  parts.add_tapered_box(foot + QVector3D(0, .65F * height, 0),
+                        {half, .35F * height, half},
+                        BuildingTaper{.top_x = 0, .top_z = 0},
+                        k_gilt);
+}
+
+// Use the same woven border and diamond on gallery hangings and field standards.
+void add_hanging(Parts& parts,
+                 const QVector3D& centre,
+                 BuildingFacadePlane plane,
+                 float width,
+                 float height) {
+  const auto size = [plane](float half, float rise, float depth) {
+    return Detail::facade_scale(plane, half, rise, depth);
+  };
+  const BuildingPartMaterial cloth(parts, k_building_material_cloth);
+  parts.add_box(centre, size(width, height, .012F), k_gilt);
+  parts.add_palette_box(centre, size(width * .91F, height * .90F, .016F), k_team);
+  const float diamond = std::min(width, height) * .41F;
+  const auto turn = Detail::facade_rotation(plane, 45);
+  parts.add_palette_rotated_box(
+      centre, size(diamond * .50F, diamond * .50F, .026F), turn, k_team);
+  parts.add_rotated_box(centre, size(diamond, diamond, .021F), turn, k_gilt);
+}
+
 void add_window(Parts& parts, const QVector3D& centre, bool side, bool lit) {
-  const auto plane = [side](float x, float y, float z) {
-    return side ? QVector3D(z, y, x) : QVector3D(x, y, z);
+  const auto face = side ? BuildingFacadePlane::ZY : BuildingFacadePlane::XY;
+  const auto plane = [face](float x, float y, float z) {
+    return Detail::facade_scale(face, x, y, z);
   };
   const auto normal = side ? centre.x() : centre.z();
   const float out = normal < 0 ? -1.0F : 1.0F;
   const auto at = [&](float x, float y, float depth) {
-    return centre + plane(x, y, out * depth);
+    return Detail::facade_point(centre, face, x, y, depth, out);
   };
+  const BuildingPartMaterial timber(parts, k_building_material_wood);
   parts.add_box(centre, plane(0.157F, 0.225F, 0.016F), Rome::k_cedar_dark);
   parts.add_box(
       at(0, 0, 0.021F), plane(0.128F, 0.192F, 0.008F), lit ? k_lamplight : k_recess);
   parts.add_box(at(0, 0, 0.035F), plane(0.013F, 0.199F, 0.012F), Rome::k_cedar);
-  parts.add_box(at(0, 0.042F, 0.035F), plane(0.134F, 0.013F, 0.012F), Rome::k_cedar);
+  parts.add_box(at(0, 0.042F, 0.039F), plane(0.134F, 0.013F, 0.012F), Rome::k_cedar);
+  const BuildingPartMaterial stone(parts, k_building_material_stone);
   parts.add_box(
       at(0, -0.23F, 0.016F), plane(0.184F, 0.022F, 0.058F), Rome::k_marble_shade);
   parts.add_palette_box(at(0, 0.239F, 0.016F), plane(0.19F, 0.025F, 0.036F), k_trim);
 }
 
-void add_loggia(Parts& parts, bool punic) {
-  const float front = punic ? 0.84F : 0.91F;
+void add_loggia(Parts& parts, bool punic, float front) {
   parts.add_box({0, 0.618F, 0.96F}, {0.856F, 0.044F, 0.224F}, Rome::k_marble);
   parts.add_palette_box({0, 0.572F, 1.165F}, {0.864F, 0.032F, 0.03F}, k_trim);
   for (float x : {-0.742F, -0.282F, 0.282F, 0.742F}) {
     parts.add_box(
         {x, 0.474F, 0.969F}, {0.052F, 0.08F, 0.153F}, Rome::k_limestone_shade);
     parts.add_box({x, 0.552F, 1.090F}, {0.068F, 0.031F, 0.107F}, Rome::k_marble);
-    parts.add_cylinder({x, 0.658F, 1.094F},
-                       {x, 1.325F, 1.094F},
-                       0.04F,
-                       punic ? Punic::k_wood_dark : Rome::k_marble);
+    parts.add_box({x, .690F, 1.094F}, {.071F, .032F, .064F}, Rome::k_marble_shade);
+    {
+      const BuildingPartMaterial post(
+          parts, punic ? k_building_material_wood : k_building_material_stone);
+      parts.add_cylinder({x, .71F, 1.094F},
+                         {x, 1.265F, 1.094F},
+                         .042F,
+                         punic ? Punic::k_wood_dark : Rome::k_marble);
+    }
     parts.add_box({x, 1.291F, 1.094F}, {0.066F, 0.041F, 0.067F}, Rome::k_marble_shade);
   }
+  const BuildingPartMaterial timber(parts, k_building_material_wood);
   parts.add_box({0, 0.964F, front}, {0.177F, 0.308F, 0.02F}, Rome::k_cedar_dark);
   for (float x : {-0.081F, 0.081F}) {
     parts.add_box({x, 0.954F, front + 0.026F}, {0.075F, 0.285F, 0.01F}, Rome::k_cedar);
@@ -99,10 +140,7 @@ void add_loggia(Parts& parts, bool punic) {
                   Rome::k_cedar);
   }
   parts.add_box({0, 0.932F, 1.14F}, {0.817F, 0.024F, 0.035F}, Rome::k_cedar_dark);
-  parts.add_palette_box({0, 0.816F, 1.181F}, {0.222F, 0.167F, 0.012F}, k_team);
-  parts.add_rotated_box(
-      {0, 0.817F, 1.196F}, {0.071F, 0.071F, 0.008F}, {0, 0, 45}, k_gilt);
-  parts.add_box({0, 0.669F, 1.195F}, {0.22F, 0.017F, 0.009F}, k_gilt);
+  add_hanging(parts, {0, .816F, 1.181F}, BuildingFacadePlane::XY, .222F, .167F);
 }
 
 auto upper_storey(bool punic) -> Parts {
@@ -130,7 +168,7 @@ auto upper_storey(bool punic) -> Parts {
       add_window(parts, {side * 0.885F, 0.965F, z}, true, std::abs(z) > 0.1F);
     }
   }
-  add_loggia(parts, punic);
+  add_loggia(parts, punic, front);
   return parts;
 }
 
@@ -138,20 +176,27 @@ void add_chimney(Parts& parts, float x, float z, float height) {
   parts.add_box({x, (height - 0.05F) * 0.5F, z},
                 {0.11F, (height - 0.05F) * 0.5F, 0.11F},
                 Rome::k_marble_shade);
-  parts.add_box(
-      {x, height - 0.045F, z}, {0.135F, 0.045F, 0.135F}, Rome::k_terracotta_dark);
+  const BuildingPartMaterial clay(parts, k_building_material_ceramic);
+  parts.add_tapered_box({x, height - .068F, z},
+                        {.135F, .025F, .135F},
+                        BuildingTaper{.bottom_x = .75F, .bottom_z = .75F},
+                        Rome::k_terracotta_dark);
+  parts.add_box({x, height - .023F, z}, {.135F, .023F, .135F}, Rome::k_terracotta);
   parts.add_box({x, height + 0.003F, z}, {0.072F, 0.006F, 0.072F}, k_recess);
 }
 
 auto tiled_roof() -> Parts {
   Parts parts("roman_upper_pantiles");
-  parts.add_box({0, 0.02F, 0.084F}, {1.0F, 0.036F, 1.092F}, Rome::k_cedar_dark);
-  for (int i = 0; i < 8; ++i) {
-    const float step = static_cast<float>(i);
-    parts.add_box({0, 0.08F + step * 0.045F, 0.084F},
-                  {0.898F, 0.025F, 0.974F - step * 0.126F},
-                  Rome::k_plaster_shade);
+  {
+    const BuildingPartMaterial timber(parts, k_building_material_wood);
+    parts.add_box({0, .02F, .084F}, {1.F, .036F, 1.092F}, Rome::k_cedar_dark);
   }
+  parts.set_material(k_building_material_stone);
+  // Close the gable at the pitch of the tiles with a single triangular prism.
+  parts.add_tapered_box({0, .247F, .084F},
+                        {.898F, .195F, 1.136F},
+                        BuildingTaper{.top_z = 0},
+                        Rome::k_plaster_shade);
   add_pantile_roof(parts,
                    {.x0 = -1.05F,
                     .x1 = 1.05F,
@@ -180,6 +225,7 @@ auto roof_terrace() -> Parts {
     for (float z : {-0.91F, 1.02F}) {
       parts.add_box(
           {s * 0.89F, 0.24F, z}, {0.088F, 0.19F, 0.085F}, Punic::k_sandstone_light);
+      const BuildingPartMaterial metal(parts, k_building_material_metal);
       parts.add_box({s * 0.89F, 0.44F, z}, {0.099F, 0.027F, 0.101F}, Punic::k_bronze);
     }
   }
@@ -188,18 +234,20 @@ auto roof_terrace() -> Parts {
   // laundry to sway underneath. The awning picks up the Punic teal and gold.
   for (float x : {-0.75F, 0.235F}) {
     for (float z : {-0.61F, 0.58F}) {
+      const BuildingPartMaterial wood(parts, k_building_material_wood);
       parts.add_cylinder({x, 0.05F, z}, {x, 0.869F, z}, 0.032F, Punic::k_wood_dark);
-      parts.add_cone({x, 0.823F, z}, {x, 0.985F, z}, 0.062F, k_gilt);
+      add_finial(parts, {x, .823F, z}, .162F, .055F);
     }
   }
   const BuildingPartMaterial cloth(parts, k_building_material_cloth);
+  constexpr float k_half = .0855F;
   for (int i = 0; i < 7; ++i) {
-    const float x = -0.771F + static_cast<float>(i) * 0.171F;
+    const float x = -.771F + static_cast<float>(i) * (2 * k_half);
     const auto color = i % 2 == 0 ? Punic::k_teal : Punic::k_sandstone_light;
-    parts.add_box({x, 0.812F, 0}, {0.086F, 0.022F, 0.688F}, color);
-    parts.add_box({x, 0.721F, 0.677F}, {0.086F, 0.082F, 0.015F}, color);
-    parts.add_box({x, 0.637F, 0.684F}, {0.086F, 0.014F, 0.014F}, k_gilt);
+    parts.add_box({x, .812F, 0}, {k_half, .022F, .688F}, color);
+    parts.add_box({x, .721F, .677F}, {k_half, .082F, .015F}, color);
   }
+  parts.add_box({-.258F, .637F, .684F}, {7 * k_half, .014F, .014F}, k_gilt);
   return parts;
 }
 
@@ -213,16 +261,26 @@ void add_pier(Parts& p, float x, float z, float w, float h, bool crenels) {
               color);
   };
   course(0, 0.12F, 1.18F, Rome::k_limestone_dark);
-  course(0.12F, 0.32F, 1.055F, Rome::k_limestone_shade);
+  p.add_tapered_box({x, h * .22F, z},
+                    {w * 1.12F, h * .10F, w * 1.12F},
+                    BuildingTaper{.top_x = .86F, .top_z = .86F},
+                    Rome::k_limestone_shade);
   p.add_palette_box({x, h * 0.571F, z}, {w * 0.94F, h * 0.252F, w * 0.94F}, k_masonry);
   course(0.32F, 0.35F, 1.04F, Rome::k_marble);
   course(0.506F, 0.529F, 0.978F, Rome::k_limestone_shade);
   course(0.816F, 0.864F, 1.03F, Rome::k_marble);
   p.add_palette_box({x, h * 0.893F, z}, {w * 1.08F, h * 0.031F, w * 1.08F}, k_trim);
-  course(0.924F, 0.94F, 1.1F, k_gilt);
+  {
+    const BuildingPartMaterial metal(p, k_building_material_metal);
+    course(0.924F, 0.94F, 1.1F, k_gilt);
+  }
   course(0.94F, 1, 1.18F, Rome::k_marble_shade);
   if (!crenels) {
-    course(1, 1.06F, 0.92F, Rome::k_bronze);
+    const BuildingPartMaterial metal(p, k_building_material_metal);
+    p.add_tapered_box({x, h * 1.03F, z},
+                      {w * .92F, h * .03F, w * .92F},
+                      BuildingTaper{.top_x = .76F, .top_z = .76F},
+                      Rome::k_bronze);
     return;
   }
   for (float side : {-1.0F, 1.0F}) {
@@ -248,6 +306,7 @@ void add_curtain(Parts& parts,
                  float height,
                  bool across_x,
                  float bottom = 0.0F) {
+  const BuildingPartMaterial stone(parts, k_building_material_stone);
   const auto along = [across_x](float length, float y, float depth) {
     return across_x ? QVector3D(length, y, depth) : QVector3D(depth, y, length);
   };
@@ -274,19 +333,13 @@ auto tower_bastions(bool punic) -> Parts {
     for (float d : {-1.0F, 1.0F}) {
       add_pier(parts, s * 0.938F, d * 0.938F, 0.319F, 3.54F, true);
       if (punic) {
-        parts.add_cone({s * 0.938F, 3.53F, d * 0.938F},
-                       {s * 0.938F, 4.112F, d * 0.938F},
-                       0.164F,
-                       k_gilt);
+        add_finial(parts, {s * .938F, 3.53F, d * .938F}, .582F, .139F);
       }
     }
     // Span only the gallery. The torches and national relief remain visible below.
     add_curtain(parts, 0, s * 1.11F, 0.64F, 0.095F, 2.994F, true, 2.73F);
     add_curtain(parts, s * 1.11F, 0, 0.64F, 0.095F, 2.994F, false, 2.73F);
-    parts.add_palette_box({s * 1.218F, 2.43F, 0}, {0.024F, 0.50F, 0.283F}, k_team);
-    parts.add_box({s * 1.241F, 1.94F, 0}, {0.02F, 0.042F, 0.287F}, k_gilt);
-    parts.add_rotated_box(
-        {s * 1.25F, 2.38F, 0}, {0.022F, 0.132F, 0.132F}, {45, 0, 0}, k_gilt);
+    add_hanging(parts, {s * 1.218F, 2.43F, 0}, BuildingFacadePlane::ZY, .283F, .50F);
   }
   return parts;
 }
@@ -325,6 +378,7 @@ auto ladder_braces() -> Parts {
   for (float side : {-1.0F, 1.0F}) {
     const float x = side * Walk::k_ladder_half_width;
     add_pier(parts, x, -Walk::k_ladder_run * 0.49F, 0.123F, 0.417F, false);
+    const BuildingPartMaterial metal(parts, k_building_material_metal);
     parts.add_box({x, Walk::k_deck_height, Walk::k_ladder_run * 0.5F},
                   {0.083F, 0.082F, 0.083F},
                   k_gilt);
@@ -387,12 +441,15 @@ auto farm_boundary() -> Parts {
 // farm and a house show the same insignia despite their different model scales.
 auto upgrade_standard() -> Parts {
   Parts builder{"building_upgrade_standard"};
-  builder.add_cylinder({0, 0, 0}, {0, 2.03F, 0}, 0.036F, {0.35F, 0.21F, 0.11F});
-  builder.add_cone({0, 2.02F, 0}, {0, 2.22F, 0}, 0.084F, k_gilt);
-  builder.add_box({0, 1.94F, 0}, {0.42F, 0.036F, 0.04F}, k_gilt);
-  builder.add_box({0, 1.50F, 0.05F}, {0.34F, 0.41F, 0.016F}, k_gilt);
-  builder.add_palette_box({0, 1.50F, 0.05F}, {0.30F, 0.37F, 0.022F}, 0U);
-  builder.add_rotated_box({0, 1.50F, 0.05F}, {0.13F, 0.13F, 0.03F}, {0, 0, 45}, k_gilt);
+  builder.set_material(k_building_material_wood);
+  builder.add_cylinder({0, 0, 0}, {0, 2.03F, 0}, .036F, Rome::k_cedar);
+  add_finial(builder, {0, 2.02F, 0}, .20F, .073F);
+  builder.set_material(k_building_material_metal);
+  builder.add_box({0, 1.94F, 0}, {.42F, .036F, .04F}, k_gilt);
+  for (float x : {-.26F, .26F}) {
+    builder.add_box({x, 1.919F, .045F}, {.025F, .054F, .021F}, Rome::k_bronze);
+  }
+  add_hanging(builder, {0, 1.50F, .05F}, BuildingFacadePlane::XY, .34F, .41F);
   return builder;
 }
 

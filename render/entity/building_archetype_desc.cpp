@@ -169,61 +169,40 @@ void add_part_to_builder(RenderArchetypeBuilder& builder,
                          const BuildingPartDesc& part,
                          const QVector3D& color,
                          Mesh* box) {
-  switch (part.kind) {
-  case BuildingPartKind::Box:
-    builder.add_mesh(box,
-                     box_local_model(part.point_a, part.point_b),
-                     color,
-                     part.texture,
-                     part.alpha,
-                     part.material_id,
-                     part.material);
-    break;
-  case BuildingPartKind::PaletteBox:
-    builder.add_palette_mesh(box,
-                             box_local_model(part.point_a, part.point_b),
-                             part.palette_slot,
-                             part.texture,
-                             part.alpha,
-                             part.material_id,
-                             part.material);
-    break;
-  case BuildingPartKind::RotatedBox:
-  case BuildingPartKind::PaletteRotatedBox: {
-    const QMatrix4x4 model = turned_box_model(part);
-    if (part.kind == BuildingPartKind::PaletteRotatedBox) {
-      builder.add_palette_mesh(box,
+  const auto mesh = [&](Mesh* geometry, const QMatrix4x4& model) {
+    if (part.palette_slot == k_render_archetype_fixed_color_slot) {
+      builder.add_mesh(geometry,
+                       model,
+                       color,
+                       part.texture,
+                       part.alpha,
+                       part.material_id,
+                       part.material);
+    } else {
+      builder.add_palette_mesh(geometry,
                                model,
                                part.palette_slot,
                                part.texture,
                                part.alpha,
                                part.material_id,
                                part.material);
-    } else {
-      builder.add_mesh(
-          box, model, color, part.texture, part.alpha, part.material_id, part.material);
     }
+  };
+  switch (part.kind) {
+  case BuildingPartKind::Box:
+  case BuildingPartKind::PaletteBox:
+    mesh(box, box_local_model(part.point_a, part.point_b));
     break;
-  }
-  case BuildingPartKind::TaperedBox: {
-    const QMatrix4x4 model = turned_box_model(part);
-    builder.add_mesh(tapered_box_mesh(part.taper),
-                     model,
-                     color,
-                     part.texture,
-                     part.alpha,
-                     part.material_id,
-                     part.material);
+  case BuildingPartKind::RotatedBox:
+  case BuildingPartKind::PaletteRotatedBox:
+    mesh(box, turned_box_model(part));
     break;
-  }
+  case BuildingPartKind::TaperedBox:
+    mesh(tapered_box_mesh(part.taper), turned_box_model(part));
+    break;
   case BuildingPartKind::AxialMesh:
-    builder.add_mesh(part.mesh_source(),
-                     cylinder_local_model(part.point_a, part.point_b, part.radius),
-                     color,
-                     part.texture,
-                     part.alpha,
-                     part.material_id,
-                     part.material);
+    mesh(part.mesh_source(),
+         cylinder_local_model(part.point_a, part.point_b, part.radius));
     break;
   case BuildingPartKind::Cylinder:
     builder.add_cylinder(part.point_a,
@@ -312,20 +291,30 @@ void BuildingArchetypeDesc::set_label(std::string label) {
   m_label = std::move(label);
 }
 
+auto BuildingArchetypeDesc::make_part(BuildingPartKind kind,
+                                      const QVector3D& a,
+                                      const QVector3D& b,
+                                      BuildingStateMask states,
+                                      std::source_location origin) const
+    -> BuildingPartDesc {
+  BuildingPartDesc part;
+  part.kind = kind;
+  part.name = m_label;
+  part.material_id = m_material;
+  part.origin = origin;
+  part.point_a = a;
+  part.point_b = b;
+  part.states = states;
+  return part;
+}
+
 void BuildingArchetypeDesc::add_box(const QVector3D& center,
                                     const QVector3D& scale,
                                     const QVector3D& color,
                                     BuildingStateMask states,
                                     std::source_location origin) {
-  BuildingPartDesc part;
-  part.kind = BuildingPartKind::Box;
-  part.name = m_label;
-  part.material_id = m_material;
-  part.origin = origin;
-  part.point_a = center;
-  part.point_b = scale;
+  auto part = make_part(BuildingPartKind::Box, center, scale, states, origin);
   part.color = color;
-  part.states = states;
   m_parts.push_back(std::move(part));
 }
 
@@ -334,15 +323,8 @@ void BuildingArchetypeDesc::add_palette_box(const QVector3D& center,
                                             std::uint8_t palette_slot,
                                             BuildingStateMask states,
                                             std::source_location origin) {
-  BuildingPartDesc part;
-  part.kind = BuildingPartKind::PaletteBox;
-  part.name = m_label;
-  part.material_id = m_material;
-  part.origin = origin;
-  part.point_a = center;
-  part.point_b = scale;
+  auto part = make_part(BuildingPartKind::PaletteBox, center, scale, states, origin);
   part.palette_slot = palette_slot;
-  part.states = states;
   m_parts.push_back(std::move(part));
 }
 
@@ -352,16 +334,10 @@ void BuildingArchetypeDesc::add_palette_rotated_box(const QVector3D& center,
                                                     std::uint8_t palette_slot,
                                                     BuildingStateMask states,
                                                     std::source_location origin) {
-  BuildingPartDesc part;
-  part.kind = BuildingPartKind::PaletteRotatedBox;
-  part.name = m_label;
-  part.material_id = m_material;
-  part.origin = origin;
-  part.point_a = center;
-  part.point_b = scale;
+  auto part =
+      make_part(BuildingPartKind::PaletteRotatedBox, center, scale, states, origin);
   part.euler_deg = euler_deg;
   part.palette_slot = palette_slot;
-  part.states = states;
   m_parts.push_back(std::move(part));
 }
 
@@ -371,16 +347,9 @@ void BuildingArchetypeDesc::add_rotated_box(const QVector3D& center,
                                             const QVector3D& color,
                                             BuildingStateMask states,
                                             std::source_location origin) {
-  BuildingPartDesc part;
-  part.kind = BuildingPartKind::RotatedBox;
-  part.name = m_label;
-  part.material_id = m_material;
-  part.origin = origin;
-  part.point_a = center;
-  part.point_b = scale;
+  auto part = make_part(BuildingPartKind::RotatedBox, center, scale, states, origin);
   part.euler_deg = euler_deg;
   part.color = color;
-  part.states = states;
   m_parts.push_back(std::move(part));
 }
 
@@ -391,17 +360,22 @@ void BuildingArchetypeDesc::add_tapered_box(const QVector3D& center,
                                             BuildingStateMask states,
                                             const QVector3D& euler_deg,
                                             std::source_location origin) {
-  BuildingPartDesc part;
-  part.kind = BuildingPartKind::TaperedBox;
-  part.name = m_label;
-  part.material_id = m_material;
-  part.origin = origin;
-  part.point_a = center;
-  part.point_b = scale;
+  auto part = make_part(BuildingPartKind::TaperedBox, center, scale, states, origin);
   part.euler_deg = euler_deg;
   part.taper = taper;
   part.color = color;
-  part.states = states;
+  m_parts.push_back(std::move(part));
+}
+
+void BuildingArchetypeDesc::add_palette_tapered_box(const QVector3D& center,
+                                                    const QVector3D& scale,
+                                                    const BuildingTaper& taper,
+                                                    std::uint8_t palette_slot,
+                                                    BuildingStateMask states,
+                                                    std::source_location origin) {
+  auto part = make_part(BuildingPartKind::TaperedBox, center, scale, states, origin);
+  part.taper = taper;
+  part.palette_slot = palette_slot;
   m_parts.push_back(std::move(part));
 }
 
@@ -411,16 +385,9 @@ void BuildingArchetypeDesc::add_cylinder(const QVector3D& start,
                                          const QVector3D& color,
                                          BuildingStateMask states,
                                          std::source_location origin) {
-  BuildingPartDesc part;
-  part.kind = BuildingPartKind::Cylinder;
-  part.name = m_label;
-  part.material_id = m_material;
-  part.origin = origin;
-  part.point_a = start;
-  part.point_b = end;
+  auto part = make_part(BuildingPartKind::Cylinder, start, end, states, origin);
   part.color = color;
   part.radius = radius;
-  part.states = states;
   m_parts.push_back(std::move(part));
 }
 
@@ -430,16 +397,9 @@ void BuildingArchetypeDesc::add_cone(const QVector3D& base,
                                      const QVector3D& color,
                                      BuildingStateMask states,
                                      std::source_location origin) {
-  BuildingPartDesc part;
-  part.kind = BuildingPartKind::Cone;
-  part.name = m_label;
-  part.material_id = m_material;
-  part.origin = origin;
-  part.point_a = base;
-  part.point_b = tip;
+  auto part = make_part(BuildingPartKind::Cone, base, tip, states, origin);
   part.color = color;
   part.radius = radius;
-  part.states = states;
   m_parts.push_back(std::move(part));
 }
 
@@ -450,17 +410,10 @@ void BuildingArchetypeDesc::add_axial_mesh(BuildingMeshSource& source,
                                            const QVector3D& color,
                                            BuildingStateMask states,
                                            std::source_location origin) {
-  BuildingPartDesc part;
-  part.kind = BuildingPartKind::AxialMesh;
+  auto part = make_part(BuildingPartKind::AxialMesh, start, end, states, origin);
   part.mesh_source = &source;
-  part.name = m_label;
-  part.material_id = m_material;
-  part.origin = origin;
-  part.point_a = start;
-  part.point_b = end;
   part.color = color;
   part.radius = radius;
-  part.states = states;
   m_parts.push_back(std::move(part));
 }
 
@@ -470,16 +423,9 @@ void BuildingArchetypeDesc::add_palette_cylinder(const QVector3D& start,
                                                  std::uint8_t palette_slot,
                                                  BuildingStateMask states,
                                                  std::source_location origin) {
-  BuildingPartDesc part;
-  part.kind = BuildingPartKind::PaletteCylinder;
-  part.name = m_label;
-  part.material_id = m_material;
-  part.origin = origin;
-  part.point_a = start;
-  part.point_b = end;
+  auto part = make_part(BuildingPartKind::PaletteCylinder, start, end, states, origin);
   part.radius = radius;
   part.palette_slot = palette_slot;
-  part.states = states;
   m_parts.push_back(std::move(part));
 }
 

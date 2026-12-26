@@ -11,34 +11,17 @@
 #include "render/entity/building_ornaments.h"
 #include "render/entity/nations/roman/building_palette.h"
 #include "render/entity/nations/roman/tenement_builder.h"
+#include "render/entity/pottery.h"
 
 namespace Render::GL::Roman::TenementDetail {
 
 using namespace TenementLot;
 
-void TenementBuilder::add_jar(const QVector3D& foot,
-                              float scale,
-                              const QVector3D& clay) {
-  const auto at = [&](float y) {
-    return foot + QVector3D(0.0F, y * scale, 0.0F);
-  };
-  const float r = 0.058F * scale;
-  m_desc.add_cone(at(0.045F), at(-0.004F), r * 0.9F, clay);
-  m_desc.add_cylinder(at(0.043F), at(0.165F), r, clay);
-  m_desc.add_cone(at(0.163F), at(0.235F), r, clay);
-  m_desc.add_cylinder(at(0.205F), at(0.262F), r * 0.38F, clay * 0.9F);
-}
-
 void TenementBuilder::add_pot(const QVector3D& foot, int salt) {
-  m_desc.add_cylinder(foot,
-                      foot + QVector3D(0.0F, 0.07F, 0.0F),
-                      0.045F,
-                      weathered(BuildingPalette::k_terracotta, salt, 0.08F));
-  BuildingPartMaterial const plant(m_desc, k_building_material_plant);
-  m_desc.add_cone(foot + QVector3D(0.0F, 0.06F, 0.0F),
-                  foot + QVector3D(0.0F, 0.24F + (0.06F * roll(salt)), 0.0F),
-                  0.062F,
-                  (salt % 2) == 0 ? k_leaf : k_leaf_light);
+  add_planter(foot,
+              weathered(BuildingPalette::k_terracotta, salt, .08F),
+              (salt % 2) == 0 ? k_leaf : k_leaf_light,
+              .24F + .06F * roll(salt));
 }
 
 void TenementBuilder::add_window_dressing(Side side,
@@ -195,14 +178,16 @@ void TenementBuilder::add_shop_front() {
       for (int ware = 0; ware < 5; ++ware) {
         const float x = -0.80F + (0.22F * static_cast<float>(ware));
         const QVector3D foot(x, y + 0.018F, shop_back + 0.055F);
-        m_desc.add_cylinder(
-            foot,
-            foot + QVector3D(0.0F, 0.07F + (0.04F * roll(ware + (shelf * 9))), 0.0F),
-            0.030F,
-            weathered(((ware + shelf) % 3) == 0 ? BuildingPalette::k_bronze
-                                                : BuildingPalette::k_terracotta_light,
-                      ware + 31,
-                      0.10F));
+        auto const clay =
+            weathered(BuildingPalette::k_terracotta_light, ware + 31, .10F);
+        add_pottery(m_desc,
+                    VesselForm::StoreJar,
+                    foot,
+                    foot + QVector3D(0, .07F + .04F * roll(ware + shelf * 9), 0),
+                    .030F,
+                    clay,
+                    BuildingPalette::k_terracotta,
+                    BuildingStateMask::All);
       }
     }
 

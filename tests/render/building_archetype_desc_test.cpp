@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdint>
 #include <gtest/gtest.h>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -23,6 +24,7 @@
 #include "render/frame/render_archetype.h"
 #include "render/frame/submitter.h"
 #include "render/geom/primitives.h"
+#include "tools/building_preview/subjects.h"
 
 namespace {
 
@@ -114,6 +116,69 @@ TEST(BuildingArchetypeDesc, PreservesPaletteDrivenParts) {
 
   ASSERT_EQ(submitter.meshes.size(), 1U);
   EXPECT_EQ(submitter.meshes[0].color, palette[0]);
+}
+
+TEST(BuildingArchetypeDesc, TaperedPanelsRetainMaterialColorAndStateAtDistance) {
+  using namespace Render::GL;
+  BuildingArchetypeDesc desc("gable");
+  desc.set_material(k_building_material_stone);
+  desc.set_label("painted tympanum");
+  desc.add_palette_tapered_box(
+      {}, {0.4F, 0.04F, 0.02F}, {.top_x = 0.0F}, 1, k_building_state_mask_intact);
+
+  ASSERT_EQ(desc.parts().size(), 1U);
+  const auto& panel = desc.parts().front();
+  EXPECT_EQ(panel.name, "painted tympanum");
+  EXPECT_EQ(panel.taper.top_x, 0.0F);
+  const auto model = build_building_archetype(
+      desc, BuildingState::Damaged, RenderArchetypeLod::Minimal);
+  ASSERT_EQ(model.lods[1].draws.size(), 1U);
+  const auto& draw = model.lods[1].draws.front();
+  EXPECT_EQ(draw.palette_slot, 1U);
+  EXPECT_EQ(draw.material_id, k_building_material_stone);
+  const auto ruin = build_building_archetype(desc, BuildingState::Destroyed);
+  EXPECT_TRUE(ruin.lods[0].draws.empty());
+}
+
+TEST(BuildingPreview, CoversEveryBakedModelOnceAndKeepsDistantGeometry) {
+  using namespace Render::GL;
+  const auto subjects = BuildingPreview::catalog_subjects("");
+  ASSERT_EQ(subjects.size(), building_archetype_catalog().size());
+  std::set<std::string> names;
+  for (const auto& subject : subjects) {
+    SCOPED_TRACE(subject.name);
+    ASSERT_NE(subject.source, nullptr);
+    EXPECT_EQ(subject.source->name, subject.name);
+    EXPECT_TRUE(names.insert(subject.name).second);
+    EXPECT_FALSE(subject.kind().empty());
+    for (const auto state :
+         {BuildingState::Normal, BuildingState::Damaged, BuildingState::Destroyed}) {
+      const auto model = build_building_archetype(
+          subject.source->build(state), state, RenderArchetypeLod::Minimal);
+      EXPECT_FALSE(model.lods[1].draws.empty());
+    }
+  }
+}
+
+TEST(BuildingPreview, KeepsStyledAndFactionSpecificSceneKeysDistinct) {
+  const auto scenes = BuildingPreview::scene_subjects("");
+  std::set<std::string> keys;
+  for (const auto& subject : scenes) {
+    EXPECT_TRUE(keys.insert(subject.renderer_key).second);
+  }
+  for (const auto& style : Game::Visuals::k_building_visual_styles) {
+    const auto key =
+        Game::Visuals::building_asset_key(style.nation_slug, style.building_type);
+    const auto styled = style.style == "masonry"
+                            ? Game::Visuals::apply_wall_style(key, style.style)
+                            : key + "_" + std::string(style.style);
+    EXPECT_TRUE(keys.contains(styled));
+  }
+  EXPECT_TRUE(keys.contains("troops/roman_masonry/wall_segment_corner"));
+  EXPECT_TRUE(keys.contains("troops/iberians/wall_ladder"));
+  EXPECT_TRUE(keys.contains("troops/iron_sepulcher/barracks"));
+  const auto flag = std::string(Game::Visuals::k_cursed_gold_vein_flag_asset_key);
+  EXPECT_TRUE(keys.contains(flag));
 }
 
 TEST(BuildingArchetypeDesc, BuildsPointedConePartsForTimberSilhouettes) {

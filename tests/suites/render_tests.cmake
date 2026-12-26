@@ -214,6 +214,8 @@ target_link_libraries(
         game_sim
 )
 set_target_properties(render_tests PROPERTIES AUTORCC ON)
+# The GL context tests also launch the standalone preview and read its PNGs.
+add_dependencies(render_tests building_preview)
 soi_register_test_binary(render_tests)
 if(TARGET bake_creature_assets)
     add_dependencies(render_tests bake_creature_assets)

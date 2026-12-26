@@ -10,7 +10,9 @@
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
 #include "render/entity/building_state.h"
+#include "render/entity/cart_wheel.h"
 #include "render/entity/farm_meshes.h"
+#include "render/entity/lot_parts.h"
 #include "render/entity/market_goods.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/roman/building_architecture.h"
@@ -133,6 +135,13 @@ void add_granary_shed(BuildingArchetypeDesc& desc, const RomanFarmPalette& c) {
   add_granary_front(
       desc, centre + QVector3D(0.0F, 0.110F, -k_half_z), c.cedar_light, c.cedar_dark);
 
+  // The rear vents and front slats let air cross the grain store.
+  LotParts parts(desc);
+  for (float side : {-1.F, 1.F}) {
+    parts.vent(
+        centre + QVector3D(side * .16F, .278F, k_half_z), .085F, .044F, c.cedar_dark);
+  }
+
   float const eave_y = 0.11F + k_wall_h;
   desc.add_box(centre + QVector3D(0.0F, eave_y + 0.01F, 0.0F),
                QVector3D(k_half_x + 0.05F, 0.008F, k_half_z + 0.05F),
@@ -169,37 +178,20 @@ void add_granary_shed(BuildingArchetypeDesc& desc, const RomanFarmPalette& c) {
 void add_ox_cart(BuildingArchetypeDesc& desc, const RomanFarmPalette& c) {
   QVector3D const centre(-0.55F, 0.0F, 0.72F);
   constexpr float k_wheel_r = 0.085F;
+  BuildingPartMaterial const timber(desc, k_building_material_wood);
 
   for (float const sz : {-1.0F, 1.0F}) {
     QVector3D const hub = centre + QVector3D(0.0F, k_wheel_r, sz * 0.15F);
-    constexpr int k_spokes = 8;
-    for (int spoke = 0; spoke < k_spokes; ++spoke) {
-      float const angle =
-          static_cast<float>(spoke) * 6.2831853F / static_cast<float>(k_spokes);
-      float const next_angle =
-          static_cast<float>(spoke + 1) * 6.2831853F / static_cast<float>(k_spokes);
-      QVector3D const rim =
-          hub +
-          QVector3D(std::cos(angle) * k_wheel_r, std::sin(angle) * k_wheel_r, 0.0F);
-      QVector3D const next_rim = hub + QVector3D(std::cos(next_angle) * k_wheel_r,
-                                                 std::sin(next_angle) * k_wheel_r,
-                                                 0.0F);
-      desc.add_cylinder(hub, rim, 0.007F, c.cedar, k_building_state_mask_intact);
-      desc.add_cylinder(
-          rim, next_rim, 0.009F, c.cedar_dark, k_building_state_mask_intact);
-    }
-    desc.add_cylinder(hub + QVector3D(0.0F, 0.0F, -0.016F),
-                      hub + QVector3D(0.0F, 0.0F, 0.016F),
-                      k_wheel_r * 0.35F,
-                      c.cedar_light,
+    add_cart_wheel(desc, hub, k_wheel_r, c.cedar_dark, c.iron);
+  }
+  {
+    BuildingPartMaterial const metal(desc, k_building_material_metal);
+    desc.add_cylinder(centre + QVector3D(0, k_wheel_r, -.161F),
+                      centre + QVector3D(0, k_wheel_r, .161F),
+                      .014F,
+                      c.iron,
                       k_building_state_mask_intact);
   }
-  desc.add_cylinder(centre + QVector3D(0.0F, k_wheel_r, -0.17F),
-                    centre + QVector3D(0.0F, k_wheel_r, 0.17F),
-                    0.014F,
-                    c.iron,
-                    k_building_state_mask_intact);
-  BuildingPartMaterial const timber(desc, k_building_material_wood);
   desc.add_box(centre + QVector3D(0.02F, k_wheel_r + 0.05F, 0.0F),
                QVector3D(0.17F, 0.028F, 0.13F),
                c.cedar,
@@ -298,7 +290,6 @@ auto build_farm_desc_impl(BuildingState state, int stage) -> BuildingArchetypeDe
                                  .seed = 353});
 
   {
-
     const Motif::Setter set(desc, state);
     Motif::add_roman_tripod_fire(desc, set.at(-0.26F, 0.81F, 0.1F), 0.26F);
   }

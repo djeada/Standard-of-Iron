@@ -118,6 +118,13 @@ public:
                        BuildingStateMask states = BuildingStateMask::All,
                        const QVector3D& euler_deg = QVector3D(0.0F, 0.0F, 0.0F),
                        std::source_location origin = std::source_location::current());
+  void add_palette_tapered_box(
+      const QVector3D& center,
+      const QVector3D& scale,
+      const BuildingTaper& taper,
+      std::uint8_t palette_slot,
+      BuildingStateMask states = BuildingStateMask::All,
+      std::source_location origin = std::source_location::current());
   void add_cylinder(const QVector3D& start,
                     const QVector3D& end,
                     float radius,
@@ -162,6 +169,12 @@ public:
   }
 
 private:
+  [[nodiscard]] auto make_part(BuildingPartKind kind,
+                               const QVector3D& a,
+                               const QVector3D& b,
+                               BuildingStateMask states,
+                               std::source_location origin) const -> BuildingPartDesc;
+
   std::string m_name;
   std::string m_label;
   int m_material{0};
