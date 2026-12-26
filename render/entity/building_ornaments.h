@@ -200,9 +200,9 @@ inline void add_eagle_silhouette(BuildingArchetypeDesc& desc,
   };
   const auto [body_offset, body_half] = stacked(-depth * 0.25F, body_front);
   const auto [chest_offset, chest_half] =
-      stacked(-depth * 0.20F, body_front + k_relief_layer_step);
+      stacked(body_front - depth, body_front + k_relief_layer_step);
   const auto [head_offset, head_half] =
-      stacked(-depth * 0.20F, body_front + (2.0F * k_relief_layer_step));
+      stacked(body_front - depth * .5F, body_front + (2.0F * k_relief_layer_step));
 
   desc.add_box(point(0.0F, -0.015F, body_offset),
                size(0.072F, 0.155F, body_half),

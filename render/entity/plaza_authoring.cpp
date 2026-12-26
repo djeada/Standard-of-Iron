@@ -5,11 +5,15 @@
 #include <string>
 
 #include "game/visuals/town_layout.h"
+#include "render/entity/basin.h"
 #include "render/entity/building_decay.h"
+#include "render/entity/classical_column.h"
 #include "render/entity/market_lot.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
 #include "render/entity/nations/roman/building_palette.h"
+#include "render/entity/turned_profile.h"
+#include "render/geom/shared_geometry_cache.h"
 
 namespace Render::GL {
 namespace {
@@ -338,6 +342,31 @@ private:
   int m_variant;
 };
 
+auto fountain_bowl() -> Mesh* {
+  static auto* mesh = SharedGeometryCache::instance().get_or_build(
+      geometry_key("plaza/bowl"), [] {
+        constexpr std::array<ProfileRing, 11> rings{{
+            {0, .31F}, {.12F, .32F}, {.27F, .50F}, {.44F, .78F},
+            {.66F, .93F}, {.81F, .96F}, {.84F, 1}, {.96F, 1},
+            {1, .95F}, {1, .86F}, {.56F, .62F},
+        }};
+        return turned_profile(rings, 20);
+      });
+  return mesh;
+}
+
+auto fountain_finial() -> Mesh* {
+  static auto* mesh = SharedGeometryCache::instance().get_or_build(
+      geometry_key("plaza/finial"), [] {
+        constexpr std::array<ProfileRing, 10> rings{{
+            {0, .55F}, {.16F, .50F}, {.36F, .48F}, {.40F, .92F}, {.47F, .92F},
+            {.50F, .70F}, {.60F, 1}, {.74F, .96F}, {.90F, .60F}, {1, .15F},
+        }};
+        return turned_profile(rings);
+      });
+  return mesh;
+}
+
 void add_fountain(BuildingArchetypeDesc& desc,
                   const PlazaLook& look,
                   BuildingState state) {
@@ -393,61 +422,47 @@ void add_fountain(BuildingArchetypeDesc& desc,
                    QVector3D((k_rim * 0.5F) + 0.025F, 0.014F, k_half - k_rim - 0.025F),
                    look.stone);
     }
-    desc.add_box(
-        QVector3D(0.0F, (Fountain::k_step_top + Fountain::k_water) * 0.5F, 0.0F),
-        QVector3D(k_half - k_rim,
-                  (Fountain::k_water - Fountain::k_step_top) * 0.5F,
-                  k_half - k_rim),
-        k_water);
+    BuildingPartMaterial const liquid(desc, k_building_material_metal);
+    desc.add_box({0, Fountain::k_water - .012F, 0},
+                 {k_half - k_rim, .012F, k_half - k_rim},
+                 k_water);
   }
   {
     BuildingPartLabel const label(desc, "pier");
     BuildingPartMaterial const stone(desc, k_building_material_stone);
     constexpr float k_pier = Fountain::k_pier_half;
-    const float bowl_under = Fountain::k_bowl_top - 0.09F;
-    desc.add_box(QVector3D(0.0F, Fountain::k_water + 0.03F, 0.0F),
-                 QVector3D(k_pier + 0.07F, 0.05F, k_pier + 0.07F),
+    constexpr float top = Fountain::k_bowl_top;
+    constexpr float radius = Fountain::k_bowl_radius + .015F;
+    desc.add_box({0, Fountain::k_water + .03F, 0},
+                 {k_pier + .07F, .05F, k_pier + .07F},
                  look.stone);
-    desc.add_cylinder(QVector3D(0.0F, Fountain::k_water, 0.0F),
-                      QVector3D(0.0F, bowl_under, 0.0F),
-                      k_pier,
-                      look.marble);
-    // The upper bowl flares from its neck, and brims.
-    desc.add_cone(QVector3D(0.0F, Fountain::k_bowl_top - 0.03F, 0.0F),
-                  QVector3D(0.0F, bowl_under - 0.16F, 0.0F),
-                  Fountain::k_bowl_radius,
-                  look.marble);
-    desc.add_cylinder(QVector3D(0.0F, Fountain::k_bowl_top - 0.03F, 0.0F),
-                      QVector3D(0.0F, Fountain::k_bowl_top, 0.0F),
-                      Fountain::k_bowl_radius + 0.015F,
-                      look.stone);
-    desc.add_cylinder(QVector3D(0.0F, Fountain::k_bowl_top, 0.0F),
-                      QVector3D(0.0F, Fountain::k_bowl_top + 0.006F, 0.0F),
-                      Fountain::k_bowl_radius - 0.04F,
-                      k_water);
-    // A stone pine cone crowns it, and the water rises round its foot.
-    const float cone_foot = Fountain::k_bowl_top + 0.16F;
-    desc.add_cylinder(QVector3D(0.0F, Fountain::k_bowl_top, 0.0F),
-                      QVector3D(0.0F, cone_foot, 0.0F),
-                      0.07F,
-                      look.marble);
-    desc.add_cylinder(QVector3D(0.0F, cone_foot, 0.0F),
-                      QVector3D(0.0F, cone_foot + 0.03F, 0.0F),
-                      0.11F,
-                      look.stone);
-    desc.add_cone(QVector3D(0.0F, cone_foot + 0.03F, 0.0F),
-                  QVector3D(0.0F, Fountain::k_finial_top, 0.0F),
-                  0.10F,
-                  look.stone_shade);
-    // Water falls from the brim on four sides, straight into the basin.
+    desc.add_axial_mesh(Column::shaft,
+                        {0, Fountain::k_step_top, 0},
+                        {0, top - .24F, 0},
+                        k_pier,
+                        look.marble);
+    desc.add_axial_mesh(
+        fountain_bowl, {0, top - .25F, 0}, {0, top, 0}, radius, look.marble);
+    Basin::fill(desc, {0, top - .023F, 0}, radius, k_water);
+    desc.add_axial_mesh(fountain_finial,
+                        {0, top - .11F, 0},
+                        {0, Fountain::k_finial_top, 0},
+                        .11F,
+                        look.stone_shade);
+
+    // Outlet tubes project beyond the lip so the falling water clears it.
+    BuildingPartMaterial const metal(desc, k_building_material_metal);
     for (int side = 0; side < 4; ++side) {
-      const float angle = (static_cast<float>(side) + 0.5F) * 1.5707963F;
-      const float x = std::cos(angle) * (Fountain::k_bowl_radius + 0.012F);
-      const float z = std::sin(angle) * (Fountain::k_bowl_radius + 0.012F);
-      desc.add_cylinder(QVector3D(x, Fountain::k_bowl_top - 0.01F, z),
-                        QVector3D(x, Fountain::k_water, z),
-                        0.013F,
-                        k_water_fall);
+      float const angle = (static_cast<float>(side) + .5F) * 1.5707963F;
+      QVector3D const radial(std::cos(angle), 0, std::sin(angle));
+      QVector3D const mouth = radial * (radius + .048F) + QVector3D(0, top - .07F, 0);
+      desc.add_axial_mesh(
+          Basin::strand, mouth - radial * .13F, mouth, .024F, look.goods.metal);
+      desc.add_axial_mesh(Basin::strand,
+                          mouth,
+                          radial * (radius + .14F) + QVector3D(0, Fountain::k_water, 0),
+                          .012F,
+                          k_water_fall);
     }
   }
 }

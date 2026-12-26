@@ -2,6 +2,7 @@
 
 #include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "render/entity/building_archetype_desc.h"
@@ -15,6 +16,9 @@ struct BuildingArchetypeCatalogEntry {
 
   std::vector<std::string> kinds;
 };
+
+[[nodiscard]] auto home_archetype_name(std::string_view nation, int variant)
+    -> std::string;
 
 auto building_archetype_catalog() -> const std::vector<BuildingArchetypeCatalogEntry>&;
 

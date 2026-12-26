@@ -41,6 +41,12 @@
 #include "render/entity/wall_gate_authoring.h"
 
 namespace Render::GL {
+
+auto home_archetype_name(std::string_view nation, int variant) -> std::string {
+  std::string const prefix = std::string(nation) + "_home";
+  return variant == 0 ? prefix : prefix + "_variant_" + std::to_string(variant);
+}
+
 namespace {
 
 auto kind_of(const std::string& nation, std::string_view type) -> std::string {
@@ -56,8 +62,7 @@ void add_nation_buildings(std::vector<BuildingArchetypeCatalogEntry>& out,
                           BuildingArchetypeDesc (*temple)(BuildingState),
                           BuildingArchetypeDesc (*farm)(BuildingState, int)) {
   for (int variant = 0; variant < k_home_visual_variant_count; ++variant) {
-    const std::string name =
-        nation + "_home" + (variant == 0 ? "" : "_variant_" + std::to_string(variant));
+    const auto name = home_archetype_name(nation, variant);
     out.push_back(
         {name,
          [home, variant](BuildingState state) { return home(state, variant); },

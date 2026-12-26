@@ -13,8 +13,10 @@
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
 #include "render/entity/building_state.h"
+#include "render/entity/classical_column.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
+#include "render/entity/temple_parts.h"
 #include "render/frame/render_archetype.h"
 
 namespace Render::GL::Carthage {
@@ -39,7 +41,7 @@ struct CarthageTemplePalette {
   QVector3D soot{0.15F, 0.13F, 0.12F};
 };
 
-constexpr std::uint8_t k_temple_team_slot = 1;
+constexpr std::uint8_t k_temple_team_slot = 0;
 
 constexpr float k_shrine_x = 0.47F;
 constexpr float k_shrine_half_x = 0.77F;
@@ -72,10 +74,12 @@ void add_votive_pillar(BuildingArchetypeDesc& desc,
   Battlement::add_battered_block(desc, foot, 0.135F, 0.135F, 0.10F, 0.03F, c.basalt);
 
   const float shaft_top = base_y + height - 0.17F;
-  desc.add_cylinder(foot + QVector3D(0.0F, 0.10F, 0.0F),
-                    QVector3D(x, shaft_top, z),
-                    k_radius,
-                    c.sandstone_light);
+  BuildingPartMaterial const stone(desc, k_building_material_stone);
+  desc.add_axial_mesh(Column::shaft,
+                      foot + QVector3D(0, .10F, 0),
+                      {x, shaft_top, z},
+                      k_radius,
+                      c.sandstone_light);
   {
     BuildingPartMaterial const metal(desc, k_building_material_metal);
     for (const float band_y : {base_y + 0.16F, shaft_top - 0.05F}) {
@@ -86,74 +90,17 @@ void add_votive_pillar(BuildingArchetypeDesc& desc,
                         k_building_state_mask_intact);
     }
   }
-  // A palm capital opens from the shaft to the slab the fire stands on.
-  desc.add_tapered_box(QVector3D(x, shaft_top + 0.065F, z),
-                       QVector3D(0.15F, 0.065F, 0.15F),
-                       BuildingTaper{.bottom_x = 0.56F, .bottom_z = 0.56F},
+  // A flared capital carries the square slab under the votive fire.
+  desc.add_axial_mesh(Column::echinus,
+                       {x, shaft_top - .016F, z},
+                       {x, shaft_top + .13F, z},
+                       .13F,
                        c.sandstone_light,
                        k_building_state_mask_intact);
   desc.add_box(QVector3D(x, shaft_top + 0.15F, z),
                QVector3D(0.165F, 0.02F, 0.165F),
                c.sandstone,
                k_building_state_mask_intact);
-}
-
-void add_pylon_doorway(BuildingArchetypeDesc& desc,
-                       const CarthageTemplePalette& c,
-                       float podium_y,
-                       float wall_h) {
-  float const jamb_h = wall_h * 0.35F;
-
-  desc.add_box(QVector3D(-0.282F, podium_y + jamb_h, 0.0F),
-               QVector3D(0.030F, jamb_h + 0.024F, 0.372F),
-               c.sandstone_light,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(-0.300F, podium_y + jamb_h, 0.0F),
-               QVector3D(0.018F, jamb_h + 0.006F, 0.340F),
-               c.sandstone_dark,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(-0.290F, podium_y + (jamb_h * 2.0F) + 0.048F, 0.0F),
-               QVector3D(0.040F, 0.026F, 0.412F),
-               c.basalt,
-               k_building_state_mask_intact);
-  desc.add_cylinder(QVector3D(-0.312F, podium_y + (jamb_h * 2.0F) + 0.086F, -0.392F),
-                    QVector3D(-0.312F, podium_y + (jamb_h * 2.0F) + 0.086F, 0.392F),
-                    0.026F,
-                    c.sandstone_dark,
-                    k_building_state_mask_intact);
-
-  desc.add_box(QVector3D(-0.286F, podium_y + (jamb_h * 0.96F), 0.0F),
-               QVector3D(0.026F, jamb_h * 0.96F, 0.300F),
-               c.soot,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(-0.302F, podium_y + (jamb_h * 0.92F), 0.0F),
-               QVector3D(0.024F, jamb_h * 0.92F, 0.272F),
-               c.cedar,
-               k_building_state_mask_intact);
-  for (int stud = 0; stud < 4; ++stud) {
-    float const stud_y =
-        podium_y + (jamb_h * (0.28F + (0.44F * static_cast<float>(stud))));
-    desc.add_box(QVector3D(-0.330F, stud_y, 0.0F),
-                 QVector3D(0.008F, 0.016F, 0.252F),
-                 c.bronze,
-                 k_building_state_mask_intact);
-  }
-  for (float const leaf : {-1.0F, 1.0F}) {
-    desc.add_box(QVector3D(-0.332F, podium_y + (jamb_h * 0.92F), leaf * 0.024F),
-                 QVector3D(0.008F, jamb_h * 0.88F, 0.012F),
-                 c.bronze,
-                 k_building_state_mask_intact);
-  }
-
-  for (int step = 0; step < 2; ++step) {
-    float const t = static_cast<float>(step);
-    desc.add_box(QVector3D(-0.340F - (0.056F * t),
-                           podium_y + 0.012F + (0.026F * (1.0F - t)),
-                           0.0F),
-                 QVector3D(0.056F, 0.014F, 0.340F + (0.024F * t)),
-                 c.sandstone_light,
-                 k_building_state_mask_intact);
-  }
 }
 
 void add_carthage_temple_ruin(BuildingArchetypeDesc& desc,
@@ -252,33 +199,19 @@ void add_carthage_temple_ruin(BuildingArchetypeDesc& desc,
 
 auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   CarthageTemplePalette const c;
-  float height_multiplier = 1.0F;
-  if (state == BuildingState::Damaged) {
-    height_multiplier = 0.74F;
-  } else if (state == BuildingState::Destroyed) {
-    height_multiplier = 0.42F;
-  }
-
+  float const height_multiplier = TempleParts::height_scale(state);
   BuildingArchetypeDesc desc("carthage_temple");
 
-  desc.add_box(
-      QVector3D(0.0F, 0.055F, 0.0F), QVector3D(1.38F, 0.055F, 1.16F), c.basalt);
-  desc.add_box(QVector3D(0.0F, 0.195F, 0.0F),
-               QVector3D(1.33F, 0.085F, 1.11F),
-               BuildingPalette::k_sandstone_shade);
-  desc.add_box(
-      QVector3D(0.0F, 0.345F, 0.0F), QVector3D(1.29F, 0.065F, 1.07F), c.sandstone);
-  desc.add_box(
-      QVector3D(0.0F, 0.428F, 0.0F), QVector3D(1.25F, 0.030F, 1.03F), c.sandstone);
-  desc.add_box(QVector3D(0.0F, 0.464F, 0.0F),
-               QVector3D(1.30F, 0.014F, 1.08F),
-               c.sandstone_light);
-  desc.add_box(QVector3D(0.0F, 0.482F, 0.0F),
-               QVector3D(1.27F, 0.008F, 1.05F),
-               c.sandstone_light);
-
   namespace Lot = Game::Visuals::Town::PunicTempleLot;
-  float const podium_y = Lot::k_podium / k_temple_mesh_scale;
+  constexpr float podium_y = Lot::k_podium / k_temple_mesh_scale;
+  TempleParts::podium(desc,
+                      podium_y,
+                      1.05F,
+                      c.basalt,
+                      BuildingPalette::k_sandstone_shade,
+                      c.sandstone,
+                      c.sandstone,
+                      c.sandstone_light);
 
   for (int step = 0; step < 6; ++step) {
     float const step_index = static_cast<float>(step);
@@ -373,10 +306,11 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
     desc.add_box(QVector3D(-0.66F, podium_y + 0.030F, cz),
                  QVector3D(0.10F, 0.030F, 0.10F),
                  c.basalt);
-    desc.add_cylinder(QVector3D(-0.66F, podium_y + 0.055F, cz),
-                      QVector3D(-0.66F, podium_y + (wall_h * 0.60F), cz),
-                      0.070F,
-                      c.basalt_light);
+    desc.add_axial_mesh(Column::shaft,
+                        {-.66F, podium_y + .055F, cz},
+                        {-.66F, podium_y + wall_h * .60F, cz},
+                        .070F,
+                        c.basalt_light);
     desc.add_cylinder(QVector3D(-0.66F, podium_y + (wall_h * 0.60F), cz),
                       QVector3D(-0.66F, podium_y + (wall_h * 0.64F), cz),
                       0.086F,
@@ -428,7 +362,16 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
               k_building_state_mask_intact);
   }
 
-  add_pylon_doorway(desc, c, podium_y, wall_h);
+  TempleParts::doorway(desc,
+                       podium_y,
+                       {.face = -.302F,
+                        .width = .556F,
+                        .height = wall_h * .70F,
+                        .stone = c.sandstone_light,
+                        .shadow = c.soot,
+                        .leaf = c.cedar,
+                        .strap = c.bronze,
+                        .material = k_building_material_wood});
 
   float const cornice_y = podium_y + wall_h;
   Battlement::add_cavetto_cornice(desc,
@@ -478,19 +421,35 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                QVector3D(0.30F, 0.024F, 0.56F),
                c.sandstone_light,
                k_building_state_mask_intact);
-  desc.add_box(QVector3D(-1.02F, podium_y + 0.034F, 0.0F),
+  desc.add_box(QVector3D(-1.02F, podium_y + 0.044F, 0.0F),
                QVector3D(0.19F, 0.010F, 0.32F),
                c.indigo,
                k_building_state_mask_intact);
-  desc.add_box(QVector3D(-1.02F, podium_y + 0.040F, 0.0F),
+  desc.add_box(QVector3D(-1.02F, podium_y + 0.050F, 0.0F),
                QVector3D(0.09F, 0.010F, 0.15F),
                c.saffron,
                BuildingStateMask::Normal);
 
-  desc.add_palette_box(QVector3D(-0.334F, podium_y + (wall_h * 0.74F), 0.0F),
-                       QVector3D(0.014F, 0.042F, 0.30F),
-                       k_temple_team_slot,
-                       BuildingStateMask::Normal | BuildingStateMask::Damaged);
+  // Set the sign over the outer lintel, clear of the door leaves.
+  const float lintel = podium_y + wall_h * .845F;
+  add_punic_tanit_relief(desc,
+                         {-.909F, lintel, 0},
+                         BuildingFacadePlane::ZY,
+                         .262F * height_multiplier,
+                         c.gold,
+                         c.basalt,
+                         k_building_state_mask_intact,
+                         -1.F);
+  for (float side : {-1.F, 1.F}) {
+    BuildingPartMaterial const metal(desc, k_building_material_metal);
+    for (float z : {.25F, .42F, .59F}) {
+      desc.add_rotated_box({-.916F, lintel, side * z},
+                           {.010F, .032F, .032F},
+                           {45, 0, 0},
+                           c.gold,
+                           k_building_state_mask_intact);
+    }
+  }
 
   desc.add_box(QVector3D(k_shrine_x + wall_half_x_at(0.735F) + 0.028F,
                          podium_y + (wall_h * 0.735F),
@@ -525,15 +484,6 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                  BuildingStateMask::Normal);
   }
 
-  add_punic_tanit_relief(desc,
-                         QVector3D(-0.356F, podium_y + (wall_h * 0.44F), 0.0F),
-                         BuildingFacadePlane::ZY,
-                         0.40F,
-                         c.gold,
-                         c.basalt,
-                         k_building_state_mask_intact,
-                         -1.0F);
-
   add_punic_horned_crown(
       desc, QVector3D(k_cella_x, crown_y, 0.0F), 0.66F, c.basalt, c.gold);
 
@@ -553,7 +503,6 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   desc.scale_uniformly(k_temple_mesh_scale);
 
   {
-
     const Motif::Setter set(desc, state);
     int salt = 0;
     for (const float across : {-1.45F, -0.85F, 0.85F, 1.45F}) {

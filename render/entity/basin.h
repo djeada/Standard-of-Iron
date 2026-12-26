@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 
 #include "render/entity/building_archetype_desc.h"
@@ -7,6 +8,47 @@
 #include "render/geom/shared_geometry_cache.h"
 
 namespace Render::GL::Basin {
+
+// The outer dimensions include the coping. Keep the centre open above the
+// floor so the waterline stays below the rim and the basin can stand dry.
+inline void add_trough(BuildingArchetypeDesc& desc,
+                       const QVector3D& base_center,
+                       const QVector3D& half_extent,
+                       const QVector3D& stone,
+                       const QVector3D& water,
+                       BuildingStateMask states = k_building_state_mask_intact,
+                       float wall = 0.F) {
+  const float x = half_extent.x();
+  const float z = half_extent.z();
+  const float height = half_extent.y() * 2.F;
+  const float rim = wall > 0.F ? wall : std::min(x, z) * .26F;
+  const auto box = [&](float dx, float dz, float low, float high, float hx, float hz,
+                       const QVector3D& color) {
+    desc.add_box(base_center + QVector3D(dx, height * (low + high) * .5F, dz),
+                 {hx, height * (high - low) * .5F, hz},
+                 color,
+                 states);
+  };
+  BuildingPartMaterial const masonry(desc, k_building_material_stone);
+  const float inset = rim * .22F;
+  box(0, 0, 0, .48F, x - inset, z - inset, stone * .84F);
+  const auto frame = [&](float low, float high, float lip, const QVector3D& color) {
+    const float half = (rim - lip) * .5F;
+    for (float side : {-1.F, 1.F}) {
+      box(side * (x - lip - half), 0, low, high, half, z - lip, color);
+      box(0, side * (z - lip - half), low, high, x - rim, half, color);
+    }
+  };
+  frame(.48F, .83F, inset, stone);
+  frame(.83F, 1.F, 0.F, stone * 1.16F);
+  if ((states & k_building_state_mask_intact) != BuildingStateMask::None) {
+    BuildingPartMaterial const liquid(desc, k_building_material_metal);
+    desc.add_box(base_center + QVector3D(0, height * .71F, 0),
+                 {x - rim, height * .05F, z - rim},
+                 water,
+                 states & k_building_state_mask_intact);
+  }
+}
 
 // A splayed foot, straight shaft and projecting coping with worn edges.
 // The inner wall runs well below the waterline, even in a dry ruin.

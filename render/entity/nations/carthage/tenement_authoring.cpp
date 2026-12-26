@@ -10,7 +10,6 @@
 
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
-#include "render/entity/garden_herbs.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
 #include "render/entity/pottery.h"
@@ -281,33 +280,11 @@ private:
     return intact() || mid < k_break_x || cap(mid) > opening.y1 + 0.06F;
   }
 
-  void add_jar(const QVector3D& foot, float scale, const QVector3D& clay) {
-    add_pottery(m_desc,
-                VesselForm::WaterJar,
-                foot,
-                foot + QVector3D(0, .262F * scale, 0),
-                .058F * scale,
-                clay,
-                clay * .63F,
-                BuildingStateMask::All);
-  }
-
   void add_pot(const QVector3D& foot, int salt) {
-    add_pottery(m_desc,
-                VesselForm::Planter,
-                foot,
-                foot + QVector3D(0, .07F, 0),
-                .045F,
+    add_planter(foot,
                 weathered(BuildingPalette::k_brick, salt, .08F),
-                {.28F, .19F, .12F},
-                BuildingStateMask::All);
-    BuildingPartMaterial const plant(m_desc, k_building_material_plant);
-    m_desc.add_axial_mesh(
-        garden_herbs,
-        foot + QVector3D(0.0F, 0.056F, 0.0F),
-        foot + QVector3D(0.0F, 0.22F + (0.08F * roll(salt)), 0.0F),
-        0.062F,
-        (salt % 2) == 0 ? k_leaf : k_leaf_light);
+                (salt % 2) == 0 ? k_leaf : k_leaf_light,
+                .22F + .08F * roll(salt));
   }
 
   void add_light(Side side, const Opening& opening, int salt) {

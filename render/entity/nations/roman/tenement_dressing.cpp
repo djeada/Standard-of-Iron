@@ -9,7 +9,6 @@
 
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
-#include "render/entity/garden_herbs.h"
 #include "render/entity/nations/roman/building_palette.h"
 #include "render/entity/nations/roman/tenement_builder.h"
 #include "render/entity/pottery.h"
@@ -18,35 +17,11 @@ namespace Render::GL::Roman::TenementDetail {
 
 using namespace TenementLot;
 
-void TenementBuilder::add_jar(const QVector3D& foot,
-                              float scale,
-                              const QVector3D& clay) {
-  add_pottery(m_desc,
-              VesselForm::WaterJar,
-              foot,
-              foot + QVector3D(0, .262F * scale, 0),
-              .058F * scale,
-              clay,
-              clay * .63F,
-              BuildingStateMask::All);
-}
-
 void TenementBuilder::add_pot(const QVector3D& foot, int salt) {
-  add_pottery(m_desc,
-              VesselForm::Planter,
-              foot,
-              foot + QVector3D(0, .07F, 0),
-              .045F,
+  add_planter(foot,
               weathered(BuildingPalette::k_terracotta, salt, .08F),
-              {.28F, .19F, .12F},
-              BuildingStateMask::All);
-  BuildingPartMaterial const plant(m_desc, k_building_material_plant);
-  m_desc.add_axial_mesh(
-      garden_herbs,
-      foot + QVector3D(0.0F, 0.056F, 0.0F),
-      foot + QVector3D(0.0F, 0.24F + (0.06F * roll(salt)), 0.0F),
-      0.062F,
-      (salt % 2) == 0 ? k_leaf : k_leaf_light);
+              (salt % 2) == 0 ? k_leaf : k_leaf_light,
+              .24F + .06F * roll(salt));
 }
 
 void TenementBuilder::add_window_dressing(Side side,

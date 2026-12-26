@@ -20,8 +20,6 @@ class Entity;
 
 namespace Render::GL {
 
-using HomeArchetypeResolver = const RenderArchetype& (*)(BuildingState, int);
-
 [[nodiscard]] auto home_placement_seed(float world_x,
                                        float world_z,
                                        std::uint32_t fallback) -> std::uint32_t;
@@ -30,13 +28,14 @@ using HomeArchetypeResolver = const RenderArchetype& (*)(BuildingState, int);
 [[nodiscard]] auto home_tint_jitter(std::uint32_t seed) -> float;
 
 inline constexpr std::size_t k_home_palette_slots = 2;
-using HomePaletteSlotsResolver = std::array<QVector3D, k_home_palette_slots> (*)(
-    const QVector3D& team, std::uint32_t seed, BuildingState state);
+[[nodiscard]] auto home_palette_slots(bool punic,
+                                       const QVector3D& team,
+                                       std::uint32_t seed,
+                                       BuildingState state)
+    -> std::array<QVector3D, k_home_palette_slots>;
 
 struct HomeRendererConfig {
   std::string_view nation_slug;
-  HomeArchetypeResolver archetype;
-  HomePaletteSlotsResolver palette_slots;
   BuildingSelectionStyle selection;
   std::span<const TorchMount> torches{};
 };
