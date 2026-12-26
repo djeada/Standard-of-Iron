@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "game/accessibility/motion_settings.h"
 #include "render/frame/frame_submitter.h"
 #include "render/frame/local_lighting.h"
 
@@ -13,6 +14,7 @@ constexpr std::uint8_t k_fire = 1;
 constexpr std::uint8_t k_ice = 2;
 constexpr std::uint8_t k_poison = 3;
 constexpr int k_motes = 4;
+constexpr float k_spacing = 0.035F;
 } // namespace
 
 auto arrow_magic_color(std::uint8_t magic) -> std::optional<QVector3D> {
@@ -35,26 +37,45 @@ void draw_arrow_magic(FrameSubmitter* renderer,
   if (renderer == nullptr) {
     return;
   }
+  const bool reduced = Game::Accessibility::MotionSettings::reduced_motion();
   const QVector3D delta = projectile.end - projectile.start;
-  const QVector3D heading =
-      delta.lengthSquared() > 1.0e-6F ? delta.normalized() : QVector3D(0, 0, 1);
+  const QVector3D side = QVector3D(delta.z(), 0.0F, -delta.x()).normalized();
+  const float arc = 4.0F * projectile.arc_height;
   const float settle = std::clamp(projectile.progress * 8.0F, 0.0F, 1.0F);
-  for (int mote = 1; mote <= k_motes; ++mote) {
-    const float t = projectile.progress - 0.035F * static_cast<float>(mote);
+  const int count = reduced ? 2 : k_motes;
+  for (int mote = 1; mote <= count; ++mote) {
+    const float t = projectile.progress - k_spacing * static_cast<float>(mote);
     if (t <= 0.0F) {
-      continue;
+      break;
     }
+    const float tail = static_cast<float>(mote) / static_cast<float>(k_motes);
     QVector3D at = projectile.start + delta * t;
-    at.setY(at.y() + projectile.arc_height * 4.0F * t * (1.0F - t));
-    renderer->metal_spark(
-        at,
-        color,
-        (0.07F - 0.01F * static_cast<float>(mote)) * projectile.scale,
-        1.3F * settle,
-        std::fmod(projectile.progress * 0.6F + static_cast<float>(mote) * 0.06F, 0.26F),
-        heading);
+    at.setY(at.y() + arc * t * (1.0F - t));
+    QVector3D tangent = delta;
+    tangent.setY(delta.y() + arc * (1.0F - 2.0F * t));
+    if (!reduced) {
+      // Ice splinters to either side. Embers rise and venom beads fall away.
+      const float drift = tail * projectile.scale;
+      if (projectile.magic == k_ice) {
+        at += side * ((mote % 2 == 0 ? 0.08F : -0.08F) * drift);
+      } else {
+        const float lift = projectile.magic == k_fire ? 0.16F : -0.13F;
+        at.setY(at.y() + lift * tail * drift);
+        at += side * (0.065F * drift * std::sin(12.0F * t - 3.0F * tail));
+      }
+    }
+
+    // Sample a cooling trail along the arc. Even the shortest spark lasts 135 ms.
+    const float fade = std::min(settle, t / k_spacing);
+    renderer->metal_spark(at,
+                          color,
+                          (0.07F - 0.04F * tail) * projectile.scale,
+                          (1.3F - 0.55F * tail) * fade,
+                          0.012F + 0.088F * tail,
+                          tangent.lengthSquared() > 1.0e-6F ? tangent.normalized()
+                                                            : QVector3D(0, 0, 1));
   }
-  if (projectile.magic == k_fire) {
+  if (!reduced && projectile.magic == k_fire) {
     renderer->burning_flame(head,
                             color,
                             0.05F * projectile.scale,

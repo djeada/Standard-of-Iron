@@ -65,10 +65,18 @@ void render_commander_strikes(FrameSubmitter& renderer,
                               const GroundDustAppearance& dust,
                               float animation_time);
 
+void render_gathered_fire(FrameSubmitter& renderer,
+                          std::uint32_t caster_id,
+                          const QVector3D& fallback,
+                          float scale,
+                          float charge,
+                          bool reduced_motion);
+
 void render_gathered_lightning(FrameSubmitter* renderer,
                                std::uint32_t caster_id,
                                float size_scale,
                                float action,
-                               float animation_time);
+                               float animation_time,
+                               bool reduced_motion);
 
 } // namespace Render::GL::combat_dust_detail
