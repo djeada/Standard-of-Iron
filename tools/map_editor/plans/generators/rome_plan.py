@@ -49,10 +49,10 @@ p.map(
     },
     rain={"enabled": False, "intensity": 0, "type": "rain"},
     camera={
-        "center": [-30, 0, 0],
-        "distance": 95,
+        "center": [35, 0, 26],
+        "distance": 105,
         "tilt_deg": 48,
-        "yaw": 225,
+        "yaw": 200,
         "fov_y": 45,
         "near": 1,
         "far": 2000,
@@ -197,70 +197,19 @@ CX, CZ = 46, 30
 CRX, CRZ = 32, 26
 
 
-pts = []
-for k in range(36):
-    deg = k * 10 + 5
-    if min(abs(((deg - axis) + 180) % 360 - 180) for axis in (0, 90, 180, 270)) < 12:
-        continue
-    pts.append(
-        (CX + CRX * math.cos(math.radians(deg)), CZ + CRZ * math.sin(math.radians(deg)))
-    )
-    if deg == 75:
-        pts += [(CX + 4, CZ + CRZ), (CX - 4, CZ + CRZ)]
-    if deg == 165:
-        pts += [(CX - CRX, CZ + 4), (CX - CRX, CZ - 4)]
-    if deg == 255:
-        pts += [(CX - 4, CZ - CRZ), (CX + 4, CZ - CRZ)]
-    if deg == 345:
-        pts += [(CX + CRX, CZ - 4), (CX + CRX, CZ + 4)]
-t.wall("colosseum", pts, closed=True, tower_spacing=0, style="masonry", clear=2.0)
-for gx, gz, name in (
-    (CX - CRX, CZ, "porta_triumphalis"),
-    (CX + CRX, CZ, "porta_libitinensis"),
-    (CX, CZ - CRZ, "colosseum_north"),
-    (CX, CZ + CRZ, "colosseum_south"),
+# The four masonry gates still control passage. The cavea is now the
+# enclosure, so the gates stand on their own instead of cutting a wall.
+for gx, gz, name, facing in (
+    (CX - CRX, CZ, "porta_triumphalis", 90),
+    (CX + CRX, CZ, "porta_libitinensis", 90),
+    (CX, CZ - CRZ, "colosseum_north", 0),
+    (CX, CZ + CRZ, "colosseum_south", 0),
 ):
-    t.gate(name, gx, gz)
+    p.structure(name, "wall_gate", gx, gz, facing, style="masonry")
 
-t.arc(
-    "colosseum_arcade",
-    CX,
-    CZ,
-    CRX + 4.4,
-    CRZ + 4.4,
-    0,
-    360,
-    outward=True,
-    style="basilica",
-    gaps=(0, 90, 180, 270),
-    gap_width=40,
-)
-t.arc(
-    "colosseum_tier_high",
-    CX,
-    CZ,
-    26.5,
-    20.5,
-    0,
-    360,
-    outward=False,
-    style="basilica",
-    gaps=(0, 90, 180, 270),
-    gap_width=60,
-)
-t.arc(
-    "colosseum_tier_low",
-    CX,
-    CZ,
-    20.5,
-    14.5,
-    0,
-    360,
-    outward=False,
-    style="portico",
-    gaps=(0, 90, 180, 270),
-    gap_width=76,
-)
+# Cut the eastern hillside back to a level arena under all four galleries.
+p.add("terrain", type="flat", x=CX, z=CZ, width=100, depth=86, height=0.1, taper=0.24)
+
 for ax, az, bx, bz in (
     (CX - CRX - 14, CZ, CX - CRX + 1, CZ),
     (CX + CRX + 14, CZ, CX + CRX - 1, CZ),
@@ -1008,7 +957,7 @@ t.troops(
     spacing=6,
 )
 t.troops(
-    "gladiatores", "swordsman", CX + 14, CZ - 3, count=2, facing=270, cols=1, spacing=8
+    "gladiatores", "swordsman", CX + 9, CZ - 3, count=2, facing=270, cols=1, spacing=8
 )
 
 for k in range(4):
@@ -1500,7 +1449,7 @@ p.move("ostia_capitolium", -60.22, 245.24)
 # the north, the Vicus Tuscus and the Vicus Jugarius on the south.
 FORUM_AXIS = (math.cos(math.radians(FR)), math.sin(math.radians(FR)))
 FORUM_LOTS = 15
-FORUM_OPEN = {"n": {9, 10}, "s": {0, 1, 2, 5, 6}}
+FORUM_OPEN = {"n": {0, 1, 2, 9, 10}, "s": {0, 1, 2, 5, 6}}
 
 
 def forum_frame(j):
@@ -1585,25 +1534,42 @@ for side, sgn in (("n", -1), ("s", 1)):
                 1.15,
                 round(turned_to(sgn * FORUM_AXIS[1], -sgn * FORUM_AXIS[0]), 3),
             )
-# Both streets run on through their openings onto the paving. The short street
-# that used to cut through the south basilica becomes the Vicus Tuscus's last leg.
-p.amend(
-    lambda j: j.get("start") == [-64.29, 35.07] and j.get("end") == [-48.65, 10.99],
-    start=[-67.32, 15.67],
-    end=list(fw(-7.1, 8.0)),
-    width=5.0,
-    style="flagstone",
+# The Curia Julia replaces the first three lots. Flank its steps with
+# statues instead of leaving one in the doorway.
+p.structure(
+    "curia_julia", "marketplace", *fw(-33, -13.5), 360 - FR, style="curia_julia"
 )
-# The old strip of darker stone down the middle of the square goes: the open
-# axis between the statue ranks is the Via Sacra.
+for u in (-38.5, -27.5):
+    p.prop(
+        "statue", *fw(u, -9.6), 1.15, round(turned_to(-FORUM_AXIS[1], FORUM_AXIS[0]), 3)
+    )
+x, z = fw(-33, -7.5)
+p.ambience_zone(
+    "ambient.city_square_crowd",
+    zone_id="curia_julia",
+    x=x,
+    z=z,
+    radius=9,
+    fade=4,
+    night_bed="ambient.camp_fire_night",
+)
+
+# Remove the shortcut through the south basilica if the street network
+# generated one. The Via Sacra uses the square's paving between the statues.
 p.ops[:] = [
     op
     for op in p.ops
     if not (
-        op.get("json", {}).get("start") == list(fw(-34, 0))
-        and op.get("json", {}).get("end") == list(fw(34, 0))
+        op.get("json", {}).get("type") == "road"
+        and (op["json"]["start"], op["json"]["end"])
+        in (
+            ([-64.29, 35.07], [-48.65, 10.99]),
+            (list(fw(-34, 0)), list(fw(34, 0))),
+        )
     )
 ]
+# Carry the Vicus Tuscus and the Argiletum through the two openings.
+p.road([-67.32, 15.67], list(fw(-7.1, 8.0)), 5.0, "flagstone")
 argiletum = fw(13.4, -26.0)
 p.add(
     "linear",
@@ -1613,6 +1579,42 @@ p.add(
     width=5.4,
     style="stone",
 )
+
+
+# The Colosseum uses a four-centred oval. Each 5.2 m chord carries two
+# arches. In each quadrant five bays turn slowly, then three turn tightly.
+# The half-galleries over the two gate approaches add the last two chords.
+def colosseum():
+    broad, tight = 7.5, 11.25
+    radii = [2.6 / math.sin(math.radians(turn / 2)) for turn in (broad, tight)]
+    shift = (radii[0] - radii[1]) / math.sqrt(2)
+    for quadrant, (sx, sz) in enumerate(((1, 1), (1, -1), (-1, -1), (-1, 1))):
+        for i in range(8):
+            if i < 5:
+                angle = (i + 1.5) * broad
+                ox, oz, radius, turn = 0, -shift, radii[0], broad
+                style = "colosseum"
+            else:
+                angle = 45 + (i - 4.5) * tight
+                ox, oz, radius, turn = shift, 0, radii[1], tight
+                style = "colosseum_turn"
+            if i in (0, 7):
+                style += "_left" if (i == 0) == (sx == sz) else "_right"
+            # The anchor lies seven metres behind the outside face.
+            d = radius * math.cos(math.radians(turn / 2)) - 7
+            p.add(
+                "structure",
+                id=f"colosseum_arcade_{quadrant * 8 + i}",
+                type="marketplace",
+                x=round(CX + sx * (ox + d * math.sin(math.radians(angle))), 3),
+                z=round(CZ + sz * (oz + d * math.cos(math.radians(angle))), 3),
+                rotation=(sx * sz * angle + (0 if sz > 0 else 180)) % 360,
+                style=style,
+                **p.owner(),
+            )
+
+
+colosseum()
 
 # Horses for hire: on the river quay, by the starting gates of the Circus, on the
 # Campus Martius and inside the gates the great roads leave by.

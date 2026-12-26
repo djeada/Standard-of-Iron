@@ -13,7 +13,9 @@
     {"bed": "ambient.city_garden_day", "fade": 10, "id": "megara_oasis", "night_bed": "ambient.city_garden_dusk", "radius": 24, "x": 70, "z": -148},
     {"bed": "ambient.city_garden_day", "fade": 10, "id": "garden_of_tanit", "night_bed": "ambient.city_garden_dusk", "radius": 20, "x": -96, "z": -152},
     {"bed": "ambient.city_garden_day", "fade": 10, "id": "megara_water_gardens", "night_bed": "ambient.city_garden_dusk", "radius": 42, "x": -90, "z": -240},
-    {"bed": "ambient.drill_field", "fade": 16, "id": "isthmus_garrison", "night_bed": "ambient.carthage_war_camp_02", "radius": 50, "x": -220, "z": 10}
+    {"bed": "ambient.drill_field", "fade": 16, "id": "isthmus_garrison", "night_bed": "ambient.carthage_war_camp_02", "radius": 50, "x": -220, "z": 10},
+    {"bed": "ambient.temple_precinct", "fade": 4.0, "id": "byrsa_palace", "radius": 11.0, "x": -75.5, "z": 21.0},
+    {"bed": "ambient.quay_work", "fade": 5.0, "id": "admiralty", "night_bed": "ambient.mediterranean_harbor", "radius": 13.0, "x": 105.01, "z": 202.0}
   ],
   "biome": {
     "ground_type": "grass_dry",
@@ -29,13 +31,13 @@
     {"end": [89.51, 196], "height": 0.6, "start": [68.51, 196], "width": 8}
   ],
   "camera": {
-    "center": [-220, 0, 60],
-    "distance": 172,
+    "center": [-73, 0, 23],
+    "distance": 62,
     "far": 2000,
     "fov_y": 45,
     "near": 1,
-    "tilt_deg": 49,
-    "yaw": 58
+    "tilt_deg": 48,
+    "yaw": 195
   },
   "description": "The city on its headland: the Byrsa rising in terraces to the temple of Eshmun, the lower city fanning out to the sea, the round war harbour with the admiral's island and the merchant basin, the agora behind the quays, the tophet by the lagoon, the walled gardens and villas of Megara, the necropolis on the hills, and the triple wall across the isthmus.",
   "environment": {
@@ -4670,14 +4672,12 @@
     {"group": "cothon_dock_22", "id": "cothon_dock_22", "nation": "carthage", "player_id": 1, "rotation": 325.4, "style": "dock", "type": "marketplace", "x": 125.32, "z": 166.58},
     {"group": "cothon_dock_23", "id": "cothon_dock_23", "nation": "carthage", "player_id": 1, "rotation": 311.5, "style": "dock", "type": "marketplace", "x": 131.77, "z": 172.29},
     {"group": "cothon_dock_24", "id": "cothon_dock_24", "nation": "carthage", "player_id": 1, "rotation": 297.7, "style": "dock", "type": "marketplace", "x": 136.67, "z": 179.39},
-    {"group": "admiralty", "id": "admiralty", "nation": "carthage", "player_id": 1, "rotation": 90, "type": "temple", "x": 105.01, "z": 196},
+    {"group": "admiralty", "id": "admiralty", "nation": "carthage", "player_id": 1, "rotation": 90, "style": "admiralty", "type": "temple", "x": 105.01, "z": 196},
     {"group": "admiralty_tower", "id": "admiralty_tower", "nation": "carthage", "player_id": 1, "type": "defense_tower", "x": 101.46, "z": 187.19},
     {"group": "pharos", "id": "pharos", "nation": "carthage", "player_id": 1, "type": "defense_tower", "x": 206.88, "z": 170.85},
     {"group": "pharos_south", "id": "pharos_south", "nation": "carthage", "player_id": 1, "type": "defense_tower", "x": 211.88, "z": 227.25},
     {"id": "byrsa_precinct_n_0", "nation": "carthage", "player_id": 1, "style": "basilica", "type": "marketplace", "x": -86.5, "z": 15.95},
-    {"id": "byrsa_precinct_n_1", "nation": "carthage", "player_id": 1, "style": "basilica", "type": "marketplace", "x": -81, "z": 15.95},
-    {"id": "byrsa_precinct_n_2", "nation": "carthage", "player_id": 1, "style": "basilica", "type": "marketplace", "x": -75.5, "z": 15.95},
-    {"id": "byrsa_precinct_n_3", "nation": "carthage", "player_id": 1, "style": "basilica", "type": "marketplace", "x": -70, "z": 15.95},
+    {"group": "byrsa_palace", "id": "byrsa_palace", "nation": "carthage", "player_id": 1, "rotation": 0, "style": "byrsa_palace", "type": "marketplace", "x": -75.5, "z": 15.95},
     {"id": "byrsa_precinct_n_5", "nation": "carthage", "player_id": 1, "style": "basilica", "type": "marketplace", "x": -59, "z": 15.95},
     {"id": "byrsa_precinct_n_6", "nation": "carthage", "player_id": 1, "style": "basilica", "type": "marketplace", "x": -53.5, "z": 15.95},
     {"id": "byrsa_precinct_s_0", "nation": "carthage", "player_id": 1, "rotation": 180, "style": "portico", "type": "marketplace", "x": -86.5, "z": 44.05},
@@ -7244,7 +7244,7 @@
     {"depth": 30, "height": 2, "raise": true, "taper": 0.5, "type": "flat", "width": 60, "x": 90, "z": -70},
     {"type": "flat", "x": -346, "z": -6, "width": 36, "depth": 84, "rotation": 8, "height": 2.1, "raise": true, "taper": 0.68}
   ],
-  "theme": "Two harbours, the stepped Byrsa, the gardens of Megara and the wall across the isthmus.",
+  "theme": "The King's Palace on Byrsa, the Admiralty in the Cothon, the gardens of Megara and the triple wall.",
   "victory": {
     "defeat_conditions": ["no_key_structures", "no_commander", "only_commander_remaining"],
     "key_structures": ["barracks"],

@@ -341,6 +341,9 @@ auto render_tile(const Render::GL::RenderFunc& func,
 }
 
 auto preview_scale(std::string_view kind) -> QVector3D {
+  if (kind.starts_with("temple_")) {
+    return Game::Units::building_transform_scale("temple");
+  }
   if (kind == "home_tenement") {
     return {1.8F, 1.5F, 1.8F};
   }

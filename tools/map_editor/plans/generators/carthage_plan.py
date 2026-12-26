@@ -49,10 +49,10 @@ p.map(
     },
     rain={"enabled": False, "intensity": 0, "type": "rain"},
     camera={
-        "center": [80, 0, 120],
-        "distance": 95,
+        "center": [-73, 0, 23],
+        "distance": 62,
         "tilt_deg": 48,
-        "yaw": 225,
+        "yaw": 195,
         "fov_y": 45,
         "near": 1,
         "far": 2000,
@@ -157,7 +157,7 @@ for k in range(8):
         curve=False,
     )
 p.river([[CCX + RING_R, HZ], [BWEST + 6, HZ]], 10, SEA_LEVEL + 0.01, calm=True)
-t.building("admiralty", "temple", CCX, HZ, 90)
+t.building("admiralty", "temple", CCX, HZ, 90, style="admiralty")
 t.building("admiralty_tower", "defense_tower", CCX - 4, HZ - 10.5, 0)
 t.river_bridge(
     [[CCX - RING_R, HZ + 10], [CCX - RING_R, HZ], [CCX - RING_R, HZ - 10]],
@@ -990,6 +990,33 @@ for x, z, length in (
         width=length,
         depth=0.3,
     )
+
+# The royal compound spans three lots overlooking the fountain. Keep
+# the approach to Eshmun and the avenue down to the agora open.
+p.ops[:] = [
+    op
+    for op in p.ops
+    if op.get("json", {}).get("id")
+    not in {"byrsa_precinct_n_1", "byrsa_precinct_n_2", "byrsa_precinct_n_3"}
+]
+p.structure("byrsa_palace", "marketplace", BX - 5.5, BZ - 14.05, style="byrsa_palace")
+p.ambience_zone(
+    "ambient.temple_precinct",
+    zone_id="byrsa_palace",
+    x=BX - 5.5,
+    z=BZ - 9,
+    radius=11,
+    fade=4,
+)
+p.ambience_zone(
+    "ambient.quay_work",
+    zone_id="admiralty",
+    x=round(CCX, 2),
+    z=HZ + 6,
+    radius=13,
+    fade=5,
+    night_bed="ambient.mediterranean_harbor",
+)
 
 # Horses for hire: by the merchant harbour, on the agora beside the elephants' yard
 # and inside every gate. At the Gate of Tunis the first house of the row makes way.

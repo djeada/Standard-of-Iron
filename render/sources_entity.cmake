@@ -177,6 +177,10 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/lot_building_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/market_lot.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/masonry_wall_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/admiralty_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/byrsa_palace_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/colosseum_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/curia_julia_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/plaza_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/stable_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/portico_authoring.cpp

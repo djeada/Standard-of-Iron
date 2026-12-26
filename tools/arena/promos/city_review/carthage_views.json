@@ -28,34 +28,34 @@
     {
       "name": "carthage_D_agora",
       "view": "D",
-      "center": [26, 25],
-      "distance": 60,
-      "tilt": 34,
-      "yaw": 160
+      "center": [109, 122],
+      "distance": 73,
+      "tilt": 36,
+      "yaw": 164
     },
     {
       "name": "carthage_E_harbour_low",
       "view": "E",
-      "center": [30, 60],
-      "distance": 50,
-      "tilt": 18,
-      "yaw": 150
+      "center": [105, 196],
+      "distance": 40,
+      "tilt": 26,
+      "yaw": 201
     },
     {
       "name": "carthage_F_cothon",
       "view": "F",
-      "center": [40, 84],
-      "distance": 84,
-      "tilt": 40,
-      "yaw": 200
+      "center": [105, 196],
+      "distance": 110,
+      "tilt": 47,
+      "yaw": 215
     },
     {
       "name": "carthage_F_byrsa",
       "view": "F",
-      "center": [-58, -14],
-      "distance": 70,
-      "tilt": 30,
-      "yaw": 220
+      "center": [-75, 21],
+      "distance": 46,
+      "tilt": 35,
+      "yaw": 194
     }
   ]
 }
