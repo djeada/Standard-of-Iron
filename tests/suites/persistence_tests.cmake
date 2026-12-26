@@ -4,6 +4,7 @@
 add_executable(
     persistence_tests
     save/snapshot_contract_test.cpp
+    save/component_fields_test.cpp
     save/serialization_golden_test.cpp
     core/serialization_test.cpp
     core/save_capture_coherence_test.cpp
