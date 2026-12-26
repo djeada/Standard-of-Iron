@@ -60,6 +60,10 @@ TestCase {
                         }]
                 })
 
+            function join(address, name, port) {
+                calls = calls.concat([["join", address, name, port]]);
+            }
+
             function say(text) {
                 calls = calls.concat([["say", text]]);
             }
@@ -180,5 +184,40 @@ TestCase {
         panel.focused_owner = 1;
         panel.claim_base("north");
         compare(panel.session.calls, [["base", 2, "north"]]);
+    }
+
+    function test_readiness_does_not_invalidate_the_map_preview() {
+        var panel = make(true);
+        var preview = findChild(panel, "multiplayerPreview");
+        var before = preview.player_configs;
+        compare(before.length, 2);
+        panel.session.host_ready = true;
+        compare(panel.ready_human_count, 2);
+        verify(preview.player_configs === before);
+    }
+
+    function test_a_closed_seat_gives_placement_back_to_the_host() {
+        var panel = make(true);
+        panel.focused_owner = 2;
+        var state = JSON.parse(JSON.stringify(panel.session.state));
+        state.seats[1].kind = "closed";
+        panel.session.state = state;
+        panel.claim_base("north");
+        compare(panel.session.calls, [["base", 1, "north"]]);
+        compare(panel.ready_human_count, 0);
+        compare(findChild(panel, "multiplayerPreview").player_configs.length, 1);
+    }
+
+    function test_pasted_ports_leave_ipv6_addresses_intact() {
+        var panel = make(false);
+        panel.session.state = { "phase": "idle" };
+        var address = findChild(panel, "multiplayerAddress");
+        findChild(panel, "multiplayerName").text = " Hannibal ";
+        address.text = " war-room:51000 ";
+        address.accepted();
+        compare(address.text, "war-room");
+        address.text = "2001:db8::1";
+        address.accepted();
+        compare(panel.session.calls, [["join", "war-room", "Hannibal", 51000], ["join", "2001:db8::1", "Hannibal", 51000]]);
     }
 }

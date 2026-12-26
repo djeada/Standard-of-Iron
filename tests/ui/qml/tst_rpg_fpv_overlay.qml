@@ -366,6 +366,58 @@ TestCase {
         host.destroy();
     }
 
+    Component {
+        id: testProjector
+
+        QtObject {
+            property bool ready: true
+            property int tick: 0
+
+            function project(x, y, z) {
+                if (y > 100)
+                    return null;
+                return Qt.point(x, 400 - y);
+            }
+        }
+    }
+
+    function test_focus_marker_needs_both_projected_endpoints() {
+        var status = Object.assign(quietStatus(), {
+                "focus_marker_valid": true,
+                "focus_marker_x": 320,
+                "focus_marker_height": 50
+            });
+        var host = makeOverlay(1280, 720, status);
+        var overlay = host.overlay;
+        var marker = findChild(overlay, "rpgFocusMarker");
+        var projector = testProjector.createObject(host);
+        overlay.projector = projector;
+        projector.tick++;
+        tryVerify(function () {
+                return marker.visible;
+            }, 500);
+        fuzzyCompare(marker.x + marker.width / 2, 320, 0.1);
+        fuzzyCompare(marker.y + marker.height + overlay.scaled(9), 343, 0.1);
+        overlay.status = Object.assign({}, status, { "focus_marker_height": 120 });
+        projector.tick++;
+        tryCompare(marker, "visible", false, 500);
+        host.destroy();
+    }
+
+    function test_hidden_polls_cannot_trigger_effects_after_reopening() {
+        var host = makeOverlay(1280, 720, struckStatus(1, 0, 0, 1));
+        var overlay = host.overlay;
+        overlay.visible = false;
+        overlay.status = struckStatus(2, 0, 0, 1);
+        overlay.visible = true;
+        overlay.status = struckStatus(3, 0, 0, 1);
+        var damage = findChild(overlay, "rpgBlowVignette");
+        verify(!damage.visible);
+        overlay.status = struckStatus(4, 0, 0, 1);
+        verify(damage.visible);
+        host.destroy();
+    }
+
     function test_guard_and_dodge_confirm_only_resolved_defences() {
         var host = makeOverlay(1280, 720, struckStatus(1, 0, 0, 1));
         var overlay = host.overlay;
@@ -1124,6 +1176,31 @@ TestCase {
         tryVerify(function () {
                 return findChild(host.overlay, "rpgEquipmentEmptyPack").visible;
             }, 1000, "an empty pack says how to fill it");
+        host.destroy();
+    }
+
+    function test_walking_past_loot_keeps_the_icon_and_last_name() {
+        var status = equipmentStatus(false);
+        status.equipment.nearby = {
+            "name": "Hasta",
+            "tier": "ordinary",
+            "family_label": "Spear",
+            "tier_label": "Ordinary",
+            "distance": 5,
+            "in_reach": false,
+            "icon": weaponIcon("spear", "")
+        };
+        var host = makeOverlay(1280, 720, status);
+        var prompt = findChild(host.overlay, "rpgTakePrompt");
+        var originalIcon = prompt.nearbyIcon;
+        var closer = JSON.parse(JSON.stringify(status));
+        closer.equipment.nearby.distance = 2;
+        host.overlay.status = closer;
+        compare(prompt.nearby.distance, 2);
+        verify(prompt.nearbyIcon === originalIcon);
+        host.overlay.status = equipmentStatus(false);
+        compare(prompt.nearby.name, "Hasta");
+        tryCompare(prompt, "visible", false, 1000);
         host.destroy();
     }
 
