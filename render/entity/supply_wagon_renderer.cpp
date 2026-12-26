@@ -4,6 +4,7 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <unordered_map>
@@ -14,13 +15,14 @@
 #include "render/creature/horse/horse_motion.h"
 #include "render/creature/horse/horse_renderer_base.h"
 #include "render/creature/humanoid/humanoid_types.h"
-#include "render/entity/pottery.h"
 #include "render/entity/registry.h"
+#include "render/entity/turned_profile.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/entity_appearance.h"
 #include "render/frame/submitter.h"
 #include "render/frame/terrain_contact.h"
 #include "render/geom/primitives.h"
+#include "render/geom/shared_geometry_cache.h"
 #include "render/geom/transforms.h"
 #include "siege_renderer_common.h"
 
@@ -69,22 +71,28 @@ auto grounded_wagon_model(const DrawContext& ctx) -> QMatrix4x4 {
   return model;
 }
 
-// The same transport ware used on the market stalls. Build the clay,
-// handles and foot ring once. Only the placement moves with the wagon.
-auto medicine_jar() -> const RenderArchetype& {
-  static const auto jar = [] {
-    BuildingArchetypeDesc desc("supply_wagon/medicine_jar");
-    add_pottery(desc,
-                VesselForm::Italic,
-                {0, .69F, 0},
-                {0, 1.54F, 0},
-                .137F,
-                {.78F, .38F, .20F},
-                {.41F, .18F, .085F},
-                BuildingStateMask::Normal);
-    return build_building_archetype(desc, BuildingState::Normal);
-  }();
-  return jar;
+// A broad foot for the wagon bed and a rolled lip under the linen seal.
+auto medicine_jar() -> Mesh* {
+  static auto* mesh = SharedGeometryCache::instance().get_or_build(
+      geometry_key("supply_wagon/medicine_jar"), [] {
+        constexpr std::array<ProfileRing, 13> rings{{
+            {0, .57F},
+            {.045F, .57F},
+            {.08F, .42F},
+            {.30F, .66F},
+            {.49F, .92F},
+            {.60F, 1},
+            {.66F, 1},
+            {.72F, .82F},
+            {.78F, .46F},
+            {.81F, .355F},
+            {.92F, .365F},
+            {.97F, .51F},
+            {1, .51F},
+        }};
+        return turned_profile(rings);
+      });
+  return mesh;
 }
 
 void draw_wagon(const DrawContext& ctx,
@@ -229,13 +237,21 @@ void draw_wagon(const DrawContext& ctx,
       rounded({x, 1.37F, -0.43F}, {0.26F, 0.18F, 0.38F}, linen * 1.12F);
     }
   } else if (cargo == Cargo::Medicine) {
+    const QVector3D clay{0.78F, 0.38F, 0.20F};
     for (const float x : {-0.30F, 0.0F, 0.30F}) {
-      RenderInstance jar;
-      jar.archetype = &medicine_jar();
-      jar.world = model;
-      jar.world.translate(x, 0, -1.11F);
-      jar.default_texture = white;
-      out.render_instance(jar);
+      const auto jar = Render::Geom::cylinder_between(
+          {x, .69F, -1.11F}, {x, 1.54F, -1.11F}, .137F);
+      out.mesh(medicine_jar(), model * jar, clay, white);
+      const auto band = Render::Geom::cylinder_between(
+          {x, 1.21F, -1.11F}, {x, 1.24F, -1.11F}, .139F);
+      out.mesh(get_unit_cylinder(12), model * band, clay * .55F, white);
+      for (float side : {-1.F, 1.F}) {
+        const QVector3D top(x + side * .11F, 1.44F, -1.11F);
+        const QVector3D bend(x + side * .13F, 1.38F, -1.11F);
+        beam({x + side * .04F, 1.44F, -1.11F}, top, .014F, clay);
+        beam(top, bend, .014F, clay);
+        beam(bend, {x + side * .10F, 1.29F, -1.11F}, .014F, clay);
+      }
       beam({x, 1.52F, -1.11F}, {x, 1.56F, -1.11F}, .074F, linen);
       beam({x, 1.56F, -1.11F}, {x, 1.60F, -1.11F}, .047F, dark_oak);
     }

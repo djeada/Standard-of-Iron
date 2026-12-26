@@ -8,6 +8,7 @@
 #include "game/command/command_queue.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/movement_facts.h"
+#include "game/core/wall_walk_geometry.h"
 #include "game/core/world.h"
 #include "game/map/map_transformer.h"
 #include "game/session/session_context.h"
@@ -204,6 +205,73 @@ TEST_F(GateTraversalTest, OwnerTroopWalksThroughItsOwnGate) {
   EXPECT_GT(position_z(*session, troop), gate_position.z() + 2.0F);
 
   EXPECT_FLOAT_EQ(gate_component->open_amount, 0.0F);
+}
+
+TEST_F(GateTraversalTest, WarElephantClearsTheGratesInBothDirections) {
+  namespace Wall = Game::Systems::WallWalk;
+  using Game::Units::SpawnType;
+  for (const bool along_x : {true, false}) {
+    SCOPED_TRACE(along_x);
+    auto session = make_match();
+    const ScopedSession scope(*session);
+    auto& world = session->world();
+    Game::Units::UnitFactoryRegistry registry;
+    Game::Units::register_built_in_units(registry);
+    const auto at = [along_x](float along, float across) {
+      return along_x ? QVector3D(along, 0.0F, across) : QVector3D(across, 0.0F, along);
+    };
+    for (float x = -30.0F; x <= 30.0F; x += 2.0F) {
+      if (std::abs(x) > 2.0F) {
+        const auto spot = at(x, 0.0F);
+        add_wall_piece(*session, SpawnType::WallSegment, spot.x(), spot.z());
+      }
+    }
+    Game::Units::SpawnParams params;
+    params.player_id = k_defender;
+    params.nation_id = Game::Systems::NationID::Carthage;
+    params.spawn_type = SpawnType::WallGate;
+    params.rotation_y = along_x ? 0.0F : 90.0F;
+    const auto cell = Game::Systems::WallNetworkService::snap_world_position(0, 0);
+    const auto center =
+        Game::Systems::NavGrid::grid_to_world(Game::Systems::Point(cell.x, cell.z));
+    params.position = center;
+    const auto gate = registry.create(params.spawn_type, world, params);
+    ASSERT_NE(gate, nullptr);
+
+    params.spawn_type = SpawnType::Elephant;
+    params.position = center + at(0.0F, -10.0F);
+    params.rotation_y = 0.0F;
+    const auto elephant = registry.create(params.spawn_type, world, params);
+    ASSERT_NE(elephant, nullptr);
+    const auto id = elephant->id();
+    const float scale = world.try_get<Engine::Core::TransformComponent>(id)->scale.x;
+    for (const bool veteran : {false, true}) {
+      SCOPED_TRACE(veteran);
+      world.try_get<Engine::Core::UnitComponent>(id)->rank = veteran ? 1 : 0;
+      const float direction = veteran ? -1.0F : 1.0F;
+      order_move(*session, id, center + at(0.0F, direction * 10.0F));
+      bool crossed = false;
+      for (int step = 0; step < 160; ++step) {
+        run_for(*session, 0.10);
+        const auto delta = entity_position(*session, id) - center;
+        const float across = along_x ? delta.z() : delta.x();
+        if (std::abs(across) < Wall::k_gatehouse.bridge_half_across) {
+          crossed = true;
+          const float along = along_x ? delta.x() : delta.z();
+          const auto* doors = world.try_get<Engine::Core::GateComponent>(gate->id());
+          ASSERT_NE(doors, nullptr);
+          const float lift =
+              Wall::portcullis_lift(Wall::k_gatehouse, doors->open_amount);
+          // Local flag and canopy heights above the feet, and half the ear span.
+          EXPECT_GT(lift, (veteran ? 3.03F : 2.801F) * scale);
+          EXPECT_LT(std::abs(along) + 0.69F * scale, Wall::k_gatehouse.passage_half);
+        }
+      }
+      EXPECT_TRUE(crossed);
+      const auto end = entity_position(*session, id) - center;
+      EXPECT_GT(direction * (along_x ? end.z() : end.x()), 6.0F);
+    }
+  }
 }
 
 TEST_F(GateTraversalTest, OnlyTheMiddleTileOfTheGatehouseIsWalkable) {

@@ -120,6 +120,26 @@ float luminance_ratio(vec3 lit, vec3 base) {
   return dot(lit, luma) / max(dot(base, luma), 0.02);
 }
 
+vec3 polished_plate(vec3 color,
+                    vec3 base,
+                    vec3 normal,
+                    vec3 view_dir,
+                    vec3 light,
+                    vec3 sky,
+                    vec3 key,
+                    float edge) {
+  // Polished plate shows the scene around it, tinted by the metal: earth
+  // below, a bright band of sky on the horizon, deeper sky overhead.
+  vec3 reflected = reflect(-view_dir, normal);
+  vec3 tint = mix(base, sqrt(max(base, vec3(0.0))), 0.42);
+  float fresnel = 0.62 + 0.38 * edge * edge;
+  vec3 mirrored = polished_scene(reflected, sky, key) * fresnel;
+  float sun = max(dot(reflected, light), 0.0);
+  vec3 glint = key * (0.95 * pow(sun, 42.0) + 0.16 * pow(sun, 7.0));
+  float shade = 0.40 + 0.60 * clamp(luminance_ratio(color, base), 0.0, 1.0);
+  return color * 0.62 + tint * (mirrored + glint * shade);
+}
+
 // Close-up response to the actual sky and key for this frame. Keep the
 // existing team palette and distance shading outside the portrait range.
 vec3 finish_close_surface(vec3 color,
@@ -222,9 +242,13 @@ vec3 finish_close_surface(vec3 color,
       // Denser roots and fine, light-catching fibres running out of the socket.
       float u = uv.x - k_plume_u;
       const vec2 fibres = vec2(56.0, 2.0);
-      float streak = soi_noise2(vec2(u, uv.y) * fibres) - 0.5;
+      const vec2 locks = vec2(15.0, 1.0);
+      vec2 plume = vec2(u, uv.y);
+      float streak = soi_noise2(plume * fibres) - 0.5;
+      float lock = soi_noise2(plume * locks) - 0.5;
       float tip = smoothstep(0.0, 0.92, uv.y);
-      lit *= 0.78 + 0.30 * tip + 0.42 * grain_visibility(texel, fibres) * streak;
+      lit *= 0.78 + 0.30 * tip + 0.26 * grain_visibility(texel, locks) * lock +
+             0.42 * grain_visibility(texel, fibres) * streak;
       lit += sqrt(max(base, vec3(0.0))) * (sky + key * backlight) *
              (0.034 + 0.11 * edge) * tip;
     } else {
@@ -235,16 +259,8 @@ vec3 finish_close_surface(vec3 color,
         metal = humanoid_equipment_metal_weight(base);
       }
       if (metal > 0.0) {
-        // Polished plate shows the scene around it, tinted by the metal: earth
-        // below, a bright band of sky on the horizon, deeper sky overhead.
-        vec3 reflected = reflect(-view_dir, normal);
-        vec3 tint = mix(base, sqrt(max(base, vec3(0.0))), 0.42);
-        float fresnel = 0.62 + 0.38 * edge * edge;
-        vec3 mirrored = polished_scene(reflected, sky, key) * fresnel;
-        float sun = max(dot(reflected, light), 0.0);
-        vec3 glint = key * (0.95 * pow(sun, 42.0) + 0.16 * pow(sun, 7.0));
-        float shade = 0.40 + 0.60 * clamp(luminance_ratio(color, base), 0.0, 1.0);
-        vec3 plate = color * 0.62 + tint * (mirrored + glint * shade);
+        vec3 plate =
+            polished_plate(color, base, normal, view_dir, light, sky, key, edge);
         lit = mix(lit, plate, metal);
       } else if (role == k_humanoid_role_leather ||
                  role == k_humanoid_role_leather_dark) {
@@ -257,9 +273,13 @@ vec3 finish_close_surface(vec3 color,
         vec2 weave = sin(uv * threads * 6.2831853);
         lit *= 1.0 + grain_visibility(texel, threads) * 0.070 * weave.x * weave.y;
         if (on_panel(uv.x, k_mantle_u)) {
-          float selvedge = 0.5 - abs(uv.x - k_mantle_u - 0.5);
+          vec2 cloth = vec2(uv.x - k_mantle_u, uv.y);
+          const vec2 nap = vec2(24.0, 14.0);
+          float fibre = soi_noise2(cloth * nap) - 0.5;
+          float selvedge = 0.5 - abs(cloth.x - 0.5);
           float seam = woven_stripe(selvedge, 0.025, 0.006, max(texel.x, 0.0001));
-          lit *= 1.0 - 0.19 * seam * (1.0 - smoothstep(0.008, 0.035, texel.x));
+          lit *= 1.0 + 0.13 * grain_visibility(texel, nap) * fibre -
+                 0.24 * seam * (1.0 - smoothstep(0.008, 0.035, texel.x));
         }
         lit += (key * backlight + sky) * 0.036 * edge * edge * up;
         float fold = 1.0 - smoothstep(0.12, 0.68, portrait_light_ratio(lit, base));
@@ -293,6 +313,8 @@ vec3 finish_close_surface(vec3 color,
     if (horse && (role == 5 || role == 6)) {
       lit += 0.093 * key * pow(reflection, 12.0);
     }
+  } else if (elephant && polished) {
+    lit = polished_plate(color, base, normal, view_dir, light, sky, key, edge);
   } else if (elephant && role == k_elephant_role_eye && uv.x < -6.5) {
     float spark = 1.0 - smoothstep(0.11, 0.28, length(uv - vec2(-8.25, 0.28)));
     lit = mix(lit, vec3(1.20, 1.09, 0.89) * (1.0 - night * 0.48), spark);

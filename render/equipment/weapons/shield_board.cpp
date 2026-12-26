@@ -73,10 +73,10 @@ void ShieldBoard::forge_planks(WeaponForge& forge,
             1.0F);
         normal.normalize();
         normal *= front ? 1.0F : -1.0F;
+        const float across = origin + 0.5F * (1.0F + x / m_half_size.x());
         vertices.push_back({{x, y, depth(x, y)},
                             {normal.x(), normal.y(), normal.z()},
-                            {origin + 0.5F * (1.0F + x / m_half_size.x()),
-                             y / m_half_size.y()}});
+                            {across, y / m_half_size.y()}});
         if (row == 0 || column == 0) {
           continue;
         }

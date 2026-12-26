@@ -30,6 +30,7 @@
 #include "render/creature/quadruped/quadruped_prepare.h"
 #include "render/creature/quadruped/render_stats.h"
 #include "render/creature/quadruped/runtime_context.h"
+#include "render/frame/entity_appearance.h"
 #include "render/frame/submitter.h"
 #include "render/frame/terrain_contact.h"
 #include "render/math/creature_math_utils.h"
@@ -348,6 +349,9 @@ void prepare_elephant_render(
 
   RCP::PreparedElephantBodyState body_state;
   body_state.graph = body.graph;
+  if (Render::equipment_progress(ctx.entity) > 0.0F) {
+    body_state.graph.spec.archetype_id = veteran_elephant_archetype();
+  }
   body_state.variant = v;
   body_state.animation_state = input.animation;
   body_state.phase = input.phase;
