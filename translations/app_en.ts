@@ -16035,6 +16035,18 @@ Right-click to cancel.</translation>
         <source>Merchant</source>
         <translation>Merchant</translation>
     </message>
+    <message>
+        <source>Curia Julia · Roman Senate</source>
+        <translation>Curia Julia · Roman Senate</translation>
+    </message>
+    <message>
+        <source>King&apos;s Palace · Byrsa</source>
+        <translation>King&apos;s Palace · Byrsa</translation>
+    </message>
+    <message>
+        <source>Admiralty · Cothon</source>
+        <translation>Admiralty · Cothon</translation>
+    </message>
 </context>
 <context>
     <name>RpgChampionBar</name>
