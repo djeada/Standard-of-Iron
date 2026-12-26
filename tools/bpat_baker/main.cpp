@@ -163,10 +163,12 @@ auto write_body_meshes(const std::filesystem::path& out_dir,
     body_input.lod = lod;
     auto const body = Render::Creature::bake_rigged_mesh_cpu(body_input);
     if (body.vertices.empty() || body.indices.empty()) {
-      std::cerr << "[bpat_baker] warning: " << body_name << " has no geometry for the "
+      // Both levels are required outputs. Skipping one would leave a restored
+      // mesh from a previous build in its place.
+      std::cerr << "[bpat_baker] " << body_name << " has no geometry for the "
                 << (lod == Render::Creature::CreatureLOD::Full ? "full" : "minimal")
-                << " lod; skipping its body mesh\n";
-      continue;
+                << " lod\n";
+      return false;
     }
 
     rigged::RiggedMeshWriter const body_writer(lod, body.vertices, body.indices);

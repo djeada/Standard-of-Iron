@@ -179,6 +179,10 @@ def audience_of(
     scoped = False
     unscoped = False
     for _path, text in files:
+        # Most files never mention this cue. Only split the ones that need
+        # the surrounding lines to decide who hears it.
+        if not any(needle in text for needle in needles):
+            continue
         lines = text.splitlines()
         for index, line in enumerate(lines):
             if not any(needle in line for needle in needles):
@@ -219,12 +223,14 @@ def where_fired(
     from the player's side is the same as having no sound at all. Listing the
     call site makes that visible instead of leaving it to a grep.
     """
-    patterns = [re.escape(f'"{cue_id}"')]
-    if constant:
-
-        patterns.append(rf"\b{re.escape(constant)}\b")
-    needle = re.compile("|".join(patterns))
-    return [str(path.relative_to(REPO)) for path, text in files if needle.search(text)]
+    literal = f'"{cue_id}"'
+    identifier = re.compile(rf"\b{re.escape(constant)}\b") if constant else None
+    return [
+        str(path.relative_to(REPO))
+        for path, text in files
+        if literal in text
+        or (identifier and constant in text and identifier.search(text))
+    ]
 
 
 def source_files_for_verification() -> list[tuple[Path, str]]:
