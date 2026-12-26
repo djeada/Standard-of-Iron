@@ -208,6 +208,7 @@ public:
 };
 
 void execute_template_prewarm_item(Renderer& renderer,
+                                   PrewarmScratch& scratch,
                                    std::size_t profile_index,
                                    Game::Units::SpawnType spawn_type,
                                    Game::Systems::NationID nation_id,
@@ -226,9 +227,8 @@ void execute_template_prewarm_item(Renderer& renderer,
     return;
   }
 
-  Engine::Core::StandaloneEntity scratch(prewarm_entity_id_for_variant(
+  auto& entity = scratch.prepare(prewarm_entity_id_for_variant(
       profile_index, owner_id, static_cast<std::uint8_t>(lod), variant));
-  Engine::Core::Entity& entity = scratch.entity();
   auto& unit = populate_template_prewarm_entity(
       entity, spawn_type, nation_id, owner_id, max_health, renderer_id);
 
@@ -426,7 +426,9 @@ void Renderer::run_template_prewarm_item(const PrewarmProfile& profile,
   prewarm_humanoid_assets_for_profile(
       *this, m_entity_registry.get(), profile, item.lod, item.variant);
 
+  PrewarmScratch scratch;
   execute_template_prewarm_item(*this,
+                                scratch,
                                 item.profile_index,
                                 profile.spawn_type,
                                 profile.nation_id,

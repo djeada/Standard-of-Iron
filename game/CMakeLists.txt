@@ -570,6 +570,7 @@ add_library(
     command/json_u64.cpp
     command/log_format.cpp
     command/replay.cpp
+    command/replay_runtime.cpp
     map/match_loader.cpp
     map/skirmish_camp_start.cpp
     map/skirmish_roster.cpp
@@ -653,8 +654,9 @@ string(
     "${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}-${SOI_FP_MODE}-$<CONFIG>-"
     "Qt${Qt6_VERSION}-${SOI_SIMULATION_FLAGS_HASH}"
 )
-# Only replay.cpp reads the build ID. A target-wide definition would invalidate
-# every simulation object and its precompiled header whenever HEAD changes.
+# Keep the per-commit ID with replay file I/O. SessionContext also runs in
+# build tools such as bpat_baker, which only need replay_runtime.cpp. Linking
+# the ID into that executable would invalidate the bake on every commit.
 set_property(
     SOURCE command/replay.cpp
     APPEND
