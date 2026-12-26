@@ -83,7 +83,11 @@ auto bake_riding_pose(BakeProfile profile,
     }
 
     ctrl.apply_pose(mount, request);
-    ctrl.finalize_head_sync(mount, "sword_ready_riding");
+    // The cut already aims the head. A neutral sync would erase that aim
+    // on the sword and skeleton profiles before the clip reaches the bake.
+    if (clip.riding_type != BakerRidingType::SwordStrike) {
+      ctrl.finalize_head_sync(mount, "sword_ready_riding");
+    }
   } else {
     ctrl.mount_on_horse(mount);
 
