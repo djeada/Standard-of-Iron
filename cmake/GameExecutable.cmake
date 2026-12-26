@@ -53,6 +53,13 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/ReplayLibraryPanel.qml
             ui/qml/ReplayRecordingOptions.qml
             ui/qml/MapSelect.qml
+            ui/qml/SkirmishRoster.qml
+            ui/qml/SkirmishNations.qml
+            ui/qml/SkirmishBases.qml
+            ui/qml/SkirmishCatalog.qml
+            ui/qml/SkirmishBriefing.qml
+            ui/qml/SkirmishSeats.qml
+            ui/qml/SkirmishSeat.qml
             ui/qml/MultiplayerPanel.qml
             ui/qml/MultiplayerStatus.qml
             ui/qml/ChatLine.qml
@@ -146,6 +153,15 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/TutorialOverlay.qml
             ui/qml/TutorialFocusOverlay.qml
             ui/qml/SettingsPanel.qml
+            ui/qml/AudioSettings.qml
+            ui/qml/DisplaySettings.qml
+            ui/qml/ControlSettings.qml
+            ui/qml/AccessibilitySettings.qml
+            ui/qml/SystemSettings.qml
+            ui/qml/DiagnosticsSettings.qml
+            ui/qml/CreditsSettings.qml
+            ui/qml/SettingsLabel.qml
+            ui/qml/SettingsSlider.qml
             ui/qml/ContributorRoster.qml
             ui/qml/ControlsBindingList.qml
             ui/qml/HUDVictory.qml
@@ -159,6 +175,8 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/BootScreen.qml
         RESOURCES
             ui/qml/ui_audio.js
+            ui/qml/settings_values.js
+            ui/qml/skirmish_rules.js
             ui/qml/mod_labels.js
             ui/qml/contributors.js
         assets/shaders/include/environment_lighting.glsl
