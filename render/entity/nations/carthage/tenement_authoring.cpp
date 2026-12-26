@@ -50,7 +50,10 @@ auto plaster_dome() -> Mesh* {
             {.32F, .97F},
             {.33F, .84F},
             {.53F, .79F},
-            {.70F, .68F}, {.86F, .51F}, {.96F, .30F}, {1, .10F},
+            {.70F, .68F},
+            {.86F, .51F},
+            {.96F, .30F},
+            {1, .10F},
         }};
         return turned_profile(rings);
       });
@@ -65,7 +68,10 @@ auto smoke_vent() -> Mesh* {
             {.15F, .97F},
             {.19F, .77F},
             {.85F, .65F},
-            {.89F, .81F}, {.98F, .81F}, {1, .54F},    {.70F, .50F},
+            {.89F, .81F},
+            {.98F, .81F},
+            {1, .54F},
+            {.70F, .50F},
         }};
         return turned_profile(rings, 8);
       });

@@ -1,9 +1,14 @@
+#include <QCoreApplication>
+#include <QImage>
 #include <QOpenGLFunctions>
 #include <QOpenGLFunctions_3_3_Core>
+#include <QProcess>
+#include <QTemporaryDir>
 
 #include <array>
 #include <gtest/gtest.h>
 #include <memory>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -42,6 +47,46 @@ auto bound_vertex_array(OffscreenGl& gl) -> GLint {
 }
 
 } // namespace
+
+TEST(GlContextLifetime, BuildingPreviewReadsBackEachFrameBeforeContextTeardown) {
+  if (qEnvironmentVariableIntValue("SOI_REQUIRE_GL") == 0) {
+    GTEST_SKIP() << "Run the standalone preview in the GL lane";
+  }
+
+  const auto exe = QCoreApplication::applicationDirPath() + "/building_preview";
+  for (bool catalog : {false, true}) {
+    SCOPED_TRACE(catalog ? "catalog" : "assembled");
+    QTemporaryDir output;
+    ASSERT_TRUE(output.isValid());
+    QStringList args{"--shaders", "--states", "--only", "roman_temple"};
+    if (catalog) {
+      args << "--catalog";
+    }
+    args << "--tile" << "128" << output.path();
+    QProcess preview;
+    preview.setProcessChannelMode(QProcess::MergedChannels);
+    preview.start(exe, args);
+    ASSERT_TRUE(preview.waitForStarted()) << preview.errorString().toStdString();
+    ASSERT_TRUE(preview.waitForFinished(60000)) << preview.readAll().toStdString();
+    ASSERT_EQ(preview.exitStatus(), QProcess::NormalExit)
+        << preview.readAll().toStdString();
+    ASSERT_EQ(preview.exitCode(), 0) << preview.readAll().toStdString();
+
+    for (const auto* state : {"intact", "damaged", "destroyed"}) {
+      SCOPED_TRACE(state);
+      const auto name = QStringLiteral("roman_temple_%1.png").arg(state);
+      const QImage tile(output.filePath(name));
+      ASSERT_EQ(tile.size(), QSize(128, 128));
+      std::set<QRgb> colors;
+      for (int y = 0; y < tile.height(); y += 4) {
+        for (int x = 0; x < tile.width(); x += 4) {
+          colors.insert(tile.pixel(x, y));
+        }
+      }
+      EXPECT_GT(colors.size(), 8U) << "The shader pass returned a blank frame";
+    }
+  }
+}
 
 TEST(GlContextLifetime, GlDestructionWithoutCurrentContextNeverCallsGl) {
   OffscreenGl gl;

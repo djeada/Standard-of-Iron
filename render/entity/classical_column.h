@@ -33,7 +33,10 @@ inline auto echinus() -> Mesh* {
             {.10F, .74F},
             {.18F, .74F},
             {.24F, .64F},
-            {.36F, .65F}, {.70F, .95F}, {.82F, 1}, {1, .99F},
+            {.36F, .65F},
+            {.70F, .95F},
+            {.82F, 1},
+            {1, .99F},
         }};
         return turned_profile(rings);
       });
