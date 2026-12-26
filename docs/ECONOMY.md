@@ -1,186 +1,143 @@
-# The Economy
+# The economy
 
-Armies are made of men, and men come from homes. That one fact shapes the whole
-economy of Standard of Iron: you do not buy soldiers out of thin air; you raise
-households, feed them, and send their sons to the barracks. Wood, stone, iron
-and gold pay for the buildings and the equipment, but it is food and homes that
-decide how big your army can grow.
+A Roman barracks has plenty of wood and iron, and the town has just brought
+in a harvest. Why is the order for another unit of swordsmen still greyed
+out?
+
+Food belongs to the player. Reserve belongs to a recruiting building.
+Between the two is a civilian who has to walk from a home to the barracks.
+Following that journey explains both the economy and several ways a town
+can run short of recruits.
 
 ## From field to legion
 
-```text
-builders reap grain or slaughter sheep ──► food
-        food ──► a home raises a civilian
-                    civilian walks to a barracks ──► reserve of men
-                                    reserve ──► the barracks recruits troops
-```
+A [farm](../game/systems/economy/farm_system.cpp) normally takes 60 seconds
+to ripen. It stays ripe until a builder harvests it. The
+[construction catalogue](../assets/data/construction/catalog.json) gives
+the grain harvest a base work time of 20 seconds. The
+[harvest rules](../game/systems/harvest_yields.h) give it a yield of
+60 food. These are separate settings. Shortening the work time leaves the
+growth cycle and the amount per load unchanged.
 
-- **Farms** grow grain over a cycle and stay ripe until reaped. A field passes
-  through five visible stages, from tilled stubble to heavy golden wheat, and
-  each nation dresses its plot differently: a Roman limestone boundary, tiled
-  granary and ox cart; a Punic mud-brick boundary, flat-roofed storehouse,
-  threshing floor and well.
-- **Builders** bring food in two ways: reaping a ripe field, or slaughtering a
-  sheep. A sheep is a moving target, so the job follows it, then holds it still.
-  The game is light-hearted, so the slaughter is slapstick: a mallet, a dizzy
-  sheep, orbiting stars.
-- **Homes** spend food to raise civilians, six over a home's lifetime or nine
-  with Housing. Each civilian walks to the nearest barracks with room and adds
-  a household to its **reserve**. Rome gains 18 men and Carthage gains 12.
-- **Barracks** spend reserve to recruit. A squad costs as many men as it fields,
-  so a Roman legionary squad of eighteen costs eighteen men of reserve, plus
-  resources.
+The [base civilian profile](../assets/data/troops/base.json) costs 20 food
+and takes 32 seconds to train. A single harvest therefore pays the food
+cost of three civilians. A [home](../game/systems/home_system.cpp) also
+needs household capacity and time to raise them. A home can normally raise
+six civilians over its lifetime.
 
-Every resource a builder gathers is carried to a barracks yard and credited
-there, so where you build your barracks relative to your woods and quarries
-matters. One trip returns 80 wood from a tree, 35 stone, 45 iron, 60 grain or 35
-food from a sheep. Work times live in `assets/data/construction/catalog.json`,
-yields in `game/systems/harvest_yields.h`, and a crew below full strength works
-more slowly.
+When automatic reporting is enabled, the
+[reporting system](../game/systems/economy/civilian_reporting_system.cpp)
+checks which barracks have room, accounts for civilians already on the way
+and sends an available civilian to the nearest suitable gate. A civilian
+following a player order or attacking a target is busy.
 
-## Philosophers and building upgrades
+The [delivery system](../game/systems/economy/civilian_delivery_system.cpp)
+checks ownership, health and capacity again on arrival. A successful
+delivery removes the civilian from the world and adds 18 reserve for
+[Rome](../assets/data/nations/roman_republic.json) or 12 for
+[Carthage](../assets/data/nations/carthage.json). If the building has
+changed hands or filled up, the civilian keeps their place in the world
+and loses the delivery assignment.
 
-Recruit a **philosopher** at a temple and select them to open Research. Each
-player has two places for philosophers across all temples, including orders
-in training and in queues. Healers have a separate limit.
+There is a subtle difference between planning a trip and completing it.
+Automatic reporting counts space in blocks of
+[18](../game/systems/recruitment_rules.h) for both nations. A Carthaginian
+barracks with 12 free places can accept a delivery of 12, but those places
+alone will not trigger another automatic trip.
 
-| Study   | Time       | Effect on current and future buildings                                                             |
-| ------- | ---------- | -------------------------------------------------------------------------------------------------- |
-| Housing | 30 seconds | Each home can raise nine civilians over its lifetime. A home that raised six can raise three more. |
-| Masonry | 30 seconds | All other buildings gain 25% maximum health. Damaged buildings keep the same fraction of health.   |
+For the Roman swordsmen in the opening example, one successful delivery
+covers the entire squad of 18. The base equipment bill is 10 wood and
+20 iron before discounts. [`quote_recruit`](../game/systems/economy/nation_recruitment.cpp)
+calculates the price and requirements for the player's nation. The
+recruitment cost and the weight a unit contributes to the army cap are
+separate values.
 
-Each philosopher can study one subject at a time. Two philosophers can study
-different subjects together. If a philosopher falls, select another and choose
-**Resume**. Completed upgrades last for the match.
+## Where the harvest goes
 
-Philosophers also command lightning. They only cast when you order an attack or
-someone hits them; see [Battle](COMBAT_SYSTEM.md#the-roster-and-its-balance).
+A crew carries its load in `ResourceCarryComponent`. The usual drop point
+is the yard of a friendly barracks, castra or mercenary camp. A short
+route from the work site to the yard can matter as much as the work time.
 
-A Roman philosopher carries a scroll and wears a white robe with a crimson
-sash. Look for a tall headwrap and a writing tablet in Carthage. When Housing
-finishes, homes gain a second floor. Roman homes have tiled roofs and
-Carthaginian homes have striped canopies. Masonry adds stone reinforcements
-to other buildings.
+One tree yields 80 wood. A stone load brings 35 stone, an ore load 45 iron
+and a sheep 35 food. Grain and sheep both feed the same stockpile, but the
+product ID determines which yield to use. Check `harvest_product_yield`
+when changing either one.
 
-## One unit: men
+If a depot falls during a trip, the
+[delivery system](../game/systems/economy/resource_delivery_system.cpp)
+searches for another one. It credits the load directly if no depot remains.
+For a blocked approach it first relaxes the arrival condition near the
+yard, then credits the load after [75 seconds](../game/systems/resource_stockpile.h)
+if the crew still cannot unload. A normal yard delivery also emits the
+[`economy.income` cue](AUDIO_SYSTEM.md).
 
-Every population number in the game is a count of **men**. A squad counts the
-soldiers it fields at its current strength; a commander, healer, philosopher or civilian is
-one man; a ballista needs three operators and every other siege engine four. The
-interface uses two words for it and never says "population":
+Several crews can work on one building. For gathering, crews spread out
+over nearby nodes of the same kind. A standing order keeps a crew working
+around the original site, and Auto Gather can assign an idle crew. Hold
+Shift when placing buildings to queue construction. A crew can return to
+gathering once its building is complete.
 
-- **Reserve**: men a barracks or temple holds and spends when it recruits.
-- **Manpower**: men in the field, shown against how many more you could raise
-  under the map's cap.
+## Growing a settlement
 
-The same count appears in the top bar, the AI's budget, the refusal message
-("Not enough reserve: 7 / 18 men") and the battle report's recruits, kills and
-losses. A recruit you cannot pay for in men is refused for reserve, never for
-resources, so the message always names the real shortage.
+Rome gains a levy every two minutes. Each barracks counts friendly homes
+within 40 m and gains five reserve per home, up to its capacity. With
+three homes in range and room for everyone, that is 15 additional recruits
+even if nobody walked through the gate during that interval.
 
-The recruit price and the army-cap weight of a troop are different numbers on
-purpose: one tunes how hard an army is to pay for, the other how large it may
-grow.
+A philosopher recruited at a temple can research Housing or Masonry.
+Each [project](../game/systems/economy/building_research.cpp) takes
+30 seconds. Progress belongs to the player, so another philosopher can
+resume a project if the first dies. Each player can have two philosophers,
+including those in training or queued. Two philosophers can work on
+different projects at once. Healers have a separate limit.
 
-## Working crews
+Housing increases lifetime capacity from six civilians to nine. An existing
+home that has already raised six can raise three more. Masonry adds 25%
+maximum health to buildings other than homes while preserving their
+remaining health fraction. A wall at 400 of 800 health becomes a wall at
+500 of 1,000. Both upgrades also apply to new construction.
 
-Builders are squads too, and a few rules make them pleasant to manage:
+## Markets, gates and gold
 
-- **Several crews, one site.** Every crew named by one build order works the same
-  site, and the work advances by the hands actually on it.
-- **Each crew takes its own tree.** Sending several crews to one resource sends
-  the first to it and the rest to their own nodes nearby, instead of queueing.
-- **Standing orders.** Felling, quarrying, reaping and slaughtering are
-  _rounds_: a crew keeps returning to the nearest node of the same kind around
-  where it was sent, and Auto Gather picks a resource for an idle crew. A crew
-  that finishes a building goes back to the gathering it was doing before.
-- **Queues and repeats.** Shift-placing buildings queues them on the selected
-  crews in order. A barracks can repeat a recruit as long as men and resources
-  allow.
-- **Builders keep off slopes.** A crew's approach to its job never crosses a hill
-  slope; it walks round by the ramp.
-- **Walls pay for themselves early.** A wall link costs 6 wood, a gate 20 and a
-  tower 35 wood and 35 stone, so a town can wall itself before it is attacked
-  rather than twenty minutes in.
+The [nation economy system](../game/systems/economy/nation_economy_system.cpp)
+pays trade income and gate tolls before charging upkeep each minute.
 
-Builders work with their own animations (hammering, sawing, chiselling,
-reaping with a sickle) rather than swinging a sword at a tree.
+A Carthaginian marketplace earns 30 gold per minute plus five for each
+friendly farm within 40 m. With four farms it earns 50. Each market counts
+its own neighbours, so the same farm can benefit two markets. Up to three
+markets earn trade income, selected in entity ID order.
 
-## Gold, markets and cursed veins
+For either nation, each of the first four standing gates brings in six
+gold per minute. A wall segment costs six wood, a gate costs 20 wood and a
+defence tower costs 35 wood and 35 stone. A [marketplace](../game/systems/economy/marketplace_system.cpp)
+can exchange gold for scarce materials or handle requests between allies.
+A single tribute is limited to 500 units of a resource.
 
-Every skirmish map runs short of stone or timber somewhere between minutes 10
-and 25. What keeps a long match going is gold:
+A [cursed gold vein](../game/systems/cursed_gold_vein_system.h) pays its
+owner 25 gold every 30 seconds. On the same tick, the owner's troops
+within 9 m each lose 10 health. Move the garrison back after capture.
 
-- **The marketplace** turns gold into whatever the town lacks, and sends or
-  requests resources between allies (up to 500 at a time). Carthage's
-  marketplace is an **emporion** that also earns gold from trade: 30 a minute,
-  plus 5 for each farm nearby.
-- **Cursed gold veins** are neutral crags of dark rock split by a seam of gold,
-  captured like a village. The owner earns 25 gold every 30 seconds, and on the
-  same beat the curse takes 10 health from each of their troops within 9 m. A
-  vein pays well and slowly bleeds whoever stands guard on it, so you take it,
-  then step back. The four numbers live at the top of
-  `game/systems/cursed_gold_vein_system.h`; on the minimap a vein shows as
-  neutral, yours, the enemy's or destroyed.
+## Reading the economy in the interface
 
-## Teaching the economy
+If the HUD and a production button seem to disagree, first compare the
+scope of the two numbers. The HUD can show a town's total resources
+while a particular barracks lacks reserve. A unit already in the field
+counts toward manpower.
 
-The economy is the part of the game new players find hardest, so three surfaces
-explain it. All of them read the same view model (`game.economy`, from
-`app/viewmodels/economy_view_model.h`) and the same vocabulary in
-`ui/qml/EconomyGuide.qml`, so the HUD and the help never disagree.
+[EconomyOverview](../app/economy/economy_overview.cpp) combines the
+construction catalogue, troop profiles, yields and current world state.
+[EconomyViewModel](../app/viewmodels/economy_view_model.cpp) exposes
+resources, help and coaching to QML and signals changes to each separately.
 
-- **Resource counters.** The resource bar is built from the engine's own
-  resource list, never a literal list in QML, so a new resource cannot vanish
-  from the HUD. A resource is shown when you own some, can gather it, can spend
-  it, or a mission asks for it, even at zero. Every tooltip answers five questions
-  in order: where it comes from, what spends it, how it is stored, what your
-  builders are doing with it, and whether you lack enough for something you could
-  do now.
-- **The economy guide** (`EconomyHelpPanel.qml`, opened from ⚒ beside the
-  counters) lists every resource with its sources and uses, every building a
-  builder can raise, and every troop your nation can recruit, with costs and
-  prerequisites.
-- **Skirmish coaching** (`EconomyCoach.qml`) shows four steps under the wave
-  tracker: gather, build, recruit, keep an army. Completion is read from the
-  state of the world, not tutorial flags, so an experienced player clears it just
-  by playing.
+- [HUDTop.qml](../ui/qml/HUDTop.qml) reads `game.economy.resources`. A zero
+  balance can still be relevant when a resource can be gathered, spent or
+  required by a mission.
+- [EconomyHelpPanel.qml](../ui/qml/EconomyHelpPanel.qml) lists sources,
+  costs and prerequisites using the terms in
+  [EconomyGuide.qml](../ui/qml/EconomyGuide.qml).
+- [EconomyCoach.qml](../ui/qml/EconomyCoach.qml) tracks gathering, building,
+  recruitment and upkeep from the state of the settlement.
 
-The numbers in all three come from authoritative sources, assembled by
-`app/economy/economy_overview.cpp`: construction costs and times from the
-catalogue, troop costs from the troop profiles, yields from `harvest_yields.h`.
-The view model is rebuilt on the render thread from snapshots and published only
-when it changes.
-
-## A town that looks lived in
-
-A town is not only an economy screen, so houses, farms and markets carry
-presentation-only life:
-
-- **Homes** come in three forms per nation. Hearths vent smoke through the
-  opening each model actually has. Shutters stand open by day and close at dusk,
-  washing hangs out, and lamps come on one house at a time as the light fails.
-  The rule is that nothing moves in lockstep: every house derives its timing from
-  its own id, so a street of a hundred houses never animates together.
-  Occasionally a resident spills their soup on the doorstep.
-- **Farms** are worked by presentation-only field hands, drawn as the nation's
-  own civilians, and now and then one of them stops for a nap.
-- **Marketplaces** are open courts with billowing awnings, stall sellers,
-  haggling buyers and porters. A city map can give one another `style`: a
-  portico, a basilica, a quay, open stalls, a fountain, or a stable with three
-  horses that a commander can ride.
-
-All of this is skipped for buildings too small on screen to read, is cut back
-under Reduced effects, and never touches the simulation.
-
-## Where things live
-
-| What                                | Where                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------- |
-| Costs and work times                | `assets/data/construction/catalog.json`                                   |
-| Troop prices and squad sizes        | `assets/data/troops/base.json`, `assets/data/nations/*.json`              |
-| Yields                              | `game/systems/harvest_yields.h`                                           |
-| Farms, homes, civilians             | `game/systems/economy/`, `game/systems/recruitment_rules.h`               |
-| Nation economy (levy, grant, trade) | the `economy` block of each nation file                                   |
-| The economy view                    | `app/economy/economy_overview.cpp`, `app/viewmodels/economy_view_model.h` |
-| Player-facing help                  | `ui/qml/EconomyGuide.qml`, `EconomyHelpPanel.qml`, `EconomyCoach.qml`     |
+The field hands, market shoppers and lights in the windows belong to
+presentation. To count workers, inspect the simulation entities. A figure
+tending wheat in the renderer can be there purely to bring the farm to life.

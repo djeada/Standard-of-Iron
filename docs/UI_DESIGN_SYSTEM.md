@@ -1,137 +1,148 @@
 # Iron and Ember
 
-Standard of Iron uses a red military standard and an inscription in ivory
-capitals to identify a screen. The same standard appears beside the title at
-the start of the game, on the march into battle and at the final reckoning.
-The landscape is part of the composition. Keep its skyline visible and let
-the darker foreground carry the text.
+Select a mixed group of troops and hover over an order. The button can tell
+you how many units are already carrying it out, why the rest cannot take it
+or what the next click will do. Keyboard focus opens the same explanation.
+
+That interaction is a good starting point for the interface. The simulation
+decides which orders are legal. A view model publishes the result, and a
+shared QML control turns it into text, a visual state and an accessible
+description. The same division of work applies to prices, production progress
+and the weapons in a commander's pack.
 
 ## How a screen is built
 
-The shared QML module lives in `ui/qml/design/`. Import it as
-`StandardOfIron.Design`. Four layers connect the player's settings to the
-screen.
+Import the [shared QML module](../ui/qml/design/README.md) with
+`import StandardOfIron.Design 1.0 as Design`. A screen supplies data and
+handles requests. The module supplies controls, surfaces, layouts and overlays.
 
-1. `UiPreferences` saves interface scale, motion, contrast, colour vision,
-   focus, team patterns and combat feedback preferences.
-2. `Metrics`, `Typography`, `Theme`, `Motion` and `FactionTheme` turn those
-   preferences into values shared across screens. The default palette and
-   reading face live in `ui/theme.h`. The editor stylesheet uses them too.
-3. Controls, surfaces, overlays and layouts implement appearance and behaviour.
-   Reuse these pieces so keyboard, mouse and accessibility support travel with
-   a control.
-4. Each screen supplies its data and binds actions to the game. The simulation
-   determines prices, progress, eligibility and results.
+To trace a setting, try changing the interface scale.
+[UiPreferences](../ui/preferences.cpp) saves the value and signals the change.
+[A11y](../ui/qml/design/A11y.qml) exposes it to QML, and
+[Metrics](../ui/qml/design/Metrics.qml) converts it to dimensions. At 150%
+scale, `Design.Metrics.iconMedium` grows from 20 to 30 pixels. A control that
+binds to that property resizes automatically. Applying another scale factor
+in the screen would enlarge it twice.
+
+Use `Typography` for text, `Motion` for transitions, and `Theme` and
+`FactionTheme` for colours. The default palette and reading face come from
+[ui/theme.h](../ui/theme.h), which also supplies the Qt Widgets stylesheet
+for the Arena and the editor.
 
 ## The standard and the field
 
-- `IronScreenBackdrop` places the panorama behind a charcoal gradient. During
-  battle it shades the live field. High contrast gives the text an opaque
-  ground. `IronScreenFrame` sets margins, leaving the space between columns
-  open. Use alignment, spacing and a fine rule to group related information.
-- `IronHeading` pairs the title with `IronStandard`, a vexillum bearing a
-  winged spear. Lettering fits the space left by the exit button. A section
-  inside the screen needs only a heading.
-- `IronStroke` draws a solid stroke with a rough end for the primary action.
-  A selected `IronRowFace` uses a stroke that fades under the text. The
-  direction follows the reading order. Keyboard focus has its own outline.
-- Keep rectangular controls square. Use `IronPlate` for a solid control or
-  floating information over the field, `IronWell` for recessed content and
-  `IronParchment` for tooltips and historical notes. Reserve contrasting
-  edges for focus, team ownership and changes in state.
-- The mission picker uses `MapPreview` with the selected battlefield and
-  player colours. Preserve the map's proportions. Keep orders visible while
-  the rest of the dispatch scrolls. A warning in the briefing marks a
-  possible loss. The cross means the objective has already failed.
-- The battle HUD leaves space for the field. With nothing selected the lower
-  tray becomes a short selection hint. The convoy and watch displays show the
-  next decision, while `IronKeyHint` and `IronHotkeyLabel` show the keys.
+The red military standard and ivory capitals tie the main menu, the march
+into battle and the outcome screen together. `IronScreenBackdrop` places a
+charcoal gradient over the panorama or the live battlefield. Keep the skyline
+clear and put text against the darker foreground. High contrast gives the
+text an opaque background.
 
-- A battle panel that changes now and then, and not all the time, sets `still` on
-  its `IronPanel`. It is then painted once and shown as a picture until something in
-  it changes, which costs a frame one draw instead of dozens. `IronStill` does the
-  same for anything else.
+`IronScreenFrame` sets the margins. `IronScreenHeader` reserves space for
+actions so that the title in `IronHeading` fits beside them. Use a single
+`IronStandard` for the screen, then align sections with shared baselines,
+spacing and an occasional `IronRule`.
+
+A primary button uses a solid `IronStroke`. On a selected `IronRowFace`
+the stroke fades in the reading direction. Keep corners square and give
+keyboard focus a distinct outline. Use `IronPlate` for floating controls,
+`IronWell` for insets and `IronParchment` for tooltips or historical notes.
+
+In the mission picker, keep the proportions of the battlefield in
+`MapPreview` and leave orders visible as the briefing scrolls. A warning
+marks a possible loss. A cross marks an objective that has already failed.
+In battle, the bottom tray shrinks to a hint when the selection is empty.
+Use `IronHotkeyLabel` to show a key and `IronKeyHint` to pair it with an action.
+
+For a HUD panel whose contents rarely change, set `IronPanel.still` to
+`true`. [IronStill](../ui/qml/design/surfaces/IronStill.qml) renders its
+children into a Qt Quick layer that can be reused across frames. A panel
+with a constantly animated child would have to redraw the layer every frame.
 
 ## Controls explain themselves
 
-A control that cannot be used right now is **blocked**, not disabled: it still
-receives hover and focus, so its tooltip can say _why_ ("Not enough reserve: 7
-/ 18 men", "Requires a siege engine in the selection"). A greyed-out control
-that will not tell you why is treated as a bug.
+[IronCommandButton](../ui/qml/design/controls/IronCommandButton.qml) has
+three useful cases to test when adding an order.
 
-`IronCommandTooltip` is the long form of that idea for the command grid: the
-action, its hotkey, a summary, rule rows, current availability, and the refusal
-in words. Selection and inspection panels follow a fixed order: who it is, its
-health and current activity, what it is doing to whom, the commands available,
-then the detail.
+- For an available order, supply a label, the current hotkey and a short
+  `hint`. The label remains available in the tooltip when the button shrinks
+  to an icon.
+- For a partial selection, supply `activeCount` and `eligibleCount`. With
+  three of eight eligible units acting, `coverageText` reads “3 of 8”. At
+  zero or eight the count disappears.
+- For a temporarily unavailable order, set `blocked` and bind
+  `disabledReason` to the explanation. Keep the control enabled so it can
+  receive hover and keyboard focus. The reason appears in the tooltip and
+  in `Accessible.description`. Check `interactive` before issuing the order
+  from a click handler, since Enter and Return can emit `clicked()` too.
 
-The commander's equipment panel (Tab while riding a commander,
-`RpgEquipmentPanel`) is the RPG version of the same rule. It shows the weapons
-in hand, the pack as a grid of cards with empty cells up to its capacity, and
-the details of the selected weapon. Each card is drawn by `WeaponIcon` from the
-same shape numbers as the 3D model, and a band along its foot shows its tier. Every stat
-has a bar and a ▲ or ▼ against the weapon in hand. A weapon the commander
-cannot wield is marked ⊘, and pressing EQUIP on it says why instead of doing
-nothing. New finds carry a NEW badge until the panel has been opened. The
-panel reads one `equipment` map from the commander view model, polled like the
-rest of the HUD. Its models are replaced only when that map changes, so a poll
-does not rebuild the cards or repaint their art.
+[IronCommandTooltip](../ui/qml/design/controls/IronCommandTooltip.qml)
+shows the summary and rule details, then the current status or warning.
+The [button tests](../tests/ui/qml/tst_command_button.qml) cover all three
+cases, including focus and the icon-only layout.
+
+### When a request takes time
+
+Open the commander's equipment panel with Tab. Select a weapon and press
+Enter. In [RpgEquipmentPanel.qml](../ui/qml/RpgEquipmentPanel.qml),
+`try_equip()` remembers which item to check and emits `equipRequested` with
+its key. The panel waits for the next status that shows that weapon in hand
+before reporting success. This matters because the simulation can decline
+the request.
+
+The HUD polls for status every 100 ms. Each poll produces a fresh object,
+even when the inventory hasn't changed. `refresh_models()` compares the
+contents of the hand slots and the pack separately, replacing only the model
+that changed. That keeps the card under the pointer stable while the player
+compares stats. The same panel reads skill progress and merchant offers from
+`equipment.progress` and `equipment.market`.
 
 ## Notifications and hints
 
-`Design.Notifications` is the one queue for everything the game wants to tell
-you, in four priority bands: critical, urgent, info, ambient. Within a band,
-first in is first out. Repeated messages on the same _channel_ (for example
-"under attack" during a long siege) collapse into one card with a count, instead
-of a stack of identical cards. Game code only publishes; `NotificationHost`
-decides where cards sit and how they move.
+[Design.Notifications](../ui/qml/design/Notifications.qml) orders messages by
+priority, then arrival time. The priorities are `critical`, `urgent`, `info`
+and `ambient`, highest first.
 
-Coaching hints live in one C++ registry (`UiHints`), which knows whether each
-hint is enabled and whether it has been seen. The settings list is built from the
-same registry, so a new hint appears in the settings automatically.
+Give repeated reports of the same event a shared `channel`. For example,
+another warning about a building under attack updates the existing message,
+increments its count and keeps the higher priority. Use a different channel
+for a second building if both alerts should stay visible.
+[NotificationHost](../ui/qml/design/overlays/NotificationHost.qml) shows up
+to three entries by default, subject to the space available.
+
+Coaching tips have a longer lifetime. Register them in
+[UiHints](../ui/hints.h), which tracks whether a hint is enabled and whether
+the player has seen it. The settings screen reads the same registry.
 
 ## Text
 
-The game ships its own fonts, so text looks the same on every machine, in every
-screenshot and in every promotional reel:
+[Typography](../ui/qml/design/Typography.qml) offers three font families.
+Use `family` (Alegreya Sans) for body text and settings, `displayFamily`
+(Alegreya) for serif headings and buttons, and `titleFamily` (Standard Iron
+Display) for capitals and figures. The Alegreya faces use tabular lining
+digits so changing a counter leaves the neighbouring labels in place.
 
-| Token                      | Face                  | For                                          |
-| -------------------------- | --------------------- | -------------------------------------------- |
-| `Typography.family`        | Alegreya Sans         | body text, settings, anything read at length |
-| `Typography.displayFamily` | Alegreya              | serif headings, buttons, chosen titles       |
-| `Typography.titleFamily`   | Standard Iron Display | titles, outcome headlines, large numbers     |
+Standard Iron Display has no lowercase letters. Mixed case makes Qt borrow
+glyphs from another face, sometimes in the middle of a word. The
+[font tests](../tests/ui/brand_fonts_test.cpp) inspect the physical font
+with `QRawFont` and check how QML uses `titleFamily`. Ordinary text
+measurement can hide the fallback.
 
-**Standard Iron Display has no lowercase letters.** It is a face of Roman
-capitals and figures, so mixed-case text must never be set in it. Qt would
-quietly fill the lowercase from another font, and a single word would be built
-from two faces. Tests check the face with `QRawFont`, which sees one physical
-font with no fallback, because `QFontMetrics` would hide exactly that failure.
-
-The display face is generated from code in `tools/font/`, not drawn by hand in a
-font editor. Every letter is built from three repeated forms: a wedge for the
-flared Roman serifs, a cut at a consistent 35° chisel angle, and a point for
-blade-like terminals, combined with boolean geometry. It covers the capitals of
-every shipped language (German, Spanish, Portuguese, Turkish, Polish and
-Russian), and carries a generated kerning table.
-
-Alegreya and Alegreya Sans were drawn from calligraphic and lapidary hands
-rather than for screens, which is why they suit this game. Their digits are
-remapped to the tabular lining figures, so counters do not jitter as they
-change. Both faces are OFL-licensed.
-
-The game is translated into eight languages, including Arabic, which lays the
-interface out right to left. Components must not assume that left comes first.
+The generator in `tools/font/` builds the Roman capitals from wedge serifs,
+35° chisel cuts and pointed terminals. It also generates kerning pairs and
+covers accented and Cyrillic capitals. Check translated labels in the space
+available, including Arabic layouts where the reading direction reverses.
 
 ## HUD icons
 
-Use `Design.IronHudIcon` for orders and counters. It draws a command-gold
-silhouette in a 20-pixel square at the default interface scale. Buttons keep
-their own hit areas. The top bar wraps its counters when it runs out of room.
-Small inline costs use `Design.Metrics.iconCost`.
+[IronHudIcon](../ui/qml/design/controls/IronHudIcon.qml) draws an accent
+silhouette in a 20-pixel square at the default scale. Keep the button's hit
+area independent of the icon. Use `Design.Metrics.iconCost` for small inline
+costs and let the top bar wrap counters when it runs out of space.
 
-The PNGs in `assets/visuals/icons` are transparent 48 × 48 exports. The HUD
-drawings come from `ui/icon_art.cpp`, and the unit and building silhouettes
-come from `tools/icon_export/unit_marks.cpp`. To regenerate them, run
+The [icon exporter](../tools/icon_export/main.cpp) combines HUD art from
+`ui/icon_art.cpp` with unit and building silhouettes from
+`tools/icon_export/unit_marks.cpp`. To regenerate the transparent 48 × 48
+PNGs, run these commands from the repository root with a configured build.
 
 ```sh
 cmake --build build --target icon_export
@@ -140,78 +151,74 @@ build/bin/icon_export assets/visuals/icons
 
 ## The camera
 
-The RTS camera has nine controls, and one file, `ui/qml/CameraGuide.qml`,
-describes them for every help surface (the in-battle legend, the field manual's
-Camera tab):
+[CameraGuide.qml](../ui/qml/CameraGuide.qml) supplies the in-battle legend
+and the field manual. It looks up the player's current bindings. These are
+the defaults for the army view.
 
-| Control      | How                                         |
-| ------------ | ------------------------------------------- |
-| Edge scroll  | push the cursor into a screen edge          |
-| Keyboard pan | arrow keys or WASD; Shift for a double step |
-| Drag pan     | hold the middle mouse button and drag       |
-| Zoom         | mouse wheel, or PgUp / PgDown               |
-| Rotate       | Q / E                                       |
-| Tilt         | Ctrl+Up / Ctrl+Down                         |
-| Minimap jump | click or drag the minimap                   |
-| Follow       | the button in the top bar                   |
-| Reset        | Home, or the Reset button                   |
+| Action           | Control                                          |
+| ---------------- | ------------------------------------------------ |
+| Edge scroll      | Move the cursor to a screen edge                 |
+| Pan              | Arrow keys or WASD, with Shift for a double step |
+| Drag pan         | Middle-drag                                      |
+| Zoom             | Mouse wheel or Page Up and Page Down             |
+| Rotate           | Q and E, or Alt + middle-drag                    |
+| Tilt             | Ctrl + Up and Ctrl + Down                        |
+| Minimap jump     | Left-click or drag on the minimap                |
+| Follow selection | Follow button in the top bar                     |
+| Reset            | Home or the Reset button                         |
 
-Pan, rotate and tilt are different operations, kept apart in the code and in
-the wording: pan moves the point you look at, rotate swings round it, tilt
-raises or lowers the eye. Following a unit eases the look-at point and keeps the
-viewing angle fixed. Reset framing is derived from the map's own authored view,
-so a small map and a vast battlefield each reset to a sensible distance. The
-look-at point is held inside the map, but the eye may go beyond it, so every
-corner can be centred at any angle. Camera and mouse picking follow the actual
-terrain surface.
+Panning moves the point the camera looks at. Rotation orbits that point and
+tilt raises or lowers the eye. Follow eases the target towards a unit while
+keeping the viewing angle fixed. Reset restores the map's opening framing.
+The target stays inside the map, but the eye can move beyond its edges so
+the player can centre a corner of the battlefield.
 
-Edge scrolling is computed in `ui/edge_scroll.cpp` and tested on its own: a
-26-pixel band on every side, scaled with the interface. The cursor position is
-polled rather than taken from hover events, which are unreliable at window
-edges. Edge scrolling stops over the minimap, which is a camera control of
-its own, so the two never fight. Two rules look alike but must stay separate: the full-width top and
-bottom HUD panels stop _world hover_ (you cannot select a unit through the
-command panel), but camera edge scrolling keeps working behind them, so every
-screen edge remains useful.
+[Edge scrolling](../ui/edge_scroll.cpp) uses the cursor position and a band
+that starts at 26 pixels on each side. Its width scales with both interface
+scale and sensitivity, with a 10-pixel minimum. Speed rises towards the edge.
+At a corner the combined speed is capped to avoid a diagonal boost.
+
+World hover and camera movement need separate hit tests. Over the command
+panel the player can still scroll at the bottom edge without targeting a
+unit behind the panel. Over the minimap, edge scrolling pauses so a click
+can move the camera or a right-click can send the selection.
 
 ## Accessibility
 
-Every option has a default that reproduces the game as designed, so turning a
-feature on never takes something away from someone else. The settings live in
-`game/accessibility/`, a small library with no dependencies that the simulation
-and renderer read and the interface writes.
+[InputBindings](../ui/input_bindings.cpp) gives each bindable command a
+primary and an alternate chord. Conflicts depend on context. Space pauses
+the army view and jumps in commander mode. Exact modifier matches take
+precedence, so Ctrl + Up tilts the camera while Up alone pans.
 
-**Controls.** Every gameplay command can be rebound to a key or mouse button,
-with modifiers, and each command has two chords (arrows _and_ WASD). Commands
-belong to a context (army view, commander, or global), and two commands conflict
-only if their contexts overlap, so Space can jump as the commander and pause in
-the army view. Within a context a key keeps one meaning: the commander's Space
-always jumps, whatever is in front of him, and the prompt never gives it another
-name. Exact modifier matches win, so Ctrl+S and S can do different
-things. `InputBindings::catalog()` is the single list of bindable commands.
+Team palettes for protanopia, deuteranopia and tritanopia work alongside
+selection ring patterns such as dashes, double lines and chevrons. Keep an
+icon or outline for each order state so that colour is only one of the cues.
 
-**Seeing teams without colour.** Team identity is carried twice: by palette and
-by the pattern of the selection ring (solid, dashed, double, notched, dotted,
-chevron). The colour-vision modes swap in palettes built to stay distinguishable
-under protanopia, deuteranopia or tritanopia. Order states (active, queued,
-unavailable, interrupted) are shown by icon, outline and colour together, never
-by colour alone.
+The interface scales from 75% to 200%. Players can increase contrast, keep
+focus outlines visible, hide damage numbers and turn off edge scrolling or
+set its sensitivity from 25% to 200%. The [settings](../app/core/user_settings.h)
+define the ranges.
 
-**Readability.** The interface scales from 75% to 200%. High contrast separates
-panels and text further, and focus outlines can be kept visible at all times.
-
-**Motion.** _Reduce motion_ turns off interface transitions and idle
-animations. _Camera motion_ scales the movement the camera adds on its own when
-following the commander (head bob, breathing, lean), never the movement you ask
-for. _Screen effects_ scales full-screen overlays such as the damage vignette,
-and at 0% removes them entirely. Damage numbers can be hidden, edge scrolling
-switched off, and its speed and band width scaled from 25% to 200%.
+Reduce motion shortens or removes interface transitions. Camera motion
+controls effects such as head bob and breathing independently of the player's
+own movement. The screen effects setting scales full-screen overlays such as
+the damage vignette. At zero intensity those overlays disappear.
 
 ## Reviewing the interface
 
-- `ComponentGallery.qml` shows every component in every state, at every scale
-  and contrast, for review without starting a match.
-- QML tests in `tests/ui/qml/` run with `design_system_qml_tests`, alongside C++
-  tests for preferences, input bindings, edge scrolling and glyph coverage.
-- The Arena and the map editor are Qt Widgets tools, but they load the same
-  bundled fonts and theme so they look like part of the same game.
+Use the [component gallery](../ui/qml/design/ComponentGallery.qml) to check
+representative states without launching a match. Try a narrow window, large
+text and keyboard-only navigation. For a blocked command, verify that Tab
+reaches it and the tooltip explains how to make it available.
+
+With tests enabled and Qt Quick Test installed, run the
+[QML suite](../tests/suites/design_system_qml_tests.cmake) offscreen from
+the repository root.
+
+```sh
+cmake --build build --target design_system_qml_tests
+ctest --test-dir build -R '^design_system_qml$' --output-on-failure
+```
+
+The [test guide](../tests/README.md) also covers the C++ tests for
+preferences, bindings, scrolling and font coverage.

@@ -1,406 +1,150 @@
 # Contributing to Standard of Iron
 
-Thank you for your interest in contributing to Standard of Iron! This document provides guidelines and information to help you contribute effectively.
+For a first read, [follow a move order](docs/ARCHITECTURE.md) from a
+right-click to a simulation tick. The [client guide](app/README.md)
+covers input, drawing and the match lifecycle. The
+[simulation guide](game/README.md) covers the command log, systems and
+saved state. To change a battlefield, start with the
+[map editor](docs/MAP_EDITOR.md) and [mission format](docs/WORLD_AND_MISSIONS.md).
 
-## Development Setup
+## Development setup
 
-### Prerequisites
+Follow the [build instructions](README.md#building-from-source) for the
+compiler and Qt dependencies. The build requires Qt 6. Run commands from
+the repository root so the tools can find the content and test fixtures.
 
-To build and develop Standard of Iron, you'll need:
-
-- **CMake** >= 3.21.0
-- **GCC/G++** >= 10.0.0 or equivalent C++20 compiler
-- **Qt5** or **Qt6** (Qt6 is preferred)
-    - Qt Core, Widgets, OpenGL, Quick, Qml, QuickControls2
-- **OpenGL** 3.3+ support
-
-### Installation
-
-Run the automated setup:
-
-```bash
-make install
+```sh
+make build-app
 ```
 
-This will install all required dependencies on Ubuntu/Debian-based systems.
+`make build-app` builds the game and its runtime assets. Use `make build`
+for all default targets or `make debug` for a separate debug tree in
+`build-debug/`. To limit parallel compilation on a machine with less
+memory, try `make build-app BUILD_JOBS=4`.
 
-## Code Formatting, Linting and Quality
+On Linux, run `./build/bin/standard_of_iron`. On macOS, run
+`open build/bin/standard_of_iron.app`. The Linux shortcut `make run`
+also runs the [stale save cleanup](scripts/purge-stale-saves.py)
+before launching. If you edit a map and want to load an older save for
+comparison, run the executable directly.
 
-Formatting, linting and destructive source rewrites are three separate
-operations with three separate commands. `make format` only ever changes
-whitespace - it never deletes comments and never applies semantic refactors.
+Use `make editor` to open the map editor and `make arena` to stage a
+repeatable [Arena scenario](tools/arena/README.md). On Linux,
+`make run-headless` launches the graphical game under Xvfb. To run just
+the simulation, build `soi_headless` and try the
+[replay check](docs/ARCHITECTURE.md#why-a-replay-can-reproduce-a-battle).
 
-Map and campaign-map JSON (`assets/maps/`, `assets/campaign_map/`) has one
-layout: a small record stays on one line and a list holds one record per line,
-so a diff is the size of the change. `scripts/canonical_json.py` defines it, the
-map editor and the map tools write it, and `format-check` enforces it. After
-editing one of these files by hand, run `make format-changed`.
+### Diagnosing a missing resource
 
-Every command below is a thin wrapper around one driver, `scripts/format.py`,
-which is also what the pre-commit hooks and CI run. Tool versions are pinned in
-`tools/versions.env`.
+On Linux, launch the game with resource diagnostics enabled.
 
-### Setting up the toolchain
-
-```bash
-make format-bootstrap   # install the pinned Python/Node tools, print system hints
-make format-doctor      # report installed vs pinned versions
-make hooks-install      # install the pre-commit git hooks
-```
-
-`format-doctor` fails when a required tool is missing or its _major_ version
-differs from the pin; a minor/patch difference is reported as drift.
-
-### Everyday commands
-
-| Command                     | What it does                                                       |
-| --------------------------- | ------------------------------------------------------------------ |
-| `make format`               | Format every tracked file in place                                 |
-| `make format-check`         | Verify formatting, change nothing (the CI gate)                    |
-| `make format-changed`       | Format only files changed against `FORMAT_BASE`                    |
-| `make format-check-changed` | Fast changed-files check                                           |
-| `make lint`                 | clang-tidy, qmllint, Ruff, ShellCheck, yamllint, JSON syntax       |
-| `make lint-fix`             | Apply the linters' automated fixes - explicit and separate         |
-| `make lint-changed`         | Lint only what changed (includes changed-file clang-tidy)          |
-| `make quality`              | `format-check` + `lint` + quality-marker scan                      |
-| `make validate`             | `quality` + build + tests + content validation                     |
-| `make portability`          | macOS and Windows checks, run from Linux (see below)               |
-| `make strip-comments`       | **Destructive**: delete comments. Needs `STRIP_COMMENTS_CONFIRM=1` |
-
-`FORMAT_BASE` defaults to `origin/main`:
-
-```bash
-FORMAT_BASE=origin/develop make format-check-changed
-```
-
-The driver can also be called directly:
-
-```bash
-python scripts/format.py --all --fix
-python scripts/format.py --all --check
-python scripts/format.py --changed origin/main --check
-python scripts/format.py --staged --fix
-python scripts/format.py --files game/foo.cpp ui/qml/Hud.qml
-python scripts/format.py --all --lint --deep      # includes whole-tree clang-tidy
-```
-
-### Coverage
-
-| Language                         | Formatter                               | Linter                                              |
-| -------------------------------- | --------------------------------------- | --------------------------------------------------- |
-| C/C++                            | clang-format                            | clang-tidy (changed files on PRs, `make lint-deep`) |
-| GLSL (`.frag`, `.vert`, `.glsl`) | clang-format                            | -                                                   |
-| QML                              | qmlformat                               | qmllint (advisory)                                  |
-| Python                           | black                                   | Ruff                                                |
-| Shell                            | shfmt (optional)                        | ShellCheck                                          |
-| CMake                            | gersemi                                 | -                                                   |
-| YAML                             | prettier (optional)                     | yamllint                                            |
-| Markdown                         | prettier (optional)                     | markdownlint (advisory, optional)                   |
-| JSON                             | prettier (optional, excludes `assets/`) | built-in syntax check                               |
-
-Advisory linters report findings without failing the build. Pull requests run
-clang-tidy over the files they change; no CI lane runs it over the whole tree,
-because on one runner that pass ran past three hours. `make lint-deep` runs it
-locally and fails on advisory findings. Generated game data under `assets/` is
-never reformatted, only syntax-checked.
-
-### Installing qmlformat and qmllint
-
-```bash
-sudo apt-get install qt6-declarative-dev-tools   # Ubuntu/Debian (Qt6)
-sudo apt-get install qtdeclarative5-dev-tools    # Ubuntu/Debian (Qt5)
-```
-
-They land in `/usr/lib/qt6/bin/` or `/usr/lib/qt5/bin/`; the driver searches
-those paths automatically, and `QMLFORMAT` / `QMLLINT` override the lookup.
-
-### Catching macOS and Windows problems from Linux
-
-Almost all development happens on Linux, with GCC, libstdc++ and Mesa. The game
-ships on macOS (AppleClang, libc++, Apple's GL front end) and Windows (MSVC).
-Those toolchains reject things this one accepts, and without help you find out
-at the point a release tag is already cut.
-
-Two targets close most of that gap without leaving Linux:
-
-```bash
-make portability-lint    # four static passes, a couple of minutes
-make portability-build   # full compile with the warnings promoted to errors
-```
-
-`make portability-lint` runs `scripts/check-portability.py`, which is four
-passes:
-
-| Pass       | Stands in for          | Finds                                                                                               |
-| ---------- | ---------------------- | --------------------------------------------------------------------------------------------------- |
-| `apple`    | AppleClang + libc++    | Headers libstdc++ leaks and libc++ does not; unsequenced modification; dangling references          |
-| `glsl`     | Apple's GLSL front end | Shaders Mesa accepts and a spec-literal compiler rejects - a missing object on screen, not a crash  |
-| `windows`  | MSVC and NTFS          | Math constants MSVC's `<cmath>` hides; filenames Windows cannot create; `MAX_PATH`; case collisions |
-| `includes` | MSVC's leaner stdlib   | Files using `std::array` and friends without including the header; no compiler here can see these   |
-
-It needs `clang`, `libc++-dev` and `glslang-tools`. Passes whose tool is
-missing are skipped locally; CI passes `--require-all`, so there a missing
-tool is a failure rather than a silent gap.
-
-`includes` is the odd one out: it compiles nothing and reads the include graph
-instead. It has to, because the thing it looks for is invisible to every
-compiler on a Linux machine. libstdc++ and libc++ both hand out `<array>` as a
-side effect of including something else and MSVC does not, so a file that names
-`std::array` without including `<array>` builds green in all three Linux and
-macOS lanes and is a hard error on Windows. That is what broke the first Weekly
-run (2026-08-17): one header, two days after it was written, found by a
-packaging job nobody watches. A first-party header in the chain counts as
-providing what it includes; a standard header arriving through another standard
-header does not.
-
-`make portability-build` configures a separate `build-strict/` tree with
-`-DSOI_STRICT_WARNINGS=ON`. That option is defined in `CMakeLists.txt` and
-splits its diagnostics deliberately: everything that indicates a real defect or
-a divergence between compilers is a **hard error** and sits at zero, so a new
-hit is a regression rather than a backlog item. That set has been ratcheted as
-each class was cleared, and now covers unhandled switch enumerators, range-for
-loops binding to a temporary, shadowed fields, uninitialised conditionals, dead
-stores, old-style casts, `class`/`struct` tag mismatches and missing overrides.
-
-What deliberately stays a warning: `-Wmissing-field-initializers` (184 sites,
-value-initialisation is well defined), `-Wshorten-64-to-32` (94, mostly
-`EntityID` packed into a GPU-side `uint32`, each needing its own judgement) and
-the `-Wunused-variable`/`-function`/`-parameter` family. Promoting those would
-bury the signal rather than add any.
-
-In CI, `glsl`, `windows` and `includes` run in the `portability` job of
-`quality.yml` on every pull request, because they need no compiler and finish
-in a minute. `apple` needs a configured tree and costs about 118 CPU minutes -
-half an hour of a four-core runner - so it runs in its own `portability` job
-of `weekly.yml`. Not in `build-linux.yml`: that job is on ubuntu-22.04
-for AppImage glibc reasons and `-Wnan-infinity-disabled` needs Clang 18. An
-unknown `-Werror=` name is only a warning to Clang, so on an older one the
-fast-math guard would appear to pass without ever being checked;
-`check-portability.py` refuses to run rather than report a green it did not
-earn.
-
-## Continuous Integration
-
-**Pull requests** run source policy, formatting, lint and portability checks
-before the Linux build. The build compiles the game, content validator and
-all test suites. It runs the fast profile, a replay, localized startup checks
-and software OpenGL tests. Pushes to `main` refresh the shared compiler and
-baked asset caches.
-
-**Reading a run** starts with the job summary for suite timings and the
-slowest tests. The console shows test counts, skips, release checks and
-compiler diagnostics. When a job fails, download its `diagnostics-*` artifact
-for full logs and any GoogleTest reports. These expire after seven days.
-Re-run with debug logging to stream all output from `scripts/ci-run.py`.
-Local test commands keep their usual output.
-
-**Weekly** runs the Clang and libc++ portability pass, sanitizers, coverage
-and packaging checks on Linux, macOS and Windows. **Extended Validation**
-runs simulation budgets, terrain checks and the full test profile. The AI
-matches and campaign playthroughs run in separate jobs. Both workflows also
-support manual runs.
-
-**Releases** start with the pull request checks. Each platform builds the
-game, exercises its packaged renderer and verifies the Steam payload. The
-job summary reports the executable and package sizes separately. All three
-packages and their SHA-256 checksums must pass verification before publishing.
-Debug symbols stay in separate workflow artifacts.
-
-Use the release workflow's default `dry-run` option to check candidates
-without publishing. Only the publish job has write access to releases.
-Third-party actions are pinned to commit SHAs.
-
-## Building the Project
-
-### Standard Build
-
-```bash
-make build
-```
-
-### Debug Build
-
-```bash
-make debug
-```
-
-### Release Build
-
-```bash
-make release
-```
-
-### Clean Build
-
-```bash
-make rebuild
-```
-
-## Running the Application
-
-### Run the Game
-
-```bash
-make run
-```
-
-### Run the Map Editor
-
-```bash
-make editor
-```
-
-### Run the Arena Playground
-
-```bash
-make arena
-```
-
-### Run in Headless Mode (for CI)
-
-```bash
-make run-headless
-```
-
-### Diagnose a Missing Resource
-
-`Utils::Resources::resolve_resource_path()` (`utils/resource_utils.h`) looks for
-a `:/` path on disk above the application and current directories, then in the
-compiled resources under several roots, and hands the path back unchanged when
-nothing matches. Set `SOI_RESOURCE_DIAGNOSTICS=1` to have every failed lookup
-log what it tried:
-
-```bash
+```sh
 SOI_RESOURCE_DIAGNOSTICS=1 ./build/bin/standard_of_iron
 ```
 
-```text
-Could not resolve resource: :/assets/data/nations/rome.json
-Checked:
-- /path/to/build/bin/assets/data/nations/rome.json
-- /path/to/build/assets/data/nations/rome.json
-- ...
-- :/assets/data/nations/rome.json
-- :/StandardOfIron/assets/data/nations/rome.json
-- :/qt/qml/StandardOfIron/assets/data/nations/rome.json
-- :/qt/qml/default/assets/data/nations/rome.json
+For a path beginning with `:/`, the [resource resolver](utils/resource_utils.h)
+checks files on disk above the application and working directories before
+trying the embedded Qt resources. A local file can therefore hide an
+embedded copy. The diagnostic prints every location tried for a failed
+lookup. Some callers deliberately probe for optional resources.
+
+## Formatting and linting
+
+The [formatting driver](scripts/format.py) reads tool versions from
+[tools/versions.env](tools/versions.env). Run `make format-bootstrap` to
+install the Python and Node tools, then `make format-doctor` to check the
+versions and identify missing system tools. On Debian and Ubuntu the Qt
+formatting and lint tools are in `qt6-declarative-dev-tools`. Set
+`QMLFORMAT` or `QMLLINT` to point to a specific binary.
+
+To check the files changed against `origin/main`, run the following.
+
+```sh
+make format-check-changed
+make lint-changed
 ```
 
-Successful lookups never log, and the switch is off by default. Some callers
-probe for optional files on purpose, so a few reports are expected. Code and
-tests can call `resolve_resource_path_with_diagnostics()` for the same list
-without logging, or `set_resource_diagnostics_enabled()` to flip the switch.
+Set `FORMAT_BASE` to compare against another branch. Use `make format-changed`
+to apply formatting to those files, or `make format-staged` for the staged
+selection. Review the diff before committing. To check a single document,
+run `python3 scripts/format.py --files docs/ARCHITECTURE.md --check`.
+
+**Some Make targets rewrite source files.** The [Makefile](Makefile)
+passes `--strip-comments` to `make format` and enables automatic lint fixes,
+including Ruff's unsafe fixes. Plain `make lint` also strips comments by
+default, which affects `make quality` and `make validate` through their
+dependencies. For a full check that leaves source comments in place, use
+`make quality LINT_STRIP=`. The equivalent formatting and lint checks in
+[CI](.github/workflows/quality.yml) call the driver directly.
+
+```sh
+python3 scripts/format.py --all --check --strict
+python3 scripts/format.py --all --lint --strict
+```
+
+C++ follows [.clang-format](.clang-format) with two-space indentation,
+attached braces and an 88-column limit. The project also uses clang-format
+for GLSL, qmlformat for QML, Black for Python, shfmt for shell, gersemi for
+CMake and Prettier for Markdown, YAML and eligible JSON. The
+[map formatter](scripts/canonical_json.py) keeps short records together
+in map and campaign map JSON. Run `make format-changed` after hand edits.
+
+### Checking other platforms from Linux
+
+`make portability-lint` runs the [portability checks](scripts/check-portability.py).
+The Apple pass uses Clang and libc++ against a configured build. The GLSL
+pass checks shaders with glslang. The Windows pass catches incompatible
+paths and compiler assumptions. The include pass finds dependencies on
+indirect includes, such as code that uses `std::array` without including
+`<array>`.
+
+Install `clang`, `libc++-dev` and `glslang-tools` for all passes.
+Local checks can skip a missing tool. CI uses `--require-all` for the
+passes it selects. `make portability-build` compiles a separate Ninja
+build in `build-strict/` with `SOI_STRICT_WARNINGS=ON`.
+`make portability` runs both targets.
 
 ## Testing
 
-```bash
-make test
+Run `make test` to build and run the [test suites](tests/README.md).
+For a documentation change, these checks verify the architecture counts
+and the file and function names in the two source guides.
+
+```sh
+python3 scripts/check-architecture-doc.py
+python3 scripts/check-navigation-guides.py
 ```
 
-Both `make test` and all four CI workflows call `scripts/run-tests.sh`, so there
-is one answer to what running the tests means. A suite listed there but missing
-from the build directory is an error rather than a skip.
+For a gameplay fix, start with a test that reproduces the behaviour. If
+it depends on the timing of several systems, include a replay or an Arena
+scenario that another contributor can run. When changing a component,
+check what should survive saving and loading.
 
-### Global state and the AI workers
+## Opening a pull request
 
-An AI job runs on a worker thread and holds raw pointers into the global
-registries for as long as it takes: its context points at a `Nation` inside
-`NationRegistry`, and the production behaviour walks that nation's troop list.
-The job outlives the test body that submitted it.
+Create a branch for one change. Run the relevant tests and review the diff,
+including changes to generated files. For the full local checks, use
+`make validate LINT_STRIP=`. The target runs quality checks, builds the
+project, runs the test suites and validates content.
 
-A fixture that holds its `World` as a member and clears those registries in
-`TearDown` therefore frees the nation under a thread still reading it -
-AddressSanitizer caught exactly that as a heap-use-after-free in
-`ProductionBehavior::execute`. Call `TestSupport::quiesce_ai(world)` from
-`tests/support/ai_quiesce.h` first; it stops and joins the workers, which is
-the ordering the game itself observes in `App::Core::SkirmishLoader`. A fixture
-whose `World` is a local inside the test body gets this for free, because the
-`World` is destroyed at the end of the body and `~AISystem` joins.
+In the [pull request](.github/pull_request_template.md), explain what
+changed, why it matters and how you verified it. Include a short way to
+reproduce a gameplay issue and a screenshot for a visible change when
+useful. For third-party material, include the source and licence.
 
-## Code Style Guidelines
+## Continuous integration
 
-### C++ Style
+The [pull request workflow](.github/workflows/pr.yml) runs quality checks
+and a Linux Debug build in parallel. The build exercises all nine GoogleTest
+suites using the fast profile, a short replay and graphics and startup
+checks. For a failure, start with the job summary. The `diagnostics-*`
+artifacts contain logs and test reports.
 
-- Follow the `.clang-format` configuration
-- Use C++20 features appropriately
-- 4-space indentation (no tabs)
-- 88 character line limit
-- Place braces on the same line (`Attach` style)
-
-### QML Style
-
-- Use qmlformat's default style
-- Keep property ordering consistent
-- Use proper indentation for nested elements
-
-### Shader Style
-
-- Use clang-format for consistent indentation
-- Follow GLSL naming conventions
-- Comment complex shader operations when necessary
-
-## Commit Guidelines
-
-1. **Format and lint your code**
-   Always run:
-
-    ```bash
-    make format
-    make quality
-    ```
-
-    Installing the hooks once (`make hooks-install`) does this automatically for
-    staged files.
-
-2. **Ensure the project builds successfully**
-   Run:
-
-    ```bash
-    make build
-    ```
-
-    This also regenerates ignored creature assets in `assets/creatures/`.
-
-3. **Test your changes**
-   Run relevant tests and verify the game launches correctly.
-
-4. **Write clear commit messages**
-   Describe what changed and why.
-
-## Pull Request Process
-
-1. Fork the repository
-
-2. Create a feature branch:
-
-    ```bash
-    git checkout -b feature/amazing-feature
-    ```
-
-3. Make your changes
-
-4. Format and check your code:
-
-    ```bash
-    make format
-    make quality
-    ```
-
-5. Ensure the project builds and passes its tests:
-
-    ```bash
-    make validate
-    ```
-
-6. Commit your changes with a clear commit message
-
-7. Push your branch:
-
-    ```bash
-    git push origin feature/amazing-feature
-    ```
-
-8. Open a Pull Request
+[Weekly checks](.github/workflows/weekly.yml) cover the Apple portability
+pass, sanitizers, coverage and packaging. [Extended validation](.github/workflows/extended-validation.yml)
+runs the longer scenarios. The [release workflow](.github/workflows/release.yml)
+builds and verifies packages for Linux, macOS and Windows. Use its dry run
+to check a candidate without publishing.
 
 ## Contributor License Agreement
 
