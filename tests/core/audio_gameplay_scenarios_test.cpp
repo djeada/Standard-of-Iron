@@ -22,6 +22,7 @@
 #include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/entity.h"
+#include "game/core/event_manager.h"
 #include "game/core/local_audience.h"
 #include "game/core/world.h"
 #include "game/formation/unit_layout.h"
@@ -31,7 +32,10 @@
 #include "game/session/selection_service.h"
 #include "game/systems/builder_product_types.h"
 #include "game/systems/building_collision_registry.h"
+#include "game/systems/combat_system/combat_action_processor.h"
 #include "game/systems/combat_system/damage_application.h"
+#include "game/systems/combat_system/iron_dragon_breath.h"
+#include "game/systems/combat_system/rts_commander_attack.h"
 #include "game/systems/combat_system/structure_fire.h"
 #include "game/systems/commander_system.h"
 #include "game/systems/default_content.h"
@@ -630,6 +634,62 @@ TEST_F(AudioGameplayScenarioTest, ABuildingComingDownIsHeardAsAStructureNotASold
       << "the player's barracks was levelled without a sound";
   EXPECT_EQ(requests(Game::Audio::Cue::k_combat_death), 0U)
       << "a falling building cried out like a man";
+}
+
+TEST_F(AudioGameplayScenarioTest, ADragonRisesAndDiesWithoutAHumanDeathCry) {
+  using Game::Units::SpawnType;
+  auto* dragon = add_soldier(k_enemy_owner, SpawnType::IronDragon, 4.0F);
+  auto* archer = add_soldier(k_local_owner, SpawnType::Archer, 0.0F);
+  auto& events = Engine::Core::EventManager::instance();
+  events.publish(Engine::Core::UnitSpawnedEvent(
+      dragon->get_id(), k_enemy_owner, SpawnType::IronDragon, true));
+  EXPECT_EQ(requests(Game::Audio::Cue::k_combat_dragon_rouse), 0U);
+  events.publish(Engine::Core::UnitSpawnedEvent(
+      dragon->get_id(), k_enemy_owner, SpawnType::IronDragon, false));
+  EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_dragon_rouse));
+
+  Game::Systems::Combat::apply_unit_damage(&m_world, dragon, 10000, archer->get_id());
+  EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_dragon_fall));
+  EXPECT_EQ(requests(Game::Audio::Cue::k_combat_death), 0U);
+}
+
+TEST_F(AudioGameplayScenarioTest, ADragonWarnsBeforeReleaseAndAPriestKeepsItsSpell) {
+  using Game::Units::SpawnType;
+  namespace Combat = Game::Systems::Combat;
+  auto* dragon = add_soldier(k_enemy_owner, SpawnType::IronDragon, 0.0F);
+  auto* target = add_soldier(k_local_owner, SpawnType::Archer, 6.0F);
+  auto* priest = add_soldier(k_enemy_owner, SpawnType::GravePriest, 1.0F);
+  m_world.add_system(std::make_unique<Game::Systems::ProjectileSystem>());
+  auto* shots = m_world.get_system<Game::Systems::ProjectileSystem>();
+  ASSERT_NE(shots, nullptr);
+  for (auto* caster : {dragon, priest}) {
+    auto* spell =
+        m_world.emplace<Engine::Core::SpecialAttackComponent>(caster->get_id());
+    spell->projectile_kind = Game::Systems::ProjectileKind::Fireball;
+    spell->use_projectile_system = true;
+  }
+  Combat::begin_rts_bow_action(m_world, dragon, target, 60, 2.8F);
+  Combat::commit_dragon_breath(m_world, *dragon, *target);
+  auto const* action =
+      m_world.try_get<Engine::Core::RpgCommanderActionComponent>(dragon->get_id());
+  ASSERT_NE(action, nullptr);
+  float const duration = action->action_duration;
+  Combat::process_authored_combat_action(&m_world, *dragon, nullptr, duration * 0.40F);
+  shots->update(&m_world, 0.01F);
+  EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_dragon_inhale));
+  EXPECT_EQ(requests(Game::Audio::Cue::k_combat_dragon_fire), 0U);
+
+  Combat::process_authored_combat_action(&m_world, *dragon, nullptr, duration * 0.1F);
+  shots->update(&m_world, 0.01F);
+  EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_dragon_fire));
+  EXPECT_EQ(requests(Game::Audio::Cue::k_combat_spell_cast), 0U);
+
+  Combat::begin_rts_bow_action(m_world, priest, target, 30, 2.3F);
+  Combat::process_authored_combat_action(&m_world, *priest, nullptr, 0.5F);
+  shots->update(&m_world, 0.01F);
+  EXPECT_EQ(requests(Game::Audio::Cue::k_combat_dragon_inhale), 1U);
+  EXPECT_TRUE(heard(Game::Audio::Cue::k_combat_spell_cast));
+  EXPECT_EQ(requests(Game::Audio::Cue::k_combat_dragon_fire), 1U);
 }
 
 TEST_F(AudioGameplayScenarioTest, AnArrowLeavingTheBowIsHeard) {

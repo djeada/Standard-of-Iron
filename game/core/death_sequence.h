@@ -110,6 +110,9 @@ resolve_death_profile(const UnitComponent* unit,
           static_cast<std::uint8_t>(DeathSequenceProfile::Elephant)) {
     return static_cast<DeathSequenceProfile>(unit->death_sequence_override);
   }
+  if (unit->spawn_type == SpawnType::IronDragon) {
+    return DeathSequenceProfile::IronDragon;
+  }
   if (unit->spawn_type == SpawnType::Elephant) {
     return DeathSequenceProfile::Elephant;
   }
@@ -148,6 +151,12 @@ resolve_death_timing(DeathSequenceProfile profile,
     timing.state_duration = 1.20F;
     timing.sink_duration = 1.8F;
     timing.sequence_variant = 0U;
+    break;
+  case DeathSequenceProfile::IronDragon:
+    // The wing stall and fall take 0.90 s, then the neck and tail settle.
+    timing.state_duration = 1.50F;
+    timing.dead_hold_duration = 10.0F;
+    timing.sink_duration = 2.4F;
     break;
   case DeathSequenceProfile::Elephant:
     timing.state_duration = 1.50F;

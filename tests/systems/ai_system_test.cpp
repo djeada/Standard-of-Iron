@@ -1231,6 +1231,9 @@ TEST_F(AISystemTest, EstablishedSepulcherShrinesRaiseOnlyOneDragon) {
   auto priest = make_unit(6, 14.0F, 10.0F);
   priest.spawn_type = SpawnType::GravePriest;
   snapshot.friendly_units.push_back(priest);
+  snapshot.sepulcher_dragon_reserved = true;
+  EXPECT_EQ(dragons_ordered(), 0);
+  snapshot.sepulcher_dragon_reserved = false;
   EXPECT_EQ(dragons_ordered(), 1);
   snapshot.friendly_units.front().production.queued = {TroopType::IronDragon};
   EXPECT_EQ(dragons_ordered(), 0);
@@ -1967,6 +1970,47 @@ TEST_F(AISystemTest, AssaultBehaviorImmediatelyBreachesHostileGateAcrossAttackLa
   EXPECT_EQ(commands.front().type, Game::Systems::AI::AICommandType::AttackTarget);
   EXPECT_EQ(commands.front().target_id, 101U);
   EXPECT_TRUE(commands.front().should_chase);
+}
+
+TEST_F(AISystemTest, IronDragonFliesOverTheGateWhileTheColumnBreachesIt) {
+  using namespace Game::Systems::AI;
+  AssaultBehavior behavior;
+  AISnapshot snapshot;
+  auto dragon = make_unit(1, 0.F, 0.F);
+  dragon.is_assault = true;
+  dragon.spawn_type = Game::Units::SpawnType::IronDragon;
+  dragon.has_march_target = true;
+  dragon.march_target_reachable = false;
+  dragon.march_target_x = 30.F;
+  auto infantry = make_unit(2, 0.F, 1.F);
+  infantry.is_assault = true;
+  snapshot.friendly_units = {dragon, infantry};
+  auto gate = make_enemy_building(101, 10.F, 0.F);
+  gate.spawn_type = Game::Units::SpawnType::WallGate;
+  snapshot.visible_enemies = {gate, make_enemy(102, 30.F, 0.F)};
+  AIContext context;
+  context.player_id = 3;
+  context.assault_unit_ids = {1U, 2U};
+  context.assault_unit_count = 2;
+  std::vector<AICommand> orders;
+  behavior.execute(snapshot, context, 1.1F, orders);
+  ASSERT_EQ(orders.size(), 2U);
+  for (auto const& order : orders) {
+    ASSERT_EQ(order.units.size(), 1U);
+    if (order.units.front() == dragon.id) {
+      EXPECT_EQ(order.type, AICommandType::MoveUnits);
+      ASSERT_EQ(order.move_target_x.size(), 1U);
+      EXPECT_FLOAT_EQ(order.move_target_x.front(), 30.F);
+    } else {
+      EXPECT_EQ(order.type, AICommandType::AttackTarget);
+      EXPECT_EQ(order.target_id, gate.id);
+    }
+  }
+  orders.clear();
+  dragon.attack_target_id = 102;
+  snapshot.friendly_units = {dragon};
+  behavior.execute(snapshot, context, 1.1F, orders);
+  EXPECT_TRUE(orders.empty());
 }
 
 TEST_F(AISystemTest, AssaultBehaviorDoesNotReplaceActiveAuthoredMarch) {

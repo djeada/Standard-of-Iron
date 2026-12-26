@@ -139,6 +139,7 @@ auto stable_combat_creature_lod(const Engine::Core::UnitComponent* unit,
     case SpawnType::MountedSwordsman:
       full_distance = settings.horse_full_detail_distance();
       break;
+    case SpawnType::IronDragon:
     case SpawnType::Elephant:
       full_distance = settings.elephant_full_detail_distance();
       break;

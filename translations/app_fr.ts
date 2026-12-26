@@ -11733,8 +11733,8 @@ pour voir l’aperçu</translation>
         <translation>Repliez les rangs disloqués derrière la porte et postez des troupes fraîches sur la crête. Personne n’affronte les morts à découvert.</translation>
     </message>
     <message>
-        <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
-        <translation>Les tumulus de la rive nord se sont ouverts. Tout ce qu’ils recelaient marche vers le sud. Un seul pont franchit l’Eau grise. Défendez-le contre quatre soulèvements des morts d’ampleur croissante avec un mur, deux crêtes et cent hommes.</translation>
+        <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
+        <translation>Défendez le pont sur l’Eau grise contre quatre soulèvements des morts. Renforcez la porte entre les vagues. Gardez des archers sur les deux crêtes pour affronter le Gardien des cendres, le dragon enseveli sous la route.</translation>
     </message>
     <message>
         <source>The bridge is gone. Take the south road and do not stop, and do not look back at who is following.</source>
@@ -11753,8 +11753,8 @@ pour voir l’aperçu</translation>
         <translation>Le premier soulèvement</translation>
     </message>
     <message>
-        <source>The last rising</source>
-        <translation>Le dernier soulèvement</translation>
+        <source>The Cinder Warden</source>
+        <translation>Le Gardien des cendres</translation>
     </message>
     <message>
         <source>The second rising</source>
@@ -12105,8 +12105,8 @@ pour voir l’aperçu</translation>
         <translation>La mort de votre commandant entraîne la défaite. Gardez-le derrière les lanciers. S’il tombe, toute l’armée se disperse et la bataille prend fin.</translation>
     </message>
     <message>
-        <source>The barrow diggers</source>
-        <translation>Les fouilleurs de tumulus</translation>
+        <source>The barrow bowmen</source>
+        <translation>Les archers des tumulus</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -12309,8 +12309,8 @@ pour voir l’aperçu</translation>
         <translation>Repoussez les deux soulèvements au champ des tumulus.</translation>
     </message>
     <message>
-        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
-        <translation>Vainquez les gardiens et tenez le Sépulcre de fer.</translation>
+        <source>Slay the Iron Dragon and its guardians, then hold the Iron Sepulcher.</source>
+        <translation>Tuez le Dragon de fer et ses gardiens, puis tenez le Sépulcre de fer.</translation>
     </message>
     <message>
         <source>Drowned Chapel</source>
@@ -12345,8 +12345,8 @@ pour voir l’aperçu</translation>
         <translation>Je ferai l’appel moi-même. Cette fois, vous pouvez répondre.</translation>
     </message>
     <message>
-        <source>My name this time. Form up between the statues. Let them come to us.</source>
-        <translation>Mon nom, cette fois. En formation entre les statues. Laissons-les venir à nous.</translation>
+        <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
+        <translation>Mon nom, cette fois. Lanciers, entre les statues ! Archers, répartissez-vous sur les deux flancs et tenez la position.</translation>
     </message>
     <message>
         <source>North Watch</source>
@@ -12405,8 +12405,8 @@ pour voir l’aperçu</translation>
         <translation>Les fiévreux ont leurs remèdes. Dès l’aube, la garde recommence à cuire le pain.</translation>
     </message>
     <message>
-        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
-        <translation>La liste s’achève au Sépulcre de fer. La route haute va vers le nord, celle des tombes vers l’est.</translation>
+        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
+        <translation>Les archers savent ce qui dort sous le sanctuaire. Gardez-les en vie. Prenez la route haute vers le nord ou celle des tombes vers l’est.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -12453,8 +12453,8 @@ pour voir l’aperçu</translation>
         <translation>Brisez les cinq colonnes au gué.</translation>
     </message>
     <message>
-        <source>Break all four risings on the bridge.</source>
-        <translation>Repoussez les quatre soulèvements sur le pont.</translation>
+        <source>Break all four risings and bring down the Cinder Warden.</source>
+        <translation>Repoussez les quatre soulèvements et abattez le Gardien des cendres.</translation>
     </message>
     <message>
         <source>Bring home 800 timber and 210 stone.</source>
@@ -12737,16 +12737,16 @@ pour voir l’aperçu</translation>
         <translation>Détruisez la vieille tombe au nord de votre colline avant que les Romains ne comptent ses morts parmi les leurs.</translation>
     </message>
     <message>
-        <source>The barrow kings are on the road. That dragon can fly straight over the gate. Archers, spread out on the ridges and bring it down first!</source>
-        <translation>Les rois des tumulus sont sur la route. Ce dragon peut survoler la porte sans peine. Archers, dispersez-vous sur les crêtes et abattez-le en premier !</translation>
+        <source>The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!</source>
+        <translation>Le Gardien des cendres survole la rivière. Faites monter une autre compagnie d’archers là-haut. Laissez quatre pas entre les compagnies et tenez la position. Si le sol s’illumine, bougez !</translation>
     </message>
     <message>
         <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
         <translation>Les tumulus s’ouvrent. Laissez les premiers rangs s’avancer jusqu’au pont. Il fait sept pas de large et nous défendrons chacun de ces pas.</translation>
     </message>
     <message>
-        <source>Wings above the tombs. Open the ranks before it breathes fire. Archers, aim between the ribs!</source>
-        <translation>Des ailes au-dessus des tombes ! Ouvrez les rangs avant qu’il ne crache du feu. Archers, visez entre les côtes !</translation>
+        <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
+        <translation>Des ailes au-dessus des tombes ! Si un cercle de feu se forme sous vos pieds, sortez-en en courant. Archers, visez entre les côtes !</translation>
     </message>
 </context>
 <context>
@@ -18870,16 +18870,16 @@ Clic droit pour annuler.</translation>
         <translation>Sélectionnez un philosophe pour étudier l’habitat ou la maçonnerie. Deux philosophes peuvent mener des recherches différentes en parallèle. Ordonnez à l’un d’attaquer&#xa0;: il foudroie la cible, blessant et ralentissant tout le monde autour d’elle.</translation>
     </message>
     <message>
-        <source>Flies over walls and rivers. Its fire bursts among packed ranks and leaves the ground alight.</source>
-        <translation>Survole les murailles et les rivières. Son feu éclate au milieu des rangs serrés et embrase le sol.</translation>
+        <source>Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.</source>
+        <translation>Survole les murailles et les rivières, tourne autour des troupes en rangs serrés et embrase le sol sous leurs pieds.</translation>
     </message>
     <message>
         <source>Iron Dragon</source>
         <translation>Dragon de fer</translation>
     </message>
     <message>
-        <source>Spread out and loose arrows from beyond its reach while it draws its next breath.</source>
-        <translation>Dispersez vos troupes et tirez des flèches hors de sa portée pendant qu’il reprend son souffle.</translation>
+        <source>Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.</source>
+        <translation>Quand ses côtes s’illuminent, surveillez le sol. Dispersez vos troupes avant qu’il ne crache du feu et décochez vos flèches pendant qu’il vire.</translation>
     </message>
     <message>
         <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>

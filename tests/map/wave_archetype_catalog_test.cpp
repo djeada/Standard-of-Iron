@@ -75,6 +75,32 @@ TEST(WaveArchetypeCatalog, AWaveIsScaledAsAWholeAndNoRoleIsLost) {
   }
 }
 
+TEST(WaveArchetypeCatalog, DifficultyScalesTheEscortAroundTheCinderWarden) {
+  std::vector<WaveComposition> wave(3);
+  wave[0].type = QStringLiteral("skeleton_swordsman");
+  wave[0].count = 3;
+  wave[1].type = QStringLiteral("iron_dragon");
+  wave[1].elite = true;
+  wave[1].title = QStringLiteral("The Cinder Warden");
+  wave[2].type = QStringLiteral("grave_priest");
+  wave[2].count = 3;
+
+  const auto hard = scale_wave_composition(wave, 1.5F);
+  ASSERT_EQ(hard.size(), 3U);
+  EXPECT_EQ(hard[0].count, 5);
+  EXPECT_EQ(hard[1].count, 1);
+  EXPECT_EQ(hard[2].count, 4) << "rounding carries across the dragon";
+  const auto very_hard = scale_wave_composition(wave, 2.F);
+  EXPECT_EQ(very_hard[1].count, 1);
+  EXPECT_TRUE(very_hard[1].elite);
+  EXPECT_EQ(very_hard[1].title, wave[1].title);
+  EXPECT_EQ(total_units(very_hard), 13);
+
+  wave[1].count = 2;
+  const auto smaller = scale_wave_composition(wave, .5F);
+  EXPECT_EQ(smaller[1].count, 2);
+}
+
 TEST(WaveArchetypeCatalog, ElitesAndTitlesSurviveScaling) {
   std::vector<WaveComposition> source;
   WaveComposition guard;

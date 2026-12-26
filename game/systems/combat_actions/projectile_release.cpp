@@ -167,9 +167,14 @@ auto release_projectile_for_action(Engine::Core::World* world,
                                      Dragon::k_mouth_height,
                                      std::cos(yaw) * Dragon::k_mouth_forward);
   }
-  // A spell bursts among the men, wherever they have run to.
+  // A dragon commits when it inhales. Infantry may have cleared the marked
+  // ground by release, even while the original target is still alive.
+  auto const* mark = dragon_fire && special_attack && special_attack->breath_target
+                         ? &*special_attack->breath_target
+                         : nullptr;
   QVector3D const struck =
-      Game::Systems::is_area_spell_kind(projectile_kind)
+      mark != nullptr ? *mark
+      : Game::Systems::is_area_spell_kind(projectile_kind)
           ? FormationCombat::man_in_the_middle(*target, target_pos.y())
                 .value_or(target_pos)
           : target_pos;
@@ -193,7 +198,7 @@ auto release_projectile_for_action(Engine::Core::World* world,
                                  splash_damage_multiplier,
                                  friendly_fire,
                                  Game::Systems::ArrowVisualStyle::Focused,
-                                 target_pos,
+                                 mark != nullptr ? *mark : target_pos,
                                  dragon_fire ? 0.08F : 1.0F,
                                  dragon_fire ? 1.5F : 1.0F);
 

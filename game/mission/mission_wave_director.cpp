@@ -34,20 +34,6 @@ auto is_entity_alive(Engine::Core::World& world,
   return unit != nullptr && unit->health > 0;
 }
 
-auto is_entity_holding_the_field(Engine::Core::World& world,
-                                 Engine::Core::EntityID entity_id) -> bool {
-  auto* entity = world.get_entity(entity_id);
-  if (entity == nullptr) {
-    return false;
-  }
-  auto* unit = entity->get_component<Engine::Core::UnitComponent>();
-  if (unit == nullptr || unit->health <= 0) {
-    return false;
-  }
-  const auto* morale = entity->get_component<Engine::Core::MoraleComponent>();
-  return morale == nullptr || !morale->routing;
-}
-
 auto beat_of(const PendingMissionWave& wave) -> WaveBeat {
   return {.owner_id = wave.owner_id,
           .phase_index = wave.phase_index,
@@ -111,11 +97,19 @@ auto MissionWaveDirector::wave_is_cleared(const PendingMissionWave& wave) const
   int alive = 0;
   int holding = 0;
   for (const auto entity_id : wave.spawned_entity_ids) {
-    if (is_entity_alive(*m_world, entity_id)) {
-      alive++;
+    auto const* unit = m_world->try_get<Engine::Core::UnitComponent>(entity_id);
+    if (!unit || unit->health <= 0) {
+      continue;
     }
-    if (is_entity_holding_the_field(*m_world, entity_id)) {
-      holding++;
+    // A few stragglers can be ignored. The Warden is a victory objective,
+    // even when it is the only one left over the bridge.
+    if (wave.final_wave && unit->spawn_type == Game::Units::SpawnType::IronDragon) {
+      return false;
+    }
+    ++alive;
+    auto const* morale = m_world->try_get<Engine::Core::MoraleComponent>(entity_id);
+    if (!morale || !morale->routing) {
+      ++holding;
     }
   }
 

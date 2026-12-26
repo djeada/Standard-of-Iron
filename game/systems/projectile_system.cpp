@@ -7,6 +7,7 @@
 #include <map>
 #include <string_view>
 
+#include "../audio/cue_ids.h"
 #include "../core/ambient_session.h"
 #include "../core/component_gameplay.h"
 #include "../core/event_manager.h"
@@ -40,7 +41,7 @@ auto launch_cue_for_kind(ProjectileKind kind,
   case ProjectileKind::FlamingStone:
     return "combat.siege_launch";
   case ProjectileKind::Fireball:
-    return "combat.spell_cast";
+    return Game::Audio::Cue::k_combat_spell_cast;
   case ProjectileKind::Thunderbolt:
     return "combat.thunderbolt_cast";
   default:
@@ -393,10 +394,16 @@ void ProjectileSystem::flush_launch_cues(Engine::Core::World* world) {
             : nullptr;
     int const owner_id = attacker != nullptr ? attacker->owner_id : 0;
 
-    bool const personal = std::string_view(pending.cue_id) == "combat.bow_loose_heavy";
+    auto const* cue_id = pending.cue_id;
+    if (attacker != nullptr &&
+        attacker->spawn_type == Game::Units::SpawnType::IronDragon &&
+        std::string_view(cue_id) == Game::Audio::Cue::k_combat_spell_cast) {
+      cue_id = Game::Audio::Cue::k_combat_dragon_fire;
+    }
+    bool const personal = std::string_view(cue_id) == "combat.bow_loose_heavy";
     Engine::Core::AudioCueEvent cue =
-        personal ? Engine::Core::AudioCueEvent::for_owner(owner_id, pending.cue_id)
-                 : Engine::Core::AudioCueEvent(pending.cue_id);
+        personal ? Engine::Core::AudioCueEvent::for_owner(owner_id, cue_id)
+                 : Engine::Core::AudioCueEvent(cue_id);
     cue.at(pending.position.x(), pending.position.y(), pending.position.z());
     Engine::Core::EventManager::instance().publish(cue);
     if (pending.counts_toward_volley) {

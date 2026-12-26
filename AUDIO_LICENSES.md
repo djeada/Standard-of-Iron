@@ -52,8 +52,8 @@ The ElevenLabs renders were generated under a licence held by the project author
 | Licence | Files |
 | --- | ---: |
 | CC0 1.0 | 139 |
+| Own work (MIT) | 72 |
 | ElevenLabs licence held by the project author; commercial use permitted | 71 |
-| Own work (MIT) | 63 |
 | CC Public Domain Mark 1.0 | 22 |
 | Public Domain Mark 1.0 | 11 |
 | Public domain | 9 |
@@ -420,6 +420,15 @@ The ElevenLabs renders were generated under a licence held by the project author
 
 | File | Origin | Licence |
 | --- | --- | --- |
+| `dragon_fall.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `combat.dragon_fall` | Own work (MIT) |
+| `dragon_fire.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `combat.dragon_fire` | Own work (MIT) |
+| `dragon_fire_v2.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `combat.dragon_fire` | Own work (MIT) |
+| `dragon_inhale.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `combat.dragon_inhale` | Own work (MIT) |
+| `dragon_inhale_v2.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `combat.dragon_inhale` | Own work (MIT) |
+| `dragon_rouse.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `combat.dragon_rouse` | Own work (MIT) |
+| `dragon_wing.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `move.dragon_wing` | Own work (MIT) |
+| `dragon_wing_v2.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `move.dragon_wing` | Own work (MIT) |
+| `dragon_wing_v3.ogg` | Synthesised by `tools/audio_synth/cues.py`, recipe `move.dragon_wing` | Own work (MIT) |
 | `skeletons_rise.ogg` | ElevenLabs render `Rise_of_the_Ossuary`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 
 ### `sfx/wildlife/`

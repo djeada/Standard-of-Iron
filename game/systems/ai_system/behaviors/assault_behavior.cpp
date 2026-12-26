@@ -278,6 +278,45 @@ auto select_assault_target(const AISnapshot& snapshot,
   return best;
 }
 
+// Breaching orders belong to the ground column. Send a flyer over the gate
+// and let it choose a group to burn as it comes into range. Reissuing an
+// attack order here would also break its wind-up and recovery on every scan.
+void fly_over_defences(const AISnapshot& snapshot,
+                       const EntitySnapshot& unit,
+                       BehaviorPriority priority,
+                       AIContext& context,
+                       std::vector<AICommand>& commands) {
+  if (unit.attack_target_id != 0 || unit.movement.has_target) {
+    return;
+  }
+  auto const* prey = select_assault_target(snapshot, unit.pos_x, unit.pos_z, true);
+  if (!prey && !unit.has_march_target) {
+    return;
+  }
+  AICommand order;
+  order.units = claim_units({unit.id},
+                            priority,
+                            "assaulting",
+                            context,
+                            snapshot.game_time,
+                            k_assault_update_interval);
+  if (order.units.empty()) {
+    return;
+  }
+  order.owner = priority;
+  if (prey && prey->is_building) {
+    order.type = AICommandType::AttackTarget;
+    order.target_id = prey->id;
+    order.should_chase = true;
+  } else {
+    order.type = AICommandType::MoveUnits;
+    order.move_target_x = {prey ? prey->pos_x : unit.march_target_x};
+    order.move_target_y = {0.F};
+    order.move_target_z = {prey ? prey->pos_z : unit.march_target_z};
+  }
+  commands.push_back(std::move(order));
+}
+
 } // namespace
 
 auto AssaultBehavior::advance_is_stalled(Engine::Core::EntityID unit_id,
@@ -330,6 +369,10 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
 
   for (const auto& entity : snapshot.friendly_units) {
     if (!entity.is_assault || !is_combat_role_unit(entity)) {
+      continue;
+    }
+    if (Game::Units::is_flying(entity.spawn_type)) {
+      fly_over_defences(snapshot, entity, get_priority(), context, out_commands);
       continue;
     }
     assault_units.push_back(&entity);

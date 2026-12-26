@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
+import dragon
 import dsp
 import instruments as inst
 from dsp import (
@@ -181,6 +182,17 @@ def combat_thunderbolt_strike():
 
 
 RECIPES: dict[str, Recipe] = {
+    "combat.dragon_rouse": Recipe("sfx/undead/dragon_rouse.ogg", -5.0, dragon.rouse, 4),
+    "move.dragon_wing": Recipe(
+        "sfx/undead/dragon_wing.ogg", -10.0, dragon.wing, 4, takes=3
+    ),
+    "combat.dragon_inhale": Recipe(
+        "sfx/undead/dragon_inhale.ogg", -7.0, dragon.inhale, 4, takes=2
+    ),
+    "combat.dragon_fire": Recipe(
+        "sfx/undead/dragon_fire.ogg", -4.0, dragon.fire, 4, takes=2
+    ),
+    "combat.dragon_fall": Recipe("sfx/undead/dragon_fall.ogg", -5.0, dragon.fall, 4),
     "combat.thunderbolt_cast": Recipe(
         "sfx/combat/thunderbolt_cast.ogg", -8.0, combat_thunderbolt_cast, 4, takes=2
     ),

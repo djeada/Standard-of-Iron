@@ -45,6 +45,26 @@ TEST_F(SerializationTest, EntitySerializationBasic) {
   EXPECT_EQ(json["id"].toVariant().toULongLong(), static_cast<qulonglong>(entity_id));
 }
 
+TEST(DragonBreathSaveTest, PreservesTheMarkedGroundAndBankAcrossReload) {
+  StandaloneEntity dragon;
+  auto* fire =
+      dragon.entity().registry()->emplace<SpecialAttackComponent>(dragon->get_id());
+  fire->projectile_kind = Game::Systems::ProjectileKind::Fireball;
+  fire->breath_target = QVector3D(1.25F, .75F, -5.F);
+  fire->banking = true;
+  QJsonObject saved;
+  EntityCodec::write_ability(&dragon.entity(), saved);
+
+  StandaloneEntity restored;
+  EntityCodec::read_ability(&restored.entity(), saved);
+  auto const* loaded =
+      restored.entity().registry()->try_get<SpecialAttackComponent>(restored->get_id());
+  ASSERT_NE(loaded, nullptr);
+  ASSERT_TRUE(loaded->breath_target.has_value());
+  EXPECT_EQ(*loaded->breath_target, *fire->breath_target);
+  EXPECT_TRUE(loaded->banking);
+}
+
 TEST_F(SerializationTest, HealerRecoverySurvivesSavingAndLoading) {
   auto* entity = world->create_entity();
   entity->add_component<HealerComponent>();

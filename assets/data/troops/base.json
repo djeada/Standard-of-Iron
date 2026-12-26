@@ -608,8 +608,8 @@
       ],
       "lore": {
         "role": "Winged tomb guardian",
-        "strengths": "Flies over walls and rivers. Its fire bursts among packed ranks and leaves the ground alight.",
-        "weaknesses": "Spread out and loose arrows from beyond its reach while it draws its next breath.",
+        "strengths": "Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.",
+        "weaknesses": "Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.",
         "history": "The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried."
       }
     },

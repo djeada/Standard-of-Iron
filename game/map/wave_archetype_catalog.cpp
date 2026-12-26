@@ -13,6 +13,8 @@
 #include <cmath>
 #include <utility>
 
+#include "game/units/spawn_type.h"
+
 namespace Game::Mission {
 
 namespace {
@@ -198,6 +200,12 @@ auto scale_wave_composition(const std::vector<WaveComposition>& source,
   auto scaled = source;
   float owed = 0.0F;
   for (auto& role : scaled) {
+    // Scale the escort around the dragon. Its authored count neither takes
+    // nor contributes a rounding remainder.
+    if (role.type ==
+        Game::Units::spawn_typeToQString(Game::Units::SpawnType::IronDragon)) {
+      continue;
+    }
     const float exact = (static_cast<float>(role.count) * multiplier) + owed;
     role.count = std::max(1, static_cast<int>(std::lround(exact)));
     owed = exact - static_cast<float>(role.count);

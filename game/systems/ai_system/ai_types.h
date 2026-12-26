@@ -332,6 +332,7 @@ struct AISnapshot {
   std::vector<CapturableBarracksSnapshot> capturable_barracks;
   std::vector<ResourceNodeSnapshot> resource_nodes;
   bool sepulcher_expansion_enabled = true;
+  bool sepulcher_dragon_reserved = false;
 
   std::vector<WallPostSnapshot> wall_posts;
   std::vector<WallPostSnapshot> wall_garrison;

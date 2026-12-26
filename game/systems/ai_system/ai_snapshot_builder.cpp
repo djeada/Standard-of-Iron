@@ -650,6 +650,9 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
   snapshot.strategic_objectives.reserve(enemies.size());
   if (const auto* undead = world.get_system<Game::Systems::UndeadAwakeningSystem>()) {
     snapshot.sepulcher_expansion_enabled = undead->expansion_enabled();
+    snapshot.sepulcher_dragon_reserved =
+        nation != nullptr && nation->id == Game::Systems::NationID::IronSepulcher &&
+        undead->reserves_iron_dragon(ai_owner_id);
   }
 
   if (!vein_sites.empty()) {

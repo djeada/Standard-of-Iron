@@ -30,6 +30,7 @@
 #include "game/systems/undead_zone_persistence.h"
 #include "game/util/checkpoint_values.h"
 #include "units/factory.h"
+#include "units/spawn_type.h"
 #include "units/unit.h"
 
 namespace Game::Systems {
@@ -239,7 +240,10 @@ void UndeadAwakeningSystem::apply_wave_multiplier(UndeadRuntimeZone& zone) const
   zone.definition.waves = zone.authored_waves;
   for (auto& wave : zone.definition.waves) {
     for (auto& unit_spawn : wave.units) {
-      if (unit_spawn.count <= 0) {
+      // As in mission waves, difficulty strengthens the escort around the
+      // dragon without duplicating the dragon itself.
+      if (unit_spawn.count <= 0 ||
+          unit_spawn.type == Game::Units::SpawnType::IronDragon) {
         continue;
       }
       unit_spawn.count =
@@ -270,6 +274,27 @@ auto UndeadAwakeningSystem::wave_squad_count(const QString& zone_id,
     total += available_squads(unit_spawn);
   }
   return total;
+}
+
+auto UndeadAwakeningSystem::reserves_iron_dragon(int owner_id) const -> bool {
+  for (const auto& zone : m_zones) {
+    if (zone.garrison_broken || zone.definition.owner_id != owner_id) {
+      continue;
+    }
+    // Include the current rising. Shrine guardians stand guard and so are
+    // deliberately absent from the field army in the AI snapshot.
+    const auto& waves = zone.definition.waves;
+    for (auto i = static_cast<std::size_t>(zone.completed_waves); i < waves.size();
+         ++i) {
+      for (const auto& group : waves[i].units) {
+        if (group.type == Game::Units::SpawnType::IronDragon &&
+            available_squads(group) > 0) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
 }
 
 auto UndeadAwakeningSystem::would_wake_a_zone(float world_x,

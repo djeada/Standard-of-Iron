@@ -223,6 +223,43 @@ TEST_F(UndeadAwakeningSystemTest, SpawnsOnlyAfterEnemyUnitEntersZone) {
   }
 }
 
+TEST_F(UndeadAwakeningSystemTest, AStrongerRisingStillHasOneDragon) {
+  using Game::Units::SpawnType;
+  Engine::Core::World world;
+  Game::Systems::UndeadAwakeningSystem system(undead_services());
+  auto map = make_test_map();
+  auto& zone = map.undead_zones.front();
+  zone.waves.front().units.push_back({SpawnType::IronDragon, 1});
+  Game::Map::TerrainService::instance().initialize(map);
+  system.configure(map);
+
+  system.set_wave_multiplier(1.5F);
+  EXPECT_EQ(system.wave_squad_count(zone.id, 0), 4);
+  system.set_wave_multiplier(2.F);
+  EXPECT_EQ(system.wave_squad_count(zone.id, 0), 5);
+  EXPECT_TRUE(system.reserves_iron_dragon(zone.owner_id));
+  EXPECT_FALSE(system.reserves_iron_dragon(2));
+  ASSERT_NE(add_intruder(world, {0.5F, 0.F, 0.5F}), nullptr);
+  system.update(&world, 0.1F);
+  EXPECT_TRUE(system.reserves_iron_dragon(zone.owner_id));
+
+  int dragons = 0;
+  int swordsmen = 0;
+  for (auto [id, unit] : world.view<Engine::Core::UnitComponent>()) {
+    (void)id;
+    if (unit.owner_id == zone.owner_id &&
+        Game::Units::is_troop_spawn(unit.spawn_type)) {
+      dragons += unit.spawn_type == SpawnType::IronDragon;
+      swordsmen += unit.spawn_type == SpawnType::SkeletonSwordsman;
+      unit.health = 0;
+    }
+  }
+  EXPECT_EQ(dragons, 1);
+  EXPECT_EQ(swordsmen, 4);
+  system.update(&world, 0.1F);
+  EXPECT_FALSE(system.reserves_iron_dragon(zone.owner_id));
+}
+
 TEST_F(UndeadAwakeningSystemTest, AwakeningCueBelongsToThePlayerWhoWokeTheZone) {
   auto& owners = Game::Systems::OwnerRegistry::instance();
   owners.register_owner_with_id(2, Game::Systems::OwnerType::AI, "Rival");

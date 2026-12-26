@@ -768,6 +768,36 @@ TEST_F(CitySoundscapeTest,
   nations.clear();
 }
 
+TEST_F(CitySoundscapeTest, ADragonBesideFiveMenDoesNotCompleteAMarchingColumn) {
+  RenderedClockScope clock_scope;
+  Engine::Core::World world;
+  auto& scape = CitySoundscape::instance();
+  scape.configure(
+      nullptr, QStringLiteral("ambient.mediterranean_plains"), QStringLiteral("roman"));
+  set_listener_xz(0.0F, 0.0F);
+
+  for (int i = 0; i < 6; ++i) {
+    auto const id = world.create_entity()->get_id();
+    world.emplace<Engine::Core::TransformComponent>(id, 1.0F + float(i), 0.0F, 0.0F);
+    auto* unit = world.emplace<Engine::Core::UnitComponent>(id, 100, 100, 2.0F, 9.0F);
+    unit->spawn_type =
+        i == 0 ? Game::Units::SpawnType::IronDragon : Game::Units::SpawnType::Swordsman;
+    world.emplace<Engine::Core::MovementComponent>(id)->set_manual_velocity(2.0F, 0.0F);
+  }
+  scape.update(2.0F, &world, 0.0F, true);
+  EXPECT_EQ(
+      CueTrace::instance().record_for(Game::Audio::Cue::k_move_dragon_wing).requests,
+      0U);
+  scape.update(2.0F, &world, 0.0F);
+  AudioSystem::get_instance().wait_until_idle();
+  EXPECT_EQ(
+      CueTrace::instance().record_for(Game::Audio::Cue::k_move_dragon_wing).accepted,
+      1U);
+  EXPECT_EQ(
+      CueTrace::instance().record_for(Game::Audio::Cue::k_move_army_march).requests,
+      0U);
+}
+
 TEST_F(CitySoundscapeTest, MovingInfantryAndCavalryColumnsEmitSpatialMarchCues) {
   RenderedClockScope clock_scope;
   Engine::Core::World world;

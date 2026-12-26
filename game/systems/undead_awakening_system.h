@@ -68,6 +68,7 @@ public:
   [[nodiscard]] auto wave_multiplier() const -> float { return m_wave_multiplier; }
   [[nodiscard]] auto wave_squad_count(const QString& zone_id,
                                       int wave_index) const -> int;
+  [[nodiscard]] auto reserves_iron_dragon(int owner_id) const -> bool;
   void restore_state(const QJsonArray& state);
   [[nodiscard]] auto serialize_state() const -> QJsonArray;
   void restore_expansion_state(const QJsonObject& state);

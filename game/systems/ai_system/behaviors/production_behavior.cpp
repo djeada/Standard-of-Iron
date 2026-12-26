@@ -572,7 +572,7 @@ void execute_sepulcher_production(const AISnapshot& snapshot,
   int sword_count = 0;
   int archer_count = 0;
   int priest_count = 0;
-  int dragon_count = 0;
+  int dragon_count = snapshot.sepulcher_dragon_reserved ? 1 : 0;
   int projected_individuals = std::max(0, snapshot.troop_count);
 
   auto count_troop = [&](Game::Units::TroopType t, bool add_individuals) {

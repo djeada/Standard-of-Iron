@@ -2,7 +2,7 @@
   "id": "hold_the_sepulcher_bridge",
   "menu_order": 25,
   "title": "Hold the Sepulcher Bridge",
-  "summary": "The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.",
+  "summary": "Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.",
   "map_path": ":/assets/maps/map_sepulcher_bridge.json",
   "player_setup": {
     "nation": "roman_republic",
@@ -226,7 +226,8 @@
           "grace_seconds": 35.0,
           "clear_reward": {
             "wood": 180,
-            "iron": 180
+            "iron": 180,
+            "gold": 40
           }
         },
         {
@@ -280,12 +281,12 @@
             }
           ],
           "phase": 4,
-          "warning_seconds": 24.0,
-          "label": "The last rising",
+          "warning_seconds": 40.0,
+          "label": "The Cinder Warden",
           "trigger": "after_previous_cleared",
           "grace_seconds": 40.0,
           "clear_reward": {
-            "gold": 300,
+            "gold": 260,
             "food": 200
           }
         }
@@ -297,7 +298,7 @@
     {
       "type": "survive_waves",
       "wave_count": 4,
-      "description": "Break all four risings on the bridge."
+      "description": "Break all four risings and bring down the Cinder Warden."
     }
   ],
   "optional_objectives": [
@@ -365,9 +366,9 @@
         "delay": 0.5,
         "final_wave": true
       },
-      "text": "The barrow kings are on the road. That dragon can fly straight over the gate. Archers, spread out on the ridges and bring it down first!",
+      "text": "The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!",
       "voice_cue": "alert.commander_message",
-      "duration": 9.0,
+      "duration": 10.0,
       "priority": 65
     },
     {
@@ -412,7 +413,7 @@
       "priority": 120
     }
   ],
-  "theme": "Seven paces of stone, and everything in the barrows has to walk across it.",
+  "theme": "Seven paces of stone for the dead. The whole sky for their dragon.",
   "commander_voices": {
     "generic": false
   }

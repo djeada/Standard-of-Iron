@@ -164,6 +164,10 @@ void write_special_attack(const Entity* entity, QJsonObject& entity_obj) {
     special_attack_obj["burn_tick_interval"] =
         static_cast<double>(special_attack->burn_tick_interval);
     special_attack_obj["burn_damage_per_tick"] = special_attack->burn_damage_per_tick;
+    if (auto const& mark = special_attack->breath_target) {
+      special_attack_obj["breath_target"] = QJsonArray{mark->x(), mark->y(), mark->z()};
+      special_attack_obj["banking"] = special_attack->banking;
+    }
     entity_obj["special_attack"] = special_attack_obj;
   }
 }
@@ -208,6 +212,14 @@ void read_special_attack(Entity* entity, const QJsonObject& json) {
     special_attack->burn_damage_per_tick =
         special_attack_obj["burn_damage_per_tick"].toInt(
             special_attack->burn_damage_per_tick);
+    auto const mark = special_attack_obj["breath_target"].toArray();
+    if (mark.size() == 3 && mark.at(0).isDouble() && mark.at(1).isDouble() &&
+        mark.at(2).isDouble()) {
+      special_attack->breath_target.emplace(static_cast<float>(mark.at(0).toDouble()),
+                                            static_cast<float>(mark.at(1).toDouble()),
+                                            static_cast<float>(mark.at(2).toDouble()));
+      special_attack->banking = special_attack_obj["banking"].toBool(false);
+    }
   }
 }
 
@@ -225,6 +237,9 @@ void write_fire_patch(const Entity* entity, QJsonObject& entity_obj) {
     fire_patch_obj["attacker_owner_id"] = fire_patch->attacker_owner_id;
     fire_patch_obj["attacker_id"] = static_cast<qint64>(fire_patch->attacker_id);
     fire_patch_obj["friendly_fire"] = fire_patch->friendly_fire;
+    if (fire_patch->centre_only) {
+      fire_patch_obj["centre_only"] = true;
+    }
     fire_patch_obj["fire_bonus_multiplier"] =
         static_cast<double>(fire_patch->fire_bonus_multiplier);
     entity_obj["fire_patch"] = fire_patch_obj;
@@ -253,6 +268,7 @@ void read_fire_patch(Entity* entity, const QJsonObject& json) {
         static_cast<EntityID>(fire_patch_obj["attacker_id"].toVariant().toULongLong());
     fire_patch->friendly_fire =
         fire_patch_obj["friendly_fire"].toBool(fire_patch->friendly_fire);
+    fire_patch->centre_only = fire_patch_obj["centre_only"].toBool(false);
     fire_patch->fire_bonus_multiplier =
         static_cast<float>(fire_patch_obj["fire_bonus_multiplier"].toDouble(
             fire_patch->fire_bonus_multiplier));
