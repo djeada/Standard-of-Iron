@@ -245,7 +245,7 @@ jobs:
           SOI_TEST_REPORT_DIR: artifacts/test-reports
           SOI_TEST_JOBS: "3"
         run: |
-          python scripts/ci-run.py validator bash tests/validator_integration_test.sh &
+          nice -n 10 python scripts/ci-run.py validator bash tests/validator_integration_test.sh &
           validator_pid=$!
           status=0
           python scripts/ci-run.py fast-tests bash scripts/run-tests.sh build --gtest_brief=1 || status=1
