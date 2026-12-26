@@ -5,9 +5,12 @@
 #include <cmath>
 #include <cstdint>
 #include <gtest/gtest.h>
+#include <numbers>
 #include <string>
 #include <vector>
 
+#include "animation/clip_manifest.h"
+#include "animation/locomotion_manifest.h"
 #include "animation/rig/humanoid_proportions.h"
 #include "animation/rig/issue_weapons.h"
 #include "animation/selection_manifest.h"
@@ -125,6 +128,53 @@ TEST(WeaponHandling, ANewTimedCutOwnsTheHandsEvenWhenHitPauseCutRecoveryShort) {
         EXPECT_EQ(shown.clip_id, attack.clip_id);
       }
     }
+  }
+}
+
+TEST(WeaponHandling, ThrowersPlantTheFrontFootAndRollOverTheRearToe) {
+  auto const& recipe = Render::Humanoid::humanoid_bake_recipe(BakeProfile::Default);
+  // At a right angle the contact lift is the full ankle-to-toe distance.
+  float const toe =
+      Animation::humanoid_foot_contact_lift(-std::numbers::pi_v<float> * 0.5F);
+  for (auto clip : {Animation::k_humanoid_sling_throw_clip,
+                    Animation::k_humanoid_javelin_throw_clip}) {
+    auto const& spec = recipe.clips[clip];
+    SCOPED_TRACE(std::string(spec.name));
+    auto const markers = Animation::authored_humanoid_clip_markers(clip);
+    auto const last = spec.frame_count - 1U;
+    auto const release = static_cast<std::uint32_t>(
+        std::lround(markers.weapon_release * static_cast<float>(last)));
+    QVector3D start;
+    QVector3D pivot;
+    float recovery_lift = 0.0F;
+    for (std::uint32_t f = 0; f <= last; ++f) {
+      std::vector<QMatrix4x4> frame;
+      recipe.bake_clip_frame(clip, f, frame, nullptr);
+      ASSERT_GE(frame.size(), Render::Humanoid::k_bone_count);
+      auto const& back = frame[static_cast<std::size_t>(HumanoidBone::FootR)];
+      auto const front = frame[static_cast<std::size_t>(HumanoidBone::FootL)]
+                             .column(3)
+                             .toVector3D();
+      auto const contact = back.map(QVector3D(0.0F, 0.0F, toe));
+      if (f == 0U) {
+        start = front;
+        pivot = contact;
+      }
+      EXPECT_LT((contact - pivot).length(), 0.0001F) << f;
+      if (f == release) {
+        EXPECT_NEAR(front.y(), start.y(), 0.0001F);
+        EXPECT_GT(front.z() - start.z(), 0.15F);
+        EXPECT_GT(back.column(3).y() - pivot.y(), 0.018F);
+        auto const& head = frame[static_cast<std::size_t>(HumanoidBone::Head)];
+        EXPECT_GT(head.column(2).z(), 0.99F);
+      } else if (f > release) {
+        recovery_lift = std::max(recovery_lift, front.y() - start.y());
+      }
+      if (f == last) {
+        EXPECT_LT((front - start).length(), 0.0001F);
+      }
+    }
+    EXPECT_GT(recovery_lift, 0.025F);
   }
 }
 

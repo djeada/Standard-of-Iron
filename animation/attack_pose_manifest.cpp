@@ -42,20 +42,27 @@ namespace {
   return t * t * (3.0F - 2.0F * t);
 }
 
-// Move and lift the foot on the same curve. The flat interval covers contact.
+// Keep the supporting sole in place. Roll the moving foot through the air
+// and set it flat before the weapon arrives. Reverse that arc on recovery.
 void plant_lead_foot(HumanoidWeaponAttackPoseSample& sample,
                      float phase,
                      float start,
                      float land,
                      float release,
                      float width,
-                     float reach) noexcept {
-  float const step = smoothstep((phase - start) / (land - start)) -
-                     smoothstep((phase - release) / (0.96F - release));
-  sample.foot_r_x_delta += width * step;
-  sample.foot_r_y_delta += 0.34F * step * (1.0F - step);
-  sample.foot_r_z_delta += reach * step;
-  sample.knee_r_z_delta += reach * 0.65F * step;
+                     float reach,
+                     bool left = false) noexcept {
+  float const progress = smoothstep((phase - start) / (land - start)) -
+                         smoothstep((phase - release) / (0.96F - release));
+  auto const step = plant_step(progress);
+  float const height = std::min(0.085F, 0.025F + 0.36F * reach);
+  float const pitch = 0.32F * (2.0F * progress - 1.0F) * step.lift;
+  (left ? sample.foot_l_x_delta : sample.foot_r_x_delta) += width * step.travel;
+  (left ? sample.foot_l_y_delta : sample.foot_r_y_delta) += height * step.lift;
+  (left ? sample.foot_l_z_delta : sample.foot_r_z_delta) += reach * step.travel;
+  (left ? sample.foot_pitch_l_delta : sample.foot_pitch_r_delta) += pitch;
+  float& knee = left ? sample.knee_l_z_delta : sample.knee_r_z_delta;
+  knee += reach * 0.65F * step.travel;
 }
 
 [[nodiscard]] auto spear_direction_for_thrust(float attack_phase) noexcept -> PoseVec3 {
@@ -396,8 +403,7 @@ resolve_basic_melee_pose(const HumanoidWeaponAttackPoseInputs& inputs) noexcept
   float follow_rotation = 0.0F;
   float contact_lean = 0.0F;
   float follow_lean = 0.0F;
-  float contact_step_l = 0.0F;
-  float contact_step_r = 0.0F;
+  float reach = 0.0F;
 
   switch (inputs.variant % 3U) {
   case 0U:
@@ -409,7 +415,7 @@ resolve_basic_melee_pose(const HumanoidWeaponAttackPoseInputs& inputs) noexcept
     follow_rotation = 0.030F;
     contact_lean = 0.040F;
     follow_lean = 0.032F;
-    contact_step_l = 0.075F;
+    reach = 0.075F;
     break;
   case 1U:
     chamber_r = {0.25F, shoulder_y + 0.08F, 0.16F};
@@ -420,8 +426,7 @@ resolve_basic_melee_pose(const HumanoidWeaponAttackPoseInputs& inputs) noexcept
     follow_rotation = 0.095F;
     contact_lean = 0.070F;
     follow_lean = 0.052F;
-    contact_step_r = 0.070F;
-    contact_step_l = 0.018F;
+    reach = 0.070F;
     break;
   default:
     chamber_l = {-0.30F, shoulder_y + 0.06F, 0.30F};
@@ -432,15 +437,12 @@ resolve_basic_melee_pose(const HumanoidWeaponAttackPoseInputs& inputs) noexcept
     follow_rotation = 0.105F;
     contact_lean = 0.050F;
     follow_lean = 0.038F;
-    contact_step_l = 0.048F;
-    contact_step_r = 0.018F;
+    reach = 0.048F;
     break;
   }
 
   float rotation = 0.0F;
   float forward_lean = 0.0F;
-  float step_l = 0.0F;
-  float step_r = 0.0F;
 
   if (phase < 0.10F) {
 
@@ -457,24 +459,18 @@ resolve_basic_melee_pose(const HumanoidWeaponAttackPoseInputs& inputs) noexcept
     sample.right_hand = lerp(chamber_r, contact_r, t);
     rotation = mix(chamber_rotation, contact_rotation, t);
     forward_lean = contact_lean * t;
-    step_l = contact_step_l * t;
-    step_r = contact_step_r * t;
   } else if (phase < 0.64F) {
     float const t = smoothstep((phase - 0.50F) / 0.14F);
     sample.left_hand = lerp(contact_l, follow_l, t);
     sample.right_hand = lerp(contact_r, follow_r, t);
     rotation = mix(contact_rotation, follow_rotation, t);
     forward_lean = mix(contact_lean, follow_lean, t);
-    step_l = contact_step_l;
-    step_r = contact_step_r;
   } else {
     float const t = ease_out((phase - 0.64F) / 0.36F);
     sample.left_hand = lerp(follow_l, guard_l, t);
     sample.right_hand = lerp(follow_r, guard_r, t);
     rotation = follow_rotation * (1.0F - t);
     forward_lean = follow_lean * (1.0F - t);
-    step_l = contact_step_l * (1.0F - t);
-    step_r = contact_step_r * (1.0F - t);
   }
 
   sample.pelvis_y_delta -= 0.035F;
@@ -487,12 +483,12 @@ resolve_basic_melee_pose(const HumanoidWeaponAttackPoseInputs& inputs) noexcept
   sample.shoulder_r_z_delta += forward_lean;
   sample.neck_z_delta += forward_lean * 0.72F;
   sample.head_z_delta += forward_lean * 0.48F;
-  sample.foot_l_z_delta += 0.055F + step_l;
-  sample.knee_l_z_delta += 0.032F + step_l * 0.55F;
+  sample.foot_l_z_delta += 0.055F;
+  sample.knee_l_z_delta += 0.032F;
   sample.foot_r_z_delta -= 0.045F;
-  sample.foot_r_z_delta += step_r;
   sample.knee_r_z_delta -= 0.025F;
-  sample.knee_r_z_delta += step_r * 0.55F;
+  const bool jab_or_hook = inputs.variant % 3U != 1U;
+  plant_lead_foot(sample, phase, 0.19F, 0.44F, 0.65F, 0.0F, reach, jab_or_hook);
 
   return sample;
 }
@@ -510,8 +506,8 @@ struct BowMeleeKeys {
   float chamber_rotation{0.0F};
   float strike_rotation{0.0F};
   float strike_lean{0.0F};
-  float strike_step_l{0.0F};
-  float strike_step_r{0.0F};
+  float stride{0.0F};
+  bool left_lead{false};
   float strike_crouch{0.0F};
 };
 
@@ -534,7 +530,8 @@ struct BowMeleeKeys {
         .chamber_rotation = -0.16F,
         .strike_rotation = 0.20F,
         .strike_lean = 0.06F,
-        .strike_step_l = 0.09F,
+        .stride = 0.09F,
+        .left_lead = true,
         .strike_crouch = 0.025F,
     };
   case 2U:
@@ -551,7 +548,8 @@ struct BowMeleeKeys {
         .chamber_rotation = -0.05F,
         .strike_rotation = 0.06F,
         .strike_lean = 0.12F,
-        .strike_step_l = 0.08F,
+        .stride = 0.08F,
+        .left_lead = true,
         .strike_crouch = 0.06F,
     };
   default:
@@ -568,7 +566,7 @@ struct BowMeleeKeys {
         .chamber_rotation = -0.08F,
         .strike_rotation = 0.04F,
         .strike_lean = 0.12F,
-        .strike_step_r = 0.10F,
+        .stride = 0.10F,
         .strike_crouch = 0.03F,
     };
   }
@@ -631,10 +629,8 @@ resolve_bow_melee_pose(const HumanoidWeaponAttackPoseInputs& inputs) noexcept
   sample.shoulder_r_z_delta += keys.strike_lean * commit;
   sample.neck_z_delta += keys.strike_lean * 0.72F * commit;
   sample.head_z_delta += keys.strike_lean * 0.48F * commit;
-  sample.foot_l_z_delta += keys.strike_step_l * commit;
-  sample.knee_l_z_delta += keys.strike_step_l * 0.55F * commit;
-  sample.foot_r_z_delta += keys.strike_step_r * commit;
-  sample.knee_r_z_delta += keys.strike_step_r * 0.55F * commit;
+  plant_lead_foot(
+      sample, phase, 0.17F, 0.42F, 0.68F, 0.0F, keys.stride, keys.left_lead);
   return sample;
 }
 
@@ -704,7 +700,10 @@ auto resolve_humanoid_bow_draw_pose(const HumanoidBowDrawPoseInputs& inputs) noe
   sample.shoulder_r_z_delta = 0.10F;
 
   float side_on = 0.0F;
-  float head_recoil = 0.0F;
+  // Hold the anchor through the loose. The string hand moves first and
+  // the head settles back a beat later, well before the bow is lowered.
+  float const head_recoil = 0.022F * (smoothstep((draw_phase - 0.52F) / 0.10F) -
+                                      smoothstep((draw_phase - 0.65F) / 0.29F));
   float forward_lean = 0.0F;
   float exhale_dip = 0.0F;
   float draw_sway_x = 0.0F;
@@ -744,7 +743,6 @@ auto resolve_humanoid_bow_draw_pose(const HumanoidBowDrawPoseInputs& inputs) noe
     sample.right_hand = lerp(full_bow, loosed_bow, t);
     sample.left_hand = lerp(anchor_string, loosed_string, t);
     side_on = 0.08F * (1.0F - t * 0.35F);
-    head_recoil = t * 0.045F;
     forward_lean = 0.043F * (1.0F - t);
     exhale_dip = t * 0.014F;
     draw_tension = 0.080F * (1.0F - t);
@@ -755,7 +753,6 @@ auto resolve_humanoid_bow_draw_pose(const HumanoidBowDrawPoseInputs& inputs) noe
     sample.right_hand = lerp(loosed_bow, rest_bow, t);
     sample.left_hand = lerp(loosed_string, rest_string, t);
     side_on = 0.052F * (1.0F - t);
-    head_recoil = 0.045F * (1.0F - t);
     exhale_dip = 0.014F * (1.0F - t);
     elbow_raise = 1.0F - t;
   }
@@ -1138,6 +1135,12 @@ auto resolve_mounted_sword_strike_pose(
   constexpr MountedSeatOffset followthrough_pos{0.66F, 0.62F, 0.08F};
 
   MountedSwordStrikePoseSample sample{};
+  // Sight the cut before the arm descends. Follow the opponent briefly
+  // past contact, then look up before the sword returns to guard.
+  float const sight = smoothstep((attack_phase - 0.28F) / 0.34F);
+  float const recover = smoothstep((attack_phase - 0.70F) / 0.26F);
+  sample.head_forward_tilt = 0.38F * (sight - recover);
+  sample.head_side_tilt = 0.14F * (sight - recover);
 
   if (attack_phase < 0.22F) {
     float const t = attack_phase / 0.22F;
@@ -1170,8 +1173,6 @@ auto resolve_mounted_sword_strike_pose(
     sample.counter_lift = 0.02F + 0.06F * ease_t;
     sample.shoulder_dip = 0.07F - 0.12F * ease_t;
     sample.left_hand_up_offset = -0.02F - 0.05F * ease_t;
-    sample.head_forward_tilt = 0.40F * ease_t;
-    sample.head_side_tilt = 0.16F * ease_t;
     sample.debug_label = "sword_strike";
   } else if (attack_phase < 0.84F) {
     float const t = (attack_phase - 0.68F) / 0.16F;
@@ -1184,8 +1185,6 @@ auto resolve_mounted_sword_strike_pose(
     sample.counter_lift = 0.08F - 0.02F * ease_t;
     sample.shoulder_dip = -0.05F;
     sample.left_hand_up_offset = -0.07F + 0.03F * ease_t;
-    sample.head_forward_tilt = 0.40F - 0.18F * ease_t;
-    sample.head_side_tilt = 0.16F - 0.04F * ease_t;
     sample.debug_label = "sword_followthrough";
   } else {
     float const t = (attack_phase - 0.84F) / 0.16F;
@@ -1198,8 +1197,6 @@ auto resolve_mounted_sword_strike_pose(
     sample.counter_lift = 0.06F * (1.0F - ease_t);
     sample.shoulder_dip = -0.05F * (1.0F - ease_t);
     sample.left_hand_up_offset = -0.04F + 0.02F * ease_t;
-    sample.head_forward_tilt = 0.22F * (1.0F - ease_t);
-    sample.head_side_tilt = 0.12F * (1.0F - ease_t);
     sample.debug_label = "sword_recover";
   }
 
@@ -1226,6 +1223,11 @@ auto resolve_mounted_spear_thrust_pose(
   constexpr float contact = 0.44F;
   MountedSpearThrustPoseSample sample{};
   sample.left_hand = left_rein;
+  // Lower the chin into the charge and track the point through extension.
+  sample.head_forward_tilt =
+      0.10F * smoothstep(attack_phase / 0.20F) +
+      0.20F * smoothstep((attack_phase - 0.24F) / (contact - 0.24F)) -
+      0.30F * smoothstep((attack_phase - 0.56F) / 0.38F);
 
   if (attack_phase < 0.20F) {
     float const ease_t = smoothstep(attack_phase / 0.20F);
@@ -1233,14 +1235,12 @@ auto resolve_mounted_spear_thrust_pose(
     sample.spear_direction = lerp(guard_dir, couch_dir, ease_t);
     sample.torso_compression = 0.03F * ease_t;
     sample.forward_lean = 0.04F * ease_t;
-    sample.head_forward_tilt = 0.1F * ease_t;
     sample.debug_label = "spear_couch";
   } else if (attack_phase < 0.30F) {
     sample.right_hand = couch_pos;
     sample.spear_direction = couch_dir;
     sample.torso_compression = 0.03F;
     sample.forward_lean = 0.04F;
-    sample.head_forward_tilt = 0.1F;
     sample.debug_label = "spear_tension";
   } else if (attack_phase < contact) {
     float const power_t = smoothstep((attack_phase - 0.30F) / (contact - 0.30F));
@@ -1250,7 +1250,6 @@ auto resolve_mounted_spear_thrust_pose(
     sample.torso_twist = 0.05F * power_t;
     sample.shoulder_drop = 0.04F * power_t;
     sample.torso_compression = 0.03F * (1.0F - power_t * 0.5F);
-    sample.head_forward_tilt = 0.10F + 0.20F * power_t;
     sample.debug_label = "spear_thrust";
   } else if (attack_phase < 0.65F) {
     float const ease_t = smoothstep((attack_phase - contact) / (0.65F - contact));
@@ -1259,7 +1258,6 @@ auto resolve_mounted_spear_thrust_pose(
     sample.forward_lean = 0.14F;
     sample.torso_twist = 0.05F;
     sample.shoulder_drop = 0.04F;
-    sample.head_forward_tilt = 0.30F;
     sample.torso_compression = 0.015F * (1.0F - ease_t);
     sample.debug_label = "spear_extend";
   } else {
@@ -1269,7 +1267,6 @@ auto resolve_mounted_spear_thrust_pose(
     sample.forward_lean = 0.14F * (1.0F - ease_t);
     sample.torso_twist = 0.05F * (1.0F - ease_t);
     sample.shoulder_drop = 0.04F * (1.0F - ease_t);
-    sample.head_forward_tilt = 0.30F * (1.0F - ease_t);
     sample.debug_label = "spear_recover";
   }
 
