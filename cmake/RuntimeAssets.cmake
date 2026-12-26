@@ -17,9 +17,7 @@ install(
 )
 install(DIRECTORY assets/ DESTINATION assets COMPONENT runtime)
 
-if(TARGET bake_creature_assets)
-    add_dependencies(standard_of_iron bake_creature_assets)
-endif()
+soi_require_baked_assets(standard_of_iron)
 
 # Stage assets next to the binary for dev runs.
 #

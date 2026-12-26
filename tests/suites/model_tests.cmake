@@ -16,9 +16,7 @@ target_link_libraries(
         game_sim
 )
 soi_register_test_binary(horse_model_tests)
-if(TARGET bake_creature_assets)
-    add_dependencies(horse_model_tests bake_creature_assets)
-endif()
+soi_require_baked_assets(horse_model_tests)
 
 add_executable(elephant_model_tests render/elephant/elephant_source_asset_test.cpp test_main.cpp)
 target_link_libraries(
@@ -33,6 +31,4 @@ target_link_libraries(
         game_sim
 )
 soi_register_test_binary(elephant_model_tests)
-if(TARGET bake_creature_assets)
-    add_dependencies(elephant_model_tests bake_creature_assets)
-endif()
+soi_require_baked_assets(elephant_model_tests)

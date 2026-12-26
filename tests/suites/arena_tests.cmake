@@ -48,6 +48,4 @@ target_link_libraries(
         arena_rpg_hud
 )
 soi_register_test_binary(arena_tests)
-if(TARGET bake_creature_assets)
-    add_dependencies(arena_tests bake_creature_assets)
-endif()
+soi_require_baked_assets(arena_tests)

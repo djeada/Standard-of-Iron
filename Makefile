@@ -27,6 +27,7 @@
 # Configuration
 BUILD_DIR := build
 DEBUG_BUILD_DIR := build-debug
+FAST_BUILD_DIR ?= build-fast
 BUILD_TIDY_DIR := build-tidy
 BINARY_NAME := standard_of_iron
 MAP_EDITOR_BINARY := map_editor
@@ -86,6 +87,7 @@ help:
 	@echo "  $(GREEN)install$(RESET)       - Install all dependencies"
 	@echo "  $(GREEN)configure$(RESET)     - Configure build with CMake"
 	@echo "  $(GREEN)build$(RESET)         - Build the project"
+	@echo "  $(GREEN)build-fast$(RESET)    - Build just the game for quick edits in build-fast/"
 	@echo "  $(GREEN)mesh$(RESET)          - Render creature mesh comparison sheet (use: make mesh horse)"
 	@echo "  $(GREEN)build-tidy$(RESET)    - Build with clang-tidy static analysis enabled"
 	@echo "  $(GREEN)debug$(RESET)         - Build with debug symbols, GDB support, and runtime tracing"
@@ -197,6 +199,28 @@ build-app: run-map-pipeline configure
 	@echo "$(BOLD)$(BLUE)Building Standard of Iron...$(RESET)"
 	@$(CMAKE) --build $(BUILD_DIR) --parallel $(BUILD_JOBS) --target $(BINARY_NAME)
 	@echo "$(GREEN)✓ Application build complete$(RESET)"
+
+# Keep the release and debugger trees intact. CMake tracks its own inputs
+# during --build, but a new commit or changed options also need a configure.
+.PHONY: build-fast
+build-fast: run-map-pipeline
+	@set -e; \
+	dir="$(FAST_BUILD_DIR)"; \
+	if [ ! -f "$$dir/CMakeCache.txt" ] && command -v ninja >/dev/null 2>&1; then \
+		export CMAKE_GENERATOR="$${CMAKE_GENERATOR:-Ninja}"; \
+	fi; \
+	if command -v ccache >/dev/null 2>&1; then \
+		export CMAKE_CXX_COMPILER_LAUNCHER="$${CMAKE_CXX_COMPILER_LAUNCHER-ccache}"; \
+		export CCACHE_SLOPPINESS="$${CCACHE_SLOPPINESS-pch_defines,time_macros}"; \
+	fi; \
+	set -- -DCMAKE_BUILD_TYPE=Debug -DSOI_DEBUG_INFO=lines -DSOI_ENABLE_LTO=OFF \
+		-DBUILD_TESTING=OFF -DSOI_PRECOMPILE_QML=OFF -DDEFAULT_LANG=$(DEFAULT_LANG) $(CMAKE_ARGS); \
+	key=$$(printf '%s\n' "$$(git rev-parse HEAD 2>/dev/null || echo unknown)" "$$@"); \
+	if [ ! -f "$$dir/CMakeCache.txt" ] || [ "$$(cat "$$dir/.fast-config" 2>/dev/null)" != "$$key" ]; then \
+		$(CMAKE) -S . -B "$$dir" "$$@"; \
+		printf '%s\n' "$$key" >"$$dir/.fast-config"; \
+	fi; \
+	$(CMAKE) --build "$$dir" --parallel $(BUILD_JOBS) --target $(BINARY_NAME)
 
 # CMake owns the baker's inputs and outputs, including the staged runtime copy.
 # Building the target also builds the baker when needed and skips current assets.

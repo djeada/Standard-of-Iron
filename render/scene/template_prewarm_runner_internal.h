@@ -78,6 +78,7 @@
 #include "render/scene/primitive_flush_pass.h"
 #include "render/scene/scene_renderer.h"
 #include "render/scene/template_prewarm_catalog.h"
+#include "render/scene/template_prewarm_scratch.h"
 #include "render/scene/template_recorder.h"
 #include "scene/camera.h"
 
@@ -85,6 +86,7 @@ namespace Render::GL::template_prewarm_runner_detail {
 
 void execute_template_prewarm_item(
     Renderer& renderer,
+    PrewarmScratch& scratch,
     std::size_t profile_index,
     Game::Units::SpawnType spawn_type,
     Game::Systems::NationID nation_id,

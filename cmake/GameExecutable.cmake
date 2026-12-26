@@ -34,7 +34,15 @@ if(QT_VERSION_MAJOR EQUAL 6)
         PROPERTIES QT_QML_SINGLETON_TYPE TRUE
     )
 
+    # Local edit builds can load the embedded QML directly, avoiding a
+    # generated C++ translation unit per QML file.
+    option(SOI_PRECOMPILE_QML "Precompile the game's embedded QML" ON)
+    set(_soi_qml_options)
+    if(NOT SOI_PRECOMPILE_QML)
+        list(APPEND _soi_qml_options NO_CACHEGEN)
+    endif()
     qt6_add_qml_module(standard_of_iron
+        ${_soi_qml_options}
         URI StandardOfIron
         VERSION 1.0
         QML_FILES

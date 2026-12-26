@@ -45,6 +45,7 @@
 #include "render/frame/world_view.h"
 #include "render/scene/scene_renderer.h"
 #include "render/scene/template_prewarm_catalog.h"
+#include "render/scene/template_prewarm_scratch.h"
 #include "scene/camera.h"
 
 namespace {
@@ -341,6 +342,28 @@ TEST(TemplatePrewarmRegression, NeutralOwnerKeepsScratchEntityIdsSmall) {
   const auto deep_profile_id =
       Render::GL::prewarm_entity_id_for_variant(63U, k_neutral_owner_id, 2U, 7U);
   EXPECT_LT(deep_profile_id, 65536U);
+}
+
+TEST(TemplatePrewarmRegression, ScratchReusesStorageWithoutCarryingOverComponents) {
+  Render::GL::template_prewarm_runner_detail::PrewarmScratch scratch;
+  const auto id = Render::GL::prewarm_entity_id_for_variant(63U, -1, 2U, 7U);
+  auto& first = scratch.prepare(id);
+  const auto registry_id = first.registry()->instance_id();
+  first.add_component<Engine::Core::UnitComponent>()->rank = 1;
+  first.add_component<Engine::Core::TransformComponent>();
+
+  auto& next = scratch.prepare(id);
+  EXPECT_EQ(next.get_id(), id);
+  EXPECT_EQ(next.registry()->instance_id(), registry_id);
+  EXPECT_EQ(next.registry()->entity_count(), 1U);
+  EXPECT_FALSE(next.has_component<Engine::Core::UnitComponent>());
+  EXPECT_FALSE(next.has_component<Engine::Core::TransformComponent>());
+  next.add_component<Engine::Core::UnitComponent>();
+
+  auto& other = scratch.prepare(1U);
+  EXPECT_EQ(other.get_id(), 1U);
+  EXPECT_EQ(other.registry()->entity_count(), 1U);
+  EXPECT_FALSE(other.has_component<Engine::Core::UnitComponent>());
 }
 
 TEST(TemplatePrewarmRegression, ScratchEntityIdsStayDistinctPerDomain) {
