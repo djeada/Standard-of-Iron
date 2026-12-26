@@ -4,10 +4,14 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMatrix4x4>
 #include <QTemporaryDir>
 
+#include <array>
 #include <gtest/gtest.h>
+#include <sstream>
 
+#include "animation/bpat/bpat_writer.h"
 #include "game/map/mission_loader.h"
 #include "game/mods/mod_registry.h"
 
@@ -140,6 +144,69 @@ TEST_F(ModRegistryTest, ReloadsOnlyValidTranslationsAndRejectsConflictingOverrid
   EXPECT_EQ(registry().translate("de", "Hill"), QStringLiteral("Berg"));
   ASSERT_TRUE(registry().initialize(dir.path()));
   EXPECT_NE(registry().profile_id(), profile);
+}
+
+TEST_F(ModRegistryTest, RequiresDeclaredOwnershipAndRejectsDirectoryEscapes) {
+  const QJsonObject troop{{"id", "levy.pike"}, {"name", "Pike"}, {"base", "spearman"}};
+  ASSERT_TRUE(pack("levy", {{"troops", QJsonArray{troop}}}));
+  const QJsonObject nation{{"id", "ward.watch"},
+                           {"name", "Ward"},
+                           {"base", "roman_republic"},
+                           {"troops", QJsonObject{{"spearman", "levy.pike"}}}};
+  QJsonObject spec{{"nations", QJsonArray{nation}}};
+  ASSERT_TRUE(pack("ward", spec));
+  EXPECT_FALSE(registry().initialize(dir.path(), true));
+  spec["dependencies"] = QJsonArray{"levy"};
+  ASSERT_TRUE(pack("ward", spec));
+  ASSERT_TRUE(registry().initialize(dir.path(), true))
+      << registry().error().toStdString();
+  ASSERT_TRUE(put("levy/text.json", {{"Guard", "Wache"}}));
+  spec["translations"] = QJsonObject{{"de", "../levy/text.json"}};
+  ASSERT_TRUE(pack("ward", spec));
+  EXPECT_FALSE(registry().initialize(dir.path(), true));
+  EXPECT_TRUE(registry().error().contains("translations"));
+}
+
+TEST_F(ModRegistryTest, ChecksTrackNamesAnimationSpeciesAndOverrideConflicts) {
+  namespace Bpat = Render::Creature::Bpat;
+  const QJsonObject tracks{{"voice.roman.archer", "voice.wav"}};
+  QJsonObject spec{{"audio", tracks},
+                   {"animations", QJsonObject{{"horse.bpat", "pose.bpat"}}}};
+  ASSERT_TRUE(pack("river", spec));
+  // One silent mono PCM sample.
+  const auto wav = QByteArray::fromHex("524946462600000057415645666d7420100000000100010"
+                                       "0401f0000803e00000200100064617461020000000000");
+  QFile voice(dir.filePath("river/voice.wav"));
+  ASSERT_TRUE(voice.open(QIODevice::WriteOnly));
+  ASSERT_EQ(voice.write(wav), wav.size());
+  voice.close();
+  Bpat::BpatWriter writer(Bpat::k_species_horse, 1U);
+  writer.add_clip({.name = "idle", .frame_count = 1U});
+  const std::array<QMatrix4x4, 1> frame{};
+  writer.append_clip_palettes(frame);
+  std::ostringstream stream;
+  ASSERT_TRUE(writer.write(stream));
+  QFile pose(dir.filePath("river/pose.bpat"));
+  ASSERT_TRUE(pose.open(QIODevice::WriteOnly));
+  const auto data = QByteArray::fromStdString(stream.str());
+  ASSERT_EQ(pose.write(data), data.size());
+  pose.close();
+  ASSERT_TRUE(registry().initialize(dir.path(), true))
+      << registry().error().toStdString();
+  EXPECT_EQ(registry().audio_path("voice.roman.archer"),
+            QFileInfo(voice).canonicalFilePath());
+  EXPECT_EQ(registry().animations().value("horse.bpat"),
+            QFileInfo(pose).canonicalFilePath());
+  ASSERT_TRUE(pack("ford", {{"audio", tracks}}));
+  ASSERT_TRUE(voice.copy(dir.filePath("ford/voice.wav")));
+  EXPECT_FALSE(registry().initialize(dir.path(), true));
+  EXPECT_TRUE(registry().error().contains("duplicate audio track"));
+  ASSERT_TRUE(pack("ford"));
+  spec["animations"] = QJsonObject{{"sheep.bpat", "pose.bpat"}};
+  ASSERT_TRUE(pack("river", spec));
+  EXPECT_FALSE(registry().initialize(dir.path(), true));
+  EXPECT_TRUE(registry().error().contains("species mismatch"));
+  EXPECT_TRUE(registry().audio_path("voice.roman.archer").isEmpty());
 }
 
 TEST_F(ModRegistryTest, HillwatchAddsOnePlayableMissionAndTroopWithoutWritingSettings) {

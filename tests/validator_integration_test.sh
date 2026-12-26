@@ -203,6 +203,25 @@ fi
 rm -rf "$TEMP_DIR"
 echo ""
 
+# Test 7: Exercise the same package readers as the in-game manager.
+echo "Test 7: Validating the Hillwatch mod..."
+"$VALIDATOR" --mods "$REPO_ROOT/examples/mods"
+echo ""
+
+# Test 8: Two copies must be rejected before either can provide content.
+echo "Test 8: Checking duplicate package IDs..."
+TEMP_DIR=$(mktemp -d)
+cp -R "$REPO_ROOT/examples/mods/hillwatch" "$TEMP_DIR/one"
+cp -R "$REPO_ROOT/examples/mods/hillwatch" "$TEMP_DIR/two"
+if "$VALIDATOR" --mods "$TEMP_DIR" >"$TEMP_DIR/check.log" 2>&1 || ! grep -q "Duplicate package ID hillwatch" "$TEMP_DIR/check.log"; then
+  cat "$TEMP_DIR/check.log"
+  echo -e "${RED}✗ Test 8 failed: Expected a duplicate package error${NC}"
+  rm -rf "$TEMP_DIR"
+  exit 1
+fi
+rm -rf "$TEMP_DIR"
+echo ""
+
 echo "===================================="
 echo -e "${GREEN}All tests passed!${NC}"
 echo ""

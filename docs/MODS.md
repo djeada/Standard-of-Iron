@@ -19,12 +19,12 @@ A small working manifest for an existing mission file looks like this.
 
 ```json
 {
-  "schema": 1,
-  "engine": "0.4",
-  "id": "riverguard",
-  "version": "1.0.0",
-  "name": "River Guard",
-  "missions": ["ford.json"]
+    "schema": 1,
+    "engine": "0.4",
+    "id": "riverguard",
+    "version": "1.0.0",
+    "name": "River Guard",
+    "missions": ["ford.json"]
 }
 ```
 
