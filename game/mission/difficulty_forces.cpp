@@ -1,6 +1,7 @@
 #include "game/mission/difficulty_forces.h"
 
 #include <QDebug>
+#include <QString>
 #include <QVector3D>
 
 #include <algorithm>
@@ -264,6 +265,10 @@ auto apply_starting_force_difficulty(Engine::Core::World& world,
       params.spawn_type = source.spawn_type;
       params.ai_controlled = source.ai_controlled;
       params.nation_id = source.nation_id;
+      if (const auto* variant =
+              world.try_get<const Engine::Core::ModTroopComponent>(source.id)) {
+        params.mod_troop_id = QString::fromStdString(variant->id);
+      }
 
       auto unit = registry->create(params.spawn_type, world, params);
       if (!unit) {

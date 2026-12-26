@@ -5,6 +5,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <QSqlDatabase>
 #include <QStandardPaths>
 #include <QString>
@@ -16,6 +17,7 @@
 #include "core/component_core.h"
 #include "core/entity.h"
 #include "core/world.h"
+#include "game/mods/mod_registry.h"
 #include "save/serialization.h"
 #include "systems/persistence/save_format.h"
 #include "systems/persistence/save_load_service.h"
@@ -269,6 +271,45 @@ TEST_F(SaveLoadServiceTest, ImportingTwiceCreatesADistinctSlot) {
   ASSERT_TRUE(service->import_package(path, imported_slot, &error))
       << error.toStdString();
   EXPECT_EQ(imported_slot, QString("shared_2"));
+}
+
+TEST_F(SaveLoadServiceTest, DisablingModsRestoresTheBaseSlotsAndRejectsModdedImports) {
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  ASSERT_TRUE(QDir(directory.path()).mkdir("hillwatch"));
+  QFile manifest(directory.filePath("hillwatch/manifest.json"));
+  ASSERT_TRUE(manifest.open(QIODevice::WriteOnly));
+  ASSERT_GT(
+      manifest.write(
+          R"({"id":"hillwatch","name":"Hillwatch","version":"1.0.0","schema":1,"engine":"0.4"})"),
+      0);
+  manifest.close();
+  const QString path = directory.filePath("hillwatch.soisave");
+  ASSERT_NE(service->begin_save(make_request("original")), 0U);
+  wait_for_saves(*service);
+  ASSERT_TRUE(service->slot_exists("original"));
+  service.reset();
+
+  auto& mods = Game::Mods::registry();
+  const auto cleanup = qScopeGuard([&mods] { mods.initialize(QString{}); });
+  ASSERT_TRUE(mods.initialize(directory.path(), true)) << mods.error().toStdString();
+  QString error;
+  {
+    SaveLoadService modded;
+    EXPECT_FALSE(modded.slot_exists("original"));
+    ASSERT_NE(modded.begin_save(make_request("hillwatch")), 0U);
+    wait_for_saves(modded);
+    ASSERT_TRUE(modded.export_slot("hillwatch", path, &error)) << error.toStdString();
+  }
+  ASSERT_TRUE(mods.initialize(QString{}));
+  service = std::make_unique<SaveLoadService>();
+  EXPECT_TRUE(service->slot_exists("original"));
+  EXPECT_FALSE(service->slot_exists("hillwatch"));
+  QString imported;
+  EXPECT_FALSE(service->import_package(path, imported, &error));
+  EXPECT_TRUE(error.contains(QStringLiteral("mods"))) << error.toStdString();
+  EXPECT_TRUE(imported.isEmpty());
+  EXPECT_FALSE(service->slot_exists("hillwatch"));
 }
 
 TEST_F(SaveLoadServiceTest, EmptySlotNameIsRejected) {

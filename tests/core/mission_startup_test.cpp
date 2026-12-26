@@ -1,7 +1,9 @@
+#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 
 #include <chrono>
@@ -10,12 +12,14 @@
 #include <vector>
 
 #include "app/session/skirmish_loader.h"
+#include "app/world/unit_queries.h"
 #include "core/world.h"
 #include "game/commander/wagon_hail.h"
 #include "game/core/component.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
 #include "game/map/map_context.h"
+#include "game/map/map_loader.h"
 #include "game/map/mission_victory_rules.h"
 #include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
@@ -24,6 +28,8 @@
 #include "game/mission/mission_definition_view.h"
 #include "game/mission/mission_setup_coordinator.h"
 #include "game/mission/mission_wave_runtime.h"
+#include "game/mission/mission_waves.h"
+#include "game/mods/mod_registry.h"
 #include "game/save/serialization.h"
 #include "game/session/session_context.h"
 #include "game/systems/ai_system.h"
@@ -199,6 +205,116 @@ protected:
   std::vector<Game::Mission::PendingMissionWave> m_pending_waves;
   Game::Mission::MissionWaveRuntime m_waves;
 };
+
+TEST_F(MissionStartupTest, ModdedTroopsKeepIdentityAcrossForcesAndSaves) {
+  using namespace Engine::Core;
+  QTemporaryDir root;
+  ASSERT_TRUE(root.isValid());
+  ASSERT_TRUE(QDir(root.path()).mkdir("hillwatch"));
+  const auto write = [&root](const QString& name, const QByteArray& data) {
+    QFile file(root.filePath(name));
+    return file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
+  };
+  ASSERT_TRUE(write("hillwatch/manifest.json", R"({
+    "schema":1,"id":"hillwatch","version":"1.0.0","engine":"0.4","name":"Hillwatch",
+    "troops":[{"id":"hillwatch.guard","name":"Hill Guard","base":"spearman",
+               "health":937,"speed":2.5,"melee_damage":71,"vision_range":19}],
+    "nations":[{"id":"hillwatch.watch","name":"The Watch","base":"roman_republic",
+                "troops":{"spearman":"hillwatch.guard"}}]
+  })"));
+  ASSERT_TRUE(write("enabled.json", R"({"enabled":["hillwatch"]})"));
+  auto& mods = Game::Mods::registry();
+  const auto cleanup = qScopeGuard([&mods] { (void)mods.initialize(QString{}); });
+  ASSERT_TRUE(mods.initialize(root.path())) << mods.error().toStdString();
+
+  Game::Map::MapDefinition map;
+  ASSERT_TRUE(Game::Map::MapLoader::load_from_json_bytes(
+      R"({"name":"Trial","grid":{"width":21,"height":21,"tile_size":1},
+          "spawns":[{"type":"spearman","nation":"hillwatch.watch","x":7,"z":7,"player_id":1},
+                    {"type":"spearman","x":8,"z":8,"player_id":2}]})",
+      map,
+      &m_error))
+      << m_error.toStdString();
+  ASSERT_EQ(map.spawns.size(), 2U);
+  EXPECT_EQ(map.spawns.front().type, Game::Units::SpawnType::Spearman);
+  EXPECT_EQ(map.spawns.front().mod_troop_id, "hillwatch.guard");
+  EXPECT_TRUE(map.spawns.back().mod_troop_id.isEmpty());
+
+  QFile source(QString::fromLatin1(k_mission_file));
+  ASSERT_TRUE(source.open(QIODevice::ReadOnly));
+  auto mission = QJsonDocument::fromJson(source.readAll()).object();
+  auto player = mission.value("player_setup").toObject();
+  player["nation"] = "hillwatch.watch";
+  auto units = player.value("starting_units").toArray();
+  units.append(QJsonObject{{"type", "spearman"},
+                           {"nation", "roman_republic"},
+                           {"position", QJsonObject{{"x", 36}, {"z", 66}}}});
+  player["starting_units"] = units;
+  mission["player_setup"] = player;
+  auto opponents = mission.value("ai_setups").toArray();
+  ASSERT_FALSE(opponents.isEmpty());
+  auto opponent = opponents.at(0).toObject();
+  auto waves = opponent.value("waves").toArray();
+  ASSERT_FALSE(waves.isEmpty());
+  auto wave = waves.at(0).toObject();
+  wave["composition"] =
+      QJsonArray{QJsonObject{{"type", "hillwatch.guard"}, {"count", 1}}};
+  waves[0] = wave;
+  opponent["waves"] = waves;
+  opponents[0] = opponent;
+  mission["ai_setups"] = opponents;
+  ASSERT_TRUE(write("ford.json", QJsonDocument(mission).toJson()));
+  ASSERT_TRUE(prepare_mission(root.filePath("ford.json").toLatin1().constData()))
+      << m_error.toStdString();
+
+  bool checked_variant = false;
+  bool checked_base = false;
+  for (auto [id, unit] : m_world.view<const UnitComponent>()) {
+    if (unit.owner_id != k_local_owner ||
+        unit.spawn_type != Game::Units::SpawnType::Spearman) {
+      continue;
+    }
+    const auto saved = Serialization::serialize_entity(m_world.get_entity(id));
+    const auto* variant = m_world.try_get<const ModTroopComponent>(id);
+    if (variant == nullptr) {
+      checked_base = true;
+      EXPECT_NE(unit.max_health, 937);
+      EXPECT_FALSE(saved.value("unit").toObject().contains("mod_troop_id"));
+      continue;
+    }
+    checked_variant = true;
+    EXPECT_EQ(variant->id, "hillwatch.guard");
+    EXPECT_EQ(unit.health, 937);
+    EXPECT_EQ(unit.max_health, 937);
+    EXPECT_FLOAT_EQ(unit.speed, 2.5F);
+    EXPECT_FLOAT_EQ(unit.vision_range, 19.0F);
+    const auto* attack = m_world.try_get<const AttackComponent>(id);
+    ASSERT_NE(attack, nullptr);
+    EXPECT_EQ(attack->melee_damage, 71);
+    App::World::UnitDescription description;
+    ASSERT_TRUE(App::World::describe_unit(&m_world, id, description));
+    EXPECT_EQ(description.name, "Hill Guard");
+
+    StandaloneEntity restored;
+    Serialization::deserialize_entity(&restored.entity(), saved);
+    const auto* restored_id = restored->get_component<ModTroopComponent>();
+    ASSERT_NE(restored_id, nullptr);
+    EXPECT_EQ(restored_id->id, variant->id);
+    ASSERT_NE(restored->get_component<UnitComponent>(), nullptr);
+    EXPECT_EQ(restored->get_component<UnitComponent>()->health, 937);
+  }
+  EXPECT_TRUE(checked_variant);
+  EXPECT_TRUE(checked_base);
+
+  ASSERT_FALSE(m_pending_waves.empty());
+  const auto result = Game::Mission::MissionWaves{}.spawn(
+      {.world = m_world, .level = m_level, .campaign_mission_elapsed = 80.0F},
+      m_pending_waves.front());
+  ASSERT_FALSE(result.spawned_entity_ids.empty());
+  const auto* enemy = m_world.try_get<UnitComponent>(result.spawned_entity_ids.front());
+  ASSERT_NE(enemy, nullptr);
+  EXPECT_EQ(enemy->max_health, 937);
+}
 
 TEST_F(MissionStartupTest, ParsesTheMissionMapOnce) {
   ASSERT_TRUE(prepare_mission()) << m_error.toStdString();

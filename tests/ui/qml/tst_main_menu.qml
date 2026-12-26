@@ -167,6 +167,38 @@ TestCase {
         menu.destroy();
     }
 
+    function test_mods_are_reachable_and_only_active_mods_block_multiplayer() {
+        var menu = make_menu(false);
+        var list = command_list(menu);
+        var mods = spyComponent.createObject(testCase, {
+                "target": menu,
+                "signalName": "open_mods"
+            });
+        var network = spyComponent.createObject(testCase, {
+                "target": menu,
+                "signalName": "open_multiplayer"
+            });
+        var multiplayer = menu.index_of_entry("multiplayer");
+        verify(multiplayer >= 0);
+        list.currentIndex = menu.index_of_entry("mods");
+        verify(list.currentIndex >= 0);
+        keyClick(Qt.Key_Return);
+        compare(mods.count, 1);
+        list.currentIndex = multiplayer;
+        menu.mods_active = true;
+        verify(list.currentIndex !== multiplayer);
+        menu.trigger_selection(multiplayer);
+        compare(network.count, 0);
+        menu.mods_active = false;
+        menu.trigger_selection(multiplayer);
+        compare(network.count, 1);
+        menu.game_started = true;
+        compare(menu.index_of_entry("mods"), -1);
+        mods.destroy();
+        network.destroy();
+        menu.destroy();
+    }
+
     function test_the_pause_menu_keeps_only_battle_actions() {
         var menu = make_menu(true);
         var list = command_list(menu);

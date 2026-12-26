@@ -12,6 +12,7 @@
 #include <set>
 
 #include "authored_city.h"
+#include "game/mods/mod_registry.h"
 #include "game/util/asset_text.h"
 #include "json_file.h"
 #include "json_keys.h"
@@ -93,6 +94,19 @@ auto MapCatalog::available_maps() -> QVariantList {
       qWarning() << "The skirmish list names a map that cannot be read:" << file_name;
       continue;
     }
+    maps.append(map);
+  }
+  for (const QString& path : Game::Mods::registry().map_paths()) {
+    // Apply the editor's size and format checks again at the point of use.
+    // Like a local export, a mod cannot supply an arbitrary thumbnail URL.
+    auto map = load_player_map(path);
+    if (map.isEmpty()) {
+      qWarning() << "Skipping missing or invalid mod battlefield" << path;
+      continue;
+    }
+    map[NAME] = Util::tr_asset(Util::k_maps_context, map.value(NAME).toString());
+    map[DESCRIPTION] =
+        Util::tr_asset(Util::k_maps_context, map.value(DESCRIPTION).toString());
     maps.append(map);
   }
   return maps;

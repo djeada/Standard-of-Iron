@@ -11,6 +11,7 @@
 #include "game/map/mission_loader.h"
 #include "game/map/mission_victory_rules.h"
 #include "game/mission/difficulty_profile.h"
+#include "game/mods/mod_registry.h"
 #include "game/systems/persistence/save_load_service.h"
 #include "game/systems/persistence/save_storage.h"
 #include "game/systems/victory_service.h"
@@ -86,8 +87,13 @@ void CampaignManager::restore_mission_context(
   }
 
   const bool has_original = !context.mission_file.isEmpty();
+  // The profile identifies the same content even if the package moved.
+  // An old absolute path may now point at an entirely different file.
+  const auto installed = Game::Mods::registry().mission_path(context.mission_id);
   const QString mission_file =
-      has_original ? context.mission_file : find_mission_file(context.mission_id);
+      !installed.isEmpty() ? installed
+                           : (has_original ? context.mission_file
+                                           : find_mission_file(context.mission_id));
   Game::Mission::MissionDefinition mission;
   QString error;
   if (!Game::Mission::MissionLoader::load_from_json_file(
@@ -104,6 +110,9 @@ void CampaignManager::restore_mission_context(
                << "- victory conditions and campaign progression will not apply";
   } else {
     m_current_mission_definition = mission;
+    if (!installed.isEmpty()) {
+      m_current_mission_context.mission_file = mission_file;
+    }
   }
 
   emit current_campaign_changed();
@@ -137,7 +146,8 @@ void CampaignManager::set_available_campaigns(const QVariantList& campaigns) {
 }
 
 auto CampaignManager::resolve_mission_file(const QString& mission_id) -> QString {
-  return find_mission_file(mission_id);
+  const auto installed = Game::Mods::registry().mission_path(mission_id);
+  return installed.isEmpty() ? find_mission_file(mission_id) : installed;
 }
 
 void CampaignManager::start_campaign_mission(const QString& mission_path,

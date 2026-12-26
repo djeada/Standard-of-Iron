@@ -15,6 +15,7 @@
 #include <tuple>
 
 #include "command_queue.h"
+#include "game/mods/mod_registry.h"
 #include "json_u64.h"
 #include "log_format.h"
 #include "utils/resource_utils.h"
@@ -57,7 +58,10 @@ auto simulation_content_digest() -> QString {
     }
     return QString::fromLatin1(hash.result().toHex().left(16));
   }();
-  return digest;
+  // Keep the original identity for unmodified games. A replay imported from
+  // another profile must fail the content check before it starts a match.
+  const QString profile = Game::Mods::registry().profile_id();
+  return profile.isEmpty() ? digest : digest + QLatin1Char('+') + profile;
 }
 
 auto ReplayHeader::compatibility_error() const -> QString {

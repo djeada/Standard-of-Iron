@@ -7,16 +7,14 @@
 
 namespace Game::Map {
 
-// The battlefields a player can pick for a skirmish: the shipped ones, and those of
-// their own folder.
+// Skirmish battlefields from the game, active mods and the player's own folder.
 class MapCatalog : public QObject {
   Q_OBJECT
 public:
   explicit MapCatalog(QObject* parent = nullptr);
 
-  // The shipped battlefields, as assets/data/skirmish_maps.json names and orders them.
-  // The maps folder does not decide: it holds the missions' maps too, and beside a
-  // development build whatever somebody tried out there last.
+  // Shipped battlefields in skirmish_maps.json order, then explicitly listed
+  // skirmish maps in mod load order. Mission terrain stays out of this list.
   static auto available_maps() -> QVariantList;
   static auto load_single_map(const QString& file_path) -> QVariantMap;
 

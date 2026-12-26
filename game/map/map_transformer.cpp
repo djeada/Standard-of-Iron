@@ -514,6 +514,7 @@ auto MapTransformer::apply_to_world(const MapDefinition& def,
     sp.nation_id =
         resolve_nation_id_for_map_owner(nations, effective_player_id, s.nation);
     sp.commander_id = s.commander_id.toStdString();
+    sp.mod_troop_id = s.mod_troop_id;
 
     e = spawn_map_unit(sp, world, &rt.unit_ids);
     if (e == nullptr) {

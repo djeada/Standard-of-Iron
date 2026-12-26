@@ -9,9 +9,41 @@
 #include <qtmetamacros.h>
 #include <qtranslator.h>
 
+#include <string_view>
+
 #include "app/core/user_settings.h"
+#include "game/mods/mod_registry.h"
+#include "game/util/asset_text.h"
 
 namespace {
+
+// An application translator installed last takes priority in Qt. Limit its
+// vocabulary to game content so packs cannot rewrite controls or dialogs.
+class ModTranslator final : public QTranslator {
+public:
+  ModTranslator(const QString& language, QObject* parent)
+      : QTranslator(parent)
+      , m_language(language) {}
+  [[nodiscard]] auto isEmpty() const -> bool override { return false; }
+  [[nodiscard]] auto translate(const char* context,
+                               const char* text,
+                               const char*,
+                               int) const -> QString override {
+    if (context == nullptr || text == nullptr) {
+      return {};
+    }
+    const std::string_view scope(context);
+    if (scope == Game::Util::k_missions_context ||
+        scope == Game::Util::k_units_context || scope == Game::Util::k_maps_context ||
+        scope == Game::Util::k_nations_context) {
+      return Game::Mods::registry().translate(m_language, QString::fromUtf8(text));
+    }
+    return {};
+  }
+
+private:
+  const QString m_language;
+};
 
 struct Language {
   const char* code;
@@ -138,7 +170,16 @@ auto LanguageManager::load_language(const QString& language, bool persist) -> bo
     return false;
   }
 
+  if (m_mod_translator != nullptr) {
+    QCoreApplication::removeTranslator(m_mod_translator);
+    delete m_mod_translator;
+    m_mod_translator = nullptr;
+  }
   QCoreApplication::installTranslator(m_translator);
+  if (Game::Mods::registry().has_active_mods()) {
+    m_mod_translator = new ModTranslator(language, this);
+    QCoreApplication::installTranslator(m_mod_translator);
+  }
   QGuiApplication::setLayoutDirection(layout_direction_for(language));
   m_current_language = language;
   m_language_is_temporary = false;

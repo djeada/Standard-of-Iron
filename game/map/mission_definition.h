@@ -38,6 +38,7 @@ struct UnitSetup {
   std::vector<Position> patrol_waypoints;
 
   bool difficulty_scaling = true;
+  QString mod_troop_id{};
 };
 
 struct BuildingSetup {
@@ -61,6 +62,7 @@ struct WaveComposition {
   QString nation;
   bool elite = false;
   QString title;
+  QString mod_troop_id{};
 };
 
 enum class WaveTriggerMode {
@@ -117,6 +119,7 @@ struct PlayerSetup {
   std::vector<Wave> reinforcements;
 
   QStringList historical_commanders;
+  QString mod_nation_name{};
 };
 
 struct ConvoyWaypoint {
@@ -213,6 +216,7 @@ struct AISetup {
   std::vector<BuildingSetup> starting_buildings;
   std::vector<Wave> waves;
   QStringList historical_commanders;
+  QString mod_nation_name{};
 };
 
 struct Condition {

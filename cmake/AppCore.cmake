@@ -30,6 +30,7 @@ add_library(
     app/core/language_manager.cpp
     app/core/match_presentation_sync.cpp
     app/core/frame_snapshot.cpp
+    app/core/mod_manager.cpp
     app/core/motion_track.cpp
     app/core/precise_sleep.cpp
     app/core/battlefield_presenter.cpp

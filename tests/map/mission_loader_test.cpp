@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 #include <ranges>
 
+#include "game/map/map_loader.h"
 #include "game/map/mission_definition.h"
 #include "game/map/mission_loader.h"
 
@@ -104,6 +105,35 @@ protected:
     })";
   }
 };
+
+TEST_F(MissionLoaderTest, FailsOnUnresolvedPackageIdsInsteadOfDroppingUnits) {
+  for (const auto& reference :
+       {QStringLiteral("absent.archer"), QStringLiteral("absent.legion")}) {
+    auto mission = createTestMission();
+    if (reference.endsWith("archer")) {
+      mission.replace("swordsman", reference);
+    } else {
+      mission.replace("roman_republic", reference);
+    }
+    QTemporaryFile input;
+    ASSERT_TRUE(input.open());
+    input.write(mission.toUtf8());
+    ASSERT_TRUE(input.flush());
+    MissionDefinition parsed;
+    QString error;
+    EXPECT_FALSE(MissionLoader::load_from_json_file(input.fileName(), parsed, &error));
+    EXPECT_TRUE(error.contains(reference)) << error.toStdString();
+  }
+
+  Game::Map::MapDefinition map;
+  QString error;
+  EXPECT_FALSE(Game::Map::MapLoader::load_from_json_bytes(
+      R"({"name":"Trial","grid":{"width":21,"height":21,"tile_size":1},
+          "spawns":[{"type":"absent.guard","x":7,"z":7,"player_id":1}]})",
+      map,
+      &error));
+  EXPECT_TRUE(error.contains("absent.guard")) << error.toStdString();
+}
 
 TEST_F(MissionLoaderTest, LoadsValidMission) {
   QTemporaryFile temp_file;

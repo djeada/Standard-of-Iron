@@ -5,6 +5,7 @@ import StandardOfIron 1.0
 import StandardOfIron.Core 1.0 as Core
 import StandardOfIron.Design 1.0 as Design
 import "ui_audio.js" as UiAudio
+import "mod_labels.js" as ModLabels
 import StandardOfIron.Core 1.0
 
 Item {
@@ -12,6 +13,9 @@ Item {
 
     property bool game_started: false
     property bool networked: false
+    property bool mods_active: false
+    property string mods_error: ""
+    readonly property var mod_labels: ModLabels.forLanguage(typeof language_manager !== "undefined" ? language_manager.current_language : "en")
     readonly property bool compact: width < 820
     readonly property bool narrow: width < 620
     readonly property bool short_screen: height < 800
@@ -88,6 +92,7 @@ Item {
     }
 
     onHas_continue_saveChanged: reselect_if_unavailable()
+    onMods_activeChanged: reselect_if_unavailable()
     onCan_restartChanged: reselect_if_unavailable()
     onGame_startedChanged: rebuild_menu(true)
     onMatch_menu_orderChanged: rebuild_menu(true)
@@ -100,6 +105,7 @@ Item {
     signal open_skirmish
     signal open_missions
     signal open_replays
+    signal open_mods
     signal open_multiplayer
     signal open_campaign
     signal open_tutorial
@@ -123,6 +129,8 @@ Item {
         if (!entry)
             return false;
         if (entry.idStr === "restart" && !root.can_restart)
+            return false;
+        if (entry.idStr === "multiplayer" && root.mods_active)
             return false;
         if (entry.requiresSave && !root.has_continue_save)
             return false;
@@ -159,6 +167,8 @@ Item {
             root.load_save();
         else if (m.idStr === "replays")
             root.open_replays();
+        else if (m.idStr === "mods")
+            root.open_mods();
         else if (m.idStr === "multiplayer")
             root.open_multiplayer();
         else if (m.idStr === "settings")
@@ -204,7 +214,7 @@ Item {
         }
     }
 
-    readonly property var front_menu_order: ["continue", "skirmish", "multiplayer", "missions", "campaign", "tutorial", "load", "replays", "settings", "help", "credits", "exit"]
+    readonly property var front_menu_order: ["continue", "skirmish", "multiplayer", "missions", "campaign", "tutorial", "load", "replays", "mods", "settings", "help", "credits", "exit"]
     // A match shared with others cannot be saved, loaded or restarted.
     readonly property var match_menu_order: root.networked ? ["resume", "objectives", "settings", "help", "abandon", "exit"] : ["resume", "objectives", "save", "load", "restart", "settings", "help", "abandon", "exit"]
     readonly property var leaves_battle: ["exit"]
@@ -305,6 +315,14 @@ Item {
             title: QT_TR_NOOP("Restart Battle")
             subtitle: QT_TR_NOOP("Restart this battle from the beginning")
             detail: QT_TR_NOOP("Again")
+            requiresSave: false
+        }
+
+        ListElement {
+            idStr: "mods"
+            title: ""
+            subtitle: ""
+            detail: ""
             requiresSave: false
         }
 
@@ -674,7 +692,9 @@ Item {
                     readonly property bool hovered: menuMouse.containsMouse && item_enabled
                     readonly property bool pressed: menuMouse.pressed && item_enabled
                     readonly property bool recommends_tutorial: idStr === "tutorial" && root.tutorial_pending
-                    readonly property bool show_description: commandItem.selected && is_primary_tier && height >= 44
+                    readonly property bool mods_warning: idStr === "mods" && root.mods_error.length > 0
+                    readonly property bool blocked_by_mods: idStr === "multiplayer" && root.mods_active
+                    readonly property bool show_description: (commandItem.selected || commandItem.blocked_by_mods) && is_primary_tier && height >= 44
                     readonly property bool tight_description: show_description && height < 52
 
                     width: commandList.width - commandList.gutter
@@ -748,7 +768,7 @@ Item {
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: qsTr(commandItem.title)
+                                    text: commandItem.idStr === "mods" ? root.mod_labels.title : qsTr(commandItem.title)
                                     color: commandItem.selected ? Design.Theme.focus : (commandItem.is_primary_tier ? Design.Theme.textPrimary : Design.Theme.textSecondary)
                                     style: commandItem.selected ? Text.Sunken : Text.Normal
                                     styleColor: Qt.rgba(0, 0, 0, 0.85)
@@ -763,7 +783,7 @@ Item {
                                     Layout.fillWidth: true
                                     objectName: "menuCommandDescription"
                                     visible: commandItem.show_description
-                                    text: commandItem.idStr === "continue" && root.continue_label !== "" ? root.continue_label : qsTr(commandItem.subtitle)
+                                    text: commandItem.blocked_by_mods ? root.mod_labels.blocked : commandItem.idStr === "continue" && root.continue_label !== "" ? root.continue_label : qsTr(commandItem.subtitle)
                                     color: commandItem.selected ? Design.Theme.textPrimary : Design.Theme.textSecondary
                                     font.family: Design.Typography.family
                                     font.italic: true
@@ -781,9 +801,9 @@ Item {
                             // the line; the rest of the commands need no tag.
                             Text {
                                 Layout.alignment: Qt.AlignVCenter
-                                visible: commandItem.recommends_tutorial
-                                text: qsTr("Start here")
-                                color: Design.Theme.accent
+                                visible: commandItem.recommends_tutorial || commandItem.mods_warning || (commandItem.blocked_by_mods && !commandItem.show_description)
+                                text: commandItem.mods_warning ? Design.Icons.warning : commandItem.blocked_by_mods ? root.mod_labels.title : qsTr("Start here")
+                                color: commandItem.mods_warning ? Design.Theme.warning : Design.Theme.accent
                                 font.family: Design.Typography.displayFamily
                                 font.italic: false
                                 font.bold: true
@@ -827,6 +847,9 @@ Item {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton
                         cursorShape: commandItem.item_enabled ? Qt.PointingHandCursor : Qt.ForbiddenCursor
+                        ToolTip.visible: commandItem.blocked_by_mods && containsMouse
+                        ToolTip.text: root.mod_labels.blocked
+                        ToolTip.delay: Design.Metrics.tooltipDelay
                         onEntered: {
                             if (commandItem.item_enabled) {
                                 commandList.currentIndex = commandItem.index;
