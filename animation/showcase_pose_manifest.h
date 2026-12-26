@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "pose_manifest.h"
+#include "rig/humanoid_rig_metrics.h"
 
 namespace Animation {
 
@@ -61,19 +62,7 @@ humanoid_showcase_move_is_resting(HumanoidShowcaseMove move) noexcept -> bool {
 inline constexpr std::size_t k_humanoid_showcase_move_count =
     static_cast<std::size_t>(HumanoidShowcaseMove::Count);
 
-struct HumanoidShowcaseRig {
-  float pelvis_y{0.975F};
-  float neck_rise{0.540F};
-  float head_rise{0.140F};
-  float shoulder_rise{0.450F};
-  float shoulder_half_width{0.252F};
-  float hip_half_width{0.100F};
-  float hip_drop{0.020F};
-  float upper_arm_len{0.320F};
-  float fore_arm_len{0.270F};
-  float upper_leg_len{0.500F};
-  float lower_leg_len{0.470F};
-};
+using HumanoidShowcaseRig = PoseFk::HumanoidRigMetrics;
 
 struct HumanoidShowcasePoseInputs {
   HumanoidShowcaseMove move{HumanoidShowcaseMove::None};
