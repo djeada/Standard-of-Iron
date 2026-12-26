@@ -1,566 +1,496 @@
-# Battle
+# Combat
 
-This document covers how fighting works in Standard of Iron: how a blow is
-decided, what each kind of troop is for, how Rome and Carthage fight
-differently, what it is like to take the field as the commander, and how a
-battle is won or lost.
+A cavalry charge hits a line of spearmen. The horses stop while the centres
+of the two units are still several metres apart, and the riders take the
+damage. Two pieces of code explain why. The simulation tests contact against
+the first occupied rank of spears. Then the hit resolver checks whether the
+spearmen are holding their ground.
+
+You can reproduce the encounter with [the balance simulator](#the-roster-and-its-balance).
+For a duel at ground level, start with [the commander in person](#the-commander-in-person).
 
 ## How a fight is resolved
 
-All fighting is run by `Game::Systems::CombatSystem`, once per simulation tick,
-in a fixed order:
+The [system registry](../game/systems/runtime_system_registry.cpp) sets the
+order of a tick. The input phase handles commands and advances projectiles
+already in flight. Movement updates positions and forest cover. In the combat
+phase, the engagement systems allocate places around targets before
+[CombatSystem::update](../game/systems/combat_system.cpp) runs.
 
-1. Build one shared **query context**: who is where, who belongs to whom. Every
-   later step reuses it instead of searching the world again.
-2. **Commitment**: keep troops on the targets they already chose, so they do not
-   flicker between equally close enemies.
-3. **Ordinary attacks**: cooldowns, range checks, swings and shots, damage.
-4. **Combat state and formation contact**: who is engaged, locked, or breaking
-   off, and where two fronts meet.
-5. **Specials**: siege engines, elephants, mounted charges.
-6. **Automatic engagement**: idle troops pick up nearby enemies.
-7. **Hit feedback and alerts**: staggers, blocks, the "under attack" warnings.
+1. Rebuild the shared combat query context and update target commitments.
+2. Process hit feedback and advance combat state, including spear braces,
+   mounted charge attempts and attacks already in progress.
+3. [Process attacks](../game/systems/combat_system/attack_processor.cpp).
+   Each eligible attacker updates its cooldown, selects a target and checks
+   reach. A mounted unit mid-charge skips its ordinary strike.
+4. Update contact between formations, then run siege and elephant abilities.
+5. Look for nearby enemies to engage, update threat alerts and refresh target
+   commitments without advancing time a second time.
 
-The order matters. Explicit orders are served before opportunistic ones, and
-specials run on top of ordinary attacks, so an elephant's trample never replaces
-the rules every other troop obeys.
+The commander, loot and healing systems run afterwards. This ordering explains
+why a commander can drop a weapon on the tick of death, while an arrow fired
+during combat travels on a later tick.
+
+### A charge against held spears
+
+[The charge processor](../game/systems/combat_system/mounted_charge_processor.cpp)
+checks speed, contact and whether the cavalry's current layout permits a
+charge. [The contact test](../game/systems/combat_actions/body_impact.cpp)
+takes gaps from casualties into account. If the front soldier in a file has
+fallen, the next occupied rank can still stop the horse.
+
+For an ordinary cavalry impact on infantry,
+[`resolve_mounted_charge_impact_hit`](../game/systems/combat_system/combat_hit_resolver.cpp)
+calculates raw damage from a quarter of the infantry's remaining health.
+Against held spears it uses half the cavalry's remaining health instead,
+rounds up and applies the hit to the riders. A charging unit with 101 HP
+therefore takes a raw hit of 51. The resolver interrupts the charge so it
+cannot hit another file on the same pass.
+
+Survivors can close for ordinary melee. The spearmen's 2.5× damage against
+cavalry applies to those attacks separately. To charge the same spear line
+again the riders must first break contact and build up speed.
 
 ### Who may attack whom
 
-One rule decides whether a target is legal (`combat_system/target_rules.h`), and
-when it says no it says why (`TargetRefusal`), so the cursor can explain a
-refusal. Hostility comes from the owner registry, never from comparing owner ids:
-allies, neutral camps, mission factions and wildlife all resolve through
-`Combat::owners_are_hostile()`.
+The [command validator](../game/command/command_validator.cpp) checks the
+target, then removes units that cannot carry out the order. A mixed selection
+can still attack after the validator removes builders and healers. If nobody
+is left, it returns `NoSubjects`.
 
-The rule also knows _why_ a target is being chosen. An **ordered** target (you,
-the AI or a script picked it) may be a passive sheep or a neutral building. An
-**auto-acquired** one may not: idle troops do not slaughter the local wildlife
-or wander off after a neutral camp. Troops that cannot attack at all (healers,
-builders) are filtered out when the order is given, so they never quietly become
-fighters.
+[Target rules](../game/systems/combat_system/target_rules.cpp) check
+ownership, alliances, health, concealment and whether the target is a permitted
+kind of entity. Rams and siege towers can attack only structures. A
+`TargetRefusal` distinguishes a missing target from an ally, a warded
+structure or an enemy hidden in trees.
+
+Intent matters too. Player orders use `Ordered`. AI attack commands use
+`AutoAcquired`. For example, a player can order an attack on a sheep.
+Automatic targeting always leaves sheep alone and ignores other passive
+wildlife outside striking distance.
+
+[Target assignment](../game/systems/combat_system/target_assignment.cpp)
+records why a unit picked a target. A patrol can strike a passing enemy
+without pursuing it. A guard may give chase within its assigned area and
+then return to its post. Hold, testudo and shield wall keep the formation
+in place when an enemy moves out of reach.
 
 ### Reach, walls and woods
 
-A unit's attack range is its outer reach; ranged troops may also have a minimum
-range, inside which they cannot shoot. Melee reach takes formation geometry into
-account: two blocks of men meet at their fronts, not their centres.
+Two blocks of infantry can fight as soon as their fronts meet. In melee,
+a wall or closed gate can still separate them. Ranged weapons have an outer
+reach and may also have a minimum range. A volley can cross a wall.
 
-A wall or a shut gate between two swordsmen means they cannot fight, however
-close they are (`Combat::structure_separates_combatants()`). An ordered attack
-on a target behind a wall finds a way round, and pathfinding proves the route
-exists. When only a shut gate leads there, the men break that gate first and then
-march on to where the target stood (`apply_attack()` in
-`game/command/command_unit_orders.cpp`). Automatic engagement is more careful: an
-idle troop will not set off on a long detour round a fortification just because
-it can see an enemy through the gate. Arrows do not obey the melee wall rule; a
-wall that stops two swordsmen does not stop a volley.
+Suppose you order swordsmen and archers to attack a unit inside a fort.
+[`apply_attack()`](../game/command/command_unit_orders.cpp) splits the
+selection by access. The archers keep the original target. For each melee
+unit the game asks whether it can walk to a striking position. If the way
+is blocked, `storm()` looks for an intervening gate. When it finds one, the
+swordsmen attack the gate and queue an attack-move to the original position.
+If the enemy runs away during the siege, that queued destination stays put.
+See [pathfinding](PATHFINDING_ARCHITECTURE.md) for how reachability works.
 
-**Woods** hide the men inside and turn arrows. A unit standing among trees takes
-60% of normal missile damage. It is also concealed: an enemy can see it only from
-inside the same wood, within 5.5 m, even while it shoots or fights. Only light
-troops may enter a wood at all (see
-[PATHFINDING_ARCHITECTURE.md](PATHFINDING_ARCHITECTURE.md)), so an ambush is a
-job for skirmishers.
+[Forest cover](../game/systems/forest_cover_system.cpp) affects both sight
+and damage. To spot a concealed enemy, a scout must enter the same patch of
+forest and get within 5.5 m. Firing from cover preserves concealment. Even
+after the target is visible, the forest reduces ordinary ranged damage to
+60% of its usual value.
 
-### Melee
+### Melee and damage
 
-When two bodies meet, a **melee lock** holds them: they are fighting now, not
-walking, and a move order waits until the fight lets them go. A locked troop
-that is pushed gives ground slowly, still fighting.
+A melee lock keeps opponents in contact through a swing. Locked troops can
+give ground while fighting. For ordinary timed melee attacks, the attack
+processor starts the action and the strike lands later in the animation.
 
-Each swing between soldiers who can defend resolves as **clean**, **heavy**,
-**blocked** (reduced damage) or **evaded** (none). The outcome is not random. A
-deterministic sequence, phased by the two fighters' identities, produces a
-varied-looking exchange that replays exactly and keeps the long-run damage rate
-what the numbers say. Damage lands when the animated blade reaches its target
-(the strike marker in the clip), not when the swing starts.
+The [melee exchange](../game/systems/combat_system/melee_exchange.cpp) uses
+an eight-swing sequence when the defender can respond. The two entity IDs
+determine the starting point. Four clean hits, two blocks, one evasion and
+one heavy hit give a varied rhythm that a replay can reproduce. The code
+checks the totals at compile time. The damage factors add up to
+`4 × 1.375 + 2 × 0.4 + 0 + 1.7 = 8`, so a whole cycle preserves the average
+damage before rounding. The timing weights preserve the average cooldown.
 
-Damage passes through independent modifiers that multiply together:
+[Attack modifiers](../game/systems/combat_system/attack_stat_modifiers.cpp)
+combine troop matchups, elevation, Hold, rank, mercenary pay and terrain.
+For example, archers and spearmen gain 1.8× damage when more than 0.5 m
+above the target on open ground. From a wall walk the factor is 1.35×.
+Archers shooting at enemies on a wall from below face a further 0.65× cover
+factor. Passengers on a floating raft take 1.35× damage.
 
-- **counters**: what kind of troop is hitting what kind (below);
-- **high ground**: archers and spearmen shooting or striking down a slope;
-- **stance**: Hold trades movement for range, damage and endurance;
-- [Defence Mode](FORMATION_ARCHITECTURE.md#defence-mode) trades speed and
-  sword damage for cover. The shield wall protects the front and the testudo
-  also catches arrows coming from other directions.
-- **army cohesion**: a formed army takes less damage than a disrupted one;
-- **forest cover** against missiles.
+[Damage application](../game/systems/combat_system/damage_application.cpp)
+accounts for army cohesion and [defensive layouts](FORMATION_ARCHITECTURE.md#defence-mode),
+updates health and records casualties. Carthage's shield wall protects its
+front. Rome's testudo also catches arrows from other directions. Both cost
+movement speed and attack power.
 
 ### Veteran troops
 
-Fighting troops earn one experience point for each health point they take
-from an enemy combatant. A blow against an enemy with 15 HP left can earn at
-most 15 XP. Hits on allies, civilians, healers, philosophers, wildlife or
-buildings give no XP. Rams and siege towers only attack buildings. Commanders
-follow their own skill progression.
+An eligible company earns one XP per point of health an enemy combatant
+actually loses to an unblocked hit. A 40-damage strike on an enemy with
+15 HP left earns at most 15 XP. Hits on allies, buildings, wildlife, civilians,
+healers and philosophers give none. Commanders have their own
+[progression](#merchants-and-training).
 
-At **500 XP** a squad becomes **Veteran**. Its maximum health rises by 15%
-and its regular attacks deal 10% more damage. Its current health scales by
-the same proportion, so a half-wounded squad stays half wounded. Splitting
-a squad preserves its experience and rank in both halves. Roman swordsmen
-can also earn their first rank by surviving two battles and a second rank by
-surviving four. Earning the first rank both ways gives the bonus only once.
+At [500 XP](../game/core/component_core.h) the squad becomes a veteran.
+Maximum health rises by 15% and regular attacks deal 10% more damage.
+Current health scales proportionally, so a half-wounded squad stays half
+wounded. Splitting a squad preserves rank and experience in both halves.
+Roman swordsmen can also earn the first rank by surviving two battles and
+the second by surviving four. The first rank applies once whichever way
+they earn it.
 
-A gold double chevron rises over a newly promoted squad. Once it fades,
-look for the new equipment. Roman infantry wear red crests and Carthaginian
-infantry wear turquoise plumes. Select a squad to see its experience or
-veteran rank.
-
-### Specials
-
-- **Siege engines** batter structures from range and take triple damage from
-  infantry in melee. Catapults, rams and siege towers need four builders on site
-  to construct, ballistas three, and the crew leave their squads to man the
-  finished engine. Siege towers and ladders put troops onto enemy walls.
-- **Elephants** trample into a formation rather than stopping at its edge, and a
-  routed elephant can panic. Archers are their maintained counter. An elephant
-  charging a Roman triplex acies looks for an open lane and runs it (see
-  [FORMATION_ARCHITECTURE.md](FORMATION_ARCHITECTURE.md)).
-- **Cavalry charges** build speed into impact. A troop standing in a defensive
-  layout cannot start one. Spearmen on Hold stop a charge at the first occupied
-  rank. The cavalry lose half their remaining health, rounded up. Fallen mounts
-  collapse in place. The survivors then press in among the spearmen, who fight
-  back from the kneel. To charge the same wall again, pull clear of contact and
-  build up speed on the approach.
-
-### Choosing and keeping targets
-
-Whether a troop walks after its target is decided in one file,
-`combat_system/target_assignment.cpp`. Every automatic writer of a target names
-its reason, and the reason decides whether to chase. A unit that is hit answers
-its attacker unless it is already fighting someone else, and it chases only as
-far as its standing order allows. A guard returns to its post after a chase.
-Troops in a testudo, a shield wall or Hold only engage enemies within reach.
-Chase destinations sit on a ring around the target at the attacker's own
-angle, so twenty men chasing one enemy spread out instead of stacking on one
-point.
+Look for a gold double chevron at promotion, then red crests on Roman
+infantry or turquoise plumes on Carthaginian infantry. Selection shows the
+squad's experience or rank.
 
 ## The roster and its balance
 
-Balance is not "every unit is worth its price in a vacuum". Each troop has a job,
-and its strengths and weaknesses are deliberate:
+[The spear and cavalry fixture](../assets/balance/02_spear_vs_cavalry.json)
+starts four Roman spearman units on Hold opposite two Roman mounted swordsman
+units ordered to charge. The armies begin 26 m apart. The fixture runs eight
+seeds with a 120-second limit per battle. The spears must win at least 60%
+of the time and at most 25% of battles can time out.
 
-| Troop                 | For                                                                      | Against                                      |
-| --------------------- | ------------------------------------------------------------------------ | -------------------------------------------- |
-| **Swordsmen**         | heavy line infantry; win an ordinary infantry fight, beat spears head-on | cavalry on the flank, archers on high ground |
-| **Spearmen**          | stop cavalry: 2.5× damage against horse; strong on high ground           | swordsmen in a straight line fight           |
-| **Archers, slingers** | ranged pressure, 1.8× from high ground, 1.68× against elephants          | anything that reaches them                   |
-| **Cavalry**           | speed: choose the approach, hit flanks, run down archers, break off      | spears                                       |
-| **Siege**             | positional pressure on walls and troops from range                       | infantry in melee: 3× damage                 |
-| **Elephants**         | shock: trample through a formation                                       | archers, open lanes                          |
-| **Commanders**        | an aura and signature moves that lift an army                            | a whole line on their own                    |
-| **Healers**           | keep a line standing: heal nearby friendly troops every 1.5 s            | anything in melee: 4× weapon damage          |
+From the repository root with a configured build directory, run the
+[balance simulator](../tools/balance_sim/README.md) for that matchup.
 
-The numbers live in data and code, never in this document: troop stats in
-`assets/data/troops/base.json`, nation variants in `assets/data/nations/`,
-multipliers in `game/systems/combat_system/combat_types.h`. What holds them to
-their roles is **`balance_sim`**, which runs deterministic matchups through the
-real simulation: spears against cavalry, cavalry against archers, archers
-against elephants, infantry against siege, a commander against four lines of
-legionaries, and the Roman and Carthaginian lines against each other. Each
-fixture in `assets/balance/` states what should happen and within what bounds,
-and the tool fails when a change breaks a relationship. A new rule like "X
-counters Y" is only real once there is a fixture for it.
+```sh
+cmake --build build --target balance_sim
+./build/bin/balance_sim --filter spear_vs_cavalry_frontal
+```
 
-**Healers, builders, civilians and philosophers** never go looking for a fight.
-They strike back when an enemy reaches them. Of the four only civilians and
-philosophers accept an attack order. When they are following a commander or escorting someone into a battle,
-they stop short of the enemy and wait behind.
+If the result changes, first check which troops spawned and whether they
+made contact in the intended stance. A timeout can mean the armies never
+met. A charge that landed before the spears formed up is a different fight
+from one that hit a settled line.
 
-**Healers** tend the wounded of their own side and their allies without being
-told, about 15 HP a pulse within a few metres. A troop can be healed only once
-every 1.5 seconds however many healers stand near it, so stacking healers buys
-reach, not speed. Healers heal each other badly (a quarter of a pulse, then an
-eighth, then nothing until eight seconds pass), so a knot of healers cannot keep
-itself alive forever. Each player, the AI included, may have only two healers at
-once, counting those in training and in the queue; a healer's death, or a
-cancelled order, frees the slot.
+| Troop                     | Role                                                      | What to watch                          |
+| ------------------------- | --------------------------------------------------------- | -------------------------------------- |
+| Swordsmen                 | Hold the line and press spearmen                          | Cavalry on the flank and archers above |
+| Spearmen                  | Stop a charge and deal 2.5× damage to cavalry             | Swordsmen in close quarters            |
+| Archers and horse archers | Shoot from high ground and deal 1.68× damage to elephants | Enemies inside minimum range           |
+| Slingers                  | Harass from a distance                                    | Fast enemies closing the gap           |
+| Cavalry                   | Flank infantry and run down archers                       | Held spears                            |
+| Siege engines             | Break fortifications                                      | Infantry deal 3× damage in melee       |
+| Elephants                 | Trample through formations                                | Archers and open lanes                 |
+| Commanders                | Support nearby troops with an aura and signature attacks  | Concentrated attacks from a full line  |
+| Healers                   | Restore health to nearby allies                           | Exposed positions in melee             |
 
-**Philosophers** have one weapon, a thunderbolt. The scholar gathers it in his
-raised hand and hurls it, and lightning strikes where it lands. It hurts
-everyone within two metres, spares his own side, and leaves those it hit moving
-at half speed for two and a half seconds. He casts every three seconds from up
-to eight metres away and cannot fight hand to hand.
+Start with [base troop profiles](../assets/data/troops/base.json) for damage,
+cooldowns and range. [Combat constants](../game/systems/combat_system/combat_types.h)
+define the tactical multipliers. Recruitment cost and army capacity are
+separate values, so equal numbers of troops can represent different
+investments. Keep the unit details panel's description of strengths and
+weaknesses in sync with any balance change.
 
-When a fixture fails, check the layers before touching damage: did the right
-troops load, did they form up as intended, did they actually make contact, did a
-target or range rule get in the way, and only then the numbers.
+Catapults, rams and siege towers require four builders on site, ballistas
+three. The builders leave their squads to crew the finished engine. Siege
+towers and ladders let troops reach the wall walk. An elephant can trample
+deep into a formation, panic when routed or follow an open lane through
+[Roman ranks](FORMATION_ARCHITECTURE.md).
 
-The recruit price of a troop and the space it takes in the army cap are
-different numbers on purpose: one tunes how hard an army is to pay for, the
-other how big it may get. Every troop also carries lore (role, strengths,
-weaknesses, history), shown in the unit details panel, and a balance change that
-makes that text wrong is a bug too.
+Healers, builders, civilians and philosophers can respond to attacks but
+leave nearby enemies alone otherwise. Of the four, civilians and philosophers
+accept explicit attack orders. A philosopher's thunderbolt reaches 8 m,
+strikes every three seconds and slows enemies within 2 m to half speed for
+2.5 seconds. Philosophers cannot fight hand to hand.
+
+[Healing](../game/systems/healing_rules.cpp) has a cooldown on the recipient.
+A unit can take one pulse every 1.5 seconds, however many healers surround
+it. A squad's surviving soldiers limit how much health it can recover.
+Healers receiving treatment get a quarter pulse, then an eighth, then need
+eight seconds to recover. Each side can have two healers, including those
+in training or queued. Death or cancellation frees a slot.
 
 ## Rome and Carthage
 
-The two nations share a roster of troop kinds but not a way of making war.
+[Rome](../assets/data/nations/roman_republic.json) can replace infantry
+quickly. Each civilian brings 18 recruits to the barracks. Every two minutes
+the levy adds five more per home within 40 m. The castra heals nearby troops.
+The fabrica reduces the iron cost of heavy infantry and unlocks triarii.
+A Roman line can afford to fight several battles in succession if the
+farms keep the households fed.
 
-**Rome turns men into an army.** Citizens are Rome's resource: a Roman
-civilian brings 18 men to the reserve where a Carthaginian brings 12, and every
-two minutes a _levy_ adds five men for each home near a barracks, so Rome always
-has the next army coming. The
-legion is velites, hastati, principes and triarii, with a few equites. Its own
-buildings are the **castra**, a forward marching camp that heals troops nearby,
-and the **fabrica**, an armoury that makes iron-hungry heavy infantry cheaper
-and is required for triarii. Rome is slow, poor in cavalry and short of iron, and
-it wins by attrition: lose a battle, come back with the next levy, win the war.
+[Carthage](../assets/data/nations/carthage.json) gets 12 recruits per
+civilian. With enough gold the mercenary camp can hire a Gallic warband,
+Iberian scutarii, Balearic slingers, Numidian horse or Iberian and Gallic
+cavalry. Each band draws pay every minute. Unpaid bands stay in the army
+but deal 20% less damage. The emporion earns gold from trade and nearby
+farms. Elephants require elephant stables.
 
-**Carthage turns gold into an army.** Its own citizens are few, and its strength
-is hired. The **mercenary camp** recruits whole bands for gold alone: a Gallic
-warband, Iberian scutarii, Balearic slingers, Numidian horse, Iberian and Gallic
-cavalry. Bands must be paid every minute; unpaid, they lose morale and fight
-worse (they do not desert). Its marketplace is an **emporion** that earns gold
-from trade and the farms around it. Elephants come only from the **elephant
-stables**. Carthage is fast, varied and decisive, and it wins by annihilation:
-one perfect battle, an envelopment. It loses by running out of money.
-
-Each nation has three historical commanders, each with an aura and signature
-moves. Everything is data in the nation
-files (`levy`, `unique_buildings`, `mercenary_bands`, `fabrica_discount`), and
-one price rule, `quote_recruit`, serves the player, the AI and the HUD alike.
-
-The history is the frame, and the dark fantasy sits on top: Rome is pious and
-superstitious, and it is not entirely wrong to be. The dead of the Iron Sepulcher
-rise in the campaign, and the game is allowed to be funny about all of it.
+[`quote_recruit`](../game/systems/economy/nation_recruitment.cpp) calculates
+the price, recruiting building and manpower requirement. See
+[the economy](ECONOMY.md) for how both nations supply the next wave.
 
 ## The commander in person
 
-Press **Enter** to move between the army view and direct control. The camera
-dives onto the commander's shoulder. If the battle ends here it holds on the
-last blow before showing the verdict. The controls below are the defaults.
-The prompts in battle follow your key bindings.
+In single-player, press Enter to take control of your commander. Your army
+keeps following its orders. You can still call nearby troops to form up
+with Z, charge with N, hold with H or advance with B. Press Enter again to
+return to the army view.
 
-**Movement.** Only what you can see stops you, and only if it is too high to
-step on. You slip between trees a formation would route round, walk over a low
-stone, jump a higher one, go round a boulder you walk straight into and slide
-along a wall. You can pass between a ruin's columns and step onto a shrine's
-plinth. Unlike the army, you can scramble up a hillside instead of using the
-ramps, walk the low skirts of mountains, and go down any slope on foot or in a
-jump. Water lets you in to the shins.
-[PATHFINDING_ARCHITECTURE.md](PATHFINDING_ARCHITECTURE.md) has the rules.
+The controls here use the [default bindings](../ui/input_bindings.cpp).
+The prompts in battle reflect your own bindings. Settings also let you
+change sensitivity, inversion, field of view, camera distance and whether
+guard is a toggle.
 
-**Jumping and climbing.** **Space** always jumps. What is before you decides
-where that takes you: up a wall, over low cover, or from one roof to the
-next. The **Jump** prompt shows whenever there is something to take. Hold
-**Space** on the run to take everything as it comes, without pressing again.
-Hold **Shift** to build up speed for a wider gap or a higher wall.
+### Closing the distance
 
-- At a gap the commander leaps when he can land on the far side, and finds
-  the speed it needs by himself. A tap a step or two before the edge is
-  enough. You can still steer in flight. If a gap is too wide, no prompt
-  shows, and you can still walk off the edge.
-- You get onto a wall by its stair or a ladder from the town, and over the parapet
-  from outside. The boards up there are a floor like any roof.
-- He runs up a wall, climbs hand over hand and pulls himself over the edge.
-  Steer into a ledge in mid-air and he catches it.
-- Jump again at any height. In an alley he goes from wall to wall and gains
-  height each time. Elsewhere, steer away to spring off, or into the wall to
-  kick yourself further up it.
-- Press Jump near the end of a pull-up to leap as soon as your feet land.
-  A jump pressed just after walking off a ledge still counts.
-- Parapets, stair heads, roof rooms, awnings and pergolas are as solid as
-  they look. He steps over the low ones, and climbs or vaults the rest.
-- Keep running into a hard landing and he rolls out of it. Otherwise it
-  costs him a moment on his knees.
+Use WASD to move and Shift to run. The camera follows your footing and
+widens as you run. Press C to switch between close and chase views. T locks
+onto a visible enemy within 20 m and 70° of the view. Q and E cycle left
+and right. The lock drops beyond 26 m, on death or after a short loss of
+sight. When the diamond turns gold, that individual soldier is in reach.
 
-A leap takes stamina, climbing does not. Running costs it only while an enemy
-is within 20 m, so he can cross a city in one go. Finish your attack and lower your
-guard before climbing. A dodge on a wall lets go of it. Gates cannot be
-scaled.
-
-**Riding.** Rome, Carthage and Aurelia Magna have stables, each with three
-saddled horses in its yard. Within 2.4 m of one of them, or of an elephant of
-your own, press **J**: the commander walks to its flank and gets on. The prompt
-shows whenever an animal is in reach. The same key gets him off. He steps down
-from a horse that stands and leaps from one that runs, and it runs out a little
-without him.
-
-- A horse goes at 4.4 m/s, and at 8.8 with **Shift** held. It turns on the
-  spot, takes wide bends at a gallop, finds its own way round a post or a
-  corner and stops before a wall. **Space** jumps it. Galloping costs him no
-  stamina.
-- He looks round freely and strikes where he looks, up to 75° to either side
-  of the way the horse faces. Blows, bow and guard are his own, but there is
-  no room to dodge or to bash. **1** spurs the horse for 0.9 seconds.
-- At a gallop a horse goes over the men in its way one by one, and each costs
-  it pace. It will not go onto a levelled spear. It stops there, and he goes
-  on without it.
-- Spears and other riders reach him in the saddle. A sword finds the horse,
-  and an arrow whatever it meets. The horse has a health bar of its own under
-  his, and does not recover. When it falls he is thrown.
-- He climbs an elephant by hand and stands in its howdah, free to turn and
-  shoot as on foot. It goes at 2.6 m/s, or 5.4 with **Shift**, does not jump,
-  and walks over whoever stands before it. The attack key makes it stamp.
-  Nobody on the ground reaches him up there. While he rides, it heeds no
-  other order.
-
-The rally flag is planted on foot. Give back control in the saddle and he is
-set down beside his animal.
-
-**The view.** The camera follows the height of your feet on a spring and
-widens when you hold the run key. Press **C** to change the view. **T** locks
-onto a visible enemy within 20 m and 70° of the view. While locked on, press
-**Q** or **E** to switch to a target on the left or right. The lock lets go
-beyond 26 m, on death or after a short loss of sight. The target diamond
-turns gold when that individual soldier is in reach.
-Incoming chevrons show the side to watch. Contact flashes distinguish a hit,
-a kill and a shield turning the blow. In army view, crests and pips pick out
-commanders and their current chains among the soldiers.
-
-**Footwork.** Press **V** with a direction to dodge 2.5 m. From a run
-(**Shift**), 27 stamina buys a 3.9 m leap. With 18–26 stamina you still get
-the shorter roll. Both protect you for the first 0.20 seconds.
-**1** starts Vanguard Rush. A wall can cut it short and the target can move
-out of reach before contact. **2** activates Second Wind. An ability pressed
-up to 0.2 seconds too early, while a blow or a leap is still running out,
-follows as soon as he is free. `game/core/commander_ability.h` holds the rest
-each one needs and how it bends his body.
-
-**Attacking.** Left click is light, middle click is heavy, and **F** is the
-weapon special. One press starts one attack. Holding light requests the next
-swing as recovery allows. You can steer during wind-up. Once the strike
-starts, the blade follows the committed path. A thrust stops when the point
-reaches the enemy. A cut with travel left can step around them.
+Left-click for a light attack, middle-click for a heavy attack or press F
+for your weapon special. Hold the left button to request another swing
+after recovery. You can steer through the wind-up. Once the strike begins,
+the blade follows its committed path. A thrust stops on contact. A cut
+with travel left can step around the target.
 
 ### Landing a chain
 
-A clean melee hit earns a follow-up. Watch the pips and the available
-buttons. The 0.60 second link window waits for the current action to finish.
-A miss, dodge or turned blow earns no link. Guarding, changing weapons,
-rolling, a hard interruption or giving back control ends the chain.
+With a sword, land two light attacks and then press the middle button. A
+clean hit earns the next move. Watch the pips and prompts after each swing.
+The [combo planner](../game/systems/combat_actions/commander_combo.cpp)
+leaves the 0.60-second window untouched while the action is running. A
+slow weapon gives you the same time to respond after recovery as a quick one.
 
-| Weapon and aim      | Default inputs                    | Result                                        |
-| ------------------- | --------------------------------- | --------------------------------------------- |
-| Sword, quick finish | Left → Left → Middle              | Two cuts lead into a finisher                 |
-| Sword, crowd        | Left → Left → Left → Left         | The third swing spins through nearby enemies  |
-| Sword, launch       | Left → Middle → V → Middle        | Launch the target, strike in the air, dive    |
-| Spear, crowd        | Left → Middle → Left              | Sweep after a thrust and finish on the ground |
-| Spear, launch       | Left → Left → Middle → V → Middle | Step into the second thrust before launching  |
+| Weapon and aim      | Default inputs                        | Result                                        |
+| ------------------- | ------------------------------------- | --------------------------------------------- |
+| Sword, quick finish | Left → Left → Middle                  | Two cuts lead into a finisher                 |
+| Sword, crowd        | Left → Left → Left → Left             | The third swing spins through nearby enemies  |
+| Sword, launch       | Left → Middle → Space → Middle        | Launch the target, strike in the air and dive |
+| Spear, crowd        | Left → Middle → Left                  | Sweep after a thrust and finish on the ground |
+| Spear, launch       | Left → Left → Middle → Space → Middle | Step into the second thrust before launching  |
 
-These routes start in reach with the standard opening blow. A directional
-opener or a gap closer can offer a different next move. A light hit can lead
-into a sweep with **F**. A sweep or dive needs a clean first contact to hit
-nearby bodies. The same swing can hit each soldier only once. Allies and
-enemies behind solid cover stay safe.
+These [sequences](../tests/systems/commander_combo_test.cpp) assume a
+standard opener within reach. A directional opener or a move to close a
+gap can change the next attack. A light hit can lead into a sweep with F.
+A sweep or dive needs a clean first contact to hit nearby enemies. A swing
+can hit each soldier once. Allies and enemies behind solid cover stay safe.
 
-The damage factors for consecutive blows are 1.0, 1.1, 1.2 and 1.5, capped at
-the fourth step. The first clean contact refunds 25% of the attack cost, or
-45% for a linked heavy or aerial attack. Hitting a crowd cannot multiply the
-refund. AI commanders choose from the same moves. They can sweep into a
-crowd, launch an exposed rival, follow into the air and dive. Watch for the
-stronger trails as the hits accumulate. Bow commanders take a longer draw
-against a stationary rival, shoot quickly at moving targets and retreat when
-pressed.
+Consecutive blows scale damage by 1.0, 1.1, 1.2 and 1.5, capped at the
+fourth step. First contact refunds 25% of the attack cost on a clean hit,
+or 45% on a linked heavy or aerial attack. Hitting a crowd gives one refund.
+A miss, dodge or shield deflection earns no follow-up. Guarding, changing
+weapons, rolling, a hard interruption or giving back control ends the chain.
 
-**Guard and counter.** Right click guards the covered arc. Raise the guard
-within the 0.16 second perfect window and follow the riposte prompt. The
-counter bonus lasts one second and applies to the attacker you parried. A
-held guard gets a single perfect window. Press **F** while guarding to bash: he
-steps in behind the shield and throws back the men in front of him.
-Use a dodge to escape an unblockable attack.
+AI commanders can use the same chains. Watch the trails grow stronger
+as hits accumulate. Bow commanders take longer draws against stationary
+targets, shoot quickly at moving targets and retreat when pressed.
 
-**Where a blow lands.** A weapon is traced through the air, and how it was swung
-and where it met the body decide what happens next. An overhead chop comes down
-on the head. A slash crosses the body, and takes an arm when it lands off the
-centre line. A thrust or an arrow lands at the height its point arrived at, so a
-low spear takes the legs. A blow to the head costs a third more, one to an arm
-or a leg a little less, and nothing is rolled: the same blow in the same place
-always costs the same. Soldiers who carry shields (swordsmen
-and spearmen) turn an ordinary blow that comes at them from the front, letting
-two fifths of it through, with the knock of iron on wood and a shower of sparks
-to tell you so. A turned blow lands with half the weight in your hand and gives
-no stamina back. Three things get past a shield: a heavy blow, a blow from the
-flank or rear, and a blow that catches the man in the middle of his own swing.
+### Where a blow lands
 
-**What you see is what hits.** A blow lands only where the weapon on screen
-went. The trace reads the same animation clip the body is drawn with, on the
-same clock, at the size the body is drawn, with a weapon as long as the one in
-its hand. A spear point that passes beside a man misses him, and a sword that
-stops short of him cuts air. This holds for every blow you can see from the
-ground, yours and the ones thrown at you. Nothing keeps a separate idea of how
-far a weapon reaches: where duellists stand, how far a strike lunges and how
-long an arc is painted for a swing are all measured from how far the drawn clip
-carries the drawn weapon. A commander's sword reaches a little under a metre and
-his spear about 1.4 m, so duellists stand closer than they used to and a spear
-keeps a swordsman at the end of it. A lone enemy who has started a blow at you
-stands where he threw it until it is over, so stepping out of its reach makes
-it miss, and the swing has his whole body whatever his feet were doing. A blow
-that has begun is thrown: nobody's next attack starts before the weapon of the
-one before it has passed, so a telegraphed overhead always comes down. A weapon's reach in the equipment panel is
-how much longer than the standard issue it is drawn. The Arena gate measures the
-gap between the hand a blow is traced from and the hand on screen in every
-frame of every `rpg_*` scenario, and fails a scenario where they part by more
-than 20 cm.
+A spear point can pass beside a soldier even when the two fighters are
+close enough to attack. [Weapon sampling](../game/systems/combat_actions/weapon_trace_sampling.cpp)
+reads the hand and weapon positions in the animation clip. When a baked
+clip is unavailable, the sampler can use the pose it was built from.
+[The trace](../game/systems/combat_actions/weapon_trace.cpp) tests the
+weapon's sweep against nearby bodies. Long spans are subdivided so a fast
+blade can catch a target between samples.
 
-**Champions.** An enemy commander, a grave priest, a war elephant or a named foe
-within 17 m shows his name, health and balance across the top of the screen.
-Land the killing blow yourself and the game slows for a moment while the camera
-leans in, then the bar reads _Slain_ long enough to be read.
+This also determines how far apart duellists stand. A typical sword reaches
+just under a metre and a spear about 1.4 m. The equipment panel reports the
+change in length from standard issue. Stepping clear of a committed swing
+can make it miss.
 
-**Being hit.** Every blow that reaches you ends one of five ways (hurt, blocked,
-parried, dodged, guard broken) and is recorded once, with the side it came from
-and the part of you it struck. The camera, the sounds and the screen all read
-that one record. The edge of the screen lights on the side the blow came from,
-red when it hurt and bronze when your guard took it, so a hit from behind your
-shield explains itself. Damage with nobody behind it, such as fire, lights every
-edge. A blow that catches you mid-swing costs you poise, not the swing: you can
-trade through two ordinary blows, and only the third breaks your attack. Men
-pressing you take their swings three quarters of a second apart, never together,
-so each can be guarded, dodged or answered. A lone enemy waiting his turn keeps
-a few paces off, on the side you are facing, and comes in only when he is let
-through.
+An overhead chop strikes the head. A slash can catch an arm off the centre
+line. Thrusts and arrows land at the height of the point, so a low spear
+can hit the legs. A head hit costs about a third more health and limb hits
+cost a little less. A swordsman or spearman can deflect an ordinary frontal
+blow with a shield. Only 40% of the damage gets through and the attacker
+gets no stamina back. Heavy blows, attacks from the side or rear, and hits
+during the defender's own swing can get past a shield.
 
-**Wounds.** The small figure beside the health bar is your body. Each part
-reddens as blows land there, and once a part has cost you about a sixth of your
-health it is wounded: wounded legs slow your stride, wounded arms weaken your
-blows, a wounded torso slows the return of stamina and a wounded head slows the
-recovery of posture. Wounds are shares of whatever health is missing, so healing
-closes them, and the commander's own figure grows bloodier as his health falls.
-Enemy commanders carry wounds by the same rules.
+### Guard, dodge and stamina
 
-**Stamina.** Base costs are 12 for a light attack, 22 for a heavy, 10 for a
-jump, 18 for a standing dodge and 8 per second to guard. Equipment can change
-attack costs. The pool holds at least 180 and recovers at least 30 per second
-after a short pause. An exhausted commander walks until 35% has returned.
+Right-click to guard. The [defence timing](../game/systems/combat_actions/commander_defense_timeline.h)
+allows one 0.16-second perfect guard window each time you raise the shield.
+A successful parry gives you one second to counter that attacker. Press F
+while guarding to step into a shield bash. Dodge an unblockable attack with
+V and a direction.
 
-**Crowds and duels.** When a squad fights a single body (you, or an enemy hero)
-its soldiers form rings round you rather than standing in their marching grid.
-Only the first ring presses in, the rest wait in the ready stance, and the men
-pressing are rotated so the same few are not on you forever. An AI commander who
-sees you coming alone, with nobody else near and at least half his health, will
-accept the duel instead of turning his back.
+A standing dodge covers 2.5 m and costs 18 stamina. A running dodge covers
+3.9 m and costs 27. With 18–26 stamina you still get the shorter roll.
+Both protect you for the first 0.20 seconds.
 
-**What stays the same.** Direct control replaces the commander's route follower
-with your input and nothing else. Collision, damage, guard and the rest are the
-simulation's rules. Input is recorded as intent and applied on the tick, so a
-direct-control fight replays exactly. Settings let you change sensitivity,
-inversion, field of view and the camera distance, and make guard a toggle.
+A light attack costs 12 stamina, a heavy attack 22, a jump 10 and guard
+8 per second before equipment modifiers. The base pool holds at least
+180 and recovers at least 30 per second after a pause. Exhaustion forces
+you to walk until 35% has returned.
 
-Run `scripts/run-rpg-gates.sh` for the focused C++ tests and rendered
-scenarios in [the RPG manifest](../tools/arena/rpg_gate_manifest.json).
+Press 1 for Vanguard Rush, 2 for Second Wind or 3 for Commanding Aura.
+A wall can cut a rush short and a target can move before impact. An ability
+pressed up to 0.2 seconds before a blow or leap ends can follow it on
+recovery. See [commander abilities](../game/core/commander_ability.h).
+
+### Reading a fight
+
+Incoming chevrons show the direction of an attack. Each contact records
+the outcome, direction and body part. The camera, sound and HUD use that
+record. A red edge marks damage and bronze marks a block. Fire can light
+every edge. Hits during a swing consume poise. Two ordinary blows can leave
+your attack intact, while a third interrupts it.
+
+The figure beside the health bar shows where you took damage. When a part
+accounts for about a sixth of your health in wounds, injured legs slow
+movement, arms weaken blows, torso wounds slow stamina recovery and head
+wounds slow posture recovery. Healing closes wounds as missing health falls.
+Enemy commanders follow the same rules.
+
+When a squad surrounds a lone commander, soldiers form rings. The front
+ring presses in and the others wait for an opening.
+[The engagement code](../game/systems/rpg_combat_system/rpg_combat_processor.cpp)
+rotates attackers so the same few soldiers cannot monopolise the fight.
+An AI commander with at least half health can accept a duel if you approach
+alone and no other forces are close.
+
+Within 17 m of an enemy commander, grave priest, war elephant or named foe,
+the top bar shows their name, health and balance. Land the killing blow in
+person and the camera closes in briefly as the bar changes to _Slain_.
+
+### Crossing a city
+
+On foot you can slip between trees, pass between columns and scramble up
+hillsides a formation would have to walk around. Space jumps, vaults a low
+obstacle or starts a climb. Hold it while running to take obstacles in
+sequence. Shift helps with larger gaps.
+
+At a gap, the Jump prompt means the commander can reach a landing. A tap
+just before the edge works, and you can steer in the air. A jump just
+after stepping off a ledge can still count. Keep running into a hard landing
+to roll out of it.
+
+Reach a wall walk by stair, ladder or a climb over the parapet. Steer into
+a ledge to catch it. Jump again to spring away from the wall or kick upward.
+In an alley you can climb by jumping between walls. A jump near the end of a
+pull-up launches you as soon as your feet land. A dodge releases your grip.
+Gates cannot be scaled.
+
+Lower your guard and finish an attack before climbing. Climbing costs no
+stamina, though a leap to reach the wall does. Running costs stamina only
+near an enemy. See [commander movement](PATHFINDING_ARCHITECTURE.md#the-commander-on-foot)
+for the landing and collision tests.
+
+### Riding
+
+Approach a saddled horse at a stable or one of your elephants. Press J
+within 2.4 m to mount and again to dismount. A stationary horse lets you
+step down. A running one carries on briefly after you jump clear. Returning
+to army view puts you back on the ground. Plant a rally flag on foot.
+
+A horse moves at 4.4 m/s, or 8.8 m/s with Shift. It can turn in place but
+takes wider bends at a gallop. Space jumps and 1 spurs the horse briefly.
+Galloping costs no stamina. You can look around, aim up to 75° to either
+side, attack and guard. Dodges and shield bashes are unavailable in the saddle.
+
+At speed a horse can knock down infantry, losing pace with each impact.
+Levelled spears can stop the horse and throw you. Spears and mounted enemies
+can reach the rider. Swords strike the horse and arrows hit whichever body
+they meet. The horse has a separate health bar, cannot recover health and
+throws you if it falls.
+
+An elephant moves at 2.6 m/s, or 5.4 m/s with Shift. You can turn and shoot
+from the howdah above the reach of ground troops. The elephant tramples
+enemies, stamps on command and cannot jump. While mounted it responds to
+you alone. [Mount profiles](../game/core/commander_ride.cpp) define speed,
+turning and impact. [Riding controls](../game/commander/commander_riding.cpp)
+handle approach, steering and dismounting.
+
+### Checking a duel
+
+The game records player intent and applies it on simulation ticks. Run
+[`scripts/run-rpg-gates.sh`](../scripts/run-rpg-gates.sh) for focused C++
+tests and the rendered scenarios in [the RPG manifest](../tools/arena/rpg_gate_manifest.json).
 Builds with Qt QuickTest also exercise the input layer, combat marks and
 overlay. The [playback routes](../tools/arena/feel/README.md) cover the
 camera, movement, live duels and handoff in the game client.
 
 ## The commander's weapons
 
-Every commander carries real weapons, and a better one is worth fighting for.
-The catalogue, `assets/data/commanders/weapons.json`, holds seven or eight
-swords, spears and bows apiece, loosely drawn from the period: the gladius and
-the falcata, the hasta and the sarissa, the Cretan and Scythian bows, and a few
-pieces of the Iron Sepulcher's grave iron. Each is _ordinary_, _improved_ or
-_rare_, and none is simply better. The falcata hits harder and recovers slower,
-the Numidian javelin is quick and shallow, the sarissa out-reaches everything
-and turns like a cart.
+The [weapon catalogue](../assets/data/commanders/weapons.json) lists swords,
+spears and bows in three tiers, ordinary, improved and rare. A falcata hits
+hard but recovers slowly. A Numidian javelin is quick and short. A sarissa
+gives you reach at the cost of handling. Fire burns the target, frost slows
+it and venom deals lingering damage. The trade-offs are higher stamina use,
+slower swings and lower immediate damage respectively.
 
-On top of any weapon can sit one of three enchantments. **Fire** sets the
-struck alight for a few seconds. **Frost** slows them. **Venom** keeps taking
-health after the blow. Each costs something (fire tires the arm, frost slows
-the swing, venom blunts the edge), and each changes the weapon's look: the
-steel takes the colour, and the burning, chilled or poisoned target shows it.
+[Equipment calculations](../game/systems/commander_equipment.cpp) compare
+each weapon with the commander's signature weapon for that slot or the
+catalogue default for that family. Damage, speed, stamina use, guard
+pressure and bow spread use ratios. Reach, range and the finisher bonus use
+differences. You can equip another family, but without training the game
+divides damage by 1.2, a reduction of about one sixth. X switches between
+a melee weapon and a bow.
 
-**The numbers are relative.** A commander's own signature weapon is the
-yardstick and changes nothing, so the roster's balance is untouched until a
-weapon changes hands. Another weapon multiplies damage, swing or draw time,
-stamina per attack, guard break and finishing blows, and adds reach or range.
-The simulation applies the same numbers the equipment panel prints.
+A fallen commander drops the equipped weapons. An Iron Sepulcher shrine
+awards one weapon per zone. The default table gives a 25% chance of a rare
+weapon and a 50% chance of an enchantment. The match seed and zone determine
+the draw. [The loot system](../game/systems/commander_loot_system.cpp) reserves
+the drop for the side that broke the shrine for 45 seconds. If it cannot
+find a reachable spot, it can put the reward straight in that side's pack.
 
-**Anyone can carry anything.** Every commander can fight with a sword, a spear
-or a bow, and the attacks, reach and range follow the weapon in hand. What the
-body changes is mastery: a commander's own kind of weapon (and a bow
-commander's sidearm) gets the full damage, while a weapon of another family goes
-without the 20% mastery bonus and so hits about a sixth softer. A sword or spear
-commander who takes up a bow can shoot, swapping to it with the weapon toggle.
-A borrowed weapon is held in the commander's usual stance.
+In direct control, press G within 2.2 m to pick up a weapon. The pack holds
+12 weapons. Commanders under army control pick up nearby drops automatically.
+An AI commander waits eight seconds unless the drop is reserved for its side.
+It can equip a better weapon in a family it knows.
 
-**Where weapons come from.** A fallen commander drops exactly the weapons he
-held. A broken Iron Sepulcher shrine gives one weapon from a loot table: a
-quarter rare and half enchanted by default, with the draw fixed by the match
-seed and the zone, so a reload or a replay gives the same weapon and a shrine
-never pays twice. Drops stand upright above the ground, turning slowly under
-their own light in the colour of their tier or their magic, so they can be
-found at night.
-
-**Taking them.** The commander you are riding takes a weapon only when you
-press **G** within about two metres of it. Standing on a weapon does not take
-it. A taken weapon goes into the pack, which holds twelve, with a flash and a
-sound. A full pack refuses with a message, and a shrine's weapon stays reserved
-for the side that broke it. AI commanders, and yours while you command the
-army, walk over weapons to take them; the AI waits eight seconds first, so a
-player racing for a drop gets there first. The AI picks up a better weapon of a
-kind it is trained in and wields it.
-
-**Throwing them out.** Anything in the pack can be dropped from the equipment
-panel with its ✕, a right-click, **Del** or the Drop button. It falls at the
-commander's feet and is not picked up again until they walk away and come back.
-A dropped campaign weapon leaves the armoury when the mission is won.
-
-**Keeping them.** Packs and hands are saved with the match and checkpointed in
-replays. In a campaign, weapons won in a mission are banked in the campaign's
-armoury when the mission is won, and the next mission starts with them, unless
-its file sets `"campaign_armoury": false` because it issues its own kit.
-Winning a mission twice banks nothing twice. A skirmish never sees the
-campaign's weapons: every commander starts with the one he is known for.
+Use Drop, right-click or Delete in the equipment panel to leave a weapon
+at your feet. Walk away and return before picking it up again. Saves and
+replay checkpoints preserve packs and equipped items. Campaign victory
+updates the armoury, including drops, so winning the same battle twice
+cannot duplicate a weapon. A mission can issue its own kit with
+`"campaign_armoury": false`. Skirmishes start with signature weapons.
 
 ## Merchants and training
 
-**Where to buy.** Your own marketplaces keep a shop. The keeper stands before
-it and serves you within four metres of his counter; an open market serves all
-round. He serves the street and the shop floor, not a man on the roof and not
-through the back wall. The compass points to the nearest one, and **Tab** in
-front of him opens the merchant's page. Fountains, quays and stables sell
-nothing.
+Follow the compass to your nearest market and press Tab near the merchant.
+Approach a shop counter from the front and stay within 4 m. An open market
+serves in all directions within 6 m. The merchant cannot serve you through a
+wall or from the roof. Fountains, quays and stables have no shop.
 
-**What he sells.** Three weapons, which differ between Rome and Carthage, and
-three things used on the spot: a dressing that heals half your health, a bronze
-rim that lets your guard hold a quarter longer, and a light cloak for a quarter
-more stamina. You pay from your side's gold. A weapon goes into the pack and
-can be put on at once. Everything but the dressing is sold once to each side.
-`game/systems/commander_market.cpp` holds the prices, and looks up the stock
-and the price again when the order reaches the simulation.
+Each nation sells three different weapons. Both sell a dressing that heals
+up to half your maximum health, a bronze shield rim that increases maximum
+posture by 25% and a cloak that increases maximum stamina by 25%. Only the
+dressing can be bought repeatedly. [The market](../game/systems/commander_market.cpp)
+checks range, stock and price when the simulation processes the purchase.
+The gold comes from your army's treasury.
 
-**Levels.** Your own blows earn experience while you lead the commander in
-person: 4 for a hit that gets past the shield, 16 more for each soldier it
-fells and 36 more for killing an enemy commander. There are seven levels, and
-each new one rings a bell and gives a point for the Skills page.
+Direct attacks against enemy combatants earn 4 XP for a hit that gets past
+the shield. Add 16 per soldier felled or 36 for killing an enemy commander.
+A single killing blow against a commander therefore earns the first 40 XP
+needed for level two. [Progression](../game/core/commander_progression.h)
+has seven levels, each after the first granting one skill point.
 
-| Skill        | Needs        | What it does                            |
+| Skill        | Requires     | Effect                                  |
 | ------------ | ------------ | --------------------------------------- |
-| Close combat |              | 10% more damage in melee                |
-| Shield drill |              | Blocking adds 20% less posture          |
+| Close combat |              | 10% more melee damage                   |
+| Shield drill |              | 20% less posture buildup while blocking |
 | Archery      |              | 10% more damage with aimed arrows       |
 | Riposte      | Close combat | 0.5 s longer to counter a perfect guard |
-| Endurance    | Shield drill | Second Wind gives back 20 more stamina  |
-| Steady aim   | Archery      | Arrows spread 35% less                  |
-
-`game/core/commander_progression.h` is the one place that knows the levels and
-the skills.
+| Endurance    | Shield drill | Second Wind restores 20 more stamina    |
+| Steady aim   | Archery      | 35% less arrow spread                   |
 
 ## Winning and losing
 
-Victory rules look simple to a player (destroy the enemy, survive until dawn,
-take the shrine, keep the general alive), and the system keeps them that simple
-to author. Maps and missions both describe their conditions in content, and one
-translation layer turns either into the same typed `VictoryRuleSet`. Any
-satisfied victory rule wins and any satisfied defeat rule loses.
+[Maps](../game/systems/victory_rule_builder.cpp) and
+[missions](../game/map/mission_victory_rules.cpp) each translate their
+conditions into a `VictoryRuleSet`. A mission with `"victory_mode": "any"`
+wins when one required objective succeeds. With `"all"` the objectives must
+all hold at the same evaluation. Optional objectives record completion
+separately. [VictoryService](../game/systems/victory_service.cpp) checks
+victory first, then ends the battle if any defeat rule applies.
 
-Unless content says otherwise, you lose when your commander dies, or when your
-army has been reduced to the commander alone. That second rule is armed only once
-you have actually had an army, so a mission that starts you with a lone
-commander does not end on the first tick. Because that death can end a mission,
-the game warns you when your commander is attacked in the army view, badly
-wounded or about to fall. Once the verdict is in, the battlefield is held as the
-battle report describes it.
+With the default mission defeat rules, losing your commander ends the battle.
+A surviving commander can also lose when the last other troop and the last
+barracks are gone. This second rule only activates once you have had another
+troop or a barracks. A mission that starts with a lone commander can therefore
+begin safely.
 
-Rules are cheap to evaluate. The service rebuilds one summary of the world only
-when something relevant happens (a unit spawns or dies, a barracks changes
-hands) and checks every rule against it. Objective timers advance on simulation
-ticks, never on wall-clock time, and the whole victory state (elapsed time,
-which rules are armed, progress) is saved with the match. Adding a new kind of
-objective means a typed rule, a place in the translation layer, the events that
-should wake it, and a test.
-
-Mission objectives, waves and the campaign are described in
-[WORLD_AND_MISSIONS.md](WORLD_AND_MISSIONS.md).
+The service refreshes a shared summary when a unit spawns or dies or a
+barracks changes hands. Timed objectives advance with the simulation. Saves
+keep elapsed time, armed rules and objective progress. When adding a condition,
+check the [mission format](WORLD_AND_MISSIONS.md), the rule translation,
+the events or updates that trigger evaluation and the
+[victory tests](../tests/systems/victory_service_test.cpp).

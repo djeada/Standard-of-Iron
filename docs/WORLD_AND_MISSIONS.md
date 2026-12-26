@@ -1,38 +1,46 @@
-# Maps, Missions and the Campaign
+# Maps, missions and the campaign
 
-Every battle in Standard of Iron happens on a map, and most of them inside a
-mission: a map with a purpose, a cast and a clock. This document covers how the
-ground is made, what lives on it, how a mission turns a battlefield into a
-scenario, and how the eight missions of the campaign fit together.
+The road through Beacon Pass is always there. The wagons, the raiders
+waiting at the Broken Arch and the order to bring two wagons home belong
+to [The Salt Road](#the-salt-road). Open the
+[battlefield](../assets/maps/map_salt_road.json) and the
+[mission](../assets/missions/the_salt_road.json) side by side to see
+where the terrain ends and the scenario begins.
+
+A campaign adds a third file. [The Barcid Road](../assets/campaigns/second_punic_war.json)
+sets the order of eight missions, places them on the strategic map and
+supplies the text between battles. To build a battlefield of your own,
+start with the [map editor](MAP_EDITOR.md).
 
 ## Maps
 
-A map is a JSON file in `assets/maps/` describing a battlefield: the grid size,
-terrain features (hills, flats, mountains, rivers, lakes, forests), roads and
-bridges, structures and spawns, world props such as trees, boulders and ore,
-and the environment (biome, light, weather, fog). It also records where the
-camera starts and which ground each player has already scouted.
+A battlefield in [assets/maps](../assets/maps/) describes the grid,
+terrain, roads, bridges, props, structures and spawns. It also sets the
+biome, light, weather, fog, initial camera position and areas each side
+has already scouted.
 
-**What a skirmish offers.** The maps that `assets/data/skirmish_maps.json` names, in
-that order, and no others. The first one is preselected, so the list runs from the
-plain two-player field to the six-camp maps.
+The [map catalogue](../game/map/map_catalog.cpp) reads the built-in
+skirmish list in the order given by [skirmish_maps.json](../assets/data/skirmish_maps.json).
+It loads local exports separately under My Maps. Adding a JSON file to
+the source directory alone will not put it on the built-in list.
 
-**Coordinates.** Map JSON uses _grid_ coordinates by default: `x` and `z` run
-from 0 to the grid size, and each cell is `tile_size` metres. Maps marked
-`coord_system: "world"` use metres from the centre instead. World props stay in
-grid space even after loading, so every consumer converts them before use.
-Forgetting to has caused real rendering bugs.
+### Coordinates and footprints
 
-**Bodies and models must agree.** An object authored on a map becomes a body on
-the ground and a model on the screen, and the two have to match. Prop footprints
-come from `world_prop_ground_half_extents()`, building bodies from the building
-collision registry, and `prop_model_footprint_test` holds the models to them.
-Trees are the deliberate exception: a pine blocks only its stem, so a forest stays
-walkable, while its crown is drawn full size.
+Beacon Pass is 128 cells wide and 82 deep. Its `tile_size` is one metre.
+Grid coordinates use `x` and `z` measured from the edge of the map.
+A map marked `"coord_system": "world"` uses metres relative to the centre.
+World props retain grid coordinates after loading, so convert them when
+you need a world position. Test a non-unit tile size to expose accidental
+double conversions.
 
-**Farmland.** A map can mark tracts of worked country with a `farmland` list:
-rectangles in metres, each with a centre, a `width`, a `depth` and a `rotation`.
-The renderer cuts a tract into plough strips and gives every strip a crop:
+An object on the map has both a model and a collision footprint.
+`world_prop_ground_half_extents()` supplies the prop dimensions. The
+building collision registry supplies building dimensions. A tree is a useful
+exception to matching the visible outline. Only the trunk blocks movement,
+so troops can pass beneath the crown.
+
+A `farmland` entry is a rectangle in metres with a centre, `width`,
+`depth` and `rotation`. The renderer divides it into strips that can carry
 ripe wheat, green corn, ploughed fallow, vines, garden beds or pasture, with
 cart tracks and grass baulks between them. The ground is painted to match and
 the grass layer grows what stands there, so corn waves in the wind and vines
@@ -40,30 +48,24 @@ stand in their rows. Farmland is scenery only: it blocks nothing, it yields to
 roads, hills and buildings, and it is kept in a save. Rome and Carthage get
 theirs from `scripts/author-city-countryside.py`.
 
-**Sky and lamplight.** A map's `environment` block can set `cloud_cover`, the
-fair-weather cloud its sky never drops below; rain and storms add to it. After
-dark every settlement lights itself: lamps stand along its streets and at the
-foot of its walls, each household lighting up at its own moment of the dusk,
-and the rooms behind dark windows glow. None of this is authored per map.
+In the `environment` block, `cloud_cover` sets a minimum for fair weather.
+Rain and storms can increase it. At dusk, individual homes light up at
+different times. The renderer also places lamps along streets and walls.
 
 ### Raised ground
 
-A `hill` is a plateau with slopes and authored entrances, and its `shape` gives
-it a tactical footprint:
-
-- `blob` (the default), an organic mound;
-- `corridor` (alias `ridge`, `wall`), a straight ridge;
-- `arc` (alias `crescent`, `horseshoe`), a curved bank, which with `taper`
-  becomes a crescent;
-- `elbow`, two arms at an angle;
-- `ring` (alias `crater`), closed or with a gap;
-- `path`, a band traced through points;
-- `mask` (alias `painted`), exact cells painted in the editor.
+A `hill` has a plateau, slopes and authored entrances. Its `shape` sets
+the footprint. Use `blob` for an organic mound, `corridor` for a ridge,
+`elbow` for two arms at an angle and `arc` for a curved bank. A `ring`
+can enclose a position or leave a gap. Use `path` to trace a band through
+points, or `mask` to paint individual cells. The loader also accepts
+`ridge` and `wall` for a corridor, `crescent` and `horseshoe` for an arc,
+`crater` for a ring and `painted` for a mask.
 
 A tapered 100° arc wrapped round a barracks with its ramps on the protected side
 makes a corner keep. Slopes are impassable and entrances are forced open, so
 hills are climbed by their ramps (see
-[PATHFINDING_ARCHITECTURE.md](PATHFINDING_ARCHITECTURE.md)). Ground is labelled
+[pathfinding](PATHFINDING_ARCHITECTURE.md)). Ground is labelled
 a hill only where it is actually lifted half a metre or more.
 
 A `flat` is a terrace: a raised ellipse with a soft edge and no rim, approachable
@@ -81,7 +83,7 @@ from the position alone, so a map is carved identically on every machine and
 nothing is simulated. A hill's crown and ramps are left out of it: what can be
 walked on is decided by the authored shape, never by the weathering.
 
-### Things on the ground that do something
+### Rockfalls, rafts and capturable sites
 
 - **Rockfall.** Every hill ramp that climbs at least 1.5 m gets a stone cache at
   its crest: a pile of boulders behind a timber crib. Whoever holds it can roll it
@@ -97,7 +99,7 @@ walked on is decided by the authored shape, never by the weathering.
   Select troops near either landing and choose _Cross by Raft_. The Rhône
   crossing of 218 BC is built around them.
 - **Cursed gold veins** and **magic shrines** are props that become capturable
-  places at runtime (see [ECONOMY.md](ECONOMY.md) and the Iron Sepulcher below).
+  places at runtime (see [the economy](ECONOMY.md) and the Iron Sepulcher below).
 - **Undead zones** wake the dead (below).
 
 ### Crossings and contested ground
@@ -143,74 +145,70 @@ explicitly; otherwise they are placed from the map's own terrain.
 
 ## Making maps
 
-- **The generator** (`scripts/soi-mapgen.py`) turns a seed, a preset and a few
-  parameters into a complete, playable battlefield. It first draws a tactical
-  skeleton (which edge each side starts from, three to five sectors, lanes and
-  chokepoints between them), then authors terrain, rivers, roads, forests,
-  settlements and spawns in a fixed order of stages. Every generated element is
-  tagged with the stage that made it, so one stage can be rerolled while others
-  stay locked. A map records how to reproduce itself. The editor's Generator tab
-  runs the same command, and a soak mode cycles hundreds of seeds and reports the
-  failures.
-- **The map editor** (`tools/map_editor`) has three workspaces: the campaign's
-  strategic world, battlefields, and missions. Painting a hill, placing a
-  wildlife range and checking the road network (roads, bridges and fords as one
-  graph) all happen there. The [canvas benchmark](../tools/map_editor/CANVAS_BENCHMARK.md)
-  measures selection and redraw time on dense generated maps.
-- **[Inspect Path](MAP_EDITOR.md#check-a-route)** uses the draft's runtime
-  terrain and structures in an isolated session. It compares light and
-  heavy ground routes using the game pathfinder and rejects partial paths.
-  Run `build/bin/tools_tests --gtest_filter='Walkability.*'` to check the
-  fixtures and the two-click interaction.
-- **Command-line review.** `map_cli` inspects and edits maps without losing
-  anything on save. `scripts/map-plan.py` and `scripts/map-meander.py` lay out
-  towns and rivers. `scripts/fix-map-prop-overlaps.py` audits authored placement
-  for nine kinds of defect (bodies overlapping, canopies overlapping, bodies
-  on roads, in water, on too steep a slope, blocking a ramp, and roads that run
-  into water without a bridge or ford, through a wall without a gate, or over
-  ground nobody can walk). A mountain given only a radius becomes a ridge a
-  third longer than that, turned towards its nearest neighbour. Beside a pass,
-  write its `width`, `depth` and `rotation` instead.
-  Buildings are measured at the size the
-  engine draws them, turned as they stand, and lakes at their authored shape.
-  For the ground-shape checks it asks the engine itself (`tools/terrain_probe`)
-  for the surface it builds, because approximating hills in a script got it
-  wrong.
-- **Placement is held at zero.** A pull request that changes a map is audited on
-  the maps it changes, and extended validation audits all of them. There are no
-  count allowances; a contact that is meant (abutting walls, a road arriving at
-  a door, plaza paving tagged `"plaza": true` and the pool in it, a wall carried
-  over a brook) is a geometry rule in the script. `--report` lists each finding
-  with its map, object and position, `--json` writes them out, and the editor's
-  Problems panel runs the same audit on the open map with **Check placement**.
-- **A bridge runs from bank to bank.** The game draws a bridge where the map
-  writes it, and a river wanders off its written line by up to a few metres. So
-  `scripts/fix-map-bridges.py MAP` works from the water as it is drawn: it turns a
-  bridge square to its two shores, puts both ends on dry ground over the whole
-  width, slides it along the river when a bend, a second stream or a building is
-  in the way, and lays the roads to its new ends. A bridge that is right stays
-  untouched. `--check` reports instead of repairing; it takes a second for all maps
-  and needs no build, so CI runs it on every pull request. Run it after moving a
-  river, a bridge or a road.
-- **Skirmish roads are authored as plans.** A road exists to join places: a
-  camp's door, a hamlet or shrine, a farm, a bridge or ford, a wood, or the edge
-  of the map. Each of the six skirmish maps has a plan in `scripts/road_plans/`
-  that lists its routes, the places each one names and why it exists.
-  `scripts/author-map-roads.py PLAN --write` finds each path over the heightfield
-  the engine builds, gives it a width by rank (highway, road, track) and, on a
-  symmetric map, lays the matching road for every other player.
-  `scripts/audit-map-roads.py` then fails on a road over ground nobody can walk,
-  a second network, a camp or landmark with no road, a loose end, a gap at a
-  bridge or anything standing in the road. The simulation tests hold the same
-  rules, including a heavy body being able to stand on every step.
-- **The two capitals are generated.** The scripts in
-  `tools/map_editor/plans/generators/` write `rome.ops.json` and
-  `carthage.ops.json` (build output, not committed), `map_cli new` and
-  `map_cli apply` build the map, and the repair finishes it:
-  `fix-map-prop-overlaps.py MAP --surface require --max-travel 6
---max-travel-structure 10 --drop-unplaceable --drop-crowded-buildings`.
-  Run it on a copy and read what it removed before replacing the shipped map,
-  which also carries edits made in the editor.
+The [map editor](MAP_EDITOR.md) lets you paint terrain, place wildlife
+and check a road network. For a route across a river, try
+[Inspect Path](MAP_EDITOR.md#check-a-route) before and after placing a
+bridge. The preview loads the draft terrain and structures into an isolated
+session and compares light and heavy ground routes. Run the
+[walkability tests](../tests/tools/map_editor_walkability_test.cpp) from
+the repository root to reproduce these cases.
+
+```sh
+QT_QPA_PLATFORM=offscreen build/bin/tools_tests --gtest_filter='Walkability.*'
+```
+
+For changes to the editor itself, see its
+[architecture](../tools/map_editor/ARCHITECTURE.md) and
+[canvas benchmark](../tools/map_editor/CANVAS_BENCHMARK.md).
+
+### Generating and checking terrain
+
+The [generator](../scripts/soi-mapgen.py) starts from a seed and a preset.
+It chooses starting edges, sectors and lanes before placing terrain, rivers,
+roads, forests, settlements and spawns. Each element records which stage
+created it. The editor can rerun a stage while keeping others fixed.
+
+Use `map_cli` for scripted changes, `scripts/map-plan.py` for towns and
+`scripts/map-meander.py` for rivers. Two checks catch different classes
+of placement errors.
+
+- The [placement audit](../scripts/fix-map-prop-overlaps.py) checks objects
+  against each other, roads, ramps, slopes and water. It uses the engine's
+  terrain probe for ground shape and accounts for rotation. A mountain
+  given only a radius can become an elongated ridge. Near a pass, specify
+  `width`, `depth` and `rotation` to keep the route open. Use `--report`
+  to locate a finding or `--json` for machine-readable output. The editor
+  exposes the same audit through Check placement.
+- The [bridge check](../scripts/fix-map-bridges.py) uses the water as drawn.
+  A river can wander several metres from its authored line. Run
+  `python3 scripts/fix-map-bridges.py --check` after moving a river, road
+  or bridge. In repair mode the script can move and rotate a bridge to put
+  its full width on dry banks and reconnect the roads. Review the diff
+  before keeping a repair.
+
+A pull request checks placement on the maps it changes. Extended validation
+covers all maps. Intentional contacts such as adjoining wall sections are
+handled as geometry rules in the audit.
+
+### Roads and cities
+
+Each of the six built-in skirmish maps has a plan in `scripts/road_plans/`.
+Routes connect camps, crossings, resources and landmarks.
+`scripts/author-map-roads.py PLAN --write` follows the engine heightfield,
+assigns widths and mirrors routes for symmetric maps.
+`scripts/audit-map-roads.py` checks for disconnected networks, gaps at
+bridges, isolated camps, blocked roads and loose ends.
+
+The capital generators in `tools/map_editor/plans/generators/` produce
+`rome.ops.json` and `carthage.ops.json`. Use `map_cli new` and
+`map_cli apply` to build a draft. The final placement repair can remove
+objects, so run it on a copy and compare the result with hand edits on
+the shipped map.
+
+```sh
+python3 scripts/fix-map-prop-overlaps.py MAP --surface require --max-travel 6 \
+  --max-travel-structure 10 --drop-unplaceable --drop-crowded-buildings
+```
 
 ## The strategic world
 
@@ -227,59 +225,45 @@ runs on every edit in the editor, in the content validator and in tests.
 
 ## Missions
 
-A **map** says where things physically are. A **mission** says what the scenario
-asks of them. A mission file in `assets/missions/` names its map and adds:
+Start with `map_path` in the [mission file](../assets/missions/the_salt_road.json).
+The [loader](../game/map/mission_loader.cpp) reads `player_setup` and
+`ai_setups` for nations, teams, starting forces and resources. The map
+supplies the commander spawns. An opponent can have a strategy, posture,
+personality and scripted reinforcements. Set `"economy": true` in its
+setup to allow it to raise more troops.
 
-- **the player's setup**: nation, colour, starting troops (with positions,
-  behaviour, patrol routes), buildings and resources;
-- **the opponents** (`ai_setups`): nation, team, strategy, posture, personality,
-  their starting forces, and their **waves**. An opponent raises no further men
-  unless his setup says `"economy": true`: what the mission places is all he has;
-- **objectives**: victory and defeat conditions, optional objectives and stages;
-- **events and commander messages**: what happens and who says what when.
+The [wave director](../game/mission/mission_wave_director.cpp) calculates
+when a wave is ready. Some waves arrive at a fixed time. Others wait
+until the preceding wave for the same opponent is clear and a grace
+period has passed. A capture, a cleared zone or a convoy checkpoint can
+also trigger a wave.
 
-Commanders are not placed by the mission. They are spawns on the map, so the map
-and the mission can never disagree about where Hannibal is standing.
+A wave can list troops directly or name a [built-in archetype](../game/map/wave_archetype_catalog.cpp).
+For example, `probe` supplies four swordsman units and two archer units.
+The optional overlay at `assets/data/waves/archetypes.json` can extend
+the catalogue. Difficulty scales the wave as a group. The game announces
+incoming waves, so a separate announcement would repeat the warning.
 
-**Waves** are authored reinforcements. Each has a timing, a composition (a
-mixture of troops, or a named archetype from
-`assets/data/waves/archetypes.json`), one or more entry points, a warning, and a
-trigger: either on a _timed_ schedule, or _after the previous wave was cleared_
-plus a breather (25 s by default, with a 15 s warning). What the author writes
-is what marches at Normal; the difficulty the player chose scales the wave once,
-as a whole. The game announces every wave itself, so an event should not. Wave
-troops belong to the AI's assault behaviour and march regardless of their
-owner's posture, so a mission can keep an opponent defensive inside its walls
-while its reinforcements come for you.
+The [victory rules](COMBAT_SYSTEM.md#winning-and-losing) combine conditions
+according to `victory_mode`. In [the Rhône crossing](../assets/missions/crossing_the_rhone.json)
+the player must capture two barracks and eliminate the enemy commanders.
+In [Hannibal ad Portas](../assets/missions/hannibal_ad_portas.json)
+either surviving five assaults or destroying the enemy force wins.
+Optional objectives appear in the panel without changing the verdict.
 
-**Objectives** are declarative: `destroy_all_enemies`, `survive_duration`,
-`survive_waves`, `capture_structures`, `control_structures`,
-`accumulate_resources`, `eliminate_commanders`, `clear_undead_zone`,
-`purify_shrine`, `survive_undead_wave`, `escort_convoy`, `lose_convoy` and
-`sepulcher_overrun`. They
-translate into the runtime rules described in
-[COMBAT_SYSTEM.md](COMBAT_SYSTEM.md#winning-and-losing). `victory_mode` says
-whether any rule or all of them must be met. Optional objectives use the same
-conditions but only feed the objectives panel. A mission that produces no
-recognised victory rule falls back to barracks elimination, with a warning.
-
-**Stages** use the same words to lead the player through the battle: the first
-one that is not done yet puts its marker on the map. Whatever a victory asks for
-must also be a stage, or the player runs out of markers before the battle ends.
+The first unfinished stage places a marker on the map. Give each required
+objective a stage so the player still has a marker for the final task.
 A stage of type `capture_structures` with a `target` asks for the camp at that
 place, so camps may fall in any order. Without a target it counts captured camps.
 A purified shrine of the dead is nobody's camp and counts for neither.
 
-**Commander messages** give the battle a voice: the enemy's taunts, an ally's
-request, a warning before a wave. They are rationed so a match with many
-commanders is not a wall of chatter: only a couple of openings play, generic lines
-keep a minimum gap, and replies to something you did always get through. You can
-ask allies to defend or attack a building from its inspect card. Messages are
-presentation only; they never decide an objective.
+The game spaces out generic commander messages and limits the opening
+lines. Direct replies can still play. You can ask allies to defend or
+attack a building from its inspect card. Mission objectives are evaluated
+independently of these announcements.
 
-The **tutorial** is an ordinary mission with a guide on top: steps whose
-completion is read from the world, saved with the match so a reload resumes
-where you were.
+The tutorial reads step completion from the world and saves progress
+with the match so a reload resumes at the same step.
 
 ### The Salt Road
 
@@ -296,11 +280,19 @@ marked fire once the last group of raiders arrives. Hold for six continuous
 seconds to send the drivers on. Leaving the fire resets the signal. Surviving
 raiders can chase the rear wagon, and there is no repair on departure.
 
-`convoy.route` supplies the stops and their signal positions. Waves and
-reinforcements refer to them by `convoy_checkpoint`. A road patrol, the
-post reserve and the gate watch come to help at successive stops. The gate
-opens for the carts and the delivery point is inside the yard. The verdict
-reports what the garrison received and what it will have to do without.
+To trace the first ambush, find `"id": "arch"` in `convoy.route`. The
+wagons stop at (37, 43), while the signal fire is at (44, 47). The Arch
+raiders and the friendly road patrol both refer to
+`"convoy_checkpoint": "arch"`. Their delays are four and fourteen
+seconds respectively. If the commander discovers the raiders' camp early,
+the director can start their timer before the column arrives.
+
+[`MissionConvoy`](../game/mission/mission_convoy.cpp) checks whether all
+raiders at that checkpoint have spawned before counting time at the fire.
+To change how long the player must hold the signal, edit
+`convoy.signal_seconds`. To change how many wagons must reach Beacon Post,
+edit `min_count` on the `escort_convoy` condition and review the matching
+defeat and optional conditions.
 
 ## The Iron Sepulcher
 
@@ -331,7 +323,7 @@ zones** authored on a map: dormant barrows that wake when someone comes near.
 - A broken shrine also gives up one **weapon** for the commander, drawn from the
   `iron_sepulcher_shrine` loot table in `weapons.json` and reserved for the side
   that broke it. The draw follows the match seed, so it survives reloads and
-  replays. See [COMBAT_SYSTEM.md](COMBAT_SYSTEM.md#the-commanders-weapons).
+  replays. See [the commander's weapons](COMBAT_SYSTEM.md#the-commanders-weapons).
 
 Clearing a zone is a strategic choice: a hoard that finances the next push, at
 the price of a fight you did not have to take. Missions can also field the dead
@@ -365,9 +357,10 @@ counts simultaneously converted posts.
 
 ## The campaign: the Second Punic War
 
-The campaign follows Hannibal from the Rhône to Zama, playing Carthage against
-Rome. Each mission's Goal column describes the structure of its victory, and a
-test reads every mission's conditions to keep the column honest.
+The [campaign file](../assets/campaigns/second_punic_war.json) lists the
+battles in order. The goal column describes the main task in addition to
+eliminating enemy commanders. Follow the [scenario notes](BARCID_SCENARIOS.md)
+for the design of each battle and a way to run its scripted playthrough.
 
 | #   | Mission                  | Region           | Player base | Goal      | What it asks of you                                         |
 | --- | ------------------------ | ---------------- | ----------- | --------- | ----------------------------------------------------------- |
@@ -437,7 +430,7 @@ appear under Roman control to represent independent local opposition.
 Each mission's `difficulty_modifier` rises from the Rhône to Zama and drives the
 star rating on the war table (`ui/qml/ScenarioChallenge.qml`). It describes how
 hard the mission is as written and never scales a force; the player's chosen
-difficulty does that (see [AI_ARCHITECTURE.md](AI_ARCHITECTURE.md#difficulty)).
+difficulty does that (see [AI difficulty](AI_ARCHITECTURE.md#difficulty)).
 Every region named by a mission must exist on the war table, every mission has at
 least three defeat conditions, and when what a mission is _for_ changes, its
 `teaching_goal` and the last column of the table above change with it.

@@ -2,7 +2,7 @@
 
 Command Rome or Carthage in an open-source real-time strategy game set during the Second Punic War. In single-player, order a cavalry charge from above, then press **Enter** to fight alongside your troops. They’ll keep following your orders.
 
-[Download](https://github.com/djeada/Standard-of-Iron/releases) · [Steam demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/) · [Trailer](https://www.youtube.com/watch?v=Yp4H5qeMjlE) · [Build](#building-from-source)
+[Download](https://github.com/djeada/Standard-of-Iron/releases) · [Steam demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/) · [Trailer](https://www.youtube.com/watch?v=Yp4H5qeMjlE) · [Build](#building-from-source) · [How the engine works](docs/ARCHITECTURE.md)
 
 ![Carthaginian war elephants tower over Roman infantry as arrows fly across the valley](docs/screenshots/battle.webp)
 
@@ -39,7 +39,7 @@ For a fight against the dead, try [Iron Sepulcher Watch](docs/WORLD_AND_MISSIONS
 
 Open **Missions** and start **Hannibal ad Portas** to defend Rome or **Hannibal Comes Home** to defend Carthage. Press **Enter** to take control, walk with **WASD** and hold **Shift** to run. Press **J** beside a horse at a stable, or beside one of your own elephants, to ride it. Watch the compass for district names and the diamond that points to your nearest market.
 
-Within six metres of your market, press **Tab** and choose **Merchant**. Lucius and Hanno each sell a different sword, spear and bow. Purchases use your army’s gold. Switch to **Equipment** to put a weapon in your hand.
+Walk up to your market’s counter, press **Tab** and choose **Merchant**. Lucius and Hanno each sell a different sword, spear and bow. Purchases use your army’s gold. Switch to **Equipment** to put a weapon in your hand.
 
 Fight enemy troops in person to earn XP. Your first 40 XP earn a skill point. Open **Tab → Skills** to train in close combat, shield drill or archery and unlock the next technique in that branch. Training stays in your save and carries forward after a campaign victory. A new skirmish starts at level one.
 
@@ -49,7 +49,7 @@ For a peaceful settlement, choose **Skirmish** and tick **Economy only**. Pick a
 
 If your barracks run out of recruits, check the farms. Builders harvest grain, households spend food to raise civilians, and those civilians walk to the barracks to join the reserve.
 
-Build barracks near the woods to shorten the trip for your woodcutters. As Carthage, build your market beside your farms. Each nearby farm earns you [extra gold](docs/ECONOMY.md).
+Build barracks near the woods to shorten the trip for your woodcutters. As Carthage, build your market beside your farms. Each farm within 40 metres adds [five gold per minute](docs/ECONOMY.md#markets-gates-and-gold) to the market’s income.
 
 ## Multiplayer and replays
 
@@ -57,25 +57,36 @@ Choose **Multiplayer** to host a skirmish or join by address. You’ll need the 
 
 Network matches disable direct commander control, saves and replays. To replay a single-player battle, enable **Record match** before you start and open **Replays** afterwards.
 
+## How the engine works
+
+Right-click a clearing with three units selected. The game records a single destination. By the time the troops arrive, another company may have taken the best ground. How do the units find room, and how can a replay put them in the same places?
+
+[Follow a move order through the engine](docs/ARCHITECTURE.md) from the Qt Quick interface to the C++20 simulation. The game advances in fixed steps of 1/60 second. Each unit has a 64-bit entity handle, so an order for a fallen unit can’t accidentally reach its replacement.
+
+For a closer look, see how [the AI decides to cross a river](docs/AI_ARCHITECTURE.md), how [spearmen stop a charge](docs/COMBAT_SYSTEM.md) or how [the renderer keeps a rider in the saddle](docs/RENDERING_ARCHITECTURE.md).
+
 ## Building from source
 
-The game runs on 64-bit Linux, macOS and Windows with OpenGL 3.3 Core. For graphics troubleshooting, `--force-software` selects the lower-fidelity CPU renderer.
+The game runs on 64-bit Linux, macOS and Windows. You’ll need CMake 3.21 or newer, C and C++20 compilers, Python 3, OpenGL development files for a 3.3 Core context and [Qt 6.4 or newer](cmake/QtSetup.cmake) with Core, Network, Widgets, OpenGL, OpenGL Widgets, Quick, QML, Quick Controls 2 and SQL.
 
-You’ll need CMake 3.21+, a C++20 compiler, Qt 6.4+ (Widgets, Network, Quick, QML, Quick Controls 2, SQL and OpenGL), OpenGL development files, Python 3 and FFmpeg with Vorbis support. The first build may download campaign map data.
-
-On Debian, Ubuntu, Arch, Manjaro or macOS with Homebrew, `make install` installs the dependencies. Skip it if you already have them. On Windows, follow the [MSVC and Ninja build](.github/workflows/build-windows.yml).
+On Linux or macOS, start in a terminal. On Windows, see the [MSVC and Ninja build](.github/workflows/build-windows.yml).
 
 ```sh
 git clone https://github.com/djeada/Standard-of-Iron.git
 cd Standard-of-Iron
-make install
-make run
+make check-deps
 ```
 
-Run `make editor` for the map editor or `make test` for the [test suite](tests/README.md).
+If you need packages, `make install` runs the [dependency installer](scripts/setup-deps.sh) with apt, pacman, dnf or Homebrew. Once the dependencies are ready, run `make build-app`.
 
-We captured these scenes in the game’s [Arena](tools/arena/README.md). Run `make arena` and choose `testudo_advance`, `shield_wall_advance` or `promo_commander_duel` to watch the moves from any angle.
+On Linux, launch `./build/bin/standard_of_iron`. On macOS, use `open build/bin/standard_of_iron.app`.
 
-[Contributing](CONTRIBUTING.md) · [Architecture](docs/ARCHITECTURE.md) · [Rendering](docs/RENDERING_ARCHITECTURE.md) · [Pathfinding](docs/PATHFINDING_ARCHITECTURE.md) · [AI](docs/AI_ARCHITECTURE.md) · [Missions](docs/WORLD_AND_MISSIONS.md) · [Interface](docs/UI_DESIGN_SYSTEM.md) · [Audio](docs/AUDIO_SYSTEM.md)
+The first configuration fetches GoogleTest by default. The campaign map ships with the source. If the [map pipeline](scripts/run-map-pipeline.sh) detects missing or older outputs, it may download data to rebuild them.
+
+On Linux, `make run` rebuilds and launches the game. It also [backs up the save database and removes slots](scripts/purge-stale-saves.py) whose source maps are newer than their saves. Launch the binary directly to skip that cleanup. For graphics troubleshooting, pass `--force-software` to use the CPU renderer.
+
+Run `make editor` to [make a skirmish map](docs/MAP_EDITOR.md) or `make arena` to inspect a scene from any angle. The [Arena](tools/arena/README.md) scenarios `testudo_advance`, `shield_wall_advance` and `promo_commander_duel` show the moves pictured above.
+
+See [Contributing](CONTRIBUTING.md) for development builds and [Testing](tests/README.md) for running one suite or the full set with `make test`.
 
 The code is [MIT licensed](LICENSE). See the [third-party and asset licences](THIRD_PARTY_LICENSES.md) and [audio credits](AUDIO_LICENSES.md) for reuse terms.
