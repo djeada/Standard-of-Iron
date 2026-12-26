@@ -239,11 +239,11 @@ void draw_wagon(const DrawContext& ctx,
   } else if (cargo == Cargo::Medicine) {
     const QVector3D clay{0.78F, 0.38F, 0.20F};
     for (const float x : {-0.30F, 0.0F, 0.30F}) {
-      const auto jar = Render::Geom::cylinder_between(
-          {x, .69F, -1.11F}, {x, 1.54F, -1.11F}, .137F);
+      const auto jar =
+          Render::Geom::cylinder_between({x, .69F, -1.11F}, {x, 1.54F, -1.11F}, .137F);
       out.mesh(medicine_jar(), model * jar, clay, white);
-      const auto band = Render::Geom::cylinder_between(
-          {x, 1.21F, -1.11F}, {x, 1.24F, -1.11F}, .139F);
+      const auto band =
+          Render::Geom::cylinder_between({x, 1.21F, -1.11F}, {x, 1.24F, -1.11F}, .139F);
       out.mesh(get_unit_cylinder(12), model * band, clay * .55F, white);
       for (float side : {-1.F, 1.F}) {
         const QVector3D top(x + side * .11F, 1.44F, -1.11F);
