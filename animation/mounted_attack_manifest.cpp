@@ -1,7 +1,6 @@
-#include "attack_pose_manifest.h"
-
 #include <algorithm>
 
+#include "attack_pose_manifest.h"
 #include "pose_interpolation.h"
 
 namespace Animation {

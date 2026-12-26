@@ -51,8 +51,8 @@ auto visit_tuples(Visit visit) -> bool {
          visit(std::type_identity<CommanderGuardComponent>{}, "commander_guard") &&
          visit(std::type_identity<RpgHealthComponent>{}, "commander_health") &&
          visit(std::type_identity<RpgCommanderAimComponent>{}, "commander_aim") &&
-         visit(
-             std::type_identity<RpgCommanderTargetComponent>{}, "commander_targets") &&
+         visit(std::type_identity<RpgCommanderTargetComponent>{},
+               "commander_targets") &&
          visit(std::type_identity<EngagementSlotComponent>{}, "engagement_slot") &&
          visit(std::type_identity<TargetCommitmentComponent>{}, "target_commitment") &&
          visit(std::type_identity<CohortMembershipComponent>{}, "cohort") &&
@@ -71,8 +71,8 @@ auto visit_tuples(Visit visit) -> bool {
          visit(std::type_identity<ThreatAlertComponent>{}, "threat_alert") &&
          visit(std::type_identity<MotionPresentationComponent>{}, "motion") &&
          visit(std::type_identity<UnitComponent>{}, "unit_layout_override") &&
-         visit(
-             std::type_identity<UnitLayoutStateComponent>{}, "unit_layout_transition");
+         visit(std::type_identity<UnitLayoutStateComponent>{},
+               "unit_layout_transition");
 }
 
 void write_active_action(const Entity& entity, QJsonObject& out) {

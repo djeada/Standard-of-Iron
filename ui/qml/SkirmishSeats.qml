@@ -16,6 +16,10 @@ Item {
     required property int roster_height
     property alias economy_only: economy_check.checked
 
+    // Detach delegates while their roster still exists. The screen owns
+    // the model and can destroy it before the list releases its rows.
+    Component.onDestruction: players_list.model = null
+
     ColumnLayout {
         visible: root.roster.selected_map_data !== null
         anchors.fill: parent

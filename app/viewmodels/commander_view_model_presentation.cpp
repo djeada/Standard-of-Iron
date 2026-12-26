@@ -1,9 +1,8 @@
-#include "app/viewmodels/commander_view_model.h"
-
 #include <algorithm>
 #include <utility>
 
 #include "app/core/client_context.h"
+#include "app/viewmodels/commander_view_model.h"
 #include "game/accessibility/motion_settings.h"
 #include "game/commander/commander_trace_json.h"
 #include "game/core/component_gameplay.h"

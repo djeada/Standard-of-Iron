@@ -25,8 +25,8 @@
 
 namespace App::Core {
 
-auto SkirmishRuntimeCoordinator::perform_load(
-    const PerformSkirmishLoadContext& ctx) -> PerformSkirmishLoadEffects {
+auto SkirmishRuntimeCoordinator::perform_load(const PerformSkirmishLoadContext& ctx)
+    -> PerformSkirmishLoadEffects {
   LevelOrchestrator orchestrator;
   const LevelLoadResult load_result =
       orchestrator.load_skirmish(ctx.map_path,

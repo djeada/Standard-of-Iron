@@ -24,10 +24,10 @@ using PoseFk::radians;
 using PoseFk::rot_x;
 using PoseFk::rot_y;
 using PoseFk::rot_z;
-using PoseInterpolation::lerp;
-using PoseInterpolation::smoothstep;
 using PoseFk::sub;
 using PoseFk::transform;
+using PoseInterpolation::lerp;
+using PoseInterpolation::smoothstep;
 using namespace Traversal;
 
 struct RootMotion {
@@ -152,24 +152,23 @@ auto sample(const Track& track, float phase) -> Key {
                    at([&](const Key& k) { return (k.*limb).yaw; }),
                    at([&](const Key& k) { return (k.*limb).bend; })};
   };
-  Key const key{
-      .phase = phase,
-      .hips = {at([](const Key& k) { return k.hips.x; }),
-               at([](const Key& k) { return k.hips.y; }),
-               at([](const Key& k) { return k.hips.z; })},
-      .tip = at(&Key::tip),
-      .roll = at(&Key::roll),
-      .turn = at(&Key::turn),
-      .pitch = at(&Key::pitch),
-      .lean = at(&Key::lean),
-      .twist = at(&Key::twist),
-      .look = at(&Key::look),
-      .arm_l = aim(&Key::arm_l),
-      .arm_r = aim(&Key::arm_r),
-      .leg_l = aim(&Key::leg_l),
-      .leg_r = aim(&Key::leg_r),
-      .toe_l = at(&Key::toe_l),
-      .toe_r = at(&Key::toe_r)};
+  Key const key{.phase = phase,
+                .hips = {at([](const Key& k) { return k.hips.x; }),
+                         at([](const Key& k) { return k.hips.y; }),
+                         at([](const Key& k) { return k.hips.z; })},
+                .tip = at(&Key::tip),
+                .roll = at(&Key::roll),
+                .turn = at(&Key::turn),
+                .pitch = at(&Key::pitch),
+                .lean = at(&Key::lean),
+                .twist = at(&Key::twist),
+                .look = at(&Key::look),
+                .arm_l = aim(&Key::arm_l),
+                .arm_r = aim(&Key::arm_r),
+                .leg_l = aim(&Key::leg_l),
+                .leg_r = aim(&Key::leg_r),
+                .toe_l = at(&Key::toe_l),
+                .toe_r = at(&Key::toe_r)};
   return track.mirror ? mirrored(key, phase) : key;
 }
 

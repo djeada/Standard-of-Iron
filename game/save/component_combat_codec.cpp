@@ -59,9 +59,8 @@ void combat_fields(Archive archive) {
         field.legacy_id("guarded_entity_id", guard_mode.guarded_entity_id);
         field("guard_position_x", guard_mode.guard_position_x, 0.0F);
         field("guard_position_z", guard_mode.guard_position_z, 0.0F);
-        field("guard_radius",
-              guard_mode.guard_radius,
-              Defaults::k_guard_default_radius);
+        field(
+            "guard_radius", guard_mode.guard_radius, Defaults::k_guard_default_radius);
         field("returning_to_guard_position",
               guard_mode.returning_to_guard_position,
               false);

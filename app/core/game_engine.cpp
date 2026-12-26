@@ -417,9 +417,8 @@ void GameEngine::simulate(float dt) {
   const bool settled = !networked && replay == nullptr &&
                        !m_runtime.victory_state.isEmpty() &&
                        !m_commander_view_model->finale_active();
-  App::Core::GameSpeed::Pacing pace{.loading_overlay = overlay_up,
-                                     .paused = m_runtime.paused,
-                                     .settled = settled};
+  App::Core::GameSpeed::Pacing pace{
+      .loading_overlay = overlay_up, .paused = m_runtime.paused, .settled = settled};
   if (networked) {
     pace.shared_may_tick = !overlay_up && m_multiplayer_view_model->match().may_tick();
   } else if (replay != nullptr) {
@@ -435,12 +434,12 @@ void GameEngine::simulate(float dt) {
   m_mission->runtime.publish_deadline(m_mission->binding());
 
   const bool decided = !m_runtime.victory_state.isEmpty();
-  m_mission->messages.update(
-      m_mission->commander_binding(),
-      {.may_release_start_cue =
-           !is_loading() && !m_runtime.paused && m_runtime.initialized,
-       .match_decided = decided},
-      decided ? dt : dt * simulation_time_scale);
+  m_mission->messages.update(m_mission->commander_binding(),
+                             {.may_release_start_cue = !is_loading() &&
+                                                       !m_runtime.paused &&
+                                                       m_runtime.initialized,
+                              .match_decided = decided},
+                             decided ? dt : dt * simulation_time_scale);
 
   RuntimeFrameState frame_state{
       .simulation_time_scale = pacing_scale,
@@ -559,14 +558,14 @@ void GameEngine::advance_frame_orchestrator(float dt) {
   const float simulation_time_scale =
       m_simulation_time_scale.load(std::memory_order_acquire);
 
-  RuntimeFrameState frame_state{
-      .local_owner_id = m_client.local_owner_id,
-      .spectator_mode = m_level.is_spectator_mode,
-      .viewport_width = m_viewport.width,
-      .viewport_height = m_viewport.height,
-      .selection_refresh_enabled = (m_selected_units_model != nullptr),
-      .simulation_time_scale = simulation_time_scale,
-      .look = &m_presentation_frame.look()};
+  RuntimeFrameState frame_state{.local_owner_id = m_client.local_owner_id,
+                                .spectator_mode = m_level.is_spectator_mode,
+                                .viewport_width = m_viewport.width,
+                                .viewport_height = m_viewport.height,
+                                .selection_refresh_enabled =
+                                    (m_selected_units_model != nullptr),
+                                .simulation_time_scale = simulation_time_scale,
+                                .look = &m_presentation_frame.look()};
   const FrameUpdateCallbacks callbacks{
       .on_minimap_image_changed =
           [this]() { m_minimap_view_model->notify_image_changed(); },
@@ -575,15 +574,14 @@ void GameEngine::advance_frame_orchestrator(float dt) {
             emit selected_units_data_changed();
           }};
 
-  m_frame_orchestrator.update(
-      scene_context(),
-      frame_state,
-      m_entity_cache,
-      m_runtime.paused ? nullptr : m_environment->ambient(),
-      m_runtime.victory_state,
-      dt,
-      callbacks,
-      {});
+  m_frame_orchestrator.update(scene_context(),
+                              frame_state,
+                              m_entity_cache,
+                              m_runtime.paused ? nullptr : m_environment->ambient(),
+                              m_runtime.victory_state,
+                              dt,
+                              callbacks,
+                              {});
 }
 
 void GameEngine::update_control_presentation(float dt) {

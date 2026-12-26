@@ -402,8 +402,7 @@ auto CommanderControlController::update_impl(Engine::Core::World& world,
     }
     return true;
   }
-  if (!runtime().advance(
-          world, commander_id, owner, capture_input(commander_id), dt)) {
+  if (!runtime().advance(world, commander_id, owner, capture_input(commander_id), dt)) {
     return false;
   }
   publish_runtime_tick(world, commander_id, dt);

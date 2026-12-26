@@ -45,10 +45,10 @@ QtObject {
     // Preserve identity across unrelated state updates. Only a change of side,
     // colour or camp should invalidate MapPreview's rendered battlefield.
     readonly property string preview_key: JSON.stringify(open_seats.map(seat => ({
-                "player_id": seat.owner,
-                "colorHex": seat.color_hex,
-                "baseKey": seat.base || ""
-            })))
+                        "player_id": seat.owner,
+                        "colorHex": seat.color_hex,
+                        "baseKey": seat.base || ""
+                    })))
     readonly property var preview_configs: JSON.parse(preview_key)
     readonly property var base_owners: {
         const owners = {};

@@ -14,7 +14,8 @@ namespace Animation {
 template <typename Key>
 class PoseCurveSample {
 public:
-  PoseCurveSample(std::span<const Key> keys, float phase) : keys_(keys) {
+  PoseCurveSample(std::span<const Key> keys, float phase)
+      : keys_(keys) {
     assert(keys.size() >= 2);
     phase = std::clamp(phase, keys.front().phase, keys.back().phase);
     while (end_ + 1 < keys.size() && phase > keys[end_].phase) {
@@ -32,7 +33,9 @@ public:
 
   template <typename Channel>
   [[nodiscard]] auto operator()(Channel&& channel) const -> float {
-    auto value = [&](std::size_t i) { return std::invoke(channel, keys_[i]); };
+    auto value = [&](std::size_t i) {
+      return std::invoke(channel, keys_[i]);
+    };
     float const start = value(end_ - 1);
     float const end = value(end_);
     float const slope = (end - start) / width_;

@@ -235,9 +235,7 @@ inline constexpr auto k_side_aerial_keys = std::to_array<Key>({
      .spine = {0.0F, 8.0F, 0.0F},
      .arms = both({84.0F, 32.0F, 0.0F, 34.0F}),
      .legs = {{42.0F, 12.0F, 0.0F, 84.0F}, {40.0F, 12.0F, 0.0F, 80.0F}}},
-    {.t = 1.0F,
-     .root = {-2.62F, 0.975F, 0.0F},
-     .body = {0.0F, 360.0F, 0.0F}},
+    {.t = 1.0F, .root = {-2.62F, 0.975F, 0.0F}, .body = {0.0F, 360.0F, 0.0F}},
 });
 
 // The blade sweeps up in front and stays above the head: a pump, then a long hold.
@@ -317,8 +315,8 @@ inline constexpr auto k_spear_throw_keys = std::to_array<Key>({
 });
 
 // The sit-down tracks land on these same poses. Only the torso moves once seated.
-constexpr auto seated(Key seat, float t, float height, Angles spine, float look)
-    -> Key {
+constexpr auto
+seated(Key seat, float t, float height, Angles spine, float look) -> Key {
   seat.t = t;
   seat.root.y = height;
   seat.spine = spine;
@@ -443,8 +441,8 @@ inline constexpr auto k_rest_sit_knees_down_keys = std::to_array<Key>({
     at_phase(k_rest_sit_knees, 1.0F),
 });
 
-inline constexpr Limbs k_taunt_dismissive_stance =
-    {{20.0F, 9.0F, 0.0F, 40.0F}, {12.0F, 4.0F, 0.0F, 22.0F}};
+inline constexpr Limbs k_taunt_dismissive_stance = {{20.0F, 9.0F, 0.0F, 40.0F},
+                                                    {12.0F, 4.0F, 0.0F, 22.0F}};
 
 inline constexpr auto k_taunt_dismissive_keys = closed({
     {.body = {0.0F, -2.0F, 0.0F},
@@ -509,8 +507,8 @@ inline constexpr auto k_taunt_dismissive_keys = closed({
      .legs = k_taunt_dismissive_stance},
 });
 
-inline constexpr Limbs k_taunt_cynical_stance =
-    {{23.0F, 12.0F, 0.0F, 46.0F}, {10.0F, 3.0F, 0.0F, 18.0F}};
+inline constexpr Limbs k_taunt_cynical_stance = {{23.0F, 12.0F, 0.0F, 46.0F},
+                                                 {10.0F, 3.0F, 0.0F, 18.0F}};
 
 inline constexpr auto k_taunt_cynical_keys = closed({
     {.root = {0.0F, 0.97F, 0.0F},
@@ -676,18 +674,14 @@ inline constexpr auto k_gesture_salute_keys = closed({
 
 inline constexpr auto k_gesture_chin_keys = closed({
     k_relaxed,
-    gesture(0.22F,
-            {},
-            6.0F,
-            {{30.0F, 0.0F, 70.0F, 95.0F}, {50.0F, -6.0F, -25.0F, 140.0F}}),
+    gesture(
+        0.22F, {}, 6.0F, {{30.0F, 0.0F, 70.0F, 95.0F}, {50.0F, -6.0F, -25.0F, 140.0F}}),
     gesture(0.5F,
             {0.0F, -3.0F, 0.0F},
             11.0F,
             {{30.0F, 0.0F, 70.0F, 95.0F}, {50.0F, -6.0F, -25.0F, 140.0F}}),
-    gesture(0.78F,
-            {},
-            6.0F,
-            {{30.0F, 0.0F, 70.0F, 95.0F}, {50.0F, -6.0F, -25.0F, 140.0F}}),
+    gesture(
+        0.78F, {}, 6.0F, {{30.0F, 0.0F, 70.0F, 95.0F}, {50.0F, -6.0F, -25.0F, 140.0F}}),
 });
 
 inline constexpr auto k_gesture_open_keys = closed({

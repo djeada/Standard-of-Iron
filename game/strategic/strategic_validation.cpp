@@ -236,9 +236,7 @@ struct StateChecks {
   ValidationReport& report;
   const QString where;
 
-  void check_reference(const QString& type,
-                       const QString& id,
-                       bool exists) const {
+  void check_reference(const QString& type, const QString& id, bool exists) const {
     if (!exists) {
       report.add(Severity::Error,
                  QStringLiteral("state_unknown_entity"),

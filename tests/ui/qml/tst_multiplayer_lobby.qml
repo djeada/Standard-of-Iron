@@ -210,7 +210,9 @@ TestCase {
 
     function test_pasted_ports_leave_ipv6_addresses_intact() {
         var panel = make(false);
-        panel.session.state = { "phase": "idle" };
+        panel.session.state = {
+            "phase": "idle"
+        };
         var address = findChild(panel, "multiplayerAddress");
         findChild(panel, "multiplayerName").text = " Hannibal ";
         address.text = " war-room:51000 ";

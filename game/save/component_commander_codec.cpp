@@ -134,9 +134,7 @@ void commander_identity(auto field, auto& commander) {
   field.text("death_consequence", commander.death_consequence);
   field("bodyguard_count", commander.bodyguard_count);
   field("wounded", commander.wounded);
-  field.bounded("wagon_pace",
-                commander.wagon_pace,
-                static_cast<int>(WagonPace::Hurry));
+  field.bounded("wagon_pace", commander.wagon_pace, static_cast<int>(WagonPace::Hurry));
   field("fpv_controlled", commander.fpv_controlled, false);
 }
 
@@ -181,9 +179,7 @@ void commander_rally(auto field, auto& commander) {
   field("death_shock_radius", commander.death_shock_radius);
   field("death_morale_shock", commander.death_morale_shock);
   field("rally_requested", commander.rally_requested, false);
-  field("rally_requires_manual_trigger",
-        commander.rally_requires_manual_trigger,
-        true);
+  field("rally_requires_manual_trigger", commander.rally_requires_manual_trigger, true);
   field("flag_rally_cost", commander.flag_rally_cost);
   field("flag_rally_pending_x", commander.flag_rally_pending_x);
   field("flag_rally_pending_z", commander.flag_rally_pending_z);
@@ -267,10 +263,10 @@ void commander_fields(Archive archive, bool replay_checkpoint = false) {
   // Omit absent equipment so the equipment system can supply starting weapons.
   component<CommanderEquipmentComponent>(
       archive, "commander_equipment", [](auto field, auto& equipment) {
-        field.object(
-            "melee", [&](auto slot) { equipment_slot(slot, equipment.melee); });
-        field.object(
-            "ranged", [&](auto slot) { equipment_slot(slot, equipment.ranged); });
+        field.object("melee",
+                     [&](auto slot) { equipment_slot(slot, equipment.melee); });
+        field.object("ranged",
+                     [&](auto slot) { equipment_slot(slot, equipment.ranged); });
         field("dropped", equipment.dropped, false);
       });
 }

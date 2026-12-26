@@ -173,29 +173,29 @@ void GameEngine::finish_successful_load(const QString& slot_name,
 auto GameEngine::load_request(const QString& slot_name,
                               Game::Systems::RuntimeSnapshot& runtime_snapshot)
     -> App::Core::LoadFromSlotContext {
-  return {
-      .world = *m_world,
-      .save_load_service = *m_save_load_service,
-      .slot = slot_name,
-      .campaign_manager = m_campaign_manager.get(),
-      .level = m_level,
-      .viewport_width = m_viewport.width,
-      .viewport_height = m_viewport.height,
-      .runtime_snapshot = runtime_snapshot,
-      .apply_runtime_snapshot =
-          [this](const Game::Systems::RuntimeSnapshot& snapshot) {
-            apply_runtime_snapshot(snapshot);
-          },
-      .selected_player_id = m_selected_player_id,
-      .scene = scene_context(),
-      .entity_cache = m_entity_cache,
-      .audio_coordinator = &m_audio->coordinator(),
-      .configure_victory = [this]() { m_mission->configure_victory(); },
-      .emit_troop_count_changed = [this]() { emit troop_count_changed(); },
-      .restore_match = [this](const App::Core::SavedMatchState& match) {
-        m_mission->restore(match);
-        restore_battle_stats(match.battle_stats);
-      }};
+  return {.world = *m_world,
+          .save_load_service = *m_save_load_service,
+          .slot = slot_name,
+          .campaign_manager = m_campaign_manager.get(),
+          .level = m_level,
+          .viewport_width = m_viewport.width,
+          .viewport_height = m_viewport.height,
+          .runtime_snapshot = runtime_snapshot,
+          .apply_runtime_snapshot =
+              [this](const Game::Systems::RuntimeSnapshot& snapshot) {
+                apply_runtime_snapshot(snapshot);
+              },
+          .selected_player_id = m_selected_player_id,
+          .scene = scene_context(),
+          .entity_cache = m_entity_cache,
+          .audio_coordinator = &m_audio->coordinator(),
+          .configure_victory = [this]() { m_mission->configure_victory(); },
+          .emit_troop_count_changed = [this]() { emit troop_count_changed(); },
+          .restore_match =
+              [this](const App::Core::SavedMatchState& match) {
+                m_mission->restore(match);
+                restore_battle_stats(match.battle_stats);
+              }};
 }
 
 void GameEngine::restore_environment_after_load() {

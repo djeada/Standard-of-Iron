@@ -73,9 +73,7 @@ public:
   [[nodiscard]] auto rpg_mode() const -> bool { return active(); }
 
   [[nodiscard]] auto finale() const -> QString;
-  [[nodiscard]] auto finale_active() const -> bool {
-    return m_finale.active();
-  }
+  [[nodiscard]] auto finale_active() const -> bool { return m_finale.active(); }
 
   void conclude_for_outcome(const QString& victory_state);
 

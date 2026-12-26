@@ -1,11 +1,10 @@
-#include "strategic_checks.h"
-
 #include <QSet>
 
 #include <algorithm>
 #include <limits>
 #include <utility>
 
+#include "strategic_checks.h"
 #include "strategic_event_walk.h"
 #include "strategic_graph.h"
 
@@ -21,11 +20,11 @@ struct CampaignChecks : Validation::Checks {
                                const QString& catalog_id,
                                const CommanderRecord* record) {
     if (record == nullptr) {
-      warning(QStringLiteral("mission_commander_unmodelled"),
-              event.id,
-              QStringLiteral(
-                  "mission %1 fields %2, who is not a commander in the world")
-                  .arg(event.mission, catalog_id));
+      warning(
+          QStringLiteral("mission_commander_unmodelled"),
+          event.id,
+          QStringLiteral("mission %1 fields %2, who is not a commander in the world")
+              .arg(event.mission, catalog_id));
       return;
     }
     const QString faction = commander_faction(def, before, record->id);
@@ -45,14 +44,12 @@ struct CampaignChecks : Validation::Checks {
     }
     const CommanderStatus status = commander_status(before, record->id);
     if (commander_absent(status)) {
-      error(QStringLiteral("mission_commander_absent"),
-            event.id,
-            QStringLiteral("mission %1 fields %2, who is %3 by %4")
-                .arg(event.mission,
-                     record->name,
-                     to_string(status),
-                     event.date_label()),
-            record->id);
+      error(
+          QStringLiteral("mission_commander_absent"),
+          event.id,
+          QStringLiteral("mission %1 fields %2, who is %3 by %4")
+              .arg(event.mission, record->name, to_string(status), event.date_label()),
+          record->id);
     }
   }
 
@@ -65,12 +62,11 @@ struct CampaignChecks : Validation::Checks {
     }
     const auto [first, last] = std::minmax(facts->first_year, facts->last_year);
     if (facts->first_year != 0 && (event.year < first || event.year > last)) {
-      warning(QStringLiteral("mission_date_mismatch"),
-              event.id,
-              QStringLiteral("mission %1 is dated %2 but its world event is %3")
-                  .arg(event.mission,
-                       format_year(facts->first_year),
-                       event.date_label()));
+      warning(
+          QStringLiteral("mission_date_mismatch"),
+          event.id,
+          QStringLiteral("mission %1 is dated %2 but its world event is %3")
+              .arg(event.mission, format_year(facts->first_year), event.date_label()));
     }
     for (const auto& side : facts->sides) {
       for (const auto& id : side.commanders) {
@@ -110,12 +106,10 @@ struct CampaignChecks : Validation::Checks {
       check_movement(event, state, effect);
     };
     const auto failure = [&](int index, const QString& message) {
-      error(QStringLiteral("event_effect_failed"),
-            event.id,
-            QStringLiteral("%1, effect %2: %3")
-                .arg(event.name)
-                .arg(index)
-                .arg(message));
+      error(
+          QStringLiteral("event_effect_failed"),
+          event.id,
+          QStringLiteral("%1, effect %2: %3").arg(event.name).arg(index).arg(message));
     };
     (void)Detail::walk_event(def, state, event, before, failure);
   }
@@ -259,7 +253,6 @@ struct CampaignChecks : Validation::Checks {
       }
     }
   }
-
 };
 
 } // namespace

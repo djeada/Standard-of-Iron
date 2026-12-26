@@ -502,9 +502,8 @@ auto CommanderCameraRig::follow_feet(const CommanderCameraInputs& inputs,
   m_anchor_height.value = std::clamp(m_anchor_height.value,
                                      feet.y() - k_height_follow_max_lag,
                                      feet.y() + k_height_follow_max_lag);
-  return {feet.x() + (lag_x * share),
-          m_anchor_height.value,
-          feet.z() + (lag_z * share)};
+  return {
+      feet.x() + (lag_x * share), m_anchor_height.value, feet.z() + (lag_z * share)};
 }
 
 void CommanderCameraRig::follow_course(const CommanderCameraInputs& inputs,
@@ -782,13 +781,10 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
   }
   const float boom_rise =
       m_clearance.resolve(obstruction, inputs, course, !m_trace.valid, frame);
-  frame.target_unconstrained =
-      frame.eye_unconstrained + (shot.sight * k_look_distance);
+  frame.target_unconstrained = frame.eye_unconstrained + (shot.sight * k_look_distance);
   shot.eye = frame.eye_resolved;
-  shot.sight = kept_in_frame(frame.pivot,
-                             shot.eye,
-                             frame.eye_lift + (boom_rise * from_hip()),
-                             shot.sight);
+  shot.sight = kept_in_frame(
+      frame.pivot, shot.eye, frame.eye_lift + (boom_rise * from_hip()), shot.sight);
   shot.sight = kept_beside(shot.sight,
                            inputs.commander_position - shot.eye,
                            std::clamp(framing.centred, 0.0F, 1.0F));

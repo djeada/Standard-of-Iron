@@ -369,14 +369,13 @@ resolve_sword_pose(const HumanoidWeaponAttackPoseInputs& inputs,
   sample.has_blade_direction = true;
 
   float const turn = reverse ? 0.10F : 0.16F;
-  SwordMotion const motion{
-      .twist = direction * drive * (turn * cut - 0.128F * coil),
-      .lean = drive * (0.15F * step - 0.026F * coil),
-      .shoulder = drive * (0.055F * cut - 0.07F * coil),
-      .weight = drive * 0.20F * step,
-      .direction = direction,
-      .emphasis = emphasis,
-      .finish = finish};
+  SwordMotion const motion{.twist = direction * drive * (turn * cut - 0.128F * coil),
+                           .lean = drive * (0.15F * step - 0.026F * coil),
+                           .shoulder = drive * (0.055F * cut - 0.07F * coil),
+                           .weight = drive * 0.20F * step,
+                           .direction = direction,
+                           .emphasis = emphasis,
+                           .finish = finish};
   apply_sword_body_drive(sample, phase, motion, combat_variant);
   return sample;
 }
@@ -416,13 +415,15 @@ auto punch(std::uint8_t variant, float shoulder_y) -> Strike {
             {{0.25F, shoulder_y + 0.08F, 0.16F}, guard_l, -0.080F},
             {{0.045F, shoulder_y + 0.035F, 0.765F}, guard_l, 0.135F, 0.070F},
             {{-0.015F, shoulder_y + 0.005F, 0.685F}, guard_l, 0.095F, 0.052F},
-            0.018F, 0.070F};
+            0.018F,
+            0.070F};
   default:
     return {guard,
             {guard_r, {-0.30F, shoulder_y + 0.06F, 0.30F}, -0.105F},
             {guard_r, {0.115F, shoulder_y + 0.035F, 0.555F}, 0.155F, 0.050F},
             {guard_r, {0.175F, shoulder_y - 0.015F, 0.475F}, 0.105F, 0.038F},
-            0.048F, 0.018F};
+            0.048F,
+            0.018F};
   }
 }
 
@@ -430,32 +431,30 @@ auto bow_strike(std::uint8_t variant, float shoulder_y) -> Strike {
   StrikeFrame const guard{{0.18F, shoulder_y - 0.06F, 0.30F}, {0.0F, 0.86F, 0.50F}};
   switch (variant % 3U) {
   case 1U:
-    return {guard,
-            {{0.34F, shoulder_y + 0.14F, 0.02F}, {0.55F, 0.45F, -0.70F},
-             -0.16F},
-            {{-0.06F, shoulder_y + 0.02F, 0.56F}, {-0.75F, 0.10F, 0.65F},
-             0.20F, 0.06F},
-            {{-0.14F, shoulder_y - 0.05F, 0.40F}, {-0.95F, -0.05F, 0.25F},
-             0.20F, 0.06F},
-            0.09F, 0.0F, 0.025F};
+    return {
+        guard,
+        {{0.34F, shoulder_y + 0.14F, 0.02F}, {0.55F, 0.45F, -0.70F}, -0.16F},
+        {{-0.06F, shoulder_y + 0.02F, 0.56F}, {-0.75F, 0.10F, 0.65F}, 0.20F, 0.06F},
+        {{-0.14F, shoulder_y - 0.05F, 0.40F}, {-0.95F, -0.05F, 0.25F}, 0.20F, 0.06F},
+        0.09F,
+        0.0F,
+        0.025F};
   case 2U:
     return {guard,
-            {{0.12F, shoulder_y + 0.42F, -0.02F}, {0.05F, 0.55F, -0.83F},
-             -0.05F},
-            {{0.06F, shoulder_y - 0.02F, 0.50F}, {0.0F, -0.35F, 0.94F},
-             0.06F, 0.12F},
-            {{0.05F, shoulder_y - 0.16F, 0.42F}, {0.0F, -0.65F, 0.76F},
-             0.06F, 0.12F},
-            0.08F, 0.0F, 0.06F};
+            {{0.12F, shoulder_y + 0.42F, -0.02F}, {0.05F, 0.55F, -0.83F}, -0.05F},
+            {{0.06F, shoulder_y - 0.02F, 0.50F}, {0.0F, -0.35F, 0.94F}, 0.06F, 0.12F},
+            {{0.05F, shoulder_y - 0.16F, 0.42F}, {0.0F, -0.65F, 0.76F}, 0.06F, 0.12F},
+            0.08F,
+            0.0F,
+            0.06F};
   default:
     return {guard,
-            {{0.04F, shoulder_y + 0.04F, 0.14F}, {1.0F, 0.05F, 0.0F},
-             -0.08F},
-            {{0.10F, shoulder_y + 0.10F, 0.62F}, {1.0F, 0.08F, 0.0F},
-             0.04F, 0.12F},
-            {{0.10F, shoulder_y + 0.13F, 0.58F}, {1.0F, 0.12F, 0.05F},
-             0.04F, 0.12F},
-            0.0F, 0.10F, 0.03F};
+            {{0.04F, shoulder_y + 0.04F, 0.14F}, {1.0F, 0.05F, 0.0F}, -0.08F},
+            {{0.10F, shoulder_y + 0.10F, 0.62F}, {1.0F, 0.08F, 0.0F}, 0.04F, 0.12F},
+            {{0.10F, shoulder_y + 0.13F, 0.58F}, {1.0F, 0.12F, 0.05F}, 0.04F, 0.12F},
+            0.0F,
+            0.10F,
+            0.03F};
   }
 }
 
@@ -494,7 +493,8 @@ auto strike_at(const Strike& keys, float phase, bool bow) -> StrikeSample {
   float const commit = 1.0F - t;
   return {{lerp(keys.follow.right, keys.guard.right, t),
            lerp(keys.follow.support, keys.guard.support, t),
-           keys.follow.rotation * commit, keys.follow.lean * commit},
+           keys.follow.rotation * commit,
+           keys.follow.lean * commit},
           commit};
 }
 

@@ -82,7 +82,8 @@ void CommanderModeCoordinator::force_inactive() {
 }
 
 auto CommanderModeCoordinator::store_rts_selection(
-    const CommanderSelectionContext& context) const -> std::vector<Engine::Core::EntityID> {
+    const CommanderSelectionContext& context) const
+    -> std::vector<Engine::Core::EntityID> {
   std::vector<Engine::Core::EntityID> ids;
   if (context.selection_controller != nullptr) {
     context.selection_controller->get_selected_unit_ids(ids);
@@ -184,9 +185,8 @@ auto CommanderModeCoordinator::restore_controlled_commander_direct_control_if_re
   const auto* unit = commander->get_component<Engine::Core::UnitComponent>();
   const auto* commander_data =
       commander->get_component<Engine::Core::CommanderComponent>();
-  if (unit == nullptr || commander_data == nullptr ||
-      unit->health <= 0 || commander_data->fpv_controlled ||
-      commander_data->flag_rally_in_progress) {
+  if (unit == nullptr || commander_data == nullptr || unit->health <= 0 ||
+      commander_data->fpv_controlled || commander_data->flag_rally_in_progress) {
     return effects;
   }
 

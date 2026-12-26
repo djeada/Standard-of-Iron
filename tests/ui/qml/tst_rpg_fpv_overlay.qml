@@ -398,7 +398,9 @@ TestCase {
             }, 500);
         fuzzyCompare(marker.x + marker.width / 2, 320, 0.1);
         fuzzyCompare(marker.y + marker.height + overlay.scaled(9), 343, 0.1);
-        overlay.status = Object.assign({}, status, { "focus_marker_height": 120 });
+        overlay.status = Object.assign({}, status, {
+                "focus_marker_height": 120
+            });
         projector.tick++;
         tryCompare(marker, "visible", false, 500);
         host.destroy();

@@ -41,7 +41,10 @@ ListModel {
     onEconomy_onlyChanged: ensure_focus_is_seated()
 
     function change_nation(index, nation, commander) {
-        set(index, { "nationId": nation.id, "nationName": nation.name });
+        set(index, {
+                "nationId": nation.id,
+                "nationName": nation.name
+            });
         if (commander)
             set(index, nations.commander_roles(commander));
         apply_nation_color(index);
@@ -158,7 +161,10 @@ ListModel {
     }
 
     function team_roles(team) {
-        return { "team_id": team, "teamIcon": Theme.teamIcons[team + 1] };
+        return {
+            "team_id": team,
+            "teamIcon": Theme.teamIcons[team + 1]
+        };
     }
 
     function color_roles(index, picked) {
@@ -403,7 +409,10 @@ ListModel {
             if (get(i).player_id !== nextId)
                 continue;
             const camp = get(i).baseKey;
-            set(i, { "player_id": humanId, "playerName": cpu_name(humanId) });
+            set(i, {
+                    "player_id": humanId,
+                    "playerName": cpu_name(humanId)
+                });
             bases.apply_base(i, human_seat.baseKey);
             bases.apply_base(0, camp);
             break;

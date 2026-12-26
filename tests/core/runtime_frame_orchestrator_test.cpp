@@ -466,15 +466,17 @@ TEST(RuntimeFrameOrchestratorTest, SelectionRefreshNotifierFiresAtThreshold) {
   EntityCache entity_cache;
   int selection_notifications = 0;
   const auto update = [&]() {
-    orchestrator.update(
-        AppSceneContext{.session = &session, .world = &world},
-        state,
-        entity_cache,
-        nullptr,
-        QString(),
-        0.016F,
-        {.on_selected_units_data_changed = [&]() { ++selection_notifications; }},
-        {});
+    orchestrator.update(AppSceneContext{.session = &session, .world = &world},
+                        state,
+                        entity_cache,
+                        nullptr,
+                        QString(),
+                        0.016F,
+                        {.on_selected_units_data_changed =
+                             [&]() {
+                               ++selection_notifications;
+                             }},
+                        {});
   };
 
   for (int i = 0; i < 14; ++i) {

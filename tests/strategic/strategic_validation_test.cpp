@@ -579,8 +579,8 @@ TEST(StrategicValidation, MissionFactsObserveTheStateBeforeTheirOwnEvent) {
                                 0,
                                 0});
   // The consul dies in the second event. He can still fight in its battle.
-  EXPECT_FALSE(S::validate_world(def, context)
-                   .has(QStringLiteral("mission_commander_absent")));
+  EXPECT_FALSE(
+      S::validate_world(def, context).has(QStringLiteral("mission_commander_absent")));
   S::WorldEvent later;
   later.id = QStringLiteral("aftermath");
   later.year = -217;

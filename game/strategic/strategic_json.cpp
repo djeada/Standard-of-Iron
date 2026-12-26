@@ -161,11 +161,8 @@ constexpr auto site_fields = [](auto io, auto& site) {
 
 void route_geometry(Reader in, Route& route) {
   in.field("length_km", route.length_km);
-  points(in,
-         "waypoints",
-         route.waypoints,
-         route.id,
-         QStringLiteral("malformed waypoint"));
+  points(
+      in, "waypoints", route.waypoints, route.id, QStringLiteral("malformed waypoint"));
 }
 
 void route_geometry(Writer out, const Route& route) {

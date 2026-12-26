@@ -1,5 +1,3 @@
-#include "strategic_checks.h"
-
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -7,6 +5,7 @@
 #include <tuple>
 #include <utility>
 
+#include "strategic_checks.h"
 #include "strategic_encounter.h"
 #include "strategic_graph.h"
 
@@ -137,15 +136,14 @@ struct MapChecks : Validation::Checks {
     }
     const double gap = ctx.geometry->border_gap(region.id, other_id);
     if (std::isfinite(gap) && gap > k_border_touch_uv) {
-      warning(
-          QStringLiteral("adjacency_not_on_map"),
-          region.id,
-          QStringLiteral(
-              "%1 and %2 are linked overland but their provinces do not touch "
-              "on the campaign map (gap %3)")
-              .arg(region.name, def.display_name(other_id))
-              .arg(gap, 0, 'f', 3),
-          other_id);
+      warning(QStringLiteral("adjacency_not_on_map"),
+              region.id,
+              QStringLiteral(
+                  "%1 and %2 are linked overland but their provinces do not touch "
+                  "on the campaign map (gap %3)")
+                  .arg(region.name, def.display_name(other_id))
+                  .arg(gap, 0, 'f', 3),
+              other_id);
     }
   }
 
@@ -232,9 +230,8 @@ struct MapChecks : Validation::Checks {
 
   void check_placement(const Site& site) {
     if (site.name.isEmpty()) {
-      warning(QStringLiteral("missing_name"),
-              site.id,
-              QStringLiteral("site has no name"));
+      warning(
+          QStringLiteral("missing_name"), site.id, QStringLiteral("site has no name"));
     }
     const Region* region = def.region(site.region);
     if (region == nullptr) {
@@ -277,10 +274,9 @@ struct MapChecks : Validation::Checks {
       }
     }
     if (is_settlement(site.kind) && site.resources.total() == 0) {
-      warning(
-          QStringLiteral("settlement_without_resources"),
-          site.id,
-          QStringLiteral("%1 is a settlement but produces nothing").arg(site.name));
+      warning(QStringLiteral("settlement_without_resources"),
+              site.id,
+              QStringLiteral("%1 is a settlement but produces nothing").arg(site.name));
     }
   }
 
@@ -307,7 +303,8 @@ struct MapChecks : Validation::Checks {
       if (mission.isEmpty()) {
         continue;
       }
-      if (const auto it = mission_owner.constFind(mission); it != mission_owner.cend()) {
+      if (const auto it = mission_owner.constFind(mission);
+          it != mission_owner.cend()) {
         error(QStringLiteral("mission_site_duplicate"),
               site.id,
               QStringLiteral("mission '%1' is already placed at %2").arg(mission, *it),
@@ -378,25 +375,24 @@ struct MapChecks : Validation::Checks {
       if (!sample) {
         continue;
       }
-      error(
-          QStringLiteral("route_crosses_sea"),
-          route.id,
-          QStringLiteral(
-              "%1 is a %2 but leaves the land near %3, %4 – add waypoints or make "
-              "it a sea lane")
-              .arg(def.display_name(route.id), to_string(route.kind))
-              .arg(sample->lon, 0, 'f', 2)
-              .arg(sample->lat, 0, 'f', 2));
+      error(QStringLiteral("route_crosses_sea"),
+            route.id,
+            QStringLiteral(
+                "%1 is a %2 but leaves the land near %3, %4 – add waypoints or make "
+                "it a sea lane")
+                .arg(def.display_name(route.id), to_string(route.kind))
+                .arg(sample->lon, 0, 'f', 2)
+                .arg(sample->lat, 0, 'f', 2));
       return;
     }
   }
 
   void check_route_fields(const Route& route, const Site* a, const Site* b) {
     if (a == nullptr) {
-      error(QStringLiteral("route_endpoint_unknown"),
-            route.id,
-            QStringLiteral("route starts at '%1', which is not a site")
-                .arg(route.from));
+      error(
+          QStringLiteral("route_endpoint_unknown"),
+          route.id,
+          QStringLiteral("route starts at '%1', which is not a site").arg(route.from));
     }
     if (b == nullptr) {
       error(QStringLiteral("route_endpoint_unknown"),
@@ -543,7 +539,6 @@ struct MapChecks : Validation::Checks {
       }
     }
   }
-
 };
 
 } // namespace

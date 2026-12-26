@@ -51,8 +51,7 @@ TEST(AnimationManifest, PhaseWindowsShareAnInclusiveEndWithTheScrubber) {
                          CombatPhase::Impact,
                          CombatPhase::Recover,
                          CombatPhase::Reposition}) {
-        auto const window =
-            Animation::attack_phase_window(phase, amplified, finisher);
+        auto const window = Animation::attack_phase_window(phase, amplified, finisher);
         EXPECT_FLOAT_EQ(window.start, previous_end);
         ASSERT_GT(window.end, window.start);
         auto const scrubbed = Animation::scrubbed_combat_phase_from_attack_phase(
@@ -85,17 +84,17 @@ TEST(AnimationManifest, EveryConversationLoopClosesOnItsStartingPose) {
 }
 
 TEST(AnimationManifest, WeaponShowcaseTriggersAtContact) {
-  for (auto move : {HumanoidShowcaseMove::SpearThrow,
-                    HumanoidShowcaseMove::SwordFlourish}) {
+  for (auto move :
+       {HumanoidShowcaseMove::SpearThrow, HumanoidShowcaseMove::SwordFlourish}) {
     auto const clip =
         Animation::humanoid_showcase_clip(static_cast<std::uint8_t>(move));
     auto const markers = Animation::authored_humanoid_clip_markers(clip);
     EXPECT_GT(markers.contact, 0.0F);
     EXPECT_FLOAT_EQ(Animation::humanoid_showcase_release_phase(move), markers.contact);
   }
-  EXPECT_FLOAT_EQ(Animation::humanoid_showcase_release_phase(
-                      HumanoidShowcaseMove::SwordFlourish),
-                  0.44F);
+  EXPECT_FLOAT_EQ(
+      Animation::humanoid_showcase_release_phase(HumanoidShowcaseMove::SwordFlourish),
+      0.44F);
 }
 
 TEST(AnimationManifest, UnknownMovesDoNotPlay) {

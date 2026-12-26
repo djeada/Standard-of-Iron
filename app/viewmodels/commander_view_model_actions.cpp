@@ -1,5 +1,3 @@
-#include "app/viewmodels/commander_view_model.h"
-
 #include <QQuickWindow>
 
 #include <cmath>
@@ -8,6 +6,7 @@
 
 #include "app/commander/commander_battle_orders.h"
 #include "app/core/client_context.h"
+#include "app/viewmodels/commander_view_model.h"
 #include "game/command/command.h"
 #include "game/command/command_queue.h"
 #include "game/commander/commander_heading.h"
@@ -123,13 +122,11 @@ void CommanderViewModel::dispatch_input(InputPolicy policy, Apply apply) {
 }
 
 void CommanderViewModel::key_down(int key, int) {
-  dispatch_input(
-      InputPolicy::Press, [key](auto& control) { control.key_down(key); });
+  dispatch_input(InputPolicy::Press, [key](auto& control) { control.key_down(key); });
 }
 
 void CommanderViewModel::key_up(int key, int) {
-  dispatch_input(
-      InputPolicy::Release, [key](auto& control) { control.key_up(key); });
+  dispatch_input(InputPolicy::Release, [key](auto& control) { control.key_up(key); });
 }
 
 void CommanderViewModel::release_held_actions() {
@@ -145,33 +142,33 @@ void CommanderViewModel::release_input() {
 }
 
 void CommanderViewModel::primary_action_down() {
-  dispatch_input(
-      InputPolicy::Press, [](auto& control) { control.primary_action_down(); });
+  dispatch_input(InputPolicy::Press,
+                 [](auto& control) { control.primary_action_down(); });
 }
 
 void CommanderViewModel::primary_action_up() {
-  dispatch_input(
-      InputPolicy::Release, [](auto& control) { control.primary_action_up(); });
+  dispatch_input(InputPolicy::Release,
+                 [](auto& control) { control.primary_action_up(); });
 }
 
 void CommanderViewModel::heavy_action() {
-  dispatch_input(
-      InputPolicy::Press, [](auto& control) { control.request_heavy_action(); });
+  dispatch_input(InputPolicy::Press,
+                 [](auto& control) { control.request_heavy_action(); });
 }
 
 void CommanderViewModel::secondary_action_down() {
-  dispatch_input(
-      InputPolicy::Press, [](auto& control) { control.secondary_action_down(); });
+  dispatch_input(InputPolicy::Press,
+                 [](auto& control) { control.secondary_action_down(); });
 }
 
 void CommanderViewModel::secondary_action_up() {
-  dispatch_input(
-      InputPolicy::Release, [](auto& control) { control.secondary_action_up(); });
+  dispatch_input(InputPolicy::Release,
+                 [](auto& control) { control.secondary_action_up(); });
 }
 
 void CommanderViewModel::mouse_move(qreal dx, qreal dy) {
-  dispatch_input(
-      InputPolicy::Press, [=](auto& control) { control.mouse_move(dx, dy); });
+  dispatch_input(InputPolicy::Press,
+                 [=](auto& control) { control.mouse_move(dx, dy); });
 }
 
 void CommanderViewModel::mouse_look_at(qreal sx,
@@ -249,8 +246,8 @@ void CommanderViewModel::trigger_aura() {
   }
   const int owner = m_context.local_owner_id;
 
-  auto* commander_entity = active() ? controlled_commander_entity()
-                                    : selected_commander(*world, owner);
+  auto* commander_entity =
+      active() ? controlled_commander_entity() : selected_commander(*world, owner);
   if (commander_entity == nullptr) {
     return;
   }
@@ -287,13 +284,11 @@ void CommanderViewModel::trigger_rally() {
 }
 
 void CommanderViewModel::dodge() {
-  dispatch_input(
-      InputPolicy::Movement, [](auto& control) { control.request_dodge(); });
+  dispatch_input(InputPolicy::Movement, [](auto& control) { control.request_dodge(); });
 }
 
 void CommanderViewModel::jump() {
-  dispatch_input(
-      InputPolicy::Movement, [](auto& control) { control.request_jump(); });
+  dispatch_input(InputPolicy::Movement, [](auto& control) { control.request_jump(); });
 }
 
 // A logged action is applied by the simulation. Preview worlds without a
@@ -306,10 +301,8 @@ void CommanderViewModel::dispatch_view_action(Game::Command::CommanderAction act
       queue_action(action)) {
     return;
   }
-  apply(m_control,
-        *m_context.world,
-        m_controlled_commander_id,
-        m_context.local_owner_id);
+  apply(
+      m_control, *m_context.world, m_controlled_commander_id, m_context.local_owner_id);
 }
 
 void CommanderViewModel::cycle_lock_on() {
@@ -333,10 +326,10 @@ void CommanderViewModel::switch_lock_target(int direction) {
   using Game::Command::CommanderAction;
   const auto action = direction < 0 ? CommanderAction::SwitchLockLeft
                                     : CommanderAction::SwitchLockRight;
-  dispatch_view_action(
-      action, [direction](auto& control, auto& world, auto id, int owner) {
-        control.switch_lock_on_target(world, id, owner, direction);
-      });
+  dispatch_view_action(action,
+                       [direction](auto& control, auto& world, auto id, int owner) {
+                         control.switch_lock_on_target(world, id, owner, direction);
+                       });
 }
 
 auto CommanderViewModel::lock_active() const -> bool {
@@ -345,18 +338,17 @@ auto CommanderViewModel::lock_active() const -> bool {
 }
 
 void CommanderViewModel::special_action() {
-  dispatch_input(
-      InputPolicy::Ability, [](auto& control) { control.special_action(); });
+  dispatch_input(InputPolicy::Ability, [](auto& control) { control.special_action(); });
 }
 
 void CommanderViewModel::vanguard_rush() {
-  dispatch_input(
-      InputPolicy::Ability, [](auto& control) { control.request_vanguard_rush(); });
+  dispatch_input(InputPolicy::Ability,
+                 [](auto& control) { control.request_vanguard_rush(); });
 }
 
 void CommanderViewModel::second_wind() {
-  dispatch_input(
-      InputPolicy::Ability, [](auto& control) { control.request_second_wind(); });
+  dispatch_input(InputPolicy::Ability,
+                 [](auto& control) { control.request_second_wind(); });
 }
 
 auto CommanderViewModel::battle_order(const QString& order) -> int {

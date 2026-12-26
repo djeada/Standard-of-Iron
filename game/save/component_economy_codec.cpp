@@ -63,15 +63,14 @@ void construction_queue(auto field, auto& builder) {
     field.json[key] = sites;
   }
 
-  field.rows(
-      "queued_structure_sites",
-      builder.queued_structure_sites,
-      [](auto row, auto& site) {
-        row.text("type", site.construction_type);
-        row("x", site.x, 0.0F);
-        row("z", site.z, 0.0F);
-        row("rotation_y", site.rotation_y, 0.0F);
-      });
+  field.rows("queued_structure_sites",
+             builder.queued_structure_sites,
+             [](auto row, auto& site) {
+               row.text("type", site.construction_type);
+               row("x", site.x, 0.0F);
+               row("z", site.z, 0.0F);
+               row("rotation_y", site.rotation_y, 0.0F);
+             });
 }
 
 void gather_work(auto field, auto& builder) {
@@ -83,8 +82,8 @@ void gather_work(auto field, auto& builder) {
         row.legacy_id("node_id", node.node_id);
         row("seconds_remaining", node.seconds_remaining, 0.0F);
       });
-  const bool has_resume = field.reading ? field.json.contains("resume_work")
-                                       : builder.has_work_to_resume();
+  const bool has_resume =
+      field.reading ? field.json.contains("resume_work") : builder.has_work_to_resume();
   if (!has_resume) {
     return;
   }
@@ -127,9 +126,8 @@ void economy_fields(Archive archive) {
         field("has_construction_site", builder.has_construction_site, false);
         field("construction_site_x", builder.construction_site_x, 0.0F);
         field("construction_site_z", builder.construction_site_z, 0.0F);
-        field("construction_site_rotation_y",
-              builder.construction_site_rotation_y,
-              0.0F);
+        field(
+            "construction_site_rotation_y", builder.construction_site_rotation_y, 0.0F);
         field("has_task_target", builder.has_task_target, false);
         field.legacy_id("task_target_id", builder.task_target_id);
         field("task_target_x", builder.task_target_x, 0.0F);

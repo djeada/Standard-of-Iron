@@ -25,7 +25,8 @@ namespace App::Core {
 
 PresentationPublisher::PresentationPublisher(const ClientContext& client)
     : m_client(client)
-    , m_delay(SimulationLifecycle::k_tick_period) {}
+    , m_delay(SimulationLifecycle::k_tick_period) {
+}
 
 void PresentationPublisher::finish_tick() {
   if (m_tick_time) {
@@ -161,9 +162,8 @@ auto PresentationPublisher::acquire() const
 }
 
 void PresentationPublisher::clear() {
-  std::atomic_store_explicit(&m_latest,
-                             std::shared_ptr<const PresentationFrame>{},
-                             std::memory_order_release);
+  std::atomic_store_explicit(
+      &m_latest, std::shared_ptr<const PresentationFrame>{}, std::memory_order_release);
   m_motion.track.clear();
   m_recorded_camera = nullptr;
   m_look = {.animation_time = m_look.animation_time};

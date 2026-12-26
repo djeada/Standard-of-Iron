@@ -21,7 +21,8 @@ MissionSession::MissionSession(Bind bind,
     : runtime(mission, waves, std::move(announce))
     , messages(commander)
     , tutorial(parent)
-    , m_bind(std::move(bind)) {}
+    , m_bind(std::move(bind)) {
+}
 
 void MissionSession::reset() {
   tutorial.end_match();
@@ -64,17 +65,17 @@ void MissionSession::configure_victory() {
   const bool spectator = match.level->is_spectator_mode;
   if (authored_definition() != nullptr) {
     match.campaign->configure_mission_victory_conditions(match.victory_service,
-                                                        match.local_owner_id);
+                                                         match.local_owner_id);
     match.victory_service->set_spectator_mode(spectator);
     return;
   }
   const auto map = Game::Map::MapContextStore::acquire(match.level->map_path);
-  Game::Session::configure_map_victory(
-      *match.session,
-      *match.victory_service,
-      map.valid() ? map.definition()->victory : Game::Map::VictoryConfig{},
-      match.local_owner_id,
-      spectator);
+  Game::Session::configure_map_victory(*match.session,
+                                       *match.victory_service,
+                                       map.valid() ? map.definition()->victory
+                                                   : Game::Map::VictoryConfig{},
+                                       match.local_owner_id,
+                                       spectator);
 }
 
 void MissionSession::equip_commander(const Game::Systems::SaveLoadService* saves,

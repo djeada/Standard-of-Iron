@@ -60,8 +60,8 @@ void CommanderViewModel::emit_mode_signal_changes(
     App::Core::CommanderModeState before) {
   const auto after = m_mode.state();
   using App::Core::CommanderModeState;
-  const bool active_changed = (before == CommanderModeState::Active) !=
-                              (after == CommanderModeState::Active);
+  const bool active_changed =
+      (before == CommanderModeState::Active) != (after == CommanderModeState::Active);
   if (active_changed) {
     emit game_mode_changed();
   }
@@ -216,13 +216,13 @@ void CommanderViewModel::enter_view(const QJsonObject& saved, bool animate_entry
 
   bookmark_rts_camera();
   store_rts_selection();
-  const auto effects = m_mode.enter_commander_control_mode(
-      {.world = m_context.world,
-       .commander = commander,
-       .commander_camera = commander_camera,
-       .commander_control = &m_control,
-       .local_owner_id = m_context.local_owner_id,
-       .is_spectator_mode = spectator});
+  const auto effects =
+      m_mode.enter_commander_control_mode({.world = m_context.world,
+                                           .commander = commander,
+                                           .commander_camera = commander_camera,
+                                           .commander_control = &m_control,
+                                           .local_owner_id = m_context.local_owner_id,
+                                           .is_spectator_mode = spectator});
   if (!effects.entered) {
     m_mode.abort_transition();
     return;
@@ -243,9 +243,8 @@ void CommanderViewModel::enter_view(const QJsonObject& saved, bool animate_entry
     m_control.update_camera_presentation(
         *world, m_controlled_commander_id, *commander_camera, 0.0F);
   }
-  m_center_first_army_view = saved.isEmpty()
-                                 ? !animate_entry
-                                 : saved.value("center_first_army_view").toBool();
+  m_center_first_army_view =
+      saved.isEmpty() ? !animate_entry : saved.value("center_first_army_view").toBool();
   if (animate_entry && m_context.rts_camera != nullptr && m_rts_camera_bookmark.valid &&
       !Game::Accessibility::MotionSettings::reduced_motion()) {
     m_entry_dive.begin(m_context.rts_camera->get_position(),
@@ -298,7 +297,8 @@ void CommanderViewModel::leave_commander_mode() {
 
   restore_rts_camera();
   emit active_camera_requested(m_context.rts_camera);
-  if (const auto follow = std::exchange(m_rts_follow_selection_snapshot, std::nullopt)) {
+  if (const auto follow =
+          std::exchange(m_rts_follow_selection_snapshot, std::nullopt)) {
     m_camera.set_following_selection(*follow);
   }
   restore_rts_selection();

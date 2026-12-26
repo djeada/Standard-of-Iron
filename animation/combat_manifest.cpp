@@ -416,8 +416,8 @@ auto cycle_expired(const CombatPersistentState& state,
 }
 
 void advance_swing(CombatPersistentState& state, float hint, float dt) noexcept {
-  float const catch_up = k_visual_catch_up_speed * dt /
-                         k_max_continuous_visual_cycle_seconds;
+  float const catch_up =
+      k_visual_catch_up_speed * dt / k_max_continuous_visual_cycle_seconds;
   float const wanted = std::max(state.attack_phase, hint);
   set_playhead(state, std::min(wanted, state.attack_phase + catch_up));
   if (state.attack_phase < k_terminal_pose_phase) {
@@ -480,11 +480,10 @@ auto advance_exit(CombatPersistentState& state,
   }
 
   state.phase = CombatTransactionPhase::ExitBlend;
-  state.exit_blend_progress =
-      std::clamp(state.exit_blend_progress +
-                     (dt / std::max(0.05F, config.exit_blend_duration)),
-                 0.0F,
-                 1.0F);
+  state.exit_blend_progress = std::clamp(
+      state.exit_blend_progress + (dt / std::max(0.05F, config.exit_blend_duration)),
+      0.0F,
+      1.0F);
   state.phase_progress = state.exit_blend_progress;
   return state.exit_blend_progress >= 0.999F;
 }

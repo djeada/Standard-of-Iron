@@ -83,16 +83,16 @@ constexpr float k_locomotion_residual_blend = 0.02F;
 }
 
 auto cycle_time(float speed, float distance, float minimum) -> float {
-  return std::clamp(distance / std::max(k_min_cadence_speed, speed),
-                    minimum, k_max_cycle_time);
+  return std::clamp(
+      distance / std::max(k_min_cadence_speed, speed), minimum, k_max_cycle_time);
 }
 
 void set_moving_targets(HumanoidLocomotionSample& sample,
                         const HumanoidLocomotionInputs& inputs,
                         float body_speed) {
   bool const running = inputs.motion_state == HumanoidMotionState::Run;
-  float const reference_speed = running ? inputs.tuning.reference_run_speed
-                                        : inputs.tuning.reference_walk_speed;
+  float const reference_speed =
+      running ? inputs.tuning.reference_run_speed : inputs.tuning.reference_walk_speed;
   if (reference_speed > 0.0001F) {
     sample.normalized_speed = std::clamp(inputs.speed / reference_speed, 0.0F, 1.0F);
   }
@@ -101,9 +101,10 @@ void set_moving_targets(HumanoidLocomotionSample& sample,
   if (running) {
     sample.locomotion_blend =
         std::max(sample.locomotion_blend, k_run_locomotion_blend_floor);
-    sample.run_blend = std::clamp(
-        k_run_blend_base + sample.normalized_speed * (1.0F - k_run_blend_base),
-        0.0F, 1.0F);
+    sample.run_blend = std::clamp(k_run_blend_base + sample.normalized_speed *
+                                                         (1.0F - k_run_blend_base),
+                                  0.0F,
+                                  1.0F);
   }
 
   auto const [fx, fz] =
@@ -148,7 +149,8 @@ void filter_motion(HumanoidLocomotionSample& sample,
       dt > 1.0e-4F ? (sample.normalized_speed - previous.filtered_speed) / dt : 0.0F;
   sample.acceleration = smooth_towards(previous.filtered_acceleration,
                                        std::clamp(acceleration, -4.0F, 4.0F),
-                                       dt, tuning.acceleration_blend_tau);
+                                       dt,
+                                       tuning.acceleration_blend_tau);
 }
 
 // During the fade to idle, keep the previous direction and cadence. While
@@ -179,10 +181,10 @@ void advance_gait(HumanoidLocomotionSample& sample,
   if (!moving && previous.state != HumanoidMotionState::Idle) {
     sample.state = previous.state;
   }
-  float const prior = previous.cycle_time > 1.0e-4F ? previous.cycle_time
-                                                     : sample.cycle_time;
-  sample.cycle_time = moving ? smooth_towards(prior, sample.cycle_time, dt, cadence_tau)
-                             : prior;
+  float const prior =
+      previous.cycle_time > 1.0e-4F ? previous.cycle_time : sample.cycle_time;
+  sample.cycle_time =
+      moving ? smooth_towards(prior, sample.cycle_time, dt, cadence_tau) : prior;
   float const direction = sample.reverse_gait ? -1.0F : 1.0F;
   sample.cycle_phase = wrap_locomotion_phase(
       previous.phase + direction * dt / std::max(0.001F, sample.cycle_time));
@@ -271,8 +273,8 @@ auto resolve_humanoid_locomotion_sample(const HumanoidLocomotionInputs& inputs) 
   float stance_rate = target_rate;
   if (previous.initialized) {
     filter_motion(sample, previous, inputs.tuning, dt);
-    stance_rate = smooth_towards(previous.stance_rate, target_rate, dt,
-                                 inputs.tuning.cadence_blend_tau);
+    stance_rate = smooth_towards(
+        previous.stance_rate, target_rate, dt, inputs.tuning.cadence_blend_tau);
   }
   bool const gait_running =
       moving || (previous.initialized &&
@@ -288,10 +290,10 @@ auto resolve_humanoid_locomotion_sample(const HumanoidLocomotionInputs& inputs) 
   bool const repeated = previous.initialized && dt <= 0.0F;
   sample.write_persistent_state =
       inputs.has_persistent_state && inputs.allow_persistent_update && !repeated;
-  sample.persistent = sample.write_persistent_state
-                          ? persistent_state(sample, inputs.sample_time,
-                                             base_phase, stance_rate)
-                          : previous;
+  sample.persistent =
+      sample.write_persistent_state
+          ? persistent_state(sample, inputs.sample_time, base_phase, stance_rate)
+          : previous;
   if (gait_running) {
     sample.cycle_phase = sprint_phase(sample.cycle_phase, stance_rate);
   }
@@ -313,13 +315,12 @@ auto resolve_humanoid_locomotion_variation(
     sample.walk_speed_multiplier *= inputs.has_locomotion ? 1.05F : 1.0F;
     return sample;
   }
-  float const run = inputs.blend_from_presence
-                        ? std::clamp(inputs.run_presence, 0.0F, 1.0F)
-                        : 1.0F;
-  float const walk = inputs.blend_from_presence
-                         ? std::clamp(inputs.locomotion_presence, 0.0F, 1.0F) *
-                               (1.0F - run)
-                         : 0.0F;
+  float const run =
+      inputs.blend_from_presence ? std::clamp(inputs.run_presence, 0.0F, 1.0F) : 1.0F;
+  float const walk =
+      inputs.blend_from_presence
+          ? std::clamp(inputs.locomotion_presence, 0.0F, 1.0F) * (1.0F - run)
+          : 0.0F;
   sample.walk_speed_multiplier *= 1.0F + (0.25F * run) + (0.05F * walk);
   sample.arm_swing_amplitude *= 1.0F + (0.12F * run);
   sample.stance_width *= 1.0F - (0.04F * run);

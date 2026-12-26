@@ -33,7 +33,8 @@ ScrollView {
         session.join(join_address.text.trim(), callsign, parseInt(join_port.text) || session.default_port);
     }
 
-    readonly property MapThumbnails thumbnails: MapThumbnails {}
+    readonly property MapThumbnails thumbnails: MapThumbnails {
+    }
 
     component PortField: ColumnLayout {
         required property int defaultPort

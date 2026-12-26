@@ -32,10 +32,10 @@ public:
   Mission::TutorialRuntime tutorial;
 
   void reset();
-  [[nodiscard]] auto current_definition() const
-      -> const Game::Mission::MissionDefinition*;
-  [[nodiscard]] auto authored_definition() const
-      -> const Game::Mission::MissionDefinition*;
+  [[nodiscard]] auto
+  current_definition() const -> const Game::Mission::MissionDefinition*;
+  [[nodiscard]] auto
+  authored_definition() const -> const Game::Mission::MissionDefinition*;
   void configure_victory();
   void equip_commander(const Game::Systems::SaveLoadService* saves,
                        const QJsonObject* replay_launch);

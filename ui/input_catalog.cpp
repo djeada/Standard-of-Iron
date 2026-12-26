@@ -1,6 +1,6 @@
-#include "input_bindings.h"
-
 #include <QByteArray>
+
+#include "input_bindings.h"
 
 namespace {
 
@@ -105,7 +105,8 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
       camera,
       "Ctrl+Down",
       QObject::tr("Tilt camera down"),
-      QObject::tr("Lowers the camera towards the horizon. Hold Shift to tilt further."));
+      QObject::tr(
+          "Lowers the camera towards the horizon. Hold Shift to tilt further."));
   add(QStringLiteral("rts.camera_zoom_in"),
       camera,
       "PgUp",

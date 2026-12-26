@@ -128,9 +128,9 @@ static_assert(static_cast<std::size_t>(Move::TauntDismissive) ==
               1U + k_humanoid_showcase_clip_count);
 static_assert(static_cast<std::size_t>(Move::GestureTalk) ==
               1U + k_humanoid_showcase_clip_count + k_humanoid_taunt_clip_count);
-static_assert(k_moves.size() ==
-              1U + k_humanoid_showcase_clip_count + k_humanoid_taunt_clip_count +
-                  k_humanoid_gesture_clip_count);
+static_assert(k_moves.size() == 1U + k_humanoid_showcase_clip_count +
+                                    k_humanoid_taunt_clip_count +
+                                    k_humanoid_gesture_clip_count);
 static_assert([] {
   for (std::size_t i = 1; i < k_moves.size(); ++i) {
     auto const& spec = k_moves[i];
@@ -178,9 +178,8 @@ auto interpolate(float phase, Blend blend, const Keys&... keys) noexcept -> Key 
   };
 }
 
-[[nodiscard]] auto sample_key(std::span<const Key> keys,
-                              float phase,
-                              bool periodic) noexcept -> Key {
+[[nodiscard]] auto
+sample_key(std::span<const Key> keys, float phase, bool periodic) noexcept -> Key {
   phase = std::clamp(phase, 0.0F, 1.0F);
   if (!periodic && std::isnan(phase)) {
     return keys.back();
@@ -284,11 +283,10 @@ auto resolve_humanoid_showcase_pose(const HumanoidShowcasePoseInputs& inputs) no
   if (keys.empty()) {
     return {};
   }
-  Key const key =
-      sample_key(keys,
-                 inputs.phase,
-                 humanoid_showcase_move_is_taunt(inputs.move) ||
-                     humanoid_showcase_move_is_gesture(inputs.move));
+  Key const key = sample_key(keys,
+                             inputs.phase,
+                             humanoid_showcase_move_is_taunt(inputs.move) ||
+                                 humanoid_showcase_move_is_gesture(inputs.move));
   HumanoidShowcaseRig const& rig = inputs.rig;
 
   Mat3 const spine = rotation(key.spine);

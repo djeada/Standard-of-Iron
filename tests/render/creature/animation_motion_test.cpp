@@ -1,7 +1,6 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-
 #include <gtest/gtest.h>
 
 #include "animation/attack_pose_manifest.h"
@@ -18,8 +17,11 @@ TEST(AnimationMotion, CurveRespectsUnevenTimingClampedEndsAndHolds) {
     float phase;
     float value;
   };
-  constexpr std::array keys{Key{0.0F, 0.0F}, Key{0.2F, 2.0F}, Key{0.7F, 7.0F},
-                            Key{0.8F, 7.0F}, Key{1.0F, -2.0F}};
+  constexpr std::array keys{Key{0.0F, 0.0F},
+                            Key{0.2F, 2.0F},
+                            Key{0.7F, 7.0F},
+                            Key{0.8F, 7.0F},
+                            Key{1.0F, -2.0F}};
   auto const at = [&](float phase) {
     return sample_pose_channel(keys, phase, [](const Key& k) { return k.value; });
   };

@@ -8,7 +8,6 @@ import StandardOfIron.Core 1.0
 ColumnLayout {
     id: root
 
-
     Layout.fillWidth: true
     spacing: Design.Metrics.space24
 

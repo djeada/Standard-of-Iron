@@ -99,7 +99,8 @@ auto opening_blow(WeaponFamily weapon, bool commander) noexcept -> CombatActionI
   if (commander) {
     return openers(weapon).light;
   }
-  return weapon == WeaponFamily::Spear ? Action::RtsSpearThrust : Action::RtsSwordStrike;
+  return weapon == WeaponFamily::Spear ? Action::RtsSpearThrust
+                                       : Action::RtsSwordStrike;
 }
 
 auto find_combat_action_definition(CombatActionId id) -> const CombatActionDefinition* {

@@ -1227,7 +1227,6 @@ Item {
             return perfectGuardFlash.play();
         if (outcome === 3)
             return dodgeTrail.play();
-
         const hurt = outcome !== 1;
         const weight = hurt ? Math.min(1, 0.35 + Number(status_value("blow_severity", 0)) * 8) : 0.4;
         damageVignette.flash(true, Number(status_value("blow_screen_bearing", 0)), hurt ? ember : bronze, weight * 0.85);
@@ -1273,7 +1272,6 @@ Item {
             return;
         if (now.commanderId !== before.commanderId)
             return reset_feedback();
-
         update_contact(before, now);
         update_controls(before, now);
         vitalsColumn.show_experience(before.xp, now.xp);

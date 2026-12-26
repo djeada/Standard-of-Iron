@@ -46,15 +46,15 @@ void CommanderHud::publish_commander(Engine::Core::World* world,
                                      bool rally_placing,
                                      bool panel_open) {
   const auto& refusal = control.last_refusal();
-  auto published = build_controlled_commander_status(
-      {.world = world,
-       .controlled_commander_id = id,
-       .dodge_active = control.is_dodge_rolling(),
-       .locked_target_id = control.locked_target_id(),
-       .view_yaw = control.view_yaw(),
-       .rally_placing = rally_placing,
-       .refusal_sequence = refusal.sequence,
-       .refusal_action = refusal.action});
+  auto published =
+      build_controlled_commander_status({.world = world,
+                                         .controlled_commander_id = id,
+                                         .dodge_active = control.is_dodge_rolling(),
+                                         .locked_target_id = control.locked_target_id(),
+                                         .view_yaw = control.view_yaw(),
+                                         .rally_placing = rally_placing,
+                                         .refusal_sequence = refusal.sequence,
+                                         .refusal_action = refusal.action});
   published[QStringLiteral("equipment_bag_open")] = panel_open;
   published[QStringLiteral("equipment")] = build_commander_equipment_status(
       {.world = world,

@@ -28,9 +28,8 @@ constexpr std::array<std::pair<EffectOp, const char*>, 13> k_effect_ops = {{
 
 template <typename Items>
 auto by_id(Items& items, const QString& id) -> decltype(&items.front()) {
-  const auto it = std::find_if(items.begin(), items.end(), [&](const auto& entry) {
-    return entry.id == id;
-  });
+  const auto it = std::find_if(
+      items.begin(), items.end(), [&](const auto& entry) { return entry.id == id; });
   return it == items.end() ? nullptr : &*it;
 }
 
@@ -90,8 +89,9 @@ auto resolve(const WorldDefinition& def, const QString& id) -> EntityLabel {
   return result;
 }
 
-auto allied(const WorldDefinition& def, const QString& first, const QString& second)
-    -> bool {
+auto allied(const WorldDefinition& def,
+            const QString& first,
+            const QString& second) -> bool {
   const auto* a = def.faction(first);
   const auto* b = def.faction(second);
   return (a != nullptr && a->allies.contains(second)) ||

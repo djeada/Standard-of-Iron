@@ -63,8 +63,7 @@ QtObject {
             const troop = roster.get(i).commanderTroop;
             uses.set(troop, (uses.get(troop) || 0) + 1);
         }
-        return commanders.reduce((best, candidate) =>
-                (uses.get(candidate.troop) || 0) < (uses.get(best.troop) || 0) ? candidate : best);
+        return commanders.reduce((best, candidate) => (uses.get(candidate.troop) || 0) < (uses.get(best.troop) || 0) ? candidate : best);
     }
 
     function commander_field(entry, key) {

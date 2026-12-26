@@ -76,14 +76,13 @@ protected:
 } // namespace
 
 TEST(SavedMatchStateTest, ExistingKeysRoundTripAndEmptySectionsStayAbsent) {
-  const QJsonObject original{
-      {"title", "Lacus"},
-      {"mission_waves", QJsonObject{{"wave", 2}}},
-      {"mission_stages", QJsonObject{{"stage", 3}}},
-      {"commander_messages", QJsonObject{{"line", 4}}},
-      {"commander_view", QJsonObject{{"active", true}}},
-      {"tutorial", QJsonObject{{"step", 5}}},
-      {"battle_stats", QJsonObject{{"defeated", 6}}}};
+  const QJsonObject original{{"title", "Lacus"},
+                             {"mission_waves", QJsonObject{{"wave", 2}}},
+                             {"mission_stages", QJsonObject{{"stage", 3}}},
+                             {"commander_messages", QJsonObject{{"line", 4}}},
+                             {"commander_view", QJsonObject{{"active", true}}},
+                             {"tutorial", QJsonObject{{"step", 5}}},
+                             {"battle_stats", QJsonObject{{"defeated", 6}}}};
   const auto match = App::Core::SavedMatchState::read_from(original);
   EXPECT_EQ(match.waves.value("wave").toInt(), 2);
   EXPECT_EQ(match.stages.value("stage").toInt(), 3);

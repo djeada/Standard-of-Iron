@@ -313,12 +313,11 @@ auto CommanderCameraClearance::resolve(const Obstruction& obstruction,
   frame.occlusion_fraction = m_boom_share.value;
   frame.eye_lift = m_eye_lift.value;
   frame.boom_resolved = (frame.eye_resolved - frame.pivot).length();
-  frame.eye_clearance = Game::Systems::camera_body_clearance(
-      obstruction, frame.eye_resolved);
-  frame.sight_line_clear =
-      ground <= k_camera_terrain_max_lift &&
-      Game::Systems::camera_boom_clear_fraction(
-          obstruction, frame.pivot, frame.eye_resolved) >= 1.0F;
+  frame.eye_clearance =
+      Game::Systems::camera_body_clearance(obstruction, frame.eye_resolved);
+  frame.sight_line_clear = ground <= k_camera_terrain_max_lift &&
+                           Game::Systems::camera_boom_clear_fraction(
+                               obstruction, frame.pivot, frame.eye_resolved) >= 1.0F;
   return boom.rise(m_boom_share.value);
 }
 

@@ -162,7 +162,9 @@ TestCase {
             "set_voice_volume": value => writes.push(["voice", value]),
             "set_ambience_volume": value => writes.push(["ambience", value])
         };
-        var page = createTemporaryObject(audioComponent, testCase, { "audio": mixer });
+        var page = createTemporaryObject(audioComponent, testCase, {
+                "audio": mixer
+            });
         verify(page !== null);
         var slider = findChild(page, "music_volume_slider");
         compare(slider.value, 40);

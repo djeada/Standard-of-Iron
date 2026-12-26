@@ -74,8 +74,8 @@ struct LoadingTipHints {
 
 class SkirmishRuntimeCoordinator {
 public:
-  [[nodiscard]] static auto perform_load(const PerformSkirmishLoadContext& ctx)
-      -> PerformSkirmishLoadEffects;
+  [[nodiscard]] static auto
+  perform_load(const PerformSkirmishLoadContext& ctx) -> PerformSkirmishLoadEffects;
 
   static void
   center_camera_on_local_forces(const CenterCameraOnLocalForcesContext& ctx);

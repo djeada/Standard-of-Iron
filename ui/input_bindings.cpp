@@ -429,8 +429,8 @@ auto InputBindings::actions_for_mouse(int button,
   return matching_actions({.mouse_button = button, .modifiers = modifiers}, context);
 }
 
-auto InputBindings::matching_actions(Chord input, const QString& context) const
-    -> QStringList {
+auto InputBindings::matching_actions(Chord input,
+                                     const QString& context) const -> QStringList {
   if (!input.is_valid()) {
     return {};
   }

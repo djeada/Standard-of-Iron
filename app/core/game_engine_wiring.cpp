@@ -462,14 +462,16 @@ void GameEngine::wire_event_subscriptions() {
             m_activity_view_model->record_world_feedback(e);
           });
 
-  m_minimap_events = std::make_unique<App::World::MinimapEvents>(
-      App::World::MinimapEventSources{
+  m_minimap_events =
+      std::make_unique<App::World::MinimapEvents>(App::World::MinimapEventSources{
           .manager = m_minimap_manager.get(),
           .view_model = m_minimap_view_model.get(),
           .world = m_world,
           .session = m_session.get(),
           .local_owner_id = &m_client.local_owner_id,
-          .objective = [this] { return m_mission->runtime.stages().active_target(); }});
+          .objective = [this] {
+            return m_mission->runtime.stages().active_target();
+          }});
 }
 
 void GameEngine::route_combat_hit(const Engine::Core::CombatHitEvent& event) {

@@ -26,12 +26,12 @@ TEST(CombatActionCatalog, IndexReturnsTheAuthoredRecordIncludingLateArmyActions)
 
 TEST(CombatActionCatalog, MatchingComboTakesPriorityOverAirAndDistance) {
   constexpr auto current = Id::RpgSwordSlashLeft;
-  EXPECT_EQ(resolve_commander_action(
-                current, Intent::Heavy, WeaponFamily::Sword, true, true),
-            Id::CommanderSwordLauncher);
-  EXPECT_EQ(resolve_commander_action(
-                current, Intent::Heavy, WeaponFamily::Spear, true, true),
-            Id::CommanderSpearDive);
+  EXPECT_EQ(
+      resolve_commander_action(current, Intent::Heavy, WeaponFamily::Sword, true, true),
+      Id::CommanderSwordLauncher);
+  EXPECT_EQ(
+      resolve_commander_action(current, Intent::Heavy, WeaponFamily::Spear, true, true),
+      Id::CommanderSpearDive);
   EXPECT_EQ(resolve_commander_action(
                 current, Intent::Heavy, WeaponFamily::Spear, false, true),
             Id::CommanderSpearGapCloser);

@@ -321,7 +321,7 @@ void GameEngine::configure_loaded_match(const QString& map_path,
   {
     const Engine::Core::ScopedStartupPhase phase("mission.commander_setup");
     m_mission->runtime.apply_skirmish_commander_setup(m_mission->binding(),
-                                                       player_configs);
+                                                      player_configs);
   }
   {
     const Engine::Core::ScopedStartupPhase phase("mission.setup");

@@ -41,8 +41,8 @@ public:
 
   [[nodiscard]] static auto can_start(const Engine::Core::Entity& commander) -> bool;
   void begin_flag();
-  [[nodiscard]] auto confirm_flag(Engine::Core::Entity* commander, QPointF screen)
-      -> FlagResult;
+  [[nodiscard]] auto confirm_flag(Engine::Core::Entity* commander,
+                                  QPointF screen) -> FlagResult;
   [[nodiscard]] static auto rally_at_feet(Engine::Core::World& world,
                                           Engine::Core::Entity& commander,
                                           int owner) -> bool;

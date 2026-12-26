@@ -53,8 +53,8 @@ struct BarracksSelection {
 
 // A selected barracks can receive orders even if it has no preview position.
 // Prefer its existing rally, falling back to the building's own position.
-auto selected_barracks(const ClientContext& context, bool need_preview)
-    -> BarracksSelection {
+auto selected_barracks(const ClientContext& context,
+                       bool need_preview) -> BarracksSelection {
   BarracksSelection result;
   if (context.world == nullptr) {
     return result;
@@ -224,11 +224,11 @@ void RallyPlacement::update_preview(QPointF screen) {
   }
   QVector3D hit;
   if (m_context.picking->screen_to_surface(m_context.session->terrain(),
-                                            screen,
-                                            *m_context.active_camera,
-                                            viewport->width,
-                                            viewport->height,
-                                            hit)) {
+                                           screen,
+                                           *m_context.active_camera,
+                                           viewport->width,
+                                           viewport->height,
+                                           hit)) {
     m_preview = hit;
   }
 }

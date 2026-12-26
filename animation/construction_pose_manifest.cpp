@@ -1,9 +1,8 @@
-#include "attack_pose_manifest.h"
-
 #include <algorithm>
 #include <cmath>
 #include <numbers>
 
+#include "attack_pose_manifest.h"
 #include "pose_interpolation.h"
 
 namespace Animation {
@@ -33,8 +32,7 @@ auto saw(float cycle, float shoulder_y, float jitter_seed) -> Sample {
   float const stroke = std::sin(cycle);
   float const abs_stroke = std::abs(stroke);
   float const body_sway = std::cos(cycle + jitter_phase * 0.7F);
-  float const effort =
-      0.5F + 0.5F * std::sin(cycle - 0.5F * std::numbers::pi_v<float>);
+  float const effort = 0.5F + 0.5F * std::sin(cycle - 0.5F * std::numbers::pi_v<float>);
   float const blade_chatter = std::sin(cycle * 3.0F + jitter_phase) * abs_stroke;
 
   sample.use_two_handed_grip = true;
@@ -88,17 +86,23 @@ auto hammer_stroke(float phase, float shoulder_y) -> HammerStroke {
   if (phase < 0.56F) {
     float const fall = (phase - 0.40F) / 0.16F;
     float const t = fall * fall;
-    return {lerp(apex_pos, strike_pos, t), -0.02F + 0.14F * t,
-            -0.06F + 0.11F * t, -0.02F + 0.06F * t};
+    return {lerp(apex_pos, strike_pos, t),
+            -0.02F + 0.14F * t,
+            -0.06F + 0.11F * t,
+            -0.02F + 0.06F * t};
   }
   if (phase < 0.66F) {
     float const t = (phase - 0.56F) / 0.10F;
-    return {lerp(strike_pos, bounce_pos, ease_out(t)), 0.12F - 0.03F * t,
-            0.05F - 0.02F * t, 0.04F};
+    return {lerp(strike_pos, bounce_pos, ease_out(t)),
+            0.12F - 0.03F * t,
+            0.05F - 0.02F * t,
+            0.04F};
   }
   float const t = smoothstep((phase - 0.66F) / 0.34F);
-  return {lerp(bounce_pos, rest_pos, t), 0.09F - 0.05F * t,
-          0.03F - 0.03F * t, 0.04F - 0.04F * t};
+  return {lerp(bounce_pos, rest_pos, t),
+          0.09F - 0.05F * t,
+          0.03F - 0.03F * t,
+          0.04F - 0.04F * t};
 }
 
 auto hammer(float phase, float shoulder_y) -> Sample {
@@ -227,8 +231,7 @@ auto reap(float cycle, float shoulder_y) -> Sample {
   sample.right_hand = {0.02F + sweep * 0.30F,
                        shoulder_y - 0.62F + lift * 0.14F,
                        0.42F + (1.0F - std::abs(sweep)) * 0.10F - lift * 0.08F};
-  sample.left_hand = {
-      -0.24F + sweep * 0.06F, shoulder_y - 0.56F + lift * 0.05F, 0.40F};
+  sample.left_hand = {-0.24F + sweep * 0.06F, shoulder_y - 0.56F + lift * 0.05F, 0.40F};
 
   float const lean = 0.16F + std::abs(sweep) * 0.02F;
   sample.shoulder_l_z_delta += lean * 0.85F;
@@ -296,8 +299,7 @@ auto chisel(float phase, float shoulder_y, bool kneeling) -> Sample {
   sample.head_z_delta += torso_lean * 0.55F;
   sample.shoulder_r_y_delta += shoulder_drop;
   float const impact = tool_impact(phase, 0.58F, 0.11F);
-  sample.pelvis_y_delta -=
-      (kneeling ? 0.018F : 0.008F) + impact * 0.018F;
+  sample.pelvis_y_delta -= (kneeling ? 0.018F : 0.008F) + impact * 0.018F;
   sample.pelvis_z_delta -= impact * 0.015F;
 
   if (kneeling) {

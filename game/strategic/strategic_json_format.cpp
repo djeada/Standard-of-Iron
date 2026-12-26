@@ -1,10 +1,10 @@
-#include "strategic_json.h"
-
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 
 #include <algorithm>
+
+#include "strategic_json.h"
 
 namespace Game::Strategic {
 namespace {

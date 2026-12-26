@@ -144,10 +144,7 @@ struct Writer {
   }
 
   template <typename T, typename Visit>
-  void child(const char* key,
-             const T& value,
-             Visit visit,
-             bool include = true) const {
+  void child(const char* key, const T& value, Visit visit, bool include = true) const {
     if (include) {
       QJsonObject child;
       visit(Writer{child}, value);

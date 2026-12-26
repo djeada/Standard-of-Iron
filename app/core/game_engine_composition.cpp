@@ -258,12 +258,11 @@ void GameEngine::wire_view_models() {
             m_presentation_frame.refresh_focus(*m_activity_view_model,
                                                m_commander_view_model->active());
           });
-  connect(m_commander_message_view_model.get(),
-          &App::ViewModels::CommanderMessageViewModel::dismiss_requested,
-          this,
-          [this]() {
-            m_mission->messages.dismiss_active(m_mission->commander_binding());
-          });
+  connect(
+      m_commander_message_view_model.get(),
+      &App::ViewModels::CommanderMessageViewModel::dismiss_requested,
+      this,
+      [this]() { m_mission->messages.dismiss_active(m_mission->commander_binding()); });
   connect(m_mission->tutorial.director(),
           &Game::Mission::TutorialDirector::start_requested,
           m_match_setup_view_model.get(),
