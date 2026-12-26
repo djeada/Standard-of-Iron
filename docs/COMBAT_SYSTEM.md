@@ -229,7 +229,7 @@ keeps following its orders. You can still call nearby troops to form up
 with Z, charge with N, hold with H or advance with B. Press Enter again to
 return to the army view.
 
-The controls here use the [default bindings](../ui/input_bindings.cpp).
+The controls here use the [default bindings](../ui/input_catalog.cpp).
 The prompts in battle reflect your own bindings. Settings also let you
 change sensitivity, inversion, field of view, camera distance and whether
 guard is a toggle.

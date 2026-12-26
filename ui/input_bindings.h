@@ -126,7 +126,11 @@ private:
   explicit InputBindings(QObject* parent = nullptr);
 
   [[nodiscard]] auto spec_for(const QString& action_id) const -> const ActionSpec*;
-  [[nodiscard]] auto chord_for(const QString& action_id, int slot) const -> Chord;
+  [[nodiscard]] auto shortcut_in(const ActionSpec& spec, int slot) const -> QString;
+  [[nodiscard]] auto matching_actions(Chord input, const QString& context) const
+      -> QStringList;
+  auto bind(const QString& action_id, const QString& shortcut, int slot, bool replace)
+      -> bool;
   [[nodiscard]] static auto contexts_overlap(const QString& lhs,
                                              const QString& rhs) -> bool;
 
