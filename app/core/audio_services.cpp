@@ -9,6 +9,9 @@
 #include "game/audio/audio_event_handler.h"
 #include "game/audio/audio_system.h"
 #include "game/audio/cue_trace.h"
+#include "game/core/component_core.h"
+#include "game/core/world.h"
+#include "scene/camera.h"
 
 namespace App::Core {
 
@@ -103,6 +106,41 @@ void AudioServices::check_frontend_playlist() {
   }
   const auto music = m_coordinator->apply_frontend_music_context(m_frontend_context);
   start_frontend_playlist(music.track_id, music.playlist_size);
+}
+
+void AudioServices::place_listener(const Render::GL::Camera& camera,
+                                   Engine::Core::World* world,
+                                   std::optional<std::uint64_t> commander) {
+  // A commander with no live transform still hears from the camera's eye.
+  auto position = commander ? camera.get_position() : camera.get_target();
+  const auto* transform =
+      world != nullptr && commander.value_or(0) != 0
+          ? world->try_get<Engine::Core::TransformComponent>(*commander)
+          : nullptr;
+  if (transform != nullptr) {
+    const auto& p = transform->position;
+    position = QVector3D(p.x, p.y + 1.65F, p.z);
+  }
+  Game::Audio::CueTrace::instance().set_listener(
+      {.x = position.x(),
+       .y = position.y(),
+       .z = position.z(),
+       .mode = commander ? "commander" : "rts"});
+  const auto right = camera.get_right_vector();
+  AudioSystem::get_instance().set_listener(
+      {.position = {position.x(), position.y(), position.z()},
+       .right_x = right.x(),
+       .right_z = right.z(),
+       .valid = true});
+}
+
+void AudioServices::end_match(const std::string& map_path) {
+  m_coordinator->stop_mission_ambience();
+  AudioSystem::get_instance().stop_music();
+  AudioResourceLoader::unload_audio_resources(AudioLoadPolicy::Mission);
+  AudioResourceLoader::unload_audio_resources(AudioLoadPolicy::Lazy);
+  Game::Audio::CueTrace::instance().write_requested_summary(map_path);
+  Game::Audio::CueTrace::instance().reset();
 }
 
 void AudioServices::shutdown(const std::string& map_path) {

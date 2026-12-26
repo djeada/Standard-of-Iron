@@ -25,8 +25,6 @@ struct RuntimeFrameState {
   int viewport_width = 0;
   int viewport_height = 0;
   bool selection_refresh_enabled = false;
-  int selection_refresh_counter = 0;
-  float minimap_unit_update_accumulator = 0.0F;
 
   float simulation_time_scale = 1.0F;
   std::optional<double> playback_speed = {};
@@ -53,5 +51,23 @@ public:
               const QString& victory_state,
               float dt,
               const FrameUpdateCallbacks& callbacks,
-              const SimulationStep& simulation_step) const;
+              const SimulationStep& simulation_step);
+
+  void reset_refresh_intervals() {
+    m_selection_frames = 0;
+    m_minimap_elapsed = 0.0F;
+  }
+
+private:
+  void update_minimap(const AppSceneContext& scene,
+                      const RuntimeFrameState& state,
+                      float dt,
+                      const FrameUpdateCallbacks& callbacks);
+  void stage_minimap_units(const AppSceneContext& scene, int local_owner_id, float dt);
+  void refresh_selection(const AppSceneContext& scene,
+                         const RuntimeFrameState& state,
+                         const FrameUpdateCallbacks& callbacks);
+
+  int m_selection_frames = 0;
+  float m_minimap_elapsed = 0.0F;
 };

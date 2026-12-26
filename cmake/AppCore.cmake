@@ -24,11 +24,17 @@ add_library(
     app/core/frame_ui_coordinator.cpp
     app/core/game_engine.cpp
     app/core/game_engine_composition.cpp
+    app/core/game_engine_diagnostics.cpp
+    app/core/game_engine_loading.cpp
     app/core/game_engine_multiplayer.cpp
+    app/core/game_engine_persistence.cpp
     app/core/game_engine_replay.cpp
+    app/core/game_engine_ui.cpp
     app/core/game_engine_wiring.cpp
     app/core/language_manager.cpp
     app/core/match_presentation_sync.cpp
+    app/core/mission_session.cpp
+    app/core/presentation_publisher.cpp
     app/core/frame_snapshot.cpp
     app/core/mod_manager.cpp
     app/core/motion_track.cpp

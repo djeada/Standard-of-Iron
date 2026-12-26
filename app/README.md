@@ -40,7 +40,7 @@ Feedback takes a shorter path back.
 passes the outcome to the client.
 [`app/core/order_feedback_presenter.cpp` `OrderFeedbackPresenter::present`](core/order_feedback_presenter.cpp)
 updates markers and cues. A rejection during simulation arrives later via
-[`app/core/game_engine.cpp` `GameEngine::report_late_command_rejection`](core/game_engine.cpp),
+[`app/core/game_engine_ui.cpp` `GameEngine::report_late_command_rejection`](core/game_engine_ui.cpp),
 which queues feedback on the GUI thread.
 
 ## Advancing a frame
@@ -63,7 +63,8 @@ and waits for both sides to finish when a load needs to replace the world.
    `advance_match_tick` and then updates victory. The world publishes its
    own [render snapshot](../game/README.md#advancing-the-world).
 5. [`app/core/game_engine.cpp` `GameEngine::update_presentation`](core/game_engine.cpp)
-   updates markers, visibility, camera and UI state. `publish_presentation_frame`
+   updates markers, visibility, camera and UI state.
+   [`app/core/presentation_publisher.cpp` `PresentationPublisher::publish`](core/presentation_publisher.cpp)
    publishes the camera and overlays together. Deferred work such as
    painting the minimap runs after the frame mutex is released.
 6. [`app/core/game_engine.cpp` `GameEngine::render`](core/game_engine.cpp)
@@ -85,7 +86,7 @@ that session with a particular battlefield.
 1. [`ui/qml/Main.qml` `start_skirmish`](../ui/qml/Main.qml) calls
    [`app/viewmodels/match_setup_view_model.cpp` `MatchSetupViewModel::start_skirmish`](viewmodels/match_setup_view_model.cpp),
    which builds a `MatchLaunch` and emits `launch_requested`.
-2. [`app/core/game_engine.cpp` `GameEngine::launch_match`](core/game_engine.cpp)
+2. [`app/core/game_engine_loading.cpp` `GameEngine::launch_match`](core/game_engine_loading.cpp)
    records the launch settings for replay. `start_skirmish_internal` acquires
    a `WorldFreeze` and keeps it alive across the deferred load.
 3. [`app/session/skirmish_runtime_coordinator.cpp` `SkirmishRuntimeCoordinator::perform_load`](session/skirmish_runtime_coordinator.cpp)
@@ -96,8 +97,8 @@ that session with a particular battlefield.
    [`app/session/level_loader.cpp` `LevelLoader::loadFromAssets`](session/level_loader.cpp)
    calls the [map loader](../game/README.md#building-a-world-from-a-map)
    and applies the environment to the renderer and camera.
-5. [`app/session/skirmish_runtime_coordinator.cpp` `SkirmishRuntimeCoordinator::finalize_load`](session/skirmish_runtime_coordinator.cpp)
-   clears the loading flag and arms the overlay. Rendering can now warm up
+5. [`app/core/game_engine_loading.cpp` `GameEngine::finalize_match_load`](core/game_engine_loading.cpp)
+   arms the overlay and releases the world for drawing. Rendering can now warm up
    while the match clock is still stopped.
 
 A loaded world and a visible battlefield are separate milestones. If the
@@ -120,7 +121,7 @@ and random draw count agree before handing the result to the
 [`app/persistence/save_slot_controller.cpp` `SaveSlotController::finish_request`](persistence/save_slot_controller.cpp)
 tracks the job and requests a screenshot for the slot.
 
-On restore, [`app/core/game_engine.cpp` `GameEngine::load_game_from_slot`](core/game_engine.cpp)
+On restore, [`app/core/game_engine_persistence.cpp` `GameEngine::load_game_from_slot`](core/game_engine_persistence.cpp)
 freezes the world.
 [`app/persistence/save_load_coordinator.cpp` `SaveLoadCoordinator::load_from_slot`](persistence/save_load_coordinator.cpp)
 waits for AI work, asks the service to load the world, then restores

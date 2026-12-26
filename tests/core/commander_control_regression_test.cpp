@@ -442,7 +442,7 @@ TEST(CommanderControlRegressionTest, BarracksRallyPlacementUsesDedicatedCursorMo
 
 TEST(CommanderControlRegressionTest, SaveAndLoadKeepThePlayersControlMode) {
   const auto root = find_repo_root();
-  const auto engine_source = app_source(root, "game_engine.cpp");
+  const auto engine_source = app_source(root, "game_engine_persistence.cpp");
   ASSERT_FALSE(engine_source.empty());
 
   EXPECT_TRUE(contains(engine_source,
