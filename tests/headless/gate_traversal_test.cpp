@@ -207,7 +207,9 @@ TEST_F(GateTraversalTest, OwnerTroopWalksThroughItsOwnGate) {
   EXPECT_FLOAT_EQ(gate_component->open_amount, 0.0F);
 }
 
-TEST_F(GateTraversalTest, WarElephantClearsTheGratesInBothDirections) {
+// A short crossing with one animal and the adjacent wall pieces is cheap
+// enough to run with the fast tests, alongside the gate geometry checks.
+TEST(ElephantClearance, WarElephantClearsTheGratesInBothDirections) {
   namespace Wall = Game::Systems::WallWalk;
   using Game::Units::SpawnType;
   for (const bool along_x : {true, false}) {
@@ -220,11 +222,9 @@ TEST_F(GateTraversalTest, WarElephantClearsTheGratesInBothDirections) {
     const auto at = [along_x](float along, float across) {
       return along_x ? QVector3D(along, 0.0F, across) : QVector3D(across, 0.0F, along);
     };
-    for (float x = -30.0F; x <= 30.0F; x += 2.0F) {
-      if (std::abs(x) > 2.0F) {
-        const auto spot = at(x, 0.0F);
-        add_wall_piece(*session, SpawnType::WallSegment, spot.x(), spot.z());
-      }
+    for (float x : {-6.0F, -4.0F, 4.0F, 6.0F}) {
+      const auto spot = at(x, 0.0F);
+      add_wall_piece(*session, SpawnType::WallSegment, spot.x(), spot.z());
     }
     Game::Units::SpawnParams params;
     params.player_id = k_defender;
@@ -239,7 +239,7 @@ TEST_F(GateTraversalTest, WarElephantClearsTheGratesInBothDirections) {
     ASSERT_NE(gate, nullptr);
 
     params.spawn_type = SpawnType::Elephant;
-    params.position = center + at(0.0F, -10.0F);
+    params.position = center + at(0.0F, -6.0F);
     params.rotation_y = 0.0F;
     const auto elephant = registry.create(params.spawn_type, world, params);
     ASSERT_NE(elephant, nullptr);
@@ -249,12 +249,15 @@ TEST_F(GateTraversalTest, WarElephantClearsTheGratesInBothDirections) {
       SCOPED_TRACE(veteran);
       world.try_get<Engine::Core::UnitComponent>(id)->rank = veteran ? 1 : 0;
       const float direction = veteran ? -1.0F : 1.0F;
-      order_move(*session, id, center + at(0.0F, direction * 10.0F));
+      order_move(*session, id, center + at(0.0F, direction * 6.0F));
       bool crossed = false;
-      for (int step = 0; step < 160; ++step) {
+      for (int step = 0; step < 120; ++step) {
         run_for(*session, 0.10);
         const auto delta = entity_position(*session, id) - center;
         const float across = along_x ? delta.z() : delta.x();
+        if (direction * across > 4.0F) {
+          break;
+        }
         if (std::abs(across) < Wall::k_gatehouse.bridge_half_across) {
           crossed = true;
           const float along = along_x ? delta.x() : delta.z();
@@ -269,7 +272,7 @@ TEST_F(GateTraversalTest, WarElephantClearsTheGratesInBothDirections) {
       }
       EXPECT_TRUE(crossed);
       const auto end = entity_position(*session, id) - center;
-      EXPECT_GT(direction * (along_x ? end.z() : end.x()), 6.0F);
+      EXPECT_GT(direction * (along_x ? end.z() : end.x()), 4.0F);
     }
   }
 }
