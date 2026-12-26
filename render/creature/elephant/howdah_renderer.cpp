@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <memory>
 #include <numbers>
+#include <utility>
 
 #include "game/core/component_core.h"
 #include "game/core/entity.h"
@@ -18,6 +19,7 @@
 #include "render/frame/draw_context.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/entity_appearance.h"
+#include "render/frame/material_classification.h"
 #include "render/frame/nation_materials.h"
 #include "render/frame/render_archetype.h"
 #include "render/geom/primitives.h"
@@ -50,6 +52,27 @@ constexpr float k_caparison_scallop = (k_caparison_hem_front - k_caparison_back)
 constexpr float k_pole_height = 0.96F;
 constexpr float k_flag_width = 0.43F;
 constexpr float k_flag_height = 0.245F;
+
+// Team colors and promotion change the palette. Keep the surface finish tied
+// to the part, with woven trim on the caparison and gilt ribs on the canopy.
+auto finish_howdah(GL::RenderArchetypeBuilder& builder,
+                   int trim_material) -> GL::RenderArchetype {
+  const std::array<int, k_howdah_slot_count> materials{k_material_cloth,
+                                                       trim_material,
+                                                       k_material_wood,
+                                                       k_material_wood,
+                                                       k_material_metal,
+                                                       k_material_cloth};
+  auto model = std::move(builder).build();
+  for (auto& lod : model.lods) {
+    for (auto& draw : lod.draws) {
+      if (draw.palette_slot < materials.size()) {
+        draw.material_id = materials[draw.palette_slot];
+      }
+    }
+  }
+  return model;
+}
 
 // Rounded shoulder, then a soft fold down either flank. The lower edge
 // runs in three shallow scallops between the woven ornaments.
@@ -172,13 +195,13 @@ auto howdah_archetype() -> const Render::GL::RenderArchetype& {
             k_howdah_wood);
       }
       for (float const z : {-0.19F, 0.19F}) {
-        QVector3D const boss(side * (k_howdah_half_width + 0.030F), wall_y, z);
-        builder.add_palette_cylinder(
-            boss, boss + QVector3D(side * 0.022F, 0.0F, 0.0F), 0.105F, k_howdah_bronze);
-        builder.add_palette_cylinder(boss + QVector3D(side * 0.020F, 0.0F, 0.0F),
-                                     boss + QVector3D(side * 0.036F, 0.0F, 0.0F),
-                                     0.045F,
-                                     k_howdah_cloth);
+        // Seat the bronze rim in the wall and round the central inlay.
+        QVector3D const boss(side * (k_howdah_half_width + 0.024F), wall_y, z);
+        const auto face = boss + QVector3D(side * 0.026F, 0.0F, 0.0F);
+        builder.add_palette_cylinder(boss, face, 0.105F, k_howdah_bronze);
+        builder.add_palette_mesh(GL::get_unit_sphere(6, 10),
+                                 box_local_model(face, {0.016F, 0.045F, 0.045F}),
+                                 k_howdah_cloth);
       }
       for (float const corner : {-1.0F, 1.0F}) {
         QVector3D const foot(side * k_howdah_half_width,
@@ -199,7 +222,7 @@ auto howdah_archetype() -> const Render::GL::RenderArchetype& {
     builder.add_palette_mesh(Render::GL::get_unit_sphere(5, 8),
                              box_local_model(pole_top, {0.029F, 0.041F, 0.029F}),
                              k_howdah_trim);
-    return std::move(builder).build();
+    return finish_howdah(builder, k_material_cloth);
   }();
   return k_archetype;
 }
@@ -215,7 +238,8 @@ auto veteran_canopy() -> const GL::RenderArchetype& {
     // Rotate the four-sided roof so its corners meet the bronze hip ribs.
     QMatrix4x4 roof;
     roof.translate(0.0F, eave + rise * 0.5F, 0.0F);
-    roof.scale(width * std::numbers::sqrt2_v<float>,
+    // Match cylinder_local_model's handedness so the cone faces outwards.
+    roof.scale(-width * std::numbers::sqrt2_v<float>,
                rise,
                depth * std::numbers::sqrt2_v<float>);
     roof.rotate(45.0F, 0.0F, 1.0F, 0.0F);
@@ -259,11 +283,11 @@ auto veteran_canopy() -> const GL::RenderArchetype& {
     builder.add_palette_mesh(GL::get_unit_sphere(6, 10),
                              GL::box_local_model(apex, {0.042F, 0.042F, 0.042F}),
                              k_howdah_bronze);
-    QMatrix4x4 spire;
-    spire.translate(apex + QVector3D(0.0F, 0.075F, 0.0F));
-    spire.scale(0.028F, 0.11F, 0.028F);
+    const auto spire = GL::cylinder_local_model(apex + QVector3D(0.0F, 0.02F, 0.0F),
+                                                apex + QVector3D(0.0F, 0.13F, 0.0F),
+                                                0.028F);
     builder.add_palette_mesh(GL::get_unit_cone(8), spire, k_howdah_bronze);
-    return std::move(builder).build();
+    return finish_howdah(builder, k_material_metal);
   }();
   return canopy;
 }

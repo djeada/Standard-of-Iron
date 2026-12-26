@@ -32,7 +32,7 @@ auto montefortino() -> const RenderArchetype& {
 
         generated_cylinder(
             {0.0F, 1.48F, -0.08F}, {0.0F, 1.72F, -0.08F}, 0.22F, k_dark, 1.0F, 2),
-        generated_sphere({0.0F, 1.34F, 1.34F}, 0.20F, k_metal, 1.0F, 2),
+        generated_sphere({0.0F, 1.20F, 1.12F}, 0.17F, k_metal, 1.0F, 2),
 
         generated_ellipsoid(
             {0.0F, -0.28F, 1.10F}, {1.12F, 0.13F, 0.36F}, k_metal, 1.0F, 2),
@@ -181,7 +181,7 @@ auto iberian_sinew_cap() -> const RenderArchetype& {
         generated_cylinder(
             {0.0F, -0.18F, -0.06F}, {0.0F, -0.02F, -0.06F}, 1.50F, k_dark, 1.0F, 0),
         generated_ellipsoid(
-            {0.0F, 0.66F, -0.06F}, {1.30F, 0.09F, 1.40F}, k_dark, 1.0F, 0),
+            {0.0F, 0.66F, -0.06F}, {1.38F, 0.09F, 1.48F}, k_dark, 1.0F, 0),
         generated_box({0.0F, 1.40F, -0.10F}, {0.10F, 0.18F, 0.96F}, k_dark, 1.0F, 0),
         generated_cylinder({-1.22F, -0.08F, 0.28F},
                            {-0.92F, -1.02F, 0.44F},

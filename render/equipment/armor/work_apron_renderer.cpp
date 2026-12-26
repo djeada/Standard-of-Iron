@@ -31,6 +31,11 @@ enum WorkApronSinglePaletteSlot : std::uint8_t {
 };
 
 constexpr int k_apron_rings = 6;
+constexpr float k_panel_half_depth = 0.024F;
+
+auto apron_depth(const AttachmentFrame& waist) -> float {
+  return waist.depth > 0.0F ? waist.depth : waist.radius * 0.75F;
+}
 
 auto work_apron_body_palette(const WorkApronConfig& config)
     -> std::array<QVector3D, 7> {
@@ -55,8 +60,7 @@ auto work_apron_body_archetype(const WorkApronConfig& config,
 
   static std::deque<CachedArchetype> cache;
   float const waist_r = waist.radius * config.apron_width;
-  float const waist_d =
-      (waist.depth > 0.0F) ? waist.depth * 0.85F : waist.radius * 0.75F;
+  float const waist_d = apron_depth(waist);
   int const radius_key = equipment_key(waist_r);
   int const depth_key = equipment_key(waist_d);
   int const length_key = equipment_key(config.apron_length);
@@ -68,32 +72,28 @@ auto work_apron_body_archetype(const WorkApronConfig& config,
     }
   }
 
-  std::vector<GeneratedEquipmentPrimitive> primitives;
-  primitives.reserve(4);
-
   float const y_top = 0.03F;
   float const y_bottom = -config.apron_length;
   float const apron_height = y_top - y_bottom;
   float const mid_y = (y_top + y_bottom) * 0.5F;
-  float const face_z = waist_d * 0.76F;
+  float const face_z = waist_d + k_panel_half_depth;
+  float const half_width = waist_r * 2.28F;
 
-  primitives.push_back(
+  // Boxes take half-extents. Finish the panel inside its two bindings.
+  std::array const primitives{
+      generated_box(QVector3D(0.0F, mid_y, waist_d),
+                    QVector3D(half_width, apron_height * 0.46F, k_panel_half_depth),
+                    k_ring_2_slot),
+      generated_box(QVector3D(0.0F, y_top - 0.022F, waist_d),
+                    QVector3D(waist_r * 2.36F, 0.022F, 0.032F),
+                    k_ring_0_slot),
       generated_box(QVector3D(0.0F, mid_y, face_z),
-                    QVector3D(waist_r * 2.28F, apron_height * 0.92F, 0.060F),
-                    k_ring_2_slot));
-
-  primitives.push_back(generated_box(QVector3D(0.0F, y_top - 0.022F, face_z + 0.006F),
-                                     QVector3D(waist_r * 2.44F, 0.055F, 0.060F),
-                                     k_ring_0_slot));
-
-  primitives.push_back(generated_box(QVector3D(0.0F, mid_y, face_z + 0.004F),
-                                     QVector3D(0.06F, apron_height * 0.80F, 0.022F),
-                                     k_ring_5_slot));
-
-  primitives.push_back(
-      generated_box(QVector3D(0.0F, y_bottom + 0.022F, face_z + 0.006F),
-                    QVector3D(waist_r * 2.44F, 0.045F, 0.055F),
-                    k_edge_slot));
+                    QVector3D(0.012F, apron_height * 0.42F, 0.005F),
+                    k_ring_5_slot),
+      generated_box(QVector3D(0.0F, y_bottom + 0.022F, waist_d),
+                    QVector3D(waist_r * 2.36F, 0.022F, 0.030F),
+                    k_edge_slot),
+  };
 
   cache.push_back({radius_key,
                    depth_key,
@@ -103,8 +103,7 @@ auto work_apron_body_archetype(const WorkApronConfig& config,
                        "work_apron_body_" + std::to_string(radius_key) + "_" +
                            std::to_string(depth_key) + "_" +
                            std::to_string(length_key) + "_" + std::to_string(width_key),
-                       std::span<const GeneratedEquipmentPrimitive>(
-                           primitives.data(), primitives.size()))});
+                       primitives)});
   return cache.back().archetype;
 }
 
@@ -142,35 +141,30 @@ auto work_apron_pockets_archetype(const AttachmentFrame& waist)
     -> const RenderArchetype& {
   struct CachedArchetype {
     int radius_key{0};
+    int depth_key{0};
     RenderArchetype archetype;
   };
 
   static std::deque<CachedArchetype> cache;
   int const radius_key = equipment_key(waist.radius);
+  float const face_z = apron_depth(waist) + k_panel_half_depth;
+  int const depth_key = equipment_key(face_z);
   for (const auto& entry : cache) {
-    if (entry.radius_key == radius_key) {
+    if (entry.radius_key == radius_key && entry.depth_key == depth_key) {
       return entry.archetype;
     }
   }
 
-  std::vector<GeneratedEquipmentPrimitive> primitives;
-  primitives.reserve(2);
-  float const waist_d =
-      (waist.depth > 0.0F) ? waist.depth * 0.85F : waist.radius * 0.75F;
-
-  for (int side = -1; side <= 1; side += 2) {
-    primitives.push_back(generated_box(
-        QVector3D(
-            static_cast<float>(side) * waist.radius * 0.26F, -0.13F, waist_d * 0.82F),
-        QVector3D(0.10F, 0.12F, 0.05F),
-        k_single_slot));
-  }
-
-  cache.push_back({radius_key,
-                   build_generated_equipment_archetype(
-                       "work_apron_pockets_" + std::to_string(radius_key),
-                       std::span<const GeneratedEquipmentPrimitive>(
-                           primitives.data(), primitives.size()))});
+  auto pocket = [&](float side) {
+    return generated_box(QVector3D(side * waist.radius * 0.65F, -0.13F, face_z),
+                         QVector3D(waist.radius * 0.48F, 0.080F, 0.016F),
+                         k_single_slot);
+  };
+  std::array const pockets{pocket(-1.0F), pocket(1.0F)};
+  auto const key = "work_apron_pockets_" + std::to_string(radius_key) + "_" +
+                   std::to_string(depth_key);
+  cache.push_back(
+      {radius_key, depth_key, build_generated_equipment_archetype(key, pockets)});
   return cache.back().archetype;
 }
 

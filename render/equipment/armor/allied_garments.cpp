@@ -74,11 +74,14 @@ auto make_braccae_mesh() -> std::unique_ptr<Mesh> {
     float const height = HP::LOWER_LEG_LEN - along;
 
     float const ankle_bunch = 0.0040F * std::pow(v, 4.0F);
-    float const r =
+    float const radius =
         calf_radius_at(along) * k_braccae_clearance + k_braccae_gap + ankle_bunch;
+    // Let the fabric gather above the ankle without cutting into the calf.
+    float const gather = 0.006F * v * std::sin(v * std::numbers::pi_v<float>);
     for (int col = 0; col < grid.columns; ++col) {
       float const u = static_cast<float>(col) / static_cast<float>(grid.columns - 1);
       float const angle = u * 2.0F * std::numbers::pi_v<float>;
+      float const r = radius + gather * (0.5F + 0.5F * std::cos(4.0F * angle + v));
       grid.positions.emplace_back(r * std::sin(angle), height, r * std::cos(angle));
       grid.uvs.emplace_back(u, v);
     }
@@ -190,9 +193,19 @@ void add_tunic_body(RenderArchetypeBuilder& builder, const TunicFit& f) {
 }
 
 void add_belt(RenderArchetypeBuilder& builder, const TunicFit& f, float half_height) {
+  // Both ends turn into the tunic. Keep the centre flush with the buckle.
+  static const auto leather = make_garment_shell(
+      {
+          {-0.5F, 0.88F, 0.88F},
+          {-0.38F, 1.00F, 1.00F},
+          {0.38F, 1.00F, 1.00F},
+          {0.5F, 0.88F, 0.88F},
+      },
+      24,
+      1);
   QVector3D const belt = f.bottom + f.up * (half_height + 0.006F);
   builder.add_palette_mesh(
-      get_unit_cylinder(),
+      leather.get(),
       ring_at(f, belt, half_height, k_tunic_radius * 1.04F, k_tunic_depth * 1.06F),
       k_belt_slot,
       nullptr,

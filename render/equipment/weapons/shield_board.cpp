@@ -6,6 +6,8 @@
 #include <utility>
 #include <vector>
 
+#include "render/geom/equipment_uv.h"
+
 namespace Render::GL {
 namespace {
 
@@ -58,6 +60,8 @@ void ShieldBoard::forge_planks(WeaponForge& forge,
     std::vector<Vertex> vertices;
     std::vector<unsigned int> indices;
     constexpr float k_step = 0.004F;
+    const float origin =
+        front ? EquipmentUv::k_shield_face : EquipmentUv::k_shield_back;
     for (int row = 0; row <= k_rows; ++row) {
       float const y = row_y(row);
       for (int column = 0; column <= k_columns; ++column) {
@@ -71,7 +75,8 @@ void ShieldBoard::forge_planks(WeaponForge& forge,
         normal *= front ? 1.0F : -1.0F;
         vertices.push_back({{x, y, depth(x, y)},
                             {normal.x(), normal.y(), normal.z()},
-                            {u, y / m_half_size.y()}});
+                            {origin + 0.5F * (1.0F + x / m_half_size.x()),
+                             y / m_half_size.y()}});
         if (row == 0 || column == 0) {
           continue;
         }
