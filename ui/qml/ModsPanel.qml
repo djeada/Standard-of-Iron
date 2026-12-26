@@ -12,38 +12,57 @@ FocusScope {
     readonly property var selected: manager && list.currentIndex >= 0 && list.currentIndex < manager.entries.length ? manager.entries[list.currentIndex] : null
     readonly property bool can_toggle: !!selected && !!selected.id && (selected.enabled || !selected.error)
     readonly property bool narrow: width < Design.A11y.scaled(720)
+    readonly property bool selection_valid: !!manager && manager.selection_valid !== false
+    readonly property int active_count: manager ? manager.active_count || 0 : 0
+    readonly property int selected_count: manager ? manager.selected_count || 0 : 0
     property bool folder_error: false
     signal cancelled
 
     // The registry publishes a fresh snapshot after each operation, even when
     // validation rejects a selection. Keep the keyboard on the same package.
-    function restore_selection(package_id) {
-        for (var i = 0; i < manager.entries.length; ++i) {
-            if (manager.entries[i].id === package_id) {
-                list.currentIndex = i;
-                list.positionViewAtIndex(i, ListView.Contain);
-                return;
+    function restore_selection(previous) {
+        var index = -1;
+        if (previous) {
+            for (var i = 0; i < manager.entries.length; ++i) {
+                var current = manager.entries[i];
+                if (previous.folder && current.folder === previous.folder) {
+                    index = i;
+                    break;
+                }
+                if (previous.id && previous.id === current.id && index < 0)
+                    index = i;
             }
         }
-        list.currentIndex = list.count > 0 ? 0 : -1;
+        list.currentIndex = index >= 0 ? index : list.count ? 0 : -1;
+        if (list.currentIndex >= 0)
+            list.positionViewAtIndex(list.currentIndex, ListView.Contain);
+    }
+
+    function focus_packages() {
+        if (list.count)
+            list.forceActiveFocus();
+        else
+            openFolder.forceActiveFocus();
     }
 
     function refresh(explicit_request) {
         if (!manager)
             return;
-        var package_id = selected ? selected.id : "";
+        var previous = selected;
         folder_error = false;
         manager.refresh(explicit_request);
-        restore_selection(package_id);
+        restore_selection(previous);
+        focus_packages();
     }
 
     function toggle_selected() {
         if (!can_toggle)
             return;
-        var package_id = selected.id;
+        var previous = selected;
         folder_error = false;
-        manager.set_enabled(package_id, !selected.enabled);
-        restore_selection(package_id);
+        manager.set_enabled(previous.id, !previous.enabled);
+        restore_selection(previous);
+        focus_packages();
     }
 
     objectName: "modsPanel"
@@ -51,10 +70,6 @@ FocusScope {
         if (visible && manager) {
             refresh(false);
             Design.UiSound.panelOpen();
-            if (list.count)
-                list.forceActiveFocus();
-            else
-                openFolder.forceActiveFocus();
         }
     }
     Keys.onEscapePressed: root.cancelled()
@@ -92,19 +107,41 @@ FocusScope {
                 }
             }
 
-            Text {
+            GridLayout {
                 Layout.fillWidth: true
-                text: root.manager ? root.manager.directory : ""
-                textFormat: Text.PlainText
-                color: Design.Theme.textSecondary
-                font.family: Design.Typography.family
-                font.pixelSize: Design.Typography.caption
-                elide: Text.ElideMiddle
-                ToolTip.visible: truncated && pathHover.hovered
-                ToolTip.text: text
+                columns: root.narrow ? 1 : 2
+                columnSpacing: Design.Metrics.space16
+                rowSpacing: Design.Metrics.space4
 
-                HoverHandler {
-                    id: pathHover
+                TextField {
+                    objectName: "modsDirectory"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: root.manager ? root.manager.directory : ""
+                    readOnly: true
+                    selectByMouse: true
+                    clip: true
+                    padding: 0
+                    color: Design.Theme.textSecondary
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.caption
+                    background: null
+                    onActiveFocusChanged: {
+                        if (activeFocus)
+                            selectAll();
+                        else
+                            deselect();
+                    }
+                }
+
+                Text {
+                    objectName: "modsCounts"
+                    visible: list.count > 0 || root.active_count > 0 || root.selected_count > 0
+                    text: root.labels.counts.arg(root.active_count).arg(root.selected_count)
+                    color: Design.Theme.textPrimary
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.label
+                    font.bold: true
                 }
             }
 
@@ -122,7 +159,8 @@ FocusScope {
                     spacing: Design.Metrics.space8
                     model: root.manager ? root.manager.entries : []
                     keyNavigationEnabled: true
-                    activeFocusOnTab: count > 0
+                    activeFocusOnTab: true
+                    enabled: count > 0
                     Keys.onReturnPressed: root.toggle_selected()
                     Keys.onEnterPressed: root.toggle_selected()
                     Keys.onSpacePressed: root.toggle_selected()
@@ -136,8 +174,15 @@ FocusScope {
 
                         required property var modelData
                         required property int index
-                        readonly property bool pending: !root.manager.error && modelData.active !== modelData.enabled
-                        readonly property string status: pending ? (modelData.enabled ? root.labels.pendingOn : root.labels.pendingOff) : (modelData.active ? root.labels.active : root.labels.inactive)
+                        readonly property bool blocked: !root.selection_valid && modelData.enabled
+                        readonly property bool pending: root.selection_valid && modelData.active !== modelData.enabled
+                        readonly property string status: {
+                            if (blocked)
+                                return modelData.active ? root.labels.active + " · " + root.labels.invalid : root.labels.invalid;
+                            if (pending)
+                                return modelData.enabled ? root.labels.pendingOn : root.labels.pendingOff;
+                            return modelData.active ? root.labels.active : root.labels.inactive;
+                        }
 
                         objectName: "modEntry_" + index
                         width: ListView.view.width - scrollBar.thickness
@@ -145,7 +190,7 @@ FocusScope {
                         padding: Design.Metrics.space12
                         focusPolicy: Qt.NoFocus
                         Accessible.name: titleText.text + " · " + status
-                        Accessible.description: [modelData.description, requiresText.text, modelData.error].filter(Boolean).join(" · ")
+                        Accessible.description: [metadata.text, modelData.description, requiresText.text, modelData.error].filter(Boolean).join(" · ")
                         onClicked: {
                             list.currentIndex = index;
                             list.forceActiveFocus();
@@ -175,13 +220,14 @@ FocusScope {
                                     font.family: Design.Typography.displayFamily
                                     font.pixelSize: Design.Typography.subheading
                                     font.bold: true
-                                    elide: Text.ElideRight
+                                    wrapMode: entry.highlighted ? Text.Wrap : Text.NoWrap
+                                    elide: entry.highlighted ? Text.ElideNone : Text.ElideRight
                                 }
 
                                 Text {
                                     Layout.maximumWidth: list.width * (root.narrow ? 0.8 : 0.42)
                                     text: entry.status
-                                    color: entry.pending ? Design.Theme.accent : entry.modelData.active ? Design.Theme.success : Design.Theme.textSecondary
+                                    color: entry.blocked ? Design.Theme.warning : entry.pending ? Design.Theme.accent : entry.modelData.active ? Design.Theme.success : Design.Theme.textSecondary
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.label
                                     font.bold: true
@@ -190,8 +236,19 @@ FocusScope {
                             }
 
                             Text {
+                                id: metadata
+
+                                objectName: "modMetadata_" + entry.index
                                 Layout.fillWidth: true
-                                text: [entry.modelData.id, entry.modelData.version].filter(Boolean).join("  ·  ")
+                                text: {
+                                    var mod = entry.modelData;
+                                    var details = [mod.id, mod.version, mod.author];
+                                    if (mod.error && mod.folder)
+                                        details.push(mod.folder + "/");
+                                    if (root.selection_valid && mod.enabled && mod.load_position > 0)
+                                        details.push(root.labels.order.arg(mod.load_position));
+                                    return details.filter(Boolean).join("  ·  ");
+                                }
                                 visible: text.length > 0
                                 textFormat: Text.PlainText
                                 color: Design.Theme.textSecondary
@@ -209,8 +266,8 @@ FocusScope {
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.body
                                 wrapMode: Text.Wrap
-                                maximumLineCount: 3
-                                elide: Text.ElideRight
+                                maximumLineCount: entry.highlighted ? 500 : 2
+                                elide: entry.highlighted ? Text.ElideNone : Text.ElideRight
                             }
 
                             Text {
@@ -252,7 +309,7 @@ FocusScope {
             Text {
                 objectName: "modsRestartNotice"
                 Layout.fillWidth: true
-                visible: !!root.manager && root.manager.needs_restart && !root.manager.error
+                visible: root.selection_valid && root.manager.needs_restart
                 text: root.labels.restart
                 color: Design.Theme.accent
                 font.family: Design.Typography.family
@@ -346,7 +403,10 @@ FocusScope {
         secondaryAction: root.labels.cancel
         onPrimaryActivated: {
             root.folder_error = false;
+            var previous = root.selected;
             root.manager.disable_all();
+            root.restore_selection(previous);
         }
+        onClosed: root.focus_packages()
     }
 }

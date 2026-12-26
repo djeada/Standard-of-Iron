@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QJsonParseError>
 #include <QRegularExpression>
 #include <QSet>
 
@@ -65,30 +66,71 @@ auto read(const QString& path, qint64 maximum) -> QByteArray {
   return file.error() == QFile::NoError && data.size() <= maximum ? data : QByteArray{};
 }
 
+auto read_object(const QString& name,
+                 const QByteArray& bytes,
+                 QJsonObject& out) -> QString {
+  if (bytes.isEmpty()) {
+    return name + " is empty, unreadable or too large.";
+  }
+  QJsonParseError error;
+  const auto doc = QJsonDocument::fromJson(bytes, &error);
+  if (error.error != QJsonParseError::NoError) {
+    // Qt reports a UTF-8 byte offset. Editors count from line and column one.
+    const auto prefix = QString::fromUtf8(bytes.left(error.offset));
+    const auto line = prefix.count('\n') + 1;
+    const auto column = prefix.size() - prefix.lastIndexOf('\n');
+    return name + QStringLiteral(" (line %1, column %2): ").arg(line).arg(column) +
+           error.errorString();
+  }
+  if (!doc.isObject()) {
+    return name + " must contain a JSON object.";
+  }
+  out = doc.object();
+  return {};
+}
+
 auto describe(const QString& root) -> Package {
   Package p;
   p.root = root;
   const auto bytes = read(local_file(root, "manifest.json"), k_mib);
-  const auto manifest = QJsonDocument::fromJson(bytes).object();
-  p.manifest = manifest;
+  p.error = read_object("manifest.json", bytes, p.manifest);
+  if (!p.error.isEmpty()) {
+    p.name = QFileInfo(root).fileName();
+    return p;
+  }
+  const auto& manifest = p.manifest;
   p.id = manifest.value("id").toString();
   p.name = manifest.value("name").toString().trimmed();
   p.description = manifest.value("description").toString().left(500);
   p.version = manifest.value("version").toString();
   static const QRegularExpression version(
       QStringLiteral("^[0-9]+[.][0-9]+[.][0-9]+\\z"));
-  if (manifest.isEmpty() || !valid_id(p.id) || p.name.isEmpty() ||
-      p.name.size() > 100 || !version.match(p.version).hasMatch()) {
-    p.error = QStringLiteral("Invalid manifest.json, id, name or version.");
+  if (!valid_id(p.id)) {
+    p.error = "Use an ID of 1–48 lowercase letters, digits, underscores or hyphens, "
+              "starting with a letter.";
+  } else if (p.name.isEmpty() || p.name.size() > 100) {
+    p.error = "Set name to 1–100 characters.";
+  } else if (!version.match(p.version).hasMatch()) {
+    p.error = "Set version to three numbers, for example 1.0.0.";
+  } else if (manifest.value("schema").toInt() != 1) {
+    const auto schema = manifest.value("schema");
+    p.error = schema.isDouble() ? "This build requires schema 1. This mod targets " +
+                                      QString::number(schema.toDouble()) + "."
+                                : QStringLiteral("Set schema to the number 1.");
+  } else if (manifest.value("engine").toString() != QStringLiteral(SOI_MOD_ENGINE)) {
+    const auto engine = manifest.value("engine").toString();
+    p.error = QStringLiteral("This build requires engine " SOI_MOD_ENGINE ". ") +
+              (engine.isEmpty() ? QStringLiteral("Use a quoted major.minor version.")
+                                : "This mod targets " + engine.left(40) + ".");
+  } else if (manifest.contains("dependencies") &&
+             !read_ids(manifest.value("dependencies"), p.dependencies)) {
+    p.error = "Use an array of unique package IDs for dependencies.";
+  } else if (manifest.contains("load_after") &&
+             !read_ids(manifest.value("load_after"), p.load_after)) {
+    p.error = "Use an array of unique package IDs for load_after.";
+  }
+  if (p.name.isEmpty() || p.name.size() > 100) {
     p.name = QFileInfo(root).fileName();
-  } else if (manifest.value("schema").toInt() != 1 ||
-             manifest.value("engine").toString() != QStringLiteral(SOI_MOD_ENGINE)) {
-    p.error = QStringLiteral("Requires schema 1 and engine " SOI_MOD_ENGINE ".");
-  } else if ((manifest.contains("dependencies") &&
-              !read_ids(manifest.value("dependencies"), p.dependencies)) ||
-             (manifest.contains("load_after") &&
-              !read_ids(manifest.value("load_after"), p.load_after))) {
-    p.error = QStringLiteral("Invalid dependency or load order list.");
   }
   const QStringList arrays{"troops", "nations", "missions", "maps", "battlefields"};
   const QStringList objects{"audio", "animations", "translations"};
@@ -119,6 +161,9 @@ auto describe(const QString& root) -> Package {
       p.error = "Unknown manifest key " + key;
     }
   }
+  if (!p.error.isEmpty()) {
+    p.error = "manifest.json: " + p.error;
+  }
   return p;
 }
 
@@ -127,23 +172,38 @@ auto troop_base(const QString& base) -> bool {
   return Units::try_parse_spawn_type(base, type) && Units::is_troop_spawn(type);
 }
 
-auto valid_stat(const QJsonObject& definition,
-                const QString& key,
-                double minimum,
-                double maximum,
-                bool integer) -> bool {
-  const auto v = definition.value(key);
-  return v.isUndefined() || (v.isDouble() && v.toDouble() >= minimum &&
-                             v.toDouble() <= maximum && (!integer || v.toInt(-1) >= 0));
-}
-
-auto valid_troop(const QJsonObject& d) -> bool {
-  return troop_base(d.value("base").toString()) &&
-         valid_stat(d, "health", 1, 1000000, true) &&
-         valid_stat(d, "speed", 0.1, 100, false) &&
-         valid_stat(d, "melee_damage", 0, 100000, true) &&
-         valid_stat(d, "ranged_damage", 0, 100000, true) &&
-         valid_stat(d, "vision_range", 0.1, 500, false);
+auto troop_error(const QJsonObject& d) -> QString {
+  if (!troop_base(d.value("base").toString())) {
+    return "Set base to a stock troop ID such as spearman.";
+  }
+  struct Stat {
+    double minimum;
+    double maximum;
+    bool integer;
+  };
+  static const QMap<QString, Stat> limits{{"health", {1, 1000000, true}},
+                                          {"speed", {0.1, 100, false}},
+                                          {"melee_damage", {0, 100000, true}},
+                                          {"ranged_damage", {0, 100000, true}},
+                                          {"vision_range", {0.1, 500, false}}};
+  for (auto it = d.begin(); it != d.end(); ++it) {
+    if (it.key() == "id" || it.key() == "name" || it.key() == "base") {
+      continue;
+    }
+    const auto stat = limits.constFind(it.key());
+    if (stat == limits.cend()) {
+      return "Unknown troop field " + it.key().left(80) + ".";
+    }
+    const auto value = it.value();
+    if (!value.isDouble() || value.toDouble() < stat->minimum ||
+        value.toDouble() > stat->maximum || (stat->integer && value.toInt(-1) < 0)) {
+      return it.key() +
+             (stat->integer ? " must be an integer from " : " must be a number from ") +
+             QString::number(stat->minimum, 'g', 8) + " to " +
+             QString::number(stat->maximum, 'g', 8) + ".";
+    }
+  }
+  return {};
 }
 
 auto may_reference(const Package& pack, const QString& target) -> bool {
@@ -207,21 +267,36 @@ auto known_audio_tracks() -> QSet<QString> {
   return ids;
 }
 
-auto valid_nation(const QJsonObject& d, const Package& p, const Content& out) -> bool {
+auto nation_error(const QJsonObject& d,
+                  const Package& p,
+                  const Content& out) -> QString {
   Systems::NationID nation{};
-  if (!Systems::try_parse_nation_id(d.value("base").toString(), nation) ||
-      (d.contains("troops") && !d.value("troops").isObject())) {
-    return false;
+  if (!Systems::try_parse_nation_id(d.value("base").toString(), nation)) {
+    return "Set base to a stock nation ID such as roman_republic.";
+  }
+  for (const auto& key : d.keys()) {
+    if (key != "id" && key != "name" && key != "base" && key != "troops") {
+      return "Unknown nation field " + key.left(80) + ".";
+    }
+  }
+  if (d.contains("troops") && !d.value("troops").isObject()) {
+    return "Set troops to an object mapping stock troop IDs to variants.";
   }
   const auto replacements = d.value("troops").toObject();
   for (auto it = replacements.begin(); it != replacements.end(); ++it) {
     const auto target = it.value().toString();
-    if (!troop_base(it.key()) || !may_reference(p, target) ||
-        out.troops.value(target).value("base").toString() != it.key()) {
-      return false;
+    if (!troop_base(it.key())) {
+      return "Unknown stock troop " + it.key().left(80) + ".";
+    }
+    if (!may_reference(p, target) || !out.troops.contains(target)) {
+      return "Unknown variant " + target.left(100) + " for " + it.key() +
+             ". Check its ID and dependencies.";
+    }
+    if (out.troops.value(target).value("base").toString() != it.key()) {
+      return target + " must use base " + it.key() + " to replace that troop.";
     }
   }
-  return true;
+  return {};
 }
 
 auto owns(const Package& pack, const QString& id) -> bool {
@@ -232,14 +307,23 @@ auto definitions(const Package& pack, Content& out) -> QString {
   for (const auto& key : {QStringLiteral("troops"), QStringLiteral("nations")}) {
     const bool troop = key == "troops";
     const auto rows = pack.manifest.value(key).toArray();
-    for (const auto& row : rows) {
-      const auto d = row.toObject();
+    for (qsizetype i = 0; i < rows.size(); ++i) {
+      const auto d = rows.at(i).toObject();
       const auto id = d.value("id").toString();
-      if (!owns(pack, id) || out.troops.contains(id) || out.nations.contains(id) ||
-          d.value("name").toString().trimmed().isEmpty() ||
-          d.value("name").toString().contains('<') ||
-          (troop ? !valid_troop(d) : !valid_nation(d, pack, out))) {
-        return "Invalid or duplicate " + key + " entry " + id;
+      const auto field = "manifest.json " + key + "[" + QString::number(i) + "]";
+      if (!owns(pack, id)) {
+        return field + " needs an ID of the form " + pack.id + ".local_id.";
+      }
+      if (out.troops.contains(id) || out.nations.contains(id)) {
+        return field + ": duplicate " + key + " ID " + id + ".";
+      }
+      if (d.value("name").toString().trimmed().isEmpty() ||
+          d.value("name").toString().contains('<')) {
+        return field + " (" + id + ") needs a plain text name.";
+      }
+      const auto problem = troop ? troop_error(d) : nation_error(d, pack, out);
+      if (!problem.isEmpty()) {
+        return field + " (" + id + "): " + problem;
       }
       (troop ? out.troops : out.nations).insert(id, d);
     }
@@ -266,7 +350,14 @@ auto order_packages(const QList<Package>& packages,
     }
     for (const auto& required : it->dependencies) {
       if (!ids.contains(required)) {
-        return id + " requires " + required + ". Enable the dependency first.";
+        const bool installed =
+            std::any_of(packages.cbegin(), packages.cend(), [&](const Package& other) {
+              return other.id == required;
+            });
+        const QString action = installed ? QStringLiteral("Enable ")
+                                         : QStringLiteral("Install and enable ");
+        return id + " requires " + required + ". " + action + required +
+               " first, or disable " + id + ".";
       }
     }
     auto before = it->dependencies;
@@ -300,7 +391,6 @@ struct Reader {
   Content& out;
   QCryptographicHash& hash;
   qint64& remaining;
-  QSet<QString>& ids;
   QSet<QString> terrain;
 
   auto fetch(const QString& relative,
@@ -326,19 +416,24 @@ struct Reader {
       const auto name = item.toString();
       QByteArray bytes;
       const auto path = fetch(name, bytes, 16 * k_mib);
-      const auto root = QJsonDocument::fromJson(bytes).object();
+      if (path.isEmpty() || !name.endsWith(".json") || terrain.contains(path)) {
+        return "Invalid or duplicate map " + name;
+      }
+      QJsonObject root;
+      auto problem = read_object(name, bytes, root);
+      if (!problem.isEmpty()) {
+        return problem;
+      }
       const auto grid = root.value("grid").toObject();
       const int width = grid.value("width").toInt();
       const int height = grid.value("height").toInt();
-      if (path.isEmpty() || !name.endsWith(".json") || terrain.contains(path) ||
-          width < 10 || width > 1000 || height < 10 || height > 1000) {
-        return "Invalid or duplicate map " + name;
+      if (width < 10 || width > 1000 || height < 10 || height > 1000) {
+        return name + ": grid width and height must each be 10–1000 cells.";
       }
       int remaining_units = 10000;
       if (!valid_references(root, pack, out, remaining_units)) {
         return "Invalid content or undeclared reference in " + name;
       }
-      QString problem;
       if (skirmish) {
         problem = Map::PlayerMaps::validation_error(root, bytes);
       } else {
@@ -365,19 +460,29 @@ struct Reader {
       const auto name = item.toString();
       QByteArray bytes;
       const auto path = fetch(name, bytes, 4 * k_mib);
-      const auto root = QJsonDocument::fromJson(bytes).object();
+      if (path.isEmpty() || !name.endsWith(".json")) {
+        return "Missing or invalid mission file " + name;
+      }
+      QJsonObject root;
+      if (const auto problem = read_object(name, bytes, root); !problem.isEmpty()) {
+        return problem;
+      }
       const auto id = root.value("id").toString();
-      if (path.isEmpty() || !name.endsWith(".json") || !owns(pack, id) ||
-          ids.contains(id) || out.troops.contains(id) || out.nations.contains(id) ||
-          root.value("title").toString().trimmed().isEmpty() ||
+      if (!owns(pack, id)) {
+        return name + ": use an ID of the form " + pack.id + ".local_id.";
+      }
+      if (out.mission_files.contains(id) || out.troops.contains(id) ||
+          out.nations.contains(id)) {
+        return name + ": duplicate mission ID " + id;
+      }
+      if (root.value("title").toString().trimmed().isEmpty() ||
           root.value("victory_conditions").toArray().isEmpty()) {
-        return "Invalid or duplicate mission " + name + " (" + id + ")";
+        return name + " needs a title and at least one victory condition.";
       }
       int remaining_units = 10000;
       if (!valid_references(root, pack, out, remaining_units)) {
         return "Invalid content or undeclared reference in " + name;
       }
-      ids.insert(id);
       const auto ref = root.value("map_path").toString();
       QString map;
       static const QRegularExpression builtin(
@@ -403,6 +508,7 @@ struct Reader {
           (definition.victory_mode != "all" && definition.victory_mode != "any")) {
         return name + ": invalid mission. " + reason;
       }
+      out.mission_files.insert(id, path);
       out.missions.append(path);
     }
     return {};
@@ -425,11 +531,13 @@ auto Reader::assets(const QString& key) -> QString {
       return "Missing or invalid " + key + " file " + file;
     }
     if (language) {
-      const auto doc = QJsonDocument::fromJson(bytes);
-      if (!file.endsWith(".json") || !doc.isObject() || !valid_id(target)) {
+      if (!file.endsWith(".json") || !valid_id(target)) {
         return "Invalid translation table " + file;
       }
-      const auto items = doc.object();
+      QJsonObject items;
+      if (const auto problem = read_object(file, bytes, items); !problem.isEmpty()) {
+        return problem;
+      }
       auto& table = out.translations[target];
       for (auto text = items.begin(); text != items.end(); ++text) {
         if (text.key().isEmpty() || !text.value().isString() ||
@@ -476,19 +584,23 @@ auto discover(const QString& directory) -> QList<Package> {
   const QDir root(directory);
   const auto entries = root.entryInfoList(
       QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDir::Name);
-  QMap<QString, int> counts;
+  QMap<QString, QStringList> folders;
   for (const auto& entry : entries) {
     const auto path = entry.canonicalFilePath();
     if (path.isEmpty() || !QFileInfo::exists(QDir(path).filePath("manifest.json"))) {
       continue;
     }
     Package p = describe(path);
-    ++counts[p.id];
+    folders[p.id].append(entry.fileName());
     packages.append(std::move(p));
   }
   for (auto& package : packages) {
-    if (!package.id.isEmpty() && counts.value(package.id) > 1) {
-      package.error = "Duplicate package ID " + package.id;
+    const auto copies = folders.value(package.id);
+    if (copies.size() > 1 && valid_id(package.id)) {
+      package.error = "Duplicate package ID " + package.id + " in folders " +
+                      copies.at(0) + " and " + copies.at(1) +
+                      (copies.size() > 2 ? " and others." : ".") +
+                      " Keep only one copy.";
     }
   }
   return packages;
@@ -522,7 +634,6 @@ auto resolve(const QList<Package>& packages,
   }
   QCryptographicHash hash(QCryptographicHash::Sha256);
   qint64 remaining = 512 * k_mib;
-  QSet<QString> ids;
   for (const auto& id : std::as_const(out.order)) {
     const auto pack = std::find_if(packages.cbegin(),
                                    packages.cend(),
@@ -532,7 +643,7 @@ auto resolve(const QList<Package>& packages,
     hash.addData(
         QCryptographicHash::hash(QJsonDocument(manifest).toJson(QJsonDocument::Compact),
                                  QCryptographicHash::Sha256));
-    Reader loader{*pack, out, hash, remaining, ids, {}};
+    Reader loader{*pack, out, hash, remaining, {}};
     error = definitions(*pack, out);
     if (error.isEmpty()) {
       error = loader.maps(true);

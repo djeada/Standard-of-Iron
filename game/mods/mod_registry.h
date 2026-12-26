@@ -31,6 +31,7 @@ struct Content {
   QString profile;
   QStringList maps;
   QStringList missions;
+  QMap<QString, QString> mission_files;
   QMap<QString, QString> mission_maps;
   QMap<QString, QJsonObject> troops;
   QMap<QString, QJsonObject> nations;
@@ -58,8 +59,17 @@ public:
   }
   [[nodiscard]] auto profile_id() const -> QString { return m_active.profile; }
   [[nodiscard]] auto active_ids() const -> QStringList { return m_active.order; }
+  // The next launch can differ from both the running game and the last
+  // attempted edit. Rejected changes must not hide a valid saved order.
+  [[nodiscard]] auto selection_valid() const -> bool { return m_selection_valid; }
+  [[nodiscard]] auto needs_restart() const -> bool { return m_needs_restart; }
+  [[nodiscard]] auto selected_ids() const -> QStringList { return m_selected; }
+  [[nodiscard]] auto planned_order() const -> QStringList { return m_planned_order; }
   [[nodiscard]] auto mission_paths() const -> QStringList { return m_active.missions; }
   [[nodiscard]] auto map_paths() const -> QStringList { return m_active.maps; }
+  [[nodiscard]] auto mission_path(const QString& id) const -> QString {
+    return m_active.mission_files.value(id);
+  }
   [[nodiscard]] auto mission_map(const QString& path) const -> QString {
     return content().mission_maps.value(path);
   }
@@ -94,12 +104,16 @@ private:
   }
   void scan();
   auto build(const QStringList& ids, Content& out) -> bool;
-  auto persist(const QStringList& ids) -> bool;
+  auto persist(const QStringList& ids, const Content& selection) -> bool;
+  auto refresh_selection(bool reload) -> bool;
   auto read_selection() -> QStringList;
-  void mark_selection(const QStringList& ids);
+  void mark_selection(const QStringList& ids, const Content* validated);
   QString m_directory;
   QString m_error;
   QStringList m_selected;
+  QStringList m_planned_order;
+  bool m_selection_valid = true;
+  bool m_needs_restart = false;
   QList<Package> m_packages;
   Content m_active;
   std::shared_ptr<const Translations> m_dictionary;

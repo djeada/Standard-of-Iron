@@ -28,11 +28,14 @@ protected:
 
   void TearDown() override { EXPECT_TRUE(registry().initialize({})); }
 
-  auto put(const QString& path, const QJsonObject& data) const -> bool {
+  auto write_bytes(const QString& path, const QByteArray& bytes) const -> bool {
     QFile file(dir.filePath(path));
-    const auto bytes = QJsonDocument(data).toJson();
     return QDir().mkpath(QFileInfo(file).absolutePath()) &&
            file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+  }
+
+  auto put(const QString& path, const QJsonObject& data) const -> bool {
+    return write_bytes(path, QJsonDocument(data).toJson());
   }
 
   auto pack(const QString& id,
@@ -85,18 +88,75 @@ TEST_F(ModRegistryTest,
 TEST_F(ModRegistryTest, RejectsIncompatibleAndConflictingPacksOnlyWhenSelected) {
   ASSERT_TRUE(pack("old", {{"engine", "0.1"}}));
   ASSERT_TRUE(pack("future", {{"schema", 2}}));
-  ASSERT_TRUE(pack("clash"));
+  ASSERT_TRUE(pack("clash", {}, "original"));
   ASSERT_TRUE(pack("clash", {}, "another"));
   ASSERT_TRUE(registry().initialize(dir.path()));
   EXPECT_FALSE(registry().set_enabled("old", true));
+  EXPECT_TRUE(registry().error().contains("engine 0.4"));
+  EXPECT_TRUE(registry().error().contains("targets 0.1"));
   EXPECT_FALSE(registry().set_enabled("future", true));
+  EXPECT_TRUE(registry().error().contains("schema 1"));
+  EXPECT_TRUE(registry().error().contains("targets 2"));
   EXPECT_FALSE(registry().set_enabled("clash", true));
   EXPECT_TRUE(registry().error().contains("Duplicate package ID clash"));
+  EXPECT_TRUE(registry().error().contains("another and original"));
   ASSERT_TRUE(pack("a", {{"load_after", QJsonArray{"b"}}}));
   ASSERT_TRUE(pack("b", {{"dependencies", QJsonArray{"a"}}}));
   ASSERT_TRUE(registry().set_enabled("a", true));
   EXPECT_FALSE(registry().set_enabled("b", true));
   EXPECT_EQ(registry().error(), QStringLiteral("Circular mod order: a, b"));
+}
+
+TEST_F(ModRegistryTest, PointsToBrokenJsonInEachPackageFile) {
+  const QByteArray bad = "{\n  \"Hügel\": !}";
+  ASSERT_TRUE(write_bytes("hills/manifest.json", bad));
+  EXPECT_FALSE(registry().initialize(dir.path(), true));
+  EXPECT_TRUE(registry().error().contains("manifest.json (line 2, column 12)"))
+      << registry().error().toStdString();
+
+  ASSERT_TRUE(write_bytes("hills/content.json", bad));
+  for (const auto& field : {"missions", "maps", "battlefields", "translations"}) {
+    QJsonObject spec;
+    if (QString::fromLatin1(field) == "translations") {
+      spec[field] = QJsonObject{{"de", "content.json"}};
+    } else {
+      spec[field] = QJsonArray{"content.json"};
+    }
+    ASSERT_TRUE(pack("hills", spec));
+    EXPECT_FALSE(registry().initialize(dir.path(), true));
+    EXPECT_TRUE(registry().error().contains("content.json (line 2, column 12)"))
+        << field << " " << registry().error().toStdString();
+  }
+}
+
+TEST_F(ModRegistryTest, ExplainsInvalidDefinitionFieldsAndStatRanges) {
+  QJsonObject troop{{"id", "hills.guard"}, {"name", "Guard"}, {"base", "spearman"}};
+  troop["heath"] = 100;
+  ASSERT_TRUE(pack("hills", {{"troops", QJsonArray{troop}}}));
+  EXPECT_FALSE(registry().initialize(dir.path(), true));
+  EXPECT_TRUE(registry().error().contains("hills.guard"));
+  EXPECT_TRUE(registry().error().contains("Unknown troop field heath"));
+  troop.remove("heath");
+  troop["health"] = 12.5;
+  ASSERT_TRUE(pack("hills", {{"troops", QJsonArray{troop}}}));
+  EXPECT_FALSE(registry().initialize(dir.path(), true));
+  EXPECT_TRUE(
+      registry().error().contains("health must be an integer from 1 to 1000000"));
+  troop["health"] = 100;
+  QJsonObject nation{{"id", "hills.watch"},
+                     {"name", "Watch"},
+                     {"base", "roman_republic"},
+                     {"troops", QJsonObject{{"archer", "hills.guard"}}}};
+  ASSERT_TRUE(
+      pack("hills", {{"troops", QJsonArray{troop}}, {"nations", QJsonArray{nation}}}));
+  EXPECT_FALSE(registry().initialize(dir.path(), true));
+  EXPECT_TRUE(registry().error().contains("hills.guard must use base archer"));
+  nation["troops"] = QJsonObject{{"spearman", "hills.guard"}};
+  nation["tropos"] = QJsonObject{};
+  ASSERT_TRUE(
+      pack("hills", {{"troops", QJsonArray{troop}}, {"nations", QJsonArray{nation}}}));
+  EXPECT_FALSE(registry().initialize(dir.path(), true));
+  EXPECT_TRUE(registry().error().contains("Unknown nation field tropos"));
 }
 
 TEST_F(ModRegistryTest, InvalidSelectionFallsBackToBaseWithoutPartialContent) {

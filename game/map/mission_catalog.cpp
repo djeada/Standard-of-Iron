@@ -240,13 +240,8 @@ auto MissionCatalog::resolve_mission_file(const QString& mission_id) -> QString 
       return candidate;
     }
   }
-  // Mods declare IDs in the file. The filename need not match the ID.
-  for (const QString& path : Game::Mods::registry().mission_paths()) {
-    if (read_json_object(path).value(QLatin1String(ID)).toString() == mission_id) {
-      return path;
-    }
-  }
-  return {};
+  // Use the startup index, including when a package uses a different filename.
+  return Game::Mods::registry().mission_path(mission_id);
 }
 
 auto MissionCatalog::campaign_mission_ids() -> QSet<QString> {

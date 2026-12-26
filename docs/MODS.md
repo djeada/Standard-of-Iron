@@ -11,6 +11,18 @@ A mod is a folder of data for single-player games. You can make a mission, give 
 
 To return to the original game, choose **Mods → Disable all**, confirm and restart. You can leave the files in place. If a broken selection stops you reaching the menu, close the game and move `enabled.json` out of the mods folder. The game starts with the base content when the selection is missing or invalid.
 
+## Read the Mods screen
+
+**Active** counts packages in the running game. **Selected** counts the packages saved for the next launch. Each selected package shows its load position once the selection is valid. You can select the folder path and copy it, or use **Open folder**. Move through the list with the arrow keys and press **Enter** or **Space** to toggle a package.
+
+| What you see            | What to do                                                                                                                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| On or off after restart | Restart once after making all your changes. A rejected edit leaves your last valid selection in place.                                                                                 |
+| Blocked                 | Resolve the error and choose **Refresh**. A blocked selection starts the base game on the next launch.                                                                                 |
+| Folder missing          | Restore the folder or select the missing entry and choose **Disable**. Disable any dependent mods first. If several files are missing, **Disable all** lets you rebuild the selection. |
+| Duplicate package ID    | Move one of the listed folders outside the mods directory. Renaming a folder leaves its manifest ID unchanged.                                                                         |
+| JSON error              | Open the indicated file at the reported line and column. Check the preceding comma, quote or bracket too.                                                                              |
+
 ## Make your first mod
 
 Copy [Hillwatch](../examples/mods/hillwatch) and rename its folder. Change `hillwatch` in the manifest and mission IDs to your own ID, including references in `troops`, `nations` and the mission's `player_setup`. Give the mission a distinct title. Remove the `translations` entry or give the new source strings their own translations. Two packages cannot translate the same source text in the same language.
@@ -34,7 +46,7 @@ The mission file needs its own ID, such as `riverguard.ford`. Use [last_watch.js
 
 - Use UTF-8 JSON. The five fields above the content list are required. Schema 1 matches the engine's major and minor version exactly. Patch updates within 0.4 are compatible. Use three decimal components for your mod version.
 - Package IDs start with a lowercase ASCII letter and contain up to 48 lowercase letters, digits, underscores or hyphens. Troop, nation and mission IDs use `package.local_id` with the same rules for each part. Each content ID has one owner. Duplicate package IDs invalidate both copies.
-- Optional metadata includes `description`, `author` and `license`. Use plain text. Unknown top-level fields are errors.
+- Optional metadata includes `description`, `author` and `license`. Use plain text. Unknown fields in the manifest, troop definitions and nation presets are errors. Check the spelling and the reported entry if validation fails.
 - `"dependencies": ["riverguard"]` requires players to enable River Guard first. List every other package whose units or nations you reference. `"load_after": ["riverguard"]` only orders the two packages when both are enabled. Among packages ready to load, the first ID in alphabetical order wins. Cycles are errors.
 - Declare files individually using relative paths with forward slashes. Absolute paths, parent paths and symbolic links are rejected. The manifest limit is 1 MiB. Each list or asset table accepts up to 128 entries. Up to 128 packages and 512 MiB of declared content files can be active together.
 
@@ -80,6 +92,6 @@ cmake --build build --target content_validator
 
 Pass a **parent folder** containing your mod and its dependencies. The validator checks every package together, prints their load order and checks mission content without changing the player's selection. The example should report `Mod order: hillwatch`. Share just your package folder with its manifest, declared files, license and any dependency instructions. Leave out `enabled.json`, saves and replays.
 
-**Refresh** rescans packages. For active mods it also reloads translation tables when the rest of the content is unchanged. Reopen the mission list to see updated text. Close the game before editing other files. Enabling or disabling a package always takes effect on restart. A failed change keeps the previous selection.
+**Refresh** rescans packages and reloads translation tables when the saved selection matches the running content. Reopen the mission list to see updated text. If a restart is pending, restart before testing a translation. Close the game before editing other files.
 
-Each active set has its own saves and replays under `mod-profiles`. Changing a manifest, version, load order or gameplay asset can create a new profile. Translation table edits alone preserve it. Keep a copy of the exact old package versions and their installation paths to resume a campaign or replay. To play multiplayer, disable all mods and restart.
+Each active set has its own saves and replays under `mod-profiles`. Changing a manifest, version, load order or gameplay asset can create a new profile. Translation table edits alone preserve it. Keep a copy of the exact versions you played. Mission saves can find the same mission and its battlefield after you rename a package folder. Keep the original installation paths for skirmish saves and replays. To play multiplayer, disable all mods and restart.

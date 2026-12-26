@@ -10,6 +10,9 @@ class ModManager final : public QObject {
   Q_PROPERTY(bool has_active_mods READ has_active_mods NOTIFY changed)
   Q_PROPERTY(QVariantList entries READ entries NOTIFY changed)
   Q_PROPERTY(QString error READ error NOTIFY changed)
+  Q_PROPERTY(bool selection_valid READ selection_valid NOTIFY changed)
+  Q_PROPERTY(int active_count READ active_count NOTIFY changed)
+  Q_PROPERTY(int selected_count READ selected_count NOTIFY changed)
   Q_PROPERTY(bool needs_restart READ needs_restart NOTIFY changed)
 
 public:
@@ -19,6 +22,9 @@ public:
   [[nodiscard]] auto has_active_mods() const -> bool;
   [[nodiscard]] auto entries() const -> QVariantList;
   [[nodiscard]] auto error() const -> QString;
+  [[nodiscard]] auto selection_valid() const -> bool;
+  [[nodiscard]] auto active_count() const -> int;
+  [[nodiscard]] auto selected_count() const -> int;
   [[nodiscard]] auto needs_restart() const -> bool;
 
   Q_INVOKABLE void refresh(bool reload_translations);
@@ -34,5 +40,4 @@ private:
   void update_entries();
 
   QVariantList m_entries;
-  bool m_needs_restart = false;
 };

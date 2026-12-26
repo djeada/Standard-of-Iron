@@ -46,11 +46,13 @@ auto Registry::read_selection() -> QStringList {
 void Registry::scan() {
   m_error.clear();
   m_packages = Detail::discover(m_directory);
-  mark_selection(m_selected);
 }
 
-void Registry::mark_selection(const QStringList& ids) {
+void Registry::mark_selection(const QStringList& ids, const Content* validated) {
   m_selected = ids;
+  m_selection_valid = validated != nullptr;
+  m_planned_order = validated ? validated->order : QStringList{};
+  m_needs_restart = validated && validated->profile != m_active.profile;
   for (auto& package : m_packages) {
     package.enabled = ids.contains(package.id);
     package.active = m_active.order.contains(package.id);
@@ -66,7 +68,7 @@ auto Registry::build(const QStringList& ids, Content& out) -> bool {
 auto Registry::initialize(const QString& directory, bool validate_all) -> bool {
   m_directory = directory;
   m_active = {};
-  m_selected.clear();
+  mark_selection({}, nullptr);
   std::atomic_store(&m_dictionary, std::shared_ptr<const Translations>{});
   scan();
   QStringList ids;
@@ -89,24 +91,41 @@ auto Registry::initialize(const QString& directory, bool validate_all) -> bool {
   const bool valid = m_error.isEmpty() && build(ids, scratch);
   if (valid) {
     m_active = std::move(scratch);
-    std::atomic_store(&m_dictionary,
-                      std::make_shared<const Translations>(m_active.translations));
+    std::atomic_store(
+        &m_dictionary,
+        std::make_shared<const Translations>(std::move(m_active.translations)));
   }
-  mark_selection(ids);
+  mark_selection(ids, valid ? &m_active : nullptr);
   return valid;
 }
 
 void Registry::refresh() {
+  refresh_selection(false);
+}
+
+auto Registry::reload_translations() -> bool {
+  return refresh_selection(true);
+}
+
+auto Registry::refresh_selection(bool reload) -> bool {
   scan();
   const auto ids = read_selection();
   Content scratch;
-  if (m_error.isEmpty()) {
-    build(ids, scratch);
+  const bool valid = m_error.isEmpty() && build(ids, scratch);
+  mark_selection(ids, valid ? &scratch : nullptr);
+
+  // Reuse the validated content. Never mix a pending package's dictionary
+  // into the running game or rescan an entire collection twice on Refresh.
+  if (!reload || !valid || m_active.order.isEmpty() || m_needs_restart) {
+    return false;
   }
-  mark_selection(ids);
+  std::atomic_store(
+      &m_dictionary,
+      std::make_shared<const Translations>(std::move(scratch.translations)));
+  return true;
 }
 
-auto Registry::persist(const QStringList& ids) -> bool {
+auto Registry::persist(const QStringList& ids, const Content& selection) -> bool {
   if (m_directory.isEmpty() || QFileInfo(m_directory).isSymLink() ||
       !QDir().mkpath(m_directory)) {
     m_error = QStringLiteral("Cannot create the mods folder.");
@@ -122,7 +141,7 @@ auto Registry::persist(const QStringList& ids) -> bool {
     return false;
   }
   m_error.clear();
-  mark_selection(ids);
+  mark_selection(ids, &selection);
   return true;
 }
 
@@ -130,42 +149,31 @@ auto Registry::set_enabled(const QString& id, bool enabled) -> bool {
   scan();
   auto ids = read_selection();
   if (!m_error.isEmpty()) {
+    mark_selection(ids, nullptr);
     return false;
   }
-  mark_selection(ids);
   ids.removeAll(id);
   if (enabled) {
     ids.append(id);
   }
   ids.sort();
   Content scratch;
-  return build(ids, scratch) && persist(ids);
+  if (build(ids, scratch) && persist(ids, scratch)) {
+    return true;
+  }
+
+  // A refresh also accounts for changes on disk since the last menu visit.
+  // Preserve the attempted edit's diagnostic if the saved selection is sound.
+  const QString rejected = m_error;
+  refresh();
+  if (m_selection_valid) {
+    m_error = rejected;
+  }
+  return false;
 }
 
 auto Registry::reset() -> bool {
-  return persist({});
-}
-
-auto Registry::reload_translations() -> bool {
-  if (!m_error.isEmpty()) {
-    return false;
-  }
-  if (m_active.order.isEmpty()) {
-    return true;
-  }
-  scan();
-  Content scratch;
-  if (!build(m_active.order, scratch)) {
-    return false;
-  }
-  if (scratch.profile != m_active.profile) {
-    m_error = QStringLiteral("Gameplay data changed. Restart to apply your mods.");
-    return false;
-  }
-  std::atomic_store(
-      &m_dictionary,
-      std::make_shared<const Translations>(std::move(scratch.translations)));
-  return true;
+  return persist({}, {});
 }
 
 } // namespace Game::Mods

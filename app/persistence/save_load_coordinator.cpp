@@ -21,6 +21,7 @@
 #include "game/map/terrain_service.h"
 #include "game/mission/campaign_manager.h"
 #include "game/mission/mission_wave_runtime.h"
+#include "game/mods/mod_registry.h"
 #include "game/render_bridge/game_state_serializer.h"
 #include "game/save/serialization.h"
 #include "game/session/deterministic_rng.h"
@@ -251,6 +252,13 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) con
       session.nations(), metadata);
   Game::Systems::GameStateSerializer::restore_level_from_metadata(metadata,
                                                                   context.level);
+  // The save service already matched the content profile. A mission's local
+  // terrain follows its package if the player moved or renamed the folder.
+  const auto& mods = Game::Mods::registry();
+  const auto installed = mods.mission_path(record.mission_id);
+  if (!installed.isEmpty()) {
+    context.level.map_path = mods.mission_map(installed);
+  }
   Game::Systems::GameStateSerializer::restore_runtime_from_metadata(
       metadata, context.runtime_snapshot);
   context.apply_runtime_snapshot(context.runtime_snapshot);

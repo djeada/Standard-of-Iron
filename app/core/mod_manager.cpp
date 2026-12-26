@@ -6,6 +6,8 @@
 #include <QUrl>
 #include <QVariantMap>
 
+#include <utility>
+
 #include "game/mods/mod_registry.h"
 
 ModManager::ModManager(QObject* parent)
@@ -29,22 +31,59 @@ auto ModManager::error() const -> QString {
   return Game::Mods::registry().error();
 }
 
+auto ModManager::selection_valid() const -> bool {
+  return Game::Mods::registry().selection_valid();
+}
+
+auto ModManager::active_count() const -> int {
+  return static_cast<int>(Game::Mods::registry().active_ids().size());
+}
+
+auto ModManager::selected_count() const -> int {
+  return static_cast<int>(Game::Mods::registry().selected_ids().size());
+}
+
 auto ModManager::needs_restart() const -> bool {
-  return m_needs_restart;
+  return Game::Mods::registry().needs_restart();
 }
 
 void ModManager::update_entries() {
   m_entries.clear();
-  m_needs_restart = false;
-  auto missing = Game::Mods::registry().active_ids();
-  for (const auto& package : Game::Mods::registry().packages()) {
+  const auto& mods = Game::Mods::registry();
+  const auto order = mods.planned_order();
+  auto missing = mods.active_ids();
+  missing.append(mods.selected_ids());
+  missing.removeDuplicates();
+  auto packages = mods.packages();
+  for (const auto& package : std::as_const(packages)) {
     missing.removeAll(package.id);
-    m_needs_restart = m_needs_restart || package.active != package.enabled;
+  }
+
+  // Keep missing IDs actionable so a player can disable a removed package
+  // without resetting all the other selections.
+  for (const auto& id : std::as_const(missing)) {
+    Game::Mods::Package absent;
+    absent.id = id;
+    absent.name = id;
+    absent.error =
+        mods.selected_ids().contains(id)
+            ? QStringLiteral("Folder missing. Restore the package or disable it.")
+            : QStringLiteral("Folder missing. Restart to finish disabling this mod.");
+    absent.active = mods.active_ids().contains(id);
+    absent.enabled = mods.selected_ids().contains(id);
+    packages.append(absent);
+  }
+  for (const auto& package : std::as_const(packages)) {
     m_entries.append(QVariantMap{
         {QStringLiteral("id"), package.id},
         {QStringLiteral("name"), package.name},
         {QStringLiteral("version"), package.version},
         {QStringLiteral("description"), package.description},
+        {QStringLiteral("author"),
+         package.manifest.value("author").toString().trimmed().left(100)},
+        {QStringLiteral("folder"), QFileInfo(package.root).fileName()},
+        {QStringLiteral("load_position"),
+         static_cast<int>(order.indexOf(package.id)) + 1},
         {QStringLiteral("dependencies"),
          package.dependencies.join(QStringLiteral(", "))},
         {QStringLiteral("error"), package.error},
@@ -52,15 +91,14 @@ void ModManager::update_entries() {
         {QStringLiteral("enabled"), package.enabled},
     });
   }
-  // An active package can have been removed from disk since startup.
-  m_needs_restart = m_needs_restart || !missing.isEmpty();
   emit changed();
 }
 
 void ModManager::refresh(bool reload_translations) {
   auto& mods = Game::Mods::registry();
-  mods.refresh();
-  if (reload_translations && mods.error().isEmpty() && mods.reload_translations()) {
+  if (!reload_translations) {
+    mods.refresh();
+  } else if (mods.reload_translations()) {
     emit translations_reloaded();
   }
   update_entries();

@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include "app/core/mod_manager.h"
 #include "app/session/multiplayer_coordinator.h"
 #include "game/command/replay.h"
 #include "game/map/json_file.h"
@@ -58,6 +59,110 @@ protected:
                        {"name", "Hillwatch"},
                        {"version", "1.0.0"}};
 };
+
+TEST_F(ModRuntimeTest, ManagerKeepsTheSavedOrderWhenAChangeIsRejected) {
+  manifest["author"] = "Hillwatch Team";
+  manifest["dependencies"] = QJsonArray{"valley"};
+  ASSERT_TRUE(write("manifest.json", manifest));
+  ASSERT_TRUE(QDir(directory.path()).mkdir("valley"));
+  auto base = manifest;
+  base["id"] = "valley";
+  base["name"] = "Valley";
+  base.remove("dependencies");
+  ASSERT_TRUE(write("../valley/manifest.json", base));
+
+  ModManager manager;
+  manager.refresh(false);
+  ASSERT_EQ(manager.entries().size(), 2);
+  manager.set_enabled("valley", true);
+  manager.set_enabled("hillwatch", true);
+  ASSERT_TRUE(manager.error().isEmpty()) << manager.error().toStdString();
+  EXPECT_TRUE(manager.selection_valid());
+  EXPECT_TRUE(manager.needs_restart());
+  EXPECT_EQ(manager.active_count(), 0);
+  EXPECT_EQ(manager.selected_count(), 2);
+  const auto entries = manager.entries();
+  EXPECT_EQ(entries.front().toMap().value("author").toString(), "Hillwatch Team");
+  EXPECT_EQ(entries.front().toMap().value("folder").toString(), "hillwatch");
+  EXPECT_EQ(entries.front().toMap().value("load_position").toInt(), 2);
+  EXPECT_EQ(entries.back().toMap().value("load_position").toInt(), 1);
+
+  manager.set_enabled("valley", false);
+  EXPECT_FALSE(manager.error().isEmpty());
+  EXPECT_TRUE(manager.selection_valid());
+  EXPECT_TRUE(manager.needs_restart());
+  EXPECT_EQ(manager.entries(), entries);
+  ASSERT_TRUE(registry().initialize(directory.path()));
+  EXPECT_EQ(registry().active_ids(), (QStringList{"valley", "hillwatch"}));
+  EXPECT_FALSE(registry().needs_restart());
+}
+
+TEST_F(ModRuntimeTest, RemovingAPackageKeepsItActionableUntilRestart) {
+  ASSERT_TRUE(QDir(directory.path()).mkdir("valley"));
+  auto other = manifest;
+  other["id"] = "valley";
+  ASSERT_TRUE(write("../valley/manifest.json", other));
+  ASSERT_TRUE(registry().set_enabled("valley", true));
+  ASSERT_TRUE(registry().set_enabled("hillwatch", true));
+  ASSERT_TRUE(registry().initialize(directory.path()));
+
+  ModManager manager;
+  ASSERT_TRUE(QFile::remove(path("manifest.json")));
+  manager.refresh(true);
+  EXPECT_FALSE(manager.selection_valid());
+  EXPECT_FALSE(manager.needs_restart());
+  EXPECT_EQ(manager.active_count(), 2);
+  EXPECT_EQ(manager.selected_count(), 2);
+  ASSERT_EQ(manager.entries().size(), 2);
+  const auto missing = manager.entries().back().toMap();
+  EXPECT_EQ(missing.value("id").toString(), "hillwatch");
+  EXPECT_TRUE(missing.value("enabled").toBool());
+  EXPECT_FALSE(missing.value("error").toString().isEmpty());
+  EXPECT_EQ(missing.value("load_position").toInt(), 0);
+
+  manager.set_enabled("hillwatch", false);
+  ASSERT_TRUE(manager.selection_valid()) << manager.error().toStdString();
+  EXPECT_TRUE(manager.needs_restart());
+  EXPECT_EQ(manager.selected_count(), 1);
+  EXPECT_EQ(manager.active_count(), 2);
+  EXPECT_TRUE(manager.error().isEmpty());
+  ASSERT_TRUE(registry().initialize(directory.path()));
+  manager.refresh(false);
+  EXPECT_EQ(manager.entries().size(), 1);
+  EXPECT_EQ(registry().active_ids(), QStringList{"valley"});
+}
+
+TEST_F(ModRuntimeTest, RefreshReloadsOnlyTheUnchangedActiveProfile) {
+  manifest["translations"] = QJsonObject{{"de", "de.json"}};
+  ASSERT_TRUE(write("de.json", {{"Keep", "Burg"}}));
+  ASSERT_TRUE(write("manifest.json", manifest));
+  ASSERT_TRUE(registry().set_enabled("hillwatch", true));
+  ASSERT_TRUE(registry().initialize(directory.path()));
+  ModManager manager;
+  int reloads = 0;
+  QObject::connect(&manager,
+                   &ModManager::translations_reloaded,
+                   &manager,
+                   [&reloads]() { ++reloads; });
+  ASSERT_TRUE(write("de.json", {{"Keep", "Festung"}}));
+  manager.refresh(true);
+  EXPECT_EQ(reloads, 1);
+  EXPECT_EQ(registry().translate("de", "Keep"), "Festung");
+  EXPECT_FALSE(manager.needs_restart());
+
+  manifest["version"] = "1.0.1";
+  ASSERT_TRUE(write("manifest.json", manifest));
+  ASSERT_TRUE(write("de.json", {{"Keep", "Turm"}}));
+  manager.refresh(true);
+  EXPECT_TRUE(manager.needs_restart());
+  EXPECT_TRUE(manager.selection_valid());
+  EXPECT_EQ(registry().translate("de", "Keep"), "Festung");
+  EXPECT_EQ(reloads, 1);
+  manager.disable_all();
+  EXPECT_TRUE(manager.needs_restart());
+  EXPECT_EQ(manager.selected_count(), 0);
+  EXPECT_EQ(manager.active_count(), 1);
+}
 
 TEST_F(ModRuntimeTest, OnlyDeclaredSkirmishesAndMissionsReachTheirMenus) {
   const auto base_maps = MapCatalog::available_maps().size();
@@ -138,8 +243,17 @@ TEST_F(ModRuntimeTest, OnlyDeclaredSkirmishesAndMissionsReachTheirMenus) {
   EXPECT_TRUE(Game::Map::MapContextStore::acquire(definition.map_path, &error).valid())
       << error.toStdString();
 
+  const auto profile = registry().profile_id();
+  ASSERT_TRUE(QDir(directory.path()).rename("hillwatch", "renamed"));
+  ASSERT_TRUE(registry().initialize(directory.path()));
+  EXPECT_EQ(registry().profile_id(), profile);
+  const auto relocated = registry().mission_path(id);
+  EXPECT_EQ(relocated,
+            QFileInfo(directory.filePath("renamed/scenario.json")).canonicalFilePath());
+  EXPECT_EQ(registry().mission_map(relocated),
+            QFileInfo(directory.filePath("renamed/pass.json")).canonicalFilePath());
   ASSERT_TRUE(registry().reset());
-  EXPECT_EQ(MissionCatalog::resolve_mission_file(id), file);
+  EXPECT_EQ(MissionCatalog::resolve_mission_file(id), relocated);
   ASSERT_TRUE(registry().initialize(directory.path()));
   EXPECT_TRUE(MissionCatalog::resolve_mission_file(id).isEmpty());
   EXPECT_EQ(MapCatalog::available_maps().size(), base_maps);
