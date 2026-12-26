@@ -3,11 +3,15 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <numbers>
-#include <optional>
 
 #include "animation/pose_curve.h"
+#include "animation/pose_interpolation.h"
 #include "animation/rig/pose_fk.h"
+#include "animation/traversal/ground.h"
+#include "animation/traversal/mount.h"
+#include "animation/traversal/wall.h"
 
 namespace Animation {
 namespace {
@@ -20,991 +24,153 @@ using PoseFk::radians;
 using PoseFk::rot_x;
 using PoseFk::rot_y;
 using PoseFk::rot_z;
-using PoseFk::smoothstep;
+using PoseInterpolation::lerp;
+using PoseInterpolation::smoothstep;
 using PoseFk::sub;
 using PoseFk::transform;
-using Limb = TraversalLimb;
-using Hold = TraversalHold;
+using namespace Traversal;
 
-// Angles are in degrees. `tip`, `roll` and `turn` take the whole body with them,
-// `pitch`, `lean` and `twist` only what is above the hips.
-struct Key {
-  float phase{0.0F};
-  PoseVec3 hips{};
-  float tip{0.0F};
-  float roll{0.0F};
-  float turn{0.0F};
-  float pitch{0.0F};
-  float lean{0.0F};
-  float twist{0.0F};
-  float look{0.0F};
-  LimbAim arm_l{};
-  LimbAim arm_r{};
-  LimbAim leg_l{};
-  LimbAim leg_r{};
-  float toe_l{0.0F};
-  float toe_r{0.0F};
-};
-
-struct PathKey {
-  float phase{0.0F};
-  float forward{0.0F};
-  float up{0.0F};
+struct RootMotion {
+  PoseVec3 path{};
   float turn{0.0F};
 };
 
-// The body goes up a face this far out from it.
-constexpr float k_wall_distance = 0.42F;
-// With a hand stretched to its hold the feet are this far below it.
-constexpr float k_hang_height = -1.87F;
-// One cycle of climbing is a pull with each hand.
-constexpr float k_climb_rise = 1.46F;
-constexpr float k_wall_run_rise = 2.47F;
-constexpr float k_vault_from = -1.5F;
-constexpr float k_vault_to = 1.9F;
-constexpr float k_tumble_length = 3.3F;
-
-constexpr std::array<PathKey, 8> k_wall_run_path{{
-    {0.0F, -1.00F, 0.0F},
-    {0.08F, -0.85F, 0.0F},
-    {0.20F, -0.70F, 0.0F},
-    {0.36F, -0.59F, 0.0F},
-    {0.56F, -0.49F, 0.0F},
-    {0.76F, -0.44F, 0.0F},
-    {0.92F, -k_wall_distance, 0.0F},
-    {1.0F, -k_wall_distance, 0.0F},
-}};
-
-// He comes into the pull-up already rising and leaves it already walking, so
-// the first and the last key lie outside the move.
-constexpr std::array<PathKey, 10> k_mantle_path{{
-    {-0.10F, -k_wall_distance, k_hang_height - 0.10F},
-    {0.0F, -k_wall_distance, k_hang_height},
-    {0.14F, -0.42F, -1.66F},
-    {0.34F, -0.42F, -1.24F},
-    {0.50F, -0.34F, -0.84F},
-    {0.64F, -0.14F, -0.46F},
-    {0.80F, 0.12F, -0.10F},
-    {0.90F, 0.29F, 0.0F},
-    {1.0F, 0.48F, 0.0F},
-    {1.10F, 0.66F, 0.0F},
-}};
-
-constexpr std::array<PathKey, 8> k_vault_path{{
-    {0.0F, 0.0F, -1.0F},
-    {0.12F, 0.0F, -0.93F},
-    {0.30F, 0.0F, -0.62F},
-    {0.43F, 0.0F, -0.54F},
-    {0.58F, 0.0F, -0.62F},
-    {0.72F, 0.0F, -0.82F},
-    {0.85F, 0.0F, -1.0F},
-    {1.0F, 0.0F, -1.0F},
-}};
-
-// Beside the horse he faces its flank. He turns to its head as his leg goes over.
-constexpr std::array<PathKey, 9> k_mount_path{{
-    {0.0F, -0.78F, -0.76F, 90.0F},
-    {0.15F, -0.66F, -0.76F, 90.0F},
-    {0.25F, -0.62F, -0.70F, 90.0F},
-    {0.37F, -0.55F, -0.33F, 88.0F},
-    {0.49F, -0.42F, 0.0F, 78.0F},
-    {0.61F, -0.22F, 0.14F, 50.0F},
-    {0.73F, -0.07F, 0.09F, 20.0F},
-    {0.88F, 0.0F, 0.0F, 2.0F},
-    {1.0F, 0.0F, 0.0F, 0.0F},
-}};
-
-// The pose a hand has just caught its hold in: the left stretched up, the
-// right on the hold below it, the right foot high and about to push.
-constexpr Key k_caught{
-    .hips = {-0.04F, 0.957F, 0.08F},
-    .pitch = 8.0F,
-    .lean = -12.0F,
-    .twist = 14.0F,
-    .look = -22.0F,
-    .arm_l = {20.0F, 70.0F, 0.0F, 60.0F},
-    .arm_r = {-30.0F, 50.0F, 0.0F, 100.0F},
-    .leg_l = {4.0F, 14.0F, 0.0F, 26.0F},
-    .leg_r = {32.0F, 74.0F, 0.0F, 100.0F},
-    .toe_l = -30.0F,
-    .toe_r = 0.0F,
-};
-
-constexpr auto at_phase(Key key, float phase) -> Key {
-  key.phase = phase;
-  return key;
+auto vault(float phase) -> RootMotion {
+  PoseCurveSample<PathKey> const at{k_vault_path, phase};
+  float const z = k_vault_from + ((k_vault_to - k_vault_from) * phase);
+  return {{0.0F, at(&PathKey::up), z}};
 }
 
-constexpr auto mirrored(const Key& key, float phase) -> Key {
-  Key out = key;
-  out.phase = phase;
-  out.hips.x = -key.hips.x;
-  out.roll = -key.roll;
-  out.turn = -key.turn;
-  out.lean = -key.lean;
-  out.twist = -key.twist;
-  out.arm_l = key.arm_r;
-  out.arm_r = key.arm_l;
-  out.leg_l = key.leg_r;
-  out.leg_r = key.leg_l;
-  out.toe_l = key.toe_r;
-  out.toe_r = key.toe_l;
-  return out;
+auto tumble(float phase) -> RootMotion {
+  return {{0.0F, 0.0F, k_tumble_length * phase}};
 }
 
-// Half way through a pull the holding arm is bent and the free one is on its
-// way up past the chest.
-constexpr Key k_hauling{
-    .hips = {-0.05F, 0.957F, 0.08F},
-    .pitch = 6.0F,
-    .lean = 2.0F,
-    .twist = 2.0F,
-    .look = -28.0F,
-    .arm_l = {4.0F, 62.0F, 0.0F, 110.0F},
-    .arm_r = {28.0F, 76.0F, 0.0F, 92.0F},
-    .leg_l = {30.0F, 66.0F, 0.0F, 92.0F},
-    .leg_r = {24.0F, 52.0F, 0.0F, 52.0F},
-    .toe_l = -20.0F,
-    .toe_r = 0.0F,
-};
-
-constexpr std::array<Key, 5> k_climb{{
-    at_phase(k_caught, 0.0F),
-    at_phase(k_hauling, 0.25F),
-    mirrored(k_caught, 0.5F),
-    mirrored(k_hauling, 0.75F),
-    at_phase(k_caught, 1.0F),
-}};
-
-constexpr float k_pull = 0.5F * k_climb_rise;
-constexpr PoseVec3 k_hold_l{-0.20F, 0.0F, -0.02F};
-constexpr PoseVec3 k_hold_r{0.20F, 0.0F, -0.02F};
-constexpr PoseVec3 k_step_l{-0.14F, -1.33F, -0.16F};
-constexpr PoseVec3 k_step_r{0.14F, -1.33F, -0.16F};
-
-constexpr auto higher(PoseVec3 at, float pulls) -> PoseVec3 {
-  return {at.x, at.y + (pulls * k_pull), at.z};
+auto wall_run(float phase) -> RootMotion {
+  PoseCurveSample<PathKey> const at{k_wall_run_path, phase};
+  float const y = k_hang_height - (k_wall_run_rise * (1.0F - phase));
+  return {{0.0F, y, at(&PathKey::forward)}};
 }
 
-constexpr std::array<Hold, 10> k_climb_holds{{
-    {Limb::HandL, 0.0F, 0.53F, k_hold_l},
-    {Limb::HandL, 1.0F, 1.53F, higher(k_hold_l, 2.0F)},
-    {Limb::HandR, -0.5F, 0.03F, higher(k_hold_r, -1.0F)},
-    {Limb::HandR, 0.5F, 1.03F, higher(k_hold_r, 1.0F)},
-    {Limb::FootL, -0.48F, -0.14F, higher(k_step_l, -1.0F), 25.0F},
-    {Limb::FootL, 0.52F, 0.86F, higher(k_step_l, 1.0F), 25.0F},
-    {Limb::FootL, 1.52F, 1.86F, higher(k_step_l, 3.0F), 25.0F},
-    {Limb::FootR, -0.98F, -0.64F, higher(k_step_r, -2.0F), 25.0F},
-    {Limb::FootR, 0.02F, 0.36F, k_step_r, 25.0F},
-    {Limb::FootR, 1.02F, 1.36F, higher(k_step_r, 2.0F), 25.0F},
-}};
+auto climb(float phase) -> RootMotion {
+  return {{0.0F, k_hang_height + (k_climb_rise * phase), -k_wall_distance}};
+}
 
-// Off the ground with the right foot, then left, right and left up the stone.
-constexpr Key k_springing_up{
-    .hips = {0.0F, 0.93F, 0.04F},
-    .pitch = 8.0F,
-    .twist = -10.0F,
-    .look = -14.0F,
-    .arm_l = {-42.0F, 16.0F, 0.0F, 60.0F},
-    .arm_r = {62.0F, 12.0F, 0.0F, 70.0F},
-    .leg_l = {86.0F, 8.0F, 0.0F, 66.0F},
-    .leg_r = {-26.0F, 4.0F, 0.0F, 10.0F},
-    .toe_l = 10.0F,
-    .toe_r = -45.0F,
-};
-constexpr Key k_stepping_up{
-    .hips = {0.02F, 0.94F, 0.0F},
-    .pitch = -8.0F,
-    .twist = 4.0F,
-    .look = -24.0F,
-    .arm_l = {96.0F, 20.0F, 0.0F, 62.0F},
-    .arm_r = {-20.0F, 22.0F, 0.0F, 70.0F},
-    .leg_l = {-6.0F, 6.0F, 0.0F, 46.0F},
-    .leg_r = {74.0F, 10.0F, 0.0F, 66.0F},
-    .toe_l = -40.0F,
-    .toe_r = 0.0F,
-};
+auto mantle(float phase) -> RootMotion {
+  PoseCurveSample<PathKey> const at{k_mantle_path, phase};
+  return {{0.0F, at(&PathKey::up), at(&PathKey::forward)}};
+}
 
-constexpr std::array<Key, 9> k_wall_run{{
-    at_phase(k_springing_up, 0.0F),
-    mirrored(k_stepping_up, 0.12F),
-    {.phase = 0.25F,
-     .hips = {0.01F, 0.94F, 0.0F},
-     .pitch = -6.0F,
-     .twist = 8.0F,
-     .look = -22.0F,
-     .arm_l = {58.0F, 18.0F, 0.0F, 74.0F},
-     .arm_r = {-34.0F, 20.0F, 0.0F, 66.0F},
-     .leg_l = {28.0F, 6.0F, 0.0F, 22.0F},
-     .leg_r = {80.0F, 9.0F, 0.0F, 84.0F},
-     .toe_l = -34.0F,
-     .toe_r = 6.0F},
-    at_phase(k_stepping_up, 0.36F),
-    {.phase = 0.49F,
-     .hips = {0.02F, 0.957F, 0.02F},
-     .pitch = -7.0F,
-     .twist = -8.0F,
-     .look = -28.0F,
-     .arm_l = {40.0F, 26.0F, 0.0F, 84.0F},
-     .arm_r = {108.0F, 22.0F, 0.0F, 58.0F},
-     .leg_l = {84.0F, 12.0F, 0.0F, 90.0F},
-     .leg_r = {16.0F, 8.0F, 0.0F, 22.0F},
-     .toe_l = 0.0F,
-     .toe_r = -30.0F},
-    {.phase = 0.61F,
-     .hips = {-0.02F, 0.957F, 0.06F},
-     .pitch = -3.0F,
-     .twist = -10.0F,
-     .look = -30.0F,
-     .arm_l = {30.0F, 32.0F, 0.0F, 100.0F},
-     .arm_r = {163.0F, -12.0F, 0.0F, 13.0F},
-     .leg_l = {62.0F, 14.0F, 0.0F, 70.0F},
-     .leg_r = {4.0F, 8.0F, 0.0F, 40.0F},
-     .toe_l = 0.0F,
-     .toe_r = -34.0F},
-    {.phase = 0.76F,
-     .hips = {-0.02F, 0.957F, 0.09F},
-     .pitch = 1.0F,
-     .lean = 4.0F,
-     .twist = -8.0F,
-     .look = -28.0F,
-     .arm_l = {92.0F, 36.0F, 0.0F, 66.0F},
-     .arm_r = {148.0F, -40.0F, 0.0F, 24.0F},
-     .leg_l = {10.0F, 10.0F, 0.0F, 18.0F},
-     .leg_r = {34.0F, 18.0F, 0.0F, 74.0F},
-     .toe_l = -26.0F,
-     .toe_r = -20.0F},
-    {.phase = 0.895F,
-     .hips = {-0.02F, 0.957F, 0.10F},
-     .pitch = 5.0F,
-     .lean = -5.0F,
-     .twist = 5.0F,
-     .look = -24.0F,
-     .arm_l = {130.0F, 42.0F, 0.0F, 40.0F},
-     .arm_r = {70.0F, 45.0F, 0.0F, 70.0F},
-     .leg_l = {2.0F, 12.0F, 0.0F, 26.0F},
-     .leg_r = {62.0F, 30.0F, 0.0F, 92.0F},
-     .toe_l = -30.0F,
-     .toe_r = -10.0F},
-    at_phase(k_caught, 1.0F),
-}};
+auto mount(float phase) -> RootMotion {
+  PoseCurveSample<PathKey> const at{k_mount_path, phase};
+  return {{at(&PathKey::forward), at(&PathKey::up), 0.0F}, at(&PathKey::turn)};
+}
 
-constexpr std::array<Hold, 7> k_wall_run_holds{{
-    {Limb::FootL, 0.04F, 0.22F, {-0.11F, -3.62F, -0.13F}, 60.0F},
-    {Limb::FootL, 0.54F, 0.71F, {-0.11F, -2.38F, -0.13F}, 50.0F},
-    {Limb::FootL, 1.5F, 1.8F, higher(k_step_l, 1.0F), 25.0F},
-    {Limb::FootR, 0.30F, 0.47F, {0.11F, -3.00F, -0.13F}, 56.0F},
-    {Limb::FootR, 0.99F, 1.0F, k_step_r, 25.0F},
-    {Limb::HandR, 0.85F, 1.0F, higher(k_hold_r, -1.0F)},
-    {Limb::HandL, 1.0F, 1.0F, k_hold_l},
-}};
+struct Track {
+  std::span<const Key> keys{};
+  std::span<const Hold> holds{};
+  RootMotion (*path)(float){nullptr};
+  bool mirror{false};
 
-constexpr std::array<Key, 8> k_mantle{{
-    at_phase(k_caught, 0.0F),
-    {.phase = 0.16F,
-     .hips = {0.0F, 0.95F, 0.08F},
-     .pitch = 6.0F,
-     .look = -22.0F,
-     .arm_l = {100.0F, 45.0F, 0.0F, 70.0F},
-     .arm_r = {100.0F, 45.0F, 0.0F, 70.0F},
-     .leg_l = {56.0F, 26.0F, 0.0F, 84.0F},
-     .leg_r = {40.0F, 20.0F, 0.0F, 58.0F},
-     .toe_l = 0.0F,
-     .toe_r = 0.0F},
-    {.phase = 0.34F,
-     .hips = {0.0F, 0.92F, 0.08F},
-     .pitch = 16.0F,
-     .look = -20.0F,
-     .arm_l = {-10.0F, 50.0F, 0.0F, 120.0F},
-     .arm_r = {-10.0F, 50.0F, 0.0F, 120.0F},
-     .leg_l = {44.0F, 24.0F, 0.0F, 70.0F},
-     .leg_r = {4.0F, 10.0F, 0.0F, 14.0F},
-     .toe_l = 0.0F,
-     .toe_r = -20.0F},
-    {.phase = 0.48F,
-     .hips = {0.0F, 0.80F, 0.06F},
-     .pitch = 42.0F,
-     .look = -26.0F,
-     .arm_l = {-46.0F, 40.0F, 0.0F, 90.0F},
-     .arm_r = {-46.0F, 40.0F, 0.0F, 90.0F},
-     .leg_l = {8.0F, 10.0F, 0.0F, 18.0F},
-     .leg_r = {58.0F, 34.0F, 0.0F, 96.0F},
-     .toe_l = -20.0F,
-     .toe_r = 0.0F},
-    {.phase = 0.64F,
-     .hips = {0.01F, 0.64F, 0.03F},
-     .pitch = 54.0F,
-     .look = -30.0F,
-     .arm_l = {-10.0F, 16.0F, 0.0F, 14.0F},
-     .arm_r = {-10.0F, 16.0F, 0.0F, 14.0F},
-     .leg_l = {-8.0F, 8.0F, 0.0F, 24.0F},
-     .leg_r = {104.0F, 34.0F, 0.0F, 126.0F},
-     .toe_l = -40.0F,
-     .toe_r = 0.0F},
-    {.phase = 0.80F,
-     .hips = {0.03F, 0.64F, 0.05F},
-     .pitch = 40.0F,
-     .twist = -6.0F,
-     .look = -22.0F,
-     .arm_l = {-30.0F, 24.0F, 0.0F, 40.0F},
-     .arm_r = {20.0F, 22.0F, 0.0F, 60.0F},
-     .leg_l = {30.0F, 10.0F, 0.0F, 92.0F},
-     .leg_r = {70.0F, 20.0F, 0.0F, 90.0F},
-     .toe_l = -30.0F,
-     .toe_r = 0.0F},
-    {.phase = 0.90F,
-     .hips = {0.02F, 0.78F, 0.03F},
-     .pitch = 26.0F,
-     .twist = -10.0F,
-     .look = -12.0F,
-     .arm_l = {-34.0F, 18.0F, 0.0F, 48.0F},
-     .arm_r = {36.0F, 14.0F, 0.0F, 66.0F},
-     .leg_l = {62.0F, 6.0F, 0.0F, 70.0F},
-     .leg_r = {20.0F, 10.0F, 0.0F, 40.0F},
-     .toe_l = 0.0F,
-     .toe_r = -10.0F},
-    {.phase = 1.0F,
-     .hips = {0.0F, 0.90F, 0.0F},
-     .pitch = 11.0F,
-     .twist = -8.0F,
-     .look = -5.0F,
-     .arm_l = {-30.0F, 12.0F, 0.0F, 46.0F},
-     .arm_r = {34.0F, 10.0F, 0.0F, 62.0F},
-     .leg_l = {30.0F, 4.0F, 0.0F, 14.0F},
-     .leg_r = {-22.0F, 4.0F, 0.0F, 10.0F},
-     .toe_l = 6.0F,
-     .toe_r = -30.0F},
-}};
-
-constexpr std::array<Hold, 8> k_mantle_holds{{
-    {Limb::HandL, 0.0F, 0.69F, {-0.20F, 0.02F, 0.06F}},
-    {Limb::HandR, 0.0F, 0.03F, higher(k_hold_r, -1.0F)},
-    {Limb::HandR, 0.15F, 0.66F, {0.22F, 0.02F, 0.06F}},
-    {Limb::FootR, 0.0F, 0.30F, k_step_r, 25.0F},
-    {Limb::FootR, 0.66F, 0.97F, {0.13F, 0.0F, 0.17F}, 0.0F},
-    {Limb::FootL, -0.4F, -0.02F, higher(k_step_l, -1.0F), 25.0F},
-    {Limb::FootL, 0.18F, 0.46F, {-0.14F, -0.98F, -0.16F}, 25.0F},
-    {Limb::FootL, 0.97F, 1.0F, {-0.10F, 0.0F, 0.76F}, 4.0F},
-}};
-
-constexpr std::array<Key, 8> k_vault{{
-    {.phase = 0.0F,
-     .hips = {0.0F, 0.91F, 0.0F},
-     .pitch = 12.0F,
-     .twist = -6.0F,
-     .look = -6.0F,
-     .arm_l = {48.0F, 12.0F, 0.0F, 46.0F},
-     .arm_r = {-30.0F, 20.0F, 0.0F, 50.0F},
-     .leg_l = {-20.0F, 4.0F, 0.0F, 10.0F},
-     .leg_r = {58.0F, 12.0F, 0.0F, 66.0F},
-     .toe_l = -40.0F,
-     .toe_r = 0.0F},
-    {.phase = 0.15F,
-     .hips = {0.05F, 0.90F, 0.0F},
-     .roll = 6.0F,
-     .pitch = 28.0F,
-     .lean = 4.0F,
-     .look = -16.0F,
-     .arm_l = {60.0F, 14.0F, 0.0F, 24.0F},
-     .arm_r = {-10.0F, 46.0F, 0.0F, 44.0F},
-     .leg_l = {-24.0F, 6.0F, 0.0F, 44.0F},
-     .leg_r = {70.0F, 34.0F, 0.0F, 40.0F},
-     .toe_l = -44.0F,
-     .toe_r = -20.0F},
-    {.phase = 0.30F,
-     .hips = {0.12F, 0.84F, 0.02F},
-     .roll = 18.0F,
-     .pitch = 40.0F,
-     .lean = 10.0F,
-     .look = -28.0F,
-     .arm_l = {38.0F, 10.0F, 0.0F, 10.0F},
-     .arm_r = {24.0F, 70.0F, 0.0F, 40.0F},
-     .leg_l = {30.0F, 8.0F, 0.0F, 96.0F},
-     .leg_r = {86.0F, 42.0F, 0.0F, 22.0F},
-     .toe_l = -34.0F,
-     .toe_r = -26.0F},
-    {.phase = 0.43F,
-     .hips = {0.14F, 0.80F, 0.04F},
-     .roll = 22.0F,
-     .pitch = 38.0F,
-     .lean = 10.0F,
-     .look = -28.0F,
-     .arm_l = {4.0F, 8.0F, 0.0F, 8.0F},
-     .arm_r = {40.0F, 74.0F, 0.0F, 34.0F},
-     .leg_l = {84.0F, 10.0F, 0.0F, 116.0F},
-     .leg_r = {84.0F, 40.0F, 0.0F, 16.0F},
-     .toe_l = -20.0F,
-     .toe_r = -20.0F},
-    {.phase = 0.58F,
-     .hips = {0.09F, 0.82F, 0.03F},
-     .roll = 12.0F,
-     .pitch = 24.0F,
-     .lean = 6.0F,
-     .look = -18.0F,
-     .arm_l = {-34.0F, 14.0F, 0.0F, 14.0F},
-     .arm_r = {48.0F, 48.0F, 0.0F, 40.0F},
-     .leg_l = {80.0F, 6.0F, 0.0F, 66.0F},
-     .leg_r = {66.0F, 28.0F, 0.0F, 22.0F},
-     .toe_l = -6.0F,
-     .toe_r = -14.0F},
-    {.phase = 0.72F,
-     .hips = {0.03F, 0.87F, 0.0F},
-     .roll = 4.0F,
-     .pitch = 14.0F,
-     .look = -8.0F,
-     .arm_l = {-44.0F, 24.0F, 0.0F, 34.0F},
-     .arm_r = {50.0F, 28.0F, 0.0F, 56.0F},
-     .leg_l = {42.0F, 4.0F, 0.0F, 18.0F},
-     .leg_r = {44.0F, 14.0F, 0.0F, 62.0F},
-     .toe_l = 6.0F,
-     .toe_r = -14.0F},
-    {.phase = 0.85F,
-     .hips = {0.0F, 0.85F, 0.0F},
-     .pitch = 13.0F,
-     .twist = 4.0F,
-     .look = -6.0F,
-     .arm_l = {-20.0F, 18.0F, 0.0F, 50.0F},
-     .arm_r = {26.0F, 16.0F, 0.0F, 64.0F},
-     .leg_l = {24.0F, 4.0F, 0.0F, 24.0F},
-     .leg_r = {30.0F, 8.0F, 0.0F, 96.0F},
-     .toe_l = 0.0F,
-     .toe_r = -20.0F},
-    {.phase = 1.0F,
-     .hips = {0.0F, 0.92F, 0.0F},
-     .pitch = 11.0F,
-     .twist = 8.0F,
-     .look = -4.0F,
-     .arm_l = {36.0F, 10.0F, 0.0F, 74.0F},
-     .arm_r = {-36.0F, 12.0F, 0.0F, 54.0F},
-     .leg_l = {-16.0F, 4.0F, 0.0F, 12.0F},
-     .leg_r = {60.0F, 6.0F, 0.0F, 76.0F},
-     .toe_l = -30.0F,
-     .toe_r = 0.0F},
-}};
-
-constexpr std::array<Hold, 3> k_vault_holds{{
-    {Limb::FootL, 0.0F, 0.04F, {-0.10F, -1.0F, -1.62F}, -20.0F},
-    {Limb::HandL, 0.32F, 0.52F, {-0.30F, 0.02F, 0.15F}},
-    {Limb::FootL, 0.85F, 0.99F, {-0.10F, -1.0F, 1.72F}, 0.0F},
-}};
-
-constexpr std::array<Key, 5> k_hop{{
-    {.phase = 0.0F,
-     .hips = {0.0F, 0.97F, 0.0F},
-     .pitch = 1.0F,
-     .look = -10.0F,
-     .arm_l = {112.0F, -14.0F, 0.0F, 58.0F},
-     .arm_r = {96.0F, -10.0F, 0.0F, 66.0F},
-     .leg_l = {-8.0F, 5.0F, 0.0F, 8.0F},
-     .leg_r = {4.0F, 5.0F, 0.0F, 16.0F},
-     .toe_l = -50.0F,
-     .toe_r = -44.0F},
-    {.phase = 0.25F,
-     .hips = {0.0F, 0.95F, 0.0F},
-     .pitch = 7.0F,
-     .look = -8.0F,
-     .arm_l = {72.0F, 46.0F, 0.0F, 52.0F},
-     .arm_r = {52.0F, 58.0F, 0.0F, 56.0F},
-     .leg_l = {16.0F, 9.0F, 0.0F, 60.0F},
-     .leg_r = {48.0F, 9.0F, 0.0F, 70.0F},
-     .toe_l = -38.0F,
-     .toe_r = -24.0F},
-    {.phase = 0.5F,
-     .hips = {0.0F, 0.92F, 0.0F},
-     .pitch = 14.0F,
-     .look = -2.0F,
-     .arm_l = {30.0F, 88.0F, 0.0F, 30.0F},
-     .arm_r = {8.0F, 92.0F, 0.0F, 30.0F},
-     .leg_l = {32.0F, 12.0F, 0.0F, 92.0F},
-     .leg_r = {72.0F, 11.0F, 0.0F, 98.0F},
-     .toe_l = -26.0F,
-     .toe_r = -10.0F},
-    {.phase = 0.78F,
-     .hips = {0.0F, 0.94F, 0.0F},
-     .pitch = 11.0F,
-     .look = 8.0F,
-     .arm_l = {20.0F, 70.0F, 0.0F, 46.0F},
-     .arm_r = {6.0F, 74.0F, 0.0F, 44.0F},
-     .leg_l = {18.0F, 9.0F, 0.0F, 44.0F},
-     .leg_r = {40.0F, 9.0F, 0.0F, 48.0F},
-     .toe_l = -10.0F,
-     .toe_r = 0.0F},
-    {.phase = 1.0F,
-     .hips = {0.0F, 0.94F, 0.0F},
-     .pitch = 14.0F,
-     .look = 6.0F,
-     .arm_l = {14.0F, 50.0F, 0.0F, 48.0F},
-     .arm_r = {2.0F, 54.0F, 0.0F, 46.0F},
-     .leg_l = {12.0F, 8.0F, 0.0F, 24.0F},
-     .leg_r = {21.0F, 8.0F, 0.0F, 26.0F},
-     .toe_l = 0.0F,
-     .toe_r = 4.0F},
-}};
-
-constexpr std::array<Key, 6> k_leap{{
-    {.phase = 0.0F,
-     .hips = {0.0F, 0.96F, 0.0F},
-     .pitch = 10.0F,
-     .twist = 12.0F,
-     .look = -8.0F,
-     .arm_l = {74.0F, 14.0F, 0.0F, 66.0F},
-     .arm_r = {-52.0F, 18.0F, 0.0F, 52.0F},
-     .leg_l = {-40.0F, 4.0F, 0.0F, 14.0F},
-     .leg_r = {76.0F, 6.0F, 0.0F, 80.0F},
-     .toe_l = -48.0F,
-     .toe_r = -4.0F},
-    {.phase = 0.22F,
-     .hips = {0.0F, 0.95F, 0.0F},
-     .pitch = 11.0F,
-     .twist = 10.0F,
-     .look = -8.0F,
-     .arm_l = {78.0F, 26.0F, 0.0F, 40.0F},
-     .arm_r = {-46.0F, 40.0F, 0.0F, 34.0F},
-     .leg_l = {-42.0F, 6.0F, 0.0F, 40.0F},
-     .leg_r = {78.0F, 7.0F, 0.0F, 48.0F},
-     .toe_l = -46.0F,
-     .toe_r = -16.0F},
-    {.phase = 0.5F,
-     .hips = {0.0F, 0.93F, 0.0F},
-     .pitch = 13.0F,
-     .twist = 6.0F,
-     .look = -6.0F,
-     .arm_l = {58.0F, 44.0F, 0.0F, 28.0F},
-     .arm_r = {-26.0F, 64.0F, 0.0F, 26.0F},
-     .leg_l = {-32.0F, 8.0F, 0.0F, 66.0F},
-     .leg_r = {68.0F, 8.0F, 0.0F, 24.0F},
-     .toe_l = -40.0F,
-     .toe_r = -10.0F},
-    {.phase = 0.72F,
-     .hips = {0.0F, 0.94F, 0.0F},
-     .pitch = 14.0F,
-     .twist = 0.0F,
-     .look = -4.0F,
-     .arm_l = {34.0F, 46.0F, 0.0F, 34.0F},
-     .arm_r = {2.0F, 60.0F, 0.0F, 34.0F},
-     .leg_l = {-12.0F, 8.0F, 0.0F, 72.0F},
-     .leg_r = {50.0F, 7.0F, 0.0F, 18.0F},
-     .toe_l = -34.0F,
-     .toe_r = 2.0F},
-    {.phase = 0.9F,
-     .hips = {0.0F, 0.94F, 0.0F},
-     .pitch = 14.0F,
-     .twist = -4.0F,
-     .look = -4.0F,
-     .arm_l = {10.0F, 34.0F, 0.0F, 46.0F},
-     .arm_r = {24.0F, 42.0F, 0.0F, 50.0F},
-     .leg_l = {4.0F, 7.0F, 0.0F, 70.0F},
-     .leg_r = {34.0F, 6.0F, 0.0F, 14.0F},
-     .toe_l = -26.0F,
-     .toe_r = 8.0F},
-    {.phase = 1.0F,
-     .hips = {0.0F, 0.92F, 0.0F},
-     .pitch = 14.0F,
-     .twist = -6.0F,
-     .look = -4.0F,
-     .arm_l = {-4.0F, 28.0F, 0.0F, 54.0F},
-     .arm_r = {34.0F, 32.0F, 0.0F, 58.0F},
-     .leg_l = {10.0F, 6.0F, 0.0F, 72.0F},
-     .leg_r = {27.0F, 6.0F, 0.0F, 16.0F},
-     .toe_l = -24.0F,
-     .toe_r = 8.0F},
-}};
-
-// Down a long way: arms out for balance, the legs treading air and then
-// stretching for the ground.
-constexpr std::array<Key, 5> k_fall{{
-    {.phase = 0.0F,
-     .hips = {0.0F, 0.94F, 0.0F},
-     .pitch = 2.0F,
-     .twist = 10.0F,
-     .look = 12.0F,
-     .arm_l = {26.0F, 114.0F, 0.0F, 22.0F},
-     .arm_r = {4.0F, 96.0F, 0.0F, 28.0F},
-     .leg_l = {-20.0F, 10.0F, 0.0F, 60.0F},
-     .leg_r = {58.0F, 11.0F, 0.0F, 56.0F},
-     .toe_l = -34.0F,
-     .toe_r = -20.0F},
-    {.phase = 0.3F,
-     .hips = {0.0F, 0.94F, 0.0F},
-     .pitch = 5.0F,
-     .twist = -4.0F,
-     .look = 16.0F,
-     .arm_l = {6.0F, 100.0F, 0.0F, 26.0F},
-     .arm_r = {22.0F, 114.0F, 0.0F, 22.0F},
-     .leg_l = {22.0F, 12.0F, 0.0F, 56.0F},
-     .leg_r = {18.0F, 12.0F, 0.0F, 66.0F},
-     .toe_l = -28.0F,
-     .toe_r = -28.0F},
-    {.phase = 0.6F,
-     .hips = {0.0F, 0.94F, 0.0F},
-     .pitch = 8.0F,
-     .twist = -8.0F,
-     .look = 18.0F,
-     .arm_l = {-6.0F, 92.0F, 0.0F, 30.0F},
-     .arm_r = {28.0F, 118.0F, 0.0F, 20.0F},
-     .leg_l = {48.0F, 11.0F, 0.0F, 52.0F},
-     .leg_r = {-2.0F, 11.0F, 0.0F, 54.0F},
-     .toe_l = -12.0F,
-     .toe_r = -20.0F},
-    {.phase = 0.85F,
-     .hips = {0.0F, 0.94F, 0.0F},
-     .pitch = 11.0F,
-     .look = 16.0F,
-     .arm_l = {8.0F, 96.0F, 0.0F, 28.0F},
-     .arm_r = {18.0F, 100.0F, 0.0F, 26.0F},
-     .leg_l = {30.0F, 9.0F, 0.0F, 32.0F},
-     .leg_r = {14.0F, 9.0F, 0.0F, 32.0F},
-     .toe_l = 0.0F,
-     .toe_r = -4.0F},
-    {.phase = 1.0F,
-     .hips = {0.0F, 0.94F, 0.0F},
-     .pitch = 15.0F,
-     .look = 10.0F,
-     .arm_l = {14.0F, 76.0F, 0.0F, 34.0F},
-     .arm_r = {12.0F, 78.0F, 0.0F, 34.0F},
-     .leg_l = {21.0F, 8.0F, 0.0F, 25.0F},
-     .leg_r = {13.0F, 8.0F, 0.0F, 25.0F},
-     .toe_l = 4.0F,
-     .toe_r = 4.0F},
-}};
-
-// Coming down: the harder he lands the earlier in this he starts.
-constexpr std::array<Key, 6> k_land{{
-    {.phase = 0.0F,
-     .hips = {0.02F, 0.44F, -0.16F},
-     .pitch = 58.0F,
-     .twist = 14.0F,
-     .look = -34.0F,
-     .arm_l = {34.0F, 8.0F, 0.0F, 6.0F},
-     .arm_r = {-56.0F, 34.0F, 0.0F, 26.0F},
-     .leg_l = {88.0F, 22.0F, 0.0F, 126.0F},
-     .leg_r = {66.0F, 26.0F, 0.0F, 130.0F}},
-    {.phase = 0.22F,
-     .hips = {0.02F, 0.47F, -0.15F},
-     .pitch = 55.0F,
-     .twist = 12.0F,
-     .look = -34.0F,
-     .arm_l = {36.0F, 10.0F, 0.0F, 14.0F},
-     .arm_r = {-52.0F, 32.0F, 0.0F, 28.0F},
-     .leg_l = {86.0F, 21.0F, 0.0F, 122.0F},
-     .leg_r = {64.0F, 25.0F, 0.0F, 126.0F}},
-    {.phase = 0.45F,
-     .hips = {0.01F, 0.64F, -0.11F},
-     .pitch = 40.0F,
-     .twist = 6.0F,
-     .look = -24.0F,
-     .arm_l = {30.0F, 16.0F, 0.0F, 34.0F},
-     .arm_r = {-30.0F, 28.0F, 0.0F, 34.0F},
-     .leg_l = {68.0F, 16.0F, 0.0F, 98.0F},
-     .leg_r = {48.0F, 18.0F, 0.0F, 98.0F}},
-    {.phase = 0.65F,
-     .hips = {0.0F, 0.81F, -0.06F},
-     .pitch = 22.0F,
-     .twist = 2.0F,
-     .look = -12.0F,
-     .arm_l = {20.0F, 20.0F, 0.0F, 38.0F},
-     .arm_r = {-8.0F, 24.0F, 0.0F, 38.0F},
-     .leg_l = {42.0F, 10.0F, 0.0F, 64.0F},
-     .leg_r = {28.0F, 11.0F, 0.0F, 62.0F}},
-    {.phase = 0.84F,
-     .hips = {0.0F, 0.925F, -0.01F},
-     .pitch = 8.0F,
-     .look = -4.0F,
-     .arm_l = {10.0F, 14.0F, 0.0F, 26.0F},
-     .arm_r = {4.0F, 16.0F, 0.0F, 26.0F},
-     .leg_l = {18.0F, 6.0F, 0.0F, 28.0F},
-     .leg_r = {8.0F, 7.0F, 0.0F, 26.0F}},
-    {.phase = 1.0F,
-     .hips = {0.0F, 0.957F, 0.0F},
-     .pitch = 2.0F,
-     .arm_l = {6.0F, 9.0F, 0.0F, 16.0F},
-     .arm_r = {6.0F, 9.0F, 0.0F, 16.0F},
-     .leg_l = {9.0F, 5.0F, 0.0F, 12.0F},
-     .leg_r = {-1.0F, 5.0F, 0.0F, 10.0F}},
-}};
-
-constexpr std::array<Hold, 2> k_land_holds{{
-    {Limb::FootL, 0.0F, 1.0F, {-0.15F, 0.0F, 0.10F}, 0.0F},
-    {Limb::FootR, 0.0F, 1.0F, {0.15F, 0.0F, -0.08F}, 0.0F},
-}};
-
-constexpr std::array<Key, 9> k_tumble{{
-    {.phase = 0.0F,
-     .hips = {0.0F, 0.66F, 0.0F},
-     .pitch = 48.0F,
-     .look = 10.0F,
-     .arm_l = {66.0F, 14.0F, 0.0F, 30.0F},
-     .arm_r = {60.0F, 14.0F, 0.0F, 34.0F},
-     .leg_l = {62.0F, 12.0F, 0.0F, 90.0F},
-     .leg_r = {20.0F, 10.0F, 0.0F, 70.0F}},
-    {.phase = 0.14F,
-     .hips = {0.0F, 0.72F, 0.06F},
-     .tip = 46.0F,
-     .pitch = 58.0F,
-     .look = 40.0F,
-     .arm_l = {74.0F, 18.0F, 0.0F, 60.0F},
-     .arm_r = {74.0F, 18.0F, 0.0F, 60.0F},
-     .leg_l = {44.0F, 10.0F, 0.0F, 50.0F},
-     .leg_r = {30.0F, 10.0F, 0.0F, 40.0F}},
-    {.phase = 0.26F,
-     .hips = {0.0F, 0.74F, 0.12F},
-     .tip = 96.0F,
-     .pitch = 60.0F,
-     .look = 58.0F,
-     .arm_l = {58.0F, 26.0F, 0.0F, 104.0F},
-     .arm_r = {58.0F, 26.0F, 0.0F, 104.0F},
-     .leg_l = {66.0F, 10.0F, 0.0F, 76.0F},
-     .leg_r = {60.0F, 10.0F, 0.0F, 72.0F}},
-    {.phase = 0.38F,
-     .hips = {0.0F, 0.61F, 0.15F},
-     .tip = 148.0F,
-     .pitch = 60.0F,
-     .look = 62.0F,
-     .arm_l = {54.0F, 24.0F, 0.0F, 112.0F},
-     .arm_r = {54.0F, 24.0F, 0.0F, 112.0F},
-     .leg_l = {96.0F, 10.0F, 0.0F, 116.0F},
-     .leg_r = {92.0F, 10.0F, 0.0F, 112.0F}},
-    {.phase = 0.50F,
-     .hips = {0.0F, 0.20F, 0.12F},
-     .tip = 220.0F,
-     .pitch = 56.0F,
-     .look = 54.0F,
-     .arm_l = {54.0F, 20.0F, 0.0F, 104.0F},
-     .arm_r = {54.0F, 20.0F, 0.0F, 104.0F},
-     .leg_l = {110.0F, 10.0F, 0.0F, 128.0F},
-     .leg_r = {106.0F, 10.0F, 0.0F, 124.0F}},
-    {.phase = 0.62F,
-     .hips = {0.0F, 0.13F, 0.02F},
-     .tip = 284.0F,
-     .pitch = 54.0F,
-     .look = 30.0F,
-     .arm_l = {60.0F, 18.0F, 0.0F, 84.0F},
-     .arm_r = {60.0F, 18.0F, 0.0F, 84.0F},
-     .leg_l = {106.0F, 9.0F, 0.0F, 120.0F},
-     .leg_r = {102.0F, 9.0F, 0.0F, 112.0F}},
-    {.phase = 0.76F,
-     .hips = {0.0F, 0.34F, -0.12F},
-     .tip = 338.0F,
-     .pitch = 58.0F,
-     .look = 2.0F,
-     .arm_l = {58.0F, 18.0F, 0.0F, 60.0F},
-     .arm_r = {40.0F, 20.0F, 0.0F, 62.0F},
-     .leg_l = {100.0F, 9.0F, 0.0F, 128.0F},
-     .leg_r = {92.0F, 9.0F, 0.0F, 104.0F}},
-    {.phase = 0.89F,
-     .hips = {0.0F, 0.66F, -0.04F},
-     .tip = 358.0F,
-     .pitch = 36.0F,
-     .twist = -4.0F,
-     .look = -14.0F,
-     .arm_l = {4.0F, 16.0F, 0.0F, 60.0F},
-     .arm_r = {30.0F, 14.0F, 0.0F, 64.0F},
-     .leg_l = {76.0F, 7.0F, 0.0F, 90.0F},
-     .leg_r = {40.0F, 8.0F, 0.0F, 80.0F}},
-    {.phase = 1.0F,
-     .hips = {0.0F, 0.88F, 0.0F},
-     .tip = 360.0F,
-     .pitch = 15.0F,
-     .twist = -8.0F,
-     .look = -8.0F,
-     .arm_l = {-32.0F, 12.0F, 0.0F, 54.0F},
-     .arm_r = {36.0F, 10.0F, 0.0F, 72.0F},
-     .leg_l = {38.0F, 4.0F, 0.0F, 30.0F},
-     .leg_r = {-14.0F, 4.0F, 0.0F, 20.0F}},
-}};
-
-constexpr std::array<Hold, 6> k_tumble_holds{{
-    {Limb::FootL, 0.0F, 0.10F, {-0.12F, 0.0F, 0.18F}, -20.0F},
-    {Limb::FootR, 0.0F, 0.05F, {0.12F, 0.03F, -0.22F}, -40.0F},
-    {Limb::HandL, 0.13F, 0.27F, {-0.22F, 0.03F, 1.02F}},
-    {Limb::HandR, 0.15F, 0.29F, {0.22F, 0.03F, 1.08F}},
-    {Limb::FootR, 0.74F, 0.95F, {0.12F, 0.0F, 2.62F}, 0.0F},
-    {Limb::FootL, 0.96F, 1.0F, {-0.10F, 0.0F, 3.62F}, 4.0F},
-}};
-
-// Both hands on its back, a dip in the knees, up on straight arms, the right leg over
-// its croup and down into the seat. From its other flank it is the same in a mirror.
-constexpr std::array<Key, 10> k_mount{{
-    {.phase = 0.0F,
-     .hips = {0.0F, 0.94F, 0.0F},
-     .pitch = 5.0F,
-     .look = -8.0F,
-     .arm_l = {92.0F, 10.0F, 0.0F, 46.0F},
-     .arm_r = {92.0F, 10.0F, 0.0F, 46.0F},
-     .leg_l = {10.0F, 5.0F, 0.0F, 14.0F},
-     .leg_r = {-6.0F, 5.0F, 0.0F, 12.0F}},
-    {.phase = 0.14F,
-     .hips = {0.0F, 0.78F, -0.07F},
-     .pitch = 24.0F,
-     .look = -34.0F,
-     .arm_l = {128.0F, 12.0F, 0.0F, 22.0F},
-     .arm_r = {128.0F, 12.0F, 0.0F, 22.0F},
-     .leg_l = {56.0F, 8.0F, 0.0F, 82.0F},
-     .leg_r = {46.0F, 8.0F, 0.0F, 78.0F}},
-    {.phase = 0.25F,
-     .hips = {0.0F, 0.96F, 0.0F},
-     .pitch = 10.0F,
-     .look = -18.0F,
-     .arm_l = {92.0F, 18.0F, 0.0F, 70.0F},
-     .arm_r = {92.0F, 18.0F, 0.0F, 70.0F},
-     .leg_l = {-6.0F, 4.0F, 0.0F, 8.0F},
-     .leg_r = {-12.0F, 6.0F, 0.0F, 8.0F},
-     .toe_l = -52.0F,
-     .toe_r = -56.0F},
-    {.phase = 0.38F,
-     .hips = {0.0F, 0.95F, 0.0F},
-     .roll = -8.0F,
-     .pitch = 32.0F,
-     .look = -28.0F,
-     .arm_l = {34.0F, 26.0F, 0.0F, 88.0F},
-     .arm_r = {34.0F, 26.0F, 0.0F, 88.0F},
-     .leg_l = {4.0F, 2.0F, 0.0F, 24.0F},
-     .leg_r = {-24.0F, 30.0F, 0.0F, 30.0F},
-     .toe_l = -44.0F,
-     .toe_r = -44.0F},
-    {.phase = 0.48F,
-     .hips = {0.0F, 0.95F, 0.0F},
-     .roll = -26.0F,
-     .pitch = 40.0F,
-     .lean = 14.0F,
-     .look = -30.0F,
-     .arm_l = {20.0F, 16.0F, 0.0F, 24.0F},
-     .arm_r = {10.0F, 22.0F, 0.0F, 34.0F},
-     .leg_l = {4.0F, -14.0F, 0.0F, 14.0F},
-     .leg_r = {-20.0F, 78.0F, 0.0F, 26.0F},
-     .toe_l = -38.0F,
-     .toe_r = -40.0F},
-    {.phase = 0.57F,
-     .hips = {0.0F, 0.96F, 0.0F},
-     .roll = -26.0F,
-     .pitch = 38.0F,
-     .lean = 14.0F,
-     .look = -28.0F,
-     .arm_l = {28.0F, 14.0F, 0.0F, 20.0F},
-     .arm_r = {20.0F, 40.0F, 0.0F, 34.0F},
-     .leg_l = {8.0F, -8.0F, 0.0F, 14.0F},
-     .leg_r = {-6.0F, 92.0F, 0.0F, 20.0F},
-     .toe_l = -34.0F,
-     .toe_r = -36.0F},
-    {.phase = 0.66F,
-     .hips = {0.0F, 0.96F, 0.0F},
-     .roll = -14.0F,
-     .pitch = 28.0F,
-     .lean = 7.0F,
-     .look = -20.0F,
-     .arm_l = {32.0F, 14.0F, 0.0F, 26.0F},
-     .arm_r = {34.0F, 44.0F, 0.0F, 44.0F},
-     .leg_l = {12.0F, 8.0F, 0.0F, 20.0F},
-     .leg_r = {16.0F, 78.0F, 0.0F, 26.0F},
-     .toe_l = -28.0F,
-     .toe_r = -30.0F},
-    {.phase = 0.77F,
-     .hips = {0.0F, 0.96F, 0.0F},
-     .roll = -3.0F,
-     .pitch = 16.0F,
-     .look = -12.0F,
-     .arm_l = {34.0F, 12.0F, 0.0F, 38.0F},
-     .arm_r = {36.0F, 32.0F, 0.0F, 66.0F},
-     .leg_l = {26.0F, 25.0F, 0.0F, 40.0F},
-     .leg_r = {32.0F, 46.0F, 0.0F, 40.0F},
-     .toe_l = -18.0F,
-     .toe_r = -18.0F},
-    {.phase = 0.89F,
-     .hips = {0.0F, 0.93F, 0.0F},
-     .pitch = 9.0F,
-     .look = -6.0F,
-     .arm_l = {22.0F, 10.0F, 0.0F, 72.0F},
-     .arm_r = {30.0F, 26.0F, 0.0F, 98.0F},
-     .leg_l = {40.0F, 27.0F, 0.0F, 66.0F},
-     .leg_r = {40.0F, 27.0F, 0.0F, 66.0F}},
-    {.phase = 1.0F,
-     .hips = {0.0F, 0.957F, 0.0F},
-     .pitch = 1.0F,
-     .arm_l = {14.0F, 12.0F, 0.0F, 80.0F},
-     .arm_r = {26.0F, 34.0F, 0.0F, 120.0F},
-     .leg_l = {36.0F, 27.0F, 0.0F, 60.0F},
-     .leg_r = {36.0F, 27.0F, 0.0F, 60.0F}},
-}};
-
-constexpr std::array<Hold, 6> k_mount_left_holds{{
-    {Limb::HandL, 0.10F, 0.78F, {-0.16F, 0.88F, 0.30F}},
-    {Limb::HandR, 0.10F, 0.52F, {-0.16F, 0.86F, -0.18F}},
-    {Limb::FootL, 0.0F, 0.21F, {-0.70F, -0.76F, 0.11F}, 0.0F},
-    {Limb::FootR, 0.0F, 0.22F, {-0.86F, -0.76F, -0.11F}, -6.0F},
-    {Limb::FootL, 0.90F, 1.0F, {-0.33F, 0.13F, 0.10F}, 0.0F},
-    {Limb::FootR, 0.90F, 1.0F, {0.33F, 0.13F, 0.10F}, 0.0F},
-}};
-
-template <std::size_t N>
-constexpr auto mirrored(std::array<Hold, N> holds) -> std::array<Hold, N> {
-  constexpr std::array k_other_side{Limb::HandR, Limb::HandL, Limb::FootR, Limb::FootL};
-  for (auto& hold : holds) {
-    hold.limb = k_other_side[static_cast<std::size_t>(hold.limb)];
-    hold.at.x = -hold.at.x;
+  [[nodiscard]] auto motion(float phase) const -> RootMotion {
+    if (path == nullptr) {
+      return {};
+    }
+    auto root = path(phase);
+    if (mirror) {
+      root.path.x = -root.path.x;
+      root.turn = -root.turn;
+    }
+    return root;
   }
-  return holds;
-}
-constexpr auto k_mount_right_holds = mirrored(k_mount_left_holds);
+};
 
-template <std::size_t N>
-auto sample(const std::array<Key, N>& keys, float phase) -> Key {
-  auto const at = [&](auto channel) {
-    return sample_pose_channel(keys, phase, channel);
-  };
-  auto const aim = [&](auto limb) {
-    return LimbAim{at([&](const Key& k) { return limb(k).pitch; }),
-                   at([&](const Key& k) { return limb(k).splay; }),
-                   at([&](const Key& k) { return limb(k).yaw; }),
-                   at([&](const Key& k) { return limb(k).bend; })};
-  };
-  return {.phase = phase,
-          .hips = {at([](const Key& k) { return k.hips.x; }),
-                   at([](const Key& k) { return k.hips.y; }),
-                   at([](const Key& k) { return k.hips.z; })},
-          .tip = at([](const Key& k) { return k.tip; }),
-          .roll = at([](const Key& k) { return k.roll; }),
-          .turn = at([](const Key& k) { return k.turn; }),
-          .pitch = at([](const Key& k) { return k.pitch; }),
-          .lean = at([](const Key& k) { return k.lean; }),
-          .twist = at([](const Key& k) { return k.twist; }),
-          .look = at([](const Key& k) { return k.look; }),
-          .arm_l = aim([](const Key& k) -> const LimbAim& { return k.arm_l; }),
-          .arm_r = aim([](const Key& k) -> const LimbAim& { return k.arm_r; }),
-          .leg_l = aim([](const Key& k) -> const LimbAim& { return k.leg_l; }),
-          .leg_r = aim([](const Key& k) -> const LimbAim& { return k.leg_r; }),
-          .toe_l = at([](const Key& k) { return k.toe_l; }),
-          .toe_r = at([](const Key& k) { return k.toe_r; })};
-}
-
-auto key_at(TraversalMove move, float phase) -> std::optional<Key> {
+constexpr auto track_for(TraversalMove move) -> Track {
   switch (move) {
   case TraversalMove::Hop:
-    return sample(k_hop, phase);
+    return {k_hop};
   case TraversalMove::Leap:
-    return sample(k_leap, phase);
+    return {k_leap};
   case TraversalMove::Fall:
-    return sample(k_fall, phase);
+    return {k_fall};
   case TraversalMove::Land:
-    return sample(k_land, phase);
+    return {k_land, k_land_holds};
   case TraversalMove::Tumble:
-    return sample(k_tumble, phase);
+    return {k_tumble, k_tumble_holds, tumble};
   case TraversalMove::Vault:
-    return sample(k_vault, phase);
+    return {k_vault, k_vault_holds, vault};
   case TraversalMove::WallRun:
-    return sample(k_wall_run, phase);
+    return {k_wall_run, k_wall_run_holds, wall_run};
   case TraversalMove::Climb:
-    return sample(k_climb, phase);
+    return {k_climb, k_climb_holds, climb};
   case TraversalMove::Mantle:
-    return sample(k_mantle, phase);
+    return {k_mantle, k_mantle_holds, mantle};
   case TraversalMove::MountLeft:
-    return sample(k_mount, phase);
+    return {k_mount, k_mount_left_holds, mount};
   case TraversalMove::MountRight:
-    return mirrored(sample(k_mount, phase), phase);
+    return {k_mount, k_mount_right_holds, mount, true};
   case TraversalMove::None:
   case TraversalMove::Count:
     break;
   }
-  return std::nullopt;
+  return {};
+}
+
+constexpr auto k_limb_count = static_cast<std::size_t>(Limb::FootR) + 1U;
+
+// Interpolation needs increasing phases. The grip search also relies on
+// chronological holds for each limb, even when they span two cycles.
+static_assert([] {
+  for (int i = 1; i < static_cast<int>(TraversalMove::Count); ++i) {
+    auto const track = track_for(static_cast<TraversalMove>(i));
+    auto const keys = track.keys;
+    if (keys.size() < 2) {
+      return false;
+    }
+    for (std::size_t j = 1; j < keys.size(); ++j) {
+      if (keys[j].phase <= keys[j - 1].phase) {
+        return false;
+      }
+    }
+    std::array<float, k_limb_count> last_end{};
+    last_end.fill(std::numeric_limits<float>::lowest());
+    for (auto const& hold : track.holds) {
+      auto& previous_end = last_end[static_cast<std::size_t>(hold.limb)];
+      if (hold.from > hold.to || previous_end > hold.from) {
+        return false;
+      }
+      previous_end = hold.to;
+    }
+  }
+  return true;
+}());
+
+auto sample(const Track& track, float phase) -> Key {
+  PoseCurveSample<Key> const at{track.keys, phase};
+  auto const aim = [&](LimbAim Key::*limb) {
+    return LimbAim{at([&](const Key& k) { return (k.*limb).pitch; }),
+                   at([&](const Key& k) { return (k.*limb).splay; }),
+                   at([&](const Key& k) { return (k.*limb).yaw; }),
+                   at([&](const Key& k) { return (k.*limb).bend; })};
+  };
+  Key const key{
+      .phase = phase,
+      .hips = {at([](const Key& k) { return k.hips.x; }),
+               at([](const Key& k) { return k.hips.y; }),
+               at([](const Key& k) { return k.hips.z; })},
+      .tip = at(&Key::tip),
+      .roll = at(&Key::roll),
+      .turn = at(&Key::turn),
+      .pitch = at(&Key::pitch),
+      .lean = at(&Key::lean),
+      .twist = at(&Key::twist),
+      .look = at(&Key::look),
+      .arm_l = aim(&Key::arm_l),
+      .arm_r = aim(&Key::arm_r),
+      .leg_l = aim(&Key::leg_l),
+      .leg_r = aim(&Key::leg_r),
+      .toe_l = at(&Key::toe_l),
+      .toe_r = at(&Key::toe_r)};
+  return track.mirror ? mirrored(key, phase) : key;
 }
 
 // Where a limb is drawn to by what it holds, and how firmly.
@@ -1014,34 +180,37 @@ struct Grip {
   float weight{0.0F};
 };
 
-auto mix(PoseVec3 a, PoseVec3 b, float t) -> PoseVec3 {
-  return add(scaled(a, 1.0F - t), scaled(b, t));
+struct Neighbours {
+  const Hold* last{nullptr};
+  const Hold* next{nullptr};
+};
+
+auto nearby_holds(std::span<const Hold> holds, float phase) {
+  std::array<Neighbours, k_limb_count> result{};
+  for (auto const& hold : holds) {
+    auto& pair = result[static_cast<std::size_t>(hold.limb)];
+    if (hold.from <= phase) {
+      pair.last = &hold;
+    } else if (pair.next == nullptr) {
+      pair.next = &hold;
+    }
+  }
+  return result;
 }
 
-auto grip_of(TraversalMove move, Limb limb, float phase) -> Grip {
+auto grip_of(Neighbours pair, bool on_wall, float phase) -> Grip {
+  auto const [last, next] = pair;
   // A free limb homes in on its hold, and lets go of it, over this much of a move.
   constexpr float k_homing = 0.14F;
   // From hold to hold it swings clear of the stone.
   constexpr float k_clearance = 0.15F;
-  const Hold* last = nullptr;
-  const Hold* next = nullptr;
-  for (auto const& hold : traversal_holds(move)) {
-    if (hold.limb != limb) {
-      continue;
-    }
-    if (hold.from <= phase) {
-      last = &hold;
-    } else if (next == nullptr) {
-      next = &hold;
-    }
-  }
   if (last != nullptr && phase <= last->to) {
     return {last->at, last->toe, 1.0F};
   }
-  if (last != nullptr && next != nullptr && traversal_is_on_wall(move)) {
+  if (last != nullptr && next != nullptr && on_wall) {
     float const t = (phase - last->to) / (next->from - last->to);
     float const s = smoothstep(t);
-    auto at = mix(last->at, next->at, s);
+    auto at = lerp(last->at, next->at, s);
     at.z -= k_clearance * std::sin(std::numbers::pi_v<float> * t);
     return {at, last->toe + ((next->toe - last->toe) * s), 1.0F};
   }
@@ -1083,78 +252,24 @@ void reach(PoseVec3 root, PoseVec3& joint, PoseVec3& end, float upper, float low
 } // namespace
 
 auto traversal_holds(TraversalMove move) noexcept -> std::span<const TraversalHold> {
-  switch (move) {
-  case TraversalMove::Land:
-    return k_land_holds;
-  case TraversalMove::Tumble:
-    return k_tumble_holds;
-  case TraversalMove::Vault:
-    return k_vault_holds;
-  case TraversalMove::WallRun:
-    return k_wall_run_holds;
-  case TraversalMove::Climb:
-    return k_climb_holds;
-  case TraversalMove::Mantle:
-    return k_mantle_holds;
-  case TraversalMove::MountLeft:
-    return k_mount_left_holds;
-  case TraversalMove::MountRight:
-    return k_mount_right_holds;
-  default:
-    return {};
-  }
+  return track_for(move).holds;
 }
 
 auto traversal_path(TraversalMove move, float phase) noexcept -> PoseVec3 {
-  auto const along = [phase](const auto& keys) -> PoseVec3 {
-    return {
-        0.0F,
-        sample_pose_channel(keys, phase, [](const PathKey& k) { return k.up; }),
-        sample_pose_channel(keys, phase, [](const PathKey& k) { return k.forward; })};
-  };
-  switch (move) {
-  case TraversalMove::Vault: {
-    auto at = along(k_vault_path);
-    at.z = k_vault_from + ((k_vault_to - k_vault_from) * phase);
-    return at;
-  }
-  case TraversalMove::Tumble:
-    return {0.0F, 0.0F, k_tumble_length * phase};
-  case TraversalMove::WallRun: {
-    auto at = along(k_wall_run_path);
-    at.y = k_hang_height - (k_wall_run_rise * (1.0F - phase));
-    return at;
-  }
-  case TraversalMove::Climb:
-    return {0.0F, k_hang_height + (k_climb_rise * phase), -k_wall_distance};
-  case TraversalMove::Mantle:
-    return along(k_mantle_path);
-  case TraversalMove::MountLeft:
-  case TraversalMove::MountRight: {
-    auto const at = along(k_mount_path);
-    return {move == TraversalMove::MountLeft ? at.z : -at.z, at.y, 0.0F};
-  }
-  default:
-    return {};
-  }
+  return track_for(move).motion(phase).path;
 }
 
 auto traversal_turn(TraversalMove move, float phase) noexcept -> float {
-  if (move != TraversalMove::MountLeft && move != TraversalMove::MountRight) {
-    return 0.0F;
-  }
-  float const turn =
-      sample_pose_channel(k_mount_path, phase, [](const PathKey& k) { return k.turn; });
-  return move == TraversalMove::MountLeft ? turn : -turn;
+  return track_for(move).motion(phase).turn;
 }
 
 auto resolve_traversal_pose(TraversalMove move,
                             float phase) noexcept -> HumanoidJoints {
-  auto const posed = key_at(move, phase);
-  if (!posed) {
+  auto const track = track_for(move);
+  if (track.keys.empty()) {
     return {};
   }
-  Key const& key = *posed;
+  auto const key = sample(track, phase);
   constexpr PoseFk::HumanoidRigMetrics rig{};
   Mat3 const body =
       multiply(rot_y(radians(key.turn)),
@@ -1176,17 +291,20 @@ auto resolve_traversal_pose(TraversalMove move,
                     transform(multiply(chest, rot_x(radians(key.look))),
                               {0.0F, rig.head_rise, 0.0F}));
 
-  auto const path = traversal_path(move, phase);
-  Mat3 const to_him = rot_y(radians(-traversal_turn(move, phase)));
+  auto const [path, turn] = track.motion(phase);
+  Mat3 const to_him = rot_y(radians(-turn));
+  auto const neighbours = nearby_holds(track.holds, phase);
+  bool const on_wall = traversal_is_on_wall(move);
   auto const draw_to_hold = [&](Limb limb,
                                 PoseVec3 root,
                                 PoseVec3& joint,
                                 PoseVec3& end,
                                 float upper,
                                 float lower) {
-    auto const grip = grip_of(move, limb, phase);
+    auto const grip =
+        grip_of(neighbours[static_cast<std::size_t>(limb)], on_wall, phase);
     if (grip.weight > 0.0F) {
-      end = mix(end, transform(to_him, sub(grip.at, path)), grip.weight);
+      end = lerp(end, transform(to_him, sub(grip.at, path)), grip.weight);
       reach(root, joint, end, upper, lower);
     }
     return grip;

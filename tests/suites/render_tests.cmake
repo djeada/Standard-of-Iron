@@ -157,6 +157,7 @@ add_executable(
     render/creature/quadruped_topology_test.cpp
     render/creature/quadruped_gait_test.cpp
     render/creature/animation_manifest_test.cpp
+    render/creature/animation_motion_test.cpp
     render/creature/combat_visual_state_test.cpp
     render/creature/transition_continuity_test.cpp
     render/creature/combat_root_motion_test.cpp

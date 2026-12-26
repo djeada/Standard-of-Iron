@@ -5,6 +5,7 @@
 #include <cmath>
 #include <numbers>
 
+#include "../pose_interpolation.h"
 #include "../pose_manifest.h"
 #include "humanoid_rig_metrics.h"
 
@@ -64,10 +65,7 @@ struct Mat3 {
   return degrees * (std::numbers::pi_v<float> / 180.0F);
 }
 
-[[nodiscard]] inline auto smoothstep(float t) noexcept -> float {
-  t = std::clamp(t, 0.0F, 1.0F);
-  return t * t * (3.0F - (2.0F * t));
-}
+using PoseInterpolation::smoothstep;
 
 [[nodiscard]] inline auto ramp(float phase, float start, float span) noexcept -> float {
   return smoothstep((phase - start) / std::max(1.0e-4F, span));
