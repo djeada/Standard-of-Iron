@@ -4,8 +4,8 @@ namespace App::Core {
 
 void CommanderPointerCapture::release() {
   m_captured = false;
-  m_anchor_valid = false;
-  m_rest_valid = false;
+  m_anchor.reset();
+  m_rest.reset();
   m_refused_warps = 0;
   m_polls_since_refusal = 0;
 }
@@ -13,7 +13,7 @@ void CommanderPointerCapture::release() {
 auto CommanderPointerCapture::recentre(PointerDevice& device,
                                        const QPoint& here,
                                        const QPoint& centre) -> QPoint {
-  if (here == centre || (m_rest_valid && here == m_rest)) {
+  if (here == centre || m_rest == here) {
     return here;
   }
   if (!warp_supported() && ++m_polls_since_refusal < k_unsupported_retry_polls) {
@@ -31,25 +31,18 @@ auto CommanderPointerCapture::recentre(PointerDevice& device,
   }
   m_refused_warps = 0;
   m_rest = landed;
-  m_rest_valid = true;
   return landed;
 }
 
 auto CommanderPointerCapture::poll(PointerDevice& device,
                                    const QPoint& centre) -> QPoint {
   if (!m_captured) {
-    m_anchor_valid = false;
     return {};
   }
 
   const QPoint here = device.position();
-  if (!m_anchor_valid) {
-    m_anchor = recentre(device, here, centre);
-    m_anchor_valid = true;
-    return {};
-  }
-
-  const QPoint travel = here - m_anchor;
+  // On capture or resume, establish a new origin without reporting a jump.
+  const QPoint travel = here - m_anchor.value_or(here);
   m_anchor = recentre(device, here, centre);
   return travel;
 }

@@ -2,6 +2,7 @@
 
 #include <QJsonObject>
 #include <QObject>
+#include <QPointF>
 #include <QString>
 #include <QVariantList>
 #include <QVariantMap>
@@ -9,16 +10,16 @@
 
 #include <atomic>
 #include <cstdint>
-#include <memory>
 #include <optional>
 #include <vector>
 
 #include "app/commander/commander_control_controller.h"
 #include "app/commander/commander_finale.h"
 #include "app/commander/commander_finishing_blow.h"
+#include "app/commander/commander_hud.h"
 #include "app/commander/commander_mode_coordinator.h"
+#include "app/commander/rally_placement.h"
 #include "app/commander/rts_camera_bookmark.h"
-#include "app/core/frame_snapshot.h"
 #include "app/core/presentation_frame.h"
 #include "game/command/commander_input.h"
 
@@ -30,7 +31,6 @@ class CombatHitEvent;
 namespace App::Core {
 struct ClientContext;
 class ClientHost;
-class CommanderModeCoordinator;
 } // namespace App::Core
 
 namespace App::ViewModels {
@@ -69,14 +69,12 @@ public:
   [[nodiscard]] auto game_mode() const -> QString;
   [[nodiscard]] auto mode_state() const -> QString;
   [[nodiscard]] auto available() const -> bool;
-  [[nodiscard]] auto active() const -> bool {
-    return m_control_mode == PlayerControlMode::Commander;
-  }
-  [[nodiscard]] auto rpg_mode() const -> bool { return m_game_mode == GameMode::Rpg; }
+  [[nodiscard]] auto active() const -> bool { return m_mode.is_active(); }
+  [[nodiscard]] auto rpg_mode() const -> bool { return active(); }
 
   [[nodiscard]] auto finale() const -> QString;
   [[nodiscard]] auto finale_active() const -> bool {
-    return m_finale_kind.load(std::memory_order_acquire) != 0;
+    return m_finale.active();
   }
 
   void conclude_for_outcome(const QString& victory_state);
@@ -154,7 +152,7 @@ public:
   }
   [[nodiscard]] auto is_placing_rally() const -> bool;
   [[nodiscard]] auto rally_preview_position() const -> const std::optional<QVector3D>& {
-    return m_rally_preview;
+    return m_rally.preview();
   }
 
   void update_rally_preview_at(qreal sx, qreal sy);
@@ -211,39 +209,38 @@ signals:
   void rts_selection_restored();
 
 private:
-  enum class PlayerControlMode : std::uint8_t {
-    Rts,
-    Commander
-  };
-  enum class GameMode : std::uint8_t {
-    Rts,
-    Rpg
-  };
+  void emit_mode_signal_changes(App::Core::CommanderModeState before);
+  void enter_mission_view(const QJsonObject& saved);
+  void enter_view(const QJsonObject& saved, bool animate_entry);
+  void restore_preferences(const QJsonObject& saved, float initial_yaw);
+  void center_army_camera_on_commander();
 
-  struct ModeSignalBatch {
-    QString control_mode;
-    QString game_mode;
-    QString mode_state;
+  enum class InputPolicy : std::uint8_t {
+    Press,
+    Release,
+    Movement,
+    Ability
   };
-  [[nodiscard]] auto capture_mode_signals() const -> ModeSignalBatch;
+  template <typename Apply>
+  void dispatch_input(InputPolicy policy, Apply apply);
+
+  template <typename Apply>
+  void dispatch_view_action(Game::Command::CommanderAction action, Apply apply);
+  void release_held_actions();
+  void queue_world_action(Game::Command::CommanderAction action);
 
   auto begin_finale(App::Core::CommanderFinale::Kind kind) -> bool;
   void clear_finale();
   void announce_finale_change();
   void bookmark_rts_camera();
   void restore_rts_camera();
-  void emit_mode_signal_changes(const ModeSignalBatch& before);
 
   [[nodiscard]] auto controlled_commander_entity() const -> Engine::Core::Entity*;
   void store_rts_selection();
   void select_controlled_commander();
   void restore_rts_selection();
-  void reset_input();
-  void release_input_for_rally();
   void enter_rts_runtime_mode();
-  void enter_commander_runtime_mode();
   void cancel_active_placement();
-  void seed_flag_rally_preview_from_view_center();
   [[nodiscard]] auto ignores_player_input() const -> bool;
   auto queue_action(Game::Command::CommanderAction action,
                     const QString& item_key = QString()) -> bool;
@@ -257,51 +254,33 @@ private:
   PlacementViewModel& m_placement;
 
   CommanderControlController m_control;
-  std::unique_ptr<App::Core::CommanderModeCoordinator> m_mode;
-
-  PlayerControlMode m_control_mode = PlayerControlMode::Rts;
-  GameMode m_game_mode = GameMode::Rts;
+  App::Core::CommanderModeCoordinator m_mode;
+  App::Core::RallyPlacement m_rally;
   Engine::Core::EntityID m_controlled_commander_id = 0;
   std::vector<Engine::Core::EntityID> m_saved_rts_selection_ids;
   std::optional<bool> m_rts_follow_selection_snapshot;
   App::Core::RtsCameraBookmark m_rts_camera_bookmark;
-  std::optional<QVector3D> m_rally_preview;
 
-  struct CommanderFrame {
-    QVariantMap status;
-    QVariantList battle_marks;
-  };
-  App::Core::Published<CommanderFrame> m_frame;
+  App::Core::CommanderHud m_hud;
   bool m_applying_logged_action = false;
 
   App::Core::CommanderFinale m_finale;
-  std::atomic<int> m_finale_kind{0};
   std::atomic<bool> m_equipment_bag_open{false};
-  // Where the view wants the cursor held, whatever the panel is doing. The
-  // cursor is captured exactly when this is set and the panel is shut, and
-  // reconcile_pointer() restores that every frame, so no sequence of opens and
-  // closes can leave it released. Guarded by the frame lock.
-  bool m_pointer_wanted = false;
-  qreal m_pointer_center_sx = 0.0;
-  qreal m_pointer_center_sy = 0.0;
+  // The requested centre survives a temporary hand-off to the equipment panel.
+  std::optional<QPointF> m_pointer_center;
 
   // The only writer of m_equipment_bag_open: every way into or out of the
   // panel passes through here, so its side effects cannot be skipped.
   void set_equipment_bag_open(bool open);
   void reconcile_pointer();
-  // The newest weapon the player has seen in the open pack; anything taken
-  // after it is marked new.
-  std::atomic<std::uint32_t> m_seen_weapon_serial{0};
-  std::atomic<std::uint32_t> m_newest_weapon_serial{0};
   bool m_finale_body_live = false;
   App::Core::CommanderEntryDive m_entry_dive;
   App::Core::CommanderFinishingBlow m_finishing_blow;
-  bool m_skip_entry_dive = false;
   bool m_center_first_army_view = false;
-  QJsonObject m_restored_view;
 
   void advance_finishing_blow(float dt);
   void show_entry_dive();
+  void update_finale_camera(float dt);
 };
 
 } // namespace App::ViewModels

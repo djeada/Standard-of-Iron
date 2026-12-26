@@ -22,19 +22,34 @@ namespace {
 
 constexpr float k_fov_hip = 68.0F;
 
+// Button edges originate on the input port. Completion and refusal counts
+// belong to the simulation and may cover a different number of ticks.
+void copy_button_edges(Game::Commander::CommanderInputTrace& destination,
+                       const Game::Commander::CommanderInputTrace& physical) {
+  destination.primary_press_sequence = physical.primary_press_sequence;
+  destination.primary_release_sequence = physical.primary_release_sequence;
+  destination.guard_press_sequence = physical.guard_press_sequence;
+  destination.guard_release_sequence = physical.guard_release_sequence;
+  destination.dodge_request_sequence = physical.dodge_request_sequence;
+  destination.jump_request_sequence = physical.jump_request_sequence;
+}
+
 } // namespace
+
+auto CommanderControlController::runtime() const -> Game::Commander::CommanderRuntime& {
+  return m_match_runtime ? *m_match_runtime : *m_preview_runtime;
+}
 
 void CommanderControlController::set_latency_probe(
     Game::Commander::CommanderLatencyProbe* probe) {
   m_latency_probe = probe;
   m_input_port.set_latency_probe(probe);
   m_look.set_latency_probe(probe);
-  m_runtime->set_latency_probe(probe);
+  runtime().set_latency_probe(probe);
 }
 
 CommanderControlController::CommanderControlController()
-    : m_preview_runtime(std::make_unique<Game::Commander::CommanderRuntime>())
-    , m_runtime(m_preview_runtime.get()) {
+    : m_preview_runtime(std::make_unique<Game::Commander::CommanderRuntime>()) {
 }
 
 CommanderControlController::~CommanderControlController() {
@@ -43,16 +58,16 @@ CommanderControlController::~CommanderControlController() {
 
 auto CommanderControlController::last_refusal() const
     -> const Game::Commander::CommanderRefusal& {
-  return m_runtime->last_refusal();
+  return runtime().last_refusal();
 }
 
 auto CommanderControlController::is_dodge_rolling() const -> bool {
-  return m_runtime->locomotion().dodge_state() == DodgeState::Rolling;
+  return runtime().locomotion().dodge_state() == DodgeState::Rolling;
 }
 
 void CommanderControlController::set_presentation_trace_enabled(bool enabled) {
   m_trace_enabled = enabled;
-  m_runtime->set_trace_enabled(enabled);
+  runtime().set_trace_enabled(enabled);
   if (!enabled) {
     m_trace = {};
   }
@@ -65,7 +80,7 @@ void CommanderControlController::snap_presentation_pose() {
 void CommanderControlController::release_all_input() {
   m_input_port.release_all();
   if (!m_match_runtime) {
-    m_runtime->release_all_input();
+    runtime().release_all_input();
   }
   m_look.suspend_mouse();
 }
@@ -84,7 +99,7 @@ void CommanderControlController::reset() {
   m_look.reset();
   m_camera_rig.reset();
   if (!m_match_runtime) {
-    m_runtime->reset();
+    runtime().reset();
   }
 }
 
@@ -92,7 +107,7 @@ void CommanderControlController::release_for_rally() {
   m_input_port.release_all();
   m_look.reset();
   if (!m_match_runtime) {
-    m_runtime->release_for_rally();
+    runtime().release_for_rally();
   }
 }
 
@@ -251,7 +266,7 @@ void CommanderControlController::update_camera_presentation(
   }
   if (foot_landed) {
     App::Core::play_footstep(
-        world, commander_id, m_runtime->locomotion().move_running());
+        world, commander_id, runtime().locomotion().move_running());
   }
   hear_the_mount(world, commander_id, dt);
 }
@@ -265,7 +280,7 @@ void CommanderControlController::hear_the_mount(const Engine::Core::World& world
     m_mount_stride.halt();
     return;
   }
-  float const speed = m_runtime->locomotion().move_speed();
+  float const speed = runtime().locomotion().move_speed();
   if (m_mount_stride.advance(*mount, speed, dt)) {
     App::Core::play_hoof(world, commander_id, mount->kind, speed);
   }
@@ -276,17 +291,19 @@ auto CommanderControlController::preview_camera(Engine::Core::World& world,
                                                 Render::GL::Camera& camera,
                                                 float residual_seconds)
     -> std::optional<Engine::Core::PresentationPose> {
-  if (auto* commander = world.get_entity(commander_id)) {
-    // Every preview starts from the same authoritative tick. Never replay a
-    // footstep or advance the input ray, pose clock or camera springs here.
-    auto rig = m_camera_rig;
-    auto presentation = m_presentation;
-    advance_camera(world, *commander, camera, rig, presentation, residual_seconds);
-    if (presentation.pose_valid()) {
-      return presentation.pose();
-    }
+  auto* commander = world.get_entity(commander_id);
+  if (commander == nullptr) {
+    return std::nullopt;
   }
-  return std::nullopt;
+  // Every preview starts from the same authoritative tick. Never replay a
+  // footstep or advance the input ray, pose clock or camera springs here.
+  auto rig = m_camera_rig;
+  auto presentation = m_presentation;
+  advance_camera(world, *commander, camera, rig, presentation, residual_seconds);
+  if (!presentation.pose_valid()) {
+    return std::nullopt;
+  }
+  return presentation.pose();
 }
 
 auto CommanderControlController::advance_camera(
@@ -302,7 +319,7 @@ auto CommanderControlController::advance_camera(
   }
 
   auto const pose = presentation.advance_pose(commander, *transform, dt);
-  auto const& legs = m_runtime->locomotion();
+  auto const& legs = runtime().locomotion();
   App::Core::CommanderCameraInputs inputs;
   inputs.dt = dt;
   inputs.view_yaw_degrees = m_look.yaw();
@@ -312,7 +329,7 @@ auto CommanderControlController::advance_camera(
   inputs.move_forward_axis = legs.move_forward_axis();
   inputs.move_right_axis = legs.move_right_axis();
   inputs.dodge_rolling = is_dodge_rolling();
-  inputs.lock_target_position = m_runtime->targeting().locked_position(world);
+  inputs.lock_target_position = runtime().targeting().locked_position(world);
   inputs.finishing_blow = m_finishing_blow;
   App::Core::complete_camera_inputs(world, commander, pose, inputs);
 
@@ -330,32 +347,26 @@ auto CommanderControlController::advance_camera(
 
 void CommanderControlController::set_feedback_bus(Game::Core::PlayerFeedbackBus* bus) {
   m_feedback = bus;
-  m_runtime->set_feedback_bus(bus);
+  runtime().set_feedback_bus(bus);
 }
 
 void CommanderControlController::bind_runtime(
-    std::shared_ptr<Game::Commander::CommanderRuntime> runtime) {
+    std::shared_ptr<Game::Commander::CommanderRuntime> match) {
   if (m_match_runtime) {
     m_match_runtime->set_feedback_bus(nullptr);
     m_match_runtime->set_latency_probe(nullptr);
   }
-  m_match_runtime = std::move(runtime);
-  m_runtime = m_match_runtime ? m_match_runtime.get() : m_preview_runtime.get();
-  m_runtime->set_latency_probe(m_latency_probe);
-  m_runtime->set_feedback_bus(m_feedback);
-  m_runtime->set_trace_enabled(m_trace_enabled);
+  m_match_runtime = std::move(match);
+  runtime().set_latency_probe(m_latency_probe);
+  runtime().set_feedback_bus(m_feedback);
+  runtime().set_trace_enabled(m_trace_enabled);
 }
 
 auto CommanderControlController::input_edges() const
     -> Game::Commander::CommanderInputTrace {
-  auto edges = m_runtime->input_edges();
+  auto edges = runtime().input_edges();
   const auto& physical = m_input_port.edges();
-  edges.primary_press_sequence = physical.primary_press_sequence;
-  edges.primary_release_sequence = physical.primary_release_sequence;
-  edges.guard_press_sequence = physical.guard_press_sequence;
-  edges.guard_release_sequence = physical.guard_release_sequence;
-  edges.dodge_request_sequence = physical.dodge_request_sequence;
-  edges.jump_request_sequence = physical.jump_request_sequence;
+  copy_button_edges(edges, physical);
   edges.primary_dropped_sequence += physical.primary_dropped_sequence;
   edges.dodge_refused_sequence += physical.dodge_refused_sequence;
   edges.jump_refused_sequence += physical.jump_refused_sequence;
@@ -391,7 +402,7 @@ auto CommanderControlController::update_impl(Engine::Core::World& world,
     }
     return true;
   }
-  if (!m_runtime->advance(
+  if (!runtime().advance(
           world, commander_id, owner, capture_input(commander_id), dt)) {
     return false;
   }
@@ -409,20 +420,14 @@ void CommanderControlController::publish_runtime_tick(
   if (commander == nullptr || transform == nullptr) {
     return;
   }
-  set_view_yaw(m_runtime->view_yaw());
-  set_view_pitch(m_runtime->view_pitch());
-  m_camera_rig.push(m_runtime->camera_push());
+  set_view_yaw(runtime().view_yaw());
+  set_view_pitch(runtime().view_pitch());
+  m_camera_rig.push(runtime().camera_push());
   m_presentation.publish_sample(*commander, *transform, dt);
   if (m_trace_enabled) {
-    m_trace = m_runtime->trace();
+    m_trace = runtime().trace();
     m_trace.input.frame_index = m_look.frame_intent().frame_index;
-    const auto edges = input_edges();
-    m_trace.input.primary_press_sequence = edges.primary_press_sequence;
-    m_trace.input.primary_release_sequence = edges.primary_release_sequence;
-    m_trace.input.guard_press_sequence = edges.guard_press_sequence;
-    m_trace.input.guard_release_sequence = edges.guard_release_sequence;
-    m_trace.input.dodge_request_sequence = edges.dodge_request_sequence;
-    m_trace.input.jump_request_sequence = edges.jump_request_sequence;
+    copy_button_edges(m_trace.input, m_input_port.edges());
   }
 }
 
@@ -440,14 +445,14 @@ auto CommanderControlController::find_primary_target(
     int owner,
     float extra_reach) -> Engine::Core::EntityID {
   if (m_match_runtime) {
-    return m_runtime->targeting().soft_id();
+    return runtime().targeting().soft_id();
   }
-  m_runtime->set_view(view_yaw(), view_pitch());
-  return m_runtime->find_primary_target(world, commander_id, owner, extra_reach);
+  runtime().set_view(view_yaw(), view_pitch());
+  return runtime().find_primary_target(world, commander_id, owner, extra_reach);
 }
 
 auto CommanderControlController::locked_target_id() const -> Engine::Core::EntityID {
-  return m_runtime->targeting().locked_id();
+  return runtime().targeting().locked_id();
 }
 
 auto CommanderControlController::focus_target_id() const -> Engine::Core::EntityID {
@@ -455,7 +460,7 @@ auto CommanderControlController::focus_target_id() const -> Engine::Core::Entity
 }
 
 void CommanderControlController::note_refusal(const char* action) {
-  m_runtime->note_refusal(action);
+  runtime().note_refusal(action);
 }
 
 void CommanderControlController::toggle_close_camera_mode(
@@ -463,7 +468,7 @@ void CommanderControlController::toggle_close_camera_mode(
     Engine::Core::EntityID commander_id,
     int local_owner_id) const {
   if (!m_match_runtime) {
-    m_runtime->toggle_close_camera_mode(world, commander_id, local_owner_id);
+    runtime().toggle_close_camera_mode(world, commander_id, local_owner_id);
   }
 }
 
@@ -472,7 +477,7 @@ void CommanderControlController::toggle_weapon_stance(
     Engine::Core::EntityID commander_id,
     int local_owner_id) {
   if (!m_match_runtime) {
-    m_runtime->toggle_weapon_stance(world, commander_id, local_owner_id);
+    runtime().toggle_weapon_stance(world, commander_id, local_owner_id);
   }
 }
 
@@ -481,8 +486,8 @@ void CommanderControlController::cycle_lock_on_target(
     Engine::Core::EntityID commander_id,
     int local_owner_id) {
   if (!m_match_runtime) {
-    m_runtime->set_view(view_yaw(), view_pitch());
-    m_runtime->cycle_lock_on_target(world, commander_id, local_owner_id);
+    runtime().set_view(view_yaw(), view_pitch());
+    runtime().cycle_lock_on_target(world, commander_id, local_owner_id);
   }
 }
 
@@ -491,8 +496,8 @@ void CommanderControlController::toggle_lock_on_target(
     Engine::Core::EntityID commander_id,
     int local_owner_id) {
   if (!m_match_runtime) {
-    m_runtime->set_view(view_yaw(), view_pitch());
-    m_runtime->toggle_lock_on_target(world, commander_id, local_owner_id);
+    runtime().set_view(view_yaw(), view_pitch());
+    runtime().toggle_lock_on_target(world, commander_id, local_owner_id);
   }
 }
 
@@ -502,6 +507,6 @@ void CommanderControlController::switch_lock_on_target(
     int local_owner_id,
     int direction) {
   if (!m_match_runtime) {
-    m_runtime->switch_lock_on_target(world, commander_id, local_owner_id, direction);
+    runtime().switch_lock_on_target(world, commander_id, local_owner_id, direction);
   }
 }

@@ -40,15 +40,9 @@ void CommanderLook::apply_mouse_delta(double dx, double dy, float sensitivity_sc
 
   m_view_yaw -=
       static_cast<float>(dx) * k_mouse_yaw_sensitivity * sensitivity_scale * user_x;
-  m_view_pitch += pitch_sign * static_cast<float>(dy) * k_mouse_pitch_sensitivity *
-                  sensitivity_scale * user_y;
-  m_view_yaw = std::fmod(m_view_yaw, 360.0F);
-  if (m_view_yaw < 0.0F) {
-    m_view_yaw += 360.0F;
-  }
-  m_view_pitch = std::clamp(m_view_pitch,
-                            -k_commander_view_pitch_limit_degrees,
-                            k_commander_view_pitch_limit_degrees);
+  m_view_yaw = Game::Commander::wrap_angle_degrees(m_view_yaw);
+  set_pitch(m_view_pitch + pitch_sign * static_cast<float>(dy) *
+                               k_mouse_pitch_sensitivity * sensitivity_scale * user_y);
 }
 
 void CommanderLook::mouse_look_at(double sx,
@@ -59,12 +53,6 @@ void CommanderLook::mouse_look_at(double sx,
                                   float sensitivity_scale) {
   const double dx = sx - center_sx;
   const double dy = sy - center_sy;
-  if (m_mouse_recentering && std::abs(dx) <= 2.0 && std::abs(dy) <= 2.0) {
-    m_mouse_recentering = false;
-    return;
-  }
-  m_mouse_recentering = false;
-
   if (std::abs(dx) > 0.5 || std::abs(dy) > 0.5) {
     apply_mouse_delta(dx, dy, sensitivity_scale);
   }
@@ -88,8 +76,6 @@ void CommanderLook::center_mouse(double center_sx,
                                  QQuickWindow* window) {
   m_mouse_center = QPoint(static_cast<int>(std::round(center_sx)),
                           static_cast<int>(std::round(center_sy)));
-  m_mouse_center_valid = true;
-  m_mouse_recentering = false;
   m_pointer.capture();
   m_pointer.suspend();
   poll_mouse(window, 1.0F);
@@ -113,26 +99,21 @@ void CommanderLook::poll_mouse(QQuickWindow* window, float sensitivity_scale) {
     return;
   }
 
-  const QPoint local_center = m_mouse_center_valid
-                                  ? m_mouse_center
-                                  : QPoint(window->width() / 2, window->height() / 2);
+  const QPoint local_center =
+      m_mouse_center.value_or(QPoint(window->width() / 2, window->height() / 2));
   CursorDevice device;
   poll_pointer(device, window->mapToGlobal(local_center), sensitivity_scale);
 }
 
 auto CommanderLook::sample_frame_intent(const CommanderHeldInput& held)
     -> CommanderFrameIntent {
-  if (!m_intent_sample_valid) {
-    m_intent_sample_yaw = m_view_yaw;
-    m_intent_sample_pitch = m_view_pitch;
-    m_intent_sample_valid = true;
+  // The last published intent already contains the look sample. A reset
+  // starts a fresh sequence with no movement from the previous view.
+  if (m_frame_intent.frame_index != 0) {
+    m_frame_intent.look_delta =
+        QVector2D(rightward_look_delta(m_view_yaw, m_frame_intent.view_yaw),
+                  m_view_pitch - m_frame_intent.view_pitch);
   }
-
-  m_frame_intent.look_delta =
-      QVector2D(rightward_look_delta(m_view_yaw, m_intent_sample_yaw),
-                m_view_pitch - m_intent_sample_pitch);
-  m_intent_sample_yaw = m_view_yaw;
-  m_intent_sample_pitch = m_view_pitch;
   m_frame_intent.view_yaw = m_view_yaw;
   m_frame_intent.view_pitch = m_view_pitch;
   m_frame_intent.move =
@@ -149,20 +130,16 @@ auto CommanderLook::sample_frame_intent(const CommanderHeldInput& held)
 
 void CommanderLook::suspend_mouse() {
   m_pointer.suspend();
-  m_mouse_recentering = false;
 }
 
 void CommanderLook::release_mouse() {
   m_pointer.release();
-  m_mouse_center_valid = false;
-  m_mouse_recentering = false;
+  m_mouse_center.reset();
 }
 
 void CommanderLook::reset() {
-
   remember_previous_view();
   m_frame_intent = {};
-  m_intent_sample_valid = false;
   suspend_mouse();
 }
 

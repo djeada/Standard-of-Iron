@@ -232,4 +232,25 @@ TEST(CommanderLookPointerTest, DroppingHeldInputDoesNotGiveThePointerAway) {
   EXPECT_FALSE(look.mouse_captured());
 }
 
+TEST(CommanderLookPointerTest, ResetStartsANewLookSequence) {
+  CommanderLook look;
+  look.set_yaw(359.0F);
+  look.set_pitch(-5.0F);
+  EXPECT_FALSE(look.sample_frame_intent({}).has_look_delta());
+
+  look.set_yaw(1.0F);
+  look.set_pitch(-2.0F);
+  const auto next = look.sample_frame_intent({});
+  EXPECT_EQ(next.frame_index, 2U);
+  EXPECT_FLOAT_EQ(std::abs(next.look_delta.x()), 2.0F);
+  EXPECT_FLOAT_EQ(next.look_delta.y(), 3.0F);
+
+  look.reset();
+  look.set_yaw(180.0F);
+  const auto first = look.sample_frame_intent({});
+  EXPECT_EQ(first.frame_index, 1U);
+  EXPECT_FALSE(first.has_look_delta());
+  EXPECT_FLOAT_EQ(first.view_yaw, 180.0F);
+}
+
 } // namespace

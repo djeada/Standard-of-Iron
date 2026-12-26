@@ -7,6 +7,7 @@
 
 #include "app/commander/commander_control_controller.h"
 #include "app/commander/commander_mode_coordinator.h"
+#include "app/commander/rally_placement.h"
 #include "game/command/command_handlers.h"
 #include "game/commander/commander_defence.h"
 #include "game/core/commander_climb.h"
@@ -118,9 +119,9 @@ TEST(CommanderModeTransitionTest, ModeSignalsAreEmittedOnceTheTransitionIsFinish
       read_text(find_repo_root() / "app" / "viewmodels" / "commander_view_model.cpp");
   ASSERT_FALSE(source.empty());
 
-  EXPECT_TRUE(contains(source, "if (!m_mode->begin_enter())"));
-  EXPECT_TRUE(contains(source, "m_mode->complete_transition();"));
-  EXPECT_TRUE(contains(source, "m_mode->abort_transition();"));
+  EXPECT_TRUE(contains(source, "if (!m_mode.begin_enter())"));
+  EXPECT_TRUE(contains(source, "m_mode.complete_transition();"));
+  EXPECT_TRUE(contains(source, "m_mode.abort_transition();"));
   EXPECT_TRUE(contains(source, "void CommanderViewModel::emit_mode_signal_changes"));
 
   EXPECT_FALSE(contains(source, R"(  m_game_mode = GameMode::Rgb;)"));
@@ -158,17 +159,8 @@ TEST(CommanderModeTransitionTest, ARallyInDirectControlNeedsNoCursorPlacement) {
   auto* data = commander->add_component<Engine::Core::CommanderComponent>();
   data->fpv_controlled = true;
 
-  CommanderModeCoordinator coordinator;
-  auto const effects =
-      coordinator.rally_where_the_commander_stands({.world = &world,
-                                                    .controlled_commander = commander,
-                                                    .local_owner_id = 1,
-                                                    .commander_mode_active = true});
-
-  EXPECT_FALSE(effects.cursor_mode.has_value())
-      << "a rally in the middle of a melee freed the cursor and opened a placement "
-         "mode while the wave kept cutting at the commander";
-  EXPECT_TRUE(effects.reset_commander_input);
+  // The direct order has no cursor or viewport dependency.
+  EXPECT_TRUE(App::Core::RallyPlacement::rally_at_feet(world, *commander, 1));
   EXPECT_TRUE(data->fpv_controlled)
       << "the commander keeps control until the order applies";
 }

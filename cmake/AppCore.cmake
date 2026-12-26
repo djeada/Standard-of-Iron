@@ -76,11 +76,13 @@ add_library(
     app/session/world_bootstrap.cpp
     # app/commander -- the first-person control mode and its camera.
     app/commander/commander_camera_rig.cpp
+    app/commander/commander_camera_clearance.cpp
     app/commander/commander_control_controller.cpp
     app/commander/commander_look.cpp
     app/commander/commander_pointer_capture.cpp
     app/commander/mount_stride.cpp
     app/commander/commander_mode_coordinator.cpp
+    app/commander/rally_placement.cpp
     app/commander/commander_battle_orders.cpp
     app/commander/commander_presentation.cpp
     app/commander/commander_bearings.cpp
@@ -89,6 +91,7 @@ add_library(
     app/commander/commander_finishing_blow.cpp
     app/commander/commander_equipment_status.cpp
     app/commander/commander_status_builder.cpp
+    app/commander/commander_hud.cpp
     app/commander/rts_camera_bookmark.cpp
     # app/input -- pointer and key gestures, before they become orders.
     app/input/cursor_manager.cpp
@@ -168,6 +171,8 @@ add_library(
     app/viewmodels/camera_view_model.cpp
     app/viewmodels/commander_message_view_model.cpp
     app/viewmodels/commander_view_model.cpp
+    app/viewmodels/commander_view_model_actions.cpp
+    app/viewmodels/commander_view_model_presentation.cpp
     app/viewmodels/economy_view_model.cpp
     app/viewmodels/match_setup_view_model.cpp
     app/viewmodels/minimap_view_model.cpp
