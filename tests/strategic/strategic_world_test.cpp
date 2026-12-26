@@ -442,4 +442,57 @@ TEST(StrategicEncounters, HostileArmiesInRangeSuggestBattles) {
       << "the battle is offered at the pass on the way, not at the walls";
 }
 
+TEST(StrategicWorldModel, LabelsTrackRenamesAndDoNotModifySharedWorldCopies) {
+  auto def = micro_world();
+  const auto original = def;
+  ASSERT_NE(def.site(QStringLiteral("harbour")), nullptr);
+  auto* site = def.site_mut(QStringLiteral("harbour"));
+  ASSERT_NE(site, nullptr);
+  site->id = QStringLiteral("port");
+  site->name = QStringLiteral("New port");
+  EXPECT_EQ(def.site(QStringLiteral("harbour")), nullptr);
+  EXPECT_EQ(def.kind_of(QStringLiteral("port")), S::EntityKind::Site);
+  EXPECT_EQ(def.display_name(QStringLiteral("port")), QStringLiteral("New port"));
+  EXPECT_EQ(original.site(QStringLiteral("port")), nullptr);
+  EXPECT_NE(original.site(QStringLiteral("harbour")), nullptr);
+  EXPECT_EQ(def.display_name(QStringLiteral("relief")), QStringLiteral("Relief"));
+}
+
+TEST(StrategicWorldModel, BadRouteEndpointCannotRecurseThroughItsOwnLabel) {
+  auto def = micro_world();
+  auto& route = def.routes.first();
+  route.name.clear();
+  route.from = route.id;
+  route.to = QStringLiteral("harbour");
+  EXPECT_EQ(def.display_name(route.id),
+            QStringLiteral("%1 – %2").arg(route.id, def.site(route.to)->name));
+}
+
+TEST(StrategicSaves, EmptyRegionOwnershipAndExplicitFalseSurviveSparseEncoding) {
+  S::WorldState state;
+  state.regions[QStringLiteral("west")] = {};
+  state.sites[QStringLiteral("citadel")] = {};
+  state.sites[QStringLiteral("harbour")].port_open = false;
+  state.routes[QStringLiteral("coast_road")] = {};
+  const auto body = S::state_body_to_json(state);
+  EXPECT_FALSE(body.contains(QStringLiteral("routes")));
+  EXPECT_EQ(body.value(QStringLiteral("sites")).toObject().size(), 1);
+  const auto loaded = S::state_body_from_json(body);
+  EXPECT_TRUE(loaded.regions.contains(QStringLiteral("west")));
+  EXPECT_FALSE(loaded.sites.at(QStringLiteral("harbour")).port_open);
+  EXPECT_EQ(loaded.sites.at(QStringLiteral("harbour")).fortification, -1);
+}
+
+TEST(StrategicEvents, AbsentAndZeroEffectValuesAreDifferent) {
+  S::Effect effect;
+  effect.op = S::EffectOp::SetArmyStrength;
+  effect.infantry = 0;
+  effect.enabled = false;
+  const auto loaded = S::effect_from_json(S::effect_to_json(effect));
+  ASSERT_TRUE(loaded.has_value());
+  EXPECT_EQ(loaded->infantry, 0);
+  EXPECT_EQ(loaded->enabled, false);
+  EXPECT_FALSE(loaded->cavalry.has_value());
+}
+
 } // namespace
