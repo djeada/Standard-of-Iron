@@ -156,7 +156,8 @@ jobs:
             build/bin/assets/meshes/*.smpk
             build/bin/assets/meshes/*.rmpk
           key: baked-assets-v1-ubuntu-24.04-${{ github.sha }}
-          # The baker validates each restored frame against freshly baked bytes.
+          # ci-bake.py verifies the baker, its inputs and every output before
+          # reuse. A partial hit falls back to the baker's per-frame checks.
           restore-keys: baked-assets-v1-ubuntu-24.04-
 
       # Line-table debug info and mold: see cmake/BuildSpeed.cmake.
@@ -169,6 +170,7 @@ jobs:
             -DDEFAULT_LANG=en \
             -DSOI_DEBUG_INFO=lines \
             -DSOI_LINKER=mold \
+            -DSOI_REUSE_CREATURE_BAKE=ON \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
       # Every test binary, because linking them is not what made this lane
