@@ -1,5 +1,3 @@
-
-
 #include <QFont>
 #include <QGuiApplication>
 #include <QImage>
@@ -17,9 +15,11 @@
 #include <array>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "game/core/component_economy.h"
@@ -34,15 +34,20 @@
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_geometry_audit.h"
+#include "render/entity/building_render_common.h"
 #include "render/entity/building_state.h"
 #include "render/entity/home_renderer_common.h"
 #include "render/entity/home_yard.h"
 #include "render/entity/market_lot.h"
+#include "render/entity/nations/carthage/building_palette.h"
+#include "render/entity/nations/roman/building_palette.h"
 #include "render/entity/registry.h"
 #include "render/entity/tenement_layout.h"
+#include "render/entity/town_palette.h"
 #include "render/frame/draw_queue.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/material_classification.h"
+#include "render/frame/nation_materials.h"
 #include "render/frame/render_archetype.h"
 #include "render/frame/submitter.h"
 #include "render/geom/mesh.h"
@@ -51,6 +56,7 @@
 #include "render/software/software_rasterizer.h"
 #include "scene/camera.h"
 #include "scene/environment_lighting.h"
+#include "tools/building_preview/subjects.h"
 
 namespace {
 
@@ -288,11 +294,92 @@ auto shaded_tile(Render::GL::Backend& backend,
   return target.toImage();
 }
 
+auto render_tile(const Render::GL::RenderFunc& func,
+                 DrawContext& ctx,
+                 const QVector3D& eye_dir,
+                 const QVector3D& light_dir,
+                 int width,
+                 int height,
+                 Render::GL::Backend* backend,
+                 Bounds* out_bounds) -> QImage {
+  g_parts = 0;
+  if (!func) {
+    return {};
+  }
+  CapturingSubmitter sub;
+  func(ctx, sub);
+  g_parts = static_cast<int>(sub.captures.size());
+
+  Bounds bounds;
+  std::vector<ColoredTriangle> const tris = replay_to_triangles(sub.captures, bounds);
+  if (out_bounds != nullptr) {
+    *out_bounds = bounds;
+    return {};
+  }
+  if (!bounds.valid() || tris.empty()) {
+    g_parts = 0;
+    return {};
+  }
+
+  Render::GL::Camera camera;
+  auto const vp = make_view_projection(
+      bounds, tris, eye_dir, width, height, backend != nullptr ? &camera : nullptr);
+  if (backend != nullptr) {
+    return shaded_tile(*backend, func, ctx, camera, light_dir, width, height);
+  }
+  RasterSettings settings;
+  settings.width = width;
+  settings.height = height;
+  settings.clear_color = QColor(60, 70, 50);
+  settings.light_dir = light_dir;
+  SoftwareRasterizer raster(settings);
+  raster.set_view_projection(vp);
+  for (const auto& t : tris) {
+    raster.submit(t);
+  }
+  return raster.render();
+}
+
+auto preview_scale(std::string_view kind) -> QVector3D {
+  if (kind == "home_tenement") {
+    return {1.8F, 1.5F, 1.8F};
+  }
+  return Game::Units::building_transform_scale(
+      kind.starts_with("marketplace_") ? "marketplace" : kind);
+}
+
+auto catalog_draw(const BuildingPreview::Subject& subject,
+                  Render::GL::BuildingState state) -> Render::GL::RenderFunc {
+  using namespace Render::GL;
+  const auto type = subject.kind();
+  const auto& name = subject.source->name;
+  const bool punic = subject.nation == "carthage";
+  const auto team = subject.nation == "iberians" ? Nation::k_iberian_materials.cloth
+                    : punic                      ? Nation::k_carthage_materials.cloth
+                                                 : Nation::k_roman_materials.cloth;
+  const auto seed = home_placement_seed(0.F, 0.F, 1U);
+  TownPalette palette{team};
+  if (name.find("upgrade_") != std::string::npos) {
+    palette[1] = punic ? Carthage::BuildingPalette::k_sandstone_light
+                       : Roman::BuildingPalette::k_limestone;
+    palette[2] = punic ? Carthage::BuildingPalette::k_teal
+                       : Roman::BuildingPalette::k_blue_accent;
+  } else if (type == "home") {
+    const auto home = home_palette_slots(punic, team, seed, state);
+    std::copy(home.begin(), home.end(), palette.begin());
+  } else if (type == "home_tenement" || type.starts_with("marketplace_")) {
+    palette = punic ? carthage_town_palette(team, seed, state)
+                    : roman_town_palette(team, seed, state);
+  }
+  const auto* model = &building_archetype_set(name).for_state(state);
+  return [model, palette](const DrawContext& draw, ISubmitter& out) {
+    submit_building_instance(out, draw, *model, palette);
+  };
+}
+
 auto render_building(EntityRendererRegistry& registry,
                      const Render::GL::DrawResources* resources,
-                     const std::string& nation,
-                     const std::string& type,
-                     const std::string& key_suffix,
+                     const BuildingPreview::Subject& subject,
                      int preview_owner_id,
                      const QVector3D& eye_dir,
                      const QVector3D& light_dir,
@@ -301,16 +388,6 @@ auto render_building(EntityRendererRegistry& registry,
                      int height,
                      Render::GL::Backend* backend,
                      Bounds* out_bounds = nullptr) -> QImage {
-  g_parts = 0;
-  const bool masonry = type.starts_with("masonry_");
-  Render::GL::RenderFunc const func =
-      registry.get("troops/" + nation + (masonry ? "_masonry/" : "/") + key_suffix);
-  QImage img(width, height, QImage::Format_ARGB32);
-  img.fill(QColor(60, 70, 50));
-  if (!func) {
-    return img;
-  }
-
   Engine::Core::StandaloneEntity entity_scratch(1);
   Engine::Core::Entity& entity = entity_scratch.entity();
   entity.add_component<Engine::Core::RenderableComponent>();
@@ -321,8 +398,16 @@ auto render_building(EntityRendererRegistry& registry,
 
   unit->owner_id = preview_owner_id;
   unit->health = static_cast<int>(static_cast<float>(unit->max_health) * health_ratio);
-  unit->nation_id = (nation == "carthage") ? Game::Systems::NationID::Carthage
-                                           : Game::Systems::NationID::RomanRepublic;
+  using Game::Systems::NationID;
+  unit->nation_id = NationID::RomanRepublic;
+  if (subject.nation == "carthage") {
+    unit->nation_id = NationID::Carthage;
+  } else if (subject.nation == "iberians") {
+    unit->nation_id = NationID::Iberians;
+  } else if (subject.nation == "iron_sepulcher") {
+    unit->nation_id = NationID::IronSepulcher;
+  }
+  const auto& type = subject.type;
   if (type == "barracks") {
     auto* stockpile = entity.add_component<Engine::Core::StockpileComponent>();
     stockpile->wood_fill = 0.75F;
@@ -346,9 +431,8 @@ auto render_building(EntityRendererRegistry& registry,
   ctx.entity = &entity;
   ctx.resources = resources;
   ctx.model = QMatrix4x4{};
-  if (type == "tenement" || type == "portico" || type == "basilica" || type == "dock" ||
-      type == "stalls" || type == "fountain" || type == "stable") {
-
+  if (!subject.source && (subject.kind() == "home_tenement" ||
+                          subject.kind().starts_with("marketplace_"))) {
     const bool home = type == "tenement";
     const auto variant_at = [&](float x, float z) {
       if (home) {
@@ -374,18 +458,15 @@ auto render_building(EntityRendererRegistry& registry,
       }
     }
     ctx.model.translate(at);
-    const float horizontal = home ? 1.8F : 1.95F;
-    ctx.model.scale(horizontal, home ? 1.5F : 2.0F, horizontal);
   }
   if (out_bounds == nullptr) {
-    // Pictures show a building as the game stretches it; bounds stay in the
-    // units it is authored in.
-    const bool gate = type == "gate" || type == "masonry_gate";
-    const QVector3D scale =
-        Game::Units::building_transform_scale(gate ? "wall_gate" : type);
-    if (scale != QVector3D(1.0F, 1.0F, 1.0F)) {
-      ctx.model.scale(scale);
-    }
+    ctx.model.scale(preview_scale(subject.kind()));
+  }
+  if (subject.source != nullptr) {
+    const auto state = Render::GL::get_building_state(health_ratio);
+    const auto draw = catalog_draw(subject, state);
+    return render_tile(
+        draw, ctx, eye_dir, light_dir, width, height, backend, out_bounds);
   }
   if (type == "home" && g_tenement_variant >= 0) {
     // Homes pick their variant from where they stand.
@@ -401,37 +482,14 @@ auto render_building(EntityRendererRegistry& registry,
   }
   ctx.distance_sq = 0.0F;
 
-  CapturingSubmitter sub;
-  func(ctx, sub);
-  g_parts = static_cast<int>(sub.captures.size());
-
-  Bounds bounds;
-  std::vector<ColoredTriangle> const tris = replay_to_triangles(sub.captures, bounds);
-  if (out_bounds != nullptr) {
-    *out_bounds = bounds;
-  }
-  if (!bounds.valid() || tris.empty()) {
-    g_parts = 0;
-    return img;
-  }
-
-  Render::GL::Camera camera;
-  auto const vp = make_view_projection(
-      bounds, tris, eye_dir, width, height, backend != nullptr ? &camera : nullptr);
-  if (backend != nullptr) {
-    return shaded_tile(*backend, func, ctx, camera, light_dir, width, height);
-  }
-  RasterSettings settings;
-  settings.width = width;
-  settings.height = height;
-  settings.clear_color = QColor(60, 70, 50);
-  settings.light_dir = light_dir;
-  SoftwareRasterizer raster(settings);
-  raster.set_view_projection(vp);
-  for (const auto& t : tris) {
-    raster.submit(t);
-  }
-  return raster.render();
+  return render_tile(registry.get(subject.renderer_key),
+                     ctx,
+                     eye_dir,
+                     light_dir,
+                     width,
+                     height,
+                     backend,
+                     out_bounds);
 }
 
 } // namespace
@@ -470,6 +528,7 @@ auto main(int argc, char** argv) -> int {
   bool audit = false;
   bool unbaked = false;
   bool shaders = false;
+  bool catalog = false;
   QVector3D eye;
   QVector3D sun;
   for (int i = 1; i < argc; ++i) {
@@ -512,6 +571,8 @@ auto main(int argc, char** argv) -> int {
       g_at_z = QString::fromLatin1(argv[++i]).toFloat();
     } else if (arg == "--audit") {
       audit = true;
+    } else if (arg == "--catalog") {
+      catalog = true;
     } else if (arg == "--shaders") {
       shaders = true;
     } else if (arg == "--unbaked") {
@@ -529,13 +590,16 @@ auto main(int argc, char** argv) -> int {
       out_dir = arg;
     }
   }
+  const auto subjects = (catalog || audit) ? BuildingPreview::catalog_subjects(filter)
+                                           : BuildingPreview::scene_subjects(filter);
+  if (subjects.empty()) {
+    std::cerr << "No buildings match " << filter << "\n";
+    return 1;
+  }
   if (audit) {
-
     std::size_t ties = 0;
-    for (const auto& entry : Render::GL::building_archetype_catalog()) {
-      if (!filter.empty() && entry.name.find(filter) == std::string::npos) {
-        continue;
-      }
+    for (const auto& subject : subjects) {
+      const auto& entry = *subject.source;
       for (const auto state : {Render::GL::BuildingState::Normal,
                                Render::GL::BuildingState::Damaged,
                                Render::GL::BuildingState::Destroyed}) {
@@ -567,7 +631,7 @@ auto main(int argc, char** argv) -> int {
       return 4;
     }
   }
-  if (unbaked || shaders) {
+  if (unbaked || shaders || catalog) {
     // As its parts are written now, before the asset baker has seen them.
     for (auto& mesh : Render::GL::bake_building_meshes()) {
       auto name = mesh.name;
@@ -591,52 +655,6 @@ auto main(int argc, char** argv) -> int {
                                        .white = stock->white(),
                                        .wear_volume = stock->wear_volume()});
 
-  std::vector<std::string> types = {
-      "home",         "tenement",       "portico",
-      "basilica",     "dock",           "stalls",
-      "fountain",     "stable",         "farm",
-      "barracks",     "defense_tower",  "marketplace",
-      "temple",       "wall",           "gate",
-      "masonry_wall", "masonry_gate",   "castra",
-      "fabrica",      "mercenary_camp", "elephant_stables"};
-  std::vector<std::string> keys = {"home",
-                                   "home_tenement",
-                                   "marketplace_portico",
-                                   "marketplace_basilica",
-                                   "marketplace_dock",
-                                   "marketplace_stalls",
-                                   "marketplace_fountain",
-                                   "marketplace_stable",
-                                   "farm",
-                                   "barracks",
-                                   "defense_tower",
-                                   "marketplace",
-                                   "temple",
-                                   "wall_segment_straight",
-                                   "wall_gate",
-                                   "wall_segment_straight",
-                                   "wall_gate",
-                                   "castra",
-                                   "fabrica",
-                                   "mercenary_camp",
-                                   "elephant_stables"};
-  if (!filter.empty()) {
-    std::vector<std::string> f_types;
-    std::vector<std::string> f_keys;
-    for (std::size_t i = 0; i < types.size(); ++i) {
-      if (types[i].find(filter) != std::string::npos) {
-        f_types.push_back(types[i]);
-        f_keys.push_back(keys[i]);
-      }
-    }
-    if (f_types.empty()) {
-      std::cerr << "No buildings match " << filter << "\n";
-      return 1;
-    }
-    types = f_types;
-    keys = f_keys;
-  }
-  const std::vector<std::string> nations = {"roman", "carthage"};
   constexpr int k_preview_owner_id = 1;
 
   struct View {
@@ -652,7 +670,7 @@ auto main(int argc, char** argv) -> int {
   constexpr float k_cam_elev = 0.7071F;
   constexpr float k_cam_horiz = 0.7071F;
   std::vector<View> views = {{"iso", QVector3D(0.82F, 0.62F, 0.78F), game_sun}};
-  if (!filter.empty()) {
+  if (!catalog && !filter.empty()) {
     views = {{"front", QVector3D(-k_cam_horiz, k_cam_elev, 0.0F), facade_sun},
              {"front3q",
               QVector3D(-k_cam_horiz * 0.707F, k_cam_elev, k_cam_horiz * 0.707F),
@@ -686,104 +704,102 @@ auto main(int argc, char** argv) -> int {
   if (report_bounds) {
     std::cout
         << "nation,type,min_x,max_x,min_y,max_y,min_z,max_z,span_x,span_z,parts\n";
-    for (const auto& nation : nations) {
-      for (std::size_t i = 0; i < types.size(); ++i) {
-        Bounds bounds;
-        (void)render_building(registry,
-                              &draw_resources,
-                              nation,
-                              types[i],
-                              keys[i],
-                              k_preview_owner_id,
-                              QVector3D(0.0F, 1.0F, 0.0F),
-                              game_sun,
-                              1.0F,
-                              8,
-                              8,
-                              nullptr,
-                              &bounds);
-        if (!bounds.valid()) {
-          continue;
-        }
-        std::cout << nation << "," << types[i] << "," << bounds.min.x() << ","
-                  << bounds.max.x() << "," << bounds.min.y() << "," << bounds.max.y()
-                  << "," << bounds.min.z() << "," << bounds.max.z() << ","
-                  << bounds.span().x() << "," << bounds.span().z() << "," << g_parts
-                  << "\n";
+    for (const auto& subject : subjects) {
+      Bounds bounds;
+      (void)render_building(registry,
+                            &draw_resources,
+                            subject,
+                            k_preview_owner_id,
+                            views.front().dir,
+                            game_sun,
+                            1.F,
+                            8,
+                            8,
+                            nullptr,
+                            &bounds);
+      if (!bounds.valid()) {
+        continue;
       }
+      const auto& type = catalog ? subject.name : subject.type;
+      std::cout << subject.nation << "," << type << "," << bounds.min.x() << ","
+                << bounds.max.x() << "," << bounds.min.y() << "," << bounds.max.y()
+                << "," << bounds.min.z() << "," << bounds.max.z() << ","
+                << bounds.span().x() << "," << bounds.span().z() << "," << g_parts
+                << "\n";
     }
     return 0;
   }
 
-  const int tile_w = g_tile;
-  const int tile_h = g_tile;
-  const int label_h = 26;
-  const int cols = static_cast<int>(nations.size() * views.size());
-  const int rows = static_cast<int>(types.size());
-
-  int saved = 0;
-  QImage sheet(tile_w * cols, (tile_h + label_h) * rows, QImage::Format_ARGB32);
-  if (sheet.isNull()) {
-    std::cerr << "Contact sheet too large. Reduce --tile or filter with --only.\n";
-    return 4;
-  }
-  sheet.fill(QColor(232, 228, 218));
-  QPainter painter(&sheet);
-  painter.setPen(QColor(20, 16, 12));
-  painter.setFont(QFont("Sans", 12));
-
-  for (int r = 0; r < rows; ++r) {
-    for (int c = 0; c < cols; ++c) {
-      const std::string& nation = nations[c / static_cast<int>(views.size())];
-      const View& view = views[c % static_cast<int>(views.size())];
-      QImage const tile = render_building(registry,
-                                          &draw_resources,
-                                          nation,
-                                          types[r],
-                                          keys[r],
-                                          k_preview_owner_id,
-                                          view.dir,
-                                          view.light,
-                                          view.health,
-                                          tile_w,
-                                          tile_h,
-                                          backend.get());
+  // Keep the contact sheets bounded even when every damage state is requested.
+  const int count = static_cast<int>(subjects.size() * views.size());
+  const int angles = static_cast<int>(views.size());
+  const int cols = catalog ? (show_states ? 3 : 4) : (count > angles ? 2 : 1) * angles;
+  const int thumb = std::min(g_tile, 480);
+  const int rows = catalog ? 5 : 12;
+  const int capacity = cols * rows;
+  constexpr int label = 26;
+  std::ofstream manifest(out_dir + "/views.csv");
+  manifest << "name,view,parts,file\n";
+  for (int first = 0; first < count; first += capacity) {
+    const int cells = std::min(count - first, capacity);
+    const int height = (cells + cols - 1) / cols;
+    QImage sheet(thumb * std::min(cells, cols),
+                 (thumb + label) * height,
+                 QImage::Format_ARGB32);
+    if (sheet.isNull()) {
+      std::cerr << "Could not allocate a contact sheet\n";
+      return 4;
+    }
+    sheet.fill(QColor(232, 228, 218));
+    QPainter painter(&sheet);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    painter.setPen(QColor(20, 16, 12));
+    painter.setFont(QFont("Sans", 10));
+    for (int cell = 0; cell < cells; ++cell) {
+      const int i = first + cell;
+      const auto& subject = subjects[i / angles];
+      const auto& view = views[i % angles];
+      const auto tile = render_building(registry,
+                                        &draw_resources,
+                                        subject,
+                                        k_preview_owner_id,
+                                        view.dir,
+                                        view.light,
+                                        view.health,
+                                        g_tile,
+                                        g_tile,
+                                        backend.get());
       if (tile.isNull()) {
-        std::cerr << "Failed to render " << nation << "/" << types[r] << "\n";
+        std::cerr << "No image for " << subject.name << " / " << view.name << "\n";
         return 4;
       }
-      int const x = c * tile_w;
-      int const y = r * (tile_h + label_h);
-      painter.drawText(
-          x + 8,
-          y + 18,
-          QString::fromStdString(nation + " / " + types[r] + " / " + view.name));
-      if (shaders && g_parts == 0) {
-        painter.drawText(x + 8, y + label_h + 18, QStringLiteral("Unavailable"));
-        continue;
-      }
-      painter.drawImage(x, y + label_h, tile);
-
-      std::string const stem = nation + "_" + types[r] +
-                               (views.size() > 1 ? std::string("_") + view.name : "");
+      std::string const stem =
+          subject.name + (angles > 1 ? std::string("_") + view.name : "");
+      int const x = (cell % cols) * thumb;
+      int const y = (cell / cols) * (thumb + label);
+      painter.drawText(x + 5, y, thumb - 10, label, Qt::AlignVCenter,
+                       QString::fromStdString(stem));
+      painter.drawImage(QRect(x, y + label, thumb, thumb), tile);
       if (!tile.save(QString::fromStdString(out_dir + "/" + stem + ".png"))) {
         std::cerr << "Failed to save " << stem << "\n";
         return 4;
       }
-      ++saved;
+      manifest << subject.name << ',' << view.name << ',' << g_parts << ',' << stem
+               << ".png\n";
     }
+    painter.end();
+    auto const page = first == 0 ? "" : "_" + std::to_string(first / capacity + 1);
+    const auto path = out_dir + "/contact_sheet" + page + ".png";
+    if (!sheet.save(QString::fromStdString(path))) {
+      std::cerr << "Failed to save " << path << "\n";
+      return 4;
+    }
+    std::cout << "Wrote " << path << "\n";
   }
-  painter.end();
-  if (saved == 0) {
-    std::cerr << "No building geometry was captured\n";
+  manifest.close();
+  if (!manifest) {
+    std::cerr << "Failed to write the view manifest\n";
     return 4;
   }
-
-  std::string const sheet_path = out_dir + "/contact_sheet.png";
-  if (!sheet.save(QString::fromStdString(sheet_path))) {
-    std::cerr << "Failed to save " << sheet_path << "\n";
-    return 4;
-  }
-  std::cout << "Wrote " << sheet_path << "\n";
   return 0;
 }
