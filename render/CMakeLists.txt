@@ -105,9 +105,13 @@ target_link_libraries(
     PUBLIC Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Gui
     PRIVATE soi_meshoptimizer
 )
-# Carving evaluates a field millions of times, so it is optimised in every build.
+# Carving evaluates a field millions of times. As for soi_mesh_packs, undo
+# Debug's -fno-inline so -O2 can inline the small field and vector operations.
 if(NOT MSVC)
-    target_compile_options(prop_sculptor PRIVATE -O2 -fno-math-errno -fno-trapping-math)
+    target_compile_options(
+        prop_sculptor
+        PRIVATE -O2 $<$<CONFIG:Debug>:-finline> -fno-math-errno -fno-trapping-math
+    )
 endif()
 
 # Optimization flags for render hot paths. Distribution builds must not use
