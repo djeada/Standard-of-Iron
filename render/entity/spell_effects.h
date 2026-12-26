@@ -29,11 +29,8 @@ inline void draw_fireball(FrameSubmitter& renderer,
                           float heat,
                           float time) {
   renderer.fireball(center, {0.34F, 0.09F, 0.02F}, radius, 0.72F * heat, time);
-  renderer.fireball(center,
-                    {1.0F, 0.42F, 0.07F},
-                    radius * 0.63F,
-                    1.25F * heat,
-                    time * 1.37F + 1.9F);
+  renderer.fireball(
+      center, {1.0F, 0.42F, 0.07F}, radius * 0.63F, 1.25F * heat, time * 1.37F + 1.9F);
   renderer.fireball(center,
                     {1.0F, 0.88F, 0.55F},
                     radius * 0.28F,

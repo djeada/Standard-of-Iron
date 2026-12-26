@@ -382,9 +382,8 @@ void render_projectile_impact(FrameSubmitter* renderer,
           continue;
         }
         float const angle = static_cast<float>(ember) * 2.399963F;
-        QVector3D const spray(std::cos(angle),
-                              0.52F + 0.32F * std::sin(angle * 2.3F),
-                              std::sin(angle));
+        QVector3D const spray(
+            std::cos(angle), 0.52F + 0.32F * std::sin(angle * 2.3F), std::sin(angle));
         float const travel = (0.15F + 3.8F * age) * scale;
         renderer->metal_spark(impact.position + spray * travel,
                               QVector3D(1.0F, 0.46F, 0.09F),
@@ -574,8 +573,8 @@ void render_arrow_projectile(FrameSubmitter* renderer,
       QVector3D tail = projectile.start + delta * t;
       float const arc = projectile.arc_height * 4.0F * t * (1.0F - t);
       tail.setY(tail.y() + arc + 0.19F * age * age);
-      auto const tint = QVector3D(0.30F, 0.06F, 0.02F) +
-                        QVector3D(0.68F, 0.30F, 0.05F) * glow;
+      auto const tint =
+          QVector3D(0.30F, 0.06F, 0.02F) + QVector3D(0.68F, 0.30F, 0.05F) * glow;
       renderer->fireball(tail,
                          tint,
                          (0.18F - 0.09F * age) * pulse,
