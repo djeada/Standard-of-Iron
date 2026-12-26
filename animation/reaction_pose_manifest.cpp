@@ -76,7 +76,6 @@ auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) no
         float const back = smooth01(segment(q, push_off, home));
         sample.foot_r_delta = add(sample.foot_r_delta, scaled(target, out - back));
         sample.foot_r_delta.y += lift * (pose_arc(out) + 0.70F * pose_arc(back));
-        sample.foot_pitch_r = -0.12F * pose_arc(out) + 0.08F * pose_arc(back);
 
         // The knees take the weight once the foot lands, after the initial shock.
         float const peak = std::max(land, impact_peak(inputs.kind));

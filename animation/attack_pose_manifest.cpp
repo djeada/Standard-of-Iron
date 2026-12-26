@@ -56,13 +56,17 @@ void plant_lead_foot(HumanoidWeaponAttackPoseSample& sample,
                          smoothstep((phase - release) / (0.96F - release));
   auto const step = plant_step(progress);
   float const height = std::min(0.085F, 0.025F + 0.36F * reach);
-  float const pitch = 0.32F * (2.0F * progress - 1.0F) * step.lift;
-  (left ? sample.foot_l_x_delta : sample.foot_r_x_delta) += width * step.travel;
+  // Long lunges already have an eased stride. Easing them twice makes the
+  // foot rush through mid-swing. Let the toe dip once at the top of the arc
+  // so a hit interrupting the step cannot flip its pitch back and forth.
+  float const travel = reach > 0.12F ? progress : step.travel;
+  float const pitch = -0.065F * step.lift * step.lift;
+  (left ? sample.foot_l_x_delta : sample.foot_r_x_delta) += width * travel;
   (left ? sample.foot_l_y_delta : sample.foot_r_y_delta) += height * step.lift;
-  (left ? sample.foot_l_z_delta : sample.foot_r_z_delta) += reach * step.travel;
+  (left ? sample.foot_l_z_delta : sample.foot_r_z_delta) += reach * travel;
   (left ? sample.foot_pitch_l_delta : sample.foot_pitch_r_delta) += pitch;
   float& knee = left ? sample.knee_l_z_delta : sample.knee_r_z_delta;
-  knee += reach * 0.65F * step.travel;
+  knee += reach * 0.65F * travel;
 }
 
 [[nodiscard]] auto spear_direction_for_thrust(float attack_phase) noexcept -> PoseVec3 {
